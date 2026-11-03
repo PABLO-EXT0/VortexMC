@@ -128,6 +128,8 @@ class Launcher:
         account = self.accounts.active()
         if account is None:
             raise NoAccount("Add a player profile on the Accounts page first")
+        if instance.get("type") == "horizon":
+            self.horizon.require_prepared(instance)
         session = GameSession(instance_id, self.bus,
                               lambda seconds: self.instances.record_play(instance_id, seconds))
         with self._lock:

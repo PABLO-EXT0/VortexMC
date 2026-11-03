@@ -1,39 +1,22 @@
-"""Running horizon-prepare: finding the player's Minecraft, and turning it into resources."""
+"""Running horizon-prepare and following its progress."""
 from __future__ import annotations
 
 import json
 import logging
-import os
 import subprocess
-import sys
 import threading
 import time
 from collections import deque
 from pathlib import Path
 
 from ..core.errors import TaskCancelled, VortexError
-from ..core.tasks import Task
+from ..core.tasks import SubTask, Task
 from .gameproc import spawn_flags
 
 log = logging.getLogger(__name__)
 
 
-def default_minecraft_dirs() -> list[Path]:
-    """Where the official launcher keeps its game folder."""
-    home = Path.home()
-    if sys.platform == "win32":
-        return [Path(os.environ.get("APPDATA") or home / "AppData" / "Roaming") / ".minecraft"]
-    if sys.platform == "darwin":
-        return [home / "Library" / "Application Support" / "minecraft"]
-    return [home / ".minecraft", home / ".var" / "app" / "com.mojang.Minecraft" / ".minecraft"]
-
-
-def has_version(folder: Path, version: str) -> bool:
-    base = folder / "versions" / version
-    return (base / f"{version}.json").is_file() and (base / f"{version}.jar").is_file()
-
-
-def run_preparer(command: list[str], cwd: Path, task: Task, span: tuple[float, float]) -> None:
+def run_preparer(command: list[str], cwd: Path, task: Task | SubTask, span: tuple[float, float]) -> None:
     """Follows `--progress json`: one JSON object per stdout line, human text on stderr."""
     try:
         proc = subprocess.Popen(command, cwd=cwd, stdin=subprocess.DEVNULL, stdout=subprocess.PIPE,

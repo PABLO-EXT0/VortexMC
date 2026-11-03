@@ -11,6 +11,9 @@ from pathlib import Path
 
 from vortexmc.services import ed25519 as ed
 
+SERVER_JAR = b"server"
+VERSION_JSON = json.dumps({"id": "26.3", "downloads": {"server": {"url": "/server.jar", "size": len(SERVER_JAR)}}}).encode()
+PIN = hashlib.sha1(VERSION_JSON).hexdigest()
 CLIENT_OPTIONS = ["--resources", "--game-dir", "--home", "--width", "--height", "--session-stdin", "--launch-api"]
 PREPARE_OPTIONS = ["--prepare", "--server-jar", "--minecraft-dir", "--version-json", "--client-jar", "--libraries-dir",
                    "--assets-dir", "--java-home", "--output", "--check", "--complete", "--progress", "--launch-api"]
@@ -34,9 +37,9 @@ if kind == "prepare":
             sys.exit(0)
         print("resources are missing: run --prepare"); sys.exit(1)
     print(json.dumps({"message": "Reading"})); print("not json"); print(json.dumps({"fraction": 0.5, "extra": 1}), flush=True)
-    if os.environ.get("FAKE_PREPARE") == "fail" or Path(opt("--server-jar")).read_bytes() == b"bad":
+    if os.environ.get("FAKE_PREPARE") == "fail":
         print(json.dumps({"error": "pin mismatch"})); sys.exit(1)
-    if Path(opt("--server-jar")).read_bytes() == b"slow":
+    if os.environ.get("FAKE_PREPARE") == "slow":
         time.sleep(30)
     (out / "horizon-resources.json").write_text("{}")
     print(json.dumps({"fraction": 1})); sys.exit(0)
@@ -63,7 +66,7 @@ def archive(api: str = "0.1.0", client_options: list[str] | None = None) -> byte
     out = io.BytesIO()
     with tarfile.open(fileobj=out, mode="w:gz") as t:
         files = {"horizon-client": program("client", api, client_options), "horizon-prepare": program("prepare", api),
-                 "research-lock.json": b"{}"}
+                 "research-lock.json": json.dumps({"minecraft": {"manifest_sha1": PIN}}).encode()}
         for name, body in files.items():
             info = tarfile.TarInfo(f"horizon-linux-x86_64/{name}")
             info.size, info.mode = len(body), 0o755
@@ -109,11 +112,3 @@ def publish(server, body: bytes, asset: str = "horizon-linux-x86_64.tar.gz", tit
         {"name": n, "size": len(b), "browser_download_url": f"{server.base}/d/{n}"} for n, b in files]}
     server.files["/release"] = json.dumps(release).encode()
     return f"{server.base}/release"
-
-
-def make_minecraft(root: Path, version: str = "26.3") -> Path:
-    base = root / "versions" / version
-    base.mkdir(parents=True)
-    (base / f"{version}.json").write_text("{}")
-    (base / f"{version}.jar").write_text("jar")
-    return root

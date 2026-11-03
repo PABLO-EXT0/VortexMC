@@ -1,9 +1,10 @@
 """Horizon runtime: signed builds, resources prepared from the player's Minecraft, launch plans.
 
 Follows Horizon's Launch API (docs/api/launch.md, launch-guide.md), `experimental` upstream, so each
-build is asked what it takes and only listed options are passed. Upstream asks launchers to fetch
-Mojang's files for Horizon only for a signed-in owner: without one, the files must already be in the
-player's own Minecraft install. `Accounts.owner_session` turns on the download path (M4).
+build is asked what it takes and only listed options are passed. Game files go through the normal
+Mojang pipeline into the shared cache, so an existing vanilla instance of that version saves the
+download. The version JSON is the exact one the build pins, not Mojang's newest: Mojang republishes
+it, and a build refuses any it does not know.
 """
 from __future__ import annotations
 
@@ -17,18 +18,18 @@ import subprocess
 import sys
 import threading
 import time
+from contextlib import contextmanager
 from dataclasses import dataclass
 from pathlib import Path
-from typing import Callable
 
 from ..core.errors import FileSystemError, ValidationError, VortexError
-from ..core.fsutil import read_json, write_json
+from ..core.fsutil import read_json, write_bytes, write_json
 from ..core.paths import Paths
-from ..core.tasks import Task
+from ..core.tasks import SubTask, Task
 from .accounts import Accounts
-from .downloader import Downloader, Item
+from .downloader import Downloader, Item, is_valid
 from .gameproc import spawn_flags
-from .horizon_prepare import default_minecraft_dirs, has_version, run_preparer
+from .horizon_prepare import run_preparer
 from .horizon_release import RELEASE_URL, Release, asset_name, read_release
 from .java import JavaManager, host_arch, safe_extract
 from .mojang import Mojang
@@ -45,6 +46,7 @@ PROGRAMS = ("horizon-client", "horizon-prepare", "horizon-server", "horizon-ctl"
 CLIENT_NEEDS = ("--resources", "--game-dir", "--home")
 PREPARE_NEEDS = ("--prepare", "--server-jar", "--output", "--complete", "--progress", "--java-home", "--check")
 CHECK_TIMEOUT = 60
+PINNED_JSON = "https://piston-meta.mojang.com/v1/packages/{sha1}/{version}.json"
 
 
 class HorizonSetup(VortexError):
@@ -79,12 +81,11 @@ def missing(reply: dict, options: tuple[str, ...]) -> list[str]:
 
 class Horizon:
     def __init__(self, paths: Paths, downloader: Downloader, mojang: Mojang, java: JavaManager, accounts: Accounts,
-                 *, release_url: str = RELEASE_URL, asset: str | None = None,
-                 minecraft_dirs: Callable[[], list[Path]] = default_minecraft_dirs):
+                 *, release_url: str = RELEASE_URL, asset: str | None = None, pinned_json: str = PINNED_JSON):
         self.root = paths.root / "horizon"
         self.tmp = paths.tmp_dir
         self.dl, self.mojang, self.java, self.accounts = downloader, mojang, java, accounts
-        self.release_url, self.minecraft_dirs = release_url, minecraft_dirs
+        self.release_url, self.pinned_json = release_url, pinned_json
         self.asset = asset if asset is not None else asset_name()
         self._busy = threading.Lock()
 
@@ -149,30 +150,46 @@ class Horizon:
                               f"VortexMC supports {API_LINE}x. Update VortexMC.")
         return reply
 
-    def install(self, task: Task) -> dict:
+    def setup(self, task: Task) -> dict:
+        """The one-button path: the current build, its Minecraft and Java, and its resources."""
+        with self._exclusive():
+            build = self._install(SubTask(task, 0.0, 0.2))
+            if build["prepared"] and self.check(build) is None:
+                return build
+            return self._prepare(build, SubTask(task, 0.2, 1.0))
+
+    def prepare(self, task: Task, build_id: str = "") -> dict:
+        with self._exclusive():
+            return self._prepare(self.build(build_id), task)
+
+    @contextmanager
+    def _exclusive(self):
         if not self._busy.acquire(blocking=False):
             raise ValidationError("Horizon is already installing or preparing")
         try:
-            task.update(0.0, "Reading the current build")
-            release = self.latest()
-            task.check_cancelled()
-            dest = self.build_dir(release.id)
-            if (dest / BUILD_FILE).is_file():
-                return self.build(release.id)
-            work = self.tmp / f"horizon-{release.id}"
-            shutil.rmtree(work, ignore_errors=True)
-            try:
-                archive = work / release.asset
-                self.dl.run([Item(release.url, archive, size=release.size, sha256=release.sha256)], task,
-                            label="Horizon", span=(0.0, 0.9), thorough=True)
-                task.check_cancelled()
-                task.update(0.9, "Unpacking")
-                self._unpack(archive, work / "unpacked", dest, release)
-            finally:
-                shutil.rmtree(work, ignore_errors=True)
-            return self.build(release.id)
+            yield
         finally:
             self._busy.release()
+
+    def _install(self, task: Task | SubTask) -> dict:
+        task.update(0.0, "Reading the current build")
+        release = self.latest()
+        task.check_cancelled()
+        dest = self.build_dir(release.id)
+        if (dest / BUILD_FILE).is_file():
+            return self.build(release.id)
+        work = self.tmp / f"horizon-{release.id}"
+        shutil.rmtree(work, ignore_errors=True)
+        try:
+            archive = work / release.asset
+            self.dl.run([Item(release.url, archive, size=release.size, sha256=release.sha256)], task,
+                        label="Horizon", span=(0.0, 0.9), thorough=True)
+            task.check_cancelled()
+            task.update(0.9, "Unpacking")
+            self._unpack(archive, work / "unpacked", dest, release)
+        finally:
+            shutil.rmtree(work, ignore_errors=True)
+        return self.build(release.id)
 
     def _unpack(self, archive: Path, unpacked: Path, dest: Path, release: Release) -> None:
         unpacked.mkdir(parents=True)
@@ -209,77 +226,51 @@ class Horizon:
         except OSError as e:
             raise FileSystemError(f"Could not remove the build. Is it running? ({e})") from e
 
-    # --- the player's files ---
-    def find_minecraft(self, version: str) -> Path | None:
-        saved = (read_json(self.root / "state.json") or {}).get("minecraft_dir")
-        options = [Path(saved)] if saved else []
-        return next((d for d in [*options, *self.minecraft_dirs()] if has_version(d, version)), None)
+    # --- game files and resources ---
+    def _pinned_meta(self, build: dict) -> tuple[dict, Path]:
+        """The version JSON this build pins, and where it is saved."""
+        version = build["minecraft"]
+        lock = read_json(self.build_dir(build["id"]) / "research-lock.json")
+        pin = (lock.get("minecraft") or {}).get("manifest_sha1") if isinstance(lock, dict) else None
+        if not isinstance(pin, str) or not re.fullmatch(r"[0-9a-f]{40}", pin):
+            raise VortexError("This Horizon build does not say which Minecraft files it needs")
+        path = self.root / "minecraft" / f"{self.mojang.version_dir(version).name}-{pin}.json"
+        if not is_valid(Item("", path, sha1=pin), True):
+            _, raw = fetch_json(self.pinned_json.format(sha1=pin, version=version), sha1=pin)
+            write_bytes(path, raw)
+        meta = read_json(path)
+        if not isinstance(meta, dict):
+            raise VortexError(f"Could not read the Minecraft {version} version file")
+        return meta, path
 
-    def _remember_files(self, version: str, minecraft_dir: str, server_jar: str) -> Path | None:
-        found = None
-        if minecraft_dir:
-            found = Path(minecraft_dir).expanduser()
-            if not has_version(found, version):
-                raise ValidationError(f"No Minecraft {version} in {found}. Play {version} once in the official "
-                                      "launcher, or pick the folder that holds its versions folder.")
-            write_json(self.root / "state.json", {"minecraft_dir": str(found)})
-        if server_jar:
-            source = Path(server_jar).expanduser()
-            if not source.is_file():
-                raise ValidationError(f"There is no file at {source}")
-            target = self.server_jar(version)
-            target.parent.mkdir(parents=True, exist_ok=True)
-            try:
-                shutil.copyfile(source, target.with_suffix(".tmp"))
-                os.replace(target.with_suffix(".tmp"), target)
-            except OSError as e:
-                raise VortexError(f"Could not copy the server jar: {e}") from e
-        return found or self.find_minecraft(version)
-
-    def _owner_files(self, version: str, task: Task) -> list[str]:
-        """Downloaded through the normal pipeline, only ever for a signed-in owner."""
-        task.update(0.0, f"Downloading Minecraft {version}")
-        meta = self.mojang.meta(version)
-        self.mojang.install(meta, self.root / "owner-game", task)
+    def _game_files(self, build: dict, task: SubTask) -> list[str]:
+        """Client, libraries, assets and server jar; what the shared cache already holds is not fetched."""
+        version = build["minecraft"]
+        task.update(0.0, f"Getting Minecraft {version}")
+        meta, path = self._pinned_meta(build)
+        self.mojang.install(meta, self.root / "minecraft", SubTask(task, 0.0, 0.9))
         spec = (meta.get("downloads") or {}).get("server")
         if not isinstance(spec, dict) or not spec.get("url"):
             raise VortexError(f"Minecraft {version} lists no server jar")
-        self.dl.run([Item(spec["url"], self.server_jar(version), size=spec.get("size"), sha1=spec.get("sha1"))],
-                    task, label="Server jar", span=(0.8, 0.9))
-        return ["--version-json", str(self.mojang.version_dir(version) / f"{version}.json"),
-                "--client-jar", str(self.mojang.client_jar(version)),
-                "--libraries-dir", str(self.mojang.libraries_dir), "--assets-dir", str(self.mojang.assets_dir)]
+        jar = self.server_jar(version)
+        self.dl.run([Item(spec["url"], jar, size=spec.get("size"), sha1=spec.get("sha1"))], task,
+                    label="Server jar", span=(0.9, 1.0))
+        return ["--version-json", str(path), "--client-jar", str(self.mojang.client_jar(version)),
+                "--libraries-dir", str(self.mojang.libraries_dir), "--assets-dir", str(self.mojang.assets_dir),
+                "--server-jar", str(jar)]
 
-    def prepare(self, task: Task, build_id: str = "", minecraft_dir: str = "", server_jar: str = "") -> dict:
-        if not self._busy.acquire(blocking=False):
-            raise ValidationError("Horizon is already installing or preparing")
-        try:
-            build = self.build(build_id)
-            version, reply = build["minecraft"], build["prepare"]
-            game = self._remember_files(version, minecraft_dir, server_jar)
-            if self.accounts.owner_session():
-                source = self._owner_files(version, task)
-            elif game is None:
-                raise HorizonSetup(f"Horizon needs your own Minecraft {version}. Play {version} once in the official "
-                                   "launcher, or pick the folder of a launcher that has it.")
-            else:
-                source = ["--minecraft-dir", str(game)]
-            jar = self.server_jar(version)
-            if not jar.is_file():
-                raise HorizonSetup(f"Horizon needs the Minecraft {version} server jar once. Pick it on the Horizon page.")
-            task.check_cancelled()
-            java = self.java.find(build["java_major"], host_arch()) or self.java.install(
-                build["java_major"], task, arch=host_arch(), span=(0.9, 0.95))
-            output = self.prepared_dir(build["id"])
-            output.mkdir(parents=True, exist_ok=True)
-            task.update(0.1 if not self.accounts.owner_session() else 0.95, "Preparing resources")
-            run_preparer([str(self.program(build["id"], "horizon-prepare")), "--prepare", "--server-jar", str(jar),
-                          *source, "--output", str(output), "--complete", "--progress", "json",
-                          "--java-home", str(Path(java["path"]).parent.parent)],
-                         self.build_dir(build["id"]), task, (0.1, 1.0))
-            return self.build(build["id"])
-        finally:
-            self._busy.release()
+    def _prepare(self, build: dict, task: Task | SubTask) -> dict:
+        files = self._game_files(build, SubTask(task, 0.0, 0.5))
+        task.check_cancelled()
+        java = self.java.find(build["java_major"], host_arch()) or self.java.install(
+            build["java_major"], SubTask(task, 0.5, 0.6), arch=host_arch())
+        output = self.prepared_dir(build["id"])
+        output.mkdir(parents=True, exist_ok=True)
+        task.update(0.6, "Preparing resources")
+        run_preparer([str(self.program(build["id"], "horizon-prepare")), "--prepare", *files, "--output", str(output),
+                      "--complete", "--progress", "json", "--java-home", str(Path(java["path"]).parent.parent)],
+                     self.build_dir(build["id"]), task, (0.6, 1.0))
+        return self.build(build["id"])
 
     def check(self, build: dict) -> str | None:
         """None when ready, else what is missing."""
@@ -296,6 +287,12 @@ class Horizon:
         return text.splitlines()[0] if text else f"code {res.returncode}"
 
     # --- launching ---
+    def require_prepared(self, instance: dict) -> None:
+        """Quick and before a game session exists, so an unfinished setup is not reported as a crash."""
+        build = self.build(str(instance.get("horizon_build") or ""))
+        if not build["prepared"]:
+            raise HorizonSetup("Horizon is not ready yet. Finish setting it up on the Horizon page.")
+
     def plan(self, instance: dict, account: dict, game_dir: Path) -> HorizonPlan:
         build = self.build(str(instance.get("horizon_build") or ""))
         gap = self.check(build)
@@ -326,18 +323,7 @@ class Horizon:
     def status(self) -> dict:
         builds = self.builds()
         newest = builds[0] if builds else None
-        version = newest["minecraft"] if newest else None
-        game = self.find_minecraft(version) if version else None
-        owner = self.accounts.owner_session() is not None
-        jar = bool(version and self.server_jar(version).is_file())
-        if newest is None:
-            step = "install"
-        elif newest["prepared"]:
-            step = "ready"
-        else:
-            step = "prepare" if owner or (game and jar) else "files"
-        return {"supported": self.asset is not None, "step": step, "owner": owner, "minecraft": version,
-                "java_major": newest["java_major"] if newest else None,
-                "minecraft_dir": str(game) if game else "", "server_jar": jar,
+        step = "install" if newest is None else "ready" if newest["prepared"] else "prepare"
+        return {"supported": self.asset is not None, "step": step, "minecraft": newest["minecraft"] if newest else None,
                 "builds": [{k: b.get(k) for k in ("id", "title", "horizon", "minecraft", "launch_api", "prepared")}
                            for b in builds]}

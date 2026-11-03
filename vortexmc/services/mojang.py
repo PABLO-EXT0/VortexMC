@@ -184,7 +184,8 @@ class Mojang:
             raise bad_meta(version, "no asset index")
         index_file = inside(self.assets_dir / "indexes", f"{spec['id']}.json")
         self.dl.run([Item(spec["url"], index_file, spec.get("size"), spec.get("sha1"))], task,
-                    label="Asset index", span=(span[0], span[0]))
+                    label="Asset index", span=(span[0], span[0]),
+                    thorough=True)  # a republished index can keep its id and size
         index = read_json(index_file)
         objects = index.get("objects") if isinstance(index, dict) else None
         if not isinstance(objects, dict):

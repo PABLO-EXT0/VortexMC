@@ -49,7 +49,7 @@ export function newInstanceDialog() {
     h('div', { class: 'field' }, h('label', {}, 'Memory'), slider({ name: 'memory', label: 'Memory', min: 1, max: 16, step: 0.5, value: memory / 1024, unit: ' GB', onCommit: (v) => { memory = v * 1024; } })),
     status,
     h('p', { class: 'dim' }, 'Game files come straight from Mojang. Playing requires owning Minecraft and accepting its EULA.'));
-  const horizonFields = h('p', { class: 'dim', hidden: true }, 'A native Rust version of Minecraft 26.3. It needs Horizon set up once on the Horizon page, using your own copy of Minecraft. Java mods do not run on it.');
+  const horizonFields = h('p', { class: 'dim', hidden: true }, 'A native Rust version of Minecraft 26.3. It needs Horizon set up once on the Horizon page. Java mods do not run on it.');
   const setType = (t) => {
     type = t;
     vanillaFields.hidden = t !== 'vanilla';

@@ -6,11 +6,13 @@ import { icon } from './icons.js';
 import { toast } from './toast.js';
 
 const LINGER_MS = 8000;
+const ERROR_LINGER_MS = 60000;  // long enough to read a whole error
+const linger = (t) => (t.state === 'error' ? ERROR_LINGER_MS : LINGER_MS);
 
 function visible(tasks) {
   const now = Date.now();
   return Object.values(tasks)
-    .filter((t) => !t.finished || now - t.finished * 1000 < LINGER_MS)
+    .filter((t) => !t.finished || now - t.finished * 1000 < linger(t))
     .sort((a, b) => a.started - b.started);
 }
 
@@ -38,7 +40,7 @@ export function initTasks(host) {
       icon('tasks'), running ? `${running} running` : 'Tasks');
     host.replaceChildren(pill, ...(open ? [h('div', { class: 'task-pop' }, tasks.map(taskRow))] : []));
     clearTimeout(timer);
-    const finishedAt = tasks.filter((t) => t.finished).map((t) => t.finished * 1000 + LINGER_MS);
+    const finishedAt = tasks.filter((t) => t.finished).map((t) => t.finished * 1000 + linger(t));
     if (finishedAt.length) timer = setTimeout(render, Math.max(250, Math.min(...finishedAt) - Date.now() + 50));
   }
 

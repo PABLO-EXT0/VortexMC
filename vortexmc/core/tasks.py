@@ -66,6 +66,24 @@ class Task:
                 "started": self.started, "finished": self.finished}
 
 
+class SubTask:
+    """One stage of a task: reports its 0..1 inside (lo, hi) of the parent, for code that assumes it owns the bar."""
+
+    def __init__(self, task: Task, lo: float, hi: float):
+        self._task, self._lo, self._hi = task, lo, hi
+
+    def update(self, progress: float | None = None, message: str | None = None) -> None:
+        mapped = None if progress is None else self._lo + (self._hi - self._lo) * progress
+        self._task.update(mapped, message)
+
+    def check_cancelled(self) -> None:
+        self._task.check_cancelled()
+
+    @property
+    def cancelled(self) -> bool:
+        return self._task.cancelled
+
+
 class TaskManager:
     MAX_FINISHED = 20
 

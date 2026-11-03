@@ -24,8 +24,8 @@ const consoles = {};
 let accounts = { accounts: [], active: null };
 const java = [{ id: 'temurin-21-x64', path: '/mock/runtimes/temurin-21-x64/bin/java', major: 21, version: '21.0.13', arch: 'x64', vendor: 'Eclipse Adoptium', managed: true },
   { id: '/usr/bin/java', path: '/usr/bin/java', major: 17, version: '17.0.9', arch: 'x64', vendor: 'Ubuntu', managed: false }];
-const horizon = { step: 'install', builds: [], minecraft_dir: '', server_jar: false, server: { configured: false, phase: 'stopped' } };
-const horizonStatus = () => ({ supported: true, step: horizon.step, owner: false, minecraft: horizon.builds.length ? '26.3' : null, java_major: horizon.builds.length ? 25 : null, minecraft_dir: horizon.minecraft_dir, server_jar: horizon.server_jar, builds: structuredClone(horizon.builds) });
+const horizon = { step: 'install', builds: [], server: { configured: false, phase: 'stopped' } };
+const horizonStatus = () => ({ supported: true, step: horizon.step, minecraft: horizon.builds.length ? '26.3' : null, builds: structuredClone(horizon.builds) });
 const mockTask = (name, done) => mockApi.start_demo_task(1).then((r) => {
   const t = tasks.find((x) => x.id === r.data.id);
   t.name = name; r.data.name = name;
@@ -120,15 +120,11 @@ export const mockApi = {
   horizon_status: () => ok(horizonStatus()),
   horizon_check_update: () => ok({ id: 'nightly-2026-11-03-mock', title: 'Nightly 2026-11-03 · mock', installed: horizon.builds.length > 0 }),
   horizon_install: () => mockTask('Installing Horizon', () => {
-    horizon.builds = [{ id: 'nightly-2026-11-03-mock', title: 'Nightly 2026-11-03 · mock', horizon: '0.0.0', minecraft: '26.3', launch_api: '0.1.0', prepared: false }];
-    horizon.step = 'files'; horizon.minecraft_dir = '/mock/.minecraft';
+    horizon.builds = [{ id: 'nightly-2026-11-03-mock', title: 'Nightly 2026-11-03 · mock', horizon: '0.0.0', minecraft: '26.3', launch_api: '0.1.0', prepared: true }];
+    horizon.step = 'ready';
   }),
   horizon_remove_build: (id) => { horizon.builds = horizon.builds.filter((b) => b.id !== id); if (!horizon.builds.length) horizon.step = 'install'; return ok(true); },
-  horizon_prepare: ({ server_jar }) => {
-    if (!server_jar && !horizon.server_jar) return fail('horizon_setup', 'Horizon needs the Minecraft 26.3 server jar once. Pick it on the Horizon page.');
-    return mockTask('Preparing Horizon', () => { horizon.server_jar = true; horizon.step = 'ready'; horizon.builds.forEach((b) => { b.prepared = true; }); });
-  },
-  pick_path: (kind) => ok(kind === 'folder' ? '/mock/.minecraft' : '/mock/server.jar'),
+  horizon_prepare: () => mockTask('Preparing Horizon', () => {}),
   horizon_mods: () => ok(['example.hmod']),
   open_horizon_mods: (id) => ok(`/mock/instances/${id}/minecraft/horizon-mods`),
   horizon_server_status: () => ok({ available: horizon.builds.length > 0, tps: horizon.server.phase === 'running' ? 20 : null, ...horizon.server }),

@@ -38,13 +38,19 @@ class Done(SimpleNamespace):
 def setup(ctx, tmp_path, server):
     api = Api(ctx)
     game = api._game
-    mc_root = tmp_path / "official"
+    version = json.loads(fake.VERSION_JSON)
+    version["downloads"]["server"]["url"] = f"{server.base}/server.jar"
+    served = json.dumps(version).encode()
+    server.files.update({"/server.jar": fake.SERVER_JAR, "/pin.json": served})
+    fake.PIN = hashlib.sha1(served).hexdigest()
     h = Horizon(ctx.paths, game.downloader, game.mojang, game.java, game.accounts, release_url=fake.publish(server, fake.archive()),
-                asset="horizon-linux-x86_64.tar.gz", minecraft_dirs=lambda: [mc_root])
+                asset="horizon-linux-x86_64.tar.gz", pinned_json=f"{server.base}/pin.json?{{sha1}}{{version}}")
+    game.mojang.install = lambda meta, folder, task: installs.append(meta)
+    installs = []
     game.java.find = lambda major, arch: {"path": str(tmp_path / "jdk" / "bin" / "java")}
     game.horizon, game.launcher.horizon = h, h
     game.horizon_server = HorizonServer(h.root / "server", h)
-    return SimpleNamespace(api=api, h=h, game=game, mc=mc_root, tmp=tmp_path, server=server)
+    return SimpleNamespace(api=api, h=h, game=game, tmp=tmp_path, server=server, installs=installs)
 
 
 def wait(api, task):
@@ -57,11 +63,7 @@ def wait(api, task):
 
 
 def prepared(s):
-    fake.make_minecraft(s.mc)
-    jar = s.tmp / "server.jar"
-    jar.write_text("server")
-    s.h.install(Done())
-    s.h.prepare(Done(), server_jar=str(jar))
+    s.h.setup(Done())
 
 
 # --- signatures ---
@@ -107,12 +109,12 @@ def test_asset_names_and_release_ids():
 # --- install ---
 @posix
 def test_install_reads_pins_from_the_build(setup):
-    build = setup.h.install(Done())
+    build = setup.h._install(Done())
     assert build["id"] == "nightly-2026-11-03-abc1234"
     assert (build["minecraft"], build["java_major"], build["launch_api"]) == ("26.3", 25, "0.1.0")
     status = setup.h.status()
-    assert status["step"] == "files" and status["minecraft"] == "26.3" and not list(setup.h.tmp.glob("horizon-*"))
-    assert setup.h.install(Done())["id"] == build["id"]  # already there: nothing downloaded twice
+    assert status["step"] == "prepare" and status["minecraft"] == "26.3" and not list(setup.h.tmp.glob("horizon-*"))
+    assert setup.h._install(Done())["id"] == build["id"]  # already there: nothing downloaded twice
     assert setup.server.hits["/d/horizon-linux-x86_64.tar.gz"] == 1
 
 
@@ -120,16 +122,16 @@ def test_install_reads_pins_from_the_build(setup):
 def test_install_refuses_tampered_archive_and_unsigned_release(setup):
     setup.server.files["/d/horizon-linux-x86_64.tar.gz"] = fake.archive(api="0.1.1")  # differs from the signed sums
     with pytest.raises(VortexError):
-        setup.h.install(Done())
+        setup.h._install(Done())
     assert setup.h.builds() == []
     setup.h.release_url = fake.publish(setup.server, fake.archive(), seed=b"\x01" * 32)
     with pytest.raises(VortexError, match="not signed"):
-        setup.h.install(Done())
+        setup.h._install(Done())
     release = json.loads(setup.server.files["/release"])
     release["assets"] = [a for a in release["assets"] if a["name"] != "SHA256SUMS.sig"]
     setup.server.files["/release"] = json.dumps(release).encode()
     with pytest.raises(VortexError, match="no signed checksums"):
-        setup.h.install(Done())
+        setup.h._install(Done())
 
 
 @posix
@@ -140,77 +142,74 @@ def test_install_refuses_tampered_archive_and_unsigned_release(setup):
 def test_install_refuses_builds_it_cannot_drive(setup, body, message):
     setup.h.release_url = fake.publish(setup.server, body())
     with pytest.raises(VortexError, match=message):
-        setup.h.install(Done())
+        setup.h._install(Done())
     assert setup.h.builds() == []
 
 
 # --- prepare ---
-@posix
-def test_prepare_needs_the_players_own_files(setup):
-    setup.h.install(Done())
-    with pytest.raises(HorizonSetup, match="your own Minecraft 26.3"):
-        setup.h.prepare(Done())
-    fake.make_minecraft(setup.mc)
-    with pytest.raises(HorizonSetup, match="server jar"):
-        setup.h.prepare(Done())
-    with pytest.raises(ValidationError, match="No Minecraft 26.3"):
-        setup.h.prepare(Done(), minecraft_dir=str(setup.tmp))
-    with pytest.raises(ValidationError, match="no file"):
-        setup.h.prepare(Done(), server_jar=str(setup.tmp / "nope.jar"))
-    assert not list(setup.game.mojang.versions_dir.glob("*"))  # nothing was fetched from Mojang
+def prepare_argv(s):
+    build = s.h.build()
+    lines = (s.h.build_dir(build["id"]) / "prepare.argv").read_text().splitlines()
+    return next(json.loads(x) for x in lines if "--prepare" in x)
 
 
 @posix
-def test_prepare_command_and_status(setup):
-    prepared(setup)
-    build = setup.h.build()
+def test_setup_is_one_step_and_uses_the_builds_pinned_json(setup):
+    build = setup.h.setup(Done())
     assert build["prepared"] and setup.h.status()["step"] == "ready"
-    line = (setup.h.build_dir(build["id"]) / "prepare.argv").read_text().splitlines()
-    argv = next(json.loads(x) for x in line if "--prepare" in x)
-    assert argv[argv.index("--minecraft-dir") + 1] == str(setup.mc)
-    assert argv[argv.index("--java-home") + 1] == str(setup.tmp / "jdk")
-    assert argv[argv.index("--progress") + 1] == "json" and "--complete" in argv
+    assert setup.installs[0]["id"] == "26.3"
+    argv = prepare_argv(setup)
+    pinned = argv[argv.index("--version-json") + 1]
+    assert pinned.endswith(f"26.3-{fake.PIN}.json") and hashlib.sha1(open(pinned, "rb").read()).hexdigest() == fake.PIN
     assert argv[argv.index("--server-jar") + 1] == str(setup.h.server_jar("26.3"))
-    setup.h.prepare(Done())  # the saved jar and folder are enough the second time
+    assert argv[argv.index("--java-home") + 1] == str(setup.tmp / "jdk")
+    assert argv[argv.index("--progress") + 1] == "json" and "--complete" in argv and "--assets-dir" in argv
+    assert setup.h.server_jar("26.3").read_bytes() == fake.SERVER_JAR
+    setup.h.setup(Done())  # already current: no second preparation
+    assert len(setup.installs) == 1
 
 
 @posix
-def test_prepare_failure_shows_the_preparers_reason(setup):
-    fake.make_minecraft(setup.mc)
-    jar = setup.tmp / "server.jar"
-    jar.write_bytes(b"bad")
-    setup.h.install(Done())
-    with pytest.raises(VortexError, match="pin mismatch"):
-        setup.h.prepare(Done(), server_jar=str(jar))
+def test_setup_refuses_a_version_file_with_the_wrong_hash(setup):
+    setup.server.files["/pin.json"] = b"{}"
+    with pytest.raises(VortexError, match="wrong checksum"):
+        setup.h.setup(Done())
     assert setup.h.status()["step"] == "prepare"
 
 
 @posix
-def test_prepare_can_be_cancelled(setup):
-    fake.make_minecraft(setup.mc)
-    jar = setup.tmp / "server.jar"
-    jar.write_bytes(b"slow")
-    setup.h.install(Done())
+def test_prepare_failure_shows_the_preparers_reason(setup, monkeypatch):
+    setup.h._install(Done())
+    monkeypatch.setenv("FAKE_PREPARE", "fail")
+    with pytest.raises(VortexError, match="pin mismatch"):
+        setup.h.prepare(Done())
+    assert setup.h.status()["step"] == "prepare"
+
+
+@posix
+def test_prepare_can_be_cancelled(setup, monkeypatch):
+    setup.h._install(Done())
+    monkeypatch.setenv("FAKE_PREPARE", "slow")
     tasks = setup.api._ctx.tasks
-    task = tasks.start("p", lambda t: setup.h.prepare(t, server_jar=str(jar)))
-    time.sleep(0.4)
+    task = tasks.start("p", setup.h.prepare)
+    time.sleep(0.6)
     tasks.cancel(task.id)
     assert wait(setup.api, task.to_dict()).state == "cancelled"
 
 
-@posix
-def test_owner_session_takes_the_download_path(setup, monkeypatch):
-    setup.h.install(Done())
-    monkeypatch.setattr(setup.h.accounts, "owner_session", lambda: {"name": "A"})
-    jar = b"server"
-    setup.server.files["/server.jar"] = jar
-    meta = {"id": "26.3", "downloads": {"server": {"url": f"{setup.server.base}/server.jar", "size": len(jar), "sha1": hashlib.sha1(jar).hexdigest()}}}
-    monkeypatch.setattr(setup.game.mojang, "meta", lambda v: meta)
-    monkeypatch.setattr(setup.game.mojang, "install", lambda *a, **k: None)
-    setup.h.prepare(Done())
-    build = setup.h.build()
-    argv = next(json.loads(x) for x in (setup.h.build_dir(build["id"]) / "prepare.argv").read_text().splitlines() if "--prepare" in x)
-    assert "--minecraft-dir" not in argv and "--version-json" in argv and "--assets-dir" in argv
+def test_a_republished_asset_index_of_the_same_size_is_replaced(ctx, server):
+    from vortexmc.services.game import GameServices
+    game = GameServices(ctx)
+    old = b'{"objects": {"a": 1}}'
+    index = game.mojang.assets_dir / "indexes" / "34.json"
+    index.parent.mkdir(parents=True)
+    index.write_bytes(old)
+    server.files["/34.json"] = json.dumps({"objects": {}}).ljust(len(old)).encode()
+    body = server.files["/34.json"]
+    assert len(body) == len(old)
+    meta = {"id": "26.3", "assetIndex": {"id": "34", "url": f"{server.base}/34.json", "size": len(body), "sha1": hashlib.sha1(body).hexdigest()}}
+    game.mojang.install_assets(meta, ctx.paths.root, None, (0.0, 1.0))
+    assert index.read_bytes() == body
 
 
 # --- launch ---
@@ -254,12 +253,12 @@ def test_session_goes_over_stdin_never_argv(setup, monkeypatch):
     assert any("SECRET" in e["text"] for e in setup.game.launcher.console(made["id"]))  # the game received it
 
 
-@posix
-def test_launch_without_setup_points_to_the_horizon_page(setup):
+def test_play_before_setup_is_a_setup_error_not_a_crash(setup):
     setup.game.accounts.add_offline("Steve")
     made = setup.api.create_instance({"type": "horizon"})["data"]
-    assert run_game(setup, made["id"]) == "crashed"
-    assert any("Install Horizon" in e["text"] for e in setup.game.launcher.console(made["id"]))
+    res = setup.api.launch_instance(made["id"])
+    assert res["ok"] is False and res["error"]["code"] == "horizon_setup"
+    assert setup.game.launcher.state(made["id"]) == "idle"
 
 
 @posix

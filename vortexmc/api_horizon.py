@@ -2,11 +2,8 @@
 from __future__ import annotations
 
 from .api_util import bridge, require_dict, require_int, require_str
-from .core.errors import ValidationError
 from .core.osutil import open_path
 from .services.game import GameServices
-
-PICK_KINDS = {"folder", "jar"}
 
 
 class HorizonApi:
@@ -25,7 +22,7 @@ class HorizonApi:
 
     @bridge
     def horizon_install(self):
-        return self._ctx.tasks.start("Installing Horizon", self._game.horizon.install).to_dict()
+        return self._ctx.tasks.start("Installing Horizon", self._game.horizon.setup).to_dict()
 
     @bridge
     def horizon_remove_build(self, build_id):
@@ -33,27 +30,8 @@ class HorizonApi:
         return True
 
     @bridge
-    def horizon_prepare(self, spec):
-        spec = require_dict(spec, "spec")
-        folder = require_str(spec.get("minecraft_dir", ""), "minecraft_dir", allow_empty=True)
-        jar = require_str(spec.get("server_jar", ""), "server_jar", allow_empty=True)
-        return self._ctx.tasks.start("Preparing Horizon", lambda t: self._game.horizon.prepare(
-            t, minecraft_dir=folder, server_jar=jar)).to_dict()
-
-    @bridge
-    def pick_path(self, kind):
-        """A native file dialog. Empty when cancelled or when no window can show one."""
-        if kind not in PICK_KINDS:
-            raise ValidationError("Unknown picker")
-        import webview
-        if not webview.windows:
-            return ""
-        window = webview.windows[0]
-        if kind == "folder":
-            found = window.create_file_dialog(webview.FOLDER_DIALOG)
-        else:
-            found = window.create_file_dialog(webview.OPEN_DIALOG, file_types=("Java archive (*.jar)",))
-        return str(found[0]) if found else ""
+    def horizon_prepare(self):
+        return self._ctx.tasks.start("Preparing Horizon", self._game.horizon.prepare).to_dict()
 
     @bridge
     def horizon_mods(self, instance_id):
