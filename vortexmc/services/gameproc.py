@@ -46,6 +46,7 @@ class GameSession:
         self._pending: list[dict] = []
         self._seq = 0
         self._reading = threading.Event()
+        self.exit_hint: Callable[[int], str | None] = lambda code: None
 
     def note(self, text: str, level: str = "INFO") -> None:
         """A launcher message in the console."""
@@ -77,12 +78,17 @@ class GameSession:
         with self._lock:
             return [e for e in self._lines if e["seq"] > after]
 
-    def attach(self, command: list[str], cwd: Path) -> None:
+    def attach(self, command: list[str], cwd: Path, stdin: bytes | None = None) -> None:
+        """stdin, when given, is written once and closed: how a secret avoids the command line."""
         try:
             self._proc = subprocess.Popen(command, cwd=cwd, stdout=subprocess.PIPE, stderr=subprocess.STDOUT,
-                                          stdin=subprocess.DEVNULL, **spawn_flags())
+                                          stdin=subprocess.DEVNULL if stdin is None else subprocess.PIPE,
+                                          **spawn_flags())
+            if stdin is not None:
+                with self._proc.stdin as pipe:
+                    pipe.write(stdin)
         except OSError as e:
-            raise VortexError(f"Could not start Java: {e}") from e
+            raise VortexError(f"Could not start the game: {e}") from e
         self.started = time.time()
         self._set_state("running")
         threading.Thread(target=self._read, name=f"game-out-{self.instance_id}", daemon=True).start()
@@ -111,6 +117,9 @@ class GameSession:
         self.exit_code = code
         crashed = code != 0 and not self._stop_requested
         self.note(f"Game exited with code {code}", "ERROR" if crashed else "INFO")
+        hint = self.exit_hint(code) if crashed else None
+        if hint:
+            self.note(hint, "ERROR")
         self._flush()
         try:
             self._on_exit(time.time() - self.started)

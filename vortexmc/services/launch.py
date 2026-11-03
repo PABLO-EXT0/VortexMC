@@ -16,6 +16,7 @@ from ..core.events import EventBus
 from ..core.tasks import Task, TaskManager
 from .accounts import Accounts
 from .gameproc import GameSession
+from .horizon import Horizon, exit_hint
 from .instances import Instances, split_args
 from .java import JavaManager
 from .java_detect import probe
@@ -109,9 +110,9 @@ def redact(command: list[str]) -> str:
 
 class Launcher:
     def __init__(self, bus: EventBus, tasks: TaskManager, instances: Instances, accounts: Accounts,
-                 mojang: Mojang, java: JavaManager):
+                 mojang: Mojang, java: JavaManager, horizon: Horizon | None = None):
         self.bus, self.tasks, self.instances = bus, tasks, instances
-        self.accounts, self.mojang, self.java = accounts, mojang, java
+        self.accounts, self.mojang, self.java, self.horizon = accounts, mojang, java, horizon
         self._sessions: dict[str, GameSession] = {}
         self._lock = threading.Lock()
 
@@ -156,6 +157,9 @@ class Launcher:
         return session.to_dict()
 
     def _prepare_and_start(self, task: Task, session: GameSession, instance: dict, account: dict) -> None:
+        if instance.get("type") == "horizon":
+            self._start_horizon(task, session, instance, account)
+            return
         version = instance["mc_version"]
         game_dir = self.instances.folder(instance["id"])
         session.note(f"Preparing Minecraft {version}")
@@ -177,6 +181,20 @@ class Launcher:
         log.info("Launching %s: %s", instance["id"], redact(command))
         task.update(1.0, "Starting")
         session.attach(command, game_dir)
+
+    def _start_horizon(self, task: Task, session: GameSession, instance: dict, account: dict) -> None:
+        game_dir = self.instances.folder(instance["id"])
+        session.note("Checking Horizon's resources")
+        task.update(0.2, "Checking resources")
+        plan = self.horizon.plan(instance, account, game_dir)
+        task.check_cancelled()
+        online = plan.stdin is not None
+        session.note(f"Starting {plan.build['title']} as {account['name']}"
+                     + ("" if online else " (offline: online-mode servers will refuse this player)"))
+        log.info("Launching %s: %s", instance["id"], " ".join(plan.command))
+        session.exit_hint = exit_hint
+        task.update(1.0, "Starting")
+        session.attach(plan.command, plan.cwd, plan.stdin)
 
     def _java_for(self, instance: dict, meta: dict, task: Task, session: GameSession) -> str:
         major = int((meta.get("javaVersion") or {}).get("majorVersion") or 8)

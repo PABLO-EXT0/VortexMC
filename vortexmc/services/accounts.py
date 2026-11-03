@@ -68,6 +68,10 @@ class Accounts:
             write_json(self.path, data)
             return data
 
+    def owner_session(self) -> dict | None:
+        """The signed-in owner's session JSON for Horizon's Launch API. Always None until M4."""
+        return None
+
     def active(self) -> dict | None:
         data = self.list()
         return next((a for a in data["accounts"] if a["id"] == data["active"]), None)

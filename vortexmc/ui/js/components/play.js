@@ -11,6 +11,9 @@ export const gameState = (instance) => store.get().games[instance.id]?.state ?? 
 export const isActive = (state) => ACTIVE.has(state);
 export const STATE_LABEL = { idle: 'Ready', preparing: 'Preparing', running: 'Running', stopped: 'Stopped', crashed: 'Crashed' };
 
+// The line under an instance's name.
+export const instanceLabel = (i) => (i.type === 'horizon' ? `Horizon · Minecraft ${i.mc_version}` : `Minecraft ${i.mc_version}`);
+
 export function initGames() {
   on('game', (g) => {
     const prev = store.get().games[g.instance_id]?.state;
@@ -25,6 +28,7 @@ export async function launch(id) {
   } catch (e) {
     toast.error(e.message);
     if (e.code === 'no_account') location.hash = '#/accounts';
+    if (e.code === 'horizon_setup') location.hash = '#/horizon';
   }
 }
 

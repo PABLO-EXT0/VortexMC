@@ -37,3 +37,9 @@
 .console-line.lv-debug, .console-line.lv-trace { color: var(--text-dim); }
 .console-empty { font-family: var(--font-sans); }
 .console-follow { gap: var(--space-2); }
+
+/* Horizon */
+.stack[hidden] { display: none; }
+.kv-wide { grid-template-columns: minmax(96px, max-content) 1fr; }
+.kv-wide dd { color: var(--text-dim); word-break: normal; font-family: inherit; }
+.stack h3 { font-size: var(--fs-md); font-weight: 600; }

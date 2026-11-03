@@ -21,6 +21,7 @@ ID = re.compile(r"^[a-z0-9][a-z0-9-]{0,63}$")
 DEFAULT_MEMORY = 4096
 MEMORY_RANGE = (512, 262144)
 SIZE_RANGE = (320, 16384)
+HORIZON_MINECRAFT = "26.3"  # a label until a build states its own pin
 
 
 def split_args(text: str) -> list[str]:
@@ -60,10 +61,14 @@ def _clean(field: str, value: Any) -> Any:
             raise ValidationError("JVM arguments must be text")
         split_args(value)
         return value.strip()
+    if field == "horizon_build":
+        if not isinstance(value, str) or len(value) > 64:
+            raise ValidationError("Horizon build must be text")
+        return value
     raise ValidationError(f"Unknown instance setting: {field}")
 
 
-EDITABLE = ("name", "memory_mb", "width", "height", "java_path", "jvm_args")
+EDITABLE = ("name", "memory_mb", "width", "height", "java_path", "jvm_args", "horizon_build")
 
 
 class Instances:
@@ -99,14 +104,16 @@ class Instances:
         found.sort(key=lambda i: (-(i.get("last_played") or 0), i.get("name", "").lower()))
         return found, broken
 
-    def create(self, name: Any, mc_version: str, memory_mb: Any = DEFAULT_MEMORY) -> dict:
+    def create(self, name: Any, mc_version: str, memory_mb: Any = DEFAULT_MEMORY, kind: str = "vanilla") -> dict:
         name = _clean_name(name)
         memory = _clean("memory_mb", memory_mb)
         slug = re.sub(r"[^a-z0-9]+", "-", name.lower()).strip("-")[:40] or "instance"
         instance_id = f"{slug}-{uuid.uuid4().hex[:6]}"
-        data = {"id": instance_id, "name": name, "type": "vanilla", "mc_version": mc_version,
+        data = {"id": instance_id, "name": name, "type": kind, "mc_version": mc_version,
                 "created": time.time(), "last_played": None, "playtime_s": 0, "memory_mb": memory,
                 "width": 0, "height": 0, "java_path": "", "jvm_args": ""}
+        if kind == "horizon":
+            data["horizon_build"] = ""  # empty: the newest installed build
         with self._lock:
             try:
                 self.game_dir(instance_id).mkdir(parents=True)

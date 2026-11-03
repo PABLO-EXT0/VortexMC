@@ -24,11 +24,16 @@ export function settingsCard(instance, onSaved) {
       onchange: (e) => { save({ [key]: parse(e.target.value) }, e.target, last); last = e.target.value; } });
   };
   const px = (v) => (v === '' ? 0 : Math.round(Number(v)));
+  const size = field('Window size', h('div', { class: 'row' }, number('width', 'Window width', px), h('span', { class: 'dim' }, '×'), number('height', 'Window height', px)), 'Leave empty for the game default.');
+  if (instance.type === 'horizon') {  // a native game: no heap, Java or JVM flags
+    return h('section', { class: 'card' }, h('h2', { class: 'section-title' }, 'Settings'),
+      h('div', { class: 'settings-body' }, field('Name', text('name', 'Name')), size));
+  }
   return h('section', { class: 'card' }, h('h2', { class: 'section-title' }, 'Settings'),
     h('div', { class: 'settings-body' },
       field('Name', text('name', 'Name')),
       field('Memory (MB)', number('memory_mb', 'Memory in MB', (v) => Math.round(Number(v))), 'Upper limit of the Java heap.'),
-      field('Window size', h('div', { class: 'row' }, number('width', 'Window width', px), h('span', { class: 'dim' }, '×'), number('height', 'Window height', px)), 'Leave empty for the game default.'),
+      size,
       field('Java path', text('java_path', 'Java path', 'Automatic'), 'Leave empty to use the Java this version asks for.'),
       field('JVM arguments', text('jvm_args', 'JVM arguments', 'Use the version defaults'), 'Replace the version\'s default tuning flags. Memory stays controlled above.')));
 }

@@ -2,6 +2,7 @@
 export const ROUTES = [
   { path: '/', id: 'home', label: 'Home', icon: 'home', load: () => import('./pages/home.js') },
   { path: '/instances', id: 'instances', label: 'Instances', icon: 'box', load: () => import('./pages/instances.js') },
+  { path: '/horizon', id: 'horizon', label: 'Horizon', icon: 'bolt', load: () => import('./pages/horizon.js') },
   { path: '/discover', id: 'discover', label: 'Discover', icon: 'compass', load: () => import('./pages/discover.js') },
   { path: '/accounts', id: 'accounts', label: 'Accounts', icon: 'user', load: () => import('./pages/accounts.js') },
   { path: '/instance', id: 'instance', label: 'Instance', parent: 'instances', nav: false, load: () => import('./pages/instance.js') },

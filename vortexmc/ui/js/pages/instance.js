@@ -4,11 +4,13 @@ import { h } from '../components/dom.js';
 import { icon } from '../components/icons.js';
 import { confirmDialog } from '../components/dialog.js';
 import { emptyState } from '../components/states.js';
-import { playButton } from '../components/play.js';
+import { instanceLabel, playButton } from '../components/play.js';
+import { horizonLimits } from '../components/horizon.js';
 import { toast } from '../components/toast.js';
 import { formatPlaytime } from './instances.js';
 import { settingsCard } from './instance/settings.js';
 import { consoleCard } from './instance/console.js';
+import { horizonCard } from './instance/horizon.js';
 
 export default async function mount(host, { query }) {
   let instance;
@@ -32,11 +34,12 @@ export default async function mount(host, { query }) {
   host.append(
     h('section', { class: 'card card-hero' },
       title,
-      h('p', { class: 'dim' }, `Minecraft ${instance.mc_version} · ${formatPlaytime(instance.playtime_s)}`),
+      h('p', { class: 'dim' }, `${instanceLabel(instance)} · ${formatPlaytime(instance.playtime_s)}`),
       h('div', { class: 'row' }, playButton(instance),
         h('button', { class: 'btn', type: 'button', onclick: () => api.open_instance_folder(instance.id).catch((e) => toast.error(e.message)) }, icon('folder'), 'Open folder'),
         h('button', { class: 'btn btn-ghost', type: 'button', onclick: remove }, icon('trash'), 'Delete'))),
     consoleView.el,
+    ...(instance.type === 'horizon' ? [horizonCard(instance), horizonLimits()] : []),
     settingsCard(instance, (saved) => { title.textContent = saved.name; document.getElementById('page-title').textContent = saved.name; }));
   await consoleView.start();
   return consoleView.stop;

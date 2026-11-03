@@ -5,6 +5,7 @@ from .api_util import bridge, require_dict, require_int, require_str
 from .core.errors import ValidationError
 from .core.osutil import open_path
 from .services.game import GameServices
+from .services.instances import HORIZON_MINECRAFT
 
 
 class GameApi:
@@ -34,6 +35,12 @@ class GameApi:
     @bridge
     def create_instance(self, spec):
         spec = require_dict(spec, "spec")
+        kind = spec.get("type", "vanilla")
+        if kind == "horizon":
+            builds = self._game.horizon.builds()
+            version = builds[0]["minecraft"] if builds else HORIZON_MINECRAFT
+            name = spec.get("name") or "Horizon"
+            return self._instance_view(self._game.instances.create(name, version, kind="horizon"))
         version = require_str(spec.get("mc_version"), "mc_version", max_len=64)
         self._game.mojang.entry(version)
         name = spec.get("name") or version

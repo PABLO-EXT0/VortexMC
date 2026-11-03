@@ -3,7 +3,7 @@ import { store } from '../store.js';
 import { h } from '../components/dom.js';
 import { icon } from '../components/icons.js';
 import { emptyState, noticeCard } from '../components/states.js';
-import { STATE_LABEL, gameState, playButton } from '../components/play.js';
+import { STATE_LABEL, gameState, instanceLabel, playButton } from '../components/play.js';
 import { newInstanceDialog } from './instances/new.js';
 
 export function formatPlaytime(seconds) {
@@ -27,7 +27,7 @@ function stateBadge(instance) {
 export function instanceCard(i) {
   return h('article', { class: 'card instance-card' },
     h('a', { class: 'instance-link', href: `#/instance?id=${encodeURIComponent(i.id)}` },
-      h('h3', {}, i.name), h('p', { class: 'dim' }, `Minecraft ${i.mc_version}`), h('p', { class: 'dim' }, formatPlaytime(i.playtime_s))),
+      h('h3', {}, i.name), h('p', { class: 'dim' }, instanceLabel(i)), h('p', { class: 'dim' }, formatPlaytime(i.playtime_s))),
     h('div', { class: 'row between' }, stateBadge(i), playButton(i)));
 }
 
