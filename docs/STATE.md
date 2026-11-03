@@ -1,4 +1,4 @@
-# VortexMC STATE (after M4)
+# VortexMC STATE (after M4, sign-in deferred to M13)
 
 ## Done
 - M0: pywebview window, thin bridge, UI shell, config/paths/logging/secrets/events/tasks, tests.
@@ -6,7 +6,7 @@
 - M3: Horizon page (one-click signed nightly + pinned Minecraft + prepare, builds, limits, dedicated server), `horizon` instance type (build picker, .hmod list), native launch with live console.
 - M2: Mojang manifest + version JSON, async downloader, Java manager (detect + Temurin install), vanilla instances (create/edit/delete, per-instance memory/size/Java/JVM args, playtime), offline profiles, launch with live console (filter, search, follow, export), stop, crash state.
 
-- M4: Microsoft device-code sign-in, multi-account + top-bar switcher, token renewal, online launch (vanilla + Horizon session over stdin), Horizon owner gate, skin viewer (CSS 3D), upload/arms/reset, capes.
+- M4: top-bar account switcher, accounts page. Microsoft sign-in, renewal, online launch, owner gate and skins are built and tested on a fake server, but OFF (`microsoft_login_enabled()`, env `VORTEX_MICROSOFT_LOGIN=1`; UI reads `info.features.microsoft_login`; mock: `?mock=1&msa`).
 
 ## Run / test
 - `python -m vortexmc [--debug] [--home PATH]`; `pytest` (node for JS checks; JDK for launch tests, skipped if absent).
@@ -22,7 +22,7 @@
 - Game stdout is log4j XML (`LegacyXMLLayout`) plus plain text: `services/logparse.py`. Mojang's log config must stay on the command line (log4shell patches live there).
 - Horizon: follows upstream `docs/api/launch.md` + `launch-guide.md` (Launch API 0.1, experimental). Builds: `nightly` release of horizon-rust/horizon (repo moved from ludovic111), Ed25519 over `horizon release nightly\n`+SHA256SUMS, key in `horizon_release.RELEASE_KEYS`, unsigned refused. Pins (`minecraft`, `java_major`) and options come from `--launch-api`; pass only listed options. `--check` before each start. Offline name goes in `horizon-player.txt` (`--name` is not a promised option). Session JSON only over stdin. Server = `horizon-server` CLI (stable API).
 - Accounts: `accounts.json` = display only, no secrets (`Accounts`). `tokenvault` = keychain (chunked 1000 chars) else 0600 `tokens.json`; holds refresh token, Minecraft token, xuid, `owns`. `Sessions`: login task, `fresh` (saves rotated refresh token first), `game_auth`, `owner_launch`, `publish` -> `accounts` event -> `store.accounts`. `login` event ends the dialog. Mask tokens with `session.secrets`.
-- Owner gate (decided M4, upstream `docs/microsoft-account.md`): Horizon install, prepare and Play need an account whose vault `owns` is true. Play asks again each time, active account first; no network or dead sign-in: last answer stands, game starts without a session; a fresh "doesn't own" blocks. Offline names play behind an owner. Vanilla needs no owner (SPEC offline profiles); no-entitlement accounts with a profile may play vanilla (Game Pass docs disagree). Version JSON: always the build's pinned one from `research-lock.json` (`minecraft.manifest_sha1`, piston-meta packages URL), saved as `horizon/minecraft/26.3-<sha1>.json`, never Mojang's newest: republished JSONs are refused by builds that predate them. Shares shared/ cache with vanilla. Disk adds `horizon/{builds,prepared}/<id>/`, `horizon/minecraft/`, `horizon/server-jars/`, `horizon/server/`.
+- Owner gate (active only with sign-in on; M13 must have it on before any public release; upstream `docs/microsoft-account.md`): Horizon install, prepare and Play need an account whose vault `owns` is true. Play asks again each time, active account first; no network or dead sign-in: last answer stands, game starts without a session; a fresh "doesn't own" blocks. Offline names play behind an owner. Vanilla needs no owner (SPEC offline profiles); no-entitlement accounts with a profile may play vanilla (Game Pass docs disagree). Version JSON: always the build's pinned one from `research-lock.json` (`minecraft.manifest_sha1`, piston-meta packages URL), saved as `horizon/minecraft/26.3-<sha1>.json`, never Mojang's newest: republished JSONs are refused by builds that predate them. Shares shared/ cache with vanilla. Disk adds `horizon/{builds,prepared}/<id>/`, `horizon/minecraft/`, `horizon/server-jars/`, `horizon/server/`.
 - Routes: `nav:false` + `parent` for pages without a tab. Appearance rules unchanged: `theme.js` preview/commit/adopt; new setting needs DEFAULTS+SCHEMA+boot_query+preboot+mock. `replaceChildren` prints null. Files under ~400 lines (test). Secrets: env > .env > config.local.json.
 
 ## File map
@@ -37,4 +37,4 @@ tests/: conftest, fakeserver + paths/config, secrets, events/tasks, api, ui_wiri
 - Microsoft: NO real sign-in run (no approved client ID here); endpoints from Microsoft docs, wiki.vg mirror and Horizon's launcher, flow tested on a local fake. Entitlement signatures not verified. Real keychains untested (fake ring only); PyInstaller will need keyring backend hidden imports (M12). `--accessToken` sits in argv for Java as Mojang requires; Horizon uses stdin. Release builds must ship a client ID (M12). Closing the launcher leaves the game running but its console is lost. Alpine/musl Java not handled. Linux arm64: Mojang natives depend on version. Memory setting is not checked against installed RAM.
 
 ## Next: M5
-Loaders (Fabric, Quilt, Forge, NeoForge) + switchable loader version. M6 must hide Modrinth/CurseForge mods for `type: horizon`.
+Loaders (Fabric, Quilt, Forge, NeoForge) + switchable loader version. M6 must hide Modrinth/CurseForge mods for `type: horizon`. M13: remove the switch, test real sign-in.

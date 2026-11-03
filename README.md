@@ -47,6 +47,8 @@ MIT, see `LICENSE`.
 
 ## Microsoft sign-in
 
+Off until M13: nothing asks for an account, and Horizon works without one. Set `VORTEX_MICROSOFT_LOGIN=1` in the environment to turn it on early.
+
 VortexMC needs your own Azure app. The client ID is not a secret, but it is never committed.
 
 1. In [Microsoft Entra > App registrations](https://entra.microsoft.com/#view/Microsoft_AAD_RegisteredApps/ApplicationsListBlade), choose **New registration**.

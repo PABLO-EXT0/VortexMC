@@ -36,6 +36,11 @@ class BrokenRing(Ring):
         raise OSError("locked")
 
 
+@pytest.fixture(autouse=True)
+def login_on(monkeypatch):
+    monkeypatch.setenv("VORTEX_MICROSOFT_LOGIN", "1")
+
+
 @pytest.fixture
 def msa():
     fake = FakeMsa()
@@ -357,3 +362,18 @@ def test_game_exports_mask_tokens(tmp_path):
     session.secrets.append("TOK")
     session._add(Line("INFO", "Setting user: TOK"))
     assert session.lines()[-1]["text"] == "Setting user: ***"
+
+
+# --- switched off until M13 ---
+def test_nothing_asks_for_an_account_while_login_is_off(ctx, monkeypatch):
+    monkeypatch.delenv("VORTEX_MICROSOFT_LOGIN")
+    api = Api(ctx)
+    assert api.app_info()["data"]["features"]["microsoft_login"] is False
+    assert api.start_microsoft_login()["error"]["code"] == "not_configured"
+    assert api.horizon_status()["data"]["owner"] is True
+    api._ctx.tasks.start = lambda *a, **k: type("T", (), {"to_dict": lambda s: {"id": "t"}})()
+    assert api.horizon_install()["ok"] and api.horizon_prepare()["ok"]
+    assert api._game.sessions.owner_launch() == (None, None)
+    api.add_offline_account("Steve")
+    made = api.create_instance({"type": "horizon"})["data"]
+    assert api.launch_instance(made["id"])["error"]["code"] == "horizon_setup"  # past the gate, Horizon just isn't installed

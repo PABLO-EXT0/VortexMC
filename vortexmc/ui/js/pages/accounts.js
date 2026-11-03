@@ -33,6 +33,7 @@ function row(a, active) {
 }
 
 function microsoftCard(configured, list) {
+  if (!store.get().info.features.microsoft_login) return null;
   if (!configured) {
     return noticeCard({ title: 'Microsoft sign-in is not configured',
       body: 'Set VORTEX_MS_CLIENT_ID (environment, .env, or config.local.json) to your Azure app client ID. The README lists the steps.' });
@@ -64,9 +65,11 @@ export default async function mount(host) {
   };
   const off = store.select((s) => s.accounts, draw);
   draw(store.get().accounts);
-  host.append(microsoftCard(store.get().info.configured.microsoft_client_id, h('div', { class: 'stack' }, microsoft, storage)),
+  const signInCard = microsoftCard(store.get().info.configured.microsoft_client_id, h('div', { class: 'stack' }, microsoft, storage));
+  if (signInCard) host.append(signInCard);
+  host.append(
     h('section', { class: 'card' }, h('h2', { class: 'section-title' }, 'Offline profiles'), offline,
       h('form', { class: 'row', onsubmit: add }, name, h('button', { class: 'btn', type: 'submit' }, 'Add profile')),
-      h('p', { class: 'dim' }, 'Offline profiles play singleplayer and offline-mode servers. They have no skin and online servers refuse them.')));
+      h('p', { class: 'dim' }, 'Offline profiles play singleplayer and offline-mode servers. Online-mode servers refuse them.')));
   return off;
 }

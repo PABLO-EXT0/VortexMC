@@ -203,7 +203,7 @@ class Launcher:
         task.update(0.2, "Checking resources")
         owner, secret = self.sessions.owner_launch()
         if account["type"] == "microsoft":
-            account = owner
+            account = owner or account
         else:
             secret = None  # an offline name plays offline, behind the owner
         if secret:

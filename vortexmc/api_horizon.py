@@ -12,7 +12,7 @@ class HorizonApi:
 
     @bridge
     def horizon_status(self):
-        return {**self._game.horizon.status(), "owner": self._game.sessions.has_owner()}
+        return {**self._game.horizon.status(), "owner": self._game.sessions.horizon_open()}
 
     @bridge
     def horizon_check_update(self):

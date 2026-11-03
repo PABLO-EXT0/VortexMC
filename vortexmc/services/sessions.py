@@ -2,6 +2,7 @@
 from __future__ import annotations
 
 import logging
+import os
 import threading
 import time
 
@@ -17,6 +18,11 @@ log = logging.getLogger(__name__)
 MARGIN = 300  # seconds of life a Minecraft token must have left to be used
 OFFLINE_TOKEN = "0"
 UNREACHABLE = (NetworkError, NotConfiguredError, AuthError)  # the last answer stands; see owner_launch
+
+
+def microsoft_login_enabled() -> bool:
+    """Off until M13: the code is built, but nothing asks for an account. Removing this switch is part of M13."""
+    return os.environ.get("VORTEX_MICROSOFT_LOGIN") == "1"
 
 
 class OwnerRequired(VortexError):
@@ -45,6 +51,8 @@ class Sessions:
 
     # --- signing in ---
     def start_login(self) -> dict:
+        if not microsoft_login_enabled():
+            raise NotConfiguredError("Microsoft sign-in is not switched on in this version")
         device = self.auth.device_code()
         with self._lock:
             if self._login:
@@ -147,17 +155,22 @@ class Sessions:
         """The last answers only, no network. They live with the tokens so accounts.json alone can't say yes."""
         return any((self.vault.get(a["id"]) or {}).get("owns") for a in self._microsoft_accounts())
 
+    def horizon_open(self) -> bool:
+        return not microsoft_login_enabled() or self.has_owner()
+
     def require_owner(self) -> None:
-        if not self.has_owner():
+        if not self.horizon_open():
             raise OwnerRequired("Sign in with a Microsoft account that owns Minecraft: Java Edition to use Horizon.")
 
-    def owner_launch(self) -> tuple[dict, dict | None]:
+    def owner_launch(self) -> tuple[dict | None, dict | None]:
         """Horizon's owner gate: asks again for each account, the selected one first, until one owns the game.
 
         Returns the owner and its session JSON. Without a network or a renewable sign-in the last answer
         stands and the session is None, so being offline never blocks a player who passed before.
         A fresh "doesn't own" blocks at once.
         """
+        if not microsoft_login_enabled():
+            return None, None
         cached = None
         for account in self._microsoft_accounts():
             try:
