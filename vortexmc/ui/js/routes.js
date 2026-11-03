@@ -6,3 +6,11 @@ export const ROUTES = [
   { path: '/accounts', id: 'accounts', label: 'Accounts', icon: 'user', load: () => import('./pages/accounts.js') },
   { path: '/settings', id: 'settings', label: 'Settings', icon: 'sliders', load: () => import('./pages/settings.js') },
 ];
+
+// Saved order first, then pages the saved order does not know yet. Unknown ids are dropped.
+export function orderedRoutes(routes, ui) {
+  const rank = (r) => { const i = ui.tabs_order.indexOf(r.id); return i < 0 ? ui.tabs_order.length : i; };
+  return routes.map((r, i) => [r, i]).sort((a, b) => rank(a[0]) - rank(b[0]) || a[1] - b[1]).map(([r]) => r);
+}
+
+export const visibleRoutes = (routes, ui) => orderedRoutes(routes, ui).filter((r) => !ui.tabs_hidden.includes(r.id));

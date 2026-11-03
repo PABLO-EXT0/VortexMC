@@ -16,9 +16,9 @@
   --space-5: 24px;
   --space-6: 32px;
 
-  --radius-sm: 8px;
-  --radius: 12px;
-  --radius-lg: 18px;
+  --radius: 12px; /* user setting; the others follow it */
+  --radius-sm: calc(var(--radius) * 0.66);
+  --radius-lg: calc(var(--radius) * 1.5);
 
   --accent: #7c8cff;
   --accent-contrast: #0b0d14;
@@ -47,6 +47,12 @@
   --topbar-h: 56px;
   --page-pad: var(--space-5);
   --card-pad: var(--space-4);
+  --stack-gap: var(--space-4);
+  --nav-pad-y: 9px;
+  --control-pad-y: 8px;
+
+  --bg-blur: 8px;
+  --bg-dim: 0.45;
   color-scheme: dark;
 }
 
@@ -54,4 +60,16 @@ html[data-density="compact"] {
   --page-pad: var(--space-4);
   --card-pad: var(--space-3);
   --topbar-h: 48px;
+  --stack-gap: var(--space-3);
+  --nav-pad-y: 6px;
+  --control-pad-y: 5px;
+  --fs-md: 13px;
+  --fs-sm: 12px;
 }
+
+/* Font choices. No font files ship with the app, so each stack uses what the OS has. */
+html[data-font="humanist"] { --font-sans: "Segoe UI", "Noto Sans", "Open Sans", "Helvetica Neue", Ubuntu, Cantarell, sans-serif; }
+html[data-font="geometric"] { --font-sans: "Century Gothic", Avenir, "Avenir Next", Futura, "URW Gothic", "Nimbus Sans", sans-serif; }
+html[data-font="rounded"] { --font-sans: "SF Pro Rounded", "Arial Rounded MT Bold", "Nunito", "Varela Round", "Segoe UI", system-ui, sans-serif; }
+html[data-font="serif"] { --font-sans: Georgia, "Iowan Old Style", "Noto Serif", "DejaVu Serif", Cambria, serif; }
+html[data-font="mono"] { --font-sans: var(--font-mono); }

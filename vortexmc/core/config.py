@@ -49,18 +49,63 @@ def _hex(x: Any) -> str:
     return x.lower()
 
 
+# Tokens a theme may override. Each key maps to the CSS variable --<key> (see preboot.js).
+COLOR_KEYS = ("bg", "surface", "surface-2", "surface-hover", "border", "text", "text-dim",
+              "danger", "success", "warning")
+FONTS = ("system", "humanist", "geometric", "rounded", "serif", "mono")
+LOCKED_TABS = ("settings",)  # always reachable, or a user could hide the way back
+BACKGROUND_NAME = re.compile(r"^[a-f0-9]{16}\.(png|jpg|webp|gif)$")
+_TAB_ID = re.compile(r"^[a-z][a-z0-9_-]{0,31}$")
+
+
+def _colors(x: Any) -> dict[str, str]:
+    if not isinstance(x, dict):
+        raise ValueError("must be an object of color tokens")
+    unknown = sorted(str(k) for k in x if k not in COLOR_KEYS)
+    if unknown:
+        raise ValueError("unknown color tokens: " + ", ".join(unknown))
+    return {k: _hex(v) for k, v in x.items()}
+
+
+def _tab_ids(x: Any) -> list[str]:
+    # Ids are not checked against the route list, so adding a page never invalidates a config.
+    if not isinstance(x, list) or len(x) > 32 or len(set(map(str, x))) != len(x):
+        raise ValueError("must be a list of unique tab ids")
+    if not all(isinstance(t, str) and _TAB_ID.match(t) for t in x):
+        raise ValueError("contains an invalid tab id")
+    return list(x)
+
+
+def _hidden_tabs(x: Any) -> list[str]:
+    ids = _tab_ids(x)
+    locked = [t for t in ids if t in LOCKED_TABS]
+    if locked:
+        raise ValueError("cannot hide: " + ", ".join(locked))
+    return ids
+
+
+def _background(x: Any) -> str:
+    if x != "" and not (isinstance(x, str) and BACKGROUND_NAME.match(x)):
+        raise ValueError("must be a stored background file name")
+    return x
+
+
 DEFAULTS: dict[str, Any] = {
-    "ui": {"theme": "dark", "accent": "#7c8cff", "nav": "sidebar",
-           "density": "comfortable", "reduced_motion": False, "language": "en"},
+    "ui": {"theme": "dark", "accent": "#7c8cff", "colors": {}, "nav": "sidebar",
+           "tabs_order": [], "tabs_hidden": [], "density": "comfortable", "radius": 12,
+           "font": "system", "bg_image": "", "bg_blur": 8, "bg_dim": 45,
+           "reduced_motion": False, "language": "en"},
     "launcher": {"minimize_on_launch": False, "check_updates": True},
     "downloads": {"max_parallel": 8},
     "window": {"width": 1180, "height": 760},
 }
 
 SCHEMA: dict[str, Any] = {
-    "ui": {"theme": _enum("dark", "light", "amoled"), "accent": _hex,
-           "nav": _enum("sidebar", "top"), "density": _enum("comfortable", "compact"),
-           "reduced_motion": _bool, "language": _enum("en")},
+    "ui": {"theme": _enum("dark", "light", "amoled"), "accent": _hex, "colors": _colors,
+           "nav": _enum("sidebar", "top"), "tabs_order": _tab_ids, "tabs_hidden": _hidden_tabs,
+           "density": _enum("comfortable", "compact"), "radius": _int(0, 24),
+           "font": _enum(*FONTS), "bg_image": _background, "bg_blur": _int(0, 30),
+           "bg_dim": _int(0, 90), "reduced_motion": _bool, "language": _enum("en")},
     "launcher": {"minimize_on_launch": _bool, "check_updates": _bool},
     "downloads": {"max_parallel": _int(1, 32)},
     "window": {"width": _int(900, 10000), "height": _int(600, 10000)},
@@ -77,13 +122,13 @@ def _sanitize(raw: Any, defaults: dict, schema: dict, path: str, warnings: list[
             out[key] = _sanitize(src.get(key), dflt, rule, f"{path}{key}.", warnings)
             continue
         if key not in src:
-            out[key] = dflt
+            out[key] = copy.deepcopy(dflt)
             continue
         try:
             out[key] = rule(src[key])
         except ValueError as e:
             warnings.append(f"Ignored invalid setting {path}{key}: {e}")
-            out[key] = dflt
+            out[key] = copy.deepcopy(dflt)
     return out
 
 

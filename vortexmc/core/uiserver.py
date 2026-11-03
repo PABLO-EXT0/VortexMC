@@ -9,6 +9,11 @@ import threading
 from functools import partial
 from http.server import SimpleHTTPRequestHandler, ThreadingHTTPServer
 from pathlib import Path
+from urllib.parse import urlsplit
+
+from .config import BACKGROUND_NAME
+
+MEDIA_PREFIX = "/media/"
 
 
 class _Handler(SimpleHTTPRequestHandler):
@@ -18,8 +23,23 @@ class _Handler(SimpleHTTPRequestHandler):
         ".js": "text/javascript; charset=utf-8", ".mjs": "text/javascript; charset=utf-8",
         ".json": "application/json", ".svg": "image/svg+xml", ".png": "image/png",
         ".jpg": "image/jpeg", ".jpeg": "image/jpeg", ".webp": "image/webp",
+        ".gif": "image/gif",
         ".woff2": "font/woff2", ".woff": "font/woff", ".ico": "image/x-icon",
     }
+
+    def __init__(self, *args, media_dir: Path | None = None, **kwargs):
+        self.media_dir = media_dir  # set first: the base __init__ handles the request
+        super().__init__(*args, **kwargs)
+
+    def translate_path(self, path: str) -> str:
+        """/media/<name> maps to the media folder; only generated file names are reachable."""
+        clean = urlsplit(path).path
+        if clean.startswith(MEDIA_PREFIX):
+            name = clean[len(MEDIA_PREFIX):]
+            if self.media_dir is not None and BACKGROUND_NAME.match(name):
+                return str(self.media_dir / name)
+            return str(Path(self.directory) / "__no_such_file__")
+        return super().translate_path(path)
 
     def log_message(self, *args) -> None:  # keep stderr clean
         pass
@@ -34,12 +54,13 @@ class _Handler(SimpleHTTPRequestHandler):
 
 
 class UIServer:
-    def __init__(self, root: Path):
+    def __init__(self, root: Path, media_dir: Path | None = None):
         self.root = Path(root)
+        self.media_dir = Path(media_dir) if media_dir else None
         self._httpd: ThreadingHTTPServer | None = None
 
     def start(self) -> str:
-        handler = partial(_Handler, directory=str(self.root))
+        handler = partial(_Handler, directory=str(self.root), media_dir=self.media_dir)
         self._httpd = ThreadingHTTPServer(("127.0.0.1", 0), handler)
         self._httpd.daemon_threads = True
         threading.Thread(target=self._httpd.serve_forever, name="ui-server", daemon=True).start()

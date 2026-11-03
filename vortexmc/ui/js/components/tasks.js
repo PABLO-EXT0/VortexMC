@@ -36,7 +36,7 @@ export function initTasks(host) {
     if (!tasks.length) { host.replaceChildren(); open = false; return; }
     const pill = h('button', { class: 'btn btn-sm', 'aria-expanded': String(open), onclick: () => { open = !open; render(); } },
       icon('tasks'), running ? `${running} running` : 'Tasks');
-    host.replaceChildren(pill, open ? h('div', { class: 'task-pop' }, tasks.map(taskRow)) : null);
+    host.replaceChildren(pill, ...(open ? [h('div', { class: 'task-pop' }, tasks.map(taskRow))] : []));
     clearTimeout(timer);
     const finishedAt = tasks.filter((t) => t.finished).map((t) => t.finished * 1000 + LINGER_MS);
     if (finishedAt.length) timer = setTimeout(render, Math.max(250, Math.min(...finishedAt) - Date.now() + 50));

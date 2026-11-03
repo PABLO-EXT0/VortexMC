@@ -88,9 +88,20 @@ class Paths:
     def tmp_dir(self) -> Path:
         return self.root / "tmp"
 
+    @property
+    def themes_dir(self) -> Path:
+        """Exported theme JSON files."""
+        return self.root / "themes"
+
+    @property
+    def backgrounds_dir(self) -> Path:
+        """User background images, served to the UI under /media/."""
+        return self.root / "backgrounds"
+
     def all_dirs(self) -> list[Path]:
         return [self.root, self.logs_dir, self.cache_dir, self.instances_dir,
-                self.runtimes_dir, self.shared_dir, self.backups_dir, self.tmp_dir]
+                self.runtimes_dir, self.shared_dir, self.backups_dir, self.tmp_dir,
+                self.themes_dir, self.backgrounds_dir]
 
     def ensure(self) -> None:
         for d in self.all_dirs():
@@ -103,10 +114,11 @@ class Paths:
         """Folders the UI is allowed to open."""
         return {
             "data": self.root, "logs": self.logs_dir, "instances": self.instances_dir,
-            "backups": self.backups_dir, "cache": self.cache_dir,
+            "backups": self.backups_dir, "cache": self.cache_dir, "themes": self.themes_dir,
         }.get(key)
 
     def as_dict(self) -> dict[str, str]:
         return {"data": str(self.root), "logs": str(self.logs_dir),
                 "instances": str(self.instances_dir), "backups": str(self.backups_dir),
-                "cache": str(self.cache_dir), "config": str(self.config_file)}
+                "cache": str(self.cache_dir), "themes": str(self.themes_dir),
+                "config": str(self.config_file)}

@@ -1,0 +1,92 @@
+// Settings > Theme: theme cards, accent color, import/export.
+import { api } from '../../api.js';
+import { h } from '../../components/dom.js';
+import { field } from '../../components/controls.js';
+import { toast } from '../../components/toast.js';
+import { BASES, PRESETS, ACCENTS, activeThemeId } from '../../presets.js';
+import { adopt, commit, currentUi, preview } from '../../theme.js';
+
+const HEX = /^#?([0-9a-fA-F]{6})$/;
+const fail = (e) => toast.error(e.message || String(e));
+
+// A card is a tiny launcher window drawn in the theme's own colors.
+function themeCard({ id, name, swatch, accent, active, onPick }) {
+  return h('button', { class: 'theme-card', type: 'button', 'aria-pressed': String(active), dataset: { key: `theme-${id}` }, onclick: onPick },
+    h('span', { class: 'theme-mini', 'aria-hidden': 'true', style: { background: swatch.bg } },
+      h('i', { class: 'mini-side', style: { background: swatch.surface } }, h('b', { style: { background: accent } })),
+      h('i', { class: 'mini-main' },
+        h('b', { style: { background: swatch.surface } }),
+        h('b', { style: { background: swatch.surface } }))),
+    h('span', { class: 'theme-name' }, name));
+}
+
+function cards(ui, redraw) {
+  const active = activeThemeId(ui);
+  const pick = (patch) => () => { commit(patch); redraw(); };
+  const list = [
+    ...BASES.map((b) => themeCard({ ...b, accent: ui.accent, active: active === b.id, onPick: pick({ theme: b.id, colors: {} }) })),
+    ...PRESETS.map((p) => themeCard({ id: p.id, name: p.name, accent: p.accent, active: active === p.id,
+      swatch: { bg: p.colors.bg, surface: p.colors['surface-2'] },
+      onPick: pick({ theme: p.theme, accent: p.accent, colors: p.colors }) })),
+  ];
+  if (active === 'custom') {
+    const c = ui.colors;
+    list.push(themeCard({ id: 'custom', name: 'Imported', accent: ui.accent, active: true,
+      swatch: { bg: c.bg ?? 'var(--bg)', surface: c['surface-2'] ?? 'var(--surface-2)' }, onPick: () => {} }));
+  }
+  return h('div', { class: 'theme-grid' }, list);
+}
+
+function accentControl(ui, redraw) {
+  const hex = h('input', { class: 'input hex-input', value: ui.accent, maxlength: 7, spellcheck: 'false', 'aria-label': 'Accent hex code', dataset: { key: 'accent-hex' } });
+  const picker = h('input', { class: 'color-input', type: 'color', value: ui.accent, 'aria-label': 'Pick accent color', dataset: { key: 'accent-picker' } });
+  picker.addEventListener('input', () => { hex.value = picker.value; preview({ accent: picker.value }); });
+  picker.addEventListener('change', () => commit({ accent: picker.value }));
+  hex.addEventListener('input', () => {
+    const m = hex.value.trim().match(HEX);
+    hex.setAttribute('aria-invalid', String(!m));
+    if (m) { const v = `#${m[1].toLowerCase()}`; picker.value = v; commit({ accent: v }); }
+  });
+  hex.addEventListener('blur', () => { hex.value = currentUi().accent; hex.removeAttribute('aria-invalid'); });
+  const swatches = ACCENTS.map((c) => h('button', { class: 'swatch', type: 'button', style: { background: c }, title: c, 'aria-label': `Accent ${c}`,
+    'aria-pressed': String(c === ui.accent), dataset: { key: `swatch-${c}` }, onclick: () => { commit({ accent: c }); redraw(); } }));
+  return h('div', { class: 'row' }, picker, hex, h('div', { class: 'swatches' }, swatches));
+}
+
+function transfer(ui, redraw) {
+  const active = activeThemeId(ui);
+  const known = [...BASES, ...PRESETS].find((t) => t.id === active);
+  const name = h('input', { class: 'input', value: known ? `My ${known.name}` : 'My theme', maxlength: 60, 'aria-label': 'Theme name', dataset: { key: 'theme-name' } });
+  const saved = h('div', { class: 'row', hidden: true });
+  const exportNow = async () => {
+    try {
+      const { path } = await api.export_theme(name.value);
+      saved.replaceChildren(h('code', { class: 'saved-path' }, path),
+        h('button', { class: 'btn btn-sm', type: 'button', onclick: () => api.open_folder('themes').catch(fail) }, 'Open folder'));
+      saved.hidden = false;
+      toast.success('Theme exported');
+    } catch (e) { fail(e); }
+  };
+  const file = h('input', { type: 'file', accept: '.json,application/json', hidden: true, onchange: async (e) => {
+    const picked = e.target.files[0];
+    e.target.value = '';
+    if (!picked) return;
+    try {
+      adopt(await api.import_theme(await picked.text()));
+      toast.success(`Imported ${picked.name}`);
+      redraw();
+    } catch (err) { fail(err); }
+  } });
+  return h('div', {},
+    h('div', { class: 'row' }, name,
+      h('button', { class: 'btn', type: 'button', onclick: exportNow, dataset: { key: 'theme-export' } }, 'Export theme'),
+      h('button', { class: 'btn', type: 'button', onclick: () => file.click(), dataset: { key: 'theme-import' } }, 'Import theme'), file),
+    saved);
+}
+
+export function renderTheme(host, redraw) {
+  const ui = currentUi();
+  host.replaceChildren(cards(ui, redraw),
+    field('Accent color', accentControl(ui, redraw)),
+    field('Share', transfer(ui, redraw), 'Exports go to the themes folder as a JSON file.'));
+}

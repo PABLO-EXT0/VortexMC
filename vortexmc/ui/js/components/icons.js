@@ -6,6 +6,11 @@ const SHAPES = {
   user: ['circle:12,8,3.5', 'path:M5 20c0-3.6 3.1-6 7-6s7 2.4 7 6'],
   sliders: ['path:M4 7h9M19 7h1M4 17h1M11 17h9', 'circle:16,7,2.5', 'circle:8,17,2.5'],
   tasks: ['path:M5 6h14M5 12h14M5 18h9'],
+  up: ['path:M6 15l6-6 6 6'],
+  down: ['path:M6 9l6 6 6-6'],
+  eye: ['path:M2.5 12S6 5.5 12 5.5 21.5 12 21.5 12 18 18.5 12 18.5 2.5 12 2.5 12z', 'circle:12,12,2.8'],
+  eyeoff: ['path:M4 4l16 16', 'path:M9.5 5.9A9 9 0 0 1 12 5.5c6 0 9.5 6.5 9.5 6.5a17 17 0 0 1-3 3.7', 'path:M6.3 7.6A16 16 0 0 0 2.5 12S6 18.5 12 18.5a9 9 0 0 0 4-.9'],
+  grip: ['path:M9 6h.01M15 6h.01M9 12h.01M15 12h.01M9 18h.01M15 18h.01'],
 };
 
 const NS = 'http://www.w3.org/2000/svg';

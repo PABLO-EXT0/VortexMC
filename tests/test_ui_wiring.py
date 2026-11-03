@@ -66,6 +66,14 @@ def test_html_and_route_references_exist():
             assert (f.parent / ref).resolve().is_file(), f"{f.name} imports missing {ref}"
 
 
+def test_replace_children_never_gets_a_bare_null():
+    # replaceChildren(null) renders the text "null", unlike h() which skips it.
+    for f in JS_FILES:
+        text = f.read_text(encoding="utf-8")
+        for m in re.finditer(r"replaceChildren\((?:.(?!\n\S))*?\);", text, re.S):
+            assert ": null" not in m.group(0) or ".filter(Boolean)" in m.group(0), f"{f.name}: {m.group(0)[:80]}"
+
+
 def test_files_stay_under_400_lines():
     root = PKG.parent
     for pattern in ("vortexmc/**/*.py", "vortexmc/ui/**/*.js", "vortexmc/ui/**/*.css", "tests/*.py"):

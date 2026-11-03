@@ -15,6 +15,8 @@ h2 { font-size: var(--fs-lg); font-weight: 600; }
 h3 { font-size: var(--fs-md); font-weight: 600; }
 a { color: inherit; text-decoration: none; }
 code, pre { font-family: var(--font-mono); font-size: var(--fs-sm); }
+/* pywebview sets user-select: none on body; keep typing and copying working. */
+input, textarea, code, pre, .kv dd { -webkit-user-select: text; user-select: text; }
 .dim { color: var(--text-dim); }
 .spacer { flex: 1; }
 
@@ -26,7 +28,17 @@ code, pre { font-family: var(--font-mono); font-size: var(--fs-sm); }
 ::-webkit-scrollbar-thumb:hover { background: var(--text-dim); }
 
 /* Shell */
-.app { display: flex; height: 100vh; }
+.app { display: flex; height: 100vh; position: relative; z-index: 1; }
+
+/* Background image: blurred layer, then a veil of the theme background on top. */
+html[data-bg="on"] body::before, html[data-bg="on"] body::after { content: ""; position: fixed; z-index: 0; pointer-events: none; }
+html[data-bg="on"] body::before {
+  inset: calc(var(--bg-blur) * -2);
+  background: var(--bg-image) center / cover no-repeat;
+  filter: blur(var(--bg-blur));
+}
+html[data-bg="on"] body::after { inset: 0; background: var(--bg); opacity: var(--bg-dim); }
+html[data-bg="on"] .sidebar, html[data-bg="on"] .card { background: color-mix(in srgb, var(--surface) 86%, transparent); }
 
 .sidebar {
   width: var(--sidebar-w);
@@ -51,7 +63,7 @@ code, pre { font-family: var(--font-mono); font-size: var(--fs-sm); }
 .nav { display: flex; flex-direction: column; gap: var(--space-1); }
 .nav-item {
   display: flex; align-items: center; gap: var(--space-3);
-  padding: 9px var(--space-3);
+  padding: var(--nav-pad-y) var(--space-3);
   border-radius: var(--radius-sm);
   color: var(--text-dim);
   font-weight: 500;
@@ -72,10 +84,21 @@ code, pre { font-family: var(--font-mono); font-size: var(--fs-sm); }
 }
 .page-title { font-size: var(--fs-lg); font-weight: 600; }
 .view { flex: 1; overflow-y: auto; padding: var(--page-pad); }
-.page { max-width: 1100px; margin: 0 auto; display: flex; flex-direction: column; gap: var(--space-4); }
+.page { max-width: 1100px; margin: 0 auto; display: flex; flex-direction: column; gap: var(--stack-gap); }
 
 .page-enter { animation: page-in var(--dur) var(--ease); }
 @keyframes page-in { from { opacity: 0; transform: translateY(6px); } to { opacity: 1; transform: none; } }
+
+/* Top tabs layout */
+html[data-nav="top"] .app { flex-direction: column; }
+html[data-nav="top"] .sidebar {
+  width: auto; flex-direction: row; align-items: center;
+  padding: var(--space-2) var(--page-pad);
+  border-right: 0; border-bottom: 1px solid var(--border);
+}
+html[data-nav="top"] .nav { flex-direction: row; flex: 1; min-width: 0; overflow-x: auto; padding: 2px; }
+html[data-nav="top"] .nav-item { white-space: nowrap; }
+html[data-nav="top"] .sidebar-foot { margin: 0; }
 
 /* Skeleton loaders */
 .skeleton {
@@ -91,8 +114,8 @@ code, pre { font-family: var(--font-mono); font-size: var(--fs-sm); }
 /* Narrow windows: icon-only sidebar */
 @media (max-width: 1000px) {
   :root { --sidebar-w: 64px; }
-  .brand-name, .nav-item span, .sidebar-foot { display: none; }
-  .nav-item { justify-content: center; }
+  html[data-nav="sidebar"] :is(.brand-name, .nav-item span, .sidebar-foot) { display: none; }
+  html[data-nav="sidebar"] .nav-item { justify-content: center; }
 }
 
 /* Reduced motion */

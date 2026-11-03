@@ -1,9 +1,9 @@
 import { api, on } from './api.js';
 import { store } from './store.js';
-import { ROUTES } from './routes.js';
+import { ROUTES, visibleRoutes } from './routes.js';
 import { createRouter } from './router.js';
 import { applyTheme } from './theme.js';
-import { renderSidebar } from './components/sidebar.js';
+import { createNav } from './components/sidebar.js';
 import { initTasks } from './components/tasks.js';
 import { errorState } from './components/states.js';
 
@@ -21,8 +21,8 @@ async function boot() {
 
 async function main() {
   const view = document.getElementById('view');
-  const setActive = renderSidebar(document.getElementById('nav'), ROUTES);
-  const router = createRouter({ routes: ROUTES, outlet: view, onChange: setActive });
+  const nav = createNav(document.getElementById('nav'));
+  const router = createRouter({ routes: ROUTES, outlet: view, onChange: nav.setActive });
 
   on('task', (t) => store.set((s) => ({ tasks: { ...s.tasks, [t.id]: t } })));
   initTasks(document.getElementById('task-pill'));
@@ -30,9 +30,14 @@ async function main() {
   try {
     await boot();
   } catch (e) {
+    nav.setRoutes(ROUTES);
     view.replaceChildren(errorState(e, () => location.reload()));
     return;
   }
+  // Rendered after boot so hidden tabs never flash. Hidden pages stay reachable by URL.
+  const tabs = () => visibleRoutes(ROUTES, store.get().config.ui);
+  nav.setRoutes(tabs());
+  store.select((s) => tabs().map((r) => r.id).join(), () => nav.setRoutes(tabs()));
   await router.start();
 }
 

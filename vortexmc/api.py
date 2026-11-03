@@ -11,6 +11,7 @@ import sys
 import time
 
 from . import APP_NAME, __version__
+from .api_appearance import AppearanceApi
 from .api_util import bridge, require_dict, require_int, require_str
 from .core.context import AppContext
 from .core.errors import ValidationError
@@ -30,7 +31,7 @@ def _demo_task(seconds: int):
     return run
 
 
-class Api:
+class Api(AppearanceApi):
     def __init__(self, ctx: AppContext):
         self._ctx = ctx
 

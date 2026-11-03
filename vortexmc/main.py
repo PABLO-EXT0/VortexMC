@@ -11,22 +11,33 @@ from urllib.parse import urlencode
 
 from . import APP_NAME, __version__
 from .api import Api
+from .core.config import DEFAULTS
 from .core.context import AppContext
 from .core.paths import ui_dir
 from .core.uiserver import UIServer
 
 log = logging.getLogger("vortexmc")
 
-# Window background before the page paints (avoids a white flash). Keep in sync with themes.
+# Window background before the page paints (avoids a white flash). Keep in sync with theme CSS.
 WINDOW_BG = {"dark": "#0e1016", "light": "#f5f6fa", "amoled": "#000000"}
 MIN_SIZE = (900, 600)
 
 
 def boot_query(ui: dict) -> str:
-    """Theme values passed in the URL so the first paint is already themed."""
-    return urlencode({"theme": ui["theme"], "accent": ui["accent"], "nav": ui["nav"],
-                      "density": ui["density"],
-                      "motion": "reduced" if ui["reduced_motion"] else "full"})
+    """Appearance passed in the URL so the first paint is already themed (read by preboot.js)."""
+    ui = {**DEFAULTS["ui"], **ui}
+    query = {key: ui[key] for key in ("theme", "accent", "nav", "density", "radius", "font",
+                                      "bg_blur", "bg_dim")}
+    query["motion"] = "reduced" if ui["reduced_motion"] else "full"
+    if ui["bg_image"]:
+        query["bg_image"] = ui["bg_image"]
+    if ui["colors"]:
+        query["colors"] = json.dumps(ui["colors"], separators=(",", ":"))
+    return urlencode(query)
+
+
+def window_bg(ui: dict) -> str:
+    return ui["colors"].get("bg") or WINDOW_BG[ui["theme"]]
 
 
 def push_event(window, name: str, data) -> None:
@@ -62,13 +73,13 @@ def main(argv: list[str] | None = None) -> int:
         print("pywebview is not installed. Run: pip install -r requirements.txt", file=sys.stderr)
         return 1
 
-    server = UIServer(ui_dir())
+    server = UIServer(ui_dir(), media_dir=ctx.paths.backgrounds_dir)
     base = server.start()
     cfg = ctx.config.get()
     window = webview.create_window(
         APP_NAME, f"{base}/index.html?{boot_query(cfg['ui'])}", js_api=Api(ctx),
         width=cfg["window"]["width"], height=cfg["window"]["height"], min_size=MIN_SIZE,
-        background_color=WINDOW_BG[cfg["ui"]["theme"]])
+        background_color=window_bg(cfg["ui"]))
     unsubscribe = ctx.bus.subscribe(lambda name, data: push_event(window, name, data))
     try:
         webview.start(debug=args.debug)
