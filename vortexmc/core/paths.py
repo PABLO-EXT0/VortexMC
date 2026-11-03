@@ -1,0 +1,112 @@
+"""Filesystem layout. Pure pathlib, no OS-specific tools."""
+from __future__ import annotations
+
+import os
+import sys
+from dataclasses import dataclass
+from pathlib import Path
+
+from .errors import FileSystemError
+
+DIR_NAME_WIN_MAC = "VortexMC"
+DIR_NAME_LINUX = "vortexmc"
+
+
+def is_frozen() -> bool:
+    return bool(getattr(sys, "frozen", False))
+
+
+def default_data_dir() -> Path:
+    override = os.environ.get("VORTEXMC_HOME")
+    if override:
+        return Path(override).expanduser().resolve()
+    if sys.platform == "win32":
+        base = os.environ.get("APPDATA") or str(Path.home() / "AppData" / "Roaming")
+        return Path(base) / DIR_NAME_WIN_MAC
+    if sys.platform == "darwin":
+        return Path.home() / "Library" / "Application Support" / DIR_NAME_WIN_MAC
+    base = os.environ.get("XDG_DATA_HOME") or str(Path.home() / ".local" / "share")
+    return Path(base) / DIR_NAME_LINUX
+
+
+def package_dir() -> Path:
+    """The `vortexmc` package directory (inside PyInstaller's bundle when frozen)."""
+    if is_frozen():
+        return Path(getattr(sys, "_MEIPASS", Path(sys.executable).parent)) / "vortexmc"
+    return Path(__file__).resolve().parent.parent
+
+
+def ui_dir() -> Path:
+    return package_dir() / "ui"
+
+
+def project_root() -> Path:
+    """Where a user would drop .env / config.local.json."""
+    if is_frozen():
+        return Path(sys.executable).resolve().parent
+    return package_dir().parent
+
+
+@dataclass(frozen=True)
+class Paths:
+    root: Path
+
+    @property
+    def config_file(self) -> Path:
+        return self.root / "config.json"
+
+    @property
+    def logs_dir(self) -> Path:
+        return self.root / "logs"
+
+    @property
+    def cache_dir(self) -> Path:
+        return self.root / "cache"
+
+    @property
+    def db_file(self) -> Path:
+        return self.cache_dir / "vortex.sqlite"
+
+    @property
+    def instances_dir(self) -> Path:
+        return self.root / "instances"
+
+    @property
+    def runtimes_dir(self) -> Path:
+        return self.root / "runtimes"
+
+    @property
+    def shared_dir(self) -> Path:
+        """Assets/libraries/versions shared by all instances."""
+        return self.root / "shared"
+
+    @property
+    def backups_dir(self) -> Path:
+        return self.root / "backups"
+
+    @property
+    def tmp_dir(self) -> Path:
+        return self.root / "tmp"
+
+    def all_dirs(self) -> list[Path]:
+        return [self.root, self.logs_dir, self.cache_dir, self.instances_dir,
+                self.runtimes_dir, self.shared_dir, self.backups_dir, self.tmp_dir]
+
+    def ensure(self) -> None:
+        for d in self.all_dirs():
+            try:
+                d.mkdir(parents=True, exist_ok=True)
+            except OSError as e:
+                raise FileSystemError(f"Cannot create folder {d}: {e}") from e
+
+    def folder(self, key: str) -> Path | None:
+        """Folders the UI is allowed to open."""
+        return {
+            "data": self.root, "logs": self.logs_dir, "instances": self.instances_dir,
+            "backups": self.backups_dir, "cache": self.cache_dir,
+        }.get(key)
+
+    def as_dict(self) -> dict[str, str]:
+        return {"data": str(self.root), "logs": str(self.logs_dir),
+                "instances": str(self.instances_dir), "backups": str(self.backups_dir),
+                "cache": str(self.cache_dir), "config": str(self.config_file)}

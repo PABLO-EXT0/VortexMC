@@ -1,0 +1,67 @@
+// Bridge client. Backend methods return {ok, data} | {ok:false, error}; we unwrap and throw ApiError.
+
+export class ApiError extends Error {
+  constructor(e) {
+    super(e?.message || 'Unknown error');
+    this.name = 'ApiError';
+    this.code = e?.code || 'error';
+    this.details = e?.details || {};
+  }
+}
+
+// Python -> JS events: backend calls window.__vx_emit(name, data).
+const listeners = new Map();
+window.__vx_emit = (name, data) => {
+  for (const fn of listeners.get(name) ?? []) {
+    try { fn(data); } catch (e) { console.error(e); }
+  }
+};
+export function on(name, fn) {
+  if (!listeners.has(name)) listeners.set(name, new Set());
+  listeners.get(name).add(fn);
+  return () => listeners.get(name)?.delete(fn);
+}
+
+const MOCK = new URLSearchParams(location.search).has('mock');
+let readyPromise = null;
+
+export function ready() {
+  readyPromise ??= new Promise((resolve, reject) => {
+    if (MOCK) {
+      import('./mock.js').then((m) => { window.pywebview = { api: m.mockApi }; resolve(); }, reject);
+      return;
+    }
+    const has = () => Boolean(window.pywebview?.api);
+    if (has()) return resolve();
+    window.addEventListener('pywebviewready', () => resolve(), { once: true });
+    setTimeout(() => {
+      if (has()) resolve();
+      else reject(new ApiError({ code: 'no_backend', message: 'Backend not reachable. Start VortexMC with: python -m vortexmc' }));
+    }, 10000);
+  });
+  return readyPromise;
+}
+
+async function call(name, ...args) {
+  await ready();
+  const fn = window.pywebview.api[name];
+  if (typeof fn !== 'function') {
+    throw new ApiError({ code: 'missing', message: `Backend method "${name}" is not available` });
+  }
+  let res;
+  try {
+    res = await fn(...args);
+  } catch (e) {
+    throw new ApiError({ code: 'bridge', message: String(e?.message ?? e) });
+  }
+  if (!res || typeof res.ok !== 'boolean') {
+    throw new ApiError({ code: 'bad_response', message: `Bad response from "${name}"` });
+  }
+  if (!res.ok) throw new ApiError(res.error);
+  return res.data;
+}
+
+// Usage: await api.<method>(args) resolves with the unwrapped data.
+export const api = new Proxy({}, {
+  get: (_, name) => (typeof name === 'string' ? (...args) => call(name, ...args) : undefined),
+});

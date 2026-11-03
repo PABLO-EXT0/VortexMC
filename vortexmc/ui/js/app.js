@@ -1,0 +1,39 @@
+import { api, on } from './api.js';
+import { store } from './store.js';
+import { ROUTES } from './routes.js';
+import { createRouter } from './router.js';
+import { applyTheme } from './theme.js';
+import { renderSidebar } from './components/sidebar.js';
+import { initTasks } from './components/tasks.js';
+import { errorState } from './components/states.js';
+
+// Log UI crashes to the launcher log (never throws).
+const report = (message, stack) => api.report_ui_error(String(message).slice(0, 2000), String(stack ?? '').slice(0, 4000)).catch(() => {});
+window.addEventListener('error', (e) => report(e.message, e.error?.stack));
+window.addEventListener('unhandledrejection', (e) => report(e.reason?.message ?? e.reason, e.reason?.stack));
+
+async function boot() {
+  const [info, config, tasks] = await Promise.all([api.app_info(), api.get_config(), api.list_tasks()]);
+  store.set({ info, config, tasks: Object.fromEntries(tasks.map((t) => [t.id, t])) });
+  applyTheme(config.ui);
+  document.getElementById('version').textContent = `v${info.version}`;
+}
+
+async function main() {
+  const view = document.getElementById('view');
+  const setActive = renderSidebar(document.getElementById('nav'), ROUTES);
+  const router = createRouter({ routes: ROUTES, outlet: view, onChange: setActive });
+
+  on('task', (t) => store.set((s) => ({ tasks: { ...s.tasks, [t.id]: t } })));
+  initTasks(document.getElementById('task-pill'));
+
+  try {
+    await boot();
+  } catch (e) {
+    view.replaceChildren(errorState(e, () => location.reload()));
+    return;
+  }
+  await router.start();
+}
+
+main();

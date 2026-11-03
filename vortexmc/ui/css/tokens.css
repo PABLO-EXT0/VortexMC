@@ -1,0 +1,57 @@
+/* Design tokens. Themes are token overrides (see themes/). Dark is the default. */
+:root {
+  --font-sans: "Segoe UI Variable", "Segoe UI", system-ui, -apple-system, "Inter", "Helvetica Neue", Arial, sans-serif;
+  --font-mono: ui-monospace, "Cascadia Mono", "SF Mono", Menlo, Consolas, monospace;
+
+  --fs-xs: 12px;
+  --fs-sm: 13px;
+  --fs-md: 14px;
+  --fs-lg: 17px;
+  --fs-xl: 22px;
+
+  --space-1: 4px;
+  --space-2: 8px;
+  --space-3: 12px;
+  --space-4: 16px;
+  --space-5: 24px;
+  --space-6: 32px;
+
+  --radius-sm: 8px;
+  --radius: 12px;
+  --radius-lg: 18px;
+
+  --accent: #7c8cff;
+  --accent-contrast: #0b0d14;
+  --accent-soft: color-mix(in srgb, var(--accent) 16%, transparent);
+  --accent-hover: color-mix(in srgb, var(--accent) 86%, white);
+
+  --bg: #0e1016;
+  --surface: #151821;
+  --surface-2: #1b1f2b;
+  --surface-hover: #212638;
+  --border: #272c3d;
+  --text: #e8eaf2;
+  --text-dim: #9aa1b5;
+  --danger: #ff6b6b;
+  --success: #4cd9a0;
+  --warning: #ffc552;
+  --overlay: rgba(6, 8, 14, 0.6);
+
+  --shadow-1: 0 1px 2px rgba(0, 0, 0, 0.3), 0 1px 1px rgba(0, 0, 0, 0.2);
+  --shadow-2: 0 10px 30px rgba(0, 0, 0, 0.4);
+
+  --dur: 170ms;
+  --ease: cubic-bezier(0.2, 0.7, 0.2, 1);
+
+  --sidebar-w: 224px;
+  --topbar-h: 56px;
+  --page-pad: var(--space-5);
+  --card-pad: var(--space-4);
+  color-scheme: dark;
+}
+
+html[data-density="compact"] {
+  --page-pad: var(--space-4);
+  --card-pad: var(--space-3);
+  --topbar-h: 48px;
+}
