@@ -46,8 +46,8 @@ async function mockSkin() {
 const java = [{ id: 'temurin-21-x64', path: '/mock/runtimes/temurin-21-x64/bin/java', major: 21, version: '21.0.13', arch: 'x64', vendor: 'Eclipse Adoptium', managed: true },
   { id: '/usr/bin/java', path: '/usr/bin/java', major: 17, version: '17.0.9', arch: 'x64', vendor: 'Ubuntu', managed: false }];
 const horizon = { step: 'install', builds: [], server: { configured: false, phase: 'stopped' } };
-const msaOn = location.search.includes('msa');
-const hasOwner = () => !msaOn || accounts.accounts.some((a) => a.owner);
+const gateOn = location.search.includes('gate');
+const hasOwner = () => !gateOn || accounts.accounts.some((a) => a.owner);
 const horizonStatus = () => ({ owner: hasOwner(), supported: true, step: horizon.step, minecraft: horizon.builds.length ? '26.3' : null, builds: structuredClone(horizon.builds) });
 const mockTask = (name, done) => mockApi.start_demo_task(1).then((r) => {
   const t = tasks.find((x) => x.id === r.data.id);
@@ -76,7 +76,7 @@ const merge = (dst, src) => {
 
 export const mockApi = {
   app_info: () => ok({ name: 'VortexMC', version: '0.1.0-mock', platform: 'mock', python: 'n/a', data_dir: '/mock/VortexMC',
-    configured: { microsoft_client_id: !location.search.includes('unconfigured'), curseforge_api_key: false }, features: { microsoft_login: location.search.includes('msa') }, warnings: [] }),
+    configured: { microsoft_client_id: !location.search.includes('unconfigured'), curseforge_api_key: false }, features: { owner_gate: location.search.includes('gate') }, warnings: [] }),
   get_config: () => ok(structuredClone(config)),
   set_config: (patch) => { merge(config, patch); return ok(structuredClone(config)); },
   get_paths: () => ok({ data: '/mock', logs: '/mock/logs', instances: '/mock/instances', backups: '/mock/backups', cache: '/mock/cache', themes: '/mock/themes', config: '/mock/config.json' }),

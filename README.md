@@ -47,7 +47,7 @@ MIT, see `LICENSE`.
 
 ## Microsoft sign-in
 
-Off until M13: nothing asks for an account, and Horizon works without one. Set `VORTEX_MICROSOFT_LOGIN=1` in the environment to turn it on early.
+Optional until M13: sign-in works, but a missing or failed one never stops anything, Horizon included. That account then starts the game unauthenticated. Set `VORTEX_OWNER_GATE=1` in the environment to try the owner gate.
 
 VortexMC needs your own Azure app. The client ID is not a secret, but it is never committed.
 

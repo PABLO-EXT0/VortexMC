@@ -1,7 +1,7 @@
-# VortexMC STATE (after M5, sign-in deferred to M13)
+# VortexMC STATE (after M5, owner gate deferred to M13)
 
 ## Done
-- M0 shell/bridge/tasks/tests. M1 Appearance. M2 Mojang + downloader + Java manager + vanilla instances + launch + live console. M3 Horizon (page, `horizon` instance type, native launch, server). M4 account switcher + accounts page; Microsoft sign-in built but OFF (`microsoft_login_enabled()`, env `VORTEX_MICROSOFT_LOGIN=1`, mock `?mock=1&msa`).
+- M0 shell/bridge/tasks/tests. M1 Appearance. M2 Mojang + downloader + Java manager + vanilla instances + launch + live console. M3 Horizon (page, `horizon` instance type, native launch, server). M4 account switcher + accounts page; Microsoft sign-in on and optional; the owner gate is OFF (`owner_gate_enabled()`, env `VORTEX_OWNER_GATE=1`, mock `?mock=1&gate`), so a missing or failed sign-in starts the game unauthenticated.
 - M5: Fabric/Quilt/Forge/NeoForge. New-instance dialog has a loader + build picker; instance page has a "Mod loader" card (switch build or loader, "None" = vanilla, config zip backup first). Instances store `loader` + `loader_version` ("" = vanilla; old instances lack the keys).
 
 ## Run / test
@@ -17,7 +17,7 @@
 - Launch: exact Java major only. `-Xmx` always explicit. Placeholders incl. `${library_directory}`, `${classpath_separator}`; `${version_name}` stays the vanilla id (Forge's ignoreList names `<mc>.jar`). Mojang log config stays on the command line.
 - Loaders (`loader_meta` lists, `loader_install` profile fetch/installer, `loaders` store+merge+switch, `config_backup`): Fabric/Quilt = download profile JSON (`/versions/loader/<mc>/<v>/profile/json`) into `shared/loaders/<loader>/<mc>-<v>.json`; libraries come from its maven URLs. Forge/NeoForge = official installer jar (sha1 sidecar checked if served) run headless in a scratch `work/` folder seeded with vanilla json+jar+`launcher_profiles.json`, then its libraries are merged into `shared/libraries` and its version JSON saved the same way. Launch merges profile onto vanilla (`merge_meta`: child libs/mainClass win, jvm/game args concatenate, dedupe by group:artifact[:classifier]). Libraries with an explicit `url: ""` are installer-made: classpath only, launch fails with a "switch the loader again" message if missing. Install happens at switch time (task) or lazily at launch; an installed profile needs no network. Switch changes the instance only after install succeeds.
 - Horizon: follows upstream `docs/api/launch.md` + `launch-guide.md` (Launch API 0.1). Builds: `nightly` of horizon-rust/horizon, Ed25519-signed, key in `horizon_release.RELEASE_KEYS`, unsigned refused. Pins and options come from `--launch-api`; `--check` before each start; session JSON only over stdin; server = `horizon-server`. Horizon instances have no loader (M6 must hide Modrinth/CurseForge mods for `type: horizon`).
-- Accounts: `accounts.json` display only; `tokenvault` keychain else 0600 file; `Sessions` owns login/refresh/`game_auth`/`owner_launch`. Owner gate active only with sign-in on (M13 must enable before release). Vanilla needs no owner. Version JSON for Horizon is always the build's pinned one.
+- Accounts: `accounts.json` display only; `tokenvault` keychain else 0600 file; `Sessions` owns login/refresh/`game_auth`/`owner_launch`. Owner gate must be on from M13, before any public release. Vanilla needs no owner. Version JSON for Horizon is always the build's pinned one.
 - Routes: `nav:false` + `parent` for pages without a tab. New appearance setting needs DEFAULTS+SCHEMA+boot_query+preboot+mock. `replaceChildren` prints null (use spread). Files under ~400 lines (test). Secrets: env > .env > config.local.json.
 
 ## File map
@@ -32,4 +32,4 @@ tests/: conftest, fakeserver, fakehorizon, fakemsa + test_{paths_config,secrets,
 - Microsoft/Horizon gaps unchanged: no real sign-in; no real Horizon release/prepare/client run; keychains untested (PyInstaller hidden imports M12); `--accessToken` is in argv as Mojang requires; closing the launcher loses the console of a running game; Alpine/musl Java and Linux arm64 natives not handled; memory not checked against RAM.
 
 ## Next: M6
-Modrinth + CurseForge Discover, install with dependency resolution (read `loader`/`mc_version` from instances; hide for `type: horizon`). Ask Pablo for the CurseForge API key at the start. M13: remove the sign-in switch, test real sign-in.
+Modrinth + CurseForge Discover, install with dependency resolution (read `loader`/`mc_version` from instances; hide for `type: horizon`). Ask Pablo for the CurseForge API key at the start. M13: remove the owner gate switch (gate on), test real sign-in.

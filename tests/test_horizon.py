@@ -49,7 +49,7 @@ def add_owner(game):
 
 @pytest.fixture
 def setup(ctx, tmp_path, server, monkeypatch):
-    monkeypatch.setenv("VORTEX_MICROSOFT_LOGIN", "1")
+    monkeypatch.setenv("VORTEX_OWNER_GATE", "1")
     api = Api(ctx)
     game = api._game
     version = json.loads(fake.VERSION_JSON)

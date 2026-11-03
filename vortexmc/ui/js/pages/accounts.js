@@ -33,7 +33,6 @@ function row(a, active) {
 }
 
 function microsoftCard(configured, list) {
-  if (!store.get().info.features.microsoft_login) return null;
   if (!configured) {
     return noticeCard({ title: 'Microsoft sign-in is not configured',
       body: 'Set VORTEX_MS_CLIENT_ID (environment, .env, or config.local.json) to your Azure app client ID. The README lists the steps.' });
@@ -50,7 +49,7 @@ export default async function mount(host) {
   const draw = (data) => {
     const rows = (type) => data.accounts.filter((a) => a.type === type).map((a) => row(a, a.id === data.active));
     microsoft.replaceChildren(...rows('microsoft'));
-    if (!microsoft.children.length) microsoft.append(h('p', { class: 'dim' }, 'Signing in unlocks online servers, skins and Horizon.'));
+    if (!microsoft.children.length) microsoft.append(h('p', { class: 'dim' }, 'Signing in unlocks online servers and skins.'));
     offline.replaceChildren(...rows('offline'));
     if (!offline.children.length) offline.append(h('p', { class: 'dim' }, 'No offline profiles.'));
     storage.textContent = data.token_store === 'file' ? 'No system keychain was found, so sign-ins are kept in a private file in the VortexMC folder.' : '';
@@ -65,9 +64,7 @@ export default async function mount(host) {
   };
   const off = store.select((s) => s.accounts, draw);
   draw(store.get().accounts);
-  const signInCard = microsoftCard(store.get().info.configured.microsoft_client_id, h('div', { class: 'stack' }, microsoft, storage));
-  if (signInCard) host.append(signInCard);
-  host.append(
+  host.append(microsoftCard(store.get().info.configured.microsoft_client_id, h('div', { class: 'stack' }, microsoft, storage)),
     h('section', { class: 'card' }, h('h2', { class: 'section-title' }, 'Offline profiles'), offline,
       h('form', { class: 'row', onsubmit: add }, name, h('button', { class: 'btn', type: 'submit' }, 'Add profile')),
       h('p', { class: 'dim' }, 'Offline profiles play singleplayer and offline-mode servers. Online-mode servers refuse them.')));

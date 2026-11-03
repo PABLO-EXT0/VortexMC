@@ -24,7 +24,7 @@ from .loaders import Loaders
 from .mojang import Mojang
 from .mojang_rules import OsInfo, expand_args
 from .msa import SignInExpired
-from .sessions import Sessions
+from .sessions import Sessions, owner_gate_enabled
 
 log = logging.getLogger(__name__)
 
@@ -139,7 +139,7 @@ class Launcher:
         if instance.get("type") == "horizon":
             self.sessions.require_owner()
             self.horizon.require_prepared(instance)
-        elif account.get("needs_login"):
+        elif account.get("needs_login") and owner_gate_enabled():
             raise SignInExpired(f"The sign-in for {account['name']} has expired. Sign in again on the Accounts page.")
         session = GameSession(instance_id, self.bus,
                               lambda seconds: self.instances.record_play(instance_id, seconds))

@@ -6,7 +6,7 @@ import os
 import threading
 import time
 
-from ..core.errors import NetworkError, NotConfiguredError, TaskCancelled, VortexError
+from ..core.errors import TaskCancelled, VortexError
 from ..core.events import EventBus
 from ..core.tasks import Task, TaskManager
 from .accounts import Accounts
@@ -17,12 +17,11 @@ log = logging.getLogger(__name__)
 
 MARGIN = 300  # seconds of life a Minecraft token must have left to be used
 OFFLINE_TOKEN = "0"
-UNREACHABLE = (NetworkError, NotConfiguredError, AuthError)  # the last answer stands; see owner_launch
 
 
-def microsoft_login_enabled() -> bool:
-    """Off until M13: the code is built, but nothing asks for an account. Removing this switch is part of M13."""
-    return os.environ.get("VORTEX_MICROSOFT_LOGIN") == "1"
+def owner_gate_enabled() -> bool:
+    """Off until M13: sign-in works, but a missing or failed one never stops anything. M13 removes this switch."""
+    return os.environ.get("VORTEX_OWNER_GATE") == "1"
 
 
 class OwnerRequired(VortexError):
@@ -51,8 +50,6 @@ class Sessions:
 
     # --- signing in ---
     def start_login(self) -> dict:
-        if not microsoft_login_enabled():
-            raise NotConfiguredError("Microsoft sign-in is not switched on in this version")
         device = self.auth.device_code()
         with self._lock:
             if self._login:
@@ -141,7 +138,9 @@ class Sessions:
             return {**account, "token": OFFLINE_TOKEN, "xuid": "0", "user_type": "legacy", "online": False}
         try:
             secrets = self.fresh(account["id"])
-        except UNREACHABLE as e:
+        except VortexError as e:
+            if owner_gate_enabled() and isinstance(e, SignInExpired):
+                raise
             log.warning("Could not renew %s: %s", account["name"], e)
             return {**account, "token": OFFLINE_TOKEN, "xuid": "0", "user_type": "msa", "online": False}
         return {**account, "token": secrets["token"], "xuid": secrets.get("xuid") or "0", "user_type": "msa", "online": True}
@@ -156,7 +155,7 @@ class Sessions:
         return any((self.vault.get(a["id"]) or {}).get("owns") for a in self._microsoft_accounts())
 
     def horizon_open(self) -> bool:
-        return not microsoft_login_enabled() or self.has_owner()
+        return not owner_gate_enabled() or self.has_owner()
 
     def require_owner(self) -> None:
         if not self.horizon_open():
@@ -169,19 +168,22 @@ class Sessions:
         stands and the session is None, so being offline never blocks a player who passed before.
         A fresh "doesn't own" blocks at once.
         """
-        if not microsoft_login_enabled():
-            return None, None
+        gate = owner_gate_enabled()
+        active = self.accounts.active()
+        candidates = self._microsoft_accounts() if gate else [a for a in [active] if a and a["type"] == "microsoft"]
         cached = None
-        for account in self._microsoft_accounts():
+        for account in candidates:
             try:
                 secrets = self.fresh(account["id"])
                 if self._ask_owner(account, secrets):
                     return account, {"name": account["name"], "uuid": account["uuid"], "access_token": secrets["token"],
                                      "user_type": "msa", "xuid": secrets.get("xuid") or ""}
-            except (*UNREACHABLE, SignInExpired) as e:
+            except VortexError as e:
                 log.info("Owner check for %s: %s", account["name"], e)
                 if cached is None and (self.vault.get(account["id"]) or {}).get("owns"):
                     cached = account
+        if cached is None and not gate:
+            return None, None
         if cached is None:
             raise OwnerRequired("Sign in with a Microsoft account that owns Minecraft: Java Edition to use Horizon.")
         return cached, None

@@ -22,7 +22,7 @@ from .core.errors import ValidationError
 from .core.osutil import open_path
 from .core.tasks import Task
 from .services.game import GameServices
-from .services.sessions import microsoft_login_enabled
+from .services.sessions import owner_gate_enabled
 
 log = logging.getLogger("vortexmc.ui")
 
@@ -47,7 +47,7 @@ class Api(AppearanceApi, AccountsApi, GameApi, HorizonApi, LoaderApi):
         c = self._ctx
         return {"name": APP_NAME, "version": __version__, "platform": sys.platform,
                 "python": platform.python_version(), "data_dir": str(c.paths.root),
-                "configured": c.secrets.status(), "features": {"microsoft_login": microsoft_login_enabled()},
+                "configured": c.secrets.status(), "features": {"owner_gate": owner_gate_enabled()},
                 "warnings": list(c.config.warnings)}
 
     @bridge
