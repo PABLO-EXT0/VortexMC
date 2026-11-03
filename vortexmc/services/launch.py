@@ -20,6 +20,7 @@ from .horizon import Horizon, exit_hint
 from .instances import Instances, split_args
 from .java import JavaManager
 from .java_detect import probe
+from .loaders import Loaders
 from .mojang import Mojang
 from .mojang_rules import OsInfo, expand_args
 from .msa import SignInExpired
@@ -48,6 +49,7 @@ class LaunchPlan:
     width: int = 0
     height: int = 0
     jvm_args: str = ""
+    libraries_dir: Path | None = None
 
 
 def fill(arg: str, values: dict[str, str]) -> str:
@@ -81,6 +83,7 @@ def build_command(plan: LaunchPlan, os_info: OsInfo) -> list[str]:
         "assets_index_name": index_id, "natives_directory": str(plan.natives_dir),
         "launcher_name": APP_NAME, "launcher_version": __version__,
         "classpath": os.pathsep.join(str(p) for p in [*plan.classpath, plan.client_jar]),
+        "library_directory": str(plan.libraries_dir or ""), "classpath_separator": os.pathsep,
         "resolution_width": str(plan.width), "resolution_height": str(plan.height),
     }
     features = {"has_custom_resolution": sized}
@@ -113,10 +116,11 @@ def redact(command: list[str]) -> str:
 
 class Launcher:
     def __init__(self, bus: EventBus, tasks: TaskManager, instances: Instances, accounts: Accounts,
-                 mojang: Mojang, java: JavaManager, horizon: Horizon | None = None, sessions: Sessions | None = None):
+                 mojang: Mojang, java: JavaManager, horizon: Horizon | None = None, sessions: Sessions | None = None,
+                 loaders: Loaders | None = None):
         self.bus, self.tasks, self.instances = bus, tasks, instances
         self.accounts, self.mojang, self.java, self.horizon = accounts, mojang, java, horizon
-        self.sessions = sessions
+        self.sessions, self.loaders = sessions, loaders
         self._sessions: dict[str, GameSession] = {}
         self._lock = threading.Lock()
 
@@ -174,9 +178,14 @@ class Launcher:
         session.note(f"Preparing Minecraft {version}")
         task.update(0.0, "Reading version data")
         meta = self.mojang.meta(version)
+        if instance.get("loader"):
+            java = self.java_for(instance, meta, task, (0.0, 0.1), session.note)
+            session.note(f"Preparing {instance['loader'].capitalize()} {instance.get('loader_version', '')}")
+            meta = self.loaders.prepare(instance, meta, java, task, (0.1, 0.4))
         libs, log_item, log_arg = self.mojang.install(meta, game_dir, task)
         task.check_cancelled()
-        java = self._java_for(instance, meta, task, session)
+        if not instance.get("loader"):
+            java = self.java_for(instance, meta, task, (0.8, 1.0), session.note)
         task.check_cancelled()
         task.update(1.0, "Checking your sign-in")
         identity = self.sessions.game_auth(account)
@@ -190,7 +199,8 @@ class Launcher:
             client_jar=self.mojang.client_jar(version), assets_root=self.mojang.assets_dir,
             log_arg=log_arg, log_config=log_item.dest if log_item else None,
             memory_mb=instance.get("memory_mb", 4096), width=instance.get("width", 0),
-            height=instance.get("height", 0), jvm_args=instance.get("jvm_args", ""))
+            height=instance.get("height", 0), jvm_args=instance.get("jvm_args", ""),
+            libraries_dir=self.mojang.libraries_dir)
         command = build_command(plan, self.mojang.os)
         session.note(f"Starting as {account['name']} with {java}")
         log.info("Launching %s: %s", instance["id"], redact(command))
@@ -218,7 +228,7 @@ class Launcher:
         task.update(1.0, "Starting")
         session.attach(plan.command, plan.cwd, plan.stdin)
 
-    def _java_for(self, instance: dict, meta: dict, task: Task, session: GameSession) -> str:
+    def java_for(self, instance: dict, meta: dict, task: Task, span: tuple[float, float], note=None) -> str:
         major = int((meta.get("javaVersion") or {}).get("majorVersion") or 8)
         override = instance.get("java_path")
         if override:
@@ -226,9 +236,13 @@ class Launcher:
             if info is None:
                 raise VortexError(f"The Java set for this instance does not run: {override}")
             if info["major"] != major:
-                session.note(f"This version expects Java {major}, the instance uses Java {info['major']}", "WARN")
+                warning = f"This version expects Java {major}, the instance uses Java {info['major']}"
+                if note:
+                    note(warning, "WARN")
+                else:
+                    log.warning(warning)
             return override
-        return self.java.ensure(major, meta, task, (0.8, 1.0))["path"]
+        return self.java.ensure(major, meta, task, span)["path"]
 
     def stop(self, instance_id: str) -> None:
         session = self._sessions.get(instance_id)

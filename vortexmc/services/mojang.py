@@ -47,6 +47,7 @@ class Libraries:
     items: list[Item] = field(default_factory=list)
     classpath: list[Path] = field(default_factory=list)
     natives: list[tuple[Path, list[str]]] = field(default_factory=list)  # jar, excluded prefixes
+    local: list[Path] = field(default_factory=list)  # made by a loader's installer, never downloaded
 
 
 class Mojang:
@@ -151,7 +152,11 @@ class Mojang:
         downloads = lib.get("downloads") or {}
         native_key = (lib.get("natives") or {}).get(self.os.name)
         artifact = downloads.get("artifact")
-        if artifact:
+        if isinstance(artifact, dict) and artifact.get("url") == "":  # explicit empty: the loader's installer makes this file
+            dest = inside(self.libraries_dir, artifact["path"])
+            out.classpath.append(dest)
+            out.local.append(dest)
+        elif artifact:
             item = self._artifact(artifact)
             out.items.append(item)
             out.classpath.append(item.dest)
@@ -159,7 +164,7 @@ class Mojang:
             path = maven_path(lib["name"])
             base = (lib.get("url") or LIBRARIES_URL).rstrip("/")
             dest = inside(self.libraries_dir, path)
-            out.items.append(Item(f"{base}/{path}", dest))
+            out.items.append(Item(f"{base}/{path}", dest, lib.get("size"), lib.get("sha1")))
             out.classpath.append(dest)
         if native_key:
             bits = "32" if self.os.arch == "x86" else "64"
@@ -253,6 +258,10 @@ class Mojang:
             log_item, log_arg = log_spec
             items.append(log_item)
         self.dl.run(items, task, label="Game files", span=(0.0, 0.3), thorough=thorough)
+        missing = [p.name for p in libs.local if not p.is_file()]
+        if missing:
+            raise VortexError(f"The loader is missing files it created at install ({', '.join(missing[:3])}). "
+                              "Switch the loader again on the instance page to reinstall it.")
         self.install_assets(meta, game_dir, task, (0.3, 0.8))
         self.extract_natives(str(meta.get("id")), libs.natives)
         return libs, log_item, log_arg

@@ -20,6 +20,9 @@ const versions = { latest: { release: '26.3', snapshot: '26.4-snapshot-7' }, sta
   { id: 'b1.7.3', type: 'old_beta', released: '2011-07-08T00:00:00+00:00' },
 ] };
 const instances = [];
+const loaderBuilds = (loader) => (loader === 'forge'
+  ? [{ version: '52.0.40', stable: true, recommended: true }, { version: '52.0.2', stable: true, recommended: false }]
+  : [{ version: '0.17.0-beta.1', stable: false, recommended: false }, { version: '0.16.9', stable: true, recommended: true }]);
 const consoles = {};
 let accounts = { accounts: [], active: null };
 const accountsView = () => ({ ...structuredClone(accounts), token_store: 'keychain' });
@@ -96,10 +99,20 @@ export const mockApi = {
   list_versions: () => ok(structuredClone(versions)),
   list_instances: () => ok({ instances: structuredClone(instances), broken: [] }),
   get_instance: (id) => (findInstance(id) ? ok(structuredClone(findInstance(id))) : fail('not_found', 'That instance no longer exists')),
-  create_instance: ({ type = 'vanilla', name, mc_version = '26.3', memory_mb = 4096 }) => {
-    const i = { id: `mock-${Date.now()}`, name: name || (type === 'horizon' ? 'Horizon' : mc_version), type, horizon_build: '', mc_version, created: Date.now() / 1000, last_played: null, playtime_s: 0, memory_mb, width: 0, height: 0, java_path: '', jvm_args: '', state: 'idle' };
+  create_instance: ({ type = 'vanilla', name, mc_version = '26.3', memory_mb = 4096, loader = '', loader_version = '' }) => {
+    const i = { id: `mock-${Date.now()}`, name: name || (type === 'horizon' ? 'Horizon' : mc_version), type, horizon_build: '', mc_version, created: Date.now() / 1000, last_played: null, playtime_s: 0, memory_mb, width: 0, height: 0, java_path: '', jvm_args: '', loader, loader_version: loader_version || (loader ? loaderBuilds(loader)[0].version : ''), state: 'idle' };
     instances.push(i);
     return ok(structuredClone(i));
+  },
+  list_loader_games: (loader) => (['fabric', 'quilt', 'forge', 'neoforge'].includes(loader)
+    ? ok({ versions: versions.versions.filter((v) => v.type !== 'old_beta').map((v) => v.id), stale: false }) : fail('validation', `Unknown loader: ${loader}`)),
+  list_loader_versions: (loader, mc) => (mc === '26.4-snapshot-7' && loader === 'forge'
+    ? ok({ versions: [], stale: false }) : ok({ versions: loaderBuilds(loader), stale: false })),
+  set_instance_loader: (id, loader = '', version = '') => {
+    const i = findInstance(id);
+    if (i.state === 'preparing' || i.state === 'running') return fail('validation', 'Stop the game first');
+    const build = loader ? (version || loaderBuilds(loader).find((b) => b.recommended).version) : '';
+    return mockTask(loader ? `Installing ${loader} for ${i.name}` : `Removing the loader from ${i.name}`, () => { i.loader = loader === 'vanilla' ? '' : loader; i.loader_version = build; });
   },
   update_instance: (id, patch) => { Object.assign(findInstance(id), patch); return ok(structuredClone(findInstance(id))); },
   delete_instance: (id) => { instances.splice(instances.findIndex((i) => i.id === id), 1); return ok(true); },

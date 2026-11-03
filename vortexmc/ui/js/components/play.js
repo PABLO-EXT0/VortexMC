@@ -3,6 +3,7 @@ import { api, on } from '../api.js';
 import { store } from '../store.js';
 import { h } from './dom.js';
 import { icon } from './icons.js';
+import { loaderName } from './loaderpicker.js';
 import { toast } from './toast.js';
 
 const ACTIVE = new Set(['preparing', 'running']);
@@ -12,7 +13,10 @@ export const isActive = (state) => ACTIVE.has(state);
 export const STATE_LABEL = { idle: 'Ready', preparing: 'Preparing', running: 'Running', stopped: 'Stopped', crashed: 'Crashed' };
 
 // The line under an instance's name.
-export const instanceLabel = (i) => (i.type === 'horizon' ? `Horizon · Minecraft ${i.mc_version}` : `Minecraft ${i.mc_version}`);
+export function instanceLabel(i) {
+  if (i.type === 'horizon') return `Horizon · Minecraft ${i.mc_version}`;
+  return i.loader ? `${loaderName(i.loader)} ${i.loader_version} · Minecraft ${i.mc_version}` : `Minecraft ${i.mc_version}`;
+}
 
 export function initGames() {
   on('game', (g) => {

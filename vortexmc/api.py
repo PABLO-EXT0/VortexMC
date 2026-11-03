@@ -15,6 +15,7 @@ from .api_accounts import AccountsApi
 from .api_appearance import AppearanceApi
 from .api_game import GameApi
 from .api_horizon import HorizonApi
+from .api_loaders import LoaderApi
 from .api_util import bridge, require_dict, require_int, require_str
 from .core.context import AppContext
 from .core.errors import ValidationError
@@ -36,7 +37,7 @@ def _demo_task(seconds: int):
     return run
 
 
-class Api(AppearanceApi, AccountsApi, GameApi, HorizonApi):
+class Api(AppearanceApi, AccountsApi, GameApi, HorizonApi, LoaderApi):
     def __init__(self, ctx: AppContext):
         self._ctx = ctx
         self._game = GameServices(ctx)

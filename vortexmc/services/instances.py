@@ -104,14 +104,16 @@ class Instances:
         found.sort(key=lambda i: (-(i.get("last_played") or 0), i.get("name", "").lower()))
         return found, broken
 
-    def create(self, name: Any, mc_version: str, memory_mb: Any = DEFAULT_MEMORY, kind: str = "vanilla") -> dict:
+    def create(self, name: Any, mc_version: str, memory_mb: Any = DEFAULT_MEMORY, kind: str = "vanilla",
+               loader: str = "", loader_version: str = "") -> dict:
         name = _clean_name(name)
         memory = _clean("memory_mb", memory_mb)
         slug = re.sub(r"[^a-z0-9]+", "-", name.lower()).strip("-")[:40] or "instance"
         instance_id = f"{slug}-{uuid.uuid4().hex[:6]}"
         data = {"id": instance_id, "name": name, "type": kind, "mc_version": mc_version,
                 "created": time.time(), "last_played": None, "playtime_s": 0, "memory_mb": memory,
-                "width": 0, "height": 0, "java_path": "", "jvm_args": ""}
+                "width": 0, "height": 0, "java_path": "", "jvm_args": "",
+                "loader": loader, "loader_version": loader_version}
         if kind == "horizon":
             data["horizon_build"] = ""  # empty: the newest installed build
         with self._lock:
@@ -126,6 +128,12 @@ class Instances:
         clean = {k: _clean(k, v) for k, v in patch.items()}
         with self._lock:
             data = {**self.get(instance_id), **clean}
+            write_json(self._dir(instance_id) / "instance.json", data)
+            return data
+
+    def set_loader(self, instance_id: str, loader: str, version: str) -> dict:
+        with self._lock:
+            data = {**self.get(instance_id), "loader": loader, "loader_version": version}
             write_json(self._dir(instance_id) / "instance.json", data)
             return data
 

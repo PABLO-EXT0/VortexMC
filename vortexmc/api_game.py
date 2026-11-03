@@ -6,6 +6,7 @@ from .core.errors import ValidationError
 from .core.osutil import open_path
 from .services.game import GameServices
 from .services.instances import HORIZON_MINECRAFT
+from .services.loader_meta import check_loader
 
 
 class GameApi:
@@ -44,7 +45,11 @@ class GameApi:
         version = require_str(spec.get("mc_version"), "mc_version", max_len=64)
         self._game.mojang.entry(version)
         name = spec.get("name") or version
-        return self._instance_view(self._game.instances.create(name, version, spec.get("memory_mb", 4096)))
+        loader, build = spec.get("loader") or "", ""
+        if loader:
+            build = self._game.loaders.meta.resolve(check_loader(loader), version, spec.get("loader_version") or "")["version"]
+        return self._instance_view(self._game.instances.create(name, version, spec.get("memory_mb", 4096),
+                                                               loader=loader, loader_version=build))
 
     @bridge
     def update_instance(self, instance_id, patch):

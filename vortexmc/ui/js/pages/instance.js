@@ -11,6 +11,7 @@ import { formatPlaytime } from './instances.js';
 import { settingsCard } from './instance/settings.js';
 import { consoleCard } from './instance/console.js';
 import { horizonCard } from './instance/horizon.js';
+import { loaderCard } from './instance/loader.js';
 
 export default async function mount(host, { query }) {
   let instance;
@@ -31,15 +32,19 @@ export default async function mount(host, { query }) {
     } catch (e) { toast.error(e.message); }
   };
   const consoleView = consoleCard(instance);
+  const sub = h('p', { class: 'dim' });
+  const drawSub = () => { sub.textContent = `${instanceLabel(instance)} · ${formatPlaytime(instance.playtime_s)}`; };
+  drawSub();
   host.append(
     h('section', { class: 'card card-hero' },
       title,
-      h('p', { class: 'dim' }, `${instanceLabel(instance)} · ${formatPlaytime(instance.playtime_s)}`),
+      sub,
       h('div', { class: 'row' }, playButton(instance),
         h('button', { class: 'btn', type: 'button', onclick: () => api.open_instance_folder(instance.id).catch((e) => toast.error(e.message)) }, icon('folder'), 'Open folder'),
         h('button', { class: 'btn btn-ghost', type: 'button', onclick: remove }, icon('trash'), 'Delete'))),
     consoleView.el,
-    ...(instance.type === 'horizon' ? [horizonCard(instance), horizonLimits()] : []),
+    ...(instance.type === 'horizon' ? [horizonCard(instance), horizonLimits()]
+      : [loaderCard(instance, (saved) => { Object.assign(instance, saved); drawSub(); })]),
     settingsCard(instance, (saved) => { title.textContent = saved.name; document.getElementById('page-title').textContent = saved.name; }));
   await consoleView.start();
   return consoleView.stop;
