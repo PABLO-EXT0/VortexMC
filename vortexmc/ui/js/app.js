@@ -6,6 +6,7 @@ import { applyTheme } from './theme.js';
 import { createNav } from './components/sidebar.js';
 import { initTasks } from './components/tasks.js';
 import { errorState } from './components/states.js';
+import { initGames } from './components/play.js';
 
 // Log UI crashes to the launcher log (never throws).
 const report = (message, stack) => api.report_ui_error(String(message).slice(0, 2000), String(stack ?? '').slice(0, 4000)).catch(() => {});
@@ -26,6 +27,7 @@ async function main() {
 
   on('task', (t) => store.set((s) => ({ tasks: { ...s.tasks, [t.id]: t } })));
   initTasks(document.getElementById('task-pill'));
+  initGames();
 
   try {
     await boot();

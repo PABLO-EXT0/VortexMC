@@ -6,6 +6,7 @@ import { toast } from '../components/toast.js';
 import { renderTheme } from './settings/theme.js';
 import { renderLayout } from './settings/layout.js';
 import { renderBackground } from './settings/background.js';
+import { javaSection, downloadsSection } from './settings/java.js';
 
 const fail = (e) => toast.error(e.message || String(e));
 
@@ -71,5 +72,5 @@ function about() {
 }
 
 export default async function mount(host) {
-  host.append(...appearance(), await data(), diagnostics(), about());
+  host.append(...appearance(), javaSection(), downloadsSection(), await data(), diagnostics(), about());
 }

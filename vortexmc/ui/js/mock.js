@@ -12,6 +12,29 @@ const config = {
   window: { width: 1180, height: 760 },
 };
 const tasks = [];
+const versions = { latest: { release: '26.3', snapshot: '26.4-snapshot-7' }, stale: false, versions: [
+  { id: '26.4-snapshot-7', type: 'snapshot', released: '2026-11-03T13:08:56+00:00' },
+  { id: '26.3', type: 'release', released: '2026-09-01T00:00:00+00:00' },
+  { id: '1.21.11', type: 'release', released: '2025-12-09T00:00:00+00:00' },
+  { id: '1.12.2', type: 'release', released: '2017-09-18T00:00:00+00:00' },
+  { id: 'b1.7.3', type: 'old_beta', released: '2011-07-08T00:00:00+00:00' },
+] };
+const instances = [];
+const consoles = {};
+let accounts = { accounts: [], active: null };
+const java = [{ id: 'temurin-21-x64', path: '/mock/runtimes/temurin-21-x64/bin/java', major: 21, version: '21.0.13', arch: 'x64', vendor: 'Eclipse Adoptium', managed: true },
+  { id: '/usr/bin/java', path: '/usr/bin/java', major: 17, version: '17.0.9', arch: 'x64', vendor: 'Ubuntu', managed: false }];
+const findInstance = (id) => instances.find((i) => i.id === id);
+const setGame = (id, state, code = null) => {
+  const i = findInstance(id); if (i) i.state = state;
+  window.__vx_emit('game', { instance_id: id, state, exit_code: code, task_id: null, pid: null });
+};
+const consoleLine = (id, level, text) => {
+  const list = consoles[id] ??= [];
+  const entry = { seq: list.length + 1, level, text };
+  list.push(entry);
+  window.__vx_emit('console', { instance_id: id, lines: [entry] });
+};
 const ok = (data) => Promise.resolve({ ok: true, data });
 const fail = (code, message) => Promise.resolve({ ok: false, error: { code, message, details: {} } });
 const merge = (dst, src) => {
@@ -42,6 +65,49 @@ export const mockApi = {
   },
   cancel_task: (id) => { const t = tasks.find((x) => x.id === id); if (t?.state === 'running') t.state = 'cancelled'; return ok(Boolean(t)); },
   report_ui_error: () => ok(true),
+  list_versions: () => ok(structuredClone(versions)),
+  list_instances: () => ok({ instances: structuredClone(instances), broken: [] }),
+  get_instance: (id) => (findInstance(id) ? ok(structuredClone(findInstance(id))) : fail('not_found', 'That instance no longer exists')),
+  create_instance: ({ name, mc_version, memory_mb }) => {
+    const i = { id: `mock-${Date.now()}`, name: name || mc_version, type: 'vanilla', mc_version, created: Date.now() / 1000, last_played: null, playtime_s: 0, memory_mb, width: 0, height: 0, java_path: '', jvm_args: '', state: 'idle' };
+    instances.push(i);
+    return ok(structuredClone(i));
+  },
+  update_instance: (id, patch) => { Object.assign(findInstance(id), patch); return ok(structuredClone(findInstance(id))); },
+  delete_instance: (id) => { instances.splice(instances.findIndex((i) => i.id === id), 1); return ok(true); },
+  open_instance_folder: (id) => ok(`/mock/instances/${id}/minecraft`),
+  launch_instance: (id) => {
+    if (!accounts.active) return fail('no_account', 'Add a player profile on the Accounts page first');
+    consoles[id] = [];
+    setGame(id, 'preparing');
+    consoleLine(id, 'INFO', '[VortexMC] Preparing (mock)');
+    setTimeout(() => {
+      setGame(id, 'running');
+      consoleLine(id, 'INFO', '[Render thread/INFO] Setting user: mock');
+      consoleLine(id, 'WARN', '[Render thread/WARN] A mock warning');
+      consoleLine(id, 'ERROR', '[Render thread/ERROR] A mock error');
+    }, 500);
+    return ok({ instance_id: id, state: 'preparing', exit_code: null, task_id: null, pid: null });
+  },
+  stop_instance: (id) => { consoleLine(id, 'INFO', '[VortexMC] Game exited with code 0'); setGame(id, 'stopped', 0); return ok(true); },
+  get_console: (id, after = 0) => ok((consoles[id] ?? []).filter((l) => l.seq > after)),
+  export_console: (id) => ok(`/mock/instances/${id}/minecraft/logs/vortexmc-console.log`),
+  list_accounts: () => ok(structuredClone(accounts)),
+  add_offline_account: (name) => {
+    if (!/^[A-Za-z0-9_]{3,16}$/.test(name)) return fail('validation', 'Player names are 3 to 16 letters, digits or underscores');
+    const a = { id: String(Date.now()), type: 'offline', name, uuid: '0'.repeat(32) };
+    accounts.accounts.push(a); accounts.active ??= a.id;
+    return ok(structuredClone(accounts));
+  },
+  remove_account: (id) => {
+    accounts.accounts = accounts.accounts.filter((a) => a.id !== id);
+    if (accounts.active === id) accounts.active = accounts.accounts[0]?.id ?? null;
+    return ok(structuredClone(accounts));
+  },
+  set_active_account: (id) => { accounts.active = id; return ok(structuredClone(accounts)); },
+  list_java: () => ok(structuredClone(java)),
+  install_java: (major) => mockApi.start_demo_task(2).then((r) => { r.data.name = `Installing Java ${major}`; return r; }),
+  remove_java: (id) => { java.splice(java.findIndex((j) => j.id === id), 1); return ok(true); },
   export_theme: (name) => ok({ name: `theme-${name}.json`, path: `/mock/themes/theme-${name}.json` }),
   import_theme: (text) => {
     let raw = null;

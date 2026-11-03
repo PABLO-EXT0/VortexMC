@@ -1,0 +1,222 @@
+"""Prepare and start a game: files, Java, command line."""
+from __future__ import annotations
+
+import logging
+import os
+import re
+import sys
+import threading
+import time
+from dataclasses import dataclass
+from pathlib import Path
+
+from .. import APP_NAME, __version__
+from ..core.errors import FileSystemError, NotFoundError, TaskCancelled, ValidationError, VortexError
+from ..core.events import EventBus
+from ..core.tasks import Task, TaskManager
+from .accounts import Accounts
+from .gameproc import GameSession
+from .instances import Instances, split_args
+from .java import JavaManager
+from .java_detect import probe
+from .mojang import Mojang
+from .mojang_rules import OsInfo, expand_args
+
+log = logging.getLogger(__name__)
+
+TOKEN = re.compile(r"\$\{([A-Za-z0-9_]+)\}")
+SECRET_FLAGS = {"--accessToken", "--session"}
+ACTIVE = ("preparing", "running")
+
+
+@dataclass
+class LaunchPlan:
+    meta: dict
+    java: str
+    account: dict
+    game_dir: Path
+    natives_dir: Path
+    classpath: list[Path]
+    client_jar: Path
+    assets_root: Path
+    log_arg: str = ""
+    log_config: Path | None = None
+    memory_mb: int = 4096
+    width: int = 0
+    height: int = 0
+    jvm_args: str = ""
+
+
+def fill(arg: str, values: dict[str, str]) -> str:
+    return TOKEN.sub(lambda m: values.get(m.group(1), m.group(0)), arg)
+
+
+def legacy_jvm(os_info: OsInfo) -> list[str]:
+    """Versions before 1.13 list no JVM arguments, so these are the launcher's to supply."""
+    out = []
+    if os_info.name == "osx":
+        out.append("-XstartOnFirstThread")
+    elif os_info.name == "windows":
+        out.append("-XX:HeapDumpPath=MojangTricksIntelDriversForPerformance_javaw.exe_minecraft.exe.heapdump")
+    return out + ["-Djava.library.path=${natives_directory}", "-Dminecraft.launcher.brand=${launcher_name}",
+                  "-Dminecraft.launcher.version=${launcher_version}", "-cp", "${classpath}"]
+
+
+def build_command(plan: LaunchPlan, os_info: OsInfo) -> list[str]:
+    meta = plan.meta
+    account = plan.account
+    sized = bool(plan.width and plan.height)
+    index_id = str((meta.get("assetIndex") or {}).get("id", meta.get("assets", "legacy")))
+    assets_virtual = plan.assets_root / "virtual" / index_id
+    values = {
+        "auth_player_name": account["name"], "auth_uuid": account["uuid"], "auth_access_token": "0",
+        "auth_session": "0", "auth_xuid": "0", "clientid": "0", "user_type": "legacy",
+        "user_properties": "{}", "version_name": str(meta.get("id", "")),
+        "version_type": str(meta.get("type", "release")), "game_directory": str(plan.game_dir),
+        "assets_root": str(plan.assets_root), "game_assets": str(assets_virtual),
+        "assets_index_name": index_id, "natives_directory": str(plan.natives_dir),
+        "launcher_name": APP_NAME, "launcher_version": __version__,
+        "classpath": os.pathsep.join(str(p) for p in [*plan.classpath, plan.client_jar]),
+        "resolution_width": str(plan.width), "resolution_height": str(plan.height),
+    }
+    features = {"has_custom_resolution": sized}
+    arguments = meta.get("arguments")
+    custom = split_args(plan.jvm_args) if plan.jvm_args else None
+    if isinstance(arguments, dict):
+        defaults = expand_args(arguments.get("default-user-jvm"), os_info, features)
+        jvm = expand_args(arguments.get("jvm"), os_info, features)
+        game = expand_args(arguments.get("game"), os_info, features)
+    else:
+        defaults, jvm = [], legacy_jvm(os_info)
+        game = str(meta.get("minecraftArguments", "")).split()
+        if sized:
+            game += ["--width", "${resolution_width}", "--height", "${resolution_height}"]
+    if plan.log_arg and plan.log_config:
+        jvm = [fill(plan.log_arg, {"path": str(plan.log_config)}), *jvm]
+    # The explicit -Xmx wins over the heap-percentage defaults some versions ship.
+    user = custom if custom is not None else defaults
+    return [plan.java, *user, f"-Xmx{plan.memory_mb}M", *[fill(a, values) for a in jvm],
+            str(meta["mainClass"]), *[fill(a, values) for a in game]]
+
+
+def redact(command: list[str]) -> str:
+    out = list(command)
+    for i, arg in enumerate(out[:-1]):
+        if arg in SECRET_FLAGS:
+            out[i + 1] = "***"
+    return " ".join(out)
+
+
+class Launcher:
+    def __init__(self, bus: EventBus, tasks: TaskManager, instances: Instances, accounts: Accounts,
+                 mojang: Mojang, java: JavaManager):
+        self.bus, self.tasks, self.instances = bus, tasks, instances
+        self.accounts, self.mojang, self.java = accounts, mojang, java
+        self._sessions: dict[str, GameSession] = {}
+        self._lock = threading.Lock()
+
+    def state(self, instance_id: str) -> str:
+        session = self._sessions.get(instance_id)
+        return session.state if session else "idle"
+
+    def is_active(self, instance_id: str) -> bool:
+        return self.state(instance_id) in ACTIVE
+
+    def launch(self, instance_id: str) -> dict:
+        instance = self.instances.get(instance_id)
+        account = self.accounts.active()
+        if account is None:
+            raise NoAccount("Add a player profile on the Accounts page first")
+        session = GameSession(instance_id, self.bus,
+                              lambda seconds: self.instances.record_play(instance_id, seconds))
+        with self._lock:
+            if self.is_active(instance_id):
+                raise ValidationError(f"{instance['name']} is already running")
+            self._sessions[instance_id] = session
+
+        def run(task: Task) -> None:
+            try:
+                self._prepare_and_start(task, session, instance, account)
+            except TaskCancelled:
+                session.abort()
+                raise
+            except VortexError as e:
+                session.fail(e.message)
+                raise
+            except OSError as e:
+                session.fail(f"File error: {e}")
+                raise FileSystemError(f"File error: {e}") from e
+            except Exception as e:
+                session.fail(f"Unexpected error: {e}")
+                raise
+
+        task = self.tasks.start(f"Launching {instance['name']}", run)
+        session.task_id = task.id
+        self.bus.emit("game", session.to_dict())
+        return session.to_dict()
+
+    def _prepare_and_start(self, task: Task, session: GameSession, instance: dict, account: dict) -> None:
+        version = instance["mc_version"]
+        game_dir = self.instances.folder(instance["id"])
+        session.note(f"Preparing Minecraft {version}")
+        task.update(0.0, "Reading version data")
+        meta = self.mojang.meta(version)
+        libs, log_item, log_arg = self.mojang.install(meta, game_dir, task)
+        task.check_cancelled()
+        java = self._java_for(instance, meta, task, session)
+        task.check_cancelled()
+        plan = LaunchPlan(
+            meta=meta, java=java, account=account, game_dir=game_dir,
+            natives_dir=self.mojang.natives_dir(version), classpath=libs.classpath,
+            client_jar=self.mojang.client_jar(version), assets_root=self.mojang.assets_dir,
+            log_arg=log_arg, log_config=log_item.dest if log_item else None,
+            memory_mb=instance.get("memory_mb", 4096), width=instance.get("width", 0),
+            height=instance.get("height", 0), jvm_args=instance.get("jvm_args", ""))
+        command = build_command(plan, self.mojang.os)
+        session.note(f"Starting as {account['name']} with {java}")
+        log.info("Launching %s: %s", instance["id"], redact(command))
+        task.update(1.0, "Starting")
+        session.attach(command, game_dir)
+
+    def _java_for(self, instance: dict, meta: dict, task: Task, session: GameSession) -> str:
+        major = int((meta.get("javaVersion") or {}).get("majorVersion") or 8)
+        override = instance.get("java_path")
+        if override:
+            info = probe(Path(override))
+            if info is None:
+                raise VortexError(f"The Java set for this instance does not run: {override}")
+            if info["major"] != major:
+                session.note(f"This version expects Java {major}, the instance uses Java {info['major']}", "WARN")
+            return override
+        return self.java.ensure(major, meta, task, (0.8, 1.0))["path"]
+
+    def stop(self, instance_id: str) -> None:
+        session = self._sessions.get(instance_id)
+        if session is None or session.state not in ACTIVE:
+            return
+        if session.state == "preparing" and session.task_id:
+            self.tasks.cancel(session.task_id)
+        else:
+            session.stop()
+
+    def console(self, instance_id: str, after: int = 0) -> list[dict]:
+        session = self._sessions.get(instance_id)
+        return session.lines(after) if session else []
+
+    def export_console(self, instance_id: str) -> str:
+        session = self._sessions.get(instance_id)
+        if session is None:
+            raise NotFoundError("There is no console output to export yet")
+        folder = self.instances.folder(instance_id) / "logs"
+        path = folder / f"vortexmc-console-{time.strftime('%Y%m%d-%H%M%S')}.log"
+        text = "\n".join(line["text"] for line in session.lines())
+        try:
+            folder.mkdir(parents=True, exist_ok=True)
+            path.write_text(text + "\n", encoding="utf-8")
+        except OSError as e:
+            raise FileSystemError(f"Could not save the log: {e}") from e
+        return str(path)
+
+
+class NoAccount(VortexError):
+    code = "no_account"

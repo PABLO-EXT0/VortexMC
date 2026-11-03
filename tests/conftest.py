@@ -5,6 +5,7 @@ import pytest
 
 ROOT = Path(__file__).resolve().parent.parent
 sys.path.insert(0, str(ROOT))
+sys.path.insert(0, str(ROOT / "tests"))
 
 from vortexmc.core.context import AppContext  # noqa: E402
 
@@ -13,8 +14,17 @@ from vortexmc.core.context import AppContext  # noqa: E402
 def clean_env(monkeypatch):
     for var in ("VORTEXMC_HOME", "VORTEX_MS_CLIENT_ID", "VORTEX_CF_API_KEY"):
         monkeypatch.delenv(var, raising=False)
+    monkeypatch.setenv("NO_PROXY", "127.0.0.1,localhost")
 
 
 @pytest.fixture
 def ctx(tmp_path):
     return AppContext.create(tmp_path / "home")
+
+
+@pytest.fixture
+def server():
+    from fakeserver import FakeServer
+    s = FakeServer()
+    yield s
+    s.stop()

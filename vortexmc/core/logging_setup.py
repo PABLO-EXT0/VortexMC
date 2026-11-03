@@ -42,6 +42,7 @@ def setup_logging(logs_dir: Path) -> RingBufferHandler:
             h.close()
     level = getattr(logging, os.environ.get("VORTEXMC_LOG", "INFO").upper(), logging.INFO)
     root.setLevel(level)
+    logging.getLogger("httpx").setLevel(logging.WARNING)  # one line per asset would swamp the log
 
     ring = RingBufferHandler()
     handlers: list[logging.Handler] = [ring]

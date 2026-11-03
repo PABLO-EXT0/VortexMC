@@ -12,11 +12,13 @@ import time
 
 from . import APP_NAME, __version__
 from .api_appearance import AppearanceApi
+from .api_game import GameApi
 from .api_util import bridge, require_dict, require_int, require_str
 from .core.context import AppContext
 from .core.errors import ValidationError
 from .core.osutil import open_path
 from .core.tasks import Task
+from .services.game import GameServices
 
 log = logging.getLogger("vortexmc.ui")
 
@@ -31,9 +33,10 @@ def _demo_task(seconds: int):
     return run
 
 
-class Api(AppearanceApi):
+class Api(AppearanceApi, GameApi):
     def __init__(self, ctx: AppContext):
         self._ctx = ctx
+        self._game = GameServices(ctx)
 
     @bridge
     def app_info(self):

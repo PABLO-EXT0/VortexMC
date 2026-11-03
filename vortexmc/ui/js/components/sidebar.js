@@ -6,7 +6,7 @@ export function createNav(nav) {
   let current = null;
   const mark = () => {
     for (const a of nav.children) {
-      if (a.dataset.id === current?.id) a.setAttribute('aria-current', 'page');
+      if (a.dataset.id === (current?.parent ?? current?.id)) a.setAttribute('aria-current', 'page');
       else a.removeAttribute('aria-current');
     }
   };
