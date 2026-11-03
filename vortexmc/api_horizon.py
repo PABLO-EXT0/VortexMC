@@ -12,7 +12,7 @@ class HorizonApi:
 
     @bridge
     def horizon_status(self):
-        return self._game.horizon.status()
+        return {**self._game.horizon.status(), "owner": self._game.sessions.has_owner()}
 
     @bridge
     def horizon_check_update(self):
@@ -22,6 +22,7 @@ class HorizonApi:
 
     @bridge
     def horizon_install(self):
+        self._game.sessions.require_owner()
         return self._ctx.tasks.start("Installing Horizon", self._game.horizon.setup).to_dict()
 
     @bridge
@@ -31,6 +32,7 @@ class HorizonApi:
 
     @bridge
     def horizon_prepare(self):
+        self._game.sessions.require_owner()
         return self._ctx.tasks.start("Preparing Horizon", self._game.horizon.prepare).to_dict()
 
     @bridge

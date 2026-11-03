@@ -26,7 +26,6 @@ from ..core.errors import FileSystemError, ValidationError, VortexError
 from ..core.fsutil import read_json, write_bytes, write_json
 from ..core.paths import Paths
 from ..core.tasks import SubTask, Task
-from .accounts import Accounts
 from .downloader import Downloader, Item, is_valid
 from .gameproc import spawn_flags
 from .horizon_prepare import run_preparer
@@ -80,11 +79,11 @@ def missing(reply: dict, options: tuple[str, ...]) -> list[str]:
 
 
 class Horizon:
-    def __init__(self, paths: Paths, downloader: Downloader, mojang: Mojang, java: JavaManager, accounts: Accounts,
+    def __init__(self, paths: Paths, downloader: Downloader, mojang: Mojang, java: JavaManager,
                  *, release_url: str = RELEASE_URL, asset: str | None = None, pinned_json: str = PINNED_JSON):
         self.root = paths.root / "horizon"
         self.tmp = paths.tmp_dir
-        self.dl, self.mojang, self.java, self.accounts = downloader, mojang, java, accounts
+        self.dl, self.mojang, self.java = downloader, mojang, java
         self.release_url, self.pinned_json = release_url, pinned_json
         self.asset = asset if asset is not None else asset_name()
         self._busy = threading.Lock()
@@ -293,7 +292,7 @@ class Horizon:
         if not build["prepared"]:
             raise HorizonSetup("Horizon is not ready yet. Finish setting it up on the Horizon page.")
 
-    def plan(self, instance: dict, account: dict, game_dir: Path) -> HorizonPlan:
+    def plan(self, instance: dict, account: dict, game_dir: Path, session: dict | None = None) -> HorizonPlan:
         build = self.build(str(instance.get("horizon_build") or ""))
         gap = self.check(build)
         if gap:
@@ -304,7 +303,6 @@ class Horizon:
         width, height = instance.get("width"), instance.get("height")
         if width and height and lists(reply, "--width") and lists(reply, "--height"):
             command += ["--width", str(width), "--height", str(height)]
-        session = self.accounts.owner_session()
         stdin = None
         if session and lists(reply, "--session-stdin"):
             command.append("--session-stdin")

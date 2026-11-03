@@ -18,7 +18,7 @@ from vortexmc.services.launch import LaunchPlan, build_command, redact
 from vortexmc.services.mojang_rules import OsInfo
 
 LINUX = OsInfo("linux", "x86_64", "6.1")
-ACCOUNT = {"name": "Steve", "uuid": "abc"}
+ACCOUNT = {"name": "Steve", "uuid": "abc", "token": "0", "xuid": "0", "user_type": "legacy", "online": False}
 MODERN = {
     "id": "26.4", "type": "snapshot", "mainClass": "net.minecraft.client.main.Main",
     "assetIndex": {"id": "36"}, "assets": "36",
@@ -252,3 +252,13 @@ def test_missing_java_triggers_managed_install(game, server, monkeypatch):
     monkeypatch.setattr(java_mod, "ADOPTIUM", server.base + "/v3")  # nothing published: readable failure
     assert wait_launch(api, inst) == "crashed"
     assert f"no Java {MAJOR} build" in text(api, inst["id"])
+
+
+def test_signed_in_account_reaches_the_command_line_and_stays_out_of_logs():
+    online = {"name": "Alex", "uuid": "abc", "token": "MCTOKEN", "xuid": "2535", "user_type": "msa", "online": True}
+    meta = {**MODERN, "arguments": {"game": ["--accessToken", "${auth_access_token}", "--xuid", "${auth_xuid}", "--userType", "${user_type}"], "jvm": []}}
+    made = plan(meta)
+    made.account = online
+    cmd = build_command(made, LINUX)
+    assert cmd[cmd.index("--accessToken") + 1] == "MCTOKEN" and cmd[cmd.index("--userType") + 1] == "msa"
+    assert "MCTOKEN" not in redact(cmd) and "2535" not in redact(cmd)

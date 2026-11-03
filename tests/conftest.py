@@ -15,6 +15,7 @@ def clean_env(monkeypatch):
     for var in ("VORTEXMC_HOME", "VORTEX_MS_CLIENT_ID", "VORTEX_CF_API_KEY"):
         monkeypatch.delenv(var, raising=False)
     monkeypatch.setenv("NO_PROXY", "127.0.0.1,localhost")
+    monkeypatch.setenv("VORTEXMC_TOKEN_STORE", "file")  # tests never touch the real keychain
 
 
 @pytest.fixture

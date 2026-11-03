@@ -2,7 +2,7 @@
 import { h } from './dom.js';
 
 const LIMITS = [
-  ['Multiplayer', 'Singleplayer, LAN, and offline-mode servers work now. Online-mode servers need Microsoft sign-in, which VortexMC adds in a later update.'],
+  ['Multiplayer', 'Horizon needs a signed-in Microsoft account that owns Minecraft: Java Edition. That account joins online-mode servers too. Offline profiles play behind it, on singleplayer, LAN and offline-mode servers.'],
   ['Java mods', 'Fabric, Quilt, Forge and NeoForge mods do not run, so Discover installs are not offered for Horizon instances.'],
   ['Horizon mods', 'Content mods (.hmod) go in the instance\'s horizon-mods folder. Turn them on in the game under Options > Mods, then restart it. Native mods (.hnmod) must be built by Horizon\'s own launcher.'],
 ];

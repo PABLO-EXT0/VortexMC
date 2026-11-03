@@ -10,6 +10,7 @@ import pytest
 
 import fakehorizon as fake
 from vortexmc.api import Api
+from vortexmc.core.fsutil import write_json
 from vortexmc.core.errors import ValidationError, VortexError
 from vortexmc.services import ed25519, horizon_release as hr
 from vortexmc.services.horizon import Horizon, HorizonSetup, exit_hint
@@ -34,6 +35,18 @@ class Done(SimpleNamespace):
         pass
 
 
+def add_owner(game):
+    """A signed-in owner who is not the selected account, so tests can play offline names behind it."""
+    owner = game.accounts.save_microsoft({"name": "Alex", "uuid": "a" * 32, "owner": True})
+    game.sessions.vault.put(owner["id"], {"refresh_token": "r", "token": "SECRET", "xuid": "25", "owns": True,
+                                          "expires_at": time.time() + 3600})
+    game.sessions.auth.owns_game = lambda token: True
+    data = game.accounts.list()
+    data["active"] = None
+    write_json(game.accounts.path, data)
+    return owner
+
+
 @pytest.fixture
 def setup(ctx, tmp_path, server):
     api = Api(ctx)
@@ -43,12 +56,13 @@ def setup(ctx, tmp_path, server):
     served = json.dumps(version).encode()
     server.files.update({"/server.jar": fake.SERVER_JAR, "/pin.json": served})
     fake.PIN = hashlib.sha1(served).hexdigest()
-    h = Horizon(ctx.paths, game.downloader, game.mojang, game.java, game.accounts, release_url=fake.publish(server, fake.archive()),
+    h = Horizon(ctx.paths, game.downloader, game.mojang, game.java, release_url=fake.publish(server, fake.archive()),
                 asset="horizon-linux-x86_64.tar.gz", pinned_json=f"{server.base}/pin.json?{{sha1}}{{version}}")
     game.mojang.install = lambda meta, folder, task: installs.append(meta)
     installs = []
     game.java.find = lambda major, arch: {"path": str(tmp_path / "jdk" / "bin" / "java")}
     game.horizon, game.launcher.horizon = h, h
+    add_owner(game)
     game.horizon_server = HorizonServer(h.root / "server", h)
     return SimpleNamespace(api=api, h=h, game=game, tmp=tmp_path, server=server, installs=installs)
 
@@ -244,13 +258,14 @@ def test_instance_launches_with_listed_options_only(setup):
 @posix
 def test_session_goes_over_stdin_never_argv(setup, monkeypatch):
     prepared(setup)
-    setup.game.accounts.add_offline("Steve")
-    monkeypatch.setattr(setup.game.accounts, "owner_session", lambda: {"name": "Alex", "access_token": "SECRET"})
+    setup.game.accounts.set_active(setup.game.accounts.list()["accounts"][0]["id"])
     made = setup.api.create_instance({"type": "horizon"})["data"]
     run_game(setup, made["id"])
     argv = (setup.h.build_dir(setup.h.build()["id"]) / "client.argv").read_text()
     assert "--session-stdin" in argv and "SECRET" not in argv
-    assert any("SECRET" in e["text"] for e in setup.game.launcher.console(made["id"]))  # the game received it
+    assert (setup.h.build_dir(setup.h.build()["id"]) / "client.argv").exists()
+    text = " ".join(e["text"] for e in setup.game.launcher.console(made["id"]))
+    assert "***" in text and "SECRET" not in text  # the game received it, the console masks it
 
 
 def test_play_before_setup_is_a_setup_error_not_a_crash(setup):

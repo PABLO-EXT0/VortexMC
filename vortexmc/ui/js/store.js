@@ -25,4 +25,4 @@ export function createStore(initial) {
   };
 }
 
-export const store = createStore({ info: null, config: null, tasks: {}, games: {} });
+export const store = createStore({ info: null, config: null, tasks: {}, games: {}, accounts: { accounts: [], active: null } });

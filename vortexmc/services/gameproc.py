@@ -47,6 +47,7 @@ class GameSession:
         self._seq = 0
         self._reading = threading.Event()
         self.exit_hint: Callable[[int], str | None] = lambda code: None
+        self.secrets: list[str] = []  # masked in everything the console shows or exports
 
     def note(self, text: str, level: str = "INFO") -> None:
         """A launcher message in the console."""
@@ -56,7 +57,10 @@ class GameSession:
     def _add(self, line: Line) -> None:
         with self._lock:
             self._seq += 1
-            entry = {"seq": self._seq, "level": line.level, "text": line.text[:MAX_LINE]}
+            text = line.text
+            for secret in self.secrets:
+                text = text.replace(secret, "***")
+            entry = {"seq": self._seq, "level": line.level, "text": text[:MAX_LINE]}
             self._lines.append(entry)
             self._pending.append(entry)
 

@@ -27,7 +27,7 @@ export async function launch(id) {
     await api.launch_instance(id);
   } catch (e) {
     toast.error(e.message);
-    if (e.code === 'no_account') location.hash = '#/accounts';
+    if (['no_account', 'owner_required', 'sign_in_expired'].includes(e.code)) location.hash = '#/accounts';
     if (e.code === 'horizon_setup') location.hash = '#/horizon';
   }
 }

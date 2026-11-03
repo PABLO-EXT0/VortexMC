@@ -30,6 +30,32 @@ def async_client(max_connections: int) -> httpx.AsyncClient:
                              headers={"User-Agent": USER_AGENT})
 
 
+def api_call(method: str, url: str, *, label: str, token: str | None = None, **kwargs) -> tuple[int, dict]:
+    """A JSON web API call. Outages (no connection, 429, 5xx) raise NetworkError; other statuses are the caller's.
+
+    Redirects are not followed, so a bearer token only ever goes to the host it was meant for.
+    """
+    headers = {"User-Agent": USER_AGENT, "Accept": "application/json"}
+    if token:
+        headers["Authorization"] = f"Bearer {token}"
+    try:
+        with httpx.Client(timeout=TIMEOUT, headers=headers) as client:
+            res = client.request(method, url, **kwargs)
+    except httpx.HTTPError as e:
+        raise NetworkError(f"Could not reach {label}: {describe(e)}") from e
+    if res.status_code == 429:
+        raise NetworkError(f"{label} is rate limiting requests. Wait a minute and try again.")
+    if res.status_code >= 500:
+        raise NetworkError(f"{label} is having problems (error {res.status_code}). Try again later.")
+    try:
+        body = res.json() if res.content else {}
+    except ValueError as e:
+        if res.is_success:
+            raise NetworkError(f"{label} sent invalid data") from e
+        body = {}
+    return res.status_code, body if isinstance(body, dict) else {}
+
+
 def fetch_bytes(url: str, *, attempts: int = 2) -> bytes:
     host = urlsplit(url).netloc
     error: Exception | None = None

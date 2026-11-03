@@ -1,0 +1,32 @@
+/* Accounts: avatars, the top-bar switcher, the sign-in code and the skin page. */
+.player-head { display: inline-block; border-radius: 4px; image-rendering: pixelated; flex: none; vertical-align: middle; }
+.player-head-box { display: inline-flex; flex: none; }
+.player-head-tile { display: inline-flex; align-items: center; justify-content: center; background: var(--accent); color: var(--bg, #000); font-weight: 600; font-size: 0.8em; }
+
+#account-menu { position: relative; margin-right: var(--space-2); }
+.account-chip { display: inline-flex; align-items: center; gap: var(--space-2); max-width: 200px; }
+.account-chip > span:last-child { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.account-menu { position: absolute; right: 0; top: calc(100% + 6px); z-index: 30; min-width: 240px; padding: var(--space-1, 4px);
+  background: var(--surface, var(--bg)); border: 1px solid var(--border); border-radius: var(--radius); box-shadow: var(--shadow, 0 8px 24px rgba(0, 0, 0, .3)); }
+.account-menu[hidden] { display: none; }
+.account-menu-item { display: flex; align-items: center; gap: var(--space-2); width: 100%; padding: 8px; border: 0; border-radius: 8px;
+  background: none; color: inherit; font: inherit; text-align: left; text-decoration: none; cursor: pointer; }
+.account-menu-name { flex: 1; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.account-menu-item svg, .account-chip svg { width: 18px; height: 18px; flex: none; }
+.account-menu-item:hover, .account-menu-item:focus-visible { background: var(--border); }
+.account-menu-item[aria-checked="true"] { font-weight: 600; }
+
+.login-code { display: block; padding: var(--space-3); border: 1px dashed var(--border); border-radius: var(--radius); text-align: center;
+  font: 600 1.6rem/1.2 ui-monospace, Menlo, Consolas, monospace; letter-spacing: .12em; user-select: all; }
+.login-code[hidden] { display: none; }
+.login-error { color: var(--danger); }
+
+.skin-layout { display: grid; grid-template-columns: minmax(300px, 1fr) minmax(280px, 1fr); gap: var(--space-4); align-items: start; }
+@media (max-width: 760px) { .skin-layout { grid-template-columns: 1fr; } }
+.plain { border: 0; padding: 0; margin: 0; }
+.sv-stage { position: relative; height: 340px; perspective: 900px; overflow: hidden; cursor: grab; touch-action: none; border-radius: var(--radius); }
+.sv-stage:active { cursor: grabbing; }
+.sv-rig { position: absolute; left: 50%; top: 42%; width: 0; height: 0; transform-style: preserve-3d; }
+.sv-box { position: absolute; left: 0; top: 0; width: 0; height: 0; transform-style: preserve-3d; }
+.sv-face { position: absolute; left: 0; top: 0; image-rendering: pixelated; backface-visibility: hidden; }
+.cape-thumb { width: 20px; height: 32px; image-rendering: pixelated; border-radius: 2px; background: var(--border); }

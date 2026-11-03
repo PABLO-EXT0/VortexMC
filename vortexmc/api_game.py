@@ -83,22 +83,6 @@ class GameApi:
         return self._game.launcher.export_console(require_str(instance_id, "instance_id", max_len=64))
 
     @bridge
-    def list_accounts(self):
-        return self._game.accounts.list()
-
-    @bridge
-    def add_offline_account(self, name):
-        return self._game.accounts.add_offline(require_str(name, "name", max_len=32).strip())
-
-    @bridge
-    def remove_account(self, account_id):
-        return self._game.accounts.remove(require_str(account_id, "account_id", max_len=64))
-
-    @bridge
-    def set_active_account(self, account_id):
-        return self._game.accounts.set_active(require_str(account_id, "account_id", max_len=64))
-
-    @bridge
     def list_java(self):
         return self._game.java.list()
 

@@ -6,6 +6,7 @@ export const ROUTES = [
   { path: '/discover', id: 'discover', label: 'Discover', icon: 'compass', load: () => import('./pages/discover.js') },
   { path: '/accounts', id: 'accounts', label: 'Accounts', icon: 'user', load: () => import('./pages/accounts.js') },
   { path: '/instance', id: 'instance', label: 'Instance', parent: 'instances', nav: false, load: () => import('./pages/instance.js') },
+  { path: '/skin', id: 'skin', label: 'Skin', parent: 'accounts', nav: false, load: () => import('./pages/skin.js') },
   { path: '/settings', id: 'settings', label: 'Settings', icon: 'sliders', load: () => import('./pages/settings.js') },
 ];
 

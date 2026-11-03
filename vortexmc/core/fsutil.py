@@ -19,6 +19,19 @@ def write_bytes(path: Path, data: bytes) -> None:
         raise FileSystemError(f"Could not save {path.name}: {e}") from e
 
 
+def write_private(path: Path, data: bytes) -> None:
+    """Like write_bytes, but only the current user can read it, from the first byte (POSIX modes)."""
+    tmp = path.with_name(path.name + ".tmp")
+    try:
+        path.parent.mkdir(parents=True, exist_ok=True)
+        fd = os.open(tmp, os.O_WRONLY | os.O_CREAT | os.O_TRUNC, 0o600)
+        with os.fdopen(fd, "wb") as out:
+            out.write(data)
+        os.replace(tmp, path)
+    except OSError as e:
+        raise FileSystemError(f"Could not save {path.name}: {e}") from e
+
+
 def write_json(path: Path, data: Any) -> None:
     write_bytes(path, json.dumps(data, indent=2).encode("utf-8"))
 

@@ -1,46 +1,72 @@
+// Microsoft accounts and offline profiles.
 import { api } from '../api.js';
 import { store } from '../store.js';
 import { h } from '../components/dom.js';
+import { confirmDialog } from '../components/dialog.js';
+import { signIn } from '../components/login.js';
+import { playerHead } from '../components/skinhead.js';
 import { noticeCard } from '../components/states.js';
 import { toast } from '../components/toast.js';
 
+const fail = (e) => toast.error(e.message);
+
+function badges(a, active) {
+  const out = [h('span', { class: 'badge' }, a.type === 'microsoft' ? 'Microsoft' : 'Offline')];
+  if (active) out.push(h('span', { class: 'badge badge-ok' }, 'Active'));
+  if (a.needs_login) out.push(h('span', { class: 'badge badge-bad' }, 'Sign-in expired'));
+  else if (a.type === 'microsoft' && !a.owner) out.push(h('span', { class: 'badge badge-warn' }, 'No Java Edition licence found'));
+  return out;
+}
+
+function row(a, active) {
+  const remove = async () => {
+    const body = a.type === 'microsoft' ? 'VortexMC forgets this sign-in. Your Microsoft account and game are not touched.' : 'Worlds stay in their instances.';
+    if (await confirmDialog({ title: `Remove ${a.name}?`, body, confirm: 'Remove', danger: true })) api.remove_account(a.id).catch(fail);
+  };
+  return h('div', { class: 'row between account-row' },
+    h('div', { class: 'row' }, playerHead(a, 36), h('div', {}, h('strong', {}, a.name), ' ', badges(a, active))),
+    h('div', { class: 'row' },
+      a.needs_login ? h('button', { class: 'btn btn-sm btn-primary', type: 'button', onclick: signIn }, 'Sign in again') : null,
+      active ? null : h('button', { class: 'btn btn-sm', type: 'button', onclick: () => api.set_active_account(a.id).catch(fail) }, 'Use'),
+      a.type === 'microsoft' ? h('a', { class: 'btn btn-sm', href: `#/skin?id=${encodeURIComponent(a.id)}` }, 'Skin') : null,
+      h('button', { class: 'btn btn-sm btn-ghost', type: 'button', 'aria-label': `Remove ${a.name}`, onclick: remove }, 'Remove')));
+}
+
+function microsoftCard(configured, list) {
+  if (!configured) {
+    return noticeCard({ title: 'Microsoft sign-in is not configured',
+      body: 'Set VORTEX_MS_CLIENT_ID (environment, .env, or config.local.json) to your Azure app client ID. The README lists the steps.' });
+  }
+  return h('section', { class: 'card' }, h('div', { class: 'row between' },
+    h('h2', { class: 'section-title' }, 'Microsoft accounts'),
+    h('button', { class: 'btn btn-primary', type: 'button', onclick: signIn }, 'Sign in with Microsoft')), list);
+}
+
 export default async function mount(host) {
-  const list = h('div', { class: 'stack' });
-
-  const act = async (fn) => {
-    try { draw(await fn()); } catch (e) { toast.error(e.message); }
+  const microsoft = h('div', { class: 'stack' });
+  const offline = h('div', { class: 'stack' });
+  const storage = h('p', { class: 'dim' });
+  const draw = (data) => {
+    const rows = (type) => data.accounts.filter((a) => a.type === type).map((a) => row(a, a.id === data.active));
+    microsoft.replaceChildren(...rows('microsoft'));
+    if (!microsoft.children.length) microsoft.append(h('p', { class: 'dim' }, 'Signing in unlocks online servers, skins and Horizon.'));
+    offline.replaceChildren(...rows('offline'));
+    if (!offline.children.length) offline.append(h('p', { class: 'dim' }, 'No offline profiles.'));
+    storage.textContent = data.token_store === 'file' ? 'No system keychain was found, so sign-ins are kept in a private file in the VortexMC folder.' : '';
   };
-  function draw(data) {
-    const rows = data.accounts.map((a) => {
-      const active = a.id === data.active;
-      return h('div', { class: 'row between account-row' },
-        h('div', {}, h('strong', {}, a.name), ' ', h('span', { class: 'badge' }, 'Offline'), active ? h('span', { class: 'badge badge-ok' }, 'Active') : null),
-        h('div', { class: 'row' },
-          active ? null : h('button', { class: 'btn btn-sm', type: 'button', onclick: () => act(() => api.set_active_account(a.id)) }, 'Use'),
-          h('button', { class: 'btn btn-sm btn-ghost', type: 'button', 'aria-label': `Remove ${a.name}`, onclick: () => act(() => api.remove_account(a.id)) }, 'Remove')));
-    });
-    if (rows.length) list.replaceChildren(...rows);
-    else list.replaceChildren(h('p', { class: 'dim' }, 'No profiles yet. Add one to play.'));
-  }
-
   const name = h('input', { class: 'input', type: 'text', maxlength: 16, placeholder: 'Player name', 'aria-label': 'Player name' });
-  const add = (e) => {
+  const add = async (e) => {
     e.preventDefault();
-    act(async () => {
-      const data = await api.add_offline_account(name.value.trim());
+    try {
+      await api.add_offline_account(name.value.trim());
       name.value = '';
-      return data;
-    });
+    } catch (err) { fail(err); }
   };
-  draw(await api.list_accounts());
-  host.append(
-    h('section', { class: 'card' }, h('h2', { class: 'section-title' }, 'Offline profiles'),
-      list,
-      h('form', { class: 'row', onsubmit: add }, name, h('button', { class: 'btn btn-primary', type: 'submit' }, 'Add profile')),
-      h('p', { class: 'dim' }, 'Offline profiles play singleplayer and servers in offline mode. Online servers and skins need Microsoft sign-in, which arrives in a later version.')));
-  const { configured } = store.get().info;
-  if (!configured.microsoft_client_id) {
-    host.append(noticeCard({ title: 'Microsoft sign-in is not configured',
-      body: 'Set VORTEX_MS_CLIENT_ID (environment, .env, or config.local.json) with your Azure app client ID. Needed from M4.' }));
-  }
+  const off = store.select((s) => s.accounts, draw);
+  draw(store.get().accounts);
+  host.append(microsoftCard(store.get().info.configured.microsoft_client_id, h('div', { class: 'stack' }, microsoft, storage)),
+    h('section', { class: 'card' }, h('h2', { class: 'section-title' }, 'Offline profiles'), offline,
+      h('form', { class: 'row', onsubmit: add }, name, h('button', { class: 'btn', type: 'submit' }, 'Add profile')),
+      h('p', { class: 'dim' }, 'Offline profiles play singleplayer and offline-mode servers. They have no skin and online servers refuse them.')));
+  return off;
 }

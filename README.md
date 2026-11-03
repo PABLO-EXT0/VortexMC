@@ -44,3 +44,15 @@ Without them the related features show a "not configured" state.
 ## License
 
 MIT, see `LICENSE`.
+
+## Microsoft sign-in
+
+VortexMC needs your own Azure app. The client ID is not a secret, but it is never committed.
+
+1. In [Microsoft Entra > App registrations](https://entra.microsoft.com/#view/Microsoft_AAD_RegisteredApps/ApplicationsListBlade), choose **New registration**.
+   Do not use Minecraft, Mojang, Microsoft or Xbox in the name. Account type: **Personal Microsoft accounts only**. No redirect URI.
+2. Under **Authentication**, set **Allow public client flows** to **Yes**, then save. No client secret and no API permissions: VortexMC asks for `XboxLive.signin offline_access` at sign-in.
+3. Submit the Application (client) ID and Directory (tenant) ID at <https://aka.ms/mce-reviewappid>. Mojang reviews weekly. Until it approves the app, sign-in stops at the Minecraft step with a message saying so.
+4. Put the client ID in `VORTEX_MS_CLIENT_ID` (environment or `.env`) or `microsoft_client_id` in `config.local.json`.
+
+Sign-ins are kept in the system keychain (`keyring`), or in a private `tokens.json` in the data folder when there is none. Horizon needs one of these accounts to own Minecraft: Java Edition, as its Launch API asks.

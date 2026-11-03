@@ -22,11 +22,13 @@ from .java import JavaManager
 from .java_detect import probe
 from .mojang import Mojang
 from .mojang_rules import OsInfo, expand_args
+from .msa import SignInExpired
+from .sessions import Sessions
 
 log = logging.getLogger(__name__)
 
 TOKEN = re.compile(r"\$\{([A-Za-z0-9_]+)\}")
-SECRET_FLAGS = {"--accessToken", "--session"}
+SECRET_FLAGS = {"--accessToken", "--session", "--xuid"}
 ACTIVE = ("preparing", "running")
 
 
@@ -70,8 +72,9 @@ def build_command(plan: LaunchPlan, os_info: OsInfo) -> list[str]:
     index_id = str((meta.get("assetIndex") or {}).get("id", meta.get("assets", "legacy")))
     assets_virtual = plan.assets_root / "virtual" / index_id
     values = {
-        "auth_player_name": account["name"], "auth_uuid": account["uuid"], "auth_access_token": "0",
-        "auth_session": "0", "auth_xuid": "0", "clientid": "0", "user_type": "legacy",
+        "auth_player_name": account["name"], "auth_uuid": account["uuid"], "auth_access_token": account["token"],
+        "auth_session": f"token:{account['token']}:{account['uuid']}" if account["online"] else "0",
+        "auth_xuid": account["xuid"], "clientid": "0", "user_type": account["user_type"],
         "user_properties": "{}", "version_name": str(meta.get("id", "")),
         "version_type": str(meta.get("type", "release")), "game_directory": str(plan.game_dir),
         "assets_root": str(plan.assets_root), "game_assets": str(assets_virtual),
@@ -110,9 +113,10 @@ def redact(command: list[str]) -> str:
 
 class Launcher:
     def __init__(self, bus: EventBus, tasks: TaskManager, instances: Instances, accounts: Accounts,
-                 mojang: Mojang, java: JavaManager, horizon: Horizon | None = None):
+                 mojang: Mojang, java: JavaManager, horizon: Horizon | None = None, sessions: Sessions | None = None):
         self.bus, self.tasks, self.instances = bus, tasks, instances
         self.accounts, self.mojang, self.java, self.horizon = accounts, mojang, java, horizon
+        self.sessions = sessions
         self._sessions: dict[str, GameSession] = {}
         self._lock = threading.Lock()
 
@@ -129,7 +133,10 @@ class Launcher:
         if account is None:
             raise NoAccount("Add a player profile on the Accounts page first")
         if instance.get("type") == "horizon":
+            self.sessions.require_owner()
             self.horizon.require_prepared(instance)
+        elif account.get("needs_login"):
+            raise SignInExpired(f"The sign-in for {account['name']} has expired. Sign in again on the Accounts page.")
         session = GameSession(instance_id, self.bus,
                               lambda seconds: self.instances.record_play(instance_id, seconds))
         with self._lock:
@@ -171,8 +178,14 @@ class Launcher:
         task.check_cancelled()
         java = self._java_for(instance, meta, task, session)
         task.check_cancelled()
+        task.update(1.0, "Checking your sign-in")
+        identity = self.sessions.game_auth(account)
+        if identity["online"]:
+            session.secrets.append(identity["token"])
+        elif account["type"] == "microsoft":
+            session.note("Could not renew the sign-in, starting without it: online-mode servers will refuse this player", "WARN")
         plan = LaunchPlan(
-            meta=meta, java=java, account=account, game_dir=game_dir,
+            meta=meta, java=java, account=identity, game_dir=game_dir,
             natives_dir=self.mojang.natives_dir(version), classpath=libs.classpath,
             client_jar=self.mojang.client_jar(version), assets_root=self.mojang.assets_dir,
             log_arg=log_arg, log_config=log_item.dest if log_item else None,
@@ -188,7 +201,14 @@ class Launcher:
         game_dir = self.instances.folder(instance["id"])
         session.note("Checking Horizon's resources")
         task.update(0.2, "Checking resources")
-        plan = self.horizon.plan(instance, account, game_dir)
+        owner, secret = self.sessions.owner_launch()
+        if account["type"] == "microsoft":
+            account = owner
+        else:
+            secret = None  # an offline name plays offline, behind the owner
+        if secret:
+            session.secrets.append(secret["access_token"])
+        plan = self.horizon.plan(instance, account, game_dir, secret)
         task.check_cancelled()
         online = plan.stdin is not None
         session.note(f"Starting {plan.build['title']} as {account['name']}"

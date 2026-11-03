@@ -1,4 +1,4 @@
-"""Accounts. M2 has offline profiles only; Microsoft sign-in arrives in M4."""
+"""The account list on disk. Holds no secrets: Microsoft tokens live in tokenvault, sign-in in sessions."""
 from __future__ import annotations
 
 import hashlib
@@ -68,9 +68,34 @@ class Accounts:
             write_json(self.path, data)
             return data
 
-    def owner_session(self) -> dict | None:
-        """The signed-in owner's session JSON for Horizon's Launch API. Always None until M4."""
-        return None
+    def save_microsoft(self, fields: dict) -> dict:
+        """Add a signed-in profile, or update the one with the same uuid, and make it active."""
+        with self._lock:
+            data = self._load()
+            account = next((a for a in data["accounts"]
+                            if a["type"] == "microsoft" and a["uuid"] == fields["uuid"]), None)
+            if account is None:
+                account = {"id": uuid.uuid4().hex[:12], "type": "microsoft"}
+                data["accounts"].append(account)
+            account.update(fields)
+            data["active"] = account["id"]
+            write_json(self.path, data)
+            return account
+
+    def update(self, account_id: str, fields: dict) -> None:
+        with self._lock:
+            data = self._load()
+            for account in data["accounts"]:
+                if account["id"] == account_id:
+                    account.update(fields)
+                    write_json(self.path, data)
+                    return
+
+    def get(self, account_id: str) -> dict:
+        found = next((a for a in self.list()["accounts"] if a["id"] == account_id), None)
+        if found is None:
+            raise NotFoundError("That account no longer exists")
+        return found
 
     def active(self) -> dict | None:
         data = self.list()

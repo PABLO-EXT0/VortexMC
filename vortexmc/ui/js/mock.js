@@ -22,10 +22,29 @@ const versions = { latest: { release: '26.3', snapshot: '26.4-snapshot-7' }, sta
 const instances = [];
 const consoles = {};
 let accounts = { accounts: [], active: null };
+const accountsView = () => ({ ...structuredClone(accounts), token_store: 'keychain' });
+const publishAccounts = () => { window.__vx_emit('accounts', accountsView()); return ok(accountsView()); };
+const capes = [{ id: 'cape1', alias: 'Mock cape', active: false, image: null }];
+let skinData = null;
+// An original test pattern: flat colours per body part, so wrong faces are easy to spot.
+async function mockSkin() {
+  if (skinData) return skinData;
+  const c = new OffscreenCanvas(64, 64);
+  const g = c.getContext('2d');
+  const paint = (x, y, w, t, color) => { g.fillStyle = color; g.fillRect(x, y, w, t); };
+  paint(0, 0, 32, 16, '#c98f5e'); paint(8, 8, 8, 8, '#e0b080');
+  paint(9, 11, 2, 2, '#1d2f6f'); paint(13, 11, 2, 2, '#1d2f6f');
+  paint(16, 16, 24, 16, '#3a7bd5'); paint(40, 16, 16, 16, '#d5533a'); paint(0, 16, 16, 16, '#2e8b57');
+  paint(32, 48, 16, 16, '#d59f3a'); paint(16, 48, 16, 16, '#7a3ad5');
+  const blob = await c.convertToBlob({ type: 'image/png' });
+  const bytes = new Uint8Array(await blob.arrayBuffer());
+  return btoa(String.fromCharCode(...bytes));
+}
 const java = [{ id: 'temurin-21-x64', path: '/mock/runtimes/temurin-21-x64/bin/java', major: 21, version: '21.0.13', arch: 'x64', vendor: 'Eclipse Adoptium', managed: true },
   { id: '/usr/bin/java', path: '/usr/bin/java', major: 17, version: '17.0.9', arch: 'x64', vendor: 'Ubuntu', managed: false }];
 const horizon = { step: 'install', builds: [], server: { configured: false, phase: 'stopped' } };
-const horizonStatus = () => ({ supported: true, step: horizon.step, minecraft: horizon.builds.length ? '26.3' : null, builds: structuredClone(horizon.builds) });
+const hasOwner = () => accounts.accounts.some((a) => a.owner);
+const horizonStatus = () => ({ owner: hasOwner(), supported: true, step: horizon.step, minecraft: horizon.builds.length ? '26.3' : null, builds: structuredClone(horizon.builds) });
 const mockTask = (name, done) => mockApi.start_demo_task(1).then((r) => {
   const t = tasks.find((x) => x.id === r.data.id);
   t.name = name; r.data.name = name;
@@ -53,7 +72,7 @@ const merge = (dst, src) => {
 
 export const mockApi = {
   app_info: () => ok({ name: 'VortexMC', version: '0.1.0-mock', platform: 'mock', python: 'n/a', data_dir: '/mock/VortexMC',
-    configured: { microsoft_client_id: false, curseforge_api_key: false }, warnings: [] }),
+    configured: { microsoft_client_id: !location.search.includes('unconfigured'), curseforge_api_key: false }, warnings: [] }),
   get_config: () => ok(structuredClone(config)),
   set_config: (patch) => { merge(config, patch); return ok(structuredClone(config)); },
   get_paths: () => ok({ data: '/mock', logs: '/mock/logs', instances: '/mock/instances', backups: '/mock/backups', cache: '/mock/cache', themes: '/mock/themes', config: '/mock/config.json' }),
@@ -101,30 +120,52 @@ export const mockApi = {
   stop_instance: (id) => { consoleLine(id, 'INFO', '[VortexMC] Game exited with code 0'); setGame(id, 'stopped', 0); return ok(true); },
   get_console: (id, after = 0) => ok((consoles[id] ?? []).filter((l) => l.seq > after)),
   export_console: (id) => ok(`/mock/instances/${id}/minecraft/logs/vortexmc-console.log`),
-  list_accounts: () => ok(structuredClone(accounts)),
+  list_accounts: () => ok(accountsView()),
   add_offline_account: (name) => {
     if (!/^[A-Za-z0-9_]{3,16}$/.test(name)) return fail('validation', 'Player names are 3 to 16 letters, digits or underscores');
     const a = { id: String(Date.now()), type: 'offline', name, uuid: '0'.repeat(32) };
     accounts.accounts.push(a); accounts.active ??= a.id;
-    return ok(structuredClone(accounts));
+    return publishAccounts();
   },
   remove_account: (id) => {
     accounts.accounts = accounts.accounts.filter((a) => a.id !== id);
     if (accounts.active === id) accounts.active = accounts.accounts[0]?.id ?? null;
-    return ok(structuredClone(accounts));
+    return publishAccounts();
   },
-  set_active_account: (id) => { accounts.active = id; return ok(structuredClone(accounts)); },
+  set_active_account: (id) => { accounts.active = id; return publishAccounts(); },
+  start_microsoft_login: async () => {
+    const r = await mockApi.start_demo_task(1);
+    const task_id = r.data.id;
+    setTimeout(() => {
+      const a = { id: `ms${Date.now()}`, type: 'microsoft', name: 'MockPlayer', uuid: '1'.repeat(32), owner: true, needs_login: false, skin_url: 'mock:skin', variant: 'classic' };
+      accounts.accounts.push(a); accounts.active = a.id;
+      publishAccounts();
+      window.__vx_emit('login', { task_id, state: 'done', message: a.name });
+    }, 1500);
+    return ok({ task_id, user_code: 'MOCK-CODE', verification_uri: 'https://www.microsoft.com/link', expires_in: 900 });
+  },
+  open_microsoft_login: () => ok(true),
+  get_account_skin: async (id) => (accounts.accounts.find((a) => a.id === id)?.skin_url ? ok({ data: await mockSkin(), variant: 'classic' }) : ok(null)),
+  get_skin_profile: async (id) => {
+    const a = accounts.accounts.find((x) => x.id === id);
+    if (a?.type !== 'microsoft') return fail('validation', 'Skins need a Microsoft account');
+    return ok({ name: a.name, skin: await mockSkin(), variant: a.variant, capes: structuredClone(capes), stale: false });
+  },
+  upload_skin: (id, data, variant) => { skinData = data; return mockApi.set_skin_variant(id, variant); },
+  set_skin_variant: (id, variant) => { accounts.accounts.find((a) => a.id === id).variant = variant; return mockApi.get_skin_profile(id); },
+  reset_skin: (id) => { skinData = null; return mockApi.get_skin_profile(id); },
+  set_cape: (id, capeId) => { for (const c of capes) c.active = c.id === capeId; return mockApi.get_skin_profile(id); },
   list_java: () => ok(structuredClone(java)),
   install_java: (major) => mockApi.start_demo_task(2).then((r) => { r.data.name = `Installing Java ${major}`; return r; }),
   remove_java: (id) => { java.splice(java.findIndex((j) => j.id === id), 1); return ok(true); },
   horizon_status: () => ok(horizonStatus()),
   horizon_check_update: () => ok({ id: 'nightly-2026-11-03-mock', title: 'Nightly 2026-11-03 · mock', installed: horizon.builds.length > 0 }),
-  horizon_install: () => mockTask('Installing Horizon', () => {
+  horizon_install: () => (!hasOwner() ? fail('owner_required', 'Sign in with a Microsoft account that owns Minecraft: Java Edition to use Horizon.') : mockTask('Installing Horizon', () => {
     horizon.builds = [{ id: 'nightly-2026-11-03-mock', title: 'Nightly 2026-11-03 · mock', horizon: '0.0.0', minecraft: '26.3', launch_api: '0.1.0', prepared: true }];
     horizon.step = 'ready';
-  }),
+  })),
   horizon_remove_build: (id) => { horizon.builds = horizon.builds.filter((b) => b.id !== id); if (!horizon.builds.length) horizon.step = 'install'; return ok(true); },
-  horizon_prepare: () => mockTask('Preparing Horizon', () => {}),
+  horizon_prepare: () => (!hasOwner() ? fail('owner_required', 'Sign in with a Microsoft account that owns Minecraft: Java Edition to use Horizon.') : mockTask('Preparing Horizon', () => {})),
   horizon_mods: () => ok(['example.hmod']),
   open_horizon_mods: (id) => ok(`/mock/instances/${id}/minecraft/horizon-mods`),
   horizon_server_status: () => ok({ available: horizon.builds.length > 0, tps: horizon.server.phase === 'running' ? 20 : null, ...horizon.server }),

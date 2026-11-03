@@ -7,6 +7,7 @@ import { createNav } from './components/sidebar.js';
 import { initTasks } from './components/tasks.js';
 import { errorState } from './components/states.js';
 import { initGames } from './components/play.js';
+import { initAccountMenu } from './components/accountmenu.js';
 
 // Log UI crashes to the launcher log (never throws).
 const report = (message, stack) => api.report_ui_error(String(message).slice(0, 2000), String(stack ?? '').slice(0, 4000)).catch(() => {});
@@ -14,8 +15,8 @@ window.addEventListener('error', (e) => report(e.message, e.error?.stack));
 window.addEventListener('unhandledrejection', (e) => report(e.reason?.message ?? e.reason, e.reason?.stack));
 
 async function boot() {
-  const [info, config, tasks] = await Promise.all([api.app_info(), api.get_config(), api.list_tasks()]);
-  store.set({ info, config, tasks: Object.fromEntries(tasks.map((t) => [t.id, t])) });
+  const [info, config, tasks, accounts] = await Promise.all([api.app_info(), api.get_config(), api.list_tasks(), api.list_accounts()]);
+  store.set({ info, config, accounts, tasks: Object.fromEntries(tasks.map((t) => [t.id, t])) });
   applyTheme(config.ui);
   document.getElementById('version').textContent = `v${info.version}`;
 }
@@ -27,6 +28,7 @@ async function main() {
 
   on('task', (t) => store.set((s) => ({ tasks: { ...s.tasks, [t.id]: t } })));
   initTasks(document.getElementById('task-pill'));
+  on('accounts', (accounts) => store.set({ accounts }));
   initGames();
 
   try {
@@ -36,6 +38,7 @@ async function main() {
     view.replaceChildren(errorState(e, () => location.reload()));
     return;
   }
+  initAccountMenu(document.getElementById('account-menu'));
   // Rendered after boot so hidden tabs never flash. Hidden pages stay reachable by URL.
   const tabs = () => visibleRoutes(ROUTES, store.get().config.ui);
   nav.setRoutes(tabs());
