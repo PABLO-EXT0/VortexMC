@@ -1,6 +1,6 @@
 # VortexMC
 
-A modern, clean, fast Minecraft launcher. Python backend, plain HTML/CSS/JS interface (no build step, no heavy frameworks). First-class support planned for Horizon (Rust rewrite of Minecraft: Java Edition) alongside vanilla, Fabric, Quilt, Forge and NeoForge.
+A modern, clean, fast Minecraft launcher vibecoded, previewed for AI slop and security flaws. Python backend, plain HTML/CSS/JS interface (no build step, no heavy frameworks). First-class support planned for Horizon (Rust rewrite of Minecraft: Java Edition) alongside vanilla, Fabric, Quilt, Forge and NeoForge.
 
 Status: early development. See `docs/STATE.md` for what exists today.
 
