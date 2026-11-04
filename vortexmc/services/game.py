@@ -14,6 +14,9 @@ from .java import JavaManager
 from .launch import Launcher
 from .loaders import Loaders
 from .mod_updates import ModUpdates
+from .modpack_export import Exporter
+from .modpack_update import ModpackUpdates
+from .modpacks import Modpacks
 from .mods import Mods
 from .mojang import Mojang
 from .sessions_offline import OfflineSessions, OfflineSkins
@@ -40,6 +43,9 @@ class GameServices:
                                lambda: ctx.secrets.get("curseforge_api_key"))
         self.mods = Mods(self.instances, self.content.store, self.content.snapshots, self.launcher.is_active)
         self.mod_updates = ModUpdates(self.content, self.mods)
+        self.modpacks = Modpacks(ctx.paths, self.downloader, self.instances, self.content, self.mojang, self.loaders.meta, self.launcher.is_active)
+        self.modpack_updates = ModpackUpdates(self.modpacks)
+        self.exporter = Exporter(ctx.paths, self.instances, self.content.store, self.content.clients["modrinth"], self.launcher.is_active)
 
 
 def _microsoft(ctx: AppContext, accounts: Accounts):

@@ -47,19 +47,25 @@ export function initTasks(host) {
   let open = false;
   let timer = null;
   const rows = new Map();
-  const pill = h('button', { class: 'btn btn-sm', type: 'button', 'aria-haspopup': 'true', 'aria-expanded': 'false', onclick: () => { open = !open; sync(); } });
+  // The pill's children are built once and only their text changes. Progress events arrive many times a second,
+  // and replacing the icon between a mouse press and release makes the browser drop the click.
+  const pillLabel = h('span', {});
+  const pill = h('button', { class: 'btn btn-sm', type: 'button', 'aria-haspopup': 'true', 'aria-expanded': 'false', onclick: () => { open = !open; sync(); } },
+    icon('list-checks'), pillLabel);
   const pop = h('div', { class: 'popover popover-panel task-pop', hidden: true });
 
   function sync() {
-    pill.setAttribute('aria-expanded', String(open));
-    pop.hidden = !open;
+    const expanded = String(open);
+    if (pill.getAttribute('aria-expanded') !== expanded) pill.setAttribute('aria-expanded', expanded);
+    if (pop.hidden === open) pop.hidden = !open;
   }
 
   function render() {
     const tasks = visible(store.get().tasks);
     if (!tasks.length) { host.replaceChildren(); rows.clear(); pop.replaceChildren(); open = false; sync(); return; }
     const running = tasks.filter((t) => t.state === 'running').length;
-    pill.replaceChildren(icon('list-checks'), running ? `${running} running` : 'Tasks');
+    const label = running ? `${running} running` : 'Tasks';
+    if (pillLabel.textContent !== label) pillLabel.textContent = label;
     if (!pill.isConnected) host.replaceChildren(pill, pop);
     const live = new Set(tasks.map((t) => t.id));
     for (const [id, row] of rows) if (!live.has(id)) { rows.delete(id); removeItem(pop, row.el); }

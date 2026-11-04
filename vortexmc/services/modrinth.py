@@ -115,3 +115,20 @@ class Modrinth:
             if isinstance(c, dict) and c.get("project_type") == wanted and c.get("name") not in LOADER_TAGS:
                 out.append({"slug": str(c["name"]), "name": str(c["name"]).replace("-", " ").title()})
         return out
+
+    def files_by_hashes(self, sha1s: list[str]) -> dict[str, dict]:
+        """{sha1: {project_id, version_id, name, url, size, sha512}} for files Modrinth knows (used by pack export)."""
+        out: dict[str, dict] = {}
+        for n in range(0, len(sha1s), 200):
+            body = self.http.post("version_files", {"hashes": sha1s[n:n + 200], "algorithm": "sha1"})
+            if not isinstance(body, dict):
+                raise NetworkError("Modrinth sent invalid file data")
+            for digest, v in body.items():
+                if not isinstance(v, dict):
+                    continue
+                f = next((x for x in v.get("files") or [] if isinstance(x, dict) and (x.get("hashes") or {}).get("sha1") == digest), None)
+                if f and f.get("url"):
+                    out[digest] = {"project_id": str(v.get("project_id") or ""), "version_id": str(v.get("id") or ""),
+                                   "name": f.get("filename") or "", "url": f["url"], "size": f.get("size"),
+                                   "sha512": (f.get("hashes") or {}).get("sha512")}
+        return out

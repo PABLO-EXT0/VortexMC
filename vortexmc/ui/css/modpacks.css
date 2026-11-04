@@ -1,0 +1,7 @@
+/* Modpack review dialog, export dialog and the modpack card on the instance page. */
+.pack-review { min-width: 0; }
+.pack-review .kv dd { font-family: inherit; word-break: normal; overflow-wrap: anywhere; }
+.pack-review h3 { margin: 0; }
+.pack-list { max-height: calc(var(--space-6) * 6); overflow-y: auto; overflow-x: hidden; overflow-wrap: anywhere; }
+.pack-list .mono { font-family: var(--font-mono); font-size: var(--fs-xs); }
+.modpack-card h3, .modpack-card p { margin: 0; }

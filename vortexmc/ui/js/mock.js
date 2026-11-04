@@ -1,6 +1,7 @@
 // Browser-only mock backend for UI work: open index.html?mock=1 via any static server.
 // Must implement every backend method (a test enforces this).
 import { mockMods } from './mock_mods.js';
+import { mockModpacks } from './mock_modpacks.js';
 import { mockCategories, mockInstalled, mockPlan, mockRecord, mockSearch, mockVersions, mockWorlds } from './mock_content.js';
 
 const UI_DEFAULTS = { theme: 'dark', accent: '#7c8cff', colors: {}, nav: 'sidebar', tabs_order: [], tabs_hidden: [],
@@ -84,6 +85,9 @@ const merge = (dst, src) => {
   }
 };
 
+let mp = null;   // built on first use, after mockApi exists
+const packs = () => (mp ??= mockModpacks({ ok, fail, mockTask, api: mockApi, mockMods, find: findInstance }));
+
 export const mockApi = {
   app_info: () => ok({ name: 'VortexMC', version: '0.1.0-mock', platform: 'mock', python: 'n/a', data_dir: '/mock/VortexMC',
     configured: { microsoft_client_id: !location.search.includes('unconfigured'), curseforge_api_key: false }, features: { microsoft_login: location.search.includes('msa') }, warnings: [] }),
@@ -143,6 +147,16 @@ export const mockApi = {
   check_mod_updates: (id) => ok(mockMods.check(findInstance(id))),
   update_mods: (id, paths = []) => mockTask('Updating mods', () => mockMods.update(findInstance(id), paths)),
   switch_mod_version: (id, path, versionId) => mockTask('Changing version', () => mockMods.switch(findInstance(id), path, versionId)),
+  pick_modpack_file: () => packs().pick(),
+  fetch_modpack: (source, projectId, versionId) => packs().fetch(source, projectId, versionId),
+  review_modpack: (handle) => packs().review(handle),
+  discard_modpack: (handle) => packs().discard(handle),
+  install_modpack: (handle, options) => packs().install(handle, options),
+  get_modpack_info: (id) => packs().info(id),
+  check_modpack_update: (id) => packs().check(id),
+  update_modpack: (id, versionId) => packs().update(id, versionId),
+  preview_modpack_export: (id, options) => packs().preview(id, options),
+  export_modpack: (id, options) => packs().export(id, options),
   update_instance: (id, patch) => { Object.assign(findInstance(id), patch); return ok(structuredClone(findInstance(id))); },
   delete_instance: (id) => { instances.splice(instances.findIndex((i) => i.id === id), 1); return ok(true); },
   open_instance_folder: (id) => ok(`/mock/instances/${id}/minecraft`),

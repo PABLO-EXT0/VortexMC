@@ -43,6 +43,7 @@ const push = (s, label, snap) => { s.history.unshift({ id: `c${++s.n}`, label, t
 
 export const mockMods = {
   list: view,
+  note(i, label) { push(of(i), label, []); },
   toggle(i, path, on) { find(of(i), path).off = !on; return on; },
   remove(i, path) { const s = of(i); const m = find(s, path); s.mods = s.mods.filter((x) => x !== m); push(s, `Removed ${m.file}`, [m]); return s.history[0].id; },
   undo(i, id) {

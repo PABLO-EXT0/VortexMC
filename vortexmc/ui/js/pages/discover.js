@@ -9,6 +9,7 @@ import { toast } from '../components/toast.js';
 import { KINDS, filterBar } from './discover/filters.js';
 import { instanceLabel } from '../components/play.js';
 import { installFlow } from './discover/install.js';
+import { installFromSite } from './modpacks/flow.js';
 import { enterItem, loadingGate } from '../motion.js';
 import { versionsDialog } from './discover/versions.js';
 
@@ -25,8 +26,9 @@ export default async function mount(host, { query: route }) {
   const wanted = route.instance ?? ui.instance;
   ui.instance = targets.some((i) => i.id === wanted) ? wanted : (ui.instance === null && route.instance === undefined ? targets[0]?.id ?? '' : '');
   const current = () => targets.find((i) => i.id === ui.instance) ?? null;
-  const pickInstance = () => { const i = current(); if (i) { ui.mc = i.mc_version; ui.loader = i.loader || ''; } };
+  const pickInstance = () => { const i = current(); if (i && ui.kind !== 'modpack') { ui.mc = i.mc_version; ui.loader = i.loader || ''; } };
   if (current()) pickInstance();
+  if (ui.kind === 'modpack') { ui.mc = ''; ui.loader = ''; }   // packs are not tied to an instance
 
   let token = 0, timer = null, page = 0, hits = [], hasMore = false, stale = false, notes = [];
   let installed = new Map();
@@ -49,7 +51,12 @@ export default async function mount(host, { query: route }) {
     const pageBtn = (label) => h('button', { class: 'btn btn-sm', type: 'button', onclick: () => api.open_content_page(hit.page).catch((e) => toast.error(e.message)) }, label);
     const details = h('button', { class: 'btn btn-sm btn-ghost', type: 'button', onclick: () => versionsDialog({ hit, mc: ui.mc, loader: ui.loader, canInstall: canInstall(hit), target: inst ? `${inst.name} (${instanceLabel(inst)})` : '',
       onInstall: (v) => run(hit, v.id) }) }, 'Versions');
-    if (hit.kind === 'modpack') return [hit.page ? pageBtn('View online') : null, details];
+    if (hit.kind === 'modpack') {   // a modpack always becomes a new instance, whatever instance is picked above
+      const key = `${hit.source}:${hit.id}`;
+      const packs = h('button', { class: 'btn btn-sm btn-primary', type: 'button', disabled: busy.has(key) || null, onclick: () => runPack(hit, '') }, busy.has(key) ? 'Working…' : 'Install as new');
+      const all = h('button', { class: 'btn btn-sm btn-ghost', type: 'button', onclick: () => versionsDialog({ hit, mc: '', loader: '', canInstall: true, target: 'a new instance', onInstall: (v) => runPack(hit, v.id) }) }, 'Versions');
+      return [hit.manual ? pageBtn('Open on CurseForge') : packs, hit.page && !hit.manual ? pageBtn('View online') : null, all];
+    }
     if (hit.manual) return [pageBtn('Open on CurseForge')];
     const label = installed.has(key) ? 'Installed' : busy.has(key) ? 'Installing…' : 'Install';
     const title = !inst ? 'Pick an instance above' : (hit.kind === 'mod' && !inst.loader) ? 'This instance has no mod loader yet'
@@ -58,6 +65,14 @@ export default async function mount(host, { query: route }) {
     return [h('span', { title }, install), details];
   }
   const canInstall = (hit) => { const i = current(); return Boolean(i) && !(hit.kind === 'mod' && !i.loader) && hit.kind !== 'modpack'; };
+
+  async function runPack(hit, versionId) {
+    const key = `${hit.source}:${hit.id}`;
+    busy.add(key); drawCards();
+    await installFromSite(hit, versionId);
+    busy.delete(key);
+    if (host.isConnected) drawCards();
+  }
 
   async function run(hit, versionId) {
     const inst = current();
@@ -73,9 +88,9 @@ export default async function mount(host, { query: route }) {
   function drawNotices() {
     const inst = current();
     const out = [];
-    if (!targets.length) out.push(noticeCard({ title: 'Create an instance to install content', body: 'You can browse now. To install, add a Vanilla, Fabric, Quilt, Forge or NeoForge instance first. Horizon instances do not use Modrinth or CurseForge content.' }));
+    if (!targets.length && ui.kind !== 'modpack') out.push(noticeCard({ title: 'Create an instance to install content', body: 'You can browse now. To install, add a Vanilla, Fabric, Quilt, Forge or NeoForge instance first. Horizon instances do not use Modrinth or CurseForge content.' }));
     if (inst && ui.kind === 'mod' && !inst.loader) out.push(noticeCard({ title: 'This instance has no mod loader', body: 'Mods need Fabric, Quilt, Forge or NeoForge.' }));
-    if (ui.kind === 'modpack') out.push(noticeCard({ title: 'Modpack installs are coming', body: 'You can look through modpacks and open them on their website for now.' }));
+    if (ui.kind === 'modpack') out.push(noticeCard({ title: 'Modpacks create a new instance', body: 'A modpack sets up its own instance with its own Minecraft version and loader. You review what it contains before anything is installed.' }));
     if (!store.get().info.configured.curseforge_api_key) out.push(noticeCard({ title: 'CurseForge is not configured', body: 'Set VORTEX_CF_API_KEY (environment, .env, or config.local.json) to include CurseForge. Modrinth needs no key.' }));
     for (const n of notes.filter((x) => x.code !== 'not_configured')) out.push(noticeCard({ title: `${n.source === 'curseforge' ? 'CurseForge' : 'Modrinth'}: ${n.code === 'skipped' ? 'skipped' : 'problem'}`, body: n.message, kind: n.code === 'skipped' ? '' : 'error' }));
     if (stale) out.push(h('p', { class: 'dim' }, 'Could not reach the sites, showing saved results.'));

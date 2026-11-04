@@ -29,6 +29,7 @@ class Change:
         self.id = f"{int(time.time() * 1000)}-{uuid.uuid4().hex[:4]}"
         self.dir = snaps.root(instance_id) / self.id
         self.restore: list[dict] = []
+        self.added: list[str] = []   # files this change created; `commit` adds them to what it was given
 
     def save(self, path: str) -> None:
         """Copy the file at `path` (turned on or off) and its entry, if it exists."""
@@ -46,6 +47,7 @@ class Change:
                 return
 
     def commit(self, added: list[str]) -> None:
+        added = list(dict.fromkeys([*self.added, *added]))
         if not self.restore and not added:
             return
         write_json(self.dir / "manifest.json", {"id": self.id, "label": self.label, "time": time.time(),

@@ -79,10 +79,12 @@ def main(argv: list[str] | None = None) -> int:
     server = UIServer(ui_dir(), media_dir=ctx.paths.backgrounds_dir)
     base = server.start()
     cfg = ctx.config.get()
+    api = Api(ctx)
     window = webview.create_window(
-        APP_NAME, f"{base}/index.html?{boot_query(cfg['ui'])}", js_api=Api(ctx),
+        APP_NAME, f"{base}/index.html?{boot_query(cfg['ui'])}", js_api=api,
         width=cfg["window"]["width"], height=cfg["window"]["height"], min_size=MIN_SIZE,
         background_color=window_bg(cfg["ui"]))
+    api._window = window   # for the system file dialog (picking a modpack)
     unsubscribe = ctx.bus.subscribe(lambda name, data: push_event(window, name, data))
     try:
         webview.start(debug=args.debug)

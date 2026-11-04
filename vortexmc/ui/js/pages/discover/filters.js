@@ -31,13 +31,13 @@ export function filterBar(ui, ctx) {
     const usesLoader = ui.kind === 'mod' || ui.kind === 'modpack';
     const releases = ctx.releases.includes(ui.mc) || !ui.mc ? ctx.releases : [ui.mc, ...ctx.releases];
     bar.replaceChildren(
-      box('Install to', select({ name: 'disc-instance', label: 'Install to', value: ui.instance,
+      ui.kind === 'modpack' ? null : box('Install to', select({ name: 'disc-instance', label: 'Install to', value: ui.instance,   // a modpack makes its own instance
         options: [['', 'No instance (browse only)'], ...ctx.targets.map((i) => [i.id, `${i.name} · ${instanceLabel(i)}`])],
         onChange: (v) => { ui.instance = v; ctx.pickInstance(); drawBar(); ctx.onChange('instance'); } }), 'grow'),
       box('Minecraft', withLock(select({ name: 'disc-mc', label: 'Minecraft version', value: ui.mc,
-        options: [['', 'Any version'], ...releases.map((v) => [v, v])], onChange: (v) => { ui.mc = v; ctx.onChange('filter'); } }), Boolean(inst))),
+        options: [['', 'Any version'], ...releases.map((v) => [v, v])], onChange: (v) => { ui.mc = v; ctx.onChange('filter'); } }), Boolean(inst) && ui.kind !== 'modpack')),
       usesLoader ? box('Loader', withLock(select({ name: 'disc-loader', label: 'Mod loader', value: ui.loader,
-        options: [['', 'Any loader'], ...LOADER_OPTIONS.filter(([v]) => v)], onChange: (v) => { ui.loader = v; ctx.onChange('filter'); } }), Boolean(inst))) : null,
+        options: [['', 'Any loader'], ...LOADER_OPTIONS.filter(([v]) => v)], onChange: (v) => { ui.loader = v; ctx.onChange('filter'); } }), Boolean(inst) && ui.kind !== 'modpack')) : null,
       box('Category', select({ name: 'disc-category', label: 'Category', value: ui.category,
         options: [['', 'All categories'], ...categories.map((c) => [c.slug, c.name])], onChange: (v) => { ui.category = v; ctx.onChange('filter'); } })),
       box('Source', segmented({ name: 'disc-source', label: 'Source', options: SOURCES, value: ui.sources, onChange: (v) => { ui.sources = v; ctx.onChange('filter'); } }), 'fit'),
@@ -48,7 +48,7 @@ export function filterBar(ui, ctx) {
   const el = h('section', { class: 'card discover-bar' },
     h('div', { class: 'row' }, search, select({ name: 'disc-sort', label: 'Sort by', value: ui.sort, options: SORTS, onChange: (v) => { ui.sort = v; ctx.onChange('filter'); } })),
     segmented({ name: 'disc-kind', label: 'Content type', options: KINDS, value: ui.kind,
-      onChange: (v) => { ui.kind = v; ui.category = ''; loadCategories(); drawBar(); ctx.onChange('kind'); } }),
+      onChange: (v) => { ui.kind = v; ui.category = ''; if (v === 'modpack') { ui.mc = ''; ui.loader = ''; } else ctx.pickInstance(); loadCategories(); drawBar(); ctx.onChange('kind'); } }),
     bar);
   drawBar();
   loadCategories();

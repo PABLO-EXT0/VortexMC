@@ -13,6 +13,7 @@ import { consoleCard } from './instance/console.js';
 import { horizonCard } from './instance/horizon.js';
 import { loaderCard } from './instance/loader.js';
 import { modsCard } from './instance/mods.js';
+import { modpackCard } from './instance/modpack.js';
 
 export default async function mount(host, { query }) {
   let instance;
@@ -33,6 +34,7 @@ export default async function mount(host, { query }) {
     } catch (e) { toast.error(e.message); }
   };
   const consoleView = consoleCard(instance);
+  const pack = instance.type === 'horizon' ? null : modpackCard(instance);   // modpack info and export; Horizon has neither
   let mods = null;   // the mod manager exists only while the instance has a loader
   const syncMods = () => {
     const want = instance.type !== 'horizon' && Boolean(instance.loader);
@@ -55,8 +57,9 @@ export default async function mount(host, { query }) {
     consoleView.el,
     ...(instance.type === 'horizon' ? [horizonCard(instance), horizonLimits()]
       : [loaderCard(instance, (saved) => { Object.assign(instance, saved); drawSub(); syncMods(); })]),
+    ...(pack ? [pack.el] : []),
     settingsCard(instance, (saved) => { title.textContent = saved.name; document.getElementById('page-title').textContent = saved.name; }));
   syncMods();
   await consoleView.start();
-  return () => { consoleView.stop(); mods?.stop(); };
+  return () => { consoleView.stop(); mods?.stop(); pack?.stop(); };
 }

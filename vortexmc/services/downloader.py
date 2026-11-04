@@ -39,16 +39,19 @@ class Item:
     size: int | None = None
     sha1: str | None = None
     sha256: str | None = None
+    sha512: str | None = None   # the strongest hash given is the one checked
 
 
 def new_hash(item: Item):
+    if item.sha512:
+        return hashlib.sha512()
     if item.sha256:
         return hashlib.sha256()
     return hashlib.sha1() if item.sha1 else None
 
 
 def hash_ok(item: Item, digest) -> bool:
-    return digest is None or digest.hexdigest() == (item.sha256 or item.sha1)
+    return digest is None or digest.hexdigest() == (item.sha512 or item.sha256 or item.sha1)
 
 
 def hash_file(path: Path, digest) -> None:

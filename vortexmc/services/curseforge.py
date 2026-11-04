@@ -28,6 +28,8 @@ MC_VERSION = re.compile(r"^\d[\w.+-]*$")
 SEARCH_TTL, FILES_TTL, TAGS_TTL = 600, 1800, 86400
 PAGE_SIZE_MAX = 50
 INDEX_CAP = 10_000  # index + pageSize may not pass this
+BATCH = 100         # ids per lookup request
+PACK_FOLDER = {6: "mods", 12: "resourcepacks", 6552: "shaderpacks"}  # class id -> folder, for files named by id in a modpack
 
 
 def hit(m: dict, kind: str) -> dict:
@@ -111,3 +113,31 @@ class CurseForge:
         body, _ = self.http.get("categories", {"gameId": GAME_ID, "classId": CLASS_ID[kind]}, TAGS_TTL)
         return [{"slug": str(c["slug"]), "name": str(c.get("name") or c["slug"]), "id": str(c["id"])}
                 for c in _data(body, "categories") if isinstance(c, dict) and c.get("slug") and c.get("id") and not c.get("isClass")]
+
+    # --- modpack lookups: files and projects named by id, many at once (uncached: they are one-off) ---
+    def files_by_ids(self, ids: list[str]) -> dict[str, dict]:
+        """{file id: {project_id, name, url, size, sha1, available}}. Ids CurseForge does not know are absent.
+        `url` is None when the author disallows distribution through third-party apps."""
+        out: dict[str, dict] = {}
+        for n in range(0, len(ids), BATCH):
+            body = self.http.post("mods/files", {"fileIds": [check_num(i, "file id") for i in ids[n:n + BATCH]]})
+            for f in _data(body, "files"):
+                if not isinstance(f, dict) or not f.get("id") or not f.get("modId"):
+                    continue
+                hashes = {h.get("algo"): h.get("value") for h in f.get("hashes") or [] if isinstance(h, dict)}
+                url = f.get("downloadUrl")
+                out[str(f["id"])] = {"project_id": str(f["modId"]), "name": f.get("fileName") or "", "url": url if isinstance(url, str) and url else None,
+                                     "size": f.get("fileLength"), "sha1": hashes.get(1), "available": f.get("isAvailable") is not False}
+        return out
+
+    def projects_by_ids(self, ids: list[str]) -> dict[str, dict]:
+        """{project id: {name, slug, class_id, page}} for the same lookup."""
+        out: dict[str, dict] = {}
+        for n in range(0, len(ids), BATCH):
+            body = self.http.post("mods", {"modIds": [check_num(i, "project id") for i in ids[n:n + BATCH]], "filterPcOnly": False})
+            for m in _data(body, "projects"):
+                if isinstance(m, dict) and m.get("id"):
+                    links = m.get("links") if isinstance(m.get("links"), dict) else {}
+                    out[str(m["id"])] = {"name": m.get("name") or "", "slug": str(m.get("slug") or ""), "class_id": m.get("classId"),
+                                         "page": links.get("websiteUrl") or ""}
+        return out

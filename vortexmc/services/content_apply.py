@@ -19,9 +19,10 @@ from ..core.tasks import Task
 from .content_store import DISABLED, ContentStore
 from .downloader import Downloader, Item
 from .instances import Instances
-from .mod_snapshots import Snapshots
+from .mod_snapshots import Change, Snapshots
 
-KIND_LABEL = {"mod": "mods", "modpack": "modpack", "resourcepack": "resource packs", "shader": "shaders", "datapack": "data packs"}
+KIND_LABEL = {"mod": "mods", "modpack": "modpack", "resourcepack": "resource packs", "shader": "shaders", "datapack": "data packs",
+              "other": "files"}
 
 
 def _move(src: Path, dst: Path) -> None:
@@ -46,9 +47,11 @@ class Applier:
                  host_ok: Callable[[str], bool]):
         self.paths, self.dl, self.instances, self.store, self.snaps, self.host_ok = paths, dl, instances, store, snaps, host_ok
 
-    def apply(self, instance_id: str, plans: list[dict], task: Task, *, history: str = "") -> int:
+    def apply(self, instance_id: str, plans: list[dict], task: Task, *, history: str = "", change: Change | None = None,
+              span: tuple[float, float] = (0.05, 0.95)) -> int:
         """Install every non-skipped item of the plans. `history` names the undoable change ("" = only if
-        something is replaced). Returns the number of files written."""
+        something is replaced). A caller that passes its own `change` (a modpack update, which also changes
+        other files) commits or discards it itself. Returns the number of files written."""
         todo, seen = [], set()
         for plan in plans:
             for i in plan["items"]:
@@ -62,15 +65,15 @@ class Applier:
                 raise ValidationError(f"Refusing to download {i['file']['name']}: the link is not on a trusted download host.")
         game, instance = self.instances.game_dir(instance_id), self.instances.get(instance_id)
         stage = self.paths.tmp_dir / f"content-{uuid.uuid4().hex[:10]}"
-        change = None
+        mine = change is None
         try:
             staged = [(k, i, stage / f"{n}-{Path(i['path']).name}") for n, (k, i) in enumerate(todo)]
             kinds = {k for k, _, _ in staged}
             label = f"Downloading {KIND_LABEL[next(iter(kinds))]}" if len(kinds) == 1 else "Downloading"
-            self.dl.run([Item(i["file"]["url"], dest, i["file"].get("size"), i["file"].get("sha1")) for _, i, dest in staged],
-                        task, label=label, span=(0.05, 0.95), thorough=True)
+            self.dl.run([Item(i["file"]["url"], dest, i["file"].get("size"), i["file"].get("sha1"), sha512=i["file"].get("sha512")) for _, i, dest in staged],
+                        task, label=label, span=span, thorough=True)
             task.check_cancelled()
-            change = self.snaps.begin(instance_id, history or "Replaced content")
+            change = change or self.snaps.begin(instance_id, history or "Replaced content")
             added, removed, entries = [], [], {}
             for kind, i, src in staged:
                 final = inside(game, i["path"])
@@ -95,12 +98,14 @@ class Applier:
                                       "sha1": i["file"].get("sha1"), "size": i["file"].get("size"),
                                       "loader": _loader(instance, kind), "mc_version": instance["mc_version"]}
             self.store.record(instance_id, entries, removed)
-            if history or change.restore:
+            if not mine:
+                change.added.extend(added)
+            elif history or change.restore:
                 change.commit(added)
             else:
                 change.discard()
         except BaseException:
-            if change:
+            if mine and change:
                 change.discard()
             raise
         finally:

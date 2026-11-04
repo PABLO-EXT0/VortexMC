@@ -18,6 +18,7 @@ from .api_game import GameApi
 from .api_horizon import HorizonApi
 from .api_loaders import LoaderApi
 from .api_mods import ModsApi
+from .api_modpacks import ModpacksApi
 from .api_util import bridge, require_dict, require_int, require_str
 from .core.config import microsoft_login_enabled
 from .core.context import AppContext
@@ -39,7 +40,7 @@ def _demo_task(seconds: int):
     return run
 
 
-class Api(AppearanceApi, AccountsApi, GameApi, HorizonApi, LoaderApi, ContentApi, ModsApi):
+class Api(AppearanceApi, AccountsApi, GameApi, HorizonApi, LoaderApi, ContentApi, ModsApi, ModpacksApi):
     def __init__(self, ctx: AppContext):
         self._ctx = ctx
         self._game = GameServices(ctx)

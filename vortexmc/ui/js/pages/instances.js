@@ -6,6 +6,7 @@ import { emptyState, noticeCard } from '../components/states.js';
 import { STATE_LABEL, gameState, instanceLabel, playButton } from '../components/play.js';
 import { newInstanceDialog } from './instances/new.js';
 import { swapContent } from '../motion.js';
+import { importFromFile } from './modpacks/flow.js';
 
 export function formatPlaytime(seconds) {
   const m = Math.floor((seconds || 0) / 60);
@@ -38,10 +39,12 @@ export function instanceCard(i) {
 export default async function mount(host) {
   const { instances, broken } = await api.list_instances();
   const create = h('button', { class: 'btn btn-primary', type: 'button', onclick: () => newInstanceDialog() }, icon('plus'), 'New instance');
+  const importPack = h('button', { class: 'btn', type: 'button', onclick: () => importFromFile() }, icon('package'), 'Import modpack');
+  const actions = h('div', { class: 'row' }, importPack, create);
   if (!instances.length) {
-    host.append(emptyState({ iconName: 'box', title: 'No instances yet', body: 'Create one, pick a Minecraft version, and press Play. Game files download the first time you launch.', action: create }));
+    host.append(emptyState({ iconName: 'box', title: 'No instances yet', body: 'Create one, pick a Minecraft version, and press Play. Game files download the first time you launch. Have a modpack file? Import it.', action: actions }));
   } else {
-    host.append(h('div', { class: 'row between' }, h('span', { class: 'dim' }, `${instances.length} instance${instances.length === 1 ? '' : 's'}`), create),
+    host.append(h('div', { class: 'row between' }, h('span', { class: 'dim' }, `${instances.length} instance${instances.length === 1 ? '' : 's'}`), actions),
       h('div', { class: 'grid' }, instances.map(instanceCard)));
   }
   if (broken.length) host.append(noticeCard({ title: 'Some instance folders could not be read', body: broken.join(', ') }));

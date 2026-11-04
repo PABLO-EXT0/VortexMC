@@ -94,6 +94,11 @@ class Paths:
         return self.root / "themes"
 
     @property
+    def exports_dir(self) -> Path:
+        """Modpacks exported from instances."""
+        return self.root / "exports"
+
+    @property
     def backgrounds_dir(self) -> Path:
         """User background images, served to the UI under /media/."""
         return self.root / "backgrounds"
@@ -101,7 +106,7 @@ class Paths:
     def all_dirs(self) -> list[Path]:
         return [self.root, self.logs_dir, self.cache_dir, self.instances_dir,
                 self.runtimes_dir, self.shared_dir, self.backups_dir, self.tmp_dir,
-                self.themes_dir, self.backgrounds_dir]
+                self.themes_dir, self.backgrounds_dir, self.exports_dir]
 
     def ensure(self) -> None:
         for d in self.all_dirs():
@@ -115,6 +120,7 @@ class Paths:
         return {
             "data": self.root, "logs": self.logs_dir, "instances": self.instances_dir,
             "backups": self.backups_dir, "cache": self.cache_dir, "themes": self.themes_dir,
+            "exports": self.exports_dir,
         }.get(key)
 
     def as_dict(self) -> dict[str, str]:

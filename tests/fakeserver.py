@@ -1,6 +1,7 @@
 """Local stand-in for Mojang and Adoptium: real HTTP with Range support and fault injection."""
 from __future__ import annotations
 
+import json
 import threading
 from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 
@@ -11,6 +12,8 @@ class FakeServer:
         self.faults: dict[str, list] = {}  # path -> queue of int status | "cut" | "norange"
         self.hits: dict[str, int] = {}
         self.ranges: list[str] = []
+        self.posts: dict = {}  # path -> callable(request json) -> response json
+        self.bodies: list[tuple[str, object]] = []  # (path, request json) of every POST
         self.seen: list[tuple[str, dict]] = []  # (path?query, headers) of every request
         outer = self
 
@@ -19,6 +22,22 @@ class FakeServer:
 
             def log_message(self, *a):
                 pass
+
+            def do_POST(self):
+                path = self.path.split("?")[0]
+                raw = self.rfile.read(int(self.headers.get("Content-Length") or 0))
+                try:
+                    body = json.loads(raw or b"null")
+                except ValueError:
+                    body = None
+                outer.bodies.append((path, body))
+                handler = outer.posts.get(path)
+                out = json.dumps(handler(body) if handler else {}).encode()
+                self.send_response(200 if handler else 404)
+                self.send_header("Content-Type", "application/json")
+                self.send_header("Content-Length", str(len(out)))
+                self.end_headers()
+                self.wfile.write(out)
 
             def do_GET(self):
                 outer.seen.append((self.path, {k.lower(): v for k, v in self.headers.items()}))
