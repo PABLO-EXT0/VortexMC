@@ -86,11 +86,13 @@ def main(argv: list[str] | None = None) -> int:
         width=cfg["window"]["width"], height=cfg["window"]["height"], min_size=MIN_SIZE,
         background_color=window_bg(cfg["ui"]))
     api._window = window   # for the system file dialog (picking a modpack)
+    api._app.start(window)
     unsubscribe = ctx.bus.subscribe(lambda name, data: push_event(window, name, data))
     try:
         webview.start(debug=args.debug)
     finally:
         unsubscribe()
+        api._app.stop()
         server.stop()
         log.info("%s exited", APP_NAME)
     return 0

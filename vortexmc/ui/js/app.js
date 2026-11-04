@@ -9,6 +9,8 @@ import { errorState, noBackendState } from './components/states.js';
 import { initGames } from './components/play.js';
 import { initHealth } from './components/health.js';
 import { initAccountMenu } from './components/accountmenu.js';
+import { initShortcuts } from './components/shortcuts.js';
+import { initUpdates } from './components/updates.js';
 
 // Log UI crashes to the launcher log (never throws).
 const report = (message, stack) => api.report_ui_error(String(message).slice(0, 2000), String(stack ?? '').slice(0, 4000)).catch(() => {});
@@ -32,6 +34,7 @@ async function main() {
   on('accounts', (accounts) => store.set({ accounts }));
   initGames();
   initHealth();
+  initUpdates();
 
   try {
     await boot();
@@ -41,6 +44,7 @@ async function main() {
     return;
   }
   initAccountMenu(document.getElementById('account-menu'));
+  initShortcuts(document.getElementById('palette-button'));
   // Rendered after boot so hidden tabs never flash. Hidden pages stay reachable by URL.
   const tabs = () => visibleRoutes(ROUTES, store.get().config.ui);
   nav.setRoutes(tabs());

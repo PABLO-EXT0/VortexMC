@@ -31,6 +31,7 @@ Default, hover, focus-visible, active, disabled, loading and error exist for all
 - Fields: `.input .textarea .select-wrap > .select`, `.field` with `.field-hint` / `.field-error` (`formField()`), `.check` (checkbox, radio), `.toggle`, `.slider`, `.segmented`, `.tabs` (`controls.js`: `checkbox radioGroup toggle slider segmented select selectBox tabs`).
 - Surfaces: `.card` (+ `-hero -flat -raised -interactive`), `.dialog` (`openDialog`, `confirmDialog`), `.popover` + `.menu-item`, `.toast` (`toast.info|success|error`).
 - Feedback: `.banner-info|success|warning|danger` (`banner()`), `.badge` (`badge()`), `.chip` (`chip()`), `.progress` (`progressBar()`, `setProgress()`; the fill scales with `--p`), `.skeleton`, `emptyState({iconName})`, `errorState`, `.kbd`.
+- Command palette (M12): `.dialog.palette` (`components/palette*.js`, `css/palette.css`): combobox + listbox, `.palette-item` uses the state layer, selection = layer + 2px accent edge. Glass comes from `.dialog`. Shortcuts: `components/shortcuts.js`.
 - Data: `.stat`, `.kv`, `.table`, `.list` / `.list-row`, `.log`.
 - Page: `.page` (max `--content-max`), `pageHeader({title, subtitle, actions})`, `.section-head`. The icon-only sidebar starts at 1000px; layouts hold down to 900px.
 - Glass themes: major layers only (sidebar, top bar, cards, dialogs); popovers, rows and nested cards stay solid.

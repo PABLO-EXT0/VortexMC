@@ -97,7 +97,8 @@ DEFAULTS: dict[str, Any] = {
            "font": "system", "bg_image": "", "bg_blur": 8, "bg_dim": 45,
            "glass_intensity": 60, "reduced_transparency": False,
            "reduced_motion": False, "language": "en"},
-    "launcher": {"minimize_on_launch": False, "check_updates": True},
+    "launcher": {"minimize_on_launch": False, "check_updates": True, "tray": False, "close_to_tray": False,
+                 "discord_rpc": False, "discord_detail": "minimal"},
     "downloads": {"max_parallel": 8},
     "window": {"width": 1180, "height": 760},
 }
@@ -109,7 +110,8 @@ SCHEMA: dict[str, Any] = {
            "font": _enum(*FONTS), "bg_image": _background, "bg_blur": _int(0, 30),
            "bg_dim": _int(0, 90), "glass_intensity": _int(0, 100),
            "reduced_transparency": _bool, "reduced_motion": _bool, "language": _enum("en")},
-    "launcher": {"minimize_on_launch": _bool, "check_updates": _bool},
+    "launcher": {"minimize_on_launch": _bool, "check_updates": _bool, "tray": _bool, "close_to_tray": _bool,
+                 "discord_rpc": _bool, "discord_detail": _enum("minimal", "full")},
     "downloads": {"max_parallel": _int(1, 32)},
     "window": {"width": _int(900, 10000), "height": _int(600, 10000)},
 }

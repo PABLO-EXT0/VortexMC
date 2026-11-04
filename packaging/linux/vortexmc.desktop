@@ -1,0 +1,8 @@
+[Desktop Entry]
+Type=Application
+Name=VortexMC
+Comment=A modern Minecraft launcher
+Exec=VortexMC
+Icon=vortexmc
+Categories=Game;
+Terminal=false

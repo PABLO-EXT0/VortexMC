@@ -12,7 +12,7 @@ from vortexmc.core.context import AppContext  # noqa: E402
 
 @pytest.fixture(autouse=True)
 def clean_env(monkeypatch):
-    for var in ("VORTEXMC_HOME", "VORTEX_MS_CLIENT_ID", "VORTEX_CF_API_KEY"):
+    for var in ("VORTEXMC_HOME", "VORTEX_MS_CLIENT_ID", "VORTEX_CF_API_KEY", "VORTEX_DISCORD_CLIENT_ID"):
         monkeypatch.delenv(var, raising=False)
     monkeypatch.setenv("NO_PROXY", "127.0.0.1,localhost")
     monkeypatch.setenv("VORTEXMC_TOKEN_STORE", "file")  # tests never touch the real keychain

@@ -13,7 +13,7 @@ def test_parse_dotenv():
 
 def test_unset_state(tmp_path):
     s = Secrets([tmp_path], environ={})
-    assert s.status() == {"microsoft_client_id": False, "curseforge_api_key": False}
+    assert s.status() == {"microsoft_client_id": False, "curseforge_api_key": False, "discord_client_id": False}
     with pytest.raises(NotConfiguredError) as e:
         s.require("curseforge_api_key")
     assert "VORTEX_CF_API_KEY" in e.value.message
@@ -32,7 +32,7 @@ def test_precedence_env_then_dotenv_then_json(tmp_path):
 def test_blank_values_are_unset_and_status_has_no_values(tmp_path):
     (tmp_path / "config.local.json").write_text(json.dumps({"curseforge_api_key": "  ", "microsoft_client_id": "abc"}))
     status = Secrets([tmp_path], environ={}).status()
-    assert status == {"microsoft_client_id": True, "curseforge_api_key": False}
+    assert status == {"microsoft_client_id": True, "curseforge_api_key": False, "discord_client_id": False}
 
 
 def test_corrupt_json_ignored(tmp_path):

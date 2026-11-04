@@ -12,6 +12,7 @@ import time
 
 from . import APP_NAME, __version__
 from .api_accounts import AccountsApi
+from .api_app import AppApi
 from .api_appearance import AppearanceApi
 from .api_content import ContentApi
 from .api_game import GameApi
@@ -29,6 +30,7 @@ from .core.context import AppContext
 from .core.errors import ValidationError
 from .core.osutil import open_path
 from .core.tasks import Task
+from .services.app_services import AppServices
 from .services.game import GameServices
 
 log = logging.getLogger("vortexmc.ui")
@@ -44,10 +46,11 @@ def _demo_task(seconds: int):
     return run
 
 
-class Api(AppearanceApi, AccountsApi, GameApi, HorizonApi, LoaderApi, ContentApi, ModsApi, ModpacksApi, HealthApi, PerfApi, WorldsApi, MediaApi):
+class Api(AppApi, AppearanceApi, AccountsApi, GameApi, HorizonApi, LoaderApi, ContentApi, ModsApi, ModpacksApi, HealthApi, PerfApi, WorldsApi, MediaApi):
     def __init__(self, ctx: AppContext):
         self._ctx = ctx
         self._game = GameServices(ctx)
+        self._app = AppServices(ctx, self._game)
 
     @bridge
     def app_info(self):
@@ -63,7 +66,9 @@ class Api(AppearanceApi, AccountsApi, GameApi, HorizonApi, LoaderApi, ContentApi
 
     @bridge
     def set_config(self, patch):
-        return self._ctx.config.update(require_dict(patch, "patch"))
+        config = self._ctx.config.update(require_dict(patch, "patch"))
+        self._app.apply_config()   # tray and Discord presence follow their settings at once
+        return config
 
     @bridge
     def get_paths(self):

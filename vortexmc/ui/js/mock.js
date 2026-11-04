@@ -5,6 +5,7 @@ import { mockModpacks } from './mock_modpacks.js';
 import { mockHealth } from './mock_health.js';
 import { mockPerf } from './mock_perf.js';
 import { mockPlay } from './mock_play.js';
+import { mockApp } from './mock_app.js';
 import { mockCategories, mockInstalled, mockPlan, mockRecord, mockSearch, mockVersions, mockWorlds } from './mock_content.js';
 
 const UI_DEFAULTS = { theme: 'dark', accent: '#7c8cff', colors: {}, nav: 'sidebar', tabs_order: [], tabs_hidden: [],
@@ -21,7 +22,7 @@ const queryUi = {
 const config = {
   version: 1,
   ui: { ...UI_DEFAULTS, ...queryUi },
-  launcher: { minimize_on_launch: false, check_updates: true },
+  launcher: { minimize_on_launch: false, check_updates: true, tray: false, close_to_tray: false, discord_rpc: false, discord_detail: 'minimal' },
   downloads: { max_parallel: 8 },
   window: { width: 1180, height: 760 },
 };
@@ -90,10 +91,16 @@ const merge = (dst, src) => {
 
 let mp = null;   // built on first use, after mockApi exists
 let pl = null;
+let ap = null;
+const app = () => (ap ??= mockApp({ ok, mockTask, config }));
 const play = () => (pl ??= mockPlay({ ok, fail, mockTask, find: findInstance }));
 const packs = () => (mp ??= mockModpacks({ ok, fail, mockTask, api: mockApi, mockMods, find: findInstance }));
 
 export const mockApi = {
+  get_integrations: () => app().get_integrations(),
+  check_for_updates: () => app().check_for_updates(),
+  install_update: () => app().install_update(),
+  quit_app: () => app().quit_app(),
   app_info: () => ok({ name: 'VortexMC', version: '0.1.0-mock', platform: 'mock', python: 'n/a', data_dir: '/mock/VortexMC',
     configured: { microsoft_client_id: !location.search.includes('unconfigured'), curseforge_api_key: false }, features: { microsoft_login: location.search.includes('msa') }, warnings: [] }),
   get_config: () => ok(structuredClone(config)),

@@ -12,6 +12,7 @@ from .errors import NotConfiguredError
 SECRETS: dict[str, tuple[str, str]] = {
     "microsoft_client_id": ("VORTEX_MS_CLIENT_ID", "Microsoft/Azure app client ID"),
     "curseforge_api_key": ("VORTEX_CF_API_KEY", "CurseForge API key"),
+    "discord_client_id": ("VORTEX_DISCORD_CLIENT_ID", "Discord application ID"),
 }
 
 

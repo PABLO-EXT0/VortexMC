@@ -141,6 +141,9 @@ class Launcher:
     def is_active(self, instance_id: str) -> bool:
         return self.state(instance_id) in ACTIVE
 
+    def any_active(self) -> bool:
+        return any(s.state in ACTIVE for s in list(self._sessions.values()))
+
     def launch(self, instance_id: str, confirmed: bool = False) -> dict:
         instance = self.instances.get(instance_id)
         account = self.accounts.active()

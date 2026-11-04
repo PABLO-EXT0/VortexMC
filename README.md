@@ -38,10 +38,18 @@ Some features need keys you register yourself. Copy `config.example.json` to `co
 | --- | --- | --- |
 | `microsoft_client_id` | `VORTEX_MS_CLIENT_ID` | Microsoft sign-in (M4) |
 | `curseforge_api_key` | `VORTEX_CF_API_KEY` | CurseForge search/install (M6) |
+| `discord_client_id` | `VORTEX_DISCORD_CLIENT_ID` | Discord Rich Presence (M12, optional) |
 
 Without them the related features show a "not configured" state.
 
 **CurseForge key** (needed for CurseForge results in Discover; Modrinth needs none): CurseForge issues keys to third-party apps after a short review. Apply at https://support.curseforge.com/support/solutions/articles/9000208346 (it links the application form and the 3rd Party API terms), then put the key in `.env` as `VORTEX_CF_API_KEY="<key>"` (keep the quotes: keys contain `$`) or in `config.local.json` as `curseforge_api_key`. Never commit it. VortexMC only downloads files CurseForge lets third-party apps download; others open on the CurseForge page.
+
+## Everyday features
+
+- **Command palette**: `Ctrl+K` (or the search button in the top bar) finds pages, instances and actions. `?` lists the shortcuts.
+- **Window**: Settings > Launcher can minimize while the game runs, add a tray icon (Windows) and keep running in it when closed.
+- **Discord Rich Presence**: off by default; shows "Playing Minecraft" (or the instance and version) only while a game runs, and only talks to the Discord app on your computer.
+- **Updates**: the launcher checks its GitHub release page about every 6 hours (switch off in Settings > Updates) and installs only updates signed by the maintainer's key. Building and releasing: `packaging/README.md`.
 
 ## License
 
