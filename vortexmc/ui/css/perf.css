@@ -1,0 +1,14 @@
+/* Performance card, Fast mode checklist. */
+.perf-card h3, .perf-card p { margin: 0; }
+.perf-row { display: flex; flex-direction: column; gap: var(--space-2); }
+.perf-head { display: flex; align-items: center; justify-content: space-between; gap: var(--space-3); flex-wrap: wrap; }
+.perf-note { font-size: var(--fs-sm); }
+.perf-opt { display: flex; flex-direction: column; gap: var(--space-1); }
+.perf-opt-title { display: flex; align-items: center; gap: var(--space-2); }
+.perf-opt .dim { font-size: var(--fs-sm); }
+.fast-list .list-row { padding-inline: 0; }
+.fast-list .list-row:hover::before { opacity: 0; }
+.fast-list .list-main > :first-child { white-space: normal; overflow: visible; }
+.fast-off .check-text { color: var(--text-dim); }
+.fast-version { font-size: var(--fs-sm); font-variant-numeric: tabular-nums; }
+.fast-box { display: flex; flex-direction: column; gap: var(--space-3); }

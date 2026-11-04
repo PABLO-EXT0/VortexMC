@@ -16,6 +16,7 @@ import { modsCard } from './instance/mods.js';
 import { modpackCard } from './instance/modpack.js';
 import { issuesCard } from './instance/issues.js';
 import { repairCard } from './instance/repair.js';
+import { performanceCard } from './instance/performance.js';
 
 export default async function mount(host, { query }) {
   let instance;
@@ -53,6 +54,7 @@ export default async function mount(host, { query }) {
     settings.replaceWith(next); settings = next;
     if (!isHorizon) { const l = loaderCard(instance, onLoader); loader.replaceWith(l); loader = l; }
     syncMods();
+    perf?.reload();
   };
   const onSaved = (saved) => { title.textContent = saved.name; document.getElementById('page-title').textContent = saved.name; };
   const onLoader = (saved) => { Object.assign(instance, saved); drawSub(); syncMods(); };
@@ -68,17 +70,18 @@ export default async function mount(host, { query }) {
         h('button', { class: 'btn btn-ghost', type: 'button', onclick: remove }, icon('trash-2'), 'Delete')));
   let settings = settingsCard(instance, onSaved);
   let loader = isHorizon ? null : loaderCard(instance, onLoader);
+  const perf = isHorizon ? null : performanceCard(instance, { onChanged: refresh });
   const issues = issuesCard(instance, { onChanged: refresh });
   const repair = isHorizon ? null : repairCard(instance, { onChanged: () => issues.reload() });
   host.append(
     hero,
     issues.el,
     consoleView.el,
-    ...(isHorizon ? [horizonCard(instance), horizonLimits()] : [loader]),
+    ...(isHorizon ? [horizonCard(instance), horizonLimits()] : [loader, perf.el]),
     ...(pack ? [pack.el] : []),
     settings,
     ...(repair ? [repair.el] : []));
   syncMods();
   await consoleView.start();
-  return () => { consoleView.stop(); mods?.stop(); pack?.stop(); issues?.stop(); repair?.stop(); };
+  return () => { consoleView.stop(); mods?.stop(); pack?.stop(); issues?.stop(); repair?.stop(); perf?.stop(); };
 }

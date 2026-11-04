@@ -3,6 +3,7 @@
 import { mockMods } from './mock_mods.js';
 import { mockModpacks } from './mock_modpacks.js';
 import { mockHealth } from './mock_health.js';
+import { mockPerf } from './mock_perf.js';
 import { mockCategories, mockInstalled, mockPlan, mockRecord, mockSearch, mockVersions, mockWorlds } from './mock_content.js';
 
 const UI_DEFAULTS = { theme: 'dark', accent: '#7c8cff', colors: {}, nav: 'sidebar', tabs_order: [], tabs_hidden: [],
@@ -128,6 +129,17 @@ export const mockApi = {
     if (i.state === 'preparing' || i.state === 'running') return fail('validation', 'Stop the game first');
     const build = loader ? (version || loaderBuilds(loader).find((b) => b.recommended).version) : '';
     return mockTask(loader ? `Installing ${loader} for ${i.name}` : `Removing the loader from ${i.name}`, () => { i.loader = loader === 'vanilla' ? '' : loader; i.loader_version = build; });
+  },
+  get_performance: (id) => { const i = findInstance(id); return !i ? fail('not_found', 'That instance no longer exists') : i.type === 'horizon' ? fail('validation', 'Horizon is a native game: it has no Java heap or JVM arguments to tune.') : ok(mockPerf.view(i)); },
+  apply_jvm_preset: (id, preset) => { const i = findInstance(id); if (!i) return fail('not_found', 'That instance no longer exists'); if (i.state === 'preparing' || i.state === 'running') return fail('validation', 'Stop the game first'); return ok(mockPerf.preset(i, preset)); },
+  fast_mode_catalog: (mc, id = '') => (location.search.includes('offline') ? fail('network', 'Could not reach Modrinth to look up the performance mods. Check the connection and try again.') : ok(mockPerf.catalog(mc, findInstance(id)))),
+  install_fast_mods: (id, slugs = null) => { const i = findInstance(id); if (i.loader !== 'fabric') return fail('validation', 'Performance mods are for Fabric instances. Switch this instance to Fabric first.'); return mockTask(`Adding performance mods to ${i.name}`, () => mockPerf.add(i, slugs)); },
+  create_fast_instance: async ({ name, mc_version, mods = null, tune = true }) => {
+    const made = (await mockApi.create_instance({ name: name || `${mc_version} Fast`, mc_version, loader: 'fabric' })).data;
+    const i = findInstance(made.id);
+    if (tune) { const v = mockPerf.catalog(mc_version, i); i.memory_mb = v.memory_mb; mockPerf.preset(i, v.jvm_preset); }
+    const task = await mockApi.install_fast_mods(i.id, mods);
+    return ok({ instance: structuredClone(i), task: task.data });
   },
   search_content: (p) => ok(mockSearch(p)),
   list_content_categories: () => ok(mockCategories()),

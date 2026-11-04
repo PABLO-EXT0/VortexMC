@@ -8,6 +8,7 @@ from .accounts import Accounts
 from .content import Content
 from .crash import Crashes
 from .downloader import Downloader
+from .fast_mode import FastMode
 from .health import Health
 from .health_cache import HealthCache
 from .health_fixes import Fixes
@@ -25,6 +26,7 @@ from .modpack_update import ModpackUpdates
 from .modpacks import Modpacks
 from .mods import Mods
 from .mojang import Mojang
+from .perf import Perf
 from .repair import Repair
 from .sessions_offline import OfflineSessions, OfflineSkins
 
@@ -48,6 +50,8 @@ class GameServices:
                                  self.sessions, self.loaders)
         self.content = Content(ctx.paths, self.downloader, self.instances, self.launcher.is_active,
                                lambda: ctx.secrets.get("curseforge_api_key"))
+        self.perf = Perf(self.instances, self.launcher.is_active)
+        self.fast = FastMode(self.content, self.instances, self.launcher.is_active)
         self.mods = Mods(self.instances, self.content.store, self.content.snapshots, self.launcher.is_active)
         self.mod_updates = ModUpdates(self.content, self.mods)
         self.crashes = Crashes(self.instances)
