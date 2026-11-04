@@ -114,6 +114,43 @@
   color-scheme: dark;
 }
 
+/* Accent scope: an element that sets its own --accent (the Home hero, an instance page) re-derives the ramp here.
+   Keep these lines in step with the ramp in :root above. */
+.accent-scope {
+  --accent-50: color-mix(in srgb, var(--accent) 8%, white);
+  --accent-100: color-mix(in srgb, var(--accent) 18%, white);
+  --accent-200: color-mix(in srgb, var(--accent) 34%, white);
+  --accent-300: color-mix(in srgb, var(--accent) 54%, white);
+  --accent-400: color-mix(in srgb, var(--accent) 78%, white);
+  --accent-500: var(--accent);
+  --accent-600: color-mix(in srgb, var(--accent) 84%, black);
+  --accent-700: color-mix(in srgb, var(--accent) 68%, black);
+  --accent-800: color-mix(in srgb, var(--accent) 50%, black);
+  --accent-900: color-mix(in srgb, var(--accent) 32%, black);
+  --accent-soft: color-mix(in srgb, var(--accent) 16%, transparent);
+  --accent-soft-strong: color-mix(in srgb, var(--accent) 28%, transparent);
+  --accent-text: color-mix(in srgb, var(--accent) var(--accent-text-mix), var(--text));
+  --focus-ring: var(--accent-text);
+}
+
+/* Scene: the Home hero is always dark inside, whatever the theme, so text over any picture keeps 4.5:1 (a test
+   checks the worst case: a white picture). The shade darkens the picture, the scene-* tokens replace the theme's
+   inside the hero only. */
+:root {
+  --scene-base: #0a0c12;
+  --scene-ink: #f4f6fc;
+  --scene-ink-dim: #c9cfe0;
+  --scene-pic-bright: 0.62;                                                   /* brightness filter on the picture */
+  --scene-shade-1: color-mix(in srgb, var(--scene-base) 80%, transparent);   /* behind the text */
+  --scene-shade-2: color-mix(in srgb, var(--scene-base) 58%, transparent);
+  --scene-shade-3: color-mix(in srgb, var(--scene-base) 30%, transparent);   /* behind the player model */
+  --scene-surface: color-mix(in srgb, var(--scene-base) 60%, transparent);
+  --scene-surface-solid: color-mix(in srgb, var(--scene-base) 88%, white);
+  --scene-surface-hover: color-mix(in srgb, var(--scene-base) 78%, white);
+  --scene-border: color-mix(in srgb, white 22%, transparent);
+  --scene-glow: color-mix(in srgb, var(--accent) 40%, transparent);
+}
+
 html[data-density="compact"] {
   --page-pad: var(--space-4);
   --card-pad: var(--space-3);

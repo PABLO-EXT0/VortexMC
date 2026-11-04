@@ -13,6 +13,7 @@
   <link rel="stylesheet" href="css/themes/glass-dark.css">
   <link rel="stylesheet" href="css/themes/glass-light.css">
   <link rel="stylesheet" href="css/base.css">
+  <link rel="stylesheet" href="css/splash.css">
   <link rel="stylesheet" href="css/buttons.css">
   <link rel="stylesheet" href="css/forms.css">
   <link rel="stylesheet" href="css/surfaces.css">
@@ -31,10 +32,20 @@
   <link rel="stylesheet" href="css/home.css">
   <link rel="stylesheet" href="css/wizard.css">
   <link rel="stylesheet" href="css/notify.css">
+  <link rel="stylesheet" href="css/hero.css">
+  <link rel="stylesheet" href="css/hero_launch.css">
+  <link rel="stylesheet" href="css/home_servers.css">
   <link rel="stylesheet" href="css/design.css">
 </head>
 <body>
-  <div class="app" id="app">
+  <div class="splash" id="splash" role="status" aria-live="polite">
+    <div class="splash-core">
+      <div class="splash-mark" aria-hidden="true"><span class="splash-ring"></span><span class="brand-mark"></span></div>
+      <div class="splash-name">VortexMC</div>
+      <div class="splash-status" id="splash-status">Starting</div>
+    </div>
+  </div>
+  <div class="app" id="app" data-reveal="wait">
     <aside class="sidebar" id="sidebar">
       <div class="brand"><span class="brand-mark" aria-hidden="true"></span><span class="brand-name">VortexMC</span></div>
       <nav class="nav" id="nav" aria-label="Main"></nav>

@@ -8,6 +8,7 @@ import { newInstanceDialog } from './instances/new.js';
 import { swapContent } from '../motion.js';
 import { importFromFile } from './modpacks/flow.js';
 import { healthBadge, loadSummaries } from '../components/health.js';
+import { applyMood } from '../hero/mood.js';
 
 export function formatPlaytime(seconds) {
   const m = Math.floor((seconds || 0) / 60);
@@ -31,10 +32,10 @@ function stateBadge(instance) {
 }
 
 export function instanceCard(i) {
-  return h('article', { class: 'card instance-card' },
+  return applyMood(h('article', { class: 'card instance-card' },
     h('a', { class: 'instance-link', href: `#/instance?id=${encodeURIComponent(i.id)}` },
       h('h3', {}, i.name), h('p', { class: 'dim' }, instanceLabel(i)), h('p', { class: 'dim' }, formatPlaytime(i.playtime_s))),
-    h('div', { class: 'row between' }, h('div', { class: 'row' }, stateBadge(i), healthBadge(i)), playButton(i)));
+    h('div', { class: 'row between' }, h('div', { class: 'row' }, stateBadge(i), healthBadge(i)), playButton(i))), i);
 }
 
 export default async function mount(host) {

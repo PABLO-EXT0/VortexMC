@@ -51,6 +51,7 @@
     if (ui.font) root.dataset.font = ui.font;
     root.dataset.motion = ui.reduced_motion ? 'reduced' : 'full';
     root.dataset.transparency = ui.reduced_transparency ? 'reduced' : 'full';
+    if (ui.lite != null) root.dataset.lite = (ui.lite === true || ui.lite === '1' || ui.lite === 1) ? 'on' : 'off';
     if (ui.glass_intensity != null) s.setProperty('--glass-i', String(Number(ui.glass_intensity)));
     if (/^#[0-9a-fA-F]{6}$/.test(ui.accent || '')) {
       s.setProperty('--accent', ui.accent);
@@ -76,7 +77,10 @@
     accent: q.get('accent'), radius: q.get('radius'), bg_blur: q.get('bg_blur'), bg_dim: q.get('bg_dim'),
     bg_image: q.get('bg_image') || '', colors: parseColors(q.get('colors')),
     reduced_motion: q.get('motion') === 'reduced', reduced_transparency: q.get('transparency') === 'reduced',
-    glass_intensity: q.get('glass')
+    glass_intensity: q.get('glass'), lite: q.get('lite')
   });
-  window.__vxTheme = { apply: apply, mediaUrl: mediaUrl };
+  // The splash only shows when the backend asks for it (splash=1), so plain browser runs and tests never wait for it.
+  root.dataset.splash = q.get('splash') === '1' ? 'on' : 'off';
+  window.__vxStart = { t0: performance.now(), splash: q.get('splash') === '1' };
+  window.__vxTheme = { apply: apply, mediaUrl: mediaUrl, contrast: contrast };
 })();

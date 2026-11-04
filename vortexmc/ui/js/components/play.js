@@ -28,15 +28,15 @@ export function initGames() {
   });
 }
 
-export async function launch(id, confirmed = false) {
+export async function launch(id, confirmed = false, quick = null) {
   try {
-    const res = await api.launch_instance(id, confirmed);
+    const res = await (quick ? api.launch_instance(id, confirmed, quick) : api.launch_instance(id, confirmed));
     const s = res?.health;
     if (s?.worst === 'amber') toast.info(`${s.counts.amber} likely problem${s.counts.amber === 1 ? '' : 's'}. Open the instance to see them.`);
   } catch (e) {
     if (e.code === 'launch_blocked') {
       const name = (await api.get_instance(id).catch(() => null))?.name ?? 'This instance';
-      if (await launchAnywayDialog({ ...e.details, instance_id: id }, name)) launch(id, true);
+      if (await launchAnywayDialog({ ...e.details, instance_id: id }, name)) launch(id, true, quick);
       return;
     }
     toast.error(e.message);

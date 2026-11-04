@@ -1,0 +1,62 @@
+// Mock launch steps, "Your servers" and start-up timings for UI work (?mock=1).
+// Mock only: &fail=1 makes the next launch fail (a readable reason + Repair)  &servers=seed starts with two servers  &slow=1 slows the steps.
+const q = new URLSearchParams(location.search);
+const STEPS = [['files', 'Checking game files', 0.2], ['java', 'Preparing Java 21', 0.45], ['command', 'Building the command line', 0.8], ['start', 'Starting', 1]];
+
+export function mockHero({ ok, fail, findInstance, setGame, consoleLine }) {
+  let servers = q.get('servers') === 'seed' ? [{ id: 's1', name: 'Mock Survival', address: 'play.example.test' }, { id: 's2', name: 'Creative plots', address: '192.0.2.20:25566' }] : [];
+  const view = () => structuredClone(servers);
+  const pings = () => Object.fromEntries(servers.map((s, i) => [s.id, i % 2
+    ? { ok: false, error: 'No answer from this server', latency_ms: null, motd: '', version: '', online: null, max: null, favicon: '' }
+    : { ok: true, error: '', latency_ms: 38, motd: 'A mock server. Welcome!', version: '1.21.11', online: 12, max: 100, favicon: '' }]));
+  const step = Number(q.get('slow') ? 900 : 260);
+
+  function launchSteps(id) {
+    const name = findInstance(id)?.name ?? 'Instance';
+    const t = { id: `launch-${id}-${Date.now()}`, name: `Launching ${name}`, state: 'running', progress: 0, message: '', step: '', error: null, cancellable: true, started: Date.now() / 1000, finished: null };
+    const emit = () => window.__vx_emit('task', { ...t });
+    setGame(id, 'preparing');
+    emit();
+    STEPS.forEach(([s, text, p], i) => setTimeout(() => {
+      Object.assign(t, { step: s, message: text, progress: p }); emit();
+      if (i === STEPS.length - 1) setTimeout(() => {
+        if (q.get('fail') === '1') {
+          Object.assign(t, { state: 'error', error: 'File error: a game file could not be read (mock)', finished: Date.now() / 1000 }); emit();
+          setGame(id, 'crashed', 1);
+          return;
+        }
+        Object.assign(t, { state: 'done', progress: 1, finished: Date.now() / 1000 }); emit();
+        setGame(id, 'running');
+        consoleLine(id, 'INFO', '[Render thread/INFO] Setting user: mock');
+      }, step);
+    }, step * (i + 1)));
+  }
+  return {
+    launchSteps,
+    list_home_servers: () => ok(view()),
+    add_home_server: (name, address) => {
+      if (!String(name).trim()) return fail('validation', 'Give the server a name of up to 64 characters');
+      if (!String(address).trim()) return fail('validation', 'Type the server address, like play.example.com or 192.168.1.20:25566');
+      if (servers.length >= 12) return fail('validation', 'Home keeps up to 12 servers. Remove one first.');
+      servers = [...servers, { id: `s${Date.now()}`, name: String(name).trim(), address: String(address).trim() }];
+      return ok(view());
+    },
+    remove_home_server: (id) => { servers = servers.filter((s) => s.id !== id); return ok(view()); },
+    ping_home_servers: () => ok(pings()),
+    report_startup: (marks) => { window.__vxReported = marks; return ok(marks); },
+  };
+}
+
+// &seed=1: one profile and three instances (Fabric, vanilla, Horizon) so Home shows the hero straight away.
+export function seedData() {
+  if (q.get('seed') !== '1') return { instances: [], account: null };
+  const base = { horizon_build: '', created: 1.7e9, last_played: null, playtime_s: 7200, memory_mb: 4096, width: 0, height: 0, java_path: '', jvm_args: '', loader_version: '', state: 'idle' };
+  return {
+    account: { id: 'seed-a', type: 'offline', name: 'Steve_Mock', uuid: '0'.repeat(32) },
+    instances: [
+      { ...base, id: 'seed-1', name: 'Fabric Daily', type: 'vanilla', mc_version: '1.21.11', loader: 'fabric', loader_version: '0.16.9', last_played: 1.79e9 },
+      { ...base, id: 'seed-2', name: 'Plain Survival', type: 'vanilla', mc_version: '26.3', loader: '' },
+      { ...base, id: 'seed-3', name: 'Old School', type: 'vanilla', mc_version: '1.12.2', loader: 'forge', loader_version: '52.0.2' },
+    ],
+  };
+}

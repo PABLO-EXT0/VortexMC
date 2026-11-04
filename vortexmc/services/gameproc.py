@@ -77,7 +77,7 @@ class GameSession:
 
     def to_dict(self) -> dict:
         return {"instance_id": self.instance_id, "state": self.state, "exit_code": self.exit_code,
-                "task_id": self.task_id, "pid": self._proc.pid if self._proc else None}
+                "task_id": self.task_id, "pid": self._proc.pid if self._proc else None, "started": self.started}
 
     def lines(self, after: int = 0) -> list[dict]:
         with self._lock:

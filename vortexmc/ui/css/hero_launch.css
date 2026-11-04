@@ -1,0 +1,38 @@
+/* The Launch control, the launch steps, the Running panel and the failure panel (inside the Home hero). */
+.launch { position: relative; display: inline-flex; align-items: stretch; max-width: 100%; border-radius: var(--radius-lg); box-shadow: var(--shadow-3); }
+.launch .btn-play { height: 56px; min-width: 164px; padding: 0 var(--space-5); font-size: var(--fs-xl); font-weight: var(--fw-semibold); border-radius: var(--radius-lg) 0 0 var(--radius-lg); }
+.launch-pick {
+  position: relative; display: flex; align-items: center; gap: var(--space-3); min-width: 0; max-width: 300px; padding: 0 var(--space-4);
+  border: 1px solid var(--scene-border); border-left: 0; border-radius: 0 var(--radius-lg) var(--radius-lg) 0;
+  background: var(--scene-surface); color: var(--text); font: inherit; text-align: left; cursor: pointer;
+}
+.launch-pick::before { content: ""; position: absolute; inset: 0; border-radius: inherit; background: var(--text); opacity: 0; pointer-events: none; transition: opacity var(--dur-2) var(--ease-standard); }
+.launch-pick:hover::before { opacity: var(--state-hover); }
+.launch-pick:active::before { opacity: var(--state-press); }
+.launch-pick-text { display: flex; flex-direction: column; min-width: 0; }
+.launch-pick-name { display: flex; align-items: center; gap: var(--space-2); min-width: 0; font-weight: var(--fw-semibold); }
+.launch-pick-title, .launch-pick-sub { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.launch-pick-sub { font-size: var(--fs-xs); }
+.launch-menu { top: calc(100% + var(--space-2)); left: 0; min-width: 320px; max-width: min(420px, 90vw); max-height: 340px; overflow-y: auto; }
+.menu-label { padding: var(--space-2) var(--space-2) var(--space-1); font-size: var(--fs-xs); font-weight: var(--fw-semibold); letter-spacing: 0.04em; text-transform: uppercase; color: var(--text-dim); }
+.menu-note { padding: var(--space-2); font-size: var(--fs-sm); }
+.menu-main { flex: 1; min-width: 0; display: flex; flex-direction: column; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.menu-sub { font-size: var(--fs-xs); }
+
+.scene-status:empty { display: none; }
+.steps { display: flex; flex-wrap: wrap; gap: var(--space-2) var(--space-4); margin: 0; padding: 0; list-style: none; }
+.step { display: flex; align-items: center; gap: var(--space-2); font-size: var(--fs-sm); color: var(--text-dim); }
+.step-dot { width: 8px; height: 8px; border-radius: 50%; border: 1px solid var(--scene-ink-dim); transition: transform var(--dur-2) var(--ease-standard); }
+.step[data-state="active"] { color: var(--text); font-weight: var(--fw-medium); }
+.step[data-state="active"] .step-dot { background: var(--accent); border-color: var(--accent); transform: scale(1.4); }
+.step[data-state="done"] .step-dot { background: var(--scene-ink-dim); border-color: var(--scene-ink-dim); }
+.step-text { margin: var(--space-1) 0 0; font-size: var(--fs-sm); }
+.run-panel, .fail-panel {
+  display: flex; flex-wrap: wrap; align-items: center; gap: var(--space-3); padding: var(--space-2) var(--space-3);
+  border: 1px solid var(--scene-border); border-radius: var(--radius-md); background: var(--scene-surface);
+}
+.run-dot { width: 8px; height: 8px; border-radius: 50%; background: var(--success); }
+.run-time { font-variant-numeric: tabular-nums; color: var(--text-dim); }
+.fail-panel { border-color: var(--danger); }
+.fail-icon { display: grid; place-items: center; color: var(--danger); }
+.fail-text { flex: 1 1 200px; margin: 0; font-size: var(--fs-sm); }

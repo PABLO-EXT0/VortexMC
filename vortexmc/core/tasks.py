@@ -23,6 +23,7 @@ class Task:
         self.state = "running"  # running | done | error | cancelled
         self.progress: float | None = None  # 0..1, None = indeterminate
         self.message = ""
+        self.step = ""   # which stage a launch is in (files | java | command | start); empty for other tasks
         self.error: str | None = None
         self.result: Any = None
         self.started = time.time()
@@ -32,13 +33,16 @@ class Task:
         self._last_emit = 0.0
 
     # --- used by task functions ---
-    def update(self, progress: float | None = None, message: str | None = None) -> None:
+    def update(self, progress: float | None = None, message: str | None = None, step: str | None = None) -> None:
         if progress is not None:
             self.progress = max(0.0, min(1.0, progress))
         if message is not None:
             self.message = message
+        changed = step is not None and step != self.step
+        if changed:
+            self.step = step
         now = time.monotonic()
-        if now - self._last_emit >= PROGRESS_INTERVAL:
+        if changed or now - self._last_emit >= PROGRESS_INTERVAL:
             self._emit()
 
     def check_cancelled(self) -> None:
@@ -62,7 +66,7 @@ class Task:
 
     def to_dict(self) -> dict[str, Any]:
         return {"id": self.id, "name": self.name, "state": self.state, "progress": self.progress,
-                "message": self.message, "error": self.error, "cancellable": self.cancellable,
+                "message": self.message, "step": self.step, "error": self.error, "cancellable": self.cancellable,
                 "started": self.started, "finished": self.finished}
 
 
@@ -72,9 +76,9 @@ class SubTask:
     def __init__(self, task: Task, lo: float, hi: float):
         self._task, self._lo, self._hi = task, lo, hi
 
-    def update(self, progress: float | None = None, message: str | None = None) -> None:
+    def update(self, progress: float | None = None, message: str | None = None, step: str | None = None) -> None:
         mapped = None if progress is None else self._lo + (self._hi - self._lo) * progress
-        self._task.update(mapped, message)
+        self._task.update(mapped, message, step)
 
     def check_cancelled(self) -> None:
         self._task.check_cancelled()

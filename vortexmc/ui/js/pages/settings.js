@@ -7,6 +7,7 @@ import { toast } from '../components/toast.js';
 import { renderTheme } from './settings/theme.js';
 import { renderLayout } from './settings/layout.js';
 import { renderBackground } from './settings/background.js';
+import { renderHome } from './settings/hero.js';
 import { javaSection, downloadsSection } from './settings/java.js';
 import { launcherSection } from './settings/launcher.js';
 import { updatesSection } from './settings/updates.js';
@@ -31,7 +32,7 @@ function live(title, render) {
 }
 
 function appearance() {
-  const parts = [live('Theme', renderTheme), live('Layout', renderLayout), live('Background', renderBackground)];
+  const parts = [live('Theme', renderTheme), live('Layout', renderLayout), live('Background', renderBackground), live('Home and startup', renderHome)];
   const reset = async () => {
     try {
       adopt(await api.reset_appearance());

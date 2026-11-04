@@ -6,6 +6,8 @@ from ..core.config import microsoft_login_enabled
 from ..core.context import AppContext
 from .accounts import Accounts
 from .content import Content
+from .home_servers import HomeServers
+from .quickplay import QuickPlay
 from .backups import Backups
 from .crash import Crashes
 from .downloader import Downloader
@@ -58,6 +60,8 @@ class GameServices:
         self.backups = Backups(ctx.paths, self.instances, self.worlds, self.launcher.is_active)
         self.screenshots = Screenshots(self.instances)
         self.servers = Servers(self.instances, self.launcher.is_active)
+        self.home_servers = HomeServers(ctx.paths.root / "home_servers.json")
+        self.quickplay = QuickPlay(self.worlds, self.servers, self.home_servers)
         self.perf = Perf(self.instances, self.launcher.is_active)
         self.fast = FastMode(self.content, self.instances, self.launcher.is_active)
         self.mods = Mods(self.instances, self.content.store, self.content.snapshots, self.launcher.is_active)

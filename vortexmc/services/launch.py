@@ -24,6 +24,7 @@ from .java_detect import probe
 from .loaders import Loaders
 from .mojang import Mojang
 from .mojang_rules import OsInfo, expand_args
+from .quickplay import supported as quick_play_supported
 
 
 class SessionsLike(Protocol):
@@ -58,6 +59,7 @@ class LaunchPlan:
     height: int = 0
     jvm_args: str = ""
     libraries_dir: Path | None = None
+    quick: dict | None = None      # {"singleplayer": folder} or {"multiplayer": "host:port"}, already resolved
 
 
 def fill(arg: str, values: dict[str, str]) -> str:
@@ -95,6 +97,11 @@ def build_command(plan: LaunchPlan, os_info: OsInfo) -> list[str]:
         "resolution_width": str(plan.width), "resolution_height": str(plan.height),
     }
     features = {"has_custom_resolution": sized}
+    if plan.quick:
+        features.update({"has_quick_plays_support": True, "is_quick_play_singleplayer": "singleplayer" in plan.quick,
+                         "is_quick_play_multiplayer": "multiplayer" in plan.quick, "is_quick_play_realms": False})
+        values.update({"quickPlayPath": "quickPlay/vortexmc.json", "quickPlaySingleplayer": plan.quick.get("singleplayer", ""),
+                       "quickPlayMultiplayer": plan.quick.get("multiplayer", ""), "quickPlayRealms": ""})
     arguments = meta.get("arguments")
     custom = split_args(plan.jvm_args) if plan.jvm_args else None
     if isinstance(arguments, dict):
@@ -144,8 +151,10 @@ class Launcher:
     def any_active(self) -> bool:
         return any(s.state in ACTIVE for s in list(self._sessions.values()))
 
-    def launch(self, instance_id: str, confirmed: bool = False) -> dict:
+    def launch(self, instance_id: str, confirmed: bool = False, quick: dict | None = None) -> dict:
         instance = self.instances.get(instance_id)
+        if quick and instance.get("type") == "horizon":
+            raise ValidationError("Horizon starts from its own menu: quick play is for Java Edition instances")
         account = self.accounts.active()
         if account is None:
             raise NoAccount("Add a player profile on the Accounts page first")
@@ -175,7 +184,7 @@ class Launcher:
 
         def run(task: Task) -> None:
             try:
-                self._prepare_and_start(task, session, instance, account)
+                self._prepare_and_start(task, session, instance, account, quick)
             except TaskCancelled:
                 session.abort()
                 raise
@@ -194,25 +203,28 @@ class Launcher:
         self.bus.emit("game", session.to_dict())
         return {**session.to_dict(), "health": health}
 
-    def _prepare_and_start(self, task: Task, session: GameSession, instance: dict, account: dict) -> None:
+    def _prepare_and_start(self, task: Task, session: GameSession, instance: dict, account: dict, quick: dict | None = None) -> None:
         if instance.get("type") == "horizon":
             self._start_horizon(task, session, instance, account)
             return
         version = instance["mc_version"]
         game_dir = self.instances.folder(instance["id"])
         session.note(f"Preparing Minecraft {version}")
-        task.update(0.0, "Reading version data")
+        task.update(0.0, "Reading version data", "files")
         meta = self.mojang.meta(version)
+        if quick and not quick_play_supported(meta):
+            raise ValidationError("Quick play needs Minecraft 1.20 or newer. Start this instance normally instead.")
         if instance.get("loader"):
             java = self.java_for(instance, meta, task, (0.0, 0.1), session.note)
             session.note(f"Preparing {instance['loader'].capitalize()} {instance.get('loader_version', '')}")
             meta = self.loaders.prepare(instance, meta, java, task, (0.1, 0.4))
+        task.update(None, None, "files")
         libs, log_item, log_arg = self.mojang.install(meta, game_dir, task)
         task.check_cancelled()
         if not instance.get("loader"):
             java = self.java_for(instance, meta, task, (0.8, 1.0), session.note)
         task.check_cancelled()
-        task.update(1.0, "Checking your sign-in")
+        task.update(1.0, "Checking your sign-in", "command")
         identity = self.sessions.game_auth(account)
         if identity["online"]:
             session.secrets.append(identity["token"])
@@ -225,17 +237,17 @@ class Launcher:
             log_arg=log_arg, log_config=log_item.dest if log_item else None,
             memory_mb=instance.get("memory_mb", 4096), width=instance.get("width", 0),
             height=instance.get("height", 0), jvm_args=instance.get("jvm_args", ""),
-            libraries_dir=self.mojang.libraries_dir)
+            libraries_dir=self.mojang.libraries_dir, quick=quick)
         command = build_command(plan, self.mojang.os)
         session.note(f"Starting as {account['name']} with {java}")
         log.info("Launching %s: %s", instance["id"], redact(command))
-        task.update(1.0, "Starting")
+        task.update(1.0, "Starting", "start")
         session.attach(command, game_dir)
 
     def _start_horizon(self, task: Task, session: GameSession, instance: dict, account: dict) -> None:
         game_dir = self.instances.folder(instance["id"])
         session.note("Checking Horizon's resources")
-        task.update(0.2, "Checking resources")
+        task.update(0.2, "Checking resources", "files")
         owner, secret = self.sessions.owner_launch()
         if account["type"] == "microsoft":
             account = owner or account
@@ -250,11 +262,12 @@ class Launcher:
                      + ("" if online else " (offline: online-mode servers will refuse this player)"))
         log.info("Launching %s: %s", instance["id"], " ".join(plan.command))
         session.exit_hint = exit_hint
-        task.update(1.0, "Starting")
+        task.update(1.0, "Starting", "start")
         session.attach(plan.command, plan.cwd, plan.stdin)
 
     def java_for(self, instance: dict, meta: dict, task: Task, span: tuple[float, float], note=None) -> str:
         major = int((meta.get("javaVersion") or {}).get("majorVersion") or 8)
+        task.update(None, None, "java")
         override = instance.get("java_path")
         if override:
             info = probe(Path(override))

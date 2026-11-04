@@ -57,6 +57,11 @@ Fonts: Inter ships with the app (default setting `system` = Inter; `native` = OS
 ## Rules for new pages
 Use the classes and builders above, tokens for every value, an icon from the sprite, a skeleton while loading, an `emptyState` and an `errorState` for the empty and failed cases, sentence-case microcopy. Nothing remote. Check the page in the gallery themes at 900, 1100 and 1400px.
 
+## Home hero (M16a)
+- Hero context is always dark: `.scene` re-points `--text/--surface/--border` to `--scene-*` tokens, so text works over any picture (scrim keeps ink-dim >= 4.5:1 on a white picture). Accent is scoped with `.accent-scope` + element `--accent`; only transform/opacity animate. Parallax layers sit in `.scene-picwrap` so the launch zoom does not fight them.
+- Everything is switched by `heroPrefs()`; Lite sets `--motion-scale` .5 (never overrides reduced motion) and hides hero layers. Splash, ring and hero entry use motion tokens; reduced motion = instant.
+- Per-instance mood: `.mood` (accent wash + top edge) on instance cards and the instance header.
+
 ## Known gaps
 - The list a native `<select>` opens, the color picker popup and the file chooser are the system's; the closed controls are styled.
 - Chromium only was run (headless). Firefox, WebView2 and WebKitGTK are untested. `color-mix()` needs Chromium 111, Firefox 113 or Safari 16.2.

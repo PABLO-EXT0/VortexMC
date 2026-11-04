@@ -10,6 +10,7 @@ import { toast } from '../components/toast.js';
 import { formatPlaytime } from './instances.js';
 import { settingsCard } from './instance/settings.js';
 import { consoleCard } from './instance/console.js';
+import { applyMood } from '../hero/mood.js';
 import { horizonCard } from './instance/horizon.js';
 import { loaderCard } from './instance/loader.js';
 import { modsCard } from './instance/mods.js';
@@ -64,13 +65,13 @@ export default async function mount(host, { query }) {
   const sub = h('p', { class: 'dim' });
   const drawSub = () => { sub.textContent = `${instanceLabel(instance)} · ${formatPlaytime(instance.playtime_s)}${instance.sessions ? ` in ${instance.sessions} session${instance.sessions === 1 ? '' : 's'}` : ''}`; };
   drawSub();
-  const hero = h('section', { class: 'card card-hero' },
+  const hero = applyMood(h('section', { class: 'card card-hero' },
       title,
       sub,
       h('div', { class: 'row' }, playButton(instance),
         h('button', { class: 'btn', type: 'button', onclick: () => api.open_instance_folder(instance.id).catch((e) => toast.error(e.message)) }, icon('folder'), 'Open folder'),
         ...(instance.type === 'horizon' ? [] : [h('a', { class: 'btn', href: `#/discover?instance=${encodeURIComponent(instance.id)}` }, icon('compass'), 'Add content')]),
-        h('button', { class: 'btn btn-ghost', type: 'button', onclick: remove }, icon('trash-2'), 'Delete')));
+        h('button', { class: 'btn btn-ghost', type: 'button', onclick: remove }, icon('trash-2'), 'Delete'))), instance);
   let settings = settingsCard(instance, onSaved);
   let loader = isHorizon ? null : loaderCard(instance, onLoader);
   const perf = isHorizon ? null : performanceCard(instance, { onChanged: refresh });
@@ -88,6 +89,7 @@ export default async function mount(host, { query }) {
     ...(repair ? [repair.el] : []));
   syncMods();
   await consoleView.start();
+  if (query.focus === 'console') setTimeout(() => consoleView.el.isConnected && consoleView.el.scrollIntoView({ block: 'start' }), 450);   // from Home's Show console
   if (query.focus === 'issues') setTimeout(() => issues.el.isConnected && issues.el.scrollIntoView({ block: 'start' }), 450);   // from a notification
   return () => { consoleView.stop(); mods?.stop(); pack?.stop(); play.forEach((c) => c.stop()); issues?.stop(); repair?.stop(); perf?.stop(); };
 }

@@ -70,9 +70,15 @@ class GameApi:
         return str(path)
 
     @bridge
-    def launch_instance(self, instance_id, confirmed=False):
-        """Starts the game. Red findings stop it (error code launch_blocked) until called again with confirmed=true."""
-        return self._game.launcher.launch(require_str(instance_id, "instance_id", max_len=64), confirmed is True)
+    def launch_instance(self, instance_id, confirmed=False, quick=None):
+        """Starts the game. Red findings stop it (error code launch_blocked) until called again with confirmed=true.
+        quick = {kind: "world", folder} | {kind: "server", index} | {kind: "home_server", id} starts straight into it."""
+        iid = require_str(instance_id, "instance_id", max_len=64)
+        resolved = None
+        if quick is not None:
+            q = require_dict(quick, "quick")
+            resolved = self._game.quickplay.resolve(iid, {k: q.get(k) for k in ("kind", "folder", "index", "id")})
+        return self._game.launcher.launch(iid, confirmed is True, resolved)
 
     @bridge
     def stop_instance(self, instance_id):

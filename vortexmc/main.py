@@ -24,7 +24,7 @@ WINDOW_BG = {"dark": "#0e1016", "light": "#f5f6fa", "amoled": "#000000",
 MIN_SIZE = (900, 600)
 
 
-def boot_query(ui: dict) -> str:
+def boot_query(ui: dict, splash: bool = True) -> str:
     """Appearance passed in the URL so the first paint is already themed (read by preboot.js)."""
     ui = {**DEFAULTS["ui"], **ui}
     query = {key: ui[key] for key in ("theme", "accent", "nav", "density", "radius", "font",
@@ -32,6 +32,9 @@ def boot_query(ui: dict) -> str:
     query["motion"] = "reduced" if ui["reduced_motion"] else "full"
     query["glass"] = ui["glass_intensity"]
     query["transparency"] = "reduced" if ui["reduced_transparency"] else "full"
+    query["lite"] = "1" if ui["lite"] else "0"
+    # The splash is for plain starts: not for Lite, not when the player turned it off, not for CLI/deep-link starts.
+    query["splash"] = "1" if splash and ui["splash"] and not ui["lite"] else "0"
     if ui["bg_image"]:
         query["bg_image"] = ui["bg_image"]
     if ui["colors"]:
@@ -55,6 +58,8 @@ def parse_args(argv: list[str] | None) -> argparse.Namespace:
     p = argparse.ArgumentParser(prog="vortexmc", description=f"{APP_NAME} {__version__}")
     p.add_argument("--debug", action="store_true", help="enable the webview inspector")
     p.add_argument("--home", metavar="PATH", help="data directory (default: per-OS location)")
+    p.add_argument("--no-splash", action="store_true", help="skip the start-up splash screen")
+    p.add_argument("link", nargs="?", help="a vortexmc:// link (reserved for deep links: for now it only skips the splash)")
     return p.parse_args(argv)
 
 
@@ -81,8 +86,9 @@ def main(argv: list[str] | None = None) -> int:
     base = server.start()
     api._shots_token = server.token
     cfg = ctx.config.get()
+    plain_start = not (args.no_splash or args.link)
     window = webview.create_window(
-        APP_NAME, f"{base}/index.html?{boot_query(cfg['ui'])}", js_api=api,
+        APP_NAME, f"{base}/index.html?{boot_query(cfg['ui'], plain_start)}", js_api=api,
         width=cfg["window"]["width"], height=cfg["window"]["height"], min_size=MIN_SIZE,
         background_color=window_bg(cfg["ui"]))
     api._window = window   # for the system file dialog (picking a modpack)

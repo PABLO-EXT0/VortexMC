@@ -7,10 +7,12 @@ import { mockPerf } from './mock_perf.js';
 import { mockPlay } from './mock_play.js';
 import { mockApp } from './mock_app.js';
 import { mockHome } from './mock_home.js';
+import { mockHero, seedData } from './mock_hero.js';
 import { mockCategories, mockInstalled, mockPlan, mockRecord, mockSearch, mockVersions, mockWorlds } from './mock_content.js';
 
 const UI_DEFAULTS = { theme: 'dark', accent: '#7c8cff', colors: {}, nav: 'sidebar', tabs_order: [], tabs_hidden: [],
-  density: 'comfortable', radius: 12, font: 'system', bg_image: '', bg_blur: 8, bg_dim: 45, glass_intensity: 60, reduced_transparency: false, reduced_motion: false, language: 'en' };
+  density: 'comfortable', radius: 12, font: 'system', bg_image: '', bg_blur: 8, bg_dim: 45, glass_intensity: 60, reduced_transparency: false, reduced_motion: false, language: 'en',
+  splash: true, lite: false, hero: true, hero_particles: true, hero_parallax: true, hero_skin: true, hero_cycle: false, hero_tint: false, hero_accent_app: false, sound: false, sound_volume: 40 };
 
 // Mock only: ?theme=glass-dark&glass=40&transparency=reduced start from that appearance (previews, screenshots).
 const q = new URLSearchParams(location.search);
@@ -18,6 +20,12 @@ const queryUi = {
   ...(q.get('theme') && { theme: q.get('theme') }),
   ...(q.get('glass') && { glass_intensity: Number(q.get('glass')) }),
   ...(q.get('transparency') && { reduced_transparency: q.get('transparency') === 'reduced' }),
+  // Home hero switches: &lite=1 &hero=0 &particles=0 &parallax=0 &skin=0 &cycle=1 &tint=1 &sound=1 (previews, tests)
+  ...(q.get('motion') && { reduced_motion: q.get('motion') === 'reduced' }),
+  ...(q.get('lite') && { lite: q.get('lite') === '1' }), ...(q.get('hero') && { hero: q.get('hero') === '1' }),
+  ...(q.get('particles') && { hero_particles: q.get('particles') === '1' }), ...(q.get('parallax') && { hero_parallax: q.get('parallax') === '1' }),
+  ...(q.get('skin') && { hero_skin: q.get('skin') === '1' }), ...(q.get('cycle') && { hero_cycle: q.get('cycle') === '1' }),
+  ...(q.get('tint') && { hero_tint: q.get('tint') === '1' }), ...(q.get('sound') && { sound: q.get('sound') === '1' }),
 };
 
 const config = {
@@ -35,12 +43,13 @@ const versions = { latest: { release: '26.3', snapshot: '26.4-snapshot-7' }, sta
   { id: '1.12.2', type: 'release', released: '2017-09-18T00:00:00+00:00' },
   { id: 'b1.7.3', type: 'old_beta', released: '2011-07-08T00:00:00+00:00' },
 ] };
-const instances = [];
+const seeded = seedData();
+const instances = [...seeded.instances];
 const loaderBuilds = (loader) => (loader === 'forge'
   ? [{ version: '52.0.40', stable: true, recommended: true }, { version: '52.0.2', stable: true, recommended: false }]
   : [{ version: '0.17.0-beta.1', stable: false, recommended: false }, { version: '0.16.9', stable: true, recommended: true }]);
 const consoles = {};
-let accounts = { accounts: [], active: null };
+let accounts = { accounts: seeded.account ? [seeded.account] : [], active: seeded.account?.id ?? null };
 const accountsView = () => ({ ...structuredClone(accounts), token_store: 'keychain' });
 const publishAccounts = () => { window.__vx_emit('accounts', accountsView()); return ok(accountsView()); };
 const capes = [{ id: 'cape1', alias: 'Mock cape', active: false, image: null }];
@@ -74,7 +83,7 @@ const mockTask = (name, done) => mockApi.start_demo_task(1).then((r) => {
 const findInstance = (id) => instances.find((i) => i.id === id);
 const setGame = (id, state, code = null) => {
   const i = findInstance(id); if (i) i.state = state;
-  window.__vx_emit('game', { instance_id: id, state, exit_code: code, task_id: null, pid: null });
+  window.__vx_emit('game', { instance_id: id, state, exit_code: code, task_id: null, pid: null, started: state === 'running' ? Date.now() / 1000 : null });
 };
 const consoleLine = (id, level, text) => {
   const list = consoles[id] ??= [];
@@ -96,6 +105,8 @@ let ap = null;
 let hm = null;
 const app = () => (ap ??= mockApp({ ok, mockTask, config }));
 const home = () => (hm ??= mockHome({ ok }));
+let hr = null;
+const hero = () => (hr ??= mockHero({ ok, fail, findInstance, setGame, consoleLine }));
 const play = () => (pl ??= mockPlay({ ok, fail, mockTask, find: findInstance }));
 const packs = () => (mp ??= mockModpacks({ ok, fail, mockTask, api: mockApi, mockMods, find: findInstance }));
 
@@ -113,6 +124,11 @@ export const mockApi = {
   mark_all_notifications_read: () => home().mark_all_notifications_read(),
   dismiss_notification: (id) => home().dismiss_notification(id),
   clear_notifications: () => home().clear_notifications(),
+  list_home_servers: () => hero().list_home_servers(),
+  add_home_server: (name, address) => hero().add_home_server(name, address),
+  remove_home_server: (id) => hero().remove_home_server(id),
+  ping_home_servers: () => hero().ping_home_servers(),
+  report_startup: (marks) => hero().report_startup(marks),
   get_integrations: () => app().get_integrations(),
   check_for_updates: () => app().check_for_updates(),
   install_update: () => app().install_update(),
@@ -231,7 +247,7 @@ export const mockApi = {
   update_instance: (id, patch) => { Object.assign(findInstance(id), patch); return ok(structuredClone(findInstance(id))); },
   delete_instance: (id) => { instances.splice(instances.findIndex((i) => i.id === id), 1); return ok(true); },
   open_instance_folder: (id) => ok(`/mock/instances/${id}/minecraft`),
-  launch_instance: (id, confirmed = false) => {
+  launch_instance: (id, confirmed = false, quick = null) => {
     if (!accounts.active) return fail('no_account', 'Add a player profile on the Accounts page first');
     if (findInstance(id)?.type === 'horizon' && horizon.step !== 'ready') return fail('horizon_setup', 'Install Horizon on the Horizon page first');
     const health = findInstance(id)?.type === 'horizon' ? null : mockHealth.report(findInstance(id), mockMods.raw(findInstance(id))).summary;
@@ -241,14 +257,18 @@ export const mockApi = {
         details: { total: found.length, findings: found.slice(0, 6).map((f) => ({ id: f.id, title: f.title, detail: f.detail, evidence: f.evidence })) } } });
     }
     consoles[id] = [];
-    setGame(id, 'preparing');
-    consoleLine(id, 'INFO', '[VortexMC] Preparing (mock)');
-    setTimeout(() => {
-      setGame(id, 'running');
-      consoleLine(id, 'INFO', '[Render thread/INFO] Setting user: mock');
-      consoleLine(id, 'WARN', '[Render thread/WARN] A mock warning');
-      consoleLine(id, 'ERROR', '[Render thread/ERROR] A mock error');
-    }, 500);
+    window.__vxLastQuick = quick;
+    consoleLine(id, 'INFO', quick ? `[VortexMC] Preparing (mock), quick play: ${JSON.stringify(quick)}` : '[VortexMC] Preparing (mock)');
+    if (new URLSearchParams(location.search).get('steps') !== '0') hero().launchSteps(id);
+    else {
+      setGame(id, 'preparing');
+      setTimeout(() => {
+        setGame(id, 'running');
+        consoleLine(id, 'INFO', '[Render thread/INFO] Setting user: mock');
+        consoleLine(id, 'WARN', '[Render thread/WARN] A mock warning');
+        consoleLine(id, 'ERROR', '[Render thread/ERROR] A mock error');
+      }, 500);
+    }
     return ok({ instance_id: id, state: 'preparing', exit_code: null, task_id: null, pid: null, health });
   },
   stop_instance: (id) => { consoleLine(id, 'INFO', '[VortexMC] Game exited with code 0'); setGame(id, 'stopped', 0); return ok(true); },

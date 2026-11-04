@@ -15,6 +15,8 @@
   --stagger: calc(30ms * var(--motion-scale));  /* gap between items in an entrance sequence */
 }
 html[data-motion="reduced"] { --motion-scale: 0; }
+/* Lite: whatever still moves is quicker. Reduced motion (the setting or the OS) always wins. */
+@media (prefers-reduced-motion: no-preference) { html[data-lite="on"]:not([data-motion="reduced"]) { --motion-scale: 0.5; } }
 @media (prefers-reduced-motion: reduce) { :root { --motion-scale: 0; } }
 
 @keyframes rise-in { from { opacity: 0; transform: translateY(var(--enter-dist)); } to { opacity: 1; transform: none; } }
@@ -56,9 +58,10 @@ html[data-motion="reduced"] { --motion-scale: 0; }
 html[data-motion="reduced"] .skeleton::after,
 html[data-motion="reduced"] .progress.indeterminate > i,
 html[data-motion="reduced"] .btn[aria-busy="true"]::after,
-html[data-motion="reduced"] .btn[data-phase="preparing"]::after { animation: none; }
+html[data-motion="reduced"] .btn[data-phase="preparing"]::after,
+html[data-motion="reduced"] .splash-ring { animation: none; }
 @media (prefers-reduced-motion: reduce) {
-  :root .skeleton::after, :root .progress.indeterminate > i, :root .btn[aria-busy="true"]::after, :root .btn[data-phase="preparing"]::after { animation: none; }
+  :root .skeleton::after, :root .progress.indeterminate > i, :root .btn[aria-busy="true"]::after, :root .btn[data-phase="preparing"]::after, :root .splash-ring { animation: none; }
 }
 /* Safety net for anything that still sets its own duration. */
 html[data-motion="reduced"] *, html[data-motion="reduced"] *::before, html[data-motion="reduced"] *::after {

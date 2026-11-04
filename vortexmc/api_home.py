@@ -14,6 +14,7 @@ RESTART_DELAY = 0.6      # seconds: the reply reaches the page before the window
 
 class HomeApi:
     _app: AppServices = None   # provided by Api
+    _game = None               # provided by Api
     _window = None             # set by main once the window exists; None in tests
 
     # --- first-run setup ---
@@ -87,3 +88,21 @@ class HomeApi:
     def clear_notifications(self):
         self._app.notifications.clear()
         return self._app.notifications.view()
+
+    # --- "Your servers" on Home: only addresses the player typed here ---
+    @bridge
+    def list_home_servers(self):
+        return self._game.home_servers.list()
+
+    @bridge
+    def add_home_server(self, name, address):
+        return self._game.home_servers.add(name, address)
+
+    @bridge
+    def remove_home_server(self, server_id):
+        return self._game.home_servers.remove(require_str(server_id, "server_id", max_len=16))
+
+    @bridge
+    def ping_home_servers(self):
+        """{id: ping result} for the saved servers. Runs on Home open and on the refresh button, never for anything else."""
+        return self._game.home_servers.ping()

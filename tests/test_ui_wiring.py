@@ -15,7 +15,7 @@ from vortexmc.main import boot_query
 
 UI = ui_dir()
 PKG = UI.parent
-JS_FILES = sorted(UI.rglob("*.js"))
+JS_FILES = sorted(f for f in UI.rglob("*.js") if "vendor" not in f.relative_to(UI).parts)  # vendored libraries are not our code
 HAS_NODE = shutil.which("node") is not None
 API_CALL = re.compile(r"\bapi\.([a-z_][a-z0-9_]*)\(")
 
@@ -78,6 +78,8 @@ def test_files_stay_under_400_lines():
     root = PKG.parent
     for pattern in ("vortexmc/**/*.py", "vortexmc/ui/**/*.js", "vortexmc/ui/**/*.css", "tests/*.py"):
         for f in root.glob(pattern):
+            if "vendor" in f.parts:
+                continue
             assert len(f.read_text(encoding="utf-8").splitlines()) <= 400, f
 
 

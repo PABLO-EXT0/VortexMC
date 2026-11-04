@@ -1,0 +1,27 @@
+/* Start-up splash. Themed from the first paint (preboot sets the theme before any css loads). It only exists when
+   html[data-splash="on"]; otherwise it is never shown and the app is visible at once. Only transform and opacity move. */
+.splash { display: none; }
+html[data-splash="on"] .splash {
+  position: fixed; inset: 0; z-index: calc(var(--z-toast) + 10); display: grid; place-items: center;
+  background: var(--bg); color: var(--text);
+  transition: opacity var(--dur-4) var(--ease-standard), transform var(--dur-4) var(--ease-emphasized-out);
+}
+html[data-splash="on"] .splash.is-leaving { opacity: 0; transform: scale(1.04); pointer-events: none; }
+html[data-splash="on"] .splash.is-gone { display: none; }
+.splash-core { display: flex; flex-direction: column; align-items: center; gap: var(--space-4); }
+.splash-mark { position: relative; display: grid; place-items: center; width: 72px; height: 72px; }
+.splash-mark .brand-mark { width: 40px; height: 40px; -webkit-mask: radial-gradient(circle, transparent 9px, var(--text) 10px); mask: radial-gradient(circle, transparent 9px, var(--text) 10px); }
+.splash-ring {
+  position: absolute; inset: 0; border-radius: 50%; border: 2px solid transparent;
+  border-top-color: var(--accent-text); border-right-color: var(--accent-soft-strong);
+  animation: splash-spin calc(var(--dur-4) * 3) linear infinite;
+}
+.splash-name { font-size: var(--fs-xl); font-weight: var(--fw-semibold); letter-spacing: 0.01em; }
+.splash-status { min-height: 20px; font-size: var(--fs-sm); color: var(--text-dim); font-variant-numeric: tabular-nums; }
+@keyframes splash-spin { to { transform: rotate(360deg); } }
+html[data-motion="reduced"] .splash-ring { animation: none; border-color: var(--accent-soft-strong); }
+
+/* The app waits behind the splash (laid out, so nothing jumps), then fades in as the splash leaves. */
+.app { transition: opacity var(--dur-4) var(--ease-standard); }
+.app[data-reveal="wait"] { opacity: 0; }
+html[data-splash="off"] .app[data-reveal="wait"] { opacity: 1; }

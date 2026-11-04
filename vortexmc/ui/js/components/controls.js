@@ -50,10 +50,10 @@ export function radioGroup({ name, label, options, value, onChange }) {
 }
 
 // onInput fires while dragging (preview), onCommit when released or changed by keyboard.
-export function slider({ name, label, min, max, step = 1, value, unit = '', onInput, onCommit }) {
+export function slider({ name, label, min, max, step = 1, value, unit = '', onInput, onCommit, disabled = false }) {
   const output = h('output', { class: 'slider-value' }, `${value}${unit}`);
   const fill = (v) => `${((v - min) / (max - min)) * 100}%`;
-  const input = h('input', { class: 'slider', type: 'range', min, max, step, value, 'aria-label': label, dataset: { key: name },
+  const input = h('input', { class: 'slider', type: 'range', min, max, step, value, disabled, 'aria-label': label, dataset: { key: name },
     style: { '--fill': fill(value) },
     oninput: (e) => { output.textContent = `${e.target.value}${unit}`; e.target.style.setProperty('--fill', fill(Number(e.target.value))); onInput?.(Number(e.target.value)); },
     onchange: (e) => onCommit(Number(e.target.value)) });

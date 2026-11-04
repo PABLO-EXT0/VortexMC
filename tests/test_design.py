@@ -96,7 +96,7 @@ def test_spec_scales_exist():
 
 def test_no_emoji_or_symbol_glyphs_in_ui():
     bad = re.compile("[\u2190-\u21ff\u2600-\u27bf\u2b00-\u2bff\U0001f000-\U0001faff\u2713\u2714\u2715\u2716]")
-    for f in [*UI.rglob("*.js"), *UI.rglob("*.css"), UI / "index.html"]:
+    for f in [*(g for g in UI.rglob("*.js") if "vendor" not in g.parts), *UI.rglob("*.css"), UI / "index.html"]:
         for n, line in enumerate(f.read_text(encoding="utf-8").splitlines(), 1):
             assert not bad.search(line), f"{f.name}:{n} uses a symbol glyph; use an icon"
 
@@ -218,7 +218,7 @@ def test_sprite_matches_the_icon_list_and_is_wellformed():
 
 def test_every_icon_the_ui_names_exists_in_the_sprite():
     have, used = set(sprite_ids()), set()
-    for f in UI.rglob("*.js"):
+    for f in (g for g in UI.rglob("*.js") if "vendor" not in g.parts):
         text = f.read_text(encoding="utf-8")
         used |= set(re.findall(r"\bicon\('([a-z0-9-]+)'", text))
         used |= set(re.findall(r"\b(?:icon|iconName): '([a-z0-9-]+)'", text))
@@ -242,7 +242,7 @@ def test_fonts_are_vendored_with_licenses():
 
 def test_no_remote_assets_in_the_ui():
     for f in [*UI.rglob("*.css"), *UI.rglob("*.js"), UI / "index.html"]:
-        if f.name in ("mock.js", "mock_content.js"):
+        if f.name in ("mock.js", "mock_content.js") or "vendor" in f.parts:
             continue
         assert not re.search(r"(?:src|href)=\"https?://|url\(\s*[\"']?https?://|@import\s+url\(\s*[\"']?https?://", f.read_text(encoding="utf-8")), f.name
 
