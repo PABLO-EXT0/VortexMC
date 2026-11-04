@@ -54,6 +54,7 @@ class Health:
         self._running: set[str] = set()
         self._probes: dict[tuple, dict | None] = {}
         self._last: dict[str, dict] = {}
+        self.on_repair = None   # (instance_id, name, finding) -> None; the notification center
 
     # --- storage next to the instance ---
     def _file(self, instance_id: str) -> Path:
@@ -134,6 +135,7 @@ class Health:
             self._last[instance_id] = summary
         if announce and (old.get("worst"), old.get("counts")) != (summary["worst"], summary["counts"]):
             self.bus.emit("health", {"instance_id": instance_id, "summary": summary})
+            self._suggest_repair(instance_id, shown)
         projects = {}
         for f in shown:
             for m in f["mods_involved"]:
@@ -144,6 +146,15 @@ class Health:
                         projects[key] = f["severity"]
         return {"instance_id": instance_id, "findings": shown, "ignored": hidden, "summary": summary, "mods": len(ctx.enabled),
                 "projects": projects, "last_crash": self.crashes.last(instance_id)}
+
+    def _suggest_repair(self, instance_id: str, shown: list[dict]) -> None:
+        damaged = next((f for f in shown if f["rule_id"] in ("files_damaged", "files_loader")), None)
+        if damaged is None or self.on_repair is None:
+            return
+        try:
+            self.on_repair(instance_id, self.instances.get(instance_id).get("name", ""), damaged)
+        except Exception:
+            log.exception("Could not announce the repair suggestion")
 
     def problems_by_mod(self, instance_id: str) -> dict[str, list[dict]]:
         """{mod path: [{id, severity, title}]}, worst first, for the marks in the mod list."""

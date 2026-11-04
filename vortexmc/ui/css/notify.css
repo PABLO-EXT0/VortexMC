@@ -1,0 +1,26 @@
+/* The bell and the notification center. Tokens only. */
+#notify { position: relative; }
+.bell { position: relative; }
+.bell-count {
+  position: absolute; top: 0; right: 0; transform: translate(25%, -25%); display: grid; place-items: center;
+  min-width: var(--space-4); height: var(--space-4); padding: 0 var(--space-1); border-radius: var(--radius-pill);
+  background: var(--accent); color: var(--accent-contrast); font-size: var(--fs-xs); font-weight: var(--fw-semibold); line-height: 1;
+  font-variant-numeric: tabular-nums; pointer-events: none;
+}
+.notify-pop { right: 0; top: calc(100% + var(--space-2)); width: 380px; max-width: calc(100vw - var(--space-5)); max-height: min(70vh, 520px); overflow-y: auto; }
+.notify-list { list-style: none; margin: 0; padding: 0; display: flex; flex-direction: column; gap: var(--space-1); }
+.notify-item { display: flex; align-items: flex-start; gap: var(--space-3); padding: var(--space-3); border-radius: var(--radius-sm); }
+.notify-item.is-unread { background: var(--accent-soft); }
+.notify-icon { flex: none; display: grid; place-items: center; width: 32px; height: 32px; border-radius: 50%; background: var(--surface-2); color: var(--text-dim); }
+.notify-item[data-tone="success"] .notify-icon { background: var(--success-soft); color: var(--success); }
+.notify-item[data-tone="warning"] .notify-icon { background: var(--warning-soft); color: var(--warning); }
+.notify-item[data-tone="danger"] .notify-icon { background: var(--danger-soft); color: var(--danger); }
+.notify-item[data-tone="info"] .notify-icon { background: var(--info-soft); color: var(--info); }
+.notify-text { flex: 1; min-width: 0; display: flex; flex-direction: column; gap: var(--space-1); }
+.notify-title { font-weight: var(--fw-semibold); overflow-wrap: anywhere; }
+.notify-body { font-size: var(--fs-sm); overflow-wrap: anywhere; user-select: text; }
+.notify-meta { display: flex; align-items: center; gap: var(--space-2); font-size: var(--fs-xs); }
+.notify-dot { width: 6px; height: 6px; border-radius: 50%; background: var(--accent); }
+.notify-actions { margin-top: var(--space-1); }
+.notify-side { flex: none; display: flex; flex-direction: column; gap: var(--space-1); }
+.empty-flat { padding: var(--space-6) var(--space-3); }

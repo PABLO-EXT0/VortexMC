@@ -85,6 +85,7 @@ def parse_text(text: str, exit_code: int | None = None) -> dict:
 class Crashes:
     def __init__(self, instances: Instances):
         self.instances = instances
+        self.on_crash = None   # (instance_id, name, parsed) -> None; the notification center
         self._lock = threading.Lock()
 
     def _file(self, instance_id: str) -> Path:
@@ -124,8 +125,17 @@ class Crashes:
                 parsed = parse_text(text or "\n".join(console[-300:]), exit_code)
                 rows.append({"time": time.time(), "exit_code": exit_code, "report": name, **parsed})
                 self._save(instance_id, rows)
+            self._announce(instance_id, parsed)
         except Exception:
             log.exception("Could not record the crash")
+
+    def _announce(self, instance_id: str, parsed: dict) -> None:
+        if self.on_crash is None:
+            return
+        try:
+            self.on_crash(instance_id, self.instances.get(instance_id).get("name", ""), parsed)
+        except Exception:
+            log.exception("Could not announce the crash")
 
     def last(self, instance_id: str) -> dict | None:
         """The newest crash since the last good run, for the Issues panel."""

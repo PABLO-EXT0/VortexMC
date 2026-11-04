@@ -11,6 +11,8 @@ import { initHealth } from './components/health.js';
 import { initAccountMenu } from './components/accountmenu.js';
 import { initShortcuts } from './components/shortcuts.js';
 import { initUpdates } from './components/updates.js';
+import { initNotifications } from './components/notify.js';
+import { openWizard } from './components/wizard/index.js';
 
 // Log UI crashes to the launcher log (never throws).
 const report = (message, stack) => api.report_ui_error(String(message).slice(0, 2000), String(stack ?? '').slice(0, 4000)).catch(() => {});
@@ -45,11 +47,21 @@ async function main() {
   }
   initAccountMenu(document.getElementById('account-menu'));
   initShortcuts(document.getElementById('palette-button'));
+  initNotifications(document.getElementById('notify'));
   // Rendered after boot so hidden tabs never flash. Hidden pages stay reachable by URL.
   const tabs = () => visibleRoutes(ROUTES, store.get().config.ui);
   nav.setRoutes(tabs());
   store.select((s) => tabs().map((r) => r.id).join(), () => nav.setRoutes(tabs()));
   await router.start();
+  // First run (or a setup left half-done) opens over Home. A failed read just means no wizard: nothing is blocked.
+  api.get_onboarding().then((ob) => {
+    if (!ob.show) return;
+    openWizard(ob, { onFinished: (target) => {
+      const before = location.hash;
+      if (target) location.hash = '#' + target;
+      if (location.hash === before) router.reload();
+    } });
+  }, () => {});
 }
 
 main();

@@ -6,6 +6,7 @@ import { mockHealth } from './mock_health.js';
 import { mockPerf } from './mock_perf.js';
 import { mockPlay } from './mock_play.js';
 import { mockApp } from './mock_app.js';
+import { mockHome } from './mock_home.js';
 import { mockCategories, mockInstalled, mockPlan, mockRecord, mockSearch, mockVersions, mockWorlds } from './mock_content.js';
 
 const UI_DEFAULTS = { theme: 'dark', accent: '#7c8cff', colors: {}, nav: 'sidebar', tabs_order: [], tabs_hidden: [],
@@ -92,11 +93,26 @@ const merge = (dst, src) => {
 let mp = null;   // built on first use, after mockApi exists
 let pl = null;
 let ap = null;
+let hm = null;
 const app = () => (ap ??= mockApp({ ok, mockTask, config }));
+const home = () => (hm ??= mockHome({ ok }));
 const play = () => (pl ??= mockPlay({ ok, fail, mockTask, find: findInstance }));
 const packs = () => (mp ??= mockModpacks({ ok, fail, mockTask, api: mockApi, mockMods, find: findInstance }));
 
 export const mockApi = {
+  get_onboarding: () => home().get_onboarding(),
+  set_onboarding_step: (step) => home().set_onboarding_step(step),
+  finish_onboarding: (skipped) => home().finish_onboarding(skipped),
+  restart_onboarding: () => home().restart_onboarding(),
+  get_data_folder: () => home().get_data_folder(),
+  choose_data_folder: () => home().choose_data_folder(),
+  reset_data_folder: () => home().reset_data_folder(),
+  restart_app: () => home().restart_app(),
+  list_notifications: () => home().list_notifications(),
+  mark_notification_read: (id) => home().mark_notification_read(id),
+  mark_all_notifications_read: () => home().mark_all_notifications_read(),
+  dismiss_notification: (id) => home().dismiss_notification(id),
+  clear_notifications: () => home().clear_notifications(),
   get_integrations: () => app().get_integrations(),
   check_for_updates: () => app().check_for_updates(),
   install_update: () => app().install_update(),

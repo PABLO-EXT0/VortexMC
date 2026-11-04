@@ -1,0 +1,38 @@
+/* Home dashboard and the pieces shared with the setup: folder rows, action tiles, status rows. Tokens only. */
+.home-hero-name:hover { color: var(--accent-text); }
+.home-pair { display: grid; grid-template-columns: repeat(auto-fit, minmax(300px, 1fr)); gap: var(--stack-gap); align-items: start; }
+.home-info { display: grid; grid-template-columns: repeat(auto-fit, minmax(260px, 1fr)); gap: var(--stack-gap); align-items: start; }
+.plain-list { margin: 0; padding-left: var(--space-4); display: flex; flex-direction: column; gap: var(--space-2); }
+
+.action-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(220px, 1fr)); gap: var(--stack-gap); }
+.action-tile {
+  position: relative; display: flex; align-items: center; gap: var(--space-3); min-width: 0; padding: var(--space-4);
+  background: var(--surface); border: 1px solid var(--border); border-radius: var(--radius); box-shadow: var(--shadow-1);
+  color: inherit; text-align: left; text-decoration: none; cursor: pointer; font: inherit;
+  transition: transform var(--dur-2) var(--ease-standard);
+}
+.action-tile::before { content: ""; position: absolute; inset: 0; border-radius: inherit; background: var(--text); opacity: 0; pointer-events: none; transition: opacity var(--dur-2) var(--ease-standard); }
+.action-tile:hover::before { opacity: var(--state-hover); }
+.action-tile:hover { transform: translateY(-2px); }
+.action-tile:active { transform: none; }
+.action-tile:active::before { opacity: var(--state-press); }
+.action-text { display: flex; flex-direction: column; gap: var(--space-1); min-width: 0; }
+.action-text .dim { font-size: var(--fs-sm); }
+
+.folder-icon {
+  flex: none; display: grid; place-items: center; width: 40px; height: 40px; border-radius: var(--radius-md);
+  background: var(--accent-soft); color: var(--accent-text);
+}
+.folder-row { display: flex; align-items: center; gap: var(--space-3); min-width: 0; padding: var(--space-3); background: var(--surface-2); border: 1px solid var(--border); border-radius: var(--radius); }
+.folder-text { min-width: 0; display: flex; flex-direction: column; gap: var(--space-1); }
+.folder-path { display: block; overflow-wrap: anywhere; user-select: text; }
+
+.status-list { list-style: none; margin: 0; padding: 0; display: flex; flex-direction: column; gap: var(--space-3); }
+.status-row { display: flex; align-items: center; gap: var(--space-3); }
+.status-icon { flex: none; display: grid; place-items: center; width: 32px; height: 32px; border-radius: 50%; background: var(--accent-soft); color: var(--accent-text); }
+.status-text { flex: 1; min-width: 0; display: flex; flex-direction: column; gap: var(--space-1); }
+.status-name { overflow-wrap: anywhere; font-weight: var(--fw-semibold); }
+.status-task .progress { margin-top: var(--space-1); }
+.home-empty { display: flex; flex-direction: column; align-items: center; gap: var(--space-2); padding: var(--space-5) var(--space-3); text-align: center; }
+.home-empty p { max-width: 280px; }
+.card > .home-empty { margin-top: 0; }

@@ -11,7 +11,10 @@ import threading
 from ..core.context import AppContext
 from ..core.paths import ui_dir
 from . import tray_win
+from .data_folder import DataFolder
 from .game import GameServices
+from .notifications import Notifications
+from .onboarding import Onboarding
 from .presence import Presence
 from .updater import Updater
 from .window_ctl import WindowController
@@ -39,6 +42,12 @@ class AppServices:
         self.presence = Presence(ctx.bus, settings, lambda: ctx.secrets.get("discord_client_id"), self._describe)
         self.updater = Updater(ctx.paths.updates_dir, ctx.bus, busy=game.launcher.any_active)
         self.window = WindowController(ctx.bus, settings, self.tray, self._last_played, self._play)
+        self.notifications = Notifications(ctx.paths.root / "notifications.json", ctx.bus)
+        self.notifications.attach()
+        game.crashes.on_crash = self.notifications.crash
+        game.health.on_repair = self.notifications.repair_suggested
+        self.onboarding = Onboarding(ctx.config, self._has_data)
+        self.data_folder = DataFolder(ctx.paths.root)
         self._timer: threading.Timer | None = None
 
     # --- lifecycle -------------------------------------------------------
@@ -90,6 +99,11 @@ class AppServices:
         return self.ctx.tasks.start("Updating VortexMC", run)
 
     # --- glue ------------------------------------------------------------
+    def _has_data(self) -> bool:
+        """Instances or players from before the setup existed: that person has already set VortexMC up."""
+        found, broken = self.game.instances.list()
+        return bool(found or broken or self.game.accounts.list().get("accounts"))
+
     def _describe(self, instance_id: str) -> dict | None:
         return self.game.instances.get(instance_id)
 

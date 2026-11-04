@@ -10,6 +10,7 @@ import { renderBackground } from './settings/background.js';
 import { javaSection, downloadsSection } from './settings/java.js';
 import { launcherSection } from './settings/launcher.js';
 import { updatesSection } from './settings/updates.js';
+import { setupSection } from './settings/setup.js';
 
 const fail = (e) => toast.error(e.message || String(e));
 
@@ -75,6 +76,8 @@ function about() {
     h('div', { class: 'row' }, h('a', { class: 'btn btn-sm', href: '#/design' }, icon('palette'), 'Design gallery')));
 }
 
-export default async function mount(host) {
-  host.append(...appearance(), launcherSection(), javaSection(), downloadsSection(), await data(), updatesSection(), diagnostics(), about());
+export default async function mount(host, { query = {} } = {}) {
+  host.append(...appearance(), launcherSection(), javaSection(), downloadsSection(), setupSection(), await data(), updatesSection(), diagnostics(), about());
+  // Links from a notification or the Home page ("#/settings?focus=updates") land on that section.
+  if (query.focus) setTimeout(() => document.getElementById(query.focus)?.scrollIntoView({ block: 'start' }), 450);
 }

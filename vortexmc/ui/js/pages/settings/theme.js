@@ -20,12 +20,13 @@ function themeCard({ id, name, swatch, accent, active, onPick }) {
     h('span', { class: 'theme-name' }, name));
 }
 
-function cards(ui, redraw) {
+// presets: false lists only the five base themes (the first-run setup keeps it short).
+export function themeCards(ui, redraw, { presets = true } = {}) {
   const active = activeThemeId(ui);
   const pick = (patch) => () => { commit(patch); redraw(); };
   const list = [
     ...BASES.map((b) => themeCard({ ...b, accent: ui.accent, active: active === b.id, onPick: pick({ theme: b.id, colors: {} }) })),
-    ...PRESETS.map((p) => themeCard({ id: p.id, name: p.name, accent: p.accent, active: active === p.id,
+    ...(presets ? PRESETS : []).map((p) => themeCard({ id: p.id, name: p.name, accent: p.accent, active: active === p.id,
       swatch: { bg: p.colors.bg, surface: p.colors['surface-2'] },
       onPick: pick({ theme: p.theme, accent: p.accent, colors: p.colors }) })),
   ];
@@ -37,7 +38,7 @@ function cards(ui, redraw) {
   return h('div', { class: 'theme-grid' }, list);
 }
 
-function accentControl(ui, redraw) {
+export function accentControl(ui, redraw) {
   const hex = h('input', { class: 'input hex', value: ui.accent, maxlength: 7, spellcheck: 'false', 'aria-label': 'Accent hex code', dataset: { key: 'accent-hex' } });
   const picker = h('input', { class: 'color-input', type: 'color', value: ui.accent, 'aria-label': 'Pick accent color', dataset: { key: 'accent-picker' } });
   picker.addEventListener('input', () => { hex.value = picker.value; preview({ accent: picker.value }); });
@@ -86,7 +87,7 @@ function transfer(ui, redraw) {
 
 export function renderTheme(host, redraw) {
   const ui = currentUi();
-  host.replaceChildren(...[cards(ui, redraw),
+  host.replaceChildren(...[themeCards(ui, redraw),
     field('Accent color', accentControl(ui, redraw)),
     ui.theme.startsWith('glass-')
       ? field('Glass intensity', slider({ name: 'glass', label: 'Glass intensity', min: 0, max: 100, value: ui.glass_intensity, unit: '',

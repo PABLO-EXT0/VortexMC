@@ -1,0 +1,29 @@
+/* First-run setup. It is a wide dialog (surfaces.css), so glass, focus handling and the exit animation come with it. */
+.wizard { width: min(720px, 92vw); }
+.wizard-body { min-height: 320px; }
+.wizard h2:focus { outline: none; }
+.wizard .row .input.hex { width: 12ch; }
+.wizard-step > * + * { margin-top: 0; }
+.wizard-dots { display: flex; align-items: center; gap: var(--space-3); margin: 0; padding: 0 var(--space-3); list-style: none; }
+.wizard-dots li { width: var(--space-2); height: var(--space-2); border-radius: var(--radius-pill); background: var(--border-strong); transition: transform var(--dur-3) var(--ease-out); }
+.wizard-dots .is-past { background: var(--accent-text); }
+.wizard-dots .is-now { background: var(--accent); transform: scaleX(3); }
+.wizard-foot { flex-wrap: nowrap; }
+.wizard-extra { display: flex; align-items: center; gap: var(--space-2); }
+.wizard-points { list-style: none; margin: 0; padding: 0; display: flex; flex-direction: column; gap: var(--space-4); }
+.wizard-point { display: flex; align-items: flex-start; gap: var(--space-3); }
+.wizard-point p { font-size: var(--fs-sm); }
+.wizard-done { align-items: center; text-align: center; }
+
+.choice-grid { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: var(--space-3); }
+.choice { position: relative; display: block; cursor: pointer; }
+.choice input { position: absolute; inset: 0; width: 100%; height: 100%; margin: 0; opacity: 0; cursor: pointer; }
+.choice-card {
+  display: flex; flex-direction: column; align-items: flex-start; gap: var(--space-1); height: 100%; padding: var(--space-4);
+  background: var(--surface-2); border: 1px solid var(--border-strong); border-radius: var(--radius);
+}
+.choice-card .icon { color: var(--accent-text); }
+.choice-card .dim { font-size: var(--fs-sm); }
+.choice:hover .choice-card { background: var(--surface-hover); }
+.choice input:checked + .choice-card { border-color: var(--accent-text); background: var(--accent-soft); }
+.choice input:focus-visible + .choice-card { outline: 2px solid var(--focus-ring); outline-offset: 2px; }

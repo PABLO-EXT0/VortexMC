@@ -1,29 +1,33 @@
 import { api } from '../api.js';
-import { store } from '../store.js';
 import { h } from '../components/dom.js';
-import { instanceCard } from './instances.js';
+import { noticeCard } from '../components/states.js';
 import { loadSummaries } from '../components/health.js';
+import { instanceCard } from './instances.js';
+import { heroCard } from './home/hero.js';
+import { statusCard } from './home/status.js';
+import { horizonCard } from './home/horizon.js';
+import { quickActions } from './home/actions.js';
+import { infoCards } from './home/info.js';
+import { updateBanner } from './home/update.js';
 
-const stat = (label, value) => h('div', { class: 'card stat' }, h('div', { class: 'label' }, label), h('div', { class: 'value' }, value));
+const RECENT = 6;
 
 export default async function mount(host) {
-  const { info } = store.get();
-  const configured = info.configured;
-  const { instances } = await api.list_instances();
-  const recent = instances.slice(0, 3);
-  loadSummaries(recent);
-  host.append(
-    h('section', { class: 'card card-hero' },
-      h('h2', {}, 'Welcome to VortexMC'),
-      h('p', { class: 'dim' }, recent.length ? 'Pick up where you left off.' : 'Create an instance to play your first world.'),
-      h('div', { class: 'row' },
-        h('a', { class: 'btn btn-primary', href: '#/instances' }, 'Instances'),
-        h('a', { class: 'btn', href: '#/settings' }, 'Settings'))),
-    recent.length ? h('div', { class: 'grid' }, recent.map(instanceCard)) : '',
-    h('div', { class: 'grid' },
-      stat('Launcher', `v${info.version}`),
-      stat('Platform', info.platform),
-      stat('Microsoft sign-in', configured.microsoft_client_id ? 'Configured' : 'Not configured'),
-      stat('CurseForge', configured.curseforge_api_key ? 'Configured' : 'Not configured')),
-    ...info.warnings.map((w) => h('div', { class: 'card notice' }, h('p', {}, w))));
+  const { instances, broken } = await api.list_instances();
+  loadSummaries(instances);
+  const status = statusCard(instances);
+  const hero = instances.find((i) => i.last_played) ?? instances[0];
+  const others = instances.filter((i) => i !== hero).slice(0, RECENT);
+  host.append(...[
+    updateBanner(),
+    heroCard(instances),
+    h('div', { class: 'home-pair' }, status.el, horizonCard().el),
+    quickActions(),
+    others.length ? h('section', { class: 'stack', 'aria-label': 'Recent instances' },
+      h('div', { class: 'section-head' }, h('h2', { class: 'section-title' }, 'Recent instances'), h('a', { class: 'btn btn-sm btn-ghost', href: '#/instances' }, 'All instances')),
+      h('div', { class: 'grid' }, others.map(instanceCard))) : null,
+    infoCards(),
+    broken.length ? noticeCard({ title: 'Some instance folders could not be read', body: broken.join(', ') }) : null,
+  ].filter(Boolean));
+  return () => status.stop();
 }

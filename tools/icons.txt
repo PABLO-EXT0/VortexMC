@@ -54,3 +54,9 @@ hard-drive
 cpu
 sparkles
 funnel
+bell
+check-check
+lightbulb
+folder-open
+wrench
+bug

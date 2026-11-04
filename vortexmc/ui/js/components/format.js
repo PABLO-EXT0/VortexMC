@@ -26,3 +26,14 @@ function whenText(seconds) {
   if (diff === 1) return 'Yesterday';
   return d.toLocaleDateString([], { day: 'numeric', month: 'short', year: 'numeric' });
 }
+
+// How long ago, for lists: "just now", "5 min ago", "3 h ago", "2 d ago". Older than a month falls back to the date.
+export function timeAgo(seconds, now = Date.now() / 1000) {
+  if (!seconds) return '';
+  const s = Math.max(0, now - seconds);
+  if (s < 60) return 'just now';
+  if (s < 3600) return `${Math.floor(s / 60)} min ago`;
+  if (s < 86400) return `${Math.floor(s / 3600)} h ago`;
+  if (s < 2592000) return `${Math.floor(s / 86400)} d ago`;
+  return new Date(seconds * 1000).toLocaleDateString([], { day: 'numeric', month: 'short', year: 'numeric' });
+}

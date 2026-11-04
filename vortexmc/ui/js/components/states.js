@@ -6,9 +6,9 @@ export function skeleton() {
     h('div', { class: 'skeleton sk-title' }), h('div', { class: 'skeleton sk-card' }), h('div', { class: 'skeleton sk-card' }));
 }
 
-// iconName: a Lucide name for the round badge above the title. tone: '' or 'danger'.
-export function emptyState({ title, body, action, iconName, tone = '' }) {
-  return h('div', { class: 'card empty' },
+// iconName: a Lucide name for the round badge above the title. tone: '' or 'danger'. flat: no card chrome, for inside a popover.
+export function emptyState({ title, body, action, iconName, tone = '', flat = false }) {
+  return h('div', { class: flat ? 'empty empty-flat' : 'card empty' },
     iconName ? h('div', { class: `empty-icon ${tone}`.trim() }, icon(iconName, 24)) : null,
     h('h2', {}, title), h('p', {}, body), action ?? null);
 }

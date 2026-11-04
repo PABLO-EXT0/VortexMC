@@ -88,5 +88,6 @@ export default async function mount(host, { query }) {
     ...(repair ? [repair.el] : []));
   syncMods();
   await consoleView.start();
+  if (query.focus === 'issues') setTimeout(() => issues.el.isConnected && issues.el.scrollIntoView({ block: 'start' }), 450);   // from a notification
   return () => { consoleView.stop(); mods?.stop(); pack?.stop(); play.forEach((c) => c.stop()); issues?.stop(); repair?.stop(); perf?.stop(); };
 }

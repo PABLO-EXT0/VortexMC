@@ -6,10 +6,8 @@ import sys
 from dataclasses import dataclass
 from pathlib import Path
 
+from .datadir import os_default_dir, read_pointer
 from .errors import FileSystemError
-
-DIR_NAME_WIN_MAC = "VortexMC"
-DIR_NAME_LINUX = "vortexmc"
 
 
 def is_frozen() -> bool:
@@ -17,16 +15,12 @@ def is_frozen() -> bool:
 
 
 def default_data_dir() -> Path:
+    """VORTEXMC_HOME (also what --home sets) wins; then the folder chosen in the app; then the per-OS default."""
     override = os.environ.get("VORTEXMC_HOME")
     if override:
         return Path(override).expanduser().resolve()
-    if sys.platform == "win32":
-        base = os.environ.get("APPDATA") or str(Path.home() / "AppData" / "Roaming")
-        return Path(base) / DIR_NAME_WIN_MAC
-    if sys.platform == "darwin":
-        return Path.home() / "Library" / "Application Support" / DIR_NAME_WIN_MAC
-    base = os.environ.get("XDG_DATA_HOME") or str(Path.home() / ".local" / "share")
-    return Path(base) / DIR_NAME_LINUX
+    base = os_default_dir()
+    return read_pointer(base) or base
 
 
 def package_dir() -> Path:

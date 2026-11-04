@@ -52,6 +52,7 @@ def _hex(x: Any) -> str:
 # Tokens a theme may override. Each key maps to the CSS variable --<key> (see preboot.js).
 COLOR_KEYS = ("bg", "surface", "surface-2", "surface-hover", "border", "text", "text-dim",
               "danger", "success", "warning")
+ONBOARDING_STEPS = ("welcome", "look", "folder", "profile", "instance", "done")
 THEMES = ("dark", "light", "amoled", "glass-dark", "glass-light")
 FONTS = ("system", "native", "humanist", "geometric", "rounded", "serif", "mono")
 LOCKED_TABS = ("settings",)  # always reachable, or a user could hide the way back
@@ -101,6 +102,7 @@ DEFAULTS: dict[str, Any] = {
                  "discord_rpc": False, "discord_detail": "minimal"},
     "downloads": {"max_parallel": 8},
     "window": {"width": 1180, "height": 760},
+    "onboarding": {"state": "new", "step": "welcome", "skipped": False},
 }
 
 SCHEMA: dict[str, Any] = {
@@ -114,6 +116,8 @@ SCHEMA: dict[str, Any] = {
                  "discord_rpc": _bool, "discord_detail": _enum("minimal", "full")},
     "downloads": {"max_parallel": _int(1, 32)},
     "window": {"width": _int(900, 10000), "height": _int(600, 10000)},
+    "onboarding": {"state": _enum("new", "running", "done"), "step": _enum(*ONBOARDING_STEPS),
+                   "skipped": _bool},
 }
 
 
