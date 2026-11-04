@@ -1,6 +1,8 @@
-// The 3D player: skinview3d (vendored, MIT) loaded only after first paint. Idle animation, head follows the cursor,
-// drag to turn. Rendering is capped (60 fps while you interact, 20 when idle), pauses when nobody looks, and the
-// WebGL context is released on dispose. Anything that goes wrong throws, and the caller shows the flat picture.
+// The 3D player: skinview3d (vendored, MIT) loaded only after first paint. Rendered at the element's real size and
+// supersampled (sharp on any screen), lit with a key light and an accent rim light, idle "breathing", the head turns
+// toward the cursor anywhere in the window, drag to turn. Frame rate is capped (60 while you interact, 20 idle), it
+// rests (no rendering) after 12 s untouched, pauses when nobody looks, survives a lost WebGL context, and releases the
+// context on dispose. Anything that goes wrong throws or calls onLost, and the caller shows the flat picture.
 let loading = null;
 
 export function loadLibrary() {
@@ -28,28 +30,111 @@ const FAST_MS = 1000 / 60;
 const IDLE_MS = 50;
 const BUSY_FOR_MS = 3000;
 const REST_AFTER_MS = 12000;   // nobody touched it: hold the pose and stop rendering until the cursor comes back
+const HEAD_YAW = 1.0;          // radians the head may turn left/right of the body
+const HEAD_PITCH = 0.55;
+const BODY_SHARE = 0.22;       // part of the turn the figure follows, so it reads as "looking", not a spinning head
 
-export async function createModel({ canvas, width, height, skin, variant, startYaw = -0.5 }) {
+// Rendered pixels per CSS pixel by quality tier. high: at least 1.5 (smooth edges on 1x screens), at most 2.5 (cost
+// on 4K/HiDPI); normal: the screen's own density; low: 1. A software renderer starts at normal; slow frames step down.
+export const TIERS = ['high', 'normal', 'low'];
+export const renderScale = (dpr = 1, tier = 'high') => {
+  const d = dpr || 1;
+  if (tier === 'low') return 1;
+  if (tier === 'normal') return Math.min(2, d);
+  return Math.min(2.5, Math.max(1.5, d));
+};
+// Is anything actually on the canvas? Reads one pixel column through the middle of the figure right after a frame
+// (the drawing buffer is only valid then). A context that "works" but paints nothing (some webview/GPU combinations)
+// is caught here, so the flat picture can stay on screen instead of an empty box.
+function paintedColumn(renderer) {
+  try {
+    const gl = renderer.getContext();
+    const w = gl.drawingBufferWidth; const h = gl.drawingBufferHeight;
+    if (w < 4 || h < 4) return true;
+    const buf = new Uint8Array(4 * h);
+    for (const x of [Math.floor(w * 0.5), Math.floor(w * 0.42), Math.floor(w * 0.58)]) {
+      gl.readPixels(x, 0, 1, h, gl.RGBA, gl.UNSIGNED_BYTE, buf);
+      for (let i = 3; i < buf.length; i += 4) if (buf[i] > 24) return true;
+    }
+    return false;
+  } catch { return true; }      // cannot read it: assume fine, the other safety nets still apply
+}
+
+export function describeRenderer(renderer) {
+  try {
+    const gl = renderer.getContext();
+    const info = gl.getExtension('WEBGL_debug_renderer_info');
+    return `${info ? gl.getParameter(info.UNMASKED_RENDERER_WEBGL) : gl.getParameter(gl.RENDERER)} ${gl.drawingBufferWidth}x${gl.drawingBufferHeight}`;
+  } catch { return 'unknown renderer'; }
+}
+
+const SLOW_MS = 14;             // a frame that takes longer than this, on average, costs too much: step down a tier
+const SAMPLE = 12;
+
+function softwareRenderer(renderer) {
+  try {
+    const gl = renderer.getContext();
+    const info = gl.getExtension('WEBGL_debug_renderer_info');
+    const name = String(info ? gl.getParameter(info.UNMASKED_RENDERER_WEBGL) : gl.getParameter(gl.RENDERER));
+    return /swiftshader|llvmpipe|software|basic render/i.test(name);
+  } catch { return false; }
+}
+
+const hexToInt = (hex) => (/^#[0-9a-f]{6}$/i.test(hex ?? '') ? parseInt(hex.slice(1), 16) : null);
+
+export async function createModel({ canvas, width, height, skin, variant, accent, startYaw = -0.45, zoom = 0.9, onLost, onQuality, onPainted, onBlank }) {
   const sv = await loadLibrary();
   const viewer = new sv.SkinViewer({
-    canvas, width, height, renderPaused: true, fov: 36, zoom: 0.95,
-    pixelRatio: Math.min(window.devicePixelRatio || 1, 2),
+    canvas, width, height, renderPaused: true, fov: 30, zoom,
+    pixelRatio: renderScale(window.devicePixelRatio, 'normal'),
   });
+  let tier = softwareRenderer(viewer.renderer) ? 'normal' : 'high';
+  const applyTier = () => { viewer.pixelRatio = renderScale(window.devicePixelRatio, tier); onQuality?.(tier); };
+  applyTier();
+  let slowSum = 0; let slowN = 0;
+  const measure = (ms) => {                              // adaptive quality: never cost more than the machine can give
+    slowSum += ms; slowN += 1;
+    if (slowN < SAMPLE) return;
+    const avg = slowSum / slowN; slowSum = 0; slowN = 0;
+    const i = TIERS.indexOf(tier);
+    if (avg > SLOW_MS && i < TIERS.length - 1) { tier = TIERS[i + 1]; applyTier(); }
+  };
   await viewer.loadSkin(skin, { model: variant === 'slim' ? 'slim' : 'default' });
   viewer.controls.enableZoom = false;
   viewer.controls.enablePan = false;
-  viewer.controls.minPolarAngle = Math.PI * 0.4;     // turn left and right freely, tilt only a little
-  viewer.controls.maxPolarAngle = Math.PI * 0.6;
+  viewer.controls.enableDamping = true;
+  viewer.controls.dampingFactor = 0.12;
+  viewer.controls.minPolarAngle = Math.PI * 0.42;     // turn left and right freely, tilt only a little
+  viewer.controls.maxPolarAngle = Math.PI * 0.58;
   viewer.playerWrapper.rotation.y = startYaw;
 
-  const look = { x: 0, y: 0, tx: 0, ty: 0 };
+  // Light: softer ambient, a warm-neutral key from the upper left, a rim in the scene accent from behind.
+  const Point = viewer.cameraLight.constructor;
+  viewer.globalLight.intensity = 1.55;
+  viewer.cameraLight.intensity = 0;
+  const key = new Point(0xffffff, 2.1, 0, 0);
+  key.position.set(-30, 42, 48);
+  const rim = new Point(hexToInt(accent) ?? 0xffffff, 1.5, 0, 0);
+  rim.position.set(26, 22, -46);
+  viewer.scene.add(key, rim);
+
+  // Head look. Targets are angles in camera space (where the cursor is on screen), turned into model space each frame
+  // so the head keeps looking at you after the figure was dragged around.
+  const look = { yaw: 0, pitch: 0, tyaw: 0, tpitch: 0 };
   const idle = new sv.IdleAnimation();
   idle.addAnimation((player) => {
-    look.x += (look.tx - look.x) * 0.12;
-    look.y += (look.ty - look.y) * 0.12;
-    player.skin.head.rotation.y = look.x;
-    player.skin.head.rotation.x = look.y;
+    const cam = viewer.camera.position;
+    const camYaw = Math.atan2(cam.x, cam.z);
+    const wrapYaw = viewer.playerWrapper.rotation.y;
+    const want = camYaw + look.tyaw - wrapYaw;          // where the head should point, relative to the model
+    look.yaw += (want - look.yaw) * 0.14;
+    look.pitch += (look.tpitch - look.pitch) * 0.14;
+    const body = Math.max(-0.5, Math.min(0.5, look.yaw * BODY_SHARE));
+    player.rotation.y = body;                            // the whole figure turns a little, the head does the rest
+    player.skin.head.rotation.y = Math.max(-HEAD_YAW, Math.min(HEAD_YAW, look.yaw - body));
+    player.skin.head.rotation.x = Math.max(-HEAD_PITCH, Math.min(HEAD_PITCH, look.pitch));
   });
+  idle.speed = 0.8;
   viewer.animation = idle;
 
   let busyUntil = 0;
@@ -57,31 +142,54 @@ export async function createModel({ canvas, width, height, skin, variant, startY
   let lastTouch = performance.now();
   let resting = false;
   let looping = true;
+  let lost = false;
+  let checks = 1; let blankFrames = 0; let painted = false;
   const draw = viewer.draw.bind(viewer);
   viewer.draw = () => {                                  // frame cap: skipped frames only re-arm the next one
+    if (lost || viewer.disposed) { looping = false; return; }
     const now = performance.now();
-    if (resting) { looping = false; return; }            // no re-arm: zero cost until wake()
+    if (resting) { looping = false; viewer.animationID = null; return; }   // no re-arm: zero cost until wake()
     looping = true;
     if (now - last < (now < busyUntil ? FAST_MS : IDLE_MS) - 1) { viewer.animationID = requestAnimationFrame(() => viewer.draw()); return; }
     last = now;
-    draw();
+    try { draw(); } catch (e) { looping = false; lost = true; onLost?.(e); return; }
+    measure(performance.now() - now);
+    if (checks > 0) {                                    // the first frames after (re)start prove the canvas really shows the figure
+      if (paintedColumn(viewer.renderer)) { checks = 0; blankFrames = 0; if (!painted) { painted = true; onPainted?.(); } }
+      else if (++blankFrames >= 6) { checks = 0; lost = true; looping = false; onBlank?.(describeRenderer(viewer.renderer)); return; }
+    }
     if (now > busyUntil && now - lastTouch > REST_AFTER_MS) resting = true;   // this frame is the held pose
   };
   const wake = (ms = BUSY_FOR_MS) => {
+    if (lost || viewer.disposed) return;
     const now = performance.now();
-    busyUntil = now + ms; lastTouch = now; resting = false;
-    if (!looping && !viewer.disposed && !viewer.renderPaused) { looping = true; viewer.draw(); }
+    busyUntil = Math.max(busyUntil, now + ms); lastTouch = now; resting = false;
+    if (!looping && !viewer.renderPaused) { looping = true; viewer.animationID = null; viewer.draw(); }
   };
-  viewer.render();
+  const onCtxLost = (e) => { e.preventDefault(); lost = true; looping = false; onLost?.(new Error('WebGL context lost')); };
+  canvas.addEventListener('webglcontextlost', onCtxLost);
+  try { viewer.render(); } catch (e) { canvas.removeEventListener('webglcontextlost', onCtxLost); viewer.dispose(); throw e; }
+
   return {
     viewer,
-    /** nx, ny in -1..1: where the cursor is relative to the figure. */
-    lookAt(nx, ny) { look.tx = Math.max(-1, Math.min(1, nx)) * 0.7; look.ty = Math.max(-1, Math.min(1, ny)) * 0.35; wake(); },
+    get tier() { return tier; },
+    get lost() { return lost || viewer.renderer.getContext().isContextLost(); },
+    /** yaw, pitch in radians: the direction of the cursor seen from the figure's eyes. */
+    lookAt(yaw, pitch) { look.tyaw = yaw; look.tpitch = pitch; wake(); },
     poke() { wake(); },
     turn(radians) { viewer.playerWrapper.rotation.y += radians; wake(); },
-    setActive(active) { if (viewer.disposed) return; viewer.renderPaused = !active; if (active) wake(); },
+    /** Swap the picture (skin page preview) without a new WebGL context. */
+    async setSkin(image, kind) { if (lost || viewer.disposed) return; await viewer.loadSkin(image, { model: kind === 'slim' ? 'slim' : 'default' }); wake(); },
+    resize(w, h) { if (lost || viewer.disposed || w < 2 || h < 2) return; checks = 1; viewer.setSize(w, h); viewer.pixelRatio = renderScale(window.devicePixelRatio, tier); try { viewer.render(); } catch { /* lost: onLost handles it */ } wake(600); },
+    /** Paused while hidden; on return always draws one fresh frame (a hidden webview may drop the picture). */
+    setActive(active) {
+      if (viewer.disposed || lost) return;
+      viewer.renderPaused = !active;
+      if (active) { checks = 1; blankFrames = 0; try { viewer.render(); } catch { /* handled by onLost */ } wake(); }
+    },
     dispose() {
-      try { viewer.renderPaused = true; viewer.renderer?.forceContextLoss?.(); viewer.dispose(); } catch { /* already gone */ }
+      canvas.removeEventListener('webglcontextlost', onCtxLost);
+      try { viewer.renderPaused = true; viewer.dispose(); viewer.renderer?.forceContextLoss?.(); } catch { /* already gone */ }
     },
   };
 }

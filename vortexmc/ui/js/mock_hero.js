@@ -60,3 +60,28 @@ export function seedData() {
     ],
   };
 }
+
+// Custom skins of offline profiles, kept in memory (the real app keeps them in skins_local/). Same checks as the backend.
+export function mockLocalSkins({ ok, fail, account, publish }) {
+  const saved = new Map();   // id -> base64 png
+  const profile = (a) => ok({ name: a.name, skin: saved.get(a.id) ?? null, variant: saved.has(a.id) ? (a.variant ?? 'classic') : 'classic', capes: [], stale: false, local: true });
+  const pngSize = (b64) => { try { const s = atob(b64.slice(0, 44)); return s.startsWith('\x89PNG') && s.slice(12, 16) === 'IHDR' ? [16, 20].map((o) => [...s.slice(o, o + 4)].reduce((n, c) => n * 256 + c.charCodeAt(0), 0)) : null; } catch { return null; } };
+  return {
+    head: (id) => ok(saved.has(id) ? { data: saved.get(id), variant: account(id).variant ?? 'classic' } : null),
+    profile: (id) => profile(account(id)),
+    upload(id, data, variant) {
+      const size = pngSize(String(data));
+      if (!size) return fail('validation', 'A skin must be a PNG image');
+      if (size[0] !== 64 || (size[1] !== 64 && size[1] !== 32)) return fail('validation', `A skin must be 64x64 or 64x32 pixels; this one is ${size[0]}x${size[1]}`);
+      const a = account(id);
+      saved.set(id, data); a.variant = variant; a.skin_url = `local:${Date.now()}`;
+      publish();
+      return profile(a);
+    },
+    setVariant(id, variant) {
+      if (!saved.has(id)) return fail('validation', 'Choose a skin first');
+      account(id).variant = variant; publish(); return profile(account(id));
+    },
+    reset(id) { const a = account(id); saved.delete(id); a.skin_url = null; a.variant = 'classic'; publish(); return profile(a); },
+  };
+}

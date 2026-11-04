@@ -30,7 +30,7 @@ function row(a, active) {
     h('div', { class: 'row' },
       a.needs_login ? h('button', { class: 'btn btn-sm btn-primary', type: 'button', onclick: signIn }, 'Sign in again') : null,
       active ? null : h('button', { class: 'btn btn-sm', type: 'button', onclick: () => api.set_active_account(a.id).then(apply).catch(fail) }, 'Use'),
-      a.type === 'microsoft' ? h('a', { class: 'btn btn-sm', href: `#/skin?id=${encodeURIComponent(a.id)}` }, 'Skin') : null,
+      a.type === 'microsoft' || a.type === 'offline' ? h('a', { class: 'btn btn-sm', href: `#/skin?id=${encodeURIComponent(a.id)}` }, 'Skin') : null,
       h('button', { class: 'btn btn-sm btn-ghost', type: 'button', 'aria-label': `Remove ${a.name}`, onclick: remove }, 'Remove')));
 }
 

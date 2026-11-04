@@ -60,6 +60,7 @@ Use the classes and builders above, tokens for every value, an icon from the spr
 ## Home hero (M16a)
 - Hero context is always dark: `.scene` re-points `--text/--surface/--border` to `--scene-*` tokens, so text works over any picture (scrim keeps ink-dim >= 4.5:1 on a white picture). Accent is scoped with `.accent-scope` + element `--accent`; only transform/opacity animate. Parallax layers sit in `.scene-picwrap` so the launch zoom does not fight them.
 - Everything is switched by `heroPrefs()`; Lite sets `--motion-scale` .5 (never overrides reduced motion) and hides hero layers. Splash, ring and hero entry use motion tokens; reduced motion = instant.
+- Player figure: halo (`--scene-glow`) behind, contact shadow (`--scene-shade-1`) under the feet, name tag pill with a pencil link to the Skin page. The flat figure is the same picture, never an empty box.
 - Per-instance mood: `.mood` (accent wash + top edge) on instance cards and the instance header.
 
 ## Known gaps

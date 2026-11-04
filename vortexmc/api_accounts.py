@@ -26,7 +26,9 @@ class AccountsApi:
 
     @bridge
     def remove_account(self, account_id):
-        return self._game.sessions.remove(_id(account_id))
+        view = self._game.sessions.remove(_id(account_id))
+        self._game.skins.forget(account_id)
+        return view
 
     @bridge
     def set_active_account(self, account_id):

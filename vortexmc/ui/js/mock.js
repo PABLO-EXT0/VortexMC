@@ -7,7 +7,7 @@ import { mockPerf } from './mock_perf.js';
 import { mockPlay } from './mock_play.js';
 import { mockApp } from './mock_app.js';
 import { mockHome } from './mock_home.js';
-import { mockHero, seedData } from './mock_hero.js';
+import { mockHero, mockLocalSkins, seedData } from './mock_hero.js';
 import { mockCategories, mockInstalled, mockPlan, mockRecord, mockSearch, mockVersions, mockWorlds } from './mock_content.js';
 
 const UI_DEFAULTS = { theme: 'dark', accent: '#7c8cff', colors: {}, nav: 'sidebar', tabs_order: [], tabs_hidden: [],
@@ -107,6 +107,11 @@ const app = () => (ap ??= mockApp({ ok, mockTask, config }));
 const home = () => (hm ??= mockHome({ ok }));
 let hr = null;
 const hero = () => (hr ??= mockHero({ ok, fail, findInstance, setGame, consoleLine }));
+let ls = null;
+const localSkins = () => (ls ??= mockLocalSkins({ ok, fail, account: (id) => accounts.accounts.find((a) => a.id === id), publish: () => publishAccounts() }));
+const msVariant = (id, variant) => { accounts.accounts.find((a) => a.id === id).variant = variant; return mockApi.get_skin_profile(id); };
+const msReset = (id) => { skinData = null; return mockApi.get_skin_profile(id); };
+const isOffline = (id) => accounts.accounts.find((a) => a.id === id)?.type === 'offline';
 const play = () => (pl ??= mockPlay({ ok, fail, mockTask, find: findInstance }));
 const packs = () => (mp ??= mockModpacks({ ok, fail, mockTask, api: mockApi, mockMods, find: findInstance }));
 
@@ -299,15 +304,16 @@ export const mockApi = {
     return ok({ task_id, user_code: 'MOCK-CODE', verification_uri: 'https://www.microsoft.com/link', expires_in: 900 });
   },
   open_microsoft_login: () => ok(true),
-  get_account_skin: async (id) => (accounts.accounts.find((a) => a.id === id)?.skin_url ? ok({ data: await mockSkin(), variant: 'classic' }) : ok(null)),
+  get_account_skin: async (id) => (isOffline(id) ? localSkins().head(id) : accounts.accounts.find((a) => a.id === id)?.skin_url ? ok({ data: await mockSkin(), variant: 'classic' }) : ok(null)),
   get_skin_profile: async (id) => {
+    if (isOffline(id)) return localSkins().profile(id);
     const a = accounts.accounts.find((x) => x.id === id);
     if (a?.type !== 'microsoft') return fail('validation', 'Skins need a Microsoft account');
     return ok({ name: a.name, skin: await mockSkin(), variant: a.variant, capes: structuredClone(capes), stale: false });
   },
-  upload_skin: (id, data, variant) => { skinData = data; return mockApi.set_skin_variant(id, variant); },
-  set_skin_variant: (id, variant) => { accounts.accounts.find((a) => a.id === id).variant = variant; return mockApi.get_skin_profile(id); },
-  reset_skin: (id) => { skinData = null; return mockApi.get_skin_profile(id); },
+  upload_skin: (id, data, variant) => (isOffline(id) ? localSkins().upload(id, data, variant) : (skinData = data, mockApi.set_skin_variant(id, variant))),
+  set_skin_variant: (id, variant) => (isOffline(id) ? localSkins().setVariant(id, variant) : msVariant(id, variant)),
+  reset_skin: (id) => (isOffline(id) ? localSkins().reset(id) : msReset(id)),
   set_cape: (id, capeId) => { for (const c of capes) c.active = c.id === capeId; return mockApi.get_skin_profile(id); },
   list_java: () => ok(structuredClone(java)),
   install_java: (major) => mockApi.start_demo_task(2).then((r) => { r.data.name = `Installing Java ${major}`; return r; }),

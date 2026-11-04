@@ -25,3 +25,11 @@
 .sv-box { position: absolute; left: 0; top: 0; width: 0; height: 0; transform-style: preserve-3d; }
 .sv-face { position: absolute; left: 0; top: 0; image-rendering: pixelated; backface-visibility: hidden; }
 .cape-thumb { width: 20px; height: 32px; image-rendering: pixelated; border-radius: 2px; background: var(--border); }
+
+/* Skin page: the 3D preview fills its card; dropping a file highlights it. */
+.skin-stage { position: relative; padding: 0; overflow: hidden; background: radial-gradient(closest-side, var(--accent-soft), transparent) var(--surface); }
+.skin-stage.is-drop { box-shadow: inset 0 0 0 2px var(--accent); }
+.skin-preview { position: relative; width: 100%; height: clamp(340px, 52vh, 520px); outline: none; display: grid; place-items: center; }
+.skin-preview:focus-visible { box-shadow: inset 0 0 0 2px var(--accent); }
+.skin-preview-gl { width: 100%; height: 100%; display: block; cursor: grab; }
+.skin-preview-gl:active { cursor: grabbing; }

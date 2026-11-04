@@ -131,3 +131,86 @@ def test_settings_toggles_persist_and_lite_disables_the_rest(browser, base):
         assert label in text, label
     page.context.close()
     assert problems == []
+
+
+def stage_png(page):
+    return page.locator(".scene-figure").screenshot()
+
+
+def test_model_is_sharp_and_follows_the_cursor_anywhere_in_the_window(browser, base):
+    page, problems = open_home(browser, base)
+    page.wait_for_selector(".scene-stage[data-render=model]", timeout=6000)
+    w, css, tier = page.evaluate("[document.querySelector('.scene-gl').width, document.querySelector('.scene-gl').getBoundingClientRect().width,"
+                                 " document.querySelector('.scene-stage').dataset.quality]")
+    assert tier in ("high", "normal", "low")
+    assert w >= css * (1.45 if tier == "high" else 0.99)               # rendered at its real size (or more), never stretched up
+    page.mouse.move(20, 880)                                            # bottom of the sidebar: far outside the hero
+    page.wait_for_timeout(900)
+    a = stage_png(page)
+    page.mouse.move(1090, 20)                                           # top-right corner of the window
+    page.wait_for_timeout(900)
+    assert stage_png(page) != a
+    page.context.close()
+    assert problems == []
+
+
+def test_lost_webgl_context_never_leaves_an_empty_stage(browser, base):
+    page, problems = open_home(browser, base)
+    page.wait_for_selector(".scene-stage[data-render=model] .scene-gl-host.is-in", timeout=6000)
+    page.evaluate("(()=>{const c=document.querySelector('.scene-gl');(c.getContext('webgl2')||c.getContext('webgl')).getExtension('WEBGL_lose_context').loseContext()})()")
+    page.wait_for_timeout(100)
+    assert page.evaluate("!document.querySelector('.scene-flat-host').classList.contains('is-behind')")   # flat picture back at once
+    page.wait_for_selector(".scene-gl-host.is-in", timeout=5000)                                        # then rebuilt
+    assert page.get_attribute(".scene-stage", "data-render") == "model"
+    page.context.close()
+    assert problems == []
+
+
+def test_model_comes_back_after_switching_pages(browser, base):
+    page, problems = open_home(browser, base)
+    page.wait_for_selector(".scene-gl-host.is-in", timeout=6000)
+    for route in ("#/instances", "#/settings", "#/accounts"):
+        page.evaluate(f"location.hash='{route}'")
+        page.wait_for_timeout(700)
+        page.evaluate("location.hash='#/'")
+        page.wait_for_selector(".scene-gl-host.is-in", timeout=6000)
+    assert page.locator(".scene-gl").count() == 1
+    page.context.close()
+    assert problems == []
+
+
+def test_custom_skin_for_an_offline_profile_shows_on_home(browser, base, tmp_path):
+    from tests.test_local_skins import png
+    skin = tmp_path / "skin.png"
+    skin.write_bytes(png())
+    page, problems = open_home(browser, base)
+    assert page.get_attribute(".scene-stage", "data-skin") == "default"
+    page.locator(".scene-tag-edit").click()
+    page.wait_for_selector(".skin-preview", timeout=6000)
+    page.locator("input[type=file]").set_input_files(str(skin))
+    page.get_by_role("button", name="Apply").click()
+    page.wait_for_timeout(600)
+    page.evaluate("location.hash='#/'")
+    page.wait_for_selector(".scene-stage[data-skin=custom]", timeout=6000)
+    page.context.close()
+    assert problems == []
+
+
+def test_a_canvas_that_draws_nothing_leaves_the_flat_figure_visible(browser, base):
+    init = ("for (const P of [WebGLRenderingContext, WebGL2RenderingContext]) { const r = P.prototype.readPixels;"
+            "P.prototype.readPixels = function(...a){ r.apply(this, a); const b = a[6]; if (b && b.fill) b.fill(0); }; }")
+    page, problems = open_home(browser, base, init=init)
+    page.wait_for_selector(".scene-stage[data-render=flat]", timeout=9000)
+    assert page.evaluate("!document.querySelector('.scene-flat-host').classList.contains('is-behind')")
+    assert page.locator(".scene-flat").is_visible()
+    page.context.close()
+    assert problems == []
+
+
+def test_flat_figure_is_visible_until_the_model_has_painted(browser, base):
+    page, problems = open_home(browser, base)
+    page.wait_for_selector(".scene-stage[data-render=model]", timeout=6000)
+    page.wait_for_selector(".scene-gl-host.is-in", timeout=6000)
+    assert page.evaluate("document.querySelector('.scene-flat-host').classList.contains('is-behind')")
+    page.context.close()
+    assert problems == []

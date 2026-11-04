@@ -56,7 +56,7 @@
 .scene[data-phase="running"] .scene-dim { opacity: 0.16; }
 
 .scene-body {
-  position: relative; z-index: 1; display: grid; grid-template-columns: minmax(0, 1fr) clamp(150px, 26%, 260px);
+  position: relative; z-index: 1; display: grid; grid-template-columns: minmax(0, 1fr) clamp(190px, 30%, 330px);
   align-items: end; gap: var(--space-4); padding: var(--space-6);
 }
 .scene[data-skin="off"] .scene-body { grid-template-columns: minmax(0, 1fr); }
@@ -68,20 +68,42 @@
 .scene-actions { display: flex; flex-wrap: wrap; align-items: center; gap: var(--space-3); }
 
 .scene-stage {
-  position: relative; align-self: stretch; min-height: 280px; display: flex; flex-direction: column; align-items: center;
-  justify-content: flex-end; gap: var(--space-2); touch-action: pan-y;
+  position: relative; align-self: stretch; min-height: 340px; display: flex; flex-direction: column; align-items: center;
+  gap: var(--space-2); touch-action: pan-y;
 }
-.scene-flat-host, .scene-gl-host { position: absolute; inset: 0 0 var(--space-6) 0; display: grid; place-items: end center; transition: opacity var(--dur-3) var(--ease-standard); }
+/* The figure fills the column; a soft accent halo behind it and a contact shadow under the feet ground it in the scene. */
+.scene-figure { position: relative; flex: 1; width: 100%; min-height: 0; outline: none; border-radius: var(--radius-lg); }
+.scene-figure:focus-visible { box-shadow: 0 0 0 2px var(--accent); }
+.scene-figure::before {
+  content: ""; position: absolute; inset: 8% 6% 14%; border-radius: var(--radius-pill); pointer-events: none;
+  background: radial-gradient(closest-side, var(--scene-glow), transparent); opacity: 0.55;
+}
+.scene-ground {
+  position: absolute; left: 22%; right: 22%; bottom: 3%; height: 7%; border-radius: var(--radius-pill); pointer-events: none;
+  background: radial-gradient(closest-side, var(--scene-shade-1), transparent);
+}
+.scene-flat-host, .scene-gl-host { position: absolute; inset: 0; display: grid; place-items: end center; transition: opacity var(--dur-3) var(--ease-standard); }
 .scene-gl-host { opacity: 0; }
 .scene-gl-host.is-in { opacity: 1; }
 .scene-flat-host.is-behind { opacity: 0; }
 .scene-gl { width: 100%; height: 100%; display: block; cursor: grab; }
 .scene-gl:active { cursor: grabbing; }
-.scene-flat { height: 100%; max-height: 300px; aspect-ratio: 1 / 2; image-rendering: pixelated; filter: drop-shadow(0 var(--space-2) var(--space-3) var(--scene-base)); }
+.scene-flat { height: 88%; max-height: 360px; aspect-ratio: 1 / 2; margin-bottom: 5%; image-rendering: pixelated; filter: drop-shadow(0 var(--space-2) var(--space-3) var(--scene-base)); }
 .scene-tag {
-  position: relative; z-index: 1; max-width: 100%; padding: var(--space-1) var(--space-3); overflow: hidden; text-overflow: ellipsis; white-space: nowrap;
+  position: relative; z-index: 1; display: inline-flex; align-items: center; gap: var(--space-1); max-width: 100%;
+  padding: var(--space-1) var(--space-1) var(--space-1) var(--space-3);
   border: 1px solid var(--scene-border); border-radius: var(--radius-pill); background: var(--scene-surface); font-size: var(--fs-sm); font-weight: var(--fw-medium);
 }
+.scene-tag:not(:has(.scene-tag-edit)) { padding-right: var(--space-3); }
+.scene-tag-name { min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.scene-tag-edit {
+  position: relative; flex: none; display: grid; place-items: center; width: 24px; height: 24px; border-radius: var(--radius-pill);
+  color: var(--scene-ink-dim); text-decoration: none;
+}
+.scene-tag-edit::before { content: ""; position: absolute; inset: 0; border-radius: inherit; background: var(--text); opacity: 0; transition: opacity var(--dur-2) var(--ease-standard); }
+.scene-tag-edit:hover::before { opacity: var(--state-hover); }
+.scene-tag-edit:focus-visible { outline: 2px solid var(--accent); outline-offset: 1px; }
+.scene-tag-edit .icon { width: 14px; height: 14px; }
 
 .quick-row { display: grid; grid-template-columns: repeat(auto-fit, minmax(150px, 1fr)); gap: var(--space-2); margin-top: var(--space-2); }
 .quick-tile {

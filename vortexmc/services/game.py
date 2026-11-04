@@ -7,6 +7,7 @@ from ..core.context import AppContext
 from .accounts import Accounts
 from .content import Content
 from .home_servers import HomeServers
+from .local_skins import LocalSkins, SkinRouter
 from .quickplay import QuickPlay
 from .backups import Backups
 from .crash import Crashes
@@ -50,6 +51,8 @@ class GameServices:
             self.sessions, self.skins = _microsoft(ctx, self.accounts)
         else:  # no Microsoft module is even imported
             self.sessions, self.skins = OfflineSessions(self.accounts, ctx.bus), OfflineSkins()
+        # Offline profiles can show a custom skin in VortexMC; Microsoft ones keep their own service.
+        self.skins = SkinRouter(self.accounts, LocalSkins(ctx.paths.root / "skins_local", self.accounts, lambda: self.sessions.publish()), self.skins)
         self.horizon = Horizon(ctx.paths, self.downloader, self.mojang, self.java)
         self.horizon_server = HorizonServer(self.horizon.root / "server", self.horizon)
         self.launcher = Launcher(ctx.bus, ctx.tasks, self.instances, self.accounts, self.mojang, self.java, self.horizon,
