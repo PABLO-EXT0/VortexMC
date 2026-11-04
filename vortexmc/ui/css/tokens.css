@@ -1,55 +1,102 @@
-/* Design tokens. Themes are token overrides (see themes/). Dark is the default. */
+/* Design tokens: the only place raw values live (with motion.css and themes/). Themes override
+   colors; everything else is shared. Dark is the default. See docs/DESIGN.md. */
 :root {
-  --font-sans: "Segoe UI Variable", "Segoe UI", system-ui, -apple-system, "Inter", "Helvetica Neue", Arial, sans-serif;
+  /* Type. Inter ships with the app; the rest of the stack is the fallback while it loads. */
+  --font-sans: "Inter Variable", "Segoe UI Variable", "Segoe UI", system-ui, -apple-system, "Helvetica Neue", Arial, sans-serif;
   --font-mono: ui-monospace, "Cascadia Mono", "SF Mono", Menlo, Consolas, monospace;
-
   --fs-xs: 12px;
   --fs-sm: 13px;
   --fs-md: 14px;
-  --fs-lg: 17px;
-  --fs-xl: 22px;
+  --fs-lg: 16px;
+  --fs-xl: 20px;
+  --fs-2xl: 28px;
+  --fs-3xl: 40px;
+  --fw-regular: 400;
+  --fw-medium: 500;
+  --fw-semibold: 600;
+  --lh-tight: 1.25;
+  --lh-base: 1.5;
 
+  /* Spacing, 4px base */
   --space-1: 4px;
   --space-2: 8px;
   --space-3: 12px;
   --space-4: 16px;
   --space-5: 24px;
   --space-6: 32px;
+  --space-7: 48px;
 
-  --radius: 12px; /* user setting; the others follow it */
+  /* Radius. --radius is the user's corner-radius setting; the others follow it. */
+  --radius: 12px;
   --radius-sm: calc(var(--radius) * 0.66);
+  --radius-md: var(--radius);
   --radius-lg: calc(var(--radius) * 1.5);
+  --radius-pill: 999px;
 
+  /* Accent: one ramp generated from --accent (50 lightest, 900 darkest) plus roles. */
   --accent: #7c8cff;
   --accent-contrast: #0b0d14;
+  --accent-50: color-mix(in srgb, var(--accent) 8%, white);
+  --accent-100: color-mix(in srgb, var(--accent) 18%, white);
+  --accent-200: color-mix(in srgb, var(--accent) 34%, white);
+  --accent-300: color-mix(in srgb, var(--accent) 54%, white);
+  --accent-400: color-mix(in srgb, var(--accent) 78%, white);
+  --accent-500: var(--accent);
+  --accent-600: color-mix(in srgb, var(--accent) 84%, black);
+  --accent-700: color-mix(in srgb, var(--accent) 68%, black);
+  --accent-800: color-mix(in srgb, var(--accent) 50%, black);
+  --accent-900: color-mix(in srgb, var(--accent) 32%, black);
   --accent-soft: color-mix(in srgb, var(--accent) 16%, transparent);
-  --accent-hover: color-mix(in srgb, var(--accent) 86%, white);
+  --accent-soft-strong: color-mix(in srgb, var(--accent) 28%, transparent);
+  --accent-text-mix: 60%; /* light themes use 40% */
+  --accent-text: color-mix(in srgb, var(--accent) var(--accent-text-mix), var(--text)); /* accent as text or a thin line: 4.5:1 on surfaces */
+  --focus-ring: var(--accent-text);
 
+  /* Neutrals and semantic colors (theme files override these). Soft = tinted background. */
   --bg: #0e1016;
   --surface: #151821;
   --surface-2: #1b1f2b;
   --surface-hover: #212638;
   --border: #272c3d;
+  --border-strong: color-mix(in srgb, var(--text-dim) 90%, var(--surface)); /* control edges, 3:1 */
   --text: #e8eaf2;
   --text-dim: #9aa1b5;
-  --danger: #ff6b6b;
+  --danger: #ff8a8a;
   --success: #4cd9a0;
   --warning: #ffc552;
+  --info: #6cb6ff;
+  --on-danger: #0b0d14;
+  --danger-soft: color-mix(in srgb, var(--danger) 14%, transparent);
+  --success-soft: color-mix(in srgb, var(--success) 14%, transparent);
+  --warning-soft: color-mix(in srgb, var(--warning) 14%, transparent);
+  --info-soft: color-mix(in srgb, var(--info) 14%, transparent);
   --overlay: rgba(6, 8, 14, 0.6);
+  --state-hover: 0.08; /* state layer opacities: hover and pressed tint the control, see components */
+  --state-press: 0.14;
 
-  --shadow-1: 0 1px 2px rgba(0, 0, 0, 0.3), 0 1px 1px rgba(0, 0, 0, 0.2);
-  --shadow-2: 0 10px 30px rgba(0, 0, 0, 0.4);
+  /* Elevation: four layered levels. Themes only set the shadow color and strength. */
+  --shadow-rgb: 0 0 0;
+  --shadow-k: 1;
+  --shadow-1: 0 1px 2px rgb(var(--shadow-rgb) / calc(0.3 * var(--shadow-k))), 0 1px 1px rgb(var(--shadow-rgb) / calc(0.2 * var(--shadow-k)));
+  --shadow-2: 0 2px 4px rgb(var(--shadow-rgb) / calc(0.22 * var(--shadow-k))), 0 6px 16px rgb(var(--shadow-rgb) / calc(0.24 * var(--shadow-k)));
+  --shadow-3: 0 4px 8px rgb(var(--shadow-rgb) / calc(0.2 * var(--shadow-k))), 0 12px 28px rgb(var(--shadow-rgb) / calc(0.3 * var(--shadow-k)));
+  --shadow-4: 0 8px 16px rgb(var(--shadow-rgb) / calc(0.22 * var(--shadow-k))), 0 24px 56px rgb(var(--shadow-rgb) / calc(0.4 * var(--shadow-k)));
 
-  --dur: 170ms;
-  --ease: cubic-bezier(0.2, 0.7, 0.2, 1);
-
+  /* Layout */
   --sidebar-w: 224px;
   --topbar-h: 56px;
+  --content-max: 1100px;
   --page-pad: var(--space-5);
   --card-pad: var(--space-4);
   --stack-gap: var(--space-4);
+  --control-h: 36px;
+  --control-h-sm: 28px;
+  --control-h-lg: 44px;
   --nav-pad-y: 9px;
   --control-pad-y: 8px;
+  --z-topbar: 5;
+  --z-popover: 40;
+  --z-toast: 50;
 
   /* Glass (used by the glass themes, see glass.css). --glass-i is the 0-100 setting. */
   --glass-i: 60;
@@ -72,13 +119,17 @@ html[data-density="compact"] {
   --card-pad: var(--space-3);
   --topbar-h: 48px;
   --stack-gap: var(--space-3);
+  --control-h: 30px;
+  --control-h-sm: 24px;
+  --control-h-lg: 38px;
   --nav-pad-y: 6px;
   --control-pad-y: 5px;
   --fs-md: 13px;
   --fs-sm: 12px;
 }
 
-/* Font choices. No font files ship with the app, so each stack uses what the OS has. */
+/* Font choices. "system" is the default (Inter, vendored); the others use fonts the OS already has. */
+html[data-font="native"] { --font-sans: "Segoe UI Variable", "Segoe UI", system-ui, -apple-system, "Helvetica Neue", Arial, sans-serif; }
 html[data-font="humanist"] { --font-sans: "Segoe UI", "Noto Sans", "Open Sans", "Helvetica Neue", Ubuntu, Cantarell, sans-serif; }
 html[data-font="geometric"] { --font-sans: "Century Gothic", Avenir, "Avenir Next", Futura, "URW Gothic", "Nimbus Sans", sans-serif; }
 html[data-font="rounded"] { --font-sans: "SF Pro Rounded", "Arial Rounded MT Bold", "Nunito", "Varela Round", "Segoe UI", system-ui, sans-serif; }

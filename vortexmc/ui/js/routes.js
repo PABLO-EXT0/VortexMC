@@ -1,13 +1,14 @@
 // Single source of truth for pages. Pages are lazy-loaded so startup stays fast.
 export const ROUTES = [
-  { path: '/', id: 'home', label: 'Home', icon: 'home', load: () => import('./pages/home.js') },
+  { path: '/', id: 'home', label: 'Home', icon: 'house', load: () => import('./pages/home.js') },
   { path: '/instances', id: 'instances', label: 'Instances', icon: 'box', load: () => import('./pages/instances.js') },
-  { path: '/horizon', id: 'horizon', label: 'Horizon', icon: 'bolt', load: () => import('./pages/horizon.js') },
+  { path: '/horizon', id: 'horizon', label: 'Horizon', icon: 'zap', load: () => import('./pages/horizon.js') },
   { path: '/discover', id: 'discover', label: 'Discover', icon: 'compass', load: () => import('./pages/discover.js') },
   { path: '/accounts', id: 'accounts', label: 'Accounts', icon: 'user', load: () => import('./pages/accounts.js') },
   { path: '/instance', id: 'instance', label: 'Instance', parent: 'instances', nav: false, load: () => import('./pages/instance.js') },
   { path: '/skin', id: 'skin', label: 'Skin', parent: 'accounts', nav: false, load: () => import('./pages/skin.js') },
-  { path: '/settings', id: 'settings', label: 'Settings', icon: 'sliders', load: () => import('./pages/settings.js') },
+  { path: '/design', id: 'design', label: 'Design gallery', parent: 'settings', nav: false, load: () => import('./pages/design.js') },
+  { path: '/settings', id: 'settings', label: 'Settings', icon: 'sliders-horizontal', load: () => import('./pages/settings.js') },
 ];
 
 // Saved order first, then pages the saved order does not know yet. Unknown ids are dropped.

@@ -12,13 +12,14 @@ import { settingsCard } from './instance/settings.js';
 import { consoleCard } from './instance/console.js';
 import { horizonCard } from './instance/horizon.js';
 import { loaderCard } from './instance/loader.js';
+import { modsCard } from './instance/mods.js';
 
 export default async function mount(host, { query }) {
   let instance;
   try {
     instance = await api.get_instance(query.id ?? '');
   } catch (e) {
-    host.append(emptyState({ title: 'Instance not found', body: e.message, action: h('a', { class: 'btn btn-primary', href: '#/instances' }, 'All instances') }));
+    host.append(emptyState({ iconName: 'box', tone: 'danger', title: 'Instance not found', body: e.message, action: h('a', { class: 'btn btn-primary', href: '#/instances' }, 'All instances') }));
     return undefined;
   }
   const title = h('h2', {}, instance.name);
@@ -32,21 +33,30 @@ export default async function mount(host, { query }) {
     } catch (e) { toast.error(e.message); }
   };
   const consoleView = consoleCard(instance);
+  let mods = null;   // the mod manager exists only while the instance has a loader
+  const syncMods = () => {
+    const want = instance.type !== 'horizon' && Boolean(instance.loader);
+    if (want && !mods) { mods = modsCard(instance); hero.after(mods.el); }
+    else if (!want && mods) { mods.el.remove(); mods.stop(); mods = null; }
+    else mods?.reload();
+  };
   const sub = h('p', { class: 'dim' });
   const drawSub = () => { sub.textContent = `${instanceLabel(instance)} · ${formatPlaytime(instance.playtime_s)}`; };
   drawSub();
-  host.append(
-    h('section', { class: 'card card-hero' },
+  const hero = h('section', { class: 'card card-hero' },
       title,
       sub,
       h('div', { class: 'row' }, playButton(instance),
         h('button', { class: 'btn', type: 'button', onclick: () => api.open_instance_folder(instance.id).catch((e) => toast.error(e.message)) }, icon('folder'), 'Open folder'),
         ...(instance.type === 'horizon' ? [] : [h('a', { class: 'btn', href: `#/discover?instance=${encodeURIComponent(instance.id)}` }, icon('compass'), 'Add content')]),
-        h('button', { class: 'btn btn-ghost', type: 'button', onclick: remove }, icon('trash'), 'Delete'))),
+        h('button', { class: 'btn btn-ghost', type: 'button', onclick: remove }, icon('trash-2'), 'Delete')));
+  host.append(
+    hero,
     consoleView.el,
     ...(instance.type === 'horizon' ? [horizonCard(instance), horizonLimits()]
-      : [loaderCard(instance, (saved) => { Object.assign(instance, saved); drawSub(); })]),
+      : [loaderCard(instance, (saved) => { Object.assign(instance, saved); drawSub(); syncMods(); })]),
     settingsCard(instance, (saved) => { title.textContent = saved.name; document.getElementById('page-title').textContent = saved.name; }));
+  syncMods();
   await consoleView.start();
-  return consoleView.stop;
+  return () => { consoleView.stop(); mods?.stop(); };
 }

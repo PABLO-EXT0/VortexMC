@@ -26,7 +26,7 @@ export const PRESETS = [
 export const ACCENTS = ['#7c8cff', '#c58bff', '#ff7eb6', '#ff6b6b', '#ff9d5c', '#ffc552', '#7fd18a', '#4fd0d8'];
 
 export const FONTS = [
-  ['system', 'System'], ['humanist', 'Humanist'], ['geometric', 'Geometric'],
+  ['system', 'Inter'], ['native', 'System UI'], ['humanist', 'Humanist'], ['geometric', 'Geometric'],
   ['rounded', 'Rounded'], ['serif', 'Serif'], ['mono', 'Monospace'],
 ];
 

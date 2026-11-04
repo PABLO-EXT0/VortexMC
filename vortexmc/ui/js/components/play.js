@@ -5,6 +5,7 @@ import { h } from './dom.js';
 import { icon } from './icons.js';
 import { loaderName } from './loaderpicker.js';
 import { toast } from './toast.js';
+import { pulse, swapContent } from '../motion.js';
 
 const ACTIVE = new Set(['preparing', 'running']);
 
@@ -36,16 +37,30 @@ export async function launch(id) {
   }
 }
 
-// Keeps itself in step with the game until the button leaves the page.
+// Launch flow on one button: Play -> Preparing (a bar runs along the bottom edge, pressing it cancels) ->
+// Stop. The label and icon swap in place (swapContent) and the width is fixed in css, so nothing jumps.
+// A crash nudges the button sideways once. Keeps itself in step with the game until it leaves the page.
+const PHASE = { preparing: 'preparing', running: 'running' };
+
 export function playButton(instance, { primary = true } = {}) {
-  const btn = h('button', { class: 'btn', type: 'button' });
+  const btn = h('button', { class: 'btn btn-play', type: 'button' });
+  let lastPhase = null;
+  let lastState = null;
   const draw = () => {
     if (!btn.isConnected && btn.dataset.drawn) { off(); return; }
+    const state = gameState(instance);
+    const phase = PHASE[state] ?? 'idle';
+    const active = isActive(state);
+    btn.className = `btn btn-play ${active || !primary ? '' : 'btn-primary'}`.trim();
+    btn.dataset.phase = phase;
+    const label = phase === 'preparing' ? 'Preparing' : active ? 'Stop' : 'Play';
+    const kids = [icon(active ? 'square' : 'play'), h('span', {}, label)];
+    if (lastPhase === null) btn.replaceChildren(...kids); else if (phase !== lastPhase) swapContent(btn, ...kids);
+    btn.setAttribute('aria-label', phase === 'preparing' ? `Cancel launch of ${instance.name}` : `${active ? 'Stop' : 'Play'} ${instance.name}`);
+    if (state === 'crashed' && lastState !== null && lastState !== 'crashed') pulse(btn, 'nudge');
+    lastPhase = phase;
+    lastState = state;
     btn.dataset.drawn = '1';
-    const active = isActive(gameState(instance));
-    btn.className = `btn ${active ? '' : primary ? 'btn-primary' : ''}`.trim();
-    btn.replaceChildren(icon(active ? 'stop' : 'play'), active ? 'Stop' : 'Play');
-    btn.setAttribute('aria-label', `${active ? 'Stop' : 'Play'} ${instance.name}`);
   };
   btn.addEventListener('click', (e) => {
     e.preventDefault();

@@ -6,11 +6,14 @@ html[data-theme="light"] {
   --border: #dde1ec;
   --text: #171a26;
   --text-dim: #5d6579;
-  --danger: #d93f4c;
-  --success: #12875a;
-  --warning: #a86a00;
+  --danger: #9f1f2a;
+  --success: #0c5f3f;
+  --warning: #754a00;
+  --info: #1554a8;
+  --on-danger: #ffffff;
+  --accent-text-mix: 40%;
   --overlay: rgba(20, 24, 40, 0.35);
-  --shadow-1: 0 1px 2px rgba(20, 30, 60, 0.08), 0 1px 1px rgba(20, 30, 60, 0.05);
-  --shadow-2: 0 10px 30px rgba(20, 30, 60, 0.16);
+  --shadow-rgb: 20 30 60;
+  --shadow-k: 0.4;
   color-scheme: light;
 }

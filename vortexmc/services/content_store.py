@@ -13,6 +13,17 @@ from ..core.fsutil import inside, read_json, write_json
 from .instances import Instances
 
 
+DISABLED = ".disabled"  # a turned-off mod keeps its name with this added; content.json always uses the plain name
+
+
+def on_disk(game: Path, path: str) -> str | None:
+    """'enabled', 'disabled' or None for a tracked path."""
+    plain = inside(game, path)
+    if plain.is_file():
+        return "enabled"
+    return "disabled" if plain.with_name(plain.name + DISABLED).is_file() else None
+
+
 class ContentStore:
     def __init__(self, instances: Instances):
         self.instances = instances
@@ -30,7 +41,7 @@ class ContentStore:
         """The installed file for a project, if its file is still on disk."""
         game = self.instances.game_dir(instance_id)
         for path, entry in self.read(instance_id).items():
-            if entry.get("source") == source and entry.get("project_id") == project_id and inside(game, path).is_file():
+            if entry.get("source") == source and entry.get("project_id") == project_id and on_disk(game, path):
                 return path, entry
         return None
 
@@ -44,9 +55,21 @@ class ContentStore:
                 files[path] = {**entry, "installed": now}
             write_json(self._file(instance_id), {"version": 1, "files": files})
 
+    def put(self, instance_id: str, entries: dict[str, dict], remove: list[str]) -> None:
+        """Write entries back exactly as they were (rollback); `record` stamps a new install time instead."""
+        with self._lock:
+            files = self.read(instance_id)
+            for path in remove:
+                files.pop(path, None)
+            files.update(entries)
+            write_json(self._file(instance_id), {"version": 1, "files": files})
+
     def listing(self, instance_id: str) -> list[dict]:
         game = self.instances.game_dir(instance_id)
-        out = [{"path": p, "present": inside(game, p).is_file(), **e} for p, e in self.read(instance_id).items()]
+        out = []
+        for p, e in self.read(instance_id).items():
+            state = on_disk(game, p)
+            out.append({"path": p, "present": state is not None, "disabled": state == "disabled", **e})
         return sorted(out, key=lambda e: (e.get("kind", ""), str(e.get("title", "")).lower()))
 
     def worlds(self, instance_id: str) -> list[str]:

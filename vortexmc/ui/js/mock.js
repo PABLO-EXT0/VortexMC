@@ -1,5 +1,6 @@
 // Browser-only mock backend for UI work: open index.html?mock=1 via any static server.
 // Must implement every backend method (a test enforces this).
+import { mockMods } from './mock_mods.js';
 import { mockCategories, mockInstalled, mockPlan, mockRecord, mockSearch, mockVersions, mockWorlds } from './mock_content.js';
 
 const UI_DEFAULTS = { theme: 'dark', accent: '#7c8cff', colors: {}, nav: 'sidebar', tabs_order: [], tabs_hidden: [],
@@ -135,6 +136,13 @@ export const mockApi = {
   list_installed_content: (id) => ok(structuredClone(mockInstalled(id))),
   list_instance_worlds: () => ok(mockWorlds()),
   open_content_page: (url) => (/^https:\/\/(www\.)?(modrinth|curseforge)\.com\//.test(url) ? ok(true) : fail('validation', 'Only Modrinth and CurseForge pages can be opened from here')),
+  list_mods: (id) => { try { return ok(mockMods.list(findInstance(id))); } catch (e) { return fail('validation', e.message); } },
+  set_mod_enabled: (id, path, on) => { try { return ok(mockMods.toggle(findInstance(id), path, on)); } catch (e) { return fail('not_found', e.message); } },
+  remove_mod: (id, path) => { try { return ok(mockMods.remove(findInstance(id), path)); } catch (e) { return fail('not_found', e.message); } },
+  undo_mod_change: (id, change) => { try { return ok(mockMods.undo(findInstance(id), change)); } catch (e) { return fail('not_found', e.message); } },
+  check_mod_updates: (id) => ok(mockMods.check(findInstance(id))),
+  update_mods: (id, paths = []) => mockTask('Updating mods', () => mockMods.update(findInstance(id), paths)),
+  switch_mod_version: (id, path, versionId) => mockTask('Changing version', () => mockMods.switch(findInstance(id), path, versionId)),
   update_instance: (id, patch) => { Object.assign(findInstance(id), patch); return ok(structuredClone(findInstance(id))); },
   delete_instance: (id) => { instances.splice(instances.findIndex((i) => i.id === id), 1); return ok(true); },
   open_instance_folder: (id) => ok(`/mock/instances/${id}/minecraft`),

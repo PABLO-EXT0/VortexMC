@@ -9,6 +9,7 @@ import { toast } from '../components/toast.js';
 import { KINDS, filterBar } from './discover/filters.js';
 import { instanceLabel } from '../components/play.js';
 import { installFlow } from './discover/install.js';
+import { enterItem, loadingGate } from '../motion.js';
 import { versionsDialog } from './discover/versions.js';
 
 // Filters survive leaving and coming back to the page.
@@ -20,6 +21,7 @@ export default async function mount(host, { query: route }) {
   const targets = instances.filter((i) => i.type !== 'horizon');
   const releases = (versions?.versions ?? []).filter((v) => v.type === 'release').map((v) => v.id);
   if (KINDS.some(([k]) => k === route.kind)) ui.kind = route.kind;
+  if (typeof route.q === 'string') ui.query = route.q.slice(0, 100);
   const wanted = route.instance ?? ui.instance;
   ui.instance = targets.some((i) => i.id === wanted) ? wanted : (ui.instance === null && route.instance === undefined ? targets[0]?.id ?? '' : '');
   const current = () => targets.find((i) => i.id === ui.instance) ?? null;
@@ -80,40 +82,57 @@ export default async function mount(host, { query: route }) {
     notices.replaceChildren(...out);
   }
 
-  function drawCards() {
+  // enterFrom: index of the first card that is new (they rise in one after another); null redraws quietly.
+  function drawCards(enterFrom = null) {
     drawNotices();
-    results.replaceChildren(...hits.map((hit) => contentCard(hit, { actions: actions(hit) })));
+    results.classList.remove('is-stale');
+    const cards = hits.map((hit) => contentCard(hit, { actions: actions(hit) }));
+    results.replaceChildren(...cards);
+    if (enterFrom !== null) cards.slice(enterFrom).forEach((c, i) => { c.style.setProperty('--i', String(Math.min(i, 8))); enterItem(c); });
     more.replaceChildren(...(hasMore ? [h('button', { class: 'btn', type: 'button', onclick: () => load(false) }, 'Load more')] : []),
       ...(hits.length ? [h('span', { class: 'dim' }, 'Results from Modrinth and CurseForge.')] : []));
   }
 
   async function load(reset) {
     const mine = ++token;
+    let gate = null;
     if (reset) {
+      // Old results stay (dimmed) while a fast search runs; skeletons appear only if it is slow.
       page = 0; hits = []; more.replaceChildren();
-      results.replaceChildren(...Array.from({ length: 8 }, () => h('div', { class: 'skeleton sk-content' })));
+      results.classList.add('is-stale');
+      gate = loadingGate({ show: () => {
+        if (mine !== token) return;
+        results.classList.remove('is-stale');
+        results.replaceChildren(...Array.from({ length: 8 }, () => h('div', { class: 'skeleton sk-content' })));
+      } });
+      gate.start();
       await refreshInstalled();
     } else page += 1;
+    const before = hits.length;
     let res;
     try {
       res = await api.search_content({ query: ui.query, kind: ui.kind, sources: ui.sources === 'all' ? ['modrinth', 'curseforge'] : [ui.sources],
         mc_version: ui.mc, loader: ui.loader, category: ui.category, sort: ui.sort, page, show_incompatible: ui.incompat });
     } catch (e) {
+      gate?.cancel();
       if (mine !== token) return;
       if (!reset) page -= 1;
-      results.replaceChildren(emptyState({ title: 'Search failed', body: e.message, action: h('button', { class: 'btn', type: 'button', onclick: () => load(true) }, 'Try again') }));
+      results.classList.remove('is-stale');
+      results.replaceChildren(emptyState({ iconName: 'triangle-alert', tone: 'danger', title: 'Search failed', body: e.message, action: h('button', { class: 'btn', type: 'button', onclick: () => load(true) }, 'Try again') }));
       return;
     }
+    await gate?.finish();
     if (mine !== token) return;
     hits = reset ? res.hits : [...hits, ...res.hits];
     hasMore = res.has_more; stale = res.stale; notes = res.errors;
     if (!hits.length) {
       drawNotices();
-      results.replaceChildren(emptyState({ title: 'Nothing found', body: ui.incompat ? 'Try different words or filters.' : 'Nothing matches these filters. Try other words, or turn on incompatible results.' }));
+      results.classList.remove('is-stale');
+      results.replaceChildren(emptyState({ iconName: 'search', title: 'Nothing found', body: ui.incompat ? 'Try different words or filters.' : 'Nothing matches these filters. Try other words, or turn on incompatible results.' }));
       more.replaceChildren();
       return;
     }
-    drawCards();
+    drawCards(before);
   }
 
   const bar = filterBar(ui, { targets, releases, instance: current, pickInstance,

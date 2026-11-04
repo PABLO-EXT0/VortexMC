@@ -32,7 +32,7 @@ export default async function mount(host, { query }) {
   try {
     profile = await api.get_skin_profile(id);
   } catch (e) {
-    host.append(emptyState({ title: 'Skin unavailable', body: e.message, action: h('a', { class: 'btn btn-primary', href: '#/accounts' }, 'All accounts') }));
+    host.append(emptyState({ iconName: 'user', tone: 'danger', title: 'Skin unavailable', body: e.message, action: h('a', { class: 'btn btn-primary', href: '#/accounts' }, 'All accounts') }));
     return;
   }
   document.getElementById('page-title').textContent = `${profile.name}'s skin`;

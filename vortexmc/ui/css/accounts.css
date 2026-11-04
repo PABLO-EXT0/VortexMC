@@ -1,23 +1,18 @@
-/* Accounts: avatars, the top-bar switcher, the sign-in code and the skin page. */
-.player-head { display: inline-block; border-radius: 4px; image-rendering: pixelated; flex: none; vertical-align: middle; }
+/* Accounts: avatars, the top-bar switcher, the sign-in code and the skin page. Tokens only. */
+.player-head { display: inline-block; border-radius: var(--space-1); image-rendering: pixelated; flex: none; vertical-align: middle; }
 .player-head-box { display: inline-flex; flex: none; }
-.player-head-tile { display: inline-flex; align-items: center; justify-content: center; background: var(--accent); color: var(--bg, #000); font-weight: 600; font-size: 0.8em; }
+.player-head-tile { display: inline-flex; align-items: center; justify-content: center; background: var(--accent); color: var(--accent-contrast); font-weight: var(--fw-semibold); font-size: 0.8em; }
 
 #account-menu { position: relative; margin-right: var(--space-2); }
-.account-chip { display: inline-flex; align-items: center; gap: var(--space-2); max-width: 200px; }
+.account-chip { max-width: 200px; }
 .account-chip > span:last-child { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
-.account-menu { position: absolute; right: 0; top: calc(100% + 6px); z-index: 30; min-width: 240px; padding: var(--space-1, 4px);
-  background: var(--surface, var(--bg)); border: 1px solid var(--border); border-radius: var(--radius); box-shadow: var(--shadow, 0 8px 24px rgba(0, 0, 0, .3)); }
-.account-menu[hidden] { display: none; }
-.account-menu-item { display: flex; align-items: center; gap: var(--space-2); width: 100%; padding: 8px; border: 0; border-radius: 8px;
-  background: none; color: inherit; font: inherit; text-align: left; text-decoration: none; cursor: pointer; }
+.account-menu { right: 0; top: calc(100% + var(--space-2)); min-width: 240px; }
 .account-menu-name { flex: 1; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
-.account-menu-item svg, .account-chip svg { width: 18px; height: 18px; flex: none; }
-.account-menu-item:hover, .account-menu-item:focus-visible { background: var(--border); }
-.account-menu-item[aria-checked="true"] { font-weight: 600; }
 
-.login-code { display: block; padding: var(--space-3); border: 1px dashed var(--border); border-radius: var(--radius); text-align: center;
-  font: 600 1.6rem/1.2 ui-monospace, Menlo, Consolas, monospace; letter-spacing: .12em; user-select: all; }
+.login-code {
+  display: block; padding: var(--space-3); border: 1px dashed var(--border-strong); border-radius: var(--radius); text-align: center;
+  font: var(--fw-semibold) var(--fs-xl) / 1.2 var(--font-mono); letter-spacing: 0.12em; user-select: all;
+}
 .login-code[hidden] { display: none; }
 .login-error { color: var(--danger); }
 

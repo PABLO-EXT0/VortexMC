@@ -7,12 +7,13 @@ html[data-theme="glass-dark"] {
   --border: #2c3347;
   --text: #eef0f8;
   --text-dim: #aeb4c8;
-  --danger: #ff7b7b;
+  --danger: #ff8585;
   --success: #52dca8;
   --warning: #ffc552;
   --overlay: rgba(4, 6, 12, 0.55);
-  --shadow-1: 0 1px 2px rgba(0, 0, 0, 0.35), 0 8px 24px rgba(0, 0, 0, 0.25);
-  --shadow-2: 0 16px 48px rgba(0, 0, 0, 0.5);
+  --info: #72bcff;
+  --on-danger: #0b0d14;
+  --shadow-k: 1.2;
   --glass-edge: rgba(255, 255, 255, 0.16);
   --glass-hi: rgba(255, 255, 255, 0.22);
   --scene-a: color-mix(in srgb, var(--accent) 80%, transparent);

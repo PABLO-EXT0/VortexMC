@@ -6,33 +6,29 @@ verified, so a failed dependency never leaves a half-installed mod behind.
 from __future__ import annotations
 
 import logging
-import os
-import shutil
-import uuid
 from concurrent.futures import ThreadPoolExecutor
 from itertools import zip_longest
-from pathlib import Path
 from typing import Any, Callable
 
 from ..core.errors import NotConfiguredError, ValidationError, VortexError
-from ..core.fsutil import inside
 from ..core.paths import Paths
 from ..core.tasks import Task
 from .apicache import ApiCache
+from .content_apply import Applier
 from .content_plan import Planner
 from .content_store import ContentStore
 from .content_types import (SORTS, SOURCES, TARGET_DIR, check_kind, check_ref, download_host_ok, hit_compatible,
                             loaders_for, version_compatible)
 from .curseforge import CurseForge
-from .downloader import Downloader, Item
+from .downloader import Downloader
 from .instances import Instances
+from .mod_snapshots import Snapshots
 from .modrinth import Modrinth
 
 log = logging.getLogger(__name__)
 
 PAGE_SIZE = 20
 LOADER_LABEL = {"fabric": "Fabric", "quilt": "Quilt", "forge": "Forge", "neoforge": "NeoForge"}
-KIND_LABEL = {"mod": "mods", "modpack": "modpack", "resourcepack": "resource packs", "shader": "shaders", "datapack": "data packs"}
 
 
 class Content:
@@ -54,6 +50,8 @@ class Content:
                                         "curseforge": curseforge or CurseForge(cache, key)}
         self.store = ContentStore(instances)
         self.planner = Planner(self.clients, self.store)
+        self.snapshots = Snapshots(instances, self.store)
+        self.applier = Applier(paths, downloader, instances, self.store, self.snapshots, host_ok)
 
     # --- search ---
     def _available(self, wanted: list[str]) -> tuple[list[str], list[dict]]:
@@ -178,7 +176,7 @@ class Content:
                                  folder=folder, download_ok=self._host_ok)
 
     def install(self, instance_id: str, source: str, project_id: str, kind: str, version_id: str, world: str,
-                force: bool, task: Task) -> dict:
+                force: bool, task: Task, history: str = "") -> dict:
         if self.is_active(instance_id):
             raise ValidationError("Stop the game first")
         task.update(0.02, "Checking what to install")
@@ -188,47 +186,6 @@ class Content:
             raise ValidationError(blocking[0]["message"], details={"problems": plan["problems"]})
         if any(p["level"] == "warning" for p in plan["problems"]) and not force:
             raise ValidationError("This install needs your confirmation first.", details={"problems": plan["problems"]})
-        todo = [i for i in plan["items"] if i["action"] != "skip"]
-        if not todo:
-            task.update(1.0, "Already installed")
-            return plan
-        for i in todo:
-            if not self._host_ok(i["file"]["url"]):
-                raise ValidationError(f"Refusing to download {i['file']['name']}: the link is not on a trusted download host.")
-        game = self.instances.game_dir(instance_id)
-        instance = self.instances.get(instance_id)
-        stage = self.paths.tmp_dir / f"content-{uuid.uuid4().hex[:10]}"
-        try:
-            staged = [(i, stage / f"{n}-{Path(i['path']).name}") for n, i in enumerate(todo)]
-            self.dl.run([Item(i["file"]["url"], dest, i["file"].get("size"), i["file"].get("sha1")) for i, dest in staged],
-                        task, label=f"Downloading {KIND_LABEL[kind]}", span=(0.05, 0.95), thorough=True)
-            task.check_cancelled()
-            added, removed = {}, []
-            for i, src in staged:
-                final = inside(game, i["path"])
-                final.parent.mkdir(parents=True, exist_ok=True)
-                _move(src, final)
-                added[i["path"]] = {"source": source, "project_id": i["project_id"], "version_id": i["version_id"],
-                                    "title": i["title"], "kind": kind, "version": i["version"], "role": i["role"],
-                                    "sha1": i["file"].get("sha1"), "size": i["file"].get("size"),
-                                    "loader": instance_loader(instance, kind), "mc_version": instance["mc_version"]}
-                if i["replaces"]:
-                    inside(game, i["replaces"]).unlink(missing_ok=True)
-                    removed.append(i["replaces"])
-            self.store.record(instance_id, added, removed)
-        finally:
-            shutil.rmtree(stage, ignore_errors=True)
-        task.update(1.0, f"Installed {len(todo)} file{'s' if len(todo) != 1 else ''}")
+        count = self.applier.apply(instance_id, [plan], task, history=history)
+        task.update(1.0, "Already installed" if not count else f"Installed {count} file{'s' if count != 1 else ''}")
         return plan
-
-
-def instance_loader(instance: dict, kind: str) -> str:
-    return instance.get("loader", "") if kind == "mod" else ""
-
-
-def _move(src: Path, dst: Path) -> None:
-    try:
-        os.replace(src, dst)
-    except OSError:  # another drive: copy, then drop the staged file
-        shutil.copy2(src, dst)
-        src.unlink(missing_ok=True)

@@ -53,7 +53,7 @@ def _hex(x: Any) -> str:
 COLOR_KEYS = ("bg", "surface", "surface-2", "surface-hover", "border", "text", "text-dim",
               "danger", "success", "warning")
 THEMES = ("dark", "light", "amoled", "glass-dark", "glass-light")
-FONTS = ("system", "humanist", "geometric", "rounded", "serif", "mono")
+FONTS = ("system", "native", "humanist", "geometric", "rounded", "serif", "mono")
 LOCKED_TABS = ("settings",)  # always reachable, or a user could hide the way back
 BACKGROUND_NAME = re.compile(r"^[a-f0-9]{16}\.(png|jpg|webp|gif)$")
 _TAB_ID = re.compile(r"^[a-z][a-z0-9_-]{0,31}$")

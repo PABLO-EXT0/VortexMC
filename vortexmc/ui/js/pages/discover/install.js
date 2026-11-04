@@ -1,6 +1,7 @@
 // Install flow: plan (dependencies, problems) -> confirm if needed -> background install -> result.
 import { api } from '../../api.js';
 import { h } from '../../components/dom.js';
+import { selectBox } from '../../components/controls.js';
 import { openDialog } from '../../components/dialog.js';
 import { toast } from '../../components/toast.js';
 import { waitTask } from '../../components/waittask.js';
@@ -33,7 +34,7 @@ export async function pickWorld(instance) {
     return null;
   }
   const sel = h('select', { class: 'select', 'aria-label': 'World' }, worlds.map((w) => h('option', { value: w }, w)));
-  const yes = await ask({ title: 'Which world?', body: h('div', { class: 'stack' }, h('p', { class: 'dim' }, 'The data pack is added to this world.'), sel), confirm: 'Continue' });
+  const yes = await ask({ title: 'Which world?', body: h('div', { class: 'stack' }, h('p', { class: 'dim' }, 'The data pack is added to this world.'), selectBox(sel)), confirm: 'Continue' });
   return yes ? sel.value : null;
 }
 

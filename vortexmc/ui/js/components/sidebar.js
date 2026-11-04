@@ -1,5 +1,6 @@
 import { h } from './dom.js';
 import { icon } from './icons.js';
+import { flip } from '../motion.js';
 
 // Owns the nav links. setRoutes() redraws them; setActive() marks the current page.
 export function createNav(nav) {
@@ -12,8 +13,9 @@ export function createNav(nav) {
   };
   return {
     setRoutes(routes) {
-      nav.replaceChildren(...routes.map((r) =>
-        h('a', { class: 'nav-item', href: '#' + r.path, dataset: { id: r.id }, title: r.label }, icon(r.icon), h('span', {}, r.label))));
+      // Reordering or hiding tabs in Settings slides the others into place instead of jumping.
+      flip(nav, () => nav.replaceChildren(...routes.map((r) =>
+        h('a', { class: 'nav-item', href: '#' + r.path, dataset: { id: r.id, flip: r.id }, title: r.label }, icon(r.icon), h('span', {}, r.label)))));
       mark();
     },
     setActive(route) {

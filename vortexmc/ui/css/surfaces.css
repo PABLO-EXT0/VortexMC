@@ -1,0 +1,77 @@
+/* Surfaces: card, dialog, popover and menu, toast. Elevation 1 resting, 2 raised, 3 popovers, 4 dialogs. */
+.card {
+  background: var(--surface); border: 1px solid var(--border); border-radius: var(--radius);
+  padding: var(--card-pad); box-shadow: var(--shadow-1);
+}
+.card > * + * { margin-top: var(--space-3); }
+.card-hero { padding: var(--space-5); background: linear-gradient(135deg, var(--accent-soft), var(--surface) 60%); }
+.card-flat { box-shadow: none; }
+.card-raised { box-shadow: var(--shadow-2); }
+.card-interactive { position: relative; cursor: pointer; transition: transform var(--dur-2) var(--ease-standard); }
+.card-interactive::before { content: ""; position: absolute; inset: 0; border-radius: inherit; background: var(--text); opacity: 0; pointer-events: none; transition: opacity var(--dur-2) var(--ease-standard); }
+.card-interactive:hover::before { opacity: var(--state-hover); }
+.card-interactive:hover { transform: translateY(-2px); }
+.card-interactive:active { transform: none; }
+.card-interactive:active::before { opacity: var(--state-press); }
+
+.dialog {
+  width: min(460px, calc(100vw - var(--space-6))); padding: var(--space-5); color: var(--text);
+  background: var(--surface); border: 1px solid var(--border); border-radius: var(--radius-lg);
+  box-shadow: var(--shadow-4); animation: pop-in var(--dur-3) var(--ease-out);
+}
+.dialog::backdrop { background: var(--overlay); animation: fade-in var(--dur-3) var(--ease-out); }
+.dialog.is-closing { animation: pop-out var(--dur-2) var(--ease-in) forwards; }
+.dialog.is-closing::backdrop { animation: fade-out var(--dur-2) var(--ease-in) forwards; }
+.dialog-head { display: flex; align-items: center; justify-content: space-between; gap: var(--space-3); }
+.dialog-head h2 { overflow-wrap: anywhere; }
+.dialog-body { display: flex; flex-direction: column; gap: var(--space-4); margin: var(--space-4) 0; }
+.dialog-body .select-wrap, .dialog-body .input, .dialog-body .select { width: 100%; }
+.dialog-body .field { gap: var(--space-2); }
+.dialog-actions { justify-content: flex-end; }
+.dialog-sk { height: 38px; }
+/* A modal with a fixed header and footer; only the middle scrolls, never sideways. */
+.dialog-wide { width: min(640px, 92vw); max-height: 85vh; padding: 0; overflow: hidden; }
+.dialog-wide[open] { display: flex; flex-direction: column; }
+.dialog-wide > .dialog-head { padding: var(--space-4) var(--space-5); border-bottom: 1px solid var(--border); }
+.dialog-wide > .dialog-body { flex: 1 1 auto; min-height: 0; margin: 0; padding: var(--space-4) var(--space-5); overflow-x: hidden; overflow-y: auto; }
+.dialog-wide > .dialog-actions { padding: var(--space-3) var(--space-5); border-top: 1px solid var(--border); }
+
+/* Popover and menu: solid on purpose (never glass), above the page */
+.popover {
+  position: absolute; z-index: var(--z-popover); padding: var(--space-1);
+  background: var(--surface); border: 1px solid var(--border); border-radius: var(--radius);
+  box-shadow: var(--shadow-3); animation: pop-in var(--dur-2) var(--ease-out);
+}
+.popover[hidden] { display: none; }
+.popover-panel { padding: var(--space-3); display: flex; flex-direction: column; gap: var(--space-3); }
+.menu-item {
+  position: relative; display: flex; align-items: center; gap: var(--space-2); width: 100%; min-height: var(--control-h);
+  padding: var(--space-1) var(--space-2); border: 0; border-radius: var(--radius-sm); background: none; color: inherit;
+  font: inherit; text-align: left; text-decoration: none; cursor: pointer;
+}
+.menu-item::before { content: ""; position: absolute; inset: 0; border-radius: inherit; background: var(--text); opacity: 0; pointer-events: none; transition: opacity var(--dur-2) var(--ease-standard); }
+.menu-item:hover:not(:disabled)::before, .menu-item:focus-visible::before { opacity: var(--state-hover); }
+.menu-item:active:not(:disabled)::before { opacity: var(--state-press); }
+.menu-item:disabled { opacity: 0.45; cursor: not-allowed; }
+.menu-item[aria-checked="true"] { font-weight: var(--fw-semibold); }
+.menu-item.danger { color: var(--danger); }
+.menu-sep { height: 1px; margin: var(--space-1) 0; background: var(--border); border: 0; }
+
+/* Toasts */
+.toasts { position: fixed; right: var(--space-4); bottom: var(--space-4); display: flex; flex-direction: column; gap: var(--space-2); z-index: var(--z-toast); }
+.toast {
+  display: flex; align-items: flex-start; gap: var(--space-3); min-width: 260px; max-width: 400px; padding: var(--space-3) var(--space-3) var(--space-3) var(--space-4);
+  background: var(--surface-2); border: 1px solid var(--border); border-radius: var(--radius-sm); box-shadow: var(--shadow-3);
+  animation: toast-in var(--dur-3) var(--ease-out);
+}
+.toast-icon { color: var(--accent-text); margin-top: 2px; }
+.toast.success .toast-icon { color: var(--success); }
+.toast.error .toast-icon { color: var(--danger); }
+.toast-body { flex: 1; min-width: 0; overflow-wrap: anywhere; user-select: text; }
+.toast-actions { display: flex; gap: var(--space-2); margin-top: var(--space-2); }
+
+/* Task tray (top bar) */
+#task-pill { position: relative; }
+.task-pop { right: 0; top: calc(100% + var(--space-2)); width: 320px; max-height: min(60vh, 420px); overflow-y: auto; }
+.task-item { display: flex; flex-direction: column; gap: var(--space-1); font-size: var(--fs-sm); overflow-wrap: anywhere; user-select: text; }
+.task-item .row { gap: var(--space-2); }

@@ -2,6 +2,7 @@ import { api } from '../api.js';
 import { store } from '../store.js';
 import { adopt } from '../theme.js';
 import { h } from '../components/dom.js';
+import { icon } from '../components/icons.js';
 import { toast } from '../components/toast.js';
 import { renderTheme } from './settings/theme.js';
 import { renderLayout } from './settings/layout.js';
@@ -68,7 +69,8 @@ function about() {
   return section('About', h('dl', { class: 'kv' },
     h('dt', {}, 'Version'), h('dd', {}, info.version),
     h('dt', {}, 'Platform'), h('dd', {}, info.platform),
-    h('dt', {}, 'Python'), h('dd', {}, info.python)));
+    h('dt', {}, 'Python'), h('dd', {}, info.python)),
+    h('div', { class: 'row' }, h('a', { class: 'btn btn-sm', href: '#/design' }, icon('palette'), 'Design gallery')));
 }
 
 export default async function mount(host) {

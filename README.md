@@ -60,3 +60,6 @@ VortexMC needs your own Azure app. The client ID is not a secret, but it is neve
 4. Put the client ID in `VORTEX_MS_CLIENT_ID` (environment or `.env`) or `microsoft_client_id` in `config.local.json`.
 
 Sign-ins are kept in the system keychain (`keyring`), or in a private `tokens.json` in the data folder when there is none. Horizon needs one of these accounts to own Minecraft: Java Edition, as its Launch API asks.
+
+## Third-party assets
+Inter (SIL OFL 1.1) and Lucide icons (ISC) are bundled in `vortexmc/ui/assets/`; their licenses are in `THIRD_PARTY_LICENSES/`.

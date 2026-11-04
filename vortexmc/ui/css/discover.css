@@ -2,9 +2,10 @@
 .discover-bar { display: flex; flex-direction: column; gap: var(--space-3); }
 .discover-bar .input.wide { flex: 1; min-width: 220px; max-width: none; }
 .filter-row { display: flex; flex-wrap: wrap; gap: var(--space-3) var(--space-4); align-items: flex-end; }
-.filter-row .field { flex: 1 1 150px; min-width: 0; }
-.filter-row .field.grow { flex: 2 1 300px; }
-.filter-row .field.fit { flex: 0 0 auto; }
+.filter-row .field { flex: 1 1 160px; min-width: 160px; }
+.filter-row .field.grow { flex: 2 1 300px; min-width: 240px; }
+.filter-row .field.fit { flex: 0 0 auto; min-width: 0; }
+.filter-row .select-wrap { min-width: 0; width: 100%; }
 .filter-row .select { width: 100%; min-width: 0; max-width: none; text-overflow: ellipsis; }
 .filter-row .select:disabled { opacity: 0.7; cursor: not-allowed; }
 .content-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(340px, 1fr)); gap: var(--stack-gap); }
@@ -29,9 +30,6 @@
 .version-main { display: flex; flex-direction: column; flex: 1 1 220px; min-width: 0; font-size: var(--fs-sm); overflow-wrap: anywhere; }
 .version-note { color: var(--warning); font-size: var(--fs-xs); }
 .version-side { display: flex; flex-wrap: wrap; justify-content: flex-end; align-items: center; gap: var(--space-2); margin-left: auto; }
-/* A modal with a fixed header and footer; only the middle scrolls, never sideways. */
-.dialog-wide { width: min(640px, 92vw); max-height: 85vh; padding: 0; overflow: hidden; }
-.dialog-wide[open] { display: flex; flex-direction: column; }
-.dialog-wide > h2 { padding: var(--space-4) var(--space-5); border-bottom: 1px solid var(--border); overflow-wrap: anywhere; }
-.dialog-wide > .dialog-body { flex: 1 1 auto; min-height: 0; margin: 0; padding: var(--space-4) var(--space-5); overflow-x: hidden; overflow-y: auto; }
-.dialog-wide > .dialog-actions { padding: var(--space-3) var(--space-5); border-top: 1px solid var(--border); }
+
+/* A new search is running: the old results dim until the new ones arrive. */
+.is-stale { opacity: 0.55; transition: opacity var(--dur-2) var(--ease-standard); }

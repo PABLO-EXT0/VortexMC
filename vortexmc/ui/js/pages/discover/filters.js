@@ -56,8 +56,9 @@ export function filterBar(ui, ctx) {
 }
 
 // With an instance chosen the version and loader follow it, so they are shown but not editable.
-function withLock(control, locked) {
+function withLock(wrap, locked) {
+  const control = wrap.firstChild;
   control.disabled = locked;
   if (locked) control.title = `Set by the chosen instance: ${control.selectedOptions[0]?.textContent ?? ''}`;
-  return control;
+  return wrap;
 }

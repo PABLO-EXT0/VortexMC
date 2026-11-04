@@ -1,5 +1,7 @@
 // Modal built on <dialog>, which brings focus trapping and Esc for free.
 import { h } from './dom.js';
+import { iconButton } from './ui.js';
+import { motionOff, settle } from '../motion.js';
 
 const FOCUSABLE = 'a[href], button:not([disabled]), input:not([disabled]), select:not([disabled]), textarea:not([disabled]), [tabindex]:not([tabindex="-1"])';
 
@@ -17,13 +19,25 @@ function trapTab(el) {
 
 export function openDialog({ title, body, actions = [], wide = false }) {
   const el = h('dialog', { class: `dialog${wide ? ' dialog-wide' : ''}`, 'aria-label': title });
-  const close = () => { el.close(); };
+  // Closing plays the exit first. Esc and the Close button both go through it; a second request is ignored.
+  let closing = false;
+  const close = async () => {
+    if (closing || !el.open) return;
+    closing = true;
+    if (!motionOff()) { el.classList.add('is-closing'); await settle(el); }
+    el.close();
+  };
+  el.addEventListener('cancel', (e) => { e.preventDefault(); close(); });
   el.addEventListener('close', () => el.remove());
   trapTab(el);
-  el.append(h('h2', { class: 'section-title' }, title), h('div', { class: 'dialog-body' }, body),
+  el.append(
+    h('div', { class: 'dialog-head' }, h('h2', { class: 'section-title' }, title), iconButton({ icon: 'x', label: 'Close', size: 'sm', onclick: close })),
+    h('div', { class: 'dialog-body' }, body),
     h('div', { class: 'row dialog-actions' }, actions));
   document.body.append(el);
   el.showModal();
+  // Start in the body when it has a field; otherwise the first button (usually Close) keeps focus.
+  el.querySelector('.dialog-body :is(input, select, textarea)')?.focus();
   return { close, el };
 }
 

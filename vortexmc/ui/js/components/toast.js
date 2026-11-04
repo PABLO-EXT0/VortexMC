@@ -1,18 +1,34 @@
 import { h } from './dom.js';
+import { icon } from './icons.js';
+import { iconButton } from './ui.js';
+import { enterItem, flip, removeItem } from '../motion.js';
 
-function show(message, kind, ms) {
+const ICON = { info: 'info', success: 'circle-check', error: 'circle-x' };
+const MAX = 4;
+const UNDO_MS = 10000;
+let seq = 0;
+
+// action: { label, onclick } adds a button (Undo). Any click on it dismisses the toast.
+function show(message, kind, ms, action = null) {
   const host = document.getElementById('toasts');
   if (!host) return;
-  const el = h('div', { class: `toast ${kind}`, role: kind === 'error' ? 'alert' : 'status', title: 'Click to dismiss' }, message);
-  const close = () => el.remove();
-  el.addEventListener('click', close);
-  host.append(el);
-  while (host.children.length > 4) host.firstChild.remove();
-  setTimeout(close, ms);
+  let gone = false;
+  const dismiss = () => { if (!gone) { gone = true; removeItem(host, el); } };   // fades out, the others slide down
+  const el = h('div', { class: `toast ${kind}`, role: kind === 'error' ? 'alert' : 'status', dataset: { flip: `t${++seq}` } },
+    h('span', { class: 'toast-icon' }, icon(ICON[kind] ?? 'info')),
+    h('div', { class: 'toast-body' }, message),
+    action ? h('button', { class: 'btn btn-sm', type: 'button', onclick: () => { dismiss(); action.onclick(); } }, action.label) : null,
+    iconButton({ icon: 'x', label: 'Dismiss', size: 'sm', onclick: dismiss }));
+  flip(host, () => {
+    host.append(el);
+    while (host.children.length > MAX) host.firstChild.remove();
+  }, { enter: false });
+  enterItem(el);
+  setTimeout(dismiss, ms);
 }
 
 export const toast = {
-  info: (m) => show(m, 'info', 3500),
-  success: (m) => show(m, 'success', 3000),
+  info: (m, action) => show(m, 'info', action ? UNDO_MS : 3500, action),
+  success: (m, action) => show(m, 'success', action ? UNDO_MS : 3000, action),
   error: (m) => show(m, 'error', 7000),
 };

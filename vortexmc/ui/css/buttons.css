@@ -1,0 +1,61 @@
+/* Icons and buttons. Every state: default, hover, focus-visible, active, disabled, loading (aria-busy).
+   Hover and pressed tint the control with a state layer (opacity only), see --state-hover. */
+.icon {
+  --icon-px: 20;
+  display: inline-block; flex: none; vertical-align: middle;
+  width: calc(var(--icon-px) * 1px); height: calc(var(--icon-px) * 1px);
+  fill: none; stroke: currentColor; stroke-linecap: round; stroke-linejoin: round;
+  stroke-width: calc(36 / var(--icon-px)); /* 1.5px on screen at 16, 20 and 24 */
+}
+:where(.btn, .menu-item, .toast, .badge, .chip, .tab) .icon { --icon-px: 16; }
+:where(.btn-lg) .icon { --icon-px: 20; }
+.icon-16 { --icon-px: 16; }
+.icon-20 { --icon-px: 20; }
+.icon-24 { --icon-px: 24; }
+
+.btn {
+  position: relative; display: inline-flex; align-items: center; justify-content: center; gap: var(--space-2);
+  min-height: var(--control-h); padding: 0 var(--space-4); border-radius: var(--radius-sm);
+  border: 1px solid var(--border); background: var(--surface-2); color: var(--text);
+  font-weight: var(--fw-medium); line-height: 1; white-space: nowrap; cursor: pointer;
+  -webkit-user-select: none; user-select: none;
+  transition: transform var(--dur-1) var(--ease-standard);
+}
+.btn::before {
+  content: ""; position: absolute; inset: 0; border-radius: inherit; background: currentColor;
+  opacity: 0; pointer-events: none; transition: opacity var(--dur-2) var(--ease-standard);
+}
+.btn:hover:not(:disabled)::before { opacity: var(--state-hover); }
+.btn:active:not(:disabled)::before { opacity: var(--state-press); }
+.btn:active:not(:disabled) { transform: scale(0.98); }
+.btn:disabled { opacity: 0.45; cursor: not-allowed; }
+a.btn { text-decoration: none; }
+
+.btn-primary { background: var(--accent); border-color: transparent; color: var(--accent-contrast); }
+.btn-ghost { background: transparent; border-color: transparent; }
+.btn-danger { background: var(--danger); border-color: transparent; color: var(--on-danger); }
+.btn-sm { min-height: var(--control-h-sm); padding: 0 var(--space-3); font-size: var(--fs-sm); }
+.btn-lg { min-height: var(--control-h-lg); padding: 0 var(--space-5); font-size: var(--fs-lg); }
+.btn-icon { width: var(--control-h); min-width: var(--control-h); padding: 0; }
+.btn-icon.btn-sm { width: var(--control-h-sm); min-width: var(--control-h-sm); }
+.btn-icon.btn-lg { width: var(--control-h-lg); min-width: var(--control-h-lg); }
+
+/* Loading: the label dims and a thin bar runs along the bottom edge. */
+.btn[aria-busy="true"] { cursor: progress; pointer-events: none; }
+.btn[aria-busy="true"] > * { opacity: 0.65; }
+.btn[aria-busy="true"]::after, .btn[data-phase="preparing"]::after {
+  content: ""; position: absolute; left: var(--space-2); right: var(--space-2); bottom: var(--space-1); height: 2px;
+  border-radius: var(--radius-pill); background: currentColor; transform-origin: left;
+  animation: busy var(--dur-4) var(--ease-standard) infinite alternate;
+}
+
+/* The launch button keeps one width through Play, Preparing and Stop so the swap never shifts the row. */
+.btn-play { min-width: calc(var(--space-6) * 4); }
+.btn[data-phase="preparing"] { cursor: progress; }
+
+/* Button group: joined edges */
+.btn-group { display: inline-flex; }
+.btn-group > .btn { border-radius: 0; }
+.btn-group > .btn:first-child { border-radius: var(--radius-sm) 0 0 var(--radius-sm); }
+.btn-group > .btn:last-child { border-radius: 0 var(--radius-sm) var(--radius-sm) 0; }
+.btn-group > .btn + .btn { margin-left: -1px; }

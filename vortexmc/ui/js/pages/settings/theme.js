@@ -38,7 +38,7 @@ function cards(ui, redraw) {
 }
 
 function accentControl(ui, redraw) {
-  const hex = h('input', { class: 'input hex-input', value: ui.accent, maxlength: 7, spellcheck: 'false', 'aria-label': 'Accent hex code', dataset: { key: 'accent-hex' } });
+  const hex = h('input', { class: 'input hex', value: ui.accent, maxlength: 7, spellcheck: 'false', 'aria-label': 'Accent hex code', dataset: { key: 'accent-hex' } });
   const picker = h('input', { class: 'color-input', type: 'color', value: ui.accent, 'aria-label': 'Pick accent color', dataset: { key: 'accent-picker' } });
   picker.addEventListener('input', () => { hex.value = picker.value; preview({ accent: picker.value }); });
   picker.addEventListener('change', () => commit({ accent: picker.value }));

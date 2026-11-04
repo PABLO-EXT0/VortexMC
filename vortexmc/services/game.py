@@ -13,6 +13,8 @@ from .instances import Instances
 from .java import JavaManager
 from .launch import Launcher
 from .loaders import Loaders
+from .mod_updates import ModUpdates
+from .mods import Mods
 from .mojang import Mojang
 from .sessions_offline import OfflineSessions, OfflineSkins
 
@@ -36,6 +38,8 @@ class GameServices:
                                  self.sessions, self.loaders)
         self.content = Content(ctx.paths, self.downloader, self.instances, self.launcher.is_active,
                                lambda: ctx.secrets.get("curseforge_api_key"))
+        self.mods = Mods(self.instances, self.content.store, self.content.snapshots, self.launcher.is_active)
+        self.mod_updates = ModUpdates(self.content, self.mods)
 
 
 def _microsoft(ctx: AppContext, accounts: Accounts):

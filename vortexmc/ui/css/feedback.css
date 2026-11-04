@@ -1,0 +1,88 @@
+/* Feedback and status: banner, badge, chip, progress, skeleton, empty state, tooltip, kbd. */
+.banner {
+  display: flex; align-items: flex-start; gap: var(--space-3); padding: var(--space-3) var(--space-4);
+  border: 1px solid var(--border); border-left-width: 3px; border-radius: var(--radius-sm); background: var(--surface);
+}
+.banner > .icon { margin-top: 2px; }
+.banner-body { flex: 1; min-width: 0; display: flex; flex-direction: column; gap: var(--space-1); overflow-wrap: anywhere; user-select: text; }
+.banner-title { font-weight: var(--fw-semibold); }
+.banner-actions { display: flex; flex-wrap: wrap; gap: var(--space-2); margin-top: var(--space-2); }
+.banner-info { border-left-color: var(--info); background: color-mix(in srgb, var(--info) 8%, var(--surface)); }
+.banner-info > .icon { color: var(--info); }
+.banner-success { border-left-color: var(--success); background: color-mix(in srgb, var(--success) 8%, var(--surface)); }
+.banner-success > .icon { color: var(--success); }
+.banner-warning { border-left-color: var(--warning); background: color-mix(in srgb, var(--warning) 8%, var(--surface)); }
+.banner-warning > .icon { color: var(--warning); }
+.banner-danger { border-left-color: var(--danger); background: color-mix(in srgb, var(--danger) 8%, var(--surface)); }
+.banner-danger > .icon { color: var(--danger); }
+/* Cards that carry a notice (older markup) get the same left edge */
+.notice { border-left: 3px solid var(--warning); }
+.notice.error { border-left-color: var(--danger); }
+.notice p { overflow-wrap: anywhere; user-select: text; }
+
+.badge, .chip {
+  display: inline-flex; align-items: center; gap: var(--space-1); min-height: 20px; padding: 0 var(--space-2);
+  border-radius: var(--radius-pill); font-size: var(--fs-xs); font-weight: var(--fw-semibold); line-height: 1; white-space: nowrap;
+  background: var(--surface-2); color: var(--text-dim); border: 1px solid var(--border);
+}
+.badge-ok { color: var(--success); }
+.badge-warn { color: var(--warning); }
+.badge-bad { color: var(--danger); }
+.badge-info { color: var(--info); }
+.badge-accent { color: var(--accent-text); }
+.badge.badge-ok { background: var(--success-soft); border-color: transparent; }
+.badge.badge-warn { background: var(--warning-soft); border-color: transparent; }
+.badge.badge-bad { background: var(--danger-soft); border-color: transparent; }
+.badge.badge-info { background: var(--info-soft); border-color: transparent; }
+.badge.badge-accent { background: var(--accent-soft); border-color: transparent; }
+.badge-dot::before { content: ""; width: 6px; height: 6px; border-radius: 50%; background: currentColor; }
+
+/* Chip: a toggleable filter */
+button.chip { position: relative; min-height: var(--control-h-sm); padding: 0 var(--space-3); border-color: var(--border-strong); font-size: var(--fs-sm); cursor: pointer; }
+button.chip::before { content: ""; position: absolute; inset: -1px; border-radius: inherit; background: var(--text); opacity: 0; pointer-events: none; transition: opacity var(--dur-2) var(--ease-standard); }
+button.chip:hover:not(:disabled)::before { opacity: var(--state-hover); }
+button.chip[aria-pressed="true"] { background: var(--accent-soft-strong); color: var(--text); border-color: var(--accent-text); }
+button.chip:disabled { opacity: 0.45; cursor: not-allowed; }
+
+/* Progress: the fill scales (transform), --p is 0 to 1 */
+.progress { height: 6px; border-radius: var(--radius-pill); background: var(--surface-2); overflow: hidden; }
+.progress > i { display: block; width: 100%; height: 100%; background: var(--accent); transform-origin: left; transform: scaleX(var(--p, 0)); transition: transform var(--dur-3) var(--ease-standard); }
+.progress.indeterminate > i { transform: scaleX(0.4); animation: sweep calc(var(--dur-4) * 3) var(--ease-standard) infinite; }
+.progress.is-error > i { background: var(--danger); }
+
+/* Skeleton: a shimmer that moves with transform only */
+.skeleton { position: relative; overflow: hidden; border-radius: var(--radius); background: var(--surface-2); }
+.skeleton::after {
+  content: ""; position: absolute; inset: 0;
+  background: linear-gradient(100deg, transparent 30%, var(--surface-hover) 50%, transparent 70%);
+  animation: shimmer calc(var(--dur-4) * 4) linear infinite;
+}
+.sk-title { height: 28px; width: 220px; }
+.sk-card { height: 110px; }
+.sk-line { height: var(--space-3); border-radius: var(--radius-pill); }
+.sk-line.short { width: 40%; }
+.sk-circle { width: 40px; height: 40px; border-radius: 50%; }
+
+/* Empty and error states */
+.empty { display: flex; flex-direction: column; align-items: center; gap: var(--space-3); text-align: center; padding: var(--space-7) var(--space-4); }
+.card.empty > * + * { margin-top: 0; }
+.empty-icon { display: grid; place-items: center; width: 48px; height: 48px; border-radius: 50%; background: var(--accent-soft); color: var(--accent-text); }
+.empty-icon.danger { background: var(--danger-soft); color: var(--danger); }
+.empty p { max-width: 460px; color: var(--text-dim); }
+
+/* Tooltip: <span class="tip"><control><span class="tip-text" role="tooltip">..</span></span> */
+.tip { position: relative; display: inline-flex; }
+.tip-text {
+  position: absolute; left: 50%; bottom: calc(100% + var(--space-2)); z-index: var(--z-popover); width: max-content; max-width: 240px;
+  padding: var(--space-1) var(--space-2); border-radius: var(--radius-sm); background: var(--text); color: var(--bg);
+  font-size: var(--fs-xs); font-weight: var(--fw-medium); line-height: var(--lh-base); pointer-events: none;
+  opacity: 0; transform: translate(-50%, var(--space-1));
+  transition: opacity var(--dur-2) var(--ease-standard), transform var(--dur-2) var(--ease-out);
+}
+.tip:is(:hover, :focus-within) > .tip-text { opacity: 1; transform: translate(-50%, 0); transition-delay: calc(var(--dur-3) * 2); }
+
+.kbd {
+  display: inline-flex; align-items: center; min-height: 20px; padding: 0 var(--space-1); border-radius: var(--space-1);
+  border: 1px solid var(--border-strong); border-bottom-width: 2px; background: var(--surface-2); color: var(--text-dim);
+  font-family: var(--font-mono); font-size: var(--fs-xs); line-height: 1;
+}

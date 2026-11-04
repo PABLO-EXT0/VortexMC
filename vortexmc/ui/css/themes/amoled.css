@@ -6,7 +6,7 @@ html[data-theme="amoled"] {
   --border: #1c1c25;
   --text: #ececf3;
   --text-dim: #8d90a0;
-  --shadow-1: none;
-  --shadow-2: 0 10px 30px rgba(0, 0, 0, 0.8);
+  --danger: #ff6b6b;
+  --shadow-k: 1.6;
   color-scheme: dark;
 }
