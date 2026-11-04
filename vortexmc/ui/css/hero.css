@@ -129,3 +129,10 @@
 
 /* Per-instance mood: a soft wash and a top edge in the instance's own accent. Scoped, never app-wide. */
 .mood { background-image: linear-gradient(160deg, color-mix(in srgb, var(--accent) 14%, transparent), transparent 55%); box-shadow: inset 0 var(--space-1) 0 var(--accent); }
+
+/* The 3D figure's own box: the GL canvas, and on WebKit a 2D copy on top that is what you actually see (WebKit can
+   show a WebGL canvas black after the page around it changed). The GL canvas stays underneath for dragging. */
+.gl-wrap { position: relative; width: 100%; height: 100%; }
+.gl-wrap > canvas { position: absolute; inset: 0; width: 100%; height: 100%; display: block; }
+.gl-wrap[data-present="copy"] > .gl-src { opacity: 0; }
+.gl-copy { pointer-events: none; }

@@ -1,13 +1,15 @@
 // The player figure on the hero: the flat picture at once, the 3D model fading in after first paint. Owns the
 // name tag, pointer/keyboard turning and the pause rules. The flat picture stays underneath until the model has
-// really drawn, and comes back whenever the model is lost, so the figure never disappears. dispose() releases WebGL.
+// really drawn, and comes back whenever the model is lost, so the figure never disappears. The 3D model itself is
+// shared for the whole run (model_pool.js): dispose() hands it back instead of destroying the WebGL context.
 import { api } from '../api.js';
 import { h } from '../components/dom.js';
 import { icon } from '../components/icons.js';
 import { loadImage } from '../components/skinhead.js';
 import { drawDefaultSkin } from './skin_default.js';
 import { flatFigure } from './skin_flat.js';
-import { createModel, webglAvailable } from './skin_model.js';
+import { webglAvailable } from './skin_model.js';
+import { borrowModel, modelReady } from './model_pool.js';
 
 const skins = new Map();   // account id + skin url + name -> {image, variant}
 const EYE_DEPTH = 700;     // how far "behind the screen" the figure stands, in CSS px: sets how strongly it turns
@@ -59,6 +61,7 @@ export function mountStage({ account, accent, mode, scene }) {
   let skin = null;
   let pointer = null;           // last cursor position in the window, so a fresh model looks the right way at once
   let ro = null;
+  let lease = null;            // the shared 3D model, borrowed while this page shows it
 
   const showFlat = () => { flatHost.classList.remove('is-behind'); glHost.classList.remove('is-in'); };
   const aim = () => {
@@ -93,42 +96,65 @@ export function mountStage({ account, accent, mode, scene }) {
 
   async function build() {
     await sized();
-    await idle();
+    if (!modelReady()) await idle();      // the first build waits for a quiet moment; later visits reuse the model at once
     if (disposed || leaving()) return;
     const box = figure.getBoundingClientRect();
-    const canvas = h('canvas', { class: 'scene-gl', 'aria-hidden': 'true' });
-    glHost.replaceChildren(canvas);
     try {
-      model = await createModel({ canvas, width: Math.round(box.width), height: Math.round(box.height), skin: skin.image, variant: skin.variant, accent, onLost: lost,
+      lease = await borrowModel({ width: Math.round(box.width), height: Math.round(box.height), skin: skin.image, variant: skin.variant, accent, attempt: blanks, present: blackFixes ? 'copy' : undefined,
+        startYaw: -0.45, zoom: 0.9, onLost: lost,
         onQuality: (tier) => { el.dataset.quality = tier; },
         // The flat picture stays up until the canvas has really drawn the figure; an empty canvas hands it back.
         onPainted: () => { flatHost.classList.add('is-behind'); glHost.classList.add('is-in'); },
-        onBlank: (detail) => blank(detail) });
+        onBlank: (detail, kind) => blank(detail, kind),
+        onStolen: () => { lease = null; model = null; showFlat(); } });
+      model = lease.model;
+      lease.el.classList.add('scene-gl');
+      lease.el.classList.remove('skin-preview-gl');
+      lease.el.setAttribute('aria-hidden', 'true');
+      glHost.replaceChildren(lease.el);
     } catch (e) { fail(e); return; }
-    if (disposed) { model.dispose(); model = null; return; }
+    if (disposed) { lease?.release(); lease = null; model = null; return; }
     glHost.hidden = false;
     el.dataset.render = 'model';
     model.setActive(active);
     aim();
   }
   let blanks = 0;
-  function blank(detail) {           // the canvas drew nothing: tell the log which graphics stack, show the flat figure, try once more
-    api.report_ui_error(`3D player model drew nothing (${detail}, quality ${el.dataset.quality ?? '?'})`, '').catch(() => {});
+  let blackFixes = 0;
+  function blank(detail, kind) {     // the canvas drew nothing (or only black): log which graphics stack, show the flat figure, retry
+    api.report_ui_error(`3D player model drew nothing (${detail}, quality ${el.dataset.quality ?? '?'}, attempt ${blanks})`, '').catch(() => {});
+    if (kind === 'black' && blackFixes < 2) {
+      // The figure was drawn but its skin came out black: build a fresh context with the skin read again from disk.
+      blackFixes += 1;
+      showFlat();
+      lease?.discard(); lease = null; model = null;
+      if (account?.id) forgetSkin(account.id);
+      setTimeout(async () => {
+        if (disposed) return;
+        skin = await resolveSkin(account, getComputedStyle(document.documentElement).getPropertyValue('--accent').trim() || accent);
+        if (!disposed) build();
+      }, 200);
+      return;
+    }
     blanks += 1;
+    if (blanks >= 2) {               // two different render paths failed: the flat figure is the answer on this machine
+      showFlat();
+      lease?.discard(); lease = null; model = null;
+      el.dataset.render = 'flat';
+      return;
+    }
     lost();
-    if (blanks >= 2) { rebuilds = MAX_REBUILDS; el.dataset.render = 'flat'; }
   }
   function lost() {
     showFlat();
-    const old = model; model = null;
-    setTimeout(() => old?.dispose(), 0);
+    lease?.discard(); lease = null; model = null;
     if (disposed) return;
     if (rebuilds < MAX_REBUILDS) { rebuilds += 1; setTimeout(() => { if (!disposed && active) build(); else if (!disposed) pendingRebuild = true; }, 300); return; }
     el.dataset.render = 'flat';
   }
   let pendingRebuild = false;
   function fail(e) {
-    model?.dispose(); model = null;
+    lease?.discard(); lease = null; model = null;
     glHost.replaceChildren(); glHost.hidden = true;
     showFlat();
     el.dataset.render = 'flat';
@@ -171,7 +197,7 @@ export function mountStage({ account, accent, mode, scene }) {
       window.removeEventListener('pointermove', onMove);
       document.removeEventListener('pointerout', onLeave);
       ro?.disconnect();
-      model?.dispose(); model = null;
+      lease?.release(); lease = null; model = null;   // the model lives on, off screen, for the next visit
     },
   };
 }

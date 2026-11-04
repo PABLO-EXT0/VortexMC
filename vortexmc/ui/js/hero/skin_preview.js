@@ -2,7 +2,8 @@
 // Falls back to the CSS box model when WebGL is missing or motion is reduced.
 import { h } from '../components/dom.js';
 import { skinViewer } from '../components/skinviewer.js';
-import { createModel, webglAvailable } from './skin_model.js';
+import { webglAvailable } from './skin_model.js';
+import { borrowModel } from './model_pool.js';
 import { lookAngles } from './stage.js';
 import { osReducedMotion } from './prefs.js';
 
@@ -15,10 +16,10 @@ export function skinPreview({ reduced = osReducedMotion() || document.documentEl
     box.dataset.render = 'css';
     return { el: box, show: (img, variant) => css.show(img, variant), dispose() {} };
   }
-  let model = null; let pending = null; let starting = null; let failed = false; let css = null;
+  let model = null; let lease = null; let pending = null; let starting = null; let failed = false; let css = null;
   const onMove = (e) => { if (model) { const a = lookAngles(e.clientX, e.clientY, box.getBoundingClientRect(), 520); model.lookAt(a.yaw, a.pitch); } };
   const fallback = () => {
-    failed = true; model?.dispose(); model = null;
+    failed = true; lease?.discard(); lease = null; model = null;
     css = skinViewer(); box.replaceChildren(css.el); box.dataset.render = 'css';
     if (pending) css.show(pending.img, pending.variant);
   };
@@ -26,10 +27,14 @@ export function skinPreview({ reduced = osReducedMotion() || document.documentEl
     starting = (async () => {
       await new Promise((r) => requestAnimationFrame(() => requestAnimationFrame(r)));
       const r = box.getBoundingClientRect();
-      const canvas = h('canvas', { class: 'skin-preview-gl', 'aria-hidden': 'true' });
-      box.replaceChildren(canvas);
       try {
-        model = await createModel({ canvas, width: Math.max(200, Math.round(r.width)), height: Math.max(300, Math.round(r.height)), skin: img, variant, startYaw: -0.6, zoom: 0.78, onLost: fallback, onBlank: fallback });
+        lease = await borrowModel({ width: Math.max(200, Math.round(r.width)), height: Math.max(300, Math.round(r.height)), skin: img, variant, startYaw: -0.6, zoom: 0.78,
+          onLost: fallback, onBlank: fallback, onStolen: () => { lease = null; model = null; } });
+        model = lease.model;
+        lease.el.classList.add('skin-preview-gl');
+        lease.el.classList.remove('scene-gl');
+        lease.el.setAttribute('aria-hidden', 'true');
+        box.replaceChildren(lease.el);
         model.setActive(true); box.dataset.render = 'model';
       } catch { fallback(); }
     })();
@@ -49,6 +54,6 @@ export function skinPreview({ reduced = osReducedMotion() || document.documentEl
       await starting;
       if (model) await model.setSkin(img, variant).catch(fallback);
     },
-    dispose() { ro.disconnect(); window.removeEventListener('pointermove', onMove); model?.dispose(); model = null; },
+    dispose() { ro.disconnect(); window.removeEventListener('pointermove', onMove); lease?.release(); lease = null; model = null; },
   };
 }

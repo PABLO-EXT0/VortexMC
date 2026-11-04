@@ -17,13 +17,16 @@ export function loadLibrary() {
   return loading;
 }
 
+let webglKnown = null;
 export function webglAvailable() {
+  if (webglKnown !== null) return webglKnown;   // one throwaway context per run: creating and killing them is what some webviews dislike
   try {
     const c = document.createElement('canvas');
     const gl = c.getContext('webgl2') || c.getContext('webgl');
     gl?.getExtension('WEBGL_lose_context')?.loseContext();
-    return Boolean(gl);
-  } catch { return false; }
+    webglKnown = Boolean(gl);
+  } catch { webglKnown = false; }
+  return webglKnown;
 }
 
 const FAST_MS = 1000 / 60;
@@ -46,18 +49,40 @@ export const renderScale = (dpr = 1, tier = 'high') => {
 // Is anything actually on the canvas? Reads one pixel column through the middle of the figure right after a frame
 // (the drawing buffer is only valid then). A context that "works" but paints nothing (some webview/GPU combinations)
 // is caught here, so the flat picture can stay on screen instead of an empty box.
-function paintedColumn(renderer) {
+// Returns 'ok', 'blank' (nothing drawn) or 'black' (the figure is there but every pixel of it is black: the skin
+// texture or the lights are gone, which some Apple GPU / WebKit builds do after the page was switched).
+function probeFigure(renderer, expectLight) {
   try {
     const gl = renderer.getContext();
     const w = gl.drawingBufferWidth; const h = gl.drawingBufferHeight;
-    if (w < 4 || h < 4) return true;
+    if (w < 4 || h < 4) return 'ok';
     const buf = new Uint8Array(4 * h);
-    for (const x of [Math.floor(w * 0.5), Math.floor(w * 0.42), Math.floor(w * 0.58)]) {
+    let seen = 0; let brightest = 0;
+    for (const x of [Math.floor(w * 0.5), Math.floor(w * 0.42), Math.floor(w * 0.58), Math.floor(w * 0.36), Math.floor(w * 0.64)]) {
       gl.readPixels(x, 0, 1, h, gl.RGBA, gl.UNSIGNED_BYTE, buf);
-      for (let i = 3; i < buf.length; i += 4) if (buf[i] > 24) return true;
+      for (let i = 0; i < buf.length; i += 4) {
+        if (buf[i + 3] <= 24) continue;
+        seen += 1;
+        brightest = Math.max(brightest, buf[i], buf[i + 1], buf[i + 2]);
+      }
     }
-    return false;
-  } catch { return true; }      // cannot read it: assume fine, the other safety nets still apply
+    if (!seen) return 'blank';
+    return expectLight && brightest <= 8 ? 'black' : 'ok';
+  } catch { return 'ok'; }      // cannot read it: assume fine, the other safety nets still apply
+}
+
+// Brightest channel of the skin picture itself (0-255): a skin with real light in it must not render pitch black.
+export function skinLight(image) {
+  try {
+    const c = document.createElement('canvas');
+    c.width = 64; c.height = 64;
+    const g = c.getContext('2d', { willReadFrequently: true });
+    g.drawImage(image, 0, 0);
+    const d = g.getImageData(0, 0, 64, 64).data;
+    let max = 0;
+    for (let i = 0; i < d.length; i += 4) if (d[i + 3] > 24) max = Math.max(max, d[i], d[i + 1], d[i + 2]);
+    return max;
+  } catch { return 0; }
 }
 
 export function describeRenderer(renderer) {
@@ -80,16 +105,58 @@ function softwareRenderer(renderer) {
   } catch { return false; }
 }
 
+// WebKit (WebKitGTK on Linux, WKWebView on macOS) sometimes shows a WebGL canvas black or stale after the page
+// around it changed, even though the GL picture itself is fine (readPixels sees it). There the figure is presented
+// through a plain 2D canvas that copies each frame, which those webviews always show correctly. Chromium (WebView2)
+// shows the WebGL canvas directly.
+export const defaultPresent = () => {
+  const ua = navigator.userAgent || '';
+  return /AppleWebKit/.test(ua) && !/Chrome|Chromium|Edg\//.test(ua) ? 'copy' : 'direct';
+};
+
 const hexToInt = (hex) => (/^#[0-9a-f]{6}$/i.test(hex ?? '') ? parseInt(hex.slice(1), 16) : null);
 
-export async function createModel({ canvas, width, height, skin, variant, accent, startYaw = -0.45, zoom = 0.9, onLost, onQuality, onPainted, onBlank }) {
+export async function createModel({ canvas, width, height, skin, variant, accent, startYaw = -0.45, zoom = 0.9, onLost, onQuality, onPainted, onBlank, attempt = 0, present = defaultPresent() }) {
+  const cb = { onLost, onQuality, onPainted, onBlank };   // swapped by configure() when the shared model moves to another page
   const sv = await loadLibrary();
   const viewer = new sv.SkinViewer({
     canvas, width, height, renderPaused: true, fov: 30, zoom,
     pixelRatio: renderScale(window.devicePixelRatio, 'normal'),
+    preserveDrawingBuffer: true,            // the picture survives the webview recycling its compositor layer (tab/page switches)
   });
+  // The library's own post-processing (half-float render targets + a depth texture + FXAA) is what some Apple GPU /
+  // WebKit combinations draw nothing with, at random. We supersample instead, so attempt 0 renders straight to the
+  // canvas; if that ever draws nothing the stage rebuilds with the library's own path (attempt 1).
+  if (attempt === 0) {
+    viewer.renderer.outputColorSpace = 'srgb-linear';   // the library's path writes without the final sRGB encode; keep the same colours
+    viewer.render = () => viewer.renderer.render(viewer.scene, viewer.camera);
+  }
+  // What the page shows: the GL canvas itself, or (copy) a 2D canvas on top that receives every frame. In copy mode
+  // the GL canvas stays underneath at opacity 0 so dragging still reaches the library's controls.
+  canvas.classList.add('gl-src');
+  const el = document.createElement('div');
+  el.className = 'gl-wrap';
+  el.dataset.present = present;
+  el.append(canvas);
+  let copy = null; let copyCtx = null;
+  if (present === 'copy') {
+    copy = document.createElement('canvas');
+    copy.className = 'gl-copy';
+    copy.setAttribute('aria-hidden', 'true');
+    copyCtx = copy.getContext('2d');
+    el.append(copy);
+  }
+  const blit = () => {
+    if (!copy) return;
+    const w = canvas.width; const h = canvas.height;
+    if (copy.width !== w || copy.height !== h) { copy.width = w; copy.height = h; }
+    copyCtx.clearRect(0, 0, w, h);
+    copyCtx.drawImage(canvas, 0, 0);
+  };
+  const baseRender = viewer.render.bind(viewer);
+  viewer.render = () => { baseRender(); blit(); };
   let tier = softwareRenderer(viewer.renderer) ? 'normal' : 'high';
-  const applyTier = () => { viewer.pixelRatio = renderScale(window.devicePixelRatio, tier); onQuality?.(tier); };
+  const applyTier = () => { viewer.pixelRatio = renderScale(window.devicePixelRatio, tier); cb.onQuality?.(tier); };
   applyTier();
   let slowSum = 0; let slowN = 0;
   const measure = (ms) => {                              // adaptive quality: never cost more than the machine can give
@@ -144,6 +211,8 @@ export async function createModel({ canvas, width, height, skin, variant, accent
   let looping = true;
   let lost = false;
   let checks = 1; let blankFrames = 0; let painted = false;
+  let skinLightNow = skinLight(skin);
+  let expectLight = skinLightNow >= 40;
   const draw = viewer.draw.bind(viewer);
   viewer.draw = () => {                                  // frame cap: skipped frames only re-arm the next one
     if (lost || viewer.disposed) { looping = false; return; }
@@ -152,11 +221,16 @@ export async function createModel({ canvas, width, height, skin, variant, accent
     looping = true;
     if (now - last < (now < busyUntil ? FAST_MS : IDLE_MS) - 1) { viewer.animationID = requestAnimationFrame(() => viewer.draw()); return; }
     last = now;
-    try { draw(); } catch (e) { looping = false; lost = true; onLost?.(e); return; }
+    try { draw(); } catch (e) { looping = false; lost = true; cb.onLost?.(e); return; }
     measure(performance.now() - now);
     if (checks > 0) {                                    // the first frames after (re)start prove the canvas really shows the figure
-      if (paintedColumn(viewer.renderer)) { checks = 0; blankFrames = 0; if (!painted) { painted = true; onPainted?.(); } }
-      else if (++blankFrames >= 6) { checks = 0; lost = true; looping = false; onBlank?.(describeRenderer(viewer.renderer)); return; }
+      const seen = probeFigure(viewer.renderer, expectLight);
+      if (seen === 'ok') { checks = 0; blankFrames = 0; if (!painted) { painted = true; cb.onPainted?.(); } }
+      else if (++blankFrames >= 6) {
+        checks = 0; lost = true; looping = false;
+        cb.onBlank?.(`${seen}, ${describeRenderer(viewer.renderer)}, skin light ${skinLightNow}`, seen);
+        return;
+      }
     }
     if (now > busyUntil && now - lastTouch > REST_AFTER_MS) resting = true;   // this frame is the held pose
   };
@@ -166,20 +240,38 @@ export async function createModel({ canvas, width, height, skin, variant, accent
     busyUntil = Math.max(busyUntil, now + ms); lastTouch = now; resting = false;
     if (!looping && !viewer.renderPaused) { looping = true; viewer.animationID = null; viewer.draw(); }
   };
-  const onCtxLost = (e) => { e.preventDefault(); lost = true; looping = false; onLost?.(new Error('WebGL context lost')); };
+  const onCtxLost = (e) => { e.preventDefault(); lost = true; looping = false; cb.onLost?.(new Error('WebGL context lost')); };
   canvas.addEventListener('webglcontextlost', onCtxLost);
   try { viewer.render(); } catch (e) { canvas.removeEventListener('webglcontextlost', onCtxLost); viewer.dispose(); throw e; }
 
   return {
     viewer,
     get tier() { return tier; },
+    attempt,
+    present,
+    canvas,
+    el,
+    /** Point the shared model at a new host page: new callbacks, rim colour, zoom and pose; proves it paints again. */
+    configure(next) {
+      Object.assign(cb, { onLost: next.onLost, onQuality: next.onQuality, onPainted: next.onPainted, onBlank: next.onBlank });
+      if (next.accent) rim.color.setHex(hexToInt(next.accent) ?? 0xffffff);
+      if (next.zoom) viewer.zoom = next.zoom;
+      if (typeof next.startYaw === 'number') viewer.playerWrapper.rotation.y = next.startYaw;
+      painted = false; checks = 1; blankFrames = 0;
+      cb.onQuality?.(tier);
+    },
     get lost() { return lost || viewer.renderer.getContext().isContextLost(); },
     /** yaw, pitch in radians: the direction of the cursor seen from the figure's eyes. */
     lookAt(yaw, pitch) { look.tyaw = yaw; look.tpitch = pitch; wake(); },
     poke() { wake(); },
     turn(radians) { viewer.playerWrapper.rotation.y += radians; wake(); },
     /** Swap the picture (skin page preview) without a new WebGL context. */
-    async setSkin(image, kind) { if (lost || viewer.disposed) return; await viewer.loadSkin(image, { model: kind === 'slim' ? 'slim' : 'default' }); wake(); },
+    async setSkin(image, kind) {
+      if (lost || viewer.disposed) return;
+      await viewer.loadSkin(image, { model: kind === 'slim' ? 'slim' : 'default' });
+      skinLightNow = skinLight(image); expectLight = skinLightNow >= 40; checks = 1; blankFrames = 0;
+      wake();
+    },
     resize(w, h) { if (lost || viewer.disposed || w < 2 || h < 2) return; checks = 1; viewer.setSize(w, h); viewer.pixelRatio = renderScale(window.devicePixelRatio, tier); try { viewer.render(); } catch { /* lost: onLost handles it */ } wake(600); },
     /** Paused while hidden; on return always draws one fresh frame (a hidden webview may drop the picture). */
     setActive(active) {
