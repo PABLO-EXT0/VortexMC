@@ -4,6 +4,8 @@ export const BASES = [
   { id: 'dark', name: 'Dark', swatch: { bg: '#0e1016', surface: '#1b1f2b', text: '#e8eaf2' } },
   { id: 'light', name: 'Light', swatch: { bg: '#f5f6fa', surface: '#ffffff', text: '#171a26' } },
   { id: 'amoled', name: 'AMOLED', swatch: { bg: '#000000', surface: '#101015', text: '#ececf3' } },
+  { id: 'glass-dark', name: 'Glass Dark', swatch: { bg: 'linear-gradient(135deg, #3a3f86, #0a0d15 55%, #14586a)', surface: 'rgba(255, 255, 255, 0.16)', text: '#eef0f8' } },
+  { id: 'glass-light', name: 'Glass Light', swatch: { bg: 'linear-gradient(135deg, #b9c4f5, #e8ecf6 55%, #f3c9e3)', surface: 'rgba(255, 255, 255, 0.7)', text: '#141826' } },
 ];
 
 export const PRESETS = [

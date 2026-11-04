@@ -5,7 +5,7 @@ import { createRouter } from './router.js';
 import { applyTheme } from './theme.js';
 import { createNav } from './components/sidebar.js';
 import { initTasks } from './components/tasks.js';
-import { errorState } from './components/states.js';
+import { errorState, noBackendState } from './components/states.js';
 import { initGames } from './components/play.js';
 import { initAccountMenu } from './components/accountmenu.js';
 
@@ -35,7 +35,7 @@ async function main() {
     await boot();
   } catch (e) {
     nav.setRoutes(ROUTES);
-    view.replaceChildren(errorState(e, () => location.reload()));
+    view.replaceChildren(e.code === 'no_backend' ? noBackendState(e.message) : errorState(e, () => location.reload()));
     return;
   }
   initAccountMenu(document.getElementById('account-menu'));

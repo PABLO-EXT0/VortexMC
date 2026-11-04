@@ -19,7 +19,8 @@ from .core.uiserver import UIServer
 log = logging.getLogger("vortexmc")
 
 # Window background before the page paints (avoids a white flash). Keep in sync with theme CSS.
-WINDOW_BG = {"dark": "#0e1016", "light": "#f5f6fa", "amoled": "#000000"}
+WINDOW_BG = {"dark": "#0e1016", "light": "#f5f6fa", "amoled": "#000000",
+             "glass-dark": "#0a0d15", "glass-light": "#e8ecf6"}
 MIN_SIZE = (900, 600)
 
 
@@ -29,6 +30,8 @@ def boot_query(ui: dict) -> str:
     query = {key: ui[key] for key in ("theme", "accent", "nav", "density", "radius", "font",
                                       "bg_blur", "bg_dim")}
     query["motion"] = "reduced" if ui["reduced_motion"] else "full"
+    query["glass"] = ui["glass_intensity"]
+    query["transparency"] = "reduced" if ui["reduced_transparency"] else "full"
     if ui["bg_image"]:
         query["bg_image"] = ui["bg_image"]
     if ui["colors"]:

@@ -51,6 +51,17 @@
   --nav-pad-y: 9px;
   --control-pad-y: 8px;
 
+  /* Glass (used by the glass themes, see glass.css). --glass-i is the 0-100 setting. */
+  --glass-i: 60;
+  --glass-a-hi: 94; /* surface opacity in percent at intensity 0 */
+  --glass-a-lo: 80; /* at intensity 100; keeps text at 4.5:1 over any backdrop (a test checks) */
+  --glass-a: calc(var(--glass-a-hi) - (var(--glass-a-hi) - var(--glass-a-lo)) * var(--glass-i) / 100);
+  --glass-blur: calc(8px + 0.28px * var(--glass-i));
+  --glass-sat: 1.8;
+  --glass-fill: color-mix(in srgb, var(--surface) calc(var(--glass-a) * 1%), transparent);
+  --glass-edge: transparent;
+  --glass-hi: transparent;
+
   --bg-blur: 8px;
   --bg-dim: 0.45;
   color-scheme: dark;

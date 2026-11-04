@@ -56,5 +56,7 @@ export function renderLayout(host, redraw) {
     field('Font', select({ name: 'font', label: 'Font', options: FONTS, value: ui.font, onChange: (font) => commit({ font }) }),
       'Uses fonts already on your computer, so results vary by system.'),
     field('Reduce motion', toggle({ name: 'motion', label: 'Reduce motion', checked: ui.reduced_motion,
-      onChange: (reduced_motion) => commit({ reduced_motion }) }), 'Turns off animations and transitions.'));
+      onChange: (reduced_motion) => commit({ reduced_motion }) }), 'Turns off animations and transitions.'),
+    field('Reduce transparency', toggle({ name: 'transparency', label: 'Reduce transparency', checked: ui.reduced_transparency,
+      onChange: (reduced_transparency) => commit({ reduced_transparency }) }), 'Uses solid surfaces instead of glass and background tints.'));
 }

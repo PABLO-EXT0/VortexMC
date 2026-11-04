@@ -50,6 +50,8 @@
     if (ui.density) root.dataset.density = ui.density;
     if (ui.font) root.dataset.font = ui.font;
     root.dataset.motion = ui.reduced_motion ? 'reduced' : 'full';
+    root.dataset.transparency = ui.reduced_transparency ? 'reduced' : 'full';
+    if (ui.glass_intensity != null) s.setProperty('--glass-i', String(Number(ui.glass_intensity)));
     if (/^#[0-9a-fA-F]{6}$/.test(ui.accent || '')) {
       s.setProperty('--accent', ui.accent);
       s.setProperty('--accent-contrast', contrast(ui.accent));
@@ -73,7 +75,8 @@
     theme: q.get('theme'), nav: q.get('nav'), density: q.get('density'), font: q.get('font'),
     accent: q.get('accent'), radius: q.get('radius'), bg_blur: q.get('bg_blur'), bg_dim: q.get('bg_dim'),
     bg_image: q.get('bg_image') || '', colors: parseColors(q.get('colors')),
-    reduced_motion: q.get('motion') === 'reduced'
+    reduced_motion: q.get('motion') === 'reduced', reduced_transparency: q.get('transparency') === 'reduced',
+    glass_intensity: q.get('glass')
   });
   window.__vxTheme = { apply: apply, mediaUrl: mediaUrl };
 })();

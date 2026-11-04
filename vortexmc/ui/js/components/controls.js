@@ -30,7 +30,11 @@ export function slider({ name, label, min, max, step = 1, value, unit = '', onIn
   return h('div', { class: 'slider-row' }, input, output);
 }
 
+// The full text of the chosen option is also the tooltip, so a long label cut by the width is still readable.
 export function select({ name, label, options, value, onChange }) {
-  return h('select', { class: 'select', 'aria-label': label, dataset: { key: name }, onchange: (e) => onChange(e.target.value) },
-    options.map(([v, text]) => h('option', { value: v, selected: v === value }, text)));
+  const el = h('select', { class: 'select', 'aria-label': label, dataset: { key: name },
+    onchange: (e) => { e.target.title = e.target.selectedOptions[0]?.textContent ?? ''; onChange(e.target.value); } },
+    options.map(([v, text]) => h('option', { value: v, selected: v === value, title: text }, text)));
+  el.title = el.selectedOptions[0]?.textContent ?? '';
+  return el;
 }

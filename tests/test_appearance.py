@@ -224,7 +224,7 @@ def test_tab_ordering_and_theme_matching(js):
 def test_presets_are_valid_and_readable(js):
     ui = SCHEMA["ui"]
     assert set(k for p in js["presets"] for k in p["colors"]) <= set(COLOR_KEYS)
-    assert js["bases"] == ["dark", "light", "amoled"]
+    assert js["bases"] == ["dark", "light", "amoled", "glass-dark", "glass-light"]  # matches THEMES in core/config.py
     assert tuple(js["fonts"]) == SCHEMA["ui"]["font"].__closure__[0].cell_contents
     for p in js["presets"]:
         ui["theme"](p["theme"]), ui["accent"](p["accent"]), ui["colors"](p["colors"])

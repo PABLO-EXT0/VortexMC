@@ -1,7 +1,7 @@
 // Settings > Theme: theme cards, accent color, import/export.
 import { api } from '../../api.js';
 import { h } from '../../components/dom.js';
-import { field } from '../../components/controls.js';
+import { field, slider } from '../../components/controls.js';
 import { toast } from '../../components/toast.js';
 import { BASES, PRESETS, ACCENTS, activeThemeId } from '../../presets.js';
 import { adopt, commit, currentUi, preview } from '../../theme.js';
@@ -86,7 +86,12 @@ function transfer(ui, redraw) {
 
 export function renderTheme(host, redraw) {
   const ui = currentUi();
-  host.replaceChildren(cards(ui, redraw),
+  host.replaceChildren(...[cards(ui, redraw),
     field('Accent color', accentControl(ui, redraw)),
-    field('Share', transfer(ui, redraw), 'Exports go to the themes folder as a JSON file.'));
+    ui.theme.startsWith('glass-')
+      ? field('Glass intensity', slider({ name: 'glass', label: 'Glass intensity', min: 0, max: 100, value: ui.glass_intensity, unit: '',
+        onInput: (glass_intensity) => preview({ glass_intensity }), onCommit: (glass_intensity) => commit({ glass_intensity }) }),
+        'Higher is clearer glass with a stronger blur. Text stays readable at every level.')
+      : null,
+    field('Share', transfer(ui, redraw), 'Exports go to the themes folder as a JSON file.')].filter(Boolean));
 }

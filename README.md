@@ -41,13 +41,15 @@ Some features need keys you register yourself. Copy `config.example.json` to `co
 
 Without them the related features show a "not configured" state.
 
+**CurseForge key** (needed for CurseForge results in Discover; Modrinth needs none): CurseForge issues keys to third-party apps after a short review. Apply at https://support.curseforge.com/support/solutions/articles/9000208346 (it links the application form and the 3rd Party API terms), then put the key in `.env` as `VORTEX_CF_API_KEY="<key>"` (keep the quotes: keys contain `$`) or in `config.local.json` as `curseforge_api_key`. Never commit it. VortexMC only downloads files CurseForge lets third-party apps download; others open on the CurseForge page.
+
 ## License
 
 MIT, see `LICENSE`.
 
 ## Microsoft sign-in
 
-Optional until M13: sign-in works, but a missing or failed one never stops anything, Horizon included. That account then starts the game unauthenticated. Set `VORTEX_OWNER_GATE=1` in the environment to try the owner gate.
+Off until M13: nothing asks for an account, and Horizon works without one. To try it early, set `VORTEX_MS_LOGIN=1` (environment or `.env`) or `"microsoft_login_enabled": true` in `config.local.json`.
 
 VortexMC needs your own Azure app. The client ID is not a secret, but it is never committed.
 

@@ -13,16 +13,17 @@ import time
 from . import APP_NAME, __version__
 from .api_accounts import AccountsApi
 from .api_appearance import AppearanceApi
+from .api_content import ContentApi
 from .api_game import GameApi
 from .api_horizon import HorizonApi
 from .api_loaders import LoaderApi
 from .api_util import bridge, require_dict, require_int, require_str
+from .core.config import microsoft_login_enabled
 from .core.context import AppContext
 from .core.errors import ValidationError
 from .core.osutil import open_path
 from .core.tasks import Task
 from .services.game import GameServices
-from .services.sessions import owner_gate_enabled
 
 log = logging.getLogger("vortexmc.ui")
 
@@ -37,7 +38,7 @@ def _demo_task(seconds: int):
     return run
 
 
-class Api(AppearanceApi, AccountsApi, GameApi, HorizonApi, LoaderApi):
+class Api(AppearanceApi, AccountsApi, GameApi, HorizonApi, LoaderApi, ContentApi):
     def __init__(self, ctx: AppContext):
         self._ctx = ctx
         self._game = GameServices(ctx)
@@ -47,7 +48,7 @@ class Api(AppearanceApi, AccountsApi, GameApi, HorizonApi, LoaderApi):
         c = self._ctx
         return {"name": APP_NAME, "version": __version__, "platform": sys.platform,
                 "python": platform.python_version(), "data_dir": str(c.paths.root),
-                "configured": c.secrets.status(), "features": {"owner_gate": owner_gate_enabled()},
+                "configured": c.secrets.status(), "features": {"microsoft_login": microsoft_login_enabled()},
                 "warnings": list(c.config.warnings)}
 
     @bridge

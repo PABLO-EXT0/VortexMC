@@ -22,6 +22,8 @@ export function on(name, fn) {
   return () => listeners.get(name)?.delete(fn);
 }
 
+export const NO_BACKEND = 'Open VortexMC in its app window, or add ?mock=1 to preview the UI.';
+const BRIDGE_WAIT_MS = 3000;
 const MOCK = new URLSearchParams(location.search).has('mock');
 let readyPromise = null;
 
@@ -36,8 +38,8 @@ export function ready() {
     window.addEventListener('pywebviewready', () => resolve(), { once: true });
     setTimeout(() => {
       if (has()) resolve();
-      else reject(new ApiError({ code: 'no_backend', message: 'Backend not reachable. Start VortexMC with: python -m vortexmc' }));
-    }, 10000);
+      else reject(new ApiError({ code: 'no_backend', message: NO_BACKEND }));
+    }, BRIDGE_WAIT_MS);
   });
   return readyPromise;
 }

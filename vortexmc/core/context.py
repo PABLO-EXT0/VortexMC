@@ -4,7 +4,7 @@ from __future__ import annotations
 from dataclasses import dataclass
 from pathlib import Path
 
-from .config import ConfigStore
+from .config import ConfigStore, set_flag_dirs
 from .events import EventBus
 from .logging_setup import RingBufferHandler, setup_logging
 from .paths import Paths, default_data_dir, project_root
@@ -26,6 +26,7 @@ class AppContext:
         paths = Paths(Path(home) if home else default_data_dir())
         paths.ensure()
         logs = setup_logging(paths.logs_dir)
+        set_flag_dirs([project_root(), paths.root])
         config = ConfigStore(paths.config_file)
         config.load()
         bus = EventBus()

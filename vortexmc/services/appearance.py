@@ -19,7 +19,7 @@ log = logging.getLogger(__name__)
 THEME_FORMAT = "vortexmc-theme"
 THEME_VERSION = 1
 THEME_REQUIRED = ("theme", "accent")
-THEME_OPTIONAL = ("colors", "density", "radius", "font")
+THEME_OPTIONAL = ("colors", "density", "radius", "font", "glass_intensity")
 MAX_THEME_CHARS = 64 * 1024
 MAX_BACKGROUND_BYTES = 10 * 1024 * 1024
 

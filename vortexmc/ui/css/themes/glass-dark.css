@@ -1,0 +1,22 @@
+/* Glass Dark. --surface is the glass tint; glass.css makes it translucent. */
+html[data-theme="glass-dark"] {
+  --bg: #0a0d15;
+  --surface: #10131c;
+  --surface-2: #1a1f2d;
+  --surface-hover: #242a3c;
+  --border: #2c3347;
+  --text: #eef0f8;
+  --text-dim: #aeb4c8;
+  --danger: #ff7b7b;
+  --success: #52dca8;
+  --warning: #ffc552;
+  --overlay: rgba(4, 6, 12, 0.55);
+  --shadow-1: 0 1px 2px rgba(0, 0, 0, 0.35), 0 8px 24px rgba(0, 0, 0, 0.25);
+  --shadow-2: 0 16px 48px rgba(0, 0, 0, 0.5);
+  --glass-edge: rgba(255, 255, 255, 0.16);
+  --glass-hi: rgba(255, 255, 255, 0.22);
+  --scene-a: color-mix(in srgb, var(--accent) 80%, transparent);
+  --scene-b: rgba(47, 181, 196, 0.55);
+  --scene-c: rgba(214, 92, 168, 0.5);
+  color-scheme: dark;
+}

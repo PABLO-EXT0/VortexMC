@@ -1,0 +1,37 @@
+/* Discover: search toolbar, result cards, version list. Tokens only. */
+.discover-bar { display: flex; flex-direction: column; gap: var(--space-3); }
+.discover-bar .input.wide { flex: 1; min-width: 220px; max-width: none; }
+.filter-row { display: flex; flex-wrap: wrap; gap: var(--space-3) var(--space-4); align-items: flex-end; }
+.filter-row .field { flex: 1 1 150px; min-width: 0; }
+.filter-row .field.grow { flex: 2 1 300px; }
+.filter-row .field.fit { flex: 0 0 auto; }
+.filter-row .select { width: 100%; min-width: 0; max-width: none; text-overflow: ellipsis; }
+.filter-row .select:disabled { opacity: 0.7; cursor: not-allowed; }
+.content-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(340px, 1fr)); gap: var(--stack-gap); }
+.content-grid > .empty { grid-column: 1 / -1; }
+.content-card { display: flex; gap: var(--space-3); align-items: flex-start; }
+.content-card > * + * { margin-top: 0; }
+.content-card.is-incompatible { opacity: 0.8; }
+.content-icon { width: 56px; height: 56px; flex: none; border-radius: var(--radius-sm); background: var(--surface-2); object-fit: cover;
+  display: grid; place-items: center; font-weight: 700; font-size: var(--fs-lg); color: var(--text-dim); }
+.content-main { min-width: 0; flex: 1; display: flex; flex-direction: column; gap: var(--space-1); }
+.content-main > * + * { margin-top: 0; }
+.content-title { font-weight: 600; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.content-meta { display: flex; flex-wrap: wrap; align-items: center; gap: var(--space-1) var(--space-2); font-size: var(--fs-xs); color: var(--text-dim); }
+.content-summary { margin: 0; color: var(--text-dim); font-size: var(--fs-sm); display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; overflow: hidden; }
+.content-actions { display: flex; gap: var(--space-2); margin-top: var(--space-1); flex-wrap: wrap; }
+.sk-content { height: 132px; }
+.discover-more { justify-content: center; }
+.problem-list { margin: 0; padding-left: 1.2em; display: flex; flex-direction: column; gap: var(--space-1); }
+.version-list { display: flex; flex-direction: column; gap: var(--space-2); min-width: 0; }
+.version-row { display: flex; flex-wrap: wrap; justify-content: space-between; align-items: center; gap: var(--space-2) var(--space-3);
+  padding: var(--space-2) var(--space-3); min-width: 0; border: 1px solid var(--border); border-radius: var(--radius-sm); background: var(--surface-2); }
+.version-main { display: flex; flex-direction: column; flex: 1 1 220px; min-width: 0; font-size: var(--fs-sm); overflow-wrap: anywhere; }
+.version-note { color: var(--warning); font-size: var(--fs-xs); }
+.version-side { display: flex; flex-wrap: wrap; justify-content: flex-end; align-items: center; gap: var(--space-2); margin-left: auto; }
+/* A modal with a fixed header and footer; only the middle scrolls, never sideways. */
+.dialog-wide { width: min(640px, 92vw); max-height: 85vh; padding: 0; overflow: hidden; }
+.dialog-wide[open] { display: flex; flex-direction: column; }
+.dialog-wide > h2 { padding: var(--space-4) var(--space-5); border-bottom: 1px solid var(--border); overflow-wrap: anywhere; }
+.dialog-wide > .dialog-body { flex: 1 1 auto; min-height: 0; margin: 0; padding: var(--space-4) var(--space-5); overflow-x: hidden; overflow-y: auto; }
+.dialog-wide > .dialog-actions { padding: var(--space-3) var(--space-5); border-top: 1px solid var(--border); }

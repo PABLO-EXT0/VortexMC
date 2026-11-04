@@ -41,6 +41,7 @@ export default async function mount(host, { query }) {
       sub,
       h('div', { class: 'row' }, playButton(instance),
         h('button', { class: 'btn', type: 'button', onclick: () => api.open_instance_folder(instance.id).catch((e) => toast.error(e.message)) }, icon('folder'), 'Open folder'),
+        ...(instance.type === 'horizon' ? [] : [h('a', { class: 'btn', href: `#/discover?instance=${encodeURIComponent(instance.id)}` }, icon('compass'), 'Add content')]),
         h('button', { class: 'btn btn-ghost', type: 'button', onclick: remove }, icon('trash'), 'Delete'))),
     consoleView.el,
     ...(instance.type === 'horizon' ? [horizonCard(instance), horizonLimits()]

@@ -75,15 +75,17 @@ html[data-bg="on"] .sidebar, html[data-bg="on"] .card { background: color-mix(in
 .nav-item svg { width: 18px; height: 18px; flex: none; }
 .sidebar-foot { margin-top: auto; padding: 0 var(--space-2); font-size: var(--fs-xs); }
 
-.main { flex: 1; min-width: 0; display: flex; flex-direction: column; }
+.main { flex: 1; min-width: 0; min-height: 0; display: flex; flex-direction: column; }
 .topbar {
   height: var(--topbar-h); flex: none;
   display: flex; align-items: center; gap: var(--space-3);
   padding: 0 var(--page-pad);
   border-bottom: 1px solid var(--border);
+  position: relative; z-index: 5;  /* the account and task pop-ups open over the page, never under it */
 }
 .page-title { font-size: var(--fs-lg); font-weight: 600; }
-.view { flex: 1; overflow-y: auto; padding: var(--page-pad); }
+/* overflow-anchor: Firefox otherwise moves the scroll position when results replace the skeletons. */
+.view { flex: 1; min-height: 0; overflow-x: hidden; overflow-y: auto; overflow-anchor: none; scroll-padding-top: var(--page-pad); padding: var(--page-pad); }
 .page { max-width: 1100px; margin: 0 auto; display: flex; flex-direction: column; gap: var(--stack-gap); }
 
 .page-enter { animation: page-in var(--dur) var(--ease); }

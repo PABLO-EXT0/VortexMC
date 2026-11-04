@@ -2,8 +2,10 @@
 from __future__ import annotations
 
 from ..core.aioloop import BackgroundLoop
+from ..core.config import microsoft_login_enabled
 from ..core.context import AppContext
 from .accounts import Accounts
+from .content import Content
 from .downloader import Downloader
 from .horizon import Horizon
 from .horizon_server import HorizonServer
@@ -12,10 +14,7 @@ from .java import JavaManager
 from .launch import Launcher
 from .loaders import Loaders
 from .mojang import Mojang
-from .msa import MicrosoftAuth
-from .sessions import Sessions
-from .skins import Skins
-from .tokenvault import TokenVault
+from .sessions_offline import OfflineSessions, OfflineSkins
 
 
 class GameServices:
@@ -27,10 +26,25 @@ class GameServices:
         self.loaders = Loaders(ctx.paths, self.downloader, self.mojang)
         self.instances = Instances(ctx.paths.instances_dir)
         self.accounts = Accounts(ctx.paths.root / "accounts.json")
-        auth = MicrosoftAuth(lambda: ctx.secrets.require("microsoft_client_id"))
-        self.sessions = Sessions(self.accounts, auth, TokenVault(ctx.paths.root / "tokens.json"), ctx.tasks, ctx.bus)
-        self.skins = Skins(self.sessions, ctx.paths.root / "skins")
+        if microsoft_login_enabled():
+            self.sessions, self.skins = _microsoft(ctx, self.accounts)
+        else:  # no Microsoft module is even imported
+            self.sessions, self.skins = OfflineSessions(self.accounts, ctx.bus), OfflineSkins()
         self.horizon = Horizon(ctx.paths, self.downloader, self.mojang, self.java)
         self.horizon_server = HorizonServer(self.horizon.root / "server", self.horizon)
         self.launcher = Launcher(ctx.bus, ctx.tasks, self.instances, self.accounts, self.mojang, self.java, self.horizon,
                                  self.sessions, self.loaders)
+        self.content = Content(ctx.paths, self.downloader, self.instances, self.launcher.is_active,
+                               lambda: ctx.secrets.get("curseforge_api_key"))
+
+
+def _microsoft(ctx: AppContext, accounts: Accounts):
+    """The Microsoft stack, imported only when the flag is on."""
+    from .msa import MicrosoftAuth
+    from .sessions import Sessions
+    from .skins import Skins
+    from .tokenvault import TokenVault
+
+    auth = MicrosoftAuth(lambda: ctx.secrets.require("microsoft_client_id"))
+    sessions = Sessions(accounts, auth, TokenVault(ctx.paths.root / "tokens.json"), ctx.tasks, ctx.bus)
+    return sessions, Skins(sessions, ctx.paths.root / "skins")

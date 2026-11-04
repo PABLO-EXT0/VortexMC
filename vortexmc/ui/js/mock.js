@@ -1,12 +1,21 @@
 // Browser-only mock backend for UI work: open index.html?mock=1 via any static server.
 // Must implement every backend method (a test enforces this).
+import { mockCategories, mockInstalled, mockPlan, mockRecord, mockSearch, mockVersions, mockWorlds } from './mock_content.js';
 
 const UI_DEFAULTS = { theme: 'dark', accent: '#7c8cff', colors: {}, nav: 'sidebar', tabs_order: [], tabs_hidden: [],
-  density: 'comfortable', radius: 12, font: 'system', bg_image: '', bg_blur: 8, bg_dim: 45, reduced_motion: false, language: 'en' };
+  density: 'comfortable', radius: 12, font: 'system', bg_image: '', bg_blur: 8, bg_dim: 45, glass_intensity: 60, reduced_transparency: false, reduced_motion: false, language: 'en' };
+
+// Mock only: ?theme=glass-dark&glass=40&transparency=reduced start from that appearance (previews, screenshots).
+const q = new URLSearchParams(location.search);
+const queryUi = {
+  ...(q.get('theme') && { theme: q.get('theme') }),
+  ...(q.get('glass') && { glass_intensity: Number(q.get('glass')) }),
+  ...(q.get('transparency') && { reduced_transparency: q.get('transparency') === 'reduced' }),
+};
 
 const config = {
   version: 1,
-  ui: { ...UI_DEFAULTS },
+  ui: { ...UI_DEFAULTS, ...queryUi },
   launcher: { minimize_on_launch: false, check_updates: true },
   downloads: { max_parallel: 8 },
   window: { width: 1180, height: 760 },
@@ -46,8 +55,8 @@ async function mockSkin() {
 const java = [{ id: 'temurin-21-x64', path: '/mock/runtimes/temurin-21-x64/bin/java', major: 21, version: '21.0.13', arch: 'x64', vendor: 'Eclipse Adoptium', managed: true },
   { id: '/usr/bin/java', path: '/usr/bin/java', major: 17, version: '17.0.9', arch: 'x64', vendor: 'Ubuntu', managed: false }];
 const horizon = { step: 'install', builds: [], server: { configured: false, phase: 'stopped' } };
-const gateOn = location.search.includes('gate');
-const hasOwner = () => !gateOn || accounts.accounts.some((a) => a.owner);
+const msaOn = location.search.includes('msa');
+const hasOwner = () => !msaOn || accounts.accounts.some((a) => a.owner);
 const horizonStatus = () => ({ owner: hasOwner(), supported: true, step: horizon.step, minecraft: horizon.builds.length ? '26.3' : null, builds: structuredClone(horizon.builds) });
 const mockTask = (name, done) => mockApi.start_demo_task(1).then((r) => {
   const t = tasks.find((x) => x.id === r.data.id);
@@ -76,7 +85,7 @@ const merge = (dst, src) => {
 
 export const mockApi = {
   app_info: () => ok({ name: 'VortexMC', version: '0.1.0-mock', platform: 'mock', python: 'n/a', data_dir: '/mock/VortexMC',
-    configured: { microsoft_client_id: !location.search.includes('unconfigured'), curseforge_api_key: false }, features: { owner_gate: location.search.includes('gate') }, warnings: [] }),
+    configured: { microsoft_client_id: !location.search.includes('unconfigured'), curseforge_api_key: false }, features: { microsoft_login: location.search.includes('msa') }, warnings: [] }),
   get_config: () => ok(structuredClone(config)),
   set_config: (patch) => { merge(config, patch); return ok(structuredClone(config)); },
   get_paths: () => ok({ data: '/mock', logs: '/mock/logs', instances: '/mock/instances', backups: '/mock/backups', cache: '/mock/cache', themes: '/mock/themes', config: '/mock/config.json' }),
@@ -114,6 +123,18 @@ export const mockApi = {
     const build = loader ? (version || loaderBuilds(loader).find((b) => b.recommended).version) : '';
     return mockTask(loader ? `Installing ${loader} for ${i.name}` : `Removing the loader from ${i.name}`, () => { i.loader = loader === 'vanilla' ? '' : loader; i.loader_version = build; });
   },
+  search_content: (p) => ok(mockSearch(p)),
+  list_content_categories: () => ok(mockCategories()),
+  list_content_versions: (source, id, kind, mc, loader) => ok(mockVersions(source, id, mc, loader)),
+  plan_content_install: (id, source, pid, kind, versionId = '', world = '') => { try { return ok(mockPlan(findInstance(id), source, pid, kind, versionId, world)); } catch (e) { return fail('validation', e.message); } },
+  install_content: (id, source, pid, kind, versionId = '', world = '', force = false) => {
+    const plan = mockPlan(findInstance(id), source, pid, kind, versionId, world);
+    if (plan.problems.some((p) => p.level === 'warning') && !force) return fail('validation', 'This install needs your confirmation first.');
+    return mockTask(`Adding to ${findInstance(id).name}`, () => mockRecord(findInstance(id), plan));
+  },
+  list_installed_content: (id) => ok(structuredClone(mockInstalled(id))),
+  list_instance_worlds: () => ok(mockWorlds()),
+  open_content_page: (url) => (/^https:\/\/(www\.)?(modrinth|curseforge)\.com\//.test(url) ? ok(true) : fail('validation', 'Only Modrinth and CurseForge pages can be opened from here')),
   update_instance: (id, patch) => { Object.assign(findInstance(id), patch); return ok(structuredClone(findInstance(id))); },
   delete_instance: (id) => { instances.splice(instances.findIndex((i) => i.id === id), 1); return ok(true); },
   open_instance_folder: (id) => ok(`/mock/instances/${id}/minecraft`),

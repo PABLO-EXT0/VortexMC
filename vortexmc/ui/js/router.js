@@ -34,6 +34,7 @@ export function createRouter({ routes, outlet, onChange }) {
       outlet.replaceChildren(host);
       cleanup = typeof result === 'function' ? result : null;
       outlet.scrollTop = 0;
+      requestAnimationFrame(() => { if (mine === token) outlet.scrollTop = 0; });  // after the first layout pass
       outlet.focus({ preventScroll: true });
     } catch (e) {
       console.error(e);

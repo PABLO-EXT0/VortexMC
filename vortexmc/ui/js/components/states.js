@@ -13,6 +13,13 @@ export function noticeCard({ title, body, kind = '' }) {
   return h('div', { class: `card notice ${kind}`.trim() }, h('h3', {}, title), h('p', { class: 'dim' }, body));
 }
 
+export function noBackendState(message) {
+  const preview = new URL(location.href);
+  preview.searchParams.set('mock', '1');
+  return h('div', { class: 'page' }, emptyState({ title: 'VortexMC is not connected', body: message,
+    action: h('a', { class: 'btn btn-primary', href: preview.href }, 'Preview the UI') }));
+}
+
 export function errorState(err, retry) {
   return h('div', { class: 'page' }, h('div', { class: 'card notice error' },
     h('h2', {}, 'Something went wrong'),

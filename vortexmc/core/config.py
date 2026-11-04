@@ -52,6 +52,7 @@ def _hex(x: Any) -> str:
 # Tokens a theme may override. Each key maps to the CSS variable --<key> (see preboot.js).
 COLOR_KEYS = ("bg", "surface", "surface-2", "surface-hover", "border", "text", "text-dim",
               "danger", "success", "warning")
+THEMES = ("dark", "light", "amoled", "glass-dark", "glass-light")
 FONTS = ("system", "humanist", "geometric", "rounded", "serif", "mono")
 LOCKED_TABS = ("settings",)  # always reachable, or a user could hide the way back
 BACKGROUND_NAME = re.compile(r"^[a-f0-9]{16}\.(png|jpg|webp|gif)$")
@@ -94,6 +95,7 @@ DEFAULTS: dict[str, Any] = {
     "ui": {"theme": "dark", "accent": "#7c8cff", "colors": {}, "nav": "sidebar",
            "tabs_order": [], "tabs_hidden": [], "density": "comfortable", "radius": 12,
            "font": "system", "bg_image": "", "bg_blur": 8, "bg_dim": 45,
+           "glass_intensity": 60, "reduced_transparency": False,
            "reduced_motion": False, "language": "en"},
     "launcher": {"minimize_on_launch": False, "check_updates": True},
     "downloads": {"max_parallel": 8},
@@ -101,11 +103,12 @@ DEFAULTS: dict[str, Any] = {
 }
 
 SCHEMA: dict[str, Any] = {
-    "ui": {"theme": _enum("dark", "light", "amoled"), "accent": _hex, "colors": _colors,
+    "ui": {"theme": _enum(*THEMES), "accent": _hex, "colors": _colors,
            "nav": _enum("sidebar", "top"), "tabs_order": _tab_ids, "tabs_hidden": _hidden_tabs,
            "density": _enum("comfortable", "compact"), "radius": _int(0, 24),
            "font": _enum(*FONTS), "bg_image": _background, "bg_blur": _int(0, 30),
-           "bg_dim": _int(0, 90), "reduced_motion": _bool, "language": _enum("en")},
+           "bg_dim": _int(0, 90), "glass_intensity": _int(0, 100),
+           "reduced_transparency": _bool, "reduced_motion": _bool, "language": _enum("en")},
     "launcher": {"minimize_on_launch": _bool, "check_updates": _bool},
     "downloads": {"max_parallel": _int(1, 32)},
     "window": {"width": _int(900, 10000), "height": _int(600, 10000)},
@@ -206,3 +209,44 @@ class ConfigStore:
             os.replace(tmp, self.path)
         except OSError as e:
             raise FileSystemError(f"Could not save settings: {e}") from e
+
+
+# --- feature flags: read from the environment and config.local.json, not from the user-facing settings file ---
+_FLAG_DIRS: list[Path] = []
+_TRUE = ("1", "true", "yes", "on")
+
+
+def set_flag_dirs(dirs: list[Path]) -> None:
+    """Folders searched for .env / config.local.json (set once by AppContext)."""
+    _FLAG_DIRS[:] = [Path(d) for d in dirs]
+
+
+def _flag_from_files(env_name: str, json_name: str) -> bool:
+    from .secrets import parse_dotenv  # local: secrets imports errors only, this keeps config light
+    for d in _FLAG_DIRS:
+        try:
+            value = parse_dotenv((d / ".env").read_text(encoding="utf-8")).get(env_name)
+        except (OSError, ValueError):
+            value = None
+        if value is not None:
+            return value.strip().lower() in _TRUE
+        try:
+            raw = json.loads((d / "config.local.json").read_text(encoding="utf-8"))
+        except (OSError, ValueError):
+            continue
+        if isinstance(raw, dict) and json_name in raw:
+            v = raw[json_name]
+            return v is True or (isinstance(v, str) and v.strip().lower() in _TRUE)
+    return False
+
+
+def microsoft_login_enabled() -> bool:
+    """The one switch for Microsoft sign-in. Default off until M13.
+
+    Environment VORTEX_MS_LOGIN first, then `.env`, then `microsoft_login_enabled` in config.local.json.
+    Off: no Microsoft module is imported, no network call is made and no keychain is touched.
+    """
+    env = os.environ.get("VORTEX_MS_LOGIN")
+    if env is not None:
+        return env.strip().lower() in _TRUE
+    return _flag_from_files("VORTEX_MS_LOGIN", "microsoft_login_enabled")

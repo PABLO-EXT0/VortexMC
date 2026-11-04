@@ -11,6 +11,7 @@ class FakeServer:
         self.faults: dict[str, list] = {}  # path -> queue of int status | "cut" | "norange"
         self.hits: dict[str, int] = {}
         self.ranges: list[str] = []
+        self.seen: list[tuple[str, dict]] = []  # (path?query, headers) of every request
         outer = self
 
         class Handler(BaseHTTPRequestHandler):
@@ -20,6 +21,7 @@ class FakeServer:
                 pass
 
             def do_GET(self):
+                outer.seen.append((self.path, {k.lower(): v for k, v in self.headers.items()}))
                 path = self.path.split("?")[0]
                 outer.hits[path] = outer.hits.get(path, 0) + 1
                 fault = outer.faults[path].pop(0) if outer.faults.get(path) else None

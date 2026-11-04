@@ -15,7 +15,7 @@ export function initAccountMenu(host) {
   };
   const pick = (id) => {
     setOpen(false);
-    api.set_active_account(id).catch((e) => toast.error(e.message));
+    api.set_active_account(id).then((accounts) => store.set({ accounts })).catch((e) => toast.error(e.message));
   };
   function draw() {
     const data = store.get().accounts;

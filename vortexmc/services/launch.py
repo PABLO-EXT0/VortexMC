@@ -4,11 +4,11 @@ from __future__ import annotations
 import logging
 import os
 import re
-import sys
 import threading
 import time
 from dataclasses import dataclass
 from pathlib import Path
+from typing import Protocol
 
 from .. import APP_NAME, __version__
 from ..core.errors import FileSystemError, NotFoundError, TaskCancelled, ValidationError, VortexError
@@ -23,8 +23,15 @@ from .java_detect import probe
 from .loaders import Loaders
 from .mojang import Mojang
 from .mojang_rules import OsInfo, expand_args
-from .msa import SignInExpired
-from .sessions import Sessions, owner_gate_enabled
+
+
+class SessionsLike(Protocol):
+    """What the launcher needs from Sessions or OfflineSessions."""
+
+    def require_owner(self) -> None: ...
+    def game_auth(self, account: dict) -> dict: ...
+    def owner_launch(self) -> tuple[dict | None, dict | None]: ...
+
 
 log = logging.getLogger(__name__)
 
@@ -116,7 +123,7 @@ def redact(command: list[str]) -> str:
 
 class Launcher:
     def __init__(self, bus: EventBus, tasks: TaskManager, instances: Instances, accounts: Accounts,
-                 mojang: Mojang, java: JavaManager, horizon: Horizon | None = None, sessions: Sessions | None = None,
+                 mojang: Mojang, java: JavaManager, horizon: Horizon | None = None, sessions: SessionsLike | None = None,
                  loaders: Loaders | None = None):
         self.bus, self.tasks, self.instances = bus, tasks, instances
         self.accounts, self.mojang, self.java, self.horizon = accounts, mojang, java, horizon
@@ -139,7 +146,8 @@ class Launcher:
         if instance.get("type") == "horizon":
             self.sessions.require_owner()
             self.horizon.require_prepared(instance)
-        elif account.get("needs_login") and owner_gate_enabled():
+        elif account.get("needs_login"):
+            from .msa import SignInExpired  # only reachable with a Microsoft account, i.e. with login switched on
             raise SignInExpired(f"The sign-in for {account['name']} has expired. Sign in again on the Accounts page.")
         session = GameSession(instance_id, self.bus,
                               lambda seconds: self.instances.record_play(instance_id, seconds))
