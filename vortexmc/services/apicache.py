@@ -22,6 +22,11 @@ class ApiCache:
         self.db = Path(db)
         self._lock = threading.Lock()
         self._run("CREATE TABLE IF NOT EXISTS api_cache (key TEXT PRIMARY KEY, body TEXT NOT NULL, fetched REAL NOT NULL)")
+        try:   # older databases have no ETag column
+            if self._run("SELECT COUNT(*) FROM pragma_table_info('api_cache') WHERE name='etag'", fetch=True) == (0,):
+                self._run("ALTER TABLE api_cache ADD COLUMN etag TEXT")
+        except Exception:
+            log.warning("API cache could not add its ETag column", exc_info=True)
         self._run("DELETE FROM api_cache WHERE fetched < ?", (time.time() - KEEP_SECONDS,))
 
     def _run(self, sql: str, args: tuple = (), fetch: bool = False):
@@ -50,9 +55,18 @@ class ApiCache:
         except ValueError:
             return None
 
-    def put(self, key: str, value: Any) -> None:
+    def put(self, key: str, value: Any, etag: str | None = None) -> None:
         try:
             body = json.dumps(value)
         except (TypeError, ValueError):
             return
-        self._run("INSERT OR REPLACE INTO api_cache (key, body, fetched) VALUES (?, ?, ?)", (key, body, time.time()))
+        self._run("INSERT OR REPLACE INTO api_cache (key, body, fetched, etag) VALUES (?, ?, ?, ?)",
+                  (key, body, time.time(), etag))
+
+    def etag(self, key: str) -> str | None:
+        row = self._run("SELECT etag FROM api_cache WHERE key = ?", (key,), fetch=True)
+        return row[0] if row and row[0] else None
+
+    def touch(self, key: str) -> None:
+        """The server said the cached copy is still current (304): it is fresh again."""
+        self._run("UPDATE api_cache SET fetched = ? WHERE key = ?", (time.time(), key))

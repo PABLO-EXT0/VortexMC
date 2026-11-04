@@ -30,8 +30,8 @@ class MediaApi:
 
     @bridge
     def delete_screenshot(self, instance_id, name):
-        self._game.screenshots.delete(self._mid(instance_id), name)
-        return True
+        """Moves the screenshot to the trash. Returns its trash id, so the UI can offer Undo."""
+        return self._game.screenshots.delete(self._mid(instance_id), name)
 
     @bridge
     def open_screenshots_folder(self, instance_id):

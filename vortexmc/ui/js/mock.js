@@ -6,6 +6,7 @@ import { mockHealth } from './mock_health.js';
 import { mockPerf } from './mock_perf.js';
 import { mockPlay } from './mock_play.js';
 import { mockApp } from './mock_app.js';
+import { mockFeel } from './mock_feel.js';
 import { mockHome } from './mock_home.js';
 import { mockHero, mockLocalSkins, seedData } from './mock_hero.js';
 import { mockCategories, mockInstalled, mockPlan, mockRecord, mockSearch, mockVersions, mockWorlds } from './mock_content.js';
@@ -31,8 +32,10 @@ const queryUi = {
 const config = {
   version: 1,
   ui: { ...UI_DEFAULTS, ...queryUi },
-  launcher: { minimize_on_launch: false, check_updates: true, tray: false, close_to_tray: false, discord_rpc: false, discord_detail: 'minimal' },
-  downloads: { max_parallel: 8 },
+  launcher: { minimize_on_launch: false, check_updates: true, tray: false, close_to_tray: false, discord_rpc: false, discord_detail: 'minimal', start_on: 'last', prefetch: true },
+  downloads: { max_parallel: 8, resume: 'ask' },
+  trash: { keep_days: 7, max_mb: 2048 },
+  session: { route: '', scroll: 0, instance: '', tab: '', query: '', filters: {} },
   window: { width: 1180, height: 760 },
 };
 const tasks = [];
@@ -112,6 +115,8 @@ const localSkins = () => (ls ??= mockLocalSkins({ ok, fail, account: (id) => acc
 const msVariant = (id, variant) => { accounts.accounts.find((a) => a.id === id).variant = variant; return mockApi.get_skin_profile(id); };
 const msReset = (id) => { skinData = null; return mockApi.get_skin_profile(id); };
 const isOffline = (id) => accounts.accounts.find((a) => a.id === id)?.type === 'offline';
+let fl = null;
+const feel = () => (fl ??= mockFeel({ ok, fail, mockTask, find: findInstance }));
 const play = () => (pl ??= mockPlay({ ok, fail, mockTask, find: findInstance }));
 const packs = () => (mp ??= mockModpacks({ ok, fail, mockTask, api: mockApi, mockMods, find: findInstance }));
 
@@ -197,7 +202,7 @@ export const mockApi = {
   delete_backup: (id, bid) => play().deleteBackup(id, bid),
   open_backups_folder: () => ok('backups'),
   list_screenshots: (id) => play().shots(id),
-  delete_screenshot: (id, name) => play().deleteShot(id, name),
+  delete_screenshot: (id, name) => play().deleteShot(id, name).then((r) => ok(feel().trashed('screenshot', name, id))),
   open_screenshots_folder: () => ok('screenshots'),
   list_servers: (id) => play().servers(id),
   add_server: (id, name, address) => play().mutate(id, (l) => { if (!String(name).trim()) throw new Error('Give the server a name of up to 64 characters'); l.push({ name: String(name).trim(), address: play().address(address), hidden: false, icon: '' }); }),
@@ -250,7 +255,21 @@ export const mockApi = {
   preview_modpack_export: (id, options) => packs().preview(id, options),
   export_modpack: (id, options) => packs().export(id, options),
   update_instance: (id, patch) => { Object.assign(findInstance(id), patch); return ok(structuredClone(findInstance(id))); },
-  delete_instance: (id) => { instances.splice(instances.findIndex((i) => i.id === id), 1); return ok(true); },
+  delete_instance: (id, mode = 'trash') => { instances.splice(instances.findIndex((i) => i.id === id), 1); return ok({ mode, trash_id: '' }); },
+  instance_delete_info: (id) => feel().instance_delete_info(id),
+  world_delete_info: (id, w) => feel().world_delete_info(id, w),
+  delete_world: (id, w, mode) => feel().delete_world(id, w, mode),
+  list_downloads: () => feel().list_downloads(),
+  resume_downloads: (g) => feel().resume_downloads(g),
+  pause_download: (t) => feel().pause_download(t),
+  dismiss_downloads: (g) => feel().dismiss_downloads(g),
+  list_trash: () => feel().list_trash(),
+  restore_trash: (id, c) => feel().restore_trash(id, c),
+  purge_trash: (id) => feel().purge_trash(id),
+  empty_trash: () => feel().empty_trash(),
+  prefetch: (k, r) => feel().prefetch(k, r),
+  cancel_prefetch: (k, r) => feel().cancel_prefetch(k, r),
+  save_session: (s) => feel().save_session(s),
   open_instance_folder: (id) => ok(`/mock/instances/${id}/minecraft`),
   launch_instance: (id, confirmed = false, quick = null) => {
     if (!accounts.active) return fail('no_account', 'Add a player profile on the Accounts page first');

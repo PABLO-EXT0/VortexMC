@@ -8,6 +8,7 @@ import { icon } from './icons.js';
 import { toast } from './toast.js';
 import { emptyState } from './states.js';
 import { progressBar, setProgress } from './ui.js';
+import { downloadsPanel } from './downloads.js';
 import { flip, numberEl, removeItem, setNumber } from '../motion.js';
 
 const LINGER_MS = 8000;
@@ -23,12 +24,13 @@ function visible(tasks) {
 
 function makeRow(t) {
   const cancel = h('button', { class: 'btn btn-sm btn-ghost', type: 'button', onclick: () => api.cancel_task(t.id).catch((e) => toast.error(e.message)) }, 'Cancel');
+  const pause = h('button', { class: 'btn btn-sm btn-ghost', type: 'button', hidden: true, onclick: () => api.pause_download(t.id).catch((e) => toast.error(e.message)) }, icon('pause'), 'Pause');
   const name = h('strong', {}, t.name);
   const pct = numberEl(0, { format: (n) => `${Math.round(n)}%`, className: 'num dim' });
   const bar = progressBar(null);
   const status = h('span', { class: 'dim' });
-  const el = h('div', { class: 'task-item', dataset: { flip: t.id } }, h('div', { class: 'row between' }, name, h('span', { class: 'row' }, pct, cancel)), bar, status);
-  return { el, name, pct, cancel, bar, status };
+  const el = h('div', { class: 'task-item', dataset: { flip: t.id } }, h('div', { class: 'row between' }, name, h('span', { class: 'row' }, pct, pause, cancel)), bar, status);
+  return { el, name, pct, pause, cancel, bar, status };
 }
 
 function update(row, t) {
@@ -40,6 +42,7 @@ function update(row, t) {
   row.pct.hidden = !(running && t.progress != null);
   if (running && t.progress != null) setNumber(row.pct, t.progress * 100);
   row.cancel.hidden = !(running && t.cancellable);
+  row.pause.hidden = !(running && t.cancellable && /\/s\b/.test(t.message ?? ''));   // only while bytes are moving
   row.status.textContent = (t.state === 'error' ? t.error : running ? t.message : t.state) || ' ';
   row.status.className = `dim${t.state === 'error' ? ' badge-bad' : ''}`;
 }
@@ -50,6 +53,8 @@ export function initTasks(host) {
   const rows = new Map();
   const pill = h('button', { class: 'btn btn-sm', type: 'button', 'aria-haspopup': 'true', 'aria-expanded': 'false', onclick: () => { open = !open; sync(); } });
   const pop = h('div', { class: 'popover popover-panel task-pop', hidden: true });
+  const stopped = downloadsPanel();
+  stopped.onChange(() => render());
   const none = emptyState({ flat: true, iconName: 'download', title: 'No downloads', body: 'Installs and updates you start show up here, with their progress.' });
 
   function sync() {
@@ -60,9 +65,11 @@ export function initTasks(host) {
   function render() {
     const tasks = visible(store.get().tasks);
     const running = tasks.filter((t) => t.state === 'running').length;
-    pill.replaceChildren(icon('list-checks'), running ? `${running} running` : tasks.length ? 'Tasks' : 'Downloads');
+    const waiting = stopped.count();
+    pill.replaceChildren(icon('list-checks'), running ? `${running} running` : waiting ? `${waiting} stopped` : tasks.length ? 'Tasks' : 'Downloads');
     if (!pill.isConnected) host.replaceChildren(pill, pop);
-    if (!tasks.length) { rows.clear(); pop.replaceChildren(none); sync(); return; }
+    if (!tasks.length) { rows.clear(); pop.replaceChildren(stopped.el, ...(waiting ? [] : [none])); sync(); return; }
+    if (stopped.el.parentNode !== pop) pop.prepend(stopped.el);
     none.remove();
     const live = new Set(tasks.map((t) => t.id));
     for (const [id, row] of rows) if (!live.has(id)) { rows.delete(id); removeItem(pop, row.el); }

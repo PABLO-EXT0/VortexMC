@@ -10,6 +10,8 @@ from vortexmc.core.errors import NotFoundError, ValidationError
 from vortexmc.core.events import EventBus
 from vortexmc.core.tasks import Task
 from vortexmc.services.mod_updates import ModUpdates
+from vortexmc.core.audit import AuditLog
+from vortexmc.services.trash import Trash
 from vortexmc.services.mods import Mods
 from vortexmc.services.modmeta import read_mod
 
@@ -54,8 +56,9 @@ mandatory=false
 
 @pytest.fixture
 def mm(world):  # noqa: F811
-    mods = Mods(world.instances, world.content.store, world.content.snapshots, lambda i: i in world.active)
-    return type("M", (), {"w": world, "mods": mods, "updates": ModUpdates(world.content, mods),
+    trash = Trash(world.paths, AuditLog(world.paths.audit_file), lambda: {"keep_days": 7, "max_mb": 512}, None, lambda i: i in world.active)
+    mods = Mods(world.instances, world.content.store, world.content.snapshots, lambda i: i in world.active, trash)
+    return type("M", (), {"w": world, "mods": mods, "trash": trash, "updates": ModUpdates(world.content, mods),
                           "dir": world.instances.game_dir(world.instance["id"]) / "mods", "id": world.instance["id"]})
 
 
@@ -139,7 +142,7 @@ def test_delete_then_undo_restores_file_and_record(mm):
     entry = mm.w.content.store.read(mm.id)[path]
     change = mm.mods.delete(mm.id, path)
     assert not (mm.dir / "AAA-1.0.jar").exists() and path not in mm.w.content.store.read(mm.id)
-    assert mm.mods.list(mm.id)["history"][0]["id"] == change
+    assert change.startswith("trash-") and mm.trash.list()[0]["label"] == "AAA-1.0.jar"
     mm.mods.undo(mm.id, change)
     assert (mm.dir / "AAA-1.0.jar").read_bytes() == JAR
     assert mm.w.content.store.read(mm.id)[path] == entry
@@ -199,11 +202,11 @@ def test_version_switch_can_go_back_and_is_undoable(mm):
     assert [p.name for p in mm.dir.iterdir()] == ["AAA-2.0.jar"]
 
 
-def test_history_keeps_only_the_newest_changes(mm):
+def test_deleted_mods_wait_in_the_trash_not_in_history(mm):
     for n in range(14):
         put(mm, f"m{n}.jar", fabric(f"m{n}"))
         mm.mods.delete(mm.id, f"mods/m{n}.jar")
-    assert len(mm.mods.list(mm.id)["history"]) == 10
+    assert len(mm.trash.list()) == 14 and mm.mods.list(mm.id)["history"] == []
 
 
 # --- the mod list no longer finds problems itself: the compatibility checker does (tests/test_health.py) ---

@@ -82,6 +82,17 @@ class Snapshots:
         for old in self.list(instance_id)[KEEP:]:
             shutil.rmtree(self.root(instance_id) / old["id"], ignore_errors=True)
 
+    def purge_old(self, max_age_s: float, instances: Instances) -> int:
+        """Delete undo history older than `max_age_s` in every instance (the count cap still applies separately)."""
+        gone, now = 0, time.time()
+        found, _broken = instances.list()
+        for inst in found:
+            for change in self.list(inst["id"]):
+                if now - float(change["time"] or 0) > max_age_s:
+                    shutil.rmtree(self.root(inst["id"]) / change["id"], ignore_errors=True)
+                    gone += 1
+        return gone
+
     def undo(self, instance_id: str, change_id: str) -> str:
         """Put everything back as it was before the change. Returns its label."""
         if not change_id.replace("-", "").isalnum():

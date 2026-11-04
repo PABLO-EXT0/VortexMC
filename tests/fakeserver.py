@@ -3,6 +3,7 @@ from __future__ import annotations
 
 import json
 import threading
+import time
 from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 
 
@@ -15,6 +16,8 @@ class FakeServer:
         self.posts: dict = {}  # path -> callable(request json) -> response json
         self.bodies: list[tuple[str, object]] = []  # (path, request json) of every POST
         self.seen: list[tuple[str, dict]] = []  # (path?query, headers) of every request
+        self.etags: dict[str, str] = {}  # path -> ETag sent with GET answers; If-None-Match and If-Range are honored
+        self.latency = 0.0  # seconds every GET waits, to stand in for a slow network
         outer = self
 
         class Handler(BaseHTTPRequestHandler):
@@ -41,6 +44,8 @@ class FakeServer:
 
             def do_GET(self):
                 outer.seen.append((self.path, {k.lower(): v for k, v in self.headers.items()}))
+                if outer.latency:
+                    time.sleep(outer.latency)
                 path = self.path.split("?")[0]
                 outer.hits[path] = outer.hits.get(path, 0) + 1
                 fault = outer.faults[path].pop(0) if outer.faults.get(path) else None
@@ -55,8 +60,17 @@ class FakeServer:
                     self.send_header("Content-Length", "0")
                     self.end_headers()
                     return
+                tag = outer.etags.get(path)
+                if tag and self.headers.get("If-None-Match") == tag:
+                    self.send_response(304)
+                    self.send_header("ETag", tag)
+                    self.send_header("Content-Length", "0")
+                    self.end_headers()
+                    return
                 start = 0
                 rng = self.headers.get("Range")
+                if tag and self.headers.get("If-Range") not in (None, tag):
+                    rng = None   # the file changed since the partial copy: a whole new answer, not a range
                 if rng and fault != "norange":
                     outer.ranges.append(rng)
                     start = int(rng.split("=")[1].split("-")[0])
@@ -69,6 +83,8 @@ class FakeServer:
                     self.send_header("Content-Range", f"bytes {start}-{len(body) - 1}/{len(body)}")
                 else:
                     self.send_response(200)
+                if tag:
+                    self.send_header("ETag", tag)
                 chunk = body[start:]
                 self.send_header("Content-Length", str(len(chunk)))
                 self.end_headers()

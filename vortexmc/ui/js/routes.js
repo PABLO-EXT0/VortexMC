@@ -8,6 +8,7 @@ export const ROUTES = [
   { path: '/instance', id: 'instance', label: 'Instance', parent: 'instances', nav: false, load: () => import('./pages/instance.js') },
   { path: '/skin', id: 'skin', label: 'Skin', parent: 'accounts', nav: false, load: () => import('./pages/skin.js') },
   { path: '/design', id: 'design', label: 'Design gallery', parent: 'settings', nav: false, load: () => import('./pages/design.js') },
+  { path: '/trash', id: 'trash', label: 'Trash', icon: 'trash-2', parent: 'settings', nav: false, load: () => import('./pages/trash.js') },
   { path: '/settings', id: 'settings', label: 'Settings', icon: 'sliders-horizontal', load: () => import('./pages/settings.js') },
 ];
 

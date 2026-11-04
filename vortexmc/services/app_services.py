@@ -16,6 +16,7 @@ from .game import GameServices
 from .notifications import Notifications
 from .onboarding import Onboarding
 from .presence import Presence
+from .taskbar import Taskbar
 from .updater import Updater
 from .window_ctl import WindowController
 
@@ -42,6 +43,7 @@ class AppServices:
         self.presence = Presence(ctx.bus, settings, lambda: ctx.secrets.get("discord_client_id"), self._describe)
         self.updater = Updater(ctx.paths.updates_dir, ctx.bus, busy=game.launcher.any_active)
         self.window = WindowController(ctx.bus, settings, self.tray, self._last_played, self._play)
+        self.taskbar = Taskbar(ctx.bus, set_title=self.window.set_title)
         self.notifications = Notifications(ctx.paths.root / "notifications.json", ctx.bus)
         self.notifications.attach()
         game.crashes.on_crash = self.notifications.crash
@@ -53,7 +55,9 @@ class AppServices:
     # --- lifecycle -------------------------------------------------------
     def start(self, window) -> None:
         self.window.attach(window)
+        self.taskbar.start(window)
         self.presence.start()
+        threading.Thread(target=self._housekeeping, name="housekeeping", daemon=True).start()
         self.apply_config()
         self._timer = threading.Timer(FIRST_CHECK_DELAY, self._auto_check)
         self._timer.daemon = True
@@ -64,6 +68,8 @@ class AppServices:
             self._timer.cancel()
         self.presence.stop()
         self.tray.stop()
+        self.taskbar.stop()
+        self.game.downloads.stop()
 
     def apply_config(self) -> None:
         """Called after any settings change: start or stop the tray, tell presence to look again."""
@@ -74,6 +80,14 @@ class AppServices:
         elif not want and self.tray.active:
             self.tray.stop()
         self.presence.poke()
+
+    def _housekeeping(self) -> None:
+        """Trash expiry, interrupted downloads: after the window is up, never blocking it."""
+        try:
+            self.game.maintain()
+            self.game.downloads.startup()
+        except Exception:
+            log.exception("Startup housekeeping failed")
 
     def _auto_check(self) -> None:
         if not self.ctx.config.get()["launcher"]["check_updates"]:
@@ -87,7 +101,7 @@ class AppServices:
     def integrations(self) -> dict:
         return {"discord": self.presence.status(),
                 "tray": {"supported": tray_win.supported(), "active": self.tray.active},
-                "update": self.updater.status()}
+                "update": self.updater.status(), "taskbar": self.taskbar.status()}
 
     def install_update(self):
         def run(task):

@@ -10,6 +10,7 @@ import { gameState, isActive } from '../../components/play.js';
 import { formatBytes, formatWhen } from '../../components/format.js';
 import { whenVisible } from '../../components/lazy.js';
 import { emptyNote } from '../../components/lightbox.js';
+import { removeWorld } from '../../components/removal.js';
 import { backupList } from './backups.js';
 
 export function worldsCard(instance) {
@@ -56,6 +57,7 @@ export function worldsCard(instance) {
     w.hardcore ? badge('Hardcore', 'bad') : null,
     w.damaged ? badge('Cannot read level.dat', 'warn') : null,
     button({ label: 'Back up', icon: 'hard-drive', size: 'sm', disabled: working || locked(), onclick: () => run(() => api.backup_world(instance.id, w.folder), `Backed up ${w.title}`) }),
+    iconButton({ icon: 'trash-2', label: `Delete ${w.title}`, size: 'sm', disabled: working || locked(), onclick: () => removeWorld(instance, w, loadWorlds) }),
     iconButton({ icon: 'folder', label: `Open ${w.title} folder`, size: 'sm', onclick: () => api.open_world_folder(instance.id, w.folder).catch((e) => toast.error(e.message)) }));
 
   function draw() {

@@ -5,9 +5,10 @@ import os
 import struct
 from pathlib import Path
 
-from ..core.errors import FileSystemError, ValidationError
+from ..core.errors import ValidationError
 from ..core.security import safe_join
 from .instances import Instances
+from .trash import Trash
 
 EXT = {".png": "image/png", ".jpg": "image/jpeg", ".jpeg": "image/jpeg"}
 MAX_SHOTS = 3000
@@ -27,8 +28,8 @@ def png_size(path: Path) -> tuple[int, int]:
 
 
 class Screenshots:
-    def __init__(self, instances: Instances):
-        self.instances = instances
+    def __init__(self, instances: Instances, trash: Trash):
+        self.instances, self.trash = instances, trash
 
     def folder(self, instance_id: str) -> Path:
         if self.instances.get(instance_id).get("type") == "horizon":
@@ -70,9 +71,7 @@ class Screenshots:
             s["width"], s["height"] = png_size(folder / s["name"])
         return found
 
-    def delete(self, instance_id: str, name: str) -> None:
+    def delete(self, instance_id: str, name: str) -> str:
+        """Move a screenshot to the trash. Returns the trash id (the UI offers Undo with it)."""
         path = self.file(instance_id, name)
-        try:
-            path.unlink()
-        except OSError as e:
-            raise FileSystemError(f"Could not delete the screenshot: {e}") from e
+        return self.trash.put(kind="screenshot", source=path, label=path.name, instance_id=instance_id)["id"]

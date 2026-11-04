@@ -14,6 +14,8 @@ import { initUpdates } from './components/updates.js';
 import { initNotifications } from './components/notify.js';
 import { openWizard } from './components/wizard/index.js';
 import { startSplash } from './splash/splash.js';
+import { initSession, startRoute } from './session.js';
+import { initPrefetch } from './prefetch.js';
 import { createTracker, preloadSprite, reportStartup } from './startup.js';
 
 // Log UI crashes to the launcher log (never throws).
@@ -61,7 +63,10 @@ async function main() {
   nav.setRoutes(tabs());
   store.select((s) => tabs().map((r) => r.id).join(), () => nav.setRoutes(tabs()));
   const onboarding = api.get_onboarding(); // asked in parallel so the wizard never waits on warm-up work
+  startRoute(ROUTES);   // "Start on: last page" sets the hash before the first render
   await steps.track('home', router.start());
+  initSession(view, ROUTES);
+  initPrefetch();
   await Promise.all([java, caches]);
   const readyAt = performance.now();
   splash.ready();

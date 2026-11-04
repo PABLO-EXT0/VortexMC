@@ -92,6 +92,51 @@ def _background(x: Any) -> str:
     return x
 
 
+_ROUTE = re.compile(r"^/[a-z0-9/_-]{0,40}$")
+_SESSION_ID = re.compile(r"^[A-Za-z0-9_.-]{0,64}$")
+SESSION_MAX_BYTES = 3000
+SESSION_FILTER_KEYS = 12
+
+
+def _session(x: Any) -> dict:
+    """Where the person was: page, scroll, the chosen instance/tab, search text and filters. Never anything secret.
+
+    Small on purpose (SESSION_MAX_BYTES of JSON): it is rewritten as the person moves around.
+    """
+    if not isinstance(x, dict):
+        raise ValueError("must be an object")
+    out: dict[str, Any] = {}
+    route = x.get("route", "")
+    if route != "" and not (isinstance(route, str) and _ROUTE.match(route)):
+        raise ValueError("route must be a page path")
+    out["route"] = route
+    scroll = x.get("scroll", 0)
+    if isinstance(scroll, bool) or not isinstance(scroll, (int, float)) or not 0 <= scroll <= 10_000_000:
+        raise ValueError("scroll must be a number")
+    out["scroll"] = int(scroll)
+    for key in ("instance", "tab"):
+        v = x.get(key, "")
+        if not isinstance(v, str) or not _SESSION_ID.match(v):
+            raise ValueError(f"{key} must be a short id")
+        out[key] = v
+    q = x.get("query", "")
+    if not isinstance(q, str) or len(q) > 100:
+        raise ValueError("query must be text of up to 100 characters")
+    out["query"] = q
+    filters = x.get("filters", {})
+    if not isinstance(filters, dict) or len(filters) > SESSION_FILTER_KEYS:
+        raise ValueError("filters must be a small object")
+    clean = {}
+    for k, v in filters.items():
+        if not isinstance(k, str) or not _SESSION_ID.match(k) or not (isinstance(v, (bool, int)) or (isinstance(v, str) and len(v) <= 64)):
+            raise ValueError("filters hold short text, numbers or true/false")
+        clean[k] = v
+    out["filters"] = clean
+    if len(json.dumps(out)) > SESSION_MAX_BYTES:
+        raise ValueError("too large")
+    return out
+
+
 DEFAULTS: dict[str, Any] = {
     "ui": {"theme": "dark", "accent": "#7c8cff", "colors": {}, "nav": "sidebar",
            "tabs_order": [], "tabs_hidden": [], "density": "comfortable", "radius": 12,
@@ -102,8 +147,10 @@ DEFAULTS: dict[str, Any] = {
            "hero_skin": True, "hero_cycle": False, "hero_tint": False, "hero_accent_app": False,
            "sound": False, "sound_volume": 40},
     "launcher": {"minimize_on_launch": False, "check_updates": True, "tray": False, "close_to_tray": False,
-                 "discord_rpc": False, "discord_detail": "minimal"},
-    "downloads": {"max_parallel": 8},
+                 "discord_rpc": False, "discord_detail": "minimal", "start_on": "last", "prefetch": True},
+    "downloads": {"max_parallel": 8, "resume": "ask"},
+    "trash": {"keep_days": 7, "max_mb": 2048},
+    "session": {"route": "", "scroll": 0, "instance": "", "tab": "", "query": "", "filters": {}},
     "window": {"width": 1180, "height": 760},
     "onboarding": {"state": "new", "step": "welcome", "skipped": False},
 }
@@ -119,8 +166,11 @@ SCHEMA: dict[str, Any] = {
            "hero_skin": _bool, "hero_cycle": _bool, "hero_tint": _bool, "hero_accent_app": _bool,
            "sound": _bool, "sound_volume": _int(0, 100)},
     "launcher": {"minimize_on_launch": _bool, "check_updates": _bool, "tray": _bool, "close_to_tray": _bool,
-                 "discord_rpc": _bool, "discord_detail": _enum("minimal", "full")},
-    "downloads": {"max_parallel": _int(1, 32)},
+                 "discord_rpc": _bool, "discord_detail": _enum("minimal", "full"),
+                 "start_on": _enum("last", "home"), "prefetch": _bool},
+    "downloads": {"max_parallel": _int(1, 32), "resume": _enum("ask", "auto", "off")},
+    "trash": {"keep_days": _int(1, 90), "max_mb": _int(256, 102400)},
+    "session": _session,
     "window": {"width": _int(900, 10000), "height": _int(600, 10000)},
     "onboarding": {"state": _enum("new", "running", "done"), "step": _enum(*ONBOARDING_STEPS),
                    "skipped": _bool},

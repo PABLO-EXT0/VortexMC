@@ -60,7 +60,7 @@ def test_install_list_find_remove(jm, server):
     hits = server.hits.get("/OpenJDK21U-jre.tar.gz")
     jm.ensure(21, {}, None, (0, 1))
     assert server.hits["/OpenJDK21U-jre.tar.gz"] == hits  # no second download
-    assert not list(jm.paths.tmp_dir.iterdir())
+    assert not [p for p in jm.paths.tmp_dir.rglob("*") if p.is_file()]   # the staging folder itself may stay
     jm.remove(info["id"])
     assert jm.list() == []
 

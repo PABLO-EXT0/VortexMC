@@ -1,0 +1,6 @@
+/* Trash page and the stopped-downloads list. Tokens only. */
+.trash-row { align-items: flex-start; }
+.trash-row .list-main { display: flex; flex-direction: column; gap: var(--space-1); min-width: 0; }
+.trash-path { font-size: var(--fs-sm); overflow-wrap: anywhere; background: none; padding: 0; }
+.downloads-stopped { padding-bottom: var(--space-2); border-bottom: 1px solid var(--border); margin-bottom: var(--space-2); }
+.downloads-stopped[hidden] { display: none; }

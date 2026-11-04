@@ -15,7 +15,7 @@ export function createNav(nav) {
     setRoutes(routes) {
       // Reordering or hiding tabs in Settings slides the others into place instead of jumping.
       flip(nav, () => nav.replaceChildren(...routes.map((r) =>
-        h('a', { class: 'nav-item', href: '#' + r.path, dataset: { id: r.id, flip: r.id }, title: r.label }, icon(r.icon), h('span', {}, r.label)))));
+        h('a', { class: 'nav-item', href: '#' + r.path, dataset: { id: r.id, flip: r.id, prefetch: JSON.stringify({ kind: 'page', ref: { path: r.path } }) }, title: r.label }, icon(r.icon), h('span', {}, r.label)))));
       mark();
     },
     setActive(route) {

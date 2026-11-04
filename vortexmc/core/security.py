@@ -48,9 +48,11 @@ def safe_relative(path: object) -> str:
 
 def host_in(url: object, hosts: Iterable[str]) -> bool:
     """HTTPS only, and the host (or a subdomain of it) must be on the list."""
+    if not isinstance(url, str):
+        return False
     try:
-        parts = urlsplit(url)  # type: ignore[arg-type]
-    except (TypeError, ValueError):
+        parts = urlsplit(url)
+    except ValueError:
         return False
     host = (parts.hostname or "").lower()
     return parts.scheme == "https" and any(host == h or host.endswith("." + h) for h in hosts)

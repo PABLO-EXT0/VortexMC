@@ -28,6 +28,10 @@ export function launcherSection() {
     const d = integrations.discord;
     const [label, kind] = DISCORD[d.state] ?? DISCORD.off;
     body.replaceChildren(
+      field('Start on', segmented({ name: 'start_on', label: 'Start on', value: l.start_on, onChange: (v) => save({ start_on: v }),
+        options: [['last', 'Last page'], ['home', 'Home']] }), 'Last page also brings back the instance, search and filters you had open.'),
+      field('Prefetch', toggle({ name: 'prefetch', label: 'Prefetch on hover', checked: l.prefetch, disabled: store.get().config.ui.lite, onChange: (v) => save({ prefetch: v }) }),
+        store.get().config.ui.lite ? 'Off while Lite mode is on.' : 'Loads version and update information when you point at an instance or a result, so the page opens faster. Never downloads files.'),
       field('Minimize while playing', toggle({ name: 'minimize_on_launch', label: 'Minimize while playing', checked: l.minimize_on_launch, onChange: (v) => save({ minimize_on_launch: v }) }),
         'Hides the launcher when the game opens and brings it back when you quit or it crashes.'),
       field('Tray icon', toggle({ name: 'tray', label: 'Tray icon', checked: l.tray, disabled: !tray.supported, onChange: (v) => save({ tray: v }) }),

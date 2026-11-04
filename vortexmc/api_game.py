@@ -57,11 +57,16 @@ class GameApi:
             require_str(instance_id, "instance_id", max_len=64), require_dict(patch, "patch")))
 
     @bridge
-    def delete_instance(self, instance_id):
+    def instance_delete_info(self, instance_id):
+        """What the delete dialog needs: size, whether the trash can hold it, and whether a backup exists."""
+        return self._game.removal.instance_info(require_str(instance_id, "instance_id", max_len=64))
+
+    @bridge
+    def delete_instance(self, instance_id, mode="trash"):
+        """mode "trash" (restorable, kept a few days) or "permanent". Returns {mode, trash_id}."""
         instance_id = require_str(instance_id, "instance_id", max_len=64)
         self._not_active(instance_id)
-        self._game.instances.delete(instance_id)
-        return True
+        return self._game.removal.remove_instance(instance_id, require_str(mode, "mode", max_len=16))
 
     @bridge
     def open_instance_folder(self, instance_id):

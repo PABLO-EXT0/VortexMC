@@ -30,6 +30,7 @@ class Task:
         self.finished: float | None = None
         self._bus = bus
         self._cancel = threading.Event()
+        self.cancel_mode = ""   # "pause" when the person paused instead of cancelling: downloads keep their progress
         self._last_emit = 0.0
 
     # --- used by task functions ---
@@ -134,9 +135,10 @@ class TaskManager:
             raise NotFoundError(f"Unknown task: {task_id}")
         return task
 
-    def cancel(self, task_id: str) -> bool:
+    def cancel(self, task_id: str, mode: str = "") -> bool:
         task = self.get(task_id)
         if task.finished or not task.cancellable:
             return False
+        task.cancel_mode = mode
         task._cancel.set()
         return True

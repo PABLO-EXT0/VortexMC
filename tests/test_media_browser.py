@@ -90,8 +90,9 @@ def test_screenshots_page_in_and_viewer_keys(page):
     page.keyboard.press("ArrowLeft")
     assert "1 of 30" in dlg.inner_text() and dlg.get_by_label("Previous screenshot").is_disabled()
     dlg.get_by_label("Delete screenshot").click()
-    page.locator("dialog:not(.lightbox) .btn-danger").click()
+    assert page.locator("dialog:not(.lightbox)").count() == 0   # no "Are you sure?": it goes to the trash with an Undo toast
     page.wait_for_function("document.querySelector('.lightbox .lightbox-count').textContent === '1 of 29'")
+    page.wait_for_selector(".toast:has-text('Deleted') >> text=Undo")
     page.keyboard.press("Escape")
     page.wait_for_function("!document.querySelector('dialog.lightbox')")
     assert "29 screenshots" in card.inner_text()

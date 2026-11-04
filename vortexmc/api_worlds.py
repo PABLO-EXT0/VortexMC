@@ -28,6 +28,16 @@ class WorldsApi:
         return path.name
 
     @bridge
+    def world_delete_info(self, instance_id, world):
+        """Size, whether the trash can hold it, and whether a backup of this world exists."""
+        return self._game.removal.world_info(self._wid(instance_id), world)
+
+    @bridge
+    def delete_world(self, instance_id, world, mode="trash"):
+        """mode "trash" (restorable) or "permanent". Refused while the game runs. Returns {mode, trash_id}."""
+        return self._game.removal.remove_world(self._wid(instance_id), world, require_str(mode, "mode", max_len=16))
+
+    @bridge
     def backup_world(self, instance_id, world):
         """Zip one world into backups/. Runs as a task; refused while the game runs."""
         iid = self._wid(instance_id)

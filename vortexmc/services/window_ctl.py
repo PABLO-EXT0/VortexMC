@@ -30,6 +30,10 @@ class WindowController:
         self._window = window
         window.events.closing += self._on_closing
 
+    def set_title(self, title: str) -> None:
+        if self._window is not None:
+            self._window.set_title(title)
+
     # --- window ----------------------------------------------------------
     def _hide(self) -> None:
         cfg = self._settings()

@@ -44,5 +44,9 @@ export function downloadsSection() {
   const save = (n) => api.set_config({ downloads: { max_parallel: n } }).then(adopt, fail);
   return h('section', { class: 'card' }, h('h2', { class: 'section-title' }, 'Downloads'),
     h('div', { class: 'settings-body' },
-      field('Parallel downloads', slider({ name: 'parallel', label: 'Parallel downloads', min: 1, max: 32, value: parallel, onCommit: save }), 'Lower this on a slow connection.')));
+      field('Parallel downloads', slider({ name: 'parallel', label: 'Parallel downloads', min: 1, max: 32, value: parallel, onCommit: save }), 'Lower this on a slow connection.'),
+      field('After a restart', select({ name: 'resume', label: 'Unfinished downloads', value: store.get().config.downloads.resume,
+        options: [['ask', 'Ask me'], ['auto', 'Resume by themselves'], ['off', 'Leave them listed']],
+        onChange: (v) => api.set_config({ downloads: { resume: v } }).then(adopt, fail) }),
+      'Downloads that stopped (restart, crash, lost connection) continue from where they stopped and are checked before use.')));
 }

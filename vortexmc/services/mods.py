@@ -18,15 +18,19 @@ from .content_types import LOADER_PREF
 from .instances import Instances
 from .mod_snapshots import Snapshots
 from .modmeta import pick, read_mod
+from .trash import Trash
 
 log = logging.getLogger(__name__)
 MAX_FILES = 3000
+TRASH_PREFIX = "trash-"
 PATH = re.compile(r"^mods/[^/\\:]{1,190}\.jar$")
 
 
 class Mods:
-    def __init__(self, instances: Instances, store: ContentStore, snaps: Snapshots, is_active: Callable[[str], bool]):
-        self.instances, self.store, self.snaps, self.is_active = instances, store, snaps, is_active
+    def __init__(self, instances: Instances, store: ContentStore, snaps: Snapshots, is_active: Callable[[str], bool],
+                 trash: Trash):
+        self.instances, self.store, self.snaps, self.is_active, self.trash = instances, store, snaps, is_active, trash
+        trash.restorers["mod"] = self._restored
         self.problems: Callable[[str], dict[str, list[dict]]] | None = None   # set by GameServices: health findings per mod
         self._meta: dict[tuple, dict] = {}  # (path, size, mtime) -> read_mod result, so a re-open is instant
 
@@ -117,23 +121,29 @@ class Mods:
         return enabled
 
     def delete(self, instance_id: str, path: str) -> str:
-        """Remove a mod. Returns the id of the change that undoes it."""
+        """Move a mod to the trash (nothing is deleted for good). Returns the change id that `undo` accepts."""
         self._instance(instance_id)
         self._idle(instance_id)
         plain, off = self._file(instance_id, path)
-        change = self.snaps.begin(instance_id, f"Removed {plain.name}")
-        try:
-            change.save(path)
-            for f in (plain, off):
-                f.unlink(missing_ok=True)
-            self.store.put(instance_id, {}, [path])
-            change.commit([])
-        except BaseException:
-            change.discard()
-            raise
-        return change.id
+        entry = self.store.read(instance_id).get(path)
+        ids = []
+        for f in (plain, off):
+            if f.is_file():
+                item = self.trash.put(kind="mod", source=f, label=f.name, instance_id=instance_id,
+                                      extra={"path": path, "entry": entry})
+                ids.append(item["id"])
+        self.store.put(instance_id, {}, [path])
+        return TRASH_PREFIX + ids[0]
+
+    def _restored(self, meta: dict, _target: Path, renamed: bool) -> None:
+        """A mod came back from the trash: give it its source and version again (not when it came back under a new name)."""
+        extra = meta.get("extra") or {}
+        if not renamed and isinstance(extra.get("entry"), dict) and isinstance(extra.get("path"), str):
+            self.store.put(str(meta.get("instance_id", "")), {extra["path"]: extra["entry"]}, [])
 
     def undo(self, instance_id: str, change_id: str) -> str:
         self._instance(instance_id)
         self._idle(instance_id)
+        if change_id.startswith(TRASH_PREFIX):   # a delete: the file is in the trash
+            return self.trash.restore(change_id[len(TRASH_PREFIX):])["label"]
         return self.snaps.undo(instance_id, change_id)

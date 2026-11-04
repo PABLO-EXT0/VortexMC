@@ -32,7 +32,7 @@ function stateBadge(instance) {
 }
 
 export function instanceCard(i) {
-  return applyMood(h('article', { class: 'card instance-card' },
+  return applyMood(h('article', { class: 'card instance-card', dataset: { prefetch: JSON.stringify({ kind: 'instance', ref: { id: i.id } }) } },
     h('a', { class: 'instance-link', href: `#/instance?id=${encodeURIComponent(i.id)}` },
       h('h3', {}, i.name), h('p', { class: 'dim' }, instanceLabel(i)), h('p', { class: 'dim' }, formatPlaytime(i.playtime_s))),
     h('div', { class: 'row between' }, h('div', { class: 'row' }, stateBadge(i), healthBadge(i)), playButton(i))), i);

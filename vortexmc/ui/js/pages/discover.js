@@ -12,14 +12,26 @@ import { installFlow } from './discover/install.js';
 import { installFromSite } from './modpacks/flow.js';
 import { enterItem, loadingGate } from '../motion.js';
 import { versionsDialog } from './discover/versions.js';
+import { remember, savedFor } from '../session.js';
 
 // Filters survive leaving and coming back to the page.
 const ui = { query: '', kind: 'mod', sources: 'all', instance: null, mc: '', loader: '', category: '', sort: 'relevance', incompat: false };
 const DEBOUNCE_MS = 300;
+const FILTER_KEYS = ['sources', 'mc', 'loader', 'category', 'sort', 'incompat'];
+let restored = false;
 
 export default async function mount(host, { query: route }) {
   const [{ instances }, versions] = await Promise.all([api.list_instances(), api.list_versions(false).catch(() => null)]);
   const targets = instances.filter((i) => i.type !== 'horizon');
+  if (!restored) {   // first visit since the launcher started: pick up the saved tab, search and filters
+    restored = true;
+    const saved = savedFor('/discover');
+    if (saved) {
+      if (KINDS.some(([k]) => k === saved.tab)) ui.kind = saved.tab;
+      ui.query = saved.query;
+      for (const k of FILTER_KEYS) if (saved.filters[k] !== undefined && typeof saved.filters[k] === typeof ui[k]) ui[k] = saved.filters[k];
+    }
+  }
   const releases = (versions?.versions ?? []).filter((v) => v.type === 'release').map((v) => v.id);
   if (KINDS.some(([k]) => k === route.kind)) ui.kind = route.kind;
   if (typeof route.q === 'string') ui.query = route.q.slice(0, 100);
@@ -101,7 +113,7 @@ export default async function mount(host, { query: route }) {
   function drawCards(enterFrom = null) {
     drawNotices();
     results.classList.remove('is-stale');
-    const cards = hits.map((hit) => contentCard(hit, { actions: actions(hit) }));
+    const cards = hits.map((hit) => contentCard(hit, { actions: actions(hit), prefetch: { kind: 'discover', ref: { source: hit.source, project_id: hit.id, kind: hit.kind, mc_version: ui.mc, loader: ui.loader } } }));
     results.replaceChildren(...cards);
     if (enterFrom !== null) cards.slice(enterFrom).forEach((c, i) => { c.style.setProperty('--i', String(Math.min(i, 8))); enterItem(c); });
     more.replaceChildren(...(hasMore ? [h('button', { class: 'btn', type: 'button', onclick: () => load(false) }, 'Load more')] : []),
@@ -110,6 +122,7 @@ export default async function mount(host, { query: route }) {
 
   async function load(reset) {
     const mine = ++token;
+    remember({ tab: ui.kind, query: ui.query, filters: Object.fromEntries(FILTER_KEYS.map((k) => [k, ui[k]])) });
     let gate = null;
     if (reset) {
       // Old results stay (dimmed) while a fast search runs; skeletons appear only if it is slow.

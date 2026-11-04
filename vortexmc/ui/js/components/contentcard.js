@@ -17,12 +17,13 @@ function icon(hit) {
   return img;
 }
 
-export function contentCard(hit, { actions }) {
+export function contentCard(hit, { actions, prefetch = null }) {
   const badges = [h('span', { class: 'badge' }, SOURCE_LABEL[hit.source] ?? hit.source)];
   for (const other of hit.also ?? []) badges.push(h('span', { class: 'badge', title: 'Also listed there' }, `+ ${SOURCE_LABEL[other] ?? other}`));
   if (hit.compatible === false) badges.push(h('span', { class: 'badge badge-warn' }, 'Not for this version'));
   if (hit.manual) badges.push(h('span', { class: 'badge badge-warn', title: 'The author only allows downloads from the CurseForge website' }, 'Manual download'));
-  return h('article', { class: `card content-card${hit.compatible === false ? ' is-incompatible' : ''}` },
+  const attrs = prefetch ? { dataset: { prefetch: JSON.stringify(prefetch) } } : {};
+  return h('article', { class: `card content-card${hit.compatible === false ? ' is-incompatible' : ''}`, ...attrs },
     icon(hit),
     h('div', { class: 'content-main' },
       h('div', { class: 'content-title', title: hit.title }, hit.title),

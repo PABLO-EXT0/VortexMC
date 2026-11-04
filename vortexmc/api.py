@@ -15,6 +15,7 @@ from .api_accounts import AccountsApi
 from .api_app import AppApi
 from .api_appearance import AppearanceApi
 from .api_content import ContentApi
+from .api_feel import FeelApi
 from .api_game import GameApi
 from .api_health import HealthApi
 from .api_home import HomeApi
@@ -47,7 +48,7 @@ def _demo_task(seconds: int):
     return run
 
 
-class Api(AppApi, AppearanceApi, AccountsApi, GameApi, HorizonApi, LoaderApi, ContentApi, ModsApi, ModpacksApi, HealthApi, PerfApi, WorldsApi, MediaApi, HomeApi):
+class Api(AppApi, AppearanceApi, AccountsApi, GameApi, HorizonApi, LoaderApi, ContentApi, ModsApi, ModpacksApi, HealthApi, PerfApi, WorldsApi, MediaApi, HomeApi, FeelApi):
     def __init__(self, ctx: AppContext):
         self._ctx = ctx
         self._game = GameServices(ctx)

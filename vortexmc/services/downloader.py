@@ -19,8 +19,9 @@ from typing import Callable
 import httpx
 
 from ..core.aioloop import BackgroundLoop
-from ..core.errors import FileSystemError, NetworkError, VortexError
+from ..core.errors import FileSystemError, NetworkError, TaskCancelled, VortexError
 from ..core.tasks import Task
+from .download_queue import DownloadQueue
 from .net import async_client, describe
 
 log = logging.getLogger(__name__)
@@ -30,6 +31,8 @@ BACKOFF = 0.5  # seconds, doubled per attempt
 MAX_RETRY_AFTER = 30.0
 CHUNK = 64 * 1024
 PERMANENT = {400, 401, 403, 404, 410}
+SAVE_EVERY = 1.0              # seconds between queue writes for one file
+STAGING_KEEP = 7 * 86400      # an unclaimed partial file is deleted after this long
 
 
 @dataclass(frozen=True)
@@ -131,13 +134,38 @@ class Retry(Exception):
 
 
 class Downloader:
-    def __init__(self, loop: BackgroundLoop, parallel: Callable[[], int]):
+    """With a `staging` folder, partial files live only there (named by a hash of the destination) and a verified
+    file is moved to its place in one step. With a `queue`, unfinished files are remembered across restarts."""
+
+    def __init__(self, loop: BackgroundLoop, parallel: Callable[[], int], *, queue: DownloadQueue | None = None,
+                 staging: Path | None = None):
         self._loop = loop
         self._parallel = parallel
         self._busy = threading.Lock()
+        self.queue, self.staging = queue, (Path(staging) if staging else None)
+
+    def part_path(self, item: Item) -> Path:
+        if self.staging is None:
+            return item.dest.with_name(item.dest.name + ".part")
+        key = hashlib.sha1(str(item.dest.resolve()).encode("utf-8")).hexdigest()[:32]
+        return self.staging / f"{key}.part"
+
+    def sweep_staging(self) -> int:
+        """Delete partial files nobody has touched for a week (a cancelled install, a removed instance)."""
+        if self.staging is None or not self.staging.is_dir():
+            return 0
+        gone = 0
+        for f in self.staging.glob("*.part"):
+            try:
+                if time.time() - f.stat().st_mtime > STAGING_KEEP:
+                    f.unlink()
+                    gone += 1
+            except OSError:
+                continue
+        return gone
 
     def run(self, items: list[Item], task: Task | None = None, *, label: str = "Downloading",
-            span: tuple[float, float] = (0.0, 1.0), thorough: bool = False) -> int:
+            span: tuple[float, float] = (0.0, 1.0), thorough: bool = False, owner: str = "") -> int:
         """Fetch whatever is missing. Returns how many files were downloaded."""
         while not self._busy.acquire(timeout=0.2):
             if task:
@@ -152,7 +180,21 @@ class Downloader:
                 if not is_valid(item, thorough):
                     pending.append(item)
             if pending:
-                self._loop.run(self._run_all(pending, Progress(pending, task, label, span), task))
+                group = self.queue.track(pending, owner or (getattr(task, "name", "") if task else "") or label) if self.queue else None
+                try:
+                    self._loop.run(self._run_all(pending, Progress(pending, task, label, span), task))
+                except TaskCancelled:
+                    if self.queue and group:   # Pause keeps the rows; a plain Cancel forgets them and their partials
+                        paused = getattr(task, "cancel_mode", "") == "pause"
+                        self.queue.settle_group(group, "paused" if paused else "gone")
+                        if not paused:
+                            for item in pending:
+                                self.part_path(item).unlink(missing_ok=True)
+                    raise
+                except BaseException:
+                    if self.queue and group:
+                        self.queue.settle_group(group, "interrupted")
+                    raise
             return len(pending)
         finally:
             self._busy.release()
@@ -185,15 +227,18 @@ class Downloader:
 
     async def _fetch(self, client: httpx.AsyncClient, item: Item, progress: Progress) -> None:
         name = item.dest.name
-        part = item.dest.with_name(name + ".part")
+        part = self.part_path(item)
         try:
             item.dest.parent.mkdir(parents=True, exist_ok=True)
+            part.parent.mkdir(parents=True, exist_ok=True)
             reason = "unknown error"
             for attempt in range(RETRIES):
                 credited = [0]
                 try:
                     await self._attempt(client, item, part, progress, credited)
                     os.replace(part, item.dest)
+                    if self.queue:
+                        self.queue.finish(item.dest)
                     return
                 except Retry as e:
                     reason = str(e)
@@ -206,7 +251,13 @@ class Downloader:
                     delay = BACKOFF * 2 ** attempt
                 if attempt < RETRIES - 1:
                     await asyncio.sleep(delay)
+            if self.queue:
+                self.queue.fail(item.dest, reason)
             raise NetworkError(f"Could not download {name}: {reason}", details={"url": item.url})
+        except VortexError as e:    # a refusal (404 and friends) is final: list the file as failed
+            if self.queue:
+                self.queue.fail(item.dest, e.message)
+            raise
         except OSError as e:
             raise FileSystemError(f"Could not write {name}: {e}") from e
 
@@ -228,6 +279,9 @@ class Downloader:
             return self._verify(item, part, have, digest)
 
         headers = {"Range": f"bytes={have}-"} if have else {}
+        saved = self.queue.etag(item.dest) if (self.queue and have) else None
+        if saved:   # the file changed on the server since the partial copy: answer 200 and start over, not 206
+            headers["If-Range"] = saved
         async with client.stream("GET", item.url, headers=headers) as res:
             status = res.status_code
             if status == 416:
@@ -244,6 +298,9 @@ class Downloader:
                 have = 0
                 digest = new_hash(item)
             credit(have)
+            tag = res.headers.get("etag")
+            tag = tag if tag and not tag.startswith("W/") and len(tag) < 200 else None   # weak tags cannot guard a resume
+            saved_at = 0.0
             with open(part, "ab" if have else "wb") as f:
                 async for chunk in res.aiter_bytes(CHUNK):
                     f.write(chunk)
@@ -251,6 +308,10 @@ class Downloader:
                         digest.update(chunk)
                     have += len(chunk)
                     credit(len(chunk))
+                    if self.queue and time.monotonic() - saved_at >= SAVE_EVERY:
+                        saved_at = time.monotonic()
+                        f.flush()
+                        self.queue.progress(item.dest, have, tag)
         self._verify(item, part, have, digest)
 
     @staticmethod

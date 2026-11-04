@@ -33,6 +33,7 @@ export function actionItems({ showShortcuts }) {
   const light = DARK.has(ui.theme);
   return [
     { id: 'act:new', group: 'Actions', label: 'New instance', icon: 'plus', keywords: 'create add', run: () => import('../pages/instances/new.js').then((m) => m.newInstanceDialog()) },
+    { id: 'act:trash', group: 'Actions', label: 'Open the trash', icon: 'trash-2', keywords: 'restore deleted recover undo', run: () => { location.hash = '#/trash'; } },
     { id: 'act:discover', group: 'Actions', label: 'Find mods and modpacks', icon: 'search', keywords: 'discover modrinth curseforge download', run: () => { location.hash = '#/discover'; } },
     { id: 'act:theme', group: 'Actions', label: light ? 'Switch to the light theme' : 'Switch to the dark theme', icon: 'palette', keywords: 'appearance mode',
       run: () => api.set_config({ ui: { theme: light ? 'light' : 'dark' } }).then(adopt).catch(fail) },

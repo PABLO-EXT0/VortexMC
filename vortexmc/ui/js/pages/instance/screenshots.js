@@ -2,7 +2,6 @@
 import { api } from '../../api.js';
 import { h } from '../../components/dom.js';
 import { button, iconButton } from '../../components/ui.js';
-import { confirmDialog } from '../../components/dialog.js';
 import { toast } from '../../components/toast.js';
 import { whenVisible } from '../../components/lazy.js';
 import { emptyNote, openLightbox } from '../../components/lightbox.js';
@@ -21,12 +20,15 @@ export function screenshotsCard(instance) {
       iconButton({ icon: 'folder', label: 'Open screenshots folder', onclick: () => api.open_screenshots_folder(instance.id).catch((e) => toast.error(e.message)) })),
     body);
 
+  // No "Are you sure?": the picture goes to the trash at once and the toast offers Undo for a few seconds.
   async function remove(s) {
-    const yes = await confirmDialog({ title: 'Delete this screenshot?', body: `${s.name} will be removed from this computer. It cannot be undone.`, confirm: 'Delete', danger: true });
-    if (!yes) return false;
-    try { await api.delete_screenshot(instance.id, s.name); } catch (e) { toast.error(e.message); return false; }
+    let trashId;
+    try { trashId = await api.delete_screenshot(instance.id, s.name); } catch (e) { toast.error(e.message); return false; }
     shots = shots.filter((x) => x.name !== s.name);
     draw();
+    toast.info(`Deleted ${s.name}`, { label: 'Undo', onclick: async () => {
+      try { await api.restore_trash(trashId, 'copy'); await load(); toast.info('Screenshot restored'); } catch (e) { toast.error(e.message); }
+    } });
     return true;
   }
   const tile = (s, at) => h('button', { class: 'shot', type: 'button', 'aria-label': `Open ${s.name}`, onclick: () => openLightbox({ items: shots, index: at, onDelete: remove }) },

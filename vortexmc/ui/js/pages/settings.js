@@ -11,6 +11,7 @@ import { renderHome } from './settings/hero.js';
 import { javaSection, downloadsSection } from './settings/java.js';
 import { launcherSection } from './settings/launcher.js';
 import { updatesSection } from './settings/updates.js';
+import { trashSection } from './settings/storage.js';
 import { setupSection } from './settings/setup.js';
 
 const fail = (e) => toast.error(e.message || String(e));
@@ -78,7 +79,7 @@ function about() {
 }
 
 export default async function mount(host, { query = {} } = {}) {
-  host.append(...appearance(), launcherSection(), javaSection(), downloadsSection(), setupSection(), await data(), updatesSection(), diagnostics(), about());
+  host.append(...appearance(), launcherSection(), javaSection(), downloadsSection(), trashSection(), setupSection(), await data(), updatesSection(), diagnostics(), about());
   // Links from a notification or the Home page ("#/settings?focus=updates") land on that section.
   if (query.focus) setTimeout(() => document.getElementById(query.focus)?.scrollIntoView({ block: 'start' }), 450);
 }

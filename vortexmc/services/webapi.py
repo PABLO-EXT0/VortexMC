@@ -16,6 +16,7 @@ from .net import TIMEOUT, USER_AGENT, describe
 log = logging.getLogger(__name__)
 
 MAX_WAIT = 5.0  # longest pause we accept for a 429 retry or rate-limit reset, in seconds
+NOT_MODIFIED = object()
 
 
 def _seconds(value: str | None) -> float | None:
@@ -37,6 +38,7 @@ class WebApi:
         self._client: httpx.Client | None = None
         self._lock = threading.Lock()
         self._pause_until = 0.0
+        self._etags: dict[str, str] = {}
 
     def _http(self) -> httpx.Client:
         with self._lock:
@@ -52,7 +54,10 @@ class WebApi:
         if cached and cached[1]:
             return cached[0], False
         try:
-            data = self._request("GET", path, params, None)
+            data = self._request("GET", path, params, None, etag=self.cache.etag(key) if cached else None, key=key)
+            if data is NOT_MODIFIED:   # still current: no body was sent
+                self.cache.touch(key)
+                return cached[0], False
         except NotFoundError:
             raise
         except NetworkError:
@@ -61,8 +66,12 @@ class WebApi:
                 return cached[0], True
             raise
         if ttl:
-            self.cache.put(key, data)
+            self.cache.put(key, data, self._etags.pop(key, None))
         return data, False
+
+    def is_backing_off(self) -> bool:
+        """True while the site has asked us to slow down (prefetching stays quiet then)."""
+        return self._pause_until > time.monotonic()
 
     def post(self, path: str, body: Any) -> Any:
         return self._request("POST", path, None, body)
@@ -72,9 +81,12 @@ class WebApi:
         if 0 < delay <= MAX_WAIT:
             time.sleep(delay)
 
-    def _request(self, method: str, path: str, params: dict | None, body: Any) -> Any:
+    def _request(self, method: str, path: str, params: dict | None, body: Any, etag: str | None = None,
+                 key: str | None = None) -> Any:
         url = f"{self.base}/{path.lstrip('/')}"
         headers = {"User-Agent": USER_AGENT, "Accept": "application/json", **self._headers()}
+        if etag:
+            headers["If-None-Match"] = etag
         res = None
         for attempt in range(2):
             self._wait_turn()
@@ -92,6 +104,12 @@ class WebApi:
             break
         assert res is not None
         status = res.status_code
+        if status == 304 and etag:
+            return NOT_MODIFIED
+        if key and res.headers.get("etag") and status == 200:
+            self._etags[key] = res.headers["etag"][:200]
+            if len(self._etags) > 200:
+                self._etags.pop(next(iter(self._etags)))
         if status == 429:
             raise NetworkError(f"{self.name} is rate limiting requests. Wait a minute and try again.")
         if status >= 500:

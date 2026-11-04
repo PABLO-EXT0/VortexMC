@@ -2,7 +2,7 @@
 import { api } from '../api.js';
 import { h } from '../components/dom.js';
 import { icon } from '../components/icons.js';
-import { confirmDialog } from '../components/dialog.js';
+import { removeInstance } from '../components/removal.js';
 import { emptyState } from '../components/states.js';
 import { instanceLabel, playButton } from '../components/play.js';
 import { horizonLimits } from '../components/horizon.js';
@@ -33,12 +33,7 @@ export default async function mount(host, { query }) {
   const title = h('h2', {}, instance.name);
   document.getElementById('page-title').textContent = instance.name;
   const remove = async () => {
-    const yes = await confirmDialog({ title: `Delete ${instance.name}?`, body: 'This removes its worlds, settings and screenshots from this computer. It cannot be undone.', confirm: 'Delete', danger: true });
-    if (!yes) return;
-    try {
-      await api.delete_instance(instance.id);
-      location.hash = '#/instances';
-    } catch (e) { toast.error(e.message); }
+    if (await removeInstance(instance, () => { location.hash = `#/instance?id=${encodeURIComponent(instance.id)}`; })) location.hash = '#/instances';
   };
   const consoleView = consoleCard(instance);
   const pack = instance.type === 'horizon' ? null : modpackCard(instance);   // modpack info and export; Horizon has neither
