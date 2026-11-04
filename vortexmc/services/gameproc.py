@@ -47,6 +47,7 @@ class GameSession:
         self._seq = 0
         self._reading = threading.Event()
         self.exit_hint: Callable[[int], str | None] = lambda code: None
+        self.on_finish: Callable[[int, bool, list[str]], None] | None = None   # (exit code, crashed, console text)
         self.secrets: list[str] = []  # masked in everything the console shows or exports
 
     def note(self, text: str, level: str = "INFO") -> None:
@@ -127,6 +128,10 @@ class GameSession:
         self._flush()
         try:
             self._on_exit(time.time() - self.started)
+            if self.on_finish:
+                self.on_finish(code, crashed, [e["text"] for e in self.lines()])
+        except Exception:
+            log.exception("Exit hooks failed")
         finally:
             self._set_state("crashed" if crashed else "stopped")
 

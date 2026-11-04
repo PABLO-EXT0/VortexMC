@@ -2,6 +2,7 @@ import { api } from '../api.js';
 import { store } from '../store.js';
 import { h } from '../components/dom.js';
 import { instanceCard } from './instances.js';
+import { loadSummaries } from '../components/health.js';
 
 const stat = (label, value) => h('div', { class: 'card stat' }, h('div', { class: 'label' }, label), h('div', { class: 'value' }, value));
 
@@ -10,6 +11,7 @@ export default async function mount(host) {
   const configured = info.configured;
   const { instances } = await api.list_instances();
   const recent = instances.slice(0, 3);
+  loadSummaries(recent);
   host.append(
     h('section', { class: 'card card-hero' },
       h('h2', {}, 'Welcome to VortexMC'),

@@ -5,6 +5,7 @@ plain name, so a mod keeps its source and version while it is off.
 """
 from __future__ import annotations
 
+import logging
 import os
 import re
 from pathlib import Path
@@ -15,19 +16,18 @@ from ..core.fsutil import inside
 from .content_store import DISABLED, ContentStore
 from .content_types import LOADER_PREF
 from .instances import Instances
-from .mod_checks import analyze
 from .mod_snapshots import Snapshots
 from .modmeta import pick, read_mod
 
+log = logging.getLogger(__name__)
 MAX_FILES = 3000
-RANK = {"error": 0, "warning": 1, "tip": 2}
-OWNER_ONLY = ("dependency_off", "missing_dependency", "conflict")
 PATH = re.compile(r"^mods/[^/\\:]{1,190}\.jar$")
 
 
 class Mods:
     def __init__(self, instances: Instances, store: ContentStore, snaps: Snapshots, is_active: Callable[[str], bool]):
         self.instances, self.store, self.snaps, self.is_active = instances, store, snaps, is_active
+        self.problems: Callable[[str], dict[str, list[dict]]] | None = None   # set by GameServices: health findings per mod
         self._meta: dict[tuple, dict] = {}  # (path, size, mtime) -> read_mod result, so a re-open is instant
 
     # --- reading ---
@@ -68,18 +68,19 @@ class Mods:
     def list(self, instance_id: str) -> dict:
         instance = self._instance(instance_id)
         mods = self.scan(instance_id, instance.get("loader", ""))
-        issues = analyze(mods, instance.get("loader", ""))
-        level: dict[str, str] = {}
-        for f in issues:  # a missing dependency or conflict marks the mod that has it, not the one named
-            for p in f["paths"][:1] if f["code"] in OWNER_ONLY else f["paths"]:
-                if p not in level or RANK[f["level"]] < RANK[level[p]]:
-                    level[p] = f["level"]
+        found: dict[str, list[dict]] = {}
+        if self.problems is not None:
+            try:
+                found = self.problems(instance_id)
+            except Exception:   # the list must open even if the checker cannot run
+                log.exception("Health check failed while listing mods")
         rows = [{"path": m["path"], "file": m["file"], "enabled": m["enabled"], "size": m["size"], "title": m["title"],
                  "version": m["version"], "mod_id": m["mod_id"], "loaders": sorted(m["variants"]),
                  "source": m["source"] or "manual", "project_id": m["project_id"], "version_id": m["version_id"],
-                 "role": m["role"], "tracked": m["tracked"], "damaged": bool(m["error"]), "level": level.get(m["path"], "")}
+                 "role": m["role"], "tracked": m["tracked"], "damaged": bool(m["error"]),
+                 "problems": found.get(m["path"], []), "level": found[m["path"]][0]["severity"] if found.get(m["path"]) else ""}
                 for m in mods]
-        return {"mods": rows, "issues": issues, "history": self.snaps.list(instance_id)[:10],
+        return {"mods": rows, "history": self.snaps.list(instance_id)[:10],
                 "loader": instance.get("loader", ""), "mc_version": instance["mc_version"]}
 
     # --- changes ---

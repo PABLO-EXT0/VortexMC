@@ -1,11 +1,11 @@
-// One row of the mod list and the problem banners above it.
+// One row of the mod list. The mark on the right comes from the compatibility checker.
 import { h } from '../../components/dom.js';
 import { icon } from '../../components/icons.js';
 import { toggle } from '../../components/controls.js';
-import { badge, banner, iconButton } from '../../components/ui.js';
+import { badge, iconButton } from '../../components/ui.js';
+import { SEV } from '../../components/health.js';
 
 const SOURCE = { modrinth: 'Modrinth', curseforge: 'CurseForge', manual: 'Added by hand' };
-const LEVEL = { error: ['Will not load', 'bad'], warning: ['Duplicate', 'warn'], tip: ['Tip', 'info'] };
 
 export function modRow(m, { update, busy, onToggle, onVersions, onRemove, onUpdate }) {
   const sub = [m.version, m.file !== `${m.path.slice(5)}` ? m.file : '', formatSize(m.size)].filter(Boolean).join(' · ');
@@ -15,7 +15,7 @@ export function modRow(m, { update, busy, onToggle, onVersions, onRemove, onUpda
       h('span', { title: m.title }, m.title),
       h('span', { class: 'dim mod-sub', title: sub }, sub)),
     h('div', { class: 'mod-badges' },
-      m.damaged ? badge('Damaged', 'bad') : m.level ? badge(LEVEL[m.level][0], LEVEL[m.level][1]) : null,
+      m.damaged ? badge('Damaged', 'bad') : m.level ? problemMark(m) : null,
       update ? h('button', { class: 'btn btn-sm', type: 'button', disabled: busy || null, title: `Update to ${update.version}`, onclick: () => onUpdate(m) }, icon('refresh-cw'), `Update to ${update.version}`) : null,
       m.role === 'dependency' ? badge('Dependency') : null,
       badge(SOURCE[m.source] ?? m.source, m.source === 'manual' ? '' : 'accent')),
@@ -29,13 +29,11 @@ export function formatSize(bytes) {
   return bytes >= 1_048_576 ? `${(bytes / 1_048_576).toFixed(1)} MB` : `${Math.max(1, Math.round(bytes / 1024))} KB`;
 }
 
-// One banner per problem: what is wrong, how sure we are, and the one-click fix.
-export function issueBanner(issue, { instanceId, busy, onFix }) {
-  const fixes = { disable: ['Turn off', 'eye-off'], enable: ['Turn on', 'eye'], remove: ['Remove', 'trash-2'] };
-  const fix = issue.fix;
-  const action = !fix ? [] : fix.type === 'find'
-    ? [h('a', { class: 'btn btn-sm', href: `#/discover?instance=${encodeURIComponent(instanceId)}&q=${encodeURIComponent(fix.query)}` }, icon('search'), 'Search Discover')]
-    : [h('button', { class: 'btn btn-sm', type: 'button', disabled: busy || null, onclick: () => onFix(issue) }, icon(fixes[fix.type][1]), fixes[fix.type][0])];
-  return banner({ kind: issue.level === 'error' ? 'danger' : issue.level === 'warning' ? 'warning' : 'info',
-    title: issue.message, body: issue.basis === 'declared' ? 'Declared by the mod itself.' : 'Found by a heuristic check.', actions: action });
+// Worst severity for this mod; hovering shows what the checker found (the Issues panel has the fixes).
+function problemMark(m) {
+  const sev = SEV[m.level];
+  const el = badge(sev.label, sev.kind, { dot: true });
+  el.title = m.problems.map((p) => p.title).join('\n');
+  el.setAttribute('aria-label', `${sev.label}: ${m.problems.map((p) => p.title).join('. ')}`);
+  return el;
 }

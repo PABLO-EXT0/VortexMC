@@ -6,7 +6,13 @@ from ..core.config import microsoft_login_enabled
 from ..core.context import AppContext
 from .accounts import Accounts
 from .content import Content
+from .crash import Crashes
 from .downloader import Downloader
+from .health import Health
+from .health_cache import HealthCache
+from .health_fixes import Fixes
+from .health_remote import Remote
+from .health_scan import ModIndex
 from .horizon import Horizon
 from .horizon_server import HorizonServer
 from .instances import Instances
@@ -19,6 +25,7 @@ from .modpack_update import ModpackUpdates
 from .modpacks import Modpacks
 from .mods import Mods
 from .mojang import Mojang
+from .repair import Repair
 from .sessions_offline import OfflineSessions, OfflineSkins
 
 
@@ -43,6 +50,16 @@ class GameServices:
                                lambda: ctx.secrets.get("curseforge_api_key"))
         self.mods = Mods(self.instances, self.content.store, self.content.snapshots, self.launcher.is_active)
         self.mod_updates = ModUpdates(self.content, self.mods)
+        self.crashes = Crashes(self.instances)
+        self.repair = Repair(self.instances, self.mojang, self.loaders, self.launcher.java_for, self.launcher.is_active)
+        cache = HealthCache(ctx.paths.root / "health.db")
+        self.mod_index = ModIndex(cache)
+        self.health = Health(self.instances, self.content.store, self.repair, self.crashes, cache,
+                             Remote(cache, lambda: self.content.clients["modrinth"]), ctx.bus, self.mod_index)
+        self.fixes = Fixes(self.health, self.instances, self.mods, self.mod_updates, self.loaders, self.mojang, self.java,
+                           self.repair, ctx.tasks, self.launcher.java_for, self.launcher.is_active)
+        self.mods.problems = self.health.problems_by_mod
+        self.launcher.gate, self.launcher.crashes = self.health.gate, self.crashes
         self.modpacks = Modpacks(ctx.paths, self.downloader, self.instances, self.content, self.mojang, self.loaders.meta, self.launcher.is_active)
         self.modpack_updates = ModpackUpdates(self.modpacks)
         self.exporter = Exporter(ctx.paths, self.instances, self.content.store, self.content.clients["modrinth"], self.launcher.is_active)

@@ -2,6 +2,7 @@
 // Must implement every backend method (a test enforces this).
 import { mockMods } from './mock_mods.js';
 import { mockModpacks } from './mock_modpacks.js';
+import { mockHealth } from './mock_health.js';
 import { mockCategories, mockInstalled, mockPlan, mockRecord, mockSearch, mockVersions, mockWorlds } from './mock_content.js';
 
 const UI_DEFAULTS = { theme: 'dark', accent: '#7c8cff', colors: {}, nav: 'sidebar', tabs_order: [], tabs_hidden: [],
@@ -140,6 +141,22 @@ export const mockApi = {
   list_installed_content: (id) => ok(structuredClone(mockInstalled(id))),
   list_instance_worlds: () => ok(mockWorlds()),
   open_content_page: (url) => (/^https:\/\/(www\.)?(modrinth|curseforge)\.com\//.test(url) ? ok(true) : fail('validation', 'Only Modrinth and CurseForge pages can be opened from here')),
+  check_health: (id) => { const i = findInstance(id); return i ? ok(mockHealth.report(i, mockMods.raw(i))) : fail('not_found', 'Instance not found'); },
+  health_summaries: (ids) => ok(Object.fromEntries(ids.map((id) => [id, findInstance(id) ? mockHealth.report(findInstance(id), mockMods.raw(findInstance(id))).summary : null]))),
+  fix_health_issue: (id, finding, n) => {
+    try {
+      const i = findInstance(id);
+      const res = mockHealth.fix(i, mockMods.raw(i), finding, n, mockMods);
+      if (res.task) return mockTask('Repairing game files', () => {}).then((t) => ok({ message: res.message, undo: null, task: t.data, recheck: true }));
+      return ok({ message: res.message, undo: res.undo && { ...res.undo }, task: null, recheck: true });
+    } catch (e) { return fail('validation', e.message); }
+  },
+  ignore_health_issue: (id, finding, reason) => { try { const i = findInstance(id); return ok(mockHealth.ignore(i, mockMods.raw(i), finding, reason)); } catch (e) { return fail('validation', e.message); } },
+  unignore_health_issue: (id, finding) => { const i = findInstance(id); return ok(mockHealth.unignore(i, mockMods.raw(i), finding)); },
+  repair_instance: () => mockTask('Repairing game files', () => {}),
+  reinstall_loader: () => mockTask('Reinstalling the loader', () => {}),
+  reset_instance_config: () => ok({ backup: 'config-reset-mock.zip', name: 'Mock' }),
+  restore_instance_config: () => ok({ name: 'Mock' }),
   list_mods: (id) => { try { return ok(mockMods.list(findInstance(id))); } catch (e) { return fail('validation', e.message); } },
   set_mod_enabled: (id, path, on) => { try { return ok(mockMods.toggle(findInstance(id), path, on)); } catch (e) { return fail('not_found', e.message); } },
   remove_mod: (id, path) => { try { return ok(mockMods.remove(findInstance(id), path)); } catch (e) { return fail('not_found', e.message); } },
@@ -160,9 +177,15 @@ export const mockApi = {
   update_instance: (id, patch) => { Object.assign(findInstance(id), patch); return ok(structuredClone(findInstance(id))); },
   delete_instance: (id) => { instances.splice(instances.findIndex((i) => i.id === id), 1); return ok(true); },
   open_instance_folder: (id) => ok(`/mock/instances/${id}/minecraft`),
-  launch_instance: (id) => {
+  launch_instance: (id, confirmed = false) => {
     if (!accounts.active) return fail('no_account', 'Add a player profile on the Accounts page first');
     if (findInstance(id)?.type === 'horizon' && horizon.step !== 'ready') return fail('horizon_setup', 'Install Horizon on the Horizon page first');
+    const health = findInstance(id)?.type === 'horizon' ? null : mockHealth.report(findInstance(id), mockMods.raw(findInstance(id))).summary;
+    if (health?.worst === 'red' && !confirmed) {
+      const found = mockHealth.report(findInstance(id), mockMods.raw(findInstance(id))).findings.filter((f) => f.severity === 'red');
+      return Promise.resolve({ ok: false, error: { code: 'launch_blocked', message: `${found.length} problems will probably stop the game from starting`,
+        details: { total: found.length, findings: found.slice(0, 6).map((f) => ({ id: f.id, title: f.title, detail: f.detail, evidence: f.evidence })) } } });
+    }
     consoles[id] = [];
     setGame(id, 'preparing');
     consoleLine(id, 'INFO', '[VortexMC] Preparing (mock)');
@@ -172,7 +195,7 @@ export const mockApi = {
       consoleLine(id, 'WARN', '[Render thread/WARN] A mock warning');
       consoleLine(id, 'ERROR', '[Render thread/ERROR] A mock error');
     }, 500);
-    return ok({ instance_id: id, state: 'preparing', exit_code: null, task_id: null, pid: null });
+    return ok({ instance_id: id, state: 'preparing', exit_code: null, task_id: null, pid: null, health });
   },
   stop_instance: (id) => { consoleLine(id, 'INFO', '[VortexMC] Game exited with code 0'); setGame(id, 'stopped', 0); return ok(true); },
   get_console: (id, after = 0) => ok((consoles[id] ?? []).filter((l) => l.seq > after)),

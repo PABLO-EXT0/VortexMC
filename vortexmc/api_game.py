@@ -70,8 +70,9 @@ class GameApi:
         return str(path)
 
     @bridge
-    def launch_instance(self, instance_id):
-        return self._game.launcher.launch(require_str(instance_id, "instance_id", max_len=64))
+    def launch_instance(self, instance_id, confirmed=False):
+        """Starts the game. Red findings stop it (error code launch_blocked) until called again with confirmed=true."""
+        return self._game.launcher.launch(require_str(instance_id, "instance_id", max_len=64), confirmed is True)
 
     @bridge
     def stop_instance(self, instance_id):

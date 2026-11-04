@@ -259,7 +259,8 @@ def test_forge_installer_flow_and_launch(game, server):
     assert f"--forge-flag {api._game.mojang.libraries_dir}" in text(api, iid)
     # a deleted installer output is reported with a way out
     (api._game.mojang.libraries_dir / "net/fake/forge/1.0/forge-1.0.jar").unlink()
-    api.launch_instance(iid)
+    assert api.launch_instance(iid)["error"]["code"] == "launch_blocked"   # the pre-launch check sees the missing file first
+    api.launch_instance(iid, True)
     assert wait_state(api, iid, "crashed") == "crashed" and "Switch the loader again" in text(api, iid)
     assert server.hits[path] == 1
 

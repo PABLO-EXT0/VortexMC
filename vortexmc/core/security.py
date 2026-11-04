@@ -7,6 +7,7 @@ New archive, path and host work goes through here.
 from __future__ import annotations
 
 import hashlib
+import struct
 import zipfile
 from pathlib import Path, PurePosixPath
 from typing import Iterable
@@ -135,3 +136,84 @@ def hash_file(path: Path, algo: str = "sha1") -> str:
         while chunk := f.read(1024 * 1024):
             digest.update(chunk)
     return digest.hexdigest()
+
+
+def safe_join(root: Path, relative: object) -> Path:
+    """`relative` (from metadata or the UI) joined under `root`; refuses traversal and any link that leaves root."""
+    path = root.joinpath(*safe_relative(relative).split("/"))
+    try:
+        inside = path.resolve().is_relative_to(root.resolve())
+    except (OSError, RuntimeError):
+        inside = False
+    if not inside:
+        raise ValidationError(f"That path leaves its folder: {str(relative)[:80]}")
+    return path
+
+
+MAX_JAR_ENTRIES = 50_000          # a real mod jar stays far below this; the zip format itself stops at 65,535
+MAX_JAR_DIRECTORY = 16 * 1024 ** 2
+MAX_JAR_BYTES = 1024 ** 3
+
+
+def open_jar(path: Path) -> zipfile.ZipFile:
+    """Open an untrusted .jar for reading members, after checking its table of contents is a sane size.
+
+    Python reads a zip's whole central directory into memory when opening it, so a file that claims millions of
+    entries is refused here, from the few bytes at its end, before that happens. Nothing is extracted.
+    """
+    try:
+        size = path.stat().st_size
+        if size > MAX_JAR_BYTES:
+            raise ValidationError("The file is too large to be a mod")
+        with open(path, "rb") as f:
+            f.seek(max(0, size - 65_557))
+            tail = f.read()
+    except OSError as e:
+        raise ValidationError(f"Could not read the file: {e}") from e
+    at = tail.rfind(b"PK\x05\x06")
+    if at < 0 or len(tail) - at < 22:
+        raise ValidationError("This file is not a readable .jar")
+    entries, directory = struct.unpack_from("<HI", tail, at + 10)
+    if entries == 0xFFFF or directory == 0xFFFFFFFF or entries > MAX_JAR_ENTRIES or directory > MAX_JAR_DIRECTORY:
+        raise ValidationError("The file lists too many entries to be a mod")
+    try:
+        return zipfile.ZipFile(path)
+    except (zipfile.BadZipFile, OSError) as e:
+        raise ValidationError("This file is not a readable .jar") from e
+
+
+# JVM arguments that run code, open the game to the network or change what the game is built from. A pack that
+# ships one of these must be seen and confirmed (level "red": launch needs a confirm; "amber": a warning).
+_JVM_RISKS: tuple[tuple[str, str, str], ...] = (
+    ("-javaagent:", "loads an agent that can rewrite any code in the game", "red"),
+    ("-agentpath:", "loads native code into the game", "red"),
+    ("-agentlib:", "loads an agent library (often used for remote debugging)", "red"),
+    ("-xbootclasspath", "replaces core Java classes", "red"),
+    ("-xx:onerror=", "runs a program when the game crashes", "red"),
+    ("-xx:onoutofmemoryerror=", "runs a program when the game runs out of memory", "red"),
+    ("-xx:vmoptionsfile", "reads more options from a file that is not shown here", "amber"),
+    ("-xx:flags=", "reads more options from a file that is not shown here", "amber"),
+    ("-djava.security.manager", "changes the Java security rules", "red"),
+    ("-djava.security.policy", "changes the Java security rules", "red"),
+    ("-dlog4j.configurationfile=http", "downloads its logging setup from a web address", "red"),
+    ("-dlog4j2.configurationfile=http", "downloads its logging setup from a web address", "red"),
+    ("-dlog4j2.formatmsglookups=true", "turns on message lookups (the Log4Shell weakness)", "red"),
+    ("-dlog4j2.formatmsgnolookups=false", "turns on message lookups (the Log4Shell weakness)", "red"),
+    ("-dcom.sun.jndi", "changes how remote names are looked up", "red"),
+    ("-dcom.sun.management.jmxremote", "opens the game to remote management", "amber"),
+    ("-xrunjdwp", "opens a remote debugging port", "amber"),
+    ("-xdebug", "turns on remote debugging", "amber"),
+    ("@", "reads more options from a file that is not shown here", "amber"),
+)
+
+
+def risky_jvm_args(args: Iterable[str]) -> list[dict]:
+    """[{arg, reason, level}] for JVM arguments that need a person's confirmation. Matching ignores case."""
+    out = []
+    for arg in args:
+        low = arg.lower()
+        for prefix, reason, level in _JVM_RISKS:
+            if low.startswith(prefix):
+                out.append({"arg": arg[:80], "reason": reason, "level": level})
+                break
+    return out

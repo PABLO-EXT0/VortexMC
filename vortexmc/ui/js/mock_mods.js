@@ -1,4 +1,6 @@
 // Mock mod manager data for UI work (?mock=1). Names are invented. State lives per instance until reload.
+import { mockHealth } from './mock_health.js';
+
 const state = {};
 
 const seed = () => [
@@ -19,19 +21,11 @@ function of(i) {
 
 function view(i) {
   const s = of(i);
-  const issues = [];
-  const live = s.mods.filter((m) => !m.off);
-  for (const m of live) {   // only the same mod twice is reported
-    const twin = live.find((x) => x !== m && x.id === m.id && x.file < m.file);
-    if (twin) issues.push({ level: 'warning', code: 'duplicate', message: `${twin.title} ${twin.version} and ${m.title} ${m.version} are the same mod (${m.id}), so the game may refuse to start.`,
-      paths: [`mods/${twin.file}`, `mods/${m.file}`], fix: { type: 'disable', path: `mods/${twin.file}` }, basis: 'declared' });
-  }
-  const level = (m) => (issues.some((x) => x.paths.includes(`mods/${m.file}`)) ? 'warning' : '');
+  const marks = mockHealth.problemsFor(i, s.mods);
   const mods = s.mods.map((m) => ({ path: `mods/${m.file}`, file: m.file, enabled: !m.off, size: m.size, title: m.title, version: m.version, mod_id: m.id,
     loaders: [i.loader], source: m.source, project_id: m.tracked === false ? '' : m.id, version_id: `${m.id}-v${m.version}`, role: m.role ?? '',
-    tracked: m.tracked !== false, damaged: false, level: level(m) }));
-  issues.forEach((x, n) => { x.id = n; });
-  return { mods, issues, history: s.history.map(({ snap, ...h }) => h), loader: i.loader, mc_version: i.mc_version };
+    tracked: m.tracked !== false, damaged: false, problems: marks[`mods/${m.file}`] ?? [], level: marks[`mods/${m.file}`]?.[0]?.severity ?? '' }));
+  return { mods, history: s.history.map(({ snap, ...h }) => h), loader: i.loader, mc_version: i.mc_version };
 }
 
 const find = (s, path) => {
@@ -43,6 +37,7 @@ const push = (s, label, snap) => { s.history.unshift({ id: `c${++s.n}`, label, t
 
 export const mockMods = {
   list: view,
+  raw: (i) => of(i).mods,
   note(i, label) { push(of(i), label, []); },
   toggle(i, path, on) { find(of(i), path).off = !on; return on; },
   remove(i, path) { const s = of(i); const m = find(s, path); s.mods = s.mods.filter((x) => x !== m); push(s, `Removed ${m.file}`, [m]); return s.history[0].id; },

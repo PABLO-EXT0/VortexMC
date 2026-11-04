@@ -8,7 +8,7 @@ import threading
 import time
 from dataclasses import dataclass
 from pathlib import Path
-from typing import Protocol
+from typing import Callable, Protocol
 
 from .. import APP_NAME, __version__
 from ..core.errors import FileSystemError, NotFoundError, TaskCancelled, ValidationError, VortexError
@@ -16,6 +16,7 @@ from ..core.events import EventBus
 from ..core.tasks import Task, TaskManager
 from .accounts import Accounts
 from .gameproc import GameSession
+from .health import LaunchBlocked
 from .horizon import Horizon, exit_hint
 from .instances import Instances, split_args
 from .java import JavaManager
@@ -130,6 +131,8 @@ class Launcher:
         self.sessions, self.loaders = sessions, loaders
         self._sessions: dict[str, GameSession] = {}
         self._lock = threading.Lock()
+        self.gate: Callable[[str, bool], dict] | None = None     # the compatibility check, set by GameServices
+        self.crashes = None                                      # crash history, set by GameServices
 
     def state(self, instance_id: str) -> str:
         session = self._sessions.get(instance_id)
@@ -138,7 +141,7 @@ class Launcher:
     def is_active(self, instance_id: str) -> bool:
         return self.state(instance_id) in ACTIVE
 
-    def launch(self, instance_id: str) -> dict:
+    def launch(self, instance_id: str, confirmed: bool = False) -> dict:
         instance = self.instances.get(instance_id)
         account = self.accounts.active()
         if account is None:
@@ -149,8 +152,19 @@ class Launcher:
         elif account.get("needs_login"):
             from .msa import SignInExpired  # only reachable with a Microsoft account, i.e. with login switched on
             raise SignInExpired(f"The sign-in for {account['name']} has expired. Sign in again on the Accounts page.")
+        health = None
+        if self.gate is not None and instance.get("type") != "horizon":
+            try:
+                health = self.gate(instance_id, confirmed)
+            except LaunchBlocked:
+                raise
+            except Exception:   # a broken checker must never stop someone from playing
+                log.exception("Compatibility check failed; launching anyway")
         session = GameSession(instance_id, self.bus,
                               lambda seconds: self.instances.record_play(instance_id, seconds))
+        if self.crashes is not None:
+            session.on_finish = lambda code, crashed, lines: self.crashes.record_exit(
+                instance_id, session.started, code, crashed, lines)
         with self._lock:
             if self.is_active(instance_id):
                 raise ValidationError(f"{instance['name']} is already running")
@@ -175,7 +189,7 @@ class Launcher:
         task = self.tasks.start(f"Launching {instance['name']}", run)
         session.task_id = task.id
         self.bus.emit("game", session.to_dict())
-        return session.to_dict()
+        return {**session.to_dict(), "health": health}
 
     def _prepare_and_start(self, task: Task, session: GameSession, instance: dict, account: dict) -> None:
         if instance.get("type") == "horizon":

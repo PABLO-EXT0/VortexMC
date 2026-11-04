@@ -8,9 +8,8 @@ import { toast } from '../../components/toast.js';
 import { waitTask } from '../../components/waittask.js';
 import { gameState, isActive } from '../../components/play.js';
 import { versionsDialog } from '../discover/versions.js';
-import { issueBanner, modRow } from './mods_row.js';
+import { modRow } from './mods_row.js';
 
-const SHOW_ISSUES = 4;
 const CHUNK = 120;   // long lists render in chunks, not all at once
 
 const ago = (t) => {
@@ -18,8 +17,8 @@ const ago = (t) => {
   return s < 60 ? 'just now' : s < 3600 ? `${Math.floor(s / 60)} min ago` : s < 86400 ? `${Math.floor(s / 3600)} h ago` : `${Math.floor(s / 86400)} d ago`;
 };
 
-export function modsCard(instance) {
-  const st = { data: null, updates: new Map(), checked: false, filter: '', busy: false, checking: false, shown: CHUNK, allIssues: false, error: null };
+export function modsCard(instance, { onChanged } = {}) {
+  const st = { data: null, updates: new Map(), checked: false, filter: '', busy: false, checking: false, shown: CHUNK, error: null };
   const top = h('div', { class: 'stack' }, skeletonLines(3));
   const listHost = h('div', { class: 'stack' });
   const filterEl = h('input', { class: 'input', type: 'search', placeholder: 'Filter mods', 'aria-label': 'Filter mods', hidden: true, dataset: { key: 'mods-filter' },
@@ -34,6 +33,7 @@ export function modsCard(instance) {
       st.error = null;
     } catch (e) { st.error = e; }
     draw();
+    onChanged?.();
     if (st.data && !st.checked && !st.checking) check(true);   // updates are looked up on their own; installing is still the person's choice
   };
   const refreshAfter = async (taskId, done) => {
@@ -50,12 +50,6 @@ export function modsCard(instance) {
 
   const toggleMod = (m, on) => act(() => api.set_mod_enabled(instance.id, m.path, on));
   const removeMod = (m) => act(async () => { undoToast(`Removed ${m.title}`, await api.remove_mod(instance.id, m.path)); });
-  const fix = (issue) => {
-    const f = issue.fix;
-    const m = st.data.mods.find((x) => x.path === f.path);
-    if (f.type === 'remove') return removeMod(m);
-    return toggleMod(m, f.type === 'enable');
-  };
   const updateOne = async (m) => {
     try {
       const task = await api.update_mods(instance.id, [m.path]);
@@ -101,7 +95,6 @@ export function modsCard(instance) {
     if (!d) return;
     const off = d.mods.filter((m) => !m.enabled).length;
     const pending = st.updates.size;
-    const issues = st.allIssues ? d.issues : d.issues.slice(0, SHOW_ISSUES);
     const last = d.history[0];
     filterEl.hidden = d.mods.length <= 8;
     const kids = [
@@ -112,8 +105,6 @@ export function modsCard(instance) {
             : button({ label: st.checking ? 'Checking for updates' : 'Check again', icon: 'refresh-cw', busy: st.checking, disabled: busy() || st.checking || !d.mods.some((m) => m.tracked), onclick: () => check(false) }),
           h('a', { class: 'btn', href: `#/discover?instance=${encodeURIComponent(instance.id)}` }, icon('compass'), 'Add mods'))),
       running() ? h('p', { class: 'dim' }, 'Stop the game to change mods.') : null,
-      ...issues.map((i) => issueBanner(i, { instanceId: instance.id, busy: busy(), onFix: fix })),
-      d.issues.length > SHOW_ISSUES && !st.allIssues ? button({ label: `Show ${d.issues.length - SHOW_ISSUES} more problems`, size: 'sm', onclick: () => { st.allIssues = true; draw(); } }) : null,
       last ? h('div', { class: 'mods-last' }, h('span', { class: 'dim' }, `${last.label} · ${ago(last.time)}`),
         h('button', { class: 'btn btn-sm btn-ghost', type: 'button', disabled: busy() || null, onclick: () => act(async () => { await api.undo_mod_change(instance.id, last.id); st.updates = new Map(); st.checked = false; toast.info('Change undone'); }) }, icon('rotate-ccw'), 'Undo')) : null];
     top.replaceChildren(...kids.filter(Boolean));

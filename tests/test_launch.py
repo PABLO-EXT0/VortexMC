@@ -242,7 +242,10 @@ def test_java_path_override_warns_on_mismatch(game, server):
     assert api.update_instance(inst["id"], {"java_path": real})["ok"]
     wait_launch(api, inst)
     api.update_instance(inst["id"], {"java_path": "/no/such/java"})
-    assert wait_launch(api, inst) == "crashed"
+    blocked = api.launch_instance(inst["id"])   # the pre-launch check already knows this Java does not run
+    assert blocked["error"]["code"] == "launch_blocked"
+    api.launch_instance(inst["id"], True)
+    assert wait_state(api, inst["id"], "stopped", "crashed") == "crashed"
     assert "does not run" in text(api, inst["id"])
 
 

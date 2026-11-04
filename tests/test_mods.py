@@ -206,40 +206,15 @@ def test_history_keeps_only_the_newest_changes(mm):
     assert len(mm.mods.list(mm.id)["history"]) == 10
 
 
-# --- problems found from metadata: only duplicates ---
-def codes(mm):
-    return {f["code"]: f for f in mm.mods.list(mm.id)["issues"]}
-
-
-def test_duplicate_versions_of_one_mod_are_reported_with_a_fix(mm):
-    put(mm, "a1.jar", fabric("alpha", name="Alpha", version="1.0"))
-    put(mm, "a2.jar", fabric("alpha", name="Alpha", version="2.0"))
-    f = codes(mm)["duplicate"]
-    assert f["level"] == "warning" and len(f["paths"]) == 2 and f["fix"]["type"] == "disable"
-    mm.mods.toggle(mm.id, f["fix"]["path"], False)
-    assert codes(mm) == {}
-
-
-def test_no_alerts_for_conflicts_dependencies_or_loaders(mm):
-    # Sodium-style "breaks" entries, an unmet dependency, a Forge jar and a damaged jar: none raise an alert
-    put(mm, "x.jar", fabric("xmod", breaks={"beta": "<1.0"}, depends={"needed": "*"}))
-    put(mm, "b.jar", fabric("beta"))
-    put(mm, "f.jar", jar({"META-INF/mods.toml": FORGE}))
-    put(mm, "broken.jar", b"junk")
-    assert codes(mm) == {}
-
-
-def test_turned_off_copy_is_not_a_duplicate(mm):
+# --- the mod list no longer finds problems itself: the compatibility checker does (tests/test_health.py) ---
+def test_list_has_no_issue_block_and_uses_the_checkers_marks(mm):
     put(mm, "a1.jar", fabric("alpha"))
-    put(mm, "a2.jar.disabled", fabric("alpha"))
-    assert codes(mm) == {}
-
-
-def test_quilt_instance_accepts_fabric_duplicates(mm):
-    mm.w.instances.set_loader(mm.id, "quilt", "0.26.0")
-    put(mm, "a1.jar", fabric("alpha"))
-    put(mm, "a2.jar", fabric("alpha"))
-    assert "duplicate" in codes(mm)
+    assert "issues" not in mm.mods.list(mm.id)
+    mm.mods.problems = lambda iid: {"mods/a1.jar": [{"id": "x", "severity": "amber", "title": "t"}]}
+    row = mm.mods.list(mm.id)["mods"][0]
+    assert row["level"] == "amber" and row["problems"][0]["title"] == "t"
+    mm.mods.problems = lambda iid: 1 / 0   # a broken checker must not stop the list from opening
+    assert mm.mods.list(mm.id)["mods"][0]["level"] == ""
 
 
 # --- bridge ---
