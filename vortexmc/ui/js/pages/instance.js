@@ -17,6 +17,9 @@ import { modpackCard } from './instance/modpack.js';
 import { issuesCard } from './instance/issues.js';
 import { repairCard } from './instance/repair.js';
 import { performanceCard } from './instance/performance.js';
+import { worldsCard } from './instance/worlds.js';
+import { screenshotsCard } from './instance/screenshots.js';
+import { serversCard } from './instance/servers.js';
 
 export default async function mount(host, { query }) {
   let instance;
@@ -59,7 +62,7 @@ export default async function mount(host, { query }) {
   const onSaved = (saved) => { title.textContent = saved.name; document.getElementById('page-title').textContent = saved.name; };
   const onLoader = (saved) => { Object.assign(instance, saved); drawSub(); syncMods(); };
   const sub = h('p', { class: 'dim' });
-  const drawSub = () => { sub.textContent = `${instanceLabel(instance)} · ${formatPlaytime(instance.playtime_s)}`; };
+  const drawSub = () => { sub.textContent = `${instanceLabel(instance)} · ${formatPlaytime(instance.playtime_s)}${instance.sessions ? ` in ${instance.sessions} session${instance.sessions === 1 ? '' : 's'}` : ''}`; };
   drawSub();
   const hero = h('section', { class: 'card card-hero' },
       title,
@@ -73,15 +76,17 @@ export default async function mount(host, { query }) {
   const perf = isHorizon ? null : performanceCard(instance, { onChanged: refresh });
   const issues = issuesCard(instance, { onChanged: refresh });
   const repair = isHorizon ? null : repairCard(instance, { onChanged: () => issues.reload() });
+  const play = isHorizon ? [] : [worldsCard(instance), screenshotsCard(instance), serversCard(instance)];   // Horizon keeps these elsewhere
   host.append(
     hero,
     issues.el,
     consoleView.el,
     ...(isHorizon ? [horizonCard(instance), horizonLimits()] : [loader, perf.el]),
     ...(pack ? [pack.el] : []),
+    ...play.map((c) => c.el),
     settings,
     ...(repair ? [repair.el] : []));
   syncMods();
   await consoleView.start();
-  return () => { consoleView.stop(); mods?.stop(); pack?.stop(); issues?.stop(); repair?.stop(); perf?.stop(); };
+  return () => { consoleView.stop(); mods?.stop(); pack?.stop(); play.forEach((c) => c.stop()); issues?.stop(); repair?.stop(); perf?.stop(); };
 }

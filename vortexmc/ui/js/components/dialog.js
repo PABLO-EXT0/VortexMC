@@ -6,7 +6,7 @@ import { motionOff, settle } from '../motion.js';
 const FOCUSABLE = 'a[href], button:not([disabled]), input:not([disabled]), select:not([disabled]), textarea:not([disabled]), [tabindex]:not([tabindex="-1"])';
 
 // showModal() already makes the page behind inert and closes on Esc; Tab is wrapped here so focus never leaves for the browser's own UI.
-function trapTab(el) {
+export function trapTab(el) {
   el.addEventListener('keydown', (e) => {
     if (e.key !== 'Tab') return;
     const items = [...el.querySelectorAll(FOCUSABLE)].filter((x) => x.offsetParent !== null);

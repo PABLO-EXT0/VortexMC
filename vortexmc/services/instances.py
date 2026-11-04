@@ -111,7 +111,7 @@ class Instances:
         slug = re.sub(r"[^a-z0-9]+", "-", name.lower()).strip("-")[:40] or "instance"
         instance_id = f"{slug}-{uuid.uuid4().hex[:6]}"
         data = {"id": instance_id, "name": name, "type": kind, "mc_version": mc_version,
-                "created": time.time(), "last_played": None, "playtime_s": 0, "memory_mb": memory,
+                "created": time.time(), "last_played": None, "playtime_s": 0, "sessions": 0, "longest_session_s": 0, "memory_mb": memory,
                 "width": 0, "height": 0, "java_path": "", "jvm_args": "",
                 "loader": loader, "loader_version": loader_version}
         if kind == "horizon":
@@ -143,6 +143,8 @@ class Instances:
                 data = self.get(instance_id)
                 data["last_played"] = time.time()
                 data["playtime_s"] = int(data.get("playtime_s") or 0) + int(seconds)
+                data["sessions"] = int(data.get("sessions") or 0) + 1
+                data["longest_session_s"] = max(int(data.get("longest_session_s") or 0), int(seconds))
                 write_json(self._dir(instance_id) / "instance.json", data)
             except Exception as e:  # stats must never turn a clean exit into an error
                 log.warning("Could not record playtime: %s", e)

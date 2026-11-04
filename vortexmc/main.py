@@ -76,10 +76,11 @@ def main(argv: list[str] | None = None) -> int:
         print("pywebview is not installed. Run: pip install -r requirements.txt", file=sys.stderr)
         return 1
 
-    server = UIServer(ui_dir(), media_dir=ctx.paths.backgrounds_dir)
-    base = server.start()
-    cfg = ctx.config.get()
     api = Api(ctx)
+    server = UIServer(ui_dir(), media_dir=ctx.paths.backgrounds_dir, shots=api._game.screenshots.served)
+    base = server.start()
+    api._shots_token = server.token
+    cfg = ctx.config.get()
     window = webview.create_window(
         APP_NAME, f"{base}/index.html?{boot_query(cfg['ui'])}", js_api=api,
         width=cfg["window"]["width"], height=cfg["window"]["height"], min_size=MIN_SIZE,

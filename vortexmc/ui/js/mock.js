@@ -4,6 +4,7 @@ import { mockMods } from './mock_mods.js';
 import { mockModpacks } from './mock_modpacks.js';
 import { mockHealth } from './mock_health.js';
 import { mockPerf } from './mock_perf.js';
+import { mockPlay } from './mock_play.js';
 import { mockCategories, mockInstalled, mockPlan, mockRecord, mockSearch, mockVersions, mockWorlds } from './mock_content.js';
 
 const UI_DEFAULTS = { theme: 'dark', accent: '#7c8cff', colors: {}, nav: 'sidebar', tabs_order: [], tabs_hidden: [],
@@ -88,6 +89,8 @@ const merge = (dst, src) => {
 };
 
 let mp = null;   // built on first use, after mockApi exists
+let pl = null;
+const play = () => (pl ??= mockPlay({ ok, fail, mockTask, find: findInstance }));
 const packs = () => (mp ??= mockModpacks({ ok, fail, mockTask, api: mockApi, mockMods, find: findInstance }));
 
 export const mockApi = {
@@ -141,6 +144,22 @@ export const mockApi = {
     const task = await mockApi.install_fast_mods(i.id, mods);
     return ok({ instance: structuredClone(i), task: task.data });
   },
+  list_worlds: (id) => play().worlds(id),
+  open_world_folder: () => ok('World'),
+  backup_world: (id, world) => play().backupWorld(id, world),
+  backup_instance: (id) => play().backupInstance(id),
+  list_backups: (id) => play().backups(id),
+  restore_backup: (id, bid) => play().restore(id, bid),
+  delete_backup: (id, bid) => play().deleteBackup(id, bid),
+  open_backups_folder: () => ok('backups'),
+  list_screenshots: (id) => play().shots(id),
+  delete_screenshot: (id, name) => play().deleteShot(id, name),
+  open_screenshots_folder: () => ok('screenshots'),
+  list_servers: (id) => play().servers(id),
+  add_server: (id, name, address) => play().mutate(id, (l) => { if (!String(name).trim()) throw new Error('Give the server a name of up to 64 characters'); l.push({ name: String(name).trim(), address: play().address(address), hidden: false, icon: '' }); }),
+  update_server: (id, index, name, address) => play().mutate(id, (l) => { if (!l[index]) throw new Error('That server is no longer in the list'); Object.assign(l[index], { name: String(name).trim(), address: play().address(address) }); }),
+  remove_server: (id, index) => play().mutate(id, (l) => { if (!l[index]) throw new Error('That server is no longer in the list'); l.splice(index, 1); }),
+  ping_servers: (id, indices = null) => play().ping(id, indices),
   search_content: (p) => ok(mockSearch(p)),
   list_content_categories: () => ok(mockCategories()),
   list_content_versions: (source, id, kind, mc, loader) => ok(mockVersions(source, id, mc, loader)),

@@ -6,6 +6,7 @@ from ..core.config import microsoft_login_enabled
 from ..core.context import AppContext
 from .accounts import Accounts
 from .content import Content
+from .backups import Backups
 from .crash import Crashes
 from .downloader import Downloader
 from .fast_mode import FastMode
@@ -28,7 +29,10 @@ from .mods import Mods
 from .mojang import Mojang
 from .perf import Perf
 from .repair import Repair
+from .screenshots import Screenshots
+from .servers import Servers
 from .sessions_offline import OfflineSessions, OfflineSkins
+from .worlds import Worlds
 
 
 class GameServices:
@@ -50,6 +54,10 @@ class GameServices:
                                  self.sessions, self.loaders)
         self.content = Content(ctx.paths, self.downloader, self.instances, self.launcher.is_active,
                                lambda: ctx.secrets.get("curseforge_api_key"))
+        self.worlds = Worlds(self.instances, self.launcher.is_active)
+        self.backups = Backups(ctx.paths, self.instances, self.worlds, self.launcher.is_active)
+        self.screenshots = Screenshots(self.instances)
+        self.servers = Servers(self.instances, self.launcher.is_active)
         self.perf = Perf(self.instances, self.launcher.is_active)
         self.fast = FastMode(self.content, self.instances, self.launcher.is_active)
         self.mods = Mods(self.instances, self.content.store, self.content.snapshots, self.launcher.is_active)

@@ -61,7 +61,7 @@ def is_executable_name(name: str) -> bool:
 
 
 def check_zip(zf: zipfile.ZipFile, *, max_files: int = MAX_ARCHIVE_FILES, max_total: int = MAX_ARCHIVE_BYTES,
-              max_member: int = MAX_MEMBER_BYTES) -> list[zipfile.ZipInfo]:
+              max_member: int = MAX_MEMBER_BYTES, max_ratio: int = MAX_RATIO) -> list[zipfile.ZipInfo]:
     """Every file entry of an archive, after refusing hostile ones. Directories are dropped from the result.
 
     Checked: entry count, declared sizes (the real size is capped again while extracting), unsafe or duplicate
@@ -85,7 +85,7 @@ def check_zip(zf: zipfile.ZipFile, *, max_files: int = MAX_ARCHIVE_FILES, max_to
             raise ValidationError(f"The archive contains a link ({name}), which is not allowed")
         if info.file_size > max_member:
             raise ValidationError(f"{name} is too large")
-        if info.file_size > 1024 * 1024 and info.file_size > MAX_RATIO * max(1, info.compress_size):
+        if info.file_size > 1024 * 1024 and info.file_size > max_ratio * max(1, info.compress_size):
             raise ValidationError(f"{name} is compressed suspiciously well, so it was not unpacked")
         total += info.file_size
         if total > max_total:

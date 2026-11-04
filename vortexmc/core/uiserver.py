@@ -5,15 +5,20 @@ MIME mappings can serve .js as text/plain. Serving ourselves avoids both.
 """
 from __future__ import annotations
 
+import hmac
+import secrets
 import threading
 from functools import partial
 from http.server import SimpleHTTPRequestHandler, ThreadingHTTPServer
 from pathlib import Path
-from urllib.parse import urlsplit
+from typing import Callable
+from urllib.parse import unquote, urlsplit
 
 from .config import BACKGROUND_NAME
 
 MEDIA_PREFIX = "/media/"
+SHOTS_PREFIX = "/shots/"
+Shots = Callable[[str, str], "Path | None"]
 
 
 class _Handler(SimpleHTTPRequestHandler):
@@ -27,8 +32,9 @@ class _Handler(SimpleHTTPRequestHandler):
         ".woff2": "font/woff2", ".woff": "font/woff", ".ico": "image/x-icon",
     }
 
-    def __init__(self, *args, media_dir: Path | None = None, **kwargs):
+    def __init__(self, *args, media_dir: Path | None = None, shots: Shots | None = None, token: str = "", **kwargs):
         self.media_dir = media_dir  # set first: the base __init__ handles the request
+        self.shots, self.token = shots, token
         super().__init__(*args, **kwargs)
 
     def translate_path(self, path: str) -> str:
@@ -39,7 +45,20 @@ class _Handler(SimpleHTTPRequestHandler):
             if self.media_dir is not None and BACKGROUND_NAME.match(name):
                 return str(self.media_dir / name)
             return str(Path(self.directory) / "__no_such_file__")
+        if clean.startswith(SHOTS_PREFIX):
+            return self._shot(clean[len(SHOTS_PREFIX):])
         return super().translate_path(path)
+
+    def _shot(self, rest: str) -> str:
+        """/shots/<token>/<instance id>/<file>: only with this window's token, only real screenshot files."""
+        nothing = str(Path(self.directory) / "__no_such_file__")
+        parts = unquote(rest).split("/")
+        if self.shots is None or len(parts) != 3 or not hmac.compare_digest(parts[0].encode(), self.token.encode()):
+            return nothing
+        found = self.shots(parts[1], parts[2])
+        if found is None:
+            return nothing
+        return str(found)
 
     def log_message(self, *args) -> None:  # keep stderr clean
         pass
@@ -50,17 +69,20 @@ class _Handler(SimpleHTTPRequestHandler):
 
     def end_headers(self) -> None:
         self.send_header("Cache-Control", "no-cache")
+        self.send_header("X-Content-Type-Options", "nosniff")
         super().end_headers()
 
 
 class UIServer:
-    def __init__(self, root: Path, media_dir: Path | None = None):
+    def __init__(self, root: Path, media_dir: Path | None = None, shots: Shots | None = None):
         self.root = Path(root)
         self.media_dir = Path(media_dir) if media_dir else None
+        self.shots = shots
+        self.token = secrets.token_urlsafe(16)   # screenshots load only under this window's own token
         self._httpd: ThreadingHTTPServer | None = None
 
     def start(self) -> str:
-        handler = partial(_Handler, directory=str(self.root), media_dir=self.media_dir)
+        handler = partial(_Handler, directory=str(self.root), media_dir=self.media_dir, shots=self.shots, token=self.token)
         self._httpd = ThreadingHTTPServer(("127.0.0.1", 0), handler)
         self._httpd.daemon_threads = True
         threading.Thread(target=self._httpd.serve_forever, name="ui-server", daemon=True).start()
