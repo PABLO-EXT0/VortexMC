@@ -1,5 +1,7 @@
 /* Glass Light. --surface is the glass tint; glass.css makes it translucent. */
 html[data-theme="glass-light"] {
+  --channel-nightly: #0a6f64;
+  --channel-native: #5f35c4;
   --bg: #e8ecf6;
   --surface: #f7f9fe;
   --surface-2: #e9edf7;

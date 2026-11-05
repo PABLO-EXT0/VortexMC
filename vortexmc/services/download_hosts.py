@@ -12,10 +12,11 @@ from ..core.security import host_in
 
 # Mojang and Minecraft assets, Modrinth, CurseForge, Adoptium (its builds are GitHub release assets), the loaders'
 # own sites and Maven Central (old loader profiles list it), GitHub for launcher updates and Horizon releases, and the
-# hosts the modpack format allows.
+# hosts the modpack format allows. Horizon's registry index lives on GitHub Pages; native mods need Rust's official archives.
 ALLOWED_HOSTS = ("mojang.com", "minecraft.net", "minecraftservices.com", "modrinth.com", "forgecdn.net", "curseforge.com",
                  "adoptium.net", "github.com", "githubusercontent.com", "fabricmc.net", "quiltmc.org", "minecraftforge.net",
-                 "neoforged.net", "maven.org", "maven.apache.org", "gitlab.com", "playhorizon.dev")
+                 "neoforged.net", "maven.org", "maven.apache.org", "gitlab.com", "playhorizon.dev",
+                 "horizon-rust.github.io", "static.rust-lang.org")
 MAX_REDIRECTS = 5
 
 # Set only by the test suite (tests/conftest.py), which serves fixtures from a local fake server. Code, not config:

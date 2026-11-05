@@ -3,7 +3,7 @@ import { h } from './dom.js';
 import { formatCompact } from './format.js';
 import { t } from '../i18n.js';
 
-export const SOURCE_LABEL = { modrinth: t('common.modrinth'), curseforge: t('common.curseforge') };
+export const SOURCE_LABEL = { modrinth: t('common.modrinth'), curseforge: t('common.curseforge'), horizon: t('common.horizon') };
 
 export const compactNumber = formatCompact;
 

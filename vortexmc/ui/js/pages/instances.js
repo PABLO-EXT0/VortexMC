@@ -9,6 +9,9 @@ import { swapContent } from '../motion.js';
 import { formatNumber } from '../components/format.js';
 import { healthBadge, loadSummaries } from '../components/health.js';
 import { applyMood } from '../hero/mood.js';
+import { badge } from '../components/ui.js';
+import { channelBadge } from '../components/channel.js';
+import { loaderName } from '../components/loaderpicker.js';
 import { t } from '../i18n.js';
 
 export function formatPlaytime(seconds) {
@@ -17,13 +20,13 @@ export function formatPlaytime(seconds) {
   return m < 60 ? t('instances.minutes_played', { minutes: formatNumber(m) }) : t('instances.hours_played', { hours: formatNumber(m / 60, { minimumFractionDigits: 1, maximumFractionDigits: 1 }) });
 }
 
-function stateBadge(instance) {
-  const el = h('span', { class: 'badge' });
+function statusMark(instance) {
+  const el = h('span', { class: 'status-mark' });
   let drawn = false;
   const draw = () => {
     const state = gameState(instance);
     const text = h('span', {}, STATE_LABEL[state] ?? state);
-    el.className = `badge${state === 'running' ? ' badge-ok' : state === 'crashed' ? ' badge-bad' : ''}`;
+    el.className = `status-mark${['running', 'preparing', 'crashed'].includes(state) ? ` is-${state}` : ''}`;
     if (drawn) swapContent(el, text); else el.replaceChildren(text);   // the label rises in when the state changes
     drawn = true;
   };
@@ -32,11 +35,21 @@ function stateBadge(instance) {
   return el;
 }
 
-export function instanceCard(i) {
+// What kind of instance this is, at a glance.
+function typeMark(i) {
+  if (i.type === 'horizon') return h('div', { class: 'instance-marks' }, badge(t('common.horizon'), 'accent'), channelBadge(i.horizon_channel));
+  const name = i.fast ? t('instance_card.fast') : i.loader ? loaderName(i.loader) : t('instance_card.vanilla');
+  return h('div', { class: 'instance-marks' }, badge(name));
+}
+
+// twin: another instance has the same name, so the short id tells them apart.
+export function instanceCard(i, { twin = false } = {}) {
+  const sub = [instanceLabel(i), twin ? `#${i.id.slice(-6)}` : ''].filter(Boolean).join(' · ');
   return applyMood(h('article', { class: 'card instance-card', dataset: { prefetch: JSON.stringify({ kind: 'instance', ref: { id: i.id } }) } },
     h('a', { class: 'instance-link', href: `#/instance?id=${encodeURIComponent(i.id)}` },
-      h('h3', {}, i.name), h('p', { class: 'dim' }, instanceLabel(i)), h('p', { class: 'dim' }, formatPlaytime(i.playtime_s))),
-    h('div', { class: 'row between' }, h('div', { class: 'row' }, stateBadge(i), healthBadge(i)), playButton(i))), i);
+      h('h3', {}, i.name), h('p', { class: 'dim instance-sub' }, sub), h('p', { class: 'dim' }, formatPlaytime(i.playtime_s))),
+    typeMark(i),
+    h('div', { class: 'row between' }, h('div', { class: 'row' }, statusMark(i), healthBadge(i)), playButton(i))), i);
 }
 
 export default async function mount(host) {
@@ -50,7 +63,7 @@ export default async function mount(host) {
     host.append(emptyState({ iconName: 'box', title: t('instances.no_instances_yet'), body: t('instances.create_one_pick_a_minecraft_version'), action: actions }));
   } else {
     host.append(h('div', { class: 'row between' }, h('span', { class: 'dim' }, t('instances.count', { count: instances.length })), actions),
-      h('div', { class: 'grid' }, instances.map(instanceCard)));
+      h('div', { class: 'grid' }, instances.map((i) => instanceCard(i, { twin: instances.some((o) => o !== i && o.name === i.name) }))));
   }
   if (broken.length) host.append(noticeCard({ title: t('instances.some_instance_folders_could_not_be'), body: broken.join(', ') }));
 }

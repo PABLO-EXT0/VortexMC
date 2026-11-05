@@ -7,6 +7,7 @@ import { createNav } from './components/sidebar.js';
 import { initTasks } from './components/tasks.js';
 import { errorState, noBackendState } from './components/states.js';
 import { initGames } from './components/play.js';
+import { initConsole } from './console_store.js';
 import { initHealth } from './components/health.js';
 import { initAccountMenu } from './components/accountmenu.js';
 import { initShortcuts } from './components/shortcuts.js';
@@ -52,6 +53,7 @@ async function main() {
   initTasks(document.getElementById('task-pill'));
   on('accounts', (accounts) => store.set({ accounts }));
   initGames();
+  initConsole();
   initHealth();
   initUpdates();
 

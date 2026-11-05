@@ -39,7 +39,7 @@ def test_every_backend_method_is_used_by_ui_and_vice_versa(ctx):
 
 
 def test_mock_implements_every_method(ctx):
-    mock = (UI / "js" / "mock.js").read_text(encoding="utf-8")
+    mock = "".join(f.read_text(encoding="utf-8") for f in (UI / "js").glob("mock*.js"))   # a feature's methods may live in its own mock file
     for name in api_methods(ctx):
         assert re.search(rf"^\s+{name}:", mock, re.M), f"mock.js lacks {name}"
 

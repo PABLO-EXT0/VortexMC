@@ -13,6 +13,13 @@ First public release candidate.
 - Fast mode, worlds, backups, screenshots, servers, quick play, Discord presence, tray, signed self-update.
 - Design system, themes, immersive home, onboarding, notifications, trash and undo, resumable downloads, accessibility and localization groundwork.
 
+- Horizon native mods: install .hnmod/.hmod/.hpack/.hshader files or browse Horizon's registry, build a modded game with VortexMC's own Rust toolchain, no Horizon launcher needed. Every build needs your confirmation.
+- Horizon build channels: Nightly updates in place and plays unmodified, Native is built from its own mods and pinned. Convert to a new instance to move between them.
+
+### Fixed
+- The console keeps every line while the instance page is closed and repairs any it missed.
+- The Mods tab stays sharp over glass themes and background images.
+
 ### Security (final hardening)
 - Every download and redirect hop is limited to HTTPS and the trusted sites.
 - Loader installers run only when their published checksum matches.

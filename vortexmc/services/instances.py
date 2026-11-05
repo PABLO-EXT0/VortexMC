@@ -69,10 +69,27 @@ def _clean(field: str, value: Any) -> Any:
         if not isinstance(value, str) or len(value) > 64:
             raise ValidationError("Horizon build must be text")
         return value
+    if field == "horizon_auto_update":
+        if not isinstance(value, bool):
+            raise ValidationError("Auto-update must be on or off")
+        return value
     raise ValidationError(f"Unknown instance setting: {field}")
 
 
-EDITABLE = ("name", "memory_mb", "width", "height", "java_path", "jvm_args", "horizon_build")
+CHANNELS = ("nightly", "native")
+EDITABLE = ("name", "memory_mb", "width", "height", "java_path", "jvm_args", "horizon_build", "horizon_auto_update")
+
+
+def horizon_has_mods(game_dir: Path) -> bool:
+    """Any Horizon mod, on or off, or a native build recorded here. Decides the channel of instances from before channels."""
+    folders = ((game_dir / "horizon-native-mods", (".hnmod",)), (game_dir / "horizon-mods", (".hmod",)))
+    for folder, suffixes in folders:
+        try:
+            if any(p.suffix in suffixes or (p / "horizon-mod.toml").is_file() for p in folder.iterdir()):
+                return True
+        except OSError:
+            pass
+    return (game_dir / ".vortex" / "horizon-native.json").is_file()
 
 
 class Instances:
@@ -92,6 +109,8 @@ class Instances:
         data = read_json_backup(self._dir(instance_id) / "instance.json")
         if not isinstance(data, dict) or data.get("id") != instance_id:
             raise NotFoundError("That instance no longer exists")
+        if data.get("type") == "horizon" and data.get("horizon_channel") not in CHANNELS:
+            data = self._settle_channel(data)
         return data
 
     def list(self) -> tuple[list[dict], list[str]]:
@@ -109,7 +128,7 @@ class Instances:
         return found, broken
 
     def create(self, name: Any, mc_version: str, memory_mb: Any = DEFAULT_MEMORY, kind: str = "vanilla",
-               loader: str = "", loader_version: str = "") -> dict:
+               loader: str = "", loader_version: str = "", channel: str = "nightly", fast: bool = False) -> dict:
         name = _clean_name(name)
         memory = _clean("memory_mb", memory_mb)
         slug = re.sub(r"[^a-z0-9]+", "-", name.lower()).strip("-")[:40] or "instance"
@@ -118,14 +137,29 @@ class Instances:
                 "created": time.time(), "last_played": None, "playtime_s": 0, "sessions": 0, "longest_session_s": 0, "memory_mb": memory,
                 "width": 0, "height": 0, "java_path": "", "jvm_args": "",
                 "loader": loader, "loader_version": loader_version}
+        if fast:
+            data["fast"] = True
         if kind == "horizon":
-            data["horizon_build"] = ""  # empty: the newest installed build
+            if channel not in CHANNELS:
+                raise ValidationError("A Horizon instance is either Nightly or Native")
+            data.update(horizon_build="", horizon_channel=channel, horizon_auto_update=False)  # build "": the newest of its channel
         with self._lock:
             try:
                 self.game_dir(instance_id).mkdir(parents=True)
             except OSError as e:
                 raise FileSystemError(f"Could not create the instance folder: {e}") from e
             write_json(self._dir(instance_id) / "instance.json", data, backup=True)
+        return data
+
+    def _settle_channel(self, data: dict) -> dict:
+        """Once, for instances from before channels: with mods it is Native, otherwise Nightly."""
+        channel = "native" if horizon_has_mods(self.game_dir(data["id"])) else "nightly"
+        data = {**data, "horizon_channel": channel, "horizon_auto_update": False}
+        with self._lock:
+            try:
+                write_json(self._dir(data["id"]) / "instance.json", data, backup=True)
+            except OSError as e:     # read-only for now: the same answer comes next time
+                log.warning("Could not record the channel of %s: %s", data["id"], e)
         return data
 
     def update(self, instance_id: str, patch: dict) -> dict:

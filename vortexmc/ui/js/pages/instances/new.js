@@ -2,7 +2,7 @@
 import { api } from '../../api.js';
 import { h } from '../../components/dom.js';
 import { openDialog } from '../../components/dialog.js';
-import { segmented, select, slider } from '../../components/controls.js';
+import { choiceCards, segmented, select, slider } from '../../components/controls.js';
 import { LOADER_OPTIONS, drawBuilds, loaderName } from '../../components/loaderpicker.js';
 import { toast } from '../../components/toast.js';
 import { progressBar, setProgress } from '../../components/ui.js';
@@ -99,7 +99,12 @@ export function newInstanceDialog() {
     status,
     fast.el, bar, progressText,
     h('p', { class: 'dim' }, tr('instances_new.game_files_come_straight_from_mojang')));
-  const horizonFields = h('p', { class: 'dim', hidden: true }, tr('instances_new.a_native_rust_version_of_minecraft'));
+  let channel = 'nightly';
+  const horizonFields = h('div', { class: 'stack', hidden: true },
+    h('p', { class: 'dim' }, tr('instances_new.a_native_rust_version_of_minecraft')),
+    h('div', { class: 'field' }, h('label', {}, tr('channel.choose')), choiceCards({ name: 'channel', label: tr('channel.choose'), value: channel, onChange: (c) => { channel = c; },
+      options: [['nightly', tr('channel.nightly'), tr('channel.nightly_text')], ['native', tr('channel.native'), tr('channel.native_text')]] })),
+    h('p', { class: 'dim' }, tr('channel.fixed')));
   const pickLoader = (id) => { const radio = loaderField.querySelector(`input[value="${id}"]`); if (radio) radio.checked = true; };
   const setType = (t) => {
     const was = type;
@@ -117,7 +122,8 @@ export function newInstanceDialog() {
     title: tr('common.new_instance'),
     body: [
       h('div', { class: 'field' }, h('label', {}, tr('common.name')), name),
-      h('div', { class: 'field' }, h('label', {}, tr('instances_new.type')), segmented({ name: 'type', label: tr('instances_new.instance_type'), options: [['vanilla', tr('common.minecraft')], ['fast', tr('instances_new.fast')], ['horizon', tr('common.horizon')]], value: type, onChange: setType })),
+      h('div', { class: 'field' }, h('label', {}, tr('instances_new.type')), choiceCards({ name: 'type', label: tr('instances_new.instance_type'), value: type, onChange: setType,
+        options: [['vanilla', tr('common.minecraft'), tr('instances_new.type_vanilla_text'), 'box'], ['fast', tr('instances_new.fast'), tr('instances_new.type_fast_text'), 'zap'], ['horizon', tr('common.horizon'), tr('instances_new.type_horizon_text'), 'sparkles']] })),
       vanillaFields, horizonFields,
     ],
     actions: [h('button', { class: 'btn', type: 'button', onclick: () => dlg.close() }, tr('common.cancel')), create],
@@ -140,7 +146,7 @@ export function newInstanceDialog() {
         const { state, error } = await follow(res.task);
         if (state === 'error') toast.error(tr('instances_new.name_was_created_but_the_mods', { name: made.name, error: error || tr('instances_new.unknown_error') }));
       } else {
-        const spec = type === 'horizon' ? { type, name: name.value.trim() }
+        const spec = type === 'horizon' ? { type, name: name.value.trim(), channel }
           : { name: name.value.trim(), mc_version: picked, memory_mb: memory, loader, loader_version: build };
         made = await api.create_instance(spec);
       }

@@ -49,6 +49,7 @@ class Health:
         self.instances, self.store, self.repair, self.crashes = instances, store, repair, crashes
         self.cache, self.remote, self.bus = cache, remote, bus
         self.index = index or ModIndex(cache)
+        self.native_mods = None    # Horizon's native mods of a game folder, set in game.py
         self._lock = threading.RLock()
         self._running: set[str] = set()
         self._probes: dict[tuple, dict | None] = {}
@@ -94,6 +95,11 @@ class Health:
                   mods=self.index.read(game / "mods", tracked), system_mb=total_memory_mb(),
                   crashes=self.crashes.history(instance_id), remote=self.remote.cached(tracked))
         if horizon:
+            if self.native_mods:
+                try:
+                    ctx.native_mods = self.native_mods(game)
+                except VortexError as e:
+                    ctx.native_error = e.message
             return ctx
         ctx.version_meta, _ = self.repair.local_meta(instance)
         ctx.java_required = required_java(mc, ctx.version_meta)

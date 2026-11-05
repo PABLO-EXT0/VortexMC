@@ -26,6 +26,9 @@ from .health_fixes import Fixes
 from .health_remote import Remote
 from .health_scan import ModIndex
 from .horizon import Horizon
+from .horizon_channels import HorizonChannels
+from .horizon_native import HorizonNative
+from .horizon_store import ModStore
 from .horizon_server import HorizonServer
 from .instance_import import InstanceImport
 from .instances import Instances
@@ -82,6 +85,9 @@ class GameServices:
         self.horizon_server = HorizonServer(self.horizon.root / "server", self.horizon)
         self.launcher = Launcher(ctx.bus, ctx.tasks, self.instances, self.accounts, self.mojang, self.java, self.horizon,
                                  self.sessions, self.loaders)
+        self.horizon_native = HorizonNative(ctx.paths, self.horizon, self.instances, self.downloader, self.audit, self.launcher.is_active)
+        self.horizon.native = self.horizon_native
+        self.horizon_channels = self.horizon.channels = HorizonChannels(self.horizon, self.horizon_native, self.instances, self.audit, self.launcher.is_active)
         self.content = Content(ctx.paths, self.downloader, self.instances, self.launcher.is_active,
                                lambda: ctx.secrets.get("curseforge_api_key"))
         self.trash = Trash(ctx.paths, self.audit, lambda: ctx.config.get()["trash"], ctx.bus, self.launcher.is_active)
@@ -106,6 +112,7 @@ class GameServices:
                              Remote(cache, lambda: self.content.clients["modrinth"]), ctx.bus, self.mod_index)
         self.fixes = Fixes(self.health, self.instances, self.mods, self.mod_updates, self.loaders, self.mojang, self.java,
                            self.repair, ctx.tasks, self.launcher.java_for, self.launcher.is_active)
+        self.health.native_mods = lambda game_dir: ModStore(game_dir).enabled_native()
         self.mods.problems = self.health.problems_by_mod
         self.provenance = Provenance(self.instances, self.content.store)
         self.mods.provenance = self.provenance

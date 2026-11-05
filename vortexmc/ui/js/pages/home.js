@@ -45,7 +45,7 @@ export default async function mount(host) {
     quickActions(),
     others.length ? h('section', { class: 'stack', 'aria-label': t('home.recent_instances') },
       h('div', { class: 'section-head' }, h('h2', { class: 'section-title' }, t('home.recent_instances')), h('a', { class: 'btn btn-sm btn-ghost', href: '#/instances' }, t('home.all_instances'))),
-      h('div', { class: 'grid' }, others.map(instanceCard))) : null,
+      h('div', { class: 'grid' }, others.map((i) => instanceCard(i)))) : null,
     infoCards(),
     broken.length ? noticeCard({ title: t('home.some_instance_folders_could_not_be'), body: broken.join(', ') }) : null,
   ].filter(Boolean));

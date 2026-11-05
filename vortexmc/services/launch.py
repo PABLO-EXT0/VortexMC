@@ -262,6 +262,9 @@ class Launcher:
 
     def _start_horizon(self, task: Task, session: GameSession, instance: dict, account: dict) -> None:
         game_dir = self.instances.folder(instance["id"])
+        if self.horizon.channels:
+            self.horizon.channels.before_launch(instance, task, session.note)
+            instance = self.instances.get(instance["id"])
         session.note("Checking Horizon's resources")
         task.update(0.2, "Checking resources", "files")
         owner, secret = self.sessions.owner_launch()

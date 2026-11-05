@@ -71,6 +71,8 @@
   --success-soft: color-mix(in srgb, var(--success) 14%, transparent);
   --warning-soft: color-mix(in srgb, var(--warning) 14%, transparent);
   --info-soft: color-mix(in srgb, var(--info) 14%, transparent);
+  --channel-nightly: #45d4c3; /* Horizon build channels: teal and purple, on badges only */
+  --channel-native: #bda4ff;
   --overlay: rgba(6, 8, 14, 0.6);
   --state-hover: 0.08; /* state layer opacities: hover and pressed tint the control, see components */
   --state-press: 0.14;

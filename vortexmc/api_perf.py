@@ -61,7 +61,7 @@ class PerfApi:
         tune = spec.get("tune", True) is True
         build = self._game.loaders.meta.resolve(check_loader("fabric"), mc, spec.get("loader_version") if isinstance(spec.get("loader_version"), str) else "")["version"]
         name = spec.get("name") if isinstance(spec.get("name"), str) and spec.get("name").strip() else f"{mc} Fast"
-        inst = self._game.instances.create(name, mc, loader="fabric", loader_version=build)
+        inst = self._game.instances.create(name, mc, loader="fabric", loader_version=build, fast=True)
         count = len(SLUGS if chosen is None else chosen)
         if tune:
             self._game.perf.tune(inst["id"], count)

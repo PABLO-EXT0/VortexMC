@@ -4,6 +4,7 @@
 import { h } from './dom.js';
 
 const OVERSCAN_PX = 600;
+const FRAME_BACKUP_MS = 250;
 
 // Pure: which rows [first, last) cover the pixels [top, bottom]? tops holds n + 1 offsets, ascending.
 export function windowFor(tops, top, bottom) {
@@ -28,7 +29,7 @@ const scrollParent = (el) => {
 };
 
 // render(item, index) -> element. key(item) -> stable id. scroller: optional, found from the DOM otherwise.
-export function virtualList({ className = 'list', label, estimate = 56, render, key, scroller = null, tag = 'div' }) {
+export function virtualList({ className = 'list', label, estimate = 56, render, key, scroller = null, tag = 'div', keepRows = false }) {
   const before = h('div', { 'aria-hidden': 'true', class: 'vlist-gap' });
   const after = h('div', { 'aria-hidden': 'true', class: 'vlist-gap' });
   const rows = h('div', { class: 'vlist-rows', role: 'list', 'aria-label': label ?? null });
@@ -38,6 +39,7 @@ export function virtualList({ className = 'list', label, estimate = 56, render, 
   let nodes = new Map();
   let tops = [0];
   let frame = 0;
+  let backup = 0;
   let source = scroller;
   let live = false;
 
@@ -86,13 +88,22 @@ export function virtualList({ className = 'list', label, estimate = 56, render, 
       after.style.height = `${Math.max(0, tops[items.length] - tops[last])}px`;
     }
   }
-  const schedule = () => { if (!frame) frame = requestAnimationFrame(draw); };
+  // A window the system is not painting gets no animation frames, so a timer backs the frame up: rows must not stay empty.
+  const schedule = () => {
+    if (frame) return;
+    frame = requestAnimationFrame(draw);
+    clearTimeout(backup);
+    backup = setTimeout(() => { if (frame) { cancelAnimationFrame(frame); draw(); } }, FRAME_BACKUP_MS);
+  };
 
-  // Every row is rebuilt; heights already measured are kept, so the scroll position holds.
+  // Every row is rebuilt; heights already measured are kept, so the scroll position holds. With keepRows a row never changes
+  // once drawn (console lines), so rows stay on screen and only the new ones are added: nothing blinks between frames.
   function setItems(next) {
     items = next;
-    for (const node of nodes.values()) node.remove();
-    nodes = new Map();
+    if (!keepRows) {
+      for (const node of nodes.values()) node.remove();
+      nodes = new Map();
+    }
     relayout();
     schedule();
   }
@@ -111,6 +122,7 @@ export function virtualList({ className = 'list', label, estimate = 56, render, 
     source?.removeEventListener('scroll', schedule);
     window.removeEventListener('resize', onResize);
     cancelAnimationFrame(frame);
+    clearTimeout(backup);
     frame = 0;
   };
   return { el, setItems, attach, stop, draw,

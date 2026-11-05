@@ -1,15 +1,16 @@
-// Live console: level filter, search, follow, export. Renders a capped tail to stay fast.
-import { api, on } from '../../api.js';
+// Live console: level filter, search, follow, export. Shows what `console_store.js` keeps, so lines that arrive while
+// this page is closed are here when it opens again.
+import { api } from '../../api.js';
 import { h } from '../../components/dom.js';
 import { select, toggle } from '../../components/controls.js';
 import { toast } from '../../components/toast.js';
 import { banner, button } from '../../components/ui.js';
 import { startSafeMode } from '../../components/safemode.js';
 import { store } from '../../store.js';
+import { consoleFeed } from '../../console_store.js';
 import { virtualList } from '../../components/vlist.js';
 import { t } from '../../i18n.js';
 
-const KEEP = 5000;
 const LINE_PX = 20;
 const SEARCH_MS = 150;
 const RANK = { TRACE: 0, DEBUG: 0, INFO: 1, WARN: 2, ERROR: 3, FATAL: 3 };
@@ -17,15 +18,15 @@ const LEVELS = [['1', t('instance_console.all')], ['2', t('instance_console.warn
 
 export function consoleCard(instance) {
   let lines = [];
-  let last = 0;
   let minRank = 1;
   let needle = '';
   let follow = true;
-  let offConsole = null;
+  let detach = null;
+  let stopped = false;
 
   let searchTimer = null;
   const out = h('div', { class: 'console', role: 'log', 'aria-live': 'off', tabindex: 0, 'aria-label': t('instance_console.game_console') });
-  const list = virtualList({ className: 'console-lines', estimate: LINE_PX, scroller: out, key: (l) => l.seq,
+  const list = virtualList({ className: 'console-lines', keepRows: true, estimate: LINE_PX, scroller: out, key: (l) => l.seq,
     render: (l) => h('div', { class: `console-line lv-${String(l.level).toLowerCase()}` }, l.text) });
   const passes = (l) => (RANK[l.level] ?? 1) >= minRank && (!needle || l.text.toLowerCase().includes(needle));
   const empty = () => h('p', { class: 'dim console-empty' }, lines.length ? t('instance_console.no_lines_match') : t('instance_console.console_output_appears_here_when_the'));
@@ -36,15 +37,6 @@ export function consoleCard(instance) {
     if (rows.length) { if (list.el.parentNode !== out) out.replaceChildren(list.el); list.setItems(rows); list.attach(); } else out.replaceChildren(empty());
     scroll();
   };
-  const add = (batch) => {
-    const fresh = batch.filter((l) => l.seq > last || l.seq === 1);
-    if (!fresh.length) return;
-    if (fresh[0].seq === 1) lines = [];
-    last = fresh.at(-1).seq;
-    lines = lines.concat(fresh).slice(-KEEP);
-    redraw();
-  };
-
   const search = h('input', { class: 'input', type: 'search', placeholder: t('instance_console.search'), 'aria-label': t('instance_console.search_the_console'),
     oninput: (e) => { needle = e.target.value.toLowerCase(); clearTimeout(searchTimer); searchTimer = setTimeout(redraw, SEARCH_MS); } });
   const exportLog = async () => {
@@ -70,11 +62,13 @@ export function consoleCard(instance) {
   return {
     el,
     start: async () => {
-      offConsole = on('console', (e) => { if (e.instance_id === instance.id) add(e.lines); });
-      try { add(await api.get_console(instance.id, 0)); } catch (e) { toast.error(e.message); }
+      try {
+        const off = await consoleFeed.attach(instance.id, (next) => { lines = next; redraw(); });
+        if (stopped) off(); else detach = off;
+      } catch (e) { toast.error(e.message); }
       redraw();
       drawCrash();
     },
-    stop: () => { offConsole?.(); unwatch(); clearTimeout(searchTimer); list.stop(); },
+    stop: () => { stopped = true; detach?.(); unwatch(); clearTimeout(searchTimer); list.stop(); },
   };
 }

@@ -1,0 +1,21 @@
+/* Horizon instance: tabs, mod list, the prepare panel and the trust dialog. */
+.native-panel, .native-mods { display: flex; flex-direction: column; gap: var(--space-3); }
+.native-panel p, .native-mods p { margin: 0; }
+.native-row { display: flex; align-items: center; gap: var(--space-3); }
+.native-row .list-main { flex: 1; min-width: 0; }
+.native-row .dim { font-size: var(--fs-sm); overflow-wrap: anywhere; }
+.native-error { color: var(--danger); font-size: var(--fs-sm); }
+.native-mods.is-drop { outline: var(--focus-width) dashed var(--accent); outline-offset: calc(-1 * var(--focus-width)); }
+.native-drop-hint { font-size: var(--fs-sm); }
+.native-groups { list-style: none; margin: 0; padding: 0; display: flex; flex-direction: column; gap: var(--space-2); }
+.native-log-box summary { cursor: pointer; color: var(--text-dim); font-size: var(--fs-sm); }
+.native-log { max-height: 280px; overflow: auto; margin: var(--space-2) 0 0; padding: var(--space-3); border-radius: var(--radius-sm); background: var(--surface-2); border: 1px solid var(--border);
+  font-size: var(--fs-xs); white-space: pre-wrap; overflow-wrap: anywhere; }
+.native-hit { width: 100%; display: flex; flex-direction: column; gap: var(--space-1); }
+.native-hit p { margin: 0; font-size: var(--fs-sm); }
+.trust-list { list-style: none; margin: 0; padding: 0; display: flex; flex-direction: column; gap: var(--space-2); max-height: 280px; overflow: auto; }
+.trust-row { padding: var(--space-2) var(--space-3); border: 1px solid var(--border); border-radius: var(--radius-sm); display: flex; flex-direction: column; gap: var(--space-1); }
+.trust-head { display: flex; align-items: center; gap: var(--space-2); flex-wrap: wrap; }
+.trust-source { font-size: var(--fs-sm); }
+.trust-hash { font-size: var(--fs-xs); overflow-wrap: anywhere; color: var(--text-dim); }
+.native-mods .list { list-style: none; margin: 0; padding: 0; }

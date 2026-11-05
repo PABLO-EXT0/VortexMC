@@ -57,6 +57,8 @@ class Ctx:
     remote: dict = field(default_factory=dict)      # Modrinth version id -> project ids it declares incompatible
     files: dict | None = None              # repair.local_state
     per_mod: dict = field(default_factory=dict)     # path -> cached per-jar findings (mcloader, sides)
+    native_mods: list = field(default_factory=list)  # Horizon: (file, Native, sha256) of each native mod turned on
+    native_error: str = ""                           # Horizon: a turned-on native mod that cannot be read
 
     @property
     def accepted(self) -> list[str]:

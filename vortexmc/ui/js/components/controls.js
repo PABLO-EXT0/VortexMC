@@ -75,6 +75,16 @@ export function select({ name, label, options, value, onChange }) {
   return selectBox(el);
 }
 
+// Options that need a sentence each: a radio group drawn as cards, so arrow keys and screen readers work as usual.
+// options: [[id, title, description, iconName?], ...]
+export function choiceCards({ name, label, options, value, onChange }) {
+  return h('div', { class: 'choices', role: 'radiogroup', 'aria-label': label }, options.map(([id, title, text, iconName]) => h('label', { class: 'choice' },
+    h('input', { class: 'sr-only', type: 'radio', name, value: id, checked: id === value, onchange: () => onChange(id) }),
+    h('span', { class: 'choice-body' },
+      h('span', { class: 'choice-title' }, iconName ? icon(iconName, 16) : null, title),
+      h('span', { class: 'choice-text' }, text)))));
+}
+
 // Tabs: role=tablist with arrow-key navigation. Panels are up to the caller (use data from onChange).
 export function tabs({ name, label, items, value, onChange, panel = null }) {
   const list = h('div', { class: 'tabs', role: 'tablist', 'aria-label': label });

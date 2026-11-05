@@ -1,4 +1,6 @@
 html[data-theme="light"] {
+  --channel-nightly: #0a6f64;
+  --channel-native: #5f35c4;
   --bg: #f5f6fa;
   --surface: #ffffff;
   --surface-2: #eef0f6;

@@ -17,7 +17,7 @@ export const STATE_LABEL = { idle: t('play.ready'), preparing: t('play.preparing
 
 // The line under an instance's name.
 export function instanceLabel(i) {
-  if (i.type === 'horizon') return t('play.horizon_minecraft_mc_version', { mc_version: i.mc_version });
+  if (i.type === 'horizon') return [t('play.horizon_minecraft_mc_version', { mc_version: i.mc_version }), i.horizon_subtitle].filter(Boolean).join(' · ');
   return i.loader ? t('play.loadername_loader_version_minecraft_mc_version', { loaderName: loaderName(i.loader), loader_version: i.loader_version, mc_version: i.mc_version }) : t('play.minecraft_mc_version', { mc_version: i.mc_version });
 }
 

@@ -16,6 +16,6 @@ Anything that lets outside data (a modpack, instance zip, mod jar, server, API a
 
 ## Out of scope
 
-Mods themselves: a mod you choose to install runs with your privileges, like any Java program. Problems that need an attacker who already controls your user account. Problems in Minecraft or in third-party mods, which belong with their authors.
+Mods themselves: a mod you choose to install runs with your privileges, like any Java program. Horizon native mods are compiled and run on your computer and cannot be fully sandboxed; getting past the trust prompt is in scope, what a mod does after you confirm it is not. Problems that need an attacker who already controls your user account. Problems in Minecraft or in third-party mods, which belong with their authors.
 
 How the launcher protects you is described in [docs/SECURITY.md](docs/SECURITY.md).

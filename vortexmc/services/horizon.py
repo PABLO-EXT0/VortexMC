@@ -89,6 +89,8 @@ class Horizon:
         self.release_url, self.pinned_json = release_url, pinned_json
         self.asset = asset if asset is not None else asset_name()
         self._busy = threading.Lock()
+        self.native = None    # horizon_native.HorizonNative: which program an instance with native mods plays
+        self.channels = None  # horizon_channels.HorizonChannels: whether this instance may play this build at all
 
     # --- layout ---
     def build_dir(self, build_id: str) -> Path:
@@ -290,17 +292,33 @@ class Horizon:
     # --- launching ---
     def require_prepared(self, instance: dict) -> None:
         """Quick and before a game session exists, so an unfinished setup is not reported as a crash."""
-        build = self.build(str(instance.get("horizon_build") or ""))
+        if self.channels:
+            self.channels.check(instance)
+        build = self.build(self._modded(instance)[1] or self._chosen(instance))
         if not build["prepared"]:
             raise HorizonSetup("Horizon is not ready yet. Finish setting it up on the Horizon page.")
 
+    @staticmethod
+    def _chosen(instance: dict) -> str:
+        """The official build of an instance: a Native instance's own build name is not one."""
+        chosen = str(instance.get("horizon_build") or "")
+        return "" if chosen.startswith("native-") else chosen
+
+    def _modded(self, instance: dict) -> tuple[Path | None, str]:
+        """The modded program and the base it was built from: a build keeps reading its own base's resources."""
+        found = self.native.client_for(instance) if self.native else None
+        return found if found else (None, "")
+
     def plan(self, instance: dict, account: dict, game_dir: Path, session: dict | None = None) -> HorizonPlan:
-        build = self.build(str(instance.get("horizon_build") or ""))
+        if self.channels:
+            self.channels.check(instance)
+        modded, base = self._modded(instance)
+        build = self.build(base or self._chosen(instance))
         gap = self.check(build)
         if gap:
             raise HorizonSetup(f"Horizon's resources need preparing ({gap}). Open the Horizon page.")
         reply = build["client"]
-        command = [str(self.program(build["id"], "horizon-client")), "--resources", str(self.prepared_dir(build["id"])),
+        command = [str(modded or self.program(build["id"], "horizon-client")), "--resources", str(self.prepared_dir(build["id"])),
                    "--game-dir", str(game_dir), "--home", str(game_dir)]
         width, height = instance.get("width"), instance.get("height")
         if width and height and lists(reply, "--width") and lists(reply, "--height"):

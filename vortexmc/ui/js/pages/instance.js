@@ -6,12 +6,15 @@ import { removeInstance } from '../components/removal.js';
 import { emptyState } from '../components/states.js';
 import { instanceLabel, playButton } from '../components/play.js';
 import { horizonLimits } from '../components/horizon.js';
+import { tabs } from '../components/controls.js';
+import { channelBadge } from '../components/channel.js';
 import { toast } from '../components/toast.js';
 import { formatPlaytime } from './instances.js';
 import { settingsCard } from './instance/settings.js';
 import { consoleCard } from './instance/console.js';
 import { applyMood } from '../hero/mood.js';
 import { horizonCard } from './instance/horizon.js';
+import { horizonMods } from './instance/horizon_mods.js';
 import { loaderCard } from './instance/loader.js';
 import { modsCard } from './instance/mods.js';
 import { modpackCard } from './instance/modpack.js';
@@ -32,6 +35,7 @@ export default async function mount(host, { query }) {
     return undefined;
   }
   const title = h('h2', {}, instance.name);
+  const heading = h('div', { class: 'hero-title' }, title, instance.type === 'horizon' ? channelBadge(instance.horizon_channel) : null);
   document.getElementById('page-title').textContent = instance.name;
   const remove = async () => {
     if (await removeInstance(instance, () => { location.hash = `#/instance?id=${encodeURIComponent(instance.id)}`; })) location.hash = '#/instances';
@@ -62,11 +66,11 @@ export default async function mount(host, { query }) {
   const drawSub = () => { sub.textContent = `${instanceLabel(instance)} · ${instance.sessions ? t('instance.played_sessions', { played: formatPlaytime(instance.playtime_s), count: instance.sessions }) : formatPlaytime(instance.playtime_s)}`; };
   drawSub();
   const hero = applyMood(h('section', { class: 'card card-hero' },
-      title,
+      heading,
       sub,
       h('div', { class: 'row' }, playButton(instance),
         h('button', { class: 'btn', type: 'button', onclick: () => api.open_instance_folder(instance.id).catch((e) => toast.error(e.message)) }, icon('folder'), t('instance.open_folder')),
-        ...(instance.type === 'horizon' ? [] : [h('a', { class: 'btn', href: `#/discover?instance=${encodeURIComponent(instance.id)}` }, icon('compass'), t('instance.add_content'))]),
+        h('a', { class: 'btn', href: `#/discover?instance=${encodeURIComponent(instance.id)}` }, icon('compass'), t('instance.add_content')),
         h('button', { class: 'btn btn-ghost', type: 'button', onclick: remove }, icon('trash-2'), t('common.delete')))), instance);
   let settings = settingsCard(instance, onSaved);
   let loader = isHorizon ? null : loaderCard(instance, onLoader);
@@ -74,18 +78,26 @@ export default async function mount(host, { query }) {
   const issues = issuesCard(instance, { onChanged: refresh });
   const repair = isHorizon ? null : repairCard(instance, { onChanged: () => issues.reload() });
   const play = isHorizon ? [] : [worldsCard(instance), screenshotsCard(instance), serversCard(instance)];   // Horizon keeps these elsewhere
-  host.append(
-    hero,
-    issues.el,
-    consoleView.el,
+  // A Horizon instance has two tabs: the Mods tab is where its native build lives.
+  const overview = h('div', { class: 'stack page-stack' }, consoleView.el,
     ...(isHorizon ? [horizonCard(instance), horizonLimits()] : [loader, perf.el]),
     ...(pack ? [pack.el] : []),
     ...play.map((c) => c.el),
     settings,
     ...(repair ? [repair.el] : []));
+  const modsTab = isHorizon ? horizonMods(instance) : null;
+  if (isHorizon) {
+    const panel = h('div', { id: 'instance-tab-panel', class: 'stack' });
+    const show = (id) => panel.replaceChildren(id === 'mods' ? modsTab.el : overview);
+    const start = query.tab === 'mods' ? 'mods' : 'overview';
+    host.append(hero, issues.el, tabs({ name: 'instance', label: t('instance.sections'), items: [['overview', t('instance.overview')], ['mods', t('common.mods')]], value: start, panel, onChange: show }), panel);
+    show(start);
+  } else {
+    host.append(hero, issues.el, ...overview.children);
+  }
   syncMods();
   await consoleView.start();
   if (query.focus === 'console') setTimeout(() => consoleView.el.isConnected && consoleView.el.scrollIntoView({ block: 'start' }), 450);   // from Home's Show console
   if (query.focus === 'issues') setTimeout(() => issues.el.isConnected && issues.el.scrollIntoView({ block: 'start' }), 450);   // from a notification
-  return () => { consoleView.stop(); mods?.stop(); pack?.stop(); play.forEach((c) => c.stop()); issues?.stop(); repair?.stop(); perf?.stop(); };
+  return () => { consoleView.stop(); modsTab?.stop(); mods?.stop(); pack?.stop(); play.forEach((c) => c.stop()); issues?.stop(); repair?.stop(); perf?.stop(); };
 }

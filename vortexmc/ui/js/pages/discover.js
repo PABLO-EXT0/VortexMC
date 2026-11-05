@@ -10,6 +10,7 @@ import { openPage } from '../components/external.js';
 import { KINDS, filterBar } from './discover/filters.js';
 import { instanceLabel } from '../components/play.js';
 import { installFlow } from './discover/install.js';
+import { mountHorizonDiscover } from './discover/horizon.js';
 import { installFromSite } from './modpacks/flow.js';
 import { enterItem, loadingGate } from '../motion.js';
 import { versionsDialog } from './discover/versions.js';
@@ -25,6 +26,8 @@ let restored = false;
 
 export default async function mount(host, { query: route }) {
   const [{ instances }, versions] = await Promise.all([api.list_instances(), api.list_versions(false).catch(() => null)]);
+  const horizon = instances.find((i) => i.id === route.instance && i.type === 'horizon');
+  if (horizon) return mountHorizonDiscover(host, horizon);   // Horizon has one source of its own; Java mods do not run on it
   const targets = instances.filter((i) => i.type !== 'horizon');
   if (!restored) {   // first visit since the launcher started: pick up the saved tab, search and filters
     restored = true;

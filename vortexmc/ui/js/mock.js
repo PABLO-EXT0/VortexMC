@@ -4,6 +4,7 @@ import { mockMods } from './mock_mods.js';
 import { mockModpacks } from './mock_modpacks.js';
 import { mockHealth } from './mock_health.js';
 import { mockPerf } from './mock_perf.js';
+import { mockHorizon } from './mock_horizon.js';
 import { mockPlay } from './mock_play.js';
 import { mockApp } from './mock_app.js';
 import { mockSecurity, mockRisks } from './mock_security.js';
@@ -123,7 +124,7 @@ const feel = () => (fl ??= mockFeel({ ok, fail, mockTask, find: findInstance }))
 const play = () => (pl ??= mockPlay({ ok, fail, mockTask, find: findInstance }));
 const packs = () => (mp ??= mockModpacks({ ok, fail, mockTask, api: mockApi, mockMods, find: findInstance }));
 
-export const mockApi = {
+export const mockApi = Object.assign({
   get_security_status: () => security().get_security_status(),
   clear_caches: () => security().clear_caches(),
   clear_stored_tokens: () => security().clear_stored_tokens(),
@@ -183,8 +184,8 @@ export const mockApi = {
   list_versions: () => ok(structuredClone(versions)),
   list_instances: () => ok({ instances: structuredClone(instances), broken: [] }),
   get_instance: (id) => (findInstance(id) ? ok(structuredClone(findInstance(id))) : fail('not_found', 'That instance no longer exists')),
-  create_instance: ({ type = 'vanilla', name, mc_version = '26.3', memory_mb = 4096, loader = '', loader_version = '' }) => {
-    const i = { id: `mock-${Date.now()}`, name: name || (type === 'horizon' ? 'Horizon' : mc_version), type, horizon_build: '', mc_version, created: Date.now() / 1000, last_played: null, playtime_s: 0, memory_mb, width: 0, height: 0, java_path: '', jvm_args: '', loader, loader_version: loader_version || (loader ? loaderBuilds(loader)[0].version : ''), state: 'idle' };
+  create_instance: ({ type = 'vanilla', name, mc_version = '26.3', memory_mb = 4096, loader = '', loader_version = '', channel = 'nightly' }) => {
+    const i = { id: `mock-${Date.now()}`, name: name || (type === 'horizon' ? 'Horizon' : mc_version), type, horizon_build: '', horizon_channel: channel, horizon_subtitle: channel === 'native' ? '' : 'Nightly 2026-11-04 · 6475f62', mc_version, created: Date.now() / 1000, last_played: null, playtime_s: 0, memory_mb, width: 0, height: 0, java_path: '', jvm_args: '', loader, loader_version: loader_version || (loader ? loaderBuilds(loader)[0].version : ''), state: 'idle' };
     instances.push(i);
     return ok(structuredClone(i));
   },
@@ -396,4 +397,4 @@ export const mockApi = {
   set_background: (data) => { config.ui.bg_image = `data:image/png;base64,${data}`; return ok(structuredClone(config)); },
   clear_background: () => { config.ui.bg_image = ''; return ok(structuredClone(config)); },
   reset_appearance: () => { Object.assign(config.ui, UI_DEFAULTS); return ok(structuredClone(config)); },
-};
+}, mockHorizon({ ok, fail, mockTask, instances }));

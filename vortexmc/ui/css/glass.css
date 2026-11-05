@@ -26,6 +26,12 @@ html[data-theme^="glass"]:not([data-bg="on"]):not([data-transparency="reduced"])
   }
 }
 
+/* The Horizon instance tabs hold long lists of small text: solid cards, so nothing sits on a blurred layer. */
+html[data-theme^="glass"]:not([data-transparency="reduced"]) #instance-tab-panel .card,
+html[data-bg="on"] #instance-tab-panel .card {
+  background: var(--surface); -webkit-backdrop-filter: none; backdrop-filter: none;
+}
+
 /* Reduced transparency: solid surfaces in every theme, including over a background image. */
 html[data-transparency="reduced"][data-bg="on"] :is(.sidebar, .card) { background: var(--surface); }
 @media (prefers-reduced-transparency: reduce) {

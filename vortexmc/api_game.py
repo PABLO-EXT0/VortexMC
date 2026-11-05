@@ -16,7 +16,10 @@ class GameApi:
     _game: GameServices = None  # provided by Api
 
     def _instance_view(self, data: dict) -> dict:
-        return {**data, "state": self._game.launcher.state(data["id"])}
+        view = {**data, "state": self._game.launcher.state(data["id"])}
+        if data.get("type") == "horizon":
+            view["horizon_subtitle"] = self._game.horizon_channels.subtitle(data)
+        return view
 
     def _not_active(self, instance_id: str) -> None:
         if self._game.launcher.is_active(instance_id):
@@ -43,7 +46,7 @@ class GameApi:
             builds = self._game.horizon.builds()
             version = builds[0]["minecraft"] if builds else HORIZON_MINECRAFT
             name = spec.get("name") or "Horizon"
-            return self._instance_view(self._game.instances.create(name, version, kind="horizon"))
+            return self._instance_view(self._game.instances.create(name, version, kind="horizon", channel=spec.get("channel", "nightly")))
         version = require_str(spec.get("mc_version"), "mc_version", max_len=64)
         self._game.mojang.entry(version)
         name = spec.get("name") or version
@@ -59,6 +62,8 @@ class GameApi:
         carries the reasons to show); everything else saves at once."""
         iid, patch = require_str(instance_id, "instance_id", max_len=64), require_dict(patch, "patch")
         risks = require_confirmed(patch, self._game.instances.get(iid), confirmed is True)
+        if "horizon_build" in patch:
+            self._game.horizon_channels.check_build(iid, patch["horizon_build"])
         data = self._game.instances.update(iid, patch)
         for risk in risks:
             self._game.audit.record(f"{risk['field']}_change", instance=iid, value=redact_text(risk["value"])[:120], risky=risk["level"] == "red")
