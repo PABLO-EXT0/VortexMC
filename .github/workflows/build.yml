@@ -19,6 +19,7 @@ jobs:
         run: |
           python -m pip install -r requirements-build.txt
           choco install innosetup -y --no-progress
+          Invoke-WebRequest "https://go.microsoft.com/fwlink/p/?LinkId=2124703" -OutFile packaging\windows\MicrosoftEdgeWebview2Setup.exe
       - name: Build
         run: python packaging/build.py
       - uses: actions/upload-artifact@v4

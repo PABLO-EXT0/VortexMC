@@ -44,13 +44,40 @@ Name: "desktopicon"; Description: "Create a desktop shortcut"; Flags: unchecked
 [Files]
 Source: "{#Root}\dist\VortexMC\*"; DestDir: "{app}"; Flags: ignoreversion recursesubdirs createallsubdirs
 Source: "{#Root}\LICENSE"; DestDir: "{app}"; DestName: "LICENSE.txt"; Flags: ignoreversion
+; Microsoft's WebView2 Evergreen Bootstrapper (about 2 MB), run only when the runtime is missing (older Windows 10, LTSC,
+; fresh VMs). Download it to packaging\windows\ before building: https://go.microsoft.com/fwlink/p/?LinkId=2124703
+#if FileExists(AddBackslash(Root) + "packaging\windows\MicrosoftEdgeWebview2Setup.exe")
+  #define WebView2Bootstrapper
+Source: "{#Root}\packaging\windows\MicrosoftEdgeWebview2Setup.exe"; DestDir: "{tmp}"; Flags: deleteafterinstall; Check: NeedsWebView2
+#endif
 
 [Icons]
 Name: "{group}\VortexMC"; Filename: "{app}\VortexMC.exe"
 Name: "{autodesktop}\VortexMC"; Filename: "{app}\VortexMC.exe"; Tasks: desktopicon
 
 [Run]
+#ifdef WebView2Bootstrapper
+Filename: "{tmp}\MicrosoftEdgeWebview2Setup.exe"; Parameters: "/silent /install"; StatusMsg: "Installing Microsoft Edge WebView2 Runtime..."; Flags: waituntilterminated; Check: NeedsWebView2
+#endif
 ; Not skipped when silent: after a launcher self-update the new version starts by itself.
 Filename: "{app}\VortexMC.exe"; Description: "Start VortexMC"; Flags: nowait postinstall
 
 ; Player data (%APPDATA%\VortexMC: instances, worlds, accounts) is never touched by install, update or uninstall.
+
+[Code]
+// WebView2 draws the launcher window; without it the window stays blank white. Microsoft's documented check: a
+// non-empty "pv" (other than 0.0.0.0) under the runtime's EdgeUpdate client key, per machine or per user.
+const
+  WebView2Key = 'SOFTWARE\Microsoft\EdgeUpdate\Clients\{F3017226-FE2A-4295-8BDF-00C3A9A7E4C5}';
+
+function HasVersion(RootKey: Integer): Boolean;
+var
+  Version: String;
+begin
+  Result := RegQueryStringValue(RootKey, WebView2Key, 'pv', Version) and (Version <> '') and (Version <> '0.0.0.0');
+end;
+
+function NeedsWebView2: Boolean;
+begin
+  Result := not (HasVersion(HKLM32) or HasVersion(HKLM64) or HasVersion(HKCU));
+end;
