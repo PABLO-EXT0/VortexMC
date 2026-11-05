@@ -18,6 +18,7 @@ MS_CLIENT_ID = "00000000402b5328"
 MS_REDIRECT_URI = "https://login.live.com/oauth20_desktop.srf"
 MS_SCOPE = "service::user.auth.xboxlive.com::MBI_SSL offline_access"
 DISCORD_CLIENT_ID = "1567595329434427412"
+"curseforge_api_key": "$2a$10$bL4bIL5pUWqfcO7KQtnMReakwtfHbNKh6v1uTpKlzhwoueEJQnPnm"
 
 
 def project_url() -> str:
