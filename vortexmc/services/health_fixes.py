@@ -31,11 +31,12 @@ class Fixes:
         self.health, self.instances, self.mods, self.updates = health, instances, mods, mod_updates
         self.loaders, self.mojang, self.java, self.repair = loaders, mojang, java, repair
         self.tasks, self.java_for, self.is_active = tasks, java_for, is_active
+        self.horizon_mods, self.trash = None, None   # set in game.py
 
     def apply(self, instance_id: str, finding_id: str, fix_index: int) -> dict:
         _, fix = self.health.find(instance_id, finding_id, fix_index)
         kind = fix.get("type")
-        if kind not in ("find",) and self.is_active(instance_id):
+        if kind not in ("find", "horizon_prepare") and self.is_active(instance_id):
             raise ValidationError("Stop the game first")
         handler = getattr(self, f"_{kind}", None)
         if handler is None:
@@ -73,6 +74,37 @@ class Fixes:
         changes = [self.mods.delete(instance_id, p) for p in self._paths(fix)]
         return {"message": f"Removed {len(changes)} mod{'s' if len(changes) != 1 else ''}",
                 "undo": {"kind": "change", "instance_id": instance_id, "change_ids": changes}}
+
+    # --- Horizon. No fix here can compile: `horizon_prepare` only sends the player to the Mods tab and its trust prompt ---
+    def _files(self, fix: dict) -> list[str]:
+        files = fix.get("files")
+        if not isinstance(files, list) or not files or len(files) > MAX_PATHS or not all(isinstance(f, str) for f in files):
+            raise ValidationError("Nothing to change")
+        return files
+
+    def _horizon_off(self, instance_id: str, fix: dict) -> dict:
+        store = self.horizon_mods.native.store(instance_id)
+        files = self._files(fix)
+        for file in files:
+            store.toggle(file, False)
+        self.horizon_mods.native.adopt_build(instance_id)
+        return {"message": f"Turned {len(files)} mod{'s' if len(files) != 1 else ''} off", "undo": {"kind": "horizon_on", "instance_id": instance_id, "files": files}}
+
+    def _horizon_remove(self, instance_id: str, fix: dict) -> dict:
+        items = [self.horizon_mods.remove(instance_id, f, self.trash)["id"] for f in self._files(fix)]
+        self.horizon_mods.native.adopt_build(instance_id)
+        return {"message": f"Moved {len(items)} file{'s' if len(items) != 1 else ''} to the trash", "undo": {"kind": "trash", "instance_id": instance_id, "ids": items}}
+
+    def _horizon_update(self, instance_id: str, fix: dict) -> dict:
+        files = self._files(fix)
+        return self._task(instance_id, "Updating Horizon mods", lambda t: self.horizon_mods.update(instance_id, files, t), "Updating")
+
+    def _horizon_install(self, instance_id: str, fix: dict) -> dict:
+        ids = [i for i in self._files({"files": fix.get("projects")})]
+        return self._task(instance_id, "Installing Horizon mods", lambda t: self.horizon_mods.install(instance_id, ids, t), "Installing")
+
+    def _horizon_prepare(self, instance_id: str, fix: dict) -> dict:
+        return {"message": "", "recheck": False, "route": f"#/instance?id={instance_id}&tab=mods"}
 
     def _find(self, instance_id: str, fix: dict) -> dict:   # opens Discover in the UI; nothing to do here
         return {"message": "", "recheck": False}

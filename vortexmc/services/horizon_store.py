@@ -31,6 +31,15 @@ TOGGLES = ("native", "content")
 JAVA_SUFFIXES = (".jar", ".jar.disabled")
 
 
+def _manifest_facts(data: dict) -> dict:
+    """What a mod says about itself, for display only. Cut to size: this is text from the file."""
+    authors = data.get("authors")
+    caps = data.get("capabilities")
+    text = lambda key, n: data[key][:n] if isinstance(data.get(key), str) else ""   # noqa: E731
+    return {"author": ", ".join(a for a in authors[:8] if isinstance(a, str))[:120] if isinstance(authors, list) else "", "description": text("description", 600),
+            "capabilities": [c[:40] for c in caps[:16] if isinstance(c, str)] if isinstance(caps, list) else [], "side": text("side", 16), "api": text("api", 16), "game": text("game", 16)}
+
+
 def read_enabled(game_dir: Path) -> set[str]:
     try:
         path = game_dir / MODS_LIST
@@ -59,6 +68,22 @@ def set_enabled(game_dir: Path, mod_id: str, on: bool) -> None:
     kept = [ln for ln in lines if ln.partition(":")[0].strip() != key]
     if on:
         kept.append(f"{key}:true")
+    tmp = path.with_name(f".{MODS_LIST}.tmp")
+    tmp.write_text("\n".join(kept) + ("\n" if kept else ""), encoding="utf-8")
+    replace_file(tmp, path)
+
+
+def set_many(game_dir: Path, wanted: dict[str, bool]) -> None:
+    """Several switches in one write. Every line that is not one of these mods stays exactly as it was."""
+    if not all(ID.match(m) for m in wanted):
+        raise ValidationError("Bad mod id")
+    path = game_dir / MODS_LIST
+    try:
+        lines = path.read_text(encoding="utf-8", errors="replace").splitlines()
+    except OSError:
+        lines = []
+    keys = {f"mod.{m}" for m in wanted}
+    kept = [ln for ln in lines if ln.partition(":")[0].strip() not in keys] + [f"mod.{m}:true" for m, on in sorted(wanted.items()) if on]
     tmp = path.with_name(f".{MODS_LIST}.tmp")
     tmp.write_text("\n".join(kept) + ("\n" if kept else ""), encoding="utf-8")
     replace_file(tmp, path)
@@ -97,15 +122,16 @@ class ModStore:
         source = sources.get(relative)
         row = {"file": relative, "kind": kind, "name": path.stem, "id": "", "version": "", "sha256": "", "size": 0, "error": None,
                "enabled": False, "toggle": kind in TOGGLES, "source": source.get("source") if isinstance(source, dict) else "local",
-               "horizon": "", "mixins": "", "hooks": None}
+               "horizon": "", "mixins": "", "hooks": None, "author": "", "description": "", "capabilities": [], "side": "", "api": "", "game": ""}
         try:
             info = read_file(path)
         except ValidationError as e:
             return {**row, "error": e.message}
         row.update(name=info.name, id=info.id, version=info.version, sha256=info.sha256, size=info.size,
                    enabled=info.id in on and kind in TOGGLES)
+        row.update(_manifest_facts(info.manifest))
         if info.native:
-            row.update(horizon=info.native.horizon, mixins=info.native.mixins, hooks=info.native.hooks)
+            row.update(horizon=info.native.horizon, mixins=info.native.mixins, hooks=info.native.hooks, game=info.native.game)
             if info.native.unsupported:
                 row["error"] = f"This mod needs {', '.join(info.native.unsupported)}, which VortexMC cannot build yet."
         return row
@@ -129,6 +155,19 @@ class ModStore:
                 continue
             if info.native and info.id in on:
                 out.append((path, info.native, info.sha256))
+        return out
+
+    def all_native(self) -> list[tuple[Path, Native, str]]:
+        """Every readable native mod here, on or off."""
+        out, directory = [], self.game_dir / NATIVE_DIR
+        for path in sorted(directory.iterdir(), key=lambda p: p.name) if directory.is_dir() else ():
+            if not path.is_symlink() and path.suffix.lower() == ".hnmod":
+                try:
+                    info = read_file(path)
+                except ValidationError:
+                    continue
+                if info.native:
+                    out.append((path, info.native, info.sha256))
         return out
 
     def java_mods(self) -> list[str]:
@@ -195,10 +234,10 @@ class ModStore:
     def path_of(self, relative: str) -> Path:
         return self._path(relative)[0]
 
-    def forget(self, relative: str, path: Path) -> None:
+    def forget(self, relative: str, path: Path, mod_id: str = "") -> None:
         """After `path` left (the trash took it): turn it off and drop its note."""
         try:
-            set_enabled(self.game_dir, path.stem, False)
+            set_enabled(self.game_dir, mod_id or path.stem, False)
         except ValidationError:
             pass
         data = self._sources()

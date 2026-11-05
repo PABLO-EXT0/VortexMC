@@ -50,6 +50,7 @@ class Health:
         self.cache, self.remote, self.bus = cache, remote, bus
         self.index = index or ModIndex(cache)
         self.native_mods = None    # Horizon's native mods of a game folder, set in game.py
+        self.horizon_facts = None  # Horizon's installed mods with what is known about them, set in game.py
         self._lock = threading.RLock()
         self._running: set[str] = set()
         self._probes: dict[tuple, dict | None] = {}
@@ -100,6 +101,11 @@ class Health:
                     ctx.native_mods = self.native_mods(game)
                 except VortexError as e:
                     ctx.native_error = e.message
+            if self.horizon_facts:
+                try:
+                    ctx.horizon_facts = self.horizon_facts(instance_id)
+                except VortexError as e:
+                    log.info("No Horizon mod facts for %s: %s", instance_id, e)
             return ctx
         ctx.version_meta, _ = self.repair.local_meta(instance)
         ctx.java_required = required_java(mc, ctx.version_meta)
@@ -179,7 +185,7 @@ class Health:
         if red and not confirmed:
             top = [{"id": f["id"], "title": f["title"], "detail": f["detail"], "evidence": f["evidence"]} for f in red[:6]]
             raise LaunchBlocked(f"{len(red)} problem{'s' if len(red) != 1 else ''} will probably stop the game from starting",
-                                details={"findings": top, "total": len(red)})
+                                details={"findings": top, "total": len(red), "type": self.instances.get(instance_id).get("type", "")})
         if red:
             log.info("Launching %s despite %d red findings (confirmed)", instance_id, len(red))
         return report["summary"]

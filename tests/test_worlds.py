@@ -8,7 +8,7 @@ import pytest
 
 from vortexmc.api import Api
 from vortexmc.core import nbt
-from vortexmc.core.errors import TaskCancelled, ValidationError
+from vortexmc.core.errors import TaskCancelled, ValidationError, VortexError
 from vortexmc.core.uiserver import UIServer
 from vortexmc.core.paths import ui_dir
 from worldfx import FakeTask, game, inst, level, make_world, png  # noqa: F401  (game, inst are fixtures)
@@ -70,7 +70,7 @@ def test_world_names_from_the_ui_are_contained(game, inst):
 
 def test_horizon_has_no_worlds(game):
     h = game.instances.create("H", "26.3", kind="horizon")
-    for call in (game.worlds.list, game.screenshots.list, game.servers.list):
+    for call in (game.worlds.list, game.servers.list):
         with pytest.raises(ValidationError):
             call(h["id"])
 
@@ -179,16 +179,16 @@ def test_screenshots_list_validate_and_delete(game, inst):
     s = game.instances.game_dir(inst["id"]) / "screenshots"
     s.mkdir(parents=True)
     (s / "a.png").write_bytes(png(1920, 1080))
-    (s / "b.jpg").write_bytes(b"jpg")
+    (s / "fake.jpg").write_bytes(b"jpg")
     (s / "notes.txt").write_text("no")
     (s / ".hidden.png").write_bytes(png())
     rows = game.screenshots.list(inst["id"])
-    assert {r["name"] for r in rows} == {"a.png", "b.jpg"}
-    assert next(r for r in rows if r["name"] == "a.png")["width"] == 1920
-    for bad in ("../screenshots/a.png", "a/b.png", "notes.txt", ".hidden.png", "missing.png", 3):
-        with pytest.raises(ValidationError):
+    assert {r["name"] for r in rows} == {"a.png"}
+    assert rows[0]["width"] == 1920
+    for bad in ("../screenshots/a.png", "a/b.png", "notes.txt", ".hidden.png", "a.png", "0" * 24, 3):
+        with pytest.raises(VortexError):
             game.screenshots.file(inst["id"], bad)
-    game.screenshots.delete(inst["id"], "a.png")
+    game.screenshots.delete(inst["id"], rows[0]["id"])
     assert not (s / "a.png").exists()
 
 
@@ -209,11 +209,12 @@ def test_ui_server_serves_screenshots_only_with_the_token(game, inst):
     base = server.start()
     try:
         iid = inst["id"]
-        status, ctype, body = get(f"{base}/shots/{server.token}/{iid}/a.png")
+        sid = game.screenshots.list(iid)[0]["id"]
+        status, ctype, body = get(f"{base}/shots/{server.token}/{iid}/{sid}")
         assert status == 200 and ctype == "image/png" and body == png()
-        for url in (f"{base}/shots/wrong/{iid}/a.png", f"{base}/shots/{iid}/a.png", f"{base}/shots/{server.token}/{iid}/missing.png",
+        for url in (f"{base}/shots/wrong/{iid}/{sid}", f"{base}/shots/{iid}/{sid}", f"{base}/shots/{server.token}/{iid}/a.png",
                     f"{base}/shots/{server.token}/{iid}/..%2fsecret.png", f"{base}/shots/{server.token}/{iid}/%2e%2e/secret.png",
-                    f"{base}/shots/{server.token}/nope/a.png", f"{base}/shots/"):
+                    f"{base}/shots/{server.token}/nope/{sid}", f"{base}/shots/"):
             assert get(url)[0] in (400, 403, 404), url
     finally:
         server.stop()
@@ -227,7 +228,8 @@ def test_api_screenshot_urls_carry_the_token(ctx, game, inst):
     (shots / "my shot.png").write_bytes(png())
     assert api.list_screenshots(iid)["data"][0]["url"] == ""
     api._shots_token = "tok"
-    assert api.list_screenshots(iid)["data"][0]["url"] == f"/shots/tok/{iid}/my%20shot.png"
+    row = api.list_screenshots(iid)["data"][0]
+    assert row["url"] == f"/shots/tok/{iid}/{row['id']}" and "my shot" not in row["url"]
 
 
 # --- playtime ---

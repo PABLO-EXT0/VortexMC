@@ -1,7 +1,9 @@
 // Mock Horizon mods and native build for UI work (?mock=1). `&native=mismatch|failed|prereq|empty` picks a state. Invented names.
+import { mockHorizonMods } from './mock_horizon_mods.js';
+
 const A = 'a1b2c3d4e5f60718293a4b5c6d7e8f9012345678', B = 'b7c8d9e0f1a2b3c4d5e6f7a8b9c0d1e2f3a4b5c6';
 const sha = (n) => String(n).repeat(64).slice(0, 64);
-const row = (kind, id, name, over = {}) => ({ file: `${kind === 'native' ? 'horizon-native-mods' : 'horizon-mods'}/${id}.${kind === 'native' ? 'hnmod' : 'hmod'}`, kind, id, name, version: '1.2.0', sha256: sha(id.length), size: 4096,
+const row = (kind, id, name, over = {}) => ({ author: 'Someone', description: 'An invented mod for trying the screens.', capabilities: [], permissions: [], side: 'client', api: '', game: '26.3', icon: '', listed: true, update: null, compat: { state: 'ok', text: 'Fits this game' },  file: `${kind === 'native' ? 'horizon-native-mods' : 'horizon-mods'}/${id}.${kind === 'native' ? 'hnmod' : 'hmod'}`, kind, id, name, version: '1.2.0', sha256: sha(id.length), size: 4096,
   enabled: true, toggle: true, source: 'registry', horizon: kind === 'native' ? A : '', mixins: '', hooks: null, error: null, signature: 'registry', revoked: null, ...over });
 const estimate = { minutes_low: 20, minutes_high: 30, bytes: 6 * 1024 ** 3, free_bytes: 92 * 1024 ** 3 };
 const HITS = [
@@ -17,7 +19,7 @@ export function mockHorizon({ ok, fail, mockTask, instances = [] }) {
     row('native', 'lumen_hud', 'lumen_hud', { signature: 'minisign' }),
     row('native', 'pocket_map', 'pocket_map', { source: 'local', signature: 'unsigned', ...(mode === 'mismatch' ? { horizon: B } : {}) }),
     row('native', 'fast_climb', 'fast_climb', { enabled: false, hooks: 2 }),
-    row('content', 'glow_blocks', 'Glow Blocks'),
+    row('content', 'glow_blocks', 'Glow Blocks', { update: { version: '0.4.0', published: '2026-11-04', changelog: '**New lamps** and a fix.\n\n- Two more colors', blocked: null }, capabilities: ['registries'], permissions: ['May add blocks, items, mob effects and entity types to your worlds.'] }),
     row('shader', 'dusk', 'Dusk', { kind: 'shader', file: 'shaderpacks/dusk.hshader', toggle: false, enabled: false }),
   ];
   let state = mode === 'failed' ? 'failed' : 'not_built';
@@ -41,7 +43,9 @@ export function mockHorizon({ ok, fail, mockTask, instances = [] }) {
       note: 'A listing is not an endorsement: the registry reviews a project once, and later releases are only machine-checked.' });
   };
   const add = (name) => { const id = name.replace(/\.\w+$/, '').replace(/\W/g, '_').toLowerCase(); mods.push(row('native', id, id, { source: 'local', signature: 'unsigned' })); return ok({ id, kind: 'native', version: '1.0.0' }); };
+  const extra = mockHorizonMods({ ok, fail, mockTask, mods, hits: HITS, row, setState: (v) => { state = v; } });
   return {
+    ...extra.methods,
     horizon_instance_builds: (id) => { const native = find(id)?.horizon_channel === 'native'; return ok({ channel: native ? 'native' : 'nightly', value: find(id)?.horizon_build ?? '', newest: native ? 'Built on Nightly 2026-11-03' : 'Nightly 2026-11-04 · 6475f62',
       options: native ? [{ value: 'native-a1b2c3d-0a1b2c3d4e5f', label: 'Built on Nightly 2026-11-03', version: 'native-a1b2c3d-0a1b2c3d4e5f', commit: 'a1b2c3d', prepared: true }]
         : [{ value: 'nightly-2026-11-04-6475f62', label: 'Nightly 2026-11-04 · 6475f62', version: '0.2.41', commit: '6475f62', prepared: true }, { value: 'nightly-2026-11-02-1a2b3c4', label: 'Nightly 2026-11-02 · 1a2b3c4', version: '0.2.40', commit: '1a2b3c4', prepared: false }] }); },
@@ -50,7 +54,7 @@ export function mockHorizon({ ok, fail, mockTask, instances = [] }) {
     horizon_native_base_status: () => ok({ base: { id: 'a', title: 'Nightly 2026-11-03' }, latest: { id: 'b', title: 'Nightly 2026-11-05' }, newer: true }),
     horizon_native_move_base: () => mockTask('Updating Horizon', () => {}),
     horizon_convert_instance: (id) => mockTask('Converting the instance', () => { const i = find(id); instances.push({ ...i, id: `${id}-c`, name: `${i.name} (${i.horizon_channel === 'native' ? 'Nightly' : 'Native'})`, horizon_channel: i.horizon_channel === 'native' ? 'nightly' : 'native' }); }),
-    horizon_native_view: () => ok({ mods: structuredClone(mods), status: status(), prerequisites, channel: 'native', rust_ready: false, java_mods: mode === 'failed' ? ['sodium-0.6.jar'] : [], building: false, estimate }),
+    horizon_native_view: () => ok({ mods: structuredClone(mods), status: status(), prerequisites, channel: 'native', rust_ready: false, java_mods: mode === 'failed' ? ['sodium-0.6.jar'] : [], building: false, estimate, history: extra.history() }),
     horizon_native_add_file: () => ok(null),
     horizon_native_add_folder: () => ok(null),
     horizon_native_add_dropped: (id, name) => add(name),
@@ -60,7 +64,5 @@ export function mockHorizon({ ok, fail, mockTask, instances = [] }) {
     horizon_native_confirm: (r, s, accepted) => (accepted === true ? ok('token') : fail('trust_required', 'Review the mods again before building.')),
     horizon_native_build: (id, token) => (token === 'token' ? mockTask('Preparing the modded game', () => { state = 'up_to_date'; log = [...log, '   Compiling tokio v1.0.0', '    Finished `fast` profile']; }) : fail('trust_required', 'Review the mods again before building.')),
     horizon_native_log: () => ok({ lines: log, live: false }),
-    horizon_registry_search: (q, kind) => ok({ hits: HITS.filter((h) => (!kind || h.kind === kind) && h.title.toLowerCase().includes(q.toLowerCase())) }),
-    horizon_registry_install: (instanceId, id) => mockTask('Installing a Horizon mod', () => { const hit = HITS.find((h) => h.id === id); mods.push(row(hit.kind === 'mod' ? 'content' : 'native', id, hit.title)); }),
   };
 }

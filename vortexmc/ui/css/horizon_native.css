@@ -19,3 +19,15 @@
 .trust-source { font-size: var(--fs-sm); }
 .trust-hash { font-size: var(--fs-xs); overflow-wrap: anywhere; color: var(--text-dim); }
 .native-mods .list { list-style: none; margin: 0; padding: 0; }
+.native-icon { flex: none; display: grid; place-items: center; width: calc(var(--space-6) + var(--space-3)); height: calc(var(--space-6) + var(--space-3)); border-radius: var(--radius-sm); object-fit: cover; color: var(--text-dim); background: var(--surface-2); border: 1px solid var(--border); }
+.native-section { margin: 0; font-size: var(--fs-sm); font-weight: 500; color: var(--text-dim); }
+.native-hash { overflow-wrap: anywhere; font-size: var(--fs-xs); }
+.hconfig-text { width: 100%; min-height: calc(var(--space-7) * 8); resize: vertical; font-family: var(--font-mono); }
+.hupdate h4 { margin: 0; }
+.hproject-head { display: flex; gap: var(--space-4); align-items: flex-start; }
+.hproject-shots { display: grid; gap: var(--space-3); grid-template-columns: repeat(auto-fill, minmax(calc(var(--space-7) * 5), 1fr)); }
+.hproject-shots img { width: 100%; border-radius: var(--radius-sm); }
+.hproject-version .md { font-size: var(--fs-sm); color: var(--text-dim); }
+.hz-filters { display: grid; gap: var(--space-3); grid-template-columns: repeat(auto-fit, minmax(calc(var(--space-7) * 4), 1fr)); }
+.md a { text-decoration: underline; }
+.hproject-head .list-main { display: flex; flex-direction: column; gap: var(--space-2); }

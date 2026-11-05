@@ -7,7 +7,7 @@ import { t } from '../i18n.js';
 
 export async function startSafeMode(instance) {
   const ok = await confirmDialog({ title: t('safemode.start_name_in_safe_mode', { name: instance.name }), confirm: t('common.start_in_safe_mode'),
-    body: t('safemode.every_mod_is_turned_off_for') });
+    body: t(instance.type === 'horizon' ? 'safemode.horizon_body' : 'safemode.every_mod_is_turned_off_for') });
   if (!ok) return false;
   try {
     await api.launch_safe_mode(instance.id);

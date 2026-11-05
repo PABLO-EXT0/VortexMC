@@ -79,7 +79,7 @@ export function issuesCard(instance, { onChanged }) {
       h('div', { class: 'mods-head' },
         h('div', {}, h('h3', {}, tr('instance_issues.issues')), h('p', { class: 'dim' }, empty ? tr('instance_issues.nothing_to_fix') : tr('instance_issues.length_to_look_at_checked', { length: r.findings.length, checked }))),
         h('div', { class: 'row' },
-          instance.type === 'horizon' ? null : button({ label: tr('common.start_in_safe_mode'), icon: 'shield-check', disabled: st.busy || running(), onclick: () => startSafeMode(instance) }),
+          button({ label: tr('common.start_in_safe_mode'), icon: 'shield-check', disabled: st.busy || running(), onclick: () => startSafeMode(instance) }),
           button({ label: tr('instance_issues.check_again'), icon: 'refresh-cw', disabled: st.busy, onclick: () => act(load) }))),
       running() ? h('p', { class: 'dim' }, tr('instance_issues.stop_the_game_to_apply_fixes')) : null,
       empty ? h('div', { class: 'issues-empty' }, icon('shield-check', 24),

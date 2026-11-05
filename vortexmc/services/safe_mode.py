@@ -1,4 +1,6 @@
 """Safe mode: start an instance with every mod turned off and the launcher's own JVM defaults, then put it back.
+On Horizon the same promise holds with no renames: the `mod.<id>` lines of horizon-mods.txt are noted first, then taken out, so the
+game plays its plain base build. Unknown lines in that file stay. Shader selection lives in the game's own settings and is left.
 
 Nothing about the instance is changed for good. Mods are turned off the way the mod manager does it (`x.jar` becomes
 `x.jar.disabled`; if that name is taken, `x.jar.safemode`) and a record of exactly which files were renamed is written
@@ -17,6 +19,8 @@ from ..core.audit import AuditLog
 from ..core.errors import ValidationError
 from ..core.fsutil import read_json, write_json
 from .content_store import DISABLED
+from .horizon_bundle import ID
+from .horizon_store import read_enabled, set_many
 from .instances import Instances
 
 log = logging.getLogger(__name__)
@@ -45,7 +49,7 @@ class SafeMode:
         """Turn every mod off. Returns {disabled: n}. Safe to call twice: the second call finds nothing left to turn off."""
         instance = self.instances.get(instance_id)
         if instance.get("type") == "horizon":
-            raise ValidationError("Safe mode is for Java Edition instances. Horizon does not load Java mods.")
+            return self._begin_horizon(instance_id)
         folder = self.instances.game_dir(instance_id) / "mods"
         with self._lock:
             moved: list[list[str]] = list((read_json(self._record(instance_id)) or {}).get("renamed", []))
@@ -79,6 +83,8 @@ class SafeMode:
         record = read_json(self._record(instance_id))
         if not isinstance(record, dict):
             return 0
+        if record.get("horizon") is True:
+            return self._restore_horizon(instance_id, record)
         folder = self.instances.game_dir(instance_id) / "mods"
         back, stuck = 0, False
         with self._lock:
@@ -104,6 +110,33 @@ class SafeMode:
         if self.audit:
             self.audit.record("safe_mode_end", instance=instance_id, mods_back=back)
         return back
+
+    # --- Horizon: nothing is renamed, its switches are the lines of horizon-mods.txt ---
+    def _begin_horizon(self, instance_id: str) -> dict:
+        game = self.instances.game_dir(instance_id)
+        with self._lock:
+            old = read_json(self._record(instance_id))
+            saved = set(old.get("mods", [])) if isinstance(old, dict) else set()
+            on = read_enabled(game)
+            write_json(self._record(instance_id), {"version": 1, "horizon": True, "started": time.time(), "mods": sorted(saved | on)})
+            set_many(game, {m: False for m in on if ID.match(m)})
+        if self.audit:
+            self.audit.record("safe_mode_start", instance=instance_id, mods_off=len(on))
+        return {"disabled": len(on)}
+
+    def _restore_horizon(self, instance_id: str, record: dict) -> int:
+        """Puts back exactly the switches that were on. The record is on disk, so its ids are checked again."""
+        mods = [m for m in record.get("mods", []) if isinstance(m, str) and ID.match(m)]
+        with self._lock:
+            try:
+                set_many(self.instances.game_dir(instance_id), {m: True for m in mods})
+            except OSError as e:
+                log.warning("Safe mode could not put the Horizon mods back: %s", e)
+                return 0
+            self._record(instance_id).unlink(missing_ok=True)
+        if self.audit:
+            self.audit.record("safe_mode_end", instance=instance_id, mods_back=len(mods))
+        return len(mods)
 
     def recover_all(self) -> None:
         """After a crash of the launcher itself: restore anything a previous run left switched off."""

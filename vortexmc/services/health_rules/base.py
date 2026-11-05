@@ -59,6 +59,7 @@ class Ctx:
     per_mod: dict = field(default_factory=dict)     # path -> cached per-jar findings (mcloader, sides)
     native_mods: list = field(default_factory=list)  # Horizon: (file, Native, sha256) of each native mod turned on
     native_error: str = ""                           # Horizon: a turned-on native mod that cannot be read
+    horizon_facts: dict = field(default_factory=dict)  # Horizon: {rows, status, requires} from `HorizonFacts`
 
     @property
     def accepted(self) -> list[str]:

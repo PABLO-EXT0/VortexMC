@@ -195,6 +195,13 @@ def safe_extract(archive: Path, dest: Path) -> None:
         raise ValidationError(f"Could not unpack {archive.name}: {e}") from e
 
 
+def clean_file_name(name: object, fallback: str = "file") -> str:
+    """A name that is safe in any archive or folder: no paths, no controls, no leading dots."""
+    last = str(name).replace("\\", "/").rsplit("/", 1)[-1]
+    clean = re.sub(r"[^A-Za-z0-9._ ()+-]", "_", last).strip(" .")[:120]
+    return clean or fallback
+
+
 def hash_file(path: Path, algo: str = "sha1") -> str:
     digest = hashlib.new(algo)
     with open(path, "rb") as f:
@@ -377,6 +384,6 @@ class RedactingFormatter(logging.Formatter):
 # from Python in eval, so without it the bridge is empty and no reply reaches the page. Our own code never evals
 # (test_ui_code_never_evals), and with no inline or remote script an attacker has no way to reach it.
 CSP = ("default-src 'none'; script-src 'self' 'unsafe-eval'; style-src 'self'; font-src 'self'; connect-src 'self'; "
-       "img-src 'self' data: blob: https://cdn.modrinth.com https://media.forgecdn.net https://*.forgecdn.net; "
+       "img-src 'self' data: blob: https://cdn.modrinth.com https://media.forgecdn.net https://*.forgecdn.net https://horizon-rust.github.io; "
        "media-src 'self' blob:; worker-src 'self' blob:; object-src 'none'; base-uri 'none'; form-action 'none'; "
        "frame-ancestors 'none'")

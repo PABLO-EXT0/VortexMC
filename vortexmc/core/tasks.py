@@ -26,6 +26,7 @@ class Task:
         self.step = ""   # which stage a launch is in (files | java | command | start); empty for other tasks
         self.error: str | None = None
         self.result: Any = None
+        self.public: Any = None    # what the UI may read when the task ends; `result` stays on this side
         self.started = time.time()
         self.finished: float | None = None
         self._bus = bus
@@ -68,7 +69,7 @@ class Task:
     def to_dict(self) -> dict[str, Any]:
         return {"id": self.id, "name": self.name, "state": self.state, "progress": self.progress,
                 "message": self.message, "step": self.step, "error": self.error, "cancellable": self.cancellable,
-                "started": self.started, "finished": self.finished}
+                "started": self.started, "finished": self.finished, "public": self.public}
 
 
 class SubTask:

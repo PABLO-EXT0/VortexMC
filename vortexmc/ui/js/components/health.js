@@ -68,7 +68,7 @@ export function launchAnywayDialog(details, name) {
         h('ul', { class: 'health-list' }, list), more > 0 ? h('p', { class: 'dim' }, t('health.and_more_more', { more })) : null),
       actions: [
         h('a', { class: 'btn btn-primary', href: '#/instance?id=' + encodeURIComponent(details.instance_id ?? ''), onclick: () => dlg.close() }, t('health.show_the_issues')),
-        h('button', { class: 'btn', type: 'button', onclick: () => { dlg.close(); startSafeMode({ id: details.instance_id, name }); } }, icon('shield-check'), t('common.start_in_safe_mode')),
+        h('button', { class: 'btn', type: 'button', onclick: () => { dlg.close(); startSafeMode({ id: details.instance_id, name, type: details.type }); } }, icon('shield-check'), t('common.start_in_safe_mode')),
         h('button', { class: 'btn btn-danger', type: 'button', onclick: () => { answer = true; dlg.close(); } }, t('health.launch_anyway'))] });
     dlg.el.addEventListener('close', () => resolve(answer));
   });
@@ -79,6 +79,8 @@ async function undo(u) {
   const id = u.instance_id;
   if (u.kind === 'enable' || u.kind === 'disable') for (const p of u.paths) await api.set_mod_enabled(id, p, u.kind === 'enable');
   else if (u.kind === 'change') for (const c of [...u.change_ids].reverse()) await api.undo_mod_change(id, c);
+  else if (u.kind === 'horizon_on') for (const f of u.files) await api.horizon_native_toggle(id, f, true);
+  else if (u.kind === 'trash') for (const t_ of u.ids) await api.restore_trash(t_);
   else if (u.kind === 'patch') await api.update_instance(id, u.patch, true);   // an undo restores an earlier value, so no new question
   else if (u.kind === 'history') {
     const last = (await api.list_mods(id)).history[0];
@@ -90,6 +92,7 @@ async function undo(u) {
 export async function runFix(instanceId, finding, index, { onChanged }) {
   const fix = finding.fixes[index];
   if (fix.type === 'find') { location.hash = `#/discover?instance=${encodeURIComponent(instanceId)}&q=${encodeURIComponent(fix.query ?? '')}`; return; }
+  if (fix.type === 'horizon_prepare') { location.hash = `#/instance?id=${encodeURIComponent(instanceId)}&tab=mods`; return; }   // the trust prompt lives there
   try {
     const res = await api.fix_health_issue(instanceId, finding.id, index);
     if (res.task) {

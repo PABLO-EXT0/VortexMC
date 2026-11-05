@@ -4,13 +4,13 @@ from __future__ import annotations
 
 import logging
 
-from . import conflicts, crashes, deps, duplicates, files, horizon, java, jvmargs, mcloader, mixed, ram, sides
+from . import conflicts, crashes, deps, duplicates, files, horizon, horizon_mods, java, jvmargs, mcloader, mixed, ram, sides
 from .base import RANK, Ctx, Mod, finding
 
 log = logging.getLogger(__name__)
 
 RULES = (files, mcloader, sides, deps, duplicates, conflicts, mixed, java, ram, jvmargs, crashes)
-HORIZON_RULES = (horizon, crashes)
+HORIZON_RULES = (horizon, horizon_mods, crashes)
 PER_MOD = (mcloader, sides)
 RULES_VERSION = "1"   # bump when a per-jar rule changes, so cached answers are not reused
 

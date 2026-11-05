@@ -290,11 +290,12 @@ class Horizon:
         return text.splitlines()[0] if text else f"code {res.returncode}"
 
     # --- launching ---
-    def require_prepared(self, instance: dict) -> None:
+    def require_prepared(self, instance: dict, plain: bool = False) -> None:
         """Quick and before a game session exists, so an unfinished setup is not reported as a crash."""
         if self.channels:
             self.channels.check(instance)
-        build = self.build(self._modded(instance)[1] or self._chosen(instance))
+        base = self._pinned(instance) if plain else self._modded(instance)[1]    # Safe mode plays the base: a stale mod build is no obstacle
+        build = self.build(base or self._chosen(instance))
         if not build["prepared"]:
             raise HorizonSetup("Horizon is not ready yet. Finish setting it up on the Horizon page.")
 
@@ -307,7 +308,11 @@ class Horizon:
     def _modded(self, instance: dict) -> tuple[Path | None, str]:
         """The modded program and the base it was built from: a build keeps reading its own base's resources."""
         found = self.native.client_for(instance) if self.native else None
-        return found if found else (None, "")
+        return found if found else (None, self._pinned(instance))
+
+    def _pinned(self, instance: dict) -> str:
+        """The official build under a Native instance. It plays this with its mods off, so its worlds never jump ahead."""
+        return self.native.base_of(instance["id"])["id"] if self.native and instance.get("horizon_channel") == "native" else ""
 
     def plan(self, instance: dict, account: dict, game_dir: Path, session: dict | None = None) -> HorizonPlan:
         if self.channels:

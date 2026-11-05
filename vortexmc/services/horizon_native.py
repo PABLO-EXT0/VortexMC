@@ -22,6 +22,7 @@ from .horizon_build import (MIXINS_DEFAULT, VERSION, CommitMismatch, Plan, cache
                             resolve_commit, resolve_mixins, version_name)
 from .horizon_buildenv import BuildRefused, LogSink, free_bytes, is_admin
 from .horizon_bundle import hooks_needed
+from .horizon_buildcache import BuildCache
 from .horizon_pipeline import Builder, HORIZON_REPO, MIXINS_REPO
 from .horizon_registry import Registry
 from .horizon_store import ModStore
@@ -47,7 +48,7 @@ class ChannelMismatch(VortexError):
     code = "channel_mismatch"
 
 
-class HorizonNative:
+class HorizonNative(BuildCache):
     def __init__(self, paths: Paths, horizon: Horizon, instances: Instances, downloader: Downloader, audit: AuditLog,
                  is_active: Callable[[str], bool], *, registry: Registry | None = None, toolchains: ToolchainManager | None = None,
                  builder: Builder | None = None, gate: TrustGate | None = None, admin: Callable[[], bool] = is_admin,
@@ -62,6 +63,7 @@ class HorizonNative:
         self._lock = threading.Lock()
         self._sinks: dict[str, LogSink] = {}
         self._prereq_ok = False
+        self.keep_sets: Callable[[str], list[set[str]]] = lambda _: []   # set ids of an instance's saved mod sets, from `Sets`
 
     # --- helpers ---
     def _instance(self, instance_id: str) -> tuple[dict, ModStore]:
@@ -94,22 +96,6 @@ class HorizonNative:
     def set_base(self, instance_id: str, build_id: str) -> None:
         store = self.mod_store(instance_id)
         self._write_state(store, {**self._read_state(store), "base": build_id})
-
-    def versions_for(self, instance_id: str) -> list[dict]:
-        """Built games that hold exactly this instance's mods, newest first. No other build can play here."""
-        _, store = self._instance(instance_id)
-        try:
-            pairs = [(n.id, sha) for _, n, sha in store.enabled_native()]
-        except ValidationError:
-            return []
-        folder = self.builder.at.versions
-        found = []
-        for path in folder.iterdir() if folder.is_dir() else ():
-            record = read_record(path) if VERSION.match(path.name) else None
-            if pairs and record_matches(record, pairs):
-                found.append((path.joinpath(".installed").stat().st_mtime, path.name, record))
-        return [{"value": name, "label": f"Built on {r.get('base_title') or r.get('base')}", "version": name, "commit": str(r.get("horizon"))[:7], "prepared": True}
-                for _, name, r in sorted(found, reverse=True)]
 
     @staticmethod
     def _read_state(store: ModStore) -> dict:
@@ -322,15 +308,6 @@ class HorizonNative:
             sink.close()
             self._lock.release()
 
-    def _played(self) -> set[str]:
-        keep = set()
-        for instance in self.instances.list()[0]:
-            if instance.get("type") == "horizon":
-                name = self._read_state(ModStore(self.instances.game_dir(instance["id"]))).get("version")
-                if isinstance(name, str):
-                    keep.add(name)
-        return keep
-
     # --- launching ---
     def client_for(self, instance: dict) -> tuple[Path, str] | None:
         """(the modded program, the base build id), or None to play plain Horizon. Never runs a build for a different set of
@@ -359,18 +336,6 @@ class HorizonNative:
         if not program.is_file():
             raise HorizonSetup("The modded game is missing. Prepare it again on the Mods tab.")
         return program, str(record.get("base") or "")
-
-    def registry_search(self, query: str, kind: str) -> dict:
-        builds = self.horizon.builds()
-        game = builds[0]["minecraft"] if builds else "26.3"
-        return {"hits": self.registry.search(query, kind, game)}
-
-    def registry_install(self, instance_id: str, project_id: str, task: Task) -> dict:
-        store = self.mod_store(instance_id)
-        builds = self.horizon.builds()
-        info = self.registry.install(store, project_id, task, builds[0]["minecraft"] if builds else "26.3")
-        self.audit.record("horizon_mod_installed", instance=instance_id, mod=info.id, sha256=info.sha256[:16], source="registry")
-        return {"id": info.id, "kind": info.kind, "version": info.version}
 
 
 DEFAULT_MIXINS = MIXINS_DEFAULT

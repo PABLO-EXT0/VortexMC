@@ -82,12 +82,6 @@ def test_safe_settings_cap_memory_and_drop_custom_java(rig):
     assert rig.safe.settings({"memory_mb": 2048})["memory_mb"] == 2048
 
 
-def test_safe_mode_refuses_horizon(rig):
-    h = rig.instances.create("H", "1.21.1", kind="horizon")
-    with pytest.raises(ValidationError):
-        rig.safe.begin(h["id"])
-
-
 # --- provenance / drift ---
 def record(rig, name, body, source="modrinth", sha="auto"):
     (rig.mods / name).write_bytes(body)

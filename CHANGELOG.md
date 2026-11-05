@@ -7,6 +7,7 @@ All notable changes are listed here. Versions follow [Semantic Versioning](https
 First public release candidate.
 
 ### Added
+- Horizon: Screenshots tab with live updates, viewer actions and zip export; registry browser with project pages; updates with rollback; mod sets; Safe mode; `.hpack` review and export; mod config editing; Horizon health rules.
 - Instances with Vanilla, Fabric, Quilt, Forge and NeoForge; Java manager; Horizon support.
 - Discover (Modrinth and CurseForge), mod manager, modpack install, update and export.
 - Compatibility check, repair, crash analyzer, Safe mode, provenance badges, audit log, redacted diagnostics.

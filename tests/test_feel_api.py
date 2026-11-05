@@ -1,5 +1,6 @@
 """The feel bridge methods end to end through Api, and the settings/session they rely on."""
 import pytest
+from worldfx import png
 
 from vortexmc.api import Api
 from vortexmc.core.config import ConfigStore
@@ -38,14 +39,15 @@ def test_trash_methods_and_undo_a_screenshot(api, ctx):
     created = api._game.instances.create("T", "1.21.1")
     shots = api._game.instances.game_dir(created["id"]) / "screenshots"
     shots.mkdir(parents=True)
-    (shots / "a.png").write_bytes(b"\x89PNG\r\n\x1a\n" + b"0" * 30)
-    res = api.delete_screenshot(created["id"], "a.png")
+    (shots / "a.png").write_bytes(png())
+    shot = api.list_screenshots(created["id"])["data"][0]["id"]
+    res = api.delete_screenshot(created["id"], shot)
     assert res["ok"] and not (shots / "a.png").exists()
     listed = api.list_trash()["data"]
     assert listed["items"][0]["label"] == "a.png" and listed["stats"]["count"] == 1
-    assert api.restore_trash(res["data"])["ok"] and (shots / "a.png").is_file()
-    again = api.delete_screenshot(created["id"], "a.png")["data"]
-    assert api.purge_trash(again)["ok"] and not (shots / "a.png").exists() and api.list_trash()["data"]["items"] == []
+    assert api.restore_trash(res["data"][0])["ok"] and (shots / "a.png").is_file()
+    again = api.delete_screenshot(created["id"], shot)["data"]
+    assert api.purge_trash(again[0])["ok"] and not (shots / "a.png").exists() and api.list_trash()["data"]["items"] == []
     assert not api.restore_trash("../nope")["ok"] and not api.purge_trash(5)["ok"]
 
 

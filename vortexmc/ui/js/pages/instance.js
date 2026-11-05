@@ -22,7 +22,7 @@ import { issuesCard } from './instance/issues.js';
 import { repairCard } from './instance/repair.js';
 import { performanceCard } from './instance/performance.js';
 import { worldsCard } from './instance/worlds.js';
-import { screenshotsCard } from './instance/screenshots.js';
+import { screenshotsCard, screenshotsTab } from './instance/screenshots.js';
 import { serversCard } from './instance/servers.js';
 import { t } from '../i18n.js';
 
@@ -78,7 +78,7 @@ export default async function mount(host, { query }) {
   const issues = issuesCard(instance, { onChanged: refresh });
   const repair = isHorizon ? null : repairCard(instance, { onChanged: () => issues.reload() });
   const play = isHorizon ? [] : [worldsCard(instance), screenshotsCard(instance), serversCard(instance)];   // Horizon keeps these elsewhere
-  // A Horizon instance has two tabs: the Mods tab is where its native build lives.
+  // A Horizon instance has tabs: Mods is where its native build lives, Screenshots watches the folder while it is open.
   const overview = h('div', { class: 'stack page-stack' }, consoleView.el,
     ...(isHorizon ? [horizonCard(instance), horizonLimits()] : [loader, perf.el]),
     ...(pack ? [pack.el] : []),
@@ -86,11 +86,15 @@ export default async function mount(host, { query }) {
     settings,
     ...(repair ? [repair.el] : []));
   const modsTab = isHorizon ? horizonMods(instance) : null;
+  const shotsTab = isHorizon ? screenshotsTab(instance) : null;
   if (isHorizon) {
     const panel = h('div', { id: 'instance-tab-panel', class: 'stack' });
-    const show = (id) => panel.replaceChildren(id === 'mods' ? modsTab.el : overview);
-    const start = query.tab === 'mods' ? 'mods' : 'overview';
-    host.append(hero, issues.el, tabs({ name: 'instance', label: t('instance.sections'), items: [['overview', t('instance.overview')], ['mods', t('common.mods')]], value: start, panel, onChange: show }), panel);
+    const show = (id) => {
+      panel.replaceChildren(id === 'mods' ? modsTab.el : id === 'screenshots' ? shotsTab.el : overview);
+      if (id === 'screenshots') shotsTab.start();
+    };
+    const start = ['mods', 'screenshots'].includes(query.tab) ? query.tab : 'overview';
+    host.append(hero, issues.el, tabs({ name: 'instance', label: t('instance.sections'), items: [['overview', t('instance.overview')], ['mods', t('common.mods')], ['screenshots', t('instance_screenshots.screenshots')]], value: start, panel, onChange: show }), panel);
     show(start);
   } else {
     host.append(hero, issues.el, ...overview.children);

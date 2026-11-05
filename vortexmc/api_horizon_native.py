@@ -12,7 +12,6 @@ from .core.errors import ValidationError
 from .services.game import GameServices
 from .services.horizon_build import MIXINS_DEFAULT
 from .services.horizon_bundle import KINDS, MAX_FILE
-from .services.horizon_registry import KIND_EXT
 
 ID_LEN = 64
 TOKEN_LEN = 128
@@ -42,9 +41,15 @@ class HorizonNativeApi:
         self._game.audit.record("horizon_mod_installed", instance=instance_id, mod=info.id, sha256=info.sha256[:16], source="local")
         return {"id": info.id, "kind": info.kind, "version": info.version}
 
+    def _take_file(self, instance_id: str, store, path: Path) -> dict:
+        """A pack opens its review; nothing from it is installed until the player says so."""
+        if path.suffix.lower() == ".hpack":
+            return {"review": self._game.horizon_packs.review_file(instance_id, path)}
+        return self._added(instance_id, store.add(path, {"source": "local"}))
+
     @bridge
     def horizon_native_view(self, instance_id):
-        return self._game.horizon_native.view(self._id(instance_id))
+        return self._game.horizon_mods.view(self._id(instance_id))
 
     @bridge
     def horizon_native_add_file(self, instance_id):
@@ -52,7 +57,7 @@ class HorizonNativeApi:
         instance_id = self._id(instance_id)
         store = self._game.horizon_native.mod_store(instance_id)
         path = self._dialog("OPEN", "OPEN_DIALOG", file_types=("Horizon mods (*.hnmod;*.hmod;*.hpack;*.hshader)", "All files (*.*)"))
-        return self._added(instance_id, store.add(path, {"source": "local"})) if path else None
+        return self._take_file(instance_id, store, path) if path else None
 
     @bridge
     def horizon_native_add_folder(self, instance_id):
@@ -68,6 +73,8 @@ class HorizonNativeApi:
         instance_id = self._id(instance_id)
         store = self._game.horizon_native.mod_store(instance_id)
         suffix = Path(require_str(name, "name", max_len=FILE_LEN)).suffix.lower()
+        if suffix == ".jar":
+            raise ValidationError("Java mods do not run on Horizon. Horizon has its own mods: find them in Discover.")
         if "/" in name or "\\" in name or suffix not in KINDS:
             raise ValidationError("VortexMC reads .hmod, .hnmod, .hpack and .hshader files")
         if not isinstance(data, str) or len(data) > MAX_DROP_TEXT:
@@ -79,7 +86,7 @@ class HorizonNativeApi:
         with tempfile.TemporaryDirectory(dir=self._ctx.paths.tmp_dir, prefix="horizon-drop-") as work:
             path = Path(work) / f"dropped{suffix}"   # the name decides nothing: the file says what it is
             path.write_bytes(raw)
-            return self._added(instance_id, store.add(path, {"source": "local"}))
+            return self._take_file(instance_id, store, path)
 
     @bridge
     def horizon_native_toggle(self, instance_id, file, on):
@@ -93,13 +100,7 @@ class HorizonNativeApi:
     @bridge
     def horizon_native_remove(self, instance_id, file):
         """To the trash, with the instance's other deletions."""
-        instance_id = self._id(instance_id)
-        file = require_str(file, "file", max_len=FILE_LEN)
-        store = self._game.horizon_native.store(instance_id)
-        path = store.path_of(file)
-        item = self._game.trash.put(kind="mod", source=path, label=path.name, instance_id=instance_id)
-        store.forget(file, path)
-        return item
+        return self._game.horizon_mods.remove(self._id(instance_id), require_str(file, "file", max_len=FILE_LEN), self._game.trash)
 
     @bridge
     def horizon_native_review(self, instance_id):
@@ -155,17 +156,3 @@ class HorizonNativeApi:
         if confirmed is not True:
             raise ValidationError("Confirm the conversion first")
         return self._ctx.tasks.start("Converting the instance", lambda task: self._game.horizon_channels.convert(instance_id, task)).to_dict()
-
-    @bridge
-    def horizon_registry_search(self, query, kind):
-        query = require_str(query, "query", max_len=100, allow_empty=True)
-        kind = require_str(kind, "kind", max_len=16, allow_empty=True)
-        if kind and kind not in KIND_EXT:
-            raise ValidationError("Unknown kind")
-        return self._game.horizon_native.registry_search(query, kind)
-
-    @bridge
-    def horizon_registry_install(self, instance_id, project_id):
-        instance_id, project_id = self._id(instance_id), require_str(project_id, "project_id", max_len=64)
-        self._game.horizon_native.mod_store(instance_id)
-        return self._ctx.tasks.start("Installing a Horizon mod", lambda task: self._game.horizon_native.registry_install(instance_id, project_id, task)).to_dict()

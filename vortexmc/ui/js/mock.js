@@ -5,6 +5,7 @@ import { mockModpacks } from './mock_modpacks.js';
 import { mockHealth } from './mock_health.js';
 import { mockPerf } from './mock_perf.js';
 import { mockHorizon } from './mock_horizon.js';
+import { mockShots } from './mock_shots.js';
 import { mockPlay } from './mock_play.js';
 import { mockApp } from './mock_app.js';
 import { mockSecurity, mockRisks } from './mock_security.js';
@@ -82,7 +83,7 @@ const horizonStatus = () => ({ owner: hasOwner(), supported: true, step: horizon
 const mockTask = (name, done) => mockApi.start_demo_task(1).then((r) => {
   const t = tasks.find((x) => x.id === r.data.id);
   t.name = name; r.data.name = name;
-  setTimeout(done, 800);  // before the task reports finished, which is what the pages wait for
+  setTimeout(() => { t.public = done() ?? null; }, 800);  // before the task reports finished, which is what the pages wait for
   return r;
 });
 const findInstance = (id) => instances.find((i) => i.id === id);
@@ -218,8 +219,6 @@ export const mockApi = Object.assign({
   restore_backup: (id, bid) => play().restore(id, bid),
   delete_backup: (id, bid) => play().deleteBackup(id, bid),
   open_backups_folder: () => ok('backups'),
-  list_screenshots: (id) => play().shots(id),
-  delete_screenshot: (id, name) => play().deleteShot(id, name).then((r) => ok(feel().trashed('screenshot', name, id))),
   open_screenshots_folder: () => ok('screenshots'),
   list_servers: (id) => play().servers(id),
   add_server: (id, name, address) => play().mutate(id, (l) => { if (!String(name).trim()) throw new Error('Give the server a name of up to 64 characters'); l.push({ name: String(name).trim(), address: play().address(address), hidden: false, icon: '' }); }),
@@ -397,4 +396,4 @@ export const mockApi = Object.assign({
   set_background: (data) => { config.ui.bg_image = `data:image/png;base64,${data}`; return ok(structuredClone(config)); },
   clear_background: () => { config.ui.bg_image = ''; return ok(structuredClone(config)); },
   reset_appearance: () => { Object.assign(config.ui, UI_DEFAULTS); return ok(structuredClone(config)); },
-}, mockHorizon({ ok, fail, mockTask, instances }));
+}, mockHorizon({ ok, fail, mockTask, instances }), mockShots({ ok, play: () => play(), feel: () => feel() }));

@@ -34,3 +34,23 @@
 .lightbox-frame { display: grid; place-items: center; min-width: 0; min-height: 40vh; }
 .lightbox-img { max-width: 100%; max-height: 72vh; object-fit: contain; border-radius: var(--radius-sm); background: var(--surface-2); }
 .lb-swap { animation: swap-in var(--dur-2) var(--ease-out); }
+
+.shot-gallery { min-width: 0; }
+.shot-tools { display: flex; flex-wrap: wrap; align-items: center; gap: var(--space-3); }
+.shot-tools .input { flex: 1 1 calc(var(--space-7) * 4); min-width: 0; }
+.shot-select { padding: var(--space-2) var(--space-3); background: var(--surface-2); border: 1px solid var(--border); border-radius: var(--radius-md); }
+.shot-rows .vlist-rows { display: flex; flex-direction: column; row-gap: var(--space-3); }
+.shot-row { display: grid; gap: var(--space-3); grid-template-columns: repeat(var(--shot-columns, 3), minmax(0, 1fr)); }
+.shot-day { margin: var(--space-2) 0 0; color: var(--text-dim); font-size: var(--fs-sm); font-weight: 500; }
+.shot-tile { position: relative; min-width: 0; }
+.shot-check { position: absolute; top: var(--space-2); left: var(--space-2); opacity: 0; transition: opacity var(--dur-2) var(--ease-standard); }
+.shot-check .check-text { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); }
+.shot-tile:hover .shot-check, .shot-tile:focus-within .shot-check, .shot-tile.is-picked .shot-check { opacity: 1; }
+.lightbox-frame { overflow: hidden; touch-action: none; }
+.lightbox-frame.is-zoomed { cursor: grab; }
+.lightbox-frame.is-zoomed:active { cursor: grabbing; }
+.lightbox-frame .lightbox-img { transition: transform var(--dur-1) var(--ease-standard); }
+.lightbox-frame.is-zoomed .lightbox-img { transition: none; }
+.md { display: flex; flex-direction: column; gap: var(--space-2); overflow-wrap: anywhere; }
+.md p, .md ul, .md h4 { margin: 0; }
+.md ul { padding-left: var(--space-5); }

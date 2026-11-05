@@ -157,8 +157,6 @@ class Launcher:
 
     def launch(self, instance_id: str, confirmed: bool = False, quick: dict | None = None, safe: bool = False) -> dict:
         instance = self.instances.get(instance_id)
-        if safe and instance.get("type") == "horizon":
-            raise ValidationError("Safe mode is for Java Edition instances. Horizon does not load Java mods.")
         if self.safe is not None and not safe and not self.is_active(instance_id) and self.safe.active(instance_id):
             self.safe.restore(instance_id)   # a previous safe-mode run was cut short: put the mods back first
         if quick and instance.get("type") == "horizon":
@@ -168,18 +166,19 @@ class Launcher:
             raise NoAccount("Add a player profile on the Accounts page first")
         if instance.get("type") == "horizon":
             self.sessions.require_owner()
-            self.horizon.require_prepared(instance)
         elif account.get("needs_login"):
             from .msa import SignInExpired  # only reachable with a Microsoft account, i.e. with login switched on
             raise SignInExpired(f"The sign-in for {account['name']} has expired. Sign in again on the Accounts page.")
         health = None
-        if self.gate is not None and instance.get("type") != "horizon" and not safe:   # safe mode has no mods to check
+        if self.gate is not None and not safe:   # safe mode has no mods to check
             try:
                 health = self.gate(instance_id, confirmed)
             except LaunchBlocked:
                 raise
             except Exception:   # a broken checker must never stop someone from playing
                 log.exception("Compatibility check failed; launching anyway")
+        if instance.get("type") == "horizon":     # after the check, so a stale build reads as a finding with its fix
+            self.horizon.require_prepared(instance, plain=safe)
         session = GameSession(instance_id, self.bus,
                               lambda seconds: self.instances.record_play(instance_id, seconds))
         if self.crashes is not None:

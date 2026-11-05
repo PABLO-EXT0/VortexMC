@@ -17,7 +17,7 @@ const tile = (n) => `data:image/svg+xml;utf8,${encodeURIComponent(`<svg xmlns="h
 const state = {};   // instance id -> { backups, shots, servers }
 const of = (id) => (state[id] ??= {
   backups: [], servers: structuredClone(SERVERS), worlds: structuredClone(WORLDS),
-  shots: Array.from({ length: 30 }, (_, k) => ({ name: `2026-11-0${(k % 4) + 1}_20.${String(10 + k).padStart(2, '0')}.12.png`, taken: Date.now() / 1000 - k * 3600 * 7, size: 1_400_000 + k * 9000, width: 1920, height: 1080, url: tile(k) })),
+  shots: (new URLSearchParams(location.search).get('shots') === 'empty' ? [] : Array.from({ length: 30 }, (_, k) => k)).map((k) => ({ id: String(k).padStart(24, 'a'), thumb: false, thumb_url: '', hdr: k === 0, name: `2026-11-0${(k % 4) + 1}_20.${String(10 + k).padStart(2, '0')}.12.png`, taken: Date.now() / 1000 - k * 3600 * 7, size: 1_400_000 + k * 9000, width: 1920, height: 1080, url: tile(k) })),
 });
 
 export function mockPlay({ ok, fail, mockTask, find }) {
@@ -50,8 +50,12 @@ export function mockPlay({ ok, fail, mockTask, find }) {
       return mockTask(`Restoring ${name}`, () => {}).then((t) => ok({ kind: b.kind, name, new_instance_id: b.kind === 'instance' ? id : null, task: t.data }));
     },
     deleteBackup: (id, bid) => { of(id).backups = of(id).backups.filter((x) => x.id !== bid); return ok(true); },
-    shots: (id) => guard(id, 'screenshots') ?? ok(structuredClone(of(id).shots)),
-    deleteShot: (id, name) => { of(id).shots = of(id).shots.filter((s) => s.name !== name); return ok(true); },
+    shots: (id, limit = 0) => ok(structuredClone(limit ? of(id).shots.slice(0, limit) : of(id).shots)),
+    latestShot: (id) => ok(structuredClone(of(id).shots[0] ?? null)),
+    wallpaper: (id, shot) => { if (shot !== undefined) of(id).wallpaper = shot; return ok(structuredClone(of(id).shots.find((s) => s.id === of(id).wallpaper) ?? null)); },
+    signature: (id) => ok(String(of(id).shots.length)),
+    addShot: (id) => { const k = of(id).shots.length; of(id).shots.unshift({ ...of(id).shots[0], id: `live${k}`.padEnd(24, '0'), name: `2026-11-05_21.00.${String(k).padStart(2, '0')}.png`, taken: Date.now() / 1000 }); },
+    deleteShot: (id, shot) => { const gone = of(id).shots.find((s) => s.id === shot); of(id).shots = of(id).shots.filter((s) => s.id !== shot); return gone; },
     servers: (id) => guard(id, 'server list') ?? ok(of(id).servers.map((s, index) => ({ ...s, index }))),
     mutate: (id, fn) => {
       if (running(id)) return fail('validation', 'Stop the game first. It rewrites the server list when it exits.');

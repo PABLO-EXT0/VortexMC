@@ -19,6 +19,10 @@ def run(ctx: Ctx) -> list[dict]:
     pinned = groups([native for _, native, _ in ctx.native_mods])
     if len(pinned) > 1:
         text = "; ".join(f"{', '.join(g['mods'])} ({g['commit']})" for g in mismatch_details(pinned))
+        ranked = sorted(pinned.items(), key=lambda p: (-len(p[1]), p[0]))
+        others = sorted(m for _, ids in ranked[1:] for m in ids)
+        rows = {r["id"]: r["file"] for r in ctx.horizon_facts.get("rows", [])}
+        fixes = [{"type": "horizon_off", "label": f"Keep {ranked[0][1][0]}, turn off {len(others)} other{'s' if len(others) != 1 else ''}", "files": [rows[m] for m in others if m in rows]}] if all(m in rows for m in others) else []
         found.append(finding("horizon_native_commits", "red", "These native mods cannot build together",
-                             f"Every native mod must pin the same Horizon commit: {text}. Turn off all but one group on the Mods tab.", evidence="declared"))
+                             f"Every native mod must pin the same Horizon commit: {text}. Turn off all but one group on the Mods tab.", evidence="declared", fixes=fixes))
     return found

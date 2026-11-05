@@ -27,7 +27,11 @@ from .health_remote import Remote
 from .health_scan import ModIndex
 from .horizon import Horizon
 from .horizon_channels import HorizonChannels
+from .horizon_config import HorizonConfig
+from .horizon_mods import HorizonMods
 from .horizon_native import HorizonNative
+from .horizon_packs import HorizonPacks
+from .horizon_sets import Sets
 from .horizon_store import ModStore
 from .horizon_server import HorizonServer
 from .instance_import import InstanceImport
@@ -94,7 +98,7 @@ class GameServices:
         self.worlds = Worlds(self.instances, self.launcher.is_active)
         self.backups = Backups(ctx.paths, self.instances, self.worlds, self.launcher.is_active)
         self.removal = Removal(self.instances, self.worlds, self.backups, self.trash, self.audit, self.launcher.is_active)
-        self.screenshots = Screenshots(self.instances, self.trash)
+        self.screenshots = Screenshots(self.instances, self.trash, ctx.paths.cache_dir / "thumbs")
         self.servers = Servers(self.instances, self.launcher.is_active)
         self.home_servers = HomeServers(ctx.paths.root / "home_servers.json")
         self.quickplay = QuickPlay(self.worlds, self.servers, self.home_servers)
@@ -119,6 +123,13 @@ class GameServices:
         self.verifier = Verifier(self.instances, self.repair, self.provenance, self.audit)
         self.launcher.gate, self.launcher.crashes = self.health.gate, self.crashes
         self.safe_mode = SafeMode(self.instances, self.audit)
+        self.horizon_mods = HorizonMods(self.horizon_native, self.instances, self.audit, self.launcher.is_active)
+        self.horizon_packs = HorizonPacks(ctx.paths, self.horizon_mods, self.audit)
+        self.horizon_sets = Sets(self.horizon_native, self.launcher.is_active, self.audit)
+        self.horizon_config = HorizonConfig(self.instances, self.launcher.is_active)
+        self.horizon_native.keep_sets = self.horizon_sets.keep_builds
+        self.fixes.horizon_mods, self.fixes.trash = self.horizon_mods, self.trash
+        self.health.horizon_facts = self._horizon_facts
         self.launcher.safe, self.launcher.audit = self.safe_mode, self.audit
         self.modpacks = Modpacks(ctx.paths, self.downloader, self.instances, self.content, self.mojang, self.loaders.meta, self.launcher.is_active)
         self.modpack_updates = ModpackUpdates(self.modpacks)
@@ -127,6 +138,12 @@ class GameServices:
         self.content.applier.audit = self.modpacks.applier.audit = self.modpacks.audit = self.audit
         self.exporter = Exporter(ctx.paths, self.instances, self.content.store, self.content.clients["modrinth"], self.launcher.is_active)
 
+
+    def _horizon_facts(self, instance_id: str) -> dict:
+        native = self.horizon_native
+        instance, store = native._instance(instance_id)
+        on = self.horizon_mods._on_native(store)
+        return {"rows": self.horizon_mods.rows(instance, store), "status": native._status(store, on), "requires": self.horizon_packs.requires(store)}
 
     def maintain(self) -> None:
         """Housekeeping after start (off the UI's critical path). One failing step never skips the next: putting

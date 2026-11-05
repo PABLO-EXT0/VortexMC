@@ -1,55 +1,93 @@
 // Discover for a Horizon instance: Horizon's own registry, the only source that applies. Java mods do not run on Horizon.
+// Installing only places files. Native mods then wait for one prepare run, however many were added.
 import { api } from '../../api.js';
 import { h } from '../../components/dom.js';
 import { icon } from '../../components/icons.js';
 import { contentCard } from '../../components/contentcard.js';
-import { segmented } from '../../components/controls.js';
+import { segmented, select } from '../../components/controls.js';
 import { badge, banner } from '../../components/ui.js';
 import { emptyState } from '../../components/states.js';
 import { toast } from '../../components/toast.js';
-import { openPage } from '../../components/external.js';
 import { waitTask } from '../../components/waittask.js';
+import { installListedPack } from '../instance/horizon_pack.js';
 import { t } from '../../i18n.js';
 
 const KINDS = [['', t('horizon_native.kind_all')], ['native-mod', t('horizon_native.kind_native')], ['mod', t('horizon_native.kind_content')], ['modpack', t('horizon_native.kind_pack')], ['shader', t('horizon_native.kind_shader')]];
+const SORTS = [['downloads', t('hmods.sort_downloads')], ['newest', t('hmods.sort_newest')], ['name', t('hmods.sort_name')]];
 const DEBOUNCE_MS = 180;
+const BUILD_STATES = ['not_built', 'needs_rebuild'];
+let queue = Promise.resolve();    // one install at a time: they share the instance's mod list
 
-export function mountHorizonDiscover(host, instance) {
-  const state = { query: '', kind: '' };
-  const nightly = instance.horizon_channel !== 'native';
-  const grid = h('div', { class: 'content-grid' });
-  const busy = new Set();
-  let timer = null, seq = 0, hits = [];
-
-  async function install(hit) {
-    busy.add(hit.id); draw();
+// Installs are shared with the project page.
+export function installProject(instance, hit, done) {
+  const run = async () => {
     try {
-      const task = await api.horizon_registry_install(instance.id, hit.id);
+      if (hit.kind === 'modpack') { await installListedPack(instance, hit.id, done); return; }
+      const task = await api.horizon_registry_install(instance.id, [hit.id]);
       const end = await waitTask(task.id);
       if (end.state === 'done') toast.success(t('horizon_native.added', { id: hit.title }));
       else if (end.state === 'error') toast.error(end.error);
     } catch (e) { toast.error(e.message); }
-    busy.delete(hit.id);
-    if (host.isConnected) draw();
-  }
+    done?.();
+  };
+  queue = queue.then(run);
+  return queue;
+}
 
+export function prepareNote(instance) {
+  const el = h('div', { class: 'stack' });
+  const refresh = async () => {
+    try {
+      const view = await api.horizon_native_view(instance.id);
+      const waiting = view.mods.filter((m) => m.kind === 'native' && m.enabled).length;
+      el.replaceChildren(...(BUILD_STATES.includes(view.status.state) ? [banner({ kind: 'info', title: t('hmods.waiting_prepare', { count: waiting }), body: t('hmods.waiting_prepare_body'),
+        actions: [h('a', { class: 'btn btn-sm btn-primary', href: `#/instance?id=${encodeURIComponent(instance.id)}&tab=mods` }, icon('wrench'), t('horizon_native.prepare'))] })] : []));
+    } catch { el.replaceChildren(); }
+  };
+  return { el, refresh };
+}
+
+export function mountHorizonDiscover(host, instance) {
+  const state = { query: '', kind: '', category: '', sort: 'downloads' };
+  const nightly = instance.horizon_channel !== 'native';
+  const grid = h('div', { class: 'content-grid' });
+  const busy = new Set();
+  const note = prepareNote(instance);
+  const categoryHost = h('div', {});
+  let timer = null, seq = 0, hits = [];
+
+  async function install(hit) {
+    busy.add(hit.id); draw();
+    await installProject(instance, hit);
+    busy.delete(hit.id);
+    if (host.isConnected) { note.refresh(); load(); }
+  }
+  const actionFor = (hit) => {
+    if (nightly || hit.cannot) return null;
+    if (hit.installed) return h('span', { class: 'badge' }, hit.has_update ? t('hmods.update_available') : t('hmods.installed'));
+    return h('button', { class: 'btn btn-sm btn-primary', type: 'button', disabled: busy.has(hit.id) || null, onclick: () => install(hit) }, busy.has(hit.id) ? t('discover.installing') : t('common.install'));
+  };
   function card(hit) {
     const notes = h('div', { class: 'native-hit' },
       h('div', { class: 'row' }, hit.official ? badge(t('horizon_native.official'), 'ok') : null, badge(hit.signed ? t('horizon_native.signed') : t('horizon_native.not_signed'), hit.signed ? 'ok' : 'warn'), hit.version ? h('span', { class: 'dim' }, hit.version) : null, hit.license ? h('span', { class: 'dim' }, hit.license) : null),
-      h('p', { class: 'dim' }, hit.permission));
-    return contentCard(hit, { actions: [notes,
-      nightly ? null : h('button', { class: 'btn btn-sm btn-primary', type: 'button', disabled: busy.has(hit.id) || null, onclick: () => install(hit) }, busy.has(hit.id) ? t('discover.installing') : t('common.install')),
-      h('button', { class: 'btn btn-sm btn-ghost', type: 'button', onclick: () => openPage(hit.page) }, t('discover.view_online'))] });
+      h('p', { class: 'dim' }, hit.cannot || hit.permission));
+    return contentCard(hit, { actions: [notes, actionFor(hit),
+      h('a', { class: 'btn btn-sm btn-ghost', href: `#/horizon-project?instance=${encodeURIComponent(instance.id)}&id=${encodeURIComponent(hit.id)}` }, t('hmods.details'))] });
   }
   const draw = () => grid.replaceChildren(...hits.map(card));
+  const drawCategories = (list) => {
+    if (!list.includes(state.category)) state.category = '';
+    categoryHost.replaceChildren(select({ name: 'hz-category', label: t('hmods.category'), value: state.category, options: [['', t('hmods.all_categories')], ...list.map((c) => [c, c])], onChange: (v) => { state.category = v; load(); } }));
+  };
 
   async function load() {
     const mine = ++seq;
     grid.classList.add('is-stale');
     try {
-      const res = await api.horizon_registry_search(state.query, state.kind);
+      const res = await api.horizon_registry_search(instance.id, state.query, state.kind, state.category, state.sort);
       if (mine !== seq) return;
       hits = res.hits;
+      drawCategories(res.categories);
       grid.classList.remove('is-stale');
       if (hits.length) draw();
       else grid.replaceChildren(emptyState({ iconName: 'search', title: t('discover.nothing_found'), body: t('horizon_native.registry_nothing') }));
@@ -65,10 +103,13 @@ export function mountHorizonDiscover(host, instance) {
   host.append(
     h('div', { class: 'row between' }, h('span', { class: 'dim' }, t('horizon_native.registry_intro', { name: instance.name })),
       h('a', { class: 'btn btn-sm', href: `#/instance?id=${encodeURIComponent(instance.id)}&tab=mods` }, icon('arrow-left'), t('horizon_native.back_to_mods'))),
-    nightly ? banner({ kind: 'info', title: t('channel.mods_off_title'), body: t('channel.registry_off') }) : null,
+    ...(nightly ? [banner({ kind: 'info', title: t('channel.mods_off_title'), body: t('channel.registry_off') })] : []),
+    note.el,
     h('section', { class: 'card discover-bar' }, search,
-      segmented({ name: 'hz-kind', label: t('discover_filters.content_type'), options: KINDS, value: '', onChange: (v) => { state.kind = v; load(); } })),
+      segmented({ name: 'hz-kind', label: t('discover_filters.content_type'), options: KINDS, value: '', onChange: (v) => { state.kind = v; load(); } }),
+      h('div', { class: 'hz-filters' }, categoryHost, select({ name: 'hz-sort', label: t('hmods.sort'), value: 'downloads', options: SORTS, onChange: (v) => { state.sort = v; load(); } }))),
     grid);
   load();
+  if (!nightly) note.refresh();
   return () => { seq += 1; clearTimeout(timer); };
 }

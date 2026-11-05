@@ -73,7 +73,7 @@ def test_nightly_refuses_mods_everywhere(hz):
     assert code(hz.api.horizon_native_add_dropped(iid, "z.hnmod", base64.b64encode(raw).decode())) == "channel_mismatch"
     assert code(hz.api.horizon_native_review(iid)) == "channel_mismatch"
     assert code(hz.api.horizon_native_build(iid, "x")) == "channel_mismatch"
-    assert code(hz.api.horizon_registry_install(iid, "zoom")) == "channel_mismatch"
+    assert code(hz.api.horizon_registry_install(iid, ["zoom"])) == "channel_mismatch"
     assert code(hz.api.horizon_native_add_file(iid)) == "channel_mismatch"
     assert code(hz.api.horizon_native_add_folder(iid)) == "channel_mismatch"
 

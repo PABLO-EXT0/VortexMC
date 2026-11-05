@@ -11,7 +11,7 @@ import { formatBytes } from './format.js';
 import { t } from '../i18n.js';
 
 const SHOWN = 8;
-const SOURCE = { modrinth: t('common.modrinth'), curseforge: t('common.curseforge'), file: t('packreview.a_file_on_this_computer') };
+const SOURCE = { modrinth: t('common.modrinth'), curseforge: t('common.curseforge'), file: t('packreview.a_file_on_this_computer'), horizon: t('common.horizon') };
 
 const kv = (rows) => h('dl', { class: 'kv' }, rows.filter(Boolean).flatMap(([k, v]) => [h('dt', {}, k), h('dd', {}, v)]));
 const more = (list, n) => (list.length > n ? h('li', { class: 'dim' }, t('common.and_value1_more', { value1: list.length - n })) : null);
@@ -58,7 +58,7 @@ export function reviewDialog(r) {
       answer = { name: st.name.trim(), optional: [...st.optional], accept_skipped: r.skipped.length > 0, accept_programs: r.program_count > 0, use_args: st.useArgs, mc_version: st.version.trim() };
       dlg.close();
     } }, inst ? t('packreview.import') : t('common.install'));
-    const sync = () => { go.disabled = !(st.name.trim() && st.skipped && st.programs && (!r.needs_version || st.version.trim())); };
+    const sync = () => { go.disabled = !((r.fixed_name || st.name.trim()) && st.skipped && st.programs && (!r.needs_version || st.version.trim())); };
     const optional = r.optional.length ? h('div', { class: 'stack' }, h('h3', {}, t('packreview.optional_files')), h('p', { class: 'dim' }, t('packreview.the_pack_marks_these_as_optional')),
       ...r.optional.slice(0, 60).map((o) => checkbox({ name: `opt-${o.path}`, label: o.size ? `${o.title} (${formatBytes(o.size)})` : o.title, checked: false,
         onChange: (on) => { on ? st.optional.add(o.path) : st.optional.delete(o.path); } }))) : null;
@@ -75,7 +75,7 @@ export function reviewDialog(r) {
       r.server_only ? h('p', { class: 'dim' }, t('packreview.server_only', { count: r.server_only })) : null,
       skippedBlock(r.skipped), programsBlock(r, what), h('h3', {}, t('packreview.launch_arguments')), argsBlock(r, st), optional,
       versionInput ? formField({ label: t('common.minecraft_version'), control: versionInput, id: 'pack-version', hint: t('packreview.the_file_does_not_say_which') }) : null,
-      formField({ label: t('common.instance_name'), control: nameInput, id: 'pack-name' }),
+      r.fixed_name ? null : formField({ label: t('common.instance_name'), control: nameInput, id: 'pack-name' }),
       r.skipped.length ? checkbox({ name: 'ok-skipped', label: t('packreview.install_without', { count: r.skipped.length }), checked: false, onChange: (on) => { st.skipped = on; sync(); } }) : null,
       r.program_count ? checkbox({ name: 'ok-programs', label: t('packreview.i_trust_this_what_and_want', { what }), checked: false, onChange: (on) => { st.programs = on; sync(); } }) : null);
     const dlg = openDialog({ title: `${inst ? t('packreview.import') : t('common.install')} ${r.name}`, body, wide: true, actions: [
