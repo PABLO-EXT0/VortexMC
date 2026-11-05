@@ -92,7 +92,7 @@ class Mods:
                  "prov": marks.get(m["path"]),
                  "problems": found.get(m["path"], []), "level": found[m["path"]][0]["severity"] if found.get(m["path"]) else ""}
                 for m in mods]
-        return {"mods": rows, "history": self.snaps.list(instance_id)[:10],
+        return {"mods": rows, "history": [c for c in self.snaps.list(instance_id) if not c["scope"]][:10],
                 "loader": instance.get("loader", ""), "mc_version": instance["mc_version"]}
 
     # --- changes ---

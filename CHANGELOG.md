@@ -7,6 +7,8 @@ All notable changes are listed here. Versions follow [Semantic Versioning](https
 First public release candidate.
 
 ### Added
+- Import from other launchers: the official launcher, Prism, MultiMC and PolyMC, or any game folder, with a review, copy or move, and an optional Modrinth lookup so mods can update.
+- Packs page: resource packs with order, format warnings and updates; shader packs with the active pack, presets and one-click Iris; drag-and-drop install; Horizon resource packs and `.hshader`.
 - Horizon: Screenshots tab with live updates, viewer actions and zip export; registry browser with project pages; updates with rollback; mod sets; Safe mode; `.hpack` review and export; mod config editing; Horizon health rules.
 - Instances with Vanilla, Fabric, Quilt, Forge and NeoForge; Java manager; Horizon support.
 - Discover (Modrinth and CurseForge), mod manager, modpack install, update and export.

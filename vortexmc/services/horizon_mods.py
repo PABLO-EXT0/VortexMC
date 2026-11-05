@@ -27,6 +27,7 @@ class HorizonMods:
         self.native, self.instances, self.audit, self.is_active = native, instances, audit, is_active
         self.registry = native.registry
         self.browser, self.history = Browser(self.registry), History(instances)
+        self.resource_packs = None   # set by GameServices: registry resource packs go through the Packs page's installer
 
     # --- reading ---
     def _game(self, instance: dict) -> str:
@@ -118,6 +119,8 @@ class HorizonMods:
             raise ValidationError("Modpacks open their review first")
         if version is None or blocked(project, version):
             raise VortexError(blocked(project, version) if version else "This project has no version for this game")
+        if project.get("kind") == "resourcepack":
+            return self.resource_packs.install(instance, project, version, task)
         path = self.registry._fetch(project, version, task, (0.0, 1.0))
         info = self.registry.verify(path, project, version)
         store.add(path, {"source": "registry", "project": project_id, "version": info.version, "key": project.get("key") or ""})
@@ -182,13 +185,13 @@ class HorizonMods:
         self.audit.record("horizon_mod_rollback", instance=instance_id, change=change_id[:40])
         return {"label": label}
 
-    def remove(self, instance_id: str, relative: str, trash) -> dict:
+    def remove(self, instance_id: str, relative: str, trash, kind: str = "mod", extra: dict | None = None) -> dict:
         store = self.native.store(instance_id)
         path = store.path_of(relative)
         row = next((r for r in store.rows() if r["file"] == relative), None)
         if self.is_active(instance_id):
             raise ValidationError("Stop the game before removing mods")
-        item = trash.put(kind="mod", source=path, label=path.name, instance_id=instance_id)
+        item = trash.put(kind=kind, source=path, label=path.name, instance_id=instance_id, extra=extra)
         store.forget(relative, path, row["id"] if row else "")
         self.audit.record("horizon_mod_removed", instance=instance_id, mod=(row or {}).get("id") or path.stem)
         return item

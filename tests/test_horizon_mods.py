@@ -69,7 +69,7 @@ def test_traversal_in_a_file_name_is_refused(hz):
 
 def test_a_project_with_code_is_shown_but_not_offered():
     assert blocked({"kind": "mod"}, {"capabilities": ["game-read", "chat"]})
-    assert not blocked({"kind": "mod"}, {"capabilities": ["registries"]}) and blocked({"kind": "resourcepack"}, {})
+    assert not blocked({"kind": "mod"}, {"capabilities": ["registries"]}) and blocked({"kind": "datapack"}, {})
 
 
 def test_filters_and_sort(hz):

@@ -71,6 +71,7 @@ export default async function mount(host, { query }) {
       h('div', { class: 'row' }, playButton(instance),
         h('button', { class: 'btn', type: 'button', onclick: () => api.open_instance_folder(instance.id).catch((e) => toast.error(e.message)) }, icon('folder'), t('instance.open_folder')),
         h('a', { class: 'btn', href: `#/discover?instance=${encodeURIComponent(instance.id)}` }, icon('compass'), t('instance.add_content')),
+        h('a', { class: 'btn', href: `#/packs?id=${encodeURIComponent(instance.id)}`, dataset: { key: 'open-packs' } }, icon('image'), t('packs.packs')),
         h('button', { class: 'btn btn-ghost', type: 'button', onclick: remove }, icon('trash-2'), t('common.delete')))), instance);
   let settings = settingsCard(instance, onSaved);
   let loader = isHorizon ? null : loaderCard(instance, onLoader);

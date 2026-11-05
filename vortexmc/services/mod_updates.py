@@ -25,7 +25,8 @@ class ModUpdates:
         pid = entry.get("project_id")
         if client is None or not pid:
             return None
-        loaders = loaders_for("mod", instance.get("loader", ""))
+        kind = entry.get("kind", "mod")
+        loaders = loaders_for(kind, instance.get("loader", ""))
         versions = client.versions(pid, instance["mc_version"], loaders)
         best = pick_best(versions, instance["mc_version"], loaders)
         if not best or best["id"] == entry.get("version_id"):
@@ -33,15 +34,15 @@ class ModUpdates:
         mine = next((v for v in versions if v["id"] == entry.get("version_id")), None)
         if mine and (mine.get("date") or "") >= (best.get("date") or ""):
             return None  # what is installed is as new (or newer, e.g. a chosen beta)
-        return {"path": path, "title": entry.get("title") or path, "source": entry["source"], "project_id": pid,
+        return {"path": path, "kind": kind, "title": entry.get("title") or path, "source": entry["source"], "project_id": pid,
                 "version_id": best["id"], "version": best["number"] or best["name"], "current": entry.get("version", ""),
                 "channel": best["channel"], "downloadable": best["downloadable"]}
 
-    def check(self, instance_id: str) -> dict:
+    def check(self, instance_id: str, kinds: tuple[str, ...] = ("mod",)) -> dict:
         instance = self.mods._instance(instance_id)
         game = self.mods.instances.game_dir(instance_id)
         tracked = [(p, e) for p, e in self.mods.store.read(instance_id).items()
-                   if e.get("kind") == "mod" and on_disk(game, p)]
+                   if e.get("kind") in kinds and on_disk(game, p)]
 
         def one(item: tuple[str, dict]) -> tuple[str, Any]:
             try:

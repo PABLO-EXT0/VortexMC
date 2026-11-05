@@ -16,8 +16,8 @@ export function loadImage(base64) {
 const fetchSkin = (account) => api.get_account_skin(account.id).then((s) => (s?.data ? loadImage(s.data) : null), () => null);
 
 export function playerHead(account, size = 32) {
-  const canvas = h('canvas', { class: 'player-head', width: 8, height: 8, style: `width:${size}px;height:${size}px`, 'aria-hidden': 'true' });
-  const tile = h('span', { class: 'player-head player-head-tile', style: `width:${size}px;height:${size}px`, 'aria-hidden': 'true' }, account.name.slice(0, 1).toUpperCase());
+  const canvas = h('canvas', { class: 'player-head', width: 8, height: 8, style: { width: `${size}px`, height: `${size}px` }, 'aria-hidden': 'true' });
+  const tile = h('span', { class: 'player-head player-head-tile', style: { width: `${size}px`, height: `${size}px` }, 'aria-hidden': 'true' }, account.name.slice(0, 1).toUpperCase());
   if (!account.skin_url) return tile;
   if (!heads.has(account.skin_url)) heads.set(account.skin_url, fetchSkin(account));
   const box = h('span', { class: 'player-head-box' }, tile);

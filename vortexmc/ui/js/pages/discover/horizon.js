@@ -12,7 +12,7 @@ import { waitTask } from '../../components/waittask.js';
 import { installListedPack } from '../instance/horizon_pack.js';
 import { t } from '../../i18n.js';
 
-const KINDS = [['', t('horizon_native.kind_all')], ['native-mod', t('horizon_native.kind_native')], ['mod', t('horizon_native.kind_content')], ['modpack', t('horizon_native.kind_pack')], ['shader', t('horizon_native.kind_shader')]];
+const KINDS = [['', t('horizon_native.kind_all')], ['native-mod', t('horizon_native.kind_native')], ['mod', t('horizon_native.kind_content')], ['modpack', t('horizon_native.kind_pack')], ['shader', t('horizon_native.kind_shader')], ['resourcepack', t('packs.resource_packs')]];
 const SORTS = [['downloads', t('hmods.sort_downloads')], ['newest', t('hmods.sort_newest')], ['name', t('hmods.sort_name')]];
 const DEBOUNCE_MS = 180;
 const BUILD_STATES = ['not_built', 'needs_rebuild'];
@@ -47,8 +47,8 @@ export function prepareNote(instance) {
   return { el, refresh };
 }
 
-export function mountHorizonDiscover(host, instance) {
-  const state = { query: '', kind: '', category: '', sort: 'downloads' };
+export function mountHorizonDiscover(host, instance, kind = '') {
+  const state = { query: '', kind: KINDS.some(([k]) => k === kind) ? kind : '', category: '', sort: 'downloads' };
   const nightly = instance.horizon_channel !== 'native';
   const grid = h('div', { class: 'content-grid' });
   const busy = new Set();
@@ -106,7 +106,7 @@ export function mountHorizonDiscover(host, instance) {
     ...(nightly ? [banner({ kind: 'info', title: t('channel.mods_off_title'), body: t('channel.registry_off') })] : []),
     note.el,
     h('section', { class: 'card discover-bar' }, search,
-      segmented({ name: 'hz-kind', label: t('discover_filters.content_type'), options: KINDS, value: '', onChange: (v) => { state.kind = v; load(); } }),
+      segmented({ name: 'hz-kind', label: t('discover_filters.content_type'), options: KINDS, value: state.kind, onChange: (v) => { state.kind = v; load(); } }),
       h('div', { class: 'hz-filters' }, categoryHost, select({ name: 'hz-sort', label: t('hmods.sort'), value: 'downloads', options: SORTS, onChange: (v) => { state.sort = v; load(); } }))),
     grid);
   load();

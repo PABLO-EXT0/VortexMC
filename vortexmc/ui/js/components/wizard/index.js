@@ -1,4 +1,4 @@
-// First-run setup: a modal walk through welcome, look, data folder, profile and first instance.
+// First-run setup: a modal walk through welcome, look, data folder, profile, import and first instance.
 // The step is saved after every move, so closing the app mid-way resumes where it stopped. Skipping or finishing saves
 // "done" and the setup never opens by itself again (Settings > Setup runs it again). Steps are small modules that fill the
 // body and describe their footer through the context they receive.
@@ -12,11 +12,12 @@ import { welcomeStep } from './welcome.js';
 import { lookStep } from './look.js';
 import { folderStep } from './folder.js';
 import { profileStep } from './profile.js';
+import { importStep } from './importstep.js';
 import { instanceStep } from './instance.js';
 import { doneStep } from './done.js';
 import { t } from '../../i18n.js';
 
-const STEPS = { welcome: welcomeStep, look: lookStep, folder: folderStep, profile: profileStep, instance: instanceStep, done: doneStep };
+const STEPS = { welcome: welcomeStep, look: lookStep, folder: folderStep, profile: profileStep, import: importStep, instance: instanceStep, done: doneStep };
 const fail = (e) => toast.error(e.message || String(e));
 
 export function openWizard(onboarding, { onFinished } = {}) {

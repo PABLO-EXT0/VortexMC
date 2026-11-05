@@ -1,0 +1,17 @@
+/* Packs page (resource and shader packs). Rows build on the mod manager's (mods.css). */
+.pack-card.is-drop, #packs-panel.is-drop .pack-card { outline: var(--focus-width) dashed var(--accent-text); outline-offset: calc(-1 * var(--focus-width)); }
+.pack-section { margin: 0; font-size: var(--fs-sm); font-weight: 600; }
+.pack-hint { margin: 0; font-size: var(--fs-xs); }
+.pack-thumb { display: inline-flex; align-items: center; justify-content: center; flex: none; width: var(--space-6); height: var(--space-6); border-radius: var(--radius-sm); overflow: hidden; background: var(--surface-2); color: var(--text-dim); }
+.pack-thumb img { width: 100%; height: 100%; object-fit: cover; image-rendering: pixelated; }
+.pack-row .pack-desc { font-size: var(--fs-xs); }
+.pack-row[draggable="true"] { cursor: grab; }
+.pack-row.drop-target { box-shadow: inset 0 2px 0 var(--accent-text); }
+.pack-row.is-active { box-shadow: inset 2px 0 0 var(--accent-text); }
+.pack-row .tab-grip { flex: none; }
+.pack-row { flex-wrap: wrap; }
+.pack-row .mod-badges { flex: 1 0 100%; justify-content: flex-start; }
+.pack-save { display: flex; flex-wrap: wrap; align-items: flex-start; gap: var(--space-3); }
+.pack-save .field { flex: 1 1 0; min-width: 0; margin: 0; }
+.pack-save > .btn { margin-top: var(--space-5); }
+.pack-card .pack-list, .pack-card ul.pack-list { flex: none; list-style: none; margin: 0; padding: 0; max-height: none; overflow: visible; }

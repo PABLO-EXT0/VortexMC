@@ -53,7 +53,7 @@ def _hex(x: Any) -> str:
 # Tokens a theme may override. Each key maps to the CSS variable --<key> (see preboot.js).
 COLOR_KEYS = ("bg", "surface", "surface-2", "surface-hover", "border", "text", "text-dim",
               "danger", "success", "warning")
-ONBOARDING_STEPS = ("welcome", "look", "folder", "profile", "instance", "done")
+ONBOARDING_STEPS = ("welcome", "look", "folder", "profile", "import", "instance", "done")
 THEMES = ("dark", "light", "amoled", "glass-dark", "glass-light", "high-contrast")
 NO_POSITION = -32768  # window x/y before the window has ever been moved
 FONTS = ("system", "native", "humanist", "geometric", "rounded", "serif", "mono")

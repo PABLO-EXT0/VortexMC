@@ -8,8 +8,9 @@ import { mockHorizon } from './mock_horizon.js';
 import { mockShots } from './mock_shots.js';
 import { mockPlay } from './mock_play.js';
 import { mockApp } from './mock_app.js';
-import { mockSecurity, mockRisks } from './mock_security.js';
+import { mockSecurity, mockRisks } from './mock_security.js'; import { mockImport } from './mock_import.js';
 import { mockFeel } from './mock_feel.js';
+import { mockPacks } from './mock_packs.js';
 import { mockHome } from './mock_home.js';
 import { mockHero, mockLocalSkins, seedData } from './mock_hero.js';
 import { mockCategories, mockInstalled, mockPlan, mockRecord, mockSearch, mockVersions, mockWorlds } from './mock_content.js';
@@ -396,4 +397,4 @@ export const mockApi = Object.assign({
   set_background: (data) => { config.ui.bg_image = `data:image/png;base64,${data}`; return ok(structuredClone(config)); },
   clear_background: () => { config.ui.bg_image = ''; return ok(structuredClone(config)); },
   reset_appearance: () => { Object.assign(config.ui, UI_DEFAULTS); return ok(structuredClone(config)); },
-}, mockHorizon({ ok, fail, mockTask, instances }), mockShots({ ok, play: () => play(), feel: () => feel() }));
+}, mockHorizon({ ok, fail, mockTask, instances }), mockShots({ ok, play: () => play(), feel: () => feel() }), mockPacks({ ok, fail, mockTask, find: findInstance }), mockImport({ ok, fail, mockTask, create: (o) => mockApi.create_instance(o) }));

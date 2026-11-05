@@ -30,6 +30,7 @@ class Change:
         self.dir = snaps.root(instance_id) / self.id
         self.restore: list[dict] = []
         self.added: list[str] = []   # files this change created; `commit` adds them to what it was given
+        self.scope = ""              # "packs": listed on the Packs page, not in the mod manager
 
     def save(self, path: str) -> None:
         """Copy the file at `path` (turned on or off) and its entry, if it exists."""
@@ -51,7 +52,7 @@ class Change:
         if not self.restore and not added:
             return
         write_json(self.dir / "manifest.json", {"id": self.id, "label": self.label, "time": time.time(),
-                                                "restore": self.restore, "added": added})
+                                                "restore": self.restore, "added": added, "scope": self.scope})
         self.snaps.prune(self.instance_id)
 
     def discard(self) -> None:
@@ -75,7 +76,7 @@ class Snapshots:
             m = read_json(d / "manifest.json")
             if isinstance(m, dict) and m.get("id") == d.name:
                 out.append({"id": m["id"], "label": str(m.get("label", "")), "time": m.get("time", 0),
-                            "files": len(m.get("restore", [])) + len(m.get("added", []))})
+                            "files": len(m.get("restore", [])) + len(m.get("added", [])), "scope": str(m.get("scope", ""))})
         return out
 
     def prune(self, instance_id: str) -> None:

@@ -30,7 +30,7 @@ PROJECT_URL = "https://github.com/horizon-rust/horizon-mods"
 TTL = 600.0
 MAX_INDEX = 16 * 1024 ** 2
 MAX_DOWNLOAD = 64 * 1024 ** 2
-KIND_EXT = {"mod": ".hmod", "native-mod": ".hnmod", "modpack": ".hpack", "shader": ".hshader"}
+KIND_EXT = {"mod": ".hmod", "native-mod": ".hnmod", "modpack": ".hpack", "shader": ".hshader", "resourcepack": ".zip"}
 ASSET = r"[A-Za-z0-9._+-]+"
 URLS = (re.compile(rf"^https://github\.com/horizon-rust/horizon-mods/releases/download/{ASSET}/{ASSET}\Z"),
         re.compile(rf"^https://github\.com/{ASSET}/{ASSET}/releases/download/{ASSET}/{ASSET}\Z"))
@@ -40,7 +40,8 @@ NATIVE_API = re.compile(r"^native-1/([0-9a-f]{40})/([0-9a-f]{40})\Z")
 PERMISSION = {"native-mod": "Compiled into the game. It runs with your account's full access to this computer.",
               "mod": "May add blocks, items, mob effects and entity types to your worlds.",
               "modpack": "Installs the registry mods it lists into this instance.",
-              "shader": "Changes how the game draws. Shader packs run on your graphics card."}
+              "shader": "Changes how the game draws. Shader packs run on your graphics card.",
+              "resourcepack": "Changes textures and sounds. Resource packs hold only data."}
 
 
 class Registry:
@@ -178,13 +179,17 @@ class Registry:
         self.dl.run([Item(url, path, size=size, sha256=sha256)], task, label=self._text(project.get("name"), 80) or name, span=span, thorough=True)
         return path
 
-    def verify(self, path: Path, project: dict, version: dict) -> Info:
-        """check_file's list from mod-index.md, on the bytes that are about to be installed."""
+    def verify_download(self, path: Path, project: dict, version: dict) -> None:
+        """Size, SHA-256 and, when the project has a key, its signature."""
         spec = version["file"]
         if path.stat().st_size != spec.get("size") or hash_file(path, "sha256") != spec.get("sha256"):
             raise BadSignature("The download does not match the registry's checksum")
         if project.get("key"):
             check(path.read_bytes(), spec.get("signature"), read_key(project["key"]))
+
+    def verify(self, path: Path, project: dict, version: dict) -> Info:
+        """check_file's list from mod-index.md, on the bytes that are about to be installed."""
+        self.verify_download(path, project, version)
         info = read_file(path)
         if info.id != project["id"] or info.version != version.get("version"):
             raise BadBundle("The file says it is a different mod than the registry lists")

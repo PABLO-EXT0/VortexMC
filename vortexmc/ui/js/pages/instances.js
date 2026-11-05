@@ -4,7 +4,7 @@ import { h } from '../components/dom.js';
 import { icon } from '../components/icons.js';
 import { emptyState, noticeCard } from '../components/states.js';
 import { STATE_LABEL, gameState, instanceLabel, playButton } from '../components/play.js';
-import { importFromFile, importInstanceZip, newInstanceDialog } from './instances/lazy.js';
+import { importFromFile, importInstanceZip, importWizard, newInstanceDialog } from './instances/lazy.js';
 import { swapContent } from '../motion.js';
 import { formatNumber } from '../components/format.js';
 import { healthBadge, loadSummaries } from '../components/health.js';
@@ -58,7 +58,8 @@ export default async function mount(host) {
   const create = h('button', { class: 'btn btn-primary', type: 'button', onclick: () => newInstanceDialog() }, icon('plus'), t('common.new_instance'));
   const importPack = h('button', { class: 'btn', type: 'button', onclick: () => importFromFile() }, icon('package'), t('instances.import_modpack'));
   const importZip = h('button', { class: 'btn', type: 'button', onclick: () => importInstanceZip() }, icon('upload'), t('instances.import_instance_zip'));
-  const actions = h('div', { class: 'row' }, importZip, importPack, create);
+  const importOther = h('button', { class: 'btn', type: 'button', onclick: async () => { const made = await importWizard(); if (made) location.hash = `#/instance?id=${encodeURIComponent(made.id)}`; } }, icon('folder-open'), t('instances.import_from_launcher'));
+  const actions = h('div', { class: 'row' }, importOther, importZip, importPack, create);
   if (!instances.length) {
     host.append(emptyState({ iconName: 'box', title: t('instances.no_instances_yet'), body: t('instances.create_one_pick_a_minecraft_version'), action: actions }));
   } else {

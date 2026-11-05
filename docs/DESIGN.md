@@ -58,6 +58,12 @@ Gallery: `#/design?tab=motion` has each pattern with replay buttons.
 - Targets at least `--target-min` (24px); focus ring `--focus-width`. Tooltips stay `display: none` until shown, `tooltip()` keeps them on screen.
 - High contrast is a theme (`themes/high-contrast.css`): white on black, `--border` is white, 3px ring, no shadows. OS reduced transparency sets `data-transparency=reduced` in preboot.
 
+## Packs (M7a)
+Rows are `.list-row.mod-row.pack-row`: first line controls and text, second line badges. A list you can reorder needs three ways in: drag, up and down buttons, Alt+arrows; say the new place with `announce`, and keep focus on the moved row.
+
+## Import wizard (M17a)
+`importWizard()` (`pages/instances/importwizard.js`) is one dialog with steps; the review step is `reviewForm()` from `components/packreview.js`, the same review modpacks and zips use, with `extra` for what only that flow has. Rows are `.import-row` in a `.list`.
+
 ## Icons and fonts
 `icon(name, size?)` from `components/icons.js`; names are Lucide names; sizes 16, 20 (default), 24; the stroke is 1.5px on screen at each size. To add an icon: add its name to `tools/icons.txt`, run `python tools/build_icons.py <lucide-static/icons>`, commit the sprite. A test fails if the UI names an icon that is not in the sprite. No emoji or symbol glyphs anywhere.
 Fonts: Inter ships with the app (default setting `system` = Inter; `native` = OS UI font). Licenses are in `THIRD_PARTY_LICENSES/`.

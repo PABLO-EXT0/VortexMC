@@ -1,7 +1,7 @@
 // Mock first-run setup, data folder and notifications for UI work (?mock=1).
 // Mock only: &firstrun=1 starts with the setup open (&step=folder resumes there)  &notifications=seed  &datafolder=pending|locked
 const q = new URLSearchParams(location.search);
-const STEPS = ['welcome', 'look', 'folder', 'profile', 'instance', 'done'];
+const STEPS = ['welcome', 'look', 'folder', 'profile', 'import', 'instance', 'done'];
 const ago = (s) => Date.now() / 1000 - s;
 
 const SEED = [

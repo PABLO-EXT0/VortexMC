@@ -33,6 +33,7 @@ export function actionItems({ showShortcuts }) {
   const ui = store.get().config.ui;
   const light = DARK.has(ui.theme);
   return [
+    { id: 'act:import', group: t('palette_items.actions'), label: t('instances.import_from_launcher'), icon: 'folder-open', keywords: t('palette_items.import_keywords'), run: () => import('../pages/instances/importwizard.js').then((m) => m.importWizard()) },
     { id: 'act:new', group: t('palette_items.actions'), label: t('common.new_instance'), icon: 'plus', keywords: t('palette_items.create_add'), run: () => import('../pages/instances/new.js').then((m) => m.newInstanceDialog()) },
     { id: 'act:security', group: t('palette_items.actions'), label: t('palette_items.open_security_privacy'), icon: 'shield-check', keywords: t('palette_items.safe_privacy_audit_diagnostics_tokens_caches'), run: () => { location.hash = '#/security'; } },
     { id: 'act:trash', group: t('palette_items.actions'), label: t('palette_items.open_the_trash'), icon: 'trash-2', keywords: t('palette_items.restore_deleted_recover_undo'), run: () => { location.hash = '#/trash'; } },

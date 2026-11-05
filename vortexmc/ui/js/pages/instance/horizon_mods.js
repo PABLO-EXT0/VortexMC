@@ -17,7 +17,7 @@ import { configCard } from './horizon_config.js';
 const SECTIONS = [['content', 'horizon_native.kind_content'], ['native', 'horizon_native.kind_native'], ['pack', 'horizon_native.kind_pack'], ['shader', 'horizon_native.kind_shader']];
 const MOD_FILE = /\.(hmod|hnmod|hpack|hshader)$/i;
 
-function readBase64(file) {
+export function readBase64(file) {
   return new Promise((resolve, reject) => {
     const reader = new FileReader();
     reader.onload = () => resolve(String(reader.result).split(',')[1] ?? '');

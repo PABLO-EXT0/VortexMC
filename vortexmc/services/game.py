@@ -34,6 +34,7 @@ from .horizon_packs import HorizonPacks
 from .horizon_sets import Sets
 from .horizon_store import ModStore
 from .horizon_server import HorizonServer
+from .importers import Importers
 from .instance_import import InstanceImport
 from .instances import Instances
 from .java import JavaManager
@@ -45,6 +46,14 @@ from .modpack_update import ModpackUpdates
 from .modpacks import Modpacks
 from .mods import Mods
 from .mojang import Mojang
+from .pack_engines import Engines
+from .pack_formats import PackFormats
+from .pack_horizon import HorizonResourcePacks
+from .pack_install import PackInstall
+from .pack_presets import ShaderPresets
+from .pack_scan import PackScan
+from .pack_updates import PackUpdates
+from .packs import Packs
 from .perf import Perf
 from .prefetch import Prefetcher
 from .removal import Removal
@@ -123,8 +132,19 @@ class GameServices:
         self.verifier = Verifier(self.instances, self.repair, self.provenance, self.audit)
         self.launcher.gate, self.launcher.crashes = self.health.gate, self.crashes
         self.safe_mode = SafeMode(self.instances, self.audit)
+        self.pack_formats = PackFormats(self.mojang.client_jar)
+        self.pack_scan = PackScan(self.instances, self.content.store, self.pack_formats)
+        self.pack_scan.provenance = self.provenance
+        self.pack_engines = Engines(self.instances, self.mods, self.content.clients)
+        self.packs = Packs(self.pack_scan, self.pack_engines, ShaderPresets(self.pack_engines), self.content.store, self.content.snapshots,
+                           self.trash, self.pack_formats, self.audit, self.launcher.is_active, self.instances)
+        self.pack_install = PackInstall(self.instances, self.audit, self.launcher.is_active)
         self.horizon_mods = HorizonMods(self.horizon_native, self.instances, self.audit, self.launcher.is_active)
         self.horizon_packs = HorizonPacks(ctx.paths, self.horizon_mods, self.audit)
+        self.pack_scan.registry = self.horizon_mods.registry
+        self.pack_scan.horizon_rows = lambda instance: self.horizon_mods.rows(instance, self.horizon_native.store(instance["id"]))
+        self.horizon_mods.resource_packs = HorizonResourcePacks(self.horizon_mods.registry, self.instances, self.content.snapshots, self.packs, self.audit)
+        self.pack_updates = PackUpdates(self.content, self.mod_updates, self.packs, self.horizon_mods.resource_packs)
         self.horizon_sets = Sets(self.horizon_native, self.launcher.is_active, self.audit)
         self.horizon_config = HorizonConfig(self.instances, self.launcher.is_active)
         self.horizon_native.keep_sets = self.horizon_sets.keep_builds
@@ -135,6 +155,8 @@ class GameServices:
         self.modpack_updates = ModpackUpdates(self.modpacks)
         self.instance_import = InstanceImport(ctx.paths, self.instances, self.mojang, self.modpacks.files)
         self.instance_import.audit = self.audit
+        self.importers = Importers(ctx.paths, self.instances, self.mojang, self.content.store, self.content.clients["modrinth"])
+        self.importers.audit = self.audit
         self.content.applier.audit = self.modpacks.applier.audit = self.modpacks.audit = self.audit
         self.exporter = Exporter(ctx.paths, self.instances, self.content.store, self.content.clients["modrinth"], self.launcher.is_active)
 

@@ -25,6 +25,7 @@ from ..core.errors import FileSystemError, ValidationError
 from ..core.paths import Paths
 from ..core.security import check_zip, extract_member, is_executable_name, read_member, risky_jvm_args, safe_join
 from ..core.tasks import Task
+from .import_formats import map_mmc, parse_cfg
 from .instances import MEMORY_RANGE, Instances, split_args
 from .loader_meta import LOADERS
 from .modpack_files import PackFiles
@@ -37,20 +38,7 @@ MAX_FILES, MAX_TOTAL, MAX_MEMBER = 50_000, 6 * 1024 ** 3, 1024 ** 3
 META_LIMIT = 256 * 1024
 ROOTS = ("minecraft", ".minecraft")
 GAME_MARKERS = ("mods", "saves", "config", "options.txt", "resourcepacks", "shaderpacks", "servers.dat")
-MMC_LOADERS = {"net.fabricmc.fabric-loader": "fabric", "org.quiltmc.quilt-loader": "quilt", "net.minecraftforge": "forge",
-               "net.neoforged": "neoforge"}
-COMMAND_KEYS = ("PreLaunchCommand", "WrapperCommand", "PostExitCommand")
 MAX_SHOWN = 20
-
-
-def parse_cfg(text: str) -> dict[str, str]:
-    """instance.cfg is `key=value` lines (an ini without sections). Only short plain values are kept."""
-    out = {}
-    for line in text.splitlines()[:500]:
-        if "=" in line and not line.lstrip().startswith(("#", ";", "[")):
-            k, v = line.split("=", 1)
-            out[k.strip()[:40]] = v.strip().strip('"')[:2000]
-    return out
 
 
 def find_layout(names: list[str]) -> tuple[str, str]:
@@ -73,9 +61,9 @@ class InstanceImport:
 
     # --- reading ---
     def _meta(self, zf: zipfile.ZipFile, names: list[str], base: str) -> dict:
-        """What the archive says about itself: {name, mc_version, loader, loader_version, memory_mb, jvm_args, commands, java_path}."""
+        """What the archive says about itself: {name, mc_version, loader, loader_version, memory_mb, jvm_args, commands, java_path, unsupported}."""
         prefix = f"{base}/" if base else ""
-        out = {"name": "", "mc_version": "", "loader": "", "loader_version": "", "memory_mb": 0, "jvm_args": "", "java_path": "", "commands": []}
+        out = {"name": "", "mc_version": "", "loader": "", "loader_version": "", "memory_mb": 0, "jvm_args": "", "java_path": "", "commands": [], "unsupported": []}
 
         def member(name: str) -> bytes | None:
             return read_member(zf, f"{prefix}{name}", META_LIMIT) if f"{prefix}{name}" in names else None
@@ -87,25 +75,16 @@ class InstanceImport:
                     for k in ("name", "mc_version", "loader", "loader_version", "jvm_args", "java_path"):
                         out[k] = data[k].strip()[:200] if isinstance(data.get(k), str) else ""
                     out["memory_mb"] = data["memory_mb"] if isinstance(data.get("memory_mb"), int) else 0
-            raw = member("mmc-pack.json")
-            if raw:
-                data = json.loads(raw.decode("utf-8"))
-                for c in data.get("components", []) if isinstance(data, dict) else []:
-                    uid, ver = (c.get("uid"), c.get("version")) if isinstance(c, dict) else (None, None)
-                    if uid == "net.minecraft" and isinstance(ver, str):
-                        out["mc_version"] = ver
-                    elif uid in MMC_LOADERS and isinstance(ver, str):
-                        out["loader"], out["loader_version"] = MMC_LOADERS[uid], ver
-            raw = member("instance.cfg")
-            if raw:
-                cfg = parse_cfg(raw.decode("utf-8", "replace"))
-                out["name"] = out["name"] or cfg.get("name", "")[:64]
-                if not out["jvm_args"] and cfg.get("OverrideJavaArgs", "").lower() == "true":
-                    out["jvm_args"] = cfg.get("JvmArgs", "")
-                out["java_path"] = out["java_path"] or cfg.get("JavaPath", "")
-                mem = cfg.get("MaxMemAlloc", "")
-                out["memory_mb"] = out["memory_mb"] or (int(mem) if mem.isdigit() else 0)
-                out["commands"] = [{"name": k, "value": cfg[k][:200]} for k in COMMAND_KEYS if cfg.get(k)]
+            pack, cfg = member("mmc-pack.json"), member("instance.cfg")
+            if pack or cfg:     # the same reading as a Prism or MultiMC folder on disk
+                mapped = map_mmc(json.loads(pack.decode("utf-8")) if pack else None, parse_cfg(cfg.decode("utf-8", "replace")) if cfg else {})
+                for k in ("mc_version", "loader", "loader_version"):
+                    out[k] = mapped[k] or out[k]
+                out["name"] = out["name"] or mapped["name"]
+                out["jvm_args"] = out["jvm_args"] or mapped["jvm_args"]
+                out["java_path"] = out["java_path"] or mapped["java_path"]
+                out["memory_mb"] = out["memory_mb"] or mapped["memory_mb"]
+                out["commands"], out["unsupported"] = mapped["commands"], mapped["unsupported"]
         except (ValueError, UnicodeDecodeError, AttributeError) as e:
             raise ValidationError("The instance description inside the zip is not readable") from e
         return out
@@ -148,6 +127,8 @@ class InstanceImport:
             notes.append("It sets its own Java program. VortexMC ignores that and uses its own Java.")
         if meta["commands"]:
             notes.append("It runs commands before or after the game. VortexMC never runs them.")
+        for label in meta["unsupported"]:
+            notes.append(f"It uses {label}, which VortexMC does not support. It imports without it, and mods made for it will not load.")
         problems += [{"level": "info", "code": "note", "message": n} for n in notes]
         problems.append({"level": "info", "code": "note", "message": "Records of where files came from are not imported: every mod here will show as added by hand."})
         loader = meta["loader"] if meta["loader"] in LOADERS else ""
@@ -158,7 +139,7 @@ class InstanceImport:
                 "server_only": 0, "overrides": {"files": len(members), "bytes": sum(m["size"] for m in members), "jars": mods},
                 "total_files": len(members), "total_bytes": sum(m["size"] for m in members),
                 "programs": programs[:MAX_SHOWN], "program_count": len(programs),
-                "args": args, "jvm_args": meta["jvm_args"][:500], "launch_commands": meta["commands"], "problems": problems}
+                "args": args, "jvm_args": meta["jvm_args"], "launch_commands": meta["commands"], "problems": problems}
 
     # --- installing ---
     def prepare_install(self, handle: str, options: dict) -> tuple[dict, Callable[[Task], dict]]:

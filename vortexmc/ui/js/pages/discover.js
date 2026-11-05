@@ -27,7 +27,7 @@ let restored = false;
 export default async function mount(host, { query: route }) {
   const [{ instances }, versions] = await Promise.all([api.list_instances(), api.list_versions(false).catch(() => null)]);
   const horizon = instances.find((i) => i.id === route.instance && i.type === 'horizon');
-  if (horizon) return mountHorizonDiscover(host, horizon);   // Horizon has one source of its own; Java mods do not run on it
+  if (horizon) return mountHorizonDiscover(host, horizon, route.kind);   // Horizon has one source of its own; Java mods do not run on it
   const targets = instances.filter((i) => i.type !== 'horizon');
   if (!restored) {   // first visit since the launcher started: pick up the saved tab, search and filters
     restored = true;

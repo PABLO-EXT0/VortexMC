@@ -7,6 +7,7 @@ export const ROUTES = [
   { path: '/discover', id: 'discover', label: t('common.discover'), icon: 'compass', load: () => import('./pages/discover.js') },
   { path: '/accounts', id: 'accounts', label: t('routes.accounts'), icon: 'user', load: () => import('./pages/accounts.js') },
   { path: '/instance', id: 'instance', label: t('common.instance'), parent: 'instances', nav: false, load: () => import('./pages/instance.js') },
+  { path: '/packs', id: 'packs', label: t('packs.resource_packs'), parent: 'instances', nav: false, load: () => import('./pages/packs.js') },
   { path: '/horizon-project', id: 'horizon-project', label: t('hmods.project'), parent: 'discover', nav: false, load: () => import('./pages/horizon_project.js') },
   { path: '/skin', id: 'skin', label: t('common.skin'), parent: 'accounts', nav: false, load: () => import('./pages/skin.js') },
   { path: '/design', id: 'design', label: t('routes.design_gallery'), parent: 'settings', nav: false, load: () => import('./pages/design.js') },
