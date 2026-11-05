@@ -24,7 +24,7 @@ MAX_REDIRECTS = 5
 ALLOW_LOOPBACK_FOR_TESTS = False
 # Everything that carries a Microsoft, Xbox or Minecraft token. Exact names: no other host under these domains, and
 # not ALLOWED_HOSTS, which is for files anyone may fetch.
-AUTH_HOSTS = ("login.microsoftonline.com", "user.auth.xboxlive.com", "xsts.auth.xboxlive.com", "api.minecraftservices.com")
+AUTH_HOSTS = ("login.microsoftonline.com", "login.live.com", "user.auth.xboxlive.com", "xsts.auth.xboxlive.com", "api.minecraftservices.com")
 SIGN_IN_PAGE_HOSTS = ("microsoft.com", "microsoftonline.com", "live.com")   # pages the player is sent to, tokens never go here
 
 

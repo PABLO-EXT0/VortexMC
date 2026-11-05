@@ -38,6 +38,8 @@ def login_on(monkeypatch):
     monkeypatch.setenv("VORTEX_MS_LOGIN", "1")
     monkeypatch.setenv("VORTEX_OWNER_GATE", "1")
     monkeypatch.setenv("VORTEX_MS_CLIENT_ID", "client")
+    monkeypatch.setenv("VORTEX_MS_REDIRECT_URI", "https://login.microsoftonline.com/common/oauth2/nativeclient")
+    monkeypatch.setenv("VORTEX_MS_SCOPE", "XboxLive.signin offline_access")
 
 
 @pytest.fixture
@@ -57,7 +59,7 @@ def api(ctx, msa, ring):
     a = Api(ctx)
     s = a._game.sessions
     s.vault = TokenVault(ring)
-    s.auth = MicrosoftAuth(lambda: ctx.secrets.require("microsoft_client_id"), msa.endpoints)
+    s.auth = MicrosoftAuth(ctx.secrets.microsoft, msa.endpoints)
     s.auth.min_interval, s.auth.tick = 0.01, 0.01
     a._game.skins = Skins(s, ctx.paths.root / "skins", hosts=("127.0.0.1",))
     return a

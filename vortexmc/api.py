@@ -68,7 +68,7 @@ class Api(AppApi, AppearanceApi, AccountsApi, GameApi, HorizonApi, HorizonNative
         c = self._ctx
         return {"name": APP_NAME, "version": __version__, "platform": sys.platform,
                 "python": platform.python_version(), "data_dir": str(c.paths.root),
-                "configured": c.secrets.status(), "features": {"microsoft_login": microsoft_login_enabled(), "owner_gate": microsoft_login_enabled() and owner_gate_enabled()},
+                "configured": c.secrets.status(), "microsoft_problem": c.secrets.microsoft_problem(), "features": {"microsoft_login": microsoft_login_enabled(), "owner_gate": microsoft_login_enabled() and owner_gate_enabled()},
                 "warnings": list(c.config.warnings)}
 
     @bridge

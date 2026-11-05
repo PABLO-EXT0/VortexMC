@@ -45,7 +45,7 @@ function microsoftCard(configured, list) {
   if (!store.get().info.features.microsoft_login) return h('p', { class: 'dim', id: 'ms-later' }, t('accounts.microsoft_sign_in_is_coming_in'));
   if (!configured) {
     return noticeCard({ title: t('accounts.microsoft_sign_in_is_not_configured'),
-      body: t('accounts.ms_client_id_hint') });
+      body: [store.get().info.microsoft_problem, t('accounts.ms_client_id_hint')].filter(Boolean).join(' ') });
   }
   return h('section', { class: 'card' }, h('div', { class: 'row between' },
     h('h2', { class: 'section-title' }, t('accounts.microsoft_accounts')),

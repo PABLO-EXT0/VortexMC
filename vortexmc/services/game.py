@@ -200,7 +200,7 @@ def _microsoft(ctx: AppContext, accounts: Accounts, audit):
     from .skins import Skins
     from .tokenvault import TokenVault
 
-    auth = MicrosoftAuth(lambda: ctx.secrets.require("microsoft_client_id"))
+    auth = MicrosoftAuth(ctx.secrets.microsoft)
     vault = TokenVault()
     vault.adopt_file(ctx.paths.root / "tokens.json")
     sessions = Sessions(accounts, auth, vault, ctx.tasks, ctx.bus, audit)

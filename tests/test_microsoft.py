@@ -50,9 +50,11 @@ def msa():
 @pytest.fixture
 def api(ctx, msa, monkeypatch):
     monkeypatch.setenv("VORTEX_MS_CLIENT_ID", "client")
+    monkeypatch.setenv("VORTEX_MS_REDIRECT_URI", "https://login.microsoftonline.com/common/oauth2/nativeclient")
+    monkeypatch.setenv("VORTEX_MS_SCOPE", "XboxLive.signin offline_access")
     a = Api(ctx)
     s = a._game.sessions
-    s.auth = MicrosoftAuth(lambda: ctx.secrets.require("microsoft_client_id"), msa.endpoints)
+    s.auth = MicrosoftAuth(ctx.secrets.microsoft, msa.endpoints)
     s.auth.min_interval, s.auth.tick = 0.01, 0.01
     a._game.skins = Skins(s, ctx.paths.root / "skins", hosts=("127.0.0.1",))
     return a
@@ -134,6 +136,8 @@ def test_refusals_are_readable_and_add_nothing(api, msa, change, text):
 
 def test_azure_misconfiguration_named(api, monkeypatch):
     monkeypatch.setenv("VORTEX_MS_CLIENT_ID", "bad")
+    monkeypatch.setenv("VORTEX_MS_REDIRECT_URI", "https://login.microsoftonline.com/common/oauth2/nativeclient")
+    monkeypatch.setenv("VORTEX_MS_SCOPE", "XboxLive.signin offline_access")
     res = api.start_microsoft_login()
     assert "public client flows" in res["error"]["message"]
 
@@ -363,3 +367,16 @@ def test_nothing_asks_for_an_account_while_login_is_off(ctx, monkeypatch):
     api.add_offline_account("Steve")
     made = api.create_instance({"type": "horizon"})["data"]
     assert api.launch_instance(made["id"])["error"]["code"] == "horizon_setup"  # past the gate, Horizon just isn't installed
+
+
+def test_mbi_ssl_scope_uses_the_live_route_and_t_ticket(api, msa, monkeypatch):
+    monkeypatch.setenv("VORTEX_MS_SCOPE", "service::user.auth.xboxlive.com::MBI_SSL")
+    assert login(api).state == "done"
+    assert msa.live_paths[0] == "/live/oauth20_connect.srf" and "/live/oauth20_token.srf" in msa.live_paths
+    assert msa.tickets and all(x.startswith("t=") for x in msa.tickets)
+    assert not any(p.startswith("/ms/") for _, p, _ in msa.requests)
+
+
+def test_entra_scope_keeps_the_azure_route(api, msa):
+    assert login(api).state == "done"
+    assert not msa.live_paths and msa.tickets[0].startswith("d=")

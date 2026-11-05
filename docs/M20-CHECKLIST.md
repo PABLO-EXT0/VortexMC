@@ -5,7 +5,7 @@ Nothing here was run with a real account: I have none. Run on Linux first, then 
 ## Before you start
 1. Azure app registered (a personal account needs an Entra directory first: sign up for a free Azure account if the portal refuses), public client flows on, Mojang approval received (README > Microsoft sign-in). Without approval step 6 stops at "This build is not approved yet", which is itself the expected result to record.
 2. Accounts needed: **A** owns Java Edition. **B** a Microsoft account with an Xbox profile and no Java Edition. **C** optional: a second owner, or Game Pass only.
-3. In a gitignored `.env` at the repo root: `VORTEX_MS_CLIENT_ID=<GUID>`, plus `VORTEX_OWNER_GATE=1` for the Horizon owner gate section and any step that expects a block (22, 23, the Java refusal in 28).
+3. In a gitignored `.env` at the repo root: `VORTEX_MS_CLIENT_ID=<GUID>`, `VORTEX_MS_REDIRECT_URI=<registered URI>`, `VORTEX_MS_SCOPE=XboxLive.signin offline_access`, plus `VORTEX_OWNER_GATE=1` for the Horizon owner gate section and any step that expects a block (22, 23, the Java refusal in 28).
 4. Start with a scratch data folder: `python -m vortexmc --debug --home /tmp/vx-m20`. Have one Horizon instance, one vanilla instance, one offline profile.
 5. Confirm the switch: `VORTEX_MS_LOGIN=0`, restart, Accounts shows no Microsoft sign-in. Take it out again.
 

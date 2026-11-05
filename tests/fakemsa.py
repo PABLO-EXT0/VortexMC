@@ -30,6 +30,8 @@ class FakeMsa:
         self.revoked = set()             # Minecraft tokens the services stopped accepting
         self.requests: list[tuple[str, str, bytes]] = []
         self.refreshes = 0
+        self.live_paths: list[str] = []
+        self.tickets: list[str] = []
         self.mc_tokens = 0
         self.variant = "CLASSIC"
         self.skin_id = 1
@@ -61,7 +63,7 @@ class FakeMsa:
         self.httpd = ThreadingHTTPServer(("127.0.0.1", 0), Handler)
         self.httpd.daemon_threads = True
         self.base = f"http://127.0.0.1:{self.httpd.server_address[1]}"
-        self.endpoints = Endpoints(microsoft=f"{self.base}/ms", xbox=f"{self.base}/xbl", xsts=f"{self.base}/xsts", minecraft=f"{self.base}/mc")
+        self.endpoints = Endpoints(microsoft=f"{self.base}/ms", live=f"{self.base}/live", xbox=f"{self.base}/xbl", xsts=f"{self.base}/xsts", minecraft=f"{self.base}/mc")
         threading.Thread(target=self.httpd.serve_forever, daemon=True).start()
 
     def stop(self):
@@ -75,11 +77,15 @@ class FakeMsa:
 
     def route(self, h, body):
         path = h.path
+        if path.startswith("/live/"):      # the MBI_SSL route: same answers, remembered so a test can tell which route ran
+            self.live_paths.append(path)
+            path = {"/live/oauth20_connect.srf": "/ms/devicecode", "/live/oauth20_token.srf": "/ms/token"}.get(path, path)
         if path in self.status:
             return h.reply(self.status.pop(path), {})
         if path == "/ms/devicecode":
             form = parse_qs(body.decode())
-            assert form["scope"] == ["XboxLive.signin offline_access"]
+            assert form["scope"] in (["XboxLive.signin offline_access"], ["service::user.auth.xboxlive.com::MBI_SSL"])
+            assert ("response_type" in form) == bool(self.live_paths)
             if form["client_id"] == ["bad"]:
                 return h.reply(400, {"error": "invalid_request", "error_description": "AADSTS70002: must be public"})
             return h.reply(200, {"device_code": "DEV", "user_code": "ABCD-1234", "verification_uri": "https://www.microsoft.com/link",
@@ -96,7 +102,8 @@ class FakeMsa:
             return h.reply(200, {"access_token": "MS1", "refresh_token": "RT1", "expires_in": 3600})
         if path == "/xbl":
             ticket = json.loads(body)["Properties"]["RpsTicket"]
-            assert ticket.startswith("d=MS")
+            self.tickets.append(ticket)
+            assert ticket.startswith(("t=MS" if self.live_paths else "d=MS"))
             return h.reply(200, {"Token": "XBL", "DisplayClaims": {"xui": [{"uhs": "UHS"}]}})
         if path == "/xsts":
             data = json.loads(body)

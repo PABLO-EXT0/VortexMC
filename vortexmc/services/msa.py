@@ -13,11 +13,11 @@ import time
 from dataclasses import dataclass
 from typing import Callable
 
+from ..core.secrets import MsApp
 from ..core.errors import NetworkError, RateLimited, TaskCancelled, VortexError
 from .download_hosts import auth_url, sign_in_page
 from .net import api_call
 
-SCOPE = "XboxLive.signin offline_access"
 DEVICE_GRANT = "urn:ietf:params:oauth:grant-type:device_code"
 DEFAULT_LINK = "https://www.microsoft.com/link"
 USER_CODE = re.compile(r"[A-Za-z0-9-]{4,32}\Z")
@@ -55,6 +55,7 @@ class TokenRejected(NetworkError):
 @dataclass(frozen=True)
 class Endpoints:
     microsoft: str = "https://login.microsoftonline.com/consumers/oauth2/v2.0"  # 'common' fails for this flow
+    live: str = "https://login.live.com"       # used instead when the scope is the MBI_SSL one
     xbox: str = "https://user.auth.xboxlive.com/user/authenticate"
     xsts: str = "https://xsts.auth.xboxlive.com/xsts/authorize"
     minecraft: str = "https://api.minecraftservices.com"
@@ -95,8 +96,8 @@ def lifetime(body: dict, default: int = TOKEN_LIFE) -> float:
 
 
 class MicrosoftAuth:
-    def __init__(self, client_id: Callable[[], str], endpoints: Endpoints = Endpoints()):
-        self._client_id, self.ep = client_id, endpoints
+    def __init__(self, app: Callable[[], MsApp], endpoints: Endpoints = Endpoints()):
+        self._app, self.ep = app, endpoints
         self.tick = 0.2          # how often a waiting poll looks for cancellation
         self.min_interval = 1.0
 
@@ -104,9 +105,18 @@ class MicrosoftAuth:
         """The one way out: the host is checked before anything is sent."""
         return api_call(method, auth_url(url), **kwargs)
 
+    def _urls(self, app: MsApp) -> tuple[str, str]:
+        """(device-code URL, token URL): Entra v2 for XboxLive.signin, login.live.com for the MBI_SSL scope."""
+        if app.live:
+            return f"{self.ep.live}/oauth20_connect.srf", f"{self.ep.live}/oauth20_token.srf"
+        return f"{self.ep.microsoft}/devicecode", f"{self.ep.microsoft}/token"
+
     def device_code(self) -> dict:
-        status, body = self.call("POST", f"{self.ep.microsoft}/devicecode", label="Microsoft",
-                                 data={"client_id": self._client_id(), "scope": SCOPE})
+        app = self._app()
+        data = {"client_id": app.client_id, "scope": app.scope}
+        if app.live:
+            data["response_type"] = "device_code"
+        status, body = self.call("POST", self._urls(app)[0], label="Microsoft", data=data)
         code = str(body.get("user_code") or "")
         if status != 200 or not body.get("device_code") or not USER_CODE.match(code):
             raise oauth_error(body)
@@ -120,13 +130,14 @@ class MicrosoftAuth:
         """Waits until the player finishes in the browser. A dropped connection does not end the wait."""
         deadline = time.monotonic() + device["expires_in"]
         interval = device["interval"]
-        form = {"grant_type": DEVICE_GRANT, "client_id": self._client_id(), "device_code": device["device_code"]}
+        app = self._app()
+        form = {"grant_type": DEVICE_GRANT, "client_id": app.client_id, "device_code": device["device_code"]}
         while True:
             self._wait(interval, task)
             if time.monotonic() >= deadline:
                 raise AuthError("The sign-in code expired. Start again.", "code_expired")
             try:
-                status, body = self.call("POST", f"{self.ep.microsoft}/token", label="Microsoft", data=form)
+                status, body = self.call("POST", self._urls(app)[1], label="Microsoft", data=form)
             except RateLimited:
                 interval += 5
                 continue
@@ -149,9 +160,10 @@ class MicrosoftAuth:
             time.sleep(min(self.tick, left))
 
     def refresh(self, refresh_token: str) -> dict:
-        status, body = self.call("POST", f"{self.ep.microsoft}/token", label="Microsoft", data={
-            "grant_type": "refresh_token", "client_id": self._client_id(),
-            "refresh_token": refresh_token, "scope": SCOPE})
+        app = self._app()
+        status, body = self.call("POST", self._urls(app)[1], label="Microsoft", data={
+            "grant_type": "refresh_token", "client_id": app.client_id,
+            "refresh_token": refresh_token, "scope": app.scope})
         if status == 200 and body.get("access_token"):
             return body
         if body.get("error") in EXPIRED_GRANT:
@@ -161,7 +173,7 @@ class MicrosoftAuth:
     def minecraft_login(self, ms_access: str) -> dict:
         """The Minecraft token from the Microsoft one. Returns token, expires_at, xuid."""
         status, xbl = self.call("POST", self.ep.xbox, label="Xbox Live", json={
-            "Properties": {"AuthMethod": "RPS", "SiteName": "user.auth.xboxlive.com", "RpsTicket": f"d={ms_access}"},
+            "Properties": {"AuthMethod": "RPS", "SiteName": "user.auth.xboxlive.com", "RpsTicket": f"{'t' if self._app().live else 'd'}={ms_access}"},
             "RelyingParty": "http://auth.xboxlive.com", "TokenType": "JWT"})
         if status != 200 or not xbl.get("Token"):
             raise AuthError("Xbox Live refused the sign-in.")

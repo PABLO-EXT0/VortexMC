@@ -12,7 +12,7 @@ from vortexmc.core.context import AppContext  # noqa: E402
 
 @pytest.fixture(autouse=True)
 def clean_env(monkeypatch):
-    for var in ("VORTEXMC_HOME", "VORTEX_MS_CLIENT_ID", "VORTEX_CF_API_KEY", "VORTEX_DISCORD_CLIENT_ID"):
+    for var in ("VORTEXMC_HOME", "VORTEX_MS_CLIENT_ID", "VORTEX_MS_REDIRECT_URI", "VORTEX_MS_SCOPE", "VORTEX_CF_API_KEY", "VORTEX_DISCORD_CLIENT_ID"):
         monkeypatch.delenv(var, raising=False)
     monkeypatch.delenv("VORTEX_OWNER_GATE", raising=False)
     monkeypatch.setenv("VORTEX_MS_LOGIN", "0")    # most tests are about offline profiles; sign-in tests turn it on

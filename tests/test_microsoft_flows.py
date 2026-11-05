@@ -8,6 +8,7 @@ from fakemsa import FakeMsa
 from vortexmc.api import Api
 from vortexmc.core.errors import NetworkError
 from vortexmc.services import download_hosts
+from vortexmc.core.secrets import MsApp
 from vortexmc.services.msa import Endpoints, MicrosoftAuth
 from vortexmc.services.skins import Skins
 from vortexmc.services.tokenvault import TokenVault, VaultError
@@ -40,6 +41,8 @@ def login_on(monkeypatch):
     monkeypatch.setenv("VORTEX_MS_LOGIN", "1")
     monkeypatch.setenv("VORTEX_OWNER_GATE", "1")
     monkeypatch.setenv("VORTEX_MS_CLIENT_ID", "client")
+    monkeypatch.setenv("VORTEX_MS_REDIRECT_URI", "https://login.microsoftonline.com/common/oauth2/nativeclient")
+    monkeypatch.setenv("VORTEX_MS_SCOPE", "XboxLive.signin offline_access")
 
 
 @pytest.fixture
@@ -59,7 +62,7 @@ def api(ctx, msa, ring):
     a = Api(ctx)
     s = a._game.sessions
     s.vault = TokenVault(ring)
-    s.auth = MicrosoftAuth(lambda: ctx.secrets.require("microsoft_client_id"), msa.endpoints)
+    s.auth = MicrosoftAuth(ctx.secrets.microsoft, msa.endpoints)
     s.auth.min_interval, s.auth.tick = 0.01, 0.01
     a._game.skins = Skins(s, ctx.paths.root / "skins", hosts=("127.0.0.1",))
     return a
@@ -320,7 +323,7 @@ def test_a_foreign_endpoint_is_refused_before_anything_is_sent(monkeypatch):
     monkeypatch.setattr(download_hosts, "ALLOW_LOOPBACK_FOR_TESTS", False)
     sent = []
     monkeypatch.setattr("vortexmc.services.msa.api_call", lambda *a, **k: sent.append(a))
-    auth = MicrosoftAuth(lambda: "c", Endpoints(microsoft="https://evil.io/oauth2"))
+    auth = MicrosoftAuth(lambda: MsApp("c", "https://localhost/cb", "XboxLive.signin offline_access"), Endpoints(microsoft="https://evil.io/oauth2"))
     with pytest.raises(NetworkError):
         auth.refresh("REFRESH")
     assert not sent
@@ -336,4 +339,4 @@ def test_defaults_sign_in_on_and_the_lock_wall_off(monkeypatch, ctx):
 
 def test_built_in_client_id_is_empty_in_the_tree():
     from vortexmc import release_info
-    assert release_info.MS_CLIENT_ID == ""
+    assert release_info.MS_CLIENT_ID == "" and release_info.MS_REDIRECT_URI == "" and release_info.MS_SCOPE == ""
