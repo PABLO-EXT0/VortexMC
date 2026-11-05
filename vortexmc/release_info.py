@@ -12,13 +12,13 @@ UPDATE_REPO also names the project in the User-Agent, which Modrinth's API terms
 While either is empty the updater says "not configured" and never installs anything. In a development checkout
 (not a frozen build) VORTEX_UPDATE_REPO and VORTEX_UPDATE_KEY override these for testing; a shipped build ignores them.
 """
-UPDATE_REPO = "https://github.com/PABLO-EXT0/VortexMC"
+UPDATE_REPO = "PABLO-EXT0/VortexMC"
 UPDATE_PUBLIC_KEY = ""
 MS_CLIENT_ID = "00000000402b5328"
 MS_REDIRECT_URI = "https://login.live.com/oauth20_desktop.srf"
 MS_SCOPE = "service::user.auth.xboxlive.com::MBI_SSL offline_access"
 DISCORD_CLIENT_ID = "1567595329434427412"
-"curseforge_api_key": "$2a$10$bL4bIL5pUWqfcO7KQtnMReakwtfHbNKh6v1uTpKlzhwoueEJQnPnm"
+CURSEFORGE_API_KEY = "$2a$10$bL4bIL5pUWqfcO7KQtnMReakwtfHbNKh6v1uTpKlzhwoueEJQnPnm"
 
 
 def project_url() -> str:

@@ -130,7 +130,8 @@ class Secrets:
             raise KeyError(name)
         env_val = (self._env.get(SECRETS[name][0]) or "").strip()
         built_in = {"microsoft_client_id": release_info.MS_CLIENT_ID, "microsoft_redirect_uri": release_info.MS_REDIRECT_URI,
-                    "microsoft_scope": release_info.MS_SCOPE}.get(name, "")   # public, see release_info
+                    "microsoft_scope": release_info.MS_SCOPE,
+                    "curseforge_api_key": getattr(release_info, "CURSEFORGE_API_KEY", "")}.get(name, "")   # public, see release_info
         return env_val or self._from_files().get(name) or built_in or None
 
     def require(self, name: str) -> str:
