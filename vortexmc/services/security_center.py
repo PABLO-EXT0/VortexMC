@@ -6,7 +6,6 @@ a red line instead of staying silent.
 """
 from __future__ import annotations
 
-import importlib.util
 import logging
 import shutil
 import sqlite3
@@ -73,11 +72,10 @@ class SecurityCenter:
     def _keys(self) -> dict:
         if not microsoft_login_enabled():
             return _item("keys", "Sign-in tokens", "off", "Microsoft sign-in is switched off, so no sign-in tokens are stored. Offline profiles hold no secrets.")
-        if importlib.util.find_spec("keyring") is None:
-            return _item("keys", "Sign-in tokens", "warn", "No system keychain is installed, so tokens are kept in a file only your account can read.")
-        kind = getattr(getattr(self.sessions, "vault", None), "kind", "keychain")
+        kind = getattr(getattr(self.sessions, "vault", None), "kind", "memory")
         return _item("keys", "Sign-in tokens", "ok" if kind == "keychain" else "warn",
-                     "Tokens are kept in your system keychain." if kind == "keychain" else "The system keychain is not usable, so tokens are kept in a file only your account can read.")
+                     "Tokens are kept in your system keychain, and nowhere else." if kind == "keychain"
+                     else "No system keychain is usable, so sign-ins are kept in memory and end when the launcher closes.")
 
     def _updates(self) -> dict:
         from ..release_info import UPDATE_PUBLIC_KEY, UPDATE_REPO
@@ -161,10 +159,9 @@ class SecurityCenter:
         if vault is not None:
             for a in self.sessions.accounts.list().get("accounts", []):
                 if a.get("type") == "microsoft":
-                    if vault.get(a["id"]):
-                        n += 1
-                    vault.delete(a["id"])
-            self.sessions.publish()
+                    held = vault.get(a["id"])
+                    self.sessions.sign_out(a["id"])
+                    n += 1 if held else 0
         else:   # sign-in is off: only a file left from an earlier run can exist
             leftover = self.ctx.paths.root / "tokens.json"
             if leftover.is_file():

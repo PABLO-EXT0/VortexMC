@@ -22,6 +22,10 @@ MAX_REDIRECTS = 5
 # Set only by the test suite (tests/conftest.py), which serves fixtures from a local fake server. Code, not config:
 # no setting, environment variable or file can reach it.
 ALLOW_LOOPBACK_FOR_TESTS = False
+# Everything that carries a Microsoft, Xbox or Minecraft token. Exact names: no other host under these domains, and
+# not ALLOWED_HOSTS, which is for files anyone may fetch.
+AUTH_HOSTS = ("login.microsoftonline.com", "user.auth.xboxlive.com", "xsts.auth.xboxlive.com", "api.minecraftservices.com")
+SIGN_IN_PAGE_HOSTS = ("microsoft.com", "microsoftonline.com", "live.com")   # pages the player is sent to, tokens never go here
 
 
 def _loopback(url: object) -> bool:
@@ -47,3 +51,22 @@ def trusted_url(url: object) -> str:
             host = "an unknown site"
         raise NetworkError(f"Refused a download from {host[:80]}: it is not on the list of trusted sites", details={"url": str(url)[:300]})
     return text
+
+
+def auth_url(url: str) -> str:
+    """The address a sign-in request may go to. Raises before any token leaves the machine."""
+    parts = urlsplit(url) if isinstance(url, str) else None
+    if parts is not None and _loopback(url):
+        return url
+    if parts is None or parts.scheme != "https" or parts.hostname not in AUTH_HOSTS or parts.port not in (None, 443) or parts.username:
+        raise NetworkError("Sign-in tried to reach a site that is not Microsoft, Xbox Live or Minecraft")
+    return url
+
+
+def sign_in_page(url: object) -> bool:
+    """Is this an https page of Microsoft's own, safe to open for the player?"""
+    if not isinstance(url, str):
+        return False
+    parts = urlsplit(url)
+    host = parts.hostname or ""
+    return parts.scheme == "https" and not parts.username and any(host == h or host.endswith(f".{h}") for h in SIGN_IN_PAGE_HOSTS)

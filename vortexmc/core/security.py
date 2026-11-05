@@ -297,13 +297,16 @@ def risky_jvm_args(args: Iterable[str]) -> list[dict]:
 # and the names registered with `register_secret` / given as `extra`. It cannot know every secret: it is a net, not
 # a licence to log them. Tokens are kept out of log calls in the first place.
 REDACTED = "<redacted>"
-_KEY_NAMES = (r"access[_-]?token|refresh[_-]?token|id[_-]?token|client[_-]?secret|api[_-]?key|x-api-key|authorization|"
-              r"password|passwd|secret|session[_-]?id|xuid|sessionid|bearer")
+_KEY_NAMES = (r"access[_-]?token|refresh[_-]?token|id[_-]?token|device[_-]?code|identity[_-]?token|client[_-]?secret|api[_-]?key|"
+              r"x-api-key|authorization|password|passwd|secret|session[_-]?id|xuid|sessionid|bearer|rpsticket|xtoken")
 _PATTERNS: tuple[tuple[re.Pattern, str], ...] = (
-    (re.compile(r"(?i)(\b(?:" + _KEY_NAMES + r")\b[\"']?\s*[:=]\s*[\"']?)(?:bearer\s+)?[A-Za-z0-9._~+/=\-]{6,}"), r"\1" + REDACTED),
-    (re.compile(r"(--(?:accessToken|session|xuid|clientId|userProperties|uuid|username)\s+)\S+"), r"\1" + REDACTED),
+    (re.compile(r"(?i)(\b(?:" + _KEY_NAMES + r")\b[\"']?\s*[:=]\s*[\"']?)(?:bearer\s+)?[^\s\"',&;}]{6,}"), r"\1" + REDACTED),
+    (re.compile(r"(--(?:accessToken|session|xuid|clientId|userProperties|uuid|username)[\s,=]+)[^\s,\]]+"), r"\1" + REDACTED),
     (re.compile(r"(?i)\bbearer\s+[A-Za-z0-9._~+/=\-]{8,}"), "Bearer " + REDACTED),
-    (re.compile(r"\beyJ[A-Za-z0-9_\-]{8,}\.[A-Za-z0-9_\-]{8,}\.[A-Za-z0-9_\-]*"), REDACTED),
+    (re.compile(r"\beyJ[A-Za-z0-9_\-]{8,}(?:\.[A-Za-z0-9_\-]*){2,4}"), REDACTED),    # JWT, and the 5-part JWE Xbox uses
+    (re.compile(r"\bXBL3\.0 x=[^\s\"']+"), REDACTED),
+    (re.compile(r"(?<![A-Za-z0-9._\-])M\.[A-Z][A-Z0-9_]*\.[^\s\"'<>]{16,}"), REDACTED),   # Microsoft consumer refresh token
+    (re.compile(r"(?<![A-Za-z0-9+/_\-])(?:d=)?Ew[A-Za-z0-9+/_\-]{40,}={0,2}"), REDACTED),   # Microsoft consumer access token
     (re.compile(r"(?i)([?&](?:key|token|access_token|api_key|code|secret|signature|sig)=)[^&\s\"']+"), r"\1" + REDACTED),
     (re.compile(r"(?i)(https?://)[^/\s:@]+:[^/\s@]+@"), r"\1" + REDACTED + "@"),
     (re.compile(r"(Setting user:\s*)\S+"), r"\1<player>"),

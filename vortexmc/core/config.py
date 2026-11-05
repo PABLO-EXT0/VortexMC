@@ -295,7 +295,7 @@ def set_flag_dirs(dirs: list[Path]) -> None:
     _FLAG_DIRS[:] = [Path(d) for d in dirs]
 
 
-def _flag_from_files(env_name: str, json_name: str) -> bool:
+def _flag_from_files(env_name: str, json_name: str, default: bool = False) -> bool:
     from .secrets import parse_dotenv  # local: secrets imports errors only, this keeps config light
     for d in _FLAG_DIRS:
         try:
@@ -311,11 +311,11 @@ def _flag_from_files(env_name: str, json_name: str) -> bool:
         if isinstance(raw, dict) and json_name in raw:
             v = raw[json_name]
             return v is True or (isinstance(v, str) and v.strip().lower() in _TRUE)
-    return False
+    return default
 
 
 def microsoft_login_enabled() -> bool:
-    """The one switch for Microsoft sign-in. Default off until M13.
+    """The switch for Microsoft sign-in. Default on, and it locks nothing: that is `owner_gate_enabled`.
 
     Environment VORTEX_MS_LOGIN first, then `.env`, then `microsoft_login_enabled` in config.local.json.
     Off: no Microsoft module is imported, no network call is made and no keychain is touched.
@@ -323,4 +323,16 @@ def microsoft_login_enabled() -> bool:
     env = os.environ.get("VORTEX_MS_LOGIN")
     if env is not None:
         return env.strip().lower() in _TRUE
-    return _flag_from_files("VORTEX_MS_LOGIN", "microsoft_login_enabled")
+    return _flag_from_files("VORTEX_MS_LOGIN", "microsoft_login_enabled", default=True)
+
+
+def owner_gate_enabled() -> bool:
+    """The lock wall: Horizon needs an owning account, and an expired sign-in stops a launch. Default off; M21 flips it.
+
+    Environment VORTEX_OWNER_GATE first, then `.env`, then `owner_gate_enabled` in config.local.json. It only takes
+    effect with sign-in on. Off: a failed, expired or missing sign-in never locks anything, the game just plays offline.
+    """
+    env = os.environ.get("VORTEX_OWNER_GATE")
+    if env is not None:
+        return env.strip().lower() in _TRUE
+    return _flag_from_files("VORTEX_OWNER_GATE", "owner_gate_enabled")

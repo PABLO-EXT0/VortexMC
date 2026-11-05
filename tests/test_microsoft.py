@@ -1,7 +1,5 @@
 """Microsoft accounts: sign-in, renewal, owner gate, tokens at rest, skins. Real HTTP against tests/fakemsa."""
 import json
-import os
-import sys
 import time
 
 import pytest
@@ -39,6 +37,7 @@ class BrokenRing(Ring):
 @pytest.fixture(autouse=True)
 def login_on(monkeypatch):
     monkeypatch.setenv("VORTEX_MS_LOGIN", "1")
+    monkeypatch.setenv("VORTEX_OWNER_GATE", "1")
 
 
 @pytest.fixture
@@ -203,7 +202,7 @@ def test_remove_forgets_the_tokens(api, msa, ctx):
     account = signed_in(api)
     api.remove_account(account["id"])
     assert secrets_of(api, account) is None
-    assert "RT1" not in (ctx.paths.root / "tokens.json").read_text()
+    assert not (ctx.paths.root / "tokens.json").exists()
 
 
 def test_game_auth(api, msa):
@@ -233,8 +232,8 @@ def test_gate_blocks_without_an_owner(api, msa):
 def test_owner_passes_and_session_has_the_documented_fields(api, msa):
     signed_in(api)
     assert api.horizon_status()["data"]["owner"] is True
-    owner, session = api._game.sessions.owner_launch()
-    assert session == {"name": "Notch2", "uuid": owner["uuid"], "access_token": "MCTOKEN1", "user_type": "msa", "xuid": "2535"}
+    owner, session, offline = api._game.sessions.owner_launch()
+    assert offline == "" and session == {"name": "Notch2", "uuid": owner["uuid"], "access_token": "MCTOKEN1", "user_type": "msa", "xuid": "2535"}
 
 
 def test_lost_ownership_blocks_at_once(api, msa):
@@ -250,7 +249,8 @@ def test_being_offline_keeps_the_last_answer(api, msa):
     account = signed_in(api)
     expire(api, account)
     msa.stop()
-    assert api._game.sessions.owner_launch() == (api.list_accounts()["data"]["accounts"][0], None)
+    passed = api._game.sessions.owner_launch()
+    assert passed.owner["id"] == account["id"] and passed.session is None and "reach" in passed.offline
     msa.httpd = type("Stopped", (), {"shutdown": lambda s: None, "server_close": lambda s: None})()
 
 
@@ -262,28 +262,14 @@ def test_editing_accounts_json_cannot_say_owner(api):
 # --- tokens at rest ---
 def test_vault_chunks_long_values_for_the_keychain(tmp_path):
     ring = Ring()
-    vault = TokenVault(tmp_path / "t.json", ring)
+    vault = TokenVault(ring, chunk=1000)
     assert vault.kind == "keychain"
     vault.put("a", {"refresh_token": "x" * 5000})
-    assert vault.get("a")["refresh_token"] == "x" * 5000 and not (tmp_path / "t.json").exists()
+    assert vault.get("a")["refresh_token"] == "x" * 5000
     vault.put("a", {"refresh_token": "y"})
     assert vault.get("a") == {"refresh_token": "y"} and len(ring.items) == 2  # shorter value left no leftovers
     vault.delete("a")
     assert vault.get("a") is None and ring.items == {}
-
-
-def test_locked_keychain_falls_back_to_the_private_file(tmp_path):
-    vault = TokenVault(tmp_path / "t.json", BrokenRing())
-    vault.put("a", {"refresh_token": "x"})
-    assert vault.get("a") == {"refresh_token": "x"}
-
-
-@pytest.mark.skipif(sys.platform == "win32", reason="POSIX modes")
-def test_token_file_is_private(tmp_path):
-    vault = TokenVault(tmp_path / "t.json")
-    assert vault.kind == "file"
-    vault.put("a", {"refresh_token": "x"})
-    assert os.stat(tmp_path / "t.json").st_mode & 0o777 == 0o600
 
 
 # --- skins ---
@@ -364,16 +350,16 @@ def test_game_exports_mask_tokens(tmp_path):
     assert session.lines()[-1]["text"] == "Setting user: ***"
 
 
-# --- switched off until M13 ---
+# --- switched off ---
 def test_nothing_asks_for_an_account_while_login_is_off(ctx, monkeypatch):
-    monkeypatch.delenv("VORTEX_MS_LOGIN")
+    monkeypatch.setenv("VORTEX_MS_LOGIN", "0")
     api = Api(ctx)
     assert api.app_info()["data"]["features"]["microsoft_login"] is False
     assert api.start_microsoft_login()["error"]["code"] == "not_configured"
     assert api.horizon_status()["data"]["owner"] is True
     api._ctx.tasks.start = lambda *a, **k: type("T", (), {"to_dict": lambda s: {"id": "t"}})()
     assert api.horizon_install()["ok"] and api.horizon_prepare()["ok"]
-    assert api._game.sessions.owner_launch() == (None, None)
+    assert api._game.sessions.owner_launch() == (None, None, "")
     api.add_offline_account("Steve")
     made = api.create_instance({"type": "horizon"})["data"]
     assert api.launch_instance(made["id"])["error"]["code"] == "horizon_setup"  # past the gate, Horizon just isn't installed

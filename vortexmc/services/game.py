@@ -89,7 +89,7 @@ class GameServices:
         self.instances = Instances(ctx.paths.instances_dir)
         self.accounts = Accounts(ctx.paths.root / "accounts.json")
         if microsoft_login_enabled():
-            self.sessions, self.skins = _microsoft(ctx, self.accounts)
+            self.sessions, self.skins = _microsoft(ctx, self.accounts, self.audit)
         else:  # no Microsoft module is even imported
             self.sessions, self.skins = OfflineSessions(self.accounts, ctx.bus), OfflineSkins()
         # Offline profiles can show a custom skin in VortexMC; Microsoft ones keep their own service.
@@ -170,7 +170,7 @@ class GameServices:
     def maintain(self) -> None:
         """Housekeeping after start (off the UI's critical path). One failing step never skips the next: putting
         safe-mode mods back matters more than expiring the trash."""
-        steps = (self.safe_mode.recover_all, self.trash.enforce, self.sweep_tmp,
+        steps = (self.safe_mode.recover_all, self.sessions.renew_due, self.trash.enforce, self.sweep_tmp,
                  lambda: self.content.snapshots.purge_old(self.trash.keep_seconds, self.instances))
         for step in steps:
             try:
@@ -193,7 +193,7 @@ class GameServices:
                 http.close()
 
 
-def _microsoft(ctx: AppContext, accounts: Accounts):
+def _microsoft(ctx: AppContext, accounts: Accounts, audit):
     """The Microsoft stack, imported only when the flag is on."""
     from .msa import MicrosoftAuth
     from .sessions import Sessions
@@ -201,5 +201,7 @@ def _microsoft(ctx: AppContext, accounts: Accounts):
     from .tokenvault import TokenVault
 
     auth = MicrosoftAuth(lambda: ctx.secrets.require("microsoft_client_id"))
-    sessions = Sessions(accounts, auth, TokenVault(ctx.paths.root / "tokens.json"), ctx.tasks, ctx.bus)
+    vault = TokenVault()
+    vault.adopt_file(ctx.paths.root / "tokens.json")
+    sessions = Sessions(accounts, auth, vault, ctx.tasks, ctx.bus, audit)
     return sessions, Skins(sessions, ctx.paths.root / "skins")

@@ -25,6 +25,9 @@ class FakeMsa:
         self.xerr = None
         self.app_approved = True
         self.refresh_error = None
+        self.launcher_login = True       # /launcher/login answers; False: only login_with_xbox does
+        self.status = {}                 # path -> status to answer with, once
+        self.revoked = set()             # Minecraft tokens the services stopped accepting
         self.requests: list[tuple[str, str, bytes]] = []
         self.refreshes = 0
         self.mc_tokens = 0
@@ -72,6 +75,8 @@ class FakeMsa:
 
     def route(self, h, body):
         path = h.path
+        if path in self.status:
+            return h.reply(self.status.pop(path), {})
         if path == "/ms/devicecode":
             form = parse_qs(body.decode())
             assert form["scope"] == ["XboxLive.signin offline_access"]
@@ -99,6 +104,13 @@ class FakeMsa:
             if self.xerr:
                 return h.reply(401, {"XErr": self.xerr, "Message": ""})
             return h.reply(200, {"Token": "XSTS", "DisplayClaims": {"xui": [{"uhs": "UHS", "xid": "2535"}]}})
+        if path == "/mc/launcher/login":
+            data = json.loads(body)
+            assert data["xtoken"] == "XBL3.0 x=UHS;XSTS" and data["platform"] == "PC_LAUNCHER"
+            if not self.launcher_login or not self.app_approved:
+                return h.reply(401, {"error": "UNAUTHORIZED"})
+            self.mc_tokens += 1
+            return h.reply(200, {"access_token": f"MCTOKEN{self.mc_tokens}", "expires_in": self.expires_in})
         if path == "/mc/authentication/login_with_xbox":
             assert json.loads(body)["identityToken"] == "XBL3.0 x=UHS;XSTS"
             if not self.app_approved:
@@ -107,7 +119,8 @@ class FakeMsa:
             return h.reply(200, {"access_token": f"MCTOKEN{self.mc_tokens}", "expires_in": self.expires_in})
         if path.startswith("/tex/"):
             return h.reply(200, raw=SKIN)
-        if not (h.headers.get("Authorization") or "").startswith("Bearer MCTOKEN"):
+        bearer = (h.headers.get("Authorization") or "").removeprefix("Bearer ")
+        if not bearer.startswith("MCTOKEN") or bearer in self.revoked:
             return h.reply(401, {"errorMessage": "Unauthorized"})
         if path == "/mc/entitlements/mcstore":
             return h.reply(200, {"items": [{"name": "product_minecraft"}, {"name": "game_minecraft"}] if self.owned else []})

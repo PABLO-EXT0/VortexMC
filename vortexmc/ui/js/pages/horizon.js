@@ -18,7 +18,7 @@ function ownerCard() {
   const configured = store.get().info.configured.microsoft_client_id;
   return h('section', { class: 'card notice stack' }, h('h3', {}, tr('horizon.sign_in_to_use_horizon')),
     h('p', { class: 'dim' }, tr('horizon.horizon_asks_launchers_to_set_it')),
-    configured ? h('div', { class: 'row' }, h('button', { class: 'btn btn-primary', type: 'button', onclick: signIn }, tr('common.sign_in_with_microsoft')))
+    configured ? h('div', { class: 'row' }, h('button', { class: 'btn btn-primary', type: 'button', onclick: () => signIn() }, tr('common.sign_in_with_microsoft')))
       : h('p', { class: 'dim' }, tr('horizon.microsoft_sign_in_is_not_configured')));
 }
 

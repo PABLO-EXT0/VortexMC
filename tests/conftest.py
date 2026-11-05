@@ -14,8 +14,10 @@ from vortexmc.core.context import AppContext  # noqa: E402
 def clean_env(monkeypatch):
     for var in ("VORTEXMC_HOME", "VORTEX_MS_CLIENT_ID", "VORTEX_CF_API_KEY", "VORTEX_DISCORD_CLIENT_ID"):
         monkeypatch.delenv(var, raising=False)
+    monkeypatch.delenv("VORTEX_OWNER_GATE", raising=False)
+    monkeypatch.setenv("VORTEX_MS_LOGIN", "0")    # most tests are about offline profiles; sign-in tests turn it on
     monkeypatch.setenv("NO_PROXY", "127.0.0.1,localhost")
-    monkeypatch.setenv("VORTEXMC_TOKEN_STORE", "file")  # tests never touch the real keychain
+    monkeypatch.setenv("VORTEXMC_TOKEN_STORE", "memory")  # tests never touch the real keychain
 
 
 @pytest.fixture

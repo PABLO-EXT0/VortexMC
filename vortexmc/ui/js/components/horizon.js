@@ -12,5 +12,5 @@ const LIMITS = [
 
 export function horizonLimits() {
   return h('section', { class: 'card' }, h('h2', { class: 'section-title' }, t('horizon.what_horizon_supports')),
-    h('dl', { class: 'kv kv-wide' }, LIMITS.flatMap(([term, text]) => [h('dt', {}, term), h('dd', {}, term === 'Multiplayer' && !store.get().info.features.microsoft_login ? OFFLINE_PLAY : text)])));
+    h('dl', { class: 'kv kv-wide' }, LIMITS.flatMap(([term, text]) => [h('dt', {}, term), h('dd', {}, term === 'Multiplayer' && !store.get().info.features.owner_gate ? OFFLINE_PLAY : text)])));
 }

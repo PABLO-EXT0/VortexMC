@@ -68,8 +68,8 @@ class Accounts:
             write_json(self.path, data, backup=True)
             return data
 
-    def save_microsoft(self, fields: dict) -> dict:
-        """Add a signed-in profile, or update the one with the same uuid, and make it active."""
+    def save_microsoft(self, fields: dict, activate: bool = True) -> dict:
+        """Add a signed-in profile, or update the one with the same uuid, and make it active unless told not to."""
         with self._lock:
             data = self._load()
             account = next((a for a in data["accounts"]
@@ -78,7 +78,8 @@ class Accounts:
                 account = {"id": uuid.uuid4().hex[:12], "type": "microsoft"}
                 data["accounts"].append(account)
             account.update(fields)
-            data["active"] = account["id"]
+            if activate:
+                data["active"] = account["id"]
             write_json(self.path, data, backup=True)
             return account
 

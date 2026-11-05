@@ -7,6 +7,7 @@ Unknown mods are left out of content.json and keep their "manual" badge.
 from __future__ import annotations
 
 import logging
+import re
 from pathlib import PurePosixPath
 
 from ..core.errors import VortexError
@@ -17,6 +18,7 @@ log = logging.getLogger(__name__)
 HOST = "api.modrinth.com"
 _SHA1 = 40
 TITLE_BATCH = 100
+MODRINTH_ID = re.compile(r"[A-Za-z0-9]{1,32}\Z")
 
 
 def plain_path(path: str) -> str:
@@ -37,7 +39,7 @@ def identify(modrinth, store: ContentStore, instance: dict, hashes: dict[str, st
         entries = {}
         for sha, f in found.items():
             path = wanted.get(sha)
-            if path is None or not f.get("project_id") or not f.get("version_id"):   # the answer is untrusted: only hashes asked about
+            if path is None or not MODRINTH_ID.match(str(f.get("project_id"))) or not MODRINTH_ID.match(str(f.get("version_id"))):   # untrusted: only hashes asked about
                 continue
             entries[path] = {"source": "modrinth", "project_id": f["project_id"], "version_id": f["version_id"],
                              "title": titles.get(f["project_id"]) or PurePosixPath(path).stem, "kind": "mod", "version": "",

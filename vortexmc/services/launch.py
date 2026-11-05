@@ -11,6 +11,7 @@ from pathlib import Path
 from typing import Callable, Protocol
 
 from .. import APP_NAME, __version__
+from ..core.config import owner_gate_enabled
 from ..core.errors import FileSystemError, NotFoundError, TaskCancelled, ValidationError, VortexError
 from ..core.events import EventBus
 from ..core.security import redact_text
@@ -33,7 +34,7 @@ class SessionsLike(Protocol):
 
     def require_owner(self) -> None: ...
     def game_auth(self, account: dict) -> dict: ...
-    def owner_launch(self) -> tuple[dict | None, dict | None]: ...
+    def owner_launch(self, selected: str | None = None) -> tuple: ...
 
 
 log = logging.getLogger(__name__)
@@ -166,7 +167,7 @@ class Launcher:
             raise NoAccount("Add a player profile on the Accounts page first")
         if instance.get("type") == "horizon":
             self.sessions.require_owner()
-        elif account.get("needs_login"):
+        elif account.get("needs_login") and owner_gate_enabled():
             from .msa import SignInExpired  # only reachable with a Microsoft account, i.e. with login switched on
             raise SignInExpired(f"The sign-in for {account['name']} has expired. Sign in again on the Accounts page.")
         health = None
@@ -266,11 +267,10 @@ class Launcher:
             instance = self.instances.get(instance["id"])
         session.note("Checking Horizon's resources")
         task.update(0.2, "Checking resources", "files")
-        owner, secret = self.sessions.owner_launch()
-        if account["type"] == "microsoft":
-            account = owner or account
-        else:
-            secret = None  # an offline name plays offline, behind the owner
+        gate = self.sessions.owner_launch(account["id"])
+        secret = gate.session           # the selected account's own, or none: an offline name plays behind the owner
+        if gate.offline:
+            session.note(gate.offline, "WARN")
         if secret:
             session.secrets.append(secret["access_token"])
         plan = self.horizon.plan(instance, account, game_dir, secret)

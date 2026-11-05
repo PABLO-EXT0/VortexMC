@@ -32,7 +32,7 @@ from .api_perf import PerfApi
 from .api_security import SecurityApi
 from .api_worlds import WorldsApi
 from .api_util import bridge, require_dict, require_int, require_str
-from .core.config import microsoft_login_enabled
+from .core.config import microsoft_login_enabled, owner_gate_enabled
 from .core.context import AppContext
 from .core.errors import ValidationError
 from .core.osutil import open_path
@@ -68,7 +68,7 @@ class Api(AppApi, AppearanceApi, AccountsApi, GameApi, HorizonApi, HorizonNative
         c = self._ctx
         return {"name": APP_NAME, "version": __version__, "platform": sys.platform,
                 "python": platform.python_version(), "data_dir": str(c.paths.root),
-                "configured": c.secrets.status(), "features": {"microsoft_login": microsoft_login_enabled()},
+                "configured": c.secrets.status(), "features": {"microsoft_login": microsoft_login_enabled(), "owner_gate": microsoft_login_enabled() and owner_gate_enabled()},
                 "warnings": list(c.config.warnings)}
 
     @bridge

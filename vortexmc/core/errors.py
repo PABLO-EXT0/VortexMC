@@ -28,6 +28,11 @@ class NetworkError(VortexError):
     code = "network"
 
 
+class RateLimited(NetworkError):
+    """The site answered 429. Still a NetworkError: nothing was refused, the answer just has to wait."""
+    code = "rate_limited"
+
+
 class FileSystemError(VortexError):
     code = "fs"
 

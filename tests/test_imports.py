@@ -54,7 +54,7 @@ def test_offline_start_loads_no_microsoft_module(tmp_path):
         "print(api.app_info()['data']['features']['microsoft_login'])\n"
         "print(api.list_accounts()['ok'], api.add_offline_account('Steve')['ok'])\n"
         f"print([m for m in {MS_MODULES!r} if m in sys.modules])\n")
-    env = {k: v for k, v in __import__("os").environ.items() if k != "VORTEX_MS_LOGIN"}
+    env = {**__import__("os").environ, "VORTEX_MS_LOGIN": "0"}
     out = subprocess.run([sys.executable, "-c", code], cwd=ROOT, env=env, capture_output=True, text=True, timeout=60)
     assert out.returncode == 0, out.stderr
     assert out.stdout.split("\n")[:3] == ["False", "True True", "[]"], out.stdout + out.stderr
@@ -64,8 +64,11 @@ def test_flag_reads_env_and_config_local_json(tmp_path, monkeypatch):
     from vortexmc.core import config
     monkeypatch.delenv("VORTEX_MS_LOGIN", raising=False)
     config.set_flag_dirs([tmp_path])
-    assert config.microsoft_login_enabled() is False
-    (tmp_path / "config.local.json").write_text('{"microsoft_login_enabled": true}')
+    assert config.microsoft_login_enabled() is True      # on by default; the lock wall is owner_gate_enabled
+    assert config.owner_gate_enabled() is False
+    (tmp_path / "config.local.json").write_text('{"microsoft_login_enabled": false, "owner_gate_enabled": true}')
+    assert config.microsoft_login_enabled() is False and config.owner_gate_enabled() is True
+    monkeypatch.setenv("VORTEX_MS_LOGIN", "1")
     assert config.microsoft_login_enabled() is True
     monkeypatch.setenv("VORTEX_MS_LOGIN", "0")
     assert config.microsoft_login_enabled() is False

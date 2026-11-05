@@ -9,7 +9,7 @@ import { mockShots } from './mock_shots.js';
 import { mockPlay } from './mock_play.js';
 import { mockApp } from './mock_app.js';
 import { mockSecurity, mockRisks } from './mock_security.js'; import { mockImport } from './mock_import.js';
-import { mockFeel } from './mock_feel.js';
+import { mockFeel } from './mock_feel.js'; import { mockLogin } from './mock_login.js';
 import { mockPacks } from './mock_packs.js';
 import { mockHome } from './mock_home.js';
 import { mockHero, mockLocalSkins, seedData } from './mock_hero.js';
@@ -57,7 +57,7 @@ const loaderBuilds = (loader) => (loader === 'forge'
   : [{ version: '0.17.0-beta.1', stable: false, recommended: false }, { version: '0.16.9', stable: true, recommended: true }]);
 const consoles = {};
 let accounts = { accounts: seeded.account ? [seeded.account] : [], active: seeded.account?.id ?? null };
-const accountsView = () => ({ ...structuredClone(accounts), token_store: 'keychain' });
+const accountsView = () => ({ ...structuredClone(accounts), token_store: location.search.includes('tokens=memory') ? 'memory' : 'keychain', token_unsaved: '' });
 const publishAccounts = () => { window.__vx_emit('accounts', accountsView()); return ok(accountsView()); };
 const capes = [{ id: 'cape1', alias: 'Mock cape', active: false, image: null }];
 let skinData = null;
@@ -163,7 +163,7 @@ export const mockApi = Object.assign({
   install_update: () => app().install_update(),
   quit_app: () => app().quit_app(),
   app_info: () => ok({ name: 'VortexMC', version: '0.1.0-mock', platform: 'mock', python: 'n/a', data_dir: '/mock/VortexMC',
-    configured: { microsoft_client_id: !location.search.includes('unconfigured'), curseforge_api_key: false }, features: { microsoft_login: location.search.includes('msa') }, warnings: [] }),
+    configured: { microsoft_client_id: !location.search.includes('unconfigured'), curseforge_api_key: false }, features: { microsoft_login: location.search.includes('msa'), owner_gate: false }, warnings: [] }),
   get_config: () => ok(structuredClone(config)),
   set_config: (patch) => { merge(config, patch); return ok(structuredClone(config)); },
   get_paths: () => ok({ data: '/mock', logs: '/mock/logs', instances: '/mock/instances', backups: '/mock/backups', cache: '/mock/cache', themes: '/mock/themes', config: '/mock/config.json' }),
@@ -339,17 +339,7 @@ export const mockApi = Object.assign({
     return publishAccounts();
   },
   set_active_account: (id) => { accounts.active = id; return publishAccounts(); },
-  start_microsoft_login: async () => {
-    const r = await mockApi.start_demo_task(1);
-    const task_id = r.data.id;
-    setTimeout(() => {
-      const a = { id: `ms${Date.now()}`, type: 'microsoft', name: 'MockPlayer', uuid: '1'.repeat(32), owner: true, needs_login: false, skin_url: 'mock:skin', variant: 'classic' };
-      accounts.accounts.push(a); accounts.active = a.id;
-      publishAccounts();
-      window.__vx_emit('login', { task_id, state: 'done', message: a.name });
-    }, 1500);
-    return ok({ task_id, user_code: 'MOCK-CODE', verification_uri: 'https://www.microsoft.com/link', expires_in: 900 });
-  },
+  ...mockLogin(accounts, publishAccounts, ok, (n) => mockApi.start_demo_task(n)),
   open_microsoft_login: () => ok(true),
   get_account_skin: async (id) => (isOffline(id) ? localSkins().head(id) : accounts.accounts.find((a) => a.id === id)?.skin_url ? ok({ data: await mockSkin(), variant: 'classic' }) : ok(null)),
   get_skin_profile: async (id) => {

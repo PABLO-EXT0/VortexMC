@@ -20,7 +20,7 @@ MAX_DESCRIPTION = 300
 MAX_DEPTH = 8
 MANIFEST, ICON, SHADERS = "pack.mcmeta", "pack.png", "shaders/"
 HORIZON_MANIFEST = "horizon-shaders.toml"
-_CONTROL = re.compile(r"[\x00-\x08\x0b-\x1f\x7f-\x9f‎‏‪-‮⁦-⁩]")
+_CONTROL = re.compile(r"[\x00-\x08\x0b-\x1f\x7f-\x9f\u200e\u200f\u202a-\u202e\u2066-\u2069]")
 _FORMAT_CODE = re.compile(r"§.?", re.S)
 BIG = 2 ** 31
 

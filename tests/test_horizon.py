@@ -39,8 +39,9 @@ def add_owner(game):
     """A signed-in owner who is not the selected account, so tests can play offline names behind it."""
     owner = game.accounts.save_microsoft({"name": "Alex", "uuid": "a" * 32, "owner": True})
     game.sessions.vault.put(owner["id"], {"refresh_token": "r", "token": "SECRET", "xuid": "25", "owns": True,
-                                          "expires_at": time.time() + 3600})
+                                          "expires_at": time.time() + 7200})
     game.sessions.auth.owns_game = lambda token: True
+    game.sessions.auth.profile = lambda token: {"id": "a" * 32, "name": "Alex"}
     data = game.accounts.list()
     data["active"] = None
     write_json(game.accounts.path, data)
@@ -50,6 +51,7 @@ def add_owner(game):
 @pytest.fixture
 def setup(ctx, tmp_path, server, monkeypatch):
     monkeypatch.setenv("VORTEX_MS_LOGIN", "1")
+    monkeypatch.setenv("VORTEX_OWNER_GATE", "1")
     api = Api(ctx)
     game = api._game
     version = json.loads(fake.VERSION_JSON)

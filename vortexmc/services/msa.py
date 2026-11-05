@@ -1,40 +1,55 @@
 """Microsoft sign-in for Minecraft: device code, Xbox Live, XSTS, Minecraft services. Plain HTTP, no state.
 
 Follows the Microsoft identity platform device-code docs and the community-documented Minecraft
-flow, cross-checked against Horizon's launcher (launcher/src/account.rs).
+flow, cross-checked against Horizon's launcher (launcher/src/account.rs, read 2026-11-05).
+Every request passes `auth_url`, so a token only ever goes to the four hosts in AUTH_HOSTS.
 """
 from __future__ import annotations
 
 import base64
 import json
+import re
 import time
 from dataclasses import dataclass
 from typing import Callable
 
-from ..core.errors import NetworkError, TaskCancelled, VortexError
+from ..core.errors import NetworkError, RateLimited, TaskCancelled, VortexError
+from .download_hosts import auth_url, sign_in_page
 from .net import api_call
 
 SCOPE = "XboxLive.signin offline_access"
 DEVICE_GRANT = "urn:ietf:params:oauth:grant-type:device_code"
 DEFAULT_LINK = "https://www.microsoft.com/link"
-OWNED = {"game_minecraft", "product_minecraft"}
+USER_CODE = re.compile(r"[A-Za-z0-9-]{4,32}\Z")
+MC = "the Minecraft services"
+OWNED = {"game_minecraft", "product_minecraft"}   # Game Pass included, per Horizon's docs
 EXPIRED_GRANT = {"invalid_grant", "interaction_required", "consent_required", "login_required"}
-XSTS_ERRORS = {
-    2148916227: "This account is banned from Xbox Live.",
-    2148916233: "This Microsoft account has no Xbox profile yet. Sign in once at xbox.com to create one, then try again.",
-    2148916235: "Xbox Live is not available in this account's country or region.",
-    2148916236: "This account needs adult verification on xbox.com before it can play.",
-    2148916237: "This account needs adult verification on xbox.com before it can play.",
-    2148916238: "This is a child account: an adult has to add it to a Microsoft family first.",
+TOKEN_LIFE = 86400
+XSTS_ERRORS = {   # code: (kind, message)
+    2148916227: ("banned", "This account is banned from Xbox Live."),
+    2148916233: ("no_xbox", "This Microsoft account has no Xbox profile yet. Sign in once at xbox.com to create one, then try again."),
+    2148916235: ("region", "Xbox Live is not available in this account's country or region."),
+    2148916236: ("adult", "This account needs adult verification on xbox.com before it can play."),
+    2148916237: ("adult", "This account needs adult verification on xbox.com before it can play."),
+    2148916238: ("child", "This is a child account: an adult has to add it to a Microsoft family first."),
 }
 
 
 class AuthError(VortexError):
+    """A refusal, not an outage. `kind` picks the designed error state in the sign-in dialog."""
     code = "auth"
+
+    def __init__(self, message: str, kind: str = "refused"):
+        super().__init__(message, details={"kind": kind})
+        self.kind = kind
 
 
 class SignInExpired(VortexError):
     code = "sign_in_expired"
+
+
+class TokenRejected(NetworkError):
+    """The Minecraft services refused a token that was not due to expire yet: renew once and ask again."""
 
 
 @dataclass(frozen=True)
@@ -52,24 +67,31 @@ def jwt_claim(token: str, name: str) -> str | None:
         data = json.loads(base64.urlsafe_b64decode(payload + "=" * (-len(payload) % 4)))
         value = data.get(name)
         return str(value) if value else None
-    except (IndexError, ValueError):
+    except (IndexError, ValueError, AttributeError):
         return None
 
 
-def oauth_message(body: dict) -> str:
+def oauth_error(body: dict) -> AuthError:
     error = str(body.get("error", ""))
     text = str(body.get("error_description", ""))
     if error == "authorization_declined":
-        return "Sign-in was declined in the browser."
+        return AuthError("Sign-in was declined in the browser.", "denied")
     if error == "expired_token":
-        return "The sign-in code expired. Start again."
+        return AuthError("The sign-in code expired. Start again.", "code_expired")
     if error == "bad_verification_code":
-        return "The sign-in code was not recognised. Start again."
+        return AuthError("The sign-in code was not recognised. Start again.", "code_expired")
     if "AADSTS70002" in text or "AADSTS7000218" in text:
-        return "The Azure app does not allow this sign-in. Turn on 'Allow public client flows' in its Authentication settings."
-    if "AADSTS700016" in text or error in ("unauthorized_client", "invalid_client"):
-        return "Microsoft does not recognise this client ID. Check VORTEX_MS_CLIENT_ID and that the app accepts personal accounts."
-    return f"Microsoft refused the sign-in ({error or 'unknown error'})."
+        return AuthError("The Azure app does not allow this sign-in. Turn on 'Allow public client flows' in its Authentication settings.", "app_config")
+    if "AADSTS700016" in text or "AADSTS700038" in text or error in ("unauthorized_client", "invalid_client"):
+        return AuthError("Microsoft does not recognise this client ID. Check VORTEX_MS_CLIENT_ID and that the app accepts personal accounts.", "app_config")
+    return AuthError(f"Microsoft refused the sign-in ({error[:64] or 'unknown error'}).")
+
+
+def lifetime(body: dict, default: int = TOKEN_LIFE) -> float:
+    try:
+        return min(max(float(body.get("expires_in") or default), 0.0), 7 * 86400.0)
+    except (TypeError, ValueError):
+        return float(default)
 
 
 class MicrosoftAuth:
@@ -78,17 +100,23 @@ class MicrosoftAuth:
         self.tick = 0.2          # how often a waiting poll looks for cancellation
         self.min_interval = 1.0
 
-    def device_code(self) -> dict:
-        status, body = api_call("POST", f"{self.ep.microsoft}/devicecode", label="Microsoft",
-                                data={"client_id": self._client_id(), "scope": SCOPE})
-        if status != 200 or not body.get("device_code") or not body.get("user_code"):
-            raise AuthError(oauth_message(body))
-        return {"device_code": body["device_code"], "user_code": body["user_code"],
-                "verification_uri": body.get("verification_uri") or DEFAULT_LINK,
-                "interval": max(self.min_interval, float(body.get("interval") or 5)),
-                "expires_in": int(body.get("expires_in") or 900)}
+    def call(self, method: str, url: str, **kwargs) -> tuple[int, dict]:
+        """The one way out: the host is checked before anything is sent."""
+        return api_call(method, auth_url(url), **kwargs)
 
-    def poll(self, device: dict, task) -> dict:
+    def device_code(self) -> dict:
+        status, body = self.call("POST", f"{self.ep.microsoft}/devicecode", label="Microsoft",
+                                 data={"client_id": self._client_id(), "scope": SCOPE})
+        code = str(body.get("user_code") or "")
+        if status != 200 or not body.get("device_code") or not USER_CODE.match(code):
+            raise oauth_error(body)
+        link = body.get("verification_uri")
+        return {"device_code": str(body["device_code"]), "user_code": code,
+                "verification_uri": link if sign_in_page(link) else DEFAULT_LINK,
+                "interval": min(max(self.min_interval, _number(body.get("interval"), 5)), 60.0),
+                "expires_in": int(min(max(_number(body.get("expires_in"), 900), 60), 1800))}
+
+    def poll(self, device: dict, task, on_trouble: Callable[[], None] = lambda: None) -> dict:
         """Waits until the player finishes in the browser. A dropped connection does not end the wait."""
         deadline = time.monotonic() + device["expires_in"]
         interval = device["interval"]
@@ -96,10 +124,14 @@ class MicrosoftAuth:
         while True:
             self._wait(interval, task)
             if time.monotonic() >= deadline:
-                raise AuthError("The sign-in code expired. Start again.")
+                raise AuthError("The sign-in code expired. Start again.", "code_expired")
             try:
-                status, body = api_call("POST", f"{self.ep.microsoft}/token", label="Microsoft", data=form)
+                status, body = self.call("POST", f"{self.ep.microsoft}/token", label="Microsoft", data=form)
+            except RateLimited:
+                interval += 5
+                continue
             except NetworkError:
+                on_trouble()
                 continue
             if status == 200 and body.get("access_token"):
                 return body
@@ -107,7 +139,7 @@ class MicrosoftAuth:
             if error == "slow_down":
                 interval += 5
             elif error != "authorization_pending":
-                raise AuthError(oauth_message(body))
+                raise oauth_error(body)
 
     def _wait(self, seconds: float, task) -> None:
         end = time.monotonic() + seconds
@@ -117,46 +149,65 @@ class MicrosoftAuth:
             time.sleep(min(self.tick, left))
 
     def refresh(self, refresh_token: str) -> dict:
-        status, body = api_call("POST", f"{self.ep.microsoft}/token", label="Microsoft", data={
+        status, body = self.call("POST", f"{self.ep.microsoft}/token", label="Microsoft", data={
             "grant_type": "refresh_token", "client_id": self._client_id(),
             "refresh_token": refresh_token, "scope": SCOPE})
         if status == 200 and body.get("access_token"):
             return body
         if body.get("error") in EXPIRED_GRANT:
             raise SignInExpired("This Microsoft sign-in has expired. Sign in again on the Accounts page.")
-        raise AuthError(oauth_message(body))
+        raise oauth_error(body)
 
     def minecraft_login(self, ms_access: str) -> dict:
         """The Minecraft token from the Microsoft one. Returns token, expires_at, xuid."""
-        status, xbl = api_call("POST", self.ep.xbox, label="Xbox Live", json={
+        status, xbl = self.call("POST", self.ep.xbox, label="Xbox Live", json={
             "Properties": {"AuthMethod": "RPS", "SiteName": "user.auth.xboxlive.com", "RpsTicket": f"d={ms_access}"},
             "RelyingParty": "http://auth.xboxlive.com", "TokenType": "JWT"})
         if status != 200 or not xbl.get("Token"):
             raise AuthError("Xbox Live refused the sign-in.")
-        status, xsts = api_call("POST", self.ep.xsts, label="Xbox Live", json={
+        status, xsts = self.call("POST", self.ep.xsts, label="Xbox Live", json={
             "Properties": {"SandboxId": "RETAIL", "UserTokens": [xbl["Token"]]},
             "RelyingParty": "rp://api.minecraftservices.com/", "TokenType": "JWT"})
         if xsts.get("XErr"):
-            code = int(xsts["XErr"])
-            raise AuthError(XSTS_ERRORS.get(code, f"Xbox Live refused the sign-in (error {code})."))
+            code = int(_number(xsts["XErr"], 0))
+            kind, text = XSTS_ERRORS.get(code, ("refused", f"Xbox Live refused the sign-in (error {code})."))
+            raise AuthError(text, kind)
         try:
             claims = xsts["DisplayClaims"]["xui"][0]
             identity = f"XBL3.0 x={claims['uhs']};{xsts['Token']}"
         except (KeyError, IndexError, TypeError):
             raise AuthError("Xbox Live refused the sign-in.") from None
-        status, body = api_call("POST", f"{self.ep.minecraft}/authentication/login_with_xbox",
-                                label="the Minecraft services", json={"identityToken": identity})
-        if status == 403 or "Invalid app registration" in str(body.get("errorMessage", "")):
-            raise AuthError("Mojang has not approved this Azure app yet. Submit its client ID at aka.ms/mce-reviewappid; "
-                            "reviews take about a week.")
-        token = body.get("access_token")
-        if status != 200 or not token:
-            raise AuthError("The Minecraft services refused the sign-in.")
-        return {"token": token, "expires_at": time.time() + float(body.get("expires_in") or 86400),
+        body = self._minecraft_token(identity)
+        token = str(body["access_token"])
+        return {"token": token, "expires_at": time.time() + lifetime(body),
                 "xuid": str(claims.get("xid") or "") or jwt_claim(token, "xuid") or ""}
 
+    def _minecraft_token(self, identity: str) -> dict:
+        """`launcher/login` first: Horizon found a new account's `login_with_xbox` token names no profile, so online-mode
+        servers answer "Profile not found". It is undocumented, so `login_with_xbox` stays the fallback for any refusal."""
+        try:
+            status, body = self.call("POST", f"{self.ep.minecraft}/launcher/login", label=MC,
+                                     json={"xtoken": identity, "platform": "PC_LAUNCHER"})
+            if status == 200 and body.get("access_token"):
+                return body
+        except NetworkError:
+            pass
+        status, body = self.call("POST", f"{self.ep.minecraft}/authentication/login_with_xbox", label=MC, json={"identityToken": identity})
+        if status == 403 or "Invalid app registration" in str(body.get("errorMessage", "")):
+            raise AuthError("Mojang has not approved this Azure app yet. Submit its client ID at aka.ms/mce-reviewappid; "
+                            "reviews take days to weeks.", "not_approved")
+        if status != 200 or not body.get("access_token"):
+            raise AuthError("The Minecraft services refused the sign-in.")
+        return body
+
+    def _get(self, path: str, token: str) -> tuple[int, dict]:
+        status, body = self.call("GET", f"{self.ep.minecraft}{path}", label=MC, token=token)
+        if status == 401:
+            raise TokenRejected("The Minecraft services no longer accept this sign-in")
+        return status, body
+
     def owns_game(self, token: str) -> bool:
-        status, body = api_call("GET", f"{self.ep.minecraft}/entitlements/mcstore", label="the Minecraft services", token=token)
+        status, body = self._get("/entitlements/mcstore", token)
         if status != 200:
             raise NetworkError("Could not check which games this account owns")
         items = body.get("items")
@@ -164,12 +215,19 @@ class MicrosoftAuth:
 
     def profile(self, token: str) -> dict | None:
         """The Minecraft profile, or None when the account has none."""
-        status, body = api_call("GET", f"{self.ep.minecraft}/minecraft/profile", label="the Minecraft services", token=token)
+        status, body = self._get("/minecraft/profile", token)
         if status == 404:
             return None
         if status != 200 or not body.get("id") or not body.get("name"):
             raise NetworkError("Could not read the Minecraft profile")
         return body
+
+
+def _number(value: object, default: float) -> float:
+    try:
+        return float(value)
+    except (TypeError, ValueError):
+        return float(default)
 
 
 def active_skin(profile: dict) -> dict:

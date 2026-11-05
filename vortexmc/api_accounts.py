@@ -1,14 +1,12 @@
 """Bridge methods for accounts, Microsoft sign-in and skins. Mixed into Api."""
 from __future__ import annotations
 
-from urllib.parse import urlsplit
-
 from .api_util import bridge, require_str
 from .core.errors import VortexError
 from .core.osutil import open_url
+from .services.download_hosts import sign_in_page
 from .services.game import GameServices
 
-SIGN_IN_HOSTS = ("microsoft.com", "microsoftonline.com", "live.com")
 _id = lambda value: require_str(value, "account_id", max_len=64)
 
 
@@ -36,15 +34,17 @@ class AccountsApi:
         return self._game.sessions.publish()
 
     @bridge
-    def start_microsoft_login(self):
-        return self._game.sessions.start_login()
+    def sign_out_account(self, account_id):
+        return self._game.sessions.sign_out(_id(account_id))
+
+    @bridge
+    def start_microsoft_login(self, account_id=None):
+        return self._game.sessions.start_login(None if account_id is None else _id(account_id))
 
     @bridge
     def open_microsoft_login(self):
         url = self._game.sessions.login_page()
-        parts = urlsplit(url)
-        host = parts.hostname or ""
-        if parts.scheme != "https" or not any(host == h or host.endswith(f".{h}") for h in SIGN_IN_HOSTS):
+        if not sign_in_page(url):
             raise VortexError(f"Open {url} in your browser")
         open_url(url)
         return True

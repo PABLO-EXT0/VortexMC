@@ -12,7 +12,7 @@ from urllib.parse import urlsplit, urlunsplit
 from ..core.errors import NetworkError, ValidationError, VortexError
 from ..core.fsutil import write_bytes
 from .msa import active_skin
-from .net import api_call, fetch_bytes
+from .net import fetch_bytes
 from .sessions import Sessions
 
 log = logging.getLogger(__name__)
@@ -52,10 +52,10 @@ class Skins:
     def _call(self, account_id: str, method: str, path: str, **kwargs) -> tuple[int, dict]:
         url = f"{self.sessions.auth.ep.minecraft}{path}"
         token = self.sessions.fresh(account_id)["token"]
-        status, body = api_call(method, url, label="the Minecraft services", token=token, **kwargs)
+        status, body = self.sessions.auth.call(method, url, label="the Minecraft services", token=token, **kwargs)
         if status == 401:  # revoked before its expiry
             token = self.sessions.fresh(account_id, force=True)["token"]
-            status, body = api_call(method, url, label="the Minecraft services", token=token, **kwargs)
+            status, body = self.sessions.auth.call(method, url, label="the Minecraft services", token=token, **kwargs)
         if status >= 400:
             text = body.get("errorMessage") or body.get("error") or f"error {status}"
             raise VortexError(f"The Minecraft services refused that: {text}")

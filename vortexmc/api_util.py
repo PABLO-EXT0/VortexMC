@@ -7,6 +7,7 @@ import logging
 from typing import Any
 
 from .core.errors import ValidationError, VortexError
+from .core.security import redact_text
 
 log = logging.getLogger("vortexmc.api")
 
@@ -27,7 +28,7 @@ def bridge(fn):
         except Exception as e:
             log.exception("%s crashed", fn.__name__)
             return {"ok": False, "error": {"code": "internal",
-                                           "message": f"Unexpected error in {fn.__name__}: {e}",
+                                           "message": redact_text(f"Unexpected error in {fn.__name__}: {e}"),
                                            "details": {}}}
     wrapper.__signature__ = inspect.signature(fn)  # type: ignore[attr-defined]
     return wrapper

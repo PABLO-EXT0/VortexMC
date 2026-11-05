@@ -9,7 +9,7 @@ import { toast } from '../../components/toast.js';
 import { t } from '../../i18n.js';
 
 const LABEL = { install: t('common.installed'), delete: t('security_audit.deleted'), launch: t('security_audit.launched'), import: t('security_audit.imported'), java_path_change: t('security_audit.java_path_changed'), jvm_args_change: t('security_audit.jvm_arguments_changed'),
-  open_external_url: t('security_audit.opened_an_outside_site'), clear_caches: t('security_audit.cleared_caches'), clear_tokens: t('security_audit.forgot_sign_ins'), export_diagnostics: t('security_audit.exported_diagnostics'), clear_audit: t('security_audit.cleared_this_log') };
+  open_external_url: t('security_audit.opened_an_outside_site'), clear_caches: t('security_audit.cleared_caches'), clear_tokens: t('security_audit.forgot_sign_ins'), sign_in: t('security_audit.signed_in'), sign_out: t('security_audit.signed_out'), export_diagnostics: t('security_audit.exported_diagnostics'), clear_audit: t('security_audit.cleared_this_log') };
 
 function detail(e) {
   return Object.entries(e).filter(([k]) => k !== 't' && k !== 'action').map(([k, v]) => `${k.replace(/_/g, ' ')}: ${typeof v === 'object' ? JSON.stringify(v) : v}`).join(' · ');

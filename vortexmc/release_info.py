@@ -3,12 +3,16 @@
 UPDATE_REPO        "owner/name" of the GitHub repository whose Releases carry update.json and its signature.
 UPDATE_PUBLIC_KEY  base64 of the 32-byte Ed25519 public key that signs update.json (packaging/make_update.py keygen).
 
+MS_CLIENT_ID       the Azure app's Application (client) ID. A public client ID, not a secret; it is how a shipped build, which
+                   has no environment or .env of its own, knows its app. VORTEX_MS_CLIENT_ID and config.local.json override it.
+
 UPDATE_REPO also names the project in the User-Agent, which Modrinth's API terms require to identify the application.
 While either is empty the updater says "not configured" and never installs anything. In a development checkout
 (not a frozen build) VORTEX_UPDATE_REPO and VORTEX_UPDATE_KEY override these for testing; a shipped build ignores them.
 """
 UPDATE_REPO = ""
 UPDATE_PUBLIC_KEY = ""
+MS_CLIENT_ID = ""
 
 
 def project_url() -> str:

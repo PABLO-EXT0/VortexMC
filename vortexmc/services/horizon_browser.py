@@ -12,7 +12,7 @@ from .horizon_compat import CODE_FREE
 from .horizon_registry import KIND_EXT, Registry
 
 IMAGE_HOSTS = ("horizon-rust.github.io",)
-CONTROL = re.compile(r"[\x00-\x08\x0b\x0c\x0e-\x1f\x7f‪-‮⁦-⁩]")
+CONTROL = re.compile(r"[\x00-\x08\x0b\x0c\x0e-\x1f\x7f\u202a-\u202e\u2066-\u2069]")
 SHOTS = 8
 MAX_HITS = 200
 SORTS = ("downloads", "name", "newest")

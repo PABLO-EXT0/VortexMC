@@ -9,7 +9,7 @@ from urllib.parse import urljoin, urlsplit
 import httpx
 
 from .. import APP_NAME, __version__, release_info
-from ..core.errors import NetworkError
+from ..core.errors import NetworkError, RateLimited
 from .download_hosts import MAX_REDIRECTS, trusted_url
 
 _HOME = release_info.project_url()
@@ -52,7 +52,7 @@ def api_call(method: str, url: str, *, label: str, token: str | None = None, **k
     except httpx.HTTPError as e:
         raise NetworkError(f"Could not reach {label}: {describe(e)}") from e
     if res.status_code == 429:
-        raise NetworkError(f"{label} is rate limiting requests. Wait a minute and try again.")
+        raise RateLimited(f"{label} is rate limiting requests. Wait a minute and try again.")
     if res.status_code >= 500:
         raise NetworkError(f"{label} is having problems (error {res.status_code}). Try again later.")
     try:

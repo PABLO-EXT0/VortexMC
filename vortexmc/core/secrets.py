@@ -6,6 +6,7 @@ import os
 from pathlib import Path
 from typing import Mapping
 
+from .. import release_info
 from .errors import NotConfiguredError
 
 # secret name -> (environment variable, human label)
@@ -35,7 +36,7 @@ def parse_dotenv(text: str) -> dict[str, str]:
 
 
 class Secrets:
-    """Lookup order: environment, then `.env`, then `config.local.json` (per search dir)."""
+    """Lookup order: environment, then `.env`, then `config.local.json` (per search dir), then what the build carries."""
 
     def __init__(self, search_dirs: list[Path], environ: Mapping[str, str] | None = None):
         self._dirs = [Path(d) for d in search_dirs]
@@ -78,7 +79,8 @@ class Secrets:
         if name not in SECRETS:
             raise KeyError(name)
         env_val = (self._env.get(SECRETS[name][0]) or "").strip()
-        return env_val or self._from_files().get(name) or None
+        built_in = release_info.MS_CLIENT_ID if name == "microsoft_client_id" else ""   # public, see release_info
+        return env_val or self._from_files().get(name) or built_in or None
 
     def require(self, name: str) -> str:
         value = self.get(name)
