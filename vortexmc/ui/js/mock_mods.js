@@ -19,12 +19,20 @@ function of(i) {
   return state[i.id];
 }
 
+// Provenance for a row: Skyline Maps is "modified" and Pathfinder has no hash so every state can be seen.
+function prov(m) {
+  if (m.tracked === false) return { state: 'manual', source: '', source_name: '', reason: 'Not installed by VortexMC, so it was never checked against Modrinth or CurseForge.' };
+  if (m.id === 'skyline') return { state: 'modified', source: m.source, source_name: 'Modrinth', reason: "The file's hash differs from the one checked when it was installed." };
+  if (m.id === 'pathfinder') return { state: 'unverified', source: m.source, source_name: 'Modrinth', reason: 'The site published no hash for this file, so it could not be checked.' };
+  return { state: 'verified', source: m.source, source_name: m.source === 'curseforge' ? 'CurseForge' : 'Modrinth', reason: "The hash matched the site's when it was installed, and still does." };
+}
+
 function view(i) {
   const s = of(i);
   const marks = mockHealth.problemsFor(i, s.mods);
   const mods = s.mods.map((m) => ({ path: `mods/${m.file}`, file: m.file, enabled: !m.off, size: m.size, title: m.title, version: m.version, mod_id: m.id,
     loaders: [i.loader], source: m.source, project_id: m.tracked === false ? '' : m.id, version_id: `${m.id}-v${m.version}`, role: m.role ?? '',
-    tracked: m.tracked !== false, damaged: false, problems: marks[`mods/${m.file}`] ?? [], level: marks[`mods/${m.file}`]?.[0]?.severity ?? '' }));
+    tracked: m.tracked !== false, prov: prov(m), damaged: false, problems: marks[`mods/${m.file}`] ?? [], level: marks[`mods/${m.file}`]?.[0]?.severity ?? '' }));
   return { mods, history: s.history.map(({ snap, ...h }) => h), loader: i.loader, mc_version: i.mc_version };
 }
 

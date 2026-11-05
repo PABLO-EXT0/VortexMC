@@ -15,19 +15,20 @@ from pathlib import Path
 from .update_manifest import UpdateError
 
 DETACHED = 0x00000008 | 0x00000200   # DETACHED_PROCESS | CREATE_NEW_PROCESS_GROUP: outlives this process
+INSTALLER_ARGS = ("/SILENT", "/SUPPRESSMSGBOXES", "/CLOSEAPPLICATIONS", "/NORESTART")
 
 
 def apply(kind: str, staged: Path, environ=None) -> dict:
     env = os.environ if environ is None else environ
     if kind == "installer" and sys.platform == "win32":
         try:
-            subprocess.Popen([str(staged), "/SILENT", "/NORESTART"], creationflags=DETACHED, close_fds=True)
+            subprocess.Popen([str(staged), *INSTALLER_ARGS], creationflags=DETACHED, close_fds=True)
         except OSError as e:
             raise UpdateError(f"Could not start the installer: {e}") from e
         return {"result": "installer_started"}
     if kind == "appimage":
         target = Path(env.get("APPIMAGE", ""))
-        if env.get("APPIMAGE") and target.is_file() and os.access(target.parent, os.W_OK):
+        if target.name.lower().endswith(".appimage") and target.is_file() and os.access(target.parent, os.W_OK):
             fresh = target.with_name(target.name + ".update")
             try:
                 shutil.copyfile(staged, fresh)

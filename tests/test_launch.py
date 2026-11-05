@@ -239,9 +239,9 @@ def test_no_account(game):
 def test_java_path_override_warns_on_mismatch(game, server):
     api, inst, _, _ = game
     real = shutil.which("java")
-    assert api.update_instance(inst["id"], {"java_path": real})["ok"]
+    assert api.update_instance(inst["id"], {"java_path": real}, True)["ok"]
     wait_launch(api, inst)
-    api.update_instance(inst["id"], {"java_path": "/no/such/java"})
+    api.update_instance(inst["id"], {"java_path": "/no/such/java"}, True)
     blocked = api.launch_instance(inst["id"])   # the pre-launch check already knows this Java does not run
     assert blocked["error"]["code"] == "launch_blocked"
     api.launch_instance(inst["id"], True)

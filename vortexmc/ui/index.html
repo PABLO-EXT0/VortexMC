@@ -12,6 +12,7 @@
   <link rel="stylesheet" href="css/themes/amoled.css">
   <link rel="stylesheet" href="css/themes/glass-dark.css">
   <link rel="stylesheet" href="css/themes/glass-light.css">
+  <link rel="stylesheet" href="css/themes/high-contrast.css">
   <link rel="stylesheet" href="css/base.css">
   <link rel="stylesheet" href="css/splash.css">
   <link rel="stylesheet" href="css/buttons.css">
@@ -37,19 +38,21 @@
   <link rel="stylesheet" href="css/home_servers.css">
   <link rel="stylesheet" href="css/feel.css">
   <link rel="stylesheet" href="css/design.css">
+  <link rel="stylesheet" href="css/security.css">
 </head>
 <body>
+  <a class="skip-link" href="#view" id="skip-link" data-i18n="shell.skip">Skip to content</a>
   <div class="splash" id="splash" role="status" aria-live="polite">
     <div class="splash-core">
       <div class="splash-mark" aria-hidden="true"><span class="splash-ring"></span><span class="brand-mark"></span></div>
       <div class="splash-name">VortexMC</div>
-      <div class="splash-status" id="splash-status">Starting</div>
+      <div class="splash-status" id="splash-status" data-i18n="shell.starting">Starting</div>
     </div>
   </div>
   <div class="app" id="app" data-reveal="wait">
     <aside class="sidebar" id="sidebar">
       <div class="brand"><span class="brand-mark" aria-hidden="true"></span><span class="brand-name">VortexMC</span></div>
-      <nav class="nav" id="nav" aria-label="Main"></nav>
+      <nav class="nav" id="nav" data-i18n-label="shell.main_nav" aria-label="Main"></nav>
       <div class="sidebar-foot dim" id="version"></div>
     </aside>
     <div class="main">
@@ -61,12 +64,14 @@
         <div id="notify"></div>
         <div id="task-pill"></div>
       </header>
-      <main class="view" id="view" tabindex="-1" aria-live="polite">
+      <main class="view" id="view" tabindex="-1">
         <div class="page"><div class="skeleton sk-title"></div><div class="skeleton sk-card"></div><div class="skeleton sk-card"></div></div>
       </main>
     </div>
   </div>
-  <div class="toasts" id="toasts" role="status" aria-live="polite"></div>
+  <div class="toasts" id="toasts"></div>
+  <div class="sr-only" id="live-polite" role="status" aria-live="polite"></div>
+  <div class="sr-only" id="live-assert" role="alert" aria-live="assertive"></div>
   <script type="module" src="js/app.js"></script>
 </body>
 </html>

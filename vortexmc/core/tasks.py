@@ -135,6 +135,19 @@ class TaskManager:
             raise NotFoundError(f"Unknown task: {task_id}")
         return task
 
+    def shutdown(self, timeout: float = 4.0) -> int:
+        """The launcher is closing: stop what is running, keeping downloads resumable. Returns how many did not stop."""
+        with self._lock:
+            running = [t for t in self._tasks.values() if not t.finished]
+        for task in running:
+            if task.cancellable:
+                task.cancel_mode = "pause"
+                task._cancel.set()
+        deadline = time.monotonic() + timeout
+        while time.monotonic() < deadline and any(not t.finished and t.cancellable for t in running):
+            time.sleep(0.05)
+        return sum(1 for t in running if not t.finished)
+
     def cancel(self, task_id: str, mode: str = "") -> bool:
         task = self.get(task_id)
         if task.finished or not task.cancellable:

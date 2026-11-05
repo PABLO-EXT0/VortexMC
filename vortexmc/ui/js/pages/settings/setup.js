@@ -6,6 +6,7 @@ import { field } from '../../components/controls.js';
 import { dataFolderPanel } from '../../components/datafolder.js';
 import { openWizard } from '../../components/wizard/index.js';
 import { toast } from '../../components/toast.js';
+import { t } from '../../i18n.js';
 
 export function setupSection() {
   const again = async (e) => {
@@ -15,9 +16,9 @@ export function setupSection() {
     } catch (err) { toast.error(err.message || String(err)); }
     e.currentTarget.disabled = false;
   };
-  return h('section', { class: 'card', id: 'setup' }, h('h2', { class: 'section-title' }, 'Setup'),
+  return h('section', { class: 'card', id: 'setup' }, h('h2', { class: 'section-title' }, t('settings_setup.setup')),
     h('div', { class: 'settings-body' },
-      field('Data folder', dataFolderPanel(), 'Where instances, worlds, backups and game files are kept. A change applies after a restart and moves nothing.'),
-      field('First-run setup', h('button', { class: 'btn', type: 'button', onclick: again }, icon('sparkles'), 'Run setup again'),
-        'Walks through the look, data folder, player name and first instance again. Nothing you already made is touched.')));
+      field(t('common.data_folder'), dataFolderPanel(), t('settings_setup.where_instances_worlds_backups_and_game')),
+      field(t('settings_setup.first_run_setup'), h('button', { class: 'btn', type: 'button', onclick: again }, icon('sparkles'), t('settings_setup.run_setup_again')),
+        t('settings_setup.walks_through_the_look_data_folder'))));
 }

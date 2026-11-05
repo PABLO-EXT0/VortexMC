@@ -2,6 +2,7 @@
 import { h } from './dom.js';
 import { iconButton } from './ui.js';
 import { motionOff, settle } from '../motion.js';
+import { t } from '../i18n.js';
 
 const FOCUSABLE = 'a[href], button:not([disabled]), input:not([disabled]), select:not([disabled]), textarea:not([disabled]), [tabindex]:not([tabindex="-1"])';
 
@@ -31,7 +32,7 @@ export function openDialog({ title, body, actions = [], wide = false }) {
   el.addEventListener('close', () => el.remove());
   trapTab(el);
   el.append(
-    h('div', { class: 'dialog-head' }, h('h2', { class: 'section-title' }, title), iconButton({ icon: 'x', label: 'Close', size: 'sm', onclick: close })),
+    h('div', { class: 'dialog-head' }, h('h2', { class: 'section-title' }, title), iconButton({ icon: 'x', label: t('common.close'), size: 'sm', onclick: close })),
     h('div', { class: 'dialog-body' }, body),
     h('div', { class: 'row dialog-actions' }, actions));
   document.body.append(el);
@@ -45,7 +46,7 @@ export function confirmDialog({ title, body, confirm, danger = false }) {
   return new Promise((resolve) => {
     let answer = false;
     const dlg = openDialog({ title, body: h('p', { class: 'dim' }, body), actions: [
-      h('button', { class: 'btn', type: 'button', onclick: () => dlg.close() }, 'Cancel'),
+      h('button', { class: 'btn', type: 'button', onclick: () => dlg.close() }, t('common.cancel')),
       h('button', { class: `btn ${danger ? 'btn-danger' : 'btn-primary'}`, type: 'button', onclick: () => { answer = true; dlg.close(); } }, confirm),
     ] });
     dlg.el.addEventListener('close', () => resolve(answer));

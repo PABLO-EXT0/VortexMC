@@ -8,11 +8,16 @@ import { icon } from './icons.js';
 import { toast } from './toast.js';
 import { emptyState } from './states.js';
 import { progressBar, setProgress } from './ui.js';
+import { formatPercent } from './format.js';
 import { downloadsPanel } from './downloads.js';
 import { flip, numberEl, removeItem, setNumber } from '../motion.js';
+import { announce } from './live.js';
+import { dismissable } from './popover.js';
+import { t as tr } from '../i18n.js';
 
 const LINGER_MS = 8000;
 const ERROR_LINGER_MS = 60000;  // long enough to read a whole error
+const SPOKEN_STEP = 25;   // a screen reader hears 25, 50 and 75%, not every tick
 const linger = (t) => (t.state === 'error' ? ERROR_LINGER_MS : LINGER_MS);
 
 function visible(tasks) {
@@ -23,17 +28,32 @@ function visible(tasks) {
 }
 
 function makeRow(t) {
-  const cancel = h('button', { class: 'btn btn-sm btn-ghost', type: 'button', onclick: () => api.cancel_task(t.id).catch((e) => toast.error(e.message)) }, 'Cancel');
-  const pause = h('button', { class: 'btn btn-sm btn-ghost', type: 'button', hidden: true, onclick: () => api.pause_download(t.id).catch((e) => toast.error(e.message)) }, icon('pause'), 'Pause');
+  const cancel = h('button', { class: 'btn btn-sm btn-ghost', type: 'button', onclick: () => api.cancel_task(t.id).catch((e) => toast.error(e.message)) }, tr('common.cancel'));
+  const pause = h('button', { class: 'btn btn-sm btn-ghost', type: 'button', hidden: true, onclick: () => api.pause_download(t.id).catch((e) => toast.error(e.message)) }, icon('pause'), tr('tasks.pause'));
   const name = h('strong', {}, t.name);
-  const pct = numberEl(0, { format: (n) => `${Math.round(n)}%`, className: 'num dim' });
-  const bar = progressBar(null);
+  const pct = numberEl(0, { format: (n) => formatPercent(n / 100), className: 'num dim' });
+  const bar = progressBar(null, t.name);
   const status = h('span', { class: 'dim' });
   const el = h('div', { class: 'task-item', dataset: { flip: t.id } }, h('div', { class: 'row between' }, name, h('span', { class: 'row' }, pct, pause, cancel)), bar, status);
   return { el, name, pct, pause, cancel, bar, status };
 }
 
+function speak(row, t) {
+  if (t.state !== row.spokenState) {
+    if (row.spokenState !== undefined || t.state === 'running') {
+      if (t.state === 'running') announce(tr('tasks.started_name', { name: t.name }));
+      else if (t.state === 'error') announce(tr('tasks.failed_name_error', { name: t.name, error: t.error ?? '' }), { urgent: true });
+      else announce(tr('tasks.finished_name', { name: t.name }));
+    }
+    row.spokenState = t.state;
+  }
+  const step = t.state === 'running' && t.progress != null ? Math.floor((t.progress * 100) / SPOKEN_STEP) * SPOKEN_STEP : 0;
+  if (step > (row.spokenStep ?? 0) && step < 100) announce(`${t.name}: ${formatPercent(step / 100)}`);
+  row.spokenStep = step;
+}
+
 function update(row, t) {
+  speak(row, t);
   const running = t.state === 'running';
   const determinate = t.progress != null || !running;
   row.name.textContent = t.name;
@@ -55,7 +75,7 @@ export function initTasks(host) {
   const pop = h('div', { class: 'popover popover-panel task-pop', hidden: true });
   const stopped = downloadsPanel();
   stopped.onChange(() => render());
-  const none = emptyState({ flat: true, iconName: 'download', title: 'No downloads', body: 'Installs and updates you start show up here, with their progress.' });
+  const none = emptyState({ flat: true, iconName: 'download', title: tr('tasks.no_downloads'), body: tr('tasks.installs_and_updates_you_start_show') });
 
   function sync() {
     pill.setAttribute('aria-expanded', String(open));
@@ -66,7 +86,7 @@ export function initTasks(host) {
     const tasks = visible(store.get().tasks);
     const running = tasks.filter((t) => t.state === 'running').length;
     const waiting = stopped.count();
-    pill.replaceChildren(icon('list-checks'), running ? `${running} running` : waiting ? `${waiting} stopped` : tasks.length ? 'Tasks' : 'Downloads');
+    pill.replaceChildren(icon('list-checks'), running ? `${running} running` : waiting ? `${waiting} stopped` : tasks.length ? tr('tasks.tasks') : tr('common.downloads'));
     if (!pill.isConnected) host.replaceChildren(pill, pop);
     if (!tasks.length) { rows.clear(); pop.replaceChildren(stopped.el, ...(waiting ? [] : [none])); sync(); return; }
     if (stopped.el.parentNode !== pop) pop.prepend(stopped.el);
@@ -89,6 +109,7 @@ export function initTasks(host) {
     if (finishedAt.length) timer = setTimeout(render, Math.max(250, Math.min(...finishedAt) - Date.now() + 50));
   }
 
+  dismissable(host, { isOpen: () => open, close: () => { open = false; sync(); }, trigger: pill });
   store.select((s) => s.tasks, render);
   render();
 }

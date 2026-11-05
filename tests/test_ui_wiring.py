@@ -56,7 +56,7 @@ def test_js_parses(path, tmp_path):
 
 def test_html_and_route_references_exist():
     html = (UI / "index.html").read_text(encoding="utf-8")
-    for ref in re.findall(r'(?:src|href)="([^"]+)"', html):
+    for ref in re.findall(r'(?:src|href)="([^#"][^"]*)"', html):
         assert (UI / ref).is_file(), f"index.html references missing {ref}"
     routes = (UI / "js" / "routes.js").read_text(encoding="utf-8")
     for ref in re.findall(r"import\('(\./[^']+)'\)", routes):

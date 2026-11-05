@@ -2,7 +2,7 @@
 is only the fallback for a version JSON without it."""
 from __future__ import annotations
 
-from ..health_ranges import is_release, matches, parse, show
+from ..health_ranges import matches, parse, show
 from .base import Ctx, finding
 
 

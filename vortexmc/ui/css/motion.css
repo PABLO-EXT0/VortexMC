@@ -30,14 +30,16 @@ html[data-motion="reduced"] { --motion-scale: 0; }
 @keyframes slide-fwd { from { opacity: 0; transform: translateX(var(--space-4)); } to { opacity: 1; transform: none; } }
 @keyframes slide-back { from { opacity: 0; transform: translateX(calc(var(--space-4) * -1)); } to { opacity: 1; transform: none; } }
 @keyframes swap-in { from { opacity: 0; transform: translateY(calc(var(--enter-dist) / 2)); } to { opacity: 1; transform: none; } }
+@keyframes tip-in { from { opacity: 0; transform: translate(calc(-50% + var(--tip-shift, 0px)), var(--space-1)); } }
+@keyframes page-dim { to { opacity: 0.5; } }
 @keyframes nudge { 20% { transform: translateX(calc(var(--space-1) * -1)); } 40% { transform: translateX(var(--space-1)); } 60% { transform: translateX(calc(var(--space-1) * -0.5)); } 80% { transform: translateX(calc(var(--space-1) * 0.5)); } }
 @keyframes shimmer { from { transform: translateX(-100%); } to { transform: translateX(100%); } }
 @keyframes sweep { from { transform: translateX(-100%) scaleX(0.4); } to { transform: translateX(250%) scaleX(0.4); } }
 @keyframes busy { from { transform: scaleX(0.15); } to { transform: scaleX(1); } }
 
-/* Page transitions (router.js): the old page fades out fast, the new one comes in. A page opened from its
+/* Page transitions (router.js): the old page dims while the next one loads, then the new one comes in. A page opened from its
    parent slides in from the right, going back slides from the left, siblings rise in one after another. */
-.page-leave { animation: fade-out var(--dur-1) var(--ease-in) forwards; pointer-events: none; }
+.page-leave { animation: page-dim var(--dur-1) var(--ease-in) forwards; pointer-events: none; }
 .page-enter > * { animation: rise-in var(--dur-3) var(--ease-out) backwards; animation-delay: calc(var(--i, 0) * var(--stagger)); }
 .page-enter.is-forward { animation: slide-fwd var(--dur-3) var(--ease-out); }
 .page-enter.is-back { animation: slide-back var(--dur-3) var(--ease-out); }

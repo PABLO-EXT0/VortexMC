@@ -217,11 +217,11 @@ def test_memory_and_jvm_fixes_return_a_patch_that_restores(rig):
     res = fix(rig, "ram_low")["data"]
     assert res["undo"] == {"kind": "patch", "instance_id": rig.id, "patch": {"memory_mb": 512}}
     assert rig.g.instances.get(rig.id)["memory_mb"] > 512
-    rig.api.update_instance(rig.id, res["undo"]["patch"])
+    rig.api.update_instance(rig.id, res["undo"]["patch"], True)
     assert rig.g.instances.get(rig.id)["memory_mb"] == 512
     res = fix(rig, "jvm_risky")["data"]
     assert rig.g.instances.get(rig.id)["jvm_args"] == "-Dkeep=1"
-    rig.api.update_instance(rig.id, res["undo"]["patch"])
+    rig.api.update_instance(rig.id, res["undo"]["patch"], True)
     assert rig.g.instances.get(rig.id)["jvm_args"] == "-Dkeep=1 -javaagent:x.jar"
 
 

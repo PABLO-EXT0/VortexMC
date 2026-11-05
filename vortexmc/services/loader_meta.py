@@ -21,7 +21,7 @@ FORGE_MAVEN = "https://maven.minecraftforge.net"
 FORGE_PROMOS = "https://files.minecraftforge.net/net/minecraftforge/forge/promotions_slim.json"
 NEO_MAVEN = "https://maven.neoforged.net/releases"
 TTL = 3600
-SAFE = re.compile(r"^[A-Za-z0-9][A-Za-z0-9._+-]{0,63}$")
+SAFE = re.compile(r"^[A-Za-z0-9][A-Za-z0-9._+-]{0,63}\Z")
 PRE = re.compile(r"(alpha|beta|pre|rc|snapshot)", re.I)
 
 
@@ -68,6 +68,8 @@ def parse_profiles(data: object, quilt: bool) -> list[dict]:
 
 
 def maven_versions(xml_text: bytes) -> list[str]:
+    if b"<!DOCTYPE" in xml_text or b"<!ENTITY" in xml_text:     # maven metadata never needs them; entity bombs do
+        raise NetworkError("The version list sent invalid data")
     try:
         root = ET.fromstring(xml_text)
     except ET.ParseError as e:

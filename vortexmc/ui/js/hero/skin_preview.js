@@ -6,9 +6,10 @@ import { webglAvailable } from './skin_model.js';
 import { borrowModel } from './model_pool.js';
 import { lookAngles } from './stage.js';
 import { osReducedMotion } from './prefs.js';
+import { t } from '../i18n.js';
 
 export function skinPreview({ reduced = osReducedMotion() || document.documentElement.dataset.motion === 'reduced' } = {}) {
-  const box = h('div', { class: 'skin-preview', role: 'img', tabindex: '0', 'aria-label': 'Player model. Drag or use the arrow keys to turn it.' });
+  const box = h('div', { class: 'skin-preview', role: 'img', tabindex: '0', 'aria-label': t('hero_skin_preview.player_model_drag_or_use_the') });
   if (reduced || !webglAvailable()) {
     const css = skinViewer();
     box.removeAttribute('role'); box.removeAttribute('tabindex'); box.removeAttribute('aria-label');

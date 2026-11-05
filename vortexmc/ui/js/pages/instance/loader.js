@@ -6,6 +6,7 @@ import { segmented } from '../../components/controls.js';
 import { LOADER_OPTIONS, drawBuilds, loaderName } from '../../components/loaderpicker.js';
 import { gameState, isActive } from '../../components/play.js';
 import { toast } from '../../components/toast.js';
+import { t } from '../../i18n.js';
 
 export function loaderCard(instance, onChanged) {
   let loader = instance.loader || '';
@@ -14,18 +15,18 @@ export function loaderCard(instance, onChanged) {
   let busy = false;
   const current = h('p', {});
   const buildHost = h('div', {});
-  const apply = h('button', { class: 'btn btn-primary', type: 'button', disabled: true }, 'Apply');
+  const apply = h('button', { class: 'btn btn-primary', type: 'button', disabled: true }, t('instance_loader.apply'));
   const note = h('p', { class: 'dim' });
 
   const same = () => loader === (instance.loader || '') && (!loader || build === instance.loader_version);
   const sync = () => {
     apply.disabled = busy || same() || (loader && !build);
-    note.textContent = isActive(gameState(instance)) ? 'Stop the game before changing the loader.' : '';
+    note.textContent = isActive(gameState(instance)) ? t('instance_loader.stop_the_game_before_changing_the') : '';
     if (isActive(gameState(instance))) apply.disabled = true;
   };
   const drawCurrent = () => current.replaceChildren(instance.loader
     ? h('strong', {}, `${loaderName(instance.loader)} ${instance.loader_version}`)
-    : h('span', { class: 'dim' }, 'No loader: plain Minecraft.'));
+    : h('span', { class: 'dim' }, t('instance_loader.no_loader_plain_minecraft')));
   const loadBuilds = () => {
     const mine = ++seq;
     build = '';
@@ -47,10 +48,10 @@ export function loaderCard(instance, onChanged) {
           try {
             onChanged(await api.get_instance(instance.id));
             drawCurrent();
-            toast.success('Loader updated');
+            toast.success(t('instance_loader.loader_updated'));
           } catch (e) { toast.error(e.message); }
         } else if (state === 'error') {
-          toast.error(store.get().tasks[task.id]?.error || 'The loader could not be installed');
+          toast.error(store.get().tasks[task.id]?.error || t('instance_loader.the_loader_could_not_be_installed'));
         }
         sync();
         return true;
@@ -66,10 +67,10 @@ export function loaderCard(instance, onChanged) {
   store.select((s) => s.games[instance.id]?.state, () => { if (current.isConnected) sync(); });
   drawCurrent();
   loadBuilds();
-  return h('section', { class: 'card' }, h('h2', { class: 'section-title' }, 'Mod loader'),
+  return h('section', { class: 'card' }, h('h2', { class: 'section-title' }, t('common.mod_loader')),
     current,
     h('div', { class: 'stack' },
-      segmented({ name: 'inst-loader', label: 'Mod loader', options: LOADER_OPTIONS, value: loader, onChange: (l) => { loader = l; loadBuilds(); } }),
+      segmented({ name: 'inst-loader', label: t('common.mod_loader'), options: LOADER_OPTIONS, value: loader, onChange: (l) => { loader = l; loadBuilds(); } }),
       buildHost, h('div', { class: 'row' }, apply), note,
       h('p', { class: 'dim' }, 'Mods are made for one loader and Minecraft version. Switching backs up this instance\'s config folder first; your mods are not touched.')));
 }

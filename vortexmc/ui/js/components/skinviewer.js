@@ -1,5 +1,6 @@
 // A rotatable player model built from CSS 3D boxes, one canvas per face. Drag or use the arrow keys.
 import { h } from './dom.js';
+import { t as tr } from '../i18n.js';
 
 const S = 8;   // screen pixels per skin pixel
 
@@ -30,7 +31,7 @@ function face(img, { src: [x, y, w, t], css }, mirror) {
   c.style.width = `${w * S}px`;
   c.style.height = `${t * S}px`;
   c.style.margin = `${-t * S / 2}px 0 0 ${-w * S / 2}px`;
-  c.style.transform = `${css}${mirror ? ' scaleX(-1)' : ''}`;
+  c.style.transform = `${css}${mirror ? `scaleX(-1)` : ''}`;
   c.getContext('2d').drawImage(img, x, y, w, t, 0, 0, w, t);
   return c;
 }
@@ -56,7 +57,7 @@ function model(img, variant) {
 
 export function skinViewer() {
   const rig = h('div', { class: 'sv-rig' });
-  const el = h('div', { class: 'sv-stage', tabindex: 0, role: 'img', 'aria-label': 'Player model. Use the arrow keys to turn it.' }, rig);
+  const el = h('div', { class: 'sv-stage', tabindex: 0, role: 'img', 'aria-label': tr('skinviewer.player_model_use_the_arrow_keys') }, rig);
   let yaw = -28; let pitch = -8;
   const turn = () => { rig.style.transform = `rotateX(${pitch}deg) rotateY(${yaw}deg)`; };
   let from = null;

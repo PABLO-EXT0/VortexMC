@@ -8,9 +8,9 @@ import uuid
 from pathlib import Path
 
 from ..core.errors import NotFoundError, ValidationError
-from ..core.fsutil import read_json, write_json
+from ..core.fsutil import read_json_backup, write_json
 
-NAME = re.compile(r"^[A-Za-z0-9_]{3,16}$")
+NAME = re.compile(r"^[A-Za-z0-9_]{3,16}\Z")
 
 
 def offline_uuid(name: str) -> str:
@@ -25,7 +25,7 @@ class Accounts:
         self._lock = threading.RLock()
 
     def _load(self) -> dict:
-        data = read_json(self.path)
+        data = read_json_backup(self.path)
         if not isinstance(data, dict) or not isinstance(data.get("accounts"), list):
             return {"accounts": [], "active": None}
         return data
@@ -44,7 +44,7 @@ class Accounts:
             account = {"id": uuid.uuid4().hex[:12], "type": "offline", "name": name, "uuid": offline_uuid(name)}
             data["accounts"].append(account)
             data["active"] = data["active"] or account["id"]
-            write_json(self.path, data)
+            write_json(self.path, data, backup=True)
             return data
 
     def remove(self, account_id: str) -> dict:
@@ -56,7 +56,7 @@ class Accounts:
             data["accounts"] = rest
             if data["active"] == account_id:
                 data["active"] = rest[0]["id"] if rest else None
-            write_json(self.path, data)
+            write_json(self.path, data, backup=True)
             return data
 
     def set_active(self, account_id: str) -> dict:
@@ -65,7 +65,7 @@ class Accounts:
             if not any(a["id"] == account_id for a in data["accounts"]):
                 raise NotFoundError("That account no longer exists")
             data["active"] = account_id
-            write_json(self.path, data)
+            write_json(self.path, data, backup=True)
             return data
 
     def save_microsoft(self, fields: dict) -> dict:
@@ -79,7 +79,7 @@ class Accounts:
                 data["accounts"].append(account)
             account.update(fields)
             data["active"] = account["id"]
-            write_json(self.path, data)
+            write_json(self.path, data, backup=True)
             return account
 
     def update(self, account_id: str, fields: dict) -> None:
@@ -88,7 +88,7 @@ class Accounts:
             for account in data["accounts"]:
                 if account["id"] == account_id:
                     account.update(fields)
-                    write_json(self.path, data)
+                    write_json(self.path, data, backup=True)
                     return
 
     def get(self, account_id: str) -> dict:

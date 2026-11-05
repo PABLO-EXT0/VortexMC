@@ -1,10 +1,11 @@
 // Start-up bookkeeping: which real steps are still running (the splash shows the first one that is), and the
 // timings sent to the local log. Nothing here waits for anything: it only watches.
 import { api } from './api.js';
+import { t } from './i18n.js';
 
 export function createTracker(splash, labels) {
   const done = new Set();
-  const show = () => splash.step(labels.find(([id]) => !done.has(id))?.[1] ?? 'Almost ready');
+  const show = () => splash.step(labels.find(([id]) => !done.has(id))?.[1] ?? t('startup.almost_ready'));
   show();
   return {
     // A step counts as finished whether it works or fails, so one slow or broken step never stalls the others.

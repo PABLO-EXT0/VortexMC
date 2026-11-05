@@ -23,7 +23,7 @@ log = logging.getLogger(__name__)
 PNG = b"\x89PNG\r\n\x1a\n"
 MAX_SKIN = 256 * 1024          # real skins are a few KB
 VARIANTS = ("classic", "slim")
-ACCOUNT_ID = re.compile(r"^[A-Za-z0-9_-]{1,64}$")
+ACCOUNT_ID = re.compile(r"^[A-Za-z0-9_-]{1,64}\Z")
 
 
 def check_png_skin(data: str) -> bytes:

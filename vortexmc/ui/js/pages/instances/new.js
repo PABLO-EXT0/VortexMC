@@ -9,20 +9,21 @@ import { progressBar, setProgress } from '../../components/ui.js';
 import { store } from '../../store.js';
 import { waitTask } from '../../components/waittask.js';
 import { fastPanel } from './fast.js';
+import { t as tr } from '../../i18n.js';
 
-const KINDS = [['release', 'Releases'], ['snapshot', 'Snapshots'], ['old', 'Old']];
+const KINDS = [['release', tr('instances_new.releases')], ['snapshot', tr('instances_new.snapshots')], ['old', tr('instances_new.old')]];
 const inKind = (v, kind) => (kind === 'old' ? v.type.startsWith('old') : v.type === kind);
 
 export function newInstanceDialog() {
   let versions = null;
   let kind = 'release';
   let memory = 4096;
-  const name = h('input', { class: 'input', type: 'text', maxlength: 64, placeholder: 'Uses the version if left empty', 'aria-label': 'Instance name' });
+  const name = h('input', { class: 'input', type: 'text', maxlength: 64, placeholder: tr('instances_new.uses_the_version_if_left_empty'), 'aria-label': tr('common.instance_name') });
   const kindHost = h('div', {});
   const versionHost = h('div', { class: 'skeleton dialog-sk' });
   const buildHost = h('div', { hidden: true });
   const status = h('p', { class: 'dim' });
-  const create = h('button', { class: 'btn btn-primary', type: 'button', disabled: true }, 'Create');
+  const create = h('button', { class: 'btn btn-primary', type: 'button', disabled: true }, tr('instances_new.create'));
   let picked = null;
   let type = 'vanilla';
   let loader = '';
@@ -47,22 +48,22 @@ export function newInstanceDialog() {
     picked = rows[0]?.id ?? null;
     versionHost.className = '';
     versionHost.replaceChildren(rows.length
-      ? select({ name: 'version', label: 'Minecraft version', options: rows.map((v) => [v.id, v.id]), value: picked, onChange: (v) => { picked = v; loadBuilds(); } })
-      : h('p', { class: 'dim' }, loader ? `No ${loaderName(loader)} support for this kind of version.` : 'No versions of this kind.'));
+      ? select({ name: 'version', label: tr('common.minecraft_version'), options: rows.map((v) => [v.id, v.id]), value: picked, onChange: (v) => { picked = v; loadBuilds(); } })
+      : h('p', { class: 'dim' }, loader ? tr('instances_new.no_loadername_support_for_this_kind', { loaderName: loaderName(loader) }) : tr('instances_new.no_versions_of_this_kind')));
     loadBuilds();
   };
-  const drawKinds = () => kindHost.replaceChildren(segmented({ name: 'kind', label: 'Version kind', options: KINDS, value: kind,
+  const drawKinds = () => kindHost.replaceChildren(segmented({ name: 'kind', label: tr('instances_new.version_kind'), options: KINDS, value: kind,
     onChange: (k) => { kind = k; if (versions) drawVersions(); } }));
 
   const load = async () => {
     status.textContent = '';
     try {
       versions = await api.list_versions(false);
-      if (versions.stale) status.textContent = 'Could not reach Mojang, showing the saved version list.';
+      if (versions.stale) status.textContent = tr('instances_new.could_not_reach_mojang_showing_the');
       if (loader && !games) await setLoader(loader); else drawVersions();
     } catch (e) {
       versionHost.className = '';
-      versionHost.replaceChildren(h('p', { class: 'badge-bad' }, e.message), h('button', { class: 'btn btn-sm', type: 'button', onclick: load }, 'Try again'));
+      versionHost.replaceChildren(h('p', { class: 'badge-bad' }, e.message), h('button', { class: 'btn btn-sm', type: 'button', onclick: load }, tr('common.try_again')));
     }
   };
   const setLoader = async (l) => {
@@ -82,23 +83,23 @@ export function newInstanceDialog() {
     } catch (e) {
       if (loader !== mine) return;
       versionHost.className = '';
-      versionHost.replaceChildren(h('p', { class: 'badge-bad' }, e.message), h('button', { class: 'btn btn-sm', type: 'button', onclick: () => setLoader(l) }, 'Try again'));
+      versionHost.replaceChildren(h('p', { class: 'badge-bad' }, e.message), h('button', { class: 'btn btn-sm', type: 'button', onclick: () => setLoader(l) }, tr('common.try_again')));
     }
   };
 
-  const loaderField = h('div', { class: 'field' }, h('label', {}, 'Mod loader'), segmented({ name: 'loader', label: 'Mod loader', options: LOADER_OPTIONS, value: loader, onChange: setLoader }));
-  const memoryField = h('div', { class: 'field' }, h('label', {}, 'Memory'), slider({ name: 'memory', label: 'Memory', min: 1, max: 16, step: 0.5, value: memory / 1024, unit: ' GB', onCommit: (v) => { memory = v * 1024; } }));
+  const loaderField = h('div', { class: 'field' }, h('label', {}, tr('common.mod_loader')), segmented({ name: 'loader', label: tr('common.mod_loader'), options: LOADER_OPTIONS, value: loader, onChange: setLoader }));
+  const memoryField = h('div', { class: 'field' }, h('label', {}, tr('common.memory')), slider({ name: 'memory', label: tr('common.memory'), min: 1, max: 16, step: 0.5, value: memory / 1024, unit: ' GB', onCommit: (v) => { memory = v * 1024; } }));
   const bar = progressBar(null);
   bar.hidden = true;
   const progressText = h('p', { class: 'dim', role: 'status' });
   const vanillaFields = h('div', { class: 'stack' },
     loaderField,
-    h('div', { class: 'field' }, h('label', {}, 'Version'), kindHost, versionHost, buildHost),
+    h('div', { class: 'field' }, h('label', {}, tr('common.version')), kindHost, versionHost, buildHost),
     memoryField,
     status,
     fast.el, bar, progressText,
-    h('p', { class: 'dim' }, 'Game files come straight from Mojang. Playing requires owning Minecraft and accepting its EULA.'));
-  const horizonFields = h('p', { class: 'dim', hidden: true }, 'A native Rust version of Minecraft 26.3. It needs Horizon set up once on the Horizon page. Java mods do not run on it.');
+    h('p', { class: 'dim' }, tr('instances_new.game_files_come_straight_from_mojang')));
+  const horizonFields = h('p', { class: 'dim', hidden: true }, tr('instances_new.a_native_rust_version_of_minecraft'));
   const pickLoader = (id) => { const radio = loaderField.querySelector(`input[value="${id}"]`); if (radio) radio.checked = true; };
   const setType = (t) => {
     const was = type;
@@ -107,19 +108,19 @@ export function newInstanceDialog() {
     horizonFields.hidden = t !== 'horizon';
     loaderField.hidden = memoryField.hidden = t === 'fast';
     fast.show(t === 'fast');
-    name.placeholder = t === 'vanilla' ? 'Uses the version if left empty' : t === 'fast' ? 'Uses the version and "Fast"' : 'Horizon';
+    name.placeholder = t === 'vanilla' ? tr('instances_new.uses_the_version_if_left_empty') : t === 'fast' ? tr('instances_new.uses_the_version_and_fast') : tr('common.horizon');
     if (t === 'fast') { pickLoader('fabric'); setLoader('fabric'); fastOk = false; }
     else if (was === 'fast') { pickLoader(''); setLoader(''); }
     sync();
   };
   const dlg = openDialog({
-    title: 'New instance',
+    title: tr('common.new_instance'),
     body: [
-      h('div', { class: 'field' }, h('label', {}, 'Name'), name),
-      h('div', { class: 'field' }, h('label', {}, 'Type'), segmented({ name: 'type', label: 'Instance type', options: [['vanilla', 'Minecraft'], ['fast', 'Fast'], ['horizon', 'Horizon']], value: type, onChange: setType })),
+      h('div', { class: 'field' }, h('label', {}, tr('common.name')), name),
+      h('div', { class: 'field' }, h('label', {}, tr('instances_new.type')), segmented({ name: 'type', label: tr('instances_new.instance_type'), options: [['vanilla', tr('common.minecraft')], ['fast', tr('instances_new.fast')], ['horizon', tr('common.horizon')]], value: type, onChange: setType })),
       vanillaFields, horizonFields,
     ],
-    actions: [h('button', { class: 'btn', type: 'button', onclick: () => dlg.close() }, 'Cancel'), create],
+    actions: [h('button', { class: 'btn', type: 'button', onclick: () => dlg.close() }, tr('common.cancel')), create],
   });
   const follow = async (task) => {
     bar.hidden = false;
@@ -137,7 +138,7 @@ export function newInstanceDialog() {
         const res = await api.create_fast_instance({ name: name.value.trim(), mc_version: picked, loader_version: build, mods: v.mods, tune: v.tune });
         made = res.instance;
         const { state, error } = await follow(res.task);
-        if (state === 'error') toast.error(`${made.name} was created, but the mods were not added: ${error || 'unknown error'}. Add them from the Performance card.`);
+        if (state === 'error') toast.error(tr('instances_new.name_was_created_but_the_mods', { name: made.name, error: error || tr('instances_new.unknown_error') }));
       } else {
         const spec = type === 'horizon' ? { type, name: name.value.trim() }
           : { name: name.value.trim(), mc_version: picked, memory_mb: memory, loader, loader_version: build };

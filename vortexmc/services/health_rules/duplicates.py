@@ -1,7 +1,7 @@
 """The same mod installed twice (two versions, or two copies). Fabric, Quilt and Forge stop on a duplicate mod id."""
 from __future__ import annotations
 
-from ..health_ranges import compare, parse
+from ..health_ranges import parse
 from .base import Ctx, Mod, disable, finding
 
 

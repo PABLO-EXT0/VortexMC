@@ -5,15 +5,14 @@ import logging
 import platform
 import shutil
 import sys
-import tarfile
 import uuid
-import zipfile
 from pathlib import Path
 from urllib.parse import urlencode
 
 from ..core.errors import FileSystemError, NetworkError, NotFoundError, ValidationError, VortexError
 from ..core.fsutil import read_json, write_json
 from ..core.paths import Paths
+from ..core.security import safe_extract
 from ..core.tasks import Task
 from .downloader import Downloader, Item
 from .java_detect import EXE, normal_arch, probe, system_candidates
@@ -23,7 +22,6 @@ log = logging.getLogger(__name__)
 
 ADOPTIUM = "https://api.adoptium.net/v3"
 MARKER = "vortexmc-runtime.json"
-SAFE_TAR = {"filter": "data"} if hasattr(tarfile, "data_filter") else {}  # before 3.11.4: names checked only
 
 
 def adoptium_os() -> str:
@@ -40,26 +38,6 @@ def needs_x64(meta: dict) -> bool:
     if host_arch() != "aarch64" or sys.platform not in ("win32", "darwin"):
         return False
     return not any("arm64" in str(lib.get("name", "")) for lib in meta.get("libraries") or [])
-
-
-def safe_extract(archive: Path, dest: Path) -> None:
-    root = dest.resolve()
-    def check(name: str) -> None:
-        if not (root / name).resolve().is_relative_to(root):
-            raise FileSystemError(f"Unsafe path in Java archive: {name}")
-    try:
-        if archive.name.endswith(".zip"):
-            with zipfile.ZipFile(archive) as z:
-                for n in z.namelist():
-                    check(n)
-                z.extractall(dest)
-        else:
-            with tarfile.open(archive) as t:
-                for m in t.getmembers():
-                    check(m.name)
-                t.extractall(dest, **SAFE_TAR)
-    except (OSError, zipfile.BadZipFile, tarfile.TarError) as e:
-        raise FileSystemError(f"Could not unpack Java: {e}") from e
 
 
 def find_java(root: Path) -> Path | None:

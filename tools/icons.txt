@@ -15,7 +15,6 @@ zap
 play
 square
 plus
-minus
 folder
 trash-2
 grip-vertical
@@ -32,13 +31,10 @@ upload
 refresh-cw
 copy
 external-link
-ellipsis
-star
 pause
 pencil
 lock
 shield-check
-clock
 terminal
 image
 palette
@@ -47,14 +43,12 @@ package
 puzzle
 server
 globe
-arrow-right
 arrow-left
 rotate-ccw
 circle-help
 hard-drive
 cpu
 sparkles
-funnel
 bell
 check-check
 lightbulb

@@ -4,8 +4,10 @@ from __future__ import annotations
 from .api_util import bridge, require_dict, require_int, require_str
 from .core.errors import ValidationError
 from .core.osutil import open_path
+from .core.security import redact_text
 from .services.game import GameServices
 from .services.instances import HORIZON_MINECRAFT
+from .services.risky_settings import require_confirmed
 from .services.loader_meta import check_loader
 
 
@@ -52,9 +54,15 @@ class GameApi:
                                                                loader=loader, loader_version=build))
 
     @bridge
-    def update_instance(self, instance_id, patch):
-        return self._instance_view(self._game.instances.update(
-            require_str(instance_id, "instance_id", max_len=64), require_dict(patch, "patch")))
+    def update_instance(self, instance_id, patch, confirmed=False):
+        """Change instance settings. A custom Java path or raw JVM arguments need confirmed=true (error code confirm_required
+        carries the reasons to show); everything else saves at once."""
+        iid, patch = require_str(instance_id, "instance_id", max_len=64), require_dict(patch, "patch")
+        risks = require_confirmed(patch, self._game.instances.get(iid), confirmed is True)
+        data = self._game.instances.update(iid, patch)
+        for risk in risks:
+            self._game.audit.record(f"{risk['field']}_change", instance=iid, value=redact_text(risk["value"])[:120], risky=risk["level"] == "red")
+        return self._instance_view(data)
 
     @bridge
     def instance_delete_info(self, instance_id):

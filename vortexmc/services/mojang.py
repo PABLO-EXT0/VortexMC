@@ -13,6 +13,7 @@ from typing import Any
 from ..core.errors import FileSystemError, NetworkError, NotFoundError, VortexError
 from ..core.fsutil import inside, read_json, write_bytes, write_json
 from ..core.paths import Paths
+from ..core.security import extract_member
 from ..core.tasks import Task
 from .downloader import Downloader, Item, is_valid
 from .mojang_rules import OsInfo, allowed, current_os
@@ -24,8 +25,9 @@ MANIFEST_URL = "https://piston-meta.mojang.com/mc/game/version_manifest_v2.json"
 RESOURCES_URL = "https://resources.download.minecraft.net"
 LIBRARIES_URL = "https://libraries.minecraft.net"
 MANIFEST_TTL = 3600
-VERSION_ID = re.compile(r"^[A-Za-z0-9][A-Za-z0-9._ +-]{0,63}$")
-SHA1 = re.compile(r"^[0-9a-f]{40}$")
+VERSION_ID = re.compile(r"^[A-Za-z0-9][A-Za-z0-9._ +-]{0,63}\Z")
+SHA1 = re.compile(r"^[0-9a-f]{40}\Z")
+MAX_NATIVE = 256 * 1024 ** 2
 
 
 def bad_meta(version: str, what: str) -> VortexError:
@@ -238,8 +240,7 @@ class Mojang:
                         target = inside(root, info.filename)
                         if target.exists() and target.stat().st_size == info.file_size:
                             continue
-                        target.parent.mkdir(parents=True, exist_ok=True)
-                        target.write_bytes(z.read(info))
+                        extract_member(z, info, target, limit=MAX_NATIVE)
                         shutil.copyfile(target, root / "java" / target.name)
         except (OSError, zipfile.BadZipFile) as e:
             raise FileSystemError(f"Could not unpack native libraries: {e}") from e

@@ -26,8 +26,8 @@ CHANNEL_RANK = {"release": 0, "beta": 1, "alpha": 2}
 FILE_EXTENSIONS = ("jar", "zip")
 DOWNLOAD_HOSTS = ("modrinth.com", "forgecdn.net", "curseforge.com")
 PAGE_HOSTS = ("modrinth.com", "curseforge.com")
-REF = re.compile(r"^[A-Za-z0-9_-]{1,64}$")
-SLUG = re.compile(r"^[a-z0-9][a-z0-9_-]{0,63}$")
+REF = re.compile(r"^[A-Za-z0-9_-]{1,64}\Z")
+SLUG = re.compile(r"^[a-z0-9][a-z0-9_-]{0,63}\Z")
 _BAD_NAME_CHARS = re.compile(r'[<>:"/\\|?*\x00-\x1f]')
 _RESERVED = {"con", "prn", "aux", "nul", *(f"com{i}" for i in range(1, 10)), *(f"lpt{i}" for i in range(1, 10))}
 

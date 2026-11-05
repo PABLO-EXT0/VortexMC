@@ -18,7 +18,7 @@ from .discord_ipc import DiscordIPC, DiscordUnavailable
 
 log = logging.getLogger(__name__)
 
-CLIENT_ID = re.compile(r"^\d{17,20}$")
+CLIENT_ID = re.compile(r"^\d{17,20}\Z")
 LOADERS = {"fabric": "Fabric", "quilt": "Quilt", "forge": "Forge", "neoforge": "NeoForge"}
 ASSET = "vortexmc"          # the art asset key to upload in the Discord developer portal (README says how)
 RETRY = (5, 15, 30, 60)     # seconds between attempts while Discord is not running

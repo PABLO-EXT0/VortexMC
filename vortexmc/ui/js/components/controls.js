@@ -76,14 +76,16 @@ export function select({ name, label, options, value, onChange }) {
 }
 
 // Tabs: role=tablist with arrow-key navigation. Panels are up to the caller (use data from onChange).
-export function tabs({ name, label, items, value, onChange }) {
+export function tabs({ name, label, items, value, onChange, panel = null }) {
   const list = h('div', { class: 'tabs', role: 'tablist', 'aria-label': label });
   const buttons = items.map(([id, text, disabled]) => h('button', {
     class: 'tab', type: 'button', role: 'tab', id: `${name}-tab-${id}`, disabled: disabled || null, dataset: { key: `${name}-${id}` },
-    'aria-selected': String(id === value), tabindex: id === value ? '0' : '-1',
+    'aria-selected': String(id === value), tabindex: id === value ? '0' : '-1', 'aria-controls': panel?.id ?? null,
     onclick: () => choose(id) }, text));
+  if (panel) { panel.setAttribute('role', 'tabpanel'); panel.setAttribute('aria-labelledby', `${name}-tab-${value}`); panel.tabIndex = 0; }
   const choose = (id) => {
     buttons.forEach((b, i) => { const on = items[i][0] === id; b.setAttribute('aria-selected', String(on)); b.tabIndex = on ? 0 : -1; });
+    panel?.setAttribute('aria-labelledby', `${name}-tab-${id}`);
     onChange(id);
   };
   list.addEventListener('keydown', (e) => {

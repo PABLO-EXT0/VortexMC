@@ -15,6 +15,7 @@ from typing import Callable
 from urllib.parse import unquote, urlsplit
 
 from .config import BACKGROUND_NAME
+from .security import CSP
 
 MEDIA_PREFIX = "/media/"
 SHOTS_PREFIX = "/shots/"
@@ -22,6 +23,8 @@ Shots = Callable[[str, str], "Path | None"]
 
 
 class _Handler(SimpleHTTPRequestHandler):
+    protocol_version = "HTTP/1.1"   # keep-alive: start-up loads ~100 small files over a few connections
+    disable_nagle_algorithm = True  # or every keep-alive response waits for a delayed ACK (~40 ms)
     extensions_map = {
         "": "application/octet-stream",
         ".html": "text/html; charset=utf-8", ".css": "text/css; charset=utf-8",
@@ -36,6 +39,22 @@ class _Handler(SimpleHTTPRequestHandler):
         self.media_dir = media_dir  # set first: the base __init__ handles the request
         self.shots, self.token = shots, token
         super().__init__(*args, **kwargs)
+
+    def _host_ok(self) -> bool:
+        """Only the window's own address: a web page that points its domain at 127.0.0.1 gets nothing."""
+        host = (self.headers.get("Host") or "").rsplit(":", 1)[0].lower()
+        if host in ("127.0.0.1", "localhost"):
+            return True
+        self.send_error(403, "Forbidden")
+        return False
+
+    def do_GET(self) -> None:
+        if self._host_ok():
+            super().do_GET()
+
+    def do_HEAD(self) -> None:
+        if self._host_ok():
+            super().do_HEAD()
 
     def translate_path(self, path: str) -> str:
         """/media/<name> maps to the media folder; only generated file names are reachable."""
@@ -70,6 +89,9 @@ class _Handler(SimpleHTTPRequestHandler):
     def end_headers(self) -> None:
         self.send_header("Cache-Control", "no-cache")
         self.send_header("X-Content-Type-Options", "nosniff")
+        self.send_header("Content-Security-Policy", CSP)
+        self.send_header("Referrer-Policy", "no-referrer")
+        self.send_header("X-Frame-Options", "DENY")
         super().end_headers()
 
 

@@ -10,7 +10,6 @@ from __future__ import annotations
 import logging
 import re
 import shutil
-import time
 import zipfile
 from concurrent.futures import ThreadPoolExecutor
 from pathlib import Path
@@ -29,7 +28,7 @@ from .mojang import SHA1, Mojang
 
 log = logging.getLogger(__name__)
 
-BACKUP = re.compile(r"^config-\d{8}-\d{6}-[A-Za-z0-9._-]{1,60}\.zip$")
+BACKUP = re.compile(r"^config-\d{8}-\d{6}-[A-Za-z0-9._-]{1,60}\.zip\Z")
 MAX_LISTED = 200
 CHUNK = 256
 
@@ -169,6 +168,41 @@ class Repair:
         message = f"Checked {len(items)} files, repaired {len(bad)}" if bad else f"All {len(items)} files are fine"
         task.update(1.0, message)
         return {"checked": len(items), "repaired": len(bad), "names": [_short(i.dest) for i in bad[:10]]}
+
+    def check_files(self, instance_id: str, task: Task) -> dict:
+        """Read-only integrity check (the "Verify files" button): hashes everything `verify` would, changes nothing and
+        downloads nothing. {installed, checked, damaged: [{name, kind, reason}], damaged_count}."""
+        instance = self._idle(instance_id)
+        meta, loader_ok = self.local_meta(instance)
+        if meta is None or (instance.get("loader") and not loader_ok):
+            return {"installed": False, "checked": 0, "damaged": [], "damaged_count": 0}
+        task.update(0.0, "Reading version data")
+        libs = self.mojang.libraries(meta)
+        items, kinds = [self.mojang.client_item(meta)], {}
+        kinds[items[0].dest] = "client"
+        for it in libs.items:
+            items.append(it)
+            kinds[it.dest] = "library"
+        log_spec = self.mojang.logging_item(meta)
+        if log_spec:
+            items.append(log_spec[0])
+        index = read_json(inside(self.mojang.assets_dir / "indexes", f"{(meta.get('assetIndex') or {}).get('id')}.json"))
+        objects = index.get("objects") if isinstance(index, dict) else None
+        damaged: list[dict] = []
+        if not isinstance(objects, dict):
+            damaged.append({"name": "asset index", "kind": "asset", "reason": "missing"})
+        else:
+            for entry in objects.values():
+                digest = entry.get("hash", "") if isinstance(entry, dict) else ""
+                if SHA1.match(digest):
+                    rel = f"{digest[:2]}/{digest}"
+                    it = Item(f"{mojang_mod.RESOURCES_URL}/{rel}", inside(self.mojang.assets_dir / "objects", rel), entry.get("size"), digest)
+                    items.append(it)
+                    kinds[it.dest] = "asset"
+        bad = self._find_bad(items, task, 0.05, 0.95)
+        damaged += [{"name": _short(i.dest), "kind": kinds.get(i.dest, "other"), "reason": "changed" if i.dest.exists() else "missing"} for i in bad]
+        damaged += [{"name": _short(p), "kind": "loader", "reason": "missing"} for p in libs.local if not p.is_file()]
+        return {"installed": True, "checked": len(items), "damaged": damaged[:MAX_LISTED], "damaged_count": len(damaged)}
 
     # --- loader ---
     def _loader_meta(self, instance: dict, vanilla: dict, java: str, task: Task, span: tuple[float, float]) -> dict:

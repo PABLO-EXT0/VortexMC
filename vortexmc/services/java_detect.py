@@ -9,6 +9,8 @@ import subprocess
 import sys
 from pathlib import Path
 
+from ..core.proc import child_env
+
 EXE = "java.exe" if sys.platform == "win32" else "java"
 PROP = re.compile(r"^\s*([\w.]+) = (.*)$", re.M)
 HIDDEN = subprocess.CREATE_NO_WINDOW if sys.platform == "win32" else 0  # type: ignore[attr-defined]
@@ -31,7 +33,7 @@ def probe(java: Path) -> dict | None:
     """{path, major, version, arch, vendor}, or None if this is not a working Java."""
     try:
         res = subprocess.run([str(java), "-XshowSettings:properties", "-version"], capture_output=True,
-                             text=True, errors="replace", timeout=15, creationflags=HIDDEN)
+                             text=True, errors="replace", timeout=15, env=child_env(), creationflags=HIDDEN)
     except (OSError, subprocess.SubprocessError):
         return None
     if res.returncode != 0:

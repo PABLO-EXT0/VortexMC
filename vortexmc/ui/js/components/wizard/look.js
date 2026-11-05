@@ -1,6 +1,7 @@
 import { h } from '../dom.js';
 import { currentUi } from '../../theme.js';
 import { accentControl, themeCards } from '../../pages/settings/theme.js';
+import { t } from '../../i18n.js';
 
 // The window behind and around the setup changes as you click, so the whole screen is the live preview.
 // More themes (Dusk, Moss, Ember...) are in Settings > Theme.
@@ -10,10 +11,10 @@ export function lookStep(root, ctx) {
     const ui = currentUi();
     host.replaceChildren(
       themeCards(ui, draw, { presets: false }),
-      h('div', { class: 'field' }, h('label', {}, 'Accent color'), accentControl(ui, draw)));
+      h('div', { class: 'field' }, h('label', {}, t('wizard_look.accent_color')), accentControl(ui, draw)));
   };
   draw();
-  root.append(h('div', { class: 'stack' }, h('h2', { class: 't-title', tabindex: '-1' }, 'Choose a look'),
-    h('p', { class: 'dim' }, 'Pick a theme and an accent color. The launcher changes right away.')), host);
-  ctx.footer({ primary: { label: 'Continue', onclick: ctx.next } });
+  root.append(h('div', { class: 'stack' }, h('h2', { class: 't-title', tabindex: '-1' }, t('wizard_look.choose_a_look')),
+    h('p', { class: 'dim' }, t('wizard_look.pick_a_theme_and_an_accent'))), host);
+  ctx.footer({ primary: { label: t('common.continue'), onclick: ctx.next } });
 }

@@ -50,6 +50,7 @@ class Modpacks:
         self.loader_meta = loader_meta
         self.archive_host_ok, self.pack_host_ok = archive_host_ok, pack_host_ok
         self.files = PackFiles(paths.tmp_dir, dl)
+        self.audit = None   # the local audit log, set by GameServices
         self.applier = Applier(paths, dl, instances, content.store, content.snapshots,
                                lambda u: pack_host_ok("mrpack", u) or pack_host_ok("curseforge", u))
 
@@ -107,10 +108,18 @@ class Modpacks:
             best = self.loader_meta.resolve(loader, pack["mc_version"], "")["version"]
             return best, f"{LOADERS[loader]} {pack['loader_version']} is not listed for Minecraft {pack['mc_version']}. {best} will be used instead."
 
-    def review(self, handle: str) -> dict:
-        pack, res, entry = self.parsed(handle)
+    @staticmethod
+    def programs(pack: dict, res: dict) -> list[str]:
+        """Files that would run outside the game: programs and scripts, and jar files that are not mods."""
         exe = [o["path"] for o in pack["overrides"] if is_executable_name(o["path"])]
         exe += [i["path"] for i in res["items"] if i["kind"] == "other" and is_executable_name(i["path"])]
+        exe += [o["path"] for o in pack["overrides"] if o["path"].lower().endswith(".jar") and not o["path"].startswith("mods/")
+                and not is_executable_name(o["path"])]   # a program file hidden among the game's own files
+        return exe
+
+    def review(self, handle: str) -> dict:
+        pack, res, entry = self.parsed(handle)
+        exe = self.programs(pack, res)
         _, loader_note = self.loader_version(pack)
         problems = [{"level": "warning", "code": "skipped", "message": f"{len(res['skipped'])} file{'s' if len(res['skipped']) != 1 else ''} cannot be installed automatically."}
                     ] if res["skipped"] else []
@@ -120,7 +129,9 @@ class Modpacks:
             problems.append({"level": "warning", "code": "loader", "message": loader_note})
         problems += [{"level": "info", "code": "note", "message": n} for n in pack["notes"]]
         origin = entry["origin"]
-        return {"handle": handle, "format": pack["format"], "name": pack["name"], "version": pack["version"], "summary": pack["summary"],
+        return {"handle": handle, "kind": "modpack", "args": [], "jvm_args": "", "launch_commands": [], "needs_version": False,
+                "total_files": sum(1 for i in res["items"] if not i["optional"]) + len(pack["overrides"]),
+                "total_bytes": res["bytes"] + sum(o["size"] for o in pack["overrides"]), "format": pack["format"], "name": pack["name"], "version": pack["version"], "summary": pack["summary"],
                 "author": pack["author"], "mc_version": pack["mc_version"], "loader": pack["loader"], "loader_label": LOADERS.get(pack["loader"], "Vanilla"),
                 "loader_version": pack["loader_version"],
                 "source": origin.get("source", "file"), "source_name": entry["name"] if origin.get("source") == "file" else origin.get("title", ""),
@@ -174,8 +185,7 @@ class Modpacks:
         chosen = {p for p in options.get("optional", []) if p in optional}
         if res["skipped"] and not options.get("accept_skipped"):
             raise ValidationError("Some files in this pack cannot be installed automatically. Confirm to install without them.", details={"needs": "accept_skipped"})
-        programs = [o for o in pack["overrides"] if is_executable_name(o["path"])]
-        if programs and not options.get("accept_programs"):
+        if self.programs(pack, res) and not options.get("accept_programs"):
             raise ValidationError("This pack contains programs or scripts. Confirm that you trust it first.", details={"needs": "accept_programs"})
         items = [i for i in res["items"] if not i["optional"] or i["path"] in chosen]
         version, _ = self.loader_version(pack)
@@ -191,6 +201,9 @@ class Modpacks:
                 self.applier.apply(instance["id"], _plans(items), task, span=(0.12, 0.97))
                 write_record(game, pack=pack, origin=entry["origin"], items=items, overrides=staged, chosen=chosen, loader_version=version)
                 task.update(1.0, f"Installed {pack['name']}")
+                if self.audit is not None:
+                    self.audit.record("import", kind="modpack", label=pack["name"], instance=instance["id"], files=len(items) + len(staged),
+                                      source=entry["origin"].get("source", "file"))
                 return {"instance_id": instance["id"]}
             except BaseException:
                 try:

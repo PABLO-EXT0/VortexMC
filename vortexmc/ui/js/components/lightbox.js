@@ -5,6 +5,7 @@ import { iconButton } from './ui.js';
 import { trapTab } from './dialog.js';
 import { formatBytes, formatWhen } from './format.js';
 import { motionOff, settle } from '../motion.js';
+import { t } from '../i18n.js';
 
 // items: [{ url, name, taken, size, width, height }]. onDelete(item) resolves true when it was removed.
 export function openLightbox({ items, index = 0, onDelete }) {
@@ -14,9 +15,9 @@ export function openLightbox({ items, index = 0, onDelete }) {
   const name = h('strong', { class: 'lightbox-name' });
   const meta = h('span', { class: 'dim' });
   const count = h('span', { class: 'dim lightbox-count' });
-  const prev = iconButton({ icon: 'chevron-left', label: 'Previous screenshot', onclick: () => go(-1) });
-  const next = iconButton({ icon: 'chevron-right', label: 'Next screenshot', onclick: () => go(1) });
-  const el = h('dialog', { class: 'lightbox', 'aria-label': 'Screenshot viewer' });
+  const prev = iconButton({ icon: 'chevron-left', label: t('lightbox.previous_screenshot'), onclick: () => go(-1) });
+  const next = iconButton({ icon: 'chevron-right', label: t('lightbox.next_screenshot'), onclick: () => go(1) });
+  const el = h('dialog', { class: 'lightbox', 'aria-label': t('lightbox.screenshot_viewer') });
   let closing = false;
   const close = async () => {
     if (closing || !el.open) return;
@@ -64,8 +65,8 @@ export function openLightbox({ items, index = 0, onDelete }) {
   el.append(
     h('div', { class: 'lightbox-bar' }, h('div', { class: 'lightbox-title' }, name, meta),
       h('div', { class: 'row tight' }, count,
-        ...(onDelete ? [iconButton({ icon: 'trash-2', label: 'Delete screenshot', onclick: remove })] : []),
-        iconButton({ icon: 'x', label: 'Close', onclick: close }))),
+        ...(onDelete ? [iconButton({ icon: 'trash-2', label: t('lightbox.delete_screenshot'), onclick: remove })] : []),
+        iconButton({ icon: 'x', label: t('common.close'), onclick: close }))),
     h('div', { class: 'lightbox-stage' }, prev, h('div', { class: 'lightbox-frame' }, img), next));
   document.body.append(el);
   el.showModal();

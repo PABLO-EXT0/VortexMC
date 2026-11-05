@@ -12,6 +12,7 @@ from pathlib import Path
 from typing import Any, Callable
 
 from .errors import FileSystemError, ValidationError
+from .fsutil import write_json
 
 log = logging.getLogger(__name__)
 
@@ -40,7 +41,7 @@ def _int(lo: int, hi: int) -> Callable[[Any], int]:
     return check
 
 
-_HEX = re.compile(r"^#[0-9a-fA-F]{6}$")
+_HEX = re.compile(r"^#[0-9a-fA-F]{6}\Z")
 
 
 def _hex(x: Any) -> str:
@@ -53,11 +54,12 @@ def _hex(x: Any) -> str:
 COLOR_KEYS = ("bg", "surface", "surface-2", "surface-hover", "border", "text", "text-dim",
               "danger", "success", "warning")
 ONBOARDING_STEPS = ("welcome", "look", "folder", "profile", "instance", "done")
-THEMES = ("dark", "light", "amoled", "glass-dark", "glass-light")
+THEMES = ("dark", "light", "amoled", "glass-dark", "glass-light", "high-contrast")
+NO_POSITION = -32768  # window x/y before the window has ever been moved
 FONTS = ("system", "native", "humanist", "geometric", "rounded", "serif", "mono")
 LOCKED_TABS = ("settings",)  # always reachable, or a user could hide the way back
-BACKGROUND_NAME = re.compile(r"^[a-f0-9]{16}\.(png|jpg|webp|gif)$")
-_TAB_ID = re.compile(r"^[a-z][a-z0-9_-]{0,31}$")
+BACKGROUND_NAME = re.compile(r"^[a-f0-9]{16}\.(png|jpg|webp|gif)\Z")
+_TAB_ID = re.compile(r"^[a-z][a-z0-9_-]{0,31}\Z")
 
 
 def _colors(x: Any) -> dict[str, str]:
@@ -92,8 +94,8 @@ def _background(x: Any) -> str:
     return x
 
 
-_ROUTE = re.compile(r"^/[a-z0-9/_-]{0,40}$")
-_SESSION_ID = re.compile(r"^[A-Za-z0-9_.-]{0,64}$")
+_ROUTE = re.compile(r"^/[a-z0-9/_-]{0,40}\Z")
+_SESSION_ID = re.compile(r"^[A-Za-z0-9_.-]{0,64}\Z")
 SESSION_MAX_BYTES = 3000
 SESSION_FILTER_KEYS = 12
 
@@ -151,7 +153,7 @@ DEFAULTS: dict[str, Any] = {
     "downloads": {"max_parallel": 8, "resume": "ask"},
     "trash": {"keep_days": 7, "max_mb": 2048},
     "session": {"route": "", "scroll": 0, "instance": "", "tab": "", "query": "", "filters": {}},
-    "window": {"width": 1180, "height": 760},
+    "window": {"width": 1180, "height": 760, "x": NO_POSITION, "y": NO_POSITION, "maximized": False},
     "onboarding": {"state": "new", "step": "welcome", "skipped": False},
 }
 
@@ -171,7 +173,8 @@ SCHEMA: dict[str, Any] = {
     "downloads": {"max_parallel": _int(1, 32), "resume": _enum("ask", "auto", "off")},
     "trash": {"keep_days": _int(1, 90), "max_mb": _int(256, 102400)},
     "session": _session,
-    "window": {"width": _int(900, 10000), "height": _int(600, 10000)},
+    "window": {"width": _int(900, 10000), "height": _int(600, 10000), "x": _int(NO_POSITION, 32767),
+               "y": _int(NO_POSITION, 32767), "maximized": _bool},
     "onboarding": {"state": _enum("new", "running", "done"), "step": _enum(*ONBOARDING_STEPS),
                    "skipped": _bool},
 }
@@ -239,8 +242,19 @@ class ConfigStore:
                         raise ValueError("top level must be an object")
                 except (OSError, ValueError) as e:
                     self._quarantine(e)
-                    raw = None
+                    raw = self._last_good()
             self._data = _sanitize(raw, DEFAULTS, SCHEMA, "", self.warnings)
+
+    def _last_good(self) -> Any:
+        """The copy kept before the last save, if it is readable."""
+        try:
+            raw = json.loads(self.path.with_name(self.path.name + ".bak").read_text(encoding="utf-8"))
+        except (OSError, ValueError):
+            return None
+        if not isinstance(raw, dict):
+            return None
+        self.warnings.append("The settings file was damaged. The previous version was restored.")
+        return raw
 
     def _quarantine(self, err: Exception) -> None:
         bad = self.path.with_name(f"{self.path.name}.bad-{int(time.time())}")
@@ -265,12 +279,10 @@ class ConfigStore:
             return self.get()
 
     def _save(self, data: dict[str, Any]) -> None:
-        tmp = self.path.with_name(self.path.name + ".tmp")
         try:
-            tmp.write_text(json.dumps({"version": CONFIG_VERSION, **data}, indent=2), encoding="utf-8")
-            os.replace(tmp, self.path)
-        except OSError as e:
-            raise FileSystemError(f"Could not save settings: {e}") from e
+            write_json(self.path, {"version": CONFIG_VERSION, **data}, backup=True)
+        except FileSystemError as e:
+            raise FileSystemError(f"Could not save settings: {e.message}") from e
 
 
 # --- feature flags: read from the environment and config.local.json, not from the user-facing settings file ---

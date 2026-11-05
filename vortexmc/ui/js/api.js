@@ -1,8 +1,9 @@
 // Bridge client. Backend methods return {ok, data} | {ok:false, error}; we unwrap and throw ApiError.
+import { t } from './i18n.js';
 
 export class ApiError extends Error {
   constructor(e) {
-    super(e?.message || 'Unknown error');
+    super(e?.message || t('api.unknown_error'));
     this.name = 'ApiError';
     this.code = e?.code || 'error';
     this.details = e?.details || {};
@@ -48,7 +49,7 @@ async function call(name, ...args) {
   await ready();
   const fn = window.pywebview.api[name];
   if (typeof fn !== 'function') {
-    throw new ApiError({ code: 'missing', message: `Backend method "${name}" is not available` });
+    throw new ApiError({ code: 'missing', message: t('api.backend_method_name_is_not_available', { name }) });
   }
   let res;
   try {
@@ -57,7 +58,7 @@ async function call(name, ...args) {
     throw new ApiError({ code: 'bridge', message: String(e?.message ?? e) });
   }
   if (!res || typeof res.ok !== 'boolean') {
-    throw new ApiError({ code: 'bad_response', message: `Bad response from "${name}"` });
+    throw new ApiError({ code: 'bad_response', message: t('api.bad_response_from_name', { name }) });
   }
   if (!res.ok) throw new ApiError(res.error);
   return res.data;

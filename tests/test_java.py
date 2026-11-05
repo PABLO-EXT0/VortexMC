@@ -8,7 +8,7 @@ import zipfile
 import pytest
 
 from vortexmc.core.aioloop import BackgroundLoop
-from vortexmc.core.errors import FileSystemError, VortexError
+from vortexmc.core.errors import ValidationError, VortexError
 from vortexmc.core.paths import Paths
 from vortexmc.services import java as mod
 from vortexmc.services.downloader import Downloader
@@ -104,7 +104,7 @@ def test_extract_refuses_traversal(tmp_path):
         f.writestr("../../evil", "x")
     dest = tmp_path / "d"
     dest.mkdir()
-    with pytest.raises(FileSystemError, match="Unsafe"):
+    with pytest.raises(ValidationError, match="unsafe"):
         safe_extract(z, dest)
     assert not (tmp_path / "evil").exists()
 

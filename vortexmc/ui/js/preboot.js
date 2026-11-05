@@ -6,6 +6,9 @@
   var root = document.documentElement;
   var bgWanted = null;
 
+  function osWants(query) {
+    return typeof matchMedia === 'function' && matchMedia(query).matches;
+  }
   function luminance(hex) {
     var n = parseInt(hex.slice(1), 16);
     var parts = [(n >> 16) & 255, (n >> 8) & 255, n & 255].map(function (v) {
@@ -50,7 +53,7 @@
     if (ui.density) root.dataset.density = ui.density;
     if (ui.font) root.dataset.font = ui.font;
     root.dataset.motion = ui.reduced_motion ? 'reduced' : 'full';
-    root.dataset.transparency = ui.reduced_transparency ? 'reduced' : 'full';
+    root.dataset.transparency = ui.reduced_transparency || osWants('(prefers-reduced-transparency: reduce)') ? 'reduced' : 'full';
     if (ui.lite != null) root.dataset.lite = (ui.lite === true || ui.lite === '1' || ui.lite === 1) ? 'on' : 'off';
     if (ui.glass_intensity != null) s.setProperty('--glass-i', String(Number(ui.glass_intensity)));
     if (/^#[0-9a-fA-F]{6}$/.test(ui.accent || '')) {

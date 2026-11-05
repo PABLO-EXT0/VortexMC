@@ -5,6 +5,8 @@ import { h } from './dom.js';
 import { icon } from './icons.js';
 import { playerHead } from './skinhead.js';
 import { toast } from './toast.js';
+import { dismissable, menuKeys } from './popover.js';
+import { t } from '../i18n.js';
 
 export function initAccountMenu(host) {
   const menu = h('div', { class: 'popover account-menu', hidden: true, role: 'menu' });
@@ -12,6 +14,7 @@ export function initAccountMenu(host) {
   const setOpen = (open) => {
     menu.hidden = !open;
     button.setAttribute('aria-expanded', String(open));
+    if (open) (menu.querySelector('[aria-checked="true"]') ?? menu.firstElementChild)?.focus();
   };
   const pick = (id) => {
     setOpen(false);
@@ -20,16 +23,15 @@ export function initAccountMenu(host) {
   function draw() {
     const data = store.get().accounts;
     const active = data.accounts.find((a) => a.id === data.active);
-    button.replaceChildren(active ? playerHead(active, 22) : icon('user', 16), h('span', {}, active?.name ?? 'No account'));
-    button.setAttribute('aria-label', `Account: ${active?.name ?? 'none'}`);
+    button.replaceChildren(active ? playerHead(active, 22) : icon('user', 16), h('span', { class: 'sr-only' }, t('accountmenu.account')), h('span', {}, active?.name ?? t('accountmenu.no_account')));
     menu.replaceChildren(
       ...data.accounts.map((a) => h('button', { class: 'menu-item', type: 'button', role: 'menuitemradio', 'aria-checked': String(a.id === data.active), onclick: () => pick(a.id) },
-        playerHead(a, 22), h('span', { class: 'account-menu-name' }, a.name), h('span', { class: 'dim' }, a.type === 'microsoft' ? 'Microsoft' : 'Offline'))),
-      h('a', { class: 'menu-item', href: '#/accounts', role: 'menuitem', onclick: () => setOpen(false) }, icon('settings'), h('span', { class: 'account-menu-name' }, 'Manage accounts')));
+        playerHead(a, 22), h('span', { class: 'account-menu-name' }, a.name), h('span', { class: 'dim' }, a.type === 'microsoft' ? t('accountmenu.microsoft') : t('common.offline')))),
+      h('a', { class: 'menu-item', href: '#/accounts', role: 'menuitem', onclick: () => setOpen(false) }, icon('settings'), h('span', { class: 'account-menu-name' }, t('accountmenu.manage_accounts'))));
   }
   button.addEventListener('click', () => setOpen(menu.hidden));
-  document.addEventListener('click', (e) => { if (!host.contains(e.target)) setOpen(false); });
-  host.addEventListener('keydown', (e) => { if (e.key === 'Escape' && !menu.hidden) { setOpen(false); button.focus(); } });
+  dismissable(host, { isOpen: () => !menu.hidden, close: () => setOpen(false), trigger: button });
+  menuKeys(menu, { items: () => [...menu.children], close: () => setOpen(false) });
   store.select((s) => s.accounts, draw);
   draw();
   host.append(button, menu);

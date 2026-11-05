@@ -2,22 +2,24 @@
 import { api } from '../../api.js';
 import { store } from '../../store.js';
 import { h } from '../../components/dom.js';
+import { formatMemory } from '../../components/format.js';
 import { button, badge } from '../../components/ui.js';
 import { radioGroup, slider } from '../../components/controls.js';
 import { toast } from '../../components/toast.js';
 import { gameState, isActive } from '../../components/play.js';
 import { openFastDialog } from './fastmods.js';
+import { t } from '../../i18n.js';
 
-const gb = (mb) => `${Math.round((mb / 1024) * 10) / 10} GB`;
+const gb = formatMemory;
 const option = (title, hint, tag) => h('span', { class: 'perf-opt' }, h('span', { class: 'perf-opt-title' }, title, tag ?? null), h('span', { class: 'dim' }, hint));
-const NONE = ['none', option('Version defaults', 'Whatever this Minecraft version ships with.')];
+const NONE = ['none', option(t('instance_performance.version_defaults'), t('instance_performance.whatever_this_minecraft_version_ships_with'))];
 
 export function performanceCard(instance, { onChanged }) {
   let view = null;
   let busy = false;
   const body = h('div', { class: 'stack' }, h('div', { class: 'skeleton dialog-sk' }));
   const card = h('section', { class: 'card stack perf-card' },
-    h('div', {}, h('h3', {}, 'Performance'), h('p', { class: 'dim' }, 'Memory and Java tuning. These are rules of thumb, not measurements: try them and keep what feels smoother.')), body);
+    h('div', {}, h('h3', {}, t('instance_performance.performance')), h('p', { class: 'dim' }, t('instance_performance.memory_and_java_tuning_these_are'))), body);
   const running = () => isActive(gameState(instance));
 
   const save = async (fn) => {
@@ -30,32 +32,32 @@ export function performanceCard(instance, { onChanged }) {
   function memoryRow() {
     const max = Math.max(view.max_mb, view.memory_mb);
     const rec = view.recommended_mb;
-    const reason = `About ${rec >= 1024 ? gb(rec) : `${rec} MB`} suits Minecraft ${instance.mc_version}${view.mod_count ? ` with ${view.mod_count} mod${view.mod_count === 1 ? '' : 's'}` : ''}${view.system_mb ? ` on a computer with ${gb(view.system_mb)}` : ''}.`;
+    const reason = t(`performance.suits${view.mod_count ? '_mods' : ''}${view.system_mb ? '_system' : ''}`, { memory: formatMemory(rec), mc: instance.mc_version, count: view.mod_count || undefined, system: view.system_mb ? formatMemory(view.system_mb) : '' });
     const at = view.memory_mb === rec;
     return h('div', { class: 'perf-row' },
-      h('div', { class: 'perf-head' }, h('strong', {}, 'Memory'),
-        at ? badge('Recommended', 'ok') : button({ label: `Use ${gb(rec)}`, icon: 'zap', size: 'sm', disabled: busy || running(), onclick: () => setMemory(rec) })),
-      slider({ name: 'perf-memory', label: 'Memory', min: 1, max: Math.max(2, Math.floor((max / 1024) * 2) / 2), step: 0.5, value: Math.min(view.memory_mb / 1024, max / 1024), unit: ' GB',
+      h('div', { class: 'perf-head' }, h('strong', {}, t('common.memory')),
+        at ? badge(t('instance_performance.recommended'), 'ok') : button({ label: t('instance_performance.use_gb', { gb: gb(rec) }), icon: 'zap', size: 'sm', disabled: busy || running(), onclick: () => setMemory(rec) })),
+      slider({ name: 'perf-memory', label: t('common.memory'), min: 1, max: Math.max(2, Math.floor((max / 1024) * 2) / 2), step: 0.5, value: Math.min(view.memory_mb / 1024, max / 1024), unit: ' GB',
         onCommit: (v) => setMemory(Math.round(v * 1024)) }),
       h('p', { class: 'dim perf-note' }, reason));
   }
   function presetRow() {
-    const options = [NONE, ...view.presets.map((p) => [p.id, option(p.label, p.hint, p.id === view.recommended_preset ? badge('Fits your memory', 'accent') : null)])];
+    const options = [NONE, ...view.presets.map((p) => [p.id, option(p.label, p.hint, p.id === view.recommended_preset ? badge(t('instance_performance.fits_your_memory'), 'accent') : null)])];
     return h('div', { class: 'perf-row' },
-      h('div', { class: 'perf-head' }, h('strong', {}, 'Java tuning'), view.preset === 'custom' ? badge('Your own arguments', 'info') : null),
-      h('div', { class: 'perf-presets' }, radioGroup({ name: 'perf-preset', label: 'JVM preset', options, value: view.preset === 'custom' ? '' : view.preset,
+      h('div', { class: 'perf-head' }, h('strong', {}, t('instance_performance.java_tuning')), view.preset === 'custom' ? badge(t('instance_performance.your_own_arguments'), 'info') : null),
+      h('div', { class: 'perf-presets' }, radioGroup({ name: 'perf-preset', label: t('instance_performance.jvm_preset'), options, value: view.preset === 'custom' ? '' : view.preset,
         onChange: (v) => { if (!busy && !running()) save(() => api.apply_jvm_preset(instance.id, v)); } })),
       h('p', { class: 'dim perf-note' }, view.preset === 'custom'
-        ? 'JVM arguments are set by hand in Settings. Picking a preset replaces only the tuning flags it knows and keeps your other options.'
-        : view.extra_args.length ? `Your other options (${view.extra_args.length}) are kept.` : 'Presets only change garbage collection. Memory is set above.'));
+        ? t('instance_performance.jvm_arguments_are_set_by_hand')
+        : view.extra_args.length ? t('instance_performance.your_other_options_length_are_kept', { length: view.extra_args.length }) : t('instance_performance.presets_only_change_garbage_collection_memory')));
   }
   function fastRow() {
     const ok = instance.loader === 'fabric';
     return h('div', { class: 'perf-row' },
-      h('div', { class: 'perf-head' }, h('strong', {}, 'Fast mode'),
-        button({ label: 'Add performance mods', icon: 'zap', size: 'sm', disabled: !ok || busy || running(), onclick: () => openFastDialog(instance, { onDone: onChanged }) })),
-      h('p', { class: 'dim perf-note' }, ok ? 'Sodium, Lithium, FerriteCore and a few more, picked for this Minecraft version.'
-        : 'Fast mode uses Fabric. Switch this instance to Fabric in Mod loader above to use it.'));
+      h('div', { class: 'perf-head' }, h('strong', {}, t('instance_performance.fast_mode')),
+        button({ label: t('instance_performance.add_performance_mods'), icon: 'zap', size: 'sm', disabled: !ok || busy || running(), onclick: () => openFastDialog(instance, { onDone: onChanged }) })),
+      h('p', { class: 'dim perf-note' }, ok ? t('instance_performance.sodium_lithium_ferritecore_and_a_few')
+        : t('instance_performance.fast_mode_uses_fabric_switch_this')));
   }
   function draw() {
     if (!view) return;
@@ -63,7 +65,7 @@ export function performanceCard(instance, { onChanged }) {
     for (const el of body.querySelectorAll('input')) el.disabled = el.disabled || busy || running();
   }
   async function reload() {
-    try { view = await api.get_performance(instance.id); draw(); } catch (e) { body.replaceChildren(h('p', { class: 'badge-bad' }, e.message), button({ label: 'Try again', icon: 'refresh-cw', size: 'sm', onclick: reload })); }
+    try { view = await api.get_performance(instance.id); draw(); } catch (e) { body.replaceChildren(h('p', { class: 'badge-bad' }, e.message), button({ label: t('common.try_again'), icon: 'refresh-cw', size: 'sm', onclick: reload })); }
   }
   const offGame = store.select((s) => s.games[instance.id]?.state, () => { if (card.isConnected) draw(); });
   reload();

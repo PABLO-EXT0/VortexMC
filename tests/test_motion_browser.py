@@ -31,7 +31,7 @@ def base():
 
 @pytest.fixture
 def app(browser, base):
-    page = browser.new_page(viewport={"width": 1100, "height": 900})
+    page = browser.new_page(bypass_csp=True, viewport={"width": 1100, "height": 900})
     problems = []
     page.on("console", lambda m: problems.append(m.text) if m.type == "error" else None)
     page.on("pageerror", lambda e: problems.append(str(e)))
@@ -205,7 +205,7 @@ def test_reduced_motion_makes_every_effect_instant(app):
 
 
 def test_os_reduced_motion_is_read_by_scripts(browser, base):
-    page = browser.new_page(viewport={"width": 1100, "height": 900}, reduced_motion="reduce")
+    page = browser.new_page(bypass_csp=True, viewport={"width": 1100, "height": 900}, reduced_motion="reduce")
     page.goto(f"{base}/?mock=1#/instances")
     page.wait_for_selector(".page")
     assert page.evaluate("import('./js/motion.js').then((m) => m.tokens().off)") is True
@@ -325,9 +325,9 @@ def test_tasks_tray_updates_rows_in_place(app):
 
 
 def test_motion_gallery_tab_renders_at_every_width_in_every_theme(browser, base):
-    for theme in ("dark", "light", "amoled", "glass-dark", "glass-light"):
+    for theme in ("dark", "light", "amoled", "glass-dark", "glass-light", "high-contrast"):
         for width in (900, 1100, 1400):
-            page = browser.new_page(viewport={"width": width, "height": 900})
+            page = browser.new_page(bypass_csp=True, viewport={"width": width, "height": 900})
             problems = []
             page.on("pageerror", lambda e: problems.append(str(e)))
             page.goto(f"{base}/?mock=1&theme={theme}#/design?tab=motion")

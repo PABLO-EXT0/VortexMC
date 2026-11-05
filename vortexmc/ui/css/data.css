@@ -14,6 +14,11 @@
 .table tbody tr:last-child td { border-bottom: 0; }
 .table .num { text-align: right; }
 
+/* Windowed lists (vlist.js): rows near the screen plus two spacers that hold the scroll height. */
+.vlist { display: block; min-width: 0; }
+.vlist-rows { display: flex; flex-direction: column; min-width: 0; }
+.vlist-gap { pointer-events: none; }
+
 /* List rows: for lists of items (mods, worlds, accounts). Rows are solid, never glass. */
 .list { display: flex; flex-direction: column; }
 .list-row { position: relative; display: flex; align-items: center; gap: var(--space-3); padding: var(--space-3) var(--space-2); border-bottom: 1px solid var(--border); }

@@ -1,7 +1,7 @@
 """Mods for several loaders in one mods folder: the instance can only run one of them."""
 from __future__ import annotations
 
-from .base import Ctx, Mod, disable, finding, loader_name
+from .base import Ctx, disable, finding, loader_name
 
 
 def run(ctx: Ctx) -> list[dict]:

@@ -4,6 +4,7 @@ import { store } from '../../store.js';
 import { h } from '../../components/dom.js';
 import { field, toggle } from '../../components/controls.js';
 import { toast } from '../../components/toast.js';
+import { t as tr } from '../../i18n.js';
 
 const fail = (e) => toast.error(e.message || String(e));
 const POLL_MS = 4000;
@@ -11,8 +12,8 @@ const POLL_MS = 4000;
 function setupForm(redraw) {
   let eula = false;
   let offline = false;
-  const world = h('input', { class: 'input', type: 'text', value: 'world', maxlength: 48, 'aria-label': 'World name' });
-  const port = h('input', { class: 'input short', type: 'number', value: 25565, min: 1, max: 65535, 'aria-label': 'Port' });
+  const world = h('input', { class: 'input', type: 'text', value: 'world', maxlength: 48, 'aria-label': tr('horizon_server.world_name') });
+  const port = h('input', { class: 'input short', type: 'number', value: 25565, min: 1, max: 65535, 'aria-label': tr('horizon_server.port') });
   const go = async () => {
     try {
       await api.horizon_server_setup({ eula, world: world.value.trim(), port: Number(port.value), offline });
@@ -20,15 +21,15 @@ function setupForm(redraw) {
     } catch (e) { fail(e); }
   };
   return [h('div', { class: 'settings-body' },
-    field('World', world), field('Port', port),
-    field('Offline mode', toggle({ name: 'server-offline', label: 'Offline mode', checked: offline, onChange: (v) => { offline = v; } }), 'Lets players join without Microsoft sign-in, including VortexMC offline profiles. Anyone can then join under any name, so use a whitelist.'),
-    field('Minecraft EULA', toggle({ name: 'server-eula', label: 'I agree to the Minecraft EULA', checked: eula, onChange: (v) => { eula = v; } }), 'I agree to the Minecraft EULA at aka.ms/MinecraftEULA.')),
-  h('div', { class: 'row' }, h('button', { class: 'btn btn-primary', type: 'button', onclick: go }, 'Set up server'))];
+    field(tr('common.world'), world), field(tr('horizon_server.port'), port),
+    field(tr('horizon_server.offline_mode'), toggle({ name: 'server-offline', label: tr('horizon_server.offline_mode'), checked: offline, onChange: (v) => { offline = v; } }), tr('horizon_server.lets_players_join_without_microsoft_sign')),
+    field(tr('horizon_server.minecraft_eula'), toggle({ name: 'server-eula', label: tr('horizon_server.i_agree_to_the_minecraft_eula'), checked: eula, onChange: (v) => { eula = v; } }), tr('horizon_server.i_agree_to_the_minecraft_eula_2'))),
+  h('div', { class: 'row' }, h('button', { class: 'btn btn-primary', type: 'button', onclick: go }, tr('horizon_server.set_up_server')))];
 }
 
 export function serverCard(status) {
-  const body = h('div', { class: 'stack' }, h('p', { class: 'dim' }, status.step === 'ready' ? '' : 'Prepare Horizon\'s resources first.'));
-  const el = h('section', { class: 'card' }, h('h2', { class: 'section-title' }, 'Dedicated server'), body);
+  const body = h('div', { class: 'stack' }, h('p', { class: 'dim' }, status.step === 'ready' ? '' : tr('horizon_server.prepare_horizon_s_resources_first')));
+  const el = h('section', { class: 'card' }, h('h2', { class: 'section-title' }, tr('horizon_server.dedicated_server')), body);
   let timer = null;
   const log = h('pre', { class: 'log' });
   const pollLogs = async () => {
@@ -43,23 +44,23 @@ export function serverCard(status) {
     if (!s.available) return;
     if (!s.configured) { body.replaceChildren(...setupForm(draw)); return; }
     const up = s.phase === 'running';
-    const input = h('input', { class: 'input wide', type: 'text', placeholder: 'Console command, for example list', 'aria-label': 'Console command',
+    const input = h('input', { class: 'input wide', type: 'text', placeholder: tr('horizon_server.console_command_for_example_list'), 'aria-label': tr('horizon_server.console_command'),
       onkeydown: async (e) => {
         if (e.key !== 'Enter' || !e.target.value.trim()) return;
         try { await api.horizon_server_command(e.target.value); e.target.value = ''; pollLogs(); } catch (err) { fail(err); }
       } });
     body.replaceChildren(
       h('div', { class: 'row between' },
-        h('span', { class: `badge${up ? ' badge-ok' : ''}` }, up ? `Running${s.tps != null ? ` · ${s.tps} TPS` : ''}` : s.phase),
+        h('span', { class: `badge${up ? ' badge-ok' : ''}` }, up ? (s.tps != null ? tr('horizon.running_tps', { tps: s.tps }) : tr('common.running')) : s.phase),
         h('div', { class: 'row' },
-          h('button', { class: 'btn', type: 'button', onclick: run(() => api.horizon_server_start()) }, 'Start'),
-          h('button', { class: 'btn', type: 'button', onclick: run(() => api.horizon_server_stop()) }, 'Stop'),
-          h('button', { class: 'btn btn-ghost', type: 'button', onclick: draw }, 'Refresh'))),
+          h('button', { class: 'btn', type: 'button', onclick: run(() => api.horizon_server_start()) }, tr('horizon_server.start')),
+          h('button', { class: 'btn', type: 'button', onclick: run(() => api.horizon_server_stop()) }, tr('common.stop')),
+          h('button', { class: 'btn btn-ghost', type: 'button', onclick: draw }, tr('horizon_server.refresh')))),
       log, input);
     pollLogs();
     if (up) timer = setInterval(pollLogs, POLL_MS);
   };
-  const off = store.select((st) => Object.values(st.tasks).filter((t) => t.name.endsWith('Horizon server') && t.finished).length, draw);
+  const off = store.select((st) => Object.values(st.tasks).filter((t) => t.name.endsWith('Horizon server') && t.finished).length, draw);   // i18n-ok: backend task name, not shown
   if (status.step === 'ready') draw();
   return { el, stop: () => { off(); clearInterval(timer); } };
 }

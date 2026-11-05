@@ -8,16 +8,17 @@ import queue
 import re
 import shutil
 import subprocess
-import sys
 import threading
 import time
 from pathlib import Path
 
 from ..core.errors import FileSystemError, NetworkError, NotFoundError, VortexError
 from ..core.fsutil import write_json
+from ..core.proc import child_env, kill_tree
 from ..core.tasks import Task
 from . import loader_meta as meta_mod
 from .downloader import Downloader, Item
+from .gameproc import spawn_flags
 from .net import fetch_bytes
 
 log = logging.getLogger(__name__)
@@ -72,19 +73,18 @@ def _hardlink_or_copy(src: Path, dest: Path) -> None:
         shutil.copyfile(src, dest)
 
 
-def _sidecar_sha1(url: str) -> str | None:
-    try:
-        found = SHA1.search(fetch_bytes(url + ".sha1", attempts=1).decode("ascii", "ignore"))
-    except NetworkError:
-        return None  # a missing checksum is not a reason to refuse an HTTPS download
-    return found.group(0) if found else None
+def _sidecar_sha1(url: str, name: str) -> str:
+    """The installer is a program we are about to run, so it never runs without its published checksum."""
+    found = SHA1.search(fetch_bytes(url + ".sha1").decode("ascii", "ignore"))
+    if not found:
+        raise NetworkError(f"The {name} site published no valid checksum for its installer, so it was not run")
+    return found.group(0)
 
 
 def _run(cmd: list[str], cwd: Path, task: Task, span: tuple[float, float], name: str) -> None:
-    flags = {"creationflags": subprocess.CREATE_NO_WINDOW} if sys.platform == "win32" else {}  # type: ignore[attr-defined]
     try:
-        proc = subprocess.Popen(cmd, cwd=cwd, stdout=subprocess.PIPE, stderr=subprocess.STDOUT, text=True,
-                                encoding="utf-8", errors="replace", **flags)
+        proc = subprocess.Popen(cmd, cwd=cwd, stdin=subprocess.DEVNULL, stdout=subprocess.PIPE, stderr=subprocess.STDOUT, text=True,
+                                encoding="utf-8", errors="replace", env=child_env(), **spawn_flags())
     except OSError as e:
         raise VortexError(f"Could not start Java for the {name} installer: {e}") from e
     lines: queue.Queue[str | None] = queue.Queue()
@@ -112,7 +112,7 @@ def _run(cmd: list[str], cwd: Path, task: Task, span: tuple[float, float], name:
                 tail = [*tail, line][-TAIL_LINES:]
                 task.update(span[0] + (span[1] - span[0]) * (1 - 0.97 ** seen), line[:90])
     except BaseException:
-        proc.kill()
+        kill_tree(proc)
         raise
     finally:
         proc.wait()
@@ -142,7 +142,7 @@ def run_installer(loader: str, entry: dict, mc: str, *, work: Path, installers: 
     url = installer_url(loader, entry)
     jar = installers / url.rsplit("/", 1)[1]
     task.update(lo, f"Downloading the {name} installer")
-    dl.run([Item(url, jar, None, _sidecar_sha1(url))], task, label=f"{name} installer", span=(lo, lo + (hi - lo) * 0.1))
+    dl.run([Item(url, jar, None, _sidecar_sha1(url, name))], task, label=f"{name} installer", span=(lo, lo + (hi - lo) * 0.1))
     try:
         shutil.rmtree(work, ignore_errors=True)
         version_dir = work / "versions" / mc

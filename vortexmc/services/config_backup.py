@@ -24,7 +24,7 @@ def backup_config(instance_dir: Path, game_dir: Path, note: str) -> Path | None:
     target = folder / f"config-{time.strftime('%Y%m%d-%H%M%S')}-{safe}.zip"
     try:
         folder.mkdir(parents=True, exist_ok=True)
-        with zipfile.ZipFile(target, "w", zipfile.ZIP_DEFLATED) as z:
+        with zipfile.ZipFile(target, "w", zipfile.ZIP_DEFLATED, strict_timestamps=False) as z:
             for f in files:
                 z.write(f, f.relative_to(game_dir).as_posix())
         for old in sorted(folder.glob("config-*.zip"))[:-KEEP]:

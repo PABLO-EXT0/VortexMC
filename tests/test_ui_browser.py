@@ -31,7 +31,7 @@ def base():
 
 
 def open_page(browser, base, query, width):
-    page = browser.new_page(viewport={"width": width, "height": 900})
+    page = browser.new_page(bypass_csp=True, viewport={"width": width, "height": 900})
     problems = []
     page.on("console", lambda m: problems.append(m.text) if m.type == "error" else None)
     page.on("pageerror", lambda e: problems.append(str(e)))
@@ -98,7 +98,7 @@ def test_reduced_motion_setting_stops_looping_animation(browser, base):
 
 
 def test_os_reduced_motion_is_honored(browser, base):
-    page = browser.new_page(viewport={"width": 1100, "height": 900}, reduced_motion="reduce")
+    page = browser.new_page(bypass_csp=True, viewport={"width": 1100, "height": 900}, reduced_motion="reduce")
     page.goto(f"{base}/?mock=1#/design?tab=feedback")
     page.wait_for_selector(".skeleton")
     assert page.evaluate(SHIMMER) == "none"

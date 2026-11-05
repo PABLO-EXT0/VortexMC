@@ -29,3 +29,9 @@ def server():
     s = FakeServer()
     yield s
     s.stop()
+
+
+@pytest.fixture(autouse=True)
+def _local_fixture_server(monkeypatch):
+    """Fixtures are served by a fake server on 127.0.0.1; the real launcher only ever talks HTTPS to trusted sites."""
+    monkeypatch.setattr("vortexmc.services.download_hosts.ALLOW_LOOPBACK_FOR_TESTS", True)

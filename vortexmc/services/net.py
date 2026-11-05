@@ -3,15 +3,20 @@ from __future__ import annotations
 
 import hashlib
 import json
-from urllib.parse import urlsplit
+import time
+from urllib.parse import urljoin, urlsplit
 
 import httpx
 
-from .. import APP_NAME, __version__
+from .. import APP_NAME, __version__, release_info
 from ..core.errors import NetworkError
+from .download_hosts import MAX_REDIRECTS, trusted_url
 
-USER_AGENT = f"{APP_NAME}/{__version__}"
+_HOME = release_info.project_url()
+USER_AGENT = f"{APP_NAME}/{__version__}" + (f" (+{_HOME})" if _HOME else "")   # the sites' API terms ask for an identifiable client
 TIMEOUT = httpx.Timeout(30.0, connect=15.0)
+BACKOFF = 0.5        # seconds before the first retry, doubled each time
+MAX_BYTES = 64 * 1024 ** 2
 
 
 def describe(e: Exception) -> str:
@@ -19,14 +24,17 @@ def describe(e: Exception) -> str:
         return "the connection timed out"
     if isinstance(e, httpx.ConnectError):
         return "could not connect (check your internet connection)"
+    if isinstance(e, NetworkError):
+        return e.message
     if isinstance(e, httpx.HTTPStatusError):
         return f"server replied {e.response.status_code}"
     return str(e) or type(e).__name__
 
 
 def async_client(max_connections: int) -> httpx.AsyncClient:
+    """Redirects are followed by hand (Downloader) so that every hop is checked against the trusted sites."""
     limits = httpx.Limits(max_connections=max_connections, max_keepalive_connections=max_connections)
-    return httpx.AsyncClient(follow_redirects=True, timeout=TIMEOUT, limits=limits,
+    return httpx.AsyncClient(follow_redirects=False, timeout=TIMEOUT, limits=limits,
                              headers={"User-Agent": USER_AGENT})
 
 
@@ -56,23 +64,41 @@ def api_call(method: str, url: str, *, label: str, token: str | None = None, **k
     return res.status_code, body if isinstance(body, dict) else {}
 
 
-def fetch_bytes(url: str, *, attempts: int = 2) -> bytes:
+def fetch_bytes(url: str, *, attempts: int = 2, limit: int = MAX_BYTES) -> bytes:
+    """A small file from a trusted site. Every redirect hop is checked; outages are retried with a growing pause."""
     host = urlsplit(url).netloc
     error: Exception | None = None
-    for _ in range(attempts):
+    for attempt in range(attempts):
+        if attempt:
+            time.sleep(BACKOFF * 2 ** (attempt - 1))
         try:
-            with httpx.Client(follow_redirects=True, timeout=TIMEOUT,
-                              headers={"User-Agent": USER_AGENT}) as client:
-                res = client.get(url)
-                res.raise_for_status()
-                return res.content
+            return _get(url, limit)
         except httpx.HTTPStatusError as e:
             error = e
-            if e.response.status_code < 500:
+            if e.response.status_code < 500 and e.response.status_code != 429:
                 break
-        except httpx.HTTPError as e:
+        except (httpx.HTTPError, httpx.InvalidURL) as e:
             error = e
     raise NetworkError(f"Could not reach {host}: {describe(error)}", details={"url": url})
+
+
+def _get(url: str, limit: int) -> bytes:
+    with httpx.Client(follow_redirects=False, timeout=TIMEOUT, headers={"User-Agent": USER_AGENT}) as client:
+        for _ in range(MAX_REDIRECTS + 1):
+            url = trusted_url(url)
+            with client.stream("GET", url) as res:
+                if res.is_redirect:
+                    url = urljoin(url, res.headers.get("location", ""))
+                    continue
+                res.raise_for_status()
+                chunks, total = [], 0
+                for chunk in res.iter_bytes():
+                    total += len(chunk)
+                    if total > limit:
+                        raise NetworkError(f"{urlsplit(url).netloc} sent more data than expected", details={"url": url})
+                    chunks.append(chunk)
+                return b"".join(chunks)
+    raise NetworkError(f"{urlsplit(url).netloc} redirected too many times", details={"url": url})
 
 
 def fetch_json(url: str, *, sha1: str | None = None) -> tuple[object, bytes]:

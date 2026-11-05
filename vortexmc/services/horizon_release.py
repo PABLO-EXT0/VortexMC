@@ -18,7 +18,7 @@ RELEASE_KEYS = ("MU4oiIQcCxkZvbwSjjXs7SySCuM6ywRQ3nGaJYZG0gw=",)
 SUMS = "SHA256SUMS"
 SIGNATURE = "SHA256SUMS.sig"
 NIGHTLY_MESSAGE = b"horizon release nightly\n"
-TITLE = re.compile(r"^Nightly (\d{4}-\d{2}-\d{2}) · ([0-9a-f]{1,40})$")
+TITLE = re.compile(r"^Nightly (\d{4}-\d{2}-\d{2}) · ([0-9a-f]{1,40})\Z")
 
 
 @dataclass(frozen=True)

@@ -4,16 +4,17 @@ import { h } from '../components/dom.js';
 import { icon } from '../components/icons.js';
 import { emptyState, noticeCard } from '../components/states.js';
 import { STATE_LABEL, gameState, instanceLabel, playButton } from '../components/play.js';
-import { newInstanceDialog } from './instances/new.js';
+import { importFromFile, importInstanceZip, newInstanceDialog } from './instances/lazy.js';
 import { swapContent } from '../motion.js';
-import { importFromFile } from './modpacks/flow.js';
+import { formatNumber } from '../components/format.js';
 import { healthBadge, loadSummaries } from '../components/health.js';
 import { applyMood } from '../hero/mood.js';
+import { t } from '../i18n.js';
 
 export function formatPlaytime(seconds) {
   const m = Math.floor((seconds || 0) / 60);
-  if (m < 1) return 'Not played yet';
-  return m < 60 ? `${m} min played` : `${(m / 60).toFixed(1)} h played`;
+  if (m < 1) return t('instances.not_played_yet');
+  return m < 60 ? t('instances.minutes_played', { minutes: formatNumber(m) }) : t('instances.hours_played', { hours: formatNumber(m / 60, { minimumFractionDigits: 1, maximumFractionDigits: 1 }) });
 }
 
 function stateBadge(instance) {
@@ -41,14 +42,15 @@ export function instanceCard(i) {
 export default async function mount(host) {
   const { instances, broken } = await api.list_instances();
   loadSummaries(instances);
-  const create = h('button', { class: 'btn btn-primary', type: 'button', onclick: () => newInstanceDialog() }, icon('plus'), 'New instance');
-  const importPack = h('button', { class: 'btn', type: 'button', onclick: () => importFromFile() }, icon('package'), 'Import modpack');
-  const actions = h('div', { class: 'row' }, importPack, create);
+  const create = h('button', { class: 'btn btn-primary', type: 'button', onclick: () => newInstanceDialog() }, icon('plus'), t('common.new_instance'));
+  const importPack = h('button', { class: 'btn', type: 'button', onclick: () => importFromFile() }, icon('package'), t('instances.import_modpack'));
+  const importZip = h('button', { class: 'btn', type: 'button', onclick: () => importInstanceZip() }, icon('upload'), t('instances.import_instance_zip'));
+  const actions = h('div', { class: 'row' }, importZip, importPack, create);
   if (!instances.length) {
-    host.append(emptyState({ iconName: 'box', title: 'No instances yet', body: 'Create one, pick a Minecraft version, and press Play. Game files download the first time you launch. Have a modpack file? Import it.', action: actions }));
+    host.append(emptyState({ iconName: 'box', title: t('instances.no_instances_yet'), body: t('instances.create_one_pick_a_minecraft_version'), action: actions }));
   } else {
-    host.append(h('div', { class: 'row between' }, h('span', { class: 'dim' }, `${instances.length} instance${instances.length === 1 ? '' : 's'}`), actions),
+    host.append(h('div', { class: 'row between' }, h('span', { class: 'dim' }, t('instances.count', { count: instances.length })), actions),
       h('div', { class: 'grid' }, instances.map(instanceCard)));
   }
-  if (broken.length) host.append(noticeCard({ title: 'Some instance folders could not be read', body: broken.join(', ') }));
+  if (broken.length) host.append(noticeCard({ title: t('instances.some_instance_folders_could_not_be'), body: broken.join(', ') }));
 }

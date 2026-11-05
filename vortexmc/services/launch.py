@@ -13,6 +13,7 @@ from typing import Callable, Protocol
 from .. import APP_NAME, __version__
 from ..core.errors import FileSystemError, NotFoundError, TaskCancelled, ValidationError, VortexError
 from ..core.events import EventBus
+from ..core.security import redact_text
 from ..core.tasks import Task, TaskManager
 from .accounts import Accounts
 from .gameproc import GameSession
@@ -40,6 +41,7 @@ log = logging.getLogger(__name__)
 TOKEN = re.compile(r"\$\{([A-Za-z0-9_]+)\}")
 SECRET_FLAGS = {"--accessToken", "--session", "--xuid"}
 ACTIVE = ("preparing", "running")
+STOP_ALL_WAIT = 9.0   # a little over gameproc.STOP_WAIT, so a game that ignores the request is forced first
 
 
 @dataclass
@@ -140,6 +142,8 @@ class Launcher:
         self._lock = threading.Lock()
         self.gate: Callable[[str, bool], dict] | None = None     # the compatibility check, set by GameServices
         self.crashes = None                                      # crash history, set by GameServices
+        self.safe = None                                         # SafeMode, set by GameServices
+        self.audit = None                                        # local audit log, set by GameServices
 
     def state(self, instance_id: str) -> str:
         session = self._sessions.get(instance_id)
@@ -151,8 +155,12 @@ class Launcher:
     def any_active(self) -> bool:
         return any(s.state in ACTIVE for s in list(self._sessions.values()))
 
-    def launch(self, instance_id: str, confirmed: bool = False, quick: dict | None = None) -> dict:
+    def launch(self, instance_id: str, confirmed: bool = False, quick: dict | None = None, safe: bool = False) -> dict:
         instance = self.instances.get(instance_id)
+        if safe and instance.get("type") == "horizon":
+            raise ValidationError("Safe mode is for Java Edition instances. Horizon does not load Java mods.")
+        if self.safe is not None and not safe and not self.is_active(instance_id) and self.safe.active(instance_id):
+            self.safe.restore(instance_id)   # a previous safe-mode run was cut short: put the mods back first
         if quick and instance.get("type") == "horizon":
             raise ValidationError("Horizon starts from its own menu: quick play is for Java Edition instances")
         account = self.accounts.active()
@@ -165,7 +173,7 @@ class Launcher:
             from .msa import SignInExpired  # only reachable with a Microsoft account, i.e. with login switched on
             raise SignInExpired(f"The sign-in for {account['name']} has expired. Sign in again on the Accounts page.")
         health = None
-        if self.gate is not None and instance.get("type") != "horizon":
+        if self.gate is not None and instance.get("type") != "horizon" and not safe:   # safe mode has no mods to check
             try:
                 health = self.gate(instance_id, confirmed)
             except LaunchBlocked:
@@ -181,9 +189,17 @@ class Launcher:
             if self.is_active(instance_id):
                 raise ValidationError(f"{instance['name']} is already running")
             self._sessions[instance_id] = session
+        if safe and self.safe is not None:
+            session.on_end = lambda: self.safe.restore(instance_id)   # whatever way the run ends
+            instance = {**instance, **self.safe.settings(instance)}
+        if self.audit is not None:
+            self.audit.record("launch", instance=instance_id, label=instance.get("name", ""), safe=safe, quick=bool(quick))
 
         def run(task: Task) -> None:
             try:
+                if safe and self.safe is not None:
+                    session.note("Safe mode: mods are turned off for this run and come back afterwards")
+                    self.safe.begin(instance_id)
                 self._prepare_and_start(task, session, instance, account, quick)
             except TaskCancelled:
                 session.abort()
@@ -291,6 +307,16 @@ class Launcher:
         else:
             session.stop()
 
+    def shutdown(self, timeout: float = STOP_ALL_WAIT) -> None:
+        """The launcher is closing: stop every game and wait for its exit hooks (playtime, crash record, safe mode)."""
+        running = [s for s in list(self._sessions.values()) if s.state in ACTIVE]
+        for session in running:
+            self.stop(session.instance_id)
+        deadline = time.monotonic() + timeout
+        for session in running:
+            if not session.wait_ended(max(0.0, deadline - time.monotonic())):
+                log.warning("%s did not stop in time", session.instance_id)
+
     def console(self, instance_id: str, after: int = 0) -> list[dict]:
         session = self._sessions.get(instance_id)
         return session.lines(after) if session else []
@@ -301,7 +327,8 @@ class Launcher:
             raise NotFoundError("There is no console output to export yet")
         folder = self.instances.folder(instance_id) / "logs"
         path = folder / f"vortexmc-console-{time.strftime('%Y%m%d-%H%M%S')}.log"
-        text = "\n".join(line["text"] for line in session.lines())
+        names = [a.get("name", "") for a in self.accounts.list().get("accounts", []) if isinstance(a, dict)]
+        text = redact_text("\n".join(line["text"] for line in session.lines()), names)
         try:
             folder.mkdir(parents=True, exist_ok=True)
             path.write_text(text + "\n", encoding="utf-8")

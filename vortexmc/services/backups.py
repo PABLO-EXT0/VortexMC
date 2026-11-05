@@ -25,7 +25,7 @@ from .worlds import Worlds
 
 log = logging.getLogger(__name__)
 
-ID = re.compile(r"^\d{8}-\d{6}-[a-z0-9]{4}$")
+ID = re.compile(r"^\d{8}-\d{6}-[a-z0-9]{4}\Z")
 MAX_FILES = 400_000
 BIG = 1 << 40
 SKIP_FILES = {"session.lock"}
@@ -109,7 +109,7 @@ class Backups:
         part.parent.mkdir(parents=True, exist_ok=True)
         done = 0
         try:
-            with zipfile.ZipFile(part, "w", zipfile.ZIP_DEFLATED, compresslevel=6, allowZip64=True) as z:
+            with zipfile.ZipFile(part, "w", zipfile.ZIP_DEFLATED, compresslevel=6, allowZip64=True, strict_timestamps=False) as z:
                 for src, arc, size in entries:
                     task.check_cancelled()
                     try:

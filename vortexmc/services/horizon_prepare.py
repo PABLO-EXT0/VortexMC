@@ -10,17 +10,19 @@ from collections import deque
 from pathlib import Path
 
 from ..core.errors import TaskCancelled, VortexError
+from ..core.proc import child_env, stop_tree
 from ..core.tasks import SubTask, Task
 from .gameproc import spawn_flags
 
 log = logging.getLogger(__name__)
+STOP_WAIT = 5.0
 
 
 def run_preparer(command: list[str], cwd: Path, task: Task | SubTask, span: tuple[float, float]) -> None:
     """Follows `--progress json`: one JSON object per stdout line, human text on stderr."""
     try:
         proc = subprocess.Popen(command, cwd=cwd, stdin=subprocess.DEVNULL, stdout=subprocess.PIPE,
-                                stderr=subprocess.PIPE, encoding="utf-8", errors="replace", **spawn_flags())
+                                stderr=subprocess.PIPE, encoding="utf-8", errors="replace", env=child_env(), **spawn_flags())
     except OSError as e:
         raise VortexError(f"Could not start horizon-prepare: {e}") from e
     tail: deque[str] = deque(maxlen=8)
@@ -32,7 +34,7 @@ def run_preparer(command: list[str], cwd: Path, task: Task | SubTask, span: tupl
     def watch_cancel() -> None:
         while proc.poll() is None:
             if task.cancelled:
-                proc.terminate()
+                stop_tree(proc, STOP_WAIT)
                 return
             time.sleep(0.2)
 

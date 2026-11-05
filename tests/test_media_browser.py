@@ -29,11 +29,12 @@ def base():
 
 @pytest.fixture
 def page(browser, base):
-    pg = browser.new_page(viewport={"width": 1100, "height": 900})
+    pg = browser.new_page(bypass_csp=True, viewport={"width": 1100, "height": 900})
     pg.problems = []
     pg.on("console", lambda m: pg.problems.append(m.text) if m.type == "error" else None)
     pg.on("pageerror", lambda e: pg.problems.append(str(e)))
     pg.goto(f"{base}/?mock=1#/instances")
+    pg.wait_for_function("() => window.pywebview")
     pg.wait_for_selector(".page")
     pg.iid = pg.evaluate(MAKE)
     pg.evaluate(f"location.hash = '#/instance?id={pg.iid}'")

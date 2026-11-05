@@ -6,7 +6,7 @@ from .core.errors import ValidationError
 from .services.fast_mode import SLUGS, check_slugs
 from .services.game import GameServices
 from .services.loader_meta import check_loader
-from .services.perf import PRESETS, mix, preset_for_memory
+from .services.perf import PRESETS, preset_for_memory
 
 
 class PerfApi:

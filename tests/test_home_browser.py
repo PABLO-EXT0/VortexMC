@@ -29,7 +29,7 @@ def base():
 
 
 def open_page(browser, base, query, width):
-    page = browser.new_page(viewport={"width": width, "height": 900})
+    page = browser.new_page(bypass_csp=True, viewport={"width": width, "height": 900})
     problems = []
     page.on("console", lambda m: problems.append(m.text) if m.type == "error" else None)
     page.on("pageerror", lambda e: problems.append(str(e)))
@@ -60,6 +60,7 @@ def test_home_empty_and_seeded_do_not_overflow(browser, base, width):
 @pytest.mark.parametrize("step", STEPS)
 def test_every_wizard_step_fits_and_is_reachable(browser, base, width, step):
     page, problems = open_page(browser, base, f"firstrun=1&step={step}", width)
+    page.wait_for_selector("dialog.wizard[open]")
     dim = page.evaluate("(()=>{const d=document.querySelector('dialog.wizard');const b=d.querySelector('.wizard-body');"
                         "return [b.scrollWidth,b.clientWidth,d.getBoundingClientRect().height,innerHeight]})()")
     assert dim[0] <= dim[1] and dim[2] <= dim[3]
@@ -70,6 +71,7 @@ def test_every_wizard_step_fits_and_is_reachable(browser, base, width, step):
 
 def test_the_wizard_walks_forward_with_the_keyboard_and_closes(browser, base):
     page, problems = open_page(browser, base, "firstrun=1", 1100)
+    page.wait_for_selector("dialog.wizard[open]")
     page.locator("dialog.wizard .wizard-foot .btn-primary, dialog.wizard footer .primary").first.click()
     page.wait_for_timeout(500)
     assert page.locator("dialog.wizard").count() == 1

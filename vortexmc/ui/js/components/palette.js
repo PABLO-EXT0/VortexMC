@@ -9,6 +9,7 @@ import { trapTab } from './dialog.js';
 import { motionOff, settle } from '../motion.js';
 import { rank } from './palette_match.js';
 import { actionItems, instanceItems, pageItems } from './palette_items.js';
+import { t } from '../i18n.js';
 
 let open = null;
 
@@ -19,13 +20,13 @@ export function openPalette({ showShortcuts }) {
   let at = 0;
   let closing = false;
 
-  const input = h('input', { class: 'input palette-input', type: 'text', role: 'combobox', placeholder: 'Search pages, instances and actions',
-    autocomplete: 'off', spellcheck: 'false', 'aria-label': 'Command palette', 'aria-expanded': 'true', 'aria-controls': 'palette-list', 'aria-autocomplete': 'list' });
-  const list = h('div', { class: 'palette-list', id: 'palette-list', role: 'listbox', 'aria-label': 'Results' });
+  const input = h('input', { class: 'input palette-input', type: 'text', role: 'combobox', placeholder: t('palette.search_pages_instances_and_actions'),
+    autocomplete: 'off', spellcheck: 'false', 'aria-label': t('palette.command_palette'), 'aria-expanded': 'true', 'aria-controls': 'palette-list', 'aria-autocomplete': 'list' });
+  const list = h('div', { class: 'palette-list', id: 'palette-list', role: 'listbox', 'aria-label': t('palette.results') });
   const live = h('div', { class: 'sr-only', role: 'status', 'aria-live': 'polite' });
-  const el = h('dialog', { class: 'dialog palette', 'aria-label': 'Command palette' },
-    h('div', { class: 'palette-bar' }, icon('search'), input, h('span', { class: 'kbd' }, 'Esc')), list, live,
-    h('div', { class: 'palette-foot dim' }, h('span', {}, h('span', { class: 'kbd' }, icon('chevron-up', 16)), ' ', h('span', { class: 'kbd' }, icon('chevron-down', 16)), ' move'), h('span', {}, h('span', { class: 'kbd' }, 'Enter'), ' run')));
+  const el = h('dialog', { class: 'dialog palette', 'aria-label': t('palette.command_palette') },
+    h('div', { class: 'palette-bar' }, icon('search'), input, h('span', { class: 'kbd' }, t('palette.esc'))), list, live,
+    h('div', { class: 'palette-foot dim' }, h('span', {}, h('span', { class: 'kbd' }, icon('chevron-up', 16)), ' ', h('span', { class: 'kbd' }, icon('chevron-down', 16)), ' move'), h('span', {}, h('span', { class: 'kbd' }, t('palette.enter')), ' run')));
 
   const close = async () => {
     if (closing || !el.open) return;
@@ -46,8 +47,8 @@ export function openPalette({ showShortcuts }) {
         onclick: () => run(item), onpointermove: () => { if (at !== i) { at = i; mark(); } } },
         icon(item.icon ?? 'terminal'), h('span', { class: 'palette-label' }, item.label), item.hint ? h('span', { class: 'palette-hint dim' }, item.hint) : null));
     });
-    list.replaceChildren(...(rows.length ? rows : [h('div', { class: 'palette-empty dim' }, `Nothing matches "${input.value.trim().slice(0, 60)}"`)]));
-    live.textContent = shown.length ? `${shown.length} result${shown.length === 1 ? '' : 's'}` : 'No results';
+    list.replaceChildren(...(rows.length ? rows : [h('div', { class: 'palette-empty dim' }, t('palette.nothing_matches_slice', { slice: input.value.trim().slice(0, 60) }))]));
+    live.textContent = shown.length ? t('palette.results', { count: shown.length }) : t('palette.no_results');
     mark(false);
   }
   function mark(scroll = true) {

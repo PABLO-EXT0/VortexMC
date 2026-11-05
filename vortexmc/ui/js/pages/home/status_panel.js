@@ -5,10 +5,11 @@ import { store } from '../../store.js';
 import { h } from '../../components/dom.js';
 import { icon } from '../../components/icons.js';
 import { toast } from '../../components/toast.js';
+import { t as tr } from '../../i18n.js';
 
 const STEPS = {
-  java: [['files', 'Verify files'], ['java', 'Prepare Java'], ['command', 'Build command line'], ['start', 'Start']],
-  horizon: [['files', 'Check resources'], ['start', 'Start']],
+  java: [['files', tr('home_status_panel.verify_files')], ['java', tr('home_status_panel.prepare_java')], ['command', tr('home_status_panel.build_command_line')], ['start', tr('home_status_panel.start')]],
+  horizon: [['files', tr('home_status_panel.check_resources')], ['start', tr('home_status_panel.start')]],
 };
 
 export const clock = (seconds) => {
@@ -30,7 +31,7 @@ export function statusPanel(instance, { onSound }) {
     furthest = Math.max(furthest, Math.max(0, steps.findIndex(([id]) => id === task?.step)));
     const list = h('ol', { class: 'steps' }, steps.map(([id, label], i) => h('li', { class: 'step', dataset: { state: i < furthest ? 'done' : i === furthest ? 'active' : 'todo' } },
       h('span', { class: 'step-dot', 'aria-hidden': 'true' }), h('span', {}, label))));
-    const text = h('p', { class: 'step-text dim' }, task?.message || 'Getting ready');
+    const text = h('p', { class: 'step-text dim' }, task?.message || tr('home_status_panel.getting_ready'));
     el.replaceChildren(list, text);
   }
   function running(game) {
@@ -38,17 +39,17 @@ export function statusPanel(instance, { onSound }) {
     const tick = () => { if (!document.hidden) time.textContent = clock(Date.now() / 1000 - (game.started || Date.now() / 1000)); };
     tick(); clearInterval(timer); timer = setInterval(tick, 1000);
     el.replaceChildren(h('div', { class: 'run-panel' },
-      h('span', { class: 'run-dot', 'aria-hidden': 'true' }), h('strong', {}, 'Running'), time,
-      h('button', { class: 'btn btn-sm', type: 'button', onclick: () => api.stop_instance(instance.id).catch((e) => toast.error(e.message)) }, icon('square', 16), 'Stop'),
-      h('a', { class: 'btn btn-sm btn-ghost', href: `#/instance?id=${encodeURIComponent(instance.id)}&focus=console` }, icon('terminal', 16), 'Show console')));
+      h('span', { class: 'run-dot', 'aria-hidden': 'true' }), h('strong', {}, tr('common.running')), time,
+      h('button', { class: 'btn btn-sm', type: 'button', onclick: () => api.stop_instance(instance.id).catch((e) => toast.error(e.message)) }, icon('square', 16), tr('common.stop')),
+      h('a', { class: 'btn btn-sm btn-ghost', href: `#/instance?id=${encodeURIComponent(instance.id)}&focus=console` }, icon('terminal', 16), tr('home_status_panel.show_console'))));
   }
   function failed(reason) {
     el.replaceChildren(h('div', { class: 'fail-panel', role: 'alert' },
       h('span', { class: 'fail-icon', 'aria-hidden': 'true' }, icon('triangle-alert')),
       h('p', { class: 'fail-text' }, reason),
-      h('button', { class: 'btn btn-sm btn-primary', type: 'button', onclick: () => api.repair_instance(instance.id).then(() => toast.info('Repair started. Progress is in the Downloads list.'), (e) => toast.error(e.message)) }, icon('wrench', 16), 'Repair'),
-      h('a', { class: 'btn btn-sm btn-ghost', href: `#/instance?id=${encodeURIComponent(instance.id)}&focus=console` }, 'Show console'),
-      h('button', { class: 'btn btn-sm btn-ghost btn-icon', type: 'button', 'aria-label': 'Dismiss', onclick: () => { dismissed = hideKey(); draw(); } }, icon('x', 16))));
+      h('button', { class: 'btn btn-sm btn-primary', type: 'button', onclick: () => api.repair_instance(instance.id).then(() => toast.info(tr('home_status_panel.repair_started_progress_is_in_the')), (e) => toast.error(e.message)) }, icon('wrench', 16), tr('common.repair')),
+      h('a', { class: 'btn btn-sm btn-ghost', href: `#/instance?id=${encodeURIComponent(instance.id)}&focus=console` }, tr('home_status_panel.show_console')),
+      h('button', { class: 'btn btn-sm btn-ghost btn-icon', type: 'button', 'aria-label': tr('home_status_panel.dismiss'), onclick: () => { dismissed = hideKey(); draw(); } }, icon('x', 16))));
   }
 
   function draw() {
@@ -60,7 +61,7 @@ export function statusPanel(instance, { onSound }) {
     if (state === 'preparing') next = `prep:${task?.step ?? ''}:${task?.message ?? ''}`;
     else if (state === 'running') next = 'run';
     else if (state === 'crashed' || (task?.state === 'error' && state !== 'preparing')) {
-      reason = state === 'crashed' ? `The game stopped with an error${game.exit_code != null ? ` (code ${game.exit_code})` : ''}. Repair checks the game files, or open the console to read what happened.` : (task.error || 'The game could not start.');
+      reason = state === 'crashed' ? (game.exit_code != null ? tr('home.crashed_code', { code: game.exit_code }) : tr('home.crashed')) : (task.error || tr('home_status_panel.the_game_could_not_start'));
       next = dismissed === hideKey() ? 'idle' : `fail:${reason}`;
     }
     if (next === key) return;

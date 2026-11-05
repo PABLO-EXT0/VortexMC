@@ -51,6 +51,7 @@
   --accent-text-mix: 60%; /* light themes use 40% */
   --accent-text: color-mix(in srgb, var(--accent) var(--accent-text-mix), var(--text)); /* accent as text or a thin line: 4.5:1 on surfaces */
   --focus-ring: var(--accent-text);
+  --focus-width: 2px;
 
   /* Neutrals and semantic colors (theme files override these). Soft = tinted background. */
   --bg: #0e1016;
@@ -92,6 +93,7 @@
   --control-h: 36px;
   --control-h-sm: 28px;
   --control-h-lg: 44px;
+  --target-min: 24px; /* smallest thing a pointer has to hit (WCAG 2.5.8) */
   --nav-pad-y: 9px;
   --control-pad-y: 8px;
   --z-topbar: 5;
@@ -114,6 +116,10 @@
   color-scheme: dark;
 }
 
+/* Wide windows: pages grow with the screen instead of leaving a narrow column in the middle. */
+@media (min-width: 1800px) { :root { --content-max: 1400px; } }
+@media (min-width: 2300px) { :root { --content-max: 1720px; } }
+
 /* Accent scope: an element that sets its own --accent (the Home hero, an instance page) re-derives the ramp here.
    Keep these lines in step with the ramp in :root above. */
 .accent-scope {
@@ -130,7 +136,6 @@
   --accent-soft: color-mix(in srgb, var(--accent) 16%, transparent);
   --accent-soft-strong: color-mix(in srgb, var(--accent) 28%, transparent);
   --accent-text: color-mix(in srgb, var(--accent) var(--accent-text-mix), var(--text));
-  --focus-ring: var(--accent-text);
 }
 
 /* Scene: the Home hero is always dark inside, whatever the theme, so text over any picture keeps 4.5:1 (a test

@@ -1,13 +1,17 @@
 """Safety checks for data that arrives from outside: archives, paths from pack metadata, hosts.
 
-Started in M8 (modpacks are the first place a whole archive of untrusted names is handled). Older helpers still
-live where they were written: `fsutil.inside` (contained paths), `content_types.safe_filename`, `java.safe_extract`.
-New archive, path and host work goes through here.
+Every archive, path, host, hash and redaction check lives here, except two thin helpers that predate this file:
+`fsutil.inside` (contained paths from version metadata) and `content_types.safe_filename`.
 """
 from __future__ import annotations
 
+import getpass
 import hashlib
+import logging
+import re
 import struct
+import tarfile
+import threading
 import zipfile
 from pathlib import Path, PurePosixPath
 from typing import Iterable
@@ -56,6 +60,24 @@ def host_in(url: object, hosts: Iterable[str]) -> bool:
         return False
     host = (parts.hostname or "").lower()
     return parts.scheme == "https" and any(host == h or host.endswith("." + h) for h in hosts)
+
+
+_HOST_LABEL = re.compile(r"[a-z0-9](?:[a-z0-9-]{0,61}[a-z0-9])?(?:\.[a-z0-9](?:[a-z0-9-]{0,61}[a-z0-9])?)+")
+
+
+def external_host(url: str) -> str:
+    """The host of an https address a person may open in their browser, or ValidationError (no other scheme, no login
+    inside the address, no look-alike letters from other alphabets, which is how fake sites hide)."""
+    try:
+        parts = urlsplit(url)
+        host = (parts.hostname or "").lower()
+    except ValueError as e:
+        raise ValidationError("That is not a valid web address") from e
+    labels = host.split(".")
+    plain = bool(_HOST_LABEL.fullmatch(host)) and len(labels) >= 2 and not labels[-1].isdigit() and not any(l.startswith("xn--") for l in labels)
+    if parts.scheme != "https" or not host or "@" in parts.netloc or not plain:   # also no IP addresses, no punycode look-alikes
+        raise ValidationError("Only plain https addresses can be opened from here")
+    return host
 
 
 def is_executable_name(name: str) -> bool:
@@ -130,6 +152,47 @@ def extract_member(zf: zipfile.ZipFile, info: zipfile.ZipInfo, dest: Path, limit
         dest.unlink(missing_ok=True)
         raise
     return digest.hexdigest()
+
+
+MAX_RUNTIME_FILES = 50_000                 # a Java or Horizon archive, already hash-checked but still capped
+MAX_RUNTIME_BYTES = 6 * 1024 ** 3
+MAX_RUNTIME_MEMBER = 2 * 1024 ** 3
+
+
+def _tar_members(t: tarfile.TarFile, root: Path) -> list[tarfile.TarInfo]:
+    """Every entry, after refusing names or links that leave `root`, device files and oversized content."""
+    members, total = [], 0
+    for m in t:
+        if len(members) >= MAX_RUNTIME_FILES:
+            raise ValidationError("The archive has too many files")
+        target = (root / m.name).resolve()
+        if not target.is_relative_to(root) or not (m.isreg() or m.isdir() or m.issym() or m.islnk()):
+            raise ValidationError(f"The archive holds an unsafe entry: {m.name[:80]}")
+        if m.issym() or m.islnk():
+            base = root if m.islnk() else target.parent
+            if PurePosixPath(m.linkname).is_absolute() or not (base / m.linkname).resolve().is_relative_to(root):
+                raise ValidationError(f"The archive holds a link that leaves its folder: {m.name[:80]}")
+        total += m.size
+        if m.size > MAX_RUNTIME_MEMBER or total > MAX_RUNTIME_BYTES:
+            raise ValidationError("The archive unpacks to too much data")
+        members.append(m)
+    return members
+
+
+def safe_extract(archive: Path, dest: Path) -> None:
+    """Unpack a .zip or .tar.* into `dest`: traversal, escaping links, device files and bombs are refused first."""
+    root = dest.resolve()
+    try:
+        if archive.name.endswith(".zip"):
+            with zipfile.ZipFile(archive) as z:
+                for info in check_zip(z, max_files=MAX_RUNTIME_FILES, max_total=MAX_RUNTIME_BYTES, max_member=MAX_RUNTIME_MEMBER):
+                    extract_member(z, info, safe_join(root, info.filename), limit=MAX_RUNTIME_MEMBER)
+        else:
+            with tarfile.open(archive) as t:
+                members = _tar_members(t, root)
+                t.extractall(root, members=members, **({"filter": "data"} if hasattr(tarfile, "data_filter") else {}))  # noqa: S202
+    except (OSError, EOFError, zipfile.BadZipFile, tarfile.TarError) as e:
+        raise ValidationError(f"Could not unpack {archive.name}: {e}") from e
 
 
 def hash_file(path: Path, algo: str = "sha1") -> str:
@@ -219,3 +282,101 @@ def risky_jvm_args(args: Iterable[str]) -> list[dict]:
                 out.append({"arg": arg[:80], "reason": reason, "level": level})
                 break
     return out
+
+
+# --- redaction ---------------------------------------------------------------------------------------------------
+# Everything that leaves the machine's own log files (diagnostics, exports, crash notes) and everything written to
+# the launcher log passes through `redact_text`. It removes tokens, keys, e-mail addresses, user names inside paths
+# and the names registered with `register_secret` / given as `extra`. It cannot know every secret: it is a net, not
+# a licence to log them. Tokens are kept out of log calls in the first place.
+REDACTED = "<redacted>"
+_KEY_NAMES = (r"access[_-]?token|refresh[_-]?token|id[_-]?token|client[_-]?secret|api[_-]?key|x-api-key|authorization|"
+              r"password|passwd|secret|session[_-]?id|xuid|sessionid|bearer")
+_PATTERNS: tuple[tuple[re.Pattern, str], ...] = (
+    (re.compile(r"(?i)(\b(?:" + _KEY_NAMES + r")\b[\"']?\s*[:=]\s*[\"']?)(?:bearer\s+)?[A-Za-z0-9._~+/=\-]{6,}"), r"\1" + REDACTED),
+    (re.compile(r"(--(?:accessToken|session|xuid|clientId|userProperties|uuid|username)\s+)\S+"), r"\1" + REDACTED),
+    (re.compile(r"(?i)\bbearer\s+[A-Za-z0-9._~+/=\-]{8,}"), "Bearer " + REDACTED),
+    (re.compile(r"\beyJ[A-Za-z0-9_\-]{8,}\.[A-Za-z0-9_\-]{8,}\.[A-Za-z0-9_\-]*"), REDACTED),
+    (re.compile(r"(?i)([?&](?:key|token|access_token|api_key|code|secret|signature|sig)=)[^&\s\"']+"), r"\1" + REDACTED),
+    (re.compile(r"(?i)(https?://)[^/\s:@]+:[^/\s@]+@"), r"\1" + REDACTED + "@"),
+    (re.compile(r"(Setting user:\s*)\S+"), r"\1<player>"),
+    (re.compile(r"[A-Za-z0-9._%+\-]{1,64}@[A-Za-z0-9\-]{1,63}(?:\.[A-Za-z0-9\-]{1,63})+"), "<email>"),
+    (re.compile(r"(?i)([A-Z]:[\\/]+Users[\\/]+)[^\\/\s\"'<>|]+"), r"\1<user>"),
+    (re.compile(r"(/home/|/Users/)[^/\s\"'<>|]+"), r"\1<user>"),
+)
+_LONG_TOKEN = re.compile(r"(?<![A-Za-z0-9_\-])[A-Za-z0-9_\-]{60,}(?![A-Za-z0-9_\-])")
+_MAX_SECRETS = 64
+_secrets: list[str] = []
+_secrets_lock = threading.Lock()
+
+
+def register_secret(value: object) -> None:
+    """Remember a secret (a token) so it is masked wherever it shows up in text. Short values are ignored."""
+    if isinstance(value, str) and len(value) >= 8:
+        with _secrets_lock:
+            if value not in _secrets:
+                _secrets.append(value)
+                del _secrets[:-_MAX_SECRETS]
+
+
+def forget_secrets() -> None:
+    with _secrets_lock:
+        _secrets.clear()
+
+
+def _not_hash(m: re.Match) -> str:
+    text = m.group(0)
+    return text if re.fullmatch(r"[0-9a-fA-F]+", text) else REDACTED   # sha1/sha256/sha512 are not secrets
+
+
+def redact_counted(text: str, extra: Iterable[str] = ()) -> tuple[str, int]:
+    """(redacted text, how many things were masked)."""
+    if not isinstance(text, str) or not text:
+        return (text if isinstance(text, str) else ""), 0
+    count = 0
+    with _secrets_lock:
+        known = list(_secrets)
+    for value in (*known, *extra):
+        if isinstance(value, str) and len(value) >= 3 and value in text:
+            count += text.count(value)
+            text = text.replace(value, "<player>" if value in extra else REDACTED)
+    for pattern, repl in _PATTERNS:
+        text, n = pattern.subn(repl, text)
+        count += n
+    text, n = _LONG_TOKEN.subn(_not_hash, text)
+    count += n
+    try:
+        user = getpass.getuser()
+    except Exception:   # no passwd entry in some containers
+        user = ""
+    if len(user) >= 4 and user.lower() not in {"user", "root", "admin", "runner", "claude"}:
+        text, n = re.subn(rf"(?<![A-Za-z0-9]){re.escape(user)}(?![A-Za-z0-9])", "<user>", text)
+        count += n
+    return text, count
+
+
+def redact_text(text: str, extra: Iterable[str] = ()) -> str:
+    return redact_counted(text, extra)[0]
+
+
+class RedactingFormatter(logging.Formatter):
+    """A log formatter whose whole output (message and traceback) is redacted before any handler writes it."""
+
+    def format(self, record: logging.LogRecord) -> str:
+        try:
+            return redact_text(super().format(record))
+        except Exception:   # logging must never raise
+            return REDACTED
+
+
+# --- the page's content security policy ----------------------------------------------------------------------------
+# Scripts and styles only from the launcher's own files; no inline code, no plug-ins, no frames, no forms, no network
+# from the page except its own server (the Python side makes every download). Images may also come from the two
+# content CDNs because project icons are shown in Discover.
+# 'unsafe-eval' is pywebview's: its api.js builds the bridge with new Function, and Window.evaluate_js wraps every call
+# from Python in eval, so without it the bridge is empty and no reply reaches the page. Our own code never evals
+# (test_ui_code_never_evals), and with no inline or remote script an attacker has no way to reach it.
+CSP = ("default-src 'none'; script-src 'self' 'unsafe-eval'; style-src 'self'; font-src 'self'; connect-src 'self'; "
+       "img-src 'self' data: blob: https://cdn.modrinth.com https://media.forgecdn.net https://*.forgecdn.net; "
+       "media-src 'self' blob:; worker-src 'self' blob:; object-src 'none'; base-uri 'none'; form-action 'none'; "
+       "frame-ancestors 'none'")

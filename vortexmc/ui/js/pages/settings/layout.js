@@ -6,6 +6,7 @@ import { FONTS } from '../../presets.js';
 import { ROUTES, orderedRoutes } from '../../routes.js';
 import { commit, currentUi, preview } from '../../theme.js';
 import { flip } from '../../motion.js';
+import { t as tr } from '../../i18n.js';
 
 const LOCKED = new Set(['settings']); // matches LOCKED_TABS in core/config.py
 
@@ -36,10 +37,10 @@ function tabList(ui, redraw, scope) {
     h('span', { class: 'tab-grip dim', 'aria-hidden': 'true' }, icon('grip-vertical')),
     h('span', { class: 'tab-icon', 'aria-hidden': 'true' }, icon(r.icon, 16)),
     h('span', { class: 'tab-label' }, r.label),
-    h('button', { class: 'btn btn-ghost btn-icon', type: 'button', disabled: i === 0, 'aria-label': `Move ${r.label} up`, dataset: { key: `up-${r.id}` }, onclick: () => move(i, i - 1) }, icon('chevron-up')),
-    h('button', { class: 'btn btn-ghost btn-icon', type: 'button', disabled: i === routes.length - 1, 'aria-label': `Move ${r.label} down`, dataset: { key: `down-${r.id}` }, onclick: () => move(i, i + 1) }, icon('chevron-down')),
-    h('button', { class: 'btn btn-ghost btn-icon', type: 'button', disabled: locked, title: locked ? 'Settings always stays visible' : null,
-      'aria-label': `${hidden ? 'Show' : 'Hide'} ${r.label}`, 'aria-pressed': String(hidden), dataset: { key: `hide-${r.id}` }, onclick: () => setHidden(r.id, !hidden) }, icon(hidden ? 'eye-off' : 'eye')));
+    h('button', { class: 'btn btn-ghost btn-icon', type: 'button', disabled: i === 0, 'aria-label': tr('settings_layout.move_label_up', { label: r.label }), dataset: { key: `up-${r.id}` }, onclick: () => move(i, i - 1) }, icon('chevron-up')),
+    h('button', { class: 'btn btn-ghost btn-icon', type: 'button', disabled: i === routes.length - 1, 'aria-label': tr('settings_layout.move_label_down', { label: r.label }), dataset: { key: `down-${r.id}` }, onclick: () => move(i, i + 1) }, icon('chevron-down')),
+    h('button', { class: 'btn btn-ghost btn-icon', type: 'button', disabled: locked, title: locked ? tr('settings_layout.settings_always_stays_visible') : null,
+      'aria-label': `${hidden ? tr('common.show') : tr('settings_layout.hide')} ${r.label}`, 'aria-pressed': String(hidden), dataset: { key: `hide-${r.id}` }, onclick: () => setHidden(r.id, !hidden) }, icon(hidden ? 'eye-off' : 'eye')));
   });
   return h('ul', { class: 'tab-list' }, rows);
 }
@@ -47,17 +48,17 @@ function tabList(ui, redraw, scope) {
 export function renderLayout(host, redraw) {
   const ui = currentUi();
   host.replaceChildren(
-    field('Navigation', segmented({ name: 'nav', label: 'Navigation', value: ui.nav, onChange: (nav) => commit({ nav }),
-      options: [['sidebar', 'Sidebar'], ['top', 'Top tabs']] })),
-    field('Tabs', tabList(ui, redraw, host), 'Drag to reorder, or use the arrows. Hidden tabs keep working by link.'),
-    field('Density', segmented({ name: 'density', label: 'Density', value: ui.density, onChange: (density) => commit({ density }),
-      options: [['comfortable', 'Comfortable'], ['compact', 'Compact']] })),
-    field('Corner radius', slider({ name: 'radius', label: 'Corner radius', min: 0, max: 24, value: ui.radius, unit: ' px',
+    field(tr('settings_layout.navigation'), segmented({ name: 'nav', label: tr('settings_layout.navigation'), value: ui.nav, onChange: (nav) => commit({ nav }),
+      options: [['sidebar', tr('settings_layout.sidebar')], ['top', tr('settings_layout.top_tabs')]] })),
+    field(tr('settings_layout.tabs'), tabList(ui, redraw, host), tr('settings_layout.drag_to_reorder_or_use_the')),
+    field(tr('settings_layout.density'), segmented({ name: 'density', label: tr('settings_layout.density'), value: ui.density, onChange: (density) => commit({ density }),
+      options: [['comfortable', tr('settings_layout.comfortable')], ['compact', tr('settings_layout.compact')]] })),
+    field(tr('settings_layout.corner_radius'), slider({ name: 'radius', label: tr('settings_layout.corner_radius'), min: 0, max: 24, value: ui.radius, unit: ' px',
       onInput: (radius) => preview({ radius }), onCommit: (radius) => commit({ radius }) })),
-    field('Font', select({ name: 'font', label: 'Font', options: FONTS, value: ui.font, onChange: (font) => commit({ font }) }),
-      'Inter ships with the app. The other choices use fonts already on your computer, so they vary by system.'),
-    field('Reduce motion', toggle({ name: 'motion', label: 'Reduce motion', checked: ui.reduced_motion,
-      onChange: (reduced_motion) => commit({ reduced_motion }) }), 'Turns off animations and transitions.'),
-    field('Reduce transparency', toggle({ name: 'transparency', label: 'Reduce transparency', checked: ui.reduced_transparency,
-      onChange: (reduced_transparency) => commit({ reduced_transparency }) }), 'Uses solid surfaces instead of glass and background tints.'));
+    field(tr('settings_layout.font'), select({ name: 'font', label: tr('settings_layout.font'), options: FONTS, value: ui.font, onChange: (font) => commit({ font }) }),
+      tr('settings_layout.inter_ships_with_the_app_the')),
+    field(tr('settings_layout.reduce_motion'), toggle({ name: 'motion', label: tr('settings_layout.reduce_motion'), checked: ui.reduced_motion,
+      onChange: (reduced_motion) => commit({ reduced_motion }) }), tr('settings_layout.turns_off_animations_and_transitions')),
+    field(tr('settings_layout.reduce_transparency'), toggle({ name: 'transparency', label: tr('settings_layout.reduce_transparency'), checked: ui.reduced_transparency,
+      onChange: (reduced_transparency) => commit({ reduced_transparency }) }), tr('settings_layout.uses_solid_surfaces_instead_of_glass')));
 }

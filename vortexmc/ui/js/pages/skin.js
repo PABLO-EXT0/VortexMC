@@ -9,6 +9,7 @@ import { forgetSkin } from '../hero/stage.js';
 import { drawDefaultSkin } from '../hero/skin_default.js';
 import { loadImage } from '../components/skinhead.js';
 import { toast } from '../components/toast.js';
+import { t } from '../i18n.js';
 
 const readBase64 = (file) => new Promise((resolve, reject) => {
   const reader = new FileReader();
@@ -35,10 +36,10 @@ export default async function mount(host, { query }) {
   try {
     profile = await api.get_skin_profile(id);
   } catch (e) {
-    host.append(emptyState({ iconName: 'user', tone: 'danger', title: 'Skin unavailable', body: e.message, action: h('a', { class: 'btn btn-primary', href: '#/accounts' }, 'All accounts') }));
+    host.append(emptyState({ iconName: 'user', tone: 'danger', title: t('skin.skin_unavailable'), body: e.message, action: h('a', { class: 'btn btn-primary', href: '#/accounts' }, t('skin.all_accounts')) }));
     return;
   }
-  document.getElementById('page-title').textContent = `${profile.name}'s skin`;
+  document.getElementById('page-title').textContent = t('skin.name_s_skin', { name: profile.name });
   const local = Boolean(profile.local);
   const viewer = skinPreview();
   const accent = () => getComputedStyle(document.documentElement).getPropertyValue('--accent').trim();
@@ -58,7 +59,7 @@ export default async function mount(host, { query }) {
       picked = null;
       forgetSkin(id);
       await redraw();
-      toast.success(local ? 'Saved. Home and Accounts now show this skin.' : 'Saved. It can take a minute to show in game.');
+      toast.success(local ? t('skin.saved_home_and_accounts_now_show') : t('skin.saved_it_can_take_a_minute'));
     } catch (e) { toast.error(e.message); }
     if (button) button.disabled = false;
   };
@@ -81,7 +82,7 @@ export default async function mount(host, { query }) {
     redraw();
   };
   const reset = async (e) => {
-    const yes = await confirmDialog({ title: 'Use the default skin?', body: local ? 'VortexMC forgets the custom skin of this profile. Keep a copy of the file if you want it back.' : 'The current skin leaves this account. Keep a copy if you want it back.', confirm: 'Reset' });
+    const yes = await confirmDialog({ title: t('skin.use_the_default_skin'), body: local ? t('skin.vortexmc_forgets_the_custom_skin_of') : t('skin.the_current_skin_leaves_this_account'), confirm: t('skin.reset') });
     if (yes) act(() => api.reset_skin(id), e.target);
   };
 
@@ -91,20 +92,20 @@ export default async function mount(host, { query }) {
     const apply = (e) => act(() => (picked ? api.upload_skin(id, picked.data, variant) : api.set_skin_variant(id, variant)), e.target);
     const radio = (value, label) => h('label', { class: 'row' },
       h('input', { type: 'radio', name: 'arms', value, checked: variant === value, onchange: () => setVariant(value) }), label);
-    const capes = [{ id: null, alias: 'No cape', active: !profile.capes.some((c) => c.active) }, ...profile.capes];
+    const capes = [{ id: null, alias: t('skin.no_cape'), active: !profile.capes.some((c) => c.active) }, ...profile.capes];
     const cards = [
-      profile.stale ? noticeCard({ title: 'Showing the saved skin', body: profile.reason ?? 'The Minecraft services could not be reached.' }) : null,
-      h('section', { class: 'card stack' }, h('h2', { class: 'section-title' }, 'Skin'),
-        h('fieldset', { class: 'row plain' }, h('legend', { class: 'dim' }, 'Arms'), radio('classic', 'Classic'), radio('slim', 'Slim')),
+      profile.stale ? noticeCard({ title: t('skin.showing_the_saved_skin'), body: profile.reason ?? t('skin.the_minecraft_services_could_not_be') }) : null,
+      h('section', { class: 'card stack' }, h('h2', { class: 'section-title' }, t('common.skin')),
+        h('fieldset', { class: 'row plain' }, h('legend', { class: 'dim' }, t('skin.arms')), radio('classic', t('skin.classic')), radio('slim', t('skin.slim'))),
         h('div', { class: 'row' }, file,
-          h('button', { class: 'btn', type: 'button', disabled: profile.stale, onclick: () => file.click() }, 'Choose PNG'),
-          h('button', { class: 'btn btn-primary', type: 'button', disabled: !changed || profile.stale, onclick: apply }, 'Apply'),
-          picked ? h('button', { class: 'btn btn-ghost', type: 'button', onclick: () => { picked = null; redraw(); } }, 'Discard') : null,
-          h('button', { class: 'btn btn-ghost', type: 'button', disabled: profile.stale || (local && !profile.skin), onclick: reset }, 'Reset')),
+          h('button', { class: 'btn', type: 'button', disabled: profile.stale, onclick: () => file.click() }, t('skin.choose_png')),
+          h('button', { class: 'btn btn-primary', type: 'button', disabled: !changed || profile.stale, onclick: apply }, t('skin.apply')),
+          picked ? h('button', { class: 'btn btn-ghost', type: 'button', onclick: () => { picked = null; redraw(); } }, t('skin.discard')) : null,
+          h('button', { class: 'btn btn-ghost', type: 'button', disabled: profile.stale || (local && !profile.skin), onclick: reset }, t('skin.reset'))),
         h('p', { class: 'dim' }, local
-          ? `64x64 or 64x32 PNG. Choose one or drop it on the model. ${profile.skin ? 'Custom skin.' : 'Now showing the default skin.'} Shown in VortexMC; Minecraft shows skins only for Microsoft accounts.`
+          ? `64x64 or 64x32 PNG. Choose one or drop it on the model. ${profile.skin ? t('skin.custom_skin') : t('skin.now_showing_the_default_skin')} Shown in VortexMC; Minecraft shows skins only for Microsoft accounts.`
           : '64x64 or 64x32 PNG. Choose one or drop it on the model.')),
-      profile.capes.length ? h('section', { class: 'card stack' }, h('h2', { class: 'section-title' }, 'Cape'),
+      profile.capes.length ? h('section', { class: 'card stack' }, h('h2', { class: 'section-title' }, t('skin.cape')),
         capes.map((c) => h('label', { class: 'row' },
           h('input', { type: 'radio', name: 'cape', checked: c.active, disabled: profile.stale, onchange: () => act(() => api.set_cape(id, c.id ?? undefined)) }),
           c.id ? capeThumb(c.image) : null, c.alias))) : null,

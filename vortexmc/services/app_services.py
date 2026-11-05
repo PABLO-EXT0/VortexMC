@@ -66,10 +66,15 @@ class AppServices:
     def stop(self) -> None:
         if self._timer:
             self._timer.cancel()
+        self.game.downloads.stop()
+        self.game.launcher.shutdown()
+        left = self.ctx.tasks.shutdown()
+        if left:
+            log.warning("%d background task(s) were still running at exit", left)
         self.presence.stop()
         self.tray.stop()
         self.taskbar.stop()
-        self.game.downloads.stop()
+        self.game.close()
 
     def apply_config(self) -> None:
         """Called after any settings change: start or stop the tray, tell presence to look again."""
@@ -84,10 +89,10 @@ class AppServices:
     def _housekeeping(self) -> None:
         """Trash expiry, interrupted downloads: after the window is up, never blocking it."""
         try:
-            self.game.maintain()
             self.game.downloads.startup()
         except Exception:
-            log.exception("Startup housekeeping failed")
+            log.exception("Could not read the download queue")
+        self.game.maintain()
 
     def _auto_check(self) -> None:
         if not self.ctx.config.get()["launcher"]["check_updates"]:

@@ -6,14 +6,16 @@ import { icon } from './icons.js';
 import { openDialog } from './dialog.js';
 import { toast } from './toast.js';
 import { waitTask } from './waittask.js';
+import { startSafeMode } from './safemode.js';
+import { t } from '../i18n.js';
 
 // red = will not launch, amber = likely problem, blue = tip
 export const SEV = {
-  red: { label: 'Will not launch', kind: 'bad', banner: 'danger', icon: 'circle-x' },
-  amber: { label: 'Likely problem', kind: 'warn', banner: 'warning', icon: 'triangle-alert' },
-  blue: { label: 'Tip', kind: 'info', banner: 'info', icon: 'info' },
+  red: { label: t('health.will_not_launch'), kind: 'bad', banner: 'danger', icon: 'circle-x' },
+  amber: { label: t('health.likely_problem'), kind: 'warn', banner: 'warning', icon: 'triangle-alert' },
+  blue: { label: t('health.tip'), kind: 'info', banner: 'info', icon: 'info' },
 };
-export const EVIDENCE = { declared: 'Declared by the mod or by Mojang', heuristic: 'Our own guess, it may be wrong' };
+export const EVIDENCE = { declared: t('health.declared_by_the_mod_or_by'), heuristic: t('health.our_own_guess_it_may_be') };
 
 export const worst = (instanceId) => store.get().health[instanceId]?.worst ?? '';
 
@@ -60,13 +62,14 @@ export function launchAnywayDialog(details, name) {
     let answer = false;
     const list = (details.findings ?? []).map((f) => h('li', {}, h('strong', {}, f.title), h('span', { class: 'dim' }, ` ${f.detail}`)));
     const more = details.total - list.length;
-    const dlg = openDialog({ title: `${name} will probably not start`, wide: true,
+    const dlg = openDialog({ title: t('health.name_will_probably_not_start', { name }), wide: true,
       body: h('div', { class: 'stack' },
-        h('p', { class: 'dim' }, 'These problems usually stop the game before the main menu. Fix them on the instance page, or start anyway.'),
-        h('ul', { class: 'health-list' }, list), more > 0 ? h('p', { class: 'dim' }, `and ${more} more`) : null),
+        h('p', { class: 'dim' }, t('health.these_problems_usually_stop_the_game')),
+        h('ul', { class: 'health-list' }, list), more > 0 ? h('p', { class: 'dim' }, t('health.and_more_more', { more })) : null),
       actions: [
-        h('a', { class: 'btn btn-primary', href: '#/instance?id=' + encodeURIComponent(details.instance_id ?? ''), onclick: () => dlg.close() }, 'Show the issues'),
-        h('button', { class: 'btn btn-danger', type: 'button', onclick: () => { answer = true; dlg.close(); } }, 'Launch anyway')] });
+        h('a', { class: 'btn btn-primary', href: '#/instance?id=' + encodeURIComponent(details.instance_id ?? ''), onclick: () => dlg.close() }, t('health.show_the_issues')),
+        h('button', { class: 'btn', type: 'button', onclick: () => { dlg.close(); startSafeMode({ id: details.instance_id, name }); } }, icon('shield-check'), t('common.start_in_safe_mode')),
+        h('button', { class: 'btn btn-danger', type: 'button', onclick: () => { answer = true; dlg.close(); } }, t('health.launch_anyway'))] });
     dlg.el.addEventListener('close', () => resolve(answer));
   });
 }
@@ -76,7 +79,7 @@ async function undo(u) {
   const id = u.instance_id;
   if (u.kind === 'enable' || u.kind === 'disable') for (const p of u.paths) await api.set_mod_enabled(id, p, u.kind === 'enable');
   else if (u.kind === 'change') for (const c of [...u.change_ids].reverse()) await api.undo_mod_change(id, c);
-  else if (u.kind === 'patch') await api.update_instance(id, u.patch);
+  else if (u.kind === 'patch') await api.update_instance(id, u.patch, true);   // an undo restores an earlier value, so no new question
   else if (u.kind === 'history') {
     const last = (await api.list_mods(id)).history[0];
     if (last) await api.undo_mod_change(id, last.id);
@@ -92,14 +95,14 @@ export async function runFix(instanceId, finding, index, { onChanged }) {
     if (res.task) {
       toast.info(`${res.message}…`);
       const { state, error } = await waitTask(res.task.id);
-      if (state === 'error') { toast.error(error || 'That did not work'); onChanged(); return; }
+      if (state === 'error') { toast.error(error || t('common.that_did_not_work')); onChanged(); return; }
       if (state !== 'done') { onChanged(); return; }
     }
-    const action = res.undo ? { label: 'Undo', onclick: async () => {
-      try { await undo({ instance_id: instanceId, ...res.undo }); toast.info('Change undone'); } catch (e) { toast.error(e.message); }
+    const action = res.undo ? { label: t('common.undo'), onclick: async () => {
+      try { await undo({ instance_id: instanceId, ...res.undo }); toast.info(t('health.change_undone')); } catch (e) { toast.error(e.message); }
       onChanged();
     } } : null;
-    toast.success(res.message || 'Done', action);
+    toast.success(res.message || t('health.done'), action);
   } catch (e) { toast.error(e.message); }
   onChanged();
 }

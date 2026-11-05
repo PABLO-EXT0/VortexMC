@@ -21,13 +21,14 @@ import { performanceCard } from './instance/performance.js';
 import { worldsCard } from './instance/worlds.js';
 import { screenshotsCard } from './instance/screenshots.js';
 import { serversCard } from './instance/servers.js';
+import { t } from '../i18n.js';
 
 export default async function mount(host, { query }) {
   let instance;
   try {
     instance = await api.get_instance(query.id ?? '');
   } catch (e) {
-    host.append(emptyState({ iconName: 'box', tone: 'danger', title: 'Instance not found', body: e.message, action: h('a', { class: 'btn btn-primary', href: '#/instances' }, 'All instances') }));
+    host.append(emptyState({ iconName: 'box', tone: 'danger', title: t('instance.instance_not_found'), body: e.message, action: h('a', { class: 'btn btn-primary', href: '#/instances' }, t('instance.all_instances')) }));
     return undefined;
   }
   const title = h('h2', {}, instance.name);
@@ -58,15 +59,15 @@ export default async function mount(host, { query }) {
   const onSaved = (saved) => { title.textContent = saved.name; document.getElementById('page-title').textContent = saved.name; };
   const onLoader = (saved) => { Object.assign(instance, saved); drawSub(); syncMods(); };
   const sub = h('p', { class: 'dim' });
-  const drawSub = () => { sub.textContent = `${instanceLabel(instance)} · ${formatPlaytime(instance.playtime_s)}${instance.sessions ? ` in ${instance.sessions} session${instance.sessions === 1 ? '' : 's'}` : ''}`; };
+  const drawSub = () => { sub.textContent = `${instanceLabel(instance)} · ${instance.sessions ? t('instance.played_sessions', { played: formatPlaytime(instance.playtime_s), count: instance.sessions }) : formatPlaytime(instance.playtime_s)}`; };
   drawSub();
   const hero = applyMood(h('section', { class: 'card card-hero' },
       title,
       sub,
       h('div', { class: 'row' }, playButton(instance),
-        h('button', { class: 'btn', type: 'button', onclick: () => api.open_instance_folder(instance.id).catch((e) => toast.error(e.message)) }, icon('folder'), 'Open folder'),
-        ...(instance.type === 'horizon' ? [] : [h('a', { class: 'btn', href: `#/discover?instance=${encodeURIComponent(instance.id)}` }, icon('compass'), 'Add content')]),
-        h('button', { class: 'btn btn-ghost', type: 'button', onclick: remove }, icon('trash-2'), 'Delete'))), instance);
+        h('button', { class: 'btn', type: 'button', onclick: () => api.open_instance_folder(instance.id).catch((e) => toast.error(e.message)) }, icon('folder'), t('instance.open_folder')),
+        ...(instance.type === 'horizon' ? [] : [h('a', { class: 'btn', href: `#/discover?instance=${encodeURIComponent(instance.id)}` }, icon('compass'), t('instance.add_content'))]),
+        h('button', { class: 'btn btn-ghost', type: 'button', onclick: remove }, icon('trash-2'), t('common.delete')))), instance);
   let settings = settingsCard(instance, onSaved);
   let loader = isHorizon ? null : loaderCard(instance, onLoader);
   const perf = isHorizon ? null : performanceCard(instance, { onChanged: refresh });

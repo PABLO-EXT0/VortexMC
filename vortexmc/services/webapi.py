@@ -16,6 +16,7 @@ from .net import TIMEOUT, USER_AGENT, describe
 log = logging.getLogger(__name__)
 
 MAX_WAIT = 5.0  # longest pause we accept for a 429 retry or rate-limit reset, in seconds
+RETRY_PAUSE = 0.4   # a dropped connection gets one more try (GET only: repeating it changes nothing)
 NOT_MODIFIED = object()
 
 
@@ -69,6 +70,12 @@ class WebApi:
             self.cache.put(key, data, self._etags.pop(key, None))
         return data, False
 
+    def close(self) -> None:
+        with self._lock:
+            client, self._client = self._client, None
+        if client is not None:
+            client.close()
+
     def is_backing_off(self) -> bool:
         """True while the site has asked us to slow down (prefetching stays quiet then)."""
         return self._pause_until > time.monotonic()
@@ -92,7 +99,12 @@ class WebApi:
             self._wait_turn()
             try:
                 res = self._http().request(method, url, params=params, json=body, headers=headers)
-            except httpx.HTTPError as e:
+            except (httpx.ConnectError, httpx.ReadError, httpx.RemoteProtocolError) as e:
+                if method == "GET" and attempt == 0:
+                    time.sleep(RETRY_PAUSE)
+                    continue
+                raise NetworkError(f"Could not reach {self.name}: {describe(e)}") from e
+            except (httpx.HTTPError, httpx.InvalidURL) as e:
                 raise NetworkError(f"Could not reach {self.name}: {describe(e)}") from e
             remaining = _seconds(res.headers.get("x-ratelimit-remaining"))
             if remaining is not None and remaining <= 1:  # Modrinth: slow down before we are refused
@@ -102,7 +114,8 @@ class WebApi:
                 time.sleep(wait)
                 continue
             break
-        assert res is not None
+        if res is None:
+            raise NetworkError(f"Could not reach {self.name}")
         status = res.status_code
         if status == 304 and etag:
             return NOT_MODIFIED
@@ -118,7 +131,7 @@ class WebApi:
             raise NotFoundError(f"{self.name} has no such item")
         if status in (401, 403):
             raise NetworkError(f"{self.name} refused the request (error {status}). Check the API key.")
-        if status >= 400:
+        if status >= 300:      # redirects are not followed, so the key stays with its host; an empty body is not an answer
             raise NetworkError(f"{self.name} rejected the request (error {status})")
         try:
             return res.json() if res.content else {}

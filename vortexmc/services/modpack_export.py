@@ -46,6 +46,14 @@ def _clean(opts: dict) -> dict:
             "include_other": opts.get("include_other") is True, "include_configs": opts.get("include_configs") is not False}
 
 
+def _bundled(c: dict, opts: dict) -> list[dict]:
+    return [o for o in c["other"] if not o.get("blocked")] if opts["include_other"] else []
+
+
+def _left_out(c: dict, opts: dict) -> list[dict]:
+    return [o for o in c["other"] if o.get("blocked") or not opts["include_other"]]
+
+
 class Exporter:
     def __init__(self, paths: Paths, instances: Instances, store: ContentStore, modrinth, is_active: Callable[[str], bool]):
         self.paths, self.instances, self.store, self.modrinth, self.is_active = paths, instances, store, modrinth, is_active
@@ -75,6 +83,10 @@ class Exporter:
                 rel = f"{folder}/{f.name}"
                 if f.is_file() and f.name.lower().endswith(ext) and rel not in seen:
                     other.append({"path": rel, "title": f.name, "entry": {}, "file": f})
+        for item in other:   # CurseForge's terms: its files travel by reference, never inside someone else's archive
+            if (item.get("entry") or {}).get("source") == "curseforge":
+                item["blocked"] = True
+                item["why"] = "From CurseForge, whose files can only be shared by reference."
         known = {}
         if opts["format"] == "mrpack" and listed:   # Modrinth must know the exact file, or it cannot be listed
             for item in listed:
@@ -95,7 +107,10 @@ class Exporter:
                 for n in names:
                     f = Path(dirpath) / n
                     low = n.lower()
-                    if f.is_symlink() or any(h in low for h in SECRET_HINTS) or f.stat().st_size > MAX_CONFIG_FILE:
+                    try:
+                        if f.is_symlink() or any(h in low for h in SECRET_HINTS) or f.stat().st_size > MAX_CONFIG_FILE:
+                            continue
+                    except OSError:
                         continue
                     out.append(f)
                     if len(out) > MAX_CONFIG_FILES:
@@ -109,10 +124,10 @@ class Exporter:
         opts = _clean(options)
         c = self._collect(instance_id, opts)
         return {"format": opts["format"], "file_name": self.file_name(opts), "listed": len(c["listed"]),
-                "bundled": len(c["other"]) if opts["include_other"] else 0, "disabled": c["disabled"],
-                "left_out": [] if opts["include_other"] else [{"title": o["title"], "reason": o.get("why") or "Not listed on this site, so it is not shared by reference."}
-                                                              for o in c["other"][:SHOWN]],
-                "left_out_count": 0 if opts["include_other"] else len(c["other"]),
+                "bundled": len(_bundled(c, opts)), "disabled": c["disabled"],
+                "left_out": [{"title": o["title"], "reason": o.get("why") or "Not listed on this site, so it is not shared by reference."}
+                             for o in _left_out(c, opts)[:SHOWN]],
+                "left_out_count": len(_left_out(c, opts)),
                 "config_files": len(c["configs"]), "config_bytes": sum(f.stat().st_size for f in c["configs"])}
 
     # --- writing ---
@@ -124,7 +139,7 @@ class Exporter:
         c = self._collect(instance_id, opts)
         inst, game = c["instance"], c["game"]
         loader, loader_version = inst.get("loader") or "", inst.get("loader_version") or ""
-        bundled = c["other"] if opts["include_other"] else []
+        bundled = _bundled(c, opts)
         dest_dir = self.paths.exports_dir
         dest_dir.mkdir(parents=True, exist_ok=True)
         final = dest_dir / self.file_name(opts)
@@ -134,7 +149,7 @@ class Exporter:
             final = dest_dir / f"{final.stem.rsplit('-copy', 1)[0]}-copy{n}{final.suffix}"
         tmp = final.with_name(final.name + ".part")
         try:
-            with zipfile.ZipFile(tmp, "w", zipfile.ZIP_DEFLATED) as zf:
+            with zipfile.ZipFile(tmp, "w", zipfile.ZIP_DEFLATED, strict_timestamps=False) as zf:
                 if opts["format"] == "mrpack":
                     deps = {"minecraft": inst["mc_version"], **({LOADER_KEY[loader]: loader_version} if loader and loader_version else {})}
                     files = []
@@ -162,7 +177,7 @@ class Exporter:
             raise FileSystemError(f"Could not write the export: {e}") from e
         finally:
             tmp.unlink(missing_ok=True)
-        left = 0 if opts["include_other"] else len(c["other"])
+        left = len(_left_out(c, opts))
         task.update(1.0, f"Exported {final.name}" + (f" ({left} files left out)" if left else ""))
         return {"file": final.name, "listed": len(c["listed"]), "bundled": len(bundled), "left_out": left}
 

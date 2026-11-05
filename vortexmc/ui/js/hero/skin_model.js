@@ -3,6 +3,7 @@
 // toward the cursor anywhere in the window, drag to turn. Frame rate is capped (60 while you interact, 20 idle), it
 // rests (no rendering) after 12 s untouched, pauses when nobody looks, survives a lost WebGL context, and releases the
 // context on dispose. Anything that goes wrong throws or calls onLost, and the caller shows the flat picture.
+import { t } from '../i18n.js';
 let loading = null;
 
 export function loadLibrary() {
@@ -90,7 +91,7 @@ export function describeRenderer(renderer) {
     const gl = renderer.getContext();
     const info = gl.getExtension('WEBGL_debug_renderer_info');
     return `${info ? gl.getParameter(info.UNMASKED_RENDERER_WEBGL) : gl.getParameter(gl.RENDERER)} ${gl.drawingBufferWidth}x${gl.drawingBufferHeight}`;
-  } catch { return 'unknown renderer'; }
+  } catch { return t('hero_skin_model.unknown_renderer'); }
 }
 
 const SLOW_MS = 14;             // a frame that takes longer than this, on average, costs too much: step down a tier

@@ -4,14 +4,16 @@ import { h } from '../../components/dom.js';
 import { selectBox } from '../../components/controls.js';
 import { openDialog } from '../../components/dialog.js';
 import { toast } from '../../components/toast.js';
+import { openPage } from '../../components/external.js';
 import { waitTask } from '../../components/waittask.js';
+import { t } from '../../i18n.js';
 
 // A modal that resolves true (confirm), false (cancel); `confirm: null` shows a single Close button.
 function ask({ title, body, confirm, danger = false, extra = [] }) {
   return new Promise((resolve) => {
     let answer = false;
     const dlg = openDialog({ title, body, actions: [
-      h('button', { class: 'btn', type: 'button', onclick: () => dlg.close() }, confirm ? 'Cancel' : 'Close'),
+      h('button', { class: 'btn', type: 'button', onclick: () => dlg.close() }, confirm ? t('common.cancel') : t('common.close')),
       ...extra.map((b) => b(() => dlg.close())),
       ...(confirm ? [h('button', { class: `btn ${danger ? 'btn-danger' : 'btn-primary'}`, type: 'button', onclick: () => { answer = true; dlg.close(); } }, confirm)] : []),
     ] });
@@ -23,18 +25,18 @@ const problemList = (problems) => h('ul', { class: 'problem-list' }, problems.ma
 
 function itemList(items) {
   const todo = items.filter((i) => i.action !== 'skip');
-  return h('ul', { class: 'problem-list' }, todo.map((i) => h('li', {}, `${i.title} ${i.version}`, i.role === 'dependency' ? h('span', { class: 'dim' }, ' (required by it)') : null,
-    i.action === 'replace' ? h('span', { class: 'dim' }, ' (replaces the installed version)') : null)));
+  return h('ul', { class: 'problem-list' }, todo.map((i) => h('li', {}, `${i.title} ${i.version}`, i.role === 'dependency' ? h('span', { class: 'dim' }, ' ', t('discover_install.required_by_it')) : null,
+    i.action === 'replace' ? h('span', { class: 'dim' }, ' ', t('discover_install.replaces_the_installed_version')) : null)));
 }
 
 export async function pickWorld(instance) {
   const worlds = await api.list_instance_worlds(instance.id);
   if (!worlds.length) {
-    await ask({ title: 'No worlds yet', body: h('p', { class: 'dim' }, 'Data packs belong to a world. Start the game once and create a world, then come back.') });
+    await ask({ title: t('discover_install.no_worlds_yet'), body: h('p', { class: 'dim' }, t('discover_install.data_packs_belong_to_a_world')) });
     return null;
   }
-  const sel = h('select', { class: 'select', 'aria-label': 'World' }, worlds.map((w) => h('option', { value: w }, w)));
-  const yes = await ask({ title: 'Which world?', body: h('div', { class: 'stack' }, h('p', { class: 'dim' }, 'The data pack is added to this world.'), selectBox(sel)), confirm: 'Continue' });
+  const sel = h('select', { class: 'select', 'aria-label': t('common.world') }, worlds.map((w) => h('option', { value: w }, w)));
+  const yes = await ask({ title: t('discover_install.which_world'), body: h('div', { class: 'stack' }, h('p', { class: 'dim' }, t('discover_install.the_data_pack_is_added_to')), selectBox(sel)), confirm: t('common.continue') });
   return yes ? sel.value : null;
 }
 
@@ -48,24 +50,24 @@ export async function installFlow({ instance, hit, versionId = '' }) {
     }
     const args = [instance.id, hit.source, hit.id, hit.kind];
     const plan = await api.plan_content_install(...args, versionId, world);
-    const page = hit.page ? [(close) => h('button', { class: 'btn', type: 'button', onclick: () => { api.open_content_page(hit.page).catch((e) => toast.error(e.message)); close(); } }, 'Open the page')] : [];
+    const page = hit.page ? [(close) => h('button', { class: 'btn', type: 'button', onclick: () => { openPage(hit.page); close(); } }, t('discover_install.open_the_page'))] : [];
     if (!plan.ok) {
-      await ask({ title: `Cannot add ${hit.title}`, body: problemList(plan.problems), extra: plan.problems.some((p) => p.code === 'manual_download') ? page : [] });
+      await ask({ title: t('discover_install.cannot_add_title', { title: hit.title }), body: problemList(plan.problems), extra: plan.problems.some((p) => p.code === 'manual_download') ? page : [] });
       return false;
     }
     const todo = plan.items.filter((i) => i.action !== 'skip');
-    if (!todo.length) { toast.info(`${hit.title} is already installed`); return true; }
+    if (!todo.length) { toast.info(t('discover_install.title_is_already_installed', { title: hit.title })); return true; }
     const warned = plan.problems.length > 0;
     if (warned) {
-      const yes = await ask({ title: `Install ${hit.title}?`, confirm: 'Install anyway', danger: true,
+      const yes = await ask({ title: t('discover_install.install_title', { title: hit.title }), confirm: t('discover_install.install_anyway'), danger: true,
         body: h('div', { class: 'stack' }, problemList(plan.problems), itemList(plan.items)) });
       if (!yes) return false;
     }
     const task = await api.install_content(...args, versionId, world, warned);
-    toast.info(todo.length > 1 ? `Adding ${hit.title} and ${todo.length - 1} required ${todo.length === 2 ? 'project' : 'projects'}` : `Adding ${hit.title}`);
+    toast.info(todo.length > 1 ? t('discover.adding_with_deps', { title: hit.title, count: todo.length - 1 }) : t('discover_install.adding_title', { title: hit.title }));
     const { state, error } = await waitTask(task.id);
     if (state === 'done') { toast.success(`${hit.title} installed`); return true; }
-    if (state === 'error') toast.error(error || 'The install failed');
+    if (state === 'error') toast.error(error || t('discover_install.the_install_failed'));
     return false;
   } catch (e) {
     toast.error(e.message);

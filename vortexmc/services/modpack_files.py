@@ -18,7 +18,7 @@ from .downloader import Downloader, Item
 
 log = logging.getLogger(__name__)
 
-HANDLE = re.compile(r"^[0-9a-f]{16}$")
+HANDLE = re.compile(r"^[0-9a-f]{16}\Z")
 MAX_PACK_BYTES = 1024 ** 3
 TTL = 3600
 EXTENSIONS = (".mrpack", ".zip")

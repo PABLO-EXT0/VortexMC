@@ -7,24 +7,25 @@ import { loaderName } from './loaderpicker.js';
 import { toast } from './toast.js';
 import { SEV, launchAnywayDialog } from './health.js';
 import { pulse, swapContent } from '../motion.js';
+import { t } from '../i18n.js';
 
 const ACTIVE = new Set(['preparing', 'running']);
 
 export const gameState = (instance) => store.get().games[instance.id]?.state ?? instance.state ?? 'idle';
 export const isActive = (state) => ACTIVE.has(state);
-export const STATE_LABEL = { idle: 'Ready', preparing: 'Preparing', running: 'Running', stopped: 'Stopped', crashed: 'Crashed' };
+export const STATE_LABEL = { idle: t('play.ready'), preparing: t('play.preparing'), running: t('common.running'), stopped: t('play.stopped'), crashed: t('common.crashed') };
 
 // The line under an instance's name.
 export function instanceLabel(i) {
-  if (i.type === 'horizon') return `Horizon · Minecraft ${i.mc_version}`;
-  return i.loader ? `${loaderName(i.loader)} ${i.loader_version} · Minecraft ${i.mc_version}` : `Minecraft ${i.mc_version}`;
+  if (i.type === 'horizon') return t('play.horizon_minecraft_mc_version', { mc_version: i.mc_version });
+  return i.loader ? t('play.loadername_loader_version_minecraft_mc_version', { loaderName: loaderName(i.loader), loader_version: i.loader_version, mc_version: i.mc_version }) : t('play.minecraft_mc_version', { mc_version: i.mc_version });
 }
 
 export function initGames() {
   on('game', (g) => {
     const prev = store.get().games[g.instance_id]?.state;
     store.set((s) => ({ games: { ...s.games, [g.instance_id]: g } }));
-    if (g.state === 'crashed' && prev !== 'crashed') toast.error('The game stopped with an error. Check the console.');
+    if (g.state === 'crashed' && prev !== 'crashed') toast.error(t('play.the_game_stopped_with_an_error'));
   });
 }
 
@@ -32,10 +33,10 @@ export async function launch(id, confirmed = false, quick = null) {
   try {
     const res = await (quick ? api.launch_instance(id, confirmed, quick) : api.launch_instance(id, confirmed));
     const s = res?.health;
-    if (s?.worst === 'amber') toast.info(`${s.counts.amber} likely problem${s.counts.amber === 1 ? '' : 's'}. Open the instance to see them.`);
+    if (s?.worst === 'amber') toast.info(t('play.likely_problems', { count: s.counts.amber }));
   } catch (e) {
     if (e.code === 'launch_blocked') {
-      const name = (await api.get_instance(id).catch(() => null))?.name ?? 'This instance';
+      const name = (await api.get_instance(id).catch(() => null))?.name ?? t('play.this_instance');
       if (await launchAnywayDialog({ ...e.details, instance_id: id }, name)) launch(id, true, quick);
       return;
     }
@@ -64,12 +65,12 @@ export function playButton(instance, { primary = true } = {}) {
     const active = isActive(state);
     btn.className = `btn btn-play ${active || !primary ? '' : 'btn-primary'}`.trim();
     btn.dataset.phase = phase;
-    const label = phase === 'preparing' ? 'Preparing' : active ? 'Stop' : 'Play';
+    const label = phase === 'preparing' ? t('play.preparing') : active ? t('common.stop') : t('common.play');
     const sev = active ? '' : (store.get().health[instance.id]?.worst ?? '');
     btn.dataset.sev = sev;
     const kids = [icon(active ? 'square' : 'play'), h('span', {}, label), sev ? h('i', { class: 'sev-dot', title: SEV[sev].label }) : null];
     if (lastPhase === null || sev !== lastSev) btn.replaceChildren(...kids.filter(Boolean)); else if (phase !== lastPhase) swapContent(btn, ...kids.filter(Boolean));
-    btn.setAttribute('aria-label', phase === 'preparing' ? `Cancel launch of ${instance.name}` : `${active ? 'Stop' : 'Play'} ${instance.name}${sev ? `. ${SEV[sev].label}` : ''}`);
+    btn.setAttribute('aria-label', phase === 'preparing' ? t('play.cancel_launch_of_name', { name: instance.name }) : `${active ? t('common.stop') : t('common.play')} ${instance.name}${sev ? `. ${SEV[sev].label}` : ''}`);
     if (state === 'crashed' && lastState !== null && lastState !== 'crashed') pulse(btn, 'nudge');
     lastPhase = phase;
     lastState = state;

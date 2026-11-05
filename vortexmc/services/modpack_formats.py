@@ -28,8 +28,8 @@ MR_HOSTS = ("cdn.modrinth.com", "github.com", "raw.githubusercontent.com", "gitl
 CF_HOSTS = ("forgecdn.net", "curseforge.com")
 MR_KEYS = {"fabric-loader": "fabric", "quilt-loader": "quilt", "forge": "forge", "neoforge": "neoforge"}
 SIDES = ("required", "optional", "unsupported")
-SHA1, SHA512 = re.compile(r"^[0-9a-f]{40}$"), re.compile(r"^[0-9a-f]{128}$")
-SAFE_VERSION = re.compile(r"^[A-Za-z0-9][A-Za-z0-9._+-]{0,63}$")
+SHA1, SHA512 = re.compile(r"^[0-9a-f]{40}\Z"), re.compile(r"^[0-9a-f]{128}\Z")
+SAFE_VERSION = re.compile(r"^[A-Za-z0-9][A-Za-z0-9._+-]{0,63}\Z")
 RESERVED_TOP = ".vortex"   # VortexMC's own folder inside the game directory
 
 

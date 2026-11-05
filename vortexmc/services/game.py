@@ -1,6 +1,10 @@
 """Builds the game services once, around the shared context."""
 from __future__ import annotations
 
+import logging
+import shutil
+import time
+
 from ..core.aioloop import BackgroundLoop
 from ..core.audit import AuditLog
 from ..core.config import microsoft_login_enabled
@@ -23,6 +27,7 @@ from .health_remote import Remote
 from .health_scan import ModIndex
 from .horizon import Horizon
 from .horizon_server import HorizonServer
+from .instance_import import InstanceImport
 from .instances import Instances
 from .java import JavaManager
 from .launch import Launcher
@@ -36,16 +41,25 @@ from .mojang import Mojang
 from .perf import Perf
 from .prefetch import Prefetcher
 from .removal import Removal
+from .provenance import Provenance
 from .repair import Repair
+from .safe_mode import SafeMode
 from .screenshots import Screenshots
 from .servers import Servers
 from .trash import Trash
 from .sessions_offline import OfflineSessions, OfflineSkins
+from .verify import Verifier
 from .worlds import Worlds
+
+
+log = logging.getLogger(__name__)
+TMP_KEEP = 86400
+TMP_PREFIXES = ("content-", "modpack-", "import-", "restore-", "backup-", "horizon-")
 
 
 class GameServices:
     def __init__(self, ctx: AppContext):
+        self.ctx = ctx
         self.loop = BackgroundLoop()
         self.audit = AuditLog(ctx.paths.audit_file)
         self.queue = DownloadQueue(ctx.paths.downloads_db, ctx.paths.root, self.audit)
@@ -93,16 +107,44 @@ class GameServices:
         self.fixes = Fixes(self.health, self.instances, self.mods, self.mod_updates, self.loaders, self.mojang, self.java,
                            self.repair, ctx.tasks, self.launcher.java_for, self.launcher.is_active)
         self.mods.problems = self.health.problems_by_mod
+        self.provenance = Provenance(self.instances, self.content.store)
+        self.mods.provenance = self.provenance
+        self.verifier = Verifier(self.instances, self.repair, self.provenance, self.audit)
         self.launcher.gate, self.launcher.crashes = self.health.gate, self.crashes
+        self.safe_mode = SafeMode(self.instances, self.audit)
+        self.launcher.safe, self.launcher.audit = self.safe_mode, self.audit
         self.modpacks = Modpacks(ctx.paths, self.downloader, self.instances, self.content, self.mojang, self.loaders.meta, self.launcher.is_active)
         self.modpack_updates = ModpackUpdates(self.modpacks)
+        self.instance_import = InstanceImport(ctx.paths, self.instances, self.mojang, self.modpacks.files)
+        self.instance_import.audit = self.audit
+        self.content.applier.audit = self.modpacks.applier.audit = self.modpacks.audit = self.audit
         self.exporter = Exporter(ctx.paths, self.instances, self.content.store, self.content.clients["modrinth"], self.launcher.is_active)
 
 
     def maintain(self) -> None:
-        """Housekeeping after start (off the UI's critical path): expire the trash, drop old undo history."""
-        self.trash.enforce()
-        self.content.snapshots.purge_old(self.trash.keep_seconds, self.instances)
+        """Housekeeping after start (off the UI's critical path). One failing step never skips the next: putting
+        safe-mode mods back matters more than expiring the trash."""
+        steps = (self.safe_mode.recover_all, self.trash.enforce, self.sweep_tmp,
+                 lambda: self.content.snapshots.purge_old(self.trash.keep_seconds, self.instances))
+        for step in steps:
+            try:
+                step()
+            except Exception:
+                log.exception("A startup housekeeping step failed")
+
+    def sweep_tmp(self) -> None:
+        """Working folders a crash left in tmp/. Partial downloads have their own rules (Downloader.sweep_staging)."""
+        cutoff = time.time() - TMP_KEEP
+        for path in self.ctx.paths.tmp_dir.glob("*"):
+            if path.name.startswith(TMP_PREFIXES) and path.stat().st_mtime < cutoff:
+                shutil.rmtree(path, ignore_errors=True) if path.is_dir() else path.unlink(missing_ok=True)
+
+    def close(self) -> None:
+        """Let go of network clients at exit."""
+        for client in self.content.clients.values():
+            http = getattr(client, "http", None)
+            if http is not None:
+                http.close()
 
 
 def _microsoft(ctx: AppContext, accounts: Accounts):

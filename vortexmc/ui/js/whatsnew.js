@@ -1,21 +1,22 @@
 // What the Home page shows about the launcher itself. Local text only: nothing here is fetched.
 // Keep CHANGELOG short (newest first) and write TIPS only about things that exist.
+import { t } from './i18n.js';
 export const CHANGELOG = [
   { version: '0.1.0', items: [
-    'A Home page with your last instance, what is running and your Horizon status.',
-    'A first-run setup and a notification center for finished downloads, updates and crashes.',
-    'A checker that looks for broken mods and missing files before every launch.',
+    t('whatsnew.a_home_page_with_your_last'),
+    t('whatsnew.a_first_run_setup_and_a'),
+    t('whatsnew.a_checker_that_looks_for_broken'),
   ] },
 ];
 
 export const TIPS = [
-  'Press Ctrl+K to jump to any page or instance, or to start the game.',
-  'Press Ctrl+, to open Settings from anywhere.',
-  'A colored dot on a Play button means the checker found something. Open the instance to see what.',
+  t('whatsnew.press_ctrl_k_to_jump_to'),
+  t('whatsnew.press_ctrl_to_open_settings_from'),
+  t('whatsnew.a_colored_dot_on_a_play'),
   'New instance > Fast adds performance mods and a memory setting that fits your computer.',
-  'Back up a world from the instance page before you try a big mod.',
+  t('whatsnew.back_up_a_world_from_the'),
   'Turn on Rich Presence in Settings > Launcher to show what you play on Discord.',
-  'Dropping a mod in by hand works, but only mods from Discover can be updated from here.',
+  t('whatsnew.dropping_a_mod_in_by_hand'),
 ];
 
 export const changelogFor = (version) => CHANGELOG.find((c) => version.startsWith(c.version)) ?? CHANGELOG[0];

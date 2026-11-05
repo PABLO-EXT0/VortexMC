@@ -13,11 +13,11 @@ from pathlib import Path
 from typing import Any
 
 from ..core.errors import FileSystemError, NotFoundError, ValidationError
-from ..core.fsutil import read_json, write_json
+from ..core.fsutil import read_json_backup, write_json
 
 log = logging.getLogger(__name__)
 
-ID = re.compile(r"^[a-z0-9][a-z0-9-]{0,63}$")
+ID = re.compile(r"^[a-z0-9][a-z0-9-]{0,63}\Z")
 DEFAULT_MEMORY = 4096
 MEMORY_RANGE = (512, 262144)
 SIZE_RANGE = (320, 16384)
@@ -30,6 +30,10 @@ def split_args(text: str) -> list[str]:
         return shlex.split(text.replace("\\", "\\\\") if sys.platform == "win32" else text)
     except ValueError as e:
         raise ValidationError(f"JVM arguments: {e}") from e
+
+
+def _number(value: Any) -> float:
+    return float(value) if isinstance(value, (int, float)) and not isinstance(value, bool) else 0.0
 
 
 def _clean_name(value: Any) -> str:
@@ -85,7 +89,7 @@ class Instances:
         return self._dir(instance_id) / "minecraft"
 
     def get(self, instance_id: str) -> dict:
-        data = read_json(self._dir(instance_id) / "instance.json")
+        data = read_json_backup(self._dir(instance_id) / "instance.json")
         if not isinstance(data, dict) or data.get("id") != instance_id:
             raise NotFoundError("That instance no longer exists")
         return data
@@ -101,7 +105,7 @@ class Instances:
                     found.append(self.get(d.name))
                 except (NotFoundError, ValidationError):
                     broken.append(d.name)
-        found.sort(key=lambda i: (-(i.get("last_played") or 0), i.get("name", "").lower()))
+        found.sort(key=lambda i: (-_number(i.get("last_played")), str(i.get("name", "")).lower()))
         return found, broken
 
     def create(self, name: Any, mc_version: str, memory_mb: Any = DEFAULT_MEMORY, kind: str = "vanilla",
@@ -121,20 +125,20 @@ class Instances:
                 self.game_dir(instance_id).mkdir(parents=True)
             except OSError as e:
                 raise FileSystemError(f"Could not create the instance folder: {e}") from e
-            write_json(self._dir(instance_id) / "instance.json", data)
+            write_json(self._dir(instance_id) / "instance.json", data, backup=True)
         return data
 
     def update(self, instance_id: str, patch: dict) -> dict:
         clean = {k: _clean(k, v) for k, v in patch.items()}
         with self._lock:
             data = {**self.get(instance_id), **clean}
-            write_json(self._dir(instance_id) / "instance.json", data)
+            write_json(self._dir(instance_id) / "instance.json", data, backup=True)
             return data
 
     def set_loader(self, instance_id: str, loader: str, version: str) -> dict:
         with self._lock:
             data = {**self.get(instance_id), "loader": loader, "loader_version": version}
-            write_json(self._dir(instance_id) / "instance.json", data)
+            write_json(self._dir(instance_id) / "instance.json", data, backup=True)
             return data
 
     def record_play(self, instance_id: str, seconds: float) -> None:
@@ -145,7 +149,7 @@ class Instances:
                 data["playtime_s"] = int(data.get("playtime_s") or 0) + int(seconds)
                 data["sessions"] = int(data.get("sessions") or 0) + 1
                 data["longest_session_s"] = max(int(data.get("longest_session_s") or 0), int(seconds))
-                write_json(self._dir(instance_id) / "instance.json", data)
+                write_json(self._dir(instance_id) / "instance.json", data, backup=True)
             except Exception as e:  # stats must never turn a clean exit into an error
                 log.warning("Could not record playtime: %s", e)
 

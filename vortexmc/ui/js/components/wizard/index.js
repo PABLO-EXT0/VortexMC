@@ -14,6 +14,7 @@ import { folderStep } from './folder.js';
 import { profileStep } from './profile.js';
 import { instanceStep } from './instance.js';
 import { doneStep } from './done.js';
+import { t } from '../../i18n.js';
 
 const STEPS = { welcome: welcomeStep, look: lookStep, folder: folderStep, profile: profileStep, instance: instanceStep, done: doneStep };
 const fail = (e) => toast.error(e.message || String(e));
@@ -24,14 +25,14 @@ export function openWizard(onboarding, { onFinished } = {}) {
   let step = order.includes(onboarding.step) ? onboarding.step : 'welcome';
   let closing = false;
 
-  const dots = h('ol', { class: 'wizard-dots', 'aria-label': 'Setup progress' });
-  const skip = h('button', { class: 'btn btn-sm btn-ghost', type: 'button', onclick: () => skipSetup() }, 'Skip setup');
+  const dots = h('ol', { class: 'wizard-dots', 'aria-label': t('wizard_index.setup_progress') });
+  const skip = h('button', { class: 'btn btn-sm btn-ghost', type: 'button', onclick: () => skipSetup() }, t('wizard_index.skip_setup'));
   const body = h('div', { class: 'dialog-body wizard-body' });
-  const back = h('button', { class: 'btn', type: 'button', onclick: () => go(order[order.indexOf(step) - 1]) }, 'Back');
+  const back = h('button', { class: 'btn', type: 'button', onclick: () => go(order[order.indexOf(step) - 1]) }, t('wizard_index.back'));
   const extra = h('div', { class: 'wizard-extra' });
   const primary = h('button', { class: 'btn btn-primary', type: 'button' });
-  const el = h('dialog', { class: 'dialog dialog-wide wizard', 'aria-label': 'Set up VortexMC' },
-    h('div', { class: 'dialog-head' }, h('div', { class: 'row tight' }, h('span', { class: 'brand-mark', 'aria-hidden': 'true' }), h('span', { class: 't-eyebrow' }, 'Setup')), dots, skip),
+  const el = h('dialog', { class: 'dialog dialog-wide wizard', 'aria-label': t('wizard_index.set_up_vortexmc') },
+    h('div', { class: 'dialog-head' }, h('div', { class: 'row tight' }, h('span', { class: 'brand-mark', 'aria-hidden': 'true' }), h('span', { class: 't-eyebrow' }, t('wizard_index.setup'))), dots, skip),
     body, h('div', { class: 'row dialog-actions wizard-foot' }, back, extra, h('span', { class: 'spacer' }), primary));
 
   const drawDots = () => {
@@ -81,7 +82,7 @@ export function openWizard(onboarding, { onFinished } = {}) {
   async function skipSetup() {
     try { await api.finish_onboarding(true); } catch (e) { fail(e); return; }
     await close();
-    toast.info('Setup skipped. You can run it again in Settings.');
+    toast.info(t('wizard_index.setup_skipped_you_can_run_it'));
     onFinished?.(null);
   }
 

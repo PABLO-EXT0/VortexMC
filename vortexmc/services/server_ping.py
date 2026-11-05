@@ -21,7 +21,7 @@ TIMEOUT = 3.0
 MAX_REPLY = 1024 * 1024
 MAX_FAVICON = 48 * 1024
 MAX_SERVERS = 64
-_HOST = re.compile(r"^[^\s/\\:@?#\[\]<>\x00-\x1f]{1,253}$")
+_HOST = re.compile(r"^[^\s/\\:@?#\[\]<>\x00-\x1f]{1,253}\Z")
 _CODES = re.compile("§.")
 
 

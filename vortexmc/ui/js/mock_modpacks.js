@@ -8,6 +8,7 @@ const REVIEW = (handle, name, version, extra = {}) => ({
   mc_version: '1.21.1', loader: 'fabric', loader_label: 'Fabric', loader_version: '0.16.9', source: 'file', source_name: `${name}.mrpack`,
   files: 42, download_bytes: 58_000_000, hosts: ['cdn.modrinth.com'],
   optional: [{ path: 'mods/lumen-shaders.jar', title: 'Lumen Shaders Bridge', size: 310_000 }, { path: 'resourcepacks/soft-light.zip', title: 'Soft Light', size: 4_200_000 }],
+  kind: 'modpack', args: [], jvm_args: '', launch_commands: [], needs_version: false, total_files: 60, total_bytes: 58_096_000,
   skipped: [], server_only: 2, overrides: { files: 18, bytes: 96_000, jars: 0 }, programs: [], program_count: 0, problems: [], ...extra });
 
 const stamp = (r, p) => ({ ...r, ...p });

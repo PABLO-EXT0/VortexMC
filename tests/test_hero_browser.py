@@ -28,7 +28,7 @@ def base():
 
 
 def open_home(browser, base, query="", width=1100, init=None, user_agent=None):
-    ctx = browser.new_context(viewport={"width": width, "height": 900}, **({"user_agent": user_agent} if user_agent else {}))
+    ctx = browser.new_context(bypass_csp=True, viewport={"width": width, "height": 900}, **({"user_agent": user_agent} if user_agent else {}))
     if init:
         ctx.add_init_script(init)
     page = ctx.new_page()

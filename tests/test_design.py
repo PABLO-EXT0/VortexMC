@@ -13,7 +13,7 @@ UI = ui_dir()
 CSS = UI / "css"
 ROOT = UI.parent.parent
 HAS_NODE = shutil.which("node") is not None
-THEMES = ("dark", "light", "amoled", "glass-dark", "glass-light")
+THEMES = ("dark", "light", "amoled", "glass-dark", "glass-light", "high-contrast")
 RAW_OK = {"tokens.css", "motion.css"}  # raw values live here and in themes/
 
 
@@ -133,7 +133,7 @@ def theme_tokens(theme):
     t = hexes(CSS / "tokens.css", ":root")
     if theme != "dark":
         t.update(hexes(CSS / "themes" / f"{theme}.css"))
-    mix_pct = {"light": 40, "glass-light": 40}.get(theme, 60)
+    mix_pct = {"light": 40, "glass-light": 40, "high-contrast": 25}.get(theme, 60)
     declared = re.search(r"--accent-text-mix:\s*(\d+)%", (CSS / "themes" / f"{theme}.css").read_text(encoding="utf-8")) if theme != "dark" else None
     t["accent-text-mix"] = int(declared.group(1)) if declared else 60
     assert t["accent-text-mix"] == mix_pct, theme
@@ -143,8 +143,7 @@ def theme_tokens(theme):
 def js_export(name):
     if not HAS_NODE:
         pytest.skip("node not installed")
-    src = (UI / "js" / "presets.js").read_text(encoding="utf-8")
-    code = f"{src}\nconsole.log(JSON.stringify({name}));"
+    code = f"const m = await import({(UI / 'js' / 'presets.js').as_uri()!r}); console.log(JSON.stringify(m.{name}));"
     res = subprocess.run(["node", "--input-type=module", "-e", code], capture_output=True, text=True)
     assert res.returncode == 0, res.stderr
     return json.loads(res.stdout)

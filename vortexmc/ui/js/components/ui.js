@@ -2,6 +2,7 @@
 // Pages use these instead of hand-writing class strings, so every state stays consistent.
 import { h } from './dom.js';
 import { icon } from './icons.js';
+import { t } from '../i18n.js';
 
 const VARIANT = { primary: ' btn-primary', ghost: ' btn-ghost', danger: ' btn-danger', secondary: '' };
 const SIZE = { sm: ' btn-sm', md: '', lg: ' btn-lg' };
@@ -21,11 +22,21 @@ export function iconButton({ icon: name, label, variant = 'ghost', size = 'md', 
 }
 
 let tipId = 0;
+const TIP_EDGE = 8;   // px kept free between a tooltip and the window edge
 // Wraps a control with a tooltip shown on hover and keyboard focus. The control keeps its own label.
 export function tooltip(control, text) {
   const id = `tip-${++tipId}`;
   control.setAttribute('aria-describedby', id);
-  return h('span', { class: 'tip' }, control, h('span', { class: 'tip-text', id, role: 'tooltip' }, text));
+  const bubble = h('span', { class: 'tip-text', id, role: 'tooltip' }, text);
+  const place = () => requestAnimationFrame(() => {
+    bubble.style.removeProperty('--tip-shift');
+    const box = bubble.getBoundingClientRect();
+    if (!box.width) return;
+    const edge = document.documentElement.clientWidth;
+    const shift = box.right > edge - TIP_EDGE ? edge - TIP_EDGE - box.right : box.left < TIP_EDGE ? TIP_EDGE - box.left : 0;
+    if (shift) bubble.style.setProperty('--tip-shift', `${shift}px`);
+  });
+  return h('span', { class: 'tip', onpointerenter: place, onfocusin: place }, control, bubble);
 }
 
 const BANNER_ICON = { info: 'info', success: 'circle-check', warning: 'triangle-alert', danger: 'circle-x' };
@@ -57,9 +68,9 @@ export function pageHeader({ title, subtitle, actions = [] }) {
 }
 
 // value 0..1, or null for indeterminate.
-export function progressBar(value = null) {
+export function progressBar(value = null, label = t('ui.progress')) {
   const bar = h('i', {});
-  const el = h('div', { class: 'progress', role: 'progressbar', 'aria-valuemin': '0', 'aria-valuemax': '100' }, bar);
+  const el = h('div', { class: 'progress', role: 'progressbar', 'aria-label': label, 'aria-valuemin': '0', 'aria-valuemax': '100' }, bar);
   setProgress(el, value);
   return el;
 }

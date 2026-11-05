@@ -12,6 +12,7 @@ from typing import Callable
 
 from ..core.errors import VortexError
 from ..core.events import EventBus
+from ..core.proc import child_env, stop_tree
 from .logparse import Line, LogParser
 
 log = logging.getLogger(__name__)
@@ -23,7 +24,7 @@ STOP_WAIT = 6.0
 
 
 def spawn_flags() -> dict:
-    """The game keeps running if the launcher closes, and never opens a console window."""
+    """Its own process group, so it can be stopped with its children, and never a console window."""
     if sys.platform == "win32":
         return {"creationflags": subprocess.CREATE_NO_WINDOW | subprocess.CREATE_NEW_PROCESS_GROUP}  # type: ignore[attr-defined]
     return {"start_new_session": True}
@@ -46,9 +47,11 @@ class GameSession:
         self._pending: list[dict] = []
         self._seq = 0
         self._reading = threading.Event()
+        self._ended = threading.Event()
         self.exit_hint: Callable[[int], str | None] = lambda code: None
         self.on_finish: Callable[[int, bool, list[str]], None] | None = None   # (exit code, crashed, console text)
         self.secrets: list[str] = []  # masked in everything the console shows or exports
+        self.on_end: Callable[[], None] | None = None   # runs once when the session is over (stopped, crashed or cancelled)
 
     def note(self, text: str, level: str = "INFO") -> None:
         """A launcher message in the console."""
@@ -73,7 +76,15 @@ class GameSession:
 
     def _set_state(self, state: str) -> None:
         self.state = state
+        if state in ("stopped", "crashed") and self.on_end is not None:
+            end, self.on_end = self.on_end, None
+            try:
+                end()
+            except Exception:
+                log.exception("End-of-session hook failed")
         self._bus.emit("game", self.to_dict())
+        if state in ("stopped", "crashed"):
+            self._ended.set()
 
     def to_dict(self) -> dict:
         return {"instance_id": self.instance_id, "state": self.state, "exit_code": self.exit_code,
@@ -88,7 +99,7 @@ class GameSession:
         try:
             self._proc = subprocess.Popen(command, cwd=cwd, stdout=subprocess.PIPE, stderr=subprocess.STDOUT,
                                           stdin=subprocess.DEVNULL if stdin is None else subprocess.PIPE,
-                                          **spawn_flags())
+                                          env=child_env(), **spawn_flags())
             if stdin is not None:
                 with self._proc.stdin as pipe:
                     pipe.write(stdin)
@@ -150,11 +161,8 @@ class GameSession:
             return
         self._stop_requested = True
         self.note("Stopping the game")
-        proc.terminate()
+        threading.Thread(target=stop_tree, args=(proc, STOP_WAIT), name="game-kill", daemon=True).start()
 
-        def force() -> None:
-            try:
-                proc.wait(STOP_WAIT)
-            except subprocess.TimeoutExpired:
-                proc.kill()
-        threading.Thread(target=force, name="game-kill", daemon=True).start()
+    def wait_ended(self, timeout: float) -> bool:
+        """True once the session has reached stopped or crashed (its exit hooks have run)."""
+        return self._ended.wait(timeout)

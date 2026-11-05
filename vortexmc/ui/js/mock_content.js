@@ -39,7 +39,7 @@ export const mockCategories = () => [{ slug: 'utility', name: 'Utility', sources
 export function mockVersions(source, id, mc, loader) {
   return [['1.4.0', 'release'], ['1.4.0-beta.1', 'beta'], ['1.3.2', 'release']].map(([number, channel], n) => ({
     source, project_id: id, id: `${id}-v${n}`, name: `Version ${number}`, number, channel, date: `2026-0${9 - n}-12T10:00:00Z`, mc_versions: n === 2 ? ['1.20.1'] : ['26.3', '1.21.1'],
-    loaders: ['fabric', 'quilt'], downloadable: !(source === 'curseforge' && n === 1), compatible: n !== 2 || !mc || mc === '1.20.1', file: null, deps: [] }));
+    loaders: ['fabric', 'quilt'], downloadable: !(source === 'curseforge' && n === 1), compatible: n !== 2 || !mc || mc === '1.20.1', file: { name: `${id}.jar`, url: 'https://cdn.modrinth.com/x.jar', size: 120_000, sha1: n === 3 ? null : 'a'.repeat(40) }, deps: [] }));
 }
 
 export function mockPlan(i, source, id, kind, versionId, world) {

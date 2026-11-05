@@ -9,6 +9,7 @@ from .events import EventBus
 from .logging_setup import RingBufferHandler, setup_logging
 from .paths import Paths, default_data_dir, project_root
 from .secrets import Secrets
+from .security import register_secret
 from .tasks import TaskManager
 
 
@@ -30,5 +31,7 @@ class AppContext:
         config = ConfigStore(paths.config_file)
         config.load()
         bus = EventBus()
-        return cls(paths=paths, config=config, secrets=Secrets([project_root(), paths.root]),
-                   bus=bus, tasks=TaskManager(bus), logs=logs)
+        secrets = Secrets([project_root(), paths.root])
+        for name in ("curseforge_api_key",):   # masked wherever it could show up (client ids are public)
+            register_secret(secrets.get(name))
+        return cls(paths=paths, config=config, secrets=secrets, bus=bus, tasks=TaskManager(bus), logs=logs)

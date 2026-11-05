@@ -42,12 +42,13 @@ class Fetcher:
                             raise UpdateError(f"The update server replied {res.status_code}")
                         return self._read(res, limit, dest, progress)
                 raise UpdateError("The update server redirected too many times")
-        except httpx.HTTPError as e:
+        except (httpx.HTTPError, httpx.InvalidURL) as e:
             raise UpdateError(f"Could not reach the update server: {describe(e)}") from e
 
     @staticmethod
     def _read(res: httpx.Response, limit: int, dest: Path | None, progress: Progress | None) -> bytes:
-        declared = int(res.headers.get("content-length") or 0)
+        length = res.headers.get("content-length") or ""
+        declared = int(length) if length.isascii() and length.isdigit() else 0
         if declared > limit:
             raise UpdateError("The download is larger than expected, so it was refused")
         chunks, total = [], 0

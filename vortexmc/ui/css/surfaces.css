@@ -68,7 +68,6 @@
 .toast.success .toast-icon { color: var(--success); }
 .toast.error .toast-icon { color: var(--danger); }
 .toast-body { flex: 1; min-width: 0; overflow-wrap: anywhere; user-select: text; }
-.toast-actions { display: flex; gap: var(--space-2); margin-top: var(--space-2); }
 
 /* Task tray (top bar) */
 #task-pill { position: relative; }

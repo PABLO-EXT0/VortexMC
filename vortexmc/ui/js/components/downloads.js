@@ -6,8 +6,9 @@ import { h } from './dom.js';
 import { badge, banner, button } from './ui.js';
 import { formatBytes } from './format.js';
 import { toast } from './toast.js';
+import { t as tr } from '../i18n.js';
 
-const STATE = { interrupted: ['Interrupted', 'warn'], paused: ['Paused', 'info'], error: ['Failed', 'bad'] };
+const STATE = { interrupted: [tr('downloads.interrupted'), 'warn'], paused: [tr('downloads.paused'), 'info'], error: [tr('downloads.failed'), 'bad'] };
 const fail = (e) => toast.error(e.message || String(e));
 
 export function downloadsPanel() {
@@ -17,7 +18,7 @@ export function downloadsPanel() {
   async function resume(group = null) {
     try {
       const t = await api.resume_downloads(group);
-      if (!t) toast.info('Nothing to resume');
+      if (!t) toast.info(tr('downloads.nothing_to_resume'));
     } catch (e) { fail(e); }
     await refresh();
   }
@@ -28,15 +29,15 @@ export function downloadsPanel() {
 
   function groupRow(g) {
     const [label, kind] = STATE[g.state] ?? STATE.interrupted;
-    const done = g.bytes_total ? `${formatBytes(g.bytes_done)} of ${formatBytes(g.bytes_total)}` : `${g.files} file${g.files === 1 ? '' : 's'}`;
+    const done = g.bytes_total ? `${formatBytes(g.bytes_done)} of ${formatBytes(g.bytes_total)}` : tr('common.files', { count: g.files });
     return h('div', { class: 'task-item', dataset: { group: g.group } },
-      h('div', { class: 'row between' }, h('strong', {}, g.owner || 'Download'), badge(label, kind)),
-      h('span', { class: 'dim' }, g.resumable ? done : `${done}. Start the install again to finish it.`),
+      h('div', { class: 'row between' }, h('strong', {}, g.owner || tr('downloads.download')), badge(label, kind)),
+      h('span', { class: 'dim' }, g.resumable ? done : tr('downloads.done_start_the_install_again_to', { done })),
       ...g.errors.slice(0, 3).map((x) => h('span', { class: 'badge-bad' }, `${x.name}: ${x.error}`)),
-      g.errors.length > 3 ? h('span', { class: 'dim' }, `and ${g.errors.length - 3} more`) : null,
+      g.errors.length > 3 ? h('span', { class: 'dim' }, tr('common.and_value1_more', { value1: g.errors.length - 3 })) : null,
       h('div', { class: 'row' },
-        g.resumable ? button({ label: g.state === 'error' ? 'Retry' : 'Resume', icon: 'refresh-cw', size: 'sm', onclick: () => resume(g.group) }) : null,
-        button({ label: 'Discard', size: 'sm', variant: 'ghost', onclick: () => discard(g.group) })));
+        g.resumable ? button({ label: g.state === 'error' ? tr('downloads.retry') : tr('downloads.resume'), icon: 'refresh-cw', size: 'sm', onclick: () => resume(g.group) }) : null,
+        button({ label: tr('downloads.discard'), size: 'sm', variant: 'ghost', onclick: () => discard(g.group) })));
   }
 
   function draw() {
@@ -44,8 +45,8 @@ export function downloadsPanel() {
     el.hidden = !groups.length;
     if (!groups.length) { el.replaceChildren(); return; }
     const offer = resumable && policy !== 'auto'
-      ? banner({ kind: 'info', title: `${resumable} download${resumable === 1 ? '' : 's'} did not finish`, body: 'They continue where they stopped.',
-        actions: [button({ label: `Resume ${resumable} download${resumable === 1 ? '' : 's'}`, icon: 'download', size: 'sm', variant: 'primary', onclick: () => resume() })] })
+      ? banner({ kind: 'info', title: tr('downloads.did_not_finish', { count: resumable }), body: tr('downloads.they_continue_where_they_stopped'),
+        actions: [button({ label: tr('downloads.resume', { count: resumable }), icon: 'download', size: 'sm', variant: 'primary', onclick: () => resume() })] })
       : null;
     el.replaceChildren(...[offer, ...groups.map(groupRow)].filter(Boolean));
   }

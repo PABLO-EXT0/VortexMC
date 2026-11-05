@@ -9,20 +9,20 @@ import { waitTask } from '../../components/waittask.js';
 import { gameState, isActive } from '../../components/play.js';
 import { versionsDialog } from '../discover/versions.js';
 import { modRow } from './mods_row.js';
+import { virtualList } from '../../components/vlist.js';
+import { timeAgo } from '../../components/format.js';
+import { t } from '../../i18n.js';
 
-const CHUNK = 120;   // long lists render in chunks, not all at once
-
-const ago = (t) => {
-  const s = Math.max(0, Date.now() / 1000 - t);
-  return s < 60 ? 'just now' : s < 3600 ? `${Math.floor(s / 60)} min ago` : s < 86400 ? `${Math.floor(s / 3600)} h ago` : `${Math.floor(s / 86400)} d ago`;
-};
+const ROW_PX = 64;   // first guess for a row's height; each row is measured once shown
 
 export function modsCard(instance, { onChanged } = {}) {
-  const st = { data: null, updates: new Map(), checked: false, filter: '', busy: false, checking: false, shown: CHUNK, error: null };
+  const st = { data: null, updates: new Map(), checked: false, filter: '', busy: false, checking: false, error: null };
   const top = h('div', { class: 'stack' }, skeletonLines(3));
   const listHost = h('div', { class: 'stack' });
-  const filterEl = h('input', { class: 'input', type: 'search', placeholder: 'Filter mods', 'aria-label': 'Filter mods', hidden: true, dataset: { key: 'mods-filter' },
-    oninput: (e) => { st.filter = e.target.value; clearTimeout(timer); timer = setTimeout(() => { st.shown = CHUNK; drawList(); }, 200); } });
+  const rowsList = virtualList({ className: 'list mods-list', label: t('instance_mods.installed_mods'), estimate: ROW_PX, key: (m) => m.path,
+    render: (m) => modRow(m, { update: st.updates.get(m.path), busy: busy(), onToggle: toggleMod, onVersions: versions, onRemove: removeMod, onUpdate: updateOne }) });
+  const filterEl = h('input', { class: 'input', type: 'search', placeholder: t('instance_mods.filter_mods'), 'aria-label': t('instance_mods.filter_mods'), hidden: true, dataset: { key: 'mods-filter' },
+    oninput: (e) => { st.filter = e.target.value; clearTimeout(timer); timer = setTimeout(drawList, 200); } });
   const card = h('section', { class: 'card mods-card stack' }, top, filterEl, listHost);
   let timer = null;
 
@@ -40,21 +40,21 @@ export function modsCard(instance, { onChanged } = {}) {
     st.busy = true; draw();
     const { state, error } = await waitTask(taskId);
     st.busy = false;
-    if (state === 'error') toast.error(error || 'That did not work');
+    if (state === 'error') toast.error(error || t('common.that_did_not_work'));
     if (state === 'done') { st.updates = new Map(); st.checked = false; st.checked = false; await load(); done?.(); } else draw();
   };
-  const undoToast = (message, changeId) => toast.success(message, { label: 'Undo', onclick: async () => {
-    try { await api.undo_mod_change(instance.id, changeId); st.updates = new Map(); st.checked = false; await load(); toast.info('Change undone'); } catch (e) { toast.error(e.message); }
+  const undoToast = (message, changeId) => toast.success(message, { label: t('common.undo'), onclick: async () => {
+    try { await api.undo_mod_change(instance.id, changeId); st.updates = new Map(); st.checked = false; await load(); toast.info(t('instance_mods.change_undone')); } catch (e) { toast.error(e.message); }
   } });
   const act = async (fn) => { st.busy = true; draw(); try { await fn(); } catch (e) { toast.error(e.message); } st.busy = false; await load(); };
 
   const toggleMod = (m, on) => act(() => api.set_mod_enabled(instance.id, m.path, on));
-  const removeMod = (m) => act(async () => { undoToast(`Removed ${m.title}`, await api.remove_mod(instance.id, m.path)); });
+  const removeMod = (m) => act(async () => { undoToast(t('instance_mods.removed_title', { title: m.title }), await api.remove_mod(instance.id, m.path)); });
   const updateOne = async (m) => {
     try {
       const task = await api.update_mods(instance.id, [m.path]);
-      toast.info(`Updating ${m.title}`);
-      await refreshAfter(task.id, () => st.data.history[0] && undoToast(`Updated ${m.title}`, st.data.history[0].id));
+      toast.info(t('instance_mods.updating_title', { title: m.title }));
+      await refreshAfter(task.id, () => st.data.history[0] && undoToast(t('instance_mods.updated_title', { title: m.title }), st.data.history[0].id));
     } catch (e) { toast.error(e.message); }
   };
   const updateAll = async () => {
@@ -70,16 +70,16 @@ export function modsCard(instance, { onChanged } = {}) {
       const res = await api.check_mod_updates(instance.id);
       st.updates = new Map(res.updates.map((u) => [u.path, u]));
       st.checked = true;
-      if (res.failed.length) toast.error(`Could not check ${res.failed.length} mod${res.failed.length === 1 ? '' : 's'} for updates: ${res.failed[0].message}`);
-      else if (!silent && !res.updates.length) toast.success(`All ${res.checked} mods are up to date`);
+      if (res.failed.length) toast.error(t('mods.could_not_check', { count: res.failed.length, message: res.failed[0].message }));
+      else if (!silent && !res.updates.length) toast.success(t('instance_mods.all_checked_mods_are_up_to', { checked: res.checked }));
     } catch (e) { st.checked = true; if (!silent) toast.error(e.message); }
     st.checking = false; draw();
   };
   const versions = (m) => versionsDialog({ hit: { title: m.title, source: m.source, id: m.project_id, kind: 'mod' }, mc: st.data.mc_version, loader: st.data.loader,
-    canInstall: true, target: instance.name, action: 'Switch', current: m.version_id, onInstall: async (v) => {
+    canInstall: true, target: instance.name, action: t('common.switch'), current: m.version_id, onInstall: async (v) => {
       try {
         const task = await api.switch_mod_version(instance.id, m.path, v.id, !v.compatible);
-        await refreshAfter(task.id, () => st.data.history[0] && undoToast(`${m.title} is now ${v.number || v.name}`, st.data.history[0].id));
+        await refreshAfter(task.id, () => st.data.history[0] && undoToast(t('instance_mods.title_is_now_number', { title: m.title, number: v.number || v.name }), st.data.history[0].id));
       } catch (e) { toast.error(e.message); }
     } });
 
@@ -88,7 +88,7 @@ export function modsCard(instance, { onChanged } = {}) {
   function draw() {
     const d = st.data;
     if (st.error) {
-      top.replaceChildren(h('p', { class: 'badge-bad' }, st.error.message), button({ label: 'Try again', icon: 'refresh-cw', onclick: () => { st.error = null; top.replaceChildren(skeletonLines(3)); load(); } }));
+      top.replaceChildren(h('p', { class: 'badge-bad' }, st.error.message), button({ label: t('common.try_again'), icon: 'refresh-cw', onclick: () => { st.error = null; top.replaceChildren(skeletonLines(3)); load(); } }));
       listHost.replaceChildren();
       return;
     }
@@ -99,14 +99,14 @@ export function modsCard(instance, { onChanged } = {}) {
     filterEl.hidden = d.mods.length <= 8;
     const kids = [
       h('div', { class: 'mods-head' },
-        h('div', {}, h('h3', {}, 'Mods'), h('p', { class: 'dim' }, d.mods.length ? `${d.mods.length} mod${d.mods.length === 1 ? '' : 's'}${off ? ` · ${off} turned off` : ''}` : 'Nothing installed yet')),
+        h('div', {}, h('h3', {}, t('common.mods')), h('p', { class: 'dim' }, d.mods.length ? [t('common.mods', { count: d.mods.length }), off ? t('mods.turned_off', { count: off }) : ''].filter(Boolean).join(' · ') : t('instance_mods.nothing_installed_yet'))),
         h('div', { class: 'row' },
-          pending ? button({ label: `Update all (${pending})`, icon: 'download', variant: 'primary', disabled: busy(), onclick: updateAll })
-            : button({ label: st.checking ? 'Checking for updates' : 'Check again', icon: 'refresh-cw', busy: st.checking, disabled: busy() || st.checking || !d.mods.some((m) => m.tracked), onclick: () => check(false) }),
-          h('a', { class: 'btn', href: `#/discover?instance=${encodeURIComponent(instance.id)}` }, icon('compass'), 'Add mods'))),
-      running() ? h('p', { class: 'dim' }, 'Stop the game to change mods.') : null,
-      last ? h('div', { class: 'mods-last' }, h('span', { class: 'dim' }, `${last.label} · ${ago(last.time)}`),
-        h('button', { class: 'btn btn-sm btn-ghost', type: 'button', disabled: busy() || null, onclick: () => act(async () => { await api.undo_mod_change(instance.id, last.id); st.updates = new Map(); st.checked = false; toast.info('Change undone'); }) }, icon('rotate-ccw'), 'Undo')) : null];
+          pending ? button({ label: t('instance_mods.update_all_pending', { pending }), icon: 'download', variant: 'primary', disabled: busy(), onclick: updateAll })
+            : button({ label: st.checking ? t('instance_mods.checking_for_updates') : t('instance_mods.check_again'), icon: 'refresh-cw', busy: st.checking, disabled: busy() || st.checking || !d.mods.some((m) => m.tracked), onclick: () => check(false) }),
+          h('a', { class: 'btn', href: `#/discover?instance=${encodeURIComponent(instance.id)}` }, icon('compass'), t('instance_mods.add_mods')))),
+      running() ? h('p', { class: 'dim' }, t('instance_mods.stop_the_game_to_change_mods')) : null,
+      last ? h('div', { class: 'mods-last' }, h('span', { class: 'dim' }, `${last.label} · ${timeAgo(last.time)}`),
+        h('button', { class: 'btn btn-sm btn-ghost', type: 'button', disabled: busy() || null, onclick: () => act(async () => { await api.undo_mod_change(instance.id, last.id); st.updates = new Map(); st.checked = false; toast.info(t('instance_mods.change_undone')); }) }, icon('rotate-ccw'), t('common.undo'))) : null];
     top.replaceChildren(...kids.filter(Boolean));
     drawList();
   }
@@ -117,14 +117,14 @@ export function modsCard(instance, { onChanged } = {}) {
     const hasUpdate = (m) => (st.updates.has(m.path) ? 0 : 1);
     const rows = d.mods.filter((m) => !q || `${m.title} ${m.file} ${m.mod_id}`.toLowerCase().includes(q)).sort((a, b) => hasUpdate(a) - hasUpdate(b));   // mods with an update come first
     const kids = [
-      d.mods.length ? h('div', { class: 'list mods-list' }, rows.slice(0, st.shown).map((m) => modRow(m, { update: st.updates.get(m.path), busy: busy(), onToggle: toggleMod, onVersions: versions, onRemove: removeMod, onUpdate: updateOne })))
-        : h('p', { class: 'dim' }, 'Mods you add from Discover appear here. Jars you drop into the mods folder show up too.'),
-      rows.length > st.shown ? button({ label: `Show ${Math.min(CHUNK, rows.length - st.shown)} more`, onclick: () => { st.shown += CHUNK; drawList(); } }) : null,
-      d.mods.length && !rows.length ? h('p', { class: 'dim' }, 'No mod matches that filter.') : null];
+      d.mods.length ? rowsList.el : h('p', { class: 'dim' }, t('instance_mods.mods_you_add_from_discover_appear')),
+      d.mods.length && !rows.length ? h('p', { class: 'dim' }, t('instance_mods.no_mod_matches_that_filter')) : null];
     listHost.replaceChildren(...kids.filter(Boolean));
+    rowsList.setItems(rows);
+    rowsList.attach();
   }
 
   const unwatch = store.select((s) => s.games[instance.id]?.state, () => { if (card.isConnected) draw(); });
   load();
-  return { el: card, reload: load, stop: () => { clearTimeout(timer); unwatch(); } };
+  return { el: card, reload: load, stop: () => { clearTimeout(timer); unwatch(); rowsList.stop(); } };
 }

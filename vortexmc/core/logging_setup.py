@@ -1,4 +1,4 @@
-"""Logging: rotating file + console + in-memory ring buffer for the UI log viewer."""
+"""Logging: rotating file + console + in-memory ring buffer for the UI log viewer. Every line is redacted (core/security)."""
 from __future__ import annotations
 
 import collections
@@ -9,6 +9,8 @@ import sys
 import threading
 from pathlib import Path
 
+from .security import RedactingFormatter
+
 FORMAT = "%(asctime)s %(levelname)s %(name)s: %(message)s"
 
 
@@ -17,7 +19,7 @@ class RingBufferHandler(logging.Handler):
         super().__init__()
         self._buf: collections.deque[str] = collections.deque(maxlen=capacity)
         self._buf_lock = threading.Lock()
-        self.setFormatter(logging.Formatter(FORMAT))
+        self.setFormatter(RedactingFormatter(FORMAT))
 
     def emit(self, record: logging.LogRecord) -> None:
         try:
@@ -56,6 +58,6 @@ def setup_logging(logs_dir: Path) -> RingBufferHandler:
     for h in handlers:
         h._vortex = True  # type: ignore[attr-defined]
         if h is not ring:
-            h.setFormatter(logging.Formatter(FORMAT))
+            h.setFormatter(RedactingFormatter(FORMAT))
         root.addHandler(h)
     return ring

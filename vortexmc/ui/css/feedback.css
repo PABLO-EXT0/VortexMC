@@ -76,10 +76,10 @@ button.chip:disabled { opacity: 0.45; cursor: not-allowed; }
   position: absolute; left: 50%; bottom: calc(100% + var(--space-2)); z-index: var(--z-popover); width: max-content; max-width: 240px;
   padding: var(--space-1) var(--space-2); border-radius: var(--radius-sm); background: var(--text); color: var(--bg);
   font-size: var(--fs-xs); font-weight: var(--fw-medium); line-height: var(--lh-base); pointer-events: none;
-  opacity: 0; transform: translate(-50%, var(--space-1));
-  transition: opacity var(--dur-2) var(--ease-standard), transform var(--dur-2) var(--ease-out);
+  display: none; transform: translate(calc(-50% + var(--tip-shift, 0px)), 0);
 }
-.tip:is(:hover, :focus-within) > .tip-text { opacity: 1; transform: translate(-50%, 0); transition-delay: calc(var(--dur-3) * 2); }
+/* Out of layout until needed, so a tooltip near the edge can never widen the page; ui.js shifts it back on screen. */
+.tip:is(:hover, :focus-within) > .tip-text { display: block; animation: tip-in var(--dur-2) var(--ease-out) calc(var(--dur-3) * 2) backwards; }
 
 .kbd {
   display: inline-flex; align-items: center; min-height: 20px; padding: 0 var(--space-1); border-radius: var(--space-1);

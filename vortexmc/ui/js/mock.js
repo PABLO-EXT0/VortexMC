@@ -6,6 +6,7 @@ import { mockHealth } from './mock_health.js';
 import { mockPerf } from './mock_perf.js';
 import { mockPlay } from './mock_play.js';
 import { mockApp } from './mock_app.js';
+import { mockSecurity, mockRisks } from './mock_security.js';
 import { mockFeel } from './mock_feel.js';
 import { mockHome } from './mock_home.js';
 import { mockHero, mockLocalSkins, seedData } from './mock_hero.js';
@@ -95,7 +96,7 @@ const consoleLine = (id, level, text) => {
   window.__vx_emit('console', { instance_id: id, lines: [entry] });
 };
 const ok = (data) => Promise.resolve({ ok: true, data });
-const fail = (code, message) => Promise.resolve({ ok: false, error: { code, message, details: {} } });
+const fail = (code, message, details = {}) => Promise.resolve({ ok: false, error: { code, message, details } });
 const merge = (dst, src) => {
   for (const [k, v] of Object.entries(src)) {
     if (k !== 'colors' && v && typeof v === 'object' && !Array.isArray(v)) merge(dst[k] ??= {}, v); else dst[k] = v;
@@ -108,6 +109,8 @@ let ap = null;
 let hm = null;
 const app = () => (ap ??= mockApp({ ok, mockTask, config }));
 const home = () => (hm ??= mockHome({ ok }));
+let sc = null;
+const security = () => (sc ??= mockSecurity({ ok, fail, mockTask, find: findInstance, setGame, consoleLine, api: mockApi }));
 let hr = null;
 const hero = () => (hr ??= mockHero({ ok, fail, findInstance, setGame, consoleLine }));
 let ls = null;
@@ -121,6 +124,19 @@ const play = () => (pl ??= mockPlay({ ok, fail, mockTask, find: findInstance }))
 const packs = () => (mp ??= mockModpacks({ ok, fail, mockTask, api: mockApi, mockMods, find: findInstance }));
 
 export const mockApi = {
+  get_security_status: () => security().get_security_status(),
+  clear_caches: () => security().clear_caches(),
+  clear_stored_tokens: () => security().clear_stored_tokens(),
+  preview_diagnostics: () => security().preview_diagnostics(),
+  save_diagnostics: (handle) => security().save_diagnostics(handle),
+  list_audit_log: (limit) => security().list_audit_log(limit),
+  clear_audit_log: () => security().clear_audit_log(),
+  launch_safe_mode: (id) => security().launch_safe_mode(id),
+  verify_instance_files: (id) => security().verify_instance_files(id),
+  get_verify_report: (id) => security().get_verify_report(id),
+  pick_instance_zip: () => security().pick_instance_zip(),
+  review_instance_import: (handle) => security().review_instance_import(handle),
+  install_instance_import: (handle, options) => security().install_instance_import(handle, options),
   get_onboarding: () => home().get_onboarding(),
   set_onboarding_step: (step) => home().set_onboarding_step(step),
   finish_onboarding: (skipped) => home().finish_onboarding(skipped),
@@ -220,7 +236,12 @@ export const mockApi = {
   },
   list_installed_content: (id) => ok(structuredClone(mockInstalled(id))),
   list_instance_worlds: () => ok(mockWorlds()),
-  open_content_page: (url) => (/^https:\/\/(www\.)?(modrinth|curseforge)\.com\//.test(url) ? ok(true) : fail('validation', 'Only Modrinth and CurseForge pages can be opened from here')),
+  open_content_page: (url, confirmed = false) => {
+    if (/^https:\/\/(www\.)?(modrinth|curseforge)\.com\//.test(url)) return ok(true);
+    const host = /^https:\/\/([a-z0-9.-]+\.[a-z]+)(\/|$)/i.exec(url)?.[1];
+    if (!host) return fail('validation', 'Only https addresses can be opened from here');
+    return confirmed ? ok(true) : fail('confirm_required', `This opens ${host} in your browser, a site VortexMC does not know.`, { host });
+  },
   check_health: (id) => { const i = findInstance(id); return i ? ok(mockHealth.report(i, mockMods.raw(i))) : fail('not_found', 'Instance not found'); },
   health_summaries: (ids) => ok(Object.fromEntries(ids.map((id) => [id, findInstance(id) ? mockHealth.report(findInstance(id), mockMods.raw(findInstance(id))).summary : null]))),
   fix_health_issue: (id, finding, n) => {
@@ -254,7 +275,13 @@ export const mockApi = {
   update_modpack: (id, versionId) => packs().update(id, versionId),
   preview_modpack_export: (id, options) => packs().preview(id, options),
   export_modpack: (id, options) => packs().export(id, options),
-  update_instance: (id, patch) => { Object.assign(findInstance(id), patch); return ok(structuredClone(findInstance(id))); },
+  update_instance: (id, patch, confirmed = false) => {
+    const i = findInstance(id);
+    const risks = mockRisks(i, patch);
+    if (risks.length && !confirmed) return fail('confirm_required', 'This change needs your confirmation first.', { risks });
+    Object.assign(i, patch);
+    return ok(structuredClone(i));
+  },
   delete_instance: (id, mode = 'trash') => { instances.splice(instances.findIndex((i) => i.id === id), 1); return ok({ mode, trash_id: '' }); },
   instance_delete_info: (id) => feel().instance_delete_info(id),
   world_delete_info: (id, w) => feel().world_delete_info(id, w),

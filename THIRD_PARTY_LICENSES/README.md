@@ -1,0 +1,15 @@
+# Third-party licenses
+
+VortexMC's own license is in `../LICENSE`. A build also contains:
+
+| Component | Where | License | Text |
+|---|---|---|---|
+| Inter (font) | `vortexmc/ui/assets/fonts/` | SIL OFL 1.1 | `inter-OFL.txt` |
+| Lucide (icons) | `vortexmc/ui/assets/icons.svg` | ISC | `lucide.txt` |
+| skinview3d | `vortexmc/ui/vendor/` | MIT | `skinview3d-MIT.txt` |
+| three.js (inside skinview3d) | `vortexmc/ui/vendor/` | MIT | `three-js-MIT.txt` |
+| Python packages | the app folder | see the index | `python/INDEX.md` |
+
+`proxy_tools` is MIT by its package metadata and ships no license file. Linux builds that bundle PyGObject add it under the LGPL 2.1; the AppImage must then keep it replaceable, which a plain folder of libraries does. macOS adds the pyobjc packages (MIT).
+
+Refresh the Python part with `python tools/collect_licenses.py` before each release.

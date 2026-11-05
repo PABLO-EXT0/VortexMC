@@ -9,7 +9,7 @@ import threading
 import time
 from pathlib import Path
 
-from ..core.fsutil import inside, read_json, write_json
+from ..core.fsutil import inside, read_json_backup, write_json
 from .instances import Instances
 
 
@@ -33,7 +33,7 @@ class ContentStore:
         return self.instances.game_dir(instance_id).parent / "content.json"
 
     def read(self, instance_id: str) -> dict[str, dict]:
-        data = read_json(self._file(instance_id))
+        data = read_json_backup(self._file(instance_id))
         files = data.get("files") if isinstance(data, dict) else None
         return {k: v for k, v in files.items() if isinstance(v, dict)} if isinstance(files, dict) else {}
 
@@ -53,7 +53,7 @@ class ContentStore:
             now = time.time()
             for path, entry in additions.items():
                 files[path] = {**entry, "installed": now}
-            write_json(self._file(instance_id), {"version": 1, "files": files})
+            write_json(self._file(instance_id), {"version": 1, "files": files}, backup=True)
 
     def put(self, instance_id: str, entries: dict[str, dict], remove: list[str]) -> None:
         """Write entries back exactly as they were (rollback); `record` stamps a new install time instead."""
@@ -62,7 +62,7 @@ class ContentStore:
             for path in remove:
                 files.pop(path, None)
             files.update(entries)
-            write_json(self._file(instance_id), {"version": 1, "files": files})
+            write_json(self._file(instance_id), {"version": 1, "files": files}, backup=True)
 
     def listing(self, instance_id: str) -> list[dict]:
         game = self.instances.game_dir(instance_id)

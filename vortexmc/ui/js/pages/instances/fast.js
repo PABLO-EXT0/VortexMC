@@ -4,6 +4,7 @@ import { api } from '../../api.js';
 import { h } from '../../components/dom.js';
 import { checkbox } from '../../components/controls.js';
 import { fastList } from '../../components/fastlist.js';
+import { t } from '../../i18n.js';
 
 const gb = (mb) => `${Math.round((mb / 1024) * 10) / 10} GB`;
 
@@ -16,9 +17,9 @@ export function fastPanel() {
   const draw = (res) => {
     st.memory = res.memory_mb;
     list.replaceChildren(
-      h('p', { class: 'dim' }, 'Fabric plus well-known performance mods. Only builds that exist for this Minecraft version are added.'),
+      h('p', { class: 'dim' }, t('instances_fast.fabric_plus_well_known_performance_mods')),
       fastList(res.mods, selected, () => {}),
-      checkbox({ name: 'fast-tune', label: `Set memory to ${gb(res.memory_mb)} and a matching Java tuning preset`, checked: st.tune, onChange: (v) => { st.tune = v; } }));
+      checkbox({ name: 'fast-tune', label: t('instances_fast.set_memory_to_gb_and_a', { gb: gb(res.memory_mb) }), checked: st.tune, onChange: (v) => { st.tune = v; } }));
   };
   return {
     el: h('div', {}, el),
@@ -37,7 +38,7 @@ export function fastPanel() {
         st.ready = true; done(true);
       } catch (e) {
         if (mine !== seq) return;
-        el.replaceChildren(h('p', { class: 'badge-bad' }, e.message), h('button', { class: 'btn btn-sm', type: 'button', onclick: () => this.load(mc, done) }, 'Try again'));
+        el.replaceChildren(h('p', { class: 'badge-bad' }, e.message), h('button', { class: 'btn btn-sm', type: 'button', onclick: () => this.load(mc, done) }, t('common.try_again')));
       }
     },
     values: () => ({ mods: [...selected], tune: st.tune }),

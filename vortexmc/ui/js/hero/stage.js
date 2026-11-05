@@ -10,6 +10,7 @@ import { drawDefaultSkin } from './skin_default.js';
 import { flatFigure } from './skin_flat.js';
 import { webglAvailable } from './skin_model.js';
 import { borrowModel, modelReady } from './model_pool.js';
+import { t } from '../i18n.js';
 
 const skins = new Map();   // account id + skin url + name -> {image, variant}
 const EYE_DEPTH = 700;     // how far "behind the screen" the figure stands, in CSS px: sets how strongly it turns
@@ -45,13 +46,13 @@ export function lookAngles(cx, cy, rect, depth = EYE_DEPTH) {
 }
 
 export function mountStage({ account, accent, mode, scene }) {
-  const label = account ? `${account.name}'s player model` : 'Player model';
+  const label = account ? t('hero_stage.name_s_player_model', { name: account.name }) : t('hero_stage.player_model');
   const flatHost = h('div', { class: 'scene-flat-host' });
   const glHost = h('div', { class: 'scene-gl-host', hidden: true });
   const shadow = h('div', { class: 'scene-ground', 'aria-hidden': 'true' });
-  const skinLink = account?.id ? h('a', { class: 'scene-tag-edit', href: `#/skin?id=${encodeURIComponent(account.id)}`, 'aria-label': `Change ${account.name}'s skin`, title: 'Change skin' }, icon('pencil')) : null;
-  const tag = h('div', { class: 'scene-tag' }, h('span', { class: 'scene-tag-name' }, account?.name ?? 'Player'), skinLink);
-  const figure = h('div', { class: 'scene-figure', role: 'img', 'aria-label': mode === 'model' ? `${label}. Drag or use the arrow keys to turn it.` : label,
+  const skinLink = account?.id ? h('a', { class: 'scene-tag-edit', href: `#/skin?id=${encodeURIComponent(account.id)}`, 'aria-label': t('hero_stage.change_name_s_skin', { name: account.name }), title: t('hero_stage.change_skin') }, icon('pencil')) : null;
+  const tag = h('div', { class: 'scene-tag' }, h('span', { class: 'scene-tag-name' }, account?.name ?? t('common.player')), skinLink);
+  const figure = h('div', { class: 'scene-figure', role: 'img', 'aria-label': mode === 'model' ? t('hero_stage.label_drag_or_use_the_arrow', { label }) : label,
     tabindex: mode === 'model' ? '0' : null }, shadow, flatHost, glHost);
   const el = h('div', { class: 'scene-stage' }, figure, tag);
   let model = null;

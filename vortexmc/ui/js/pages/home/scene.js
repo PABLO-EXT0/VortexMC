@@ -17,6 +17,7 @@ import { launchSplit } from './launch.js';
 import { quickRow } from './quick.js';
 import { statusPanel } from './status_panel.js';
 import { prepareScene } from './scene_data.js';
+import { t as tr } from '../../i18n.js';
 
 const PICK_KEY = 'vx.hero.instance';
 const CYCLE_MS = 9000;
@@ -72,9 +73,9 @@ export function heroScene({ instances, prefs, data }) {
     launcher = launchSplit({ instances, current, onSound: sound, onPick: (i) => select(i) });
     status = statusPanel(current, { onSound: sound });
     info.replaceChildren(
-      h('div', { class: 't-eyebrow' }, played ? 'Continue playing' : 'Ready to play'),
+      h('div', { class: 't-eyebrow' }, played ? tr('home_scene.continue_playing') : tr('common.ready_to_play')),
       h('h2', { class: 'scene-title', id: 'scene-title' }, h('a', { class: 'scene-name', href: `#/instance?id=${encodeURIComponent(current.id)}` }, current.name)),
-      h('p', { class: 'scene-meta' }, `${instanceLabel(current)} · ${played ? `played ${formatWhen(current.last_played, { lower: true })} · ${formatPlaytime(current.playtime_s)}` : 'not played yet'}`),
+      h('p', { class: 'scene-meta' }, `${instanceLabel(current)} · ${played ? tr('home.played_recently', { when: formatWhen(current.last_played, { lower: true }), played: formatPlaytime(current.playtime_s) }) : tr('home_scene.not_played_yet')}`),
       h('div', { class: 'scene-actions' }, launcher.el, healthBadge(current)),
       status.el,
       quickRow(instances, { onPick: (i) => select(i), onSound: sound }));
@@ -108,7 +109,7 @@ export function heroScene({ instances, prefs, data }) {
   drawInfo();
   restartParticles();
   if (prefs.skin !== 'off') {
-    const account = store.get().accounts.accounts.find((a) => a.id === store.get().accounts.active) ?? { name: 'Player', id: '' };
+    const account = store.get().accounts.accounts.find((a) => a.id === store.get().accounts.active) ?? { name: tr('common.player'), id: '' };
     stage = mountStage({ account, accent: data.accent, mode: prefs.skin, scene: el });
     body.append(stage.el);
     stage.state.setActive(activity.active);

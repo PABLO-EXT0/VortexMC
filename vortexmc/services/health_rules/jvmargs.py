@@ -8,8 +8,8 @@ from ...core.security import risky_jvm_args
 from ..instances import split_args
 from .base import Ctx, finding
 
-GC = re.compile(r"^-XX:\+Use(G1|Z|Shenandoah|Parallel|Serial|ConcMarkSweep)GC$")
-SIZE = re.compile(r"^-Xm[sx](\d+)([kKmMgG]?)$")
+GC = re.compile(r"^-XX:\+Use(G1|Z|Shenandoah|Parallel|Serial|ConcMarkSweep)GC\Z")
+SIZE = re.compile(r"^-Xm[sx](\d+)([kKmMgG]?)\Z")
 UNIT = {"": 1 / (1024 * 1024), "k": 1 / 1024, "m": 1, "g": 1024}
 TAKES_VALUE = {"-cp", "-classpath", "--class-path", "--add-modules", "--add-opens", "--add-exports", "--add-reads",
                "--module-path", "-p", "--limit-modules", "--patch-module", "--upgrade-module-path"}

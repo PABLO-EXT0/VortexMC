@@ -1,0 +1,21 @@
+/* High contrast: white on black, every edge visible, no tints to read through. Text reaches 15:1 and more. */
+html[data-theme="high-contrast"] {
+  --bg: #000000;
+  --surface: #000000;
+  --surface-2: #0f0f0f;
+  --surface-hover: #242424;
+  --border: #ffffff;
+  --text: #ffffff;
+  --text-dim: #ededed;
+  --danger: #ffb3b3;
+  --success: #7dffc4;
+  --warning: #ffe27a;
+  --info: #b3dcff;
+  --on-danger: #000000;
+  --accent-text-mix: 25%;
+  --focus-ring: #ffe27a;
+  --focus-width: 3px;
+  --overlay: rgba(0, 0, 0, 0.85);
+  --shadow-k: 0;
+  color-scheme: dark;
+}

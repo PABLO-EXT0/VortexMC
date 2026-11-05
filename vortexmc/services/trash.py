@@ -303,7 +303,11 @@ class Trash:
             return
         for d in folders:
             meta = read_json(d / "meta.json")
-            if not (isinstance(meta, dict) and meta.get("id") == d.name) and time.time() - d.stat().st_mtime > 3600:
+            try:
+                orphan = not (isinstance(meta, dict) and meta.get("id") == d.name) and time.time() - d.stat().st_mtime > 3600
+            except OSError:
+                continue
+            if orphan:
                 shutil.rmtree(d, ignore_errors=True)
 
     def _changed(self) -> None:

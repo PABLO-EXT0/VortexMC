@@ -12,6 +12,8 @@ import time
 from pathlib import Path
 from typing import Any
 
+from ..core.sqlitefix import is_corrupt, set_aside
+
 log = logging.getLogger(__name__)
 
 KEEP_SECONDS = 30 * 24 * 3600
@@ -21,13 +23,30 @@ class ApiCache:
     def __init__(self, db: Path):
         self.db = Path(db)
         self._lock = threading.Lock()
-        self._run("CREATE TABLE IF NOT EXISTS api_cache (key TEXT PRIMARY KEY, body TEXT NOT NULL, fetched REAL NOT NULL)")
+        self._create()
         try:   # older databases have no ETag column
             if self._run("SELECT COUNT(*) FROM pragma_table_info('api_cache') WHERE name='etag'", fetch=True) == (0,):
                 self._run("ALTER TABLE api_cache ADD COLUMN etag TEXT")
         except Exception:
             log.warning("API cache could not add its ETag column", exc_info=True)
         self._run("DELETE FROM api_cache WHERE fetched < ?", (time.time() - KEEP_SECONDS,))
+
+    def _create(self) -> None:
+        try:
+            con = sqlite3.connect(self.db, timeout=5)
+            try:
+                con.execute("CREATE TABLE IF NOT EXISTS api_cache (key TEXT PRIMARY KEY, body TEXT NOT NULL, fetched REAL NOT NULL, etag TEXT)")
+                con.commit()
+            finally:
+                con.close()
+        except sqlite3.DatabaseError as e:
+            if is_corrupt(e):
+                set_aside(self.db)
+                self._create()
+            else:
+                log.warning("API cache unavailable: %s", e)
+        except OSError as e:
+            log.warning("API cache unavailable: %s", e)
 
     def _run(self, sql: str, args: tuple = (), fetch: bool = False):
         with self._lock:
@@ -43,6 +62,9 @@ class ApiCache:
                     con.close()
             except (sqlite3.Error, OSError) as e:
                 log.warning("API cache unavailable: %s", e)
+                if is_corrupt(e):
+                    set_aside(self.db)
+                    self._create()
                 return None
 
     def get(self, key: str, ttl: float) -> tuple[Any, bool] | None:

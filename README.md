@@ -1,14 +1,39 @@
 # VortexMC
 
-A modern, clean, fast Minecraft launcher. Python backend, plain HTML/CSS/JS interface (no build step, no heavy frameworks). First-class support planned for Horizon (Rust rewrite of Minecraft: Java Edition) alongside vanilla, Fabric, Quilt, Forge and NeoForge.
+A modern, fast, secure Minecraft launcher for Windows and Linux (macOS runs from source). Python backend, plain HTML/CSS/JS interface, no telemetry.
 
-Status: early development. Vanilla instances launch with an offline profile; see `docs/STATE.md` for what exists today.
+> VortexMC is an independent project. It is **not affiliated with, endorsed by or connected to Mojang AB, Microsoft or Minecraft**. "Minecraft" is a trademark of Mojang. VortexMC never bundles Minecraft files: game files are downloaded from Mojang's official servers, and you must own Minecraft and accept the [Minecraft EULA](https://www.minecraft.net/eula) to play.
 
-VortexMC is not affiliated with Mojang or Microsoft. It never bundles Minecraft files; everything is downloaded from Mojang's official manifests. You must own Minecraft and accept the Minecraft EULA to play.
+<!-- Replace these placeholders before the first public release -->
+| Home | Instance | Discover |
+|---|---|---|
+| ![Home](docs/screenshots/home.png) | ![Instance](docs/screenshots/instance.png) | ![Discover](docs/screenshots/discover.png) |
 
-## Run
+## Features
 
-Requires Python 3.11+.
+- **Instances**: any Minecraft version with Vanilla, Fabric, Quilt, Forge or NeoForge, per-instance Java, memory and arguments, playtime, clone, backups.
+- **Horizon**: first-class support for the Rust rewrite of Minecraft: Java Edition, with signed builds and resource preparation.
+- **Discover**: Modrinth and CurseForge search, one-click install with dependencies.
+- **Mod manager**: toggle, update all, version switch, undo, provenance badges.
+- **Modpacks**: `.mrpack` and CurseForge zips, with a review screen before anything is installed; update and export.
+- **Reliability**: pre-launch compatibility check, repair, crash analyzer, Safe mode, health badges.
+- **Fast mode**: curated performance mods, JVM presets, memory recommendation.
+- **Worlds and more**: backups, screenshots, servers, quick play, Discord Rich Presence (off by default), tray, verified self-update.
+- **Design**: dark, light, AMOLED, glass and high-contrast themes, immersive home, command palette (`Ctrl+K`), keyboard and screen-reader support, Lite mode.
+
+## Install
+
+Download the latest release from the project's GitHub Releases page.
+
+- **Windows**: `VortexMC-<version>-setup.exe`. It installs for your user only, with no administrator prompt.
+- **Linux**: `VortexMC-<version>-x86_64.AppImage`. Make it executable and run it. It needs WebKitGTK from your distribution (`gir1.2-webkit2-4.1` on Debian and Ubuntu).
+- **macOS**: run from source for now.
+
+Data lives in `%APPDATA%\VortexMC` (Windows), `~/Library/Application Support/VortexMC` (macOS) or `$XDG_DATA_HOME/vortexmc` (Linux). Change it in the first-run setup or Settings, or use `--home PATH` or `VORTEXMC_HOME`.
+
+## Run from source
+
+Requires Python 3.11.4 or newer.
 
 ```bash
 python -m venv .venv
@@ -17,57 +42,53 @@ pip install -r requirements.txt
 python -m vortexmc            # add --debug for the web inspector
 ```
 
-Linux needs a pywebview backend (GTK/WebKit or Qt, e.g. `pip install "pywebview[qt]"`); see the pywebview install docs.
+Linux needs a pywebview backend: GTK/WebKit (`python3-gi`, `gir1.2-webkit2-4.1`, and a venv made with `--system-site-packages`) or Qt (`pip install "pywebview[qt]"`).
 
-Data lives in `%APPDATA%\VortexMC` (Windows), `~/Library/Application Support/VortexMC` (macOS) or `$XDG_DATA_HOME/vortexmc` (Linux). Override with `VORTEXMC_HOME` or `--home PATH`.
+## Build
+
+```bash
+pip install -r requirements-build.txt
+python packaging/build.py
+```
+
+This produces `dist/VortexMC/`, a portable zip and, when Inno Setup 6 or `appimagetool` is installed, the installer or AppImage. The PyInstaller spec is `packaging/VortexMC.spec`. Releasing and signing: [packaging/README.md](packaging/README.md).
 
 ## Develop
 
 ```bash
 pip install -r requirements-dev.txt
 pytest
+ruff check vortexmc
+pip-audit -r requirements.txt
 ```
 
-UI-only preview without the backend (mock data): serve `vortexmc/ui` (`python -m http.server -d vortexmc/ui 8000`) and open `http://localhost:8000/?mock=1`.
+UI preview without the backend: `python -m http.server -d vortexmc/ui 8000`, then open `http://localhost:8000/?mock=1`. See [CONTRIBUTING.md](CONTRIBUTING.md).
 
 ## Credentials (optional, never committed)
 
-Some features need keys you register yourself. Copy `config.example.json` to `config.local.json` (or `.env.example` to `.env`) and fill in:
+Copy `.env.example` to `.env` (or `config.example.json` to `config.local.json`) and fill in what you need. Without a key the related feature shows a "not configured" state.
 
 | Key | Env var | Needed for |
-| --- | --- | --- |
-| `microsoft_client_id` | `VORTEX_MS_CLIENT_ID` | Microsoft sign-in (M4) |
-| `curseforge_api_key` | `VORTEX_CF_API_KEY` | CurseForge search/install (M6) |
-| `discord_client_id` | `VORTEX_DISCORD_CLIENT_ID` | Discord Rich Presence (M12, optional) |
+|---|---|---|
+| `curseforge_api_key` | `VORTEX_CF_API_KEY` | CurseForge results in Discover. Modrinth needs none |
+| `discord_client_id` | `VORTEX_DISCORD_CLIENT_ID` | Discord Rich Presence |
+| `microsoft_client_id` | `VORTEX_MS_CLIENT_ID` | Microsoft sign-in |
 
-Without them the related features show a "not configured" state.
+**CurseForge**: keys are issued to third-party apps after a review. Apply at https://support.curseforge.com/support/solutions/articles/9000208346, then set `VORTEX_CF_API_KEY="<key>"` (keep the quotes: keys contain `$`). VortexMC only downloads files CurseForge lets third-party apps download; others open on the CurseForge page.
 
-**CurseForge key** (needed for CurseForge results in Discover; Modrinth needs none): CurseForge issues keys to third-party apps after a short review. Apply at https://support.curseforge.com/support/solutions/articles/9000208346 (it links the application form and the 3rd Party API terms), then put the key in `.env` as `VORTEX_CF_API_KEY="<key>"` (keep the quotes: keys contain `$`) or in `config.local.json` as `curseforge_api_key`. Never commit it. VortexMC only downloads files CurseForge lets third-party apps download; others open on the CurseForge page.
+**Microsoft sign-in** is off by default: nothing asks for an account. To try it, set `VORTEX_MS_LOGIN=1` and register your own Azure app:
 
-## Everyday features
+1. In [Microsoft Entra > App registrations](https://entra.microsoft.com/#view/Microsoft_AAD_RegisteredApps/ApplicationsListBlade), choose **New registration**. Do not use Minecraft, Mojang, Microsoft or Xbox in the name. Account type: **Personal Microsoft accounts only**. No redirect URI.
+2. Under **Authentication**, set **Allow public client flows** to **Yes**. No client secret, no API permissions.
+3. Submit the client and tenant IDs at <https://aka.ms/mce-reviewappid>. Until Mojang approves the app, sign-in stops at the Minecraft step with a message saying so.
+4. Put the client ID in `VORTEX_MS_CLIENT_ID`.
 
-- **Command palette**: `Ctrl+K` (or the search button in the top bar) finds pages, instances and actions. `?` lists the shortcuts.
-- **Window**: Settings > Launcher can minimize while the game runs, add a tray icon (Windows) and keep running in it when closed.
-- **Discord Rich Presence**: off by default; shows "Playing Minecraft" (or the instance and version) only while a game runs, and only talks to the Discord app on your computer.
-- **Updates**: the launcher checks its GitHub release page about every 6 hours (switch off in Settings > Updates) and installs only updates signed by the maintainer's key. Building and releasing: `packaging/README.md`.
+Sign-ins are kept in the system keychain, or in a private `tokens.json` in the data folder when there is none.
+
+## Security
+
+Everything that arrives from outside is treated as untrusted: downloads are HTTPS-only from a short list of sites and hash-checked before use, archives are checked before unpacking, updates must carry the maintainer's Ed25519 signature, and logs and exports are redacted. There is no telemetry. Details: [docs/SECURITY.md](docs/SECURITY.md). To report a vulnerability: [SECURITY.md](SECURITY.md).
 
 ## License
 
-MIT, see `LICENSE`.
-
-## Microsoft sign-in
-
-Off until M13: nothing asks for an account, and Horizon works without one. To try it early, set `VORTEX_MS_LOGIN=1` (environment or `.env`) or `"microsoft_login_enabled": true` in `config.local.json`.
-
-VortexMC needs your own Azure app. The client ID is not a secret, but it is never committed.
-
-1. In [Microsoft Entra > App registrations](https://entra.microsoft.com/#view/Microsoft_AAD_RegisteredApps/ApplicationsListBlade), choose **New registration**.
-   Do not use Minecraft, Mojang, Microsoft or Xbox in the name. Account type: **Personal Microsoft accounts only**. No redirect URI.
-2. Under **Authentication**, set **Allow public client flows** to **Yes**, then save. No client secret and no API permissions: VortexMC asks for `XboxLive.signin offline_access` at sign-in.
-3. Submit the Application (client) ID and Directory (tenant) ID at <https://aka.ms/mce-reviewappid>. Mojang reviews weekly. Until it approves the app, sign-in stops at the Minecraft step with a message saying so.
-4. Put the client ID in `VORTEX_MS_CLIENT_ID` (environment or `.env`) or `microsoft_client_id` in `config.local.json`.
-
-Sign-ins are kept in the system keychain (`keyring`), or in a private `tokens.json` in the data folder when there is none. Horizon needs one of these accounts to own Minecraft: Java Edition, as its Launch API asks.
-
-## Third-party assets
-Inter (SIL OFL 1.1) and Lucide icons (ISC) are bundled in `vortexmc/ui/assets/`; their licenses are in `THIRD_PARTY_LICENSES/`.
+MIT, see [LICENSE](LICENSE). Third-party notices: [THIRD_PARTY_LICENSES](THIRD_PARTY_LICENSES/README.md).

@@ -3,7 +3,7 @@
     python packaging/build.py                 build everything this machine can
     python packaging/build.py --app-only      just the PyInstaller app folder
 
-Needs: pip install pyinstaller. Windows installer needs Inno Setup 6 (ISCC.exe); AppImage needs appimagetool on PATH.
+Needs: pip install -r requirements-build.txt. Windows installer needs Inno Setup 6 (ISCC.exe); AppImage needs appimagetool on PATH.
 Nothing here signs or uploads anything: see packaging/README.md for the release steps (make_update.py signs).
 """
 from __future__ import annotations
@@ -20,7 +20,6 @@ sys.path.insert(0, str(ROOT))
 from vortexmc import __version__  # noqa: E402
 
 DIST, WORK = ROOT / "dist", ROOT / "build"
-ICON = ROOT / "vortexmc" / "ui" / "assets" / "vortexmc.ico"
 
 
 def run(cmd: list[str], **kw) -> None:
@@ -29,16 +28,8 @@ def run(cmd: list[str], **kw) -> None:
 
 
 def pyinstaller() -> Path:
-    sep = os.pathsep
-    cmd = [sys.executable, "-m", "PyInstaller", "--noconfirm", "--clean", "--name", "VortexMC", "--windowed",
-           "--distpath", DIST, "--workpath", WORK / "pyinstaller", "--specpath", WORK,
-           "--add-data", f"{ROOT / 'vortexmc' / 'ui'}{sep}vortexmc/ui",
-           "--add-data", f"{ROOT / 'THIRD_PARTY_LICENSES'}{sep}THIRD_PARTY_LICENSES",
-           "--collect-submodules", "webview", "--collect-submodules", "keyring.backends",
-           "--hidden-import", "cryptography.hazmat.primitives.asymmetric.ed25519"]
-    if sys.platform == "win32":
-        cmd += ["--icon", ICON]
-    run([*cmd, ROOT / "packaging" / "entry.py"])
+    run([sys.executable, "-m", "PyInstaller", "--noconfirm", "--clean", "--distpath", DIST, "--workpath", WORK / "pyinstaller",
+         ROOT / "packaging" / "VortexMC.spec"])
     return DIST / "VortexMC"
 
 
@@ -54,7 +45,9 @@ def windows_installer() -> Path | None:
     if not iscc:
         print("Inno Setup 6 (ISCC.exe) not found: skipping the installer. Install it from jrsoftware.org.")
         return None
-    run([iscc, f"/DAppVersion={__version__}", f"/DRoot={ROOT}", ROOT / "packaging" / "windows" / "vortexmc.iss"])
+    sign = os.environ.get("VORTEX_SIGN_COMMAND", "")     # e.g. signtool sign /tr http://timestamp.digicert.com /td sha256 /fd sha256 /a $f
+    flags = ["/DSign", f"/Ssigntool={sign}"] if sign else []
+    run([iscc, *flags, f"/DAppVersion={__version__}", f"/DRoot={ROOT}", ROOT / "packaging" / "windows" / "vortexmc.iss"])
     return DIST / f"VortexMC-{__version__}-setup.exe"
 
 

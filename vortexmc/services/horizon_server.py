@@ -9,11 +9,12 @@ import re
 import subprocess
 from pathlib import Path
 
+from ..core.proc import child_env
 from ..core.errors import ValidationError, VortexError
 from .gameproc import spawn_flags
 from .horizon import Horizon, HorizonSetup
 
-WORLD = re.compile(r"^[A-Za-z0-9 _-]{1,48}$")
+WORLD = re.compile(r"^[A-Za-z0-9 _-]{1,48}\Z")
 QUICK = 30
 START = 330  # `start` waits for the game; upstream's own update timeout is 300 s
 
@@ -35,7 +36,7 @@ class HorizonServer:
         try:
             return subprocess.run([str(program), "--dir", str(self.folder), *args], capture_output=True,
                                   encoding="utf-8", errors="replace", stdin=subprocess.DEVNULL,
-                                  timeout=timeout, **spawn_flags())
+                                  timeout=timeout, env=child_env(), **spawn_flags())
         except subprocess.TimeoutExpired as e:
             raise VortexError(f"horizon-server {args[0]} did not finish in time") from e
         except OSError as e:

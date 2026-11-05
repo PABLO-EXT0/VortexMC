@@ -3,11 +3,17 @@ import { api, on } from '../../api.js';
 import { h } from '../../components/dom.js';
 import { select, toggle } from '../../components/controls.js';
 import { toast } from '../../components/toast.js';
+import { banner, button } from '../../components/ui.js';
+import { startSafeMode } from '../../components/safemode.js';
+import { store } from '../../store.js';
+import { virtualList } from '../../components/vlist.js';
+import { t } from '../../i18n.js';
 
 const KEEP = 5000;
-const SHOW = 1500;
+const LINE_PX = 20;
+const SEARCH_MS = 150;
 const RANK = { TRACE: 0, DEBUG: 0, INFO: 1, WARN: 2, ERROR: 3, FATAL: 3 };
-const LEVELS = [['1', 'All'], ['2', 'Warnings and errors'], ['3', 'Errors']];
+const LEVELS = [['1', t('instance_console.all')], ['2', t('instance_console.warnings_and_errors')], ['3', t('instance_console.errors')]];
 
 export function consoleCard(instance) {
   let lines = [];
@@ -17,43 +23,49 @@ export function consoleCard(instance) {
   let follow = true;
   let offConsole = null;
 
-  const out = h('div', { class: 'console', role: 'log', tabindex: 0, 'aria-label': 'Game console' });
+  let searchTimer = null;
+  const out = h('div', { class: 'console', role: 'log', 'aria-live': 'off', tabindex: 0, 'aria-label': t('instance_console.game_console') });
+  const list = virtualList({ className: 'console-lines', estimate: LINE_PX, scroller: out, key: (l) => l.seq,
+    render: (l) => h('div', { class: `console-line lv-${String(l.level).toLowerCase()}` }, l.text) });
   const passes = (l) => (RANK[l.level] ?? 1) >= minRank && (!needle || l.text.toLowerCase().includes(needle));
-  const row = (l) => h('div', { class: `console-line lv-${String(l.level).toLowerCase()}` }, l.text);
-  const empty = () => h('p', { class: 'dim console-empty' }, lines.length ? 'No lines match.' : 'Console output appears here when the game starts.');
-  const scroll = () => { if (follow) out.scrollTop = out.scrollHeight; };
+  const empty = () => h('p', { class: 'dim console-empty' }, lines.length ? t('instance_console.no_lines_match') : t('instance_console.console_output_appears_here_when_the'));
+  const scroll = () => { if (follow) requestAnimationFrame(() => list.scrollToEnd()); };
 
   const redraw = () => {
-    const rows = lines.filter(passes).slice(-SHOW).map(row);
-    if (rows.length) out.replaceChildren(...rows); else out.replaceChildren(empty());
+    const rows = lines.filter(passes);
+    if (rows.length) { if (list.el.parentNode !== out) out.replaceChildren(list.el); list.setItems(rows); list.attach(); } else out.replaceChildren(empty());
     scroll();
   };
   const add = (batch) => {
     const fresh = batch.filter((l) => l.seq > last || l.seq === 1);
     if (!fresh.length) return;
-    if (fresh[0].seq === 1) { lines = []; out.replaceChildren(); }
+    if (fresh[0].seq === 1) lines = [];
     last = fresh.at(-1).seq;
     lines = lines.concat(fresh).slice(-KEEP);
-    const shown = fresh.filter(passes);
-    if (!shown.length) { if (!out.querySelector('.console-line')) redraw(); return; }
-    out.querySelector('.console-empty')?.remove();
-    out.append(...shown.map(row));
-    while (out.childElementCount > SHOW) out.firstChild.remove();
-    scroll();
+    redraw();
   };
 
-  const search = h('input', { class: 'input', type: 'search', placeholder: 'Search', 'aria-label': 'Search the console',
-    oninput: (e) => { needle = e.target.value.toLowerCase(); redraw(); } });
+  const search = h('input', { class: 'input', type: 'search', placeholder: t('instance_console.search'), 'aria-label': t('instance_console.search_the_console'),
+    oninput: (e) => { needle = e.target.value.toLowerCase(); clearTimeout(searchTimer); searchTimer = setTimeout(redraw, SEARCH_MS); } });
   const exportLog = async () => {
-    try { toast.success(`Saved to ${await api.export_console(instance.id)}`); } catch (e) { toast.error(e.message); }
+    try { toast.success(t('instance_console.saved_to_value1', { value1: await api.export_console(instance.id) })); } catch (e) { toast.error(e.message); }
   };
+  // After a crash the quickest way to tell whether a mod is to blame is to start without them.
+  const crashed = h('div', { hidden: true });
+  const drawCrash = () => {
+    const bad = instance.type !== 'horizon' && store.get().games[instance.id]?.state === 'crashed';
+    crashed.hidden = !bad;
+    crashed.replaceChildren(...(bad ? [banner({ kind: 'warning', title: t('instance_console.the_game_crashed'), body: t('instance_console.start_in_safe_mode_to_see'),
+      actions: [button({ label: t('common.start_in_safe_mode'), icon: 'shield-check', size: 'sm', onclick: () => startSafeMode(instance) })] })] : []));
+  };
+  const unwatch = store.select((s) => s.games[instance.id]?.state, () => { if (el.isConnected) drawCrash(); });
   const el = h('section', { class: 'card' },
-    h('div', { class: 'row between' }, h('h2', { class: 'section-title' }, 'Console'),
+    h('div', { class: 'row between' }, h('h2', { class: 'section-title' }, t('instance_console.console')),
       h('div', { class: 'row' }, search,
-        select({ name: 'level', label: 'Log level', options: LEVELS, value: '1', onChange: (v) => { minRank = Number(v); redraw(); } }),
-        h('label', { class: 'row console-follow' }, toggle({ name: 'follow', label: 'Follow new lines', checked: true, onChange: (v) => { follow = v; scroll(); } }), h('span', { class: 'dim' }, 'Follow')),
-        h('button', { class: 'btn btn-sm', type: 'button', onclick: exportLog }, 'Export'))),
-    out);
+        select({ name: 'level', label: t('instance_console.log_level'), options: LEVELS, value: '1', onChange: (v) => { minRank = Number(v); redraw(); } }),
+        h('label', { class: 'row console-follow' }, toggle({ name: 'follow', label: t('instance_console.follow_new_lines'), checked: true, onChange: (v) => { follow = v; scroll(); } }), h('span', { class: 'dim' }, t('instance_console.follow'))),
+        h('button', { class: 'btn btn-sm', type: 'button', onclick: exportLog }, t('common.export')))),
+    crashed, out);
 
   return {
     el,
@@ -61,7 +73,8 @@ export function consoleCard(instance) {
       offConsole = on('console', (e) => { if (e.instance_id === instance.id) add(e.lines); });
       try { add(await api.get_console(instance.id, 0)); } catch (e) { toast.error(e.message); }
       redraw();
+      drawCrash();
     },
-    stop: () => offConsole?.(),
+    stop: () => { offConsole?.(); unwatch(); clearTimeout(searchTimer); list.stop(); },
   };
 }

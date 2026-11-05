@@ -2,8 +2,9 @@
 from __future__ import annotations
 
 from .api_util import bridge, require_dict, require_int, require_str
-from .core.errors import ValidationError
+from .core.errors import ConfirmRequired, ValidationError
 from .core.osutil import open_url
+from .core.security import external_host
 from .services.content_types import SLUG, SOURCES, SORTS, check_kind, page_host_ok
 from .services.game import GameServices
 from .services.loader_meta import LOADERS, SAFE as SAFE_ID
@@ -97,10 +98,15 @@ class ContentApi:
         return self._game.content.store.worlds(instance_id)
 
     @bridge
-    def open_content_page(self, url):
-        """Open a project page in the player's browser (Modrinth and CurseForge pages only)."""
+    def open_content_page(self, url, confirmed=False):
+        """Open a page in the player's browser. Modrinth and CurseForge pages open at once; any other https address
+        needs confirmed=true (error code confirm_required, details.host) and is only ever opened in the browser."""
         url = require_str(url, "url", max_len=500)
         if not page_host_ok(url):
-            raise ValidationError("Only Modrinth and CurseForge pages can be opened from here")
+            host = external_host(url)
+            if confirmed is not True:
+                raise ConfirmRequired(f"This opens {host} in your browser, a site VortexMC does not know.", details={"host": host})
         open_url(url)
+        if not page_host_ok(url):
+            self._game.audit.record("open_external_url", host=host)
         return True

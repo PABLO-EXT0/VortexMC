@@ -25,6 +25,7 @@ from .api_media import MediaApi
 from .api_mods import ModsApi
 from .api_modpacks import ModpacksApi
 from .api_perf import PerfApi
+from .api_security import SecurityApi
 from .api_worlds import WorldsApi
 from .api_util import bridge, require_dict, require_int, require_str
 from .core.config import microsoft_login_enabled
@@ -33,7 +34,9 @@ from .core.errors import ValidationError
 from .core.osutil import open_path
 from .core.tasks import Task
 from .services.app_services import AppServices
+from .services.diagnostics import Diagnostics
 from .services.game import GameServices
+from .services.security_center import SecurityCenter
 
 log = logging.getLogger("vortexmc.ui")
 
@@ -48,11 +51,13 @@ def _demo_task(seconds: int):
     return run
 
 
-class Api(AppApi, AppearanceApi, AccountsApi, GameApi, HorizonApi, LoaderApi, ContentApi, ModsApi, ModpacksApi, HealthApi, PerfApi, WorldsApi, MediaApi, HomeApi, FeelApi):
+class Api(AppApi, AppearanceApi, AccountsApi, GameApi, HorizonApi, LoaderApi, ContentApi, ModsApi, ModpacksApi, HealthApi, PerfApi, WorldsApi, MediaApi, HomeApi, FeelApi, SecurityApi):
     def __init__(self, ctx: AppContext):
         self._ctx = ctx
         self._game = GameServices(ctx)
         self._app = AppServices(ctx, self._game)
+        self._security = SecurityCenter(ctx, self._game.audit, self._game.sessions)
+        self._diagnostics = Diagnostics(ctx, self._game, self._game.audit)
 
     @bridge
     def app_info(self):
@@ -106,5 +111,5 @@ class Api(AppApi, AppearanceApi, AccountsApi, GameApi, HorizonApi, LoaderApi, Co
     @bridge
     def report_ui_error(self, message, stack=""):
         log.error("UI error: %s\n%s", require_str(message, "message", max_len=2000),
-                  stack if isinstance(stack, str) else "")
+                  stack[:8000] if isinstance(stack, str) else "")
         return True

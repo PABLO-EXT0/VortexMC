@@ -29,7 +29,7 @@ from .update_manifest import MAX_ASSET_BYTES, MAX_MANIFEST, UpdateError, is_newe
 log = logging.getLogger(__name__)
 
 AUTO_INTERVAL = 6 * 3600
-_REPO = re.compile(r"^[A-Za-z0-9_.-]{1,39}/[A-Za-z0-9_.-]{1,100}$")
+_REPO = re.compile(r"^[A-Za-z0-9_.-]{1,39}/[A-Za-z0-9_.-]{1,100}\Z")
 
 
 def release_identity(environ=None) -> tuple[str, str]:
@@ -70,7 +70,7 @@ class Updater:
         if self._last is None:
             try:
                 self._last = json.loads(self._state_file.read_text(encoding="utf-8"))
-            except (OSError, ValueError):
+            except (OSError, ValueError):   # a damaged state file only means the next check runs sooner
                 self._last = None
         last = self._last if isinstance(self._last, dict) else None
         if last and last.get("state") == "available" and not is_newer(str(last.get("latest")), self.version):
@@ -101,7 +101,8 @@ class Updater:
             return self.status()
         if not force:
             last = self.status()
-            if last.get("checked_at") and self._now() - last["checked_at"] < AUTO_INTERVAL:
+            when = last.get("checked_at")
+            if isinstance(when, (int, float)) and 0 <= self._now() - when < AUTO_INTERVAL:   # the file is not trusted to be sane
                 return last
         checked = self._now()
         try:

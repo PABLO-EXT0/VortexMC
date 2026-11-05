@@ -275,7 +275,7 @@ def test_windows_installer_runs_with_an_argument_list(tmp_path, monkeypatch):
     monkeypatch.setattr(update_apply.subprocess, "Popen", lambda cmd, **kw: calls.append((cmd, kw)))
     assert update_apply.apply("installer", tmp_path / "setup.exe") == {"result": "installer_started"}
     cmd, kw = calls[0]
-    assert cmd == [str(tmp_path / "setup.exe"), "/SILENT", "/NORESTART"] and "shell" not in kw
+    assert cmd == [str(tmp_path / "setup.exe"), *update_apply.INSTALLER_ARGS] and "shell" not in kw
 
 
 def test_stale_staging_folders_are_cleaned(tmp_path):

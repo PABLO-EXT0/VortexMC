@@ -15,12 +15,13 @@ from .core.config import DEFAULTS
 from .core.context import AppContext
 from .core.paths import ui_dir
 from .core.uiserver import UIServer
+from .services.window_state import WindowState, placement
 
 log = logging.getLogger("vortexmc")
 
 # Window background before the page paints (avoids a white flash). Keep in sync with theme CSS.
 WINDOW_BG = {"dark": "#0e1016", "light": "#f5f6fa", "amoled": "#000000",
-             "glass-dark": "#0a0d15", "glass-light": "#e8ecf6"}
+             "glass-dark": "#0a0d15", "glass-light": "#e8ecf6", "high-contrast": "#000000"}
 MIN_SIZE = (900, 600)
 
 
@@ -54,6 +55,16 @@ def push_event(window, name: str, data) -> None:
         log.debug("Dropped event %s: %s", name, e)
 
 
+def _screens(webview) -> list:
+    """Connected screens; none (the OS decides) if the backend cannot say."""
+    try:
+        found = webview.screens
+        return list(found() if callable(found) else found)
+    except Exception as e:
+        log.debug("No screen list: %s", e)
+        return []
+
+
 def parse_args(argv: list[str] | None) -> argparse.Namespace:
     p = argparse.ArgumentParser(prog="vortexmc", description=f"{APP_NAME} {__version__}")
     p.add_argument("--debug", action="store_true", help="enable the webview inspector")
@@ -81,7 +92,12 @@ def main(argv: list[str] | None = None) -> int:
         print("pywebview is not installed. Run: pip install -r requirements.txt", file=sys.stderr)
         return 1
 
-    api = Api(ctx)
+    try:
+        api = Api(ctx)
+    except Exception as e:     # the log is the only place a windowed build can say why
+        log.exception("Could not start the launcher services")
+        print(f"{APP_NAME} could not start: {e}", file=sys.stderr)
+        return 1
     server = UIServer(ui_dir(), media_dir=ctx.paths.backgrounds_dir, shots=api._game.screenshots.served)
     base = server.start()
     api._shots_token = server.token
@@ -89,13 +105,17 @@ def main(argv: list[str] | None = None) -> int:
     plain_start = not (args.no_splash or args.link)
     window = webview.create_window(
         APP_NAME, f"{base}/index.html?{boot_query(cfg['ui'], plain_start)}", js_api=api,
-        width=cfg["window"]["width"], height=cfg["window"]["height"], min_size=MIN_SIZE,
-        background_color=window_bg(cfg["ui"]))
+        min_size=MIN_SIZE, background_color=window_bg(cfg["ui"]), **placement(cfg["window"], _screens(webview), MIN_SIZE))
+    WindowState(ctx.config).attach(window)
     api._window = window   # for the system file dialog (picking a modpack)
     api._app.start(window)
     unsubscribe = ctx.bus.subscribe(lambda name, data: push_event(window, name, data))
     try:
         webview.start(debug=args.debug)
+    except Exception as e:    # no usable GUI backend, most often on a minimal Linux desktop
+        log.exception("The window could not open")
+        print(f"{APP_NAME} could not open its window: {e}", file=sys.stderr)
+        return 1
     finally:
         unsubscribe()
         api._app.stop()

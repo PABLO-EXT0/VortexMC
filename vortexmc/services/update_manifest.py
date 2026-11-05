@@ -17,9 +17,9 @@ FORMAT = "vortexmc-update"
 PLATFORMS = {"windows-x64": ("installer", ".exe"), "linux-x64": ("appimage", ".appimage")}
 MAX_MANIFEST = 64 * 1024
 MAX_ASSET_BYTES = 600 * 1024 ** 2
-_VERSION = re.compile(r"^(\d{1,4})\.(\d{1,4})\.(\d{1,4})(?:-([0-9A-Za-z.]{1,32}))?$")
-_NAME = re.compile(r"^[A-Za-z0-9][A-Za-z0-9._-]{0,100}$")
-_SHA256 = re.compile(r"^[0-9a-f]{64}$")
+_VERSION = re.compile(r"^(\d{1,4})\.(\d{1,4})\.(\d{1,4})(?:-([0-9A-Za-z.]{1,32}))?\Z")
+_NAME = re.compile(r"^[A-Za-z0-9][A-Za-z0-9._-]{0,100}\Z")
+_SHA256 = re.compile(r"^[0-9a-f]{64}\Z")
 
 
 class UpdateError(VortexError):

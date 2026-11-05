@@ -70,7 +70,7 @@ def base():
 
 
 def page(browser, base, query="", width=1100):
-    pg = browser.new_page(viewport={"width": width, "height": 800})
+    pg = browser.new_page(bypass_csp=True, viewport={"width": width, "height": 800})
     pg.problems = []
     pg.on("console", lambda m: pg.problems.append(m.text) if m.type == "error" else None)
     pg.on("pageerror", lambda e: pg.problems.append(str(e)))
@@ -117,7 +117,10 @@ def test_palette_lists_instances_and_actions_and_runs_them(browser, base):
     assert "Play Fish Base" in labels and "Open Fish Base" in labels
     pg.locator(".palette-item", has_text="Open Fish Base").click()
     pg.wait_for_function("location.hash.startsWith('#/instance?id=')")
-    pg.keyboard.press("Control+k"); pg.keyboard.type("light theme"); pg.keyboard.press("Enter")
+    pg.wait_for_selector("dialog.palette", state="detached")
+    pg.keyboard.press("Control+k")
+    pg.wait_for_selector(".palette-item")
+    pg.keyboard.type("light theme"); pg.keyboard.press("Enter")
     pg.wait_for_function("document.documentElement.dataset.theme === 'light'")
     assert pg.problems == []
 

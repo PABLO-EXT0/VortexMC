@@ -23,11 +23,11 @@ KEEP = 20
 GOOD_RUN_SECONDS = 60          # a run this long that ends cleanly clears the crash streak
 MAX_REPORT = 512 * 1024
 MODID = r"[A-Za-z0-9_.\-]{1,100}"
-SUSPECT = re.compile(rf"^\s*(?P<name>[^\n(]{{1,80}}?) \((?P<id>{MODID})\)(?:, Version: [^\n]{{0,60}})?\s*$")
+SUSPECT = re.compile(rf"^\s*(?P<name>[^\n(]{{1,80}}?) \((?P<id>{MODID})\)(?:, Version: [^\n]{{0,60}})?\s*\Z")
 QUOTED = re.compile(rf"Mod '[^']{{1,80}}' \((?P<id>{MODID})\)")
 MIXIN = re.compile(rf"(?:for mod|from mod) (?P<id>{MODID})\b")
 CLASS_VERSION = re.compile(r"class file version (\d+)\.")
-EXCEPTION = re.compile(r"^(?:Caused by: )?((?:[a-zA-Z_$][\w$]*\.)+[A-Z][\w$]*(?:Error|Exception))(?::\s*(.{0,200}))?$")
+EXCEPTION = re.compile(r"^(?:Caused by: )?((?:[a-zA-Z_$][\w$]*\.)+[A-Z][\w$]*(?:Error|Exception))(?::\s*(.{0,200}))?\Z")
 HOME = re.compile(r"(?:[A-Za-z]:\\Users\\|/home/|/Users/)[^\\/\s]+")
 NUMBERS = re.compile(r"0x[0-9a-fA-F]+|\d+")
 

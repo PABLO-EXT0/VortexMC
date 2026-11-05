@@ -25,12 +25,14 @@ from pathlib import Path
 from ..core.errors import FileSystemError, ValidationError, VortexError
 from ..core.fsutil import read_json, write_bytes, write_json
 from ..core.paths import Paths
+from ..core.proc import child_env
+from ..core.security import safe_extract
 from ..core.tasks import SubTask, Task
 from .downloader import Downloader, Item, is_valid
 from .gameproc import spawn_flags
 from .horizon_prepare import run_preparer
 from .horizon_release import RELEASE_URL, Release, asset_name, read_release
-from .java import JavaManager, host_arch, safe_extract
+from .java import JavaManager, host_arch
 from .mojang import Mojang
 from .net import fetch_bytes, fetch_json
 
@@ -38,7 +40,7 @@ log = logging.getLogger(__name__)
 
 EXE = ".exe" if sys.platform == "win32" else ""
 API_LINE = "0.1."
-BUILD_ID = re.compile(r"^[A-Za-z0-9._-]{1,64}$")
+BUILD_ID = re.compile(r"^[A-Za-z0-9._-]{1,64}\Z")
 BUILD_FILE = "vortexmc-build.json"
 RESOURCES_MARK = "horizon-resources.json"
 PROGRAMS = ("horizon-client", "horizon-prepare", "horizon-server", "horizon-ctl")
@@ -137,7 +139,7 @@ class Horizon:
         """The Launch API handshake. Runs nothing else, so it is safe on a fresh build."""
         try:
             res = subprocess.run([str(program), "--launch-api"], cwd=program.parent, capture_output=True,
-                                 stdin=subprocess.DEVNULL, timeout=CHECK_TIMEOUT, **spawn_flags())
+                                 stdin=subprocess.DEVNULL, timeout=CHECK_TIMEOUT, env=child_env(), **spawn_flags())
             reply = json.loads(res.stdout)
         except (OSError, subprocess.TimeoutExpired, ValueError) as e:
             raise VortexError(f"{program.name} does not run on this computer: {e}") from e
@@ -277,7 +279,7 @@ class Horizon:
             res = subprocess.run(
                 [str(self.program(build["id"], "horizon-prepare")), "--check", "--output", str(self.prepared_dir(build["id"]))],
                 cwd=self.build_dir(build["id"]), capture_output=True, stdin=subprocess.DEVNULL,
-                timeout=CHECK_TIMEOUT, **spawn_flags())
+                timeout=CHECK_TIMEOUT, env=child_env(), **spawn_flags())
         except (OSError, subprocess.TimeoutExpired) as e:
             raise VortexError(f"Could not check Horizon's resources: {e}") from e
         if res.returncode == 0:

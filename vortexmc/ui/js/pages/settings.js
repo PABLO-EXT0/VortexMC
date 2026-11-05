@@ -13,6 +13,7 @@ import { launcherSection } from './settings/launcher.js';
 import { updatesSection } from './settings/updates.js';
 import { trashSection } from './settings/storage.js';
 import { setupSection } from './settings/setup.js';
+import { t } from '../i18n.js';
 
 const fail = (e) => toast.error(e.message || String(e));
 
@@ -33,53 +34,58 @@ function live(title, render) {
 }
 
 function appearance() {
-  const parts = [live('Theme', renderTheme), live('Layout', renderLayout), live('Background', renderBackground), live('Home and startup', renderHome)];
+  const parts = [live(t('settings.theme'), renderTheme), live(t('settings.layout'), renderLayout), live(t('settings.background'), renderBackground), live(t('settings.home_and_startup'), renderHome)];
   const reset = async () => {
     try {
       adopt(await api.reset_appearance());
       parts.forEach((p) => p.redraw());
-      toast.success('Appearance reset');
+      toast.success(t('settings.appearance_reset'));
     } catch (e) { fail(e); }
   };
   return [...parts.map((p) => p.el),
-    h('div', { class: 'row' }, h('button', { class: 'btn', type: 'button', onclick: reset }, 'Reset appearance'))];
+    h('div', { class: 'row' }, h('button', { class: 'btn', type: 'button', onclick: reset }, t('settings.reset_appearance')))];
 }
 
 async function data() {
   const paths = await api.get_paths();
   const rows = ['data', 'logs', 'instances', 'themes'].map((key) => h('div', { class: 'row between' },
     h('div', {}, h('div', { class: 'dim' }, key), h('code', {}, paths[key])),
-    h('button', { class: 'btn btn-sm', onclick: () => api.open_folder(key).catch(fail) }, 'Open')));
-  return section('Data', ...rows);
+    h('button', { class: 'btn btn-sm', onclick: () => api.open_folder(key).catch(fail) }, t('common.open'))));
+  return section(t('settings.data'), ...rows);
 }
 
 function diagnostics() {
   const log = h('pre', { class: 'log', hidden: true });
   const showLog = async () => {
     try {
-      log.textContent = (await api.get_log_tail(200)).join('\n') || '(empty)';
+      log.textContent = (await api.get_log_tail(200)).join('\n') || t('settings.empty');
       log.hidden = false;
       log.scrollTop = log.scrollHeight;
     } catch (e) { fail(e); }
   };
-  return section('Diagnostics',
+  return section(t('settings.diagnostics'),
     h('div', { class: 'row' },
-      h('button', { class: 'btn', onclick: showLog }, 'Show log'),
-      h('button', { class: 'btn', onclick: () => api.start_demo_task(5).catch(fail) }, 'Run 5s demo task')),
+      h('button', { class: 'btn', onclick: showLog }, t('settings.show_log')),
+      h('button', { class: 'btn', onclick: () => api.start_demo_task(5).catch(fail) }, t('settings.run_5s_demo_task'))),
     log);
+}
+
+function securityLink() {
+  return section(t('common.security_privacy'), h('p', { class: 'dim' }, t('settings.see_which_protections_are_active_what')),
+    h('div', { class: 'row' }, h('a', { class: 'btn', href: '#/security' }, icon('shield-check'), t('settings.open_security_privacy'))));
 }
 
 function about() {
   const { info } = store.get();
-  return section('About', h('dl', { class: 'kv' },
-    h('dt', {}, 'Version'), h('dd', {}, info.version),
-    h('dt', {}, 'Platform'), h('dd', {}, info.platform),
-    h('dt', {}, 'Python'), h('dd', {}, info.python)),
-    h('div', { class: 'row' }, h('a', { class: 'btn btn-sm', href: '#/design' }, icon('palette'), 'Design gallery')));
+  return section(t('settings.about'), h('dl', { class: 'kv' },
+    h('dt', {}, t('common.version')), h('dd', {}, info.version),
+    h('dt', {}, t('settings.platform')), h('dd', {}, info.platform),
+    h('dt', {}, t('settings.python')), h('dd', {}, info.python)),
+    h('div', { class: 'row' }, h('a', { class: 'btn btn-sm', href: '#/design' }, icon('palette'), t('settings.design_gallery'))));
 }
 
 export default async function mount(host, { query = {} } = {}) {
-  host.append(...appearance(), launcherSection(), javaSection(), downloadsSection(), trashSection(), setupSection(), await data(), updatesSection(), diagnostics(), about());
+  host.append(...appearance(), launcherSection(), javaSection(), downloadsSection(), trashSection(), setupSection(), securityLink(), await data(), updatesSection(), diagnostics(), about());
   // Links from a notification or the Home page ("#/settings?focus=updates") land on that section.
   if (query.focus) setTimeout(() => document.getElementById(query.focus)?.scrollIntoView({ block: 'start' }), 450);
 }

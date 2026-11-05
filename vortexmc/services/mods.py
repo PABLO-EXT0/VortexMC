@@ -23,7 +23,7 @@ from .trash import Trash
 log = logging.getLogger(__name__)
 MAX_FILES = 3000
 TRASH_PREFIX = "trash-"
-PATH = re.compile(r"^mods/[^/\\:]{1,190}\.jar$")
+PATH = re.compile(r"^mods/[^/\\:]{1,190}\.jar\Z")
 
 
 class Mods:
@@ -32,6 +32,7 @@ class Mods:
         self.instances, self.store, self.snaps, self.is_active, self.trash = instances, store, snaps, is_active, trash
         trash.restorers["mod"] = self._restored
         self.problems: Callable[[str], dict[str, list[dict]]] | None = None   # set by GameServices: health findings per mod
+        self.provenance = None   # set by GameServices: Provenance, for "hash verified" / "modified since install" marks
         self._meta: dict[tuple, dict] = {}  # (path, size, mtime) -> read_mod result, so a re-open is instant
 
     # --- reading ---
@@ -78,10 +79,17 @@ class Mods:
                 found = self.problems(instance_id)
             except Exception:   # the list must open even if the checker cannot run
                 log.exception("Health check failed while listing mods")
+        marks: dict[str, dict] = {}
+        if self.provenance is not None:
+            try:
+                marks = self.provenance.states(instance_id, [m["path"] for m in mods])
+            except Exception:   # marks are a convenience: the list must open without them
+                log.exception("Could not read where the mods came from")
         rows = [{"path": m["path"], "file": m["file"], "enabled": m["enabled"], "size": m["size"], "title": m["title"],
                  "version": m["version"], "mod_id": m["mod_id"], "loaders": sorted(m["variants"]),
                  "source": m["source"] or "manual", "project_id": m["project_id"], "version_id": m["version_id"],
                  "role": m["role"], "tracked": m["tracked"], "damaged": bool(m["error"]),
+                 "prov": marks.get(m["path"]),
                  "problems": found.get(m["path"], []), "level": found[m["path"]][0]["severity"] if found.get(m["path"]) else ""}
                 for m in mods]
         return {"mods": rows, "history": self.snaps.list(instance_id)[:10],

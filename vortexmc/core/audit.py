@@ -79,3 +79,15 @@ class AuditLog:
             if isinstance(item, dict):
                 out.append(item)
         return out
+
+    def clear(self) -> int:
+        """Remove every entry. Returns how many there were."""
+        with self._lock:
+            n = self._lines
+            try:
+                self.path.unlink(missing_ok=True)
+            except OSError as e:
+                log.warning("Could not clear the audit log: %s", e)
+                return 0
+            self._lines = 0
+            return n

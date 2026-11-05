@@ -38,3 +38,9 @@ class NotConfiguredError(VortexError):
 
 class TaskCancelled(VortexError):
     code = "cancelled"
+
+
+class ConfirmRequired(VortexError):
+    """The action is allowed but needs the person's explicit yes first. `details` says what to show; the UI asks and
+    calls again with confirmed=true. Raised by the backend itself, so a page cannot skip the question."""
+    code = "confirm_required"

@@ -27,7 +27,7 @@ MAX_NESTED = 8 << 20        # nested jars (jar-in-jar) are read only for their o
 MAX_NESTED_COUNT = 100
 MAX_NESTED_TOTAL = 32 << 20  # everything read from nested jars in one file
 NESTED_DIRS = ("META-INF/jars/", "META-INF/jarjar/")   # Fabric/Quilt, Forge/NeoForge
-ID = re.compile(r"^[A-Za-z0-9_.\-]{1,100}$")
+ID = re.compile(r"^[A-Za-z0-9_.\-]{1,100}\Z")
 # Provided by the game or the loader, never a separate mod file.
 PLATFORM = {"minecraft", "java", "fabricloader", "fabric-loader", "quilt_loader", "quilt-loader", "forge", "neoforge",
             "fml", "javafml", "lowcodefml"}

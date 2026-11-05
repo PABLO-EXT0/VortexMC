@@ -18,6 +18,7 @@ class FakeServer:
         self.seen: list[tuple[str, dict]] = []  # (path?query, headers) of every request
         self.etags: dict[str, str] = {}  # path -> ETag sent with GET answers; If-None-Match and If-Range are honored
         self.latency = 0.0  # seconds every GET waits, to stand in for a slow network
+        self.redirects: dict[str, str] = {}  # path -> Location of a 302
         outer = self
 
         class Handler(BaseHTTPRequestHandler):
@@ -48,6 +49,12 @@ class FakeServer:
                     time.sleep(outer.latency)
                 path = self.path.split("?")[0]
                 outer.hits[path] = outer.hits.get(path, 0) + 1
+                if path in outer.redirects:
+                    self.send_response(302)
+                    self.send_header("Location", outer.redirects[path])
+                    self.send_header("Content-Length", "0")
+                    self.end_headers()
+                    return
                 fault = outer.faults[path].pop(0) if outer.faults.get(path) else None
                 if isinstance(fault, int):
                     self.send_response(fault)

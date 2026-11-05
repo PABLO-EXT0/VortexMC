@@ -17,6 +17,8 @@ import time
 from pathlib import Path
 from typing import Any, Iterable
 
+from ..core.sqlitefix import is_corrupt, set_aside
+
 log = logging.getLogger(__name__)
 
 TABLES = ("file_hash", "mod_meta", "mod_checks", "remote")
@@ -28,14 +30,24 @@ class HealthCache:
     def __init__(self, db: Path):
         self.db = Path(db)
         self._lock = threading.Lock()
-        with self._connect() as con:
-            if con is None:
-                return
-            for t in TABLES:
-                con.execute(f"CREATE TABLE IF NOT EXISTS {t} (key TEXT PRIMARY KEY, body TEXT NOT NULL, seen REAL NOT NULL)")
-            for t in TABLES:
-                con.execute(f"DELETE FROM {t} WHERE seen < ?", (time.time() - KEEP_SECONDS,))
-            con.commit()
+        self._create()
+
+    def _create(self, retry: bool = True) -> None:
+        """Tables and expiry. Runs at start-up, so a damaged file is replaced here and never stops the launcher."""
+        try:
+            with self._connect() as con:
+                if con is None:
+                    return
+                for t in TABLES:
+                    con.execute(f"CREATE TABLE IF NOT EXISTS {t} (key TEXT PRIMARY KEY, body TEXT NOT NULL, seen REAL NOT NULL)")
+                for t in TABLES:
+                    con.execute(f"DELETE FROM {t} WHERE seen < ?", (time.time() - KEEP_SECONDS,))
+                con.commit()
+        except sqlite3.DatabaseError as e:
+            log.warning("Health cache unavailable: %s", e)
+            if retry and is_corrupt(e):
+                set_aside(self.db)
+                self._create(retry=False)
 
     def _connect(self):
         return _Conn(self)
@@ -57,6 +69,9 @@ class HealthCache:
                             continue
             except sqlite3.Error as e:
                 log.warning("Health cache read failed: %s", e)
+                if is_corrupt(e):
+                    con.close()
+                    set_aside(self.db)
         return out
 
     def put_many(self, table: str, rows: dict[str, Any]) -> None:

@@ -1,5 +1,5 @@
 ; Inno Setup 6 script. Built by packaging/build.py: ISCC /DAppVersion=x.y.z /DRoot=<repo> vortexmc.iss
-; Per-user install (no administrator prompt). Silent updates run: VortexMC-x.y.z-setup.exe /SILENT /NORESTART
+; Per-user install (no administrator prompt). Silent updates run: VortexMC-x.y.z-setup.exe /SILENT /SUPPRESSMSGBOXES /CLOSEAPPLICATIONS /NORESTART
 #ifndef AppVersion
   #define AppVersion "0.0.0"
 #endif
@@ -29,9 +29,11 @@ SolidCompression=yes
 WizardStyle=modern
 CloseApplications=yes
 RestartApplications=no
-; Code signing: pass /S"name=signtool sign ..." to ISCC and uncomment (packaging/README.md, release step 4).
-; SignTool=name
-; SignedUninstaller=yes
+; Code signing: build.py passes /DSign and /Ssigntool=... when VORTEX_SIGN_COMMAND is set (packaging/README.md, Signing).
+#ifdef Sign
+SignTool=signtool
+SignedUninstaller=yes
+#endif
 
 [Languages]
 Name: "english"; MessagesFile: "compiler:Default.isl"
@@ -41,6 +43,7 @@ Name: "desktopicon"; Description: "Create a desktop shortcut"; Flags: unchecked
 
 [Files]
 Source: "{#Root}\dist\VortexMC\*"; DestDir: "{app}"; Flags: ignoreversion recursesubdirs createallsubdirs
+Source: "{#Root}\LICENSE"; DestDir: "{app}"; DestName: "LICENSE.txt"; Flags: ignoreversion
 
 [Icons]
 Name: "{group}\VortexMC"; Filename: "{app}\VortexMC.exe"

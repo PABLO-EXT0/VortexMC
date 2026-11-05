@@ -8,19 +8,22 @@ from __future__ import annotations
 import asyncio
 import hashlib
 import logging
-import os
 import threading
 import time
 from collections import deque
-from dataclasses import dataclass
+from contextlib import asynccontextmanager
+from dataclasses import dataclass, replace
 from pathlib import Path
 from typing import Callable
+from urllib.parse import urljoin
 
 import httpx
 
 from ..core.aioloop import BackgroundLoop
 from ..core.errors import FileSystemError, NetworkError, TaskCancelled, VortexError
+from ..core.fsutil import replace_file
 from ..core.tasks import Task
+from .download_hosts import MAX_REDIRECTS, trusted_url
 from .download_queue import DownloadQueue
 from .net import async_client, describe
 
@@ -54,7 +57,7 @@ def new_hash(item: Item):
 
 
 def hash_ok(item: Item, digest) -> bool:
-    return digest is None or digest.hexdigest() == (item.sha512 or item.sha256 or item.sha1)
+    return digest is None or digest.hexdigest() == (item.sha512 or item.sha256 or item.sha1 or "").lower()
 
 
 def hash_file(path: Path, digest) -> None:
@@ -178,7 +181,7 @@ class Downloader:
                 if task and n % 256 == 0:
                     task.check_cancelled()
                 if not is_valid(item, thorough):
-                    pending.append(item)
+                    pending.append(replace(item, url=trusted_url(item.url)))   # refused before a byte is requested
             if pending:
                 group = self.queue.track(pending, owner or (getattr(task, "name", "") if task else "") or label) if self.queue else None
                 try:
@@ -236,7 +239,7 @@ class Downloader:
                 credited = [0]
                 try:
                     await self._attempt(client, item, part, progress, credited)
-                    os.replace(part, item.dest)
+                    await asyncio.to_thread(replace_file, part, item.dest)
                     if self.queue:
                         self.queue.finish(item.dest)
                     return
@@ -245,7 +248,7 @@ class Downloader:
                     progress.add(-credited[0])
                     delay = e.delay if e.delay is not None else BACKOFF * 2 ** attempt
                     log.info("Retrying %s (%s)", name, reason)
-                except httpx.HTTPError as e:  # the .part keeps what arrived, so this resumes
+                except (httpx.HTTPError, httpx.InvalidURL) as e:  # the .part keeps what arrived, so this resumes
                     reason = describe(e)
                     progress.add(-credited[0])
                     delay = BACKOFF * 2 ** attempt
@@ -282,7 +285,7 @@ class Downloader:
         saved = self.queue.etag(item.dest) if (self.queue and have) else None
         if saved:   # the file changed on the server since the partial copy: answer 200 and start over, not 206
             headers["If-Range"] = saved
-        async with client.stream("GET", item.url, headers=headers) as res:
+        async with self._stream(client, item.url, headers) as res:
             status = res.status_code
             if status == 416:
                 part.unlink(missing_ok=True)
@@ -313,6 +316,18 @@ class Downloader:
                         f.flush()
                         self.queue.progress(item.dest, have, tag)
         self._verify(item, part, have, digest)
+
+    @staticmethod
+    @asynccontextmanager
+    async def _stream(client: httpx.AsyncClient, url: str, headers: dict):
+        """GET, following redirects by hand: each hop must be HTTPS and on the trusted list, or the download stops."""
+        for _ in range(MAX_REDIRECTS + 1):
+            async with client.stream("GET", trusted_url(url), headers=headers) as res:
+                if not res.is_redirect:
+                    yield res
+                    return
+                url = urljoin(url, res.headers.get("location", ""))
+        raise Retry("too many redirects")
 
     @staticmethod
     def _verify(item: Item, part: Path, size: int, digest) -> None:

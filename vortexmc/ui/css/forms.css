@@ -1,7 +1,7 @@
 /* Form controls: field, input, textarea, select, checkbox, radio, switch, slider, segmented, tabs.
    Control edges use --border-strong (3:1). No default browser control is left visible. */
 .field { display: flex; flex-direction: column; gap: var(--space-1); min-width: 0; }
-.field > label, .field-label { font-size: var(--fs-sm); font-weight: var(--fw-medium); color: var(--text-dim); }
+.field > label { font-size: var(--fs-sm); font-weight: var(--fw-medium); color: var(--text-dim); }
 .field-hint { font-size: var(--fs-xs); color: var(--text-dim); }
 .field-error { display: flex; align-items: center; gap: var(--space-1); font-size: var(--fs-xs); color: var(--danger); }
 .field-error .icon { --icon-px: 16; }
@@ -39,7 +39,7 @@
 .check input:checked + .check-box .icon { transform: none; }
 .check input:checked + .check-box { border-color: transparent; }
 .check:hover input:not(:disabled):not(:checked) + .check-box { border-color: var(--text-dim); }
-.check input:focus-visible + .check-box { outline: 2px solid var(--focus-ring); outline-offset: 2px; }
+.check input:focus-visible + .check-box { outline: var(--focus-width) solid var(--focus-ring); outline-offset: 2px; }
 .check input:disabled + .check-box, .check input:disabled ~ .check-text { opacity: 0.5; }
 .check:has(input:disabled) { cursor: not-allowed; }
 .check input[type="radio"] + .check-box { border-radius: 50%; }
@@ -48,7 +48,7 @@
 .check input[type="radio"]:checked + .check-box::after { opacity: 1; transform: none; }
 
 /* Switch */
-.toggle { position: relative; display: inline-flex; cursor: pointer; }
+.toggle { position: relative; display: inline-flex; align-items: center; min-height: var(--target-min); cursor: pointer; }
 .toggle input { position: absolute; inset: 0; opacity: 0; margin: 0; cursor: pointer; }
 .toggle-track { position: relative; width: 40px; height: 22px; border-radius: var(--radius-pill); background: var(--surface-2); border: 1px solid var(--border-strong); }
 .toggle-track::before { content: ""; position: absolute; inset: -1px; border-radius: inherit; background: var(--accent); opacity: 0; transition: opacity var(--dur-2) var(--ease-standard); }
@@ -57,7 +57,7 @@
 .toggle input:checked + .toggle-track { border-color: transparent; }
 .toggle input:checked + .toggle-track::before { opacity: 1; }
 .toggle input:checked + .toggle-track::after { transform: translateX(18px); background: var(--accent-contrast); }
-.toggle input:focus-visible + .toggle-track { outline: 2px solid var(--focus-ring); outline-offset: 2px; }
+.toggle input:focus-visible + .toggle-track { outline: var(--focus-width) solid var(--focus-ring); outline-offset: 2px; }
 .toggle:has(input:disabled) { opacity: 0.5; cursor: not-allowed; }
 
 /* Slider: --fill (percent) is set by controls.js */
@@ -69,7 +69,7 @@
 .slider::-webkit-slider-thumb { appearance: none; -webkit-appearance: none; width: 16px; height: 16px; margin-top: -6px; border-radius: 50%; background: var(--text); border: 2px solid var(--accent); box-shadow: var(--shadow-1); }
 .slider::-moz-range-thumb { width: 12px; height: 12px; border-radius: 50%; background: var(--text); border: 2px solid var(--accent); box-shadow: var(--shadow-1); }
 .slider:hover:not(:disabled)::-webkit-slider-thumb { box-shadow: var(--shadow-2); }
-.slider:focus-visible { outline: 2px solid var(--focus-ring); outline-offset: 2px; }
+.slider:focus-visible { outline: var(--focus-width) solid var(--focus-ring); outline-offset: 2px; }
 .slider:disabled { opacity: 0.5; cursor: not-allowed; }
 .slider-value { font-size: var(--fs-sm); color: var(--text-dim); min-width: 44px; text-align: right; font-variant-numeric: tabular-nums; }
 
@@ -82,7 +82,7 @@
 .segment:hover input:not(:checked):not(:disabled) + span { color: var(--text); }
 .segment:hover input:not(:checked):not(:disabled) + span::before { opacity: var(--state-hover); }
 .segment input:checked + span { background: var(--accent); color: var(--accent-contrast); }
-.segment input:focus-visible + span { outline: 2px solid var(--focus-ring); outline-offset: 2px; }
+.segment input:focus-visible + span { outline: var(--focus-width) solid var(--focus-ring); outline-offset: 2px; }
 .segment input:disabled + span { opacity: 0.5; }
 
 /* Tabs */

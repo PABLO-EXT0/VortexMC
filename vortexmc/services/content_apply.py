@@ -46,6 +46,7 @@ class Applier:
     def __init__(self, paths: Paths, dl: Downloader, instances: Instances, store: ContentStore, snaps: Snapshots,
                  host_ok: Callable[[str], bool]):
         self.paths, self.dl, self.instances, self.store, self.snaps, self.host_ok = paths, dl, instances, store, snaps, host_ok
+        self.audit = None   # the local audit log, set by GameServices
 
     def apply(self, instance_id: str, plans: list[dict], task: Task, *, history: str = "", change: Change | None = None,
               span: tuple[float, float] = (0.05, 0.95)) -> int:
@@ -98,6 +99,10 @@ class Applier:
                                       "sha1": i["file"].get("sha1"), "size": i["file"].get("size"),
                                       "loader": _loader(instance, kind), "mc_version": instance["mc_version"]}
             self.store.record(instance_id, entries, removed)
+            if self.audit is not None:
+                self.audit.record("install", instance=instance_id, files=len(entries), replaced=len(removed),
+                                  sources=",".join(sorted({e["source"] for e in entries.values()})),
+                                  kinds=",".join(sorted({e["kind"] for e in entries.values()})))
             if not mine:
                 change.added.extend(added)
             elif history or change.restore:

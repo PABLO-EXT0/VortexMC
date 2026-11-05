@@ -21,6 +21,7 @@ from typing import Any, Callable, Iterable
 
 from ..core.audit import AuditLog
 from ..core.security import safe_join, safe_relative
+from ..core.sqlitefix import is_corrupt, set_aside
 from .download_hosts import url_allowed
 
 log = logging.getLogger(__name__)
@@ -30,6 +31,10 @@ MAX_SIZE = 40 * 1024 ** 3
 STATES = ("queued", "active", "paused", "error", "interrupted")
 HASH_LEN = {"sha1": 40, "sha256": 64, "sha512": 128}
 KEEP_SECONDS = 14 * 86400
+SCHEMA = """CREATE TABLE IF NOT EXISTS downloads (
+    dest TEXT PRIMARY KEY, url TEXT NOT NULL, size INTEGER, algo TEXT, digest TEXT, state TEXT NOT NULL,
+    bytes_done INTEGER NOT NULL DEFAULT 0, etag TEXT, owner TEXT, grp TEXT, error TEXT,
+    created REAL NOT NULL, updated REAL NOT NULL)"""
 
 
 class DownloadQueue:
@@ -38,10 +43,7 @@ class DownloadQueue:
         self.db, self.root, self.audit, self.host_ok = Path(db), Path(root), audit, host_ok
         self._lock = threading.Lock()
         self._ok = True
-        self._run("""CREATE TABLE IF NOT EXISTS downloads (
-            dest TEXT PRIMARY KEY, url TEXT NOT NULL, size INTEGER, algo TEXT, digest TEXT, state TEXT NOT NULL,
-            bytes_done INTEGER NOT NULL DEFAULT 0, etag TEXT, owner TEXT, grp TEXT, error TEXT,
-            created REAL NOT NULL, updated REAL NOT NULL)""")
+        self._run(SCHEMA)
         self._run("DELETE FROM downloads WHERE updated < ?", (time.time() - KEEP_SECONDS,))
 
     # --- sqlite, one short connection per call: a broken database must never break a download ---
@@ -60,6 +62,15 @@ class DownloadQueue:
                 finally:
                     con.close()
             except (sqlite3.Error, OSError) as e:
+                if is_corrupt(e):     # partial files stay in staging; a re-run of the install picks them up
+                    set_aside(self.db)
+                    con = sqlite3.connect(self.db, timeout=5)
+                    try:
+                        con.execute(SCHEMA)
+                        con.commit()
+                    finally:
+                        con.close()
+                    return []
                 if self._ok:
                     log.warning("The download queue is unavailable: %s", e)
                 self._ok = False
