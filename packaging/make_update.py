@@ -1,6 +1,7 @@
 """Maintainer tool: make the signing key once, then sign each release's update.json.
 
     python packaging/make_update.py keygen --out ~/secrets/vortexmc-update.key
+    python packaging/make_update.py pubkey --key ~/secrets/vortexmc-update.key     (print the public key of an existing key)
     python packaging/make_update.py manifest --key ~/secrets/vortexmc-update.key [--notes notes.txt]
 
 The private key never goes in the repository. The public key printed by keygen goes in vortexmc/release_info.py.
@@ -79,11 +80,14 @@ def main() -> None:
     ap = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
     sub = ap.add_subparsers(dest="cmd", required=True)
     k = sub.add_parser("keygen"); k.add_argument("--out", type=Path, required=True)
+    pk = sub.add_parser("pubkey"); pk.add_argument("--key", type=Path, required=True)
     m = sub.add_parser("manifest"); m.add_argument("--key", type=Path, required=True)
     m.add_argument("--dist", type=Path, default=ROOT / "dist"); m.add_argument("--notes", type=Path)
     a = ap.parse_args()
     if a.cmd == "keygen":
         keygen(a.out.expanduser())
+    elif a.cmd == "pubkey":
+        print(public_b64(load_key(a.key.expanduser())))
     else:
         manifest(a.key.expanduser(), a.dist, a.notes.read_text(encoding="utf-8")[:4000] if a.notes else "")
 

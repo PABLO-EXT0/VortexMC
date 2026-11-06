@@ -292,4 +292,5 @@ def test_a_shipped_build_ignores_environment_overrides(monkeypatch):
     env = {"VORTEX_UPDATE_REPO": "evil/repo", "VORTEX_UPDATE_KEY": "AAAA"}
     assert updater.release_identity(env) == ("evil/repo", "AAAA")
     monkeypatch.setattr(updater, "is_frozen", lambda: True)
-    assert updater.release_identity(env) == ("", "")
+    from vortexmc import release_info
+    assert updater.release_identity(env) == (release_info.UPDATE_REPO, release_info.UPDATE_PUBLIC_KEY)
