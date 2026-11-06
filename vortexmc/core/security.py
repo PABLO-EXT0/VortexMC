@@ -18,6 +18,7 @@ from typing import Iterable
 from urllib.parse import urlsplit
 
 from .errors import ValidationError
+from .longpath import long_path
 
 MAX_ARCHIVE_FILES = 20_000
 MAX_ARCHIVE_BYTES = 2 * 1024 ** 3        # everything unpacked
@@ -181,7 +182,7 @@ def _tar_members(t: tarfile.TarFile, root: Path) -> list[tarfile.TarInfo]:
 
 def safe_extract(archive: Path, dest: Path) -> None:
     """Unpack a .zip or .tar.* into `dest`: traversal, escaping links, device files and bombs are refused first."""
-    root = dest.resolve()
+    root = long_path(dest.resolve())
     try:
         if archive.name.endswith(".zip"):
             with zipfile.ZipFile(archive) as z:

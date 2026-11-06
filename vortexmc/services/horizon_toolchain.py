@@ -18,6 +18,7 @@ from pathlib import Path
 
 from ..core.errors import VortexError
 from ..core.fsutil import write_bytes
+from ..core.longpath import long_path
 from ..core.proc import child_env
 from ..core.security import safe_extract, safe_join
 from ..core.tasks import SubTask, Task
@@ -200,7 +201,7 @@ class ToolchainManager:
     @staticmethod
     def _unpack_component(archive: Path, prefix: Path) -> None:
         """An archive holds <top>/<component>/<files>; only the component's files go under `prefix`."""
-        work = prefix.parent / f".unpack-{archive.stem}"
+        work = long_path(prefix.parent / ".u")     # short name and the \\?\ form: Rust's std has paths near 300 characters
         shutil.rmtree(work, ignore_errors=True)
         work.mkdir(parents=True)
         try:
