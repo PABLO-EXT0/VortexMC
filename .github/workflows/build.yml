@@ -55,13 +55,11 @@ jobs:
             dist/*.AppImage
             dist/*-portable.zip
 
-  release:
-    # Pushing a tag like v0.1.0 publishes a GitHub Release with the installer and AppImage (what install.sh downloads).
+    release:
+    # Pushing a tag like v0.1.1 publishes a release with the installer and AppImage to the public releases repo.
     if: startsWith(github.ref, 'refs/tags/v')
     needs: [windows, linux]
     runs-on: ubuntu-24.04
-    permissions:
-      contents: write
     steps:
       - uses: actions/download-artifact@v4
         with:
@@ -69,5 +67,8 @@ jobs:
           merge-multiple: true
       - uses: softprops/action-gh-release@v2
         with:
+          repository: PABLO-EXT0/VortexMC-releases
+          token: ${{ secrets.RELEASES_TOKEN }}
+          tag_name: ${{ github.ref_name }}
           files: out/*
-          generate_release_notes: true
+          body: "VortexMC ${{ github.ref_name }}"
