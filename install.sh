@@ -8,7 +8,7 @@
 # VORTEXMC_APPIMAGE=/path/to/file.AppImage installs a local file instead of downloading (for testing a build).
 set -euo pipefail
 
-REPO="PABLO-EXT0/VortexMC"
+REPO="PABLO-EXT0/VortexMC-releases"
 BIN_DIR="$HOME/.local/bin"
 APPIMAGE="$BIN_DIR/VortexMC.AppImage"
 DESKTOP="$HOME/.local/share/applications/vortexmc.desktop"

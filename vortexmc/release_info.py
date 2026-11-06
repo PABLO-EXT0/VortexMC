@@ -12,7 +12,7 @@ UPDATE_REPO also names the project in the User-Agent, which Modrinth's API terms
 While either is empty the updater says "not configured" and never installs anything. In a development checkout
 (not a frozen build) VORTEX_UPDATE_REPO and VORTEX_UPDATE_KEY override these for testing; a shipped build ignores them.
 """
-UPDATE_REPO = "PABLO-EXT0/VortexMC"
+UPDATE_REPO = "PABLO-EXT0/VortexMC-releases"
 UPDATE_PUBLIC_KEY = "iTd8FgCbEXimze0Az/HGM6ZB/H3vlogAz6/GUTAfuvo="
 MS_CLIENT_ID = "00000000402b5328"
 MS_REDIRECT_URI = "https://login.live.com/oauth20_desktop.srf"
