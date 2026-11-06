@@ -13,7 +13,7 @@ While either is empty the updater says "not configured" and never installs anyth
 (not a frozen build) VORTEX_UPDATE_REPO and VORTEX_UPDATE_KEY override these for testing; a shipped build ignores them.
 """
 UPDATE_REPO = "PABLO-EXT0/VortexMC"
-UPDATE_PUBLIC_KEY = ""
+UPDATE_PUBLIC_KEY = "iTd8FgCbEXimze0Az/HGM6ZB/H3vlogAz6/GUTAfuvo="
 MS_CLIENT_ID = "00000000402b5328"
 MS_REDIRECT_URI = "https://login.live.com/oauth20_desktop.srf"
 MS_SCOPE = "service::user.auth.xboxlive.com::MBI_SSL offline_access"
