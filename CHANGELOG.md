@@ -4,7 +4,9 @@ All notable changes are listed here. Versions follow [Semantic Versioning](https
 
 ## [Unreleased]
 
-First public release candidate.
+## [1.0.0] - 2026-11-06
+
+First stable release.
 
 ### Added
 - Microsoft sign-in, on by default and locking nothing: device code, several accounts, silent renewal, sign out, a designed state for every failure, and "Sign in again" tied to the account it is for. `VORTEX_MS_LOGIN=0` turns it off.
@@ -25,6 +27,7 @@ First public release candidate.
 - Sign-in tokens live only in the system keychain. The private `tokens.json` fallback is gone: with no keychain a sign-in lasts until VortexMC closes, and an old file is moved in and deleted.
 
 ### Fixed
+- Very long file paths no longer fail on Windows.
 - A locked keychain no longer reads as signed out, and a sign-out the keychain refuses says so.
 - The console keeps every line while the instance page is closed and repairs any it missed.
 - The Mods tab stays sharp over glass themes and background images.

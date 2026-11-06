@@ -1,0 +1,46 @@
+diff -ruN a/CHANGELOG.md b/CHANGELOG.md
+--- a/CHANGELOG.md	2026-11-06 19:00:52.234354585 +0000
++++ b/CHANGELOG.md	2026-11-06 19:00:52.247366606 +0000
+@@ -4,7 +4,9 @@
+ 
+ ## [Unreleased]
+ 
+-First public release candidate.
++## [1.0.0] - 2026-11-06
++
++First stable release.
+ 
+ ### Added
+ - Microsoft sign-in, on by default and locking nothing: device code, several accounts, silent renewal, sign out, a designed state for every failure, and "Sign in again" tied to the account it is for. `VORTEX_MS_LOGIN=0` turns it off.
+@@ -25,6 +27,7 @@
+ - Sign-in tokens live only in the system keychain. The private `tokens.json` fallback is gone: with no keychain a sign-in lasts until VortexMC closes, and an old file is moved in and deleted.
+ 
+ ### Fixed
++- Very long file paths no longer fail on Windows.
+ - A locked keychain no longer reads as signed out, and a sign-out the keychain refuses says so.
+ - The console keeps every line while the instance page is closed and repairs any it missed.
+ - The Mods tab stays sharp over glass themes and background images.
+diff -ruN a/vortexmc/__init__.py b/vortexmc/__init__.py
+--- a/vortexmc/__init__.py	2026-11-06 19:00:52.242682034 +0000
++++ b/vortexmc/__init__.py	2026-11-06 19:00:52.258721140 +0000
+@@ -1,4 +1,4 @@
+ """VortexMC: a modern, fast Minecraft launcher."""
+ 
+ APP_NAME = "VortexMC"
+-__version__ = "0.1.1"
++__version__ = "1.0.0"
+diff -ruN a/vortexmc/ui/js/whatsnew.js b/vortexmc/ui/js/whatsnew.js
+--- a/vortexmc/ui/js/whatsnew.js	2026-11-06 19:00:52.237467830 +0000
++++ b/vortexmc/ui/js/whatsnew.js	2026-11-06 19:00:52.250905311 +0000
+@@ -2,6 +2,11 @@
+ // Keep CHANGELOG short (newest first) and write TIPS only about things that exist.
+ import { t } from './i18n.js';
+ export const CHANGELOG = [
++  { version: '1.0.0', date: '2026-11-06', items: [
++    'First stable release of VortexMC.',
++    'Fixed very long file paths on Windows.',
++    'Signed in-app updates: check and install from Settings.',
++  ] },
+   { version: '0.1.0', date: '', items: [
+     t('whatsnew.a_home_page_with_your_last'),
+     t('whatsnew.a_first_run_setup_and_a'),

@@ -2,6 +2,11 @@
 // Keep CHANGELOG short (newest first) and write TIPS only about things that exist.
 import { t } from './i18n.js';
 export const CHANGELOG = [
+  { version: '1.0.0', date: '2026-11-06', items: [
+    'First stable release of VortexMC.',
+    'Fixed very long file paths on Windows.',
+    'Signed in-app updates: check and install from Settings.',
+  ] },
   { version: '0.1.0', date: '', items: [
     t('whatsnew.a_home_page_with_your_last'),
     t('whatsnew.a_first_run_setup_and_a'),
