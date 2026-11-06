@@ -1,0 +1,1 @@
+First stable release. Fixed long file paths on Windows.

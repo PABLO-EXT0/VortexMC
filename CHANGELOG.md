@@ -4,6 +4,11 @@ All notable changes are listed here. Versions follow [Semantic Versioning](https
 
 ## [Unreleased]
 
+## [1.0.1] - 2026-11-06
+
+### Changed
+- Maintenance release; also checks the in-app updater end to end.
+
 ## [1.0.0] - 2026-11-06
 
 First stable release.
