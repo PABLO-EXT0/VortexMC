@@ -1,0 +1,14 @@
+diff --git a/vortexmc/core/secrets.py b/vortexmc/core/secrets.py
+index 489cdd5..615f766 100644
+--- a/vortexmc/core/secrets.py
++++ b/vortexmc/core/secrets.py
+@@ -131,7 +131,8 @@ class Secrets:
+         env_val = (self._env.get(SECRETS[name][0]) or "").strip()
+         built_in = {"microsoft_client_id": release_info.MS_CLIENT_ID, "microsoft_redirect_uri": release_info.MS_REDIRECT_URI,
+                     "microsoft_scope": release_info.MS_SCOPE,
+-                    "curseforge_api_key": getattr(release_info, "CURSEFORGE_API_KEY", "")}.get(name, "")   # public, see release_info
++                    "curseforge_api_key": getattr(release_info, "CURSEFORGE_API_KEY", ""),
++                    "discord_client_id": getattr(release_info, "DISCORD_CLIENT_ID", "")}.get(name, "")   # public, see release_info
+         return env_val or self._from_files().get(name) or built_in or None
+ 
+     def require(self, name: str) -> str:
