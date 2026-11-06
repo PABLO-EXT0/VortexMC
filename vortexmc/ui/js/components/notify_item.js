@@ -6,7 +6,7 @@ import { iconButton } from './ui.js';
 import { timeAgo } from './format.js';
 import { t } from '../i18n.js';
 
-const KIND_ICON = { download: 'download', update: 'sparkles', crash: 'bug', repair: 'wrench' };
+const KIND_ICON = { download: 'download', update: 'sparkles', crash: 'bug', repair: 'wrench', trash: 'trash-2' };
 const instanceHash = (id, focus) => `#/instance?id=${encodeURIComponent(id)}${focus ? `&focus=${focus}` : ''}`;
 
 export const ACTIONS = {
@@ -14,6 +14,7 @@ export const ACTIONS = {
   repair: { label: t('common.repair'), go: (a) => instanceHash(a.instance_id, 'issues') },
   open_instance: { label: t('common.open'), go: (a) => instanceHash(a.instance_id) },
   view_update: { label: t('common.view'), go: () => '#/settings?focus=updates' },
+  open_world_trash: { label: t('common.open'), go: () => '#/trash?tab=worlds' },
 };
 
 export function notifyRow(n, { onOpen, onDismiss }) {

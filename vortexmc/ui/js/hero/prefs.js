@@ -7,14 +7,16 @@ export function heroPrefs(ui, env = {}) {
   const reduced = Boolean(ui.reduced_motion || env.osReducedMotion);
   const on = (key) => !lite && Boolean(ui[key]);
   const hero = on('hero');
+  const degrade = Number(ui.degrade) || 0;   // auto-degrade (js/alive/flags.js): 1 = no particles, 2 = no parallax
   return {
     lite,
     reduced,
     hero,
-    particles: hero && on('hero_particles') && !reduced,
-    parallax: hero && on('hero_parallax') && !reduced,
+    particles: hero && on('hero_particles') && !reduced && degrade < 1,
+    parallax: hero && on('hero_parallax') && !reduced && degrade < 2,
     // 3D model when WebGL works and motion is allowed; a flat picture of the skin otherwise; nothing when switched off.
     skin: hero && on('hero_skin') ? (reduced || env.webgl === false ? 'flat' : 'model') : 'off',
+    rotate: hero && !reduced,
     cycle: hero && on('hero_cycle'),
     tint: hero && on('hero_tint'),
     accentApp: hero && on('hero_accent_app'),

@@ -1,52 +1,22 @@
-/* Build channels, the build picker, choice cards and instance card marks. Tokens only. */
+/* Build channels, choice cards and instance card marks. Tokens only. */
 .badge.badge-nightly { color: var(--channel-nightly); background: color-mix(in srgb, var(--channel-nightly) 14%, transparent); }
 .badge.badge-native { color: var(--channel-native); background: color-mix(in srgb, var(--channel-native) 14%, transparent); }
 
-.listbox { position: relative; width: 100%; max-width: 480px; }
-.listbox-button { width: 100%; min-height: var(--control-h, 36px); display: flex; align-items: center; justify-content: space-between; gap: var(--space-2);
-  padding: var(--space-1) var(--space-3); color: var(--text); background: var(--surface-2); border: 1px solid var(--border-strong); border-radius: var(--radius-sm);
-  font: inherit; font-size: var(--fs-sm); text-align: left; cursor: pointer; }
-.listbox-button:hover:not(:disabled) { background: var(--surface-hover); }
-.listbox-button:focus-visible, .listbox-option:focus-visible { outline: var(--focus-width) solid var(--accent); outline-offset: 1px; }
-.listbox-button:disabled { opacity: 0.55; cursor: not-allowed; }
-.listbox-button > :first-child { flex: 1; min-width: 0; }
-.listbox-pop { position: absolute; z-index: 30; left: 0; top: calc(100% + var(--space-1)); min-width: 100%; width: max-content; max-width: min(480px, 80vw); max-height: 320px; overflow: auto; padding: var(--space-1);
-  background: var(--surface); border: 1px solid var(--border-strong); border-radius: var(--radius-sm); box-shadow: var(--shadow-3); }
-.listbox.is-up .listbox-pop { top: auto; bottom: calc(100% + var(--space-1)); }
-.listbox-group { display: flex; align-items: center; gap: var(--space-2); padding: var(--space-1) var(--space-2); color: var(--text-dim); font-size: var(--fs-xs); }
-.listbox-option { width: 100%; display: flex; align-items: center; gap: var(--space-2); padding: var(--space-2); color: var(--text); background: none; border: 0;
-  border-radius: var(--radius-sm); font: inherit; font-size: var(--fs-sm); text-align: left; cursor: pointer; }
-.listbox-option:hover { background: var(--surface-hover); }
-.listbox-option[aria-selected="true"] { background: var(--accent-soft); }
-.listbox-option[aria-disabled="true"] { opacity: 0.55; cursor: not-allowed; }
-.listbox-main { flex: 1; min-width: 0; display: flex; flex-direction: column; }
-.listbox-title { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
-.listbox-meta { color: var(--text-dim); font-size: var(--fs-xs); font-variant-numeric: tabular-nums; }
+/* The build picker is listbox() (components/listbox.js), styled in menus.css. */
 
 .choices { display: grid; grid-template-columns: repeat(auto-fit, minmax(128px, 1fr)); gap: var(--space-2); }
 .choice { display: flex; cursor: pointer; }
 .choice-body { flex: 1; display: flex; flex-direction: column; gap: var(--space-1); padding: var(--space-3); border: 1px solid var(--border-strong); border-radius: var(--radius-sm);
   background: var(--surface-2); }
-.choice:hover .choice-body { background: var(--surface-hover); }
+.choice:hover .choice-body { background: var(--surface-3); }
 .choice input:checked + .choice-body { border-color: var(--accent); background: var(--accent-soft); }
 .choice input:focus-visible + .choice-body { outline: var(--focus-width) solid var(--accent); outline-offset: 1px; }
 .choice-title { display: flex; align-items: center; gap: var(--space-2); font-weight: var(--fw-medium); }
-.choice-text { color: var(--text-dim); font-size: var(--fs-xs); }
+.choice-text { color: var(--text-2); font-size: var(--fs-xs); }
 
-.instance-marks { display: flex; align-items: center; gap: var(--space-2); flex-wrap: wrap; }
-.instance-sub { overflow-wrap: anywhere; font-size: var(--fs-sm); }
-.status-mark { display: inline-flex; align-items: center; gap: var(--space-1); color: var(--text-dim); font-size: var(--fs-xs); }
-.status-mark::before { content: ""; width: var(--space-2); height: var(--space-2); border-radius: 50%; background: var(--text-dim); }
-.status-mark.is-running { color: var(--success); }
-.status-mark.is-running::before { background: var(--success); }
-.status-mark.is-preparing { color: var(--info); }
-.status-mark.is-preparing::before { background: var(--info); }
-.status-mark.is-crashed { color: var(--danger); }
-.status-mark.is-crashed::before { background: var(--danger); }
 
 .channel-card { display: flex; flex-direction: column; gap: var(--space-3); }
 .channel-card > * + * { margin-top: 0; }
 .channel-head { display: flex; align-items: center; gap: var(--space-2); }
 .channel-update { display: flex; align-items: center; justify-content: space-between; gap: var(--space-3); flex-wrap: wrap; }
 .channel-update p { margin: 0; }
-.hero-title { display: flex; align-items: center; gap: var(--space-2); flex-wrap: wrap; }

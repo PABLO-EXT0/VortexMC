@@ -1,0 +1,108 @@
+// Switching, saving and binding presets. Presets are data; this file decides what a switch writes.
+import { store } from './store.js';
+import { commit, crossfade, currentUi, setLayer, hasLayer } from './theme.js';
+import { LOOK_DEFAULTS, PRESETS, PRESET_KEYS, THEME_KEYS } from './presets.js';
+import { announce } from './components/live.js';
+import { t } from './i18n.js';
+
+export const allPresets = (ui = currentUi()) => [...PRESETS, ...ui.presets];
+export const findPreset = (id, ui = currentUi()) => allPresets(ui).find((p) => p.id === id) ?? null;
+
+export const newId = () => `u-${Date.now().toString(36)}${Math.random().toString(36).slice(2, 6)}`;
+
+const same = (a, b) => JSON.stringify(a) === JSON.stringify(b);
+
+// The ui values a preset writes. Saved presets made before a key existed still get its default.
+export const presetValues = (p) => ({ ...LOOK_DEFAULTS, ...p.values });
+
+export function isModified(ui, p) {
+  return Object.entries(presetValues(p)).some(([k, v]) => k !== 'theme_id' && !same(ui[k], v));
+}
+
+export function applyPreset(id, { silent = false } = {}) {
+  const p = findPreset(id);
+  if (!p) return;
+  setLayer('instance', null);
+  crossfade(() => commit({ ...presetValues(p), preset_id: id }));
+  if (!silent) announce(t('appearance.preset_applied', { name: p.name }));
+}
+
+export function stepPreset(delta) {
+  const list = allPresets();
+  const at = list.findIndex((p) => p.id === currentUi().preset_id);
+  applyPreset(list[(at + delta + list.length) % list.length].id);
+}
+
+export function presetByIndex(i) {
+  const p = allPresets()[i];
+  if (p) applyPreset(p.id);
+}
+
+// What a new preset or theme records from the current look.
+export const capture = (ui, keys) => Object.fromEntries(keys.filter((k) => ui[k] !== undefined).map((k) => [k, ui[k]]));
+export const capturePreset = (ui) => capture(ui, PRESET_KEYS);
+export const captureTheme = (ui) => capture(ui, THEME_KEYS);
+
+export function savePreset(name) {
+  const ui = currentUi();
+  const id = newId();
+  commit({ presets: [...ui.presets, { id, name, values: capturePreset(ui) }], preset_id: id });
+  return id;
+}
+
+export function duplicatePreset(p, name) {
+  commit({ presets: [...currentUi().presets, { id: newId(), name, values: { ...p.values } }] });
+}
+
+export function renamePreset(id, name) {
+  commit({ presets: currentUi().presets.map((p) => (p.id === id ? { ...p, name } : p)) });
+}
+
+export function deletePreset(id) {
+  const ui = currentUi();
+  const instance_presets = Object.fromEntries(Object.entries(ui.instance_presets).filter(([, v]) => v !== id));
+  commit({ presets: ui.presets.filter((p) => p.id !== id), instance_presets, preset_id: ui.preset_id === id ? '' : ui.preset_id });
+}
+
+export function movePreset(from, to) {
+  const next = [...currentUi().presets];
+  next.splice(to, 0, next.splice(from, 1)[0]);
+  commit({ presets: next });
+}
+
+// --- per-instance binding: a page of a bound instance wears its preset; leaving puts the saved look back ---
+const INSTANCE_PAGE = /^#\/(?:instance|packs)\?(?:.*&)?id=([^&]+)/;
+let dismissed = new Set();          // instances the player asked to see in the default look, this session
+let showing = '';                   // instance whose preset is on screen
+
+const routeInstance = () => { const m = location.hash.match(INSTANCE_PAGE); return m ? decodeURIComponent(m[1]) : ''; };
+
+export function syncBinding() {
+  const id = routeInstance();
+  const bound = id && !dismissed.has(id) ? findPreset(currentUi().instance_presets[id]) : null;
+  const key = bound ? `${id}:${bound.id}` : '';
+  if (key === showing) return;
+  showing = key;
+  crossfade(() => setLayer('instance', bound ? presetValues(bound) : null));
+  store.set({ boundPreset: bound ? { instance: id, name: bound.name } : null });
+}
+
+export function returnToDefault() {
+  const id = routeInstance();
+  if (id) dismissed = new Set([...dismissed, id]);
+  syncBinding();
+}
+
+export function bindPreset(instanceId, presetId) {
+  const { [instanceId]: _, ...rest } = currentUi().instance_presets;
+  commit({ instance_presets: presetId ? { ...rest, [instanceId]: presetId } : rest });
+  dismissed.delete(instanceId);
+  syncBinding();
+}
+
+export const bindingActive = () => hasLayer('instance');
+
+export function initBindings() {
+  window.addEventListener('hashchange', syncBinding);
+  syncBinding();
+}

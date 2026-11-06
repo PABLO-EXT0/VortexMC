@@ -1,20 +1,17 @@
 /* Accounts: avatars, the top-bar switcher, the sign-in code and the skin page. Tokens only. */
 .player-head { display: inline-block; border-radius: var(--space-1); image-rendering: pixelated; flex: none; vertical-align: middle; }
 .player-head-box { display: inline-flex; flex: none; }
-.player-head-tile { display: inline-flex; align-items: center; justify-content: center; background: var(--accent); color: var(--accent-contrast); font-weight: var(--fw-semibold); font-size: 0.8em; }
+.player-head-tile { display: inline-flex; align-items: center; justify-content: center; background: var(--accent); color: var(--on-accent); font-weight: var(--fw-semibold); font-size: 0.8em; }
 
-#account-menu { position: relative; margin-right: var(--space-2); }
 .account-chip { max-width: 200px; }
 .account-chip > span:last-child { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
-.account-menu { right: 0; top: calc(100% + var(--space-2)); min-width: 240px; }
-.account-menu-name { flex: 1; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.account-menu { min-width: 240px; }
 
 .login-code {
   display: block; padding: var(--space-3); border: 1px dashed var(--border-strong); border-radius: var(--radius); text-align: center;
   font: var(--fw-semibold) var(--fs-xl) / 1.2 var(--font-mono); letter-spacing: 0.12em; user-select: all;
 }
 .login-code[hidden] { display: none; }
-.login-error { color: var(--danger); }
 
 .skin-layout { display: grid; grid-template-columns: minmax(300px, 1fr) minmax(280px, 1fr); gap: var(--space-4); align-items: start; }
 @media (max-width: 760px) { .skin-layout { grid-template-columns: 1fr; } }
@@ -27,9 +24,63 @@
 .cape-thumb { width: 20px; height: 32px; image-rendering: pixelated; border-radius: 2px; background: var(--border); }
 
 /* Skin page: the 3D preview fills its card; dropping a file highlights it. */
-.skin-stage { position: relative; padding: 0; overflow: hidden; background: radial-gradient(closest-side, var(--accent-soft), transparent) var(--surface); }
+.skin-stage { position: relative; padding: 0; overflow: hidden; background: radial-gradient(closest-side, var(--accent-soft), transparent) var(--surface-1); }
 .skin-stage.is-drop { box-shadow: inset 0 0 0 2px var(--accent); }
 .skin-preview { position: relative; width: 100%; height: clamp(340px, 52vh, 520px); outline: none; display: grid; place-items: center; }
 .skin-preview:focus-visible { box-shadow: inset 0 0 0 2px var(--accent); }
 .skin-preview-gl { width: 100%; height: 100%; display: block; cursor: grab; }
 .skin-preview-gl:active { cursor: grabbing; }
+
+/* Accounts page: the player in use is one plate; a 96px pixel face is the page's one big thing. */
+.acct-page { container-type: inline-size; display: flex; flex-direction: column; gap: var(--stack-gap); }
+.acct-plate { display: grid; grid-template-columns: auto minmax(0, 1fr) auto; align-items: center; gap: var(--space-4); padding: var(--space-5); border: 1px solid var(--border); border-radius: var(--radius-lg); background: var(--surface-1); box-shadow: var(--shadow-1); }
+.acct-face .avatar-96, .avatar-96 { width: calc(var(--space-7) * 1.5); height: calc(var(--space-7) * 1.5); }
+.avatar-96 .avatar-face { display: block; border-radius: var(--radius); overflow: hidden; }
+.avatar-96 .player-head { border-radius: 0; }
+.acct-who { display: flex; flex-direction: column; gap: var(--space-2); min-width: 0; }
+.acct-name { margin: 0; font-size: var(--fs-2xl, var(--fs-xl)); overflow-wrap: anywhere; }
+.acct-marks { display: inline-flex; gap: var(--space-2); flex-wrap: wrap; align-items: center; }
+.acct-acts, .acct-row-acts { display: flex; gap: var(--space-2); flex-wrap: wrap; justify-content: flex-end; align-items: center; }
+.acct-split { display: grid; gap: var(--stack-gap); grid-template-columns: minmax(0, 1fr); align-items: start; }
+.acct-others { display: flex; flex-wrap: wrap; gap: var(--space-2); align-items: center; }
+.acct-others[hidden] { display: none; }
+.acct-list { flex-basis: 100%; }
+.account-row .list-main { display: flex; flex-direction: column; gap: var(--space-1); flex: 1; min-width: 0; }
+.acct-aside { display: flex; flex-direction: column; gap: var(--stack-gap); min-width: 0; }
+.acct-ms.is-quiet { background: none; box-shadow: none; }
+.acct-note { display: flex; gap: var(--space-2); align-items: flex-start; font-size: var(--fs-sm); }
+.acct-note .icon { flex: none; }
+.acct-add { display: flex; gap: var(--space-2); flex-wrap: wrap; }
+.acct-add .input-box { flex: 1 1 calc(var(--space-7) * 3); }
+.acct-dev { border-style: dashed; }
+.acct-page .card h3, .hz-panel .card h3, .sec-panel .card h3 { margin: 0; }
+@container (min-width: 760px) {
+  .acct-split:has(.acct-others:not([hidden])) { grid-template-columns: minmax(0, 1fr) calc(var(--space-7) * 7); }
+  .acct-split:has(.acct-others[hidden]) .acct-aside { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); align-items: start; }
+}
+@container (max-width: 560px) { .acct-plate { grid-template-columns: auto minmax(0, 1fr); } .acct-acts { grid-column: 1 / -1; justify-content: flex-start; } }
+
+/* Sign-in dialog */
+.login-view { min-height: calc(var(--space-7) * 3); }
+.login-steps { margin: 0; padding-left: var(--space-4); display: flex; flex-direction: column; gap: var(--space-2); font-size: var(--fs-sm); }
+.login-steps li { padding-left: var(--space-1); }
+.login-steps li > span { display: block; overflow-wrap: anywhere; }
+.login-acts { display: flex; gap: var(--space-2); flex-wrap: wrap; align-items: center; }
+.login-timer { margin-left: auto; display: inline-flex; gap: var(--space-2); align-items: center; font-size: var(--fs-sm); color: var(--text-2); }
+.login-timer .ring { width: var(--space-5); height: var(--space-5); }
+.login-timer.is-short { color: var(--status-warning); }
+.login-center { display: flex; flex-direction: column; align-items: center; justify-content: center; gap: var(--space-2); text-align: center; }
+.login-spin { width: var(--space-6); height: var(--space-6); border-radius: 50%; border: 3px solid var(--border-strong); border-top-color: var(--accent); animation: login-turn calc(var(--dur-4) * 2) linear infinite; }
+@keyframes login-turn { to { transform: rotate(360deg); } }
+.login-done { display: grid; place-items: center; width: var(--space-7); height: var(--space-7); border-radius: 50%; background: var(--status-success-soft); color: var(--status-success); animation: login-pop var(--dur-3) var(--ease-spring); }
+.login-done.is-warn { background: var(--status-warning-soft); color: var(--status-warning); }
+@keyframes login-pop { from { transform: scale(0.6); opacity: 0; } }
+.cape-grid { display: flex; flex-wrap: wrap; gap: var(--space-2); }
+.cape-tile { display: inline-flex; align-items: center; gap: var(--space-2); padding: var(--space-2) var(--space-3); border: 1px solid var(--border-strong); border-radius: var(--radius-sm); background: none; color: inherit; font: inherit; font-size: var(--fs-sm); cursor: pointer; }
+.cape-tile:hover { background: var(--surface-3); }
+.cape-tile:focus-visible { outline: var(--focus-width) solid var(--focus); outline-offset: 2px; }
+.cape-tile[aria-pressed="true"] { border-color: var(--accent-text); box-shadow: 0 0 0 1px var(--accent-text); }
+.cape-tile:disabled { opacity: 0.5; cursor: not-allowed; }
+.cape-none { display: grid; place-items: center; width: 20px; height: 32px; color: var(--text-3); }
+.gx-login { width: calc(var(--space-7) * 8); max-width: 100%; }
+.gx-fails { display: grid; gap: var(--space-2); grid-template-columns: repeat(auto-fit, minmax(calc(var(--space-7) * 7), 1fr)); }

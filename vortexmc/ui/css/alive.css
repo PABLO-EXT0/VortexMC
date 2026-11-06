@@ -1,0 +1,68 @@
+/* The alive layer (P3). One fixed layer behind the app paints the ambient light, optional particles and the cursor
+   spotlight (js/alive/ambient.js). Pointer effects live in js/motion/pointer.js: sheen on primary buttons, magnetic
+   pull, 3D tilt with glare. html[data-fx="off"] (Lite, reduced motion, a touch screen, auto-degrade step 2) turns the
+   pointer effects off; html[data-ambient="on"] says the canvas is painting. Only transform and opacity move. */
+
+.ambient {
+  position: fixed; inset: 0; z-index: 1; pointer-events: none;
+  opacity: 0; transition: opacity var(--dur-4) var(--ease-standard);
+}
+/* The light canvas is tiny and stretched by the compositor (soft by nature); particles have their own canvas. */
+.ambient > canvas { position: absolute; inset: 0; width: 100%; height: 100%; }
+.ambient.is-on { opacity: 1; }
+.app { z-index: 2; }
+/* Glass themes had a still version of this light (glass.css, body::before). The moving one replaces it once it paints. */
+html[data-ambient="on"]:not([data-bg="on"]) body::before { display: none; }
+
+/* Sheen: a soft band of light crosses a primary button once per hover. The band is a child (js/motion/pointer.js adds
+   it), because the button's own ::before and ::after already draw its state layer and busy spinner. */
+.btn-sheen { position: absolute; inset: 0; z-index: 0; border-radius: inherit; overflow: hidden; pointer-events: none; }
+.btn-sheen::after {
+  content: ""; position: absolute; top: 0; bottom: 0; left: 0; width: 45%; opacity: 0;
+  background: linear-gradient(90deg, transparent, var(--sheen-light), transparent);
+  transform: translateX(-100%) skewX(-16deg);
+}
+.btn:is(:hover, .is-hover):not(:disabled, [aria-disabled="true"], [aria-busy="true"]) > .btn-sheen::after {
+  animation: sheen-sweep calc(var(--dur-4) * 2) var(--ease-standard) both;
+}
+
+/* Tilt: the card leans toward the pointer (max --tilt-max), lifts, and a glare follows the pointer. The transform is
+   written by script on every frame, so the card's own transition is switched off while it tilts. */
+[data-tilt] { position: relative; }
+[data-tilt].is-tilting { transition: none; }
+.tilt-glare { position: absolute; inset: 0; z-index: 1; border-radius: inherit; overflow: hidden; pointer-events: none; opacity: 0; transition: opacity var(--dur-3) var(--ease-standard); }
+.tilt-glare > i {
+  position: absolute; left: -50%; top: -50%; width: 100%; height: 100%; border-radius: 50%;
+  background: radial-gradient(closest-side, var(--glare), transparent);
+}
+.is-tilting > .tilt-glare { opacity: 1; }
+
+/* A running instance breathes: a soft ring of light that rises and falls. Stops with reduced motion (motion.css). */
+.live-glow {
+  position: absolute; inset: -1px; border-radius: inherit; pointer-events: none;
+  box-shadow: 0 0 0 1px color-mix(in srgb, var(--status-success) 45%, transparent), 0 0 var(--space-5) color-mix(in srgb, var(--status-success) 24%, transparent);
+  animation: glow-breathe calc(var(--dur-4) * 7) var(--ease-standard) infinite;
+}
+
+/* Icon micro-motion. Put the class on the control that holds the icon: a gear turns, home settles, anything else pops.
+   They play on hover and when the control becomes current (P4 puts them on the nav). */
+.mi-turn:is(:hover, .is-hover, .is-current) .icon { animation: icon-turn var(--dur-4) var(--ease-spring); }
+.mi-settle:is(:hover, .is-hover, .is-current) .icon { animation: icon-settle var(--dur-4) var(--ease-spring); }
+.mi-pop:is(:hover, .is-hover, .is-current) .icon { animation: icon-pop var(--dur-3) var(--ease-spring); }
+
+/* Scroll reveal for long pages (reveal() in motion.js): items rise in as they reach the viewport, once. Nothing is
+   hidden unless the script armed the container, so a page without script never loses content. */
+.reveal-armed [data-reveal] { transition: opacity var(--dur-4) var(--ease-out), transform var(--dur-4) var(--ease-out); transition-delay: calc(var(--i, 0) * var(--stagger)); }
+.reveal-armed [data-reveal]:not(.is-revealed) { opacity: 0; transform: translateY(var(--enter-dist-lg)); }
+
+
+
+/* Shared element (sharedTransition() in motion.js): the element glides from its old place to the new one. */
+::view-transition-group(vx-shared) { animation-duration: var(--dur-4); animation-timing-function: var(--ease-emphasized-out); }
+::view-transition-old(vx-shared), ::view-transition-new(vx-shared) { animation-duration: var(--dur-3); animation-timing-function: var(--ease-standard); }
+
+/* Off switches. Lite and reduced motion never get pointer effects or a breathing glow; the canvas is not created. */
+html[data-fx="off"] :is(.btn-sheen, .tilt-glare) { display: none; }
+html[data-lite="on"] .live-glow { animation: none; }
+html[data-motion="reduced"] .reveal-armed [data-reveal] { opacity: 1; transform: none; }
+@media (prefers-reduced-motion: reduce) { .reveal-armed [data-reveal] { opacity: 1; transform: none; } }

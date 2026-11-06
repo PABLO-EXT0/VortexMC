@@ -1,0 +1,86 @@
+/* Menus, selects, comboboxes, context menus and popovers (P2, components/menu.js). Solid, never glass: they float
+   over glass. They grow from their trigger (--menu-ox/--menu-oy), the first 8 items arrive one after another, a
+   highlight pill glides to the active item, and closing is one step faster than opening. */
+.menu {
+  position: fixed; z-index: var(--z-popover); display: flex; flex-direction: column; min-width: 200px; max-width: min(360px, calc(100vw - var(--space-4)));
+  max-height: min(420px, calc(100vh - var(--space-5))); padding: var(--space-1); color: var(--text-1);
+  background: var(--surface-solid); border: 1px solid var(--border); border-radius: var(--radius);
+  box-shadow: inset 0 1px 0 color-mix(in srgb, var(--text-1) 6%, transparent), var(--shadow-3);
+  transform-origin: var(--menu-ox, 50%) var(--menu-oy, 0%); animation: menu-in var(--dur-3) var(--ease-spring);
+  outline: none;
+}
+.menu.is-closing { animation: menu-out var(--dur-2) var(--ease-in) forwards; pointer-events: none; }
+.menu-scroll { position: relative; flex: 1; min-height: 0; overflow-y: auto; overscroll-behavior: contain; isolation: isolate; }
+.menu-search { padding: var(--space-1) var(--space-1) var(--space-2); }
+.menu-search .input { width: 100%; min-width: 0; min-height: var(--control-h-sm); }
+.menu-group { padding: var(--space-2) var(--space-2) var(--space-1); font-size: var(--fs-xs); font-weight: var(--fw-semibold); color: var(--text-3); display: flex; align-items: center; gap: var(--space-2); }
+.menu-empty { padding: var(--space-3) var(--space-2); color: var(--text-2); font-size: var(--fs-sm); text-align: center; }
+.menu-sep { height: 1px; margin: var(--space-1) 0; background: var(--border); border: 0; }
+
+/* The pill sits behind the items and moves to the active one. */
+.menu-glide {
+  position: absolute; z-index: -1; left: 0; right: 0; top: 0; height: var(--h, 0px); border-radius: var(--radius-sm);
+  background: color-mix(in srgb, var(--text-1) 9%, transparent); opacity: 0;
+  transform: translateY(var(--y, 0px)); transition: transform var(--dur-3) var(--ease-spring), opacity var(--dur-2) var(--ease-standard);
+}
+.menu-glide.is-on { opacity: 1; }
+.menu-glide.is-still { transition: opacity var(--dur-2) var(--ease-standard); }
+.menu-glide.is-danger { background: var(--status-danger-soft); }
+
+.menu-item {
+  position: relative; display: flex; align-items: center; gap: var(--space-2); width: 100%; min-height: var(--control-h);
+  padding: var(--space-1) var(--space-2); border: 0; border-radius: var(--radius-sm); background: none; color: inherit;
+  font: inherit; text-align: left; text-decoration: none; cursor: pointer; -webkit-user-select: none; user-select: none;
+}
+.menu-item::before { content: ""; position: absolute; inset: 0; border-radius: inherit; background: var(--text-1); opacity: 0; pointer-events: none; transition: opacity var(--dur-2) var(--ease-standard); }
+/* Old menus (no glide) keep the state layer; the new engine paints the pill instead. */
+.menu-item:is(:hover, :focus-visible, .is-hover):not(:disabled)::before { opacity: var(--state-hover); }
+.menu .menu-item:is(:hover, :focus-visible):not(:active)::before { opacity: 0; }
+.menu-item:is(:active, .is-active):not(:disabled, [aria-disabled="true"])::before { opacity: var(--state-press); }
+.menu-item:is(:disabled, [aria-disabled="true"]) { opacity: 0.45; cursor: not-allowed; }
+.menu-item[aria-checked="true"] { font-weight: var(--fw-semibold); }
+.menu-item.danger { color: var(--status-danger); }
+.menu .menu-item { min-height: calc(var(--control-h) - var(--space-1)); }
+.menu .menu-item:focus-visible { outline: none; }
+.menu.is-keyboard .menu-item.is-current { box-shadow: inset 0 0 0 var(--focus-width) var(--focus); }
+.menu-item-text { flex: 1; min-width: 0; display: flex; flex-direction: column; }
+.menu-item-label { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.menu-item-meta { font-size: var(--fs-xs); color: var(--text-2); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; font-weight: var(--fw-regular); }
+.menu-item-hint { margin-left: auto; padding-left: var(--space-3); font-size: var(--fs-xs); color: var(--text-3); font-variant-numeric: tabular-nums; }
+.menu-item-mark { flex: none; display: grid; place-items: center; width: var(--space-4); color: var(--accent-text); }
+.menu-item-mark .icon { opacity: 0; transform: scale(0.5); transition: opacity var(--dur-2) var(--ease-standard), transform var(--dur-3) var(--ease-spring); }
+.menu-item:is([aria-checked="true"], [aria-selected="true"]) .menu-item-mark .icon { opacity: 1; transform: none; }
+.menu-item-more { margin-left: auto; color: var(--text-3); }
+.menu-item[aria-expanded="true"] { background: color-mix(in srgb, var(--text-1) 6%, transparent); }
+.menu-item mark { background: none; color: var(--accent-text); font-weight: var(--fw-semibold); }
+/* Entrance: the first eight items arrive one after another; the rest are already there. */
+.menu.is-opening .is-staggered { animation: item-in var(--dur-3) var(--ease-out) backwards; animation-delay: calc(var(--i, 0) * var(--stagger)); }
+
+/* Popover: a small panel with content (not a list of commands). Same material and entrance as a menu. */
+.popover {
+  position: absolute; z-index: var(--z-popover); padding: var(--space-1);
+  background: var(--surface-solid); border: 1px solid var(--border); border-radius: var(--radius);
+  box-shadow: inset 0 1px 0 color-mix(in srgb, var(--text-1) 6%, transparent), var(--shadow-3);
+  transform-origin: var(--menu-ox, 50%) var(--menu-oy, 0%); animation: menu-in var(--dur-3) var(--ease-spring);
+}
+.popover[hidden] { display: none; }
+.popover.is-floating { position: fixed; }
+.popover.is-closing { animation: menu-out var(--dur-2) var(--ease-in) forwards; pointer-events: none; }
+.popover-panel { padding: var(--space-3); display: flex; flex-direction: column; gap: var(--space-3); }
+.popover-title { font-weight: var(--fw-semibold); }
+
+/* Listbox (a select with groups, meta lines and badges). Same engine as menus. */
+.listbox { position: relative; display: flex; width: 100%; max-width: 480px; min-width: 0; }
+.listbox-button { display: flex; align-items: center; gap: var(--space-2); width: 100%; min-height: var(--control-h); padding: 0 var(--space-3); border: 1px solid var(--border-strong); border-radius: var(--radius-sm); background: var(--surface-2); color: var(--text-1); font: inherit; text-align: left; cursor: pointer; }
+.listbox-button > span:first-child { flex: 1; min-width: 0; }
+.listbox-button:hover:not(:disabled) { border-color: var(--text-2); }
+.listbox-button:disabled { opacity: 0.5; cursor: not-allowed; }
+.listbox-button .icon { transition: transform var(--dur-3) var(--ease-spring); }
+.listbox-button[aria-expanded="true"] .icon { transform: rotate(180deg); }
+.listbox-main { display: flex; flex-direction: column; min-width: 0; }
+.listbox-title { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.listbox-meta { font-size: var(--fs-xs); color: var(--text-2); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+
+/* Combobox: a text field with a list under it. Focus stays in the field. */
+.combobox { position: relative; display: flex; min-width: 0; }
+.combobox > .input-box { flex: 1; }

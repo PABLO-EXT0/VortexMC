@@ -59,10 +59,10 @@ def test_every_theme_renders_the_gallery(browser, base, theme):
     page.close()
 
 
-def test_inter_loads_and_icons_resolve(browser, base):
+def test_interface_font_loads_and_icons_resolve(browser, base):
     page, problems = open_page(browser, base, "#/design?tab=foundations", 1100)
-    page.wait_for_function("document.fonts.check('14px \"Inter Variable\"')")
-    assert page.evaluate("getComputedStyle(document.body).fontFamily").startswith('"Inter Variable"')
+    page.wait_for_function("document.fonts.check('14px \"Onest Variable\"')")
+    assert page.evaluate("getComputedStyle(document.body).fontFamily").startswith('"Onest Variable"')
     page.wait_for_selector(".gx-icon")
     missing = page.evaluate("""async () => {
       const text = await (await fetch('assets/icons.svg')).text();

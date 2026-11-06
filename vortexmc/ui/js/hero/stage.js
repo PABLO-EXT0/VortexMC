@@ -10,10 +10,14 @@ import { drawDefaultSkin } from './skin_default.js';
 import { flatFigure } from './skin_flat.js';
 import { webglAvailable } from './skin_model.js';
 import { borrowModel, modelReady } from './model_pool.js';
+import { lookTarget, lookSettled, newLook, stepLook } from './look.js';
+import { gestures } from './gestures.js';
+import { outsideCursor } from './outside_cursor.js';
 import { t } from '../i18n.js';
 
 const skins = new Map();   // account id + skin url + name -> {image, variant}
-const EYE_DEPTH = 700;     // how far "behind the screen" the figure stands, in CSS px: sets how strongly it turns
+const STAGE_ZOOM = 0.72;   // the whole figure in frame, with room above the head for the name tag
+const STAGE_LIFT = -2;
 const MAX_REBUILDS = 2;    // a lost WebGL context is rebuilt this often, then the flat picture stays
 
 export function forgetSkin(accountId) {
@@ -38,14 +42,45 @@ export async function resolveSkin(account, accent) {
   return found;
 }
 
-// Where the cursor is, seen from the figure's eyes: yaw/pitch in radians. Works anywhere in the window.
-export function lookAngles(cx, cy, rect, depth = EYE_DEPTH) {
-  const ex = rect.left + rect.width / 2;
-  const ey = rect.top + rect.height * 0.2;          // eye line: the head is the top fifth of the figure
-  return { yaw: Math.atan2(cx - ex, depth), pitch: Math.atan2(cy - ey, depth) };
+const mediaImage = (name) => new Promise((resolve) => {
+  if (!name) { resolve(null); return; }
+  const img = new Image();
+  img.onload = () => resolve(img);
+  img.onerror = () => resolve(null);
+  img.src = window.__vxTheme.mediaUrl(name);
+});
+
+// The settings' skin source, on top of the account's skin: a custom PNG, or a flat cutout. A file that went missing falls
+// back to the account, so the figure never disappears.
+export async function resolveHeroSkin(ui, account, accent) {
+  if (ui?.skin_source === 'flat' && ui.flat_file) {
+    const flat = await mediaImage(ui.flat_file);
+    if (flat) return { image: flat, variant: 'classic', custom: true, cutout: true };
+  }
+  if (ui?.skin_source === 'custom' && ui.skin_file) {
+    const [image, cape] = await Promise.all([mediaImage(ui.skin_file), mediaImage(ui.cape_file)]);
+    if (image) return { image, cape, variant: ui.skin_variant === 'slim' ? 'slim' : 'classic', custom: true };
+  }
+  return resolveSkin(account, accent);
 }
 
-export function mountStage({ account, accent, mode, scene }) {
+// Flat pictures lean toward the cursor with the same springs as the 3D head. Frames run only until it has settled.
+function leanFigure(target) {
+  const look = newLook();
+  let raf = 0; let last = 0;
+  const frame = (now) => {
+    raf = 0;
+    stepLook(look, Math.min(0.1, (now - last) / 1000 || 0.016)); last = now;
+    target.style.transform = `perspective(900px) rotateY(${(look.yaw.x * 0.28).toFixed(4)}rad) rotateX(${(-look.pitch.x * 0.28).toFixed(4)}rad)`;
+    if (!lookSettled(look)) raf = requestAnimationFrame(frame);
+  };
+  return {
+    lookAt(yaw, pitch) { look.tyaw = yaw; look.tpitch = pitch; if (!raf) { last = performance.now(); raf = requestAnimationFrame(frame); } },
+    dispose() { cancelAnimationFrame(raf); },
+  };
+}
+
+export function mountStage({ account, accent, mode, ui = null }) {
   const label = account ? t('hero_stage.name_s_player_model', { name: account.name }) : t('hero_stage.player_model');
   const flatHost = h('div', { class: 'scene-flat-host' });
   const glHost = h('div', { class: 'scene-gl-host', hidden: true });
@@ -63,20 +98,26 @@ export function mountStage({ account, accent, mode, scene }) {
   let pointer = null;           // last cursor position in the window, so a fresh model looks the right way at once
   let ro = null;
   let lease = null;            // the shared 3D model, borrowed while this page shows it
+  let offGestures = null;
 
+  let lean = null;
   const showFlat = () => { flatHost.classList.remove('is-behind'); glHost.classList.remove('is-in'); };
+  const aimAt = (a) => { model?.lookAt(a.yaw, a.pitch); lean?.lookAt(a.yaw, a.pitch); };
   const aim = () => {
-    if (!model || !pointer) return;
-    const a = lookAngles(pointer.x, pointer.y, figure.getBoundingClientRect());
-    model.lookAt(a.yaw, a.pitch);
+    if (!pointer) return;
+    aimAt(lookTarget(pointer.x, pointer.y, figure.getBoundingClientRect(), { width: innerWidth, height: innerHeight }));
   };
-  // The whole window, not just the hero: the figure follows the cursor wherever it goes, and looks back at you
-  // (straight ahead) when it leaves the window. Passive listeners, nothing runs while the model is resting.
-  const onMove = (e) => { pointer = { x: e.clientX, y: e.clientY }; if (active) aim(); };
-  const onLeave = (e) => { if (!e.relatedTarget) { pointer = null; model?.lookAt(0, 0); } };
+  const rest = () => { pointer = null; aimAt({ yaw: 0, pitch: 0 }); };
+  // The whole window, not just the hero: the figure follows the cursor wherever it goes, and eases back to looking ahead
+  // when it leaves the window or the window loses focus. Passive listeners: nothing runs while the model is resting.
+  const outside = outsideCursor({ enabled: Boolean(ui?.track_outside), onPoint: (p) => { pointer = p; if (active) aim(); } });
+  const onMove = (e) => { outside.back(); pointer = { x: e.clientX, y: e.clientY }; if (active) aim(); };
+  const onLeave = (e) => { if (!e.relatedTarget) { rest(); outside.left(); } };
+  const onBlur = () => { if (!outside.on) rest(); };
   const onKey = (e) => {
     const d = { ArrowLeft: -0.3, ArrowRight: 0.3 }[e.key];
     if (d) { e.preventDefault(); model?.turn(d); }
+    if (e.key === 'Enter') model?.wave();
   };
 
   // Wait until the figure has a real size (the router puts the page in after it is built), so the canvas is never
@@ -102,7 +143,7 @@ export function mountStage({ account, accent, mode, scene }) {
     const box = figure.getBoundingClientRect();
     try {
       lease = await borrowModel({ width: Math.round(box.width), height: Math.round(box.height), skin: skin.image, variant: skin.variant, accent, attempt: blanks, present: blackFixes ? 'copy' : undefined,
-        startYaw: -0.45, zoom: 0.9, onLost: lost,
+        cape: skin.cape ?? null, startYaw: 0, zoom: STAGE_ZOOM, lift: STAGE_LIFT, onLost: lost,
         onQuality: (tier) => { el.dataset.quality = tier; },
         // The flat picture stays up until the canvas has really drawn the figure; an empty canvas hands it back.
         onPainted: () => { flatHost.classList.add('is-behind'); glHost.classList.add('is-in'); },
@@ -162,20 +203,38 @@ export function mountStage({ account, accent, mode, scene }) {
     api.report_ui_error(`3D player model unavailable: ${e?.message ?? e}`, '').catch(() => {});
   }
 
+  const listen = () => {
+    window.addEventListener('pointermove', onMove, { passive: true });
+    document.addEventListener('pointerout', onLeave, { passive: true });
+    window.addEventListener('blur', onBlur);
+  };
+
   async function start() {
     // The default skin uses the app accent (not the scene's), so it looks the same here and on the skin page.
-    skin = await resolveSkin(account, getComputedStyle(document.documentElement).getPropertyValue('--accent').trim() || accent);
+    const color = getComputedStyle(document.documentElement).getPropertyValue('--accent').trim() || accent;
+    skin = await resolveHeroSkin(ui, account, color);
     if (disposed) return;
-    flatHost.replaceChildren(flatFigure(skin.image, skin.variant));
     el.dataset.skin = skin.custom ? 'custom' : 'default';
-    if (mode !== 'model' || !webglAvailable()) { el.dataset.render = 'flat'; return; }
+    if (skin.cutout) {                     // flat image mode: the player's PNG as it is, leaning toward the cursor
+      const img = h('img', { class: 'scene-cutout', src: skin.image.src, alt: '', draggable: 'false' });
+      flatHost.replaceChildren(img);
+      el.dataset.render = 'flat';
+      if (mode === 'model') { lean = leanFigure(img); listen(); }
+      return;
+    }
+    flatHost.replaceChildren(flatFigure(skin.image, skin.variant));
+    if (mode !== 'model' || !webglAvailable()) {
+      el.dataset.render = 'flat';
+      if (mode === 'model') { lean = leanFigure(flatHost.firstChild); listen(); }
+      return;
+    }
     // Two frames after first paint: the page is up before any WebGL work starts.
     await new Promise((r) => requestAnimationFrame(() => requestAnimationFrame(r)));
     if (disposed) return;
+    offGestures = gestures(figure, { onWave: () => model?.wave(), onPose: () => model?.togglePose() });
     figure.addEventListener('pointerdown', () => model?.poke());
     figure.addEventListener('keydown', onKey);
-    window.addEventListener('pointermove', onMove, { passive: true });
-    document.addEventListener('pointerout', onLeave, { passive: true });
+    listen();
     ro = new ResizeObserver(() => { const r = figure.getBoundingClientRect(); model?.resize(Math.round(r.width), Math.round(r.height)); });
     ro.observe(figure);
     await build();
@@ -197,6 +256,8 @@ export function mountStage({ account, accent, mode, scene }) {
       disposed = true;
       window.removeEventListener('pointermove', onMove);
       document.removeEventListener('pointerout', onLeave);
+      window.removeEventListener('blur', onBlur);
+      outside.dispose(); lean?.dispose(); offGestures?.();
       ro?.disconnect();
       lease?.release(); lease = null; model = null;   // the model lives on, off screen, for the next visit
     },

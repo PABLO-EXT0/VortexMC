@@ -2,7 +2,7 @@
 import { api } from '../../api.js';
 import { h } from '../../components/dom.js';
 import { icon } from '../../components/icons.js';
-import { banner, button } from '../../components/ui.js';
+import { badge, banner, button } from '../../components/ui.js';
 import { formField } from '../../components/controls.js';
 import { emptyState } from '../../components/states.js';
 import { openPage } from '../../components/external.js';
@@ -58,7 +58,8 @@ export function shaderTab(page) {
   const list = virtualList({ className: 'list pack-list', label: t('packs.shader_packs'), estimate: ROW_PX, key: (p) => p.id, render: (p) => row(p) });
   const body = h('div', { class: 'stack' });
   const presets = h('div', {});
-  const el = h('div', { class: 'stack' }, h('section', { class: 'card stack pack-card' }, top, body), presets);
+  const now = h('div', {});
+  const el = h('div', { class: 'pack-shaders' }, h('section', { class: 'card stack pack-card' }, top, now, body), presets);
   const horizon = () => st.view.type === 'horizon';
 
   function row(p) {
@@ -69,8 +70,7 @@ export function shaderTab(page) {
     const blocked = busy || !engineOk || Boolean(p.problem);
     return h('div', { class: `list-row mod-row pack-row${p.active ? ' is-active' : ''}`, dataset: { flip: p.id } },
       thumbnail(instance, p), packMain(p),
-      p.active ? button({ label: t('packs.turn_off'), size: 'sm', disabled: busy, onclick: () => actions.setActive('') })
-        : button({ label: t('packs.use'), size: 'sm', disabled: blocked, onclick: () => actions.setActive(p.id) }),
+      p.active ? badge(t('packs.in_use'), 'accent') : button({ label: t('packs.use'), size: 'sm', disabled: blocked, onclick: () => actions.setActive(p.id) }),
       packActions(p, { busy, onRemove: () => actions.remove(p), onVersions: horizon() ? null : () => actions.versions(p, 'shader') }),
       packBadges(p, st.view, { update, busy, onUpdate }));
   }
@@ -88,6 +88,7 @@ export function shaderTab(page) {
     ...(missing ? [engineBanner(page, offer)] : []),
     ...(v.active && !v.active_listed ? [banner({ kind: 'info', body: t('packs.active_elsewhere', { pack: v.active }) })] : []),
     ...(horizon() ? [h('p', { class: 'dim' }, t('packs.horizon_shader_note'))] : []));
+    now.replaceChildren(...(active ? [h('div', { class: 'shader-now' }, thumbnail(instance, active), packMain(active), button({ label: t('packs.turn_off'), disabled: !canEdit(), onclick: () => actions.setActive('') }))] : []));
     if (!v.shader.length) {
       body.replaceChildren(emptyState({ flat: true, iconName: 'sparkles', title: t('packs.empty_shader_title'), body: horizon() ? t('packs.empty_shader_horizon') : t('packs.empty_shader_body'),
         action: h('a', { class: 'btn btn-primary', href: `#/discover?instance=${encodeURIComponent(instance.id)}&kind=shader` }, icon('compass'), t('packs.browse')) }));

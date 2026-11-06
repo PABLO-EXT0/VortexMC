@@ -19,6 +19,7 @@ from .presence import Presence
 from .taskbar import Taskbar
 from .updater import Updater
 from .window_ctl import WindowController
+from .world_trash_clock import WorldTrashClock
 
 log = logging.getLogger(__name__)
 FIRST_CHECK_DELAY = 6.0       # seconds after start: the window and the first page get the network first
@@ -51,6 +52,8 @@ class AppServices:
         self.onboarding = Onboarding(ctx.config, self._has_data)
         self.data_folder = DataFolder(ctx.paths.root)
         self._timer: threading.Timer | None = None
+        game.world_trash.notify = self._world_trash_notice
+        self.world_trash_clock = WorldTrashClock(game.world_trash.tick, game.world_trash.next_event, game.world_trash.clock)
 
     # --- lifecycle -------------------------------------------------------
     def start(self, window) -> None:
@@ -58,6 +61,7 @@ class AppServices:
         self.taskbar.start(window)
         self.presence.start()
         threading.Thread(target=self._housekeeping, name="housekeeping", daemon=True).start()
+        self.world_trash_clock.start()
         self.apply_config()
         self._timer = threading.Timer(FIRST_CHECK_DELAY, self._auto_check)
         self._timer.daemon = True
@@ -66,6 +70,7 @@ class AppServices:
     def stop(self) -> None:
         if self._timer:
             self._timer.cancel()
+        self.world_trash_clock.stop()
         self.game.downloads.stop()
         self.game.launcher.shutdown()
         left = self.ctx.tasks.shutdown()
@@ -85,6 +90,7 @@ class AppServices:
         elif not want and self.tray.active:
             self.tray.stop()
         self.presence.poke()
+        self.world_trash_clock.poke()     # retention or the size limit may have changed
 
     def _housekeeping(self) -> None:
         """Trash expiry, interrupted downloads: after the window is up, never blocking it."""
@@ -93,6 +99,9 @@ class AppServices:
         except Exception:
             log.exception("Could not read the download queue")
         self.game.maintain()
+
+    def _world_trash_notice(self, title: str, body: str, tone: str, key: str) -> None:
+        self.notifications.add("trash", title, body, tone=tone, action={"type": "open_world_trash"}, key=key)
 
     def _auto_check(self) -> None:
         if not self.ctx.config.get()["launcher"]["check_updates"]:

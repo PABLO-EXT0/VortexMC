@@ -15,7 +15,7 @@ function thumbnail(instance, p) {
   const box = h('span', { class: 'pack-thumb', 'aria-hidden': 'true' }, icon('image'));
   if (!p.icon) return box;
   const key = `${instance.id}|${p.id}|${p.size}`;
-  const show = (url) => { if (url) box.replaceChildren(h('img', { src: url, alt: '', width: 40, height: 40 })); };
+  const show = (url) => { if (url) box.replaceChildren(h('img', { src: url, alt: '' })); };
   if (thumbs.has(key)) show(thumbs.get(key));
   else api.pack_thumbnail(instance.id, p.id).then((url) => { thumbs.set(key, url); show(url); }, () => thumbs.set(key, null));
   return box;
@@ -40,8 +40,8 @@ export function packBadges(p, view, { update, busy, onUpdate }) {
   return h('div', { class: 'mod-badges' },
     p.problem ? Object.assign(badge(t('instance_mods_row.damaged'), 'bad'), { title: p.problem }) : compatBadge(p, view),
     update ? h('button', { class: 'btn btn-sm', type: 'button', disabled: busy || null, onclick: onUpdate }, icon('refresh-cw'), t('instance_mods_row.update_to_version', { version: update.version })) : null,
-    badge(SOURCE[p.source] ?? p.source, p.source === 'manual' ? '' : 'accent'),
-    provenanceBadge(p.prov));
+    p.prov?.state === 'manual' ? null : badge(SOURCE[p.source] ?? p.source),   // the mark below already says it came from outside
+    provenanceBadge(p.prov, { quiet: true }));
 }
 
 export function packActions(p, { busy, onVersions, onRemove, extra = [] }) {

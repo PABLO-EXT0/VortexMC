@@ -5,7 +5,8 @@ import { openDialog } from '../../components/dialog.js';
 import { choiceCards, segmented, select, slider } from '../../components/controls.js';
 import { LOADER_OPTIONS, drawBuilds, loaderName } from '../../components/loaderpicker.js';
 import { toast } from '../../components/toast.js';
-import { progressBar, setProgress } from '../../components/ui.js';
+import { progressBar, setButtonState, setProgress } from '../../components/ui.js';
+import { inlineError } from '../../components/states.js';
 import { store } from '../../store.js';
 import { waitTask } from '../../components/waittask.js';
 import { fastPanel } from './fast.js';
@@ -63,7 +64,7 @@ export function newInstanceDialog() {
       if (loader && !games) await setLoader(loader); else drawVersions();
     } catch (e) {
       versionHost.className = '';
-      versionHost.replaceChildren(h('p', { class: 'badge-bad' }, e.message), h('button', { class: 'btn btn-sm', type: 'button', onclick: load }, tr('common.try_again')));
+      versionHost.replaceChildren(inlineError(e, load));
     }
   };
   const setLoader = async (l) => {
@@ -83,7 +84,7 @@ export function newInstanceDialog() {
     } catch (e) {
       if (loader !== mine) return;
       versionHost.className = '';
-      versionHost.replaceChildren(h('p', { class: 'badge-bad' }, e.message), h('button', { class: 'btn btn-sm', type: 'button', onclick: () => setLoader(l) }, tr('common.try_again')));
+      versionHost.replaceChildren(inlineError(e, () => setLoader(l)));
     }
   };
 
@@ -120,6 +121,7 @@ export function newInstanceDialog() {
   };
   const dlg = openDialog({
     title: tr('common.new_instance'),
+    shape: 'wide',
     body: [
       h('div', { class: 'field' }, h('label', {}, tr('common.name')), name),
       h('div', { class: 'field' }, h('label', {}, tr('instances_new.type')), choiceCards({ name: 'type', label: tr('instances_new.instance_type'), value: type, onChange: setType,
@@ -137,6 +139,7 @@ export function newInstanceDialog() {
   };
   create.addEventListener('click', async () => {
     create.disabled = true;
+    setButtonState(create, 'busy');
     try {
       let made;
       if (type === 'fast') {
@@ -155,6 +158,7 @@ export function newInstanceDialog() {
     } catch (e) {
       toast.error(e.message);
       bar.hidden = true;
+      setButtonState(create, 'idle');
       sync();
     }
   });

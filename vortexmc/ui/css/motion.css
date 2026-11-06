@@ -10,9 +10,23 @@
   --ease-standard: cubic-bezier(0.2, 0, 0, 1);
   --ease-out: cubic-bezier(0.05, 0.7, 0.1, 1);   /* emphasized, for things entering */
   --ease-in: cubic-bezier(0.3, 0, 0.8, 0.15);    /* emphasized, for things leaving */
-  --ease-spring: cubic-bezier(0.34, 1.56, 0.64, 1); /* small overshoot */
+  --ease-spring: cubic-bezier(0.3, 1.3, 0.55, 1);  /* fallback without linear(); the real spring is below */
+  /* The brief's names. emphasized-out/in are the same curves as --ease-out/--ease-in (P3 defines them, which also turns
+     on the hero reveal, the launch zoom and the splash exit that named them before they existed). */
+  --ease-emphasized-out: var(--ease-out);
+  --ease-emphasized-in: var(--ease-in);
   --enter-dist: 6px;
+  --enter-dist-lg: 12px;  /* travel is 6 to 12 px, nothing travels further */
+  --scale-floor: 0.94;    /* nothing grows from smaller than this */
+  --magnet-max: 4px;      /* magnetic pull on primary buttons */
+  --tilt-max: 4deg;       /* 3D tilt on cards */
+  --tilt-depth: 900px;
   --stagger: calc(30ms * var(--motion-scale));  /* gap between items in an entrance sequence */
+}
+/* Buoyant spring (P0): stiffness 576, damping 35, mass 1, 3.5% overshoot, settles in 414 ms. Printed by springCurve() in
+   js/motion/spring.js; a test keeps the two equal. */
+@supports (transition-timing-function: linear(0, 1)) {
+  :root { --ease-spring: linear(0, 0.0414, 0.1414, 0.271, 0.4095, 0.543, 0.663, 0.7653, 0.8483, 0.9128, 0.9605, 0.9939, 1.0156, 1.0282, 1.034, 1.0351, 1.0331, 1.0293, 1.0246, 1.0197, 1.0151, 1.011, 1.0076, 1.0048, 1.0027, 1.0011, 1, 0.9993, 0.9989, 0.9988, 0.9988, 0.9989, 1); }
 }
 html[data-motion="reduced"] { --motion-scale: 0; }
 /* Lite: whatever still moves is quicker. Reduced motion (the setting or the OS) always wins. */
@@ -32,15 +46,50 @@ html[data-motion="reduced"] { --motion-scale: 0; }
 @keyframes swap-in { from { opacity: 0; transform: translateY(calc(var(--enter-dist) / 2)); } to { opacity: 1; transform: none; } }
 @keyframes tip-in { from { opacity: 0; transform: translate(calc(-50% + var(--tip-shift, 0px)), var(--space-1)); } }
 @keyframes page-dim { to { opacity: 0.5; } }
+/* Shared axis: --ax and --ay say which way the new page travels; the old one leaves ahead of it. */
+@keyframes axis-in { from { opacity: 0; transform: translate(var(--ax), var(--ay)); } to { opacity: 1; transform: none; } }
+@keyframes axis-out { from { opacity: 0.5; transform: none; } to { opacity: 0; transform: translate(calc(var(--ax) * -1), calc(var(--ay) * -1)); } }
 @keyframes nudge { 20% { transform: translateX(calc(var(--space-1) * -1)); } 40% { transform: translateX(var(--space-1)); } 60% { transform: translateX(calc(var(--space-1) * -0.5)); } 80% { transform: translateX(calc(var(--space-1) * 0.5)); } }
 @keyframes shimmer { from { transform: translateX(-100%); } to { transform: translateX(100%); } }
 @keyframes sweep { from { transform: translateX(-100%) scaleX(0.4); } to { transform: translateX(250%) scaleX(0.4); } }
 @keyframes busy { from { transform: scaleX(0.15); } to { transform: scaleX(1); } }
+@keyframes breathe { 0% { opacity: 0.6; transform: scale(1); } 70%, 100% { opacity: 0; transform: scale(2.6); } }
+@keyframes spin { to { transform: rotate(360deg); } }
+/* P2 components. Surfaces grow from where they were opened (transform-origin is set from the trigger) and leave
+   one step faster than they came, without spring. */
+@keyframes menu-in { from { opacity: 0; transform: scale(0.94); } to { opacity: 1; transform: none; } }
+@keyframes menu-out { from { opacity: 1; transform: none; } to { opacity: 0; transform: scale(0.97); } }
+@keyframes item-in { from { opacity: 0; transform: translateY(calc(var(--enter-dist) * -0.5)); } to { opacity: 1; transform: none; } }
+@keyframes dlg-in { from { opacity: 0; transform: scale(0.94); } to { opacity: 1; transform: none; } }
+@keyframes dlg-out { from { opacity: 1; transform: none; } to { opacity: 0; transform: scale(0.96); } }
+@keyframes drawer-in { from { transform: translateX(100%); } to { transform: none; } }
+@keyframes drawer-out { from { transform: none; } to { transform: translateX(100%); } }
+@keyframes sheet-in { from { transform: translateY(100%); } to { transform: none; } }
+@keyframes sheet-out { from { transform: none; } to { transform: translateY(100%); } }
+@keyframes life { from { transform: scaleX(1); } to { transform: scaleX(0); } }
+@keyframes tip-pop { from { opacity: 0; transform: translateY(var(--tip-from, 0px)) scale(0.96); } to { opacity: 1; transform: none; } }
+@keyframes panel-fwd { from { opacity: 0; transform: translateX(var(--space-3)); } to { opacity: 1; transform: none; } }
+/* P3 alive layer: sheen sweep on primary buttons, icon micro-motion, the breathing glow of a running instance. */
+@keyframes sheen-sweep { from { opacity: 1; transform: translateX(-100%) skewX(-16deg); } to { opacity: 1; transform: translateX(260%) skewX(-16deg); } }
+@keyframes icon-turn { from { transform: rotate(0deg); } to { transform: rotate(90deg); } }
+@keyframes icon-settle { 0% { transform: translateY(calc(var(--enter-dist) * -0.5)); } 55% { transform: translateY(1px); } 100% { transform: none; } }
+@keyframes icon-pop { 0% { transform: scale(0.8); } 60% { transform: scale(1.08); } 100% { transform: none; } }
+@keyframes glow-breathe { 0%, 100% { opacity: 0.35; transform: scale(0.98); } 50% { opacity: 0.85; transform: scale(1); } }
+@keyframes panel-back { from { opacity: 0; transform: translateX(calc(var(--space-3) * -1)); } to { opacity: 1; transform: none; } }
 
-/* Page transitions (router.js): the old page dims while the next one loads, then the new one comes in. A page opened from its
-   parent slides in from the right, going back slides from the left, siblings rise in one after another. */
+/* Page transitions (router.js, motion/page.js): the old page dims while the next one loads, then both move along one
+   axis. Later tab: up the rail (or left with top tabs). Earlier tab: the other way. A page opened from its parent slides
+   in from the right, going back from the left. Tabs arrive piece by piece, a child page as one sheet. */
+.view { --ax: 0px; --ay: var(--enter-dist); }
+.view[data-axis="prev"] { --ay: calc(var(--enter-dist-lg) * -1); }
+.view[data-axis="next"] { --ay: var(--enter-dist-lg); }
+html[data-nav="top"] .view[data-axis="next"] { --ax: var(--enter-dist-lg); --ay: 0px; }
+html[data-nav="top"] .view[data-axis="prev"] { --ax: calc(var(--enter-dist-lg) * -1); --ay: 0px; }
+.view[data-axis="forward"] { --ax: var(--space-4); --ay: 0px; }
+.view[data-axis="back"] { --ax: calc(var(--space-4) * -1); --ay: 0px; }
 .page-leave { animation: page-dim var(--dur-1) var(--ease-in) forwards; pointer-events: none; }
-.page-enter > * { animation: rise-in var(--dur-3) var(--ease-out) backwards; animation-delay: calc(var(--i, 0) * var(--stagger)); }
+.page-ghost { position: absolute; margin: 0; overflow: hidden; animation: axis-out var(--dur-2) var(--ease-in) forwards; }
+.page-enter > * { animation: axis-in var(--dur-3) var(--ease-out) backwards; animation-delay: calc(var(--i, 0) * var(--stagger)); }
 .page-enter.is-forward { animation: slide-fwd var(--dur-3) var(--ease-out); }
 .page-enter.is-back { animation: slide-back var(--dur-3) var(--ease-out); }
 .page-enter.is-forward > *, .page-enter.is-back > * { animation: none; }
@@ -57,13 +106,17 @@ html[data-motion="reduced"] { --motion-scale: 0; }
 
 /* Looping animations stop completely when motion is reduced (a zero duration would spin them).
    Pseudo-elements cannot go inside :is(), so each selector is spelled out. */
+html[data-motion="reduced"] .login-spin,
 html[data-motion="reduced"] .skeleton::after,
 html[data-motion="reduced"] .progress.indeterminate > i,
 html[data-motion="reduced"] .btn[aria-busy="true"]::after,
 html[data-motion="reduced"] .btn[data-phase="preparing"]::after,
-html[data-motion="reduced"] .splash-ring { animation: none; }
+html[data-motion="reduced"] .splash-ring,
+html[data-motion="reduced"] .ring.is-indeterminate svg,
+html[data-motion="reduced"] .badge-live::after,
+html[data-motion="reduced"] .live-glow, html[data-motion="reduced"] [data-status="running"] .sky-light { animation: none; }
 @media (prefers-reduced-motion: reduce) {
-  :root .skeleton::after, :root .progress.indeterminate > i, :root .btn[aria-busy="true"]::after, :root .btn[data-phase="preparing"]::after, :root .splash-ring { animation: none; }
+  :root [data-status="running"] .sky-light, :root .login-spin, :root .skeleton::after, :root .progress.indeterminate > i, :root .btn[aria-busy="true"]::after, :root .btn[data-phase="preparing"]::after, :root .splash-ring, :root .ring.is-indeterminate svg, :root .badge-live::after, :root .live-glow { animation: none; }
 }
 /* Safety net for anything that still sets its own duration. */
 html[data-motion="reduced"] *, html[data-motion="reduced"] *::before, html[data-motion="reduced"] *::after {
@@ -72,3 +125,9 @@ html[data-motion="reduced"] *, html[data-motion="reduced"] *::before, html[data-
 @media (prefers-reduced-motion: reduce) {
   *, *::before, *::after { animation-duration: 0.001ms !important; animation-iteration-count: 1 !important; transition-duration: 0.001ms !important; }
 }
+
+/* Theme and preset switch (theme.js crossfade): cross-dissolve only, no movement. The veil is the fallback where View
+   Transitions do not exist. Both are one shot, and reduced motion skips them in script. */
+::view-transition-group(root), ::view-transition-old(root), ::view-transition-new(root) { animation-duration: var(--dur-3); animation-timing-function: var(--ease-standard); }
+.theme-veil { position: fixed; inset: 0; z-index: var(--z-toast); pointer-events: none; animation: fade-out var(--dur-3) var(--ease-standard) both; }
+.is-swapped-self { animation: icon-pop var(--dur-3) var(--ease-spring); }

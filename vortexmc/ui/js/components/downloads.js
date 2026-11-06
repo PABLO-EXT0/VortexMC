@@ -3,7 +3,8 @@
 // state, its failed files with the reason, and Resume (retry) or Discard. A banner offers "Resume N downloads".
 import { api, on } from '../api.js';
 import { h } from './dom.js';
-import { badge, banner, button } from './ui.js';
+import { icon } from './icons.js';
+import { badge, button, progressBar } from './ui.js';
 import { formatBytes } from './format.js';
 import { toast } from './toast.js';
 import { t as tr } from '../i18n.js';
@@ -12,7 +13,7 @@ const STATE = { interrupted: [tr('downloads.interrupted'), 'warn'], paused: [tr(
 const fail = (e) => toast.error(e.message || String(e));
 
 export function downloadsPanel() {
-  const el = h('div', { class: 'stack downloads-stopped', hidden: true });
+  const el = h('div', { class: 'downloads-stopped', hidden: true });
   let view = { groups: [], resumable: 0, policy: 'ask' };
 
   async function resume(group = null) {
@@ -30,14 +31,18 @@ export function downloadsPanel() {
   function groupRow(g) {
     const [label, kind] = STATE[g.state] ?? STATE.interrupted;
     const done = g.bytes_total ? `${formatBytes(g.bytes_done)} of ${formatBytes(g.bytes_total)}` : tr('common.files', { count: g.files });
-    return h('div', { class: 'task-item', dataset: { group: g.group } },
-      h('div', { class: 'row between' }, h('strong', {}, g.owner || tr('downloads.download')), badge(label, kind)),
-      h('span', { class: 'dim' }, g.resumable ? done : tr('downloads.done_start_the_install_again_to', { done })),
-      ...g.errors.slice(0, 3).map((x) => h('span', { class: 'badge-bad' }, `${x.name}: ${x.error}`)),
-      g.errors.length > 3 ? h('span', { class: 'dim' }, tr('common.and_value1_more', { value1: g.errors.length - 3 })) : null,
-      h('div', { class: 'row' },
-        g.resumable ? button({ label: g.state === 'error' ? tr('downloads.retry') : tr('downloads.resume'), icon: 'refresh-cw', size: 'sm', onclick: () => resume(g.group) }) : null,
-        button({ label: tr('downloads.discard'), size: 'sm', variant: 'ghost', onclick: () => discard(g.group) })));
+    const share = g.bytes_total ? g.bytes_done / g.bytes_total : null;
+    return h('div', { class: 'task-item', dataset: { group: g.group, state: g.state === 'error' ? 'error' : 'stopped' } },
+      h('span', { class: 'task-mark', 'aria-hidden': 'true' }, icon(g.state === 'error' ? 'circle-x' : 'pause', 16)),
+      h('div', { class: 'task-body' },
+        h('div', { class: 'task-line' }, h('strong', { class: 'task-name' }, g.owner || tr('downloads.download')), badge(label, kind)),
+        share != null ? progressBar(share, g.owner || tr('downloads.download')) : null,
+        h('span', { class: 'dim task-step' }, g.resumable ? done : tr('downloads.done_start_the_install_again_to', { done })),
+        ...g.errors.slice(0, 3).map((x) => h('span', { class: 'task-error' }, `${x.name}: ${x.error}`)),
+        g.errors.length > 3 ? h('span', { class: 'dim' }, tr('common.and_value1_more', { value1: g.errors.length - 3 })) : null,
+        h('div', { class: 'row task-group-acts' },
+          g.resumable ? button({ label: g.state === 'error' ? tr('downloads.retry') : tr('downloads.resume'), icon: 'refresh-cw', size: 'sm', onclick: () => resume(g.group) }) : null,
+          button({ label: tr('downloads.discard'), size: 'sm', variant: 'ghost', onclick: () => discard(g.group) }))));
   }
 
   function draw() {
@@ -45,8 +50,8 @@ export function downloadsPanel() {
     el.hidden = !groups.length;
     if (!groups.length) { el.replaceChildren(); return; }
     const offer = resumable && policy !== 'auto'
-      ? banner({ kind: 'info', title: tr('downloads.did_not_finish', { count: resumable }), body: tr('downloads.they_continue_where_they_stopped'),
-        actions: [button({ label: tr('downloads.resume', { count: resumable }), icon: 'download', size: 'sm', variant: 'primary', onclick: () => resume() })] })
+      ? h('div', { class: 'task-head' }, h('div', {}, h('h3', { class: 'task-title' }, tr('downloads.did_not_finish', { count: resumable })), h('span', { class: 'dim' }, tr('downloads.they_continue_where_they_stopped'))),
+        button({ label: tr('downloads.resume', { count: resumable }), icon: 'download', size: 'sm', variant: 'primary', onclick: () => resume() }))
       : null;
     el.replaceChildren(...[offer, ...groups.map(groupRow)].filter(Boolean));
   }

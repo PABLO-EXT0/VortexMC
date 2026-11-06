@@ -49,14 +49,25 @@ export function mockHero({ ok, fail, findInstance, setGame, consoleLine }) {
 
 // &seed=1: one profile and three instances (Fabric, vanilla, Horizon) so Home shows the hero straight away.
 export function seedData() {
-  if (q.get('seed') !== '1') return { instances: [], account: null };
+  if (q.get('seed') !== '1' && q.get('seed') !== 'many') return { instances: [], account: null };
   const base = { horizon_build: '', created: 1.7e9, last_played: null, playtime_s: 7200, memory_mb: 4096, width: 0, height: 0, java_path: '', jvm_args: '', loader_version: '', state: 'idle' };
+  // &seed=many: a player's real shelf, for the Instances page. &seed=1 stays three instances: tests count on it.
+  const more = q.get('seed') !== 'many' ? [] : [
+    { ...base, id: 'seed-4', name: 'Create: Above and Beyond', type: 'vanilla', mc_version: '1.20.1', loader: 'forge', loader_version: '47.3.0', playtime_s: 412000, sessions: 96, last_played: 1.792e9 },
+    { ...base, id: 'seed-5', name: 'Hardcore with Lena', type: 'vanilla', mc_version: '1.21.4', loader: '', playtime_s: 58200, sessions: 21, last_played: 1.791e9 },
+    { ...base, id: 'seed-6', name: 'Quilted Skies', type: 'vanilla', mc_version: '1.21.1', loader: 'quilt', loader_version: '0.26.4', playtime_s: 9600, sessions: 7, last_played: 1.78e9 },
+    { ...base, id: 'seed-7', name: 'NeoForge Tech', type: 'vanilla', mc_version: '1.21.1', loader: 'neoforge', loader_version: '21.1.77', playtime_s: 131000, sessions: 40, last_played: 1.7905e9 },
+    { ...base, id: 'seed-8', name: 'Beta Nostalgia', type: 'vanilla', mc_version: 'b1.7.3', loader: '', playtime_s: 1800, sessions: 2, last_played: 1.75e9 },
+    { ...base, id: 'seed-9', name: 'Horizon Nightly', type: 'horizon', mc_version: '26.3', loader: '', horizon_channel: 'nightly', playtime_s: 3000, sessions: 4, last_played: 1.77e9 },
+    { ...base, id: 'seed-10', name: 'Horizon Native', type: 'horizon', mc_version: '26.3', loader: '', horizon_channel: 'native', playtime_s: 0, sessions: 0 },
+  ];
   return {
     account: { id: 'seed-a', type: 'offline', name: 'Steve_Mock', uuid: '0'.repeat(32) },
     instances: [
       { ...base, id: 'seed-1', name: 'Fabric Daily', type: 'vanilla', mc_version: '1.21.11', loader: 'fabric', loader_version: '0.16.9', last_played: 1.79e9 },
       { ...base, id: 'seed-2', name: 'Plain Survival', type: 'vanilla', mc_version: '26.3', loader: '' },
       { ...base, id: 'seed-3', name: 'Old School', type: 'vanilla', mc_version: '1.12.2', loader: 'forge', loader_version: '52.0.2' },
+      ...more,
     ],
   };
 }

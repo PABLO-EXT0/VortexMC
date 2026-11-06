@@ -3,6 +3,7 @@ import { api } from '../../api.js';
 import { h } from '../../components/dom.js';
 import { icon } from '../../components/icons.js';
 import { badge, button, skeletonLines } from '../../components/ui.js';
+import { inlineError } from '../../components/states.js';
 import { toast } from '../../components/toast.js';
 import { waitTask } from '../../components/waittask.js';
 import { gameState, isActive } from '../../components/play.js';
@@ -52,7 +53,7 @@ export function modpackCard(instance) {
 
   function draw() {
     const i = st.info, off = st.busy || running();
-    if (st.error) { body.replaceChildren(h('p', { class: 'badge-bad' }, st.error.message)); return; }
+    if (st.error) { body.replaceChildren(inlineError(st.error, load)); return; }
     if (i === undefined) return;
     const exportBtn = button({ label: t('common.export'), icon: 'upload', onclick: () => exportDialog(instance) });
     const head = h('div', { class: 'mods-head' },

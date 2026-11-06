@@ -1,76 +1,89 @@
-/* Surfaces: card, dialog, popover and menu, toast. Elevation 1 resting, 2 raised, 3 popovers, 4 dialogs. */
+/* Surfaces (P2): card, dialog (modal, drawer, sheet), toast, task tray. Elevation 1 resting, 2 raised, 3 popovers
+   and toasts, 4 dialogs. Concentric radii: an inner radius is the outer one minus the padding between them. */
 .card {
-  background: var(--surface); border: 1px solid var(--border); border-radius: var(--radius);
+  position: relative; background: var(--surface-1); border: 1px solid var(--border); border-radius: var(--radius);
   padding: var(--card-pad); box-shadow: var(--shadow-1);
 }
 .card > * + * { margin-top: var(--space-3); }
-.card-hero { padding: var(--space-5); background: linear-gradient(135deg, var(--accent-soft), var(--surface) 60%); }
+.card-hero { padding: var(--space-5); background: linear-gradient(135deg, var(--accent-soft), var(--surface-1) 60%); }
 .card-flat { box-shadow: none; }
-.card-raised { box-shadow: var(--shadow-2); }
-.card-interactive { position: relative; cursor: pointer; transition: transform var(--dur-2) var(--ease-standard); }
-.card-interactive::before { content: ""; position: absolute; inset: 0; border-radius: inherit; background: var(--text); opacity: 0; pointer-events: none; transition: opacity var(--dur-2) var(--ease-standard); }
-.card-interactive:hover::before { opacity: var(--state-hover); }
-.card-interactive:hover { transform: translateY(-2px); }
-.card-interactive:active { transform: none; }
-.card-interactive:active::before { opacity: var(--state-press); }
+.card-inset { background: var(--surface-2); box-shadow: none; }
+.card-head { display: flex; align-items: center; gap: var(--space-3); }
+.card-head > :first-child { flex: 1; min-width: 0; }
+.card-interactive { cursor: pointer; transition: transform var(--dur-3) var(--ease-spring); }
+.card-interactive::before { content: ""; position: absolute; inset: 0; border-radius: inherit; background: var(--text-1); opacity: 0; pointer-events: none; transition: opacity var(--dur-2) var(--ease-standard); }
+/* Lift: the shadow is a second layer that fades in, so only opacity and transform move. */
+.card-interactive::after { content: ""; position: absolute; inset: 0; border-radius: inherit; box-shadow: var(--shadow-2); opacity: 0; pointer-events: none; transition: opacity var(--dur-3) var(--ease-standard); }
+.card-interactive:is(:hover, .is-hover)::before { opacity: var(--state-hover); }
+.card-interactive:is(:hover, .is-hover)::after { opacity: 1; }
+.card-interactive:is(:hover, .is-hover) { transform: translateY(-2px); }
+.card-interactive:is(:active, .is-active) { transform: scale(0.99); transition-duration: var(--dur-1); }
+.card-interactive:is(:active, .is-active)::before { opacity: var(--state-press); }
+.card-interactive:focus-visible, .card-interactive.is-focus { outline: var(--focus-width) solid var(--focus); outline-offset: 2px; }
+.card[aria-selected="true"], .card.is-selected { border-color: var(--accent-text); box-shadow: inset 0 0 0 1px var(--accent-text), var(--shadow-1); }
+.card[aria-disabled="true"] { opacity: 0.55; cursor: not-allowed; }
 
+/* Dialog. Grows from the control that opened it (--dlg-ox/--dlg-oy); the backdrop blurs the page and fades.
+   The blur itself never animates, only the backdrop's opacity. */
 .dialog {
-  width: min(460px, calc(100vw - var(--space-6))); padding: var(--space-5); color: var(--text);
-  background: var(--surface); border: 1px solid var(--border); border-radius: var(--radius-lg);
-  box-shadow: var(--shadow-4); animation: pop-in var(--dur-3) var(--ease-out);
+  width: min(460px, calc(100vw - var(--space-6))); padding: var(--space-5); color: var(--text-1);
+  background: var(--surface-1); border: 1px solid var(--border); border-radius: var(--radius-lg);
+  box-shadow: inset 0 1px 0 color-mix(in srgb, var(--text-1) 6%, transparent), var(--shadow-4);
+  transform-origin: var(--dlg-ox, 50%) var(--dlg-oy, 50%); animation: dlg-in var(--dur-3) var(--ease-spring);
 }
-.dialog::backdrop { background: var(--overlay); animation: fade-in var(--dur-3) var(--ease-out); }
-.dialog.is-closing { animation: pop-out var(--dur-2) var(--ease-in) forwards; }
+.dialog::backdrop { background: var(--overlay); -webkit-backdrop-filter: blur(var(--overlay-blur)); backdrop-filter: blur(var(--overlay-blur)); animation: fade-in var(--dur-3) var(--ease-out); }
+.dialog.is-closing { animation: dlg-out var(--dur-2) var(--ease-in) forwards; }
 .dialog.is-closing::backdrop { animation: fade-out var(--dur-2) var(--ease-in) forwards; }
 .dialog-head { display: flex; align-items: center; justify-content: space-between; gap: var(--space-3); }
-.dialog-head h2 { overflow-wrap: anywhere; }
+.dialog-head h2 { overflow-wrap: anywhere; text-wrap: balance; }
 .dialog-body { display: flex; flex-direction: column; gap: var(--space-4); margin: var(--space-4) 0; }
 .dialog-body .select-wrap, .dialog-body .input, .dialog-body .select { width: 100%; }
 .dialog-body .field { gap: var(--space-2); }
 .dialog-actions { justify-content: flex-end; }
 .dialog-sk { height: 38px; }
-/* A modal with a fixed header and footer; only the middle scrolls, never sideways. */
+/* A modal with a fixed header and footer; only the middle scrolls, never sideways. Drawer and sheet share it. */
 .dialog-wide { width: min(640px, 92vw); max-height: 85vh; padding: 0; overflow: hidden; }
-.dialog-wide[open] { display: flex; flex-direction: column; }
-.dialog-wide > .dialog-head { padding: var(--space-4) var(--space-5); border-bottom: 1px solid var(--border); }
-.dialog-wide > .dialog-body { flex: 1 1 auto; min-height: 0; margin: 0; padding: var(--space-4) var(--space-5); overflow-x: hidden; overflow-y: auto; }
-.dialog-wide > .dialog-actions { padding: var(--space-3) var(--space-5); border-top: 1px solid var(--border); }
-
-/* Popover and menu: solid on purpose (never glass), above the page */
-.popover {
-  position: absolute; z-index: var(--z-popover); padding: var(--space-1);
-  background: var(--surface); border: 1px solid var(--border); border-radius: var(--radius);
-  box-shadow: var(--shadow-3); animation: pop-in var(--dur-2) var(--ease-out);
+.dialog:is(.dialog-wide, .dialog-drawer, .dialog-sheet)[open] { display: flex; flex-direction: column; }
+.dialog:is(.dialog-wide, .dialog-drawer, .dialog-sheet) > .dialog-head { padding: var(--space-4) var(--space-5); border-bottom: 1px solid var(--border); }
+.dialog:is(.dialog-wide, .dialog-drawer, .dialog-sheet) > .dialog-body { flex: 1 1 auto; min-height: 0; margin: 0; padding: var(--space-4) var(--space-5); overflow-x: hidden; overflow-y: auto; }
+.dialog:is(.dialog-wide, .dialog-drawer, .dialog-sheet) > .dialog-actions { padding: var(--space-3) var(--space-5); border-top: 1px solid var(--border); }
+/* Drawer: slides in from the right edge, full height. Sheet: rises from the bottom, centered. */
+.dialog-drawer {
+  margin: 0 0 0 auto; height: 100vh; max-height: 100vh; width: min(var(--drawer-w), 92vw); padding: 0; overflow: hidden;
+  border-radius: var(--radius-lg) 0 0 var(--radius-lg); border-right: 0; animation: drawer-in var(--dur-4) var(--ease-out);
 }
-.popover[hidden] { display: none; }
-.popover-panel { padding: var(--space-3); display: flex; flex-direction: column; gap: var(--space-3); }
-.menu-item {
-  position: relative; display: flex; align-items: center; gap: var(--space-2); width: 100%; min-height: var(--control-h);
-  padding: var(--space-1) var(--space-2); border: 0; border-radius: var(--radius-sm); background: none; color: inherit;
-  font: inherit; text-align: left; text-decoration: none; cursor: pointer;
+.dialog-drawer.is-closing { animation: drawer-out var(--dur-3) var(--ease-in) forwards; }
+.dialog-sheet {
+  margin: auto auto 0; width: min(720px, 100vw); max-height: 80vh; padding: 0; overflow: hidden;
+  border-radius: var(--radius-lg) var(--radius-lg) 0 0; border-bottom: 0; animation: sheet-in var(--dur-4) var(--ease-out);
 }
-.menu-item::before { content: ""; position: absolute; inset: 0; border-radius: inherit; background: var(--text); opacity: 0; pointer-events: none; transition: opacity var(--dur-2) var(--ease-standard); }
-.menu-item:hover:not(:disabled)::before, .menu-item:focus-visible::before { opacity: var(--state-hover); }
-.menu-item:active:not(:disabled)::before { opacity: var(--state-press); }
-.menu-item:disabled { opacity: 0.45; cursor: not-allowed; }
-.menu-item[aria-checked="true"] { font-weight: var(--fw-semibold); }
-.menu-item.danger { color: var(--danger); }
-.menu-sep { height: 1px; margin: var(--space-1) 0; background: var(--border); border: 0; }
+.dialog-sheet::before { content: ""; align-self: center; flex: none; width: var(--space-6); height: var(--space-1); margin-top: var(--space-2); border-radius: var(--radius-pill); background: var(--border-strong); }
+.dialog-sheet.is-closing { animation: sheet-out var(--dur-3) var(--ease-in) forwards; }
 
-/* Toasts */
-.toasts { position: fixed; right: var(--space-4); bottom: var(--space-4); display: flex; flex-direction: column; gap: var(--space-2); z-index: var(--z-toast); }
+/* Toasts: newest at the bottom, they spring in from the right and the stack slides (flip.js). Swipe sideways to
+   dismiss. A thin line shows the time left; it pauses with the timer while the pointer or focus is on the toast. */
+/* popover="manual" puts the stack in the top layer, so toasts stay above an open dialog. */
+.toasts { position: fixed; inset: auto var(--space-4) var(--space-4) auto; margin: 0; padding: 0; border: 0; background: none; overflow: visible; width: auto; height: auto; display: flex; flex-direction: column; align-items: flex-end; gap: var(--space-2); z-index: var(--z-toast); pointer-events: none; }
 .toast {
-  display: flex; align-items: flex-start; gap: var(--space-3); min-width: 260px; max-width: 400px; padding: var(--space-3) var(--space-3) var(--space-3) var(--space-4);
-  background: var(--surface-2); border: 1px solid var(--border); border-radius: var(--radius-sm); box-shadow: var(--shadow-3);
-  animation: toast-in var(--dur-3) var(--ease-out);
+  position: relative; display: flex; align-items: flex-start; gap: var(--space-3); min-width: 280px; max-width: var(--toast-w); overflow: hidden;
+  padding: var(--space-3) var(--space-2) var(--space-3) var(--space-4); pointer-events: auto; touch-action: pan-y;
+  background: var(--surface-solid); border: 1px solid var(--border); border-radius: var(--radius); color: var(--text-1);
+  box-shadow: inset 0 1px 0 color-mix(in srgb, var(--text-1) 6%, transparent), var(--shadow-3);
+  animation: toast-in var(--dur-4) var(--ease-spring); transition: transform var(--dur-3) var(--ease-spring), opacity var(--dur-2) var(--ease-standard);
 }
-.toast-icon { color: var(--accent-text); margin-top: 2px; }
-.toast.success .toast-icon { color: var(--success); }
-.toast.error .toast-icon { color: var(--danger); }
-.toast-body { flex: 1; min-width: 0; overflow-wrap: anywhere; user-select: text; }
+.toast.is-dragging { transition: none; cursor: grabbing; }
+.toast-icon { display: grid; place-items: center; width: var(--space-5); height: var(--space-5); margin-top: calc(var(--space-1) / -2); border-radius: 50%; color: var(--accent-text); background: var(--accent-soft); }
+.toast.success .toast-icon { color: var(--status-success); background: var(--status-success-soft); }
+.toast.error .toast-icon { color: var(--status-danger); background: var(--status-danger-soft); }
+.toast.warning .toast-icon { color: var(--status-warning); background: var(--status-warning-soft); }
+.toast-count { align-self: center; color: var(--text-2); font-size: var(--fs-xs); font-weight: var(--fw-semibold); font-variant-numeric: tabular-nums; }
+.toast-body { flex: 1; min-width: 0; align-self: center; overflow-wrap: anywhere; user-select: text; }
+.toast > .btn { align-self: center; }
+.toast-life {
+  position: absolute; left: 0; right: 0; bottom: 0; height: 2px; background: var(--accent-text); opacity: 0.6; transform-origin: left;
+  animation: life var(--toast-ms) linear forwards;
+}
+.toast.error .toast-life { background: var(--status-danger); }
+.toast.success .toast-life { background: var(--status-success); }
+.toast:is(:hover, :focus-within) .toast-life, .toast.is-dragging .toast-life { animation-play-state: paused; }
 
-/* Task tray (top bar) */
-#task-pill { position: relative; }
-.task-pop { right: 0; top: calc(100% + var(--space-2)); width: 320px; max-height: min(60vh, 420px); overflow-y: auto; }
-.task-item { display: flex; flex-direction: column; gap: var(--space-1); font-size: var(--fs-sm); overflow-wrap: anywhere; user-select: text; }
-.task-item .row { gap: var(--space-2); }

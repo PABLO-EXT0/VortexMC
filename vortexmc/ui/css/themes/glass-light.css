@@ -1,27 +1,31 @@
-/* Glass Light. --surface is the glass tint; glass.css makes it translucent. */
+/* Glass Light. --surface-1 is the glass tint; glass.css makes it translucent. */
 html[data-theme="glass-light"] {
+  --ambient-spot: color-mix(in srgb, white 75%, transparent); /* a lighter patch, not a tint, on a light page */
+  --ambient-strength: 0.9;
+  --glare: color-mix(in srgb, white 55%, transparent);
   --channel-nightly: #0a6f64;
   --channel-native: #5f35c4;
-  --bg: #e8ecf6;
-  --surface: #f7f9fe;
-  --surface-2: #e9edf7;
-  --surface-hover: #dde3f1;
-  --border: #c9d1e4;
-  --text: #141826;
-  --text-dim: #4a5268;
-  --danger: #9c2631;
-  --success: #0c6240;
-  --warning: #764900;
-  --overlay: rgba(20, 24, 40, 0.3);
-  --info: #1753a2;
+  --bg: #e6edf2;
+  --surface-1: #f7fafc;
+  --surface-2: #e9eff2;
+  --surface-3: #dee5ea;
+  --border: #ced6dc;
+  --text-1: #121b20;
+  --text-2: #3c474e;
+  --text-3: #4e5960;
+  --status-danger: #aa292e;
+  --status-success: #0c6944;
+  --status-warning: #6c5901;
+  --status-info: #13618d;
   --on-danger: #ffffff;
-  --accent-text-mix: 40%;
-  --shadow-rgb: 20 30 60;
+  --accent-text-mix: 75%;
+  --overlay: rgba(14, 26, 34, 0.3);
+  --shadow-rgb: 16 34 46;
   --shadow-k: 0.6;
-  --glass-edge: rgba(20, 30, 60, 0.12);
-  --glass-hi: rgba(255, 255, 255, 0.9);
-  --scene-a: color-mix(in srgb, var(--accent) 65%, transparent);
-  --scene-b: rgba(255, 150, 200, 0.65);
-  --scene-c: rgba(100, 200, 230, 0.65);
+  --glass-border: rgba(16, 34, 46, 0.12);
+  --glass-highlight: rgba(255, 255, 255, 0.9);
+  --ambient-a: color-mix(in srgb, var(--accent) 40%, transparent);
+  --ambient-b: #a9d6ea;
+  --ambient-c: #c6dcea;
   color-scheme: light;
 }

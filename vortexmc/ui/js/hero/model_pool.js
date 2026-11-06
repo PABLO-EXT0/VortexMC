@@ -43,6 +43,7 @@ export async function borrowModel(opts) {
   shared.holder = holder;
   const { model } = shared;
   model.configure(opts);
+  await model.setCape(opts.cape ? copyOf(opts.cape) : null).catch(() => {});
   model.resize(opts.width, opts.height);
   return {
     model,

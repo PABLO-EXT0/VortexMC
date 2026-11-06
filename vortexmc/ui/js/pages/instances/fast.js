@@ -4,6 +4,7 @@ import { api } from '../../api.js';
 import { h } from '../../components/dom.js';
 import { checkbox } from '../../components/controls.js';
 import { fastList } from '../../components/fastlist.js';
+import { inlineError } from '../../components/states.js';
 import { t } from '../../i18n.js';
 
 const gb = (mb) => `${Math.round((mb / 1024) * 10) / 10} GB`;
@@ -38,7 +39,7 @@ export function fastPanel() {
         st.ready = true; done(true);
       } catch (e) {
         if (mine !== seq) return;
-        el.replaceChildren(h('p', { class: 'badge-bad' }, e.message), h('button', { class: 'btn btn-sm', type: 'button', onclick: () => this.load(mc, done) }, t('common.try_again')));
+        el.replaceChildren(inlineError(e, () => this.load(mc, done)));
       }
     },
     values: () => ({ mods: [...selected], tune: st.tune }),

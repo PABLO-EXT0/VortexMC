@@ -3,26 +3,21 @@ import { h } from '../../components/dom.js';
 import { icon } from '../../components/icons.js';
 import { button } from '../../components/ui.js';
 import { contrastOf } from './contrast.js';
+import { block } from './kit.js';
+export { block };
 import { t as tr } from '../../i18n.js';
-
-// note is optional: a block may start straight with its content.
-export const block = (title, note, ...body) => {
-  const items = typeof note === 'string' || note == null ? body : [note, ...body];
-  return h('section', { class: 'card gx-block' },
-    h('div', {}, h('h2', { class: 'section-title' }, title), typeof note === 'string' ? h('p', { class: 'dim t-small' }, note) : null), ...items);
-};
 
 const ratioText = (fg, bg) => { const r = contrastOf(fg, bg); return r ? `${r.toFixed(1)}:1` : '-'; };
 
-function swatch(token, { on = '--surface' } = {}) {
+function swatch(token, { on = '--surface-1' } = {}) {
   return h('div', { class: 'gx-swatch' },
     h('div', { class: 'gx-chip', style: { background: `var(${token})` } }),
     h('code', {}, token), on ? h('span', { class: 'dim t-caption num' }, ratioText(token, on)) : null);
 }
 
 function colors() {
-  const neutral = ['--bg', '--surface', '--surface-2', '--surface-hover', '--border', '--border-strong'];
-  const ink = ['--text', '--text-dim', '--accent-text', '--danger', '--success', '--warning', '--info'];
+  const neutral = ['--bg', '--surface-1', '--surface-2', '--surface-3', '--border', '--border-strong'];
+  const ink = ['--text-1', '--text-2', '--text-3', '--accent-text', '--status-danger', '--status-success', '--status-warning', '--status-info'];
   const ramp = [50, 100, 200, 300, 400, 500, 600, 700, 800, 900].map((n) => `--accent-${n}`);
   return block(tr('design_foundations.color'), tr('design_foundations.numbers_are_contrast_against_the_surface'),
     h('div', { class: 'gx-grid' }, neutral.map((t) => swatch(t, { on: t === '--border-strong' ? '--surface-2' : null }))),
@@ -36,13 +31,13 @@ const TYPE = [['t-display', '40 / 600', tr('design_foundations.display')], ['t-t
   ['t-subheading', '16 / 600', tr('design_foundations.subheading')], ['t-body', '14 / 400', tr('design_foundations.body_text_for_most_things')], ['t-small', '13 / 400', tr('design_foundations.small_text_and_hints')], ['t-caption', '12 / 400', tr('design_foundations.caption_and_fine_print')]];
 
 function type() {
-  return block(tr('design_foundations.type'), 'Inter variable. Scale 12, 13, 14, 16, 20, 28, 40; weights 400, 500, 600; tabular numbers for stats.',
+  return block(tr('design_foundations.type'), tr('gx.type_note'),
     h('div', { class: 'stack' }, TYPE.map(([cls, spec, text]) => h('div', { class: 'gx-type' }, h('code', { class: 'dim' }, `${cls} ${spec}`), h('span', { class: cls }, text)))),
     h('p', { class: 'num' }, tr('design_foundations.tabular_figures_0123456789_1_234_56')));
 }
 
 function space() {
-  return block(tr('design_foundations.spacing_and_radius'), '4px base. Radius follows the user setting.',
+  return block(tr('design_foundations.spacing_and_radius'), tr('gx.space_note'),
     h('div', { class: 'stack' }, [1, 2, 3, 4, 5, 6, 7].map((n) => h('div', { class: 'gx-space' }, h('code', {}, `--space-${n}`), h('i', { style: { width: `var(--space-${n})` } })))),
     h('div', { class: 'row' }, ['sm', 'md', 'lg', 'pill'].map((r) => h('div', { class: 'gx-radius', style: { borderRadius: `var(--radius-${r})` } }, r))));
 }

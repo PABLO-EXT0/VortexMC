@@ -1,19 +1,24 @@
 /* High contrast: white on black, every edge visible, no tints to read through. Text reaches 15:1 and more. */
 html[data-theme="high-contrast"] {
+  --ambient-strength: 0;
+  --particle-ember: transparent; /* nothing drifts behind high-contrast text */
+  --particle-dust: transparent;
+  --particle-snow: transparent;
   --bg: #000000;
-  --surface: #000000;
+  --surface-1: #000000;
   --surface-2: #0f0f0f;
-  --surface-hover: #242424;
+  --surface-3: #242424;
   --border: #ffffff;
-  --text: #ffffff;
-  --text-dim: #ededed;
-  --danger: #ffb3b3;
-  --success: #7dffc4;
-  --warning: #ffe27a;
-  --info: #b3dcff;
+  --text-1: #ffffff;
+  --text-2: #ededed;
+  --text-3: #ededed;
+  --status-danger: #ffb3b3;
+  --status-success: #7dffc4;
+  --status-warning: #ffe27a;
+  --status-info: #b3dcff;
   --on-danger: #000000;
   --accent-text-mix: 25%;
-  --focus-ring: #ffe27a;
+  --focus: #ffe27a;
   --focus-width: 3px;
   --overlay: rgba(0, 0, 0, 0.85);
   --shadow-k: 0;

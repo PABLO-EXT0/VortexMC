@@ -91,7 +91,8 @@ def test_spec_scales_exist():
     assert [int(v) for v in re.findall(r"--space-\d:\s*(\d+)px", text)] == [4, 8, 12, 16, 24, 32, 48]
     assert [int(v) for v in re.findall(r"--fs-(?:xs|sm|md|lg|xl|2xl|3xl):\s*(\d+)px", text)] == [12, 13, 14, 16, 20, 28, 40]
     assert all(f"--shadow-{n}:" in text for n in (1, 2, 3, 4)) and "--radius-pill" in text
-    assert all(f"--accent-{n}:" in text for n in (50, 100, 200, 300, 400, 500, 600, 700, 800, 900))
+    whole = (CSS / "tokens.css").read_text(encoding="utf-8")   # the ramp is shared with .accent-scope, so it has its own rule
+    assert all(f"--accent-{n}:" in whole for n in (50, 100, 200, 300, 400, 500, 600, 700, 800, 900))
 
 
 def test_no_emoji_or_symbol_glyphs_in_ui():
@@ -129,11 +130,17 @@ def hexes(path, selector=None):
     return dict(re.findall(r"--([a-z0-9-]+):\s*(#[0-9a-fA-F]{6})\s*;", text))
 
 
+OLD_NAMES = {"surface": "surface-1", "surface-hover": "surface-3", "text": "text-1", "text-dim": "text-2", "danger": "status-danger",
+             "success": "status-success", "warning": "status-warning", "info": "status-info"}
+
+
 def theme_tokens(theme):
     t = hexes(CSS / "tokens.css", ":root")
     if theme != "dark":
         t.update(hexes(CSS / "themes" / f"{theme}.css"))
-    mix_pct = {"light": 40, "glass-light": 40, "high-contrast": 25}.get(theme, 60)
+    for old, new in OLD_NAMES.items():   # the new names own the values since P1
+        t[old] = t[new]
+    mix_pct = {"light": 75, "glass-light": 75, "high-contrast": 25}.get(theme, 60)
     declared = re.search(r"--accent-text-mix:\s*(\d+)%", (CSS / "themes" / f"{theme}.css").read_text(encoding="utf-8")) if theme != "dark" else None
     t["accent-text-mix"] = int(declared.group(1)) if declared else 60
     assert t["accent-text-mix"] == mix_pct, theme
@@ -149,6 +156,15 @@ def js_export(name):
     return json.loads(res.stdout)
 
 
+def light_fills(accents):
+    """What a light theme paints for each accent: color_core.js darkens one that white text cannot sit on."""
+    code = (f"await import({(UI / 'js' / 'color_core.js').as_uri()!r}); const c = globalThis.__vxColor;"
+            f"console.log(JSON.stringify(Object.fromEntries({json.dumps(accents)}.map((a) => [a, c.accentFill(a, 'light')]))));")
+    res = subprocess.run(["node", "--input-type=module", "-e", code], capture_output=True, text=True)
+    assert res.returncode == 0, res.stderr
+    return json.loads(res.stdout)
+
+
 def palettes():
     """(label, tokens, accent) for every built-in theme and every preset (a preset layers colors on its theme)."""
     out = []
@@ -156,9 +172,10 @@ def palettes():
         out.append((theme, theme_tokens(theme)))
     if HAS_NODE:
         for p in js_export("PRESETS"):
-            t = dict(theme_tokens(p["theme"]))
-            t.update({k.replace("-2", "-2"): v for k, v in p["colors"].items()})
-            t["accent"] = p["accent"]
+            v = p["values"]
+            t = dict(theme_tokens(v["theme"]))
+            t.update(v["colors"])
+            t["accent"] = v["accent"]
             out.append((p["id"], t))
     return out
 
@@ -168,10 +185,11 @@ def check_palette(label, t):
     for layer in layers:
         assert ratio(t["text"], layer) >= 4.5, (label, "text", layer)
         assert ratio(t["text-dim"], layer) >= 4.5, (label, "text-dim", layer)
+        assert ratio(t["text-3"], layer) >= 4.5, (label, "text-3", layer)
     for name in ("danger", "success", "warning", "info"):
         for layer in layers[1:]:
             assert ratio(t[name], layer) >= 4.5, (label, name, layer)
-            assert ratio(t[name], mix(t[name], layer, 0.14)) >= 4.5, (label, name, "on its soft tint", layer)
+            assert ratio(t[name], mix(t[name], layer, 0.10)) >= 4.5, (label, name, "on its soft tint", layer)
     assert ratio(t["on-danger"], t["danger"]) >= 4.5, (label, "on-danger")
     for layer in layers:  # control edges are --border-strong: 3:1 on every layer a control can sit on
         edge = mix(t["text-dim"], t["surface"], 0.90)
@@ -193,10 +211,12 @@ def test_preset_contrast():
 @pytest.mark.skipif(not HAS_NODE, reason="node not installed")
 def test_accent_text_and_ring_readable_for_every_swatch():
     accents = js_export("ACCENTS")
+    fills = light_fills(accents)
     for label, t in palettes():
         for accent in ([t["accent"]] if "accent" in t else accents):
             share = t["accent-text-mix"] / 100
-            ink = mix(accent, t["text"], share)
+            fill = fills.get(accent, light_fills([accent])[accent]) if t["text"] < "#808080" else accent   # dark ink = a light theme
+            ink = mix(fill, t["text"], share)
             for layer in (t["surface"], t["surface-2"]):
                 assert ratio(ink, layer) >= 4.5, (label, accent, layer)  # also the focus ring (3:1 needed)
 
@@ -249,4 +269,4 @@ def test_no_remote_assets_in_the_ui():
 def test_gallery_route_is_hidden_and_linked_from_settings():
     routes = (UI / "js" / "routes.js").read_text(encoding="utf-8")
     assert re.search(r"path: '/design'.*parent: 'settings', nav: false", routes)
-    assert "#/design" in (UI / "js" / "pages" / "settings.js").read_text(encoding="utf-8")
+    assert "#/design" in (UI / "js" / "pages" / "settings" / "about.js").read_text(encoding="utf-8")

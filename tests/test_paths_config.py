@@ -45,7 +45,7 @@ def test_update_persists_and_reloads(tmp_path):
     c.load()
     out = c.update({"ui": {"theme": "amoled", "accent": "#AABBCC"}})
     assert out["ui"]["theme"] == "amoled" and out["ui"]["accent"] == "#aabbcc"
-    assert json.loads(path.read_text())["version"] == 1
+    assert json.loads(path.read_text())["version"] == 6
     c2 = ConfigStore(path)
     c2.load()
     assert c2.get()["ui"]["theme"] == "amoled"

@@ -1,61 +1,89 @@
-/* Feedback and status: banner, badge, chip, progress, skeleton, empty state, tooltip, kbd. */
+/* Feedback and status (P2): banner, badge, chip, progress bar and ring, skeleton, empty state, tooltip, kbd. */
 .banner {
-  display: flex; align-items: flex-start; gap: var(--space-3); padding: var(--space-3) var(--space-4);
-  border: 1px solid var(--border); border-left-width: 3px; border-radius: var(--radius-sm); background: var(--surface);
+  position: relative; display: flex; align-items: flex-start; gap: var(--space-3); padding: var(--space-3) var(--space-4);
+  border: 1px solid var(--border); border-radius: var(--radius-sm); background: var(--surface-1); overflow: hidden;
 }
-.banner > .icon { margin-top: 2px; }
+/* The edge is a bar inside the box, so the radius stays whole. */
+.banner::before { content: ""; position: absolute; left: 0; top: 0; bottom: 0; width: 3px; background: var(--banner-ink, var(--border-strong)); }
+.banner > .icon { margin-top: 2px; color: var(--banner-ink, var(--text-2)); }
 .banner-body { flex: 1; min-width: 0; display: flex; flex-direction: column; gap: var(--space-1); overflow-wrap: anywhere; user-select: text; }
 .banner-title { font-weight: var(--fw-semibold); }
 .banner-actions { display: flex; flex-wrap: wrap; gap: var(--space-2); margin-top: var(--space-2); }
-.banner-info { border-left-color: var(--info); background: color-mix(in srgb, var(--info) 8%, var(--surface)); }
-.banner-info > .icon { color: var(--info); }
-.banner-success { border-left-color: var(--success); background: color-mix(in srgb, var(--success) 8%, var(--surface)); }
-.banner-success > .icon { color: var(--success); }
-.banner-warning { border-left-color: var(--warning); background: color-mix(in srgb, var(--warning) 8%, var(--surface)); }
-.banner-warning > .icon { color: var(--warning); }
-.banner-danger { border-left-color: var(--danger); background: color-mix(in srgb, var(--danger) 8%, var(--surface)); }
-.banner-danger > .icon { color: var(--danger); }
+.banner > .btn-icon { margin: calc(var(--space-1) * -1) calc(var(--space-2) * -1) 0 0; }
+.banner-info { --banner-ink: var(--status-info); background: color-mix(in srgb, var(--status-info) 7%, var(--surface-1)); }
+.banner-success { --banner-ink: var(--status-success); background: color-mix(in srgb, var(--status-success) 7%, var(--surface-1)); }
+.banner-warning { --banner-ink: var(--status-warning); background: color-mix(in srgb, var(--status-warning) 7%, var(--surface-1)); }
+.banner-danger { --banner-ink: var(--status-danger); background: color-mix(in srgb, var(--status-danger) 7%, var(--surface-1)); }
+.banner-offline { --banner-ink: var(--text-3); background: var(--surface-2); }
 /* Cards that carry a notice (older markup) get the same left edge */
-.notice { border-left: 3px solid var(--warning); }
-.notice.error { border-left-color: var(--danger); }
+.notice { border-left: 3px solid var(--status-warning); }
+.notice.error { border-left-color: var(--status-danger); }
 .notice p { overflow-wrap: anywhere; user-select: text; }
 
 .badge, .chip {
   display: inline-flex; align-items: center; gap: var(--space-1); min-height: 20px; padding: 0 var(--space-2);
   border-radius: var(--radius-pill); font-size: var(--fs-xs); font-weight: var(--fw-semibold); line-height: 1; white-space: nowrap;
-  background: var(--surface-2); color: var(--text-dim); border: 1px solid var(--border);
+  background: var(--surface-2); color: var(--text-2); border: 1px solid var(--border); font-variant-numeric: tabular-nums;
 }
-.badge-ok { color: var(--success); }
-.badge-warn { color: var(--warning); }
-.badge-bad { color: var(--danger); }
-.badge-info { color: var(--info); }
+.badge-ok { color: var(--status-success); }
+.badge-warn { color: var(--status-warning); }
+.badge-bad { color: var(--status-danger); }
+.badge-info { color: var(--status-info); }
 .badge-accent { color: var(--accent-text); }
-.badge.badge-ok { background: var(--success-soft); border-color: transparent; }
-.badge.badge-warn { background: var(--warning-soft); border-color: transparent; }
-.badge.badge-bad { background: var(--danger-soft); border-color: transparent; }
-.badge.badge-info { background: var(--info-soft); border-color: transparent; }
+.badge.badge-ok { background: var(--status-success-soft); border-color: transparent; }
+.badge.badge-warn { background: var(--status-warning-soft); border-color: transparent; }
+.badge.badge-bad { background: var(--status-danger-soft); border-color: transparent; }
+.badge.badge-info { background: var(--status-info-soft); border-color: transparent; }
 .badge.badge-accent { background: var(--accent-soft); border-color: transparent; }
-.badge-dot::before { content: ""; width: 6px; height: 6px; border-radius: 50%; background: currentColor; }
+.badge-dot::before { content: ""; flex: none; width: 6px; height: 6px; border-radius: 50%; background: currentColor; }
+/* A living status: the dot breathes (running instance). Stops with reduced motion. */
+.badge-live::after { content: ""; position: absolute; width: 6px; height: 6px; margin-left: 0; border-radius: 50%; background: currentColor; animation: breathe calc(var(--dur-4) * 6) var(--ease-standard) infinite; }
+.badge-live { position: relative; }
+.badge-count { min-width: 18px; min-height: 18px; justify-content: center; padding: 0 var(--space-1); background: var(--accent); color: var(--on-accent); border: 0; }
 
-/* Chip: a toggleable filter */
-button.chip { position: relative; min-height: var(--control-h-sm); padding: 0 var(--space-3); border-color: var(--border-strong); font-size: var(--fs-sm); cursor: pointer; }
-button.chip::before { content: ""; position: absolute; inset: -1px; border-radius: inherit; background: var(--text); opacity: 0; pointer-events: none; transition: opacity var(--dur-2) var(--ease-standard); }
-button.chip:hover:not(:disabled)::before { opacity: var(--state-hover); }
-button.chip[aria-pressed="true"] { background: var(--accent-soft-strong); color: var(--text); border-color: var(--accent-text); }
+/* Chip: a toggleable filter, or a removable token (with an x). */
+button.chip, .chip-removable { position: relative; min-height: var(--control-h-sm); padding: 0 var(--space-3); border-color: var(--border-strong); font-size: var(--fs-sm); }
+button.chip { cursor: pointer; transition: transform var(--dur-1) var(--ease-standard); }
+button.chip::before { content: ""; position: absolute; inset: -1px; border-radius: inherit; background: var(--text-1); opacity: 0; pointer-events: none; transition: opacity var(--dur-2) var(--ease-standard); }
+button.chip:is(:hover, .is-hover):not(:disabled)::before { opacity: var(--state-hover); }
+button.chip:active:not(:disabled) { transform: scale(0.96); }
+button.chip[aria-pressed="true"] { background: var(--accent-soft-strong); color: var(--text-1); border-color: var(--accent-text); }
+button.chip[aria-pressed="true"]::after { content: ""; order: -1; width: 6px; height: 6px; border-radius: 50%; background: var(--accent-text); }
 button.chip:disabled { opacity: 0.45; cursor: not-allowed; }
+.chip-removable { padding-right: var(--space-1); color: var(--text-1); }
+.chip-removable > button { display: grid; place-items: center; width: var(--target-min); height: var(--target-min); margin: -2px -2px -2px 0; border: 0; border-radius: 50%; background: none; color: var(--text-2); cursor: pointer; }
+.chip-removable > button:hover { color: var(--text-1); }
 
-/* Progress: the fill scales (transform), --p is 0 to 1 */
-.progress { height: 6px; border-radius: var(--radius-pill); background: var(--surface-2); overflow: hidden; }
-.progress > i { display: block; width: 100%; height: 100%; background: var(--accent); transform-origin: left; transform: scaleX(var(--p, 0)); transition: transform var(--dur-3) var(--ease-standard); }
+/* Progress bar: the fill scales (transform), --p is 0 to 1. */
+.progress { position: relative; height: 6px; border-radius: var(--radius-pill); background: var(--surface-3); overflow: hidden; }
+.progress > i { display: block; width: 100%; height: 100%; border-radius: inherit; background: var(--accent); transform-origin: left; transform: scaleX(var(--p, 0)); transition: transform var(--dur-4) var(--ease-standard); }
 .progress.indeterminate > i { transform: scaleX(0.4); animation: sweep calc(var(--dur-4) * 3) var(--ease-standard) infinite; }
-.progress.is-error > i { background: var(--danger); }
+.progress.is-error > i { background: var(--status-danger); }
+.progress.is-done > i { background: var(--status-success); }
+.progress.is-paused > i { background: var(--text-3); }
+.progress-sm { height: 4px; }
+.progress-meta { display: flex; justify-content: space-between; gap: var(--space-3); font-size: var(--fs-xs); color: var(--text-2); font-variant-numeric: tabular-nums; }
 
-/* Skeleton: a shimmer that moves with transform only */
+/* Progress ring: the arc is set from --p by ui.js (stroke offset); indeterminate spins the whole ring. */
+.ring { position: relative; display: inline-grid; place-items: center; width: var(--ring-size, 40px); height: var(--ring-size, 40px); flex: none; }
+.ring svg { position: absolute; inset: 0; width: 100%; height: 100%; transform: rotate(-90deg); }
+.ring circle { fill: none; stroke-width: 3; }
+.ring .ring-track { stroke: var(--surface-3); }
+.ring .ring-arc { stroke: var(--accent); stroke-linecap: round; }
+.ring.is-indeterminate svg { animation: spin calc(var(--dur-4) * 3) linear infinite; }
+.ring.is-error .ring-arc { stroke: var(--status-danger); }
+.ring.is-done .ring-arc { stroke: var(--status-success); }
+.ring-label { position: relative; font-size: var(--fs-xs); font-weight: var(--fw-semibold); font-variant-numeric: tabular-nums; }
+.ring-sm { --ring-size: 24px; }
+.ring-lg { --ring-size: 64px; }
+.ring-lg .ring-label { font-size: var(--fs-md); }
+
+/* Skeleton: a slow, low-contrast shimmer that moves with transform only. */
 .skeleton { position: relative; overflow: hidden; border-radius: var(--radius); background: var(--surface-2); }
 .skeleton::after {
   content: ""; position: absolute; inset: 0;
-  background: linear-gradient(100deg, transparent 30%, var(--surface-hover) 50%, transparent 70%);
-  animation: shimmer calc(var(--dur-4) * 4) linear infinite;
+  background: linear-gradient(100deg, transparent 30%, color-mix(in srgb, var(--surface-3) 70%, transparent) 50%, transparent 70%);
+  animation: shimmer calc(var(--dur-4) * 5) linear infinite;
 }
 .sk-title { height: 28px; width: 220px; }
 .sk-card { height: 110px; }
@@ -63,26 +91,34 @@ button.chip:disabled { opacity: 0.45; cursor: not-allowed; }
 .sk-line.short { width: 40%; }
 .sk-circle { width: 40px; height: 40px; border-radius: 50%; }
 
-/* Empty and error states */
+/* Empty and error states: one icon, a title that says what is here, one sentence, one action. */
 .empty { display: flex; flex-direction: column; align-items: center; gap: var(--space-3); text-align: center; padding: var(--space-7) var(--space-4); }
 .card.empty > * + * { margin-top: 0; }
-.empty-icon { display: grid; place-items: center; width: 48px; height: 48px; border-radius: 50%; background: var(--accent-soft); color: var(--accent-text); }
-.empty-icon.danger { background: var(--danger-soft); color: var(--danger); }
-.empty p { max-width: 460px; color: var(--text-dim); }
+.empty h2, .empty h3 { text-wrap: balance; }
+.empty-icon {
+  position: relative; display: grid; place-items: center; width: 56px; height: 56px; border-radius: 50%;
+  background: var(--accent-soft); color: var(--accent-text); box-shadow: 0 0 0 var(--space-2) color-mix(in srgb, var(--accent) 6%, transparent);
+}
+.empty-icon.danger { background: var(--status-danger-soft); color: var(--status-danger); box-shadow: 0 0 0 var(--space-2) color-mix(in srgb, var(--status-danger) 5%, transparent); }
+.empty-icon.muted { background: var(--surface-2); color: var(--text-2); box-shadow: 0 0 0 var(--space-2) var(--surface-1); }
+.empty p { max-width: 460px; color: var(--text-2); text-wrap: pretty; }
+.empty-flat { padding: var(--space-5) var(--space-3); }
 
-/* Tooltip: <span class="tip"><control><span class="tip-text" role="tooltip">..</span></span> */
+/* Tooltip: one at a time, after a short wait, flipped below when there is no room above (ui.js tooltip()). */
 .tip { position: relative; display: inline-flex; }
 .tip-text {
-  position: absolute; left: 50%; bottom: calc(100% + var(--space-2)); z-index: var(--z-popover); width: max-content; max-width: 240px;
-  padding: var(--space-1) var(--space-2); border-radius: var(--radius-sm); background: var(--text); color: var(--bg);
-  font-size: var(--fs-xs); font-weight: var(--fw-medium); line-height: var(--lh-base); pointer-events: none;
-  display: none; transform: translate(calc(-50% + var(--tip-shift, 0px)), 0);
+  position: fixed; left: 0; top: 0; z-index: var(--z-toast); width: max-content; max-width: 260px;
+  padding: var(--space-1) var(--space-2); border-radius: var(--radius-sm); background: var(--text-1); color: var(--bg);
+  font-size: var(--fs-xs); font-weight: var(--fw-medium); line-height: var(--lh-base); pointer-events: none; box-shadow: var(--shadow-2);
+  display: none; --tip-wait: var(--tip-delay);
 }
-/* Out of layout until needed, so a tooltip near the edge can never widen the page; ui.js shifts it back on screen. */
-.tip:is(:hover, :focus-within) > .tip-text { display: block; animation: tip-in var(--dur-2) var(--ease-out) calc(var(--dur-3) * 2) backwards; }
+.tip-text.is-warm { --tip-wait: 0s; }
+.tip-text.is-shown { display: block; animation: tip-pop var(--dur-2) var(--ease-out) var(--tip-wait) backwards; }
+.tip-text.is-below { --tip-from: calc(var(--space-1) * -1); }
+.tip-text:not(.is-below) { --tip-from: var(--space-1); }
 
 .kbd {
   display: inline-flex; align-items: center; min-height: 20px; padding: 0 var(--space-1); border-radius: var(--space-1);
-  border: 1px solid var(--border-strong); border-bottom-width: 2px; background: var(--surface-2); color: var(--text-dim);
+  border: 1px solid var(--border-strong); border-bottom-width: 2px; background: var(--surface-2); color: var(--text-2);
   font-family: var(--font-mono); font-size: var(--fs-xs); line-height: 1;
 }

@@ -1,10 +1,10 @@
 // Layers shift a few pixels against the cursor. The loop only runs while something is still moving, so a hero
 // nobody touches costs nothing. transform only.
-export function createParallax(scene, layers) {
+export function createParallax(scene, layers, strength = 1) {
   const cur = { x: 0, y: 0 }; const target = { x: 0, y: 0 };
   let raf = 0; let on = true;
   const apply = () => {
-    for (const { el, depth } of layers) el.style.transform = `translate3d(${(cur.x * depth).toFixed(2)}px, ${(cur.y * depth * 0.6).toFixed(2)}px, 0)`;
+    for (const { el, depth } of layers) el.style.transform = `translate3d(${(cur.x * depth * strength).toFixed(2)}px, ${(cur.y * depth * 0.6 * strength).toFixed(2)}px, 0)`;
   };
   function tick() {
     raf = 0;
@@ -14,15 +14,16 @@ export function createParallax(scene, layers) {
   }
   const kick = () => { if (on && !raf) raf = requestAnimationFrame(tick); };
   const move = (e) => {
+    if (!on) return;
     const r = scene.getBoundingClientRect();
     target.x = ((e.clientX - r.left) / r.width - 0.5) * -2; target.y = ((e.clientY - r.top) / r.height - 0.5) * -2;
     kick();
   };
   const leave = () => { target.x = 0; target.y = 0; kick(); };
-  scene.addEventListener('pointermove', move);
-  scene.addEventListener('pointerleave', leave);
+  window.addEventListener('pointermove', move, { passive: true });     // the backdrop follows the same cursor as the figure
+  document.addEventListener('pointerleave', leave);
   return {
     setActive(active) { on = active; if (!active && raf) { cancelAnimationFrame(raf); raf = 0; } },
-    dispose() { scene.removeEventListener('pointermove', move); scene.removeEventListener('pointerleave', leave); cancelAnimationFrame(raf); for (const { el } of layers) el.style.transform = ''; },
+    dispose() { window.removeEventListener('pointermove', move); document.removeEventListener('pointerleave', leave); cancelAnimationFrame(raf); for (const { el } of layers) el.style.transform = ''; },
   };
 }

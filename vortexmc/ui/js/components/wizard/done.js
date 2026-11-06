@@ -2,12 +2,13 @@ import { api } from '../../api.js';
 import { store } from '../../store.js';
 import { h } from '../dom.js';
 import { icon } from '../icons.js';
-import { activeThemeId, BASES, PRESETS } from '../../presets.js';
+import { BASES, PRESETS } from '../../presets.js';
 import { currentUi } from '../../theme.js';
 import { t as tr } from '../../i18n.js';
 
 export function doneStep(root, ctx) {
-  const themeName = [...BASES, ...PRESETS].find((t) => t.id === activeThemeId(currentUi()))?.name ?? tr('wizard_done.custom');
+  const ui = currentUi();
+  const themeName = (PRESETS.find((p) => p.id === ui.preset_id) ?? BASES.find((b) => b.id === ui.theme_id))?.name ?? tr('wizard_done.custom');
   const account = store.get().accounts.accounts.find((a) => a.id === store.get().accounts.active);
   const rows = h('dl', { class: 'kv kv-wide' },
     h('dt', {}, tr('wizard_done.look')), h('dd', {}, themeName),

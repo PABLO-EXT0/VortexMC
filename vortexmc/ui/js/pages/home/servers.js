@@ -10,6 +10,7 @@ import { confirmDialog, openDialog } from '../../components/dialog.js';
 import { toast } from '../../components/toast.js';
 import { launch } from '../../components/play.js';
 import { quickPlayOk } from './quickplay.js';
+import { serverSignal } from '../../components/server_signal.js';
 import { t } from '../../i18n.js';
 
 const REPING_MS = 120000;
@@ -62,7 +63,7 @@ export function serversSection({ getInstance }) {
       h('div', { class: 'server-text' },
         h('div', { class: 'server-head' }, h('strong', { class: 'server-name' }, s.name), h('span', { class: 'server-count' }, state === 'online' ? r.online != null && r.max != null ? `${r.online}/${r.max}` : t('home_servers.online') : state === 'checking' ? t('home_servers.checking') : state === 'offline' ? t('common.offline') : '')),
         h('p', { class: 'server-motd dim' }, state === 'offline' ? (r.error || t('home_servers.no_answer')) : (r?.motd || s.address)),
-        state === 'online' && r.latency_ms ? h('span', { class: 'server-ping dim' }, `${r.latency_ms} ms`) : null),
+        state === 'online' && r.latency_ms ? h('span', { class: 'server-ping dim' }, serverSignal(r.latency_ms), `${r.latency_ms} ms`) : null),
       h('div', { class: 'server-actions' },
         h('button', { class: 'btn btn-sm btn-primary', type: 'button', disabled: !canJoin, title: canJoin ? null : t('home_servers.quick_join_needs_a_java_instance'), 'aria-label': inst ? t('home.join_with', { name: s.name, instance: inst.name }) : t('home_servers.join_name', { name: s.name }),
           onclick: () => launch(inst.id, false, { kind: 'home_server', id: s.id }) }, icon('play', 16), t('home_servers.join')),

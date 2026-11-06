@@ -9,6 +9,6 @@
 .fast-list .list-row { padding-inline: 0; }
 .fast-list .list-row:hover::before { opacity: 0; }
 .fast-list .list-main > :first-child { white-space: normal; overflow: visible; }
-.fast-off .check-text { color: var(--text-dim); }
+.fast-off .check-text { color: var(--text-2); }
 .fast-version { font-size: var(--fs-sm); font-variant-numeric: tabular-nums; }
 .fast-box { display: flex; flex-direction: column; gap: var(--space-3); }

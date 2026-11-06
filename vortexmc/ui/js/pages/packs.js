@@ -6,7 +6,8 @@ import { icon } from '../components/icons.js';
 import { banner, skeletonLines } from '../components/ui.js';
 import { tabs } from '../components/controls.js';
 import { errorState, emptyState } from '../components/states.js';
-import { gameState, isActive } from '../components/play.js';
+import { gameState, instanceLabel, isActive } from '../components/play.js';
+import { skyline } from '../components/skyline.js';
 import { toast } from '../components/toast.js';
 import { waitTask } from '../components/waittask.js';
 import { announce } from '../components/live.js';
@@ -112,6 +113,7 @@ export default async function mount(host, { query }) {
     load();
   };
 
+  let counts = () => {};
   const page = { instance, st, actions, canEdit, addFile, running, reload: load };
   const resource = resourceTab(page);
   const shader = shaderTab(page);
@@ -120,6 +122,7 @@ export default async function mount(host, { query }) {
     const tab = st.tab === 'shader' ? shader : resource;
     tab.draw();
     if (panel.firstChild !== tab.el) panel.replaceChildren(tab.el);
+    counts();
     note.hidden = !running();
   }
   const note = banner({ kind: 'info', body: t('packs.stop_game') });
@@ -131,8 +134,12 @@ export default async function mount(host, { query }) {
   panel.addEventListener('drop', (e) => { panel.classList.remove('is-drop'); if (isFiles(e) && canEdit()) { e.preventDefault(); takeFiles([...e.dataTransfer.files]); } });
   const unwatch = store.select((s) => s.games[instance.id]?.state, () => { if (panel.isConnected) draw(); });
 
-  host.append(h('div', { class: 'row' }, h('a', { class: 'btn btn-sm', href: `#/instance?id=${encodeURIComponent(instance.id)}` }, icon('arrow-left'), instance.name)), note,
-    tabs({ name: 'packs', label: t('packs.sections'), items: [['resource', t('packs.resource_packs')], ['shader', t('packs.shader_packs')]], value: st.tab, panel, onChange: onTab }), panel);
+  const nav = tabs({ name: 'packs', label: t('packs.sections'), items: [['resource', t('packs.resource_packs')], ['shader', t('packs.shader_packs')]], value: st.tab, panel, onChange: onTab });
+  counts = () => { nav.setCount('resource', st.view.resource.length); nav.setCount('shader', st.view.shader.length); };
+  host.append(h('div', { class: 'packs' },
+    h('a', { class: 'disc-target packs-back', href: `#/instance?id=${encodeURIComponent(instance.id)}`, 'aria-label': t('packs.back_to', { name: instance.name }) }, h('span', { class: 'disc-target-art' }, skyline(instance.id)),
+      h('span', { class: 'disc-target-text' }, h('strong', { class: 'disc-target-name' }, instance.name), h('span', { class: 'dim disc-target-sub' }, instanceLabel(instance))), icon('arrow-left')),
+    note, nav, panel));
   await load();
   return () => { unwatch(); resource.stop(); shader.stop(); };
 }

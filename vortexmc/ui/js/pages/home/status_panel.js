@@ -1,5 +1,5 @@
 // Under the Launch button: what the launch is doing right now (real steps from the backend), then a compact Running
-// panel, or the reason it failed with a Repair action. It redraws only when the state or the step changes.
+// panel (the Launch button itself has become Stop), or the reason it failed with a Repair action. It redraws only when the state or the step changes.
 import { api } from '../../api.js';
 import { store } from '../../store.js';
 import { h } from '../../components/dom.js';
@@ -18,9 +18,9 @@ export const clock = (seconds) => {
   return m >= 60 ? `${Math.floor(m / 60)}:${String(m % 60).padStart(2, '0')}:${String(s % 60).padStart(2, '0')}` : `${m}:${String(s % 60).padStart(2, '0')}`;
 };
 
-const launchTask = (instance) => Object.values(store.get().tasks).filter((t) => t.name === `Launching ${instance.name}`).sort((a, b) => b.started - a.started)[0];
+export const launchTask = (instance) => Object.values(store.get().tasks).filter((t) => t.name === `Launching ${instance.name}`).sort((a, b) => b.started - a.started)[0];
 
-export function statusPanel(instance, { onSound }) {
+export function statusPanel(instance, { onSound, onProgress }) {
   const el = h('div', { class: 'scene-status', 'aria-live': 'polite' });
   const steps = STEPS[instance.type === 'horizon' ? 'horizon' : 'java'];
   let key = ''; let furthest = 0; let timer = 0; let dismissed = '';
@@ -31,8 +31,7 @@ export function statusPanel(instance, { onSound }) {
     furthest = Math.max(furthest, Math.max(0, steps.findIndex(([id]) => id === task?.step)));
     const list = h('ol', { class: 'steps' }, steps.map(([id, label], i) => h('li', { class: 'step', dataset: { state: i < furthest ? 'done' : i === furthest ? 'active' : 'todo' } },
       h('span', { class: 'step-dot', 'aria-hidden': 'true' }), h('span', {}, label))));
-    const text = h('p', { class: 'step-text dim' }, task?.message || tr('home_status_panel.getting_ready'));
-    el.replaceChildren(list, text);
+    el.replaceChildren(list);
   }
   function running(game) {
     const time = h('span', { class: 'run-time' });
@@ -40,7 +39,6 @@ export function statusPanel(instance, { onSound }) {
     tick(); clearInterval(timer); timer = setInterval(tick, 1000);
     el.replaceChildren(h('div', { class: 'run-panel' },
       h('span', { class: 'run-dot', 'aria-hidden': 'true' }), h('strong', {}, tr('common.running')), time,
-      h('button', { class: 'btn btn-sm', type: 'button', onclick: () => api.stop_instance(instance.id).catch((e) => toast.error(e.message)) }, icon('square', 16), tr('common.stop')),
       h('a', { class: 'btn btn-sm btn-ghost', href: `#/instance?id=${encodeURIComponent(instance.id)}&focus=console` }, icon('terminal', 16), tr('home_status_panel.show_console'))));
   }
   function failed(reason) {
@@ -73,6 +71,7 @@ export function statusPanel(instance, { onSound }) {
     else if (phase === 'running') running(game);
     else if (phase === 'failed') failed(reason);
     else el.replaceChildren();
+    onProgress?.(phase, task?.progress ?? 0, task?.message || tr('home_status_panel.getting_ready'));
     if (phase !== lastPhase) { if (phase === 'running') onSound?.('ready'); if (phase === 'failed') onSound?.('error'); lastPhase = phase; }
     el.dataset.phase = phase;
   }

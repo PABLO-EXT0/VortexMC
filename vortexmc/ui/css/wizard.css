@@ -24,6 +24,6 @@
 }
 .choice-card .icon { color: var(--accent-text); }
 .choice-card .dim { font-size: var(--fs-sm); }
-.choice:hover .choice-card { background: var(--surface-hover); }
+.choice:hover .choice-card { background: var(--surface-3); }
 .choice input:checked + .choice-card { border-color: var(--accent-text); background: var(--accent-soft); }
-.choice input:focus-visible + .choice-card { outline: var(--focus-width) solid var(--focus-ring); outline-offset: 2px; }
+.choice input:focus-visible + .choice-card { outline: var(--focus-width) solid var(--focus); outline-offset: 2px; }

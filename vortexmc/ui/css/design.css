@@ -13,7 +13,7 @@
 .gx-space code { width: 100px; font-size: var(--fs-xs); }
 .gx-space i { display: block; height: var(--space-3); background: var(--accent); border-radius: var(--space-1); }
 .gx-radius { display: grid; place-items: center; width: 88px; height: 56px; background: var(--surface-2); border: 1px solid var(--border-strong); font-size: var(--fs-xs); }
-.gx-elev { display: grid; place-items: center; height: 80px; border-radius: var(--radius); background: var(--surface); }
+.gx-elev { display: grid; place-items: center; height: 80px; border-radius: var(--radius); background: var(--surface-1); }
 .gx-lane { display: flex; align-items: center; gap: var(--space-4); }
 .gx-lane code { width: 230px; flex: none; font-size: var(--fs-xs); }
 .gx-track { position: relative; flex: 1; height: var(--space-4); border-radius: var(--radius-pill); background: var(--surface-2); }
@@ -21,13 +21,57 @@
 .gx-dot.is-moved { transform: translateX(var(--gx-track-w)); }
 .gx-icons { display: grid; grid-template-columns: repeat(auto-fill, minmax(104px, 1fr)); gap: var(--space-2); }
 .gx-icon { display: flex; flex-direction: column; align-items: center; gap: var(--space-2); padding: var(--space-3) var(--space-1); border-radius: var(--radius-sm); border: 1px solid var(--border); min-width: 0; }
-.gx-icon code { font-size: var(--fs-xs); color: var(--text-dim); max-width: 100%; overflow: hidden; text-overflow: ellipsis; }
+.gx-icon code { font-size: var(--fs-xs); color: var(--text-2); max-width: 100%; overflow: hidden; text-overflow: ellipsis; }
 .gx-form { display: grid; grid-template-columns: repeat(auto-fill, minmax(220px, 1fr)); gap: var(--space-4); align-items: start; }
 .gx-form .select-wrap, .gx-form .input { min-width: 0; width: 100%; }
 .gx-skeletons { flex-wrap: nowrap; align-items: flex-start; }
 .gx-grow { flex: 1; min-width: 0; }
-.gx-popover { position: static; width: 240px; animation: none; }
 .gx-stage { display: flex; flex-direction: column; gap: var(--space-3); min-height: 200px; }
 .gx-list { list-style: none; margin: 0; padding: 0; display: flex; flex-direction: column; gap: var(--space-2); max-width: 320px; }
 .gx-item { padding: var(--space-3) var(--space-4); border-radius: var(--radius-sm); background: var(--surface-2); border: 1px solid var(--border); }
 .gx-slot { min-height: 96px; display: flex; flex-direction: column; gap: var(--space-3); }
+
+/* P2 gallery: states side by side, pinned specimens, layout of the new tabs. */
+.gx-head { display: flex; flex-direction: column; gap: var(--space-1); }
+.gx-head p { max-width: 72ch; }
+.gx-caption { font-size: var(--fs-sm); font-weight: var(--fw-semibold); color: var(--text-2); }
+.gx-states { display: grid; grid-template-columns: repeat(auto-fill, minmax(148px, 1fr)); gap: var(--space-3); }
+.gx-state { margin: 0; display: flex; flex-direction: column; gap: var(--space-2); min-width: 0; }
+.gx-state-stage { display: flex; align-items: center; justify-content: center; min-height: 72px; padding: var(--space-3); border-radius: var(--radius-sm); background: var(--bg); border: 1px solid var(--border); min-width: 0; }
+.gx-state-stage > * { max-width: 100%; }
+.gx-state-stage > .input, .gx-state-stage > .select-wrap { min-width: 0; width: 100%; }
+.gx-state-stage > :is(.card, .progress) { width: 100%; }
+.gx-state figcaption { font-size: var(--fs-xs); color: var(--text-2); text-align: center; }
+.gx-look { display: flex; flex-wrap: wrap; gap: var(--space-2); }
+.gx-look .select-wrap { min-width: 150px; }
+.gx-tab-panel { min-height: var(--space-6); }
+.gx-pickers { display: flex; flex-wrap: wrap; gap: var(--space-5); align-items: flex-start; }
+.gx-pickers > :last-child { flex: 1 1 320px; min-width: 0; }
+.gx-cp { padding: var(--space-2); align-self: start; width: max-content; }
+.gx-pop { width: 280px; }
+.gx-context { display: flex; flex-direction: column; align-items: center; justify-content: center; gap: var(--space-2); min-height: 140px; border: 1px dashed var(--border-strong); border-radius: var(--radius); color: var(--text-1); cursor: context-menu; }
+.gx-context:focus-visible { outline: var(--focus-width) solid var(--focus); outline-offset: 2px; }
+.gx-menus { display: flex; flex-wrap: wrap; gap: var(--space-5); align-items: flex-start; }
+.gx-menu-static { position: relative; z-index: auto; width: 260px; animation: none; }
+.gx-menu-static .menu-item[aria-checked="true"] .menu-item-mark .icon { opacity: 1; transform: none; }
+.gx-menu-static .gx-kb { box-shadow: inset 0 0 0 var(--focus-width) var(--focus); background: color-mix(in srgb, var(--text-1) 9%, transparent); }
+.gx-keys { margin: 0; padding-left: var(--space-4); display: flex; flex-direction: column; gap: var(--space-1); color: var(--text-2); font-size: var(--fs-sm); }
+.gx-toasts { display: flex; flex-direction: column; align-items: flex-start; gap: var(--space-2); }
+.gx-toast { animation: none; }
+.gx-toolbar { gap: var(--space-1); }
+.gx-empties { display: grid; grid-template-columns: repeat(auto-fill, minmax(280px, 1fr)); gap: var(--space-3); }
+.gx-empties .empty { padding: var(--space-5) var(--space-4); }
+.gx-card { text-align: left; }
+.gx-tight { gap: var(--space-1); min-width: 0; }
+
+/* P3 gallery: alive layer. */
+.gx-curve { display: block; font-size: var(--fs-xs); overflow-wrap: anywhere; }
+.gx-alive-row { display: flex; flex-wrap: wrap; gap: var(--space-5); align-items: center; }
+.gx-tilt { width: 260px; min-height: 140px; display: flex; flex-direction: column; justify-content: flex-end; gap: var(--space-1); }
+.gx-run { position: relative; max-width: 360px; }
+.gx-reveal { display: flex; flex-direction: column; gap: var(--space-2); max-height: 220px; overflow: auto; padding: var(--space-2); border: 1px solid var(--border); border-radius: var(--radius-sm); max-width: 360px; }
+.gx-shared { min-height: 180px; display: flex; align-items: flex-start; }
+.gx-shared-tile { width: 160px; height: 88px; display: grid; place-items: center; font: inherit; color: inherit; }
+.gx-shared-panel { width: min(100%, 420px); min-height: 160px; display: flex; flex-direction: column; gap: var(--space-2); align-items: flex-start; }
+.gx-titlebar { border: 1px solid var(--border); border-radius: var(--radius-sm); overflow: hidden; }
+.gx-glyphs { display: flex; flex-wrap: wrap; gap: var(--space-2); }

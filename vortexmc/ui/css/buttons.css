@@ -1,5 +1,6 @@
-/* Icons and buttons. Every state: default, hover, focus-visible, active, disabled, loading (aria-busy).
-   Hover and pressed tint the control with a state layer (opacity only), see --state-hover. */
+/* Icons and buttons (P2). Every state: default, hover, focus-visible, pressed, disabled, busy (spinner or progress),
+   success. Hover and pressed tint the control with a state layer (::before, opacity only). The gallery forces a
+   state with .is-hover / .is-focus / .is-active, so every state can be seen at once. */
 .icon {
   --icon-px: 20;
   display: inline-block; flex: none; vertical-align: middle;
@@ -7,55 +8,94 @@
   fill: none; stroke: currentColor; stroke-linecap: round; stroke-linejoin: round;
   stroke-width: calc(36 / var(--icon-px)); /* 1.5px on screen at 16, 20 and 24 */
 }
-:where(.btn, .menu-item, .toast, .badge, .chip, .tab) .icon { --icon-px: 16; }
+:where(.btn, .menu-item, .toast, .badge, .chip, .tab, .segment) .icon { --icon-px: 16; }
 :where(.btn-lg) .icon { --icon-px: 20; }
 .icon-16 { --icon-px: 16; }
 .icon-20 { --icon-px: 20; }
 .icon-24 { --icon-px: 24; }
 
 .btn {
+  --btn-bg: var(--surface-2); --btn-ink: var(--text-1); --btn-edge: var(--border);
   position: relative; display: inline-flex; align-items: center; justify-content: center; gap: var(--space-2);
   min-height: var(--control-h); padding: 0 var(--space-4); border-radius: var(--radius-sm);
-  border: 1px solid var(--border); background: var(--surface-2); color: var(--text);
-  font-weight: var(--fw-medium); line-height: 1; white-space: nowrap; cursor: pointer;
-  -webkit-user-select: none; user-select: none;
-  transition: transform var(--dur-1) var(--ease-standard);
+  border: 1px solid var(--btn-edge); background: var(--btn-bg); color: var(--btn-ink);
+  font: inherit; font-weight: var(--fw-medium); line-height: 1; white-space: nowrap; cursor: pointer;
+  -webkit-user-select: none; user-select: none; isolation: isolate;
+  transition: transform var(--dur-2) var(--ease-spring);
 }
 .btn::before {
-  content: ""; position: absolute; inset: 0; border-radius: inherit; background: currentColor;
+  content: ""; position: absolute; inset: -1px; z-index: -1; border-radius: inherit; background: currentColor;
   opacity: 0; pointer-events: none; transition: opacity var(--dur-2) var(--ease-standard);
 }
-.btn:hover:not(:disabled)::before { opacity: var(--state-hover); }
-.btn:active:not(:disabled)::before { opacity: var(--state-press); }
-.btn:active:not(:disabled) { transform: scale(0.98); }
-.btn:disabled { opacity: 0.45; cursor: not-allowed; }
+.btn > :not(.btn-fill) { transition: opacity var(--dur-2) var(--ease-standard), transform var(--dur-3) var(--ease-spring); }
+.btn:is(:hover, .is-hover):not(:disabled, [aria-disabled="true"])::before { opacity: var(--state-hover); }
+.btn:is(:active, .is-active):not(:disabled, [aria-disabled="true"])::before { opacity: var(--state-press); }
+/* Spring press: down fast, back with a small overshoot. */
+.btn:is(:active, .is-active):not(:disabled, [aria-disabled="true"]) { transform: scale(0.96); transition-duration: var(--dur-1); transition-timing-function: var(--ease-standard); }
+.btn.is-focus { outline: var(--focus-width) solid var(--focus); outline-offset: 2px; }
+.btn:is(:disabled, [aria-disabled="true"]) { opacity: 0.45; cursor: not-allowed; }
 a.btn { text-decoration: none; }
 
-.btn-primary { background: var(--accent); border-color: transparent; color: var(--accent-contrast); }
-.btn-ghost { background: transparent; border-color: transparent; }
-.btn-danger { background: var(--danger); border-color: transparent; color: var(--on-danger); }
-.btn-sm { min-height: var(--control-h-sm); padding: 0 var(--space-3); font-size: var(--fs-sm); }
+/* Primary is the one warm light on a screen: filled accent, a lit top edge, a shadow tinted by the accent. */
+.btn-primary {
+  --btn-bg: var(--accent); --btn-ink: var(--on-accent); --btn-edge: transparent;
+  box-shadow: inset 0 1px 0 color-mix(in srgb, white 28%, transparent), 0 1px 2px color-mix(in srgb, var(--accent-800) 50%, transparent), 0 4px 12px color-mix(in srgb, var(--accent) 22%, transparent);
+}
+.btn-secondary { /* the default look, named so pages can ask for it */ }
+.btn-ghost { --btn-bg: transparent; --btn-edge: transparent; }
+.btn-danger { --btn-bg: var(--status-danger); --btn-ink: var(--on-danger); --btn-edge: transparent; }
+.btn-danger-quiet { --btn-bg: transparent; --btn-ink: var(--status-danger); --btn-edge: color-mix(in srgb, var(--status-danger) 55%, transparent); }
+.btn-sm { min-height: var(--control-h-sm); padding: 0 var(--space-3); font-size: var(--fs-sm); gap: var(--space-1); }
 .btn-lg { min-height: var(--control-h-lg); padding: 0 var(--space-5); font-size: var(--fs-lg); }
 .btn-icon { width: var(--control-h); min-width: var(--control-h); padding: 0; }
 .btn-icon.btn-sm { width: var(--control-h-sm); min-width: var(--control-h-sm); }
 .btn-icon.btn-lg { width: var(--control-h-lg); min-width: var(--control-h-lg); }
 
-/* Loading: the label dims and a thin bar runs along the bottom edge. */
+/* Toggle button: aria-pressed. On = an accent wash and accent ink, so it reads as "lit" without becoming a second primary. */
+.btn-toggle[aria-pressed="true"] { --btn-bg: var(--accent-soft-strong); --btn-ink: var(--text-1); --btn-edge: var(--accent-text); }
+.btn-toggle[aria-pressed="true"] .icon { color: var(--accent-text); }
+
+/* Busy: the label fades and shrinks a little while a spinner takes its place. Width never changes. */
 .btn[aria-busy="true"] { cursor: progress; pointer-events: none; }
-.btn[aria-busy="true"] > * { opacity: 0.65; }
-.btn[aria-busy="true"]::after, .btn[data-phase="preparing"]::after {
+.btn[aria-busy="true"] > :not(.btn-fill) { opacity: 0; transform: scale(0.9); }
+.btn[aria-busy="true"]::after {
+  content: ""; position: absolute; left: 50%; top: 50%; width: var(--space-4); height: var(--space-4); margin: calc(var(--space-2) * -1) 0 0 calc(var(--space-2) * -1);
+  border-radius: 50%; border: 2px solid currentColor; border-right-color: transparent;
+  animation: spin calc(var(--dur-4) * 2) linear infinite;
+}
+/* Busy with a known amount: a fill grows from the left inside the button, the label stays readable. */
+.btn[data-progress] > :not(.btn-fill) { opacity: 1; transform: none; }
+.btn[data-progress]::after { content: none; }
+.btn-fill {
+  position: absolute; inset: 0; z-index: -1; border-radius: inherit; background: currentColor; opacity: 0.18;
+  transform-origin: left; transform: scaleX(var(--p, 0)); transition: transform var(--dur-3) var(--ease-standard);
+}
+/* Success: the label leaves, a check springs in, then the button settles back (ui.js setButtonState). */
+.btn-done { position: absolute; inset: 0; display: grid; place-items: center; pointer-events: none; opacity: 0; transform: scale(0.5); }
+.btn[data-state="success"] > :not(.btn-done, .btn-fill) { opacity: 0; transform: translateY(calc(var(--enter-dist) * -1)); }
+.btn[data-state="success"] > .btn-done { opacity: 1; transform: none; }
+.btn[data-state="success"]:not(.btn-primary) { --btn-ink: var(--status-success); }
+.btn[data-state="error"] { animation: nudge var(--dur-4) var(--ease-standard); }
+
+/* The launch button keeps one width through Play, Preparing and Stop so the swap never shifts the row. */
+.btn-play { min-width: calc(var(--space-6) * 4); }
+.btn[data-phase="preparing"] { cursor: progress; }
+/* Preparing (launch, rebuilt in P5): a thin bar runs along the bottom edge while the label says what is happening. */
+.btn[data-phase="preparing"]::after {
   content: ""; position: absolute; left: var(--space-2); right: var(--space-2); bottom: var(--space-1); height: 2px;
   border-radius: var(--radius-pill); background: currentColor; transform-origin: left;
   animation: busy var(--dur-4) var(--ease-standard) infinite alternate;
 }
 
-/* The launch button keeps one width through Play, Preparing and Stop so the swap never shifts the row. */
-.btn-play { min-width: calc(var(--space-6) * 4); }
-.btn[data-phase="preparing"] { cursor: progress; }
-
-/* Button group: joined edges */
-.btn-group { display: inline-flex; }
+/* Group: joined edges. Split button = a group whose last part opens a menu. */
+.btn-group { display: inline-flex; isolation: isolate; }
 .btn-group > .btn { border-radius: 0; }
 .btn-group > .btn:first-child { border-radius: var(--radius-sm) 0 0 var(--radius-sm); }
 .btn-group > .btn:last-child { border-radius: 0 var(--radius-sm) var(--radius-sm) 0; }
 .btn-group > .btn + .btn { margin-left: -1px; }
+.btn-group > .btn:focus-visible { z-index: 1; }
+.btn-split > .btn-split-more { width: var(--control-h); min-width: 0; padding: 0; }
+.btn-split > .btn-sm.btn-split-more { width: var(--control-h-sm); }
+.btn-split > .btn-primary + .btn-primary { box-shadow: inset 1px 0 0 color-mix(in srgb, var(--on-accent) 22%, transparent); }
+.btn-split-more[aria-expanded="true"] .icon { transform: rotate(180deg); }
+.btn-split-more .icon { transition: transform var(--dur-3) var(--ease-spring); }

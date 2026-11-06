@@ -55,3 +55,13 @@ lightbulb
 folder-open
 wrench
 bug
+minus
+ellipsis
+arrow-up
+trending-up
+trending-down
+clock
+wifi-off
+layout-grid
+list
+activity

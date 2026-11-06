@@ -1,0 +1,31 @@
+/* The Downloads pill and panel. Tokens only. */
+.task-pill { font-variant-numeric: tabular-nums; }
+.task-pill[data-mode="failed"] { color: var(--status-danger); }
+.task-pill[data-mode="stopped"] { color: var(--status-warning); }
+.task-pill .ring { width: var(--space-4); height: var(--space-4); }
+.task-pill-icon { display: contents; }
+.task-pop { width: calc(var(--space-7) * 8.5); max-width: calc(100vw - var(--space-5)); max-height: min(70vh, calc(var(--space-7) * 11)); overflow-y: auto; display: flex; flex-direction: column; gap: var(--space-3); }
+.task-head { display: flex; align-items: center; justify-content: space-between; gap: var(--space-3); min-height: var(--control-h-sm); }
+.task-head > div { display: flex; flex-direction: column; min-width: 0; font-size: var(--fs-xs); }
+.task-title { margin: 0; font-size: var(--fs-sm); font-weight: var(--fw-semibold); }
+.task-list { display: flex; flex-direction: column; gap: var(--space-1); }
+.task-list[hidden], .task-pop .empty[hidden] { display: none; }
+.task-item { position: relative; display: flex; align-items: flex-start; gap: var(--space-2); padding: var(--space-2) 0; font-size: var(--fs-sm); overflow-wrap: anywhere; user-select: text; }
+.task-mark { flex: none; display: grid; place-items: center; width: var(--space-5); height: var(--space-5); border-radius: 50%; background: var(--surface-2); color: var(--text-2); }
+.task-item[data-state="running"] .task-mark { background: var(--accent-soft); color: var(--accent-text); }
+.task-item[data-state="done"] .task-mark { background: var(--status-success-soft); color: var(--status-success); }
+.task-item[data-state="error"] .task-mark { background: var(--status-danger-soft); color: var(--status-danger); }
+.task-item[data-state="stopped"] .task-mark { background: var(--status-warning-soft); color: var(--status-warning); }
+.task-body { flex: 1 1 0; min-width: 0; display: flex; flex-direction: column; gap: var(--space-1); }
+.task-line { display: flex; align-items: baseline; justify-content: space-between; gap: var(--space-2); min-width: 0; }
+.task-name { font-weight: var(--fw-medium); min-width: 0; }
+.task-step { font-size: var(--fs-xs); min-width: 0; }
+.task-rate { flex: none; font-size: var(--fs-xs); }
+.task-rate[hidden], .task-acts [hidden] { display: none; }
+.task-item[data-state="error"] .task-step, .task-error { color: var(--status-danger); font-size: var(--fs-xs); }
+.task-acts { flex: none; display: flex; gap: var(--space-1); }
+.task-group-acts { gap: var(--space-2); margin-top: var(--space-1); }
+.downloads-stopped { display: flex; flex-direction: column; gap: var(--space-1); padding-top: var(--space-3); border-top: 1px solid var(--border); }
+.task-list[hidden] + .downloads-stopped { padding-top: 0; border-top: 0; }
+.downloads-stopped[hidden] { display: none; }
+.task-pop:focus, .task-pop:focus-visible { outline: none; }

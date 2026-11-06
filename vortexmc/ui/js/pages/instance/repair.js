@@ -15,8 +15,8 @@ export function repairCard(instance, { onChanged }) {
   bar.hidden = true;
   const status = h('p', { class: 'dim', role: 'status' });
   const row = (title, text, btn) => h('div', { class: 'list-row repair-row' }, h('div', { class: 'list-main' }, h('span', {}, title), h('span', { class: 'dim' }, text)), btn);
-  const rows = h('div', { class: 'list' });
-  const card = h('section', { class: 'card stack' }, h('div', {}, h('h3', {}, tr('common.repair')), h('p', { class: 'dim' }, tr('instance_repair.fixes_for_an_instance_that_will'))), rows, bar, status);
+  const rows = h('div', { class: 'list repair-list' });
+  const card = h('section', { class: 'card stack repair-card' }, h('div', {}, h('h3', {}, tr('common.repair')), h('p', { class: 'dim' }, tr('instance_repair.fixes_for_an_instance_that_will'))), rows, bar, status);
 
   const running = () => isActive(gameState(instance));
   const follow = () => store.get().tasks[st.taskId];

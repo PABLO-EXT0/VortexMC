@@ -5,6 +5,9 @@ VortexMC's own license is in `../LICENSE`. A build also contains:
 | Component | Where | License | Text |
 |---|---|---|---|
 | Inter (font) | `vortexmc/ui/assets/fonts/` | SIL OFL 1.1 | `inter-OFL.txt` |
+| Onest (font) | `vortexmc/ui/assets/fonts/` | SIL OFL 1.1 | `onest-OFL.txt` |
+| Bricolage Grotesque (font) | `vortexmc/ui/assets/fonts/` | SIL OFL 1.1 | `bricolage-grotesque-OFL.txt` |
+| Atkinson Hyperlegible Next (font) | `vortexmc/ui/assets/fonts/` | SIL OFL 1.1 | `atkinson-hyperlegible-next-OFL.txt` |
 | Lucide (icons) | `vortexmc/ui/assets/icons.svg` | ISC | `lucide.txt` |
 | skinview3d | `vortexmc/ui/vendor/` | MIT | `skinview3d-MIT.txt` |
 | three.js (inside skinview3d) | `vortexmc/ui/vendor/` | MIT | `three-js-MIT.txt` |

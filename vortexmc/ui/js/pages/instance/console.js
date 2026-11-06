@@ -5,6 +5,8 @@ import { h } from '../../components/dom.js';
 import { select, toggle } from '../../components/controls.js';
 import { toast } from '../../components/toast.js';
 import { banner, button } from '../../components/ui.js';
+import { textInput } from '../../components/inputs.js';
+import { emptyState } from '../../components/states.js';
 import { startSafeMode } from '../../components/safemode.js';
 import { store } from '../../store.js';
 import { consoleFeed } from '../../console_store.js';
@@ -23,13 +25,14 @@ export function consoleCard(instance) {
   let follow = true;
   let detach = null;
   let stopped = false;
+  let started = false;
 
   let searchTimer = null;
   const out = h('div', { class: 'console', role: 'log', 'aria-live': 'off', tabindex: 0, 'aria-label': t('instance_console.game_console') });
   const list = virtualList({ className: 'console-lines', keepRows: true, estimate: LINE_PX, scroller: out, key: (l) => l.seq,
     render: (l) => h('div', { class: `console-line lv-${String(l.level).toLowerCase()}` }, l.text) });
   const passes = (l) => (RANK[l.level] ?? 1) >= minRank && (!needle || l.text.toLowerCase().includes(needle));
-  const empty = () => h('p', { class: 'dim console-empty' }, lines.length ? t('instance_console.no_lines_match') : t('instance_console.console_output_appears_here_when_the'));
+  const empty = () => emptyState({ flat: true, iconName: lines.length ? 'search' : 'terminal', title: lines.length ? t('instance_console.no_lines_match') : t('instance_console.no_output_yet'), body: lines.length ? t('instance_console.try_another_word') : t('instance_console.console_output_appears_here_when_the') });
   const scroll = () => { if (follow) requestAnimationFrame(() => list.scrollToEnd()); };
 
   const redraw = () => {
@@ -37,8 +40,8 @@ export function consoleCard(instance) {
     if (rows.length) { if (list.el.parentNode !== out) out.replaceChildren(list.el); list.setItems(rows); list.attach(); } else out.replaceChildren(empty());
     scroll();
   };
-  const search = h('input', { class: 'input', type: 'search', placeholder: t('instance_console.search'), 'aria-label': t('instance_console.search_the_console'),
-    oninput: (e) => { needle = e.target.value.toLowerCase(); clearTimeout(searchTimer); searchTimer = setTimeout(redraw, SEARCH_MS); } });
+  const search = textInput({ name: 'console-search', label: t('instance_console.search_the_console'), placeholder: t('instance_console.search'), iconName: 'search', clearable: true, type: 'search',
+    onInput: (v) => { needle = v.toLowerCase(); clearTimeout(searchTimer); searchTimer = setTimeout(redraw, SEARCH_MS); } });
   const exportLog = async () => {
     try { toast.success(t('instance_console.saved_to_value1', { value1: await api.export_console(instance.id) })); } catch (e) { toast.error(e.message); }
   };
@@ -51,17 +54,20 @@ export function consoleCard(instance) {
       actions: [button({ label: t('common.start_in_safe_mode'), icon: 'shield-check', size: 'sm', onclick: () => startSafeMode(instance) })] })] : []));
   };
   const unwatch = store.select((s) => s.games[instance.id]?.state, () => { if (el.isConnected) drawCrash(); });
-  const el = h('section', { class: 'card' },
-    h('div', { class: 'row between' }, h('h2', { class: 'section-title' }, t('instance_console.console')),
-      h('div', { class: 'row' }, search,
+  const el = h('section', { class: 'card inst-console' },
+    h('h2', { class: 'sr-only' }, t('instance_console.console')),
+    h('div', { class: 'console-tools' }, search,
+      h('div', { class: 'row' },
         select({ name: 'level', label: t('instance_console.log_level'), options: LEVELS, value: '1', onChange: (v) => { minRank = Number(v); redraw(); } }),
         h('label', { class: 'row console-follow' }, toggle({ name: 'follow', label: t('instance_console.follow_new_lines'), checked: true, onChange: (v) => { follow = v; scroll(); } }), h('span', { class: 'dim' }, t('instance_console.follow'))),
-        h('button', { class: 'btn btn-sm', type: 'button', onclick: exportLog }, t('common.export')))),
+        button({ label: t('common.export'), icon: 'download', size: 'sm', onclick: exportLog }))),
     crashed, out);
 
   return {
     el,
     start: async () => {
+      if (started) { list.draw(); scroll(); return; }   // back on the tab: rows measured while hidden need one more pass
+      started = true;
       try {
         const off = await consoleFeed.attach(instance.id, (next) => { lines = next; redraw(); });
         if (stopped) off(); else detach = off;

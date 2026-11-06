@@ -9,20 +9,24 @@ import { mockShots } from './mock_shots.js';
 import { mockPlay } from './mock_play.js';
 import { mockApp } from './mock_app.js';
 import { mockSecurity, mockRisks } from './mock_security.js'; import { mockImport } from './mock_import.js';
-import { mockFeel } from './mock_feel.js'; import { mockLogin } from './mock_login.js';
+import { mockFeel } from './mock_feel.js'; import { loginDev, mockLogin } from './mock_login.js';
 import { mockPacks } from './mock_packs.js';
+import { mockWorldMove } from './mock_worldmove.js';
 import { mockHome } from './mock_home.js';
+import { mockPanorama } from './mock_panorama.js';
 import { mockHero, mockLocalSkins, seedData } from './mock_hero.js';
+import { APPEARANCE_DEFAULTS, lookQuery, mockAppearance } from './mock_appearance.js';
 import { mockCategories, mockInstalled, mockPlan, mockRecord, mockSearch, mockVersions, mockWorlds } from './mock_content.js';
 
-const UI_DEFAULTS = { theme: 'dark', accent: '#7c8cff', colors: {}, nav: 'sidebar', tabs_order: [], tabs_hidden: [],
-  density: 'comfortable', radius: 12, font: 'system', bg_image: '', bg_blur: 8, bg_dim: 45, glass_intensity: 60, reduced_transparency: false, reduced_motion: false, language: 'en',
-  splash: true, lite: false, hero: true, hero_particles: true, hero_parallax: true, hero_skin: true, hero_cycle: false, hero_tint: false, hero_accent_app: false, sound: false, sound_volume: 40 };
+const UI_DEFAULTS = { theme: 'dark', accent: '#f7a830', colors: {}, nav: 'sidebar', nav_compact: false, title_bar: false, palette_recent: [], instances_view: 'grid', instances_sort: 'recent', tabs_order: [], tabs_hidden: [],
+  density: 'comfortable', radius: 12, font: 'onest', bg_image: '', bg_blur: 8, bg_dim: 45, glass_intensity: 60, reduced_transparency: false, reduced_motion: false, language: 'en',
+  splash: true, lite: false, hero: true, hero_particles: true, hero_parallax: true, hero_skin: true, hero_cycle: false, hero_tint: false, hero_accent_app: false, sound: false, sound_volume: 40, auto_degrade: true, degrade: 0, ...APPEARANCE_DEFAULTS };
 
 // Mock only: ?theme=glass-dark&glass=40&transparency=reduced start from that appearance (previews, screenshots).
 const q = new URLSearchParams(location.search);
 const queryUi = {
-  ...(q.get('theme') && { theme: q.get('theme') }),
+  ...(q.get('theme') && { theme: q.get('theme'), theme_id: q.get('theme'), preset_id: '' }),
+  ...lookQuery(q),
   ...(q.get('glass') && { glass_intensity: Number(q.get('glass')) }),
   ...(q.get('transparency') && { reduced_transparency: q.get('transparency') === 'reduced' }),
   // Home hero switches: &lite=1 &hero=0 &particles=0 &parallax=0 &skin=0 &cycle=1 &tint=1 &sound=1 (previews, tests)
@@ -30,19 +34,23 @@ const queryUi = {
   ...(q.get('lite') && { lite: q.get('lite') === '1' }), ...(q.get('hero') && { hero: q.get('hero') === '1' }),
   ...(q.get('particles') && { hero_particles: q.get('particles') === '1' }), ...(q.get('parallax') && { hero_parallax: q.get('parallax') === '1' }),
   ...(q.get('skin') && { hero_skin: q.get('skin') === '1' }), ...(q.get('cycle') && { hero_cycle: q.get('cycle') === '1' }),
+  ...(q.get('nav') && { nav: q.get('nav') }), ...(q.get('rail') && { nav_compact: q.get('rail') === 'compact' }), ...(q.get('titlebar') && { title_bar: q.get('titlebar') === '1' }),
+  ...(q.get('backdrop') && { backdrop: q.get('backdrop') }), ...(q.get('time') && { pano_time: q.get('time') }),
   ...(q.get('tint') && { hero_tint: q.get('tint') === '1' }), ...(q.get('sound') && { sound: q.get('sound') === '1' }),
 };
 
 const config = {
-  version: 1,
+  version: 6,
   ui: { ...UI_DEFAULTS, ...queryUi },
   launcher: { minimize_on_launch: false, check_updates: true, tray: false, close_to_tray: false, discord_rpc: false, discord_detail: 'minimal', start_on: 'last', prefetch: true },
   downloads: { max_parallel: 8, resume: 'ask' },
   trash: { keep_days: 7, max_mb: 2048 },
+  world_trash: { keep_days: 7, max_gb: 50 },
   session: { route: '', scroll: 0, instance: '', tab: '', query: '', filters: {} },
   window: { width: 1180, height: 760 },
 };
 const tasks = [];
+let maximized = false;
 const versions = { latest: { release: '26.3', snapshot: '26.4-snapshot-7' }, stale: false, versions: [
   { id: '26.4-snapshot-7', type: 'snapshot', released: '2026-11-03T13:08:56+00:00' },
   { id: '26.3', type: 'release', released: '2026-09-01T00:00:00+00:00' },
@@ -52,12 +60,14 @@ const versions = { latest: { release: '26.3', snapshot: '26.4-snapshot-7' }, sta
 ] };
 const seeded = seedData();
 const instances = [...seeded.instances];
+// &seed=many: most of a shelf is healthy, so the marks on the page mean something.
+const healthMods = (i) => (q.get('seed') === 'many' && !['seed-4', 'seed-7'].includes(i.id) ? [] : mockMods.raw(i));
 const loaderBuilds = (loader) => (loader === 'forge'
   ? [{ version: '52.0.40', stable: true, recommended: true }, { version: '52.0.2', stable: true, recommended: false }]
   : [{ version: '0.17.0-beta.1', stable: false, recommended: false }, { version: '0.16.9', stable: true, recommended: true }]);
 const consoles = {};
 let accounts = { accounts: seeded.account ? [seeded.account] : [], active: seeded.account?.id ?? null };
-const accountsView = () => ({ ...structuredClone(accounts), token_store: location.search.includes('tokens=memory') ? 'memory' : 'keychain', token_unsaved: '' });
+const accountsView = () => ({ ...structuredClone(accounts), token_store: loginDev.memory ? 'memory' : 'keychain', token_unsaved: '' });
 const publishAccounts = () => { window.__vx_emit('accounts', accountsView()); return ok(accountsView()); };
 const capes = [{ id: 'cape1', alias: 'Mock cape', active: false, image: null }];
 let skinData = null;
@@ -78,8 +88,7 @@ async function mockSkin() {
 const java = [{ id: 'temurin-21-x64', path: '/mock/runtimes/temurin-21-x64/bin/java', major: 21, version: '21.0.13', arch: 'x64', vendor: 'Eclipse Adoptium', managed: true },
   { id: '/usr/bin/java', path: '/usr/bin/java', major: 17, version: '17.0.9', arch: 'x64', vendor: 'Ubuntu', managed: false }];
 const horizon = { step: 'install', builds: [], server: { configured: false, phase: 'stopped' } };
-const msaOn = location.search.includes('msa');
-const hasOwner = () => !msaOn || accounts.accounts.some((a) => a.owner);
+const hasOwner = () => !loginDev.gate || accounts.accounts.some((a) => a.owner);
 const horizonStatus = () => ({ owner: hasOwner(), supported: true, step: horizon.step, minecraft: horizon.builds.length ? '26.3' : null, builds: structuredClone(horizon.builds) });
 const mockTask = (name, done) => mockApi.start_demo_task(1).then((r) => {
   const t = tasks.find((x) => x.id === r.data.id);
@@ -163,7 +172,9 @@ export const mockApi = Object.assign({
   install_update: () => app().install_update(),
   quit_app: () => app().quit_app(),
   app_info: () => ok({ name: 'VortexMC', version: '0.1.0-mock', platform: 'mock', python: 'n/a', data_dir: '/mock/VortexMC',
-    configured: { microsoft_client_id: !location.search.includes('unconfigured'), curseforge_api_key: false }, features: { microsoft_login: location.search.includes('msa'), owner_gate: false }, warnings: [] }),
+    configured: { microsoft_client_id: loginDev.flag !== 'unconfigured', curseforge_api_key: false }, features: { microsoft_login: loginDev.flag !== 'off', owner_gate: loginDev.gate && !location.search.includes('msa') }, warnings: [] }),
+  window_action: (action) => { if (action === 'maximize') maximized = !maximized; return ok({ maximized }); },
+  window_resize: () => ok(true),
   get_config: () => ok(structuredClone(config)),
   set_config: (patch) => { merge(config, patch); return ok(structuredClone(config)); },
   get_paths: () => ok({ data: '/mock', logs: '/mock/logs', instances: '/mock/instances', backups: '/mock/backups', cache: '/mock/cache', themes: '/mock/themes', config: '/mock/config.json' }),
@@ -243,8 +254,8 @@ export const mockApi = Object.assign({
     if (!host) return fail('validation', 'Only https addresses can be opened from here');
     return confirmed ? ok(true) : fail('confirm_required', `This opens ${host} in your browser, a site VortexMC does not know.`, { host });
   },
-  check_health: (id) => { const i = findInstance(id); return i ? ok(mockHealth.report(i, mockMods.raw(i))) : fail('not_found', 'Instance not found'); },
-  health_summaries: (ids) => ok(Object.fromEntries(ids.map((id) => [id, findInstance(id) ? mockHealth.report(findInstance(id), mockMods.raw(findInstance(id))).summary : null]))),
+  check_health: (id) => { const i = findInstance(id); return i ? ok(mockHealth.report(i, healthMods(i))) : fail('not_found', 'Instance not found'); },
+  health_summaries: (ids) => ok(Object.fromEntries(ids.map((id) => [id, findInstance(id) ? mockHealth.report(findInstance(id), healthMods(findInstance(id))).summary : null]))),
   fix_health_issue: (id, finding, n) => {
     try {
       const i = findInstance(id);
@@ -285,8 +296,6 @@ export const mockApi = Object.assign({
   },
   delete_instance: (id, mode = 'trash') => { instances.splice(instances.findIndex((i) => i.id === id), 1); return ok({ mode, trash_id: '' }); },
   instance_delete_info: (id) => feel().instance_delete_info(id),
-  world_delete_info: (id, w) => feel().world_delete_info(id, w),
-  delete_world: (id, w, mode) => feel().delete_world(id, w, mode),
   list_downloads: () => feel().list_downloads(),
   resume_downloads: (g) => feel().resume_downloads(g),
   pause_download: (t) => feel().pause_download(t),
@@ -302,7 +311,7 @@ export const mockApi = Object.assign({
   launch_instance: (id, confirmed = false, quick = null) => {
     if (!accounts.active) return fail('no_account', 'Add a player profile on the Accounts page first');
     if (findInstance(id)?.type === 'horizon' && horizon.step !== 'ready') return fail('horizon_setup', 'Install Horizon on the Horizon page first');
-    const health = findInstance(id)?.type === 'horizon' ? null : mockHealth.report(findInstance(id), mockMods.raw(findInstance(id))).summary;
+    const health = findInstance(id)?.type === 'horizon' ? null : mockHealth.report(findInstance(id), healthMods(findInstance(id))).summary;
     if (health?.worst === 'red' && !confirmed) {
       const found = mockHealth.report(findInstance(id), mockMods.raw(findInstance(id))).findings.filter((f) => f.severity === 'red');
       return Promise.resolve({ ok: false, error: { code: 'launch_blocked', message: `${found.length} problems will probably stop the game from starting`,
@@ -339,7 +348,7 @@ export const mockApi = Object.assign({
     return publishAccounts();
   },
   set_active_account: (id) => { accounts.active = id; return publishAccounts(); },
-  ...mockLogin(accounts, publishAccounts, ok, (n) => mockApi.start_demo_task(n)),
+  ...mockLogin(accounts, publishAccounts, ok, () => { const task = { id: `login-${Date.now()}`, name: 'Signing in', state: 'running', progress: null, message: 'Waiting for you to finish in the browser', error: null, cancellable: true, started: Date.now() / 1000, finished: null }; tasks.push(task); window.__vx_emit('task', { ...task }); return task; }),
   open_microsoft_login: () => ok(true),
   get_account_skin: async (id) => (isOffline(id) ? localSkins().head(id) : accounts.accounts.find((a) => a.id === id)?.skin_url ? ok({ data: await mockSkin(), variant: 'classic' }) : ok(null)),
   get_skin_profile: async (id) => {
@@ -375,16 +384,10 @@ export const mockApi = Object.assign({
   horizon_server_stop: () => mockTask('Stopping the Horizon server', () => { horizon.server.phase = 'stopped'; }),
   horizon_server_logs: () => ok(['[Server thread/INFO]: Done (mock)']),
   horizon_server_command: (text) => ok(`ran ${text}`),
-  export_theme: (name) => ok({ name: `theme-${name}.json`, path: `/mock/themes/theme-${name}.json` }),
-  import_theme: (text) => {
-    let raw = null;
-    try { raw = JSON.parse(text); } catch { /* reported below */ }
-    if (raw?.format !== 'vortexmc-theme') return fail('validation', 'That file is not a VortexMC theme');
-    const { theme, accent, colors = {}, density, radius, font } = raw;
-    merge(config.ui, Object.fromEntries(Object.entries({ theme, accent, colors, density, radius, font }).filter(([, v]) => v !== undefined)));
-    return ok(structuredClone(config));
-  },
+  ...mockAppearance({ ok, fail, config: () => config }),
+  ...mockPanorama({ ok, fail, config: () => config, instances: () => instances }),
   set_background: (data) => { config.ui.bg_image = `data:image/png;base64,${data}`; return ok(structuredClone(config)); },
   clear_background: () => { config.ui.bg_image = ''; return ok(structuredClone(config)); },
-  reset_appearance: () => { Object.assign(config.ui, UI_DEFAULTS); return ok(structuredClone(config)); },
-}, mockHorizon({ ok, fail, mockTask, instances }), mockShots({ ok, play: () => play(), feel: () => feel() }), mockPacks({ ok, fail, mockTask, find: findInstance }), mockImport({ ok, fail, mockTask, create: (o) => mockApi.create_instance(o) }));
+  reset_appearance: () => { const { themes, presets, instance_presets } = config.ui; Object.assign(config.ui, UI_DEFAULTS, { themes, presets, instance_presets }); return ok(structuredClone(config)); },
+}, mockHorizon({ ok, fail, mockTask, instances }), mockShots({ ok, play: () => play(), feel: () => feel() }), mockPacks({ ok, fail, mockTask, find: findInstance }), mockImport({ ok, fail, mockTask, create: (o) => mockApi.create_instance(o) }),
+  mockWorldMove({ ok, fail, find: findInstance, tasks, config: () => config }));   // P10: world transfer, world trash, world delete

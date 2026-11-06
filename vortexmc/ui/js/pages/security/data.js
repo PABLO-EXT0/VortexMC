@@ -14,7 +14,7 @@ async function previewDialog() {
   let p;
   try { p = await api.preview_diagnostics(); } catch (e) { fail(e); return; }
   const rows = p.files.map((f) => h('li', { class: 'list-row' }, icon('layers'), h('div', { class: 'list-main' }, h('code', {}, f.name), h('span', { class: 'dim' }, formatBytes(f.size))),
-    badge(f.redactions ? `${f.redactions} hidden` : t('security_data.nothing_to_hide'), f.redactions ? 'ok' : '')));
+    badge(f.redactions ? t('security_data.hidden', { count: f.redactions }) : t('security_data.nothing_to_hide'), f.redactions ? 'ok' : '')));
   const save = h('button', { class: 'btn btn-primary', type: 'button', onclick: async () => {
     save.disabled = true;
     try {
@@ -40,11 +40,11 @@ export function renderData(el, stats, reload) {
     if (!(await confirmDialog({ title: t('security_data.forget_stored_sign_ins'), body: t('security_data.accounts_stay_listed_but_ask_you'), confirm: t('security_data.forget_sign_ins'), danger: true }))) return;
     try { const r = await api.clear_stored_tokens(); toast.info(r.cleared ? t('security.forgot', { count: r.cleared }) : t('security_data.no_sign_ins_were_stored')); reload(); } catch (e) { fail(e); }
   }
-  el.replaceChildren(h('section', { class: 'card' }, h('h2', { class: 'section-title' }, t('security_data.your_data')),
-    h('div', { class: 'list-row' }, h('div', { class: 'list-main' }, h('strong', {}, t('security_data.caches')), h('span', { class: 'dim' }, t('security_data.bytes_of_saved_web_answers_and', { bytes: formatBytes(stats.cache_bytes) }))),
+  el.replaceChildren(h('section', { class: 'card stack' }, h('h3', {}, t('security_data.your_data')), h('div', { class: 'list' },
+    h('div', { class: 'list-row sec-tool' }, h('div', { class: 'list-main' }, h('strong', {}, t('security_data.caches')), h('span', { class: 'dim' }, t('security_data.bytes_of_saved_web_answers_and', { bytes: formatBytes(stats.cache_bytes) }))),
       button({ label: t('security_data.clear_caches_2'), icon: 'trash-2', onclick: clearCaches })),
-    h('div', { class: 'list-row' }, h('div', { class: 'list-main' }, h('strong', {}, t('security_data.stored_sign_ins')), h('span', { class: 'dim' }, stats.microsoft_login ? `${stats.tokens} stored.` : t('security_data.microsoft_sign_in_is_off_so'))),
+    h('div', { class: 'list-row sec-tool' }, h('div', { class: 'list-main' }, h('strong', {}, t('security_data.stored_sign_ins')), h('span', { class: 'dim' }, stats.microsoft_login ? t('security_data.tokens_stored', { count: stats.tokens }) : t('security_data.microsoft_sign_in_is_off_so'))),
       button({ label: t('security_data.forget_sign_ins'), icon: 'lock', onclick: clearTokens, disabled: !stats.tokens })),
-    h('div', { class: 'list-row' }, h('div', { class: 'list-main' }, h('strong', {}, t('security_data.diagnostics')), h('span', { class: 'dim' }, t('security_data.a_zip_with_logs_and_system'))),
-      button({ label: t('security_data.export_diagnostics'), icon: 'download', onclick: previewDialog }))));
+    h('div', { class: 'list-row sec-tool' }, h('div', { class: 'list-main' }, h('strong', {}, t('security_data.diagnostics')), h('span', { class: 'dim' }, t('security_data.a_zip_with_logs_and_system'))),
+      button({ label: t('security_data.export_diagnostics'), icon: 'download', onclick: previewDialog })))));
 }

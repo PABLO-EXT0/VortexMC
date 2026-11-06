@@ -3,7 +3,8 @@ import { api } from '../../api.js';
 import { store } from '../../store.js';
 import { h } from '../../components/dom.js';
 import { formatMemory } from '../../components/format.js';
-import { button, badge } from '../../components/ui.js';
+import { button, badge, skeletonLines } from '../../components/ui.js';
+import { inlineError } from '../../components/states.js';
 import { radioGroup, slider } from '../../components/controls.js';
 import { toast } from '../../components/toast.js';
 import { gameState, isActive } from '../../components/play.js';
@@ -17,7 +18,7 @@ const NONE = ['none', option(t('instance_performance.version_defaults'), t('inst
 export function performanceCard(instance, { onChanged }) {
   let view = null;
   let busy = false;
-  const body = h('div', { class: 'stack' }, h('div', { class: 'skeleton dialog-sk' }));
+  const body = h('div', { class: 'stack' }, skeletonLines(4));
   const card = h('section', { class: 'card stack perf-card' },
     h('div', {}, h('h3', {}, t('instance_performance.performance')), h('p', { class: 'dim' }, t('instance_performance.memory_and_java_tuning_these_are'))), body);
   const running = () => isActive(gameState(instance));
@@ -65,7 +66,7 @@ export function performanceCard(instance, { onChanged }) {
     for (const el of body.querySelectorAll('input')) el.disabled = el.disabled || busy || running();
   }
   async function reload() {
-    try { view = await api.get_performance(instance.id); draw(); } catch (e) { body.replaceChildren(h('p', { class: 'badge-bad' }, e.message), button({ label: t('common.try_again'), icon: 'refresh-cw', size: 'sm', onclick: reload })); }
+    try { view = await api.get_performance(instance.id); draw(); } catch (e) { body.replaceChildren(inlineError(e, reload)); }
   }
   const offGame = store.select((s) => s.games[instance.id]?.state, () => { if (card.isConnected) draw(); });
   reload();

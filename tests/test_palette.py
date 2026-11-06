@@ -133,7 +133,9 @@ def test_shortcut_help_and_settings_shortcut(browser, base):
     pg.wait_for_selector("dialog", state="detached")
     pg.keyboard.press("Control+,")
     pg.wait_for_function("location.hash === '#/settings'")
-    pg.wait_for_selector("#updates")
+    pg.wait_for_selector(".set-nav")
+    pg.click(".set-nav-item[data-section=launcher]")
+    pg.wait_for_selector("[data-key='discord_rpc']")
     pg.focus("[data-key='discord_rpc']")                    # typing in a field never opens the help
     pg.keyboard.press("?")
     assert pg.locator("dialog[open]").count() == 0
@@ -160,7 +162,7 @@ def test_reduced_motion_closes_the_palette_instantly(browser, base):
                                         ("error", "Could not check for updates"), ("unconfigured", "Updates are not set up")])
 def test_update_states_are_all_designed(browser, base, state, text):
     pg = page(browser, base, f"update={state}")
-    pg.goto(f"{base}/?mock=1&update={state}#/settings")
+    pg.goto(f"{base}/?mock=1&update={state}#/settings?section=updates")
     pg.wait_for_selector("#updates")
     pg.wait_for_function(f"document.querySelector('#updates').innerText.includes({json.dumps(text)})")
     body = pg.inner_text("#updates")
@@ -171,7 +173,7 @@ def test_update_states_are_all_designed(browser, base, state, text):
 
 def test_installing_asks_first_then_shows_the_outcome(browser, base):
     pg = page(browser, base)
-    pg.goto(f"{base}/?mock=1#/settings")
+    pg.goto(f"{base}/?mock=1#/settings?section=updates")
     pg.wait_for_selector("#updates .banner button")
     pg.click("#updates .banner button")
     pg.wait_for_selector("dialog[open]")
@@ -187,12 +189,12 @@ def test_installing_asks_first_then_shows_the_outcome(browser, base):
 
 def test_launcher_switches_follow_what_this_system_can_do(browser, base):
     pg = page(browser, base, "discord=unconfigured")
-    pg.goto(f"{base}/?mock=1&discord=unconfigured#/settings")
+    pg.goto(f"{base}/?mock=1&discord=unconfigured#/settings?section=launcher")
     pg.wait_for_selector("[data-key='discord_rpc']")
     assert pg.is_disabled("[data-key='discord_rpc']") and pg.is_disabled("[data-key='tray']") and pg.is_disabled("[data-key='close_to_tray']")
     assert "VORTEX_DISCORD_CLIENT_ID" in pg.inner_text("body")
     pg = page(browser, base, "tray=1")
-    pg.goto(f"{base}/?mock=1&tray=1#/settings")
+    pg.goto(f"{base}/?mock=1&tray=1#/settings?section=launcher")
     pg.wait_for_selector("[data-key='tray']")
     assert pg.is_disabled("[data-key='close_to_tray']") and not pg.is_disabled("[data-key='tray']")
     pg.locator("[data-key='tray'] + .toggle-track").click()
@@ -205,7 +207,7 @@ def test_launcher_switches_follow_what_this_system_can_do(browser, base):
 @pytest.mark.parametrize("width", (900, 1100, 1400))
 def test_no_horizontal_overflow_on_settings(browser, base, width):
     pg = page(browser, base, width=width)
-    pg.goto(f"{base}/?mock=1&tray=1#/settings")
+    pg.goto(f"{base}/?mock=1&tray=1#/settings?section=updates")
     pg.wait_for_selector("#updates .banner")
     assert pg.evaluate("document.documentElement.scrollWidth <= document.documentElement.clientWidth")
     assert pg.evaluate("document.querySelector('.view').scrollWidth <= document.querySelector('.view').clientWidth")

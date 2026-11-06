@@ -1,7 +1,8 @@
 """The notification center's store: what finished, what needs a look, kept on this computer.
 
-Four kinds: download (a background install finished or failed), update (a newer launcher exists), crash (a game
-ended badly, with the analyzer's one-line summary) and repair (game files are missing or damaged). At most 50 are kept,
+Five kinds: download (a background install finished or failed), update (a newer launcher exists), crash (a game
+ended badly, with the analyzer's one-line summary), repair (game files are missing or damaged) and trash (a world in the
+world trash leaves tomorrow, was purged, or the world trash is over its limit). At most 50 are kept,
 newest first, in `notifications.json`. Nothing here talks to the network.
 
 Titles and bodies can come from untrusted text (instance names, crash reports), so everything is length-capped when it
@@ -25,9 +26,9 @@ from ..core.fsutil import read_json, write_json
 log = logging.getLogger(__name__)
 
 MAX_ITEMS = 50
-KINDS = ("download", "update", "crash", "repair")
+KINDS = ("download", "update", "crash", "repair", "trash")
 TONES = ("info", "success", "warning", "danger")
-ACTIONS = ("analyze", "repair", "view_update", "open_instance")     # what the UI knows how to do
+ACTIONS = ("analyze", "repair", "view_update", "open_instance", "open_world_trash")     # what the UI knows how to do
 NEEDS_INSTANCE = ("analyze", "repair", "open_instance")
 TITLE_MAX, BODY_MAX, KEY_MAX, ID_MAX = 120, 280, 96, 64
 # Background tasks that fetch or install something. Launching, backups, exports, sign-in and the server do not count.

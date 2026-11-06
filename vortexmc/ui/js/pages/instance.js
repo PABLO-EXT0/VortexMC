@@ -1,30 +1,16 @@
-// One instance: actions, settings and the live console.
+// One instance: a plate that says what it is and how to play it, then one tab per thing you do with it. Tabs are built the
+// first time they open and stay in the page, hidden, so a running task in one keeps its state while you look at another.
 import { api } from '../api.js';
+import { store } from '../store.js';
 import { h } from '../components/dom.js';
-import { icon } from '../components/icons.js';
-import { removeInstance } from '../components/removal.js';
 import { emptyState } from '../components/states.js';
-import { instanceLabel, playButton } from '../components/play.js';
-import { horizonLimits } from '../components/horizon.js';
-import { tabs } from '../components/controls.js';
-import { channelBadge } from '../components/channel.js';
-import { toast } from '../components/toast.js';
-import { formatPlaytime } from './instances.js';
-import { settingsCard } from './instance/settings.js';
-import { consoleCard } from './instance/console.js';
-import { applyMood } from '../hero/mood.js';
-import { horizonCard } from './instance/horizon.js';
-import { horizonMods } from './instance/horizon_mods.js';
-import { loaderCard } from './instance/loader.js';
-import { modsCard } from './instance/mods.js';
-import { modpackCard } from './instance/modpack.js';
+import { swapPanel, tabs } from '../components/controls.js';
 import { issuesCard } from './instance/issues.js';
-import { repairCard } from './instance/repair.js';
-import { performanceCard } from './instance/performance.js';
-import { worldsCard } from './instance/worlds.js';
-import { screenshotsCard, screenshotsTab } from './instance/screenshots.js';
-import { serversCard } from './instance/servers.js';
+import { instancePlate } from './instance/header.js';
+import { tabDefs } from './instance/views.js';
 import { t } from '../i18n.js';
+
+const FOCUS_TAB = { console: 'console', issues: 'health' };   // links from Home and from notifications
 
 export default async function mount(host, { query }) {
   let instance;
@@ -34,75 +20,49 @@ export default async function mount(host, { query }) {
     host.append(emptyState({ iconName: 'box', tone: 'danger', title: t('instance.instance_not_found'), body: e.message, action: h('a', { class: 'btn btn-primary', href: '#/instances' }, t('instance.all_instances')) }));
     return undefined;
   }
-  const title = h('h2', {}, instance.name);
-  const heading = h('div', { class: 'hero-title' }, title, instance.type === 'horizon' ? channelBadge(instance.horizon_channel) : null);
-  document.getElementById('page-title').textContent = instance.name;
-  const remove = async () => {
-    if (await removeInstance(instance, () => { location.hash = `#/instance?id=${encodeURIComponent(instance.id)}`; })) location.hash = '#/instances';
-  };
-  const consoleView = consoleCard(instance);
-  const pack = instance.type === 'horizon' ? null : modpackCard(instance);   // modpack info and export; Horizon has neither
-  let mods = null;   // the mod manager exists only while the instance has a loader
-  const syncMods = () => {
-    const want = instance.type !== 'horizon' && Boolean(instance.loader);
-    if (want && !mods) { mods = modsCard(instance, { onChanged: () => issues?.reload() }); (issues?.el ?? hero).after(mods.el); }
-    else if (!want && mods) { mods.el.remove(); mods.stop(); mods = null; }
-    else mods?.reload();
-  };
   const isHorizon = instance.type === 'horizon';
+  const defs = tabDefs(isHorizon);
+  const built = new Map();
+  const plate = instancePlate(instance);
+  const panel = h('div', { id: 'instance-tab-panel', class: 'inst-panel' });
+
   // A fix can change settings, Java or the loader: re-read the instance and redraw what shows them.
   const refresh = async () => {
     try { Object.assign(instance, await api.get_instance(instance.id)); } catch { return; }
-    drawSub();
-    const next = settingsCard(instance, onSaved);
-    settings.replaceWith(next); settings = next;
-    if (!isHorizon) { const l = loaderCard(instance, onLoader); loader.replaceWith(l); loader = l; }
-    syncMods();
-    perf?.reload();
+    plate.draw();
+    for (const view of built.values()) view.refresh?.();
   };
-  const onSaved = (saved) => { title.textContent = saved.name; document.getElementById('page-title').textContent = saved.name; };
-  const onLoader = (saved) => { Object.assign(instance, saved); drawSub(); syncMods(); };
-  const sub = h('p', { class: 'dim' });
-  const drawSub = () => { sub.textContent = `${instanceLabel(instance)} · ${instance.sessions ? t('instance.played_sessions', { played: formatPlaytime(instance.playtime_s), count: instance.sessions }) : formatPlaytime(instance.playtime_s)}`; };
-  drawSub();
-  const hero = applyMood(h('section', { class: 'card card-hero' },
-      heading,
-      sub,
-      h('div', { class: 'row' }, playButton(instance),
-        h('button', { class: 'btn', type: 'button', onclick: () => api.open_instance_folder(instance.id).catch((e) => toast.error(e.message)) }, icon('folder'), t('instance.open_folder')),
-        h('a', { class: 'btn', href: `#/discover?instance=${encodeURIComponent(instance.id)}` }, icon('compass'), t('instance.add_content')),
-        h('a', { class: 'btn', href: `#/packs?id=${encodeURIComponent(instance.id)}`, dataset: { key: 'open-packs' } }, icon('image'), t('packs.packs')),
-        h('button', { class: 'btn btn-ghost', type: 'button', onclick: remove }, icon('trash-2'), t('common.delete')))), instance);
-  let settings = settingsCard(instance, onSaved);
-  let loader = isHorizon ? null : loaderCard(instance, onLoader);
-  const perf = isHorizon ? null : performanceCard(instance, { onChanged: refresh });
-  const issues = issuesCard(instance, { onChanged: refresh });
-  const repair = isHorizon ? null : repairCard(instance, { onChanged: () => issues.reload() });
-  const play = isHorizon ? [] : [worldsCard(instance), screenshotsCard(instance), serversCard(instance)];   // Horizon keeps these elsewhere
-  // A Horizon instance has tabs: Mods is where its native build lives, Screenshots watches the folder while it is open.
-  const overview = h('div', { class: 'stack page-stack' }, consoleView.el,
-    ...(isHorizon ? [horizonCard(instance), horizonLimits()] : [loader, perf.el]),
-    ...(pack ? [pack.el] : []),
-    ...play.map((c) => c.el),
-    settings,
-    ...(repair ? [repair.el] : []));
-  const modsTab = isHorizon ? horizonMods(instance) : null;
-  const shotsTab = isHorizon ? screenshotsTab(instance) : null;
-  if (isHorizon) {
-    const panel = h('div', { id: 'instance-tab-panel', class: 'stack' });
-    const show = (id) => {
-      panel.replaceChildren(id === 'mods' ? modsTab.el : id === 'screenshots' ? shotsTab.el : overview);
-      if (id === 'screenshots') shotsTab.start();
-    };
-    const start = ['mods', 'screenshots'].includes(query.tab) ? query.tab : 'overview';
-    host.append(hero, issues.el, tabs({ name: 'instance', label: t('instance.sections'), items: [['overview', t('instance.overview')], ['mods', t('common.mods')], ['screenshots', t('instance_screenshots.screenshots')]], value: start, panel, onChange: show }), panel);
-    show(start);
-  } else {
-    host.append(hero, issues.el, ...overview.children);
+  const ctx = { instance, isHorizon, plate, refresh, redraw: () => { plate.draw(); built.get('overview')?.refresh?.(); }, open: (id) => bar.querySelector(`[data-key="instance-${id}"]`)?.click() };
+  ctx.issues = issuesCard(instance, { onChanged: refresh, onReport: (r) => {
+    store.set((s) => ({ health: { ...s.health, [instance.id]: r.summary } }));   // the plate, the chip and Play read this
+    const blocking = r.findings.filter((f) => f.severity !== 'blue').length;
+    bar.setCount('health', r.findings.length, { alert: blocking > 0 });
+  } });
+
+  function show(id) {
+    let view = built.get(id);
+    if (!view) {
+      view = defs.find(([key]) => key === id)[2](ctx);
+      view.el.dataset.view = id;
+      built.set(id, view);
+      panel.append(view.el);
+    }
+    for (const [key, other] of built) other.el.hidden = key !== id;
+    view.onShow?.();
   }
-  syncMods();
-  await consoleView.start();
-  if (query.focus === 'console') setTimeout(() => consoleView.el.isConnected && consoleView.el.scrollIntoView({ block: 'start' }), 450);   // from Home's Show console
-  if (query.focus === 'issues') setTimeout(() => issues.el.isConnected && issues.el.scrollIntoView({ block: 'start' }), 450);   // from a notification
-  return () => { consoleView.stop(); modsTab?.stop(); mods?.stop(); pack?.stop(); play.forEach((c) => c.stop()); issues?.stop(); repair?.stop(); perf?.stop(); };
+  const wanted = FOCUS_TAB[query.focus] ?? query.tab;
+  const start = defs.some(([id]) => id === wanted) ? wanted : 'overview';
+  const bar = tabs({ name: 'instance', label: t('instance.sections'), items: defs.map(([id, label]) => [id, label]), value: start, panel,
+    onChange: (id, dir) => {
+      history.replaceState(null, '', `#/instance?id=${encodeURIComponent(instance.id)}&tab=${id}`);   // no hashchange: the page stays
+      show(id);
+      swapPanel(panel, dir);
+      const view = document.getElementById('view');
+      const line = plate.el.offsetTop + plate.el.offsetHeight;
+      if (view.scrollTop > line) view.scrollTop = line;   // the tab bar stays stuck where it was; the new tab starts at its top
+    } });
+  bar.classList.add('inst-tabs');
+  host.append(plate.el, bar, panel);
+  show(start);
+  return () => { plate.stop(); ctx.issues.stop(); for (const view of built.values()) view.stop?.(); };
 }

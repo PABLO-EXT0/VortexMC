@@ -1,12 +1,8 @@
 /* Instances, console, Horizon. Tokens only. */
-.instance-card { display: flex; flex-direction: column; justify-content: space-between; gap: var(--space-3); }
-.instance-link { display: block; color: inherit; text-decoration: none; border-radius: var(--radius-sm); }
-.instance-link h3 { overflow-wrap: anywhere; }
-.instance-link:hover h3 { color: var(--accent-text); }
 .account-row { padding-bottom: var(--space-3); border-bottom: 1px solid var(--border); flex-wrap: nowrap; }
 .account-row:last-child { border-bottom: 0; padding-bottom: 0; }
 .java-row { min-width: 0; }
-.java-path { display: block; font-size: var(--fs-xs); color: var(--text-dim); overflow-wrap: anywhere; }
+.java-path { display: block; font-size: var(--fs-xs); color: var(--text-2); overflow-wrap: anywhere; }
 
 .console {
   height: 320px; overflow: auto; padding: var(--space-3);
@@ -14,10 +10,9 @@
   font-family: var(--font-mono); font-size: var(--fs-xs); line-height: var(--lh-base);
 }
 .console-line { white-space: pre-wrap; overflow-wrap: anywhere; }
-.console-line.lv-warn { color: var(--warning); }
-.console-line.lv-error, .console-line.lv-fatal { color: var(--danger); }
-.console-line.lv-debug, .console-line.lv-trace { color: var(--text-dim); }
-.console-empty { font-family: var(--font-sans); }
+.console-line.lv-warn { color: var(--status-warning); }
+.console-line.lv-error, .console-line.lv-fatal { color: var(--status-danger); }
+.console-line.lv-debug, .console-line.lv-trace { color: var(--text-2); }
 .console-follow { gap: var(--space-2); }
 
 /* Horizon */
@@ -25,6 +20,6 @@
 .kv-wide { grid-template-columns: minmax(120px, 160px) 1fr; gap: 0 var(--space-4); }
 .kv-wide dt, .kv-wide dd { padding-block: var(--space-2); border-top: 1px solid var(--border); }
 .kv-wide dt:first-of-type, .kv-wide dt:first-of-type + dd { border-top: 0; }
-.kv-wide dt { color: var(--text); font-weight: var(--fw-medium); }
-.kv-wide dd { color: var(--text-dim); word-break: normal; font-family: inherit; }
+.kv-wide dt { color: var(--text-1); font-weight: var(--fw-medium); }
+.kv-wide dd { color: var(--text-2); word-break: normal; font-family: inherit; }
 .stack h3 { font-size: var(--fs-md); font-weight: var(--fw-semibold); }

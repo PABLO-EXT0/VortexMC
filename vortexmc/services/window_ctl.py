@@ -8,11 +8,13 @@ import logging
 import threading
 from typing import Callable
 
+from ..core.errors import ValidationError
 from ..core.events import EventBus
 from . import tray_win
 
 log = logging.getLogger(__name__)
 ACTIVE = ("preparing", "running")
+FRAME_ACTIONS = ("minimize", "maximize", "close")
 
 
 class WindowController:
@@ -23,12 +25,20 @@ class WindowController:
         self._games: dict[str, str] = {}
         self._tucked = False          # we hid the window for a running game and owe the player its return
         self._quitting = False
+        self._maximized = False       # only the drawn title bar asks; it starts from the saved window state
         self._lock = threading.Lock()
         bus.subscribe(self._on_game, "game")
 
     def attach(self, window) -> None:
         self._window = window
         window.events.closing += self._on_closing
+        for name, value in (("maximized", True), ("restored", False)):
+            hook = getattr(window.events, name, None)
+            if hook is not None:
+                hook += lambda v=value: self._mark_maximized(v)
+
+    def _mark_maximized(self, value: bool) -> None:
+        self._maximized = value
 
     def set_title(self, title: str) -> None:
         if self._window is not None:
@@ -58,6 +68,27 @@ class WindowController:
                 self._window.destroy()
             except Exception:
                 log.exception("Could not close the window")
+
+    def frame_action(self, action: str) -> dict:
+        """minimize | maximize (toggles) | close. A close goes through `closing`, so close-to-tray still applies."""
+        if action not in FRAME_ACTIONS:
+            raise ValidationError("Unknown window action.")
+        if self._window is None:
+            return {"maximized": False}
+        if action == "minimize":
+            self._window.minimize()
+        elif action == "close":
+            self._window.destroy()
+        else:
+            self._maximized = not self._maximized
+            (self._window.maximize if self._maximized else self._window.restore)()
+        return {"maximized": self._maximized}
+
+    def frame_resize(self, width: int, height: int) -> bool:
+        if self._window is None or self._maximized:
+            return False
+        self._window.resize(width, height)
+        return True
 
     def _on_closing(self):
         """pywebview cancels the close when a handler returns False."""

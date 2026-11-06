@@ -50,8 +50,9 @@ def test_lists_in_priority_order_with_every_mark(browser, base):
     p = open_packs(browser, base)
     assert names(p)[:3] == ["Soft Stones", "Quiet GUI", "Warm Leaves"]
     text = p.inner_text(".pack-card")
-    for want in ("Made for an older game", "Made for a newer game", "Modified since install", "Damaged", "Hash verified"):
+    for want in ("Made for an older game", "Made for a newer game", "Modified since install", "Damaged"):
         assert want.lower() in text.lower(), want
+    assert p.locator('.pack-card .mod-verified[aria-label^="Hash verified"]').count() > 0    # the good result is a quiet mark since P7
     assert not p.errors
 
 

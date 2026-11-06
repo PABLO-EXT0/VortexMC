@@ -9,11 +9,14 @@ import { forgetSkin } from '../hero/stage.js';
 import { drawDefaultSkin } from '../hero/skin_default.js';
 import { loadImage } from '../components/skinhead.js';
 import { toast } from '../components/toast.js';
+import { button } from '../components/ui.js';
+import { field, segmented } from '../components/controls.js';
+import { icon } from '../components/icons.js';
 import { t } from '../i18n.js';
 
 const readBase64 = (file) => new Promise((resolve, reject) => {
   const reader = new FileReader();
-  reader.onerror = () => reject(new Error('That file could not be read'));
+  reader.onerror = () => reject(new Error(t('skin.file_unreadable')));
   reader.onload = () => resolve(String(reader.result).split(',')[1] ?? '');
   reader.readAsDataURL(file);
 });
@@ -36,7 +39,7 @@ export default async function mount(host, { query }) {
   try {
     profile = await api.get_skin_profile(id);
   } catch (e) {
-    host.append(emptyState({ iconName: 'user', tone: 'danger', title: t('skin.skin_unavailable'), body: e.message, action: h('a', { class: 'btn btn-primary', href: '#/accounts' }, t('skin.all_accounts')) }));
+    host.append(emptyState({ iconName: 'user', tone: 'danger', title: t('skin.skin_unavailable'), body: e.message, action: button({ label: t('skin.all_accounts'), variant: 'primary', href: '#/accounts' }) }));
     return;
   }
   document.getElementById('page-title').textContent = t('skin.name_s_skin', { name: profile.name });
@@ -66,12 +69,12 @@ export default async function mount(host, { query }) {
   const takeFile = async (file) => {
     if (!file) return;
     try {
-      if (file.size > 256 * 1024) throw new Error('That image is too large for a skin (256 KB at most)');
+      if (file.size > 256 * 1024) throw new Error(t('skin.too_large'));
       const data = await readBase64(file);
       const img = await loadImage(data);
-      if (!img) throw new Error('A skin must be a PNG image');
+      if (!img) throw new Error(t('skin.png_only'));
       const size = [img.naturalWidth, img.naturalHeight];
-      if (size[0] !== 64 || (size[1] !== 64 && size[1] !== 32)) throw new Error(`A skin must be 64x64 or 64x32 pixels; this one is ${size[0]}x${size[1]}`);
+      if (size[0] !== 64 || (size[1] !== 64 && size[1] !== 32)) throw new Error(t('settings_skin.wrong_skin_size', { width: size[0], height: size[1] }));
       picked = { data, img };
       await redraw();
     } catch (err) { toast.error(err.message); }
@@ -82,33 +85,30 @@ export default async function mount(host, { query }) {
     redraw();
   };
   const reset = async (e) => {
+    const target = e.currentTarget;
     const yes = await confirmDialog({ title: t('skin.use_the_default_skin'), body: local ? t('skin.vortexmc_forgets_the_custom_skin_of') : t('skin.the_current_skin_leaves_this_account'), confirm: t('skin.reset') });
-    if (yes) act(() => api.reset_skin(id), e.target);
+    if (yes) act(() => api.reset_skin(id), target);
   };
 
   function redraw() {
     const file = h('input', { type: 'file', accept: 'image/png', hidden: true, onchange: choose });
     const changed = picked || (variant !== profile.variant && (!local || profile.skin));
-    const apply = (e) => act(() => (picked ? api.upload_skin(id, picked.data, variant) : api.set_skin_variant(id, variant)), e.target);
-    const radio = (value, label) => h('label', { class: 'row' },
-      h('input', { type: 'radio', name: 'arms', value, checked: variant === value, onchange: () => setVariant(value) }), label);
+    const apply = (e) => act(() => (picked ? api.upload_skin(id, picked.data, variant) : api.set_skin_variant(id, variant)), e.currentTarget);
     const capes = [{ id: null, alias: t('skin.no_cape'), active: !profile.capes.some((c) => c.active) }, ...profile.capes];
+    const capeTile = (c) => h('button', { class: 'cape-tile', type: 'button', 'aria-pressed': String(c.active), disabled: profile.stale || null, onclick: () => { if (!c.active) act(() => api.set_cape(id, c.id ?? undefined)); } },
+      c.id ? capeThumb(c.image) : h('span', { class: 'cape-none', 'aria-hidden': 'true' }, icon('x', 16)), h('span', {}, c.alias));
+    const where = local ? h('p', { class: 'dim' }, t('skin.local_note', { state: profile.skin ? t('skin.custom_skin') : t('skin.now_showing_the_default_skin') })) : null;
     const cards = [
       profile.stale ? noticeCard({ title: t('skin.showing_the_saved_skin'), body: profile.reason ?? t('skin.the_minecraft_services_could_not_be') }) : null,
       h('section', { class: 'card stack' }, h('h2', { class: 'section-title' }, t('common.skin')),
-        h('fieldset', { class: 'row plain' }, h('legend', { class: 'dim' }, t('skin.arms')), radio('classic', t('skin.classic')), radio('slim', t('skin.slim'))),
+        field(t('skin.arms'), segmented({ name: 'arms', label: t('skin.arms'), value: variant, onChange: setVariant, options: [['classic', t('skin.classic')], ['slim', t('skin.slim')]] })),
         h('div', { class: 'row' }, file,
-          h('button', { class: 'btn', type: 'button', disabled: profile.stale, onclick: () => file.click() }, t('skin.choose_png')),
-          h('button', { class: 'btn btn-primary', type: 'button', disabled: !changed || profile.stale, onclick: apply }, t('skin.apply')),
-          picked ? h('button', { class: 'btn btn-ghost', type: 'button', onclick: () => { picked = null; redraw(); } }, t('skin.discard')) : null,
-          h('button', { class: 'btn btn-ghost', type: 'button', disabled: profile.stale || (local && !profile.skin), onclick: reset }, t('skin.reset'))),
-        h('p', { class: 'dim' }, local
-          ? `64x64 or 64x32 PNG. Choose one or drop it on the model. ${profile.skin ? t('skin.custom_skin') : t('skin.now_showing_the_default_skin')} Shown in VortexMC; Minecraft shows skins only for Microsoft accounts.`
-          : '64x64 or 64x32 PNG. Choose one or drop it on the model.')),
-      profile.capes.length ? h('section', { class: 'card stack' }, h('h2', { class: 'section-title' }, t('skin.cape')),
-        capes.map((c) => h('label', { class: 'row' },
-          h('input', { type: 'radio', name: 'cape', checked: c.active, disabled: profile.stale, onchange: () => act(() => api.set_cape(id, c.id ?? undefined)) }),
-          c.id ? capeThumb(c.image) : null, c.alias))) : null,
+          button({ label: t('skin.choose_png'), icon: 'upload', disabled: profile.stale, onclick: () => file.click() }),
+          picked ? button({ label: t('skin.discard'), variant: 'ghost', onclick: () => { picked = null; redraw(); } }) : null,
+          button({ label: t('skin.reset'), variant: 'ghost', disabled: profile.stale || (local && !profile.skin), onclick: reset })),
+        h('p', { class: 'dim' }, t('skin.png_hint')), where,
+        h('div', {}, button({ label: t('skin.apply'), variant: 'primary', disabled: !changed || profile.stale, onclick: apply }))),
+      profile.capes.length ? h('section', { class: 'card stack' }, h('h2', { class: 'section-title' }, t('skin.cape')), h('div', { class: 'cape-grid' }, capes.map(capeTile))) : null,
     ].filter(Boolean);
     side.replaceChildren(...cards);
     return show();

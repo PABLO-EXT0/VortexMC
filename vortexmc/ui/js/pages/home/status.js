@@ -36,7 +36,7 @@ export function statusCard(instances) {
   const list = h('ul', { class: 'status-list' });
   const empty = h('div', { class: 'home-empty' }, h('span', { class: 'empty-icon', 'aria-hidden': 'true' }, icon('circle-check')),
     h('strong', {}, tr('home_status.nothing_running')), h('p', { class: 'dim' }, tr('home_status.games_you_start_and_downloads_in')));
-  const el = h('section', { class: 'card', 'aria-label': tr('home_status.right_now') }, h('h3', {}, tr('home_status.right_now')), list, empty);
+  const el = h('section', { class: 'card home-now', 'aria-label': tr('home_status.right_now') }, h('h3', {}, tr('home_status.right_now')), list, empty);
   const tasks = new Map();
   let gameKey = '';
 

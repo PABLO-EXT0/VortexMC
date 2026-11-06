@@ -1,85 +1,73 @@
-// Microsoft accounts and offline profiles.
+// Accounts: the player in use is the page's subject. Everyone else waits in a list; adding a player stays beside it.
 import { api } from '../api.js';
 import { store } from '../store.js';
 import { h } from '../components/dom.js';
-import { confirmDialog } from '../components/dialog.js';
+import { avatar } from '../components/avatar.js';
 import { signIn } from '../components/login.js';
-import { playerHead } from '../components/skinhead.js';
-import { noticeCard } from '../components/states.js';
 import { toast } from '../components/toast.js';
+import { badge, banner, button } from '../components/ui.js';
+import { emptyState } from '../components/states.js';
+import { textInput } from '../components/controls.js';
+import { accountBadges, accountRow, removeAccount, signOutAccount } from './accounts/rows.js';
+import { microsoftPanel } from './accounts/microsoft.js';
 import { t } from '../i18n.js';
 
 const fail = (e) => toast.error(e.message);
-// The backend returns the new account list; use it at once so the chip never waits for the event.
 const apply = (accounts) => store.set({ accounts });
 
-function badges(a, active) {
-  const out = [h('span', { class: 'badge' }, a.type === 'microsoft' ? t('accounts.microsoft') : t('common.offline'))];
-  if (active) out.push(h('span', { class: 'badge badge-ok' }, t('accounts.active')));
-  if (a.needs_login) out.push(h('span', { class: 'badge badge-bad' }, t('accounts.sign_in_expired')));
-  else if (a.type === 'microsoft' && !a.owner) out.push(h('span', { class: 'badge badge-warn' }, t('accounts.no_java_edition_licence_found')));
-  return out;
-}
-
-function row(a, active) {
-  const remove = async () => {
-    const body = a.type === 'microsoft' ? t('accounts.vortexmc_forgets_this_sign_in_your') : t('accounts.worlds_stay_in_their_instances');
-    if (await confirmDialog({ title: t('common.remove_name', { name: a.name }), body, confirm: t('common.remove'), danger: true })) api.remove_account(a.id).then(apply).catch(fail);
-  };
-  const signOut = async () => {
-    if (!await confirmDialog({ title: t('accounts.sign_out_name', { name: a.name }), body: t('accounts.sign_out_body'), confirm: t('accounts.sign_out') })) return;
-    api.sign_out_account(a.id).then((view) => { apply(view); toast.info(t('accounts.signed_out', { name: a.name })); }).catch(fail);
-  };
+function plate(a) {
   const microsoftOn = store.get().info.features.microsoft_login;
-  return h('div', { class: 'row between account-row' },
-    h('div', { class: 'row' }, playerHead(a, 36), h('div', {}, h('strong', {}, a.name), ' ', badges(a, active))),
-    h('div', { class: 'row' },
-      a.needs_login && microsoftOn ? h('button', { class: 'btn btn-sm btn-primary', type: 'button', onclick: () => signIn(a) }, t('accounts.sign_in_again')) : null,
-      active ? null : h('button', { class: 'btn btn-sm', type: 'button', onclick: () => api.set_active_account(a.id).then(apply).catch(fail) }, t('accounts.use')),
-      a.type === 'microsoft' || a.type === 'offline' ? h('a', { class: 'btn btn-sm', href: `#/skin?id=${encodeURIComponent(a.id)}` }, t('common.skin')) : null,
-      a.type === 'microsoft' && microsoftOn && !a.needs_login ? h('button', { class: 'btn btn-sm btn-ghost', type: 'button', onclick: signOut }, t('accounts.sign_out')) : null,
-      h('button', { class: 'btn btn-sm btn-ghost', type: 'button', 'aria-label': t('common.remove_name_2', { name: a.name }), onclick: remove }, t('common.remove'))));
+  const ms = a.type === 'microsoft';
+  const expired = a.needs_login && microsoftOn;
+  return h('section', { class: 'acct-plate', 'aria-label': t('accounts.playing_as') },
+    h('div', { class: 'acct-face' }, avatar(a, { size: 96, status: a.needs_login ? 'error' : null })),
+    h('div', { class: 'acct-who' },
+      h('h2', { class: 'acct-name t-heading' }, a.name),
+      h('div', { class: 'acct-marks' }, accountBadges(a))),
+    h('div', { class: 'acct-acts' },
+      expired ? button({ label: t('accounts.sign_in_again'), variant: 'primary', onclick: () => signIn(a) }) : null,
+      button({ label: t('common.skin'), icon: 'palette', href: `#/skin?id=${encodeURIComponent(a.id)}` }),
+      ms && microsoftOn && !a.needs_login ? button({ label: t('accounts.sign_out'), variant: 'ghost', onclick: () => signOutAccount(a) }) : null,
+      button({ label: t('common.remove'), variant: 'ghost', 'aria-label': t('common.remove_name_2', { name: a.name }), onclick: () => removeAccount(a) })));
 }
 
-function microsoftCard(configured, list) {
-  if (!store.get().info.features.microsoft_login) return h('p', { class: 'dim', id: 'ms-later' }, t('accounts.microsoft_sign_in_is_coming_in'));
-  if (!configured) {
-    return noticeCard({ title: t('accounts.microsoft_sign_in_is_not_configured'),
-      body: [store.get().info.microsoft_problem, t('accounts.ms_client_id_hint')].filter(Boolean).join(' ') });
-  }
-  return h('section', { class: 'card' }, h('div', { class: 'row between' },
-    h('h2', { class: 'section-title' }, t('accounts.microsoft_accounts')),
-    h('button', { class: 'btn btn-primary', type: 'button', onclick: () => signIn() }, t('common.sign_in_with_microsoft'))), list);
+function notes(a) {
+  if (!a) return null;
+  if (a.needs_login) return banner({ kind: 'warning', title: t('accounts.expired_title'), body: t('accounts.expired_body') });
+  if (a.type === 'microsoft' && !a.owner) return banner({ kind: 'warning', title: t('login.fail_no_license'), body: t('accounts.no_license_body') });
+  return null;
 }
 
 export default async function mount(host) {
-  const microsoft = h('div', { class: 'stack' });
-  const offline = h('div', { class: 'stack' });
-  const storage = h('p', { class: 'dim' });
-  const draw = (data) => {
-    const rows = (type) => data.accounts.filter((a) => a.type === type).map((a) => row(a, a.id === data.active));
-    microsoft.replaceChildren(...rows('microsoft'));
-    if (!microsoft.children.length) microsoft.append(h('p', { class: 'dim' }, t('accounts.signing_in_unlocks_online_servers_skins')));
-    offline.replaceChildren(...rows('offline'));
-    if (!offline.children.length) offline.append(h('p', { class: 'dim' }, t('accounts.no_offline_profiles')));
-    storage.textContent = data.token_unsaved === 'full' ? t('accounts.tokens_full') : data.token_unsaved ? t('accounts.tokens_unsaved')
-      : data.token_store === 'memory' ? t('accounts.tokens_in_memory') : '';
-  };
-  const name = h('input', { class: 'input', type: 'text', maxlength: 16, placeholder: t('accounts.player_name'), 'aria-label': t('accounts.player_name') });
+  const head = h('div', { class: 'stack' });
+  const others = h('div', { class: 'acct-others' });
+  const aside = h('div', { class: 'acct-aside' });
+  const name = textInput({ name: 'acct-name', label: t('accounts.player_name'), placeholder: t('accounts.player_name'), maxlength: 16 });
   const add = async (e) => {
     e.preventDefault();
+    const input = name.querySelector('input');
     try {
-      apply(await api.add_offline_account(name.value.trim()));
-      name.value = '';
+      apply(await api.add_offline_account(input.value.trim()));
+      input.value = '';
     } catch (err) { fail(err); }
   };
-  const off = store.select((s) => s.accounts, draw);
-  draw(store.get().accounts);
-  const signInCard = microsoftCard(store.get().info.configured.microsoft_client_id, h('div', { class: 'stack' }, microsoft, storage));
-  if (signInCard) host.append(signInCard);
-  host.append(
-    h('section', { class: 'card' }, h('h2', { class: 'section-title' }, t('accounts.offline_profiles')), offline,
-      h('form', { class: 'row', onsubmit: add }, name, h('button', { class: 'btn', type: 'submit' }, t('accounts.add_profile'))),
-      h('p', { class: 'dim' }, t('accounts.offline_profiles_play_singleplayer_and_offline'))));
-  return off;
+  const form = h('section', { class: 'card stack' }, h('h3', {}, t('accounts.offline_profiles')),
+    h('p', { class: 'dim' }, t('accounts.offline_profiles_play_singleplayer_and_offline')),
+    h('form', { class: 'acct-add', onsubmit: add }, name, h('button', { class: 'btn', type: 'submit' }, t('accounts.add_profile'))));
+
+  const draw = () => {
+    const { accounts: data } = store.get();
+    const active = data.accounts.find((a) => a.id === data.active);
+    const rest = data.accounts.filter((a) => a !== active);
+    head.replaceChildren(...[active ? plate(active) : emptyState({ iconName: 'user', title: t('accounts.no_player_yet'), body: t('accounts.no_player_body') }), notes(active)].filter(Boolean));
+    others.replaceChildren(...(rest.length ? [h('h3', { class: 'section-title' }, t('accounts.other_players')), badge(String(rest.length), '', { count: true }), h('div', { class: 'list acct-list' }, rest.map((a) => accountRow(a)))] : []));
+    others.hidden = !rest.length;
+    aside.replaceChildren(microsoftPanel(data), form);
+  };
+  const stops = [store.select((s) => s.accounts, draw), store.select((s) => s.info, draw)];
+  const page = h('div', { class: 'acct-page' }, head, h('div', { class: 'acct-split' }, others, aside));
+  draw();
+  host.append(page);
+  if (window.__vxMockDev) import('./accounts/dev.js').then((m) => { if (page.isConnected) page.append(m.devPanel()); });
+  return () => stops.forEach((s) => s());
 }

@@ -10,11 +10,46 @@ let timer = null;
 let saving = false;
 let generation = 0;
 
+// Session-only layers on top of the saved look: a preset bound to the instance on screen, the auto tint. They paint
+// but are never saved, so Settings keeps showing what the player chose.
+const layers = new Map();
+const effective = (ui) => Object.assign({}, ui, ...layers.values());
+
 export function applyTheme(ui) {
-  window.__vxTheme.apply(ui);
+  window.__vxTheme.apply(effective(ui));
 }
 
 export const currentUi = () => store.get().config.ui;
+
+export function setLayer(name, values) {
+  if (values) layers.set(name, values); else layers.delete(name);
+  applyTheme(currentUi());
+}
+
+export const hasLayer = (name) => layers.has(name);
+
+let running = null;
+
+// Paint a change of look as one crossfade (budget 220 ms, --dur-3). View Transitions where they exist; elsewhere a
+// veil in the old background color fades away. Sizes do not change here, so nothing jumps. A newer switch skips ahead.
+export function crossfade(change) {
+  const root = document.documentElement;
+  const still = root.dataset.motion === 'reduced' || (typeof matchMedia === 'function' && matchMedia('(prefers-reduced-motion: reduce)').matches);
+  if (still) { change(); return; }
+  if (document.startViewTransition) {
+    running?.skipTransition();
+    running = document.startViewTransition(change);
+    running.ready.catch(() => {});
+    return;
+  }
+  document.querySelector('.theme-veil')?.remove();
+  const veil = document.createElement('div');
+  veil.className = 'theme-veil';
+  veil.style.background = getComputedStyle(root).getPropertyValue('--bg');
+  veil.addEventListener('animationend', () => veil.remove());
+  document.body.append(veil);
+  change();
+}
 
 // Show a change at once without saving it (a slider or color picker mid-drag).
 export function preview(patch) {

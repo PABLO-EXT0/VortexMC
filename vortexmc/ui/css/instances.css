@@ -1,0 +1,56 @@
+/* Instances page and the shared instance skyline. One element for grid and list: the view only changes the layout. */
+.sky { display: block; width: 100%; background: var(--surface-2); }
+.sky-far { fill: color-mix(in srgb, var(--surface-3) 80%, var(--text-3)); }
+.sky-near { fill: var(--surface-1); }
+.sky-light { fill: var(--text-3); }
+[data-status="running"] .sky-light, [data-status="preparing"] .sky-light { fill: var(--accent); }
+[data-status="running"] .sky-light { animation: light-breathe calc(var(--dur-4) * 7) var(--ease-standard) infinite; }
+[data-status="crashed"] .sky-light, [data-status="repair"] .sky-light { fill: var(--status-danger); }
+[data-status="issues"] .sky-light { fill: var(--status-warning); }
+@keyframes light-breathe { 50% { opacity: 0.45; } }
+
+.inst-head, .inst-tools, .inst-tools-end, .inst-filters { display: flex; align-items: center; flex-wrap: wrap; gap: var(--space-2); }
+.inst-head { justify-content: space-between; gap: var(--space-3); }
+.inst-tools { gap: var(--space-3); }
+.inst-tools .input-box { flex: 1 1 calc(var(--space-7) * 4); min-width: 0; max-width: calc(var(--space-7) * 7); }
+.inst-tools-end { margin-left: auto; }
+.inst-tools .segment span { min-width: calc(var(--space-6) + var(--space-3)); justify-content: center; padding-inline: var(--space-2); }
+.inst-empty-acts { justify-content: center; }
+
+.inst-grid { display: grid; gap: var(--stack-gap); grid-template-columns: repeat(auto-fill, minmax(calc(var(--space-7) * 6), 1fr)); }
+.inst-grid[hidden] { display: none; }
+.instance-card { display: flex; flex-direction: column; padding: 0; overflow: hidden; content-visibility: auto; contain-intrinsic-size: auto calc(var(--space-7) * 4); }
+.instance-card > * + * { margin-top: 0; }
+.instance-card .inst-sky { flex: none; height: calc(var(--space-7) + var(--space-3)); }
+.inst-top { display: flex; align-items: flex-start; gap: var(--space-2); padding: var(--space-3) var(--space-3) 0 var(--space-4); min-width: 0; }
+.instance-link { flex: 1; min-width: 0; color: inherit; text-decoration: none; border-radius: var(--radius-sm); }
+.instance-link::after { content: ""; position: absolute; inset: 0; }
+.instance-link:focus-visible { outline: none; }
+.instance-link:focus-visible::after { border-radius: inherit; outline: var(--focus-width) solid var(--focus); outline-offset: calc(-1 * var(--focus-width)); }
+.instance-link h3 { margin: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; font-size: var(--fs-md); font-weight: var(--fw-semibold); }
+.instance-link:hover h3 { color: var(--accent-text); }
+.instance-sub { margin: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; font-size: var(--fs-sm); }
+.inst-more { position: relative; z-index: 1; flex: none; opacity: 0; transition: opacity var(--dur-2) var(--ease-standard); }
+.instance-card:is(:hover, :focus-within, .is-hover) .inst-more, .inst-more[aria-expanded="true"] { opacity: 1; }
+.inst-foot { display: flex; align-items: flex-end; justify-content: space-between; gap: var(--space-3); padding: var(--space-3) var(--space-3) var(--space-3) var(--space-4); margin-top: auto; min-width: 0; }
+.inst-foot .btn-play { position: relative; z-index: 1; flex: none; min-width: calc(var(--space-6) * 3.5); }
+.inst-state { display: flex; flex-wrap: wrap; align-items: center; gap: var(--space-1) var(--space-2); min-width: 0; }
+.inst-chip { display: inline-flex; }
+.inst-meta { flex-basis: 100%; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; color: var(--text-2); font-size: var(--fs-xs); }
+.inst-progress { position: absolute; left: 0; right: 0; bottom: 0; border-radius: 0; }
+.instance-card[data-status="preparing"] .inst-sky { opacity: 0.7; transition: opacity var(--dur-3) var(--ease-standard); }
+
+/* List view */
+.inst-grid[data-view="list"] { grid-template-columns: minmax(0, 1fr); gap: var(--space-2); }
+[data-view="list"] .instance-card { display: grid; grid-template-columns: calc(var(--space-7) * 2) minmax(0, 1fr) auto; align-items: center; contain-intrinsic-size: auto calc(var(--space-7) + var(--space-5)); }
+[data-view="list"] .instance-card .inst-sky { height: 100%; min-height: calc(var(--space-7) + var(--space-5)); }
+[data-view="list"] .inst-top { align-items: center; padding: var(--space-2) var(--space-3); }
+[data-view="list"] .inst-foot { align-items: center; margin: 0; padding: var(--space-2) var(--space-3) var(--space-2) 0; }
+[data-view="list"] .inst-state { flex-wrap: nowrap; }
+[data-view="list"] .inst-meta { flex-basis: auto; min-width: calc(var(--space-7) * 2); }
+
+html[data-lite="on"] [data-status="running"] .sky-light { animation: none; }
+.inst-tools .segment .sr-only { position: absolute; min-width: 0; padding: 0; }
+.gx-skies { display: grid; gap: var(--space-3); grid-template-columns: repeat(auto-fit, minmax(calc(var(--space-7) * 4), 1fr)); }
+.gx-skies .sky { height: calc(var(--space-7) + var(--space-3)); border-radius: var(--radius-sm); }
+.instance-card .live-glow { inset: 0; box-shadow: inset 0 0 0 1px color-mix(in srgb, var(--status-success) 45%, transparent), inset 0 0 var(--space-5) color-mix(in srgb, var(--status-success) 18%, transparent); }

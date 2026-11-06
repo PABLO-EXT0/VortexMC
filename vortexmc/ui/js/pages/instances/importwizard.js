@@ -9,6 +9,7 @@ import { banner, badge, progressBar, setProgress, skeletonLines } from '../../co
 import { emptyState } from '../../components/states.js';
 import { checkbox } from '../../components/controls.js';
 import { reviewForm } from '../../components/packreview.js';
+import { skyline } from '../../components/skyline.js';
 import { formatBytes, formatMemory } from '../../components/format.js';
 import { waitTask } from '../../components/waittask.js';
 import { swapContent } from '../../motion.js';
@@ -22,14 +23,15 @@ const CATEGORY = () => ({ mods: t('import.cat_mods'), config: t('import.cat_conf
 function sourceRow(s, pick) {
   const line = [s.mc_version || t('import.version_not_stated'), s.loader ? `${s.loader_label} ${s.loader_version}` : null].filter(Boolean).join(' · ');
   return h('li', {}, h('button', { class: 'list-row import-row', type: 'button', disabled: s.problem ? true : null, onclick: () => pick(s) },
+    skyline(s.id, { className: 'import-sky' }),
     h('span', { class: 'import-row-text' }, h('strong', {}, s.name), h('span', { class: 'dim' }, s.problem || line), s.path ? h('span', { class: 'dim import-path' }, s.path) : null),
-    s.unsupported.length ? badge(t('import.partly_supported'), 'warn') : null));
+    s.unsupported.length ? badge(t('import.partly_supported'), 'warn') : s.problem ? null : icon('chevron-right', 16)));
 }
 
 function groups(sources, pick) {
   const by = new Map();
   for (const s of sources) by.set(s.launcher, [...(by.get(s.launcher) ?? []), s]);
-  return [...by].map(([launcher, list]) => h('section', { class: 'stack' }, h('h3', {}, launcher), h('ul', { class: 'list import-list' }, list.map((s) => sourceRow(s, pick)))));
+  return [...by].map(([launcher, list]) => h('section', { class: 'stack' }, h('h3', {}, launcher, ' ', badge(String(list.length), '', { count: true })), h('ul', { class: 'list import-list' }, list.map((s) => sourceRow(s, pick)))));
 }
 
 // Which kinds of files to take. The numbers are live, and so is the disk check.
@@ -77,6 +79,13 @@ function extras(r, extra) {
   return h('div', { class: 'stack' }, rows);
 }
 
+// Where the import stands. The steps are a real order, so they are numbered.
+const STEPS = () => [t('import.track_source'), t('import.track_choose'), t('import.track_review'), t('import.track_copy')];
+function track(n) {
+  return h('ol', { class: 'import-track', 'aria-label': t('import.step', { n }) }, STEPS().map((label, i) => h('li', { class: i + 1 < n ? 'is-done' : i + 1 === n ? 'is-now' : '', 'aria-current': i + 1 === n ? 'step' : null },
+    h('span', { class: 'import-dot', 'aria-hidden': 'true' }, i + 1 < n ? icon('check', 16) : String(i + 1)), h('span', {}, label))));
+}
+
 export function importWizard() {
   return new Promise((resolve) => {
     const body = h('div', { class: 'import-wizard stack-lg' });
@@ -90,7 +99,7 @@ export function importWizard() {
       resolve(result);
     });
     const show = (step, node, buttons, animate = true) => {
-      const content = h('div', { class: 'stack-lg' }, step ? h('p', { class: 't-eyebrow' }, step) : null, node);
+      const content = h('div', { class: 'stack-lg' }, step ? track(step) : null, node);
       if (animate) swapContent(body, content); else body.replaceChildren(content);
       foot.replaceChildren(...buttons);
       body.closest('.dialog-body')?.scrollTo(0, 0);
@@ -115,7 +124,7 @@ export function importWizard() {
         show(null, emptyState({ flat: true, iconName: 'folder-open', title: t('import.nothing_found'), body: t('import.nothing_found_body') }), buttons);
         return;
       }
-      show(t('import.step', { n: 1 }), h('div', { class: 'stack-lg' }, h('p', { class: 'dim' }, t('import.sources_intro')), ...groups(sources, preview)), buttons);
+      show(1, h('div', { class: 'stack-lg' }, h('p', { class: 'dim' }, t('import.sources_intro')), ...groups(sources, preview)), buttons);
     }
 
     async function load() {
@@ -129,7 +138,7 @@ export function importWizard() {
     }
 
     async function preview(source) {
-      show(t('import.step', { n: 2 }), skeletonLines(5), []);
+      show(2, skeletonLines(5), []);
       let r;
       try {
         r = await api.review_source_import(source.id);
@@ -141,7 +150,7 @@ export function importWizard() {
       const chosen = new Set(r.categories.filter((c) => c.on).map((c) => c.id));
       const next = btn(t('common.continue'), () => drawReview(r, chosen), 'primary');
       const node = previewStep(r, chosen, (ready) => { next.disabled = !ready || Boolean(r.blocked); });
-      show(t('import.step', { n: 2 }), h('div', { class: 'stack-lg' }, h('h3', {}, source.name), node), [btn(t('common.back'), drawSources), h('span', { class: 'spacer' }), next]);
+      show(2, h('div', { class: 'stack-lg' }, h('h3', {}, source.name), node), [btn(t('common.back'), drawSources), h('span', { class: 'spacer' }), next]);
     }
 
     function drawReview(r, chosen) {
@@ -153,7 +162,7 @@ export function importWizard() {
           use_java: extra.useJava, identify: extra.identify, move: extra.move }, chosen);
       }, 'primary');
       go.disabled = !form.valid();
-      show(t('import.step', { n: 3 }), form.body, [btn(t('common.back'), () => { preview({ id: r.handle, name: r.name }); }), h('span', { class: 'spacer' }), go]);
+      show(3, form.body, [btn(t('common.back'), () => { preview({ id: r.handle, name: r.name }); }), h('span', { class: 'spacer' }), go]);
     }
 
     async function install(r, options, chosen) {
@@ -169,7 +178,7 @@ export function importWizard() {
       const bar = progressBar(0, t('import.progress'));
       const note = h('p', { class: 'dim', role: 'status' }, t('import.copying'));
       const off = store.select((s) => s.tasks[task.id], (now) => { if (now) { setProgress(bar, now.progress); note.textContent = now.message || note.textContent; } });
-      show(t('import.step', { n: 4 }), h('div', { class: 'stack' }, h('h3', {}, instance.name), bar, note), [h('span', { class: 'spacer' }), btn(t('common.cancel'), () => api.cancel_task(task.id).catch(() => { /* it just finished */ }))]);
+      show(4, h('div', { class: 'stack' }, h('h3', {}, instance.name), bar, note), [h('span', { class: 'spacer' }), btn(t('common.cancel'), () => api.cancel_task(task.id).catch(() => { /* it just finished */ }))]);
       const { state, error, result: info } = await waitTask(task.id);
       off();
       if (state === 'done') { result = instance; drawDone(instance, info); return; }
@@ -184,7 +193,7 @@ export function importWizard() {
       if (info?.moved) lines.push(t('import.moved', { count: info.moved }));
       if (info?.kept) lines.push(t('import.kept', { count: info.kept }));
       if (info?.missing) lines.push(t('import.missing', { count: info.missing }));
-      const node = h('div', { class: 'stack' }, h('div', { class: 'row' }, h('span', { class: 'folder-icon', 'aria-hidden': 'true' }, icon('check')), h('h3', {}, t('import.name_is_ready', { name: instance.name }))),
+      const node = h('div', { class: 'stack' }, h('div', { class: 'import-done' }, h('span', { class: 'login-done', 'aria-hidden': 'true' }, icon('check', 24)), h('h3', {}, t('import.name_is_ready', { name: instance.name }))),
         h('ul', { class: 'stack import-result' }, lines.map((l) => h('li', { class: 'dim' }, l))), h('p', { class: 'dim' }, t('import.first_start_note')));
       show(null, node, [btn(t('import.import_another'), load), h('span', { class: 'spacer' }), btn(t('import.done'), () => dlg.close(), 'primary')]);
     }

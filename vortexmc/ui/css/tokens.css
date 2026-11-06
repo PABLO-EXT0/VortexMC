@@ -1,8 +1,12 @@
 /* Design tokens: the only place raw values live (with motion.css and themes/). Themes override
    colors; everything else is shared. Dark is the default. See docs/DESIGN.md. */
 :root {
-  /* Type. Inter ships with the app; the rest of the stack is the fallback while it loads. */
-  --font-sans: "Inter Variable", "Segoe UI Variable", "Segoe UI", system-ui, -apple-system, "Helvetica Neue", Arial, sans-serif;
+  /* Layers: primitives (the ramps below and the neutral values in themes/), semantic names (surface-1, text-1,
+     status-*), then component tokens further down.
+
+     Type. Onest is the interface, Bricolage Grotesque the display role only. All ship with the app. */
+  --font-display: "Bricolage Grotesque Variable", "Onest Variable", system-ui, sans-serif;
+  --font-sans: "Onest Variable", "Segoe UI Variable", "Segoe UI", system-ui, -apple-system, "Helvetica Neue", Arial, sans-serif;
   --font-mono: ui-monospace, "Cascadia Mono", "SF Mono", Menlo, Consolas, monospace;
   --fs-xs: 12px;
   --fs-sm: 13px;
@@ -34,59 +38,62 @@
   --radius-pill: 999px;
 
   /* Accent: one ramp generated from --accent (50 lightest, 900 darkest) plus roles. */
-  --accent: #7c8cff;
-  --accent-contrast: #0b0d14;
-  --accent-50: color-mix(in srgb, var(--accent) 8%, white);
-  --accent-100: color-mix(in srgb, var(--accent) 18%, white);
-  --accent-200: color-mix(in srgb, var(--accent) 34%, white);
-  --accent-300: color-mix(in srgb, var(--accent) 54%, white);
-  --accent-400: color-mix(in srgb, var(--accent) 78%, white);
-  --accent-500: var(--accent);
-  --accent-600: color-mix(in srgb, var(--accent) 84%, black);
-  --accent-700: color-mix(in srgb, var(--accent) 68%, black);
-  --accent-800: color-mix(in srgb, var(--accent) 50%, black);
-  --accent-900: color-mix(in srgb, var(--accent) 32%, black);
-  --accent-soft: color-mix(in srgb, var(--accent) 16%, transparent);
-  --accent-soft-strong: color-mix(in srgb, var(--accent) 28%, transparent);
+  --accent: #f7a830;
+  --on-accent: #081116;
   --accent-text-mix: 60%; /* light themes use 40% */
-  --accent-text: color-mix(in srgb, var(--accent) var(--accent-text-mix), var(--text)); /* accent as text or a thin line: 4.5:1 on surfaces */
-  --focus-ring: var(--accent-text);
+  --focus: var(--accent-text);
   --focus-width: 2px;
 
-  /* Neutrals and semantic colors (theme files override these). Soft = tinted background. */
-  --bg: #0e1016;
-  --surface: #151821;
-  --surface-2: #1b1f2b;
-  --surface-hover: #212638;
-  --border: #272c3d;
-  --border-strong: color-mix(in srgb, var(--text-dim) 90%, var(--surface)); /* control edges, 3:1 */
-  --text: #e8eaf2;
-  --text-dim: #9aa1b5;
-  --danger: #ff8a8a;
-  --success: #4cd9a0;
-  --warning: #ffc552;
-  --info: #6cb6ff;
-  --on-danger: #0b0d14;
-  --danger-soft: color-mix(in srgb, var(--danger) 14%, transparent);
-  --success-soft: color-mix(in srgb, var(--success) 14%, transparent);
-  --warning-soft: color-mix(in srgb, var(--warning) 14%, transparent);
-  --info-soft: color-mix(in srgb, var(--info) 14%, transparent);
+  /* Neutrals and semantic colors (theme files override these; color_core.js repeats them for first paint).
+     Cold and very dark, hue 236: amber is the only warm thing on screen. Soft = tinted background. */
+  --bg: #081116;
+  --surface-1: #0f1920;
+  --surface-2: #172229;
+  --surface-3: #202d34;
+  --surface-solid: var(--surface-1); /* never translucent: what glass falls back to */
+  --border: #2c3941;
+  --border-strong: color-mix(in srgb, var(--text-2) 90%, var(--surface-1)); /* control edges, 3:1 */
+  --text-1: #e8eef1;
+  --text-2: #b1bcc4;
+  --text-3: #93a1a9;
+  --status-danger: #fd736f;
+  --status-success: #52db9c;
+  --status-warning: #ead956; /* yellow on purpose: an amber dot cannot be seen on an amber Play button */
+  --status-info: #6bc3f4;
+  --on-danger: #081116;
+  --status-danger-soft: color-mix(in srgb, var(--status-danger) 10%, transparent);
+  --status-success-soft: color-mix(in srgb, var(--status-success) 10%, transparent);
+  --status-warning-soft: color-mix(in srgb, var(--status-warning) 10%, transparent);
+  --status-info-soft: color-mix(in srgb, var(--status-info) 10%, transparent);
   --channel-nightly: #45d4c3; /* Horizon build channels: teal and purple, on badges only */
   --channel-native: #bda4ff;
-  --overlay: rgba(6, 8, 14, 0.6);
+  --overlay: rgba(4, 10, 14, 0.6);
   --state-hover: 0.08; /* state layer opacities: hover and pressed tint the control, see components */
   --state-press: 0.14;
 
   /* Elevation: four layered levels. Themes only set the shadow color and strength. */
   --shadow-rgb: 0 0 0;
   --shadow-k: 1;
-  --shadow-1: 0 1px 2px rgb(var(--shadow-rgb) / calc(0.3 * var(--shadow-k))), 0 1px 1px rgb(var(--shadow-rgb) / calc(0.2 * var(--shadow-k)));
-  --shadow-2: 0 2px 4px rgb(var(--shadow-rgb) / calc(0.22 * var(--shadow-k))), 0 6px 16px rgb(var(--shadow-rgb) / calc(0.24 * var(--shadow-k)));
-  --shadow-3: 0 4px 8px rgb(var(--shadow-rgb) / calc(0.2 * var(--shadow-k))), 0 12px 28px rgb(var(--shadow-rgb) / calc(0.3 * var(--shadow-k)));
-  --shadow-4: 0 8px 16px rgb(var(--shadow-rgb) / calc(0.22 * var(--shadow-k))), 0 24px 56px rgb(var(--shadow-rgb) / calc(0.4 * var(--shadow-k)));
+  --shadow-user: 1; /* the theme editor's shadow strength */
+  --shadow-a: calc(var(--shadow-k) * var(--shadow-user));
+  --shadow-1: 0 1px 2px rgb(var(--shadow-rgb) / calc(0.3 * var(--shadow-a))), 0 1px 1px rgb(var(--shadow-rgb) / calc(0.2 * var(--shadow-a)));
+  --shadow-2: 0 2px 4px rgb(var(--shadow-rgb) / calc(0.22 * var(--shadow-a))), 0 6px 16px rgb(var(--shadow-rgb) / calc(0.24 * var(--shadow-a)));
+  --shadow-3: 0 4px 8px rgb(var(--shadow-rgb) / calc(0.2 * var(--shadow-a))), 0 12px 28px rgb(var(--shadow-rgb) / calc(0.3 * var(--shadow-a)));
+  --shadow-4: 0 8px 16px rgb(var(--shadow-rgb) / calc(0.22 * var(--shadow-a))), 0 24px 56px rgb(var(--shadow-rgb) / calc(0.4 * var(--shadow-a)));
 
   /* Layout */
-  --sidebar-w: 224px;
+  --sidebar-w-full: 224px;
+  --sidebar-w: var(--sidebar-w-full);
+  --rail-w-compact: 64px;
+  --rail-pad: var(--space-3);
+  --nav-icon-inset: 10px; /* with --rail-pad, centers a 20px icon in the compact rail, so icons never move */
+  --titlebar-h: 32px;
+  --window-btn-w: 44px;
+  --grip-w: 6px;
+  --search-w: 340px;
+  --nav-slit: 3px;
+  --editor-w: 340px;
+  --sheen-size: 360px;
   --topbar-h: 56px;
   --content-max: 1100px;
   --page-pad: var(--space-5);
@@ -98,23 +105,42 @@
   --target-min: 24px; /* smallest thing a pointer has to hit (WCAG 2.5.8) */
   --nav-pad-y: 9px;
   --control-pad-y: 8px;
+  --drawer-w: 420px;
+  --toast-w: 400px;
+  --overlay-blur: 6px; /* behind dialogs; static, only the backdrop's opacity animates */
+  --tip-delay: 450ms; /* tooltips wait this long, then show one at a time */
   --z-topbar: 5;
   --z-popover: 40;
   --z-toast: 50;
 
-  /* Glass (used by the glass themes, see glass.css). --glass-i is the 0-100 setting. */
+  /* Glass (glass.css). --glass-i is the 0-100 intensity setting; the editor can set blur, opacity and saturation
+     directly (inline on html). The opacity floor keeps text at 4.5:1 over any backdrop (a test checks). */
   --glass-i: 60;
   --glass-a-hi: 94; /* surface opacity in percent at intensity 0 */
-  --glass-a-lo: 80; /* at intensity 100; keeps text at 4.5:1 over any backdrop (a test checks) */
+  --glass-a-lo: 80; /* at intensity 100 */
   --glass-a: calc(var(--glass-a-hi) - (var(--glass-a-hi) - var(--glass-a-lo)) * var(--glass-i) / 100);
   --glass-blur: calc(8px + 0.28px * var(--glass-i));
   --glass-sat: 1.8;
-  --glass-fill: color-mix(in srgb, var(--surface) calc(var(--glass-a) * 1%), transparent);
-  --glass-edge: transparent;
-  --glass-hi: transparent;
+  --glass-bg: color-mix(in srgb, var(--surface-1) calc(var(--glass-a) * 1%), transparent);
+  --glass-border: transparent;
+  --glass-highlight: transparent;
+  --glass-grain: url("../assets/grain.png"); /* 2% noise, so a flat fill reads as a material */
+  --glass-grain-size: 128px;
+  --ambient-a: color-mix(in srgb, var(--accent) 70%, transparent);
+  --ambient-b: #0f5a78; /* deep water, the only other color light in the room */
+  --ambient-c: #123d58;
+  /* Alive layer (alive.css, js/alive/). The canvas reads these, so ambient light and particles follow the theme. */
+  --ambient-strength: 0.4; /* 0 = no ambient light (AMOLED, high contrast) */
+  --ambient-spot: color-mix(in srgb, var(--accent) 18%, transparent); /* the cursor spotlight */
+  --particle-ember: var(--accent-300);
+  --particle-dust: var(--text-3);
+  --particle-snow: var(--text-2);
+  --sheen-light: color-mix(in srgb, white 30%, transparent); /* the band that crosses a primary button */
+  --glare: color-mix(in srgb, white 9%, transparent);        /* the light that follows the pointer on a tilting card */
 
   --bg-blur: 8px;
   --bg-dim: 0.45;
+  --ui-scale: 1;
   color-scheme: dark;
 }
 
@@ -122,31 +148,32 @@
 @media (min-width: 1800px) { :root { --content-max: 1400px; } }
 @media (min-width: 2300px) { :root { --content-max: 1720px; } }
 
-/* Accent scope: an element that sets its own --accent (the Home hero, an instance page) re-derives the ramp here.
-   Keep these lines in step with the ramp in :root above. */
-.accent-scope {
-  --accent-50: color-mix(in srgb, var(--accent) 8%, white);
-  --accent-100: color-mix(in srgb, var(--accent) 18%, white);
-  --accent-200: color-mix(in srgb, var(--accent) 34%, white);
-  --accent-300: color-mix(in srgb, var(--accent) 54%, white);
-  --accent-400: color-mix(in srgb, var(--accent) 78%, white);
-  --accent-500: var(--accent);
-  --accent-600: color-mix(in srgb, var(--accent) 84%, black);
-  --accent-700: color-mix(in srgb, var(--accent) 68%, black);
-  --accent-800: color-mix(in srgb, var(--accent) 50%, black);
-  --accent-900: color-mix(in srgb, var(--accent) 32%, black);
+/* The accent ramp, 400 = the accent itself. Mixed in OKLCH so hue holds from step to step. It is declared on
+   .accent-scope too: an element that sets its own --accent (the Home hero, an instance page) re-derives it here. */
+:root, .accent-scope {
+  --accent-50: color-mix(in oklch, var(--accent) 17%, white);
+  --accent-100: color-mix(in oklch, var(--accent) 33%, white);
+  --accent-200: color-mix(in oklch, var(--accent) 55%, white);
+  --accent-300: color-mix(in oklch, var(--accent) 77%, white);
+  --accent-400: var(--accent);
+  --accent-500: color-mix(in oklch, var(--accent) 93%, black);
+  --accent-600: color-mix(in oklch, var(--accent) 81%, black);
+  --accent-700: color-mix(in oklch, var(--accent) 70%, black);
+  --accent-800: color-mix(in oklch, var(--accent) 57%, black);
+  --accent-900: color-mix(in oklch, var(--accent) 45%, black);
   --accent-soft: color-mix(in srgb, var(--accent) 16%, transparent);
   --accent-soft-strong: color-mix(in srgb, var(--accent) 28%, transparent);
-  --accent-text: color-mix(in srgb, var(--accent) var(--accent-text-mix), var(--text));
+  --accent-text: color-mix(in srgb, var(--accent) var(--accent-text-mix), var(--text-1)); /* accent as text or a thin line: 4.5:1 on surfaces */
 }
 
 /* Scene: the Home hero is always dark inside, whatever the theme, so text over any picture keeps 4.5:1 (a test
    checks the worst case: a white picture). The shade darkens the picture, the scene-* tokens replace the theme's
    inside the hero only. */
 :root {
-  --scene-base: #0a0c12;
-  --scene-ink: #f4f6fc;
-  --scene-ink-dim: #c9cfe0;
+  --pano-firefly: #ffd98a;
+  --scene-base: #081116;
+  --scene-ink: #f2f6f8;
+  --scene-ink-dim: #cbd5da;
   --scene-pic-bright: 0.62;                                                   /* brightness filter on the picture */
   --scene-shade-1: color-mix(in srgb, var(--scene-base) 80%, transparent);   /* behind the text */
   --scene-shade-2: color-mix(in srgb, var(--scene-base) 58%, transparent);
@@ -172,10 +199,25 @@ html[data-density="compact"] {
   --fs-sm: 12px;
 }
 
-/* Font choices. "system" is the default (Inter, vendored); the others use fonts the OS already has. */
+/* Font choices. Onest is the default; Inter (the "system" value, kept so old settings stay valid) and Atkinson
+   Hyperlegible Next ship with the app; the others use fonts the OS already has. */
+html[data-font="system"] { --font-sans: "Inter Variable", "Segoe UI Variable", "Segoe UI", system-ui, -apple-system, "Helvetica Neue", Arial, sans-serif; }
+html[data-font="atkinson"] { --font-sans: "Atkinson Hyperlegible Next Variable", "Onest Variable", system-ui, sans-serif; --font-display: var(--font-sans); }
 html[data-font="native"] { --font-sans: "Segoe UI Variable", "Segoe UI", system-ui, -apple-system, "Helvetica Neue", Arial, sans-serif; }
 html[data-font="humanist"] { --font-sans: "Segoe UI", "Noto Sans", "Open Sans", "Helvetica Neue", Ubuntu, Cantarell, sans-serif; }
 html[data-font="geometric"] { --font-sans: "Century Gothic", Avenir, "Avenir Next", Futura, "URW Gothic", "Nimbus Sans", sans-serif; }
 html[data-font="rounded"] { --font-sans: "SF Pro Rounded", "Arial Rounded MT Bold", "Nunito", "Varela Round", "Segoe UI", system-ui, sans-serif; }
 html[data-font="serif"] { --font-sans: Georgia, "Iowan Old Style", "Noto Serif", "DejaVu Serif", Cambria, serif; }
 html[data-font="mono"] { --font-sans: var(--font-mono); }
+
+/* UI scale. zoom keeps every px token in step; the 100vh shell divides it back out (base.css). */
+html { zoom: var(--ui-scale); }
+/* WebKitGTK has no GPU compositing on many Linux desktops: lighter blur. */
+html[data-engine="webkit"] { --glass-blur: calc(4px + 0.14px * var(--glass-i)); --overlay-blur: 2px; }
+html[data-transparency="reduced"], html[data-lite="on"] { --overlay-blur: 0px; }
+
+/* The painted Home scene by time of day. hero/panorama/voxel.js reads these once and paints with them. Dusk is the default. */
+.scene, .scene[data-time="dusk"] { --pano-sky-top: #1d2147; --pano-sky-low: #e0795a; --pano-land: #1a1524; --pano-lit: #4d3244; --pano-star: #f4e7d2; --pano-sun: #ffc552; --pano-stars: 0.35; }
+.scene[data-time="dawn"] { --pano-sky-top: #33508f; --pano-sky-low: #f6b98f; --pano-land: #243042; --pano-lit: #6d7f73; --pano-star: #fdf2e1; --pano-sun: #fff0c7; --pano-stars: 0.1; }
+.scene[data-time="day"] { --pano-sky-top: #2f6fb4; --pano-sky-low: #a9d6e8; --pano-land: #24483a; --pano-lit: #5f9a5c; --pano-star: #ffffff; --pano-sun: #fff5d6; --pano-stars: 0; }
+.scene[data-time="night"] { --pano-sky-top: #070b1c; --pano-sky-low: #1d2c52; --pano-land: #080d18; --pano-lit: #1f3147; --pano-star: #dfe8ff; --pano-sun: #d7e0f5; --pano-stars: 1; }

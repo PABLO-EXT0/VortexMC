@@ -1,7 +1,7 @@
 """Bridge methods for launcher-level features: Discord presence, tray, self-update, quitting. Mixed into Api."""
 from __future__ import annotations
 
-from .api_util import bridge, require_dict
+from .api_util import bridge, require_dict, require_int
 from .services import startup_log
 from .services.app_services import AppServices
 
@@ -28,6 +28,16 @@ class AppApi:
     def report_startup(self, marks):
         """The page's own start-up timings (first paint, interactive, splash length): logged and kept locally, never sent anywhere."""
         return startup_log.record(self._ctx.paths.root / "startup.json", require_dict(marks, "marks"))
+
+    @bridge
+    def window_action(self, action):
+        """The drawn title bar's buttons: minimize, maximize (a toggle) or close. Close honors close-to-tray."""
+        return self._app.window.frame_action(action)
+
+    @bridge
+    def window_resize(self, width, height):
+        """The drawn title bar has no system edges to drag, so the page's grips ask for the size here."""
+        return self._app.window.frame_resize(require_int(width, "width", 900, 10000), require_int(height, "height", 600, 10000))
 
     @bridge
     def quit_app(self):

@@ -1,9 +1,11 @@
 // The 3D player: skinview3d (vendored, MIT) loaded only after first paint. Rendered at the element's real size and
 // supersampled (sharp on any screen), lit with a key light and an accent rim light, idle "breathing", the head turns
-// toward the cursor anywhere in the window, drag to turn. Frame rate is capped (60 while you interact, 20 idle), it
+// toward the cursor anywhere in the window, drag to turn with inertia, click waves, double click holds a pose. Frame rate is capped (60 while you interact, 20 idle), it
 // rests (no rendering) after 12 s untouched, pauses when nobody looks, survives a lost WebGL context, and releases the
 // context on dispose. Anything that goes wrong throws or calls onLost, and the caller shows the flat picture.
 import { t } from '../i18n.js';
+import { BODY_SHARE, lookSettled, newLook, stepLook } from './look.js';
+import { actSpine, newActs } from './gestures.js';
 let loading = null;
 
 export function loadLibrary() {
@@ -34,9 +36,6 @@ const FAST_MS = 1000 / 60;
 const IDLE_MS = 50;
 const BUSY_FOR_MS = 3000;
 const REST_AFTER_MS = 12000;   // nobody touched it: hold the pose and stop rendering until the cursor comes back
-const HEAD_YAW = 1.0;          // radians the head may turn left/right of the body
-const HEAD_PITCH = 0.55;
-const BODY_SHARE = 0.22;       // part of the turn the figure follows, so it reads as "looking", not a spinning head
 
 // Rendered pixels per CSS pixel by quality tier. high: at least 1.5 (smooth edges on 1x screens), at most 2.5 (cost
 // on 4K/HiDPI); normal: the screen's own density; low: 1. A software renderer starts at normal; slow frames step down.
@@ -117,7 +116,7 @@ export const defaultPresent = () => {
 
 const hexToInt = (hex) => (/^#[0-9a-f]{6}$/i.test(hex ?? '') ? parseInt(hex.slice(1), 16) : null);
 
-export async function createModel({ canvas, width, height, skin, variant, accent, startYaw = -0.45, zoom = 0.9, onLost, onQuality, onPainted, onBlank, attempt = 0, present = defaultPresent() }) {
+export async function createModel({ canvas, width, height, skin, variant, accent, startYaw = 0, zoom = 0.9, lift = 0, onLost, onQuality, onPainted, onBlank, attempt = 0, present = defaultPresent() }) {
   const cb = { onLost, onQuality, onPainted, onBlank };   // swapped by configure() when the shared model moves to another page
   const sv = await loadLibrary();
   const viewer = new sv.SkinViewer({
@@ -175,6 +174,7 @@ export async function createModel({ canvas, width, height, skin, variant, accent
   viewer.controls.minPolarAngle = Math.PI * 0.42;     // turn left and right freely, tilt only a little
   viewer.controls.maxPolarAngle = Math.PI * 0.58;
   viewer.playerWrapper.rotation.y = startYaw;
+  viewer.playerWrapper.position.y = lift;
 
   // Light: softer ambient, a warm-neutral key from the upper left, a rim in the scene accent from behind.
   const Point = viewer.cameraLight.constructor;
@@ -187,20 +187,23 @@ export async function createModel({ canvas, width, height, skin, variant, accent
   viewer.scene.add(key, rim);
 
   // Head look. Targets are angles in camera space (where the cursor is on screen), turned into model space each frame
-  // so the head keeps looking at you after the figure was dragged around.
-  const look = { yaw: 0, pitch: 0, tyaw: 0, tpitch: 0 };
+  // so the head keeps looking at you after the figure was dragged around. The springs live in look.js.
+  const look = newLook();
+  let want = { yaw: 0, pitch: 0 };
+  let stepped = performance.now();
+  const acts = newActs();
   const idle = new sv.IdleAnimation();
   idle.addAnimation((player) => {
+    const now = performance.now();
     const cam = viewer.camera.position;
-    const camYaw = Math.atan2(cam.x, cam.z);
-    const wrapYaw = viewer.playerWrapper.rotation.y;
-    const want = camYaw + look.tyaw - wrapYaw;          // where the head should point, relative to the model
-    look.yaw += (want - look.yaw) * 0.14;
-    look.pitch += (look.tpitch - look.pitch) * 0.14;
-    const body = Math.max(-0.5, Math.min(0.5, look.yaw * BODY_SHARE));
-    player.rotation.y = body;                            // the whole figure turns a little, the head does the rest
-    player.skin.head.rotation.y = Math.max(-HEAD_YAW, Math.min(HEAD_YAW, look.yaw - body));
-    player.skin.head.rotation.x = Math.max(-HEAD_PITCH, Math.min(HEAD_PITCH, look.pitch));
+    look.tyaw = want.yaw + Math.atan2(cam.x, cam.z) - viewer.playerWrapper.rotation.y;
+    look.tpitch = want.pitch;
+    stepLook(look, Math.min(0.1, (now - stepped) / 1000));
+    stepped = now;
+    player.rotation.y = look.body.x;
+    player.skin.head.rotation.y = look.yaw.x - look.body.x;
+    player.skin.head.rotation.x = look.pitch.x;
+    actSpine(acts, player, now);
   });
   idle.speed = 0.8;
   viewer.animation = idle;
@@ -233,7 +236,7 @@ export async function createModel({ canvas, width, height, skin, variant, accent
         return;
       }
     }
-    if (now > busyUntil && now - lastTouch > REST_AFTER_MS) resting = true;   // this frame is the held pose
+    if (now > busyUntil && now - lastTouch > REST_AFTER_MS && lookSettled(look) && !acts.wave) resting = true;   // this frame is the held pose
   };
   const wake = (ms = BUSY_FOR_MS) => {
     if (lost || viewer.disposed) return;
@@ -258,13 +261,22 @@ export async function createModel({ canvas, width, height, skin, variant, accent
       if (next.accent) rim.color.setHex(hexToInt(next.accent) ?? 0xffffff);
       if (next.zoom) viewer.zoom = next.zoom;
       if (typeof next.startYaw === 'number') viewer.playerWrapper.rotation.y = next.startYaw;
+      if (typeof next.lift === 'number') viewer.playerWrapper.position.y = next.lift;
       painted = false; checks = 1; blankFrames = 0;
       cb.onQuality?.(tier);
     },
     get lost() { return lost || viewer.renderer.getContext().isContextLost(); },
     /** yaw, pitch in radians: the direction of the cursor seen from the figure's eyes. */
-    lookAt(yaw, pitch) { look.tyaw = yaw; look.tpitch = pitch; wake(); },
+    lookAt(yaw, pitch) { want = { yaw, pitch }; wake(); },
     poke() { wake(); },
+    wave() { acts.wave = performance.now(); wake(2400); },
+    togglePose() { acts.pose = !acts.pose; wake(1600); },
+    /** Show a cape picture, or none. */
+    async setCape(image) {
+      if (lost || viewer.disposed) return;
+      if (image) await viewer.loadCape(image); else viewer.loadCape(null);
+      wake(600);
+    },
     turn(radians) { viewer.playerWrapper.rotation.y += radians; wake(); },
     /** Swap the picture (skin page preview) without a new WebGL context. */
     async setSkin(image, kind) {

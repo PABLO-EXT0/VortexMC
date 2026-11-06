@@ -1,7 +1,8 @@
 // What the command palette can do. Items are plain data; `run` is called after the palette closes.
 import { api } from '../api.js';
 import { store } from '../store.js';
-import { adopt } from '../theme.js';
+import { commit, crossfade } from '../theme.js';
+import { allPresets, applyPreset } from '../preset_engine.js';
 import { launch, isActive, gameState, instanceLabel } from './play.js';
 import { toast } from './toast.js';
 import { t } from '../i18n.js';
@@ -29,6 +30,11 @@ export function instanceItems(list) {
   return out;
 }
 
+export function presetItems(ui) {
+  return allPresets(ui).map((p) => ({ id: `preset:${p.id}`, group: t('appearance.presets'), label: t('appearance.use_preset', { name: p.name }), icon: 'palette',
+    keywords: t('appearance.preset_keywords'), hint: p.id === ui.preset_id ? t('appearance.in_use') : '', run: () => applyPreset(p.id) }));
+}
+
 export function actionItems({ showShortcuts }) {
   const ui = store.get().config.ui;
   const light = DARK.has(ui.theme);
@@ -39,7 +45,7 @@ export function actionItems({ showShortcuts }) {
     { id: 'act:trash', group: t('palette_items.actions'), label: t('palette_items.open_the_trash'), icon: 'trash-2', keywords: t('palette_items.restore_deleted_recover_undo'), run: () => { location.hash = '#/trash'; } },
     { id: 'act:discover', group: t('palette_items.actions'), label: t('palette_items.find_mods_and_modpacks'), icon: 'search', keywords: t('palette_items.discover_modrinth_curseforge_download'), run: () => { location.hash = '#/discover'; } },
     { id: 'act:theme', group: t('palette_items.actions'), label: light ? t('palette_items.switch_to_the_light_theme') : t('palette_items.switch_to_the_dark_theme'), icon: 'palette', keywords: t('palette_items.appearance_mode'),
-      run: () => api.set_config({ ui: { theme: light ? 'light' : 'dark' } }).then(adopt).catch(fail) },
+      run: () => { const theme = light ? 'light' : 'dark'; crossfade(() => commit({ theme, theme_id: theme, colors: {}, surface_style: 'auto' })); } },
     { id: 'act:update', group: t('palette_items.actions'), label: t('palette_items.check_for_updates'), icon: 'refresh-cw', keywords: t('palette_items.upgrade_version'),
       run: () => api.check_for_updates().then((s) => {
         if (s.state === 'available') toast.info(t('common.vortexmc_latest_is_available', { latest: s.latest }), { label: t('common.view'), onclick: () => { location.hash = '#/settings'; } });
@@ -47,6 +53,8 @@ export function actionItems({ showShortcuts }) {
       }).catch(fail) },
     { id: 'act:data', group: t('palette_items.actions'), label: t('palette_items.open_the_data_folder'), icon: 'folder', keywords: t('palette_items.files_directory'), run: () => api.open_folder('data').catch(fail) },
     { id: 'act:logs', group: t('palette_items.actions'), label: t('palette_items.open_the_logs_folder'), icon: 'folder', keywords: t('palette_items.debug_diagnostics'), run: () => api.open_folder('logs').catch(fail) },
+    { id: 'act:rail', group: t('palette_items.actions'), label: ui.nav_compact ? t('shell.expand_the_rail') : t('shell.collapse_the_rail'), icon: 'chevron-left', keywords: t('shell.rail_keywords'),
+      run: () => import('./rail.js').then((m) => m.setRailCompact(!ui.nav_compact)) },
     { id: 'act:keys', group: t('palette_items.actions'), label: t('palette_items.keyboard_shortcuts'), icon: 'circle-help', keywords: t('palette_items.keys_hotkeys_help'), run: showShortcuts },
     { id: 'act:quit', group: t('palette_items.actions'), label: t('palette_items.quit_vortexmc'), icon: 'x', keywords: t('palette_items.exit_close'), run: () => api.quit_app().catch(fail) },
   ];

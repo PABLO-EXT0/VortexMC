@@ -123,7 +123,7 @@ def test_launch_shows_real_steps_then_running_or_a_readable_failure(browser, bas
 
 def test_settings_toggles_persist_and_lite_disables_the_rest(browser, base):
     page, problems = open_home(browser, base)
-    page.goto(f"{base}/?mock=1&seed=1#/settings")
+    page.goto(f"{base}/?mock=1&seed=1#/settings?section=home")
     page.wait_for_selector(".page", timeout=6000)
     page.wait_for_timeout(500)
     text = page.inner_text("body")

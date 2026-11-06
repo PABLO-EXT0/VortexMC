@@ -1,26 +1,28 @@
 /* Command palette. Built on .dialog, so glass, exit animation and the backdrop come from surfaces.css. */
 .dialog.palette {
-  width: min(600px, calc(100vw - var(--space-6))); padding: 0; margin: 0 auto; top: 12vh;
+  --dlg-oy: 0%; width: min(600px, calc(100vw - var(--space-6))); padding: 0; margin: 0 auto; top: 12vh;
   max-height: min(70vh, 560px); overflow: hidden;
 }
 .dialog.palette[open] { display: flex; flex-direction: column; }
 .palette-bar {
   display: flex; align-items: center; gap: var(--space-3); padding: var(--space-3) var(--space-4);
-  border-bottom: 1px solid var(--border); color: var(--text-dim);
+  border-bottom: 1px solid var(--border); color: var(--text-2);
 }
 .palette-input { flex: 1 1 auto; min-width: 0; border: 0; background: transparent; box-shadow: none; font-size: var(--fs-lg); padding-inline: 0; }
 .palette-input:focus-visible { outline: none; box-shadow: none; }
-.palette-bar:focus-within { box-shadow: inset 0 -2px 0 var(--focus-ring); }
-.palette-list { flex: 1 1 auto; min-height: 0; overflow-y: auto; padding: var(--space-2); display: flex; flex-direction: column; gap: 2px; }
-.palette-group { padding: var(--space-2) var(--space-3) var(--space-1); font-size: var(--fs-xs); font-weight: var(--fw-semibold); color: var(--text-dim); letter-spacing: 0.04em; text-transform: uppercase; }
+.palette-bar:focus-within { box-shadow: inset 0 -2px 0 var(--focus); }
+.palette-list { position: relative; isolation: isolate; flex: 1 1 auto; min-height: 0; overflow-y: auto; overscroll-behavior: contain; padding: var(--space-2); display: flex; flex-direction: column; gap: 2px; }
+.palette-group { padding: var(--space-2) var(--space-3) var(--space-1); font-size: var(--fs-xs); font-weight: var(--fw-semibold); color: var(--text-3); }
+/* The menus' pill, inset by the list's padding. */
+.palette-list > .menu-glide { left: var(--space-2); right: var(--space-2); }
+.palette-sk { display: flex; flex-direction: column; gap: var(--space-3); padding: var(--space-3); }
 .palette-item {
   position: relative; display: flex; align-items: center; gap: var(--space-3); min-height: var(--control-h-lg); padding: 0 var(--space-3);
-  border-radius: var(--radius-sm); cursor: pointer; color: var(--text);
+  border-radius: var(--radius-sm); cursor: pointer; color: var(--text-1);
 }
-.palette-item::before { content: ""; position: absolute; inset: 0; border-radius: inherit; background: var(--text); opacity: 0; pointer-events: none; transition: opacity var(--dur-1) var(--ease-standard); }
-.palette-item[aria-selected="true"]::before { opacity: var(--state-hover); }
-.palette-item[aria-selected="true"] { box-shadow: inset 2px 0 0 var(--focus-ring); }
-.palette-item:active::before { opacity: var(--state-press); }
+.palette-item .icon { flex: none; color: var(--text-2); }
+.palette-item[aria-selected="true"] .icon { color: var(--accent-text); }
+.palette-item:active { opacity: 0.8; }
 .palette-label { flex: 0 1 auto; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .palette-hint { flex: 1 1 0; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; text-align: right; font-size: var(--fs-sm); }
 .palette-empty { padding: var(--space-5) var(--space-4); text-align: center; }

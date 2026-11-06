@@ -3,8 +3,7 @@ import { h } from '../../components/dom.js';
 import { icon } from '../../components/icons.js';
 import { instanceLabel, playButton } from '../../components/play.js';
 import { healthBadge } from '../../components/health.js';
-import { formatWhen } from '../../components/format.js';
-import { formatPlaytime } from '../instances.js';
+import { playedLine } from './scene.js';
 import { importFromFile, newInstanceDialog } from '../instances/lazy.js';
 import { t } from '../../i18n.js';
 
@@ -24,7 +23,7 @@ export function plainHero(instances) {
   return h('section', { class: 'card card-hero home-hero', 'aria-label': t('home_plain.continue_playing') },
     h('div', { class: 't-eyebrow' }, played ? t('home_plain.continue_playing') : t('common.ready_to_play')),
     h('h2', { class: 't-title' }, h('a', { class: 'home-hero-name', href: `#/instance?id=${encodeURIComponent(last.id)}` }, last.name)),
-    h('p', { class: 'dim' }, `${instanceLabel(last)} · ${played ? t('home_plain.played_when_playtime', { when: formatWhen(last.last_played, { lower: true }), playtime: formatPlaytime(last.playtime_s) }) : t('home_plain.not_played_yet')}`),
+    h('p', { class: 'dim' }, `${instanceLabel(last)} · ${playedLine(last)}`),
     h('div', { class: 'row' }, playButton(last), healthBadge(last),
       h('a', { class: 'btn btn-ghost', href: `#/instance?id=${encodeURIComponent(last.id)}` }, t('home_plain.open_instance'))));
 }

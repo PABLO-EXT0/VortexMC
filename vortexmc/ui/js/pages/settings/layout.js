@@ -6,6 +6,7 @@ import { FONTS } from '../../presets.js';
 import { ROUTES, orderedRoutes } from '../../routes.js';
 import { commit, currentUi, preview } from '../../theme.js';
 import { flip } from '../../motion.js';
+import { setRailCompact } from '../../components/rail.js';
 import { t as tr } from '../../i18n.js';
 
 const LOCKED = new Set(['settings']); // matches LOCKED_TABS in core/config.py
@@ -48,8 +49,12 @@ function tabList(ui, redraw, scope) {
 export function renderLayout(host, redraw) {
   const ui = currentUi();
   host.replaceChildren(
-    field(tr('settings_layout.navigation'), segmented({ name: 'nav', label: tr('settings_layout.navigation'), value: ui.nav, onChange: (nav) => commit({ nav }),
+    field(tr('settings_layout.navigation'), segmented({ name: 'nav', label: tr('settings_layout.navigation'), value: ui.nav, onChange: (nav) => { commit({ nav }); redraw(); },
       options: [['sidebar', tr('settings_layout.sidebar')], ['top', tr('settings_layout.top_tabs')]] })),
+    field(tr('settings_layout.compact_sidebar'), toggle({ name: 'nav_compact', label: tr('settings_layout.compact_sidebar'), checked: ui.nav_compact, disabled: ui.nav !== 'sidebar',
+      onChange: (next) => setRailCompact(next) }), tr('settings_layout.compact_sidebar_hint')),
+    field(tr('settings_layout.title_bar'), toggle({ name: 'title_bar', label: tr('settings_layout.title_bar'), checked: ui.title_bar,
+      onChange: (title_bar) => commit({ title_bar }) }), tr('settings_layout.title_bar_hint')),
     field(tr('settings_layout.tabs'), tabList(ui, redraw, host), tr('settings_layout.drag_to_reorder_or_use_the')),
     field(tr('settings_layout.density'), segmented({ name: 'density', label: tr('settings_layout.density'), value: ui.density, onChange: (density) => commit({ density }),
       options: [['comfortable', tr('settings_layout.comfortable')], ['compact', tr('settings_layout.compact')]] })),

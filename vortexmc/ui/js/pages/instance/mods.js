@@ -3,7 +3,9 @@ import { api } from '../../api.js';
 import { store } from '../../store.js';
 import { h } from '../../components/dom.js';
 import { icon } from '../../components/icons.js';
-import { button, skeletonLines } from '../../components/ui.js';
+import { banner, button, chip, progressBar, setProgress } from '../../components/ui.js';
+import { emptyState, inlineError, skeletonRows } from '../../components/states.js';
+import { textInput } from '../../components/inputs.js';
 import { toast } from '../../components/toast.js';
 import { waitTask } from '../../components/waittask.js';
 import { gameState, isActive } from '../../components/play.js';
@@ -13,17 +15,24 @@ import { virtualList } from '../../components/vlist.js';
 import { timeAgo } from '../../components/format.js';
 import { t } from '../../i18n.js';
 
+const FILTER_FROM = 8;
+const SHOW = { all: () => true, updates: (m, st) => st.updates.has(m.path), problems: (m) => Boolean(m.damaged || m.level), off: (m) => !m.enabled };
 const ROW_PX = 64;   // first guess for a row's height; each row is measured once shown
 
 export function modsCard(instance, { onChanged } = {}) {
-  const st = { data: null, updates: new Map(), checked: false, filter: '', busy: false, checking: false, error: null };
-  const top = h('div', { class: 'stack' }, skeletonLines(3));
+  const st = { data: null, updates: new Map(), checked: false, filter: '', show: 'all', busy: false, checking: false, error: null };
+  const top = h('div', { class: 'stack' }, skeletonRows(5));
   const listHost = h('div', { class: 'stack' });
   const rowsList = virtualList({ className: 'list mods-list', label: t('instance_mods.installed_mods'), estimate: ROW_PX, key: (m) => m.path,
     render: (m) => modRow(m, { update: st.updates.get(m.path), busy: busy(), onToggle: toggleMod, onVersions: versions, onRemove: removeMod, onUpdate: updateOne }) });
-  const filterEl = h('input', { class: 'input', type: 'search', placeholder: t('instance_mods.filter_mods'), 'aria-label': t('instance_mods.filter_mods'), hidden: true, dataset: { key: 'mods-filter' },
-    oninput: (e) => { st.filter = e.target.value; clearTimeout(timer); timer = setTimeout(drawList, 200); } });
-  const card = h('section', { class: 'card mods-card stack' }, top, filterEl, listHost);
+  const filterEl = h('div', { class: 'mods-tools', hidden: true });
+  const search = textInput({ name: 'mods-filter', label: t('instance_mods.filter_mods'), placeholder: t('instance_mods.filter_mods'), iconName: 'search', clearable: true, type: 'search',
+    onInput: (v) => { st.filter = v; clearTimeout(timer); timer = setTimeout(drawList, 200); } });
+  const chips = h('div', { class: 'inst-filters', role: 'group', 'aria-label': t('instance_mods.show') });
+  filterEl.append(search, chips);
+  const taskBar = Object.assign(progressBar(null, t('instance_mods.updating_mods')), { hidden: true });
+  taskBar.classList.add('mods-progress');
+  const card = h('section', { class: 'card mods-card stack' }, top, taskBar, filterEl, listHost);
   let timer = null;
 
   const running = () => isActive(gameState(instance));
@@ -38,10 +47,14 @@ export function modsCard(instance, { onChanged } = {}) {
   };
   const refreshAfter = async (taskId, done) => {
     st.busy = true; draw();
+    taskBar.hidden = false;
+    const off = store.select((s) => s.tasks[taskId]?.progress, (p) => setProgress(taskBar, p ?? null));
     const { state, error } = await waitTask(taskId);
+    off();
+    taskBar.hidden = true;
     st.busy = false;
     if (state === 'error') toast.error(error || t('common.that_did_not_work'));
-    if (state === 'done') { st.updates = new Map(); st.checked = false; st.checked = false; await load(); done?.(); } else draw();
+    if (state === 'done') { st.updates = new Map(); st.checked = false; await load(); done?.(); } else draw();
   };
   const undoToast = (message, changeId) => toast.success(message, { label: t('common.undo'), onclick: async () => {
     try { await api.undo_mod_change(instance.id, changeId); st.updates = new Map(); st.checked = false; await load(); toast.info(t('instance_mods.change_undone')); } catch (e) { toast.error(e.message); }
@@ -88,7 +101,7 @@ export function modsCard(instance, { onChanged } = {}) {
   function draw() {
     const d = st.data;
     if (st.error) {
-      top.replaceChildren(h('p', { class: 'badge-bad' }, st.error.message), button({ label: t('common.try_again'), icon: 'refresh-cw', onclick: () => { st.error = null; top.replaceChildren(skeletonLines(3)); load(); } }));
+      top.replaceChildren(inlineError(st.error, () => { st.error = null; top.replaceChildren(skeletonRows(5)); load(); }));
       listHost.replaceChildren();
       return;
     }
@@ -96,7 +109,8 @@ export function modsCard(instance, { onChanged } = {}) {
     const off = d.mods.filter((m) => !m.enabled).length;
     const pending = st.updates.size;
     const last = d.history[0];
-    filterEl.hidden = d.mods.length <= 8;
+    filterEl.hidden = d.mods.length <= FILTER_FROM;
+    drawChips();
     const kids = [
       h('div', { class: 'mods-head' },
         h('div', {}, h('h3', {}, t('common.mods')), h('p', { class: 'dim' }, d.mods.length ? [t('common.mods', { count: d.mods.length }), off ? t('mods.turned_off', { count: off }) : ''].filter(Boolean).join(' · ') : t('instance_mods.nothing_installed_yet'))),
@@ -104,21 +118,31 @@ export function modsCard(instance, { onChanged } = {}) {
           pending ? button({ label: t('instance_mods.update_all_pending', { pending }), icon: 'download', variant: 'primary', disabled: busy(), onclick: updateAll })
             : button({ label: st.checking ? t('instance_mods.checking_for_updates') : t('instance_mods.check_again'), icon: 'refresh-cw', busy: st.checking, disabled: busy() || st.checking || !d.mods.some((m) => m.tracked), onclick: () => check(false) }),
           h('a', { class: 'btn', href: `#/discover?instance=${encodeURIComponent(instance.id)}` }, icon('compass'), t('instance_mods.add_mods')))),
-      running() ? h('p', { class: 'dim' }, t('instance_mods.stop_the_game_to_change_mods')) : null,
+      running() ? banner({ kind: 'info', body: t('instance_mods.stop_the_game_to_change_mods') }) : null,
       last ? h('div', { class: 'mods-last' }, h('span', { class: 'dim' }, `${last.label} · ${timeAgo(last.time)}`),
         h('button', { class: 'btn btn-sm btn-ghost', type: 'button', disabled: busy() || null, onclick: () => act(async () => { await api.undo_mod_change(instance.id, last.id); st.updates = new Map(); st.checked = false; toast.info(t('instance_mods.change_undone')); }) }, icon('rotate-ccw'), t('common.undo'))) : null];
     top.replaceChildren(...kids.filter(Boolean));
     drawList();
   }
 
+  function drawChips() {
+    const d = st.data;
+    const count = (id) => d.mods.filter((m) => SHOW[id](m, st)).length;
+    const offered = [['all', t('instances.filter_all')], ['updates', t('instance_mods.show_updates')], ['problems', t('instance_mods.show_problems')], ['off', t('instance_mods.show_off')]].filter(([id]) => id === 'all' || count(id));
+    if (!offered.some(([id]) => id === st.show)) st.show = 'all';
+    chips.replaceChildren(...offered.map(([id, label]) => chip({ label: id === 'all' ? label : `${label} ${count(id)}`, pressed: st.show === id, onclick: () => { st.show = id; drawChips(); drawList(); } })));
+  }
+
   function drawList() {
     const d = st.data;
     const q = st.filter.trim().toLowerCase();
     const hasUpdate = (m) => (st.updates.has(m.path) ? 0 : 1);
-    const rows = d.mods.filter((m) => !q || `${m.title} ${m.file} ${m.mod_id}`.toLowerCase().includes(q)).sort((a, b) => hasUpdate(a) - hasUpdate(b));   // mods with an update come first
+    const rows = d.mods.filter((m) => SHOW[st.show](m, st) && (!q || `${m.title} ${m.file} ${m.mod_id}`.toLowerCase().includes(q))).sort((a, b) => hasUpdate(a) - hasUpdate(b));   // mods with an update come first
+    const add = h('a', { class: 'btn btn-primary', href: `#/discover?instance=${encodeURIComponent(instance.id)}` }, icon('compass'), t('instance_mods.add_mods'));
     const kids = [
-      d.mods.length ? rowsList.el : h('p', { class: 'dim' }, t('instance_mods.mods_you_add_from_discover_appear')),
-      d.mods.length && !rows.length ? h('p', { class: 'dim' }, t('instance_mods.no_mod_matches_that_filter')) : null];
+      d.mods.length ? rowsList.el : emptyState({ flat: true, iconName: 'puzzle', title: t('instance_mods.nothing_installed_yet'), body: t('instance_mods.mods_you_add_from_discover_appear'), action: add }),
+      d.mods.length && !rows.length ? emptyState({ flat: true, iconName: 'search', title: t('instance_mods.no_mod_matches_that_filter'), body: t('instance_mods.try_another_word') }) : null];
+    rowsList.el.hidden = !rows.length;
     listHost.replaceChildren(...kids.filter(Boolean));
     rowsList.setItems(rows);
     rowsList.attach();
@@ -126,5 +150,5 @@ export function modsCard(instance, { onChanged } = {}) {
 
   const unwatch = store.select((s) => s.games[instance.id]?.state, () => { if (card.isConnected) draw(); });
   load();
-  return { el: card, reload: load, stop: () => { clearTimeout(timer); unwatch(); rowsList.stop(); } };
+  return { el: card, reload: load, show: () => rowsList.draw(), stop: () => { clearTimeout(timer); unwatch(); rowsList.stop(); } };
 }

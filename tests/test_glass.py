@@ -33,8 +33,11 @@ def over(tint, backdrop, alpha):
 
 
 def tokens(theme):
+    root = (CSS / "tokens.css").read_text(encoding="utf-8")
     text = (CSS / "themes" / f"{theme}.css").read_text(encoding="utf-8")
-    return dict(re.findall(r"--([a-z0-9-]+):\s*(#[0-9a-fA-F]{6})\s*;", text))
+    found = dict(re.findall(r"--([a-z0-9-]+):\s*(#[0-9a-fA-F]{6})\s*;", root + text))
+    return {**found, "surface": found["surface-1"], "surface-hover": found["surface-3"], "text": found["text-1"], "text-dim": found["text-2"],
+            "danger": found["status-danger"], "success": found["status-success"], "warning": found["status-warning"]}
 
 
 def alpha_floor():

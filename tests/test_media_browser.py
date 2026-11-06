@@ -37,14 +37,18 @@ def page(browser, base):
     pg.wait_for_function("() => window.pywebview")
     pg.wait_for_selector(".page")
     pg.iid = pg.evaluate(MAKE)
-    pg.evaluate(f"location.hash = '#/instance?id={pg.iid}'")
+    pg.evaluate(f"location.hash = '#/instance?id={pg.iid}&tab=worlds'")
     pg.wait_for_selector(".worlds-card")
     yield pg
     assert pg.problems == []
     pg.close()
 
 
+TAB_OF = {".worlds-card": "Worlds", ".servers-card": "Worlds", ".shots-card": "Screenshots"}
+
+
 def show(page, selector):
+    page.get_by_role("tab", name=TAB_OF[selector]).click()
     page.locator(selector).scroll_into_view_if_needed()
     return page.locator(selector)
 
@@ -127,6 +131,7 @@ def test_cards_fit_at_every_width(page, width):
 def test_horizon_instances_have_none_of_these(page):
     page.evaluate("window.pywebview.api.create_instance({ name: 'H', mc_version: '26.3', type: 'horizon' }).then(r => { location.hash = '#/instance?id=' + r.data.id; })")
     page.wait_for_function(f"!location.hash.includes('{page.iid}')")
-    page.wait_for_selector(".card-hero")
+    page.wait_for_selector(".inst-plate")
     page.wait_for_timeout(500)
-    assert page.locator(".worlds-card, .shots-card, .servers-card").count() == 0
+    assert page.locator(".worlds-card, .servers-card").count() == 0
+    assert page.get_by_role("tab", name="Worlds").count() == 0

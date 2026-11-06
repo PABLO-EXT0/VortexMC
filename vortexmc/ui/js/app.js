@@ -4,6 +4,9 @@ import { ROUTES, visibleRoutes } from './routes.js';
 import { createRouter } from './router.js';
 import { applyTheme } from './theme.js';
 import { createNav } from './components/sidebar.js';
+import { createTopbar } from './components/topbar.js';
+import { initRailToggle } from './components/rail.js';
+import { initTitlebar } from './components/titlebar.js';
 import { initTasks } from './components/tasks.js';
 import { errorState, noBackendState } from './components/states.js';
 import { initGames } from './components/play.js';
@@ -16,6 +19,13 @@ import { initNotifications } from './components/notify.js';
 import { startSplash } from './splash/splash.js';
 import { initSession, startRoute } from './session.js';
 import { initPrefetch } from './prefetch.js';
+import { initPresetChip } from './components/presetchip.js';
+import { initBindings } from './preset_engine.js';
+import { initAutoTint } from './auto_tint.js';
+import { initGlassSheen } from './glass_sheen.js';
+import { initAlive } from './alive/index.js';
+import { initSounds } from './sound.js';
+import { initPointerEffects } from './motion.js';
 import { createTracker, preloadSprite, reportStartup } from './startup.js';
 import { t as tr } from './i18n.js';
 
@@ -27,6 +37,7 @@ window.addEventListener('unhandledrejection', (e) => report(e.reason?.message ??
 async function boot() {
   const [info, config, tasks, accounts] = await Promise.all([api.app_info(), api.get_config(), api.list_tasks(), api.list_accounts()]);
   store.set({ info, config, accounts, tasks: Object.fromEntries(tasks.map((t) => [t.id, t])) });
+  document.documentElement.dataset.os = info.platform;
   applyTheme(config.ui);
   document.getElementById('version').textContent = `v${info.version}`;
 }
@@ -39,6 +50,11 @@ function translateShell() {
 
 async function main() {
   translateShell();
+  // Fetch the first page's modules while boot() talks to the backend. Without this they load one import at a time
+  // after boot, and a first page slower than the skeleton delay pays the skeleton's minimum on top (P9: ~300 ms).
+  // A saved "start on last page" route is not known yet; Home and the hashed page cover almost every start.
+  const firstPath = (location.hash.replace(/^#/, '').split('?')[0].replace(/\/+$/, '') || '/');
+  ROUTES.find((r) => r.path === firstPath)?.load().catch(() => {});
   // The splash starts first so the window is never blank; it tells the player which real step is running.
   const reduced = document.documentElement.dataset.motion === 'reduced' || (typeof matchMedia === 'function' && matchMedia('(prefers-reduced-motion: reduce)').matches);
   const splash = startSplash({ enabled: document.documentElement.dataset.splash === 'on', reducedMotion: reduced });
@@ -47,7 +63,10 @@ async function main() {
   const view = document.getElementById('view');
   document.getElementById('skip-link').addEventListener('click', (e) => { e.preventDefault(); view.focus(); });
   const nav = createNav(document.getElementById('nav'));
-  const router = createRouter({ routes: ROUTES, outlet: view, onChange: nav.setActive });
+  const topbar = createTopbar({ routes: ROUTES, view });
+  const router = createRouter({ routes: ROUTES, outlet: view, order: () => visibleRoutes(ROUTES, store.get().config.ui).map((r) => r.id),
+    onChange: (route) => { nav.setActive(route); topbar.setRoute(route); } });
+  initTitlebar(document.getElementById('titlebar'));
 
   on('task', (t) => store.set((s) => ({ tasks: { ...s.tasks, [t.id]: t } })));
   initTasks(document.getElementById('task-pill'));
@@ -64,6 +83,9 @@ async function main() {
     view.replaceChildren(e.code === 'no_backend' ? noBackendState(e.message) : errorState(e, () => location.reload()));
     return;
   }
+  initRailToggle(document.getElementById('rail-toggle'));
+  initPresetChip(document.getElementById('preset-chip'));
+  initGlassSheen();
   initAccountMenu(document.getElementById('account-menu'));
   initShortcuts(document.getElementById('palette-button'));
   initNotifications(document.getElementById('notify'));
@@ -75,6 +97,12 @@ async function main() {
   startRoute(ROUTES);   // "Start on: last page" sets the hash before the first render
   await steps.track('home', router.start());
   initSession(view, ROUTES);
+  initBindings();
+  initAutoTint();
+  // Alive layer (P3) after the first page is up: the ambient canvas, pointer effects and sounds never delay it.
+  initAlive();
+  initPointerEffects();
+  initSounds();
   initPrefetch();
   await caches;
   const readyAt = performance.now();

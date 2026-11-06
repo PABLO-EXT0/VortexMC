@@ -19,6 +19,7 @@ from .api_feel import FeelApi
 from .api_game import GameApi
 from .api_health import HealthApi
 from .api_home import HomeApi
+from .api_home_media import HomeMediaApi
 from .api_horizon import HorizonApi
 from .api_horizon_mods import HorizonModsApi
 from .api_horizon_native import HorizonNativeApi
@@ -31,6 +32,7 @@ from .api_packs import PacksApi
 from .api_perf import PerfApi
 from .api_security import SecurityApi
 from .api_worlds import WorldsApi
+from .api_world_transfer import WorldTransferApi
 from .api_util import bridge, require_dict, require_int, require_str
 from .core.config import microsoft_login_enabled, owner_gate_enabled
 from .core.context import AppContext
@@ -55,7 +57,7 @@ def _demo_task(seconds: int):
     return run
 
 
-class Api(AppApi, AppearanceApi, AccountsApi, GameApi, HorizonApi, HorizonNativeApi, HorizonModsApi, LoaderApi, ContentApi, ModsApi, PacksApi, ModpacksApi, HealthApi, PerfApi, WorldsApi, MediaApi, HomeApi, FeelApi, SecurityApi, ImportApi):
+class Api(AppApi, AppearanceApi, HomeMediaApi, AccountsApi, GameApi, HorizonApi, HorizonNativeApi, HorizonModsApi, LoaderApi, ContentApi, ModsApi, PacksApi, ModpacksApi, HealthApi, PerfApi, WorldsApi, MediaApi, HomeApi, FeelApi, SecurityApi, ImportApi, WorldTransferApi):
     def __init__(self, ctx: AppContext):
         self._ctx = ctx
         self._game = GameServices(ctx)

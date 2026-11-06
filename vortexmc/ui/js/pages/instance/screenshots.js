@@ -2,13 +2,12 @@
 // The UI holds ids only. New pictures appear while the game runs: the folder's signature is polled while the gallery is open.
 import { api } from '../../api.js';
 import { h } from '../../components/dom.js';
-import { icon } from '../../components/icons.js';
-import { button, iconButton } from '../../components/ui.js';
+import { button } from '../../components/ui.js';
+import { textInput } from '../../components/inputs.js';
 import { segmented, select, checkbox } from '../../components/controls.js';
 import { toast } from '../../components/toast.js';
-import { whenVisible } from '../../components/lazy.js';
 import { virtualList } from '../../components/vlist.js';
-import { emptyState, errorState } from '../../components/states.js';
+import { emptyState, inlineError } from '../../components/states.js';
 import { openLightbox } from '../../components/lightbox.js';
 import { formatDate } from '../../components/format.js';
 import { t } from '../../i18n.js';
@@ -23,7 +22,7 @@ function gallery(instance) {
   const st = { shots: null, shown: [], query: '', range: 'all', sort: 'newest', picked: new Set(), columns: 3, signature: '', timer: 0 };
   const count = h('p', { class: 'dim', role: 'status' });
   const grid = virtualList({ className: 'shot-rows', label: t('shots.list'), estimate: 160, key: (r) => r.key, render: (r) => (r.type === 'day' ? dayRow(r) : tileRow(r)) });
-  const body = h('div', { class: 'stack' }, h('div', { class: 'skeleton dialog-sk' }));
+  const body = h('div', { class: 'stack' }, h('div', { class: 'shot-skeleton', 'aria-hidden': 'true' }, Array.from({ length: 6 }, () => h('span', { class: 'skeleton' }))));
   const bar = h('div', { class: 'shot-select row between', hidden: true });
   const fail = (e) => toast.error(e.message);
 
@@ -102,7 +101,7 @@ function gallery(instance) {
       st.shots = rows; st.signature = signature;
       for (const id of st.picked) if (!known.has(id)) st.picked.delete(id);
       draw();
-    } catch (e) { body.replaceChildren(errorState(e, load)); }
+    } catch (e) { body.replaceChildren(inlineError(e, load)); }
   }
   async function poll() {
     if (!el.isConnected || document.hidden) return;
@@ -110,39 +109,27 @@ function gallery(instance) {
   }
 
   let searchTimer = 0;
-  const search = h('input', { class: 'input', type: 'search', placeholder: t('shots.search'), 'aria-label': t('shots.search'),
-    oninput: (e) => { st.query = e.target.value; clearTimeout(searchTimer); searchTimer = setTimeout(draw, SEARCH_MS); } });
+  const search = textInput({ name: 'shots-search', label: t('shots.search'), placeholder: t('shots.search'), iconName: 'search', clearable: true, type: 'search',
+    onInput: (v) => { st.query = v; clearTimeout(searchTimer); searchTimer = setTimeout(draw, SEARCH_MS); } });
   const tools = h('div', { class: 'shot-tools' }, search,
     segmented({ name: `shots-range-${instance.id}`, label: t('shots.when'), value: 'all', options: [['all', t('shots.range_all')], ['today', t('shots.range_today')], ['week', t('shots.range_week')], ['month', t('shots.range_month')]], onChange: (v) => { st.range = v; draw(); } }),
     select({ name: 'shots-sort', label: t('shots.sort'), value: 'newest', options: Object.entries(SORT_LABEL).map(([k, v]) => [k, t(v)]), onChange: (v) => { st.sort = v; draw(); } }));
-  const el = h('div', { class: 'stack shot-gallery' }, count, tools, bar, body);
+  const open = button({ label: t('instance_screenshots.open_screenshots_folder'), icon: 'folder', size: 'sm', onclick: actions.onFolder });
+  const el = h('div', { class: 'stack shot-gallery' }, h('div', { class: 'row between' }, count, open), tools, bar, body);
   const resize = new ResizeObserver(([entry]) => {
     const columns = columnsFor(entry.contentRect.width);
     if (columns !== st.columns) { st.columns = columns; draw(); }
   });
   resize.observe(el);
-  const start = () => { if (!st.timer) { st.timer = setInterval(poll, POLL_MS); load(); } };
+  const start = () => { if (!st.timer) { st.timer = setInterval(poll, POLL_MS); load(); } else grid.draw(); };
   const stop = () => { clearInterval(st.timer); st.timer = 0; resize.disconnect(); clearTimeout(searchTimer); grid.stop(); };
   return { el, start, stop, reload: load };
 }
 
-// The Overview card of a Java Edition instance.
-export function screenshotsCard(instance) {
-  const view = gallery(instance);
-  const card = h('section', { class: 'card stack shots-card' },
-    h('div', { class: 'row between card-head' }, h('h3', {}, t('instance_screenshots.screenshots')),
-      iconButton({ icon: 'folder', label: t('instance_screenshots.open_screenshots_folder'), onclick: () => api.open_screenshots_folder(instance.id).catch((e) => toast.error(e.message)) })),
-    view.el);
-  whenVisible(card, view.start);
-  return { el: card, reload: () => view.reload(), stop: view.stop };
-}
-
-// The Screenshots tab of a Horizon instance.
+// The Screenshots tab.
 export function screenshotsTab(instance) {
   const view = gallery(instance);
   const el = h('section', { class: 'card stack shots-card' },
-    h('div', { class: 'row between card-head' }, h('h2', { class: 'section-title' }, t('instance_screenshots.screenshots')),
-      h('button', { class: 'btn btn-sm', type: 'button', onclick: () => api.open_screenshots_folder(instance.id).catch((e) => toast.error(e.message)) }, icon('folder'), t('instance_screenshots.open_screenshots_folder'))),
-    view.el);
+    h('h2', { class: 'sr-only' }, t('instance_screenshots.screenshots')), view.el);
   return { el, start: view.start, stop: view.stop };
 }

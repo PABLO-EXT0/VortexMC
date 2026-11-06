@@ -14,9 +14,17 @@ const RESULTS = [
 ];
 const day = 86400;
 const tile = (n) => `data:image/svg+xml;utf8,${encodeURIComponent(`<svg xmlns="http://www.w3.org/2000/svg" width="640" height="360"><defs><linearGradient id="g" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="hsl(${(n * 47) % 360} 55% 42%)"/><stop offset="1" stop-color="hsl(${(n * 47 + 60) % 360} 60% 24%)"/></linearGradient></defs><rect width="640" height="360" fill="url(#g)"/><circle cx="${120 + n * 37 % 400}" cy="110" r="46" fill="hsl(48 90% 70%)"/></svg>`)}`;
+// Mock only: &worlds=fixtures adds the P10 transfer fixtures (newer, older, modded, huge, a link inside, an unreadable level.dat).
+const FIXTURES = [
+  { folder: 'Future Peaks', title: 'Future Peaks', damaged: false, last_played: -1, mode: 'Survival', hardcore: false, version: '27.1', data_version: 5200, size: 96_000_000, size_exact: true, icon: '' },
+  { folder: 'Classic Days', title: 'Classic Days', damaged: false, last_played: -400, mode: 'Survival', hardcore: false, version: '1.8.9', data_version: 0, size: 22_000_000, size_exact: true, icon: '' },
+  { folder: 'Tech Base', title: 'Tech Base', damaged: false, last_played: -2, mode: 'Survival', hardcore: false, version: '1.21.4', modded: true, size: 640_000_000, size_exact: true, icon: '' },
+  { folder: 'Mega Map', title: 'Mega Map', damaged: false, last_played: -30, mode: 'Creative', hardcore: false, version: '1.21.4', size: 48_000_000_000, size_exact: false, icon: '' },
+  { folder: 'Linked Save', title: 'Linked Save', damaged: false, last_played: -9, mode: 'Survival', hardcore: false, version: '1.21.4', problem: 'links', size: 3_000_000, size_exact: true, icon: '' },
+];
 const state = {};   // instance id -> { backups, shots, servers }
 const of = (id) => (state[id] ??= {
-  backups: [], servers: structuredClone(SERVERS), worlds: structuredClone(WORLDS),
+  backups: [], servers: structuredClone(SERVERS), worlds: structuredClone(new URLSearchParams(location.search).get('worlds') === 'fixtures' ? [...WORLDS, ...FIXTURES] : WORLDS),
   shots: (new URLSearchParams(location.search).get('shots') === 'empty' ? [] : Array.from({ length: 30 }, (_, k) => k)).map((k) => ({ id: String(k).padStart(24, 'a'), thumb: false, thumb_url: '', hdr: k === 0, name: `2026-11-0${(k % 4) + 1}_20.${String(10 + k).padStart(2, '0')}.12.png`, taken: Date.now() / 1000 - k * 3600 * 7, size: 1_400_000 + k * 9000, width: 1920, height: 1080, url: tile(k) })),
 });
 
@@ -76,3 +84,7 @@ export function mockPlay({ ok, fail, mockTask, find }) {
     },
   };
 }
+
+// The world list of one mock instance, shared with the P10 transfer and world trash mock.
+export const worldsOf = (id) => of(id).worlds;
+export const WORLD_TEMPLATE = WORLDS[0];

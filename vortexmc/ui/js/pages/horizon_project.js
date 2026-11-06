@@ -3,6 +3,7 @@ import { api } from '../api.js';
 import { h } from '../components/dom.js';
 import { icon } from '../components/icons.js';
 import { badge, banner } from '../components/ui.js';
+import { projectIcon } from '../components/contentcard.js';
 import { errorState } from '../components/states.js';
 import { openPage } from '../components/external.js';
 import { markdown } from '../components/markdown.js';
@@ -25,7 +26,7 @@ export default async function mount(host, { query }) {
   const instance = instances.find((i) => i.id === query.instance && i.type === 'horizon');
   const back = instance ? `#/discover?instance=${encodeURIComponent(instance.id)}` : '#/discover';
   const note = instance ? prepareNote(instance) : null;
-  const body = h('div', { class: 'stack page-stack' }, h('div', { class: 'skeleton sk-card' }));
+  const body = h('div', { class: 'stack page-stack hproject' }, h('div', { class: 'skeleton sk-card' }));
   host.append(h('div', { class: 'row' }, h('a', { class: 'btn btn-sm', href: back }, icon('arrow-left'), t('hmods.back_to_browse'))), ...(note ? [note.el] : []), body);
 
   async function load() {
@@ -34,7 +35,7 @@ export default async function mount(host, { query }) {
     try { p = await api.horizon_registry_project(instance.id, query.id); } catch (e) { body.replaceChildren(errorState(e, load)); return; }
     const can = instance.horizon_channel === 'native' && !p.cannot && !p.installed && !p.revoked;
     const install = h('button', { class: 'btn btn-primary', type: 'button', disabled: !can || null, onclick: async () => { install.disabled = true; await installProject(instance, p); note.refresh(); load(); } }, icon('download'), p.installed ? t('hmods.installed') : t('common.install'));
-    const icons = p.icon ? h('img', { class: 'content-icon', src: p.icon, alt: '', referrerpolicy: 'no-referrer' }) : null;
+    const icons = projectIcon({ source: 'horizon', id: p.id ?? query.id, title: p.title, icon: p.icon });
     const head = h('section', { class: 'card stack' },
         h('div', { class: 'hproject-head' }, icons, h('div', { class: 'list-main' }, h('h2', { class: 'section-title' }, p.title), h('p', { class: 'dim' }, p.summary),
           h('div', { class: 'row' }, p.official ? badge(t('horizon_native.official'), 'ok') : null, badge(p.signed ? t('horizon_native.signed') : t('horizon_native.not_signed'), p.signed ? 'ok' : 'warn'), badge(p.game_ok ? t('hmods.fits_game', { game: p.game || instance.mc_version }) : t('hmods.other_game', { game: p.game }), p.game_ok ? 'ok' : 'warn'))),
@@ -49,7 +50,7 @@ export default async function mount(host, { query }) {
     const facts = h('section', { class: 'card stack' }, h('h3', {}, t('hmods.facts')), kv([[t('hmods.author'), p.author], [t('hmods.license'), p.license], [t('hmods.downloads'), formatCompact(p.downloads)], [t('hmods.version'), p.version], [t('hmods.installed_version'), p.installed_version],
         [t('hmods.side'), p.side], [t('hmods.tags'), p.tags.join(', ')], [t('hmods.categories'), p.categories.join(', ')]]),
         p.requires.length ? h('div', { class: 'stack' }, h('h4', {}, t('hmods.lists_mods')), h('ul', { class: 'health-list' }, p.requires.map((r) => h('li', {}, `${r.id} ${r.version}`)))) : h('p', { class: 'dim' }, t('hmods.no_dependencies')));
-    body.replaceChildren(head, about, facts, h('section', { class: 'card stack' }, h('h3', {}, t('hmods.versions')), versionsList(p)));
+    body.replaceChildren(head, h('div', { class: 'hproject-split' }, h('div', { class: 'stack' }, about, h('section', { class: 'card stack' }, h('h3', {}, t('hmods.versions')), versionsList(p))), facts));
   }
   load();
   if (instance) note.refresh();

@@ -1,12 +1,10 @@
 html[data-theme="amoled"] {
+  --ambient-strength: 0;
   --bg: #000000;
-  --surface: #0a0a0d;
-  --surface-2: #101015;
-  --surface-hover: #16161d;
-  --border: #1c1c25;
-  --text: #ececf3;
-  --text-dim: #8d90a0;
-  --danger: #ff6b6b;
+  --surface-1: #070d11;
+  --surface-2: #0e161b;
+  --surface-3: #172127;
+  --border: #222d33;
   --shadow-k: 1.6;
   color-scheme: dark;
 }

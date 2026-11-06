@@ -34,7 +34,8 @@ class WorldsApi:
 
     @bridge
     def delete_world(self, instance_id, world, mode="trash"):
-        """mode "trash" (restorable) or "permanent". Refused while the game runs. Returns {mode, trash_id}."""
+        """Refused while the game runs. Since P10 every world goes to the world trash whatever the mode ("permanent" is
+        kept for old callers); returns {mode, trash_id, world_trash: True}. Deleting for good happens in Trash > Worlds."""
         return self._game.removal.remove_world(self._wid(instance_id), world, require_str(mode, "mode", max_len=16))
 
     @bridge

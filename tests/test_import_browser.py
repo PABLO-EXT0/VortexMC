@@ -37,7 +37,8 @@ def open_wizard(browser, base, width=1100, query=""):
     pg.on("pageerror", lambda e: pg.problems.append(str(e)))
     pg.goto(f"{base}/?mock=1&seed=1&{query}#/instances")
     pg.wait_for_selector(".page")
-    pg.get_by_role("button", name="Import from a launcher").click()
+    pg.get_by_role("button", name="Import", exact=True).click()
+    pg.get_by_role("menuitem", name="Import from a launcher").click()
     pg.wait_for_selector(".import-wizard")
     return pg
 

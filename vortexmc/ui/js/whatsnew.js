@@ -2,7 +2,7 @@
 // Keep CHANGELOG short (newest first) and write TIPS only about things that exist.
 import { t } from './i18n.js';
 export const CHANGELOG = [
-  { version: '0.1.0', items: [
+  { version: '0.1.0', date: '', items: [
     t('whatsnew.a_home_page_with_your_last'),
     t('whatsnew.a_first_run_setup_and_a'),
     t('whatsnew.a_checker_that_looks_for_broken'),

@@ -20,9 +20,12 @@ from .services.window_state import WindowState, placement
 log = logging.getLogger("vortexmc")
 
 # Window background before the page paints (avoids a white flash). Keep in sync with theme CSS.
-WINDOW_BG = {"dark": "#0e1016", "light": "#f5f6fa", "amoled": "#000000",
-             "glass-dark": "#0a0d15", "glass-light": "#e8ecf6", "high-contrast": "#000000"}
+WINDOW_BG = {"dark": "#081116", "light": "#f1f5f8", "amoled": "#000000",
+             "glass-dark": "#081116", "glass-light": "#e6edf2", "high-contrast": "#000000"}
 MIN_SIZE = (900, 600)
+BOOT_LOOK = {"surface_style": "surface", "tint_hue": "hue", "tint_strength": "strength", "warmth": "warmth",
+             "glass_blur": "gblur", "glass_opacity": "gopacity", "glass_sat": "gsat", "border_strength": "border",
+             "shadow_strength": "shadow", "ui_scale": "scale", "degrade": "degrade"}
 
 
 def boot_query(ui: dict, splash: bool = True) -> str:
@@ -34,13 +37,27 @@ def boot_query(ui: dict, splash: bool = True) -> str:
     query["glass"] = ui["glass_intensity"]
     query["transparency"] = "reduced" if ui["reduced_transparency"] else "full"
     query["lite"] = "1" if ui["lite"] else "0"
-    # The splash is for plain starts: not for Lite, not when the player turned it off, not for CLI/deep-link starts.
-    query["splash"] = "1" if splash and ui["splash"] and not ui["lite"] else "0"
+    # The splash is for plain starts: not for Lite or reduced motion, not when the player turned it off, not for CLI/deep-link starts.
+    query["splash"] = "1" if splash and ui["splash"] and not ui["lite"] and not ui["reduced_motion"] else "0"
     if ui["bg_image"]:
         query["bg_image"] = ui["bg_image"]
+    # Look values travel only when they differ from the default, so a plain install keeps a short URL.
+    for key, name in BOOT_LOOK.items():
+        if ui[key] != DEFAULTS["ui"][key]:
+            query[name] = ui[key]
+    # Shell switches travel only when on, so the rail and the title bar are right before the first paint.
+    if ui["nav_compact"]:
+        query["rail"] = "compact"
+    if ui["title_bar"]:
+        query["titlebar"] = "1"
     if ui["colors"]:
         query["colors"] = json.dumps(ui["colors"], separators=(",", ":"))
     return urlencode(query)
+
+
+def frame_args(ui: dict) -> dict:
+    """The drawn title bar replaces the system one. Only `.pywebview-drag-region` moves the window, never the whole page."""
+    return {"frameless": True, "easy_drag": False} if ui.get("title_bar") else {}
 
 
 def window_bg(ui: dict) -> str:
@@ -105,7 +122,8 @@ def main(argv: list[str] | None = None) -> int:
     plain_start = not (args.no_splash or args.link)
     window = webview.create_window(
         APP_NAME, f"{base}/index.html?{boot_query(cfg['ui'], plain_start)}", js_api=api,
-        min_size=MIN_SIZE, background_color=window_bg(cfg["ui"]), **placement(cfg["window"], _screens(webview), MIN_SIZE))
+        min_size=MIN_SIZE, background_color=window_bg(cfg["ui"]), **frame_args(cfg["ui"]),
+        **placement(cfg["window"], _screens(webview), MIN_SIZE))
     WindowState(ctx.config).attach(window)
     api._window = window   # for the system file dialog (picking a modpack)
     api._app.start(window)

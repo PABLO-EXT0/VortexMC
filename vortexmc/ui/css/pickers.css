@@ -1,0 +1,60 @@
+/* Color picker and file dropzone (P2). Tokens only; the picked color is set on the element from script. */
+.color-swatch-btn {
+  position: relative; width: var(--control-h); height: var(--control-h); flex: none; padding: 0; border: 1px solid var(--border-strong);
+  border-radius: var(--radius-sm); background: var(--surface-2); cursor: pointer; transition: transform var(--dur-1) var(--ease-standard);
+}
+.color-swatch-btn::after { content: ""; position: absolute; inset: 3px; border-radius: calc(var(--radius-sm) - 3px); background: var(--pick, var(--accent)); }
+.color-swatch-btn:active { transform: scale(0.94); }
+.color-swatch-btn:hover { border-color: var(--text-2); }
+
+.color-picker { display: flex; flex-direction: column; gap: var(--space-3); width: 248px; padding: var(--space-2); }
+/* Saturation (x) and value (y) for the current hue. White and black are keywords, the hue color comes from script. */
+.cp-field {
+  position: relative; height: 152px; border-radius: var(--radius-sm); cursor: crosshair; touch-action: none; outline: none;
+  background: linear-gradient(to top, black, transparent), linear-gradient(to right, white, transparent), var(--hue-color, red);
+  box-shadow: inset 0 0 0 1px color-mix(in srgb, var(--text-1) 12%, transparent);
+}
+.cp-field:focus-visible { outline: var(--focus-width) solid var(--focus); outline-offset: 2px; }
+.cp-thumb {
+  position: absolute; left: 0; top: 0; width: var(--space-4); height: var(--space-4); margin: calc(var(--space-2) * -1) 0 0 calc(var(--space-2) * -1);
+  border-radius: 50%; border: 2px solid white; box-shadow: 0 0 0 1px color-mix(in srgb, black 40%, transparent), var(--shadow-1);
+  background: var(--pick); pointer-events: none; transform: translate(var(--x, 0px), var(--y, 0px));
+}
+.cp-field.is-dragging .cp-thumb { width: var(--space-5); height: var(--space-5); margin: calc(var(--space-5) / -2) 0 0 calc(var(--space-5) / -2); }
+.cp-hue { width: 100%; height: var(--space-4); margin: 0; appearance: none; -webkit-appearance: none; border-radius: var(--radius-pill); cursor: pointer;
+  background: linear-gradient(to right, red, yellow, lime, cyan, blue, magenta, red); }
+.cp-hue::-webkit-slider-thumb { appearance: none; -webkit-appearance: none; width: var(--space-4); height: var(--space-4); border-radius: 50%; border: 2px solid white; background: var(--hue-color, red); box-shadow: 0 0 0 1px color-mix(in srgb, black 40%, transparent); }
+.cp-hue::-moz-range-thumb { width: 12px; height: 12px; border-radius: 50%; border: 2px solid white; background: var(--hue-color, red); }
+.cp-hue:focus-visible { outline: var(--focus-width) solid var(--focus); outline-offset: 2px; }
+.cp-row { display: flex; align-items: center; gap: var(--space-2); }
+.cp-row .input { flex: 1; min-width: 0; font-family: var(--font-mono); }
+.cp-preview { width: var(--control-h); height: var(--control-h); flex: none; border-radius: var(--radius-sm); background: var(--pick); box-shadow: inset 0 0 0 1px color-mix(in srgb, var(--text-1) 14%, transparent); }
+.cp-recent { display: flex; flex-wrap: wrap; gap: var(--space-1); min-height: var(--target-min); }
+.cp-recent-empty { font-size: var(--fs-xs); color: var(--text-3); align-self: center; }
+.cp-chip { width: var(--target-min); height: var(--target-min); border-radius: var(--radius-sm); border: 1px solid color-mix(in srgb, var(--text-1) 14%, transparent); background: var(--chip); cursor: pointer; transition: transform var(--dur-2) var(--ease-spring); }
+.cp-chip:hover { transform: scale(1.1); }
+.cp-chip[aria-pressed="true"] { box-shadow: 0 0 0 2px var(--surface-solid), 0 0 0 4px var(--accent-text); }
+
+/* Dropzone: a dashed area that lights up while a file is held over it and says plainly when the file is wrong. */
+.dropzone {
+  position: relative; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: var(--space-2);
+  min-height: 148px; padding: var(--space-5); text-align: center; cursor: pointer;
+  border: 1px dashed var(--border-strong); border-radius: var(--radius); background: var(--surface-1); color: var(--text-2);
+  transition: transform var(--dur-3) var(--ease-spring);
+}
+.dropzone::before { content: ""; position: absolute; inset: 0; border-radius: inherit; background: var(--accent-soft); opacity: 0; pointer-events: none; transition: opacity var(--dur-2) var(--ease-standard); }
+.dropzone:hover { border-color: var(--text-2); }
+.dropzone:focus-visible { outline: var(--focus-width) solid var(--focus); outline-offset: 2px; }
+.dropzone-icon { position: relative; display: grid; place-items: center; width: 44px; height: 44px; border-radius: 50%; background: var(--surface-2); color: var(--text-1); transition: transform var(--dur-3) var(--ease-spring); }
+.dropzone-title { position: relative; color: var(--text-1); font-weight: var(--fw-medium); }
+.dropzone-hint { position: relative; font-size: var(--fs-xs); }
+.dropzone.is-over { border-style: solid; border-color: var(--accent-text); transform: scale(1.01); }
+.dropzone.is-over::before { opacity: 1; }
+.dropzone.is-over .dropzone-icon { transform: translateY(calc(var(--space-1) * -1)) scale(1.08); color: var(--accent-text); }
+.dropzone.is-reject { border-style: solid; border-color: var(--status-danger); }
+.dropzone.is-reject::before { background: var(--status-danger-soft); opacity: 1; }
+.dropzone.is-reject .dropzone-icon { color: var(--status-danger); }
+.dropzone.is-busy { cursor: progress; }
+.dropzone.is-done .dropzone-icon { color: var(--status-success); background: var(--status-success-soft); }
+.dropzone.is-error .dropzone-icon { color: var(--status-danger); background: var(--status-danger-soft); }
+.dropzone[aria-disabled="true"] { opacity: 0.5; cursor: not-allowed; }

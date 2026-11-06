@@ -4,7 +4,7 @@ import { h } from '../components/dom.js';
 import { skinViewer } from '../components/skinviewer.js';
 import { webglAvailable } from './skin_model.js';
 import { borrowModel } from './model_pool.js';
-import { lookAngles } from './stage.js';
+import { lookTarget } from './look.js';
 import { osReducedMotion } from './prefs.js';
 import { t } from '../i18n.js';
 
@@ -18,7 +18,7 @@ export function skinPreview({ reduced = osReducedMotion() || document.documentEl
     return { el: box, show: (img, variant) => css.show(img, variant), dispose() {} };
   }
   let model = null; let lease = null; let pending = null; let starting = null; let failed = false; let css = null;
-  const onMove = (e) => { if (model) { const a = lookAngles(e.clientX, e.clientY, box.getBoundingClientRect(), 520); model.lookAt(a.yaw, a.pitch); } };
+  const onMove = (e) => { if (model) { const a = lookTarget(e.clientX, e.clientY, box.getBoundingClientRect(), { width: innerWidth, height: innerHeight }); model.lookAt(a.yaw, a.pitch); } };
   const fallback = () => {
     failed = true; lease?.discard(); lease = null; model = null;
     css = skinViewer(); box.replaceChildren(css.el); box.dataset.render = 'css';

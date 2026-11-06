@@ -1,21 +1,28 @@
 html[data-theme="light"] {
+  --ambient-spot: color-mix(in srgb, white 75%, transparent); /* a lighter patch, not a tint, on a light page */
+  --ambient-strength: 0.5;
+  --ambient-a: color-mix(in srgb, var(--accent) 34%, transparent);
+  --ambient-b: #a9d6ea;
+  --ambient-c: #c6dcea;
+  --glare: color-mix(in srgb, white 65%, transparent);
   --channel-nightly: #0a6f64;
   --channel-native: #5f35c4;
-  --bg: #f5f6fa;
-  --surface: #ffffff;
-  --surface-2: #eef0f6;
-  --surface-hover: #e6e9f2;
-  --border: #dde1ec;
-  --text: #171a26;
-  --text-dim: #5d6579;
-  --danger: #9f1f2a;
-  --success: #0c5f3f;
-  --warning: #754a00;
-  --info: #1554a8;
+  --bg: #f1f5f8;
+  --surface-1: #fbfdfe;
+  --surface-2: #e9eff2;
+  --surface-3: #dee5ea;
+  --border: #ced6dc;
+  --text-1: #162026;
+  --text-2: #444f56;
+  --text-3: #5a656c;
+  --status-danger: #aa292e;
+  --status-success: #0c6944;
+  --status-warning: #6c5901;
+  --status-info: #13618d;
   --on-danger: #ffffff;
-  --accent-text-mix: 40%;
-  --overlay: rgba(20, 24, 40, 0.35);
-  --shadow-rgb: 20 30 60;
+  --accent-text-mix: 75%;
+  --overlay: rgba(14, 26, 34, 0.35);
+  --shadow-rgb: 16 34 46;
   --shadow-k: 0.4;
   color-scheme: light;
 }

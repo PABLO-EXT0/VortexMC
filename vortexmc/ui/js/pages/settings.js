@@ -1,91 +1,84 @@
-import { api } from '../api.js';
-import { store } from '../store.js';
-import { adopt } from '../theme.js';
+// Settings: an index on the left, one subpage at a time. The route stays #/settings; ?section= picks the subpage, ?focus=
+// (older links) lands on a card inside it. Searching builds every subpage once and looks through their real rows, so it
+// can never disagree with the page.
 import { h } from '../components/dom.js';
 import { icon } from '../components/icons.js';
-import { toast } from '../components/toast.js';
-import { renderTheme } from './settings/theme.js';
-import { renderLayout } from './settings/layout.js';
-import { renderBackground } from './settings/background.js';
-import { renderHome } from './settings/hero.js';
-import { javaSection, downloadsSection } from './settings/java.js';
-import { launcherSection } from './settings/launcher.js';
-import { updatesSection } from './settings/updates.js';
-import { trashSection } from './settings/storage.js';
-import { setupSection } from './settings/setup.js';
+import { swapPanel, textInput } from '../components/controls.js';
+import { pulse } from '../motion.js';
+import { FOCUS_SECTION, GROUPS, liveGroups, navIcon } from './settings/sections.js';
 import { t } from '../i18n.js';
 
-const fail = (e) => toast.error(e.message || String(e));
-
-function section(title, ...body) {
-  return h('section', { class: 'card' }, h('h2', { class: 'section-title' }, title), ...body);
-}
-
-// A section that redraws itself after a change, keeping keyboard focus on the same control.
-function live(title, render) {
-  const body = h('div', { class: 'settings-body' });
-  const redraw = () => {
-    const key = document.activeElement?.dataset?.key;
-    render(body, redraw);
-    if (key) body.querySelector(`[data-key="${CSS.escape(key)}"]`)?.focus();
-  };
-  redraw();
-  return { el: section(title, body), redraw };
-}
-
-function appearance() {
-  const parts = [live(t('settings.theme'), renderTheme), live(t('settings.layout'), renderLayout), live(t('settings.background'), renderBackground), live(t('settings.home_and_startup'), renderHome)];
-  const reset = async () => {
-    try {
-      adopt(await api.reset_appearance());
-      parts.forEach((p) => p.redraw());
-      toast.success(t('settings.appearance_reset'));
-    } catch (e) { fail(e); }
-  };
-  return [...parts.map((p) => p.el),
-    h('div', { class: 'row' }, h('button', { class: 'btn', type: 'button', onclick: reset }, t('settings.reset_appearance')))];
-}
-
-async function data() {
-  const paths = await api.get_paths();
-  const rows = ['data', 'logs', 'instances', 'themes'].map((key) => h('div', { class: 'row between' },
-    h('div', {}, h('div', { class: 'dim' }, key), h('code', {}, paths[key])),
-    h('button', { class: 'btn btn-sm', onclick: () => api.open_folder(key).catch(fail) }, t('common.open'))));
-  return section(t('settings.data'), ...rows);
-}
-
-function diagnostics() {
-  const log = h('pre', { class: 'log', hidden: true });
-  const showLog = async () => {
-    try {
-      log.textContent = (await api.get_log_tail(200)).join('\n') || t('settings.empty');
-      log.hidden = false;
-      log.scrollTop = log.scrollHeight;
-    } catch (e) { fail(e); }
-  };
-  return section(t('settings.diagnostics'),
-    h('div', { class: 'row' },
-      h('button', { class: 'btn', onclick: showLog }, t('settings.show_log')),
-      h('button', { class: 'btn', onclick: () => api.start_demo_task(5).catch(fail) }, t('settings.run_5s_demo_task'))),
-    log);
-}
-
-function securityLink() {
-  return section(t('common.security_privacy'), h('p', { class: 'dim' }, t('settings.see_which_protections_are_active_what')),
-    h('div', { class: 'row' }, h('a', { class: 'btn', href: '#/security' }, icon('shield-check'), t('settings.open_security_privacy'))));
-}
-
-function about() {
-  const { info } = store.get();
-  return section(t('settings.about'), h('dl', { class: 'kv' },
-    h('dt', {}, t('common.version')), h('dd', {}, info.version),
-    h('dt', {}, t('settings.platform')), h('dd', {}, info.platform),
-    h('dt', {}, t('settings.python')), h('dd', {}, info.python)),
-    h('div', { class: 'row' }, h('a', { class: 'btn btn-sm', href: '#/design' }, icon('palette'), t('settings.design_gallery'))));
-}
+const norm = (s) => s.toLowerCase().normalize('NFKD');
 
 export default async function mount(host, { query = {} } = {}) {
-  host.append(...appearance(), launcherSection(), javaSection(), downloadsSection(), trashSection(), setupSection(), securityLink(), await data(), updatesSection(), diagnostics(), about());
-  // Links from a notification or the Home page ("#/settings?focus=updates") land on that section.
+  const groups = GROUPS();
+  const defs = groups.flatMap(([, items]) => items);
+  const groupsLive = liveGroups();
+  const built = new Map();
+  const panel = h('div', { class: 'set-panel', id: 'set-panel', tabindex: '-1' });
+  const results = h('div', { class: 'set-results', hidden: true, role: 'status' });
+  const wanted = FOCUS_SECTION[query.focus] ?? query.section;
+  let current = defs.some(([id]) => id === wanted) ? wanted : 'appearance';
+
+  const buttons = new Map();
+  let first = true;
+  const build = (id) => {
+    if (built.has(id)) return built.get(id);
+    const [, label, , hint, make] = defs.find(([key]) => key === id);
+    const el = h('div', { class: 'set-view stack-lg', dataset: { section: id }, hidden: true },
+      h('header', { class: 'set-head' }, h('h2', { class: 't-heading' }, label), h('p', { class: 'dim' }, hint)), ...make(groupsLive).filter(Boolean));
+    built.set(id, el);
+    panel.append(el);
+    return el;
+  };
+  const order = (id) => defs.findIndex(([key]) => key === id);
+  function show(id, { animate = true } = {}) {
+    const dir = Math.sign(order(id) - order(current)) || 1;
+    const el = build(id);
+    current = id;
+    for (const [key, view] of built) view.hidden = key !== id;
+    for (const [key, b] of buttons) { if (key === id) b.setAttribute('aria-current', 'page'); else b.removeAttribute('aria-current'); }
+    if (first) { first = false; return el; }
+    history.replaceState(null, '', `#/settings?section=${id}`);   // no hashchange: the page stays
+    if (animate) swapPanel(panel, dir);
+    document.getElementById('view')?.scrollTo?.({ top: 0 });
+    return el;
+  }
+
+  const nav = h('nav', { class: 'set-nav', 'aria-label': t('settings.sections') },
+    groups.map(([title, items]) => h('div', { class: 'set-nav-group' }, h('div', { class: 'set-nav-title' }, title), items.map(([id, label, name]) => {
+      const b = h('button', { class: 'set-nav-item', type: 'button', dataset: { section: id }, onclick: () => { clearSearch(); show(id); } }, navIcon(name), h('span', {}, label));
+      buttons.set(id, b);
+      return b;
+    }))));
+
+  // The rows of every subpage, read from the page itself: labels, hints and group titles.
+  const rowsOf = () => defs.flatMap(([id, label]) => [...build(id).querySelectorAll('.setting, .card > .section-title')].map((el) => ({
+    id, section: label, el, title: (el.querySelector('.setting-label') ?? el).textContent, hint: el.querySelector('.setting-hint')?.textContent ?? '' })));
+  function land(row) {
+    clearSearch();
+    show(row.id, { animate: false });
+    const target = row.el.closest('.setting, .card');
+    target.scrollIntoView({ block: 'center' });
+    pulse(target, 'is-found');
+  }
+  function search(text) {
+    const q = norm(text.trim());
+    results.hidden = !q;
+    panel.hidden = Boolean(q);
+    if (!q) return;
+    const hits = rowsOf().filter((r) => norm(`${r.title} ${r.hint}`).includes(q)).slice(0, 40);
+    results.replaceChildren(hits.length
+      ? h('ul', { class: 'list set-hits' }, hits.map((r) => h('li', {}, h('button', { class: 'list-row set-hit', type: 'button', onclick: () => land(r) },
+        h('span', { class: 'list-main' }, h('strong', {}, r.title), h('span', { class: 'dim' }, r.section)), icon('chevron-right', 16)))))
+      : h('p', { class: 'dim' }, t('settings.search_none', { text: text.trim() })));
+  }
+  const find = textInput({ name: 'set-search', label: t('settings.search'), placeholder: t('settings.search'), iconName: 'search', clearable: true, onInput: search });
+  const clearSearch = () => { const i = find.querySelector('input'); if (i.value) { i.value = ''; find.querySelector('.input-action').hidden = true; search(''); } };
+
+  host.append(h('div', { class: 'set-wrap' }, h('div', { class: 'set-page' }, h('div', { class: 'set-side' }, find, nav), h('div', { class: 'set-main' }, results, panel))));
+  show(current);
+  // Links from a notification or the Home page land on that card.
   if (query.focus) setTimeout(() => document.getElementById(query.focus)?.scrollIntoView({ block: 'start' }), 450);
+  return () => groupsLive.stop();
 }

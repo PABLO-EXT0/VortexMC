@@ -1,21 +1,27 @@
 // Mock Modrinth/CurseForge data for UI work (?mock=1). Names are invented.
 const KINDS = ['mod', 'shader', 'resourcepack', 'datapack', 'modpack'];
 const NAMES = {
-  mod: ['Lumen Tweaks', 'Gearbox', 'Quiet Caves', 'Tidy Inventory', 'Skyline Maps', 'Hearth & Home', 'Pathfinder Lib', 'Ember Forge'],
-  shader: ['Soft Dawn', 'Crisp Light', 'Dusk Glow'], resourcepack: ['Pastel Blocks', 'Pixel Meadow', 'Clean UI'],
-  datapack: ['More Recipes', 'Tidy Loot'], modpack: ['Quiet Adventure', 'Tech Garden'],
+  mod: [['Lumen Tweaks', 'Smoother lighting updates and fewer stutters when chunks load, with nothing to set up.'], ['Gearbox', 'Machines, belts and small automation for the mid game.'], ['Quiet Caves', 'Softer cave ambience and fewer sudden sounds underground.'], ['Tidy Inventory', 'Sort chests and your inventory with one key, and move stacks by type.'],
+    ['Skyline Maps', 'A clean world map and minimap that remembers where you have been.'], ['Hearth & Home', 'Hundreds of cozy furniture blocks that fit the vanilla palette.'], ['Pathfinder Lib', 'Shared code that several mods here need. It does nothing by itself.'], ['Ember Forge', 'A small smithing tree with hand-made tools that wear out honestly.'],
+    ['Weathered Paths', 'Footpaths form where players and animals walk often.'], ['Lantern Lore', 'Lanterns that burn fuel, cast real shadows and scare off mobs.'], ['Slow Seasons', 'Four seasons that change crops, snow and daylight over weeks.'], ['Beekeeper', 'Hives, breeding and honey goods without a wall of menus.'],
+    ['Stonecutter Plus', 'More recipes for the stonecutter, and every stair and wall you expect.'], ['Tall Tales', 'Adds books of rumours that lead you to real places in your world.']],
+  shader: [['Soft Dawn', 'Warm light and long shadows that stay light on the GPU.'], ['Crisp Light', 'Sharp shadows and clear water for mid-range cards.'], ['Dusk Glow', 'Heavy volumetric light for strong GPUs.']],
+  resourcepack: [['Pastel Blocks', 'A soft pastel take on every block, at 16x.'], ['Pixel Meadow', 'Hand-drawn plants and grass with a little more detail.'], ['Clean UI', 'Flatter menus and clearer item icons.']],
+  datapack: [['More Recipes', 'Uncrafting and quality-of-life recipes for survival.'], ['Tidy Loot', 'Trims junk from chests so finds feel better.']],
+  modpack: [['Quiet Adventure', 'A slow exploration pack with 120 light mods. Runs on 6 GB.'], ['Tech Garden', 'Automation and farming with quests that explain each step.']],
 };
+const PAGE = 8;  // small enough that Load more can be tried
 const WORLDS = ['New World', 'Creative Test'];
 const installed = {};  // instance id -> entries
 
 const hits = [];
 for (const kind of KINDS) {
-  NAMES[kind].forEach((title, n) => {
+  NAMES[kind].forEach(([title, summary], n) => {
     const source = n % 3 === 2 ? 'curseforge' : 'modrinth';
     hits.push({ source, id: `${kind}-${n}`, slug: title.toLowerCase().replace(/\W+/g, '-'), kind, title,
-      summary: `${title} is a made-up ${kind} used to preview the Discover page. It has a deliberately long description so the two-line clamp can be checked on narrow windows.`,
+      summary,
       author: ['mira', 'oakley', 'pine'][n % 3], icon: '', downloads: 1_200_000 - n * 143_000, categories: ['utility'], loaders: kind === 'mod' ? (n % 2 ? ['fabric'] : ['fabric', 'quilt']) : [],
-      mc_versions: n % 4 === 3 ? ['1.20.1'] : ['26.3', '1.21.11', '1.21.1'], updated: '2026-10-20T10:00:00Z', page: 'https://modrinth.com/mod/example',
+      mc_versions: n % 4 === 3 ? ['1.20.1'] : ['26.3', '1.21.11', '1.21.1'], updated: `2026-${String(10 - (n % 8)).padStart(2, '0')}-${String(10 + n).padStart(2, '0')}T10:00:00Z`, page: 'https://modrinth.com/mod/example',
       manual: source === 'curseforge' && n === 5 });
   });
 }
@@ -29,8 +35,8 @@ export function mockSearch(p) {
     .map((h) => ({ ...h, compatible: strict && (p.mc_version || p.loader) ? true : (p.mc_version || p.loader) ? fits(h, p.mc_version, p.loader) : null }));
   if (strict) rows = rows.filter((h) => fits(h, p.mc_version, p.kind === 'mod' || p.kind === 'modpack' ? p.loader : ''));
   if (p.sort === 'downloads') rows.sort((a, b) => b.downloads - a.downloads);
-  const start = p.page * 4;  // tiny pages so "Load more" can be tried
-  return { hits: rows.slice(start, start + 4), page: p.page, total: rows.length, has_more: start + 4 < rows.length,
+  const start = p.page * PAGE;
+  return { hits: rows.slice(start, start + PAGE), page: p.page, total: rows.length, has_more: start + PAGE < rows.length,
     errors: p.sources.includes('curseforge') && location.search.includes('cferror') ? [{ source: 'curseforge', code: 'network', message: 'Could not reach CurseForge: the connection timed out' }] : [], stale: false };
 }
 

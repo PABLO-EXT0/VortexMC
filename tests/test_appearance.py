@@ -66,7 +66,7 @@ def test_theme_export_import_roundtrip(ctx):
                            "font": "serif", "density": "compact"}})
     first = api.export_theme("Cool Theme!")["data"]
     second = api.export_theme("Cool Theme!")["data"]
-    assert first["name"] == "theme-cool-theme.json" and second["name"] == "theme-cool-theme-2.json"
+    assert first["name"] == "cool-theme.vortextheme.json" and second["name"] == "cool-theme-2.vortextheme.json"
     text = open(first["path"], encoding="utf-8").read()
     api.reset_appearance()
     ui = api.import_theme(text)["data"]["ui"]
@@ -76,9 +76,9 @@ def test_theme_export_import_roundtrip(ctx):
 
 def test_export_slug_cannot_escape_folder(ctx):
     res = Api(ctx).export_theme("../../evil")["data"]
-    assert res["name"] == "theme-evil.json"
+    assert res["name"] == "evil.vortextheme.json"
     assert Api(ctx).export_theme("   ")["error"]["code"] == "validation"
-    assert Api(ctx).export_theme("日本語")["data"]["name"] == "theme-custom.json"
+    assert Api(ctx).export_theme("日本語")["data"]["name"] == "custom.vortextheme.json"
 
 
 def test_import_without_colors_clears_current_colors(ctx):
@@ -95,7 +95,7 @@ def test_import_without_colors_clears_current_colors(ctx):
     ('{"format":"vortexmc-theme","version":1,"accent":"#000000"}', "missing"),
     ('{"format":"vortexmc-theme","version":1,"theme":"pink","accent":"#000000"}', "theme"),
     ('{"format":"vortexmc-theme","version":1,"theme":"dark","accent":"#000000","colors":{"x":"#000000"}}', "colors"),
-    ("x" * 70000, "too large"),
+    ("x" * 300000, "too large"),
 ])
 def test_bad_theme_files_are_readable_errors(ctx, text, needle):
     api = Api(ctx)
@@ -144,7 +144,7 @@ def test_boot_query_carries_appearance():
 
 
 def test_window_bg_prefers_custom_color():
-    assert window_bg({"theme": "light", "colors": {}}) == "#f5f6fa"
+    assert window_bg({"theme": "light", "colors": {}}) == "#f1f5f8"
     assert window_bg({"theme": "light", "colors": {"bg": "#123456"}}) == "#123456"
 
 
@@ -185,7 +185,7 @@ const out = {
   order: ids(r.orderedRoutes(routes, { tabs_order: ['c', 'gone', 'a'], tabs_hidden: [] })),
   visible: ids(r.visibleRoutes(routes, { tabs_order: [], tabs_hidden: ['b'] })),
   base: p.activeThemeId({ theme: 'light', colors: {} }),
-  preset: p.activeThemeId({ theme: p.PRESETS[0].theme, colors: { ...p.PRESETS[0].colors } }),
+  saved: p.activeThemeId({ theme: 'dark', theme_id: 'mine', themes: [{ id: 'mine' }], colors: {} }),
   custom: p.activeThemeId({ theme: 'dark', colors: { bg: '#000000' } }),
   presets: p.PRESETS, bases: p.BASES.map((b) => b.id), fonts: p.FONTS.map((f) => f[0]),
 };
@@ -218,17 +218,19 @@ def js():
 
 def test_tab_ordering_and_theme_matching(js):
     assert js["order"] == "c,a,b,settings" and js["visible"] == "a,c,settings"
-    assert js["base"] == "light" and js["preset"] == js["presets"][0]["id"] and js["custom"] == "custom"
+    assert js["base"] == "light" and js["saved"] == "mine" and js["custom"] == "custom"
 
 
 def test_presets_are_valid_and_readable(js):
     ui = SCHEMA["ui"]
-    assert set(k for p in js["presets"] for k in p["colors"]) <= set(COLOR_KEYS)
+    assert set(k for p in js["presets"] for k in p["values"]["colors"]) <= set(COLOR_KEYS)
     assert js["bases"] == ["dark", "light", "amoled", "glass-dark", "glass-light", "high-contrast"]  # matches THEMES in core/config.py
     assert tuple(js["fonts"]) == SCHEMA["ui"]["font"].__closure__[0].cell_contents
     for p in js["presets"]:
-        ui["theme"](p["theme"]), ui["accent"](p["accent"]), ui["colors"](p["colors"])
-        c = p["colors"]
-        assert ratio(c["text"], c["bg"]) >= 7, p["id"]
-        assert ratio(c["text-dim"], c["surface"]) >= 4.5, p["id"]
-        assert ratio(p["accent"], c["bg"]) >= 3, p["id"]
+        v = p["values"]
+        ui["theme"](v["theme"]), ui["accent"](v["accent"]), ui["colors"](v["colors"])
+        if v["colors"]:
+            c = v["colors"]
+            assert ratio(c["text"], c["bg"]) >= 7, p["id"]
+            assert ratio(c["text-dim"], c["surface"]) >= 4.5, p["id"]
+            assert ratio(v["accent"], c["bg"]) >= 3, p["id"]

@@ -4,7 +4,8 @@ import { h } from '../../components/dom.js';
 import { timeAgo } from '../../components/format.js';
 import { loaderName } from '../../components/loaderpicker.js';
 import { icon } from '../../components/icons.js';
-import { button, banner, badge, skeletonLines } from '../../components/ui.js';
+import { button, banner, badge } from '../../components/ui.js';
+import { inlineError, skeletonRows } from '../../components/states.js';
 import { openDialog } from '../../components/dialog.js';
 import { toast } from '../../components/toast.js';
 import { EVIDENCE, SEV, runFix } from '../../components/health.js';
@@ -28,14 +29,14 @@ function askReason(finding) {
   });
 }
 
-export function issuesCard(instance, { onChanged }) {
+export function issuesCard(instance, { onChanged, onReport }) {
   const st = { report: null, error: null, busy: false, showIgnored: false };
-  const body = h('div', { class: 'stack' }, skeletonLines(3));
+  const body = h('div', { class: 'stack' }, skeletonRows(3));
   const card = h('section', { class: 'card issues-card stack' }, body);
   const running = () => isActive(gameState(instance));
 
   const load = async () => {
-    try { st.report = await api.check_health(instance.id); st.error = null; } catch (e) { st.error = e; }
+    try { st.report = await api.check_health(instance.id); st.error = null; onReport?.(st.report); } catch (e) { st.error = e; }
     draw();
   };
   const changed = async () => { await load(); onChanged?.(); };
@@ -68,7 +69,7 @@ export function issuesCard(instance, { onChanged }) {
 
   function draw() {
     if (st.error) {
-      body.replaceChildren(h('h3', {}, tr('instance_issues.issues')), h('p', { class: 'badge-bad' }, st.error.message), button({ label: tr('common.try_again'), icon: 'refresh-cw', onclick: () => { st.error = null; body.replaceChildren(skeletonLines(3)); load(); } }));
+      body.replaceChildren(h('h3', {}, tr('instance_issues.issues')), inlineError(st.error, () => { st.error = null; body.replaceChildren(skeletonRows(3)); load(); }));
       return;
     }
     const r = st.report;
@@ -81,7 +82,7 @@ export function issuesCard(instance, { onChanged }) {
         h('div', { class: 'row' },
           button({ label: tr('common.start_in_safe_mode'), icon: 'shield-check', disabled: st.busy || running(), onclick: () => startSafeMode(instance) }),
           button({ label: tr('instance_issues.check_again'), icon: 'refresh-cw', disabled: st.busy, onclick: () => act(load) }))),
-      running() ? h('p', { class: 'dim' }, tr('instance_issues.stop_the_game_to_apply_fixes')) : null,
+      running() ? banner({ kind: 'info', body: tr('instance_issues.stop_the_game_to_apply_fixes') }) : null,
       empty ? h('div', { class: 'issues-empty' }, icon('shield-check', 24),
         h('div', {}, h('strong', {}, tr('instance_issues.no_issues_found')), h('p', { class: 'dim' }, instance.type === 'horizon' ? `${checked}.` : tr('issues.checked_loader', { checked, count: r.mods, loader: instance.loader ? loaderName(instance.loader) : 'vanilla', mc: instance.mc_version }))))
         : h('div', { class: 'stack' }, r.findings.map((f) => finding(f))),
@@ -93,5 +94,5 @@ export function issuesCard(instance, { onChanged }) {
 
   const unwatch = store.select((s) => s.games[instance.id]?.state, () => { if (card.isConnected && st.report) draw(); });
   load();
-  return { el: card, reload: load, stop: unwatch };
+  return { el: card, reload: load, redraw: () => { if (st.report) draw(); }, stop: unwatch };
 }

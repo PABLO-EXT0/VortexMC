@@ -4,16 +4,26 @@
 // Transitions (motion.js): the old page stays on screen while the next one loads. A skeleton appears only if
 // the load takes longer than LOADING_DELAY_MS, and then stays at least LOADING_MIN_MS so it never flashes.
 // The old page dims the moment a navigation starts and is replaced as soon as the new one is ready, so a switch
-// costs only the page's own work; opening a child page slides in from the right, going back slides from the left.
-// A newer navigation cancels everything in flight.
+// costs only the page's own work; the two pages then move along one axis (motion/page.js): down the rail to a later tab,
+// up to an earlier one (sideways with top tabs), in from the right to a child page and back from the left. A newer
+// navigation cancels everything in flight.
 import { h } from './components/dom.js';
 import { skeleton, errorState, notFoundState } from './components/states.js';
-import { loadingGate, stagger } from './motion.js';
+import { loadingGate, retire, stagger } from './motion.js';
 import { announce } from './components/live.js';
 
 const depth = (route) => (route?.parent ? 1 : 0);
 
-export function createRouter({ routes, outlet, onChange }) {
+// next | prev | forward | back, or '' for the first page. order(): the page ids in the order the nav shows them.
+function axisOf(from, to, order) {
+  if (!from || !to) return '';
+  if (depth(from) !== depth(to)) return depth(to) > depth(from) ? 'forward' : 'back';
+  const ids = order?.() ?? [];
+  const a = ids.indexOf(from.parent ?? from.id), b = ids.indexOf(to.parent ?? to.id);
+  return a < 0 || b < 0 || a === b ? '' : b > a ? 'next' : 'prev';
+}
+
+export function createRouter({ routes, outlet, onChange, order }) {
   let cleanup = null;
   let token = 0;
   let previous = null;
@@ -32,7 +42,8 @@ export function createRouter({ routes, outlet, onChange }) {
     next.classList.add('page-enter');
     if (direction) next.classList.add(direction);
     else stagger(next.children);
-    outlet.replaceChildren(next);
+    retire(outlet);
+    outlet.append(next);
     next.addEventListener('animationend', (e) => { if (e.target === next) next.classList.remove('page-enter', 'is-forward', 'is-back'); }, { once: true });
     outlet.scrollTop = 0;
     requestAnimationFrame(() => { if (mine === token) outlet.scrollTop = 0; });  // after the first layout pass
@@ -47,7 +58,9 @@ export function createRouter({ routes, outlet, onChange }) {
     const mine = ++token;
     const { path, query } = parse();
     const route = routes.find((r) => r.path === path) ?? null;
-    const direction = previous === null || depth(route) === depth(previous) ? '' : depth(route) > depth(previous) ? 'is-forward' : 'is-back';
+    const axis = axisOf(previous, route, order);
+    const direction = axis === 'forward' || axis === 'back' ? `is-${axis}` : '';
+    outlet.dataset.axis = axis;
     previous = route;
     if (cleanup) {
       try { cleanup(); } catch (e) { console.error(e); }

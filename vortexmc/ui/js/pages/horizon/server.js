@@ -2,7 +2,10 @@
 import { api } from '../../api.js';
 import { store } from '../../store.js';
 import { h } from '../../components/dom.js';
-import { field, toggle } from '../../components/controls.js';
+import { field, numberStepper, toggle } from '../../components/controls.js';
+import { icon } from '../../components/icons.js';
+import { badge, button, iconButton } from '../../components/ui.js';
+import { emptyState } from '../../components/states.js';
 import { toast } from '../../components/toast.js';
 import { t as tr } from '../../i18n.js';
 
@@ -13,10 +16,11 @@ function setupForm(redraw) {
   let eula = false;
   let offline = false;
   const world = h('input', { class: 'input', type: 'text', value: 'world', maxlength: 48, 'aria-label': tr('horizon_server.world_name') });
-  const port = h('input', { class: 'input short', type: 'number', value: 25565, min: 1, max: 65535, 'aria-label': tr('horizon_server.port') });
+  let portValue = 25565;
+  const port = numberStepper({ name: 'server-port', label: tr('horizon_server.port'), min: 1, max: 65535, value: portValue, onChange: (v) => { portValue = v; } });
   const go = async () => {
     try {
-      await api.horizon_server_setup({ eula, world: world.value.trim(), port: Number(port.value), offline });
+      await api.horizon_server_setup({ eula, world: world.value.trim(), port: portValue, offline });
       redraw();
     } catch (e) { fail(e); }
   };
@@ -24,12 +28,12 @@ function setupForm(redraw) {
     field(tr('common.world'), world), field(tr('horizon_server.port'), port),
     field(tr('horizon_server.offline_mode'), toggle({ name: 'server-offline', label: tr('horizon_server.offline_mode'), checked: offline, onChange: (v) => { offline = v; } }), tr('horizon_server.lets_players_join_without_microsoft_sign')),
     field(tr('horizon_server.minecraft_eula'), toggle({ name: 'server-eula', label: tr('horizon_server.i_agree_to_the_minecraft_eula'), checked: eula, onChange: (v) => { eula = v; } }), tr('horizon_server.i_agree_to_the_minecraft_eula_2'))),
-  h('div', { class: 'row' }, h('button', { class: 'btn btn-primary', type: 'button', onclick: go }, tr('horizon_server.set_up_server')))];
+  h('div', { class: 'row' }, button({ label: tr('horizon_server.set_up_server'), variant: 'primary', onclick: go }))];
 }
 
 export function serverCard(status) {
-  const body = h('div', { class: 'stack' }, h('p', { class: 'dim' }, status.step === 'ready' ? '' : tr('horizon_server.prepare_horizon_s_resources_first')));
-  const el = h('section', { class: 'card' }, h('h2', { class: 'section-title' }, tr('horizon_server.dedicated_server')), body);
+  const body = h('div', { class: 'stack' }, status.step === 'ready' ? null : emptyState({ flat: true, iconName: 'server', title: tr('horizon_server.dedicated_server'), body: tr('horizon_server.prepare_horizon_s_resources_first') }));
+  const el = h('section', { class: 'card stack srv-host' }, body);
   let timer = null;
   const log = h('pre', { class: 'log' });
   const pollLogs = async () => {
@@ -50,13 +54,12 @@ export function serverCard(status) {
         try { await api.horizon_server_command(e.target.value); e.target.value = ''; pollLogs(); } catch (err) { fail(err); }
       } });
     body.replaceChildren(
-      h('div', { class: 'row between' },
-        h('span', { class: `badge${up ? ' badge-ok' : ''}` }, up ? (s.tps != null ? tr('horizon.running_tps', { tps: s.tps }) : tr('common.running')) : s.phase),
-        h('div', { class: 'row' },
-          h('button', { class: 'btn', type: 'button', onclick: run(() => api.horizon_server_start()) }, tr('horizon_server.start')),
-          h('button', { class: 'btn', type: 'button', onclick: run(() => api.horizon_server_stop()) }, tr('common.stop')),
-          h('button', { class: 'btn btn-ghost', type: 'button', onclick: draw }, tr('horizon_server.refresh')))),
-      log, input);
+      h('div', { class: 'row between srv-host-head' },
+        badge(up ? (s.tps != null ? tr('horizon.running_tps', { tps: s.tps }) : tr('common.running')) : s.phase, up ? 'ok' : '', { live: up, dot: true }),
+        h('div', { class: 'row tight' },
+          up ? button({ label: tr('common.stop'), icon: 'square', onclick: run(() => api.horizon_server_stop()) }) : button({ label: tr('horizon_server.start'), icon: 'play', variant: 'primary', onclick: run(() => api.horizon_server_start()) }),
+          iconButton({ icon: 'refresh-cw', label: tr('horizon_server.refresh'), tip: true, onclick: draw }))),
+      log, h('div', { class: 'srv-cmd' }, icon('terminal'), input));
     pollLogs();
     if (up) timer = setInterval(pollLogs, POLL_MS);
   };

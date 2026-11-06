@@ -1,66 +1,67 @@
-// Gallery > Controls: buttons, fields, selection controls, tabs, chips, tooltips.
+// Gallery > Controls: buttons in every state, then fields and choices (fields.js, choices.js).
 import { h } from '../../components/dom.js';
-import { button, iconButton, chip, tooltip } from '../../components/ui.js';
-import { checkbox, formField, radioGroup, segmented, select, slider, tabs, toggle } from '../../components/controls.js';
-import { block } from './foundations.js';
+import { button, iconButton, setButtonState, splitButton, toggleButton, tooltip } from '../../components/ui.js';
+import { toast } from '../../components/toast.js';
+import { block, caption, force, states } from './kit.js';
+import fields from './fields.js';
+import choices from './choices.js';
 import { t } from '../../i18n.js';
 
-const noop = () => {};
-const label = (text) => h('div', { class: 't-eyebrow' }, text);
+const VARIANTS = () => [['primary', t('gx.primary')], ['secondary', t('gx.secondary')], ['ghost', t('gx.ghost')], ['danger', t('gx.danger')], ['danger-quiet', t('gx.danger_quiet')]];
 
-function buttons() {
-  const variants = ['primary', 'secondary', 'ghost', 'danger'];
-  const row = (props) => h('div', { class: 'row' }, variants.map((v) => button({ label: v, variant: v, ...props })));
-  return block(t('design_controls.buttons'), t('design_controls.hover_press_and_focus_them_to'),
-    label(t('common.default')), row({}), label(t('design_controls.with_icon')), row({ icon: 'download' }),
-    label(t('design_controls.disabled')), row({ disabled: true }), label(t('design_controls.loading')), row({ busy: true }),
-    label(t('design_controls.sizes')), h('div', { class: 'row' }, ['sm', 'md', 'lg'].map((s) => button({ label: t('design_controls.size_s', { s }), size: s, variant: 'primary' }))),
-    label(t('design_controls.icon_only_with_tooltip')), h('div', { class: 'row' },
-      iconButton({ icon: 'settings', label: t('common.settings'), tip: true }), iconButton({ icon: 'copy', label: t('design_controls.copy'), variant: 'secondary', tip: true }),
-      iconButton({ icon: 'trash-2', label: t('common.delete'), variant: 'danger', tip: true })),
-    label(t('design_controls.group')), h('div', { class: 'btn-group' }, button({ label: t('design_controls.day') }), button({ label: t('design_controls.week') }), button({ label: t('design_controls.month') })));
+function stateCells(variant, label) {
+  const b = (extra = {}) => button({ label, variant, icon: variant === 'danger' || variant === 'danger-quiet' ? 'trash-2' : 'download', ...extra });
+  const progress = b(); setButtonState(progress, { progress: 0.62 });
+  const done = b(); setButtonState(done, 'success');
+  clearTimeout(done._vxStateTimer);
+  return states([
+    [t('gx.state_default'), b()], [t('gx.state_hover'), force(b(), 'is-hover')], [t('gx.state_focus'), force(b(), 'is-focus')],
+    [t('gx.state_pressed'), force(b(), 'is-active')], [t('gx.state_disabled'), b({ disabled: true })], [t('gx.state_busy'), b({ busy: true })],
+    [t('gx.state_progress'), progress], [t('gx.state_success'), done],
+  ]);
 }
 
-function inputs() {
-  const state = (text, control) => h('div', { class: 'field' }, h('label', {}, text), control);
-  return block(t('design_controls.text_fields'), t('design_controls.edges_are_3_1_errors_say'),
-    h('div', { class: 'gx-form' },
-      state(t('common.default'), h('input', { class: 'input', 'aria-label': t('design_controls.example_field'), placeholder: t('common.instance_name') })),
-      state(t('design_controls.with_value'), h('input', { class: 'input', 'aria-label': t('design_controls.example_field'), value: t('design_controls.example_value') })),
-      state(t('design_controls.read_only'), h('input', { class: 'input', 'aria-label': t('design_controls.example_field'), value: t('design_controls.cannot_change'), readonly: true })),
-      state(t('design_controls.disabled'), h('input', { class: 'input', 'aria-label': t('design_controls.example_field'), value: t('design_controls.disabled'), disabled: true })),
-      formField({ label: t('design_controls.error'), id: 'gx-err', control: h('input', { class: 'input', value: 'a/b' }), error: t('design_controls.names_cannot_contain_slashes') }),
-      formField({ label: t('design_controls.with_hint'), id: 'gx-hint', control: h('input', { class: 'input', placeholder: '4096' }), hint: t('design_controls.in_megabytes') }),
-      state(t('design_controls.select'), select({ name: 'gx-select', label: t('design_controls.select'), value: 'b', options: [['a', t('common.fabric')], ['b', t('design_controls.quilt')], ['c', t('design_controls.neoforge')]], onChange: noop })),
-      state(t('design_controls.textarea'), h('textarea', { class: 'textarea', placeholder: t('design_controls.jvm_arguments') }))));
+function matrix() {
+  return block(t('gx.buttons'), t('gx.buttons_note'),
+    ...VARIANTS().flatMap(([v, name]) => [caption(name), stateCells(v, v === 'danger' || v === 'danger-quiet' ? t('gx.delete_world') : t('gx.install'))]));
 }
 
-function selection() {
-  return block(t('design_controls.selection'),
-    h('div', { class: 'gx-form' },
-      h('div', { class: 'stack' }, label(t('design_controls.checkbox')),
-        checkbox({ name: 'gx-c1', label: t('design_controls.checked'), checked: true, onChange: noop }), checkbox({ name: 'gx-c2', label: t('design_controls.unchecked'), checked: false, onChange: noop }),
-        checkbox({ name: 'gx-c3', label: t('design_controls.disabled'), checked: true, disabled: true, onChange: noop })),
-      h('div', { class: 'stack' }, label(t('design_controls.radio')),
-        radioGroup({ name: 'gx-r', label: t('design_controls.radio_group'), value: 'a', options: [['a', t('design_controls.release')], ['b', t('design_controls.snapshot')], ['c', t('design_controls.old_versions')]], onChange: noop })),
-      h('div', { class: 'stack' }, label(t('common.switch')),
-        toggle({ name: 'gx-t1', label: t('design_controls.on'), checked: true, onChange: noop }), toggle({ name: 'gx-t2', label: t('common.off'), checked: false, onChange: noop }),
-        toggle({ name: 'gx-t3', label: t('design_controls.disabled'), checked: true, disabled: true, onChange: noop })),
-      h('div', { class: 'stack' }, label(t('design_controls.slider')), slider({ name: 'gx-s', label: t('design_controls.slider'), min: 0, max: 100, value: 40, onCommit: noop })),
-      h('div', { class: 'stack' }, label(t('design_controls.segmented')),
-        segmented({ name: 'gx-seg', label: t('design_controls.segmented'), value: 'b', options: [['a', t('design_controls.sidebar')], ['b', t('design_controls.top_tabs')]], onChange: noop }))));
+// A real flow: press it and it goes busy, fills, then lands on a check. Second press fails with a nudge.
+function liveButtons() {
+  let round = 0;
+  const run = (btn) => async () => {
+    round += 1;
+    setButtonState(btn, 'busy');
+    await new Promise((r) => setTimeout(r, 500));
+    for (const p of [0.2, 0.45, 0.7, 1]) { setButtonState(btn, { progress: p }); await new Promise((r) => setTimeout(r, 260)); }
+    if (round % 2) { setButtonState(btn, 'success'); toast.success(t('gx.sodium_installed')); }
+    else { setButtonState(btn, 'idle'); setButtonState(btn, 'error'); toast.error(t('gx.download_failed')); }
+  };
+  const install = button({ label: t('gx.install_sodium'), icon: 'download', variant: 'primary' });
+  install.addEventListener('click', run(install));
+  const split = splitButton({ label: t('common.play'), icon: 'play', onclick: () => toast.info(t('gx.launching')), moreLabel: t('gx.launch_options'), items: [
+    { group: t('gx.instance') },
+    { label: t('gx.fabulous_survival'), meta: t('gx.fabric_1_21'), radio: true, checked: true },
+    { label: t('gx.creative_flat'), meta: t('gx.vanilla_1_21'), radio: true, checked: false },
+    { separator: true },
+    { label: t('gx.quick_play_world'), icon: 'globe', items: [{ label: t('gx.world_meadow') }, { label: t('gx.world_skyblock') }] },
+    { label: t('gx.open_folder'), icon: 'folder-open', hint: 'Ctrl+O' },
+  ] });
+  return block(t('gx.buttons_in_use'), t('gx.buttons_in_use_note'),
+    h('div', { class: 'row' }, install, split),
+    caption(t('gx.sizes')),
+    h('div', { class: 'row' }, ['sm', 'md', 'lg'].map((s) => button({ label: t('gx.size_name', { s }), size: s, variant: s === 'lg' ? 'primary' : 'secondary' }))),
+    caption(t('gx.icon_buttons')),
+    h('div', { class: 'row' },
+      iconButton({ icon: 'settings', label: t('common.settings'), tip: true }), iconButton({ icon: 'copy', label: t('gx.copy_path'), variant: 'secondary', tip: true }),
+      iconButton({ icon: 'folder-open', label: t('gx.open_folder'), variant: 'secondary', tip: true }), iconButton({ icon: 'trash-2', label: t('common.delete'), variant: 'danger', tip: true }),
+      iconButton({ icon: 'refresh-cw', label: t('gx.check_updates'), size: 'sm', tip: true })),
+    caption(t('gx.toggle_buttons')),
+    h('div', { class: 'row' },
+      toggleButton({ label: t('gx.show_snapshots'), icon: 'eye', pressed: true }), toggleButton({ label: t('gx.only_installed'), icon: 'check' }),
+      tooltip(toggleButton({ label: t('gx.pin'), icon: 'lock', iconOnly: true }), t('gx.pin'))),
+    caption(t('gx.group')),
+    h('div', { class: 'btn-group', role: 'group', 'aria-label': t('gx.group') }, button({ label: t('gx.day') }), button({ label: t('gx.week') }), button({ label: t('gx.month') })));
 }
 
-function navigation() {
-  const panel = h('p', { class: 'dim', id: 'gx-tabs-panel' }, t('design_controls.overview'));
-  const shown = { overview: t('design_controls.overview'), mods: t('common.mods'), worlds: t('design_controls.worlds') };
-  return block(t('design_controls.tabs_and_chips'),
-    tabs({ name: 'gx-tabs', panel, label: t('design_controls.example_tabs'), value: 'overview', items: [['overview', t('design_controls.overview')], ['mods', t('common.mods')], ['worlds', t('design_controls.worlds')], ['logs', t('design_controls.logs'), true]], onChange: (id) => { panel.textContent = shown[id]; } }),
-    panel,
-    h('div', { class: 'row' }, chip({ label: t('common.fabric'), pressed: true, onclick: (e) => e.currentTarget.setAttribute('aria-pressed', String(e.currentTarget.getAttribute('aria-pressed') !== 'true')) }),
-      chip({ label: t('design_controls.quilt'), onclick: (e) => e.currentTarget.setAttribute('aria-pressed', String(e.currentTarget.getAttribute('aria-pressed') !== 'true')) }),
-      h('span', { class: 'tip' }, h('span', { class: 'dim' }, t('design_controls.hover_for_a_tip')), h('span', { class: 'tip-text', role: 'tooltip' }, t('design_controls.tooltips_appear_on_hover_and_focus')))),
-    tooltip(button({ label: t('design_controls.hover_or_focus_me') }), t('design_controls.tooltip_text')));
-}
-
-export default () => [buttons(), inputs(), selection(), navigation()];
+export default () => [matrix(), liveButtons(), ...fields(), ...choices()];

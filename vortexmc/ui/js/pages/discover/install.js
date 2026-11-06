@@ -1,14 +1,16 @@
 // Install flow: plan (dependencies, problems) -> confirm if needed -> background install -> result.
 import { api } from '../../api.js';
 import { h } from '../../components/dom.js';
-import { selectBox } from '../../components/controls.js';
+import { select } from '../../components/controls.js';
+import { banner } from '../../components/ui.js';
+import { projectIcon } from '../../components/contentcard.js';
 import { openDialog } from '../../components/dialog.js';
 import { toast } from '../../components/toast.js';
 import { openPage } from '../../components/external.js';
 import { waitTask } from '../../components/waittask.js';
 import { t } from '../../i18n.js';
 
-// A modal that resolves true (confirm), false (cancel); `confirm: null` shows a single Close button.
+// One-click stays one click: a dialog appears only when there is something to decide. It resolves true (confirm) or false (cancel); `confirm: null` shows a single Close button.
 function ask({ title, body, confirm, danger = false, extra = [] }) {
   return new Promise((resolve) => {
     let answer = false;
@@ -21,12 +23,14 @@ function ask({ title, body, confirm, danger = false, extra = [] }) {
   });
 }
 
-const problemList = (problems) => h('ul', { class: 'problem-list' }, problems.map((p) => h('li', { class: p.level === 'blocking' ? 'badge-bad' : 'badge-warn' }, p.message)));
+const problemList = (problems) => h('div', { class: 'stack' }, problems.map((p) => banner({ kind: p.level === 'blocking' ? 'danger' : 'warning', body: p.message })));
 
 function itemList(items) {
-  const todo = items.filter((i) => i.action !== 'skip');
-  return h('ul', { class: 'problem-list' }, todo.map((i) => h('li', {}, `${i.title} ${i.version}`, i.role === 'dependency' ? h('span', { class: 'dim' }, ' ', t('discover_install.required_by_it')) : null,
-    i.action === 'replace' ? h('span', { class: 'dim' }, ' ', t('discover_install.replaces_the_installed_version')) : null)));
+  return h('ul', { class: 'list plan-list', 'aria-label': t('discover_install.what_will_be_added') }, items.filter((i) => i.action !== 'skip').map((i) => h('li', { class: 'list-row' },
+    projectIcon({ source: i.source, id: i.project_id, title: i.title }, 'plan-icon'),
+    h('div', { class: 'list-main' }, h('span', {}, i.title), h('span', { class: 'dim mod-sub' }, i.version)),
+    i.role === 'dependency' ? h('span', { class: 'dim' }, t('discover_install.required_by_it')) : null,
+    i.action === 'replace' ? h('span', { class: 'dim' }, t('discover_install.replaces_the_installed_version')) : null)));
 }
 
 export async function pickWorld(instance) {
@@ -35,13 +39,14 @@ export async function pickWorld(instance) {
     await ask({ title: t('discover_install.no_worlds_yet'), body: h('p', { class: 'dim' }, t('discover_install.data_packs_belong_to_a_world')) });
     return null;
   }
-  const sel = h('select', { class: 'select', 'aria-label': t('common.world') }, worlds.map((w) => h('option', { value: w }, w)));
-  const yes = await ask({ title: t('discover_install.which_world'), body: h('div', { class: 'stack' }, h('p', { class: 'dim' }, t('discover_install.the_data_pack_is_added_to')), selectBox(sel)), confirm: t('common.continue') });
-  return yes ? sel.value : null;
+  let world = worlds[0];
+  const picker = select({ name: 'pick-world', label: t('common.world'), value: world, options: worlds.map((w) => [w, w]), onChange: (v) => { world = v; } });
+  const yes = await ask({ title: t('discover_install.which_world'), body: h('div', { class: 'stack' }, h('p', { class: 'dim' }, t('discover_install.the_data_pack_is_added_to')), picker), confirm: t('common.continue') });
+  return yes ? world : null;
 }
 
 // Returns true when something was installed.
-export async function installFlow({ instance, hit, versionId = '' }) {
+export async function installFlow({ instance, hit, versionId = '', onTask }) {
   try {
     let world = '';
     if (hit.kind === 'datapack') {
@@ -64,9 +69,10 @@ export async function installFlow({ instance, hit, versionId = '' }) {
       if (!yes) return false;
     }
     const task = await api.install_content(...args, versionId, world, warned);
-    toast.info(todo.length > 1 ? t('discover.adding_with_deps', { title: hit.title, count: todo.length - 1 }) : t('discover_install.adding_title', { title: hit.title }));
+    onTask?.(task.id);
+    if (todo.length > 1) toast.info(t('discover.adding_with_deps', { title: hit.title, count: todo.length - 1 }));
     const { state, error } = await waitTask(task.id);
-    if (state === 'done') { toast.success(`${hit.title} installed`); return true; }
+    if (state === 'done') { toast.success(t('discover_install.title_installed', { title: hit.title })); return true; }
     if (state === 'error') toast.error(error || t('discover_install.the_install_failed'));
     return false;
   } catch (e) {

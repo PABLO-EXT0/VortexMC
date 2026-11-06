@@ -8,7 +8,7 @@ import { t } from '../../i18n.js';
 const forget = (handle) => api.discard_modpack(handle).catch(() => { /* already gone */ });
 
 // Review a downloaded/picked archive, then install it. Returns true when an instance was created.
-export async function reviewAndInstall(handle, kind = 'modpack') {
+export async function reviewAndInstall(handle, kind = 'modpack', onTask) {
   const inst = kind === 'instance';
   let review;
   try {
@@ -23,6 +23,7 @@ export async function reviewAndInstall(handle, kind = 'modpack') {
   try {
     const { instance, task } = await (inst ? api.install_instance_import(handle, options) : api.install_modpack(handle, options));
     toast.info(t('modpacks_flow.installing_name', { name: instance.name }));
+    onTask?.(task.id);
     const { state, error } = await waitTask(task.id);
     if (state === 'done') {
       toast.success(t('modpacks_flow.name_is_ready', { name: instance.name }));
@@ -53,7 +54,7 @@ export async function importFromFile() {
 }
 
 // versionId '' picks the newest release that can be downloaded from here.
-export async function installFromSite(hit, versionId = '') {
+export async function installFromSite(hit, versionId = '', onTask) {
   try {
     let id = versionId;
     if (!id) {
@@ -64,13 +65,14 @@ export async function installFromSite(hit, versionId = '') {
     }
     const { handle, task } = await api.fetch_modpack(hit.source, hit.id, id);
     toast.info(t('modpacks_flow.downloading_title', { title: hit.title }));
+    onTask?.(task.id);
     const { state, error } = await waitTask(task.id);
     if (state !== 'done') {
       await forget(handle);
       if (state === 'error') toast.error(error || t('modpacks_flow.the_modpack_could_not_be_downloaded'));
       return false;
     }
-    return await reviewAndInstall(handle);
+    return await reviewAndInstall(handle, 'modpack', onTask);
   } catch (e) {
     toast.error(e.message);
     return false;

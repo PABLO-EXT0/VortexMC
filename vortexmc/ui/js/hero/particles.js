@@ -1,10 +1,13 @@
-// Ambient particles on a small 2D canvas: embers (forge, neoforge, Horizon), dust (fabric, quilt), snow (vanilla).
+// Ambient particles on a small 2D canvas: embers (forge, neoforge, Horizon), dust (fabric, quilt), snow (vanilla), fireflies
+// (the painted scene after dark).
 // Blocky squares to match the world. Capped at 30 fps, stops while nobody looks, colours read from css tokens.
 import { h } from '../components/dom.js';
+import { budget } from '../alive/budget.js';
 
 export const KINDS = {
-  embers: { base: 26, size: [1, 3], speed: [-46, -18], drift: 14, color: '--warning', alpha: [0.45, 0.95], sway: 0.9 },
+  embers: { base: 26, size: [1, 3], speed: [-46, -18], drift: 14, color: '--status-warning', alpha: [0.45, 0.95], sway: 0.9 },
   dust: { base: 22, size: [1, 2], speed: [-6, 6], drift: 10, color: '--scene-ink', alpha: [0.15, 0.4], sway: 0.5 },
+  fireflies: { base: 16, size: [2, 3], speed: [-5, 5], drift: 18, color: '--pano-firefly', alpha: [0.4, 0.95], sway: 1.3 },
   snow: { base: 34, size: [1, 3], speed: [14, 34], drift: 12, color: '--scene-ink', alpha: [0.3, 0.8], sway: 0.7 },
 };
 const FRAME_MS = 1000 / 30;
@@ -18,6 +21,7 @@ export function createParticles({ scene, kind }) {
   const g = canvas.getContext('2d');
   let w = 0; let hh = 0; let items = [];
   let raf = 0; let active = false; let last = 0; let color = '#fff';
+  const owner = {};   // this scene's claim on the shared particle budget (alive/budget.js); the hero is served first
   const rnd = (a, b) => a + Math.random() * (b - a);
 
   const spawn = (initial) => ({
@@ -28,7 +32,7 @@ export function createParticles({ scene, kind }) {
     const r = scene.getBoundingClientRect();
     w = Math.max(40, Math.round(r.width / SCALE)); hh = Math.max(40, Math.round(r.height / SCALE));
     canvas.width = w; canvas.height = hh;
-    const n = particleCount(kind in KINDS ? kind : 'dust', r.width, r.height);
+    const n = budget.claim(owner, particleCount(kind in KINDS ? kind : 'dust', r.width, r.height), { priority: 1 });
     items = Array.from({ length: n }, () => spawn(true));
     color = getComputedStyle(scene).getPropertyValue(cfg.color).trim() || color;
   }
@@ -61,6 +65,6 @@ export function createParticles({ scene, kind }) {
       if (on && !raf) { last = performance.now(); raf = requestAnimationFrame(frame); }
       if (!on && raf) { cancelAnimationFrame(raf); raf = 0; }
     },
-    dispose() { active = false; cancelAnimationFrame(raf); ro?.disconnect(); },
+    dispose() { active = false; cancelAnimationFrame(raf); ro?.disconnect(); budget.release(owner); },
   };
 }

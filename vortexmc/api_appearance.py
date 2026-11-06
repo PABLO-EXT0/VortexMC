@@ -22,7 +22,30 @@ class AppearanceApi:
     def import_theme(self, text):
         if not isinstance(text, str):
             raise ValidationError("Theme file must be text")
-        return self._ctx.config.update({"ui": svc.parse_theme(text)})
+        patch = svc.parse_theme(text)
+        ui = self._ctx.config.get()["ui"]
+        themes, theme_id = svc.add_record(ui["themes"], {"name": svc.theme_name(text), "values": patch}, "theme")
+        return self._ctx.config.update({"ui": {**patch, "themes": themes, "theme_id": theme_id, "preset_id": ""}})
+
+    @bridge
+    def export_preset(self, preset_id):
+        """Saved presets only; built-in ones are UI data and are duplicated first."""
+        preset_id = require_str(preset_id, "preset_id", max_len=40)
+        ui = self._ctx.config.get()["ui"]
+        record = next((r for r in ui["presets"] if r["id"] == preset_id), None)
+        if record is None:
+            raise ValidationError("That preset no longer exists")
+        path = svc.export_preset(self._ctx.paths.themes_dir, record)
+        return {"path": str(path), "name": path.name}
+
+    @bridge
+    def import_preset(self, text):
+        """Adds the preset to the list and leaves the current look alone."""
+        if not isinstance(text, str):
+            raise ValidationError("Preset file must be text")
+        ui = self._ctx.config.get()["ui"]
+        presets, _ = svc.add_record(ui["presets"], svc.parse_preset(text), "preset")
+        return self._ctx.config.update({"ui": {"presets": presets}})
 
     @bridge
     def set_background(self, data):
@@ -32,21 +55,23 @@ class AppearanceApi:
         try:
             config = ctx.config.update({"ui": {"bg_image": name}})
         except Exception:
-            svc.remove_backgrounds(ctx.paths.backgrounds_dir, keep=ctx.config.get()["ui"]["bg_image"])
+            svc.remove_backgrounds(ctx.paths.backgrounds_dir, keep=svc.backgrounds_in_use(ctx.config.get()["ui"]))
             raise
-        svc.remove_backgrounds(ctx.paths.backgrounds_dir, keep=name)
+        svc.remove_backgrounds(ctx.paths.backgrounds_dir, keep=svc.backgrounds_in_use(config["ui"]))
         return config
 
     @bridge
     def clear_background(self):
         config = self._ctx.config.update({"ui": {"bg_image": ""}})
-        svc.remove_backgrounds(self._ctx.paths.backgrounds_dir)
+        svc.remove_backgrounds(self._ctx.paths.backgrounds_dir, keep=svc.backgrounds_in_use(config["ui"]))
         return config
 
     @bridge
     def reset_appearance(self):
-        """Back to defaults. Language is not an appearance setting, so it stays."""
-        defaults = {k: v for k, v in DEFAULTS["ui"].items() if k != "language"}
+        """Back to defaults. Language is not an appearance setting, and saved themes, presets and bindings are the
+        player's own work, so they stay."""
+        keep = ("language", "themes", "presets", "instance_presets")
+        defaults = {k: v for k, v in DEFAULTS["ui"].items() if k not in keep}
         config = self._ctx.config.update({"ui": defaults})
-        svc.remove_backgrounds(self._ctx.paths.backgrounds_dir)
+        svc.remove_backgrounds(self._ctx.paths.backgrounds_dir, keep=svc.backgrounds_in_use(config["ui"]))
         return config

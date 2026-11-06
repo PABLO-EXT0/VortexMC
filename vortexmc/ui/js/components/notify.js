@@ -7,35 +7,27 @@ import { icon } from './icons.js';
 import { emptyState } from './states.js';
 import { notifyRow } from './notify_item.js';
 import { toast } from './toast.js';
-import { flip } from '../motion.js';
-import { dismissable } from './popover.js';
+import { flip, pulse } from '../motion.js';
+import { panelButton } from './menu.js';
 import { t } from '../i18n.js';
 
 const badgeText = (n) => (n > 9 ? '9+' : String(n));
 
 export function initNotifications(host) {
-  let open = false;
   let failed = null;          // the error from the last load, while there is nothing to show
   let loaded = false;
+  let lastUnread = 0;
   const count = h('span', { class: 'bell-count', hidden: true, 'aria-hidden': 'true' });
-  const button = h('button', { class: 'btn btn-ghost btn-icon bell', type: 'button', 'aria-haspopup': 'dialog', 'aria-expanded': 'false', onclick: () => setOpen(!open) }, icon('bell'), count);
+  const button = h('button', { class: 'btn btn-ghost btn-icon bell', type: 'button' }, icon('bell'), count);
   const markAll = h('button', { class: 'btn btn-sm btn-ghost', type: 'button', onclick: () => change(api.mark_all_notifications_read()) }, icon('check-check'), t('notify.mark_all_read'));
   const clear = h('button', { class: 'btn btn-sm btn-ghost', type: 'button', onclick: () => change(api.clear_notifications()) }, t('notify.clear_all'));
   const list = h('ul', { class: 'notify-list' });
   const body = h('div', { class: 'notify-body-wrap' });
-  const pop = h('div', { class: 'popover popover-panel notify-pop', role: 'dialog', 'aria-label': t('notify.notifications'), tabindex: '-1', hidden: true },
+  const pop = h('div', { class: 'popover-panel notify-pop' },
     h('div', { class: 'row between' }, h('h2', { class: 'section-title' }, t('notify.notifications')), h('div', { class: 'row tight' }, markAll, clear)), body);
 
   const change = (promise) => promise.then((view) => store.set({ notifications: view }), (e) => toast.error(e.message));
   const read = (n) => (n.read ? Promise.resolve() : change(api.mark_notification_read(n.id)));
-
-  function setOpen(next) {
-    open = next;
-    pop.hidden = !open;
-    button.setAttribute('aria-expanded', String(open));
-    if (open && !loaded) load();
-    if (open) pop.focus();
-  }
 
   async function load() {
     try { store.set({ notifications: await api.list_notifications() }); failed = null; loaded = true; } catch (e) { failed = e; draw(); }
@@ -44,6 +36,8 @@ export function initNotifications(host) {
   function draw() {
     const { items, unread } = store.get().notifications;
     count.hidden = unread === 0;
+    if (unread > lastUnread) pulse(count, 'bell-pop');
+    lastUnread = unread;
     count.textContent = badgeText(unread);
     button.setAttribute('aria-label', unread ? t('notify.notifications_unread_unread', { unread }) : t('notify.notifications'));
     markAll.disabled = unread === 0;
@@ -58,15 +52,18 @@ export function initNotifications(host) {
         body: t('notify.finished_downloads_new_versions_crashes_and') }));
       return;
     }
-    const rows = items.map((n) => notifyRow(n, { onOpen: (x) => { read(x); }, onDismiss: (x) => change(api.dismiss_notification(x.id)) }));
+    const row = (n) => notifyRow(n, { onOpen: (x) => { read(x); }, onDismiss: (x) => change(api.dismiss_notification(x.id)) });
+    const label = (text) => h('li', { class: 'notify-group', 'aria-hidden': 'true' }, text);
+    const fresh = items.filter((n) => !n.read); const older = items.filter((n) => n.read);
+    const rows = [...(fresh.length && older.length ? [label(t('notify.new'))] : []), ...fresh.map(row), ...(fresh.length && older.length ? [label(t('notify.earlier'))] : []), ...older.map(row)];
     if (list.parentNode !== body) body.replaceChildren(list);
     flip(list, () => list.replaceChildren(...rows));
   }
 
-  dismissable(host, { isOpen: () => open, close: () => setOpen(false), trigger: button });
+  panelButton(button, pop, { label: t('notify.notifications'), onOpen: () => { if (!loaded) load(); } });
   on('notifications', (view) => store.set({ notifications: view }));
   store.select((s) => s.notifications, draw);
-  host.append(button, pop);
+  host.append(button);
   draw();
   load();
 }

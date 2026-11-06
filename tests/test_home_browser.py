@@ -43,13 +43,13 @@ def open_page(browser, base, query, width):
 def test_home_empty_and_seeded_do_not_overflow(browser, base, width):
     page, problems = open_page(browser, base, "", width)
     assert page.evaluate("document.getElementById('view').scrollWidth <= document.getElementById('view').clientWidth")
-    assert page.locator(".empty").count() >= 1                       # the designed empty state, not a blank page
+    page.wait_for_selector(".scene, #view .empty-icon", state="attached")   # the designed empty state, not a blank page
     page.close()
     page, more = open_page(browser, base, "notifications=seed", width)
     assert page.inner_text("#notify .bell-count").strip() != ""
     page.click("#notify .bell")
     page.wait_for_timeout(300)
-    box = page.evaluate("(()=>{const r=document.querySelector('#notify .popover, #notify [role=dialog], #notify .notify-panel').getBoundingClientRect();return [r.left,r.right,innerWidth]})()")
+    box = page.evaluate("(()=>{const r=document.querySelector('.notify-pop').getBoundingClientRect();return [r.left,r.right,innerWidth]})()")
     assert box[0] >= 0 and box[1] <= box[2]                          # the panel stays inside the window
     page.keyboard.press("Escape")
     page.close()

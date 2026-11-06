@@ -1,0 +1,37 @@
+/* P10: world transfer (Worlds tab toolbar, drop shelf, Transfer sheet) and Trash > Worlds. Layout only: every color,
+   edge and timing is an existing token, and every piece is an existing component (list-row, chip, badge, banner,
+   segmented, checkbox, progress). Rows stay solid inside the glass dialog: no glass inside glass. */
+.world-row .xfer-check { flex: none; }
+.xfer-check .check-text { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap; }
+.world-row[draggable="true"] { cursor: grab; }
+.world-row.is-dragging { opacity: 0.55; }
+.xfer-marks { display: flex; flex-wrap: wrap; gap: var(--space-1); align-items: center; }
+
+/* Selection toolbar: a quiet strip above the list, not a second header. */
+.xfer-bar { justify-content: space-between; padding: var(--space-2) var(--space-3); border: 1px solid var(--border); border-radius: var(--radius-sm); background: var(--surface-2); }
+.xfer-bar-count { font-weight: var(--fw-medium); }
+.xfer-bar-host:empty { display: none; }
+
+/* Drop shelf: shown only while a world is dragged. The chips reuse the drop-target edge every reorderable list uses. */
+.xfer-shelf { display: flex; flex-direction: column; gap: var(--space-2); padding: var(--space-3); border: 1px dashed var(--border-strong); border-radius: var(--radius-sm); }
+.xfer-shelf[hidden] { display: none; }
+.xfer-shelf-list { display: flex; flex-wrap: wrap; gap: var(--space-2); }
+.chip.xfer-drop { min-height: var(--control-h-sm); padding: 0 var(--space-3); border-color: var(--border-strong); font-size: var(--fs-sm); gap: var(--space-1); }
+.chip.xfer-drop.drop-target, .xfer-target.drop-target { box-shadow: inset 0 0 0 1px var(--accent-text); }
+
+/* Transfer sheet */
+.xfer { min-width: 0; }
+.xfer-section { gap: var(--space-2); }
+.xfer-title { margin: 0; font-size: var(--fs-md); }
+.xfer-list { border: 1px solid var(--border); border-radius: var(--radius-sm); background: var(--surface-solid); max-height: calc(var(--space-7) * 5); overflow-y: auto; }
+.xfer-list .list-row { padding-inline: var(--space-3); }
+.xfer-list .world-row .list-main { flex: 1 1 calc(var(--space-7) * 5); }   /* marks wrap under the name before the name squeezes */
+.xfer-target .list-main { flex: 1 1 calc(var(--space-7) * 3); }
+.xfer-target .check { flex: none; }
+.xfer-result { margin: 0; padding-inline-start: var(--space-5); display: grid; gap: var(--space-1); }
+.xfer-status:empty { display: none; }
+
+/* Trash > Worlds */
+.world-trash-row { flex-wrap: wrap; }
+.world-trash-row .list-main { flex: 1 1 calc(var(--space-7) * 4); }
+.world-trash-row .badge .num { font-variant-numeric: tabular-nums; }

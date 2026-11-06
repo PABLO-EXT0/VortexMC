@@ -1,6 +1,6 @@
 // Reads the motion tokens (css/motion.css) so scripted animation uses the same durations, easings and
 // reduced-motion setting as CSS. A hidden probe element resolves the variables; nothing is duplicated here.
-import { bezier, parseBezier, toMs } from './math.js';
+import { easeFrom, toMs } from './math.js';
 
 const FALLBACK_EASE = (p) => p;  // used only if a token cannot be read
 let probe = null;
@@ -23,10 +23,11 @@ export function tokens() {
   if (cache) return cache;
   const cs = getComputedStyle(ensureProbe());
   const d = cs.transitionDuration.split(',').map(toMs);
-  const css = cs.transitionTimingFunction.match(/cubic-bezier\([^)]*\)|[a-z-]+/g) ?? [];
+  // --ease-spring is a linear() curve where the engine supports it (motion.css), so both forms are read.
+  const css = cs.transitionTimingFunction.match(/(?:cubic-bezier|linear|steps)\([^)]*\)|[a-z-]+/g) ?? [];
   const names = ['standard', 'out', 'in', 'spring'];
   const ease = {}, fn = {};
-  names.forEach((n, i) => { ease[n] = css[i] ?? 'ease'; const b = parseBezier(css[i]); fn[n] = b ? bezier(b) : FALLBACK_EASE; });
+  names.forEach((n, i) => { ease[n] = css[i] ?? 'ease'; fn[n] = easeFrom(css[i]) ?? FALLBACK_EASE; });
   cache = { d1: d[0] ?? 0, d2: d[1] ?? 0, d3: d[2] ?? 0, d4: d[3] ?? 0, stagger: d[4] ?? 0, ease, fn, off: (d[2] ?? 0) === 0 };
   return cache;
 }

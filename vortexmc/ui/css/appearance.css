@@ -1,0 +1,54 @@
+/* Look switcher, preset list, theme editor. Tokens only. */
+
+/* A tiny window in a look's own colors (preset chip, menu, list). Colors are set from JS. */
+.look-thumb { position: relative; flex: none; display: block; width: 32px; height: 22px; border-radius: var(--radius-sm); overflow: hidden; }
+.look-thumb::after { content: ""; position: absolute; inset: 0; border-radius: inherit; box-shadow: inset 0 0 0 1px var(--border-strong); opacity: 0.5; }
+.look-thumb i { position: absolute; left: 0; top: 0; bottom: 0; width: 36%; }
+.look-thumb b { position: absolute; right: var(--space-1); bottom: var(--space-1); width: 12px; height: 6px; border-radius: var(--radius-pill); }
+
+.preset-chip { max-width: 188px; gap: var(--space-2); }
+.preset-chip-name { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.preset-menu { min-width: 264px; }
+/* Narrow windows keep the name for screen readers (same trick as .sr-only). */
+@media (max-width: 1100px) { .preset-chip-name { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); } }
+
+.preset-chip.is-changed .preset-chip-name::after { content: ""; display: inline-block; width: var(--space-2); height: var(--space-2); margin-left: var(--space-2); border-radius: 50%; background: var(--accent-text); vertical-align: 1px; }
+
+/* Preset list in Settings */
+.preset-list { margin: 0; padding: 0; list-style: none; }
+.preset-row { display: flex; align-items: center; gap: var(--space-2); }
+.preset-row.drop-target { box-shadow: inset 0 0 0 1px var(--accent-text); }
+.preset-row .list-main { display: flex; flex-direction: column; flex: 1; min-width: 0; }
+.preset-name { font-weight: var(--fw-medium); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.preset-note { font-size: var(--fs-xs); }
+.tint-controls { width: 100%; max-width: 420px; }
+
+/* Theme editor: a solid panel, because it floats over glass (never glass on glass). */
+.theme-editor {
+  position: fixed; z-index: var(--z-popover); top: var(--space-3); right: var(--space-3); bottom: var(--space-3);
+  width: var(--editor-w); max-width: calc(100vw - var(--space-5)); display: flex; flex-direction: column; color: var(--text-1);
+  background: var(--surface-solid); border: 1px solid var(--border); border-radius: var(--radius-lg); box-shadow: var(--shadow-4);
+  animation: slide-fwd var(--dur-3) var(--ease-out); outline: none;
+}
+/* The page steps aside, so the editor previews on the real UI instead of covering it. */
+@media (min-width: 1200px) { html[data-editor="on"] .main { margin-right: calc(var(--editor-w) + var(--space-3)); } }
+.te-head { display: flex; align-items: center; justify-content: space-between; padding: var(--space-3) var(--space-4) 0; }
+.te-name { padding: var(--space-2) var(--space-4) var(--space-3); border-bottom: 1px solid var(--border); }
+.te-name .input { width: 100%; }
+.te-body { flex: 1; min-height: 0; overflow-y: auto; padding: var(--space-3) var(--space-4); display: flex; flex-direction: column; gap: var(--space-4); }
+.te-group { display: flex; flex-direction: column; gap: var(--space-3); }
+.te-field { display: flex; flex-direction: column; gap: var(--space-1); min-width: 0; }
+.te-label { font-size: var(--fs-sm); color: var(--text-2); }
+.te-tight { gap: var(--space-2); }
+.te-field .segmented { align-self: flex-start; max-width: 100%; }
+.te-guard { display: flex; align-items: flex-start; gap: var(--space-2); padding: var(--space-2) var(--space-4); font-size: var(--fs-sm); color: var(--status-success); border-top: 1px solid var(--border); }
+.te-guard .icon { flex: none; }
+.te-guard.is-failing { color: var(--status-danger); background: var(--status-danger-soft); }
+.te-foot { padding: var(--space-3) var(--space-4); border-top: 1px solid var(--border); }
+
+/* Cursor sheen (glass_sheen.js): one soft light that follows the pointer over the surface under it. It moves by
+   transform only; the holder clips it to the surface, so the surface needs no overflow change. */
+.has-sheen { position: relative; }
+.glass-sheen { position: absolute; inset: 0; border-radius: inherit; overflow: hidden; pointer-events: none; opacity: 0; transition: opacity var(--dur-3) var(--ease-standard); }
+.glass-sheen.is-on { opacity: 1; }
+.glass-sheen i { position: absolute; left: 0; top: 0; width: var(--sheen-size); height: var(--sheen-size); margin: calc(var(--sheen-size) / -2) 0 0 calc(var(--sheen-size) / -2); background: radial-gradient(closest-side, var(--glass-highlight), transparent); opacity: 0.35; }

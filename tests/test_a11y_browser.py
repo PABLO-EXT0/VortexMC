@@ -155,10 +155,11 @@ def test_menus_open_with_focus_inside_and_close_on_escape(browser, base):
     page.keyboard.press("ArrowDown")
     assert page.evaluate("document.activeElement.closest('.account-menu') !== null")
     page.keyboard.press("Escape")
-    assert page.locator(".account-menu").is_hidden() and page.evaluate("document.activeElement.classList.contains('account-chip')")
+    page.wait_for_selector(".account-menu", state="detached")
+    assert page.evaluate("document.activeElement.classList.contains('account-chip')")
     page.locator("#task-pill button").first.click()
     page.keyboard.press("Escape")
-    assert page.locator(".task-pop").is_hidden()
+    page.wait_for_selector(".task-pop", state="detached")
     page.context.close()
 
 

@@ -30,6 +30,7 @@ KINDS = ("mod", "pack", "screenshot", "world", "instance", "file")
 RESTORE_BASES = ("instances",)           # where a trashed item may go back to (checked on restore, not just on put)
 MAX_EXTRA = 8_000                        # bytes of JSON a service may park with an item (e.g. a content.json entry)
 SIZE_STOP = 1 << 50
+RESERVED = {"worlds"}                    # trash/worlds belongs to the world trash (world_trash.py)
 
 
 class TrashConflict(VortexError):
@@ -179,7 +180,7 @@ class Trash:
     def _all(self) -> list[dict]:
         out = []
         try:
-            folders = [d for d in self.root.iterdir() if d.is_dir()]
+            folders = [d for d in self.root.iterdir() if d.is_dir() and d.name not in RESERVED]
         except OSError:
             return []
         for d in folders:
@@ -298,7 +299,7 @@ class Trash:
     def _sweep_orphans(self, keep: str) -> None:
         """Folders with no readable meta (a crash half-way through a move) hold nothing we can describe or restore."""
         try:
-            folders = [d for d in self.root.iterdir() if d.is_dir() and d.name != keep]
+            folders = [d for d in self.root.iterdir() if d.is_dir() and d.name != keep and d.name not in RESERVED]
         except OSError:
             return
         for d in folders:

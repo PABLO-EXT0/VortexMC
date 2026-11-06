@@ -1,0 +1,131 @@
+/* App shell: title bar, nav rail, top bar. Tokens only. A window has one light in it: the slit on the rail's edge marks
+   where you are, and everything else in the shell stays neutral. Layout never animates; see js/components/rail.js. */
+.app { display: flex; height: calc(100vh / var(--ui-scale)); position: relative; z-index: 1; }
+/* Background image: blurred layer, then a veil of the theme background on top. */
+html[data-bg="on"] body::before, html[data-bg="on"] body::after { content: ""; position: fixed; z-index: 0; pointer-events: none; }
+html[data-bg="on"] body::before { inset: calc(var(--bg-blur) * -2); background: var(--bg-image) center / cover no-repeat; filter: blur(var(--bg-blur)); }
+html[data-bg="on"] body::after { inset: 0; background: var(--bg); opacity: var(--bg-dim); }
+html[data-bg="on"] .sidebar, html[data-bg="on"] .card { background: color-mix(in srgb, var(--surface-1) 86%, transparent); }
+
+/* Nav rail */
+.sidebar {
+  position: relative; z-index: calc(var(--z-topbar) + 1); flex: none; width: var(--sidebar-w); overflow: hidden;
+  background: var(--surface-1); border-right: 1px solid var(--border);
+}
+.rail-inner { display: flex; flex-direction: column; gap: var(--space-4); height: 100%; padding: 0 var(--rail-pad) var(--space-3); }
+.brand { display: flex; align-items: center; gap: var(--space-3); flex: none; height: var(--topbar-h); padding-left: calc(var(--nav-icon-inset) - var(--space-1)); }
+.brand-name { font-family: var(--font-display); font-weight: var(--fw-semibold); font-size: var(--fs-lg); letter-spacing: -0.02em; white-space: nowrap; transition: opacity var(--dur-2) var(--ease-standard); }
+.brand-mark { flex: none; width: 28px; height: 28px; background: var(--accent); -webkit-mask: url("../assets/mark.svg") center / contain no-repeat; mask: url("../assets/mark.svg") center / contain no-repeat; }
+
+.nav { position: relative; isolation: isolate; display: flex; flex-direction: column; gap: 2px; }
+.nav-item {
+  position: relative; display: flex; align-items: center; gap: var(--space-3); min-width: 0; min-height: var(--control-h);
+  padding: var(--nav-pad-y) var(--nav-icon-inset); border-radius: var(--radius-sm); overflow: hidden;
+  color: var(--text-2); font-weight: var(--fw-medium); white-space: nowrap;
+}
+.nav-item::before { content: ""; position: absolute; inset: 0; border-radius: inherit; background: var(--text-1); opacity: 0; pointer-events: none; transition: opacity var(--dur-2) var(--ease-standard); }
+.nav-item:hover { color: var(--text-1); }
+.nav-item:hover::before { opacity: var(--state-hover); }
+.nav-item:active::before { opacity: var(--state-press); }
+.nav-item:focus-visible { outline-offset: -2px; }
+.nav-item[aria-current="page"] { color: var(--text-1); }
+.nav-item[aria-current="page"]:hover::before { opacity: 0; }
+.nav-item[aria-current="page"] .icon { color: var(--accent-text); }
+.nav-item .icon { --icon-px: 20; flex: none; }
+.nav-label { transition: opacity var(--dur-2) var(--ease-standard); }
+/* The pill behind the current page, and the slit of light on the rail's edge that travels with it. The pill's width and
+   height are set at once; only its position moves. */
+.nav-glide {
+  position: absolute; z-index: -1; left: 0; top: 0; border-radius: var(--radius-sm); background: var(--accent-soft); pointer-events: none;
+  transform: translate(var(--x, 0px), var(--y, 0px)); transition: transform var(--dur-3) var(--ease-spring);
+}
+.nav-glide.is-still { transition: none; }
+.nav-glide::before {
+  content: ""; position: absolute; left: calc(var(--rail-pad) * -1); top: var(--space-2); bottom: var(--space-2); width: var(--nav-slit);
+  border-radius: 0 var(--radius-pill) var(--radius-pill) 0; background: var(--accent);
+  box-shadow: 0 0 var(--space-4) var(--space-1) var(--accent-soft-strong);
+}
+.rail-foot { display: flex; align-items: center; justify-content: space-between; gap: var(--space-2); margin-top: auto; min-height: var(--control-h-sm); padding-left: var(--nav-icon-inset); }
+.sidebar-foot { font-size: var(--fs-xs); white-space: nowrap; font-variant-numeric: tabular-nums; transition: opacity var(--dur-2) var(--ease-standard); }
+.rail-toggle { position: relative; }
+.rail-toggle .icon { transition: transform var(--dur-3) var(--ease-spring); }
+
+/* Compact: the labels fade, the icons stay exactly where they were. Forced in narrow windows. */
+html[data-nav="sidebar"][data-rail="compact"] { --sidebar-w: var(--rail-w-compact); }
+html[data-nav="sidebar"][data-rail="compact"] :is(.brand-name, .nav-label, .sidebar-foot) { opacity: 0; pointer-events: none; }
+html[data-nav="sidebar"][data-rail="compact"] .rail-toggle .icon { transform: rotate(180deg); }
+html[data-nav="sidebar"][data-rail="compact"] .rail-foot { padding-left: var(--space-1); }
+html[data-nav="sidebar"][data-rail="compact"] .sidebar-foot { width: 0; overflow: hidden; }
+@media (max-width: 1000px) {
+  html[data-nav="sidebar"] { --sidebar-w: var(--rail-w-compact); }
+  html[data-nav="sidebar"] :is(.brand-name, .nav-label, .sidebar-foot) { opacity: 0; pointer-events: none; }
+  html[data-nav="sidebar"] .rail-foot { display: none; }
+}
+.rail-tip { z-index: var(--z-toast); }
+
+/* Top bar. Three columns: where you are, search, your things. The search column stays centered in the page. */
+.main { flex: 1; min-width: 0; min-height: 0; display: flex; flex-direction: column; }
+.topbar {
+  position: relative; z-index: var(--z-topbar); flex: none; height: var(--topbar-h); display: grid; align-items: center; gap: var(--space-4);
+  grid-template-columns: minmax(0, 1fr) minmax(0, var(--search-w)) minmax(max-content, 1fr); padding: 0 var(--page-pad);
+}
+/* The line under the bar exists only while the page is scrolled beneath it. */
+.topbar::after { content: ""; position: absolute; left: 0; right: 0; bottom: 0; height: 1px; background: var(--border); box-shadow: var(--shadow-1); opacity: 0; pointer-events: none; transition: opacity var(--dur-2) var(--ease-standard); }
+.topbar.is-scrolled::after { opacity: 1; }
+.topbar-lead { display: flex; align-items: center; gap: var(--space-1); min-width: 0; }
+.topbar-tools { display: flex; align-items: center; justify-content: flex-end; gap: var(--space-1); min-width: 0; }
+.page-title { font-family: var(--font-display); font-size: var(--fs-lg); font-weight: var(--fw-semibold); letter-spacing: -0.01em; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.crumb { display: flex; align-items: center; gap: var(--space-1); flex: none; color: var(--text-3); }
+.crumb-link { display: inline-flex; align-items: center; min-height: var(--target-min); color: var(--text-2); border-radius: var(--radius-sm); }
+.crumb-link:hover { color: var(--text-1); text-decoration: underline; text-underline-offset: var(--space-1); }
+.search-pill {
+  position: relative; display: flex; align-items: center; gap: var(--space-2); width: 100%; min-height: var(--control-h); padding: 0 var(--space-2) 0 var(--space-3);
+  border: 1px solid var(--border); border-radius: var(--radius-pill); background: var(--surface-2); color: var(--text-2); font: inherit; font-size: var(--fs-sm); cursor: pointer;
+}
+.search-pill::before { content: ""; position: absolute; inset: 0; border-radius: inherit; background: var(--text-1); opacity: 0; pointer-events: none; transition: opacity var(--dur-2) var(--ease-standard); }
+.search-pill:hover::before { opacity: var(--state-hover); }
+.search-pill:active::before { opacity: var(--state-press); }
+.search-pill-text { flex: 1; min-width: 0; text-align: left; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.search-pill .kbd { flex: none; gap: var(--space-1); background: none; }
+@media (max-width: 1100px) {
+  .topbar { grid-template-columns: minmax(0, 1fr) auto max-content; }
+  .search-pill { width: var(--control-h); justify-content: center; padding: 0; }
+  .search-pill :is(.search-pill-text, .kbd) { display: none; }
+}
+
+.view { position: relative; flex: 1; min-height: 0; overflow-x: hidden; overflow-y: auto; overflow-anchor: none; scroll-padding-top: var(--page-pad); padding: var(--page-pad); } /* overflow-anchor: Firefox moves the scroll position when results replace skeletons. */
+
+/* Top tabs */
+html[data-nav="top"] .app { flex-direction: column; }
+html[data-nav="top"] .sidebar { width: auto; border-right: 0; border-bottom: 1px solid var(--border); }
+html[data-nav="top"] .rail-inner { flex-direction: row; align-items: center; height: auto; padding: 0 var(--page-pad); }
+html[data-nav="top"] .brand { height: auto; padding-left: 0; }
+html[data-nav="top"] .nav { flex-direction: row; flex: 1; min-width: 0; overflow-x: auto; padding: var(--space-2) 0; scrollbar-width: none; }
+html[data-nav="top"] .nav-glide::before { left: var(--space-3); right: var(--space-3); top: auto; bottom: calc(var(--space-2) * -1); width: auto; height: 2px; border-radius: var(--radius-pill) var(--radius-pill) 0 0; }
+html[data-nav="top"] .rail-foot { margin: 0; padding: 0; }
+html[data-nav="top"] #rail-toggle { display: none; }
+
+/* Drawn title bar (optional, applies on restart). */
+.titlebar { position: relative; z-index: calc(var(--z-topbar) + 2); display: flex; align-items: stretch; height: var(--titlebar-h); background: var(--surface-solid); border-bottom: 1px solid var(--border); }
+.titlebar[hidden] { display: none; }
+html[data-titlebar="on"] .app { height: calc(100vh / var(--ui-scale) - var(--titlebar-h) - 1px); }
+.titlebar-drag { flex: 1; min-width: 0; display: flex; align-items: center; gap: var(--space-2); padding-left: var(--space-3); }
+.titlebar-drag .brand-mark { width: var(--space-4); height: var(--space-4); }
+.titlebar-name { font-size: var(--fs-xs); color: var(--text-2); }
+.titlebar-controls { display: flex; flex: none; }
+.window-btn { width: var(--window-btn-w); min-height: 0; height: 100%; border: 0; border-radius: 0; }
+.window-close:is(:hover, :focus-visible) { background: var(--status-danger); color: var(--on-danger); }
+.titlebar-icon { display: grid; place-items: center; }
+html[data-os="darwin"] .titlebar-controls { order: -1; }
+html[data-os="darwin"] .titlebar-drag { padding-left: var(--space-3); }
+.window-grip { position: fixed; z-index: var(--z-toast); touch-action: none; }
+.grip-e { top: var(--titlebar-h); right: 0; bottom: var(--grip-w); width: var(--grip-w); cursor: ew-resize; }
+.grip-s { left: 0; right: var(--grip-w); bottom: 0; height: var(--grip-w); cursor: ns-resize; }
+.grip-se { right: 0; bottom: 0; width: calc(var(--grip-w) * 2); height: calc(var(--grip-w) * 2); cursor: nwse-resize; }
+html[data-maximized="on"] .window-grip { display: none; }
+
+/* Forced colors drop the pill's fill, so the current page gets a real outline. */
+@media (forced-colors: active) {
+  .nav-item[aria-current="page"] { outline: var(--focus-width) solid Highlight; outline-offset: -2px; }
+  .nav-glide { display: none; }
+}

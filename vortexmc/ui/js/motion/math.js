@@ -38,6 +38,57 @@ export function bezier([x1, y1, x2, y2]) {
   };
 }
 
+// "linear(0, 0.5 40%, 1)" (as written or as an engine serializes it) -> [[x, y], ...] with every x filled in, or null.
+// Missing positions are spread evenly between their neighbours, as CSS does.
+export function parseLinear(text) {
+  const m = /^\s*linear\((.*)\)\s*$/.exec(String(text));
+  if (!m) return null;
+  const pts = [];
+  for (const part of m[1].split(',')) {
+    const bits = part.trim().split(/\s+/);
+    const y = Number(bits[0]);
+    if (!Number.isFinite(y)) return null;
+    const xs = bits.slice(1).map((b) => (/%$/.test(b) ? Number(b.slice(0, -1)) / 100 : NaN));
+    if (xs.some((x) => !Number.isFinite(x))) return null;
+    if (!xs.length) pts.push([null, y]); else for (const x of xs) pts.push([x, y]);
+  }
+  if (pts.length < 2) return null;
+  if (pts[0][0] === null) pts[0][0] = 0;
+  if (pts.at(-1)[0] === null) pts.at(-1)[0] = 1;
+  for (let i = 1; i < pts.length; i++) if (pts[i][0] !== null) pts[i][0] = Math.max(pts[i][0], pts[i - 1][0]);
+  for (let i = 1; i < pts.length; i++) {
+    if (pts[i][0] !== null) continue;
+    let j = i;
+    while (pts[j][0] === null) j++;
+    const a = pts[i - 1][0], step = (pts[j][0] - a) / (j - i + 1);
+    for (let k = i; k < j; k++) pts[k][0] = a + step * (k - i + 1);
+  }
+  return pts;
+}
+
+// Easing function from linear() points.
+export function linearEase(pts) {
+  return (p) => {
+    if (p <= pts[0][0]) return pts[0][1];
+    for (let i = 1; i < pts.length; i++) {
+      const [x1, y1] = pts[i];
+      if (p <= x1) {
+        const [x0, y0] = pts[i - 1];
+        return x1 === x0 ? y1 : y0 + ((y1 - y0) * (p - x0)) / (x1 - x0);
+      }
+    }
+    return pts.at(-1)[1];
+  };
+}
+
+// Easing function for any easing text we use: cubic-bezier(), linear(), or null.
+export function easeFrom(text) {
+  const b = parseBezier(text);
+  if (b) return bezier(b);
+  const l = parseLinear(text);
+  return l ? linearEase(l) : null;
+}
+
 // "0.15s" or "150ms" -> milliseconds. Unknown text -> 0.
 export function toMs(text) {
   const m = /^\s*(-?[\d.]+(?:e-?\d+)?)(ms|s)\s*$/.exec(String(text));

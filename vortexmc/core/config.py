@@ -11,92 +11,20 @@ import time
 from pathlib import Path
 from typing import Any, Callable
 
+from .appearance_schema import APPEARANCE_DEFAULTS, APPEARANCE_SCHEMA
+from .config_migrate import CONFIG_VERSION, migrate
+from .config_rules import (BACKGROUND_NAME, COLOR_KEYS, FONTS, LOCKED_TABS, NO_POSITION, ONBOARDING_STEPS,  # noqa: F401
+                           THEMES, _background, _bool, _colors, _enum, _hex, _hidden_tabs, _int, _tab_ids)
 from .errors import FileSystemError, ValidationError
 from .fsutil import write_json
 
 log = logging.getLogger(__name__)
 
-CONFIG_VERSION = 1
-
-
-def _enum(*opts: str) -> Callable[[Any], Any]:
-    def check(x: Any) -> Any:
-        if x not in opts:
-            raise ValueError("must be one of: " + ", ".join(opts))
-        return x
-    return check
-
-
-def _bool(x: Any) -> bool:
-    if not isinstance(x, bool):
-        raise ValueError("must be true or false")
-    return x
-
-
-def _int(lo: int, hi: int) -> Callable[[Any], int]:
-    def check(x: Any) -> int:
-        if isinstance(x, bool) or not isinstance(x, int) or not lo <= x <= hi:
-            raise ValueError(f"must be an integer from {lo} to {hi}")
-        return x
-    return check
-
-
-_HEX = re.compile(r"^#[0-9a-fA-F]{6}\Z")
-
-
-def _hex(x: Any) -> str:
-    if not isinstance(x, str) or not _HEX.match(x):
-        raise ValueError("must be a color like #7c8cff")
-    return x.lower()
-
-
-# Tokens a theme may override. Each key maps to the CSS variable --<key> (see preboot.js).
-COLOR_KEYS = ("bg", "surface", "surface-2", "surface-hover", "border", "text", "text-dim",
-              "danger", "success", "warning")
-ONBOARDING_STEPS = ("welcome", "look", "folder", "profile", "import", "instance", "done")
-THEMES = ("dark", "light", "amoled", "glass-dark", "glass-light", "high-contrast")
-NO_POSITION = -32768  # window x/y before the window has ever been moved
-FONTS = ("system", "native", "humanist", "geometric", "rounded", "serif", "mono")
-LOCKED_TABS = ("settings",)  # always reachable, or a user could hide the way back
-BACKGROUND_NAME = re.compile(r"^[a-f0-9]{16}\.(png|jpg|webp|gif)\Z")
-_TAB_ID = re.compile(r"^[a-z][a-z0-9_-]{0,31}\Z")
-
-
-def _colors(x: Any) -> dict[str, str]:
-    if not isinstance(x, dict):
-        raise ValueError("must be an object of color tokens")
-    unknown = sorted(str(k) for k in x if k not in COLOR_KEYS)
-    if unknown:
-        raise ValueError("unknown color tokens: " + ", ".join(unknown))
-    return {k: _hex(v) for k, v in x.items()}
-
-
-def _tab_ids(x: Any) -> list[str]:
-    # Ids are not checked against the route list, so adding a page never invalidates a config.
-    if not isinstance(x, list) or len(x) > 32 or len(set(map(str, x))) != len(x):
-        raise ValueError("must be a list of unique tab ids")
-    if not all(isinstance(t, str) and _TAB_ID.match(t) for t in x):
-        raise ValueError("contains an invalid tab id")
-    return list(x)
-
-
-def _hidden_tabs(x: Any) -> list[str]:
-    ids = _tab_ids(x)
-    locked = [t for t in ids if t in LOCKED_TABS]
-    if locked:
-        raise ValueError("cannot hide: " + ", ".join(locked))
-    return ids
-
-
-def _background(x: Any) -> str:
-    if x != "" and not (isinstance(x, str) and BACKGROUND_NAME.match(x)):
-        raise ValueError("must be a stored background file name")
-    return x
-
-
 _ROUTE = re.compile(r"^/[a-z0-9/_-]{0,40}\Z")
 _SESSION_ID = re.compile(r"^[A-Za-z0-9_.-]{0,64}\Z")
 SESSION_MAX_BYTES = 3000
+_PALETTE_ID = re.compile(r"^[a-z]{2,8}:[A-Za-z0-9_.-]{1,64}\Z")
+PALETTE_RECENT_MAX = 6
 SESSION_FILTER_KEYS = 12
 
 
@@ -139,19 +67,31 @@ def _session(x: Any) -> dict:
     return out
 
 
+def _palette_recent(value: Any) -> list[str]:
+    """Palette item ids, newest first. They name things the palette already lists, so they never run anything alone."""
+    if not isinstance(value, list) or len(value) > PALETTE_RECENT_MAX:
+        raise ValueError(f"up to {PALETTE_RECENT_MAX} ids")
+    if not all(isinstance(v, str) and _PALETTE_ID.match(v) for v in value):
+        raise ValueError("unexpected palette id")
+    return list(dict.fromkeys(value))
+
+
 DEFAULTS: dict[str, Any] = {
-    "ui": {"theme": "dark", "accent": "#7c8cff", "colors": {}, "nav": "sidebar",
+    "ui": {"theme": "dark", "accent": "#f7a830", "colors": {}, "nav": "sidebar",
            "tabs_order": [], "tabs_hidden": [], "density": "comfortable", "radius": 12,
-           "font": "system", "bg_image": "", "bg_blur": 8, "bg_dim": 45,
+           "font": "onest", "bg_image": "", "bg_blur": 8, "bg_dim": 45,
            "glass_intensity": 60, "reduced_transparency": False,
            "reduced_motion": False, "language": "en",
            "splash": True, "lite": False, "hero": True, "hero_particles": True, "hero_parallax": True,
            "hero_skin": True, "hero_cycle": False, "hero_tint": False, "hero_accent_app": False,
-           "sound": False, "sound_volume": 40},
+           "sound": False, "sound_volume": 40, "auto_degrade": True, "degrade": 0,
+           "nav_compact": False, "title_bar": False, "palette_recent": [],
+           "instances_view": "grid", "instances_sort": "recent", **APPEARANCE_DEFAULTS},
     "launcher": {"minimize_on_launch": False, "check_updates": True, "tray": False, "close_to_tray": False,
                  "discord_rpc": False, "discord_detail": "minimal", "start_on": "last", "prefetch": True},
     "downloads": {"max_parallel": 8, "resume": "ask"},
     "trash": {"keep_days": 7, "max_mb": 2048},
+    "world_trash": {"keep_days": 7, "max_gb": 50},
     "session": {"route": "", "scroll": 0, "instance": "", "tab": "", "query": "", "filters": {}},
     "window": {"width": 1180, "height": 760, "x": NO_POSITION, "y": NO_POSITION, "maximized": False},
     "onboarding": {"state": "new", "step": "welcome", "skipped": False},
@@ -166,12 +106,15 @@ SCHEMA: dict[str, Any] = {
            "reduced_transparency": _bool, "reduced_motion": _bool, "language": _enum("en"),
            "splash": _bool, "lite": _bool, "hero": _bool, "hero_particles": _bool, "hero_parallax": _bool,
            "hero_skin": _bool, "hero_cycle": _bool, "hero_tint": _bool, "hero_accent_app": _bool,
-           "sound": _bool, "sound_volume": _int(0, 100)},
+           "sound": _bool, "sound_volume": _int(0, 100), "auto_degrade": _bool, "degrade": _int(0, 3),
+           "nav_compact": _bool, "title_bar": _bool, "palette_recent": _palette_recent,
+           "instances_view": _enum("grid", "list"), "instances_sort": _enum("recent", "name", "played"), **APPEARANCE_SCHEMA},
     "launcher": {"minimize_on_launch": _bool, "check_updates": _bool, "tray": _bool, "close_to_tray": _bool,
                  "discord_rpc": _bool, "discord_detail": _enum("minimal", "full"),
                  "start_on": _enum("last", "home"), "prefetch": _bool},
     "downloads": {"max_parallel": _int(1, 32), "resume": _enum("ask", "auto", "off")},
     "trash": {"keep_days": _int(1, 90), "max_mb": _int(256, 102400)},
+    "world_trash": {"keep_days": _int(1, 30), "max_gb": _int(1, 2000)},
     "session": _session,
     "window": {"width": _int(900, 10000), "height": _int(600, 10000), "x": _int(NO_POSITION, 32767),
                "y": _int(NO_POSITION, 32767), "maximized": _bool},
@@ -243,7 +186,13 @@ class ConfigStore:
                 except (OSError, ValueError) as e:
                     self._quarantine(e)
                     raw = self._last_good()
-            self._data = _sanitize(raw, DEFAULTS, SCHEMA, "", self.warnings)
+            upgraded = raw if raw is None else migrate(raw)
+            self._data = _sanitize(upgraded, DEFAULTS, SCHEMA, "", self.warnings)
+            if raw is not None and upgraded is not raw:
+                try:
+                    self._save(self._data)   # the old file stays as config.json.bak
+                except FileSystemError as e:
+                    log.warning("Could not save upgraded settings: %s", e.message)
 
     def _last_good(self) -> Any:
         """The copy kept before the last save, if it is readable."""

@@ -92,7 +92,7 @@ def test_clear_caches_and_audit_log_ask_first(browser, base):
 def test_risky_jvm_args_ask_and_cancel_restores_the_field(browser, base):
     pg = open_page(browser, base, "/instances")
     iid = pg.evaluate("window.pywebview.api.create_instance({ name: 'Survival', mc_version: '1.21', memory_mb: 4096, loader: '', loader_version: '' }).then(r => r.data.id)")
-    pg.evaluate(f"location.hash = '#/instance?id={iid}'")
+    pg.evaluate(f"location.hash = '#/instance?id={iid}&tab=settings'")
     pg.wait_for_selector("input[aria-label='JVM arguments']", timeout=8000)
     field = pg.locator("input[aria-label='JVM arguments']")
     field.fill("-javaagent:x.jar")
@@ -108,9 +108,10 @@ def test_risky_jvm_args_ask_and_cancel_restores_the_field(browser, base):
 
 def test_import_review_requires_every_confirmation(browser, base):
     pg = open_page(browser, base, "/instances")
-    pg.get_by_role("button", name="Import instance zip").click()
+    pg.get_by_role("button", name="Import", exact=True).click()
+    pg.get_by_role("menuitem", name="Import instance zip").click()
     pg.wait_for_selector("dialog[open] .pack-review")
-    go = pg.get_by_role("button", name="Import", exact=True)
+    go = pg.locator("dialog[open]").get_by_role("button", name="Import", exact=True)
     assert go.is_disabled()                                     # programs not confirmed yet
     text = pg.inner_text("dialog[open]")
     assert "setup.bat" in text and "-javaagent" in text and "Nothing: everything is inside the file" in text

@@ -7,6 +7,7 @@ import { banner, progressBar, setProgress } from '../../components/ui.js';
 import { fastList } from '../../components/fastlist.js';
 import { toast } from '../../components/toast.js';
 import { waitTask } from '../../components/waittask.js';
+import { inlineError } from '../../components/states.js';
 import { t as tr } from '../../i18n.js';
 
 export function openFastDialog(instance, { onDone }) {
@@ -25,12 +26,12 @@ export function openFastDialog(instance, { onDone }) {
       const res = await api.fast_mode_catalog(instance.mc_version, instance.id);
       const usable = res.mods.some((m) => m.available && !m.installed);
       body.replaceChildren(
-        h('p', { class: 'dim' }, `Well-known Fabric mods that make the game faster. Only builds for Minecraft ${instance.mc_version} are offered; the rest are shown dimmed.`),
+        h('p', { class: 'dim' }, tr('instance_fastmods.well_known_text', { mc: instance.mc_version })),
         fastList(res.mods, selected, sync),
         ...(usable ? [] : [banner({ kind: 'info', title: tr('instance_fastmods.nothing_to_add'), body: tr('instance_fastmods.everything_that_exists_for_this_version') })]));
       sync();
     } catch (e) {
-      body.replaceChildren(h('p', { class: 'badge-bad' }, e.message), h('button', { class: 'btn btn-sm', type: 'button', onclick: load }, tr('common.try_again')));
+      body.replaceChildren(inlineError(e, load));
     }
   };
   go.addEventListener('click', async () => {

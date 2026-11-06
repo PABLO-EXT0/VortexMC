@@ -1,15 +1,17 @@
 // Mock compatibility checker for UI work (?mock=1). Names are invented.
-// Every instance gets the duplicate mod from the mock list. An instance whose name contains "broken" also gets a
+// Instances get the duplicate mod from the mock list, except the seeded ones: only Old School has it, so a seeded
+// Home shows the usual mix and not a wall of Needs repair. An instance whose name contains "broken" also gets a
 // red, amber and blue problem of every kind, so the Issues panel, row marks, badges and the Launch gate can be tried.
 const state = {};   // instance id -> { fixed: Set, ignored: {id: {reason}} }
 const of = (i) => (state[i.id] ??= { fixed: new Set(), ignored: {} });
 const isBroken = (i) => /broken/i.test(i.name);
+const isClean = (i) => /^seed-/.test(i.id) && i.id !== 'seed-3';
 
 export function findingsFor(i, mods) {
   const s = of(i);
   const out = [];
   const live = mods.filter((m) => !m.off);
-  for (const m of live) {
+  for (const m of isClean(i) ? [] : live) {
     const twin = live.find((x) => x !== m && x.id === m.id && x.file < m.file);
     if (twin) out.push({ id: `dup-${m.id}`, severity: 'red', rule_id: 'duplicate', title: `${twin.title} ${twin.version} and ${m.title} ${m.version} are the same mod`,
       detail: `Both files declare the id "${m.id}". The loader stops when it finds the same mod twice.`, evidence: 'declared',

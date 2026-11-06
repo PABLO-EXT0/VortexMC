@@ -66,6 +66,8 @@ from .trash import Trash
 from .sessions_offline import OfflineSessions, OfflineSkins
 from .verify import Verifier
 from .worlds import Worlds
+from .world_transfer import WorldTransfer
+from .world_trash import WorldTrash
 
 
 log = logging.getLogger(__name__)
@@ -106,7 +108,10 @@ class GameServices:
         self.trash = Trash(ctx.paths, self.audit, lambda: ctx.config.get()["trash"], ctx.bus, self.launcher.is_active)
         self.worlds = Worlds(self.instances, self.launcher.is_active)
         self.backups = Backups(ctx.paths, self.instances, self.worlds, self.launcher.is_active)
-        self.removal = Removal(self.instances, self.worlds, self.backups, self.trash, self.audit, self.launcher.is_active)
+        self.world_trash = WorldTrash(ctx.paths, self.instances, self.audit, lambda: ctx.config.get()["world_trash"], ctx.bus, self.launcher.is_active)
+        self.removal = Removal(self.instances, self.worlds, self.backups, self.trash, self.audit, self.launcher.is_active, self.world_trash)
+        self.world_transfer = WorldTransfer(self.instances, self.worlds, self.world_trash, self.backups, self.audit,
+                                            self.launcher.is_active, self.mojang.client_jar)
         self.screenshots = Screenshots(self.instances, self.trash, ctx.paths.cache_dir / "thumbs")
         self.servers = Servers(self.instances, self.launcher.is_active)
         self.home_servers = HomeServers(ctx.paths.root / "home_servers.json")
@@ -171,7 +176,8 @@ class GameServices:
         """Housekeeping after start (off the UI's critical path). One failing step never skips the next: putting
         safe-mode mods back matters more than expiring the trash."""
         steps = (self.safe_mode.recover_all, self.sessions.renew_due, self.trash.enforce, self.sweep_tmp,
-                 lambda: self.content.snapshots.purge_old(self.trash.keep_seconds, self.instances))
+                 lambda: self.content.snapshots.purge_old(self.trash.keep_seconds, self.instances),
+                 self.world_transfer.sweep, self.world_trash.tick)
         for step in steps:
             try:
                 step()

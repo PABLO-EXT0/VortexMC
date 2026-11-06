@@ -13,6 +13,7 @@ import { t } from '../../i18n.js';
 
 const ROW_PX = 76;
 const FILTER_FROM = 8;
+const FLIP_MAX = 60;   // past this a toggle simply applies
 
 export function resourceTab(page) {
   const { instance, st, actions, canEdit } = page;
@@ -22,8 +23,8 @@ export function resourceTab(page) {
   const offHost = h('div', { class: 'stack' });
   const filterEl = h('input', { class: 'input', type: 'search', placeholder: t('packs.filter'), 'aria-label': t('packs.filter'), oninput: (e) => { filter = e.target.value; clearTimeout(timer); timer = setTimeout(drawOff, 200); } });
   const offList = virtualList({ className: 'list pack-list', label: t('packs.available'), estimate: ROW_PX, key: (p) => p.id, render: (p) => offRow(p) });
-  const el = h('section', { class: 'card stack pack-card' }, top, h('div', { class: 'stack' }));
-  const body = el.lastChild;
+  const body = h('div', { class: 'pack-split' });
+  const el = h('section', { class: 'card stack pack-card' }, top, body);
 
   const on = () => st.view.resource.filter((p) => p.enabled);
   const off = () => st.view.resource.filter((p) => !p.enabled);
@@ -53,6 +54,7 @@ export function resourceTab(page) {
       ondrop: (e) => { if (dragging) { e.preventDefault(); e.stopPropagation(); e.currentTarget.classList.remove('drop-target'); move(dragging, i); } },
       onkeydown: (e) => { if (e.altKey && (e.key === 'ArrowUp' || e.key === 'ArrowDown')) { e.preventDefault(); move(p, i + (e.key === 'ArrowUp' ? -1 : 1), e.key === 'ArrowUp' ? 'up' : 'down'); } } },
     h('span', { class: 'tab-grip dim', 'aria-hidden': 'true' }, icon('grip-vertical')),
+    h('span', { class: 'pack-rank', 'aria-hidden': 'true' }, i + 1),
     toggle({ name: `pack-${p.id}`, label: t('packs.is_on', { title: p.title }), checked: true, disabled: opts.busy, onChange: (v) => actions.toggle(p, v) }),
     thumbnail(instance, p), packMain(p),
     packActions(p, { ...opts, extra: [
@@ -86,14 +88,15 @@ export function resourceTab(page) {
       return;
     }
     const list = on();
-    onList.replaceChildren(...list.map((p, i) => onRow(p, i, list.length)));
-    body.replaceChildren(...[
-      list.length ? h('h4', { class: 'pack-section' }, t('packs.on_list')) : null,
-      list.length ? h('p', { class: 'dim pack-hint' }, t('packs.order_hint')) : null,
-      list.length ? onList : null,
-      off().length ? h('h4', { class: 'pack-section' }, t('packs.available')) : null,
-      offHost,
-      h('p', { class: 'dim native-drop-hint' }, t('packs.drop_hint'))].filter(Boolean));
+    const apply = () => {
+      onList.replaceChildren(...list.map((p, i) => onRow(p, i, list.length)));
+      const onCol = h('div', { class: 'pack-col' }, h('h4', { class: 'pack-section' }, t('packs.on_list')), h('p', { class: 'dim pack-hint' }, t(list.length ? 'packs.order_hint' : 'packs.none_on')));
+      if (list.length) onCol.append(onList);
+      body.replaceChildren(onCol,
+        ...(off().length ? [h('div', { class: 'pack-col' }, h('h4', { class: 'pack-section' }, t('packs.available')), offHost)] : []),
+        h('p', { class: 'dim native-drop-hint' }, t('packs.drop_hint')));
+    };
+    if (v.resource.length <= FLIP_MAX) flip(body, apply); else apply();
     drawOff();
   }
   return { el, draw, stop: () => { clearTimeout(timer); offList.stop(); } };

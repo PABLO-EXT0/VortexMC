@@ -51,7 +51,7 @@ export async function launch(id, confirmed = false, quick = null) {
 // A crash nudges the button sideways once. Keeps itself in step with the game until it leaves the page.
 const PHASE = { preparing: 'preparing', running: 'running' };
 
-export function playButton(instance, { primary = true } = {}) {
+export function playButton(instance, { primary = true, idleLabel = t('common.play') } = {}) {
   const btn = h('button', { class: 'btn btn-play', type: 'button' });
   let lastPhase = null;
   let lastState = null;
@@ -65,12 +65,12 @@ export function playButton(instance, { primary = true } = {}) {
     const active = isActive(state);
     btn.className = `btn btn-play ${active || !primary ? '' : 'btn-primary'}`.trim();
     btn.dataset.phase = phase;
-    const label = phase === 'preparing' ? t('play.preparing') : active ? t('common.stop') : t('common.play');
+    const label = phase === 'preparing' ? t('play.preparing') : active ? t('common.stop') : idleLabel;
     const sev = active ? '' : (store.get().health[instance.id]?.worst ?? '');
     btn.dataset.sev = sev;
     const kids = [icon(active ? 'square' : 'play'), h('span', {}, label), sev ? h('i', { class: 'sev-dot', title: SEV[sev].label }) : null];
     if (lastPhase === null || sev !== lastSev) btn.replaceChildren(...kids.filter(Boolean)); else if (phase !== lastPhase) swapContent(btn, ...kids.filter(Boolean));
-    btn.setAttribute('aria-label', phase === 'preparing' ? t('play.cancel_launch_of_name', { name: instance.name }) : `${active ? t('common.stop') : t('common.play')} ${instance.name}${sev ? `. ${SEV[sev].label}` : ''}`);
+    btn.setAttribute('aria-label', phase === 'preparing' ? t('play.cancel_launch_of_name', { name: instance.name }) : `${active ? t('common.stop') : idleLabel} ${instance.name}${sev ? `. ${SEV[sev].label}` : ''}`);
     if (state === 'crashed' && lastState !== null && lastState !== 'crashed') pulse(btn, 'nudge');
     lastPhase = phase;
     lastState = state;

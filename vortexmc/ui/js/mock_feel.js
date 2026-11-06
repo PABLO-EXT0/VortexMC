@@ -51,11 +51,6 @@ export function mockFeel({ ok, fail, mockTask, find }) {
       const i = find(id);
       return i ? ok({ name: i.name, size: 412_000_000, fits: true, backups: id === 'survival' ? 1 : 0, needs_confirm: id !== 'survival', keep_days: 7 }) : fail('not_found', 'Instance not found');
     },
-    world_delete_info: (id, world) => ok({ name: world, size: 84_000_000, fits: true, backups: 0, needs_confirm: true, keep_days: 7 }),
-    delete_world: (id, world, mode = 'trash') => {
-      if (mode === 'trash') { const t = `w${Date.now()}`.slice(0, 12); items.unshift({ id: t, kind: 'world', label: world, original: `instances/${id}/minecraft/saves/${world}`, size: 84_000_000, trashed_at: now(), instance_id: id, is_dir: true }); emitTrash(); return ok({ mode, trash_id: t }); }
-      return ok({ mode, trash_id: '' });
-    },
     trashed: (kind, label, id) => { const t = `s${items.length}${Date.now()}`.slice(0, 12); items.unshift({ id: t, kind, label, original: `instances/${id}/minecraft/${kind}s/${label}`, size: 1_400_000, trashed_at: now(), instance_id: id, is_dir: false }); emitTrash(); return t; },
     untrash: (t) => { items = items.filter((i) => i.id !== t); emitTrash(); },
   };

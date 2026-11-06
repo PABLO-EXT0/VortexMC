@@ -4,7 +4,10 @@ import { api } from '../../api.js';
 import { h } from '../../components/dom.js';
 import { icon } from '../../components/icons.js';
 import { contentCard } from '../../components/contentcard.js';
-import { segmented, select } from '../../components/controls.js';
+import { select, tabs } from '../../components/controls.js';
+import { textInput } from '../../components/inputs.js';
+import { skyline } from '../../components/skyline.js';
+import { instanceLabel } from '../../components/play.js';
 import { badge, banner } from '../../components/ui.js';
 import { emptyState } from '../../components/states.js';
 import { toast } from '../../components/toast.js';
@@ -65,13 +68,13 @@ export function mountHorizonDiscover(host, instance, kind = '') {
   const actionFor = (hit) => {
     if (nightly || hit.cannot) return null;
     if (hit.installed) return h('span', { class: 'badge' }, hit.has_update ? t('hmods.update_available') : t('hmods.installed'));
-    return h('button', { class: 'btn btn-sm btn-primary', type: 'button', disabled: busy.has(hit.id) || null, onclick: () => install(hit) }, busy.has(hit.id) ? t('discover.installing') : t('common.install'));
+    return h('button', { class: 'btn btn-sm content-install', type: 'button', disabled: busy.has(hit.id) || null, onclick: () => install(hit) }, busy.has(hit.id) ? t('discover.installing') : t('common.install'));
   };
   function card(hit) {
     const notes = h('div', { class: 'native-hit' },
       h('div', { class: 'row' }, hit.official ? badge(t('horizon_native.official'), 'ok') : null, badge(hit.signed ? t('horizon_native.signed') : t('horizon_native.not_signed'), hit.signed ? 'ok' : 'warn'), hit.version ? h('span', { class: 'dim' }, hit.version) : null, hit.license ? h('span', { class: 'dim' }, hit.license) : null),
       h('p', { class: 'dim' }, hit.cannot || hit.permission));
-    return contentCard(hit, { actions: [notes, actionFor(hit),
+    return contentCard(hit, { foot: notes, actions: [actionFor(hit),
       h('a', { class: 'btn btn-sm btn-ghost', href: `#/horizon-project?instance=${encodeURIComponent(instance.id)}&id=${encodeURIComponent(hit.id)}` }, t('hmods.details'))] });
   }
   const draw = () => grid.replaceChildren(...hits.map(card));
@@ -98,17 +101,20 @@ export function mountHorizonDiscover(host, instance, kind = '') {
     }
   }
 
-  const search = h('input', { class: 'input wide', type: 'search', placeholder: t('discover_filters.search'), 'aria-label': t('discover_filters.search_2'),
-    oninput: (e) => { state.query = e.target.value.trim(); clearTimeout(timer); timer = setTimeout(load, DEBOUNCE_MS); } });
-  host.append(
-    h('div', { class: 'row between' }, h('span', { class: 'dim' }, t('horizon_native.registry_intro', { name: instance.name })),
-      h('a', { class: 'btn btn-sm', href: `#/instance?id=${encodeURIComponent(instance.id)}&tab=mods` }, icon('arrow-left'), t('horizon_native.back_to_mods'))),
+  const search = textInput({ name: 'hz-search', label: t('discover_filters.search_2'), placeholder: t('discover_filters.search'), iconName: 'search', clearable: true, type: 'search',
+    onInput: (v) => { state.query = v.trim(); clearTimeout(timer); timer = setTimeout(load, DEBOUNCE_MS); } });
+  const panel = h('div', { id: 'hz-panel', class: 'disc-results' });
+  panel.append(
+    h('div', { class: 'disc-context' },
+      h('div', { class: 'disc-target-host' }, h('div', { class: 'disc-target' }, h('span', { class: 'disc-target-art' }, skyline(instance.id)),
+        h('span', { class: 'disc-target-text' }, h('span', { class: 'disc-target-eyebrow' }, t('horizon_native.registry_intro', { name: instance.name })), h('strong', { class: 'disc-target-name' }, instance.name), h('span', { class: 'dim disc-target-sub' }, instanceLabel(instance))))),
+      h('div', { class: 'disc-context-end hz-filters' }, categoryHost, select({ name: 'hz-sort', label: t('hmods.sort'), value: 'downloads', options: SORTS, onChange: (v) => { state.sort = v; load(); } }),
+        h('a', { class: 'btn btn-ghost', href: `#/instance?id=${encodeURIComponent(instance.id)}&tab=mods` }, icon('arrow-left'), t('horizon_native.back_to_mods')))),
     ...(nightly ? [banner({ kind: 'info', title: t('channel.mods_off_title'), body: t('channel.registry_off') })] : []),
-    note.el,
-    h('section', { class: 'card discover-bar' }, search,
-      segmented({ name: 'hz-kind', label: t('discover_filters.content_type'), options: KINDS, value: state.kind, onChange: (v) => { state.kind = v; load(); } }),
-      h('div', { class: 'hz-filters' }, categoryHost, select({ name: 'hz-sort', label: t('hmods.sort'), value: 'downloads', options: SORTS, onChange: (v) => { state.sort = v; load(); } }))),
-    grid);
+    note.el, grid);
+  host.append(h('div', { class: 'disc' },
+    h('div', { class: 'disc-top' }, search, tabs({ name: 'hz-kind', label: t('discover_filters.content_type'), items: KINDS, value: state.kind, panel, onChange: (v) => { state.kind = v; load(); } })),
+    panel));
   load();
   if (!nightly) note.refresh();
   return () => { seq += 1; clearTimeout(timer); };

@@ -10,7 +10,8 @@ import { confirmDialog, openDialog } from '../../components/dialog.js';
 import { toast } from '../../components/toast.js';
 import { gameState, isActive } from '../../components/play.js';
 import { whenVisible } from '../../components/lazy.js';
-import { emptyNote } from '../../components/lightbox.js';
+import { emptyState, inlineError, skeletonRows } from '../../components/states.js';
+import { serverSignal } from '../../components/server_signal.js';
 import { t } from '../../i18n.js';
 
 function serverDialog(instance, existing, onSaved) {
@@ -39,7 +40,7 @@ export function serversCard(instance) {
   let rows = null;
   let results = {};
   let checking = false;
-  const body = h('div', { class: 'stack' }, h('div', { class: 'skeleton dialog-sk' }));
+  const body = h('div', { class: 'stack' }, skeletonRows(2));
   const check = button({ label: t('instance_servers.check_status'), icon: 'refresh-cw', size: 'sm', onclick: () => ping(null) });
   const add = button({ label: t('instance_servers.add_server'), icon: 'plus', size: 'sm', onclick: () => serverDialog(instance, null, setRows) });
   const note = h('p', { class: 'dim' }, t('instance_servers.status_is_checked_only_when_you'));
@@ -64,7 +65,7 @@ export function serversCard(instance) {
     if (!r) return h('span', { class: 'dim' }, t('instance_servers.not_checked'));
     if (!r.ok) return h('span', { class: 'srv-line' }, badge(t('common.offline'), 'bad'), h('span', { class: 'dim' }, r.error));
     const bits = [r.online != null && r.max != null ? t('instance_servers.online_of_max_players', { online: r.online, max: r.max }) : '', r.latency_ms ? `${r.latency_ms} ms` : '', r.version].filter(Boolean);
-    return h('span', { class: 'srv-line' }, badge(t('instance_servers.online'), 'ok'), h('span', { class: 'dim' }, bits.join(' · ')));
+    return h('span', { class: 'srv-line' }, badge(t('instance_servers.online'), 'ok'), r.latency_ms ? serverSignal(r.latency_ms) : null, h('span', { class: 'dim' }, bits.join(' · ')));
   }
   const row = (s) => {
     const r = results[s.index];
@@ -73,21 +74,22 @@ export function serversCard(instance) {
       icn ? h('img', { class: 'world-icon', src: icn, alt: '', width: 40, height: 40 }) : h('span', { class: 'world-icon world-icon-none' }, icon('server')),
       h('div', { class: 'list-main' }, h('span', {}, s.name || s.address), h('span', { class: 'dim world-meta srv-addr' }, s.address),
         r?.ok && r.motd ? h('span', { class: 'srv-motd' }, r.motd) : null, status(r)),
-      iconButton({ icon: 'refresh-cw', label: t('instance_servers.check_name', { name: s.name || s.address }), size: 'sm', disabled: checking, onclick: () => ping([s.index]) }),
-      iconButton({ icon: 'pencil', label: t('instance_servers.edit_name', { name: s.name || s.address }), size: 'sm', disabled: locked(), onclick: () => serverDialog(instance, s, setRows) }),
-      iconButton({ icon: 'trash-2', label: t('common.remove_name_2', { name: s.name || s.address }), size: 'sm', disabled: locked(), onclick: () => remove(s) }));
+      h('div', { class: 'row-acts' },
+        iconButton({ icon: 'refresh-cw', label: t('instance_servers.check_name', { name: s.name || s.address }), size: 'sm', tip: true, disabled: checking, onclick: () => ping([s.index]) }),
+        iconButton({ icon: 'pencil', label: t('instance_servers.edit_name', { name: s.name || s.address }), size: 'sm', tip: true, disabled: locked(), onclick: () => serverDialog(instance, s, setRows) }),
+        iconButton({ icon: 'trash-2', label: t('common.remove_name_2', { name: s.name || s.address }), size: 'sm', tip: true, disabled: locked(), onclick: () => remove(s) })));
   };
   function draw() {
     if (!rows) return;
     check.disabled = checking || !rows.length;
     check.setAttribute('aria-busy', checking ? 'true' : 'false');
     add.disabled = locked();
-    body.replaceChildren(rows.length ? h('div', { class: 'list' }, rows.map(row)) : emptyNote('server', t('instance_servers.no_servers_yet_add_one_to')),
+    body.replaceChildren(rows.length ? h('div', { class: 'list' }, rows.map(row)) : emptyState({ flat: true, iconName: 'server', title: t('instance_servers.no_servers_title'), body: t('instance_servers.no_servers_yet_add_one_to') }),
       ...(locked() ? [h('p', { class: 'dim world-meta' }, t('instance_servers.stop_the_game_to_edit_the'))] : []));
   }
   async function load() {
     try { rows = await api.list_servers(instance.id); draw(); } catch (e) {
-      body.replaceChildren(h('p', { class: 'badge-bad' }, e.message), button({ label: t('common.try_again'), icon: 'refresh-cw', size: 'sm', onclick: load }));
+      body.replaceChildren(inlineError(e, load));
     }
   }
   const offGame = store.select((s) => s.games[instance.id]?.state, () => { if (card.isConnected) draw(); });

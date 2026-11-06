@@ -70,12 +70,13 @@ def backend(tree: Path, runs: int = 5) -> dict:
 
 SWITCH = """async (path) => {
   const view = document.getElementById('view');
-  const before = view.firstElementChild;
+  const live = () => view.querySelector(':scope > .page:not(.page-ghost)');   // a retired page lingers as a ghost while it animates out
+  const before = live();
   const t0 = performance.now();
   location.hash = '#' + path;
   await new Promise((done) => {
     const check = () => {
-      if (view.firstElementChild !== before && view.firstElementChild?.classList.contains('page') && !view.hasAttribute('aria-busy')) return done();
+      if (live() && live() !== before && !view.hasAttribute('aria-busy')) return done();
       requestAnimationFrame(check);
     };
     check();
@@ -120,7 +121,7 @@ def frontend(tree: Path) -> dict:
     from playwright.sync_api import sync_playwright
     server = subprocess.Popen([sys.executable, "-c", SERVE, str(tree)], stdout=subprocess.PIPE, text=True)
     base = server.stdout.readline().strip()
-    url = f"{base}/index.html?mock=1&seed=1"
+    url = f"{base}/index.html?mock=1&seed=1&splash=0"   # the splash holds ~700 ms on purpose; perf_hero.py measures it
     ui = tree / "vortexmc/ui"
     mock_text = rewrite_mock((ui / "js/mock.js").read_text(encoding="utf-8"))
     out: dict = {}
@@ -160,13 +161,14 @@ def frontend(tree: Path) -> dict:
             warm.sort()
             out.update(switch_cold_ms=median(cold), switch_warm_ms=median(warm), switch_warm_p95_ms=round(warm[int(len(warm) * .95)], 1))
             inst = page.evaluate("(async () => (await window.pywebview.api.list_instances()).data.instances.find((i) => i.loader && i.type !== 'horizon')?.id)()")
-            page.evaluate("(id) => { location.hash = '#/instance?id=' + encodeURIComponent(id); }", inst)
+            page.evaluate("(id) => { location.hash = '#/instance?id=' + encodeURIComponent(id) + '&tab=mods'; }", inst)
             page.wait_for_selector(".mods-card .mods-head", timeout=15000)
             page.locator(".mods-card").scroll_into_view_if_needed()
             page.wait_for_selector(".mods-list .list-row, .mods-list [data-row]", timeout=15000)
             page.wait_for_timeout(600)
             out["mods_600"] = {k: round(v, 1) for k, v in page.evaluate(SCROLL, "#view").items()}
             out["mods_rows_in_dom"] = page.evaluate("document.querySelectorAll('.mods-list .list-row').length")
+            page.get_by_role("tab", name="Console").click()
             page.wait_for_selector(".console")
             page.locator(".console").scroll_into_view_if_needed()
             page.wait_for_timeout(600)

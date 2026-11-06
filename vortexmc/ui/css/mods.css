@@ -1,27 +1,40 @@
 /* Mod manager card on the instance page. Rows are solid (see data.css .list-row). */
 .mods-head { display: flex; flex-wrap: wrap; justify-content: space-between; align-items: center; gap: var(--space-3); }
 .mods-head h3, .mods-head p { margin: 0; }
+.mods-tools { display: flex; flex-wrap: wrap; align-items: center; gap: var(--space-3); }
+.mods-tools[hidden] { display: none; }
+.mods-tools .input-box { flex: 1 1 calc(var(--space-7) * 4); min-width: 0; }
+.mods-card .vlist[hidden] { display: none; }
 .mods-last { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: var(--space-2); }
 .mods-list .list-row { min-height: calc(var(--space-6) + var(--space-4)); }
-.mod-row .list-main { flex: 1 1 0; }
+.mod-row { flex-wrap: wrap; }
+.mod-row .list-main { flex: 1 1 calc(var(--space-7) * 3.5); }   /* the name keeps its room: marks wrap to the next line first */
 .mod-row .list-main > span { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .mod-row .mod-sub { font-size: var(--fs-xs); }
-.mod-row.is-off .list-main { opacity: 0.6; }
+.mod-row.is-off .list-main { color: var(--text-2); }   /* not opacity: dimmed text must still pass 4.5:1 */
 .mod-badges { display: flex; flex-wrap: wrap; justify-content: flex-end; align-items: center; gap: var(--space-2); flex: 0 1 auto; }
+.mod-verified { display: inline-flex; color: var(--status-success); }
 .mod-actions { display: flex; gap: var(--space-1); flex: none; }
+/* Row actions wait for the row, so a resting list reads as names, not as buttons. Their place stays reserved: nothing jumps. */
+@media (hover: hover) {
+  .pack-row .mod-actions, .mod-row .mod-actions { opacity: 0; transition: opacity var(--dur-1) var(--ease-standard); }
+  .pack-row:is(:hover, :focus-within) .mod-actions, .mod-row:is(:hover, :focus-within) .mod-actions { opacity: 1; }
+}
+.mods-progress[hidden] { display: none; }
+.mod-row .plan-icon { width: var(--space-5); height: var(--space-5); }
 
 /* Issues panel (compatibility checker) and the severity marks on cards and the Play button. */
 .finding-body { display: flex; flex-direction: column; gap: var(--space-2); }
-.finding-mods { display: flex; align-items: center; gap: var(--space-2); color: var(--text); }
+.finding-mods { display: flex; align-items: center; gap: var(--space-2); color: var(--text-1); }
 .finding-meta { display: flex; flex-wrap: wrap; align-items: center; gap: var(--space-2); font-size: var(--fs-xs); }
-.issues-empty { display: flex; align-items: center; gap: var(--space-3); padding: var(--space-3); border-radius: var(--radius-md); background: var(--success-soft); color: var(--success); }
+.issues-empty { display: flex; align-items: center; gap: var(--space-3); padding: var(--space-3); border-radius: var(--radius-md); background: var(--status-success-soft); color: var(--status-success); }
 .issues-empty p { margin: 0; }
-.issues-empty strong { color: var(--text); }
+.issues-empty strong { color: var(--text-1); }
 .health-badge[hidden] { display: none; }
 .health-list { margin: 0; padding-left: var(--space-4); display: flex; flex-direction: column; gap: var(--space-2); }
 .repair-row .list-main { flex: 1 1 0; white-space: normal; }
-.sev-dot { width: 8px; height: 8px; border-radius: 50%; background: var(--text-dim); flex: none; }
-.btn-play[data-sev="red"] .sev-dot { background: var(--danger); }
-.btn-play[data-sev="amber"] .sev-dot { background: var(--warning); }
-.btn-play[data-sev="blue"] .sev-dot { background: var(--info); }
+.sev-dot { width: 8px; height: 8px; border-radius: 50%; background: var(--text-2); flex: none; }
+.btn-play[data-sev="red"] .sev-dot { background: var(--status-danger); }
+.btn-play[data-sev="amber"] .sev-dot { background: var(--status-warning); }
+.btn-play[data-sev="blue"] .sev-dot { background: var(--status-info); }
 .health-list li .dim { display: block; }

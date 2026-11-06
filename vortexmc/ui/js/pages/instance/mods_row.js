@@ -5,14 +5,16 @@ import { icon } from '../../components/icons.js';
 import { toggle } from '../../components/controls.js';
 import { badge, iconButton } from '../../components/ui.js';
 import { SEV } from '../../components/health.js';
+import { projectIcon } from '../../components/contentcard.js';
 import { t } from '../../i18n.js';
 
 const SOURCE = { modrinth: t('common.modrinth'), curseforge: t('common.curseforge'), manual: t('instance_mods_row.added_by_hand') };
 
 export function modRow(m, { update, busy, onToggle, onVersions, onRemove, onUpdate }) {
-  const sub = [m.version, m.file !== `${m.path.slice(5)}` ? m.file : '', (m.size ? formatBytes(m.size) : '')].filter(Boolean).join(' · ');
+  const sub = [SOURCE[m.source] ?? m.source, m.version, m.file !== `${m.path.slice(5)}` ? m.file : '', (m.size ? formatBytes(m.size) : '')].filter(Boolean).join(' · ');
   return h('div', { class: `list-row mod-row${m.enabled ? '' : ' is-off'}`, dataset: { flip: m.path } },
     toggle({ name: `mod-${m.path}`, label: `${m.title} is ${m.enabled ? 'on' : 'off'}`, checked: m.enabled, disabled: busy, onChange: (on) => onToggle(m, on) }),
+    projectIcon({ source: m.source, id: m.project_id || m.path, title: m.title }, 'plan-icon'),
     h('div', { class: 'list-main' },
       h('span', { title: m.title }, m.title),
       h('span', { class: 'dim mod-sub', title: sub }, sub)),
@@ -20,8 +22,7 @@ export function modRow(m, { update, busy, onToggle, onVersions, onRemove, onUpda
       m.damaged ? badge(t('instance_mods_row.damaged'), 'bad') : m.level ? problemMark(m) : null,
       update ? h('button', { class: 'btn btn-sm', type: 'button', disabled: busy || null, title: t('instance_mods_row.update_to_version', { version: update.version }), onclick: () => onUpdate(m) }, icon('refresh-cw'), t('instance_mods_row.update_to_version', { version: update.version })) : null,
       m.role === 'dependency' ? badge(t('instance_mods_row.dependency')) : null,
-      badge(SOURCE[m.source] ?? m.source, m.source === 'manual' ? '' : 'accent'),
-      provenanceBadge(m.prov)),
+      provenanceBadge(m.prov, { quiet: true })),
     h('div', { class: 'mod-actions' },
       m.tracked ? iconButton({ icon: 'layers', label: t('instance_mods_row.change_version_of_title', { title: m.title }), tip: true, disabled: busy, onclick: () => onVersions(m) }) : null,
       iconButton({ icon: 'trash-2', label: t('instance_mods_row.remove_title', { title: m.title }), tip: true, disabled: busy, onclick: () => onRemove(m) })));
@@ -44,9 +45,14 @@ const PROV = {
   unverified: [t('instance_mods_row.no_hash_to_check'), '', 'info'],
   manual: [t('instance_mods_row.not_from_modrinth_or_curseforge'), 'warn', 'triangle-alert'],
 };
-export function provenanceBadge(prov) {
+// quiet: a good result is only a mark. On a long list the words belong to what needs reading.
+export function provenanceBadge(prov, { quiet = false } = {}) {
   const spec = PROV[prov?.state];
   if (!spec) return null;
+  if (quiet && prov.state === 'verified') {
+    const mark = h('span', { class: 'mod-verified', role: 'img', title: prov.reason || spec[0], 'aria-label': `${spec[0]}. ${prov.reason ?? ''}` }, icon(spec[2], 16));
+    return mark;
+  }
   const el = h('span', { class: `badge${spec[1] ? ` badge-${spec[1]}` : ''}` }, icon(spec[2], 16), h('span', {}, spec[0]));
   el.title = prov.reason ?? '';
   el.setAttribute('aria-label', `${spec[0]}. ${prov.reason ?? ''}`);
