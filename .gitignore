@@ -2,6 +2,7 @@
 .env
 config.local.json
 secrets.json
+notes.txt
 
 # Python
 __pycache__/
