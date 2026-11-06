@@ -22,18 +22,27 @@ const FIXTURES = [
   { folder: 'Mega Map', title: 'Mega Map', damaged: false, last_played: -30, mode: 'Creative', hardcore: false, version: '1.21.4', size: 48_000_000_000, size_exact: false, icon: '' },
   { folder: 'Linked Save', title: 'Linked Save', damaged: false, last_played: -9, mode: 'Survival', hardcore: false, version: '1.21.4', problem: 'links', size: 3_000_000, size_exact: true, icon: '' },
 ];
+// Horizon instances (Minecraft 26.3) keep the same save format; their stand-in worlds carry Horizon's data version.
+const HORIZON_WORLDS = [
+  { folder: 'Rust Valley', title: 'Rust Valley', damaged: false, last_played: -1, mode: 'Survival', hardcore: false, version: '26.3', data_version: 5023, size: 61_000_000, size_exact: true, icon: '' },
+  { folder: 'Quiet Shore', title: 'Quiet Shore', damaged: false, last_played: -6, mode: 'Creative', hardcore: false, version: '26.3', data_version: 5023, size: 18_000_000, size_exact: true, icon: '' },
+];
 const state = {};   // instance id -> { backups, shots, servers }
+const startWorlds = (horizon) => (horizon ? HORIZON_WORLDS : new URLSearchParams(location.search).get('worlds') === 'fixtures' ? [...WORLDS, ...FIXTURES] : WORLDS);
+let isHorizon = () => false;
 const of = (id) => (state[id] ??= {
-  backups: [], servers: structuredClone(SERVERS), worlds: structuredClone(new URLSearchParams(location.search).get('worlds') === 'fixtures' ? [...WORLDS, ...FIXTURES] : WORLDS),
+  backups: [], servers: structuredClone(SERVERS), worlds: structuredClone(startWorlds(isHorizon(id))),
   shots: (new URLSearchParams(location.search).get('shots') === 'empty' ? [] : Array.from({ length: 30 }, (_, k) => k)).map((k) => ({ id: String(k).padStart(24, 'a'), thumb: false, thumb_url: '', hdr: k === 0, name: `2026-11-0${(k % 4) + 1}_20.${String(10 + k).padStart(2, '0')}.12.png`, taken: Date.now() / 1000 - k * 3600 * 7, size: 1_400_000 + k * 9000, width: 1920, height: 1080, url: tile(k) })),
 });
 
 export function mockPlay({ ok, fail, mockTask, find }) {
   const inst = (id) => find(id);
+  isHorizon = (id) => inst(id)?.type === 'horizon';
+  // Worlds: Horizon shares the saves folder. Servers: Horizon keeps its own list.
   const guard = (id, what) => {
     const i = inst(id);
     if (!i) return fail('not_found', 'That instance no longer exists');
-    if (i.type === 'horizon') return fail('validation', `Horizon keeps its ${what} in its own folder, so VortexMC does not list them here.`);
+    if (i.type === 'horizon' && what !== 'worlds') return fail('validation', `Horizon keeps its ${what} in its own folder, so VortexMC does not list them here.`);
     return null;
   };
   const running = (id) => ['preparing', 'running'].includes(inst(id).state);

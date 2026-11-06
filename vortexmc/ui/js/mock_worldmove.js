@@ -19,7 +19,7 @@ export function mockWorldMove({ ok, fail, find, tasks, config }) {
     { id: 'a0a0a0a0a0a4', world_name: 'Old Server Map', folder: 'Old Server Map', instance_id: 'gone-1', instance_name: 'Retired Pack', size: 1_900_000_000, version: '1.20.1', data_version: 3465, deleted_at: now() - 5 * DAY, reason: 'delete', icon: '' },
   ];
   const undos = {};
-  const exists = (id) => { const i = find(id); return Boolean(i) && i.type !== 'horizon'; };
+  const exists = (id) => Boolean(find(id));
   const view = (i) => {
     const left = Math.min(KEEP, Math.max(0, i.deleted_at + keep() - now()));
     return { ...i, instance_exists: exists(i.instance_id), seconds_left: left, purge_at: now() + left };
@@ -47,14 +47,15 @@ export function mockWorldMove({ ok, fail, find, tasks, config }) {
     if (order === 'older') out.push({ level: 'amber', code: 'older' });
     if (order === 'unknown') out.push({ level: 'blue', code: 'unknown' });
     if (w.modded || source.loader) out.push({ level: 'blue', code: source.loader && source.loader === target.loader ? 'modded_same' : 'modded', loader: source.loader || '' });
-    return out;
+    if (target.type !== 'horizon') return out;
+    // Horizon: newer is a hard stop, Java mods are left behind (same as world_transfer._horizon_flags).
+    return out.map((f) => (f.code === 'newer' ? { level: 'red', code: 'horizon_newer' } : f.code.startsWith('modded') ? { level: 'blue', code: 'horizon_mods', loader: f.loader } : f));
   };
   const worst = (f) => ['red', 'amber', 'blue'].find((l) => f.some((x) => x.level === l)) ?? '';
 
   function plan(sourceId, folders, targetIds, mode) {
     const src = find(sourceId);
     if (!src) return { error: ['not_found', 'That instance no longer exists'] };
-    if (src.type === 'horizon') return { error: ['transfer_blocked', 'Horizon reads vanilla saves, but where it keeps them is not documented yet, so VortexMC does not move worlds in or out of Horizon instances.'] };
     if (mode === 'move' && targetIds.length !== 1) return { error: ['validation', 'A world can move to one instance at a time'] };
     const worlds = folders.map((f) => worldsOf(sourceId).find((w) => w.folder === f)).filter(Boolean);
     if (worlds.length !== folders.length) return { error: ['validation', 'That world is no longer there'] };
@@ -64,7 +65,6 @@ export function mockWorldMove({ ok, fail, find, tasks, config }) {
     const targets = targetIds.map((id) => {
       const t = find(id);
       const out = { id, name: t.name, mc_version: t.mc_version, loader: t.loader || '', blocked: [], worlds: {}, need: 0, free: 120_000_000_000, enough: true };
-      if (t.type === 'horizon') { out.blocked.push('horizon'); return out; }
       if (running(id)) out.blocked.push('target_running');
       for (const w of worlds) {
         const f = flags(w, t, src);
@@ -72,6 +72,7 @@ export function mockWorldMove({ ok, fail, find, tasks, config }) {
         out.worlds[w.folder] = { flags: f, worst: worst(f), conflict: taken, name: freeName(worldsOf(id), w.folder) };
         out.need += mode === 'move' ? 0 : w.size;
       }
+      if (Object.values(out.worlds).some((r) => r.flags.some((f) => f.code === 'horizon_newer'))) out.blocked.push('horizon_newer');
       out.enough = out.free - out.need > 268_435_456 || !out.need;
       if (!out.enough) out.blocked.push('no_space');
       blocked.push(...out.blocked.map((code) => ({ code, instance_id: id })));

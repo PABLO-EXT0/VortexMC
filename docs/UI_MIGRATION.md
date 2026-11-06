@@ -267,6 +267,9 @@ UI: new `components/{world_row,transfer_sheet,transfer_view}.js`, `pages/instanc
 - Mock: `&worlds=fixtures` adds newer, older, modded, huge and linked worlds; corrupted level.dat (Old Save) and name clashes exist by default; the world trash starts with 4 items (one leaves in 2 h, one from a removed instance); `&worldtrash=empty`, `&transfer=fail`, `&volumes=two` (moves go through the world trash).
 - Tests: `tests/test_world_trash.py`, `tests/test_world_transfer.py`, `tests/worldmovefx.py` (fake clock, fake volumes).
 
+### P10a: Horizon world transfer
+Horizon was left out of P10 because its save folder was undocumented. Measured on Pablo's machine: `<instance>/minecraft/saves/<world>` with the vanilla layout (`level.dat`, `dimensions/minecraft/*/region|poi|entities`); a 26.2 world (DataVersion 4903) is listed and opens, and Horizon rewrites it to 5023. Changed: `services/{world_transfer,worlds,world_trash}.py` (Horizon gates removed, `_horizon_flags`, block `horizon_newer`), Worlds tab on Horizon (`pages/instance/{views,worlds,overview,backups,worlds_tools}.js`), `components/{transfer_sheet,transfer_view,world_row}.js`, `pages/trash/world_restore.js`, mocks, en.json (removed `transfer.block_horizon`, `transfer.horizon_note`). Tests changed, intent updated: `test_worlds.py::test_horizon_shares_the_worlds_list_but_not_the_server_list`, `test_instances_browser.py` Horizon tab list, `test_world_transfer.py` bad-arguments test; new `tests/test_world_transfer_horizon.py`. Unchanged: Horizon servers list and whole-instance backups stay off.
+
 ## Manual check (P10)
 1. Instance > Worlds: tick two worlds, Copy to... another instance and to a second one; the Downloads panel shows speed and time left; Undo puts the copies in Trash > Worlds.
 2. A real cross-volume Move: point a second instance's folder at another disk (or data folder on another drive), Move a world there, check the source is in Trash > Worlds as "Moved away", Undo brings it back.

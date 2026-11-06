@@ -21,7 +21,7 @@ function choose({ title, body, actions, from }) {
 
 async function pickInstance(item, from) {
   const { instances } = await api.list_instances();
-  const usable = instances.filter((i) => i.type !== 'horizon');
+  const usable = instances;
   if (!usable.length) { toast.error(tr('world_trash.no_instance_to_restore_into')); return null; }
   let chosen = usable[0].id;
   const field = select({ name: 'wt-target', label: tr('world_trash.restore_into'), value: chosen, options: usable.map((i) => [i.id, i.name]), onChange: (v) => { chosen = v; } });

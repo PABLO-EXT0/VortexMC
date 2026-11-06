@@ -116,11 +116,15 @@ def test_old_focus_links_land_on_the_tab(browser, base, focus, mark):
     page.close()
 
 
-def test_a_horizon_instance_has_the_same_model_without_worlds(browser, base):
-    page, _ = open_app(browser, base, "/instance?id=seed-10")
+def test_a_horizon_instance_has_the_same_model_with_worlds_but_no_servers(browser, base):
+    page, problems = open_app(browser, base, "/instance?id=seed-10")
     page.wait_for_selector(".inst-plate")
     names = page.locator(".inst-tabs .tab").all_inner_texts()
-    assert [n.split("\n")[0] for n in names] == ["Overview", "Mods", "Screenshots", "Console", "Health", "Settings"]
+    assert [n.split("\n")[0] for n in names] == ["Overview", "Mods", "Worlds", "Screenshots", "Console", "Health", "Settings"]
+    page.click("[data-key='instance-worlds']")
+    page.wait_for_selector(".worlds-card .world-row")
+    assert page.locator(".servers-card").count() == 0 and not page.get_by_role("button", name="Back up instance").count()
+    assert not problems
     page.close()
 
 

@@ -11,10 +11,11 @@ import { dangerCard, settingsCard } from './settings.js';
 import { worldsCard } from './worlds.js';
 import { t } from '../../i18n.js';
 
-function worldsView({ instance }) {
-  const worlds = worldsCard(instance);
-  const servers = serversCard(instance);
-  return { el: h('div', { class: 'stack page-stack' }, worlds.el, servers.el), stop: () => { worlds.stop(); servers.stop(); } };
+// Horizon shares the worlds list (same saves folder) but keeps its own server list, so it gets no Servers card.
+function worldsView({ instance, isHorizon }) {
+  const worlds = worldsCard(instance, { isHorizon });
+  const servers = isHorizon ? null : serversCard(instance);
+  return { el: h('div', { class: 'stack page-stack' }, worlds.el, servers?.el), stop: () => { worlds.stop(); servers?.stop(); } };
 }
 
 function screenshotsView({ instance }) {
@@ -43,7 +44,7 @@ function settingsView(ctx) {
 export const tabDefs = (isHorizon) => [
   ['overview', t('instance.overview'), overviewView],
   ['mods', isHorizon ? t('common.mods') : t('instance.content'), contentView],
-  ...(isHorizon ? [] : [['worlds', t('instance.worlds'), worldsView]]),
+  ['worlds', t('instance.worlds'), worldsView],
   ['screenshots', t('instance_screenshots.screenshots'), screenshotsView],
   ['console', t('instance_console.console'), consoleView],
   ['health', t('instance.health'), healthView],

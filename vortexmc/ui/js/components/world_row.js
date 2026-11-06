@@ -23,6 +23,7 @@ export function worldFacts(w, { played = true, size = true } = {}) {
 const FLAG = {
   newer: ['bad', 'world_row.flag_newer'], older: ['warn', 'world_row.flag_older'], unknown: ['info', 'world_row.flag_unknown'],
   modded: ['info', 'world_row.flag_modded'], modded_same: ['info', 'world_row.flag_modded_same'],
+  horizon_newer: ['bad', 'world_row.flag_horizon_newer'], horizon_mods: ['info', 'world_row.flag_horizon_mods'],
 };
 export function flagBadges(flags = []) {
   return flags.map((f) => { const [kind, key] = FLAG[f.code] ?? ['info', 'world_row.flag_unknown']; return badge(t(key, { loader: f.loader || '' }), kind, { dot: true }); });

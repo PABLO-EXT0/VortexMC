@@ -1,7 +1,7 @@
 """Worlds of an instance: `minecraft/saves/<folder>/level.dat`. Read-only here; backups live in backups.py.
 
 Everything read from a world (names, versions, icons) is untrusted text, capped before it reaches the UI.
-Horizon keeps its saves somewhere else, so its instances have no worlds list.
+Horizon instances keep vanilla-format saves in the same place, so they share this list.
 """
 from __future__ import annotations
 
@@ -90,8 +90,7 @@ class Worlds:
         self.instances, self.is_active = instances, is_active
 
     def saves(self, instance_id: str) -> Path:
-        if self.instances.get(instance_id).get("type") == "horizon":
-            raise ValidationError("Horizon keeps its worlds in its own folder, so VortexMC does not list them here.")
+        self.instances.get(instance_id)        # NotFoundError for an id that is gone
         return self.instances.game_dir(instance_id) / "saves"
 
     def path(self, instance_id: str, world: object) -> Path:

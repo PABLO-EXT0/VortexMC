@@ -66,7 +66,7 @@ export function overviewView(ctx) {
     statTile({ label: t('instance_overview.time_played'), iconName: 'clock', value: hours(instance.playtime_s), format: formatHours }),
     statTile({ label: t('instance_overview.sessions'), iconName: 'play', value: instance.sessions || 0 }),
     isHorizon ? null : countTile({ label: t('common.mods'), iconName: 'puzzle', count: async () => (instance.loader ? (await api.list_mods(instance.id)).mods.length : 0), open: () => ctx.open('mods') }),
-    isHorizon ? null : countTile({ label: t('instance_overview.worlds'), iconName: 'globe', count: () => api.list_worlds(instance.id).then((w) => w.length), open: () => ctx.open('worlds') }),
+    countTile({ label: t('instance_overview.worlds'), iconName: 'globe', count: () => api.list_worlds(instance.id).then((w) => w.length), open: () => ctx.open('worlds') }),
     countTile({ label: t('instance_screenshots.screenshots'), iconName: 'image', count: shots, open: () => ctx.open('screenshots') })];
   const main = h('div', { class: 'inst-main' }, now.el, h('div', { class: 'inst-tiles' }, tiles), health.el, ...(isHorizon ? [horizonLimits()] : []));
   const el = h('div', { class: 'inst-split' }, main, h('div', { class: 'inst-aside' }, details.el, isHorizon ? horizonCard(instance) : null));

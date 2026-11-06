@@ -189,7 +189,7 @@ Left for later: 1. the contact shadow takes the scene's shade but not the backdr
 ## Instances (P6)
 - Idea: every instance is a place, and a place has a skyline. Two ridges of square blocks and one small light, drawn from the id (`components/skyline.js`), the same on the card and the plate. The near ridge is the card's own surface, so the body grows into the land.
 - Plan reviewed against the default: a launcher would give each instance a colored tile or a letter, then identical rounded cards. Letters do not separate "Modpack 1" from "Modpack 2", and color would break the one accent. The skyline gives identity with neutrals only; the light is the only part that takes a color, and only when something is happening.
-- Decision: one tab model for Java and Horizon. Horizon only drops Worlds. Tab id `mods` stays for both, so old links work; the label says Content on Java, Mods on Horizon.
+- Decision: one tab model for Java and Horizon. Horizon has Worlds too (since P10a), without the Servers card or Back up instance. Tab id `mods` stays for both, so old links work; the label says Content on Java, Mods on Horizon.
 - Decision: tabs are lazy and stay in the page, hidden. Why: cards redraw only `if (el.isConnected)`, so detaching one would freeze it while a game runs. A view gets `onShow` because a windowed list cannot measure while hidden.
 - Decision: splits answer to the panel through container queries, default one column. Why: the rail changes the room the page has. An engine without them gets one column, which still works.
 - Decision: grid and list are one element. Why: changing the view is then a FLIP of the same nodes, and state (chip, clock) needs no rebuild.
@@ -264,6 +264,7 @@ No new visual pattern: every piece is an existing component; one new composite a
 - Decision: the checkbox labels in world rows are visually hidden (the row already shows the name) but stay the accessible name ("Select Cozy Hills").
 - Decision: world deletes no longer ask "trash or permanent": a world always goes to the world trash with an Undo toast. The one question left is when the world trash would go over its size limit (keep everything, or delete the oldest now). Deleting for good happens only in Trash > Worlds.
 - Decision: a transfer task cannot pause (`task.public.pausable = false` hides Pause in the Downloads panel); Cancel removes the unfinished copy.
+- Decision (P10a): Horizon instances are ordinary transfer targets and sources (same saves folder and format, tested on a real 26.2 to 26.3 copy). Two Horizon-only marks reuse the flag badges: `horizon_newer` (red, blocks the target, no "transfer anyway": Horizon is pinned to one version) and `horizon_mods` (blue, own banner: Java mods are left behind, not "needed"). A Horizon target row says "Horizon · Minecraft 26.3"; the drop shelf uses the `zap` icon from the Horizon nav item.
 - Fixed while building: an `iconButton({tip: true})` is wrapped in its tooltip, so a menu bound to the wrapper could not give focus back. Bind menus to `wrapper.querySelector('button')`.
 
 ### Not seen (all phases)

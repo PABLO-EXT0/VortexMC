@@ -37,5 +37,5 @@ export function backupList(instance, backups, { busy, locked, run, reload }) {
     h('div', { class: 'row between' }, h('strong', {}, t('instance_backups.backups')),
       h('span', { class: 'dim world-meta' }, locked ? t('instance_backups.stop_the_game_to_back_up') : backups.length ? t('instance_backups.total', { count: backups.length, size: formatBytes(total) }) : '')),
     backups.length ? h('div', { class: 'backup-days' }, [...days].map(([day, list]) => h('section', { class: 'backup-day' }, h('h4', { class: 'backup-date' }, day), h('div', { class: 'list' }, list.map(row)))))
-      : emptyState({ flat: true, iconName: 'hard-drive', title: t('instance_backups.no_backups_title'), body: t('instance_backups.no_backups_yet_back_up_a') }));
+      : emptyState({ flat: true, iconName: 'hard-drive', title: t('instance_backups.no_backups_title'), body: instance.type === 'horizon' ? t('instance_backups.no_backups_yet_horizon') : t('instance_backups.no_backups_yet_back_up_a') }));
 }

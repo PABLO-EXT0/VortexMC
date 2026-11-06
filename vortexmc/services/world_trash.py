@@ -109,9 +109,7 @@ class WorldTrash:
         return path
 
     def _saves(self, instance_id: str) -> Path:
-        inst = self.instances.get(instance_id)
-        if inst.get("type") == "horizon":
-            raise ValidationError("Horizon keeps its worlds in its own folder, so worlds cannot be restored into it.")
+        self.instances.get(instance_id)        # NotFoundError for an id that is gone
         return self.instances.game_dir(instance_id) / "saves"
 
     def due(self, meta: dict) -> float:
@@ -196,7 +194,7 @@ class WorldTrash:
         alive = False
         if m["instance_id"]:
             try:
-                alive = self.instances.get(m["instance_id"]).get("type") != "horizon"
+                alive = bool(self.instances.get(m["instance_id"]))
             except VortexError:
                 alive = False
         return {"id": m["id"], "world_name": m["world_name"] or m["folder"], "folder": m["folder"],

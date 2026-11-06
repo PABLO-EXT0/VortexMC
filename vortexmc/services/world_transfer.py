@@ -5,8 +5,10 @@ anything runs. Copy goes to `saves/.vortex-transfer-<random>` inside the target,
 renamed into place; a failure or cancel deletes that folder and nothing else. Move on one disk is a single rename. Move
 across disks copies and verifies, then sends the source to the world trash: nothing is ever hard-deleted, so every
 transfer can be undone. Replace sends the existing world to the world trash first (after a backup when asked).
-Running instances and worlds whose session.lock is held are refused. Horizon instances are left out: Horizon reads
-vanilla saves, but where it keeps them is not documented, so VortexMC does not guess.
+Running instances and worlds whose session.lock is held are refused. Horizon instances take part like any other: they
+keep vanilla-format saves in `minecraft/saves` and upgrade an older world in place when it is opened (tested with a 26.2
+world, DataVersion 4903 -> 5023). Horizon is pinned to one Minecraft version, so a world newer than that is refused, not
+offered with "transfer anyway", and Java mods never carry over into a Horizon world.
 """
 from __future__ import annotations
 
@@ -47,7 +49,7 @@ CONFLICTS = ("rename", "replace", "skip")
 MAX_WORLDS, MAX_TARGETS = 50, 10
 STAGE = re.compile(r"^\.vortex-transfer-[a-f0-9]{8}\Z")
 UNDO_KEEP, UNDO_TTL = 20, 3600.0
-HORIZON = "Horizon reads vanilla saves, but where it keeps them is not documented yet, so VortexMC does not move worlds in or out of Horizon instances."
+HORIZON_NEWER = "Horizon cannot open a world saved by a newer Minecraft than the one it is built on."
 
 
 class TransferBlocked(VortexError):
@@ -83,8 +85,6 @@ class WorldTransfer:
         if mode == "move" and len(target_ids) != 1:
             raise ValidationError("A world can move to one instance at a time")
         src = self._instance(source_id)
-        if src.get("type") == "horizon":
-            raise TransferBlocked(HORIZON, details={"reason": "horizon"})
         if source_id in target_ids:
             raise ValidationError("Pick a different instance as the target")
         loader = str(src.get("loader") or "")
@@ -121,9 +121,7 @@ class WorldTransfer:
         inst = self._instance(target_id)
         out = {"id": target_id, "name": inst.get("name", ""), "mc_version": inst.get("mc_version", ""),
                "loader": inst.get("loader") or "", "blocked": [], "worlds": {}, "need": 0, "free": 0, "enough": True}
-        if inst.get("type") == "horizon":
-            out["blocked"].append("horizon")
-            return out
+        horizon = inst.get("type") == "horizon"
         if self.is_active(target_id):
             out["blocked"].append("target_running")
         saves = self.instances.game_dir(target_id) / "saves"
@@ -131,9 +129,13 @@ class WorldTransfer:
         moving_whole = mode == "move" and self.same_volume(self.instances.game_dir(src["id"]) / "saves", saves)
         for w in worlds:
             found = flags(w, inst, dv, loader)
+            if horizon:
+                found = _horizon_flags(found)
             out["worlds"][w["folder"]] = {"flags": found, "worst": worst(found), "conflict": name_taken(saves, sanitize_folder(w["folder"])),
                                           "name": free_folder(saves, w["folder"])}
             out["need"] += 0 if moving_whole else w["size"]
+        if horizon and any(f["code"] == "horizon_newer" for r in out["worlds"].values() for f in r["flags"]):
+            out["blocked"].append("horizon_newer")
         out["free"] = self.free_space(saves)
         out["enough"] = out["free"] - out["need"] > world_copy.SPACE_MARGIN or out["need"] == 0
         if not out["enough"]:
@@ -277,9 +279,22 @@ class WorldTransfer:
         return n
 
 
+def _horizon_flags(found: list[dict]) -> list[dict]:
+    """Horizon runs one pinned Minecraft and no Java mods: newer is a hard stop, mods are lost rather than needed."""
+    out = []
+    for f in found:
+        if f["code"] == "newer":
+            out.append({"level": "red", "code": "horizon_newer"})
+        elif f["code"] in ("modded", "modded_same"):
+            out.append({"level": "blue", "code": "horizon_mods", "loader": f.get("loader", "")})
+        else:
+            out.append(f)
+    return out
+
+
 def _why(b: dict) -> str:
     return {"source_running": "Stop the game in the source instance first.",
             "target_running": "Stop the game in the target instance first.",
             "world_open": f"{b.get('world', 'A world')} is open in the game (its session.lock is held).",
-            "horizon": HORIZON, "no_space": "There is not enough free disk space for this transfer.",
+            "horizon_newer": HORIZON_NEWER, "no_space": "There is not enough free disk space for this transfer.",
             }.get(b["code"], b.get("message") or "This transfer cannot run right now.")

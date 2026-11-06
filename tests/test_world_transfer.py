@@ -176,13 +176,9 @@ def test_folder_names_are_safe_on_every_os():
     assert len(sanitize_folder("x" * 300)) == 80 and sanitize_folder("a/b\\c") == "a_b_c"
 
 
-def test_horizon_and_bad_arguments_are_refused(env):
+def test_bad_arguments_are_refused(env):
     env.world(env.a)
     hz = env.instances.create("Hz", "26.3", kind="horizon")
-    with pytest.raises(TransferBlocked, match="Horizon"):
-        env.transfer.plan(hz["id"], ["World1"], [env.b["id"]], "copy")
-    plan = env.transfer.plan(env.a["id"], ["World1"], [hz["id"]], "copy")
-    assert plan["targets"][0]["blocked"] == ["horizon"]
     for args in ((["../x"], [env.b["id"]], "copy"), (["World1"], [env.a["id"]], "copy"), (["World1"], [env.b["id"]], "warp"),
                  (["World1"], [env.b["id"], hz["id"]], "move"), ([], [env.b["id"]], "copy"), (["World1"], "b", "copy")):
         with pytest.raises(ValidationError):

@@ -68,11 +68,12 @@ def test_world_names_from_the_ui_are_contained(game, inst):
     assert game.worlds.path(inst["id"], "World1").name == "World1"
 
 
-def test_horizon_has_no_worlds(game):
+def test_horizon_shares_the_worlds_list_but_not_the_server_list(game):
     h = game.instances.create("H", "26.3", kind="horizon")
-    for call in (game.worlds.list, game.servers.list):
-        with pytest.raises(ValidationError):
-            call(h["id"])
+    make_world(game, h)
+    assert [w["folder"] for w in game.worlds.list(h["id"])] == ["World1"]
+    with pytest.raises(ValidationError):
+        game.servers.list(h["id"])
 
 
 # --- backups ---

@@ -33,7 +33,7 @@ export async function openTransfer({ instance, worlds, selected = [], targets: s
   const usable = worlds.filter((w) => !w.damaged || selected.includes(w.folder));
   const sel = new Set(selected.filter((f) => usable.some((w) => w.folder === f)));
   let mode = startMode;
-  const tgt = new Set(startTargets.filter((id) => targets.some((x) => x.id === id && x.type !== 'horizon')).slice(0, mode === 'move' ? 1 : 10));
+  const tgt = new Set(startTargets.filter((id) => targets.some((x) => x.id === id)).slice(0, mode === 'move' ? 1 : 10));
   let conflict = 'rename', backupFirst = true, risk = false, plan = null, seq = 0, timer = 0, running = false, first = true;
 
   const body = h('div', { class: 'stack xfer' });

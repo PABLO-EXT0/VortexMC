@@ -10,7 +10,7 @@ import { t } from '../i18n.js';
 const LOADERS = { fabric: 'Fabric', quilt: 'Quilt', forge: 'Forge', neoforge: 'NeoForge' };   // i18n-ok: product names
 export const loaderName = (id) => LOADERS[id] ?? '';
 const BLOCK = { source_running: 'transfer.block_source_running', target_running: 'transfer.block_target_running', world_open: 'transfer.block_world_open',
-  links: 'transfer.block_links', unreadable: 'transfer.block_unreadable', no_space: 'transfer.block_no_space', horizon: 'transfer.block_horizon' };
+  links: 'transfer.block_links', unreadable: 'transfer.block_unreadable', no_space: 'transfer.block_no_space', horizon_newer: 'transfer.block_horizon_newer' };
 export const blockText = (b, names = {}) => t(BLOCK[b.code] ?? 'transfer.block_other', { world: b.world ?? '', name: names[b.instance_id] ?? '' });
 
 function section(title, ...body) {
@@ -51,18 +51,17 @@ export function targetsSection({ targets, tgt, mode, plan, onPick, onDrop }) {
   const byId = Object.fromEntries((plan?.targets ?? []).map((tg) => [tg.id, tg]));
   const rows = targets.map((inst) => {
     const p = byId[inst.id];
-    const horizon = inst.type === 'horizon';
     const chosen = tgt.has(inst.id);
     const label = t('transfer.target_label', { name: inst.name });
-    const input = h('input', { type: mode === 'copy' ? 'checkbox' : 'radio', name: 'xfer-target', checked: chosen, disabled: horizon || null, 'aria-label': label,
+    const input = h('input', { type: mode === 'copy' ? 'checkbox' : 'radio', name: 'xfer-target', checked: chosen, 'aria-label': label,
       onchange: (e) => onPick(inst.id, e.target.checked) });
     const pick = h('label', { class: 'check xfer-check' }, input, h('span', { class: 'check-box', 'aria-hidden': 'true' }, mode === 'copy' ? icon('check') : null), h('span', { class: 'sr-only' }, label));
-    const facts = [t('instance_worlds.minecraft_version', { version: inst.mc_version }), loaderName(inst.loader)].filter(Boolean).join(' · ');
-    const row = h('div', { class: `list-row xfer-target${horizon ? ' is-disabled' : ''}`, 'aria-selected': chosen ? 'true' : null, dataset: { flip: `xt-${inst.id}`, target: inst.id },
-      ondragover: horizon ? null : (e) => { e.preventDefault(); row.classList.add('drop-target'); },
+    const facts = [inst.type === 'horizon' ? t('transfer.horizon_engine') : '', t('instance_worlds.minecraft_version', { version: inst.mc_version }), loaderName(inst.loader)].filter(Boolean).join(' · ');
+    const row = h('div', { class: 'list-row xfer-target', 'aria-selected': chosen ? 'true' : null, dataset: { flip: `xt-${inst.id}`, target: inst.id },
+      ondragover: (e) => { e.preventDefault(); row.classList.add('drop-target'); },
       ondragleave: () => row.classList.remove('drop-target'),
-      ondrop: horizon ? null : (e) => { e.preventDefault(); row.classList.remove('drop-target'); onDrop(e, inst.id); } },
-    pick, h('div', { class: 'list-main' }, h('span', {}, inst.name), h('span', { class: 'dim world-meta' }, horizon ? t('transfer.horizon_note') : facts)),
+      ondrop: (e) => { e.preventDefault(); row.classList.remove('drop-target'); onDrop(e, inst.id); } },
+    pick, h('div', { class: 'list-main' }, h('span', {}, inst.name), h('span', { class: 'dim world-meta' }, facts)),
     chosen && p ? h('div', { class: 'xfer-marks' }, (p.blocked ?? []).map((code) => badge(blockText({ code }, { [inst.id]: inst.name }), 'bad')),
       p.enough !== false && p.need ? badge(t('transfer.free_space', { free: formatBytes(p.free) }), '') : null) : null);
     return row;
@@ -81,19 +80,21 @@ export function optionsSection({ plan, conflict, backupFirst, risk, onConflict, 
         options: [['rename', t('transfer.rename')], ['replace', t('transfer.replace')], ['skip', t('transfer.skip')]] }),
       conflict === 'replace' ? checkbox({ name: 'xfer-backup', label: t('transfer.back_up_first'), hint: t('transfer.back_up_first_hint'), checked: backupFirst, onChange: onBackup }) : null));
   }
+  const codes = new Set(all.flatMap((r) => r.flags.map((f) => f.code)));
   const levels = new Set(all.flatMap((r) => r.flags.map((f) => f.level)));
-  if (levels.has('red')) {
+  if (codes.has('newer')) {
     out.push(banner({ kind: 'danger', title: t('transfer.red_title'), body: t('transfer.red_body') }),
       checkbox({ name: 'xfer-risk', label: t('transfer.transfer_anyway'), checked: risk, onChange: onRisk }));
   }
   if (levels.has('amber')) out.push(banner({ kind: 'warning', title: t('transfer.amber_title'), body: t('transfer.amber_body') }));
-  if (all.some((r) => r.flags.some((f) => f.code === 'modded'))) out.push(banner({ kind: 'info', title: t('transfer.blue_title'), body: t('transfer.blue_body') }));
+  if (codes.has('modded')) out.push(banner({ kind: 'info', title: t('transfer.blue_title'), body: t('transfer.blue_body') }));
+  if (codes.has('horizon_mods')) out.push(banner({ kind: 'info', title: t('transfer.horizon_mods_title'), body: t('transfer.horizon_mods_body') }));
   return out.length ? section(t('transfer.check_before'), ...out) : null;
 }
 
 export function summaryLine(plan, names) {
   if (!plan) return h('p', { class: 'dim', role: 'status' }, t('transfer.pick_worlds_and_targets'));
-  const blocked = plan.blocked.filter((b) => b.code !== 'horizon');
+  const { blocked } = plan;
   return h('div', { class: 'stack', role: 'status' },
     h('p', { class: 'dim' }, t('transfer.summary', { count: plan.worlds.length, size: formatBytes(plan.total), targets: plan.targets.length })),
     blocked.length ? banner({ kind: 'danger', title: t('transfer.cannot_start'), body: [...new Set(blocked.map((b) => blockText(b, names)))].join(' ') }) : null);

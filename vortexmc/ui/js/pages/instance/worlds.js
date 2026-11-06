@@ -20,7 +20,7 @@ import { backupList } from './backups.js';
 import { dropShelf, selectionBar, worldMenuItems } from './worlds_tools.js';
 import { t as tr } from '../../i18n.js';
 
-export function worldsCard(instance) {
+export function worldsCard(instance, { isHorizon = false } = {}) {
   let worlds = null;
   let backups = [];
   let working = false;
@@ -37,9 +37,9 @@ export function worldsCard(instance) {
   });
   const card = h('section', { class: 'card stack worlds-card' },
     h('div', { class: 'row between card-head' },
-      h('div', {}, h('h3', {}, tr('instance_worlds.worlds_and_backups')), h('p', { class: 'dim' }, tr('instance_worlds.a_backup_is_a_zip_you'))),
+      h('div', {}, h('h3', {}, tr('instance_worlds.worlds_and_backups')), h('p', { class: 'dim' }, isHorizon ? tr('instance_worlds.horizon_worlds_hint') : tr('instance_worlds.a_backup_is_a_zip_you'))),
       h('div', { class: 'row tight' },
-        button({ label: tr('instance_worlds.back_up_instance'), icon: 'hard-drive', size: 'sm', onclick: () => run(() => api.backup_instance(instance.id), tr('instance_worlds.instance_backed_up')) }),
+        isHorizon ? null : button({ label: tr('instance_worlds.back_up_instance'), icon: 'hard-drive', size: 'sm', onclick: () => run(() => api.backup_instance(instance.id), tr('instance_worlds.instance_backed_up')) }),
         iconButton({ icon: 'folder', label: tr('instance_worlds.open_backups_folder'), onclick: () => api.open_backups_folder(instance.id).catch((e) => toast.error(e.message)) }))),
     progress, shelf.el, toolbar, h('div', { class: 'worlds-split' }, h('div', { class: 'stack' }, worldHost), backupHost));
   const locked = () => isActive(gameState(instance));

@@ -29,7 +29,7 @@ export function selectionBar({ count, busy, locked, onCopy, onMove, onTrash, onC
 }
 
 // Other instances as drop targets. Shown only while a world is being dragged; a drop opens the Transfer sheet with that
-// world and that instance picked (Copy, or Move when Shift is held). Horizon instances are left out.
+// world and that instance picked (Copy, or Move when Shift is held). Horizon instances are targets like any other.
 export function dropShelf(instance, onDrop) {
   const list = h('div', { class: 'xfer-shelf-list', role: 'list' });
   const shelf = h('div', { class: 'xfer-shelf', hidden: true },
@@ -40,9 +40,9 @@ export function dropShelf(instance, onDrop) {
     loaded = true;
     try {
       const { instances } = await api.list_instances();
-      const others = instances.filter((i) => i.id !== instance.id && i.type !== 'horizon');
+      const others = instances.filter((i) => i.id !== instance.id);
       list.replaceChildren(...(others.length ? others.map((i) => {
-        const el = h('div', { class: 'chip xfer-drop', role: 'listitem', dataset: { target: i.id } }, icon('box', 16), i.name);
+        const el = h('div', { class: 'chip xfer-drop', role: 'listitem', dataset: { target: i.id } }, icon(i.type === 'horizon' ? 'zap' : 'box', 16), i.name);
         el.addEventListener('dragover', (e) => { e.preventDefault(); e.dataTransfer.dropEffect = e.shiftKey ? 'move' : 'copy'; el.classList.add('drop-target'); });
         el.addEventListener('dragleave', () => el.classList.remove('drop-target'));
         el.addEventListener('drop', (e) => { e.preventDefault(); el.classList.remove('drop-target'); onDrop(e.dataTransfer.getData('text/plain'), i.id, e.shiftKey ? 'move' : 'copy', el); });
