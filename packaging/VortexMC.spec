@@ -8,10 +8,19 @@ from PyInstaller.utils.hooks import collect_submodules
 ROOT = Path(SPECPATH).parent
 ICON = ROOT / "vortexmc" / "ui" / "assets" / ("vortexmc.ico" if sys.platform == "win32" else "vortexmc.png")
 
-hidden = [*collect_submodules("webview"), *collect_submodules("keyring.backends"),
-          "cryptography.hazmat.primitives.asymmetric.ed25519"]
+# pywebview ships one backend per toolkit. Only take this OS's own: collecting every backend pulls in whatever the build
+# machine has installed for the others (with qtpy present, the Qt backend drags in all of PyQt6, ~470 MB on Linux).
+WEBVIEW_BACKENDS = {"linux": ("gtk",), "win32": ("edgechromium", "winforms", "win32", "mshtml"), "darwin": ("cocoa",)}
+_own = WEBVIEW_BACKENDS["linux" if sys.platform.startswith("linux") else sys.platform]
+_other = [m for m in ("gtk", "qt", "cef", "cocoa", "winforms", "win32", "edgechromium", "mshtml", "android") if m not in _own]
+hidden = [*collect_submodules("webview", filter=lambda m: not any(m.startswith(f"webview.platforms.{o}") for o in _other)),
+          *collect_submodules("keyring.backends"), "cryptography.hazmat.primitives.asymmetric.ed25519"]
 if sys.platform.startswith("linux"):
     hidden += ["gi", "gi.repository.WebKit2"]        # pywebview's GTK backend
+# Never bundled, whatever the build machine has installed: other GUI toolkits, and gevent's stack (VortexMC uses threads).
+EXCLUDES = ["tkinter", "pytest", "playwright", "PIL",
+            "PyQt5", "PyQt6", "PySide2", "PySide6", "qtpy", "cefpython3", "gevent", "greenlet", "zope.event", "zope.interface",
+            *(f"webview.platforms.{o}" for o in _other)]
 
 a = Analysis([str(ROOT / "packaging" / "entry.py")], pathex=[str(ROOT)], hiddenimports=hidden,
              hookspath=[str(ROOT / "packaging" / "hooks")],
@@ -20,7 +29,7 @@ a = Analysis([str(ROOT / "packaging" / "entry.py")], pathex=[str(ROOT)], hiddeni
                     (str(ROOT / "THIRD_PARTY_LICENSES"), "THIRD_PARTY_LICENSES"),
                     (str(ROOT / "LICENSE"), ".")],
              runtime_hooks=[str(ROOT / "packaging" / "linux" / "rth_system_gtk.py")] if sys.platform.startswith("linux") else [],
-             excludes=["tkinter", "pytest", "playwright", "PIL"])
+             excludes=EXCLUDES)
 
 if sys.platform.startswith("linux"):
     # Use the system's GTK, WebKitGTK and graphics stack, as running from source does. Bundled copies from the build

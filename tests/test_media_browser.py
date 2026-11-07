@@ -128,10 +128,12 @@ def test_cards_fit_at_every_width(page, width):
         assert page.evaluate(f"(() => {{ const c = document.querySelector('{sel}'); return c.scrollWidth - c.clientWidth; }})()") <= 0, sel
 
 
-def test_horizon_instances_have_none_of_these(page):
+def test_horizon_instances_have_worlds_but_no_servers_card(page):
     page.evaluate("window.pywebview.api.create_instance({ name: 'H', mc_version: '26.3', type: 'horizon' }).then(r => { location.hash = '#/instance?id=' + r.data.id; })")
     page.wait_for_function(f"!location.hash.includes('{page.iid}')")
     page.wait_for_selector(".inst-plate")
     page.wait_for_timeout(500)
-    assert page.locator(".worlds-card, .servers-card").count() == 0
-    assert page.get_by_role("tab", name="Worlds").count() == 0
+    assert page.get_by_role("tab", name="Worlds").count() == 1      # since P10a Horizon shares the worlds list
+    page.get_by_role("tab", name="Worlds").click()
+    page.wait_for_selector(".worlds-card")
+    assert page.locator(".servers-card").count() == 0

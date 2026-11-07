@@ -3,6 +3,7 @@
 config.local.json
 secrets.json
 notes.txt
+vortexmc/_build_keys.py
 
 # Python
 __pycache__/

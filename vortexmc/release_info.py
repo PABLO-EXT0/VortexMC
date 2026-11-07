@@ -18,7 +18,13 @@ MS_CLIENT_ID = "00000000402b5328"
 MS_REDIRECT_URI = "https://login.live.com/oauth20_desktop.srf"
 MS_SCOPE = "service::user.auth.xboxlive.com::MBI_SSL offline_access"
 DISCORD_CLIENT_ID = "1567595329434427412"
-CURSEFORGE_API_KEY = "$2a$10$bL4bIL5pUWqfcO7KQtnMReakwtfHbNKh6v1uTpKlzhwoueEJQnPnm"
+# The CurseForge key is not public, so it is not in the repository. packaging/build.py writes it into
+# vortexmc/_build_keys.py (gitignored) from VORTEX_CF_API_KEY for the build only, then deletes the file. A development
+# checkout reads VORTEX_CF_API_KEY, .env or config.local.json instead (core/secrets.py).
+try:
+    from ._build_keys import CURSEFORGE_API_KEY
+except ImportError:
+    CURSEFORGE_API_KEY = ""
 
 
 def project_url() -> str:

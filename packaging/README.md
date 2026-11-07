@@ -17,15 +17,23 @@ Everything here is a script you run; nothing signs, uploads or publishes by itse
 
 ## Each release
 
-1. Bump `__version__` in `vortexmc/__init__.py` (plain `1.2.3`; `1.2.3-rc1` counts as older than `1.2.3`).
-2. `python packaging/build.py` builds `dist/VortexMC/`, the portable zip and, where the tool exists, the Windows installer
-   (`VortexMC-<v>-setup.exe`) or the AppImage (`VortexMC-<v>-x86_64.AppImage`).
-3. Test the build on a clean machine (see docs/STATE.md, "Not tested").
-4. `pip-audit -r requirements.txt` and `python tools/collect_licenses.py`. Sign as described under Signing.
-5. `python packaging/make_update.py manifest --key ~/secrets/vortexmc-update.key --notes notes.txt`
-   writes `dist/update.json` and `update.json.sig`.
-6. Create a GitHub Release tagged **`v<version>`** and upload `update.json`, `update.json.sig` and the installer/AppImage.
-   Only then do running launchers see it (they read `releases/latest/download/update.json`).
+Automatic, from `.github/workflows/build.yml`:
+
+1. In **one commit** on `main`: bump `__version__` in `vortexmc/__init__.py` (plain `1.2.3`; `1.2.3-rc1` counts as older
+   than `1.2.3`) and add a `## [1.2.3] - <date>` section with notes to `CHANGELOG.md`.
+2. Push. The workflow sees a version newer than the latest release, builds Windows and Linux, signs `update.json` with
+   `UPDATE_SIGNING_KEY`, publishes everything to `VortexMC-releases` as one release (drafted, then published, so the
+   feed never points at a release without `update.json`), then tags this repository `v1.2.3`.
+3. It refuses, before building, a version that is not newer than the latest release or has no CHANGELOG section. A push
+   without a version bump builds nothing; "Run workflow" builds without releasing (test builds).
+
+Repository setup, once: secrets `RELEASES_TOKEN` (write access to `VortexMC-releases`) and `CURSEFORGE_API_KEY`;
+an environment named `release` (Settings > Environments) with the secret `UPDATE_SIGNING_KEY` = the contents of
+`~/secrets/vortexmc-update.key`. Add yourself as a required reviewer there to approve each release with one click.
+Do not push `v*` tags by hand: the workflow makes them.
+
+By hand (no CI): `python packaging/build.py`, then `python packaging/make_update.py manifest --key ... --notes notes.md`
+and upload the files from `dist/` to a release tagged `v<version>`.
 
 ## Signing
 

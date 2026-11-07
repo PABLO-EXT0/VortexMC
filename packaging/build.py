@@ -20,11 +20,23 @@ sys.path.insert(0, str(ROOT))
 from vortexmc import __version__  # noqa: E402
 
 DIST, WORK = ROOT / "dist", ROOT / "build"
+BUILD_KEYS = ROOT / "vortexmc" / "_build_keys.py"   # gitignored; exists only while PyInstaller runs
 
 
 def run(cmd: list[str], **kw) -> None:
     print("+", " ".join(str(c) for c in cmd))
     subprocess.run([str(c) for c in cmd], check=True, **kw)   # argument lists only, never a shell
+
+
+def write_build_keys() -> bool:
+    """Put VORTEX_CF_API_KEY into this build only. Never printed; the file is removed again after PyInstaller."""
+    key = os.environ.get("VORTEX_CF_API_KEY", "").strip()
+    if not key:
+        print("VORTEX_CF_API_KEY is not set: this build has no CurseForge key (CurseForge search shows 'not configured').")
+        return False
+    BUILD_KEYS.write_text(f"CURSEFORGE_API_KEY = {key!r}\n", encoding="utf-8")
+    print("CurseForge key: included from VORTEX_CF_API_KEY.")
+    return True
 
 
 def pyinstaller() -> Path:
@@ -63,7 +75,11 @@ def main() -> int:
     ap = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
     ap.add_argument("--app-only", action="store_true", help="only build the PyInstaller app folder")
     args = ap.parse_args()
-    app = pyinstaller()
+    write_build_keys()
+    try:
+        app = pyinstaller()
+    finally:
+        BUILD_KEYS.unlink(missing_ok=True)
     made = [app]
     if not args.app_only:
         made.append(portable_zip(app))

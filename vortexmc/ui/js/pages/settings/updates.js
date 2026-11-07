@@ -56,13 +56,13 @@ export function updatesSection() {
     if (status.state === 'available') {
       const a = status.asset;
       return h('div', { class: 'stack' },
-        banner({ kind: 'success', title: tr('common.vortexmc_latest_is_available', { latest: status.latest }), body: `You have ${status.current}.${a ? tr('settings_updates.download_bytes', { bytes: formatBytes(a.size) }) : ''} ${status.message}`.trim(),
+        banner({ kind: 'success', title: tr('common.vortexmc_latest_is_available', { latest: status.latest }), body: [tr('settings_updates.you_have_current', { current: status.current }), a ? tr('settings_updates.download_bytes', { bytes: formatBytes(a.size) }) : '', status.message].filter(Boolean).join(' '),
           actions: a ? [button({ label: a.kind === 'installer' ? tr('settings_updates.install_and_restart') : tr('common.install'), variant: 'primary', size: 'sm', icon: 'download', busy, disabled: busy, onclick: install })] : [] }),
         status.notes ? h('div', { class: 'update-notes', tabindex: '0', role: 'region', 'aria-label': tr('settings_updates.what_changed') }, status.notes) : null,
         progress);
     }
-    return h('p', { class: 'dim' }, status.state === 'current' ? tr('settings_updates.you_are_up_to_date_current', { current: status.current }) : tr('settings_updates.version_current_not_checked_yet', { current: status.current }),
-      status.checked_at ? tr('settings_updates.last_checked_when', { when: formatWhen(status.checked_at, { lower: true }) }) : '');
+    return h('p', { class: 'dim' }, [status.state === 'current' ? tr('settings_updates.you_are_up_to_date_current', { current: status.current }) : tr('settings_updates.version_current_not_checked_yet', { current: status.current }),
+      status.checked_at ? tr('settings_updates.last_checked_when', { when: formatWhen(status.checked_at, { lower: true }) }) : ''].filter(Boolean).join(' '));
   }
 
   function draw() {

@@ -2262,6 +2262,7 @@
  "settings_updates.vortexmc_will_close_and_reopen_when": "VortexMC will close and reopen when it is done.",
  "settings_updates.what_changed": "What changed",
  "settings_updates.you_are_up_to_date_current": "You are up to date ({current}).",
+ "settings_updates.you_have_current": "You have {current}.",
  "shell.app_name": "VortexMC",
  "shell.close_window": "Close",
  "shell.collapse_the_rail": "Collapse the sidebar",

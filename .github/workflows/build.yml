@@ -1,14 +1,73 @@
-# Builds the Windows installer (.exe) and the Linux AppImage. PyInstaller cannot cross-compile, so each runs on its own OS.
-# Run it from the Actions tab ("Run workflow"), or push a tag like v0.1.0. Download the results from the run's Artifacts.
+# Builds the Windows installer (.exe) and the Linux AppImage, and publishes a release when the version goes up.
+# PyInstaller cannot cross-compile, so each platform builds on its own OS.
+#
+# Releasing: in ONE commit on main, bump __version__ in vortexmc/__init__.py and add its "## [x.y.z] - date" section to
+# CHANGELOG.md, then push. This workflow sees the new version, builds both platforms, signs update.json, publishes the
+# release (installer, AppImage, zips, update.json, update.json.sig) to VortexMC-releases in one step, then tags this repo.
+# A push to main without a version bump builds nothing. "Run workflow" in the Actions tab builds without releasing.
+#
+# Secrets: RELEASES_TOKEN (write access to VortexMC-releases), CURSEFORGE_API_KEY, and UPDATE_SIGNING_KEY in the
+# "release" environment (contents of ~/secrets/vortexmc-update.key).
 name: Build
 
 on:
   workflow_dispatch:
   push:
-    tags: ["v*"]
+    branches: [main]
+
+concurrency:
+  group: build-${{ github.ref }}
+  cancel-in-progress: false
+
+env:
+  RELEASES_REPO: PABLO-EXT0/VortexMC-releases
 
 jobs:
+  plan:
+    runs-on: ubuntu-24.04
+    outputs:
+      version: ${{ steps.plan.outputs.version }}
+      release: ${{ steps.plan.outputs.release }}
+      build: ${{ steps.plan.outputs.build }}
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+      - id: plan
+        name: Decide whether this push is a release
+        env:
+          GH_TOKEN: ${{ secrets.RELEASES_TOKEN }}
+          EVENT: ${{ github.event_name }}
+        run: |
+          V=$(python packaging/release_notes.py --version)
+          echo "version=$V" >> "$GITHUB_OUTPUT"
+          if [ "$EVENT" = "workflow_dispatch" ]; then
+            echo "Manual run: build $V without releasing."
+            echo "release=false" >> "$GITHUB_OUTPUT"; echo "build=true" >> "$GITHUB_OUTPUT"; exit 0
+          fi
+          if gh release view "v$V" --repo "$RELEASES_REPO" --json isDraft -q .isDraft 2>/dev/null | grep -qx false; then
+            echo "v$V is already published: nothing to release. Bump __version__ to release."
+            echo "release=false" >> "$GITHUB_OUTPUT"; echo "build=false" >> "$GITHUB_OUTPUT"; exit 0
+          fi
+          LATEST=$(gh release view --repo "$RELEASES_REPO" --json tagName -q .tagName 2>/dev/null || true)
+          python - "$V" "${LATEST#v}" <<'PY'
+          import sys
+          sys.path.insert(0, ".")
+          from vortexmc.services.update_manifest import parse_version
+          new, latest = sys.argv[1], sys.argv[2]
+          if parse_version(new) is None:
+              sys.exit(f"::error::__version__ {new!r} is not a version the updater understands")
+          if latest and parse_version(latest) and parse_version(new) <= parse_version(latest):
+              sys.exit(f"::error::{new} is not newer than the published {latest}: launchers would ignore it")
+          PY
+          python packaging/release_notes.py > /dev/null
+          echo "Releasing $V (latest published: ${LATEST:-none})."
+          echo "release=true" >> "$GITHUB_OUTPUT"; echo "build=true" >> "$GITHUB_OUTPUT"
+
   windows:
+    needs: plan
+    if: needs.plan.outputs.build == 'true'
     runs-on: windows-latest
     steps:
       - uses: actions/checkout@v4
@@ -21,6 +80,8 @@ jobs:
           choco install innosetup -y --no-progress
           Invoke-WebRequest "https://go.microsoft.com/fwlink/p/?LinkId=2124703" -OutFile packaging\windows\MicrosoftEdgeWebview2Setup.exe
       - name: Build
+        env:
+          VORTEX_CF_API_KEY: ${{ secrets.CURSEFORGE_API_KEY }}
         run: python packaging/build.py
       - uses: actions/upload-artifact@v4
         with:
@@ -28,9 +89,12 @@ jobs:
           path: |
             dist/*-setup.exe
             dist/*-portable.zip
+          if-no-files-found: error
 
   linux:
     # The AppImage needs at least the glibc of the machine that built it, so build on the oldest distro you support.
+    needs: plan
+    if: needs.plan.outputs.build == 'true'
     runs-on: ubuntu-24.04
     steps:
       - uses: actions/checkout@v4
@@ -44,31 +108,67 @@ jobs:
       - name: Build
         env:
           APPIMAGE_EXTRACT_AND_RUN: "1"
+          VORTEX_CF_API_KEY: ${{ secrets.CURSEFORGE_API_KEY }}
         run: |
           /usr/bin/python3 -m venv --system-site-packages .venv
           .venv/bin/pip install -r requirements-build.txt
           .venv/bin/python packaging/build.py
+      - name: Check bundle size
+        # The build venv sees the runner's system packages; a stray GUI toolkit must never end up in the AppImage.
+        run: |
+          du -sh dist/VortexMC dist/*.AppImage
+          du -sh dist/VortexMC/_internal/* | sort -rh | head -15
+          if ls dist/VortexMC/_internal | grep -qiE '^(PyQt|PySide|libQt)'; then echo "::error::Qt was bundled"; exit 1; fi
       - uses: actions/upload-artifact@v4
         with:
           name: VortexMC-linux
           path: |
             dist/*.AppImage
             dist/*-portable.zip
+          if-no-files-found: error
 
   release:
-    # Pushing a tag like v0.1.1 publishes a release with the installer and AppImage to the public releases repo.
-    if: startsWith(github.ref, 'refs/tags/v')
-    needs: [windows, linux]
+    needs: [plan, windows, linux]
+    if: needs.plan.outputs.release == 'true'
     runs-on: ubuntu-24.04
+    environment: release            # holds UPDATE_SIGNING_KEY; add a required reviewer there to approve each release
+    permissions:
+      contents: write               # to tag this repository
+    env:
+      V: ${{ needs.plan.outputs.version }}
+      GH_TOKEN: ${{ secrets.RELEASES_TOKEN }}
     steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+      - run: python -m pip install "$(grep -E '^cryptography==' requirements.txt)"
       - uses: actions/download-artifact@v4
         with:
           path: out
           merge-multiple: true
-      - uses: softprops/action-gh-release@v2
-        with:
-          repository: PABLO-EXT0/VortexMC-releases
-          token: ${{ secrets.RELEASES_TOKEN }}
-          tag_name: ${{ github.ref_name }}
-          files: out/*
-          body: "VortexMC ${{ github.ref_name }}"
+      - name: Sign update.json
+        env:
+          UPDATE_SIGNING_KEY: ${{ secrets.UPDATE_SIGNING_KEY }}
+        run: |
+          test -n "$UPDATE_SIGNING_KEY" || { echo "::error::UPDATE_SIGNING_KEY is not set in the release environment"; exit 1; }
+          python packaging/release_notes.py > "$RUNNER_TEMP/notes.md"
+          (umask 077; printf '%s\n' "$UPDATE_SIGNING_KEY" > "$RUNNER_TEMP/update.key")
+          python packaging/make_update.py manifest --key "$RUNNER_TEMP/update.key" --dist out --notes "$RUNNER_TEMP/notes.md"
+          rm -f "$RUNNER_TEMP/update.key"
+          ls -la out
+      - name: Publish the release (all files at once)
+        run: |
+          # A draft left by a failed run is replaced; a published release is never touched.
+          if gh release view "v$V" --repo "$RELEASES_REPO" --json isDraft -q .isDraft 2>/dev/null | grep -qx true; then
+            gh release delete "v$V" --repo "$RELEASES_REPO" --cleanup-tag --yes
+          fi
+          gh release create "v$V" out/* --repo "$RELEASES_REPO" --draft --title "VortexMC $V" --notes-file "$RUNNER_TEMP/notes.md"
+          gh release edit "v$V" --repo "$RELEASES_REPO" --draft=false --latest
+      - name: Tag this repository
+        run: |
+          git tag "v$V" "$GITHUB_SHA"
+          git push origin "v$V"
+      - name: Remove the signing key
+        if: always()
+        run: rm -f "$RUNNER_TEMP/update.key"
