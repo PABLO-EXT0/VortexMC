@@ -2,29 +2,80 @@
 from __future__ import annotations
 
 import functools
+import logging
 import os
+import shutil
 import subprocess
 import sys
 import webbrowser
 from pathlib import Path
 
 from .errors import NotFoundError, VortexError
+from .proc import child_env
+
+log = logging.getLogger("vortexmc.osutil")
+
+OPENER_WAIT = 3.0   # seconds; an opener still running by then has handed off (or is the file manager itself)
+
+
+def desktop_env(environ: dict | None = None) -> dict[str, str]:
+    """The environment for the player's own desktop programs (file manager, xdg-open). A frozen Linux build puts its bundle
+    first on LD_LIBRARY_PATH (PyInstaller keeps the player's value in LD_LIBRARY_PATH_ORIG); those build-distro libraries
+    break system programs, so the player's value goes back. VortexMC's own keys stay out, as for every child."""
+    env = child_env(environ)
+    if getattr(sys, "frozen", False):
+        original = env.pop("LD_LIBRARY_PATH_ORIG", None)
+        if original:
+            env["LD_LIBRARY_PATH"] = original
+        else:
+            env.pop("LD_LIBRARY_PATH", None)
+    return env
+
+
+def _openers(path: Path) -> list[list[str]]:
+    if sys.platform == "darwin":
+        return [["open", str(path)]]
+    found = []
+    for command in (["xdg-open", str(path)], ["gio", "open", str(path)]):
+        exe = shutil.which(command[0])
+        if exe:
+            found.append([exe, *command[1:]])
+    return found
+
+
+def _run_opener(command: list[str]) -> bool:
+    """True once the opener has handed the folder over (exit 0) or is still running it; False when it failed."""
+    proc = subprocess.Popen(command, stdin=subprocess.DEVNULL, stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL,
+                            env=desktop_env(), start_new_session=True)
+    try:
+        code = proc.wait(timeout=OPENER_WAIT)
+    except subprocess.TimeoutExpired:
+        return True
+    if code != 0:
+        log.warning("%s exited with %s", command[0], code)
+    return code == 0
 
 
 def open_path(path: Path) -> None:
-    """Open a folder/file in the OS file manager."""
+    """Open a folder/file in the OS file manager. Fails loudly (with the path) instead of silently doing nothing."""
     path = Path(path)
     if not path.exists():
         raise NotFoundError(f"Folder does not exist: {path}")
-    try:
-        if sys.platform == "win32":
+    if sys.platform == "win32":
+        try:
             os.startfile(str(path))  # type: ignore[attr-defined]
-        elif sys.platform == "darwin":
-            subprocess.Popen(["open", str(path)])
-        else:
-            subprocess.Popen(["xdg-open", str(path)], stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL)
-    except OSError as e:
-        raise VortexError(f"Could not open the folder automatically ({e}). Path: {path}") from e
+        except OSError as e:
+            raise VortexError(f"Could not open the folder automatically ({e}). Path: {path}") from e
+        return
+    reason = "no file manager opener (xdg-open or gio) was found"
+    for command in _openers(path):
+        try:
+            if _run_opener(command):
+                return
+            reason = f"{Path(command[0]).name} could not start the file manager"
+        except OSError as e:
+            reason = str(e)
+    raise VortexError(f"Could not open the folder automatically ({reason}). Path: {path}")
 
 
 def open_url(url: str) -> None:

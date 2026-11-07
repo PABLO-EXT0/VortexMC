@@ -3,6 +3,17 @@
 All notable changes are listed here. Versions follow [Semantic Versioning](https://semver.org). The version lives only in `vortexmc/__init__.py`.
 
 ## [Unreleased]
+
+## [1.0.4] - 2026-11-07
+
+### Added 
+- Fix open folder menu for linux
+- FIxed occasional can't start crash
+
+ ### Changed
+- Compile non official horizon mods from the list outside the site. [ Sercurity RISK, Caution advised ]
+
+
 ## [1.0.3] - 2026-11-07
 
 ### Added
