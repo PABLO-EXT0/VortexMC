@@ -1,300 +1,210 @@
-// The 3D player: skinview3d (vendored, MIT) loaded only after first paint. Rendered at the element's real size and
-// supersampled (sharp on any screen), lit with a key light and an accent rim light, idle "breathing", the head turns
-// toward the cursor anywhere in the window, drag to turn with inertia, click waves, double click holds a pose. Frame rate is capped (60 while you interact, 20 idle), it
-// rests (no rendering) after 12 s untouched, pauses when nobody looks, survives a lost WebGL context, and releases the
-// context on dispose. Anything that goes wrong throws or calls onLost, and the caller shows the flat picture.
-import { t } from '../i18n.js';
-import { BODY_SHARE, lookSettled, newLook, stepLook } from './look.js';
-import { actSpine, newActs } from './gestures.js';
-let loading = null;
+// The 3D player, drawn on the CPU into a 2D canvas (soft_raster.js), the way the old launcher did it: no WebGL, so
+// it never comes out blank, black or frozen on a machine whose GPU or webview does not cooperate. It is always alive:
+// it walks in place, the head turns toward the cursor anywhere in the window (the body follows late), drag turns it
+// with inertia, click waves, double click holds a pose. 30 fps idle, 60 while you interact, nothing while hidden.
+// Slow frames step the resolution down (tiers); anything that throws calls onLost and the caller shows the flat figure.
+import { lookSettled, newLook, stepLook } from './look.js';
+import { newActs, waveEnvelope, WAVE_MS } from './gestures.js';
+import { buildFaces, drawFrame, matrix, newBuffer, readTexture } from './soft_raster.js';
 
-export function loadLibrary() {
-  loading ??= new Promise((resolve, reject) => {
-    if (window.skinview3d) { resolve(window.skinview3d); return; }
-    const s = document.createElement('script');
-    s.src = new URL('../../vendor/skinview3d.bundle.js', import.meta.url).href;
-    s.onload = () => (window.skinview3d ? resolve(window.skinview3d) : reject(new Error('The 3D viewer did not start')));
-    s.onerror = () => { loading = null; reject(new Error('The 3D viewer could not be loaded')); };
-    document.head.append(s);
-  });
-  return loading;
-}
-
-let webglKnown = null;
-export function webglAvailable() {
-  if (webglKnown !== null) return webglKnown;   // one throwaway context per run: creating and killing them is what some webviews dislike
-  try {
-    const c = document.createElement('canvas');
-    const gl = c.getContext('webgl2') || c.getContext('webgl');
-    gl?.getExtension('WEBGL_lose_context')?.loseContext();
-    webglKnown = Boolean(gl);
-  } catch { webglKnown = false; }
-  return webglKnown;
-}
-
+const { rx, ry, rz, mul } = matrix;
 const FAST_MS = 1000 / 60;
-const IDLE_MS = 50;
+const IDLE_MS = 1000 / 30;
 const BUSY_FOR_MS = 3000;
-const REST_AFTER_MS = 12000;   // nobody touched it: hold the pose and stop rendering until the cursor comes back
+const WALK_SPEED = 0.0032;          // radians of stride per ms: one full step about every two seconds
+const SWING = 0.5;
+const PITCH = -0.14;                // camera a little above the eyes, so the top of the head shows
+const SLOW_MS = 14;                 // average frame cost above this: one tier down
+const FAST_ENOUGH_MS = 5;           // well below it on a good machine: one tier up
+const SAMPLE = 20;
 
-// Rendered pixels per CSS pixel by quality tier. high: at least 1.5 (smooth edges on 1x screens), at most 2.5 (cost
-// on 4K/HiDPI); normal: the screen's own density; low: 1. A software renderer starts at normal; slow frames step down.
+// Rendered pixels per CSS pixel by tier. Every pixel is drawn in JavaScript, so this is the cost knob.
 export const TIERS = ['high', 'normal', 'low'];
-export const renderScale = (dpr = 1, tier = 'high') => {
+export const renderScale = (dpr = 1, tier = 'normal') => {
   const d = dpr || 1;
-  if (tier === 'low') return 1;
-  if (tier === 'normal') return Math.min(2, d);
-  return Math.min(2.5, Math.max(1.5, d));
-};
-// Is anything actually on the canvas? Reads one pixel column through the middle of the figure right after a frame
-// (the drawing buffer is only valid then). A context that "works" but paints nothing (some webview/GPU combinations)
-// is caught here, so the flat picture can stay on screen instead of an empty box.
-// Returns 'ok', 'blank' (nothing drawn) or 'black' (the figure is there but every pixel of it is black: the skin
-// texture or the lights are gone, which some Apple GPU / WebKit builds do after the page was switched).
-function probeFigure(renderer, expectLight) {
-  try {
-    const gl = renderer.getContext();
-    const w = gl.drawingBufferWidth; const h = gl.drawingBufferHeight;
-    if (w < 4 || h < 4) return 'ok';
-    const buf = new Uint8Array(4 * h);
-    let seen = 0; let brightest = 0;
-    for (const x of [Math.floor(w * 0.5), Math.floor(w * 0.42), Math.floor(w * 0.58), Math.floor(w * 0.36), Math.floor(w * 0.64)]) {
-      gl.readPixels(x, 0, 1, h, gl.RGBA, gl.UNSIGNED_BYTE, buf);
-      for (let i = 0; i < buf.length; i += 4) {
-        if (buf[i + 3] <= 24) continue;
-        seen += 1;
-        brightest = Math.max(brightest, buf[i], buf[i + 1], buf[i + 2]);
-      }
-    }
-    if (!seen) return 'blank';
-    return expectLight && brightest <= 8 ? 'black' : 'ok';
-  } catch { return 'ok'; }      // cannot read it: assume fine, the other safety nets still apply
-}
-
-// Brightest channel of the skin picture itself (0-255): a skin with real light in it must not render pitch black.
-export function skinLight(image) {
-  try {
-    const c = document.createElement('canvas');
-    c.width = 64; c.height = 64;
-    const g = c.getContext('2d', { willReadFrequently: true });
-    g.drawImage(image, 0, 0);
-    const d = g.getImageData(0, 0, 64, 64).data;
-    let max = 0;
-    for (let i = 0; i < d.length; i += 4) if (d[i + 3] > 24) max = Math.max(max, d[i], d[i + 1], d[i + 2]);
-    return max;
-  } catch { return 0; }
-}
-
-export function describeRenderer(renderer) {
-  try {
-    const gl = renderer.getContext();
-    const info = gl.getExtension('WEBGL_debug_renderer_info');
-    return `${info ? gl.getParameter(info.UNMASKED_RENDERER_WEBGL) : gl.getParameter(gl.RENDERER)} ${gl.drawingBufferWidth}x${gl.drawingBufferHeight}`;
-  } catch { return t('hero_skin_model.unknown_renderer'); }
-}
-
-const SLOW_MS = 14;             // a frame that takes longer than this, on average, costs too much: step down a tier
-const SAMPLE = 12;
-
-function softwareRenderer(renderer) {
-  try {
-    const gl = renderer.getContext();
-    const info = gl.getExtension('WEBGL_debug_renderer_info');
-    const name = String(info ? gl.getParameter(info.UNMASKED_RENDERER_WEBGL) : gl.getParameter(gl.RENDERER));
-    return /swiftshader|llvmpipe|software|basic render/i.test(name);
-  } catch { return false; }
-}
-
-// WebKit (WebKitGTK on Linux, WKWebView on macOS) sometimes shows a WebGL canvas black or stale after the page
-// around it changed, even though the GL picture itself is fine (readPixels sees it). There the figure is presented
-// through a plain 2D canvas that copies each frame, which those webviews always show correctly. Chromium (WebView2)
-// shows the WebGL canvas directly.
-export const defaultPresent = () => {
-  const ua = navigator.userAgent || '';
-  return /AppleWebKit/.test(ua) && !/Chrome|Chromium|Edg\//.test(ua) ? 'copy' : 'direct';
+  if (tier === 'low') return Math.min(1, d);
+  if (tier === 'normal') return Math.min(1.5, d);
+  return Math.min(2, Math.max(1.25, d));
 };
 
-const hexToInt = (hex) => (/^#[0-9a-f]{6}$/i.test(hex ?? '') ? parseInt(hex.slice(1), 16) : null);
+const rimOf = (accent) => {
+  const m = /^#([0-9a-f]{6})$/i.exec(String(accent ?? '').trim());
+  if (!m) return [1, 1, 1];
+  const n = parseInt(m[1], 16);
+  return [(n >> 16 & 255) / 255, (n >> 8 & 255) / 255, (n & 255) / 255];
+};
+const wrap = (a) => Math.atan2(Math.sin(a), Math.cos(a));
+const clamp = (n, lo, hi) => Math.max(lo, Math.min(hi, n));
 
-export async function createModel({ canvas, width, height, skin, variant, accent, startYaw = 0, zoom = 0.9, lift = 0, onLost, onQuality, onPainted, onBlank, attempt = 0, present = defaultPresent() }) {
-  const cb = { onLost, onQuality, onPainted, onBlank };   // swapped by configure() when the shared model moves to another page
-  const sv = await loadLibrary();
-  const viewer = new sv.SkinViewer({
-    canvas, width, height, renderPaused: true, fov: 30, zoom,
-    pixelRatio: renderScale(window.devicePixelRatio, 'normal'),
-    preserveDrawingBuffer: true,            // the picture survives the webview recycling its compositor layer (tab/page switches)
-  });
-  // The library's own post-processing (half-float render targets + a depth texture + FXAA) is what some Apple GPU /
-  // WebKit combinations draw nothing with, at random. We supersample instead, so attempt 0 renders straight to the
-  // canvas; if that ever draws nothing the stage rebuilds with the library's own path (attempt 1).
-  if (attempt === 0) {
-    viewer.renderer.outputColorSpace = 'srgb-linear';   // the library's path writes without the final sRGB encode; keep the same colours
-    viewer.render = () => viewer.renderer.render(viewer.scene, viewer.camera);
-  }
-  // What the page shows: the GL canvas itself, or (copy) a 2D canvas on top that receives every frame. In copy mode
-  // the GL canvas stays underneath at opacity 0 so dragging still reaches the library's controls.
-  canvas.classList.add('gl-src');
-  const el = document.createElement('div');
-  el.className = 'gl-wrap';
-  el.dataset.present = present;
-  el.append(canvas);
-  let copy = null; let copyCtx = null;
-  if (present === 'copy') {
-    copy = document.createElement('canvas');
-    copy.className = 'gl-copy';
-    copy.setAttribute('aria-hidden', 'true');
-    copyCtx = copy.getContext('2d');
-    el.append(copy);
-  }
-  const blit = () => {
-    if (!copy) return;
-    const w = canvas.width; const h = canvas.height;
-    if (copy.width !== w || copy.height !== h) { copy.width = w; copy.height = h; }
-    copyCtx.clearRect(0, 0, w, h);
-    copyCtx.drawImage(canvas, 0, 0);
+export async function createModel({ width, height, skin, variant, accent, cape = null, startYaw = 0, zoom = 0.9, lift = 0, onLost, onQuality, onPainted }) {
+  const cb = { onLost, onQuality, onPainted };   // swapped by configure() when the shared model moves to another page
+  const canvas = document.createElement('canvas');
+  canvas.className = 'soft-figure';
+  const ctx = canvas.getContext('2d');
+  if (!ctx) throw new Error('The player model could not get a canvas');
+  const buf = newBuffer(ctx);
+  let slim = variant === 'slim';
+  let skinTex = readTexture(skin);
+  let capeTex = cape ? readTexture(cape) : null;
+  let faces = buildFaces(skinTex, slim, capeTex);
+
+  let cssW = width; let cssH = height;
+  let tier = 'normal';
+  let fit = clamp(zoom * 1.06, 0.5, 0.95);
+  let liftPx = -lift;
+  let rim = rimOf(accent);
+  const size = () => {
+    const r = renderScale(window.devicePixelRatio, tier);
+    const w = Math.max(2, Math.round(cssW * r)); const h = Math.max(2, Math.round(cssH * r));
+    if (canvas.width !== w || canvas.height !== h) { canvas.width = w; canvas.height = h; }
+    buf.size(w, h);
   };
-  const baseRender = viewer.render.bind(viewer);
-  viewer.render = () => { baseRender(); blit(); };
-  let tier = softwareRenderer(viewer.renderer) ? 'normal' : 'high';
-  const applyTier = () => { viewer.pixelRatio = renderScale(window.devicePixelRatio, tier); cb.onQuality?.(tier); };
-  applyTier();
-  let slowSum = 0; let slowN = 0;
-  const measure = (ms) => {                              // adaptive quality: never cost more than the machine can give
-    slowSum += ms; slowN += 1;
-    if (slowN < SAMPLE) return;
-    const avg = slowSum / slowN; slowSum = 0; slowN = 0;
-    const i = TIERS.indexOf(tier);
-    if (avg > SLOW_MS && i < TIERS.length - 1) { tier = TIERS[i + 1]; applyTier(); }
-  };
-  await viewer.loadSkin(skin, { model: variant === 'slim' ? 'slim' : 'default' });
-  viewer.controls.enableZoom = false;
-  viewer.controls.enablePan = false;
-  viewer.controls.enableDamping = true;
-  viewer.controls.dampingFactor = 0.12;
-  viewer.controls.minPolarAngle = Math.PI * 0.42;     // turn left and right freely, tilt only a little
-  viewer.controls.maxPolarAngle = Math.PI * 0.58;
-  viewer.playerWrapper.rotation.y = startYaw;
-  viewer.playerWrapper.position.y = lift;
+  size();
 
-  // Light: softer ambient, a warm-neutral key from the upper left, a rim in the scene accent from behind.
-  const Point = viewer.cameraLight.constructor;
-  viewer.globalLight.intensity = 1.55;
-  viewer.cameraLight.intensity = 0;
-  const key = new Point(0xffffff, 2.1, 0, 0);
-  key.position.set(-30, 42, 48);
-  const rim = new Point(hexToInt(accent) ?? 0xffffff, 1.5, 0, 0);
-  rim.position.set(26, 22, -46);
-  viewer.scene.add(key, rim);
-
-  // Head look. Targets are angles in camera space (where the cursor is on screen), turned into model space each frame
-  // so the head keeps looking at you after the figure was dragged around. The springs live in look.js.
-  const look = newLook();
+  // Pose state.
+  let yaw = startYaw; let spin = 0;            // drag yaw and its inertia (radians per ms)
+  let tilt = PITCH;
+  let phase = 0;
   let want = { yaw: 0, pitch: 0 };
-  let stepped = performance.now();
+  const look = newLook();
   const acts = newActs();
-  const idle = new sv.IdleAnimation();
-  idle.addAnimation((player) => {
-    const now = performance.now();
-    const cam = viewer.camera.position;
-    look.tyaw = want.yaw + Math.atan2(cam.x, cam.z) - viewer.playerWrapper.rotation.y;
-    look.tpitch = want.pitch;
-    stepLook(look, Math.min(0.1, (now - stepped) / 1000));
-    stepped = now;
-    player.rotation.y = look.body.x;
-    player.skin.head.rotation.y = look.yaw.x - look.body.x;
-    player.skin.head.rotation.x = look.pitch.x;
-    actSpine(acts, player, now);
-  });
-  idle.speed = 0.8;
-  viewer.animation = idle;
 
-  let busyUntil = 0;
-  let last = 0;
-  let lastTouch = performance.now();
-  let resting = false;
-  let looping = true;
-  let lost = false;
-  let checks = 1; let blankFrames = 0; let painted = false;
-  let skinLightNow = skinLight(skin);
-  let expectLight = skinLightNow >= 40;
-  const draw = viewer.draw.bind(viewer);
-  viewer.draw = () => {                                  // frame cap: skipped frames only re-arm the next one
-    if (lost || viewer.disposed) { looping = false; return; }
+  const pose = () => {
     const now = performance.now();
-    if (resting) { looping = false; viewer.animationID = null; return; }   // no re-arm: zero cost until wake()
-    looping = true;
-    if (now - last < (now < busyUntil ? FAST_MS : IDLE_MS) - 1) { viewer.animationID = requestAnimationFrame(() => viewer.draw()); return; }
-    last = now;
-    try { draw(); } catch (e) { looping = false; lost = true; cb.onLost?.(e); return; }
-    measure(performance.now() - now);
-    if (checks > 0) {                                    // the first frames after (re)start prove the canvas really shows the figure
-      const seen = probeFigure(viewer.renderer, expectLight);
-      if (seen === 'ok') { checks = 0; blankFrames = 0; if (!painted) { painted = true; cb.onPainted?.(); } }
-      else if (++blankFrames >= 6) {
-        checks = 0; lost = true; looping = false;
-        cb.onBlank?.(`${seen}, ${describeRenderer(viewer.renderer)}, skin light ${skinLightNow}`, seen);
-        return;
+    const sw = Math.sin(phase) * SWING;
+    const p = acts.poseAmount;
+    const bones = {
+      head: mul(ry(clamp(look.yaw.x - look.body.x, -1.2, 1.2)), rx(-look.pitch.x)),
+      armR: mul(rz(0.04 + 0.18 * p), rx(sw)),
+      armL: mul(rz(-0.04 - 0.5 * p), rx(-sw * (1 - p) + 0.2 * p)),
+      legR: rx(-sw), legL: rx(sw),
+      cape: rx(-(0.12 + Math.abs(sw) * 0.12)),
+    };
+    if (acts.wave) {
+      const t = (now - acts.wave) / WAVE_MS;
+      if (t >= 1) acts.wave = 0;
+      else {
+        const e = waveEnvelope(t);
+        bones.armR = mul(rz((0.04 + 0.18 * p) * (1 - e) + (Math.PI * 0.86 + Math.sin(t * 22) * 0.2) * e), rx(sw * (1 - e)));
       }
     }
-    if (now > busyUntil && now - lastTouch > REST_AFTER_MS && lookSettled(look) && !acts.wave) resting = true;   // this frame is the held pose
+    return { yaw: yaw + look.body.x, pitch: tilt, bones, fit, lift: liftPx, rim };
   };
-  const wake = (ms = BUSY_FOR_MS) => {
-    if (lost || viewer.disposed) return;
-    const now = performance.now();
-    busyUntil = Math.max(busyUntil, now + ms); lastTouch = now; resting = false;
-    if (!looping && !viewer.renderPaused) { looping = true; viewer.animationID = null; viewer.draw(); }
+
+  let active = true; let lost = false; let disposed = false; let painted = false;
+  let raf = 0; let last = 0; let busyUntil = 0; let stepped = performance.now();
+  let costSum = 0; let costN = 0;
+  const measure = (ms) => {
+    costSum += ms; costN += 1;
+    if (costN < SAMPLE) return;
+    const avg = costSum / costN; costSum = 0; costN = 0;
+    const i = TIERS.indexOf(tier);
+    const next = avg > SLOW_MS && i < TIERS.length - 1 ? TIERS[i + 1] : avg < FAST_ENOUGH_MS && i > 0 && tier !== 'low' ? TIERS[i - 1] : tier;
+    if (next !== tier) { tier = next; size(); cb.onQuality?.(tier); }
   };
-  const onCtxLost = (e) => { e.preventDefault(); lost = true; looping = false; cb.onLost?.(new Error('WebGL context lost')); };
-  canvas.addEventListener('webglcontextlost', onCtxLost);
-  try { viewer.render(); } catch (e) { canvas.removeEventListener('webglcontextlost', onCtxLost); viewer.dispose(); throw e; }
+  const render = () => {
+    const t0 = performance.now();
+    drawFrame(buf, faces, slim, pose());
+    ctx.putImageData(buf.img, 0, 0);
+    if (!painted) { painted = true; cb.onPainted?.(); }
+    return performance.now() - t0;
+  };
+  const frame = (now) => {
+    raf = 0;
+    if (!active || lost || disposed) return;
+    if (document.hidden || !canvas.isConnected) { raf = requestAnimationFrame(frame); return; }   // keep the clock, skip the cost
+    if (now - last < (now < busyUntil ? FAST_MS : IDLE_MS) - 1) { raf = requestAnimationFrame(frame); return; }
+    const dt = Math.min(50, now - (last || now)); last = now;
+    phase += dt * WALK_SPEED;
+    if (!drag && Math.abs(spin) > 1e-5) { yaw += spin * dt; spin *= Math.pow(0.994, dt); }
+    look.tyaw = clamp(wrap(want.yaw - yaw), -1.4, 1.4);
+    look.tpitch = want.pitch;
+    stepLook(look, Math.min(0.1, (now - stepped) / 1000)); stepped = now;
+    acts.poseAmount += ((acts.pose ? 1 : 0) - acts.poseAmount) * Math.min(1, dt * 0.01);
+    try { measure(render()); } catch (e) { lost = true; cb.onLost?.(e); return; }
+    raf = requestAnimationFrame(frame);
+  };
+  const run = () => { if (!raf && active && !lost && !disposed) { stepped = performance.now(); raf = requestAnimationFrame(frame); } };
+  const wake = (ms = BUSY_FOR_MS) => { busyUntil = Math.max(busyUntil, performance.now() + ms); run(); };
+
+  // Drag to turn (and tilt a little); the turn keeps going and slows down after you let go.
+  let drag = null;
+  const down = (e) => {
+    if (e.button !== undefined && e.button !== 0) return;
+    drag = { x: e.clientX, y: e.clientY, t: performance.now() }; spin = 0;
+    try { canvas.setPointerCapture(e.pointerId); } catch { /* not capturable: plain moves still work */ }
+    wake();
+  };
+  const move = (e) => {
+    if (!drag) return;
+    const now = performance.now(); const dx = e.clientX - drag.x;
+    yaw += dx * 0.012;
+    tilt = clamp(tilt - (e.clientY - drag.y) * 0.004, -0.45, 0.2);
+    spin = (dx * 0.012) / Math.max(8, now - drag.t);
+    drag = { x: e.clientX, y: e.clientY, t: now };
+    wake();
+  };
+  const up = () => { if (!drag) return; if (performance.now() - drag.t > 80) spin = 0; drag = null; wake(); };
+  canvas.addEventListener('pointerdown', down);
+  canvas.addEventListener('pointermove', move);
+  for (const ev of ['pointerup', 'pointercancel', 'lostpointercapture']) canvas.addEventListener(ev, up);
+
+  try { render(); } catch (e) { throw e instanceof Error ? e : new Error(String(e)); }
+  cb.onQuality?.(tier);
+  run();
 
   return {
-    viewer,
-    get tier() { return tier; },
-    attempt,
-    present,
     canvas,
-    el,
-    /** Point the shared model at a new host page: new callbacks, rim colour, zoom and pose; proves it paints again. */
+    el: canvas,
+    get tier() { return tier; },
+    get lost() { return lost; },
+    /** Point the shared model at a new host page: new callbacks, rim colour, framing and pose. */
     configure(next) {
-      Object.assign(cb, { onLost: next.onLost, onQuality: next.onQuality, onPainted: next.onPainted, onBlank: next.onBlank });
-      if (next.accent) rim.color.setHex(hexToInt(next.accent) ?? 0xffffff);
-      if (next.zoom) viewer.zoom = next.zoom;
-      if (typeof next.startYaw === 'number') viewer.playerWrapper.rotation.y = next.startYaw;
-      if (typeof next.lift === 'number') viewer.playerWrapper.position.y = next.lift;
-      painted = false; checks = 1; blankFrames = 0;
+      Object.assign(cb, { onLost: next.onLost, onQuality: next.onQuality, onPainted: next.onPainted });
+      if (next.accent) rim = rimOf(next.accent);
+      if (next.zoom) fit = clamp(next.zoom * 1.06, 0.5, 0.95);
+      if (typeof next.startYaw === 'number') { yaw = next.startYaw; spin = 0; tilt = PITCH; }
+      if (typeof next.lift === 'number') liftPx = -next.lift;
+      painted = false;
       cb.onQuality?.(tier);
     },
-    get lost() { return lost || viewer.renderer.getContext().isContextLost(); },
     /** yaw, pitch in radians: the direction of the cursor seen from the figure's eyes. */
-    lookAt(yaw, pitch) { want = { yaw, pitch }; wake(); },
+    lookAt(y, p) { want = { yaw: y, pitch: p }; if (!lookSettled(look) || y || p) wake(); },
     poke() { wake(); },
     wave() { acts.wave = performance.now(); wake(2400); },
     togglePose() { acts.pose = !acts.pose; wake(1600); },
-    /** Show a cape picture, or none. */
     async setCape(image) {
-      if (lost || viewer.disposed) return;
-      if (image) await viewer.loadCape(image); else viewer.loadCape(null);
+      if (lost || disposed) return;
+      capeTex = image ? readTexture(image) : null;
+      faces = buildFaces(skinTex, slim, capeTex);
       wake(600);
     },
-    turn(radians) { viewer.playerWrapper.rotation.y += radians; wake(); },
-    /** Swap the picture (skin page preview) without a new WebGL context. */
+    turn(radians) { yaw += radians; spin = 0; wake(); },
     async setSkin(image, kind) {
-      if (lost || viewer.disposed) return;
-      await viewer.loadSkin(image, { model: kind === 'slim' ? 'slim' : 'default' });
-      skinLightNow = skinLight(image); expectLight = skinLightNow >= 40; checks = 1; blankFrames = 0;
+      if (lost || disposed) return;
+      skinTex = readTexture(image); slim = kind === 'slim';
+      faces = buildFaces(skinTex, slim, capeTex);
       wake();
     },
-    resize(w, h) { if (lost || viewer.disposed || w < 2 || h < 2) return; checks = 1; viewer.setSize(w, h); viewer.pixelRatio = renderScale(window.devicePixelRatio, tier); try { viewer.render(); } catch { /* lost: onLost handles it */ } wake(600); },
-    /** Paused while hidden; on return always draws one fresh frame (a hidden webview may drop the picture). */
-    setActive(active) {
-      if (viewer.disposed || lost) return;
-      viewer.renderPaused = !active;
-      if (active) { checks = 1; blankFrames = 0; try { viewer.render(); } catch { /* handled by onLost */ } wake(); }
+    resize(w, h) {
+      if (lost || disposed || w < 2 || h < 2) return;
+      cssW = w; cssH = h; size();
+      try { render(); } catch (e) { lost = true; cb.onLost?.(e); return; }
+      wake(600);
+    },
+    /** Paused while hidden; on return it draws at once and walks on. */
+    setActive(on) {
+      if (disposed || lost) return;
+      active = on;
+      if (!on) { cancelAnimationFrame(raf); raf = 0; drag = null; return; }
+      try { render(); } catch (e) { lost = true; cb.onLost?.(e); return; }
+      last = 0; wake();
     },
     dispose() {
-      canvas.removeEventListener('webglcontextlost', onCtxLost);
-      try { viewer.renderPaused = true; viewer.dispose(); viewer.renderer?.forceContextLoss?.(); } catch { /* already gone */ }
+      disposed = true; cancelAnimationFrame(raf); raf = 0;
+      canvas.removeEventListener('pointerdown', down);
+      canvas.removeEventListener('pointermove', move);
+      for (const ev of ['pointerup', 'pointercancel', 'lostpointercapture']) canvas.removeEventListener(ev, up);
     },
   };
 }

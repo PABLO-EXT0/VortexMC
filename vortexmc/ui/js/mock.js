@@ -13,14 +13,14 @@ import { mockFeel } from './mock_feel.js'; import { loginDev, mockLogin } from '
 import { mockPacks } from './mock_packs.js';
 import { mockWorldMove } from './mock_worldmove.js';
 import { mockHome } from './mock_home.js';
-import { mockPanorama } from './mock_panorama.js';
+import { mockHomeMedia } from './mock_home_media.js';
 import { mockHero, mockLocalSkins, seedData } from './mock_hero.js';
 import { APPEARANCE_DEFAULTS, lookQuery, mockAppearance } from './mock_appearance.js';
 import { mockCategories, mockInstalled, mockPlan, mockRecord, mockSearch, mockVersions, mockWorlds } from './mock_content.js';
 
 const UI_DEFAULTS = { theme: 'dark', accent: '#f7a830', colors: {}, nav: 'sidebar', nav_compact: false, title_bar: false, palette_recent: [], instances_view: 'grid', instances_sort: 'recent', tabs_order: [], tabs_hidden: [],
   density: 'comfortable', radius: 12, font: 'onest', bg_image: '', bg_blur: 8, bg_dim: 45, glass_intensity: 60, reduced_transparency: false, reduced_motion: false, language: 'en',
-  splash: true, lite: false, hero: true, hero_particles: true, hero_parallax: true, hero_skin: true, hero_cycle: false, hero_tint: false, hero_accent_app: false, sound: false, sound_volume: 40, auto_degrade: true, degrade: 0, ...APPEARANCE_DEFAULTS };
+  splash: true, lite: false, hero: true, hero_skin: true, sound: false, sound_volume: 40, pointer_effects: true, layout: 'vortex', ...APPEARANCE_DEFAULTS };
 
 // Mock only: ?theme=glass-dark&glass=40&transparency=reduced start from that appearance (previews, screenshots).
 const q = new URLSearchParams(location.search);
@@ -29,14 +29,12 @@ const queryUi = {
   ...lookQuery(q),
   ...(q.get('glass') && { glass_intensity: Number(q.get('glass')) }),
   ...(q.get('transparency') && { reduced_transparency: q.get('transparency') === 'reduced' }),
-  // Home hero switches: &lite=1 &hero=0 &particles=0 &parallax=0 &skin=0 &cycle=1 &tint=1 &sound=1 (previews, tests)
+  // Home hero switches: &lite=1 &hero=0 &skin=0 &sound=1 (previews, tests)
   ...(q.get('motion') && { reduced_motion: q.get('motion') === 'reduced' }),
   ...(q.get('lite') && { lite: q.get('lite') === '1' }), ...(q.get('hero') && { hero: q.get('hero') === '1' }),
-  ...(q.get('particles') && { hero_particles: q.get('particles') === '1' }), ...(q.get('parallax') && { hero_parallax: q.get('parallax') === '1' }),
-  ...(q.get('skin') && { hero_skin: q.get('skin') === '1' }), ...(q.get('cycle') && { hero_cycle: q.get('cycle') === '1' }),
+  ...(q.get('skin') && { hero_skin: q.get('skin') === '1' }),
   ...(q.get('nav') && { nav: q.get('nav') }), ...(q.get('rail') && { nav_compact: q.get('rail') === 'compact' }), ...(q.get('titlebar') && { title_bar: q.get('titlebar') === '1' }),
-  ...(q.get('backdrop') && { backdrop: q.get('backdrop') }), ...(q.get('time') && { pano_time: q.get('time') }),
-  ...(q.get('tint') && { hero_tint: q.get('tint') === '1' }), ...(q.get('sound') && { sound: q.get('sound') === '1' }),
+  ...(q.get('sound') && { sound: q.get('sound') === '1' }), ...(q.get('fx') && { pointer_effects: q.get('fx') === '1' }), ...(q.get('layout') && { layout: q.get('layout') }),
 };
 
 const config = {
@@ -385,7 +383,7 @@ export const mockApi = Object.assign({
   horizon_server_logs: () => ok(['[Server thread/INFO]: Done (mock)']),
   horizon_server_command: (text) => ok(`ran ${text}`),
   ...mockAppearance({ ok, fail, config: () => config }),
-  ...mockPanorama({ ok, fail, config: () => config, instances: () => instances }),
+  ...mockHomeMedia({ ok, fail, config: () => config, instances: () => instances }),
   set_background: (data) => { config.ui.bg_image = `data:image/png;base64,${data}`; return ok(structuredClone(config)); },
   clear_background: () => { config.ui.bg_image = ''; return ok(structuredClone(config)); },
   reset_appearance: () => { const { themes, presets, instance_presets } = config.ui; Object.assign(config.ui, UI_DEFAULTS, { themes, presets, instance_presets }); return ok(structuredClone(config)); },

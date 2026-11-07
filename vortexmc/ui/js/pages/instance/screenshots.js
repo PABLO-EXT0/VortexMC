@@ -6,6 +6,8 @@ import { button } from '../../components/ui.js';
 import { textInput } from '../../components/inputs.js';
 import { segmented, select, checkbox } from '../../components/controls.js';
 import { toast } from '../../components/toast.js';
+import { adopt } from '../../theme.js';
+import { encode } from '../../hero/picture_io.js';
 import { virtualList } from '../../components/vlist.js';
 import { emptyState, inlineError } from '../../components/states.js';
 import { openLightbox } from '../../components/lightbox.js';
@@ -58,7 +60,15 @@ function gallery(instance) {
     onDelete: removeOne,
     onFolder: () => api.open_screenshots_folder(instance.id).catch(fail),
     onSaveAs: (s) => api.save_screenshot_as(instance.id, s.id).then((ok) => { if (ok) toast.success(t('shots.saved')); }, fail),
-    onWallpaper: (s) => api.set_screenshot_wallpaper(instance.id, s.id).then(() => toast.success(t('shots.wallpaper_set'), { label: t('common.undo'), onclick: () => api.set_screenshot_wallpaper(instance.id, '').catch(fail) }), fail),
+    // The app's background is one static picture for every page: the screenshot is copied in as that picture, drawn
+    // through a canvas (no metadata) at most 2560 px wide, the same way any picked background is.
+    onWallpaper: async (s) => {
+      try {
+        const img = await new Promise((resolve, reject) => { const i = new Image(); i.onload = () => resolve(i); i.onerror = () => reject(new Error(t('shots.background_failed'))); i.src = s.url; });
+        adopt(await api.set_background(encode(img, { side: 2560, type: 'image/jpeg', quality: 0.88 })));
+        toast.success(t('shots.wallpaper_set'));
+      } catch (e) { fail(e); }
+    },
     onCopy: async (s) => {
       try { await navigator.clipboard.write([new ClipboardItem({ 'image/png': await pngBlob(s.url) })]); toast.success(t('shots.copied')); } catch { toast.error(t('shots.copy_failed')); }
     },

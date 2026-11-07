@@ -9,7 +9,7 @@ import re
 import threading
 import time
 from pathlib import Path
-from typing import Any, Callable
+from typing import Any
 
 from .appearance_schema import APPEARANCE_DEFAULTS, APPEARANCE_SCHEMA
 from .config_migrate import CONFIG_VERSION, migrate
@@ -76,15 +76,18 @@ def _palette_recent(value: Any) -> list[str]:
     return list(dict.fromkeys(value))
 
 
+# App layouts (ui/js/layouts.js): how the shell, Home and the shared components are arranged. vortex is VortexMC's own;
+# the others follow launchers players may know, credited in README.md. Colours stay with the theme.
+LAYOUTS = ("vortex", "crit", "fastclient", "lunar")
+
 DEFAULTS: dict[str, Any] = {
     "ui": {"theme": "dark", "accent": "#f7a830", "colors": {}, "nav": "sidebar",
            "tabs_order": [], "tabs_hidden": [], "density": "comfortable", "radius": 12,
            "font": "onest", "bg_image": "", "bg_blur": 8, "bg_dim": 45,
            "glass_intensity": 60, "reduced_transparency": False,
            "reduced_motion": False, "language": "en",
-           "splash": True, "lite": False, "hero": True, "hero_particles": True, "hero_parallax": True,
-           "hero_skin": True, "hero_cycle": False, "hero_tint": False, "hero_accent_app": False,
-           "sound": False, "sound_volume": 40, "auto_degrade": True, "degrade": 0,
+           "splash": True, "lite": False, "hero": True, "hero_skin": True,
+           "sound": False, "sound_volume": 40, "pointer_effects": True, "layout": "vortex",
            "nav_compact": False, "title_bar": False, "palette_recent": [],
            "instances_view": "grid", "instances_sort": "recent", **APPEARANCE_DEFAULTS},
     "launcher": {"minimize_on_launch": False, "check_updates": True, "tray": False, "close_to_tray": False,
@@ -104,9 +107,8 @@ SCHEMA: dict[str, Any] = {
            "font": _enum(*FONTS), "bg_image": _background, "bg_blur": _int(0, 30),
            "bg_dim": _int(0, 90), "glass_intensity": _int(0, 100),
            "reduced_transparency": _bool, "reduced_motion": _bool, "language": _enum("en"),
-           "splash": _bool, "lite": _bool, "hero": _bool, "hero_particles": _bool, "hero_parallax": _bool,
-           "hero_skin": _bool, "hero_cycle": _bool, "hero_tint": _bool, "hero_accent_app": _bool,
-           "sound": _bool, "sound_volume": _int(0, 100), "auto_degrade": _bool, "degrade": _int(0, 3),
+           "splash": _bool, "lite": _bool, "hero": _bool, "hero_skin": _bool,
+           "sound": _bool, "sound_volume": _int(0, 100), "pointer_effects": _bool, "layout": _enum(*LAYOUTS),
            "nav_compact": _bool, "title_bar": _bool, "palette_recent": _palette_recent,
            "instances_view": _enum("grid", "list"), "instances_sort": _enum("recent", "name", "played"), **APPEARANCE_SCHEMA},
     "launcher": {"minimize_on_launch": _bool, "check_updates": _bool, "tray": _bool, "close_to_tray": _bool,

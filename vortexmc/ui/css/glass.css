@@ -1,48 +1,88 @@
-/* Glass surfaces. Major layers only: sidebar, top bar, cards, dialogs. Never on list rows or repeated result cards,
-   never glass inside glass, and backdrop-filter is never animated. data-surface comes from preboot: solid, frosted or
-   glass. Without backdrop-filter support, or with reduced transparency, every surface stays solid (--surface-solid).
-   Tokens only; the colors live in themes/. Material: fill + 2% grain + edge + top highlight + layered shadow. */
+/* Glass: three levels of frosted surface over the one static backdrop (backdrop.css). Tokens live in tokens.css and the
+   theme files; the opacities, blur and scrim floor come from color_core.glassLook() through preboot.
 
-/* Frosted: the same stack, calmer. More opaque, less blur, no ambient light behind it. */
-html[data-surface="frosted"] { --glass-a-hi: 97; --glass-a-lo: 90; --glass-blur: calc(6px + 0.1px * var(--glass-i)); --glass-border: color-mix(in srgb, var(--text-1) 10%, transparent); --glass-highlight: color-mix(in srgb, var(--text-1) 8%, transparent); }
-html[data-surface="glass"]:not([data-theme^="glass"]) { --glass-border: color-mix(in srgb, var(--text-1) 14%, transparent); --glass-highlight: color-mix(in srgb, var(--text-1) 16%, transparent); }
+   When: html[data-glass="on"] (preboot) means the look is translucent (a glass theme, or surface_style frosted/glass in
+   any theme but high contrast) and nothing asks for solid (reduced transparency, the OS setting, Lite). Otherwise every
+   rule here is skipped and the solid path in surfaces.css, menus.css and shell.css paints exactly as before.
 
-/* Ambient light behind the glass when no background image is set: the accent and deep water, nothing else. */
-html[data-surface="glass"]:not([data-bg="on"]):not([data-transparency="reduced"]) body::before {
-  content: ""; position: fixed; inset: 0; z-index: 0; pointer-events: none;
-  background:
-    radial-gradient(60% 55% at 10% 6%, var(--ambient-a), transparent 70%),
-    radial-gradient(50% 60% at 92% 18%, var(--ambient-b), transparent 70%),
-    radial-gradient(60% 55% at 72% 104%, var(--ambient-c), transparent 70%);
+   Cost rules: backdrop-filter is set once and never animated or transitioned. No glass inside glass: a panel inside a
+   panel gets a plain translucent fill. Repeated items (result cards, instance cards, list rows) never blur: they get the
+   same material without the filter, one cheap fill each. No mix-blend-mode, no will-change.
+
+   Material: tint fill (level opacity) + a sheen brighter toward the top left + 2% grain, a 1px edge light on the top and
+   left fading toward the bottom and right, a faint inner glow, a soft drop shadow, and saturate() so the colours behind
+   stay rich. */
+
+html[data-glass="on"] {
+  --g-filter: blur(calc(var(--glass-blur) * var(--glass-blur-k))) saturate(var(--glass-sat));
+  --g-sheen: linear-gradient(135deg, var(--glass-sheen), transparent 55%);
+  --g-edges: inset 1px 1px 0 var(--glass-edge-hi), inset -1px -1px 0 var(--glass-edge-lo), inset 0 0 var(--space-5) var(--glass-glow);
 }
 
+/* Level 1: page panels. */
+html[data-glass="on"] :is(.glass, .card, .scene, .acct-plate, .hz-plate, .inst-plate, :where(section).sec-verdict) {
+  background: var(--g-sheen), var(--glass-grain) 0 0 / var(--glass-grain-size), var(--glass-fill-1);
+  border-color: var(--glass-border);
+  box-shadow: var(--g-edges), var(--glass-drop);
+}
+/* The shell: the same material, edge lights only (they run the full height or width of the window). */
+html[data-glass="on"] :is(.sidebar, .topbar, .titlebar) {
+  background: var(--glass-grain) 0 0 / var(--glass-grain-size), var(--glass-fill-1);
+  border-color: var(--glass-border);
+  box-shadow: inset -1px 0 0 var(--glass-edge-lo);
+}
+html[data-glass="on"] .inst-tabs { background: var(--glass-fill-2); border-color: var(--glass-border); box-shadow: var(--g-edges); }
+
+/* Level 2: menus, popovers, dialogs, the theme editor, the lightbox. More opaque: they sit over busy pages. */
+html[data-glass="on"] :is(.dialog, .menu, .popover, .theme-editor, .lightbox) {
+  background: var(--g-sheen), var(--glass-fill-2);
+  border-color: var(--glass-border);
+  box-shadow: var(--g-edges), var(--shadow-3);
+}
+html[data-glass="on"] .dialog { box-shadow: var(--g-edges), var(--shadow-4); }
+
+/* Level 3: toasts. Tooltips keep their inverted colours (text-1 behind bg-coloured text) as a near-opaque glass. */
+html[data-glass="on"] .toast { background: var(--g-sheen), var(--glass-fill-3); border-color: var(--glass-border); box-shadow: var(--g-edges), var(--shadow-3); }
+html[data-glass="on"] .tip-text { background: color-mix(in srgb, var(--text-1) 92%, transparent); }
+
+/* The filter itself, only where the engine has it. One rule per level, never animated. */
 @supports (backdrop-filter: blur(1px)) or (-webkit-backdrop-filter: blur(1px)) {
-  html:is([data-surface="glass"], [data-surface="frosted"]):not([data-transparency="reduced"]) :is(.glass, .sidebar, .topbar, .card:not(.content-card), .dialog) {
-    background: var(--glass-grain) 0 0 / var(--glass-grain-size), var(--glass-bg);
-    border-color: var(--glass-border);
-    box-shadow: inset 0 1px 0 var(--glass-highlight), var(--shadow-1);
-    -webkit-backdrop-filter: blur(var(--glass-blur)) saturate(var(--glass-sat));
-    backdrop-filter: blur(var(--glass-blur)) saturate(var(--glass-sat));
-  }
-  html:is([data-surface="glass"], [data-surface="frosted"]):not([data-transparency="reduced"]) .dialog { box-shadow: inset 0 1px 0 var(--glass-highlight), var(--shadow-2); }
-  html:is([data-surface="glass"], [data-surface="frosted"]):not([data-transparency="reduced"]) :is(.glass, .sidebar, .topbar, .card, .dialog) .card {
-    background: var(--surface-2); -webkit-backdrop-filter: none; backdrop-filter: none; box-shadow: none;
+  html[data-glass="on"] :is(.glass, .card, .scene, .acct-plate, .hz-plate, .inst-plate, :where(section).sec-verdict, .sidebar, .topbar, .titlebar, .inst-tabs,
+    .dialog, .menu, .popover, .theme-editor, .lightbox, .toast, .tip-text) {
+    -webkit-backdrop-filter: var(--g-filter);
+    backdrop-filter: var(--g-filter);
   }
 }
 
-/* The Horizon instance tabs hold long lists of small text: solid cards, so nothing sits on a blurred layer. */
-html:is([data-surface="glass"], [data-surface="frosted"]):not([data-transparency="reduced"]) #instance-tab-panel .card,
-html[data-bg="on"] #instance-tab-panel .card {
-  background: var(--surface-solid); -webkit-backdrop-filter: none; backdrop-filter: none;
+/* No glass inside glass: what sits inside a panel is a plain translucent fill (its own blur would only see the panel). */
+html[data-glass="on"] :is(.glass, .card, .scene, .acct-plate, .hz-plate, .inst-plate, :where(section).sec-verdict, .dialog, .theme-editor, .lightbox)
+  :is(.glass, .card, .acct-plate, .hz-plate, .inst-plate, :where(section).sec-verdict) {
+  background: var(--glass-inner); box-shadow: inset 1px 1px 0 var(--glass-edge-lo);
+  -webkit-backdrop-filter: none; backdrop-filter: none;
 }
 
-/* Reduced transparency: solid surfaces in every theme, including over a background image. */
+/* The Home hero holds the walking player model, which repaints every frame: under a backdrop-filter every one of those
+   frames would re-run the blur. It keeps the material (tint, sheen, edge light, shadow) without the filter. */
+html[data-glass="on"] .scene { -webkit-backdrop-filter: none; backdrop-filter: none; background: var(--g-sheen), var(--glass-grain) 0 0 / var(--glass-grain-size), var(--glass-fill-2); }
+
+/* Repeated items: the material without the filter, each one a single cheap fill (more opaque, since nothing is blurred
+   behind it). Long lists (Discover results, the Instances grid, the Horizon instance tabs) stay smooth to scroll. */
+html[data-glass="on"] :is(.content-card, .instance-card, .pack-card, .modpack-card, .channel-card, .sk-card, .card-interactive),
+html[data-glass="on"] #instance-tab-panel .card {
+  background: var(--g-sheen), var(--glass-fill-2); box-shadow: var(--g-edges), var(--shadow-1);
+  -webkit-backdrop-filter: none; backdrop-filter: none;
+}
+
+/* No backdrop-filter in this engine: the glass would show the backdrop sharp behind text. Near-solid tinted surfaces
+   instead, still with the edge light and the sheen, so it reads as the same material. */
+@supports not ((backdrop-filter: blur(1px)) or (-webkit-backdrop-filter: blur(1px))) {
+  html[data-glass="on"] { --glass-a1: 0.94; --glass-a2: 0.96; --glass-a3: 0.97; }
+}
+
+/* Reduced transparency (the setting, the OS, or Lite): data-glass is off, so the rules above never apply. Two more
+   things become solid even over a background picture: the panels the solid path made translucent there. */
 html[data-transparency="reduced"][data-bg="on"] :is(.sidebar, .card) { background: var(--surface-solid); }
 html[data-transparency="reduced"] .glass-sheen { display: none; }
 @media (prefers-reduced-transparency: reduce) {
   html[data-bg="on"] :is(.sidebar, .card) { background: var(--surface-solid); }
-  html:is([data-surface="glass"], [data-surface="frosted"]) :is(.glass, .sidebar, .topbar, .card, .dialog) {
-    background: var(--surface-solid); -webkit-backdrop-filter: none; backdrop-filter: none;
-  }
-  html[data-surface="glass"]:not([data-bg="on"]) body::before { display: none; }
 }

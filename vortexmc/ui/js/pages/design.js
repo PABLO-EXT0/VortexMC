@@ -27,7 +27,7 @@ const SURFACES = () => [['auto', t('gx.surface_auto')], ['solid', t('gx.surface_
 
 export default async function mount(host, { query }) {
   const ui = currentUi();
-  const before = { theme: ui.theme, colors: ui.colors, surface_style: ui.surface_style, ambient_particles: ui.ambient_particles };
+  const before = { theme: ui.theme, colors: ui.colors, surface_style: ui.surface_style };
   let current = TABS.some(([id]) => id === query.tab) ? query.tab : 'foundations';
   let look = { theme: ui.theme, surface_style: ui.surface_style || 'auto' };
   const body = h('div', { class: 'stack-lg', id: 'gx-panel' });

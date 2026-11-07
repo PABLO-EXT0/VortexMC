@@ -56,7 +56,10 @@ def fits(pg):
 def test_the_whole_walk(browser, base, width):
     pg = open_wizard(browser, base, width)
     pg.wait_for_selector(".import-row")
-    assert pg.locator(".import-row").count() == 5 and pg.locator(".import-row:disabled").count() == 1
+    assert pg.locator(".import-row").count() == 10 and pg.locator(".import-row:disabled").count() == 1
+    listed = pg.locator(".import-wizard").inner_text()
+    for launcher in ("SKLauncher", "TLauncher", "Crit Launcher", "Lunar Client", "FastClient"):
+        assert launcher in listed, launcher
     assert fits(pg)
     shot(pg, f"import-sources-{width}")
     pg.locator(".import-row", has_text="Forge survival").click()
@@ -110,6 +113,6 @@ def test_first_run_offers_the_import(browser, base):
     pg = browser.new_page(viewport={"width": 1100, "height": 900})
     pg.goto(f"{base}/?mock=1&firstrun=1&step=import")
     pg.wait_for_selector("dialog.wizard[open]")
-    pg.get_by_text("Found 4 instances").wait_for()
+    pg.get_by_text("Found 9 instances").wait_for()
     pg.locator("dialog.wizard").get_by_role("button", name="Import", exact=True).click()
     pg.wait_for_selector(".import-row")

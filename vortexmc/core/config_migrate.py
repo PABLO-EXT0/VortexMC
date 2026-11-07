@@ -3,7 +3,7 @@ from __future__ import annotations
 
 from typing import Any
 
-CONFIG_VERSION = 6
+CONFIG_VERSION = 7
 OLD_DEFAULT_ACCENT = "#7c8cff"
 OLD_DEFAULT_FONT = "system"
 MY_THEME_ID = "my-theme"
@@ -55,7 +55,24 @@ def _v5_to_v6(raw: dict[str, Any]) -> dict[str, Any]:
     return {**raw, "version": 6}
 
 
-STEPS = {1: _v1_to_v2, 2: _v2_to_v3, 3: _v3_to_v4, 4: _v4_to_v5, 5: _v5_to_v6}
+def _v6_to_v7(raw: dict[str, Any]) -> dict[str, Any]:
+    """The animated Home panorama, parallax, particles, the ambient canvas and auto-degrade are gone: the backdrop is one
+    static layer. Their keys leave ui and every saved theme and preset, so nothing that still holds them is refused
+    (a saved record with an unknown key would otherwise fail validation and the whole list would be reset). Anything
+    that is not the shape this app wrote is left alone for the schema to judge."""
+    from .appearance_schema import RETIRED
+    ui = dict(raw["ui"]) if isinstance(raw.get("ui"), dict) else {}
+    for key in RETIRED:
+        ui.pop(key, None)
+    for group in ("themes", "presets"):
+        records = ui.get(group)
+        if isinstance(records, list):
+            ui[group] = [{**r, "values": {k: v for k, v in r["values"].items() if k not in RETIRED}}
+                         if isinstance(r, dict) and isinstance(r.get("values"), dict) else r for r in records]
+    return {**raw, "version": 7, "ui": ui}
+
+
+STEPS = {1: _v1_to_v2, 2: _v2_to_v3, 3: _v3_to_v4, 4: _v4_to_v5, 5: _v5_to_v6, 6: _v6_to_v7}
 
 
 def migrate(raw: dict[str, Any]) -> dict[str, Any]:

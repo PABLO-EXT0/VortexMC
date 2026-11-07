@@ -1,8 +1,8 @@
-// Settings > Theme: base and saved themes, accent, tint, glass, the editor, import and export.
+// Settings > Theme: base and saved themes, accent, tint, surfaces and glass (blur level, tint), the editor, import and export.
 import { api } from '../../api.js';
 import { h } from '../../components/dom.js';
 import { icon } from '../../components/icons.js';
-import { field, select, slider } from '../../components/controls.js';
+import { field, segmented, select, slider } from '../../components/controls.js';
 import { confirmDialog } from '../../components/dialog.js';
 import { toast } from '../../components/toast.js';
 import { askName } from '../../components/name_dialog.js';
@@ -125,11 +125,34 @@ function transfer(ui, redraw) {
     saved);
 }
 
+// Surfaces for every theme but high contrast (always solid), then the blur level and the tint for translucent ones.
+// The tint is a wish: color_core.glassLook() never lets the glass get thinner than what keeps text at 4.5:1.
+const BLUR_OPTIONS = () => [['low', tr('settings_theme.blur_low')], ['medium', tr('settings_theme.blur_medium')], ['high', tr('settings_theme.blur_high')]];
+function glassControls(ui, redraw) {
+  if (ui.theme === 'high-contrast') return [];
+  const core = globalThis.__vxColor;
+  const surface = core.surfaceOf(ui);
+  const surfaces = field(tr('appearance.surfaces'), segmented({ name: 'surface', label: tr('appearance.surfaces'), value: surface,
+    options: [['solid', tr('appearance.solid')], ['frosted', tr('appearance.frosted')], ['glass', tr('appearance.glass')]],
+    onChange: (surface_style) => { commit({ surface_style }); redraw(); } }), tr('settings_theme.surfaces_hint'));
+  if (surface === 'solid') return [surfaces];
+  const levels = core.BLUR_LEVELS;
+  const blur = ui.glass_blur >= 0 ? ui.glass_blur : levels.medium;
+  const level = Object.keys(levels).find((k) => levels[k] === blur) ?? 'custom';
+  const options = BLUR_OPTIONS().concat(level === 'custom' ? [['custom', tr('settings_theme.blur_custom', { px: blur })]] : []);
+  const look = core.glassLook(ui);
+  return [surfaces,
+    field(tr('appearance.blur'), segmented({ name: 'glass-blur', label: tr('appearance.glass_blur'), value: level, options,
+      onChange: (k) => { if (levels[k]) { commit({ glass_blur: levels[k] }); redraw(); } } }), tr('settings_theme.blur_hint')),
+    field(tr('settings_theme.glass_intensity'), slider({ name: 'glass', label: tr('settings_theme.glass_intensity'), min: 0, max: 100, value: ui.glass_intensity, unit: '',
+      onInput: (glass_intensity) => preview({ glass_intensity }), onCommit: (glass_intensity) => { commit({ glass_intensity }); redraw(); } }),
+      look.raw < look.floor ? tr('settings_theme.tint_held', { pct: Math.round(look.a1 * 100) }) : tr('settings_theme.higher_is_clearer_glass_with_a'))];
+}
+
 export function renderTheme(host, redraw) {
   const ui = currentUi();
   const record = ui.themes.find((r) => r.id === ui.theme_id);
   const customize = () => import('../../components/theme_editor.js').then((m) => m.openThemeEditor({ onDone: redraw }));
-  const glassy = globalThis.__vxColor.surfaceOf(ui) !== 'solid';
   host.replaceChildren(...[themeCards(ui, redraw),
     record ? savedActions(ui, record, redraw)
       : h('div', { class: 'row' }, h('button', { class: 'btn', type: 'button', dataset: { key: 'theme-customize' }, onclick: customize }, icon('sliders-horizontal'), tr('appearance.customize'))),
@@ -137,10 +160,6 @@ export function renderTheme(host, redraw) {
     ui.theme === 'high-contrast' ? null : field(tr('appearance.tint'), tintControls(ui), tr('appearance.tint_hint')),
     ui.theme === 'high-contrast' ? null : field(tr('appearance.auto_tint'), select({ name: 'tint-auto', label: tr('appearance.auto_tint'), value: ui.tint_auto, onChange: (tint_auto) => commit({ tint_auto }),
       options: [['off', tr('common.off')], ['skin', tr('appearance.auto_skin')], ['backdrop', tr('appearance.auto_backdrop')], ['instance', tr('appearance.auto_instance')]] }), tr('appearance.auto_tint_hint')),
-    glassy
-      ? field(tr('settings_theme.glass_intensity'), slider({ name: 'glass', label: tr('settings_theme.glass_intensity'), min: 0, max: 100, value: ui.glass_intensity, unit: '',
-        onInput: (glass_intensity) => preview({ glass_intensity }), onCommit: (glass_intensity) => commit({ glass_intensity }) }),
-        tr('settings_theme.higher_is_clearer_glass_with_a'))
-      : null,
+    ...glassControls(ui, redraw),
     field(tr('settings_theme.share'), transfer(ui, redraw), tr('settings_theme.exports_go_to_the_themes_folder'))].filter(Boolean));
 }

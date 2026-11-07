@@ -1,4 +1,4 @@
-"""Bridge methods for the Home hero: panorama library, custom skin files, stats, the cursor outside the window."""
+"""Bridge methods for the Home hero: custom skin files, stats, the cursor outside the window."""
 from __future__ import annotations
 
 from .api_util import bridge, require_str
@@ -17,39 +17,6 @@ class HomeMediaApi:
     def _tidy(self, config):
         svc.remove_backgrounds(self._ctx.paths.backgrounds_dir, keep=svc.backgrounds_in_use(config["ui"]))
         return config
-
-    # --- panorama library ---
-    @bridge
-    def add_panorama(self, name, kind, files, thumb):
-        """files and thumb are base64 pictures the UI has already re-encoded. Selects the new entry."""
-        ctx = self._ctx
-        records = ctx.config.get()["ui"]["panoramas"]
-        record = media.add_panorama(ctx.paths.backgrounds_dir, records, name=name, kind=kind, files=files, thumb=thumb)
-        return self._tidy(ctx.config.update({"ui": {"panoramas": [*records, record], "pano_id": record["id"], "backdrop": "panorama"}}))
-
-    @bridge
-    def remove_panorama(self, panorama_id):
-        panorama_id = require_str(panorama_id, "panorama_id", max_len=40)
-        ui = self._ctx.config.get()["ui"]
-        patch = {"panoramas": [r for r in ui["panoramas"] if r["id"] != panorama_id]}
-        if ui["pano_id"] == panorama_id:
-            patch["pano_id"] = ""
-            if ui["backdrop"] == "panorama":
-                patch["backdrop"] = "auto"
-        return self._tidy(self._ctx.config.update({"ui": patch}))
-
-    @bridge
-    def list_game_panoramas(self):
-        """Installed game versions, for the opt-in title panorama."""
-        return media.installed_versions(self._game.mojang.versions_dir)
-
-    @bridge
-    def read_game_panorama(self, version):
-        """The six faces of an installed version, base64, or None when it has none. Read for this view, never kept."""
-        version = require_str(version, "version", max_len=64)
-        if version not in media.installed_versions(self._game.mojang.versions_dir):
-            raise ValidationError("That game version is not installed")
-        return media.read_game_panorama(self._game.mojang.client_jar(version))
 
     # --- custom skin ---
     @bridge

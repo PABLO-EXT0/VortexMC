@@ -1,4 +1,4 @@
-// "Is anyone looking?" Particles, the 3D model and parallax stop when the window is hidden or unfocused or the
+// "Is anyone looking?" The 3D model stops when the window is hidden or unfocused or the
 // hero is scrolled out of view, so an idle launcher costs ~0% CPU.
 // onSeen is the softer question for the figure: is it on screen at all? An unfocused window is still in view, and the head
 // keeps following the cursor over it.

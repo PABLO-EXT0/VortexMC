@@ -9,8 +9,6 @@ VortexMC's own license is in `../LICENSE`. A build also contains:
 | Bricolage Grotesque (font) | `vortexmc/ui/assets/fonts/` | SIL OFL 1.1 | `bricolage-grotesque-OFL.txt` |
 | Atkinson Hyperlegible Next (font) | `vortexmc/ui/assets/fonts/` | SIL OFL 1.1 | `atkinson-hyperlegible-next-OFL.txt` |
 | Lucide (icons) | `vortexmc/ui/assets/icons.svg` | ISC | `lucide.txt` |
-| skinview3d | `vortexmc/ui/vendor/` | MIT | `skinview3d-MIT.txt` |
-| three.js (inside skinview3d) | `vortexmc/ui/vendor/` | MIT | `three-js-MIT.txt` |
 | Horizon (pins and formats) | `vortexmc/services/horizon_toolchain.py`, `horizon_bundle.py` | MIT | `horizon-MIT.txt` |
 | Python packages | the app folder | see the index | `python/INDEX.md` |
 

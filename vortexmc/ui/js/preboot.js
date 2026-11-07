@@ -4,6 +4,8 @@
   var color = window.__vxColor;
   var root = document.documentElement;
   var bgWanted = null;
+  var picture = null;   // the background picture's [brightest, darkest] tones: [] while it loads, null without one
+  var lastUi = null;
   var scaleWanted = 1;
   var MIN_LAYOUT_W = 900; // layouts hold down to here: a big UI scale in a small window stops at the width that still fits
 
@@ -17,26 +19,63 @@
     if (/^data:/.test(name)) return name; // mock backend only
     return new URL('media/' + encodeURIComponent(name), location.href).href;
   }
-  // The layer only turns on once the image has loaded, so a missing file leaves the plain theme.
+  // The picture's tones, read once from a small copy (the backdrop is blurred anyway): the 2nd and 98th percentile by
+  // luminance, so one stray pixel does not decide the scrim. Unreadable (it never is for /media/): assume the worst.
+  function measure(img) {
+    try {
+      var c = document.createElement('canvas'); c.width = 48; c.height = 27;
+      var g = c.getContext('2d', { willReadFrequently: true });
+      g.drawImage(img, 0, 0, 48, 27);
+      var d = g.getImageData(0, 0, 48, 27).data, px = [];
+      for (var i = 0; i < d.length; i += 4) {
+        var hex = '#' + [d[i], d[i + 1], d[i + 2]].map(function (v) { return v.toString(16).padStart(2, '0'); }).join('');
+        px.push([color.luminance(hex), hex]);
+      }
+      px.sort(function (a, b) { return a[0] - b[0]; });
+      return [px[Math.floor(px.length * 0.98)][1], px[Math.floor(px.length * 0.02)][1]];
+    } catch (e) { return []; }
+  }
+  // The layer only turns on once the image has loaded, so a missing file leaves the plain theme. Until then the
+  // glass and scrim floors assume the worst picture; after, they fit this one.
   function setBackground(name) {
     if (name === bgWanted) return;
     bgWanted = name;
     if (!name) {
+      picture = null;
       root.dataset.bg = 'off';
       root.style.removeProperty('--bg-image');
+      if (lastUi) paint(lastUi);
       return;
     }
+    picture = [];
+    if (lastUi) paint(lastUi);
     var url = mediaUrl(name);
     var img = new Image();
     img.onload = function () {
       if (bgWanted !== name) return;
+      picture = measure(img);
+      if (lastUi) paint(lastUi);
       root.style.setProperty('--bg-image', 'url("' + url + '")');
       root.dataset.bg = 'on';
     };
     img.onerror = function () {
-      if (bgWanted === name) root.dataset.bg = 'off';
+      if (bgWanted !== name) return;
+      picture = null;
+      root.dataset.bg = 'off';
+      if (lastUi) paint(lastUi);
     };
     img.src = url;
+  }
+  // The theme's colours and the glass for this look (color_core.js), written as inline custom properties.
+  function paint(whole) {
+    var s = root.style, vars = color.cssVars(whole, picture);
+    root.dataset.surface = color.surfaceOf(whole);
+    color.MANAGED.forEach(function (name) {
+      if (vars[name] != null) s.setProperty(name, vars[name]);
+      else s.removeProperty(name);
+    });
+    // One switch for glass.css: translucent surfaces only when the look asks for them and nothing asks for solid.
+    root.dataset.glass = root.dataset.surface !== 'solid' && root.dataset.transparency !== 'reduced' ? 'on' : 'off';
   }
   function apply(ui) {
     var s = root.style;
@@ -46,11 +85,11 @@
     if (ui.density) root.dataset.density = ui.density;
     if (ui.font) root.dataset.font = ui.font;
     root.dataset.motion = ui.reduced_motion ? 'reduced' : 'full';
+    if (ui.layout) root.dataset.layout = /^(vortex|crit|fastclient|lunar)$/.test(ui.layout) ? ui.layout : 'vortex';
     if (ui.lite != null) root.dataset.lite = (ui.lite === true || ui.lite === '1' || ui.lite === 1) ? 'on' : 'off';
-    // Auto-degrade step 3 (js/alive/flags.js) and Lite drop the blur: the same solid surfaces as reduced transparency.
-    if (ui.degrade != null) root.dataset.degrade = String(Math.max(0, Math.min(3, Number(ui.degrade) || 0)));
+    // Lite drops the blur: the same solid surfaces as reduced transparency.
     root.dataset.transparency = ui.reduced_transparency || osWants('(prefers-reduced-transparency: reduce)')
-      || root.dataset.degrade === '3' || root.dataset.lite === 'on' ? 'reduced' : 'full';
+      || root.dataset.lite === 'on' ? 'reduced' : 'full';
     if (ui.glass_intensity != null) s.setProperty('--glass-i', String(Number(ui.glass_intensity)));
     if (ui.radius != null) s.setProperty('--radius', Number(ui.radius) + 'px');
     if (ui.bg_blur != null) s.setProperty('--bg-blur', Number(ui.bg_blur) + 'px');
@@ -60,13 +99,9 @@
       var whole = {};
       for (var key in ui) whole[key] = ui[key];
       whole.theme = root.dataset.theme;
-      root.dataset.surface = color.surfaceOf(whole);
-      var vars = color.cssVars(whole);
-      color.MANAGED.forEach(function (name) {
-        if (vars[name] != null) s.setProperty(name, vars[name]);
-        else s.removeProperty(name);
-      });
-    }
+      lastUi = whole;
+      paint(whole);
+    } else if (lastUi) paint(lastUi);
     if (ui.bg_image != null) setBackground(ui.bg_image);
   }
   function parseColors(text) {
@@ -81,11 +116,10 @@
     accent: q.get('accent'), radius: q.get('radius'), bg_blur: q.get('bg_blur'), bg_dim: q.get('bg_dim'),
     bg_image: q.get('bg_image') || '', colors: parseColors(q.get('colors')),
     reduced_motion: q.get('motion') === 'reduced', reduced_transparency: q.get('transparency') === 'reduced',
-    glass_intensity: q.get('glass'), lite: q.get('lite'), surface_style: q.get('surface'),
+    glass_intensity: q.get('glass'), lite: q.get('lite'), surface_style: q.get('surface'), layout: q.get('layout') || 'vortex',
     tint_hue: num(q.get('hue')), tint_strength: num(q.get('strength')), warmth: num(q.get('warmth')),
     glass_blur: num(q.get('gblur')), glass_opacity: num(q.get('gopacity')), glass_sat: num(q.get('gsat')),
-    border_strength: num(q.get('border')), shadow_strength: num(q.get('shadow')), ui_scale: num(q.get('scale')),
-    degrade: num(q.get('degrade'))
+    border_strength: num(q.get('border')), shadow_strength: num(q.get('shadow')), ui_scale: num(q.get('scale'))
   });
   // The window is frameless or not from the moment it opens, so this is read once and never follows a setting change.
   root.dataset.titlebar = q.get('titlebar') === '1' ? 'on' : 'off';

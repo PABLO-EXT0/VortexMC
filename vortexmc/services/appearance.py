@@ -143,9 +143,6 @@ def backgrounds_in_use(ui: dict[str, Any]) -> set[str]:
     names = {ui.get(k, "") for k in keys}
     for record in ui.get("presets", []):
         names.update(record["values"].get(k, "") for k in keys)
-    for record in ui.get("panoramas", []):
-        names.update(record["files"])
-        names.add(record["thumb"])
     return names - {""}
 
 

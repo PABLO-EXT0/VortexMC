@@ -4,6 +4,17 @@ All notable changes are listed here. Versions follow [Semantic Versioning](https
 
 ## [Unreleased]
 
+## [1.0.5] - 2026-11-07
+
+### Added 
+- Better liquid glass themes
+- Other launcher layouts
+- Added more launchers options for when importing [Sklauncher, Tlauncher, Crit launhcer, Lunar client, Fast cleint, More in the future]
+
+ ### Changed
+- Removed old skin preview and mapped it as 2d for windows compatibility
+- Fixed windows drop down menu glitch 
+
 ## [1.0.4] - 2026-11-07
 
 ### Added 

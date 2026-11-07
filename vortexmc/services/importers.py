@@ -167,8 +167,10 @@ class Importers:
             problems.append({"level": "info", "code": "note", "message": "It runs commands before or after the game. VortexMC never runs them."})
         if args_error:
             problems.append({"level": "warning", "code": "note", "message": args_error})
-        if s["kind"] == "folder" and jars:
+        if not loader and jars:
             problems.append({"level": "info", "code": "note", "message": "This folder does not say which loader its mods need. Choose one on the instance page afterwards."})
+        if s["kind"] == "lunar":
+            problems.append({"level": "info", "code": "note", "message": "Lunar Client's own built-in mods are part of Lunar and are not brought over; only the extra mods in this folder are."})
         if tree["links"]:
             problems.append({"level": "warning", "code": "note", "message": f"{len(tree['links'])} linked items are left out: links are never followed."})
         if tree["secrets"]:

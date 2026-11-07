@@ -124,21 +124,15 @@ def test_bulk_delete_is_all_or_nothing_on_a_bad_id(box):
     assert api.delete_screenshots(iid, [good])["ok"] and not (folder / "a.png").exists()
 
 
-def test_latest_and_wallpaper(box):
-    api, iid, folder, _ = box
-    assert api.latest_screenshot(iid)["data"] is None
+def test_latest_is_the_newest_and_the_home_pin_is_gone(box):
+    api, iid, folder, shots = box
+    assert shots.latest(iid) is None
     (folder / "old.png").write_bytes(png())
     os.utime(folder / "old.png", (100, 100))
     (folder / "new.png").write_bytes(png())
-    latest = api.latest_screenshot(iid)["data"]
-    assert latest["name"] == "new.png"
-    old = shot_id("old.png")
-    assert api.get_screenshot_wallpaper(iid)["data"] is None
-    assert api.set_screenshot_wallpaper(iid, old)["ok"] and api.get_screenshot_wallpaper(iid)["data"]["name"] == "old.png"
-    (folder / "old.png").unlink()
-    assert api.get_screenshot_wallpaper(iid)["data"] is None     # gone: Home falls back
-    assert not api.set_screenshot_wallpaper(iid, "nope")["ok"]
-    assert api.set_screenshot_wallpaper(iid, "")["ok"]
+    assert shots.latest(iid)["name"] == "new.png"
+    # The Home picture pin went with the hero picture: a screenshot becomes the app background through set_background.
+    assert not hasattr(api, "set_screenshot_wallpaper") and not hasattr(api, "get_screenshot_wallpaper")
 
 
 def test_thumbnails_are_checked_and_cached_in_the_data_folder(box, ctx):

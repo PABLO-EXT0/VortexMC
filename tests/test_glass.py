@@ -1,6 +1,8 @@
 """Glass themes: config, boot values, contrast of the real CSS tokens, solid fallbacks."""
 import json
 import re
+import shutil
+import subprocess
 
 import pytest
 
@@ -40,9 +42,15 @@ def tokens(theme):
             "danger": found["status-danger"], "success": found["status-success"], "warning": found["status-warning"]}
 
 
-def alpha_floor():
-    text = (CSS / "tokens.css").read_text(encoding="utf-8")
-    return int(re.search(r"--glass-a-lo:\s*(\d+);", text).group(1)) / 100
+def glass_look(theme, intensity=100):
+    """The clearest glass this theme allows (color_core.glassLook, worst picture): its level-1 opacity and the scrim."""
+    if shutil.which("node") is None:
+        pytest.skip("node not installed")
+    script = (f"globalThis.window = globalThis; require({json.dumps(str(ui_dir() / 'js' / 'color_core.js'))});"
+              f"console.log(JSON.stringify(globalThis.__vxColor.glassLook({{ theme: '{theme}', glass_intensity: {intensity} }}, [])))")
+    res = subprocess.run(["node", "-e", script], capture_output=True, text=True)
+    assert res.returncode == 0, res.stderr
+    return json.loads(res.stdout)
 
 
 def test_glass_settings_validated():
@@ -80,9 +88,10 @@ def test_boot_query_and_window_bg_cover_glass():
 @pytest.mark.parametrize("theme", GLASS)
 def test_glass_text_readable_over_any_backdrop(theme):
     t = tokens(theme)
-    floor = alpha_floor()
-    for backdrop in ("#000000", "#ffffff"):
-        surface = over(t["surface"], backdrop, floor)
+    look = glass_look(theme)
+    for picture in ("#000000", "#ffffff"):
+        backdrop = over(t["bg"], picture, look["scrim"])   # the scrim always sits between the picture and the glass
+        surface = over(t["surface"], backdrop, look["a1"])
         assert ratio(t["text"], surface) >= 4.5, (theme, backdrop)
         assert ratio(t["text-dim"], surface) >= 4.5, (theme, backdrop)
         for key in ("danger", "success", "warning"):
@@ -103,7 +112,7 @@ def test_glass_css_rules_hold():
     css = (CSS / "glass.css").read_text(encoding="utf-8")
     assert "@supports (backdrop-filter" in css and "prefers-reduced-transparency" in css
     assert 'data-transparency="reduced"' in css
-    assert "transition" not in css and "animation" not in css  # backdrop-filter is never animated
+    assert not re.search(r"(transition|animation)\s*:", css)  # backdrop-filter is never animated
     assert ".content-card" in css  # repeated result cards stay solid
     assert not re.search(r"#[0-9a-fA-F]{3,8}\b|rgba?\(", css)  # tokens only; colors live in themes/
     assert "glass.css" in (ui_dir() / "index.html").read_text(encoding="utf-8")

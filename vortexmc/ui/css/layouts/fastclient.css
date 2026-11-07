@@ -1,0 +1,34 @@
+/* FastClient layout (credited in README.md): an icon rail with a small capital label under every icon, bold capital
+   headings, a hero card with the Launch control over the character, news tiles under it and a side column of link
+   cards and your instances as rows. */
+html[data-layout="fastclient"] { --sidebar-w: calc(var(--space-7) * 2 + var(--space-4)); --rail-w-compact: var(--sidebar-w); }
+html[data-layout="fastclient"] :is(.sidebar-foot, #rail-toggle, #palette-button) { display: none; }
+html[data-layout="fastclient"] .brand { justify-content: center; padding: 0; }
+html[data-layout="fastclient"] .brand-name { display: none; }
+html[data-layout="fastclient"] .rail-inner { padding-inline: var(--space-2); }
+html[data-layout="fastclient"] .nav { gap: var(--space-1); }
+html[data-layout="fastclient"] .nav-item {
+  flex-direction: column; justify-content: center; gap: var(--space-1); min-height: calc(var(--space-7) + var(--space-4)); padding: var(--space-2) var(--space-1);
+  border-radius: var(--radius);
+}
+html[data-layout="fastclient"] .nav-item .icon { --icon-px: 22; }
+html[data-layout="fastclient"] .nav-label { opacity: 1; font-size: calc(var(--fs-xs) - 1px); font-weight: var(--fw-bold); letter-spacing: 0.04em; text-transform: uppercase; }
+html[data-layout="fastclient"] .nav-glide { border-radius: var(--radius); background: var(--surface-3); }
+html[data-layout="fastclient"] .nav-glide::before { display: none; }
+html[data-layout="fastclient"] .nav-item[aria-current="page"] .icon { color: var(--text-1); }
+html[data-layout="fastclient"] .topbar { grid-template-columns: minmax(0, 1fr) max-content; }
+html[data-layout="fastclient"] .page-title { font-family: var(--font-display); font-weight: var(--fw-bold); text-transform: uppercase; letter-spacing: 0.04em; }
+html[data-layout="fastclient"] :is(.section-title, .home-news-title, .card h3) { font-weight: var(--fw-bold); text-transform: uppercase; letter-spacing: 0.04em; font-size: var(--fs-md); }
+html[data-layout="fastclient"] .btn-primary { text-transform: uppercase; letter-spacing: 0.04em; font-weight: var(--fw-bold); }
+html[data-layout="fastclient"] .card { border-radius: var(--radius); }
+
+/* Home */
+html[data-layout="fastclient"] .home-fast .scene { min-height: clamp(400px, calc(100vh - 330px), 600px); }
+html[data-layout="fastclient"] .home-fast .scene-launch { margin-top: 0; }
+html[data-layout="fastclient"] .home-fast .scene-stage { order: -1; }
+html[data-layout="fastclient"] .home-fast .scene-body { justify-content: center; }
+html[data-layout="fastclient"] .home-fast .btn-play { text-transform: uppercase; letter-spacing: 0.05em; font-weight: var(--fw-bold); }
+html[data-layout="fastclient"] .home-fast .quick-tile { border-radius: var(--radius-sm); background: color-mix(in srgb, var(--bg) 70%, transparent); }
+html[data-layout="fastclient"] .home-fast .home-side > .card:first-child { background: linear-gradient(135deg, var(--accent-soft-strong), var(--surface-1) 70%); }
+html[data-layout="fastclient"] .home-fast .home-instances li { border-radius: var(--radius-sm); background: var(--surface-2); }
+html[data-layout="fastclient"] .home-fast .home-instances ul { display: flex; flex-direction: column; gap: var(--space-2); }

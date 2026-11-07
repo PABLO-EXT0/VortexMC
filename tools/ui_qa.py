@@ -33,7 +33,7 @@ from vortexmc.core.uiserver import UIServer
 print(UIServer(Path(sys.argv[1]) / 'vortexmc/ui').start(), flush=True)
 time.sleep(3600)
 """
-SECTIONS = ("appearance", "presets", "layout", "background", "home", "panorama", "skin", "motion", "java", "downloads",
+SECTIONS = ("appearance", "presets", "layout", "background", "home", "skin", "motion", "java", "downloads",
             "launcher", "updates", "storage", "setup", "about", "data", "diagnostics")
 PAGES = ("/", "/instances", "/discover", "/accounts", "/horizon", "/settings", "/security", "/trash", "/skin")
 INSTANCE_TABS = ("overview", "mods", "content", "worlds", "console", "logs", "screenshots", "backups", "settings", "health", "performance")

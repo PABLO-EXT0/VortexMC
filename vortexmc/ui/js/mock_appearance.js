@@ -1,22 +1,19 @@
 // Mock of the theme and preset bridge methods, with the same limits as services/appearance.py.
 // &preset=dusk shows a preset's id as selected; &hue= &strength= &warmth= &surface= &scale= start from that look (previews, tests).
 export const APPEARANCE_DEFAULTS = { theme_id: 'dark', preset_id: 'ember', themes: [], presets: [], instance_presets: {}, tint_hue: 72, tint_strength: 0, tint_auto: 'off', warmth: 0,
-  surface_style: 'auto', glass_blur: -1, glass_opacity: -1, glass_sat: 180, border_strength: 50, shadow_strength: 100, ui_scale: 100, backdrop: 'auto',
-  ambient: true, ambient_particles: 'embers', ambient_spotlight: true,
-  pano_id: '', pano_game: '', pano_time: 'auto', pano_blur: 0, pano_dim: 0, pano_saturation: 100, pano_tint: 0, pano_speed: 30, pano_parallax: 50, pano_vignette: 40, pano_scrim: 50,
-  skin_source: 'account', skin_file: '', skin_variant: 'classic', cape_file: '', flat_file: '', panoramas: [], track_outside: false, community_url: '' };
+  surface_style: 'auto', glass_blur: -1, glass_opacity: -1, glass_sat: 180, border_strength: 50, shadow_strength: 100, ui_scale: 100,
+  skin_source: 'account', skin_file: '', skin_variant: 'classic', cape_file: '', flat_file: '', track_outside: false, community_url: '' };
 
 const THEME_FIELDS = ['theme', 'accent', 'colors', 'density', 'radius', 'font', 'glass_intensity', 'tint_hue', 'tint_strength', 'warmth', 'surface_style', 'glass_blur',
-  'glass_opacity', 'glass_sat', 'border_strength', 'shadow_strength', 'ui_scale', 'backdrop'];
+  'glass_opacity', 'glass_sat', 'border_strength', 'shadow_strength', 'ui_scale'];
 const MAX_CHARS = 256 * 1024;
 const num = (q, key) => (q.get(key) === null ? {} : { [{ hue: 'tint_hue', strength: 'tint_strength', warmth: 'warmth', scale: 'ui_scale' }[key]]: Number(q.get(key)) });
 
 export const lookQuery = (q) => ({ ...num(q, 'hue'), ...num(q, 'strength'), ...num(q, 'warmth'), ...num(q, 'scale'),
   ...(q.get('surface') && { surface_style: q.get('surface') }), ...(q.get('preset') && { preset_id: q.get('preset') }),
-  // Alive layer (P3): &ambient=0 &ambp=snow (particle kind) &spot=0 &degrade=2 &autodegrade=0. &saver=1 is read by alive/power.js.
-  ...(q.get('ambient') && { ambient: q.get('ambient') === '1' }), ...(q.get('ambp') && { ambient_particles: q.get('ambp') }),
-  ...(q.get('spot') && { ambient_spotlight: q.get('spot') === '1' }), ...(q.get('degrade') && { degrade: Number(q.get('degrade')) }),
-  ...(q.get('autodegrade') && { auto_degrade: q.get('autodegrade') === '1' }) });
+  // Glass: &gblur=18 (px, or -1 = the level's default) &gopacity=70 &gsat=160.
+  ...(q.get('gblur') && { glass_blur: Number(q.get('gblur')) }), ...(q.get('gopacity') && { glass_opacity: Number(q.get('gopacity')) }),
+  ...(q.get('gsat') && { glass_sat: Number(q.get('gsat')) }) });
 
 export function mockAppearance({ ok, fail, config }) {
   const read = (text, format, label) => {

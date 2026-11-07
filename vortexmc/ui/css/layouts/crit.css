@@ -1,0 +1,45 @@
+/* Crit layout (credited in README.md): a black icon rail grouped like the old launcher, a plain black top bar with the
+   page name and back and forward, the account in the corner. On Home the character stands right on the backdrop beside
+   a tall changelog panel, with one wide Launch bar under both. */
+html[data-layout="crit"] { --sidebar-w: calc(var(--space-7) * 2 + var(--space-3)); --rail-w-compact: var(--sidebar-w); }
+html[data-layout="crit"] :is(.brand-name, .nav-label, .sidebar-foot, #rail-toggle, #palette-button, #preset-chip) { display: none; }
+html[data-layout="crit"] .brand { justify-content: center; padding: 0; }
+html[data-layout="crit"] .brand-mark { width: 34px; height: 34px; }
+html[data-layout="crit"] .rail-inner { align-items: center; padding-inline: var(--space-3); }
+html[data-layout="crit"] .nav { width: 100%; gap: var(--space-2); }
+html[data-layout="crit"] .nav-item { justify-content: center; min-height: calc(var(--space-7) + var(--space-2)); padding: 0; border-radius: var(--radius); }
+html[data-layout="crit"] .nav-item .icon { --icon-px: 22; }
+html[data-layout="crit"] .nav-glide { border-radius: var(--radius); }
+html[data-layout="crit"] .topbar { grid-template-columns: minmax(0, 1fr) max-content; border-bottom: 1px solid var(--border); }
+html[data-layout="crit"] .topbar-lead { gap: var(--space-3); }
+html[data-layout="crit"] .topbar-steps { display: inline-flex; }
+html[data-layout="crit"] .page-title { font-family: var(--font-display); font-weight: var(--fw-bold); font-size: var(--fs-lg); }
+html[data-layout="crit"] .section-title, html[data-layout="crit"] .card h3 { font-weight: var(--fw-bold); }
+
+/* Home */
+.home-crit { grid-template-columns: minmax(0, 5fr) minmax(0, 8fr); grid-template-rows: minmax(0, 1fr) auto; align-items: stretch; }
+html[data-layout="crit"] .home-crit > .scene { min-height: clamp(420px, calc(100vh - 300px), 640px); background: none; border: 0; box-shadow: none; }
+html[data-layout="crit"] .home-crit > .scene .scene-head { display: none; }
+html[data-layout="crit"] .home-crit > .home-log { min-height: 100%; }
+.home-crit-launch { grid-column: 1 / -1; justify-self: center; width: min(100%, 520px); }
+html[data-layout="crit"] .home-crit-launch .scene-launch { width: 100%; margin: 0; }
+html[data-layout="crit"] .home-crit-launch .launch { grid-template-columns: minmax(0, 5fr) minmax(0, 3fr); box-shadow: 0 0 var(--space-6) var(--accent-soft-strong); }
+html[data-layout="crit"] .home-crit-launch .btn-play {
+  height: calc(var(--space-7) * 2 + var(--space-3)); font-family: var(--font-display); font-size: calc(var(--fs-xl) * 1.5); font-weight: var(--fw-bold);
+  letter-spacing: 0.08em; text-transform: uppercase;
+}
+html[data-layout="crit"] .home-crit-launch .btn-play .icon { display: none; }
+/* Two buttons in one bar: Launch in the accent, the instance picker a step darker, so each reads as its own button.
+   Their hover and press layers darken (a white layer is invisible on a bright green), and the focus ring is drawn
+   inside in the dark ink, so a focused button stands out from the other half instead of blending in. */
+html[data-layout="crit"] .home-crit-launch .launch-pick { background: var(--accent-700); color: var(--on-accent); border-color: var(--accent-700); border-left: 1px solid color-mix(in srgb, var(--on-accent) 35%, transparent); }
+html[data-layout="crit"] .home-crit-launch .launch-pick-sub { color: color-mix(in srgb, var(--on-accent) 80%, transparent); }
+html[data-layout="crit"] .home-crit-launch :is(.btn-play, .launch-pick)::before { background: var(--on-accent); }
+html[data-layout="crit"] .home-crit-launch :is(.btn-play, .launch-pick):hover::before { opacity: calc(var(--state-hover) * 1.6); }
+html[data-layout="crit"] .home-crit-launch :is(.btn-play, .launch-pick):active::before { opacity: calc(var(--state-press) * 1.6); }
+html[data-layout="crit"] .home-crit-launch :is(.btn-play, .launch-pick):focus-visible { outline: 2px solid var(--on-accent); outline-offset: calc(var(--space-1) * -1.5); }
+html[data-layout="crit"] .home-crit-launch .launch-morph { left: 62.5%; }
+@media (max-width: 1000px) {
+  .home-crit { grid-template-columns: minmax(0, 1fr); }
+  html[data-layout="crit"] .home-crit > .scene { min-height: 420px; }
+}

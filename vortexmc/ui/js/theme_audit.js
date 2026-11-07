@@ -6,12 +6,8 @@ const UI = 3;
 const LAYERS = ['bg', 'surface-1', 'surface-2', 'surface-3'];
 const MIX = { light: 0.75, 'glass-light': 0.75, 'high-contrast': 0.25 };
 
-function glassAlpha(ui) {
-  if (ui.glass_opacity >= 0) return ui.glass_opacity / 100;
-  const frosted = core.surfaceOf(ui) === 'frosted';
-  const [hi, lo] = frosted ? [97, 90] : [94, 80];
-  return (hi - (hi - lo) * (ui.glass_intensity ?? 60) / 100) / 100;
-}
+// The glass as it will really be painted (the tint raised to the contrast floor), for the worst picture.
+const glassAlpha = (ui) => core.glassLook(ui, []).a1;
 
 export function auditLook(ui) {
   const pal = core.palette(ui);
@@ -33,9 +29,10 @@ export function auditLook(ui) {
   check('on-accent', core.onColor(fill), 'accent', fill, TEXT);
   const accentText = core.mix(fill, pal['text-1'], MIX[ui.theme] ?? 0.6);
   for (const layer of ['surface-1', 'surface-2']) check('accent-text', accentText, layer, pal[layer], TEXT);
-  if (core.surfaceOf(ui) !== 'solid') {   // translucent cards: the worst case is any picture behind them, black or white
+  if (core.surfaceOf(ui) !== 'solid') {   // translucent cards: the worst case is any picture behind them, black or white, under the scrim
+    const look = core.glassLook(ui, []);
     const alpha = glassAlpha(ui);
-    for (const back of ['#000000', '#ffffff']) {
+    for (const back of ['#000000', '#ffffff'].map((x) => core.over(pal.bg, x, look.scrim))) {
       const glass = core.over(pal['surface-1'], back, alpha);
       check('text-1', pal['text-1'], 'glass', glass, TEXT);
       check('text-2', pal['text-2'], 'glass', glass, TEXT);

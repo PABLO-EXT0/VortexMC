@@ -1,0 +1,21 @@
+/* The static backdrop behind the whole app: one fixed layer, painted once, never animated, no script per frame.
+   body::before is the picture the player chose (Settings > Home > Background, data-bg="on" once it has loaded) or a soft
+   gradient in the theme's accent and deep tones. body::after is the scrim: the theme background laid over it, at least
+   --scrim-floor (color_core.js: the least that keeps text-1 and text-2 at 4.5:1 directly on it, measured against this
+   picture's brightest and darkest tones), or the player's own dim when that is more. AMOLED and high contrast set
+   --backdrop-strength: 0 and keep their plain black. */
+body::before, body::after { content: ""; position: fixed; inset: 0; z-index: 0; pointer-events: none; }
+body::before {
+  background:
+    radial-gradient(55% 65% at 32% 20%, color-mix(in srgb, var(--backdrop-a) calc(var(--backdrop-strength) * 100%), transparent), transparent 70%),
+    radial-gradient(50% 62% at 90% 58%, color-mix(in srgb, var(--backdrop-b) calc(var(--backdrop-strength) * 100%), transparent), transparent 72%),
+    radial-gradient(62% 55% at 14% 100%, color-mix(in srgb, var(--backdrop-c) calc(var(--backdrop-strength) * 100%), transparent), transparent 70%),
+    var(--bg);
+}
+html[data-bg="on"] body::before {
+  inset: calc(var(--bg-blur) * -2);
+  background: var(--bg-image) center / cover no-repeat, var(--bg);
+  filter: blur(var(--bg-blur));
+}
+body::after { background: var(--bg); opacity: var(--scrim-floor); }
+html[data-bg="on"] body::after { opacity: max(var(--bg-dim), var(--scrim-floor)); }

@@ -1,9 +1,12 @@
 html[data-theme="light"] {
-  --ambient-spot: color-mix(in srgb, white 75%, transparent); /* a lighter patch, not a tint, on a light page */
-  --ambient-strength: 0.5;
-  --ambient-a: color-mix(in srgb, var(--accent) 34%, transparent);
-  --ambient-b: #a9d6ea;
-  --ambient-c: #c6dcea;
+  --backdrop-a: color-mix(in srgb, var(--accent) 55%, white);
+  --backdrop-b: #a9d6ea;
+  --backdrop-c: #c6dcea;
+  --glass-sheen: color-mix(in srgb, white 38%, transparent);
+  --glass-edge-hi: color-mix(in srgb, white 95%, transparent);
+  --glass-edge-lo: color-mix(in srgb, white 30%, transparent);
+  --glass-border: rgba(16, 34, 46, 0.1);
+  --glass-glow: color-mix(in srgb, white 22%, transparent);
   --glare: color-mix(in srgb, white 65%, transparent);
   --channel-nightly: #0a6f64;
   --channel-native: #5f35c4;

@@ -25,7 +25,7 @@ WINDOW_BG = {"dark": "#081116", "light": "#f1f5f8", "amoled": "#000000",
 MIN_SIZE = (900, 600)
 BOOT_LOOK = {"surface_style": "surface", "tint_hue": "hue", "tint_strength": "strength", "warmth": "warmth",
              "glass_blur": "gblur", "glass_opacity": "gopacity", "glass_sat": "gsat", "border_strength": "border",
-             "shadow_strength": "shadow", "ui_scale": "scale", "degrade": "degrade"}
+             "shadow_strength": "shadow", "ui_scale": "scale"}
 
 
 def boot_query(ui: dict, splash: bool = True) -> str:
@@ -37,6 +37,8 @@ def boot_query(ui: dict, splash: bool = True) -> str:
     query["glass"] = ui["glass_intensity"]
     query["transparency"] = "reduced" if ui["reduced_transparency"] else "full"
     query["lite"] = "1" if ui["lite"] else "0"
+    if ui["layout"] != "vortex":
+        query["layout"] = ui["layout"]             # the shell is arranged right before the first paint
     # The splash is for plain starts: not for Lite or reduced motion, not when the player turned it off, not for CLI/deep-link starts.
     query["splash"] = "1" if splash and ui["splash"] and not ui["lite"] and not ui["reduced_motion"] else "0"
     if ui["bg_image"]:

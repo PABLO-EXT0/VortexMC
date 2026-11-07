@@ -1,11 +1,9 @@
 /* App shell: title bar, nav rail, top bar. Tokens only. A window has one light in it: the slit on the rail's edge marks
    where you are, and everything else in the shell stays neutral. Layout never animates; see js/components/rail.js. */
 .app { display: flex; height: calc(100vh / var(--ui-scale)); position: relative; z-index: 1; }
-/* Background image: blurred layer, then a veil of the theme background on top. */
-html[data-bg="on"] body::before, html[data-bg="on"] body::after { content: ""; position: fixed; z-index: 0; pointer-events: none; }
-html[data-bg="on"] body::before { inset: calc(var(--bg-blur) * -2); background: var(--bg-image) center / cover no-repeat; filter: blur(var(--bg-blur)); }
-html[data-bg="on"] body::after { inset: 0; background: var(--bg); opacity: var(--bg-dim); }
-html[data-bg="on"] .sidebar, html[data-bg="on"] .card { background: color-mix(in srgb, var(--surface-1) 86%, transparent); }
+/* The backdrop (picture or gradient, and its scrim) is backdrop.css. Solid looks over a picture keep the light veil
+   they always had; translucent looks get glass.css instead. */
+html[data-bg="on"]:not([data-glass="on"]) .sidebar, html[data-bg="on"]:not([data-glass="on"]) .card { background: color-mix(in srgb, var(--surface-1) 86%, transparent); }
 
 /* Nav rail */
 .sidebar {

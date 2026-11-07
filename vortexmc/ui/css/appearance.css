@@ -51,4 +51,4 @@
 .has-sheen { position: relative; }
 .glass-sheen { position: absolute; inset: 0; border-radius: inherit; overflow: hidden; pointer-events: none; opacity: 0; transition: opacity var(--dur-3) var(--ease-standard); }
 .glass-sheen.is-on { opacity: 1; }
-.glass-sheen i { position: absolute; left: 0; top: 0; width: var(--sheen-size); height: var(--sheen-size); margin: calc(var(--sheen-size) / -2) 0 0 calc(var(--sheen-size) / -2); background: radial-gradient(closest-side, var(--glass-highlight), transparent); opacity: 0.35; }
+.glass-sheen i { position: absolute; left: 0; top: 0; width: var(--sheen-size); height: var(--sheen-size); margin: calc(var(--sheen-size) / -2) 0 0 calc(var(--sheen-size) / -2); background: radial-gradient(closest-side, var(--glass-edge-hi), transparent); opacity: 0.35; }

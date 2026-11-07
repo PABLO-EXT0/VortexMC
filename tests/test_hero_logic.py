@@ -1,4 +1,4 @@
-"""M16a: splash timing, hero preferences, backdrop order, accent extraction and quick play rules (pure JS run in node)."""
+"""M16a: splash timing, hero preferences, accent extraction and quick play rules (pure JS run in node)."""
 import json
 import shutil
 import subprocess
@@ -14,7 +14,7 @@ JS = ui_dir() / "js"
 def run(body: str):
     script = f"""
 const m = (p) => import({json.dumps((JS).as_uri())} + '/' + p);
-const [T, P, B, A, S, Q, SND] = await Promise.all([m('splash/timing.js'), m('hero/prefs.js'), m('hero/backdrop.js'), m('hero/accent.js'),
+const [T, P, A, S, Q, SND] = await Promise.all([m('splash/timing.js'), m('hero/prefs.js'), m('hero/accent.js'),
   m('hero/scene.js'), m('pages/home/quickplay.js'), m('hero/sound.js')]);
 {body}
 """
@@ -49,31 +49,20 @@ def test_gate_waits_for_min_then_reveals_and_cap_wins_when_never_ready():
 
 
 def test_prefs_lite_and_reduced_motion_turn_things_off():
-    ui = dict(lite=False, reduced_motion=False, hero=True, hero_particles=True, hero_parallax=True, hero_skin=True, hero_cycle=True,
-              hero_tint=True, hero_accent_app=False, sound=True, sound_volume=40, splash=True)
+    ui = dict(lite=False, reduced_motion=False, hero=True, hero_skin=True, sound=True, sound_volume=40, splash=True)
     out = run(f"""const ui = {json.dumps(ui)};
-      console.log(JSON.stringify([P.heroPrefs(ui, {{webgl: true}}), P.heroPrefs({{...ui, lite: true}}, {{webgl: true}}),
-        P.heroPrefs({{...ui, reduced_motion: true}}, {{webgl: true}}), P.heroPrefs(ui, {{webgl: false}}), P.heroPrefs({{...ui, hero: false}}, {{}}),
+      console.log(JSON.stringify([P.heroPrefs(ui, {{}}), P.heroPrefs({{...ui, lite: true}}, {{}}),
+        P.heroPrefs({{...ui, reduced_motion: true}}, {{}}), P.heroPrefs(ui, {{osReducedMotion: true}}), P.heroPrefs({{...ui, hero: false}}, {{}}),
         P.heroPrefs({{...ui, sound_volume: 900}}, {{}})]))""")
-    full, lite, reduced, nogl, nohero, loud = out
-    assert full["skin"] == "model" and full["particles"] and full["parallax"] and full["splash"] and full["sound"]
-    assert not any(lite[k] for k in ("hero", "particles", "parallax", "cycle", "tint", "sound", "splash")) and lite["skin"] == "off"
-    assert reduced["skin"] == "flat" and not reduced["particles"] and not reduced["parallax"]
-    assert nogl["skin"] == "flat"
-    assert nohero["skin"] == "off" and not nohero["particles"]
+    full, lite, reduced, osreduced, nohero, loud = out
+    assert full["skin"] == "model" and full["splash"] and full["sound"]
+    assert not any(lite[k] for k in ("hero", "sound", "splash")) and lite["skin"] == "off"
+    assert reduced["skin"] == "flat" and osreduced["skin"] == "flat"
+    assert nohero["skin"] == "off"
+    assert set(full) == {"lite", "reduced", "hero", "skin", "sound", "volume", "splash"}   # nothing left that animates a picture
     assert loud["volume"] == 1
 
 
-def test_backdrop_order_screenshot_then_image_then_scene():
-    out = run("""console.log(JSON.stringify([
-      B.pickBackdrop({shots: [{url: 'a'}, {url: 'b'}], userImage: 'u'}), B.pickBackdrop({shots: [{url: 'a'}, {url: 'b'}], cycle: true}),
-      B.pickBackdrop({shots: [], userImage: 'u'}), B.pickBackdrop({shots: [{url: ''}, {}]}), B.pickBackdrop(),
-      B.pickBackdrop({shots: Array.from({length: 30}, (_, i) => ({url: 'p' + i})), cycle: true}).urls.length]))""")
-    assert out[0] == {"kind": "screenshot", "urls": ["a"]}
-    assert out[1]["urls"] == ["a", "b"]
-    assert out[2] == {"kind": "image", "urls": ["u"]}
-    assert out[3] == {"kind": "scene", "urls": []} and out[4]["kind"] == "scene"
-    assert out[5] == 8
 
 
 def test_accent_extraction():

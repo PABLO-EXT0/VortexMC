@@ -67,7 +67,7 @@ def test_screenshots_tab_groups_filters_and_views(page):
     page.wait_for_selector(".lightbox-frame.is-zoomed")
     page.keyboard.press("0")
     page.wait_for_selector(".lightbox-frame:not(.is-zoomed)")
-    box.get_by_label("Set as Home backdrop").wait_for()
+    box.get_by_label("Use as background").wait_for()
     box.get_by_label("Save as").wait_for()
     page.keyboard.press("End")
     assert "30 of 30" in box.inner_text()
@@ -161,3 +161,15 @@ def test_no_sideways_scroll(browser, base, width):
         over = p.evaluate("() => { const m = document.querySelector('main') ?? document.documentElement; return m.scrollWidth - m.clientWidth; }")
         assert over <= 12, route     # 12 px: the known tooltip overflow from M10
     p.context.close()
+
+
+def test_use_as_background_makes_a_screenshot_the_app_backdrop(page):
+    go(page, f"#/instance?id={page.iid}&tab=screenshots")
+    page.wait_for_selector(".shot")
+    page.locator(".shot").first.click()
+    box = page.locator("dialog.lightbox")
+    box.wait_for()
+    box.get_by_label("Use as background").click()
+    page.wait_for_function("document.documentElement.dataset.bg === 'on'", timeout=8000)
+    assert page.evaluate("getComputedStyle(document.body, '::before').backgroundImage").startswith('url("data:image/')
+    assert page.errors == []

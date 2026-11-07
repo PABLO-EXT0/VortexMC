@@ -1,9 +1,6 @@
 /* High contrast: white on black, every edge visible, no tints to read through. Text reaches 15:1 and more. */
 html[data-theme="high-contrast"] {
-  --ambient-strength: 0;
-  --particle-ember: transparent; /* nothing drifts behind high-contrast text */
-  --particle-dust: transparent;
-  --particle-snow: transparent;
+  --backdrop-strength: 0; /* plain black: always solid, nothing to read through (glass never applies here) */
   --bg: #000000;
   --surface-1: #000000;
   --surface-2: #0f0f0f;

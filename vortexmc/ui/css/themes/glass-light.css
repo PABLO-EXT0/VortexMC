@@ -1,7 +1,5 @@
 /* Glass Light. --surface-1 is the glass tint; glass.css makes it translucent. */
 html[data-theme="glass-light"] {
-  --ambient-spot: color-mix(in srgb, white 75%, transparent); /* a lighter patch, not a tint, on a light page */
-  --ambient-strength: 0.9;
   --glare: color-mix(in srgb, white 55%, transparent);
   --channel-nightly: #0a6f64;
   --channel-native: #5f35c4;
@@ -22,10 +20,13 @@ html[data-theme="glass-light"] {
   --overlay: rgba(14, 26, 34, 0.3);
   --shadow-rgb: 16 34 46;
   --shadow-k: 0.6;
-  --glass-border: rgba(16, 34, 46, 0.12);
-  --glass-highlight: rgba(255, 255, 255, 0.9);
-  --ambient-a: color-mix(in srgb, var(--accent) 40%, transparent);
-  --ambient-b: #a9d6ea;
-  --ambient-c: #c6dcea;
+  --backdrop-a: color-mix(in srgb, var(--accent) 55%, white);
+  --backdrop-b: #a9d6ea;
+  --backdrop-c: #c6dcea;
+  --glass-sheen: color-mix(in srgb, white 38%, transparent);
+  --glass-edge-hi: color-mix(in srgb, white 95%, transparent);
+  --glass-edge-lo: color-mix(in srgb, white 30%, transparent);
+  --glass-border: rgba(16, 34, 46, 0.1);
+  --glass-glow: color-mix(in srgb, white 22%, transparent);
   color-scheme: light;
 }

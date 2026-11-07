@@ -20,7 +20,7 @@ NOISE_PEAK = 30
 NOISE_PIXELS = 1500
 THEMES = ("dark", "light", "amoled", "glass-dark", "glass-light", "high-contrast")
 WIDTHS = (900, 1100, 1400)
-BASE = "mock=1&seed=1&motion=reduced&skin=0&particles=0&parallax=0"
+BASE = "mock=1&seed=1&motion=reduced&skin=0"
 FREEZE = """
   const now = 1793900000000; const RealDate = Date; let seed = 1;
   window.Date = class extends RealDate { constructor(...a) { super(...(a.length ? a : [now])); } static now() { return now; } };

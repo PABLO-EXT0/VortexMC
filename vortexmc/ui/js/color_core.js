@@ -87,7 +87,9 @@
   }
 
   var isLight = function (theme) { return theme === 'light' || theme === 'glass-light'; };
+  // High contrast is always solid: white on black, nothing to read through, whatever surface_style says.
   function surfaceOf(ui) {
+    if (ui.theme === 'high-contrast') return 'solid';
     var s = ui.surface_style;
     if (s === 'solid' || s === 'frosted' || s === 'glass') return s;
     return /^glass-/.test(ui.theme || '') ? 'glass' : 'solid';
@@ -127,6 +129,73 @@
     return '#000000';
   }
 
+  // Glass. Blur levels in px (Settings > Appearance > Theme); -1 in glass_blur means the default level.
+  var BLUR_LEVELS = { low: 12, medium: 18, high: 24 };
+  var TEXT_AA = 4.5;
+  var EXTREMES = ['#ffffff', '#000000'];
+  var sheenOf = function (theme) { return isLight(theme) ? 0.38 : 0.07; };   // matches --glass-sheen in tokens.css / themes
+  var passes = function (pal, back, keys) { return keys.every(function (k) { return ratio(pal[k], back) >= TEXT_AA; }); };
+  var up = function (x) { return Math.ceil(x * 100) / 100; };
+
+  // What can sit behind the glass. With a picture: its brightest and darkest tones, measured once when it loads
+  // (preboot.js), or white and black before that. Without one: the colours of the built-in gradient (backdrop.css).
+  var FLAT = { amoled: true, 'high-contrast': true };   // --backdrop-strength: 0, the plain background
+  // The built-in gradient: the accent's hue and two deep tones (the tint's hue when there is one, else cold water).
+  // Rich in chroma but capped in lightness, so the theme's text stays readable on it without a heavy scrim: that is
+  // what lets the glass show real colour behind it.
+  function backdropTones(ui) {
+    var theme = ui.theme || 'dark', light = isLight(theme);
+    var accent = /^#[0-9a-fA-F]{6}$/.test(ui.accent || '') ? ui.accent.toLowerCase() : '#f7a830';
+    var h = toOklch(accent).h, s = Number(ui.tint_strength || 0);
+    var deep = s && theme !== 'high-contrast' ? Number(ui.tint_hue || 0) : 226;
+    return light
+      ? [fromOklch(0.86, 0.1, h), fromOklch(0.89, 0.07, deep), fromOklch(0.91, 0.05, (deep + 40) % 360)]
+      : [fromOklch(0.5, 0.15, h), fromOklch(0.42, 0.11, deep), fromOklch(0.35, 0.09, (deep + 40) % 360)];
+  }
+  function backdropColors(ui, pal, picture) {
+    if (picture) return picture.length ? picture : EXTREMES;
+    if (FLAT[ui.theme || 'dark']) return [pal.bg];
+    return backdropTones(ui).concat([pal.bg]);
+  }
+  // The least scrim over the backdrop that keeps text-1 and text-2 at 4.5:1 directly on it (page titles and their
+  // subtitles sit there). The player's own dim can only go above it.
+  function scrimFloor(pal, backs) {
+    for (var d = 0; d <= 0.95; d += 0.01) {
+      if (backs.every(function (x) { return passes(pal, over(pal.bg, x, d), ['text-1', 'text-2']); })) return up(d);
+    }
+    return 0.95;
+  }
+  // The least glass opacity that keeps text-1, text-2 and text-3 at 4.5:1 on the glass, over the worst backdrop the
+  // scrim allows, both on the plain glass and where the top-left sheen brightens it.
+  function glassFloor(pal, theme, scrim, colors) {
+    var tintHex = pal['surface-1'], sheen = sheenOf(theme);
+    var backs = colors.map(function (x) { return over(pal.bg, x, scrim); });
+    for (var a = 0; a <= 1; a += 0.01) {
+      var ok = backs.every(function (b) {
+        var g = over(tintHex, b, a);
+        return passes(pal, g, ['text-1', 'text-2', 'text-3']) && passes(pal, over('#ffffff', g, sheen), ['text-1', 'text-2', 'text-3']);
+      });
+      if (ok) return up(a);
+    }
+    return 1;
+  }
+  // Everything the glass needs for this look: blur in px, the three level opacities (0-1), the scrim floor.
+  // The user's tint (glass_intensity: higher is clearer; or glass_opacity for an exact value) is raised to the floor.
+  // picture: null (no background picture), [] (one is loading: assume the worst) or its measured [brightest, darkest].
+  function glassLook(ui, picture) {
+    var theme = ui.theme || 'dark', surface = surfaceOf(ui), pal = palette(ui);
+    var colors = backdropColors(ui, pal, picture || null);
+    var scrim = scrimFloor(pal, colors), floor = glassFloor(pal, theme, scrim, colors);
+    var i = Math.max(0, Math.min(100, Number(ui.glass_intensity == null ? 60 : ui.glass_intensity))) / 100;
+    var raw = ui.glass_opacity != null && Number(ui.glass_opacity) >= 0 ? Number(ui.glass_opacity) / 100
+      : surface === 'frosted' ? 0.95 - 0.13 * i : 0.86 - 0.36 * i;
+    var a1 = Math.max(raw, floor);
+    var level = function (share) { return up(Math.min(1, a1 + (1 - a1) * share)); };
+    var px = ui.glass_blur != null && Number(ui.glass_blur) >= 0 ? Number(ui.glass_blur) : BLUR_LEVELS.medium;
+    return { surface: surface, blur: surface === 'frosted' ? Math.round(px * 0.6) : px, raw: raw, floor: floor, scrim: scrim,
+      a1: up(a1), a2: level(0.4), a3: level(0.6) };
+  }
+
   // Every neutral and status color this ui paints, after color overrides, border strength, tint and warmth.
   function palette(ui) {
     var theme = NEUTRALS[ui.theme] ? ui.theme : 'dark', out = {}, key;
@@ -145,7 +214,7 @@
   }
 
   // The inline custom properties for this ui. Keys left out fall back to the theme CSS.
-  function cssVars(ui) {
+  function cssVars(ui, picture) {
     var theme = ui.theme || 'dark', vars = {}, base = NEUTRALS[theme] || NEUTRALS.dark, pal = palette(ui);
     for (var key in pal) if (pal[key] !== base[key]) vars['--' + key] = pal[key];
     if (/^#[0-9a-fA-F]{6}$/.test(ui.accent || '')) {
@@ -157,21 +226,28 @@
     if (s && theme !== 'high-contrast') {
       var hue = Number(ui.tint_hue || 0), rgb = hexToRgb(fromOklch(isLight(theme) ? 0.3 : 0.12, 0.05 * s / 100, hue));
       vars['--shadow-rgb'] = rgb.join(' ');
-      vars['--ambient-b'] = fromOklch(isLight(theme) ? 0.82 : 0.4, 0.09, hue);
-      vars['--ambient-c'] = fromOklch(isLight(theme) ? 0.86 : 0.3, 0.07, (hue + 40) % 360);
     }
+    var tones = backdropTones(ui);
+    vars['--backdrop-a'] = tones[0];
+    vars['--backdrop-b'] = tones[1];
+    vars['--backdrop-c'] = tones[2];
     if (ui.shadow_strength != null) vars['--shadow-user'] = String(Number(ui.shadow_strength) / 100);
-    if (ui.glass_blur != null && Number(ui.glass_blur) >= 0) vars['--glass-blur'] = Number(ui.glass_blur) + 'px';
-    if (ui.glass_opacity != null && Number(ui.glass_opacity) >= 0) vars['--glass-a'] = String(Number(ui.glass_opacity));
+    var g = glassLook(ui, picture);
+    vars['--glass-blur'] = g.blur + 'px';
+    vars['--glass-a1'] = String(g.a1);
+    vars['--glass-a2'] = String(g.a2);
+    vars['--glass-a3'] = String(g.a3);
+    vars['--scrim-floor'] = String(g.scrim);
     if (ui.glass_sat != null) vars['--glass-sat'] = String(Number(ui.glass_sat) / 100);
     return vars;
   }
 
   // Everything cssVars may ever set, so apply() can clear what a new value no longer needs.
   var MANAGED = FLOOR.map(function (k) { return '--' + k; }).concat(Object.keys(DARK_STATUS).map(function (k) { return '--' + k; }),
-    ['--accent', '--on-accent', '--shadow-rgb', '--ambient-b', '--ambient-c', '--shadow-user', '--glass-blur', '--glass-a', '--glass-sat']);
+    ['--accent', '--on-accent', '--shadow-rgb', '--backdrop-a', '--backdrop-b', '--backdrop-c', '--shadow-user', '--glass-blur', '--glass-a1', '--glass-a2', '--glass-a3',
+      '--scrim-floor', '--glass-sat']);
 
   root.__vxColor = { NEUTRALS: NEUTRALS, COLOR_KEY: COLOR_KEY, MANAGED: MANAGED, ratio: ratio, mix: mix, over: over, luminance: luminance,
     onColor: onColor, toOklch: toOklch, fromOklch: fromOklch, tint: tint, accentFill: accentFill, palette: palette, cssVars: cssVars,
-    isLight: isLight, surfaceOf: surfaceOf };
+    isLight: isLight, surfaceOf: surfaceOf, glassLook: glassLook, BLUR_LEVELS: BLUR_LEVELS };
 })(globalThis);

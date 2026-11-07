@@ -5,6 +5,21 @@ const EDGE = 8;   // px kept free between a layer and the window edge
 const GAP = 6;    // px between a trigger and its layer
 const stack = [];
 
+// Where a floating layer goes in the DOM. A modal <dialog> (showModal) lives in the browser's top layer and makes everything
+// outside it inert, so a layer appended to <body> ends up behind it and cannot be clicked (WebView2 on Windows is strict about
+// this). The layer is mounted inside the open dialog it was opened from, and promoted to the top layer itself with the
+// Popover API so it paints above the dialog and is never clipped or offset by the dialog's overflow or transform.
+// Call after the layer is built; place() it afterwards.
+export function mountLayer(el, anchor = null) {
+  const dialogs = document.querySelectorAll('dialog[open]');
+  const host = anchor?.closest?.('dialog[open]') ?? dialogs[dialogs.length - 1] ?? document.body;
+  if (typeof el.showPopover === 'function') el.setAttribute('popover', 'manual');
+  host.append(el);
+  if (el.hasAttribute('popover')) {
+    try { el.showPopover(); } catch { el.removeAttribute('popover'); }   // no popover support: it stays a fixed layer inside the host
+  }
+}
+
 // place(el, {anchor | at, side: 'bottom'|'right', align: 'start'|'end'|'center'}): fixed coordinates that stay on screen.
 // Sets --menu-ox/--menu-oy so the layer grows out of the trigger. Returns the side it ended on.
 export function place(el, { anchor = null, at = null, side = 'bottom', align = 'start' } = {}) {

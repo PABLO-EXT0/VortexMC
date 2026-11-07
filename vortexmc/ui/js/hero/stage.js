@@ -1,14 +1,13 @@
 // The player figure on the hero: the flat picture at once, the 3D model fading in after first paint. Owns the
 // name tag, pointer/keyboard turning and the pause rules. The flat picture stays underneath until the model has
-// really drawn, and comes back whenever the model is lost, so the figure never disappears. The 3D model itself is
-// shared for the whole run (model_pool.js): dispose() hands it back instead of destroying the WebGL context.
+// drawn, and comes back if the model is lost, so the figure never disappears. The model is drawn on the CPU (no
+// WebGL) and shared for the whole run (model_pool.js): dispose() hands it back.
 import { api } from '../api.js';
 import { h } from '../components/dom.js';
 import { icon } from '../components/icons.js';
 import { loadImage } from '../components/skinhead.js';
 import { drawDefaultSkin } from './skin_default.js';
 import { flatFigure } from './skin_flat.js';
-import { webglAvailable } from './skin_model.js';
 import { borrowModel, modelReady } from './model_pool.js';
 import { lookTarget, lookSettled, newLook, stepLook } from './look.js';
 import { gestures } from './gestures.js';
@@ -16,9 +15,10 @@ import { outsideCursor } from './outside_cursor.js';
 import { t } from '../i18n.js';
 
 const skins = new Map();   // account id + skin url + name -> {image, variant}
-const STAGE_ZOOM = 0.72;   // the whole figure in frame, with room above the head for the name tag
-const STAGE_LIFT = -2;
-const MAX_REBUILDS = 2;    // a lost WebGL context is rebuilt this often, then the flat picture stays
+const STAGE_ZOOM = 0.64;   // the whole figure in frame, with room above the head for the name tag
+const STAGE_LIFT = -3.5;  // feet near the contact shadow
+const STAGE_YAW = 0.5;     // a three-quarter view while it walks
+const MAX_REBUILDS = 2;    // a model that threw is rebuilt this often, then the flat picture stays
 
 export function forgetSkin(accountId) {
   for (const key of skins.keys()) if (key.startsWith(`${accountId}|`)) skins.delete(key);
@@ -130,8 +130,7 @@ export function mountStage({ account, accent, mode, ui = null }) {
     o.observe(figure);
   });
 
-  // Compiling shaders can block for a moment on slow machines: start when the main thread is idle, and never for a
-  // page that is already leaving.
+  // Start when the main thread is idle, and never for a page that is already leaving.
   const SETTLE_MS = 600;   // a player who only passes through Home never pays for the 3D start
   const idle = () => new Promise((r) => setTimeout(() => (typeof requestIdleCallback === 'function' ? requestIdleCallback(() => r(), { timeout: 1200 }) : r()), SETTLE_MS));
   const leaving = () => !figure.isConnected || Boolean(figure.closest('[inert]'));
@@ -142,12 +141,10 @@ export function mountStage({ account, accent, mode, ui = null }) {
     if (disposed || leaving()) return;
     const box = figure.getBoundingClientRect();
     try {
-      lease = await borrowModel({ width: Math.round(box.width), height: Math.round(box.height), skin: skin.image, variant: skin.variant, accent, attempt: blanks, present: blackFixes ? 'copy' : undefined,
-        cape: skin.cape ?? null, startYaw: 0, zoom: STAGE_ZOOM, lift: STAGE_LIFT, onLost: lost,
+      lease = await borrowModel({ width: Math.round(box.width), height: Math.round(box.height), skin: skin.image, variant: skin.variant, accent,
+        cape: skin.cape ?? null, startYaw: STAGE_YAW, zoom: STAGE_ZOOM, lift: STAGE_LIFT, onLost: lost,
         onQuality: (tier) => { el.dataset.quality = tier; },
-        // The flat picture stays up until the canvas has really drawn the figure; an empty canvas hands it back.
         onPainted: () => { flatHost.classList.add('is-behind'); glHost.classList.add('is-in'); },
-        onBlank: (detail, kind) => blank(detail, kind),
         onStolen: () => { lease = null; model = null; showFlat(); } });
       model = lease.model;
       lease.el.classList.add('scene-gl');
@@ -160,32 +157,6 @@ export function mountStage({ account, accent, mode, ui = null }) {
     el.dataset.render = 'model';
     model.setActive(active);
     aim();
-  }
-  let blanks = 0;
-  let blackFixes = 0;
-  function blank(detail, kind) {     // the canvas drew nothing (or only black): log which graphics stack, show the flat figure, retry
-    api.report_ui_error(`3D player model drew nothing (${detail}, quality ${el.dataset.quality ?? '?'}, attempt ${blanks})`, '').catch(() => {});
-    if (kind === 'black' && blackFixes < 2) {
-      // The figure was drawn but its skin came out black: build a fresh context with the skin read again from disk.
-      blackFixes += 1;
-      showFlat();
-      lease?.discard(); lease = null; model = null;
-      if (account?.id) forgetSkin(account.id);
-      setTimeout(async () => {
-        if (disposed) return;
-        skin = await resolveSkin(account, getComputedStyle(document.documentElement).getPropertyValue('--accent').trim() || accent);
-        if (!disposed) build();
-      }, 200);
-      return;
-    }
-    blanks += 1;
-    if (blanks >= 2) {               // two different render paths failed: the flat figure is the answer on this machine
-      showFlat();
-      lease?.discard(); lease = null; model = null;
-      el.dataset.render = 'flat';
-      return;
-    }
-    lost();
   }
   function lost() {
     showFlat();
@@ -223,12 +194,12 @@ export function mountStage({ account, accent, mode, ui = null }) {
       return;
     }
     flatHost.replaceChildren(flatFigure(skin.image, skin.variant));
-    if (mode !== 'model' || !webglAvailable()) {
+    if (mode !== 'model') {
       el.dataset.render = 'flat';
       if (mode === 'model') { lean = leanFigure(flatHost.firstChild); listen(); }
       return;
     }
-    // Two frames after first paint: the page is up before any WebGL work starts.
+    // Two frames after first paint: the page is up before the model starts.
     await new Promise((r) => requestAnimationFrame(() => requestAnimationFrame(r)));
     if (disposed) return;
     offGestures = gestures(figure, { onWave: () => model?.wave(), onPose: () => model?.togglePose() });
@@ -247,7 +218,7 @@ export function mountStage({ account, accent, mode, ui = null }) {
       setActive(on) {
         active = on;
         if (!on) { model?.setActive(false); return; }
-        if (model?.lost) { lost(); return; }                // the webview dropped the context while hidden
+        if (model?.lost) { lost(); return; }
         if (pendingRebuild && !model) { pendingRebuild = false; build(); return; }
         model?.setActive(true); aim();
       },

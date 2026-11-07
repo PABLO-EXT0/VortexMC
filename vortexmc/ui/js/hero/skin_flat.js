@@ -1,4 +1,4 @@
-// A flat picture of a skin, front view: the fallback when WebGL is unavailable, under reduced motion, and the
+// A flat picture of a skin, front view: the figure under reduced motion or when the model cannot start, and the
 // stand-in shown while the 3D model starts. Drawn from the skin's own front faces, 16 x 32 skin pixels.
 export function flatFigure(source, variant = 'classic') {
   const c = document.createElement('canvas');

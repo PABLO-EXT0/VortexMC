@@ -1,8 +1,7 @@
 // The skin page preview: the same 3D figure as Home (drag to turn, head follows the cursor), sized to its box.
-// Falls back to the CSS box model when WebGL is missing or motion is reduced.
+// Falls back to the CSS box model when motion is reduced or the model cannot start.
 import { h } from '../components/dom.js';
 import { skinViewer } from '../components/skinviewer.js';
-import { webglAvailable } from './skin_model.js';
 import { borrowModel } from './model_pool.js';
 import { lookTarget } from './look.js';
 import { osReducedMotion } from './prefs.js';
@@ -10,7 +9,7 @@ import { t } from '../i18n.js';
 
 export function skinPreview({ reduced = osReducedMotion() || document.documentElement.dataset.motion === 'reduced' } = {}) {
   const box = h('div', { class: 'skin-preview', role: 'img', tabindex: '0', 'aria-label': t('hero_skin_preview.player_model_drag_or_use_the') });
-  if (reduced || !webglAvailable()) {
+  if (reduced) {
     const css = skinViewer();
     box.removeAttribute('role'); box.removeAttribute('tabindex'); box.removeAttribute('aria-label');
     box.append(css.el);
@@ -30,7 +29,7 @@ export function skinPreview({ reduced = osReducedMotion() || document.documentEl
       const r = box.getBoundingClientRect();
       try {
         lease = await borrowModel({ width: Math.max(200, Math.round(r.width)), height: Math.max(300, Math.round(r.height)), skin: img, variant, startYaw: -0.6, zoom: 0.78,
-          onLost: fallback, onBlank: fallback, onStolen: () => { lease = null; model = null; } });
+          onLost: fallback, onStolen: () => { lease = null; model = null; } });
         model = lease.model;
         lease.el.classList.add('skin-preview-gl');
         lease.el.classList.remove('scene-gl');

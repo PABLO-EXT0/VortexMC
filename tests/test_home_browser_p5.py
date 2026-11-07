@@ -1,4 +1,4 @@
-"""P5 in headless Chromium (mock backend): the centered hero, tracking, panorama, custom skin, launch morph, responsive Home."""
+"""P5 in headless Chromium (mock backend): the centered hero, tracking, custom skin, launch morph, responsive Home."""
 import json
 import struct
 import subprocess
@@ -10,7 +10,7 @@ from vortexmc.core.paths import ui_dir
 from vortexmc.core.uiserver import UIServer
 
 playwright = pytest.importorskip("playwright.sync_api")
-Q = "seed=1&backdrop=scene&time=dusk"
+Q = "seed=1"
 
 
 @pytest.fixture(scope="module")
@@ -76,25 +76,13 @@ def test_side_column_moves_under_the_hero_and_then_stacks(browser, base):
         page.close()
 
 
-def test_real_csp_allows_the_panorama_and_the_figure(browser, base):
+def test_real_csp_allows_the_backdrop_and_the_figure(browser, base):
     page, problems = open_home(browser, base, csp=True)
-    page.wait_for_selector(".pano.is-in .pano-near", timeout=5000)
-    assert page.evaluate("getComputedStyle(document.querySelector('.pano-near')).backgroundImage").startswith('url("blob:')
+    page.wait_for_selector(".scene-stage[data-render=model] .scene-gl-host.is-in", timeout=8000)
+    assert "gradient" in page.evaluate("getComputedStyle(document.body, '::before').backgroundImage")
+    assert page.locator(".pano, .scene-clip").count() == 0          # no picture layers inside the hero any more
     page.close()
     assert problems == []
-
-
-def test_panorama_rotates_on_the_compositor_and_holds_still_when_reduced(browser, base):
-    page, _ = open_home(browser, base)
-    page.wait_for_selector(".pano.is-in .pano-near")
-    state = page.evaluate("document.querySelector('.pano-near').getAnimations().map(a=>[a.playState,a.effect.getKeyframes()[1].transform])")
-    assert state and state[0][0] == "running" and "translate" in state[0][1]
-    assert page.locator(".pano-far").count() == 1 and page.locator(".pano-mid").count() == 1
-    page.close()
-    page, _ = open_home(browser, base, Q + "&motion=reduced")
-    page.wait_for_selector(".pano.is-in .pano-near")
-    assert page.evaluate("document.querySelector('.pano-near').getAnimations().length") == 0
-    page.close()
 
 
 def test_head_turns_for_a_cursor_anywhere_and_eases_back(browser, base):
@@ -189,23 +177,10 @@ def test_flat_image_mode_leans_toward_the_cursor(browser, base, tmp_path):
     assert problems == []
 
 
-def test_panorama_library_add_use_remove(browser, base, tmp_path):
-    page, problems = open_home(browser, base, "seed=1#/settings?section=home")
-    page.wait_for_selector("text=Add a panorama", timeout=6000)
-    page.locator(".dropzone", has_text="Add a panorama").locator("input[type=file]").set_input_files(str(png_file(tmp_path, "valley.png", 400, 200)))
-    page.wait_for_selector(".pano-tile", timeout=4000)
-    assert page.get_attribute(".pano-tile", "data-on") == "true"
-    page.evaluate("location.hash='#/'")
-    page.wait_for_selector(".pano[data-kind=strip].is-in", timeout=6000)
-    page.evaluate("location.hash='#/settings?section=home'")
-    page.get_by_role("button", name="Remove valley").click(timeout=5000)
-    page.wait_for_selector(".pano-tile", state="detached")
-    page.close()
-    assert problems == []
 
 
 def test_empty_hero_offers_the_first_instance_and_no_account_gets_our_own_skin(browser, base):
-    page, problems = open_home(browser, base, "backdrop=scene")
+    page, problems = open_home(browser, base, "")
     assert page.locator(".scene .scene-first").count() == 1 and page.locator(".launch").count() == 0
     assert page.get_attribute(".scene-stage", "data-skin") in (None, "default")
     assert page.locator(".home-account").get_by_text("Add a profile").count() == 1

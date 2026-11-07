@@ -3,7 +3,6 @@ import { h } from '../../components/dom.js';
 import { icon } from '../../components/icons.js';
 import { badge } from '../../components/ui.js';
 import { chipState } from '../home/side.js';
-import { LAYERS, canvasUrl, paintLayer, paintSky, readColors } from '../../hero/panorama/voxel.js';
 import { t } from '../../i18n.js';
 
 const CHIPS = [{ state: 'idle' }, { state: 'running' }, { updating: true }, { worst: 'red' }, { worst: 'amber' }];
@@ -17,22 +16,11 @@ const launchFace = (phase, step, p) => {
     h('span', { class: 'launch-morph' }, h('span', { class: 'launch-step' }, step), h('span', { class: 'launch-meter' }, fill)));
 };
 
-function timeTile([time, label]) {
-  const tile = h('div', { class: 'gx-pano' });
-  const colors = readColors(time);
-  Promise.all([paintSky(colors, 7), ...LAYERS.map((l) => paintLayer(l, colors, 7))].map(canvasUrl)).then((urls) => {
-    tile.style.backgroundImage = urls.reverse().map((u) => `url("${u}")`).join(', ');
-  });
-  return h('figure', { class: 'gx-pano-box' }, tile, h('figcaption', { class: 'dim' }, label));
-}
-
 export default function () {
   return [
     h('section', { class: 'card stack' }, h('h2', { class: 'section-title' }, t('home_side.instances')),
       h('div', { class: 'row' }, CHIPS.map((c) => { const [id, kind, label] = chipState({ state: 'idle', ...c }); return badge(label, kind, { dot: id !== 'ready', live: id === 'running' }); }))),
     h('section', { class: 'scene-sample scene card stack' }, h('h2', { class: 'section-title' }, t('home_launch.launch')),
       launchFace('idle', '', 0), launchFace('preparing', t('home_status_panel.prepare_java'), 0.45), launchFace('running', '', 1)),
-    h('section', { class: 'card stack' }, h('h2', { class: 'section-title' }, t('settings_panorama.time_of_day')),
-      h('div', { class: 'gx-pano-row' }, [['dawn', t('settings_panorama.dawn')], ['day', t('settings_panorama.day')], ['dusk', t('settings_panorama.dusk')], ['night', t('settings_panorama.night')]].map(timeTile))),
   ];
 }

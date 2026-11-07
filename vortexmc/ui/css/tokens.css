@@ -18,6 +18,7 @@
   --fw-regular: 400;
   --fw-medium: 500;
   --fw-semibold: 600;
+  --fw-bold: 700;
   --lh-tight: 1.25;
   --lh-base: 1.5;
 
@@ -113,28 +114,37 @@
   --z-popover: 40;
   --z-toast: 50;
 
-  /* Glass (glass.css). --glass-i is the 0-100 intensity setting; the editor can set blur, opacity and saturation
-     directly (inline on html). The opacity floor keeps text at 4.5:1 over any backdrop (a test checks). */
+  /* Glass (glass.css): three levels over the one static backdrop (backdrop.css). 1 = page panels (cards, sidebar, top
+     bar, the Home hero), 2 = menus, popovers and dialogs, 3 = small floating things (toasts, tooltips). The opacities
+     come from color_core.glassLook(): the user's tint (glass_intensity / glass_opacity), each raised to the floor that
+     keeps text-1, text-2 and text-3 at 4.5:1 over a white or a black picture behind the scrim (a test checks). The
+     values here are only what shows before preboot has run. */
   --glass-i: 60;
-  --glass-a-hi: 94; /* surface opacity in percent at intensity 0 */
-  --glass-a-lo: 80; /* at intensity 100 */
-  --glass-a: calc(var(--glass-a-hi) - (var(--glass-a-hi) - var(--glass-a-lo)) * var(--glass-i) / 100);
-  --glass-blur: calc(8px + 0.28px * var(--glass-i));
+  --glass-a1: 0.8;
+  --glass-a2: 0.88;
+  --glass-a3: 0.92;
+  --glass-blur: 18px;                  /* the blur level (Settings > Appearance > Theme); never animated */
+  --glass-blur-k: 1;                   /* engine scale: WebKitGTK gets less (it often has no GPU compositing) */
   --glass-sat: 1.8;
-  --glass-bg: color-mix(in srgb, var(--surface-1) calc(var(--glass-a) * 1%), transparent);
-  --glass-border: transparent;
-  --glass-highlight: transparent;
+  --glass-tint: var(--surface-1);
+  --glass-sheen: color-mix(in srgb, white 7%, transparent);        /* brighter toward the top left */
+  --glass-edge-hi: color-mix(in srgb, white 24%, transparent);     /* 1px light on the top and left edges */
+  --glass-edge-lo: color-mix(in srgb, white 3%, transparent);      /* and almost nothing on the bottom and right */
+  --glass-border: color-mix(in srgb, white 8%, transparent);
+  --glass-glow: color-mix(in srgb, white 3%, transparent);         /* a soft inner glow */
+  --glass-drop: 0 calc(var(--space-2) * var(--shadow-k)) calc(var(--space-7) * 0.75) rgb(var(--shadow-rgb) / calc(0.2 * var(--shadow-k)));
+  --glass-fill-1: color-mix(in srgb, var(--glass-tint) calc(var(--glass-a1) * 100%), transparent);
+  --glass-fill-2: color-mix(in srgb, var(--glass-tint) calc(var(--glass-a2) * 100%), transparent);
+  --glass-fill-3: color-mix(in srgb, var(--glass-tint) calc(var(--glass-a3) * 100%), transparent);
+  --glass-inner: color-mix(in srgb, var(--surface-2) 55%, transparent);   /* a panel inside glass: a plain fill, no blur */
   --glass-grain: url("../assets/grain.png"); /* 2% noise, so a flat fill reads as a material */
   --glass-grain-size: 128px;
-  --ambient-a: color-mix(in srgb, var(--accent) 70%, transparent);
-  --ambient-b: #0f5a78; /* deep water, the only other color light in the room */
-  --ambient-c: #123d58;
-  /* Alive layer (alive.css, js/alive/). The canvas reads these, so ambient light and particles follow the theme. */
-  --ambient-strength: 0.4; /* 0 = no ambient light (AMOLED, high contrast) */
-  --ambient-spot: color-mix(in srgb, var(--accent) 18%, transparent); /* the cursor spotlight */
-  --particle-ember: var(--accent-300);
-  --particle-dust: var(--text-3);
-  --particle-snow: var(--text-2);
+  /* The static backdrop behind the whole app (backdrop.css): the player's picture, or this gradient. Never animated. */
+  --backdrop-a: var(--accent);
+  --backdrop-b: #0f5a78; /* deep water */
+  --backdrop-c: #123d58;
+  --backdrop-strength: 1;  /* 0 = the plain theme background (AMOLED, high contrast) */
+  --scrim-floor: 0.5;      /* the least the scrim over a picture may be: color_core sets it per look (text-1 at 4.5:1 over white or black) */
   --sheen-light: color-mix(in srgb, white 30%, transparent); /* the band that crosses a primary button */
   --glare: color-mix(in srgb, white 9%, transparent);        /* the light that follows the pointer on a tilting card */
 
@@ -166,23 +176,18 @@
   --accent-text: color-mix(in srgb, var(--accent) var(--accent-text-mix), var(--text-1)); /* accent as text or a thin line: 4.5:1 on surfaces */
 }
 
-/* Scene: the Home hero is always dark inside, whatever the theme, so text over any picture keeps 4.5:1 (a test
-   checks the worst case: a white picture). The shade darkens the picture, the scene-* tokens replace the theme's
-   inside the hero only. */
+/* Scene: the Home hero is a glass panel in the theme's own colours (it sits on the same backdrop as everything else).
+   The scene-* names stay for hero.css and hero_launch.css. */
 :root {
-  --pano-firefly: #ffd98a;
-  --scene-base: #081116;
-  --scene-ink: #f2f6f8;
-  --scene-ink-dim: #cbd5da;
-  --scene-pic-bright: 0.62;                                                   /* brightness filter on the picture */
-  --scene-shade-1: color-mix(in srgb, var(--scene-base) 80%, transparent);   /* behind the text */
-  --scene-shade-2: color-mix(in srgb, var(--scene-base) 58%, transparent);
-  --scene-shade-3: color-mix(in srgb, var(--scene-base) 30%, transparent);   /* behind the player model */
-  --scene-surface: color-mix(in srgb, var(--scene-base) 60%, transparent);
-  --scene-surface-solid: color-mix(in srgb, var(--scene-base) 88%, white);
-  --scene-surface-hover: color-mix(in srgb, var(--scene-base) 78%, white);
-  --scene-border: color-mix(in srgb, white 22%, transparent);
-  --scene-glow: color-mix(in srgb, var(--accent) 40%, transparent);
+  --scene-base: var(--surface-1);
+  --scene-ink: var(--text-1);
+  --scene-ink-dim: var(--text-2);
+  --scene-shade-1: rgb(var(--shadow-rgb) / calc(0.5 * var(--shadow-k)));   /* the contact shadow under the feet */
+  --scene-surface: var(--glass-inner);
+  --scene-surface-solid: var(--surface-2);
+  --scene-surface-hover: var(--surface-3);
+  --scene-border: var(--border);
+  --scene-glow: color-mix(in srgb, var(--accent) 28%, transparent);
 }
 
 html[data-density="compact"] {
@@ -213,11 +218,5 @@ html[data-font="mono"] { --font-sans: var(--font-mono); }
 /* UI scale. zoom keeps every px token in step; the 100vh shell divides it back out (base.css). */
 html { zoom: var(--ui-scale); }
 /* WebKitGTK has no GPU compositing on many Linux desktops: lighter blur. */
-html[data-engine="webkit"] { --glass-blur: calc(4px + 0.14px * var(--glass-i)); --overlay-blur: 2px; }
+html[data-engine="webkit"] { --glass-blur-k: 0.6; --overlay-blur: 2px; }
 html[data-transparency="reduced"], html[data-lite="on"] { --overlay-blur: 0px; }
-
-/* The painted Home scene by time of day. hero/panorama/voxel.js reads these once and paints with them. Dusk is the default. */
-.scene, .scene[data-time="dusk"] { --pano-sky-top: #1d2147; --pano-sky-low: #e0795a; --pano-land: #1a1524; --pano-lit: #4d3244; --pano-star: #f4e7d2; --pano-sun: #ffc552; --pano-stars: 0.35; }
-.scene[data-time="dawn"] { --pano-sky-top: #33508f; --pano-sky-low: #f6b98f; --pano-land: #243042; --pano-lit: #6d7f73; --pano-star: #fdf2e1; --pano-sun: #fff0c7; --pano-stars: 0.1; }
-.scene[data-time="day"] { --pano-sky-top: #2f6fb4; --pano-sky-low: #a9d6e8; --pano-land: #24483a; --pano-lit: #5f9a5c; --pano-star: #ffffff; --pano-sun: #fff5d6; --pano-stars: 0; }
-.scene[data-time="night"] { --pano-sky-top: #070b1c; --pano-sky-low: #1d2c52; --pano-land: #080d18; --pano-lit: #1f3147; --pano-star: #dfe8ff; --pano-sun: #d7e0f5; --pano-stars: 1; }

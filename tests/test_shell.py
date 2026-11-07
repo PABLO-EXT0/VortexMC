@@ -45,7 +45,7 @@ def controller(window):
 def test_old_settings_upgrade_without_changing_the_window():
     raw = {"version": 3, "ui": {"theme": "light", "nav": "top"}}
     out = migrate(raw)
-    assert out["version"] == CONFIG_VERSION == 6 and out["ui"] == raw["ui"]
+    assert out["version"] == CONFIG_VERSION == 7 and out["ui"] == raw["ui"]
 
 
 def test_defaults_keep_the_system_title_bar_and_the_wide_rail():

@@ -1,5 +1,5 @@
 // The look each instance gets: an accent hue from its loader (a little different per instance), the kind of
-// ambient particles, the time-of-day tint. Pure functions, no DOM.
+// particles it would suit, the time-of-day tint. Pure functions, no DOM.
 const HUES = { vanilla: 138, fabric: 32, quilt: 285, forge: 14, neoforge: 24, horizon: 204 };
 const clamp = (n, lo, hi) => Math.min(hi, Math.max(lo, n));
 

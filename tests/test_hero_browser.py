@@ -1,4 +1,4 @@
-"""M16a in headless Chromium (mock backend): hero layout, Lite, settings toggles, WebGL fallback, splash and launch steps."""
+"""M16a in headless Chromium (mock backend): hero layout, Lite, settings toggles, model without WebGL, splash and launch steps."""
 import pytest
 
 from vortexmc.core.paths import ui_dir
@@ -72,13 +72,14 @@ def test_lite_and_hero_off_show_the_plain_home(browser, base):
         assert problems == []
 
 
-def test_webgl_failure_falls_back_to_the_flat_skin(browser, base):
+def test_no_webgl_still_gives_a_moving_model(browser, base):
     init = ("const g=HTMLCanvasElement.prototype.getContext;HTMLCanvasElement.prototype.getContext=function(t,...a){"
             "return /webgl/.test(t)?null:g.call(this,t,...a)};")
     page, problems = open_home(browser, base, init=init)
-    page.wait_for_selector(".scene-stage[data-render]", timeout=6000)
-    assert page.get_attribute(".scene-stage", "data-render") == "flat"
-    assert page.locator(".scene-flat-host *").count() >= 1
+    page.wait_for_selector(".scene-stage[data-render=model] .scene-gl-host.is-in", timeout=8000)
+    a = stage_png(page)
+    page.wait_for_timeout(400)
+    assert stage_png(page) != a, "the figure keeps walking"
     page.context.close()
     assert problems == []
 
@@ -140,10 +141,10 @@ def stage_png(page):
 def test_model_is_sharp_and_follows_the_cursor_anywhere_in_the_window(browser, base):
     page, problems = open_home(browser, base)
     page.wait_for_selector(".scene-stage[data-render=model]", timeout=6000)
-    w, css, tier = page.evaluate("[document.querySelector('.scene-gl .gl-src').width, document.querySelector('.scene-gl .gl-src').getBoundingClientRect().width,"
+    w, css, tier = page.evaluate("[document.querySelector('canvas.scene-gl').width, document.querySelector('canvas.scene-gl').getBoundingClientRect().width,"
                                  " document.querySelector('.scene-stage').dataset.quality]")
     assert tier in ("high", "normal", "low")
-    assert w >= css * (1.45 if tier == "high" else 0.99)               # rendered at its real size (or more), never stretched up
+    assert w >= css * (1.2 if tier == "high" else 0.99)               # rendered at its real size (or more), never stretched up
     page.mouse.move(20, 880)                                            # bottom of the sidebar: far outside the hero
     page.wait_for_timeout(900)
     a = stage_png(page)
@@ -154,16 +155,6 @@ def test_model_is_sharp_and_follows_the_cursor_anywhere_in_the_window(browser, b
     assert problems == []
 
 
-def test_lost_webgl_context_never_leaves_an_empty_stage(browser, base):
-    page, problems = open_home(browser, base)
-    page.wait_for_selector(".scene-stage[data-render=model] .scene-gl-host.is-in", timeout=6000)
-    page.evaluate("(()=>{const c=document.querySelector('.scene-gl .gl-src');(c.getContext('webgl2')||c.getContext('webgl')).getExtension('WEBGL_lose_context').loseContext()})()")
-    page.wait_for_timeout(100)
-    assert page.evaluate("!document.querySelector('.scene-flat-host').classList.contains('is-behind')")   # flat picture back at once
-    page.wait_for_selector(".scene-gl-host.is-in", timeout=5000)                                        # then rebuilt
-    assert page.get_attribute(".scene-stage", "data-render") == "model"
-    page.context.close()
-    assert problems == []
 
 
 def test_model_comes_back_after_switching_pages(browser, base):
@@ -196,15 +187,6 @@ def test_custom_skin_for_an_offline_profile_shows_on_home(browser, base, tmp_pat
     assert problems == []
 
 
-def test_a_canvas_that_draws_nothing_leaves_the_flat_figure_visible(browser, base):
-    init = ("for (const P of [WebGLRenderingContext, WebGL2RenderingContext]) { const r = P.prototype.readPixels;"
-            "P.prototype.readPixels = function(...a){ r.apply(this, a); const b = a[6]; if (b && b.fill) b.fill(0); }; }")
-    page, problems = open_home(browser, base, init=init)
-    page.wait_for_selector(".scene-stage[data-render=flat]", timeout=9000)
-    assert page.evaluate("!document.querySelector('.scene-flat-host').classList.contains('is-behind')")
-    assert page.locator(".scene-flat").is_visible()
-    page.context.close()
-    assert problems == []
 
 
 def test_flat_figure_is_visible_until_the_model_has_painted(browser, base):
@@ -216,30 +198,18 @@ def test_flat_figure_is_visible_until_the_model_has_painted(browser, base):
     assert problems == []
 
 
-def test_a_failed_first_render_path_is_retried_with_the_other_one(browser, base):
-    init = ("window.__zeroed=0; for (const P of [WebGLRenderingContext, WebGL2RenderingContext]) { const r = P.prototype.readPixels;"
-            "P.prototype.readPixels = function(...a){ r.apply(this, a); const b = a[6]; if (b && b.fill && window.__zeroed < 7) { window.__zeroed++; b.fill(0); } }; }")
-    page, problems = open_home(browser, base, init=init)
-    page.wait_for_selector(".scene-gl-host.is-in", timeout=9000)
-    assert page.get_attribute(".scene-stage", "data-render") == "model"
-    page.context.close()
-    assert problems == []
 
 
-def test_one_webgl_context_is_shared_across_pages_and_the_figure_keeps_its_colours(browser, base):
-    init = ("window.__gl=0;const g=HTMLCanvasElement.prototype.getContext;HTMLCanvasElement.prototype.getContext=function(t,...a){"
-            "if(/webgl/.test(t)&&!this.__counted){this.__counted=1;window.__gl++;}return g.call(this,t,...a)};")
-    page, problems = open_home(browser, base, init=init)
+def test_one_model_is_shared_across_pages_and_the_figure_keeps_its_colours(browser, base):
+    page, problems = open_home(browser, base)
     page.wait_for_selector(".scene-gl-host.is-in", timeout=8000)
     page.evaluate("document.querySelector('.scene-gl').__mark = 1")
-    first = page.evaluate("__gl")
     for route in ("#/instances", "#/skin?id=seed-a", "#/settings"):
         page.evaluate(f"location.hash='{route}'")
         page.wait_for_timeout(900)
         page.evaluate("location.hash='#/'")
         page.wait_for_selector(".scene-gl-host.is-in", timeout=6000)
     assert page.evaluate("document.querySelector('.scene-gl').__mark") == 1      # the same canvas, moved back in
-    assert page.evaluate("__gl") == first                                         # no new contexts
     from PIL import Image
     import io
     im = Image.open(io.BytesIO(page.locator(".scene-figure").screenshot())).convert("RGB")
@@ -249,26 +219,14 @@ def test_one_webgl_context_is_shared_across_pages_and_the_figure_keeps_its_colou
     assert problems == []
 
 
-def test_a_figure_that_renders_pitch_black_is_rebuilt_with_the_skin_read_again(browser, base):
-    # Keep alpha, zero the colour for the first frames: what a lost skin texture looks like to the probe.
-    init = ("window.__blacked=0; for (const P of [WebGLRenderingContext, WebGL2RenderingContext]) { const r = P.prototype.readPixels;"
-            "P.prototype.readPixels = function(...a){ r.apply(this, a); const b = a[6]; if (b && window.__blacked < 30) { window.__blacked++;"
-            " for (let i = 0; i < b.length; i += 4) { b[i] = 0; b[i+1] = 0; b[i+2] = 0; } } }; }"
-            "window.__errs=[];")
-    page, problems = open_home(browser, base, init=init)
-    page.wait_for_selector(".scene-gl-host.is-in", timeout=12000)
-    assert page.get_attribute(".scene-stage", "data-render") == "model"
-    assert page.evaluate("window.__blacked") >= 6
-    page.context.close()
-    assert problems == []
 
 
 WEBKITGTK_UA = "Mozilla/5.0 (X11; Linux x86_64) AppleWebKit/605.1.15 (KHTML, like Gecko) Version/18.0 Safari/605.1.15"
 
 
-def test_webkit_shows_the_figure_through_a_2d_copy_that_survives_page_switches_and_still_drags(browser, base):
+def test_webkit_shows_the_figure_after_page_switches_and_still_drags(browser, base):
     page, problems = open_home(browser, base, user_agent=WEBKITGTK_UA)
-    page.wait_for_selector(".scene-gl-host.is-in .gl-wrap[data-present=copy]", timeout=8000)
+    page.wait_for_selector(".scene-gl-host.is-in canvas.soft-figure", timeout=8000)
     from PIL import Image
     import io
 

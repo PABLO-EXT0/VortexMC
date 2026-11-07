@@ -1,18 +1,5 @@
-/* The alive layer (P3). One fixed layer behind the app paints the ambient light, optional particles and the cursor
-   spotlight (js/alive/ambient.js). Pointer effects live in js/motion/pointer.js: sheen on primary buttons, magnetic
-   pull, 3D tilt with glare. html[data-fx="off"] (Lite, reduced motion, a touch screen, auto-degrade step 2) turns the
-   pointer effects off; html[data-ambient="on"] says the canvas is painting. Only transform and opacity move. */
-
-.ambient {
-  position: fixed; inset: 0; z-index: 1; pointer-events: none;
-  opacity: 0; transition: opacity var(--dur-4) var(--ease-standard);
-}
-/* The light canvas is tiny and stretched by the compositor (soft by nature); particles have their own canvas. */
-.ambient > canvas { position: absolute; inset: 0; width: 100%; height: 100%; }
-.ambient.is-on { opacity: 1; }
-.app { z-index: 2; }
-/* Glass themes had a still version of this light (glass.css, body::before). The moving one replaces it once it paints. */
-html[data-ambient="on"]:not([data-bg="on"]) body::before { display: none; }
+/* The alive layer: pointer effects (js/motion/pointer.js): sheen on primary buttons, magnetic pull, 3D tilt with glare.
+   html[data-fx="off"] (Lite, reduced motion, a touch screen) turns them off. Only transform and opacity move. */
 
 /* Sheen: a soft band of light crosses a primary button once per hover. The band is a child (js/motion/pointer.js adds
    it), because the button's own ::before and ::after already draw its state layer and busy spinner. */

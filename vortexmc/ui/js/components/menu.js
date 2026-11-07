@@ -4,7 +4,7 @@
 // Long lists get a search field. role 'listbox' makes the same thing a select's option list.
 import { h } from './dom.js';
 import { icon } from './icons.js';
-import { place, pushLayer } from './float.js';
+import { mountLayer, place, pushLayer } from './float.js';
 import { filterItems, isAction, renderItem, typeahead, uid } from './menu_items.js';
 import { motionOff, settle } from '../motion.js';
 import { t } from '../i18n.js';
@@ -151,7 +151,7 @@ export function openMenu(opts) {
   list.addEventListener('pointerleave', () => { if (!child) setActive(-1, { pointer: true }); });
   input?.addEventListener('input', () => { draw(input.value); if (rows.length) edge(true); else setActive(-1); });
   draw('', true);
-  document.body.append(el);
+  mountLayer(el, anchor);
   place(el, { anchor, at, side, align });
   const startAt = role === 'listbox' ? rows.findIndex((r) => r.it.selected) : rows.findIndex((r) => r.it.checked === true && r.it.radio);
   focusEl.focus({ preventScroll: true });
@@ -205,7 +205,7 @@ export function openPopover({ anchor, content, label, align = 'start', onClose, 
     el.remove();
   };
   const unregister = pushLayer({ owns: (n) => el.contains(n) || !!anchor?.contains?.(n), close });
-  document.body.append(el);
+  mountLayer(el, anchor);
   place(el, { anchor, align });
   (focusPanel ? content : el.querySelector('input, button, [tabindex="0"]'))?.focus({ preventScroll: true });
   return { el, close, isOpen: () => open };

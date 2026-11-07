@@ -17,8 +17,9 @@ const core = globalThis.__vxColor;
 const HEX = /^#[0-9a-fA-F]{6}$/;
 const modeOf = (theme) => (theme === 'amoled' ? 'amoled' : core.isLight(theme) ? 'light' : 'dark');
 const themeFor = (mode, surface) => (surface === 'glass' ? (mode === 'light' ? 'glass-light' : 'glass-dark') : mode);
-const autoBlur = (i) => Math.round(8 + 0.28 * i);
-const autoOpacity = (i) => Math.round(94 - 14 * i / 100);
+// What the glass shows when blur or opacity are left on automatic (-1): the same numbers color_core paints.
+const autoBlur = (v) => globalThis.__vxColor.glassLook({ ...v, glass_blur: -1 }).blur;
+const autoOpacity = (v) => Math.round(globalThis.__vxColor.glassLook({ ...v, glass_opacity: -1 }).a1 * 100);
 
 let open = null;
 
@@ -75,8 +76,8 @@ export function openThemeEditor({ record = null, onDone = () => {} } = {}) {
         labelled(t('appearance.tint_strength'), range('tint_strength', t('appearance.tint_strength'), 0, 100, '%')),
         labelled(t('appearance.warmth'), range('warmth', t('appearance.warmth'), -100, 100, ''), t('appearance.warmth_hint'))),
       glassy ? group(t('appearance.glass'),
-        labelled(t('appearance.blur'), range('glass_blur', t('appearance.glass_blur'), 0, 40, ' px', values.glass_blur >= 0 ? values.glass_blur : autoBlur(values.glass_intensity))),
-        labelled(t('appearance.opacity'), range('glass_opacity', t('appearance.glass_opacity'), 50, 100, '%', values.glass_opacity >= 0 ? values.glass_opacity : autoOpacity(values.glass_intensity))),
+        labelled(t('appearance.blur'), range('glass_blur', t('appearance.glass_blur'), 0, 40, ' px', values.glass_blur >= 0 ? values.glass_blur : autoBlur(values))),
+        labelled(t('appearance.opacity'), range('glass_opacity', t('appearance.glass_opacity'), 50, 100, '%', values.glass_opacity >= 0 ? values.glass_opacity : autoOpacity(values))),
         labelled(t('appearance.saturation'), range('glass_sat', t('appearance.glass_saturation'), 100, 240, '%'))) : null,
       group(t('appearance.shape'),
         labelled(t('appearance.borders'), range('border_strength', t('appearance.border_strength'), 0, 100, '%')),
@@ -86,9 +87,6 @@ export function openThemeEditor({ record = null, onDone = () => {} } = {}) {
         labelled(t('settings_layout.density'), segmented({ name: 'te-density', label: t('settings_layout.density'), value: values.density, options: [['comfortable', t('settings_layout.comfortable')], ['compact', t('settings_layout.compact')]], onChange: (density) => set({ density }) })),
         labelled(t('settings_layout.font'), select({ name: 'te-font', label: t('settings_layout.font'), options: FONTS, value: values.font, onChange: (font) => set({ font }) })),
         labelled(t('appearance.ui_scale'), range('ui_scale', t('appearance.ui_scale'), 80, 130, '%', values.ui_scale, 5))),
-      group(t('appearance.backdrop'),
-        labelled(t('appearance.backdrop_type'), select({ name: 'te-backdrop', label: t('appearance.backdrop_type'), value: values.backdrop, onChange: (backdrop) => set({ backdrop }),
-          options: [['auto', t('appearance.backdrop_auto')], ['scene', t('appearance.backdrop_scene')], ['panorama', t('settings_panorama.from_library')], ['game', t('settings_panorama.from_game')], ['image', t('appearance.backdrop_image')], ['screenshot', t('appearance.backdrop_screenshot')]] }))),
     ].filter(Boolean));
   }
 

@@ -68,8 +68,6 @@ export function mockPlay({ ok, fail, mockTask, find }) {
     },
     deleteBackup: (id, bid) => { of(id).backups = of(id).backups.filter((x) => x.id !== bid); return ok(true); },
     shots: (id, limit = 0) => ok(structuredClone(limit ? of(id).shots.slice(0, limit) : of(id).shots)),
-    latestShot: (id) => ok(structuredClone(of(id).shots[0] ?? null)),
-    wallpaper: (id, shot) => { if (shot !== undefined) of(id).wallpaper = shot; return ok(structuredClone(of(id).shots.find((s) => s.id === of(id).wallpaper) ?? null)); },
     signature: (id) => ok(String(of(id).shots.length)),
     addShot: (id) => { const k = of(id).shots.length; of(id).shots.unshift({ ...of(id).shots[0], id: `live${k}`.padEnd(24, '0'), name: `2026-11-05_21.00.${String(k).padStart(2, '0')}.png`, taken: Date.now() / 1000 }); },
     deleteShot: (id, shot) => { const gone = of(id).shots.find((s) => s.id === shot); of(id).shots = of(id).shots.filter((s) => s.id !== shot); return gone; },

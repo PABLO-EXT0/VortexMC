@@ -12,7 +12,6 @@ import { renderPresets } from './presets.js';
 import { renderLayout } from './layout.js';
 import { renderBackground } from './background.js';
 import { renderHome } from './hero.js';
-import { renderPanorama } from './panorama.js';
 import { renderSkinSource } from './skin_source.js';
 import { renderMotion } from './motion.js';
 import { javaSection, downloadsSection } from './java.js';
@@ -39,8 +38,8 @@ export function liveGroups() {
     parts.push({ redraw });
     return h('section', { class: 'card' }, h('h2', { class: 'section-title' }, title), body);
   };
-  // Not keyed on tint or radius: a redraw mid-drag would drop the slider. degrade: Motion and effects shows the step.
-  const look = (st) => { const u = st.config.ui; return `${u.preset_id}|${u.theme_id}|${u.theme}|${u.degrade}`; };
+  // Not keyed on tint, radius or blur: a redraw mid-drag would drop the slider.
+  const look = (st) => { const u = st.config.ui; return `${u.preset_id}|${u.theme_id}|${u.theme}|${u.surface_style}`; };
   const stop = store.select(look, () => parts.forEach((p) => p.redraw()));
   const reset = async () => {
     try {
@@ -63,7 +62,7 @@ export const GROUPS = () => [
     ['appearance', t('settings.nav_appearance'), 'palette', t('settings.nav_appearance_hint'), ({ live, reset }) => [live(t('appearance.presets'), renderPresets), live(t('settings.theme'), renderTheme),
       h('div', {}, button({ label: t('settings.reset_appearance'), variant: 'ghost', onclick: reset }))]],
     ['layout', t('settings.layout'), 'layout-grid', t('settings.nav_layout_hint'), ({ live }) => [live(t('settings.layout'), renderLayout)]],
-    ['home', t('settings.nav_home'), 'house', t('settings.nav_home_hint'), ({ live }) => [live(t('settings.home_and_startup'), renderHome), live(t('settings_panorama.title'), renderPanorama), live(t('settings_skin.title'), renderSkinSource), live(t('settings.background'), renderBackground)]],
+    ['home', t('settings.nav_home'), 'house', t('settings.nav_home_hint'), ({ live }) => [live(t('settings.home_and_startup'), renderHome), live(t('settings_skin.title'), renderSkinSource), live(t('settings.background'), renderBackground)]],
     ['motion', t('alive.title'), 'sparkles', t('settings.nav_motion_hint'), ({ live }) => [live(t('alive.title'), renderMotion)]],
   ]],
   [t('settings.group_game'), [

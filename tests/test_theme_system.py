@@ -71,7 +71,7 @@ def test_migration_runs_once_and_keeps_later_changes(tmp_path):
     c.update({"ui": {"accent": "#654321"}})
     again = ConfigStore(path)
     again.load()
-    assert again.get()["ui"]["accent"] == "#654321" and again.get()["version"] == 6
+    assert again.get()["ui"]["accent"] == "#654321" and again.get()["version"] == 7
 
 
 def test_a_broken_v1_file_still_upgrades_without_a_crash(tmp_path):
@@ -159,7 +159,7 @@ def test_a_hostile_name_falls_back(ctx):
 
 def test_preset_roundtrip_leaves_local_files_behind(ctx):
     api = Api(ctx)
-    values = {"theme": "dark", "accent": "#112233", "bg_image": "a" * 16 + ".png", "theme_id": "dark", "hero_particles": False}
+    values = {"theme": "dark", "accent": "#112233", "bg_image": "a" * 16 + ".png", "theme_id": "dark", "hero_skin": False}
     api.set_config({"ui": {"presets": [{"id": "p", "name": "Night run", "values": values}]}})
     res = api.export_preset("p")["data"]
     assert res["name"] == "night-run.vortexpreset.json"
@@ -167,7 +167,7 @@ def test_preset_roundtrip_leaves_local_files_behind(ctx):
     assert "bg_image" not in text and "theme_id" not in text
     accent = api.get_config()["data"]["ui"]["accent"]
     ui = api.import_preset(text)["data"]["ui"]
-    assert len(ui["presets"]) == 2 and ui["presets"][1]["values"]["hero_particles"] is False and ui["accent"] == accent
+    assert len(ui["presets"]) == 2 and ui["presets"][1]["values"]["hero_skin"] is False and ui["accent"] == accent
     assert api.export_preset("gone")["ok"] is False
 
 
@@ -279,7 +279,8 @@ def test_the_guard_catches_what_it_should():
     out = node("""const base = { ...p.LOOK_DEFAULTS };
     console.log(JSON.stringify({ low: a.auditLook({ ...base, colors: { 'text-dim': '#44505a' } })[0].what, dimAccent: a.auditLook({ ...base, accent: '#000080' }).some((f) => f.what === 'accent-text'),
       thin: a.auditLook({ ...base, surface_style: 'glass', theme: 'glass-dark', glass_opacity: 20 }).some((f) => f.on === 'glass'), good: a.auditLook(base).length }));""")
-    assert out == {"low": "text-2", "dimAccent": True, "thin": True, "good": 0}
+    # Glass that is asked to be thinner than readable is held at the contrast floor, so the guard never sees it fail.
+    assert out == {"low": "text-2", "dimAccent": True, "thin": False, "good": 0}
 
 
 def test_tint_leaves_black_white_and_high_contrast_alone():

@@ -1,7 +1,7 @@
 // Pointer effects, app-wide through one listener: magnetic pull on primary buttons (max --magnet-max), 3D tilt with a
 // glare on [data-tilt] cards (max --tilt-max), and the sheen band on primary buttons. Each moving thing is a spring
 // (motion/spring.js), stepped in one rAF loop that runs only while something is still moving.
-// html[data-fx="off"] (set by js/alive) turns all of it off: Lite, reduced motion, a touch screen, auto-degrade step 2.
+// html[data-fx="off"] (set by js/alive) turns all of it off: Lite, reduced motion, a touch screen.
 import { CRITICAL, SPRING, atRest, stepSpring } from './spring.js';
 
 const MAGNET = '.btn-primary:not(:disabled, [aria-busy="true"]), [data-magnetic]:not(:disabled)';

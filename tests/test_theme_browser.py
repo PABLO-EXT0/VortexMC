@@ -226,10 +226,13 @@ def test_glass_surface_on_any_base_and_solid_fallback(page):
     open_app(page, "&surface=glass", "/instances")
     card = ".instance-card"
     page.wait_for_selector(card)
-    assert "blur" in page.evaluate(f"getComputedStyle(document.querySelector('{card}')).backdropFilter")
+    # The shell and page panels blur; the repeated instance cards carry the same material without a blur each.
+    assert "blur" in page.evaluate("getComputedStyle(document.querySelector('.sidebar')).backdropFilter")
+    assert page.evaluate(f"getComputedStyle(document.querySelector('{card}')).backdropFilter") == "none"
+    assert "gradient" in page.evaluate(f"getComputedStyle(document.querySelector('{card}')).backgroundImage")
     page.goto(f"{page.base}/index.html?mock=1&seed=1&skin=0&surface=glass&transparency=reduced#/instances")
     page.wait_for_selector(card)
-    assert page.evaluate(f"getComputedStyle(document.querySelector('{card}')).backdropFilter") == "none"
+    assert page.evaluate("getComputedStyle(document.querySelector('.sidebar')).backdropFilter") == "none"
 
 
 def test_sheen_follows_the_pointer_on_glass_only(page):

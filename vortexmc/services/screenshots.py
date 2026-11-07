@@ -18,7 +18,7 @@ import zipfile
 from pathlib import Path
 
 from ..core.errors import NotFoundError, ValidationError
-from ..core.fsutil import read_json, replace_file, write_bytes, write_json
+from ..core.fsutil import replace_file, write_bytes
 from ..core.imagecheck import PNG_MAGIC, image_facts, parse_head
 from ..core.security import clean_file_name, safe_join
 from .instances import Instances
@@ -34,7 +34,6 @@ WRITING_GRACE_S = 5.0           # a picture with no end marker yet is left alone
 THUMB_MAX_SIDE = 640
 THUMB_MAX_BYTES = 256 * 1024
 THUMB_MAX_TEXT = (THUMB_MAX_BYTES * 4) // 3 + 8
-WALLPAPER = "wallpaper.json"
 
 
 def shot_id(name: str) -> str:
@@ -215,24 +214,6 @@ class Screenshots:
         shutil.copyfile(self.file(instance_id, wanted), part)
         replace_file(part, target)
 
-    # --- the Home picture ---
-    def _wallpaper(self, instance_id: str) -> Path:
-        return self.instances.game_dir(instance_id).parent / WALLPAPER
-
-    def wallpaper(self, instance_id: str) -> dict | None:
-        """The screenshot the player picked for Home, or None when there is none or it is gone."""
-        data = read_json(self._wallpaper(instance_id))
-        wanted = data.get("id") if isinstance(data, dict) else None
-        if not isinstance(wanted, str):
-            return None
-        return next((r for r in self.list(instance_id) if r["id"] == wanted), None)
-
-    def set_wallpaper(self, instance_id: str, wanted: str) -> None:
-        if wanted:
-            self.file(instance_id, wanted)
-            write_json(self._wallpaper(instance_id), {"id": wanted})
-        else:
-            self._wallpaper(instance_id).unlink(missing_ok=True)
 
 
 __all__ = ["EXT", "PNG_MAGIC", "Screenshots", "png_size", "shot_id"]

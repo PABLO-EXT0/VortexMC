@@ -19,6 +19,7 @@ from typing import Any
 from ..core.errors import ValidationError
 from ..core.security import safe_join
 from ..core.sourcetree import is_link
+from . import import_launchers as more
 from .import_formats import blank, map_mmc, map_profile, parse_cfg, read_profiles
 
 log = logging.getLogger(__name__)
@@ -27,7 +28,9 @@ META_LIMIT = 2 * 1024 ** 2         # the largest metadata file read
 MAX_INSTANCES = 300
 GAME_MARKERS = ("mods", "saves", "config", "options.txt", "resourcepacks", "shaderpacks", "servers.dat")
 PROFILE_FILES = ("launcher_profiles.json", "launcher_profiles_microsoft_store.json")
-LABELS = {"official": "Minecraft Launcher", "prism": "Prism Launcher", "multimc": "MultiMC", "polymc": "PolyMC", "folder": "Folder"}
+LABELS = {"official": "Minecraft Launcher", "prism": "Prism Launcher", "multimc": "MultiMC", "polymc": "PolyMC", "folder": "Folder",
+          "sklauncher": "SKLauncher", "tlauncher": "TLauncher", "crit": "Crit Launcher", "lunar": "Lunar Client", "fastclient": "FastClient"}
+MORE = ("sklauncher", "tlauncher", "crit", "lunar", "fastclient")   # services/import_launchers.py
 CFG_NAME = {"prism": "prismlauncher.cfg", "multimc": "multimc.cfg", "polymc": "polymc.cfg"}
 SKIP_DIRS = {".LAUNCHER_TEMP", "_LAUNCHER_TEMP", ".tmp", "_MMC_TEMP"}
 
@@ -65,6 +68,10 @@ def candidates(platform: str = sys.platform, home: Path | None = None, env: dict
     """(launcher kind, folder) for every standard place on this OS. Whether they exist is checked later."""
     home = home or Path.home()
     env = os.environ if env is None else env
+    return _base_places(platform, home, env) + [(k, p) for k in MORE for p in more.roots(k, platform, home, env)]
+
+
+def _base_places(platform: str, home: Path, env) -> list[tuple[str, Path]]:
     if platform == "win32":
         app = Path(env.get("APPDATA") or home / "AppData" / "Roaming")
         return [("official", app / ".minecraft"), ("prism", app / "PrismLauncher"), ("prism", home / "scoop" / "persist" / "prismlauncher"),
@@ -168,6 +175,33 @@ def read_official(mc_root: Path) -> list[dict]:
     return out
 
 
+def read_more(kind: str, place: Path) -> list[dict]:
+    """One of the launchers in import_launchers.py, as sources. TLauncher's label is only used when the folder has
+    TLauncher's own files; plain per-version game folders of the official launcher are listed as that launcher."""
+    if kind == "crit":
+        rows = more.read_crit(place, read_json_small, is_real_dir)
+    elif kind == "sklauncher":
+        rows = more.read_sklauncher(place, read_small, read_json_small, is_real_dir)
+    elif kind == "tlauncher":
+        rows = more.read_tlauncher(place, read_small, read_json_small, is_real_dir)
+    elif kind == "fastclient":
+        rows = more.read_fastclient(place, read_small, read_json_small, is_real_dir)
+    elif kind == "lunar":
+        rows = more.read_lunar(place, read_small, is_real_dir)
+    else:
+        return []
+    if kind == "tlauncher" and not _is_tlauncher(place):
+        kind = "official"
+    return [_source(kind, name, game, mapped, key=f"{kind}:{key}", problem=problem) for name, game, mapped, key, problem in rows]
+
+
+def _is_tlauncher(mc_root: Path) -> bool:
+    try:
+        return any(e.name.lower().startswith("tlauncher") for e in os.scandir(mc_root))
+    except OSError:
+        return False
+
+
 def _has_game_files(folder: Path) -> bool:
     return any((folder / m).exists() for m in GAME_MARKERS)
 
@@ -178,8 +212,17 @@ def classify(folder: Path, kind_hint: str = "") -> list[dict]:
         return [read_instance("prism", folder)]
     if folder.name in ("minecraft", ".minecraft") and (folder.parent / "mmc-pack.json").is_file():
         return [read_instance("prism", folder.parent)]
+    if (folder / "instance.json").is_file() and is_real_dir(folder / "game"):                      # one Crit instance
+        found = [s for s in read_more("crit", folder.parent.parent) if s["root"] and s["root"].parent == folder]
+        if found:
+            return found
+    shape = _more_shape(folder)
+    if shape:
+        found = read_more(shape, folder)
+        if found:
+            return found
     if any((folder / f).is_file() for f in PROFILE_FILES):
-        found = read_official(folder)
+        found = read_official(folder) + _without(read_more("tlauncher", folder), read_official(folder))
         if found:
             return found
     if is_real_dir(folder / "instances") or any((folder / c).is_file() for c in CFG_NAME.values()):
@@ -195,6 +238,33 @@ def classify(folder: Path, kind_hint: str = "") -> list[dict]:
     return []
 
 
+def _more_shape(folder: Path) -> str:
+    """Which of the extra launchers a picked folder belongs to, by name and contents. Empty when none."""
+    name = folder.name.lower()
+    if name in (".lunarclient", "lunarclient") or (is_real_dir(folder / "profiles") and is_real_dir(folder / "offline")):
+        return "lunar"
+    if name in (".fastclient", "fastclient"):
+        return "fastclient"
+    if name in (".sklauncher", "sklauncher"):
+        return "sklauncher"
+    if name in ("launcher_data", "crit-launcher") or any((p / "instance.json").is_file() for p in _first_dirs(folder / "instances")):
+        return "crit"
+    return ""
+
+
+def _first_dirs(folder: Path, limit: int = 20) -> list[Path]:
+    try:
+        return [Path(e.path) for _, e in zip(range(limit), os.scandir(folder)) if e.is_dir(follow_symlinks=False)]
+    except OSError:
+        return []
+
+
+def _without(extra: list[dict], have: list[dict]) -> list[dict]:
+    """extra minus any source whose game folder is already listed (an official profile may point at the same folder)."""
+    roots = {str(s["root"]) for s in have if s["root"]}
+    return [s for s in extra if str(s["root"]) not in roots]
+
+
 def detect(places: list[tuple[str, Path]]) -> list[dict]:
     """Everything found in the standard places. One unreadable place never hides the others."""
     out, seen = [], set()
@@ -202,11 +272,12 @@ def detect(places: list[tuple[str, Path]]) -> list[dict]:
         try:
             if not is_real_dir(place) and not place.is_dir():
                 continue
-            found = read_official(place) if kind == "official" else list_instances(kind, _instance_root(kind, place))
+            found = (read_official(place) if kind == "official" else read_more(kind, place) if kind in MORE
+                     else list_instances(kind, _instance_root(kind, place)))
         except (OSError, ValueError, RuntimeError) as e:
             log.info("Could not read %s: %s", kind, e)
             continue
-        for s in found:
+        for s in _without(found, out):
             if s["id"] not in seen:
                 seen.add(s["id"])
                 out.append(s)

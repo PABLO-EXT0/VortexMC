@@ -1,0 +1,50 @@
+/* App layouts (js/layouts.js): html[data-layout] picks one. Each layout file only restyles; behaviour, the page order
+   and every state stay the same. Tokens only, as everywhere. This file holds what all layouts share: the layout cards in
+   Settings > Layout and the back and forward buttons, which only some layouts show. */
+.topbar-steps { display: none; align-items: center; gap: var(--space-1); flex: none; }
+.topbar-step .icon { --icon-px: 18; }
+
+.layout-pick { display: flex; flex-direction: column; gap: var(--space-3); padding-bottom: var(--space-4); border-bottom: 1px solid var(--border); }
+.layout-pick-head { display: flex; flex-direction: column; gap: var(--space-1); }
+.layout-pick-title { font-weight: var(--fw-medium); }
+.layout-cards { display: grid; grid-template-columns: repeat(auto-fill, minmax(calc(var(--space-7) * 3.5), 1fr)); gap: var(--space-3); }
+.layout-card {
+  position: relative; display: flex; flex-direction: column; align-items: flex-start; gap: var(--space-1); min-width: 0; padding: var(--space-2);
+  border: 1px solid var(--border); border-radius: var(--radius); background: var(--surface-2); color: var(--text-1); font: inherit; text-align: left; cursor: pointer;
+}
+.layout-card::before { content: ""; position: absolute; inset: 0; border-radius: inherit; background: var(--text-1); opacity: 0; pointer-events: none; transition: opacity var(--dur-2) var(--ease-standard); }
+.layout-card:hover::before { opacity: var(--state-hover); }
+.layout-card:active::before { opacity: var(--state-press); }
+.layout-card:focus-visible { outline: var(--focus-width) solid var(--focus); outline-offset: 2px; }
+.layout-card[aria-pressed="true"] { border-color: var(--accent-text); box-shadow: inset 0 0 0 1px var(--accent-text); }
+.layout-name { font-weight: var(--fw-semibold); }
+.layout-hint { font-size: var(--fs-xs); line-height: var(--lh-base); }
+/* A tiny drawing of each layout's shell: rail, top bar, hero, side column, the Launch control. */
+.layout-mini {
+  position: relative; display: block; width: 100%; aspect-ratio: 16 / 9; margin-bottom: var(--space-1); overflow: hidden;
+  border-radius: var(--radius-sm); background: var(--bg); border: 1px solid var(--border);
+}
+.layout-mini i { position: absolute; display: block; border-radius: 2px; background: var(--surface-3); }
+.lm-rail { left: 0; top: 0; bottom: 0; width: 18%; border-radius: 0; background: var(--surface-1); }
+.lm-top { left: 18%; right: 0; top: 0; height: 12%; border-radius: 0; background: var(--surface-1); }
+.lm-hero { left: 23%; top: 20%; width: 50%; height: 50%; }
+.lm-side { left: 77%; top: 20%; width: 19%; height: 72%; }
+.lm-cta { left: 36%; top: 56%; width: 24%; height: 9%; background: var(--accent); }
+.layout-card[data-layout="crit"] .lm-rail { width: 9%; }
+.layout-card[data-layout="crit"] :is(.lm-top) { left: 9%; }
+.layout-card[data-layout="crit"] .lm-hero { left: 14%; width: 26%; background: transparent; box-shadow: inset 0 0 0 1px var(--surface-3); }
+.layout-card[data-layout="crit"] .lm-side { left: 44%; width: 52%; height: 58%; }
+.layout-card[data-layout="crit"] .lm-cta { left: 38%; top: 82%; width: 30%; height: 11%; }
+.layout-card[data-layout="fastclient"] .lm-rail { width: 12%; }
+.layout-card[data-layout="fastclient"] .lm-top { left: 0; height: 10%; }
+.layout-card[data-layout="fastclient"] .lm-hero { left: 15%; width: 58%; height: 48%; }
+.layout-card[data-layout="fastclient"] .lm-cta { left: 34%; top: 50%; width: 20%; }
+.layout-card[data-layout="lunar"] .lm-rail { width: 8%; }
+.layout-card[data-layout="lunar"] .lm-top { left: 8%; height: 14%; }
+.layout-card[data-layout="lunar"] .lm-hero { left: 12%; top: 22%; width: 62%; height: 42%; }
+.layout-card[data-layout="lunar"] .lm-cta { left: 33%; top: 38%; width: 20%; height: 10%; border-radius: var(--radius-pill); }
+.layout-card[data-layout="lunar"] .lm-side { top: 22%; }
+
+/* Home news blocks (fastclient, lunar): a heading over the tiles. */
+.home-news { display: flex; flex-direction: column; gap: var(--space-3); min-width: 0; }
+.home-news-title { margin: 0; font-size: var(--fs-md); font-weight: var(--fw-semibold); }

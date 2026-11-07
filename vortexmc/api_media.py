@@ -40,24 +40,6 @@ class MediaApi:
         return self._game.screenshots.signature(self._mid(instance_id))
 
     @bridge
-    def latest_screenshot(self, instance_id):
-        """The newest screenshot of an instance, or null. For Home and instance cards."""
-        iid = self._mid(instance_id)
-        return self._shot_urls(iid, self._game.screenshots.latest(iid))
-
-    @bridge
-    def get_screenshot_wallpaper(self, instance_id):
-        iid = self._mid(instance_id)
-        return self._shot_urls(iid, self._game.screenshots.wallpaper(iid))
-
-    @bridge
-    def set_screenshot_wallpaper(self, instance_id, shot):
-        """Pins a screenshot as this instance's Home picture. "" goes back to the newest one."""
-        iid = self._mid(instance_id)
-        self._game.screenshots.set_wallpaper(iid, require_str(shot, "shot", max_len=24, allow_empty=True))
-        return True
-
-    @bridge
     def put_screenshot_thumb(self, instance_id, shot, data):
         return self._game.screenshots.put_thumb(self._mid(instance_id), shot, data)
 

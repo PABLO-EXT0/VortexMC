@@ -1,5 +1,5 @@
 html[data-theme="amoled"] {
-  --ambient-strength: 0;
+  --backdrop-strength: 0; /* true black for OLED screens; a picture still shows if one is chosen */
   --bg: #000000;
   --surface-1: #070d11;
   --surface-2: #0e161b;

@@ -1,12 +1,10 @@
-"""P5 backend: panorama library, custom skin files, metadata stripping, the game's title panorama, stats, cursor position."""
+"""P5 backend: custom skin files, metadata stripping, stats, cursor position. (The panorama library is gone.)"""
 import base64
 import struct
-import zipfile
 import zlib
 
 import pytest
 
-from vortexmc.api import Api
 from vortexmc.core.appearance_schema import PRESET_RULES, check_values
 from vortexmc.core.config_migrate import CONFIG_VERSION, migrate
 from vortexmc.core.errors import ValidationError
@@ -64,57 +62,16 @@ def test_skin_size_cap_and_damaged_base64(tmp_path):
         media.save_skin_file(tmp_path, "skin", "@@@not base64@@@")
 
 
-def test_panorama_needs_the_right_shape(tmp_path):
-    thumb = b64(png(64, 36))
-    one = media.add_panorama(tmp_path, [], name="Valley", kind="image", files=[b64(png(100, 50))], thumb=thumb)
-    assert one["kind"] == "image" and len(one["files"]) == 1
-    assert len(media.add_panorama(tmp_path, [], name="Box", kind="cube", files=[b64(png(32, 32))] * 6, thumb=thumb)["files"]) == 6
-    for bad in ({"kind": "cube", "files": [b64(png())]}, {"kind": "image", "files": []}, {"kind": "zip", "files": [b64(png())]}):
-        with pytest.raises(ValidationError):
-            media.add_panorama(tmp_path, [], name="x", thumb=thumb, **bad)
-    with pytest.raises(ValidationError):
-        media.add_panorama(tmp_path, [], name="<b>", kind="image", files=[b64(png())], thumb=thumb)
-    with pytest.raises(ValidationError):
-        media.add_panorama(tmp_path, [one] * 24, name="More", kind="image", files=[b64(png())], thumb=thumb)
-    with pytest.raises(ValidationError):                                   # never a remote address, only bytes
-        media.add_panorama(tmp_path, [], name="Far", kind="image", files=["https://example.test/a.png"], thumb=thumb)
 
 
 def test_files_in_use_survive_tidying():
     ui = {"bg_image": "a.png", "skin_file": "b.png", "cape_file": "", "flat_file": "",
-          "presets": [{"values": {"skin_file": "c.png"}}], "panoramas": [{"files": ["d.jpg"], "thumb": "e.jpg"}]}
-    assert appearance.backgrounds_in_use(ui) == {"a.png", "b.png", "c.png", "d.jpg", "e.jpg"}
+          "presets": [{"values": {"skin_file": "c.png"}}]}
+    assert appearance.backgrounds_in_use(ui) == {"a.png", "b.png", "c.png"}
 
 
-def test_bridge_adds_selects_and_removes(ctx):
-    api = Api(ctx)
-    got = api.add_panorama("Valley", "equirect", [b64(png(200, 100))], b64(png(64, 32)))
-    ui = got["data"]["ui"]
-    assert got["ok"] and ui["backdrop"] == "panorama" and ui["pano_id"] == ui["panoramas"][0]["id"]
-    stored = ctx.paths.backgrounds_dir / ui["panoramas"][0]["files"][0]
-    assert stored.is_file()
-    assert api.set_custom_skin("skin", b64(png()))["ok"]
-    gone = api.remove_panorama(ui["pano_id"])["data"]["ui"]
-    assert gone["panoramas"] == [] and gone["backdrop"] == "auto" and gone["pano_id"] == "" and not stored.exists()
-    assert (ctx.paths.backgrounds_dir / ctx.config.get()["ui"]["skin_file"]).is_file()
-    assert api.clear_custom_skin("skin")["ok"] and ctx.config.get()["ui"]["skin_file"] == ""
-    assert not api.set_custom_skin("skin", b64(b"plain text"))["ok"]
 
 
-def test_game_panorama_is_read_from_the_jar_and_never_copied(ctx, tmp_path):
-    api = Api(ctx)
-    folder = api._game.mojang.versions_dir / "1.21.11"
-    folder.mkdir(parents=True)
-    with zipfile.ZipFile(folder / "1.21.11.jar", "w") as z:
-        for name in media.GAME_FACES:
-            z.writestr(name, png(32, 32))
-    before = {p for p in ctx.paths.root.rglob("*") if p.is_file()}
-    assert api.list_game_panoramas()["data"] == ["1.21.11"]
-    assert len(api.read_game_panorama("1.21.11")["data"]) == 6
-    assert {p for p in ctx.paths.root.rglob("*") if p.is_file()} == before
-    assert not api.read_game_panorama("../../etc")["ok"]
-    (folder / "1.21.11.jar").write_bytes(b"not a zip")
-    assert api.read_game_panorama("1.21.11")["data"] is None
 
 
 def test_stats_add_up_and_survive_a_bad_instance():
@@ -132,7 +89,7 @@ def test_cursor_reports_per_system():
 
 
 def test_settings_rules_refuse_urls_and_css():
-    for bad in ({"skin_file": "https://x.test/a.png"}, {"pano_game": "../up"}, {"skin_source": "web"}, {"pano_blur": 99}):
+    for bad in ({"skin_file": "https://x.test/a.png"}, {"skin_source": "web"}, {"bg_blur": 99}, {"bg_image": "../up.png"}):
         with pytest.raises(ValueError):
             check_values(bad, PRESET_RULES)
 
@@ -147,4 +104,5 @@ def test_community_link_is_https_only(ctx):
 def test_migration_keeps_the_players_look():
     raw = {"version": 4, "ui": {"theme": "light", "accent": "#123456", "backdrop": "image", "bg_image": "a.png"}}
     out = migrate(raw)
-    assert out["version"] == CONFIG_VERSION == 6 and out["ui"] == raw["ui"]
+    # The picture stays; the old Home picture choice (backdrop) is retired: there is one static backdrop now.
+    assert out["version"] == CONFIG_VERSION == 7 and out["ui"] == {"theme": "light", "accent": "#123456", "bg_image": "a.png"}

@@ -9,13 +9,15 @@ from vortexmc.main import boot_query
 from vortexmc.services import quickplay, startup_log
 from vortexmc.services.home_servers import MAX_SERVERS, HomeServers
 
-NEW_KEYS = ("splash", "lite", "hero", "hero_particles", "hero_parallax", "hero_skin", "hero_cycle", "hero_tint", "hero_accent_app", "sound", "sound_volume")
+NEW_KEYS = ("splash", "lite", "hero", "hero_skin", "sound", "sound_volume")
+GONE = ("hero_particles", "hero_parallax", "hero_cycle", "hero_tint", "hero_accent_app")   # the animated panorama layers
 
 
 def test_new_settings_exist_with_safe_defaults():
     ui = DEFAULTS["ui"]
     assert all(k in ui for k in NEW_KEYS)
-    assert ui["sound"] is False and ui["lite"] is False and ui["hero_accent_app"] is False   # sound off by default, accent scoped to the hero
+    assert not any(k in ui for k in GONE)
+    assert ui["sound"] is False and ui["lite"] is False   # sound off by default
 
 
 def test_boot_query_splash_rules():

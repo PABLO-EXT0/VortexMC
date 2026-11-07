@@ -1,39 +1,17 @@
-/* Home hero scene. Always dark inside (scene-* tokens), so text over any picture stays readable. Layers: panorama
-   (css/panorama.css), tint, particles, vignette, scrim, dim, then one centered column. Only transform and opacity animate. */
+/* Home hero: one panel in the theme's own colours over the app's static backdrop (glass.css makes it a level-1 glass
+   panel when the look is translucent). The player model is the only thing in it that moves per frame. Only transform
+   and opacity animate. */
 .scene {
-  --text-1: var(--scene-ink);
-  --text-2: var(--scene-ink-dim);
-  --text-3: var(--scene-ink-dim);
-  --surface-1: var(--scene-surface-solid);
-  --surface-2: var(--scene-surface-solid);
-  --surface-3: var(--scene-surface-hover);
-  --surface-solid: var(--scene-surface-solid);
-  --border: var(--scene-border);
-  --border-strong: var(--scene-ink-dim);
   position: relative; isolation: isolate; display: grid; min-height: clamp(520px, calc(100vh - 190px), 760px);
-  border: 1px solid var(--scene-border); border-radius: var(--radius-lg); box-shadow: var(--shadow-3);
-  background: var(--scene-base); color: var(--scene-ink);
+  border: 1px solid var(--border); border-radius: var(--radius-lg); box-shadow: var(--shadow-2);
+  background: var(--surface-1); color: var(--text-1);
   transition: transform var(--dur-4) var(--ease-emphasized-out), opacity var(--dur-4) var(--ease-standard);
 }
 .app[data-reveal="wait"] .scene { opacity: 0; transform: translateY(var(--space-3)); }
-.scene-clip { position: absolute; inset: 0; z-index: 0; overflow: hidden; border-radius: inherit; }
-.scene-zoom { position: absolute; inset: 0; transform-origin: 50% 62%; transition: transform var(--dur-4) var(--ease-emphasized-out); }
-.scene-tint { position: absolute; inset: 0; background: var(--accent); opacity: var(--pano-tint, 0); mix-blend-mode: soft-light; }
-.scene-particles { position: absolute; inset: 0; width: 100%; height: 100%; pointer-events: none; image-rendering: pixelated; }
-.scene-vignette {
-  position: absolute; inset: 0; opacity: var(--pano-vignette, 0.4);
-  background: radial-gradient(75% 85% at 50% 42%, transparent 45%, var(--scene-shade-1) 100%);
-}
-/* The contrast scrim: strongest under the controls and behind the instance heading, never over the figure's face. */
-.scene-shade {
-  position: absolute; inset: 0; opacity: calc(0.45 + var(--pano-scrim, 0.5));
-  background: linear-gradient(0deg, var(--scene-shade-1) 0%, var(--scene-shade-2) 30%, transparent 58%),
-    linear-gradient(160deg, var(--scene-shade-1) 0%, transparent 34%);
-}
-.scene-dim { position: absolute; inset: 0; background: var(--scene-base); opacity: 0; transition: opacity var(--dur-4) var(--ease-standard); }
-.scene[data-phase="preparing"] .scene-zoom { transform: scale(1.06); }
-.scene[data-phase="preparing"] .scene-dim { opacity: 0.32; }
-.scene[data-phase="running"] .scene-dim { opacity: 0.16; }
+/* While the game prepares or runs, the hero settles back a little. */
+.scene-dim { position: absolute; inset: 0; z-index: 0; border-radius: inherit; background: var(--bg); opacity: 0; pointer-events: none; transition: opacity var(--dur-4) var(--ease-standard); }
+.scene[data-phase="preparing"] .scene-dim { opacity: 0.22; }
+.scene[data-phase="running"] .scene-dim { opacity: 0.1; }
 
 /* One column around the figure: feet near the lower third, Launch directly under them. */
 .scene-body {
@@ -104,9 +82,5 @@
 .quick-name { min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; font-weight: var(--fw-medium); }
 
 
-/* The 3D figure's own box: the GL canvas, and on WebKit a 2D copy on top that is what you actually see (WebKit can
-   show a WebGL canvas black after the page around it changed). The GL canvas stays underneath for dragging. */
-.gl-wrap { position: relative; width: 100%; height: 100%; }
-.gl-wrap > canvas { position: absolute; inset: 0; width: 100%; height: 100%; display: block; }
-.gl-wrap[data-present="copy"] > .gl-src { opacity: 0; }
-.gl-copy { pointer-events: none; }
+/* The 3D figure: one 2D canvas drawn on the CPU (hero/soft_raster.js), dragged with the pointer. */
+.soft-figure { touch-action: none; user-select: none; }
