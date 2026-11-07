@@ -13,7 +13,7 @@ let x = 0;
 let y = 0;
 
 const allowed = () => root.dataset.surface === 'glass' && root.dataset.transparency !== 'reduced' && root.dataset.lite !== 'on' && root.dataset.motion !== 'reduced' && root.dataset.fx !== 'off'
-  && !matchMedia('(prefers-reduced-motion: reduce)').matches;
+  && root.dataset.fx !== 'off';   // fx (js/alive) already folds in the system's wish, the player's override and pointer_effects
 
 // Nested cards are solid (never glass on glass), so the light belongs to the outermost surface.
 function surfaceAt(target) {

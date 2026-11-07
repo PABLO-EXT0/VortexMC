@@ -20,7 +20,7 @@ import { mockCategories, mockInstalled, mockPlan, mockRecord, mockSearch, mockVe
 
 const UI_DEFAULTS = { theme: 'dark', accent: '#f7a830', colors: {}, nav: 'sidebar', nav_compact: false, title_bar: false, palette_recent: [], instances_view: 'grid', instances_sort: 'recent', tabs_order: [], tabs_hidden: [],
   density: 'comfortable', radius: 12, font: 'onest', bg_image: '', bg_blur: 8, bg_dim: 45, glass_intensity: 60, reduced_transparency: false, reduced_motion: false, language: 'en',
-  splash: true, lite: false, hero: true, hero_skin: true, sound: false, sound_volume: 40, pointer_effects: true, layout: 'vortex', ...APPEARANCE_DEFAULTS };
+  splash: true, lite: false, hero: true, hero_skin: true, sound: false, sound_volume: 40, pointer_effects: true, follow_system_motion: true, layout: 'vortex', ...APPEARANCE_DEFAULTS };
 
 // Mock only: ?theme=glass-dark&glass=40&transparency=reduced start from that appearance (previews, screenshots).
 const q = new URLSearchParams(location.search);

@@ -99,3 +99,22 @@ def test_settings_section_and_gallery_tab(browser, base):
     assert page.locator(".gx-tilt").count() == 1
     page.close()
     assert problems == []
+
+
+def test_the_system_reduce_motion_wish_can_be_overridden(browser, base):
+    # Windows' Animation effects switch reaches the webview as prefers-reduced-motion. The player model ignores it (as
+    # Crit Launcher's did) and keeps walking; pointer effects follow it by default, and the player can keep them anyway.
+    page, problems = open_page(browser, base, "&seed=1", "#/", reduced_motion="reduce")
+    page.wait_for_selector(".scene-stage[data-render=model]", timeout=8000)
+    assert page.evaluate(ROOT)["fx"] == "off"
+    page.evaluate("location.hash = '#/settings?section=motion'")
+    page.wait_for_selector("text=Your system asks for less motion", timeout=4000)
+    page.get_by_role("switch", name="Follow the system's reduce-motion setting").click(force=True)
+    page.wait_for_function("document.documentElement.dataset.fx === 'on'", timeout=3000)
+    page.close()
+    assert problems == []
+    page, problems = open_page(browser, base, "&seed=1&motion=reduced", "#/")         # VortexMC's own Reduce motion still stops it
+    page.wait_for_selector(".scene-stage[data-render]", timeout=6000)
+    assert page.get_attribute(".scene-stage", "data-render") == "flat"
+    page.close()
+    assert problems == []

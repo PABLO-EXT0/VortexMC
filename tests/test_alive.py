@@ -150,7 +150,7 @@ console.log(JSON.stringify([f({{}}), f({{ lite: true }}), f({{ reduced_motion: t
 
 
 def test_pointer_effects_are_on_by_default_and_validated(tmp_path):
-    assert DEFAULTS["ui"]["pointer_effects"] is True
+    assert DEFAULTS["ui"]["pointer_effects"] is True and DEFAULTS["ui"]["follow_system_motion"] is True
     ui = _load(tmp_path, {"version": 7, "ui": {"pointer_effects": "no"}}).get()["ui"]
     assert ui["pointer_effects"] is True
     (tmp_path / "config.json").unlink()

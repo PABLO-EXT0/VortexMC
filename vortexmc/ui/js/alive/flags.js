@@ -10,5 +10,5 @@ export function aliveFlags(ui = {}, env = {}) {
 }
 
 // The settings that change the flags.
-export const ALIVE_KEYS = ['lite', 'reduced_motion', 'pointer_effects'];
+export const ALIVE_KEYS = ['lite', 'reduced_motion', 'pointer_effects', 'follow_system_motion'];
 export const aliveKey = (ui) => ALIVE_KEYS.map((k) => String(ui?.[k])).join('|');

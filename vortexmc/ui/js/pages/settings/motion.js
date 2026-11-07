@@ -5,6 +5,7 @@ import { h } from '../../components/dom.js';
 import { banner, button } from '../../components/ui.js';
 import { field, slider, toggle } from '../../components/controls.js';
 import { commit, currentUi, preview } from '../../theme.js';
+import { osReducedMotion } from '../../hero/prefs.js';
 import { playSound } from '../../sound.js';
 import { t } from '../../i18n.js';
 
@@ -12,11 +13,18 @@ export function renderMotion(host, redraw) {
   const ui = currentUi();
   const lite = ui.lite;
   const sw = (key, label, hint) => field(label, toggle({ name: key, label, checked: ui[key], disabled: lite, onChange: (v) => { commit({ [key]: v }); redraw(); } }), hint);
-  const notes = lite ? [banner({ kind: 'info', body: t('alive.lite_note') })] : [];
+  const os = osReducedMotion();
+  const follow = ui.follow_system_motion !== false;
+  const notes = lite ? [banner({ kind: 'info', body: t('alive.lite_note') })]
+    : ui.reduced_motion ? [banner({ kind: 'info', body: t('alive.app_reduced_note') })]
+      : os && follow ? [banner({ kind: 'info', title: t('alive.system_reduced_title'), body: t('alive.system_reduced_note') })] : [];   // pointer effects only
+  const stillByMotion = ui.reduced_motion || (os && follow);
   host.replaceChildren(...notes,
+    field(t('alive.follow_system_motion'), toggle({ name: 'follow_system_motion', label: t('alive.follow_system_motion'), checked: follow, disabled: lite,
+      onChange: (v) => { commit({ follow_system_motion: v }); redraw(); } }), os ? t('alive.follow_system_on_hint') : t('alive.follow_system_off_hint')),
     field(t('alive.pointer_effects'), toggle({ name: 'pointer_effects', label: t('alive.pointer_effects'), checked: ui.pointer_effects !== false,
-      disabled: lite || ui.reduced_motion, onChange: (v) => { commit({ pointer_effects: v }); redraw(); } }),
-      ui.reduced_motion ? t('alive.pointer_effects_reduced') : t('alive.pointer_effects_hint')),
+      disabled: lite || stillByMotion, onChange: (v) => { commit({ pointer_effects: v }); redraw(); } }),
+      stillByMotion ? t('alive.pointer_effects_reduced') : t('alive.pointer_effects_hint')),
     sw('sound', t('settings_hero.interface_sounds'), t('alive.sounds_hint')),
     field(t('settings_hero.volume'), slider({ name: 'sound_volume', label: t('settings_hero.sound_volume'), min: 0, max: 100, value: ui.sound_volume, unit: '%', disabled: lite || !ui.sound,
       onInput: (sound_volume) => preview({ sound_volume }), onCommit: (sound_volume) => commit({ sound_volume }) })),

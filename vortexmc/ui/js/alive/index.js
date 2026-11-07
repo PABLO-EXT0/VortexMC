@@ -3,13 +3,14 @@
 import { store } from '../store.js';
 import { currentUi } from '../theme.js';
 import { aliveFlags, aliveKey } from './flags.js';
+import { systemReducedMotion } from '../hero/prefs.js';
 
 const root = document.documentElement;
 const media = (q) => (typeof matchMedia === 'function' ? matchMedia(q) : null);
 let started = false;
 
 const env = () => ({
-  osReducedMotion: Boolean(media('(prefers-reduced-motion: reduce)')?.matches),
+  osReducedMotion: systemReducedMotion(currentUi()),
   finePointer: media('(any-pointer: fine)')?.matches !== false,
 });
 

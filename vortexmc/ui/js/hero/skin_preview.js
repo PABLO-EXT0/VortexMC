@@ -4,10 +4,10 @@ import { h } from '../components/dom.js';
 import { skinViewer } from '../components/skinviewer.js';
 import { borrowModel } from './model_pool.js';
 import { lookTarget } from './look.js';
-import { osReducedMotion } from './prefs.js';
 import { t } from '../i18n.js';
 
-export function skinPreview({ reduced = osReducedMotion() || document.documentElement.dataset.motion === 'reduced' } = {}) {
+// Like Home: only VortexMC's own Reduce motion keeps it still, not the system's wish.
+export function skinPreview({ reduced = document.documentElement.dataset.motion === 'reduced' } = {}) {
   const box = h('div', { class: 'skin-preview', role: 'img', tabindex: '0', 'aria-label': t('hero_skin_preview.player_model_drag_or_use_the') });
   if (reduced) {
     const css = skinViewer();

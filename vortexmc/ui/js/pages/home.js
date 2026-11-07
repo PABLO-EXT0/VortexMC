@@ -12,7 +12,7 @@ import { horizonCard } from './home/horizon.js';
 import { changelogCard, statsCard } from './home/info.js';
 import { accountCard, communityCard, instancesSection } from './home/side.js';
 import { updateBanner } from './home/update.js';
-import { heroPrefs, osReducedMotion } from '../hero/prefs.js';
+import { heroPrefs } from '../hero/prefs.js';
 import { composeHome } from './home/compose.js';
 import { layoutOf } from '../layouts.js';
 import { t } from '../i18n.js';
@@ -23,7 +23,9 @@ export default async function mount(host) {
   const { instances, broken } = await api.list_instances();
   loadSummaries(instances);
   const ui = currentUi();
-  const prefs = heroPrefs(ui, { osReducedMotion: osReducedMotion() });
+  // The player model ignores the system's reduce-motion wish (as Crit Launcher's did): only VortexMC's own Reduce motion
+  // and Lite stop it. Pointer effects still follow the system (js/alive, Settings > Motion and effects).
+  const prefs = heroPrefs(ui, {});
   const status = statusCard(instances);
   const last = instances.find((i) => i.last_played) ?? instances[0];
   let scene = null;

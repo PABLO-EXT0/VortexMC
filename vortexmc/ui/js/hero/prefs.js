@@ -21,3 +21,8 @@ export function heroPrefs(ui, env = {}) {
 }
 
 export const osReducedMotion = () => typeof matchMedia === 'function' && matchMedia('(prefers-reduced-motion: reduce)').matches;
+
+// The system's "less motion" wish, unless the player told VortexMC not to follow it (Settings > Motion and effects).
+// Windows passes its Animation effects switch on as this. Only the pointer effects follow it; the player model does not
+// (pages/home.js). VortexMC's own Reduce motion always wins.
+export const systemReducedMotion = (ui) => osReducedMotion() && ui?.follow_system_motion !== false;
