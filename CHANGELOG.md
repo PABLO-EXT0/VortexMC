@@ -3,6 +3,15 @@
 All notable changes are listed here. Versions follow [Semantic Versioning](https://semver.org). The version lives only in `vortexmc/__init__.py`.
 
 ## [Unreleased]
+## [1.0.3] - 2026-11-07
+
+### Added
+- Copy or move worlds to and from Horizon instances, with a Worlds tab on Horizon.
+
+### Changed
+- Smaller Linux download: only the GTK web view is bundled.
+- The Updates card no longer runs two sentences together.
+- Releases are now published automatically, with the update feed included.
 
 ## [1.0.1] - 2026-11-06
 
