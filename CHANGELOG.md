@@ -4,11 +4,20 @@ All notable changes are listed here. Versions follow [Semantic Versioning](https
 
 ## [Unreleased]
 
+
+## [1.0.6] - 2026-11-08
+
 ### Added
 - Ely.by accounts: sign in with username or email, password and two-factor code; tokens stay in the system keychain, the password is never kept.
 - Online play for Ely.by accounts through authlib-injector 1.2.8 (downloaded on first use, SHA-256 pinned).
 - Ely.by skins are read from Ely.by, shown on Home, Accounts and the skin page, and changed on ely.by.
-- Horizon shows the skin of offline and Ely.by accounts (`HORIZON_OFFLINE_SKIN`, `HORIZON_OFFLINE_SKIN_MODEL`).
+- Horizon shows the skin of offline and Ely.by accounts.
+
+### Changed
+- Better and smarter import from file.
+- Health checks now support detecting low memory if it is the bottleneck for lag.
+- UI fixes and smoother instances menu.
+- Horizon profiles for when rebuilding with mods.
 
 ## [1.0.5] - 2026-11-07
 
