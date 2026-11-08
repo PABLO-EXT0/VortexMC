@@ -16,7 +16,7 @@ from ..core.security import host_in
 ALLOWED_HOSTS = ("mojang.com", "minecraft.net", "minecraftservices.com", "modrinth.com", "forgecdn.net", "curseforge.com",
                  "adoptium.net", "github.com", "githubusercontent.com", "fabricmc.net", "quiltmc.org", "minecraftforge.net",
                  "neoforged.net", "maven.org", "maven.apache.org", "gitlab.com", "playhorizon.dev",
-                 "horizon-rust.github.io", "static.rust-lang.org")
+                 "horizon-rust.github.io", "static.rust-lang.org", "ely.by")   # ely.by: its skin system (the host its own metadata lists)
 MAX_REDIRECTS = 5
 
 # Set only by the test suite (tests/conftest.py), which serves fixtures from a local fake server. Code, not config:
@@ -25,6 +25,8 @@ ALLOW_LOOPBACK_FOR_TESTS = False
 # Everything that carries a Microsoft, Xbox or Minecraft token. Exact names: no other host under these domains, and
 # not ALLOWED_HOSTS, which is for files anyone may fetch.
 AUTH_HOSTS = ("login.microsoftonline.com", "login.live.com", "user.auth.xboxlive.com", "xsts.auth.xboxlive.com", "api.minecraftservices.com")
+# Ely.by sign-in carries a password once and a token after. Exact name, and never a Microsoft host.
+ELY_AUTH_HOSTS = ("authserver.ely.by",)
 SIGN_IN_PAGE_HOSTS = ("microsoft.com", "microsoftonline.com", "live.com")   # pages the player is sent to, tokens never go here
 
 
@@ -60,6 +62,16 @@ def auth_url(url: str) -> str:
         return url
     if parts is None or parts.scheme != "https" or parts.hostname not in AUTH_HOSTS or parts.port not in (None, 443) or parts.username:
         raise NetworkError("Sign-in tried to reach a site that is not Microsoft, Xbox Live or Minecraft")
+    return url
+
+
+def ely_auth_url(url: str) -> str:
+    """The address an Ely.by sign-in request may go to. Raises before a password or token leaves the machine."""
+    parts = urlsplit(url) if isinstance(url, str) else None
+    if parts is not None and _loopback(url):
+        return url
+    if parts is None or parts.scheme != "https" or parts.hostname not in ELY_AUTH_HOSTS or parts.port not in (None, 443) or parts.username:
+        raise NetworkError("Sign-in tried to reach a site that is not Ely.by")
     return url
 
 

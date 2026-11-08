@@ -6,13 +6,14 @@ import { icon } from './icons.js';
 import { menuButton } from './menu.js';
 import { playerHead } from './skinhead.js';
 import { toast } from './toast.js';
+import { accountTypeName } from './accounttype.js';
 import { t } from '../i18n.js';
 
 const pick = (id) => api.set_active_account(id).then((accounts) => store.set({ accounts })).catch((e) => toast.error(e.message));
 
 function items() {
   const data = store.get().accounts;
-  return [...data.accounts.map((a) => ({ label: a.name, meta: a.type === 'microsoft' ? t('accountmenu.microsoft') : t('common.offline'), radio: true,
+  return [...data.accounts.map((a) => ({ label: a.name, meta: accountTypeName(a), radio: true,
     checked: a.id === data.active, lead: playerHead(a, 22), onSelect: () => pick(a.id) })),
   ...(data.accounts.length ? [{ separator: true }] : []),
   { label: t('accountmenu.manage_accounts'), icon: 'settings', onSelect: () => { location.hash = '#/accounts'; } }];

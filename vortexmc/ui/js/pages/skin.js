@@ -12,6 +12,7 @@ import { toast } from '../components/toast.js';
 import { button } from '../components/ui.js';
 import { field, segmented } from '../components/controls.js';
 import { icon } from '../components/icons.js';
+import { openPage } from '../components/external.js';
 import { t } from '../i18n.js';
 
 const readBase64 = (file) => new Promise((resolve, reject) => {
@@ -44,6 +45,7 @@ export default async function mount(host, { query }) {
   }
   document.getElementById('page-title').textContent = t('skin.name_s_skin', { name: profile.name });
   const local = Boolean(profile.local);
+  const managed = profile.managed === 'elyby';
   const viewer = skinPreview();
   const accent = () => getComputedStyle(document.documentElement).getPropertyValue('--accent').trim();
   const side = h('div', { class: 'stack' });
@@ -62,7 +64,7 @@ export default async function mount(host, { query }) {
       picked = null;
       forgetSkin(id);
       await redraw();
-      toast.success(local ? t('skin.saved_home_and_accounts_now_show') : t('skin.saved_it_can_take_a_minute'));
+      toast.success(managed ? t('skin.ely_refreshed') : local ? t('skin.saved_home_and_accounts_now_show') : t('skin.saved_it_can_take_a_minute'));
     } catch (e) { toast.error(e.message); }
     if (button) button.disabled = false;
   };
@@ -98,7 +100,11 @@ export default async function mount(host, { query }) {
     const capeTile = (c) => h('button', { class: 'cape-tile', type: 'button', 'aria-pressed': String(c.active), disabled: profile.stale || null, onclick: () => { if (!c.active) act(() => api.set_cape(id, c.id ?? undefined)); } },
       c.id ? capeThumb(c.image) : h('span', { class: 'cape-none', 'aria-hidden': 'true' }, icon('x', 16)), h('span', {}, c.alias));
     const where = local ? h('p', { class: 'dim' }, t('skin.local_note', { state: profile.skin ? t('skin.custom_skin') : t('skin.now_showing_the_default_skin') })) : null;
-    const cards = [
+    const elyCard = h('section', { class: 'card stack' }, h('h2', { class: 'section-title' }, t('common.skin')),
+      h('p', { class: 'dim' }, t('skin.ely_managed')),
+      h('div', { class: 'row' }, button({ label: t('skin.ely_open'), variant: 'primary', icon: 'external-link', onclick: () => openPage(profile.manage_url) }),
+        button({ label: t('skin.ely_refresh'), variant: 'ghost', onclick: (e) => act(() => api.get_skin_profile(id), e.currentTarget) })));
+    const cards = managed ? [profile.stale ? noticeCard({ title: t('skin.showing_the_saved_skin'), body: profile.reason ?? t('skin.the_minecraft_services_could_not_be') }) : null, elyCard].filter(Boolean) : [
       profile.stale ? noticeCard({ title: t('skin.showing_the_saved_skin'), body: profile.reason ?? t('skin.the_minecraft_services_could_not_be') }) : null,
       h('section', { class: 'card stack' }, h('h2', { class: 'section-title' }, t('common.skin')),
         field(t('skin.arms'), segmented({ name: 'arms', label: t('skin.arms'), value: variant, onChange: setVariant, options: [['classic', t('skin.classic')], ['slim', t('skin.slim')]] })),

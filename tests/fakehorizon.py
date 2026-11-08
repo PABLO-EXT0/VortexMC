@@ -26,6 +26,7 @@ argv = sys.argv[1:]
 log = Path(__file__).parent / (kind + ".argv")
 with log.open("a") as f:
     f.write(json.dumps(argv) + "\n")
+(Path(__file__).parent / (kind + ".env")).write_text(json.dumps({k: v for k, v in os.environ.items() if k.startswith("HORIZON_OFFLINE")}))
 if argv == ["--launch-api"]:
     print(json.dumps(reply)); sys.exit(0)
 def opt(name):

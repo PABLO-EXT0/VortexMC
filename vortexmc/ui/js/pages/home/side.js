@@ -6,6 +6,7 @@ import { h } from '../../components/dom.js';
 import { icon } from '../../components/icons.js';
 import { avatar } from '../../components/avatar.js';
 import { badge } from '../../components/ui.js';
+import { accountTypeName as typeName } from '../../components/accounttype.js';
 import { menuButton } from '../../components/menu.js';
 import { instanceLabel, gameState, playButton } from '../../components/play.js';
 import { openPage } from '../../components/external.js';
@@ -25,7 +26,6 @@ export function chipState({ state, updating, worst }) {
   return ['ready', '', t('play.ready')];
 }
 
-const typeName = (a) => (a.type === 'microsoft' ? t('accountmenu.microsoft') : t('common.offline'));
 
 export function accountCard() {
   const box = h('section', { class: 'card home-account', 'aria-label': t('accountmenu.account') });

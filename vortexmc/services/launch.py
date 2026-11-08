@@ -63,6 +63,7 @@ class LaunchPlan:
     jvm_args: str = ""
     libraries_dir: Path | None = None
     quick: dict | None = None      # {"singleplayer": folder} or {"multiplayer": "host:port"}, already resolved
+    agents: tuple[str, ...] = ()   # JVM agent options (Ely.by's authlib-injector), added as they are: never filled in
 
 
 def fill(arg: str, values: dict[str, str]) -> str:
@@ -120,7 +121,7 @@ def build_command(plan: LaunchPlan, os_info: OsInfo) -> list[str]:
         jvm = [fill(plan.log_arg, {"path": str(plan.log_config)}), *jvm]
     # The explicit -Xmx wins over the heap-percentage defaults some versions ship.
     user = custom if custom is not None else defaults
-    return [plan.java, *user, f"-Xmx{plan.memory_mb}M", *[fill(a, values) for a in jvm],
+    return [plan.java, *user, f"-Xmx{plan.memory_mb}M", *plan.agents, *[fill(a, values) for a in jvm],
             str(meta["mainClass"]), *[fill(a, values) for a in game]]
 
 
@@ -145,6 +146,8 @@ class Launcher:
         self.crashes = None                                      # crash history, set by GameServices
         self.safe = None                                         # SafeMode, set by GameServices
         self.audit = None                                        # local audit log, set by GameServices
+        self.injector = None                                     # AuthlibInjector, for Ely.by accounts, set by GameServices
+        self.look = None                                         # account -> {"skin", "model"} for Horizon's offline skins, set by GameServices
 
     def state(self, instance_id: str) -> str:
         session = self._sessions.get(instance_id)
@@ -167,7 +170,7 @@ class Launcher:
             raise NoAccount("Add a player profile on the Accounts page first")
         if instance.get("type") == "horizon":
             self.sessions.require_owner()
-        elif account.get("needs_login") and owner_gate_enabled():
+        elif account.get("needs_login") and account["type"] == "microsoft" and owner_gate_enabled():
             from .msa import SignInExpired  # only reachable with a Microsoft account, i.e. with login switched on
             raise SignInExpired(f"The sign-in for {account['name']} has expired. Sign in again on the Accounts page.")
         health = None
@@ -244,8 +247,13 @@ class Launcher:
         identity = self.sessions.game_auth(account)
         if identity["online"]:
             session.secrets.append(identity["token"])
-        elif account["type"] == "microsoft":
+        elif account["type"] in ("microsoft", "elyby"):
             session.note("Could not renew the sign-in, starting without it: online-mode servers will refuse this player", "WARN")
+        agents = ()
+        if identity.get("injector") and identity["online"]:
+            task.update(1.0, "Preparing Ely.by sign-in support", "command")
+            agents = (self.injector.agent_arg(self.injector.ensure(task, (1.0, 1.0))),)
+            session.note("Signed in with Ely.by: skins and servers use your Ely.by account")
         plan = LaunchPlan(
             meta=meta, java=java, account=identity, game_dir=game_dir,
             natives_dir=self.mojang.natives_dir(version), classpath=libs.classpath,
@@ -253,7 +261,7 @@ class Launcher:
             log_arg=log_arg, log_config=log_item.dest if log_item else None,
             memory_mb=instance.get("memory_mb", 4096), width=instance.get("width", 0),
             height=instance.get("height", 0), jvm_args=instance.get("jvm_args", ""),
-            libraries_dir=self.mojang.libraries_dir, quick=quick)
+            libraries_dir=self.mojang.libraries_dir, quick=quick, agents=agents)
         command = build_command(plan, self.mojang.os)
         session.note(f"Starting as {account['name']} with {java}")
         log.info("Launching %s: %s", instance["id"], redact(command))
@@ -273,7 +281,10 @@ class Launcher:
             session.note(gate.offline, "WARN")
         if secret:
             session.secrets.append(secret["access_token"])
-        plan = self.horizon.plan(instance, account, game_dir, secret)
+        look = self.look(account, refresh=True) if self.look else {}   # only offline and Ely.by names have one; a session brings its own
+        plan = self.horizon.plan(instance, account, game_dir, secret, look)
+        if look:
+            session.note("Offline skin handed to Horizon (builds that predate offline skins ignore it)")
         task.check_cancelled()
         online = plan.stdin is not None
         session.note(f"Starting {plan.build['title']} as {account['name']}"
@@ -281,7 +292,7 @@ class Launcher:
         log.info("Launching %s: %s", instance["id"], " ".join(plan.command))
         session.exit_hint = exit_hint
         task.update(1.0, "Starting", "start")
-        session.attach(plan.command, plan.cwd, plan.stdin)
+        session.attach(plan.command, plan.cwd, plan.stdin, plan.env)
 
     def java_for(self, instance: dict, meta: dict, task: Task, span: tuple[float, float], note=None) -> str:
         major = int((meta.get("javaVersion") or {}).get("majorVersion") or 8)

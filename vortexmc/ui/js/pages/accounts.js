@@ -3,31 +3,28 @@ import { api } from '../api.js';
 import { store } from '../store.js';
 import { h } from '../components/dom.js';
 import { avatar } from '../components/avatar.js';
-import { signIn } from '../components/login.js';
 import { toast } from '../components/toast.js';
 import { badge, banner, button } from '../components/ui.js';
 import { emptyState } from '../components/states.js';
 import { textInput } from '../components/controls.js';
-import { accountBadges, accountRow, removeAccount, signOutAccount } from './accounts/rows.js';
+import { accountBadges, accountRow, canSignInAgain, canSignOut, removeAccount, signInAgain, signOutAccount } from './accounts/rows.js';
 import { microsoftPanel } from './accounts/microsoft.js';
+import { elybyPanel } from './accounts/elyby.js';
 import { t } from '../i18n.js';
 
 const fail = (e) => toast.error(e.message);
 const apply = (accounts) => store.set({ accounts });
 
 function plate(a) {
-  const microsoftOn = store.get().info.features.microsoft_login;
-  const ms = a.type === 'microsoft';
-  const expired = a.needs_login && microsoftOn;
   return h('section', { class: 'acct-plate', 'aria-label': t('accounts.playing_as') },
     h('div', { class: 'acct-face' }, avatar(a, { size: 96, status: a.needs_login ? 'error' : null })),
     h('div', { class: 'acct-who' },
       h('h2', { class: 'acct-name t-heading' }, a.name),
       h('div', { class: 'acct-marks' }, accountBadges(a))),
     h('div', { class: 'acct-acts' },
-      expired ? button({ label: t('accounts.sign_in_again'), variant: 'primary', onclick: () => signIn(a) }) : null,
+      canSignInAgain(a) ? button({ label: t('accounts.sign_in_again'), variant: 'primary', onclick: () => signInAgain(a) }) : null,
       button({ label: t('common.skin'), icon: 'palette', href: `#/skin?id=${encodeURIComponent(a.id)}` }),
-      ms && microsoftOn && !a.needs_login ? button({ label: t('accounts.sign_out'), variant: 'ghost', onclick: () => signOutAccount(a) }) : null,
+      canSignOut(a) ? button({ label: t('accounts.sign_out'), variant: 'ghost', onclick: () => signOutAccount(a) }) : null,
       button({ label: t('common.remove'), variant: 'ghost', 'aria-label': t('common.remove_name_2', { name: a.name }), onclick: () => removeAccount(a) })));
 }
 
@@ -62,7 +59,7 @@ export default async function mount(host) {
     head.replaceChildren(...[active ? plate(active) : emptyState({ iconName: 'user', title: t('accounts.no_player_yet'), body: t('accounts.no_player_body') }), notes(active)].filter(Boolean));
     others.replaceChildren(...(rest.length ? [h('h3', { class: 'section-title' }, t('accounts.other_players')), badge(String(rest.length), '', { count: true }), h('div', { class: 'list acct-list' }, rest.map((a) => accountRow(a)))] : []));
     others.hidden = !rest.length;
-    aside.replaceChildren(microsoftPanel(data), form);
+    aside.replaceChildren(microsoftPanel(data), elybyPanel(data), form);
   };
   const stops = [store.select((s) => s.accounts, draw), store.select((s) => s.info, draw)];
   const page = h('div', { class: 'acct-page' }, head, h('div', { class: 'acct-split' }, others, aside));

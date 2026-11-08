@@ -57,6 +57,13 @@ Two switches in `core.config`. `microsoft_login_enabled`: default on; `VORTEX_MS
 - **Game.** Horizon gets its session on stdin, never argv or disk. Java Edition takes `--accessToken` on its command line because the game requires it, so other processes of the same user can read it; the launcher and console mask it.
 - **Owner gate (when on).** Each launch asks the services again, selected account first. The last answer lives with the tokens, so `accounts.json` cannot say yes. No network or an unrenewable sign-in: the last answer stands and the game starts offline. A fresh "does not own" blocks at once. Signing out removes the answer. It is a launcher rule, not a defense: a player can write keychain items by hand.
 
+## Ely.by sign-in
+- **Password.** Sent once to `authserver.ely.by` over HTTPS (`download_hosts.ely_auth_url` allows that host only; redirects not followed), with the two-factor code appended as `password:code`. It is never stored, logged or returned to the page; the dialog clears the field after each try.
+- **Tokens.** Access and client tokens live in the keychain-only `TokenVault` (shared with Microsoft, built on first use). `accounts.json` holds public fields. Registered with the redactor; the console masks them. A sign-in that is no longer accepted marks the row "sign in again"; a network error does not.
+- **Game.** The game gets the access token with `--accessToken` like Microsoft (other processes of the same user can read it). `-javaagent:authlib-injector.jar=ely.by` is added after `-Xmx`. The jar (v1.2.8, AGPL, `github.com` release) is downloaded with a pinned size and SHA-256 and checked again before each launch; a mismatch stops the launch. An unusable sign-in plays offline under the same name.
+- **Skins.** `skinsystem.ely.by` is read for the skin; the PNG is checked like any untrusted image (PNG, 64x64 or 64x32, size cap). Changing a skin is refused here and done on ely.by.
+- **Horizon.** It has no Ely.by sign-in, so an Ely.by account plays offline under its name; the skin copy is passed with `HORIZON_OFFLINE_SKIN*` environment variables, not argv.
+
 ## Provenance and integrity
 Each installed file is `verified` (hash equals the one checked at install), `modified` (hash/size differs or file missing: drift), `unverified` (site published no hash) or `manual` (not from Modrinth/CurseForge; shown with a warning). "Verify files" re-hashes game files (via the repair hashes) and mods, changes nothing, and offers Repair.
 

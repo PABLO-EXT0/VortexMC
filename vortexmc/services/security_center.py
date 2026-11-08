@@ -23,6 +23,7 @@ from .health_cache import TABLES as HEALTH_TABLES
 log = logging.getLogger(__name__)
 
 TMP_MAX_AGE = 3600
+SIGN_IN_TYPES = ("microsoft", "elyby")   # the accounts whose sign-in lives in the keychain
 
 
 def _item(key: str, label: str, state: str, detail: str) -> dict:
@@ -70,9 +71,10 @@ class SecurityCenter:
                 "stats": self.stats()}
 
     def _keys(self) -> dict:
-        if not microsoft_login_enabled():
-            return _item("keys", "Sign-in tokens", "off", "Microsoft sign-in is switched off, so no sign-in tokens are stored. Offline profiles hold no secrets.")
-        kind = getattr(getattr(self.sessions, "vault", None), "kind", "memory")
+        vault = getattr(self.sessions, "vault", None)
+        if not microsoft_login_enabled() and vault is None:
+            return _item("keys", "Sign-in tokens", "off", "Microsoft sign-in is switched off and no Ely.by account is signed in, so no sign-in tokens are stored. Offline profiles hold no secrets.")
+        kind = getattr(vault, "kind", "memory")
         return _item("keys", "Sign-in tokens", "ok" if kind == "keychain" else "warn",
                      "Tokens are kept in your system keychain, and nowhere else." if kind == "keychain"
                      else "No system keychain is usable, so sign-ins are kept in memory and end when the launcher closes.")
@@ -149,7 +151,7 @@ class SecurityCenter:
             return 1 if (self.ctx.paths.root / "tokens.json").is_file() else 0
         try:
             accounts = self.sessions.accounts.list().get("accounts", [])
-            return sum(1 for a in accounts if a.get("type") == "microsoft" and vault.get(a["id"]))
+            return sum(1 for a in accounts if a.get("type") in SIGN_IN_TYPES and vault.get(a["id"]))
         except Exception:   # a locked keychain must not break the page
             return 0
 
@@ -158,7 +160,7 @@ class SecurityCenter:
         vault, n = getattr(self.sessions, "vault", None), 0
         if vault is not None:
             for a in self.sessions.accounts.list().get("accounts", []):
-                if a.get("type") == "microsoft":
+                if a.get("type") in SIGN_IN_TYPES:
                     held = vault.get(a["id"])
                     self.sessions.sign_out(a["id"])
                     n += 1 if held else 0

@@ -3,7 +3,7 @@
 Minecraft itself shows skins only for Microsoft accounts, so these appear in VortexMC (Home, Accounts, the skin page).
 Files are checked like any untrusted image: PNG signature, IHDR 64x64 or 64x32, size cap. Stored by account id
 under `skins_local/`, with the path built through core.security.safe_join. Microsoft accounts keep using `skins.py`
-(behind the sign-in flag); `SkinRouter` sends each call to the right one by account type.
+(behind the sign-in flag) and Ely.by accounts `ely_skins.py`; `SkinRouter` sends each call to the right one by account type.
 """
 from __future__ import annotations
 
@@ -77,6 +77,11 @@ class LocalSkins:
             log.warning("Ignoring a custom skin that is no longer a valid skin file")
             return None
 
+    def path_for(self, account_id: str) -> tuple[Path, str] | None:
+        """(file, arms) of the custom skin, for a game that draws it itself. None when there is no valid one."""
+        account = self._offline(account_id)
+        return (self._file(account_id), account.get("variant", "classic")) if self._read(account_id) else None
+
     def head(self, account_id: str) -> dict | None:
         account = self._offline(account_id)
         data = self._read(account_id)
@@ -127,14 +132,15 @@ class LocalSkins:
 
 
 class SkinRouter:
-    """Offline profiles -> LocalSkins, Microsoft profiles -> the Microsoft skins service (or its 'not yet' stand-in)."""
+    """Offline profiles -> LocalSkins, Ely.by profiles -> ElySkins, Microsoft profiles -> the Microsoft skins service
+    (or its 'not yet' stand-in)."""
 
-    def __init__(self, accounts, local: LocalSkins, remote):
-        self.accounts, self.local, self.remote = accounts, local, remote
+    def __init__(self, accounts, local: LocalSkins, remote, ely=None):
+        self.accounts, self.local, self.remote, self.ely = accounts, local, remote, ely
 
     def _for(self, account_id: str):
         kind = self.accounts.get(account_id).get("type")   # NotFoundError for a removed profile
-        return self.local if kind == "offline" else self.remote
+        return self.local if kind == "offline" else self.ely if kind == "elyby" and self.ely else self.remote
 
     def head(self, account_id):
         return self._for(account_id).head(account_id)
@@ -156,3 +162,25 @@ class SkinRouter:
 
     def forget(self, account_id):
         self.local.forget(account_id)
+        if self.ely:
+            self.ely.forget(account_id)
+
+    def look(self, account: dict, refresh: bool = False) -> dict:
+        """What a game that draws offline skins itself needs for this account: {"skin": path, "model": "classic"|"slim"},
+        or {} when it has none (Microsoft accounts play with their own session). `refresh` asks Ely.by again first when its copy is old."""
+        kind = account.get("type")
+        try:
+            if kind == "elyby" and self.ely:
+                if refresh and self.ely.is_stale(account["id"]):
+                    try:
+                        self.ely.refresh(account["id"])
+                    except Exception as e:   # outage or an odd image: the copy already here is used
+                        log.info("Ely.by skin refresh: %s", type(e).__name__)
+                found = self.ely.path_for(account["id"])
+            elif kind == "offline":
+                found = self.local.path_for(account["id"])
+            else:
+                found = None
+        except (ValidationError, OSError):
+            found = None
+        return {"skin": str(found[0]), "model": found[1]} if found else {}

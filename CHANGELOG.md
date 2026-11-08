@@ -4,6 +4,12 @@ All notable changes are listed here. Versions follow [Semantic Versioning](https
 
 ## [Unreleased]
 
+### Added
+- Ely.by accounts: sign in with username or email, password and two-factor code; tokens stay in the system keychain, the password is never kept.
+- Online play for Ely.by accounts through authlib-injector 1.2.8 (downloaded on first use, SHA-256 pinned).
+- Ely.by skins are read from Ely.by, shown on Home, Accounts and the skin page, and changed on ely.by.
+- Horizon shows the skin of offline and Ely.by accounts (`HORIZON_OFFLINE_SKIN`, `HORIZON_OFFLINE_SKIN_MODEL`).
+
 ## [1.0.5] - 2026-11-07
 
 ### Added 

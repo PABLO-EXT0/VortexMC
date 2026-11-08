@@ -1,4 +1,4 @@
-"""Bridge methods for accounts, Microsoft sign-in and skins. Mixed into Api."""
+"""Bridge methods for accounts, Microsoft and Ely.by sign-in and skins. Mixed into Api."""
 from __future__ import annotations
 
 from .api_util import bridge, require_str
@@ -40,6 +40,15 @@ class AccountsApi:
     @bridge
     def start_microsoft_login(self, account_id=None):
         return self._game.sessions.start_login(None if account_id is None else _id(account_id))
+
+    @bridge
+    def sign_in_elyby(self, username, password, code=None, account_id=None):
+        """Signs in to Ely.by with a username or email and the password (and the authenticator code when it asks).
+        The password is used for this one call and not kept. account_id: the account a 'Sign in again' is for."""
+        self._game.sessions.ely.sign_in(
+            require_str(username, "username", max_len=254), require_str(password, "password", max_len=1024),
+            code if isinstance(code, str) else None, None if account_id is None else _id(account_id))
+        return self._game.sessions.publish()
 
     @bridge
     def open_microsoft_login(self):

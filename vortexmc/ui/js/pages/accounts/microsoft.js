@@ -6,7 +6,7 @@ import { signIn } from '../../components/login.js';
 import { button } from '../../components/ui.js';
 import { t } from '../../i18n.js';
 
-const storageNote = (data) => (data.token_unsaved === 'full' ? t('accounts.tokens_full') : data.token_unsaved ? t('accounts.tokens_unsaved')
+export const storageNote = (data) => (data.token_unsaved === 'full' ? t('accounts.tokens_full') : data.token_unsaved ? t('accounts.tokens_unsaved')
   : data.token_store === 'memory' ? t('accounts.tokens_in_memory') : '');
 
 export function microsoftPanel(data) {

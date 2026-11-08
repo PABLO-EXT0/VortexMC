@@ -10,6 +10,7 @@ VortexMC's own license is in `../LICENSE`. A build also contains:
 | Atkinson Hyperlegible Next (font) | `vortexmc/ui/assets/fonts/` | SIL OFL 1.1 | `atkinson-hyperlegible-next-OFL.txt` |
 | Lucide (icons) | `vortexmc/ui/assets/icons.svg` | ISC | `lucide.txt` |
 | Horizon (pins and formats) | `vortexmc/services/horizon_toolchain.py`, `horizon_bundle.py` | MIT | `horizon-MIT.txt` |
+| authlib-injector 1.2.8 (Ely.by in-game sign-in) | `vortexmc/services/authlib_injector.py`; downloaded on first use, not bundled | AGPL-3.0 | upstream: github.com/yushijinhun/authlib-injector |
 | Python packages | the app folder | see the index | `python/INDEX.md` |
 
 `proxy_tools` is MIT by its package metadata and ships no license file. Linux builds that bundle PyGObject add it under the LGPL 2.1; the AppImage must then keep it replaceable, which a plain folder of libraries does. macOS adds the pyobjc packages (MIT).

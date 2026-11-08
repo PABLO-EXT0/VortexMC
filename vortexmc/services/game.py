@@ -9,7 +9,12 @@ from ..core.aioloop import BackgroundLoop
 from ..core.audit import AuditLog
 from ..core.config import microsoft_login_enabled
 from ..core.context import AppContext
+from .account_sessions import AccountSessions
 from .accounts import Accounts
+from .authlib_injector import AuthlibInjector
+from .ely_sessions import ElySessions
+from .ely_skins import ElySkins
+from .elyby import ElyAuth
 from .content import Content
 from .home_servers import HomeServers
 from .local_skins import LocalSkins, SkinRouter
@@ -94,8 +99,13 @@ class GameServices:
             self.sessions, self.skins = _microsoft(ctx, self.accounts, self.audit)
         else:  # no Microsoft module is even imported
             self.sessions, self.skins = OfflineSessions(self.accounts, ctx.bus), OfflineSkins()
+        # Ely.by accounts: their own sign-in, kept beside Microsoft's. Its vault is Microsoft's when there is one.
+        base_sessions, self._ely_vault = self.sessions, None
+        publish = lambda: self.sessions.publish()
+        ely_skins = ElySkins(ctx.paths.root / "skins_ely", self.accounts, publish)
+        self.sessions = AccountSessions(base_sessions, ElySessions(self.accounts, ElyAuth(), self._vault, publish, self.audit, ely_skins), ctx.bus)
         # Offline profiles can show a custom skin in VortexMC; Microsoft ones keep their own service.
-        self.skins = SkinRouter(self.accounts, LocalSkins(ctx.paths.root / "skins_local", self.accounts, lambda: self.sessions.publish()), self.skins)
+        self.skins = SkinRouter(self.accounts, LocalSkins(ctx.paths.root / "skins_local", self.accounts, publish), self.skins, ely_skins)
         self.horizon = Horizon(ctx.paths, self.downloader, self.mojang, self.java)
         self.horizon_server = HorizonServer(self.horizon.root / "server", self.horizon)
         self.launcher = Launcher(ctx.bus, ctx.tasks, self.instances, self.accounts, self.mojang, self.java, self.horizon,
@@ -136,6 +146,7 @@ class GameServices:
         self.mods.provenance = self.provenance
         self.verifier = Verifier(self.instances, self.repair, self.provenance, self.audit)
         self.launcher.gate, self.launcher.crashes = self.health.gate, self.crashes
+        self.launcher.injector, self.launcher.look = AuthlibInjector(ctx.paths.root / "authlib", self.downloader), self.skins.look
         self.safe_mode = SafeMode(self.instances, self.audit)
         self.pack_formats = PackFormats(self.mojang.client_jar)
         self.pack_scan = PackScan(self.instances, self.content.store, self.pack_formats)
@@ -165,6 +176,16 @@ class GameServices:
         self.content.applier.audit = self.modpacks.applier.audit = self.modpacks.audit = self.audit
         self.exporter = Exporter(ctx.paths, self.instances, self.content.store, self.content.clients["modrinth"], self.launcher.is_active)
 
+
+    def _vault(self):
+        """The keychain vault the sign-ins share: Microsoft's when it is on, else one built on first use."""
+        shared = getattr(self.sessions.base, "vault", None)
+        if shared is not None:
+            return shared
+        if self._ely_vault is None:
+            from .tokenvault import TokenVault   # only when an Ely.by sign-in needs a keychain
+            self._ely_vault = TokenVault()
+        return self._ely_vault
 
     def _horizon_facts(self, instance_id: str) -> dict:
         native = self.horizon_native

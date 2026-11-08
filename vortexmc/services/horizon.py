@@ -61,6 +61,14 @@ class HorizonPlan:
     cwd: Path
     stdin: bytes | None
     build: dict
+    env: dict[str, str] | None = None   # added to the game's environment: an offline skin for the player's name
+
+
+def offline_skin_env(look: dict | None) -> dict[str, str]:
+    """Horizon draws an offline player's skin from these (docs: its launcher's skins.rs). A build that predates them ignores them."""
+    if not look or not look.get("skin"):
+        return {}
+    return {"HORIZON_OFFLINE_SKIN": look["skin"], "HORIZON_OFFLINE_SKIN_MODEL": "slim" if look.get("model") == "slim" else "classic"}
 
 
 def exit_hint(code: int) -> str | None:
@@ -314,7 +322,7 @@ class Horizon:
         """The official build under a Native instance. It plays this with its mods off, so its worlds never jump ahead."""
         return self.native.base_of(instance["id"])["id"] if self.native and instance.get("horizon_channel") == "native" else ""
 
-    def plan(self, instance: dict, account: dict, game_dir: Path, session: dict | None = None) -> HorizonPlan:
+    def plan(self, instance: dict, account: dict, game_dir: Path, session: dict | None = None, look: dict | None = None) -> HorizonPlan:
         if self.channels:
             self.channels.check(instance)
         modded, base = self._modded(instance)
@@ -335,7 +343,7 @@ class Horizon:
         else:
             # An offline name has no Launch API option; this is the file the game keeps it in.
             (game_dir / "horizon-player.txt").write_text(f"name:{account['name']}\n", encoding="utf-8")
-        return HorizonPlan(command, game_dir, stdin, build)
+        return HorizonPlan(command, game_dir, stdin, build, offline_skin_env(look) if stdin is None else None)
 
     def mods(self, game_dir: Path) -> list[str]:
         folder = game_dir / "horizon-mods"

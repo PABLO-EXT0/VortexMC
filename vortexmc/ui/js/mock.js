@@ -9,7 +9,7 @@ import { mockShots } from './mock_shots.js';
 import { mockPlay } from './mock_play.js';
 import { mockApp } from './mock_app.js';
 import { mockSecurity, mockRisks } from './mock_security.js'; import { mockImport } from './mock_import.js';
-import { mockFeel } from './mock_feel.js'; import { loginDev, mockLogin } from './mock_login.js';
+import { mockFeel } from './mock_feel.js'; import { loginDev, mockLogin } from './mock_login.js'; import { mockElyby } from './mock_elyby.js';
 import { mockPacks } from './mock_packs.js';
 import { mockWorldMove } from './mock_worldmove.js';
 import { mockHome } from './mock_home.js';
@@ -347,11 +347,13 @@ export const mockApi = Object.assign({
   },
   set_active_account: (id) => { accounts.active = id; return publishAccounts(); },
   ...mockLogin(accounts, publishAccounts, ok, () => { const task = { id: `login-${Date.now()}`, name: 'Signing in', state: 'running', progress: null, message: 'Waiting for you to finish in the browser', error: null, cancellable: true, started: Date.now() / 1000, finished: null }; tasks.push(task); window.__vx_emit('task', { ...task }); return task; }),
+  ...mockElyby(accounts, publishAccounts, ok, fail),
   open_microsoft_login: () => ok(true),
   get_account_skin: async (id) => (isOffline(id) ? localSkins().head(id) : accounts.accounts.find((a) => a.id === id)?.skin_url ? ok({ data: await mockSkin(), variant: 'classic' }) : ok(null)),
   get_skin_profile: async (id) => {
     if (isOffline(id)) return localSkins().profile(id);
     const a = accounts.accounts.find((x) => x.id === id);
+    if (a?.type === 'elyby') return ok(mockApi.elyProfile(a, await mockSkin()));
     if (a?.type !== 'microsoft') return fail('validation', 'Skins need a Microsoft account');
     return ok({ name: a.name, skin: await mockSkin(), variant: a.variant, capes: structuredClone(capes), stale: false });
   },

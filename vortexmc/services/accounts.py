@@ -1,4 +1,4 @@
-"""The account list on disk. Holds no secrets: Microsoft tokens live in tokenvault, sign-in in sessions."""
+"""The account list on disk. Holds no secrets: Microsoft and Ely.by tokens live in tokenvault, sign-in in sessions and ely_sessions."""
 from __future__ import annotations
 
 import hashlib
@@ -70,12 +70,15 @@ class Accounts:
 
     def save_microsoft(self, fields: dict, activate: bool = True) -> dict:
         """Add a signed-in profile, or update the one with the same uuid, and make it active unless told not to."""
+        return self.save_signed_in("microsoft", fields, activate)
+
+    def save_signed_in(self, kind: str, fields: dict, activate: bool = True) -> dict:
+        """The same for any account whose sign-in is kept elsewhere (microsoft, elyby): matched by type and uuid."""
         with self._lock:
             data = self._load()
-            account = next((a for a in data["accounts"]
-                            if a["type"] == "microsoft" and a["uuid"] == fields["uuid"]), None)
+            account = next((a for a in data["accounts"] if a["type"] == kind and a["uuid"] == fields["uuid"]), None)
             if account is None:
-                account = {"id": uuid.uuid4().hex[:12], "type": "microsoft"}
+                account = {"id": uuid.uuid4().hex[:12], "type": kind}
                 data["accounts"].append(account)
             account.update(fields)
             if activate:

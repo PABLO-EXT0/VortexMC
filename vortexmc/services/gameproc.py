@@ -94,12 +94,12 @@ class GameSession:
         with self._lock:
             return [e for e in self._lines if e["seq"] > after]
 
-    def attach(self, command: list[str], cwd: Path, stdin: bytes | None = None) -> None:
-        """stdin, when given, is written once and closed: how a secret avoids the command line."""
+    def attach(self, command: list[str], cwd: Path, stdin: bytes | None = None, env: dict[str, str] | None = None) -> None:
+        """stdin, when given, is written once and closed: how a secret avoids the command line. env adds to the usual child environment."""
         try:
             self._proc = subprocess.Popen(command, cwd=cwd, stdout=subprocess.PIPE, stderr=subprocess.STDOUT,
                                           stdin=subprocess.DEVNULL if stdin is None else subprocess.PIPE,
-                                          env=child_env(), **spawn_flags())
+                                          env={**child_env(), **(env or {})}, **spawn_flags())
             if stdin is not None:
                 with self._proc.stdin as pipe:
                     pipe.write(stdin)
