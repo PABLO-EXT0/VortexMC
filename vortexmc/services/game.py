@@ -143,6 +143,7 @@ class GameServices:
         self.fixes = Fixes(self.health, self.instances, self.mods, self.mod_updates, self.loaders, self.mojang, self.java,
                            self.repair, ctx.tasks, self.launcher.java_for, self.launcher.is_active)
         self.health.native_mods = lambda game_dir: ModStore(game_dir).enabled_native()
+        self.horizon_native.on_changed = self.health.check   # a finished build re-checks the instance and tells the UI
         self.mods.problems = self.health.problems_by_mod
         self.provenance = Provenance(self.instances, self.content.store)
         self.mods.provenance = self.provenance

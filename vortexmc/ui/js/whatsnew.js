@@ -1,7 +1,12 @@
 // What the Home page shows about the launcher itself. Local text only: nothing here is fetched.
 // Keep CHANGELOG short (newest first) and write TIPS only about things that exist.
+// Every release adds its entry here: tests/test_whatsnew_in_step.py fails when the newest entry is not the running version.
 import { t } from './i18n.js';
 export const CHANGELOG = [
+  { version: '1.0.7', date: '2026-11-08', items: [
+    t('whatsnew.v107_disk_usage'),
+    t('whatsnew.v107_home_fixes'),
+  ] },
   { version: '1.0.6', date: '2026-11-08', items: [
     t('whatsnew.v106_ely_accounts'),
     t('whatsnew.v106_horizon_skins_profiles'),
@@ -44,7 +49,12 @@ export const TIPS = [
   t('whatsnew.dropping_a_mod_in_by_hand'),
 ];
 
-export const changelogFor = (version) => CHANGELOG.find((c) => version.startsWith(c.version)) ?? CHANGELOG[0];
+// Exact version match ('1.0.10' must never match the 1.0.1 entry); a build with no entry of its own (a dev or mock
+// version) gets the newest entry that is not newer than it, never an arbitrary one.
+const parts = (v) => String(v).split(/[-+]/)[0].split('.').map((n) => parseInt(n, 10) || 0);
+const cmp = (a, b) => { const x = parts(a), y = parts(b); for (let i = 0; i < 3; i++) { if ((x[i] || 0) !== (y[i] || 0)) return (x[i] || 0) - (y[i] || 0); } return 0; };
+export const changelogFor = (version) =>
+  CHANGELOG.find((c) => cmp(c.version, version) === 0) ?? CHANGELOG.find((c) => cmp(c.version, version) < 0) ?? CHANGELOG[0];
 
 // The same tip all day, a new one tomorrow.
 export const tipOfTheDay = (date = new Date()) => TIPS[Math.floor(date.getTime() / 86400000) % TIPS.length];

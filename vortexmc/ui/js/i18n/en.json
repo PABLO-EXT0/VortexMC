@@ -2642,6 +2642,8 @@
  "import.game_ready": "The game and its loader are downloaded. Press Play.",
  "import.game_not_ready": "The game files could not be downloaded yet: {reason}. They download when you press Play.",
  "import.game_not_ready_unknown": "unknown error",
+ "whatsnew.v107_disk_usage": "Settings > Storage shows where your disk space goes, by type and by instance. It only measures.",
+ "whatsnew.v107_home_fixes": "Fixed the Home changelog card and the quick-action titles.",
  "whatsnew.v106_ely_accounts": "Ely.by accounts: sign in, play online and see your Ely.by skin.",
  "whatsnew.v106_horizon_skins_profiles": "Horizon shows the skin of offline and Ely.by accounts, and has build profiles for rebuilding with mods.",
  "whatsnew.v106_import_health": "Smarter import from file, and health checks that spot low memory.",

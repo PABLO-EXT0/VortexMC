@@ -19,8 +19,35 @@ export const EVIDENCE = { declared: t('health.declared_by_the_mod_or_by'), heuri
 
 export const worst = (instanceId) => store.get().health[instanceId]?.worst ?? '';
 
+// A finished job can change an instance's answer (a repair, a loader reinstall, a Horizon build). The backend re-checks after
+// the jobs it knows (repairs, builds); this covers the rest: when a job ends (launches excepted: the launch gate already
+// checks), ask for a fresh check of the instances it names AND of every instance that is showing an alert right now, since
+// those are the badges that can go stale. Several jobs ending together become one round. The answer comes back through the
+// same 'health' event.
+const ENDED = new Set(['done', 'error', 'cancelled']);
+const seenEnd = new Set();
+let timer = null;
+const pendingNames = [];
+
+async function recheckRound() {
+  timer = null;
+  const named = pendingNames.splice(0);
+  let list = [];
+  try { list = (await api.list_instances()).instances; } catch { return; }
+  const alerting = (id) => ['red', 'amber'].includes(store.get().health[id]?.worst);
+  for (const i of list) {
+    if (alerting(i.id) || named.some((n) => i.name && n.includes(i.name))) api.check_health(i.id).catch(() => {});
+  }
+}
+
 export function initHealth() {
   on('health', ({ instance_id: id, summary }) => store.set((s) => ({ health: { ...s.health, [id]: summary } })));
+  on('task', (task) => {
+    if (!ENDED.has(task.state) || seenEnd.has(task.id) || String(task.name).startsWith('Launching ')) return;   // i18n-ok: backend task name
+    seenEnd.add(task.id);
+    pendingNames.push(String(task.name));
+    timer ??= setTimeout(recheckRound, 800);
+  });
 }
 
 // The last known answer for a list of instances (cards, Home). Instances never checked get scanned in the background

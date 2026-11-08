@@ -1,11 +1,14 @@
 """Bridge methods for the compatibility checker, repair and crash notes. Mixed into Api."""
 from __future__ import annotations
 
+import logging
+
 from .api_util import bridge, require_int, require_str
 from .core.errors import ValidationError
 from .services.game import GameServices
 
 MAX_IDS = 200
+log = logging.getLogger(__name__)
 
 
 def _iid(value) -> str:
@@ -15,6 +18,14 @@ def _iid(value) -> str:
 class HealthApi:
     _ctx = None
     _game: GameServices = None
+
+    def _recheck(self, iid: str) -> None:
+        """Look at the instance again after a repair, so a badge like \"Needs repair\" clears (or changes) by itself:
+        check() tells the UI through the 'health' event when the answer is different. Never fails the repair."""
+        try:
+            self._game.health.check(iid)
+        except Exception as e:
+            log.info("Could not re-check %s after a repair: %s", iid, e)
 
     @bridge
     def check_health(self, instance_id):
@@ -50,19 +61,37 @@ class HealthApi:
         """Check every game file against Mojang's hashes and re-download only the bad ones. A task; cancellable."""
         iid, repair = _iid(instance_id), self._game.repair
         name = self._game.instances.get(iid)["name"]
-        return self._ctx.tasks.start(f"Repairing {name}", lambda t: repair.verify(iid, t)).to_dict()
+
+        def work(t):
+            try:
+                return repair.verify(iid, t)
+            finally:
+                self._recheck(iid)   # also after a stop half way: whatever was fixed so far counts
+        return self._ctx.tasks.start(f"Repairing {name}", work).to_dict()
 
     @bridge
     def reinstall_loader(self, instance_id):
         iid, repair = _iid(instance_id), self._game.repair
         name = self._game.instances.get(iid)["name"]
-        return self._ctx.tasks.start(f"Reinstalling the loader in {name}", lambda t: repair.reinstall_loader(iid, t)).to_dict()
+
+        def work(t):
+            try:
+                return repair.reinstall_loader(iid, t)
+            finally:
+                self._recheck(iid)
+        return self._ctx.tasks.start(f"Reinstalling the loader in {name}", work).to_dict()
 
     @bridge
     def reset_instance_config(self, instance_id):
         """Back up config/ and empty it. Returns {backup, name}; restore_instance_config undoes it."""
-        return self._game.repair.reset_config(_iid(instance_id))
+        iid = _iid(instance_id)
+        res = self._game.repair.reset_config(iid)
+        self._recheck(iid)
+        return res
 
     @bridge
     def restore_instance_config(self, instance_id, backup):
-        return self._game.repair.restore_config(_iid(instance_id), require_str(backup, "backup", max_len=120))
+        iid = _iid(instance_id)
+        res = self._game.repair.restore_config(iid, require_str(backup, "backup", max_len=120))
+        self._recheck(iid)
+        return res

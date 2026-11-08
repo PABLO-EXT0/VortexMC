@@ -66,6 +66,7 @@ class HorizonNative(BuildCache):
         self._lock = threading.Lock()
         self._sinks: dict[str, LogSink] = {}
         self._prereq_ok = False
+        self.on_changed: Callable[[str], None] | None = None   # (instance_id): a build ended, so the instance's health may have changed (game.py)
         self.keep_sets: Callable[[str], list[set[str]]] = lambda _: []   # set ids of an instance's saved mod sets, from `Sets`
 
     # --- helpers ---
@@ -305,6 +306,15 @@ class HorizonNative(BuildCache):
             raise
         return task.to_dict()
 
+    def _announce_change(self, instance_id: str) -> None:
+        """After a build, finished or not: the \"modded game needs preparing\" alert must clear (or stay) without anyone opening the page."""
+        if self.on_changed is None:
+            return
+        try:
+            self.on_changed(instance_id)
+        except Exception:
+            log.exception("Could not re-check %s after the build", instance_id)
+
     def _run(self, instance_id: str, store: ModStore, plan: Plan, base: dict, task: Task) -> dict:
         sink = LogSink(self.builder.at.log)
         self._sinks[instance_id] = sink
@@ -343,6 +353,7 @@ class HorizonNative(BuildCache):
             self._sinks.pop(instance_id, None)
             sink.close()
             self._lock.release()
+            self._announce_change(instance_id)
 
     # --- launching ---
     def client_for(self, instance: dict) -> tuple[Path, str] | None:
