@@ -24,9 +24,19 @@ export function on(name, fn) {
 }
 
 export const NO_BACKEND = 'Open VortexMC in its app window, or add ?mock=1 to preview the UI.';
-const BRIDGE_WAIT_MS = 3000;
+const BRIDGE_WAIT_MS = 8000;       // pywebview is there but its methods are still being attached (slow cold starts)
+const NO_WEBVIEW_MS = 3000;        // no pywebview object at all: a plain browser, so say so quickly
+const METHOD_WAIT_MS = 2500;       // one method not attached yet while the rest are
 const MOCK = new URLSearchParams(location.search).has('mock');
+const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
 let readyPromise = null;
+
+// "pywebviewready" can fire (or the api object can exist) a moment before the methods are attached, which showed up
+// as 'Backend method "app_info" is not available' on some starts. So ready means: the api has methods, not just exists.
+const hasMethods = () => {
+  const a = window.pywebview?.api;
+  return Boolean(a) && Object.keys(a).length > 0;
+};
 
 export function ready() {
   readyPromise ??= new Promise((resolve, reject) => {
@@ -34,20 +44,28 @@ export function ready() {
       import('./mock.js').then((m) => { window.pywebview = { api: m.mockApi }; resolve(); }, reject);
       return;
     }
-    const has = () => Boolean(window.pywebview?.api);
-    if (has()) return resolve();
-    window.addEventListener('pywebviewready', () => resolve(), { once: true });
-    setTimeout(() => {
-      if (has()) resolve();
-      else reject(new ApiError({ code: 'no_backend', message: NO_BACKEND }));
-    }, BRIDGE_WAIT_MS);
+    if (hasMethods()) return resolve();
+    const t0 = performance.now();
+    const poll = setInterval(() => {
+      if (hasMethods()) { clearInterval(poll); return resolve(); }
+      const waited = performance.now() - t0;
+      if (waited > BRIDGE_WAIT_MS || (waited > NO_WEBVIEW_MS && !window.pywebview)) {
+        clearInterval(poll);
+        reject(new ApiError({ code: 'no_backend', message: NO_BACKEND }));
+      }
+    }, 40);
+    window.addEventListener('pywebviewready', () => { if (hasMethods()) { clearInterval(poll); resolve(); } }, { once: true });
   });
   return readyPromise;
 }
 
 async function call(name, ...args) {
   await ready();
-  const fn = window.pywebview.api[name];
+  let fn = window.pywebview.api[name];
+  for (let waited = 0; typeof fn !== 'function' && waited < METHOD_WAIT_MS; waited += 50) {
+    await sleep(50);
+    fn = window.pywebview.api[name];
+  }
   if (typeof fn !== 'function') {
     throw new ApiError({ code: 'missing', message: t('api.backend_method_name_is_not_available', { name }) });
   }

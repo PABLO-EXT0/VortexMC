@@ -3,7 +3,8 @@ import { createGate } from './timing.js';
 
 const noop = { step() {}, ready() {}, finished: Promise.resolve({ reason: 'off', elapsed: 0 }), shown: false };
 
-export function startSplash({ enabled, reducedMotion = false }) {
+// min: long enough for the intro animation to play out. cap: how long a slow backend may be hidden behind it.
+export function startSplash({ enabled, reducedMotion = false, min = 1400, cap = 8000 }) {
   const root = document.documentElement;
   const el = document.getElementById('splash');
   const app = document.getElementById('app');
@@ -17,6 +18,7 @@ export function startSplash({ enabled, reducedMotion = false }) {
   let finish;
   const finished = new Promise((r) => { finish = r; });
   const gate = createGate({
+    min, cap,
     now: () => performance.now(),
     setTimer: (fn, ms) => setTimeout(fn, ms),
     clearTimer: (t) => clearTimeout(t),

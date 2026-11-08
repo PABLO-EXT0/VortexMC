@@ -25,3 +25,23 @@ html[data-motion="reduced"] .splash-ring { animation: none; border-color: var(--
 .app { transition: opacity var(--dur-4) var(--ease-standard); }
 .app[data-reveal="wait"] { opacity: 0; }
 html[data-splash="off"] .app[data-reveal="wait"] { opacity: 1; }
+
+/* Intro: the mark pops in, the ring sweeps, the name rises and the status fades up. Only transform and opacity move. */
+html[data-splash="on"] .splash-mark { animation: splash-pop 700ms var(--ease-emphasized-out, cubic-bezier(.2,.9,.3,1.2)) both; }
+html[data-splash="on"] .splash-mark::before {
+  content: ""; position: absolute; inset: -14px; border-radius: 50%; background: var(--accent-soft-strong); opacity: 0;
+  filter: blur(14px); animation: splash-glow 2.4s ease-in-out 500ms infinite;
+}
+html[data-splash="on"] .splash-mark .brand-mark { animation: splash-logo 900ms var(--ease-emphasized-out, cubic-bezier(.2,.9,.3,1)) 150ms both; }
+html[data-splash="on"] .splash-name { animation: splash-rise 650ms var(--ease-emphasized-out, cubic-bezier(.2,.9,.3,1)) 350ms both; }
+html[data-splash="on"] .splash-status { animation: splash-rise 600ms var(--ease-standard, ease) 700ms both; }
+@keyframes splash-pop { from { opacity: 0; transform: scale(.6); } to { opacity: 1; transform: scale(1); } }
+@keyframes splash-logo { from { opacity: 0; transform: scale(.4) rotate(-120deg); } to { opacity: 1; transform: none; } }
+@keyframes splash-rise { from { opacity: 0; transform: translateY(10px); } to { opacity: 1; transform: none; } }
+@keyframes splash-glow { 0%, 100% { opacity: 0; transform: scale(.9); } 50% { opacity: .55; transform: scale(1.15); } }
+html[data-motion="reduced"] .splash-mark, html[data-motion="reduced"] .splash-mark::before,
+html[data-motion="reduced"] .splash-mark .brand-mark, html[data-motion="reduced"] .splash-name,
+html[data-motion="reduced"] .splash-status { animation: none; }
+@media (prefers-reduced-motion: reduce) {
+  .splash-mark, .splash-mark::before, .splash-mark .brand-mark, .splash-name, .splash-status { animation: none !important; }
+}

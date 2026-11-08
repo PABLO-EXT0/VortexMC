@@ -81,6 +81,7 @@ async function main() {
   } catch (e) {
     nav.setRoutes(ROUTES);
     view.replaceChildren(e.code === 'no_backend' ? noBackendState(e.message) : errorState(e, () => location.reload()));
+    splash.ready();   // retries are exhausted: let the splash go so the message is visible
     return;
   }
   initRailToggle(document.getElementById('rail-toggle'));
