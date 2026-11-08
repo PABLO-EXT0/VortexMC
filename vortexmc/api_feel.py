@@ -52,6 +52,13 @@ class FeelApi:
     def empty_trash(self):
         return self._game.trash.empty()
 
+    # --- disk usage ---
+    @bridge
+    def get_storage_usage(self):
+        """Read-only: where the space goes (folders, each instance, the biggest worlds). Measures the disk, so it can take
+        a few seconds on big worlds; the page shows it as it arrives."""
+        return self._game.storage_usage.report()
+
     # --- prefetch and where you were ---
     @bridge
     def prefetch(self, kind, ref):

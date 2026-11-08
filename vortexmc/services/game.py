@@ -67,6 +67,7 @@ from .repair import Repair
 from .safe_mode import SafeMode
 from .screenshots import Screenshots
 from .servers import Servers
+from .storage_usage import StorageUsage
 from .trash import Trash
 from .sessions_offline import OfflineSessions, OfflineSkins
 from .verify import Verifier
@@ -117,6 +118,7 @@ class GameServices:
                                lambda: ctx.secrets.get("curseforge_api_key"))
         self.trash = Trash(ctx.paths, self.audit, lambda: ctx.config.get()["trash"], ctx.bus, self.launcher.is_active)
         self.worlds = Worlds(self.instances, self.launcher.is_active)
+        self.storage_usage = StorageUsage(ctx.paths, self.instances)
         self.backups = Backups(ctx.paths, self.instances, self.worlds, self.launcher.is_active)
         self.world_trash = WorldTrash(ctx.paths, self.instances, self.audit, lambda: ctx.config.get()["world_trash"], ctx.bus, self.launcher.is_active)
         self.removal = Removal(self.instances, self.worlds, self.backups, self.trash, self.audit, self.launcher.is_active, self.world_trash)

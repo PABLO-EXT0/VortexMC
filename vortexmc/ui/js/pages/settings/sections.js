@@ -18,6 +18,7 @@ import { javaSection, downloadsSection } from './java.js';
 import { launcherSection } from './launcher.js';
 import { updatesSection } from './updates.js';
 import { trashSection, worldTrashSection } from './storage.js';
+import { usageSection } from './storage_usage.js';
 import { setupSection } from './setup.js';
 import { aboutSection, dataSection, diagnosticsSection } from './about.js';
 import { t } from '../../i18n.js';
@@ -71,7 +72,7 @@ export const GROUPS = () => [
     ['downloads', t('common.downloads'), 'download', t('settings.nav_downloads_hint'), () => [downloadsSection()]],
   ]],
   [t('settings.group_data'), [
-    ['storage', t('settings.nav_storage'), 'hard-drive', t('settings.nav_storage_hint'), () => [setupSection(), trashSection(), worldTrashSection(), dataSection()]],
+    ['storage', t('settings.nav_storage'), 'hard-drive', t('settings.nav_storage_hint'), () => [setupSection(), usageSection(), trashSection(), worldTrashSection(), dataSection()]],
     ['security', t('common.security_privacy'), 'shield-check', t('settings.nav_security_hint'), () => [securityLink()]],
   ]],
   [t('settings.group_app'), [

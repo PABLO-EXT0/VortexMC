@@ -2,13 +2,30 @@
 // Keep CHANGELOG short (newest first) and write TIPS only about things that exist.
 import { t } from './i18n.js';
 export const CHANGELOG = [
+  { version: '1.0.6', date: '2026-11-08', items: [
+    t('whatsnew.v106_ely_accounts'),
+    t('whatsnew.v106_horizon_skins_profiles'),
+    t('whatsnew.v106_import_health'),
+  ] },
+  { version: '1.0.5', date: '2026-11-07', items: [
+    t('whatsnew.v105_glass_layouts'),
+    t('whatsnew.v105_more_importers'),
+  ] },
+  { version: '1.0.4', date: '2026-11-07', items: [
+    t('whatsnew.v104_linux_folder_crash'),
+    t('whatsnew.v104_unofficial_mods'),
+  ] },
+  { version: '1.0.3', date: '2026-11-07', items: [
+    t('whatsnew.v103_world_transfer'),
+    t('whatsnew.v103_smaller_linux'),
+  ] },
   { version: '1.0.1', date: '2026-11-06', items: [
-    'Maintenance release that also checks the in-app updater end to end.',
+    t('whatsnew.v101_maintenance'),
   ] },
   { version: '1.0.0', date: '2026-11-06', items: [
-    'First stable release of VortexMC.',
-    'Fixed very long file paths on Windows.',
-    'Signed in-app updates: check and install from Settings.',
+    t('whatsnew.v100_first_release'),
+    t('whatsnew.v100_long_paths'),
+    t('whatsnew.v100_signed_updates'),
   ] },
   { version: '0.1.0', date: '', items: [
     t('whatsnew.a_home_page_with_your_last'),

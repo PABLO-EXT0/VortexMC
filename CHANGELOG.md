@@ -4,6 +4,14 @@ All notable changes are listed here. Versions follow [Semantic Versioning](https
 
 ## [Unreleased]
 
+## [1.0.7] - 2026-11-08
+
+### Added
+- Settings > Storage > Disk usage: see where the space goes by type (worlds, instance files, Java, backups, cache, trash), the biggest worlds first, and every instance's size, with a link to open each. It only measures; nothing is deleted or moved.
+
+### Fixed
+- The Home quick-action tiles showed raw text keys instead of their titles.
+- The Home "Latest changelog" card was stuck on v1.0.1. It now shows the current release.
 
 ## [1.0.6] - 2026-11-08
 
@@ -12,33 +20,34 @@ All notable changes are listed here. Versions follow [Semantic Versioning](https
 - Online play for Ely.by accounts through authlib-injector 1.2.8 (downloaded on first use, SHA-256 pinned).
 - Ely.by skins are read from Ely.by, shown on Home, Accounts and the skin page, and changed on ely.by.
 - Horizon shows the skin of offline and Ely.by accounts.
+- Horizon build profiles (Performance, Dev, Release) for when rebuilding with mods.
 
 ### Changed
-- Better and smarter import from file.
-- Health checks now support detecting low memory if it is the bottleneck for lag.
-- UI fixes and smoother instances menu.
-- Horizon profiles for when rebuilding with mods.
+- Import from file is better and smarter at detecting the loader and Minecraft version.
+- Health checks now detect when low memory is the likely cause of lag.
+- Smoother instances menu and other small UI fixes.
 
 ## [1.0.5] - 2026-11-07
 
-### Added 
-- Better liquid glass themes
-- Other launcher layouts
-- Added more launchers options for when importing [Sklauncher, Tlauncher, Crit launhcer, Lunar client, Fast cleint, More in the future]
+### Added
+- Better liquid glass themes.
+- Other launcher layouts.
+- Import from more launchers: SKLauncher, TLauncher, Crit Launcher, Lunar Client and FastClient.
 
- ### Changed
-- Removed old skin preview and mapped it as 2d for windows compatibility
-- Fixed windows drop down menu glitch 
+### Changed
+- Removed the old skin preview; the skin is now drawn in 2D for Windows compatibility.
+
+### Fixed
+- A glitch in the drop-down menus on Windows.
 
 ## [1.0.4] - 2026-11-07
 
-### Added 
-- Fix open folder menu for linux
-- FIxed occasional can't start crash
+### Changed
+- Horizon mods that are not on the official list can now be compiled from outside the site. This is a security risk: only build mods you trust.
 
- ### Changed
-- Compile non official horizon mods from the list outside the site. [ Sercurity RISK, Caution advised ]
-
+### Fixed
+- The open-folder menu on Linux.
+- An occasional crash that stopped the launcher from starting.
 
 ## [1.0.3] - 2026-11-07
 
@@ -82,6 +91,10 @@ First stable release.
 - A locked keychain no longer reads as signed out, and a sign-out the keychain refuses says so.
 - The console keeps every line while the instance page is closed and repairs any it missed.
 - The Mods tab stays sharp over glass themes and background images.
+- The page could not reach the backend in a real window: the content security policy blocked what pywebview's bridge needs.
+- A damaged cache database could stop the launcher from starting. Damaged settings, instance, account and content files now recover from a last-good copy.
+- Closing the launcher now stops games and helper processes with their children, records playtime and keeps downloads resumable.
+- Writes are flushed to disk before they replace a file, and two writers can no longer collide.
 
 ### Security (final hardening)
 - Every download and redirect hop is limited to HTTPS and the trusted sites.
@@ -89,9 +102,3 @@ First stable release.
 - Java and Horizon archives go through the shared extractor (caps, links, device files).
 - Child processes no longer inherit VortexMC's own keys. Console exports are redacted.
 - CurseForge files are never bundled into exported packs.
-
-### Fixed
-- The page could not reach the backend in a real window: the content security policy blocked what pywebview's bridge needs.
-- A damaged cache database could stop the launcher from starting. Damaged settings, instance, account and content files now recover from a last-good copy.
-- Closing the launcher now stops games and helper processes with their children, records playtime and keeps downloads resumable.
-- Writes are flushed to disk before they replace a file, and two writers can no longer collide.

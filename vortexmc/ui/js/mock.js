@@ -299,6 +299,7 @@ export const mockApi = Object.assign({
   pause_download: (t) => feel().pause_download(t),
   dismiss_downloads: (g) => feel().dismiss_downloads(g),
   list_trash: () => feel().list_trash(),
+  get_storage_usage: () => feel().get_storage_usage(),
   restore_trash: (id, c) => feel().restore_trash(id, c),
   purge_trash: (id) => feel().purge_trash(id),
   empty_trash: () => feel().empty_trash(),

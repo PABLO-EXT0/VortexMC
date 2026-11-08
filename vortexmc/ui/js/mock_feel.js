@@ -33,6 +33,20 @@ export function mockFeel({ ok, fail, mockTask, find }) {
     pause_download: () => ok(true),
     dismiss_downloads: (group) => { groups = groups.filter((g) => g.group !== group); emitDownloads(); return ok(true); },
     list_trash: () => ok({ items: listed(), stats: stats() }),
+    // Disk usage: one 50 GB world, so the bars, the "biggest worlds" list and an "at least" size can all be seen.
+    get_storage_usage: () => {
+      const GB = 1024 ** 3, MB = 1024 ** 2;
+      const worlds = [
+        { instance_id: 'survival', instance_name: 'Survival', folder: 'Mega Base', title: 'Mega Base', size: 50 * GB, exact: false, last_played: now() - 3600, damaged: false },
+        { instance_id: 'survival', instance_name: 'Survival', folder: 'New World', title: 'New World', size: 3.2 * GB, exact: true, last_played: now() - 5 * DAY, damaged: false },
+        { instance_id: 'creative', instance_name: 'Creative', folder: 'Flat', title: 'Flat', size: 410 * MB, exact: true, last_played: null, damaged: false },
+      ];
+      const categories = [['worlds', 53.6 * GB], ['instances', 2.4 * GB], ['runtimes', 0.9 * GB], ['shared', 1.6 * GB], ['horizon', 1.1 * GB], ['backups', 6 * GB], ['cache', 90 * MB], ['tmp', 0], ['logs', 12 * MB], ['trash', 38.8 * MB], ['world_trash', 0], ['other', 3 * MB]]
+        .map(([key, size]) => ({ key, size: Math.round(size), exact: key !== 'worlds' }));
+      return ok({ total: categories.reduce((n, c) => n + c.size, 0), exact: false, free: 212 * GB, disk_total: 512 * GB, categories,
+        instances: [{ id: 'survival', name: 'Survival', size: 54 * GB, worlds_size: 53.2 * GB, world_count: 2, exact: false }, { id: 'creative', name: 'Creative', size: 700 * MB, worlds_size: 410 * MB, world_count: 1, exact: true }],
+        worlds, world_count: 3, more_worlds: 0, seconds: 1.4, scanned_at: now() });
+    },
     restore_trash: (id, onConflict = 'ask') => {
       const it = items.find((i) => i.id === id);
       if (!it) return fail('not_found', 'That item is no longer in the trash');
