@@ -16,7 +16,7 @@ from ..core.errors import ConfirmRequired, NetworkError, NotFoundError, Validati
 from ..core.paths import Paths
 from ..core.security import risky_jvm_args
 from ..core.tasks import Task
-from . import import_run, import_sources, import_tree
+from . import import_detect, import_run, import_sources, import_tree
 from .import_identify import HOST
 from .instances import DEFAULT_MEMORY, Instances, split_args
 from .loader_meta import LOADERS
@@ -66,9 +66,9 @@ def public_source(s: dict) -> dict:
 
 class Importers:
     def __init__(self, paths: Paths, instances: Instances, mojang: Mojang, store, modrinth,
-                 places: Callable[[], list] = import_sources.candidates):
+                 places: Callable[[], list] = import_sources.candidates, loaders=None, prepare: Callable[[str, Task], dict] | None = None):
         self.paths, self.instances, self.mojang, self.store, self.modrinth = paths, instances, mojang, store, modrinth
-        self.places = places
+        self.places, self.loaders, self.prepare = places, loaders, prepare
         self.audit = None
         self._sources: dict[str, dict] = {}
 
@@ -133,6 +133,50 @@ class Importers:
             return mc, f"{e.message} VortexMC cannot install this version."
         return mc, ""
 
+    def _detect(self, root: Path, files: list[dict], mapped: dict) -> dict:
+        """Loader and Minecraft version from the mods themselves, for what the launcher did not write down."""
+        releases: list[str] = []
+        if not mapped["mc_version"] and not mapped["latest"]:
+            try:
+                releases = [v["id"] for v in self.mojang.list_versions()["versions"] if v.get("type") == "release"]
+            except VortexError:
+                releases = []
+        try:
+            return import_detect.detect(root, files, mapped, releases)
+        except OSError:
+            return {"loader": "", "loader_from": "", "mc_version": "", "mc_from": "", "counts": {}, "mods_read": 0}
+
+    def _loader_version(self, loader: str, mc: str, stated: str) -> tuple[str, str]:
+        """(version, a note). The stated version if the loader has it, otherwise its recommended one. Offline: no version yet."""
+        if not loader or not mc or self.loaders is None:
+            return stated, ""
+        try:
+            return self.loaders.meta.resolve(loader, mc, stated)["version"], ""
+        except NotFoundError:
+            pass
+        except NetworkError:
+            return stated, f"{LOADERS[loader]}'s version list could not be reached, so its version is chosen when you import."
+        try:
+            return self.loaders.meta.resolve(loader, mc)["version"], ""
+        except NotFoundError:
+            return "", f"{LOADERS[loader]} has no version for Minecraft {mc}. Pick another loader or version below."
+        except NetworkError:
+            return "", f"{LOADERS[loader]}'s version list could not be reached, so its version is chosen when you import."
+
+    def _checked_loader_version(self, loader: str, mc: str, version: str) -> str:
+        if self.loaders is None:
+            if not SAFE_VERSION.match(version):
+                raise ValidationError(f"The source does not name a usable {LOADERS[loader]} version.")
+            return version
+        if version and not SAFE_VERSION.match(version):
+            raise ValidationError(f"{version[:40]} is not a usable {LOADERS[loader]} version.")
+        try:
+            return self.loaders.meta.resolve(loader, mc, version)["version"]
+        except NotFoundError as e:
+            raise ValidationError(e.message) from e
+        except NetworkError as e:
+            raise ValidationError(f"{LOADERS[loader]}'s version list could not be reached. Check your connection and try again.") from e
+
     def review(self, source_id: str) -> dict:
         """Everything the review screen shows. Same shape as the zip review, plus what only a folder has."""
         s = self._source(source_id)
@@ -145,8 +189,11 @@ class Importers:
             raise ValidationError(f"That folder cannot be read: {e}") from e
         if not tree["files"]:
             raise ValidationError("This source has no mods, saves or settings to import.")
-        mc, blocked = self._resolve_version(m)
         files = tree["files"]
+        found = self._detect(root, files, m)
+        m = {**m, "mc_version": found["mc_version"] or m["mc_version"], "loader": found["loader"] or m["loader"]}
+        mc, blocked = self._resolve_version(m)
+        loader_version, loader_note = self._loader_version(m["loader"], mc, m["loader_version"] if found["loader_from"] == "stated" else "")
         s["root"] = root
         programs = [f["path"] for f in files if import_tree.is_program(f["path"])]
         jars = sum(1 for f in files if import_tree.is_mod_jar(f["path"]))
@@ -161,6 +208,8 @@ class Importers:
         java = check_java(m["java_path"], root)
         loader = m["loader"] if m["loader"] in LOADERS else ""
         problems = []
+        if loader_note:
+            problems.append({"level": "warning", "code": "note", "message": loader_note})
         for label in m["unsupported"]:
             problems.append({"level": "warning", "code": "note", "message": f"It uses {label}, which VortexMC does not support. It imports without it, and mods made for it will not load."})
         if m["commands"]:
@@ -168,7 +217,7 @@ class Importers:
         if args_error:
             problems.append({"level": "warning", "code": "note", "message": args_error})
         if not loader and jars:
-            problems.append({"level": "info", "code": "note", "message": "This folder does not say which loader its mods need. Choose one on the instance page afterwards."})
+            problems.append({"level": "info", "code": "note", "message": "VortexMC could not tell which loader these mods need. Choose one below, or the mods will not load."})
         if s["kind"] == "lunar":
             problems.append({"level": "info", "code": "note", "message": "Lunar Client's own built-in mods are part of Lunar and are not brought over; only the extra mods in this folder are."})
         if tree["links"]:
@@ -185,7 +234,8 @@ class Importers:
         selected = sum(c["bytes"] for c in tree["categories"] if c["on"])
         review = {"handle": source_id, "kind": "instance", "format": "launcher", "launcher_kind": s["kind"], "launcher": s["launcher"], "name": s["name"], "version": "",
                   "summary": "", "author": "", "mc_version": mc, "needs_version": not mc and not blocked, "loader": loader, "loader_label": LOADERS.get(loader, "Vanilla"),
-                  "loader_version": m["loader_version"] if loader else "", "source": "launcher", "source_name": s["launcher"], "source_path": str(root)[:400],
+                  "loader_version": loader_version if loader else "", "loader_from": found["loader_from"], "mc_from": found["mc_from"],
+                  "detected": {"mods_read": found["mods_read"], "counts": found["counts"]}, "can_choose": True, "source": "launcher", "source_name": s["launcher"], "source_path": str(root)[:400],
                   "files": 0, "download_bytes": 0, "hosts": [], "optional": [], "skipped": [], "server_only": 0,
                   "overrides": {"files": len(files), "bytes": sum(f["size"] for f in files), "jars": jars},
                   "total_files": len(files), "total_bytes": sum(f["size"] for f in files),
@@ -221,13 +271,19 @@ class Importers:
         files = self._chosen(plan, review, options.get("categories"))
         if any(import_tree.is_program(f["path"]) for f in files) and not options.get("accept_programs"):
             raise ValidationError("This source contains programs or scripts. Confirm that you trust it first.", details={"needs": "accept_programs"})
-        mc = review["mc_version"] or str(options.get("mc_version") or "").strip()
+        mc = str(options.get("mc_version") or "").strip() or review["mc_version"]
         if not SAFE_VERSION.match(mc):
             raise ValidationError("Say which Minecraft version this instance uses", details={"needs": "mc_version"})
         self.mojang.entry(mc)       # an unknown version fails here, readably
         loader, lv = review["loader"], review["loader_version"]
-        if loader and not SAFE_VERSION.match(lv):
-            raise ValidationError(f"The source does not name a usable {LOADERS[loader]} version.")
+        if "loader" in options:       # the person picked: "" is a real answer (vanilla)
+            loader, lv = str(options["loader"] or ""), str(options.get("loader_version") or "")
+            if loader and loader not in LOADERS:
+                raise ValidationError("That loader is not one VortexMC supports.")
+        elif mc != review["mc_version"]:
+            lv = ""
+        if loader:
+            lv = self._checked_loader_version(loader, mc, lv)
         need = sum(f["size"] for f in files) + DISK_MARGIN
         try:
             free = shutil.disk_usage(self.paths.root).free
@@ -260,4 +316,6 @@ class Importers:
 
         def finished() -> None:
             self.discard(source_id)
-        return instance, import_run.job(self.paths, self.instances, s, instance, files, options, modrinth=self.modrinth, store=self.store, audit=self.audit, done=finished)
+        ready = self.prepare if options.get("prepare") and self.prepare else None
+        return instance, import_run.job(self.paths, self.instances, s, instance, files, options, modrinth=self.modrinth, store=self.store, audit=self.audit,
+                                        done=finished, prepare=ready)

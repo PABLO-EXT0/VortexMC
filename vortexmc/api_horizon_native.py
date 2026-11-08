@@ -103,8 +103,9 @@ class HorizonNativeApi:
         return self._game.horizon_mods.remove(self._id(instance_id), require_str(file, "file", max_len=FILE_LEN), self._game.trash)
 
     @bridge
-    def horizon_native_review(self, instance_id):
-        return self._game.horizon_native.review(self._id(instance_id))
+    def horizon_native_review(self, instance_id, options=None):
+        """`options`: {profile?, strategy?, isolate?}, checked in `Options.read`. Anything else is refused."""
+        return self._game.horizon_native.review(self._id(instance_id), options)
 
     @bridge
     def horizon_native_confirm(self, review_id, shown, accepted):
@@ -112,9 +113,15 @@ class HorizonNativeApi:
                                                  require_str(shown, "fingerprint", max_len=TOKEN_LEN), accepted)
 
     @bridge
-    def horizon_native_build(self, instance_id, token):
+    def horizon_native_build(self, instance_id, token, options=None):
+        """The token only opens the door for the build it was reviewed for: the options are part of that review."""
         self._game.sessions.require_owner()
-        return self._game.horizon_native.start(self._id(instance_id), require_str(token, "token", max_len=TOKEN_LEN), self._ctx.tasks)
+        return self._game.horizon_native.start(self._id(instance_id), require_str(token, "token", max_len=TOKEN_LEN), self._ctx.tasks, options)
+
+    @bridge
+    def horizon_native_set_profile(self, instance_id, profile):
+        """performance | dev | release. Saved for the instance; the next build uses it."""
+        return self._game.horizon_native.set_profile(self._id(instance_id), profile)
 
     @bridge
     def horizon_native_log(self, instance_id):

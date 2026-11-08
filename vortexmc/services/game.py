@@ -171,7 +171,8 @@ class GameServices:
         self.modpack_updates = ModpackUpdates(self.modpacks)
         self.instance_import = InstanceImport(ctx.paths, self.instances, self.mojang, self.modpacks.files)
         self.instance_import.audit = self.audit
-        self.importers = Importers(ctx.paths, self.instances, self.mojang, self.content.store, self.content.clients["modrinth"])
+        self.importers = Importers(ctx.paths, self.instances, self.mojang, self.content.store, self.content.clients["modrinth"],
+                                   loaders=self.loaders, prepare=self.repair.verify)
         self.importers.audit = self.audit
         self.content.applier.audit = self.modpacks.applier.audit = self.modpacks.audit = self.audit
         self.exporter = Exporter(ctx.paths, self.instances, self.content.store, self.content.clients["modrinth"], self.launcher.is_active)

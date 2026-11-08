@@ -76,3 +76,7 @@ Redaction is a net, not a proof: unusual secret formats may pass. Horizon binari
 
 ## Packs
 A pack is data and is treated as hostile. Nothing in a pack is extracted or run. A new zip must pass `check_zip` (paths, links, counts, sizes, ratio), hold no program (`.exe`, `.jar` and the like refuse the whole file) and have `pack.mcmeta` or a `shaders` folder. Names and descriptions become plain text before they reach the UI; `pack.png` is shown only if its bytes are a PNG, and the webview draws it. The bridge takes pack ids that match only what a listing of the folder finds. options.txt, iris.properties, optionsshaders.txt and horizon-graphics.txt are edited line by line with a timestamped backup and an atomic write, only while the game is stopped. Discover and registry installs keep their hash, host and signature checks; removals go to the trash. Iris is installed through the normal planner, never forced. OptiFine is only ever a link, through the external-site confirm.
+
+## Native builds: profiles and trying mismatched mods
+- Build options are three enums from the bridge (`profile`, `strategy`, `isolate`); unknown keys or values are refused (`Options.read`). The Cargo arguments for a profile are fixed strings in `horizon_profiles.cargo_for`.
+- Trying mods made for another Horizon is opt-in for that one build, never saved as a default. It is part of the trust fingerprint, so a token for one choice cannot start another. Rule 12 is unchanged: explicit trust each time, isolated build, scrubbed environment, no admin.

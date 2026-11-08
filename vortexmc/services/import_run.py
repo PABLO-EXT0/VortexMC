@@ -15,7 +15,8 @@ from ..core.errors import FileSystemError
 from ..core.paths import Paths
 from ..core.security import safe_join
 from ..core.sourcetree import copy_source_file, prune_empty, remove_source_file
-from ..core.tasks import Task
+from ..core.errors import VortexError
+from ..core.tasks import SubTask, Task
 from .import_identify import identify
 from .import_tree import is_mod_jar
 from .instances import Instances
@@ -23,7 +24,7 @@ from .instances import Instances
 log = logging.getLogger(__name__)
 
 CHECK_EVERY = 64 * 1024 ** 2        # a cancel is noticed inside a big file too
-COPY_SHARE, LOOKUP_SHARE = 0.9, 0.97
+COPY_SHARE, LOOKUP_SHARE, PREPARE_FROM = 0.6, 0.65, 0.7
 
 
 def _copy_all(root, files: list[dict], stage, task: Task) -> tuple[dict, int]:
@@ -55,7 +56,8 @@ def _copy_all(root, files: list[dict], stage, task: Task) -> tuple[dict, int]:
 
 
 def job(paths: Paths, instances: Instances, source: dict, instance: dict, files: list[dict], options: dict, *,
-        modrinth=None, store=None, audit=None, done: Callable[[], None] = lambda: None) -> Callable[[Task], dict]:
+        modrinth=None, store=None, audit=None, done: Callable[[], None] = lambda: None,
+        prepare: Callable[[str, Task], dict] | None = None) -> Callable[[Task], dict]:
     root, iid = source["root"], instance["id"]
 
     def run(task: Task) -> dict:
@@ -83,6 +85,18 @@ def job(paths: Paths, instances: Instances, source: dict, instance: dict, files:
         if options.get("identify") and modrinth is not None and store is not None:
             task.update(LOOKUP_SHARE, "Looking up mods on Modrinth")
             found = identify(modrinth, store, instance, hashes)
+        prepared, prepare_error = False, ""
+        if prepare is not None:
+            # Game files and the loader, so the first Play has nothing left to fetch. A failure leaves the imported instance as it is.
+            task.update(PREPARE_FROM, "Downloading the game and its loader")
+            try:
+                prepare(iid, SubTask(task, PREPARE_FROM, 1.0))
+                prepared = True
+            except VortexError as e:
+                if e.code == "cancelled":
+                    raise
+                prepare_error = e.message[:300]
+                log.info("Import of %s is complete, but its game files were not prepared: %s", iid, prepare_error)
         moved, kept = 0, 0
         if options.get("move"):
             task.update(LOOKUP_SHARE, "Removing the original files")
@@ -98,7 +112,8 @@ def job(paths: Paths, instances: Instances, source: dict, instance: dict, files:
                          looked_up=bool(options.get("identify")), moved=moved)
         task.update(1.0, f"Imported {instance['name']}")
         task.public = {"instance_id": iid, "files": len(files) - missing, "bytes": sum(f["size"] for f in files), "missing": missing,
-                       "identified": found["matched"], "checked": found["checked"], "lookup_failed": found["failed"], "moved": moved, "kept": kept}
+                       "identified": found["matched"], "checked": found["checked"], "lookup_failed": found["failed"], "moved": moved, "kept": kept,
+                       "prepared": prepared, "prepare_error": prepare_error}
         return task.public
     return run
 

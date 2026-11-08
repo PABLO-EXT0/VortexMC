@@ -18,12 +18,13 @@ from ..core.paths import Paths
 from ..core.tasks import SubTask, Task
 from .downloader import Downloader
 from .horizon import EXE, Horizon, HorizonSetup
-from .horizon_build import (MIXINS_DEFAULT, VERSION, CommitMismatch, Plan, cache_key, estimate, groups, mismatch_details, read_record, record_matches,
-                            resolve_commit, resolve_mixins, version_name)
+from .horizon_build import (MIXINS_DEFAULT, VERSION, CommitMismatch, Plan, cache_key, estimate, foreign_mods, groups, mismatch_details, read_record,
+                            record_matches, resolve_commit, resolve_mixins, version_name)
 from .horizon_buildenv import BuildRefused, LogSink, free_bytes, is_admin
 from .horizon_bundle import hooks_needed
 from .horizon_buildcache import BuildCache
 from .horizon_pipeline import Builder, HORIZON_REPO, MIXINS_REPO
+from .horizon_profiles import DEFAULT_PROFILE, Options, clean_profile
 from .horizon_registry import Registry
 from .horizon_store import ModStore
 from .horizon_toolchain import VERSION as RUST, ToolchainManager
@@ -40,8 +41,10 @@ TRUST_SENTENCE = "This compiles and runs code from these mods on your computer."
 STRONG_WARNING = ("Some of these mods are unsigned and did not come from Horizon's registry. Nobody has reviewed them. "
                   "Only continue if you trust their author and have read the source.")
 REVIEWED_NOTE = "A listing is not an endorsement: the registry reviews a project once, and later releases are only machine-checked."
-PROFILE = "performance"
 LOG_LINES = 200
+LOOKUP_TRIES, LOOKUP_PAUSE = 3, 1.0
+TRY_WARNING = ("These mods were made for other Horizon versions and will be built on a different one. Nobody has tested this combination: "
+               "it may not build, or the game may crash. Mods that stop the build are left out when that option is on.")
 
 
 class ChannelMismatch(VortexError):
@@ -119,7 +122,7 @@ class HorizonNative(BuildCache):
         key = f"{repo}@{ref}"
         if isinstance(known.get(key), dict):
             return known[key]
-        reply = self.commit_of(repo, ref)
+        reply = self._ask_github(repo, ref)
         sha = reply.get("sha") if isinstance(reply, dict) else None
         if not isinstance(sha, str) or len(sha) != 40:
             raise VortexError(f"GitHub does not know commit {ref[:12]}")
@@ -129,6 +132,18 @@ class HorizonNative(BuildCache):
         write_json(path, known)
         return known[key]
 
+    def _ask_github(self, repo: str, ref: str) -> dict:
+        """GitHub's API answers 5xx now and then, and unauthenticated calls are rationed. Try three times, then say what to do."""
+        for attempt in range(LOOKUP_TRIES):
+            try:
+                return self.commit_of(repo, ref)
+            except VortexError as e:
+                if attempt == LOOKUP_TRIES - 1:
+                    raise VortexError(f"GitHub is busy or not reachable right now ({e.message}). Try again in a minute, or build on one of the mods' own commits.",
+                                      details={"retry": True}) from e
+                time.sleep(LOOKUP_PAUSE * (attempt + 1))
+        raise VortexError("GitHub could not be asked")    # unreachable
+
     def _base_commit(self, build: dict) -> str:
         short = build["id"].rsplit("-", 1)[-1]
         if not build["id"].startswith("nightly-") or not all(c in "0123456789abcdef" for c in short):
@@ -136,22 +151,25 @@ class HorizonNative(BuildCache):
         return self._commit_fact(HORIZON_REPO, short)["sha"]
 
     # --- plan ---
-    def _plan(self, instance: dict, store: ModStore) -> tuple[Plan | None, dict]:
+    def _plan(self, instance: dict, store: ModStore, options: Options | None = None) -> tuple[Plan | None, dict]:
         """(the build these mods need, the base it starts from). No plan when no native mod is on."""
         found = store.enabled_native()
         base = self._base(instance, store)
+        options = (options or Options()).with_profile(self._read_state(store).get("profile"))
         if not found:
             return None, base
         natives = [n for _, n, _ in found]
-        commit = resolve_commit(natives, lambda: self._base_commit(base))
+        commit = resolve_commit(natives, lambda: self._base_commit(base), options.strategy, lambda c: self._commit_fact(HORIZON_REPO, c)["date"], options.commit)
         mixins = resolve_mixins(natives, lambda r: self._commit_fact(MIXINS_REPO, r)["date"])
         pairs = [(n.id, sha) for _, n, sha in found]
-        key = cache_key(commit, mixins, RUST, PROFILE, pairs)
+        key = cache_key(commit, mixins, RUST, options.profile, pairs)
         name = version_name(commit, key)
         done = record_matches(read_record(self.builder.at.versions / name), pairs)
-        case = "up_to_date" if done else "rebuild" if (self.builder.at.target / "fast").is_dir() else "first"
+        folder = "release" if options.profile == "release" else "fast"
+        case = "up_to_date" if done else "rebuild" if (self.builder.at.target / folder).is_dir() else "first"
         plan = Plan(commit, mixins, [{"id": n.id, "version": n.version, "sha256": sha, "path": str(path)} for path, n, sha in found],
-                    key, name, case, hooks_needed(natives), any(n.crates for n in natives))
+                    key, name, case, hooks_needed(natives), any(n.crates for n in natives),
+                    profile=options.profile, strategy=options.strategy, isolate=options.isolate, foreign=foreign_mods(natives, commit))
         plan.estimate = estimate(case, windows="windows" in str(self.toolchains.target), have_rust=self.toolchains.installed() is not None,
                                  have_target=(self.builder.at.target / "release").is_dir(), free=free_bytes(self.root))
         return plan, base
@@ -161,16 +179,25 @@ class HorizonNative(BuildCache):
         state = self._read_state(store)
         if not on:
             return {"state": "plain"}
+        wanted = clean_profile(state.get("profile")) or DEFAULT_PROFILE
+        pairs = [(n.id, sha) for _, n, sha in on]
+        directory = self._version_dir(state.get("version"))
+        record = read_record(directory) if directory else None
+        if record_matches(record, pairs):
+            built = clean_profile(record.get("profile")) or DEFAULT_PROFILE
+            if built != wanted:
+                return {"state": "needs_rebuild", "why": "profile", "built_profile": built}
+            if state.get("base") not in (None, record.get("base")):
+                return {"state": "needs_rebuild", "why": "base"}
+            return {"state": "up_to_date", "version": state["version"], "base": record.get("base_title") or record.get("base"), "commit": str(record.get("horizon"))[:7],
+                    "profile": built, "seconds": record.get("seconds") if isinstance(record.get("seconds"), int) else None, "first": record.get("first") is True,
+                    "strategy": record.get("strategy") if record.get("strategy") in ("newest", "base") else "",
+                    "left_out": [{"id": str(m.get("id"))[:64], "reason": m.get("reason") if m.get("reason") in ("other_version", "stopped") else "stopped"}
+                                 for m in (record.get("left_out") or []) if isinstance(m, dict)][:32],
+                    "foreign": [{"id": str(m.get("id"))[:64], "commit": str(m.get("commit"))[:7]} for m in (record.get("foreign") or []) if isinstance(m, dict)][:32]}
         found = groups([n for _, n, _ in on])
         if len(found) > 1:
             return {"state": "mismatch", "groups": mismatch_details(found)}
-        directory = self._version_dir(state.get("version"))
-        pairs = [(n.id, sha) for _, n, sha in on]
-        record = read_record(directory) if directory else None
-        if record_matches(record, pairs) and state.get("base") not in (None, record.get("base")):
-            return {"state": "needs_rebuild"}
-        if record_matches(record, pairs):
-            return {"state": "up_to_date", "version": state["version"], "base": record.get("base_title") or record.get("base"), "commit": str(record.get("horizon"))[:7]}
         if state.get("error"):
             return {"state": "failed", "error": str(state["error"])[:600]}
         return {"state": "needs_rebuild" if state.get("version") else "not_built"}
@@ -187,12 +214,17 @@ class HorizonNative(BuildCache):
             status = self._status(store, on)
         except ValidationError as e:
             status = {"state": "failed", "error": e.message}
+        try:
+            base_title = self._base(instance, store).get("title", "")
+        except VortexError:
+            base_title = ""
         prereq = None
         if not self._prereq_ok:
             prereq = self.toolchains.prerequisites()
             self._prereq_ok = prereq is None
         return {"mods": rows, "status": status, "prerequisites": prereq, "rust_ready": self.toolchains.installed() is not None,
-                "channel": instance["horizon_channel"], "java_mods": store.java_mods(), "building": self._lock.locked(), "estimate": self._rough_estimate()}
+                "channel": instance["horizon_channel"], "java_mods": store.java_mods(), "building": self._lock.locked(), "estimate": self._rough_estimate(),
+                "profile": clean_profile(self._read_state(store).get("profile")) or DEFAULT_PROFILE, "base_title": base_title}
 
     def _rough_estimate(self) -> dict:
         """For the panel, with no network: the review works out the real one."""
@@ -226,20 +258,22 @@ class HorizonNative(BuildCache):
             rows.append({"id": mod["id"], "version": mod["version"], "sha256": mod["sha256"], "signature": signature, "source": source})
         return rows
 
-    def review(self, instance_id: str) -> dict:
+    def review(self, instance_id: str, options: object = None) -> dict:
         instance, store = self._instance(instance_id)
         self.mod_store(instance_id)
         try:
             self.registry.index()    # a fresh look at signatures and takedowns; the saved copy serves when offline
         except VortexError as e:
             log.info("No registry index for this review: %s", e)
-        plan, base = self._plan(instance, store)
+        plan, base = self._plan(instance, store, Options.read(options))
         if plan is None:
             raise ValidationError("Turn on a native mod first")
         rows = self._rows_for_trust(plan, store)
-        print_ = fingerprint(rows, plan.commit, plan.mixins, RUST)
+        print_ = fingerprint(rows, plan.commit, plan.mixins, RUST, plan.tag())
         return {"review_id": self.gate.review(instance_id, print_), "fingerprint": print_, "mods": rows, "sentence": TRUST_SENTENCE,
                 "commit": plan.commit[:7], "case": plan.case, "estimate": plan.estimate, "base": base.get("title", base["id"]),
+                "profile": plan.profile, "strategy": plan.strategy, "isolate": plan.isolate, "foreign": plan.foreign,
+                "try_warning": TRY_WARNING if plan.foreign else "",
                 "warning": STRONG_WARNING if any(r["signature"] == "unsigned" for r in rows) else "",
                 "note": REVIEWED_NOTE if any(r["source"] == "registry" for r in rows) else ""}
 
@@ -248,12 +282,12 @@ class HorizonNative(BuildCache):
         self.audit.record("native_build_confirmed", fingerprint=shown[:16])
         return token
 
-    def start(self, instance_id: str, token: object, tasks) -> dict:
+    def start(self, instance_id: str, token: object, tasks, options: object = None) -> dict:
         """Everything is read again from disk here. A token only opens the door for exactly what it was issued for."""
         instance, store = self._instance(instance_id)
         self.mod_store(instance_id)
-        plan, base = self._plan(instance, store)
-        print_ = fingerprint(self._rows_for_trust(plan, store), plan.commit, plan.mixins, RUST) if plan else ""
+        plan, base = self._plan(instance, store, Options.read(options))
+        print_ = fingerprint(self._rows_for_trust(plan, store), plan.commit, plan.mixins, RUST, plan.tag()) if plan else ""
         self.gate.consume(token, instance_id, print_)
         if self.admin():
             raise BuildRefused("VortexMC will not compile mods as an administrator. Start it as your normal user.")
@@ -274,9 +308,11 @@ class HorizonNative(BuildCache):
     def _run(self, instance_id: str, store: ModStore, plan: Plan, base: dict, task: Task) -> dict:
         sink = LogSink(self.builder.at.log)
         self._sinks[instance_id] = sink
-        state = {"version": self._read_state(store).get("version"), "error": None, "finished": None, "base": base["id"]}
+        kept = self._read_state(store)
+        state = {"version": kept.get("version"), "error": None, "finished": None, "base": base["id"], "profile": plan.profile}
         try:
-            self.audit.record("native_build_started", instance=instance_id, mods=[f"{m['id']}@{m['sha256'][:12]}" for m in plan.mods], commit=plan.commit[:7])
+            self.audit.record("native_build_started", instance=instance_id, mods=[f"{m['id']}@{m['sha256'][:12]}" for m in plan.mods], commit=plan.commit[:7],
+                              profile=plan.profile, strategy=plan.strategy or "none", isolate=plan.isolate)
             task.update(0.0, "Preparing the base game", "base")
             gap = self.horizon.check(base) if base.get("prepared") else "not prepared"
             if gap:

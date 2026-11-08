@@ -7,7 +7,7 @@ from .api_util import bridge, require_dict, require_str
 from .core.errors import ValidationError
 from .services.game import GameServices
 
-FLAGS = ("confirmed", "accept_programs", "use_args", "use_java", "identify", "move")
+FLAGS = ("confirmed", "accept_programs", "use_args", "use_java", "identify", "move", "prepare")
 
 
 def _sid(value) -> str:
@@ -54,6 +54,11 @@ class ImportApi:
             raise ValidationError("categories must be a short list of names")
         clean = {"name": o.get("name", "").strip(), "mc_version": o.get("mc_version", "").strip(), "categories": cats,
                  **{k: o.get(k) is True for k in FLAGS}}
+        if "loader" in o:      # "" = vanilla, so "absent" and "empty" mean different things
+            for key in ("loader", "loader_version"):
+                if not isinstance(o.get(key, ""), str) or len(o.get(key, "")) > 64:
+                    raise ValidationError(f"{key} must be text of up to 64 characters")
+            clean.update(loader=o["loader"], loader_version=o.get("loader_version", ""))
         instance, run = self._game.importers.prepare_install(_sid(source_id), clean)
         task = self._ctx.tasks.start(f"Importing {instance['name']}", run)
         return {"instance": {**instance, "state": self._game.launcher.state(instance["id"])}, "task": task.to_dict()}

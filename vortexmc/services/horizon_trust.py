@@ -28,10 +28,11 @@ class TrustRequired(VortexError):
     code = "trust_required"
 
 
-def fingerprint(rows: list[dict], commit: str, mixins: str, rust: str) -> str:
-    """Covers everything the dialog promises: any change here needs a new yes."""
+def fingerprint(rows: list[dict], commit: str, mixins: str, rust: str, how: str = "") -> str:
+    """Covers everything the dialog promises: any change here needs a new yes. `how` is the profile and the try-anyway choices."""
     lines = sorted(json.dumps([r["id"], r["version"], r["sha256"], r["signature"], r["source"]]) for r in rows)
-    return hashlib.sha256("\n".join([commit, mixins, rust, *lines]).encode("utf-8")).hexdigest()
+    parts = [commit, mixins, rust, *lines] if not how else [commit, mixins, rust, how, *lines]
+    return hashlib.sha256("\n".join(parts).encode("utf-8")).hexdigest()
 
 
 @dataclass

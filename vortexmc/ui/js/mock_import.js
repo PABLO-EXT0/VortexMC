@@ -38,15 +38,17 @@ export function mockImport({ ok, fail, mockTask, create }) {
     review_source_import: (id) => {
       const s = SOURCES.find((x) => x.id === id) ?? { id, kind: 'folder', launcher: 'Folder', name: 'my-old-game', path: '/home/player/my-old-game', mc_version: '', loader: '', loader_label: '', loader_version: '' };
       live[id] = review(s);
-      if (!s.mc_version) Object.assign(live[id], { needs_version: true, mc_version: '', java: { path: '', ok: false, reason: '' }, jvm_args: '', args: [], launch_commands: [] });
+      if (!s.loader && s.id.endsWith('6')) Object.assign(live[id], { mc_version: '1.20.1', loader: 'fabric', loader_label: 'Fabric', loader_version: '0.16.9', loader_from: 'mods', mc_from: 'mods', detected: { mods_read: 42, counts: { fabric: 40, forge: 2 } } });
+      else if (!s.mc_version) Object.assign(live[id], { needs_version: true, mc_version: '', java: { path: '', ok: false, reason: '' }, jvm_args: '', args: [], launch_commands: [] });
       return ok(structuredClone(live[id]));
     },
     install_source_import: async (id, options) => {
       const r = live[id];
       if (!r) return fail('validation', 'Review this import first.');
       if (!options.confirmed) return fail('confirm_required', 'Confirm the import first.');
-      const inst = (await create({ name: options.name || r.name, mc_version: r.mc_version || options.mc_version, loader: r.loader, loader_version: r.loader_version })).data;
-      const task = await mockTask(`Importing ${inst.name}`, () => ({ instance_id: inst.id, files: 1758, bytes: 3.3 * GB, missing: 0, identified: options.identify ? 31 : 0, checked: options.identify ? 42 : 0, lookup_failed: false, moved: options.move ? 1758 : 0, kept: 0 }));
+      const loader = 'loader' in options ? options.loader : r.loader;
+      const inst = (await create({ name: options.name || r.name, mc_version: options.mc_version || r.mc_version, loader, loader_version: ('loader' in options ? options.loader_version : r.loader_version) || (loader ? '0.16.9' : '') })).data;
+      const task = await mockTask(`Importing ${inst.name}`, () => ({ instance_id: inst.id, files: 1758, bytes: 3.3 * GB, missing: 0, identified: options.identify ? 31 : 0, checked: options.identify ? 42 : 0, lookup_failed: false, moved: options.move ? 1758 : 0, kept: 0, prepared: options.prepare === true, prepare_error: '' }));
       return ok({ instance: { ...inst, state: 'idle' }, task: task.data });
     },
     discard_source_import: (id) => { delete live[id]; return ok(true); },

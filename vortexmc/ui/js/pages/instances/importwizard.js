@@ -14,6 +14,7 @@ import { formatBytes, formatMemory } from '../../components/format.js';
 import { waitTask } from '../../components/waittask.js';
 import { swapContent } from '../../motion.js';
 import { importInstanceZip } from '../modpacks/flow.js';
+import { loaderSection } from './import_loader.js';
 import { t } from '../../i18n.js';
 
 const btn = (label, onclick, variant = '', iconName = null) => h('button', { class: `btn${variant ? ` btn-${variant}` : ''}`, type: 'button', onclick }, iconName ? icon(iconName) : null, label);
@@ -62,7 +63,7 @@ function previewStep(r, chosen, onChange) {
 // What only a folder has: its Java, memory and window size, the Modrinth lookup, and moving instead of copying.
 function extras(r, extra) {
   const size = r.width && r.height ? `${r.width} × ${r.height}` : t('import.window_default');
-  const rows = [h('h3', {}, t('import.settings_carried')),
+  const rows = [loaderSection(r, extra.choice), h('h3', {}, t('import.settings_carried')),
     h('dl', { class: 'kv' }, h('dt', {}, t('import.memory')), h('dd', {}, r.memory_stated ? formatMemory(r.memory_mb) : t('import.memory_default', { size: formatMemory(r.memory_mb) })),
       h('dt', {}, t('import.window')), h('dd', {}, size))];
   if (r.java.path) {
@@ -154,12 +155,12 @@ export function importWizard() {
     }
 
     function drawReview(r, chosen) {
-      const extra = { useJava: false, identify: false, move: false };
+      const extra = { useJava: false, identify: false, move: false, choice: {} };
       const form = reviewForm(r, { extra: extras(r, extra), onChange: () => { go.disabled = !form.valid(); } });
       const go = btn(t('packreview.import'), () => {
         const a = form.answer();
-        install(r, { name: a.name, mc_version: a.mc_version, categories: [...chosen], confirmed: true, accept_programs: a.accept_programs, use_args: a.use_args,
-          use_java: extra.useJava, identify: extra.identify, move: extra.move }, chosen);
+        install(r, { name: a.name, mc_version: a.mc_version || extra.choice.mc, categories: [...chosen], confirmed: true, accept_programs: a.accept_programs, use_args: a.use_args,
+          use_java: extra.useJava, identify: extra.identify, move: extra.move, prepare: true, loader: extra.choice.loader, loader_version: extra.choice.build }, chosen);
       }, 'primary');
       go.disabled = !form.valid();
       show(3, form.body, [btn(t('common.back'), () => { preview({ id: r.handle, name: r.name }); }), h('span', { class: 'spacer' }), go]);
@@ -188,13 +189,14 @@ export function importWizard() {
 
     function drawDone(instance, info) {
       const lines = [t('import.copied', { count: info?.files ?? 0, size: formatBytes(info?.bytes ?? 0) })];
+      lines.push(info?.prepared ? t('import.game_ready') : t('import.game_not_ready', { reason: info?.prepare_error || t('import.game_not_ready_unknown') }));
       if (info?.checked) lines.push(t('import.identified', { matched: info.identified, checked: info.checked }));
       if (info?.lookup_failed) lines.push(t('import.lookup_failed'));
       if (info?.moved) lines.push(t('import.moved', { count: info.moved }));
       if (info?.kept) lines.push(t('import.kept', { count: info.kept }));
       if (info?.missing) lines.push(t('import.missing', { count: info.missing }));
       const node = h('div', { class: 'stack' }, h('div', { class: 'import-done' }, h('span', { class: 'login-done', 'aria-hidden': 'true' }, icon('check', 24)), h('h3', {}, t('import.name_is_ready', { name: instance.name }))),
-        h('ul', { class: 'stack import-result' }, lines.map((l) => h('li', { class: 'dim' }, l))), h('p', { class: 'dim' }, t('import.first_start_note')));
+        h('ul', { class: 'stack import-result' }, lines.map((l) => h('li', { class: 'dim' }, l))), info?.prepared ? null : h('p', { class: 'dim' }, t('import.first_start_note')));
       show(null, node, [btn(t('import.import_another'), load), h('span', { class: 'spacer' }), btn(t('import.done'), () => dlg.close(), 'primary')]);
     }
 

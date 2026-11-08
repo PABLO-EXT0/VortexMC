@@ -104,7 +104,12 @@ elif args[0] == "build":
         Path(os.environ["HOME"]).parent.joinpath("child.pid").write_text(str(child.pid))
         Path(os.environ["HOME"]).parent.joinpath("hanging").write_text("1")
         time.sleep(60)
-    out = Path(os.environ["CARGO_TARGET_DIR"]) / "fast"
+    if mode.startswith("fail-if-applied:"):
+        applied = Path(args[args.index("--manifest-path") + 1]).parent.joinpath("applied.txt").read_text().split()
+        bad = mode.split(":", 1)[1]
+        if bad in applied:
+            print("error[E0599]: no method\n  --> mixins/" + bad + "/hook.rs:1:1"); sys.exit(101)
+    out = Path(os.environ["CARGO_TARGET_DIR"]) / opt("--profile")
     out.mkdir(parents=True, exist_ok=True)
     (out / "horizon-client").write_text("#!/bin/sh\necho modded game\n")
     (out / "horizon-client").chmod(0o755)

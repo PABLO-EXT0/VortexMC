@@ -13,6 +13,7 @@ const SIGNATURE = {
   registry: () => [t('horizon_native.sig_registry'), ''],
   unsigned: () => [t('horizon_native.sig_unsigned'), 'warn'],
 };
+const PROFILE_NAME = { performance: 'horizon_native.profile_performance', dev: 'horizon_native.profile_dev', release: 'horizon_native.profile_release' };
 const SOURCE = { registry: 'horizon_native.source_registry', local: 'horizon_native.source_local', unverified: 'horizon_native.source_unverified' };
 
 export function estimateText(est) {
@@ -37,8 +38,12 @@ export function trustDialog(review) {
     const dlg = openDialog({ title: t('horizon_native.trust_title'), wide: true, body: h('div', { class: 'stack' },
       banner({ kind: 'warning', title: review.sentence, body: t('horizon_native.trust_body') }),
       review.warning ? banner({ kind: 'danger', title: t('horizon_native.trust_unsigned_title'), body: review.warning }) : null,
+      review.foreign?.length ? banner({ kind: 'danger', title: t('horizon_native.trust_try_title'), body: review.try_warning }) : null,
+      review.foreign?.length ? h('ul', { class: 'trust-list' }, review.foreign.map((f) => h('li', { class: 'dim' }, t('horizon_native.trust_foreign', { id: f.id, commit: f.commit })))) : null,
       h('ul', { class: 'trust-list' }, review.mods.map(modRow)),
       h('p', { class: 'dim' }, t('horizon_native.trust_target', { commit: review.commit, base: review.base })),
+      h('p', { class: 'dim' }, t('horizon_native.trust_profile', { profile: t(PROFILE_NAME[review.profile] ?? PROFILE_NAME.performance) })),
+      review.isolate ? h('p', { class: 'dim' }, t('horizon_native.trust_isolate')) : null,
       h('p', { class: 'dim' }, estimateText(review.estimate)),
       h('p', { class: 'dim' }, t('horizon_native.trust_hosts')),
       review.note ? h('p', { class: 'dim' }, review.note) : null,

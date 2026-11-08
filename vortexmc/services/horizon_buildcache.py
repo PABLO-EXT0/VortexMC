@@ -3,6 +3,7 @@ from __future__ import annotations
 
 from ..core.errors import ValidationError
 from .horizon_build import VERSION, read_record, record_matches
+from .horizon_profiles import DEFAULT_PROFILE, PROFILES, clean_profile
 from .horizon_store import ModStore
 
 
@@ -22,8 +23,21 @@ class BuildCache:
             record = read_record(path) if VERSION.match(path.name) else None
             if pairs and record_matches(record, pairs):
                 found.append((path.joinpath(".installed").stat().st_mtime, path.name, record))
-        return [{"value": name, "label": f"Built on {r.get('base_title') or r.get('base')}", "version": name, "commit": str(r.get("horizon"))[:7], "prepared": True}
+        return [{"value": name, "label": f"Built on {r.get('base_title') or r.get('base')}", "version": name, "commit": str(r.get("horizon"))[:7], "prepared": True,
+                 "profile": clean_profile(r.get("profile")) or DEFAULT_PROFILE}
                 for _, name, r in sorted(found, reverse=True)]
+
+    def set_profile(self, instance_id: str, profile: object) -> dict:
+        """Which build profile the next build uses. Nothing runs. If a game for these mods was already built that way, it plays now."""
+        store = self.mod_store(instance_id)
+        if profile not in PROFILES:
+            raise ValidationError(f"Unknown build profile. Use one of: {', '.join(PROFILES)}")
+        state = {**self._read_state(store), "profile": profile}
+        match = next((v for v in self.versions_for(instance_id) if v["profile"] == profile), None)
+        if match:
+            state.update(version=match["value"], error=None)
+        self._write_state(store, state)
+        return {"profile": profile, "ready": match is not None}
 
     def build_ready(self, store: ModStore, mods: list[str]) -> bool:
         """Is a build for exactly these mods, as they are now, already on disk? Empty = plain Horizon, always ready."""
