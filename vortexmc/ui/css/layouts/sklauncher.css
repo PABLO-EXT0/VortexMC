@@ -20,4 +20,6 @@ html[data-layout="sklauncher"] .home-sk-dock .btn-play { font-weight: var(--fw-b
   .home-sk { grid-template-columns: minmax(0, 1fr); }
   html[data-layout="sklauncher"] .home-sk > :is(.home-news, .scene, .home-sk-dock) { grid-column: 1; grid-row: auto; }
   .home-sk-dock { grid-template-columns: minmax(0, 1fr); }
+  /* The bottom bar stays on screen while the stacked news and figure scroll. */
+  .home-sk-dock { position: sticky; bottom: var(--page-pad); z-index: 2; box-shadow: var(--shadow-3); }
 }
