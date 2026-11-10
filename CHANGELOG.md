@@ -4,17 +4,19 @@ All notable changes are listed here. Versions follow [Semantic Versioning](https
 
 ## [Unreleased]
 
+## [1.0.8] - 2026-11-010
+
 ### Added
-- Eleven more app layouts in Settings > Layout: Prism Launcher, Modrinth App, CurseForge, Official Launcher, SKLauncher / TLauncher, Badlion Client, PCL2 / HMCL, ATLauncher, GDLauncher, Console and Minimal. Picking a layout now also sets its navigation (sidebar or top tabs) and density, next to its colours; all three stay editable.
+- Eleven more app layouts in Settings > Layout: Prism Launcher, Modrinth App, CurseForge, Official Launcher, SKLauncher / TLauncher, Badlion Client, PCL2 / HMCL, ATLauncher, GDLauncher, Console and Minimal. Picking a layout now also sets its navigation (sidebar or top tabs) and density, next to its colours; all three stay editable, Some are still buggy and underdeveloped, Please report in discord for patches if you encounter issues.
 
 ### Fixed
 - Top tabs now work as well as the sidebar in every layout. The icon-only layouts (Crit, Lunar Client, Modrinth App, Badlion Client, GDLauncher, Minimal) keep their icons in a roomy row in top tabs and name each one under it on hover (beside it in the sidebar), Crit keeps its groups (your pages, Horizon, then Accounts and Settings at the far end), FastClient keeps its labels under the icons, and Home is sized to what is left of the window, so Crit's Launch bar sits where it does with the rail.
 - The Home hero no longer puts its heading on the character when it is narrow (Prism Launcher, PCL2 / HMCL, ATLauncher, Console, Badlion Client and smaller windows): the heading moves above the figure. Prism Launcher's side panel is now just its buttons, and the side columns of Prism, ATLauncher and Badlion stay one column in narrow windows instead of overflowing.
-- Light glass looked like a blank white wallpaper: its built-in backdrop was almost white, so the frosted panels had nothing to frost. The backdrop is now a mid-tone gradient in the accent and cool blues, the base under it is that gradient instead of a flat colour, light glass starts a little clearer, and the Home hero uses the same fill as the other panels. Text contrast is still guaranteed by the same floors, and your own background picture still replaces all of it.
+- Light glass looked like a blank white wallpaper bug fixed, It should feel more glassy while keep note that glass dark is suggested as it looks better imo lol
 
 ### Changed
-- New app icon: the orange swirl, for the window, tray, installer and AppImage, and as the one-colour mark inside the app (it takes your accent). `tools/make_icon.py` and `tools/trace_mark.py` rebuild them from `tools/icon_source.png`.
-- App layouts are data: one registry entry per layout (regions, which Home pieces go where, navigation, density, default look, css class). One function draws Home from it, the Settings cards are drawn from the same region data, and the layout list is derived from the registry, so a layout can no longer be added in one place and forgotten in another. Existing layouts look and behave as before.
+- New app icon
+- App layouts are data and not exact replicas for copyright and licensing purposes "no money for lawyer, don't sue me lol, thanks"
 
 ## [1.0.7] - 2026-11-08
 
