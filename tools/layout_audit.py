@@ -93,6 +93,19 @@ PROBE = r"""() => {
     }
   }
 
+  // The top bar is one row: everything in it sits inside its height (a wrapped grid pushes tools onto a second row over the page).
+  const tb = document.querySelector('.topbar');
+  if (tb && vis(tb)) { const t = tb.getBoundingClientRect();
+    for (const k of tb.children) if (vis(k) && k.getBoundingClientRect().bottom > t.bottom + 1) out.push({ kind: 'topbar-wrapped', el: name(k), detail: Math.round(k.getBoundingClientRect().bottom - t.bottom) }); }
+
+  // Content spilling out of the card or tile that holds it.
+  for (const e of document.querySelectorAll('.card *, .glass *, .home-row *, .stat-tile *, .inst-tile *, .banner *')) {
+    if (skip(e) || !vis(e) || !e.childNodes.length || ![...e.childNodes].some((n) => n.nodeType === 3 && n.textContent.trim())) continue;
+    const box = e.closest('.home-row, .stat-tile, .inst-tile, .card, .glass, .banner'); if (!box || box === e) continue;
+    const r = e.getBoundingClientRect(), b = box.getBoundingClientRect();
+    if (r.left < b.left - 1 || r.right > b.right + 1) out.push({ kind: 'spills-out', el: name(e), detail: Math.round(Math.max(b.left - r.left, r.right - b.right)), text: e.textContent.trim().slice(0, 30) });
+  }
+
   // The Launch control must be on screen without scrolling on Home.
   const play = document.querySelector('.btn-play');
   if (play && vis(play) && play.getBoundingClientRect().bottom > innerHeight + 1) out.push({ kind: 'launch-below-fold', detail: Math.round(play.getBoundingClientRect().bottom - innerHeight) });
@@ -121,6 +134,7 @@ def main():
     ap.add_argument("--routes", default="|".join(ROUTES))
     ap.add_argument("--shots", default="")
     ap.add_argument("--height", type=int, default=820)
+    ap.add_argument("--query", default="", help="extra URL parameters, e.g. \"density=compact&radius=4&surface=solid\" (what picking a layout applies)")
     ap.add_argument("--out", default="/tmp/layout_audit.json")
     args = ap.parse_args()
     from playwright.sync_api import sync_playwright
@@ -146,7 +160,7 @@ def main():
                             errs = []
                             page.on("pageerror", lambda e: errs.append(str(e)))
                             page.on("console", lambda m: errs.append(m.text) if m.type == "error" else None)
-                            query = f"{BASE}&layout={layout}&theme={theme}" + (f"&nav={nav}" if nav else "")
+                            query = f"{BASE}&layout={layout}&theme={theme}" + (f"&nav={nav}" if nav else "") + (f"&{args.query}" if args.query else "")
                             for route in routes:
                                 try:
                                     page.goto("about:blank")

@@ -1,6 +1,9 @@
 /* PCL2 / HMCL layout (credited in README.md): a light look with the tab bar painted in the accent, a panel on the left with
    your account, Launch and what is running, and the changelog, your instances and totals on the right. */
-html[data-layout="pcl"] .sidebar { background: linear-gradient(135deg, var(--accent), var(--accent-700)); border-bottom: 0; color: var(--on-accent); }
+/* :root twice outweighs the translucent bar that shell.css paints over a background picture and glass.css over glass: without it the bar went white
+   under this layout's white labels and the tabs vanished. */
+:root:root[data-layout="pcl"] .sidebar { background: linear-gradient(135deg, var(--accent), var(--accent-700)); border-bottom: 0; color: var(--on-accent); }
+html[data-layout="pcl"] .sidebar-foot { color: color-mix(in srgb, var(--on-accent) 80%, transparent); }
 html[data-layout="pcl"] .brand-mark { background: var(--on-accent); }
 html[data-layout="pcl"] .brand-name { color: var(--on-accent); }
 html[data-layout="pcl"] .nav-item { color: color-mix(in srgb, var(--on-accent) 85%, transparent); }

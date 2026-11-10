@@ -24,6 +24,17 @@
 
 /* Overview */
 .inst-tiles { display: grid; gap: var(--space-3); grid-template-columns: repeat(auto-fit, minmax(calc(var(--space-7) * 3), 1fr)); }
+/* Exactly five tiles never end up four and one: one row when there is room, else three over two that fill the width, else two, two and one. */
+.inst-tiles:has(> :nth-child(5):last-child) { container-type: inline-size; grid-template-columns: repeat(30, minmax(0, 1fr)); }
+.inst-tiles:has(> :nth-child(5):last-child) > * { grid-column: span 6; }
+@container (max-width: 707px) {
+  .inst-tiles:has(> :nth-child(5):last-child) > * { grid-column: span 10; }
+  .inst-tiles:has(> :nth-child(5):last-child) > :nth-child(n+4) { grid-column: span 15; }
+}
+@container (max-width: 419px) {
+  .inst-tiles:has(> :nth-child(5):last-child) > * { grid-column: span 15; }
+  .inst-tiles:has(> :nth-child(5):last-child) > :nth-child(5) { grid-column: span 30; }
+}
 .inst-tile { position: relative; display: grid; padding: 0; border: 0; background: none; color: inherit; text-align: left; font: inherit; cursor: pointer; border-radius: var(--radius); transition: transform var(--dur-2) var(--ease-spring); }
 .inst-tile::after { content: ""; position: absolute; inset: 0; border-radius: inherit; background: var(--text-1); opacity: 0; pointer-events: none; transition: opacity var(--dur-2) var(--ease-standard); }
 .inst-tile:hover::after { opacity: var(--state-hover); }

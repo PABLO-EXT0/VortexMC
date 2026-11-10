@@ -10,4 +10,4 @@ html[data-layout="atlauncher"] .home-atl .home-side > .scene { min-height: 330px
 html[data-layout="atlauncher"] .home-atl .home-under { grid-template-columns: minmax(0, 1fr); }
 /* This layout keeps its side column at every width, so what is in it stays one column (home.css turns .home-side into two columns
    below 1100px, which suits a full-width row, not a column this narrow). */
-.home-atl > .home-side { display: flex; flex-direction: column; }
+.home-atl > .home-side { display: flex; flex-direction: column; align-items: stretch; }

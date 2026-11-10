@@ -10,4 +10,4 @@ html[data-layout="badlion"] .home-bad .scene-launch { width: min(100%, 420px); }
 html[data-layout="badlion"] .home-bad .btn-play { height: 64px; font-size: var(--fs-xl); font-weight: var(--fw-bold); letter-spacing: 0.08em; text-transform: uppercase; }
 /* This layout keeps its side column at every width, so what is in it stays one column (home.css turns .home-side into two columns
    below 1100px, which suits a full-width row, not a column this narrow). */
-.home-bad > .home-side { display: flex; flex-direction: column; }
+.home-bad > .home-side { display: flex; flex-direction: column; align-items: stretch; }
