@@ -39,7 +39,7 @@ export default async function mount(host) {
   const account = accountCard();
   const side = instancesSection(instances);
   host.append(...composeHome(layoutOf(ui), {
-    banner: updateBanner(), hero, scene, changelog: changelogCard(), stats: statsCard(), servers: servers.el,
+    banner: updateBanner(), hero, scene, changelog: changelogCard(layoutOf(ui)), stats: statsCard(), servers: servers.el,
     account: account.el, status: status.el, instances: side.el, horizon: horizonCard().el, community: communityCard(),
     broken: broken.length ? noticeCard({ title: t('home.some_instance_folders_could_not_be'), body: broken.join(', ') }) : null,
   }));

@@ -10,9 +10,21 @@ import { t as tr } from '../../i18n.js';
 const HOUR = 3600;
 export const hoursPlayed = (seconds) => Math.floor((seconds || 0) / HOUR);
 
-export function changelogCard() {
+const shortDate = (iso) => {   // 2026-11-04 -> Nov 4, 2026
+  const d = new Date(`${iso}T00:00:00`);
+  return iso && !Number.isNaN(d.getTime()) ? d.toLocaleDateString(document.documentElement.lang || undefined, { month: 'short', day: 'numeric', year: 'numeric' }) : iso;
+};
+
+export function changelogCard(layout) {
   const version = store.get().info.version;
   const log = changelogFor(version);
+  if (layout === 'crit') {   // icon, name and version in a row with the date at the end, then the release title over the notes
+    return h('section', { class: 'card home-log home-log-crit', 'aria-label': tr('home_info.changelog') },
+      h('div', { class: 'home-log-head' }, icon('list', 16), h('h3', {}, tr('home_info.changelog')), h('span', { class: 'badge badge-accent tnum' }, `v${log.version}`),
+        log.date ? h('span', { class: 'dim home-log-when tnum' }, shortDate(log.date)) : null),
+      h('h4', { class: 'home-log-title' }, tr('home_info.version_title', { version: log.version })),
+      h('ul', { class: 'plain-list' }, log.items.map((t) => h('li', {}, t))));
+  }
   return h('section', { class: 'card home-log', 'aria-label': tr('home_info.latest_changelog') },
     h('div', { class: 'row between' }, h('h3', {}, tr('home_info.latest_changelog')), h('span', { class: 'badge badge-accent tnum' }, `v${log.version}`)),
     h('p', { class: 'dim home-log-date' }, log.date),

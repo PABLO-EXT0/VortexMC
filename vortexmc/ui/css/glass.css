@@ -65,6 +65,10 @@ html[data-glass="on"] :is(.glass, .card, .scene, .acct-plate, .hz-plate, .inst-p
    frames would re-run the blur. It keeps the material (tint, sheen, edge light, shadow) without the filter. */
 html[data-glass="on"] .scene { -webkit-backdrop-filter: none; backdrop-filter: none; background: var(--g-sheen), var(--glass-grain) 0 0 / var(--glass-grain-size), var(--glass-fill-2); }
 
+/* Light glass: the hero uses the level 1 fill like every other panel. Its dark-on-pale text has the room (the floor is measured on this
+   fill), and the more opaque level 2 made the biggest panel on Home the one blank white slab. */
+html[data-glass="on"]:is([data-theme="light"], [data-theme="glass-light"]) .scene { background: var(--g-sheen), var(--glass-grain) 0 0 / var(--glass-grain-size), var(--glass-fill-1); }
+
 /* Repeated items: the material without the filter, each one a single cheap fill (more opaque, since nothing is blurred
    behind it). Long lists (Discover results, the Instances grid, the Horizon instance tabs) stay smooth to scroll. */
 html[data-glass="on"] :is(.content-card, .instance-card, .pack-card, .modpack-card, .channel-card, .sk-card, .card-interactive),

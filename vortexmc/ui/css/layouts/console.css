@@ -1,0 +1,14 @@
+/* Console layout: a terminal. Monospace type everywhere, square panes drawn with a one-pixel outline, capital headings with a
+   prompt mark, and Home as four panes: the scene, your instances, the changelog and what is running. */
+html[data-layout="console"] { --font-sans: var(--font-mono); --font-display: var(--font-mono); }
+html[data-layout="console"] :is(.card, .glass, .scene) { border: 1px solid var(--border); border-radius: 0; box-shadow: none; background: var(--surface); }
+html[data-layout="console"] .nav-item { text-transform: uppercase; letter-spacing: 0.06em; font-size: var(--fs-sm); }
+html[data-layout="console"] :is(.page-title, .section-title, .card h3) { text-transform: uppercase; letter-spacing: 0.06em; font-size: var(--fs-md); }
+html[data-layout="console"] .card h3::before, html[data-layout="console"] .section-title::before { content: "> "; content: "> " / ""; color: var(--accent-text); }
+html[data-layout="console"] .btn { border-radius: 0; }
+html[data-layout="console"] .btn-primary { text-transform: uppercase; letter-spacing: 0.06em; font-weight: var(--fw-bold); }
+
+/* Home */
+.home-con { grid-template-columns: repeat(2, minmax(0, 1fr)); align-items: stretch; }
+html[data-layout="console"] .home-con > .scene { min-height: 300px; }
+@media (max-width: 900px) { .home-con { grid-template-columns: minmax(0, 1fr); } }

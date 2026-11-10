@@ -78,7 +78,7 @@ def _palette_recent(value: Any) -> list[str]:
 
 # App layouts (ui/js/layouts.js): how the shell, Home and the shared components are arranged. vortex is VortexMC's own;
 # the others follow launchers players may know, credited in README.md. Colours stay with the theme.
-LAYOUTS = ("vortex", "crit", "fastclient", "lunar")
+LAYOUTS = ("vortex", "crit", "fastclient", "lunar", "prism", "modrinth", "curseforge", "official", "sklauncher", "badlion", "pcl", "atlauncher", "gdlauncher", "console", "minimal")
 
 DEFAULTS: dict[str, Any] = {
     "ui": {"theme": "dark", "accent": "#f7a830", "colors": {}, "nav": "sidebar",

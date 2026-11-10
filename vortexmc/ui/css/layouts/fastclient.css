@@ -16,6 +16,10 @@ html[data-layout="fastclient"] .nav-label { opacity: 1; font-size: calc(var(--fs
 html[data-layout="fastclient"] .nav-glide { border-radius: var(--radius); background: var(--surface-3); }
 html[data-layout="fastclient"] .nav-glide::before { display: none; }
 html[data-layout="fastclient"] .nav-item[aria-current="page"] .icon { color: var(--text-1); }
+/* Top tabs: the same stacked icon and label, side by side with room between them. */
+html[data-layout="fastclient"][data-nav="top"] { --nav-top-h: calc(var(--space-7) + var(--space-4)); }
+html[data-layout="fastclient"][data-nav="top"] .nav { gap: var(--space-2); padding: 0; }
+html[data-layout="fastclient"][data-nav="top"] .nav-item { flex: none; min-width: calc(var(--space-7) * 1.5); min-height: calc(var(--space-7) + var(--space-2)); padding: var(--space-1) var(--space-3); }
 html[data-layout="fastclient"] .topbar { grid-template-columns: minmax(0, 1fr) max-content; }
 html[data-layout="fastclient"] .page-title { font-family: var(--font-display); font-weight: var(--fw-bold); text-transform: uppercase; letter-spacing: 0.04em; }
 html[data-layout="fastclient"] :is(.section-title, .home-news-title, .card h3) { font-weight: var(--fw-bold); text-transform: uppercase; letter-spacing: 0.04em; font-size: var(--fs-md); }
@@ -23,7 +27,7 @@ html[data-layout="fastclient"] .btn-primary { text-transform: uppercase; letter-
 html[data-layout="fastclient"] .card { border-radius: var(--radius); }
 
 /* Home */
-html[data-layout="fastclient"] .home-fast .scene { min-height: clamp(400px, calc(100vh - 330px), 600px); }
+html[data-layout="fastclient"] .home-fast .scene { min-height: clamp(400px, calc(100vh - 330px - var(--nav-top-h)), 600px); }
 html[data-layout="fastclient"] .home-fast .scene-launch { margin-top: 0; }
 html[data-layout="fastclient"] .home-fast .scene-stage { order: -1; }
 html[data-layout="fastclient"] .home-fast .scene-body { justify-content: center; }

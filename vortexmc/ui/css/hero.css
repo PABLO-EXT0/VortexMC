@@ -26,6 +26,14 @@
 .scene-meta { margin: 0; font-size: var(--fs-sm); color: var(--scene-ink-dim); font-variant-numeric: tabular-nums; }
 .scene-launch { position: relative; z-index: 3; margin-top: auto; display: flex; flex-direction: column; align-items: center; gap: var(--space-3); width: min(100%, 440px); }
 .scene-first { display: flex; flex-wrap: wrap; justify-content: center; gap: var(--space-3); }
+/* The hero answers to its own width, not the window's: layouts put it in side panels. A narrow one lays the heading out in the flow above
+   the figure, so the text never sits on the character. */
+.scene { container: scene / inline-size; }
+@container scene (max-width: 700px) {
+  .scene-head { position: static; align-self: stretch; }
+  .scene-head > * { max-width: 100%; }
+  .scene-body { padding: var(--space-4); }
+}
 
 .scene-stage { position: relative; flex: 1; width: min(100%, 340px); min-height: 280px; touch-action: pan-y; }
 /* A soft accent halo behind the figure and a contact shadow under the feet ground it in whatever is behind it. */

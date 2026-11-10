@@ -1,44 +1,104 @@
 /* Crit layout (credited in README.md): a black icon rail grouped like the old launcher, a plain black top bar with the
    page name and back and forward, the account in the corner. On Home the character stands right on the backdrop beside
-   a tall changelog panel, with one wide Launch bar under both. */
-html[data-layout="crit"] { --sidebar-w: calc(var(--space-7) * 2 + var(--space-3)); --rail-w-compact: var(--sidebar-w); }
+   a tall changelog panel, with one Launch bar under both and nothing below it, as in Crit Launcher. */
+/* The shell works both ways. Sidebar: a rail in three groups. Top tabs: the same icons in a row, spaced, with a hairline between the
+   groups, Accounts and Settings at the far end, and the name of each icon under it on hover. */
 html[data-layout="crit"] :is(.brand-name, .nav-label, .sidebar-foot, #rail-toggle, #palette-button, #preset-chip) { display: none; }
 html[data-layout="crit"] .brand { justify-content: center; padding: 0; }
 html[data-layout="crit"] .brand-mark { width: 34px; height: 34px; }
-html[data-layout="crit"] .rail-inner { align-items: center; padding-inline: var(--space-3); }
-html[data-layout="crit"] .nav { width: 100%; gap: var(--space-2); }
-html[data-layout="crit"] .nav-item { justify-content: center; min-height: calc(var(--space-7) + var(--space-2)); padding: 0; border-radius: var(--radius); }
 html[data-layout="crit"] .nav-item .icon { --icon-px: 22; }
 html[data-layout="crit"] .nav-glide { border-radius: var(--radius); }
+html[data-layout="crit"] .nav-item { justify-content: center; padding: 0; border-radius: var(--radius); }
+html[data-layout="crit"] .nav { flex: 1; min-height: 0; gap: var(--space-2); }
+/* The groups: your pages, Horizon on its own, then Accounts and Settings. The order is drawn here, so a saved tab order still decides which pages show. */
+html[data-layout="crit"] .nav-item[data-id="home"] { order: 1; }
+html[data-layout="crit"] .nav-item[data-id="instances"] { order: 2; }
+html[data-layout="crit"] .nav-item[data-id="discover"] { order: 3; }
+html[data-layout="crit"] .nav-sep { display: block; order: 4; flex: none; background: var(--border); }
+html[data-layout="crit"] .nav-item[data-id="horizon"] { order: 5; }
+html[data-layout="crit"] .nav-sep-foot { order: 7; }
+html[data-layout="crit"] .nav-item[data-id="accounts"] { order: 8; }
+html[data-layout="crit"] .nav-item[data-id="settings"] { order: 9; }
+html[data-layout="crit"] .nav-item:not([data-id="home"], [data-id="instances"], [data-id="discover"], [data-id="horizon"], [data-id="accounts"], [data-id="settings"]) { order: 6; }
+
+html[data-layout="crit"][data-nav="sidebar"] { --sidebar-w: calc(var(--space-7) * 2 + var(--space-3)); --rail-w-compact: var(--sidebar-w); }
+html[data-layout="crit"][data-nav="sidebar"] .rail-inner { align-items: center; padding-inline: var(--space-3); }
+html[data-layout="crit"][data-nav="sidebar"] .nav { width: 100%; }
+html[data-layout="crit"][data-nav="sidebar"] .nav-item { min-height: calc(var(--space-7) + var(--space-2)); }
+html[data-layout="crit"][data-nav="sidebar"] .nav-sep { height: 1px; margin: var(--space-2) var(--space-2); }
+html[data-layout="crit"][data-nav="sidebar"] .nav-sep-foot { margin-top: auto; }
+
+html[data-layout="crit"][data-nav="top"] { --nav-top-h: calc(var(--space-7) + var(--space-3)); }
+html[data-layout="crit"][data-nav="top"] .rail-inner { gap: var(--space-5); }
+html[data-layout="crit"][data-nav="top"] .nav { flex-direction: row; align-items: center; gap: var(--space-3); padding: 0; overflow: visible; }
+html[data-layout="crit"][data-nav="top"] .nav-item { flex: none; width: calc(var(--space-7) - var(--space-1)); min-height: calc(var(--space-7) - var(--space-1)); }
+html[data-layout="crit"][data-nav="top"] .nav-sep { width: 1px; height: var(--space-5); margin: 0 var(--space-2); }
+html[data-layout="crit"][data-nav="top"] .nav-sep-foot { margin-left: auto; }
+
 html[data-layout="crit"] .topbar { grid-template-columns: minmax(0, 1fr) max-content; border-bottom: 1px solid var(--border); }
 html[data-layout="crit"] .topbar-lead { gap: var(--space-3); }
 html[data-layout="crit"] .topbar-steps { display: inline-flex; }
 html[data-layout="crit"] .page-title { font-family: var(--font-display); font-weight: var(--fw-bold); font-size: var(--fs-lg); }
+/* The corner holds only the account: its type in small capitals over the name. Notifications and the download pill stay out of this bar. */
+html[data-layout="crit"] :is(#notify, #task-pill) { display: none; }
+html[data-layout="crit"] .account-chip { gap: var(--space-2); padding: var(--space-1) var(--space-3) var(--space-1) var(--space-1); border-radius: var(--radius); }
+html[data-layout="crit"] .account-kind { display: block; font-size: 10px; line-height: 1.1; font-weight: var(--fw-semibold); letter-spacing: 0.1em; text-transform: uppercase; color: var(--text-3); }
+html[data-layout="crit"] .account-name { font-weight: var(--fw-semibold); line-height: 1.2; }
 html[data-layout="crit"] .section-title, html[data-layout="crit"] .card h3 { font-weight: var(--fw-bold); }
 
-/* Home */
-.home-crit { grid-template-columns: minmax(0, 5fr) minmax(0, 8fr); grid-template-rows: minmax(0, 1fr) auto; align-items: stretch; }
-html[data-layout="crit"] .home-crit > .scene { min-height: clamp(420px, calc(100vh - 300px), 640px); background: none; border: 0; box-shadow: none; }
+/* Home: the character on the left, a narrower changelog panel beside it, both centred on the page and as tall as the screen,
+   with the Launch bar centred under them. */
+.home-crit { grid-template-columns: minmax(0, 6fr) minmax(0, 13fr); grid-template-rows: minmax(0, 1fr) auto; align-items: stretch; row-gap: var(--space-4); width: 100%; max-width: 1100px; margin-inline: auto; }
+html[data-layout="crit"] .home-crit > .scene { min-height: clamp(360px, calc(100vh - var(--topbar-h) - var(--nav-top-h) - var(--page-pad) * 2 - var(--stack-gap) - var(--space-4) - 72px), 900px); background: none; border: 0; box-shadow: none; }
 html[data-layout="crit"] .home-crit > .scene .scene-head { display: none; }
 html[data-layout="crit"] .home-crit > .home-log { min-height: 100%; }
-.home-crit-launch { grid-column: 1 / -1; justify-self: center; width: min(100%, 520px); }
+/* The name floats over the head as a small square tag in the monospace face, without the edit button. */
+html[data-layout="crit"] .home-crit .scene-tag { border-radius: var(--radius-sm); padding: var(--space-1) var(--space-3); font-family: var(--font-mono); font-weight: var(--fw-regular); }
+html[data-layout="crit"] .home-crit .scene-tag-edit { display: none; }
+
+/* The changelog: icon, name, version and date in one row, the release title with a line under it, then the notes. */
+html[data-layout="crit"] .home-log-crit { gap: var(--space-3); }
+html[data-layout="crit"] .home-log-crit .home-log-head { display: flex; align-items: center; gap: var(--space-2); }
+html[data-layout="crit"] .home-log-crit .home-log-head h3 { margin: 0; font-size: var(--fs-lg); }
+html[data-layout="crit"] .home-log-crit .home-log-when { margin-left: auto; font-size: var(--fs-sm); }
+html[data-layout="crit"] .home-log-crit .home-log-title { margin: var(--space-2) 0 0; padding-bottom: var(--space-3); border-bottom: 1px solid var(--border); font-family: var(--font-display); font-size: var(--fs-xl); font-weight: var(--fw-bold); }
+
+/* Launch: a 390px bar, 72px tall. LAUNCH with the profile line under it, and a narrow picker that is just an icon and a chevron. */
+.home-crit-launch { grid-column: 1 / -1; justify-self: center; width: min(100%, 390px); }
 html[data-layout="crit"] .home-crit-launch .scene-launch { width: 100%; margin: 0; }
-html[data-layout="crit"] .home-crit-launch .launch { grid-template-columns: minmax(0, 5fr) minmax(0, 3fr); box-shadow: 0 0 var(--space-6) var(--accent-soft-strong); }
+html[data-layout="crit"] .home-crit-launch .quick-row { display: none; }
+html[data-layout="crit"] .home-crit-launch .launch { grid-template-columns: minmax(0, 299fr) minmax(0, 91fr); box-shadow: 0 0 var(--space-6) var(--accent-soft-strong); }
 html[data-layout="crit"] .home-crit-launch .btn-play {
-  height: calc(var(--space-7) * 2 + var(--space-3)); font-family: var(--font-display); font-size: calc(var(--fs-xl) * 1.5); font-weight: var(--fw-bold);
-  letter-spacing: 0.08em; text-transform: uppercase;
+  height: 72px; padding: 0 var(--space-3) var(--space-3); font-family: var(--font-display); font-size: calc(var(--fs-xl) * 1.5); font-weight: var(--fw-bold);
+  letter-spacing: 0.12em; text-transform: uppercase;
 }
 html[data-layout="crit"] .home-crit-launch .btn-play .icon { display: none; }
-/* Two buttons in one bar: Launch in the accent, the instance picker a step darker, so each reads as its own button.
+html[data-layout="crit"] .home-crit-launch .launch-sub {
+  position: absolute; left: 0; bottom: var(--space-2); width: 76.8%; display: block; overflow: hidden; padding: 0 var(--space-3); text-align: center; text-overflow: ellipsis; white-space: nowrap;
+  font-size: 11px; font-weight: var(--fw-bold); letter-spacing: 0.04em; color: color-mix(in srgb, var(--on-accent) 80%, transparent); pointer-events: none; transition: opacity var(--dur-2) var(--ease-standard);
+}
+html[data-layout="crit"] .home-crit-launch .launch:not([data-phase="idle"]) .launch-sub { opacity: 0; }
+html[data-layout="crit"] .home-crit-launch .launch-pick { justify-content: center; gap: var(--space-1); padding: 0 var(--space-2); }
+html[data-layout="crit"] .home-crit-launch .launch-pick-text { display: none; }
+html[data-layout="crit"] .home-crit-launch .launch-pick-glyph { display: inline-grid; place-items: center; }
+html[data-layout="crit"] .home-crit-launch .launch-pick-glyph .icon { --icon-px: 26; }
+html[data-layout="crit"] .home-crit-launch .launch-pick > .icon { transform: rotate(180deg); }   /* the menu opens upward */
+/* Two buttons in one bar: Launch in the accent, the picker a step darker, so each reads as its own button.
    Their hover and press layers darken (a white layer is invisible on a bright green), and the focus ring is drawn
    inside in the dark ink, so a focused button stands out from the other half instead of blending in. */
 html[data-layout="crit"] .home-crit-launch .launch-pick { background: var(--accent-700); color: var(--on-accent); border-color: var(--accent-700); border-left: 1px solid color-mix(in srgb, var(--on-accent) 35%, transparent); }
-html[data-layout="crit"] .home-crit-launch .launch-pick-sub { color: color-mix(in srgb, var(--on-accent) 80%, transparent); }
 html[data-layout="crit"] .home-crit-launch :is(.btn-play, .launch-pick)::before { background: var(--on-accent); }
 html[data-layout="crit"] .home-crit-launch :is(.btn-play, .launch-pick):hover::before { opacity: calc(var(--state-hover) * 1.6); }
 html[data-layout="crit"] .home-crit-launch :is(.btn-play, .launch-pick):active::before { opacity: calc(var(--state-press) * 1.6); }
 html[data-layout="crit"] .home-crit-launch :is(.btn-play, .launch-pick):focus-visible { outline: 2px solid var(--on-accent); outline-offset: calc(var(--space-1) * -1.5); }
-html[data-layout="crit"] .home-crit-launch .launch-morph { left: 62.5%; }
+/* While it prepares, the step and its meter take the subtitle's place under LAUNCH; the picker stays put, just not clickable. */
+html[data-layout="crit"] .home-crit-launch .launch-morph {
+  left: 0; right: auto; width: 76.8%; top: auto; bottom: var(--space-2); justify-content: flex-end; gap: 3px; padding: 0 var(--space-4); border: 0; border-radius: 0; background: none;
+}
+html[data-layout="crit"] .home-crit-launch .launch-step { font-size: 11px; font-weight: var(--fw-bold); text-align: center; color: var(--on-accent); }
+html[data-layout="crit"] .home-crit-launch .launch-meter { background: color-mix(in srgb, var(--on-accent) 25%, transparent); }
+html[data-layout="crit"] .home-crit-launch .launch-fill { background: var(--on-accent); }
+html[data-layout="crit"] .home-crit-launch .launch[data-phase="preparing"] .launch-pick { opacity: 1; }
 @media (max-width: 1000px) {
   .home-crit { grid-template-columns: minmax(0, 1fr); }
   html[data-layout="crit"] .home-crit > .scene { min-height: 420px; }

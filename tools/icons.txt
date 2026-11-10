@@ -65,3 +65,4 @@ wifi-off
 layout-grid
 list
 activity
+scroll-text

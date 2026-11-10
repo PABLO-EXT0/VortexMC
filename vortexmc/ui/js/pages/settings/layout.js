@@ -6,6 +6,7 @@ import { FONTS } from '../../presets.js';
 import { ROUTES, orderedRoutes } from '../../routes.js';
 import { commit, crossfade, currentUi, preview } from '../../theme.js';
 import { LAYOUTS, layoutOf } from '../../layouts.js';
+import { layoutThumb } from '../../layouts/thumb.js';
 import { flip } from '../../motion.js';
 import { setRailCompact } from '../../components/rail.js';
 import { t as tr } from '../../i18n.js';
@@ -50,10 +51,10 @@ function tabList(ui, redraw, scope) {
 // One card per layout, a tiny drawing of its shell. Picking one applies its colours too (they stay editable).
 function layoutPicker(ui, redraw) {
   const now = layoutOf(ui);
-  const pick = (l) => () => { if (l.id === now) return; crossfade(() => commit({ layout: l.id, ...(l.look ?? {}), ...(l.look ? { preset_id: '' } : {}) })); redraw(); };
+  const pick = (l) => () => { if (l.id === now) return; crossfade(() => commit({ layout: l.id, nav: l.nav, density: l.density, ...(l.look ?? {}), ...(l.look ? { preset_id: '' } : {}) })); redraw(); };
   return h('div', { class: 'layout-cards', role: 'list' }, LAYOUTS().map((l) => h('button', {
     class: 'layout-card', type: 'button', role: 'listitem', 'aria-pressed': String(l.id === now), dataset: { key: `layout-${l.id}`, layout: l.id }, onclick: pick(l) },
-  h('span', { class: 'layout-mini', 'aria-hidden': 'true' }, h('i', { class: 'lm-rail' }), h('i', { class: 'lm-top' }), h('i', { class: 'lm-hero' }), h('i', { class: 'lm-side' }), h('i', { class: 'lm-cta' })),
+  layoutThumb(l.entry),
   h('span', { class: 'layout-name' }, l.name), h('span', { class: 'layout-hint dim' }, l.hint))));
 }
 

@@ -12,6 +12,15 @@ body::before {
     radial-gradient(62% 55% at 14% 100%, color-mix(in srgb, var(--backdrop-c) calc(var(--backdrop-strength) * 100%), transparent), transparent 70%),
     var(--bg);
 }
+/* Light glass: the base under the three glows is the gradient's own pale tones, not the flat theme background, so no part of the
+   window is a blank wall and the blur always has some colour to frost. (A chosen picture replaces all of this.) */
+html[data-glass="on"]:is([data-theme="light"], [data-theme="glass-light"]):not([data-bg="on"]) body::before {
+  background:
+    radial-gradient(55% 65% at 32% 20%, color-mix(in srgb, var(--backdrop-a) calc(var(--backdrop-strength) * 100%), transparent), transparent 70%),
+    radial-gradient(50% 62% at 90% 58%, color-mix(in srgb, var(--backdrop-b) calc(var(--backdrop-strength) * 100%), transparent), transparent 72%),
+    radial-gradient(62% 55% at 14% 100%, color-mix(in srgb, var(--backdrop-c) calc(var(--backdrop-strength) * 100%), transparent), transparent 70%),
+    linear-gradient(155deg, color-mix(in srgb, var(--backdrop-a) 40%, var(--bg)), color-mix(in srgb, var(--backdrop-b) 55%, var(--bg)) 55%, color-mix(in srgb, var(--backdrop-c) 70%, var(--bg)));
+}
 html[data-bg="on"] body::before {
   inset: calc(var(--bg-blur) * -2);
   background: var(--bg-image) center / cover no-repeat, var(--bg);

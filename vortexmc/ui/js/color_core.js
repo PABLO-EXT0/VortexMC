@@ -149,7 +149,7 @@
     var h = toOklch(accent).h, s = Number(ui.tint_strength || 0);
     var deep = s && theme !== 'high-contrast' ? Number(ui.tint_hue || 0) : 226;
     return light
-      ? [fromOklch(0.86, 0.1, h), fromOklch(0.89, 0.07, deep), fromOklch(0.91, 0.05, (deep + 40) % 360)]
+      ? [fromOklch(0.76, 0.15, h), fromOklch(0.78, 0.11, deep), fromOklch(0.82, 0.09, (deep + 40) % 360)]
       : [fromOklch(0.5, 0.15, h), fromOklch(0.42, 0.11, deep), fromOklch(0.35, 0.09, (deep + 40) % 360)];
   }
   function backdropColors(ui, pal, picture) {
@@ -188,7 +188,7 @@
     var scrim = scrimFloor(pal, colors), floor = glassFloor(pal, theme, scrim, colors);
     var i = Math.max(0, Math.min(100, Number(ui.glass_intensity == null ? 60 : ui.glass_intensity))) / 100;
     var raw = ui.glass_opacity != null && Number(ui.glass_opacity) >= 0 ? Number(ui.glass_opacity) / 100
-      : surface === 'frosted' ? 0.95 - 0.13 * i : 0.86 - 0.36 * i;
+      : surface === 'frosted' ? 0.95 - 0.13 * i : isLight(theme) ? 0.78 - 0.4 * i : 0.86 - 0.36 * i;   // light glass starts clearer: its text is dark on a pale tint, so the floor still holds
     var a1 = Math.max(raw, floor);
     var level = function (share) { return up(Math.min(1, a1 + (1 - a1) * share)); };
     var px = ui.glass_blur != null && Number(ui.glass_blur) >= 0 ? Number(ui.glass_blur) : BLUR_LEVELS.medium;

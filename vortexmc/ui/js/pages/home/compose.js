@@ -1,36 +1,25 @@
-// Where the Home pieces go in each app layout (layouts.js). The pieces are the same everywhere and keep all their
-// behaviour; only their order and grouping change, plus a class the layout CSS (css/layouts/*.css) styles.
-//   vortex      hero and the tiles under it, a side column (account, status, instances, Horizon, community)
-//   crit        the character standing on the backdrop beside the changelog panel, one wide Launch bar under both
-//   fastclient  a hero card, news tiles under it, and a side column of link cards and the instance list
-//   lunar       a quick play strip of your servers, a wide hero with the Launch button centred, news and a people panel
+// Where the Home pieces go in each app layout. The arrangement is data (layouts/registry.js `home`): a list of pieces and
+// named regions. The pieces are the same everywhere and keep all their behaviour; only their order and grouping change,
+// plus a class the layout CSS (css/layouts/*.css) styles. One function renders every layout.
 import { h } from '../../components/dom.js';
 import { t } from '../../i18n.js';
+import { layoutEntry } from '../../layouts.js';
 
-const keep = (...nodes) => nodes.filter(Boolean);
+// A piece by name: the nodes home.js built (banner, hero, ...), or the Launch control taken out of the hero.
+const pieceOf = (p) => ({ ...p, launch: p.scene?.parts.launch ?? null });
+
+function build(node, pieces, entry) {
+  if (typeof node === 'string') return pieces[node] ?? null;
+  const kids = node.kids.map((k) => build(k, pieces, entry)).filter(Boolean);
+  if (node.skipEmpty && !kids.length) return null;
+  const attrs = { class: (node.class ?? '').replace('$css', entry.css).trim() };
+  if (node.label) attrs['aria-label'] = t(node.label);
+  const heading = node.heading ? h(node.heading.tag ?? 'h2', { class: node.heading.class }, t(node.heading.text)) : null;
+  return h(node.tag ?? 'div', attrs, ...(heading ? [heading, ...kids] : kids));
+}
 
 export function composeHome(layout, p) {
-  const side = (label, nodes) => h('aside', { class: 'home-side', 'aria-label': label }, ...keep(...nodes));
-  if (layout === 'crit') {
-    const grid = h('div', { class: 'home-grid home-crit' }, p.hero, p.changelog);
-    if (p.scene) grid.append(h('div', { class: 'home-crit-launch' }, p.scene.parts.launch));   // under the character and the changelog
-    return keep(p.banner, grid, h('div', { class: 'home-under' }, p.stats, p.status), p.servers, p.broken);
-  }
-  if (layout === 'fastclient') {
-    const news = h('section', { class: 'home-news', 'aria-label': t('layouts.news') }, h('h2', { class: 'home-news-title' }, t('layouts.news')),
-      h('div', { class: 'home-under' }, p.changelog, p.stats));
-    return keep(p.banner, h('div', { class: 'home-grid home-fast' },
-      h('div', { class: 'home-main' }, p.hero, news, p.servers),
-      side(t('home_side.your_side'), [p.community, p.horizon, p.instances, p.status])), p.broken);
-  }
-  if (layout === 'lunar') {
-    const news = h('section', { class: 'home-news', 'aria-label': t('layouts.latest_news') }, h('h2', { class: 'home-news-title' }, t('layouts.latest_news')),
-      h('div', { class: 'home-under' }, p.changelog, p.stats));
-    return keep(p.banner, p.servers, h('div', { class: 'home-grid home-lunar' },
-      h('div', { class: 'home-main' }, p.hero, news),
-      side(t('layouts.people'), [p.account, p.instances, p.status, p.horizon, p.community])), p.broken);
-  }
-  return keep(p.banner, h('div', { class: 'home-grid' },
-    h('div', { class: 'home-main' }, p.hero, h('div', { class: 'home-under' }, p.changelog, p.stats), p.servers),
-    side(t('home_side.your_side'), [p.account, p.status, p.instances, p.horizon, p.community])), p.broken);
+  const entry = layoutEntry(layout);
+  const pieces = pieceOf(p);
+  return entry.home.map((node) => build(node, pieces, entry)).filter(Boolean);
 }

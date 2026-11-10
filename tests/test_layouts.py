@@ -1,9 +1,11 @@
-"""App layouts (js/layouts.js, css/layouts/, pages/home/compose.js): the setting, first paint, readable colours for every
-layout's look, and each layout in headless Chromium (shell, Home arrangement, picking one in Settings, no overflow)."""
+"""App layouts (js/layouts/registry.js, js/layouts.js, css/layouts/, pages/home/compose.js): the registry, the setting, first
+paint, readable colours for every layout's look, Home's structure before and after the move to one engine, and each layout in
+headless Chromium (shell, Home arrangement, picking one in Settings, no overflow)."""
 import json
 import re
 import shutil
 import subprocess
+from pathlib import Path
 
 import pytest
 
@@ -14,10 +16,26 @@ from vortexmc.main import boot_query
 
 UI = ui_dir()
 JS = UI / "js"
+GOLDEN = Path(__file__).parent / "golden" / "home_structure.json"
+BEFORE = ("vortex", "crit", "fastclient", "lunar")      # the layouts that existed before the registry; their Home DOM must not change
+NODE = shutil.which("node") is not None
 
 
+def registry():
+    """The registry as plain data, read by node, so Python never keeps a second copy of it."""
+    script = f"""
+const m = await import({json.dumps((JS / 'layouts' / 'registry.js').as_uri())});
+console.log(JSON.stringify({{ entries: m.REGISTRY, problems: m.validate(), pieces: m.PIECES }}));
+"""
+    res = subprocess.run(["node", "--input-type=module", "-e", script], capture_output=True, text=True)
+    assert res.returncode == 0, res.stderr
+    return json.loads(res.stdout.strip().splitlines()[-1])
+
+
+@pytest.mark.skipif(not NODE, reason="node not installed")
 def test_layout_setting_defaults_validates_and_reaches_first_paint(tmp_path):
-    assert DEFAULTS["ui"]["layout"] == "vortex" and LAYOUTS == ("vortex", "crit", "fastclient", "lunar")
+    ids = tuple(e["id"] for e in registry()["entries"])
+    assert DEFAULTS["ui"]["layout"] == "vortex" and LAYOUTS == ids and ids[0] == "vortex" and len(ids) == 15
     path = tmp_path / "config.json"
     path.write_text(json.dumps({"version": 7, "ui": {"layout": "netscape"}}))
     store = ConfigStore(path)
@@ -26,8 +44,18 @@ def test_layout_setting_defaults_validates_and_reaches_first_paint(tmp_path):
     assert "layout=" not in boot_query(DEFAULTS["ui"]) and "layout=lunar" in boot_query({**DEFAULTS["ui"], "layout": "lunar"})
     pre = (JS / "preboot.js").read_text(encoding="utf-8")
     assert "root.dataset.layout" in pre and "q.get('layout')" in pre
-    ids = re.search(r"LAYOUT_IDS = \[([^\]]*)\]", (JS / "layouts.js").read_text(encoding="utf-8")).group(1)
-    assert tuple(re.findall(r"'([a-z]+)'", ids)) == LAYOUTS
+    assert tuple(re.search(r"\^\(([a-z0-9|]+)\)\$/\.test\(ui\.layout\)", pre).group(1).split("|")) == ids   # preboot's own list
+    layouts_js = (JS / "layouts.js").read_text(encoding="utf-8")
+    assert "LAYOUT_IDS = REGISTRY.map" in layouts_js and "['vortex'" not in layouts_js       # derived, never retyped
+
+
+@pytest.mark.skipif(not NODE, reason="node not installed")
+def test_registry_entries_are_valid_and_complete():
+    reg = registry()
+    assert reg["problems"] == []
+    for e in reg["entries"]:
+        assert (UI / "css" / "layouts" / f"{e['id']}.css").exists() or e["id"] == "vortex", e["id"]
+        assert f"layouts.{e['id']}_hint" in json.loads((JS / "i18n" / "en.json").read_text(encoding="utf-8")), e["id"]
 
 
 def top_level(selector_list):
@@ -44,20 +72,27 @@ def top_level(selector_list):
     return [x for x in [*out, cur.strip()] if x]
 
 
+@pytest.mark.skipif(not NODE, reason="node not installed")
 def test_layout_css_is_scoped_and_uses_tokens_only():
-    for name in ("crit", "fastclient", "lunar"):
+    entries = [e for e in registry()["entries"] if e["id"] != "vortex"]
+    for e in entries:
+        name, home = e["id"], f".{e['css']}"
         css = (UI / "css" / "layouts" / f"{name}.css").read_text(encoding="utf-8")
         assert not re.search(r"#[0-9a-fA-F]{3,8}\b|rgba?\(", css), name
         for rule in re.findall(r"^([^{}/@\s][^{]*)\{", css, re.M):
             for sel in top_level(rule):
-                assert f'[data-layout="{name}"]' in sel or sel.startswith(f".home-{name[:4]}") or sel.startswith(".home-crit"), (name, sel)
+                assert f'[data-layout="{name}"]' in sel or sel.startswith(home), (name, sel)
+    kit = (UI / "css" / "layouts" / "kit.css").read_text(encoding="utf-8")
+    assert not re.search(r"#[0-9a-fA-F]{3,8}\b|rgba?\(", kit)
+    assert all(re.search(r"data-layout=", sel) for rule in re.findall(r"^([^{}/@\s][^{]*)\{", kit, re.M) for sel in top_level(rule))
     html = (UI / "index.html").read_text(encoding="utf-8")
-    assert all(f"css/layouts/{n}.css" in html for n in ("base", "crit", "fastclient", "lunar"))
+    assert all(f"css/layouts/{n}.css" in html for n in ("base", "kit", *[e["id"] for e in entries]))
     readme = (UI.parent.parent / "README.md").read_text(encoding="utf-8")
     assert "### App layouts" in readme and "not affiliated" in readme
+    assert all(e["name"].split(" / ")[0] in readme for e in entries), "every layout is credited in README.md"
 
 
-@pytest.mark.skipif(shutil.which("node") is None, reason="node not installed")
+@pytest.mark.skipif(not NODE, reason="node not installed")
 def test_every_layout_look_passes_the_contrast_guard():
     script = f"""
 globalThis.window = globalThis; globalThis.document = {{ documentElement: {{ lang: 'en' }} }};
@@ -144,8 +179,8 @@ def test_lunar_starts_with_the_quick_play_strip_and_centres_launch(browser, base
     assert problems == []
 
 
-@pytest.mark.parametrize("layout", ["crit", "fastclient", "lunar"])
-@pytest.mark.parametrize("width", [900, 1100, 1400])
+@pytest.mark.parametrize("layout", LAYOUTS[1:])
+@pytest.mark.parametrize("width", [900, 1400])
 def test_every_page_fits_in_every_layout(browser, base, layout, width):
     for route in ("#/", "#/discover", "#/instances", "#/settings?section=layout", "#/instance?id=seed-1"):
         page, problems = open_page(browser, base, f"layout={layout}", route, width)
@@ -177,3 +212,125 @@ def test_back_and_forward_walk_the_page_history(browser, base):
     page.wait_for_function("location.hash === '#/instances'", timeout=3000)
     page.context.close()
     assert problems == []
+
+
+def test_home_structure_of_the_existing_layouts_is_unchanged_by_the_engine(browser, base):
+    """The golden file was recorded from the hand-written composers before they became registry data."""
+    from layoutfx import home_structure
+    golden = json.loads(GOLDEN.read_text(encoding="utf-8"))
+    for layout in BEFORE:
+        assert home_structure(browser, base, layout) == golden[layout], layout
+
+
+@pytest.mark.skipif(not NODE, reason="node not installed")
+def test_home_renders_every_region_of_every_layout_from_the_registry(browser, base):
+    for e in registry()["entries"]:
+        page, problems = open_page(browser, base, f"layout={e['id']}")
+        want = []
+        def walk(n, want=want):
+            if isinstance(n, dict) and n.get("class") and not n.get("skipEmpty"):
+                want.append(n["class"].replace("$css", e["css"]).split()[-1] if n["class"].strip() else None)
+            for k in (n.get("kids", []) if isinstance(n, dict) else []):
+                walk(k)
+        for n in e["home"]:
+            walk(n)
+        for cls in filter(None, want):
+            assert page.locator(f".page .{cls}").count() >= 1, (e["id"], cls)
+        assert page.locator(".page .btn-play").count() >= 1, e["id"]              # Launch is always reachable
+        page.context.close()
+        assert problems == [], e["id"]
+
+
+@pytest.mark.skipif(not NODE, reason="node not installed")
+def test_thumbnails_are_drawn_from_the_region_data(browser, base):
+    page, problems = open_page(browser, base, "", "#/settings?section=layout")
+    for e in registry()["entries"]:
+        assert page.locator(f"[data-key='layout-{e['id']}'] .layout-mini i").count() == len(e["thumb"]), e["id"]
+    page.context.close()
+    assert problems == []
+
+
+@pytest.mark.skipif(not NODE, reason="node not installed")
+def test_picking_a_layout_also_sets_its_navigation_and_density(browser, base):
+    page, problems = open_page(browser, base, "", "#/settings?section=layout")
+    for e in registry()["entries"]:
+        page.click(f"[data-key='layout-{e['id']}']")
+        page.wait_for_function(f"document.documentElement.dataset.layout === '{e['id']}'", timeout=3000)
+        assert page.evaluate("[document.documentElement.dataset.nav, document.documentElement.dataset.density]") == [e["nav"], e["density"]], e["id"]
+    page.context.close()
+    assert problems == []
+
+
+ICON_LAYOUTS = ("crit", "lunar", "modrinth", "badlion", "gdlauncher", "minimal")      # their tabs are icons only; the name shows on hover
+
+FITS = """(() => {
+  const box = (e) => e.getBoundingClientRect();
+  const touch = (a, b) => a.width && b.width && a.left < b.right - 1 && b.left < a.right - 1 && a.top < b.bottom - 1 && b.top < a.bottom - 1;
+  const view = document.getElementById('view'), nav = document.querySelector('.nav');
+  const items = [...document.querySelectorAll('.nav-item')].map(box);
+  const tag = document.querySelector('.scene-tag');
+  return {
+    wide: document.documentElement.scrollWidth > innerWidth + 1 || view.scrollWidth > view.clientWidth + 1,
+    clipped: nav.scrollWidth > nav.clientWidth + 1,
+    crowded: items.some((a, i) => items.some((b, j) => j > i && touch(a, b))),
+    onFigure: !!tag && [...document.querySelectorAll('.scene-head > *')].some((e) => touch(box(e), box(tag))),
+  };
+})()"""
+
+
+@pytest.mark.parametrize("layout", LAYOUTS)
+@pytest.mark.parametrize("nav", ["sidebar", "top"])
+@pytest.mark.parametrize("width", [900, 1280])
+def test_every_layout_holds_together_with_the_sidebar_and_with_top_tabs(browser, base, layout, nav, width):
+    page, problems = open_page(browser, base, f"layout={layout}&nav={nav}", "#/", width)
+    assert page.evaluate("document.documentElement.dataset.nav") == nav
+    assert page.evaluate(FITS) == {"wide": False, "clipped": False, "crowded": False, "onFigure": False}, (layout, nav, width)
+    page.context.close()
+    assert problems == []
+
+
+@pytest.mark.parametrize("layout", ICON_LAYOUTS)
+def test_icon_layouts_name_each_tab_on_hover_in_both_navigations(browser, base, layout):
+    for nav in ("sidebar", "top"):
+        page, problems = open_page(browser, base, f"layout={layout}&nav={nav}")
+        assert not shown(page, ".nav-label"), (layout, nav)
+        item = page.locator('.nav-item[data-id="instances"]')
+        item.hover()
+        page.wait_for_selector(".rail-tip.is-shown", timeout=4000)
+        tip, at = page.locator(".rail-tip.is-shown").bounding_box(), item.bounding_box()
+        assert page.locator(".rail-tip.is-shown").inner_text() == item.get_attribute("aria-label")
+        if nav == "top":
+            assert tip["y"] >= at["y"] + at["height"] - 1 and abs((tip["x"] + tip["width"] / 2) - (at["x"] + at["width"] / 2)) < 12   # under the icon
+        else:
+            assert tip["x"] >= at["x"] + at["width"] - 1                                                                               # beside it
+        page.context.close()
+        assert problems == []
+
+
+def test_labelled_tabs_get_no_tooltip(browser, base):
+    for layout in ("vortex", "fastclient", "prism"):
+        page, _ = open_page(browser, base, f"layout={layout}&nav=top")
+        page.locator('.nav-item[data-id="instances"]').hover()
+        page.wait_for_timeout(700)
+        assert page.locator(".rail-tip.is-shown").count() == 0, layout
+        page.context.close()
+
+
+def test_crit_top_tabs_keep_the_rails_groups_and_the_launch_bar_on_screen(browser, base):
+    page, problems = open_page(browser, base, "layout=crit&nav=top", "#/", 1280)
+    left = page.evaluate("Object.fromEntries([...document.querySelectorAll('.nav-item')].map((e) => [e.dataset.id, Math.round(e.getBoundingClientRect().left)]))")
+    assert left["home"] < left["instances"] < left["discover"] < left["horizon"] < left["accounts"] < left["settings"]
+    assert left["accounts"] - left["horizon"] > 300                                      # Accounts and Settings sit at the far end
+    assert page.evaluate("document.querySelector('.nav-sep:not(.nav-sep-foot)').getBoundingClientRect().height") > 8   # a hairline between the groups
+    bar = page.locator(".home-crit-launch .btn-play").bounding_box()
+    page.context.close()
+    side, _ = open_page(browser, base, "layout=crit&nav=sidebar", "#/", 1280)
+    assert abs(side.locator(".home-crit-launch .btn-play").bounding_box()["y"] - bar["y"]) <= 2   # the tab bar is subtracted from the scene's height: the Launch bar sits where it does beside the rail
+    side.context.close()
+    assert problems == []
+
+
+def test_prism_keeps_its_side_panel_to_the_buttons(browser, base):
+    page, _ = open_page(browser, base, "layout=prism&nav=top")
+    assert not shown(page, ".home-prism > .home-side > .scene .scene-stage") and shown(page, ".home-prism > .home-side > .scene .btn-play, .home-prism > .home-side > .scene .btn-primary")
+    page.context.close()

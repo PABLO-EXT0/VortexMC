@@ -1,0 +1,12 @@
+/* CurseForge app layout (credited in README.md): a labelled rail, a wide featured banner with Launch, then your instances and
+   the changelog side by side with your totals under them. */
+html[data-layout="curseforge"] .nav-item { border-radius: var(--radius-sm); }
+html[data-layout="curseforge"] .btn-primary { font-weight: var(--fw-bold); }
+html[data-layout="curseforge"] :is(.section-title, .card h3) { font-weight: var(--fw-bold); }
+
+/* Home */
+.home-cf { grid-template-columns: minmax(0, 1fr); }
+html[data-layout="curseforge"] .home-cf > .scene { min-height: clamp(280px, 40vh, 440px); }
+.home-cf-row { display: grid; grid-template-columns: minmax(0, 3fr) minmax(0, 2fr); gap: var(--stack-gap); align-items: stretch; }
+html[data-layout="curseforge"] .home-cf-row > .home-log { min-height: 100%; }
+@media (max-width: 900px) { .home-cf-row { grid-template-columns: minmax(0, 1fr); } }

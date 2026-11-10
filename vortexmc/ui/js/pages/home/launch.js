@@ -18,12 +18,14 @@ export function launchSplit({ instances, current, onPick, onSound }) {
   play.classList.add('launch-main');
   const nameRow = h('span', { class: 'launch-pick-name' }, h('span', { class: 'launch-pick-title' }, current.name), current.type === 'horizon' ? horizonBadge() : null);
   const pick = h('button', { class: 'launch-pick', type: 'button', 'aria-haspopup': 'menu', 'aria-expanded': 'false', title: t('home_launch.change_instance_or_start_in_a') },
-    h('span', { class: 'sr-only' }, t('home_launch.instance')), h('span', { class: 'launch-pick-text' }, nameRow, h('span', { class: 'launch-pick-sub dim' }, instanceLabel(current))), icon('chevron-down'));
+    h('span', { class: 'sr-only' }, t('home_launch.instance')), h('span', { class: 'launch-pick-glyph' }, icon('scroll-text')), h('span', { class: 'launch-pick-text' }, nameRow, h('span', { class: 'launch-pick-sub dim' }, instanceLabel(current))), icon('chevron-down'));
+  const kind = current.type === 'horizon' ? t('common.horizon') : current.loader ? t('home_launch.kind_modded') : t('home_launch.kind_vanilla');
+  const sub = h('span', { class: 'launch-sub', 'aria-hidden': 'true' }, [`${kind} ${current.mc_version}`, current.loader && current.type !== 'horizon' ? current.loader_version : null].filter(Boolean).join(' · '));
   const fill = h('span', { class: 'launch-fill', 'aria-hidden': 'true' });
   const stepText = h('span', { class: 'launch-step' });
   const meter = h('span', { class: 'launch-meter', 'aria-hidden': 'true' }, fill);
   const morph = h('span', { class: 'launch-morph' }, stepText, meter);
-  const el = h('div', { class: 'launch', dataset: { phase: 'idle' } }, play, pick, morph);
+  const el = h('div', { class: 'launch', dataset: { phase: 'idle' } }, play, pick, morph, sub);
   let quick = null;      // {worlds, servers} for the current instance, fetched before the menu first opens
   let menu = null;
 

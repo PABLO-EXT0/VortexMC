@@ -1,24 +1,16 @@
-/* Lunar Client layout (credited in README.md): a slim icon rail, a top bar where your account sits on an accent card,
+/* Lunar Client layout (credited in README.md): a slim icon rail (css/layouts/kit.css), a top bar where your account sits on an accent card,
    a quick play strip of your servers at the top of Home, a wide hero with the Launch pill in the middle and the
    character beside it, capital headings over the news, and a people panel at the side. */
-html[data-layout="lunar"] { --sidebar-w: calc(var(--space-7) + var(--space-5)); --rail-w-compact: var(--sidebar-w); }
-html[data-layout="lunar"] :is(.brand-name, .nav-label, .sidebar-foot, #rail-toggle, #palette-button) { display: none; }
-html[data-layout="lunar"] .brand { justify-content: center; padding: 0; }
-html[data-layout="lunar"] .rail-inner { align-items: center; padding-inline: var(--space-2); }
-html[data-layout="lunar"] .nav { width: 100%; gap: var(--space-2); }
-html[data-layout="lunar"] .nav-item { justify-content: center; padding: var(--space-2) 0; border-radius: var(--radius); }
-html[data-layout="lunar"] .nav-item .icon { --icon-px: 22; }
-html[data-layout="lunar"] .nav-glide { border-radius: var(--radius); }
 html[data-layout="lunar"] .nav-glide::before { display: none; }
-html[data-layout="lunar"] .topbar { grid-template-columns: minmax(0, 1fr) max-content; }
 html[data-layout="lunar"] .account-chip { background: var(--accent); color: var(--on-accent); border-radius: var(--radius); font-weight: var(--fw-bold); padding-inline: var(--space-3); }
+html[data-layout="lunar"] #palette-button { display: none; }
 html[data-layout="lunar"] :is(.section-title, .home-news-title, .card h3) { font-weight: var(--fw-bold); text-transform: uppercase; letter-spacing: 0.03em; font-size: var(--fs-md); }
 html[data-layout="lunar"] .btn-primary { text-transform: uppercase; letter-spacing: 0.04em; font-weight: var(--fw-bold); }
 
 /* Home: quick play strip, the centred Launch pill, news and the people panel. */
 html[data-layout="lunar"] .page > .servers-home { padding: var(--space-2) var(--space-3); }
 html[data-layout="lunar"] .page > .servers-home .server-card { padding: var(--space-2); }
-html[data-layout="lunar"] .home-lunar .scene { min-height: clamp(360px, calc(100vh - 380px), 520px); }
+html[data-layout="lunar"] .home-lunar .scene { min-height: clamp(360px, calc(100vh - 380px - var(--nav-top-h)), 520px); }
 html[data-layout="lunar"] .home-lunar .scene-body { flex-direction: row; align-items: center; justify-content: center; padding-right: calc(min(32%, calc(var(--space-7) * 6)) + var(--space-5)); }
 html[data-layout="lunar"] .home-lunar .scene-stage { position: absolute; right: var(--space-5); top: var(--space-5); bottom: var(--space-5); width: min(32%, calc(var(--space-7) * 6)); }
 html[data-layout="lunar"] .home-lunar .scene-launch { margin: auto; width: min(100%, 380px); }

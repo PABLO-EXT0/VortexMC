@@ -93,10 +93,13 @@ html[data-nav="sidebar"][data-rail="compact"] .sidebar-foot { width: 0; overflow
 
 .view { position: relative; flex: 1; min-height: 0; overflow-x: hidden; overflow-y: auto; overflow-anchor: none; scroll-padding-top: var(--page-pad); padding: var(--page-pad); } /* overflow-anchor: Firefox moves the scroll position when results replace skeletons. */
 
-/* Top tabs */
+/* Top tabs. The tab bar has a known height (--nav-top-h, 0 with the sidebar), so a layout that sizes Home to the window can subtract it.
+   Layouts with their own tab bar (icons, stacked labels) set it again in css/layouts/. */
+html { --nav-top-h: 0px; }
+html[data-nav="top"] { --nav-top-h: calc(var(--control-h) + var(--space-4) + 1px); }
 html[data-nav="top"] .app { flex-direction: column; }
-html[data-nav="top"] .sidebar { width: auto; border-right: 0; border-bottom: 1px solid var(--border); }
-html[data-nav="top"] .rail-inner { flex-direction: row; align-items: center; height: auto; padding: 0 var(--page-pad); }
+html[data-nav="top"] .sidebar { width: auto; height: var(--nav-top-h); border-right: 0; border-bottom: 1px solid var(--border); }
+html[data-nav="top"] .rail-inner { flex-direction: row; align-items: center; height: 100%; padding: 0 var(--page-pad); }
 html[data-nav="top"] .brand { height: auto; padding-left: 0; }
 html[data-nav="top"] .nav { flex-direction: row; flex: 1; min-width: 0; overflow-x: auto; padding: var(--space-2) 0; scrollbar-width: none; }
 html[data-nav="top"] .nav-glide::before { left: var(--space-3); right: var(--space-3); top: auto; bottom: calc(var(--space-2) * -1); width: auto; height: 2px; border-radius: var(--radius-pill) var(--radius-pill) 0 0; }

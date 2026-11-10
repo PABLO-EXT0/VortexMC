@@ -1,0 +1,21 @@
+/* GDLauncher layout (credited in README.md): an icon rail (css/layouts/kit.css), a wide now-playing strip with Launch and your
+   character at its end, your instances as big cards, and the changelog and totals under them. */
+html[data-layout="gdlauncher"] :is(.card, .glass) { border-radius: var(--radius-lg); }
+html[data-layout="gdlauncher"] .home-news-title { font-size: var(--fs-lg); font-weight: var(--fw-bold); }
+
+/* Home */
+.home-gdl { grid-template-columns: minmax(0, 1fr); }
+html[data-layout="gdlauncher"] .home-gdl > .scene { min-height: 240px; }
+html[data-layout="gdlauncher"] .home-gdl .scene-body { flex-direction: row; align-items: center; justify-content: flex-end; padding-right: calc(min(24%, calc(var(--space-7) * 4)) + var(--space-5)); }
+html[data-layout="gdlauncher"] .home-gdl .scene-stage { position: absolute; right: var(--space-5); top: var(--space-3); bottom: var(--space-3); width: min(24%, calc(var(--space-7) * 4)); min-height: 0; }
+html[data-layout="gdlauncher"] .home-gdl .scene-launch { margin: 0; width: min(100%, 340px); }
+html[data-layout="gdlauncher"] .home-gdl .home-news > .home-instances { padding: 0; border: 0; background: none; box-shadow: none; }
+html[data-layout="gdlauncher"] .home-gdl .home-instances .section-head { display: none; }
+html[data-layout="gdlauncher"] .home-gdl .home-rows { display: grid; grid-template-columns: repeat(auto-fill, minmax(210px, 1fr)); gap: var(--space-3); margin: 0; }
+html[data-layout="gdlauncher"] .home-gdl .home-row { padding: var(--space-4); border-radius: var(--radius-lg); background: var(--surface-2); border: 1px solid var(--border); }
+html[data-layout="gdlauncher"] .home-gdl .home-row .quick-mark { width: 44px; height: 44px; }
+@media (max-width: 1000px) {
+  html[data-layout="gdlauncher"] .home-gdl .scene-body { flex-direction: column; align-items: center; padding-right: var(--space-5); }
+  html[data-layout="gdlauncher"] .home-gdl .scene-stage { position: relative; inset: auto; width: min(100%, 200px); min-height: 200px; }
+  html[data-layout="gdlauncher"] .home-gdl .scene-launch { margin: 0 auto; }
+}
