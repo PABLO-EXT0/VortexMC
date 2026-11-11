@@ -134,6 +134,7 @@ def main():
     ap.add_argument("--routes", default="|".join(ROUTES))
     ap.add_argument("--shots", default="")
     ap.add_argument("--height", type=int, default=820)
+    ap.add_argument("--app-version", default="", help="report this app version (e.g. 1.0.8) so release cards show a real date and notes")
     ap.add_argument("--query", default="", help="extra URL parameters, e.g. \"density=compact&radius=4&surface=solid\" (what picking a layout applies)")
     ap.add_argument("--out", default="/tmp/layout_audit.json")
     args = ap.parse_args()
@@ -157,6 +158,8 @@ def main():
                         for width in widths:
                             ctx = browser.new_context(viewport={"width": width, "height": args.height}, reduced_motion="reduce")
                             page = ctx.new_page()
+                            if args.app_version:
+                                page.route("**/js/mock.js", lambda r: r.fulfill(response=r.fetch(), body=r.fetch().text().replace("0.1.0-mock", args.app_version)))
                             errs = []
                             page.on("pageerror", lambda e: errs.append(str(e)))
                             page.on("console", lambda m: errs.append(m.text) if m.type == "error" else None)

@@ -3,7 +3,8 @@
 Nothing is installed unless: the manifest's Ed25519 signature verifies against the key built into the launcher, the
 version is newer than the running one (downgrades are refused), and the downloaded file matches the signed size and
 sha256. The check is the only network call made on its own (at most every 6 hours, and only if the player kept
-"check for updates" on); installing always waits for a click.
+"check for updates" on; the Home changelog card's read of the release notes, release_notes.py, is gated by the same
+switch); installing always waits for a click.
 """
 from __future__ import annotations
 

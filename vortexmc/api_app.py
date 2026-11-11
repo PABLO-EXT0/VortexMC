@@ -1,7 +1,7 @@
 """Bridge methods for launcher-level features: Discord presence, tray, self-update, quitting. Mixed into Api."""
 from __future__ import annotations
 
-from .api_util import bridge, require_dict, require_int
+from .api_util import bridge, require_dict, require_int, require_str
 from .services import startup_log
 from .services.app_services import AppServices
 
@@ -13,6 +13,11 @@ class AppApi:
     @bridge
     def get_integrations(self):
         return self._app.integrations()
+
+    @bridge
+    def get_release_notes(self, version):
+        """The notes published on GitHub for exactly this release, or None (Home then shows its bundled text)."""
+        return self._app.release_notes.get(require_str(version, "version", max_len=32))
 
     @bridge
     def check_for_updates(self):

@@ -21,6 +21,10 @@ export function mockHomeMedia({ ok, fail, config, instances }) {
       const list = instances();
       return ok({ playtime_s: list.reduce((n, i) => n + (i.playtime_s || 0), 0), instances: list.length, launches: list.length * 14, mods: list.filter((i) => i.loader).length * 37 });
     },
+    // ?notes=github answers like GitHub does (long notes, in sections); otherwise nothing is published, so Home keeps its bundled text.
+    get_release_notes: (version) => ok(q.get('notes') === 'github' ? { version, date: '2026-11-11', source: 'github', sections: [
+      { title: 'Added', items: ['Eleven more app layouts in Settings > Layout: Prism Launcher, Modrinth App, CurseForge, Official Launcher, SKLauncher / TLauncher, Badlion Client, PCL2 / HMCL, ATLauncher, GDLauncher, Console and Minimal. Picking a layout now also sets its navigation (sidebar or top tabs) and density, next to its colours; all three stay editable.'] },
+      { title: 'Fixed', items: ['Top tabs now work as well as the sidebar in every layout.', 'The Home hero no longer puts its heading on the character when it is narrow.', 'Light glass looked like a blank white wallpaper; it now has a mid-tone backdrop.', 'The Home changelog card shows the notes of the running release.', 'The tab bar of PCL2 / HMCL stays readable over a background picture.'] }] } : null),
     get_cursor_support: () => ok({ supported: q.get('cursor') === '1' }),
     get_cursor_position: () => ok(null),
   };

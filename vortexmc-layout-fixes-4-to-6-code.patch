@@ -1,0 +1,621 @@
+diff -ruN a/docs/SECURITY.md b/docs/SECURITY.md
+--- a/docs/SECURITY.md
++++ b/docs/SECURITY.md
+@@ -42,6 +42,9 @@
+ ## Import review
+ Modpacks and instance zips show source, file count, total size, JVM/launch args (risky ones marked), programs found (`.exe .bat .sh` etc. and `.jar` outside `mods/`), and the hosts contacted. Install needs explicit confirmation of skipped files and programs. For instance zips: `content.json` inside the zip is ignored (it could claim its own files are verified); JVM args are applied only if ticked; Java path and pre/post/wrapper commands are never applied; `.vortex/` is refused; traversal, links and oversize archives are rejected.
+ 
++## Release notes on Home
++The Home "Latest changelog" card shows text bundled in the app (`ui/js/whatsnew.js`) and, when "check for updates" is on, replaces it with the notes published for the running release. `services/release_notes.py` makes one GET of `https://github.com/<UPDATE_REPO>/releases.atom` through the updater's `Fetcher` (HTTPS only, the same short host allowlist, every redirect hop checked, 512 KB cap, only the User-Agent sent), at most every 6 hours and an hour after a failure; the answer is cached in the updates folder. The feed is never executed or trusted for anything but display: DTDs and entities are refused, each release body is cut down to headings and list items as plain strings of limited length and count, and the page draws them as text nodes. Off, offline, unconfigured or unpublished all mean the bundled text. Tested in `test_release_notes_feed.py`.
++
+ ## Import from other launchers
+ The source is read-only: nothing is written there, and only the explicit "move" option deletes anything, as the very last step, only files that were copied and have not changed since. A folder comes from the system picker; the page holds source ids and never sends a path. An install needs a plan made by the review of that source plus `confirmed`.
+ Only named top-level entries are walked (mods, config, defaultconfigs, kubejs, saves, resourcepacks, shaderpacks, options files, servers.dat, screenshots if chosen), so libraries, assets, versions and launcher files stay behind. Links and junctions are listed and never followed, even inside the source; pipes and devices are never opened; a file is checked again when copied (`O_NOFOLLOW`, regular file, `safe_join`), and a swap to a link stops the import. Caps: 100,000 files, 64 GiB, 4 GiB per file.
+diff -ruN a/tests/test_release_notes_feed.py b/tests/test_release_notes_feed.py
+--- a/tests/test_release_notes_feed.py
++++ b/tests/test_release_notes_feed.py
+@@ -0,0 +1,165 @@
++"""The Home changelog card's notes from the GitHub Releases feed: parsing, caching, failure, the settings gate and safety.
++All network is a MockTransport; nothing leaves the machine."""
++import json
++from xml.sax.saxutils import escape
++
++import httpx
++import pytest
++
++from vortexmc.services.release_notes import FRESH, MAX_ITEM_CHARS, RETRY, ReleaseNotes, notes_from_html, parse_feed
++from vortexmc.services.update_fetch import Fetcher
++
++REPO = "pablo/vortexmc-releases"
++BODY_108 = ("<h3>Added</h3><ul><li>Eleven more <strong>app layouts</strong> in Settings &gt; Layout, see "
++            "<a href=\"https://example.org/x\">the guide</a>.</li></ul>"
++            "<h3>Fixed</h3><ul><li>Top tabs work.<ul><li>Even nested ones.</li></ul></li><li>The card <code>reads</code> GitHub.</li></ul>"
++            "<p><strong>Full Changelog</strong>: v1.0.7...v1.0.8</p>")
++BODY_107 = "<h3>Added</h3><ul><li>Disk usage in Settings.</li></ul>"
++
++
++def entry(tag, body, day="2026-11-11"):
++    return (f"<entry><id>tag:github.com,2008:Repository/1/{tag}</id><updated>{day}T10:00:00Z</updated>"
++            f"<link rel=\"alternate\" type=\"text/html\" href=\"https://github.com/{REPO}/releases/tag/{tag}\"/>"
++            f"<title>VortexMC {tag}</title><content type=\"html\">{escape(body)}</content></entry>")
++
++
++def feed(*entries):
++    return ('<?xml version="1.0" encoding="UTF-8"?><feed xmlns="http://www.w3.org/2005/Atom"><title>Releases</title>'
++            + "".join(entries) + "</feed>").encode()
++
++
++FEED = feed(entry("v1.0.8", BODY_108), entry("v1.0.7", BODY_107, "2026-11-08"))
++
++
++class Clock:
++    def __init__(self):
++        self.t = 1_000_000.0
++
++    def __call__(self):
++        return self.t
++
++
++class Site:
++    """Stands in for github.com: serves the feed (or a failure) and counts the requests."""
++
++    def __init__(self, body=FEED, status=200, location=None):
++        self.body, self.status, self.location, self.hits = body, status, location, []
++
++    def __call__(self, request):
++        self.hits.append(str(request.url))
++        if self.location:
++            return httpx.Response(302, headers={"location": self.location})
++        return httpx.Response(self.status, content=self.body if self.status == 200 else b"")
++
++
++def notes(tmp_path, site, *, enabled=True, repo=REPO, clock=None):
++    return ReleaseNotes(tmp_path, enabled=lambda: enabled, identity=lambda: (repo, "key"),
++                        fetcher=Fetcher(transport=httpx.MockTransport(site)), now=clock or Clock())
++
++
++def test_parse_reads_sections_dates_and_plain_text():
++    found = parse_feed(FEED)
++    assert set(found) == {"1.0.8", "1.0.7"}
++    got = found["1.0.8"]
++    assert got["date"] == "2026-11-11" and got["source"] == "github"
++    assert got["sections"][0] == {"title": "Added", "items": ["Eleven more app layouts in Settings > Layout, see the guide."]}
++    assert got["sections"][1]["title"] == "Fixed"
++    assert sorted(got["sections"][1]["items"]) == ["Even nested ones.", "The card reads GitHub.", "Top tabs work."]
++    flat = [i for s in got["sections"] for i in s["items"]]
++    assert all("<" not in i and "http" not in i for i in flat)          # markup and links are gone: text only
++    assert not any("Full Changelog" in i for i in flat)                 # a paragraph after a list is not a note
++
++
++def test_html_is_cut_down_to_text():
++    out = notes_from_html("<h3>Added</h3><ul><li>one<script>alert(1)</script> <img src=x onerror=alert(2)></li></ul>")
++    assert out == [{"title": "Added", "items": ["one"]}]
++
++
++def test_limits_and_paragraph_fallback():
++    long = notes_from_html("<ul><li>" + "x" * 5000 + "</li></ul>")
++    assert len(long[0]["items"][0]) == MAX_ITEM_CHARS and long[0]["items"][0].endswith("\u2026")
++    many = notes_from_html("<ul>" + "<li>n</li>" * 100 + "</ul>")
++    assert sum(len(s["items"]) for s in many) <= 20
++    assert notes_from_html("<p>Just a sentence.</p><p>Another.</p>") == [{"title": "", "items": ["Just a sentence.", "Another."]}]
++    assert notes_from_html("") == [] and notes_from_html("<h3>Added</h3>") == []
++
++
++@pytest.mark.parametrize("bad", [b"<!DOCTYPE feed [<!ENTITY a 'b'>]><feed/>", b"not xml at all", b"x" * (600 * 1024)])
++def test_a_hostile_or_broken_feed_is_refused(bad):
++    with pytest.raises(ValueError):
++        parse_feed(bad)
++
++
++def test_releases_without_a_version_tag_or_notes_are_skipped():
++    odd = feed(entry("nightly", BODY_108), entry("v1.0.9", "<p></p>"), entry("v1.0.8", BODY_108))
++    assert list(parse_feed(odd)) == ["1.0.8"]
++
++
++def test_gets_the_notes_for_exactly_that_version(tmp_path):
++    site = Site()
++    n = notes(tmp_path, site)
++    assert n.get("1.0.8")["sections"][0]["title"] == "Added"
++    assert n.get("1.0.7")["date"] == "2026-11-08"
++    assert n.get("1.0.10") is None and n.get("0.1.0-mock") is None and n.get("junk") is None   # never a prefix or nearest match
++    assert site.hits == [f"https://github.com/{REPO}/releases.atom"]                           # one request served all of them
++
++
++def test_a_good_answer_is_reused_then_refreshed(tmp_path):
++    site, clock = Site(), Clock()
++    n = notes(tmp_path, site, clock=clock)
++    n.get("1.0.8")
++    clock.t += FRESH - 1
++    n.get("1.0.8")
++    assert len(site.hits) == 1
++    clock.t += 2
++    n.get("1.0.8")
++    assert len(site.hits) == 2
++    assert notes(tmp_path, site, clock=clock).get("1.0.8") and len(site.hits) == 2   # a new run reads the saved copy
++
++
++def test_failure_keeps_the_last_notes_and_retries_later(tmp_path):
++    site, clock = Site(), Clock()
++    n = notes(tmp_path, site, clock=clock)
++    assert n.get("1.0.8")
++    site.status = 503
++    clock.t += FRESH + 1
++    assert n.get("1.0.8") is not None and len(site.hits) == 2            # refresh failed, the saved notes still serve
++    n.get("1.0.8")
++    assert len(site.hits) == 2                                           # and it does not hammer the server
++    clock.t += RETRY + 1
++    site.status, site.body = 200, feed(entry("v1.0.8", BODY_107))
++    assert n.get("1.0.8")["sections"][0]["items"] == ["Disk usage in Settings."] and len(site.hits) == 3
++
++
++def test_offline_or_no_release_yet_is_none_not_an_error(tmp_path):
++    assert notes(tmp_path, Site(status=404)).get("1.0.8") is None
++
++    def refuse(request):
++        raise httpx.ConnectError("offline")
++    n = ReleaseNotes(tmp_path, identity=lambda: (REPO, "k"), fetcher=Fetcher(transport=httpx.MockTransport(refuse)))
++    assert n.get("1.0.8") is None
++
++
++def test_switched_off_or_unconfigured_makes_no_request(tmp_path):
++    site = Site()
++    assert notes(tmp_path, site, enabled=False).get("1.0.8") is None
++    assert notes(tmp_path, site, repo="").get("1.0.8") is None
++    assert notes(tmp_path, site, repo="not a repo").get("1.0.8") is None
++    assert site.hits == []
++
++
++def test_only_allowed_hosts_are_followed(tmp_path):
++    site = Site(location="https://evil.example/releases.atom")
++    assert notes(tmp_path, site).get("1.0.8") is None
++    assert site.hits == [f"https://github.com/{REPO}/releases.atom"]
++
++
++def test_a_saved_copy_for_another_repo_or_a_damaged_file_is_not_trusted(tmp_path):
++    site = Site()
++    notes(tmp_path, site).get("1.0.8")
++    notes(tmp_path, site, repo="someone/else").get("1.0.8")
++    assert len(site.hits) == 2                                           # the other repo's cache is not reused
++    (tmp_path / "release_notes.json").write_text("{not json", encoding="utf-8")
++    assert notes(tmp_path, site).get("1.0.8") and len(site.hits) == 3
++    (tmp_path / "release_notes.json").write_text(json.dumps({"repo": "someone/else", "fetched_at": "x", "entries": []}), encoding="utf-8")
++    assert notes(tmp_path, site).get("1.0.8") and len(site.hits) == 4
+diff -ruN a/tests/test_whatsnew_in_step.py b/tests/test_whatsnew_in_step.py
+--- a/tests/test_whatsnew_in_step.py
++++ b/tests/test_whatsnew_in_step.py
+@@ -38,4 +38,4 @@
+     res = subprocess.run(["node", "--input-type=module", "-e", code], capture_output=True, text=True, timeout=30)
+     assert res.returncode == 0, res.stderr
+     # 1.0.10 and 1.0.99 have no entry: they get the newest one that is not newer, never the 1.0.1 prefix match
+-    assert json.loads(res.stdout.strip().splitlines()[-1]) == ["1.0.7", "1.0.1", "1.0.7", "1.0.7", "0.1.0", "1.0.7"]
++    assert json.loads(res.stdout.strip().splitlines()[-1]) == ["1.0.7", "1.0.1", "1.0.8", "1.0.8", "0.1.0", "1.0.7"]
+diff -ruN a/tools/layout_audit.py b/tools/layout_audit.py
+--- a/tools/layout_audit.py
++++ b/tools/layout_audit.py
+@@ -134,6 +134,7 @@
+     ap.add_argument("--routes", default="|".join(ROUTES))
+     ap.add_argument("--shots", default="")
+     ap.add_argument("--height", type=int, default=820)
++    ap.add_argument("--app-version", default="", help="report this app version (e.g. 1.0.8) so release cards show a real date and notes")
+     ap.add_argument("--query", default="", help="extra URL parameters, e.g. \"density=compact&radius=4&surface=solid\" (what picking a layout applies)")
+     ap.add_argument("--out", default="/tmp/layout_audit.json")
+     args = ap.parse_args()
+@@ -157,6 +158,8 @@
+                         for width in widths:
+                             ctx = browser.new_context(viewport={"width": width, "height": args.height}, reduced_motion="reduce")
+                             page = ctx.new_page()
++                            if args.app_version:
++                                page.route("**/js/mock.js", lambda r: r.fulfill(response=r.fetch(), body=r.fetch().text().replace("0.1.0-mock", args.app_version)))
+                             errs = []
+                             page.on("pageerror", lambda e: errs.append(str(e)))
+                             page.on("console", lambda m: errs.append(m.text) if m.type == "error" else None)
+diff -ruN a/vortexmc/api_app.py b/vortexmc/api_app.py
+--- a/vortexmc/api_app.py
++++ b/vortexmc/api_app.py
+@@ -1,7 +1,7 @@
+ """Bridge methods for launcher-level features: Discord presence, tray, self-update, quitting. Mixed into Api."""
+ from __future__ import annotations
+ 
+-from .api_util import bridge, require_dict, require_int
++from .api_util import bridge, require_dict, require_int, require_str
+ from .services import startup_log
+ from .services.app_services import AppServices
+ 
+@@ -15,6 +15,11 @@
+         return self._app.integrations()
+ 
+     @bridge
++    def get_release_notes(self, version):
++        """The notes published on GitHub for exactly this release, or None (Home then shows its bundled text)."""
++        return self._app.release_notes.get(require_str(version, "version", max_len=32))
++
++    @bridge
+     def check_for_updates(self):
+         """Ask the release page now (the automatic check runs at most every 6 hours). Network errors come back as state=error."""
+         return self._app.updater.check(force=True)
+diff -ruN a/vortexmc/services/app_services.py b/vortexmc/services/app_services.py
+--- a/vortexmc/services/app_services.py
++++ b/vortexmc/services/app_services.py
+@@ -17,6 +17,7 @@
+ from .onboarding import Onboarding
+ from .presence import Presence
+ from .taskbar import Taskbar
++from .release_notes import ReleaseNotes
+ from .updater import Updater
+ from .window_ctl import WindowController
+ from .world_trash_clock import WorldTrashClock
+@@ -43,6 +44,7 @@
+             tray_win.WinTray(ui_dir() / "assets" / "vortexmc.ico") if tray_win.supported() else NullTray())
+         self.presence = Presence(ctx.bus, settings, lambda: ctx.secrets.get("discord_client_id"), self._describe)
+         self.updater = Updater(ctx.paths.updates_dir, ctx.bus, busy=game.launcher.any_active)
++        self.release_notes = ReleaseNotes(ctx.paths.updates_dir, enabled=lambda: ctx.config.get()["launcher"]["check_updates"])
+         self.window = WindowController(ctx.bus, settings, self.tray, self._last_played, self._play)
+         self.taskbar = Taskbar(ctx.bus, set_title=self.window.set_title)
+         self.notifications = Notifications(ctx.paths.root / "notifications.json", ctx.bus)
+diff -ruN a/vortexmc/services/release_notes.py b/vortexmc/services/release_notes.py
+--- a/vortexmc/services/release_notes.py
++++ b/vortexmc/services/release_notes.py
+@@ -0,0 +1,203 @@
++"""Release notes for the Home "Latest changelog" card, read from the project's GitHub Releases feed.
++
++The card always has bundled text to show (ui/js/whatsnew.js), so it works offline, with update checks switched off and in
++a build with no repository set. When "check for updates" is on, the notes the maintainer published with this very release
++replace it, so a release needs no second copy of its notes inside the app.
++
++What leaves the machine is one GET of https://github.com/<repo>/releases.atom through the same Fetcher the updater uses
++(HTTPS, a short host allowlist, every redirect hop checked, size capped, nothing sent but the User-Agent). It is made at
++most every 6 hours (an hour after a failure) and only when a Home page asks for it. The feed is text, never run: it is
++cut down to headings and list items as plain strings, and the page draws them as text nodes. Nothing here is installed
++or trusted for anything but being shown, which is why the notes need no signature (the update itself does: updater.py).
++"""
++from __future__ import annotations
++
++import json
++import logging
++import os
++import re
++import threading
++import time
++from html.parser import HTMLParser
++from pathlib import Path
++from typing import Callable
++from urllib.parse import unquote
++from xml.etree import ElementTree
++
++from .update_fetch import Fetcher
++from .update_manifest import UpdateError, parse_version
++from .updater import release_identity
++
++log = logging.getLogger(__name__)
++
++FEED = "https://github.com/{repo}/releases.atom"
++MAX_FEED = 512 * 1024
++FRESH = 6 * 3600          # a good answer is reused this long
++RETRY = 3600              # after a failed attempt, try again no sooner than this
++MAX_SECTIONS, MAX_ITEMS, MAX_TOTAL, MAX_ITEM_CHARS, MAX_TITLE_CHARS = 8, 20, 40, 700, 60
++_REPO = re.compile(r"^[A-Za-z0-9_.-]{1,39}/[A-Za-z0-9_.-]{1,100}\Z")
++_DATE = re.compile(r"^\d{4}-\d{2}-\d{2}\Z")
++_UNSAFE_XML = re.compile(rb"<!\s*(DOCTYPE|ENTITY)", re.I)
++_ATOM = "{http://www.w3.org/2005/Atom}"
++
++
++class _Notes(HTMLParser):
++    """A release body (HTML, as GitHub renders it) as [{"title", "items"}]: headings start a section, list items fill it."""
++
++    HEADINGS = {"h1", "h2", "h3", "h4", "h5", "h6"}
++    SKIP = {"script", "style"}
++
++    def __init__(self):
++        super().__init__(convert_charrefs=True)
++        self.sections: list[dict] = []
++        self.paragraphs: list[str] = []
++        self._heading: list[str] | None = None
++        self._items: list[list[str]] = []      # open <li> buffers, innermost last (lists can nest)
++        self._para: list[str] | None = None
++        self._skip = 0
++
++    @staticmethod
++    def _clean(parts: list[str], limit: int) -> str:
++        text = " ".join("".join(parts).split())
++        return text if len(text) <= limit else text[: limit - 1].rstrip() + "\u2026"
++
++    def _section(self, title: str = "") -> dict:
++        if not self.sections:
++            self.sections.append({"title": title, "items": []})
++        return self.sections[-1]
++
++    def handle_starttag(self, tag, attrs):
++        if tag in self.SKIP:
++            self._skip += 1
++        elif tag in self.HEADINGS:
++            self._heading = []
++        elif tag == "li":
++            self._items.append([])
++        elif tag == "p" and not self._items and self._heading is None:
++            self._para = []
++
++    def handle_endtag(self, tag):
++        if tag in self.SKIP:
++            self._skip = max(0, self._skip - 1)
++        elif tag in self.HEADINGS and self._heading is not None:
++            self.sections.append({"title": self._clean(self._heading, MAX_TITLE_CHARS), "items": []})
++            self._heading = None
++        elif tag == "li" and self._items:
++            text = self._clean(self._items.pop(), MAX_ITEM_CHARS)
++            if text:
++                self._section()["items"].append(text)
++        elif tag == "p" and self._para is not None:
++            text = self._clean(self._para, MAX_ITEM_CHARS)
++            if text:
++                self.paragraphs.append(text)
++            self._para = None
++
++    def handle_data(self, data):
++        if self._skip:
++            return
++        if self._heading is not None:
++            self._heading.append(data)
++        elif self._items:
++            self._items[-1].append(data)
++        elif self._para is not None:
++            self._para.append(data)
++
++
++def notes_from_html(html: str) -> list[dict]:
++    """Sections with at least one item, within the size limits. A body with no lists keeps its first paragraphs."""
++    parser = _Notes()
++    try:
++        parser.feed(html)
++        parser.close()
++    except Exception:   # noqa: BLE001  html.parser is lenient; anything it still chokes on is just "no notes"
++        return []
++    sections = [s for s in parser.sections if s["items"]]
++    if not sections and parser.paragraphs:
++        sections = [{"title": "", "items": parser.paragraphs[:3]}]
++    out, total = [], 0
++    for s in sections[:MAX_SECTIONS]:
++        items = s["items"][: min(MAX_ITEMS, MAX_TOTAL - total)]
++        if items:
++            out.append({"title": s["title"], "items": items})
++            total += len(items)
++    return out
++
++
++def parse_feed(data: bytes) -> dict[str, dict]:
++    """{version: {version, date, sections, source}} for every release in the Atom feed that has notes. Raises ValueError."""
++    if len(data) > MAX_FEED or _UNSAFE_XML.search(data):   # no DTDs and no entities: nothing to expand
++        raise ValueError("unexpected feed")
++    try:
++        root = ElementTree.fromstring(data)
++    except ElementTree.ParseError as e:
++        raise ValueError("unreadable feed") from e
++    found: dict[str, dict] = {}
++    for entry in root.iter(f"{_ATOM}entry"):
++        hrefs = [link.get("href", "") for link in entry.findall(f"{_ATOM}link")]
++        href = next((h for h in hrefs if "/releases/tag/" in h), "")
++        tag = unquote(href.rstrip("/").rsplit("/", 1)[-1])
++        version = tag[1:] if tag[:1] in ("v", "V") else tag
++        if parse_version(version) is None or version in found:
++            continue
++        sections = notes_from_html(entry.findtext(f"{_ATOM}content") or "")
++        if not sections:
++            continue
++        day = (entry.findtext(f"{_ATOM}updated") or "")[:10]
++        found[version] = {"version": version, "date": day if _DATE.match(day) else "", "sections": sections, "source": "github"}
++    return found
++
++
++class ReleaseNotes:
++    def __init__(self, directory: Path, *, enabled: Callable[[], bool] = lambda: True,
++                 identity: Callable[[], tuple[str, str]] = release_identity, fetcher: Fetcher | None = None,
++                 now: Callable[[], float] = time.time):
++        self._file = Path(directory) / "release_notes.json"
++        self._enabled, self._identity, self._fetch, self._now = enabled, identity, fetcher or Fetcher(), now
++        self._lock = threading.Lock()
++
++    def get(self, version: str) -> dict | None:
++        """The published notes for exactly this version, or None (the page then shows its bundled text). Never raises."""
++        try:
++            if parse_version(version) is None or not self._enabled():
++                return None
++            repo = (self._identity()[0] or "").strip()
++            if not _REPO.match(repo):
++                return None
++            with self._lock:
++                data = self._load(repo)
++                age = self._now() - data["fetched_at"]
++                if not 0 <= age < (FRESH if data["ok"] else RETRY):
++                    data = self._refresh(repo, data)
++            entry = data["entries"].get(version)
++            return entry if isinstance(entry, dict) and entry.get("sections") else None
++        except Exception:   # noqa: BLE001  a changelog card must never be the reason a page fails
++            log.exception("Could not read the release notes")
++            return None
++
++    # --- storage ----------------------------------------------------------
++    def _load(self, repo: str) -> dict:
++        empty = {"repo": repo, "fetched_at": 0.0, "ok": False, "entries": {}}
++        try:
++            data = json.loads(self._file.read_text(encoding="utf-8"))
++        except (OSError, ValueError):   # a damaged or missing file only means the next read fetches again
++            return empty
++        if (not isinstance(data, dict) or data.get("repo") != repo or not isinstance(data.get("entries"), dict)
++                or not isinstance(data.get("fetched_at"), (int, float)) or isinstance(data.get("fetched_at"), bool)):
++            return empty
++        return {"repo": repo, "fetched_at": float(data["fetched_at"]), "ok": data.get("ok") is True, "entries": data["entries"]}
++
++    def _refresh(self, repo: str, old: dict) -> dict:
++        try:
++            entries = parse_feed(self._fetch.get(FEED.format(repo=repo), MAX_FEED))
++            data = {"repo": repo, "fetched_at": self._now(), "ok": True, "entries": entries}
++        except (UpdateError, ValueError) as e:   # offline, rate limited, no release yet: keep what we had and try again later
++            log.info("Release notes not refreshed: %s", e)
++            data = {"repo": repo, "fetched_at": self._now(), "ok": False, "entries": old["entries"]}
++        try:
++            self._file.parent.mkdir(parents=True, exist_ok=True)
++            tmp = self._file.with_suffix(".tmp")
++            tmp.write_text(json.dumps(data), encoding="utf-8")
++            os.replace(tmp, self._file)
++        except OSError:
++            log.warning("Could not save the release notes")
++        return data
+diff -ruN a/vortexmc/services/updater.py b/vortexmc/services/updater.py
+--- a/vortexmc/services/updater.py
++++ b/vortexmc/services/updater.py
+@@ -3,7 +3,8 @@
+ Nothing is installed unless: the manifest's Ed25519 signature verifies against the key built into the launcher, the
+ version is newer than the running one (downgrades are refused), and the downloaded file matches the signed size and
+ sha256. The check is the only network call made on its own (at most every 6 hours, and only if the player kept
+-"check for updates" on); installing always waits for a click.
++"check for updates" on; the Home changelog card's read of the release notes, release_notes.py, is gated by the same
++switch); installing always waits for a click.
+ """
+ from __future__ import annotations
+ 
+diff -ruN a/vortexmc/ui/css/home.css b/vortexmc/ui/css/home.css
+--- a/vortexmc/ui/css/home.css
++++ b/vortexmc/ui/css/home.css
+@@ -11,8 +11,18 @@
+ .home-under { display: grid; grid-template-columns: repeat(auto-fit, minmax(260px, 1fr)); gap: var(--stack-gap); align-items: stretch; }
+ .home-side:has(> .home-now .status-list[hidden]) > .home-now { display: none; }
+ .home-log { display: flex; flex-direction: column; gap: var(--space-2); }
+-.home-log-date:empty { display: none; }
+-.home-tip { display: flex; gap: var(--space-2); margin: auto 0 0; padding-top: var(--space-2); font-size: var(--fs-sm); }
++/* Title on the left; the release date and version together on the right, wrapping under the title when the card is narrow. */
++.home-log-top { display: flex; align-items: center; justify-content: space-between; flex-wrap: wrap; gap: var(--space-1) var(--space-3); }
++.home-log-top h3 { margin: 0; }
++/* Notes from GitHub come as sections of long bullets: a few lines each and the first few notes until "Show all". */
++.home-log-sec { display: flex; flex-direction: column; gap: var(--space-1); }
++.home-log-sec-title { margin: var(--space-2) 0 0; font-size: var(--fs-sm); font-weight: var(--fw-bold); color: var(--text-2); }
++.home-log-notes[data-clamp]:not([data-open]) .home-log-text { display: -webkit-box; -webkit-box-orient: vertical; -webkit-line-clamp: 3; overflow: hidden; }   /* on a span: the list keeps its bullets */
++.home-log-notes[data-clamp]:not([data-open]) li[data-extra] { display: none; }
++.home-log-notes[data-clamp]:not([data-open]) .home-log-sec:not(:has(li:not([data-extra]))) { display: none; }
++.home-log-more { align-self: flex-start; margin-left: calc(var(--space-2) * -1); }
++.home-log-ver { display: inline-flex; align-items: center; gap: var(--space-2); font-size: var(--fs-sm); white-space: nowrap; }
++.home-tip { display: flex; gap: var(--space-2); margin: auto 0 0; padding-top: var(--space-2); border-top: 1px solid var(--border); font-size: var(--fs-sm); }
+ .home-tip .icon { flex: none; margin-top: 2px; color: var(--accent-text); }
+ .stat-grid { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: var(--space-2); margin-top: var(--space-2); }
+ 
+diff -ruN a/vortexmc/ui/js/i18n/en.json b/vortexmc/ui/js/i18n/en.json
+--- a/vortexmc/ui/js/i18n/en.json
++++ b/vortexmc/ui/js/i18n/en.json
+@@ -1010,6 +1010,8 @@
+  "home_info.latest_changelog": "Latest changelog",
+  "home_info.launches": "Launches",
+  "home_info.mods_installed": "Mods installed",
++ "home_info.show_all": "Show all",
++ "home_info.show_less": "Show less",
+  "home_info.stats_unavailable": "Your stats could not be loaded.",
+  "home_info.your_stats": "Your stats",
+  "home_launch.change_instance_or_start_in_a": "Change instance or start in a world or server",
+@@ -2642,6 +2644,9 @@
+  "import.game_ready": "The game and its loader are downloaded. Press Play.",
+  "import.game_not_ready": "The game files could not be downloaded yet: {reason}. They download when you press Play.",
+  "import.game_not_ready_unknown": "unknown error",
++ "whatsnew.v108_more_layouts": "Eleven more app layouts in Settings > Layout, from Prism Launcher to PCL2 / HMCL. Picking one also sets its navigation and density.",
++ "whatsnew.v108_tabs_and_home": "Top tabs work in every layout, and the Home heading no longer sits on the character in narrow windows.",
++ "whatsnew.v108_glass_and_icon": "Light glass has a proper backdrop, and there is a new app icon.",
+  "whatsnew.v107_disk_usage": "Settings > Storage shows where your disk space goes, by type and by instance. It only measures.",
+  "whatsnew.v107_home_fixes": "Fixed the Home changelog card and the quick-action titles.",
+  "whatsnew.v106_ely_accounts": "Ely.by accounts: sign in, play online and see your Ely.by skin.",
+diff -ruN a/vortexmc/ui/js/mock_home_media.js b/vortexmc/ui/js/mock_home_media.js
+--- a/vortexmc/ui/js/mock_home_media.js
++++ b/vortexmc/ui/js/mock_home_media.js
+@@ -21,6 +21,10 @@
+       const list = instances();
+       return ok({ playtime_s: list.reduce((n, i) => n + (i.playtime_s || 0), 0), instances: list.length, launches: list.length * 14, mods: list.filter((i) => i.loader).length * 37 });
+     },
++    // ?notes=github answers like GitHub does (long notes, in sections); otherwise nothing is published, so Home keeps its bundled text.
++    get_release_notes: (version) => ok(q.get('notes') === 'github' ? { version, date: '2026-11-11', source: 'github', sections: [
++      { title: 'Added', items: ['Eleven more app layouts in Settings > Layout: Prism Launcher, Modrinth App, CurseForge, Official Launcher, SKLauncher / TLauncher, Badlion Client, PCL2 / HMCL, ATLauncher, GDLauncher, Console and Minimal. Picking a layout now also sets its navigation (sidebar or top tabs) and density, next to its colours; all three stay editable.'] },
++      { title: 'Fixed', items: ['Top tabs now work as well as the sidebar in every layout.', 'The Home hero no longer puts its heading on the character when it is narrow.', 'Light glass looked like a blank white wallpaper; it now has a mid-tone backdrop.', 'The Home changelog card shows the notes of the running release.', 'The tab bar of PCL2 / HMCL stays readable over a background picture.'] }] } : null),
+     get_cursor_support: () => ok({ supported: q.get('cursor') === '1' }),
+     get_cursor_position: () => ok(null),
+   };
+diff -ruN a/vortexmc/ui/js/pages/home/info.js b/vortexmc/ui/js/pages/home/info.js
+--- a/vortexmc/ui/js/pages/home/info.js
++++ b/vortexmc/ui/js/pages/home/info.js
+@@ -1,4 +1,4 @@
+-// Under the hero: the launcher's own release notes (local text) and the player's totals, counting up.
++// Under the hero: the launcher's own release notes (bundled text, replaced by the release's notes from GitHub when they arrive) and the player's totals, counting up.
+ import { api } from '../../api.js';
+ import { store } from '../../store.js';
+ import { h } from '../../components/dom.js';
+@@ -15,21 +15,46 @@
+   return iso && !Number.isNaN(d.getTime()) ? d.toLocaleDateString(document.documentElement.lang || undefined, { month: 'short', day: 'numeric', year: 'numeric' }) : iso;
+ };
+ 
++const SHOWN = 4;     // notes shown before "Show all"
++const LONG = 200;    // a note longer than this (characters) also gets "Show all"
++
++// The notes as sections of plain text. Collapsed, the first few notes show, each cut to three lines; "Show all" opens the rest.
++function notesBlock(log) {
++  const flat = log.sections.flatMap((sec) => sec.items);
++  const long = flat.length > SHOWN || flat.some((text) => text.length > LONG);
++  let n = 0;
++  const parts = log.sections.map((sec) => h('div', { class: 'home-log-sec' },
++    sec.title ? h('h4', { class: 'home-log-sec-title' }, sec.title) : null,
++    h('ul', { class: 'plain-list' }, sec.items.map((text) => h('li', n++ >= SHOWN ? { dataset: { extra: '' } } : {}, h('span', { class: 'home-log-text' }, text))))));
++  const box = h('div', { class: 'home-log-notes', ...(long ? { 'data-clamp': '' } : {}) }, parts);
++  if (!long) return [box];
++  const more = h('button', { class: 'btn btn-sm btn-ghost home-log-more', type: 'button', 'aria-expanded': 'false' }, tr('home_info.show_all'));
++  more.addEventListener('click', () => {
++    const open = box.toggleAttribute('data-open');
++    more.setAttribute('aria-expanded', String(open));
++    more.textContent = tr(open ? 'home_info.show_less' : 'home_info.show_all');
++  });
++  return [box, more];
++}
++
++// Drawn at once from the notes bundled in whatsnew.js; replaced by the ones GitHub holds for this release when they arrive.
+ export function changelogCard(layout) {
+   const version = store.get().info.version;
+-  const log = changelogFor(version);
+-  if (layout === 'crit') {   // icon, name and version in a row with the date at the end, then the release title over the notes
+-    return h('section', { class: 'card home-log home-log-crit', 'aria-label': tr('home_info.changelog') },
+-      h('div', { class: 'home-log-head' }, icon('list', 16), h('h3', {}, tr('home_info.changelog')), h('span', { class: 'badge badge-accent tnum' }, `v${log.version}`),
++  const bundled = changelogFor(version);
++  const crit = layout === 'crit';   // icon, name and version in a row with the date at the end, then the release title over the notes
++  const card = h('section', { class: crit ? 'card home-log home-log-crit' : 'card home-log', 'aria-label': tr(crit ? 'home_info.changelog' : 'home_info.latest_changelog') });
++  const fill = (log) => card.replaceChildren(...(crit
++    ? [h('div', { class: 'home-log-head' }, icon('list', 16), h('h3', {}, tr('home_info.changelog')), h('span', { class: 'badge badge-accent tnum' }, `v${log.version}`),
+         log.date ? h('span', { class: 'dim home-log-when tnum' }, shortDate(log.date)) : null),
+-      h('h4', { class: 'home-log-title' }, tr('home_info.version_title', { version: log.version })),
+-      h('ul', { class: 'plain-list' }, log.items.map((t) => h('li', {}, t))));
+-  }
+-  return h('section', { class: 'card home-log', 'aria-label': tr('home_info.latest_changelog') },
+-    h('div', { class: 'row between' }, h('h3', {}, tr('home_info.latest_changelog')), h('span', { class: 'badge badge-accent tnum' }, `v${log.version}`)),
+-    h('p', { class: 'dim home-log-date' }, log.date),
+-    h('ul', { class: 'plain-list' }, log.items.map((t) => h('li', {}, t))),
+-    h('p', { class: 'home-tip dim' }, icon('lightbulb', 16), h('span', {}, tipOfTheDay())));
++       h('h4', { class: 'home-log-title' }, tr('home_info.version_title', { version: log.version })),
++       ...notesBlock(log)]
++    : [h('div', { class: 'home-log-top' }, h('h3', {}, tr('home_info.latest_changelog')),
++         h('span', { class: 'home-log-ver' }, log.date ? h('span', { class: 'dim tnum' }, shortDate(log.date)) : null, h('span', { class: 'badge badge-accent tnum' }, `v${log.version}`))),
++       ...notesBlock(log),
++       h('p', { class: 'home-tip dim' }, icon('lightbulb', 16), h('span', {}, tipOfTheDay()))]));
++  fill({ version: bundled.version, date: bundled.date, sections: [{ title: '', items: bundled.items }] });
++  api.get_release_notes(version).then((notes) => { if (notes?.sections?.length) fill(notes); }, () => {});   // offline or off: the bundled text stays
++  return card;
+ }
+ 
+ export function statsCard() {
+diff -ruN a/vortexmc/ui/js/whatsnew.js b/vortexmc/ui/js/whatsnew.js
+--- a/vortexmc/ui/js/whatsnew.js
++++ b/vortexmc/ui/js/whatsnew.js
+@@ -1,8 +1,14 @@
+-// What the Home page shows about the launcher itself. Local text only: nothing here is fetched.
++// What the Home page shows about the launcher itself. This is the bundled copy: the card shows it at once and offline, and replaces it with the
++// notes GitHub holds for the running release when "check for updates" is on (services/release_notes.py). TIPS are always local text.
+ // Keep CHANGELOG short (newest first) and write TIPS only about things that exist.
+ // Every release adds its entry here: tests/test_whatsnew_in_step.py fails when the newest entry is not the running version.
+ import { t } from './i18n.js';
+ export const CHANGELOG = [
++  { version: '1.0.8', date: '2026-11-11', items: [
++    t('whatsnew.v108_more_layouts'),
++    t('whatsnew.v108_tabs_and_home'),
++    t('whatsnew.v108_glass_and_icon'),
++  ] },
+   { version: '1.0.7', date: '2026-11-08', items: [
+     t('whatsnew.v107_disk_usage'),
+     t('whatsnew.v107_home_fixes'),

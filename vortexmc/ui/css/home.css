@@ -11,8 +11,18 @@
 .home-under { display: grid; grid-template-columns: repeat(auto-fit, minmax(260px, 1fr)); gap: var(--stack-gap); align-items: stretch; }
 .home-side:has(> .home-now .status-list[hidden]) > .home-now { display: none; }
 .home-log { display: flex; flex-direction: column; gap: var(--space-2); }
-.home-log-date:empty { display: none; }
-.home-tip { display: flex; gap: var(--space-2); margin: auto 0 0; padding-top: var(--space-2); font-size: var(--fs-sm); }
+/* Title on the left; the release date and version together on the right, wrapping under the title when the card is narrow. */
+.home-log-top { display: flex; align-items: center; justify-content: space-between; flex-wrap: wrap; gap: var(--space-1) var(--space-3); }
+.home-log-top h3 { margin: 0; }
+/* Notes from GitHub come as sections of long bullets: a few lines each and the first few notes until "Show all". */
+.home-log-sec { display: flex; flex-direction: column; gap: var(--space-1); }
+.home-log-sec-title { margin: var(--space-2) 0 0; font-size: var(--fs-sm); font-weight: var(--fw-bold); color: var(--text-2); }
+.home-log-notes[data-clamp]:not([data-open]) .home-log-text { display: -webkit-box; -webkit-box-orient: vertical; -webkit-line-clamp: 3; overflow: hidden; }   /* on a span: the list keeps its bullets */
+.home-log-notes[data-clamp]:not([data-open]) li[data-extra] { display: none; }
+.home-log-notes[data-clamp]:not([data-open]) .home-log-sec:not(:has(li:not([data-extra]))) { display: none; }
+.home-log-more { align-self: flex-start; margin-left: calc(var(--space-2) * -1); }
+.home-log-ver { display: inline-flex; align-items: center; gap: var(--space-2); font-size: var(--fs-sm); white-space: nowrap; }
+.home-tip { display: flex; gap: var(--space-2); margin: auto 0 0; padding-top: var(--space-2); border-top: 1px solid var(--border); font-size: var(--fs-sm); }
 .home-tip .icon { flex: none; margin-top: 2px; color: var(--accent-text); }
 .stat-grid { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: var(--space-2); margin-top: var(--space-2); }
 

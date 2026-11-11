@@ -17,6 +17,7 @@ from .notifications import Notifications
 from .onboarding import Onboarding
 from .presence import Presence
 from .taskbar import Taskbar
+from .release_notes import ReleaseNotes
 from .updater import Updater
 from .window_ctl import WindowController
 from .world_trash_clock import WorldTrashClock
@@ -43,6 +44,7 @@ class AppServices:
             tray_win.WinTray(ui_dir() / "assets" / "vortexmc.ico") if tray_win.supported() else NullTray())
         self.presence = Presence(ctx.bus, settings, lambda: ctx.secrets.get("discord_client_id"), self._describe)
         self.updater = Updater(ctx.paths.updates_dir, ctx.bus, busy=game.launcher.any_active)
+        self.release_notes = ReleaseNotes(ctx.paths.updates_dir, enabled=lambda: ctx.config.get()["launcher"]["check_updates"])
         self.window = WindowController(ctx.bus, settings, self.tray, self._last_played, self._play)
         self.taskbar = Taskbar(ctx.bus, set_title=self.window.set_title)
         self.notifications = Notifications(ctx.paths.root / "notifications.json", ctx.bus)
