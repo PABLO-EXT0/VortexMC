@@ -1,6 +1,6 @@
 // App layouts: how the shell, Home and the shared components are arranged. Each layout is one data entry in
 // layouts/registry.js (regions, which Home pieces go where, nav position, density, default look, css class); this file
-// reads it, pages/home/compose.js renders Home from it, layouts/thumb.js draws its card, css/layouts/<id>.css styles it.
+// reads it, pages/home/compose.js renders Home from it, css/layouts/<id>.css styles it.
 // vortex is VortexMC's own. The others follow launchers players may already know, so they feel at home; they are
 // credited in README.md and use VortexMC's own icons and art, nothing from those launchers.
 // Picking a layout also applies its colours (a look: theme, accent, surfaces, radius), its navigation and its density,

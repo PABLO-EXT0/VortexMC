@@ -1586,8 +1586,6 @@
  "issues.hide_ignored.other": "Hide {count} ignored warnings",
  "issues.show_ignored.one": "Show {count} ignored warning",
  "issues.show_ignored.other": "Show {count} ignored warnings",
- "layouts.app_layout": "App layout",
- "layouts.app_layout_hint": "How the whole app is arranged. Picking one also applies its colours, which you can change under Appearance.",
  "layouts.vortex_hint": "VortexMC's own: a sidebar with labels and a large hero.",
  "lightbox.copy_image": "Copy image",
  "lightbox.delete_screenshot": "Delete screenshot",

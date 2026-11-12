@@ -96,7 +96,7 @@ html[data-nav="sidebar"][data-rail="compact"] .sidebar-foot { width: 0; overflow
 .view { position: relative; flex: 1; min-height: 0; overflow-x: hidden; overflow-y: auto; overflow-anchor: none; scroll-padding-top: var(--page-pad); padding: var(--page-pad); } /* overflow-anchor: Firefox moves the scroll position when results replace skeletons. */
 
 /* Top tabs. The tab bar has a known height (--nav-top-h, 0 with the sidebar), so a layout that sizes Home to the window can subtract it.
-   Layouts with their own tab bar (icons, stacked labels) set it again in css/layouts/. */
+   A layout with its own tab bar sets it again in its own stylesheet. */
 html { --nav-top-h: 0px; }
 html[data-nav="top"] { --nav-top-h: calc(var(--control-h) + var(--space-4) + 1px); }
 html[data-nav="top"] .app { flex-direction: column; }
@@ -132,3 +132,6 @@ html[data-maximized="on"] .window-grip { display: none; }
   .nav-item[aria-current="page"] { outline: var(--focus-width) solid Highlight; outline-offset: -2px; }
   .nav-glide { display: none; }
 }
+
+.account-text { display: flex; flex-direction: column; min-width: 0; text-align: left; }
+.account-name { min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }

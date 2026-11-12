@@ -54,7 +54,7 @@ def test_registry_entries_are_valid_and_complete():
         assert e["id"] == "vortex" or (UI / "css" / "layouts" / f"{e['id']}.css").exists(), e["id"]
         assert e["id"] == "vortex" or f"css/layouts/{e['id']}.css" in html, e["id"]
         assert e["hint"] in strings, e["id"]
-    assert not [p for p in (UI / "css" / "layouts").glob("*.css") if p.stem not in {"base", *[e["id"] for e in reg["entries"]]}], "a layout stylesheet without a registry entry"
+    assert not [p for p in (UI / "css" / "layouts").glob("*.css") if p.stem not in {e["id"] for e in reg["entries"]}], "a layout stylesheet without a registry entry"
 
 
 @pytest.mark.skipif(not NODE, reason="node not installed")
@@ -133,9 +133,9 @@ def test_every_page_fits_and_a_deleted_layout_in_the_url_shows_vortex(browser, b
         assert problems == [], (layout, route)
 
 
-def test_settings_layout_page_has_no_picker_for_one_layout(browser, base):
+def test_settings_layout_page_has_no_layout_picker(browser, base):
     page, problems = open_page(browser, base, "", "#/settings?section=layout")
-    assert page.locator(".layout-card").count() == 0 and page.locator("[data-key='nav']").count() >= 0
+    assert page.locator(".layout-card, .layout-pick").count() == 0
     page.context.close()
     assert problems == []
 

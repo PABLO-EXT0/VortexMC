@@ -1,12 +1,10 @@
-// Settings > Layout: the app layout (a picker, shown once more than one exists), navigation, tab order and visibility, density, shape, font, motion.
+// Settings > Layout: navigation, tab order and visibility, density, shape, font, motion.
 import { h } from '../../components/dom.js';
 import { icon } from '../../components/icons.js';
 import { field, segmented, select, slider, toggle } from '../../components/controls.js';
 import { FONTS } from '../../presets.js';
 import { ROUTES, orderedRoutes } from '../../routes.js';
-import { commit, crossfade, currentUi, preview } from '../../theme.js';
-import { LAYOUTS, layoutOf } from '../../layouts.js';
-import { layoutThumb } from '../../layouts/thumb.js';
+import { commit, currentUi, preview } from '../../theme.js';
 import { flip } from '../../motion.js';
 import { setRailCompact } from '../../components/rail.js';
 import { t as tr } from '../../i18n.js';
@@ -48,21 +46,9 @@ function tabList(ui, redraw, scope) {
   return h('ul', { class: 'tab-list' }, rows);
 }
 
-// One card per layout, a tiny drawing of its shell. Picking one applies its colours too (they stay editable).
-function layoutPicker(ui, redraw) {
-  const now = layoutOf(ui);
-  const pick = (l) => () => { if (l.id === now) return; crossfade(() => commit({ layout: l.id, nav: l.nav, density: l.density, ...(l.look ?? {}), ...(l.look ? { preset_id: '' } : {}) })); redraw(); };
-  return h('div', { class: 'layout-cards', role: 'list' }, LAYOUTS().map((l) => h('button', {
-    class: 'layout-card', type: 'button', role: 'listitem', 'aria-pressed': String(l.id === now), dataset: { key: `layout-${l.id}`, layout: l.id }, onclick: pick(l) },
-  layoutThumb(l.entry),
-  h('span', { class: 'layout-name' }, l.name), h('span', { class: 'layout-hint dim' }, l.hint))));
-}
-
 export function renderLayout(host, redraw) {
   const ui = currentUi();
   host.replaceChildren(
-    ...(LAYOUTS().length > 1 ? [    h('div', { class: 'layout-pick' }, h('div', { class: 'layout-pick-head' }, h('span', { class: 'layout-pick-title' }, tr('layouts.app_layout')),
-      h('span', { class: 'dim t-small' }, tr('layouts.app_layout_hint'))), layoutPicker(ui, redraw))] : []),   // one layout needs no picker; it appears when another is registered
     field(tr('settings_layout.navigation'), segmented({ name: 'nav', label: tr('settings_layout.navigation'), value: ui.nav, onChange: (nav) => { commit({ nav }); redraw(); },
       options: [['sidebar', tr('settings_layout.sidebar')], ['top', tr('settings_layout.top_tabs')]] })),
     field(tr('settings_layout.compact_sidebar'), toggle({ name: 'nav_compact', label: tr('settings_layout.compact_sidebar'), checked: ui.nav_compact, disabled: ui.nav !== 'sidebar',
