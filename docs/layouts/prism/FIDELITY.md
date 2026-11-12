@@ -49,5 +49,27 @@ Differences:
 6. Experiments and LiteLoader are shown disabled. Memory is VortexMC's default (4 GB); change it in the instance's Settings.
 7. There is no Help button; the dialog has a title bar with a close button (it is drawn in the main window).
 
+## Settings (compared with `Settings.png`)
+Matches: a page list on the left with icons and the selected page highlighted, the page title, the page beside it at every window size.
+Differences:
+1. **The pages are VortexMC's eleven sections, not Prism's nine pages.** Prism's General, Language, Minecraft, Java, Accounts, Services, Tools and Proxy pages with their group boxes are not rebuilt; the controls that exist in VortexMC (instance sorting, update check, download limit, hide launcher on launch, Java installations, the data folder) are in VortexMC's sections under VortexMC's names. Second-largest deviation from the approved spec, for the same reason as the instance pages: rebuilding them means copying each control out of its section module.
+2. It is a window with a title strip and Close, not a dialog with OK / Cancel / Help; changes are saved as they are made.
+3. Section group titles (Look, Game, Your data, VortexMC) and the search box are VortexMC's.
+4. Navigation, compact sidebar and tab order/visibility are still editable here but only show in the VortexMC layout; the page does not say so.
+
+## Accounts, console, everything else
+1. Accounts is VortexMC's Accounts page in a window (`#/accounts`), reached from the account button's "Manage accounts". Prism's account table with a side action bar, its Microsoft and offline dialogs and Ctrl+0 "No Default Account" are not rebuilt. Ctrl+1..9 switch accounts in the main window.
+2. The account button is VortexMC's account menu.
+3. The console is the instance window's Minecraft Log page (VortexMC's console card: follow, wrap, search, copy, export). It does not open by itself on launch or crash; a crash shows VortexMC's toast, and the instance tile gets a red dot.
+4. Launch progress is VortexMC's task pill and tile state, not Prism's "Please wait" dialog. Message boxes, the update flow, the first-run wizard, toasts and the lightbox are VortexMC's own dialogs, unrestyled.
+5. Help has "About Prism Layout" (the credit) and VortexMC's About; no News dialog, no cat, no menu bar mode, no status-bar toggle, no "Open Edit window on double-click" switch (the saved key exists, no control sets it yet).
+6. Dropping a file on the main window does nothing.
+
+## Not built from the approved spec (needs your decision)
+- Prism-style tables with side action bars inside the instance pages, and the disabled Prism-only actions they would list.
+- Prism's own Settings pages and its Accounts page and dialogs.
+- Prism's progress dialog, console-on-launch, News dialog, menu bar mode, status-bar toggle, double-click-to-edit switch, cat, file drop, quick play in the Launch menu, Launch dropdown in the instance window.
+- The other Prism looks ("Dark", "Bright") in a theme list. Every VortexMC theme works with the layout; the measured look is the default.
+
 ## Unverified items
 See SPEC.md 7. Nothing in that list has been verified since.

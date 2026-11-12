@@ -6,6 +6,7 @@ import { store } from '../../store.js';
 import { h } from '../../components/dom.js';
 import { icon } from '../../components/icons.js';
 import { menuButton } from '../../components/menu.js';
+import { openDialog } from '../../components/dialog.js';
 import { showShortcuts } from '../../components/shortcuts.js';
 import { toast } from '../../components/toast.js';
 import { t } from '../../i18n.js';
@@ -52,6 +53,14 @@ const folderItems = () => [
   { label: t('common.trash'), icon: 'folder', key: 'trash', onSelect: () => open('trash') },
 ];
 
+// The layout's own credits: who it is modelled on, and that nothing of theirs is inside (docs/layouts/prism/ASSETS.md).
+function aboutLayout() {
+  const dlg = openDialog({ title: t('prismlayout.about_layout'), body: h('div', { class: 'pl-stack' },
+    h('p', {}, t('prismlayout.credit_1')), h('p', {}, t('prismlayout.credit_2')), h('p', {}, t('prismlayout.credit_3'))),
+    actions: [h('button', { class: 'pl-button', type: 'button', onclick: () => dlg.close() }, t('common.close'))] });
+  dlg.el.classList.add('pl-dialog');
+}
+
 const helpItems = () => [
   { label: t('prismlayout.view_logs'), icon: 'scroll-text', onSelect: () => go('#/settings?section=about') },
   { label: t('shortcuts.keyboard_shortcuts'), icon: 'circle-help', onSelect: () => showShortcuts() },
@@ -59,6 +68,7 @@ const helpItems = () => [
   { label: t('prismlayout.more_news'), icon: 'bell', onSelect: () => go('#/?focus=updates') },
   { label: t('prismlayout.update'), icon: 'download', onSelect: () => go('#/settings?section=updates') },
   { label: t('prismlayout.about'), icon: 'info', onSelect: () => go('#/settings?section=about') },
+  { label: t('prismlayout.about_layout'), icon: 'info', key: 'about-layout', onSelect: () => aboutLayout() },
 ];
 
 // VortexMC's own pages, which Prism has no place for (SPEC.md 5). Each opens as a window over the main one.

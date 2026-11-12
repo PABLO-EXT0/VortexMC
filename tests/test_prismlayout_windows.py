@@ -92,6 +92,7 @@ def open_new(page):
     page.locator('.pl-tool[data-key="add"]').click()
     page.wait_for_selector("dialog.pl-dialog[open]")
     page.wait_for_selector('[data-key="version-table"] tbody tr')
+    page.wait_for_timeout(450)      # the dialog's opening animation moves it; clicks wait until it is still
 
 
 def test_new_instance_dialog_has_prisms_sources_then_vortex(browser, base):
@@ -103,7 +104,7 @@ def test_new_instance_dialog_has_prisms_sources_then_vortex(browser, base):
     assert page.locator('dialog [data-key="version-table"] tr[aria-selected="true"] td').first.inner_text() == "26.3"      # the latest release
     assert page.locator('dialog [data-key="loader-liteloader"]').is_disabled() and page.locator('dialog [data-key="filter-experiment"]').is_disabled()
     before = page.locator('dialog [data-key="version-table"] tbody tr').count()
-    page.locator('dialog [data-key="filter-snapshot"]').check(force=True)
+    page.locator('dialog label.check:has([data-key="filter-snapshot"])').click()
     assert page.locator('dialog [data-key="version-table"] tbody tr').count() > before
     page.locator('dialog [data-key="version-search"]').fill("1.21")
     assert page.locator('dialog [data-key="version-table"] tbody td:first-child').all_inner_texts() == ["1.21.11"]
@@ -165,3 +166,60 @@ def test_create_instance_on_a_group_prefills_it_and_the_dialog_fits_small_window
         assert page.evaluate("(() => { const d = document.querySelector('dialog[open]').getBoundingClientRect(); return d.left >= 0 && d.right <= innerWidth && d.top >= 0 && d.bottom <= innerHeight; })()"), query
         page.context.close()
         assert problems == [], query
+
+
+# --- Settings, Accounts, credits, and nothing unreachable (SPEC.md 1.5, 1.6, 5) --------------------------------------------
+
+def test_settings_is_a_page_list_beside_the_page_and_no_control_is_lost(browser, base):
+    import json
+    from pathlib import Path
+    wanted = set(json.loads((Path(__file__).parent / "golden" / "settings_controls.json").read_text(encoding="utf-8")))
+    page, problems = open_page(browser, base, "#/settings?section=launcher", width=900)
+    assert page.locator(".pl-host-title").inner_text() == "Settings"
+    assert page.evaluate("(() => { const n = document.querySelector('.set-nav').getBoundingClientRect(), m = document.querySelector('.set-main').getBoundingClientRect(); return n.right <= m.left && n.height > n.width; })()")
+    assert page.locator(".set-nav-item[aria-current]").get_attribute("data-section") == "launcher"
+    seen = set()
+    for section in ("appearance", "layout", "home", "motion", "launcher", "java", "downloads", "storage", "security", "updates", "about"):
+        page.locator(f'.set-nav-item[data-section="{section}"]').click()
+        page.wait_for_timeout(300)
+        seen |= set(page.evaluate("[...document.querySelectorAll('.set-view:not([hidden]) [data-key]')].map((e) => e.dataset.key)"))
+        assert page.evaluate("(() => { const v = document.getElementById('view'); return v.scrollWidth <= v.clientWidth; })()"), section
+    assert wanted <= seen, sorted(wanted - seen)
+    page.locator('.set-nav-item[data-section="layout"]').click()
+    assert page.locator('input[name="layout"]:checked').get_attribute("value") == "prismlayout"      # the way back to VortexMC's layout
+    page.context.close()
+    assert problems == []
+
+
+def test_the_layout_credits_prism_launcher(browser, base):
+    page, problems = open_page(browser, base)
+    page.locator('.pl-tool[data-key="help"]').click()
+    page.locator('.menu-item[data-key="about-layout"]').click()
+    page.wait_for_selector("dialog.pl-dialog[open]")
+    text = page.locator("dialog[open]").inner_text()
+    assert "Prism Launcher" in text and "consent" in text and "No Prism Launcher code or artwork" in text
+    page.context.close()
+    assert problems == []
+
+
+def test_every_route_and_shortcut_of_the_inventory_stays_reachable(browser, base):
+    """UI_INVENTORY.md 1 and 4: each route opens in Prism Layout, and VortexMC's own shortcuts still answer."""
+    page, problems = open_page(browser, base)
+    for route, marker in (("#/", ".home-grid"), ("#/instances", ".pl-view"), ("#/horizon", ".page"), ("#/discover", ".page"), ("#/accounts", ".page"),
+                          ("#/settings", ".set-nav"), ("#/instance?id=seed-1", ".pl-sidelist"), ("#/packs?id=seed-1", ".packs"), ("#/skin", ".page"),
+                          ("#/security", ".page"), ("#/trash?tab=worlds", ".page"), ("#/design", ".page"), ("#/themelab", ".page")):
+        page.evaluate("(h) => { location.hash = h; }", route)
+        page.wait_for_timeout(800)
+        assert page.locator(f"#view {marker}").count() >= 1 and page.locator("#view .empty-state.is-danger").count() == 0, route
+    page.evaluate("location.hash = '#/instances'")
+    page.wait_for_timeout(600)
+    page.locator(".pl-statusbar").click(position={"x": 5, "y": 5})
+    page.keyboard.press("?")
+    page.wait_for_selector("dialog[open]")                       # the shortcuts list
+    page.keyboard.press("Escape")
+    page.wait_for_function("!document.querySelector('dialog[open]')")
+    page.keyboard.press("Control+,")
+    page.wait_for_timeout(600)
+    assert page.evaluate("location.hash").startswith("#/settings")
+    page.context.close()
+    assert problems == []

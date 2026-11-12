@@ -26,6 +26,9 @@ WINDOWS = {
     "addinstance-import": ("#/instances", [ADD, "document.querySelector('[data-key=\"new-import\"]').click()"], "Import.png"),
     "addinstance-modrinth": ("#/instances", [ADD, "document.querySelector('[data-key=\"new-modrinth\"]').click()"], "Modrinth_modpacks.png"),
     "addinstance-more": ("#/instances", [ADD, "document.querySelector('[data-key=\"new-more\"]').click()"], None),
+    "settings-appearance": ("#/settings?section=appearance", [], "Settings.png"),
+    "settings-launcher": ("#/settings?section=launcher", [], None),
+    "accounts": ("#/accounts", [], None),
     "main-folders": ("#/instances", ["document.querySelector('.pl-tool[data-key=\"folders\"]').click()"], "Folders_Tab.png"),
 }
 

@@ -96,6 +96,13 @@ Spec and decisions: `docs/layouts/prism/SPEC.md` (approved with D1-D6), referenc
 - `js/layouts/prismlayout/addinstance.js`: Prism's dialog (icon, Name, Group, source list, page, OK/Cancel). Custom builds on `list_versions`, `list_loader_games`, `list_loader_versions`, `create_instance`; Import calls VortexMC's modpack and instance-zip flows; CurseForge and Modrinth use `search_content`, `list_content_versions` and `installFromSite`; "More" (VortexMC) opens VortexMC's own dialog (Fast, Horizon, memory) and the other-launcher import. The toolbar, Ctrl+N and "Create instance" in the context menus open it; a new instance joins the typed group and is selected in the main window (`#/instances?select=`).
 - Fixed while testing: OK stayed disabled after a pack's versions loaded.
 - Tests moved: `tests/test_prismlayout.py` (settings, shell, main window), `tests/test_prismlayout_windows.py` (instance window, New Instance), helpers in `tests/prismfx.py` (the 400-line rule). 4 new tests.
+### Step 5: Settings, Accounts, credits, reachability (done as chrome, not as Prism pages)
+- Settings: the layout's CSS draws VortexMC's index as Prism's page list beside the page at every width; no JS changed, all 100 golden control keys are still there under Prism Layout (tested). Interface rows may shrink so nothing overflows at 900 px.
+- Accounts and the console are VortexMC's page and card inside Prism windows (see FIDELITY.md).
+- Help > About Prism Layout credits Prism Launcher.
+- Tests: Settings (page list, every section fits, no control lost, picker shows Prism Layout selected), credits, every route of UI_INVENTORY.md 1 opens and VortexMC's `?` and Ctrl+, still work.
+### Where Prism Layout stands
+Built: selection and migration, shell, main window, instance window frame with Notes, New Instance, Settings chrome, credits. **Not built** (listed in `docs/layouts/prism/FIDELITY.md` under "Not built from the approved spec"): Prism-style tables inside instance pages, Prism's Settings pages, Accounts page and dialogs, progress dialog and the smaller items. Nothing from UI_INVENTORY.md is unreachable. Graph not built; no real WebView run; axe not run.
 
 ## Next
 1. (done) Tokens consolidation, per-page accent, Theme Lab. (done, Session 3) Shell bundling, Home, Instances, Settings.

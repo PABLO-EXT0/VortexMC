@@ -2852,5 +2852,9 @@
  "prismlayout.open": "Open",
  "prismlayout.more_new": "Fast or Horizon instance",
  "prismlayout.more_new_text": "VortexMC's own New instance dialog: a Fast instance with performance mods, a Horizon instance, and the memory setting.",
- "prismlayout.more_launchers_text": "Copy instances from another launcher's folder."
+ "prismlayout.more_launchers_text": "Copy instances from another launcher's folder.",
+ "prismlayout.about_layout": "About Prism Layout",
+ "prismlayout.credit_1": "Prism Layout arranges VortexMC like Prism Launcher (prismlauncher.org). It carries this name with the consent of Prism Launcher's developers, to credit their launcher.",
+ "prismlayout.credit_2": "Prism Launcher is the work of its contributors. VortexMC is not affiliated with it.",
+ "prismlayout.credit_3": "No Prism Launcher code or artwork is used. Icons are Lucide (ISC licence); instance art is VortexMC's own."
 }

@@ -15,7 +15,7 @@ Ticked when the page was rebuilt, screenshotted at 900/1100/1400, tested and com
 - [x] Instance Health and Worlds tabs: Repair text no longer squeezed to ~120 px in the side column; Worlds split starts at 960 px so a world is one line.
 - [x] Reviewed at 900/1100 (dark), no defect found, unchanged: Discover (mods tab), Horizon (runtime), Instance Overview/Screenshots/Console/Settings, Packs, Trash, Security, Skin (empty state only).
 - [x] Discover Modpacks tab and filters panel: the Source filter (three options) spans two columns instead of wrapping. Horizon Dedicated server tab and Skin with an account reviewed, unchanged.
-- [x] Prism Layout (`prismlayout`), shell and main window: toolbar, news bar, status bar, grouped instance view, instance toolbar, context menus. Every route still opens (as a window). Instance window, Add Instance, Settings, Accounts and Console in Prism's form are not built yet: see PROGRESS.md Session 5.
+- [x] Prism Layout (`prismlayout`), shell and main window: toolbar, news bar, status bar, grouped instance view, instance toolbar, context menus. Every route still opens (as a window). Also: instance window (Prism's page list, VortexMC's cards inside, Notes), New Instance dialog, Settings as a page list, credits. Prism-style tables, Prism's Settings and Accounts pages are not built: `docs/layouts/prism/FIDELITY.md`.
 - [ ] Still not reviewed: Horizon instance tabs (mock seed 1 has no Horizon instance), `#/horizon-project` (needs a Horizon instance's Discover page), Downloads panel. `#/design` seen: its 17-tab strip scrolls with no hint at 1100 px (shared `tabs` component, dev gallery; left).
 
 ## 1. Pages and routes (frozen)
