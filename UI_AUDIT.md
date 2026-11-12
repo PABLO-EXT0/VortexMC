@@ -1,9 +1,21 @@
 # UI audit: visual bugs, inconsistencies, slow interactions
 
 Baseline commit 48f68aa. Method and its limits, stated first:
-- `tools/ui_qa.py` could not run: it needs Playwright and this machine has neither the Python package nor Chromium (`requirements-dev.txt` pins `playwright==1.63.0`; install with `pip install -r requirements-dev.txt && playwright install chromium`). Instead I served `vortexmc/ui` with the app's own `UIServer` and drove the built-in browser pane in mock mode (`/?mock=1&seed=1&splash=0`) at 1100x800.
+- First pass (before Chromium was available here): served `vortexmc/ui` with the app's own `UIServer` and drove the built-in browser pane in mock mode (`/?mock=1&seed=1&splash=0`) at 1100x800.
+- Second pass (Session 1.5, after Chromium was installed with `playwright install chromium`): `python tools/ui_qa.py crawl .` (every page, tab and Settings section at 900/1100/1400 in Dark, 1100 in the other themes, pseudo-locale at 900/1100) and `python tools/ui_snapshot.py shoot vortexmc/ui ui_qa_out/shots --widths 900,1100,1400`: 234 full-page screenshots (6 themes x 3 widths x 13 pages/dialogs). Screenshots live in `ui_qa_out/shots/` (git-ignored, regenerate with that command).
 - What was measured there: all 20 route/section combinations at 1100 px for horizontal overflow, off-screen elements, raw `undefined`/`NaN`, skeletons left behind (all clean), DOM size, section switch time, resource count. Visually inspected: Settings > Appearance, Settings > Layout, Home.
-- **Not done:** the 3-width x 4-theme screenshot sweep, 900 and 1400 px, other themes, and saved screenshot files (the browser pane cannot write images to disk). Real WebView2/WebKitGTK, GPU numbers and `tests/perf_budget.py` were not run. Re-run `python tools/ui_qa.py crawl` after installing Playwright to fill the gap. Findings below marked (code) come from reading source, not from seeing the symptom.
+- **Not done:** axe-core (not vendored), real WebView2/WebKitGTK, real GPU numbers, `tests/perf_budget.py` (its backend step prints nothing under Python 3.14 here, on both the old and new tree; cold-start numbers below come from a small Playwright script instead). Findings marked (code) come from reading source, not from seeing the symptom.
+
+## Result of the screenshot audit (Session 1.5)
+- `ui_qa.py crawl`: **0 problems** (no horizontal overflow, raw keys, `undefined`, broken images, console errors or CSP reports) on all pages/tabs/sections at 900, 1100, 1400 and in every theme it covers.
+- Screenshots reviewed: Settings > Appearance in Dark 900, Light 1100, Glass Dark 1400, High contrast 900, plus Home Dark 1100. Everything is legible in all four themes and contrast holds.
+- New findings:
+  24. **At 1400 px the Settings rows spread label and control across the full card** (Presets: name at the left edge, Use button 700 px away at the right edge; `css/settings.css:40-44`). The eye has to jump the whole row; confirms finding 4. Fix: fixed-width control column or max row width.
+  25. **Settings content stops at ~1220 px of a 1400 px window**, leaving an empty strip on the right while the nav column stays on the left; content width and the page max (`--content-max`) disagree (Glass Dark 1400).
+  26. **Light and Glass Light show a strongly saturated orange/blue wash behind the whole app** (Light 1100). It is the intended backdrop gradient (`css/backdrop.css`) but at this saturation it competes with content and with the amber accent; tone it down in the redesign.
+  27. **The preset chip in the top bar reads "Custom look" right after picking a theme card**, even though only the theme changed; the dot logic (`components/presetchip.js`) treats any change as a custom look. Low-priority copy/state issue.
+  28. **Home hero is ~700 px of empty panel when the 3D figure is off or reduced motion is on** (Dark 1100 capture; Launch and the quick row are pinned to the bottom, the title to the top). Documented in DESIGN.md P9 (item 1) but still the weakest first impression; needs a flat figure or a shorter hero.
+- Re-ranking: items 4, 24 and 25 together make "Settings row layout" the top Settings fix after layout removal.
 
 ## Ranked list (Settings first)
 

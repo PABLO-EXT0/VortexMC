@@ -1,26 +1,37 @@
 # PROGRESS
 
-Rules: `UI_REDESIGN_RULES.md` (lives in the main checkout; not yet committed, untracked there).
+Rules: `UI_REDESIGN_RULES.md`.
 
-## Session 1: audit and plan (no code changed)
-Done (documents only, nothing committed):
-- `UI_INVENTORY.md`: routes, settings, themes, customization, shortcuts, events, 247 bridge methods with callers, every layout with its files.
-- `UI_AUDIT.md`: ranked visual/consistency/performance findings with file:line.
-- `LAYOUT_REMOVAL_PLAN.md`: what is deleted, what stays, registry shape, fallback migration, order of work.
-- `DESIGN_DIRECTIONS.md`: two directions with tokens.
+## Decisions (approved)
+- Layout removal plan approved; tag `pre-layout-removal` exists (it points at the "Redesign UI" commit 856c5eb, before any removal).
+- Single backend edit allowed: `LAYOUTS = ("vortex",)` in `core/config.py` (done) plus its tests.
+- Design direction **A "Deep water" refined** (DESIGN_DIRECTIONS.md).
 
-## Waiting on you
-1. Approve (or change) `LAYOUT_REMOVAL_PLAN.md`, including option A vs B for the one-line backend edit in `core/config.py`.
-2. Pick design direction A or B.
+## Session 1: audit and plan (done)
+UI_INVENTORY.md, UI_AUDIT.md, LAYOUT_REMOVAL_PLAN.md, DESIGN_DIRECTIONS.md. Committed as f8fa75a (they were still untracked when I started; the commit you made contained only the rules file and .gitignore).
 
-## Next (after approval)
-Fallback + tests, delete layouts, tokens file, Settings rebuild, bundling and `pywebviewready` wait, `LAYOUT_GUIDE.md`.
+## Session 1 follow-up: screenshot audit (done)
+Playwright's Chromium was not actually installed on this machine (`~/.cache/ms-playwright` missing), so I ran `playwright install chromium` here. `ui_qa.py crawl`: 0 problems. 234 screenshots (6 themes x 900/1100/1400). Five new findings (24-28) added to UI_AUDIT.md. Screenshots are in `ui_qa_out/shots/` (git-ignored).
+
+## Session 1.5: layout removal (done, commit 0a62a3a)
+- Deleted 15 layout stylesheets, `tools/layout_audit.py`, the layout-only branches (changelog card, account kind, nav separators, launch sub-line/glyph, top-bar back/forward), 26 i18n strings, picker CSS kept for the future picker.
+- Registry kept with one entry; Settings > Layout hides the picker while only one layout exists. `LAYOUT_GUIDE.md` written; `docs/STATE.md` updated.
+- Tests: `tests/test_layout_fallback.py` (all 14 deleted ids load as vortex and keep nav/density/accent/radius); `tests/test_layouts.py` rewritten for one layout (browser tests run, Chromium present). Golden Home snapshot pruned to vortex.
+- Full suite: 14 failures, all present on the untouched main checkout too: 9 `release_info`/secrets (STATE.md known), 4 splash/motion/content (`test_motion::infinite_animation`, `test_design[splash.css]`, `test_content_browser::browse_only_install`, `test_hero_browser::splash_off_by_default`) and 1 timing-flaky `test_motion_browser` skeleton test (also flaky before). I fixed one regression I caused (`test_ui_wiring` bare-null heuristic) and nothing else is new.
+- Measured, headless Chromium, mock, median of 5 cold loads: requests 212 -> 197, stylesheets 65 -> 50, CSS 273 -> 235 KB, total decoded 1090 -> 1037 KB, first contentful paint 316 -> 252 ms. `tests/perf_budget.py` did not run (its backend step prints nothing on Python 3.14, same on the old tree), so the budget script has no numbers yet.
+
+## Next
+1. Tokens consolidation: one tokens file, remove duplicated neutrals (`color_core.js` / `presets.js` / themes), per-page accent override, theme JSON import/export check.
+2. Settings rebuild (rows, Appearance as a preview + groups, merge look settings; findings 1-4, 24-25).
+3. Bundling/minifying (esbuild), lazy-load heavy modules, wait for `pywebviewready` only, remove bridge polling; measure with a trace.
+4. Home hero density (finding 28), builder convergence.
 
 ## Open questions
-- Is back/forward in the top bar wanted in the VortexMC layout? (only some deleted layouts showed it)
+- Fix or quarantine the 4 pre-existing splash/motion/content test failures? They are unrelated to layouts.
+- Fix `tests/perf_budget.py` for Python 3.14 (outside this redesign's scope but needed for the performance rule)?
 - Font list: five fonts in `FONTS` are not in docs; keep all?
+- `graphify-out/` is untracked; commit or ignore?
 
-## Risks / not verified
-- `tools/ui_qa.py` was not run: Playwright and Chromium are not installed here. Findings come from a pane-driven probe at 1100 px plus source reading; no 900/1400 px or non-dark-theme sweep, no saved screenshots, no `perf_budget.py` baseline yet. Install `pip install -r requirements-dev.txt && playwright install chromium` to run them.
-- Graphify: no `graphify-out/` exists in this worktree or the main checkout, so it was not consulted; I used source reads and `tools/ui_inventory.py`. Build it with `/graphify` if you want it for later sessions.
-- `UI_REDESIGN_RULES.md` is untracked in the main checkout only; this worktree does not contain it.
+## Risks
+- No real WebView2/WebKitGTK/GPU measurement; axe not run.
+- Users who picked a deleted layout keep its nav/density/colours (intended) but not its arrangement.
