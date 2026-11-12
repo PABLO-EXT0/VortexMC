@@ -38,3 +38,10 @@
 .btn-play[data-sev="amber"] .sev-dot { background: var(--status-warning); }
 .btn-play[data-sev="blue"] .sev-dot { background: var(--status-info); }
 .health-list li .dim { display: block; }
+/* Narrow list (the card beside the side column): the row's actions keep the first line, marks go under the name. Before, hidden actions took a blank third line. */
+.mods-list { container-type: inline-size; }
+@container (max-width: 600px) {
+  .mod-row .mod-actions { order: 1; }
+  .mod-row .mod-badges { order: 2; flex: 1 0 100%; justify-content: flex-start; padding-left: calc(var(--space-6) + var(--space-5) + var(--space-3) * 2 + var(--space-2)); }
+  .mod-row .mod-badges:empty { display: none; }
+}
