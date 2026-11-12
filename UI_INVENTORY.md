@@ -10,6 +10,11 @@ Ticked when the page was rebuilt, screenshotted at 900/1100/1400, tested and com
 - [x] Home `#/`: hero height capped (finding 28), side column beside the hero from a 960 px window (finding 14); every piece in `home` registry entry still shown (banner, hero, launch, changelog, stats, servers, account, status, instances, horizon, community, broken); `?focus=updates` link.
 - [x] Instances `#/instances`: sort and view moved to the header row; search, filters, import menu, new instance, grid/list, empty state, broken-folders notice.
 - [x] Settings `#/settings`: all 11 sections reachable (appearance, layout (now "Interface"), home, motion ("Motion and accessibility"), launcher, java, downloads, storage, security, updates, about); search; live preview; Background moved into Appearance; Reduce motion/transparency moved into Motion and accessibility; `?section=` and `?focus=` links.
+- [x] Accounts `#/accounts`: the add-a-profile card takes its own row (no hole beside Microsoft/Ely.by). Reviewed at 900/1100 in dark; nothing else changed.
+- [x] Instance Content/Mods tab: row actions keep the first line in a narrow list (was a blank third line per row).
+- [x] Instance Health and Worlds tabs: Repair text no longer squeezed to ~120 px in the side column; Worlds split starts at 960 px so a world is one line.
+- [x] Reviewed at 900/1100 (dark), no defect found, unchanged: Discover (mods tab), Horizon (runtime), Instance Overview/Screenshots/Console/Settings, Packs, Trash, Security, Skin (empty state only).
+- [ ] Not reviewed yet: Discover other tabs and filters, Horizon dedicated server and Horizon instance tabs, instance Servers, `#/horizon-project`, Skin with a signed-in account, Downloads panel, `#/design`.
 
 ## 1. Pages and routes (frozen)
 | Route | Id | Nav | Parent | Module | Parts |
