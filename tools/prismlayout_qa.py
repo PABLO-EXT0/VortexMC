@@ -19,6 +19,8 @@ LOOK = """(async () => { const { REGISTRY } = await import('./js/layouts/registr
 WINDOWS = {
     "main": ("#/instances", [], "Home.png"),
     "main-context-menu": ("#/instances", ["document.querySelector('.pl-tile').dispatchEvent(new MouseEvent('contextmenu', { bubbles: true, clientX: 80, clientY: 130 }))"], "Right_click_instance.png"),
+    **{f"instance-{tab}": (f"#/instance?id=seed-1&tab={tab}", [], None) for tab in
+       ("console", "version", "mods", "resourcepacks", "shaderpacks", "notes", "worlds", "servers", "screenshots", "settings", "overview", "health", "modpack", "performance")},
     "main-folders": ("#/instances", ["document.querySelector('.pl-tool[data-key=\"folders\"]').click()"], "Folders_Tab.png"),
 }
 

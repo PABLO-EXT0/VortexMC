@@ -87,6 +87,11 @@ Spec and decisions: `docs/layouts/prism/SPEC.md` (approved with D1-D6), referenc
 - QA: `tools/prismlayout_qa.py` (new, dev only) writes 900/1100/1400 shots plus side-by-sides; differences listed in `docs/layouts/prism/FIDELITY.md`.
 - Tests: 5 more in `tests/test_prismlayout.py` (structure and sizes, selection and menus, groups saved, launch/kill/edit, 8 theme variants x 3 widths). Run with layouts, design, bundle, i18n, wiring, a11y, accounts/instances: only the known `test_design[splash.css]` fails. Perf budget (VortexMC layout, the layout is a lazy chunk): first paint 140-176 ms, usable 386-479 ms over three runs (same spread as before), 52 requests, no page errors.
 - Not done yet: instance window, Add Instance, Settings, Accounts, Console, the rest. Until each lands, that route shows VortexMC's own page inside a Prism window frame, so nothing is unreachable.
+### Step 3: instance window (done, with one deviation from the spec)
+- `js/layouts/prismlayout/instance.js` replaces the instance route: Prism's page list in Prism's order, then VortexMC's pages (Overview, Health, Modpack, Performance, or Horizon), Launch/Kill/Close below, Ctrl+K kills, old `?tab=`/`?focus=` links map to the matching page.
+- **Deviation:** each page hosts the existing VortexMC card (`pages/instance/*`, `pages/packs.js`) instead of a rebuilt Prism table with a side action bar. Nothing is lost and no behaviour is duplicated, but the pages do not look like Prism's inside, and Prism-only disabled actions are not listed. Needs your decision: accept, or rebuild pages as Prism tables one by one.
+- New: Notes page (saved in `ui.prismlayout.notes`, cleared when emptied), Version component table.
+- Tests: 6 more (page order, every page at 900/1100/1400, old links, notes, launch/kill, 5 theme variants). Same test set as step 2: only the known splash failure.
 
 ## Next
 1. (done) Tokens consolidation, per-page accent, Theme Lab. (done, Session 3) Shell bundling, Home, Instances, Settings.

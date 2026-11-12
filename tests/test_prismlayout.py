@@ -124,7 +124,7 @@ def test_the_shell_replaces_the_sidebar_and_starts_on_the_instance_list(browser,
 
 def test_every_vortex_page_opens_as_a_window_with_a_way_back(browser, base):
     page, problems = open_page(browser, base)
-    for route in ("#/", "#/discover", "#/horizon", "#/accounts", "#/settings", "#/trash", "#/security", "#/themelab", "#/instance?id=seed-1"):
+    for route in ("#/", "#/discover", "#/horizon", "#/accounts", "#/settings", "#/trash", "#/security", "#/themelab"):      # the instance route is the instance window, tested below
         page.evaluate("(h) => { location.hash = h; }", route)
         page.wait_for_timeout(700)
         assert page.evaluate(VISIBLE, ".pl-hostbar") and page.locator(".pl-host-title").inner_text().strip(), route
@@ -282,3 +282,85 @@ def test_main_window_holds_at_three_sizes_in_every_theme(browser, base):
             assert fits, (query, width)
             page.context.close()
             assert problems == [], (query, width)
+
+
+# --- instance window (SPEC.md 1.2) -------------------------------------------------------------------------------------
+
+PRISM_TABS = ["console", "version", "mods", "resourcepacks", "shaderpacks", "notes", "worlds", "servers", "screenshots", "settings"]
+VORTEX_TABS = ["overview", "health", "modpack", "performance"]
+PANE_FITS = "(() => { const p = document.getElementById('pl-pane'); return p.scrollWidth <= p.clientWidth + 1 && document.documentElement.scrollWidth <= innerWidth; })()"
+
+
+def test_instance_window_lists_prisms_pages_first_then_vortex_pages(browser, base):
+    page, problems = open_page(browser, base, "#/instance?id=seed-1")
+    assert page.locator(".pl-host-title").inner_text() == "Edit Instance (Fabric Daily)"
+    assert page.locator(".pl-side-item").evaluate_all("(els) => els.map((e) => e.dataset.key.replace('instance-', ''))") == PRISM_TABS + VORTEX_TABS
+    assert page.locator(".pl-side-item[data-vortex]").evaluate_all("(els) => els.map((e) => e.dataset.key.replace('instance-', ''))") == VORTEX_TABS
+    assert page.locator('.pl-side-item[aria-selected="true"]').get_attribute("data-key") == "instance-console"      # Prism opens on the log
+    assert page.locator(".pl-window-buttons .pl-button").evaluate_all("(els) => els.map((e) => e.dataset.key)") == ["win-launch", "win-kill", "win-close"]
+    page.locator('[data-key="win-close"]').click()
+    page.wait_for_timeout(500)
+    assert page.evaluate("location.hash") == "#/instances"
+    page.context.close()
+    assert problems == []
+
+
+@pytest.mark.parametrize("width", [900, 1100, 1400])
+def test_every_instance_page_opens_and_fits(browser, base, width):
+    page, problems = open_page(browser, base, "#/instance?id=seed-1", width=width)
+    for tab in PRISM_TABS + VORTEX_TABS:
+        page.locator(f'[data-key="instance-{tab}"]').click()
+        page.wait_for_timeout(450)
+        assert page.locator(f'#pl-pane [data-pane="{tab}"]').is_visible(), tab
+        assert page.locator("#pl-pane > :not([hidden])").count() == 1, tab
+        assert page.evaluate(PANE_FITS), (tab, width)
+        assert page.evaluate("location.hash").endswith(f"&tab={tab}")
+    assert page.locator("#packs-panel").count() <= 1          # the Packs page is in the document once at most
+    page.context.close()
+    assert problems == []
+
+
+def test_links_from_other_pages_open_the_matching_instance_page(browser, base):
+    for query, want in (("&tab=console", "console"), ("&focus=issues", "health"), ("&tab=content", "mods"), ("&tab=settings", "settings"), ("&tab=nope", "console")):
+        page, problems = open_page(browser, base, f"#/instance?id=seed-1{query}")
+        assert page.locator('.pl-side-item[aria-selected="true"]').get_attribute("data-key") == f"instance-{want}", query
+        page.context.close()
+        assert problems == []
+
+
+def test_notes_are_saved_per_instance_and_the_vortex_cards_keep_their_controls(browser, base):
+    page, problems = open_page(browser, base, "#/instance?id=seed-1&tab=notes")
+    page.locator('[data-key="notes"]').fill("bring torches")
+    page.locator('[data-key="instance-version"]').click()
+    assert saved(page)["notes"] == {"seed-1": "bring torches"}
+    assert page.locator('[data-key="loader-change"]').is_visible() and page.locator(".pl-table tbody tr").count() == 2
+    page.locator('[data-key="instance-notes"]').click()
+    assert page.locator('[data-key="notes"]').input_value() == "bring torches"
+    page.locator('[data-key="notes"]').fill("")
+    page.locator('[data-key="instance-settings"]').click()
+    assert saved(page)["notes"] == {}
+    page.context.close()
+    assert problems == []
+
+
+def test_instance_window_launches_and_ctrl_k_kills(browser, base):
+    page, problems = open_page(browser, base)
+    plain = page.evaluate("import('./js/api.js').then((m) => m.api.list_instances()).then((r) => r.instances.find((i) => i.name === 'Plain Survival').id)")
+    page.evaluate("(id) => { location.hash = '#/instance?id=' + id; }", plain)      # an instance with nothing to warn about
+    page.wait_for_selector('[data-key="win-launch"]')
+    assert page.locator('[data-key="win-kill"]').is_disabled()
+    page.locator('[data-key="win-launch"]').click()
+    page.wait_for_function("!document.querySelector('[data-key=\"win-kill\"]').disabled", timeout=15000)
+    assert page.locator('[data-key="win-launch"]').is_disabled()
+    page.keyboard.press("Control+k")
+    page.wait_for_function("document.querySelector('[data-key=\"win-kill\"]').disabled", timeout=15000)
+    page.context.close()
+    assert problems == []
+
+
+def test_instance_window_in_other_themes(browser, base):
+    for query in ("theme=light", "theme=high-contrast", "theme=glass-dark", "lite=1", "motion=reduced"):
+        page, problems = open_page(browser, base, "#/instance?id=seed-1&tab=mods", query=f"layout=prismlayout&{query}", width=900)
+        assert page.evaluate(PANE_FITS), query
+        page.context.close()
+        assert problems == [], query

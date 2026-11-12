@@ -22,6 +22,10 @@ export function setStatus({ left, right } = {}) {
   if (right != null) status.right.textContent = right;
 }
 
+// The title strip over a window. The route's name by default; a window may say more ("Edit Instance (name)").
+const hostTitle = h('span', { class: 'pl-host-title' });
+export const setWindowTitle = (text) => { hostTitle.textContent = text; };
+
 // A toolbar entry: icon and label; with getItems it opens a menu (the small arrow Prism draws beside Folders and Help).
 function tool(iconName, label, { onclick, getItems, key, tip } = {}) {
   const b = h('button', { class: 'pl-tool', type: 'button', title: tip ?? null, dataset: { key }, onclick: getItems ? null : onclick },
@@ -80,7 +84,6 @@ export function mount({ pages, view }) {
     tool('layers', t('prismlayout.vortex_group'), { key: 'vortex', tip: t('prismlayout.vortex_tip'), getItems: vortexItems }),
     h('span', { class: 'pl-spacer' }), slot('account-menu'));
   // Shown over every window except the main one: what it is, and the way back.
-  const hostTitle = h('span', { class: 'pl-host-title' });
   const hostbar = h('div', { class: 'pl-hostbar', hidden: true }, hostTitle,
     h('button', { class: 'pl-button', type: 'button', dataset: { key: 'close-window' }, onclick: () => go('#' + MAIN) }, t('common.close')));
   const news = h('div', { class: 'pl-newsbar' },
@@ -97,13 +100,15 @@ export function mount({ pages, view }) {
     const path = pathNow();
     const route = pages.find((r) => r.path === path || r.alias?.includes(path));
     const isMain = path === MAIN;
-    document.documentElement.dataset.plWindow = isMain ? 'main' : 'page';
+    document.documentElement.dataset.plWindow = isMain ? 'main' : path === '/instance' ? 'instance' : 'page';
     hostbar.hidden = isMain;
     hostTitle.textContent = route?.label ?? '';
   }
   // The main window is this layout's own page; VortexMC's Instances page is not used here.
   const at = pages.findIndex((r) => r.path === MAIN);
   pages[at] = { ...pages[at], load: () => import('./main.js') };
+  const edit = pages.findIndex((r) => r.path === '/instance');
+  pages[edit] = { ...pages[edit], load: () => import('./instance.js') };
   // Prism opens on its instance list. "#/" typed or linked is VortexMC's Home; only an empty address means "start".
   if (location.hash === '' || location.hash === '#') history.replaceState(null, '', '#' + MAIN);
   window.addEventListener('hashchange', sync);

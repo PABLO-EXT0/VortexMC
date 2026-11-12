@@ -2801,5 +2801,15 @@
  "prismlayout.mark_running": "Running",
  "prismlayout.mark_crashed": "Crashed",
  "prismlayout.mark_attention": "Needs a look",
- "prismlayout.key_backspace": "Backspace"
+ "prismlayout.key_backspace": "Backspace",
+ "prismlayout.edit_instance_title": "Edit Instance ({name})",
+ "prismlayout.minecraft_log": "Minecraft Log",
+ "prismlayout.version": "Version",
+ "prismlayout.minecraft": "Minecraft",
+ "prismlayout.notes": "Notes",
+ "prismlayout.servers": "Servers",
+ "prismlayout.modpack": "Modpack",
+ "prismlayout.performance": "Performance",
+ "prismlayout.install_loader": "Install Loader",
+ "prismlayout.vortex_page_tip": "A VortexMC page (Prism Launcher has no such page)"
 }

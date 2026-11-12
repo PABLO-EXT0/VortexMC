@@ -42,7 +42,8 @@ html[data-layout="prismlayout"] .pl-button:disabled { opacity: 0.45; cursor: def
 html[data-layout="prismlayout"] .pl-hostbar { flex: none; display: flex; align-items: center; justify-content: space-between; gap: var(--pl-pad); padding: var(--pl-gap) var(--pl-pad); background: var(--pl-window); border-bottom: 1px solid var(--pl-border); }
 html[data-layout="prismlayout"] .pl-hostbar[hidden] { display: none; }
 html[data-layout="prismlayout"] .pl-host-title { font-size: var(--pl-title-size); font-weight: var(--fw-bold); }
-html[data-layout="prismlayout"][data-pl-window="main"] .view { padding: 0; }
+html[data-layout="prismlayout"]:is([data-pl-window="main"], [data-pl-window="instance"]) .view { padding: 0; overflow: hidden; }
+html[data-layout="prismlayout"][data-pl-window="instance"] .pl-hostbar .pl-button { display: none; }   /* the window has its own Close, bottom right, as in Prism */
 
 html[data-layout="prismlayout"] .pl-newsbar, html[data-layout="prismlayout"] .pl-statusbar {
   flex: none; display: flex; align-items: center; gap: var(--pl-gap); padding: 0 var(--pl-gap); background: var(--pl-window); color: var(--pl-text); white-space: nowrap;
@@ -121,3 +122,30 @@ html[data-layout="prismlayout"] .menu .menu-item-hint { font-size: inherit; padd
 html[data-layout="prismlayout"] .menu .menu-group { min-height: var(--pl-row-h); padding: 0 var(--pl-gap); font-size: inherit; font-weight: var(--fw-regular); color: var(--pl-text-dim); }
 html[data-layout="prismlayout"] .menu .menu-sep { margin: 1px 0; background: var(--pl-menu-rule); }
 html[data-layout="prismlayout"] .menu .menu-scroll:focus-visible { outline: none; }   /* the current row carries the highlight */
+
+/* Instance window (SPEC.md 1.2): page list, page, button row. The pages are VortexMC's cards. */
+html[data-layout="prismlayout"] .pl-window { display: flex; flex-direction: row; gap: var(--pl-pad); height: 100%; width: 100%; max-width: none; margin: 0; padding: var(--pl-pad); background: var(--pl-window); color: var(--pl-text); }
+html[data-layout="prismlayout"] .pl-sidelist { flex: none; min-width: var(--pl-sidelist-w); max-width: 40%; overflow-y: auto; background: var(--pl-base); border: 1px solid var(--pl-rule); }
+html[data-layout="prismlayout"] .pl-side-item { display: flex; align-items: center; gap: var(--pl-gap); width: 100%; min-height: var(--pl-sidelist-row-h); padding: 0 var(--pl-inset); border: 0; background: none; color: inherit; font: inherit; text-align: left; cursor: pointer; }
+html[data-layout="prismlayout"] .pl-side-item .icon { flex: none; width: 24px; height: 24px; color: var(--pl-highlight); }
+html[data-layout="prismlayout"] .pl-side-item > span { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+html[data-layout="prismlayout"] .pl-side-item:hover { background: var(--pl-rule); }
+html[data-layout="prismlayout"] .pl-side-item[aria-selected="true"] { background: var(--pl-highlight); color: var(--pl-on-highlight); }
+html[data-layout="prismlayout"] .pl-side-item[aria-selected="true"] .icon { color: inherit; }
+html[data-layout="prismlayout"] .pl-side-item:focus-visible { outline: 1px dotted var(--pl-text); outline-offset: -2px; }
+html[data-layout="prismlayout"] .pl-side-sep { margin-top: var(--pl-gap); padding: var(--pl-inset); border-top: 1px solid var(--pl-rule); color: var(--pl-text-dim); font-size: var(--fs-xs); }
+html[data-layout="prismlayout"] .pl-window-main { flex: 1; min-width: 0; display: flex; flex-direction: column; gap: var(--pl-gap); }
+html[data-layout="prismlayout"] .pl-page-title { flex: none; margin: 0; font-size: var(--pl-title-size); font-weight: var(--fw-bold); line-height: var(--pl-sidelist-row-h); }
+html[data-layout="prismlayout"] .pl-pane { flex: 1; min-height: 0; overflow: auto; container-type: inline-size; }
+html[data-layout="prismlayout"] .pl-pane > [hidden] { display: none; }
+html[data-layout="prismlayout"] .pl-stack { display: flex; flex-direction: column; gap: var(--pl-pad); }
+html[data-layout="prismlayout"] .pl-window-buttons { flex: none; display: flex; align-items: center; gap: var(--pl-gap); padding-top: var(--pl-gap); }
+html[data-layout="prismlayout"] .pl-window-sub { color: var(--pl-text-dim); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+html[data-layout="prismlayout"] .pl-notes { display: block; width: 100%; height: 100%; min-height: 12em; padding: var(--pl-inset); border: 1px solid var(--pl-rule); border-radius: 0; background: var(--pl-base); color: var(--pl-text); font: inherit; resize: none; }
+html[data-layout="prismlayout"] .pl-notes:focus-visible { outline: 1px solid var(--pl-highlight); outline-offset: -1px; }
+html[data-layout="prismlayout"] .pl-table { width: 100%; border-collapse: collapse; background: var(--pl-base); border: 1px solid var(--pl-rule); }
+html[data-layout="prismlayout"] .pl-table th { height: var(--pl-row-h); padding: 0 var(--pl-gap); background: var(--pl-window); border-bottom: 1px solid var(--pl-rule); font-weight: var(--fw-regular); text-align: left; }
+html[data-layout="prismlayout"] .pl-table td { height: var(--pl-row-h); padding: 0 var(--pl-gap); }
+html[data-layout="prismlayout"] .pl-table tr:nth-child(even) td { background: color-mix(in srgb, var(--pl-base) 96%, var(--pl-text)); }
+/* The Packs page inside a pane: its own back link and its two-tab bar belong to the VortexMC layout. */
+html[data-layout="prismlayout"] .pl-packs :is(.packs-back, .tabs) { display: none; }

@@ -26,5 +26,17 @@ Differences:
 11. The selected tile keeps the full highlight when the view is not focused (Prism dims it in an inactive window).
 12. Hover and focus styles are U.
 
+## Instance window (no reference screenshot: structure from Prism's source, pixels U)
+Matches: title "Edit Instance (name)"; page list on the left with icons, 32 px rows and the selected page highlighted; Prism's pages in its order (Minecraft Log, Version, Mods, Resource packs, Shader packs, Notes, Worlds, Servers, Screenshots, Settings); opens on Minecraft Log; page title above the page; Launch, Kill (Ctrl+K), Close at the bottom right.
+Differences:
+1. **The pages hold VortexMC's cards, not Prism's table with a side action bar.** Every action is there and works (toggle, update, change version, remove, add, back up, ping and so on), but as VortexMC rows and buttons. The disabled Prism-only actions listed in SPEC.md 1.2 (Move Up/Down, Customize, Add to Minecraft.jar, Export List, Copy Seed, ...) are therefore not shown at all. This is the largest deviation from the approved spec; rebuilding each page as a Prism table is a separate piece of work.
+2. Version: a two-row component table (Minecraft, loader) above VortexMC's loader card.
+3. Resource packs and Shader packs are VortexMC's Packs page, one tab each.
+4. Notes are saved in VortexMC's settings file, not in the instance folder.
+5. Settings is VortexMC's instance settings card (name, memory, window size, Java, JVM arguments, look binding, delete), without Prism's sub-tabs.
+6. Prism's Help button, Core Mods, Nilmods, Texture packs, Data Packs and Other Logs are not there. The Launch button has no dropdown.
+7. VortexMC pages after a divider: Overview, Health, Modpack, Performance (Horizon instead of the last two on a Horizon instance). No "Look" page: the look binding is inside Settings.
+8. It is drawn inside the main window, not as its own OS window.
+
 ## Unverified items
 See SPEC.md 7. Nothing in that list has been verified since.
