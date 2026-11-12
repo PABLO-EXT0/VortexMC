@@ -32,6 +32,16 @@ Most of the system already existed from P0-P9 (tokens.css, themes as `ui.themes`
 - Left as is on purpose: the neutral colors in `css/themes/*` are repeated in `color_core.js` `NEUTRALS` because the CSS is not loaded at first paint; a test keeps them equal.
 - Perf budget: first paint 192 ms, usable 584 ms, 196 requests, no page errors. Full suite: the same 12 known failures, none new. Screenshots: `ui_qa_out/themelab/` (git-ignored) (dark and light, 900 and 1400), 0 page or console errors.
 
+## Session 3: shell, Home, Instances, Settings (in progress)
+### Shell (commit "Bundle the UI")
+- **Bundled and lazy**: `tools/build_ui.py` (esbuild 0.28.2 via npx, pinned) turns the 50 stylesheets into `dist/app.css` and `js/app.js` into `dist/app.mjs` (27 KB, shell only) plus 97 lazy chunks (every page and heavy feature loads on entry). `index.dev.html` is the page you edit; `index.html` is generated from it and loads only the bundle. `dist/` is committed (the app and tests need no node); `dist/STAMP` is the hash of the sources and `tests/test_ui_bundle.py` fails when a source changed without a rebuild. Run `python tools/build_ui.py` after any UI edit.
+- Browser tests open `index.dev.html` (conftest rewrites `/` and `/index.html`), because they import single source modules a bundle would duplicate; `VX_BUNDLE=1` runs them on the bundle, and `tests/test_ui_bundle.py` boots the real `index.html` on 9 routes (no errors, one stylesheet, no source modules requested).
+- `import.meta.url` asset/string URLs now resolve from `document.baseURI` (a bundle's `import.meta.url` is the chunk's address).
+- **Bridge polling removed** (`api.js`): no 40 ms interval and no 50 ms per-method poll; `ready()` resolves from the bridge or `pywebviewready`, with one timeout for "no backend". `#/home` is an alias of `#/` (was "Page not found").
+- Measured (`tests/perf_budget.py`, mock, 5 cold loads): first paint 192 -> 136 ms, usable 584 -> 382 ms, requests 196 -> 50, decoded 1033 -> 753 KB, route switch 76 cold / 39 warm ms, 600 mods and 5000 console lines at 60 fps, no page errors. The long-list scenarios now run on the unbundled page (they rewrite `mock.js`, which sits in a chunk in the bundle).
+- Toasts, modals, splash, sidebar, header and router were kept: they already meet the rules (tokens only, focus, reduced motion) and their tests pass; a rewrite would have been churn without a measured gain.
+- Not done: no real WebView2/WebKitGTK/GPU run.
+
 ## Next
 1. (done in Session 2) Tokens consolidation, per-page accent, Theme Lab.
 2. Settings rebuild (rows, Appearance as a preview + groups, merge look settings; findings 1-4, 24-25).

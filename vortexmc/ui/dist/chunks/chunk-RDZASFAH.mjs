@@ -1,0 +1,1 @@
+import{a as e}from"./chunk-SBZSXT37.mjs";var o=new Set(["done","error","cancelled"]);function u(t){return new Promise(l=>{let s=r=>o.has(r)?(n?.(),l({state:r,error:e.get().tasks[t]?.error??null,result:e.get().tasks[t]?.public??null}),!0):!1,n=null;n=e.select(r=>r.tasks[t]?.state,s),s(e.get().tasks[t]?.state)})}export{u as a};

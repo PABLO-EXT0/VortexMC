@@ -1,6 +1,6 @@
 """Before/after screenshots of the real UI in mock mode, and a pixel comparison of two runs.
 
-    python tools/ui_snapshot.py shoot <ui dir> <out dir> [--widths 900,1100,1400] [--themes dark,light] [--height 800]
+    python tools/ui_snapshot.py shoot <ui dir> <out dir> [--widths 900,1100,1400] [--themes dark,light] [--height 800] [--only home,settings]
     python tools/ui_snapshot.py diff <dir a> <dir b>
 
 Dev only (playwright, pillow). Clock and random are frozen and motion is reduced, so two runs of the
@@ -69,6 +69,7 @@ def shoot(args):
     base = f"http://127.0.0.1:{server.server_address[1]}/"
     themes = args.themes.split(",") if args.themes else THEMES
     widths = [int(w) for w in args.widths.split(",")] if args.widths else WIDTHS
+    only = set(args.only.split(",")) if args.only else None
     count, problems = 0, []
     with sync_playwright() as p:
         browser = p.chromium.launch()
@@ -80,12 +81,16 @@ def shoot(args):
                 tab.on("pageerror", lambda e, t=theme, w=width: problems.append(f"{t} {w}: {e}"))
                 query = f"?{BASE}&theme={theme}"
                 for name, route in PAGES.items():
+                    if only and name not in only:
+                        continue
                     tab.goto("about:blank")
                     tab.goto(f"{base}{query}{route}")
                     settle(tab)
                     tab.screenshot(path=out / f"{theme}-{width}-{name}.png", full_page=True)
                     count += 1
                 for name, (route, kind, what) in ACTIONS.items():
+                    if only and name not in only:
+                        continue
                     tab.goto("about:blank")
                     tab.goto(f"{base}{query}{route}")
                     settle(tab)
@@ -150,6 +155,7 @@ def main():
     s.add_argument("out")
     s.add_argument("--widths")
     s.add_argument("--themes")
+    s.add_argument("--only", help="comma list of page or action names, e.g. home,settings")
     s.add_argument("--height", type=int, default=800, help="pages scroll inside the window: tall covers more")
     d = sub.add_parser("diff")
     d.add_argument("a")

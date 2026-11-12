@@ -5,7 +5,8 @@ export const LOCALES = ['en'];
 export const DEFAULT_LOCALE = 'en';
 
 async function read(locale) {
-  const url = new URL(`./i18n/${locale}.json`, import.meta.url);
+  // import.meta.url is the bundle's own address once bundled, so the browser resolves from the page.
+  const url = typeof document === 'undefined' ? new URL(`./i18n/${locale}.json`, import.meta.url) : new URL(`js/i18n/${locale}.json`, document.baseURI);
   if (url.protocol === 'file:') {    // node, for the logic tests
     const { readFile } = await import('node:fs/promises');
     return JSON.parse(await readFile(url, 'utf8'));

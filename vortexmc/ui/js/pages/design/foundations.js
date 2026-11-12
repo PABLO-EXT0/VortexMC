@@ -71,7 +71,7 @@ function motion() {
 
 function icons() {
   const grid = h('div', { class: 'gx-icons' });
-  fetch(new URL('../../../assets/icons.svg', import.meta.url)).then((r) => r.text()).then((text) => {
+  fetch(new URL('assets/icons.svg', document.baseURI)).then((r) => r.text()).then((text) => {
     const names = [...text.matchAll(/<symbol id="([^"]+)"/g)].map((m) => m[1]);
     grid.replaceChildren(...names.map((n) => h('div', { class: 'gx-icon', title: n }, icon(n), h('code', {}, n))));
   }).catch(() => grid.replaceChildren(h('p', { class: 'dim' }, tr('design_foundations.the_icon_sprite_could_not_be'))));

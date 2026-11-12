@@ -123,6 +123,8 @@ def frontend(tree: Path) -> dict:
     base = server.stdout.readline().strip()
     url = f"{base}/index.html?mock=1&seed=1&splash=0"   # the splash holds ~700 ms on purpose; perf_hero.py measures it
     ui = tree / "vortexmc/ui"
+    # The long-list scenarios rewrite mock.js, which lives inside a bundle chunk in the shipped page: they run on the sources.
+    long_url = url.replace("/index.html", "/index.dev.html") if (ui / "index.dev.html").exists() else url
     mock_text = rewrite_mock((ui / "js/mock.js").read_text(encoding="utf-8"))
     out: dict = {}
     try:
@@ -145,7 +147,7 @@ def frontend(tree: Path) -> dict:
             page = ctx.new_page()
             errors = []
             page.on("pageerror", lambda e: errors.append(str(e)))
-            page.goto(url)
+            page.goto(long_url)
             page.wait_for_function("window.__vxMarks", timeout=20000)
             page.wait_for_timeout(2500)
             cdp = ctx.new_cdp_session(page)

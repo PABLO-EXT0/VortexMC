@@ -1,0 +1,98 @@
+<!doctype html>
+<html lang="en" data-theme="dark" data-nav="sidebar" data-density="comfortable" data-font="onest" data-motion="full" data-bg="off" data-layout="vortex">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>VortexMC</title>
+  <script src="js/color_core.js"></script>
+  <script src="js/preboot.js"></script>
+  <link rel="stylesheet" href="css/fonts.css">
+  <link rel="stylesheet" href="css/tokens.css">
+  <link rel="stylesheet" href="css/motion.css">
+  <link rel="stylesheet" href="css/themes/light.css">
+  <link rel="stylesheet" href="css/themes/amoled.css">
+  <link rel="stylesheet" href="css/themes/glass-dark.css">
+  <link rel="stylesheet" href="css/themes/glass-light.css">
+  <link rel="stylesheet" href="css/themes/high-contrast.css">
+  <link rel="stylesheet" href="css/base.css">
+  <link rel="stylesheet" href="css/shell.css">
+  <link rel="stylesheet" href="css/splash.css">
+  <link rel="stylesheet" href="css/buttons.css">
+  <link rel="stylesheet" href="css/forms.css">
+  <link rel="stylesheet" href="css/surfaces.css">
+  <link rel="stylesheet" href="css/feedback.css">
+  <link rel="stylesheet" href="css/data.css">
+  <link rel="stylesheet" href="css/menus.css">
+  <link rel="stylesheet" href="css/pickers.css">
+  <link rel="stylesheet" href="css/backdrop.css">
+  <link rel="stylesheet" href="css/glass.css">
+  <link rel="stylesheet" href="css/settings.css">
+  <link rel="stylesheet" href="css/appearance.css">
+  <link rel="stylesheet" href="css/game.css">
+  <link rel="stylesheet" href="css/accounts.css">
+  <link rel="stylesheet" href="css/discover.css">
+  <link rel="stylesheet" href="css/downloads.css">
+  <link rel="stylesheet" href="css/instances.css">
+  <link rel="stylesheet" href="css/instance.css">
+  <link rel="stylesheet" href="css/mods.css">
+  <link rel="stylesheet" href="css/packs.css">
+  <link rel="stylesheet" href="css/horizon_native.css">
+  <link rel="stylesheet" href="css/channels.css">
+  <link rel="stylesheet" href="css/modpacks.css">
+  <link rel="stylesheet" href="css/import.css">
+  <link rel="stylesheet" href="css/perf.css">
+  <link rel="stylesheet" href="css/media.css">
+  <link rel="stylesheet" href="css/palette.css">
+  <link rel="stylesheet" href="css/home.css">
+  <link rel="stylesheet" href="css/wizard.css">
+  <link rel="stylesheet" href="css/notify.css">
+  <link rel="stylesheet" href="css/hero.css">
+  <link rel="stylesheet" href="css/hero_launch.css">
+  <link rel="stylesheet" href="css/home_servers.css">
+  <link rel="stylesheet" href="css/feel.css">
+  <link rel="stylesheet" href="css/usage.css">
+  <link rel="stylesheet" href="css/worldmove.css">
+  <link rel="stylesheet" href="css/design.css">
+  <link rel="stylesheet" href="css/security.css">
+  <link rel="stylesheet" href="css/alive.css">
+</head>
+<body>
+  <a class="skip-link" href="#view" id="skip-link" data-i18n="shell.skip">Skip to content</a>
+  <div class="splash" id="splash" role="status" aria-live="polite">
+    <div class="splash-core">
+      <div class="splash-mark" aria-hidden="true"><span class="splash-ring"></span><span class="brand-mark"></span></div>
+      <div class="splash-name">VortexMC</div>
+      <div class="splash-status" id="splash-status" data-i18n="shell.starting">Starting</div>
+    </div>
+  </div>
+  <div class="titlebar" id="titlebar" hidden></div>
+  <div class="app" id="app" data-reveal="wait">
+    <aside class="sidebar" id="sidebar">
+      <div class="rail-inner">
+        <div class="brand"><span class="brand-mark" aria-hidden="true"></span><span class="brand-name">VortexMC</span></div>
+        <nav class="nav" id="nav" data-i18n-label="shell.main_nav" aria-label="Main"></nav>
+        <div class="rail-foot"><div class="sidebar-foot dim" id="version"></div><div id="rail-toggle"></div></div>
+      </div>
+    </aside>
+    <div class="main">
+      <header class="topbar">
+        <div class="topbar-lead"><div class="crumb" id="page-crumb" hidden></div><h1 class="page-title" id="page-title"></h1></div>
+        <div id="palette-button"></div>
+        <div class="topbar-tools">
+          <div id="preset-chip"></div>
+          <div id="account-menu"></div>
+          <div id="notify"></div>
+          <div id="task-pill"></div>
+        </div>
+      </header>
+      <main class="view" id="view" tabindex="-1">
+        <div class="page"><div class="skeleton sk-title"></div><div class="skeleton sk-card"></div><div class="skeleton sk-card"></div></div>
+      </main>
+    </div>
+  </div>
+  <div class="toasts" id="toasts"></div>
+  <div class="sr-only" id="live-polite" role="status" aria-live="polite"></div>
+  <div class="sr-only" id="live-assert" role="alert" aria-live="assertive"></div>
+  <script type="module" src="js/app.js"></script>
+</body>
+</html>

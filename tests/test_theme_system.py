@@ -195,8 +195,9 @@ def test_boot_query_carries_only_changed_look_values():
 def test_preboot_reads_every_boot_value():
     text = (UI / "js" / "preboot.js").read_text(encoding="utf-8")
     assert all(f"q.get('{name}')" in text for name in BOOT_LOOK.values())
-    html = (UI / "index.html").read_text(encoding="utf-8")
-    assert html.index("color_core.js") < html.index("preboot.js") < html.index("css/tokens.css")
+    for page, first_style in (("index.dev.html", "css/tokens.css"), ("index.html", "dist/app.css")):   # sources, then the bundled page
+        html = (UI / page).read_text(encoding="utf-8")
+        assert html.index("color_core.js") < html.index("preboot.js") < html.index(first_style)
 
 
 # ---------- JS against Python, CSS against JS ----------

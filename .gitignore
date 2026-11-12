@@ -15,6 +15,7 @@ venv/
 # Build output
 build/
 dist/
+!vortexmc/ui/dist/
 *.spec
 !packaging/VortexMC.spec
 *.AppImage

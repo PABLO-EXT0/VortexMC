@@ -17,7 +17,7 @@ export function createTracker(splash, labels) {
   };
 }
 
-export const preloadSprite = () => fetch(new URL('../assets/icons.svg', import.meta.url)).then((r) => r.text());
+export const preloadSprite = () => fetch(new URL('assets/icons.svg', document.baseURI)).then((r) => r.text());
 
 export function reportStartup({ splashInfo, readyAt, revealAt, shown }) {
   const paint = performance.getEntriesByName('first-contentful-paint')[0] ?? performance.getEntriesByName('first-paint')[0];

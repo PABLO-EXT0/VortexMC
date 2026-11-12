@@ -1,7 +1,7 @@
 // Single source of truth for pages. Pages are lazy-loaded so startup stays fast.
 import { t } from './i18n.js';
 export const ROUTES = [
-  { path: '/', id: 'home', label: t('routes.home'), icon: 'house', mi: 'settle', load: () => import('./pages/home.js') },
+  { path: '/', alias: ['/home'], id: 'home', label: t('routes.home'), icon: 'house', mi: 'settle', load: () => import('./pages/home.js') },
   { path: '/instances', id: 'instances', label: t('common.instances'), icon: 'box', load: () => import('./pages/instances.js') },
   { path: '/horizon', id: 'horizon', label: t('common.horizon'), icon: 'zap', load: () => import('./pages/horizon.js') },
   { path: '/discover', id: 'discover', label: t('common.discover'), icon: 'compass', load: () => import('./pages/discover.js') },

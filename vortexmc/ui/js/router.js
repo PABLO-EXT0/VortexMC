@@ -57,7 +57,7 @@ export function createRouter({ routes, outlet, onChange, order }) {
   async function render() {
     const mine = ++token;
     const { path, query } = parse();
-    const route = routes.find((r) => r.path === path) ?? null;
+    const route = routes.find((r) => r.path === path || r.alias?.includes(path)) ?? null;
     const axis = axisOf(previous, route, order);
     const direction = axis === 'forward' || axis === 'back' ? `is-${axis}` : '';
     outlet.dataset.axis = axis;

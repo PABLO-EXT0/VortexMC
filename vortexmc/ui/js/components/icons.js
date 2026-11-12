@@ -2,7 +2,7 @@
 // Sizes 16, 20 (default) or 24; the stroke stays 1.5px on screen (see .icon in buttons.css).
 // Add an icon: put its name in tools/icons.txt and run tools/build_icons.py.
 const NS = 'http://www.w3.org/2000/svg';
-const SPRITE = new URL('../../assets/icons.svg', import.meta.url).href;
+const SPRITE = new URL('assets/icons.svg', document.baseURI).href;
 
 export function icon(name, size) {
   const svg = document.createElementNS(NS, 'svg');
