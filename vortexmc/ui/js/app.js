@@ -3,6 +3,7 @@ import { store } from './store.js';
 import { ROUTES, visibleRoutes } from './routes.js';
 import { createRouter } from './router.js';
 import { applyTheme } from './theme.js';
+import { layoutEntry, layoutOf } from './layouts.js';
 import { createNav } from './components/sidebar.js';
 import { createTopbar } from './components/topbar.js';
 import { initRailToggle } from './components/rail.js';
@@ -64,7 +65,8 @@ async function main() {
   document.getElementById('skip-link').addEventListener('click', (e) => { e.preventDefault(); view.focus(); });
   const nav = createNav(document.getElementById('nav'));
   const topbar = createTopbar({ routes: ROUTES, view });
-  const router = createRouter({ routes: ROUTES, outlet: view, order: () => visibleRoutes(ROUTES, store.get().config.ui).map((r) => r.id),
+  const pages = [...ROUTES];   // a layout with its own shell may swap page modules in this copy (LAYOUT_GUIDE.md)
+  const router = createRouter({ routes: pages, outlet: view, order: () => visibleRoutes(ROUTES, store.get().config.ui).map((r) => r.id),
     onChange: (route) => { nav.setActive(route); topbar.setRoute(route); } });
   initTitlebar(document.getElementById('titlebar'));
 
@@ -96,6 +98,9 @@ async function main() {
   store.select((s) => tabs().map((r) => r.id).join(), () => nav.setRoutes(tabs()));
   const onboarding = api.get_onboarding(); // asked in parallel so the wizard never waits on warm-up work
   startRoute(ROUTES);   // "Start on: last page" sets the hash before the first render
+  // A layout that brings its own windows (registry entry: shell). If it fails to load, VortexMC's own shell is still there.
+  await layoutEntry(layoutOf(store.get().config.ui)).shell?.().then((m) => m.mount({ pages, view }))
+    .catch((e) => { document.documentElement.dataset.layout = 'vortex'; report(e.message, e.stack); });
   await steps.track('home', router.start());
   initSession(view, ROUTES);
   initBindings();

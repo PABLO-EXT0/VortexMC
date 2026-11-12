@@ -1,7 +1,9 @@
 // Settings > Interface: navigation, tab order and visibility, density, shape, font. (Reduce motion and transparency live in Motion and accessibility.)
 import { h } from '../../components/dom.js';
 import { icon } from '../../components/icons.js';
-import { field, segmented, select, slider, toggle } from '../../components/controls.js';
+import { choiceCards, field, segmented, select, slider, toggle } from '../../components/controls.js';
+import { api } from '../../api.js';
+import { LAYOUTS, layoutOf } from '../../layouts.js';
 import { FONTS } from '../../presets.js';
 import { ROUTES, orderedRoutes } from '../../routes.js';
 import { commit, currentUi, preview } from '../../theme.js';
@@ -46,9 +48,25 @@ function tabList(ui, redraw, scope) {
   return h('ul', { class: 'tab-list' }, rows);
 }
 
+// Shown once there is more than one layout. Picking one saves its navigation, density and look (all editable afterwards)
+// and reloads, because a layout may bring its own shell.
+function layoutPicker(ui) {
+  const layouts = LAYOUTS();
+  if (layouts.length < 2) return null;
+  const pick = async (id) => {
+    const l = layouts.find((x) => x.id === id);
+    await api.set_config({ ui: { layout: l.id, nav: l.nav, density: l.density, preset_id: '', ...l.look } });
+    location.hash = '';
+    location.reload();
+  };
+  return field(tr('settings_layout.app_layout'), choiceCards({ name: 'layout', label: tr('settings_layout.app_layout'), value: layoutOf(ui), onChange: pick,
+    options: layouts.map((l) => [l.id, l.name, l.hint]) }), tr('settings_layout.app_layout_hint'));
+}
+
 export function renderLayout(host, redraw) {
   const ui = currentUi();
   host.replaceChildren(
+    ...[layoutPicker(ui)].filter(Boolean),
     field(tr('settings_layout.navigation'), segmented({ name: 'nav', label: tr('settings_layout.navigation'), value: ui.nav, onChange: (nav) => { commit({ nav }); redraw(); },
       options: [['sidebar', tr('settings_layout.sidebar')], ['top', tr('settings_layout.top_tabs')]] })),
     field(tr('settings_layout.compact_sidebar'), toggle({ name: 'nav_compact', label: tr('settings_layout.compact_sidebar'), checked: ui.nav_compact, disabled: ui.nav !== 'sidebar',

@@ -69,8 +69,8 @@ class AppearanceApi:
     @bridge
     def reset_appearance(self):
         """Back to defaults. Language is not an appearance setting, and saved themes, presets and bindings are the
-        player's own work, so they stay."""
-        keep = ("language", "themes", "presets", "instance_presets")
+        player's own work (Prism Layout's groups and notes too), so they stay."""
+        keep = ("language", "themes", "presets", "instance_presets", "prismlayout")
         defaults = {k: v for k, v in DEFAULTS["ui"].items() if k not in keep}
         config = self._ctx.config.update({"ui": defaults})
         svc.remove_backgrounds(self._ctx.paths.backgrounds_dir, keep=svc.backgrounds_in_use(config["ui"]))

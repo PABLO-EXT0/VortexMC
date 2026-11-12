@@ -9,8 +9,8 @@ DELETED = ("crit", "fastclient", "lunar", "prism", "modrinth", "curseforge", "of
            "atlauncher", "gdlauncher", "console", "minimal")
 
 
-def test_only_vortex_is_left():
-    assert LAYOUTS == ("vortex",) and DEFAULTS["ui"]["layout"] == "vortex" and len(DELETED) == 14
+def test_vortex_is_the_default_and_no_deleted_layout_came_back():
+    assert LAYOUTS[0] == DEFAULTS["ui"]["layout"] == "vortex" and len(DELETED) == 14 and not set(DELETED) & set(LAYOUTS)
 
 
 @pytest.mark.parametrize("layout", DELETED)

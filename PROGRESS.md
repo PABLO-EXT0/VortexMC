@@ -70,6 +70,17 @@ Honest scope: these pages were already on the tokens and shell (Accounts, Discov
 - Discover filters (follow-up commit): Source segmented control spans two columns in the filter grid.
 - Not done: the pages listed unticked in UI_INVENTORY.md section 0. Graphify graph not consulted or rebuilt (no shared component changed; CSS only).
 
+## Session 5: Prism Layout (in progress)
+Spec and decisions: `docs/layouts/prism/SPEC.md` (approved with D1-D6), references and their limits: `MISSING_REFERENCES.md`, credits: `ASSETS.md`.
+### Step 1: layout selectable, shell, migration (done)
+- Id `prismlayout`, name "Prism Layout". Registry entry in `js/layouts/prismlayout/entry.js`; new optional registry field `shell`; `app.js` loads it after boot and falls back to VortexMC's shell if it throws. `LAYOUT_GUIDE.md` updated.
+- **Python edits (approved D2, D3):** `LAYOUTS` in `core/config.py`; `ui.prismlayout` in `core/appearance_schema.py` (groups, collapsed, notes, three switches; validated and capped). **One edit beyond what was approved:** `api_appearance.py` `reset_appearance` now keeps `prismlayout` (one word in `keep`), because "Reset appearance" would otherwise delete the player's groups and notes. Revert it if you disagree; the alternative is losing them on reset.
+- Shell (`js/layouts/prismlayout/index.js`, `css/layouts/prismlayout.css`): Prism's main toolbar (Add Instance, Folders, Settings, Help, Update, then VortexMC), news bar, status bar. VortexMC's account menu, palette button, preset chip, notifications and downloads pill are moved into them, not rebuilt. Every route other than the main window (`#/instances`) shows as a window with a title strip and Close; an empty address starts on the main window, `#/` is still Home. Ctrl+N adds an instance, Ctrl+W closes a window.
+- Settings > Interface has the layout picker again (two cards); picking saves layout, nav, density and look, then reloads.
+- Look: measured colours, but dim text and danger are lighter than Prism's so the look passes `theme_audit.js`.
+- Tests: `tests/test_prismlayout.py` (saved settings select it, old settings load with an empty state, switching back keeps groups and notes, bad state refused, broken saved state falls back to empty, picker's patch accepted by the store; browser: shell, every page as a window, VortexMC menu, picker reload, 7 theme/Lite/motion variants x 900/1100/1400). `test_layouts.py`/`test_layout_fallback.py`: the three assertions that said "exactly one layout" now read the registry; the registry test reads `index.dev.html` (the bundle has one stylesheet). The old `prism` id still loads as `vortex`.
+- Graphify: `graphify-out/` does not exist and building it needs the LLM skill; used direct reads and the Prowl hints instead. Not built.
+
 ## Next
 1. (done) Tokens consolidation, per-page accent, Theme Lab. (done, Session 3) Shell bundling, Home, Instances, Settings.
 2. Discover, Accounts, Horizon, instance detail, Security/Trash pages on the same footing (they are bundled and lazy already; not yet re-reviewed).

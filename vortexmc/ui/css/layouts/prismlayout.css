@@ -1,0 +1,59 @@
+/* Prism Layout (js/layouts/prismlayout/, docs/layouts/prism/SPEC.md). Every rule is scoped to the layout and reads tokens only.
+   The --pl-* set holds Prism's own measures (SPEC.md 2.1); colours come from the shared tokens, so every theme, Lite and
+   reduced motion apply here as anywhere. */
+html[data-layout="prismlayout"] {
+  --pl-font-size: 13px; --pl-toolbar-h: 38px; --pl-toolbar-icon: 24px; --pl-newsbar-h: 30px; --pl-statusbar-h: 22px;
+  --pl-instbar-w: 129px; --pl-instbar-icon: 68px; --pl-row-h: 25px; --pl-tile-w: 100px; --pl-tile-icon: 48px; --pl-tile-label-h: 23px;
+  --pl-group-h: 24px; --pl-pad: 12px; --pl-field-h: 24px; --pl-button-w: 78px; --pl-button-h: 24px; --pl-sidelist-w: 132px; --pl-sidelist-row-h: 32px;
+  --pl-title-size: 15px; --pl-gap: 6px; --pl-inset: 4px; --pl-tile-gap: 5px;
+  --pl-window: var(--surface-1); --pl-base: var(--bg); --pl-highlight: var(--accent); --pl-on-highlight: var(--on-accent);
+  --pl-text: var(--text-1); --pl-text-dim: var(--text-3); --pl-border: var(--border); --pl-bar-rule: var(--border-strong); --pl-button: var(--surface-2);
+  --pl-button-hover: var(--surface-3); --pl-rule: color-mix(in srgb, var(--pl-base) 86%, var(--pl-text));
+  --nav-top-h: 0px;
+  font-size: var(--pl-font-size);
+}
+/* VortexMC's sidebar and top bar are replaced by the toolbar below; their tools were moved into it and the status bar. */
+html[data-layout="prismlayout"] :is(.sidebar, .topbar) { display: none; }
+html[data-layout="prismlayout"] .app { flex-direction: column; background: var(--pl-window); }
+html[data-layout="prismlayout"] .main { background: var(--pl-base); }
+
+html[data-layout="prismlayout"] .pl-spacer { flex: 1; min-width: 0; }
+html[data-layout="prismlayout"] .pl-toolbar {
+  flex: none; display: flex; align-items: center; gap: var(--pl-gap); height: var(--pl-toolbar-h); padding: 0 var(--pl-gap) 0 var(--pl-pad);
+  background: var(--pl-window); border-bottom: 1px solid var(--pl-bar-rule); color: var(--pl-text); position: relative; z-index: var(--z-topbar);
+}
+html[data-layout="prismlayout"] .pl-tool {
+  display: inline-flex; align-items: center; gap: 2px; height: calc(var(--pl-toolbar-h) - 8px); padding: 0 var(--pl-gap) 0 2px; border: 1px solid transparent;
+  border-radius: var(--radius-sm); background: none; color: inherit; font: inherit; white-space: nowrap; cursor: pointer;
+}
+html[data-layout="prismlayout"] .pl-tool .icon { width: var(--pl-toolbar-icon); height: var(--pl-toolbar-icon); color: var(--pl-highlight); }
+html[data-layout="prismlayout"] .pl-tool:hover, html[data-layout="prismlayout"] .pl-tool[aria-expanded="true"] { background: var(--pl-button); border-color: var(--pl-border); }
+html[data-layout="prismlayout"] .pl-tool:focus-visible, html[data-layout="prismlayout"] .pl-button:focus-visible, html[data-layout="prismlayout"] .pl-news:focus-visible { outline: 1px solid var(--pl-highlight); outline-offset: -1px; }
+html[data-layout="prismlayout"] .pl-tool-arrow { align-self: flex-end; margin: 0 0 var(--pl-inset) 2px; border: 3px solid transparent; border-top-color: currentColor; border-bottom: 0; opacity: 0.7; }
+
+html[data-layout="prismlayout"] .pl-button {
+  min-width: var(--pl-button-w); height: var(--pl-button-h); padding: 0 var(--pl-pad); border: 1px solid var(--pl-border); border-radius: var(--radius-sm);
+  background: var(--pl-button); color: var(--pl-text); font: inherit; cursor: pointer;
+}
+html[data-layout="prismlayout"] .pl-button:hover { background: var(--pl-button-hover); }
+html[data-layout="prismlayout"] .pl-button:disabled { opacity: 0.45; cursor: default; }
+
+/* A VortexMC page shown as a window: title strip, Close, then the page as it is. */
+html[data-layout="prismlayout"] .pl-hostbar { flex: none; display: flex; align-items: center; justify-content: space-between; gap: var(--pl-pad); padding: var(--pl-gap) var(--pl-pad); background: var(--pl-window); border-bottom: 1px solid var(--pl-border); }
+html[data-layout="prismlayout"] .pl-hostbar[hidden] { display: none; }
+html[data-layout="prismlayout"] .pl-host-title { font-size: var(--pl-title-size); font-weight: var(--fw-bold); }
+html[data-layout="prismlayout"][data-pl-window="main"] .view { padding: 0; }
+
+html[data-layout="prismlayout"] .pl-newsbar, html[data-layout="prismlayout"] .pl-statusbar {
+  flex: none; display: flex; align-items: center; gap: var(--pl-gap); padding: 0 var(--pl-gap); background: var(--pl-window); color: var(--pl-text); white-space: nowrap;
+}
+html[data-layout="prismlayout"] .pl-newsbar { height: var(--pl-newsbar-h); border-top: 1px solid var(--pl-bar-rule); }
+html[data-layout="prismlayout"] .pl-statusbar { min-height: var(--pl-statusbar-h); border-top: 1px solid var(--pl-bar-rule); }
+html[data-layout="prismlayout"] .pl-news { display: inline-flex; align-items: center; gap: var(--pl-inset); min-width: 0; height: calc(var(--pl-newsbar-h) - 6px); padding: 0 var(--pl-inset); border: 0; background: none; color: inherit; font: inherit; cursor: pointer; overflow: hidden; text-overflow: ellipsis; }
+html[data-layout="prismlayout"] .pl-news:hover { text-decoration: underline; }
+html[data-layout="prismlayout"] .pl-news .icon { flex: none; color: var(--pl-highlight); }
+html[data-layout="prismlayout"] .pl-status-left { overflow: hidden; text-overflow: ellipsis; }
+/* VortexMC's tools in Prism's bars: same controls, sized for a 22 px strip. */
+html[data-layout="prismlayout"] .pl-statusbar .search-pill { min-height: 0; height: 20px; width: auto; border-radius: var(--radius-sm); }
+html[data-layout="prismlayout"] .pl-statusbar .btn { min-height: 0; height: 20px; }
+html[data-layout="prismlayout"] .pl-toolbar .btn { min-height: 0; height: calc(var(--pl-toolbar-h) - 8px); }

@@ -1,6 +1,5 @@
 """App layouts (js/layouts/registry.js, js/layouts.js, css/layouts/, pages/home/compose.js): the registry, the setting, first
-paint, readable colours for every layout's look, Home's structure, and each layout in headless Chromium. VortexMC is the only
-layout today; the tests are written over the registry so a layout added later (docs: LAYOUT_GUIDE.md) is covered as it lands.
+paint, readable colours for every layout's look, Home's structure, and each layout in headless Chromium. The tests are written over the registry so a layout added later (docs: LAYOUT_GUIDE.md) is covered as it lands.
 Saved settings naming a deleted layout: tests/test_layout_fallback.py."""
 import json
 import re
@@ -35,7 +34,7 @@ console.log(JSON.stringify({{ entries: m.REGISTRY, problems: m.validate(), piece
 @pytest.mark.skipif(not NODE, reason="node not installed")
 def test_layout_setting_defaults_validates_and_reaches_first_paint():
     ids = tuple(e["id"] for e in registry()["entries"])
-    assert DEFAULTS["ui"]["layout"] == "vortex" and LAYOUTS == ids == ("vortex",)
+    assert DEFAULTS["ui"]["layout"] == "vortex" and LAYOUTS == ids and ids[0] == "vortex"
     assert "layout=" not in boot_query(DEFAULTS["ui"])
     pre = (JS / "preboot.js").read_text(encoding="utf-8")
     assert "root.dataset.layout" in pre and "q.get('layout')" in pre
@@ -49,7 +48,7 @@ def test_registry_entries_are_valid_and_complete():
     reg = registry()
     assert reg["problems"] == []
     strings = json.loads((JS / "i18n" / "en.json").read_text(encoding="utf-8"))
-    html = (UI / "index.html").read_text(encoding="utf-8")
+    html = (UI / "index.dev.html").read_text(encoding="utf-8")   # index.html is the bundle: one stylesheet
     for e in reg["entries"]:
         assert e["id"] == "vortex" or (UI / "css" / "layouts" / f"{e['id']}.css").exists(), e["id"]
         assert e["id"] == "vortex" or f"css/layouts/{e['id']}.css" in html, e["id"]
@@ -133,9 +132,10 @@ def test_every_page_fits_and_a_deleted_layout_in_the_url_shows_vortex(browser, b
         assert problems == [], (layout, route)
 
 
-def test_settings_layout_page_has_no_layout_picker(browser, base):
+def test_settings_layout_page_offers_every_layout(browser, base):
     page, problems = open_page(browser, base, "", "#/settings?section=layout")
-    assert page.locator(".layout-card, .layout-pick").count() == 0
+    assert page.locator('input[name="layout"]').evaluate_all("(els) => els.map((e) => e.value)") == list(LAYOUTS)
+    assert page.locator('input[name="layout"]:checked').get_attribute("value") == "vortex"
     page.context.close()
     assert problems == []
 

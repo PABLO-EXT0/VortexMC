@@ -125,6 +125,38 @@ def _page_accents(x: Any) -> dict[str, str]:
     return {k: _hex(v) for k, v in x.items()}
 
 
+PRISM_GROUPS_MAX = 64
+PRISM_NOTE_MAX = 8000
+_PRISM_FLAGS = ("menubar", "statusbar_hidden", "edit_on_double_click")
+
+
+def _prismlayout(x: Any) -> dict[str, Any]:
+    """What only Prism Layout keeps (docs/layouts/prism/SPEC.md D3): instance groups, the collapsed ones, notes per
+    instance and three view switches. Stale instance ids are harmless: the UI ignores ids it cannot find."""
+    if not isinstance(x, dict) or set(x) - {"groups", "collapsed", "notes", *_PRISM_FLAGS}:
+        raise ValueError("has an unknown key")
+    groups, collapsed, notes = x.get("groups", {}), x.get("collapsed", []), x.get("notes", {})
+    if not isinstance(groups, dict) or len(groups) > PRISM_GROUPS_MAX:
+        raise ValueError(f"up to {PRISM_GROUPS_MAX} groups")
+    if not isinstance(collapsed, list) or len(collapsed) > PRISM_GROUPS_MAX:
+        raise ValueError(f"up to {PRISM_GROUPS_MAX} collapsed groups")
+    if not isinstance(notes, dict) or len(notes) > MAX_BINDINGS:
+        raise ValueError(f"up to {MAX_BINDINGS} notes")
+    out: dict[str, Any] = {"groups": {}, "collapsed": [n if n == "" else clean_name(n) for n in collapsed], "notes": {}}   # "" is the ungrouped section
+    for name, ids in groups.items():
+        if not isinstance(ids, list) or len(ids) > MAX_BINDINGS or not all(isinstance(i, str) and _INSTANCE_ID.match(i) for i in ids):
+            raise ValueError("a group holds an invalid instance id")
+        out["groups"][clean_name(name)] = list(dict.fromkeys(ids))
+    for iid, text in notes.items():
+        if not isinstance(iid, str) or not _INSTANCE_ID.match(iid) or not isinstance(text, str) or len(text) > PRISM_NOTE_MAX:
+            raise ValueError("contains an invalid note")
+        out["notes"][iid] = text
+    for flag in _PRISM_FLAGS:
+        if flag in x:
+            out[flag] = _bool(x[flag])
+    return out
+
+
 def _community_url(value: Any) -> str:
     """The player's own community link. https only, no credentials, nothing that could be read as markup."""
     if value == "":
@@ -135,7 +167,7 @@ def _community_url(value: Any) -> str:
 
 
 APPEARANCE_DEFAULTS: dict[str, Any] = {
-    "theme_id": "dark", "preset_id": "ember", "themes": [], "presets": [], "instance_presets": {}, "page_accents": {},
+    "theme_id": "dark", "preset_id": "ember", "themes": [], "presets": [], "instance_presets": {}, "page_accents": {}, "prismlayout": {},
     "tint_hue": 72, "tint_strength": 0, "tint_auto": "off", "warmth": 0, "surface_style": "auto",
     "glass_blur": -1, "glass_opacity": -1, "glass_sat": 180, "border_strength": 50, "shadow_strength": 100,
     "ui_scale": 100,
@@ -144,6 +176,6 @@ APPEARANCE_DEFAULTS: dict[str, Any] = {
 }
 APPEARANCE_SCHEMA: dict[str, Any] = {
     "theme_id": _record_id, "preset_id": _record_id, "themes": _records(THEME_RULES), "presets": _records(PRESET_RULES),
-    "instance_presets": _bindings, "page_accents": _page_accents, "track_outside": _bool, "community_url": _community_url,
+    "instance_presets": _bindings, "page_accents": _page_accents, "prismlayout": _prismlayout, "track_outside": _bool, "community_url": _community_url,
     **{k: v for k, v in PRESET_RULES.items() if k in APPEARANCE_DEFAULTS and k != "theme_id"},
 }
