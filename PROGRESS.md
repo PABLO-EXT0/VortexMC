@@ -21,7 +21,7 @@ Playwright's Chromium was not actually installed on this machine (`~/.cache/ms-p
 - Measured, headless Chromium, mock, median of 5 cold loads: requests 212 -> 197, stylesheets 65 -> 50, CSS 273 -> 235 KB, total decoded 1090 -> 1037 KB, first contentful paint 316 -> 252 ms. `tests/perf_budget.py` did not run (its backend step prints nothing on Python 3.14, same on the old tree), so the budget script has no numbers yet.
 
 ## Session 1.6: layout leftovers (done)
-Session 1.5 had kept the picker machinery. Now removed: `js/layouts/thumb.js`, `css/layouts/base.css` (the two `.account-*` rules moved to `shell.css`, the `<link>` dropped), the Settings > Layout picker, the `thumb` field and `SHELL_PARTS` in the registry, 2 picker i18n keys. Registry, `layouts.js` (`layoutOf` falls back to `vortex`), `data-layout` and `LAYOUT_GUIDE.md` stay; the guide says the second layout re-adds the picker. Grep for the 14 ids, `layouts/<id>.css`, `thumb.js`, `layout-mini`: only history docs (UI_INVENTORY, LAYOUT_REMOVAL_PLAN) mention them. Fallback tests unchanged and green (`test_layout_fallback.py`, `?layout=crit` browser test). Screenshots: 74 (every route, 900 and 1400, dark), 0 console errors. Full suite: 12 failures, all the known `release_info`/secrets, splash and motion ones, plus `test_hardening_runtime` which fails only under full-suite load and passes alone. `tests/perf_budget.py` still crashes in its backend step on Python 3.14. Graph not rebuilt.
+Session 1.5 had kept the picker machinery. Now removed: `js/layouts/thumb.js`, `css/layouts/base.css` (the two `.account-*` rules moved to `shell.css`, the `<link>` dropped), the Settings > Layout picker, the `thumb` field and `SHELL_PARTS` in the registry, 2 picker i18n keys. Registry, `layouts.js` (`layoutOf` falls back to `vortex`), `data-layout` and `LAYOUT_GUIDE.md` stay; the guide says the second layout re-adds the picker. Grep for the 14 ids, `layouts/<id>.css`, `thumb.js`, `layout-mini`: only history docs (UI_INVENTORY, LAYOUT_REMOVAL_PLAN) mention them. Fallback tests unchanged and green (`test_layout_fallback.py`, `?layout=crit` browser test). Screenshots: 74 (every route, 900 and 1400, dark), 0 console errors. Full suite: 12 failures, all the known `release_info`/secrets, splash and motion ones, plus `test_hardening_runtime` which fails only under full-suite load and passes alone. `tests/perf_budget.py` fixed (its backend child printed through `os._exit` without flushing; now `flush=True`). Numbers: import 932 ms, ready 1164 ms, idle RSS 70 MB; first paint 260 ms, usable 783 ms, 196 requests, 1033 KB, heap 2.8 MB, route switch 102 cold / 55 warm ms, 600 mods and 5000 console lines at 60 fps, no page errors. Graph not rebuilt.
 
 ## Next
 1. Tokens consolidation: one tokens file, remove duplicated neutrals (`color_core.js` / `presets.js` / themes), per-page accent override, theme JSON import/export check.
@@ -31,7 +31,6 @@ Session 1.5 had kept the picker machinery. Now removed: `js/layouts/thumb.js`, `
 
 ## Open questions
 - Fix or quarantine the 4 pre-existing splash/motion/content test failures? They are unrelated to layouts.
-- Fix `tests/perf_budget.py` for Python 3.14 (outside this redesign's scope but needed for the performance rule)?
 - Font list: five fonts in `FONTS` are not in docs; keep all?
 - `graphify-out/` is untracked; commit or ignore?
 

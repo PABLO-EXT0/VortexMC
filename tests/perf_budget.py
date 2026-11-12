@@ -31,7 +31,7 @@ ready = time.perf_counter()
 if hasattr(api, "_app"):
     time.sleep(float(sys.argv[3]))
 rss = int(open("/proc/self/statm").read().split()[1]) * resource.getpagesize() / 1048576
-print(json.dumps({"import_ms": (imported - t0) * 1000, "ready_ms": (ready - t0) * 1000, "rss_mb": rss}))
+print(json.dumps({"import_ms": (imported - t0) * 1000, "ready_ms": (ready - t0) * 1000, "rss_mb": rss}), flush=True)
 server.stop()
 import os; os._exit(0)
 """
