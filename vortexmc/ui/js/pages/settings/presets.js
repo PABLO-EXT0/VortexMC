@@ -25,7 +25,7 @@ function presetRow(p, index, ui, redraw, host, count) {
   const active = p.id === ui.preset_id;
   const after = (fn) => async (...a) => { await fn(...a); redraw(); };
   const move = (to) => { flip(host, () => { movePreset(at, to); redraw(); }); announce(t('appearance.preset_moved', { name: p.name, place: to + 1, count })); };
-  const row = h('li', { class: 'list-row preset-row', draggable: own ? 'true' : null, dataset: { flip: p.id, preset: p.id },
+  const row = h('li', { class: `list-row preset-row${own ? ' is-own' : ''}`, draggable: own ? 'true' : null, dataset: { flip: p.id, preset: p.id },
     ondragstart: own ? (e) => { e.dataTransfer.effectAllowed = 'move'; e.dataTransfer.setData('text/plain', String(at)); } : null,
     ondragover: own ? (e) => { e.preventDefault(); e.currentTarget.classList.add('drop-target'); } : null,
     ondragleave: (e) => e.currentTarget.classList.remove('drop-target'),
