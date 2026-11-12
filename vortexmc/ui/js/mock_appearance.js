@@ -1,6 +1,6 @@
 // Mock of the theme and preset bridge methods, with the same limits as services/appearance.py.
 // &preset=dusk shows a preset's id as selected; &hue= &strength= &warmth= &surface= &scale= start from that look (previews, tests).
-export const APPEARANCE_DEFAULTS = { theme_id: 'dark', preset_id: 'ember', themes: [], presets: [], instance_presets: {}, tint_hue: 72, tint_strength: 0, tint_auto: 'off', warmth: 0,
+export const APPEARANCE_DEFAULTS = { theme_id: 'dark', preset_id: 'ember', themes: [], presets: [], instance_presets: {}, page_accents: {}, tint_hue: 72, tint_strength: 0, tint_auto: 'off', warmth: 0,
   surface_style: 'auto', glass_blur: -1, glass_opacity: -1, glass_sat: 180, border_strength: 50, shadow_strength: 100, ui_scale: 100,
   skin_source: 'account', skin_file: '', skin_variant: 'classic', cape_file: '', flat_file: '', track_outside: false, community_url: '' };
 

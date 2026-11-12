@@ -65,14 +65,14 @@ def test_every_motion_class_used_by_script_is_styled(cls):
 
 
 def test_stagger_token_and_reduced_motion_coverage():
-    text = (CSS / "motion.css").read_text(encoding="utf-8")
+    text = ((CSS / "tokens.css").read_text(encoding="utf-8") + (CSS / "motion.css").read_text(encoding="utf-8"))
     assert re.search(r"--stagger:\s*calc\(30ms \* var\(--motion-scale\)\)", text)
     for loop in ('.btn[data-phase="preparing"]::after', ".skeleton::after", ".progress.indeterminate > i"):
         assert text.count(loop) >= 2, f"reduced motion must stop {loop} (setting and OS preference)"
 
 
 def test_every_infinite_animation_is_stopped_by_reduced_motion():
-    reduced = (CSS / "motion.css").read_text(encoding="utf-8").split("Looping animations", 1)[1]
+    reduced = ((CSS / "tokens.css").read_text(encoding="utf-8") + (CSS / "motion.css").read_text(encoding="utf-8")).split("Looping animations", 1)[1]
     for f in CSS.glob("*.css"):
         for m in re.finditer(r"([^{}]+)\{[^{}]*animation:[^;}]*infinite", re.sub(r"/\*.*?\*/", "", f.read_text(encoding="utf-8"), flags=re.S)):
             for sel in (s.strip() for s in m.group(1).split(",")):

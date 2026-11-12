@@ -1,6 +1,6 @@
 // Switching, saving and binding presets. Presets are data; this file decides what a switch writes.
 import { store } from './store.js';
-import { commit, crossfade, currentUi, setLayer, hasLayer } from './theme.js';
+import { commit, crossfade, currentUi, setLayer, hasLayer, layerOf } from './theme.js';
 import { LOOK_DEFAULTS, PRESETS, PRESET_KEYS, THEME_KEYS } from './presets.js';
 import { announce } from './components/live.js';
 import { t } from './i18n.js';
@@ -102,7 +102,23 @@ export function bindPreset(instanceId, presetId) {
 
 export const bindingActive = () => hasLayer('instance');
 
+// --- per-page accent: ui.page_accents[route id] replaces the accent on that page. An instance's own preset wins. ---
+export const routeId = () => location.hash.replace(/^#\/?/, '').split('?')[0] || 'home';
+
+export function syncPageAccent() {
+  const accent = currentUi().page_accents?.[routeId()];
+  const want = accent && !hasLayer('instance') ? { accent } : null;
+  if (JSON.stringify(want) !== JSON.stringify(layerOf('page'))) setLayer('page', want);
+}
+
+export function setPageAccent(id, accent) {
+  const { [id]: _, ...rest } = currentUi().page_accents ?? {};
+  commit({ page_accents: accent ? { ...rest, [id]: accent } : rest });
+  syncPageAccent();
+}
+
 export function initBindings() {
-  window.addEventListener('hashchange', syncBinding);
+  window.addEventListener('hashchange', () => { syncBinding(); syncPageAccent(); });
   syncBinding();
+  syncPageAccent();
 }

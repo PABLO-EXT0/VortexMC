@@ -78,7 +78,7 @@ def test_only_transform_and_opacity_animate():
 
 
 def test_motion_tokens_follow_the_spec():
-    text = (CSS / "motion.css").read_text(encoding="utf-8")
+    text = ((CSS / "tokens.css").read_text(encoding="utf-8") + (CSS / "motion.css").read_text(encoding="utf-8"))
     for name, ms in (("dur-1", 90), ("dur-2", 150), ("dur-3", 220), ("dur-4", 360)):
         assert re.search(rf"--{name}:\s*calc\({ms}ms \* var\(--motion-scale\)\)", text), name
     for name in ("ease-standard", "ease-out", "ease-in", "ease-spring"):

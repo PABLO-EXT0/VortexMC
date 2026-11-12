@@ -11,6 +11,7 @@ export const ROUTES = [
   { path: '/horizon-project', id: 'horizon-project', label: t('hmods.project'), parent: 'discover', nav: false, load: () => import('./pages/horizon_project.js') },
   { path: '/skin', id: 'skin', label: t('common.skin'), parent: 'accounts', nav: false, load: () => import('./pages/skin.js') },
   { path: '/design', id: 'design', label: t('routes.design_gallery'), parent: 'settings', nav: false, load: () => import('./pages/design.js') },
+  { path: '/themelab', id: 'themelab', label: t('lab.title'), parent: 'settings', nav: false, load: () => import('./pages/themelab.js') },
   { path: '/trash', id: 'trash', label: t('common.trash'), icon: 'trash-2', parent: 'settings', nav: false, load: () => import('./pages/trash.js') },
   { path: '/security', id: 'security', label: t('common.security_privacy'), parent: 'settings', nav: false, load: () => import('./pages/security.js') },
   { path: '/settings', id: 'settings', label: t('common.settings'), icon: 'settings', mi: 'turn', load: () => import('./pages/settings.js') },

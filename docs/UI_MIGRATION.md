@@ -277,3 +277,6 @@ Horizon was left out of P10 because its save folder was undocumented. Measured o
 4. With the game running in the target, the sheet says "Stop the game in X first"; with the world open in the source, "is open in the game".
 5. Drag a world onto the shelf (Shift for Move); then do the same with only the keyboard: Tab to the ellipsis, Enter, arrows, Enter; Esc returns focus.
 6. On WebView2 and WebKitGTK: drag and drop, the sheet growing from its button, glass themes behind the sheet.
+
+## Session 2: tokens and Theme Lab
+No saved format changes. New `ui.page_accents` ({route id: #hex}) starts `{}` for everyone, so no migration step and no version bump. Motion tokens moved from `css/motion.css` to `css/tokens.css` (same names, same values). New route `/themelab` (`pages/themelab.js`), strings `lab.*`. `tests/test_old_settings_render.py` is the old-settings render test.

@@ -220,3 +220,32 @@ html { zoom: var(--ui-scale); }
 /* WebKitGTK has no GPU compositing on many Linux desktops: lighter blur. */
 html[data-engine="webkit"] { --glass-blur-k: 0.6; --overlay-blur: 2px; }
 html[data-transparency="reduced"], html[data-lite="on"] { --overlay-blur: 0px; }
+
+/* Motion. --motion-scale multiplies every duration: reduced motion sets it to 0 and Lite to 0.5 (motion.css). */
+:root {
+  --motion-scale: 1;
+  --dur-1: calc(90ms * var(--motion-scale));   /* press, tint */
+  --dur-2: calc(150ms * var(--motion-scale));  /* hover, small state changes */
+  --dur-3: calc(220ms * var(--motion-scale));  /* enter, exit */
+  --dur-4: calc(360ms * var(--motion-scale));  /* large moves */
+  --ease-standard: cubic-bezier(0.2, 0, 0, 1);
+  --ease-out: cubic-bezier(0.05, 0.7, 0.1, 1);   /* emphasized, for things entering */
+  --ease-in: cubic-bezier(0.3, 0, 0.8, 0.15);    /* emphasized, for things leaving */
+  --ease-spring: cubic-bezier(0.3, 1.3, 0.55, 1);  /* fallback without linear(); the real spring is below */
+  /* The brief's names. emphasized-out/in are the same curves as --ease-out/--ease-in (P3 defines them, which also turns
+     on the hero reveal, the launch zoom and the splash exit that named them before they existed). */
+  --ease-emphasized-out: var(--ease-out);
+  --ease-emphasized-in: var(--ease-in);
+  --enter-dist: 6px;
+  --enter-dist-lg: 12px;  /* travel is 6 to 12 px, nothing travels further */
+  --scale-floor: 0.94;    /* nothing grows from smaller than this */
+  --magnet-max: 4px;      /* magnetic pull on primary buttons */
+  --tilt-max: 4deg;       /* 3D tilt on cards */
+  --tilt-depth: 900px;
+  --stagger: calc(30ms * var(--motion-scale));  /* gap between items in an entrance sequence */
+}
+/* Buoyant spring (P0): stiffness 576, damping 35, mass 1, 3.5% overshoot, settles in 414 ms. Printed by springCurve() in
+   js/motion/spring.js; a test keeps the two equal. */
+@supports (transition-timing-function: linear(0, 1)) {
+  :root { --ease-spring: linear(0, 0.0414, 0.1414, 0.271, 0.4095, 0.543, 0.663, 0.7653, 0.8483, 0.9128, 0.9605, 0.9939, 1.0156, 1.0282, 1.034, 1.0351, 1.0331, 1.0293, 1.0246, 1.0197, 1.0151, 1.011, 1.0076, 1.0048, 1.0027, 1.0011, 1, 0.9993, 0.9989, 0.9988, 0.9988, 0.9989, 1); }
+}

@@ -27,6 +27,7 @@ export function setLayer(name, values) {
 }
 
 export const hasLayer = (name) => layers.has(name);
+export const layerOf = (name) => layers.get(name) ?? null;
 
 let running = null;
 

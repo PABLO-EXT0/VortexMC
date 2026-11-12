@@ -40,7 +40,7 @@ def test_alive_files_exist_and_stay_small():
 
 
 def test_the_css_spring_is_the_spring_in_code():
-    text = (CSS / "motion.css").read_text(encoding="utf-8")
+    text = ((CSS / "tokens.css").read_text(encoding="utf-8") + (CSS / "motion.css").read_text(encoding="utf-8"))
     printed = re.search(r"--ease-spring:\s*(linear\([^)]*\))", text).group(1)
     assert "@supports (transition-timing-function: linear(0, 1))" in text
     assert re.search(r"--ease-spring:\s*cubic-bezier\(", text), "engines without linear() keep a cubic-bezier"
@@ -49,7 +49,7 @@ def test_the_css_spring_is_the_spring_in_code():
 
 
 def test_emphasized_tokens_exist_so_the_named_transitions_run():
-    text = (CSS / "motion.css").read_text(encoding="utf-8")
+    text = ((CSS / "tokens.css").read_text(encoding="utf-8") + (CSS / "motion.css").read_text(encoding="utf-8"))
     assert "--ease-emphasized-out: var(--ease-out);" in text and "--ease-emphasized-in: var(--ease-in);" in text
 
 

@@ -44,5 +44,5 @@ export function aboutSection() {
     h('dt', {}, t('common.version')), h('dd', {}, info.version),
     h('dt', {}, t('settings.platform')), h('dd', {}, info.platform),
     h('dt', {}, t('settings.python')), h('dd', {}, info.python)),
-    h('div', {}, button({ label: t('settings.design_gallery'), icon: 'palette', size: 'sm', href: '#/design' })));
+    h('div', {}, button({ label: t('settings.design_gallery'), icon: 'palette', size: 'sm', href: '#/design' }), ' ', button({ label: t('lab.title'), icon: 'palette', size: 'sm', href: '#/themelab' })));
 }

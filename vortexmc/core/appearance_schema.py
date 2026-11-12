@@ -111,6 +111,20 @@ def _bindings(x: Any) -> dict[str, str]:
     return dict(x)
 
 
+_PAGE_ID = re.compile(r"^[a-z][a-z-]{0,29}\Z")
+
+
+def _page_accents(x: Any) -> dict[str, str]:
+    """route id -> accent colour. A page with an entry wears that accent instead of the theme's; unknown routes are ignored."""
+    if not isinstance(x, dict) or len(x) > MAX_RECORDS:
+        raise ValueError(f"must be an object of up to {MAX_RECORDS} entries")
+    for k, v in x.items():
+        if not isinstance(k, str) or not _PAGE_ID.match(k):
+            raise ValueError("contains an invalid page id")
+        _hex(v)
+    return {k: _hex(v) for k, v in x.items()}
+
+
 def _community_url(value: Any) -> str:
     """The player's own community link. https only, no credentials, nothing that could be read as markup."""
     if value == "":
@@ -121,7 +135,7 @@ def _community_url(value: Any) -> str:
 
 
 APPEARANCE_DEFAULTS: dict[str, Any] = {
-    "theme_id": "dark", "preset_id": "ember", "themes": [], "presets": [], "instance_presets": {},
+    "theme_id": "dark", "preset_id": "ember", "themes": [], "presets": [], "instance_presets": {}, "page_accents": {},
     "tint_hue": 72, "tint_strength": 0, "tint_auto": "off", "warmth": 0, "surface_style": "auto",
     "glass_blur": -1, "glass_opacity": -1, "glass_sat": 180, "border_strength": 50, "shadow_strength": 100,
     "ui_scale": 100,
@@ -130,6 +144,6 @@ APPEARANCE_DEFAULTS: dict[str, Any] = {
 }
 APPEARANCE_SCHEMA: dict[str, Any] = {
     "theme_id": _record_id, "preset_id": _record_id, "themes": _records(THEME_RULES), "presets": _records(PRESET_RULES),
-    "instance_presets": _bindings, "track_outside": _bool, "community_url": _community_url,
+    "instance_presets": _bindings, "page_accents": _page_accents, "track_outside": _bool, "community_url": _community_url,
     **{k: v for k, v in PRESET_RULES.items() if k in APPEARANCE_DEFAULTS and k != "theme_id"},
 }

@@ -86,7 +86,7 @@ function savedActions(ui, record, redraw) {
     h('button', { class: 'btn btn-ghost', type: 'button', dataset: { key: 'theme-delete' }, onclick: remove }, tr('common.delete')));
 }
 
-function transfer(ui, redraw) {
+export function transfer(ui, redraw) {
   const record = ui.themes.find((r) => r.id === ui.theme_id);
   const name = h('input', { class: 'input', value: record?.name ?? tr('settings_theme.my_theme'), maxlength: 60, 'aria-label': tr('settings_theme.theme_name'), dataset: { key: 'theme-name' } });
   const saved = h('div', { class: 'row', hidden: true });
