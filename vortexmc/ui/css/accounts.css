@@ -57,6 +57,7 @@
 @container (min-width: 760px) {
   .acct-split:has(.acct-others:not([hidden])) { grid-template-columns: minmax(0, 1fr) calc(var(--space-7) * 7); }
   .acct-split:has(.acct-others[hidden]) .acct-aside { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); align-items: start; }
+  .acct-split:has(.acct-others[hidden]) .acct-aside > :last-child { grid-column: 1 / -1; }   /* the add-a-profile form takes the row instead of leaving a hole */
 }
 @container (max-width: 560px) { .acct-plate { grid-template-columns: auto minmax(0, 1fr); } .acct-acts { grid-column: 1 / -1; justify-content: flex-start; } }
 
