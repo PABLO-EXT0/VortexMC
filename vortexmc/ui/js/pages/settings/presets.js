@@ -13,6 +13,7 @@ import { allPresets, applyPreset, deletePreset, duplicatePreset, isModified, mov
 import { auditLook } from '../../theme_audit.js';
 import { auditMessage } from '../../components/theme_editor_fields.js';
 import { LOOK_DEFAULTS } from '../../presets.js';
+import { hoverLook } from './preview.js';
 import { t } from '../../i18n.js';
 
 const fail = (e) => toast.error(e.message || String(e));
@@ -55,7 +56,7 @@ function presetRow(p, index, ui, redraw, host, count) {
     if (await confirmDialog({ title: t('appearance.delete_preset', { name: p.name }), body: t('appearance.delete_preset_body'), confirm: t('common.delete'), danger: true })) deletePreset(p.id);
   })) : null,
   h('button', { class: 'btn btn-sm', type: 'button', disabled: active, dataset: { key: `use-${p.id}` }, onclick: () => { applyPreset(p.id); redraw(); } }, active ? t('appearance.in_use') : t('appearance.use')));
-  return row;
+  return active ? row : hoverLook(row, presetValues(p));
 }
 
 async function importFile(picked, redraw) {

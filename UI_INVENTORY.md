@@ -9,7 +9,7 @@ Ticked when the page was rebuilt, screenshotted at 900/1100/1400, tested and com
 - [x] Shell: bundle + lazy chunks (`dist/`), no bridge polling, `#/home` alias. Sidebar, header, router, splash, toasts and dialogs kept (already on tokens, focus and reduced motion rules).
 - [x] Home `#/`: hero height capped (finding 28), side column beside the hero from a 960 px window (finding 14); every piece in `home` registry entry still shown (banner, hero, launch, changelog, stats, servers, account, status, instances, horizon, community, broken); `?focus=updates` link.
 - [x] Instances `#/instances`: sort and view moved to the header row; search, filters, import menu, new instance, grid/list, empty state, broken-folders notice.
-- [ ] Settings `#/settings`: all 11 sections reachable (appearance, layout (now "Interface"), home, motion ("Motion and accessibility"), launcher, java, downloads, storage, security, updates, about); search; live preview; Background moved into Appearance; Reduce motion/transparency moved into Motion and accessibility; `?section=` and `?focus=` links.
+- [x] Settings `#/settings`: all 11 sections reachable (appearance, layout (now "Interface"), home, motion ("Motion and accessibility"), launcher, java, downloads, storage, security, updates, about); search; live preview; Background moved into Appearance; Reduce motion/transparency moved into Motion and accessibility; `?section=` and `?focus=` links.
 
 ## 1. Pages and routes (frozen)
 | Route | Id | Nav | Parent | Module | Parts |

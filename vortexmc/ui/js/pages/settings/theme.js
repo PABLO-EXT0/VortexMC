@@ -11,6 +11,7 @@ import { adopt, commit, crossfade, currentUi, preview } from '../../theme.js';
 import { auditLook, lookSwatch } from '../../theme_audit.js';
 import { newId } from '../../preset_engine.js';
 import { auditMessage } from '../../components/theme_editor_fields.js';
+import { hoverLook } from './preview.js';
 import { t as tr } from '../../i18n.js';
 import { colorField } from '../../components/colorpicker.js';
 
@@ -18,14 +19,15 @@ const HEX = /^#?([0-9a-fA-F]{6})$/;
 const fail = (e) => toast.error(e.message || String(e));
 
 // A card is a tiny launcher window drawn in the theme's own colors.
-function themeCard({ id, name, swatch, active, onPick }) {
-  return h('button', { class: 'theme-card', type: 'button', 'aria-pressed': String(active), dataset: { key: `theme-${id}` }, onclick: onPick },
+function themeCard({ id, name, swatch, active, onPick, values }) {
+  const card = h('button', { class: 'theme-card', type: 'button', 'aria-pressed': String(active), dataset: { key: `theme-${id}` }, onclick: onPick },
     h('span', { class: 'theme-mini', 'aria-hidden': 'true', style: { background: swatch.bg } },
       h('i', { class: 'mini-side', style: { background: swatch.surface } }, h('b', { style: { background: swatch.accent } })),
       h('i', { class: 'mini-main' },
         h('b', { style: { background: swatch.surface } }),
         h('b', { style: { background: swatch.surface } }))),
     h('span', { class: 'theme-name' }, name));
+  return active || !values ? card : hoverLook(card, values);
 }
 
 // saved: false lists only the base themes (the first-run setup keeps it short).
@@ -34,9 +36,9 @@ export function themeCards(ui, redraw, { saved = true } = {}) {
   const pick = (patch) => () => { crossfade(() => commit({ ...patch, preset_id: '' })); redraw(); };
   const list = [
     ...BASES.map((b) => themeCard({ ...b, active: active === b.id, swatch: lookSwatch({ ...ui, theme: b.id, colors: {} }),
-      onPick: pick({ theme: b.id, theme_id: b.id, colors: {}, surface_style: 'auto' }) })),
+      values: { theme: b.id, theme_id: b.id, colors: {}, surface_style: 'auto' }, onPick: pick({ theme: b.id, theme_id: b.id, colors: {}, surface_style: 'auto' }) })),
     ...(saved ? ui.themes : []).map((r) => themeCard({ id: r.id, name: r.name, active: active === r.id, swatch: lookSwatch({ ...LOOK_DEFAULTS, ...r.values }),
-      onPick: pick({ ...r.values, theme_id: r.id }) })),
+      values: { ...r.values, theme_id: r.id }, onPick: pick({ ...r.values, theme_id: r.id }) })),
   ];
   if (active === 'custom') list.push(themeCard({ id: 'custom', name: tr('settings_theme.imported'), active: true, swatch: lookSwatch(ui), onPick: () => {} }));
   return h('div', { class: 'theme-grid' }, list);

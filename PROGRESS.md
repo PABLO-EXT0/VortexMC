@@ -32,7 +32,7 @@ Most of the system already existed from P0-P9 (tokens.css, themes as `ui.themes`
 - Left as is on purpose: the neutral colors in `css/themes/*` are repeated in `color_core.js` `NEUTRALS` because the CSS is not loaded at first paint; a test keeps them equal.
 - Perf budget: first paint 192 ms, usable 584 ms, 196 requests, no page errors. Full suite: the same 12 known failures, none new. Screenshots: `ui_qa_out/themelab/` (git-ignored) (dark and light, 900 and 1400), 0 page or console errors.
 
-## Session 3: shell, Home, Instances, Settings (in progress)
+## Session 3: shell, Home, Instances, Settings (done)
 ### Shell (commit "Bundle the UI")
 - **Bundled and lazy**: `tools/build_ui.py` (esbuild 0.28.2 via npx, pinned) turns the 50 stylesheets into `dist/app.css` and `js/app.js` into `dist/app.mjs` (27 KB, shell only) plus 97 lazy chunks (every page and heavy feature loads on entry). `index.dev.html` is the page you edit; `index.html` is generated from it and loads only the bundle. `dist/` is committed (the app and tests need no node); `dist/STAMP` is the hash of the sources and `tests/test_ui_bundle.py` fails when a source changed without a rebuild. Run `python tools/build_ui.py` after any UI edit.
 - Browser tests open `index.dev.html` (conftest rewrites `/` and `/index.html`), because they import single source modules a bundle would duplicate; `VX_BUNDLE=1` runs them on the bundle, and `tests/test_ui_bundle.py` boots the real `index.html` on 9 routes (no errors, one stylesheet, no source modules requested).
@@ -52,11 +52,20 @@ Most of the system already existed from P0-P9 (tokens.css, themes as `ui.themes`
 - Checked against the ranked list: finding 13 (per-second timers on mounted-hidden tabs) does not apply to this page (the router cleans the page up on leave and the timer already skips `document.hidden`); card/list FLIP, filters, empty states and the import menu untouched and their tests pass (`test_instances_browser`, `test_accounts_instances`, a11y, bundle).
 - Perf budget (mock, cold): first paint 148 ms, usable 407 ms, 50 requests, 754 KB, no page errors.
 
+### Settings (commit "Settings: grouped by task, live preview...")
+- **Information architecture** (nothing lost: `tests/golden/settings_controls.json` holds all 100 control keys of the old 11 sections and `test_no_control_was_lost_in_the_rework` checks they are still there; the 156 control keys and labels were also diffed old vs new by script, the only difference is the "Layout" -> "Interface" label). Look group is now Appearance (preview, presets, theme, **background picture** moved here), Interface (was Layout: navigation, tabs, density, radius, font), Home (scene, startup, skin), Motion and accessibility (**Reduce motion and Reduce transparency moved here**, pointer effects, sounds). Section ids and `?section=`/`?focus=` links are unchanged.
+- **Live preview**: a miniature window drawn from the live tokens at the top of Appearance and Interface (follows sliders mid-drag); pointing a mouse at a preset or theme repaints the whole app with it through a session layer (`hoverLook`, `setLayer('hover')`, never saved, cleared on leave/click/leaving the page; 70 ms debounce).
+- **Search**: subpages are built one per idle slot after the first (finding 8), results show the matched text in `<mark>` plus "in <section>" and the hint, `/` focuses the box. `?focus=` scrolls when the card is on screen instead of after a fixed 450 ms (finding 10; it needs two frames because the router resets the scroll after showing the page).
+- **Rows** (findings 4, 24, 25): label left, control in a 22 rem column, page capped at 48 rem, presets in two columns from a 880 px container. Aria names for hide/show tab use one i18n key with `{label}` (finding 18). The top-bar look chip names the theme ("Light") instead of "Custom look" after picking a theme card (finding 27).
+- Checked and left: finding 12 (nav column squeeze) is already handled by the 600 px container query; 17 (button builders) and 19 (fonts: the five extra ones are system stacks, only Inter, Onest, Bricolage and Atkinson are vendored) are untouched.
+- Tests: `tests/test_settings_rethink.py` (7 browser tests), system/theme/old-settings/a11y/alive/i18n/design/wiring/bundle green except the 2 known splash failures (`test_motion::infinite_animation`, `test_design[splash.css]`). Perf budget: first paint 140 ms, usable 396 ms, 50 requests, 756 KB, no page errors. Screenshots at 900/1100/1400 in dark and light reviewed.
+- Full suite not re-run end to end this session (it takes well over an hour here): I ran the UI-facing test files after each page and the known failing ones are unchanged; `test_hero_browser::one_model_is_shared...` failed once under load and passes alone, on this tree and the old one.
+
 ## Next
-1. (done in Session 2) Tokens consolidation, per-page accent, Theme Lab.
-2. Settings rebuild (rows, Appearance as a preview + groups, merge look settings; findings 1-4, 24-25).
-3. Bundling/minifying (esbuild), lazy-load heavy modules, wait for `pywebviewready` only, remove bridge polling; measure with a trace.
-4. Home hero density (finding 28), builder convergence.
+1. (done) Tokens consolidation, per-page accent, Theme Lab. (done, Session 3) Shell bundling, Home, Instances, Settings.
+2. Discover, Accounts, Horizon, instance detail, Security/Trash pages on the same footing (they are bundled and lazy already; not yet re-reviewed).
+3. Home: the empty hero when no skin renders (flat figure fallback); builder convergence (finding 17).
+4. Gate `dist/` freshness in CI (`tests/test_ui_bundle.py` does it locally).
 
 ## Open questions
 - Fix or quarantine the 4 pre-existing splash/motion/content test failures? They are unrelated to layouts.

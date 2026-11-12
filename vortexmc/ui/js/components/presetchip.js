@@ -5,6 +5,7 @@ import { icon } from './icons.js';
 import { menuButton } from './menu.js';
 import { allPresets, applyPreset, findPreset, isModified, presetValues, returnToDefault } from '../preset_engine.js';
 import { lookSwatch } from '../theme_audit.js';
+import { BASES, activeThemeId } from '../presets.js';
 import { t } from '../i18n.js';
 
 // A tiny window painted in the look's own colors.
@@ -23,6 +24,9 @@ function items() {
     { key: 'preset-manage', label: t('appearance.manage_presets'), icon: 'sliders-horizontal', onSelect: () => { location.hash = '#/settings?focus=presets'; } }];
 }
 
+// Picking a theme card clears the preset, but the look is not "custom": it is that theme.
+const themeName = (ui) => [...BASES, ...ui.themes].find((x) => x.id === activeThemeId(ui))?.name ?? t('appearance.custom_look');
+
 export function initPresetChip(host) {
   const button = h('button', { class: 'btn btn-ghost preset-chip', type: 'button', dataset: { key: 'preset-chip' } });
   function draw() {
@@ -31,7 +35,7 @@ export function initPresetChip(host) {
     const current = findPreset(ui.preset_id, ui);
     const changed = current && isModified(ui, current);
     button.replaceChildren(lookThumb(current ? presetValues(current) : ui), h('span', { class: 'sr-only' }, t('appearance.look')),
-      h('span', { class: 'preset-chip-name' }, bound ? bound.name : current?.name ?? t('appearance.custom_look')), icon('chevron-down', 16));
+      h('span', { class: 'preset-chip-name' }, bound ? bound.name : current?.name ?? themeName(ui)), icon('chevron-down', 16));
     button.classList.toggle('is-changed', Boolean(changed));
     button.title = changed ? t('appearance.preset_changed', { name: current.name }) : '';
   }

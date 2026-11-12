@@ -8,6 +8,7 @@ import { icon } from '../../components/icons.js';
 import { button } from '../../components/ui.js';
 import { toast } from '../../components/toast.js';
 import { renderTheme } from './theme.js';
+import { lookPreview } from './preview.js';
 import { renderPresets } from './presets.js';
 import { renderLayout } from './layout.js';
 import { renderBackground } from './background.js';
@@ -60,11 +61,11 @@ function securityLink() {
 // [id, label, icon, hint, build(live, reset) -> nodes]. Groups say what the sections are for, not how they are built.
 export const GROUPS = () => [
   [t('settings.group_look'), [
-    ['appearance', t('settings.nav_appearance'), 'palette', t('settings.nav_appearance_hint'), ({ live, reset }) => [live(t('appearance.presets'), renderPresets), live(t('settings.theme'), renderTheme),
+    ['appearance', t('settings.nav_appearance'), 'palette', t('settings.nav_appearance_hint'), ({ live, reset }) => [lookPreview(), live(t('appearance.presets'), renderPresets), live(t('settings.theme'), renderTheme), live(t('settings.background'), renderBackground),
       h('div', {}, button({ label: t('settings.reset_appearance'), variant: 'ghost', onclick: reset }))]],
-    ['layout', t('settings.layout'), 'layout-grid', t('settings.nav_layout_hint'), ({ live }) => [live(t('settings.layout'), renderLayout)]],
-    ['home', t('settings.nav_home'), 'house', t('settings.nav_home_hint'), ({ live }) => [live(t('settings.home_and_startup'), renderHome), live(t('settings_skin.title'), renderSkinSource), live(t('settings.background'), renderBackground)]],
-    ['motion', t('alive.title'), 'sparkles', t('settings.nav_motion_hint'), ({ live }) => [live(t('alive.title'), renderMotion)]],
+    ['layout', t('settings.interface'), 'layout-grid', t('settings.nav_interface_hint'), ({ live }) => [lookPreview(), live(t('settings.interface'), renderLayout)]],
+    ['home', t('settings.nav_home'), 'house', t('settings.nav_home_hint'), ({ live }) => [live(t('settings.home_and_startup'), renderHome), live(t('settings_skin.title'), renderSkinSource)]],
+    ['motion', t('settings.nav_motion_title'), 'sparkles', t('settings.nav_motion_a11y_hint'), ({ live }) => [live(t('alive.title'), renderMotion)]],
   ]],
   [t('settings.group_game'), [
     ['launcher', t('settings_launcher.launcher'), 'sliders-horizontal', t('settings.nav_launcher_hint'), () => [launcherSection()]],

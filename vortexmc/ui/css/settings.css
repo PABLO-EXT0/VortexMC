@@ -33,7 +33,6 @@
   .set-nav-group { display: flex; flex-direction: column; gap: 2px; }
   .set-nav-title { display: block; padding: 0 var(--space-3) var(--space-1); font-size: var(--fs-xs); color: var(--text-3); }
   .set-nav-item { display: flex; width: 100%; }
-  .set-main { max-width: calc(var(--space-7) * 16); }
 }
 
 .settings-body { display: flex; flex-direction: column; gap: var(--space-3); }
@@ -86,3 +85,36 @@
 
 /* Background thumbnail */
 .bg-thumb { width: 72px; height: 44px; flex: none; border-radius: var(--radius-sm); border: 1px solid var(--border-strong); background: center / cover no-repeat var(--surface-2); }
+
+/* Rows: label and hint on the left, the control in a fixed column on the right (no more full-width spread). */
+.setting { grid-template-columns: minmax(0, 1fr) minmax(0, 22rem); }
+.set-main { max-width: 48rem; }   /* a row stays readable: label and control never end up 700px apart */
+@media (max-width: 1000px) { .setting { grid-template-columns: minmax(0, 1fr) minmax(0, 16rem); } }
+@container (max-width: 620px) { .setting { grid-template-columns: minmax(0, 1fr); gap: var(--space-2); } .setting-control { justify-content: flex-start; } }
+
+/* Presets: two columns when the page is wide, so six built-in looks do not fill a screen */
+@container (min-width: 880px) { .preset-list { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); column-gap: var(--space-4); } }
+
+/* Look preview: a miniature window drawn from the live tokens */
+.look-preview { display: flex; flex-direction: column; gap: var(--space-2); max-width: 32rem; }
+.lp-win { display: flex; height: 148px; border: 1px solid var(--border-strong); border-radius: var(--radius); overflow: hidden; background: var(--bg); box-shadow: var(--shadow-1); }
+.look-preview i { display: block; font-style: normal; }
+.lp-side { flex: none; width: 22%; display: flex; flex-direction: column; gap: var(--space-2); padding: var(--space-2); background: var(--surface-1); border-inline-end: 1px solid var(--border); }
+.lp-brand { width: 16px; height: 16px; border-radius: var(--radius-sm); background: var(--accent); }
+.lp-nav { height: 8px; border-radius: var(--radius-sm); background: var(--surface-3); }
+.lp-nav.is-on { background: var(--accent); opacity: 0.55; }
+.lp-main { flex: 1; min-width: 0; display: flex; flex-direction: column; gap: var(--space-2); padding: var(--space-2); }
+.lp-top { display: flex; align-items: center; justify-content: space-between; }
+.lp-title { width: 28%; height: 8px; border-radius: var(--radius-sm); background: var(--text-2); }
+.lp-dot { width: 14px; height: 14px; border-radius: var(--radius-pill); background: var(--surface-3); }
+.lp-card { flex: 1; display: flex; flex-direction: column; gap: var(--space-2); padding: var(--space-3); background: var(--surface-1); border: 1px solid var(--border); border-radius: var(--radius); box-shadow: var(--shadow-1); }
+.lp-line { height: 6px; width: 80%; border-radius: var(--radius-sm); background: var(--text-3); opacity: 0.6; }
+.lp-line-lg { height: 8px; width: 46%; background: var(--text-1); opacity: 0.9; }
+.lp-line-sm { width: 58%; }
+.lp-row { display: flex; align-items: center; gap: var(--space-2); margin-top: auto; }
+.lp-btn { width: 36px; height: 16px; border-radius: var(--radius-sm); border: 1px solid var(--border-strong); }
+.lp-primary { background: var(--accent); border-color: var(--accent); }
+.lp-toggle { width: 22px; height: 12px; border-radius: var(--radius-pill); background: var(--accent); }
+.lp-chip { width: 26px; height: 12px; border-radius: var(--radius-pill); background: var(--accent-soft-strong); border: 1px solid var(--accent); }
+.lp-hint { margin: 0; font-size: var(--fs-xs); }
+.set-hit mark { background: var(--accent-soft-strong); color: inherit; border-radius: var(--radius-sm); }

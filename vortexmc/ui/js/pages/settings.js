@@ -1,14 +1,21 @@
 // Settings: an index on the left, one subpage at a time. The route stays #/settings; ?section= picks the subpage, ?focus=
-// (older links) lands on a card inside it. Searching builds every subpage once and looks through their real rows, so it
-// can never disagree with the page.
+// (older links) lands on a card inside it. Searching looks through the real rows of every subpage, so it can never disagree
+// with the page; the subpages are built in idle time after the first one is up, so the first keystroke is not the slow one.
+// "/" jumps to the search box.
 import { h } from '../components/dom.js';
 import { icon } from '../components/icons.js';
 import { swapPanel, textInput } from '../components/controls.js';
 import { pulse } from '../motion.js';
 import { FOCUS_SECTION, GROUPS, liveGroups, navIcon } from './settings/sections.js';
+import { clearHoverLook } from './settings/preview.js';
 import { t } from '../i18n.js';
 
 const norm = (s) => s.toLowerCase().normalize('NFKD');
+// The title with the matched text in <mark>. Done on the original text: NFKD can change its length, so no match inside accents.
+function marked(text, q) {
+  const at = text.toLowerCase().indexOf(q);
+  return at < 0 ? text : [text.slice(0, at), h('mark', {}, text.slice(at, at + q.length)), text.slice(at + q.length)];
+}
 
 export default async function mount(host, { query = {} } = {}) {
   const groups = GROUPS();
@@ -70,7 +77,7 @@ export default async function mount(host, { query = {} } = {}) {
     const hits = rowsOf().filter((r) => norm(`${r.title} ${r.hint}`).includes(q)).slice(0, 40);
     results.replaceChildren(hits.length
       ? h('ul', { class: 'list set-hits' }, hits.map((r) => h('li', {}, h('button', { class: 'list-row set-hit', type: 'button', onclick: () => land(r) },
-        h('span', { class: 'list-main' }, h('strong', {}, r.title), h('span', { class: 'dim' }, r.section)), icon('chevron-right', 16)))))
+        h('span', { class: 'list-main' }, h('strong', {}, ...[].concat(marked(r.title, q))), h('span', { class: 'dim' }, t('settings.search_in', { section: r.section }), r.hint ? ` · ${r.hint.slice(0, 90)}` : '')), icon('chevron-right', 16)))))
       : h('p', { class: 'dim' }, t('settings.search_none', { text: text.trim() })));
   }
   const find = textInput({ name: 'set-search', label: t('settings.search'), placeholder: t('settings.search'), iconName: 'search', clearable: true, onInput: search });
@@ -78,7 +85,30 @@ export default async function mount(host, { query = {} } = {}) {
 
   host.append(h('div', { class: 'set-wrap' }, h('div', { class: 'set-page' }, h('div', { class: 'set-side' }, find, nav), h('div', { class: 'set-main' }, results, panel))));
   show(current);
-  // Links from a notification or the Home page land on that card.
-  if (query.focus) setTimeout(() => document.getElementById(query.focus)?.scrollIntoView({ block: 'start' }), 450);
-  return () => groupsLive.stop();
+  // Links from a notification or the Home page land on that card. The router puts the page in after this returns, so wait
+  // for the card to be on screen (a few frames) instead of a fixed delay.
+  if (query.focus) {
+    let tries = 0;
+    const scrollToCard = () => {
+      const el = document.getElementById(query.focus);
+      // two frames later: the router resets the scroll position on the frame after it shows the page
+      if (el?.isConnected && el.offsetParent !== null) requestAnimationFrame(() => requestAnimationFrame(() => el.scrollIntoView({ block: 'start' })));
+      else if (++tries < 60) requestAnimationFrame(scrollToCard);
+    };
+    requestAnimationFrame(scrollToCard);
+  }
+  // Build the other subpages one per idle slot, so searching never starts from nothing.
+  const idle = window.requestIdleCallback ?? ((fn) => setTimeout(fn, 120));
+  const cancelIdle = window.cancelIdleCallback ?? clearTimeout;
+  let handle = 0;
+  const queue = defs.map(([id]) => id).filter((id) => !built.has(id));
+  const warm = () => { const id = queue.shift(); if (id) { build(id); handle = idle(warm); } };
+  handle = idle(warm);
+  const slash = (e) => {
+    if (e.key !== '/' || e.ctrlKey || e.metaKey || e.altKey || e.target.closest?.('input, textarea, select, [contenteditable], dialog')) return;
+    e.preventDefault();
+    find.querySelector('input').focus();
+  };
+  document.addEventListener('keydown', slash);
+  return () => { cancelIdle(handle); document.removeEventListener('keydown', slash); clearHoverLook(); groupsLive.stop(); };
 }

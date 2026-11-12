@@ -1,4 +1,4 @@
-// Settings > Motion and effects: the pointer effects (light on buttons, cards that lean toward the cursor, buttons that
+// Settings > Motion and accessibility: reduce motion and transparency, and the pointer effects (light on buttons, cards that lean toward the cursor, buttons that
 // drift toward it) and the interface sounds. Every switch saves at once and applies at once. Lite mode (Home and startup)
 // turns them off, and reduced motion turns the pointer effects off. The backdrop is a still picture: nothing to set there.
 import { h } from '../../components/dom.js';
@@ -20,6 +20,10 @@ export function renderMotion(host, redraw) {
       : os && follow ? [banner({ kind: 'info', title: t('alive.system_reduced_title'), body: t('alive.system_reduced_note') })] : [];   // pointer effects only
   const stillByMotion = ui.reduced_motion || (os && follow);
   host.replaceChildren(...notes,
+    field(t('settings_layout.reduce_motion'), toggle({ name: 'motion', label: t('settings_layout.reduce_motion'), checked: ui.reduced_motion,
+      onChange: (reduced_motion) => commit({ reduced_motion }) }), t('settings_layout.turns_off_animations_and_transitions')),
+    field(t('settings_layout.reduce_transparency'), toggle({ name: 'transparency', label: t('settings_layout.reduce_transparency'), checked: ui.reduced_transparency,
+      onChange: (reduced_transparency) => commit({ reduced_transparency }) }), t('settings_layout.uses_solid_surfaces_instead_of_glass')),
     field(t('alive.follow_system_motion'), toggle({ name: 'follow_system_motion', label: t('alive.follow_system_motion'), checked: follow, disabled: lite,
       onChange: (v) => { commit({ follow_system_motion: v }); redraw(); } }), os ? t('alive.follow_system_on_hint') : t('alive.follow_system_off_hint')),
     field(t('alive.pointer_effects'), toggle({ name: 'pointer_effects', label: t('alive.pointer_effects'), checked: ui.pointer_effects !== false,
