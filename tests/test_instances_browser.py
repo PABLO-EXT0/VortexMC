@@ -65,7 +65,7 @@ def test_search_filter_and_sort_move_the_same_cards(browser, base):
 def test_view_and_sort_are_saved(browser, base):
     page, _ = open_app(browser, base, "/instances")
     page.wait_for_selector(".instance-card")
-    page.locator(".inst-tools .segment").nth(1).click()
+    page.locator(".inst-head-acts .segment").nth(1).click()
     page.wait_for_selector(".inst-grid[data-view='list']")
     page.select_option("[data-key='instances-sort']", "name")
     page.wait_for_function("window.pywebview.api.get_config().then((r) => r.data.ui.instances_view === 'list' && r.data.ui.instances_sort === 'name')", timeout=3000)

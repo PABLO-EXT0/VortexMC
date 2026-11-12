@@ -107,8 +107,10 @@ export default async function mount(host) {
   const view = segmented({ name: 'instances-view', label: t('instances.view'), value: st.view,
     options: [['grid', h('span', { class: 'sr-only' }, t('instances.view_grid')), 'layout-grid'], ['list', h('span', { class: 'sr-only' }, t('instances.view_list')), 'list']],
     onChange: (v) => { st.view = v; commit({ instances_view: v }); apply(); } });
-  const tools = instances.length >= TOOLS_FROM ? h('div', { class: 'inst-tools' }, search, chips, h('div', { class: 'inst-tools-end' }, sort, view)) : null;
-  host.append(...[h('div', { class: 'inst-head' }, count, h('div', { class: 'row' }, importMenu(), newButton())), notice, tools, grid, none].filter(Boolean));
+  // Sort and view sit with the page's other controls; the second row is only "find one": search and filters.
+  const many = instances.length >= TOOLS_FROM;
+  const tools = many ? h('div', { class: 'inst-tools' }, search, chips) : null;
+  host.append(...[h('div', { class: 'inst-head' }, count, h('div', { class: 'row inst-head-acts' }, ...(many ? [sort, view] : []), importMenu(), newButton())), notice, tools, grid, none].filter(Boolean));
   apply({ animate: false });
   stagger([...grid.children].slice(0, 8));
 

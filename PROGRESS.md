@@ -47,6 +47,11 @@ Most of the system already existed from P0-P9 (tokens.css, themes as `ui.themes`
 - Screenshots (dark, 900/1100/1400): launch, account, instances and Horizon cards are on the first screen at 1100.
 - Perf budget (mock, cold): first paint 160 ms, usable 463 ms, 50 requests, 754 KB, no page errors; hero/home/a11y/layout/bundle tests green except the known `test_splash_off_by_default...`.
 
+### Instances (commit "Instances: sort and view in the header row")
+- The toolbar wrapped into three rows at 1100 (search, then filters, then sort/view). Sort and view now sit with Import/New in the header row; the second row is only "find one" (search + filters). Search no longer shrinks below 14 rem. `test_view_and_sort_are_saved` uses the new container (`.inst-head-acts`); same assertions.
+- Checked against the ranked list: finding 13 (per-second timers on mounted-hidden tabs) does not apply to this page (the router cleans the page up on leave and the timer already skips `document.hidden`); card/list FLIP, filters, empty states and the import menu untouched and their tests pass (`test_instances_browser`, `test_accounts_instances`, a11y, bundle).
+- Perf budget (mock, cold): first paint 148 ms, usable 407 ms, 50 requests, 754 KB, no page errors.
+
 ## Next
 1. (done in Session 2) Tokens consolidation, per-page accent, Theme Lab.
 2. Settings rebuild (rows, Appearance as a preview + groups, merge look settings; findings 1-4, 24-25).

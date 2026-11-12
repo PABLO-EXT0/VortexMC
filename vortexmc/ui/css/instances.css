@@ -12,8 +12,8 @@
 .inst-head, .inst-tools, .inst-tools-end, .inst-filters { display: flex; align-items: center; flex-wrap: wrap; gap: var(--space-2); }
 .inst-head { justify-content: space-between; gap: var(--space-3); }
 .inst-tools { gap: var(--space-3); }
-.inst-tools .input-box { flex: 1 1 calc(var(--space-7) * 4); min-width: 0; max-width: calc(var(--space-7) * 7); }
-.inst-tools-end { margin-left: auto; }
+.inst-tools .input-box { flex: 1 1 calc(var(--space-7) * 3); min-width: 14rem; max-width: calc(var(--space-7) * 6); }
+.inst-head-acts { justify-content: flex-end; }
 .inst-tools .segment span { min-width: calc(var(--space-6) + var(--space-3)); justify-content: center; padding-inline: var(--space-2); }
 .inst-empty-acts { justify-content: center; }
 
