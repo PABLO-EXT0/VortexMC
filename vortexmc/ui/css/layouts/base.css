@@ -1,9 +1,6 @@
 /* App layouts (js/layouts.js): html[data-layout] picks one. Each layout file only restyles; behaviour, the page order
    and every state stay the same. Tokens only, as everywhere. This file holds what all layouts share: the layout cards in
-   Settings > Layout and the back and forward buttons, which only some layouts show. */
-.topbar-steps { display: none; align-items: center; gap: var(--space-1); flex: none; }
-.topbar-step .icon { --icon-px: 18; }
-
+   Settings > Layout (shown only while more than one layout exists). */
 .layout-pick { display: flex; flex-direction: column; gap: var(--space-3); padding-bottom: var(--space-4); border-bottom: 1px solid var(--border); }
 .layout-pick-head { display: flex; flex-direction: column; gap: var(--space-1); }
 .layout-pick-title { font-weight: var(--fw-medium); }
@@ -32,12 +29,5 @@
 .layout-mini .lm-strip { background: var(--surface-2); }
 .layout-mini .lm-cta { background: var(--accent); border-radius: var(--radius-pill); }
 
-/* Home news blocks (fastclient, lunar): a heading over the tiles. */
-.home-news { display: flex; flex-direction: column; gap: var(--space-3); min-width: 0; }
-.home-news-title { margin: 0; font-size: var(--fs-md); font-weight: var(--fw-semibold); }
-
-/* Pieces only some layouts draw (Crit): the rail's group lines, the account type over the name, and the Launch bar's
-   subtitle and icon. The other layouts keep them hidden, so they look as before. */
-.nav-sep, .account-kind, .launch-sub, .launch-pick-glyph { display: none; }
 .account-text { display: flex; flex-direction: column; min-width: 0; text-align: left; }
 .account-name { min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }

@@ -59,8 +59,7 @@ export function createNav(nav) {
     setRoutes(routes) {
       flip(nav, () => nav.replaceChildren(pill.el, ...routes.map((r) =>
         h('a', { class: `nav-item mi-${r.mi ?? 'pop'}`, href: '#' + r.path, dataset: { id: r.id, flip: r.id, prefetch: JSON.stringify({ kind: 'page', ref: { path: r.path } }) }, 'aria-label': r.label },
-          icon(r.icon), h('span', { class: 'nav-label' }, r.label))),
-        h('span', { class: 'nav-sep', 'aria-hidden': 'true' }), h('span', { class: 'nav-sep nav-sep-foot', 'aria-hidden': 'true' })));
+          icon(r.icon), h('span', { class: 'nav-label' }, r.label)))));
       mark();
       pill.place();
     },

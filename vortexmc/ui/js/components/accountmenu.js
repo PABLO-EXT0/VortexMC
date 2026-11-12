@@ -24,9 +24,8 @@ export function initAccountMenu(host) {
   function draw() {
     const data = store.get().accounts;
     const active = data.accounts.find((a) => a.id === data.active);
-    const kind = active ? h('span', { class: 'account-kind' }, accountTypeName(active)) : [];   // the account type, drawn by layouts that show it over the name
     button.replaceChildren(active ? playerHead(active, 22) : icon('user', 16), h('span', { class: 'sr-only' }, t('accountmenu.account')),
-      h('span', { class: 'account-text' }, kind, h('span', { class: 'account-name' }, active?.name ?? t('accountmenu.no_account'))));
+      h('span', { class: 'account-text' }, h('span', { class: 'account-name' }, active?.name ?? t('accountmenu.no_account'))));
   }
   menuButton(button, items, { label: t('accountmenu.account'), align: 'end', className: 'account-menu', search: false });
   store.select((s) => s.accounts, draw);

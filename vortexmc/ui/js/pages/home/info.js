@@ -38,20 +38,18 @@ function notesBlock(log) {
 }
 
 // Drawn at once from the notes bundled in whatsnew.js; replaced by the ones GitHub holds for this release when they arrive.
-export function changelogCard(layout) {
+export function changelogCard() {
   const version = store.get().info.version;
   const bundled = changelogFor(version);
-  const crit = layout === 'crit';   // icon, name and version in a row with the date at the end, then the release title over the notes
-  const card = h('section', { class: crit ? 'card home-log home-log-crit' : 'card home-log', 'aria-label': tr(crit ? 'home_info.changelog' : 'home_info.latest_changelog') });
-  const fill = (log) => card.replaceChildren(...(crit
-    ? [h('div', { class: 'home-log-head' }, icon('list', 16), h('h3', {}, tr('home_info.changelog')), h('span', { class: 'badge badge-accent tnum' }, `v${log.version}`),
-        log.date ? h('span', { class: 'dim home-log-when tnum' }, shortDate(log.date)) : null),
-       h('h4', { class: 'home-log-title' }, tr('home_info.version_title', { version: log.version })),
-       ...notesBlock(log)]
-    : [h('div', { class: 'home-log-top' }, h('h3', {}, tr('home_info.latest_changelog')),
-         h('span', { class: 'home-log-ver' }, log.date ? h('span', { class: 'dim tnum' }, shortDate(log.date)) : null, h('span', { class: 'badge badge-accent tnum' }, `v${log.version}`))),
-       ...notesBlock(log),
-       h('p', { class: 'home-tip dim' }, icon('lightbulb', 16), h('span', {}, tipOfTheDay()))]));
+  const card = h('section', { class: 'card home-log', 'aria-label': tr('home_info.latest_changelog') });
+  const fill = (log) => {
+    const when = log.date ? h('span', { class: 'dim tnum' }, shortDate(log.date)) : [];
+    card.replaceChildren(
+      h('div', { class: 'home-log-top' }, h('h3', {}, tr('home_info.latest_changelog')),
+        h('span', { class: 'home-log-ver' }, when, h('span', { class: 'badge badge-accent tnum' }, `v${log.version}`))),
+      ...notesBlock(log),
+      h('p', { class: 'home-tip dim' }, icon('lightbulb', 16), h('span', {}, tipOfTheDay())));
+  };
   fill({ version: bundled.version, date: bundled.date, sections: [{ title: '', items: bundled.items }] });
   api.get_release_notes(version).then((notes) => { if (notes?.sections?.length) fill(notes); }, () => {});   // offline or off: the bundled text stays
   return card;

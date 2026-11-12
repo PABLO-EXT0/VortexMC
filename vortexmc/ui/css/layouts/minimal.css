@@ -1,8 +1,0 @@
-/* Minimal layout: an icon rail (css/layouts/kit.css) and a Home with one thing on it, the character and the Launch button,
-   centred. The search button and preset chip step out of the top bar. */
-html[data-layout="minimal"] :is(#palette-button, #preset-chip) { display: none; }
-
-/* Home */
-.home-min { grid-template-columns: minmax(0, 1fr); max-width: 520px; width: 100%; margin-inline: auto; }
-html[data-layout="minimal"] .home-min > .scene { min-height: clamp(420px, calc(100vh - 220px - var(--nav-top-h)), 700px); background: none; border: 0; box-shadow: none; }
-html[data-layout="minimal"] .home-min > .scene .scene-head { display: none; }

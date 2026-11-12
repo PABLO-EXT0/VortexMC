@@ -1,4 +1,4 @@
-// Settings > Layout: the app layout, navigation, tab order and visibility, density, shape, font, motion.
+// Settings > Layout: the app layout (a picker, shown once more than one exists), navigation, tab order and visibility, density, shape, font, motion.
 import { h } from '../../components/dom.js';
 import { icon } from '../../components/icons.js';
 import { field, segmented, select, slider, toggle } from '../../components/controls.js';
@@ -61,8 +61,8 @@ function layoutPicker(ui, redraw) {
 export function renderLayout(host, redraw) {
   const ui = currentUi();
   host.replaceChildren(
-    h('div', { class: 'layout-pick' }, h('div', { class: 'layout-pick-head' }, h('span', { class: 'layout-pick-title' }, tr('layouts.app_layout')),
-      h('span', { class: 'dim t-small' }, tr('layouts.app_layout_hint'))), layoutPicker(ui, redraw)),
+    ...(LAYOUTS().length > 1 ? [    h('div', { class: 'layout-pick' }, h('div', { class: 'layout-pick-head' }, h('span', { class: 'layout-pick-title' }, tr('layouts.app_layout')),
+      h('span', { class: 'dim t-small' }, tr('layouts.app_layout_hint'))), layoutPicker(ui, redraw))] : []),   // one layout needs no picker; it appears when another is registered
     field(tr('settings_layout.navigation'), segmented({ name: 'nav', label: tr('settings_layout.navigation'), value: ui.nav, onChange: (nav) => { commit({ nav }); redraw(); },
       options: [['sidebar', tr('settings_layout.sidebar')], ['top', tr('settings_layout.top_tabs')]] })),
     field(tr('settings_layout.compact_sidebar'), toggle({ name: 'nav_compact', label: tr('settings_layout.compact_sidebar'), checked: ui.nav_compact, disabled: ui.nav !== 'sidebar',
