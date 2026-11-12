@@ -109,7 +109,8 @@ const ok = (data) => Promise.resolve({ ok: true, data });
 const fail = (code, message, details = {}) => Promise.resolve({ ok: false, error: { code, message, details } });
 const merge = (dst, src) => {
   for (const [k, v] of Object.entries(src)) {
-    if (k !== 'colors' && v && typeof v === 'object' && !Array.isArray(v)) merge(dst[k] ??= {}, v); else dst[k] = v;
+    // colors and prismlayout are one value each to the backend (core/config.py _merge: a rule, not a section), so they are replaced whole.
+    if (k !== 'colors' && k !== 'prismlayout' && v && typeof v === 'object' && !Array.isArray(v)) merge(dst[k] ??= {}, v); else dst[k] = v;
   }
 };
 

@@ -80,6 +80,13 @@ Spec and decisions: `docs/layouts/prism/SPEC.md` (approved with D1-D6), referenc
 - Look: measured colours, but dim text and danger are lighter than Prism's so the look passes `theme_audit.js`.
 - Tests: `tests/test_prismlayout.py` (saved settings select it, old settings load with an empty state, switching back keeps groups and notes, bad state refused, broken saved state falls back to empty, picker's patch accepted by the store; browser: shell, every page as a window, VortexMC menu, picker reload, 7 theme/Lite/motion variants x 900/1100/1400). `test_layouts.py`/`test_layout_fallback.py`: the three assertions that said "exactly one layout" now read the registry; the registry test reads `index.dev.html` (the bundle has one stylesheet). The old `prism` id still loads as `vortex`.
 - Graphify: `graphify-out/` does not exist and building it needs the LLM skill; used direct reads and the Prowl hints instead. Not built.
+### Step 2: main window (done)
+- `js/layouts/prismlayout/main.js` replaces the Instances page module while the layout is active: tiles in collapsible groups, instance toolbar, Prism's instance/group/empty-space context menus, launch and export dropdowns, rename (F2), delete (Del/Backspace), refresh (F5), Ctrl+I/G/K, Ctrl+1..9 account, arrow keys across groups, type-to-select, double-click launch, drag a tile onto a group. `state.js` reads and saves `ui.prismlayout`. Ctrl+K is Kill here; the palette is Ctrl+Shift+P.
+- Disabled (no backend): Change Icon, Copy, Create Shortcut, Launch Offline/Demo, zip and CurseForge export, group icons.
+- Menus restyled by the layout's CSS to Prism's flat 25 px rows. `js/mock.js`: `prismlayout` is replaced whole on save, as the backend does.
+- QA: `tools/prismlayout_qa.py` (new, dev only) writes 900/1100/1400 shots plus side-by-sides; differences listed in `docs/layouts/prism/FIDELITY.md`.
+- Tests: 5 more in `tests/test_prismlayout.py` (structure and sizes, selection and menus, groups saved, launch/kill/edit, 8 theme variants x 3 widths). Run with layouts, design, bundle, i18n, wiring, a11y, accounts/instances: only the known `test_design[splash.css]` fails. Perf budget (VortexMC layout, the layout is a lazy chunk): first paint 140-176 ms, usable 386-479 ms over three runs (same spread as before), 52 requests, no page errors.
+- Not done yet: instance window, Add Instance, Settings, Accounts, Console, the rest. Until each lands, that route shows VortexMC's own page inside a Prism window frame, so nothing is unreachable.
 
 ## Next
 1. (done) Tokens consolidation, per-page accent, Theme Lab. (done, Session 3) Shell bundling, Home, Instances, Settings.

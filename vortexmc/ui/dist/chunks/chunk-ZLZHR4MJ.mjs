@@ -1,1 +1,0 @@
-var i=(...t)=>import("./new-XSVX4I4Q.mjs").then(o=>o.newInstanceDialog(...t)),n=(...t)=>import("./flow-F3SVEJ2I.mjs").then(o=>o.importFromFile(...t)),r=(...t)=>import("./flow-F3SVEJ2I.mjs").then(o=>o.importInstanceZip(...t)),e=(...t)=>import("./importwizard-W2YTZBQJ.mjs").then(o=>o.importWizard(...t));export{i as a,n as b,r as c,e as d};

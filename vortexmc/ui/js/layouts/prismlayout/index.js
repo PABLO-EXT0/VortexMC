@@ -101,6 +101,9 @@ export function mount({ pages, view }) {
     hostbar.hidden = isMain;
     hostTitle.textContent = route?.label ?? '';
   }
+  // The main window is this layout's own page; VortexMC's Instances page is not used here.
+  const at = pages.findIndex((r) => r.path === MAIN);
+  pages[at] = { ...pages[at], load: () => import('./main.js') };
   // Prism opens on its instance list. "#/" typed or linked is VortexMC's Home; only an empty address means "start".
   if (location.hash === '' || location.hash === '#') history.replaceState(null, '', '#' + MAIN);
   window.addEventListener('hashchange', sync);

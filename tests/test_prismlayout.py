@@ -171,3 +171,114 @@ def test_other_themes_lite_and_reduced_motion_keep_the_shell_whole(browser, base
             assert page.evaluate("(() => { const b = document.querySelector('.pl-toolbar').getBoundingClientRect(); return b.height; })()") == 38, (query, width)
             page.context.close()
             assert problems == [], (query, width)
+
+
+# --- main window (SPEC.md 1.1) -----------------------------------------------------------------------------------------
+
+BAR_KEYS = ["bar-name", "bar-launch", "bar-launch-more", "bar-kill", "bar-edit", "bar-group", "bar-folder", "bar-export", "bar-export-more",
+            "bar-copy", "bar-delete", "bar-shortcut"]
+MENU_KEYS = ["rename", "change-icon", "launch-menu", "kill", "edit", "change-group", "folder", "export-menu", "copy", "delete", "shortcut"]
+
+
+def saved(page):
+    page.wait_for_timeout(400)     # theme.js saves 200 ms after the last change
+    return page.evaluate("import('./js/api.js').then((m) => m.api.get_config()).then((c) => c.ui.prismlayout)")
+
+
+def test_main_window_shows_tiles_in_a_group_and_the_instance_toolbar_in_prisms_order(browser, base):
+    page, problems = open_page(browser, base)
+    assert page.locator(".pl-group-name").all_inner_texts() == ["Ungrouped"]
+    assert sorted(page.locator(".pl-tile-name").all_inner_texts()) == ["Fabric Daily", "Old School", "Plain Survival"]
+    assert page.locator('.pl-tile[aria-selected="true"]').count() == 1
+    assert page.locator(".pl-instbar [data-key]").evaluate_all("(els) => els.map((e) => e.dataset.key)") == BAR_KEYS
+    assert page.locator('.pl-instbar [data-key="bar-copy"]').is_disabled() and page.locator('.pl-instbar [data-key="bar-kill"]').is_disabled()
+    assert page.locator('.pl-instbar [data-key="bar-copy"]').get_attribute("title") == "Not available in VortexMC"
+    assert "Total playtime:" in page.locator(".pl-status-right").inner_text() and "Minecraft" in page.locator(".pl-status-left").inner_text()
+    box = page.evaluate("(() => { const t = document.querySelector('.pl-tile').getBoundingClientRect(), b = document.querySelector('.pl-instbar').getBoundingClientRect(); return [t.width, b.width]; })()")
+    assert box == [100, 130]      # tile 100 px; toolbar 129 px + its 1 px border (SPEC.md 2.1)
+    page.context.close()
+    assert problems == []
+
+
+def test_selection_follows_clicks_arrows_and_typing_and_the_context_menu_is_prisms(browser, base):
+    page, problems = open_page(browser, base)
+    names = page.locator(".pl-tile-name").all_inner_texts()
+    page.locator(".pl-tile").nth(1).click()
+    assert page.locator(".pl-instbar-name").inner_text() == names[1]
+    page.keyboard.press("ArrowRight")
+    assert page.locator(".pl-instbar-name").inner_text() == names[2]
+    page.keyboard.press("Home")
+    assert page.locator(".pl-instbar-name").inner_text() == names[0]
+    page.keyboard.type("pla")
+    assert page.locator(".pl-instbar-name").inner_text() == "Plain Survival"
+    page.locator(".pl-tile").nth(0).click(button="right")
+    assert page.locator(".menu-item[data-key]").evaluate_all("(els) => els.map((e) => e.dataset.key)") == MENU_KEYS
+    assert page.locator(".menu-group").first.inner_text() == names[0]
+    assert page.locator('.menu-item[data-key="copy"]').get_attribute("aria-disabled") == "true"
+    page.keyboard.press("Escape")
+    page.wait_for_function("!document.querySelector('.menu')")
+    page.locator(".pl-view").click(position={"x": 600, "y": 400}, button="right")      # empty space
+    assert page.locator(".menu-item[data-key]").evaluate_all("(els) => els.map((e) => e.dataset.key)") == ["create"]
+    page.keyboard.press("Escape")
+    page.wait_for_function("!document.querySelector('.menu')")
+    page.locator(".pl-view").click(position={"x": 600, "y": 400})
+    assert page.locator(".pl-instbar").is_hidden() and page.locator(".pl-status-left").inner_text() == "No instance selected"
+    page.context.close()
+    assert problems == []
+
+
+def test_groups_change_collapse_rename_and_delete_and_are_saved(browser, base):
+    page, problems = open_page(browser, base)
+    page.locator(".pl-tile", has_text="Fabric Daily").click()
+    page.keyboard.press("Control+g")
+    page.locator('[data-key="group-input"]').fill("Modded")
+    page.locator('[data-key="group-save"]').click()
+    page.wait_for_timeout(500)
+    assert page.locator(".pl-group-name").all_inner_texts() == ["Modded", "Ungrouped"]
+    assert saved(page)["groups"] == {"Modded": ["seed-1"]}
+    page.locator('.pl-group-head[data-group="Modded"]').click()
+    assert page.locator('.pl-group[data-group="Modded"] .pl-group-body').is_hidden()
+    assert saved(page)["collapsed"] == ["Modded"]
+    page.locator('.pl-group-head[data-group="Modded"]').click(button="right")
+    assert page.locator(".menu-item[data-key]").evaluate_all("(els) => els.map((e) => e.dataset.key)") == ["create", "delete-group", "rename-group", "group-icon"]
+    page.locator('.menu-item[data-key="rename-group"]').click()
+    page.locator('[data-key="name-input"]').fill("Fabric")
+    page.locator('[data-key="name-save"]').click()
+    page.wait_for_timeout(500)
+    assert saved(page) | {"notes": {}} == {"groups": {"Fabric": ["seed-1"]}, "collapsed": ["Fabric"], "notes": {}}
+    page.locator('.pl-group-head[data-group="Fabric"]').click(button="right")
+    page.locator('.menu-item[data-key="delete-group"]').click()
+    page.wait_for_timeout(500)
+    assert page.locator(".pl-group-name").all_inner_texts() == ["Ungrouped"] and saved(page)["groups"] == {}
+    page.context.close()
+    assert problems == []
+
+
+def test_double_click_launches_ctrl_k_kills_and_edit_opens_the_instance(browser, base):
+    page, problems = open_page(browser, base)
+    page.locator(".pl-tile", has_text="Plain Survival").dblclick()
+    page.wait_for_function("document.querySelector('.pl-tile[data-mark=\"running\"]')", timeout=15000)
+    assert page.locator('.pl-instbar [data-key="bar-launch"]').is_disabled() and not page.locator('.pl-instbar [data-key="bar-kill"]').is_disabled()
+    page.keyboard.press("Control+k")
+    page.wait_for_function("!document.querySelector('.pl-tile[data-mark=\"running\"]')", timeout=15000)
+    assert page.locator(".palette, dialog[open]").count() == 0          # Ctrl+K is Kill here, not the palette
+    page.keyboard.press("Control+Shift+P")
+    page.wait_for_selector("dialog[open]", timeout=5000)
+    page.keyboard.press("Escape")
+    page.wait_for_timeout(400)
+    page.locator(".pl-tile", has_text="Plain Survival").click()
+    page.keyboard.press("Control+i")
+    page.wait_for_timeout(700)
+    assert page.evaluate("location.hash").startswith("#/instance?id=")
+    page.context.close()
+    assert problems == []
+
+
+def test_main_window_holds_at_three_sizes_in_every_theme(browser, base):
+    for query in ("", "theme=light", "theme=amoled", "theme=glass-dark", "theme=glass-light", "theme=high-contrast", "lite=1", "motion=reduced"):
+        for width in (900, 1100, 1400):
+            page, problems = open_page(browser, base, query=f"layout=prismlayout&{query}", width=width)
+            fits = page.evaluate("(() => { const v = document.querySelector('.pl-view'), b = document.querySelector('.pl-instbar').getBoundingClientRect(); return v.scrollWidth <= v.clientWidth && b.right <= innerWidth && document.documentElement.scrollWidth <= innerWidth; })()")
+            assert fits, (query, width)
+            page.context.close()
+            assert problems == [], (query, width)
