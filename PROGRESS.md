@@ -67,6 +67,7 @@ Honest scope: these pages were already on the tokens and shell (Accounts, Discov
 - Accounts (`016753e`): three cards in a 2-column grid left a hole; the add-a-profile card now spans the row.
 - Health + Worlds (`33e24c1`): `.repair-row .list-main` in `mods.css` overrode the `instance.css` rule (same specificity, later file), so Repair text was ~120 px wide; it is now scoped to `.inst-aside`. Worlds split moved 820 -> 960 px (container) so world rows are one line at 1100.
 - Checks per commit: UI-facing tests (content, bundle, a11y, accounts/instances, worlds, health, world trash) green except the known `test_browse_only_install_asks_for_a_target` and `test_design[splash.css]`; `tests/perf_budget.py` no page errors. Perf not compared numerically (CSS-only). The first commit's `dist/` already contained the Accounts CSS, so `test_ui_bundle` would fail at `b8dbf54` alone; it passes at the tip.
+- Discover filters (follow-up commit): Source segmented control spans two columns in the filter grid.
 - Not done: the pages listed unticked in UI_INVENTORY.md section 0. Graphify graph not consulted or rebuilt (no shared component changed; CSS only).
 
 ## Next

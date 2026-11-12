@@ -12,6 +12,7 @@
 .disc-filters .field { min-width: 0; margin: 0; }
 .disc-filters .select-wrap { width: 100%; min-width: 0; }
 .disc-filters .segmented { width: 100%; }
+.disc-filters .field:has(.segmented) { grid-column: span 2; }   /* three source options need a row of their own, not a wrapped segment */
 .disc-hint { margin: var(--space-1) 0 0; font-size: var(--fs-xs); overflow-wrap: anywhere; }
 .disc-switch { display: flex; align-items: center; justify-content: space-between; gap: var(--space-3); font-size: var(--fs-sm); }
 

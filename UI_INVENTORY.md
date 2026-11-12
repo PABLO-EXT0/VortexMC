@@ -14,7 +14,8 @@ Ticked when the page was rebuilt, screenshotted at 900/1100/1400, tested and com
 - [x] Instance Content/Mods tab: row actions keep the first line in a narrow list (was a blank third line per row).
 - [x] Instance Health and Worlds tabs: Repair text no longer squeezed to ~120 px in the side column; Worlds split starts at 960 px so a world is one line.
 - [x] Reviewed at 900/1100 (dark), no defect found, unchanged: Discover (mods tab), Horizon (runtime), Instance Overview/Screenshots/Console/Settings, Packs, Trash, Security, Skin (empty state only).
-- [ ] Not reviewed yet: Discover other tabs and filters, Horizon dedicated server and Horizon instance tabs, instance Servers, `#/horizon-project`, Skin with a signed-in account, Downloads panel, `#/design`.
+- [x] Discover Modpacks tab and filters panel: the Source filter (three options) spans two columns instead of wrapping. Horizon Dedicated server tab and Skin with an account reviewed, unchanged.
+- [ ] Still not reviewed: Horizon instance tabs (mock seed 1 has no Horizon instance), `#/horizon-project` (needs a Horizon instance's Discover page), Downloads panel. `#/design` seen: its 17-tab strip scrolls with no hint at 1100 px (shared `tabs` component, dev gallery; left).
 
 ## 1. Pages and routes (frozen)
 | Route | Id | Nav | Parent | Module | Parts |
