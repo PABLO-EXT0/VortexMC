@@ -67,7 +67,7 @@
 
 /* Worlds */
 .worlds-split { display: grid; gap: var(--space-5); grid-template-columns: minmax(0, 1fr); align-items: start; }
-@container (min-width: 820px) {
+@container (min-width: 960px) {
   .worlds-split { grid-template-columns: minmax(0, 3fr) minmax(0, 2fr); }
   .backups { padding-left: var(--space-5); border-left: 1px solid var(--border); }
 }
@@ -75,7 +75,7 @@
 .world-row, .srv-row, .backup-row { flex-wrap: wrap; }
 .world-row .list-main, .srv-row .list-main { flex: 1 1 calc(var(--space-7) * 4); }
 .repair-card .list-row { flex-wrap: wrap; }
-.repair-card .list-main { flex: 1 1 100%; }
+.inst-aside .repair-row .list-main { flex: 1 1 100%; }   /* in the narrow side column the text gets the width and the button goes under it */
 .repair-card .list-row > .btn, .repair-card .list-row > .row { margin-left: auto; }
 .world-row .list-main > :first-child, .srv-row .list-main > :first-child { white-space: normal; overflow-wrap: anywhere; }
 .backup-row .list-main { flex: 1 1 calc(var(--space-7) * 3); }
