@@ -2,7 +2,7 @@
    panel when the look is translucent). The player model is the only thing in it that moves per frame. Only transform
    and opacity animate. */
 .scene {
-  position: relative; isolation: isolate; display: grid; min-height: clamp(520px, calc(100vh - 190px), 760px);
+  position: relative; isolation: isolate; display: grid; min-height: clamp(380px, calc(100vh - 280px), 600px);
   border: 1px solid var(--border); border-radius: var(--radius-lg); box-shadow: var(--shadow-2);
   background: var(--surface-1); color: var(--text-1);
   transition: transform var(--dur-4) var(--ease-emphasized-out), opacity var(--dur-4) var(--ease-standard);

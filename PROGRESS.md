@@ -42,6 +42,11 @@ Most of the system already existed from P0-P9 (tokens.css, themes as `ui.themes`
 - Toasts, modals, splash, sidebar, header and router were kept: they already meet the rules (tokens only, focus, reduced motion) and their tests pass; a rewrite would have been churn without a measured gain.
 - Not done: no real WebView2/WebKitGTK/GPU run.
 
+### Home (commit "Home: shorter hero...")
+- Hero min-height `clamp(520, 100vh-190, 760)` -> `clamp(380, 100vh-280, 600)` (finding 28: ~700 px of empty panel); the side column now sits beside the hero from a 960 px window (the old breakpoint counted the 224 px sidebar, so at 1100 it fell under the hero and Launch/changelog/stats pushed the page to 1731 px; finding 14). `test_side_column_moves_under_the_hero_and_then_stacks` encoded the old breakpoints and was updated to the new ones (1100 beside, 900 under in 2 columns, 740 stacked).
+- Screenshots (dark, 900/1100/1400): launch, account, instances and Horizon cards are on the first screen at 1100.
+- Perf budget (mock, cold): first paint 160 ms, usable 463 ms, 50 requests, 754 KB, no page errors; hero/home/a11y/layout/bundle tests green except the known `test_splash_off_by_default...`.
+
 ## Next
 1. (done in Session 2) Tokens consolidation, per-page accent, Theme Lab.
 2. Settings rebuild (rows, Appearance as a preview + groups, merge look settings; findings 1-4, 24-25).

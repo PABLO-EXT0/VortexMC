@@ -66,7 +66,7 @@ def test_character_and_launch_share_the_hero_center(browser, base, width):
 
 
 def test_side_column_moves_under_the_hero_and_then_stacks(browser, base):
-    for width, under, columns in ((1400, False, 1), (1100, True, 2), (900, True, 1)):
+    for width, under, columns in ((1400, False, 1), (1100, False, 1), (900, True, 2), (740, True, 1)):   # beside the hero from ~960px (the sidebar takes 224)
         page, _ = open_home(browser, base, width=width)
         side = page.evaluate("""(()=>{const s=document.querySelector('.home-side').getBoundingClientRect(),h=document.querySelector('.scene').getBoundingClientRect();
           return {below:s.top>=h.bottom,columns:getComputedStyle(document.querySelector('.home-side')).gridTemplateColumns.split(' ').length}})()""")

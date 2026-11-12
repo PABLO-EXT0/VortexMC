@@ -4,6 +4,13 @@ Read from commit 48f68aa. Mechanical numbers come from `tools/ui_inventory.py --
 
 Size: 65 stylesheets (3,435 lines, 279 KB; 16 of them in `css/layouts/`), 279 JS modules (257 without mocks, 18.7k lines), 184 custom properties, 1,007 classes, 13 routes, 80 components, 247 bridge methods, 2,719 strings, 67 icons. Start-up loads 250 requests, ~1.25 MB decoded, 65 stylesheet links, no bundle.
 
+## 0. Redesign checklist (Session 3)
+Ticked when the page was rebuilt, screenshotted at 900/1100/1400, tested and committed.
+- [x] Shell: bundle + lazy chunks (`dist/`), no bridge polling, `#/home` alias. Sidebar, header, router, splash, toasts and dialogs kept (already on tokens, focus and reduced motion rules).
+- [x] Home `#/`: hero height capped (finding 28), side column beside the hero from a 960 px window (finding 14); every piece in `home` registry entry still shown (banner, hero, launch, changelog, stats, servers, account, status, instances, horizon, community, broken); `?focus=updates` link.
+- [ ] Instances `#/instances`: sort and view moved to the header row; search, filters, import menu, new instance, grid/list, empty state, broken-folders notice.
+- [ ] Settings `#/settings`: all 11 sections reachable (appearance, layout (now "Interface"), home, motion ("Motion and accessibility"), launcher, java, downloads, storage, security, updates, about); search; live preview; Background moved into Appearance; Reduce motion/transparency moved into Motion and accessibility; `?section=` and `?focus=` links.
+
 ## 1. Pages and routes (frozen)
 | Route | Id | Nav | Parent | Module | Parts |
 |---|---|---|---|---|---|
