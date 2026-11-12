@@ -38,5 +38,16 @@ Differences:
 7. VortexMC pages after a divider: Overview, Health, Modpack, Performance (Horizon instead of the last two on a Horizon instance). No "Look" page: the look binding is inside Settings.
 8. It is drawn inside the main window, not as its own OS window.
 
+## New Instance (compared with `Create_Instance.png`, `Import.png`, `Modrinth_modpacks.png`)
+Matches: icon box with Name and Group beside it and a rule under them; source list with the selected source highlighted; page title; Custom's version table (Version, Released, Type) with the latest release selected, the Filter column (Releases, Snapshots, Betas, Alphas, Experiments, Refresh), search under the table, Mod Loader radios in Prism's order with a loader version table; Import's centred list of file types; the pack pages' search, list beside a description pane, sort and "Version selected"; OK disabled until something can be created; after creating, the main window shows the new instance selected, in its group.
+Differences:
+1. Sources: ATLauncher, FTB, FTB Legacy, FTB App Import and Technic are not there (no backend). "More" (VortexMC) is added: Fast and Horizon instances through VortexMC's own dialog, and import from another launcher.
+2. The icon button is disabled and shows a generic box; no star marks the recommended version; the Group field is a text box with suggestions, not a combo with an arrow.
+3. Import has two Browse buttons (modpack, instance zip) and no path or URL field; Technic is not listed.
+4. Pack pages: no "Filter options" button and no pack icons; the description is the short summary, not the full page; sort offers Relevance and Downloads.
+5. A modpack's Name and Group fields are not used: VortexMC's own review step names it, and it lands ungrouped. After installing, the instance window opens (VortexMC's flow), not the main window.
+6. Experiments and LiteLoader are shown disabled. Memory is VortexMC's default (4 GB); change it in the instance's Settings.
+7. There is no Help button; the dialog has a title bar with a close button (it is drawn in the main window).
+
 ## Unverified items
 See SPEC.md 7. Nothing in that list has been verified since.

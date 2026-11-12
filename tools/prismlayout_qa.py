@@ -15,12 +15,17 @@ REF = ROOT / "docs" / "layouts" / "prism" / "reference"
 # The mock backend starts with VortexMC's look, so the layout's look is applied the way the picker does it.
 LOOK = """(async () => { const { REGISTRY } = await import('./js/layouts/registry.js'); const { commit } = await import('./js/theme.js');
   const l = REGISTRY.find((e) => e.id === 'prismlayout'); commit({ nav: l.nav, density: l.density, preset_id: '', ...l.look }); })()"""
+ADD = "document.querySelector('.pl-tool[data-key=\"add\"]').click()"
 # name: (route, steps run in the page before the shot, reference file or None)
 WINDOWS = {
     "main": ("#/instances", [], "Home.png"),
     "main-context-menu": ("#/instances", ["document.querySelector('.pl-tile').dispatchEvent(new MouseEvent('contextmenu', { bubbles: true, clientX: 80, clientY: 130 }))"], "Right_click_instance.png"),
     **{f"instance-{tab}": (f"#/instance?id=seed-1&tab={tab}", [], None) for tab in
        ("console", "version", "mods", "resourcepacks", "shaderpacks", "notes", "worlds", "servers", "screenshots", "settings", "overview", "health", "modpack", "performance")},
+    "addinstance-custom": ("#/instances", [ADD], "Create_Instance.png"),
+    "addinstance-import": ("#/instances", [ADD, "document.querySelector('[data-key=\"new-import\"]').click()"], "Import.png"),
+    "addinstance-modrinth": ("#/instances", [ADD, "document.querySelector('[data-key=\"new-modrinth\"]').click()"], "Modrinth_modpacks.png"),
+    "addinstance-more": ("#/instances", [ADD, "document.querySelector('[data-key=\"new-more\"]').click()"], None),
     "main-folders": ("#/instances", ["document.querySelector('.pl-tool[data-key=\"folders\"]').click()"], "Folders_Tab.png"),
 }
 

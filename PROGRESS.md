@@ -92,6 +92,10 @@ Spec and decisions: `docs/layouts/prism/SPEC.md` (approved with D1-D6), referenc
 - **Deviation:** each page hosts the existing VortexMC card (`pages/instance/*`, `pages/packs.js`) instead of a rebuilt Prism table with a side action bar. Nothing is lost and no behaviour is duplicated, but the pages do not look like Prism's inside, and Prism-only disabled actions are not listed. Needs your decision: accept, or rebuild pages as Prism tables one by one.
 - New: Notes page (saved in `ui.prismlayout.notes`, cleared when emptied), Version component table.
 - Tests: 6 more (page order, every page at 900/1100/1400, old links, notes, launch/kill, 5 theme variants). Same test set as step 2: only the known splash failure.
+### Step 4: New Instance (done)
+- `js/layouts/prismlayout/addinstance.js`: Prism's dialog (icon, Name, Group, source list, page, OK/Cancel). Custom builds on `list_versions`, `list_loader_games`, `list_loader_versions`, `create_instance`; Import calls VortexMC's modpack and instance-zip flows; CurseForge and Modrinth use `search_content`, `list_content_versions` and `installFromSite`; "More" (VortexMC) opens VortexMC's own dialog (Fast, Horizon, memory) and the other-launcher import. The toolbar, Ctrl+N and "Create instance" in the context menus open it; a new instance joins the typed group and is selected in the main window (`#/instances?select=`).
+- Fixed while testing: OK stayed disabled after a pack's versions loaded.
+- Tests moved: `tests/test_prismlayout.py` (settings, shell, main window), `tests/test_prismlayout_windows.py` (instance window, New Instance), helpers in `tests/prismfx.py` (the 400-line rule). 4 new tests.
 
 ## Next
 1. (done) Tokens consolidation, per-page accent, Theme Lab. (done, Session 3) Shell bundling, Home, Instances, Settings.

@@ -8,10 +8,11 @@ import { icon } from '../../components/icons.js';
 import { menuButton } from '../../components/menu.js';
 import { showShortcuts } from '../../components/shortcuts.js';
 import { toast } from '../../components/toast.js';
-import { newInstanceDialog } from '../../pages/instances/lazy.js';
 import { t } from '../../i18n.js';
 
 export const MAIN = '/instances';
+// Prism's New Instance dialog, loaded when first asked for. group: the group the new instance joins.
+export const addInstance = (opts) => import('./addinstance.js').then((m) => m.addInstanceDialog(opts)).catch((e) => toast.error(e.message));
 const go = (hash) => { location.hash = hash; };
 const pathNow = () => (location.hash.replace(/^#/, '').split('?')[0].replace(/\/+$/, '') || '/');
 
@@ -76,7 +77,7 @@ export function mount({ pages, view }) {
   const main = view.parentElement;
   const slot = (id) => document.getElementById(id);   // VortexMC's top-bar tools keep working; they only move
   const toolbar = h('div', { class: 'pl-toolbar', role: 'toolbar', 'aria-label': t('prismlayout.main_toolbar') },
-    tool('plus', t('prismlayout.add_instance'), { key: 'add', tip: t('prismlayout.add_instance_tip'), onclick: () => newInstanceDialog() }),
+    tool('plus', t('prismlayout.add_instance'), { key: 'add', tip: t('prismlayout.add_instance_tip'), onclick: () => addInstance() }),
     tool('folder', t('prismlayout.folders'), { key: 'folders', tip: t('prismlayout.folders_tip'), getItems: folderItems }),
     tool('settings', t('common.settings'), { key: 'settings', tip: t('prismlayout.settings_tip'), onclick: () => go('#/settings') }),
     tool('circle-help', t('prismlayout.help'), { key: 'help', getItems: helpItems }),
@@ -117,7 +118,7 @@ export function mount({ pages, view }) {
   // Prism's shortcuts that are not VortexMC's already (SPEC.md 3). Capture phase, so Ctrl+N never reaches a page.
   window.addEventListener('keydown', (e) => {
     const mod = e.ctrlKey || e.metaKey;
-    if (mod && !e.altKey && !e.shiftKey && e.key.toLowerCase() === 'n' && !document.querySelector('dialog[open]')) { e.preventDefault(); newInstanceDialog(); }
+    if (mod && !e.altKey && !e.shiftKey && e.key.toLowerCase() === 'n' && !document.querySelector('dialog[open]')) { e.preventDefault(); addInstance(); }
     else if (mod && !e.altKey && !e.shiftKey && e.key.toLowerCase() === 'w' && pathNow() !== MAIN && !document.querySelector('dialog[open]')) { e.preventDefault(); go('#' + MAIN); }
   }, true);
 }

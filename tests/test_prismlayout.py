@@ -71,42 +71,9 @@ def test_what_the_picker_saves_is_accepted_by_the_config_store(tmp_path):
     assert {k: ui[k] for k in patch} == patch
 
 
-# --- in the browser ----------------------------------------------------------------------------------------------------
+# --- in the browser (fixtures and helpers: tests/prismfx.py) --------------------------------------------------------------
 
-playwright = pytest.importorskip("playwright.sync_api")
-
-
-@pytest.fixture(scope="module")
-def browser():
-    with playwright.sync_playwright() as p:
-        try:
-            b = p.chromium.launch()
-        except Exception as e:
-            pytest.skip(f"chromium unavailable: {e}")
-        yield b
-        b.close()
-
-
-@pytest.fixture(scope="module")
-def base():
-    server = UIServer(ui_dir())
-    url = server.start()
-    yield url
-    server.stop()
-
-
-def open_page(browser, base, route="", query="layout=prismlayout", width=1280, height=820):
-    page = browser.new_context(viewport={"width": width, "height": height}).new_page()
-    problems = []
-    page.on("console", lambda m: problems.append(m.text) if m.type == "error" else None)
-    page.on("pageerror", lambda e: problems.append(str(e)))
-    page.goto(f"{base}/?mock=1&seed=1&servers=seed&skin=0&{query}{route}")
-    page.wait_for_selector(".page", timeout=10000)
-    page.wait_for_timeout(900)
-    return page, problems
-
-
-VISIBLE = "(sel) => { const e = document.querySelector(sel); return !!e && getComputedStyle(e).display !== 'none' && e.offsetWidth > 0; }"
+from prismfx import VISIBLE, base, browser, open_page, saved  # noqa: E402,F401
 
 
 def test_the_shell_replaces_the_sidebar_and_starts_on_the_instance_list(browser, base):
@@ -179,10 +146,6 @@ BAR_KEYS = ["bar-name", "bar-launch", "bar-launch-more", "bar-kill", "bar-edit",
             "bar-copy", "bar-delete", "bar-shortcut"]
 MENU_KEYS = ["rename", "change-icon", "launch-menu", "kill", "edit", "change-group", "folder", "export-menu", "copy", "delete", "shortcut"]
 
-
-def saved(page):
-    page.wait_for_timeout(400)     # theme.js saves 200 ms after the last change
-    return page.evaluate("import('./js/api.js').then((m) => m.api.get_config()).then((c) => c.ui.prismlayout)")
 
 
 def test_main_window_shows_tiles_in_a_group_and_the_instance_toolbar_in_prisms_order(browser, base):
@@ -282,85 +245,3 @@ def test_main_window_holds_at_three_sizes_in_every_theme(browser, base):
             assert fits, (query, width)
             page.context.close()
             assert problems == [], (query, width)
-
-
-# --- instance window (SPEC.md 1.2) -------------------------------------------------------------------------------------
-
-PRISM_TABS = ["console", "version", "mods", "resourcepacks", "shaderpacks", "notes", "worlds", "servers", "screenshots", "settings"]
-VORTEX_TABS = ["overview", "health", "modpack", "performance"]
-PANE_FITS = "(() => { const p = document.getElementById('pl-pane'); return p.scrollWidth <= p.clientWidth + 1 && document.documentElement.scrollWidth <= innerWidth; })()"
-
-
-def test_instance_window_lists_prisms_pages_first_then_vortex_pages(browser, base):
-    page, problems = open_page(browser, base, "#/instance?id=seed-1")
-    assert page.locator(".pl-host-title").inner_text() == "Edit Instance (Fabric Daily)"
-    assert page.locator(".pl-side-item").evaluate_all("(els) => els.map((e) => e.dataset.key.replace('instance-', ''))") == PRISM_TABS + VORTEX_TABS
-    assert page.locator(".pl-side-item[data-vortex]").evaluate_all("(els) => els.map((e) => e.dataset.key.replace('instance-', ''))") == VORTEX_TABS
-    assert page.locator('.pl-side-item[aria-selected="true"]').get_attribute("data-key") == "instance-console"      # Prism opens on the log
-    assert page.locator(".pl-window-buttons .pl-button").evaluate_all("(els) => els.map((e) => e.dataset.key)") == ["win-launch", "win-kill", "win-close"]
-    page.locator('[data-key="win-close"]').click()
-    page.wait_for_timeout(500)
-    assert page.evaluate("location.hash") == "#/instances"
-    page.context.close()
-    assert problems == []
-
-
-@pytest.mark.parametrize("width", [900, 1100, 1400])
-def test_every_instance_page_opens_and_fits(browser, base, width):
-    page, problems = open_page(browser, base, "#/instance?id=seed-1", width=width)
-    for tab in PRISM_TABS + VORTEX_TABS:
-        page.locator(f'[data-key="instance-{tab}"]').click()
-        page.wait_for_timeout(450)
-        assert page.locator(f'#pl-pane [data-pane="{tab}"]').is_visible(), tab
-        assert page.locator("#pl-pane > :not([hidden])").count() == 1, tab
-        assert page.evaluate(PANE_FITS), (tab, width)
-        assert page.evaluate("location.hash").endswith(f"&tab={tab}")
-    assert page.locator("#packs-panel").count() <= 1          # the Packs page is in the document once at most
-    page.context.close()
-    assert problems == []
-
-
-def test_links_from_other_pages_open_the_matching_instance_page(browser, base):
-    for query, want in (("&tab=console", "console"), ("&focus=issues", "health"), ("&tab=content", "mods"), ("&tab=settings", "settings"), ("&tab=nope", "console")):
-        page, problems = open_page(browser, base, f"#/instance?id=seed-1{query}")
-        assert page.locator('.pl-side-item[aria-selected="true"]').get_attribute("data-key") == f"instance-{want}", query
-        page.context.close()
-        assert problems == []
-
-
-def test_notes_are_saved_per_instance_and_the_vortex_cards_keep_their_controls(browser, base):
-    page, problems = open_page(browser, base, "#/instance?id=seed-1&tab=notes")
-    page.locator('[data-key="notes"]').fill("bring torches")
-    page.locator('[data-key="instance-version"]').click()
-    assert saved(page)["notes"] == {"seed-1": "bring torches"}
-    assert page.locator('[data-key="loader-change"]').is_visible() and page.locator(".pl-table tbody tr").count() == 2
-    page.locator('[data-key="instance-notes"]').click()
-    assert page.locator('[data-key="notes"]').input_value() == "bring torches"
-    page.locator('[data-key="notes"]').fill("")
-    page.locator('[data-key="instance-settings"]').click()
-    assert saved(page)["notes"] == {}
-    page.context.close()
-    assert problems == []
-
-
-def test_instance_window_launches_and_ctrl_k_kills(browser, base):
-    page, problems = open_page(browser, base)
-    plain = page.evaluate("import('./js/api.js').then((m) => m.api.list_instances()).then((r) => r.instances.find((i) => i.name === 'Plain Survival').id)")
-    page.evaluate("(id) => { location.hash = '#/instance?id=' + id; }", plain)      # an instance with nothing to warn about
-    page.wait_for_selector('[data-key="win-launch"]')
-    assert page.locator('[data-key="win-kill"]').is_disabled()
-    page.locator('[data-key="win-launch"]').click()
-    page.wait_for_function("!document.querySelector('[data-key=\"win-kill\"]').disabled", timeout=15000)
-    assert page.locator('[data-key="win-launch"]').is_disabled()
-    page.keyboard.press("Control+k")
-    page.wait_for_function("document.querySelector('[data-key=\"win-kill\"]').disabled", timeout=15000)
-    page.context.close()
-    assert problems == []
-
-
-def test_instance_window_in_other_themes(browser, base):
-    for query in ("theme=light", "theme=high-contrast", "theme=glass-dark", "lite=1", "motion=reduced"):
-        page, problems = open_page(browser, base, "#/instance?id=seed-1&tab=mods", query=f"layout=prismlayout&{query}", width=900)
-        assert page.evaluate(PANE_FITS), query
-        page.context.close()
-        assert problems == [], query

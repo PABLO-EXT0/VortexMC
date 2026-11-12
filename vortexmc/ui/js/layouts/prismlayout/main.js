@@ -16,9 +16,8 @@ import { banner } from '../../components/ui.js';
 import { toast } from '../../components/toast.js';
 import { instanceHash } from '../../pages/instances/card.js';
 import { sortInstances } from '../../pages/instances/query.js';
-import { newInstanceDialog } from '../../pages/instances/lazy.js';
 import { t } from '../../i18n.js';
-import { setStatus } from './index.js';
+import { addInstance, setStatus } from './index.js';
 import { changeGroupDialog, groupOf, groupsOf, prismState, saveState } from './state.js';
 
 const TYPE_RESET_MS = 800;
@@ -34,7 +33,7 @@ function playtime(seconds) {
   return min ? t('prismlayout.playtime_min_s', { minutes: min, seconds: s % 60 }) : t('prismlayout.playtime_s', { seconds: s });
 }
 
-export default async function mount(host) {
+export default async function mount(host, { query = {} } = {}) {
   let { instances, broken } = await api.list_instances();
   loadSummaries(instances);
   let selected = null;        // instance id
@@ -111,8 +110,7 @@ export default async function mount(host) {
     { label: t('common.delete'), icon: 'trash-2', key: 'delete', hint: t('prismlayout.key_backspace'), onSelect: () => remove(i) },
     { label: t('prismlayout.create_shortcut'), icon: 'external-link', key: 'shortcut', disabled: true },
   ];
-  const create = (group) => newInstanceDialog().then(() => { if (group) pendingGroup = group; });
-  let pendingGroup = null;   // "Create instance" on a group: the next instance that appears joins it
+  const create = (group) => addInstance({ group: group ?? '' });
   const groupItems = (name) => [
     { group: name ?? t('prismlayout.vortex_group') },
     { label: t('prismlayout.create_instance'), icon: 'plus', key: 'create', onSelect: () => create(name) },
@@ -210,7 +208,6 @@ export default async function mount(host) {
     const before = new Set(instances.map((i) => i.id));
     ({ instances, broken } = await api.list_instances());
     const fresh = instances.find((i) => !before.has(i.id));
-    if (fresh && pendingGroup) { const g = pendingGroup; pendingGroup = null; moveTo(fresh.id, g); }
     if (fresh) selected = fresh.id;
     draw();
   }
@@ -297,6 +294,6 @@ export default async function mount(host) {
     store.select((s) => Object.values(s.tasks).filter((x) => x.state === 'running').length, () => reload().catch(() => {})),
   ];
   draw();
-  if (instances.length) select(sortInstances(instances, 'recent')[0].id);
+  if (instances.length) select(byId(query.select)?.id ?? sortInstances(instances, 'recent')[0].id);   // ?select= comes from New Instance
   return () => { stops.forEach((stop) => stop()); window.removeEventListener('keydown', onKey, true); setStatus({ left: '', right: '' }); };
 }
