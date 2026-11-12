@@ -25,3 +25,19 @@ dist/
 .DS_Store
 Thumbs.db
 packaging/windows/MicrosoftEdgeWebview2Setup.exe
+
+# Claude Code / tooling
+.claude/worktrees/
+graphify-out/cache/
+
+# UI QA output and caches
+screenshots/
+ui_qa_out/
+.pytest_cache/
+.ruff_cache/
+.mypy_cache/
+.coverage
+htmlcov/
+
+# Bundler (if esbuild gets added)
+node_modules/
