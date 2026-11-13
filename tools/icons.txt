@@ -66,3 +66,14 @@ layout-grid
 list
 activity
 scroll-text
+shirt
+star
+ellipsis-vertical
+arrow-up-down
+sun
+heart
+flame
+monitor
+arrow-right
+image-plus
+crosshair

@@ -11,7 +11,7 @@ import { t } from '../i18n.js';
 
 const pick = (id) => api.set_active_account(id).then((accounts) => store.set({ accounts })).catch((e) => toast.error(e.message));
 
-function items() {
+export function accountItems() {
   const data = store.get().accounts;
   return [...data.accounts.map((a) => ({ label: a.name, meta: accountTypeName(a), radio: true,
     checked: a.id === data.active, lead: playerHead(a, 22), onSelect: () => pick(a.id) })),
@@ -27,7 +27,7 @@ export function initAccountMenu(host) {
     button.replaceChildren(active ? playerHead(active, 22) : icon('user', 16), h('span', { class: 'sr-only' }, t('accountmenu.account')),
       h('span', { class: 'account-text' }, h('span', { class: 'account-name' }, active?.name ?? t('accountmenu.no_account'))));
   }
-  menuButton(button, items, { label: t('accountmenu.account'), align: 'end', className: 'account-menu', search: false });
+  menuButton(button, accountItems, { label: t('accountmenu.account'), align: 'end', className: 'account-menu', search: false });
   store.select((s) => s.accounts, draw);
   draw();
   host.append(button);

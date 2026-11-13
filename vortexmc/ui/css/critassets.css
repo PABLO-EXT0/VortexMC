@@ -1,0 +1,7 @@
+/* The Crit layout's two pictures: the pattern under every page and the artwork under Home (assets/critlayout/, ASSETS.md in
+   docs/layouts/Crit/). The urls are written here, one level above css/layouts/, because a url resolves against the sheet it is
+   used in: ../assets/ is then right both for the unbundled sheets and for dist/app.css (tools/build_ui.py leaves it as written).
+   Everything else about the page background is in css/layouts/critlayout.css. Linked after the layout sheets. */
+html[data-layout="critlayout"] .main::before { -webkit-mask: url("../assets/critlayout/pattern.svg") 0 0 / 260px 260px repeat; mask: url("../assets/critlayout/pattern.svg") 0 0 / 260px 260px repeat; }
+html[data-layout="critlayout"] .main:has(.cr-home)::before { background: url("../assets/critlayout/home-bg.webp") center 30% / cover no-repeat; -webkit-mask: none; mask: none; }
+html[data-layout="critlayout"][data-lite="on"] .main:has(.cr-home)::before { background: none; }

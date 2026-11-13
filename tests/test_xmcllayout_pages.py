@@ -1,5 +1,6 @@
 """XMCL layout's pages (js/layouts/xmcllayout/): the instance page is VortexMC's, dressed as XMCL's, with every tab kept."""
 from prismfx import VISIBLE, base, browser, open_page as _open  # noqa: F401
+from vortexmc.core.config import LAYOUTS
 
 FITS = "document.documentElement.scrollWidth <= innerWidth && (() => { const v = document.getElementById('view'); return v.scrollWidth <= v.clientWidth; })()"
 TAB = "document.querySelector('.inst-tabs .tab[aria-selected=\"true\"]').dataset.key"
@@ -126,7 +127,7 @@ def test_settings_is_xmcls_menu_card_and_no_control_is_lost(browser, base):
     assert wanted <= seen, sorted(wanted - seen)
     page.locator('.set-nav-item[data-section="layout"]').click()
     assert page.locator('input[name="layout"]:checked').get_attribute("value") == "xmcllayout"      # the way back to VortexMC's layout
-    assert page.locator('input[name="layout"]').count() == 3
+    assert page.locator('input[name="layout"]').count() == len(LAYOUTS)      # every layout in the registry, whatever is added later
     page.context.close()
     assert problems == []
 

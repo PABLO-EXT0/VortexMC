@@ -3201,5 +3201,13 @@
  "xmcllayout.screenshot_manager": "Screenshot Manager",
  "xmcllayout.no_screenshots": "You don't have any screenshots",
  "common.previous": "Previous",
- "common.next": "Next"
+ "common.next": "Next",
+ "layouts.critlayout_hint": "Crit Launcher's default look: an icon rail, a wide header and pattern pages. VortexMC's own features sit in tabs and menus.",
+ "critlayout.forward": "Forward",
+ "critlayout.addons": "Addons",
+ "critlayout.servers": "Servers",
+ "critlayout.instance": "Instance",
+ "critlayout.changelog": "Changelog",
+ "critlayout.more": "More",
+ "critlayout.more_from_vortex": "More from VortexMC"
 }

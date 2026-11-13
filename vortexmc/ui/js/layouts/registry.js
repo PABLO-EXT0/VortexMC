@@ -16,6 +16,7 @@
 // Adding a layout: see LAYOUT_GUIDE.md. tests/test_layouts.py checks the entry against core/config.py and preboot.js.
 import { prismlayout } from './prismlayout/entry.js';
 import { xmcllayout } from './xmcllayout/entry.js';
+import { critlayout } from './critlayout/entry.js';
 
 export const PIECES = ['banner', 'hero', 'launch', 'changelog', 'stats', 'servers', 'account', 'status', 'instances', 'horizon', 'community', 'broken'];
 
@@ -35,6 +36,7 @@ export const REGISTRY = [
     home: VORTEX_HOME },
   { ...prismlayout, home: VORTEX_HOME },   // its windows are its shell; Home is VortexMC's, opened from its VortexMC menu
   xmcllayout,
+  critlayout,
 ];
 
 // A mistake in an entry fails here (and in tests/test_layouts.py) instead of drawing a broken Home.

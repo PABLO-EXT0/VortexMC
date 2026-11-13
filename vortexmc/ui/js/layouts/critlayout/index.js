@@ -1,0 +1,14 @@
+// Crit layout's shell: Crit's 80 px rail and 62 px header around the router's outlet, in place of VortexMC's sidebar and top
+// bar (css/layouts/critlayout.css hides those; their tools are moved into the header, not rebuilt). Falls back to VortexMC's
+// own shell if this throws (app.js).
+import { mountHeader } from './header.js';
+import { mountRail } from './rail.js';
+
+export function mount({ pages, view, router }) {
+  const main = view.parentElement;
+  mountHeader(main);
+  mountRail({ app: main.parentElement, main, router });
+  // Crit's Home in place of VortexMC's arrangement (the pieces are VortexMC's own).
+  const home = pages.findIndex((r) => r.path === '/');
+  pages[home] = { ...pages[home], load: () => import('./home.js') };
+}

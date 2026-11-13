@@ -55,7 +55,7 @@ def build() -> None:
         entry = Path(tmp) / "all.css"
         entry.write_text("".join(f'@import "{(UI / href).as_posix()}";\n' for href in css_order()), encoding="utf-8")
         # Font, grain and mask urls stay as written: dist/ and css/ are siblings, so ../assets/ still resolves.
-        esbuild(str(entry), "--bundle", "--minify", f"--outfile={DIST / 'app.css'}", "--external:*.woff2", "--external:*.png", "--external:*.svg", "--legal-comments=none")
+        esbuild(str(entry), "--bundle", "--minify", f"--outfile={DIST / 'app.css'}", "--external:*.woff2", "--external:*.png", "--external:*.svg", "--external:*.webp", "--legal-comments=none")
     esbuild(str(UI / "js" / "app.js"), "--bundle", "--minify", "--splitting", "--format=esm", "--target=es2022", f"--outdir={DIST}",
             "--entry-names=app", "--chunk-names=chunks/[name]-[hash]", "--out-extension:.js=.mjs", "--external:node:*", "--legal-comments=none")
     page = (UI / "index.dev.html").read_text(encoding="utf-8")

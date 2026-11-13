@@ -99,7 +99,7 @@ async function main() {
   const onboarding = api.get_onboarding(); // asked in parallel so the wizard never waits on warm-up work
   startRoute(ROUTES);   // "Start on: last page" sets the hash before the first render
   // A layout that brings its own windows (registry entry: shell). If it fails to load, VortexMC's own shell is still there.
-  await layoutEntry(layoutOf(store.get().config.ui)).shell?.().then((m) => m.mount({ pages, view }))
+  await layoutEntry(layoutOf(store.get().config.ui)).shell?.().then((m) => m.mount({ pages, view, router }))
     .catch((e) => { document.documentElement.dataset.layout = 'vortex'; report(e.message, e.stack); });
   await steps.track('home', router.start());
   initSession(view, ROUTES);
