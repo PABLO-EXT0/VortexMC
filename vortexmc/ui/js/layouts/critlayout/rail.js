@@ -1,6 +1,7 @@
 // Crit's rail: 80 px wide, icons only. The brand mark, five pages, the instances (the current one ringed), then Accounts
 // and Settings at the bottom. VortexMC's own sidebar is hidden by css/layouts/critlayout.css.
 import { api, on } from '../../api.js';
+import { store } from '../../store.js';
 import { t } from '../../i18n.js';
 import { h, icon, brandMark, pathNow, instanceFace } from './kit.js';
 import { currentOf, setPick } from './current.js';
@@ -31,6 +32,11 @@ export function mountRail({ app, main, router }) {
     item({ key: 'accounts', label: t('routes.accounts'), ic: 'user', href: '#/accounts', match: (p) => p === '/accounts' }),
     item({ key: 'settings', label: t('common.settings'), ic: 'settings', href: '#/settings', match: (p) => ['/settings', '/security', '/trash', '/design', '/themelab'].includes(p) }),
   ];
+  // Skins opens for the active profile, offline or not: a profile id in the link, none when there is no profile yet.
+  const skinsLink = fixed.find((x) => x.el.dataset.key === 'skins').el;
+  const aim = () => { const id = store.get().accounts.active; skinsLink.href = id ? `#/skin?id=${encodeURIComponent(id)}` : '#/skin'; };
+  store.select((s) => s.accounts, aim);
+  aim();
   const instances = h('div', { class: 'cr-rail-instances', role: 'group', 'aria-label': t('common.instances') });
   const brand = h('a', { class: 'cr-brand', href: '#/', 'aria-label': t('routes.home') }, h('span', { class: 'cr-brand-mark' }, brandMark()));
   const rail = h('nav', { class: 'cr-rail', 'aria-label': t('shell.main_nav') },

@@ -3300,5 +3300,7 @@
  "instance_icon.use_my_picture": "Use my picture",
  "instance_icon.default": "Use the default",
  "instance_icon.not_a_picture": "That file is not a picture VortexMC can use.",
- "instance_icon.change_icon": "Change icon"
+ "instance_icon.change_icon": "Change icon",
+ "skin.no_profile_title": "No profile yet",
+ "skin.no_profile_body": "Skins belong to a profile. Add an offline profile (no sign-in needed) and its skin shows in every instance."
 }

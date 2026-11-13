@@ -153,3 +153,6 @@ html[data-layout="critlayout"] .cr-more > .tabs { border-top: 1px solid var(--cr
   html[data-layout="critlayout"] .cr-figure .scene-stage { min-height: 280px; }
   html[data-layout="critlayout"] .cr-card { justify-self: stretch; max-width: none; }
 }
+
+/* The Home card's tab strip wraps instead of scrolling, so no tab is cut off. */
+html[data-layout="critlayout"] .cr-more > .tabs { flex-wrap: wrap; overflow: visible; row-gap: 0; }

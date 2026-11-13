@@ -1,6 +1,7 @@
 // One profile's skin (and capes for Microsoft accounts). A picked or dropped file previews here and is applied with one
 // button. Offline profiles keep their skin in VortexMC (Home, Accounts); Minecraft shows skins only for Microsoft accounts.
 import { api } from '../api.js';
+import { store } from '../store.js';
 import { h } from '../components/dom.js';
 import { noticeCard, emptyState } from '../components/states.js';
 import { confirmDialog } from '../components/dialog.js';
@@ -35,11 +36,12 @@ function capeThumb(base64) {
 }
 
 export default async function mount(host, { query }) {
-  const id = query.id ?? '';
+  const id = query.id || store.get().accounts.active || '';   // no id in the link (a layout's Skins entry): the active profile
   let profile;
   try {
     profile = await api.get_skin_profile(id);
   } catch (e) {
+    if (!id) { host.append(emptyState({ iconName: 'user', title: t('skin.no_profile_title'), body: t('skin.no_profile_body'), action: button({ label: t('skin.all_accounts'), variant: 'primary', href: '#/accounts' }) })); return; }
     host.append(emptyState({ iconName: 'user', tone: 'danger', title: t('skin.skin_unavailable'), body: e.message, action: button({ label: t('skin.all_accounts'), variant: 'primary', href: '#/accounts' }) }));
     return;
   }

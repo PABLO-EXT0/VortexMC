@@ -167,3 +167,16 @@ def test_the_shell_and_home_hold_together_in_other_themes_and_widths(browser, ba
     assert page.evaluate(FITS), (width, variant)
     page.context.close()
     assert problems == []
+
+
+def test_skins_opens_for_the_active_profile_and_home_tabs_are_all_visible(browser, base):
+    page, problems = open_page(browser, base)
+    assert "#/skin?id=" in page.locator('.cr-rail-item[data-key="skins"]').get_attribute("href")
+    page.locator('.cr-rail-item[data-key="skins"]').click()
+    page.wait_for_timeout(900)
+    assert page.locator(".empty-state, .state").filter(has_text="Skin unavailable").count() == 0 and page.locator(".cr-rail-item[aria-current=page]").get_attribute("data-key") == "skins"
+    page.locator('.cr-rail-item[data-key="home"]').click()
+    page.wait_for_selector(".cr-more .tab", timeout=5000)
+    assert page.evaluate("[...document.querySelectorAll('.cr-more .tab')].every((t) => t.getBoundingClientRect().right <= document.querySelector('.cr-more').getBoundingClientRect().right + 1)")
+    page.context.close()
+    assert problems == []
