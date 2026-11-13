@@ -105,22 +105,13 @@ def test_the_rail_rings_the_current_instance_and_picking_one_changes_it(browser,
     assert problems == []
 
 
-def test_home_is_crits_arrangement_and_no_vortex_piece_is_lost(browser, base):
+def test_home_is_crits_arrangement_with_the_changelog_alone(browser, base):
     page, problems = open_page(browser, base)
     assert page.evaluate(VISIBLE, ".cr-card .home-log") and page.evaluate(VISIBLE, ".cr-launchbar .launch")
     assert page.locator(".cr-launchbar .launch .btn-play").inner_text().strip().lower() == "launch"
     box = page.evaluate("(() => { const r = document.querySelector('.cr-launchbar .launch').getBoundingClientRect(); return [Math.round(r.width), Math.round(r.height)]; })()")
     assert box == [390, 72]
-    tabs = page.locator(".cr-more .tab")
-    assert tabs.count() >= 6      # changelog, instance, right now, instances, servers, stats, Horizon (community only with a link set)
-    assert tabs.nth(0).inner_text() == "Changelog"
-    for i in range(tabs.count()):       # each tab shows exactly its own piece
-        tabs.nth(i).click()
-        page.wait_for_timeout(150)
-        assert page.evaluate("[...document.querySelectorAll('.cr-more > :not(.tabs)')].map((e) => !e.hidden)").count(True) == 1
-        assert page.evaluate("(i) => !document.querySelectorAll('.cr-more > :not(.tabs)')[i].hidden", i)
-    page.locator(".cr-more .tab").nth(1).click()
-    assert page.evaluate(VISIBLE, ".cr-instance-tab .scene-head") and page.locator(".cr-instance-tab .quick-row").count() == 1      # the quick row and health badge live here
+    assert page.locator(".cr-more .tab").count() == 0 and page.evaluate("document.querySelector('.cr-more').children.length") == 1      # the card is the Changelog alone
     assert page.evaluate(FITS)
     page.context.close()
     assert problems == []
@@ -170,15 +161,12 @@ def test_the_shell_and_home_hold_together_in_other_themes_and_widths(browser, ba
     assert problems == []
 
 
-def test_skins_opens_for_the_active_profile_and_home_tabs_are_all_visible(browser, base):
+def test_skins_opens_for_the_active_profile_(browser, base):
     page, problems = open_page(browser, base)
     assert "#/skin?id=" in page.locator('.cr-rail-item[data-key="skins"]').get_attribute("href")
     page.locator('.cr-rail-item[data-key="skins"]').click()
     page.wait_for_timeout(900)
     assert page.locator(".empty-state, .state").filter(has_text="Skin unavailable").count() == 0 and page.locator(".cr-rail-item[aria-current=page]").get_attribute("data-key") == "skins"
-    page.locator('.cr-rail-item[data-key="home"]').click()
-    page.wait_for_selector(".cr-more .tab", timeout=5000)
-    assert page.evaluate("[...document.querySelectorAll('.cr-more .tab')].every((t) => t.getBoundingClientRect().right <= document.querySelector('.cr-more').getBoundingClientRect().right + 1)")
     page.context.close()
     assert problems == []
 

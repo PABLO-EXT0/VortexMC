@@ -1,9 +1,8 @@
 // Crit layout's Home. VortexMC's Home builds the pieces and entry.js arranges them; this adds what an arrangement cannot say:
 // the Launch control leaves the player's column for the fixed bar at the bottom, the instance's name and version sit under
-// LAUNCH, and the pieces Crit has no slot for become tabs on the Changelog card, so none is lost.
+// LAUNCH, and the card shows the Changelog alone.
 import vortexHome from '../../pages/home.js';
 import { api } from '../../api.js';
-import { tabs } from '../../components/controls.js';
 import { t } from '../../i18n.js';
 import { h, icon, instanceFace } from './kit.js';
 import { currentOf, setPick } from './current.js';
@@ -66,16 +65,10 @@ export default async function mount(host) {
   const more = q('.cr-more');
   const log = q('.home-log');
   if (more && log) {
-    more.prepend(log);   // the Changelog is the first tab and the card Crit shows
-    // Crit's header: a list icon and "Changelog". The card redraws its text when the release notes arrive, so it is set again then.
+    more.replaceChildren(log);   // the card is the Changelog alone (the player's choice); the other Home pieces are not drawn
     const retitle = () => { const t3 = log.querySelector('.home-log-top h3'); if (t3 && !t3.dataset.cr) { t3.dataset.cr = '1'; t3.replaceChildren(icon('list', 16), t('critlayout.changelog')); } };
     new MutationObserver(retitle).observe(log, { childList: true });
     retitle();
-    if (instTab.childElementCount) more.insertBefore(instTab, log.nextSibling);
-    const items = [...more.children].map((el, i) => ({ el, id: String(i), label: i === 0 ? t('critlayout.changelog') : el.getAttribute('aria-label') ?? t('critlayout.more') }));
-    const show = (id) => items.forEach((it) => { it.el.hidden = it.id !== id; });
-    show('0');
-    if (items.length > 1) more.append(tabs({ name: 'cr-more', label: t('critlayout.more_from_vortex'), items: items.map((it) => [it.id, it.label]), value: '0', onChange: show }));
   }
   return cleanup;
 }
