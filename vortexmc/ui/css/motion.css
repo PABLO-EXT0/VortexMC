@@ -66,6 +66,13 @@ html[data-nav="top"] .view[data-axis="prev"] { --ax: calc(var(--enter-dist-lg) *
 .page-enter.is-forward { animation: slide-fwd var(--dur-3) var(--ease-out); }
 .page-enter.is-back { animation: slide-back var(--dur-3) var(--ease-out); }
 .page-enter.is-forward > *, .page-enter.is-back > * { animation: none; }
+/* Frosted panels inside a page that fades lose their blur until the fade ends (opacity makes the page a backdrop root, so the blur sees only the page),
+   and the whole page is blended again each frame. With glass the page only moves; its pieces fade one by one, each over the real backdrop. */
+@keyframes slide-fwd-move { from { transform: translateX(var(--space-4)); } to { transform: none; } }
+@keyframes slide-back-move { from { transform: translateX(calc(var(--space-4) * -1)); } to { transform: none; } }
+html[data-glass="on"] .page-enter.is-forward { animation: slide-fwd-move var(--dur-3) var(--ease-out); }
+html[data-glass="on"] .page-enter.is-back { animation: slide-back-move var(--dur-3) var(--ease-out); }
+html[data-glass="on"] .page-enter.is-forward > *, html[data-glass="on"] .page-enter.is-back > * { animation: fade-in var(--dur-2) var(--ease-out) backwards; }
 .page-sk { animation: fade-in var(--dur-2) var(--ease-out); }
 
 /* Lists (flip.js): new items rise in, removed items fade out before their neighbours slide up. */

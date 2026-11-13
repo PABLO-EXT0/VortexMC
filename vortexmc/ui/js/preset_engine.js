@@ -97,7 +97,8 @@ export function syncBinding({ settle = false } = {}) {
   if (key === showing) return;
   showing = key;
   clearTimeout(swapTimer);
-  const swap = () => crossfade(() => setLayer('instance', bound ? presetValues(bound) : null));
+  window.__vxTheme.warm(bound ? presetValues(bound).bg_image : currentUi().bg_image);      // decoded and blurred while the page enters, so the swap is one step
+  const swap = () => crossfade(() => setLayer('instance', bound ? presetValues(bound) : null), { page: false });
   if (settle) swapTimer = setTimeout(() => requestAnimationFrame(swap), SETTLE_MS); else swap();
   store.set({ boundPreset: bound ? { instance: id, name: bound.name } : null });
 }

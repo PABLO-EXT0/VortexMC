@@ -33,10 +33,12 @@ let running = null;
 
 // Paint a change of look as one crossfade (budget 220 ms, --dur-3). View Transitions where they exist; elsewhere a
 // veil in the old background color fades away. Sizes do not change here, so nothing jumps. A newer switch skips ahead.
-export function crossfade(change) {
+// { page: false }: only the backdrop picture fades (the ghost in preboot.js, opacity on one layer); the colours change at once. A page-wide fade makes
+// the engine snapshot and blend the whole window twice, with every frosted panel in it: too heavy for a change that comes with every page turn.
+export function crossfade(change, { page = true } = {}) {
   const root = document.documentElement;
   const still = root.dataset.motion === 'reduced' || (typeof matchMedia === 'function' && matchMedia('(prefers-reduced-motion: reduce)').matches);
-  if (still) { change(); return; }
+  if (still || !page) { change(); return; }
   if (document.startViewTransition) {
     running?.skipTransition();
     root.dataset.fading = 'on';      // the page-wide fade covers the backdrop swap; preboot.js adds its own picture fade only when none runs

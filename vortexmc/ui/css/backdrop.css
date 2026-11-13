@@ -26,7 +26,9 @@ html[data-bg="on"] body::before {
   background: var(--bg-image) center / cover no-repeat, var(--bg);
   filter: blur(var(--bg-blur));
 }
+html[data-bg="on"][data-bg-baked="on"] body::before { filter: none; }      /* preboot.js baked the blur into the picture */
 body::after { background: var(--bg); opacity: var(--scrim-floor); }
 html[data-bg="on"] body::after { opacity: max(var(--bg-dim), var(--scrim-floor)); }
 /* A picture being replaced: its copy sits where the backdrop does (under the scrim) and fades out over the new one. */
+.bg-ghost[data-baked="on"] { filter: none; }
 .bg-ghost { position: fixed; z-index: 0; pointer-events: none; inset: calc(var(--bg-blur) * -2); background: center / cover no-repeat; filter: blur(var(--bg-blur)); animation: fade-out var(--dur-4) var(--ease-standard) both; }

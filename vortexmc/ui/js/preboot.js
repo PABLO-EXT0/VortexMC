@@ -36,6 +36,61 @@
       return [px[Math.floor(px.length * 0.98)][1], px[Math.floor(px.length * 0.02)][1]];
     } catch (e) { return []; }
   }
+  // The blurred backdrop is baked once into a small picture instead of being blurred by the compositor: a CSS blur on a window-sized layer
+  // is redone on every repaint and every swap (and again under every frosted panel); a quarter-size bitmap blurred once costs nothing after.
+  // Engines whose canvas has no filter keep the CSS blur (data-bg-baked stays off).
+  var BAKE_K = 4, bakeOk = (function () { try { return 'filter' in document.createElement('canvas').getContext('2d'); } catch (e) { return false; } })();
+  function blurNow() { return parseFloat(getComputedStyle(root).getPropertyValue('--bg-blur')) || 0; }
+  function bake(entry) {
+    var blur = blurNow(), key = blur + 'x' + window.innerWidth + 'x' + window.innerHeight;
+    if (!bakeOk || blur <= 0) return Promise.resolve(null);
+    if (entry.baked && entry.baked.key === key) return Promise.resolve(entry.baked);
+    var w = Math.ceil((window.innerWidth + 4 * blur) / BAKE_K), h = Math.ceil((window.innerHeight + 4 * blur) / BAKE_K);   // the layer is inset by -2 blur on every side
+    var c = document.createElement('canvas'); c.width = w; c.height = h;
+    var img = entry.img, r = Math.max(w / img.naturalWidth, h / img.naturalHeight), dw = Math.ceil(img.naturalWidth * r), dh = Math.ceil(img.naturalHeight * r);
+    // The big picture is scaled down off the main thread (createImageBitmap); only the small copy is blurred and encoded here.
+    var small = window.createImageBitmap ? createImageBitmap(img, { resizeWidth: dw, resizeHeight: dh, resizeQuality: 'medium' }).catch(function () { return img; }) : Promise.resolve(img);
+    return small.then(function (src) {
+      var g = c.getContext('2d');
+      g.filter = 'blur(' + (blur / BAKE_K) + 'px)';
+      g.drawImage(src, (w - dw) / 2, (h - dh) / 2, dw, dh);
+      if (src.close) src.close();
+      return finish(c, entry, key);
+    });
+  }
+  function finish(c, entry, key) {
+    return new Promise(function (resolve) {
+      c.toBlob(function (blob) {
+        if (!blob) { resolve(null); return; }
+        var url = URL.createObjectURL(blob), look = new Image();
+        var done = function () { if (entry.baked) { var old = entry.baked.url; setTimeout(function () { URL.revokeObjectURL(old); }, 2000); } entry.baked = { key: key, url: url }; resolve(entry.baked); };
+        look.onload = function () { (look.decode ? look.decode() : Promise.resolve()).catch(function () {}).then(done); };
+        look.onerror = function () { resolve(null); };
+        look.src = url;
+      }, 'image/jpeg', 0.9);
+    });
+  }
+  function remember(name, img, url) {
+    var entry = bgCache[name] || { img: img, url: url, picture: measure(img) };
+    if (!bgCache[name]) {
+      bgOrder.push(name);
+      bgCache[name] = entry;
+      if (bgOrder.length > BG_KEEP) { var gone = bgCache[bgOrder[0]]; delete bgCache[bgOrder.shift()]; if (gone && gone.baked) setTimeout(function () { URL.revokeObjectURL(gone.baked.url); }, 1000); }
+    }
+    return entry;
+  }
+  // Load, decode, measure and bake a picture that is about to be shown (an instance page is opening), without showing it: when the swap
+  // comes it is one step. Nothing happens for a picture already ready.
+  var warming = {};
+  function warm(name) {
+    if (!name || warming[name]) return;
+    if (bgCache[name]) { if (bgCache[name] && bakeOk) bake(bgCache[name]); return; }
+    warming[name] = true;
+    var img = new Image(), url = mediaUrl(name), end = function () { delete warming[name]; };
+    img.onload = function () { (img.decode ? img.decode() : Promise.resolve()).catch(function () {}).then(function () { bake(remember(name, img, url)).then(end, end); }); };
+    img.onerror = end;
+    img.src = url;
+  }
   // The layer only turns on once the image has loaded, so a missing file leaves the plain theme. Until then the
   // glass and scrim floors assume the worst picture; after, they fit this one.
   function setBackground(name) {
@@ -50,7 +105,11 @@
       return;
     }
     var hit = bgCache[name];      // a picture seen before is already decoded and measured: the swap is one step, inside a crossfade
-    if (hit) { show(name, hit); return; }
+    if (hit) {
+      if (!bakeOk || !blurNow() || (hit.baked && hit.baked.key === blurNow() + 'x' + window.innerWidth + 'x' + window.innerHeight)) show(name, hit);
+      else bake(hit).then(function () { if (bgWanted === name) show(name, hit); });
+      return;
+    }
     picture = [];
     if (lastUi) paint(lastUi);
     var url = mediaUrl(name);
@@ -59,11 +118,8 @@
       // decode off the main thread first, so the first paint of a big picture does not stall the page
       (img.decode ? img.decode() : Promise.resolve()).catch(function () {}).then(function () {
         if (bgWanted !== name) return;
-        var entry = { img: img, url: url, picture: measure(img) };
-        bgOrder.push(name);
-        bgCache[name] = entry;
-        if (bgOrder.length > BG_KEEP) delete bgCache[bgOrder.shift()];
-        show(name, entry);
+        var entry = remember(name, img, url);
+        bake(entry).then(function () { if (bgWanted === name) show(name, entry); });
       });
     };
     img.onerror = function () {
@@ -84,15 +140,33 @@
     g.className = 'bg-ghost';
     g.setAttribute('aria-hidden', 'true');
     g.style.backgroundImage = old;
+    g.dataset.baked = root.dataset.bgBaked || 'off';
     g.addEventListener('animationend', function () { g.remove(); });
     document.body.append(g);
   }
   function show(name, entry) {
-    ghost('url("' + entry.url + '")');
+    var baked = bakeOk && blurNow() > 0 && entry.baked && entry.baked.key === blurNow() + 'x' + window.innerWidth + 'x' + window.innerHeight ? entry.baked.url : '';
+    var next = 'url("' + (baked || entry.url) + '")';
+    ghost(next);
     picture = entry.picture;
     if (lastUi) paint(lastUi);
-    root.style.setProperty('--bg-image', 'url("' + entry.url + '")');
+    root.style.setProperty('--bg-image', next);
+    root.dataset.bgBaked = baked ? 'on' : 'off';
     root.dataset.bg = 'on';
+  }
+  // The blur or the window size changed: bake again for the picture on screen (no ghost, no crossfade: the picture is the same).
+  var rebakeTimer = 0;
+  function rebake(now) {
+    clearTimeout(rebakeTimer);
+    rebakeTimer = setTimeout(function () {
+      var name = bgWanted, entry = name && bgCache[name];
+      if (!entry) return;
+      bake(entry).then(function (b) {
+        if (bgWanted !== name) return;
+        root.style.setProperty('--bg-image', 'url("' + (b ? b.url : entry.url) + '")');
+        root.dataset.bgBaked = b ? 'on' : 'off';
+      });
+    }, now ? 0 : 200);
   }
   // The theme's colours and the glass for this look (color_core.js), written as inline custom properties.
   function paint(whole) {
@@ -120,7 +194,7 @@
       || root.dataset.lite === 'on' ? 'reduced' : 'full';
     if (ui.glass_intensity != null) s.setProperty('--glass-i', String(Number(ui.glass_intensity)));
     if (ui.radius != null) s.setProperty('--radius', Number(ui.radius) + 'px');
-    if (ui.bg_blur != null) s.setProperty('--bg-blur', Number(ui.bg_blur) + 'px');
+    if (ui.bg_blur != null) { var was = blurNow(); s.setProperty('--bg-blur', Number(ui.bg_blur) + 'px'); if (was !== blurNow() && bgWanted) rebake(); }
     if (ui.bg_dim != null) s.setProperty('--bg-dim', String(Number(ui.bg_dim) / 100));
     if (ui.ui_scale != null) { scaleWanted = Number(ui.ui_scale) / 100; fitScale(); }
     if (ui.theme) {
@@ -152,11 +226,12 @@
   // The window is frameless or not from the moment it opens, so this is read once and never follows a setting change.
   root.dataset.titlebar = q.get('titlebar') === '1' ? 'on' : 'off';
   window.addEventListener('resize', fitScale);
+  window.addEventListener('resize', function () { if (bgWanted) rebake(); });
   // The splash only shows when the backend asks for it (splash=1), so plain browser runs and tests never wait for it.
   // Reduced motion (the setting or the system) skips it: the app simply appears.
   var calm = q.get('motion') === 'reduced' || (window.matchMedia && matchMedia('(prefers-reduced-motion: reduce)').matches);
   var splash = q.get('splash') === '1' && !calm;
   root.dataset.splash = splash ? 'on' : 'off';
   window.__vxStart = { t0: performance.now(), splash: splash };
-  window.__vxTheme = { apply: apply, mediaUrl: mediaUrl, contrast: color.onColor };
+  window.__vxTheme = { apply: apply, warm: warm, mediaUrl: mediaUrl, contrast: color.onColor };
 })();
