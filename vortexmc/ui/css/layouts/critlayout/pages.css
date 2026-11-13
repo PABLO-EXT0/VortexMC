@@ -172,3 +172,6 @@ html[data-layout="critlayout"] .cr-vrow.is-bad { background: color-mix(in srgb, 
 html[data-layout="critlayout"] .cr-vmain { flex: 1; min-width: 0; }
 html[data-layout="critlayout"] .cr-vrow .cr-switch { height: 34px; padding: 0 var(--cr-px20); }
 html[data-layout="critlayout"] .cr-newcard .choice-text { display: none; }   /* Crit's form is compact: each type keeps its icon and name (its title text is the tooltip) */
+
+/* No blur behind Crit's modals: blurring the whole page (pattern, cards, rail) is what made them open with a hitch. A dark scrim does the job. */
+html[data-layout="critlayout"] dialog.cr-modal::backdrop { -webkit-backdrop-filter: none; backdrop-filter: none; background: color-mix(in srgb, var(--bg) 78%, transparent); }
