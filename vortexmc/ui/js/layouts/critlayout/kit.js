@@ -7,22 +7,6 @@ import { instanceGlyph } from '../../components/instance_icon.js';
 
 export { h, icon };
 
-// Crit's crosshair mark, drawn as the source's own 9x9 pixel grid (its artwork, MIT).
-const SVG = 'http://www.w3.org/2000/svg';
-export function brandMark() {
-  const svg = document.createElementNS(SVG, 'svg');
-  svg.setAttribute('viewBox', '0 0 9 9');
-  svg.setAttribute('shape-rendering', 'crispEdges');
-  svg.setAttribute('aria-hidden', 'true');
-  for (const [cls, d] of [['cr-mark-a', 'M4 0h1v9H4zM0 4h9v1H0zM3 3h3v3H3z'], ['cr-mark-b', 'M3 3h1v1H3zM5 3h1v1H5zM3 5h1v1H3zM5 5h1v1H5zM4 4h1v1H4z']]) {
-    const p = document.createElementNS(SVG, 'path');
-    p.setAttribute('class', cls);
-    p.setAttribute('d', d);
-    svg.append(p);
-  }
-  return svg;
-}
-
 /** The current route, as '/path' and its query. */
 export const pathNow = () => (location.hash.replace(/^#/, '').split('?')[0].replace(/\/+$/, '') || '/');
 export const queryNow = () => new URLSearchParams(location.hash.split('?')[1] ?? '');

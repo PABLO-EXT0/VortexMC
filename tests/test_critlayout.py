@@ -69,6 +69,7 @@ def test_the_shell_replaces_the_sidebar_and_keeps_every_tool(browser, base):
     assert box == [80, 62]      # Crit's measures (PLAN.md section 2)
     assert page.locator(".cr-chip-type").inner_text().lower() == "offline" and page.locator(".cr-chip-name").inner_text()
     assert page.locator('.cr-rail-item[data-key="home"]').get_attribute("aria-current") == "page"
+    assert page.locator('.cr-brand .brand-mark').count() == 1 and page.evaluate("['.btn-sheen', '.tilt-glare', '.glass-sheen'].every((s) => [...document.querySelectorAll(s)].every((e) => getComputedStyle(e).display === 'none'))")      # VortexMC's mark, and no hover lights
     assert page.evaluate(FITS)
     page.context.close()
     assert problems == []

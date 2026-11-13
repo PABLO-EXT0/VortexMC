@@ -3,7 +3,7 @@
 import { api, on } from '../../api.js';
 import { store } from '../../store.js';
 import { t } from '../../i18n.js';
-import { h, icon, brandMark, pathNow, instanceFace } from './kit.js';
+import { h, icon, pathNow, instanceFace } from './kit.js';
 import { currentOf, setPick } from './current.js';
 
 // On Home the scene switches instance where it stands; without a scene (Lite) Home is drawn again.
@@ -38,7 +38,7 @@ export function mountRail({ app, main, router }) {
   store.select((s) => s.accounts, aim);
   aim();
   const instances = h('div', { class: 'cr-rail-instances', role: 'group', 'aria-label': t('common.instances') });
-  const brand = h('a', { class: 'cr-brand', href: '#/', 'aria-label': t('routes.home') }, h('span', { class: 'cr-brand-mark' }, brandMark()));
+  const brand = h('a', { class: 'cr-brand', href: '#/', 'aria-label': t('routes.home') }, h('span', { class: 'cr-brand-mark' }, h('span', { class: 'brand-mark' })));
   const rail = h('nav', { class: 'cr-rail', 'aria-label': t('shell.main_nav') },
     brand, h('div', { class: 'cr-rail-group' }, ...fixed.map((i) => i.el)), h('span', { class: 'cr-rail-rule' }), instances,
     h('span', { class: 'cr-spacer' }), h('span', { class: 'cr-rail-rule' }), h('div', { class: 'cr-rail-group' }, ...foot.map((i) => i.el)));

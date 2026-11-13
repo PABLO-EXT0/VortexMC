@@ -3,7 +3,7 @@
 // the reference but VortexMC has no such client: it is shown as the reference shows it, off and unavailable.
 import { toast } from '../../components/toast.js';
 import { t } from '../../i18n.js';
-import { h, icon, brandMark } from './kit.js';
+import { h, icon } from './kit.js';
 
 export default async function mount(host) {
   const card = h('div', { class: 'cr-newcard' });
@@ -14,7 +14,7 @@ export default async function mount(host) {
     newInstanceDialog({ host: card, onCreated: () => { location.hash = '#/instances'; } });
     // The reference's "Use Crit Client" row, under Name.
     const client = h('div', { class: 'cr-client', title: t('critlayout.not_available'), dataset: { key: 'crit-client' } },
-      h('span', { class: 'cr-client-mark', 'aria-hidden': 'true' }, brandMark()),
+      h('span', { class: 'cr-client-mark', 'aria-hidden': 'true' }, icon('crosshair', 22)),
       h('div', { class: 'cr-client-text' }, h('strong', {}, t('critlayout.use_crit_client')), h('span', {}, t('critlayout.crit_client_sub'))),
       h('label', { class: 'toggle' }, h('input', { type: 'checkbox', role: 'switch', disabled: true, 'aria-label': t('critlayout.use_crit_client') }), h('span', { class: 'toggle-track', 'aria-hidden': 'true' })));
     card.querySelector('.dialog-body > .field')?.after(client);

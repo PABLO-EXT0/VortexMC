@@ -60,11 +60,11 @@ html[data-layout="critlayout"] .cr-rail {
 }
 html[data-layout="critlayout"] .cr-brand { display: grid; place-items: center; align-self: center; width: 38px; height: 38px; margin-bottom: var(--cr-px22); color: var(--accent); }
 html[data-layout="critlayout"] .cr-brand:focus-visible { outline: var(--focus-width) solid var(--focus); outline-offset: 2px; border-radius: var(--radius-sm); }
-html[data-layout="critlayout"] .cr-brand-mark { display: grid; place-items: center; width: 38px; height: 38px; transition: transform var(--dur-2) var(--ease-standard); }
-html[data-layout="critlayout"] .cr-brand:hover .cr-brand-mark { transform: rotate(90deg); }
-html[data-layout="critlayout"] .cr-brand-mark svg { width: 36px; height: 36px; }
-html[data-layout="critlayout"] .cr-mark-a { fill: var(--accent); }
-html[data-layout="critlayout"] .cr-mark-b { fill: color-mix(in srgb, var(--accent) 18%, var(--text-1)); }
+html[data-layout="critlayout"] .cr-brand-mark { display: grid; place-items: center; width: 38px; height: 38px; }
+/* VortexMC's mark turns once on hover, then stops. */
+html[data-layout="critlayout"] .cr-brand:hover .brand-mark { animation: cr-turn var(--dur-4) var(--ease-out) 1; }
+@keyframes cr-turn { to { transform: rotate(180deg); } }
+html[data-layout="critlayout"] .cr-brand .brand-mark { width: 34px; height: 34px; }
 html[data-layout="critlayout"] .cr-rail-group { display: flex; flex-direction: column; gap: var(--cr-px4); }
 html[data-layout="critlayout"] .cr-rail-rule { flex: none; align-self: center; width: 36px; height: 1px; margin: var(--cr-px10) 0; background: var(--cr-soft); }
 html[data-layout="critlayout"] .cr-rail-instances { display: flex; flex-direction: column; align-items: center; }
@@ -156,3 +156,6 @@ html[data-layout="critlayout"] .cr-more > .tabs { border-top: 1px solid var(--cr
 
 /* The Home card's tab strip wraps instead of scrolling, so no tab is cut off. */
 html[data-layout="critlayout"] .cr-more > .tabs { flex-wrap: wrap; overflow: visible; row-gap: 0; }
+
+/* The moving lights (button sheen, card glare, the glass sheen that follows the pointer) are VortexMC's, not Crit's. */
+html[data-layout="critlayout"] :is(.btn-sheen, .tilt-glare, .glass-sheen) { display: none; }
