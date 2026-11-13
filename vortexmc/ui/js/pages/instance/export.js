@@ -7,7 +7,7 @@ import { checkbox, formField, segmented } from '../../components/controls.js';
 import { toast } from '../../components/toast.js';
 import { waitTask } from '../../components/waittask.js';
 import { formatBytes } from '../../components/format.js';
-import { intlLocale } from '../../i18n.js';
+import { intlLocale, t } from '../../i18n.js';
 
 const SHOWN = 8;
 

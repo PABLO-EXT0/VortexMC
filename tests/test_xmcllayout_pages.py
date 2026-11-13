@@ -23,7 +23,10 @@ def test_instance_page_has_xmcls_title_strip_buttons_and_launch_pill(browser, ba
         page.locator(f'.xm-instance [data-key="{key}"]').click()
         page.wait_for_timeout(400)
         assert page.evaluate(TAB) == tab, key
-    # Share opens VortexMC's export dialog (pages/instance/export.js). Not clicked here: that dialog fails on its own today (it uses t() without importing it), under every layout.
+    page.locator('.xm-head-btn[data-key="share"]').click()
+    page.wait_for_selector("dialog.xm-dialog[open]", timeout=5000)      # VortexMC's export dialog (it once failed with "t is not defined")
+    page.wait_for_timeout(600)
+    assert page.locator("dialog[open] .btn-primary").is_enabled() and page.locator(".toast").count() == 0
     assert page.evaluate(FITS)
     page.context.close()
     assert problems == []
