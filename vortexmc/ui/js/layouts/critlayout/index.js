@@ -3,6 +3,7 @@
 // own shell if this throws (app.js).
 import { mountHeader } from './header.js';
 import { mountRail } from './rail.js';
+import { t } from '../../i18n.js';
 
 export function mount({ pages, view, router }) {
   const main = view.parentElement;
@@ -11,6 +12,7 @@ export function mount({ pages, view, router }) {
   // Crit's Home in place of VortexMC's arrangement (the pieces are VortexMC's own).
   const home = pages.findIndex((r) => r.path === '/');
   pages[home] = { ...pages[home], load: () => import('./home.js') };
+  pages[pages.findIndex((r) => r.path === '/discover')] = { ...pages.find((r) => r.path === '/discover'), label: t('critlayout.addons') };   // Crit titles the page "Addons"
   const list = pages.findIndex((r) => r.path === '/instances');
   pages[list] = { ...pages[list], load: () => import('./instances.js') };
 }

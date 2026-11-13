@@ -239,3 +239,17 @@ def test_hints_appear_beside_the_control_not_over_the_next_card(browser, base):
     assert page.locator(".cr-iname[title]").count() == 0
     page.context.close()
     assert problems == []
+
+
+def test_addons_is_discover_with_crits_header_search_and_three_column_grid(browser, base):
+    page, problems = open_page(browser, base, "#/discover")
+    page.wait_for_selector(".content-card", timeout=8000)
+    assert page.locator("#page-title").inner_text() == "Addons"
+    assert page.evaluate("getComputedStyle(document.querySelector('.content-grid')).gridTemplateColumns.split(' ').length") == 3
+    assert page.locator(".disc-target-host").is_visible() and page.locator(".disc .tabs .tab").count() == 5 and page.locator(".disc-filter-toggle").is_visible()
+    assert not page.evaluate(VISIBLE, ".disc-filters")      # behind the Filters button
+    page.locator(".disc-filter-toggle").click()
+    assert page.evaluate(VISIBLE, ".disc-filters")
+    assert page.evaluate(FITS)
+    page.context.close()
+    assert problems == []
