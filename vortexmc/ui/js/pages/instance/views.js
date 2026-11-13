@@ -1,5 +1,6 @@
 // The instance page's tabs. Java and Horizon share one model; a tab appears only if the instance has that thing.
 import { h } from '../../components/dom.js';
+import { appearanceView } from './appearance.js';
 import { consoleCard } from './console.js';
 import { contentView } from './content.js';
 import { overviewView } from './overview.js';
@@ -50,4 +51,5 @@ export const tabDefs = (isHorizon) => [
   ['console', t('instance_console.console'), consoleView],
   ['health', t('instance.health'), healthView],
   ['settings', t('common.settings'), settingsView],
+  ['appearance', t('instance_appearance.title'), appearanceView],
 ];

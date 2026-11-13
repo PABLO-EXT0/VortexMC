@@ -168,3 +168,10 @@ Plan and decisions: `XMCL_LAYOUT_PLAN.md` (section 10: name "XMCL layout", Vorte
 ## Risks
 - No real WebView2/WebKitGTK/GPU measurement; axe not run.
 - Users who picked a deleted layout keep its nav/density/colours (intended) but not its arrangement.
+
+## Session 7: instance page fixes (branch claude/instance-page-layout-issues-ef9fad, on fix/interface-skin-icons)
+- Tab/page switches no longer dip dark or "load twice": the old page is no longer dimmed to 50% under the fading ghost, entrances fade only (no slide, no per-piece stagger), tab panels fade instead of sliding. XMCL's Versions/Servers cards are added while Settings is built (`instanceHooks.settings` in `pages/instance.js`), not by a MutationObserver after it shows. The XMCL rail is not rebuilt on every navigation or game event.
+- XMCL rail: hover card (name, Minecraft and loader version) beside the entry; the old `tooltip()` wrapper never worked there (its control was moved out of the wrapper).
+- XMCL Overview: the content card flows under the tiles (it covered Worlds and Screenshots); the arrow in its corner opens XMCL's expanded overview (Mods, Saves, Shader Pack, Resource Packs, Screenshot Gallery); a window shorter than 560 px opens it by itself unless the player collapsed it.
+- Instance > Appearance tab (both layouts): the instance's own look is one preset (`i-<hash>`) in `ui.presets`, bound in `ui.instance_presets`; theme mode, accent, rounded corners, font, UI scale; export/import as a preset file. No backend change. Not built (needs a schema change, ask first): per-instance background image/video, music, custom CSS.
+- Not reproduced: the black screen on Launch. With the mock backend the window stays steady through Preparing -> Running (brightness sampled every 120 ms). Needs a run in the real WebView.

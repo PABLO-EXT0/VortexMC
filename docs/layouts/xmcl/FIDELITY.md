@@ -16,3 +16,8 @@ Rule kept throughout: VortexMC's pages and logic are reused, not copied; an XMCL
 | `Settingsmenu.png`, `Appearance*.png`, `GlobalInstance*.png`, `BackupRestore.png`, `about.png` | CSS on Settings | Menu card on the left with overline group names and the selected item in green, page title, stacked cards with switches | The menu lists VortexMC's eleven sections in its four groups instead of XMCL's six pages. Each page holds VortexMC's controls (all 100 are tested reachable). No sidebar style / position / scale, custom CSS, music, network, backup or XMCL account controls |
 
 Not seen in any reference and therefore VortexMC's own page in XMCL's frame and card style: Accounts, Skin, Horizon, Packs, Security, Trash, Theme Lab, Design gallery, the first-run wizard.
+
+## Session 7 changes
+- Overview: the content card is in the page's flow under VortexMC's tiles (XMCL pins it to the lower left, which covered the tiles). Its corner arrow opens the expanded overview (Mods with icons, Saves, Shader Pack, Resource Packs, Screenshot Gallery with a Screenshot Manager button); a window under 560 px tall shows it by itself, as `Screenshot 6/8` (short windows) do. No Updates tab or Blueprints.
+- Rail: hover card with name, Minecraft and loader version (`xm-rail-tip`).
+- Instance Appearance tab (also in the VortexMC layout): theme mode, accent, rounded corners, font, UI scale, export/import. Different from `Appearance*.png`: no background image/video, music, blur, or custom CSS per instance (the preset schema has no per-preset upload, video, music or CSS).

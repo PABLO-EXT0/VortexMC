@@ -15,12 +15,12 @@ const MEMORY_MIN = 512;
 const MEMORY_STEP = 256;
 const MEMORY_MAX = 1048576;
 
-const sheetRow = (label, hint, control) => h('div', { class: 'sheet-row' },
+export const sheetRow = (label, hint, control) => h('div', { class: 'sheet-row' },
   h('div', { class: 'sheet-label' }, h('span', {}, label), hint ? h('span', { class: 'dim' }, hint) : null), h('div', { class: 'sheet-control' }, control));
-const sheet = (title, ...rows) => h('div', { class: 'sheet' }, h('h3', {}, title), rows);
+export const sheet = (title, ...rows) => h('div', { class: 'sheet' }, h('h3', {}, title), rows);
 
 // A preset this instance wears while its page is open. Choosing "Current look" removes the binding.
-function presetRow(instance) {
+export function presetRow(instance) {
   const ui = store.get().config.ui;
   return sheetRow(t('appearance.instance_preset'), t('appearance.instance_preset_hint'), select({ name: 'instance-preset', label: t('appearance.instance_preset'), value: ui.instance_presets[instance.id] ?? '',
     options: [['', t('appearance.current_look')], ...allPresets(ui).map((p) => [p.id, p.name])], onChange: (id) => bindPreset(instance.id, id) }));

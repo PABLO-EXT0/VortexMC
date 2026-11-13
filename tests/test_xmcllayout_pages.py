@@ -19,12 +19,12 @@ def test_instance_page_has_xmcls_title_strip_buttons_and_launch_pill(browser, ba
     assert page.locator(".xm-instance .btn-play").count() == 1 and "Launch" in page.locator(".xm-launch .btn-play").inner_text()      # one button, XMCL's word
     corner = page.evaluate("(() => { const r = document.querySelector('.xm-launch').getBoundingClientRect(); return [innerWidth - r.right, innerHeight - r.bottom]; })()")
     assert corner == [32, 32] or (20 <= corner[0] <= 40 and 20 <= corner[1] <= 40)      # on Overview the pill is in the lower right corner
-    assert page.locator(".inst-tabs .tab").count() == 7 and page.locator(".inst-tabs").get_attribute("data-xm-title") == "Instance settings"
+    assert page.locator(".inst-tabs .tab").count() == 8 and page.locator(".inst-tabs").get_attribute("data-xm-title") == "Instance settings"
     assert not page.evaluate(VISIBLE, ".inst-tabs")      # Overview has no side menu in XMCL; the other tabs do
     page.locator('.xm-instance [data-key="launch-settings"]').click()
     page.wait_for_timeout(400)
     tops = page.locator(".inst-tabs .tab").evaluate_all("(els) => els.map((e) => e.getBoundingClientRect().top)")
-    assert tops == sorted(tops) and len(set(tops)) == 7      # XMCL's menu: one under another
+    assert tops == sorted(tops) and len(set(tops)) == 8      # XMCL's menu: one under another
     for key, tab in (("launch-settings", "instance-settings"), ("screenshots", "instance-screenshots"), ("log", "instance-console")):
         page.locator(f'.xm-instance [data-key="{key}"]').click()
         page.wait_for_timeout(400)
@@ -180,3 +180,40 @@ def test_settings_tab_is_built_once_with_its_xmcl_cards(browser, base):
     assert page.evaluate("window.__adds") == 0 and page.locator(".xm-versions").count() == 1      # nothing is added after the tab is on screen
     page.context.close()
     assert problems == []
+
+
+def _appearance_flow(page, problems):
+    page.locator('.inst-tabs .tab[data-key="instance-appearance"]').click()
+    page.wait_for_selector('[data-view="appearance"] [data-key="inst-look-on"]', timeout=3000)
+    root = "document.documentElement"
+    before = page.evaluate(f"getComputedStyle({root}).getPropertyValue('--accent').trim()")
+    page.locator('[data-view="appearance"] [data-key="inst-look-on"]').set_checked(True, force=True)
+    page.wait_for_selector('[data-view="appearance"] [data-key="inst-rounded"]', timeout=3000)
+    page.locator('[data-view="appearance"] .swatch').nth(2).click()      # #c58bff
+    page.wait_for_timeout(500)
+    assert page.evaluate(f"getComputedStyle({root}).getPropertyValue('--accent').trim()") != before      # the page wears the instance's look
+    page.locator('[data-view="appearance"] [data-key="inst-rounded"]').set_checked(False, force=True)
+    page.wait_for_timeout(300)
+    assert page.evaluate(f"getComputedStyle({root}).getPropertyValue('--radius').trim()").startswith("0")
+    saved = page.evaluate("import('./js/api.js').then((m) => m.api.get_config()).then((c) => [Object.keys(c.ui.instance_presets), c.ui.presets.map((p) => p.values.radius)])")
+    page.wait_for_timeout(500)
+    saved = page.evaluate("import('./js/api.js').then((m) => m.api.get_config()).then((c) => [Object.keys(c.ui.instance_presets), c.ui.presets.map((p) => p.values.radius)])")
+    assert saved == [["seed-1"], [0]]
+    page.locator('[data-view="appearance"] [data-key="inst-look-on"]').set_checked(False, force=True)      # back to the global theme
+    page.wait_for_timeout(700)
+    assert page.evaluate(f"getComputedStyle({root}).getPropertyValue('--accent').trim()") == before
+    saved = page.evaluate("import('./js/api.js').then((m) => m.api.get_config()).then((c) => [Object.keys(c.ui.instance_presets), c.ui.presets.length])")
+    assert saved == [[], 0]
+    page.context.close()
+    assert problems == []
+
+
+def test_instance_appearance_tab_in_the_xmcl_layout(browser, base):
+    page, problems = open_page(browser, base, "#/instance?id=seed-1")
+    page.locator('.xm-instance [data-key="launch-settings"]').click()
+    _appearance_flow(page, problems)
+
+
+def test_instance_appearance_tab_in_the_vortex_layout(browser, base):
+    page, problems = _open(browser, base, "#/instance?id=seed-1&tab=settings", query="layout=vortex")
+    _appearance_flow(page, problems)

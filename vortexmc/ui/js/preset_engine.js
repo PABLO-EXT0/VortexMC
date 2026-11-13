@@ -87,6 +87,12 @@ export function syncBinding() {
   store.set({ boundPreset: bound ? { instance: id, name: bound.name } : null });
 }
 
+// The bound preset's values changed: put the page back in that look.
+export function rebind() {
+  showing = '';
+  syncBinding();
+}
+
 export function returnToDefault() {
   const id = routeInstance();
   if (id) dismissed = new Set([...dismissed, id]);
