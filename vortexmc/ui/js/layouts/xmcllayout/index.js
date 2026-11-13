@@ -5,7 +5,6 @@ import { store } from '../../store.js';
 import { h } from '../../components/dom.js';
 import { avatar } from '../../components/avatar.js';
 import { menuButton } from '../../components/menu.js';
-import { tooltip } from '../../components/tooltip.js';
 import { showShortcuts } from '../../components/shortcuts.js';
 import { toast } from '../../components/toast.js';
 import { t } from '../../i18n.js';
@@ -21,10 +20,25 @@ const queryNow = () => new URLSearchParams(location.hash.split('?')[1] ?? '');
 const initials = (name) => (name.match(/[\p{L}\p{N}]+/gu) ?? ['?']).slice(0, 2).map((w) => w[0].toUpperCase()).join('');
 const newInstance = () => import('../../pages/instances/new.js').then((m) => m.newInstanceDialog()).catch((e) => toast.error(e.message));
 
-// A rail entry: a link (href) or a button (onclick). `match` says when it is the selected one.
-function item({ key, label, glyph, face, href, onclick, match }) {
+// The hover card beside a rail entry: its name, and for an instance its Minecraft and loader versions (as in XMCL).
+// One shared element next to the rail, so the rail's own children stay plain buttons and links.
+let railTip = null;
+function showRailTip(el, label, info) {
+  railTip ??= document.body.appendChild(h('div', { class: 'xm-rail-tip', role: 'presentation', hidden: true }));
+  railTip.replaceChildren(h('strong', {}, label), info ? h('span', { class: 'xm-rail-tip-meta' }, ...info) : null);
+  railTip.hidden = false;
+  const r = el.getBoundingClientRect(), b = railTip.getBoundingClientRect();
+  railTip.style.left = `${Math.round(r.right + 8)}px`;
+  railTip.style.top = `${Math.round(Math.max(8, Math.min(r.top + r.height / 2 - b.height / 2, innerHeight - b.height - 8)))}px`;
+}
+const hideRailTip = () => { if (railTip) railTip.hidden = true; };
+
+// A rail entry: a link (href) or a button (onclick). `match` says when it is the selected one. `info`: extra hover lines.
+function item({ key, label, glyph, face, href, onclick, match, info }) {
   const el = h(href ? 'a' : 'button', { class: 'xm-rail-item', href: href ?? null, type: href ? null : 'button', 'aria-label': label, dataset: { key }, onclick: onclick ?? null }, face ?? mi(glyph));
-  tooltip(el, label);
+  el.addEventListener('pointerenter', (e) => { if (e.pointerType !== 'touch') showRailTip(el, label, info); });
+  el.addEventListener('focus', () => { if (el.matches(':focus-visible')) showRailTip(el, label, info); });
+  for (const ev of ['pointerleave', 'blur', 'pointerdown']) el.addEventListener(ev, hideRailTip);
   return { el, match };
 }
 
@@ -72,6 +86,7 @@ export function mount({ pages, view }) {
   main.parentElement.insertBefore(rail, main);
 
   let shown = [];
+  let drawn = '';
   function sync() {
     const path = pathNow();
     const id = path === '/instance' || path === '/packs' ? queryNow().get('id') : null;
@@ -82,7 +97,10 @@ export function mount({ pages, view }) {
     const recent = [...list].sort((a, b) => (b.last_played ?? 0) > (a.last_played ?? 0) ? 1 : -1).slice(0, RAIL_INSTANCES);
     const open = list.find((i) => i.id === queryNow().get('id'));   // the instance on screen is always in the rail
     if (open && !recent.includes(open)) recent.splice(RAIL_INSTANCES - 1, 1, open);
-    shown = recent.map((i) => item({ key: `instance-${i.id}`, label: i.name, face: h('span', { class: 'xm-rail-face xm-rail-initials' }, initials(i.name)), href: `#/instance?id=${encodeURIComponent(i.id)}`, match: (p, id) => id === i.id }));
+    const sig = recent.map((i) => `${i.id}\u0000${i.name}`).join('\u0001');
+    if (sig === drawn) { sync(); return; }   // the same rail: rebuilding it on every page change and game event made it flash
+    drawn = sig;
+    shown = recent.map((i) => item({ key: `instance-${i.id}`, label: i.name, info: [h('span', {}, i.mc_version), i.loader ? h('span', {}, i.loader_version || i.loader) : null], face: h('span', { class: 'xm-rail-face xm-rail-initials' }, initials(i.name)), href: `#/instance?id=${encodeURIComponent(i.id)}`, match: (p, id) => id === i.id }));
     instances.replaceChildren(...shown.map((i) => i.el));
     sync();
   }

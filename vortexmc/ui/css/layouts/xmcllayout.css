@@ -95,6 +95,10 @@ html[data-layout="xmcllayout"] .xm-rail-item {
   transition: transform var(--dur-1) var(--ease-standard);
 }
 html[data-layout="xmcllayout"] .xm-rail-item:hover { background: var(--xm-hover); }
+/* The hover card beside a rail entry (index.js showRailTip): name, then Minecraft and loader versions. */
+html[data-layout="xmcllayout"] .xm-rail-tip { position: fixed; z-index: var(--z-popover); display: flex; flex-direction: column; gap: var(--space-1); padding: var(--space-2) var(--space-3); border: 1px solid var(--xm-rule); border-radius: var(--radius); background: var(--surface-solid); box-shadow: var(--shadow-2); font-size: var(--fs-sm); white-space: nowrap; pointer-events: none; }
+html[data-layout="xmcllayout"] .xm-rail-tip[hidden] { display: none; }
+html[data-layout="xmcllayout"] .xm-rail-tip-meta { display: flex; gap: var(--space-3); color: var(--text-2); }
 html[data-layout="xmcllayout"] .xm-rail-item:active { transform: scale(0.96); }
 html[data-layout="xmcllayout"] .xm-rail-item:focus-visible { outline: var(--focus-width) solid var(--focus); outline-offset: 2px; }
 html[data-layout="xmcllayout"] .xm-rail-item[aria-current="page"] { background: var(--accent); color: var(--on-accent); }
@@ -195,7 +199,36 @@ html[data-layout="xmcllayout"] .xm-menu-name { padding: 0 var(--space-2) var(--s
 html[data-layout="xmcllayout"] .xm-instance .inst-tabs::before { order: -2; }
 html[data-layout="xmcllayout"] .xm-menu-foot { margin-top: var(--space-2); padding: var(--space-3) var(--space-2) var(--space-1); border-top: 1px solid var(--xm-rule); font-size: var(--fs-sm); color: var(--text-2); text-align: center; }
 /* Overview: the content card sits in the lower left corner, with the screenshot banner on top. */
-html[data-layout="xmcllayout"] .xm-instance:has(.inst-tabs [data-key="instance-overview"][aria-selected="true"]) .xm-content-card { position: fixed; left: calc(80px + var(--space-6)); bottom: var(--space-6); z-index: 5; margin: 0; background: var(--surface-1); }
+/* In the page's flow, under the tiles: a card pinned to the corner covered the Worlds and Screenshots tiles in a small window. */
+html[data-layout="xmcllayout"] .xm-content-card { position: relative; }
+/* The arrow swaps the small card and the dashboard (instance.js). Left alone, a window too short for the card shows the dashboard, as XMCL does. */
+html[data-layout="xmcllayout"] .xm-x-toggle { display: grid; place-items: center; width: 32px; height: 32px; padding: 0; border: 0; border-radius: var(--radius-pill); background: color-mix(in srgb, var(--bg) 55%, transparent); color: var(--text-1); cursor: pointer; }
+html[data-layout="xmcllayout"] .xm-x-toggle:hover { background: var(--xm-hover); }
+html[data-layout="xmcllayout"] .xm-x-toggle:focus-visible { outline: var(--focus-width) solid var(--focus); outline-offset: 2px; }
+html[data-layout="xmcllayout"] .xm-x-toggle .xm-mi { font-size: 18px; }
+html[data-layout="xmcllayout"] .xm-content-card > .xm-x-toggle { position: absolute; top: var(--space-2); right: var(--space-2); z-index: 1; }
+html[data-layout="xmcllayout"] .xm-dash-wrap { display: none; grid-column: 1 / -1; margin-top: var(--space-4); }
+html[data-layout="xmcllayout"] .xm-dash-wrap > .xm-x-toggle { margin: 0 0 var(--space-2) auto; }
+html[data-layout="xmcllayout"] .xm-instance[data-card="expanded"] .xm-content-card { display: none; }
+html[data-layout="xmcllayout"] .xm-instance[data-card="expanded"] .xm-dash-wrap { display: block; }
+@media (max-height: 560px) {
+  html[data-layout="xmcllayout"] .xm-instance:not([data-card="compact"]) .xm-content-card { display: none; }
+  html[data-layout="xmcllayout"] .xm-instance:not([data-card="compact"]) .xm-dash-wrap { display: block; }
+}
+html[data-layout="xmcllayout"] .xm-dash { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 240px), 1fr)); gap: var(--space-3); align-items: stretch; }
+html[data-layout="xmcllayout"] .xm-x-card { position: relative; display: flex; flex-direction: column; gap: var(--space-2); min-width: 0; min-height: 160px; padding: var(--space-4); border: 1px solid var(--xm-rule); border-radius: var(--xm-card-r); background: var(--surface-1); }
+html[data-layout="xmcllayout"] .xm-x-gallery { grid-column: 1 / -1; min-height: 0; align-items: flex-start; }
+html[data-layout="xmcllayout"] .xm-x-head { display: flex; align-items: center; gap: var(--space-3); padding: 0; border: 0; background: none; color: var(--text-1); font: inherit; text-align: left; }
+html[data-layout="xmcllayout"] button.xm-x-head { cursor: pointer; }
+html[data-layout="xmcllayout"] .xm-x-head .xm-mi { font-size: 24px; }
+html[data-layout="xmcllayout"] .xm-x-title { font-size: 22px; }
+html[data-layout="xmcllayout"] .xm-x-text { margin: 0; color: var(--text-2); font-size: var(--fs-sm); }
+html[data-layout="xmcllayout"] .xm-x-icons { display: flex; flex-wrap: wrap; gap: var(--space-1); overflow: hidden; max-height: 112px; }
+html[data-layout="xmcllayout"] .xm-x-icon { width: 28px; height: 28px; border-radius: var(--radius-sm); }
+html[data-layout="xmcllayout"] .xm-x-install { display: flex; align-items: center; gap: var(--space-2); margin-top: auto; padding-top: var(--space-2); align-self: flex-end; color: var(--accent-text); font-size: var(--fs-sm); text-decoration: none; }
+html[data-layout="xmcllayout"] .xm-x-install .xm-mi { font-size: 18px; }
+html[data-layout="xmcllayout"] .xm-x-shots { display: grid; grid-template-columns: repeat(auto-fill, minmax(140px, 1fr)); gap: var(--space-2); width: 100%; }
+html[data-layout="xmcllayout"] .xm-x-shots img { width: 100%; aspect-ratio: 16 / 9; object-fit: cover; border-radius: var(--radius-sm); }
 html[data-layout="xmcllayout"] .xm-banner { position: relative; margin: calc(var(--space-3) * -1) calc(var(--space-3) * -1) var(--space-3); height: 150px; overflow: hidden; border-radius: var(--xm-card-r) var(--xm-card-r) 0 0; background: var(--surface-2); }
 html[data-layout="xmcllayout"] .xm-banner-img { width: 100%; height: 100%; object-fit: cover; display: block; }
 html[data-layout="xmcllayout"] .xm-banner-nav { position: absolute; top: 50%; translate: 0 -50%; display: grid; place-items: center; width: 32px; height: 32px; padding: 0; border: 0; border-radius: var(--radius-pill); background: color-mix(in srgb, var(--bg) 55%, transparent); color: var(--text-1); cursor: pointer; }

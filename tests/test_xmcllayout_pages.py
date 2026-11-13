@@ -139,3 +139,44 @@ def test_store_and_settings_in_other_themes_and_lite(browser, base):
                 assert page.evaluate(VISIBLE, ".xm-rail") and page.evaluate(FITS), (query, width, route)
                 page.context.close()
                 assert problems == [], (query, width, route)
+
+
+def test_rail_instance_hover_card_shows_name_and_versions(browser, base):
+    page, problems = open_page(browser, base, "#/instance?id=seed-1")
+    page.locator(".xm-rail-instances .xm-rail-item").first.hover()
+    page.wait_for_selector(".xm-rail-tip:not([hidden])", timeout=3000)
+    tip = page.locator(".xm-rail-tip").inner_text()
+    assert "Fabric Daily" in tip and "1.21.11" in tip and "0.16.9" in tip
+    assert page.evaluate("(() => { const t = document.querySelector('.xm-rail-tip').getBoundingClientRect(), r = document.querySelector('.xm-rail-instances .xm-rail-item').getBoundingClientRect(); return t.left >= r.right; })()")   # beside the rail, not over it
+    page.mouse.move(600, 300)
+    assert page.evaluate("document.querySelector('.xm-rail-tip').hidden")
+    page.context.close()
+    assert problems == []
+
+
+def test_content_card_flows_under_the_tiles_and_expands(browser, base):
+    page, problems = open_page(browser, base, "#/instance?id=seed-1", width=1100, height=760)
+    page.wait_for_selector(".xm-content-row", timeout=5000)
+    assert page.evaluate("(() => { const c = document.querySelector('.xm-content-card').getBoundingClientRect(), t = [...document.querySelectorAll('.inst-tile, .inst-health')].map((e) => e.getBoundingClientRect()); return t.every((r) => r.bottom <= c.top + 1); })()")   # no overlap
+    page.locator(".xm-content-card .xm-x-toggle").click()
+    assert page.evaluate(VISIBLE, ".xm-dash") and not page.evaluate(VISIBLE, ".xm-content-card")
+    assert page.locator(".xm-x-card").evaluate_all("(els) => els.map((e) => e.dataset.key)") == ["mods", "saves", "shader", "resourcepacks", "gallery"]
+    page.locator(".xm-dash-wrap .xm-x-toggle").click()
+    assert page.evaluate(VISIBLE, ".xm-content-card") and not page.evaluate(VISIBLE, ".xm-dash")
+    page.evaluate("document.querySelector('.xm-instance').removeAttribute('data-card')")
+    page.set_viewport_size({"width": 900, "height": 480})      # too short for the card: it expands by itself
+    page.wait_for_timeout(300)
+    assert page.evaluate(VISIBLE, ".xm-dash") and not page.evaluate(VISIBLE, ".xm-content-card")
+    page.context.close()
+    assert problems == []
+
+
+def test_settings_tab_is_built_once_with_its_xmcl_cards(browser, base):
+    page, problems = open_page(browser, base, "#/instance?id=seed-1")
+    page.locator('.xm-instance [data-key="launch-settings"]').click()
+    page.wait_for_selector('[data-view="settings"] .xm-versions', timeout=3000)
+    page.evaluate("window.__adds = 0; new MutationObserver((ms) => { for (const m of ms) for (const n of m.addedNodes) if (n.nodeType === 1 && n.matches?.('.xm-versions, .servers-card')) window.__adds++; }).observe(document.getElementById('view'), { childList: true, subtree: true })")
+    page.wait_for_timeout(800)
+    assert page.evaluate("window.__adds") == 0 and page.locator(".xm-versions").count() == 1      # nothing is added after the tab is on screen
+    page.context.close()
+    assert problems == []

@@ -12,6 +12,7 @@ import { icon } from '../../components/icons.js';
 import { openLoaderPicker } from '../../pages/instance/loader.js';
 import { serversCard } from '../../pages/instance/servers.js';
 import { playButton } from '../../components/play.js';
+import { projectIcon } from '../../components/contentcard.js';
 import { toast } from '../../components/toast.js';
 import { t } from '../../i18n.js';
 import { mi } from './index.js';
@@ -33,17 +34,46 @@ function contentCard(instance, open) {
     h('button', { class: 'xm-content-open', type: 'button', onclick: go }, mi(glyph), h('span', {}, text)),
     h('a', { class: 'xm-content-install', href: `#/discover?instance=${id}`, 'aria-label': `${t('common.install')}: ${text}` }, h('span', {}, t('common.install')), mi('download')));   // i18n-ok: icon name
   const packs = () => { location.hash = `#/packs?id=${id}`; };
-  const count = (p) => p.then((n) => n, () => 0);
-  Promise.all([
-    count(instance.loader ? api.list_mods(instance.id).then((r) => r.mods.filter((m) => m.enabled !== false).length) : Promise.resolve(0)),
+  const none = (p, empty) => p.then((v) => v, () => empty);
+  // One read feeds the small card and the expanded dashboard.
+  const data = Promise.all([
+    none(instance.loader ? api.list_mods(instance.id).then((r) => r.mods.filter((m) => m.enabled !== false)) : Promise.resolve([]), []),
     api.packs_view(instance.id).catch(() => ({ resource: [], active: '' })),
-    count(api.list_worlds(instance.id).then((w) => w.length)),
-  ]).then(([mods, view, worlds]) => list.replaceChildren(
-    row('mods', 'extension', t('xmcllayout.mods_enabled', { count: mods }), () => open('mods')),   // i18n-ok: icon name
+    none(api.list_worlds(instance.id).then((w) => w.length), 0),
+    none(api.list_screenshots(instance.id, 4), []),
+  ]);
+  data.then(([mods, view, worlds]) => list.replaceChildren(
+    row('mods', 'extension', t('xmcllayout.mods_enabled', { count: mods.length }), () => open('mods')),   // i18n-ok: icon name
     row('resourcepacks', 'palette', t('xmcllayout.resource_packs_enabled', { count: view.resource.filter((r) => r.enabled).length }), packs),   // i18n-ok: icon name
     row('shaderpacks', 'gradient', view.active ? t('xmcllayout.shader_active', { name: view.active }) : t('xmcllayout.no_shader'), packs),   // i18n-ok: icon name
     row('worlds', 'map', t('xmcllayout.worlds_count', { count: worlds }), () => open('worlds'))));   // i18n-ok: icon name
-  return h('section', { class: 'xm-content-card', 'aria-label': t('instance.content') }, banner(instance), h('h3', { class: 'xm-content-title' }, t('instance.content')), list);
+  const card = h('section', { class: 'xm-content-card', 'aria-label': t('instance.content') }, banner(instance), h('h3', { class: 'xm-content-title' }, t('instance.content')), list);
+  return { card, dash: dashboard(instance, data, open, packs) };
+}
+
+// XMCL's expanded overview: Mods, Saves, Shader Pack and Resource Packs as cards, then the screenshot gallery.
+// It replaces the small card when the arrow is pressed or the window is too short for the card (css).
+function dashboard(instance, data, open, packs) {
+  const id = encodeURIComponent(instance.id);
+  const install = h('a', { class: 'xm-x-install', href: `#/discover?instance=${id}` }, mi('download'), h('span', {}, t('common.install')));   // i18n-ok: icon name
+  const card = (key, glyph, title, text, body, go) => h('section', { class: 'xm-x-card', dataset: { key } },
+    h('button', { class: 'xm-x-head', type: 'button', onclick: go }, mi(glyph), h('span', { class: 'xm-x-title' }, title)),
+    h('p', { class: 'xm-x-text' }, text), body ?? null, install.cloneNode(true));
+  const el = h('div', { class: 'xm-dash' });
+  data.then(([mods, view, worlds, shots]) => {
+    const icons = h('div', { class: 'xm-x-icons' }, mods.slice(0, 24).map((m) => projectIcon({ source: m.source, id: m.project_id || m.path, title: m.title }, 'xm-x-icon')));
+    const gallery = h('section', { class: 'xm-x-card xm-x-gallery', dataset: { key: 'gallery' } },
+      h('div', { class: 'xm-x-head' }, mi('photo_library'), h('span', { class: 'xm-x-title' }, t('xmcllayout.screenshot_gallery'))),   // i18n-ok: icon name
+      shots.length ? h('div', { class: 'xm-x-shots' }, shots.map((s) => h('img', { src: s.url, alt: '', loading: 'lazy' }))) : h('p', { class: 'xm-x-text' }, t('xmcllayout.no_screenshots')),
+      h('button', { class: 'btn btn-sm', type: 'button', onclick: () => open('screenshots') }, mi('photo_camera'), t('xmcllayout.screenshot_manager')));   // i18n-ok: icon name
+    el.replaceChildren(
+      card('mods', 'extension', t('common.mods'), t('xmcllayout.mods_enabled', { count: mods.length }), icons, () => open('mods')),   // i18n-ok: icon name
+      card('saves', 'map', t('xmcllayout.saves'), t('xmcllayout.worlds_count', { count: worlds }), null, () => open('worlds')),   // i18n-ok: icon name
+      card('shader', 'gradient', t('xmcllayout.shader_pack'), view.active ? t('xmcllayout.shader_active', { name: view.active }) : t('xmcllayout.no_shader'), null, packs),   // i18n-ok: icon name
+      card('resourcepacks', 'palette', t('xmcllayout.resource_packs'), t('xmcllayout.resource_packs_enabled', { count: view.resource.filter((r) => r.enabled).length }), null, packs),   // i18n-ok: icon name
+      gallery);
+  });
+  return el;
 }
 
 // XMCL's "Versions" card: the loader as tiles, then Minecraft and the loader's version. Picking a tile opens VortexMC's loader picker (same logic).
@@ -125,9 +155,13 @@ export default async function mount(host, args) {
     instance.type === 'horizon' ? null : headButton('share', 'share', t('common.export'), () => import('../../pages/instance/export.js').then((m) => m.exportDialog(instance)).catch(fail)));   // i18n-ok: icon name
 
   const overview = host.querySelector('.inst-panel [data-view="overview"]');
-  const card = contentCard(instance, open);
+  const { card, dash } = contentCard(instance, open);
+  // The arrow swaps the small card and the dashboard. With no choice made yet, css picks by window height (short window: dashboard).
+  const arrow = (glyph, label, to) => h('button', { class: 'xm-x-toggle', type: 'button', 'aria-label': label, dataset: { key: `content-${to}` }, onclick: () => { host.dataset.card = to; } }, mi(glyph));
+  card.append(arrow('open_in_full', t('xmcllayout.expand_content'), 'expanded'));   // i18n-ok: icon name
+  const area = h('div', { class: 'xm-overview-extra' }, card, h('div', { class: 'xm-dash-wrap' }, arrow('close_fullscreen', t('xmcllayout.collapse_content'), 'compact'), dash));   // i18n-ok: icon name
   // The card belongs to Overview; that view is built on first show, so wait for it when the page opened on another tab.
-  if (overview) overview.append(card);
-  else bar.addEventListener('click', function add() { const o = host.querySelector('.inst-panel [data-view="overview"]'); if (o) { o.append(card); bar.removeEventListener('click', add); } });
+  if (overview) overview.append(area);
+  else bar.addEventListener('click', function add() { const o = host.querySelector('.inst-panel [data-view="overview"]'); if (o) { o.append(area); bar.removeEventListener('click', add); } });
   return () => { instanceHooks.settings = null; stop?.(); };
 }

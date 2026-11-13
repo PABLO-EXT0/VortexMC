@@ -3177,6 +3177,14 @@
  "xmcllayout.worlds_count.other": "You have {count} worlds",
  "xmcllayout.quick_action": "Quick Action",
  "xmcllayout.versions": "Versions",
+ "xmcllayout.expand_content": "Expand",
+ "xmcllayout.collapse_content": "Collapse",
+ "xmcllayout.saves": "Saves",
+ "xmcllayout.shader_pack": "Shader Pack",
+ "xmcllayout.resource_packs": "Resource Packs",
+ "xmcllayout.screenshot_gallery": "Screenshot Gallery",
+ "xmcllayout.screenshot_manager": "Screenshot Manager",
+ "xmcllayout.no_screenshots": "You don't have any screenshots",
  "common.previous": "Previous",
  "common.next": "Next"
 }
