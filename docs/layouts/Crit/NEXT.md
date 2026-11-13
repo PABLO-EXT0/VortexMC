@@ -9,13 +9,14 @@ Shell, Home, Instances, New instance, Import, the instance modals, rename and ic
 - Offline profiles: skin and cape reach Horizon (`HORIZON_OFFLINE_SKIN*`, `HORIZON_OFFLINE_CAPE`) and Java (authlib-injector + `offline_skin_server.py`). Lessons: Minecraft caches a texture by the last part of its URL, so every served picture has its own content-hash name; a cape alone is a look (`look()` returns it with an empty skin).
 - Microsoft accounts see their own capes (Equip); Ely.by profiles get no library (their skin is changed on ely.by).
 
-## Not built (plan steps 2 to 7; `PROMPTS/01c-crit-finish.md` has the order)
-2. **Add account modal** (`AddAccount2.png`): Ely.by, Microsoft (plain grey glyph), Offline, over the Accounts modal, using VortexMC's sign-in logic.
-3. **Settings modal pages** (`Settings.png`, `ThemesLeather.png`): General, Personalization, Themes (layout cards, accent row), Credits (add Crit's MIT credit), then Downloads, Storage, Security, Updates. Today the modal holds VortexMC's eleven sections unchanged. Every settings control key must stay reachable.
-4. **Servers page** (`Servers.png`): dashed empty card and New over VortexMC's Horizon dedicated servers; keep the Horizon runtime reachable.
-5. **Home pieces**: stats, servers, status, Horizon, the health badge and the quick-launch row have no place on Home (the Changelog card is alone by the owner's request). Ask once where they live, then build.
-6. **Addons gaps**: source toggle beside the kind switch, a Search button, "With dependencies" if the install flow can offer it separately.
-7. **QA and docs**: `tools/critlayout_qa.py` has entries for skins, capes and my-skins already; add Add account, Settings pages, Servers. Review side-by-sides at each shot's size plus 900/1100/1400, dark/light, Lite. Update FIDELITY.md. Layouts 02 to 06 (`PROMPTS/02-leather.md` to `06-modrinth.md`) may start once steps 1 to 4 are merged; they reuse `vortexmc/ui/js/layouts/critlayout/` (`kit.js`, `modals.js`, `modalroutes.js`).
+## Also built since (steps 2 to 4 and 6)
+- Accounts list and Add account chooser (`critlayout/accounts.js`), Servers page (`servers.js`) and Horizon as its own rail item, Settings pages (`settings_groups.js`: `settings.js` takes an optional regrouping), Addons source switch and Search button (`addons.js`).
+
+## Not built
+- **Step 5 (Home pieces) is skipped by the owner:** Home stays the Changelog alone.
+- **"With dependencies" button on Addons:** the bridge cannot install without dependencies; needs a new bridge method (ask the owner).
+- Theme cards with thumbnails and Crit's round accent swatches (Settings > Themes uses VortexMC's controls).
+- Full-suite result and the width / light / Lite sweeps for the new screens: see the final report of the session that did step 7.
 
 ## Known gaps and risks
 - **Skins not verified:** the live laby.net and GitHub catalogs (tests use `tests/fakeserver.py`); the Java cape and Horizon cape were seen by the owner only on their machine; light theme, Lite and the width sweeps for the Skins screens; hover and focus states.
