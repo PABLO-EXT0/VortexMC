@@ -7,6 +7,7 @@ export default async function mount(host, ctx) {
   const stop = await (await import('../../pages/discover.js')).default(host, ctx);
   const top = host.querySelector('.disc-top');
   const filters = host.querySelector('.disc-filters');
+  if (!top || !filters) return stop;      // a Horizon instance's page has no source or kind switch
   const radio = (v) => filters.querySelector(`input[name="disc-source"][value="${v}"]`);
   const source = segmented({ name: 'addons-source', label: t('discover_filters.source'), value: filters.querySelector('input[name="disc-source"]:checked')?.value ?? 'all',
     items: [['all', t('discover_filters.all')], ['modrinth', t('common.modrinth')], ['curseforge', t('common.curseforge')]], onChange: (v) => radio(v)?.click() });
