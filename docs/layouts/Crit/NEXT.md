@@ -16,7 +16,8 @@ Shell, Home, Instances, New instance, Import, the instance modals, rename and ic
 - **Step 5 (Home pieces) is skipped by the owner:** Home stays the Changelog alone.
 - **"With dependencies" button on Addons:** the bridge cannot install without dependencies; needs a new bridge method (ask the owner).
 - Theme cards with thumbnails and Crit's round accent swatches (Settings > Themes uses VortexMC's controls).
-- Full-suite result and the width / light / Lite sweeps for the new screens: see the final report of the session that did step 7.
+- Width (900/1100/1400), light and Lite sweeps of the new screens were not reviewed by eye; `tools/critlayout_qa.py` writes them to `ui_qa_out/critlayout/`.
+- **Full suite at the end of steps 2 to 6:** every failure also fails on a clean `61606b4` worktree (splash, alive, glass, motion, secrets, microsoft, app_api, horizon native/mods/channels, menu_in_dialog[1400]); `test_menu_in_dialog_browser[900]` failed once under load and passes alone. `tests/perf_budget.py` crashes on this machine on the baseline too (a `None` in its median), so it was not run.
 
 ## Known gaps and risks
 - **Skins not verified:** the live laby.net and GitHub catalogs (tests use `tests/fakeserver.py`); the Java cape and Horizon cape were seen by the owner only on their machine; light theme, Lite and the width sweeps for the Skins screens; hover and focus states.
