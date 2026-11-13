@@ -69,6 +69,7 @@ def test_the_shell_replaces_the_sidebar_and_keeps_every_tool(browser, base):
     box = page.evaluate("(() => { const r = document.querySelector('.xm-rail').getBoundingClientRect(), s = document.querySelector('.xm-sysbar').getBoundingClientRect(); return [r.width, s.height]; })()")
     assert box == [80, 30]      # XMCL's measures (plan section 2)
     assert page.evaluate("document.fonts.check('24px \"Material Icons\"')")
+    assert page.locator("#palette-button .search-pill-text").inner_text() == "Quick Action" and "Ctrl+Shift+C" in page.locator("#palette-button .kbd").inner_text()
     assert page.locator('.xm-rail-item[data-key="home"]').get_attribute("aria-current") == "page"
     assert page.evaluate(FITS)
     page.context.close()

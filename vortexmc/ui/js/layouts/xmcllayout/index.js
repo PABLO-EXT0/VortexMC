@@ -43,6 +43,9 @@ export function mount({ pages, view }) {
   const main = view.parentElement;
   const slot = (id) => document.getElementById(id);   // VortexMC's top-bar tools keep working; they only move
   const palette = slot('palette-button');
+  // XMCL's name and key for the palette; the button itself is VortexMC's (Ctrl+K still opens it).
+  const say = palette.querySelector('.search-pill-text');
+  if (say) { say.textContent = t('xmcllayout.quick_action'); palette.querySelector('.kbd')?.replaceChildren(h('span', {}, 'Ctrl+Shift+C')); }   // i18n-ok: key names
   const help = h('button', { class: 'xm-sys-btn', type: 'button', dataset: { key: 'help' } }, mi('quiz'), h('span', {}, t('xmcllayout.help')));   // i18n-ok: icon name
   menuButton(help, helpItems, { label: t('xmcllayout.help'), search: false });
   const sysbar = h('div', { class: 'xm-sysbar pywebview-drag-region', role: 'toolbar', 'aria-label': t('xmcllayout.system_bar') },

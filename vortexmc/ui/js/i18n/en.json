@@ -3174,5 +3174,6 @@
  "xmcllayout.shader_active": "Shader: {name}",
  "xmcllayout.no_shader": "No shader pack allocated",
  "xmcllayout.worlds_count.one": "You have {count} world",
- "xmcllayout.worlds_count.other": "You have {count} worlds"
+ "xmcllayout.worlds_count.other": "You have {count} worlds",
+ "xmcllayout.quick_action": "Quick Action"
 }

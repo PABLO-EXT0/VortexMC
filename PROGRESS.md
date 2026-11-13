@@ -142,6 +142,9 @@ Plan and decisions: `XMCL_LAYOUT_PLAN.md` (section 10: name "XMCL layout", Vorte
 - `docs/layouts/xmcl/FIDELITY.md`: what matches and what differs, per reference screenshot.
 - Tests: 3 more in `tests/test_xmcllayout_pages.py` (7 there, 12 in `test_xmcllayout.py`): Store column and install menu, Settings menu card with all 100 golden controls reachable and the layout picker showing three layouts, Store / Settings / Accounts / Packs in light, high contrast and Lite at 900/1100/1400. Run with layouts, fallback, design, strings, wiring, bundle, a11y, old settings, settings rethink, modpacks, Prism: only the known `test_design[splash.css]` fails. Perf budget (VortexMC layout): first paint 120 ms, usable 308 ms, 56 requests, no page errors.
 - Open: XMCL's project page (gallery, members), Trending carousel, per-setting "Global" badges and the bottom-right Launch pill are not built (FIDELITY.md); Notch sidebar and saved rail pins were not needed and are not built. Graphify graph still not built.
+### Step 6: closer to the screenshots (done)
+- System bar: the palette button reads "Quick Action" with the Ctrl+Shift+C chip (the button is still VortexMC's).
+- Instance page: the pill says "Launch" (the same `playButton`, built with XMCL's word) and sits in the lower right corner on Overview, as in `InstancecTopMenu.png`; on the other tabs it stays under the header buttons.
 
 ## Next
 1. (done) Tokens consolidation, per-page accent, Theme Lab. (done, Session 3) Shell bundling, Home, Instances, Settings.

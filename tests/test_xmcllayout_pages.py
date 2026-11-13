@@ -16,6 +16,9 @@ def test_instance_page_has_xmcls_title_strip_buttons_and_launch_pill(browser, ba
     assert page.locator(".xm-meta .xm-overline").all_inner_texts() == ["VERSION", "MOD LOADER", "TIME PLAYED", "LAST PLAYED"]
     assert page.locator(".xm-head-btn").evaluate_all("(els) => els.map((e) => e.dataset.key)") == ["screenshots", "log", "folder", "share"]
     assert page.locator(".xm-launch .btn-play").count() == 1 and page.locator(".inst-plate-acts > .btn-icon").count() == 1      # Play and VortexMC's "more" menu are still there
+    assert page.locator(".xm-instance .btn-play").count() == 1 and "Launch" in page.locator(".xm-launch .btn-play").inner_text()      # one button, XMCL's word
+    corner = page.evaluate("(() => { const r = document.querySelector('.xm-launch').getBoundingClientRect(); return [innerWidth - r.right, innerHeight - r.bottom]; })()")
+    assert corner == [32, 32] or (20 <= corner[0] <= 40 and 20 <= corner[1] <= 40)      # on Overview the pill is in the lower right corner
     assert page.locator(".inst-tabs .tab").count() == 7 and page.locator(".inst-tabs").get_attribute("data-xm-title") == "Instance settings"
     tops = page.locator(".inst-tabs .tab").evaluate_all("(els) => els.map((e) => e.getBoundingClientRect().top)")
     assert tops == sorted(tops) and len(set(tops)) == 7      # XMCL's menu: one under another

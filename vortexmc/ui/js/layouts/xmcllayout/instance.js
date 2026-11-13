@@ -8,6 +8,7 @@ import { tooltip } from '../../components/tooltip.js';
 import { formatWhen } from '../../components/format.js';
 import { formatPlaytime } from '../../pages/instances/card.js';
 import { loaderName } from '../../components/loaderpicker.js';
+import { playButton } from '../../components/play.js';
 import { toast } from '../../components/toast.js';
 import { t } from '../../i18n.js';
 import { mi } from './index.js';
@@ -60,7 +61,8 @@ export default async function mount(host, args) {
     meta('update', t('instance_overview.last_played'), instance.last_played ? formatWhen(instance.last_played) : t('xmcllayout.never_played'))));   // i18n-ok: icon name
 
   const acts = plate.querySelector('.inst-plate-acts');
-  const play = acts.querySelector('.btn-play');
+  const play = playButton(instance, { idleLabel: t('home_launch.launch') });   // the same button, with XMCL's word
+  acts.querySelector('.btn-play').remove();
   const gear = h('button', { class: 'xm-launch-gear', type: 'button', 'aria-label': t('xmcllayout.instance_settings'), dataset: { key: 'launch-settings' }, onclick: () => open('settings') }, mi('settings'));   // i18n-ok: icon name
   tooltip(gear, t('xmcllayout.instance_settings'));
   acts.append(h('div', { class: 'xm-launch' }, play, gear));
