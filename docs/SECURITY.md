@@ -67,6 +67,11 @@ Two switches in `core.config`. `microsoft_login_enabled`: default on; `VORTEX_MS
 - **Skins.** `skinsystem.ely.by` is read for the skin; the PNG is checked like any untrusted image (PNG, 64x64 or 64x32, size cap). Changing a skin is refused here and done on ely.by.
 - **Horizon.** It has no Ely.by sign-in, so an Ely.by account plays offline under its name; the skin copy is passed with `HORIZON_OFFLINE_SKIN*` environment variables, not argv.
 
+## Skin and cape catalogs
+- **Hosts.** `laby.net` (LabyMod skins) joins the allow-list in `download_hosts.py`; the Critical catalog is read from `api.github.com` and `raw.githubusercontent.com`, capes from `textures.minecraft.net`. `services/skin_catalog.py` builds every address from a fixed base plus a hash or name, and `skin_texture` refuses any address that is not under a catalog base (`..` included).
+- **Pictures.** A catalog skin is checked like any untrusted image (PNG, 64x64 or 64x32, 200 KB cap); a cape must be a PNG twice as wide as it is tall. Saved skins and capes are stored under fixed names built from a profile id that matches a strict pattern.
+- **Offline cape.** Handed to Horizon with `HORIZON_OFFLINE_CAPE` (a file path) and to Java through the 127.0.0.1-only skin server, which names each picture by a hash of its content.
+
 ## Provenance and integrity
 Each installed file is `verified` (hash equals the one checked at install), `modified` (hash/size differs or file missing: drift), `unverified` (site published no hash) or `manual` (not from Modrinth/CurseForge; shown with a warning). "Verify files" re-hashes game files (via the repair hashes) and mods, changes nothing, and offers Repair.
 

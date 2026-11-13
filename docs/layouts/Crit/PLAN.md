@@ -1,6 +1,6 @@
 # Crit layout: plan (step 1, no code)
 
-Status: **approved, all questions answered (Q1-Q16, see Revision 2 and 9b/9c).** Step 2 was started with `PROMPTS/01-crit.md`: steps 1-3, Addons, the Settings and Accounts modals and the golden test are built. **What is left is in `NEXT.md`; continue with `PROMPTS/01b-crit-finish.md`.** Decisions made after this plan (they override it): Home's card is the Changelog alone; Rename reuses `update_instance`; a custom instance icon is one upload per instance; instance looks are kept per layout.
+Status: **approved, all questions answered (Q1-Q16, see Revision 2 and 9b/9c).** Step 2 was started with `PROMPTS/01-crit.md`: steps 1-3, Addons, the Settings and Accounts modals and the golden test are built. **Plan step 5 (Skins and Capes) is built. What is left is in `NEXT.md`; continue with `PROMPTS/01c-crit-finish.md` (steps 2 to 7).** Decisions made after this plan (they override it): Home's card is the Changelog alone; Rename reuses `update_instance`; a custom instance icon is one upload per instance; instance looks are kept per layout.
 Rules: `docs/layouts/Crit/PROMPTS/SHARED.md`, `UI_REDESIGN_RULES.md`, `LAYOUT_GUIDE.md`. Pattern: `XMCL_LAYOUT_PLAN.md`, `docs/layouts/prism/SPEC.md`.
 
 ## Revision 2 (after your reply and 9 new references) — supersedes anything below that disagrees

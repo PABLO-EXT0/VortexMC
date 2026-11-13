@@ -1,3 +1,5 @@
+> Superseded by `01c-crit-finish.md` (step 1 is done).
+
 # Prompt 01b: Crit layout, finish what is left (paste into a new session)
 
 Read `docs/layouts/Crit/PROMPTS/SHARED.md` first and follow it, then `docs/layouts/Crit/NEXT.md` (what is built, what is missing, known gaps, the baseline of tests that already fail) and `docs/layouts/Crit/PLAN.md` (Revision 2 and 9b/9c; its status line lists the decisions made later). **Do not re-plan and do not re-ask what the plan answered.** Run `git log --oneline` to see what exists; the layout is `critlayout`, code in `vortexmc/ui/js/layouts/critlayout/`, CSS in `vortexmc/ui/css/layouts/critlayout*`, tests `tests/test_critlayout.py` and `tests/test_critlayout_pages.py`. References: the 22 images in `docs/layouts/Crit/Reference/`; Crit source: unzip `docs/layouts/Crit/Reference/crit-launcher-main.zip` to `/tmp/crit-src`, outside the repo.

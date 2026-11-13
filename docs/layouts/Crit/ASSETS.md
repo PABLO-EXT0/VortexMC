@@ -19,4 +19,7 @@ Crit layout arranges VortexMC like **Crit Launcher**'s default theme. Crit Launc
 | Home background | Mojang artwork, shipped with the owner's OK (see above) | owner's permission |
 | Text | Inter, `vortexmc/ui/assets/fonts/inter-*.woff2` (when the font setting is the layout's own, `native`) | SIL OFL 1.1 |
 
+| Skin, cape and saved-skin pictures | Fetched at run time from laby.net, the Critical catalog and Mojang's texture server; nothing shipped. The 33 cape ids and texture hashes in `services/skin_catalog.py` are Crit Launcher's list (MIT) | catalogs' own terms; not stored in the repo |
+| Flag icon | Lucide `flag`, added to `icons.svg` | ISC |
+
 Update this table whenever the layout gains an icon or image.
