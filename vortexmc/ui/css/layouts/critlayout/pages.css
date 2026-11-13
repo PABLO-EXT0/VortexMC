@@ -213,7 +213,7 @@ html[data-layout="critlayout"] .disc .content-tags { order: 3; }
 html[data-layout="critlayout"] .disc .content-actions { order: 4; margin-top: var(--space-3); }
 
 /* Settings and Accounts modals: VortexMC's page fills the frame; the page's own title row is the modal's. */
-html[data-layout="critlayout"] .cr-modal-settings .dialog-body { padding: 0 var(--cr-px20, 20px) var(--cr-px20, 20px); }
+html[data-layout="critlayout"] .cr-modal-settings .dialog-body { padding: 0 var(--cr-px20) var(--cr-px20); }
 html[data-layout="critlayout"] .cr-modal :is(.cr-feature) .page-head { display: none; }
 html[data-layout="critlayout"] .cr-modal-settings .dialog-head { padding-bottom: var(--space-2); }
 html[data-layout="critlayout"] .cr-modal-settings .cr-modal-tile { width: 32px; height: 32px; border-radius: var(--cr-px9); background: none; }
