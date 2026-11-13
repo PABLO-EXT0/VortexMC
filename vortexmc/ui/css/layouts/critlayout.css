@@ -46,7 +46,7 @@ html:is([data-layout="critlayout"], [data-layout="leatherlayout"]) .cr-nav-btn:f
 html:is([data-layout="critlayout"], [data-layout="leatherlayout"]) .cr-tools { display: flex; align-items: center; gap: var(--space-1); }
 html:is([data-layout="critlayout"], [data-layout="leatherlayout"]) .cr-tools .search-pill { width: var(--control-h); justify-content: center; padding: 0; background: none; border-color: transparent; }
 html:is([data-layout="critlayout"], [data-layout="leatherlayout"]) .cr-tools .search-pill :is(.search-pill-text, .kbd) { display: none; }
-html:is([data-layout="critlayout"], [data-layout="leatherlayout"]) .cr-tools .task-pill { width: var(--control-h); height: var(--control-h); padding: 0; display: inline-grid; place-items: center; }      /* the same size as the bell and the search beside it */
+html:is([data-layout="critlayout"], [data-layout="leatherlayout"]) .cr-tools .task-pill { width: var(--control-h); height: var(--control-h); padding: 0; gap: 0; display: inline-flex; align-items: center; justify-content: center; }      /* the same size as the bell and the search beside it */
 html:is([data-layout="critlayout"], [data-layout="leatherlayout"]) #account-menu { display: none; }
 html:is([data-layout="critlayout"], [data-layout="leatherlayout"]) .cr-chip { display: inline-flex; align-items: center; gap: var(--cr-px10); padding: var(--cr-px4) 2px; border: 0; background: none; color: var(--text-1); font: inherit; font-weight: var(--fw-medium); cursor: pointer; transition: opacity var(--dur-2) var(--ease-standard); }
 html:is([data-layout="critlayout"], [data-layout="leatherlayout"]) .cr-chip:hover { opacity: 0.8; }

@@ -4,6 +4,9 @@
 .task-pill[data-mode="stopped"] { color: var(--status-warning); }
 .task-pill .ring { width: var(--space-4); height: var(--space-4); }
 .task-pill-icon { display: contents; }
+/* Idle, the pill is the download icon alone: its empty count would still take a gap, and the icon sat off the button's centre. */
+.task-pill .num:empty { display: none; }
+.task-pill.btn-icon { width: var(--control-h-sm); height: var(--control-h-sm); padding: 0; justify-content: center; align-items: center; }
 .task-pop { width: calc(var(--space-7) * 8.5); max-width: calc(100vw - var(--space-5)); max-height: min(70vh, calc(var(--space-7) * 11)); overflow-y: auto; display: flex; flex-direction: column; gap: var(--space-3); }
 .task-head { display: flex; align-items: center; justify-content: space-between; gap: var(--space-3); min-height: var(--control-h-sm); }
 .task-head > div { display: flex; flex-direction: column; min-width: 0; font-size: var(--fs-xs); }
