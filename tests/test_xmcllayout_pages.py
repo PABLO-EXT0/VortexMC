@@ -201,7 +201,7 @@ def _appearance_flow(page, problems):
     saved = page.evaluate("import('./js/api.js').then((m) => m.api.get_config()).then((c) => [Object.keys(c.ui.instance_presets), c.ui.presets.map((p) => p.values.radius)])")
     page.wait_for_timeout(500)
     saved = page.evaluate("import('./js/api.js').then((m) => m.api.get_config()).then((c) => [Object.keys(c.ui.instance_presets), c.ui.presets.map((p) => p.values.radius)])")
-    assert saved == [["seed-1"], [0]]
+    assert saved == [["xmcllayout_seed-1"], [0]]      # looks are kept per layout
     page.locator('[data-view="appearance"] [data-key="inst-look-on"]').set_checked(False, force=True)      # back to the global theme
     page.wait_for_timeout(700)
     assert page.evaluate(f"getComputedStyle({root}).getPropertyValue('--accent').trim()") == before
