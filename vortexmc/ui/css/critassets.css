@@ -3,5 +3,5 @@
    used in: ../assets/ is then right both for the unbundled sheets and for dist/app.css (tools/build_ui.py leaves it as written).
    Everything else about the page background is in css/layouts/critlayout.css. Linked after the layout sheets. */
 html[data-layout="critlayout"] .main::before { -webkit-mask: url("../assets/critlayout/pattern.svg") 0 0 / 260px 260px repeat; mask: url("../assets/critlayout/pattern.svg") 0 0 / 260px 260px repeat; }
-html[data-layout="critlayout"] .main:has(.cr-home)::before { background: url("../assets/critlayout/home-bg.webp") center 30% / cover no-repeat; -webkit-mask: none; mask: none; }
-html[data-layout="critlayout"][data-lite="on"] .main:has(.cr-home)::before { background: none; }
+html[data-layout="critlayout"] .main::after { background-image: linear-gradient(180deg, var(--bg) 0%, color-mix(in srgb, var(--bg) 55%, transparent) 18%, color-mix(in srgb, var(--bg) 25%, transparent) 38%, color-mix(in srgb, var(--bg) 55%, transparent) 72%, var(--bg) 100%), url("../assets/critlayout/home-bg.webp"); background-position: 0 0, center 30%; background-size: 100% 100%, cover; background-repeat: no-repeat; }
+html[data-layout="critlayout"][data-lite="on"] .main::after { background-image: none; }

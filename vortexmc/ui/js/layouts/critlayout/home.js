@@ -30,9 +30,14 @@ function dress(launch, instTab, listing) {
   });
 }
 
+let homes = 0;      // a newer Home may open before the older one is cleaned up: only the one that set the mark removes it
+
 export default async function mount(host) {
   const stop = await vortexHome(host);
-  let cleanup = stop;
+  const main = document.querySelector('.main');
+  const mine = String((homes += 1));
+  main.dataset.crHome = mine;      // the page background is the artwork while Home is open (css/layouts/critlayout.css)
+  let cleanup = () => { if (main.dataset.crHome === mine) delete main.dataset.crHome; stop?.(); };
   const q = (sel) => host.querySelector(sel);
   const home = q('.cr-home');
   const launch = q('.scene-launch');
@@ -55,7 +60,7 @@ export default async function mount(host) {
       const wrap = h('div', { class: 'scene-launch' }, split.el);
       home.append(h('div', { class: 'cr-launchbar' }, wrap));
       dress(wrap, instTab, listing);
-      cleanup = () => { split.stop(); stop?.(); };
+      cleanup = () => { if (main.dataset.crHome === mine) delete main.dataset.crHome; split.stop(); stop?.(); };
     }
   }
   const more = q('.cr-more');

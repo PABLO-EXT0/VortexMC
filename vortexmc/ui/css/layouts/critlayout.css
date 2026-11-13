@@ -22,11 +22,15 @@ html[data-layout="critlayout"] .main::before {
   content: ""; position: absolute; z-index: -1; inset: var(--cr-header-h) 0 0 0; pointer-events: none;
   background: var(--text-2); opacity: 0.11;
 }
-html[data-layout="critlayout"] .main:has(.cr-home)::before { opacity: 1; }
-html[data-layout="critlayout"] .main:has(.cr-home)::after {
-  content: ""; position: absolute; z-index: -1; inset: var(--cr-header-h) 0 0 0; pointer-events: none;
-  background: linear-gradient(180deg, var(--bg) 0%, color-mix(in srgb, var(--bg) 55%, transparent) 18%, color-mix(in srgb, var(--bg) 25%, transparent) 38%, color-mix(in srgb, var(--bg) 55%, transparent) 72%, var(--bg) 100%);
+/* Two permanent layers, so leaving or entering Home only fades them (compositor, no repaint): the pattern and the artwork.
+   home.js sets data-cr-home on .main while Home is open. */
+html[data-layout="critlayout"] .main::before { transition: opacity var(--dur-3) var(--ease-standard); will-change: opacity; }
+html[data-layout="critlayout"] .main[data-cr-home]::before { opacity: 0; }
+html[data-layout="critlayout"] .main::after {
+  content: ""; position: absolute; z-index: -1; inset: var(--cr-header-h) 0 0 0; pointer-events: none; opacity: 0;
+  transition: opacity var(--dur-3) var(--ease-standard); will-change: opacity;
 }
+html[data-layout="critlayout"] .main[data-cr-home]::after { opacity: 1; }
 
 /* Header (62 px): title and arrows on the left, VortexMC's tools, the account chip. */
 html[data-layout="critlayout"] .cr-header {
@@ -90,8 +94,8 @@ html[data-layout="critlayout"] .cr-rail-instances .cr-rail-item.is-current { box
 /* Pages: Crit's #content is padded 28 px and its column is 980 px wide. */
 html[data-layout="critlayout"] .view { padding: var(--cr-pad); background: none; }
 html[data-layout="critlayout"] .page { max-width: var(--cr-col); }
-html[data-layout="critlayout"] .view:has(.cr-home) { padding: 0; }
-html[data-layout="critlayout"] .page:has(> .cr-home) { max-width: none; min-height: 100%; gap: 0; }
+html[data-layout="critlayout"] .main[data-cr-home] .view { padding: 0; }
+html[data-layout="critlayout"] .main[data-cr-home] .page { max-width: none; min-height: 100%; gap: 0; }
 
 /* Home: the player on the left, the Changelog card, the Launch bar fixed at the bottom. */
 html[data-layout="critlayout"] .cr-home { position: relative; flex: 1; display: grid; grid-template-columns: minmax(280px, 1fr) minmax(0, 1.5fr); gap: var(--space-5); align-items: stretch; padding: var(--cr-pad) var(--cr-pad) var(--cr-px124); min-height: calc(100vh / var(--ui-scale) - var(--cr-header-h)); }
