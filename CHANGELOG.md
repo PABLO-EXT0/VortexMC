@@ -4,9 +4,11 @@ All notable changes are listed here. Versions follow [Semantic Versioning](https
 
 ## [Unreleased]
 
+## [1.1.0] - 2026-11-13
+
 ### Added
-- Skins and capes library (Crit layout's Skins page, and under VortexMC's own skin page): LabyMod and Critical catalogs, My skins, and capes. Apply works for every profile; offline profiles need no sign-in.
-- Offline profiles can wear a catalog cape in every game: Horizon and Java (through the local skin server).
+- Skins and capes library LabyMod and Critical catalogs, My skins, and capes. Apply works for every profile; offline profiles need no sign-in. [Inspired by CritLauncher, Shoutout chez pookie]
+- Offline profiles can wear a catalog cape in every instance: Horizon and Java (through the local skin server).
 
 ### Fixed
 - Java: an offline player's skin and cape no longer share one cached texture file, and a changed skin is no longer served from the old one's cache.
