@@ -23,11 +23,10 @@ html[data-layout="leatherlayout"] .lr-brand { display: flex; align-items: center
 html[data-layout="leatherlayout"] .lr-brand:focus-visible { outline: var(--focus-width) solid var(--focus); outline-offset: 2px; border-radius: var(--radius-sm); }
 html[data-layout="leatherlayout"] .lr-brand .brand-mark { width: 28px; height: 28px; background: var(--text-1); }
 html[data-layout="leatherlayout"] .lr-wordmark { font-size: 15px; font-weight: 800; letter-spacing: 0.09em; text-transform: uppercase; }
-html[data-layout="leatherlayout"] .lr-tag { padding: 2px var(--cr-px8); border: 1px solid var(--border); border-radius: var(--radius-pill); background: var(--surface-1); color: var(--text-2); font-size: 11px; font-weight: 700; }
 html[data-layout="leatherlayout"] .lr-tools { display: flex; align-items: center; gap: var(--space-1); }
 html[data-layout="leatherlayout"] .lr-tools .search-pill { width: var(--control-h); justify-content: center; padding: 0; background: none; border-color: transparent; }
 html[data-layout="leatherlayout"] .lr-tools .search-pill :is(.search-pill-text, .kbd) { display: none; }
-html[data-layout="leatherlayout"] .lr-tools .task-pill { width: var(--control-h); height: var(--control-h); padding: 0; display: inline-grid; place-items: center; }
+html[data-layout="leatherlayout"] .lr-tools .task-pill { width: var(--control-h); height: var(--control-h); padding: 0; gap: 0; display: inline-flex; align-items: center; justify-content: center; }      /* flex: the ring and the text, empty, would take grid rows and push the icon up */
 /* The account chip: face, bold name, chevron, in a boxed 36 px button. */
 html[data-layout="leatherlayout"] .lr-bar .cr-chip { height: 36px; gap: var(--cr-px10); padding: 0 var(--cr-px12) 0 var(--cr-px6); background: var(--surface-1); border: 1px solid var(--border); border-radius: var(--cr-px8); font-weight: 700; font-size: 14px; }
 html[data-layout="leatherlayout"] .lr-bar .cr-chip:hover { opacity: 1; background: var(--surface-2); }

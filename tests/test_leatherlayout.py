@@ -67,7 +67,9 @@ def test_the_shell_replaces_the_sidebar_and_keeps_every_tool(browser, base):
     pitch = page.evaluate("(() => { const a = [...document.querySelectorAll('.lr-item')]; return a[1].getBoundingClientRect().top - a[0].getBoundingClientRect().top; })()")
     assert pitch == 54
     assert page.locator('.lr-item[data-key="home"]').get_attribute("aria-current") == "page"
-    assert page.locator(".lr-tag").inner_text() == "Leather Client"
+    assert page.locator(".lr-tag").count() == 0      # the style tag was removed on request
+    tool = page.evaluate("(() => { const b = document.querySelector('.lr-bar').getBoundingClientRect(), i = document.querySelector('#task-pill .task-pill-icon svg'); const r = i.getBoundingClientRect(); return Math.abs((r.top + r.bottom) / 2 - (b.top + b.bottom) / 2); })()")
+    assert tool <= 1.5      # the downloads button is centred in the bar
     assert page.evaluate(FITS)
     page.context.close()
     assert problems == []

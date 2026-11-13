@@ -1,7 +1,7 @@
 # Leather layout: credits and asset sources
 
 ## Credit
-The Leather layout arranges VortexMC like **Crit Launcher**'s "Leather" theme (`data-style="leather"`). Crit Launcher is the owner's own project (MIT, © 2026 CRIT); the notice is in `THIRD_PARTY_LICENSES/crit-launcher-MIT.txt`. "Leather Client" is a style label only (the tag in the bar); **VortexMC is not affiliated with Leather Client** or Crit Launcher beyond sharing its author's permission. The same credit is shown in the app under Settings > Credits while this layout is on.
+The Leather layout arranges VortexMC like **Crit Launcher**'s "Leather" theme (`data-style="leather"`). Crit Launcher is the owner's own project (MIT, © 2026 CRIT); the notice is in `THIRD_PARTY_LICENSES/crit-launcher-MIT.txt`. **VortexMC is not affiliated with Leather Client** or Crit Launcher beyond sharing its author's permission. The same credit is shown in the app under Settings > Credits while this layout is on.
 
 ## Picture (listed here as asked)
 | File | What | Source | Terms |
