@@ -3161,5 +3161,8 @@
  "xmcllayout.tasks_running.one": "{count} task is running",
  "xmcllayout.tasks_running.other": "{count} tasks are running",
  "xmcllayout.no_tasks_running": "No tasks are running",
- "xmcllayout.clear_finished_tasks": "Clear Finished Tasks"
+ "xmcllayout.clear_finished_tasks": "Clear Finished Tasks",
+ "xmcllayout.create_game": "Create Game",
+ "xmcllayout.import_other_launcher": "Import from other launcher",
+ "xmcllayout.import_modpack": "Import Modpack"
 }

@@ -167,6 +167,35 @@ def test_task_manager_shows_running_and_finished_tasks_and_clears_them(browser, 
     assert problems == []
 
 
+def test_create_game_is_vortex_new_instance_dialog_in_xmcls_shape(browser, base):
+    page, problems = open_page(browser, base)
+    page.locator('.xm-rail-item[data-key="add"]').click()
+    page.wait_for_selector("dialog.xm-create[open]", timeout=5000)
+    dlg = page.locator("dialog.xm-create")
+    assert dlg.locator(".section-title").inner_text() == "Create Game" and dlg.get_attribute("aria-label") == "Create Game"
+    assert dlg.locator('input[name="type"]').count() == 3 and dlg.locator('input[name="loader"]').count() == 5      # VortexMC's types and loaders, none dropped
+    assert page.evaluate("getComputedStyle(document.querySelector('.xm-create .segmented')).display") == "grid"      # XMCL's loader tiles
+    page.wait_for_selector(".xm-create select, .xm-create .select-face", timeout=5000)
+    dlg.locator(".dialog-actions .btn-primary").click()
+    page.wait_for_timeout(1200)
+    assert page.evaluate("location.hash").startswith("#/instance?id=") and page.locator("dialog[open]").count() == 0
+    page.wait_for_timeout(600)
+    assert page.locator(".xm-rail-instances .xm-rail-item").count() == 4      # the new instance joins the rail
+    for key in ("import-launcher", "import-modpack"):      # XMCL's two import entries lead to VortexMC's flows
+        page.locator('.xm-rail-item[data-key="add"]').click()
+        page.wait_for_selector("dialog.xm-create[open]", timeout=5000)
+        assert page.evaluate(VISIBLE, f'.xm-create [data-key="{key}"]'), key
+        page.keyboard.press("Escape")
+        page.wait_for_timeout(400)
+    page.locator('.xm-rail-item[data-key="add"]').click()
+    page.wait_for_selector("dialog.xm-create[open]", timeout=5000)
+    page.locator('.xm-create [data-key="import-launcher"]').click()
+    page.wait_for_timeout(900)
+    assert page.locator("dialog.xm-create").count() == 0 and page.locator("dialog.xm-dialog[open]").count() == 1      # the import wizard, in XMCL's shape too
+    page.context.close()
+    assert problems == []
+
+
 def test_other_themes_lite_and_reduced_motion_keep_the_shell_and_home_whole(browser, base):
     for query in ("theme=light", "theme=amoled", "theme=glass-dark", "theme=glass-light", "theme=high-contrast", "lite=1", "motion=reduced"):
         for width in (900, 1100, 1400):

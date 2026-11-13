@@ -64,6 +64,22 @@ html[data-layout="xmcllayout"] .xm-task-list, html[data-layout="xmcllayout"] .xm
 html[data-layout="xmcllayout"] .xm-task-body :is(.xm-task-list, .downloads-stopped)[hidden] { display: none; }
 html[data-layout="xmcllayout"] .xm-task-body .task-item { padding: var(--space-3) var(--space-4); border: 1px solid var(--xm-rule); border-radius: var(--xm-row-r); background: color-mix(in srgb, var(--text-1) 3%, transparent); }
 html[data-layout="xmcllayout"] .xm-task-body .task-item[data-state="done"] .task-step { color: var(--status-success); }
+html[data-layout="xmcllayout"] .xm-tonal { border: 0; background: var(--accent-soft); color: var(--accent-text); }
+html[data-layout="xmcllayout"] .xm-dialog .dialog-actions .btn-primary { border-radius: var(--radius-pill); }
+
+/* Create Game (create.js): VortexMC's instance types as tabs, the loader as XMCL's tiles. */
+html[data-layout="xmcllayout"] .xm-create { width: min(900px, calc(100vw - var(--space-6))); max-width: none; }
+html[data-layout="xmcllayout"] .xm-create .choices:has(input[name="type"]) { display: flex; gap: var(--space-1); border-bottom: 1px solid var(--xm-rule); }
+html[data-layout="xmcllayout"] .xm-create .choices:has(input[name="type"]) .choice-body { flex: none; padding: var(--space-2) var(--space-4); border: 0; border-bottom: 2px solid transparent; border-radius: 0; background: none; }
+html[data-layout="xmcllayout"] .xm-create .choices:has(input[name="type"]) .choice-text { display: none; }
+html[data-layout="xmcllayout"] .xm-create .choices:has(input[name="type"]) input:checked + .choice-body { border-bottom-color: var(--accent); color: var(--accent-text); }
+html[data-layout="xmcllayout"] .xm-create .segmented:has(input[name="loader"]) { display: grid; grid-template-columns: repeat(auto-fit, minmax(96px, 1fr)); gap: var(--space-3); padding: 0; border: 0; background: none; width: 100%; }
+html[data-layout="xmcllayout"] .xm-create .segmented:has(input[name="loader"]) > :not(.segment) { display: none; }
+html[data-layout="xmcllayout"] .xm-create .segmented:has(input[name="loader"]) .segment span {
+  justify-content: center; align-items: flex-end; height: 92px; padding: var(--space-3); border: 2px solid transparent; border-radius: var(--xm-card-r);
+  background: var(--surface-2); color: var(--text-1); font-size: var(--fs-sm); font-weight: var(--fw-bold); box-shadow: none;
+}
+html[data-layout="xmcllayout"] .xm-create .segmented:has(input[name="loader"]) .segment input:checked + span { border-color: var(--accent); background: var(--surface-1); color: var(--accent-text); }
 
 /* Rail */
 html[data-layout="xmcllayout"] .xm-rail {

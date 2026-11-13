@@ -10,6 +10,7 @@ import { showShortcuts } from '../../components/shortcuts.js';
 import { toast } from '../../components/toast.js';
 import { t } from '../../i18n.js';
 import { taskButton } from './tasks.js';
+import { watchDialogs } from './create.js';
 
 const RAIL_INSTANCES = 6;   // XMCL lists every instance in the rail; VortexMC keeps the rest on its Instances page
 // A Material Icons glyph by its ligature name (assets/fonts/material-icons.woff2, Apache 2.0).
@@ -47,6 +48,7 @@ export function mount({ pages, view }) {
   const sysbar = h('div', { class: 'xm-sysbar pywebview-drag-region', role: 'toolbar', 'aria-label': t('xmcllayout.system_bar') },
     h('span', { class: 'xm-spacer' }), palette, taskButton(), slot('task-pill'), help, slot('preset-chip'), slot('notify'), slot('account-menu'));
   main.prepend(sysbar);
+  watchDialogs();   // XMCL's dialog shape, and Create Game around VortexMC's New instance dialog (create.js)
 
   // The rail: fixed entries, then the most recently played instances, then XMCL's "+".
   const fixed = [
@@ -75,6 +77,8 @@ export function mount({ pages, view }) {
   async function drawInstances() {
     const { instances: list } = await api.list_instances().catch(() => ({ instances: [] }));
     const recent = [...list].sort((a, b) => (b.last_played ?? 0) > (a.last_played ?? 0) ? 1 : -1).slice(0, RAIL_INSTANCES);
+    const open = list.find((i) => i.id === queryNow().get('id'));   // the instance on screen is always in the rail
+    if (open && !recent.includes(open)) recent.splice(RAIL_INSTANCES - 1, 1, open);
     shown = recent.map((i) => item({ key: `instance-${i.id}`, label: i.name, face: h('span', { class: 'xm-rail-face xm-rail-initials' }, initials(i.name)), href: `#/instance?id=${encodeURIComponent(i.id)}`, match: (p, id) => id === i.id }));
     instances.replaceChildren(...shown.map((i) => i.el));
     sync();
@@ -90,7 +94,7 @@ export function mount({ pages, view }) {
   // An instance made, deleted or played changes the rail; a finished task or a game event is when that happens.
   on('game', drawInstances);
   on('task', (task) => { if (task.state === 'done' || task.status === 'done') drawInstances(); });
-  window.addEventListener('hashchange', () => { sync(); if (pathNow() === '/instances' || pathNow() === '/') drawInstances(); });
+  window.addEventListener('hashchange', () => { sync(); drawInstances(); });   // a page change is also when a new or deleted instance shows
 
   // XMCL's Home in place of VortexMC's arrangement (the pieces are VortexMC's own).
   const home = pages.findIndex((r) => r.path === '/');
