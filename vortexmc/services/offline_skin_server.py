@@ -38,19 +38,22 @@ class _Handler(BaseHTTPRequestHandler):
             found = profiles.get(uuid)
             if not found:
                 return self._send(204, b"", "application/json")
-            skin, model, name = found
-            skin_tex = {"url": f"{base}/skin/{uuid}.png"}
-            if model == "slim":
-                skin_tex["metadata"] = {"model": "slim"}
-            value = {"timestamp": 0, "profileId": uuid, "profileName": name, "textures": {"SKIN": skin_tex}}
+            skin, model, name, cape = found
+            textures = {}
+            if skin:
+                textures["SKIN"] = {"url": f"{base}/skin/{uuid}.png", **({"metadata": {"model": "slim"}} if model == "slim" else {})}
+            if cape:
+                textures["CAPE"] = {"url": f"{base}/cape/{uuid}.png"}
+            value = {"timestamp": 0, "profileId": uuid, "profileName": name, "textures": textures}
             body = {"id": uuid, "name": name, "properties": [{"name": "textures", "value": base64.b64encode(json.dumps(value).encode()).decode()}]}
             return self._send(200, json.dumps(body).encode(), "application/json")
-        if path.startswith("/skin/") and path.endswith(".png"):
-            found = profiles.get(path[6:-4])
-            try:
-                return self._send(200, Path(found[0]).read_bytes(), "image/png") if found else self._send(404, b"", "text/plain")
-            except OSError:
-                return self._send(404, b"", "text/plain")
+        for prefix, slot in (("/skin/", 0), ("/cape/", 3)):
+            if path.startswith(prefix) and path.endswith(".png"):
+                found = profiles.get(path[len(prefix):-4])
+                try:
+                    return self._send(200, Path(found[slot]).read_bytes(), "image/png") if found and found[slot] else self._send(404, b"", "text/plain")
+                except OSError:
+                    return self._send(404, b"", "text/plain")
         self._send(404, b"", "text/plain")
 
 
@@ -59,7 +62,7 @@ class _Server(ThreadingHTTPServer):
 
     def __init__(self):
         super().__init__(("127.0.0.1", 0), _Handler)
-        self.profiles: dict[str, tuple[str, str, str]] = {}
+        self.profiles: dict[str, tuple[str, str, str, str]] = {}   # uuid -> (skin path, arms, name, cape path); a path may be ''
 
 
 class OfflineSkinServer:
@@ -69,11 +72,11 @@ class OfflineSkinServer:
         self._server: _Server | None = None
         self._lock = threading.Lock()
 
-    def register(self, uuid: str, name: str, skin: str, model: str) -> str:
-        """Makes `name` show `skin` in a game that asks this server. Returns the API root for authlib-injector."""
+    def register(self, uuid: str, name: str, skin: str, model: str, cape: str = "") -> str:
+        """Makes `name` show `skin` and `cape` in a game that asks this server. Returns the API root for authlib-injector."""
         with self._lock:
             if self._server is None:
                 self._server = _Server()
                 threading.Thread(target=self._server.serve_forever, name="offline-skin", daemon=True).start()
-            self._server.profiles[uuid.replace("-", "").lower()] = (skin, model, name)
+            self._server.profiles[uuid.replace("-", "").lower()] = (skin, model, name, cape)
             return f"http://127.0.0.1:{self._server.server_address[1]}"

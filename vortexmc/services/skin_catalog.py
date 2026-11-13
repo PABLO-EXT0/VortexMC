@@ -183,6 +183,13 @@ class SkinCatalog:
     def capes(self) -> list[dict]:
         return [{"id": i, "name": n, "url": f"{self.bases['mojang']}/{h}"} for i, n, h in CAPES]
 
+    def cape_png(self, cape_id: str) -> bytes:
+        """The picture of one catalog cape."""
+        row = next((c for c in self.capes() if c["id"] == cape_id), None)
+        if row is None:
+            raise ValidationError("That cape is not in the catalog")
+        return base64.b64decode(self.texture(row["url"], "cape"))
+
     def texture(self, url: str, kind: str = "skin") -> str:
         """A catalog skin (64x64 or 64x32) or cape as base64 PNG. Only addresses under the catalog bases."""
         bases = [f"{self.bases['laby_texture']}/", f"{self.bases['raw']}/{REPO}/main/skin/", f"{self.bases['mojang']}/"]

@@ -104,11 +104,11 @@ export default async function mount(host, { query }) {
         h('div', {}, button({ label: t('skin.apply'), variant: 'primary', disabled: !changed || profile.stale, onclick: apply }))),
     ].filter(Boolean);
     side.replaceChildren(...cards);
-    if (lib) { capes.owned = local || managed ? null : profile.capes; lib.redraw(); }
+    if (lib) { capes.owned = local || managed ? null : profile.capes; capes.current = profile.cape_id ?? null; lib.redraw(); }
     return show();
   }
 
-  const capes = { owned: null, equip: (capeId) => act(() => api.set_cape(id, capeId ?? undefined)) };
+  const capes = { owned: null, current: profile.cape_id ?? null, equip: (capeId) => act(() => (local ? api.set_offline_cape(id, capeId) : api.set_cape(id, capeId ?? undefined))) };
   const lib = managed ? null : skinLibrary({ apply: (data, v) => act(() => api.upload_skin(id, data, v)), capes });   // an Ely.by skin is changed on Ely.by
   const stageCard = h('section', { class: 'card skin-stage' }, viewer.el);
   stageCard.addEventListener('dragover', (e) => { e.preventDefault(); stageCard.classList.add('is-drop'); });

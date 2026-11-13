@@ -65,10 +65,13 @@ class HorizonPlan:
 
 
 def offline_skin_env(look: dict | None) -> dict[str, str]:
-    """Horizon draws an offline player's skin from these (docs: its launcher's skins.rs). A build that predates them ignores them."""
-    if not look or not look.get("skin"):
-        return {}
-    return {"HORIZON_OFFLINE_SKIN": look["skin"], "HORIZON_OFFLINE_SKIN_MODEL": "slim" if look.get("model") == "slim" else "classic"}
+    """Horizon draws an offline player's skin and cape from these (docs: its launcher's skins.rs). A build that predates them ignores them."""
+    env = {}
+    if look and look.get("skin"):
+        env = {"HORIZON_OFFLINE_SKIN": look["skin"], "HORIZON_OFFLINE_SKIN_MODEL": "slim" if look.get("model") == "slim" else "classic"}
+    if look and look.get("cape"):
+        env["HORIZON_OFFLINE_CAPE"] = look["cape"]
+    return env
 
 
 def exit_hint(code: int) -> str | None:

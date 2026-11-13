@@ -316,9 +316,12 @@ def test_skins_page_has_the_player_card_the_catalog_my_skins_and_capes(browser, 
     assert page.locator(".skl-grid .skl-card:not(.skl-new)").count() == 1 and page.evaluate("getComputedStyle(document.querySelector('.skl-provider')).display") == "none"
     page.locator(".skl-grid .skl-card:not(.skl-new) .skl-use").click()                           # Apply works for an offline profile
     page.wait_for_selector(".toast", timeout=4000)
-    page.locator(".skl-tabs .skl-opt").nth(1).click()                                           # Capes: an offline profile can look, not wear
+    page.locator(".skl-tabs .skl-opt").nth(1).click()                                           # Capes: an offline profile wears a catalog cape
     page.wait_for_selector(".skl-capecard .skl-fig")
-    assert page.locator(".skl-capecard").count() == 5 and page.locator(".skl-capecard .skl-use").count() == 0 and "Microsoft" in page.locator(".skl-note").inner_text()
+    assert page.locator(".skl-capecard").count() == 5 and page.locator(".skl-capecard.is-active").count() == 1
+    page.locator(".skl-capecard").nth(2).locator(".skl-use").click()
+    page.wait_for_selector(".skl-capecard:nth-child(3).is-active", timeout=4000)
+    assert page.locator(".skl-capecard.is-active").count() == 1 and page.locator(".skl-capecard:nth-child(3) .skl-use").is_disabled()
     page.context.close()
     assert problems == []
 

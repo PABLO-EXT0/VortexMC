@@ -31,3 +31,20 @@ def test_the_game_gets_the_registered_skin_and_model(tmp_path):
 def test_unknown_players_get_nothing(tmp_path):
     root = OfflineSkinServer().register("a" * 32, "A", str(tmp_path / "x.png"), "classic")
     assert get(f"{root}/sessionserver/session/minecraft/profile/{'b' * 32}")[0] == 204
+
+
+def test_a_cape_is_offered_and_served_only_when_registered(tmp_path):
+    skin, cape = tmp_path / "s.png", tmp_path / "c.png"
+    skin.write_bytes(PNG)
+    cape.write_bytes(PNG + b"cape")
+    uuid = offline_uuid("Cape")
+    root = OfflineSkinServer().register(uuid, "Cape", str(skin), "classic", str(cape))
+    tex = json.loads(base64.b64decode(json.loads(get(f"{root}/sessionserver/session/minecraft/profile/{uuid}")[1])["properties"][0]["value"]))["textures"]
+    assert get(tex["CAPE"]["url"]) == (200, PNG + b"cape") and get(tex["SKIN"]["url"]) == (200, PNG)
+    only = offline_uuid("OnlyCape")                                  # a cape without a skin
+    root = OfflineSkinServer().register(only, "OnlyCape", "", "classic", str(cape))
+    tex = json.loads(base64.b64decode(json.loads(get(f"{root}/sessionserver/session/minecraft/profile/{only}")[1])["properties"][0]["value"]))["textures"]
+    assert "SKIN" not in tex and "CAPE" in tex
+    none = OfflineSkinServer().register(uuid, "Cape", str(skin), "classic")
+    tex = json.loads(base64.b64decode(json.loads(get(f"{none}/sessionserver/session/minecraft/profile/{uuid}")[1])["properties"][0]["value"]))["textures"]
+    assert "CAPE" not in tex

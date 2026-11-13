@@ -390,7 +390,7 @@ export const mockApi = Object.assign({
   horizon_server_command: (text) => ok(`ran ${text}`),
   ...mockAppearance({ ok, fail, config: () => config }),
   ...mockHomeMedia({ ok, fail, config: () => config, instances: () => instances }),
-  ...mockSkins({ ok, skin: () => mockSkin() }),
+  ...mockSkins({ ok, skin: () => mockSkin(), local: () => localSkins() }),
   set_background: (data) => { config.ui.bg_image = `data:image/png;base64,${data}`; return ok(structuredClone(config)); },
   clear_background: () => { config.ui.bg_image = ''; return ok(structuredClone(config)); },
   set_look_background: (id, data) => { const p = config.ui.presets.find((r) => r.id === id); if (!p) return fail('validation', 'That look does not exist'); p.values.bg_image = `data:image/png;base64,${data}`; return ok(structuredClone(config)); },

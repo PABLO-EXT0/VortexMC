@@ -29,8 +29,8 @@ export default async function mount(host, { query }) {
     const img = (profile.skin ? await loadImage(profile.skin) : null) ?? (profile.local ? drawDefaultSkin(profile.name, accent()) : null);
     await viewer.show(img, profile.variant);
   };
-  const act = async (fn) => { profile = await fn(); forgetSkin(id); capes.owned = profile.local || profile.managed ? null : profile.capes; lib.redraw(); await show(); toast.success(t('skin.saved_it_can_take_a_minute')); };
-  const capes = { owned: profile.local || profile.managed ? null : profile.capes, equip: (capeId) => act(() => api.set_cape(id, capeId ?? undefined)) };
+  const act = async (fn) => { profile = await fn(); forgetSkin(id); capes.owned = profile.local || profile.managed ? null : profile.capes; capes.current = profile.cape_id ?? null; lib.redraw(); await show(); toast.success(t('skin.saved_it_can_take_a_minute')); };
+  const capes = { owned: profile.local || profile.managed ? null : profile.capes, current: profile.cape_id ?? null, equip: (capeId) => act(() => (profile.local ? api.set_offline_cape(id, capeId) : api.set_cape(id, capeId ?? undefined))) };
   const lib = skinLibrary({ apply: (data, variant) => act(() => api.upload_skin(id, data, variant)), capes });
   host.append(
     h('div', { class: 'cr-phead' }, h('div', {}, h('h2', { class: 'cr-title' }, t('skinlib.skins')), h('p', { class: 'cr-sub' }, t('critlayout.skins_sub'))), lib.provider),

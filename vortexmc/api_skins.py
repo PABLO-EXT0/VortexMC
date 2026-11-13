@@ -46,3 +46,11 @@ class SkinsApi:
     def delete_saved_skin(self, skin_id):
         self._game.saved_skins.delete(require_str(skin_id, "skin_id", max_len=32))
         return True
+
+    @bridge
+    def set_offline_cape(self, account_id, cape_id=None):
+        """Wear a catalog cape (None takes it off) with an offline profile: every instance type draws it. Returns the skin profile."""
+        account_id = require_str(account_id, "account_id", max_len=64)
+        png = None if cape_id is None else self._game.skin_catalog.cape_png(require_str(cape_id, "cape_id", max_len=64))
+        self._game.skins.local.set_cape_png(account_id, cape_id, png)
+        return self._game.skins.profile(account_id)

@@ -101,3 +101,26 @@ def test_api_wiring_offline_mode(ctx):
     assert api.get_account_skin(acc["id"])["data"]["data"]
     assert api.remove_account(acc["id"])["ok"]
     assert not any((ctx.paths.root / "skins_local").glob("*.png"))
+
+
+def test_an_offline_cape_is_stored_checked_shown_in_look_and_removed_with_the_profile(env):
+    from vortexmc.services.local_skins import SkinRouter
+    accounts, local, oid, mid, published, tmp = env
+    router = SkinRouter(accounts, local, Remote())
+    assert local.cape_path(oid) is None and router.look(accounts.get(oid)) == {}
+    for bad in (png(64, 64), png(63, 32), b"GIF89a" + b"\0" * 40):
+        with pytest.raises(ValidationError):
+            local.set_cape_png(oid, "x", bad)
+    local.set_cape_png(oid, "mojang", png(64, 32))
+    assert accounts.get(oid)["cape"] == "mojang" and local.profile(oid)["cape_id"] == "mojang" and published
+    look = router.look(accounts.get(oid))                           # a cape alone is a look: no skin, still handed to the game
+    assert look["skin"] == "" and look["cape"] == str(tmp / "skins_local" / f"{oid}.cape.png")
+    local.upload(oid, b64(png()), "slim")
+    assert router.look(accounts.get(oid))["model"] == "slim" and router.look(accounts.get(oid))["cape"]
+    with pytest.raises(ValidationError):
+        local.set_cape_png(mid, "mojang", png(64, 32))              # a Microsoft profile has its own cape
+    local.set_cape_png(oid, None, None)
+    assert local.cape_path(oid) is None and accounts.get(oid)["cape"] is None
+    local.set_cape_png(oid, "mojang", png(128, 64))                 # scaled-up capes are fine
+    local.forget(oid)
+    assert not any((tmp / "skins_local").glob("*.png"))

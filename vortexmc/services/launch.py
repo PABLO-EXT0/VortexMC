@@ -263,9 +263,9 @@ class Launcher:
             else:
                 try:
                     jar = self.injector.ensure(task, (1.0, 1.0))
-                    root = self.offline_skins.register(account["uuid"], account["name"], look["skin"], look["model"])
+                    root = self.offline_skins.register(account["uuid"], account["name"], look["skin"], look["model"], look.get("cape", ""))
                     agents = (self.injector.agent_arg(jar, root),)
-                    session.note("Launcher skin applied to this offline player")
+                    session.note("Launcher skin and cape applied to this offline player" if look.get("cape") else "Launcher skin applied to this offline player")
                 except (VortexError, OSError) as e:
                     session.note(f"Could not apply the launcher skin: {e}", "WARN")
         plan = LaunchPlan(
@@ -301,7 +301,7 @@ class Launcher:
             session.note(f"{skin_mod} is installed: its skin is used instead of the launcher's")
         plan = self.horizon.plan(instance, account, game_dir, secret, look)
         if look:
-            session.note("Offline skin handed to Horizon (builds that predate offline skins ignore it)")
+            session.note(f"Offline skin{' and cape' if look.get('cape') else ''} handed to Horizon (builds that predate them ignore them)")
         task.check_cancelled()
         online = plan.stdin is not None
         session.note(f"Starting {plan.build['title']} as {account['name']}"

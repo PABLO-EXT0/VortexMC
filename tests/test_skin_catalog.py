@@ -112,6 +112,13 @@ def test_saved_skins_keep_a_checked_png_and_delete_by_id_only(tmp_path):
     assert s.list() == [] and sorted(p.name for p in (tmp_path / "saved").iterdir()) == ["index.json"]
 
 
+def test_cape_png_comes_from_the_catalog_by_id_only(cat, server):
+    server.files["/mojang/" + cat.capes()[0]["url"].rsplit("/", 1)[1]] = png(64, 32)
+    assert cat.cape_png("minecon2011").startswith(b"\x89PNG")
+    with pytest.raises(ValidationError):
+        cat.cape_png("../x")
+
+
 def test_the_bridge_exposes_the_catalog_saved_skins_and_refuses_bad_input(ctx, server):
     api = Api(ctx)
     assert api.skin_catalog("nope")["ok"] is False and api.skin_catalog("laby", search=5)["ok"] is False
@@ -120,3 +127,16 @@ def test_the_bridge_exposes_the_catalog_saved_skins_and_refuses_bad_input(ctx, s
     saved = api.save_skin("Pic", b64(png()), "classic")["data"]
     assert api.list_saved_skins()["data"][0]["id"] == saved["id"] and api.delete_saved_skin(saved["id"])["ok"] and api.list_saved_skins()["data"] == []
     assert api.delete_saved_skin("../x")["ok"] is False
+
+
+def test_an_offline_profile_wears_a_catalog_cape_through_the_bridge(ctx, server, monkeypatch):
+    api = Api(ctx)
+    api._game.accounts.add_offline("Capey")
+    aid = api._game.accounts.active()["id"]
+    cape = api._game.skin_catalog
+    monkeypatch.setattr(cape, "cape_png", lambda cid: png(64, 32))
+    got = api.set_offline_cape(aid, "mojang")["data"]
+    assert got["cape_id"] == "mojang" and api.get_skin_profile(aid)["data"]["cape_id"] == "mojang"
+    assert api._game.skins.look(api._game.accounts.get(aid))["cape"].endswith(f"{aid}.cape.png")
+    assert api.set_offline_cape(aid, None)["data"]["cape_id"] is None
+    assert api.set_offline_cape("../x", "mojang")["ok"] is False

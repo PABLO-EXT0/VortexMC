@@ -35,7 +35,8 @@ function capeFace(img) {
 }
 
 /** props: apply(data, variant) -> Promise, called with a skin's base64 PNG; capes: { owned: [{id, alias, image, active}] | null,
- *  equip(id | null) -> Promise } (owned is the signed-in account's own capes; null when the account has none to wear).
+ *  current: catalog id | null, equip(id | null) -> Promise }. owned is a signed-in account's own capes; without it the catalog
+ *  is offered (offline profiles wear a catalog cape in every game) and `current` marks the worn one.
  *  Returns { el, provider } (provider is the LabyMod / Critical switch, which a page may place in its header). */
 export function skinLibrary({ apply, capes }) {
   const st = { tab: 'skins', view: 'catalog', source: 'laby', order: 'most_used', search: '', items: [], more: false, next: 0, busy: false, error: '', seq: 0 };
@@ -111,7 +112,7 @@ export function skinLibrary({ apply, capes }) {
     if (c === null) thumb.append(h('span', { class: 'skl-none' }, icon('x', 24)));
     else (owned ? Promise.resolve(c.image) : picture(c.url, 'cape')).then(loadImage).then((img) => img && thumb.replaceChildren(capeFace(img)), () => {});
     const label = c === null ? t('skin.no_cape') : (c.alias ?? c.name);
-    const act = owned
+    const act = owned || capes.equip
       ? h('button', { class: 'skl-use', type: 'button', disabled: active || null, onclick: async (e) => { const b = e.currentTarget; b.disabled = true; try { await capes.equip(c?.id ?? null); } catch (err) { fail(err); b.disabled = active || null; } } }, icon('check', 14), h('span', {}, c === null ? label : active ? t('skinlib.worn') : t('skinlib.equip')))
       : null;
     return h('div', { class: `skl-card skl-capecard${active ? ' is-active' : ''}` }, thumb, h('div', { class: 'skl-name', title: label }, label), act ? h('div', { class: 'skl-acts' }, act) : null);
@@ -123,8 +124,8 @@ export function skinLibrary({ apply, capes }) {
       return h('div', { class: 'skl-grid' }, capeCard(null, { active: !worn, owned: true }), ...capes.owned.map((c) => capeCard(c, { active: c.active, owned: true })));
     }
     if (!st.capes) { api.skin_capes().then((l) => { st.capes = l; if (st.tab === 'capes') draw(); }, (e) => { st.capes = []; fail(e); }); return h('p', { class: 'skl-note' }, t('skinlib.loading')); }
-    return h('div', {}, h('p', { class: 'skl-note' }, t('skinlib.capes_need_microsoft')),
-      h('div', { class: 'skl-grid' }, capeCard(null, { active: true, owned: false }), ...st.capes.map((c) => capeCard(c, { active: false, owned: false }))));
+    const now = capes.current ?? null;
+    return h('div', { class: 'skl-grid' }, capeCard(null, { active: now === null }), ...st.capes.map((c) => capeCard(c, { active: c.id === now })));
   }
 
   function drawSkins() {

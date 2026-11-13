@@ -3,7 +3,7 @@
 State at the end of the session that built `critlayout` (see `git log --oneline` for the commits; read `PROMPTS/SHARED.md` and `PLAN.md` first). Shell, Home, Instances, New instance, Import, the instance modals, rename and icons (global), Addons, Settings and Accounts modals, Servers title, the golden test and FIDELITY.md are built. Everything below is not.
 
 ## Not built
-1. ~~Skins and Capes~~ **Built** (bridge `skin_catalog`, `skin_capes`, `skin_texture`, `list_saved_skins`, `save_skin`, `delete_saved_skin`; shared `components/skinlib.js`, mounted in Crit's `#/skin` and under VortexMC's `#/skin`; `laby.net` added to the download host list). Offline capes are not worn (see FIDELITY.md); live catalogs not exercised.
+1. ~~Skins and Capes~~ **Built** (bridge `skin_catalog`, `skin_capes`, `skin_texture`, `list_saved_skins`, `save_skin`, `delete_saved_skin`; shared `components/skinlib.js`, mounted in Crit's `#/skin` and under VortexMC's `#/skin`; `laby.net` added to the download host list). Offline capes: `set_offline_cape`, handed to Horizon and Java. Live catalogs not exercised.
 2. **Crit's own Add account picker (`AddAccount2.png`)**: Ely.by, Microsoft (a plain grey glyph, not Microsoft's logo), Offline, as a second modal. Today the Accounts modal holds VortexMC's Accounts page and its own add-account flow.
 3. **Settings modal pages**: Crit's General, Personalization, Themes (layout cards and accent row, `ThemesLeather.png`), Credits. Today the modal holds VortexMC's eleven sections unchanged. Credits for Crit (MIT, `ASSETS.md`) are not shown in the app yet.
 4. **Servers page** (`Servers.png`): the dashed empty card and "New" button; today it is VortexMC's Horizon page under the title "Servers".

@@ -56,3 +56,28 @@ def test_a_session_brings_its_own_skin_so_nothing_is_handed_over(setup):
     made = setup.api.create_instance({"type": "horizon"})["data"]
     assert run_game(setup, made["id"]) == "stopped"
     assert client_env(setup) == {}
+
+
+def test_horizon_env_carries_a_cape_with_or_without_a_skin():
+    from vortexmc.services.horizon import offline_skin_env
+    assert offline_skin_env({"skin": "/s.png", "model": "slim", "cape": "/c.png"}) == {"HORIZON_OFFLINE_SKIN": "/s.png", "HORIZON_OFFLINE_SKIN_MODEL": "slim", "HORIZON_OFFLINE_CAPE": "/c.png"}
+    assert offline_skin_env({"skin": "", "model": "classic", "cape": "/c.png"}) == {"HORIZON_OFFLINE_CAPE": "/c.png"}
+    assert offline_skin_env({}) == {} and offline_skin_env(None) == {}
+
+
+@posix
+def test_a_cape_alone_and_with_a_skin_reaches_a_running_horizon(setup):
+    import struct, zlib
+    prepared(setup)
+    setup.game.accounts.add_offline("Capey")
+    aid = setup.game.accounts.active()["id"]
+    chunk = lambda k, b: struct.pack(">I", len(b)) + k + b + struct.pack(">I", zlib.crc32(k + b))
+    cape = b"\x89PNG\r\n\x1a\n" + chunk(b"IHDR", struct.pack(">IIBBBBB", 64, 32, 8, 6, 0, 0, 0)) + chunk(b"IDAT", zlib.compress(b"".join(b"\x00" + b"\x20" * 256 for _ in range(32)))) + chunk(b"IEND", b"")
+    setup.game.skins.local.set_cape_png(aid, "mojang", cape)
+    made = setup.api.create_instance({"type": "horizon"})["data"]
+    assert run_game(setup, made["id"]) == "stopped"
+    root = setup.game.ctx.paths.root / "skins_local"
+    assert client_env(setup) == {"HORIZON_OFFLINE_CAPE": str(root / f"{aid}.cape.png")}
+    assert setup.api.upload_skin(aid, base64.b64encode(png()).decode(), "classic")["ok"]
+    assert run_game(setup, made["id"]) == "stopped"
+    assert set(client_env(setup)) == {"HORIZON_OFFLINE_SKIN", "HORIZON_OFFLINE_SKIN_MODEL", "HORIZON_OFFLINE_CAPE"}

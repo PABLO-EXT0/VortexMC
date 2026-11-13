@@ -42,6 +42,16 @@ def check_png_skin(data: str) -> bytes:
     return png
 
 
+def check_cape(png: bytes) -> bytes:
+    """A cape is a PNG twice as wide as it is tall (64x32, or the same scaled up)."""
+    if len(png) > MAX_SKIN * 4 or len(png) < 33 or not png.startswith(PNG) or png[12:16] != b"IHDR":
+        raise ValidationError("A cape must be a PNG image of reasonable size")
+    w, h = struct.unpack(">II", png[16:24])
+    if w not in (64, 128, 256, 512) or h * 2 != w:
+        raise ValidationError(f"A cape must be 64x32 pixels (or the same scaled up); this one is {w}x{h}")
+    return png
+
+
 def check_variant(variant: object) -> str:
     if variant not in VARIANTS:
         raise ValidationError("The arm style must be classic or slim")
@@ -82,6 +92,30 @@ class LocalSkins:
         account = self._offline(account_id)
         return (self._file(account_id), account.get("variant", "classic")) if self._read(account_id) else None
 
+    def cape_path(self, account_id: str) -> Path | None:
+        """The offline profile's cape picture, or None. Checked again on every read, like the skin."""
+        self._offline(account_id)
+        path = safe_join(self.folder, f"{account_id}.cape.png") if ACCOUNT_ID.match(account_id) else None
+        try:
+            return path if path and path.is_file() and check_cape(path.read_bytes()) else None
+        except (OSError, ValidationError):
+            return None
+
+    def set_cape_png(self, account_id: str, cape_id: str | None, png: bytes | None) -> None:
+        """Wear a catalog cape (its checked PNG) on every game that draws offline capes, or take it off (None)."""
+        self._offline(account_id)
+        path = self._file(account_id).with_name(f"{account_id}.cape.png")
+        if png is None:
+            path.unlink(missing_ok=True)
+        else:
+            try:
+                self.folder.mkdir(parents=True, exist_ok=True)
+                write_bytes(path, check_cape(png))
+            except OSError as e:
+                raise FileSystemError(f"Could not save the cape: {e}") from e
+        self.accounts.update(account_id, {"cape": cape_id if png else None})
+        self.publish()
+
     def head(self, account_id: str) -> dict | None:
         account = self._offline(account_id)
         data = self._read(account_id)
@@ -91,7 +125,8 @@ class LocalSkins:
         account = self._offline(account_id)
         data = self._read(account_id)
         return {"name": account["name"], "skin": base64.b64encode(data).decode() if data else None,
-                "variant": account.get("variant", "classic") if data else "classic", "capes": [], "stale": False, "local": True}
+                "variant": account.get("variant", "classic") if data else "classic", "capes": [], "cape_id": account.get("cape"),
+                "stale": False, "local": True}
 
     def upload(self, account_id: str, data: str, variant: str) -> dict:
         self._offline(account_id)
@@ -124,6 +159,7 @@ class LocalSkins:
     def forget(self, account_id: str) -> None:
         try:
             self._file(account_id).unlink(missing_ok=True)
+            self._file(account_id).with_name(f"{account_id}.cape.png").unlink(missing_ok=True)
         except (OSError, ValidationError):
             log.debug("Could not remove a custom skin", exc_info=True)
 
@@ -179,6 +215,9 @@ class SkinRouter:
                 found = self.ely.path_for(account["id"])
             elif kind == "offline":
                 found = self.local.path_for(account["id"])
+                cape = self.local.cape_path(account["id"])
+                if cape:      # a cape alone is a look too
+                    return {"skin": str(found[0]) if found else "", "model": found[1] if found else "classic", "cape": str(cape)}
             else:
                 found = None
         except (ValidationError, OSError):
