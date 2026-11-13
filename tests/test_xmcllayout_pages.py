@@ -81,3 +81,55 @@ def test_instance_page_in_other_themes_lite_and_narrow_windows(browser, base):
     assert page.evaluate(FITS) and page.evaluate("getComputedStyle(document.querySelector('.inst-tabs')).flexDirection") == "row"
     page.context.close()
     assert problems == []
+
+
+def test_store_has_xmcls_filter_column_and_installs_as_before(browser, base):
+    page, problems = open_page(browser, base, "#/discover?instance=seed-1", width=1400)
+    page.wait_for_selector(".disc .content-card", timeout=10000)
+    box = page.evaluate("(() => { const f = document.querySelector('.disc-filters').getBoundingClientRect(), r = document.querySelector('.disc-results').getBoundingClientRect(); return [f.right <= r.left, Math.round(f.width)]; })()")
+    assert box[0] and 280 <= box[1] <= 320      # the filters are XMCL's left column
+    assert page.evaluate("getComputedStyle(document.querySelector('.disc-filters .field > label')).textTransform") == "uppercase"
+    assert page.locator(".disc .tabs .tab").count() == 5 and page.locator(".disc .content-card").count() >= 6      # every kind and result is still there
+    page.locator(".disc .content-card .content-actions .btn-icon").first.click()
+    page.locator(".menu-item").first.wait_for(timeout=5000)
+    page.keyboard.press("Escape")
+    assert page.evaluate(FITS)
+    page.context.close()
+    page, problems2 = open_page(browser, base, "#/discover", width=900)      # narrow: VortexMC's Filters button, nothing cut off
+    page.wait_for_selector(".disc .content-card", timeout=10000)
+    assert page.evaluate(VISIBLE, ".disc-filter-toggle") and page.evaluate(FITS)
+    page.context.close()
+    assert problems == [] and problems2 == []
+
+
+def test_settings_is_xmcls_menu_card_and_no_control_is_lost(browser, base):
+    import json
+    from pathlib import Path
+    wanted = set(json.loads((Path(__file__).parent / "golden" / "settings_controls.json").read_text(encoding="utf-8")))
+    page, problems = open_page(browser, base, "#/settings", width=1100)
+    side = page.evaluate("(() => { const s = document.querySelector('.set-side'), c = getComputedStyle(s); return [Math.round(s.getBoundingClientRect().width), c.borderTopWidth, getComputedStyle(document.querySelector('.set-nav-title')).textTransform]; })()")
+    assert side == [224, "1px", "uppercase"]      # XMCL's menu card with overline group names
+    sections = page.locator(".set-nav-item").evaluate_all("(els) => els.map((e) => e.dataset.section)")
+    assert sections == ["appearance", "layout", "home", "motion", "launcher", "java", "downloads", "storage", "security", "updates", "about"]
+    seen = set()
+    for section in sections:
+        page.locator(f'.set-nav-item[data-section="{section}"]').click()
+        page.wait_for_timeout(300)
+        seen |= set(page.evaluate("[...document.querySelectorAll('.set-view:not([hidden]) [data-key]')].map((e) => e.dataset.key)"))
+        assert page.evaluate(FITS), section
+    assert wanted <= seen, sorted(wanted - seen)
+    page.locator('.set-nav-item[data-section="layout"]').click()
+    assert page.locator('input[name="layout"]:checked').get_attribute("value") == "xmcllayout"      # the way back to VortexMC's layout
+    assert page.locator('input[name="layout"]').count() == 3
+    page.context.close()
+    assert problems == []
+
+
+def test_store_and_settings_in_other_themes_and_lite(browser, base):
+    for query in ("theme=light", "theme=high-contrast", "lite=1"):
+        for width in (900, 1100, 1400):
+            for route in ("#/discover", "#/settings?section=launcher", "#/accounts", "#/packs?id=seed-1"):
+                page, problems = open_page(browser, base, route, query=query, width=width)
+                assert page.evaluate(VISIBLE, ".xm-rail") and page.evaluate(FITS), (query, width, route)
+                page.context.close()
+                assert problems == [], (query, width, route)

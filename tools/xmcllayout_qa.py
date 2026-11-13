@@ -26,8 +26,11 @@ SCREENS = {
     "instance-settings": ("#/instance?id=seed-1&tab=settings", "", [], "InstanceSettings.png"),
     "instance-mods": ("#/instance?id=seed-1&tab=mods", "", [], None),
     "instances": ("#/instances", "", [], None),
-    "discover": ("#/discover", "", [], None),
-    "settings": ("#/settings", "", [], None),
+    "discover": ("#/discover", "", [], "ModpackMarket.png"),
+    "discover-versions": ("#/discover", "", ["document.querySelector('.content-card .content-actions .btn-icon, .content-card .content-title').click()", "new Promise((r) => setTimeout(r, 900))"], "Modpackinstallpage2.png"),
+    "settings": ("#/settings?section=launcher", "", [], "Settingsmenu.png"),
+    "accounts": ("#/accounts", "", [], None),
+    "packs": ("#/packs?id=seed-1", "", [], None),
 }
 
 
