@@ -60,7 +60,7 @@ function layoutPicker(ui) {
     location.reload();
   };
   return field(tr('settings_layout.app_layout'), choiceCards({ name: 'layout', label: tr('settings_layout.app_layout'), value: layoutOf(ui), onChange: pick,
-    options: layouts.map((l) => [l.id, l.name, l.hint]) }), tr('settings_layout.app_layout_hint'));
+    options: layouts.map((l) => [l.id, l.name, l.hint, l.icon]) }), tr('settings_layout.app_layout_hint'));
 }
 
 export function renderLayout(host, redraw) {

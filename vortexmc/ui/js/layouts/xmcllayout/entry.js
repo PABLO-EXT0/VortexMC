@@ -6,7 +6,7 @@ const region = (name, kids, rest = {}) => ({ region: name, kids, ...rest });
 const section = (name, text, kids) => region(name, kids, { tag: 'section', class: `xm-section xm-${name}`, heading: { class: 'xm-section-title', text } });
 
 export const xmcllayout = {
-  id: 'xmcllayout', name: 'XMCL layout', hint: 'layouts.xmcllayout_hint', css: '', nav: 'sidebar', density: 'comfortable',
+  id: 'xmcllayout', name: 'XMCL layout', icon: 'layout-grid', hint: 'layouts.xmcllayout_hint', css: '', nav: 'sidebar', density: 'comfortable',
   look: { theme: 'dark', theme_id: 'dark', tint_strength: 0, warmth: 0, accent: '#4caf50', surface_style: 'solid', radius: 16, font: 'native',
     colors: { bg: '#121212', surface: '#212121', 'surface-2': '#2c2c2c', 'surface-hover': '#333333', border: '#383838', text: '#ffffff', 'text-dim': '#c4c4c4', 'text-3': '#a8a8a8' } },
   // XMCL's Home: the account and the player on the left; News and the current instance on the right. VortexMC's other

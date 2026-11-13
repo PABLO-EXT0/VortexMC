@@ -152,6 +152,12 @@ Plan and decisions: `XMCL_LAYOUT_PLAN.md` (section 10: name "XMCL layout", Vorte
 3. Home: the empty hero when no skin renders (flat figure fallback); builder convergence (finding 17).
 4. Gate `dist/` freshness in CI (`tests/test_ui_bundle.py` does it locally).
 
+## Session: Interface fixes (branch fix/interface-skin-icons, from claude/xmcl-layout-plan-e11966)
+- **Layout picker** (commit d756cf2): `.setting:has(.choices)` stacks and the cards form a full-width, equal-height grid (settings.css); cause was wizard.css making `.choice` a block. Screenshots `ui_qa_out/interface-fix/{before,after}` (git-ignored) at 900/1100/1400, dark/light/Lite, VortexMC and XMCL layouts, from the new `ui_qa.py shots`. The preview panel keeps its 32 rem cap.
+- **Icons**: layout registry entries carry `icon` (Lucide), `LOADER_OPTIONS` carry a third item; XMCL's loader tiles stack icon over name. Glyphs are neutral Lucide ones because loader logos are other projects' marks (docs/layouts/xmcl/ASSETS.md). `tests/test_icons_render.py` fails on a missing or empty icon. Rail letters (H, FO...) are the intended initials fallback; instances have no picture field.
+- **Skin override**: investigated only; `SKIN_OVERRIDE_PLAN.md` waits for approval (no backend edit made).
+- Perf budget after: first paint 124 ms, usable 311 ms, no page errors. Full suite not re-run to the end: runs here take over 10 minutes; targeted layout/settings/design/i18n/bundle tests run, only the known `splash.css` failure seen.
+
 ## Open questions
 - Fix or quarantine the 4 pre-existing splash/motion/content test failures? They are unrelated to layouts.
 - Font list: five fonts in `FONTS` are not in docs; keep all?

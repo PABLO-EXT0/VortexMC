@@ -4,7 +4,8 @@ import { h } from './dom.js';
 import { select } from './controls.js';
 import { t } from '../i18n.js';
 
-export const LOADER_OPTIONS = [['', t('loaderpicker.none')], ['fabric', t('common.fabric')], ['quilt', t('loaderpicker.quilt')], ['forge', t('loaderpicker.forge')], ['neoforge', t('loaderpicker.neoforge')]];
+// Neutral Lucide glyphs: the loaders' own logos are other projects' marks (docs/layouts/xmcl/ASSETS.md).
+export const LOADER_OPTIONS = [['', t('loaderpicker.none'), 'box'], ['fabric', t('common.fabric'), 'puzzle'], ['quilt', t('loaderpicker.quilt'), 'layers'], ['forge', t('loaderpicker.forge'), 'wrench'], ['neoforge', t('loaderpicker.neoforge'), 'zap']];
 export const loaderName = (id) => LOADER_OPTIONS.find(([v]) => v === id)?.[1] ?? id;
 
 const label = (b) => [b.version, b.recommended ? t('loaderpicker.recommended') : '', b.stable ? '' : t('loaderpicker.unstable')].filter(Boolean).join(' ');

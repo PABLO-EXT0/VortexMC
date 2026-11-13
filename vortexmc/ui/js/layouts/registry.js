@@ -2,7 +2,7 @@
 // Home, and css/layouts/<id>.css (if the layout needs one) styles it.
 //
 //   id        the value of ui.layout and html[data-layout]; the same list is in core/config.py LAYOUTS and js/preboot.js
-//   name      shown as is (a launcher's name is not translated); hint is an i18n key
+//   name      shown as is (a launcher's name is not translated); hint is an i18n key; icon is a Lucide name from assets/icons.svg
 //   css       the class the Home grid carries ('$css' in a region class), so a layout can restyle only its own Home
 //   nav       'sidebar' | 'top': where the tabs go. Picking the layout sets it (Settings > Navigation can still change it)
 //   density   'comfortable' | 'compact', set the same way
@@ -30,7 +30,7 @@ const DARK = { theme: 'dark', theme_id: 'dark', tint_strength: 0, warmth: 0 };
 const VORTEX_HOME = ['banner', grid([main(['hero', under(), 'servers']), side(['account', 'status', 'instances', 'horizon', 'community'])]), 'broken'];
 
 export const REGISTRY = [
-  { id: 'vortex', name: 'VortexMC', hint: 'layouts.vortex_hint', css: '', nav: 'sidebar', density: 'comfortable',
+  { id: 'vortex', name: 'VortexMC', icon: 'house', hint: 'layouts.vortex_hint', css: '', nav: 'sidebar', density: 'comfortable',
     look: { ...DARK, accent: '#f7a830', colors: {}, surface_style: 'auto', radius: 12 },
     home: VORTEX_HOME },
   { ...prismlayout, home: VORTEX_HOME },   // its windows are its shell; Home is VortexMC's, opened from its VortexMC menu

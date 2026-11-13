@@ -4,6 +4,10 @@ All notable changes are listed here. Versions follow [Semantic Versioning](https
 
 ## [Unreleased]
 
+### Fixed
+- Settings > Interface: the App layout cards now take the full row with equal heights and reflow cleanly at narrow, medium and wide windows.
+- The App layout cards and the mod loader tiles in Create Game now show icons.
+
 ## [1.0.8] - 2026-11-010
 
 ### Added

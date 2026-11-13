@@ -76,7 +76,7 @@ html[data-layout="xmcllayout"] .xm-create .choices:has(input[name="type"]) input
 html[data-layout="xmcllayout"] .xm-create .segmented:has(input[name="loader"]) { display: grid; grid-template-columns: repeat(auto-fit, minmax(96px, 1fr)); gap: var(--space-3); padding: 0; border: 0; background: none; width: 100%; }
 html[data-layout="xmcllayout"] .xm-create .segmented:has(input[name="loader"]) > :not(.segment) { display: none; }
 html[data-layout="xmcllayout"] .xm-create .segmented:has(input[name="loader"]) .segment span {
-  justify-content: center; align-items: flex-end; height: 92px; padding: var(--space-3); border: 2px solid transparent; border-radius: var(--xm-card-r);
+  flex-direction: column; justify-content: center; align-items: center; gap: var(--space-2); height: 92px; padding: var(--space-3); border: 2px solid transparent; border-radius: var(--xm-card-r);
   background: var(--surface-2); color: var(--text-1); font-size: var(--fs-sm); font-weight: var(--fw-bold); box-shadow: none;
 }
 html[data-layout="xmcllayout"] .xm-create .segmented:has(input[name="loader"]) .segment input:checked + span { border-color: var(--accent); background: var(--surface-1); color: var(--accent-text); }

@@ -11,7 +11,7 @@ import { REGISTRY } from './layouts/registry.js';
 
 export const LAYOUT_IDS = REGISTRY.map((l) => l.id);   // core/config.py LAYOUTS and preboot.js hold the same list; tests/test_layouts.py compares them
 
-export const LAYOUTS = () => REGISTRY.map((l) => ({ id: l.id, name: l.name, hint: t(l.hint), look: l.look, nav: l.nav, density: l.density, entry: l }));
+export const LAYOUTS = () => REGISTRY.map((l) => ({ id: l.id, name: l.name, hint: t(l.hint), icon: l.icon, look: l.look, nav: l.nav, density: l.density, entry: l }));
 
 export const layoutOf = (ui) => (LAYOUT_IDS.includes(ui?.layout) ? ui.layout : 'vortex');
 export const layoutEntry = (id) => REGISTRY.find((l) => l.id === id) ?? REGISTRY[0];
