@@ -14,6 +14,7 @@ export function mount({ pages, view, router }) {
   const home = pages.findIndex((r) => r.path === '/');
   pages[home] = { ...pages[home], load: () => import('./home.js') };
   pages[pages.findIndex((r) => r.path === '/discover')] = { ...pages.find((r) => r.path === '/discover'), label: t('critlayout.addons') };   // Crit titles the page "Addons"
+  pages[pages.findIndex((r) => r.path === '/horizon')] = { ...pages.find((r) => r.path === '/horizon'), label: t('critlayout.servers') };   // Crit's "Servers": VortexMC's Horizon page
   trackBehind();
   for (const path of ['/settings', '/accounts']) { const i = pages.findIndex((r) => r.path === path); pages[i] = { ...pages[i], load: () => import('./modalroutes.js') }; }
   const list = pages.findIndex((r) => r.path === '/instances');

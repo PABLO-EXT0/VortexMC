@@ -179,3 +179,25 @@ def test_instance_looks_are_kept_per_layout(browser, base):
     assert saved == {"critlayout_seed-1": "moss"}      # not under the plain id, which is VortexMC's own layout's
     page.context.close()
     assert problems == []
+
+
+def test_golden_every_route_and_every_settings_section_is_reachable(browser, base):
+    """UI_INVENTORY.md section 1: every route opens inside the shell; the settings sections stay in the Settings modal's nav."""
+    page, problems = open_page(browser, base)
+    for route in ("#/", "#/instances", "#/discover", "#/horizon", "#/skin", "#/instance?id=seed-1", "#/packs?id=seed-1", "#/horizon-project", "#/design", "#/themelab", "#/trash", "#/security"):
+        page.evaluate("(h) => { location.hash = h; }", route)
+        page.wait_for_timeout(600)
+        assert page.evaluate(VISIBLE, ".cr-rail") and page.locator(".page").count() >= 1, route
+    page.evaluate("location.hash = '#/horizon'")
+    page.wait_for_timeout(600)
+    assert page.locator("#page-title").inner_text() == "Servers"
+    page.evaluate("location.hash = '#/settings'")
+    page.wait_for_selector("dialog.cr-modal .set-nav-item", timeout=8000)
+    sections = page.locator("dialog.cr-modal .set-nav-item").evaluate_all("(els) => els.map((e) => e.dataset.section)")
+    assert len(sections) >= 11 and "layout" in sections
+    for section in sections:      # each one opens its own page of controls
+        page.locator(f'dialog.cr-modal .set-nav-item[data-section="{section}"]').click()
+        page.wait_for_timeout(250)
+        assert page.locator("dialog.cr-modal .setting, dialog.cr-modal .card").count() > 0, section
+    page.context.close()
+    assert problems == []
