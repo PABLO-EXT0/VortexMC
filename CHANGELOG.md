@@ -5,6 +5,7 @@ All notable changes are listed here. Versions follow [Semantic Versioning](https
 ## [Unreleased]
 
 ### Fixed
+- XMCL layout, instance page: Overview has no side menu and keeps the content card (with a screenshot banner) in the lower left; the other tabs get XMCL's "Instance settings" menu with the instance name and Minecraft version; Settings shows each section as its own card, plus a Versions card (loader tiles) and the server list.
 - Offline players now show the launcher's skin in vanilla and mod-loader games (a small local skin server plus authlib-injector). A skin-loading mod in the instance still wins; with none, the launcher's skin is used.
 - A skin-loading mod (CustomSkinLoader, SkinPort, Offline Skins) in an instance now wins over the launcher's skin on Horizon launches; with none enabled the launcher's skin is used as before.
 - Settings > Interface: the App layout cards now take the full row with equal heights and reflow cleanly at narrow, medium and wide windows.

@@ -20,6 +20,9 @@ def test_instance_page_has_xmcls_title_strip_buttons_and_launch_pill(browser, ba
     corner = page.evaluate("(() => { const r = document.querySelector('.xm-launch').getBoundingClientRect(); return [innerWidth - r.right, innerHeight - r.bottom]; })()")
     assert corner == [32, 32] or (20 <= corner[0] <= 40 and 20 <= corner[1] <= 40)      # on Overview the pill is in the lower right corner
     assert page.locator(".inst-tabs .tab").count() == 7 and page.locator(".inst-tabs").get_attribute("data-xm-title") == "Instance settings"
+    assert not page.evaluate(VISIBLE, ".inst-tabs")      # Overview has no side menu in XMCL; the other tabs do
+    page.locator('.xm-instance [data-key="launch-settings"]').click()
+    page.wait_for_timeout(400)
     tops = page.locator(".inst-tabs .tab").evaluate_all("(els) => els.map((e) => e.getBoundingClientRect().top)")
     assert tops == sorted(tops) and len(set(tops)) == 7      # XMCL's menu: one under another
     for key, tab in (("launch-settings", "instance-settings"), ("screenshots", "instance-screenshots"), ("log", "instance-console")):

@@ -158,6 +158,8 @@ Plan and decisions: `XMCL_LAYOUT_PLAN.md` (section 10: name "XMCL layout", Vorte
 - **Skin override**: done. `services/skin_override.py` + 4 lines in `launch.py` (`_start_horizon`); tests `tests/test_skin_override.py`. Java (vanilla/loader) launches: `services/offline_skin_server.py` (local Yggdrasil on 127.0.0.1) + authlib-injector agent, same order: skin mod present -> mod wins, else launcher skin; `tests/test_offline_skin_server.py`. Not run against a real game here (needs a Minecraft install and the injector download). Ely.by launches unchanged.
 - Perf budget after: first paint 124 ms, usable 311 ms, no page errors. Full suite not re-run to the end: runs here take over 10 minutes; targeted layout/settings/design/i18n/bundle tests run, only the known `splash.css` failure seen.
 
+- **XMCL instance page**: Overview without side menu, content card lower left with screenshot banner; Settings as XMCL cards, Versions card (loader tiles, picker reused), server list. Screenshots `ui_qa_out/xmcl-inst/`. Not built (need backend or have no VortexMC counterpart): Global badges, authlib toggle, shared options.txt, language sync, resolution presets, env variables, launch-arguments preview, Modpack / Launch server / Appearance menu pages.
+
 ## Open questions
 - Fix or quarantine the 4 pre-existing splash/motion/content test failures? They are unrelated to layouts.
 - Font list: five fonts in `FONTS` are not in docs; keep all?

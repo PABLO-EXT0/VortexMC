@@ -190,6 +190,36 @@ html[data-layout="xmcllayout"] .xm-content-install { display: flex; align-items:
 html[data-layout="xmcllayout"] .xm-content-install .xm-mi { font-size: 18px; }
 html[data-layout="xmcllayout"] .xm-content-install span:first-child { color: var(--accent-text); opacity: 0; }
 html[data-layout="xmcllayout"] .xm-content-row:is(:hover, :focus-within) .xm-content-install span:first-child { opacity: 1; }
+/* Menu header and footer (XMCL's "INSTANCE SETTINGS" card: overline, instance name, items, Minecraft version). */
+html[data-layout="xmcllayout"] .xm-menu-name { padding: 0 var(--space-2) var(--space-2); font-size: var(--fs-md); font-weight: var(--fw-bold); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; order: -1; }
+html[data-layout="xmcllayout"] .xm-instance .inst-tabs::before { order: -2; }
+html[data-layout="xmcllayout"] .xm-menu-foot { margin-top: var(--space-2); padding: var(--space-3) var(--space-2) var(--space-1); border-top: 1px solid var(--xm-rule); font-size: var(--fs-sm); color: var(--text-2); text-align: center; }
+/* Overview: the content card sits in the lower left corner, with the screenshot banner on top. */
+html[data-layout="xmcllayout"] .xm-instance:has(.inst-tabs [data-key="instance-overview"][aria-selected="true"]) .xm-content-card { position: fixed; left: calc(80px + var(--space-6)); bottom: var(--space-6); z-index: 5; margin: 0; background: var(--surface-1); }
+html[data-layout="xmcllayout"] .xm-banner { position: relative; margin: calc(var(--space-3) * -1) calc(var(--space-3) * -1) var(--space-3); height: 150px; overflow: hidden; border-radius: var(--xm-card-r) var(--xm-card-r) 0 0; background: var(--surface-2); }
+html[data-layout="xmcllayout"] .xm-banner-img { width: 100%; height: 100%; object-fit: cover; display: block; }
+html[data-layout="xmcllayout"] .xm-banner-nav { position: absolute; top: 50%; translate: 0 -50%; display: grid; place-items: center; width: 32px; height: 32px; padding: 0; border: 0; border-radius: var(--radius-pill); background: color-mix(in srgb, var(--bg) 55%, transparent); color: var(--text-1); cursor: pointer; }
+html[data-layout="xmcllayout"] .xm-banner-nav.is-prev { left: var(--space-2); }
+html[data-layout="xmcllayout"] .xm-banner-nav.is-next { right: var(--space-2); }
+/* Overview has no side menu in XMCL: its pieces (content card, header buttons, gear, Open Health) lead to every tab; the menu appears on the others. */
+html[data-layout="xmcllayout"] .page.xm-instance:has(.inst-tabs [data-key="instance-overview"][aria-selected="true"]) { grid-template-columns: minmax(0, 1fr); }
+html[data-layout="xmcllayout"] .page.xm-instance:has(.inst-tabs [data-key="instance-overview"][aria-selected="true"]) .inst-tabs { display: none; }
+/* Settings: every section is its own card with a green icon and a 22 px title; rows keep VortexMC's controls. */
+html[data-layout="xmcllayout"] .xm-instance .inst-settings { gap: var(--space-4); }
+html[data-layout="xmcllayout"] .xm-instance .inst-sheet { padding: 0; border: 0; background: none; box-shadow: none; gap: var(--space-4); }
+html[data-layout="xmcllayout"] .xm-instance :is(.inst-sheet .sheet, .xm-card, .servers-card, .inst-settings > .card:not(.inst-sheet)) { padding: var(--space-5); border: 1px solid var(--xm-rule); border-radius: var(--xm-card-r); background: var(--surface-1); }
+html[data-layout="xmcllayout"] .xm-instance .inst-sheet .sheet h3, html[data-layout="xmcllayout"] .xm-card-title { display: flex; align-items: center; gap: var(--space-3); margin: 0 0 var(--space-3); font-size: 22px; font-weight: var(--fw-regular); }
+html[data-layout="xmcllayout"] .xm-instance .inst-sheet .sheet h3::before { font-family: "Material Icons"; font-size: 28px; line-height: 1; color: var(--accent); font-feature-settings: "liga"; content: "settings"; }
+html[data-layout="xmcllayout"] .xm-instance .inst-sheet .sheet:nth-child(2) h3::before { content: "coffee"; }
+html[data-layout="xmcllayout"] .xm-card-title .xm-mi { font-size: 28px; color: var(--accent); }
+html[data-layout="xmcllayout"] .xm-loader-tiles { display: grid; grid-template-columns: repeat(auto-fit, minmax(96px, 1fr)); gap: var(--space-3); margin-bottom: var(--space-4); }
+html[data-layout="xmcllayout"] .xm-loader-tile { display: flex; flex-direction: column; align-items: center; justify-content: center; gap: var(--space-2); height: 92px; padding: var(--space-3); border: 2px solid transparent; border-radius: var(--xm-card-r); background: var(--surface-2); color: var(--text-1); font: inherit; font-size: var(--fs-sm); font-weight: var(--fw-bold); cursor: pointer; }
+html[data-layout="xmcllayout"] .xm-loader-tile:hover { background: var(--surface-3); }
+html[data-layout="xmcllayout"] .xm-loader-tile[aria-pressed="true"] { border-color: var(--accent); background: var(--surface-1); color: var(--accent-text); }
+html[data-layout="xmcllayout"] .xm-loader-tile:focus-visible { outline: var(--focus-width) solid var(--focus); outline-offset: 2px; }
+html[data-layout="xmcllayout"] .xm-version-row { padding: var(--space-3) var(--space-2); border-top: 1px solid var(--xm-rule); }
+html[data-layout="xmcllayout"] .xm-row-title { font-weight: var(--fw-bold); font-size: var(--fs-md); }
+html[data-layout="xmcllayout"] .xm-row-hint { color: var(--text-2); font-size: var(--fs-sm); }
 @media (max-width: 860px) {
   html[data-layout="xmcllayout"] .page.xm-instance { grid-template-columns: minmax(0, 1fr); }
   html[data-layout="xmcllayout"] .xm-instance .inst-tabs { position: static; flex-direction: row; flex-wrap: wrap; }

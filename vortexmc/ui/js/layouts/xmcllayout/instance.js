@@ -7,7 +7,10 @@ import { h } from '../../components/dom.js';
 import { tooltip } from '../../components/tooltip.js';
 import { formatWhen } from '../../components/format.js';
 import { formatPlaytime } from '../../pages/instances/card.js';
-import { loaderName } from '../../components/loaderpicker.js';
+import { LOADER_OPTIONS, loaderName } from '../../components/loaderpicker.js';
+import { icon } from '../../components/icons.js';
+import { openLoaderPicker } from '../../pages/instance/loader.js';
+import { serversCard } from '../../pages/instance/servers.js';
 import { playButton } from '../../components/play.js';
 import { toast } from '../../components/toast.js';
 import { t } from '../../i18n.js';
@@ -40,7 +43,54 @@ function contentCard(instance, open) {
     row('resourcepacks', 'palette', t('xmcllayout.resource_packs_enabled', { count: view.resource.filter((r) => r.enabled).length }), packs),   // i18n-ok: icon name
     row('shaderpacks', 'gradient', view.active ? t('xmcllayout.shader_active', { name: view.active }) : t('xmcllayout.no_shader'), packs),   // i18n-ok: icon name
     row('worlds', 'map', t('xmcllayout.worlds_count', { count: worlds }), () => open('worlds'))));   // i18n-ok: icon name
-  return h('section', { class: 'xm-content-card', 'aria-label': t('instance.content') }, h('h3', { class: 'xm-content-title' }, t('instance.content')), list);
+  return h('section', { class: 'xm-content-card', 'aria-label': t('instance.content') }, banner(instance), h('h3', { class: 'xm-content-title' }, t('instance.content')), list);
+}
+
+// XMCL's "Versions" card: the loader as tiles, then Minecraft and the loader's version. Picking a tile opens VortexMC's loader picker (same logic).
+function versionsCard(instance, redraw) {
+  const onChanged = (saved) => { Object.assign(instance, saved); redraw(); };
+  const tiles = h('div', { class: 'xm-loader-tiles', role: 'group', 'aria-label': t('common.mod_loader') }, LOADER_OPTIONS.map(([id, name, glyph]) => {
+    const b = h('button', { class: 'xm-loader-tile', type: 'button', 'aria-pressed': String((instance.loader || '') === id), dataset: { key: `versions-${id || 'none'}` },
+      onclick: (e) => openLoaderPicker(instance, onChanged, e.currentTarget) }, icon(glyph, 24), h('span', {}, name));
+    return b;
+  }));
+  const row = (title, text) => h('div', { class: 'xm-version-row' }, h('div', {}, h('div', { class: 'xm-row-title' }, title), h('div', { class: 'xm-row-hint' }, text)));
+  return h('section', { class: 'xm-card xm-versions', dataset: { key: 'xm-versions' } }, h('h3', { class: 'xm-card-title' }, mi('layers'), t('xmcllayout.versions')),   // i18n-ok: icon name
+    tiles, row('Minecraft', instance.mc_version),   // i18n-ok: product name
+    instance.loader ? row(loaderName(instance.loader), instance.loader_version) : null);
+}
+
+// XMCL's General page is one scroll of cards: Versions and Server List come from VortexMC's own pieces, added under the settings sheets.
+function dressSettings(host, instance, redraw) {
+  const view = host.querySelector('.inst-panel [data-view="settings"]');
+  if (!view || view.dataset.xm) return;
+  view.dataset.xm = '1';
+  const stack = view;
+  if (instance.type !== 'horizon') {
+    stack.querySelector('.inst-sheet')?.after(versionsCard(instance, redraw));
+    const servers = serversCard(instance);
+    stack.querySelector('.inst-danger')?.before(servers.el);
+  }
+}
+
+// The Overview banner: the latest screenshots, with arrows.
+function banner(instance) {
+  const img = h('img', { class: 'xm-banner-img', alt: '', hidden: true });
+  const prev = h('button', { class: 'xm-banner-nav is-prev', type: 'button', 'aria-label': t('common.previous'), hidden: true }, mi('chevron_left'));   // i18n-ok: icon name
+  const next = h('button', { class: 'xm-banner-nav is-next', type: 'button', 'aria-label': t('common.next'), hidden: true }, mi('chevron_right'));   // i18n-ok: icon name
+  const el = h('div', { class: 'xm-banner', hidden: true }, img, prev, next);
+  api.list_screenshots(instance.id).then((rows) => {
+    const shots = rows.slice(0, 12);
+    if (!shots.length) return;
+    let at = 0;
+    const show = (i) => { at = (i + shots.length) % shots.length; img.src = shots[at].url; };
+    prev.onclick = () => show(at - 1);
+    next.onclick = () => show(at + 1);
+    show(0);
+    img.hidden = el.hidden = false;
+    prev.hidden = next.hidden = shots.length < 2;
+  }).catch(() => {});
+  return el;
 }
 
 export default async function mount(host, args) {
@@ -52,6 +102,13 @@ export default async function mount(host, args) {
   const open = (tab) => bar.querySelector(`[data-key="instance-${tab}"]`)?.click();
   host.classList.add('xm-instance');
   bar.dataset.xmTitle = t('xmcllayout.instance_settings');
+  bar.append(h('div', { class: 'xm-menu-foot' }, h('span', {}, `Minecraft ${instance.mc_version}`)));   // i18n-ok: product name
+  const name = h('div', { class: 'xm-menu-name' }, instance.name);
+  bar.prepend(name);
+  const redraw = () => { name.textContent = instance.name; };
+  const panel = host.querySelector('.inst-panel');
+  const watch = new MutationObserver(() => dressSettings(host, instance, redraw));
+  if (panel) { watch.observe(panel, { childList: true, subtree: true }); dressSettings(host, instance, redraw); }
 
   const version = instance.loader ? `${instance.mc_version}-${instance.loader}${instance.loader_version}` : instance.mc_version;
   plate.querySelector('.inst-plate-text').append(h('div', { class: 'xm-meta-strip' },
@@ -77,5 +134,5 @@ export default async function mount(host, args) {
   // The card belongs to Overview; that view is built on first show, so wait for it when the page opened on another tab.
   if (overview) overview.append(card);
   else bar.addEventListener('click', function add() { const o = host.querySelector('.inst-panel [data-view="overview"]'); if (o) { o.append(card); bar.removeEventListener('click', add); } });
-  return stop;
+  return () => { watch.disconnect(); stop?.(); };
 }
