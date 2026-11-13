@@ -11,13 +11,33 @@ export { h, icon };
 export const pathNow = () => (location.hash.replace(/^#/, '').split('?')[0].replace(/\/+$/, '') || '/');
 export const queryNow = () => new URLSearchParams(location.hash.split('?')[1] ?? '');
 
+// A hint to the side of its control (right, or left where there is no room), never below it: a native tooltip lands on the
+// next card or row. One shared bubble, shown on pointer or keyboard focus and hidden on leave, press or blur.
+let tip = null;
+export function sideTip(el, text) {
+  const hide = () => { if (tip) tip.hidden = true; };
+  const show = () => {
+    tip ??= document.body.appendChild(h('div', { class: 'cr-tip', role: 'presentation', hidden: true }));
+    tip.textContent = text;
+    tip.hidden = false;
+    const r = el.getBoundingClientRect(), b = tip.getBoundingClientRect();
+    const left = r.right + 8 + b.width <= innerWidth - 8 ? r.right + 8 : Math.max(8, r.left - 8 - b.width);
+    tip.style.left = `${Math.round(left)}px`;
+    tip.style.top = `${Math.round(Math.max(8, Math.min(r.top + r.height / 2 - b.height / 2, innerHeight - b.height - 8)))}px`;
+  };
+  el.addEventListener('pointerenter', (e) => { if (e.pointerType !== 'touch') show(); });
+  el.addEventListener('focus', () => { if (el.matches(':focus-visible')) show(); });
+  for (const ev of ['pointerleave', 'blur', 'pointerdown']) el.addEventListener(ev, hide);
+  return el;
+}
+
 /** A button: kind '' | 'primary' | 'ghost'; `ic` a sprite icon name. */
-export const button = ({ label, ic, kind = '', onclick, title, small = false, ...rest }) =>
-  h('button', { class: `cr-btn${kind ? ` cr-${kind}` : ''}${small ? ' cr-small' : ''}`, type: 'button', title: title ?? null, onclick, ...rest }, ic ? icon(ic, 16) : null, label ? h('span', {}, label) : null);
+export const button = ({ label, ic, kind = '', onclick, small = false, ...rest }) =>
+  h('button', { class: `cr-btn${kind ? ` cr-${kind}` : ''}${small ? ' cr-small' : ''}`, type: 'button', onclick, ...rest }, ic ? icon(ic, 16) : null, label ? h('span', {}, label) : null);
 
 /** An icon-only button with an accessible name. */
 export const iconButton = ({ ic, label, onclick, ...rest }) =>
-  h('button', { class: 'cr-btn cr-ico', type: 'button', 'aria-label': label, title: label, onclick, ...rest }, icon(ic, 16));
+  sideTip(h('button', { class: 'cr-btn cr-ico', type: 'button', 'aria-label': label, onclick, ...rest }, icon(ic, 16)), label);
 
 /** Crit's segmented control: `items` [[value, label, icon?]]; calls onChange(value). Radio semantics for the keyboard. */
 export function segmented({ name, label, items, value, onChange }) {

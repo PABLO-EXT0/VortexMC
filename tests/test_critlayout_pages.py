@@ -178,7 +178,7 @@ def test_rename_and_change_icon_from_the_menu_show_in_the_card_and_the_rail(brow
     page.locator("dialog [data-key=name-save]").click()
     page.wait_for_timeout(800)
     assert page.locator(f'.cr-icard[data-id="{iid}"] .cr-iname').inner_text() == "Renamed pack"
-    assert page.locator(f'.cr-rail-instances [data-id="{iid}"]').get_attribute("title") == "Renamed pack"
+    assert page.locator(f'.cr-rail-instances [data-id="{iid}"]').get_attribute("aria-label") == "Renamed pack"
     page.locator(f'.cr-icard[data-id="{iid}"] .cr-more-btn').click()
     page.locator(".menu-item", has_text="Change icon").click()
     page.wait_for_selector("dialog .icon-grid", timeout=5000)
@@ -221,5 +221,21 @@ def test_every_layout_can_rename_and_change_the_icon_of_an_instance(browser, bas
     page.locator('dialog .icon-pick[data-key="star"]').click()
     page.wait_for_timeout(900)
     assert page.locator(".instance-card .inst-glyph").count() == 1
+    page.context.close()
+    assert problems == []
+
+
+def test_hints_appear_beside_the_control_not_over_the_next_card(browser, base):
+    page, problems = open_page(browser, base, "#/instances")
+    page.locator('.cr-seg-item[data-value="list"]').click()
+    page.wait_for_timeout(300)
+    btn = page.locator('.cr-irow [data-key="console"]').first
+    box = btn.bounding_box()
+    btn.hover()
+    page.wait_for_selector(".cr-tip:not([hidden])", timeout=3000)
+    tip = page.locator(".cr-tip").bounding_box()
+    assert tip["y"] + tip["height"] > box["y"] and tip["y"] < box["y"] + box["height"]      # level with the button, so it cannot cover the row below
+    assert tip["x"] >= box["x"] + box["width"] or tip["x"] + tip["width"] <= box["x"]
+    assert page.locator(".cr-iname[title]").count() == 0
     page.context.close()
     assert problems == []

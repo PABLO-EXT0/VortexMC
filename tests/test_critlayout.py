@@ -100,7 +100,7 @@ def test_the_rail_rings_the_current_instance_and_picking_one_changes_it(browser,
     other.click()
     page.wait_for_timeout(900)
     assert other.evaluate("(e) => e.classList.contains('is-current')") and page.locator(".cr-rail-instances .is-current").count() == 1
-    assert page.locator(".cr-launch-sub").inner_text().startswith(other.get_attribute("title"))      # Home started again with that instance
+    assert page.locator(".cr-launch-sub").inner_text().startswith(other.get_attribute("aria-label"))      # Home started again with that instance
     page.context.close()
     assert problems == []
 

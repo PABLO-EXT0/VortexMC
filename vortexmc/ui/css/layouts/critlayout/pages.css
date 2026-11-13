@@ -175,3 +175,7 @@ html[data-layout="critlayout"] .cr-newcard .choice-text { display: none; }   /* 
 
 /* No blur behind Crit's modals: blurring the whole page (pattern, cards, rail) is what made them open with a hitch. A dark scrim does the job. */
 html[data-layout="critlayout"] dialog.cr-modal::backdrop { -webkit-backdrop-filter: none; backdrop-filter: none; background: color-mix(in srgb, var(--bg) 78%, transparent); }
+
+/* The side hint (kit.js sideTip). */
+html[data-layout="critlayout"] .cr-tip { position: fixed; z-index: var(--z-popover); max-width: 260px; padding: var(--space-1) var(--space-2); border: 1px solid var(--border); border-radius: var(--radius-sm); background: var(--surface-3); color: var(--text-1); font-size: var(--fs-sm); pointer-events: none; box-shadow: var(--shadow-2); }
+html[data-layout="critlayout"] .cr-tip[hidden] { display: none; }

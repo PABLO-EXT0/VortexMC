@@ -13,7 +13,7 @@ import { toast } from '../../components/toast.js';
 import { pickInstanceIcon, renameInstance } from '../../components/instance_icon.js';
 import { formatPlaytime } from '../../pages/instances/card.js';
 import { t } from '../../i18n.js';
-import { h, icon, button, iconButton, segmented, instanceFace } from './kit.js';
+import { h, icon, button, iconButton, segmented, instanceFace, sideTip as sideTipped } from './kit.js';
 import { currentOf, setPick } from './current.js';
 import { statusLine } from './status.js';
 import { openAddons, openConsole, openScreenshots, openFeature, featureLabel } from './modals.js';
@@ -55,7 +55,7 @@ function card(i, ctx) {
   const el = h('article', { class: 'cr-icard', dataset: { id: i.id } },
     check,
     h('div', { class: 'cr-icard-top' }, h('span', { class: 'cr-tile' }, instanceFace(i, 29)),
-      h('div', { class: 'cr-icard-meta' }, h('h3', { class: 'cr-iname', title: i.name }, i.name), h('p', { class: 'cr-isub' }, sub(i)), stat)),
+      h('div', { class: 'cr-icard-meta' }, h('h3', { class: 'cr-iname' }, i.name), h('p', { class: 'cr-isub' }, sub(i)), stat)),
     h('div', { class: 'cr-icard-bar' }, play(i, t('common.play')),
       button({ ic: 'puzzle', label: t('common.mods'), onclick: () => openAddons(i), dataset: { key: 'mods' } }),
       button({ ic: 'image', label: t('instance_screenshots.screenshots'), onclick: () => openScreenshots(i), dataset: { key: 'screenshots' } }), more));
@@ -66,8 +66,8 @@ function card(i, ctx) {
 function row(i, ctx) {
   const status = statusLine(i);
   const rowEl = h('div', { class: 'cr-irow', dataset: { id: i.id } },
-    h('button', { class: 'cr-tile cr-tile-btn', type: 'button', title: t('instance_icon.change_icon'), 'aria-label': t('instance_icon.change_icon'), dataset: { key: 'icon' }, onclick: async () => { if (await pickInstanceIcon(i)) ctx.onChanged(); } }, instanceFace(i, 20)),
-    h('div', { class: 'cr-irow-main' }, h('div', { class: 'cr-iname', title: i.name }, i.name),
+    sideTipped(h('button', { class: 'cr-tile cr-tile-btn', type: 'button', 'aria-label': t('instance_icon.change_icon'), dataset: { key: 'icon' }, onclick: async () => { if (await pickInstanceIcon(i)) ctx.onChanged(); } }, instanceFace(i, 20)), t('instance_icon.change_icon')),
+    h('div', { class: 'cr-irow-main' }, h('div', { class: 'cr-iname' }, i.name),
       h('div', { class: 'cr-irow-meta' }, h('span', {}, meta(i)), status.el, i.playtime_s >= 60 ? h('span', {}, formatPlaytime(i.playtime_s)) : null)),
     h('div', { class: 'cr-irow-acts' }, play(i, t('home_launch.launch')),
       iconButton({ ic: 'image', label: t('critlayout.view_screenshots'), onclick: () => openScreenshots(i), dataset: { key: 'screenshots' } }),

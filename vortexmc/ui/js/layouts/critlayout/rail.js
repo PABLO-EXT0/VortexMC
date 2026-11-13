@@ -3,7 +3,7 @@
 import { api, on } from '../../api.js';
 import { store } from '../../store.js';
 import { t } from '../../i18n.js';
-import { h, icon, pathNow, instanceFace } from './kit.js';
+import { h, icon, pathNow, instanceFace, sideTip } from './kit.js';
 import { currentOf, setPick } from './current.js';
 
 // On Home the scene switches instance where it stands; without a scene (Lite) Home is drawn again.
@@ -16,7 +16,7 @@ const SHOWN = 8;   // Crit lists every instance; VortexMC keeps the rest on the 
 
 // A rail item: a link (href) or a button (onclick). `match(path)` says when it is the selected page.
 function item({ key, label, ic, face, href, onclick, match }) {
-  const el = h(href ? 'a' : 'button', { class: 'cr-rail-item', href: href ?? null, type: href ? null : 'button', title: label, 'aria-label': label, dataset: { key }, onclick: onclick ?? null }, face ?? icon(ic, 22));
+  const el = sideTip(h(href ? 'a' : 'button', { class: 'cr-rail-item', href: href ?? null, type: href ? null : 'button', 'aria-label': label, dataset: { key }, onclick: onclick ?? null }, face ?? icon(ic, 22)), label);
   return { el, match };
 }
 
