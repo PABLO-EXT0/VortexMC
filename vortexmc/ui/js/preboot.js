@@ -78,7 +78,7 @@
   // lands after the page-wide crossfade, or on a glass theme, would otherwise pop.
   function ghost(next) {
     var old = root.style.getPropertyValue('--bg-image');
-    if (root.dataset.bg !== 'on' || !old || old === next || root.dataset.motion === 'reduced') return;
+    if (root.dataset.bg !== 'on' || !old || old === next || root.dataset.motion === 'reduced' || root.dataset.fading) return;
     document.querySelectorAll('.bg-ghost').forEach(function (g) { g.remove(); });
     var g = document.createElement('div');
     g.className = 'bg-ghost';

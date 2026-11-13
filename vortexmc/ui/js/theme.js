@@ -39,15 +39,19 @@ export function crossfade(change) {
   if (still) { change(); return; }
   if (document.startViewTransition) {
     running?.skipTransition();
-    running = document.startViewTransition(change);
-    running.ready.catch(() => {});
+    root.dataset.fading = 'on';      // the page-wide fade covers the backdrop swap; preboot.js adds its own picture fade only when none runs
+    const mine = document.startViewTransition(change);
+    running = mine;
+    mine.ready.catch(() => {});
+    mine.finished.finally(() => { if (running === mine) delete root.dataset.fading; });
     return;
   }
   document.querySelector('.theme-veil')?.remove();
   const veil = document.createElement('div');
   veil.className = 'theme-veil';
   veil.style.background = getComputedStyle(root).getPropertyValue('--bg');
-  veil.addEventListener('animationend', () => veil.remove());
+  root.dataset.fading = 'on';
+  veil.addEventListener('animationend', () => { veil.remove(); delete root.dataset.fading; });
   document.body.append(veil);
   change();
 }
