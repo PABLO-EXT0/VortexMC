@@ -12,6 +12,7 @@ from ..core.context import AppContext
 from .account_sessions import AccountSessions
 from .accounts import Accounts
 from .authlib_injector import AuthlibInjector
+from .offline_skin_server import OfflineSkinServer
 from .ely_sessions import ElySessions
 from .ely_skins import ElySkins
 from .elyby import ElyAuth
@@ -150,6 +151,7 @@ class GameServices:
         self.verifier = Verifier(self.instances, self.repair, self.provenance, self.audit)
         self.launcher.gate, self.launcher.crashes = self.health.gate, self.crashes
         self.launcher.injector, self.launcher.look = AuthlibInjector(ctx.paths.root / "authlib", self.downloader), self.skins.look
+        self.launcher.offline_skins = OfflineSkinServer()
         self.safe_mode = SafeMode(self.instances, self.audit)
         self.pack_formats = PackFormats(self.mojang.client_jar)
         self.pack_scan = PackScan(self.instances, self.content.store, self.pack_formats)

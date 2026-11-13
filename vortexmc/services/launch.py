@@ -147,6 +147,7 @@ class Launcher:
         self.crashes = None                                      # crash history, set by GameServices
         self.safe = None                                         # SafeMode, set by GameServices
         self.audit = None                                        # local audit log, set by GameServices
+        self.offline_skins = None                                # OfflineSkinServer, set by GameServices
         self.injector = None                                     # AuthlibInjector, for Ely.by accounts, set by GameServices
         self.look = None                                         # account -> {"skin", "model"} for Horizon's offline skins, set by GameServices
 
@@ -255,6 +256,18 @@ class Launcher:
             task.update(1.0, "Preparing Ely.by sign-in support", "command")
             agents = (self.injector.agent_arg(self.injector.ensure(task, (1.0, 1.0))),)
             session.note("Signed in with Ely.by: skins and servers use your Ely.by account")
+        elif not identity["online"] and account["type"] == "offline" and self.look and self.offline_skins and (look := self.look(account)):
+            # The launcher's skin for an offline player; a skin-loading mod in the instance takes priority.
+            if skin_mod := skin_mod_in(game_dir):
+                session.note(f"{skin_mod} is installed: its skin is used instead of the launcher's")
+            else:
+                try:
+                    jar = self.injector.ensure(task, (1.0, 1.0))
+                    root = self.offline_skins.register(account["uuid"], account["name"], look["skin"], look["model"])
+                    agents = (self.injector.agent_arg(jar, root),)
+                    session.note("Launcher skin applied to this offline player")
+                except (VortexError, OSError) as e:
+                    session.note(f"Could not apply the launcher skin: {e}", "WARN")
         plan = LaunchPlan(
             meta=meta, java=java, account=identity, game_dir=game_dir,
             natives_dir=self.mojang.natives_dir(version), classpath=libs.classpath,
