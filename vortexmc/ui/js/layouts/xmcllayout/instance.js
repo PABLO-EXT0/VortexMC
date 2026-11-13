@@ -1,7 +1,7 @@
 // XMCL layout's instance page. VortexMC's page builds everything (plate, tabs, views); this dresses it as XMCL's:
 // the big title with the Version / Playtime / Last played strip, XMCL's header buttons, the Launch pill with its gear,
 // the content card on Overview, and VortexMC's tabs as XMCL's "Instance settings" menu down the left (CSS).
-import vortexInstance from '../../pages/instance.js';
+import vortexInstance, { instanceHooks } from '../../pages/instance.js';
 import { api } from '../../api.js';
 import { h } from '../../components/dom.js';
 import { tooltip } from '../../components/tooltip.js';
@@ -61,11 +61,7 @@ function versionsCard(instance, redraw) {
 }
 
 // XMCL's General page is one scroll of cards: Versions and Server List come from VortexMC's own pieces, added under the settings sheets.
-function dressSettings(host, instance, redraw) {
-  const view = host.querySelector('.inst-panel [data-view="settings"]');
-  if (!view || view.dataset.xm) return;
-  view.dataset.xm = '1';
-  const stack = view;
+function dressSettings(stack, instance, redraw) {
   if (instance.type !== 'horizon') {
     stack.querySelector('.inst-sheet')?.after(versionsCard(instance, redraw));
     const servers = serversCard(instance);
@@ -94,21 +90,20 @@ function banner(instance) {
 }
 
 export default async function mount(host, args) {
+  let name = null;
+  // Runs while VortexMC builds the Settings tab, so the extra cards are there from its first frame.
+  instanceHooks.settings = (el, ctx) => dressSettings(el, ctx.instance, () => { if (name) name.textContent = ctx.instance.name; });
   const stop = await vortexInstance(host, args);
   const plate = host.querySelector('.inst-plate');
-  if (!plate) return stop;   // "instance not found": VortexMC's own empty state
+  if (!plate) { instanceHooks.settings = null; return stop; }   // "instance not found": VortexMC's own empty state
   const instance = await api.get_instance(args.query.id);
   const bar = host.querySelector('.inst-tabs');
   const open = (tab) => bar.querySelector(`[data-key="instance-${tab}"]`)?.click();
   host.classList.add('xm-instance');
   bar.dataset.xmTitle = t('xmcllayout.instance_settings');
   bar.append(h('div', { class: 'xm-menu-foot' }, h('span', {}, `Minecraft ${instance.mc_version}`)));   // i18n-ok: product name
-  const name = h('div', { class: 'xm-menu-name' }, instance.name);
+  name = h('div', { class: 'xm-menu-name' }, instance.name);
   bar.prepend(name);
-  const redraw = () => { name.textContent = instance.name; };
-  const panel = host.querySelector('.inst-panel');
-  const watch = new MutationObserver(() => dressSettings(host, instance, redraw));
-  if (panel) { watch.observe(panel, { childList: true, subtree: true }); dressSettings(host, instance, redraw); }
 
   const version = instance.loader ? `${instance.mc_version}-${instance.loader}${instance.loader_version}` : instance.mc_version;
   plate.querySelector('.inst-plate-text').append(h('div', { class: 'xm-meta-strip' },
@@ -134,5 +129,5 @@ export default async function mount(host, args) {
   // The card belongs to Overview; that view is built on first show, so wait for it when the page opened on another tab.
   if (overview) overview.append(card);
   else bar.addEventListener('click', function add() { const o = host.querySelector('.inst-panel [data-view="overview"]'); if (o) { o.append(card); bar.removeEventListener('click', add); } });
-  return () => { watch.disconnect(); stop?.(); };
+  return () => { instanceHooks.settings = null; stop?.(); };
 }

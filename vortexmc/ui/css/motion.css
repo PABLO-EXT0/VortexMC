@@ -21,7 +21,7 @@ html[data-motion="reduced"] { --motion-scale: 0; }
 @keyframes page-dim { to { opacity: 0.5; } }
 /* Shared axis: --ax and --ay say which way the new page travels; the old one leaves ahead of it. */
 @keyframes axis-in { from { opacity: 0; transform: translate(var(--ax), var(--ay)); } to { opacity: 1; transform: none; } }
-@keyframes axis-out { from { opacity: 0.5; transform: none; } to { opacity: 0; transform: translate(calc(var(--ax) * -1), calc(var(--ay) * -1)); } }
+@keyframes axis-out { from { opacity: 1; transform: none; } to { opacity: 0; transform: translate(calc(var(--ax) * -1), calc(var(--ay) * -1)); } }
 @keyframes nudge { 20% { transform: translateX(calc(var(--space-1) * -1)); } 40% { transform: translateX(var(--space-1)); } 60% { transform: translateX(calc(var(--space-1) * -0.5)); } 80% { transform: translateX(calc(var(--space-1) * 0.5)); } }
 @keyframes shimmer { from { transform: translateX(-100%); } to { transform: translateX(100%); } }
 @keyframes sweep { from { transform: translateX(-100%) scaleX(0.4); } to { transform: translateX(250%) scaleX(0.4); } }
@@ -60,9 +60,9 @@ html[data-nav="top"] .view[data-axis="next"] { --ax: var(--enter-dist-lg); --ay:
 html[data-nav="top"] .view[data-axis="prev"] { --ax: calc(var(--enter-dist-lg) * -1); --ay: 0px; }
 .view[data-axis="forward"] { --ax: var(--space-4); --ay: 0px; }
 .view[data-axis="back"] { --ax: calc(var(--space-4) * -1); --ay: 0px; }
-.page-leave { animation: page-dim var(--dur-1) var(--ease-in) forwards; pointer-events: none; }
+.page-leave { pointer-events: none; }   /* no dim: dimming the old page while the next one fades in dipped the whole window dark */
 .page-ghost { position: absolute; margin: 0; overflow: hidden; animation: axis-out var(--dur-2) var(--ease-in) forwards; }
-.page-enter > * { animation: axis-in var(--dur-3) var(--ease-out) backwards; animation-delay: calc(var(--i, 0) * var(--stagger)); }
+.page-enter > * { animation: fade-in var(--dur-2) var(--ease-out) backwards; }   /* fade only: pieces sliding in one after another read as the page loading twice */
 .page-enter.is-forward { animation: slide-fwd var(--dur-3) var(--ease-out); }
 .page-enter.is-back { animation: slide-back var(--dur-3) var(--ease-out); }
 .page-enter.is-forward > *, .page-enter.is-back > * { animation: none; }

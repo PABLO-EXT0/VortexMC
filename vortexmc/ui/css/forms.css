@@ -192,5 +192,4 @@
 }
 .tabs-ink.is-still { transition: none; }
 /* Tab panels come in from the side of the tab that was picked (controls.js swapPanel). */
-.panel-in.is-fwd { animation: panel-fwd var(--dur-3) var(--ease-out); }
-.panel-in.is-back { animation: panel-back var(--dur-3) var(--ease-out); }
+.panel-in.is-fwd, .panel-in.is-back { animation: fade-in var(--dur-2) var(--ease-out); }   /* no sideways slide: a tab's content must not move around */

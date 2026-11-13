@@ -38,6 +38,7 @@ function settingsView(ctx) {
   let sheet = settingsCard(ctx.instance, onSaved);
   const perf = ctx.isHorizon ? null : performanceCard(ctx.instance, { onChanged: ctx.refresh });
   const el = h('div', { class: 'stack page-stack inst-settings' }, sheet, perf?.el, dangerCard(ctx.plate.remove));
+  ctx.hooks?.settings?.(el, ctx);
   return { el, refresh: () => { const next = settingsCard(ctx.instance, onSaved); sheet.replaceWith(next); sheet = next; perf?.reload(); }, stop: () => perf?.stop() };
 }
 

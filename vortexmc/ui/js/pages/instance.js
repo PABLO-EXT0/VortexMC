@@ -12,6 +12,10 @@ import { t } from '../i18n.js';
 
 const FOCUS_TAB = { console: 'console', issues: 'health' };   // links from Home and from notifications
 
+// A layout adds its own cards to a tab as the tab is built (never after it is on screen, which made content jump):
+// instanceHooks.settings(el, ctx) runs once, on the Settings view's element, before it is shown.
+export const instanceHooks = { settings: null };
+
 export default async function mount(host, { query }) {
   let instance;
   try {
@@ -32,7 +36,7 @@ export default async function mount(host, { query }) {
     plate.draw();
     for (const view of built.values()) view.refresh?.();
   };
-  const ctx = { instance, isHorizon, plate, refresh, redraw: () => { plate.draw(); built.get('overview')?.refresh?.(); }, open: (id) => bar.querySelector(`[data-key="instance-${id}"]`)?.click() };
+  const ctx = { instance, isHorizon, plate, refresh, hooks: instanceHooks, redraw: () => { plate.draw(); built.get('overview')?.refresh?.(); }, open: (id) => bar.querySelector(`[data-key="instance-${id}"]`)?.click() };
   ctx.issues = issuesCard(instance, { onChanged: refresh, onReport: (r) => {
     store.set((s) => ({ health: { ...s.health, [instance.id]: r.summary } }));   // the plate, the chip and Play read this
     const blocking = r.findings.filter((f) => f.severity !== 'blue').length;
