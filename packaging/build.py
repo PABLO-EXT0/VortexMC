@@ -18,6 +18,8 @@ from pathlib import Path
 ROOT = Path(__file__).resolve().parent.parent
 sys.path.insert(0, str(ROOT))
 from vortexmc import __version__  # noqa: E402
+sys.path.insert(0, str(Path(__file__).resolve().parent))
+import sync_whatsnew  # noqa: E402
 
 DIST, WORK = ROOT / "dist", ROOT / "build"
 BUILD_KEYS = ROOT / "vortexmc" / "_build_keys.py"   # gitignored; exists only while PyInstaller runs
@@ -76,6 +78,7 @@ def main() -> int:
     ap.add_argument("--app-only", action="store_true", help="only build the PyInstaller app folder")
     args = ap.parse_args()
     write_build_keys()
+    sync_whatsnew.main_write()   # the Home card's bundled notes come from CHANGELOG.md
     try:
         app = pyinstaller()
     finally:

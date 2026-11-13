@@ -168,13 +168,13 @@ def test_presence_off_by_default_and_without_client_id():
 def test_presence_follows_the_game_and_clears_when_it_ends():
     p, bus = presence({"discord_rpc": True, "discord_detail": "full"})
     p._on_game("game", {"instance_id": "a", "state": "preparing"})
-    assert p._step() is None and FakeIPC.log == [] and p.status()["state"] == "idle"   # nothing announced while preparing
+    assert p._step() is None and FakeIPC.log[-1]["details"] == "In the launcher"   # just the launcher while preparing
     p._on_game("game", {"instance_id": "a", "state": "running"})
     p._step()
     assert FakeIPC.log[-1]["details"] == "Playing Home" and p.status()["state"] == "connected"
     p._on_game("game", {"instance_id": "a", "state": "stopped"})
     p._step()
-    assert FakeIPC.log[-1] is None and p.status()["state"] == "idle"
+    assert FakeIPC.log[-1]["details"] == "In the launcher" and p.status()["state"] == "connected"
 
 
 def test_presence_retries_with_backoff_while_discord_is_closed():

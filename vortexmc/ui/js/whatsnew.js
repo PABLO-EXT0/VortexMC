@@ -1,14 +1,11 @@
 // What the Home page shows about the launcher itself. This is the bundled copy: the card shows it at once and offline, and replaces it with the
 // notes GitHub holds for the running release when "check for updates" is on (services/release_notes.py). TIPS are always local text.
 // Keep CHANGELOG short (newest first) and write TIPS only about things that exist.
-// Every release adds its entry here: tests/test_whatsnew_in_step.py fails when the newest entry is not the running version.
+// Entries after 1.0.7 come from CHANGELOG.md (packaging/sync_whatsnew.py, run by CI): write release notes there only.
 import { t } from './i18n.js';
+import { GENERATED } from './changelog_data.js';
 export const CHANGELOG = [
-  { version: '1.0.8', date: '2026-11-11', items: [
-    t('whatsnew.v108_more_layouts'),
-    t('whatsnew.v108_tabs_and_home'),
-    t('whatsnew.v108_glass_and_icon'),
-  ] },
+  ...GENERATED,
   { version: '1.0.7', date: '2026-11-08', items: [
     t('whatsnew.v107_disk_usage'),
     t('whatsnew.v107_home_fixes'),

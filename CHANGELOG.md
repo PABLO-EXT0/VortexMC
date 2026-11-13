@@ -4,7 +4,7 @@ All notable changes are listed here. Versions follow [Semantic Versioning](https
 
 ## [Unreleased]
 
-## [1.0.9] - 2026-11-013
+## [1.0.9] - 2026-11-13
 
 ### Fixed
 - Complete layout rework, Removed all layouts and added Prism,XMCL layouts with great accuracy, More will be added to the future to ensure each layout is 1:1 of the original preset,Optimized the Interface and shell and recreated the settings menu
@@ -13,7 +13,7 @@ All notable changes are listed here. Versions follow [Semantic Versioning](https
 - Settings > Interface: the App layout cards now take the full row with equal heights and reflow cleanly at narrow, medium and wide windows.
 - The App layout cards and the mod loader tiles in Create Game now show icons.
 
-## [1.0.8] - 2026-11-010
+## [1.0.8] - 2026-11-10
 
 ### Added
 - Eleven more app layouts in Settings > Layout: Prism Launcher, Modrinth App, CurseForge, Official Launcher, SKLauncher / TLauncher, Badlion Client, PCL2 / HMCL, ATLauncher, GDLauncher, Console and Minimal. Picking a layout now also sets its navigation (sidebar or top tabs) and density, next to its colours; all three stay editable, Some are still buggy and underdeveloped, Please report in discord for patches if you encounter issues.

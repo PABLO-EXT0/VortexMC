@@ -1,7 +1,7 @@
 """Discord Rich Presence: shows what you are playing, only when you turned it on.
 
-Off by default. It talks to the Discord app on this machine (services/discord_ipc.py), never to the internet, and only
-connects while a game is running, so nothing is announced from the launcher itself. "Minimal" shows just that you are
+Off by default. It talks to the Discord app on this machine (services/discord_ipc.py), never to the internet, and
+announces VortexMC itself ("In the launcher") while it is open, and the game once one runs. "Minimal" shows just that you are
 playing Minecraft; "Full" adds the instance name and version. Never sent: account name, server addresses, paths.
 Anything the player or a modpack named (instance names) is cleaned before it leaves.
 """
@@ -53,6 +53,7 @@ class Presence:
                  clock: Callable[[], float] = time.time):
         self._bus, self._settings, self._client_id, self._describe = bus, settings, client_id, describe
         self._factory, self._clock = factory, clock
+        self._opened = clock()                     # when the launcher started: the timer shown while no game runs
         self._playing: dict[str, float] = {}       # instance id -> when we saw it start running
         self._lock = threading.Lock()
         self._wake = threading.Event()
@@ -105,7 +106,8 @@ class Presence:
     def _wanted(self, detail: str) -> dict | None:
         with self._lock:
             if not self._playing:
-                return None
+                return {"timestamps": {"start": int(self._opened)}, "assets": {"large_image": ASSET, "large_text": "VortexMC"},
+                        "details": "In the launcher"}
             iid, since = max(self._playing.items(), key=lambda kv: kv[1])
         try:
             instance = self._describe(iid)
@@ -149,10 +151,6 @@ class Presence:
             self._set_state("off")
             return None
         want = self._wanted(cfg["discord_detail"])
-        if want is None:
-            self._drop(clear=True)
-            self._set_state("idle")
-            return None
         try:
             if self._ipc is None:
                 self._ipc = self._factory(cid)
