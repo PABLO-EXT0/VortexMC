@@ -3,6 +3,7 @@
 // own shell if this throws (app.js).
 import { mountHeader } from './header.js';
 import { mountRail } from './rail.js';
+import { trackBehind } from './modalroutes.js';
 import { t } from '../../i18n.js';
 
 export function mount({ pages, view, router }) {
@@ -13,6 +14,8 @@ export function mount({ pages, view, router }) {
   const home = pages.findIndex((r) => r.path === '/');
   pages[home] = { ...pages[home], load: () => import('./home.js') };
   pages[pages.findIndex((r) => r.path === '/discover')] = { ...pages.find((r) => r.path === '/discover'), label: t('critlayout.addons') };   // Crit titles the page "Addons"
+  trackBehind();
+  for (const path of ['/settings', '/accounts']) { const i = pages.findIndex((r) => r.path === path); pages[i] = { ...pages[i], load: () => import('./modalroutes.js') }; }
   const list = pages.findIndex((r) => r.path === '/instances');
   pages[list] = { ...pages[list], load: () => import('./instances.js') };
 }

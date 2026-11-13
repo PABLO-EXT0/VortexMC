@@ -253,3 +253,22 @@ def test_addons_is_discover_with_crits_header_search_and_three_column_grid(brows
     assert page.evaluate(FITS)
     page.context.close()
     assert problems == []
+
+
+@pytest.mark.parametrize("route,title,size", [("#/settings", "Settings", (880, 640)), ("#/accounts", "Accounts", None)])
+def test_settings_and_accounts_open_as_modals_over_the_page_behind(browser, base, route, title, size):
+    page, problems = open_page(browser, base, "#/instances", width=1373, height=853)
+    page.evaluate("(h) => { location.hash = h; }", route)
+    page.wait_for_selector("dialog.cr-modal[open] .cr-feature > *", timeout=8000)
+    page.wait_for_timeout(700)
+    assert page.locator("dialog.cr-modal .section-title").first.inner_text() == title
+    assert page.evaluate("location.hash") == "#/instances" and page.locator(".cr-icard").count() == 3      # the page behind is back, the address too
+    if size:
+        box = page.locator("dialog.cr-modal").bounding_box()
+        assert abs(box["width"] - size[0]) <= 2 and abs(box["height"] - size[1]) <= 2      # Settings.png: 880 x 640
+        assert page.locator("dialog.cr-modal .set-nav-item").count() >= 11      # every settings section stays in the nav
+    page.keyboard.press("Escape")
+    page.wait_for_timeout(500)
+    assert page.locator("dialog[open]").count() == 0
+    page.context.close()
+    assert problems == []

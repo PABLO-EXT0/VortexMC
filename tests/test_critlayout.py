@@ -129,7 +129,7 @@ def test_launch_bar_instance_menu_lists_the_instances(browser, base):
 
 def test_every_route_opens_inside_the_shell_and_the_rail_marks_where_you_are(browser, base):
     page, problems = open_page(browser, base)
-    marks = {"#/": "home", "#/discover": "addons", "#/horizon": "servers", "#/instances": "instances", "#/accounts": "accounts", "#/skin": "skins", "#/settings": "settings",
+    marks = {"#/": "home", "#/discover": "addons", "#/horizon": "servers", "#/instances": "instances", "#/skin": "skins",
              "#/trash": "settings", "#/security": "settings", "#/themelab": "settings", "#/design": "settings", "#/instance?id=seed-1": "instances", "#/packs?id=seed-1": "instances"}
     for route, key in marks.items():
         page.evaluate("(h) => { location.hash = h; }", route)
