@@ -74,6 +74,9 @@ export function heroScene({ instances, prefs, data }) {
     if (next && current.id === instance.id) applyData(next);
   }
 
+  // A layout's own control (Crit's rail) can pick the instance without Home being drawn again, which would rebuild the player.
+  el.addEventListener('vx-pick', (e) => { const i = instances.find((x) => x.id === e.detail); if (i) select(i); });
+
   const activity = watchActivity(el, () => {}, (seen) => stage?.state.setActive(seen));
   function mountFigure() {
     const account = activeAccount() ?? { name: tr('common.player'), id: '' };

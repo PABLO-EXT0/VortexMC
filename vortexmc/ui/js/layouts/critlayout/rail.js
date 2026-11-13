@@ -5,6 +5,12 @@ import { t } from '../../i18n.js';
 import { h, icon, brandMark, pathNow, instanceFace } from './kit.js';
 import { currentOf, setPick } from './current.js';
 
+// On Home the scene switches instance where it stands; without a scene (Lite) Home is drawn again.
+function pickOnHome(id, router) {
+  const scene = document.querySelector('.scene');
+  if (scene) scene.dispatchEvent(new CustomEvent('vx-pick', { detail: id })); else router.reload();
+}
+
 const SHOWN = 8;   // Crit lists every instance; VortexMC keeps the rest on the Instances page
 
 // A rail item: a link (href) or a button (onclick). `match(path)` says when it is the selected page.
@@ -46,7 +52,7 @@ export function mountRail({ app, main, router }) {
     if (sig !== drawn) {   // the same rail is not rebuilt on every page change or game event: it flashed
       drawn = sig;
       instances.replaceChildren(...list.slice(0, SHOWN).map((i) => {
-        const b = item({ key: `instance-${i.id}`, label: i.name, face: instanceFace(i, 22), onclick: () => { setPick(i.id); sync(); if (pathNow() === '/') router.reload(); } }).el;
+        const b = item({ key: `instance-${i.id}`, label: i.name, face: instanceFace(i, 22), onclick: () => { setPick(i.id); sync(); if (pathNow() === '/') pickOnHome(i.id, router); } }).el;
         b.dataset.id = i.id;
         return b;
       }));
