@@ -9,7 +9,7 @@ import { askName } from '../../components/name_dialog.js';
 import { lookThumb } from '../../components/presetchip.js';
 import { flip } from '../../motion.js';
 import { adopt, currentUi } from '../../theme.js';
-import { allPresets, applyPreset, deletePreset, duplicatePreset, isModified, movePreset, presetValues, renamePreset, savePreset } from '../../preset_engine.js';
+import { allPresets, applyPreset, deletePreset, duplicatePreset, isModified, movePreset, presetValues, renamePreset, savePreset, userPresets } from '../../preset_engine.js';
 import { auditLook } from '../../theme_audit.js';
 import { auditMessage } from '../../components/theme_editor_fields.js';
 import { LOOK_DEFAULTS } from '../../presets.js';
@@ -88,7 +88,7 @@ export function renderPresets(host, redraw) {
   host.id = 'presets';
   host.replaceChildren(
     h('p', { class: 'dim' }, t('appearance.presets_hint')),
-    h('ul', { class: 'list preset-list' }, list.map((p, i) => presetRow(p, i, ui, redraw, host, ui.presets.length))),
+    h('ul', { class: 'list preset-list' }, list.map((p, i) => presetRow(p, i, ui, redraw, host, userPresets(ui).length))),
     h('div', { class: 'row' },
       h('button', { class: 'btn', type: 'button', dataset: { key: 'preset-save' }, onclick: save }, icon('plus'), t('appearance.save_current_look')),
       h('button', { class: 'btn', type: 'button', dataset: { key: 'preset-import' }, onclick: () => file.click() }, icon('upload'), t('appearance.import_preset')), file));

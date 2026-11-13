@@ -189,6 +189,8 @@ def _appearance_flow(page, problems):
     before = page.evaluate(f"getComputedStyle({root}).getPropertyValue('--accent').trim()")
     page.locator('[data-view="appearance"] [data-key="inst-look-on"]').set_checked(True, force=True)
     page.wait_for_selector('[data-view="appearance"] [data-key="inst-rounded"]', timeout=3000)
+    # the instance's look belongs to the instance: no list of global looks (Settings, chip, palette) shows it
+    assert page.evaluate("import('./js/preset_engine.js').then((m) => [m.allPresets().some((p) => p.id.startsWith('i-')), m.userPresets().length, m.findPreset(Object.values(m.currentUi?.().instance_presets ?? {})[0] ?? '') !== undefined])")[:2] == [False, 0]
     page.locator('[data-view="appearance"] .swatch').nth(2).click()      # #c58bff
     page.wait_for_timeout(500)
     assert page.evaluate(f"getComputedStyle({root}).getPropertyValue('--accent').trim()") != before      # the page wears the instance's look

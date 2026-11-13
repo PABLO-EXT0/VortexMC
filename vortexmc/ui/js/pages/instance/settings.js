@@ -7,7 +7,7 @@ import { button } from '../../components/ui.js';
 import { toast } from '../../components/toast.js';
 import { confirmRisks } from '../../components/risk.js';
 import { store } from '../../store.js';
-import { allPresets, bindPreset } from '../../preset_engine.js';
+import { allPresets, bindPreset, isInstanceLook } from '../../preset_engine.js';
 import { t } from '../../i18n.js';
 
 const WINDOW_MAX = 16384;
@@ -23,7 +23,7 @@ export const sheet = (title, ...rows) => h('div', { class: 'sheet' }, h('h3', {}
 export function presetRow(instance) {
   const ui = store.get().config.ui;
   return sheetRow(t('appearance.instance_preset'), t('appearance.instance_preset_hint'), select({ name: 'instance-preset', label: t('appearance.instance_preset'), value: ui.instance_presets[instance.id] ?? '',
-    options: [['', t('appearance.current_look')], ...allPresets(ui).map((p) => [p.id, p.name])], onChange: (id) => bindPreset(instance.id, id) }));
+    options: [['', t('appearance.current_look')], ...allPresets(ui).map((p) => [p.id, p.name]), ...ui.presets.filter((p) => isInstanceLook(p) && p.id === ui.instance_presets[instance.id]).map((p) => [p.id, p.name])], onChange: (id) => bindPreset(instance.id, id) }));
 }
 
 export function settingsCard(instance, onSaved) {

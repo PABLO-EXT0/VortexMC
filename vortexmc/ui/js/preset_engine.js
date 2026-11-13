@@ -5,8 +5,12 @@ import { LOOK_DEFAULTS, PRESETS, PRESET_KEYS, THEME_KEYS } from './presets.js';
 import { announce } from './components/live.js';
 import { t } from './i18n.js';
 
-export const allPresets = (ui = currentUi()) => [...PRESETS, ...ui.presets];
-export const findPreset = (id, ui = currentUi()) => allPresets(ui).find((p) => p.id === id) ?? null;
+// An instance's own look (pages/instance/appearance.js, id "i-...") is saved as a preset but belongs to that instance:
+// it is left out of every list of looks (Settings, the chip, the palette) and found only by id.
+export const isInstanceLook = (p) => p.id.startsWith('i-');
+export const userPresets = (ui = currentUi()) => ui.presets.filter((p) => !isInstanceLook(p));
+export const allPresets = (ui = currentUi()) => [...PRESETS, ...userPresets(ui)];
+export const findPreset = (id, ui = currentUi()) => [...PRESETS, ...ui.presets].find((p) => p.id === id) ?? null;
 
 export const newId = () => `u-${Date.now().toString(36)}${Math.random().toString(36).slice(2, 6)}`;
 
@@ -64,10 +68,10 @@ export function deletePreset(id) {
   commit({ presets: ui.presets.filter((p) => p.id !== id), instance_presets, preset_id: ui.preset_id === id ? '' : ui.preset_id });
 }
 
-export function movePreset(from, to) {
-  const next = [...currentUi().presets];
+export function movePreset(from, to) {   // indexes among the presets the player sees; instance looks keep their place at the end
+  const next = userPresets();
   next.splice(to, 0, next.splice(from, 1)[0]);
-  commit({ presets: next });
+  commit({ presets: [...next, ...currentUi().presets.filter(isInstanceLook)] });
 }
 
 // --- per-instance binding: a page of a bound instance wears its preset; leaving puts the saved look back ---
