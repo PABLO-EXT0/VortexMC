@@ -3164,5 +3164,15 @@
  "xmcllayout.clear_finished_tasks": "Clear Finished Tasks",
  "xmcllayout.create_game": "Create Game",
  "xmcllayout.import_other_launcher": "Import from other launcher",
- "xmcllayout.import_modpack": "Import Modpack"
+ "xmcllayout.import_modpack": "Import Modpack",
+ "xmcllayout.instance_settings": "Instance settings",
+ "xmcllayout.never_played": "Never Played",
+ "xmcllayout.mods_enabled.one": "{count} Mod enabled",
+ "xmcllayout.mods_enabled.other": "{count} Mods enabled",
+ "xmcllayout.resource_packs_enabled.one": "{count} resource pack enabled",
+ "xmcllayout.resource_packs_enabled.other": "{count} resource packs enabled",
+ "xmcllayout.shader_active": "Shader: {name}",
+ "xmcllayout.no_shader": "No shader pack allocated",
+ "xmcllayout.worlds_count.one": "You have {count} world",
+ "xmcllayout.worlds_count.other": "You have {count} worlds"
 }

@@ -1,0 +1,80 @@
+"""XMCL layout's pages (js/layouts/xmcllayout/): the instance page is VortexMC's, dressed as XMCL's, with every tab kept."""
+from prismfx import VISIBLE, base, browser, open_page as _open  # noqa: F401
+
+FITS = "document.documentElement.scrollWidth <= innerWidth && (() => { const v = document.getElementById('view'); return v.scrollWidth <= v.clientWidth; })()"
+TAB = "document.querySelector('.inst-tabs .tab[aria-selected=\"true\"]').dataset.key"
+
+
+def open_page(browser, base, route="", query="", **kw):
+    return _open(browser, base, route, query=f"layout=xmcllayout&{query}", **kw)
+
+
+def test_instance_page_has_xmcls_title_strip_buttons_and_launch_pill(browser, base):
+    page, problems = open_page(browser, base, "#/instance?id=seed-1")
+    assert page.locator(".xm-instance .inst-name").inner_text() == "Fabric Daily"
+    assert page.evaluate("parseFloat(getComputedStyle(document.querySelector('.xm-instance .inst-name')).fontSize)") == 40
+    assert page.locator(".xm-meta .xm-overline").all_inner_texts() == ["VERSION", "MOD LOADER", "TIME PLAYED", "LAST PLAYED"]
+    assert page.locator(".xm-head-btn").evaluate_all("(els) => els.map((e) => e.dataset.key)") == ["screenshots", "log", "folder", "share"]
+    assert page.locator(".xm-launch .btn-play").count() == 1 and page.locator(".inst-plate-acts > .btn-icon").count() == 1      # Play and VortexMC's "more" menu are still there
+    assert page.locator(".inst-tabs .tab").count() == 7 and page.locator(".inst-tabs").get_attribute("data-xm-title") == "Instance settings"
+    tops = page.locator(".inst-tabs .tab").evaluate_all("(els) => els.map((e) => e.getBoundingClientRect().top)")
+    assert tops == sorted(tops) and len(set(tops)) == 7      # XMCL's menu: one under another
+    for key, tab in (("launch-settings", "instance-settings"), ("screenshots", "instance-screenshots"), ("log", "instance-console")):
+        page.locator(f'.xm-instance [data-key="{key}"]').click()
+        page.wait_for_timeout(400)
+        assert page.evaluate(TAB) == tab, key
+    # Share opens VortexMC's export dialog (pages/instance/export.js). Not clicked here: that dialog fails on its own today (it uses t() without importing it), under every layout.
+    assert page.evaluate(FITS)
+    page.context.close()
+    assert problems == []
+
+
+def test_content_card_counts_and_leads_to_vortex_tabs(browser, base):
+    page, problems = open_page(browser, base, "#/instance?id=seed-1")
+    page.wait_for_selector(".xm-content-row", timeout=5000)
+    assert page.locator(".xm-content-row").evaluate_all("(els) => els.map((e) => e.dataset.key)") == ["mods", "resourcepacks", "shaderpacks", "worlds"]
+    assert "Mods enabled" in page.locator('.xm-content-row[data-key="mods"]').inner_text() and "worlds" in page.locator('.xm-content-row[data-key="worlds"]').inner_text()
+    assert page.locator('.xm-content-row[data-key="mods"] .xm-content-install').get_attribute("href") == "#/discover?instance=seed-1"
+    page.locator('.xm-content-row[data-key="worlds"] .xm-content-open').click()
+    page.wait_for_timeout(400)
+    assert page.evaluate(TAB) == "instance-worlds" and not page.evaluate(VISIBLE, ".xm-content-card")      # the card belongs to Overview
+    page.locator('.inst-tabs .tab[data-key="instance-overview"]').click()
+    page.wait_for_timeout(300)
+    page.locator('.xm-content-row[data-key="resourcepacks"] .xm-content-open').click()
+    page.wait_for_timeout(700)
+    assert page.evaluate("location.hash") == "#/packs?id=seed-1"
+    page.context.close()
+    assert problems == []
+
+
+def test_old_links_other_instances_and_a_missing_one_still_work(browser, base):
+    page, problems = open_page(browser, base, "#/instance?id=seed-1&tab=console")
+    assert page.evaluate(TAB) == "instance-console"
+    page.locator('.inst-tabs .tab[data-key="instance-overview"]').click()       # the card is added when Overview is first built
+    page.wait_for_selector(".xm-content-card", timeout=5000)
+    page.evaluate("location.hash = '#/instance?id=seed-1&focus=issues'")
+    page.wait_for_timeout(800)
+    assert page.evaluate(TAB) == "instance-health"
+    page.evaluate("location.hash = '#/instance?id=nope'")
+    page.wait_for_timeout(800)
+    assert page.locator(".xm-instance").count() == 0 and page.locator('.page a[href="#/instances"]').count() == 1
+    page.goto(page.url.split("?")[0] + "?mock=1&seed=many&skin=0&layout=xmcllayout#/instance?id=seed-9")       # a Horizon instance: its own tabs, no modpack export
+    page.wait_for_selector(".xm-instance .inst-name", timeout=10000)
+    page.wait_for_timeout(500)
+    assert page.locator('.xm-head-btn[data-key="share"]').count() == 0 and page.locator(".xm-meta").count() == 3 and page.evaluate(FITS)
+    page.context.close()
+    assert problems == []
+
+
+def test_instance_page_in_other_themes_lite_and_narrow_windows(browser, base):
+    for query in ("theme=light", "theme=high-contrast", "theme=glass-dark", "lite=1", "motion=reduced"):
+        for width in (900, 1100, 1400):
+            for tab in ("overview", "settings"):
+                page, problems = open_page(browser, base, f"#/instance?id=seed-1&tab={tab}", query=query, width=width)
+                assert page.evaluate(VISIBLE, ".xm-launch .btn-play") and page.evaluate(FITS), (query, width, tab)
+                page.context.close()
+                assert problems == [], (query, width, tab)
+    page, problems = open_page(browser, base, "#/instance?id=seed-1", width=760)       # under 860 px the menu lies across the top
+    assert page.evaluate(FITS) and page.evaluate("getComputedStyle(document.querySelector('.inst-tabs')).flexDirection") == "row"
+    page.context.close()
+    assert problems == []

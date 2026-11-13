@@ -141,3 +141,54 @@ html[data-layout="xmcllayout"] .xm-more > [hidden] { display: none; }
   html[data-layout="xmcllayout"] .xm-home { grid-template-columns: minmax(0, 1fr); }
   html[data-layout="xmcllayout"] .xm-home-side { border-right: 0; border-bottom: 1px solid var(--xm-rule); }
 }
+
+/* Instance page (instance.js): XMCL's title and strip on top, VortexMC's tabs as the "Instance settings" menu on the left. */
+html[data-layout="xmcllayout"] .xm-overline { display: block; font-size: var(--xm-overline); font-weight: var(--fw-bold); letter-spacing: 0.08em; text-transform: uppercase; color: var(--text-2); }
+html[data-layout="xmcllayout"] .page.xm-instance { max-width: none; display: grid; grid-template-columns: 224px minmax(0, 1fr); grid-template-rows: auto 1fr; align-items: start; gap: var(--space-4) var(--space-5); }
+html[data-layout="xmcllayout"] .xm-instance .inst-plate { grid-column: 1 / -1; align-items: flex-start; padding: var(--space-2) 0 0; border: 0; border-radius: 0; background: none; box-shadow: none; overflow: visible; -webkit-backdrop-filter: none; backdrop-filter: none; }
+html[data-layout="xmcllayout"] .xm-instance .inst-plate :is(.inst-sky, .inst-plate-sub) { display: none; }
+html[data-layout="xmcllayout"] .xm-instance .inst-name { font-size: 40px; font-weight: var(--fw-regular); line-height: var(--lh-tight); letter-spacing: 0; }
+html[data-layout="xmcllayout"] .xm-instance .inst-plate-text { gap: var(--space-3); }
+html[data-layout="xmcllayout"] .xm-meta-strip { display: flex; flex-wrap: wrap; align-items: center; row-gap: var(--space-2); order: 1; }
+html[data-layout="xmcllayout"] .xm-instance .inst-plate-state { order: 2; }
+html[data-layout="xmcllayout"] .xm-meta { display: flex; align-items: center; gap: var(--space-3); padding: 0 var(--space-4); border-left: 1px solid var(--xm-rule); }
+html[data-layout="xmcllayout"] .xm-meta:first-child { padding-left: var(--space-2); border-left: 0; }
+html[data-layout="xmcllayout"] .xm-meta .xm-mi { font-size: 22px; color: var(--text-2); }
+html[data-layout="xmcllayout"] .xm-meta-value { font-size: var(--fs-md); color: var(--text-1); }
+html[data-layout="xmcllayout"] .xm-instance .inst-plate-acts { flex-wrap: wrap; justify-content: flex-end; gap: var(--space-2) var(--space-3); max-width: 420px; }
+html[data-layout="xmcllayout"] .xm-instance .inst-plate-acts > .btn-icon { border: 0; background: none; box-shadow: none; }
+html[data-layout="xmcllayout"] .xm-head-btn { display: grid; place-items: center; width: 40px; height: 40px; padding: 0; border: 0; border-radius: var(--xm-row-r); background: none; color: var(--text-1); cursor: pointer; }
+html[data-layout="xmcllayout"] .xm-head-btn:hover { background: var(--xm-hover); }
+html[data-layout="xmcllayout"] :is(.xm-head-btn, .xm-launch-gear, .xm-content-open, .xm-content-install):focus-visible { outline: var(--focus-width) solid var(--focus); outline-offset: 2px; }
+/* XMCL's Launch pill: Play on the left, the gear (instance settings) on the right. */
+html[data-layout="xmcllayout"] .xm-launch { flex-basis: 100%; display: flex; justify-content: flex-end; align-items: stretch; margin-top: var(--space-2); }
+html[data-layout="xmcllayout"] .xm-launch .btn-play { min-width: 200px; height: 56px; padding: 0 var(--space-5); border-radius: var(--radius-pill) 0 0 var(--radius-pill); font-size: var(--fs-lg); box-shadow: none; }
+html[data-layout="xmcllayout"] .xm-launch-gear { display: grid; place-items: center; width: 56px; padding: 0 var(--space-2) 0 0; border: 0; border-left: 1px solid var(--xm-rule); border-radius: 0 var(--radius-pill) var(--radius-pill) 0; background: var(--surface-2); color: var(--text-1); cursor: pointer; }
+html[data-layout="xmcllayout"] .xm-launch-gear:hover { background: var(--surface-3); }
+/* The tab bar, drawn as XMCL's settings menu card. */
+html[data-layout="xmcllayout"] .xm-instance .inst-tabs {
+  position: sticky; top: 0; display: flex; flex-direction: column; align-items: stretch; gap: var(--space-1); padding: var(--space-3); overflow: visible;
+  border: 1px solid var(--xm-rule); border-radius: var(--xm-card-r); background: var(--surface-1); box-shadow: none;
+}
+html[data-layout="xmcllayout"] .xm-instance .inst-tabs::before { content: attr(data-xm-title); padding: var(--space-2) var(--space-2) var(--space-1); font-size: var(--xm-overline); font-weight: var(--fw-bold); letter-spacing: 0.08em; text-transform: uppercase; color: var(--text-2); }
+html[data-layout="xmcllayout"] .xm-instance .inst-tabs .tabs-ink { display: none; }
+html[data-layout="xmcllayout"] .xm-instance .inst-tabs .tab { justify-content: flex-start; padding: var(--space-2) var(--space-3); border-radius: var(--xm-row-r); text-align: left; font-size: var(--fs-sm); font-weight: var(--fw-bold); color: var(--text-1); }
+html[data-layout="xmcllayout"] .xm-instance .inst-tabs .tab::after { content: none; }
+html[data-layout="xmcllayout"] .xm-instance .inst-tabs .tab[aria-selected="true"] { background: var(--accent-soft); color: var(--accent-text); box-shadow: inset 3px 0 0 var(--accent); }
+/* The content card (Overview). */
+html[data-layout="xmcllayout"] .xm-content-card { grid-column: 1 / -1; width: min(450px, 100%); margin-top: var(--space-4); padding: var(--space-3); border: 1px solid var(--xm-rule); border-radius: var(--xm-card-r); background: var(--surface-1); }
+html[data-layout="xmcllayout"] .xm-content-title { display: inline-block; margin: 0 0 var(--space-2) var(--space-2); padding-bottom: 2px; border-bottom: 2px solid var(--status-warning); font-size: var(--fs-sm); font-weight: var(--fw-medium); }
+html[data-layout="xmcllayout"] .xm-content-row { display: flex; align-items: center; border-radius: var(--radius-sm); }
+html[data-layout="xmcllayout"] .xm-content-row:hover { background: var(--xm-hover); }
+html[data-layout="xmcllayout"] .xm-content-open { flex: 1; min-width: 0; display: flex; align-items: center; gap: var(--space-3); padding: var(--space-2); border: 0; background: none; color: var(--text-2); font: inherit; font-size: var(--fs-sm); text-align: left; cursor: pointer; }
+html[data-layout="xmcllayout"] .xm-content-open .xm-mi { font-size: 18px; color: var(--text-1); }
+html[data-layout="xmcllayout"] .xm-content-install { display: flex; align-items: center; gap: var(--space-2); padding: var(--space-1) var(--space-2); border-radius: var(--radius-sm); color: var(--text-1); text-decoration: none; font-size: var(--fs-sm); }
+html[data-layout="xmcllayout"] .xm-content-install .xm-mi { font-size: 18px; }
+html[data-layout="xmcllayout"] .xm-content-install span:first-child { color: var(--accent-text); opacity: 0; }
+html[data-layout="xmcllayout"] .xm-content-row:is(:hover, :focus-within) .xm-content-install span:first-child { opacity: 1; }
+@media (max-width: 860px) {
+  html[data-layout="xmcllayout"] .page.xm-instance { grid-template-columns: minmax(0, 1fr); }
+  html[data-layout="xmcllayout"] .xm-instance .inst-tabs { position: static; flex-direction: row; flex-wrap: wrap; }
+  html[data-layout="xmcllayout"] .xm-instance .inst-tabs::before { flex-basis: 100%; }
+  html[data-layout="xmcllayout"] .xm-instance .inst-name { font-size: var(--fs-2xl); }
+}

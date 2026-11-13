@@ -99,6 +99,8 @@ export function mount({ pages, view }) {
   // XMCL's Home in place of VortexMC's arrangement (the pieces are VortexMC's own).
   const home = pages.findIndex((r) => r.path === '/');
   pages[home] = { ...pages[home], load: () => import('./home.js') };
+  const inst = pages.findIndex((r) => r.path === '/instance');
+  pages[inst] = { ...pages[inst], load: () => import('./instance.js') };
 
   // XMCL's Quick Action key opens VortexMC's palette; Ctrl+K keeps working.
   window.addEventListener('keydown', (e) => {
