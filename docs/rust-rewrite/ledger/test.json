@@ -140,7 +140,7 @@
   "id": "test/test_appearance",
   "kind": "test",
   "source": "tests/test_appearance.py",
-  "phase": "1",
+  "phase": "10",
   "shape": {
    "functions": [
     "test_old_config_gains_new_keys",
@@ -165,7 +165,8 @@
   "status": "todo",
   "rust_path": null,
   "test": null,
-  "notes": ""
+  "notes": "appearance API (export/import presets): phase 10",
+  "phase_locked": true
  },
  {
   "id": "test/test_auth_redaction",
@@ -183,10 +184,10 @@
     "test_forge_style_argument_lists_are_masked"
    ]
   },
-  "status": "todo",
-  "rust_path": null,
-  "test": null,
-  "notes": ""
+  "status": "done",
+  "rust_path": "crates/vx-core/tests/ported_core.rs",
+  "test": "crates/vx-core/tests/ported_core.rs",
+  "notes": "the_vault_registers_what_it_holds is phase 4a (tokenvault); log formatter covered by logging.rs redaction"
  },
  {
   "id": "test/test_backdrop_glass",
@@ -436,7 +437,7 @@
   "status": "todo",
   "rust_path": null,
   "test": null,
-  "notes": ""
+  "notes": "pointer/choose_target/carry/relaunch ported in crates/vx-core/tests/ported_core.rs; the bridge test (test_the_bridge_reports_and_refuses) waits for phase 2/10 handlers"
  },
  {
   "id": "test/test_design",
@@ -647,9 +648,9 @@
     "test_progress_events_are_throttled"
    ]
   },
-  "status": "todo",
-  "rust_path": null,
-  "test": null,
+  "status": "done",
+  "rust_path": "crates/vx-core/tests/ported_core.rs",
+  "test": "crates/vx-core/tests/ported_core.rs",
   "notes": ""
  },
  {
@@ -697,7 +698,7 @@
   "id": "test/test_hardening",
   "kind": "test",
   "source": "tests/test_hardening.py",
-  "phase": "1",
+  "phase": "3",
   "shape": {
    "functions": [
     "test_trusted_sites_pass",
@@ -735,13 +736,14 @@
   "status": "todo",
   "rust_path": null,
   "test": null,
-  "notes": ""
+  "notes": "archives, paths, atomic writes, config recovery ported in crates/vx-core/tests/ported_core.rs; downloader cases are phase 3; instance/health/apicache/queue cases phases 3/5/7",
+  "phase_locked": true
  },
  {
   "id": "test/test_hardening_runtime",
   "kind": "test",
   "source": "tests/test_hardening_runtime.py",
-  "phase": "1",
+  "phase": "7",
   "shape": {
    "functions": [
     "test_xml_with_entities_is_refused",
@@ -765,7 +767,8 @@
   "status": "todo",
   "rust_path": null,
   "test": null,
-  "notes": ""
+  "notes": "child env and process-tree stop ported in crates/vx-core/tests/ported_core.rs; xml, installers, ui server, console export, zip dates, health cache, tmp sweep, curseforge export, user agent belong to phases 2-7",
+  "phase_locked": true
  },
  {
   "id": "test/test_health",
@@ -1809,9 +1812,9 @@
     "test_a_300_character_member_unpacks"
    ]
   },
-  "status": "todo",
-  "rust_path": null,
-  "test": null,
+  "status": "done",
+  "rust_path": "crates/vx-core/tests/ported_core.rs",
+  "test": "crates/vx-core/tests/ported_core.rs",
   "notes": ""
  },
  {
@@ -2396,9 +2399,9 @@
     "test_invalid_values_fall_back_individually"
    ]
   },
-  "status": "todo",
-  "rust_path": null,
-  "test": null,
+  "status": "done",
+  "rust_path": "crates/vx-core/tests/ported_core.rs",
+  "test": "crates/vx-core/tests/ported_core.rs",
   "notes": ""
  },
  {
@@ -2679,9 +2682,9 @@
     "test_mbi_ssl_scope_accepted_and_marked_live"
    ]
   },
-  "status": "todo",
-  "rust_path": null,
-  "test": null,
+  "status": "done",
+  "rust_path": "crates/vx-core/tests/ported_core.rs",
+  "test": "crates/vx-core/tests/ported_core.rs",
   "notes": ""
  },
  {
@@ -2787,7 +2790,7 @@
   "id": "test/test_settings_rethink",
   "kind": "test",
   "source": "tests/test_settings_rethink.py",
-  "phase": "1",
+  "phase": "10",
   "shape": {
    "functions": [
     "test_every_section_is_still_reachable",
@@ -2803,7 +2806,8 @@
   "status": "todo",
   "rust_path": null,
   "test": null,
-  "notes": ""
+  "notes": "settings behaviour through the API; config rules are covered by the oracle contract tests",
+  "phase_locked": true
  },
  {
   "id": "test/test_shell",
@@ -2907,7 +2911,7 @@
   "id": "test/test_soft_model",
   "kind": "test",
   "source": "tests/test_soft_model.py",
-  "phase": "1",
+  "phase": "10",
   "shape": {
    "functions": [
     "test_face_counts_for_modern_legacy_and_cape",
@@ -2918,7 +2922,8 @@
   "status": "todo",
   "rust_path": null,
   "test": null,
-  "notes": ""
+  "notes": "",
+  "phase_locked": true
  },
  {
   "id": "test/test_storage_usage",
@@ -3115,7 +3120,7 @@
   "id": "test/test_trust_features",
   "kind": "test",
   "source": "tests/test_trust_features.py",
-  "phase": "1",
+  "phase": "7",
   "shape": {
    "functions": [
     "test_safe_mode_turns_mods_off_and_restores",
@@ -3144,7 +3149,8 @@
   "status": "todo",
   "rust_path": null,
   "test": null,
-  "notes": ""
+  "notes": "safe mode, provenance, verify and instance zip import: phases 7/8, not core",
+  "phase_locked": true
  },
  {
   "id": "test/test_ui_browser",

@@ -94,9 +94,9 @@
   "kind": "file_format",
   "source": "vortexmc/core/config.py:202",
   "phase": "1",
-  "status": "todo",
-  "rust_path": null,
-  "test": null,
+  "status": "done",
+  "rust_path": "crates/vx-core/src",
+  "test": "crates/vx-core/tests/oracle_contract.rs::config_files_are_byte_identical_to_python",
   "notes": ""
  },
  {
@@ -104,9 +104,9 @@
   "kind": "file_format",
   "source": "vortexmc/core/config.py:259",
   "phase": "1",
-  "status": "todo",
-  "rust_path": null,
-  "test": null,
+  "status": "done",
+  "rust_path": "crates/vx-core/src",
+  "test": "crates/vx-core/tests/oracle_contract.rs::config_files_are_byte_identical_to_python",
   "notes": ""
  },
  {
@@ -144,9 +144,9 @@
   "kind": "file_format",
   "source": "vortexmc/core/datadir.py:69",
   "phase": "1",
-  "status": "todo",
-  "rust_path": null,
-  "test": null,
+  "status": "done",
+  "rust_path": "crates/vx-core/src",
+  "test": "crates/vx-core/tests/oracle_contract.rs::config_files_are_byte_identical_to_python",
   "notes": ""
  },
  {
@@ -154,9 +154,9 @@
   "kind": "file_format",
   "source": "vortexmc/core/datadir.py:19",
   "phase": "1",
-  "status": "todo",
-  "rust_path": null,
-  "test": null,
+  "status": "done",
+  "rust_path": "crates/vx-core/src",
+  "test": "crates/vx-core/tests/oracle_contract.rs::config_files_are_byte_identical_to_python",
   "notes": ""
  },
  {
@@ -194,9 +194,9 @@
   "kind": "file_format",
   "source": "vortexmc/core/fsutil.py:16",
   "phase": "1",
-  "status": "todo",
-  "rust_path": null,
-  "test": null,
+  "status": "done",
+  "rust_path": "crates/vx-core/src",
+  "test": "crates/vx-core/tests/oracle_contract.rs::config_files_are_byte_identical_to_python",
   "notes": ""
  },
  {
@@ -984,10 +984,10 @@
   "kind": "file_format",
   "source": "vortexmc/core/logging_setup.py:55",
   "phase": "1",
-  "status": "todo",
-  "rust_path": null,
-  "test": null,
-  "notes": ""
+  "status": "done",
+  "rust_path": "crates/vx-core/src/logging.rs",
+  "test": "crates/vx-core/tests/ported_core.rs::audit_log_round_trip",
+  "notes": "rotation 1MB x3 and redaction are implemented; no dedicated rotation test yet"
  },
  {
   "id": "file_format/mod_icons:META-INF/mods.toml",
@@ -1344,9 +1344,9 @@
   "kind": "file_format",
   "source": "vortexmc/core/paths.py:116",
   "phase": "1",
-  "status": "todo",
-  "rust_path": null,
-  "test": null,
+  "status": "done",
+  "rust_path": "crates/vx-core/src",
+  "test": "crates/vx-core/tests/oracle_contract.rs::config_files_are_byte_identical_to_python",
   "notes": ""
  },
  {
@@ -1354,9 +1354,9 @@
   "kind": "file_format",
   "source": "vortexmc/core/paths.py:96",
   "phase": "1",
-  "status": "todo",
-  "rust_path": null,
-  "test": null,
+  "status": "done",
+  "rust_path": "crates/vx-core/src",
+  "test": "crates/vx-core/tests/oracle_contract.rs::config_files_are_byte_identical_to_python",
   "notes": ""
  },
  {
@@ -1364,9 +1364,9 @@
   "kind": "file_format",
   "source": "vortexmc/core/paths.py:78",
   "phase": "1",
-  "status": "todo",
-  "rust_path": null,
-  "test": null,
+  "status": "done",
+  "rust_path": "crates/vx-core/src",
+  "test": "crates/vx-core/tests/oracle_contract.rs::config_files_are_byte_identical_to_python",
   "notes": ""
  },
  {
@@ -1374,9 +1374,9 @@
   "kind": "file_format",
   "source": "vortexmc/core/paths.py:57",
   "phase": "1",
-  "status": "todo",
-  "rust_path": null,
-  "test": null,
+  "status": "done",
+  "rust_path": "crates/vx-core/src",
+  "test": "crates/vx-core/tests/oracle_contract.rs::config_files_are_byte_identical_to_python",
   "notes": ""
  },
  {
@@ -1384,9 +1384,9 @@
   "kind": "file_format",
   "source": "vortexmc/core/paths.py:49",
   "phase": "1",
-  "status": "todo",
-  "rust_path": null,
-  "test": null,
+  "status": "done",
+  "rust_path": "crates/vx-core/src",
+  "test": "crates/vx-core/tests/oracle_contract.rs::config_files_are_byte_identical_to_python",
   "notes": ""
  },
  {
@@ -1394,29 +1394,29 @@
   "kind": "file_format",
   "source": "vortexmc/core/paths.py:61",
   "phase": "1",
-  "status": "todo",
-  "rust_path": null,
-  "test": null,
-  "notes": ""
+  "status": "done",
+  "rust_path": "crates/vx-core/src/paths.rs",
+  "test": "crates/vx-core/tests/ported_core.rs::ensure_and_folder_allowlist",
+  "notes": "the path only; the sqlite schema is phase 3 (api cache)"
  },
  {
   "id": "file_format/paths.downloads_db",
   "kind": "file_format",
   "source": "vortexmc/core/paths.py:120",
   "phase": "1",
-  "status": "todo",
-  "rust_path": null,
-  "test": null,
-  "notes": ""
+  "status": "done",
+  "rust_path": "crates/vx-core/src/paths.rs",
+  "test": "crates/vx-core/tests/ported_core.rs::ensure_and_folder_allowlist",
+  "notes": "the path only; the sqlite schema is phase 3 (download queue)"
  },
  {
   "id": "file_format/paths.exports_dir",
   "kind": "file_format",
   "source": "vortexmc/core/paths.py:91",
   "phase": "1",
-  "status": "todo",
-  "rust_path": null,
-  "test": null,
+  "status": "done",
+  "rust_path": "crates/vx-core/src",
+  "test": "crates/vx-core/tests/oracle_contract.rs::config_files_are_byte_identical_to_python",
   "notes": ""
  },
  {
@@ -1424,9 +1424,9 @@
   "kind": "file_format",
   "source": "vortexmc/core/paths.py:65",
   "phase": "1",
-  "status": "todo",
-  "rust_path": null,
-  "test": null,
+  "status": "done",
+  "rust_path": "crates/vx-core/src",
+  "test": "crates/vx-core/tests/oracle_contract.rs::config_files_are_byte_identical_to_python",
   "notes": ""
  },
  {
@@ -1434,9 +1434,9 @@
   "kind": "file_format",
   "source": "vortexmc/core/paths.py:53",
   "phase": "1",
-  "status": "todo",
-  "rust_path": null,
-  "test": null,
+  "status": "done",
+  "rust_path": "crates/vx-core/src",
+  "test": "crates/vx-core/tests/oracle_contract.rs::config_files_are_byte_identical_to_python",
   "notes": ""
  },
  {
@@ -1444,9 +1444,9 @@
   "kind": "file_format",
   "source": "vortexmc/core/paths.py:69",
   "phase": "1",
-  "status": "todo",
-  "rust_path": null,
-  "test": null,
+  "status": "done",
+  "rust_path": "crates/vx-core/src",
+  "test": "crates/vx-core/tests/oracle_contract.rs::config_files_are_byte_identical_to_python",
   "notes": ""
  },
  {
@@ -1454,9 +1454,9 @@
   "kind": "file_format",
   "source": "vortexmc/core/paths.py:73",
   "phase": "1",
-  "status": "todo",
-  "rust_path": null,
-  "test": null,
+  "status": "done",
+  "rust_path": "crates/vx-core/src",
+  "test": "crates/vx-core/tests/oracle_contract.rs::config_files_are_byte_identical_to_python",
   "notes": ""
  },
  {
@@ -1464,9 +1464,9 @@
   "kind": "file_format",
   "source": "vortexmc/core/paths.py:111",
   "phase": "1",
-  "status": "todo",
-  "rust_path": null,
-  "test": null,
+  "status": "done",
+  "rust_path": "crates/vx-core/src",
+  "test": "crates/vx-core/tests/oracle_contract.rs::config_files_are_byte_identical_to_python",
   "notes": ""
  },
  {
@@ -1474,9 +1474,9 @@
   "kind": "file_format",
   "source": "vortexmc/core/paths.py:86",
   "phase": "1",
-  "status": "todo",
-  "rust_path": null,
-  "test": null,
+  "status": "done",
+  "rust_path": "crates/vx-core/src",
+  "test": "crates/vx-core/tests/oracle_contract.rs::config_files_are_byte_identical_to_python",
   "notes": ""
  },
  {
@@ -1484,9 +1484,9 @@
   "kind": "file_format",
   "source": "vortexmc/core/paths.py:82",
   "phase": "1",
-  "status": "todo",
-  "rust_path": null,
-  "test": null,
+  "status": "done",
+  "rust_path": "crates/vx-core/src",
+  "test": "crates/vx-core/tests/oracle_contract.rs::config_files_are_byte_identical_to_python",
   "notes": ""
  },
  {
@@ -1494,9 +1494,9 @@
   "kind": "file_format",
   "source": "vortexmc/core/paths.py:106",
   "phase": "1",
-  "status": "todo",
-  "rust_path": null,
-  "test": null,
+  "status": "done",
+  "rust_path": "crates/vx-core/src",
+  "test": "crates/vx-core/tests/oracle_contract.rs::config_files_are_byte_identical_to_python",
   "notes": ""
  },
  {
@@ -1504,9 +1504,9 @@
   "kind": "file_format",
   "source": "vortexmc/core/paths.py:101",
   "phase": "1",
-  "status": "todo",
-  "rust_path": null,
-  "test": null,
+  "status": "done",
+  "rust_path": "crates/vx-core/src",
+  "test": "crates/vx-core/tests/oracle_contract.rs::config_files_are_byte_identical_to_python",
   "notes": ""
  },
  {
@@ -1514,9 +1514,9 @@
   "kind": "file_format",
   "source": "vortexmc/core/paths.py:117",
   "phase": "1",
-  "status": "todo",
-  "rust_path": null,
-  "test": null,
+  "status": "done",
+  "rust_path": "crates/vx-core/src",
+  "test": "crates/vx-core/tests/oracle_contract.rs::config_files_are_byte_identical_to_python",
   "notes": ""
  },
  {
@@ -1524,30 +1524,32 @@
   "kind": "file_format",
   "source": "vortexmc/core/paths.py:50",
   "phase": "1",
-  "status": "todo",
-  "rust_path": null,
-  "test": null,
+  "status": "done",
+  "rust_path": "crates/vx-core/src",
+  "test": "crates/vx-core/tests/oracle_contract.rs::config_files_are_byte_identical_to_python",
   "notes": ""
  },
  {
   "id": "file_format/paths:downloads.sqlite",
   "kind": "file_format",
   "source": "vortexmc/core/paths.py:121",
-  "phase": "1",
+  "phase": "3",
   "status": "todo",
   "rust_path": null,
   "test": null,
-  "notes": ""
+  "notes": "schema belongs to phase 3 (download queue)",
+  "phase_locked": true
  },
  {
   "id": "file_format/paths:vortex.sqlite",
   "kind": "file_format",
   "source": "vortexmc/core/paths.py:62",
-  "phase": "1",
+  "phase": "3",
   "status": "todo",
   "rust_path": null,
   "test": null,
-  "notes": ""
+  "notes": "schema belongs to phase 3 (api cache)",
+  "phase_locked": true
  },
  {
   "id": "file_format/release_notes:release_notes.json",
@@ -1604,9 +1606,9 @@
   "kind": "file_format",
   "source": "vortexmc/core/secrets.py:120",
   "phase": "1",
-  "status": "todo",
-  "rust_path": null,
-  "test": null,
+  "status": "done",
+  "rust_path": "crates/vx-core/src",
+  "test": "crates/vx-core/tests/oracle_contract.rs::config_files_are_byte_identical_to_python",
   "notes": ""
  },
  {
@@ -1643,41 +1645,45 @@
   "id": "file_format/sourcetree:accounts.json",
   "kind": "file_format",
   "source": "vortexmc/core/sourcetree.py:29",
-  "phase": "1",
+  "phase": "8",
   "status": "todo",
   "rust_path": null,
   "test": null,
-  "notes": ""
+  "notes": "core/sourcetree.py not ported in phase 1: only phase 8 import uses it",
+  "phase_locked": true
  },
  {
   "id": "file_format/sourcetree:launcher_accounts.json",
   "kind": "file_format",
   "source": "vortexmc/core/sourcetree.py:29",
-  "phase": "1",
+  "phase": "8",
   "status": "todo",
   "rust_path": null,
   "test": null,
-  "notes": ""
+  "notes": "core/sourcetree.py not ported in phase 1: only phase 8 import uses it",
+  "phase_locked": true
  },
  {
   "id": "file_format/sourcetree:launcher_accounts_microsoft_store.json",
   "kind": "file_format",
   "source": "vortexmc/core/sourcetree.py:29",
-  "phase": "1",
+  "phase": "8",
   "status": "todo",
   "rust_path": null,
   "test": null,
-  "notes": ""
+  "notes": "core/sourcetree.py not ported in phase 1: only phase 8 import uses it",
+  "phase_locked": true
  },
  {
   "id": "file_format/sourcetree:session.json",
   "kind": "file_format",
   "source": "vortexmc/core/sourcetree.py:32",
-  "phase": "1",
+  "phase": "8",
   "status": "todo",
   "rust_path": null,
   "test": null,
-  "notes": ""
+  "notes": "core/sourcetree.py not ported in phase 1: only phase 8 import uses it",
+  "phase_locked": true
  },
  {
   "id": "file_format/storage_usage:level.dat",
@@ -1693,11 +1699,12 @@
   "id": "file_format/textconfig:{path.name}.{stamp}.bak",
   "kind": "file_format",
   "source": "vortexmc/core/textconfig.py:42",
-  "phase": "1",
+  "phase": "6",
   "status": "todo",
   "rust_path": null,
   "test": null,
-  "notes": ""
+  "notes": "core/textconfig.py not ported in phase 1: only phase 6 packs use it",
+  "phase_locked": true
  },
  {
   "id": "file_format/trash:meta.json",
@@ -1713,11 +1720,12 @@
   "id": "file_format/uiserver:.json",
   "kind": "file_format",
   "source": "vortexmc/core/uiserver.py:36",
-  "phase": "1",
+  "phase": "2",
   "status": "todo",
   "rust_path": null,
   "test": null,
-  "notes": ""
+  "notes": "ui server MIME map, phase 2",
+  "phase_locked": true
  },
  {
   "id": "file_format/updater:state.json",

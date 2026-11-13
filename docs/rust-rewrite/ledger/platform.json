@@ -554,39 +554,41 @@
   "kind": "platform",
   "source": "vortexmc/core/osutil.py:21",
   "phase": "1",
-  "status": "todo",
-  "rust_path": null,
-  "test": null,
-  "notes": ""
+  "status": "done",
+  "rust_path": "crates/vx-core/src/osutil.rs",
+  "test": "crates/vx-core/tests/ported_core.rs::total_memory_and_desktop_env",
+  "notes": "APPIMAGE marks the bundled build (Python used sys.frozen)"
  },
  {
   "id": "platform/osutil.open_path",
   "kind": "platform",
   "source": "vortexmc/core/osutil.py:59",
-  "phase": "1",
+  "phase": "2",
   "status": "todo",
   "rust_path": null,
   "test": null,
-  "notes": ""
+  "notes": "ported (osutil.rs); test needs a fake xdg-open (phase 2 test_open_folder)",
+  "phase_locked": true
  },
  {
   "id": "platform/osutil.open_url",
   "kind": "platform",
   "source": "vortexmc/core/osutil.py:81",
-  "phase": "1",
+  "phase": "2",
   "status": "todo",
   "rust_path": null,
   "test": null,
-  "notes": ""
+  "notes": "ported (osutil.rs); test with phase 2 test_system_browser",
+  "phase_locked": true
  },
  {
   "id": "platform/osutil.total_memory_mb",
   "kind": "platform",
   "source": "vortexmc/core/osutil.py:92",
   "phase": "1",
-  "status": "todo",
-  "rust_path": null,
-  "test": null,
+  "status": "done",
+  "rust_path": "crates/vx-core/src/osutil.rs",
+  "test": "crates/vx-core/tests/ported_core.rs::total_memory_and_desktop_env",
   "notes": ""
  },
  {
@@ -594,19 +596,19 @@
   "kind": "platform",
   "source": "vortexmc/core/osutil.py:98",
   "phase": "1",
-  "status": "todo",
+  "status": "n/a",
   "rust_path": null,
   "test": null,
-  "notes": ""
+  "notes": "ctypes struct for GlobalMemoryStatusEx; Rust reads RAM through wmic on Windows (osutil.rs)"
  },
  {
   "id": "platform/longpath.extended",
   "kind": "platform",
   "source": "vortexmc/core/longpath.py:10",
   "phase": "1",
-  "status": "todo",
-  "rust_path": null,
-  "test": null,
+  "status": "done",
+  "rust_path": "crates/vx-core/src/longpath.rs",
+  "test": "crates/vx-core/src/longpath.rs::tests::extended_forms",
   "notes": ""
  },
  {
@@ -614,9 +616,9 @@
   "kind": "platform",
   "source": "vortexmc/core/longpath.py:19",
   "phase": "1",
-  "status": "todo",
-  "rust_path": null,
-  "test": null,
+  "status": "done",
+  "rust_path": "crates/vx-core/src/longpath.rs",
+  "test": "crates/vx-core/src/longpath.rs::tests::extended_forms",
   "notes": ""
  },
  {
@@ -624,9 +626,9 @@
   "kind": "platform",
   "source": "vortexmc/core/proc.py:15",
   "phase": "1",
-  "status": "todo",
-  "rust_path": null,
-  "test": null,
+  "status": "done",
+  "rust_path": "crates/vx-core/src/proc.rs",
+  "test": "crates/vx-core/tests/ported_core.rs::children_never_inherit_our_keys",
   "notes": ""
  },
  {
@@ -634,9 +636,9 @@
   "kind": "platform",
   "source": "vortexmc/core/proc.py:39",
   "phase": "1",
-  "status": "todo",
-  "rust_path": null,
-  "test": null,
+  "status": "done",
+  "rust_path": "crates/vx-core/src/proc.rs",
+  "test": "crates/vx-core/tests/ported_core.rs::stopping_a_process_takes_its_children_with_it",
   "notes": ""
  },
  {
@@ -644,9 +646,9 @@
   "kind": "platform",
   "source": "vortexmc/core/proc.py:49",
   "phase": "1",
-  "status": "todo",
-  "rust_path": null,
-  "test": null,
+  "status": "done",
+  "rust_path": "crates/vx-core/src/proc.rs",
+  "test": "crates/vx-core/tests/ported_core.rs::stopping_a_process_takes_its_children_with_it",
   "notes": ""
  },
  {
@@ -654,9 +656,9 @@
   "kind": "platform",
   "source": "vortexmc/core/proc.py:62",
   "phase": "1",
-  "status": "todo",
-  "rust_path": null,
-  "test": null,
+  "status": "done",
+  "rust_path": "crates/vx-core/src/proc.rs",
+  "test": "crates/vx-core/tests/ported_core.rs::stopping_a_process_takes_its_children_with_it",
   "notes": ""
  }
 ]

@@ -1,0 +1,241 @@
+//! Filesystem layout (core/paths.py) and the data-folder pointer (core/datadir.py).
+
+use crate::error::{VxError, VxResult};
+use crate::fsutil::{read_json, write_json};
+use serde_json::{json, Value};
+use std::path::{Path, PathBuf};
+
+pub const POINTER: &str = "location.json";
+pub const SUBFOLDER: &str = "VortexMC";
+const MAX_PATH: usize = 1024;
+
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub struct Paths {
+    pub root: PathBuf,
+}
+
+macro_rules! sub {
+    ($($name:ident => $($seg:literal)/+),* $(,)?) => {
+        impl Paths {
+            $(pub fn $name(&self) -> PathBuf { let mut p = self.root.clone(); $(p.push($seg);)+ p })*
+        }
+    };
+}
+sub! {
+    config_file => "config.json",
+    logs_dir => "logs",
+    cache_dir => "cache",
+    db_file => "cache" / "vortex.sqlite",
+    instances_dir => "instances",
+    runtimes_dir => "runtimes",
+    shared_dir => "shared",
+    backups_dir => "backups",
+    tmp_dir => "tmp",
+    themes_dir => "themes",
+    exports_dir => "exports",
+    backgrounds_dir => "backgrounds",
+    updates_dir => "updates",
+    trash_dir => "trash",
+    staging_dir => "tmp" / "downloads",
+    audit_file => "audit.log",
+    downloads_db => "cache" / "downloads.sqlite",
+}
+
+impl Paths {
+    pub fn new(root: impl Into<PathBuf>) -> Self {
+        Self { root: root.into() }
+    }
+
+    pub fn all_dirs(&self) -> Vec<PathBuf> {
+        vec![
+            self.root.clone(),
+            self.logs_dir(),
+            self.cache_dir(),
+            self.instances_dir(),
+            self.runtimes_dir(),
+            self.shared_dir(),
+            self.backups_dir(),
+            self.tmp_dir(),
+            self.themes_dir(),
+            self.backgrounds_dir(),
+            self.exports_dir(),
+            self.updates_dir(),
+            self.trash_dir(),
+            self.staging_dir(),
+        ]
+    }
+
+    pub fn ensure(&self) -> VxResult<()> {
+        for d in self.all_dirs() {
+            std::fs::create_dir_all(&d).map_err(|e| {
+                VxError::fs(format!(
+                    "Cannot create folder {}: {}",
+                    d.display(),
+                    crate::fsutil::os_error(&e, &d)
+                ))
+            })?;
+        }
+        Ok(())
+    }
+
+    /// Folders the UI is allowed to open.
+    pub fn folder(&self, key: &str) -> Option<PathBuf> {
+        Some(match key {
+            "data" => self.root.clone(),
+            "logs" => self.logs_dir(),
+            "instances" => self.instances_dir(),
+            "backups" => self.backups_dir(),
+            "cache" => self.cache_dir(),
+            "themes" => self.themes_dir(),
+            "exports" => self.exports_dir(),
+            "updates" => self.updates_dir(),
+            "trash" => self.trash_dir(),
+            _ => return None,
+        })
+    }
+
+    pub fn as_dict(&self) -> Value {
+        let s = |p: PathBuf| p.to_string_lossy().into_owned();
+        json!({"data": s(self.root.clone()), "logs": s(self.logs_dir()), "instances": s(self.instances_dir()),
+               "backups": s(self.backups_dir()), "cache": s(self.cache_dir()), "themes": s(self.themes_dir()),
+               "config": s(self.config_file())})
+    }
+}
+
+fn home() -> PathBuf {
+    std::env::var_os(if cfg!(windows) { "USERPROFILE" } else { "HOME" })
+        .map(PathBuf::from)
+        .unwrap_or_default()
+}
+
+fn expanduser(p: &str) -> PathBuf {
+    match p.strip_prefix('~') {
+        Some(rest) if rest.is_empty() || rest.starts_with('/') || rest.starts_with('\\') => {
+            home().join(rest.trim_start_matches(['/', '\\']))
+        }
+        _ => PathBuf::from(p),
+    }
+}
+
+pub fn os_default_dir() -> PathBuf {
+    if cfg!(windows) {
+        let base = std::env::var("APPDATA")
+            .ok()
+            .filter(|s| !s.is_empty())
+            .map(PathBuf::from)
+            .unwrap_or_else(|| home().join("AppData").join("Roaming"));
+        base.join("VortexMC")
+    } else if cfg!(target_os = "macos") {
+        home()
+            .join("Library")
+            .join("Application Support")
+            .join("VortexMC")
+    } else {
+        let base = std::env::var("XDG_DATA_HOME")
+            .ok()
+            .filter(|s| !s.is_empty())
+            .map(PathBuf::from)
+            .unwrap_or_else(|| home().join(".local").join("share"));
+        base.join("vortexmc")
+    }
+}
+
+/// VORTEXMC_HOME (also what --home sets) wins; then the folder chosen in the app; then the per-OS default.
+pub fn default_data_dir() -> PathBuf {
+    if let Ok(over) = std::env::var("VORTEXMC_HOME") {
+        if !over.is_empty() {
+            return crate::security::resolve(&expanduser(&over));
+        }
+    }
+    let base = os_default_dir();
+    read_pointer(&base).unwrap_or(base)
+}
+
+pub fn read_pointer(base: &Path) -> Option<PathBuf> {
+    let data = read_json(&base.join(POINTER))?;
+    let raw = data.as_object()?.get("path")?.as_str()?;
+    if raw.is_empty() || raw.chars().count() > MAX_PATH || raw.contains('\0') {
+        return None;
+    }
+    let p = PathBuf::from(raw);
+    p.is_absolute().then_some(p)
+}
+
+pub fn write_pointer(base: &Path, target: &Path) -> VxResult<()> {
+    write_json(
+        &base.join(POINTER),
+        &json!({"version": 1, "path": target.to_string_lossy()}),
+        false,
+    )
+}
+
+pub fn clear_pointer(base: &Path) -> VxResult<()> {
+    match std::fs::remove_file(base.join(POINTER)) {
+        Ok(()) => Ok(()),
+        Err(e) if e.kind() == std::io::ErrorKind::NotFound => Ok(()),
+        Err(e) => Err(VxError::fs(format!(
+            "Could not reset the data folder setting: {}",
+            crate::fsutil::os_error(&e, &base.join(POINTER))
+        ))),
+    }
+}
+
+fn probe_writable(folder: &Path) -> VxResult<()> {
+    let probe = folder.join(format!(
+        ".vortex-write-test-{}",
+        &uuid::Uuid::new_v4().simple().to_string()[..8]
+    ));
+    std::fs::create_dir_all(folder)
+        .and_then(|_| std::fs::write(&probe, b"ok"))
+        .and_then(|_| std::fs::remove_file(&probe))
+        .map_err(|e| {
+            VxError::validation(format!(
+                "VortexMC cannot write to that folder: {}",
+                crate::fsutil::os_error(&e, &probe)
+            ))
+        })
+}
+
+/// Turn a folder the player picked into the data folder to use (a busy folder gets a `VortexMC` subfolder).
+pub fn choose_target(picked: &str, current: &Path) -> VxResult<PathBuf> {
+    let mut path = crate::security::resolve(&expanduser(picked));
+    if !path.is_absolute() || path.parent().is_none() {
+        return Err(VxError::validation("Pick a folder, not a whole drive."));
+    }
+    if path.is_file() {
+        return Err(VxError::validation("That is a file, not a folder."));
+    }
+    if path.is_dir()
+        && std::fs::read_dir(&path)
+            .map(|mut d| d.next().is_some())
+            .unwrap_or(false)
+        && !path.join("config.json").is_file()
+    {
+        path = path.join(SUBFOLDER);
+    }
+    let cur = crate::security::resolve(current);
+    if path == cur {
+        return Err(VxError::validation("That is already the data folder."));
+    }
+    if path.starts_with(&cur) || cur.starts_with(&path) {
+        return Err(VxError::validation(
+            "Pick a folder outside the current data folder (and not one that contains it).",
+        ));
+    }
+    probe_writable(&path)?;
+    Ok(path)
+}
+
+/// Copy config.json to a target that has none, so the new folder starts with the settings made so far.
+pub fn carry_config(current: &Path, target: &Path) -> VxResult<()> {
+    let (src, dst) = (current.join("config.json"), target.join("config.json"));
+    if src.is_file() && !dst.exists() {
+        std::fs::copy(&src, &dst).map_err(|e| {
+            VxError::fs(format!(
+                "Could not copy your settings to the new folder: {}",
+                crate::fsutil::os_error(&e, &src)
+            ))
+        })?;
+    }
+    Ok(())
+}

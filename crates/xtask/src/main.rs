@@ -77,7 +77,9 @@ fn main() -> ExitCode {
 }
 
 fn flag<'a>(args: &[&'a str], name: &str) -> Option<&'a str> {
-    args.iter().position(|a| *a == name).and_then(|i| args.get(i + 1).copied())
+    args.iter()
+        .position(|a| *a == name)
+        .and_then(|i| args.get(i + 1).copied())
 }
 
 fn fail(msg: &str) -> ExitCode {

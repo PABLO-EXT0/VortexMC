@@ -18,9 +18,9 @@
     ]
    ]
   },
-  "status": "todo",
-  "rust_path": null,
-  "test": null,
+  "status": "done",
+  "rust_path": "crates/vx-core/src/config",
+  "test": "crates/vx-core/tests/oracle_contract.rs::sanitize_and_migrate_match_python_on_fuzzed_inputs",
   "notes": ""
  },
  {
@@ -33,9 +33,9 @@
    "rule": "_hex",
    "range": null
   },
-  "status": "todo",
-  "rust_path": null,
-  "test": null,
+  "status": "done",
+  "rust_path": "crates/vx-core/src/config",
+  "test": "crates/vx-core/tests/oracle_contract.rs::sanitize_and_migrate_match_python_on_fuzzed_inputs",
   "notes": ""
  },
  {
@@ -48,9 +48,9 @@
    "rule": "_colors",
    "range": null
   },
-  "status": "todo",
-  "rust_path": null,
-  "test": null,
+  "status": "done",
+  "rust_path": "crates/vx-core/src/config",
+  "test": "crates/vx-core/tests/oracle_contract.rs::sanitize_and_migrate_match_python_on_fuzzed_inputs",
   "notes": ""
  },
  {
@@ -68,9 +68,9 @@
     ]
    ]
   },
-  "status": "todo",
-  "rust_path": null,
-  "test": null,
+  "status": "done",
+  "rust_path": "crates/vx-core/src/config",
+  "test": "crates/vx-core/tests/oracle_contract.rs::sanitize_and_migrate_match_python_on_fuzzed_inputs",
   "notes": ""
  },
  {
@@ -83,9 +83,9 @@
    "rule": "_tab_ids",
    "range": null
   },
-  "status": "todo",
-  "rust_path": null,
-  "test": null,
+  "status": "done",
+  "rust_path": "crates/vx-core/src/config",
+  "test": "crates/vx-core/tests/oracle_contract.rs::sanitize_and_migrate_match_python_on_fuzzed_inputs",
   "notes": ""
  },
  {
@@ -98,9 +98,9 @@
    "rule": "_hidden_tabs",
    "range": null
   },
-  "status": "todo",
-  "rust_path": null,
-  "test": null,
+  "status": "done",
+  "rust_path": "crates/vx-core/src/config",
+  "test": "crates/vx-core/tests/oracle_contract.rs::sanitize_and_migrate_match_python_on_fuzzed_inputs",
   "notes": ""
  },
  {
@@ -118,9 +118,9 @@
     ]
    ]
   },
-  "status": "todo",
-  "rust_path": null,
-  "test": null,
+  "status": "done",
+  "rust_path": "crates/vx-core/src/config",
+  "test": "crates/vx-core/tests/oracle_contract.rs::sanitize_and_migrate_match_python_on_fuzzed_inputs",
   "notes": ""
  },
  {
@@ -136,9 +136,9 @@
     0
    ]
   },
-  "status": "todo",
-  "rust_path": null,
-  "test": null,
+  "status": "done",
+  "rust_path": "crates/vx-core/src/config",
+  "test": "crates/vx-core/tests/oracle_contract.rs::sanitize_and_migrate_match_python_on_fuzzed_inputs",
   "notes": ""
  },
  {
@@ -163,9 +163,9 @@
     ]
    ]
   },
-  "status": "todo",
-  "rust_path": null,
-  "test": null,
+  "status": "done",
+  "rust_path": "crates/vx-core/src/config",
+  "test": "crates/vx-core/tests/oracle_contract.rs::sanitize_and_migrate_match_python_on_fuzzed_inputs",
   "notes": ""
  },
  {
@@ -178,9 +178,9 @@
    "rule": "_background",
    "range": null
   },
-  "status": "todo",
-  "rust_path": null,
-  "test": null,
+  "status": "done",
+  "rust_path": "crates/vx-core/src/config",
+  "test": "crates/vx-core/tests/oracle_contract.rs::sanitize_and_migrate_match_python_on_fuzzed_inputs",
   "notes": ""
  },
  {
@@ -196,9 +196,9 @@
     0
    ]
   },
-  "status": "todo",
-  "rust_path": null,
-  "test": null,
+  "status": "done",
+  "rust_path": "crates/vx-core/src/config",
+  "test": "crates/vx-core/tests/oracle_contract.rs::sanitize_and_migrate_match_python_on_fuzzed_inputs",
   "notes": ""
  },
  {
@@ -214,9 +214,9 @@
     0
    ]
   },
-  "status": "todo",
-  "rust_path": null,
-  "test": null,
+  "status": "done",
+  "rust_path": "crates/vx-core/src/config",
+  "test": "crates/vx-core/tests/oracle_contract.rs::sanitize_and_migrate_match_python_on_fuzzed_inputs",
   "notes": ""
  },
  {
@@ -232,9 +232,9 @@
     0
    ]
   },
-  "status": "todo",
-  "rust_path": null,
-  "test": null,
+  "status": "done",
+  "rust_path": "crates/vx-core/src/config",
+  "test": "crates/vx-core/tests/oracle_contract.rs::sanitize_and_migrate_match_python_on_fuzzed_inputs",
   "notes": ""
  },
  {
@@ -247,9 +247,9 @@
    "rule": "_bool",
    "range": null
   },
-  "status": "todo",
-  "rust_path": null,
-  "test": null,
+  "status": "done",
+  "rust_path": "crates/vx-core/src/config",
+  "test": "crates/vx-core/tests/oracle_contract.rs::sanitize_and_migrate_match_python_on_fuzzed_inputs",
   "notes": ""
  },
  {
@@ -262,9 +262,9 @@
    "rule": "_bool",
    "range": null
   },
-  "status": "todo",
-  "rust_path": null,
-  "test": null,
+  "status": "done",
+  "rust_path": "crates/vx-core/src/config",
+  "test": "crates/vx-core/tests/oracle_contract.rs::sanitize_and_migrate_match_python_on_fuzzed_inputs",
   "notes": ""
  },
  {
@@ -281,9 +281,9 @@
     ]
    ]
   },
-  "status": "todo",
-  "rust_path": null,
-  "test": null,
+  "status": "done",
+  "rust_path": "crates/vx-core/src/config",
+  "test": "crates/vx-core/tests/oracle_contract.rs::sanitize_and_migrate_match_python_on_fuzzed_inputs",
   "notes": ""
  },
  {
@@ -296,9 +296,9 @@
    "rule": "_bool",
    "range": null
   },
-  "status": "todo",
-  "rust_path": null,
-  "test": null,
+  "status": "done",
+  "rust_path": "crates/vx-core/src/config",
+  "test": "crates/vx-core/tests/oracle_contract.rs::sanitize_and_migrate_match_python_on_fuzzed_inputs",
   "notes": ""
  },
  {
@@ -311,9 +311,9 @@
    "rule": "_bool",
    "range": null
   },
-  "status": "todo",
-  "rust_path": null,
-  "test": null,
+  "status": "done",
+  "rust_path": "crates/vx-core/src/config",
+  "test": "crates/vx-core/tests/oracle_contract.rs::sanitize_and_migrate_match_python_on_fuzzed_inputs",
   "notes": ""
  },
  {
@@ -326,9 +326,9 @@
    "rule": "_bool",
    "range": null
   },
-  "status": "todo",
-  "rust_path": null,
-  "test": null,
+  "status": "done",
+  "rust_path": "crates/vx-core/src/config",
+  "test": "crates/vx-core/tests/oracle_contract.rs::sanitize_and_migrate_match_python_on_fuzzed_inputs",
   "notes": ""
  },
  {
@@ -341,9 +341,9 @@
    "rule": "_bool",
    "range": null
   },
-  "status": "todo",
-  "rust_path": null,
-  "test": null,
+  "status": "done",
+  "rust_path": "crates/vx-core/src/config",
+  "test": "crates/vx-core/tests/oracle_contract.rs::sanitize_and_migrate_match_python_on_fuzzed_inputs",
   "notes": ""
  },
  {
@@ -356,9 +356,9 @@
    "rule": "_bool",
    "range": null
   },
-  "status": "todo",
-  "rust_path": null,
-  "test": null,
+  "status": "done",
+  "rust_path": "crates/vx-core/src/config",
+  "test": "crates/vx-core/tests/oracle_contract.rs::sanitize_and_migrate_match_python_on_fuzzed_inputs",
   "notes": ""
  },
  {
@@ -374,9 +374,9 @@
     0
    ]
   },
-  "status": "todo",
-  "rust_path": null,
-  "test": null,
+  "status": "done",
+  "rust_path": "crates/vx-core/src/config",
+  "test": "crates/vx-core/tests/oracle_contract.rs::sanitize_and_migrate_match_python_on_fuzzed_inputs",
   "notes": ""
  },
  {
@@ -389,9 +389,9 @@
    "rule": "_bool",
    "range": null
   },
-  "status": "todo",
-  "rust_path": null,
-  "test": null,
+  "status": "done",
+  "rust_path": "crates/vx-core/src/config",
+  "test": "crates/vx-core/tests/oracle_contract.rs::sanitize_and_migrate_match_python_on_fuzzed_inputs",
   "notes": ""
  },
  {
@@ -404,9 +404,9 @@
    "rule": "_bool",
    "range": null
   },
-  "status": "todo",
-  "rust_path": null,
-  "test": null,
+  "status": "done",
+  "rust_path": "crates/vx-core/src/config",
+  "test": "crates/vx-core/tests/oracle_contract.rs::sanitize_and_migrate_match_python_on_fuzzed_inputs",
   "notes": ""
  },
  {
@@ -427,9 +427,9 @@
     ]
    ]
   },
-  "status": "todo",
-  "rust_path": null,
-  "test": null,
+  "status": "done",
+  "rust_path": "crates/vx-core/src/config",
+  "test": "crates/vx-core/tests/oracle_contract.rs::sanitize_and_migrate_match_python_on_fuzzed_inputs",
   "notes": ""
  },
  {
@@ -442,9 +442,9 @@
    "rule": "_bool",
    "range": null
   },
-  "status": "todo",
-  "rust_path": null,
-  "test": null,
+  "status": "done",
+  "rust_path": "crates/vx-core/src/config",
+  "test": "crates/vx-core/tests/oracle_contract.rs::sanitize_and_migrate_match_python_on_fuzzed_inputs",
   "notes": ""
  },
  {
@@ -457,9 +457,9 @@
    "rule": "_bool",
    "range": null
   },
-  "status": "todo",
-  "rust_path": null,
-  "test": null,
+  "status": "done",
+  "rust_path": "crates/vx-core/src/config",
+  "test": "crates/vx-core/tests/oracle_contract.rs::sanitize_and_migrate_match_python_on_fuzzed_inputs",
   "notes": ""
  },
  {
@@ -472,9 +472,9 @@
    "rule": "_palette_recent",
    "range": null
   },
-  "status": "todo",
-  "rust_path": null,
-  "test": null,
+  "status": "done",
+  "rust_path": "crates/vx-core/src/config",
+  "test": "crates/vx-core/tests/oracle_contract.rs::sanitize_and_migrate_match_python_on_fuzzed_inputs",
   "notes": ""
  },
  {
@@ -492,9 +492,9 @@
     ]
    ]
   },
-  "status": "todo",
-  "rust_path": null,
-  "test": null,
+  "status": "done",
+  "rust_path": "crates/vx-core/src/config",
+  "test": "crates/vx-core/tests/oracle_contract.rs::sanitize_and_migrate_match_python_on_fuzzed_inputs",
   "notes": ""
  },
  {
@@ -513,9 +513,9 @@
     ]
    ]
   },
-  "status": "todo",
-  "rust_path": null,
-  "test": null,
+  "status": "done",
+  "rust_path": "crates/vx-core/src/config",
+  "test": "crates/vx-core/tests/oracle_contract.rs::sanitize_and_migrate_match_python_on_fuzzed_inputs",
   "notes": ""
  },
  {
@@ -528,9 +528,9 @@
    "rule": "_record_id",
    "range": null
   },
-  "status": "todo",
-  "rust_path": null,
-  "test": null,
+  "status": "done",
+  "rust_path": "crates/vx-core/src/config",
+  "test": "crates/vx-core/tests/oracle_contract.rs::sanitize_and_migrate_match_python_on_fuzzed_inputs",
   "notes": ""
  },
  {
@@ -543,9 +543,9 @@
    "rule": "_record_id",
    "range": null
   },
-  "status": "todo",
-  "rust_path": null,
-  "test": null,
+  "status": "done",
+  "rust_path": "crates/vx-core/src/config",
+  "test": "crates/vx-core/tests/oracle_contract.rs::sanitize_and_migrate_match_python_on_fuzzed_inputs",
   "notes": ""
  },
  {
@@ -558,9 +558,9 @@
    "rule": "_records.<locals>.check",
    "range": null
   },
-  "status": "todo",
-  "rust_path": null,
-  "test": null,
+  "status": "done",
+  "rust_path": "crates/vx-core/src/config",
+  "test": "crates/vx-core/tests/oracle_contract.rs::sanitize_and_migrate_match_python_on_fuzzed_inputs",
   "notes": ""
  },
  {
@@ -573,9 +573,9 @@
    "rule": "_records.<locals>.check",
    "range": null
   },
-  "status": "todo",
-  "rust_path": null,
-  "test": null,
+  "status": "done",
+  "rust_path": "crates/vx-core/src/config",
+  "test": "crates/vx-core/tests/oracle_contract.rs::sanitize_and_migrate_match_python_on_fuzzed_inputs",
   "notes": ""
  },
  {
@@ -588,9 +588,9 @@
    "rule": "_bindings",
    "range": null
   },
-  "status": "todo",
-  "rust_path": null,
-  "test": null,
+  "status": "done",
+  "rust_path": "crates/vx-core/src/config",
+  "test": "crates/vx-core/tests/oracle_contract.rs::sanitize_and_migrate_match_python_on_fuzzed_inputs",
   "notes": ""
  },
  {
@@ -603,9 +603,9 @@
    "rule": "_page_accents",
    "range": null
   },
-  "status": "todo",
-  "rust_path": null,
-  "test": null,
+  "status": "done",
+  "rust_path": "crates/vx-core/src/config",
+  "test": "crates/vx-core/tests/oracle_contract.rs::sanitize_and_migrate_match_python_on_fuzzed_inputs",
   "notes": ""
  },
  {
@@ -618,9 +618,9 @@
    "rule": "_prismlayout",
    "range": null
   },
-  "status": "todo",
-  "rust_path": null,
-  "test": null,
+  "status": "done",
+  "rust_path": "crates/vx-core/src/config",
+  "test": "crates/vx-core/tests/oracle_contract.rs::sanitize_and_migrate_match_python_on_fuzzed_inputs",
   "notes": ""
  },
  {
@@ -633,9 +633,9 @@
    "rule": "_bool",
    "range": null
   },
-  "status": "todo",
-  "rust_path": null,
-  "test": null,
+  "status": "done",
+  "rust_path": "crates/vx-core/src/config",
+  "test": "crates/vx-core/tests/oracle_contract.rs::sanitize_and_migrate_match_python_on_fuzzed_inputs",
   "notes": ""
  },
  {
@@ -648,9 +648,9 @@
    "rule": "_community_url",
    "range": null
   },
-  "status": "todo",
-  "rust_path": null,
-  "test": null,
+  "status": "done",
+  "rust_path": "crates/vx-core/src/config",
+  "test": "crates/vx-core/tests/oracle_contract.rs::sanitize_and_migrate_match_python_on_fuzzed_inputs",
   "notes": ""
  },
  {
@@ -666,9 +666,9 @@
     0
    ]
   },
-  "status": "todo",
-  "rust_path": null,
-  "test": null,
+  "status": "done",
+  "rust_path": "crates/vx-core/src/config",
+  "test": "crates/vx-core/tests/oracle_contract.rs::sanitize_and_migrate_match_python_on_fuzzed_inputs",
   "notes": ""
  },
  {
@@ -684,9 +684,9 @@
     0
    ]
   },
-  "status": "todo",
-  "rust_path": null,
-  "test": null,
+  "status": "done",
+  "rust_path": "crates/vx-core/src/config",
+  "test": "crates/vx-core/tests/oracle_contract.rs::sanitize_and_migrate_match_python_on_fuzzed_inputs",
   "notes": ""
  },
  {
@@ -702,9 +702,9 @@
     -100
    ]
   },
-  "status": "todo",
-  "rust_path": null,
-  "test": null,
+  "status": "done",
+  "rust_path": "crates/vx-core/src/config",
+  "test": "crates/vx-core/tests/oracle_contract.rs::sanitize_and_migrate_match_python_on_fuzzed_inputs",
   "notes": ""
  },
  {
@@ -724,9 +724,9 @@
     ]
    ]
   },
-  "status": "todo",
-  "rust_path": null,
-  "test": null,
+  "status": "done",
+  "rust_path": "crates/vx-core/src/config",
+  "test": "crates/vx-core/tests/oracle_contract.rs::sanitize_and_migrate_match_python_on_fuzzed_inputs",
   "notes": ""
  },
  {
@@ -742,9 +742,9 @@
     -1
    ]
   },
-  "status": "todo",
-  "rust_path": null,
-  "test": null,
+  "status": "done",
+  "rust_path": "crates/vx-core/src/config",
+  "test": "crates/vx-core/tests/oracle_contract.rs::sanitize_and_migrate_match_python_on_fuzzed_inputs",
   "notes": ""
  },
  {
@@ -760,9 +760,9 @@
     -1
    ]
   },
-  "status": "todo",
-  "rust_path": null,
-  "test": null,
+  "status": "done",
+  "rust_path": "crates/vx-core/src/config",
+  "test": "crates/vx-core/tests/oracle_contract.rs::sanitize_and_migrate_match_python_on_fuzzed_inputs",
   "notes": ""
  },
  {
@@ -778,9 +778,9 @@
     100
    ]
   },
-  "status": "todo",
-  "rust_path": null,
-  "test": null,
+  "status": "done",
+  "rust_path": "crates/vx-core/src/config",
+  "test": "crates/vx-core/tests/oracle_contract.rs::sanitize_and_migrate_match_python_on_fuzzed_inputs",
   "notes": ""
  },
  {
@@ -796,9 +796,9 @@
     0
    ]
   },
-  "status": "todo",
-  "rust_path": null,
-  "test": null,
+  "status": "done",
+  "rust_path": "crates/vx-core/src/config",
+  "test": "crates/vx-core/tests/oracle_contract.rs::sanitize_and_migrate_match_python_on_fuzzed_inputs",
   "notes": ""
  },
  {
@@ -814,9 +814,9 @@
     0
    ]
   },
-  "status": "todo",
-  "rust_path": null,
-  "test": null,
+  "status": "done",
+  "rust_path": "crates/vx-core/src/config",
+  "test": "crates/vx-core/tests/oracle_contract.rs::sanitize_and_migrate_match_python_on_fuzzed_inputs",
   "notes": ""
  },
  {
@@ -832,9 +832,9 @@
     80
    ]
   },
-  "status": "todo",
-  "rust_path": null,
-  "test": null,
+  "status": "done",
+  "rust_path": "crates/vx-core/src/config",
+  "test": "crates/vx-core/tests/oracle_contract.rs::sanitize_and_migrate_match_python_on_fuzzed_inputs",
   "notes": ""
  },
  {
@@ -854,9 +854,9 @@
     ]
    ]
   },
-  "status": "todo",
-  "rust_path": null,
-  "test": null,
+  "status": "done",
+  "rust_path": "crates/vx-core/src/config",
+  "test": "crates/vx-core/tests/oracle_contract.rs::sanitize_and_migrate_match_python_on_fuzzed_inputs",
   "notes": ""
  },
  {
@@ -875,9 +875,9 @@
     ]
    ]
   },
-  "status": "todo",
-  "rust_path": null,
-  "test": null,
+  "status": "done",
+  "rust_path": "crates/vx-core/src/config",
+  "test": "crates/vx-core/tests/oracle_contract.rs::sanitize_and_migrate_match_python_on_fuzzed_inputs",
   "notes": ""
  },
  {
@@ -890,9 +890,9 @@
    "rule": "_background",
    "range": null
   },
-  "status": "todo",
-  "rust_path": null,
-  "test": null,
+  "status": "done",
+  "rust_path": "crates/vx-core/src/config",
+  "test": "crates/vx-core/tests/oracle_contract.rs::sanitize_and_migrate_match_python_on_fuzzed_inputs",
   "notes": ""
  },
  {
@@ -910,9 +910,9 @@
     ]
    ]
   },
-  "status": "todo",
-  "rust_path": null,
-  "test": null,
+  "status": "done",
+  "rust_path": "crates/vx-core/src/config",
+  "test": "crates/vx-core/tests/oracle_contract.rs::sanitize_and_migrate_match_python_on_fuzzed_inputs",
   "notes": ""
  },
  {
@@ -925,9 +925,9 @@
    "rule": "_background",
    "range": null
   },
-  "status": "todo",
-  "rust_path": null,
-  "test": null,
+  "status": "done",
+  "rust_path": "crates/vx-core/src/config",
+  "test": "crates/vx-core/tests/oracle_contract.rs::sanitize_and_migrate_match_python_on_fuzzed_inputs",
   "notes": ""
  },
  {
@@ -940,9 +940,9 @@
    "rule": "_background",
    "range": null
   },
-  "status": "todo",
-  "rust_path": null,
-  "test": null,
+  "status": "done",
+  "rust_path": "crates/vx-core/src/config",
+  "test": "crates/vx-core/tests/oracle_contract.rs::sanitize_and_migrate_match_python_on_fuzzed_inputs",
   "notes": ""
  },
  {
@@ -955,9 +955,9 @@
    "rule": "_bool",
    "range": null
   },
-  "status": "todo",
-  "rust_path": null,
-  "test": null,
+  "status": "done",
+  "rust_path": "crates/vx-core/src/config",
+  "test": "crates/vx-core/tests/oracle_contract.rs::sanitize_and_migrate_match_python_on_fuzzed_inputs",
   "notes": ""
  },
  {
@@ -970,9 +970,9 @@
    "rule": "_bool",
    "range": null
   },
-  "status": "todo",
-  "rust_path": null,
-  "test": null,
+  "status": "done",
+  "rust_path": "crates/vx-core/src/config",
+  "test": "crates/vx-core/tests/oracle_contract.rs::sanitize_and_migrate_match_python_on_fuzzed_inputs",
   "notes": ""
  },
  {
@@ -985,9 +985,9 @@
    "rule": "_bool",
    "range": null
   },
-  "status": "todo",
-  "rust_path": null,
-  "test": null,
+  "status": "done",
+  "rust_path": "crates/vx-core/src/config",
+  "test": "crates/vx-core/tests/oracle_contract.rs::sanitize_and_migrate_match_python_on_fuzzed_inputs",
   "notes": ""
  },
  {
@@ -1000,9 +1000,9 @@
    "rule": "_bool",
    "range": null
   },
-  "status": "todo",
-  "rust_path": null,
-  "test": null,
+  "status": "done",
+  "rust_path": "crates/vx-core/src/config",
+  "test": "crates/vx-core/tests/oracle_contract.rs::sanitize_and_migrate_match_python_on_fuzzed_inputs",
   "notes": ""
  },
  {
@@ -1015,9 +1015,9 @@
    "rule": "_bool",
    "range": null
   },
-  "status": "todo",
-  "rust_path": null,
-  "test": null,
+  "status": "done",
+  "rust_path": "crates/vx-core/src/config",
+  "test": "crates/vx-core/tests/oracle_contract.rs::sanitize_and_migrate_match_python_on_fuzzed_inputs",
   "notes": ""
  },
  {
@@ -1035,9 +1035,9 @@
     ]
    ]
   },
-  "status": "todo",
-  "rust_path": null,
-  "test": null,
+  "status": "done",
+  "rust_path": "crates/vx-core/src/config",
+  "test": "crates/vx-core/tests/oracle_contract.rs::sanitize_and_migrate_match_python_on_fuzzed_inputs",
   "notes": ""
  },
  {
@@ -1055,9 +1055,9 @@
     ]
    ]
   },
-  "status": "todo",
-  "rust_path": null,
-  "test": null,
+  "status": "done",
+  "rust_path": "crates/vx-core/src/config",
+  "test": "crates/vx-core/tests/oracle_contract.rs::sanitize_and_migrate_match_python_on_fuzzed_inputs",
   "notes": ""
  },
  {
@@ -1070,9 +1070,9 @@
    "rule": "_bool",
    "range": null
   },
-  "status": "todo",
-  "rust_path": null,
-  "test": null,
+  "status": "done",
+  "rust_path": "crates/vx-core/src/config",
+  "test": "crates/vx-core/tests/oracle_contract.rs::sanitize_and_migrate_match_python_on_fuzzed_inputs",
   "notes": ""
  },
  {
@@ -1088,9 +1088,9 @@
     1
    ]
   },
-  "status": "todo",
-  "rust_path": null,
-  "test": null,
+  "status": "done",
+  "rust_path": "crates/vx-core/src/config",
+  "test": "crates/vx-core/tests/oracle_contract.rs::sanitize_and_migrate_match_python_on_fuzzed_inputs",
   "notes": ""
  },
  {
@@ -1109,9 +1109,9 @@
     ]
    ]
   },
-  "status": "todo",
-  "rust_path": null,
-  "test": null,
+  "status": "done",
+  "rust_path": "crates/vx-core/src/config",
+  "test": "crates/vx-core/tests/oracle_contract.rs::sanitize_and_migrate_match_python_on_fuzzed_inputs",
   "notes": ""
  },
  {
@@ -1127,9 +1127,9 @@
     1
    ]
   },
-  "status": "todo",
-  "rust_path": null,
-  "test": null,
+  "status": "done",
+  "rust_path": "crates/vx-core/src/config",
+  "test": "crates/vx-core/tests/oracle_contract.rs::sanitize_and_migrate_match_python_on_fuzzed_inputs",
   "notes": ""
  },
  {
@@ -1145,9 +1145,9 @@
     256
    ]
   },
-  "status": "todo",
-  "rust_path": null,
-  "test": null,
+  "status": "done",
+  "rust_path": "crates/vx-core/src/config",
+  "test": "crates/vx-core/tests/oracle_contract.rs::sanitize_and_migrate_match_python_on_fuzzed_inputs",
   "notes": ""
  },
  {
@@ -1163,9 +1163,9 @@
     1
    ]
   },
-  "status": "todo",
-  "rust_path": null,
-  "test": null,
+  "status": "done",
+  "rust_path": "crates/vx-core/src/config",
+  "test": "crates/vx-core/tests/oracle_contract.rs::sanitize_and_migrate_match_python_on_fuzzed_inputs",
   "notes": ""
  },
  {
@@ -1181,9 +1181,9 @@
     1
    ]
   },
-  "status": "todo",
-  "rust_path": null,
-  "test": null,
+  "status": "done",
+  "rust_path": "crates/vx-core/src/config",
+  "test": "crates/vx-core/tests/oracle_contract.rs::sanitize_and_migrate_match_python_on_fuzzed_inputs",
   "notes": ""
  },
  {
@@ -1203,9 +1203,9 @@
    "rule": "_session",
    "range": null
   },
-  "status": "todo",
-  "rust_path": null,
-  "test": null,
+  "status": "done",
+  "rust_path": "crates/vx-core/src/config",
+  "test": "crates/vx-core/tests/oracle_contract.rs::sanitize_and_migrate_match_python_on_fuzzed_inputs",
   "notes": ""
  },
  {
@@ -1221,9 +1221,9 @@
     900
    ]
   },
-  "status": "todo",
-  "rust_path": null,
-  "test": null,
+  "status": "done",
+  "rust_path": "crates/vx-core/src/config",
+  "test": "crates/vx-core/tests/oracle_contract.rs::sanitize_and_migrate_match_python_on_fuzzed_inputs",
   "notes": ""
  },
  {
@@ -1239,9 +1239,9 @@
     600
    ]
   },
-  "status": "todo",
-  "rust_path": null,
-  "test": null,
+  "status": "done",
+  "rust_path": "crates/vx-core/src/config",
+  "test": "crates/vx-core/tests/oracle_contract.rs::sanitize_and_migrate_match_python_on_fuzzed_inputs",
   "notes": ""
  },
  {
@@ -1257,9 +1257,9 @@
     -32768
    ]
   },
-  "status": "todo",
-  "rust_path": null,
-  "test": null,
+  "status": "done",
+  "rust_path": "crates/vx-core/src/config",
+  "test": "crates/vx-core/tests/oracle_contract.rs::sanitize_and_migrate_match_python_on_fuzzed_inputs",
   "notes": ""
  },
  {
@@ -1275,9 +1275,9 @@
     -32768
    ]
   },
-  "status": "todo",
-  "rust_path": null,
-  "test": null,
+  "status": "done",
+  "rust_path": "crates/vx-core/src/config",
+  "test": "crates/vx-core/tests/oracle_contract.rs::sanitize_and_migrate_match_python_on_fuzzed_inputs",
   "notes": ""
  },
  {
@@ -1290,9 +1290,9 @@
    "rule": "_bool",
    "range": null
   },
-  "status": "todo",
-  "rust_path": null,
-  "test": null,
+  "status": "done",
+  "rust_path": "crates/vx-core/src/config",
+  "test": "crates/vx-core/tests/oracle_contract.rs::sanitize_and_migrate_match_python_on_fuzzed_inputs",
   "notes": ""
  },
  {
@@ -1311,9 +1311,9 @@
     ]
    ]
   },
-  "status": "todo",
-  "rust_path": null,
-  "test": null,
+  "status": "done",
+  "rust_path": "crates/vx-core/src/config",
+  "test": "crates/vx-core/tests/oracle_contract.rs::sanitize_and_migrate_match_python_on_fuzzed_inputs",
   "notes": ""
  },
  {
@@ -1336,9 +1336,9 @@
     ]
    ]
   },
-  "status": "todo",
-  "rust_path": null,
-  "test": null,
+  "status": "done",
+  "rust_path": "crates/vx-core/src/config",
+  "test": "crates/vx-core/tests/oracle_contract.rs::sanitize_and_migrate_match_python_on_fuzzed_inputs",
   "notes": ""
  },
  {
@@ -1351,9 +1351,9 @@
    "rule": "_bool",
    "range": null
   },
-  "status": "todo",
-  "rust_path": null,
-  "test": null,
+  "status": "done",
+  "rust_path": "crates/vx-core/src/config",
+  "test": "crates/vx-core/tests/oracle_contract.rs::sanitize_and_migrate_match_python_on_fuzzed_inputs",
   "notes": ""
  },
  {
@@ -1373,9 +1373,9 @@
     ]
    ]
   },
-  "status": "todo",
-  "rust_path": null,
-  "test": null,
+  "status": "done",
+  "rust_path": "crates/vx-core/src/config",
+  "test": "crates/vx-core/tests/oracle_contract.rs::sanitize_and_migrate_match_python_on_fuzzed_inputs",
   "notes": ""
  },
  {
@@ -1386,9 +1386,9 @@
   "shape": {
    "range": null
   },
-  "status": "todo",
-  "rust_path": null,
-  "test": null,
+  "status": "done",
+  "rust_path": "crates/vx-core/src/config",
+  "test": "crates/vx-core/tests/oracle_contract.rs::sanitize_and_migrate_match_python_on_fuzzed_inputs",
   "notes": ""
  },
  {
@@ -1399,9 +1399,9 @@
   "shape": {
    "range": null
   },
-  "status": "todo",
-  "rust_path": null,
-  "test": null,
+  "status": "done",
+  "rust_path": "crates/vx-core/src/config",
+  "test": "crates/vx-core/tests/oracle_contract.rs::sanitize_and_migrate_match_python_on_fuzzed_inputs",
   "notes": ""
  },
  {
@@ -1417,9 +1417,9 @@
     ]
    ]
   },
-  "status": "todo",
-  "rust_path": null,
-  "test": null,
+  "status": "done",
+  "rust_path": "crates/vx-core/src/config",
+  "test": "crates/vx-core/tests/oracle_contract.rs::sanitize_and_migrate_match_python_on_fuzzed_inputs",
   "notes": ""
  },
  {
@@ -1433,9 +1433,9 @@
     0
    ]
   },
-  "status": "todo",
-  "rust_path": null,
-  "test": null,
+  "status": "done",
+  "rust_path": "crates/vx-core/src/config",
+  "test": "crates/vx-core/tests/oracle_contract.rs::sanitize_and_migrate_match_python_on_fuzzed_inputs",
   "notes": ""
  },
  {
@@ -1458,9 +1458,9 @@
     ]
    ]
   },
-  "status": "todo",
-  "rust_path": null,
-  "test": null,
+  "status": "done",
+  "rust_path": "crates/vx-core/src/config",
+  "test": "crates/vx-core/tests/oracle_contract.rs::sanitize_and_migrate_match_python_on_fuzzed_inputs",
   "notes": ""
  },
  {
@@ -1474,9 +1474,9 @@
     0
    ]
   },
-  "status": "todo",
-  "rust_path": null,
-  "test": null,
+  "status": "done",
+  "rust_path": "crates/vx-core/src/config",
+  "test": "crates/vx-core/tests/oracle_contract.rs::sanitize_and_migrate_match_python_on_fuzzed_inputs",
   "notes": ""
  },
  {
@@ -1490,9 +1490,9 @@
     0
    ]
   },
-  "status": "todo",
-  "rust_path": null,
-  "test": null,
+  "status": "done",
+  "rust_path": "crates/vx-core/src/config",
+  "test": "crates/vx-core/tests/oracle_contract.rs::sanitize_and_migrate_match_python_on_fuzzed_inputs",
   "notes": ""
  },
  {
@@ -1506,9 +1506,9 @@
     0
    ]
   },
-  "status": "todo",
-  "rust_path": null,
-  "test": null,
+  "status": "done",
+  "rust_path": "crates/vx-core/src/config",
+  "test": "crates/vx-core/tests/oracle_contract.rs::sanitize_and_migrate_match_python_on_fuzzed_inputs",
   "notes": ""
  },
  {
@@ -1522,9 +1522,9 @@
     -100
    ]
   },
-  "status": "todo",
-  "rust_path": null,
-  "test": null,
+  "status": "done",
+  "rust_path": "crates/vx-core/src/config",
+  "test": "crates/vx-core/tests/oracle_contract.rs::sanitize_and_migrate_match_python_on_fuzzed_inputs",
   "notes": ""
  },
  {
@@ -1542,9 +1542,9 @@
     ]
    ]
   },
-  "status": "todo",
-  "rust_path": null,
-  "test": null,
+  "status": "done",
+  "rust_path": "crates/vx-core/src/config",
+  "test": "crates/vx-core/tests/oracle_contract.rs::sanitize_and_migrate_match_python_on_fuzzed_inputs",
   "notes": ""
  },
  {
@@ -1558,9 +1558,9 @@
     -1
    ]
   },
-  "status": "todo",
-  "rust_path": null,
-  "test": null,
+  "status": "done",
+  "rust_path": "crates/vx-core/src/config",
+  "test": "crates/vx-core/tests/oracle_contract.rs::sanitize_and_migrate_match_python_on_fuzzed_inputs",
   "notes": ""
  },
  {
@@ -1574,9 +1574,9 @@
     -1
    ]
   },
-  "status": "todo",
-  "rust_path": null,
-  "test": null,
+  "status": "done",
+  "rust_path": "crates/vx-core/src/config",
+  "test": "crates/vx-core/tests/oracle_contract.rs::sanitize_and_migrate_match_python_on_fuzzed_inputs",
   "notes": ""
  },
  {
@@ -1590,9 +1590,9 @@
     100
    ]
   },
-  "status": "todo",
-  "rust_path": null,
-  "test": null,
+  "status": "done",
+  "rust_path": "crates/vx-core/src/config",
+  "test": "crates/vx-core/tests/oracle_contract.rs::sanitize_and_migrate_match_python_on_fuzzed_inputs",
   "notes": ""
  },
  {
@@ -1606,9 +1606,9 @@
     0
    ]
   },
-  "status": "todo",
-  "rust_path": null,
-  "test": null,
+  "status": "done",
+  "rust_path": "crates/vx-core/src/config",
+  "test": "crates/vx-core/tests/oracle_contract.rs::sanitize_and_migrate_match_python_on_fuzzed_inputs",
   "notes": ""
  },
  {
@@ -1622,9 +1622,9 @@
     0
    ]
   },
-  "status": "todo",
-  "rust_path": null,
-  "test": null,
+  "status": "done",
+  "rust_path": "crates/vx-core/src/config",
+  "test": "crates/vx-core/tests/oracle_contract.rs::sanitize_and_migrate_match_python_on_fuzzed_inputs",
   "notes": ""
  },
  {
@@ -1638,9 +1638,9 @@
     80
    ]
   },
-  "status": "todo",
-  "rust_path": null,
-  "test": null,
+  "status": "done",
+  "rust_path": "crates/vx-core/src/config",
+  "test": "crates/vx-core/tests/oracle_contract.rs::sanitize_and_migrate_match_python_on_fuzzed_inputs",
   "notes": ""
  },
  {
@@ -1660,9 +1660,9 @@
     ]
    ]
   },
-  "status": "todo",
-  "rust_path": null,
-  "test": null,
+  "status": "done",
+  "rust_path": "crates/vx-core/src/config",
+  "test": "crates/vx-core/tests/oracle_contract.rs::sanitize_and_migrate_match_python_on_fuzzed_inputs",
   "notes": ""
  },
  {
@@ -1673,9 +1673,9 @@
   "shape": {
    "range": null
   },
-  "status": "todo",
-  "rust_path": null,
-  "test": null,
+  "status": "done",
+  "rust_path": "crates/vx-core/src/config",
+  "test": "crates/vx-core/tests/oracle_contract.rs::sanitize_and_migrate_match_python_on_fuzzed_inputs",
   "notes": ""
  },
  {
@@ -1686,9 +1686,9 @@
   "shape": {
    "range": null
   },
-  "status": "todo",
-  "rust_path": null,
-  "test": null,
+  "status": "done",
+  "rust_path": "crates/vx-core/src/config",
+  "test": "crates/vx-core/tests/oracle_contract.rs::sanitize_and_migrate_match_python_on_fuzzed_inputs",
   "notes": ""
  },
  {
@@ -1704,9 +1704,9 @@
     ]
    ]
   },
-  "status": "todo",
-  "rust_path": null,
-  "test": null,
+  "status": "done",
+  "rust_path": "crates/vx-core/src/config",
+  "test": "crates/vx-core/tests/oracle_contract.rs::sanitize_and_migrate_match_python_on_fuzzed_inputs",
   "notes": ""
  },
  {
@@ -1720,9 +1720,9 @@
     0
    ]
   },
-  "status": "todo",
-  "rust_path": null,
-  "test": null,
+  "status": "done",
+  "rust_path": "crates/vx-core/src/config",
+  "test": "crates/vx-core/tests/oracle_contract.rs::sanitize_and_migrate_match_python_on_fuzzed_inputs",
   "notes": ""
  },
  {
@@ -1745,9 +1745,9 @@
     ]
    ]
   },
-  "status": "todo",
-  "rust_path": null,
-  "test": null,
+  "status": "done",
+  "rust_path": "crates/vx-core/src/config",
+  "test": "crates/vx-core/tests/oracle_contract.rs::sanitize_and_migrate_match_python_on_fuzzed_inputs",
   "notes": ""
  },
  {
@@ -1761,9 +1761,9 @@
     0
    ]
   },
-  "status": "todo",
-  "rust_path": null,
-  "test": null,
+  "status": "done",
+  "rust_path": "crates/vx-core/src/config",
+  "test": "crates/vx-core/tests/oracle_contract.rs::sanitize_and_migrate_match_python_on_fuzzed_inputs",
   "notes": ""
  },
  {
@@ -1777,9 +1777,9 @@
     0
    ]
   },
-  "status": "todo",
-  "rust_path": null,
-  "test": null,
+  "status": "done",
+  "rust_path": "crates/vx-core/src/config",
+  "test": "crates/vx-core/tests/oracle_contract.rs::sanitize_and_migrate_match_python_on_fuzzed_inputs",
   "notes": ""
  },
  {
@@ -1793,9 +1793,9 @@
     0
    ]
   },
-  "status": "todo",
-  "rust_path": null,
-  "test": null,
+  "status": "done",
+  "rust_path": "crates/vx-core/src/config",
+  "test": "crates/vx-core/tests/oracle_contract.rs::sanitize_and_migrate_match_python_on_fuzzed_inputs",
   "notes": ""
  },
  {
@@ -1809,9 +1809,9 @@
     -100
    ]
   },
-  "status": "todo",
-  "rust_path": null,
-  "test": null,
+  "status": "done",
+  "rust_path": "crates/vx-core/src/config",
+  "test": "crates/vx-core/tests/oracle_contract.rs::sanitize_and_migrate_match_python_on_fuzzed_inputs",
   "notes": ""
  },
  {
@@ -1829,9 +1829,9 @@
     ]
    ]
   },
-  "status": "todo",
-  "rust_path": null,
-  "test": null,
+  "status": "done",
+  "rust_path": "crates/vx-core/src/config",
+  "test": "crates/vx-core/tests/oracle_contract.rs::sanitize_and_migrate_match_python_on_fuzzed_inputs",
   "notes": ""
  },
  {
@@ -1845,9 +1845,9 @@
     -1
    ]
   },
-  "status": "todo",
-  "rust_path": null,
-  "test": null,
+  "status": "done",
+  "rust_path": "crates/vx-core/src/config",
+  "test": "crates/vx-core/tests/oracle_contract.rs::sanitize_and_migrate_match_python_on_fuzzed_inputs",
   "notes": ""
  },
  {
@@ -1861,9 +1861,9 @@
     -1
    ]
   },
-  "status": "todo",
-  "rust_path": null,
-  "test": null,
+  "status": "done",
+  "rust_path": "crates/vx-core/src/config",
+  "test": "crates/vx-core/tests/oracle_contract.rs::sanitize_and_migrate_match_python_on_fuzzed_inputs",
   "notes": ""
  },
  {
@@ -1877,9 +1877,9 @@
     100
    ]
   },
-  "status": "todo",
-  "rust_path": null,
-  "test": null,
+  "status": "done",
+  "rust_path": "crates/vx-core/src/config",
+  "test": "crates/vx-core/tests/oracle_contract.rs::sanitize_and_migrate_match_python_on_fuzzed_inputs",
   "notes": ""
  },
  {
@@ -1893,9 +1893,9 @@
     0
    ]
   },
-  "status": "todo",
-  "rust_path": null,
-  "test": null,
+  "status": "done",
+  "rust_path": "crates/vx-core/src/config",
+  "test": "crates/vx-core/tests/oracle_contract.rs::sanitize_and_migrate_match_python_on_fuzzed_inputs",
   "notes": ""
  },
  {
@@ -1909,9 +1909,9 @@
     0
    ]
   },
-  "status": "todo",
-  "rust_path": null,
-  "test": null,
+  "status": "done",
+  "rust_path": "crates/vx-core/src/config",
+  "test": "crates/vx-core/tests/oracle_contract.rs::sanitize_and_migrate_match_python_on_fuzzed_inputs",
   "notes": ""
  },
  {
@@ -1925,9 +1925,9 @@
     80
    ]
   },
-  "status": "todo",
-  "rust_path": null,
-  "test": null,
+  "status": "done",
+  "rust_path": "crates/vx-core/src/config",
+  "test": "crates/vx-core/tests/oracle_contract.rs::sanitize_and_migrate_match_python_on_fuzzed_inputs",
   "notes": ""
  },
  {
@@ -1938,9 +1938,9 @@
   "shape": {
    "range": null
   },
-  "status": "todo",
-  "rust_path": null,
-  "test": null,
+  "status": "done",
+  "rust_path": "crates/vx-core/src/config",
+  "test": "crates/vx-core/tests/oracle_contract.rs::sanitize_and_migrate_match_python_on_fuzzed_inputs",
   "notes": ""
  },
  {
@@ -1958,9 +1958,9 @@
     ]
    ]
   },
-  "status": "todo",
-  "rust_path": null,
-  "test": null,
+  "status": "done",
+  "rust_path": "crates/vx-core/src/config",
+  "test": "crates/vx-core/tests/oracle_contract.rs::sanitize_and_migrate_match_python_on_fuzzed_inputs",
   "notes": ""
  },
  {
@@ -1971,9 +1971,9 @@
   "shape": {
    "range": null
   },
-  "status": "todo",
-  "rust_path": null,
-  "test": null,
+  "status": "done",
+  "rust_path": "crates/vx-core/src/config",
+  "test": "crates/vx-core/tests/oracle_contract.rs::sanitize_and_migrate_match_python_on_fuzzed_inputs",
   "notes": ""
  },
  {
@@ -1987,9 +1987,9 @@
     0
    ]
   },
-  "status": "todo",
-  "rust_path": null,
-  "test": null,
+  "status": "done",
+  "rust_path": "crates/vx-core/src/config",
+  "test": "crates/vx-core/tests/oracle_contract.rs::sanitize_and_migrate_match_python_on_fuzzed_inputs",
   "notes": ""
  },
  {
@@ -2003,9 +2003,9 @@
     0
    ]
   },
-  "status": "todo",
-  "rust_path": null,
-  "test": null,
+  "status": "done",
+  "rust_path": "crates/vx-core/src/config",
+  "test": "crates/vx-core/tests/oracle_contract.rs::sanitize_and_migrate_match_python_on_fuzzed_inputs",
   "notes": ""
  },
  {
@@ -2016,9 +2016,9 @@
   "shape": {
    "range": null
   },
-  "status": "todo",
-  "rust_path": null,
-  "test": null,
+  "status": "done",
+  "rust_path": "crates/vx-core/src/config",
+  "test": "crates/vx-core/tests/oracle_contract.rs::sanitize_and_migrate_match_python_on_fuzzed_inputs",
   "notes": ""
  },
  {
@@ -2029,9 +2029,9 @@
   "shape": {
    "range": null
   },
-  "status": "todo",
-  "rust_path": null,
-  "test": null,
+  "status": "done",
+  "rust_path": "crates/vx-core/src/config",
+  "test": "crates/vx-core/tests/oracle_contract.rs::sanitize_and_migrate_match_python_on_fuzzed_inputs",
   "notes": ""
  },
  {
@@ -2042,9 +2042,9 @@
   "shape": {
    "range": null
   },
-  "status": "todo",
-  "rust_path": null,
-  "test": null,
+  "status": "done",
+  "rust_path": "crates/vx-core/src/config",
+  "test": "crates/vx-core/tests/oracle_contract.rs::sanitize_and_migrate_match_python_on_fuzzed_inputs",
   "notes": ""
  },
  {
@@ -2058,9 +2058,9 @@
     0
    ]
   },
-  "status": "todo",
-  "rust_path": null,
-  "test": null,
+  "status": "done",
+  "rust_path": "crates/vx-core/src/config",
+  "test": "crates/vx-core/tests/oracle_contract.rs::sanitize_and_migrate_match_python_on_fuzzed_inputs",
   "notes": ""
  },
  {
@@ -2077,9 +2077,9 @@
     ]
    ]
   },
-  "status": "todo",
-  "rust_path": null,
-  "test": null,
+  "status": "done",
+  "rust_path": "crates/vx-core/src/config",
+  "test": "crates/vx-core/tests/oracle_contract.rs::sanitize_and_migrate_match_python_on_fuzzed_inputs",
   "notes": ""
  },
  {
@@ -2090,9 +2090,9 @@
   "shape": {
    "range": null
   },
-  "status": "todo",
-  "rust_path": null,
-  "test": null,
+  "status": "done",
+  "rust_path": "crates/vx-core/src/config",
+  "test": "crates/vx-core/tests/oracle_contract.rs::sanitize_and_migrate_match_python_on_fuzzed_inputs",
   "notes": ""
  },
  {
@@ -2108,9 +2108,9 @@
     ]
    ]
   },
-  "status": "todo",
-  "rust_path": null,
-  "test": null,
+  "status": "done",
+  "rust_path": "crates/vx-core/src/config",
+  "test": "crates/vx-core/tests/oracle_contract.rs::sanitize_and_migrate_match_python_on_fuzzed_inputs",
   "notes": ""
  },
  {
@@ -2121,9 +2121,9 @@
   "shape": {
    "range": null
   },
-  "status": "todo",
-  "rust_path": null,
-  "test": null,
+  "status": "done",
+  "rust_path": "crates/vx-core/src/config",
+  "test": "crates/vx-core/tests/oracle_contract.rs::sanitize_and_migrate_match_python_on_fuzzed_inputs",
   "notes": ""
  },
  {
@@ -2134,9 +2134,9 @@
   "shape": {
    "range": null
   },
-  "status": "todo",
-  "rust_path": null,
-  "test": null,
+  "status": "done",
+  "rust_path": "crates/vx-core/src/config",
+  "test": "crates/vx-core/tests/oracle_contract.rs::sanitize_and_migrate_match_python_on_fuzzed_inputs",
   "notes": ""
  },
  {
@@ -2147,9 +2147,9 @@
   "shape": {
    "note": "dropped silently on load"
   },
-  "status": "todo",
-  "rust_path": null,
-  "test": null,
+  "status": "done",
+  "rust_path": "crates/vx-core/src/config",
+  "test": "crates/vx-core/tests/oracle_contract.rs::sanitize_and_migrate_match_python_on_fuzzed_inputs",
   "notes": ""
  },
  {
@@ -2160,9 +2160,9 @@
   "shape": {
    "note": "dropped silently on load"
   },
-  "status": "todo",
-  "rust_path": null,
-  "test": null,
+  "status": "done",
+  "rust_path": "crates/vx-core/src/config",
+  "test": "crates/vx-core/tests/oracle_contract.rs::sanitize_and_migrate_match_python_on_fuzzed_inputs",
   "notes": ""
  },
  {
@@ -2173,9 +2173,9 @@
   "shape": {
    "note": "dropped silently on load"
   },
-  "status": "todo",
-  "rust_path": null,
-  "test": null,
+  "status": "done",
+  "rust_path": "crates/vx-core/src/config",
+  "test": "crates/vx-core/tests/oracle_contract.rs::sanitize_and_migrate_match_python_on_fuzzed_inputs",
   "notes": ""
  },
  {
@@ -2186,9 +2186,9 @@
   "shape": {
    "note": "dropped silently on load"
   },
-  "status": "todo",
-  "rust_path": null,
-  "test": null,
+  "status": "done",
+  "rust_path": "crates/vx-core/src/config",
+  "test": "crates/vx-core/tests/oracle_contract.rs::sanitize_and_migrate_match_python_on_fuzzed_inputs",
   "notes": ""
  },
  {
@@ -2199,9 +2199,9 @@
   "shape": {
    "note": "dropped silently on load"
   },
-  "status": "todo",
-  "rust_path": null,
-  "test": null,
+  "status": "done",
+  "rust_path": "crates/vx-core/src/config",
+  "test": "crates/vx-core/tests/oracle_contract.rs::sanitize_and_migrate_match_python_on_fuzzed_inputs",
   "notes": ""
  },
  {
@@ -2212,9 +2212,9 @@
   "shape": {
    "note": "dropped silently on load"
   },
-  "status": "todo",
-  "rust_path": null,
-  "test": null,
+  "status": "done",
+  "rust_path": "crates/vx-core/src/config",
+  "test": "crates/vx-core/tests/oracle_contract.rs::sanitize_and_migrate_match_python_on_fuzzed_inputs",
   "notes": ""
  },
  {
@@ -2225,9 +2225,9 @@
   "shape": {
    "note": "dropped silently on load"
   },
-  "status": "todo",
-  "rust_path": null,
-  "test": null,
+  "status": "done",
+  "rust_path": "crates/vx-core/src/config",
+  "test": "crates/vx-core/tests/oracle_contract.rs::sanitize_and_migrate_match_python_on_fuzzed_inputs",
   "notes": ""
  },
  {
@@ -2238,9 +2238,9 @@
   "shape": {
    "note": "dropped silently on load"
   },
-  "status": "todo",
-  "rust_path": null,
-  "test": null,
+  "status": "done",
+  "rust_path": "crates/vx-core/src/config",
+  "test": "crates/vx-core/tests/oracle_contract.rs::sanitize_and_migrate_match_python_on_fuzzed_inputs",
   "notes": ""
  },
  {
@@ -2251,9 +2251,9 @@
   "shape": {
    "note": "dropped silently on load"
   },
-  "status": "todo",
-  "rust_path": null,
-  "test": null,
+  "status": "done",
+  "rust_path": "crates/vx-core/src/config",
+  "test": "crates/vx-core/tests/oracle_contract.rs::sanitize_and_migrate_match_python_on_fuzzed_inputs",
   "notes": ""
  },
  {
@@ -2264,9 +2264,9 @@
   "shape": {
    "note": "dropped silently on load"
   },
-  "status": "todo",
-  "rust_path": null,
-  "test": null,
+  "status": "done",
+  "rust_path": "crates/vx-core/src/config",
+  "test": "crates/vx-core/tests/oracle_contract.rs::sanitize_and_migrate_match_python_on_fuzzed_inputs",
   "notes": ""
  },
  {
@@ -2277,9 +2277,9 @@
   "shape": {
    "note": "dropped silently on load"
   },
-  "status": "todo",
-  "rust_path": null,
-  "test": null,
+  "status": "done",
+  "rust_path": "crates/vx-core/src/config",
+  "test": "crates/vx-core/tests/oracle_contract.rs::sanitize_and_migrate_match_python_on_fuzzed_inputs",
   "notes": ""
  },
  {
@@ -2290,9 +2290,9 @@
   "shape": {
    "note": "dropped silently on load"
   },
-  "status": "todo",
-  "rust_path": null,
-  "test": null,
+  "status": "done",
+  "rust_path": "crates/vx-core/src/config",
+  "test": "crates/vx-core/tests/oracle_contract.rs::sanitize_and_migrate_match_python_on_fuzzed_inputs",
   "notes": ""
  },
  {
@@ -2303,9 +2303,9 @@
   "shape": {
    "note": "dropped silently on load"
   },
-  "status": "todo",
-  "rust_path": null,
-  "test": null,
+  "status": "done",
+  "rust_path": "crates/vx-core/src/config",
+  "test": "crates/vx-core/tests/oracle_contract.rs::sanitize_and_migrate_match_python_on_fuzzed_inputs",
   "notes": ""
  },
  {
@@ -2316,9 +2316,9 @@
   "shape": {
    "note": "dropped silently on load"
   },
-  "status": "todo",
-  "rust_path": null,
-  "test": null,
+  "status": "done",
+  "rust_path": "crates/vx-core/src/config",
+  "test": "crates/vx-core/tests/oracle_contract.rs::sanitize_and_migrate_match_python_on_fuzzed_inputs",
   "notes": ""
  },
  {
@@ -2329,9 +2329,9 @@
   "shape": {
    "note": "dropped silently on load"
   },
-  "status": "todo",
-  "rust_path": null,
-  "test": null,
+  "status": "done",
+  "rust_path": "crates/vx-core/src/config",
+  "test": "crates/vx-core/tests/oracle_contract.rs::sanitize_and_migrate_match_python_on_fuzzed_inputs",
   "notes": ""
  },
  {
@@ -2342,9 +2342,9 @@
   "shape": {
    "note": "dropped silently on load"
   },
-  "status": "todo",
-  "rust_path": null,
-  "test": null,
+  "status": "done",
+  "rust_path": "crates/vx-core/src/config",
+  "test": "crates/vx-core/tests/oracle_contract.rs::sanitize_and_migrate_match_python_on_fuzzed_inputs",
   "notes": ""
  },
  {
@@ -2355,9 +2355,9 @@
   "shape": {
    "note": "dropped silently on load"
   },
-  "status": "todo",
-  "rust_path": null,
-  "test": null,
+  "status": "done",
+  "rust_path": "crates/vx-core/src/config",
+  "test": "crates/vx-core/tests/oracle_contract.rs::sanitize_and_migrate_match_python_on_fuzzed_inputs",
   "notes": ""
  },
  {
@@ -2368,9 +2368,9 @@
   "shape": {
    "note": "dropped silently on load"
   },
-  "status": "todo",
-  "rust_path": null,
-  "test": null,
+  "status": "done",
+  "rust_path": "crates/vx-core/src/config",
+  "test": "crates/vx-core/tests/oracle_contract.rs::sanitize_and_migrate_match_python_on_fuzzed_inputs",
   "notes": ""
  },
  {
@@ -2381,9 +2381,9 @@
   "shape": {
    "note": "dropped silently on load"
   },
-  "status": "todo",
-  "rust_path": null,
-  "test": null,
+  "status": "done",
+  "rust_path": "crates/vx-core/src/config",
+  "test": "crates/vx-core/tests/oracle_contract.rs::sanitize_and_migrate_match_python_on_fuzzed_inputs",
   "notes": ""
  },
  {
@@ -2394,9 +2394,9 @@
   "shape": {
    "note": "dropped silently on load"
   },
-  "status": "todo",
-  "rust_path": null,
-  "test": null,
+  "status": "done",
+  "rust_path": "crates/vx-core/src/config",
+  "test": "crates/vx-core/tests/oracle_contract.rs::sanitize_and_migrate_match_python_on_fuzzed_inputs",
   "notes": ""
  },
  {
@@ -2407,9 +2407,9 @@
   "shape": {
    "note": "dropped silently on load"
   },
-  "status": "todo",
-  "rust_path": null,
-  "test": null,
+  "status": "done",
+  "rust_path": "crates/vx-core/src/config",
+  "test": "crates/vx-core/tests/oracle_contract.rs::sanitize_and_migrate_match_python_on_fuzzed_inputs",
   "notes": ""
  },
  {
@@ -2420,9 +2420,9 @@
   "shape": {
    "note": "dropped silently on load"
   },
-  "status": "todo",
-  "rust_path": null,
-  "test": null,
+  "status": "done",
+  "rust_path": "crates/vx-core/src/config",
+  "test": "crates/vx-core/tests/oracle_contract.rs::sanitize_and_migrate_match_python_on_fuzzed_inputs",
   "notes": ""
  },
  {
@@ -2433,9 +2433,9 @@
   "shape": {
    "note": "dropped silently on load"
   },
-  "status": "todo",
-  "rust_path": null,
-  "test": null,
+  "status": "done",
+  "rust_path": "crates/vx-core/src/config",
+  "test": "crates/vx-core/tests/oracle_contract.rs::sanitize_and_migrate_match_python_on_fuzzed_inputs",
   "notes": ""
  },
  {
@@ -2446,9 +2446,9 @@
   "shape": {
    "value": 32
   },
-  "status": "todo",
-  "rust_path": null,
-  "test": null,
+  "status": "done",
+  "rust_path": "crates/vx-core/src/config",
+  "test": "crates/vx-core/tests/oracle_contract.rs::sanitize_and_migrate_match_python_on_fuzzed_inputs",
   "notes": ""
  },
  {
@@ -2459,9 +2459,9 @@
   "shape": {
    "value": 256
   },
-  "status": "todo",
-  "rust_path": null,
-  "test": null,
+  "status": "done",
+  "rust_path": "crates/vx-core/src/config",
+  "test": "crates/vx-core/tests/oracle_contract.rs::sanitize_and_migrate_match_python_on_fuzzed_inputs",
   "notes": ""
  },
  {
@@ -2472,9 +2472,9 @@
   "shape": {
    "value": 60
   },
-  "status": "todo",
-  "rust_path": null,
-  "test": null,
+  "status": "done",
+  "rust_path": "crates/vx-core/src/config",
+  "test": "crates/vx-core/tests/oracle_contract.rs::sanitize_and_migrate_match_python_on_fuzzed_inputs",
   "notes": ""
  },
  {
@@ -2485,9 +2485,9 @@
   "shape": {
    "value": 200
   },
-  "status": "todo",
-  "rust_path": null,
-  "test": null,
+  "status": "done",
+  "rust_path": "crates/vx-core/src/config",
+  "test": "crates/vx-core/tests/oracle_contract.rs::sanitize_and_migrate_match_python_on_fuzzed_inputs",
   "notes": ""
  },
  {
@@ -2498,9 +2498,9 @@
   "shape": {
    "value": 64
   },
-  "status": "todo",
-  "rust_path": null,
-  "test": null,
+  "status": "done",
+  "rust_path": "crates/vx-core/src/config",
+  "test": "crates/vx-core/tests/oracle_contract.rs::sanitize_and_migrate_match_python_on_fuzzed_inputs",
   "notes": ""
  },
  {
@@ -2511,9 +2511,9 @@
   "shape": {
    "value": 8000
   },
-  "status": "todo",
-  "rust_path": null,
-  "test": null,
+  "status": "done",
+  "rust_path": "crates/vx-core/src/config",
+  "test": "crates/vx-core/tests/oracle_contract.rs::sanitize_and_migrate_match_python_on_fuzzed_inputs",
   "notes": ""
  },
  {
@@ -2531,9 +2531,9 @@
     "high-contrast"
    ]
   },
-  "status": "todo",
-  "rust_path": null,
-  "test": null,
+  "status": "done",
+  "rust_path": "crates/vx-core/src/config",
+  "test": "crates/vx-core/tests/oracle_contract.rs::sanitize_and_migrate_match_python_on_fuzzed_inputs",
   "notes": ""
  },
  {
@@ -2554,9 +2554,9 @@
     "mono"
    ]
   },
-  "status": "todo",
-  "rust_path": null,
-  "test": null,
+  "status": "done",
+  "rust_path": "crates/vx-core/src/config",
+  "test": "crates/vx-core/tests/oracle_contract.rs::sanitize_and_migrate_match_python_on_fuzzed_inputs",
   "notes": ""
  },
  {
@@ -2579,9 +2579,9 @@
     "warning"
    ]
   },
-  "status": "todo",
-  "rust_path": null,
-  "test": null,
+  "status": "done",
+  "rust_path": "crates/vx-core/src/config",
+  "test": "crates/vx-core/tests/oracle_contract.rs::sanitize_and_migrate_match_python_on_fuzzed_inputs",
   "notes": ""
  },
  {
@@ -2600,9 +2600,9 @@
     "done"
    ]
   },
-  "status": "todo",
-  "rust_path": null,
-  "test": null,
+  "status": "done",
+  "rust_path": "crates/vx-core/src/config",
+  "test": "crates/vx-core/tests/oracle_contract.rs::sanitize_and_migrate_match_python_on_fuzzed_inputs",
   "notes": ""
  },
  {
@@ -2615,9 +2615,9 @@
     "settings"
    ]
   },
-  "status": "todo",
-  "rust_path": null,
-  "test": null,
+  "status": "done",
+  "rust_path": "crates/vx-core/src/config",
+  "test": "crates/vx-core/tests/oracle_contract.rs::sanitize_and_migrate_match_python_on_fuzzed_inputs",
   "notes": ""
  },
  {
@@ -2628,9 +2628,9 @@
   "shape": {
    "value": -32768
   },
-  "status": "todo",
-  "rust_path": null,
-  "test": null,
+  "status": "done",
+  "rust_path": "crates/vx-core/src/config",
+  "test": "crates/vx-core/tests/oracle_contract.rs::sanitize_and_migrate_match_python_on_fuzzed_inputs",
   "notes": ""
  },
  {
@@ -2641,9 +2641,9 @@
   "shape": {
    "doc": "Amber and Onest are for new installs: someone upgrading keeps the accent and font they had."
   },
-  "status": "todo",
-  "rust_path": null,
-  "test": null,
+  "status": "done",
+  "rust_path": "crates/vx-core/src/config/migrate.rs",
+  "test": "crates/vx-core/tests/oracle_contract.rs::every_migration_step_matches_python",
   "notes": ""
  },
  {
@@ -2654,9 +2654,9 @@
   "shape": {
    "doc": "P3 adds the app-wide ambient layer. Someone who had switched the hero particles off does not get new particles"
   },
-  "status": "todo",
-  "rust_path": null,
-  "test": null,
+  "status": "done",
+  "rust_path": "crates/vx-core/src/config/migrate.rs",
+  "test": "crates/vx-core/tests/oracle_contract.rs::every_migration_step_matches_python",
   "notes": ""
  },
  {
@@ -2667,9 +2667,9 @@
   "shape": {
    "doc": "P4 adds nav_compact, title_bar and palette_recent. All three start at their defaults, so nothing is rewritten."
   },
-  "status": "todo",
-  "rust_path": null,
-  "test": null,
+  "status": "done",
+  "rust_path": "crates/vx-core/src/config/migrate.rs",
+  "test": "crates/vx-core/tests/oracle_contract.rs::every_migration_step_matches_python",
   "notes": ""
  },
  {
@@ -2680,9 +2680,9 @@
   "shape": {
    "doc": "P5 adds the panorama, skin source and Home link values. All start at their defaults: the picture someone chose for"
   },
-  "status": "todo",
-  "rust_path": null,
-  "test": null,
+  "status": "done",
+  "rust_path": "crates/vx-core/src/config/migrate.rs",
+  "test": "crates/vx-core/tests/oracle_contract.rs::every_migration_step_matches_python",
   "notes": ""
  },
  {
@@ -2693,9 +2693,9 @@
   "shape": {
    "doc": "P6 adds instances_view and instances_sort. Both start at their defaults, so nothing is rewritten."
   },
-  "status": "todo",
-  "rust_path": null,
-  "test": null,
+  "status": "done",
+  "rust_path": "crates/vx-core/src/config/migrate.rs",
+  "test": "crates/vx-core/tests/oracle_contract.rs::every_migration_step_matches_python",
   "notes": ""
  },
  {
@@ -2706,9 +2706,9 @@
   "shape": {
    "doc": "The animated Home panorama, parallax, particles, the ambient canvas and auto-degrade are gone: the backdrop is one"
   },
-  "status": "todo",
-  "rust_path": null,
-  "test": null,
+  "status": "done",
+  "rust_path": "crates/vx-core/src/config/migrate.rs",
+  "test": "crates/vx-core/tests/oracle_contract.rs::every_migration_step_matches_python",
   "notes": ""
  },
  {
@@ -2719,9 +2719,9 @@
   "shape": {
    "value": 7
   },
-  "status": "todo",
-  "rust_path": null,
-  "test": null,
+  "status": "done",
+  "rust_path": "crates/vx-core/src/config/migrate.rs",
+  "test": "crates/vx-core/tests/oracle_contract.rs::every_migration_step_matches_python",
   "notes": ""
  },
  {
@@ -2736,10 +2736,10 @@
     "config.local.json"
    ]
   },
-  "status": "todo",
-  "rust_path": null,
-  "test": null,
-  "notes": ""
+  "status": "done",
+  "rust_path": "crates/vx-core/src/config/mod.rs",
+  "test": "crates/vx-core/tests/ported_core.rs::precedence_env_then_dotenv_then_json",
+  "notes": "flag lookup shares parse_dotenv/read_json with Secrets; covered by the secrets precedence test"
  },
  {
   "id": "config/flag.owner_gate_enabled",
@@ -2753,19 +2753,19 @@
     "config.local.json"
    ]
   },
-  "status": "todo",
-  "rust_path": null,
-  "test": null,
-  "notes": ""
+  "status": "done",
+  "rust_path": "crates/vx-core/src/config/mod.rs",
+  "test": "crates/vx-core/tests/ported_core.rs::precedence_env_then_dotenv_then_json",
+  "notes": "flag lookup shares parse_dotenv/read_json with Secrets; covered by the secrets precedence test"
  },
  {
   "id": "config/env.VORTEXMC_HOME",
   "kind": "config",
   "source": "vortexmc",
   "phase": "1",
-  "status": "todo",
-  "rust_path": null,
-  "test": null,
+  "status": "done",
+  "rust_path": "crates/vx-core/src/paths.rs",
+  "test": "crates/vx-core/tests/ported_core.rs::env_override_and_platform_dir",
   "notes": ""
  },
  {
@@ -2773,9 +2773,9 @@
   "kind": "config",
   "source": "vortexmc",
   "phase": "1",
-  "status": "todo",
-  "rust_path": null,
-  "test": null,
+  "status": "done",
+  "rust_path": "crates/vx-core/src/secrets.rs",
+  "test": "crates/vx-core/tests/ported_core.rs::precedence_env_then_dotenv_then_json",
   "notes": ""
  },
  {
@@ -2783,9 +2783,9 @@
   "kind": "config",
   "source": "vortexmc",
   "phase": "1",
-  "status": "todo",
-  "rust_path": null,
-  "test": null,
+  "status": "done",
+  "rust_path": "crates/vx-core/src/config",
+  "test": "crates/vx-core/tests/oracle_contract.rs::sanitize_and_migrate_match_python_on_fuzzed_inputs",
   "notes": ""
  },
  {
@@ -2793,9 +2793,9 @@
   "kind": "config",
   "source": "vortexmc",
   "phase": "1",
-  "status": "todo",
-  "rust_path": null,
-  "test": null,
+  "status": "done",
+  "rust_path": "crates/vx-core/src/config",
+  "test": "crates/vx-core/tests/oracle_contract.rs::sanitize_and_migrate_match_python_on_fuzzed_inputs",
   "notes": ""
  }
 ]

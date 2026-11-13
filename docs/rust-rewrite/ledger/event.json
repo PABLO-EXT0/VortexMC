@@ -190,9 +190,9 @@
     "vortexmc/ui/js/layouts/xmcllayout/index.js:117"
    ]
   },
-  "status": "todo",
-  "rust_path": null,
-  "test": null,
+  "status": "done",
+  "rust_path": "crates/vx-core/src/tasks.rs",
+  "test": "crates/vx-core/tests/ported_core.rs::task_success_emits_running_then_done",
   "notes": ""
  },
  {

@@ -37,19 +37,24 @@ impl Row {
 }
 
 pub fn phase_rank(phase: &str) -> usize {
-    PHASES.iter().position(|p| *p == phase).unwrap_or(PHASES.len())
+    PHASES
+        .iter()
+        .position(|p| *p == phase)
+        .unwrap_or(PHASES.len())
 }
 
 /// Every row of every ledger file, keyed by file stem.
 pub fn load(dir: &Path) -> Result<BTreeMap<String, Vec<Row>>, String> {
     let mut out = BTreeMap::new();
-    let entries = std::fs::read_dir(dir).map_err(|e| format!("cannot read {}: {e}", dir.display()))?;
+    let entries =
+        std::fs::read_dir(dir).map_err(|e| format!("cannot read {}: {e}", dir.display()))?;
     for entry in entries.flatten() {
         let path = entry.path();
         if path.extension().and_then(|e| e.to_str()) != Some("json") {
             continue;
         }
-        let text = std::fs::read_to_string(&path).map_err(|e| format!("{}: {e}", path.display()))?;
+        let text =
+            std::fs::read_to_string(&path).map_err(|e| format!("{}: {e}", path.display()))?;
         let rows: Vec<Row> =
             serde_json::from_str(&text).map_err(|e| format!("{}: {e}", path.display()))?;
         let stem = path.file_stem().unwrap().to_string_lossy().into_owned();
@@ -91,7 +96,9 @@ pub fn check(
             }
             match r.status.as_str() {
                 "todo" => problems.push(format!("{}: todo (phase {})", r.id, r.phase)),
-                "disputed" => problems.push(format!("{}: disputed, needs a human: {}", r.id, r.notes)),
+                "disputed" => {
+                    problems.push(format!("{}: disputed, needs a human: {}", r.id, r.notes))
+                }
                 "n/a" if r.notes.trim().is_empty() => {
                     problems.push(format!("{}: n/a without a reason in notes", r.id))
                 }
@@ -107,7 +114,9 @@ pub fn check(
     }
     for name in &registered {
         if !api_names.contains(*name) {
-            problems.push(format!("registered method {name} has no ledger row (the UI never calls it)"));
+            problems.push(format!(
+                "registered method {name} has no ledger row (the UI never calls it)"
+            ));
         }
     }
     problems
@@ -119,8 +128,16 @@ pub fn report(ledger: &BTreeMap<String, Vec<Row>>) -> String {
     let mut by_phase: BTreeMap<usize, BTreeMap<&str, usize>> = BTreeMap::new();
     for rows in ledger.values() {
         for r in rows {
-            *by_kind.entry(&r.kind).or_default().entry(&r.status).or_default() += 1;
-            *by_phase.entry(phase_rank(&r.phase)).or_default().entry(&r.status).or_default() += 1;
+            *by_kind
+                .entry(&r.kind)
+                .or_default()
+                .entry(&r.status)
+                .or_default() += 1;
+            *by_phase
+                .entry(phase_rank(&r.phase))
+                .or_default()
+                .entry(&r.status)
+                .or_default() += 1;
         }
     }
     let line = |label: &str, counts: &BTreeMap<&str, usize>| {
@@ -170,7 +187,11 @@ pub fn mark(
 
 pub fn save(dir: &Path, ledger: &BTreeMap<String, Vec<Row>>) -> Result<(), String> {
     for (stem, rows) in ledger {
-        let mut text = serde_json::to_string_pretty(rows).map_err(|e| e.to_string())?;
+        let mut buf = Vec::new();
+        let fmt = serde_json::ser::PrettyFormatter::with_indent(b" ");
+        let mut ser = serde_json::Serializer::with_formatter(&mut buf, fmt);
+        serde::Serialize::serialize(rows, &mut ser).map_err(|e| e.to_string())?;
+        let mut text = String::from_utf8(buf).map_err(|e| e.to_string())?;
         text.push('\n');
         std::fs::write(dir.join(format!("{stem}.json")), text).map_err(|e| e.to_string())?;
     }
@@ -209,7 +230,10 @@ mod tests {
         let p = check(&l, &["a", "b", "zzz"], Some("4b"));
         assert!(p.iter().any(|x| x.contains("api/b: done without a test")));
         assert!(p.iter().any(|x| x.contains("zzz has no ledger row")));
-        assert!(!p.iter().any(|x| x.contains("api/c")), "phase 5 is outside --upto 4b");
+        assert!(
+            !p.iter().any(|x| x.contains("api/c")),
+            "phase 5 is outside --upto 4b"
+        );
         let all = check(&l, &["a", "b"], None);
         assert!(all.iter().any(|x| x.contains("api/c: todo")));
         assert!(all.iter().any(|x| x.contains("api/c: no Rust handler")));
