@@ -40,7 +40,7 @@ SCREENS = {
     "skins": ("#/skin", [WAIT], "SkinsCarousel.png", None),
     "capes": ("#/skin", [WAIT, "document.querySelectorAll('.skl-tabs .skl-opt')[1].click()", WAIT], "CapesCarousel.png", None),
     "my-skins": ("#/skin", [WAIT, "document.querySelector('.skl-view .skl-opt').click()", WAIT], "SkinImport.png", None),
-    "servers": ("#/horizon", [WAIT], "Servers.png", None),
+    "servers": ("#/servers", [WAIT], "Servers.png", None),
     "settings": ("#/instances", ["location.hash = '#/settings'", WAIT], "Settings.png", None),
     "accounts": ("#/instances", ["location.hash = '#/accounts'", WAIT], "AddAccout.png", WHITE),
     "add-account": ("#/instances", ["location.hash = '#/accounts'", WAIT, "document.querySelector('.cr-modal-actions .cr-btn').click()", WAIT], "AddAccount2.png", WHITE),

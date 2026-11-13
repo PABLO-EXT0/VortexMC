@@ -14,7 +14,7 @@ export function mount({ pages, view, router }) {
   const home = pages.findIndex((r) => r.path === '/');
   pages[home] = { ...pages[home], load: () => import('./home.js') };
   pages[pages.findIndex((r) => r.path === '/discover')] = { ...pages.find((r) => r.path === '/discover'), label: t('critlayout.addons') };   // Crit titles the page "Addons"
-  pages[pages.findIndex((r) => r.path === '/horizon')] = { ...pages.find((r) => r.path === '/horizon'), label: t('critlayout.servers') };   // Crit's "Servers": VortexMC's Horizon page
+  pages.push({ path: '/servers', id: 'servers', label: t('critlayout.servers'), nav: false, load: () => import('./servers.js') });   // Crit's Servers; Horizon keeps its own page and rail item
   trackBehind();
   for (const path of ['/settings', '/accounts']) { const i = pages.findIndex((r) => r.path === path); pages[i] = { ...pages[i], load: async () => ({ default: modalRoute }) }; }      // already loaded with the shell: opening Settings fetches no extra chunk first
   const skin = pages.findIndex((r) => r.path === '/skin');

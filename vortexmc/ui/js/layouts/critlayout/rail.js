@@ -26,7 +26,8 @@ export function mountRail({ app, main, router }) {
     item({ key: 'instances', label: t('common.instances'), ic: 'box', href: '#/instances', match: (p) => p === '/instances' || p === '/instance' || p === '/packs' }),
     item({ key: 'addons', label: t('critlayout.addons'), ic: 'puzzle', href: '#/discover', match: (p) => p === '/discover' || p === '/horizon-project' }),
     item({ key: 'skins', label: t('common.skin'), ic: 'shirt', href: '#/skin', match: (p) => p === '/skin' }),
-    item({ key: 'servers', label: t('critlayout.servers'), ic: 'server', href: '#/horizon', match: (p) => p === '/horizon' }),
+    item({ key: 'servers', label: t('critlayout.servers'), ic: 'server', href: '#/servers', match: (p) => p === '/servers' }),
+    item({ key: 'horizon', label: t('common.horizon'), ic: 'zap', href: '#/horizon', match: (p) => p === '/horizon' }),
   ];
   const foot = [
     item({ key: 'accounts', label: t('routes.accounts'), ic: 'user', href: '#/accounts', match: (p) => p === '/accounts' }),

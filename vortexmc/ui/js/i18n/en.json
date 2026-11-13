@@ -3224,6 +3224,8 @@
  "critlayout.ely_sub": "Sign in with your Ely.by account.",
  "critlayout.ms_sub": "Sign in with your Microsoft account.",
  "critlayout.offline_sub": "Pick a username. No sign-in needed.",
+ "critlayout.no_servers": "No servers yet. Create one to get started.",
+ "critlayout.servers_sub": "Host a Horizon server right from the launcher. Its console and logs open here.",
  "critlayout.copy": "Copy",
  "critlayout.copied": "Copied to the clipboard",
  "critlayout.clear": "Clear",

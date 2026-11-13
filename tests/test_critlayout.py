@@ -61,7 +61,7 @@ def test_the_shell_replaces_the_sidebar_and_keeps_every_tool(browser, base):
     assert not page.evaluate(VISIBLE, ".sidebar") and not page.evaluate(VISIBLE, ".topbar")
     assert page.evaluate(VISIBLE, ".cr-header") and page.evaluate(VISIBLE, ".cr-rail")
     keys = page.locator(".cr-rail-item").evaluate_all("(els) => els.map((e) => e.dataset.key)")
-    assert keys[:5] == ["home", "instances", "addons", "skins", "servers"] and keys[-2:] == ["accounts", "settings"]
+    assert keys[:6] == ["home", "instances", "addons", "skins", "servers", "horizon"] and keys[-2:] == ["accounts", "settings"]
     assert len([k for k in keys if k.startswith("instance-")]) == 3
     for moved in ("#palette-button", "#preset-chip", "#notify", "#task-pill", "#page-title"):      # VortexMC's tools moved, none lost
         assert page.evaluate("(sel) => !!document.querySelector(sel).closest('.cr-header')", moved), moved
@@ -129,7 +129,7 @@ def test_launch_bar_instance_menu_lists_the_instances(browser, base):
 
 def test_every_route_opens_inside_the_shell_and_the_rail_marks_where_you_are(browser, base):
     page, problems = open_page(browser, base)
-    marks = {"#/": "home", "#/discover": "addons", "#/horizon": "servers", "#/instances": "instances", "#/skin": "skins",
+    marks = {"#/": "home", "#/discover": "addons", "#/servers": "servers", "#/horizon": "horizon", "#/instances": "instances", "#/skin": "skins",
              "#/trash": "settings", "#/security": "settings", "#/themelab": "settings", "#/design": "settings", "#/instance?id=seed-1": "instances", "#/packs?id=seed-1": "instances"}
     for route, key in marks.items():
         page.evaluate("(h) => { location.hash = h; }", route)
@@ -184,11 +184,11 @@ def test_instance_looks_are_kept_per_layout(browser, base):
 def test_golden_every_route_and_every_settings_section_is_reachable(browser, base):
     """UI_INVENTORY.md section 1: every route opens inside the shell; the settings sections stay in the Settings modal's nav."""
     page, problems = open_page(browser, base)
-    for route in ("#/", "#/instances", "#/discover", "#/horizon", "#/skin", "#/instance?id=seed-1", "#/packs?id=seed-1", "#/horizon-project", "#/design", "#/themelab", "#/trash", "#/security"):
+    for route in ("#/", "#/instances", "#/discover", "#/horizon", "#/servers", "#/skin", "#/instance?id=seed-1", "#/packs?id=seed-1", "#/horizon-project", "#/design", "#/themelab", "#/trash", "#/security"):
         page.evaluate("(h) => { location.hash = h; }", route)
         page.wait_for_timeout(600)
         assert page.evaluate(VISIBLE, ".cr-rail") and page.locator(".page").count() >= 1, route
-    page.evaluate("location.hash = '#/horizon'")
+    page.evaluate("location.hash = '#/servers'")
     page.wait_for_timeout(600)
     assert page.locator("#page-title").inner_text() == "Servers"
     page.evaluate("location.hash = '#/settings'")
