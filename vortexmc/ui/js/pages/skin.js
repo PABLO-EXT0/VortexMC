@@ -5,6 +5,7 @@ import { store } from '../store.js';
 import { h } from '../components/dom.js';
 import { noticeCard, emptyState } from '../components/states.js';
 import { confirmDialog } from '../components/dialog.js';
+import { skinLibrary } from '../components/skinlib.js';
 import { skinPreview } from '../hero/skin_preview.js';
 import { forgetSkin } from '../hero/stage.js';
 import { drawDefaultSkin } from '../hero/skin_default.js';
@@ -22,18 +23,6 @@ const readBase64 = (file) => new Promise((resolve, reject) => {
   reader.onload = () => resolve(String(reader.result).split(',')[1] ?? '');
   reader.readAsDataURL(file);
 });
-
-function capeThumb(base64) {
-  const c = h('canvas', { class: 'cape-thumb', width: 10, height: 16, 'aria-hidden': 'true' });
-  if (base64) {
-    loadImage(base64).then((img) => {
-      if (!img) return;
-      const scale = img.naturalWidth / 64;  // some capes are high resolution
-      c.getContext('2d').drawImage(img, scale, scale, 10 * scale, 16 * scale, 0, 0, 10, 16);
-    });
-  }
-  return c;
-}
 
 export default async function mount(host, { query }) {
   const id = query.id || store.get().accounts.active || '';   // no id in the link (a layout's Skins entry): the active profile
@@ -98,9 +87,6 @@ export default async function mount(host, { query }) {
     const file = h('input', { type: 'file', accept: 'image/png', hidden: true, onchange: choose });
     const changed = picked || (variant !== profile.variant && (!local || profile.skin));
     const apply = (e) => act(() => (picked ? api.upload_skin(id, picked.data, variant) : api.set_skin_variant(id, variant)), e.currentTarget);
-    const capes = [{ id: null, alias: t('skin.no_cape'), active: !profile.capes.some((c) => c.active) }, ...profile.capes];
-    const capeTile = (c) => h('button', { class: 'cape-tile', type: 'button', 'aria-pressed': String(c.active), disabled: profile.stale || null, onclick: () => { if (!c.active) act(() => api.set_cape(id, c.id ?? undefined)); } },
-      c.id ? capeThumb(c.image) : h('span', { class: 'cape-none', 'aria-hidden': 'true' }, icon('x', 16)), h('span', {}, c.alias));
     const where = local ? h('p', { class: 'dim' }, t('skin.local_note', { state: profile.skin ? t('skin.custom_skin') : t('skin.now_showing_the_default_skin') })) : null;
     const elyCard = h('section', { class: 'card stack' }, h('h2', { class: 'section-title' }, t('common.skin')),
       h('p', { class: 'dim' }, t('skin.ely_managed')),
@@ -116,17 +102,20 @@ export default async function mount(host, { query }) {
           button({ label: t('skin.reset'), variant: 'ghost', disabled: profile.stale || (local && !profile.skin), onclick: reset })),
         h('p', { class: 'dim' }, t('skin.png_hint')), where,
         h('div', {}, button({ label: t('skin.apply'), variant: 'primary', disabled: !changed || profile.stale, onclick: apply }))),
-      profile.capes.length ? h('section', { class: 'card stack' }, h('h2', { class: 'section-title' }, t('skin.cape')), h('div', { class: 'cape-grid' }, capes.map(capeTile))) : null,
     ].filter(Boolean);
     side.replaceChildren(...cards);
+    if (lib) { capes.owned = local || managed ? null : profile.capes; lib.redraw(); }
     return show();
   }
 
+  const capes = { owned: null, equip: (capeId) => act(() => api.set_cape(id, capeId ?? undefined)) };
+  const lib = managed ? null : skinLibrary({ apply: (data, v) => act(() => api.upload_skin(id, data, v)), capes });   // an Ely.by skin is changed on Ely.by
   const stageCard = h('section', { class: 'card skin-stage' }, viewer.el);
   stageCard.addEventListener('dragover', (e) => { e.preventDefault(); stageCard.classList.add('is-drop'); });
   stageCard.addEventListener('dragleave', () => stageCard.classList.remove('is-drop'));
   stageCard.addEventListener('drop', (e) => { e.preventDefault(); stageCard.classList.remove('is-drop'); takeFile(e.dataTransfer?.files?.[0]); });
-  host.append(h('div', { class: 'skin-layout' }, stageCard, side));
+  host.append(h('div', { class: 'skin-layout' }, stageCard, side),
+    lib ? h('section', { class: 'card stack skin-library' }, h('div', { class: 'row' }, h('h2', { class: 'section-title' }, t('skinlib.library')), lib.provider), lib.el) : null);
   await redraw();
   return () => viewer.dispose();
 }

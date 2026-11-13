@@ -14,7 +14,7 @@ import { mockPacks } from './mock_packs.js';
 import { mockWorldMove } from './mock_worldmove.js';
 import { mockHome } from './mock_home.js';
 import { mockHomeMedia } from './mock_home_media.js';
-import { mockHero, mockLocalSkins, seedData } from './mock_hero.js';
+import { mockHero, mockLocalSkins, seedData } from './mock_hero.js'; import { mockSkins } from './mock_skins.js';
 import { APPEARANCE_DEFAULTS, lookQuery, mockAppearance } from './mock_appearance.js';
 import { mockCategories, mockInstalled, mockPlan, mockRecord, mockSearch, mockVersions, mockWorlds } from './mock_content.js';
 
@@ -390,6 +390,7 @@ export const mockApi = Object.assign({
   horizon_server_command: (text) => ok(`ran ${text}`),
   ...mockAppearance({ ok, fail, config: () => config }),
   ...mockHomeMedia({ ok, fail, config: () => config, instances: () => instances }),
+  ...mockSkins({ ok, skin: () => mockSkin() }),
   set_background: (data) => { config.ui.bg_image = `data:image/png;base64,${data}`; return ok(structuredClone(config)); },
   clear_background: () => { config.ui.bg_image = ''; return ok(structuredClone(config)); },
   set_look_background: (id, data) => { const p = config.ui.presets.find((r) => r.id === id); if (!p) return fail('validation', 'That look does not exist'); p.values.bg_image = `data:image/png;base64,${data}`; return ok(structuredClone(config)); },

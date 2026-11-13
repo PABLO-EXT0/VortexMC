@@ -21,7 +21,6 @@
 .sv-rig { position: absolute; left: 50%; top: 42%; width: 0; height: 0; transform-style: preserve-3d; }
 .sv-box { position: absolute; left: 0; top: 0; width: 0; height: 0; transform-style: preserve-3d; }
 .sv-face { position: absolute; left: 0; top: 0; image-rendering: pixelated; backface-visibility: hidden; }
-.cape-thumb { width: 20px; height: 32px; image-rendering: pixelated; border-radius: 2px; background: var(--border); }
 
 /* Skin page: the 3D preview fills its card; dropping a file highlights it. */
 .skin-stage { position: relative; padding: 0; overflow: hidden; background: radial-gradient(closest-side, var(--accent-soft), transparent) var(--surface-1); }
@@ -76,12 +75,5 @@
 .login-done { display: grid; place-items: center; width: var(--space-7); height: var(--space-7); border-radius: 50%; background: var(--status-success-soft); color: var(--status-success); animation: login-pop var(--dur-3) var(--ease-spring); }
 .login-done.is-warn { background: var(--status-warning-soft); color: var(--status-warning); }
 @keyframes login-pop { from { transform: scale(0.6); opacity: 0; } }
-.cape-grid { display: flex; flex-wrap: wrap; gap: var(--space-2); }
-.cape-tile { display: inline-flex; align-items: center; gap: var(--space-2); padding: var(--space-2) var(--space-3); border: 1px solid var(--border-strong); border-radius: var(--radius-sm); background: none; color: inherit; font: inherit; font-size: var(--fs-sm); cursor: pointer; }
-.cape-tile:hover { background: var(--surface-3); }
-.cape-tile:focus-visible { outline: var(--focus-width) solid var(--focus); outline-offset: 2px; }
-.cape-tile[aria-pressed="true"] { border-color: var(--accent-text); box-shadow: 0 0 0 1px var(--accent-text); }
-.cape-tile:disabled { opacity: 0.5; cursor: not-allowed; }
-.cape-none { display: grid; place-items: center; width: 20px; height: 32px; color: var(--text-3); }
 .gx-login { width: calc(var(--space-7) * 8); max-width: 100%; }
 .gx-fails { display: grid; gap: var(--space-2); grid-template-columns: repeat(auto-fit, minmax(calc(var(--space-7) * 7), 1fr)); }

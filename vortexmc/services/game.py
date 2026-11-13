@@ -18,7 +18,10 @@ from .ely_skins import ElySkins
 from .elyby import ElyAuth
 from .content import Content
 from .home_servers import HomeServers
+from .apicache import ApiCache
 from .local_skins import LocalSkins, SkinRouter
+from .saved_skins import SavedSkins
+from .skin_catalog import SkinCatalog
 from .quickplay import QuickPlay
 from .backups import Backups
 from .crash import Crashes
@@ -108,6 +111,7 @@ class GameServices:
         self.sessions = AccountSessions(base_sessions, ElySessions(self.accounts, ElyAuth(), self._vault, publish, self.audit, ely_skins), ctx.bus)
         # Offline profiles can show a custom skin in VortexMC; Microsoft ones keep their own service.
         self.skins = SkinRouter(self.accounts, LocalSkins(ctx.paths.root / "skins_local", self.accounts, publish), self.skins, ely_skins)
+        self.skin_catalog, self.saved_skins = SkinCatalog(ApiCache(ctx.paths.db_file)), SavedSkins(ctx.paths.root / "skins_saved")
         self.horizon = Horizon(ctx.paths, self.downloader, self.mojang, self.java)
         self.horizon_server = HorizonServer(self.horizon.root / "server", self.horizon)
         self.launcher = Launcher(ctx.bus, ctx.tasks, self.instances, self.accounts, self.mojang, self.java, self.horizon,

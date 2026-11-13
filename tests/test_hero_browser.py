@@ -179,7 +179,7 @@ def test_custom_skin_for_an_offline_profile_shows_on_home(browser, base, tmp_pat
     page.locator(".scene-tag-edit").click()
     page.wait_for_selector(".skin-preview", timeout=6000)
     page.locator("input[type=file]").set_input_files(str(skin))
-    page.get_by_role("button", name="Apply").click()
+    page.locator(".skin-layout").get_by_role("button", name="Apply").click()
     page.wait_for_timeout(600)
     page.evaluate("location.hash='#/'")
     page.wait_for_selector(".scene-stage[data-skin=custom]", timeout=6000)

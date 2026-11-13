@@ -17,6 +17,8 @@ export function mount({ pages, view, router }) {
   pages[pages.findIndex((r) => r.path === '/horizon')] = { ...pages.find((r) => r.path === '/horizon'), label: t('critlayout.servers') };   // Crit's "Servers": VortexMC's Horizon page
   trackBehind();
   for (const path of ['/settings', '/accounts']) { const i = pages.findIndex((r) => r.path === path); pages[i] = { ...pages[i], load: async () => ({ default: modalRoute }) }; }      // already loaded with the shell: opening Settings fetches no extra chunk first
+  const skin = pages.findIndex((r) => r.path === '/skin');
+  pages[skin] = { ...pages[skin], label: t('skinlib.skins'), load: () => import('./skins.js') };
   const list = pages.findIndex((r) => r.path === '/instances');
   pages[list] = { ...pages[list], load: () => import('./instances.js') };
 }

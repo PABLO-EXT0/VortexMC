@@ -220,6 +220,20 @@ html[data-layout="critlayout"] .cr-modal-settings .cr-modal-tile { width: 32px; 
 
 /* The instance picture is a plain tile, never a browser button. */
 html[data-layout="critlayout"] .cr-tile-btn { border: 0; padding: 0; cursor: pointer; color: inherit; }
-html[data-layout="critlayout"] .cr-tile-btn:hover { background: var(--surface-hover, var(--surface-3)); }
+html[data-layout="critlayout"] .cr-tile-btn:hover { background: var(--surface-3); }
 html[data-layout="critlayout"] .cr-tile-btn:focus-visible { outline: var(--focus-width) solid var(--focus); outline-offset: 2px; }
 html[data-layout="critlayout"] .cr-afilter:focus-visible { outline-offset: -2px; }
+
+/* Skins (skins.js): the player's card at 240 px, the shared library beside it; Crit draws the library's pieces its own way. */
+html[data-layout="critlayout"] .cr-skins { display: grid; grid-template-columns: 240px minmax(0, 1fr); gap: var(--cr-px18); align-items: start; }
+html[data-layout="critlayout"] .cr-skcard { display: flex; flex-direction: column; align-items: center; gap: var(--cr-px10); padding: var(--cr-px18); border: 1px solid var(--border); border-radius: var(--cr-card-r); background: var(--surface-1); }
+html[data-layout="critlayout"] .cr-skstage { width: 100%; height: 330px; border-radius: var(--cr-px12); overflow: hidden; background: radial-gradient(closest-side, var(--accent-soft), transparent) var(--surface-2); }
+html[data-layout="critlayout"] .cr-skstage .skin-preview { height: 100%; }
+html[data-layout="critlayout"] .cr-skname { font-size: 16px; font-weight: var(--fw-bold); }
+html[data-layout="critlayout"] .skl-grid { grid-template-columns: repeat(5, minmax(0, 1fr)); }
+html[data-layout="critlayout"] .skl-card { border-radius: var(--cr-card-r); padding: var(--cr-px10); }
+html[data-layout="critlayout"] .skl-tabs { border-radius: var(--cr-card-r); }
+html[data-layout="critlayout"] .skl-tabs .skl-opt { min-height: 40px; }
+html[data-layout="critlayout"] .skl-use { border-radius: var(--cr-px8); }
+@media (max-width: 1100px) { html[data-layout="critlayout"] .skl-grid { grid-template-columns: repeat(auto-fill, minmax(132px, 1fr)); } }
+@media (max-width: 900px) { html[data-layout="critlayout"] .cr-skins { grid-template-columns: 1fr; } }

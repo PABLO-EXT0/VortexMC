@@ -16,7 +16,8 @@ from ..core.security import host_in
 ALLOWED_HOSTS = ("mojang.com", "minecraft.net", "minecraftservices.com", "modrinth.com", "forgecdn.net", "curseforge.com",
                  "adoptium.net", "github.com", "githubusercontent.com", "fabricmc.net", "quiltmc.org", "minecraftforge.net",
                  "neoforged.net", "maven.org", "maven.apache.org", "gitlab.com", "playhorizon.dev",
-                 "horizon-rust.github.io", "static.rust-lang.org", "ely.by")   # ely.by: its skin system (the host its own metadata lists)
+                 "horizon-rust.github.io", "static.rust-lang.org", "ely.by",
+                 "laby.net")   # ely.by: its skin system (the host its own metadata lists); laby.net: the LabyMod skin catalog
 MAX_REDIRECTS = 5
 
 # Set only by the test suite (tests/conftest.py), which serves fixtures from a local fake server. Code, not config:

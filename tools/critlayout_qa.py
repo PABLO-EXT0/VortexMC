@@ -38,6 +38,8 @@ SCREENS = {
     "change-icon": ("#/instances", [CARD_MENU, f"({MENU})('Change icon')", WAIT], None, None),
     "addons": ("#/discover", [WAIT], "Addons.png", None),
     "skins": ("#/skin", [WAIT], "SkinsCarousel.png", None),
+    "capes": ("#/skin", [WAIT, "document.querySelectorAll('.skl-tabs .skl-opt')[1].click()", WAIT], "CapesCarousel.png", None),
+    "my-skins": ("#/skin", [WAIT, "document.querySelector('.skl-view .skl-opt').click()", WAIT], "SkinImport.png", None),
     "servers": ("#/horizon", [WAIT], "Servers.png", None),
     "settings": ("#/settings", [WAIT], "Settings.png", None),
     "accounts": ("#/accounts", [WAIT], "AddAccout.png", WHITE),

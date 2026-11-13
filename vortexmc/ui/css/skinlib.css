@@ -1,0 +1,34 @@
+/* The skin and cape library (js/components/skinlib.js), shared by every layout. Tokens only; a layout restyles through them. */
+.skl { display: flex; flex-direction: column; gap: var(--space-3); min-width: 0; }
+.skl-tabs, .skl-provider, .skl-view { display: flex; gap: var(--space-1); padding: var(--space-1); border: 1px solid var(--border); border-radius: var(--radius-md); background: var(--surface-2); }
+.skl-tabs { display: grid; grid-template-columns: 1fr 1fr; }
+.skl-provider[hidden], .skl-controls[hidden], .skl-sort[hidden] { display: none; }
+.skl-opt { display: inline-flex; align-items: center; justify-content: center; gap: var(--space-2); min-height: 34px; padding: 0 var(--space-3); border: 0; border-radius: var(--radius-sm); background: none; color: var(--text-2); font: inherit; font-weight: var(--fw-semibold); cursor: pointer; }
+.skl-opt:hover { color: var(--text-1); }
+.skl-opt[aria-checked="true"] { background: var(--accent); color: var(--on-accent); }
+.skl-opt:focus-visible, .skl-use:focus-visible, .skl-side:focus-visible, .skl-new:focus-visible, .skl-search:focus-visible, .skl-sort:focus-visible { outline: var(--focus-width) solid var(--focus); outline-offset: 2px; }
+.skl-controls { display: flex; gap: var(--space-3); align-items: stretch; }
+.skl-find { display: flex; align-items: center; gap: var(--space-2); flex: 1; min-width: 0; padding: 0 var(--space-3); border: 1px solid var(--border); border-radius: var(--radius-md); background: var(--surface-2); color: var(--text-3); }
+.skl-search { flex: 1; min-width: 0; height: 40px; border: 0; background: none; color: var(--text-1); font: inherit; outline: none; }
+.skl-sort { min-width: 150px; padding: 0 var(--space-3); border: 1px solid var(--border); border-radius: var(--radius-md); background: var(--surface-2); color: var(--text-1); font: inherit; }
+.skl-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(132px, 1fr)); gap: var(--space-3); }
+.skl-card { display: flex; flex-direction: column; align-items: center; gap: var(--space-2); min-width: 0; padding: var(--space-2); border: 1px solid var(--border); border-radius: var(--radius-lg); background: var(--surface-1); color: var(--text-1); }
+.skl-thumb { display: grid; place-items: center; width: 100%; height: 148px; border-radius: var(--radius-md); background: var(--surface-2); color: var(--text-3); }
+.skl-fig { height: 128px; width: auto; image-rendering: pixelated; }
+.skl-cape { height: 112px; }
+.skl-name { max-width: 100%; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; font-size: var(--fs-sm); font-weight: var(--fw-semibold); }
+.skl-meta { color: var(--text-3); font-size: var(--fs-xs); text-align: center; min-height: 2.4em; }
+.skl-acts { display: flex; gap: var(--space-2); width: 100%; margin-top: auto; }
+.skl-use { display: inline-flex; align-items: center; justify-content: center; gap: var(--space-2); flex: 1; min-height: 34px; padding: 0 var(--space-3); border: 1px solid var(--accent); border-radius: var(--radius-sm); background: var(--accent); color: var(--on-accent); font: inherit; font-size: var(--fs-sm); font-weight: var(--fw-semibold); cursor: pointer; }
+.skl-use:disabled { opacity: 0.6; cursor: default; }
+.skl-side { display: grid; place-items: center; width: 34px; min-height: 34px; border: 0; border-radius: var(--radius-sm); background: none; color: var(--text-2); cursor: pointer; }
+.skl-star:hover, .skl-star.is-on { color: var(--status-warning); }
+.skl-star.is-on svg { fill: currentColor; }
+.skl-new { justify-content: center; min-height: 200px; border-style: dashed; background: none; color: var(--text-2); font: inherit; cursor: pointer; }
+.skl-new:hover { border-color: var(--accent); color: var(--text-1); }
+.skl-capecard.is-active { border-color: var(--accent); }
+.skl-note, .skl-error { margin: 0; color: var(--text-2); }
+.skl-error { display: flex; align-items: center; gap: var(--space-3); padding: var(--space-3); border: 1px solid var(--border); border-radius: var(--radius-md); }
+.skl-error .skl-use { flex: none; }
+.skl-more { display: flex; justify-content: center; margin-top: var(--space-2); }
+.skl-more .skl-use { flex: none; min-width: 160px; background: var(--surface-2); border-color: var(--border); color: var(--text-1); }

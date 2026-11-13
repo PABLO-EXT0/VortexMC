@@ -85,3 +85,4 @@ diamond
 cat
 ghost
 gem
+flag

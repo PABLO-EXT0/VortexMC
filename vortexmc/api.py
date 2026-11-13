@@ -31,6 +31,7 @@ from .api_modpacks import ModpacksApi
 from .api_packs import PacksApi
 from .api_perf import PerfApi
 from .api_security import SecurityApi
+from .api_skins import SkinsApi
 from .api_worlds import WorldsApi
 from .api_world_transfer import WorldTransferApi
 from .api_util import bridge, require_dict, require_int, require_str
@@ -57,7 +58,7 @@ def _demo_task(seconds: int):
     return run
 
 
-class Api(AppApi, AppearanceApi, HomeMediaApi, AccountsApi, GameApi, HorizonApi, HorizonNativeApi, HorizonModsApi, LoaderApi, ContentApi, ModsApi, PacksApi, ModpacksApi, HealthApi, PerfApi, WorldsApi, MediaApi, HomeApi, FeelApi, SecurityApi, ImportApi, WorldTransferApi):
+class Api(AppApi, AppearanceApi, HomeMediaApi, AccountsApi, GameApi, HorizonApi, HorizonNativeApi, HorizonModsApi, LoaderApi, ContentApi, ModsApi, PacksApi, ModpacksApi, HealthApi, PerfApi, WorldsApi, MediaApi, HomeApi, FeelApi, SecurityApi, ImportApi, WorldTransferApi, SkinsApi):
     def __init__(self, ctx: AppContext):
         self._ctx = ctx
         self._game = GameServices(ctx)

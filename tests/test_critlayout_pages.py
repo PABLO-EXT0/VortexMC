@@ -302,3 +302,30 @@ def test_browsing_horizon_mods_is_laid_out_in_full_width_cards(browser, base):
     widths = page.locator(".disc-horizon .content-card").evaluate_all("(els) => els.map((e) => Math.round(e.getBoundingClientRect().width))")
     assert widths and min(widths) > 300      # not squeezed into a narrow column
     assert page.evaluate("document.documentElement.scrollWidth <= innerWidth")
+
+
+def test_skins_page_has_the_player_card_the_catalog_my_skins_and_capes(browser, base):
+    page, problems = open_page(browser, base, "#/skin")
+    page.wait_for_selector(".skl-card", timeout=8000)
+    assert page.locator(".cr-phead .cr-title").inner_text() == "Skins" and page.locator(".cr-skcard .cr-skname").inner_text()
+    assert [b.inner_text() for b in page.locator(".skl-provider .skl-opt").all()] == ["LabyMod", "Critical"] and page.locator(".skl-grid .skl-card").count() == 6
+    assert page.locator(".skl-grid .skl-card").first.locator(".skl-use").inner_text() == "Apply" and page.evaluate(FITS)
+    page.locator(".skl-grid .skl-card").nth(1).locator(".skl-star").click()                    # save one to My skins
+    page.locator('.skl-view .skl-opt[aria-checked="false"]').first.click()                      # My skins
+    page.wait_for_selector(".skl-new")
+    assert page.locator(".skl-grid .skl-card:not(.skl-new)").count() == 1 and page.evaluate("getComputedStyle(document.querySelector('.skl-provider')).display") == "none"
+    page.locator(".skl-grid .skl-card:not(.skl-new) .skl-use").click()                           # Apply works for an offline profile
+    page.wait_for_selector(".toast", timeout=4000)
+    page.locator(".skl-tabs .skl-opt").nth(1).click()                                           # Capes: an offline profile can look, not wear
+    page.wait_for_selector(".skl-capecard .skl-fig")
+    assert page.locator(".skl-capecard").count() == 5 and page.locator(".skl-capecard .skl-use").count() == 0 and "Microsoft" in page.locator(".skl-note").inner_text()
+    page.context.close()
+    assert problems == []
+
+
+def test_the_vortexmc_layout_skin_page_carries_the_same_library(browser, base):
+    page, problems = _open(browser, base, "#/skin", query="layout=vortex&")
+    page.wait_for_selector(".skin-library .skl-card", timeout=8000)
+    assert page.locator(".skin-library .skl-provider .skl-opt").count() == 2 and page.locator(".skin-library .skl-grid .skl-card").count() == 6
+    page.context.close()
+    assert problems == []
