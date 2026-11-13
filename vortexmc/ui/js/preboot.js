@@ -43,6 +43,7 @@
     bgWanted = name;
     if (!name) {
       picture = null;
+      ghost('');
       root.dataset.bg = 'off';
       root.style.removeProperty('--bg-image');
       if (lastUi) paint(lastUi);
@@ -73,7 +74,21 @@
     };
     img.src = url;
   }
+  // The old picture stays as a copy that fades out over the new one (opacity only, so it costs one composited layer): a swap that
+  // lands after the page-wide crossfade, or on a glass theme, would otherwise pop.
+  function ghost(next) {
+    var old = root.style.getPropertyValue('--bg-image');
+    if (root.dataset.bg !== 'on' || !old || old === next || root.dataset.motion === 'reduced') return;
+    document.querySelectorAll('.bg-ghost').forEach(function (g) { g.remove(); });
+    var g = document.createElement('div');
+    g.className = 'bg-ghost';
+    g.setAttribute('aria-hidden', 'true');
+    g.style.backgroundImage = old;
+    g.addEventListener('animationend', function () { g.remove(); });
+    document.body.append(g);
+  }
   function show(name, entry) {
+    ghost('url("' + entry.url + '")');
     picture = entry.picture;
     if (lastUi) paint(lastUi);
     root.style.setProperty('--bg-image', 'url("' + entry.url + '")');

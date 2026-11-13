@@ -34,3 +34,12 @@ def test_a_picture_seen_before_swaps_in_one_step(page):
     same_tick = page.evaluate("""(n) => { window.__vxTheme.apply({ theme: 'dark', bg_image: n });
       return document.documentElement.style.getPropertyValue('--bg-image').includes(n) && document.documentElement.dataset.bg; }""", PNG)
     assert same_tick == "on"
+
+
+def test_the_old_picture_fades_out_over_the_new_one_and_leaves(page):
+    page.evaluate("(n) => window.__vxTheme.apply({ theme: 'dark', bg_image: n })", PNG2)
+    page.wait_for_function("document.documentElement.dataset.bg === 'on'")
+    page.evaluate("document.documentElement.dataset.motion = 'full'")
+    page.evaluate("(n) => window.__vxTheme.apply({ theme: 'dark', bg_image: n })", PNG)
+    assert page.locator(".bg-ghost").count() == 1
+    page.wait_for_function("document.querySelectorAll('.bg-ghost').length === 0", timeout=3000)
