@@ -3239,6 +3239,7 @@
  "critlayout.credits_hint": "Who made what.",
  "critlayout.credit_title": "Crit Launcher",
  "critlayout.credit_body": "Crit layout follows Crit Launcher's design. Crit Launcher is MIT licensed, copyright 2026 CRIT. VortexMC is not affiliated with it beyond sharing its author's permission.",
+ "critlayout.search": "Search",
  "critlayout.copy": "Copy",
  "critlayout.copied": "Copied to the clipboard",
  "critlayout.clear": "Clear",
