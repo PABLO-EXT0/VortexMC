@@ -3,6 +3,7 @@ import { store } from './store.js';
 import { commit, crossfade, currentUi, setLayer, hasLayer, layerOf } from './theme.js';
 import { LOOK_DEFAULTS, PRESETS, PRESET_KEYS, THEME_KEYS } from './presets.js';
 import { announce } from './components/live.js';
+import { layoutOf } from './layouts.js';
 import { t } from './i18n.js';
 
 // An instance's own look (pages/instance/appearance.js, id "i-...") is saved as a preset but belongs to that instance:
@@ -75,6 +76,9 @@ export function movePreset(from, to) {   // indexes among the presets the player
 }
 
 // --- per-instance binding: a page of a bound instance wears its preset; leaving puts the saved look back ---
+// Which instance looks a layout wears are its own: VortexMC's layout keeps the plain id (so saved settings load as before), every
+// other layout its own "<layout>_<id>" entry, so a look bound in one layout never shows in another.
+export const bindingKey = (instanceId) => { const l = layoutOf(currentUi()); return l === 'vortex' ? instanceId : `${l}_${instanceId}`; };
 const INSTANCE_PAGE = /^#\/(?:instance|packs)\?(?:.*&)?id=([^&]+)/;
 let dismissed = new Set();          // instances the player asked to see in the default look, this session
 let showing = '';                   // instance whose preset is on screen
@@ -83,7 +87,7 @@ const routeInstance = () => { const m = location.hash.match(INSTANCE_PAGE); retu
 
 export function syncBinding() {
   const id = routeInstance();
-  const bound = id && !dismissed.has(id) ? findPreset(currentUi().instance_presets[id]) : null;
+  const bound = id && !dismissed.has(id) ? findPreset(currentUi().instance_presets[bindingKey(id)]) : null;
   const key = bound ? `${id}:${bound.id}` : '';
   if (key === showing) return;
   showing = key;
@@ -104,8 +108,9 @@ export function returnToDefault() {
 }
 
 export function bindPreset(instanceId, presetId) {
-  const { [instanceId]: _, ...rest } = currentUi().instance_presets;
-  commit({ instance_presets: presetId ? { ...rest, [instanceId]: presetId } : rest });
+  const key = bindingKey(instanceId);
+  const { [key]: _, ...rest } = currentUi().instance_presets;
+  commit({ instance_presets: presetId ? { ...rest, [key]: presetId } : rest });
   dismissed.delete(instanceId);
   syncBinding();
 }

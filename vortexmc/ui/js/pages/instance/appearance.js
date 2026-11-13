@@ -13,7 +13,7 @@ import { adopt, commit, currentUi, saved } from '../../theme.js';
 import { auditLook } from '../../theme_audit.js';
 import { auditMessage } from '../../components/theme_editor_fields.js';
 import { ACCENTS, BASES, FONTS, LOOK_DEFAULTS } from '../../presets.js';
-import { bindPreset, capturePreset, findPreset, presetValues, rebind } from '../../preset_engine.js';
+import { bindPreset, bindingKey, capturePreset, findPreset, presetValues, rebind } from '../../preset_engine.js';
 import { presetRow, sheet, sheetRow } from './settings.js';
 import { t } from '../../i18n.js';
 
@@ -34,7 +34,7 @@ export function appearanceView(ctx) {
   const rid = ownId(instance.id);
   const el = h('div', { class: 'stack page-stack inst-settings inst-appearance' });
   const own = () => currentUi().presets.find((p) => p.id === rid) ?? null;
-  const boundId = () => currentUi().instance_presets[instance.id] ?? '';
+  const boundId = () => currentUi().instance_presets[bindingKey(instance.id)] ?? '';
 
   // The preset's values change; the page wearing it is re-dressed at once.
   function set(patch) {

@@ -181,3 +181,13 @@ def test_skins_opens_for_the_active_profile_and_home_tabs_are_all_visible(browse
     assert page.evaluate("[...document.querySelectorAll('.cr-more .tab')].every((t) => t.getBoundingClientRect().right <= document.querySelector('.cr-more').getBoundingClientRect().right + 1)")
     page.context.close()
     assert problems == []
+
+
+def test_instance_looks_are_kept_per_layout(browser, base):
+    page, problems = open_page(browser, base)
+    page.evaluate("import('./js/preset_engine.js').then((m) => m.bindPreset('seed-1', 'moss'))")
+    page.wait_for_timeout(300)
+    saved = page.evaluate("import('./js/theme.js').then((m) => m.currentUi().instance_presets)")
+    assert saved == {"critlayout_seed-1": "moss"}      # not under the plain id, which is VortexMC's own layout's
+    page.context.close()
+    assert problems == []

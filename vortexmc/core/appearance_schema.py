@@ -15,7 +15,7 @@ MAX_RECORDS = 32
 MAX_BINDINGS = 256
 NAME_MAX = 60
 _RECORD_ID = re.compile(r"^[a-z0-9][a-z0-9-]{0,39}\Z")
-_INSTANCE_ID = re.compile(r"^[A-Za-z0-9_.-]{1,64}\Z")
+_INSTANCE_ID = re.compile(r"^[A-Za-z0-9_.-]{1,96}\Z")   # an instance id, or "<layout>_<instance id>" for a layout other than VortexMC's own
 URL_MAX = 200
 _COMMUNITY_URL = re.compile(r"^https://[A-Za-z0-9.-]+(:\d{1,5})?(/[A-Za-z0-9._~%/?#=&+-]*)?\Z")
 _BAD_NAME = re.compile(r"[\x00-\x1f\x7f<>{}]|://|url\(", re.IGNORECASE)
