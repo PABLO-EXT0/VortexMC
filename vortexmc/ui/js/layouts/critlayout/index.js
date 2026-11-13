@@ -3,7 +3,7 @@
 // own shell if this throws (app.js).
 import { mountHeader } from './header.js';
 import { mountRail } from './rail.js';
-import { trackBehind } from './modalroutes.js';
+import modalRoute, { trackBehind } from './modalroutes.js';
 import { t } from '../../i18n.js';
 
 export function mount({ pages, view, router }) {
@@ -16,7 +16,7 @@ export function mount({ pages, view, router }) {
   pages[pages.findIndex((r) => r.path === '/discover')] = { ...pages.find((r) => r.path === '/discover'), label: t('critlayout.addons') };   // Crit titles the page "Addons"
   pages[pages.findIndex((r) => r.path === '/horizon')] = { ...pages.find((r) => r.path === '/horizon'), label: t('critlayout.servers') };   // Crit's "Servers": VortexMC's Horizon page
   trackBehind();
-  for (const path of ['/settings', '/accounts']) { const i = pages.findIndex((r) => r.path === path); pages[i] = { ...pages[i], load: () => import('./modalroutes.js') }; }
+  for (const path of ['/settings', '/accounts']) { const i = pages.findIndex((r) => r.path === path); pages[i] = { ...pages[i], load: async () => ({ default: modalRoute }) }; }      // already loaded with the shell: opening Settings fetches no extra chunk first
   const list = pages.findIndex((r) => r.path === '/instances');
   pages[list] = { ...pages[list], load: () => import('./instances.js') };
 }
