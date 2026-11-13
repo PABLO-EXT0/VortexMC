@@ -14,6 +14,7 @@ from typing import Any
 
 from ..core.errors import FileSystemError, NotFoundError, ValidationError
 from ..core.fsutil import read_json_backup, write_json
+from . import instance_icons
 
 log = logging.getLogger(__name__)
 
@@ -73,11 +74,13 @@ def _clean(field: str, value: Any) -> Any:
         if not isinstance(value, bool):
             raise ValidationError("Auto-update must be on or off")
         return value
+    if field == "icon":
+        return instance_icons.check_key(value)
     raise ValidationError(f"Unknown instance setting: {field}")
 
 
 CHANNELS = ("nightly", "native")
-EDITABLE = ("name", "memory_mb", "width", "height", "java_path", "jvm_args", "horizon_build", "horizon_auto_update")
+EDITABLE = ("name", "memory_mb", "width", "height", "java_path", "jvm_args", "horizon_build", "horizon_auto_update", "icon")
 
 
 def horizon_has_mods(game_dir: Path) -> bool:
@@ -165,9 +168,21 @@ class Instances:
     def update(self, instance_id: str, patch: dict) -> dict:
         clean = {k: _clean(k, v) for k, v in patch.items()}
         with self._lock:
+            if clean.get("icon") == instance_icons.CUSTOM and not (self._dir(instance_id) / instance_icons.FILE).is_file():
+                raise ValidationError("Upload a picture first")
             data = {**self.get(instance_id), **clean}
             write_json(self._dir(instance_id) / "instance.json", data, backup=True)
             return data
+
+    def set_icon_picture(self, instance_id: str, encoded: Any) -> dict:
+        """Keep the uploaded PNG as this instance's icon and use it."""
+        with self._lock:
+            self.get(instance_id)
+            instance_icons.save(self._dir(instance_id), encoded)
+            return self.update(instance_id, {"icon": instance_icons.CUSTOM})
+
+    def icon_picture(self, instance_id: str) -> str:
+        return instance_icons.data_url(self._dir(instance_id))
 
     def set_loader(self, instance_id: str, loader: str, version: str) -> dict:
         with self._lock:

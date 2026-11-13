@@ -293,6 +293,8 @@ export const mockApi = Object.assign({
     Object.assign(i, patch);
     return ok(structuredClone(i));
   },
+  set_instance_icon: (id, key) => { const i = findInstance(id); i.icon = key; return ok(structuredClone(i)); },
+  upload_instance_icon: (id, data) => { const i = findInstance(id); i.icon = 'custom'; i.icon_data = `data:image/png;base64,${data}`; return ok(structuredClone(i)); },
   delete_instance: (id, mode = 'trash') => { instances.splice(instances.findIndex((i) => i.id === id), 1); return ok({ mode, trash_id: '' }); },
   instance_delete_info: (id) => feel().instance_delete_info(id),
   list_downloads: () => feel().list_downloads(),

@@ -77,3 +77,11 @@ monitor
 arrow-right
 image-plus
 crosshair
+hammer
+circle
+triangle
+hexagon
+diamond
+cat
+ghost
+gem

@@ -17,6 +17,8 @@ class GameApi:
 
     def _instance_view(self, data: dict) -> dict:
         view = {**data, "state": self._game.launcher.state(data["id"])}
+        if data.get("icon") == "custom":
+            view["icon_data"] = self._game.instances.icon_picture(data["id"])   # a small PNG as a data: URL, so lists need no extra call
         if data.get("type") == "horizon":
             view["horizon_subtitle"] = self._game.horizon_channels.subtitle(data)
         return view
@@ -68,6 +70,16 @@ class GameApi:
         for risk in risks:
             self._game.audit.record(f"{risk['field']}_change", instance=iid, value=redact_text(risk["value"])[:120], risky=risk["level"] == "red")
         return self._instance_view(data)
+
+    @bridge
+    def set_instance_icon(self, instance_id, key):
+        """Pick a built-in icon ('' for the default). The uploaded picture, if any, is kept for a later 'custom'."""
+        return self._instance_view(self._game.instances.update(require_str(instance_id, "instance_id", max_len=64), {"icon": key}))
+
+    @bridge
+    def upload_instance_icon(self, instance_id, data):
+        """Use a picture as this instance's icon. data: base64 PNG (up to 128 KB, 256 px) from the page's canvas."""
+        return self._instance_view(self._game.instances.set_icon_picture(require_str(instance_id, "instance_id", max_len=64), data))
 
     @bridge
     def instance_delete_info(self, instance_id):

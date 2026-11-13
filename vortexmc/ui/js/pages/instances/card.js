@@ -12,6 +12,7 @@ import { instanceLabel, playButton } from '../../components/play.js';
 import { instanceStatus, runningFor, statusBadge } from '../../components/instance_status.js';
 import { loaderName } from '../../components/loaderpicker.js';
 import { removeInstance } from '../../components/removal.js';
+import { instanceGlyph, pickInstanceIcon, renameInstance } from '../../components/instance_icon.js';
 import { skyline } from '../../components/skyline.js';
 import { toast } from '../../components/toast.js';
 import { liveGlow, sharedTransition, swapContent, tilt } from '../../motion.js';
@@ -31,10 +32,15 @@ function typeMark(i) {
   return badge(i.fast ? t('instance_card.fast') : i.loader ? loaderName(i.loader) : t('instance_card.vanilla'));
 }
 
+// A rename or a new icon changes what every list shows: the page draws itself again from the saved data.
+const again = () => window.dispatchEvent(new HashChangeEvent('hashchange'));
+
 export function instanceActions(i, { onRemoved } = {}) {
   const fail = (e) => toast.error(e.message);
   return [
     { label: t('home_side.open_instance'), icon: 'box', onSelect: () => { location.hash = instanceHash(i.id); } },
+    { label: t('instance_icon.rename'), icon: 'pencil', onSelect: async () => { if (await renameInstance(i)) again(); } },
+    { label: t('instance_icon.change_icon'), icon: 'image', onSelect: async () => { if (await pickInstanceIcon(i)) again(); } },
     { label: t('home_status_panel.show_console'), icon: 'terminal', onSelect: () => { location.hash = instanceHash(i.id, 'console'); } },
     { label: t('instance.add_content'), icon: 'compass', onSelect: () => { location.hash = `#/discover?instance=${encodeURIComponent(i.id)}`; } },
     { label: t('instance.open_folder'), icon: 'folder', onSelect: () => api.open_instance_folder(i.id).catch(fail) },
@@ -69,7 +75,7 @@ export function instanceCard(i, { twin = false, onRemoved } = {}) {
     if (e.ctrlKey || e.metaKey || e.shiftKey || e.button) return;
     e.preventDefault();
     openShared(sky, instanceHash(i.id));
-  } }, h('h3', { title: i.name }, i.name), h('p', { class: 'dim instance-sub' }, sub));
+  } }, h('h3', { title: i.name }, i.icon ? h('span', { class: 'inst-glyph' }, instanceGlyph(i, 18)) : null, i.name), h('p', { class: 'dim instance-sub' }, sub));
   const el = tilt(h('article', { class: 'card instance-card', dataset: { flip: i.id, status: 'ready', prefetch: JSON.stringify({ kind: 'instance', ref: { id: i.id } }) } },
     sky, h('div', { class: 'inst-top' }, link, more),
     h('div', { class: 'inst-foot' }, h('div', { class: 'inst-state' }, chip, typeMark(i), meta), playButton(i, { primary: true })), bar));

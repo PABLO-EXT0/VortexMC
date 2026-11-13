@@ -58,7 +58,7 @@ def test_the_menu_has_crits_items_then_every_vortex_instance_feature(browser, ba
     page.locator(".cr-icard .cr-more-btn").first.click()
     page.wait_for_selector(".menu-item", timeout=5000)
     labels = page.locator(".menu-item").evaluate_all("(els) => els.map((e) => e.textContent.trim())")
-    assert labels == ["View addons", "Open console", "Open game folder", "Health", "Instance settings", "Worlds and servers", "Resource packs and shaders", "Mods and modpack", "Appearance", "Delete"]
+    assert labels == ["Rename", "Change icon", "View addons", "Open console", "Open game folder", "Health", "Instance settings", "Worlds and servers", "Resource packs and shaders", "Mods and modpack", "Appearance", "Delete"]
     page.context.close()
     assert problems == []
 
@@ -163,5 +163,63 @@ def test_import_lists_sources_by_launcher_and_a_row_opens_the_review(browser, ba
 def test_old_instance_links_still_open_inside_the_shell(browser, base):
     page, problems = open_page(browser, base, "#/instance?id=seed-1")
     assert page.evaluate(VISIBLE, ".cr-rail") and page.locator(".page").count() >= 1 and page.evaluate(FITS)
+    page.context.close()
+    assert problems == []
+
+
+def test_rename_and_change_icon_from_the_menu_show_in_the_card_and_the_rail(browser, base):
+    page, problems = open_page(browser, base, "#/instances")
+    first = page.locator(".cr-icard").first
+    iid = first.get_attribute("data-id")
+    first.locator(".cr-more-btn").click()
+    page.locator(".menu-item", has_text="Rename").click()
+    page.wait_for_selector("dialog [data-key=name-input]", timeout=5000)
+    page.locator("dialog [data-key=name-input]").fill("Renamed pack")
+    page.locator("dialog [data-key=name-save]").click()
+    page.wait_for_timeout(800)
+    assert page.locator(f'.cr-icard[data-id="{iid}"] .cr-iname').inner_text() == "Renamed pack"
+    assert page.locator(f'.cr-rail-instances [data-id="{iid}"]').get_attribute("title") == "Renamed pack"
+    page.locator(f'.cr-icard[data-id="{iid}"] .cr-more-btn').click()
+    page.locator(".menu-item", has_text="Change icon").click()
+    page.wait_for_selector("dialog .icon-grid", timeout=5000)
+    assert page.locator("dialog .icon-pick").count() == 28 and page.locator("dialog .icon-pick .block-icon").count() == 12      # 16 glyphs and 12 blocks
+    page.locator('dialog .icon-pick[data-key="workbench"]').click()
+    page.wait_for_timeout(800)
+    assert page.locator(f'.cr-icard[data-id="{iid}"] .cr-tile .block-icon').count() == 1
+    assert page.locator(f'.cr-rail-instances [data-id="{iid}"] .block-icon').count() == 1
+    page.context.close()
+    assert problems == []
+
+
+def test_the_list_icon_tile_opens_the_picker_and_a_picture_can_be_used(browser, base):
+    page, problems = open_page(browser, base, "#/instances")
+    page.locator('.cr-seg-item[data-value="list"]').click()
+    page.wait_for_timeout(300)
+    page.locator('.cr-irow [data-key="icon"]').first.click()
+    page.wait_for_selector("dialog .icon-grid", timeout=5000)
+    page.locator('dialog [data-key="upload-icon"]').is_visible()
+    png = "iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVR42mNkYPhfDwAChwGA60e6kgAAAABJRU5ErkJggg=="
+    page.evaluate("(d) => import('./js/api.js').then((m) => m.api.list_instances().then((r) => m.api.upload_instance_icon(r.instances[0].id, d)))", png)
+    page.keyboard.press("Escape")
+    page.wait_for_timeout(500)
+    page.evaluate("location.hash = '#/discover'")
+    page.wait_for_timeout(400)
+    page.evaluate("location.hash = '#/instances'")
+    page.wait_for_selector(".cr-irow", timeout=5000)
+    assert page.locator('.cr-irow [data-key="icon"] img.instance-glyph').count() == 1
+    page.context.close()
+    assert problems == []
+
+
+def test_every_layout_can_rename_and_change_the_icon_of_an_instance(browser, base):
+    page, problems = _open(browser, base, "#/instances", query="layout=vortex")
+    page.locator(".instance-card .inst-more").first.click()
+    labels = page.locator(".menu-item").evaluate_all("(els) => els.map((e) => e.textContent.trim())")
+    assert "Rename" in labels and "Change icon" in labels
+    page.locator(".menu-item", has_text="Change icon").click()
+    page.wait_for_selector("dialog .icon-pick", timeout=5000)
+    page.locator('dialog .icon-pick[data-key="star"]').click()
+    page.wait_for_timeout(900)
+    assert page.locator(".instance-card .inst-glyph").count() == 1
     page.context.close()
     assert problems == []

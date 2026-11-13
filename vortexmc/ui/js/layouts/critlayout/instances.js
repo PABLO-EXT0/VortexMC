@@ -10,6 +10,7 @@ import { instanceLabel, playButton } from '../../components/play.js';
 import { loaderName } from '../../components/loaderpicker.js';
 import { removeInstance } from '../../components/removal.js';
 import { toast } from '../../components/toast.js';
+import { pickInstanceIcon, renameInstance } from '../../components/instance_icon.js';
 import { formatPlaytime } from '../../pages/instances/card.js';
 import { t } from '../../i18n.js';
 import { h, icon, button, iconButton, segmented, instanceFace } from './kit.js';
@@ -26,6 +27,8 @@ const meta = (i) => `${i.mc_version} · ${i.type === 'horizon' ? t('common.horiz
 export function menuItems(i, { onRemoved, onChanged }) {
   const feature = (key, ic) => ({ label: featureLabel(key), icon: ic, onSelect: () => openFeature(key, i, { onChanged }) });
   return [
+    { label: t('instance_icon.rename'), icon: 'pencil', onSelect: async () => { if (await renameInstance(i)) onChanged(); } },
+    { label: t('instance_icon.change_icon'), icon: 'image', onSelect: async () => { if (await pickInstanceIcon(i)) onChanged(); } },
     { label: t('critlayout.view_addons'), icon: 'list', onSelect: () => openAddons(i) },
     { label: t('critlayout.open_console'), icon: 'terminal', onSelect: () => openConsole(i) },
     { label: t('critlayout.open_game_folder'), icon: 'folder-open', onSelect: () => api.open_instance_folder(i.id).catch(fail) },
@@ -63,7 +66,7 @@ function card(i, ctx) {
 function row(i, ctx) {
   const status = statusLine(i);
   const rowEl = h('div', { class: 'cr-irow', dataset: { id: i.id } },
-    h('span', { class: 'cr-tile' }, instanceFace(i, 20)),
+    h('button', { class: 'cr-tile cr-tile-btn', type: 'button', title: t('instance_icon.change_icon'), 'aria-label': t('instance_icon.change_icon'), dataset: { key: 'icon' }, onclick: async () => { if (await pickInstanceIcon(i)) ctx.onChanged(); } }, instanceFace(i, 20)),
     h('div', { class: 'cr-irow-main' }, h('div', { class: 'cr-iname', title: i.name }, i.name),
       h('div', { class: 'cr-irow-meta' }, h('span', {}, meta(i)), status.el, i.playtime_s >= 60 ? h('span', {}, formatPlaytime(i.playtime_s)) : null)),
     h('div', { class: 'cr-irow-acts' }, play(i, t('home_launch.launch')),
@@ -91,7 +94,7 @@ export default async function mount(host, { query }) {
   const ctx = {
     select: (i) => { setPick(i.id); mark(); document.querySelector('.cr-rail')?.dispatchEvent(new CustomEvent('cr-select')); },
     onRemoved: (i) => { st.list = st.list.filter((x) => x.id !== i.id); draw(); },
-    onChanged: async () => { st.list = (await api.list_instances()).instances; draw(); },
+    onChanged: async () => { st.list = (await api.list_instances()).instances; draw(); document.querySelector('.cr-rail')?.dispatchEvent(new CustomEvent('cr-redraw')); },
   };
   function draw() {
     parts = st.list.map((i) => (st.view === 'list' ? row(i, ctx) : card(i, ctx)));

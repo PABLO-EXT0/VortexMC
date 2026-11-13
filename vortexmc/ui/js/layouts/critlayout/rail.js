@@ -42,7 +42,7 @@ export function mountRail({ app, main, router }) {
   };
   async function draw() {
     ({ instances: list } = await api.list_instances().catch(() => ({ instances: [] })));
-    const sig = list.slice(0, SHOWN).map((i) => `${i.id}\u0000${i.name}`).join('\u0001');
+    const sig = list.slice(0, SHOWN).map((i) => `${i.id}\u0000${i.name}\u0000${i.icon ?? ''}\u0000${i.icon_data?.length ?? ''}`).join('\u0001');
     if (sig !== drawn) {   // the same rail is not rebuilt on every page change or game event: it flashed
       drawn = sig;
       instances.replaceChildren(...list.slice(0, SHOWN).map((i) => {
@@ -53,7 +53,8 @@ export function mountRail({ app, main, router }) {
     }
     sync();
   }
-  rail.addEventListener('cr-select', sync);   // the Instances page changed the current instance
+  rail.addEventListener('cr-select', sync);
+  rail.addEventListener('cr-redraw', draw);   // an instance was renamed or got another icon   // the Instances page changed the current instance
   draw();
   on('game', draw);
   on('task', (task) => { if (task.state === 'done' || task.status === 'done') draw(); });

@@ -3,6 +3,7 @@
 import { h } from '../../components/dom.js';
 import { icon } from '../../components/icons.js';
 import { openDialog } from '../../components/dialog.js';
+import { instanceGlyph } from '../../components/instance_icon.js';
 
 export { h, icon };
 
@@ -53,8 +54,8 @@ export function segmented({ name, label, items, value, onChange }) {
   return { el, set };
 }
 
-/** An instance's picture: its chosen glyph (the `icon` field, step 3 of the Crit plan), else the cube. */
-export const instanceFace = (inst, size = 22) => icon(inst?.icon && /^[a-z0-9-]+$/.test(inst.icon) ? inst.icon : 'box', size);
+/** An instance's picture: its upload, a block, a glyph or the cube (components/instance_icon.js, shared by every layout). */
+export const instanceFace = (inst, size = 22) => instanceGlyph(inst, size);
 
 /**
  * Crit's modal: an icon tile, a title with a line under it, actions, the close button. It is VortexMC's own dialog (focus
