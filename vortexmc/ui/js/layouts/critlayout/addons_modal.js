@@ -104,6 +104,7 @@ export async function openAddons(i) {
     });
     main.replaceChildren(head, body);
   }
+  filter.blur();      // the dialog focuses its first field; the ring over the header is not wanted on open
   await refresh();
   return modal;
 }

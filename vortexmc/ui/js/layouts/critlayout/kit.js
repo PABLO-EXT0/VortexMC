@@ -17,7 +17,8 @@ let tip = null;
 export function sideTip(el, text) {
   const hide = () => { if (tip) tip.hidden = true; };
   const show = () => {
-    tip ??= document.body.appendChild(h('div', { class: 'cr-tip', role: 'presentation', hidden: true }));
+    tip ??= h('div', { class: 'cr-tip', role: 'presentation', hidden: true });
+    (el.closest('dialog[open]') ?? document.body).append(tip);      // inside an open modal, or it would sit behind it
     tip.textContent = text;
     tip.hidden = false;
     const r = el.getBoundingClientRect(), b = tip.getBoundingClientRect();

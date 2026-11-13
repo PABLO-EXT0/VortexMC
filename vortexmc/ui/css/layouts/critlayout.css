@@ -98,7 +98,7 @@ html[data-layout="critlayout"] .main[data-cr-home] .view { padding: 0; }
 html[data-layout="critlayout"] .main[data-cr-home] .page { max-width: none; min-height: 100%; gap: 0; }
 
 /* Home: the player on the left, the Changelog card, the Launch bar fixed at the bottom. */
-html[data-layout="critlayout"] .cr-home { position: relative; flex: 1; display: grid; grid-template-columns: minmax(280px, 1fr) minmax(0, 1.5fr); gap: var(--space-5); align-items: stretch; padding: var(--cr-pad) var(--cr-pad) var(--cr-px124); min-height: calc(100vh / var(--ui-scale) - var(--cr-header-h)); }
+html[data-layout="critlayout"] .cr-home { position: relative; flex: 1; display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1.5fr); gap: var(--space-5); align-items: stretch; padding: var(--cr-pad) var(--cr-pad) var(--cr-px124); min-height: calc(100vh / var(--ui-scale) - var(--cr-header-h)); }
 html[data-layout="critlayout"] .cr-figure { display: flex; min-width: 0; }
 html[data-layout="critlayout"] .cr-figure .scene { flex: 1; min-height: 0; border: 0; border-radius: 0; background: none; box-shadow: none; }
 html[data-layout="critlayout"] .cr-figure .scene-body { padding: 0; }
@@ -166,4 +166,5 @@ html[data-layout="critlayout"] :is(.btn-sheen, .tilt-glare, .glass-sheen) { disp
 
 /* The Changelog card fills its height; the tip about Settings (and its rule) sits at the bottom edge. */
 html[data-layout="critlayout"] .cr-more > .home-log { flex: 1; min-height: 0; }
-html[data-layout="critlayout"] .cr-more > .home-log > .home-tip { margin-top: auto; }
+html[data-layout="critlayout"] .cr-more > .home-log > :is(.home-log-more, .home-tip) { margin-top: auto; }
+html[data-layout="critlayout"] .cr-more > .home-log > .home-log-more + .home-tip { margin-top: 0; }

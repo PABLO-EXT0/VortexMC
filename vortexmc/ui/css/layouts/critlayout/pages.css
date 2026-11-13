@@ -222,3 +222,4 @@ html[data-layout="critlayout"] .cr-modal-settings .cr-modal-tile { width: 32px; 
 html[data-layout="critlayout"] .cr-tile-btn { border: 0; padding: 0; cursor: pointer; color: inherit; }
 html[data-layout="critlayout"] .cr-tile-btn:hover { background: var(--surface-hover, var(--surface-3)); }
 html[data-layout="critlayout"] .cr-tile-btn:focus-visible { outline: var(--focus-width) solid var(--focus); outline-offset: 2px; }
+html[data-layout="critlayout"] .cr-afilter:focus-visible { outline-offset: -2px; }
