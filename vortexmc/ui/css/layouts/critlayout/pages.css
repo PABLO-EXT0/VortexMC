@@ -182,35 +182,35 @@ html[data-layout="critlayout"] .cr-tip[hidden] { display: none; }
 
 /* Addons (VortexMC's Discover): the instance picker and the kind switch on top, the search, then the card grid. The filters
    (version, loader, category, source, incompatible) stay behind the Filters button, as on a narrow window. */
-html[data-layout="critlayout"] .disc { display: grid; grid-template-columns: minmax(0, 1fr) auto; align-items: center; gap: var(--space-3) var(--space-4); }
-html[data-layout="critlayout"] .disc :is(.disc-top, .disc-body, .disc-context, #disc-panel) { display: contents; }
-html[data-layout="critlayout"] .disc .disc-target-host { order: 1; grid-column: 1; justify-self: start; }
-html[data-layout="critlayout"] .disc .disc-top > .tabs { order: 2; grid-column: 2; justify-self: end; flex-wrap: nowrap; padding: 3px; border: 1px solid var(--border); border-radius: var(--cr-px11); background: var(--surface-2); gap: 2px; overflow: visible; }
-html[data-layout="critlayout"] .disc .disc-top > .tabs .tab { height: 34px; padding: 0 var(--cr-px14); border-radius: var(--cr-px8); color: var(--text-2); font-weight: 550; }
-html[data-layout="critlayout"] .disc .disc-top > .tabs .tab[aria-selected="true"] { background: var(--accent); color: var(--on-accent); }
-html[data-layout="critlayout"] .disc .disc-top > .tabs .tab::after, html[data-layout="critlayout"] .disc .disc-top > .tabs :is(.tab-ink, .ink) { display: none; }
-html[data-layout="critlayout"] .disc .disc-top > .input-box { order: 3; grid-column: 1 / -1; }
-html[data-layout="critlayout"] .disc .disc-top .input-box .input { min-height: 44px; border-radius: var(--cr-btn-r); background: var(--surface-2); }
-html[data-layout="critlayout"] .disc .disc-context-end { order: 4; grid-column: 1 / -1; display: flex; justify-content: flex-end; gap: var(--space-2); }
-html[data-layout="critlayout"] .disc .disc-filter-toggle { display: inline-flex; }
-html[data-layout="critlayout"] .disc .disc-filters { order: 5; grid-column: 1 / -1; display: none; flex-direction: row; flex-wrap: wrap; padding: var(--space-3); border: 1px solid var(--border); border-radius: var(--cr-card-r); background: var(--surface-1); position: static; }
-html[data-layout="critlayout"] .disc .disc-filters.is-open { display: grid; grid-template-columns: repeat(auto-fit, minmax(180px, 1fr)); }
-html[data-layout="critlayout"] .disc :is(.disc-active, .disc-notices, .disc-count, .content-grid, .discover-more) { order: 6; grid-column: 1 / -1; }
-html[data-layout="critlayout"] .disc .disc-target { display: flex; align-items: center; gap: var(--space-3); padding: var(--space-2); border: 0; background: none; color: var(--text-1); }
-html[data-layout="critlayout"] .disc .disc-target-art { width: 46px; height: 46px; border-radius: var(--cr-px11); overflow: hidden; background: var(--surface-3); }
-html[data-layout="critlayout"] .disc .disc-target-eyebrow { display: none; }
-html[data-layout="critlayout"] .disc .disc-target-name { font-size: 17px; font-weight: 650; }
-html[data-layout="critlayout"] .disc .content-grid { grid-template-columns: repeat(3, minmax(0, 1fr)); gap: var(--space-3); }
-html[data-layout="critlayout"] .disc .content-card { border-radius: var(--cr-card-r); background: var(--surface-1); border: 1px solid var(--border); }
-@media (max-width: 1100px) { html[data-layout="critlayout"] .disc .content-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); } }
-@media (max-width: 760px) { html[data-layout="critlayout"] .disc .content-grid { grid-template-columns: minmax(0, 1fr); } }
+html[data-layout="critlayout"] .disc:not(.disc-horizon) { display: grid; grid-template-columns: minmax(0, 1fr) auto; align-items: center; gap: var(--space-3) var(--space-4); }
+html[data-layout="critlayout"] .disc:not(.disc-horizon) :is(.disc-top, .disc-body, .disc-context, #disc-panel) { display: contents; }
+html[data-layout="critlayout"] .disc:not(.disc-horizon) .disc-target-host { order: 1; grid-column: 1; justify-self: start; }
+html[data-layout="critlayout"] .disc:not(.disc-horizon) .disc-top > .tabs { order: 2; grid-column: 2; justify-self: end; flex-wrap: nowrap; padding: 3px; border: 1px solid var(--border); border-radius: var(--cr-px11); background: var(--surface-2); gap: 2px; overflow: visible; }
+html[data-layout="critlayout"] .disc:not(.disc-horizon) .disc-top > .tabs .tab { height: 34px; padding: 0 var(--cr-px14); border-radius: var(--cr-px8); color: var(--text-2); font-weight: 550; }
+html[data-layout="critlayout"] .disc:not(.disc-horizon) .disc-top > .tabs .tab[aria-selected="true"] { background: var(--accent); color: var(--on-accent); }
+html[data-layout="critlayout"] .disc:not(.disc-horizon) .disc-top > .tabs .tab::after, html[data-layout="critlayout"] .disc:not(.disc-horizon) .disc-top > .tabs :is(.tab-ink, .ink) { display: none; }
+html[data-layout="critlayout"] .disc:not(.disc-horizon) .disc-top > .input-box { order: 3; grid-column: 1 / -1; }
+html[data-layout="critlayout"] .disc:not(.disc-horizon) .disc-top .input-box .input { min-height: 44px; border-radius: var(--cr-btn-r); background: var(--surface-2); }
+html[data-layout="critlayout"] .disc:not(.disc-horizon) .disc-context-end { order: 4; grid-column: 1 / -1; display: flex; justify-content: flex-end; gap: var(--space-2); }
+html[data-layout="critlayout"] .disc:not(.disc-horizon) .disc-filter-toggle { display: inline-flex; }
+html[data-layout="critlayout"] .disc:not(.disc-horizon) .disc-filters { order: 5; grid-column: 1 / -1; display: none; flex-direction: row; flex-wrap: wrap; padding: var(--space-3); border: 1px solid var(--border); border-radius: var(--cr-card-r); background: var(--surface-1); position: static; }
+html[data-layout="critlayout"] .disc:not(.disc-horizon) .disc-filters.is-open { display: grid; grid-template-columns: repeat(auto-fit, minmax(180px, 1fr)); }
+html[data-layout="critlayout"] .disc:not(.disc-horizon) :is(.disc-active, .disc-notices, .disc-count, .content-grid, .discover-more) { order: 6; grid-column: 1 / -1; }
+html[data-layout="critlayout"] .disc:not(.disc-horizon) .disc-target { display: flex; align-items: center; gap: var(--space-3); padding: var(--space-2); border: 0; background: none; color: var(--text-1); }
+html[data-layout="critlayout"] .disc:not(.disc-horizon) .disc-target-art { width: 46px; height: 46px; border-radius: var(--cr-px11); overflow: hidden; background: var(--surface-3); }
+html[data-layout="critlayout"] .disc:not(.disc-horizon) .disc-target-eyebrow { display: none; }
+html[data-layout="critlayout"] .disc:not(.disc-horizon) .disc-target-name { font-size: 17px; font-weight: 650; }
+html[data-layout="critlayout"] .disc:not(.disc-horizon) .content-grid { grid-template-columns: repeat(3, minmax(0, 1fr)); gap: var(--space-3); }
+html[data-layout="critlayout"] .disc:not(.disc-horizon) .content-card { border-radius: var(--cr-card-r); background: var(--surface-1); border: 1px solid var(--border); }
+@media (max-width: 1100px) { html[data-layout="critlayout"] .disc:not(.disc-horizon) .content-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); } }
+@media (max-width: 760px) { html[data-layout="critlayout"] .disc:not(.disc-horizon) .content-grid { grid-template-columns: minmax(0, 1fr); } }
 /* Crit's card: name, text, then the action row at the bottom. */
-html[data-layout="critlayout"] .disc .content-main { display: flex; flex-direction: column; }
-html[data-layout="critlayout"] .disc .content-top { display: contents; }
-html[data-layout="critlayout"] .disc .content-name { order: 1; }
-html[data-layout="critlayout"] .disc .content-summary { order: 2; }
-html[data-layout="critlayout"] .disc .content-tags { order: 3; }
-html[data-layout="critlayout"] .disc .content-actions { order: 4; margin-top: var(--space-3); }
+html[data-layout="critlayout"] .disc:not(.disc-horizon) .content-main { display: flex; flex-direction: column; }
+html[data-layout="critlayout"] .disc:not(.disc-horizon) .content-top { display: contents; }
+html[data-layout="critlayout"] .disc:not(.disc-horizon) .content-name { order: 1; }
+html[data-layout="critlayout"] .disc:not(.disc-horizon) .content-summary { order: 2; }
+html[data-layout="critlayout"] .disc:not(.disc-horizon) .content-tags { order: 3; }
+html[data-layout="critlayout"] .disc:not(.disc-horizon) .content-actions { order: 4; margin-top: var(--space-3); }
 
 /* Settings and Accounts modals: VortexMC's page fills the frame; the page's own title row is the modal's. */
 html[data-layout="critlayout"] .cr-modal-settings .dialog-body { padding: 0 var(--cr-px20) var(--cr-px20); }

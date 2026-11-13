@@ -112,7 +112,7 @@ export function mountHorizonDiscover(host, instance, kind = '') {
         h('a', { class: 'btn btn-ghost', href: `#/instance?id=${encodeURIComponent(instance.id)}&tab=mods` }, icon('arrow-left'), t('horizon_native.back_to_mods')))),
     ...(nightly ? [banner({ kind: 'info', title: t('channel.mods_off_title'), body: t('channel.registry_off') })] : []),
     note.el, grid);
-  host.append(h('div', { class: 'disc' },
+  host.append(h('div', { class: 'disc disc-horizon' },
     h('div', { class: 'disc-top' }, search, tabs({ name: 'hz-kind', label: t('discover_filters.content_type'), items: KINDS, value: state.kind, panel, onChange: (v) => { state.kind = v; load(); } })),
     panel));
   load();

@@ -293,3 +293,12 @@ def test_a_horizon_instance_opens_its_own_mod_manager_and_the_tile_is_not_a_brow
     page.wait_for_timeout(300)
     assert page.evaluate("getComputedStyle(document.querySelector('.cr-tile-btn')).borderTopWidth") == "0px"
     assert problems == []
+
+
+def test_browsing_horizon_mods_is_laid_out_in_full_width_cards(browser, base):
+    page = browser.new_context(viewport={"width": 1373, "height": 853}).new_page()
+    page.goto(f"{base}/index.dev.html?mock=1&seed=many&servers=seed&skin=0&layout=critlayout#/discover?instance=seed-9")
+    page.wait_for_selector(".disc-horizon .content-card", timeout=10000)
+    widths = page.locator(".disc-horizon .content-card").evaluate_all("(els) => els.map((e) => Math.round(e.getBoundingClientRect().width))")
+    assert widths and min(widths) > 300      # not squeezed into a narrow column
+    assert page.evaluate("document.documentElement.scrollWidth <= innerWidth")
