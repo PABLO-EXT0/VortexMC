@@ -9,6 +9,7 @@ import { tooltip } from '../../components/tooltip.js';
 import { showShortcuts } from '../../components/shortcuts.js';
 import { toast } from '../../components/toast.js';
 import { t } from '../../i18n.js';
+import { taskButton } from './tasks.js';
 
 const RAIL_INSTANCES = 6;   // XMCL lists every instance in the rail; VortexMC keeps the rest on its Instances page
 // A Material Icons glyph by its ligature name (assets/fonts/material-icons.woff2, Apache 2.0).
@@ -44,7 +45,7 @@ export function mount({ pages, view }) {
   const help = h('button', { class: 'xm-sys-btn', type: 'button', dataset: { key: 'help' } }, mi('quiz'), h('span', {}, t('xmcllayout.help')));   // i18n-ok: icon name
   menuButton(help, helpItems, { label: t('xmcllayout.help'), search: false });
   const sysbar = h('div', { class: 'xm-sysbar pywebview-drag-region', role: 'toolbar', 'aria-label': t('xmcllayout.system_bar') },
-    h('span', { class: 'xm-spacer' }), palette, slot('task-pill'), help, slot('preset-chip'), slot('notify'), slot('account-menu'));
+    h('span', { class: 'xm-spacer' }), palette, taskButton(), slot('task-pill'), help, slot('preset-chip'), slot('notify'), slot('account-menu'));
   main.prepend(sysbar);
 
   // The rail: fixed entries, then the most recently played instances, then XMCL's "+".

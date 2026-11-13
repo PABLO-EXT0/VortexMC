@@ -47,6 +47,23 @@ html[data-layout="xmcllayout"] .xm-sysbar .xm-sys-btn:focus-visible { outline: v
 html[data-layout="xmcllayout"] .xm-sysbar #palette-button :is(.btn, button) { border: 0; background: none; box-shadow: none; }
 html[data-layout="xmcllayout"] .xm-sysbar .xm-mi { font-size: 20px; color: var(--text-2); }
 html[data-layout="xmcllayout"] .xm-sysbar .avatar { transform: scale(0.75); }
+/* The Task Manager button replaces the Downloads pill here (tasks.js keeps its rows and actions). */
+html[data-layout="xmcllayout"] .xm-sysbar #task-pill { display: none; }
+
+/* Dialogs in XMCL's shape: a large radius, frosted where transparency is allowed, a tinted mark beside the title. */
+html[data-layout="xmcllayout"] .xm-dialog { border-radius: calc(var(--radius) * 2); border: 1px solid var(--xm-rule); background: color-mix(in srgb, var(--surface-solid) 82%, transparent); -webkit-backdrop-filter: blur(var(--overlay-blur)); backdrop-filter: blur(var(--overlay-blur)); }
+html[data-layout="xmcllayout"]:is([data-transparency="reduced"], [data-lite="on"]) .xm-dialog { background: var(--surface-solid); -webkit-backdrop-filter: none; backdrop-filter: none; }
+html[data-layout="xmcllayout"] .xm-dialog .dialog-head { gap: var(--space-3); }
+html[data-layout="xmcllayout"] .xm-dialog .dialog-head .section-title { flex: 1; font-size: var(--fs-lg); }
+html[data-layout="xmcllayout"] .xm-dialog-mark { flex: none; display: grid; place-items: center; width: 40px; height: 40px; border-radius: var(--xm-row-r); background: var(--accent-soft); color: var(--accent); }
+html[data-layout="xmcllayout"] .xm-pill { border-radius: var(--radius-pill); gap: var(--space-2); }
+html[data-layout="xmcllayout"] .xm-pill .xm-mi { font-size: 18px; }
+html[data-layout="xmcllayout"] .xm-task-body { display: flex; flex-direction: column; gap: var(--space-3); min-height: 260px; }
+html[data-layout="xmcllayout"] .xm-task-status { margin: 0; color: var(--accent-text); font-size: var(--fs-sm); font-weight: var(--fw-medium); }
+html[data-layout="xmcllayout"] .xm-task-list, html[data-layout="xmcllayout"] .xm-task-body .downloads-stopped { display: flex; flex-direction: column; gap: var(--space-2); }
+html[data-layout="xmcllayout"] .xm-task-body :is(.xm-task-list, .downloads-stopped)[hidden] { display: none; }
+html[data-layout="xmcllayout"] .xm-task-body .task-item { padding: var(--space-3) var(--space-4); border: 1px solid var(--xm-rule); border-radius: var(--xm-row-r); background: color-mix(in srgb, var(--text-1) 3%, transparent); }
+html[data-layout="xmcllayout"] .xm-task-body .task-item[data-state="done"] .task-step { color: var(--status-success); }
 
 /* Rail */
 html[data-layout="xmcllayout"] .xm-rail {

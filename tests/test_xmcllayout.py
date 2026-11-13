@@ -145,6 +145,28 @@ def test_quick_action_key_plus_and_help(browser, base):
     assert problems == []
 
 
+def test_task_manager_shows_running_and_finished_tasks_and_clears_them(browser, base):
+    page, problems = open_page(browser, base)
+    assert not page.evaluate(VISIBLE, "#task-pill") and page.locator('.xm-sys-btn[data-key="tasks"] .num').text_content() == ""
+    page.evaluate("import('./js/api.js').then((m) => m.api.start_demo_task(2))")
+    page.wait_for_timeout(500)
+    assert "1 task is running" in page.locator('.xm-sys-btn[data-key="tasks"]').inner_text()
+    page.locator('.xm-sys-btn[data-key="tasks"]').click()
+    page.wait_for_selector("dialog.xm-task-manager[open]", timeout=5000)
+    assert page.locator(".xm-task-list .task-item").count() == 1 and "1 task is running" in page.locator(".xm-task-status").inner_text()
+    assert page.locator(".xm-task-tabs .tab").count() == 2 and not page.evaluate(VISIBLE, '[data-key="clear-finished"]')
+    page.wait_for_timeout(2600)       # the task ends: it stays listed until cleared, as in XMCL
+    assert page.locator('.xm-task-list .task-item[data-state="done"]').count() == 1 and "No tasks are running" in page.locator(".xm-task-status").inner_text()
+    page.locator('[data-key="clear-finished"]').click()
+    page.wait_for_timeout(200)
+    assert page.locator(".xm-task-list .task-item").count() == 0 and page.evaluate(VISIBLE, ".xm-task-body .empty, .xm-task-body .empty-state, .xm-task-body [class*=empty]")
+    page.locator('.xm-task-tabs .tab').nth(1).click()      # VortexMC's stopped downloads keep their own tab
+    page.wait_for_timeout(200)
+    assert page.locator('.xm-task-tabs .tab').nth(1).get_attribute("aria-selected") == "true"
+    page.context.close()
+    assert problems == []
+
+
 def test_other_themes_lite_and_reduced_motion_keep_the_shell_and_home_whole(browser, base):
     for query in ("theme=light", "theme=amoled", "theme=glass-dark", "theme=glass-light", "theme=high-contrast", "lite=1", "motion=reduced"):
         for width in (900, 1100, 1400):

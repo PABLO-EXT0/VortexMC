@@ -19,6 +19,8 @@ LOOK = """(async () => { const { REGISTRY } = await import('./js/layouts/registr
 SCREENS = {
     "home": ("#/", "", [], None),
     "home-empty": ("#/", "&seed=0", [], "Home.png"),
+    "task-manager": ("#/settings", "", ["import('./js/api.js').then(async (m) => { await m.api.start_demo_task(60); await m.api.start_demo_task(1); await m.api.install_java(21); })", "new Promise((r) => setTimeout(r, 2500))",
+                     "document.querySelector('.xm-sys-btn[data-key=\"tasks\"]').click()"], "TaskManager.png"),
     "instances": ("#/instances", "", [], None),
     "discover": ("#/discover", "", [], None),
     "settings": ("#/settings", "", [], None),

@@ -3154,5 +3154,12 @@
  "xmcllayout.whats_new": "What's new",
  "xmcllayout.about_layout": "About XMCL layout",
  "xmcllayout.credit_1": "XMCL layout arranges VortexMC like X Minecraft Launcher (xmcl.app), an MIT-licensed launcher by its contributors. VortexMC is not affiliated with it.",
- "xmcllayout.credit_2": "It contains no XMCL code. It uses the Roboto and Material Icons fonts (Apache License 2.0), as XMCL does."
+ "xmcllayout.credit_2": "It contains no XMCL code. It uses the Roboto and Material Icons fonts (Apache License 2.0), as XMCL does.",
+ "xmcllayout.task_manager": "Task Manager",
+ "xmcllayout.tasks": "Tasks",
+ "xmcllayout.stopped_downloads": "Stopped downloads",
+ "xmcllayout.tasks_running.one": "{count} task is running",
+ "xmcllayout.tasks_running.other": "{count} tasks are running",
+ "xmcllayout.no_tasks_running": "No tasks are running",
+ "xmcllayout.clear_finished_tasks": "Clear Finished Tasks"
 }
