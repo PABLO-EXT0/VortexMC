@@ -217,3 +217,8 @@ html[data-layout="critlayout"] .cr-modal-settings .dialog-body { padding: 0 var(
 html[data-layout="critlayout"] .cr-modal :is(.cr-feature) .page-head { display: none; }
 html[data-layout="critlayout"] .cr-modal-settings .dialog-head { padding-bottom: var(--space-2); }
 html[data-layout="critlayout"] .cr-modal-settings .cr-modal-tile { width: 32px; height: 32px; border-radius: var(--cr-px9); background: none; }
+
+/* The instance picture is a plain tile, never a browser button. */
+html[data-layout="critlayout"] .cr-tile-btn { border: 0; padding: 0; cursor: pointer; color: inherit; }
+html[data-layout="critlayout"] .cr-tile-btn:hover { background: var(--surface-hover, var(--surface-3)); }
+html[data-layout="critlayout"] .cr-tile-btn:focus-visible { outline: var(--focus-width) solid var(--focus); outline-offset: 2px; }

@@ -272,3 +272,24 @@ def test_settings_and_accounts_open_as_modals_over_the_page_behind(browser, base
     assert page.locator("dialog[open]").count() == 0
     page.context.close()
     assert problems == []
+
+
+def test_a_horizon_instance_opens_its_own_mod_manager_and_the_tile_is_not_a_browser_button(browser, base):
+    page = browser.new_context(viewport={"width": 1373, "height": 853}).new_page()
+    problems = []
+    page.on("pageerror", lambda e: problems.append(str(e)))
+    page.goto(f"{base}/index.dev.html?mock=1&seed=many&servers=seed&skin=0&layout=critlayout#/instances")
+    page.wait_for_selector(".cr-icard", timeout=10000)
+    card = page.locator('.cr-icard[data-id="seed-9"]')
+    card.locator('[data-key="mods"]').click()
+    page.wait_for_selector("dialog.cr-modal-wide[open] .cr-feature .inst-panel > *", timeout=8000)
+    page.wait_for_timeout(800)
+    text = page.locator("dialog.cr-modal-wide").inner_text()
+    assert "Horizon instances do not use Fabric" not in text and page.locator("dialog.cr-modal-wide .toast").count() == 0
+    assert page.locator("dialog.cr-modal-wide .cr-feature").inner_text().strip()      # the Horizon manager (or its Nightly note), not the Java list
+    page.keyboard.press("Escape")
+    page.wait_for_timeout(500)
+    page.locator('.cr-seg-item[data-value="list"]').click()
+    page.wait_for_timeout(300)
+    assert page.evaluate("getComputedStyle(document.querySelector('.cr-tile-btn')).borderTopWidth") == "0px"
+    assert problems == []

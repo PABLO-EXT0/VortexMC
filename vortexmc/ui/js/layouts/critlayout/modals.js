@@ -30,7 +30,9 @@ export async function openScreenshots(i) {
   shots.start();
 }
 
-export const openAddons = (i) => import('./addons_modal.js').then((m) => m.openAddons(i)).catch((e) => toast.error(e.message));
+// A Horizon instance has no Java mods: its Mods button opens VortexMC's Horizon manager (browse, add a file or folder, on/off, updates,
+// sets, and the build panel that rebuilds the game), in the same frame.
+export const openAddons = (i) => (i.type === 'horizon' ? openFeature('content', i) : import('./addons_modal.js').then((m) => m.openAddons(i))).catch((e) => toast.error(e.message));
 
 // VortexMC's instance features: the key, its tab on VortexMC's own instance page (pages/instance/views.js), and its title.
 export const FEATURES = {
@@ -49,6 +51,7 @@ export async function openFeature(key, i, { onChanged } = {}) {
   const [tab] = FEATURES[key];
   const host = h('div', { class: 'cr-feature page', dataset: { feature: key } });
   const modal = critModal({ title: label(i, featureLabel(key)), sub: versionLine(i), face: instanceFace(i, 28), size: 'wide', body: host, from: document.activeElement });
+  host.addEventListener('click', (e) => { if (e.target.closest?.('a[href^="#/"]')) modal.close(); });      // a link out of the modal (Browse mods) leaves it
   try {
     const title = document.getElementById('page-title');
     const before = title.textContent;      // the Packs page writes its own name into the header title; it is put back when the modal closes
