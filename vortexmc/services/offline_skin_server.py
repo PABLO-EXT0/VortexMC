@@ -7,6 +7,7 @@ registered for the running games can be read.
 from __future__ import annotations
 
 import base64
+import hashlib
 import json
 import threading
 from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
@@ -38,22 +39,21 @@ class _Handler(BaseHTTPRequestHandler):
             found = profiles.get(uuid)
             if not found:
                 return self._send(204, b"", "application/json")
-            skin, model, name, cape = found
+            skin, model, name, cape = found     # skin and cape are file names under /tex/, see register()
             textures = {}
             if skin:
-                textures["SKIN"] = {"url": f"{base}/skin/{uuid}.png", **({"metadata": {"model": "slim"}} if model == "slim" else {})}
+                textures["SKIN"] = {"url": f"{base}/tex/{skin}.png", **({"metadata": {"model": "slim"}} if model == "slim" else {})}
             if cape:
-                textures["CAPE"] = {"url": f"{base}/cape/{uuid}.png"}
+                textures["CAPE"] = {"url": f"{base}/tex/{cape}.png"}
             value = {"timestamp": 0, "profileId": uuid, "profileName": name, "textures": textures}
             body = {"id": uuid, "name": name, "properties": [{"name": "textures", "value": base64.b64encode(json.dumps(value).encode()).decode()}]}
             return self._send(200, json.dumps(body).encode(), "application/json")
-        for prefix, slot in (("/skin/", 0), ("/cape/", 3)):
-            if path.startswith(prefix) and path.endswith(".png"):
-                found = profiles.get(path[len(prefix):-4])
-                try:
-                    return self._send(200, Path(found[slot]).read_bytes(), "image/png") if found and found[slot] else self._send(404, b"", "text/plain")
-                except OSError:
-                    return self._send(404, b"", "text/plain")
+        if path.startswith("/tex/") and path.endswith(".png"):
+            file = self.server.files.get(path[5:-4])
+            try:
+                return self._send(200, Path(file).read_bytes(), "image/png") if file else self._send(404, b"", "text/plain")
+            except OSError:
+                return self._send(404, b"", "text/plain")
         self._send(404, b"", "text/plain")
 
 
@@ -62,7 +62,8 @@ class _Server(ThreadingHTTPServer):
 
     def __init__(self):
         super().__init__(("127.0.0.1", 0), _Handler)
-        self.profiles: dict[str, tuple[str, str, str, str]] = {}   # uuid -> (skin path, arms, name, cape path); a path may be ''
+        self.profiles: dict[str, tuple[str, str, str, str]] = {}   # uuid -> (skin token, arms, name, cape token); a token may be ''
+        self.files: dict[str, str] = {}                            # token -> picture path
 
 
 class OfflineSkinServer:
@@ -78,5 +79,16 @@ class OfflineSkinServer:
             if self._server is None:
                 self._server = _Server()
                 threading.Thread(target=self._server.serve_forever, name="offline-skin", daemon=True).start()
-            self._server.profiles[uuid.replace("-", "").lower()] = (skin, model, name, cape)
+            # The game caches a texture under the last part of its address, so each picture gets its own name that changes with its
+            # content: a skin and a cape never share a cache file, and a new skin is not served from the old one's.
+            tokens = []
+            for kind, path in (("s", skin), ("c", cape)):
+                try:
+                    token = kind + hashlib.sha1(Path(path).read_bytes()).hexdigest()[:32] if path else ""
+                except OSError:
+                    token = ""
+                if token:
+                    self._server.files[token] = path
+                tokens.append(token)
+            self._server.profiles[uuid.replace("-", "").lower()] = (tokens[0], model, name, tokens[1])
             return f"http://127.0.0.1:{self._server.server_address[1]}"

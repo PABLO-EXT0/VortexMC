@@ -41,6 +41,12 @@ def test_a_cape_is_offered_and_served_only_when_registered(tmp_path):
     root = OfflineSkinServer().register(uuid, "Cape", str(skin), "classic", str(cape))
     tex = json.loads(base64.b64decode(json.loads(get(f"{root}/sessionserver/session/minecraft/profile/{uuid}")[1])["properties"][0]["value"]))["textures"]
     assert get(tex["CAPE"]["url"]) == (200, PNG + b"cape") and get(tex["SKIN"]["url"]) == (200, PNG)
+    names = [tex[k]["url"].rsplit("/", 1)[1] for k in ("SKIN", "CAPE")]
+    assert names[0] != names[1]                                      # the game caches by the last part of the address: they must differ
+    skin.write_bytes(PNG + b"new")
+    again = OfflineSkinServer().register(uuid, "Cape", str(skin), "classic", str(cape))
+    new = json.loads(base64.b64decode(json.loads(get(f"{again}/sessionserver/session/minecraft/profile/{uuid}")[1])["properties"][0]["value"]))["textures"]
+    assert new["SKIN"]["url"].rsplit("/", 1)[1] != names[0]          # a changed skin gets a new name, so no stale cached copy
     only = offline_uuid("OnlyCape")                                  # a cape without a skin
     root = OfflineSkinServer().register(only, "OnlyCape", "", "classic", str(cape))
     tex = json.loads(base64.b64decode(json.loads(get(f"{root}/sessionserver/session/minecraft/profile/{only}")[1])["properties"][0]["value"]))["textures"]
