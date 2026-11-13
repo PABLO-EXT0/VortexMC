@@ -4,6 +4,7 @@
   var color = window.__vxColor;
   var root = document.documentElement;
   var bgWanted = null;
+  var bgCache = {}, bgOrder = [], BG_KEEP = 4;   // the last few pictures, kept decoded: Home and an instance's own wallpaper swap often
   var picture = null;   // the background picture's [brightest, darkest] tones: [] while it loads, null without one
   var lastUi = null;
   var scaleWanted = 1;
@@ -47,16 +48,22 @@
       if (lastUi) paint(lastUi);
       return;
     }
+    var hit = bgCache[name];      // a picture seen before is already decoded and measured: the swap is one step, inside a crossfade
+    if (hit) { show(name, hit); return; }
     picture = [];
     if (lastUi) paint(lastUi);
     var url = mediaUrl(name);
     var img = new Image();
     img.onload = function () {
-      if (bgWanted !== name) return;
-      picture = measure(img);
-      if (lastUi) paint(lastUi);
-      root.style.setProperty('--bg-image', 'url("' + url + '")');
-      root.dataset.bg = 'on';
+      // decode off the main thread first, so the first paint of a big picture does not stall the page
+      (img.decode ? img.decode() : Promise.resolve()).catch(function () {}).then(function () {
+        if (bgWanted !== name) return;
+        var entry = { img: img, url: url, picture: measure(img) };
+        bgOrder.push(name);
+        bgCache[name] = entry;
+        if (bgOrder.length > BG_KEEP) delete bgCache[bgOrder.shift()];
+        show(name, entry);
+      });
     };
     img.onerror = function () {
       if (bgWanted !== name) return;
@@ -65,6 +72,12 @@
       if (lastUi) paint(lastUi);
     };
     img.src = url;
+  }
+  function show(name, entry) {
+    picture = entry.picture;
+    if (lastUi) paint(lastUi);
+    root.style.setProperty('--bg-image', 'url("' + entry.url + '")');
+    root.dataset.bg = 'on';
   }
   // The theme's colours and the glass for this look (color_core.js), written as inline custom properties.
   function paint(whole) {
