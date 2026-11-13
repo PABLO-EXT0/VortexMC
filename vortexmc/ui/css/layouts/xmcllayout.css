@@ -1,0 +1,110 @@
+/* XMCL layout (js/layouts/xmcllayout/, XMCL_LAYOUT_PLAN.md). Every rule is scoped to the layout and reads tokens only.
+   The --xm-* set holds XMCL's own measures (plan section 2); colours come from the shared tokens, so every theme, Lite
+   and reduced motion apply here as anywhere. Its fonts (Roboto, Material Icons) are declared in css/fonts.css. */
+html[data-layout="xmcllayout"] {
+  --xm-sysbar-h: 30px; --xm-rail-w: 80px; --xm-rail-item: 48px; --xm-rail-icon: 24px; --xm-rail-face: 32px; --xm-rail-bar: 4px;
+  --xm-side-w: 280px; --xm-card-r: var(--radius-lg); --xm-row-r: var(--radius-md); --xm-title: 22px; --xm-overline: 11px;
+  --xm-rule: color-mix(in srgb, var(--text-1) 10%, transparent); --xm-hover: color-mix(in srgb, var(--text-1) 8%, transparent);
+  --xm-bar: var(--bg);
+  --nav-top-h: 0px;
+}
+/* 'native' is this layout's own font choice (entry.js); any other font the player picks stays theirs. */
+html[data-layout="xmcllayout"][data-font="native"] { --font-sans: "Roboto", "Segoe UI Variable", "Segoe UI", system-ui, -apple-system, "Helvetica Neue", Arial, sans-serif; --font-display: var(--font-sans); }
+
+/* VortexMC's sidebar and top bar are replaced by the rail and the system bar; their tools were moved into the bar. */
+html[data-layout="xmcllayout"] :is(.sidebar, .topbar) { display: none; }
+html[data-layout="xmcllayout"] .app { background: var(--xm-bar); }
+html[data-layout="xmcllayout"] .main { position: relative; background: var(--bg); isolation: isolate; }
+html[data-layout="xmcllayout"] .xm-spacer { flex: 1; min-width: 0; }
+html[data-layout="xmcllayout"] .xm-mi {
+  font-family: "Material Icons"; font-size: var(--xm-rail-icon); font-weight: 400; font-style: normal; line-height: 1; letter-spacing: normal;
+  text-transform: none; white-space: nowrap; direction: ltr; display: inline-block; width: 1em; height: 1em; overflow: hidden; flex: none;
+  -webkit-font-smoothing: antialiased; font-feature-settings: "liga"; user-select: none;
+}
+
+/* XMCL's Halo background: a blurred ring behind the page. Off where transparency is reduced (Lite included). */
+html[data-layout="xmcllayout"] .main::before {
+  content: ""; position: absolute; z-index: -1; inset: 30% 10% -20% 20%; border-radius: 50%; pointer-events: none; opacity: 0.22;
+  background: conic-gradient(from 200deg, var(--status-warning), var(--accent), var(--status-info), var(--status-danger), var(--status-warning));
+  -webkit-mask: radial-gradient(closest-side, transparent 52%, black 62%, black 78%, transparent 100%); mask: radial-gradient(closest-side, transparent 52%, black 62%, black 78%, transparent 100%);
+  filter: blur(40px);
+}
+html[data-layout="xmcllayout"]:is([data-transparency="reduced"], [data-lite="on"]) .main::before { content: none; }
+
+/* System bar */
+html[data-layout="xmcllayout"] .xm-sysbar {
+  flex: none; display: flex; align-items: center; gap: var(--space-3); height: var(--xm-sysbar-h); padding: 0 var(--space-3);
+  background: var(--xm-bar); color: var(--text-1); font-size: var(--fs-sm); font-weight: var(--fw-medium); position: relative; z-index: var(--z-topbar);
+}
+html[data-layout="xmcllayout"] .xm-sysbar > * { flex: none; }
+html[data-layout="xmcllayout"] .xm-sysbar .xm-spacer { flex: 1; }
+html[data-layout="xmcllayout"] .xm-sysbar :is(.btn, .xm-sys-btn) {
+  display: inline-flex; align-items: center; gap: var(--space-2); height: calc(var(--xm-sysbar-h) - 4px); min-height: 0; padding: 0 var(--space-2);
+  border: 0; border-radius: var(--radius-sm); background: none; color: inherit; font: inherit; cursor: pointer; box-shadow: none;
+}
+html[data-layout="xmcllayout"] .xm-sysbar :is(.btn, .xm-sys-btn):hover { background: var(--xm-hover); }
+html[data-layout="xmcllayout"] .xm-sysbar .xm-sys-btn:focus-visible { outline: var(--focus-width) solid var(--focus); outline-offset: -2px; }
+html[data-layout="xmcllayout"] .xm-sysbar #palette-button :is(.btn, button) { border: 0; background: none; box-shadow: none; }
+html[data-layout="xmcllayout"] .xm-sysbar .xm-mi { font-size: 20px; color: var(--text-2); }
+html[data-layout="xmcllayout"] .xm-sysbar .avatar { transform: scale(0.75); }
+
+/* Rail */
+html[data-layout="xmcllayout"] .xm-rail {
+  flex: none; display: flex; flex-direction: column; align-items: center; gap: var(--space-2); width: var(--xm-rail-w);
+  padding: calc(var(--xm-sysbar-h) + var(--space-1)) 0 var(--space-3); background: var(--xm-bar); border-right: 1px solid var(--xm-rule); overflow: hidden auto; scrollbar-width: none;
+}
+html[data-layout="xmcllayout"] .xm-rail-instances { display: flex; flex-direction: column; align-items: center; gap: var(--space-2); }
+html[data-layout="xmcllayout"] .xm-rail-instances:empty { display: none; }
+html[data-layout="xmcllayout"] .xm-rail-rule { flex: none; width: var(--xm-rail-item); height: 2px; margin: var(--space-2) 0; background: var(--xm-rule); }
+html[data-layout="xmcllayout"] .xm-rail-item {
+  position: relative; flex: none; display: grid; place-items: center; width: var(--xm-rail-item); height: var(--xm-rail-item); padding: 0; border: 0;
+  border-radius: var(--xm-card-r); background: none; color: var(--text-1); cursor: pointer; text-decoration: none;
+  transition: transform var(--dur-1) var(--ease-standard);
+}
+html[data-layout="xmcllayout"] .xm-rail-item:hover { background: var(--xm-hover); }
+html[data-layout="xmcllayout"] .xm-rail-item:active { transform: scale(0.96); }
+html[data-layout="xmcllayout"] .xm-rail-item:focus-visible { outline: var(--focus-width) solid var(--focus); outline-offset: 2px; }
+html[data-layout="xmcllayout"] .xm-rail-item[aria-current="page"] { background: var(--accent); color: var(--on-accent); }
+/* XMCL's indicator: a short bar at the rail's edge beside the selected item. */
+html[data-layout="xmcllayout"] .xm-rail-item[aria-current="page"]::before {
+  content: ""; position: absolute; left: calc((var(--xm-rail-w) - var(--xm-rail-item)) / -2 + 5px); top: 15%; bottom: 15%; width: var(--xm-rail-bar);
+  border-radius: var(--radius-pill); background: var(--text-1);
+}
+html[data-layout="xmcllayout"] .xm-rail-face { display: grid; place-items: center; width: var(--xm-rail-face); height: var(--xm-rail-face); border-radius: 50%; overflow: hidden; }
+html[data-layout="xmcllayout"] .xm-rail-face > * { width: 100%; height: 100%; }
+html[data-layout="xmcllayout"] .xm-rail-instances .xm-rail-face { width: 40px; height: 40px; }
+html[data-layout="xmcllayout"] .xm-rail-initials { background: var(--surface-3); color: var(--text-1); font-size: var(--fs-sm); font-weight: var(--fw-bold); letter-spacing: 0.02em; }
+html[data-layout="xmcllayout"] .xm-rail-initials { width: 40px; height: 40px; }
+html[data-layout="xmcllayout"] .xm-rail-instances .xm-rail-item[aria-current="page"] { background: none; box-shadow: 0 0 0 2px var(--accent); }
+
+/* Home (entry.js `home`, home.js) */
+html[data-layout="xmcllayout"] .view:has(.xm-home) { padding: 0; }
+html[data-layout="xmcllayout"] .page:has(> .xm-home) { max-width: none; min-height: 100%; gap: 0; }
+html[data-layout="xmcllayout"] .xm-home { flex: 1; display: grid; grid-template-columns: var(--xm-side-w) minmax(0, 1fr); align-items: stretch; }
+html[data-layout="xmcllayout"] .xm-home-side { display: flex; flex-direction: column; gap: var(--space-3); padding: var(--space-3); border-right: 1px solid var(--xm-rule); min-width: 0; }
+html[data-layout="xmcllayout"] .xm-home-side .home-account { border-radius: var(--xm-row-r); }
+html[data-layout="xmcllayout"] .xm-home-side .scene {
+  min-height: 0; height: 326px; border-radius: var(--xm-card-r); border: 1px solid var(--xm-rule); background: var(--surface-1); box-shadow: none;
+}
+html[data-layout="xmcllayout"] .xm-home-side .scene-body { padding: var(--space-3); min-height: 0; height: 100%; }
+html[data-layout="xmcllayout"] .xm-home-side .scene-stage { min-height: 0; width: 100%; }
+html[data-layout="xmcllayout"] .xm-home-main { display: flex; flex-direction: column; gap: var(--space-5); padding: var(--space-5) var(--space-6) var(--space-6); min-width: 0; }
+html[data-layout="xmcllayout"] .xm-section { display: flex; flex-direction: column; gap: var(--space-4); min-width: 0; }
+html[data-layout="xmcllayout"] .xm-section-title { display: flex; align-items: center; gap: var(--space-3); margin: 0; font-size: var(--fs-xl); font-weight: var(--fw-bold); color: var(--text-1); }
+html[data-layout="xmcllayout"] .xm-section-title .xm-mi { color: var(--accent); }
+/* News: the icon on the left, the word on the right, as XMCL draws its News header. */
+html[data-layout="xmcllayout"] .xm-news .xm-section-title { justify-content: space-between; }
+html[data-layout="xmcllayout"] .xm-news .card { border-radius: var(--xm-card-r); border: 0; background: var(--surface-1); max-height: 280px; overflow-y: auto; }
+html[data-layout="xmcllayout"] .xm-current { align-items: center; text-align: center; }
+html[data-layout="xmcllayout"] .xm-current .xm-section-title { align-self: flex-start; }
+html[data-layout="xmcllayout"] .xm-current .scene-head { position: static; pointer-events: auto; --scene-ink: var(--text-1); --scene-ink-dim: var(--text-2); display: flex; flex-direction: column; align-items: center; gap: var(--space-1); color: var(--text-1); }
+html[data-layout="xmcllayout"] .xm-current .scene-launch { margin: 0; }
+html[data-layout="xmcllayout"] .xm-current .scene-head .xm-mi { font-size: 48px; }
+html[data-layout="xmcllayout"] .xm-current .scene-head > * { max-width: 100%; }
+html[data-layout="xmcllayout"] .xm-more { display: flex; flex-direction: column; gap: var(--space-4); min-width: 0; }
+html[data-layout="xmcllayout"] .xm-more > .card { border-radius: var(--xm-card-r); }
+html[data-layout="xmcllayout"] .xm-more > [hidden] { display: none; }
+@media (max-width: 860px) {
+  html[data-layout="xmcllayout"] .xm-home { grid-template-columns: minmax(0, 1fr); }
+  html[data-layout="xmcllayout"] .xm-home-side { border-right: 0; border-bottom: 1px solid var(--xm-rule); }
+}

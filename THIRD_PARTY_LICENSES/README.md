@@ -8,6 +8,8 @@ VortexMC's own license is in `../LICENSE`. A build also contains:
 | Onest (font) | `vortexmc/ui/assets/fonts/` | SIL OFL 1.1 | `onest-OFL.txt` |
 | Bricolage Grotesque (font) | `vortexmc/ui/assets/fonts/` | SIL OFL 1.1 | `bricolage-grotesque-OFL.txt` |
 | Atkinson Hyperlegible Next (font) | `vortexmc/ui/assets/fonts/` | SIL OFL 1.1 | `atkinson-hyperlegible-next-OFL.txt` |
+| Roboto (font, XMCL layout) | `vortexmc/ui/assets/fonts/roboto-*.woff2` | Apache 2.0 | `apache-2.0.txt` |
+| Material Icons (icon font, XMCL layout) | `vortexmc/ui/assets/fonts/material-icons.woff2` | Apache 2.0 | `apache-2.0.txt` |
 | Lucide (icons) | `vortexmc/ui/assets/icons.svg` | ISC | `lucide.txt` |
 | Horizon (pins and formats) | `vortexmc/services/horizon_toolchain.py`, `horizon_bundle.py` | MIT | `horizon-MIT.txt` |
 | authlib-injector 1.2.8 (Ely.by in-game sign-in) | `vortexmc/services/authlib_injector.py`; downloaded on first use, not bundled | AGPL-3.0 | upstream: github.com/yushijinhun/authlib-injector |

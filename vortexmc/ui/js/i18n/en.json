@@ -3141,5 +3141,18 @@
  "prismlayout.world_count.other": "{count} worlds",
  "prismlayout.vortex_named": "{name} (VortexMC)",
  "prismlayout.update_to": "(update: {version})",
- "prismlayout.from_to": "{from} to {to}"
+ "prismlayout.from_to": "{from} to {to}",
+ "layouts.xmcllayout_hint": "X Minecraft Launcher's look: an icon rail, a system bar and card pages. VortexMC's own features sit in tabs.",
+ "xmcllayout.news": "News",
+ "xmcllayout.current_instance": "Current Instance",
+ "xmcllayout.more": "More",
+ "xmcllayout.more_from_vortex": "More from VortexMC",
+ "xmcllayout.help": "Help",
+ "xmcllayout.system_bar": "System bar",
+ "xmcllayout.all_instances": "All instances",
+ "xmcllayout.view_logs": "View logs",
+ "xmcllayout.whats_new": "What's new",
+ "xmcllayout.about_layout": "About XMCL layout",
+ "xmcllayout.credit_1": "XMCL layout arranges VortexMC like X Minecraft Launcher (xmcl.app), an MIT-licensed launcher by its contributors. VortexMC is not affiliated with it.",
+ "xmcllayout.credit_2": "It contains no XMCL code. It uses the Roboto and Material Icons fonts (Apache License 2.0), as XMCL does."
 }

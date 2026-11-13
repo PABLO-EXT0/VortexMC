@@ -1,6 +1,6 @@
 # Layout guide
 
-VortexMC ships two layouts: `vortex` (its own) and `prismlayout` ("Prism Layout", `js/layouts/prismlayout/`, spec in `docs/layouts/prism/`). The registry lets another be added as one self-contained module.
+VortexMC ships three layouts: `vortex` (its own), `prismlayout` ("Prism Layout", `js/layouts/prismlayout/`, spec in `docs/layouts/prism/`) and `xmcllayout` ("XMCL layout", `js/layouts/xmcllayout/`, plan in `XMCL_LAYOUT_PLAN.md`, credits in `docs/layouts/xmcl/`). The registry lets another be added as one self-contained module.
 
 ## How it works
 - `vortexmc/ui/js/layouts/registry.js` is the only list of layouts. An entry holds: `id`, `name`, `hint` (i18n key), `css` (class on the Home grid, `$css` in region classes), `nav` (`sidebar|top`), `density`, `look` (theme, accent, surfaces, radius applied when picked), `home` (pieces and named regions; `PIECES` lists the pieces), and optionally `shell`. `validate()` reports mistakes; `tests/test_layouts.py` runs it.

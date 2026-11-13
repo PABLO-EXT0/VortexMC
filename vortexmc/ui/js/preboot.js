@@ -85,7 +85,7 @@
     if (ui.density) root.dataset.density = ui.density;
     if (ui.font) root.dataset.font = ui.font;
     root.dataset.motion = ui.reduced_motion ? 'reduced' : 'full';
-    if (ui.layout) root.dataset.layout = /^(vortex|prismlayout)$/.test(ui.layout) ? ui.layout : 'vortex';
+    if (ui.layout) root.dataset.layout = /^(vortex|prismlayout|xmcllayout)$/.test(ui.layout) ? ui.layout : 'vortex';
     if (ui.lite != null) root.dataset.lite = (ui.lite === true || ui.lite === '1' || ui.lite === 1) ? 'on' : 'off';
     // Lite drops the blur: the same solid surfaces as reduced transparency.
     root.dataset.transparency = ui.reduced_transparency || osWants('(prefers-reduced-transparency: reduce)')
