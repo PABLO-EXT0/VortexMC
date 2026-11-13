@@ -15,6 +15,10 @@ html[data-layout="xmcllayout"][data-font="native"] { --font-sans: "Roboto", "Seg
 html[data-layout="xmcllayout"] :is(.sidebar, .topbar) { display: none; }
 html[data-layout="xmcllayout"] .app { background: var(--xm-bar); }
 html[data-layout="xmcllayout"] .main { position: relative; background: var(--bg); isolation: isolate; }
+/* The player's wallpaper (Settings > Appearance > Background) is the static backdrop behind the app (backdrop.css): the window must not paint over it.
+   The rail and the system bar keep a see-through version of their colour, so the picture shows under them too. */
+html[data-layout="xmcllayout"][data-bg="on"] { --xm-bar: color-mix(in srgb, var(--bg) 62%, transparent); }
+html[data-layout="xmcllayout"][data-bg="on"] :is(.app, .main) { background: none; }
 html[data-layout="xmcllayout"] .xm-spacer { flex: 1; min-width: 0; }
 html[data-layout="xmcllayout"] .xm-mi {
   font-family: "Material Icons"; font-size: var(--xm-rail-icon); font-weight: 400; font-style: normal; line-height: 1; letter-spacing: normal;

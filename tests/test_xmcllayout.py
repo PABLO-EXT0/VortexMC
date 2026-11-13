@@ -207,3 +207,15 @@ def test_other_themes_lite_and_reduced_motion_keep_the_shell_and_home_whole(brow
             assert (halo == "none") == (query == "lite=1"), (query, width)      # the Halo is off in Lite
             page.context.close()
             assert problems == [], (query, width)
+
+
+def test_the_players_wallpaper_shows_behind_the_app(browser, base):
+    """The window and the main area must not paint over the static backdrop (backdrop.css) when a background picture is on."""
+    page, problems = open_page(browser, base)
+    page.evaluate("""async () => { const { commit } = await import('./js/theme.js');
+      commit({ bg_image: 'data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVR42mP8z8BQDwAEhQGAhKmMIQAAAABJRU5ErkJggg==', bg_blur: 9 }); }""")
+    page.wait_for_function("document.documentElement.dataset.bg === 'on'", timeout=5000)
+    clear = page.evaluate("['.app', '.main'].map((s) => getComputedStyle(document.querySelector(s)).backgroundColor)")
+    assert clear == ["rgba(0, 0, 0, 0)", "rgba(0, 0, 0, 0)"], clear
+    page.context.close()
+    assert problems == []
