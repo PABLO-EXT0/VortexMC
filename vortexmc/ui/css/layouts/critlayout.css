@@ -163,3 +163,7 @@ html[data-layout="critlayout"] .cr-more > .tabs { flex-wrap: wrap; overflow: vis
 
 /* The moving lights (button sheen, card glare, the glass sheen that follows the pointer) are VortexMC's, not Crit's. */
 html[data-layout="critlayout"] :is(.btn-sheen, .tilt-glare, .glass-sheen) { display: none; }
+
+/* The Changelog card fills its height; the tip about Settings (and its rule) sits at the bottom edge. */
+html[data-layout="critlayout"] .cr-more > .home-log { flex: 1; min-height: 0; }
+html[data-layout="critlayout"] .cr-more > .home-log > .home-tip { margin-top: auto; }
