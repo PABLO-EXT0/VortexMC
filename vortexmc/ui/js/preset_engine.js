@@ -85,13 +85,20 @@ let showing = '';                   // instance whose preset is on screen
 
 const routeInstance = () => { const m = location.hash.match(INSTANCE_PAGE); return m ? decodeURIComponent(m[1]) : ''; };
 
-export function syncBinding() {
+// Opening or leaving an instance page repaints the whole backdrop (its own wallpaper, blurred) inside a page-wide crossfade. Done at the
+// same moment as the page's own entrance that is one stutter, so a route change waits for the page to land first.
+const SETTLE_MS = 280;
+let swapTimer = 0;
+
+export function syncBinding({ settle = false } = {}) {
   const id = routeInstance();
   const bound = id && !dismissed.has(id) ? findPreset(currentUi().instance_presets[bindingKey(id)]) : null;
   const key = bound ? `${id}:${bound.id}` : '';
   if (key === showing) return;
   showing = key;
-  crossfade(() => setLayer('instance', bound ? presetValues(bound) : null));
+  clearTimeout(swapTimer);
+  const swap = () => crossfade(() => setLayer('instance', bound ? presetValues(bound) : null));
+  if (settle) swapTimer = setTimeout(() => requestAnimationFrame(swap), SETTLE_MS); else swap();
   store.set({ boundPreset: bound ? { instance: id, name: bound.name } : null });
 }
 
@@ -133,7 +140,7 @@ export function setPageAccent(id, accent) {
 }
 
 export function initBindings() {
-  window.addEventListener('hashchange', () => { syncBinding(); syncPageAccent(); });
+  window.addEventListener('hashchange', () => { syncBinding({ settle: true }); syncPageAccent(); });
   syncBinding();
   syncPageAccent();
 }
