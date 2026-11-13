@@ -21,7 +21,8 @@ log = logging.getLogger(__name__)
 CLIENT_ID = re.compile(r"^\d{17,20}\Z")
 LOADERS = {"fabric": "Fabric", "quilt": "Quilt", "forge": "Forge", "neoforge": "NeoForge"}
 ASSET = "vortexmc"          # the art asset key to upload in the Discord developer portal (README says how)
-RETRY = (5, 15, 30, 60)     # seconds between attempts while Discord is not running
+RETRY = (3, 5, 10)          # seconds between attempts while Discord is not running (a local socket: cheap to try)
+CHECK = 15                  # seconds between liveness checks while connected, so a closed or restarted Discord is noticed
 _UNSET = object()
 
 
@@ -156,9 +157,8 @@ class Presence:
                 self._ipc = self._factory(cid)
                 self._ipc.connect()
                 self._shown = _UNSET
-            if want != self._shown:
-                self._ipc.set_activity(want)
-                self._shown = want
+            self._ipc.set_activity(want)   # also re-sent every CHECK seconds: it fails fast when Discord went away
+            self._shown = want
         except DiscordUnavailable as e:
             self._drop()
             self._failures += 1
@@ -167,4 +167,4 @@ class Presence:
             return RETRY[min(self._failures - 1, len(RETRY) - 1)]
         self._failures = 0
         self._set_state("connected")
-        return None
+        return CHECK

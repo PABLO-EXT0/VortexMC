@@ -10,7 +10,7 @@ import pytest
 from vortexmc.core.events import EventBus
 from vortexmc.services.discord_ipc import (MAX_FRAME, OP_CLOSE, OP_FRAME, OP_HANDSHAKE, OP_PING, DiscordIPC,
                                            DiscordUnavailable, candidate_paths, encode)
-from vortexmc.services.presence import Presence, build_activity, clean
+from vortexmc.services.presence import CHECK, Presence, build_activity, clean
 
 pytestmark = pytest.mark.skipif(sys.platform == "win32", reason="the fake Discord uses a Unix socket")
 CID = "123456789012345678"
@@ -141,6 +141,8 @@ class FakeIPC:
         self.connected = True
 
     def set_activity(self, a):
+        if FakeIPC.fail:
+            raise DiscordUnavailable("connection lost")
         FakeIPC.log.append(a)
         return True
 
@@ -168,7 +170,7 @@ def test_presence_off_by_default_and_without_client_id():
 def test_presence_follows_the_game_and_clears_when_it_ends():
     p, bus = presence({"discord_rpc": True, "discord_detail": "full"})
     p._on_game("game", {"instance_id": "a", "state": "preparing"})
-    assert p._step() is None and FakeIPC.log[-1]["details"] == "In the launcher"   # just the launcher while preparing
+    assert p._step() == CHECK and FakeIPC.log[-1]["details"] == "In the launcher"   # just the launcher while preparing
     p._on_game("game", {"instance_id": "a", "state": "running"})
     p._step()
     assert FakeIPC.log[-1]["details"] == "Playing Home" and p.status()["state"] == "connected"
@@ -181,6 +183,18 @@ def test_presence_retries_with_backoff_while_discord_is_closed():
     p, bus = presence({"discord_rpc": True, "discord_detail": "minimal"})
     FakeIPC.fail = True
     p._on_game("game", {"instance_id": "a", "state": "running"})
-    assert p._step() == 5 and p._step() == 15 and p.status()["state"] == "unavailable"
+    assert p._step() == 3 and p._step() == 5 and p.status()["state"] == "unavailable"
     FakeIPC.fail = False
-    assert p._step() is None and p.status()["state"] == "connected"
+    assert p._step() == CHECK and p.status()["state"] == "connected"
+
+
+def test_presence_picks_up_discord_opened_after_the_launcher_and_after_a_restart():
+    p, bus = presence({"discord_rpc": True, "discord_detail": "minimal"})
+    FakeIPC.fail = True
+    assert p._step() == 3 and p.status()["state"] == "unavailable"   # Discord not running yet
+    FakeIPC.fail = False
+    assert p._step() == CHECK and p.status()["state"] == "connected"  # opened later: picked up on the next try
+    FakeIPC.fail = True
+    assert p._step() == 3 and p.status()["state"] == "unavailable"   # Discord closed: noticed at the next check
+    FakeIPC.fail = False
+    assert p._step() == CHECK and p.status()["state"] == "connected" # and again once it is back
