@@ -6,6 +6,7 @@
                                                          in-app reduced and Lite; animated properties; navigation spam
     python tools/ui_qa.py monkey [tree] [--seed N]       clicks 14 random controls per page, records errors and dialogs
                                                          Esc cannot close
+    python tools/ui_qa.py shots  [tree] --route /settings?section=layout --out dir   PNGs: 900/1100/1400 x dark, light, Lite x VortexMC, XMCL layouts
     python tools/ui_qa.py axe    [tree] --axe path/to/axe.min.js   axe-core (wcag2a/aa, 21, 22aa, best-practice) on
                                                          10 pages in 4 themes; axe is not vendored: npm i axe-core in a
                                                          scratch folder
@@ -90,7 +91,7 @@ def open_page(browser, base, query="", width=1100, height=800, **ctx):
     page.on("response", lambda r: errors.append(f"http {r.status}: {r.url[-60:]}") if r.status >= 400 else None)
     page.on("dialog", lambda d: d.dismiss())
     page.goto(f"{base}/index.html?mock=1&seed=1{query}#/")
-    page.wait_for_selector("#nav a, #nav button", timeout=20000)
+    page.wait_for_selector("#nav a, #nav button, .xm-rail-item", state="attached", timeout=20000)
     return context, page, errors
 
 
@@ -206,22 +207,38 @@ def axe(tree: Path, axe_js: str) -> dict:
     return {"problems": [f"{k}: {n} nodes" for k, n in by_rule.items()], "examples": examples}
 
 
+def shots(tree: Path, route: str, out: Path) -> dict:
+    """One page at 900/1100/1400 in dark, light and Lite, under the VortexMC and XMCL layouts, as PNGs in `out`."""
+    out.mkdir(parents=True, exist_ok=True)
+    runs = [("dark", ""), ("light", ""), ("dark", "&lite=1")]
+    with session(tree) as (browser, base):
+        for layout in ("vortex", "xmcllayout"):
+            for theme, extra in runs:
+                for width in (900, 1100, 1400):
+                    context, page, _ = open_page(browser, base, f"&theme={theme}&layout={layout}{extra}", width, 900, reduced_motion="reduce")
+                    go(page, route, 700)
+                    page.screenshot(path=str(out / f"{layout}-{theme}{'-lite' if extra else ''}-{width}.png"))
+                    context.close()
+    return {"problems": [], "files": len(list(out.glob("*.png")))}
+
+
 def main() -> int:
     ap = argparse.ArgumentParser(description=__doc__.split("\n\n")[0])
-    ap.add_argument("command", choices=("crawl", "motion", "monkey", "axe"))
+    ap.add_argument("command", choices=("crawl", "motion", "monkey", "axe", "shots"))
     ap.add_argument("tree", nargs="?", default=str(ROOT))
     ap.add_argument("--out")
     ap.add_argument("--seed", type=int, default=1)
     ap.add_argument("--axe")
+    ap.add_argument("--route", default="/settings?section=layout")
     a = ap.parse_args()
     tree = Path(a.tree).resolve()
     if a.command == "axe" and not a.axe:
         ap.error("axe needs --axe path/to/axe.min.js")
     result = {"crawl": lambda: crawl(tree), "motion": lambda: motion(tree), "monkey": lambda: monkey(tree, a.seed),
-              "axe": lambda: axe(tree, a.axe)}[a.command]()
+              "axe": lambda: axe(tree, a.axe), "shots": lambda: shots(tree, a.route, Path(a.out or "ui_qa_out/shots"))}[a.command]()
     text = json.dumps(result, indent=1)
     print(text)
-    if a.out:
+    if a.out and a.command != "shots":
         Path(a.out).write_text(text, encoding="utf-8")
     return 1 if result["problems"] else 0
 
