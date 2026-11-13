@@ -95,6 +95,20 @@ impl Task {
         }
     }
 
+    /// Ask this task to stop (what `TaskManager::cancel` does), for code that holds the task itself.
+    pub fn request_cancel(&self, mode: &str) {
+        self.st.lock().unwrap().cancel_mode = mode.to_string();
+        self.cancel.store(true, Ordering::SeqCst);
+    }
+
+    pub fn progress(&self) -> Option<f64> {
+        self.st.lock().unwrap().progress
+    }
+
+    pub fn message(&self) -> String {
+        self.st.lock().unwrap().message.clone()
+    }
+
     pub fn cancelled(&self) -> bool {
         self.cancel.load(Ordering::SeqCst)
     }

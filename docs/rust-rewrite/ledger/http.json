@@ -56,10 +56,10 @@
   "kind": "http",
   "source": "vortexmc/core/uiserver.py:24",
   "phase": "3",
-  "status": "todo",
+  "status": "done",
   "rust_path": "crates/vx-shell/src/uiserver.rs",
-  "test": "crates/vx-shell/tests/shell.rs::ui_server_serves_modules_and_blocks_traversal_and_foreign_hosts",
-  "notes": "route ported (cross-site 403, 404 without a cache); the icon cache itself is phase 3",
+  "test": "crates/vx-shell/tests/shell.rs::the_ui_server_serves_icons_and_refuses_cross_site_asks",
+  "notes": "",
   "shape": {
    "behaviour": "/icon?u=<url> from icon cache, 403 on Sec-Fetch-Site: cross-site"
   },

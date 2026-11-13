@@ -176,6 +176,27 @@ def op_taskbar_compute(running, failed):
     return list(Taskbar.compute(running, failed))
 
 
+def op_hosts():
+    from vortexmc.services import download_hosts as dh
+    return {k: list(getattr(dh, k)) for k in ("ALLOWED_HOSTS", "AUTH_HOSTS", "ELY_AUTH_HOSTS", "SIGN_IN_PAGE_HOSTS", "MAX_REDIRECTS")
+            if k != "MAX_REDIRECTS"} | {"MAX_REDIRECTS": dh.MAX_REDIRECTS}
+
+
+def op_url_checks(urls):
+    from vortexmc.services import download_hosts as dh
+    from vortexmc.core.errors import VortexError
+    out = []
+    for u in urls:
+        row = {"allowed": dh.url_allowed(u), "sign_in_page": dh.sign_in_page(u)}
+        for name in ("trusted_url", "auth_url", "ely_auth_url"):
+            try:
+                row[name] = {"ok": getattr(dh, name)(u)}
+            except VortexError as e:
+                row[name] = {"err": e.message}
+        out.append(row)
+    return out
+
+
 def op_defaults():
     return cfg.DEFAULTS
 

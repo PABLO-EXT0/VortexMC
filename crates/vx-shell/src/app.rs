@@ -10,6 +10,8 @@ pub type Hook = Box<dyn Fn() + Send + Sync>;
 
 pub struct App {
     pub ctx: Arc<AppContext>,
+    pub audit: Arc<vx_core::audit::AuditLog>,
+    pub net: Arc<vx_net::Net>,
     pub registry: Registry,
     pub window: Arc<WindowController>,
     pub taskbar: Arc<Taskbar>,
@@ -52,18 +54,50 @@ impl App {
         let taskbar = Taskbar::new(&ctx.bus, backend);
         let w = window.clone();
         taskbar.set_title_hook(Arc::new(move |t| w.set_title(t)));
+        let audit = Arc::new(vx_core::audit::AuditLog::new(ctx.paths.audit_file()));
+        let net = vx_net::Net::new(&ctx, audit.clone());
+        let icons = net.icons.clone();
+        let sources = crate::uiserver::Sources {
+            media_dir: Some(ctx.paths.backgrounds_dir()),
+            icons: Some(Arc::new(move |u: &str| icons.get(u))),
+            ..Default::default()
+        };
         let mut app = App {
             ctx,
+            audit,
+            net,
             registry: Registry::new(),
             window,
             taskbar,
             config_hooks: Arc::default(),
-            sources: Default::default(),
+            sources,
             window_taskbar,
         };
         let mut reg = Registry::new();
         crate::handlers::register(&mut reg, &app);
+        vx_net::bridge::register(&mut reg, &app.net, &app.ctx);
         app.registry = reg;
         app
+    }
+
+    /// After the window is up, never blocking it (Python's `_housekeeping`): interrupted downloads, staging sweep.
+    pub fn housekeeping(&self) {
+        let downloads = self.net.downloads.clone();
+        std::thread::Builder::new()
+            .name("housekeeping".into())
+            .spawn(move || {
+                downloads.startup(vx_net::center::AUTO_DELAY);
+            })
+            .ok();
+    }
+
+    /// The launcher is closing (Python's `AppServices.stop`, the parts that exist so far).
+    pub fn stop(&self) {
+        self.net.downloads.stop();
+        let left = self.ctx.tasks.shutdown(std::time::Duration::from_secs(4));
+        if left > 0 {
+            tracing::warn!("{left} background task(s) were still running at exit");
+        }
+        self.taskbar.stop();
     }
 }

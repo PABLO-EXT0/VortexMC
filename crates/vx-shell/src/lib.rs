@@ -16,6 +16,7 @@ pub fn registered_methods() -> &'static [&'static str] {
     static ALL: std::sync::OnceLock<Vec<&'static str>> = std::sync::OnceLock::new();
     ALL.get_or_init(|| {
         let mut v: Vec<&'static str> = handlers::METHODS.to_vec();
+        v.extend(vx_net::bridge::METHODS);
         v.sort();
         v
     })

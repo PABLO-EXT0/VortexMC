@@ -1534,10 +1534,10 @@
   "kind": "file_format",
   "source": "vortexmc/core/paths.py:121",
   "phase": "3",
-  "status": "todo",
-  "rust_path": null,
-  "test": null,
-  "notes": "schema belongs to phase 3 (download queue)",
+  "status": "done",
+  "rust_path": "crates/vx-net/src/queue.rs",
+  "test": "crates/vx-net/tests/queue.rs::nothing_secret_is_stored_and_python_reads_the_same_file",
+  "notes": "same schema and columns as Python",
   "phase_locked": true
  },
  {
@@ -1545,10 +1545,10 @@
   "kind": "file_format",
   "source": "vortexmc/core/paths.py:62",
   "phase": "3",
-  "status": "todo",
-  "rust_path": null,
-  "test": null,
-  "notes": "schema belongs to phase 3 (api cache)",
+  "status": "done",
+  "rust_path": "crates/vx-net/src/apicache.rs",
+  "test": "crates/vx-net/tests/caches.rs::old_api_cache_databases_get_the_etag_column",
+  "notes": "api_cache table; Python and Rust build the same cache keys (webapi key test)",
   "phase_locked": true
  },
  {
@@ -1751,11 +1751,12 @@
   "id": "file_format/verify:verify.json",
   "kind": "file_format",
   "source": "vortexmc/services/verify.py:24",
-  "phase": "3",
+  "phase": "7",
   "status": "todo",
   "rust_path": null,
   "test": null,
-  "notes": ""
+  "notes": "services/verify.py is phase 7 (needs repair + provenance)",
+  "phase_locked": true
  },
  {
   "id": "file_format/world_copy:session.lock",

@@ -871,3 +871,63 @@ fn ui_server_serves_modules_and_blocks_traversal_and_foreign_hosts() {
     assert_eq!(get("/shots/wrong/i1/0123456789abcdef.png", h).0, 404);
     assert_eq!(get("/icon?u=https://cdn.modrinth.com/x.png", h).0, 404);
 }
+
+#[test]
+fn the_ui_server_serves_icons_and_refuses_cross_site_asks() {
+    use std::io::{Read, Write};
+    let png = vec![0x89u8, b'P', b'N', b'G'];
+    let t = tempfile::tempdir().unwrap();
+    let p2 = png.clone();
+    let cache = Arc::new(vx_net::icon_cache::IconCache::with_fetcher(
+        t.path(),
+        Arc::new(move |_| Ok((200, "image/png".into(), p2.clone()))),
+    ));
+    let c = cache.clone();
+    let rt = tokio::runtime::Runtime::new().unwrap();
+    let src = vx_shell::uiserver::Sources {
+        icons: Some(Arc::new(move |u: &str| c.get(u))),
+        ..Default::default()
+    };
+    let server = vx_shell::uiserver::UiServer::start(
+        rt.handle(),
+        vx_core::testing::repo_root().join("vortexmc/ui"),
+        src,
+    )
+    .unwrap();
+    let port: u16 = server.base.rsplit(':').next().unwrap().parse().unwrap();
+    let get = |path: &str, extra: &str| -> (u16, String, Vec<u8>) {
+        let mut s = std::net::TcpStream::connect(("127.0.0.1", port)).unwrap();
+        write!(
+            s,
+            "GET {path} HTTP/1.1\r\nHost: 127.0.0.1\r\n{extra}Connection: close\r\n\r\n"
+        )
+        .unwrap();
+        let mut out = Vec::new();
+        s.read_to_end(&mut out).unwrap();
+        let text = String::from_utf8_lossy(&out).to_string();
+        let split = out.windows(4).position(|w| w == b"\r\n\r\n").unwrap();
+        (
+            text[9..12].parse().unwrap(),
+            text[..split].to_lowercase(),
+            out[split + 4..].to_vec(),
+        )
+    };
+    let (code, head, body) = get(
+        "/icon?u=https://cdn.modrinth.com/data/P7dR8mSH/icon.png",
+        "",
+    );
+    assert_eq!((code, body), (200, png));
+    assert!(
+        head.contains("content-type: image/png") && head.contains("cache-control: max-age=86400")
+    );
+    assert_eq!(get("/icon?u=https://evil.example/a.png", "").0, 404);
+    assert_eq!(get("/icon", "").0, 404);
+    assert_eq!(
+        get(
+            "/icon?u=https://cdn.modrinth.com/data/P7dR8mSH/icon.png",
+            "Sec-Fetch-Site: cross-site\r\n"
+        )
+        .0,
+        403
+    );
+}

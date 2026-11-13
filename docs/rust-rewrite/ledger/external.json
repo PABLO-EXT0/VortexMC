@@ -4,9 +4,9 @@
   "kind": "external",
   "source": "vortexmc/services/download_hosts.py",
   "phase": "3",
-  "status": "todo",
-  "rust_path": null,
-  "test": null,
+  "status": "done",
+  "rust_path": "crates/vx-net/src/hosts.rs",
+  "test": "crates/vx-net/tests/downloader.rs::host_lists_and_url_checks_match_python",
   "notes": ""
  },
  {
@@ -14,9 +14,9 @@
   "kind": "external",
   "source": "vortexmc/services/download_hosts.py",
   "phase": "3",
-  "status": "todo",
-  "rust_path": null,
-  "test": null,
+  "status": "done",
+  "rust_path": "crates/vx-net/src/hosts.rs",
+  "test": "crates/vx-net/tests/downloader.rs::host_lists_and_url_checks_match_python",
   "notes": ""
  },
  {
@@ -24,9 +24,9 @@
   "kind": "external",
   "source": "vortexmc/services/download_hosts.py",
   "phase": "3",
-  "status": "todo",
-  "rust_path": null,
-  "test": null,
+  "status": "done",
+  "rust_path": "crates/vx-net/src/hosts.rs",
+  "test": "crates/vx-net/tests/downloader.rs::host_lists_and_url_checks_match_python",
   "notes": ""
  },
  {
@@ -34,9 +34,9 @@
   "kind": "external",
   "source": "vortexmc/services/download_hosts.py",
   "phase": "3",
-  "status": "todo",
-  "rust_path": null,
-  "test": null,
+  "status": "done",
+  "rust_path": "crates/vx-net/src/hosts.rs",
+  "test": "crates/vx-net/tests/downloader.rs::host_lists_and_url_checks_match_python",
   "notes": ""
  },
  {
@@ -44,9 +44,9 @@
   "kind": "external",
   "source": "vortexmc/services/download_hosts.py",
   "phase": "3",
-  "status": "todo",
-  "rust_path": null,
-  "test": null,
+  "status": "done",
+  "rust_path": "crates/vx-net/src/hosts.rs",
+  "test": "crates/vx-net/tests/downloader.rs::host_lists_and_url_checks_match_python",
   "notes": ""
  },
  {
@@ -54,9 +54,9 @@
   "kind": "external",
   "source": "vortexmc/services/download_hosts.py",
   "phase": "3",
-  "status": "todo",
-  "rust_path": null,
-  "test": null,
+  "status": "done",
+  "rust_path": "crates/vx-net/src/hosts.rs",
+  "test": "crates/vx-net/tests/downloader.rs::host_lists_and_url_checks_match_python",
   "notes": ""
  },
  {
@@ -64,9 +64,9 @@
   "kind": "external",
   "source": "vortexmc/services/download_hosts.py",
   "phase": "3",
-  "status": "todo",
-  "rust_path": null,
-  "test": null,
+  "status": "done",
+  "rust_path": "crates/vx-net/src/hosts.rs",
+  "test": "crates/vx-net/tests/downloader.rs::host_lists_and_url_checks_match_python",
   "notes": ""
  },
  {
@@ -74,9 +74,9 @@
   "kind": "external",
   "source": "vortexmc/services/download_hosts.py",
   "phase": "3",
-  "status": "todo",
-  "rust_path": null,
-  "test": null,
+  "status": "done",
+  "rust_path": "crates/vx-net/src/hosts.rs",
+  "test": "crates/vx-net/tests/downloader.rs::host_lists_and_url_checks_match_python",
   "notes": ""
  },
  {
@@ -84,9 +84,9 @@
   "kind": "external",
   "source": "vortexmc/services/download_hosts.py",
   "phase": "3",
-  "status": "todo",
-  "rust_path": null,
-  "test": null,
+  "status": "done",
+  "rust_path": "crates/vx-net/src/hosts.rs",
+  "test": "crates/vx-net/tests/downloader.rs::host_lists_and_url_checks_match_python",
   "notes": ""
  },
  {
@@ -94,9 +94,9 @@
   "kind": "external",
   "source": "vortexmc/services/download_hosts.py",
   "phase": "3",
-  "status": "todo",
-  "rust_path": null,
-  "test": null,
+  "status": "done",
+  "rust_path": "crates/vx-net/src/hosts.rs",
+  "test": "crates/vx-net/tests/downloader.rs::host_lists_and_url_checks_match_python",
   "notes": ""
  },
  {
@@ -104,9 +104,9 @@
   "kind": "external",
   "source": "vortexmc/services/download_hosts.py",
   "phase": "3",
-  "status": "todo",
-  "rust_path": null,
-  "test": null,
+  "status": "done",
+  "rust_path": "crates/vx-net/src/hosts.rs",
+  "test": "crates/vx-net/tests/downloader.rs::host_lists_and_url_checks_match_python",
   "notes": ""
  },
  {
@@ -114,9 +114,9 @@
   "kind": "external",
   "source": "vortexmc/services/download_hosts.py",
   "phase": "3",
-  "status": "todo",
-  "rust_path": null,
-  "test": null,
+  "status": "done",
+  "rust_path": "crates/vx-net/src/hosts.rs",
+  "test": "crates/vx-net/tests/downloader.rs::host_lists_and_url_checks_match_python",
   "notes": ""
  },
  {
@@ -124,9 +124,9 @@
   "kind": "external",
   "source": "vortexmc/services/download_hosts.py",
   "phase": "3",
-  "status": "todo",
-  "rust_path": null,
-  "test": null,
+  "status": "done",
+  "rust_path": "crates/vx-net/src/hosts.rs",
+  "test": "crates/vx-net/tests/downloader.rs::host_lists_and_url_checks_match_python",
   "notes": ""
  },
  {
@@ -134,9 +134,9 @@
   "kind": "external",
   "source": "vortexmc/services/download_hosts.py",
   "phase": "3",
-  "status": "todo",
-  "rust_path": null,
-  "test": null,
+  "status": "done",
+  "rust_path": "crates/vx-net/src/hosts.rs",
+  "test": "crates/vx-net/tests/downloader.rs::host_lists_and_url_checks_match_python",
   "notes": ""
  },
  {
@@ -144,9 +144,9 @@
   "kind": "external",
   "source": "vortexmc/services/download_hosts.py",
   "phase": "3",
-  "status": "todo",
-  "rust_path": null,
-  "test": null,
+  "status": "done",
+  "rust_path": "crates/vx-net/src/hosts.rs",
+  "test": "crates/vx-net/tests/downloader.rs::host_lists_and_url_checks_match_python",
   "notes": ""
  },
  {
@@ -154,9 +154,9 @@
   "kind": "external",
   "source": "vortexmc/services/download_hosts.py",
   "phase": "3",
-  "status": "todo",
-  "rust_path": null,
-  "test": null,
+  "status": "done",
+  "rust_path": "crates/vx-net/src/hosts.rs",
+  "test": "crates/vx-net/tests/downloader.rs::host_lists_and_url_checks_match_python",
   "notes": ""
  },
  {
@@ -164,9 +164,9 @@
   "kind": "external",
   "source": "vortexmc/services/download_hosts.py",
   "phase": "3",
-  "status": "todo",
-  "rust_path": null,
-  "test": null,
+  "status": "done",
+  "rust_path": "crates/vx-net/src/hosts.rs",
+  "test": "crates/vx-net/tests/downloader.rs::host_lists_and_url_checks_match_python",
   "notes": ""
  },
  {
@@ -174,9 +174,9 @@
   "kind": "external",
   "source": "vortexmc/services/download_hosts.py",
   "phase": "3",
-  "status": "todo",
-  "rust_path": null,
-  "test": null,
+  "status": "done",
+  "rust_path": "crates/vx-net/src/hosts.rs",
+  "test": "crates/vx-net/tests/downloader.rs::host_lists_and_url_checks_match_python",
   "notes": ""
  },
  {
@@ -184,9 +184,9 @@
   "kind": "external",
   "source": "vortexmc/services/download_hosts.py",
   "phase": "3",
-  "status": "todo",
-  "rust_path": null,
-  "test": null,
+  "status": "done",
+  "rust_path": "crates/vx-net/src/hosts.rs",
+  "test": "crates/vx-net/tests/downloader.rs::host_lists_and_url_checks_match_python",
   "notes": ""
  },
  {
@@ -194,9 +194,9 @@
   "kind": "external",
   "source": "vortexmc/services/download_hosts.py",
   "phase": "3",
-  "status": "todo",
-  "rust_path": null,
-  "test": null,
+  "status": "done",
+  "rust_path": "crates/vx-net/src/hosts.rs",
+  "test": "crates/vx-net/tests/downloader.rs::host_lists_and_url_checks_match_python",
   "notes": ""
  },
  {
@@ -204,9 +204,9 @@
   "kind": "external",
   "source": "vortexmc/services/download_hosts.py",
   "phase": "3",
-  "status": "todo",
-  "rust_path": null,
-  "test": null,
+  "status": "done",
+  "rust_path": "crates/vx-net/src/hosts.rs",
+  "test": "crates/vx-net/tests/downloader.rs::host_lists_and_url_checks_match_python",
   "notes": ""
  },
  {
@@ -214,9 +214,9 @@
   "kind": "external",
   "source": "vortexmc/services/download_hosts.py",
   "phase": "3",
-  "status": "todo",
-  "rust_path": null,
-  "test": null,
+  "status": "done",
+  "rust_path": "crates/vx-net/src/hosts.rs",
+  "test": "crates/vx-net/tests/downloader.rs::host_lists_and_url_checks_match_python",
   "notes": ""
  },
  {
@@ -224,9 +224,9 @@
   "kind": "external",
   "source": "vortexmc/services/download_hosts.py",
   "phase": "3",
-  "status": "todo",
-  "rust_path": null,
-  "test": null,
+  "status": "done",
+  "rust_path": "crates/vx-net/src/hosts.rs",
+  "test": "crates/vx-net/tests/downloader.rs::host_lists_and_url_checks_match_python",
   "notes": ""
  },
  {
@@ -234,9 +234,9 @@
   "kind": "external",
   "source": "vortexmc/services/download_hosts.py",
   "phase": "3",
-  "status": "todo",
-  "rust_path": null,
-  "test": null,
+  "status": "done",
+  "rust_path": "crates/vx-net/src/hosts.rs",
+  "test": "crates/vx-net/tests/downloader.rs::host_lists_and_url_checks_match_python",
   "notes": ""
  },
  {
@@ -244,9 +244,9 @@
   "kind": "external",
   "source": "vortexmc/services/download_hosts.py",
   "phase": "3",
-  "status": "todo",
-  "rust_path": null,
-  "test": null,
+  "status": "done",
+  "rust_path": "crates/vx-net/src/hosts.rs",
+  "test": "crates/vx-net/tests/downloader.rs::host_lists_and_url_checks_match_python",
   "notes": ""
  },
  {
@@ -254,9 +254,9 @@
   "kind": "external",
   "source": "vortexmc/services/download_hosts.py",
   "phase": "3",
-  "status": "todo",
-  "rust_path": null,
-  "test": null,
+  "status": "done",
+  "rust_path": "crates/vx-net/src/hosts.rs",
+  "test": "crates/vx-net/tests/downloader.rs::host_lists_and_url_checks_match_python",
   "notes": ""
  },
  {
@@ -264,9 +264,9 @@
   "kind": "external",
   "source": "vortexmc/services/download_hosts.py",
   "phase": "3",
-  "status": "todo",
-  "rust_path": null,
-  "test": null,
+  "status": "done",
+  "rust_path": "crates/vx-net/src/hosts.rs",
+  "test": "crates/vx-net/tests/downloader.rs::host_lists_and_url_checks_match_python",
   "notes": ""
  },
  {
@@ -274,9 +274,9 @@
   "kind": "external",
   "source": "vortexmc/services/download_hosts.py",
   "phase": "3",
-  "status": "todo",
-  "rust_path": null,
-  "test": null,
+  "status": "done",
+  "rust_path": "crates/vx-net/src/hosts.rs",
+  "test": "crates/vx-net/tests/downloader.rs::host_lists_and_url_checks_match_python",
   "notes": ""
  },
  {
@@ -284,9 +284,9 @@
   "kind": "external",
   "source": "vortexmc/services/download_hosts.py",
   "phase": "3",
-  "status": "todo",
-  "rust_path": null,
-  "test": null,
+  "status": "done",
+  "rust_path": "crates/vx-net/src/hosts.rs",
+  "test": "crates/vx-net/tests/downloader.rs::host_lists_and_url_checks_match_python",
   "notes": ""
  },
  {
@@ -294,9 +294,9 @@
   "kind": "external",
   "source": "vortexmc/services/download_hosts.py",
   "phase": "3",
-  "status": "todo",
-  "rust_path": null,
-  "test": null,
+  "status": "done",
+  "rust_path": "crates/vx-net/src/hosts.rs",
+  "test": "crates/vx-net/tests/downloader.rs::host_lists_and_url_checks_match_python",
   "notes": ""
  },
  {

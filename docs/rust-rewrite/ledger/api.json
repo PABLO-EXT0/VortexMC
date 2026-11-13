@@ -1137,9 +1137,9 @@
    "return_keys": [],
    "doc": "Downloads that stopped (interrupted, paused or failed), grouped, plus how many can resume by themselves."
   },
-  "status": "todo",
-  "rust_path": null,
-  "test": null,
+  "status": "done",
+  "rust_path": "crates/vx-net/src/bridge.rs",
+  "test": "crates/vx-net/tests/queue.rs::restart_resumes_from_the_partial_file_with_if_range",
   "notes": ""
  },
  {
@@ -1161,9 +1161,9 @@
    "return_keys": [],
    "doc": "Finish stopped downloads (one group, or every group that can resume). Returns the task, or None."
   },
-  "status": "todo",
-  "rust_path": null,
-  "test": null,
+  "status": "done",
+  "rust_path": "crates/vx-net/src/bridge.rs",
+  "test": "crates/vx-net/tests/queue.rs::restart_resumes_from_the_partial_file_with_if_range",
   "notes": ""
  },
  {
@@ -1183,9 +1183,9 @@
    "return_keys": [],
    "doc": "Stop a running download but keep its progress (Cancel throws the partial files away)."
   },
-  "status": "todo",
-  "rust_path": null,
-  "test": null,
+  "status": "done",
+  "rust_path": "crates/vx-net/src/bridge.rs",
+  "test": "crates/vx-net/tests/queue.rs::restart_resumes_from_the_partial_file_with_if_range",
   "notes": ""
  },
  {
@@ -1205,16 +1205,16 @@
    "return_keys": [],
    "doc": ""
   },
-  "status": "todo",
-  "rust_path": null,
-  "test": null,
+  "status": "done",
+  "rust_path": "crates/vx-net/src/bridge.rs",
+  "test": "crates/vx-net/tests/queue.rs::restart_resumes_from_the_partial_file_with_if_range",
   "notes": ""
  },
  {
   "id": "api/list_trash",
   "kind": "api",
   "source": "vortexmc/api_feel.py:37",
-  "phase": "3",
+  "phase": "5",
   "signature": {
    "class": "FeelApi",
    "args": [],
@@ -1231,13 +1231,14 @@
   "status": "todo",
   "rust_path": null,
   "test": null,
-  "notes": ""
+  "notes": "trash service is phase 5 (api_feel.py hosts the bridge methods)",
+  "phase_locked": true
  },
  {
   "id": "api/restore_trash",
   "kind": "api",
   "source": "vortexmc/api_feel.py:41",
-  "phase": "3",
+  "phase": "5",
   "signature": {
    "class": "FeelApi",
    "args": [
@@ -1256,13 +1257,14 @@
   "status": "todo",
   "rust_path": null,
   "test": null,
-  "notes": ""
+  "notes": "trash service is phase 5 (api_feel.py hosts the bridge methods)",
+  "phase_locked": true
  },
  {
   "id": "api/purge_trash",
   "kind": "api",
   "source": "vortexmc/api_feel.py:47",
-  "phase": "3",
+  "phase": "5",
   "signature": {
    "class": "FeelApi",
    "args": [
@@ -1278,13 +1280,14 @@
   "status": "todo",
   "rust_path": null,
   "test": null,
-  "notes": ""
+  "notes": "trash service is phase 5 (api_feel.py hosts the bridge methods)",
+  "phase_locked": true
  },
  {
   "id": "api/empty_trash",
   "kind": "api",
   "source": "vortexmc/api_feel.py:52",
-  "phase": "3",
+  "phase": "5",
   "signature": {
    "class": "FeelApi",
    "args": [],
@@ -1298,13 +1301,14 @@
   "status": "todo",
   "rust_path": null,
   "test": null,
-  "notes": ""
+  "notes": "trash service is phase 5 (api_feel.py hosts the bridge methods)",
+  "phase_locked": true
  },
  {
   "id": "api/get_storage_usage",
   "kind": "api",
   "source": "vortexmc/api_feel.py:57",
-  "phase": "3",
+  "phase": "10",
   "signature": {
    "class": "FeelApi",
    "args": [],
@@ -1318,7 +1322,8 @@
   "status": "todo",
   "rust_path": null,
   "test": null,
-  "notes": ""
+  "notes": "storage usage report is phase 10",
+  "phase_locked": true
  },
  {
   "id": "api/prefetch",
@@ -1338,10 +1343,10 @@
    "return_keys": [],
    "doc": "Warm caches for what is about to be opened (metadata only). Returns {state: queued|pending|skipped}."
   },
-  "status": "todo",
-  "rust_path": null,
-  "test": null,
-  "notes": ""
+  "status": "done",
+  "rust_path": "crates/vx-net/src/bridge.rs",
+  "test": "crates/vx-net/tests/caches.rs::bad_requests_are_refused",
+  "notes": "request/cancel/budget/concurrency/off/lite/backoff ported; what a job warms (content versions, mod updates) plugs in with phases 5/6"
  },
  {
   "id": "api/cancel_prefetch",
@@ -1361,9 +1366,9 @@
    "return_keys": [],
    "doc": ""
   },
-  "status": "todo",
-  "rust_path": null,
-  "test": null,
+  "status": "done",
+  "rust_path": "crates/vx-net/src/bridge.rs",
+  "test": "crates/vx-net/tests/caches.rs::repeat_requests_for_the_same_thing_are_not_doubled_and_cancel_works",
   "notes": ""
  },
  {
@@ -1383,9 +1388,9 @@
    "return_keys": [],
    "doc": "Remember the page, scroll position, chosen instance/tab, search text and filters (small, nothing secret)."
   },
-  "status": "todo",
-  "rust_path": null,
-  "test": null,
+  "status": "done",
+  "rust_path": "crates/vx-net/src/bridge.rs",
+  "test": "crates/vx-core/tests/oracle_contract.rs::merge_matches_python_on_fuzzed_patches",
   "notes": ""
  },
  {

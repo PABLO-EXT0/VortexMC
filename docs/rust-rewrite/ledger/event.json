@@ -62,9 +62,9 @@
     "vortexmc/ui/js/components/downloads.js:64"
    ]
   },
-  "status": "todo",
-  "rust_path": null,
-  "test": null,
+  "status": "done",
+  "rust_path": "crates/vx-net/src/center.rs",
+  "test": "crates/vx-net/tests/queue.rs::restart_resumes_from_the_partial_file_with_if_range",
   "notes": ""
  },
  {

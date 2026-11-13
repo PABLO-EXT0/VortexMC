@@ -17,6 +17,7 @@ gui = ["dep:tao", "dep:wry"]
 
 [dependencies]
 vx-core.workspace = true
+vx-net.workspace = true
 serde.workspace = true
 serde_json.workspace = true
 tracing.workspace = true

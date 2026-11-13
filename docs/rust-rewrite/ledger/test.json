@@ -217,7 +217,7 @@
   "id": "test/test_background_cache",
   "kind": "test",
   "source": "tests/test_background_cache.py",
-  "phase": "3",
+  "phase": "11",
   "shape": {
    "functions": [
     "test_a_picture_seen_before_swaps_in_one_step",
@@ -230,7 +230,8 @@
   "status": "todo",
   "rust_path": null,
   "test": null,
-  "notes": ""
+  "notes": "browser test (page-side background cache)",
+  "phase_locked": true
  },
  {
   "id": "test/test_build_rechecks",
@@ -515,10 +516,10 @@
     "test_old_staged_partials_are_swept"
    ]
   },
-  "status": "todo",
-  "rust_path": null,
-  "test": null,
-  "notes": ""
+  "status": "done",
+  "rust_path": "crates/vx-net/tests/queue.rs",
+  "test": "crates/vx-net/tests/queue.rs",
+  "notes": "plus a real SIGKILL-and-resume across processes (kill_the_process_mid_download_and_resume)"
  },
  {
   "id": "test/test_downloader",
@@ -543,9 +544,9 @@
     "test_second_run_waits_for_first"
    ]
   },
-  "status": "todo",
-  "rust_path": null,
-  "test": null,
+  "status": "done",
+  "rust_path": "crates/vx-net/tests/downloader.rs",
+  "test": "crates/vx-net/tests/downloader.rs",
   "notes": ""
  },
  {
@@ -657,7 +658,7 @@
   "id": "test/test_feel_api",
   "kind": "test",
   "source": "tests/test_feel_api.py",
-  "phase": "3",
+  "phase": "5",
   "shape": {
    "functions": [
     "test_session_round_trip_and_validation",
@@ -672,7 +673,8 @@
   "status": "todo",
   "rust_path": null,
   "test": null,
-  "notes": ""
+  "notes": "downloads/prefetch/session handlers ported; trash (phase 5) and storage usage (phase 10) parts pending",
+  "phase_locked": true
  },
  {
   "id": "test/test_glass",
@@ -698,7 +700,7 @@
   "id": "test/test_hardening",
   "kind": "test",
   "source": "tests/test_hardening.py",
-  "phase": "3",
+  "phase": "5",
   "shape": {
    "functions": [
     "test_trusted_sites_pass",
@@ -736,7 +738,7 @@
   "status": "todo",
   "rust_path": null,
   "test": null,
-  "notes": "archives, paths, atomic writes, config recovery ported in crates/vx-core/tests/ported_core.rs; downloader cases are phase 3; instance/health/apicache/queue cases phases 3/5/7",
+  "notes": "archives, paths, atomic writes, config recovery (vx-core) and downloads, redirects, small fetches, hashes, damaged queue/api cache (vx-net) ported; instance and health cache cases are phases 5/7",
   "phase_locked": true
  },
  {
@@ -1357,10 +1359,10 @@
     "test_the_ui_server_serves_icons_and_refuses_cross_site_asks"
    ]
   },
-  "status": "todo",
-  "rust_path": null,
-  "test": null,
-  "notes": ""
+  "status": "done",
+  "rust_path": "crates/vx-net/tests/caches.rs",
+  "test": "crates/vx-net/tests/caches.rs",
+  "notes": "the UI-server case lives in crates/vx-shell/tests/shell.rs"
  },
  {
   "id": "test/test_icons_render",
@@ -2454,7 +2456,7 @@
   "id": "test/test_prefetch",
   "kind": "test",
   "source": "tests/test_prefetch.py",
-  "phase": "3",
+  "phase": "6",
   "shape": {
    "functions": [
     "test_prefetch_warms_the_cache_the_real_page_then_uses",
@@ -2471,9 +2473,10 @@
    ]
   },
   "status": "todo",
-  "rust_path": null,
+  "rust_path": "crates/vx-net/tests/caches.rs",
   "test": null,
-  "notes": ""
+  "notes": "budget, concurrency, cancel, off/lite/backoff, bad requests, ETag revalidation, old cache db ported; warm-the-real-page and instance-update cases need the content services (phase 6)",
+  "phase_locked": true
  },
  {
   "id": "test/test_prismlayout",

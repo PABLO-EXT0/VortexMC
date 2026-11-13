@@ -144,10 +144,11 @@ fn main() -> ExitCode {
             }
         };
     if dev && std::env::var("VORTEXMC_DEV_HEADLESS").as_deref() == Ok("1") {
+        app.housekeeping();
         println!("{}/index.html", server.base);
         let _ = rt.block_on(tokio::signal::ctrl_c());
         drop(dev_events);
-        app.ctx.tasks.shutdown(std::time::Duration::from_secs(4));
+        app.stop();
         server.stop();
         return ExitCode::SUCCESS;
     }
@@ -259,6 +260,7 @@ fn main() -> ExitCode {
     for h in app.config_hooks.lock().unwrap().iter() {
         h();
     }
+    app.housekeeping();
 
     let mut events = Some(events);
     let (mut was_max, mut was_min) = (place.maximized, false);
@@ -345,11 +347,7 @@ fn main() -> ExitCode {
                 if let Some(e) = events.take() {
                     e.unsubscribe();
                 }
-                let left = app.ctx.tasks.shutdown(std::time::Duration::from_secs(4));
-                if left > 0 {
-                    tracing::warn!("{left} background task(s) were still running at exit");
-                }
-                app.taskbar.stop();
+                app.stop();
                 server.stop();
                 tracing::info!(target: "vortexmc", "{APP_NAME} exited");
             }
