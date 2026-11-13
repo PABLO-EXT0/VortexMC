@@ -30,7 +30,7 @@ OUT = ROOT / "tests" / "golden_bridge"
 LEDGER = ROOT / "docs" / "rust-rewrite" / "ledger" / "api.json"
 
 SIDE_EFFECTS = {
-    "quit_app", "restart_app", "window_action", "window_resize", "choose_data_folder", "reset_data_folder",
+    "quit_app", "restart_app", "choose_data_folder", "reset_data_folder",
     "install_update", "open_microsoft_login", "start_microsoft_login", "pick_import_folder", "pick_modpack_file",
     "pick_instance_zip", "horizon_install", "horizon_prepare", "horizon_server_start", "clear_stored_tokens",
     "horizon_native_add_file", "horizon_native_add_folder", "restart_onboarding", "empty_trash", "empty_world_trash",

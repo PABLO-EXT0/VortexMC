@@ -2195,9 +2195,9 @@
    ]
   },
   "status": "todo",
-  "rust_path": null,
+  "rust_path": "crates/vx-shell/tests/open_folder.rs",
   "test": null,
-  "notes": ""
+  "notes": "data folders, failing opener, no opener, desktop_env ported; instance/world/screenshot/backup/Horizon folder buttons wait for phases 5 and 9"
  },
  {
   "id": "test/test_owner_gate",
@@ -2831,9 +2831,9 @@
    ]
   },
   "status": "todo",
-  "rust_path": null,
+  "rust_path": "crates/vx-shell/tests/shell.rs",
   "test": null,
-  "notes": ""
+  "notes": "window actions, close-to-tray, maximized grips, no-window, frameless ported; palette_recent cases covered by the config oracle; the JS-only checks (mark mask, popovers, palette limits) are phase 11"
  },
  {
   "id": "test/test_shell_browser",
@@ -3006,9 +3006,9 @@
     "test_status_names_the_backend"
    ]
   },
-  "status": "todo",
-  "rust_path": null,
-  "test": null,
+  "status": "done",
+  "rust_path": "crates/vx-shell/tests/shell.rs",
+  "test": "crates/vx-shell/tests/shell.rs",
   "notes": ""
  },
  {
@@ -3231,7 +3231,7 @@
   "id": "test/test_ui_wiring",
   "kind": "test",
   "source": "tests/test_ui_wiring.py",
-  "phase": "11",
+  "phase": "2",
   "shape": {
    "functions": [
     "test_every_backend_method_is_used_by_ui_and_vice_versa",
@@ -3245,9 +3245,10 @@
    ]
   },
   "status": "todo",
-  "rust_path": null,
-  "test": null,
-  "notes": ""
+  "rust_path": "crates/vx-shell/tests/shell.rs",
+  "test": "crates/vx-shell/tests/shell.rs::every_ui_call_is_a_ledger_method_and_every_registered_method_is_called",
+  "notes": "wiring, boot query, UI server ported; JS parse / 400-line / null checks stay with the Python UI tooling (phase 11)",
+  "phase_locked": true
  },
  {
   "id": "test/test_updater",
@@ -3299,7 +3300,7 @@
   "status": "todo",
   "rust_path": null,
   "test": null,
-  "notes": ""
+  "notes": "manual: `vortexmc --home /tmp/x` boots; app_info/get_config/list_tasks reach Rust (log). Full boot needs list_accounts (4a) and get_onboarding (10). Automate with the dev HTTP bridge in phase 11"
  },
  {
   "id": "test/test_whatsnew_in_step",
@@ -3335,9 +3336,9 @@
     "test_tray_is_windows_only_and_fails_safe"
    ]
   },
-  "status": "todo",
-  "rust_path": null,
-  "test": null,
+  "status": "done",
+  "rust_path": "crates/vx-shell/tests/shell.rs",
+  "test": "crates/vx-shell/tests/shell.rs",
   "notes": ""
  },
  {
@@ -3357,10 +3358,10 @@
     "test_config_schema_accepts_and_repairs_window_values"
    ]
   },
-  "status": "todo",
-  "rust_path": null,
-  "test": null,
-  "notes": ""
+  "status": "done",
+  "rust_path": "crates/vx-shell/tests/shell.rs",
+  "test": "crates/vx-shell/tests/shell.rs",
+  "notes": "config-schema case is covered by the vx-core oracle tests"
  },
  {
   "id": "test/test_world_transfer",

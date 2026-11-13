@@ -1,6 +1,7 @@
 //! VortexMC core: everything later crates build on. See README.md for the API contract.
 
 pub mod audit;
+pub mod bridge;
 pub mod config;
 pub mod context;
 pub mod error;

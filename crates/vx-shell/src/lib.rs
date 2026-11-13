@@ -1,6 +1,35 @@
-//! Phase 0 stub: the handler registry the ledger gate reads. Phase 2 fills it.
+//! VortexMC shell: the window, the localhost UI server and the pywebview-compatible bridge. See
+//! docs/rust-rewrite/adr/0001-shell.md.
 
-/// Names of every bridge method the Rust backend handles (the pywebview-visible names).
+pub mod app;
+pub mod boot;
+pub mod dispatch;
+pub mod handlers;
+pub mod shim;
+pub mod taskbar;
+pub mod uiserver;
+pub mod window_ctl;
+pub mod window_state;
+
+/// Names of every bridge method the Rust backend handles (the pywebview-visible names), across all crates.
 pub fn registered_methods() -> &'static [&'static str] {
-    &[]
+    static ALL: std::sync::OnceLock<Vec<&'static str>> = std::sync::OnceLock::new();
+    ALL.get_or_init(|| {
+        let mut v: Vec<&'static str> = handlers::METHODS.to_vec();
+        v.sort();
+        v
+    })
+}
+
+/// Where the UI files are: `VORTEXMC_UI_DIR`, then `ui/` next to the executable (a shipped build), then the source
+/// checkout's `vortexmc/ui` (a development build).
+pub fn ui_dir() -> std::path::PathBuf {
+    if let Ok(d) = std::env::var("VORTEXMC_UI_DIR") {
+        return d.into();
+    }
+    let beside = vx_core::context::project_root().join("ui");
+    if beside.join("index.html").is_file() {
+        return beside;
+    }
+    std::path::PathBuf::from(env!("CARGO_MANIFEST_DIR")).join("../../vortexmc/ui")
 }

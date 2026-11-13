@@ -4,20 +4,20 @@
   "kind": "platform",
   "source": "vortexmc/services/tray_win.py:28",
   "phase": "2",
-  "status": "todo",
-  "rust_path": null,
-  "test": null,
-  "notes": ""
+  "status": "done",
+  "rust_path": "crates/vx-shell/src/window_ctl.rs",
+  "test": "crates/vx-shell/tests/shell.rs::the_app_registers_exactly_registered_methods",
+  "notes": "NullTray on every platform until the Windows tray lands; matches Python on Linux/macOS"
  },
  {
   "id": "platform/tray_win.menu_label",
   "kind": "platform",
   "source": "vortexmc/services/tray_win.py:32",
   "phase": "2",
-  "status": "todo",
-  "rust_path": null,
-  "test": null,
-  "notes": ""
+  "status": "done",
+  "rust_path": "crates/vx-shell/src/window_ctl.rs",
+  "test": "crates/vx-shell/tests/shell.rs::tray_labels_are_safe",
+  "notes": "Windows-only tray not implemented yet (needs a Windows host); NullTray keeps Linux/macOS behaviour identical (Python has no tray there)"
  },
  {
   "id": "platform/tray_win.WinTray",
@@ -27,7 +27,7 @@
   "status": "todo",
   "rust_path": null,
   "test": null,
-  "notes": ""
+  "notes": "Windows-only tray not implemented yet (needs a Windows host); NullTray keeps Linux/macOS behaviour identical (Python has no tray there)"
  },
  {
   "id": "platform/tray_win.active",
@@ -37,7 +37,7 @@
   "status": "todo",
   "rust_path": null,
   "test": null,
-  "notes": ""
+  "notes": "Windows-only tray not implemented yet (needs a Windows host); NullTray keeps Linux/macOS behaviour identical (Python has no tray there)"
  },
  {
   "id": "platform/tray_win.start",
@@ -47,7 +47,7 @@
   "status": "todo",
   "rust_path": null,
   "test": null,
-  "notes": ""
+  "notes": "Windows-only tray not implemented yet (needs a Windows host); NullTray keeps Linux/macOS behaviour identical (Python has no tray there)"
  },
  {
   "id": "platform/tray_win.stop",
@@ -57,7 +57,7 @@
   "status": "todo",
   "rust_path": null,
   "test": null,
-  "notes": ""
+  "notes": "Windows-only tray not implemented yet (needs a Windows host); NullTray keeps Linux/macOS behaviour identical (Python has no tray there)"
  },
  {
   "id": "platform/tray_win.WNDCLASS",
@@ -67,7 +67,7 @@
   "status": "todo",
   "rust_path": null,
   "test": null,
-  "notes": ""
+  "notes": "Windows-only tray not implemented yet (needs a Windows host); NullTray keeps Linux/macOS behaviour identical (Python has no tray there)"
  },
  {
   "id": "platform/tray_win.NOTIFYICONDATA",
@@ -77,7 +77,7 @@
   "status": "todo",
   "rust_path": null,
   "test": null,
-  "notes": ""
+  "notes": "Windows-only tray not implemented yet (needs a Windows host); NullTray keeps Linux/macOS behaviour identical (Python has no tray there)"
  },
  {
   "id": "platform/tray_win.add_icon",
@@ -87,7 +87,7 @@
   "status": "todo",
   "rust_path": null,
   "test": null,
-  "notes": ""
+  "notes": "Windows-only tray not implemented yet (needs a Windows host); NullTray keeps Linux/macOS behaviour identical (Python has no tray there)"
  },
  {
   "id": "platform/tray_win.popup",
@@ -97,7 +97,7 @@
   "status": "todo",
   "rust_path": null,
   "test": null,
-  "notes": ""
+  "notes": "Windows-only tray not implemented yet (needs a Windows host); NullTray keeps Linux/macOS behaviour identical (Python has no tray there)"
  },
  {
   "id": "platform/tray_win.proc",
@@ -107,16 +107,16 @@
   "status": "todo",
   "rust_path": null,
   "test": null,
-  "notes": ""
+  "notes": "Windows-only tray not implemented yet (needs a Windows host); NullTray keeps Linux/macOS behaviour identical (Python has no tray there)"
  },
  {
   "id": "platform/taskbar.make_backend",
   "kind": "platform",
   "source": "vortexmc/services/taskbar.py:21",
   "phase": "2",
-  "status": "todo",
-  "rust_path": null,
-  "test": null,
+  "status": "done",
+  "rust_path": "crates/vx-shell/src/app.rs",
+  "test": "crates/vx-shell/tests/shell.rs::the_app_registers_exactly_registered_methods",
   "notes": ""
  },
  {
@@ -124,9 +124,9 @@
   "kind": "platform",
   "source": "vortexmc/services/taskbar.py:32",
   "phase": "2",
-  "status": "todo",
-  "rust_path": null,
-  "test": null,
+  "status": "done",
+  "rust_path": "crates/vx-shell/src/taskbar.rs",
+  "test": "crates/vx-shell/tests/shell.rs::taskbar_follows_tasks_and_titles",
   "notes": ""
  },
  {
@@ -134,9 +134,9 @@
   "kind": "platform",
   "source": "vortexmc/services/taskbar.py:42",
   "phase": "2",
-  "status": "todo",
-  "rust_path": null,
-  "test": null,
+  "status": "done",
+  "rust_path": "crates/vx-shell/src/taskbar.rs",
+  "test": "crates/vx-shell/tests/shell.rs::taskbar_follows_tasks_and_titles",
   "notes": ""
  },
  {
@@ -144,9 +144,9 @@
   "kind": "platform",
   "source": "vortexmc/services/taskbar.py:48",
   "phase": "2",
-  "status": "todo",
-  "rust_path": null,
-  "test": null,
+  "status": "done",
+  "rust_path": "crates/vx-shell/src/taskbar.rs",
+  "test": "crates/vx-shell/tests/shell.rs::taskbar_follows_tasks_and_titles",
   "notes": ""
  },
  {
@@ -154,9 +154,9 @@
   "kind": "platform",
   "source": "vortexmc/services/taskbar.py:56",
   "phase": "2",
-  "status": "todo",
-  "rust_path": null,
-  "test": null,
+  "status": "done",
+  "rust_path": "crates/vx-shell/src/taskbar.rs",
+  "test": "crates/vx-shell/tests/shell.rs::taskbar_follows_tasks_and_titles",
   "notes": ""
  },
  {
@@ -164,9 +164,9 @@
   "kind": "platform",
   "source": "vortexmc/services/taskbar.py:79",
   "phase": "2",
-  "status": "todo",
-  "rust_path": null,
-  "test": null,
+  "status": "done",
+  "rust_path": "crates/vx-shell/src/taskbar.rs",
+  "test": "crates/vx-shell/tests/shell.rs::taskbar_follows_tasks_and_titles",
   "notes": ""
  },
  {
@@ -175,9 +175,9 @@
   "source": "vortexmc/services/taskbar_win.py:21",
   "phase": "2",
   "status": "todo",
-  "rust_path": null,
+  "rust_path": "crates/vx-shell/src/main.rs",
   "test": null,
-  "notes": ""
+  "notes": "tao set_progress_bar (ITaskbarList3) replaces the ctypes COM code; not built or tested on a Windows host yet"
  },
  {
   "id": "platform/taskbar_win.find_window",
@@ -185,9 +185,9 @@
   "source": "vortexmc/services/taskbar_win.py:25",
   "phase": "2",
   "status": "todo",
-  "rust_path": null,
+  "rust_path": "crates/vx-shell/src/main.rs",
   "test": null,
-  "notes": ""
+  "notes": "tao set_progress_bar (ITaskbarList3) replaces the ctypes COM code; not built or tested on a Windows host yet"
  },
  {
   "id": "platform/taskbar_win.WinTaskbar",
@@ -195,9 +195,9 @@
   "source": "vortexmc/services/taskbar_win.py:46",
   "phase": "2",
   "status": "todo",
-  "rust_path": null,
+  "rust_path": "crates/vx-shell/src/main.rs",
   "test": null,
-  "notes": ""
+  "notes": "tao set_progress_bar (ITaskbarList3) replaces the ctypes COM code; not built or tested on a Windows host yet"
  },
  {
   "id": "platform/taskbar_win.each",
@@ -205,9 +205,9 @@
   "source": "vortexmc/services/taskbar_win.py:36",
   "phase": "2",
   "status": "todo",
-  "rust_path": null,
+  "rust_path": "crates/vx-shell/src/main.rs",
   "test": null,
-  "notes": ""
+  "notes": "tao set_progress_bar (ITaskbarList3) replaces the ctypes COM code; not built or tested on a Windows host yet"
  },
  {
   "id": "platform/taskbar_win.start",
@@ -215,9 +215,9 @@
   "source": "vortexmc/services/taskbar_win.py:57",
   "phase": "2",
   "status": "todo",
-  "rust_path": null,
+  "rust_path": "crates/vx-shell/src/main.rs",
   "test": null,
-  "notes": ""
+  "notes": "tao set_progress_bar (ITaskbarList3) replaces the ctypes COM code; not built or tested on a Windows host yet"
  },
  {
   "id": "platform/taskbar_win.set",
@@ -225,9 +225,9 @@
   "source": "vortexmc/services/taskbar_win.py:71",
   "phase": "2",
   "status": "todo",
-  "rust_path": null,
+  "rust_path": "crates/vx-shell/src/main.rs",
   "test": null,
-  "notes": ""
+  "notes": "tao set_progress_bar (ITaskbarList3) replaces the ctypes COM code; not built or tested on a Windows host yet"
  },
  {
   "id": "platform/taskbar_win.stop",
@@ -235,9 +235,9 @@
   "source": "vortexmc/services/taskbar_win.py:75",
   "phase": "2",
   "status": "todo",
-  "rust_path": null,
+  "rust_path": "crates/vx-shell/src/main.rs",
   "test": null,
-  "notes": ""
+  "notes": "tao set_progress_bar (ITaskbarList3) replaces the ctypes COM code; not built or tested on a Windows host yet"
  },
  {
   "id": "platform/taskbar_win.GUID",
@@ -245,9 +245,9 @@
   "source": "vortexmc/services/taskbar_win.py:84",
   "phase": "2",
   "status": "todo",
-  "rust_path": null,
+  "rust_path": "crates/vx-shell/src/main.rs",
   "test": null,
-  "notes": ""
+  "notes": "tao set_progress_bar (ITaskbarList3) replaces the ctypes COM code; not built or tested on a Windows host yet"
  },
  {
   "id": "platform/taskbar_win.guid",
@@ -255,18 +255,18 @@
   "source": "vortexmc/services/taskbar_win.py:91",
   "phase": "2",
   "status": "todo",
-  "rust_path": null,
+  "rust_path": "crates/vx-shell/src/main.rs",
   "test": null,
-  "notes": ""
+  "notes": "tao set_progress_bar (ITaskbarList3) replaces the ctypes COM code; not built or tested on a Windows host yet"
  },
  {
   "id": "platform/taskbar_linux.LinuxTaskbar",
   "kind": "platform",
   "source": "vortexmc/services/taskbar_linux.py:23",
   "phase": "2",
-  "status": "todo",
-  "rust_path": null,
-  "test": null,
+  "status": "done",
+  "rust_path": "crates/vx-shell/src/taskbar.rs",
+  "test": "crates/vx-shell/tests/shell.rs::taskbar_compute_and_gdbus_args_match_python",
   "notes": ""
  },
  {
@@ -274,9 +274,9 @@
   "kind": "platform",
   "source": "vortexmc/services/taskbar_linux.py:31",
   "phase": "2",
-  "status": "todo",
-  "rust_path": null,
-  "test": null,
+  "status": "done",
+  "rust_path": "crates/vx-shell/src/taskbar.rs",
+  "test": "crates/vx-shell/tests/shell.rs::taskbar_compute_and_gdbus_args_match_python",
   "notes": ""
  },
  {
@@ -284,9 +284,9 @@
   "kind": "platform",
   "source": "vortexmc/services/taskbar_linux.py:36",
   "phase": "2",
-  "status": "todo",
-  "rust_path": null,
-  "test": null,
+  "status": "done",
+  "rust_path": "crates/vx-shell/src/taskbar.rs",
+  "test": "crates/vx-shell/tests/shell.rs::taskbar_compute_and_gdbus_args_match_python",
   "notes": ""
  },
  {
@@ -294,9 +294,9 @@
   "kind": "platform",
   "source": "vortexmc/services/taskbar_linux.py:55",
   "phase": "2",
-  "status": "todo",
-  "rust_path": null,
-  "test": null,
+  "status": "done",
+  "rust_path": "crates/vx-shell/src/taskbar.rs",
+  "test": "crates/vx-shell/tests/shell.rs::taskbar_compute_and_gdbus_args_match_python",
   "notes": ""
  },
  {
@@ -305,9 +305,9 @@
   "source": "vortexmc/services/taskbar_mac.py:15",
   "phase": "2",
   "status": "todo",
-  "rust_path": null,
+  "rust_path": "crates/vx-shell/src/main.rs",
   "test": null,
-  "notes": ""
+  "notes": "tao set_progress_bar (dock tile); not built or tested on macOS yet"
  },
  {
   "id": "platform/taskbar_mac.start",
@@ -315,9 +315,9 @@
   "source": "vortexmc/services/taskbar_mac.py:25",
   "phase": "2",
   "status": "todo",
-  "rust_path": null,
+  "rust_path": "crates/vx-shell/src/main.rs",
   "test": null,
-  "notes": ""
+  "notes": "tao set_progress_bar (dock tile); not built or tested on macOS yet"
  },
  {
   "id": "platform/taskbar_mac.set",
@@ -325,9 +325,9 @@
   "source": "vortexmc/services/taskbar_mac.py:51",
   "phase": "2",
   "status": "todo",
-  "rust_path": null,
+  "rust_path": "crates/vx-shell/src/main.rs",
   "test": null,
-  "notes": ""
+  "notes": "tao set_progress_bar (dock tile); not built or tested on macOS yet"
  },
  {
   "id": "platform/taskbar_mac.stop",
@@ -335,18 +335,18 @@
   "source": "vortexmc/services/taskbar_mac.py:68",
   "phase": "2",
   "status": "todo",
-  "rust_path": null,
+  "rust_path": "crates/vx-shell/src/main.rs",
   "test": null,
-  "notes": ""
+  "notes": "tao set_progress_bar (dock tile); not built or tested on macOS yet"
  },
  {
   "id": "platform/window_ctl.WindowController",
   "kind": "platform",
   "source": "vortexmc/services/window_ctl.py:20",
   "phase": "2",
-  "status": "todo",
-  "rust_path": null,
-  "test": null,
+  "status": "done",
+  "rust_path": "crates/vx-shell/src/window_ctl.rs",
+  "test": "crates/vx-shell/tests/shell.rs::tray_menu_and_actions",
   "notes": ""
  },
  {
@@ -354,9 +354,9 @@
   "kind": "platform",
   "source": "vortexmc/services/window_ctl.py:32",
   "phase": "2",
-  "status": "todo",
-  "rust_path": null,
-  "test": null,
+  "status": "done",
+  "rust_path": "crates/vx-shell/src/window_ctl.rs",
+  "test": "crates/vx-shell/tests/shell.rs::tray_menu_and_actions",
   "notes": ""
  },
  {
@@ -364,9 +364,9 @@
   "kind": "platform",
   "source": "vortexmc/services/window_ctl.py:43",
   "phase": "2",
-  "status": "todo",
-  "rust_path": null,
-  "test": null,
+  "status": "done",
+  "rust_path": "crates/vx-shell/src/window_ctl.rs",
+  "test": "crates/vx-shell/tests/shell.rs::tray_menu_and_actions",
   "notes": ""
  },
  {
@@ -374,9 +374,9 @@
   "kind": "platform",
   "source": "vortexmc/services/window_ctl.py:55",
   "phase": "2",
-  "status": "todo",
-  "rust_path": null,
-  "test": null,
+  "status": "done",
+  "rust_path": "crates/vx-shell/src/window_ctl.rs",
+  "test": "crates/vx-shell/tests/shell.rs::tray_menu_and_actions",
   "notes": ""
  },
  {
@@ -384,9 +384,9 @@
   "kind": "platform",
   "source": "vortexmc/services/window_ctl.py:64",
   "phase": "2",
-  "status": "todo",
-  "rust_path": null,
-  "test": null,
+  "status": "done",
+  "rust_path": "crates/vx-shell/src/window_ctl.rs",
+  "test": "crates/vx-shell/tests/shell.rs::tray_menu_and_actions",
   "notes": ""
  },
  {
@@ -394,9 +394,9 @@
   "kind": "platform",
   "source": "vortexmc/services/window_ctl.py:72",
   "phase": "2",
-  "status": "todo",
-  "rust_path": null,
-  "test": null,
+  "status": "done",
+  "rust_path": "crates/vx-shell/src/window_ctl.rs",
+  "test": "crates/vx-shell/tests/shell.rs::tray_menu_and_actions",
   "notes": ""
  },
  {
@@ -404,9 +404,9 @@
   "kind": "platform",
   "source": "vortexmc/services/window_ctl.py:87",
   "phase": "2",
-  "status": "todo",
-  "rust_path": null,
-  "test": null,
+  "status": "done",
+  "rust_path": "crates/vx-shell/src/window_ctl.rs",
+  "test": "crates/vx-shell/tests/shell.rs::tray_menu_and_actions",
   "notes": ""
  },
  {
@@ -414,9 +414,9 @@
   "kind": "platform",
   "source": "vortexmc/services/window_ctl.py:127",
   "phase": "2",
-  "status": "todo",
-  "rust_path": null,
-  "test": null,
+  "status": "done",
+  "rust_path": "crates/vx-shell/src/window_ctl.rs",
+  "test": "crates/vx-shell/tests/shell.rs::tray_menu_and_actions",
   "notes": ""
  },
  {
@@ -424,9 +424,9 @@
   "kind": "platform",
   "source": "vortexmc/services/window_ctl.py:134",
   "phase": "2",
-  "status": "todo",
-  "rust_path": null,
-  "test": null,
+  "status": "done",
+  "rust_path": "crates/vx-shell/src/window_ctl.rs",
+  "test": "crates/vx-shell/tests/shell.rs::tray_menu_and_actions",
   "notes": ""
  },
  {
@@ -434,9 +434,9 @@
   "kind": "platform",
   "source": "vortexmc/services/window_state.py:23",
   "phase": "2",
-  "status": "todo",
-  "rust_path": null,
-  "test": null,
+  "status": "done",
+  "rust_path": "crates/vx-shell/src/boot.rs",
+  "test": "crates/vx-shell/tests/shell.rs::placement_matches_python",
   "notes": ""
  },
  {
@@ -444,9 +444,9 @@
   "kind": "platform",
   "source": "vortexmc/services/window_state.py:39",
   "phase": "2",
-  "status": "todo",
-  "rust_path": null,
-  "test": null,
+  "status": "done",
+  "rust_path": "crates/vx-shell/src/window_state.rs",
+  "test": "crates/vx-shell/tests/shell.rs::maximizing_keeps_the_normal_size",
   "notes": ""
  },
  {
@@ -454,9 +454,9 @@
   "kind": "platform",
   "source": "vortexmc/services/window_state.py:48",
   "phase": "2",
-  "status": "todo",
-  "rust_path": null,
-  "test": null,
+  "status": "done",
+  "rust_path": "crates/vx-shell/src/window_state.rs",
+  "test": "crates/vx-shell/tests/shell.rs::maximizing_keeps_the_normal_size",
   "notes": ""
  },
  {
@@ -464,9 +464,9 @@
   "kind": "platform",
   "source": "vortexmc/services/window_state.py:88",
   "phase": "2",
-  "status": "todo",
-  "rust_path": null,
-  "test": null,
+  "status": "done",
+  "rust_path": "crates/vx-shell/src/window_state.rs",
+  "test": "crates/vx-shell/tests/shell.rs::maximizing_keeps_the_normal_size",
   "notes": ""
  },
  {
@@ -524,9 +524,9 @@
   "kind": "platform",
   "source": "vortexmc/core/relaunch.py:10",
   "phase": "2",
-  "status": "todo",
-  "rust_path": null,
-  "test": null,
+  "status": "done",
+  "rust_path": "crates/vx-core/src/proc.rs",
+  "test": "crates/vx-core/tests/ported_core.rs::relaunch_uses_an_argument_list",
   "notes": ""
  },
  {
@@ -534,9 +534,9 @@
   "kind": "platform",
   "source": "vortexmc/core/relaunch.py:19",
   "phase": "2",
-  "status": "todo",
-  "rust_path": null,
-  "test": null,
+  "status": "done",
+  "rust_path": "crates/vx-core/src/proc.rs",
+  "test": "crates/vx-core/tests/ported_core.rs::stopping_a_process_takes_its_children_with_it",
   "notes": ""
  },
  {
@@ -545,9 +545,9 @@
   "source": "vortexmc/core/relaunch.py:25",
   "phase": "2",
   "status": "todo",
-  "rust_path": null,
+  "rust_path": "crates/vx-core/src/proc.rs",
   "test": null,
-  "notes": ""
+  "notes": "implemented; no automated test (spawns the launcher)"
  },
  {
   "id": "platform/osutil.desktop_env",
@@ -564,10 +564,10 @@
   "kind": "platform",
   "source": "vortexmc/core/osutil.py:59",
   "phase": "2",
-  "status": "todo",
-  "rust_path": null,
-  "test": null,
-  "notes": "ported (osutil.rs); test needs a fake xdg-open (phase 2 test_open_folder)",
+  "status": "done",
+  "rust_path": "crates/vx-core/src/osutil.rs",
+  "test": "crates/vx-shell/tests/open_folder.rs::opening_folders_through_the_bridge",
+  "notes": "",
   "phase_locked": true
  },
  {
@@ -578,7 +578,7 @@
   "status": "todo",
   "rust_path": null,
   "test": null,
-  "notes": "ported (osutil.rs); test with phase 2 test_system_browser",
+  "notes": "ported (osutil.rs: xdg-open / rundll32 / open); test with the Microsoft sign-in page in phase 4a",
   "phase_locked": true
  },
  {

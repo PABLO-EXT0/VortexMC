@@ -1721,10 +1721,10 @@
   "kind": "file_format",
   "source": "vortexmc/core/uiserver.py:36",
   "phase": "2",
-  "status": "todo",
-  "rust_path": null,
-  "test": null,
-  "notes": "ui server MIME map, phase 2",
+  "status": "done",
+  "rust_path": "crates/vx-shell/src/uiserver.rs",
+  "test": "crates/vx-shell/tests/shell.rs::ui_server_serves_modules_and_blocks_traversal_and_foreign_hosts",
+  "notes": "MIME map entry, not a file",
   "phase_locked": true
  },
  {

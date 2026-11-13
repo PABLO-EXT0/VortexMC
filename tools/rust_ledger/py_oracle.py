@@ -132,6 +132,50 @@ def op_inside(rel):
             return {"err": e.message}
 
 
+def op_boot_query(ui, splash):
+    from vortexmc.main import boot_query
+    return boot_query(ui, splash)
+
+
+def op_window_bg(ui):
+    from vortexmc.main import window_bg
+    from vortexmc.core.config import DEFAULTS
+    return window_bg({**DEFAULTS["ui"], **ui})
+
+
+def op_placement(saved, screens, min_size):
+    from types import SimpleNamespace as NS
+    from vortexmc.services.window_state import placement
+    return placement(saved, [NS(**s) for s in screens], tuple(min_size))
+
+
+_API = None
+
+
+def op_bridge_arity(method, args):
+    """Only for calls with a wrong argument count: Python raises before the method body runs."""
+    global _API
+    if _API is None:
+        from vortexmc.api import Api
+        from vortexmc.core.context import AppContext
+        _API = Api(AppContext.create(Path(tempfile.mkdtemp(prefix="vx-oracle-"))))
+    return getattr(_API, method)(*args)
+
+
+def op_gdbus(state, fraction):
+    from vortexmc.services.taskbar_linux import LinuxTaskbar
+    calls = []
+    t = LinuxTaskbar(run=lambda args, **kw: calls.append(args))
+    t._gdbus, t.active = "/usr/bin/gdbus", True
+    t.set(state, fraction)
+    return calls
+
+
+def op_taskbar_compute(running, failed):
+    from vortexmc.services.taskbar import Taskbar
+    return list(Taskbar.compute(running, failed))
+
+
 def op_defaults():
     return cfg.DEFAULTS
 

@@ -24,10 +24,10 @@
    ],
    "doc": ""
   },
-  "status": "todo",
-  "rust_path": null,
-  "test": null,
-  "notes": ""
+  "status": "done",
+  "rust_path": "crates/vx-shell/src/handlers.rs",
+  "test": "crates/vx-shell/tests/shell.rs::golden_recordings_match_for_core_methods",
+  "notes": "same keys; `python` holds the Rust compiler version (About page label says Python: UI change deferred)"
  },
  {
   "id": "api/get_config",
@@ -44,9 +44,9 @@
    "return_keys": [],
    "doc": ""
   },
-  "status": "todo",
-  "rust_path": null,
-  "test": null,
+  "status": "done",
+  "rust_path": "crates/vx-shell/src/handlers.rs",
+  "test": "crates/vx-shell/tests/shell.rs::golden_recordings_match_for_core_methods",
   "notes": ""
  },
  {
@@ -66,9 +66,9 @@
    "return_keys": [],
    "doc": ""
   },
-  "status": "todo",
-  "rust_path": null,
-  "test": null,
+  "status": "done",
+  "rust_path": "crates/vx-shell/src/handlers.rs",
+  "test": "crates/vx-shell/tests/shell.rs::golden_recordings_match_for_core_methods",
   "notes": ""
  },
  {
@@ -86,9 +86,9 @@
    "return_keys": [],
    "doc": ""
   },
-  "status": "todo",
-  "rust_path": null,
-  "test": null,
+  "status": "done",
+  "rust_path": "crates/vx-shell/src/handlers.rs",
+  "test": "crates/vx-shell/tests/shell.rs::golden_recordings_match_for_core_methods",
   "notes": ""
  },
  {
@@ -108,9 +108,9 @@
    "return_keys": [],
    "doc": ""
   },
-  "status": "todo",
-  "rust_path": null,
-  "test": null,
+  "status": "done",
+  "rust_path": "crates/vx-shell/src/handlers.rs",
+  "test": "crates/vx-shell/tests/shell.rs::golden_recordings_match_for_core_methods",
   "notes": ""
  },
  {
@@ -132,9 +132,9 @@
    "return_keys": [],
    "doc": ""
   },
-  "status": "todo",
-  "rust_path": null,
-  "test": null,
+  "status": "done",
+  "rust_path": "crates/vx-shell/src/handlers.rs",
+  "test": "crates/vx-shell/tests/shell.rs::golden_recordings_match_for_core_methods",
   "notes": ""
  },
  {
@@ -152,9 +152,9 @@
    "return_keys": [],
    "doc": ""
   },
-  "status": "todo",
-  "rust_path": null,
-  "test": null,
+  "status": "done",
+  "rust_path": "crates/vx-shell/src/handlers.rs",
+  "test": "crates/vx-shell/tests/shell.rs::golden_recordings_match_for_core_methods",
   "notes": ""
  },
  {
@@ -176,10 +176,10 @@
    "return_keys": [],
    "doc": ""
   },
-  "status": "todo",
-  "rust_path": null,
-  "test": null,
-  "notes": ""
+  "status": "done",
+  "rust_path": "crates/vx-shell/src/handlers.rs",
+  "test": "crates/vx-shell/tests/shell.rs::argument_count_errors_match_python",
+  "notes": "validation via require_int; demo loop identical"
  },
  {
   "id": "api/cancel_task",
@@ -198,9 +198,9 @@
    "return_keys": [],
    "doc": ""
   },
-  "status": "todo",
-  "rust_path": null,
-  "test": null,
+  "status": "done",
+  "rust_path": "crates/vx-shell/src/handlers.rs",
+  "test": "crates/vx-shell/tests/shell.rs::golden_recordings_match_for_core_methods",
   "notes": ""
  },
  {
@@ -223,9 +223,9 @@
    "return_keys": [],
    "doc": ""
   },
-  "status": "todo",
-  "rust_path": null,
-  "test": null,
+  "status": "done",
+  "rust_path": "crates/vx-shell/src/handlers.rs",
+  "test": "crates/vx-shell/tests/shell.rs::golden_recordings_match_for_core_methods",
   "notes": ""
  },
  {
@@ -667,9 +667,9 @@
    "return_keys": [],
    "doc": "The drawn title bar's buttons: minimize, maximize (a toggle) or close. Close honors close-to-tray."
   },
-  "status": "todo",
-  "rust_path": null,
-  "test": null,
+  "status": "done",
+  "rust_path": "crates/vx-shell/src/handlers.rs",
+  "test": "crates/vx-shell/tests/shell.rs::golden_recordings_match_for_core_methods",
   "notes": ""
  },
  {
@@ -690,9 +690,9 @@
    "return_keys": [],
    "doc": "The drawn title bar has no system edges to drag, so the page's grips ask for the size here."
   },
-  "status": "todo",
-  "rust_path": null,
-  "test": null,
+  "status": "done",
+  "rust_path": "crates/vx-shell/src/handlers.rs",
+  "test": "crates/vx-shell/tests/shell.rs::golden_recordings_match_for_core_methods",
   "notes": ""
  },
  {
@@ -710,9 +710,9 @@
    "return_keys": [],
    "doc": ""
   },
-  "status": "todo",
-  "rust_path": null,
-  "test": null,
+  "status": "done",
+  "rust_path": "crates/vx-shell/src/handlers.rs",
+  "test": "crates/vx-shell/tests/shell.rs::close_to_tray_cancels_the_close_unless_quitting",
   "notes": ""
  },
  {
@@ -2146,9 +2146,9 @@
    "doc": "Start a new copy of the launcher and close this one."
   },
   "status": "todo",
-  "rust_path": null,
+  "rust_path": "crates/vx-shell/src/handlers.rs",
   "test": null,
-  "notes": ""
+  "notes": "implemented (start_new_copy + 0.6 s quit); no automated test (it spawns a new launcher)"
  },
  {
   "id": "api/list_notifications",

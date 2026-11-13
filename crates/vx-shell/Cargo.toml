@@ -1,7 +1,38 @@
 [package]
 name = "vx-shell"
+description = "VortexMC shell: window, localhost UI server, pywebview-compatible bridge shim, tray, taskbar"
 version.workspace = true
 edition.workspace = true
 license.workspace = true
 
+[[bin]]
+name = "vortexmc"
+path = "src/main.rs"
+required-features = ["gui"]
+
+[features]
+default = ["gui"]
+# The window (tao + wry). Off for tooling (xtask) and for headless tests of the bridge and the UI server.
+gui = ["dep:tao", "dep:wry"]
+
 [dependencies]
+vx-core.workspace = true
+serde.workspace = true
+serde_json.workspace = true
+tracing.workspace = true
+tokio.workspace = true
+axum = { version = "0.8", default-features = false, features = ["http1", "tokio", "query"] }
+percent-encoding = "2"
+futures-core = "0.3"
+futures-util = { version = "0.3", default-features = false }
+rand = "0.8"
+base64 = "0.22"
+time = "0.3"
+tao = { version = "0.34", optional = true }
+wry = { version = "0.53", optional = true }
+
+[dev-dependencies]
+tempfile = "3"
+
+[build-dependencies]
+serde_json.workspace = true

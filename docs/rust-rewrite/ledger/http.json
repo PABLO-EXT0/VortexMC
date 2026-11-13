@@ -4,9 +4,9 @@
   "kind": "http",
   "source": "vortexmc/core/uiserver.py:47",
   "phase": "2",
-  "status": "todo",
-  "rust_path": null,
-  "test": null,
+  "status": "done",
+  "rust_path": "crates/vx-shell/src/uiserver.rs",
+  "test": "crates/vx-shell/tests/shell.rs::ui_server_serves_modules_and_blocks_traversal_and_foreign_hosts",
   "notes": "",
   "shape": {
    "behaviour": "Host header must be 127.0.0.1 or localhost, else 403"
@@ -17,9 +17,9 @@
   "kind": "http",
   "source": "vortexmc/core/uiserver.py:103",
   "phase": "2",
-  "status": "todo",
-  "rust_path": null,
-  "test": null,
+  "status": "done",
+  "rust_path": "crates/vx-shell/src/uiserver.rs",
+  "test": "crates/vx-shell/tests/shell.rs::ui_server_serves_modules_and_blocks_traversal_and_foreign_hosts",
   "notes": "",
   "shape": {
    "behaviour": "static files from vortexmc/ui, no directory listings (404)"
@@ -30,9 +30,9 @@
   "kind": "http",
   "source": "vortexmc/core/uiserver.py:20",
   "phase": "2",
-  "status": "todo",
-  "rust_path": null,
-  "test": null,
+  "status": "done",
+  "rust_path": "crates/vx-shell/src/uiserver.rs",
+  "test": "crates/vx-shell/tests/shell.rs::ui_server_serves_modules_and_blocks_traversal_and_foreign_hosts",
   "notes": "",
   "shape": {
    "behaviour": "/media/<16-hex>.<ext> from backgrounds dir only"
@@ -43,9 +43,9 @@
   "kind": "http",
   "source": "vortexmc/core/uiserver.py:21",
   "phase": "2",
-  "status": "todo",
-  "rust_path": null,
-  "test": null,
+  "status": "done",
+  "rust_path": "crates/vx-shell/src/uiserver.rs",
+  "test": "crates/vx-shell/tests/shell.rs::ui_server_serves_modules_and_blocks_traversal_and_foreign_hosts",
   "notes": "",
   "shape": {
    "behaviour": "/shots/<token>/<instance>/<file>, constant-time token compare"
@@ -55,36 +55,38 @@
   "id": "http/icon",
   "kind": "http",
   "source": "vortexmc/core/uiserver.py:24",
-  "phase": "2",
+  "phase": "3",
   "status": "todo",
-  "rust_path": null,
-  "test": null,
-  "notes": "",
+  "rust_path": "crates/vx-shell/src/uiserver.rs",
+  "test": "crates/vx-shell/tests/shell.rs::ui_server_serves_modules_and_blocks_traversal_and_foreign_hosts",
+  "notes": "route ported (cross-site 403, 404 without a cache); the icon cache itself is phase 3",
   "shape": {
    "behaviour": "/icon?u=<url> from icon cache, 403 on Sec-Fetch-Site: cross-site"
-  }
+  },
+  "phase_locked": true
  },
  {
   "id": "http/modicon",
   "kind": "http",
   "source": "vortexmc/core/uiserver.py:25",
-  "phase": "2",
+  "phase": "6",
   "status": "todo",
-  "rust_path": null,
-  "test": null,
-  "notes": "",
+  "rust_path": "crates/vx-shell/src/uiserver.rs",
+  "test": "crates/vx-shell/tests/shell.rs::ui_server_serves_modules_and_blocks_traversal_and_foreign_hosts",
+  "notes": "route and token check ported; mod icon lookup is phase 6",
   "shape": {
    "behaviour": "/modicon/<token>/<instance>/<jar>"
-  }
+  },
+  "phase_locked": true
  },
  {
   "id": "http/mime_map",
   "kind": "http",
   "source": "vortexmc/core/uiserver.py:32",
   "phase": "2",
-  "status": "todo",
-  "rust_path": null,
-  "test": null,
+  "status": "done",
+  "rust_path": "crates/vx-shell/src/uiserver.rs",
+  "test": "crates/vx-shell/tests/shell.rs::ui_server_serves_modules_and_blocks_traversal_and_foreign_hosts",
   "notes": "",
   "shape": {
    "behaviour": "exact MIME map"
@@ -95,9 +97,9 @@
   "kind": "http",
   "source": "vortexmc/core/uiserver.py:133",
   "phase": "2",
-  "status": "todo",
-  "rust_path": null,
-  "test": null,
+  "status": "done",
+  "rust_path": "crates/vx-shell/src/uiserver.rs",
+  "test": "crates/vx-shell/tests/shell.rs::ui_server_serves_modules_and_blocks_traversal_and_foreign_hosts",
   "notes": "",
   "shape": {
    "behaviour": "Cache-Control, nosniff, CSP, Referrer-Policy no-referrer, X-Frame-Options DENY"
@@ -108,9 +110,9 @@
   "kind": "http",
   "source": "vortexmc/core/uiserver.py:30",
   "phase": "2",
-  "status": "todo",
-  "rust_path": null,
-  "test": null,
+  "status": "done",
+  "rust_path": "crates/vx-shell/src/uiserver.rs",
+  "test": "crates/vx-shell/tests/shell.rs::ui_server_serves_modules_and_blocks_traversal_and_foreign_hosts",
   "notes": "",
   "shape": {
    "behaviour": "HTTP/1.1 keep-alive, no Nagle"
@@ -121,9 +123,9 @@
   "kind": "http",
   "source": "vortexmc/core/uiserver.py:148",
   "phase": "2",
-  "status": "todo",
-  "rust_path": null,
-  "test": null,
+  "status": "done",
+  "rust_path": "crates/vx-shell/src/uiserver.rs",
+  "test": "crates/vx-shell/tests/shell.rs::ui_server_serves_modules_and_blocks_traversal_and_foreign_hosts",
   "notes": "",
   "shape": {
    "behaviour": "per-run random token, 16 bytes urlsafe"
@@ -134,9 +136,9 @@
   "kind": "http",
   "source": "vortexmc/core/uiserver.py:48",
   "phase": "2",
-  "status": "todo",
-  "rust_path": null,
-  "test": null,
+  "status": "done",
+  "rust_path": "crates/vx-shell/src/uiserver.rs",
+  "test": "crates/vx-shell/tests/shell.rs::ui_server_serves_modules_and_blocks_traversal_and_foreign_hosts",
   "notes": "",
   "shape": {
    "behaviour": "binds 127.0.0.1 port 0"
@@ -147,9 +149,9 @@
   "kind": "http",
   "source": "vortexmc/core/uiserver.py:18",
   "phase": "2",
-  "status": "todo",
-  "rust_path": null,
-  "test": null,
+  "status": "done",
+  "rust_path": "crates/vx-shell/src/uiserver.rs",
+  "test": "crates/vx-shell/tests/shell.rs::ui_server_serves_modules_and_blocks_traversal_and_foreign_hosts",
   "notes": "",
   "shape": {
    "behaviour": "Content-Security-Policy string from core/security.py"
