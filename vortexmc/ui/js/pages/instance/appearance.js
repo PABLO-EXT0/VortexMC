@@ -5,9 +5,11 @@ import { api } from '../../api.js';
 import { h } from '../../components/dom.js';
 import { icon } from '../../components/icons.js';
 import { colorField } from '../../components/colorpicker.js';
+import { dropzone } from '../../components/dropzone.js';
+import { MAX_BYTES, readBase64 } from '../settings/background.js';
 import { select, slider, toggle } from '../../components/controls.js';
 import { toast } from '../../components/toast.js';
-import { adopt, commit, currentUi } from '../../theme.js';
+import { adopt, commit, currentUi, saved } from '../../theme.js';
 import { auditLook } from '../../theme_audit.js';
 import { auditMessage } from '../../components/theme_editor_fields.js';
 import { ACCENTS, BASES, FONTS, LOOK_DEFAULTS } from '../../presets.js';
@@ -49,7 +51,7 @@ export function appearanceView(ctx) {
     const ui = currentUi();
     if (!own() && ui.presets.length >= MAX_PRESETS) { toast.error(t('instance_appearance.too_many')); return; }
     const from = findPreset(boundId(), ui);
-    const values = from ? { ...presetValues(from) } : capturePreset(ui);
+    const { bg_image: _main, ...values } = from ? { ...presetValues(from) } : capturePreset(ui);   // no picture of its own yet: the main background shows
     const presets = [...ui.presets.filter((p) => p.id !== rid), { id: rid, name: lookName(instance.name), values }];
     commit({ presets });
     bindPreset(instance.id, rid);
@@ -79,6 +81,21 @@ export function appearanceView(ctx) {
     } catch (err) { fail(err); }
   } });
 
+  // The instance's own wallpaper, shown instead of the main background while its page is open.
+  const wallpaperChange = async (call) => {
+    try { await saved(); adopt(await call()); rebind(); draw(); } catch (e) { fail(e); }   // the look must be on the backend before a picture is added to it
+  };
+  function wallpaperRow(v) {
+    const has = Boolean(v.bg_image);
+    const drop = dropzone({ title: has ? t('settings_background.replace_image') : t('settings_background.choose_image'), hint: t('settings_background.png_jpeg_webp_or_gif_up'),
+      accept: ['image/png', 'image/jpeg', 'image/webp', 'image/gif'], maxBytes: MAX_BYTES,
+      onFiles: ([picked]) => wallpaperChange(async () => api.set_look_background(rid, await readBase64(picked))) });
+    const thumb = has ? h('span', { class: 'bg-thumb', role: 'img', 'aria-label': t('settings_background.current_background'), style: { backgroundImage: `url("${window.__vxTheme.mediaUrl(v.bg_image)}")` } }) : null;
+    return sheetRow(t('instance_appearance.wallpaper'), t('instance_appearance.wallpaper_hint'), h('div', { class: 'stack te-tight' },
+      has ? h('div', { class: 'row' }, thumb, h('button', { class: 'btn btn-ghost', type: 'button', dataset: { key: 'inst-bg-remove' }, onclick: () => wallpaperChange(() => api.clear_look_background(rid)) }, t('instance_appearance.use_main_background'))) : null,
+      drop.el));
+  }
+
   function draw() {
     const mine = own();
     const wears = boundId();
@@ -96,6 +113,7 @@ export function appearanceView(ctx) {
           on ? sheetRow(t('appearance.mode'), null, select({ name: 'inst-theme', label: t('appearance.mode'), value: v.theme, options: BASES.map((b) => [b.id, b.name]),
             onChange: (theme) => { set({ theme, theme_id: theme, colors: {} }); draw(); } })) : null,
           on ? sheetRow(t('settings_theme.accent_color'), null, accent) : null,
+          on ? wallpaperRow(v) : null,
           on ? sheetRow(t('instance_appearance.rounded_corners'), t('instance_appearance.rounded_corners_hint'),
             toggle({ name: 'inst-rounded', label: t('instance_appearance.rounded_corners'), checked: v.radius > 0, onChange: (round) => { set({ radius: round ? 12 : 0 }); draw(); } })) : null,
           on ? sheetRow(t('settings_layout.font'), t('instance_appearance.font_hint'), select({ name: 'inst-font', label: t('settings_layout.font'), value: v.font, options: FONTS, onChange: (font) => set({ font }) })) : null,

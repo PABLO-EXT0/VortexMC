@@ -208,6 +208,22 @@ def _appearance_flow(page, problems):
     assert problems == []
 
 
+def test_instance_wallpaper_is_its_own_and_the_main_background_stays(browser, base):
+    page, problems = _open(browser, base, "#/instance?id=seed-1&tab=appearance", query="layout=vortex")
+    page.locator('[data-view="appearance"] [data-key="inst-look-on"]').set_checked(True, force=True)
+    page.wait_for_selector('[data-view="appearance"] input[type=file][accept*="image"]', state="attached", timeout=3000)
+    png = bytes.fromhex("89504e470d0a1a0a0000000d4948445200000001000000010806000000" "1f15c4890000000d49444154789c6360000002000001e221bc330000000049454e44ae426082")
+    page.locator('[data-view="appearance"] input[type=file][accept*="image"]').set_input_files(files=[{"name": "w.png", "mimeType": "image/png", "buffer": png}])
+    page.wait_for_selector('[data-view="appearance"] [data-key="inst-bg-remove"]', timeout=3000)
+    ui = page.evaluate("import('./js/api.js').then((m) => m.api.get_config()).then((c) => c.ui)")
+    assert ui["presets"][0]["values"]["bg_image"] and not ui["bg_image"]      # the main background was not touched
+    page.locator('[data-view="appearance"] [data-key="inst-bg-remove"]').click()
+    page.wait_for_selector('[data-view="appearance"] input[type=file][accept*="image"]', state="attached", timeout=3000)
+    assert page.evaluate("import('./js/api.js').then((m) => m.api.get_config()).then((c) => 'bg_image' in c.ui.presets[0].values)") is False
+    page.context.close()
+    assert problems == []
+
+
 def test_instance_appearance_tab_in_the_xmcl_layout(browser, base):
     page, problems = open_page(browser, base, "#/instance?id=seed-1")
     page.locator('.xm-instance [data-key="launch-settings"]').click()

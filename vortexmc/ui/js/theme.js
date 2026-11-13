@@ -75,6 +75,14 @@ export function adopt(config) {
   applyTheme(config.ui);
 }
 
+// Resolves when every queued change has reached the backend, for a call that needs to find what was just committed.
+export async function saved() {
+  clearTimeout(timer);
+  while (pending || saving) {
+    if (saving) await new Promise((r) => setTimeout(r, 20)); else await flush();
+  }
+}
+
 async function flush() {
   if (saving || !pending) return;
   const batch = pending;

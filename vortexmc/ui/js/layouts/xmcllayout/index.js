@@ -25,7 +25,7 @@ const newInstance = () => import('../../pages/instances/new.js').then((m) => m.n
 let railTip = null;
 function showRailTip(el, label, info) {
   railTip ??= document.body.appendChild(h('div', { class: 'xm-rail-tip', role: 'presentation', hidden: true }));
-  railTip.replaceChildren(h('strong', {}, label), info ? h('span', { class: 'xm-rail-tip-meta' }, ...info) : null);
+  railTip.replaceChildren(...[h('strong', {}, label), info ? h('span', { class: 'xm-rail-tip-meta' }, ...info.filter(Boolean)) : null].filter(Boolean));
   railTip.hidden = false;
   const r = el.getBoundingClientRect(), b = railTip.getBoundingClientRect();
   railTip.style.left = `${Math.round(r.right + 8)}px`;

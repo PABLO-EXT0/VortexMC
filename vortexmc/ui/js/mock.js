@@ -390,6 +390,8 @@ export const mockApi = Object.assign({
   ...mockHomeMedia({ ok, fail, config: () => config, instances: () => instances }),
   set_background: (data) => { config.ui.bg_image = `data:image/png;base64,${data}`; return ok(structuredClone(config)); },
   clear_background: () => { config.ui.bg_image = ''; return ok(structuredClone(config)); },
+  set_look_background: (id, data) => { const p = config.ui.presets.find((r) => r.id === id); if (!p) return fail('validation', 'That look does not exist'); p.values.bg_image = `data:image/png;base64,${data}`; return ok(structuredClone(config)); },
+  clear_look_background: (id) => { const p = config.ui.presets.find((r) => r.id === id); if (!p) return fail('validation', 'That look does not exist'); delete p.values.bg_image; return ok(structuredClone(config)); },
   reset_appearance: () => { const { themes, presets, instance_presets } = config.ui; Object.assign(config.ui, UI_DEFAULTS, { themes, presets, instance_presets }); return ok(structuredClone(config)); },
 }, mockHorizon({ ok, fail, mockTask, instances }), mockShots({ ok, play: () => play(), feel: () => feel() }), mockPacks({ ok, fail, mockTask, find: findInstance }), mockImport({ ok, fail, mockTask, create: (o) => mockApi.create_instance(o) }),
   mockWorldMove({ ok, fail, find: findInstance, tasks, config: () => config }));   // P10: world transfer, world trash, world delete

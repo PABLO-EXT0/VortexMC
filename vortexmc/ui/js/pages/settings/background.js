@@ -7,9 +7,9 @@ import { toast } from '../../components/toast.js';
 import { adopt, commit, currentUi, preview } from '../../theme.js';
 import { t } from '../../i18n.js';
 
-const MAX_BYTES = 10 * 1024 * 1024; // matches services/appearance.py
+export const MAX_BYTES = 10 * 1024 * 1024; // matches services/appearance.py
 
-function readBase64(file) {
+export function readBase64(file) {
   return new Promise((resolve, reject) => {
     const reader = new FileReader();
     reader.onload = () => resolve(String(reader.result).split(',')[1] ?? '');

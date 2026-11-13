@@ -66,6 +66,38 @@ class AppearanceApi:
         svc.remove_backgrounds(self._ctx.paths.backgrounds_dir, keep=svc.backgrounds_in_use(config["ui"]))
         return config
 
+    def _set_look_background(self, preset_id, name):
+        """Puts (or, with name None, removes) bg_image in one saved look. The global background is not touched."""
+        pid = require_str(preset_id, "preset_id", max_len=40)
+        ctx = self._ctx
+        ui = ctx.config.get()["ui"]
+        if not any(p["id"] == pid for p in ui["presets"]):
+            raise ValidationError("That look does not exist")
+        def change(p):
+            values = {k: v for k, v in p["values"].items() if k != "bg_image"}
+            return {**p, "values": {**values, "bg_image": name} if name else values}
+        return ctx.config.update({"ui": {"presets": [change(p) if p["id"] == pid else p for p in ui["presets"]]}})
+
+    @bridge
+    def set_look_background(self, preset_id, data):
+        """A wallpaper for one saved look (an instance's own look), next to the launcher's main background."""
+        ctx = self._ctx
+        name = svc.save_background(ctx.paths.backgrounds_dir, data)
+        try:
+            config = self._set_look_background(preset_id, name)
+        except Exception:
+            svc.remove_backgrounds(ctx.paths.backgrounds_dir, keep=svc.backgrounds_in_use(ctx.config.get()["ui"]))
+            raise
+        svc.remove_backgrounds(ctx.paths.backgrounds_dir, keep=svc.backgrounds_in_use(config["ui"]))
+        return config
+
+    @bridge
+    def clear_look_background(self, preset_id):
+        """The look goes back to the launcher's main background."""
+        config = self._set_look_background(preset_id, None)
+        svc.remove_backgrounds(self._ctx.paths.backgrounds_dir, keep=svc.backgrounds_in_use(config["ui"]))
+        return config
+
     @bridge
     def reset_appearance(self):
         """Back to defaults. Language is not an appearance setting, and saved themes, presets and bindings are the

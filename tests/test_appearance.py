@@ -116,6 +116,19 @@ def test_background_lifecycle(ctx):
     assert not list(folder.iterdir())
 
 
+def test_a_look_has_its_own_background_next_to_the_main_one(ctx):
+    api = Api(ctx)
+    folder = ctx.paths.backgrounds_dir
+    main = api.set_background(b64(PNG))["data"]["ui"]["bg_image"]
+    ctx.config.update({"ui": {"presets": [{"id": "i-abc", "name": "Mine", "values": {"theme_id": "dark"}}]}})
+    ui = api.set_look_background("i-abc", b64(WEBP))["data"]["ui"]
+    own = ui["presets"][0]["values"]["bg_image"]
+    assert own.endswith(".webp") and ui["bg_image"] == main and {p.name for p in folder.iterdir()} == {main, own}   # both kept
+    assert api.set_look_background("nope", b64(PNG))["ok"] is False and {p.name for p in folder.iterdir()} == {main, own}
+    ui = api.clear_look_background("i-abc")["data"]["ui"]
+    assert "bg_image" not in ui["presets"][0]["values"] and ui["bg_image"] == main and [p.name for p in folder.iterdir()] == [main]
+
+
 @pytest.mark.parametrize("data,needle", [
     ("", "No image"), (123, "No image"), ("!!!notbase64", "damaged"),
     (b64(b"<svg onload=alert(1)>"), "PNG, JPEG"), (b64(b"plain text"), "PNG, JPEG"),
