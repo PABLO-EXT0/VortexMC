@@ -1,0 +1,438 @@
+[
+ {
+  "case": "validation:patch=null",
+  "args": [
+   null
+  ],
+  "response": {
+   "ok": false,
+   "error": {
+    "code": "validation",
+    "message": "patch must be an object",
+    "details": {}
+   }
+  },
+  "ms": 0.7
+ },
+ {
+  "case": "validation:patch=12345",
+  "args": [
+   12345
+  ],
+  "response": {
+   "ok": false,
+   "error": {
+    "code": "validation",
+    "message": "patch must be an object",
+    "details": {}
+   }
+  },
+  "ms": 0.3
+ },
+ {
+  "case": "happy:0",
+  "args": [
+   {
+    "ui": {
+     "theme": "light"
+    }
+   }
+  ],
+  "response": {
+   "ok": true,
+   "data": {
+    "version": 7,
+    "ui": {
+     "theme": "light",
+     "accent": "#f7a830",
+     "colors": {},
+     "nav": "sidebar",
+     "tabs_order": [],
+     "tabs_hidden": [],
+     "density": "comfortable",
+     "radius": 12,
+     "font": "onest",
+     "bg_image": "",
+     "bg_blur": 8,
+     "bg_dim": 45,
+     "glass_intensity": 60,
+     "reduced_transparency": false,
+     "reduced_motion": false,
+     "language": "en",
+     "splash": true,
+     "lite": false,
+     "hero": true,
+     "hero_skin": true,
+     "sound": false,
+     "sound_volume": 40,
+     "pointer_effects": true,
+     "follow_system_motion": true,
+     "layout": "vortex",
+     "nav_compact": false,
+     "title_bar": false,
+     "palette_recent": [],
+     "instances_view": "grid",
+     "instances_sort": "recent",
+     "theme_id": "dark",
+     "preset_id": "ember",
+     "themes": [],
+     "presets": [],
+     "instance_presets": {},
+     "page_accents": {},
+     "prismlayout": {},
+     "track_outside": false,
+     "community_url": "",
+     "tint_hue": 72,
+     "tint_strength": 0,
+     "warmth": 0,
+     "surface_style": "auto",
+     "glass_blur": -1,
+     "glass_opacity": -1,
+     "glass_sat": 180,
+     "border_strength": 50,
+     "shadow_strength": 100,
+     "ui_scale": 100,
+     "tint_auto": "off",
+     "skin_source": "account",
+     "skin_file": "",
+     "skin_variant": "classic",
+     "cape_file": "",
+     "flat_file": ""
+    },
+    "launcher": {
+     "minimize_on_launch": false,
+     "check_updates": true,
+     "tray": false,
+     "close_to_tray": false,
+     "discord_rpc": false,
+     "discord_detail": "minimal",
+     "start_on": "last",
+     "prefetch": true
+    },
+    "downloads": {
+     "max_parallel": 8,
+     "resume": "ask"
+    },
+    "trash": {
+     "keep_days": 7,
+     "max_mb": 2048
+    },
+    "world_trash": {
+     "keep_days": 7,
+     "max_gb": 50
+    },
+    "session": {
+     "route": "",
+     "scroll": 0,
+     "instance": "",
+     "tab": "",
+     "query": "",
+     "filters": {}
+    },
+    "window": {
+     "width": 1180,
+     "height": 760,
+     "x": -32768,
+     "y": -32768,
+     "maximized": false
+    },
+    "onboarding": {
+     "state": "new",
+     "step": "welcome",
+     "skipped": false
+    }
+   }
+  },
+  "ms": 0.8
+ },
+ {
+  "case": "happy:1",
+  "args": [
+   {
+    "ui": {
+     "radius": 99
+    }
+   }
+  ],
+  "response": {
+   "ok": false,
+   "error": {
+    "code": "validation",
+    "message": "ui.radius: must be an integer from 0 to 24",
+    "details": {}
+   }
+  },
+  "ms": 0.4
+ },
+ {
+  "case": "happy:2",
+  "args": [
+   {
+    "nope": 1
+   }
+  ],
+  "response": {
+   "ok": false,
+   "error": {
+    "code": "validation",
+    "message": "Unknown setting: nope",
+    "details": {}
+   }
+  },
+  "ms": 0.3
+ },
+ {
+  "case": "happy:3",
+  "args": [
+   {
+    "ui": {
+     "tabs_hidden": [
+      "settings"
+     ]
+    }
+   }
+  ],
+  "response": {
+   "ok": false,
+   "error": {
+    "code": "validation",
+    "message": "ui.tabs_hidden: cannot hide: settings",
+    "details": {}
+   }
+  },
+  "ms": 0.4
+ },
+ {
+  "case": "happy:4",
+  "args": [
+   {
+    "downloads": {
+     "max_parallel": 4,
+     "resume": "auto"
+    }
+   }
+  ],
+  "response": {
+   "ok": true,
+   "data": {
+    "version": 7,
+    "ui": {
+     "theme": "light",
+     "accent": "#f7a830",
+     "colors": {},
+     "nav": "sidebar",
+     "tabs_order": [],
+     "tabs_hidden": [],
+     "density": "comfortable",
+     "radius": 12,
+     "font": "onest",
+     "bg_image": "",
+     "bg_blur": 8,
+     "bg_dim": 45,
+     "glass_intensity": 60,
+     "reduced_transparency": false,
+     "reduced_motion": false,
+     "language": "en",
+     "splash": true,
+     "lite": false,
+     "hero": true,
+     "hero_skin": true,
+     "sound": false,
+     "sound_volume": 40,
+     "pointer_effects": true,
+     "follow_system_motion": true,
+     "layout": "vortex",
+     "nav_compact": false,
+     "title_bar": false,
+     "palette_recent": [],
+     "instances_view": "grid",
+     "instances_sort": "recent",
+     "theme_id": "dark",
+     "preset_id": "ember",
+     "themes": [],
+     "presets": [],
+     "instance_presets": {},
+     "page_accents": {},
+     "prismlayout": {},
+     "track_outside": false,
+     "community_url": "",
+     "tint_hue": 72,
+     "tint_strength": 0,
+     "warmth": 0,
+     "surface_style": "auto",
+     "glass_blur": -1,
+     "glass_opacity": -1,
+     "glass_sat": 180,
+     "border_strength": 50,
+     "shadow_strength": 100,
+     "ui_scale": 100,
+     "tint_auto": "off",
+     "skin_source": "account",
+     "skin_file": "",
+     "skin_variant": "classic",
+     "cape_file": "",
+     "flat_file": ""
+    },
+    "launcher": {
+     "minimize_on_launch": false,
+     "check_updates": true,
+     "tray": false,
+     "close_to_tray": false,
+     "discord_rpc": false,
+     "discord_detail": "minimal",
+     "start_on": "last",
+     "prefetch": true
+    },
+    "downloads": {
+     "max_parallel": 4,
+     "resume": "auto"
+    },
+    "trash": {
+     "keep_days": 7,
+     "max_mb": 2048
+    },
+    "world_trash": {
+     "keep_days": 7,
+     "max_gb": 50
+    },
+    "session": {
+     "route": "",
+     "scroll": 0,
+     "instance": "",
+     "tab": "",
+     "query": "",
+     "filters": {}
+    },
+    "window": {
+     "width": 1180,
+     "height": 760,
+     "x": -32768,
+     "y": -32768,
+     "maximized": false
+    },
+    "onboarding": {
+     "state": "new",
+     "step": "welcome",
+     "skipped": false
+    }
+   }
+  },
+  "ms": 0.9
+ },
+ {
+  "case": "happy:5",
+  "args": [
+   {
+    "ui": {
+     "accent": "#ABCDEF"
+    }
+   }
+  ],
+  "response": {
+   "ok": true,
+   "data": {
+    "version": 7,
+    "ui": {
+     "theme": "light",
+     "accent": "#abcdef",
+     "colors": {},
+     "nav": "sidebar",
+     "tabs_order": [],
+     "tabs_hidden": [],
+     "density": "comfortable",
+     "radius": 12,
+     "font": "onest",
+     "bg_image": "",
+     "bg_blur": 8,
+     "bg_dim": 45,
+     "glass_intensity": 60,
+     "reduced_transparency": false,
+     "reduced_motion": false,
+     "language": "en",
+     "splash": true,
+     "lite": false,
+     "hero": true,
+     "hero_skin": true,
+     "sound": false,
+     "sound_volume": 40,
+     "pointer_effects": true,
+     "follow_system_motion": true,
+     "layout": "vortex",
+     "nav_compact": false,
+     "title_bar": false,
+     "palette_recent": [],
+     "instances_view": "grid",
+     "instances_sort": "recent",
+     "theme_id": "dark",
+     "preset_id": "ember",
+     "themes": [],
+     "presets": [],
+     "instance_presets": {},
+     "page_accents": {},
+     "prismlayout": {},
+     "track_outside": false,
+     "community_url": "",
+     "tint_hue": 72,
+     "tint_strength": 0,
+     "warmth": 0,
+     "surface_style": "auto",
+     "glass_blur": -1,
+     "glass_opacity": -1,
+     "glass_sat": 180,
+     "border_strength": 50,
+     "shadow_strength": 100,
+     "ui_scale": 100,
+     "tint_auto": "off",
+     "skin_source": "account",
+     "skin_file": "",
+     "skin_variant": "classic",
+     "cape_file": "",
+     "flat_file": ""
+    },
+    "launcher": {
+     "minimize_on_launch": false,
+     "check_updates": true,
+     "tray": false,
+     "close_to_tray": false,
+     "discord_rpc": false,
+     "discord_detail": "minimal",
+     "start_on": "last",
+     "prefetch": true
+    },
+    "downloads": {
+     "max_parallel": 4,
+     "resume": "auto"
+    },
+    "trash": {
+     "keep_days": 7,
+     "max_mb": 2048
+    },
+    "world_trash": {
+     "keep_days": 7,
+     "max_gb": 50
+    },
+    "session": {
+     "route": "",
+     "scroll": 0,
+     "instance": "",
+     "tab": "",
+     "query": "",
+     "filters": {}
+    },
+    "window": {
+     "width": 1180,
+     "height": 760,
+     "x": -32768,
+     "y": -32768,
+     "maximized": false
+    },
+    "onboarding": {
+     "state": "new",
+     "step": "welcome",
+     "skipped": false
+    }
+   }
+  },
+  "ms": 0.8
+ }
+]

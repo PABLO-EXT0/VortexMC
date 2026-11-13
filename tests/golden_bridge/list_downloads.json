@@ -1,0 +1,15 @@
+[
+ {
+  "case": "happy:no_args",
+  "args": [],
+  "response": {
+   "ok": true,
+   "data": {
+    "groups": [],
+    "resumable": 0,
+    "policy": "auto"
+   }
+  },
+  "ms": 0.6
+ }
+]

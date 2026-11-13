@@ -1,0 +1,17 @@
+[
+ {
+  "case": "happy:no_args",
+  "args": [],
+  "response": {
+   "ok": true,
+   "data": {
+    "path": "<HOME>",
+    "default_path": "<USER_HOME>/.local/share/vortexmc",
+    "locked": false,
+    "is_default": false,
+    "pending": null
+   }
+  },
+  "ms": 0.2
+ }
+]

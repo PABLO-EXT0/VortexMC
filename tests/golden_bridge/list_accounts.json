@@ -1,0 +1,15 @@
+[
+ {
+  "case": "happy:no_args",
+  "args": [],
+  "response": {
+   "ok": true,
+   "data": {
+    "accounts": [],
+    "active": null,
+    "token_store": "none"
+   }
+  },
+  "ms": 0.1
+ }
+]

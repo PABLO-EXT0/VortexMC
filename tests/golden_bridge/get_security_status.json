@@ -1,0 +1,69 @@
+[
+ {
+  "case": "happy:no_args",
+  "args": [],
+  "response": {
+   "ok": true,
+   "data": {
+    "items": [
+     {
+      "id": "hashes",
+      "label": "Downloads are hash-checked",
+      "state": "ok",
+      "detail": "Every file is downloaded into a staging folder, compared with the hash the site published, and only then moved into place. A mismatch deletes it."
+     },
+     {
+      "id": "hosts",
+      "label": "Trusted download sites only",
+      "state": "ok",
+      "detail": "Downloads must use HTTPS and come from one of 21 sites (mojang.com, minecraft.net, minecraftservices.com, modrinth.com, forgecdn.net, curseforge.com and others). Other addresses are refused."
+     },
+     {
+      "id": "paths",
+      "label": "Archives and paths are checked",
+      "state": "ok",
+      "detail": "Modpacks, backups and imports are refused if they try to leave their folder, contain links, unpack to too much data or are compressed suspiciously well."
+     },
+     {
+      "id": "csp",
+      "label": "The app page runs only its own code",
+      "state": "ok",
+      "detail": "A strict content security policy blocks inline and remote scripts, frames and forms. Text from the web is never inserted as HTML."
+     },
+     {
+      "id": "redaction",
+      "label": "Logs hide secrets",
+      "state": "ok",
+      "detail": "Tokens, keys, e-mail addresses and your user name inside file paths are masked in the launcher log and in anything you export."
+     },
+     {
+      "id": "keys",
+      "label": "Sign-in tokens",
+      "state": "off",
+      "detail": "Microsoft sign-in is switched off and no Ely.by account is signed in, so no sign-in tokens are stored. Offline profiles hold no secrets."
+     },
+     {
+      "id": "updates",
+      "label": "Verified updates",
+      "state": "ok",
+      "detail": "Updates are installed only when their signature and hash match and the version is newer."
+     }
+    ],
+    "worst": "ok",
+    "privacy": [
+     "VortexMC sends no telemetry and no analytics.",
+     "It contacts only the sites it needs: Mojang, Modrinth, CurseForge, Adoptium, the loaders' own sites and GitHub for updates.",
+     "Discord presence is off unless you turn it on, and then shows only what you chose.",
+     "Diagnostics are written to a file on this computer. Nothing is uploaded."
+    ],
+    "stats": {
+     "cache_bytes": 49152,
+     "audit_entries": 0,
+     "tokens": 0,
+     "microsoft_login": false
+    }
+   }
+  },
+  "ms": 0.9
+ }
+]

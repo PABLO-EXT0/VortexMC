@@ -1,0 +1,32 @@
+[
+ {
+  "case": "validation:text=null",
+  "args": [
+   null
+  ],
+  "response": {
+   "ok": false,
+   "error": {
+    "code": "validation",
+    "message": "Preset file must be text",
+    "details": {}
+   }
+  },
+  "ms": 0.3
+ },
+ {
+  "case": "validation:text=12345",
+  "args": [
+   12345
+  ],
+  "response": {
+   "ok": false,
+   "error": {
+    "code": "validation",
+    "message": "Preset file must be text",
+    "details": {}
+   }
+  },
+  "ms": 0.3
+ }
+]

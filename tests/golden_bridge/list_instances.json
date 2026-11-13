@@ -1,0 +1,14 @@
+[
+ {
+  "case": "happy:no_args",
+  "args": [],
+  "response": {
+   "ok": true,
+   "data": {
+    "instances": [],
+    "broken": []
+   }
+  },
+  "ms": 0.1
+ }
+]

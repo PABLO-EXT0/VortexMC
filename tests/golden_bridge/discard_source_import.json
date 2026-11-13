@@ -1,0 +1,32 @@
+[
+ {
+  "case": "validation:source_id=null",
+  "args": [
+   null
+  ],
+  "response": {
+   "ok": false,
+   "error": {
+    "code": "validation",
+    "message": "source_id must be a non-empty string",
+    "details": {}
+   }
+  },
+  "ms": 0.3
+ },
+ {
+  "case": "validation:source_id=12345",
+  "args": [
+   12345
+  ],
+  "response": {
+   "ok": false,
+   "error": {
+    "code": "validation",
+    "message": "source_id must be a non-empty string",
+    "details": {}
+   }
+  },
+  "ms": 0.3
+ }
+]

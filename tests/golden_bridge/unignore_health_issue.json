@@ -1,0 +1,66 @@
+[
+ {
+  "case": "validation:instance_id=null",
+  "args": [
+   null,
+   "x"
+  ],
+  "response": {
+   "ok": false,
+   "error": {
+    "code": "validation",
+    "message": "instance_id must be a non-empty string",
+    "details": {}
+   }
+  },
+  "ms": 0.3
+ },
+ {
+  "case": "validation:instance_id=12345",
+  "args": [
+   12345,
+   "x"
+  ],
+  "response": {
+   "ok": false,
+   "error": {
+    "code": "validation",
+    "message": "instance_id must be a non-empty string",
+    "details": {}
+   }
+  },
+  "ms": 0.3
+ },
+ {
+  "case": "validation:finding_id=null",
+  "args": [
+   "x",
+   null
+  ],
+  "response": {
+   "ok": false,
+   "error": {
+    "code": "validation",
+    "message": "finding_id must be a non-empty string",
+    "details": {}
+   }
+  },
+  "ms": 0.3
+ },
+ {
+  "case": "validation:finding_id=12345",
+  "args": [
+   "x",
+   12345
+  ],
+  "response": {
+   "ok": false,
+   "error": {
+    "code": "validation",
+    "message": "finding_id must be a non-empty string",
+    "details": {}
+   }
+  },
+  "ms": 0.3
+ }
+]

@@ -1,0 +1,70 @@
+[
+ {
+  "case": "validation:kind=null",
+  "args": [
+   null,
+   "x"
+  ],
+  "response": {
+   "ok": false,
+   "error": {
+    "code": "validation",
+    "message": "kind must be a non-empty string",
+    "details": {}
+   }
+  },
+  "ms": 0.4
+ },
+ {
+  "case": "validation:kind=12345",
+  "args": [
+   12345,
+   "x"
+  ],
+  "response": {
+   "ok": false,
+   "error": {
+    "code": "validation",
+    "message": "kind must be a non-empty string",
+    "details": {}
+   }
+  },
+  "ms": 0.3
+ },
+ {
+  "case": "validation:ref=null",
+  "args": [
+   "x",
+   null
+  ],
+  "response": {
+   "ok": true,
+   "data": false
+  },
+  "ms": 0.0
+ },
+ {
+  "case": "validation:ref=12345",
+  "args": [
+   "x",
+   12345
+  ],
+  "response": {
+   "ok": true,
+   "data": false
+  },
+  "ms": 0.0
+ },
+ {
+  "case": "happy:0",
+  "args": [
+   "page",
+   "home"
+  ],
+  "response": {
+   "ok": true,
+   "data": false
+  },
+  "ms": 0.0
+ }
+]

@@ -1,0 +1,26 @@
+[workspace]
+resolver = "2"
+members = ["crates/*"]
+
+[workspace.package]
+version = "1.1.0"
+edition = "2021"
+license = "MIT"
+rust-version = "1.80"
+
+[workspace.dependencies]
+serde = { version = "1", features = ["derive"] }
+serde_json = { version = "1", features = ["preserve_order"] }
+thiserror = "2"
+anyhow = "1"
+tracing = "0.1"
+tokio = { version = "1", features = ["rt-multi-thread", "macros", "sync", "time", "fs", "io-util", "net", "process", "signal"] }
+vx-core = { path = "crates/vx-core" }
+vx-net = { path = "crates/vx-net" }
+vx-game = { path = "crates/vx-game" }
+vx-ledger = { path = "crates/vx-ledger" }
+vx-shell = { path = "crates/vx-shell", default-features = false }
+
+[profile.release]
+lto = "thin"
+strip = true

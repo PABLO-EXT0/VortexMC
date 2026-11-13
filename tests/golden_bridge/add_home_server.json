@@ -1,0 +1,66 @@
+[
+ {
+  "case": "validation:name=null",
+  "args": [
+   null,
+   "x"
+  ],
+  "response": {
+   "ok": false,
+   "error": {
+    "code": "validation",
+    "message": "Give the server a name of up to 64 characters",
+    "details": {}
+   }
+  },
+  "ms": 0.4
+ },
+ {
+  "case": "validation:name=12345",
+  "args": [
+   12345,
+   "x"
+  ],
+  "response": {
+   "ok": false,
+   "error": {
+    "code": "validation",
+    "message": "Give the server a name of up to 64 characters",
+    "details": {}
+   }
+  },
+  "ms": 0.4
+ },
+ {
+  "case": "validation:address=null",
+  "args": [
+   "x",
+   null
+  ],
+  "response": {
+   "ok": false,
+   "error": {
+    "code": "validation",
+    "message": "Type the server address, like play.example.com or 192.168.1.20:25566",
+    "details": {}
+   }
+  },
+  "ms": 0.4
+ },
+ {
+  "case": "validation:address=12345",
+  "args": [
+   "x",
+   12345
+  ],
+  "response": {
+   "ok": false,
+   "error": {
+    "code": "validation",
+    "message": "Type the server address, like play.example.com or 192.168.1.20:25566",
+    "details": {}
+   }
+  },
+  "ms": 0.4
+ }
+]

@@ -1,0 +1,13 @@
+[
+ {
+  "case": "happy:0",
+  "args": [
+   10
+  ],
+  "response": {
+   "ok": true,
+   "data": []
+  },
+  "ms": 0.0
+ }
+]

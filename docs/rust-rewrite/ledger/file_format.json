@@ -1,0 +1,1832 @@
+[
+ {
+  "id": "file_format/app_services:notifications.json",
+  "kind": "file_format",
+  "source": "vortexmc/services/app_services.py:50",
+  "phase": "10",
+  "status": "todo",
+  "rust_path": null,
+  "test": null,
+  "notes": ""
+ },
+ {
+  "id": "file_format/appearance:.vortexpreset.json",
+  "kind": "file_format",
+  "source": "vortexmc/services/appearance.py:24",
+  "phase": "10",
+  "status": "todo",
+  "rust_path": null,
+  "test": null,
+  "notes": ""
+ },
+ {
+  "id": "file_format/appearance:.vortextheme.json",
+  "kind": "file_format",
+  "source": "vortexmc/services/appearance.py:21",
+  "phase": "10",
+  "status": "todo",
+  "rust_path": null,
+  "test": null,
+  "notes": ""
+ },
+ {
+  "id": "file_format/backups:content.json",
+  "kind": "file_format",
+  "source": "vortexmc/services/backups.py:146",
+  "phase": "5",
+  "status": "todo",
+  "rust_path": null,
+  "test": null,
+  "notes": ""
+ },
+ {
+  "id": "file_format/backups:session.lock",
+  "kind": "file_format",
+  "source": "vortexmc/services/backups.py:31",
+  "phase": "5",
+  "status": "todo",
+  "rust_path": null,
+  "test": null,
+  "notes": ""
+ },
+ {
+  "id": "file_format/backups:{backup_id}.json",
+  "kind": "file_format",
+  "source": "vortexmc/services/backups.py:69",
+  "phase": "5",
+  "status": "todo",
+  "rust_path": null,
+  "test": null,
+  "notes": ""
+ },
+ {
+  "id": "file_format/backups:{backup_id}.zip",
+  "kind": "file_format",
+  "source": "vortexmc/services/backups.py:70",
+  "phase": "5",
+  "status": "todo",
+  "rust_path": null,
+  "test": null,
+  "notes": ""
+ },
+ {
+  "id": "file_format/backups:{bid}.json",
+  "kind": "file_format",
+  "source": "vortexmc/services/backups.py:123",
+  "phase": "5",
+  "status": "todo",
+  "rust_path": null,
+  "test": null,
+  "notes": ""
+ },
+ {
+  "id": "file_format/backups:{bid}.zip",
+  "kind": "file_format",
+  "source": "vortexmc/services/backups.py:122",
+  "phase": "5",
+  "status": "todo",
+  "rust_path": null,
+  "test": null,
+  "notes": ""
+ },
+ {
+  "id": "file_format/config:.bak",
+  "kind": "file_format",
+  "source": "vortexmc/core/config.py:202",
+  "phase": "1",
+  "status": "todo",
+  "rust_path": null,
+  "test": null,
+  "notes": ""
+ },
+ {
+  "id": "file_format/config:config.local.json",
+  "kind": "file_format",
+  "source": "vortexmc/core/config.py:259",
+  "phase": "1",
+  "status": "todo",
+  "rust_path": null,
+  "test": null,
+  "notes": ""
+ },
+ {
+  "id": "file_format/content_store:content.json",
+  "kind": "file_format",
+  "source": "vortexmc/services/content_store.py:33",
+  "phase": "6",
+  "status": "todo",
+  "rust_path": null,
+  "test": null,
+  "notes": ""
+ },
+ {
+  "id": "file_format/content_store:level.dat",
+  "kind": "file_format",
+  "source": "vortexmc/services/content_store.py:79",
+  "phase": "6",
+  "status": "todo",
+  "rust_path": null,
+  "test": null,
+  "notes": ""
+ },
+ {
+  "id": "file_format/crash:crashes.json",
+  "kind": "file_format",
+  "source": "vortexmc/services/crash.py:92",
+  "phase": "7",
+  "status": "todo",
+  "rust_path": null,
+  "test": null,
+  "notes": ""
+ },
+ {
+  "id": "file_format/datadir:config.json",
+  "kind": "file_format",
+  "source": "vortexmc/core/datadir.py:69",
+  "phase": "1",
+  "status": "todo",
+  "rust_path": null,
+  "test": null,
+  "notes": ""
+ },
+ {
+  "id": "file_format/datadir:location.json",
+  "kind": "file_format",
+  "source": "vortexmc/core/datadir.py:19",
+  "phase": "1",
+  "status": "todo",
+  "rust_path": null,
+  "test": null,
+  "notes": ""
+ },
+ {
+  "id": "file_format/diagnostics:audit.log",
+  "kind": "file_format",
+  "source": "vortexmc/services/diagnostics.py:89",
+  "phase": "7",
+  "status": "todo",
+  "rust_path": null,
+  "test": null,
+  "notes": ""
+ },
+ {
+  "id": "file_format/diagnostics:startup.json",
+  "kind": "file_format",
+  "source": "vortexmc/services/diagnostics.py:90",
+  "phase": "7",
+  "status": "todo",
+  "rust_path": null,
+  "test": null,
+  "notes": ""
+ },
+ {
+  "id": "file_format/diagnostics:system.txt",
+  "kind": "file_format",
+  "source": "vortexmc/services/diagnostics.py:81",
+  "phase": "7",
+  "status": "todo",
+  "rust_path": null,
+  "test": null,
+  "notes": ""
+ },
+ {
+  "id": "file_format/fsutil:.bak",
+  "kind": "file_format",
+  "source": "vortexmc/core/fsutil.py:16",
+  "phase": "1",
+  "status": "todo",
+  "rust_path": null,
+  "test": null,
+  "notes": ""
+ },
+ {
+  "id": "file_format/game:accounts.json",
+  "kind": "file_format",
+  "source": "vortexmc/services/game.py:103",
+  "phase": "4b",
+  "status": "todo",
+  "rust_path": null,
+  "test": null,
+  "notes": ""
+ },
+ {
+  "id": "file_format/game:home_servers.json",
+  "kind": "file_format",
+  "source": "vortexmc/services/game.py:136",
+  "phase": "4b",
+  "status": "todo",
+  "rust_path": null,
+  "test": null,
+  "notes": ""
+ },
+ {
+  "id": "file_format/game:tokens.json",
+  "kind": "file_format",
+  "source": "vortexmc/services/game.py:244",
+  "phase": "4b",
+  "status": "todo",
+  "rust_path": null,
+  "test": null,
+  "notes": ""
+ },
+ {
+  "id": "file_format/health:health.json",
+  "kind": "file_format",
+  "source": "vortexmc/services/health.py:62",
+  "phase": "7",
+  "status": "todo",
+  "rust_path": null,
+  "test": null,
+  "notes": ""
+ },
+ {
+  "id": "file_format/horizon:horizon-mod.toml",
+  "kind": "file_format",
+  "source": "vortexmc/services/horizon.py:355",
+  "phase": "9",
+  "status": "todo",
+  "rust_path": null,
+  "test": null,
+  "notes": ""
+ },
+ {
+  "id": "file_format/horizon:horizon-player.txt",
+  "kind": "file_format",
+  "source": "vortexmc/services/horizon.py:348",
+  "phase": "9",
+  "status": "todo",
+  "rust_path": null,
+  "test": null,
+  "notes": ""
+ },
+ {
+  "id": "file_format/horizon:horizon-resources.json",
+  "kind": "file_format",
+  "source": "vortexmc/services/horizon.py:45",
+  "phase": "9",
+  "status": "todo",
+  "rust_path": null,
+  "test": null,
+  "notes": ""
+ },
+ {
+  "id": "file_format/horizon:research-lock.json",
+  "kind": "file_format",
+  "source": "vortexmc/services/horizon.py:247",
+  "phase": "9",
+  "status": "todo",
+  "rust_path": null,
+  "test": null,
+  "notes": ""
+ },
+ {
+  "id": "file_format/horizon:vortexmc-build.json",
+  "kind": "file_format",
+  "source": "vortexmc/services/horizon.py:44",
+  "phase": "9",
+  "status": "todo",
+  "rust_path": null,
+  "test": null,
+  "notes": ""
+ },
+ {
+  "id": "file_format/horizon_build:native-mods.json",
+  "kind": "file_format",
+  "source": "vortexmc/services/horizon_build.py:26",
+  "phase": "9",
+  "status": "todo",
+  "rust_path": null,
+  "test": null,
+  "notes": ""
+ },
+ {
+  "id": "file_format/horizon_bundle:.hpack",
+  "kind": "file_format",
+  "source": "vortexmc/services/horizon_bundle.py:37",
+  "phase": "9",
+  "status": "todo",
+  "rust_path": null,
+  "test": null,
+  "notes": ""
+ },
+ {
+  "id": "file_format/horizon_bundle:.zip",
+  "kind": "file_format",
+  "source": "vortexmc/services/horizon_bundle.py:240",
+  "phase": "9",
+  "status": "todo",
+  "rust_path": null,
+  "test": null,
+  "notes": ""
+ },
+ {
+  "id": "file_format/horizon_bundle:horizon-extras.txt",
+  "kind": "file_format",
+  "source": "vortexmc/services/horizon_bundle.py:234",
+  "phase": "9",
+  "status": "todo",
+  "rust_path": null,
+  "test": null,
+  "notes": ""
+ },
+ {
+  "id": "file_format/horizon_bundle:horizon-graphics.txt",
+  "kind": "file_format",
+  "source": "vortexmc/services/horizon_bundle.py:234",
+  "phase": "9",
+  "status": "todo",
+  "rust_path": null,
+  "test": null,
+  "notes": ""
+ },
+ {
+  "id": "file_format/horizon_bundle:horizon-mixin.toml",
+  "kind": "file_format",
+  "source": "vortexmc/services/horizon_bundle.py:21",
+  "phase": "9",
+  "status": "todo",
+  "rust_path": null,
+  "test": null,
+  "notes": ""
+ },
+ {
+  "id": "file_format/horizon_bundle:horizon-mod.toml",
+  "kind": "file_format",
+  "source": "vortexmc/services/horizon_bundle.py:22",
+  "phase": "9",
+  "status": "todo",
+  "rust_path": null,
+  "test": null,
+  "notes": ""
+ },
+ {
+  "id": "file_format/horizon_bundle:horizon-modpack.toml",
+  "kind": "file_format",
+  "source": "vortexmc/services/horizon_bundle.py:23",
+  "phase": "9",
+  "status": "todo",
+  "rust_path": null,
+  "test": null,
+  "notes": ""
+ },
+ {
+  "id": "file_format/horizon_bundle:horizon-native.json",
+  "kind": "file_format",
+  "source": "vortexmc/services/horizon_bundle.py:20",
+  "phase": "9",
+  "status": "todo",
+  "rust_path": null,
+  "test": null,
+  "notes": ""
+ },
+ {
+  "id": "file_format/horizon_bundle:horizon-shaders.toml",
+  "kind": "file_format",
+  "source": "vortexmc/services/horizon_bundle.py:24",
+  "phase": "9",
+  "status": "todo",
+  "rust_path": null,
+  "test": null,
+  "notes": ""
+ },
+ {
+  "id": "file_format/horizon_bundle:options.txt",
+  "kind": "file_format",
+  "source": "vortexmc/services/horizon_bundle.py:234",
+  "phase": "9",
+  "status": "todo",
+  "rust_path": null,
+  "test": null,
+  "notes": ""
+ },
+ {
+  "id": "file_format/horizon_channels:horizon-mod.toml",
+  "kind": "file_format",
+  "source": "vortexmc/services/horizon_channels.py:216",
+  "phase": "9",
+  "status": "todo",
+  "rust_path": null,
+  "test": null,
+  "notes": ""
+ },
+ {
+  "id": "file_format/horizon_channels:horizon-mods.txt",
+  "kind": "file_format",
+  "source": "vortexmc/services/horizon_channels.py:29",
+  "phase": "9",
+  "status": "todo",
+  "rust_path": null,
+  "test": null,
+  "notes": ""
+ },
+ {
+  "id": "file_format/horizon_channels:horizon-native.json",
+  "kind": "file_format",
+  "source": "vortexmc/services/horizon_channels.py:211",
+  "phase": "9",
+  "status": "todo",
+  "rust_path": null,
+  "test": null,
+  "notes": ""
+ },
+ {
+  "id": "file_format/horizon_channels:mod-browser.json",
+  "kind": "file_format",
+  "source": "vortexmc/services/horizon_channels.py:29",
+  "phase": "9",
+  "status": "todo",
+  "rust_path": null,
+  "test": null,
+  "notes": ""
+ },
+ {
+  "id": "file_format/horizon_config:.json",
+  "kind": "file_format",
+  "source": "vortexmc/services/horizon_config.py:18",
+  "phase": "9",
+  "status": "todo",
+  "rust_path": null,
+  "test": null,
+  "notes": ""
+ },
+ {
+  "id": "file_format/horizon_config:.properties",
+  "kind": "file_format",
+  "source": "vortexmc/services/horizon_config.py:18",
+  "phase": "9",
+  "status": "todo",
+  "rust_path": null,
+  "test": null,
+  "notes": ""
+ },
+ {
+  "id": "file_format/horizon_config:.toml",
+  "kind": "file_format",
+  "source": "vortexmc/services/horizon_config.py:18",
+  "phase": "9",
+  "status": "todo",
+  "rust_path": null,
+  "test": null,
+  "notes": ""
+ },
+ {
+  "id": "file_format/horizon_config:.txt",
+  "kind": "file_format",
+  "source": "vortexmc/services/horizon_config.py:18",
+  "phase": "9",
+  "status": "todo",
+  "rust_path": null,
+  "test": null,
+  "notes": ""
+ },
+ {
+  "id": "file_format/horizon_history:manifest.json",
+  "kind": "file_format",
+  "source": "vortexmc/services/horizon_history.py:49",
+  "phase": "9",
+  "status": "todo",
+  "rust_path": null,
+  "test": null,
+  "notes": ""
+ },
+ {
+  "id": "file_format/horizon_native:.vortex/horizon-native.json",
+  "kind": "file_format",
+  "source": "vortexmc/services/horizon_native.py:37",
+  "phase": "9",
+  "status": "todo",
+  "rust_path": null,
+  "test": null,
+  "notes": ""
+ },
+ {
+  "id": "file_format/horizon_native:commits.json",
+  "kind": "file_format",
+  "source": "vortexmc/services/horizon_native.py:38",
+  "phase": "9",
+  "status": "todo",
+  "rust_path": null,
+  "test": null,
+  "notes": ""
+ },
+ {
+  "id": "file_format/horizon_packs:horizon-extras.txt",
+  "kind": "file_format",
+  "source": "vortexmc/services/horizon_packs.py:30",
+  "phase": "9",
+  "status": "todo",
+  "rust_path": null,
+  "test": null,
+  "notes": ""
+ },
+ {
+  "id": "file_format/horizon_packs:horizon-graphics.txt",
+  "kind": "file_format",
+  "source": "vortexmc/services/horizon_packs.py:30",
+  "phase": "9",
+  "status": "todo",
+  "rust_path": null,
+  "test": null,
+  "notes": ""
+ },
+ {
+  "id": "file_format/horizon_packs:options.txt",
+  "kind": "file_format",
+  "source": "vortexmc/services/horizon_packs.py:30",
+  "phase": "9",
+  "status": "todo",
+  "rust_path": null,
+  "test": null,
+  "notes": ""
+ },
+ {
+  "id": "file_format/horizon_packs:pack.hpack",
+  "kind": "file_format",
+  "source": "vortexmc/services/horizon_packs.py:51",
+  "phase": "9",
+  "status": "todo",
+  "rust_path": null,
+  "test": null,
+  "notes": ""
+ },
+ {
+  "id": "file_format/horizon_packs:{pack_id}-{version}.hpack",
+  "kind": "file_format",
+  "source": "vortexmc/services/horizon_packs.py:160",
+  "phase": "9",
+  "status": "todo",
+  "rust_path": null,
+  "test": null,
+  "notes": ""
+ },
+ {
+  "id": "file_format/horizon_pipeline:Cargo.lock",
+  "kind": "file_format",
+  "source": "vortexmc/services/horizon_pipeline.py:252",
+  "phase": "9",
+  "status": "todo",
+  "rust_path": null,
+  "test": null,
+  "notes": ""
+ },
+ {
+  "id": "file_format/horizon_pipeline:Cargo.toml",
+  "kind": "file_format",
+  "source": "vortexmc/services/horizon_pipeline.py:181",
+  "phase": "9",
+  "status": "todo",
+  "rust_path": null,
+  "test": null,
+  "notes": ""
+ },
+ {
+  "id": "file_format/horizon_pipeline:build.log",
+  "kind": "file_format",
+  "source": "vortexmc/services/horizon_pipeline.py:57",
+  "phase": "9",
+  "status": "todo",
+  "rust_path": null,
+  "test": null,
+  "notes": ""
+ },
+ {
+  "id": "file_format/horizon_pipeline:config.toml",
+  "kind": "file_format",
+  "source": "vortexmc/services/horizon_pipeline.py:196",
+  "phase": "9",
+  "status": "todo",
+  "rust_path": null,
+  "test": null,
+  "notes": ""
+ },
+ {
+  "id": "file_format/horizon_pipeline:vortexmc-build.json",
+  "kind": "file_format",
+  "source": "vortexmc/services/horizon_pipeline.py:36",
+  "phase": "9",
+  "status": "todo",
+  "rust_path": null,
+  "test": null,
+  "notes": ""
+ },
+ {
+  "id": "file_format/horizon_registry:.hpack",
+  "kind": "file_format",
+  "source": "vortexmc/services/horizon_registry.py:33",
+  "phase": "9",
+  "status": "todo",
+  "rust_path": null,
+  "test": null,
+  "notes": ""
+ },
+ {
+  "id": "file_format/horizon_registry:.zip",
+  "kind": "file_format",
+  "source": "vortexmc/services/horizon_registry.py:33",
+  "phase": "9",
+  "status": "todo",
+  "rust_path": null,
+  "test": null,
+  "notes": ""
+ },
+ {
+  "id": "file_format/horizon_registry:index.json",
+  "kind": "file_format",
+  "source": "vortexmc/services/horizon_registry.py:49",
+  "phase": "9",
+  "status": "todo",
+  "rust_path": null,
+  "test": null,
+  "notes": ""
+ },
+ {
+  "id": "file_format/horizon_server:server.toml",
+  "kind": "file_format",
+  "source": "vortexmc/services/horizon_server.py:54",
+  "phase": "9",
+  "status": "todo",
+  "rust_path": null,
+  "test": null,
+  "notes": ""
+ },
+ {
+  "id": "file_format/horizon_sets:.vortex/horizon-sets.json",
+  "kind": "file_format",
+  "source": "vortexmc/services/horizon_sets.py:18",
+  "phase": "9",
+  "status": "todo",
+  "rust_path": null,
+  "test": null,
+  "notes": ""
+ },
+ {
+  "id": "file_format/horizon_store:.hpack",
+  "kind": "file_format",
+  "source": "vortexmc/services/horizon_store.py:29",
+  "phase": "9",
+  "status": "todo",
+  "rust_path": null,
+  "test": null,
+  "notes": ""
+ },
+ {
+  "id": "file_format/horizon_store:.vortex/horizon-sources.json",
+  "kind": "file_format",
+  "source": "vortexmc/services/horizon_store.py:27",
+  "phase": "9",
+  "status": "todo",
+  "rust_path": null,
+  "test": null,
+  "notes": ""
+ },
+ {
+  "id": "file_format/horizon_store:horizon-mods.txt",
+  "kind": "file_format",
+  "source": "vortexmc/services/horizon_store.py:26",
+  "phase": "9",
+  "status": "todo",
+  "rust_path": null,
+  "test": null,
+  "notes": ""
+ },
+ {
+  "id": "file_format/horizon_toolchain:mingw.zip",
+  "kind": "file_format",
+  "source": "vortexmc/services/horizon_toolchain.py:190",
+  "phase": "9",
+  "status": "todo",
+  "rust_path": null,
+  "test": null,
+  "notes": ""
+ },
+ {
+  "id": "file_format/import_launchers:instance.json",
+  "kind": "file_format",
+  "source": "vortexmc/services/import_launchers.py:131",
+  "phase": "8",
+  "status": "todo",
+  "rust_path": null,
+  "test": null,
+  "notes": ""
+ },
+ {
+  "id": "file_format/import_launchers:latest.log",
+  "kind": "file_format",
+  "source": "vortexmc/services/import_launchers.py:84",
+  "phase": "8",
+  "status": "todo",
+  "rust_path": null,
+  "test": null,
+  "notes": ""
+ },
+ {
+  "id": "file_format/import_launchers:options.txt",
+  "kind": "file_format",
+  "source": "vortexmc/services/import_launchers.py:33",
+  "phase": "8",
+  "status": "todo",
+  "rust_path": null,
+  "test": null,
+  "notes": ""
+ },
+ {
+  "id": "file_format/import_launchers:servers.dat",
+  "kind": "file_format",
+  "source": "vortexmc/services/import_launchers.py:33",
+  "phase": "8",
+  "status": "todo",
+  "rust_path": null,
+  "test": null,
+  "notes": ""
+ },
+ {
+  "id": "file_format/import_launchers:versions/{version_id}/{version_id}.json",
+  "kind": "file_format",
+  "source": "vortexmc/services/import_launchers.py:120",
+  "phase": "8",
+  "status": "todo",
+  "rust_path": null,
+  "test": null,
+  "notes": ""
+ },
+ {
+  "id": "file_format/import_sources:instance.json",
+  "kind": "file_format",
+  "source": "vortexmc/services/import_sources.py:215",
+  "phase": "8",
+  "status": "todo",
+  "rust_path": null,
+  "test": null,
+  "notes": ""
+ },
+ {
+  "id": "file_format/import_sources:launcher_profiles.json",
+  "kind": "file_format",
+  "source": "vortexmc/services/import_sources.py:30",
+  "phase": "8",
+  "status": "todo",
+  "rust_path": null,
+  "test": null,
+  "notes": ""
+ },
+ {
+  "id": "file_format/import_sources:launcher_profiles_microsoft_store.json",
+  "kind": "file_format",
+  "source": "vortexmc/services/import_sources.py:30",
+  "phase": "8",
+  "status": "todo",
+  "rust_path": null,
+  "test": null,
+  "notes": ""
+ },
+ {
+  "id": "file_format/import_sources:mmc-pack.json",
+  "kind": "file_format",
+  "source": "vortexmc/services/import_sources.py:105",
+  "phase": "8",
+  "status": "todo",
+  "rust_path": null,
+  "test": null,
+  "notes": ""
+ },
+ {
+  "id": "file_format/import_sources:options.txt",
+  "kind": "file_format",
+  "source": "vortexmc/services/import_sources.py:29",
+  "phase": "8",
+  "status": "todo",
+  "rust_path": null,
+  "test": null,
+  "notes": ""
+ },
+ {
+  "id": "file_format/import_sources:servers.dat",
+  "kind": "file_format",
+  "source": "vortexmc/services/import_sources.py:29",
+  "phase": "8",
+  "status": "todo",
+  "rust_path": null,
+  "test": null,
+  "notes": ""
+ },
+ {
+  "id": "file_format/import_sources:versions/{version_id}/{version_id}.json",
+  "kind": "file_format",
+  "source": "vortexmc/services/import_sources.py:159",
+  "phase": "8",
+  "status": "todo",
+  "rust_path": null,
+  "test": null,
+  "notes": ""
+ },
+ {
+  "id": "file_format/import_tree:/session.lock",
+  "kind": "file_format",
+  "source": "vortexmc/services/import_tree.py:24",
+  "phase": "8",
+  "status": "todo",
+  "rust_path": null,
+  "test": null,
+  "notes": ""
+ },
+ {
+  "id": "file_format/instance_import:instance.json",
+  "kind": "file_format",
+  "source": "vortexmc/services/instance_import.py:71",
+  "phase": "5",
+  "status": "todo",
+  "rust_path": null,
+  "test": null,
+  "notes": ""
+ },
+ {
+  "id": "file_format/instance_import:mmc-pack.json",
+  "kind": "file_format",
+  "source": "vortexmc/services/instance_import.py:78",
+  "phase": "5",
+  "status": "todo",
+  "rust_path": null,
+  "test": null,
+  "notes": ""
+ },
+ {
+  "id": "file_format/instance_import:options.txt",
+  "kind": "file_format",
+  "source": "vortexmc/services/instance_import.py:40",
+  "phase": "5",
+  "status": "todo",
+  "rust_path": null,
+  "test": null,
+  "notes": ""
+ },
+ {
+  "id": "file_format/instance_import:servers.dat",
+  "kind": "file_format",
+  "source": "vortexmc/services/instance_import.py:40",
+  "phase": "5",
+  "status": "todo",
+  "rust_path": null,
+  "test": null,
+  "notes": ""
+ },
+ {
+  "id": "file_format/instances:horizon-mod.toml",
+  "kind": "file_format",
+  "source": "vortexmc/services/instances.py:91",
+  "phase": "5",
+  "status": "todo",
+  "rust_path": null,
+  "test": null,
+  "notes": ""
+ },
+ {
+  "id": "file_format/instances:horizon-native.json",
+  "kind": "file_format",
+  "source": "vortexmc/services/instances.py:95",
+  "phase": "5",
+  "status": "todo",
+  "rust_path": null,
+  "test": null,
+  "notes": ""
+ },
+ {
+  "id": "file_format/instances:instance.json",
+  "kind": "file_format",
+  "source": "vortexmc/services/instances.py:112",
+  "phase": "5",
+  "status": "todo",
+  "rust_path": null,
+  "test": null,
+  "notes": ""
+ },
+ {
+  "id": "file_format/java:vortexmc-runtime.json",
+  "kind": "file_format",
+  "source": "vortexmc/services/java.py:24",
+  "phase": "4b",
+  "status": "todo",
+  "rust_path": null,
+  "test": null,
+  "notes": ""
+ },
+ {
+  "id": "file_format/launch:quickPlay/vortexmc.json",
+  "kind": "file_format",
+  "source": "vortexmc/services/launch.py:108",
+  "phase": "4b",
+  "status": "todo",
+  "rust_path": null,
+  "test": null,
+  "notes": ""
+ },
+ {
+  "id": "file_format/loader_install:launcher_profiles.json",
+  "kind": "file_format",
+  "source": "vortexmc/services/loader_install.py:152",
+  "phase": "5",
+  "status": "todo",
+  "rust_path": null,
+  "test": null,
+  "notes": ""
+ },
+ {
+  "id": "file_format/loader_install:{d.name}.json",
+  "kind": "file_format",
+  "source": "vortexmc/services/loader_install.py:158",
+  "phase": "5",
+  "status": "todo",
+  "rust_path": null,
+  "test": null,
+  "notes": ""
+ },
+ {
+  "id": "file_format/loader_install:{mc}.json",
+  "kind": "file_format",
+  "source": "vortexmc/services/loader_install.py:150",
+  "phase": "5",
+  "status": "todo",
+  "rust_path": null,
+  "test": null,
+  "notes": ""
+ },
+ {
+  "id": "file_format/loader_meta:{key}.json",
+  "kind": "file_format",
+  "source": "vortexmc/services/loader_meta.py:125",
+  "phase": "5",
+  "status": "todo",
+  "rust_path": null,
+  "test": null,
+  "notes": ""
+ },
+ {
+  "id": "file_format/loaders:{mc}.json",
+  "kind": "file_format",
+  "source": "vortexmc/services/loaders.py:90",
+  "phase": "5",
+  "status": "todo",
+  "rust_path": null,
+  "test": null,
+  "notes": ""
+ },
+ {
+  "id": "file_format/local_skins:{account_id}.cape.png",
+  "kind": "file_format",
+  "source": "vortexmc/services/local_skins.py:98",
+  "phase": "4a",
+  "status": "todo",
+  "rust_path": null,
+  "test": null,
+  "notes": ""
+ },
+ {
+  "id": "file_format/logging_setup:launcher.log",
+  "kind": "file_format",
+  "source": "vortexmc/core/logging_setup.py:55",
+  "phase": "1",
+  "status": "todo",
+  "rust_path": null,
+  "test": null,
+  "notes": ""
+ },
+ {
+  "id": "file_format/mod_icons:META-INF/mods.toml",
+  "kind": "file_format",
+  "source": "vortexmc/services/mod_icons.py:52",
+  "phase": "6",
+  "status": "todo",
+  "rust_path": null,
+  "test": null,
+  "notes": ""
+ },
+ {
+  "id": "file_format/mod_icons:META-INF/neoforge.mods.toml",
+  "kind": "file_format",
+  "source": "vortexmc/services/mod_icons.py:52",
+  "phase": "6",
+  "status": "todo",
+  "rust_path": null,
+  "test": null,
+  "notes": ""
+ },
+ {
+  "id": "file_format/mod_icons:fabric.mod.json",
+  "kind": "file_format",
+  "source": "vortexmc/services/mod_icons.py:45",
+  "phase": "6",
+  "status": "todo",
+  "rust_path": null,
+  "test": null,
+  "notes": ""
+ },
+ {
+  "id": "file_format/mod_icons:quilt.mod.json",
+  "kind": "file_format",
+  "source": "vortexmc/services/mod_icons.py:48",
+  "phase": "6",
+  "status": "todo",
+  "rust_path": null,
+  "test": null,
+  "notes": ""
+ },
+ {
+  "id": "file_format/mod_snapshots:manifest.json",
+  "kind": "file_format",
+  "source": "vortexmc/services/mod_snapshots.py:54",
+  "phase": "6",
+  "status": "todo",
+  "rust_path": null,
+  "test": null,
+  "notes": ""
+ },
+ {
+  "id": "file_format/modmeta:META-INF/mods.toml",
+  "kind": "file_format",
+  "source": "vortexmc/services/modmeta.py:140",
+  "phase": "13",
+  "status": "todo",
+  "rust_path": null,
+  "test": null,
+  "notes": ""
+ },
+ {
+  "id": "file_format/modmeta:META-INF/neoforge.mods.toml",
+  "kind": "file_format",
+  "source": "vortexmc/services/modmeta.py:140",
+  "phase": "13",
+  "status": "todo",
+  "rust_path": null,
+  "test": null,
+  "notes": ""
+ },
+ {
+  "id": "file_format/modmeta:fabric.mod.json",
+  "kind": "file_format",
+  "source": "vortexmc/services/modmeta.py:99",
+  "phase": "13",
+  "status": "todo",
+  "rust_path": null,
+  "test": null,
+  "notes": ""
+ },
+ {
+  "id": "file_format/modmeta:quilt.mod.json",
+  "kind": "file_format",
+  "source": "vortexmc/services/modmeta.py:135",
+  "phase": "13",
+  "status": "todo",
+  "rust_path": null,
+  "test": null,
+  "notes": ""
+ },
+ {
+  "id": "file_format/modpack_export:.log",
+  "kind": "file_format",
+  "source": "vortexmc/services/modpack_export.py:28",
+  "phase": "6",
+  "status": "todo",
+  "rust_path": null,
+  "test": null,
+  "notes": ""
+ },
+ {
+  "id": "file_format/modpack_export:.mrpack",
+  "kind": "file_format",
+  "source": "vortexmc/services/modpack_export.py:121",
+  "phase": "6",
+  "status": "todo",
+  "rust_path": null,
+  "test": null,
+  "notes": ""
+ },
+ {
+  "id": "file_format/modpack_export:.zip",
+  "kind": "file_format",
+  "source": "vortexmc/services/modpack_export.py:27",
+  "phase": "6",
+  "status": "todo",
+  "rust_path": null,
+  "test": null,
+  "notes": ""
+ },
+ {
+  "id": "file_format/modpack_files:.mrpack",
+  "kind": "file_format",
+  "source": "vortexmc/services/modpack_files.py:24",
+  "phase": "6",
+  "status": "todo",
+  "rust_path": null,
+  "test": null,
+  "notes": ""
+ },
+ {
+  "id": "file_format/modpack_files:.zip",
+  "kind": "file_format",
+  "source": "vortexmc/services/modpack_files.py:24",
+  "phase": "6",
+  "status": "todo",
+  "rust_path": null,
+  "test": null,
+  "notes": ""
+ },
+ {
+  "id": "file_format/modpack_files:modpack-{handle}.zip",
+  "kind": "file_format",
+  "source": "vortexmc/services/modpack_files.py:52",
+  "phase": "6",
+  "status": "todo",
+  "rust_path": null,
+  "test": null,
+  "notes": ""
+ },
+ {
+  "id": "file_format/modpack_formats:manifest.json",
+  "kind": "file_format",
+  "source": "vortexmc/services/modpack_formats.py:137",
+  "phase": "6",
+  "status": "todo",
+  "rust_path": null,
+  "test": null,
+  "notes": ""
+ },
+ {
+  "id": "file_format/modpack_formats:modrinth.index.json",
+  "kind": "file_format",
+  "source": "vortexmc/services/modpack_formats.py:105",
+  "phase": "6",
+  "status": "todo",
+  "rust_path": null,
+  "test": null,
+  "notes": ""
+ },
+ {
+  "id": "file_format/modpack_state:.vortex/modpack.json",
+  "kind": "file_format",
+  "source": "vortexmc/services/modpack_state.py:17",
+  "phase": "6",
+  "status": "todo",
+  "rust_path": null,
+  "test": null,
+  "notes": ""
+ },
+ {
+  "id": "file_format/mojang:version_manifest_v2.json",
+  "kind": "file_format",
+  "source": "vortexmc/services/mojang.py:63",
+  "phase": "4b",
+  "status": "todo",
+  "rust_path": null,
+  "test": null,
+  "notes": ""
+ },
+ {
+  "id": "file_format/mojang:{version}.json",
+  "kind": "file_format",
+  "source": "vortexmc/services/mojang.py:108",
+  "phase": "4b",
+  "status": "todo",
+  "rust_path": null,
+  "test": null,
+  "notes": ""
+ },
+ {
+  "id": "file_format/offline_skin_server:{base}/tex/{cape}.png",
+  "kind": "file_format",
+  "source": "vortexmc/services/offline_skin_server.py:47",
+  "phase": "4a",
+  "status": "todo",
+  "rust_path": null,
+  "test": null,
+  "notes": ""
+ },
+ {
+  "id": "file_format/offline_skin_server:{base}/tex/{skin}.png",
+  "kind": "file_format",
+  "source": "vortexmc/services/offline_skin_server.py:45",
+  "phase": "4a",
+  "status": "todo",
+  "rust_path": null,
+  "test": null,
+  "notes": ""
+ },
+ {
+  "id": "file_format/pack_engines:config/iris.properties",
+  "kind": "file_format",
+  "source": "vortexmc/services/pack_engines.py:24",
+  "phase": "13",
+  "status": "todo",
+  "rust_path": null,
+  "test": null,
+  "notes": ""
+ },
+ {
+  "id": "file_format/pack_engines:horizon-graphics.txt",
+  "kind": "file_format",
+  "source": "vortexmc/services/pack_engines.py:24",
+  "phase": "13",
+  "status": "todo",
+  "rust_path": null,
+  "test": null,
+  "notes": ""
+ },
+ {
+  "id": "file_format/pack_engines:optionsshaders.txt",
+  "kind": "file_format",
+  "source": "vortexmc/services/pack_engines.py:24",
+  "phase": "13",
+  "status": "todo",
+  "rust_path": null,
+  "test": null,
+  "notes": ""
+ },
+ {
+  "id": "file_format/pack_engines:shaderpacks/{name}.txt",
+  "kind": "file_format",
+  "source": "vortexmc/services/pack_engines.py:114",
+  "phase": "13",
+  "status": "todo",
+  "rust_path": null,
+  "test": null,
+  "notes": ""
+ },
+ {
+  "id": "file_format/pack_formats:version.json",
+  "kind": "file_format",
+  "source": "vortexmc/services/pack_formats.py:60",
+  "phase": "13",
+  "status": "todo",
+  "rust_path": null,
+  "test": null,
+  "notes": ""
+ },
+ {
+  "id": "file_format/pack_install:.zip",
+  "kind": "file_format",
+  "source": "vortexmc/services/pack_install.py:53",
+  "phase": "13",
+  "status": "todo",
+  "rust_path": null,
+  "test": null,
+  "notes": ""
+ },
+ {
+  "id": "file_format/pack_install:pack.zip",
+  "kind": "file_format",
+  "source": "vortexmc/services/pack_install.py:45",
+  "phase": "13",
+  "status": "todo",
+  "rust_path": null,
+  "test": null,
+  "notes": ""
+ },
+ {
+  "id": "file_format/pack_meta:horizon-shaders.toml",
+  "kind": "file_format",
+  "source": "vortexmc/services/pack_meta.py:22",
+  "phase": "13",
+  "status": "todo",
+  "rust_path": null,
+  "test": null,
+  "notes": ""
+ },
+ {
+  "id": "file_format/pack_presets:_previous.json",
+  "kind": "file_format",
+  "source": "vortexmc/services/pack_presets.py:21",
+  "phase": "13",
+  "status": "todo",
+  "rust_path": null,
+  "test": null,
+  "notes": ""
+ },
+ {
+  "id": "file_format/pack_presets:{preset_id}.json",
+  "kind": "file_format",
+  "source": "vortexmc/services/pack_presets.py:84",
+  "phase": "13",
+  "status": "todo",
+  "rust_path": null,
+  "test": null,
+  "notes": ""
+ },
+ {
+  "id": "file_format/pack_scan:.zip",
+  "kind": "file_format",
+  "source": "vortexmc/services/pack_scan.py:146",
+  "phase": "13",
+  "status": "todo",
+  "rust_path": null,
+  "test": null,
+  "notes": ""
+ },
+ {
+  "id": "file_format/packs:options.txt",
+  "kind": "file_format",
+  "source": "vortexmc/services/packs.py:30",
+  "phase": "6",
+  "status": "todo",
+  "rust_path": null,
+  "test": null,
+  "notes": ""
+ },
+ {
+  "id": "file_format/packs:packs.json",
+  "kind": "file_format",
+  "source": "vortexmc/services/packs.py:35",
+  "phase": "6",
+  "status": "todo",
+  "rust_path": null,
+  "test": null,
+  "notes": ""
+ },
+ {
+  "id": "file_format/paths.audit_file",
+  "kind": "file_format",
+  "source": "vortexmc/core/paths.py:116",
+  "phase": "1",
+  "status": "todo",
+  "rust_path": null,
+  "test": null,
+  "notes": ""
+ },
+ {
+  "id": "file_format/paths.backgrounds_dir",
+  "kind": "file_format",
+  "source": "vortexmc/core/paths.py:96",
+  "phase": "1",
+  "status": "todo",
+  "rust_path": null,
+  "test": null,
+  "notes": ""
+ },
+ {
+  "id": "file_format/paths.backups_dir",
+  "kind": "file_format",
+  "source": "vortexmc/core/paths.py:78",
+  "phase": "1",
+  "status": "todo",
+  "rust_path": null,
+  "test": null,
+  "notes": ""
+ },
+ {
+  "id": "file_format/paths.cache_dir",
+  "kind": "file_format",
+  "source": "vortexmc/core/paths.py:57",
+  "phase": "1",
+  "status": "todo",
+  "rust_path": null,
+  "test": null,
+  "notes": ""
+ },
+ {
+  "id": "file_format/paths.config_file",
+  "kind": "file_format",
+  "source": "vortexmc/core/paths.py:49",
+  "phase": "1",
+  "status": "todo",
+  "rust_path": null,
+  "test": null,
+  "notes": ""
+ },
+ {
+  "id": "file_format/paths.db_file",
+  "kind": "file_format",
+  "source": "vortexmc/core/paths.py:61",
+  "phase": "1",
+  "status": "todo",
+  "rust_path": null,
+  "test": null,
+  "notes": ""
+ },
+ {
+  "id": "file_format/paths.downloads_db",
+  "kind": "file_format",
+  "source": "vortexmc/core/paths.py:120",
+  "phase": "1",
+  "status": "todo",
+  "rust_path": null,
+  "test": null,
+  "notes": ""
+ },
+ {
+  "id": "file_format/paths.exports_dir",
+  "kind": "file_format",
+  "source": "vortexmc/core/paths.py:91",
+  "phase": "1",
+  "status": "todo",
+  "rust_path": null,
+  "test": null,
+  "notes": ""
+ },
+ {
+  "id": "file_format/paths.instances_dir",
+  "kind": "file_format",
+  "source": "vortexmc/core/paths.py:65",
+  "phase": "1",
+  "status": "todo",
+  "rust_path": null,
+  "test": null,
+  "notes": ""
+ },
+ {
+  "id": "file_format/paths.logs_dir",
+  "kind": "file_format",
+  "source": "vortexmc/core/paths.py:53",
+  "phase": "1",
+  "status": "todo",
+  "rust_path": null,
+  "test": null,
+  "notes": ""
+ },
+ {
+  "id": "file_format/paths.runtimes_dir",
+  "kind": "file_format",
+  "source": "vortexmc/core/paths.py:69",
+  "phase": "1",
+  "status": "todo",
+  "rust_path": null,
+  "test": null,
+  "notes": ""
+ },
+ {
+  "id": "file_format/paths.shared_dir",
+  "kind": "file_format",
+  "source": "vortexmc/core/paths.py:73",
+  "phase": "1",
+  "status": "todo",
+  "rust_path": null,
+  "test": null,
+  "notes": ""
+ },
+ {
+  "id": "file_format/paths.staging_dir",
+  "kind": "file_format",
+  "source": "vortexmc/core/paths.py:111",
+  "phase": "1",
+  "status": "todo",
+  "rust_path": null,
+  "test": null,
+  "notes": ""
+ },
+ {
+  "id": "file_format/paths.themes_dir",
+  "kind": "file_format",
+  "source": "vortexmc/core/paths.py:86",
+  "phase": "1",
+  "status": "todo",
+  "rust_path": null,
+  "test": null,
+  "notes": ""
+ },
+ {
+  "id": "file_format/paths.tmp_dir",
+  "kind": "file_format",
+  "source": "vortexmc/core/paths.py:82",
+  "phase": "1",
+  "status": "todo",
+  "rust_path": null,
+  "test": null,
+  "notes": ""
+ },
+ {
+  "id": "file_format/paths.trash_dir",
+  "kind": "file_format",
+  "source": "vortexmc/core/paths.py:106",
+  "phase": "1",
+  "status": "todo",
+  "rust_path": null,
+  "test": null,
+  "notes": ""
+ },
+ {
+  "id": "file_format/paths.updates_dir",
+  "kind": "file_format",
+  "source": "vortexmc/core/paths.py:101",
+  "phase": "1",
+  "status": "todo",
+  "rust_path": null,
+  "test": null,
+  "notes": ""
+ },
+ {
+  "id": "file_format/paths:audit.log",
+  "kind": "file_format",
+  "source": "vortexmc/core/paths.py:117",
+  "phase": "1",
+  "status": "todo",
+  "rust_path": null,
+  "test": null,
+  "notes": ""
+ },
+ {
+  "id": "file_format/paths:config.json",
+  "kind": "file_format",
+  "source": "vortexmc/core/paths.py:50",
+  "phase": "1",
+  "status": "todo",
+  "rust_path": null,
+  "test": null,
+  "notes": ""
+ },
+ {
+  "id": "file_format/paths:downloads.sqlite",
+  "kind": "file_format",
+  "source": "vortexmc/core/paths.py:121",
+  "phase": "1",
+  "status": "todo",
+  "rust_path": null,
+  "test": null,
+  "notes": ""
+ },
+ {
+  "id": "file_format/paths:vortex.sqlite",
+  "kind": "file_format",
+  "source": "vortexmc/core/paths.py:62",
+  "phase": "1",
+  "status": "todo",
+  "rust_path": null,
+  "test": null,
+  "notes": ""
+ },
+ {
+  "id": "file_format/release_notes:release_notes.json",
+  "kind": "file_format",
+  "source": "vortexmc/services/release_notes.py:154",
+  "phase": "10",
+  "status": "todo",
+  "rust_path": null,
+  "test": null,
+  "notes": ""
+ },
+ {
+  "id": "file_format/repair:.bak",
+  "kind": "file_format",
+  "source": "vortexmc/services/repair.py:219",
+  "phase": "7",
+  "status": "todo",
+  "rust_path": null,
+  "test": null,
+  "notes": ""
+ },
+ {
+  "id": "file_format/repair:{version}.json",
+  "kind": "file_format",
+  "source": "vortexmc/services/repair.py:49",
+  "phase": "7",
+  "status": "todo",
+  "rust_path": null,
+  "test": null,
+  "notes": ""
+ },
+ {
+  "id": "file_format/safe_mode:safe_mode.json",
+  "kind": "file_format",
+  "source": "vortexmc/services/safe_mode.py:39",
+  "phase": "7",
+  "status": "todo",
+  "rust_path": null,
+  "test": null,
+  "notes": ""
+ },
+ {
+  "id": "file_format/saved_skins:index.json",
+  "kind": "file_format",
+  "source": "vortexmc/services/saved_skins.py:27",
+  "phase": "4a",
+  "status": "todo",
+  "rust_path": null,
+  "test": null,
+  "notes": ""
+ },
+ {
+  "id": "file_format/secrets:config.local.json",
+  "kind": "file_format",
+  "source": "vortexmc/core/secrets.py:120",
+  "phase": "1",
+  "status": "todo",
+  "rust_path": null,
+  "test": null,
+  "notes": ""
+ },
+ {
+  "id": "file_format/security_center:tokens.json",
+  "kind": "file_format",
+  "source": "vortexmc/services/security_center.py:151",
+  "phase": "7",
+  "status": "todo",
+  "rust_path": null,
+  "test": null,
+  "notes": ""
+ },
+ {
+  "id": "file_format/servers:servers.dat",
+  "kind": "file_format",
+  "source": "vortexmc/services/servers.py:41",
+  "phase": "5",
+  "status": "todo",
+  "rust_path": null,
+  "test": null,
+  "notes": ""
+ },
+ {
+  "id": "file_format/skins:skin.png",
+  "kind": "file_format",
+  "source": "vortexmc/services/skins.py:127",
+  "phase": "4a",
+  "status": "todo",
+  "rust_path": null,
+  "test": null,
+  "notes": ""
+ },
+ {
+  "id": "file_format/sourcetree:accounts.json",
+  "kind": "file_format",
+  "source": "vortexmc/core/sourcetree.py:29",
+  "phase": "1",
+  "status": "todo",
+  "rust_path": null,
+  "test": null,
+  "notes": ""
+ },
+ {
+  "id": "file_format/sourcetree:launcher_accounts.json",
+  "kind": "file_format",
+  "source": "vortexmc/core/sourcetree.py:29",
+  "phase": "1",
+  "status": "todo",
+  "rust_path": null,
+  "test": null,
+  "notes": ""
+ },
+ {
+  "id": "file_format/sourcetree:launcher_accounts_microsoft_store.json",
+  "kind": "file_format",
+  "source": "vortexmc/core/sourcetree.py:29",
+  "phase": "1",
+  "status": "todo",
+  "rust_path": null,
+  "test": null,
+  "notes": ""
+ },
+ {
+  "id": "file_format/sourcetree:session.json",
+  "kind": "file_format",
+  "source": "vortexmc/core/sourcetree.py:32",
+  "phase": "1",
+  "status": "todo",
+  "rust_path": null,
+  "test": null,
+  "notes": ""
+ },
+ {
+  "id": "file_format/storage_usage:level.dat",
+  "kind": "file_format",
+  "source": "vortexmc/services/storage_usage.py:86",
+  "phase": "10",
+  "status": "todo",
+  "rust_path": null,
+  "test": null,
+  "notes": ""
+ },
+ {
+  "id": "file_format/textconfig:{path.name}.{stamp}.bak",
+  "kind": "file_format",
+  "source": "vortexmc/core/textconfig.py:42",
+  "phase": "1",
+  "status": "todo",
+  "rust_path": null,
+  "test": null,
+  "notes": ""
+ },
+ {
+  "id": "file_format/trash:meta.json",
+  "kind": "file_format",
+  "source": "vortexmc/services/trash.py:161",
+  "phase": "5",
+  "status": "todo",
+  "rust_path": null,
+  "test": null,
+  "notes": ""
+ },
+ {
+  "id": "file_format/uiserver:.json",
+  "kind": "file_format",
+  "source": "vortexmc/core/uiserver.py:36",
+  "phase": "1",
+  "status": "todo",
+  "rust_path": null,
+  "test": null,
+  "notes": ""
+ },
+ {
+  "id": "file_format/updater:state.json",
+  "kind": "file_format",
+  "source": "vortexmc/services/updater.py:51",
+  "phase": "10",
+  "status": "todo",
+  "rust_path": null,
+  "test": null,
+  "notes": ""
+ },
+ {
+  "id": "file_format/updater:{base}/update.json",
+  "kind": "file_format",
+  "source": "vortexmc/services/updater.py:96",
+  "phase": "10",
+  "status": "todo",
+  "rust_path": null,
+  "test": null,
+  "notes": ""
+ },
+ {
+  "id": "file_format/verify:verify.json",
+  "kind": "file_format",
+  "source": "vortexmc/services/verify.py:24",
+  "phase": "3",
+  "status": "todo",
+  "rust_path": null,
+  "test": null,
+  "notes": ""
+ },
+ {
+  "id": "file_format/world_copy:session.lock",
+  "kind": "file_format",
+  "source": "vortexmc/services/world_copy.py:25",
+  "phase": "5",
+  "status": "todo",
+  "rust_path": null,
+  "test": null,
+  "notes": ""
+ },
+ {
+  "id": "file_format/world_facts:level.dat",
+  "kind": "file_format",
+  "source": "vortexmc/services/world_facts.py:46",
+  "phase": "5",
+  "status": "todo",
+  "rust_path": null,
+  "test": null,
+  "notes": ""
+ },
+ {
+  "id": "file_format/world_facts:session.lock",
+  "kind": "file_format",
+  "source": "vortexmc/services/world_facts.py:165",
+  "phase": "5",
+  "status": "todo",
+  "rust_path": null,
+  "test": null,
+  "notes": ""
+ },
+ {
+  "id": "file_format/world_facts:version.json",
+  "kind": "file_format",
+  "source": "vortexmc/services/world_facts.py:70",
+  "phase": "5",
+  "status": "todo",
+  "rust_path": null,
+  "test": null,
+  "notes": ""
+ },
+ {
+  "id": "file_format/world_transfer:level.dat",
+  "kind": "file_format",
+  "source": "vortexmc/services/world_transfer.py:197",
+  "phase": "5",
+  "status": "todo",
+  "rust_path": null,
+  "test": null,
+  "notes": ""
+ },
+ {
+  "id": "file_format/world_trash:meta.json",
+  "kind": "file_format",
+  "source": "vortexmc/services/world_trash.py:139",
+  "phase": "5",
+  "status": "todo",
+  "rust_path": null,
+  "test": null,
+  "notes": ""
+ },
+ {
+  "id": "file_format/world_trash_recover:meta.json",
+  "kind": "file_format",
+  "source": "vortexmc/services/world_trash_recover.py:45",
+  "phase": "5",
+  "status": "todo",
+  "rust_path": null,
+  "test": null,
+  "notes": ""
+ },
+ {
+  "id": "file_format/worlds:level.dat",
+  "kind": "file_format",
+  "source": "vortexmc/services/worlds.py:68",
+  "phase": "5",
+  "status": "todo",
+  "rust_path": null,
+  "test": null,
+  "notes": ""
+ }
+]

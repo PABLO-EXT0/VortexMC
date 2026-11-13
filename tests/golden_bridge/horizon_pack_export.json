@@ -1,0 +1,104 @@
+[
+ {
+  "case": "validation:instance_id=null",
+  "args": [
+   null,
+   "x",
+   "x"
+  ],
+  "response": {
+   "ok": false,
+   "error": {
+    "code": "validation",
+    "message": "instance_id must be a non-empty string",
+    "details": {}
+   }
+  },
+  "ms": 0.3
+ },
+ {
+  "case": "validation:instance_id=12345",
+  "args": [
+   12345,
+   "x",
+   "x"
+  ],
+  "response": {
+   "ok": false,
+   "error": {
+    "code": "validation",
+    "message": "instance_id must be a non-empty string",
+    "details": {}
+   }
+  },
+  "ms": 0.3
+ },
+ {
+  "case": "validation:version=null",
+  "args": [
+   "x",
+   null,
+   "x"
+  ],
+  "response": {
+   "ok": false,
+   "error": {
+    "code": "validation",
+    "message": "version must be a non-empty string",
+    "details": {}
+   }
+  },
+  "ms": 0.3
+ },
+ {
+  "case": "validation:version=12345",
+  "args": [
+   "x",
+   12345,
+   "x"
+  ],
+  "response": {
+   "ok": false,
+   "error": {
+    "code": "validation",
+    "message": "version must be a non-empty string",
+    "details": {}
+   }
+  },
+  "ms": 0.3
+ },
+ {
+  "case": "validation:with_settings=null",
+  "args": [
+   "x",
+   "x",
+   null
+  ],
+  "response": {
+   "ok": false,
+   "error": {
+    "code": "not_found",
+    "message": "That instance no longer exists",
+    "details": {}
+   }
+  },
+  "ms": 0.4
+ },
+ {
+  "case": "validation:with_settings=12345",
+  "args": [
+   "x",
+   "x",
+   12345
+  ],
+  "response": {
+   "ok": false,
+   "error": {
+    "code": "not_found",
+    "message": "That instance no longer exists",
+    "details": {}
+   }
+  },
+  "ms": 0.3
+ }
+]

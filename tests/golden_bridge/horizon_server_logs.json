@@ -1,0 +1,15 @@
+[
+ {
+  "case": "happy:no_args",
+  "args": [],
+  "response": {
+   "ok": false,
+   "error": {
+    "code": "horizon_setup",
+    "message": "Install Horizon on the Horizon page first",
+    "details": {}
+   }
+  },
+  "ms": 0.6
+ }
+]

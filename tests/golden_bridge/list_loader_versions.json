@@ -1,0 +1,66 @@
+[
+ {
+  "case": "validation:loader=null",
+  "args": [
+   null,
+   "x"
+  ],
+  "response": {
+   "ok": false,
+   "error": {
+    "code": "validation",
+    "message": "Unknown loader: None",
+    "details": {}
+   }
+  },
+  "ms": 0.3
+ },
+ {
+  "case": "validation:loader=12345",
+  "args": [
+   12345,
+   "x"
+  ],
+  "response": {
+   "ok": false,
+   "error": {
+    "code": "validation",
+    "message": "Unknown loader: 12345",
+    "details": {}
+   }
+  },
+  "ms": 0.3
+ },
+ {
+  "case": "validation:mc_version=null",
+  "args": [
+   "x",
+   null
+  ],
+  "response": {
+   "ok": false,
+   "error": {
+    "code": "validation",
+    "message": "Unknown loader: x",
+    "details": {}
+   }
+  },
+  "ms": 0.3
+ },
+ {
+  "case": "validation:mc_version=12345",
+  "args": [
+   "x",
+   12345
+  ],
+  "response": {
+   "ok": false,
+   "error": {
+    "code": "validation",
+    "message": "Unknown loader: x",
+    "details": {}
+   }
+  },
+  "ms": 0.3
+ }
+]

@@ -1,0 +1,86 @@
+//! `cargo xtask ledger check [--upto PHASE]`, `cargo xtask ledger report`,
+//! `cargo xtask ledger mark --status S [--rust-path P] [--test T] ID...`.
+
+use std::path::PathBuf;
+use std::process::ExitCode;
+
+fn root() -> PathBuf {
+    PathBuf::from(env!("CARGO_MANIFEST_DIR")).join("../..")
+}
+
+fn main() -> ExitCode {
+    let args: Vec<String> = std::env::args().skip(1).collect();
+    let dir = root().join("docs/rust-rewrite/ledger");
+    let words: Vec<&str> = args.iter().map(String::as_str).collect();
+    match words.as_slice() {
+        ["ledger", "report", ..] => match vx_ledger::load(&dir) {
+            Ok(l) => {
+                print!("{}", vx_ledger::report(&l));
+                ExitCode::SUCCESS
+            }
+            Err(e) => fail(&e),
+        },
+        ["ledger", "check", rest @ ..] => {
+            let upto = flag(rest, "--upto");
+            if let Some(p) = upto {
+                if vx_ledger::phase_rank(p) >= vx_ledger::PHASES.len() {
+                    return fail(&format!("unknown phase {p}"));
+                }
+            }
+            let l = match vx_ledger::load(&dir) {
+                Ok(l) => l,
+                Err(e) => return fail(&e),
+            };
+            let problems = vx_ledger::check(&l, vx_shell::registered_methods(), upto);
+            for p in &problems {
+                println!("{p}");
+            }
+            let scope = upto.map(|p| format!("phases up to {p}")).unwrap_or("all rows".into());
+            if problems.is_empty() {
+                println!("ledger check passed ({scope})");
+                ExitCode::SUCCESS
+            } else {
+                println!("ledger check FAILED ({scope}): {} problems", problems.len());
+                ExitCode::FAILURE
+            }
+        }
+        ["ledger", "mark", rest @ ..] => {
+            let Some(status) = flag(rest, "--status") else {
+                return fail("--status is required");
+            };
+            let mut ids = Vec::new();
+            let mut skip = false;
+            for (i, w) in rest.iter().enumerate() {
+                if skip {
+                    skip = false;
+                    continue;
+                }
+                if w.starts_with("--") {
+                    skip = i + 1 < rest.len();
+                    continue;
+                }
+                ids.push(w.to_string());
+            }
+            let mut l = match vx_ledger::load(&dir) {
+                Ok(l) => l,
+                Err(e) => return fail(&e),
+            };
+            let n = vx_ledger::mark(&mut l, &ids, status, flag(rest, "--rust-path"), flag(rest, "--test"));
+            if let Err(e) = vx_ledger::save(&dir, &l) {
+                return fail(&e);
+            }
+            println!("marked {n} of {} ids {status}", ids.len());
+            if n == ids.len() { ExitCode::SUCCESS } else { ExitCode::FAILURE }
+        }
+        _ => fail("usage: cargo xtask ledger (check [--upto PHASE] | report | mark --status S [--rust-path P] [--test T] ID...)"),
+    }
+}
+
+fn flag<'a>(args: &[&'a str], name: &str) -> Option<&'a str> {
+    args.iter().position(|a| *a == name).and_then(|i| args.get(i + 1).copied())
+}
+
+fn fail(msg: &str) -> ExitCode {
+    eprintln!("{msg}");
+    ExitCode::FAILURE
+}

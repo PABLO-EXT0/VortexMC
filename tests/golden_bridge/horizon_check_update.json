@@ -1,0 +1,17 @@
+[
+ {
+  "case": "happy:no_args",
+  "args": [],
+  "response": {
+   "ok": false,
+   "error": {
+    "code": "network",
+    "message": "Could not reach api.github.com: could not connect (check your internet connection)",
+    "details": {
+     "url": "https://api.github.com/repos/horizon-rust/horizon/releases/tags/nightly"
+    }
+   }
+  },
+  "ms": 519.3
+ }
+]

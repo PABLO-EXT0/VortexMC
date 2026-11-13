@@ -1,0 +1,32 @@
+[
+ {
+  "case": "validation:instance_ids=null",
+  "args": [
+   null
+  ],
+  "response": {
+   "ok": false,
+   "error": {
+    "code": "validation",
+    "message": "instance_ids must be a list of ids",
+    "details": {}
+   }
+  },
+  "ms": 0.3
+ },
+ {
+  "case": "validation:instance_ids=\"x\"",
+  "args": [
+   "x"
+  ],
+  "response": {
+   "ok": false,
+   "error": {
+    "code": "validation",
+    "message": "instance_ids must be a list of ids",
+    "details": {}
+   }
+  },
+  "ms": 0.3
+ }
+]

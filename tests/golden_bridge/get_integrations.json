@@ -1,0 +1,39 @@
+[
+ {
+  "case": "happy:no_args",
+  "args": [],
+  "response": {
+   "ok": true,
+   "data": {
+    "discord": {
+     "configured": true,
+     "enabled": false,
+     "state": "off",
+     "message": ""
+    },
+    "tray": {
+     "supported": false,
+     "active": false
+    },
+    "update": {
+     "state": "unknown",
+     "current": "1.1.0",
+     "latest": null,
+     "released": "",
+     "notes": "",
+     "asset": null,
+     "can_install": false,
+     "checked_at": null,
+     "message": ""
+    },
+    "taskbar": {
+     "backend": "linux",
+     "active": false,
+     "state": "none",
+     "fraction": 0.0
+    }
+   }
+  },
+  "ms": 0.3
+ }
+]

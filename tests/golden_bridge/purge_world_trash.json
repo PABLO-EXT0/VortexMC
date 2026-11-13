@@ -1,0 +1,32 @@
+[
+ {
+  "case": "validation:item_ids=null",
+  "args": [
+   null
+  ],
+  "response": {
+   "ok": false,
+   "error": {
+    "code": "validation",
+    "message": "item_ids must be a list of 1 to 500 items",
+    "details": {}
+   }
+  },
+  "ms": 0.3
+ },
+ {
+  "case": "validation:item_ids=\"x\"",
+  "args": [
+   "x"
+  ],
+  "response": {
+   "ok": false,
+   "error": {
+    "code": "validation",
+    "message": "item_ids must be a list of 1 to 500 items",
+    "details": {}
+   }
+  },
+  "ms": 0.3
+ }
+]

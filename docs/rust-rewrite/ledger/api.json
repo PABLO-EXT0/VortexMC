@@ -1,0 +1,5894 @@
+[
+ {
+  "id": "api/app_info",
+  "kind": "api",
+  "source": "vortexmc/api.py:70",
+  "phase": "2",
+  "signature": {
+   "class": "Api",
+   "args": [],
+   "defaults": {},
+   "varargs": false
+  },
+  "shape": {
+   "return_keys": [
+    "name",
+    "version",
+    "platform",
+    "python",
+    "data_dir",
+    "configured",
+    "microsoft_problem",
+    "features",
+    "warnings"
+   ],
+   "doc": ""
+  },
+  "status": "todo",
+  "rust_path": null,
+  "test": null,
+  "notes": ""
+ },
+ {
+  "id": "api/get_config",
+  "kind": "api",
+  "source": "vortexmc/api.py:78",
+  "phase": "1",
+  "signature": {
+   "class": "Api",
+   "args": [],
+   "defaults": {},
+   "varargs": false
+  },
+  "shape": {
+   "return_keys": [],
+   "doc": ""
+  },
+  "status": "todo",
+  "rust_path": null,
+  "test": null,
+  "notes": ""
+ },
+ {
+  "id": "api/set_config",
+  "kind": "api",
+  "source": "vortexmc/api.py:82",
+  "phase": "1",
+  "signature": {
+   "class": "Api",
+   "args": [
+    "patch"
+   ],
+   "defaults": {},
+   "varargs": false
+  },
+  "shape": {
+   "return_keys": [],
+   "doc": ""
+  },
+  "status": "todo",
+  "rust_path": null,
+  "test": null,
+  "notes": ""
+ },
+ {
+  "id": "api/get_paths",
+  "kind": "api",
+  "source": "vortexmc/api.py:88",
+  "phase": "1",
+  "signature": {
+   "class": "Api",
+   "args": [],
+   "defaults": {},
+   "varargs": false
+  },
+  "shape": {
+   "return_keys": [],
+   "doc": ""
+  },
+  "status": "todo",
+  "rust_path": null,
+  "test": null,
+  "notes": ""
+ },
+ {
+  "id": "api/open_folder",
+  "kind": "api",
+  "source": "vortexmc/api.py:92",
+  "phase": "2",
+  "signature": {
+   "class": "Api",
+   "args": [
+    "which"
+   ],
+   "defaults": {},
+   "varargs": false
+  },
+  "shape": {
+   "return_keys": [],
+   "doc": ""
+  },
+  "status": "todo",
+  "rust_path": null,
+  "test": null,
+  "notes": ""
+ },
+ {
+  "id": "api/get_log_tail",
+  "kind": "api",
+  "source": "vortexmc/api.py:102",
+  "phase": "1",
+  "signature": {
+   "class": "Api",
+   "args": [
+    "limit"
+   ],
+   "defaults": {
+    "limit": "200"
+   },
+   "varargs": false
+  },
+  "shape": {
+   "return_keys": [],
+   "doc": ""
+  },
+  "status": "todo",
+  "rust_path": null,
+  "test": null,
+  "notes": ""
+ },
+ {
+  "id": "api/list_tasks",
+  "kind": "api",
+  "source": "vortexmc/api.py:106",
+  "phase": "1",
+  "signature": {
+   "class": "Api",
+   "args": [],
+   "defaults": {},
+   "varargs": false
+  },
+  "shape": {
+   "return_keys": [],
+   "doc": ""
+  },
+  "status": "todo",
+  "rust_path": null,
+  "test": null,
+  "notes": ""
+ },
+ {
+  "id": "api/start_demo_task",
+  "kind": "api",
+  "source": "vortexmc/api.py:110",
+  "phase": "1",
+  "signature": {
+   "class": "Api",
+   "args": [
+    "seconds"
+   ],
+   "defaults": {
+    "seconds": "3"
+   },
+   "varargs": false
+  },
+  "shape": {
+   "return_keys": [],
+   "doc": ""
+  },
+  "status": "todo",
+  "rust_path": null,
+  "test": null,
+  "notes": ""
+ },
+ {
+  "id": "api/cancel_task",
+  "kind": "api",
+  "source": "vortexmc/api.py:115",
+  "phase": "1",
+  "signature": {
+   "class": "Api",
+   "args": [
+    "task_id"
+   ],
+   "defaults": {},
+   "varargs": false
+  },
+  "shape": {
+   "return_keys": [],
+   "doc": ""
+  },
+  "status": "todo",
+  "rust_path": null,
+  "test": null,
+  "notes": ""
+ },
+ {
+  "id": "api/report_ui_error",
+  "kind": "api",
+  "source": "vortexmc/api.py:119",
+  "phase": "1",
+  "signature": {
+   "class": "Api",
+   "args": [
+    "message",
+    "stack"
+   ],
+   "defaults": {
+    "stack": "''"
+   },
+   "varargs": false
+  },
+  "shape": {
+   "return_keys": [],
+   "doc": ""
+  },
+  "status": "todo",
+  "rust_path": null,
+  "test": null,
+  "notes": ""
+ },
+ {
+  "id": "api/list_accounts",
+  "kind": "api",
+  "source": "vortexmc/api_accounts.py:17",
+  "phase": "4a",
+  "signature": {
+   "class": "AccountsApi",
+   "args": [],
+   "defaults": {},
+   "varargs": false
+  },
+  "shape": {
+   "return_keys": [],
+   "doc": ""
+  },
+  "status": "todo",
+  "rust_path": null,
+  "test": null,
+  "notes": ""
+ },
+ {
+  "id": "api/add_offline_account",
+  "kind": "api",
+  "source": "vortexmc/api_accounts.py:21",
+  "phase": "4a",
+  "signature": {
+   "class": "AccountsApi",
+   "args": [
+    "name"
+   ],
+   "defaults": {},
+   "varargs": false
+  },
+  "shape": {
+   "return_keys": [],
+   "doc": ""
+  },
+  "status": "todo",
+  "rust_path": null,
+  "test": null,
+  "notes": ""
+ },
+ {
+  "id": "api/remove_account",
+  "kind": "api",
+  "source": "vortexmc/api_accounts.py:26",
+  "phase": "4a",
+  "signature": {
+   "class": "AccountsApi",
+   "args": [
+    "account_id"
+   ],
+   "defaults": {},
+   "varargs": false
+  },
+  "shape": {
+   "return_keys": [],
+   "doc": ""
+  },
+  "status": "todo",
+  "rust_path": null,
+  "test": null,
+  "notes": ""
+ },
+ {
+  "id": "api/set_active_account",
+  "kind": "api",
+  "source": "vortexmc/api_accounts.py:32",
+  "phase": "4a",
+  "signature": {
+   "class": "AccountsApi",
+   "args": [
+    "account_id"
+   ],
+   "defaults": {},
+   "varargs": false
+  },
+  "shape": {
+   "return_keys": [],
+   "doc": ""
+  },
+  "status": "todo",
+  "rust_path": null,
+  "test": null,
+  "notes": ""
+ },
+ {
+  "id": "api/sign_out_account",
+  "kind": "api",
+  "source": "vortexmc/api_accounts.py:37",
+  "phase": "4a",
+  "signature": {
+   "class": "AccountsApi",
+   "args": [
+    "account_id"
+   ],
+   "defaults": {},
+   "varargs": false
+  },
+  "shape": {
+   "return_keys": [],
+   "doc": ""
+  },
+  "status": "todo",
+  "rust_path": null,
+  "test": null,
+  "notes": ""
+ },
+ {
+  "id": "api/start_microsoft_login",
+  "kind": "api",
+  "source": "vortexmc/api_accounts.py:41",
+  "phase": "4a",
+  "signature": {
+   "class": "AccountsApi",
+   "args": [
+    "account_id"
+   ],
+   "defaults": {
+    "account_id": "None"
+   },
+   "varargs": false
+  },
+  "shape": {
+   "return_keys": [],
+   "doc": ""
+  },
+  "status": "todo",
+  "rust_path": null,
+  "test": null,
+  "notes": ""
+ },
+ {
+  "id": "api/sign_in_elyby",
+  "kind": "api",
+  "source": "vortexmc/api_accounts.py:45",
+  "phase": "4a",
+  "signature": {
+   "class": "AccountsApi",
+   "args": [
+    "username",
+    "password",
+    "code",
+    "account_id"
+   ],
+   "defaults": {
+    "code": "None",
+    "account_id": "None"
+   },
+   "varargs": false
+  },
+  "shape": {
+   "return_keys": [],
+   "doc": "Signs in to Ely.by with a username or email and the password (and the authenticator code when it asks)."
+  },
+  "status": "todo",
+  "rust_path": null,
+  "test": null,
+  "notes": ""
+ },
+ {
+  "id": "api/open_microsoft_login",
+  "kind": "api",
+  "source": "vortexmc/api_accounts.py:54",
+  "phase": "4a",
+  "signature": {
+   "class": "AccountsApi",
+   "args": [],
+   "defaults": {},
+   "varargs": false
+  },
+  "shape": {
+   "return_keys": [],
+   "doc": ""
+  },
+  "status": "todo",
+  "rust_path": null,
+  "test": null,
+  "notes": ""
+ },
+ {
+  "id": "api/get_account_skin",
+  "kind": "api",
+  "source": "vortexmc/api_accounts.py:62",
+  "phase": "4a",
+  "signature": {
+   "class": "AccountsApi",
+   "args": [
+    "account_id"
+   ],
+   "defaults": {},
+   "varargs": false
+  },
+  "shape": {
+   "return_keys": [],
+   "doc": ""
+  },
+  "status": "todo",
+  "rust_path": null,
+  "test": null,
+  "notes": ""
+ },
+ {
+  "id": "api/get_skin_profile",
+  "kind": "api",
+  "source": "vortexmc/api_accounts.py:66",
+  "phase": "4a",
+  "signature": {
+   "class": "AccountsApi",
+   "args": [
+    "account_id"
+   ],
+   "defaults": {},
+   "varargs": false
+  },
+  "shape": {
+   "return_keys": [],
+   "doc": ""
+  },
+  "status": "todo",
+  "rust_path": null,
+  "test": null,
+  "notes": ""
+ },
+ {
+  "id": "api/upload_skin",
+  "kind": "api",
+  "source": "vortexmc/api_accounts.py:70",
+  "phase": "4a",
+  "signature": {
+   "class": "AccountsApi",
+   "args": [
+    "account_id",
+    "data",
+    "variant"
+   ],
+   "defaults": {},
+   "varargs": false
+  },
+  "shape": {
+   "return_keys": [],
+   "doc": ""
+  },
+  "status": "todo",
+  "rust_path": null,
+  "test": null,
+  "notes": ""
+ },
+ {
+  "id": "api/set_skin_variant",
+  "kind": "api",
+  "source": "vortexmc/api_accounts.py:75",
+  "phase": "4a",
+  "signature": {
+   "class": "AccountsApi",
+   "args": [
+    "account_id",
+    "variant"
+   ],
+   "defaults": {},
+   "varargs": false
+  },
+  "shape": {
+   "return_keys": [],
+   "doc": ""
+  },
+  "status": "todo",
+  "rust_path": null,
+  "test": null,
+  "notes": ""
+ },
+ {
+  "id": "api/reset_skin",
+  "kind": "api",
+  "source": "vortexmc/api_accounts.py:79",
+  "phase": "4a",
+  "signature": {
+   "class": "AccountsApi",
+   "args": [
+    "account_id"
+   ],
+   "defaults": {},
+   "varargs": false
+  },
+  "shape": {
+   "return_keys": [],
+   "doc": ""
+  },
+  "status": "todo",
+  "rust_path": null,
+  "test": null,
+  "notes": ""
+ },
+ {
+  "id": "api/set_cape",
+  "kind": "api",
+  "source": "vortexmc/api_accounts.py:83",
+  "phase": "4a",
+  "signature": {
+   "class": "AccountsApi",
+   "args": [
+    "account_id",
+    "cape_id"
+   ],
+   "defaults": {
+    "cape_id": "None"
+   },
+   "varargs": false
+  },
+  "shape": {
+   "return_keys": [],
+   "doc": ""
+  },
+  "status": "todo",
+  "rust_path": null,
+  "test": null,
+  "notes": ""
+ },
+ {
+  "id": "api/get_integrations",
+  "kind": "api",
+  "source": "vortexmc/api_app.py:14",
+  "phase": "10",
+  "signature": {
+   "class": "AppApi",
+   "args": [],
+   "defaults": {},
+   "varargs": false
+  },
+  "shape": {
+   "return_keys": [],
+   "doc": ""
+  },
+  "status": "todo",
+  "rust_path": null,
+  "test": null,
+  "notes": ""
+ },
+ {
+  "id": "api/get_release_notes",
+  "kind": "api",
+  "source": "vortexmc/api_app.py:18",
+  "phase": "10",
+  "signature": {
+   "class": "AppApi",
+   "args": [
+    "version"
+   ],
+   "defaults": {},
+   "varargs": false
+  },
+  "shape": {
+   "return_keys": [],
+   "doc": "The notes published on GitHub for exactly this release, or None (Home then shows its bundled text)."
+  },
+  "status": "todo",
+  "rust_path": null,
+  "test": null,
+  "notes": ""
+ },
+ {
+  "id": "api/check_for_updates",
+  "kind": "api",
+  "source": "vortexmc/api_app.py:23",
+  "phase": "10",
+  "signature": {
+   "class": "AppApi",
+   "args": [],
+   "defaults": {},
+   "varargs": false
+  },
+  "shape": {
+   "return_keys": [],
+   "doc": "Ask the release page now (the automatic check runs at most every 6 hours). Network errors come back as state=error."
+  },
+  "status": "todo",
+  "rust_path": null,
+  "test": null,
+  "notes": ""
+ },
+ {
+  "id": "api/install_update",
+  "kind": "api",
+  "source": "vortexmc/api_app.py:28",
+  "phase": "10",
+  "signature": {
+   "class": "AppApi",
+   "args": [],
+   "defaults": {},
+   "varargs": false
+  },
+  "shape": {
+   "return_keys": [],
+   "doc": "Download, verify the signature and hash, then apply. Returns the task; the result arrives as the update_result event."
+  },
+  "status": "todo",
+  "rust_path": null,
+  "test": null,
+  "notes": ""
+ },
+ {
+  "id": "api/report_startup",
+  "kind": "api",
+  "source": "vortexmc/api_app.py:33",
+  "phase": "10",
+  "signature": {
+   "class": "AppApi",
+   "args": [
+    "marks"
+   ],
+   "defaults": {},
+   "varargs": false
+  },
+  "shape": {
+   "return_keys": [],
+   "doc": "The page's own start-up timings (first paint, interactive, splash length): logged and kept locally, never sent anywhere."
+  },
+  "status": "todo",
+  "rust_path": null,
+  "test": null,
+  "notes": ""
+ },
+ {
+  "id": "api/window_action",
+  "kind": "api",
+  "source": "vortexmc/api_app.py:38",
+  "phase": "2",
+  "signature": {
+   "class": "AppApi",
+   "args": [
+    "action"
+   ],
+   "defaults": {},
+   "varargs": false
+  },
+  "shape": {
+   "return_keys": [],
+   "doc": "The drawn title bar's buttons: minimize, maximize (a toggle) or close. Close honors close-to-tray."
+  },
+  "status": "todo",
+  "rust_path": null,
+  "test": null,
+  "notes": ""
+ },
+ {
+  "id": "api/window_resize",
+  "kind": "api",
+  "source": "vortexmc/api_app.py:43",
+  "phase": "2",
+  "signature": {
+   "class": "AppApi",
+   "args": [
+    "width",
+    "height"
+   ],
+   "defaults": {},
+   "varargs": false
+  },
+  "shape": {
+   "return_keys": [],
+   "doc": "The drawn title bar has no system edges to drag, so the page's grips ask for the size here."
+  },
+  "status": "todo",
+  "rust_path": null,
+  "test": null,
+  "notes": ""
+ },
+ {
+  "id": "api/quit_app",
+  "kind": "api",
+  "source": "vortexmc/api_app.py:48",
+  "phase": "2",
+  "signature": {
+   "class": "AppApi",
+   "args": [],
+   "defaults": {},
+   "varargs": false
+  },
+  "shape": {
+   "return_keys": [],
+   "doc": ""
+  },
+  "status": "todo",
+  "rust_path": null,
+  "test": null,
+  "notes": ""
+ },
+ {
+  "id": "api/export_theme",
+  "kind": "api",
+  "source": "vortexmc/api_appearance.py:14",
+  "phase": "10",
+  "signature": {
+   "class": "AppearanceApi",
+   "args": [
+    "name"
+   ],
+   "defaults": {},
+   "varargs": false
+  },
+  "shape": {
+   "return_keys": [
+    "path",
+    "name"
+   ],
+   "doc": ""
+  },
+  "status": "todo",
+  "rust_path": null,
+  "test": null,
+  "notes": ""
+ },
+ {
+  "id": "api/import_theme",
+  "kind": "api",
+  "source": "vortexmc/api_appearance.py:22",
+  "phase": "10",
+  "signature": {
+   "class": "AppearanceApi",
+   "args": [
+    "text"
+   ],
+   "defaults": {},
+   "varargs": false
+  },
+  "shape": {
+   "return_keys": [],
+   "doc": ""
+  },
+  "status": "todo",
+  "rust_path": null,
+  "test": null,
+  "notes": ""
+ },
+ {
+  "id": "api/export_preset",
+  "kind": "api",
+  "source": "vortexmc/api_appearance.py:31",
+  "phase": "10",
+  "signature": {
+   "class": "AppearanceApi",
+   "args": [
+    "preset_id"
+   ],
+   "defaults": {},
+   "varargs": false
+  },
+  "shape": {
+   "return_keys": [
+    "path",
+    "name"
+   ],
+   "doc": "Saved presets only; built-in ones are UI data and are duplicated first."
+  },
+  "status": "todo",
+  "rust_path": null,
+  "test": null,
+  "notes": ""
+ },
+ {
+  "id": "api/import_preset",
+  "kind": "api",
+  "source": "vortexmc/api_appearance.py:42",
+  "phase": "10",
+  "signature": {
+   "class": "AppearanceApi",
+   "args": [
+    "text"
+   ],
+   "defaults": {},
+   "varargs": false
+  },
+  "shape": {
+   "return_keys": [],
+   "doc": "Adds the preset to the list and leaves the current look alone."
+  },
+  "status": "todo",
+  "rust_path": null,
+  "test": null,
+  "notes": ""
+ },
+ {
+  "id": "api/set_background",
+  "kind": "api",
+  "source": "vortexmc/api_appearance.py:51",
+  "phase": "10",
+  "signature": {
+   "class": "AppearanceApi",
+   "args": [
+    "data"
+   ],
+   "defaults": {},
+   "varargs": false
+  },
+  "shape": {
+   "return_keys": [],
+   "doc": "data is the image as base64 text (the UI reads the picked file)."
+  },
+  "status": "todo",
+  "rust_path": null,
+  "test": null,
+  "notes": ""
+ },
+ {
+  "id": "api/clear_background",
+  "kind": "api",
+  "source": "vortexmc/api_appearance.py:64",
+  "phase": "10",
+  "signature": {
+   "class": "AppearanceApi",
+   "args": [],
+   "defaults": {},
+   "varargs": false
+  },
+  "shape": {
+   "return_keys": [],
+   "doc": ""
+  },
+  "status": "todo",
+  "rust_path": null,
+  "test": null,
+  "notes": ""
+ },
+ {
+  "id": "api/set_look_background",
+  "kind": "api",
+  "source": "vortexmc/api_appearance.py:82",
+  "phase": "10",
+  "signature": {
+   "class": "AppearanceApi",
+   "args": [
+    "preset_id",
+    "data"
+   ],
+   "defaults": {},
+   "varargs": false
+  },
+  "shape": {
+   "return_keys": [],
+   "doc": "A wallpaper for one saved look (an instance's own look), next to the launcher's main background."
+  },
+  "status": "todo",
+  "rust_path": null,
+  "test": null,
+  "notes": ""
+ },
+ {
+  "id": "api/clear_look_background",
+  "kind": "api",
+  "source": "vortexmc/api_appearance.py:95",
+  "phase": "10",
+  "signature": {
+   "class": "AppearanceApi",
+   "args": [
+    "preset_id"
+   ],
+   "defaults": {},
+   "varargs": false
+  },
+  "shape": {
+   "return_keys": [],
+   "doc": "The look goes back to the launcher's main background."
+  },
+  "status": "todo",
+  "rust_path": null,
+  "test": null,
+  "notes": ""
+ },
+ {
+  "id": "api/reset_appearance",
+  "kind": "api",
+  "source": "vortexmc/api_appearance.py:102",
+  "phase": "10",
+  "signature": {
+   "class": "AppearanceApi",
+   "args": [],
+   "defaults": {},
+   "varargs": false
+  },
+  "shape": {
+   "return_keys": [],
+   "doc": "Back to defaults. Language is not an appearance setting, and saved themes, presets and bindings are the"
+  },
+  "status": "todo",
+  "rust_path": null,
+  "test": null,
+  "notes": ""
+ },
+ {
+  "id": "api/search_content",
+  "kind": "api",
+  "source": "vortexmc/api_content.py:34",
+  "phase": "6",
+  "signature": {
+   "class": "ContentApi",
+   "args": [
+    "params"
+   ],
+   "defaults": {},
+   "varargs": false
+  },
+  "shape": {
+   "return_keys": [],
+   "doc": "One page of results. params: query, kind, sources, mc_version, loader, category, sort, page, show_incompatible."
+  },
+  "status": "todo",
+  "rust_path": null,
+  "test": null,
+  "notes": ""
+ },
+ {
+  "id": "api/list_content_categories",
+  "kind": "api",
+  "source": "vortexmc/api_content.py:55",
+  "phase": "6",
+  "signature": {
+   "class": "ContentApi",
+   "args": [
+    "kind"
+   ],
+   "defaults": {},
+   "varargs": false
+  },
+  "shape": {
+   "return_keys": [],
+   "doc": ""
+  },
+  "status": "todo",
+  "rust_path": null,
+  "test": null,
+  "notes": ""
+ },
+ {
+  "id": "api/list_content_versions",
+  "kind": "api",
+  "source": "vortexmc/api_content.py:59",
+  "phase": "6",
+  "signature": {
+   "class": "ContentApi",
+   "args": [
+    "source",
+    "project_id",
+    "kind",
+    "mc_version",
+    "loader",
+    "all_versions"
+   ],
+   "defaults": {
+    "mc_version": "''",
+    "loader": "''",
+    "all_versions": "False"
+   },
+   "varargs": false
+  },
+  "shape": {
+   "return_keys": [],
+   "doc": "Builds of one project, newest first, each marked for the instance's Minecraft version and loader."
+  },
+  "status": "todo",
+  "rust_path": null,
+  "test": null,
+  "notes": ""
+ },
+ {
+  "id": "api/plan_content_install",
+  "kind": "api",
+  "source": "vortexmc/api_content.py:68",
+  "phase": "6",
+  "signature": {
+   "class": "ContentApi",
+   "args": [
+    "instance_id",
+    "source",
+    "project_id",
+    "kind",
+    "version_id",
+    "world"
+   ],
+   "defaults": {
+    "version_id": "''",
+    "world": "''"
+   },
+   "varargs": false
+  },
+  "shape": {
+   "return_keys": [],
+   "doc": "What installing would do: the files, their dependencies, and anything that could go wrong."
+  },
+  "status": "todo",
+  "rust_path": null,
+  "test": null,
+  "notes": ""
+ },
+ {
+  "id": "api/install_content",
+  "kind": "api",
+  "source": "vortexmc/api_content.py:73",
+  "phase": "6",
+  "signature": {
+   "class": "ContentApi",
+   "args": [
+    "instance_id",
+    "source",
+    "project_id",
+    "kind",
+    "version_id",
+    "world",
+    "force"
+   ],
+   "defaults": {
+    "version_id": "''",
+    "world": "''",
+    "force": "False"
+   },
+   "varargs": false
+  },
+  "shape": {
+   "return_keys": [],
+   "doc": "Download and install a project with its required dependencies. Runs as a task."
+  },
+  "status": "todo",
+  "rust_path": null,
+  "test": null,
+  "notes": ""
+ },
+ {
+  "id": "api/list_installed_content",
+  "kind": "api",
+  "source": "vortexmc/api_content.py:89",
+  "phase": "6",
+  "signature": {
+   "class": "ContentApi",
+   "args": [
+    "instance_id"
+   ],
+   "defaults": {},
+   "varargs": false
+  },
+  "shape": {
+   "return_keys": [],
+   "doc": ""
+  },
+  "status": "todo",
+  "rust_path": null,
+  "test": null,
+  "notes": ""
+ },
+ {
+  "id": "api/list_instance_worlds",
+  "kind": "api",
+  "source": "vortexmc/api_content.py:95",
+  "phase": "6",
+  "signature": {
+   "class": "ContentApi",
+   "args": [
+    "instance_id"
+   ],
+   "defaults": {},
+   "varargs": false
+  },
+  "shape": {
+   "return_keys": [],
+   "doc": ""
+  },
+  "status": "todo",
+  "rust_path": null,
+  "test": null,
+  "notes": ""
+ },
+ {
+  "id": "api/open_content_page",
+  "kind": "api",
+  "source": "vortexmc/api_content.py:101",
+  "phase": "6",
+  "signature": {
+   "class": "ContentApi",
+   "args": [
+    "url",
+    "confirmed"
+   ],
+   "defaults": {
+    "confirmed": "False"
+   },
+   "varargs": false
+  },
+  "shape": {
+   "return_keys": [],
+   "doc": "Open a page in the player's browser. Modrinth and CurseForge pages open at once; any other https address"
+  },
+  "status": "todo",
+  "rust_path": null,
+  "test": null,
+  "notes": ""
+ },
+ {
+  "id": "api/list_downloads",
+  "kind": "api",
+  "source": "vortexmc/api_feel.py:15",
+  "phase": "3",
+  "signature": {
+   "class": "FeelApi",
+   "args": [],
+   "defaults": {},
+   "varargs": false
+  },
+  "shape": {
+   "return_keys": [],
+   "doc": "Downloads that stopped (interrupted, paused or failed), grouped, plus how many can resume by themselves."
+  },
+  "status": "todo",
+  "rust_path": null,
+  "test": null,
+  "notes": ""
+ },
+ {
+  "id": "api/resume_downloads",
+  "kind": "api",
+  "source": "vortexmc/api_feel.py:20",
+  "phase": "3",
+  "signature": {
+   "class": "FeelApi",
+   "args": [
+    "group"
+   ],
+   "defaults": {
+    "group": "None"
+   },
+   "varargs": false
+  },
+  "shape": {
+   "return_keys": [],
+   "doc": "Finish stopped downloads (one group, or every group that can resume). Returns the task, or None."
+  },
+  "status": "todo",
+  "rust_path": null,
+  "test": null,
+  "notes": ""
+ },
+ {
+  "id": "api/pause_download",
+  "kind": "api",
+  "source": "vortexmc/api_feel.py:26",
+  "phase": "3",
+  "signature": {
+   "class": "FeelApi",
+   "args": [
+    "task_id"
+   ],
+   "defaults": {},
+   "varargs": false
+  },
+  "shape": {
+   "return_keys": [],
+   "doc": "Stop a running download but keep its progress (Cancel throws the partial files away)."
+  },
+  "status": "todo",
+  "rust_path": null,
+  "test": null,
+  "notes": ""
+ },
+ {
+  "id": "api/dismiss_downloads",
+  "kind": "api",
+  "source": "vortexmc/api_feel.py:31",
+  "phase": "3",
+  "signature": {
+   "class": "FeelApi",
+   "args": [
+    "group"
+   ],
+   "defaults": {},
+   "varargs": false
+  },
+  "shape": {
+   "return_keys": [],
+   "doc": ""
+  },
+  "status": "todo",
+  "rust_path": null,
+  "test": null,
+  "notes": ""
+ },
+ {
+  "id": "api/list_trash",
+  "kind": "api",
+  "source": "vortexmc/api_feel.py:37",
+  "phase": "3",
+  "signature": {
+   "class": "FeelApi",
+   "args": [],
+   "defaults": {},
+   "varargs": false
+  },
+  "shape": {
+   "return_keys": [
+    "items",
+    "stats"
+   ],
+   "doc": ""
+  },
+  "status": "todo",
+  "rust_path": null,
+  "test": null,
+  "notes": ""
+ },
+ {
+  "id": "api/restore_trash",
+  "kind": "api",
+  "source": "vortexmc/api_feel.py:41",
+  "phase": "3",
+  "signature": {
+   "class": "FeelApi",
+   "args": [
+    "item_id",
+    "on_conflict"
+   ],
+   "defaults": {
+    "on_conflict": "'ask'"
+   },
+   "varargs": false
+  },
+  "shape": {
+   "return_keys": [],
+   "doc": "Put an item back where it came from. Never overwrites: a taken name raises trash_conflict, and the UI can"
+  },
+  "status": "todo",
+  "rust_path": null,
+  "test": null,
+  "notes": ""
+ },
+ {
+  "id": "api/purge_trash",
+  "kind": "api",
+  "source": "vortexmc/api_feel.py:47",
+  "phase": "3",
+  "signature": {
+   "class": "FeelApi",
+   "args": [
+    "item_id"
+   ],
+   "defaults": {},
+   "varargs": false
+  },
+  "shape": {
+   "return_keys": [],
+   "doc": ""
+  },
+  "status": "todo",
+  "rust_path": null,
+  "test": null,
+  "notes": ""
+ },
+ {
+  "id": "api/empty_trash",
+  "kind": "api",
+  "source": "vortexmc/api_feel.py:52",
+  "phase": "3",
+  "signature": {
+   "class": "FeelApi",
+   "args": [],
+   "defaults": {},
+   "varargs": false
+  },
+  "shape": {
+   "return_keys": [],
+   "doc": ""
+  },
+  "status": "todo",
+  "rust_path": null,
+  "test": null,
+  "notes": ""
+ },
+ {
+  "id": "api/get_storage_usage",
+  "kind": "api",
+  "source": "vortexmc/api_feel.py:57",
+  "phase": "3",
+  "signature": {
+   "class": "FeelApi",
+   "args": [],
+   "defaults": {},
+   "varargs": false
+  },
+  "shape": {
+   "return_keys": [],
+   "doc": "Read-only: where the space goes (folders, each instance, the biggest worlds). Measures the disk, so it can take"
+  },
+  "status": "todo",
+  "rust_path": null,
+  "test": null,
+  "notes": ""
+ },
+ {
+  "id": "api/prefetch",
+  "kind": "api",
+  "source": "vortexmc/api_feel.py:64",
+  "phase": "3",
+  "signature": {
+   "class": "FeelApi",
+   "args": [
+    "kind",
+    "ref"
+   ],
+   "defaults": {},
+   "varargs": false
+  },
+  "shape": {
+   "return_keys": [],
+   "doc": "Warm caches for what is about to be opened (metadata only). Returns {state: queued|pending|skipped}."
+  },
+  "status": "todo",
+  "rust_path": null,
+  "test": null,
+  "notes": ""
+ },
+ {
+  "id": "api/cancel_prefetch",
+  "kind": "api",
+  "source": "vortexmc/api_feel.py:69",
+  "phase": "3",
+  "signature": {
+   "class": "FeelApi",
+   "args": [
+    "kind",
+    "ref"
+   ],
+   "defaults": {},
+   "varargs": false
+  },
+  "shape": {
+   "return_keys": [],
+   "doc": ""
+  },
+  "status": "todo",
+  "rust_path": null,
+  "test": null,
+  "notes": ""
+ },
+ {
+  "id": "api/save_session",
+  "kind": "api",
+  "source": "vortexmc/api_feel.py:73",
+  "phase": "3",
+  "signature": {
+   "class": "FeelApi",
+   "args": [
+    "session"
+   ],
+   "defaults": {},
+   "varargs": false
+  },
+  "shape": {
+   "return_keys": [],
+   "doc": "Remember the page, scroll position, chosen instance/tab, search text and filters (small, nothing secret)."
+  },
+  "status": "todo",
+  "rust_path": null,
+  "test": null,
+  "notes": ""
+ },
+ {
+  "id": "api/list_versions",
+  "kind": "api",
+  "source": "vortexmc/api_game.py:31",
+  "phase": "4b",
+  "signature": {
+   "class": "GameApi",
+   "args": [
+    "refresh"
+   ],
+   "defaults": {
+    "refresh": "False"
+   },
+   "varargs": false
+  },
+  "shape": {
+   "return_keys": [],
+   "doc": ""
+  },
+  "status": "todo",
+  "rust_path": null,
+  "test": null,
+  "notes": ""
+ },
+ {
+  "id": "api/list_instances",
+  "kind": "api",
+  "source": "vortexmc/api_game.py:35",
+  "phase": "4b",
+  "signature": {
+   "class": "GameApi",
+   "args": [],
+   "defaults": {},
+   "varargs": false
+  },
+  "shape": {
+   "return_keys": [
+    "instances",
+    "broken"
+   ],
+   "doc": ""
+  },
+  "status": "todo",
+  "rust_path": null,
+  "test": null,
+  "notes": ""
+ },
+ {
+  "id": "api/get_instance",
+  "kind": "api",
+  "source": "vortexmc/api_game.py:40",
+  "phase": "4b",
+  "signature": {
+   "class": "GameApi",
+   "args": [
+    "instance_id"
+   ],
+   "defaults": {},
+   "varargs": false
+  },
+  "shape": {
+   "return_keys": [],
+   "doc": ""
+  },
+  "status": "todo",
+  "rust_path": null,
+  "test": null,
+  "notes": ""
+ },
+ {
+  "id": "api/create_instance",
+  "kind": "api",
+  "source": "vortexmc/api_game.py:44",
+  "phase": "4b",
+  "signature": {
+   "class": "GameApi",
+   "args": [
+    "spec"
+   ],
+   "defaults": {},
+   "varargs": false
+  },
+  "shape": {
+   "return_keys": [],
+   "doc": ""
+  },
+  "status": "todo",
+  "rust_path": null,
+  "test": null,
+  "notes": ""
+ },
+ {
+  "id": "api/update_instance",
+  "kind": "api",
+  "source": "vortexmc/api_game.py:62",
+  "phase": "4b",
+  "signature": {
+   "class": "GameApi",
+   "args": [
+    "instance_id",
+    "patch",
+    "confirmed"
+   ],
+   "defaults": {
+    "confirmed": "False"
+   },
+   "varargs": false
+  },
+  "shape": {
+   "return_keys": [],
+   "doc": "Change instance settings. A custom Java path or raw JVM arguments need confirmed=true (error code confirm_required"
+  },
+  "status": "todo",
+  "rust_path": null,
+  "test": null,
+  "notes": ""
+ },
+ {
+  "id": "api/set_instance_icon",
+  "kind": "api",
+  "source": "vortexmc/api_game.py:75",
+  "phase": "4b",
+  "signature": {
+   "class": "GameApi",
+   "args": [
+    "instance_id",
+    "key"
+   ],
+   "defaults": {},
+   "varargs": false
+  },
+  "shape": {
+   "return_keys": [],
+   "doc": "Pick a built-in icon ('' for the default). The uploaded picture, if any, is kept for a later 'custom'."
+  },
+  "status": "todo",
+  "rust_path": null,
+  "test": null,
+  "notes": ""
+ },
+ {
+  "id": "api/upload_instance_icon",
+  "kind": "api",
+  "source": "vortexmc/api_game.py:80",
+  "phase": "4b",
+  "signature": {
+   "class": "GameApi",
+   "args": [
+    "instance_id",
+    "data"
+   ],
+   "defaults": {},
+   "varargs": false
+  },
+  "shape": {
+   "return_keys": [],
+   "doc": "Use a picture as this instance's icon. data: base64 PNG (up to 128 KB, 256 px) from the page's canvas."
+  },
+  "status": "todo",
+  "rust_path": null,
+  "test": null,
+  "notes": ""
+ },
+ {
+  "id": "api/instance_delete_info",
+  "kind": "api",
+  "source": "vortexmc/api_game.py:85",
+  "phase": "4b",
+  "signature": {
+   "class": "GameApi",
+   "args": [
+    "instance_id"
+   ],
+   "defaults": {},
+   "varargs": false
+  },
+  "shape": {
+   "return_keys": [],
+   "doc": "What the delete dialog needs: size, whether the trash can hold it, and whether a backup exists."
+  },
+  "status": "todo",
+  "rust_path": null,
+  "test": null,
+  "notes": ""
+ },
+ {
+  "id": "api/delete_instance",
+  "kind": "api",
+  "source": "vortexmc/api_game.py:90",
+  "phase": "4b",
+  "signature": {
+   "class": "GameApi",
+   "args": [
+    "instance_id",
+    "mode"
+   ],
+   "defaults": {
+    "mode": "'trash'"
+   },
+   "varargs": false
+  },
+  "shape": {
+   "return_keys": [],
+   "doc": "mode \"trash\" (restorable, kept a few days) or \"permanent\". Returns {mode, trash_id}."
+  },
+  "status": "todo",
+  "rust_path": null,
+  "test": null,
+  "notes": ""
+ },
+ {
+  "id": "api/open_instance_folder",
+  "kind": "api",
+  "source": "vortexmc/api_game.py:97",
+  "phase": "4b",
+  "signature": {
+   "class": "GameApi",
+   "args": [
+    "instance_id"
+   ],
+   "defaults": {},
+   "varargs": false
+  },
+  "shape": {
+   "return_keys": [],
+   "doc": ""
+  },
+  "status": "todo",
+  "rust_path": null,
+  "test": null,
+  "notes": ""
+ },
+ {
+  "id": "api/launch_instance",
+  "kind": "api",
+  "source": "vortexmc/api_game.py:103",
+  "phase": "4b",
+  "signature": {
+   "class": "GameApi",
+   "args": [
+    "instance_id",
+    "confirmed",
+    "quick"
+   ],
+   "defaults": {
+    "confirmed": "False",
+    "quick": "None"
+   },
+   "varargs": false
+  },
+  "shape": {
+   "return_keys": [],
+   "doc": "Starts the game. Red findings stop it (error code launch_blocked) until called again with confirmed=true."
+  },
+  "status": "todo",
+  "rust_path": null,
+  "test": null,
+  "notes": ""
+ },
+ {
+  "id": "api/stop_instance",
+  "kind": "api",
+  "source": "vortexmc/api_game.py:114",
+  "phase": "4b",
+  "signature": {
+   "class": "GameApi",
+   "args": [
+    "instance_id"
+   ],
+   "defaults": {},
+   "varargs": false
+  },
+  "shape": {
+   "return_keys": [],
+   "doc": ""
+  },
+  "status": "todo",
+  "rust_path": null,
+  "test": null,
+  "notes": ""
+ },
+ {
+  "id": "api/get_console",
+  "kind": "api",
+  "source": "vortexmc/api_game.py:119",
+  "phase": "4b",
+  "signature": {
+   "class": "GameApi",
+   "args": [
+    "instance_id",
+    "after"
+   ],
+   "defaults": {
+    "after": "0"
+   },
+   "varargs": false
+  },
+  "shape": {
+   "return_keys": [],
+   "doc": ""
+  },
+  "status": "todo",
+  "rust_path": null,
+  "test": null,
+  "notes": ""
+ },
+ {
+  "id": "api/export_console",
+  "kind": "api",
+  "source": "vortexmc/api_game.py:124",
+  "phase": "4b",
+  "signature": {
+   "class": "GameApi",
+   "args": [
+    "instance_id"
+   ],
+   "defaults": {},
+   "varargs": false
+  },
+  "shape": {
+   "return_keys": [],
+   "doc": ""
+  },
+  "status": "todo",
+  "rust_path": null,
+  "test": null,
+  "notes": ""
+ },
+ {
+  "id": "api/list_java",
+  "kind": "api",
+  "source": "vortexmc/api_game.py:128",
+  "phase": "4b",
+  "signature": {
+   "class": "GameApi",
+   "args": [],
+   "defaults": {},
+   "varargs": false
+  },
+  "shape": {
+   "return_keys": [],
+   "doc": ""
+  },
+  "status": "todo",
+  "rust_path": null,
+  "test": null,
+  "notes": ""
+ },
+ {
+  "id": "api/install_java",
+  "kind": "api",
+  "source": "vortexmc/api_game.py:132",
+  "phase": "4b",
+  "signature": {
+   "class": "GameApi",
+   "args": [
+    "major"
+   ],
+   "defaults": {},
+   "varargs": false
+  },
+  "shape": {
+   "return_keys": [],
+   "doc": ""
+  },
+  "status": "todo",
+  "rust_path": null,
+  "test": null,
+  "notes": ""
+ },
+ {
+  "id": "api/remove_java",
+  "kind": "api",
+  "source": "vortexmc/api_game.py:138",
+  "phase": "4b",
+  "signature": {
+   "class": "GameApi",
+   "args": [
+    "runtime_id"
+   ],
+   "defaults": {},
+   "varargs": false
+  },
+  "shape": {
+   "return_keys": [],
+   "doc": ""
+  },
+  "status": "todo",
+  "rust_path": null,
+  "test": null,
+  "notes": ""
+ },
+ {
+  "id": "api/check_health",
+  "kind": "api",
+  "source": "vortexmc/api_health.py:31",
+  "phase": "7",
+  "signature": {
+   "class": "HealthApi",
+   "args": [
+    "instance_id"
+   ],
+   "defaults": {},
+   "varargs": false
+  },
+  "shape": {
+   "return_keys": [],
+   "doc": "Problems found in an instance (local files only, fast). Also starts the background scan."
+  },
+  "status": "todo",
+  "rust_path": null,
+  "test": null,
+  "notes": ""
+ },
+ {
+  "id": "api/health_summaries",
+  "kind": "api",
+  "source": "vortexmc/api_health.py:39",
+  "phase": "7",
+  "signature": {
+   "class": "HealthApi",
+   "args": [
+    "instance_ids"
+   ],
+   "defaults": {},
+   "varargs": false
+  },
+  "shape": {
+   "return_keys": [],
+   "doc": "{instance_id: {worst, counts, checked} | null}: the last known answer, for cards and the launch button."
+  },
+  "status": "todo",
+  "rust_path": null,
+  "test": null,
+  "notes": ""
+ },
+ {
+  "id": "api/fix_health_issue",
+  "kind": "api",
+  "source": "vortexmc/api_health.py:46",
+  "phase": "7",
+  "signature": {
+   "class": "HealthApi",
+   "args": [
+    "instance_id",
+    "finding_id",
+    "fix_index"
+   ],
+   "defaults": {},
+   "varargs": false
+  },
+  "shape": {
+   "return_keys": [],
+   "doc": ""
+  },
+  "status": "todo",
+  "rust_path": null,
+  "test": null,
+  "notes": ""
+ },
+ {
+  "id": "api/ignore_health_issue",
+  "kind": "api",
+  "source": "vortexmc/api_health.py:51",
+  "phase": "7",
+  "signature": {
+   "class": "HealthApi",
+   "args": [
+    "instance_id",
+    "finding_id",
+    "reason"
+   ],
+   "defaults": {},
+   "varargs": false
+  },
+  "shape": {
+   "return_keys": [],
+   "doc": ""
+  },
+  "status": "todo",
+  "rust_path": null,
+  "test": null,
+  "notes": ""
+ },
+ {
+  "id": "api/unignore_health_issue",
+  "kind": "api",
+  "source": "vortexmc/api_health.py:56",
+  "phase": "7",
+  "signature": {
+   "class": "HealthApi",
+   "args": [
+    "instance_id",
+    "finding_id"
+   ],
+   "defaults": {},
+   "varargs": false
+  },
+  "shape": {
+   "return_keys": [],
+   "doc": ""
+  },
+  "status": "todo",
+  "rust_path": null,
+  "test": null,
+  "notes": ""
+ },
+ {
+  "id": "api/repair_instance",
+  "kind": "api",
+  "source": "vortexmc/api_health.py:60",
+  "phase": "7",
+  "signature": {
+   "class": "HealthApi",
+   "args": [
+    "instance_id"
+   ],
+   "defaults": {},
+   "varargs": false
+  },
+  "shape": {
+   "return_keys": [],
+   "doc": "Check every game file against Mojang's hashes and re-download only the bad ones. A task; cancellable."
+  },
+  "status": "todo",
+  "rust_path": null,
+  "test": null,
+  "notes": ""
+ },
+ {
+  "id": "api/reinstall_loader",
+  "kind": "api",
+  "source": "vortexmc/api_health.py:73",
+  "phase": "7",
+  "signature": {
+   "class": "HealthApi",
+   "args": [
+    "instance_id"
+   ],
+   "defaults": {},
+   "varargs": false
+  },
+  "shape": {
+   "return_keys": [],
+   "doc": ""
+  },
+  "status": "todo",
+  "rust_path": null,
+  "test": null,
+  "notes": ""
+ },
+ {
+  "id": "api/reset_instance_config",
+  "kind": "api",
+  "source": "vortexmc/api_health.py:85",
+  "phase": "7",
+  "signature": {
+   "class": "HealthApi",
+   "args": [
+    "instance_id"
+   ],
+   "defaults": {},
+   "varargs": false
+  },
+  "shape": {
+   "return_keys": [],
+   "doc": "Back up config/ and empty it. Returns {backup, name}; restore_instance_config undoes it."
+  },
+  "status": "todo",
+  "rust_path": null,
+  "test": null,
+  "notes": ""
+ },
+ {
+  "id": "api/restore_instance_config",
+  "kind": "api",
+  "source": "vortexmc/api_health.py:93",
+  "phase": "7",
+  "signature": {
+   "class": "HealthApi",
+   "args": [
+    "instance_id",
+    "backup"
+   ],
+   "defaults": {},
+   "varargs": false
+  },
+  "shape": {
+   "return_keys": [],
+   "doc": ""
+  },
+  "status": "todo",
+  "rust_path": null,
+  "test": null,
+  "notes": ""
+ },
+ {
+  "id": "api/get_onboarding",
+  "kind": "api",
+  "source": "vortexmc/api_home.py:22",
+  "phase": "10",
+  "signature": {
+   "class": "HomeApi",
+   "args": [],
+   "defaults": {},
+   "varargs": false
+  },
+  "shape": {
+   "return_keys": [],
+   "doc": ""
+  },
+  "status": "todo",
+  "rust_path": null,
+  "test": null,
+  "notes": ""
+ },
+ {
+  "id": "api/set_onboarding_step",
+  "kind": "api",
+  "source": "vortexmc/api_home.py:26",
+  "phase": "10",
+  "signature": {
+   "class": "HomeApi",
+   "args": [
+    "step"
+   ],
+   "defaults": {},
+   "varargs": false
+  },
+  "shape": {
+   "return_keys": [],
+   "doc": ""
+  },
+  "status": "todo",
+  "rust_path": null,
+  "test": null,
+  "notes": ""
+ },
+ {
+  "id": "api/finish_onboarding",
+  "kind": "api",
+  "source": "vortexmc/api_home.py:30",
+  "phase": "10",
+  "signature": {
+   "class": "HomeApi",
+   "args": [
+    "skipped"
+   ],
+   "defaults": {
+    "skipped": "False"
+   },
+   "varargs": false
+  },
+  "shape": {
+   "return_keys": [],
+   "doc": ""
+  },
+  "status": "todo",
+  "rust_path": null,
+  "test": null,
+  "notes": ""
+ },
+ {
+  "id": "api/restart_onboarding",
+  "kind": "api",
+  "source": "vortexmc/api_home.py:34",
+  "phase": "10",
+  "signature": {
+   "class": "HomeApi",
+   "args": [],
+   "defaults": {},
+   "varargs": false
+  },
+  "shape": {
+   "return_keys": [],
+   "doc": ""
+  },
+  "status": "todo",
+  "rust_path": null,
+  "test": null,
+  "notes": ""
+ },
+ {
+  "id": "api/get_data_folder",
+  "kind": "api",
+  "source": "vortexmc/api_home.py:39",
+  "phase": "10",
+  "signature": {
+   "class": "HomeApi",
+   "args": [],
+   "defaults": {},
+   "varargs": false
+  },
+  "shape": {
+   "return_keys": [],
+   "doc": ""
+  },
+  "status": "todo",
+  "rust_path": null,
+  "test": null,
+  "notes": ""
+ },
+ {
+  "id": "api/choose_data_folder",
+  "kind": "api",
+  "source": "vortexmc/api_home.py:43",
+  "phase": "10",
+  "signature": {
+   "class": "HomeApi",
+   "args": [],
+   "defaults": {},
+   "varargs": false
+  },
+  "shape": {
+   "return_keys": [],
+   "doc": "Ask for a folder with the system dialog and use it from the next start. Returns the new view, or null if cancelled."
+  },
+  "status": "todo",
+  "rust_path": null,
+  "test": null,
+  "notes": ""
+ },
+ {
+  "id": "api/reset_data_folder",
+  "kind": "api",
+  "source": "vortexmc/api_home.py:57",
+  "phase": "10",
+  "signature": {
+   "class": "HomeApi",
+   "args": [],
+   "defaults": {},
+   "varargs": false
+  },
+  "shape": {
+   "return_keys": [],
+   "doc": ""
+  },
+  "status": "todo",
+  "rust_path": null,
+  "test": null,
+  "notes": ""
+ },
+ {
+  "id": "api/restart_app",
+  "kind": "api",
+  "source": "vortexmc/api_home.py:61",
+  "phase": "2",
+  "signature": {
+   "class": "HomeApi",
+   "args": [],
+   "defaults": {},
+   "varargs": false
+  },
+  "shape": {
+   "return_keys": [],
+   "doc": "Start a new copy of the launcher and close this one."
+  },
+  "status": "todo",
+  "rust_path": null,
+  "test": null,
+  "notes": ""
+ },
+ {
+  "id": "api/list_notifications",
+  "kind": "api",
+  "source": "vortexmc/api_home.py:69",
+  "phase": "10",
+  "signature": {
+   "class": "HomeApi",
+   "args": [],
+   "defaults": {},
+   "varargs": false
+  },
+  "shape": {
+   "return_keys": [],
+   "doc": ""
+  },
+  "status": "todo",
+  "rust_path": null,
+  "test": null,
+  "notes": ""
+ },
+ {
+  "id": "api/mark_notification_read",
+  "kind": "api",
+  "source": "vortexmc/api_home.py:73",
+  "phase": "10",
+  "signature": {
+   "class": "HomeApi",
+   "args": [
+    "notification_id"
+   ],
+   "defaults": {},
+   "varargs": false
+  },
+  "shape": {
+   "return_keys": [],
+   "doc": ""
+  },
+  "status": "todo",
+  "rust_path": null,
+  "test": null,
+  "notes": ""
+ },
+ {
+  "id": "api/mark_all_notifications_read",
+  "kind": "api",
+  "source": "vortexmc/api_home.py:78",
+  "phase": "10",
+  "signature": {
+   "class": "HomeApi",
+   "args": [],
+   "defaults": {},
+   "varargs": false
+  },
+  "shape": {
+   "return_keys": [],
+   "doc": ""
+  },
+  "status": "todo",
+  "rust_path": null,
+  "test": null,
+  "notes": ""
+ },
+ {
+  "id": "api/dismiss_notification",
+  "kind": "api",
+  "source": "vortexmc/api_home.py:83",
+  "phase": "10",
+  "signature": {
+   "class": "HomeApi",
+   "args": [
+    "notification_id"
+   ],
+   "defaults": {},
+   "varargs": false
+  },
+  "shape": {
+   "return_keys": [],
+   "doc": ""
+  },
+  "status": "todo",
+  "rust_path": null,
+  "test": null,
+  "notes": ""
+ },
+ {
+  "id": "api/clear_notifications",
+  "kind": "api",
+  "source": "vortexmc/api_home.py:88",
+  "phase": "10",
+  "signature": {
+   "class": "HomeApi",
+   "args": [],
+   "defaults": {},
+   "varargs": false
+  },
+  "shape": {
+   "return_keys": [],
+   "doc": ""
+  },
+  "status": "todo",
+  "rust_path": null,
+  "test": null,
+  "notes": ""
+ },
+ {
+  "id": "api/list_home_servers",
+  "kind": "api",
+  "source": "vortexmc/api_home.py:94",
+  "phase": "10",
+  "signature": {
+   "class": "HomeApi",
+   "args": [],
+   "defaults": {},
+   "varargs": false
+  },
+  "shape": {
+   "return_keys": [],
+   "doc": ""
+  },
+  "status": "todo",
+  "rust_path": null,
+  "test": null,
+  "notes": ""
+ },
+ {
+  "id": "api/add_home_server",
+  "kind": "api",
+  "source": "vortexmc/api_home.py:98",
+  "phase": "10",
+  "signature": {
+   "class": "HomeApi",
+   "args": [
+    "name",
+    "address"
+   ],
+   "defaults": {},
+   "varargs": false
+  },
+  "shape": {
+   "return_keys": [],
+   "doc": ""
+  },
+  "status": "todo",
+  "rust_path": null,
+  "test": null,
+  "notes": ""
+ },
+ {
+  "id": "api/remove_home_server",
+  "kind": "api",
+  "source": "vortexmc/api_home.py:102",
+  "phase": "10",
+  "signature": {
+   "class": "HomeApi",
+   "args": [
+    "server_id"
+   ],
+   "defaults": {},
+   "varargs": false
+  },
+  "shape": {
+   "return_keys": [],
+   "doc": ""
+  },
+  "status": "todo",
+  "rust_path": null,
+  "test": null,
+  "notes": ""
+ },
+ {
+  "id": "api/ping_home_servers",
+  "kind": "api",
+  "source": "vortexmc/api_home.py:106",
+  "phase": "10",
+  "signature": {
+   "class": "HomeApi",
+   "args": [],
+   "defaults": {},
+   "varargs": false
+  },
+  "shape": {
+   "return_keys": [],
+   "doc": "{id: ping result} for the saved servers. Runs on Home open and on the refresh button, never for anything else."
+  },
+  "status": "todo",
+  "rust_path": null,
+  "test": null,
+  "notes": ""
+ },
+ {
+  "id": "api/set_custom_skin",
+  "kind": "api",
+  "source": "vortexmc/api_home_media.py:23",
+  "phase": "10",
+  "signature": {
+   "class": "HomeMediaApi",
+   "args": [
+    "kind",
+    "data"
+   ],
+   "defaults": {},
+   "varargs": false
+  },
+  "shape": {
+   "return_keys": [],
+   "doc": "kind: skin, cape or flat. data: base64 PNG from the canvas. Stores it and points the matching setting at it."
+  },
+  "status": "todo",
+  "rust_path": null,
+  "test": null,
+  "notes": ""
+ },
+ {
+  "id": "api/clear_custom_skin",
+  "kind": "api",
+  "source": "vortexmc/api_home_media.py:30",
+  "phase": "10",
+  "signature": {
+   "class": "HomeMediaApi",
+   "args": [
+    "kind"
+   ],
+   "defaults": {},
+   "varargs": false
+  },
+  "shape": {
+   "return_keys": [],
+   "doc": ""
+  },
+  "status": "todo",
+  "rust_path": null,
+  "test": null,
+  "notes": ""
+ },
+ {
+  "id": "api/get_home_stats",
+  "kind": "api",
+  "source": "vortexmc/api_home_media.py:38",
+  "phase": "10",
+  "signature": {
+   "class": "HomeMediaApi",
+   "args": [],
+   "defaults": {},
+   "varargs": false
+  },
+  "shape": {
+   "return_keys": [],
+   "doc": ""
+  },
+  "status": "todo",
+  "rust_path": null,
+  "test": null,
+  "notes": ""
+ },
+ {
+  "id": "api/get_cursor_support",
+  "kind": "api",
+  "source": "vortexmc/api_home_media.py:44",
+  "phase": "4a",
+  "signature": {
+   "class": "HomeMediaApi",
+   "args": [],
+   "defaults": {},
+   "varargs": false
+  },
+  "shape": {
+   "return_keys": [],
+   "doc": ""
+  },
+  "status": "todo",
+  "rust_path": null,
+  "test": null,
+  "notes": ""
+ },
+ {
+  "id": "api/get_cursor_position",
+  "kind": "api",
+  "source": "vortexmc/api_home_media.py:48",
+  "phase": "4a",
+  "signature": {
+   "class": "HomeMediaApi",
+   "args": [],
+   "defaults": {},
+   "varargs": false
+  },
+  "shape": {
+   "return_keys": [],
+   "doc": "Screen pixels, or None. Polled by Home at up to 30 Hz, only while the cursor is outside the window."
+  },
+  "status": "todo",
+  "rust_path": null,
+  "test": null,
+  "notes": ""
+ },
+ {
+  "id": "api/horizon_status",
+  "kind": "api",
+  "source": "vortexmc/api_horizon.py:14",
+  "phase": "9",
+  "signature": {
+   "class": "HorizonApi",
+   "args": [],
+   "defaults": {},
+   "varargs": false
+  },
+  "shape": {
+   "return_keys": [
+    "owner"
+   ],
+   "doc": ""
+  },
+  "status": "todo",
+  "rust_path": null,
+  "test": null,
+  "notes": ""
+ },
+ {
+  "id": "api/horizon_check_update",
+  "kind": "api",
+  "source": "vortexmc/api_horizon.py:18",
+  "phase": "9",
+  "signature": {
+   "class": "HorizonApi",
+   "args": [],
+   "defaults": {},
+   "varargs": false
+  },
+  "shape": {
+   "return_keys": [
+    "id",
+    "title",
+    "installed"
+   ],
+   "doc": ""
+  },
+  "status": "todo",
+  "rust_path": null,
+  "test": null,
+  "notes": ""
+ },
+ {
+  "id": "api/horizon_install",
+  "kind": "api",
+  "source": "vortexmc/api_horizon.py:24",
+  "phase": "9",
+  "signature": {
+   "class": "HorizonApi",
+   "args": [],
+   "defaults": {},
+   "varargs": false
+  },
+  "shape": {
+   "return_keys": [],
+   "doc": ""
+  },
+  "status": "todo",
+  "rust_path": null,
+  "test": null,
+  "notes": ""
+ },
+ {
+  "id": "api/horizon_remove_build",
+  "kind": "api",
+  "source": "vortexmc/api_horizon.py:29",
+  "phase": "9",
+  "signature": {
+   "class": "HorizonApi",
+   "args": [
+    "build_id"
+   ],
+   "defaults": {},
+   "varargs": false
+  },
+  "shape": {
+   "return_keys": [],
+   "doc": ""
+  },
+  "status": "todo",
+  "rust_path": null,
+  "test": null,
+  "notes": ""
+ },
+ {
+  "id": "api/horizon_prepare",
+  "kind": "api",
+  "source": "vortexmc/api_horizon.py:34",
+  "phase": "9",
+  "signature": {
+   "class": "HorizonApi",
+   "args": [],
+   "defaults": {},
+   "varargs": false
+  },
+  "shape": {
+   "return_keys": [],
+   "doc": ""
+  },
+  "status": "todo",
+  "rust_path": null,
+  "test": null,
+  "notes": ""
+ },
+ {
+  "id": "api/horizon_mods",
+  "kind": "api",
+  "source": "vortexmc/api_horizon.py:39",
+  "phase": "9",
+  "signature": {
+   "class": "HorizonApi",
+   "args": [
+    "instance_id"
+   ],
+   "defaults": {},
+   "varargs": false
+  },
+  "shape": {
+   "return_keys": [],
+   "doc": ""
+  },
+  "status": "todo",
+  "rust_path": null,
+  "test": null,
+  "notes": ""
+ },
+ {
+  "id": "api/open_horizon_mods",
+  "kind": "api",
+  "source": "vortexmc/api_horizon.py:44",
+  "phase": "9",
+  "signature": {
+   "class": "HorizonApi",
+   "args": [
+    "instance_id"
+   ],
+   "defaults": {},
+   "varargs": false
+  },
+  "shape": {
+   "return_keys": [],
+   "doc": ""
+  },
+  "status": "todo",
+  "rust_path": null,
+  "test": null,
+  "notes": ""
+ },
+ {
+  "id": "api/horizon_server_status",
+  "kind": "api",
+  "source": "vortexmc/api_horizon.py:51",
+  "phase": "9",
+  "signature": {
+   "class": "HorizonApi",
+   "args": [],
+   "defaults": {},
+   "varargs": false
+  },
+  "shape": {
+   "return_keys": [],
+   "doc": ""
+  },
+  "status": "todo",
+  "rust_path": null,
+  "test": null,
+  "notes": ""
+ },
+ {
+  "id": "api/horizon_server_setup",
+  "kind": "api",
+  "source": "vortexmc/api_horizon.py:55",
+  "phase": "9",
+  "signature": {
+   "class": "HorizonApi",
+   "args": [
+    "spec"
+   ],
+   "defaults": {},
+   "varargs": false
+  },
+  "shape": {
+   "return_keys": [],
+   "doc": ""
+  },
+  "status": "todo",
+  "rust_path": null,
+  "test": null,
+  "notes": ""
+ },
+ {
+  "id": "api/horizon_server_start",
+  "kind": "api",
+  "source": "vortexmc/api_horizon.py:62",
+  "phase": "9",
+  "signature": {
+   "class": "HorizonApi",
+   "args": [],
+   "defaults": {},
+   "varargs": false
+  },
+  "shape": {
+   "return_keys": [],
+   "doc": ""
+  },
+  "status": "todo",
+  "rust_path": null,
+  "test": null,
+  "notes": ""
+ },
+ {
+  "id": "api/horizon_server_stop",
+  "kind": "api",
+  "source": "vortexmc/api_horizon.py:67",
+  "phase": "9",
+  "signature": {
+   "class": "HorizonApi",
+   "args": [],
+   "defaults": {},
+   "varargs": false
+  },
+  "shape": {
+   "return_keys": [],
+   "doc": ""
+  },
+  "status": "todo",
+  "rust_path": null,
+  "test": null,
+  "notes": ""
+ },
+ {
+  "id": "api/horizon_server_logs",
+  "kind": "api",
+  "source": "vortexmc/api_horizon.py:72",
+  "phase": "9",
+  "signature": {
+   "class": "HorizonApi",
+   "args": [],
+   "defaults": {},
+   "varargs": false
+  },
+  "shape": {
+   "return_keys": [],
+   "doc": ""
+  },
+  "status": "todo",
+  "rust_path": null,
+  "test": null,
+  "notes": ""
+ },
+ {
+  "id": "api/horizon_server_command",
+  "kind": "api",
+  "source": "vortexmc/api_horizon.py:76",
+  "phase": "9",
+  "signature": {
+   "class": "HorizonApi",
+   "args": [
+    "text"
+   ],
+   "defaults": {},
+   "varargs": false
+  },
+  "shape": {
+   "return_keys": [],
+   "doc": ""
+  },
+  "status": "todo",
+  "rust_path": null,
+  "test": null,
+  "notes": ""
+ },
+ {
+  "id": "api/horizon_registry_search",
+  "kind": "api",
+  "source": "vortexmc/api_horizon_mods.py:43",
+  "phase": "9",
+  "signature": {
+   "class": "HorizonModsApi",
+   "args": [
+    "instance_id",
+    "query",
+    "kind",
+    "category",
+    "sort"
+   ],
+   "defaults": {
+    "category": "''",
+    "sort": "'downloads'"
+   },
+   "varargs": false
+  },
+  "shape": {
+   "return_keys": [],
+   "doc": ""
+  },
+  "status": "todo",
+  "rust_path": null,
+  "test": null,
+  "notes": ""
+ },
+ {
+  "id": "api/horizon_registry_project",
+  "kind": "api",
+  "source": "vortexmc/api_horizon_mods.py:52",
+  "phase": "9",
+  "signature": {
+   "class": "HorizonModsApi",
+   "args": [
+    "instance_id",
+    "project_id"
+   ],
+   "defaults": {},
+   "varargs": false
+  },
+  "shape": {
+   "return_keys": [],
+   "doc": ""
+  },
+  "status": "todo",
+  "rust_path": null,
+  "test": null,
+  "notes": ""
+ },
+ {
+  "id": "api/horizon_registry_install",
+  "kind": "api",
+  "source": "vortexmc/api_horizon_mods.py:56",
+  "phase": "9",
+  "signature": {
+   "class": "HorizonModsApi",
+   "args": [
+    "instance_id",
+    "project_ids"
+   ],
+   "defaults": {},
+   "varargs": false
+  },
+  "shape": {
+   "return_keys": [],
+   "doc": "Installs the list. Native mods then wait for one prepare run, whatever the number; nothing builds here."
+  },
+  "status": "todo",
+  "rust_path": null,
+  "test": null,
+  "notes": ""
+ },
+ {
+  "id": "api/horizon_check_updates",
+  "kind": "api",
+  "source": "vortexmc/api_horizon_mods.py:65",
+  "phase": "9",
+  "signature": {
+   "class": "HorizonModsApi",
+   "args": [
+    "instance_id"
+   ],
+   "defaults": {},
+   "varargs": false
+  },
+  "shape": {
+   "return_keys": [],
+   "doc": ""
+  },
+  "status": "todo",
+  "rust_path": null,
+  "test": null,
+  "notes": ""
+ },
+ {
+  "id": "api/horizon_update_mods",
+  "kind": "api",
+  "source": "vortexmc/api_horizon_mods.py:69",
+  "phase": "9",
+  "signature": {
+   "class": "HorizonModsApi",
+   "args": [
+    "instance_id",
+    "files"
+   ],
+   "defaults": {
+    "files": "None"
+   },
+   "varargs": false
+  },
+  "shape": {
+   "return_keys": [],
+   "doc": "All of them with null. One rollback takes the whole run back."
+  },
+  "status": "todo",
+  "rust_path": null,
+  "test": null,
+  "notes": ""
+ },
+ {
+  "id": "api/horizon_rollback_mods",
+  "kind": "api",
+  "source": "vortexmc/api_horizon_mods.py:77",
+  "phase": "9",
+  "signature": {
+   "class": "HorizonModsApi",
+   "args": [
+    "instance_id",
+    "change_id"
+   ],
+   "defaults": {},
+   "varargs": false
+  },
+  "shape": {
+   "return_keys": [],
+   "doc": ""
+  },
+  "status": "todo",
+  "rust_path": null,
+  "test": null,
+  "notes": ""
+ },
+ {
+  "id": "api/horizon_reveal_mod",
+  "kind": "api",
+  "source": "vortexmc/api_horizon_mods.py:81",
+  "phase": "9",
+  "signature": {
+   "class": "HorizonModsApi",
+   "args": [
+    "instance_id",
+    "file"
+   ],
+   "defaults": {},
+   "varargs": false
+  },
+  "shape": {
+   "return_keys": [],
+   "doc": ""
+  },
+  "status": "todo",
+  "rust_path": null,
+  "test": null,
+  "notes": ""
+ },
+ {
+  "id": "api/horizon_sets",
+  "kind": "api",
+  "source": "vortexmc/api_horizon_mods.py:88",
+  "phase": "9",
+  "signature": {
+   "class": "HorizonModsApi",
+   "args": [
+    "instance_id"
+   ],
+   "defaults": {},
+   "varargs": false
+  },
+  "shape": {
+   "return_keys": [],
+   "doc": ""
+  },
+  "status": "todo",
+  "rust_path": null,
+  "test": null,
+  "notes": ""
+ },
+ {
+  "id": "api/horizon_set_save",
+  "kind": "api",
+  "source": "vortexmc/api_horizon_mods.py:92",
+  "phase": "9",
+  "signature": {
+   "class": "HorizonModsApi",
+   "args": [
+    "instance_id",
+    "name"
+   ],
+   "defaults": {},
+   "varargs": false
+  },
+  "shape": {
+   "return_keys": [],
+   "doc": ""
+  },
+  "status": "todo",
+  "rust_path": null,
+  "test": null,
+  "notes": ""
+ },
+ {
+  "id": "api/horizon_set_remove",
+  "kind": "api",
+  "source": "vortexmc/api_horizon_mods.py:96",
+  "phase": "9",
+  "signature": {
+   "class": "HorizonModsApi",
+   "args": [
+    "instance_id",
+    "set_id"
+   ],
+   "defaults": {},
+   "varargs": false
+  },
+  "shape": {
+   "return_keys": [],
+   "doc": ""
+  },
+  "status": "todo",
+  "rust_path": null,
+  "test": null,
+  "notes": ""
+ },
+ {
+  "id": "api/horizon_set_switch",
+  "kind": "api",
+  "source": "vortexmc/api_horizon_mods.py:101",
+  "phase": "9",
+  "signature": {
+   "class": "HorizonModsApi",
+   "args": [
+    "instance_id",
+    "set_id"
+   ],
+   "defaults": {},
+   "varargs": false
+  },
+  "shape": {
+   "return_keys": [],
+   "doc": ""
+  },
+  "status": "todo",
+  "rust_path": null,
+  "test": null,
+  "notes": ""
+ },
+ {
+  "id": "api/horizon_set_undo",
+  "kind": "api",
+  "source": "vortexmc/api_horizon_mods.py:105",
+  "phase": "9",
+  "signature": {
+   "class": "HorizonModsApi",
+   "args": [
+    "instance_id"
+   ],
+   "defaults": {},
+   "varargs": false
+  },
+  "shape": {
+   "return_keys": [],
+   "doc": ""
+  },
+  "status": "todo",
+  "rust_path": null,
+  "test": null,
+  "notes": ""
+ },
+ {
+  "id": "api/horizon_pack_review",
+  "kind": "api",
+  "source": "vortexmc/api_horizon_mods.py:110",
+  "phase": "9",
+  "signature": {
+   "class": "HorizonModsApi",
+   "args": [
+    "instance_id",
+    "project_id"
+   ],
+   "defaults": {},
+   "varargs": false
+  },
+  "shape": {
+   "return_keys": [],
+   "doc": "Downloads and checks a listed pack as a task. The task's result is the review; nothing is installed."
+  },
+  "status": "todo",
+  "rust_path": null,
+  "test": null,
+  "notes": ""
+ },
+ {
+  "id": "api/horizon_pack_install",
+  "kind": "api",
+  "source": "vortexmc/api_horizon_mods.py:117",
+  "phase": "9",
+  "signature": {
+   "class": "HorizonModsApi",
+   "args": [
+    "instance_id",
+    "handle",
+    "confirmed"
+   ],
+   "defaults": {},
+   "varargs": false
+  },
+  "shape": {
+   "return_keys": [],
+   "doc": ""
+  },
+  "status": "todo",
+  "rust_path": null,
+  "test": null,
+  "notes": ""
+ },
+ {
+  "id": "api/horizon_pack_discard",
+  "kind": "api",
+  "source": "vortexmc/api_horizon_mods.py:126",
+  "phase": "9",
+  "signature": {
+   "class": "HorizonModsApi",
+   "args": [
+    "handle"
+   ],
+   "defaults": {},
+   "varargs": false
+  },
+  "shape": {
+   "return_keys": [],
+   "doc": ""
+  },
+  "status": "todo",
+  "rust_path": null,
+  "test": null,
+  "notes": ""
+ },
+ {
+  "id": "api/horizon_pack_export_plan",
+  "kind": "api",
+  "source": "vortexmc/api_horizon_mods.py:131",
+  "phase": "9",
+  "signature": {
+   "class": "HorizonModsApi",
+   "args": [
+    "instance_id"
+   ],
+   "defaults": {},
+   "varargs": false
+  },
+  "shape": {
+   "return_keys": [],
+   "doc": ""
+  },
+  "status": "todo",
+  "rust_path": null,
+  "test": null,
+  "notes": ""
+ },
+ {
+  "id": "api/horizon_pack_export",
+  "kind": "api",
+  "source": "vortexmc/api_horizon_mods.py:135",
+  "phase": "9",
+  "signature": {
+   "class": "HorizonModsApi",
+   "args": [
+    "instance_id",
+    "version",
+    "with_settings"
+   ],
+   "defaults": {},
+   "varargs": false
+  },
+  "shape": {
+   "return_keys": [],
+   "doc": ""
+  },
+  "status": "todo",
+  "rust_path": null,
+  "test": null,
+  "notes": ""
+ },
+ {
+  "id": "api/horizon_configs",
+  "kind": "api",
+  "source": "vortexmc/api_horizon_mods.py:140",
+  "phase": "9",
+  "signature": {
+   "class": "HorizonModsApi",
+   "args": [
+    "instance_id"
+   ],
+   "defaults": {},
+   "varargs": false
+  },
+  "shape": {
+   "return_keys": [],
+   "doc": ""
+  },
+  "status": "todo",
+  "rust_path": null,
+  "test": null,
+  "notes": ""
+ },
+ {
+  "id": "api/horizon_config_read",
+  "kind": "api",
+  "source": "vortexmc/api_horizon_mods.py:144",
+  "phase": "9",
+  "signature": {
+   "class": "HorizonModsApi",
+   "args": [
+    "instance_id",
+    "file"
+   ],
+   "defaults": {},
+   "varargs": false
+  },
+  "shape": {
+   "return_keys": [],
+   "doc": ""
+  },
+  "status": "todo",
+  "rust_path": null,
+  "test": null,
+  "notes": ""
+ },
+ {
+  "id": "api/horizon_config_write",
+  "kind": "api",
+  "source": "vortexmc/api_horizon_mods.py:148",
+  "phase": "9",
+  "signature": {
+   "class": "HorizonModsApi",
+   "args": [
+    "instance_id",
+    "file",
+    "text",
+    "sha"
+   ],
+   "defaults": {},
+   "varargs": false
+  },
+  "shape": {
+   "return_keys": [],
+   "doc": ""
+  },
+  "status": "todo",
+  "rust_path": null,
+  "test": null,
+  "notes": ""
+ },
+ {
+  "id": "api/horizon_config_undo",
+  "kind": "api",
+  "source": "vortexmc/api_horizon_mods.py:152",
+  "phase": "9",
+  "signature": {
+   "class": "HorizonModsApi",
+   "args": [
+    "instance_id",
+    "file",
+    "backup"
+   ],
+   "defaults": {},
+   "varargs": false
+  },
+  "shape": {
+   "return_keys": [],
+   "doc": ""
+  },
+  "status": "todo",
+  "rust_path": null,
+  "test": null,
+  "notes": ""
+ },
+ {
+  "id": "api/horizon_native_view",
+  "kind": "api",
+  "source": "vortexmc/api_horizon_native.py:51",
+  "phase": "9",
+  "signature": {
+   "class": "HorizonNativeApi",
+   "args": [
+    "instance_id"
+   ],
+   "defaults": {},
+   "varargs": false
+  },
+  "shape": {
+   "return_keys": [],
+   "doc": ""
+  },
+  "status": "todo",
+  "rust_path": null,
+  "test": null,
+  "notes": ""
+ },
+ {
+  "id": "api/horizon_native_add_file",
+  "kind": "api",
+  "source": "vortexmc/api_horizon_native.py:55",
+  "phase": "9",
+  "signature": {
+   "class": "HorizonNativeApi",
+   "args": [
+    "instance_id"
+   ],
+   "defaults": {},
+   "varargs": false
+  },
+  "shape": {
+   "return_keys": [],
+   "doc": "The system file picker. Returns what was added, or null if cancelled."
+  },
+  "status": "todo",
+  "rust_path": null,
+  "test": null,
+  "notes": ""
+ },
+ {
+  "id": "api/horizon_native_add_folder",
+  "kind": "api",
+  "source": "vortexmc/api_horizon_native.py:63",
+  "phase": "9",
+  "signature": {
+   "class": "HorizonNativeApi",
+   "args": [
+    "instance_id"
+   ],
+   "defaults": {},
+   "varargs": false
+  },
+  "shape": {
+   "return_keys": [],
+   "doc": "An unpacked .hnmod or a mod's source folder. Returns what was added, or null if cancelled."
+  },
+  "status": "todo",
+  "rust_path": null,
+  "test": null,
+  "notes": ""
+ },
+ {
+  "id": "api/horizon_native_add_dropped",
+  "kind": "api",
+  "source": "vortexmc/api_horizon_native.py:71",
+  "phase": "9",
+  "signature": {
+   "class": "HorizonNativeApi",
+   "args": [
+    "instance_id",
+    "name",
+    "data"
+   ],
+   "defaults": {},
+   "varargs": false
+  },
+  "shape": {
+   "return_keys": [],
+   "doc": "A dropped file: the UI reads it and sends base64. Only the name's last part and extension are used."
+  },
+  "status": "todo",
+  "rust_path": null,
+  "test": null,
+  "notes": ""
+ },
+ {
+  "id": "api/horizon_native_toggle",
+  "kind": "api",
+  "source": "vortexmc/api_horizon_native.py:92",
+  "phase": "9",
+  "signature": {
+   "class": "HorizonNativeApi",
+   "args": [
+    "instance_id",
+    "file",
+    "on"
+   ],
+   "defaults": {},
+   "varargs": false
+  },
+  "shape": {
+   "return_keys": [],
+   "doc": ""
+  },
+  "status": "todo",
+  "rust_path": null,
+  "test": null,
+  "notes": ""
+ },
+ {
+  "id": "api/horizon_native_remove",
+  "kind": "api",
+  "source": "vortexmc/api_horizon_native.py:101",
+  "phase": "9",
+  "signature": {
+   "class": "HorizonNativeApi",
+   "args": [
+    "instance_id",
+    "file"
+   ],
+   "defaults": {},
+   "varargs": false
+  },
+  "shape": {
+   "return_keys": [],
+   "doc": "To the trash, with the instance's other deletions."
+  },
+  "status": "todo",
+  "rust_path": null,
+  "test": null,
+  "notes": ""
+ },
+ {
+  "id": "api/horizon_native_review",
+  "kind": "api",
+  "source": "vortexmc/api_horizon_native.py:106",
+  "phase": "9",
+  "signature": {
+   "class": "HorizonNativeApi",
+   "args": [
+    "instance_id",
+    "options"
+   ],
+   "defaults": {
+    "options": "None"
+   },
+   "varargs": false
+  },
+  "shape": {
+   "return_keys": [],
+   "doc": "`options`: {profile?, strategy?, isolate?}, checked in `Options.read`. Anything else is refused."
+  },
+  "status": "todo",
+  "rust_path": null,
+  "test": null,
+  "notes": ""
+ },
+ {
+  "id": "api/horizon_native_confirm",
+  "kind": "api",
+  "source": "vortexmc/api_horizon_native.py:111",
+  "phase": "9",
+  "signature": {
+   "class": "HorizonNativeApi",
+   "args": [
+    "review_id",
+    "shown",
+    "accepted"
+   ],
+   "defaults": {},
+   "varargs": false
+  },
+  "shape": {
+   "return_keys": [],
+   "doc": ""
+  },
+  "status": "todo",
+  "rust_path": null,
+  "test": null,
+  "notes": ""
+ },
+ {
+  "id": "api/horizon_native_build",
+  "kind": "api",
+  "source": "vortexmc/api_horizon_native.py:116",
+  "phase": "9",
+  "signature": {
+   "class": "HorizonNativeApi",
+   "args": [
+    "instance_id",
+    "token",
+    "options"
+   ],
+   "defaults": {
+    "options": "None"
+   },
+   "varargs": false
+  },
+  "shape": {
+   "return_keys": [],
+   "doc": "The token only opens the door for the build it was reviewed for: the options are part of that review."
+  },
+  "status": "todo",
+  "rust_path": null,
+  "test": null,
+  "notes": ""
+ },
+ {
+  "id": "api/horizon_native_set_profile",
+  "kind": "api",
+  "source": "vortexmc/api_horizon_native.py:122",
+  "phase": "9",
+  "signature": {
+   "class": "HorizonNativeApi",
+   "args": [
+    "instance_id",
+    "profile"
+   ],
+   "defaults": {},
+   "varargs": false
+  },
+  "shape": {
+   "return_keys": [],
+   "doc": "performance | dev | release. Saved for the instance; the next build uses it."
+  },
+  "status": "todo",
+  "rust_path": null,
+  "test": null,
+  "notes": ""
+ },
+ {
+  "id": "api/horizon_native_log",
+  "kind": "api",
+  "source": "vortexmc/api_horizon_native.py:127",
+  "phase": "9",
+  "signature": {
+   "class": "HorizonNativeApi",
+   "args": [
+    "instance_id"
+   ],
+   "defaults": {},
+   "varargs": false
+  },
+  "shape": {
+   "return_keys": [],
+   "doc": ""
+  },
+  "status": "todo",
+  "rust_path": null,
+  "test": null,
+  "notes": ""
+ },
+ {
+  "id": "api/horizon_instance_builds",
+  "kind": "api",
+  "source": "vortexmc/api_horizon_native.py:132",
+  "phase": "9",
+  "signature": {
+   "class": "HorizonNativeApi",
+   "args": [
+    "instance_id"
+   ],
+   "defaults": {},
+   "varargs": false
+  },
+  "shape": {
+   "return_keys": [],
+   "doc": ""
+  },
+  "status": "todo",
+  "rust_path": null,
+  "test": null,
+  "notes": ""
+ },
+ {
+  "id": "api/horizon_channel_status",
+  "kind": "api",
+  "source": "vortexmc/api_horizon_native.py:136",
+  "phase": "9",
+  "signature": {
+   "class": "HorizonNativeApi",
+   "args": [
+    "instance_id",
+    "force"
+   ],
+   "defaults": {
+    "force": "False"
+   },
+   "varargs": false
+  },
+  "shape": {
+   "return_keys": [],
+   "doc": ""
+  },
+  "status": "todo",
+  "rust_path": null,
+  "test": null,
+  "notes": ""
+ },
+ {
+  "id": "api/horizon_update_instance",
+  "kind": "api",
+  "source": "vortexmc/api_horizon_native.py:140",
+  "phase": "9",
+  "signature": {
+   "class": "HorizonNativeApi",
+   "args": [
+    "instance_id"
+   ],
+   "defaults": {},
+   "varargs": false
+  },
+  "shape": {
+   "return_keys": [],
+   "doc": ""
+  },
+  "status": "todo",
+  "rust_path": null,
+  "test": null,
+  "notes": ""
+ },
+ {
+  "id": "api/horizon_native_base_status",
+  "kind": "api",
+  "source": "vortexmc/api_horizon_native.py:146",
+  "phase": "9",
+  "signature": {
+   "class": "HorizonNativeApi",
+   "args": [
+    "instance_id"
+   ],
+   "defaults": {},
+   "varargs": false
+  },
+  "shape": {
+   "return_keys": [],
+   "doc": ""
+  },
+  "status": "todo",
+  "rust_path": null,
+  "test": null,
+  "notes": ""
+ },
+ {
+  "id": "api/horizon_native_move_base",
+  "kind": "api",
+  "source": "vortexmc/api_horizon_native.py:150",
+  "phase": "9",
+  "signature": {
+   "class": "HorizonNativeApi",
+   "args": [
+    "instance_id",
+    "confirmed"
+   ],
+   "defaults": {},
+   "varargs": false
+  },
+  "shape": {
+   "return_keys": [],
+   "doc": "Moves a Native instance to the newest Horizon. The next build starts from there. Needs confirmed=true."
+  },
+  "status": "todo",
+  "rust_path": null,
+  "test": null,
+  "notes": ""
+ },
+ {
+  "id": "api/horizon_convert_instance",
+  "kind": "api",
+  "source": "vortexmc/api_horizon_native.py:160",
+  "phase": "9",
+  "signature": {
+   "class": "HorizonNativeApi",
+   "args": [
+    "instance_id",
+    "confirmed"
+   ],
+   "defaults": {},
+   "varargs": false
+  },
+  "shape": {
+   "return_keys": [],
+   "doc": "A new instance on the other channel with this one's worlds and settings. Needs confirmed=true."
+  },
+  "status": "todo",
+  "rust_path": null,
+  "test": null,
+  "notes": ""
+ },
+ {
+  "id": "api/list_import_sources",
+  "kind": "api",
+  "source": "vortexmc/api_import.py:23",
+  "phase": "8",
+  "signature": {
+   "class": "ImportApi",
+   "args": [],
+   "defaults": {},
+   "varargs": false
+  },
+  "shape": {
+   "return_keys": [],
+   "doc": "Instances of other launchers in the standard places. Metadata only. Returns {sources}."
+  },
+  "status": "todo",
+  "rust_path": null,
+  "test": null,
+  "notes": ""
+ },
+ {
+  "id": "api/pick_import_folder",
+  "kind": "api",
+  "source": "vortexmc/api_import.py:28",
+  "phase": "8",
+  "signature": {
+   "class": "ImportApi",
+   "args": [],
+   "defaults": {},
+   "varargs": false
+  },
+  "shape": {
+   "return_keys": [],
+   "doc": "System folder dialog. Returns {sources} for what the folder holds, or null if cancelled."
+  },
+  "status": "todo",
+  "rust_path": null,
+  "test": null,
+  "notes": ""
+ },
+ {
+  "id": "api/review_source_import",
+  "kind": "api",
+  "source": "vortexmc/api_import.py:40",
+  "phase": "8",
+  "signature": {
+   "class": "ImportApi",
+   "args": [
+    "source_id"
+   ],
+   "defaults": {},
+   "varargs": false
+  },
+  "shape": {
+   "return_keys": [],
+   "doc": "Scan the source and return what the review screen shows. Nothing is copied."
+  },
+  "status": "todo",
+  "rust_path": null,
+  "test": null,
+  "notes": ""
+ },
+ {
+  "id": "api/install_source_import",
+  "kind": "api",
+  "source": "vortexmc/api_import.py:45",
+  "phase": "8",
+  "signature": {
+   "class": "ImportApi",
+   "args": [
+    "source_id",
+    "options"
+   ],
+   "defaults": {},
+   "varargs": false
+  },
+  "shape": {
+   "return_keys": [
+    "instance",
+    "task"
+   ],
+   "doc": "Create a NEW instance from a reviewed source. options: name, mc_version, categories, and the flags in FLAGS."
+  },
+  "status": "todo",
+  "rust_path": null,
+  "test": null,
+  "notes": ""
+ },
+ {
+  "id": "api/discard_source_import",
+  "kind": "api",
+  "source": "vortexmc/api_import.py:67",
+  "phase": "8",
+  "signature": {
+   "class": "ImportApi",
+   "args": [
+    "source_id"
+   ],
+   "defaults": {},
+   "varargs": false
+  },
+  "shape": {
+   "return_keys": [],
+   "doc": "Forget a review the person walked away from."
+  },
+  "status": "todo",
+  "rust_path": null,
+  "test": null,
+  "notes": ""
+ },
+ {
+  "id": "api/list_loader_games",
+  "kind": "api",
+  "source": "vortexmc/api_loaders.py:15",
+  "phase": "5",
+  "signature": {
+   "class": "LoaderApi",
+   "args": [
+    "loader",
+    "refresh"
+   ],
+   "defaults": {
+    "refresh": "False"
+   },
+   "varargs": false
+  },
+  "shape": {
+   "return_keys": [],
+   "doc": "Minecraft versions a loader supports."
+  },
+  "status": "todo",
+  "rust_path": null,
+  "test": null,
+  "notes": ""
+ },
+ {
+  "id": "api/list_loader_versions",
+  "kind": "api",
+  "source": "vortexmc/api_loaders.py:20",
+  "phase": "5",
+  "signature": {
+   "class": "LoaderApi",
+   "args": [
+    "loader",
+    "mc_version",
+    "refresh"
+   ],
+   "defaults": {
+    "refresh": "False"
+   },
+   "varargs": false
+  },
+  "shape": {
+   "return_keys": [],
+   "doc": "Loader builds for one Minecraft version, newest first, the recommended one marked."
+  },
+  "status": "todo",
+  "rust_path": null,
+  "test": null,
+  "notes": ""
+ },
+ {
+  "id": "api/set_instance_loader",
+  "kind": "api",
+  "source": "vortexmc/api_loaders.py:26",
+  "phase": "5",
+  "signature": {
+   "class": "LoaderApi",
+   "args": [
+    "instance_id",
+    "loader",
+    "version"
+   ],
+   "defaults": {
+    "loader": "''",
+    "version": "''"
+   },
+   "varargs": false
+  },
+  "shape": {
+   "return_keys": [
+    "state"
+   ],
+   "doc": "Switch an instance to another loader or loader build (\"\" for plain Minecraft). Runs as a task."
+  },
+  "status": "todo",
+  "rust_path": null,
+  "test": null,
+  "notes": ""
+ },
+ {
+  "id": "api/list_screenshots",
+  "kind": "api",
+  "source": "vortexmc/api_media.py:32",
+  "phase": "5",
+  "signature": {
+   "class": "MediaApi",
+   "args": [
+    "instance_id",
+    "limit"
+   ],
+   "defaults": {
+    "limit": "0"
+   },
+   "varargs": false
+  },
+  "shape": {
+   "return_keys": [],
+   "doc": "Newest first, each with an id and a url the page can show (only this window can load it)."
+  },
+  "status": "todo",
+  "rust_path": null,
+  "test": null,
+  "notes": ""
+ },
+ {
+  "id": "api/screenshots_signature",
+  "kind": "api",
+  "source": "vortexmc/api_media.py:38",
+  "phase": "5",
+  "signature": {
+   "class": "MediaApi",
+   "args": [
+    "instance_id"
+   ],
+   "defaults": {},
+   "varargs": false
+  },
+  "shape": {
+   "return_keys": [],
+   "doc": "Cheap: changes when the folder does. The open gallery polls this."
+  },
+  "status": "todo",
+  "rust_path": null,
+  "test": null,
+  "notes": ""
+ },
+ {
+  "id": "api/put_screenshot_thumb",
+  "kind": "api",
+  "source": "vortexmc/api_media.py:43",
+  "phase": "5",
+  "signature": {
+   "class": "MediaApi",
+   "args": [
+    "instance_id",
+    "shot",
+    "data"
+   ],
+   "defaults": {},
+   "varargs": false
+  },
+  "shape": {
+   "return_keys": [],
+   "doc": ""
+  },
+  "status": "todo",
+  "rust_path": null,
+  "test": null,
+  "notes": ""
+ },
+ {
+  "id": "api/delete_screenshot",
+  "kind": "api",
+  "source": "vortexmc/api_media.py:47",
+  "phase": "5",
+  "signature": {
+   "class": "MediaApi",
+   "args": [
+    "instance_id",
+    "shot"
+   ],
+   "defaults": {},
+   "varargs": false
+  },
+  "shape": {
+   "return_keys": [],
+   "doc": "Moves it to the trash. Returns the trash ids, so the UI can offer Undo."
+  },
+  "status": "todo",
+  "rust_path": null,
+  "test": null,
+  "notes": ""
+ },
+ {
+  "id": "api/delete_screenshots",
+  "kind": "api",
+  "source": "vortexmc/api_media.py:52",
+  "phase": "5",
+  "signature": {
+   "class": "MediaApi",
+   "args": [
+    "instance_id",
+    "shots"
+   ],
+   "defaults": {},
+   "varargs": false
+  },
+  "shape": {
+   "return_keys": [],
+   "doc": ""
+  },
+  "status": "todo",
+  "rust_path": null,
+  "test": null,
+  "notes": ""
+ },
+ {
+  "id": "api/save_screenshot_as",
+  "kind": "api",
+  "source": "vortexmc/api_media.py:67",
+  "phase": "5",
+  "signature": {
+   "class": "MediaApi",
+   "args": [
+    "instance_id",
+    "shot"
+   ],
+   "defaults": {},
+   "varargs": false
+  },
+  "shape": {
+   "return_keys": [],
+   "doc": "The system's save dialog. Returns true, or null if cancelled."
+  },
+  "status": "todo",
+  "rust_path": null,
+  "test": null,
+  "notes": ""
+ },
+ {
+  "id": "api/export_screenshots",
+  "kind": "api",
+  "source": "vortexmc/api_media.py:78",
+  "phase": "5",
+  "signature": {
+   "class": "MediaApi",
+   "args": [
+    "instance_id",
+    "shots"
+   ],
+   "defaults": {},
+   "varargs": false
+  },
+  "shape": {
+   "return_keys": [],
+   "doc": "Zips the picked screenshots to where the player says. Returns how many, or null if cancelled."
+  },
+  "status": "todo",
+  "rust_path": null,
+  "test": null,
+  "notes": ""
+ },
+ {
+  "id": "api/open_screenshots_folder",
+  "kind": "api",
+  "source": "vortexmc/api_media.py:85",
+  "phase": "5",
+  "signature": {
+   "class": "MediaApi",
+   "args": [
+    "instance_id"
+   ],
+   "defaults": {},
+   "varargs": false
+  },
+  "shape": {
+   "return_keys": [],
+   "doc": ""
+  },
+  "status": "todo",
+  "rust_path": null,
+  "test": null,
+  "notes": ""
+ },
+ {
+  "id": "api/list_servers",
+  "kind": "api",
+  "source": "vortexmc/api_media.py:92",
+  "phase": "5",
+  "signature": {
+   "class": "MediaApi",
+   "args": [
+    "instance_id"
+   ],
+   "defaults": {},
+   "varargs": false
+  },
+  "shape": {
+   "return_keys": [],
+   "doc": ""
+  },
+  "status": "todo",
+  "rust_path": null,
+  "test": null,
+  "notes": ""
+ },
+ {
+  "id": "api/add_server",
+  "kind": "api",
+  "source": "vortexmc/api_media.py:96",
+  "phase": "5",
+  "signature": {
+   "class": "MediaApi",
+   "args": [
+    "instance_id",
+    "name",
+    "address"
+   ],
+   "defaults": {},
+   "varargs": false
+  },
+  "shape": {
+   "return_keys": [],
+   "doc": ""
+  },
+  "status": "todo",
+  "rust_path": null,
+  "test": null,
+  "notes": ""
+ },
+ {
+  "id": "api/update_server",
+  "kind": "api",
+  "source": "vortexmc/api_media.py:100",
+  "phase": "5",
+  "signature": {
+   "class": "MediaApi",
+   "args": [
+    "instance_id",
+    "index",
+    "name",
+    "address"
+   ],
+   "defaults": {},
+   "varargs": false
+  },
+  "shape": {
+   "return_keys": [],
+   "doc": ""
+  },
+  "status": "todo",
+  "rust_path": null,
+  "test": null,
+  "notes": ""
+ },
+ {
+  "id": "api/remove_server",
+  "kind": "api",
+  "source": "vortexmc/api_media.py:104",
+  "phase": "5",
+  "signature": {
+   "class": "MediaApi",
+   "args": [
+    "instance_id",
+    "index"
+   ],
+   "defaults": {},
+   "varargs": false
+  },
+  "shape": {
+   "return_keys": [],
+   "doc": ""
+  },
+  "status": "todo",
+  "rust_path": null,
+  "test": null,
+  "notes": ""
+ },
+ {
+  "id": "api/ping_servers",
+  "kind": "api",
+  "source": "vortexmc/api_media.py:108",
+  "phase": "5",
+  "signature": {
+   "class": "MediaApi",
+   "args": [
+    "instance_id",
+    "indices"
+   ],
+   "defaults": {
+    "indices": "None"
+   },
+   "varargs": false
+  },
+  "shape": {
+   "return_keys": [],
+   "doc": "Ask the chosen servers (all when omitted) who is online. Only runs when the player asks. Returns {index: result}."
+  },
+  "status": "todo",
+  "rust_path": null,
+  "test": null,
+  "notes": ""
+ },
+ {
+  "id": "api/pick_modpack_file",
+  "kind": "api",
+  "source": "vortexmc/api_modpacks.py:37",
+  "phase": "6",
+  "signature": {
+   "class": "ModpacksApi",
+   "args": [],
+   "defaults": {},
+   "varargs": false
+  },
+  "shape": {
+   "return_keys": [],
+   "doc": "Ask the player for a .mrpack/.zip with the system file dialog. Returns {handle, name, size}, or null if cancelled."
+  },
+  "status": "todo",
+  "rust_path": null,
+  "test": null,
+  "notes": ""
+ },
+ {
+  "id": "api/fetch_modpack",
+  "kind": "api",
+  "source": "vortexmc/api_modpacks.py:52",
+  "phase": "6",
+  "signature": {
+   "class": "ModpacksApi",
+   "args": [
+    "source",
+    "project_id",
+    "version_id"
+   ],
+   "defaults": {},
+   "varargs": false
+  },
+  "shape": {
+   "return_keys": [
+    "handle",
+    "task"
+   ],
+   "doc": "Download one version of a Modrinth/CurseForge modpack for review. Returns {handle, task}."
+  },
+  "status": "todo",
+  "rust_path": null,
+  "test": null,
+  "notes": ""
+ },
+ {
+  "id": "api/review_modpack",
+  "kind": "api",
+  "source": "vortexmc/api_modpacks.py:60",
+  "phase": "6",
+  "signature": {
+   "class": "ModpacksApi",
+   "args": [
+    "handle"
+   ],
+   "defaults": {},
+   "varargs": false
+  },
+  "shape": {
+   "return_keys": [],
+   "doc": "What a pack contains and what could go wrong: Minecraft/loader, files, hosts, programs, skipped files."
+  },
+  "status": "todo",
+  "rust_path": null,
+  "test": null,
+  "notes": ""
+ },
+ {
+  "id": "api/discard_modpack",
+  "kind": "api",
+  "source": "vortexmc/api_modpacks.py:65",
+  "phase": "6",
+  "signature": {
+   "class": "ModpacksApi",
+   "args": [
+    "handle"
+   ],
+   "defaults": {},
+   "varargs": false
+  },
+  "shape": {
+   "return_keys": [],
+   "doc": ""
+  },
+  "status": "todo",
+  "rust_path": null,
+  "test": null,
+  "notes": ""
+ },
+ {
+  "id": "api/install_modpack",
+  "kind": "api",
+  "source": "vortexmc/api_modpacks.py:70",
+  "phase": "6",
+  "signature": {
+   "class": "ModpacksApi",
+   "args": [
+    "handle",
+    "options"
+   ],
+   "defaults": {},
+   "varargs": false
+  },
+  "shape": {
+   "return_keys": [
+    "instance",
+    "task"
+   ],
+   "doc": "Create an instance from a reviewed pack. options: name, optional (paths), accept_skipped, accept_programs."
+  },
+  "status": "todo",
+  "rust_path": null,
+  "test": null,
+  "notes": ""
+ },
+ {
+  "id": "api/get_modpack_info",
+  "kind": "api",
+  "source": "vortexmc/api_modpacks.py:84",
+  "phase": "6",
+  "signature": {
+   "class": "ModpacksApi",
+   "args": [
+    "instance_id"
+   ],
+   "defaults": {},
+   "varargs": false
+  },
+  "shape": {
+   "return_keys": [],
+   "doc": "The modpack an instance was installed from (name, version, source), or null."
+  },
+  "status": "todo",
+  "rust_path": null,
+  "test": null,
+  "notes": ""
+ },
+ {
+  "id": "api/check_modpack_update",
+  "kind": "api",
+  "source": "vortexmc/api_modpacks.py:89",
+  "phase": "6",
+  "signature": {
+   "class": "ModpacksApi",
+   "args": [
+    "instance_id"
+   ],
+   "defaults": {},
+   "varargs": false
+  },
+  "shape": {
+   "return_keys": [],
+   "doc": ""
+  },
+  "status": "todo",
+  "rust_path": null,
+  "test": null,
+  "notes": ""
+ },
+ {
+  "id": "api/update_modpack",
+  "kind": "api",
+  "source": "vortexmc/api_modpacks.py:93",
+  "phase": "6",
+  "signature": {
+   "class": "ModpacksApi",
+   "args": [
+    "instance_id",
+    "version_id"
+   ],
+   "defaults": {},
+   "varargs": false
+  },
+  "shape": {
+   "return_keys": [],
+   "doc": "Move an instance to another version of its modpack (newer or older). Runs as a task; undoable."
+  },
+  "status": "todo",
+  "rust_path": null,
+  "test": null,
+  "notes": ""
+ },
+ {
+  "id": "api/preview_modpack_export",
+  "kind": "api",
+  "source": "vortexmc/api_modpacks.py:101",
+  "phase": "6",
+  "signature": {
+   "class": "ModpacksApi",
+   "args": [
+    "instance_id",
+    "options"
+   ],
+   "defaults": {},
+   "varargs": false
+  },
+  "shape": {
+   "return_keys": [],
+   "doc": "What an export would contain and what it would leave out."
+  },
+  "status": "todo",
+  "rust_path": null,
+  "test": null,
+  "notes": ""
+ },
+ {
+  "id": "api/export_modpack",
+  "kind": "api",
+  "source": "vortexmc/api_modpacks.py:106",
+  "phase": "6",
+  "signature": {
+   "class": "ModpacksApi",
+   "args": [
+    "instance_id",
+    "options"
+   ],
+   "defaults": {},
+   "varargs": false
+  },
+  "shape": {
+   "return_keys": [],
+   "doc": "Write a .mrpack or CurseForge zip into the exports folder. Runs as a task."
+  },
+  "status": "todo",
+  "rust_path": null,
+  "test": null,
+  "notes": ""
+ },
+ {
+  "id": "api/list_mods",
+  "kind": "api",
+  "source": "vortexmc/api_mods.py:27",
+  "phase": "6",
+  "signature": {
+   "class": "ModsApi",
+   "args": [
+    "instance_id"
+   ],
+   "defaults": {},
+   "varargs": false
+  },
+  "shape": {
+   "return_keys": [],
+   "doc": "Everything in the mods folder, problems found from the jars' own metadata, and undoable changes."
+  },
+  "status": "todo",
+  "rust_path": null,
+  "test": null,
+  "notes": ""
+ },
+ {
+  "id": "api/set_mod_enabled",
+  "kind": "api",
+  "source": "vortexmc/api_mods.py:36",
+  "phase": "6",
+  "signature": {
+   "class": "ModsApi",
+   "args": [
+    "instance_id",
+    "path",
+    "enabled"
+   ],
+   "defaults": {},
+   "varargs": false
+  },
+  "shape": {
+   "return_keys": [],
+   "doc": ""
+  },
+  "status": "todo",
+  "rust_path": null,
+  "test": null,
+  "notes": ""
+ },
+ {
+  "id": "api/remove_mod",
+  "kind": "api",
+  "source": "vortexmc/api_mods.py:42",
+  "phase": "6",
+  "signature": {
+   "class": "ModsApi",
+   "args": [
+    "instance_id",
+    "path"
+   ],
+   "defaults": {},
+   "varargs": false
+  },
+  "shape": {
+   "return_keys": [],
+   "doc": "Delete a mod. Returns the change id; undo_mod_change puts it back."
+  },
+  "status": "todo",
+  "rust_path": null,
+  "test": null,
+  "notes": ""
+ },
+ {
+  "id": "api/undo_mod_change",
+  "kind": "api",
+  "source": "vortexmc/api_mods.py:47",
+  "phase": "6",
+  "signature": {
+   "class": "ModsApi",
+   "args": [
+    "instance_id",
+    "change_id"
+   ],
+   "defaults": {},
+   "varargs": false
+  },
+  "shape": {
+   "return_keys": [],
+   "doc": ""
+  },
+  "status": "todo",
+  "rust_path": null,
+  "test": null,
+  "notes": ""
+ },
+ {
+  "id": "api/check_mod_updates",
+  "kind": "api",
+  "source": "vortexmc/api_mods.py:51",
+  "phase": "6",
+  "signature": {
+   "class": "ModsApi",
+   "args": [
+    "instance_id"
+   ],
+   "defaults": {},
+   "varargs": false
+  },
+  "shape": {
+   "return_keys": [],
+   "doc": "Newer builds for the mods VortexMC installed (asks Modrinth/CurseForge, cached)."
+  },
+  "status": "todo",
+  "rust_path": null,
+  "test": null,
+  "notes": ""
+ },
+ {
+  "id": "api/update_mods",
+  "kind": "api",
+  "source": "vortexmc/api_mods.py:56",
+  "phase": "6",
+  "signature": {
+   "class": "ModsApi",
+   "args": [
+    "instance_id",
+    "paths"
+   ],
+   "defaults": {
+    "paths": "None"
+   },
+   "varargs": false
+  },
+  "shape": {
+   "return_keys": [],
+   "doc": "Update the chosen mods, or every mod with an update when paths is empty. Runs as a task; undoable."
+  },
+  "status": "todo",
+  "rust_path": null,
+  "test": null,
+  "notes": ""
+ },
+ {
+  "id": "api/switch_mod_version",
+  "kind": "api",
+  "source": "vortexmc/api_mods.py:66",
+  "phase": "6",
+  "signature": {
+   "class": "ModsApi",
+   "args": [
+    "instance_id",
+    "path",
+    "version_id",
+    "force"
+   ],
+   "defaults": {
+    "force": "False"
+   },
+   "varargs": false
+  },
+  "shape": {
+   "return_keys": [],
+   "doc": "Install another build of a mod (older or newer) in place of the current one. Runs as a task; undoable."
+  },
+  "status": "todo",
+  "rust_path": null,
+  "test": null,
+  "notes": ""
+ },
+ {
+  "id": "api/packs_view",
+  "kind": "api",
+  "source": "vortexmc/api_packs.py:47",
+  "phase": "6",
+  "signature": {
+   "class": "PacksApi",
+   "args": [
+    "instance_id"
+   ],
+   "defaults": {},
+   "varargs": false
+  },
+  "shape": {
+   "return_keys": [],
+   "doc": ""
+  },
+  "status": "todo",
+  "rust_path": null,
+  "test": null,
+  "notes": ""
+ },
+ {
+  "id": "api/pack_thumbnail",
+  "kind": "api",
+  "source": "vortexmc/api_packs.py:51",
+  "phase": "6",
+  "signature": {
+   "class": "PacksApi",
+   "args": [
+    "instance_id",
+    "pack"
+   ],
+   "defaults": {},
+   "varargs": false
+  },
+  "shape": {
+   "return_keys": [],
+   "doc": "pack.png as a data URL, or null. One at a time, so only rows on screen pay for theirs."
+  },
+  "status": "todo",
+  "rust_path": null,
+  "test": null,
+  "notes": ""
+ },
+ {
+  "id": "api/set_pack_enabled",
+  "kind": "api",
+  "source": "vortexmc/api_packs.py:56",
+  "phase": "6",
+  "signature": {
+   "class": "PacksApi",
+   "args": [
+    "instance_id",
+    "pack",
+    "enabled"
+   ],
+   "defaults": {},
+   "varargs": false
+  },
+  "shape": {
+   "return_keys": [],
+   "doc": ""
+  },
+  "status": "todo",
+  "rust_path": null,
+  "test": null,
+  "notes": ""
+ },
+ {
+  "id": "api/reorder_packs",
+  "kind": "api",
+  "source": "vortexmc/api_packs.py:62",
+  "phase": "6",
+  "signature": {
+   "class": "PacksApi",
+   "args": [
+    "instance_id",
+    "packs"
+   ],
+   "defaults": {},
+   "varargs": false
+  },
+  "shape": {
+   "return_keys": [],
+   "doc": "Every turned-on resource pack, highest priority first."
+  },
+  "status": "todo",
+  "rust_path": null,
+  "test": null,
+  "notes": ""
+ },
+ {
+  "id": "api/remove_pack",
+  "kind": "api",
+  "source": "vortexmc/api_packs.py:68",
+  "phase": "6",
+  "signature": {
+   "class": "PacksApi",
+   "args": [
+    "instance_id",
+    "pack"
+   ],
+   "defaults": {},
+   "varargs": false
+  },
+  "shape": {
+   "return_keys": [],
+   "doc": "To the trash. Returns the id undo_pack_change takes."
+  },
+  "status": "todo",
+  "rust_path": null,
+  "test": null,
+  "notes": ""
+ },
+ {
+  "id": "api/undo_pack_change",
+  "kind": "api",
+  "source": "vortexmc/api_packs.py:74",
+  "phase": "6",
+  "signature": {
+   "class": "PacksApi",
+   "args": [
+    "instance_id",
+    "change_id"
+   ],
+   "defaults": {},
+   "varargs": false
+  },
+  "shape": {
+   "return_keys": [],
+   "doc": ""
+  },
+  "status": "todo",
+  "rust_path": null,
+  "test": null,
+  "notes": ""
+ },
+ {
+  "id": "api/check_pack_updates",
+  "kind": "api",
+  "source": "vortexmc/api_packs.py:78",
+  "phase": "6",
+  "signature": {
+   "class": "PacksApi",
+   "args": [
+    "instance_id"
+   ],
+   "defaults": {},
+   "varargs": false
+  },
+  "shape": {
+   "return_keys": [],
+   "doc": ""
+  },
+  "status": "todo",
+  "rust_path": null,
+  "test": null,
+  "notes": ""
+ },
+ {
+  "id": "api/update_packs",
+  "kind": "api",
+  "source": "vortexmc/api_packs.py:82",
+  "phase": "6",
+  "signature": {
+   "class": "PacksApi",
+   "args": [
+    "instance_id",
+    "packs"
+   ],
+   "defaults": {
+    "packs": "None"
+   },
+   "varargs": false
+  },
+  "shape": {
+   "return_keys": [],
+   "doc": "The chosen packs, or all with an update. Runs as a task; undoable."
+  },
+  "status": "todo",
+  "rust_path": null,
+  "test": null,
+  "notes": ""
+ },
+ {
+  "id": "api/switch_pack_version",
+  "kind": "api",
+  "source": "vortexmc/api_packs.py:89",
+  "phase": "6",
+  "signature": {
+   "class": "PacksApi",
+   "args": [
+    "instance_id",
+    "pack",
+    "version_id",
+    "force"
+   ],
+   "defaults": {
+    "force": "False"
+   },
+   "varargs": false
+  },
+  "shape": {
+   "return_keys": [],
+   "doc": ""
+  },
+  "status": "todo",
+  "rust_path": null,
+  "test": null,
+  "notes": ""
+ },
+ {
+  "id": "api/add_pack_file",
+  "kind": "api",
+  "source": "vortexmc/api_packs.py:96",
+  "phase": "6",
+  "signature": {
+   "class": "PacksApi",
+   "args": [
+    "instance_id",
+    "kind"
+   ],
+   "defaults": {},
+   "varargs": false
+  },
+  "shape": {
+   "return_keys": [],
+   "doc": "The system file picker. Returns {id, title}, or null if cancelled."
+  },
+  "status": "todo",
+  "rust_path": null,
+  "test": null,
+  "notes": ""
+ },
+ {
+  "id": "api/add_pack_dropped",
+  "kind": "api",
+  "source": "vortexmc/api_packs.py:104",
+  "phase": "6",
+  "signature": {
+   "class": "PacksApi",
+   "args": [
+    "instance_id",
+    "kind",
+    "name",
+    "data"
+   ],
+   "defaults": {},
+   "varargs": false
+  },
+  "shape": {
+   "return_keys": [],
+   "doc": "A dropped file: the UI reads it and sends base64. Only the name's last part is used."
+  },
+  "status": "todo",
+  "rust_path": null,
+  "test": null,
+  "notes": ""
+ },
+ {
+  "id": "api/set_active_shader",
+  "kind": "api",
+  "source": "vortexmc/api_packs.py:121",
+  "phase": "6",
+  "signature": {
+   "class": "PacksApi",
+   "args": [
+    "instance_id",
+    "pack"
+   ],
+   "defaults": {},
+   "varargs": false
+  },
+  "shape": {
+   "return_keys": [],
+   "doc": "pack \"\" turns shaders off."
+  },
+  "status": "todo",
+  "rust_path": null,
+  "test": null,
+  "notes": ""
+ },
+ {
+  "id": "api/save_shader_preset",
+  "kind": "api",
+  "source": "vortexmc/api_packs.py:126",
+  "phase": "6",
+  "signature": {
+   "class": "PacksApi",
+   "args": [
+    "instance_id",
+    "name"
+   ],
+   "defaults": {},
+   "varargs": false
+  },
+  "shape": {
+   "return_keys": [],
+   "doc": ""
+  },
+  "status": "todo",
+  "rust_path": null,
+  "test": null,
+  "notes": ""
+ },
+ {
+  "id": "api/apply_shader_preset",
+  "kind": "api",
+  "source": "vortexmc/api_packs.py:130",
+  "phase": "6",
+  "signature": {
+   "class": "PacksApi",
+   "args": [
+    "instance_id",
+    "preset_id"
+   ],
+   "defaults": {},
+   "varargs": false
+  },
+  "shape": {
+   "return_keys": [],
+   "doc": ""
+  },
+  "status": "todo",
+  "rust_path": null,
+  "test": null,
+  "notes": ""
+ },
+ {
+  "id": "api/restore_shader_preset",
+  "kind": "api",
+  "source": "vortexmc/api_packs.py:134",
+  "phase": "6",
+  "signature": {
+   "class": "PacksApi",
+   "args": [
+    "instance_id"
+   ],
+   "defaults": {},
+   "varargs": false
+  },
+  "shape": {
+   "return_keys": [],
+   "doc": "What was active before the last preset, once."
+  },
+  "status": "todo",
+  "rust_path": null,
+  "test": null,
+  "notes": ""
+ },
+ {
+  "id": "api/delete_shader_preset",
+  "kind": "api",
+  "source": "vortexmc/api_packs.py:139",
+  "phase": "6",
+  "signature": {
+   "class": "PacksApi",
+   "args": [
+    "instance_id",
+    "preset_id"
+   ],
+   "defaults": {},
+   "varargs": false
+  },
+  "shape": {
+   "return_keys": [],
+   "doc": ""
+  },
+  "status": "todo",
+  "rust_path": null,
+  "test": null,
+  "notes": ""
+ },
+ {
+  "id": "api/shader_engine_offer",
+  "kind": "api",
+  "source": "vortexmc/api_packs.py:145",
+  "phase": "6",
+  "signature": {
+   "class": "PacksApi",
+   "args": [
+    "instance_id"
+   ],
+   "defaults": {},
+   "varargs": false
+  },
+  "shape": {
+   "return_keys": [
+    "optifine_url"
+   ],
+   "doc": "What the no-shader-loader banner offers. Asks Modrinth, cached, so it is separate from packs_view."
+  },
+  "status": "todo",
+  "rust_path": null,
+  "test": null,
+  "notes": ""
+ },
+ {
+  "id": "api/install_shader_engine",
+  "kind": "api",
+  "source": "vortexmc/api_packs.py:151",
+  "phase": "6",
+  "signature": {
+   "class": "PacksApi",
+   "args": [
+    "instance_id"
+   ],
+   "defaults": {},
+   "varargs": false
+  },
+  "shape": {
+   "return_keys": [],
+   "doc": ""
+  },
+  "status": "todo",
+  "rust_path": null,
+  "test": null,
+  "notes": ""
+ },
+ {
+  "id": "api/get_performance",
+  "kind": "api",
+  "source": "vortexmc/api_perf.py:22",
+  "phase": "7",
+  "signature": {
+   "class": "PerfApi",
+   "args": [
+    "instance_id"
+   ],
+   "defaults": {},
+   "varargs": false
+  },
+  "shape": {
+   "return_keys": [],
+   "doc": "Memory now and recommended, system RAM, and the JVM preset in use (read from the arguments)."
+  },
+  "status": "todo",
+  "rust_path": null,
+  "test": null,
+  "notes": ""
+ },
+ {
+  "id": "api/apply_jvm_preset",
+  "kind": "api",
+  "source": "vortexmc/api_perf.py:27",
+  "phase": "7",
+  "signature": {
+   "class": "PerfApi",
+   "args": [
+    "instance_id",
+    "preset"
+   ],
+   "defaults": {},
+   "varargs": false
+  },
+  "shape": {
+   "return_keys": [],
+   "doc": "preset: low | balanced | big | none. Keeps the player's own arguments. Returns the new performance view."
+  },
+  "status": "todo",
+  "rust_path": null,
+  "test": null,
+  "notes": ""
+ },
+ {
+  "id": "api/fast_mode_catalog",
+  "kind": "api",
+  "source": "vortexmc/api_perf.py:35",
+  "phase": "7",
+  "signature": {
+   "class": "PerfApi",
+   "args": [
+    "mc_version",
+    "instance_id"
+   ],
+   "defaults": {
+    "instance_id": "''"
+   },
+   "varargs": false
+  },
+  "shape": {
+   "return_keys": [
+    "mods",
+    "memory_mb",
+    "jvm_preset"
+   ],
+   "doc": "The curated performance mods with whether each has a Fabric build for this Minecraft version."
+  },
+  "status": "todo",
+  "rust_path": null,
+  "test": null,
+  "notes": ""
+ },
+ {
+  "id": "api/install_fast_mods",
+  "kind": "api",
+  "source": "vortexmc/api_perf.py:46",
+  "phase": "7",
+  "signature": {
+   "class": "PerfApi",
+   "args": [
+    "instance_id",
+    "slugs"
+   ],
+   "defaults": {
+    "slugs": "None"
+   },
+   "varargs": false
+  },
+  "shape": {
+   "return_keys": [],
+   "doc": "Add the performance mods that exist for this instance (all, or the slugs given). Runs as a task."
+  },
+  "status": "todo",
+  "rust_path": null,
+  "test": null,
+  "notes": ""
+ },
+ {
+  "id": "api/create_fast_instance",
+  "kind": "api",
+  "source": "vortexmc/api_perf.py:55",
+  "phase": "7",
+  "signature": {
+   "class": "PerfApi",
+   "args": [
+    "spec"
+   ],
+   "defaults": {},
+   "varargs": false
+  },
+  "shape": {
+   "return_keys": [
+    "instance",
+    "task"
+   ],
+   "doc": "A new Fabric instance with the performance mods, recommended memory and a JVM preset. Returns {instance, task}."
+  },
+  "status": "todo",
+  "rust_path": null,
+  "test": null,
+  "notes": ""
+ },
+ {
+  "id": "api/get_security_status",
+  "kind": "api",
+  "source": "vortexmc/api_security.py:24",
+  "phase": "7",
+  "signature": {
+   "class": "SecurityApi",
+   "args": [],
+   "defaults": {},
+   "varargs": false
+  },
+  "shape": {
+   "return_keys": [],
+   "doc": ""
+  },
+  "status": "todo",
+  "rust_path": null,
+  "test": null,
+  "notes": ""
+ },
+ {
+  "id": "api/clear_caches",
+  "kind": "api",
+  "source": "vortexmc/api_security.py:28",
+  "phase": "7",
+  "signature": {
+   "class": "SecurityApi",
+   "args": [],
+   "defaults": {},
+   "varargs": false
+  },
+  "shape": {
+   "return_keys": [],
+   "doc": "Empty the web-answer and check caches and old temp files. Nothing the player made is touched."
+  },
+  "status": "todo",
+  "rust_path": null,
+  "test": null,
+  "notes": ""
+ },
+ {
+  "id": "api/clear_stored_tokens",
+  "kind": "api",
+  "source": "vortexmc/api_security.py:33",
+  "phase": "7",
+  "signature": {
+   "class": "SecurityApi",
+   "args": [],
+   "defaults": {},
+   "varargs": false
+  },
+  "shape": {
+   "return_keys": [],
+   "doc": "Forget every stored sign-in token. Accounts stay listed and ask to sign in again when used."
+  },
+  "status": "todo",
+  "rust_path": null,
+  "test": null,
+  "notes": ""
+ },
+ {
+  "id": "api/preview_diagnostics",
+  "kind": "api",
+  "source": "vortexmc/api_security.py:38",
+  "phase": "7",
+  "signature": {
+   "class": "SecurityApi",
+   "args": [],
+   "defaults": {},
+   "varargs": false
+  },
+  "shape": {
+   "return_keys": [],
+   "doc": "Build the redacted diagnostics in memory: {handle, files: [{name, size, redactions}], system, notes}."
+  },
+  "status": "todo",
+  "rust_path": null,
+  "test": null,
+  "notes": ""
+ },
+ {
+  "id": "api/save_diagnostics",
+  "kind": "api",
+  "source": "vortexmc/api_security.py:43",
+  "phase": "7",
+  "signature": {
+   "class": "SecurityApi",
+   "args": [
+    "handle"
+   ],
+   "defaults": {},
+   "varargs": false
+  },
+  "shape": {
+   "return_keys": [],
+   "doc": "Write exactly what was previewed to a zip in the exports folder."
+  },
+  "status": "todo",
+  "rust_path": null,
+  "test": null,
+  "notes": ""
+ },
+ {
+  "id": "api/list_audit_log",
+  "kind": "api",
+  "source": "vortexmc/api_security.py:49",
+  "phase": "7",
+  "signature": {
+   "class": "SecurityApi",
+   "args": [
+    "limit"
+   ],
+   "defaults": {
+    "limit": "200"
+   },
+   "varargs": false
+  },
+  "shape": {
+   "return_keys": [],
+   "doc": ""
+  },
+  "status": "todo",
+  "rust_path": null,
+  "test": null,
+  "notes": ""
+ },
+ {
+  "id": "api/clear_audit_log",
+  "kind": "api",
+  "source": "vortexmc/api_security.py:53",
+  "phase": "7",
+  "signature": {
+   "class": "SecurityApi",
+   "args": [],
+   "defaults": {},
+   "varargs": false
+  },
+  "shape": {
+   "return_keys": [],
+   "doc": "Empty the audit log. The clearing itself is the first entry of the new log."
+  },
+  "status": "todo",
+  "rust_path": null,
+  "test": null,
+  "notes": ""
+ },
+ {
+  "id": "api/launch_safe_mode",
+  "kind": "api",
+  "source": "vortexmc/api_security.py:61",
+  "phase": "7",
+  "signature": {
+   "class": "SecurityApi",
+   "args": [
+    "instance_id"
+   ],
+   "defaults": {},
+   "varargs": false
+  },
+  "shape": {
+   "return_keys": [],
+   "doc": "Start with every mod off and the launcher's own JVM defaults. Mods come back when the game ends."
+  },
+  "status": "todo",
+  "rust_path": null,
+  "test": null,
+  "notes": ""
+ },
+ {
+  "id": "api/verify_instance_files",
+  "kind": "api",
+  "source": "vortexmc/api_security.py:67",
+  "phase": "7",
+  "signature": {
+   "class": "SecurityApi",
+   "args": [
+    "instance_id"
+   ],
+   "defaults": {},
+   "varargs": false
+  },
+  "shape": {
+   "return_keys": [],
+   "doc": "Read-only integrity check of the game files and installed mods. A task; the report is get_verify_report."
+  },
+  "status": "todo",
+  "rust_path": null,
+  "test": null,
+  "notes": ""
+ },
+ {
+  "id": "api/get_verify_report",
+  "kind": "api",
+  "source": "vortexmc/api_security.py:75",
+  "phase": "7",
+  "signature": {
+   "class": "SecurityApi",
+   "args": [
+    "instance_id"
+   ],
+   "defaults": {},
+   "varargs": false
+  },
+  "shape": {
+   "return_keys": [],
+   "doc": ""
+  },
+  "status": "todo",
+  "rust_path": null,
+  "test": null,
+  "notes": ""
+ },
+ {
+  "id": "api/pick_instance_zip",
+  "kind": "api",
+  "source": "vortexmc/api_security.py:84",
+  "phase": "7",
+  "signature": {
+   "class": "SecurityApi",
+   "args": [],
+   "defaults": {},
+   "varargs": false
+  },
+  "shape": {
+   "return_keys": [],
+   "doc": "System file dialog for an instance .zip. Returns {handle, name, size}, or null if cancelled."
+  },
+  "status": "todo",
+  "rust_path": null,
+  "test": null,
+  "notes": ""
+ },
+ {
+  "id": "api/review_instance_import",
+  "kind": "api",
+  "source": "vortexmc/api_security.py:96",
+  "phase": "7",
+  "signature": {
+   "class": "SecurityApi",
+   "args": [
+    "handle"
+   ],
+   "defaults": {},
+   "varargs": false
+  },
+  "shape": {
+   "return_keys": [],
+   "doc": ""
+  },
+  "status": "todo",
+  "rust_path": null,
+  "test": null,
+  "notes": ""
+ },
+ {
+  "id": "api/install_instance_import",
+  "kind": "api",
+  "source": "vortexmc/api_security.py:100",
+  "phase": "7",
+  "signature": {
+   "class": "SecurityApi",
+   "args": [
+    "handle",
+    "options"
+   ],
+   "defaults": {},
+   "varargs": false
+  },
+  "shape": {
+   "return_keys": [
+    "instance",
+    "task"
+   ],
+   "doc": "Create a NEW instance from a reviewed zip. options: name, mc_version, accept_programs, use_args. Returns {instance, task}."
+  },
+  "status": "todo",
+  "rust_path": null,
+  "test": null,
+  "notes": ""
+ },
+ {
+  "id": "api/skin_catalog",
+  "kind": "api",
+  "source": "vortexmc/api_skins.py:16",
+  "phase": "4a",
+  "signature": {
+   "class": "SkinsApi",
+   "args": [
+    "source",
+    "offset",
+    "search",
+    "order",
+    "model"
+   ],
+   "defaults": {
+    "offset": "0",
+    "search": "''",
+    "order": "'most_used'",
+    "model": "'all'"
+   },
+   "varargs": false
+  },
+  "shape": {
+   "return_keys": [],
+   "doc": "One page of a catalog: source 'laby' or 'critical'. Skins carry a url for skin_texture."
+  },
+  "status": "todo",
+  "rust_path": null,
+  "test": null,
+  "notes": ""
+ },
+ {
+  "id": "api/skin_capes",
+  "kind": "api",
+  "source": "vortexmc/api_skins.py:28",
+  "phase": "4a",
+  "signature": {
+   "class": "SkinsApi",
+   "args": [],
+   "defaults": {},
+   "varargs": false
+  },
+  "shape": {
+   "return_keys": [],
+   "doc": ""
+  },
+  "status": "todo",
+  "rust_path": null,
+  "test": null,
+  "notes": ""
+ },
+ {
+  "id": "api/skin_texture",
+  "kind": "api",
+  "source": "vortexmc/api_skins.py:32",
+  "phase": "4a",
+  "signature": {
+   "class": "SkinsApi",
+   "args": [
+    "url",
+    "kind"
+   ],
+   "defaults": {
+    "kind": "'skin'"
+   },
+   "varargs": false
+  },
+  "shape": {
+   "return_keys": [],
+   "doc": "A catalog picture (skin or cape) as base64 PNG."
+  },
+  "status": "todo",
+  "rust_path": null,
+  "test": null,
+  "notes": ""
+ },
+ {
+  "id": "api/list_saved_skins",
+  "kind": "api",
+  "source": "vortexmc/api_skins.py:37",
+  "phase": "4a",
+  "signature": {
+   "class": "SkinsApi",
+   "args": [],
+   "defaults": {},
+   "varargs": false
+  },
+  "shape": {
+   "return_keys": [],
+   "doc": ""
+  },
+  "status": "todo",
+  "rust_path": null,
+  "test": null,
+  "notes": ""
+ },
+ {
+  "id": "api/save_skin",
+  "kind": "api",
+  "source": "vortexmc/api_skins.py:41",
+  "phase": "4a",
+  "signature": {
+   "class": "SkinsApi",
+   "args": [
+    "name",
+    "data",
+    "variant"
+   ],
+   "defaults": {
+    "variant": "'classic'"
+   },
+   "varargs": false
+  },
+  "shape": {
+   "return_keys": [],
+   "doc": ""
+  },
+  "status": "todo",
+  "rust_path": null,
+  "test": null,
+  "notes": ""
+ },
+ {
+  "id": "api/delete_saved_skin",
+  "kind": "api",
+  "source": "vortexmc/api_skins.py:46",
+  "phase": "4a",
+  "signature": {
+   "class": "SkinsApi",
+   "args": [
+    "skin_id"
+   ],
+   "defaults": {},
+   "varargs": false
+  },
+  "shape": {
+   "return_keys": [],
+   "doc": ""
+  },
+  "status": "todo",
+  "rust_path": null,
+  "test": null,
+  "notes": ""
+ },
+ {
+  "id": "api/set_offline_cape",
+  "kind": "api",
+  "source": "vortexmc/api_skins.py:51",
+  "phase": "4a",
+  "signature": {
+   "class": "SkinsApi",
+   "args": [
+    "account_id",
+    "cape_id"
+   ],
+   "defaults": {
+    "cape_id": "None"
+   },
+   "varargs": false
+  },
+  "shape": {
+   "return_keys": [],
+   "doc": "Wear a catalog cape (None takes it off) with an offline profile: every instance type draws it. Returns the skin profile."
+  },
+  "status": "todo",
+  "rust_path": null,
+  "test": null,
+  "notes": ""
+ },
+ {
+  "id": "api/plan_world_transfer",
+  "kind": "api",
+  "source": "vortexmc/api_world_transfer.py:35",
+  "phase": "5",
+  "signature": {
+   "class": "WorldTransferApi",
+   "args": [
+    "source_id",
+    "worlds",
+    "target_ids",
+    "mode"
+   ],
+   "defaults": {
+    "mode": "'copy'"
+   },
+   "varargs": false
+  },
+  "shape": {
+   "return_keys": [],
+   "doc": "What a transfer would do: sizes, version and mod warnings per target, name clashes, free space, blocks."
+  },
+  "status": "todo",
+  "rust_path": null,
+  "test": null,
+  "notes": ""
+ },
+ {
+  "id": "api/start_world_transfer",
+  "kind": "api",
+  "source": "vortexmc/api_world_transfer.py:41",
+  "phase": "5",
+  "signature": {
+   "class": "WorldTransferApi",
+   "args": [
+    "source_id",
+    "worlds",
+    "target_ids",
+    "mode",
+    "options"
+   ],
+   "defaults": {
+    "mode": "'copy'",
+    "options": "None"
+   },
+   "varargs": false
+  },
+  "shape": {
+   "return_keys": [],
+   "doc": "Copy or move worlds as a task. options: {conflict: rename|replace|skip, backup_first, accept_risk}."
+  },
+  "status": "todo",
+  "rust_path": null,
+  "test": null,
+  "notes": ""
+ },
+ {
+  "id": "api/undo_world_transfer",
+  "kind": "api",
+  "source": "vortexmc/api_world_transfer.py:58",
+  "phase": "5",
+  "signature": {
+   "class": "WorldTransferApi",
+   "args": [
+    "undo_id"
+   ],
+   "defaults": {},
+   "varargs": false
+  },
+  "shape": {
+   "return_keys": [],
+   "doc": ""
+  },
+  "status": "todo",
+  "rust_path": null,
+  "test": null,
+  "notes": ""
+ },
+ {
+  "id": "api/list_world_trash",
+  "kind": "api",
+  "source": "vortexmc/api_world_transfer.py:64",
+  "phase": "5",
+  "signature": {
+   "class": "WorldTransferApi",
+   "args": [],
+   "defaults": {},
+   "varargs": false
+  },
+  "shape": {
+   "return_keys": [
+    "items",
+    "stats"
+   ],
+   "doc": ""
+  },
+  "status": "todo",
+  "rust_path": null,
+  "test": null,
+  "notes": ""
+ },
+ {
+  "id": "api/restore_world_trash",
+  "kind": "api",
+  "source": "vortexmc/api_world_transfer.py:69",
+  "phase": "5",
+  "signature": {
+   "class": "WorldTransferApi",
+   "args": [
+    "item_id",
+    "instance_id",
+    "on_conflict"
+   ],
+   "defaults": {
+    "instance_id": "''",
+    "on_conflict": "'ask'"
+   },
+   "varargs": false
+  },
+  "shape": {
+   "return_keys": [],
+   "doc": "Put a world back: into its own instance, or `instance_id` when that one is gone. A taken name raises"
+  },
+  "status": "todo",
+  "rust_path": null,
+  "test": null,
+  "notes": ""
+ },
+ {
+  "id": "api/purge_world_trash",
+  "kind": "api",
+  "source": "vortexmc/api_world_transfer.py:79",
+  "phase": "5",
+  "signature": {
+   "class": "WorldTransferApi",
+   "args": [
+    "item_ids"
+   ],
+   "defaults": {},
+   "varargs": false
+  },
+  "shape": {
+   "return_keys": [],
+   "doc": "Delete worlds from the world trash for good (the UI has the person type the name first)."
+  },
+  "status": "todo",
+  "rust_path": null,
+  "test": null,
+  "notes": ""
+ },
+ {
+  "id": "api/empty_world_trash",
+  "kind": "api",
+  "source": "vortexmc/api_world_transfer.py:84",
+  "phase": "5",
+  "signature": {
+   "class": "WorldTransferApi",
+   "args": [],
+   "defaults": {},
+   "varargs": false
+  },
+  "shape": {
+   "return_keys": [],
+   "doc": ""
+  },
+  "status": "todo",
+  "rust_path": null,
+  "test": null,
+  "notes": ""
+ },
+ {
+  "id": "api/list_worlds",
+  "kind": "api",
+  "source": "vortexmc/api_worlds.py:20",
+  "phase": "5",
+  "signature": {
+   "class": "WorldsApi",
+   "args": [
+    "instance_id"
+   ],
+   "defaults": {},
+   "varargs": false
+  },
+  "shape": {
+   "return_keys": [],
+   "doc": "Worlds in the instance's saves folder, newest first: title, mode, version, size and a small icon."
+  },
+  "status": "todo",
+  "rust_path": null,
+  "test": null,
+  "notes": ""
+ },
+ {
+  "id": "api/open_world_folder",
+  "kind": "api",
+  "source": "vortexmc/api_worlds.py:25",
+  "phase": "5",
+  "signature": {
+   "class": "WorldsApi",
+   "args": [
+    "instance_id",
+    "world"
+   ],
+   "defaults": {},
+   "varargs": false
+  },
+  "shape": {
+   "return_keys": [],
+   "doc": ""
+  },
+  "status": "todo",
+  "rust_path": null,
+  "test": null,
+  "notes": ""
+ },
+ {
+  "id": "api/world_delete_info",
+  "kind": "api",
+  "source": "vortexmc/api_worlds.py:31",
+  "phase": "5",
+  "signature": {
+   "class": "WorldsApi",
+   "args": [
+    "instance_id",
+    "world"
+   ],
+   "defaults": {},
+   "varargs": false
+  },
+  "shape": {
+   "return_keys": [],
+   "doc": "Size, whether the trash can hold it, and whether a backup of this world exists."
+  },
+  "status": "todo",
+  "rust_path": null,
+  "test": null,
+  "notes": ""
+ },
+ {
+  "id": "api/delete_world",
+  "kind": "api",
+  "source": "vortexmc/api_worlds.py:36",
+  "phase": "5",
+  "signature": {
+   "class": "WorldsApi",
+   "args": [
+    "instance_id",
+    "world",
+    "mode"
+   ],
+   "defaults": {
+    "mode": "'trash'"
+   },
+   "varargs": false
+  },
+  "shape": {
+   "return_keys": [],
+   "doc": "Refused while the game runs. Since P10 every world goes to the world trash whatever the mode (\"permanent\" is"
+  },
+  "status": "todo",
+  "rust_path": null,
+  "test": null,
+  "notes": ""
+ },
+ {
+  "id": "api/backup_world",
+  "kind": "api",
+  "source": "vortexmc/api_worlds.py:42",
+  "phase": "5",
+  "signature": {
+   "class": "WorldsApi",
+   "args": [
+    "instance_id",
+    "world"
+   ],
+   "defaults": {},
+   "varargs": false
+  },
+  "shape": {
+   "return_keys": [],
+   "doc": "Zip one world into backups/. Runs as a task; refused while the game runs."
+  },
+  "status": "todo",
+  "rust_path": null,
+  "test": null,
+  "notes": ""
+ },
+ {
+  "id": "api/backup_instance",
+  "kind": "api",
+  "source": "vortexmc/api_worlds.py:50",
+  "phase": "5",
+  "signature": {
+   "class": "WorldsApi",
+   "args": [
+    "instance_id"
+   ],
+   "defaults": {},
+   "varargs": false
+  },
+  "shape": {
+   "return_keys": [],
+   "doc": "Zip the whole game folder (mods, configs, worlds, options) into backups/. Runs as a task."
+  },
+  "status": "todo",
+  "rust_path": null,
+  "test": null,
+  "notes": ""
+ },
+ {
+  "id": "api/list_backups",
+  "kind": "api",
+  "source": "vortexmc/api_worlds.py:58",
+  "phase": "5",
+  "signature": {
+   "class": "WorldsApi",
+   "args": [
+    "instance_id"
+   ],
+   "defaults": {},
+   "varargs": false
+  },
+  "shape": {
+   "return_keys": [],
+   "doc": ""
+  },
+  "status": "todo",
+  "rust_path": null,
+  "test": null,
+  "notes": ""
+ },
+ {
+  "id": "api/restore_backup",
+  "kind": "api",
+  "source": "vortexmc/api_worlds.py:62",
+  "phase": "5",
+  "signature": {
+   "class": "WorldsApi",
+   "args": [
+    "instance_id",
+    "backup_id"
+   ],
+   "defaults": {},
+   "varargs": false
+  },
+  "shape": {
+   "return_keys": [
+    "kind",
+    "name",
+    "new_instance_id",
+    "task"
+   ],
+   "doc": "Restore as something new: a world becomes 'Name (restored)', an instance becomes a new instance."
+  },
+  "status": "todo",
+  "rust_path": null,
+  "test": null,
+  "notes": ""
+ },
+ {
+  "id": "api/delete_backup",
+  "kind": "api",
+  "source": "vortexmc/api_worlds.py:72",
+  "phase": "5",
+  "signature": {
+   "class": "WorldsApi",
+   "args": [
+    "instance_id",
+    "backup_id"
+   ],
+   "defaults": {},
+   "varargs": false
+  },
+  "shape": {
+   "return_keys": [],
+   "doc": ""
+  },
+  "status": "todo",
+  "rust_path": null,
+  "test": null,
+  "notes": ""
+ },
+ {
+  "id": "api/open_backups_folder",
+  "kind": "api",
+  "source": "vortexmc/api_worlds.py:77",
+  "phase": "5",
+  "signature": {
+   "class": "WorldsApi",
+   "args": [
+    "instance_id"
+   ],
+   "defaults": {},
+   "varargs": false
+  },
+  "shape": {
+   "return_keys": [],
+   "doc": ""
+  },
+  "status": "todo",
+  "rust_path": null,
+  "test": null,
+  "notes": ""
+ }
+]

@@ -1,0 +1,19 @@
+[
+ {
+  "case": "happy:0",
+  "args": [
+   false
+  ],
+  "response": {
+   "ok": false,
+   "error": {
+    "code": "network",
+    "message": "Could not reach piston-meta.mojang.com: could not connect (check your internet connection)",
+    "details": {
+     "url": "https://piston-meta.mojang.com/mc/game/version_manifest_v2.json"
+    }
+   }
+  },
+  "ms": 518.1
+ }
+]

@@ -1,0 +1,17 @@
+[
+ {
+  "case": "happy:no_args",
+  "args": [],
+  "response": {
+   "ok": true,
+   "data": {
+    "supported": true,
+    "step": "install",
+    "minecraft": null,
+    "builds": [],
+    "owner": true
+   }
+  },
+  "ms": 0.1
+ }
+]

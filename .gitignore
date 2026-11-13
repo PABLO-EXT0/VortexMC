@@ -43,3 +43,4 @@ htmlcov/
 
 # Bundler (if esbuild gets added)
 node_modules/
+/target/
