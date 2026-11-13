@@ -13,9 +13,9 @@ import { importFromFile, importInstanceZip, importWizard, newInstanceDialog } fr
 import { intlLocale, t } from '../../i18n.js';
 import { MAIN } from './index.js';
 import { prismState, saveState } from './state.js';
+import { browsePane } from './browse.js';
 
 const MEMORY_MB = 4096;      // VortexMC's default in its own dialog
-const SEARCH_MS = 300;
 const NAME_BAD = /[<>{}]|:\/\/|url\(/i;
 const KINDS = [['release', 'prismlayout.filter_releases'], ['snapshot', 'prismlayout.filter_snapshots'], ['old_beta', 'prismlayout.filter_betas'], ['old_alpha', 'prismlayout.filter_alphas']];
 const LOADERS = ['', 'neoforge', 'forge', 'fabric', 'quilt'];   // Prism's order; LiteLoader is shown disabled
@@ -120,54 +120,11 @@ function importPage(close) {
     h('p', { class: 'pl-note' }, t('prismlayout.import_no_url'))), ready: () => false };
 }
 
-// CurseForge and Modrinth: search, pick a pack, pick its version. OK hands over to VortexMC's download and review.
+// CurseForge and Modrinth: Prism's resource browser for modpacks (pictures, description, version). OK hands the pick over
+// to VortexMC's download and review.
 function packPage(source, sync) {
-  let hits = [], picked = null, versionId = '', token = 0, timer = 0;
-  const results = h('div', { class: 'pl-packlist', role: 'listbox', tabindex: '0', 'aria-label': t('prismlayout.packs') });
-  const about = h('div', { class: 'pl-packabout' });
-  const version = h('select', { class: 'input pl-field', 'aria-label': t('prismlayout.version_selected'), disabled: true, dataset: { key: 'pack-version' }, onchange: (e) => { versionId = e.target.value; } });
-  const sort = h('select', { class: 'input pl-field', 'aria-label': t('prismlayout.sort'), dataset: { key: 'pack-sort' }, onchange: () => search() },
-    h('option', { value: 'relevance' }, t('prismlayout.sort_relevance')), h('option', { value: 'downloads' }, t('prismlayout.sort_downloads')));
-  const box = h('input', { class: 'input pl-field', type: 'search', placeholder: t('prismlayout.search_and_filter'), 'aria-label': t('prismlayout.search_and_filter'), dataset: { key: 'pack-search' },
-    oninput: () => { clearTimeout(timer); timer = setTimeout(search, SEARCH_MS); } });
-  async function pick(hit) {
-    picked = hit; versionId = '';
-    for (const row of results.children) row.setAttribute('aria-selected', String(row.dataset.id === hit.id));
-    about.replaceChildren(h('strong', {}, hit.title), h('p', { class: 'pl-note' }, hit.author ? t('prismlayout.by_author', { author: hit.author }) : ''), h('p', {}, hit.summary ?? ''));
-    version.replaceChildren(); version.disabled = true;
-    sync();
-    const mine = hit.id;
-    try {
-      const versions = (await api.list_content_versions(hit.source, hit.id, 'modpack', '', '', true)).filter((v) => v.downloadable !== false);
-      if (picked?.id !== mine) return;
-      version.replaceChildren(...versions.map((v) => h('option', { value: v.id }, v.name || v.number || v.id)));
-      version.disabled = !versions.length;
-      versionId = versions[0]?.id ?? '';
-      sync();
-    } catch (e) { toast.error(e.message); }
-  }
-  async function search() {
-    const mine = ++token;
-    try {
-      const res = await api.search_content({ query: box.value.trim(), kind: 'modpack', sources: [source], mc_version: '', loader: '', category: '', sort: sort.value, page: 0, show_incompatible: true });
-      if (mine !== token) return;
-      hits = res.hits; picked = null;
-      results.replaceChildren(...(hits.length ? hits.map((hit) => h('div', { class: 'pl-pack', role: 'option', 'aria-selected': 'false', dataset: { id: hit.id }, onclick: () => pick(hit) },
-        h('span', { class: 'pl-pack-icon', 'aria-hidden': 'true' }, icon('package', 24)), h('span', { class: 'pl-pack-text' }, h('span', { class: 'pl-pack-title' }, hit.title), h('span', { class: 'pl-pack-sum' }, hit.summary ?? ''))))
-        : [h('p', { class: 'pl-note' }, t('prismlayout.no_packs'))]));
-      about.replaceChildren(); sync();
-    } catch (e) { if (mine === token) results.replaceChildren(inlineError(e, search)); }
-  }
-  results.addEventListener('keydown', (e) => {
-    const at = hits.findIndex((x) => x.id === picked?.id);
-    const to = e.key === 'ArrowDown' ? at + 1 : e.key === 'ArrowUp' ? at - 1 : -1;   // i18n-ok: key names
-    if (to < 0 || to >= hits.length || !e.key.startsWith('Arrow')) return;   // i18n-ok: key names
-    e.preventDefault(); pick(hits[to]);
-  });
-  let started = false;
-  return { el: h('div', { class: 'pl-stack pl-packs-page' }, box, h('div', { class: 'pl-packsplit' }, results, about),
-    h('div', { class: 'pl-row-fields' }, sort, h('span', { class: 'pl-spacer' }), h('label', {}, t('prismlayout.version_selected')), version)),
-    onShow: () => { if (!started) { started = true; search(); } }, ready: () => Boolean(picked && versionId), pack: () => ({ hit: picked, versionId }) };
+  const pane = browsePane({ source, kind: 'modpack', onChange: () => sync() });
+  return { el: pane.el, onShow: pane.onShow, ready: () => Boolean(pane.current()), pack: () => pane.current() };
 }
 
 function morePage(close) {
@@ -239,7 +196,7 @@ export function addInstanceDialog({ group = '' } = {}) {
         h('div', { class: 'pl-window-main' }, title, panel))),
     actions: [ok, h('button', { class: 'pl-button', type: 'button', dataset: { key: 'new-cancel' }, onclick: close }, t('common.cancel'))] });
   name.id = 'pl-new-name'; groupBox.id = 'pl-new-group';
-  dlg.el.classList.add('pl-dialog');
+  dlg.el.dataset.plSize = 'new-instance';
   show('custom');
   return dlg;
 }

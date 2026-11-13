@@ -16,5 +16,6 @@ Nothing that is copyrightable code or art.
 | Toolbar, menu and action icons | Lucide, already bundled as `vortexmc/ui/assets/icons.svg` (`tools/icons.txt`) | ISC |
 | Instance art | VortexMC's own generated skyline (`components/skyline.js`) | MIT (this project) |
 | Fonts | the system UI font stack (`font: native`) | none shipped |
+| Project pictures in the resource browser | loaded at run time from Modrinth's and CurseForge's own image servers, as VortexMC's Discover page does; not shipped | the projects' authors |
 
 Update this table whenever the layout gains an icon or image.

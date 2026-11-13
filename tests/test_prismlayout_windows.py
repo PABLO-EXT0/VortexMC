@@ -53,7 +53,8 @@ def test_notes_are_saved_per_instance_and_the_vortex_cards_keep_their_controls(b
     page.locator('[data-key="notes"]').fill("bring torches")
     page.locator('[data-key="instance-version"]').click()
     assert saved(page)["notes"] == {"seed-1": "bring torches"}
-    assert page.locator('[data-key="loader-change"]').is_visible() and page.locator(".pl-table tbody tr").count() == 2
+    assert page.locator('#pl-pane [data-pane="version"] .pl-table tbody tr').count() == 2      # Minecraft and the loader
+    assert page.locator('#pl-pane [data-pane="version"] [data-key="install-loader"]').is_visible()
     page.locator('[data-key="instance-notes"]').click()
     assert page.locator('[data-key="notes"]').input_value() == "bring torches"
     page.locator('[data-key="notes"]').fill("")
@@ -147,7 +148,7 @@ def test_a_modpack_is_picked_with_its_version_and_handed_to_the_review(browser, 
     page.wait_for_function("document.querySelector('dialog [data-key=\"pack-version\"]').options.length > 0")
     assert not page.locator('dialog [data-key="new-ok"]').is_disabled() and page.locator("dialog .pl-packabout strong").inner_text()
     page.locator('dialog [data-key="new-ok"]').click()
-    page.wait_for_selector("dialog[open]:not(.pl-dialog)", timeout=20000)      # VortexMC's modpack review
+    page.wait_for_selector('dialog[open]:not([data-pl-size="new-instance"])', timeout=20000)      # VortexMC's modpack review
     page.context.close()
     assert problems == []
 
@@ -170,23 +171,37 @@ def test_create_instance_on_a_group_prefills_it_and_the_dialog_fits_small_window
 
 # --- Settings, Accounts, credits, and nothing unreachable (SPEC.md 1.5, 1.6, 5) --------------------------------------------
 
-def test_settings_is_a_page_list_beside_the_page_and_no_control_is_lost(browser, base):
+def test_settings_has_prisms_pages_then_vortex_sections_and_no_control_is_lost(browser, base):
     import json
     from pathlib import Path
     wanted = set(json.loads((Path(__file__).parent / "golden" / "settings_controls.json").read_text(encoding="utf-8")))
-    page, problems = open_page(browser, base, "#/settings?section=launcher", width=900)
+    page, problems = open_page(browser, base, "#/settings", width=900)
     assert page.locator(".pl-host-title").inner_text() == "Settings"
-    assert page.evaluate("(() => { const n = document.querySelector('.set-nav').getBoundingClientRect(), m = document.querySelector('.set-main').getBoundingClientRect(); return n.right <= m.left && n.height > n.width; })()")
-    assert page.locator(".set-nav-item[aria-current]").get_attribute("data-section") == "launcher"
+    keys = page.locator(".pl-side-item").evaluate_all("(els) => els.map((e) => [e.dataset.section, 'vortex' in e.dataset])")
+    assert [k for k, v in keys if not v] == ["general", "language", "prism-appearance", "minecraft", "prism-java", "accounts"]
+    assert [k for k, v in keys if v] == ["appearance", "layout", "home", "motion", "launcher", "java", "downloads", "storage", "security", "updates", "about", "search"]
+    assert page.locator('.pl-side-item[aria-selected="true"]').get_attribute("data-section") == "general"
     seen = set()
-    for section in ("appearance", "layout", "home", "motion", "launcher", "java", "downloads", "storage", "security", "updates", "about"):
-        page.locator(f'.set-nav-item[data-section="{section}"]').click()
+    for section, _ in keys:
+        page.locator(f'.pl-side-item[data-section="{section}"]').click()
         page.wait_for_timeout(300)
-        seen |= set(page.evaluate("[...document.querySelectorAll('.set-view:not([hidden]) [data-key]')].map((e) => e.dataset.key)"))
-        assert page.evaluate("(() => { const v = document.getElementById('view'); return v.scrollWidth <= v.clientWidth; })()"), section
+        seen |= set(page.evaluate("[...document.querySelectorAll('#pl-pane > :not([hidden]) [data-key]')].map((e) => e.dataset.key)"))
+        assert page.evaluate("(() => { const p = document.getElementById('pl-pane'); return p.scrollWidth <= p.clientWidth + 1; })()"), section
     assert wanted <= seen, sorted(wanted - seen)
-    page.locator('.set-nav-item[data-section="layout"]').click()
+    page.locator('.pl-side-item[data-section="layout"]').click()
     assert page.locator('input[name="layout"]:checked').get_attribute("value") == "prismlayout"      # the way back to VortexMC's layout
+    page.context.close()
+    assert problems == []
+
+
+def test_old_settings_links_still_land(browser, base):
+    for query, want in (("?section=updates", "updates"), ("?focus=trash", "storage"), ("?section=java", "java"), ("", "general")):
+        page, problems = open_page(browser, base, f"#/settings{query}")
+        assert page.locator('.pl-side-item[aria-selected="true"]').get_attribute("data-section") == want, query
+        page.context.close()
+        assert problems == []
+    page, problems = open_page(browser, base, "#/accounts")
+    assert page.locator('.pl-side-item[aria-selected="true"]').get_attribute("data-section") == "accounts"
     page.context.close()
     assert problems == []
 
@@ -206,7 +221,7 @@ def test_every_route_and_shortcut_of_the_inventory_stays_reachable(browser, base
     """UI_INVENTORY.md 1 and 4: each route opens in Prism Layout, and VortexMC's own shortcuts still answer."""
     page, problems = open_page(browser, base)
     for route, marker in (("#/", ".home-grid"), ("#/instances", ".pl-view"), ("#/horizon", ".page"), ("#/discover", ".page"), ("#/accounts", ".page"),
-                          ("#/settings", ".set-nav"), ("#/instance?id=seed-1", ".pl-sidelist"), ("#/packs?id=seed-1", ".packs"), ("#/skin", ".page"),
+                          ("#/settings", ".pl-sidelist"), ("#/instance?id=seed-1", ".pl-sidelist"), ("#/packs?id=seed-1", ".packs"), ("#/skin", ".page"),
                           ("#/security", ".page"), ("#/trash?tab=worlds", ".page"), ("#/design", ".page"), ("#/themelab", ".page")):
         page.evaluate("(h) => { location.hash = h; }", route)
         page.wait_for_timeout(800)

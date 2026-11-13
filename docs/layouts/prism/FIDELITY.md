@@ -27,16 +27,17 @@ Differences:
 12. Hover and focus styles are U.
 
 ## Instance window (no reference screenshot: structure from Prism's source, pixels U)
-Matches: title "Edit Instance (name)"; page list on the left with icons, 32 px rows and the selected page highlighted; Prism's pages in its order (Minecraft Log, Version, Mods, Resource packs, Shader packs, Notes, Worlds, Servers, Screenshots, Settings); opens on Minecraft Log; page title above the page; Launch, Kill (Ctrl+K), Close at the bottom right.
-Differences:
-1. **The pages hold VortexMC's cards, not Prism's table with a side action bar.** Every action is there and works (toggle, update, change version, remove, add, back up, ping and so on), but as VortexMC rows and buttons. The disabled Prism-only actions listed in SPEC.md 1.2 (Move Up/Down, Customize, Add to Minecraft.jar, Export List, Copy Seed, ...) are therefore not shown at all. This is the largest deviation from the approved spec; rebuilding each page as a Prism table is a separate piece of work.
-2. Version: a two-row component table (Minecraft, loader) above VortexMC's loader card.
-3. Resource packs and Shader packs are VortexMC's Packs page, one tab each.
-4. Notes are saved in VortexMC's settings file, not in the instance folder.
-5. Settings is VortexMC's instance settings card (name, memory, window size, Java, JVM arguments, look binding, delete), without Prism's sub-tabs.
-6. Prism's Help button, Core Mods, Nilmods, Texture packs, Data Packs and Other Logs are not there. The Launch button has no dropdown.
-7. VortexMC pages after a divider: Overview, Health, Modpack, Performance (Horizon instead of the last two on a Horizon instance). No "Look" page: the look binding is inside Settings.
-8. It is drawn inside the main window, not as its own OS window.
+Matches: title "Edit Instance (name)"; page list with icons in Prism's order (Minecraft Log, Version, Mods, Resource packs, Shader packs, Notes, Worlds, Servers, Screenshots, Settings); opens on Minecraft Log; Launch, Kill (Ctrl+K), Close at the bottom right. Every Prism page is rebuilt in Prism's shape: an item table on the left (multi-select with Ctrl/Shift, arrows, Enter, right-click menu) and the actions toolbar on the right in Prism's order; actions without a VortexMC backend stay visible and disabled with "Not available in VortexMC". VortexMC's extra actions sit under a "VortexMC" heading at the end of the toolbar.
+- **Minecraft Log:** Keep updating, Wrap lines, Color lines, Copy, Upload (disabled), Clear, search with Find, Bottom, Ctrl+F, F3, Shift+F3. Added: Export. Differences: shows the newest 5000 lines; colours come from the line level VortexMC reports, not Prism's own log parser.
+- **Version:** component table (Minecraft, loader) with Prism's actions; Change Version and Install Loader open VortexMC's loader picker, Remove removes the loader, Open .minecraft, Reload. The Minecraft version itself cannot be changed (no backend).
+- **Mods, Resource packs, Shader packs:** columns Enable, (Image for packs), Name, Version, Provider, Size; "N installed, N enabled"; search. Download opens Prism's download dialog; Check for Updates shows the updates with boxes and applies the ticked ones; Change Version is VortexMC's version picker in a Prism window; Add File works for packs and dropped files are added. Shaders have one active pack (VortexMC's model), so Enable/Disable read "Use" and "Turn Off". Added: Move Up/Down (resource-pack order), Shader Presets, Install Iris, Undo Last Change. Not available: Lock/Unlock Updates, View Homepage, Export List, View Configs, Add File for mods, Prism's columns Last Modified, Side, Loaders, Minecraft Versions.
+- **Worlds:** Name, Game Mode, Last Played, Size, Info; Join, Copy (VortexMC's move/copy sheet), Delete, Refresh, View Folder, Data Packs (download dialog). Added: Back Up World, Back up instance, Backups... (restore/delete), backups folder, Move to. Not available: Add, Rename, Copy Seed, Reset Icon, Tools.
+- **Servers:** Icon, Name, Address, Version, Players, Ping; Name and Address fields save when you leave them; Add, Remove, Join, Refresh. Not available: Resources policy, reorder.
+- **Screenshots:** thumbnail grid; Delete (with Undo), View Folder, Copy Image. Added: View, Save As, Export, Use as Background. Not available: Upload, Rename, Copy File(s).
+- **Settings:** "Open Global Settings", tabs General and Java with Prism's group boxes; window size, Java executable, maximum memory and Java arguments work; the rest is disabled; Tweaks, Custom Commands and Environment Variables tabs are disabled. Added: a VortexMC tab (name, the look bound to the instance, delete).
+- **Notes:** saved in VortexMC's settings file, not in the instance folder.
+- VortexMC pages after a divider: Overview, Health, Modpack, Performance (Horizon on a Horizon instance). A Horizon instance's Mods page is VortexMC's Horizon mods card.
+- Drawn inside the main window, not as its own OS window. No Help button; the Launch button has no dropdown.
 
 ## New Instance (compared with `Create_Instance.png`, `Import.png`, `Modrinth_modpacks.png`)
 Matches: icon box with Name and Group beside it and a rule under them; source list with the selected source highlighted; page title; Custom's version table (Version, Released, Type) with the latest release selected, the Filter column (Releases, Snapshots, Betas, Alphas, Experiments, Refresh), search under the table, Mod Loader radios in Prism's order with a loader version table; Import's centred list of file types; the pack pages' search, list beside a description pane, sort and "Version selected"; OK disabled until something can be created; after creating, the main window shows the new instance selected, in its group.
@@ -44,32 +45,33 @@ Differences:
 1. Sources: ATLauncher, FTB, FTB Legacy, FTB App Import and Technic are not there (no backend). "More" (VortexMC) is added: Fast and Horizon instances through VortexMC's own dialog, and import from another launcher.
 2. The icon button is disabled and shows a generic box; no star marks the recommended version; the Group field is a text box with suggestions, not a combo with an arrow.
 3. Import has two Browse buttons (modpack, instance zip) and no path or URL field; Technic is not listed.
-4. Pack pages: no "Filter options" button and no pack icons; the description is the short summary, not the full page; sort offers Relevance and Downloads.
+4. Pack pages: project pictures, the description beside the list behind a draggable splitter, the next page loads when the list is scrolled to its end, sort by relevance, downloads, last updated or newest. No "Filter options" button (the Download dialog has "Only for this instance"); the description is the project's summary, not its full page.
 5. A modpack's Name and Group fields are not used: VortexMC's own review step names it, and it lands ungrouped. After installing, the instance window opens (VortexMC's flow), not the main window.
 6. Experiments and LiteLoader are shown disabled. Memory is VortexMC's default (4 GB); change it in the instance's Settings.
 7. There is no Help button; the dialog has a title bar with a close button (it is drawn in the main window).
 
 ## Settings (compared with `Settings.png`)
-Matches: a page list on the left with icons and the selected page highlighted, the page title, the page beside it at every window size.
+Matches: page list General, Language, Appearance, Minecraft, Java, Accounts in Prism's order; General with Prism's group boxes (User Interface, Updater, Folders, Mods and Modpacks, Console, Tasks), radio buttons, check boxes and Browse rows; page title above the page.
+Working: instance sorting, "Replace toolbar with menubar", "Open Edit window on instance double-click", check for updates, the download limit, the theme list (the Prism look, VortexMC's themes and saved themes), hide the launcher when the game opens, Java installations (Download, Remove, Refresh). Everything else Prism has there is disabled. Services, Tools and Proxy are not listed (no backend).
 Differences:
-1. **The pages are VortexMC's eleven sections, not Prism's nine pages.** Prism's General, Language, Minecraft, Java, Accounts, Services, Tools and Proxy pages with their group boxes are not rebuilt; the controls that exist in VortexMC (instance sorting, update check, download limit, hide launcher on launch, Java installations, the data folder) are in VortexMC's sections under VortexMC's names. Second-largest deviation from the approved spec, for the same reason as the instance pages: rebuilding them means copying each control out of its section module.
-2. It is a window with a title strip and Close, not a dialog with OK / Cancel / Help; changes are saved as they are made.
-3. Section group titles (Look, Game, Your data, VortexMC) and the search box are VortexMC's.
-4. Navigation, compact sidebar and tab order/visibility are still editable here but only show in the VortexMC layout; the page does not say so.
+1. VortexMC's eleven sections follow under a "VortexMC" heading, unchanged inside, plus a Search page; two share a Prism name and say "(VortexMC)".
+2. A window with Close instead of a dialog with OK / Cancel / Help; changes are saved as they are made.
+3. Folders shows the instances folder read-only; VortexMC keeps everything in one data folder (Storage).
+4. The Language page lists English only.
 
-## Accounts, console, everything else
-1. Accounts is VortexMC's Accounts page in a window (`#/accounts`), reached from the account button's "Manage accounts". Prism's account table with a side action bar, its Microsoft and offline dialogs and Ctrl+0 "No Default Account" are not rebuilt. Ctrl+1..9 switch accounts in the main window.
-2. The account button is VortexMC's account menu.
-3. The console is the instance window's Minecraft Log page (VortexMC's console card: follow, wrap, search, copy, export). It does not open by itself on launch or crash; a crash shows VortexMC's toast, and the instance tile gets a red dot.
-4. Launch progress is VortexMC's task pill and tile state, not Prism's "Please wait" dialog. Message boxes, the update flow, the first-run wizard, toasts and the lightbox are VortexMC's own dialogs, unrestyled.
-5. Help has "About Prism Layout" (the credit) and VortexMC's About; no News dialog, no cat, no menu bar mode, no status-bar toggle, no "Open Edit window on double-click" switch (the saved key exists, no control sets it yet).
-6. Dropping a file on the main window does nothing.
+## Accounts and its dialogs
+Prism's Accounts page: table (Default, Username, Type, Status) and toolbar Add Microsoft, Add Offline, Refresh, Remove, Set Default, No Default, Manage Skins, Move Up/Down. Working: Add Microsoft (VortexMC's sign-in dialog; disabled in builds without Microsoft sign-in), Add Offline (Prism's "Choose Offline Name"), Remove, Set Default (also double-click), Manage Skins (VortexMC's skin page). Added: Add Ely.by, Sign In Again, Sign Out. Not available: Refresh, No Default, Move Up/Down, "Allow invalid usernames". `#/accounts` and the account menu's "Manage accounts" open Settings on this page.
 
-## Not built from the approved spec (needs your decision)
-- Prism-style tables with side action bars inside the instance pages, and the disabled Prism-only actions they would list.
-- Prism's own Settings pages and its Accounts page and dialogs.
-- Prism's progress dialog, console-on-launch, News dialog, menu bar mode, status-bar toggle, double-click-to-edit switch, cat, file drop, quick play in the Launch menu, Launch dropdown in the instance window.
-- The other Prism looks ("Dark", "Bright") in a theme list. Every VortexMC theme works with the layout; the measured look is the default.
+## Dialogs
+Every dialog in the layout, VortexMC's own included, is drawn as a Prism window: flat frame, title bar you can drag to move it, a resize grip, and it reopens at its last size (kept in this browser's storage). New Instance and Download fill the window, so their lists grow with it, and the browser's splitter remembers where it was left.
+
+## Shell
+- Menu bar (Settings > General > Replace toolbar with menubar): File (Add Instance, the selected instance's actions, Settings, Close Window), Edit (Undo Last Instance Deletion), View (Status Bar, menu bar, Lock Toolbars disabled), Folders, Accounts, Help, VortexMC.
+- View > Status Bar hides the status bar; VortexMC's palette, preset, notification and download buttons then move up beside the account menu.
+- More News and the news line open a News dialog with VortexMC's release notes.
+- When a game crashes, its instance window opens on Minecraft Log (Prism's default). Showing the console on launch is not done.
+- Launch progress is VortexMC's task pill and tile state, not Prism's "Please wait" dialog. Message boxes, the update flow, the first-run wizard, toasts and the lightbox are VortexMC's, in Prism's dialog frame.
+- No cat; dropping files on the main window does nothing.
 
 ## Unverified items
 See SPEC.md 7. Nothing in that list has been verified since.

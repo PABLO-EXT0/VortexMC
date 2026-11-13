@@ -101,8 +101,15 @@ Spec and decisions: `docs/layouts/prism/SPEC.md` (approved with D1-D6), referenc
 - Accounts and the console are VortexMC's page and card inside Prism windows (see FIDELITY.md).
 - Help > About Prism Layout credits Prism Launcher.
 - Tests: Settings (page list, every section fits, no control lost, picker shows Prism Layout selected), credits, every route of UI_INVENTORY.md 1 opens and VortexMC's `?` and Ctrl+, still work.
-### Where Prism Layout stands
-Built: selection and migration, shell, main window, instance window frame with Notes, New Instance, Settings chrome, credits. **Not built** (listed in `docs/layouts/prism/FIDELITY.md` under "Not built from the approved spec"): Prism-style tables inside instance pages, Prism's Settings pages, Accounts page and dialogs, progress dialog and the smaller items. Nothing from UI_INVENTORY.md is unreachable. Graph not built; no real WebView run; axe not run.
+### Step 6: Prism-native pages, movable and resizable dialogs, project pictures (done; asked for on 2026-11-13)
+- **Instance pages rebuilt as Prism's** (`kit.js` table + actions toolbar): Minecraft Log (`logpage.js`), Version and Screenshots (`misc.js`), Mods / Resource packs / Shader packs (`resources.js`), Worlds and Servers (`saves.js`), Settings with General/Java tabs (`isettings.js`). Each calls the same bridge methods as VortexMC's cards; VortexMC-only actions sit under a "VortexMC" heading in the toolbar. VortexMC's Overview, Health, Modpack, Performance and Horizon pages stay VortexMC's cards.
+- **Settings rebuilt** (`settings.js`, `gpages.js`): Prism's General, Language, Appearance, Minecraft, Java, Accounts pages, then VortexMC's eleven sections unchanged and a Search page. `#/accounts` opens it on Accounts (Prism's table and toolbar, "Choose Offline Name").
+- **Dialogs** (`chrome.js`): every dialog in the layout can be dragged by its title and resized, and reopens at its last size (browser storage). New Instance and Download fill the window.
+- **Resource browser** (`browse.js`): project pictures (Modrinth/CurseForge image servers, already allowed by the CSP), a draggable splitter, paging on scroll, sort, "Only for this instance"; New Instance's pack pages and Prism's "Download mods/packs" dialog with review.
+- **Shell:** menu bar mode, View > Status Bar, News dialog, the instance window opens on its log when a game crashes.
+- Styles split: `css/layouts/prismlayout.css` (tokens, shell, main window, menus) and `css/layouts/prismlayout/pages.css` (windows and pages), both scoped and token-only. 285 new strings.
+- Tests: `tests/test_prismlayout_pages.py` (11), window and settings tests updated for the new structure (the golden 100 settings controls are still all reachable). Run with layouts, fallback, design, bundle, strings, wiring, a11y, settings, old settings: only the known `test_design[splash.css]` fails. Perf budget (VortexMC layout): first paint 120 ms, usable 304 ms, 54 requests (was 52), no page errors.
+- Not done: Prism's progress dialog, console on launch, Services/Tools/Proxy pages, the cat, file drop on the main window. Listed in `docs/layouts/prism/FIDELITY.md`.
 
 ## Next
 1. (done) Tokens consolidation, per-page accent, Theme Lab. (done, Session 3) Shell bundling, Home, Instances, Settings.

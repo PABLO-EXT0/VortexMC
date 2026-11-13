@@ -17,7 +17,7 @@ import { toast } from '../../components/toast.js';
 import { instanceHash } from '../../pages/instances/card.js';
 import { sortInstances } from '../../pages/instances/query.js';
 import { t } from '../../i18n.js';
-import { addInstance, setStatus } from './index.js';
+import { addInstance, setInstanceMenu, setStatus } from './index.js';
 import { changeGroupDialog, groupOf, groupsOf, prismState, saveState } from './state.js';
 
 const TYPE_RESET_MS = 800;
@@ -293,7 +293,8 @@ export default async function mount(host, { query = {} } = {}) {
     store.select((s) => s.config.ui.instances_sort, draw),
     store.select((s) => Object.values(s.tasks).filter((x) => x.state === 'running').length, () => reload().catch(() => {})),
   ];
+  setInstanceMenu(() => { const i = current(); return i ? instanceItems(i).filter((it) => it.group == null) : []; });   // the menu bar's File menu
   draw();
   if (instances.length) select(byId(query.select)?.id ?? sortInstances(instances, 'recent')[0].id);   // ?select= comes from New Instance
-  return () => { stops.forEach((stop) => stop()); window.removeEventListener('keydown', onKey, true); setStatus({ left: '', right: '' }); };
+  return () => { stops.forEach((stop) => stop()); window.removeEventListener('keydown', onKey, true); setInstanceMenu(null); setStatus({ left: '', right: '' }); };
 }

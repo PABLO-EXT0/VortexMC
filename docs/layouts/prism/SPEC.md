@@ -1,6 +1,6 @@
 # Prism Layout: specification
 
-Status: **draft, waiting for approval. No code written.**
+Status: **approved (D1-D6 as recommended); built.** Where the build differs from this spec, `FIDELITY.md` says so.
 Rules: `UI_REDESIGN_RULES.md`. References and their limits: `MISSING_REFERENCES.md`, `reference/VERSION.md`.
 
 Prism Layout makes VortexMC look and behave like [Prism Launcher](https://prismlauncher.org). It is named after Prism Launcher with its developers' consent, on the condition that it carries this name. It contains no Prism code and no Prism images.
@@ -248,3 +248,8 @@ Nothing here will be built by changing Python or the bridge. Per D4 they are **o
 Module: `vortexmc/ui/js/layouts/prismlayout/` (entry, shell, windows, widgets, icons as our own SVG), `css/layouts/prismlayout.css`, `docs/layouts/prism/ASSETS.md`, i18n keys `prismlayout.*`. Order and one commit each: registry + selection + migration test (saved `prismlayout` loads; unknown ids and the old `prism` still fall back to `vortex`; switching back keeps every other setting), main window, instance window, Add Instance, Settings, Accounts, Console, the rest. After each: `tools/ui_qa.py` at 900/1100/1400, side-by-side with the reference where one exists, difference list, all themes plus Lite and reduced motion, tests, `tests/perf_budget.py`, `python tools/build_ui.py`, `PROGRESS.md` and `UI_INVENTORY.md`. The layout's code is a lazy chunk, so the VortexMC layout's start-up numbers must not change. Ends with `docs/layouts/prism/FIDELITY.md`.
 
 `graphify-out/` does not exist; I will build the graph before Step 2 (or use the Prowl index if you prefer).
+
+## 9. Additions after approval (requested 2026-11-13)
+- **Prism-native pages:** instance pages, Settings pages and Accounts rebuilt as Prism tables with the actions toolbar and Prism's group boxes instead of hosting VortexMC's cards (VortexMC's cards stay reachable on its own pages and tabs).
+- **Movable, resizable dialogs:** every dialog in the layout can be dragged by its title and resized; it reopens at its last size (browser storage, a convenience). The resource browser has Prism's splitter between list and description.
+- **Project pictures:** the resource browser shows each project's icon from Modrinth or CurseForge (allowed by the existing image policy), with VortexMC's generated mark when there is none.
