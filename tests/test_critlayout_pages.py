@@ -266,7 +266,7 @@ def test_settings_and_accounts_open_as_modals_over_the_page_behind(browser, base
     if size:
         box = page.locator("dialog.cr-modal").bounding_box()
         assert abs(box["width"] - size[0]) <= 2 and abs(box["height"] - size[1]) <= 2      # Settings.png: 880 x 640
-        assert page.locator("dialog.cr-modal .set-nav-item").count() >= 11      # every settings section stays in the nav
+        assert page.locator("dialog.cr-modal .set-nav-item").count() == 8      # Crit's pages hold every settings section
     page.keyboard.press("Escape")
     page.wait_for_timeout(500)
     assert page.locator("dialog[open]").count() == 0

@@ -194,7 +194,7 @@ def test_golden_every_route_and_every_settings_section_is_reachable(browser, bas
     page.evaluate("location.hash = '#/settings'")
     page.wait_for_selector("dialog.cr-modal .set-nav-item", timeout=8000)
     sections = page.locator("dialog.cr-modal .set-nav-item").evaluate_all("(els) => els.map((e) => e.dataset.section)")
-    assert len(sections) >= 11 and "layout" in sections
+    assert sections == ["general", "personalization", "themes", "credits", "downloads", "storage", "security", "updates"]
     for section in sections:      # each one opens its own page of controls
         page.locator(f'dialog.cr-modal .set-nav-item[data-section="{section}"]').click()
         page.wait_for_timeout(250)

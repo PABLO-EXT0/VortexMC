@@ -17,15 +17,16 @@ function marked(text, q) {
   return at < 0 ? text : [text.slice(0, at), h('mark', {}, text.slice(at, at + q.length)), text.slice(at + q.length)];
 }
 
-export default async function mount(host, { query = {} } = {}) {
-  const groups = GROUPS();
+export default async function mount(host, { query = {}, groups: makeGroups = GROUPS, alias = {} } = {}) {      // a layout may regroup the sections (Crit's pages) and say where the old ids went
+  const groups = makeGroups();
   const defs = groups.flatMap(([, items]) => items);
   const groupsLive = liveGroups();
   const built = new Map();
   const panel = h('div', { class: 'set-panel', id: 'set-panel', tabindex: '-1' });
   const results = h('div', { class: 'set-results', hidden: true, role: 'status' });
-  const wanted = FOCUS_SECTION[query.focus] ?? query.section;
-  let current = defs.some(([id]) => id === wanted) ? wanted : 'appearance';
+  const wanted0 = FOCUS_SECTION[query.focus] ?? query.section;
+  const wanted = alias[wanted0] ?? wanted0;
+  let current = defs.some(([id]) => id === wanted) ? wanted : defs[0][0];
 
   const buttons = new Map();
   let first = true;

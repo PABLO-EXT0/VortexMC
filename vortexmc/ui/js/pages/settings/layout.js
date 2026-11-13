@@ -50,7 +50,7 @@ function tabList(ui, redraw, scope) {
 
 // Shown once there is more than one layout. Picking one saves its navigation, density and look (all editable afterwards)
 // and reloads, because a layout may bring its own shell.
-function layoutPicker(ui) {
+export function layoutPicker(ui) {
   const layouts = LAYOUTS();
   if (layouts.length < 2) return null;
   const pick = async (id) => {
@@ -63,10 +63,10 @@ function layoutPicker(ui) {
     options: layouts.map((l) => [l.id, l.name, l.hint, l.icon]) }), tr('settings_layout.app_layout_hint'));
 }
 
-export function renderLayout(host, redraw) {
+export function renderLayout(host, redraw, { picker = true } = {}) {
   const ui = currentUi();
   host.replaceChildren(
-    ...[layoutPicker(ui)].filter(Boolean),
+    ...[picker ? layoutPicker(ui) : null].filter(Boolean),
     field(tr('settings_layout.navigation'), segmented({ name: 'nav', label: tr('settings_layout.navigation'), value: ui.nav, onChange: (nav) => { commit({ nav }); redraw(); },
       options: [['sidebar', tr('settings_layout.sidebar')], ['top', tr('settings_layout.top_tabs')]] })),
     field(tr('settings_layout.compact_sidebar'), toggle({ name: 'nav_compact', label: tr('settings_layout.compact_sidebar'), checked: ui.nav_compact, disabled: ui.nav !== 'sidebar',

@@ -3,6 +3,7 @@
 import { t } from '../../i18n.js';
 import { h, icon, critModal, pathNow } from './kit.js';
 import { addButton } from './accounts.js';
+import { critGroups, ALIAS } from './settings_groups.js';
 
 const MODAL = { '/settings': { size: 'settings', ic: 'settings', title: () => t('common.settings'), page: () => import('../../pages/settings.js') },
   '/accounts': { size: 'md', ic: 'user', title: () => t('routes.accounts'), page: () => import('./accounts.js'), sub: () => t('critlayout.accounts_sub'), actions: () => [addButton()] } };
@@ -24,7 +25,7 @@ export default async function mount(host, { query }) {
   const modal = critModal({ title: spec.title(), face: spec.sub ? null : icon(spec.ic, 24), sub: spec.sub?.() ?? '', actions: spec.actions?.() ?? [], size: spec.size, body, from: document.querySelector(`.cr-rail-item[data-key="${spec.ic === 'user' ? 'accounts' : 'settings'}"]`) });
   const title = document.getElementById('page-title');
   const keep = title.textContent;
-  const stop = await (await spec.page()).default(body, { query, modal });
+  const stop = await (await spec.page()).default(body, { query, modal, groups: critGroups, alias: ALIAS });
   title.textContent = keep;
   modal.el.addEventListener('close', () => { stop?.(); title.textContent = keep; if (location.hash !== back) history.replaceState(null, '', back); });
   return undefined;

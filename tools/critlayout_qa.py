@@ -42,6 +42,7 @@ SCREENS = {
     "my-skins": ("#/skin", [WAIT, "document.querySelector('.skl-view .skl-opt').click()", WAIT], "SkinImport.png", None),
     "servers": ("#/servers", [WAIT], "Servers.png", None),
     "settings": ("#/instances", ["location.hash = '#/settings'", WAIT], "Settings.png", None),
+    "themes": ("#/instances", ["location.hash = '#/settings'", WAIT, "document.querySelector('.set-nav-item[data-section=themes]').click()", WAIT], "ThemesLeather.png", WHITE),
     "accounts": ("#/instances", ["location.hash = '#/accounts'", WAIT], "AddAccout.png", WHITE),
     "add-account": ("#/instances", ["location.hash = '#/accounts'", WAIT, "document.querySelector('.cr-modal-actions .cr-btn').click()", WAIT], "AddAccount2.png", WHITE),
 }
