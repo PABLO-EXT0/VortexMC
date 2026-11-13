@@ -23,6 +23,7 @@ export function consoleCard(instance) {
   let minRank = 1;
   let needle = '';
   let follow = true;
+  let from = 0;   // a layout's Clear hides what is already there (the feed keeps it, so a later open still has the whole log)
   let detach = null;
   let stopped = false;
   let started = false;
@@ -31,7 +32,7 @@ export function consoleCard(instance) {
   const out = h('div', { class: 'console', role: 'log', 'aria-live': 'off', tabindex: 0, 'aria-label': t('instance_console.game_console') });
   const list = virtualList({ className: 'console-lines', keepRows: true, estimate: LINE_PX, scroller: out, key: (l) => l.seq,
     render: (l) => h('div', { class: `console-line lv-${String(l.level).toLowerCase()}` }, l.text) });
-  const passes = (l) => (RANK[l.level] ?? 1) >= minRank && (!needle || l.text.toLowerCase().includes(needle));
+  const passes = (l) => l.seq > from && (RANK[l.level] ?? 1) >= minRank && (!needle || l.text.toLowerCase().includes(needle));
   const empty = () => emptyState({ flat: true, iconName: lines.length ? 'search' : 'terminal', title: lines.length ? t('instance_console.no_lines_match') : t('instance_console.no_output_yet'), body: lines.length ? t('instance_console.try_another_word') : t('instance_console.console_output_appears_here_when_the') });
   const scroll = () => { if (follow) requestAnimationFrame(() => list.scrollToEnd()); };
 
@@ -65,6 +66,8 @@ export function consoleCard(instance) {
 
   return {
     el,
+    clear: () => { from = lines.at(-1)?.seq ?? from; redraw(); },
+    text: () => lines.filter(passes).map((l) => l.text).join('\n'),
     start: async () => {
       if (started) { list.draw(); scroll(); return; }   // back on the tab: rows measured while hidden need one more pass
       started = true;

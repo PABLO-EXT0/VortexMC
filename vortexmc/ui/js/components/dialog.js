@@ -50,7 +50,7 @@ export function openDialog({ title, body, actions = [], wide = false, shape = wi
   el.append(
     h('div', { class: 'dialog-head' }, h('h2', { class: 'section-title' }, title), iconButton({ icon: 'x', label: t('common.close'), size: 'sm', onclick: close })),
     h('div', { class: 'dialog-body' }, body),
-    actions.length ? h('div', { class: 'row dialog-actions' }, actions) : null);
+    ...(actions.length ? [h('div', { class: 'row dialog-actions' }, actions)] : []));
   document.body.append(el);
   el.showModal();
   if (shape === 'modal' || shape === 'wide') originFrom(el, opener);

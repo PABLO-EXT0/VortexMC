@@ -11,4 +11,6 @@ export function mount({ pages, view, router }) {
   // Crit's Home in place of VortexMC's arrangement (the pieces are VortexMC's own).
   const home = pages.findIndex((r) => r.path === '/');
   pages[home] = { ...pages[home], load: () => import('./home.js') };
+  const list = pages.findIndex((r) => r.path === '/instances');
+  pages[list] = { ...pages[list], load: () => import('./instances.js') };
 }

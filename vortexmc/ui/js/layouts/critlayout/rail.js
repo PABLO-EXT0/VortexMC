@@ -53,6 +53,7 @@ export function mountRail({ app, main, router }) {
     }
     sync();
   }
+  rail.addEventListener('cr-select', sync);   // the Instances page changed the current instance
   draw();
   on('game', draw);
   on('task', (task) => { if (task.state === 'done' || task.status === 'done') draw(); });

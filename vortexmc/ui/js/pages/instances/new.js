@@ -15,7 +15,8 @@ import { t as tr } from '../../i18n.js';
 const KINDS = [['release', tr('instances_new.releases')], ['snapshot', tr('instances_new.snapshots')], ['old', tr('instances_new.old')]];
 const inKind = (v, kind) => (kind === 'old' ? v.type.startsWith('old') : v.type === kind);
 
-export function newInstanceDialog() {
+// host: draw the same form into this element (a layout's page) instead of a dialog; onCreated(instance): where to go after it is made.
+export function newInstanceDialog({ host = null, onCreated = (made) => { location.hash = `#/instance?id=${encodeURIComponent(made.id)}`; } } = {}) {
   let versions = null;
   let kind = 'release';
   let memory = 4096;
@@ -119,17 +120,20 @@ export function newInstanceDialog() {
     else if (was === 'fast') { pickLoader(''); setLoader(''); }
     sync();
   };
-  const dlg = openDialog({
-    title: tr('common.new_instance'),
-    shape: 'wide',
-    body: [
+  const bodyParts = [
       h('div', { class: 'field' }, h('label', {}, tr('common.name')), name),
       h('div', { class: 'field' }, h('label', {}, tr('instances_new.type')), choiceCards({ name: 'type', label: tr('instances_new.instance_type'), value: type, onChange: setType,
         options: [['vanilla', tr('common.minecraft'), tr('instances_new.type_vanilla_text'), 'box'], ['fast', tr('instances_new.fast'), tr('instances_new.type_fast_text'), 'zap'], ['horizon', tr('common.horizon'), tr('instances_new.type_horizon_text'), 'sparkles']] })),
       vanillaFields, horizonFields,
-    ],
-    actions: [h('button', { class: 'btn', type: 'button', onclick: () => dlg.close() }, tr('common.cancel')), create],
-  });
+  ];
+  let dlg;
+  if (host) {
+    dlg = { close: () => {} };
+    host.append(h('div', { class: 'dialog-body' }, bodyParts), h('div', { class: 'row dialog-actions' }, create));
+  } else {
+    dlg = openDialog({ title: tr('common.new_instance'), shape: 'wide', body: bodyParts,
+      actions: [h('button', { class: 'btn', type: 'button', onclick: () => dlg.close() }, tr('common.cancel')), create] });
+  }
   const follow = async (task) => {
     bar.hidden = false;
     const off = store.select((x) => x.tasks[task.id], () => { const t = store.get().tasks[task.id]; if (t) { setProgress(bar, t.state === 'running' ? t.progress : null); progressText.textContent = t.message ?? ''; } });
@@ -154,7 +158,7 @@ export function newInstanceDialog() {
         made = await api.create_instance(spec);
       }
       dlg.close();
-      location.hash = `#/instance?id=${encodeURIComponent(made.id)}`;
+      onCreated(made);
     } catch (e) {
       toast.error(e.message);
       bar.hidden = true;

@@ -1,0 +1,1 @@
+var c="vx.hero.instance",r=()=>{try{return localStorage.getItem(c)}catch{return null}},n=t=>{try{localStorage.setItem(c,t)}catch{}},o=t=>t.find(e=>e.id===r())??t.find(e=>e.last_played)??t[0]??null;export{n as a,o as b};

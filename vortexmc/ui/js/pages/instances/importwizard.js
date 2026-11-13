@@ -87,13 +87,14 @@ function track(n) {
     h('span', { class: 'import-dot', 'aria-hidden': 'true' }, i + 1 < n ? icon('check', 16) : String(i + 1)), h('span', {}, label))));
 }
 
-export function importWizard() {
+// source: open straight on that source's review (a layout's Import page lists the sources itself).
+export function importWizard({ source = null } = {}) {
   return new Promise((resolve) => {
     const body = h('div', { class: 'import-wizard stack-lg' });
     const foot = h('div', { class: 'row import-foot' });
     let result = null;
     let reviewing = null;      // the source id whose review is still held
-    let sources = [];
+    let sources = source ? [source] : [];
     const dlg = openDialog({ title: t('import.title'), body, wide: true, actions: [foot] });
     dlg.el.addEventListener('close', () => {
       if (reviewing) api.discard_source_import(reviewing).catch(() => { /* already gone */ });
@@ -200,6 +201,6 @@ export function importWizard() {
       show(null, node, [btn(t('import.import_another'), load), h('span', { class: 'spacer' }), btn(t('import.done'), () => dlg.close(), 'primary')]);
     }
 
-    load();
+    if (source) preview(source); else load();
   });
 }

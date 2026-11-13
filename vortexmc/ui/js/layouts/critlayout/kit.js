@@ -2,6 +2,7 @@
 // VortexMC's own modules. Class names are cr-* and are styled in css/layouts/critlayout.css.
 import { h } from '../../components/dom.js';
 import { icon } from '../../components/icons.js';
+import { openDialog } from '../../components/dialog.js';
 
 export { h, icon };
 
@@ -54,3 +55,19 @@ export function segmented({ name, label, items, value, onChange }) {
 
 /** An instance's picture: its chosen glyph (the `icon` field, step 3 of the Crit plan), else the cube. */
 export const instanceFace = (inst, size = 22) => icon(inst?.icon && /^[a-z0-9-]+$/.test(inst.icon) ? inst.icon : 'box', size);
+
+/**
+ * Crit's modal: an icon tile, a title with a line under it, actions, the close button. It is VortexMC's own dialog (focus
+ * trap, Esc, the exit animation, focus back to the opener) with its head redrawn. size: 'md' (700 px), 'wide' (1240 px), 'settings' (880 x 640).
+ */
+export function critModal({ title, sub = '', face = null, size = 'md', actions = [], body, from, label }) {
+  const dlg = openDialog({ title, body, shape: 'wide', from, label });
+  dlg.el.classList.add('cr-modal', `cr-modal-${size}`);
+  const head = dlg.el.querySelector('.dialog-head');
+  const close = head.lastElementChild;
+  const subEl = h('p', { class: 'cr-modal-sub' }, sub);
+  const titleEl = head.querySelector('.section-title');
+  head.replaceChildren(...[face ? h('span', { class: 'cr-modal-tile', 'aria-hidden': 'true' }, face) : null,
+    h('div', { class: 'cr-modal-title' }, titleEl, subEl), h('div', { class: 'cr-modal-actions' }, actions), close].filter(Boolean));
+  return { ...dlg, setSub: (text) => { subEl.textContent = text; subEl.hidden = !text; }, setTitle: (text) => { titleEl.textContent = text; } };
+}
