@@ -17,7 +17,7 @@ const COUNT = { mods: (count) => t('critlayout.count_mods', { count }), resource
 const CAP = 150;   // Crit lists the newest 150 builds of a project
 
 // A row's data, whatever it came from (the mod list or the pack lists).
-const norm = (m, kind) => ({ key: m.path ?? m.id, title: m.title, version: m.version, file: m.file, source: m.source, project_id: m.project_id, tracked: Boolean(m.tracked), version_id: m.version_id, kind, raw: m, enabled: m.enabled });
+const norm = (m, kind) => ({ key: m.path ?? m.id, title: m.title, version: m.version, file: m.file, source: m.source, project_id: m.project_id, tracked: Boolean(m.tracked), version_id: m.version_id, icon: m.icon, kind, raw: m, enabled: m.enabled });
 
 async function load(i, kind) {
   if (kind === 'mods') { const d = await api.list_mods(i.id); return { rows: d.mods.map((m) => norm(m, 'mods')), mc: d.mc_version, loader: d.loader }; }
@@ -28,7 +28,7 @@ async function load(i, kind) {
 function modRow(r, { onVersions }) {
   const url = r.tracked && URLS[r.source] ? URLS[r.source](r.project_id) : '';
   return h('div', { class: 'cr-arow', dataset: { key: r.key } },
-    projectIcon({ source: r.source, id: r.project_id || r.key, title: r.title }, 'cr-aicon'),
+    projectIcon({ source: r.source, id: r.project_id || r.key, title: r.title, icon: r.icon }, 'cr-aicon'),
     h('div', { class: 'cr-amain' },
       h('div', { class: 'cr-aname' }, h('strong', {}, r.title), r.version ? h('span', { class: 'cr-chip-ver' }, r.version) : null, r.enabled === false ? h('span', { class: 'cr-chip-off' }, t('critlayout.off')) : null),
       h('div', { class: 'cr-ameta' }, r.file)),

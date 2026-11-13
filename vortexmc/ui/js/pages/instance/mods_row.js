@@ -14,7 +14,7 @@ export function modRow(m, { update, busy, onToggle, onVersions, onRemove, onUpda
   const sub = [SOURCE[m.source] ?? m.source, m.version, m.file !== `${m.path.slice(5)}` ? m.file : '', (m.size ? formatBytes(m.size) : '')].filter(Boolean).join(' · ');
   return h('div', { class: `list-row mod-row${m.enabled ? '' : ' is-off'}`, dataset: { flip: m.path } },
     toggle({ name: `mod-${m.path}`, label: `${m.title} is ${m.enabled ? 'on' : 'off'}`, checked: m.enabled, disabled: busy, onChange: (on) => onToggle(m, on) }),
-    projectIcon({ source: m.source, id: m.project_id || m.path, title: m.title }, 'plan-icon'),
+    projectIcon({ source: m.source, id: m.project_id || m.path, title: m.title, icon: m.icon }, 'plan-icon'),
     h('div', { class: 'list-main' },
       h('span', { title: m.title }, m.title),
       h('span', { class: 'dim mod-sub', title: sub }, sub)),

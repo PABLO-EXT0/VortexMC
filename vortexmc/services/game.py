@@ -69,6 +69,7 @@ from .removal import Removal
 from .provenance import Provenance
 from .repair import Repair
 from .safe_mode import SafeMode
+from .mod_icons import ModIcons
 from .screenshots import Screenshots
 from .servers import Servers
 from .storage_usage import StorageUsage
@@ -130,6 +131,7 @@ class GameServices:
         self.world_transfer = WorldTransfer(self.instances, self.worlds, self.world_trash, self.backups, self.audit,
                                             self.launcher.is_active, self.mojang.client_jar)
         self.screenshots = Screenshots(self.instances, self.trash, ctx.paths.cache_dir / "thumbs")
+        self.mod_icons = ModIcons(ctx.paths.cache_dir / "modicons", self.instances.game_dir)
         self.servers = Servers(self.instances, self.launcher.is_active)
         self.home_servers = HomeServers(ctx.paths.root / "home_servers.json")
         self.quickplay = QuickPlay(self.worlds, self.servers, self.home_servers)

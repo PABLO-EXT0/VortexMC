@@ -22,6 +22,8 @@ SHOTS_PREFIX = "/shots/"
 Shots = Callable[[str, str], "Path | None"]
 Icons = Callable[[str], "tuple[Path, str] | None"]      # picture URL -> (file, content type), or None
 ICON_PATH = "/icon"
+MODICON_PREFIX = "/modicon/"
+ModIcons = Callable[[str, str], "tuple[Path, str] | None"]      # instance id, jar file name -> (file, content type)
 
 
 class _Handler(SimpleHTTPRequestHandler):
@@ -37,9 +39,9 @@ class _Handler(SimpleHTTPRequestHandler):
         ".woff2": "font/woff2", ".woff": "font/woff", ".ico": "image/x-icon",
     }
 
-    def __init__(self, *args, media_dir: Path | None = None, shots: Shots | None = None, token: str = "", icons: Icons | None = None, **kwargs):
+    def __init__(self, *args, media_dir: Path | None = None, shots: Shots | None = None, token: str = "", icons: Icons | None = None, modicons: ModIcons | None = None, **kwargs):
         self.media_dir = media_dir  # set first: the base __init__ handles the request
-        self.shots, self.token, self.icons = shots, token, icons
+        self.shots, self.token, self.icons, self.modicons = shots, token, icons, modicons
         super().__init__(*args, **kwargs)
 
     def _host_ok(self) -> bool:
@@ -53,8 +55,12 @@ class _Handler(SimpleHTTPRequestHandler):
     def do_GET(self) -> None:
         if not self._host_ok():
             return
-        if urlsplit(self.path).path == ICON_PATH:
+        path = urlsplit(self.path).path
+        if path == ICON_PATH:
             self._icon()
+            return
+        if path.startswith(MODICON_PREFIX):
+            self._mod_icon(path[len(MODICON_PREFIX):])
             return
         super().do_GET()
 
@@ -68,7 +74,21 @@ class _Handler(SimpleHTTPRequestHandler):
         if found is None:
             self.send_error(404, "Not found")
             return
-        path, kind = found
+        self._send_picture(*found)
+
+    def _mod_icon(self, rest: str) -> None:
+        """/modicon/<token>/<instance id>/<jar file>: the picture inside a mod jar, only under this window's token."""
+        parts = unquote(rest).split("/")
+        if self.modicons is None or len(parts) != 3 or not hmac.compare_digest(parts[0].encode(), self.token.encode()):
+            self.send_error(404, "Not found")
+            return
+        found = self.modicons(parts[1], parts[2])
+        if found is None:
+            self.send_error(404, "Not found")
+            return
+        self._send_picture(*found)
+
+    def _send_picture(self, path: Path, kind: str) -> None:
         data = path.read_bytes()
         self.send_response(200)
         self.send_header("Content-Type", kind)
@@ -111,7 +131,7 @@ class _Handler(SimpleHTTPRequestHandler):
         return None
 
     def end_headers(self) -> None:
-        self.send_header("Cache-Control", "max-age=86400" if urlsplit(self.path).path == ICON_PATH else "no-cache")
+        self.send_header("Cache-Control", "max-age=86400" if urlsplit(self.path).path == ICON_PATH or urlsplit(self.path).path.startswith(MODICON_PREFIX) else "no-cache")
         self.send_header("X-Content-Type-Options", "nosniff")
         self.send_header("Content-Security-Policy", CSP)
         self.send_header("Referrer-Policy", "no-referrer")
@@ -120,16 +140,16 @@ class _Handler(SimpleHTTPRequestHandler):
 
 
 class UIServer:
-    def __init__(self, root: Path, media_dir: Path | None = None, shots: Shots | None = None, icons: Icons | None = None):
+    def __init__(self, root: Path, media_dir: Path | None = None, shots: Shots | None = None, icons: Icons | None = None, modicons: ModIcons | None = None):
         self.root = Path(root)
-        self.icons = icons
+        self.icons, self.modicons = icons, modicons
         self.media_dir = Path(media_dir) if media_dir else None
         self.shots = shots
         self.token = secrets.token_urlsafe(16)   # screenshots load only under this window's own token
         self._httpd: ThreadingHTTPServer | None = None
 
     def start(self) -> str:
-        handler = partial(_Handler, directory=str(self.root), media_dir=self.media_dir, shots=self.shots, token=self.token, icons=self.icons)
+        handler = partial(_Handler, directory=str(self.root), media_dir=self.media_dir, shots=self.shots, token=self.token, icons=self.icons, modicons=self.modicons)
         self._httpd = ThreadingHTTPServer(("127.0.0.1", 0), handler)
         self._httpd.daemon_threads = True
         threading.Thread(target=self._httpd.serve_forever, name="ui-server", daemon=True).start()

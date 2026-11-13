@@ -61,7 +61,7 @@ function dashboard(instance, data, open, packs) {
     h('p', { class: 'xm-x-text' }, text), body ?? null, install.cloneNode(true));
   const el = h('div', { class: 'xm-dash' });
   data.then(([mods, view, worlds, shots]) => {
-    const icons = h('div', { class: 'xm-x-icons' }, mods.slice(0, 24).map((m) => projectIcon({ source: m.source, id: m.project_id || m.path, title: m.title }, 'xm-x-icon')));
+    const icons = h('div', { class: 'xm-x-icons' }, mods.slice(0, 24).map((m) => projectIcon({ source: m.source, id: m.project_id || m.path, title: m.title, icon: m.icon }, 'xm-x-icon')));
     const gallery = h('section', { class: 'xm-x-card xm-x-gallery', dataset: { key: 'gallery' } },
       h('div', { class: 'xm-x-head' }, mi('photo_library'), h('span', { class: 'xm-x-title' }, t('xmcllayout.screenshot_gallery'))),   // i18n-ok: icon name
       shots.length ? h('div', { class: 'xm-x-shots' }, shots.map((s) => h('img', { src: s.url, alt: '', loading: 'lazy' }))) : h('p', { class: 'xm-x-text' }, t('xmcllayout.no_screenshots')),

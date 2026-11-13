@@ -118,7 +118,7 @@ def main(argv: list[str] | None = None) -> int:
         log.exception("Could not start the launcher services")
         print(f"{APP_NAME} could not start: {e}", file=sys.stderr)
         return 1
-    server = UIServer(ui_dir(), media_dir=ctx.paths.backgrounds_dir, shots=api._game.screenshots.served, icons=IconCache(ctx.paths.cache_dir / "icons").get)
+    server = UIServer(ui_dir(), media_dir=ctx.paths.backgrounds_dir, shots=api._game.screenshots.served, icons=IconCache(ctx.paths.cache_dir / "icons").get, modicons=api._game.mod_icons.served)
     base = server.start()
     api._shots_token = server.token
     cfg = ctx.config.get()

@@ -1,6 +1,8 @@
 """Bridge methods for the mod manager: list, turn on/off, delete, updates, version switch, undo. Mixed into Api."""
 from __future__ import annotations
 
+from urllib.parse import quote
+
 from .api_util import bridge, require_str
 from .core.errors import ValidationError
 from .services.game import GameServices
@@ -19,11 +21,16 @@ def _path(value) -> str:
 class ModsApi:
     _ctx = None
     _game: GameServices = None
+    _shots_token = ""   # the UI server's window token, set by main (api_media.py); pictures are served only under it
 
     @bridge
     def list_mods(self, instance_id):
         """Everything in the mods folder, problems found from the jars' own metadata, and undoable changes."""
-        return self._game.mods.list(_iid(instance_id))
+        iid = _iid(instance_id)
+        data = self._game.mods.list(iid)
+        for row in data["mods"]:      # each mod's own picture, read from its jar when the page asks (core/uiserver.py /modicon)
+            row["icon"] = f"/modicon/{self._shots_token}/{quote(iid, safe='')}/{quote(row['file'], safe='')}" if self._shots_token else ""
+        return data
 
     @bridge
     def set_mod_enabled(self, instance_id, path, enabled):
