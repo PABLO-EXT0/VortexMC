@@ -1,4 +1,6 @@
-# Skin override by skin-loading mods: plan (awaiting approval, no backend code changed)
+# Skin override by skin-loading mods: plan (approved; implemented)
+
+Implemented as `services/skin_override.py` (ids: customskinloader, skinport, offlineskins) plus 4 lines in `launch.py` `_start_horizon`. No bridge method added: the UI shows it as a launch-log note. Questions below were settled by the owner ("make it work").
 
 ## How a skin is applied today
 Skins belong to the **account**, not the instance. `SkinRouter` (`services/local_skins.py`) picks the store by account type:

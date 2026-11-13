@@ -5,6 +5,7 @@ All notable changes are listed here. Versions follow [Semantic Versioning](https
 ## [Unreleased]
 
 ### Fixed
+- A skin-loading mod (CustomSkinLoader, SkinPort, Offline Skins) in an instance now wins over the launcher's skin on Horizon launches; with none enabled the launcher's skin is used as before.
 - Settings > Interface: the App layout cards now take the full row with equal heights and reflow cleanly at narrow, medium and wide windows.
 - The App layout cards and the mod loader tiles in Create Game now show icons.
 

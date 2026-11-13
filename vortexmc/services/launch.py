@@ -27,6 +27,7 @@ from .loaders import Loaders
 from .mojang import Mojang
 from .mojang_rules import OsInfo, expand_args
 from .quickplay import supported as quick_play_supported
+from .skin_override import skin_mod_in
 
 
 class SessionsLike(Protocol):
@@ -282,6 +283,9 @@ class Launcher:
         if secret:
             session.secrets.append(secret["access_token"])
         look = self.look(account, refresh=True) if self.look else {}   # only offline and Ely.by names have one; a session brings its own
+        if look and (skin_mod := skin_mod_in(game_dir)):
+            look = {}   # the mod's skin wins over the launcher's
+            session.note(f"{skin_mod} is installed: its skin is used instead of the launcher's")
         plan = self.horizon.plan(instance, account, game_dir, secret, look)
         if look:
             session.note("Offline skin handed to Horizon (builds that predate offline skins ignore it)")
