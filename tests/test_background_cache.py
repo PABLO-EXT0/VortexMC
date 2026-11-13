@@ -45,7 +45,7 @@ def test_a_picture_seen_before_swaps_in_one_step(page):
 
 def test_the_blur_is_baked_into_a_small_picture_that_looks_like_the_css_blur(page):
     page.evaluate("(n) => window.__vxTheme.apply({ theme: 'dark', bg_blur: 12, bg_image: n })", PNG2)
-    page.wait_for_function("document.documentElement.dataset.bgBaked === 'on'", timeout=5000)
+    page.wait_for_function("document.documentElement.dataset.bgBaked === 'on' && document.documentElement.style.getPropertyValue('--bg-image').startsWith('url(\"blob:')", timeout=5000)
     assert shown(page).startswith('url("blob:')
     assert page.evaluate("getComputedStyle(document.body, '::before').filter") == "none"      # no blur left for the compositor to redo
     page.evaluate("(n) => window.__vxTheme.apply({ theme: 'dark', bg_blur: 0, bg_image: n })", PNG2)

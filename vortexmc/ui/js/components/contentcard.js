@@ -10,12 +10,21 @@ export const SOURCE_LABEL = { modrinth: t('common.modrinth'), curseforge: t('com
 
 export const compactNumber = formatCompact;
 
+// A project's picture comes through the launcher's own server (services/icon_cache.py: kept on disk, one fetch per picture), not straight from
+// the content CDN; if that fails the CDN address is tried once, then the placeholder.
+export const iconSrc = (url) => (/^https:\/\//.test(url) ? `/icon?u=${encodeURIComponent(url)}` : url);
+
+/** An <img> for a remote picture with that fallback; `fail` draws the placeholder. */
+export function remoteImage(url, className, fail) {
+  const img = h('img', { class: className, src: iconSrc(url), alt: '', loading: 'lazy', decoding: 'async', referrerpolicy: 'no-referrer' });
+  let direct = img.getAttribute('src') === url;
+  img.addEventListener('error', () => { if (direct) { img.replaceWith(fail()); return; } direct = true; img.src = url; });
+  return img;
+}
+
 export function projectIcon(hit, className = 'content-icon') {
   const fallback = () => h('div', { class: className, 'aria-hidden': 'true' }, glyph(`${hit.source ?? ''}:${hit.id ?? hit.title}`));
-  if (!hit.icon) return fallback();
-  const img = h('img', { class: className, src: hit.icon, alt: '', loading: 'lazy', decoding: 'async', referrerpolicy: 'no-referrer' });
-  img.addEventListener('error', () => img.replaceWith(fallback()));
-  return img;
+  return hit.icon ? remoteImage(hit.icon, className, fallback) : fallback();
 }
 
 const age = (when) => { const s = Date.parse(when ?? '') / 1000; return Number.isFinite(s) ? t('contentcard.updated', { when: timeAgo(s) }) : ''; };

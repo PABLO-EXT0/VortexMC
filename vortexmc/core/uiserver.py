@@ -12,7 +12,7 @@ from functools import partial
 from http.server import SimpleHTTPRequestHandler, ThreadingHTTPServer
 from pathlib import Path
 from typing import Callable
-from urllib.parse import unquote, urlsplit
+from urllib.parse import parse_qs, unquote, urlsplit
 
 from .config import BACKGROUND_NAME
 from .security import CSP
@@ -20,6 +20,8 @@ from .security import CSP
 MEDIA_PREFIX = "/media/"
 SHOTS_PREFIX = "/shots/"
 Shots = Callable[[str, str], "Path | None"]
+Icons = Callable[[str], "tuple[Path, str] | None"]      # picture URL -> (file, content type), or None
+ICON_PATH = "/icon"
 
 
 class _Handler(SimpleHTTPRequestHandler):
@@ -35,9 +37,9 @@ class _Handler(SimpleHTTPRequestHandler):
         ".woff2": "font/woff2", ".woff": "font/woff", ".ico": "image/x-icon",
     }
 
-    def __init__(self, *args, media_dir: Path | None = None, shots: Shots | None = None, token: str = "", **kwargs):
+    def __init__(self, *args, media_dir: Path | None = None, shots: Shots | None = None, token: str = "", icons: Icons | None = None, **kwargs):
         self.media_dir = media_dir  # set first: the base __init__ handles the request
-        self.shots, self.token = shots, token
+        self.shots, self.token, self.icons = shots, token, icons
         super().__init__(*args, **kwargs)
 
     def _host_ok(self) -> bool:
@@ -49,8 +51,30 @@ class _Handler(SimpleHTTPRequestHandler):
         return False
 
     def do_GET(self) -> None:
-        if self._host_ok():
-            super().do_GET()
+        if not self._host_ok():
+            return
+        if urlsplit(self.path).path == ICON_PATH:
+            self._icon()
+            return
+        super().do_GET()
+
+    def _icon(self) -> None:
+        """/icon?u=<https picture url>: a project picture from the launcher's own disk cache (services/icon_cache.py)."""
+        if self.headers.get("Sec-Fetch-Site") == "cross-site":      # a page on another site may not make the launcher fetch for it
+            self.send_error(403, "Forbidden")
+            return
+        url = (parse_qs(urlsplit(self.path).query).get("u") or [""])[0]
+        found = self.icons(url) if self.icons else None
+        if found is None:
+            self.send_error(404, "Not found")
+            return
+        path, kind = found
+        data = path.read_bytes()
+        self.send_response(200)
+        self.send_header("Content-Type", kind)
+        self.send_header("Content-Length", str(len(data)))
+        self.end_headers()
+        self.wfile.write(data)
 
     def do_HEAD(self) -> None:
         if self._host_ok():
@@ -87,7 +111,7 @@ class _Handler(SimpleHTTPRequestHandler):
         return None
 
     def end_headers(self) -> None:
-        self.send_header("Cache-Control", "no-cache")
+        self.send_header("Cache-Control", "max-age=86400" if urlsplit(self.path).path == ICON_PATH else "no-cache")
         self.send_header("X-Content-Type-Options", "nosniff")
         self.send_header("Content-Security-Policy", CSP)
         self.send_header("Referrer-Policy", "no-referrer")
@@ -96,15 +120,16 @@ class _Handler(SimpleHTTPRequestHandler):
 
 
 class UIServer:
-    def __init__(self, root: Path, media_dir: Path | None = None, shots: Shots | None = None):
+    def __init__(self, root: Path, media_dir: Path | None = None, shots: Shots | None = None, icons: Icons | None = None):
         self.root = Path(root)
+        self.icons = icons
         self.media_dir = Path(media_dir) if media_dir else None
         self.shots = shots
         self.token = secrets.token_urlsafe(16)   # screenshots load only under this window's own token
         self._httpd: ThreadingHTTPServer | None = None
 
     def start(self) -> str:
-        handler = partial(_Handler, directory=str(self.root), media_dir=self.media_dir, shots=self.shots, token=self.token)
+        handler = partial(_Handler, directory=str(self.root), media_dir=self.media_dir, shots=self.shots, token=self.token, icons=self.icons)
         self._httpd = ThreadingHTTPServer(("127.0.0.1", 0), handler)
         self._httpd.daemon_threads = True
         threading.Thread(target=self._httpd.serve_forever, name="ui-server", daemon=True).start()
