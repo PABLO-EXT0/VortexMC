@@ -13,7 +13,7 @@ import { t } from '../../i18n.js';
 const QUICK_MAX = 6;
 const horizonBadge = () => h('span', { class: 'badge badge-accent' }, t('common.horizon'));
 
-export function launchSplit({ instances, current, onPick, onSound }) {
+export function launchSplit({ instances, current, onPick, onSound, menuSide = 'bottom' }) {
   const play = playButton(current, { idleLabel: t('home_launch.launch') });
   play.classList.add('launch-main');
   const nameRow = h('span', { class: 'launch-pick-name' }, h('span', { class: 'launch-pick-title' }, current.name), current.type === 'horizon' ? horizonBadge() : null);
@@ -54,10 +54,11 @@ export function launchSplit({ instances, current, onPick, onSound }) {
     return rows;
   }
 
-  const show = (keyboard) => {
+  const show = async (keyboard) => {
     if (menu?.isOpen()) { menu.close('toggle'); return; }
+    if (menuSide === 'top') await loadQuick();      // an upward menu is placed once: its rows must all be there, or it would grow over the button
     pick.setAttribute('aria-expanded', 'true');
-    menu = openMenu({ anchor: pick, align: 'end', items: items(), search: false, keyboard, label: t('home_launch.instance'), className: 'launch-menu', minWidth: el.getBoundingClientRect().width,
+    menu = openMenu({ anchor: pick, side: menuSide, align: 'end', items: items(), search: false, keyboard, label: t('home_launch.instance'), className: 'launch-menu', minWidth: el.getBoundingClientRect().width,
       onClose: () => pick.setAttribute('aria-expanded', 'false') });
     loadQuick();
   };

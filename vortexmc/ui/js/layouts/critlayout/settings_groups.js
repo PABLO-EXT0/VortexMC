@@ -22,7 +22,7 @@ export function critGroups() {
     return [...cards, accent, ...def.appearance[4](g)];
   };
   const personal = (g) => [g.live(t('settings.interface'), (host, redraw) => renderLayout(host, redraw, { picker: false })), ...def.home[4](g), ...def.motion[4](g)];
-  const credit = h('section', { class: 'card stack' }, h('h2', { class: 'section-title' }, t('critlayout.credit_title')), h('p', { class: 'dim' }, t('critlayout.credit_body')));
+  const credit = h('section', { class: 'card stack' }, h('h2', { class: 'section-title' }, t('critlayout.credit_title')), h('p', { class: 'dim' }, t('critlayout.credit_body')), document.documentElement.dataset.layout === 'leatherlayout' ? h('p', { class: 'dim' }, t('leatherlayout.credit_body')) : null);
   const page = (id, label, ic, hint, make) => [id, label, ic, hint, make];
   return [[t('critlayout.settings'), [
     page('general', t('critlayout.general'), 'wrench', t('critlayout.general_hint'), join('launcher', 'java')),

@@ -20,26 +20,28 @@ export function mountLayer(el, anchor = null) {
   }
 }
 
-// place(el, {anchor | at, side: 'bottom'|'right', align: 'start'|'end'|'center'}): fixed coordinates that stay on screen.
+// place(el, {anchor | at, side: 'bottom'|'top'|'right', align: 'start'|'end'|'center'}): fixed coordinates that stay on screen.
 // Sets --menu-ox/--menu-oy so the layer grows out of the trigger. Returns the side it ended on.
 export function place(el, { anchor = null, at = null, side = 'bottom', align = 'start' } = {}) {
   const vw = document.documentElement.clientWidth, vh = document.documentElement.clientHeight;
-  el.style.left = '0px'; el.style.top = '0px';
+  el.style.left = '0px'; el.style.top = '0px'; el.style.bottom = '';
   const box = el.getBoundingClientRect();
   const r = at ? { left: at.x, right: at.x, top: at.y, bottom: at.y, width: 0, height: 0 } : anchor.getBoundingClientRect();
-  let x, y, flipped = false;
+  let x, y, flipped = false, above = null;
   if (side === 'right') {
     x = r.right + 2; y = r.top - 4;
     if (x + box.width > vw - EDGE) { x = r.left - box.width - 2; flipped = true; }
   } else {
     x = align === 'end' ? r.right - box.width : align === 'center' ? r.left + (r.width - box.width) / 2 : r.left;
     y = r.bottom + (at ? 0 : GAP);
-    if (y + box.height > vh - EDGE && r.top - box.height - GAP > EDGE) { y = r.top - box.height - (at ? 0 : GAP); flipped = true; }
+    if (side === 'top' && r.top - box.height - GAP > EDGE) { y = r.top - box.height - GAP; flipped = true; above = r.top - GAP; }      // above the trigger when it fits, pinned by its bottom edge so it can still grow upward
+    else if (y + box.height > vh - EDGE && r.top - box.height - GAP > EDGE) { y = r.top - box.height - (at ? 0 : GAP); flipped = true; }
   }
   x = Math.max(EDGE, Math.min(x, vw - box.width - EDGE));
   y = Math.max(EDGE, Math.min(y, vh - box.height - EDGE));
   el.style.left = `${Math.round(x)}px`;
   el.style.top = `${Math.round(y)}px`;
+  if (above !== null) { el.style.top = 'auto'; el.style.bottom = `${Math.round(vh - above)}px`; }
   // Origin: the point of the trigger nearest to the layer, in the layer's own box.
   const ox = Math.max(0, Math.min(box.width, (at ? at.x : r.left + r.width / 2) - x));
   const oy = side === 'right' ? Math.max(0, Math.min(box.height, r.top + r.height / 2 - y)) : flipped ? box.height : 0;

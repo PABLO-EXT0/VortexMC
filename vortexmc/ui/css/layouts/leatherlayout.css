@@ -1,0 +1,93 @@
+/* Leather layout (js/layouts/leatherlayout/, docs/layouts/Leather/PLAN.md): Crit's Leather theme. It shares every page rule with
+   critlayout (those selectors name both ids); only what differs is here: the 48 px bar, the 208 px labelled rail, Home's dock,
+   8 px buttons and the flat page. Tokens only; Leather's own measures are --lc-*. */
+html[data-layout="leatherlayout"] {
+  --lc-bar: 48px; --lc-rail-w: 208px; --lc-item-h: 46px; --lc-gap: 8px;
+  --lc-chrome: color-mix(in srgb, var(--bg) 85%, black);
+  --cr-header-h: 0px; --cr-btn-r: 8px; --cr-pad: 28px; --topbar-h: 0px;
+}
+html[data-layout="leatherlayout"] .app { padding-top: var(--lc-bar); box-sizing: border-box; }
+html[data-layout="leatherlayout"] .main::before { display: none; }      /* no glyph pattern: the page is flat */
+html[data-layout="leatherlayout"] .view { padding: var(--cr-px24) var(--cr-pad); }
+html[data-layout="leatherlayout"] .page { margin-inline: auto; }
+html[data-layout="leatherlayout"] .main[data-cr-home] .view { padding: 0; }
+html[data-layout="leatherlayout"] .main[data-cr-home] .page { margin: 0; }
+html[data-layout="leatherlayout"] #page-title { display: none; }
+
+/* The bar */
+html[data-layout="leatherlayout"] .lr-bar {
+  position: absolute; inset: 0 0 auto 0; z-index: var(--z-topbar); display: flex; align-items: center; gap: var(--space-3); height: var(--lc-bar);
+  padding: 0 var(--cr-px12) 0 var(--cr-px18); background: var(--lc-chrome); border-bottom: 1px solid var(--border-soft, var(--border));
+}
+html[data-layout="leatherlayout"] .lr-brand { display: flex; align-items: center; gap: var(--cr-px10); margin-right: auto; color: var(--text-1); text-decoration: none; }
+html[data-layout="leatherlayout"] .lr-brand:focus-visible { outline: var(--focus-width) solid var(--focus); outline-offset: 2px; border-radius: var(--radius-sm); }
+html[data-layout="leatherlayout"] .lr-brand .brand-mark { width: 28px; height: 28px; background: var(--text-1); }
+html[data-layout="leatherlayout"] .lr-wordmark { font-size: 15px; font-weight: 800; letter-spacing: 0.09em; text-transform: uppercase; }
+html[data-layout="leatherlayout"] .lr-tag { padding: 2px var(--cr-px8); border: 1px solid var(--border); border-radius: var(--radius-pill); background: var(--surface-1); color: var(--text-2); font-size: 11px; font-weight: 700; }
+html[data-layout="leatherlayout"] .lr-tools { display: flex; align-items: center; gap: var(--space-1); }
+html[data-layout="leatherlayout"] .lr-tools .search-pill { width: var(--control-h); justify-content: center; padding: 0; background: none; border-color: transparent; }
+html[data-layout="leatherlayout"] .lr-tools .search-pill :is(.search-pill-text, .kbd) { display: none; }
+html[data-layout="leatherlayout"] .lr-tools .task-pill { width: var(--control-h); height: var(--control-h); padding: 0; display: inline-grid; place-items: center; }
+/* The account chip: face, bold name, chevron, in a boxed 36 px button. */
+html[data-layout="leatherlayout"] .lr-bar .cr-chip { height: 36px; gap: var(--cr-px10); padding: 0 var(--cr-px12) 0 var(--cr-px6); background: var(--surface-1); border: 1px solid var(--border); border-radius: var(--cr-px8); font-weight: 700; font-size: 14px; }
+html[data-layout="leatherlayout"] .lr-bar .cr-chip:hover { opacity: 1; background: var(--surface-2); }
+html[data-layout="leatherlayout"] .lr-bar .cr-chip-type { display: none; }
+html[data-layout="leatherlayout"] .lr-bar .cr-chip-text { min-width: 0; }
+html[data-layout="leatherlayout"] .lr-bar .cr-face { width: 26px; height: 26px; border-radius: var(--cr-px6); }
+html[data-layout="leatherlayout"] .lr-bar .cr-chip::after {
+  content: ""; width: 16px; height: 16px; margin-left: var(--cr-px6); background: var(--text-2);
+  -webkit-mask: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='black' stroke-width='1.8' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='m6 9 6 6 6-6'/%3E%3C/svg%3E") center / contain no-repeat;
+  mask: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='black' stroke-width='1.8' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='m6 9 6 6 6-6'/%3E%3C/svg%3E") center / contain no-repeat;
+}
+
+/* The rail: 208 px, icon and label; the active page is a filled pill, no accent bar. */
+html[data-layout="leatherlayout"] .lr-rail {
+  flex: none; display: flex; flex-direction: column; width: var(--lc-rail-w); padding: var(--cr-px24) var(--cr-px12) var(--cr-px24); background: var(--lc-chrome); border-right: 1px solid var(--border-soft, var(--border));
+  box-sizing: border-box; overflow: hidden auto; scrollbar-width: none; position: relative; z-index: 5;
+}
+html[data-layout="leatherlayout"] .lr-group { display: flex; flex-direction: column; gap: var(--lc-gap); }
+html[data-layout="leatherlayout"] .lr-item {
+  display: flex; align-items: center; gap: var(--cr-px14); height: var(--lc-item-h); padding: 0 var(--cr-px14); border-radius: var(--cr-px10); color: var(--text-2); text-decoration: none; cursor: pointer;
+}
+html[data-layout="leatherlayout"] .lr-item .icon { width: 24px; height: 24px; stroke-width: 1.75; flex: none; }
+html[data-layout="leatherlayout"] .lr-label { font-size: 15px; font-weight: 600; }
+html[data-layout="leatherlayout"] .lr-item:hover { background: var(--surface-2); color: var(--text-1); }
+html[data-layout="leatherlayout"] .lr-item[aria-current="page"] { background: var(--surface-3); color: var(--text-1); }
+html[data-layout="leatherlayout"] .lr-item:focus-visible { outline: var(--focus-width) solid var(--focus); outline-offset: 2px; }
+
+/* Home: only the artwork, and the instance with the Launch split at the bottom right. */
+html[data-layout="leatherlayout"] .lr-dock { position: absolute; right: 40px; bottom: 40px; z-index: 2; display: flex; flex-direction: column; align-items: flex-end; max-width: calc(100% - 80px); }
+html[data-layout="leatherlayout"] .lr-dock .scene-status { margin-bottom: var(--cr-px14); text-align: right; }
+html[data-layout="leatherlayout"] .lr-meta { margin-bottom: var(--cr-px14); text-align: right; text-shadow: 0 1px var(--cr-px10) color-mix(in srgb, var(--bg) 50%, transparent); }
+html[data-layout="leatherlayout"] .lr-name { font-size: 17px; font-weight: 800; line-height: 1.3; color: var(--text-1); }
+html[data-layout="leatherlayout"] .lr-sub { margin-top: 3px; font-size: 13px; font-weight: 500; color: color-mix(in srgb, var(--text-1) 62%, transparent); }
+html[data-layout="leatherlayout"] .lr-launch { width: 242px; }
+html[data-layout="leatherlayout"] .lr-launch .launch {
+  display: flex; align-items: stretch; width: 100%; height: 57px; border-radius: var(--cr-px8); overflow: hidden; box-shadow: none; background: var(--accent);
+}
+html[data-layout="leatherlayout"] .lr-launch .launch .btn-play {
+  flex: 1 1 0; min-width: 0; height: 100%; padding: 0; border: 0; border-radius: 0; box-shadow: none; justify-content: center; background: var(--accent); color: var(--on-accent);
+  font-size: 20px; font-weight: 800; letter-spacing: 0.08em; text-transform: uppercase;
+}
+html[data-layout="leatherlayout"] .lr-launch .launch .btn-play:hover:not([disabled]) { background: var(--accent-400); }
+html[data-layout="leatherlayout"] .lr-launch .launch .btn-play > .icon { display: none; }
+html[data-layout="leatherlayout"] .lr-launch .launch-pick {
+  flex: 0 0 57px; justify-content: center; padding: 0; border: 0; border-left: 1px solid color-mix(in srgb, var(--on-accent) 22%, transparent); border-radius: 0; background: var(--accent); color: var(--on-accent);
+}
+html[data-layout="leatherlayout"] .lr-launch .launch-pick:hover { background: var(--accent-400); }
+html[data-layout="leatherlayout"] .lr-launch .launch-pick-text { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap; }
+html[data-layout="leatherlayout"] .lr-launch .launch-pick > .icon { width: 20px; height: 20px; opacity: 0.9; }
+html[data-layout="leatherlayout"] .lr-launch .launch-pick[aria-expanded="true"] > .icon { transform: rotate(180deg); }
+html[data-layout="leatherlayout"] .lr-launch .launch-morph { background: var(--accent); color: var(--on-accent); border: 0; border-radius: 0; left: 0; }
+html[data-layout="leatherlayout"] .lr-launch .launch-meter { background: color-mix(in srgb, var(--on-accent) 25%, transparent); }
+html[data-layout="leatherlayout"] .lr-launch .launch-fill { background: var(--on-accent); }
+html[data-layout="leatherlayout"] .lr-first { display: flex; gap: var(--space-2); }
+
+/* Horizon: the mods list under the runtime. */
+html[data-layout="leatherlayout"] .lr-hz { display: flex; flex-direction: column; gap: var(--space-4); }
+html[data-layout="leatherlayout"] .lr-hz-mods { margin-top: var(--space-4); }
+html[data-layout="leatherlayout"] .lr-hz-list { display: flex; flex-direction: column; gap: var(--space-2); }
+
+/* Home's notices (update, broken instances) float over the picture instead of pushing it down. */
+html[data-layout="leatherlayout"] .main[data-cr-home] .page > :not(.lr-dock) { position: absolute; inset: 16px 16px auto 16px; z-index: 3; }
+html[data-layout="leatherlayout"] .launch-menu { margin-bottom: var(--cr-px8); }

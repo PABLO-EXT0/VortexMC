@@ -2,6 +2,9 @@
    docs/layouts/Crit/). The urls are written here, one level above css/layouts/, because a url resolves against the sheet it is
    used in: ../assets/ is then right both for the unbundled sheets and for dist/app.css (tools/build_ui.py leaves it as written).
    Everything else about the page background is in css/layouts/critlayout.css. Linked after the layout sheets. */
-html[data-layout="critlayout"] .main::before { -webkit-mask: url("../assets/critlayout/pattern.svg") 0 0 / 260px 260px repeat; mask: url("../assets/critlayout/pattern.svg") 0 0 / 260px 260px repeat; }
-html[data-layout="critlayout"] .main::after { background-image: linear-gradient(180deg, var(--bg) 0%, color-mix(in srgb, var(--bg) 55%, transparent) 18%, color-mix(in srgb, var(--bg) 25%, transparent) 38%, color-mix(in srgb, var(--bg) 55%, transparent) 72%, var(--bg) 100%), url("../assets/critlayout/home-bg.webp"); background-position: 0 0, center 30%; background-size: 100% 100%, cover; background-repeat: no-repeat; }
-html[data-layout="critlayout"][data-lite="on"] .main::after { background-image: none; }
+html:is([data-layout="critlayout"], [data-layout="leatherlayout"]) .main::before { -webkit-mask: url("../assets/critlayout/pattern.svg") 0 0 / 260px 260px repeat; mask: url("../assets/critlayout/pattern.svg") 0 0 / 260px 260px repeat; }
+html:is([data-layout="critlayout"], [data-layout="leatherlayout"]) .main::after { background-image: linear-gradient(180deg, var(--bg) 0%, color-mix(in srgb, var(--bg) 55%, transparent) 18%, color-mix(in srgb, var(--bg) 25%, transparent) 38%, color-mix(in srgb, var(--bg) 55%, transparent) 72%, var(--bg) 100%), url("../assets/critlayout/home-bg.webp"); background-position: 0 0, center 30%; background-size: 100% 100%, cover; background-repeat: no-repeat; }
+html:is([data-layout="critlayout"], [data-layout="leatherlayout"])[data-lite="on"] .main::after { background-image: none; }
+/* The Leather layout's Home picture (assets/leatherlayout/, docs/layouts/Leather/credits.md): flat, no fade. */
+html[data-layout="leatherlayout"] .main::after { background-image: url("../assets/leatherlayout/home-bg.webp"); background-position: center; background-size: cover; background-repeat: no-repeat; }
+html[data-layout="leatherlayout"][data-lite="on"] .main::after { background-image: none; }

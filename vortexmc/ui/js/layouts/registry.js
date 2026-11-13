@@ -10,6 +10,7 @@
 //   home      what Home contains, in order. A string is a piece (PIECES below); an object is a named region:
 //               { region, tag?, class?, label?, heading?: { tag?, class?, text }, skipEmpty?, kids: [...] }
 //
+//   ownLaunch optional: true when the layout's own Home module draws the Launch control (Leather), so the pieces need not list one
 //   shell     optional: () => import(...) of a module with mount({ pages, view }). The layout draws its own windows instead of the
 //             sidebar and top bar and may swap page modules in `pages` (app.js). Home stays reachable at #/.
 //
@@ -17,6 +18,7 @@
 import { prismlayout } from './prismlayout/entry.js';
 import { xmcllayout } from './xmcllayout/entry.js';
 import { critlayout } from './critlayout/entry.js';
+import { leatherlayout } from './leatherlayout/entry.js';
 
 export const PIECES = ['banner', 'hero', 'launch', 'changelog', 'stats', 'servers', 'account', 'status', 'instances', 'horizon', 'community', 'broken'];
 
@@ -37,6 +39,7 @@ export const REGISTRY = [
   { ...prismlayout, home: VORTEX_HOME },   // its windows are its shell; Home is VortexMC's, opened from its VortexMC menu
   xmcllayout,
   critlayout,
+  leatherlayout,
 ];
 
 // A mistake in an entry fails here (and in tests/test_layouts.py) instead of drawing a broken Home.
@@ -65,7 +68,7 @@ export function validate(entries = REGISTRY) {
       n.kids.forEach(walk);
     };
     e.home.forEach(walk);
-    if (!used.has('hero') && !used.has('launch')) at('Home has no way to launch');   // i18n-ok: developer message, never shown
+    if (!e.ownLaunch && !used.has('hero') && !used.has('launch')) at('Home has no way to launch');   // i18n-ok: developer message, never shown
   }
   return problems;
 }
