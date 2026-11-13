@@ -41,4 +41,4 @@ console.log(JSON.stringify(['1.0.7', '1.0.1', '1.0.10', '1.0.99', '0.1.0-mock', 
     res = subprocess.run(["node", "--input-type=module", "-e", code], capture_output=True, text=True, timeout=30)
     assert res.returncode == 0, res.stderr
     # 1.0.10 and 1.0.99 have no entry: they get the newest one that is not newer, never the 1.0.1 prefix match
-    assert json.loads(res.stdout.strip().splitlines()[-1]) == ["1.0.7", "1.0.1", "1.0.9", "1.0.9", "0.1.0", "1.0.7"]
+    assert json.loads(res.stdout.strip().splitlines()[-1]) == ["1.0.7", "1.0.1", "1.0.7", "1.0.7", "0.1.0", "1.0.7"]

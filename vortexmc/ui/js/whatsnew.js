@@ -1,11 +1,9 @@
 // What the Home page shows about the launcher itself. This is the bundled copy: the card shows it at once and offline, and replaces it with the
 // notes GitHub holds for the running release when "check for updates" is on (services/release_notes.py). TIPS are always local text.
 // Keep CHANGELOG short (newest first) and write TIPS only about things that exist.
-// Entries after 1.0.7 come from CHANGELOG.md (packaging/sync_whatsnew.py, run by CI): write release notes there only.
+// Entries after 1.0.7 are not here: ui/changelog.json is generated from CHANGELOG.md (packaging/sync_whatsnew.py, run by CI).
 import { t } from './i18n.js';
-import { GENERATED } from './changelog_data.js';
 export const CHANGELOG = [
-  ...GENERATED,
   { version: '1.0.7', date: '2026-11-08', items: [
     t('whatsnew.v107_disk_usage'),
     t('whatsnew.v107_home_fixes'),
@@ -56,8 +54,8 @@ export const TIPS = [
 // version) gets the newest entry that is not newer than it, never an arbitrary one.
 const parts = (v) => String(v).split(/[-+]/)[0].split('.').map((n) => parseInt(n, 10) || 0);
 const cmp = (a, b) => { const x = parts(a), y = parts(b); for (let i = 0; i < 3; i++) { if ((x[i] || 0) !== (y[i] || 0)) return (x[i] || 0) - (y[i] || 0); } return 0; };
-export const changelogFor = (version) =>
-  CHANGELOG.find((c) => cmp(c.version, version) === 0) ?? CHANGELOG.find((c) => cmp(c.version, version) < 0) ?? CHANGELOG[0];
+export const changelogFor = (version, list = CHANGELOG) =>
+  list.find((c) => cmp(c.version, version) === 0) ?? list.find((c) => cmp(c.version, version) < 0) ?? list[0];
 
 // The same tip all day, a new one tomorrow.
 export const tipOfTheDay = (date = new Date()) => TIPS[Math.floor(date.getTime() / 86400000) % TIPS.length];

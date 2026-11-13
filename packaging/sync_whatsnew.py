@@ -1,4 +1,4 @@
-"""Write vortexmc/ui/js/changelog_data.js (the Home card's bundled notes) from CHANGELOG.md, so a release is written once.
+"""Write vortexmc/ui/changelog.json (the Home card's bundled notes, read at runtime so the UI bundle needs no rebuild) from CHANGELOG.md, so a release is written once.
 
     python packaging/sync_whatsnew.py
 
@@ -16,7 +16,7 @@ ROOT = Path(__file__).resolve().parent.parent
 sys.path.insert(0, str(ROOT))
 from vortexmc.services.update_manifest import parse_version  # noqa: E402
 
-OUT = ROOT / "vortexmc" / "ui" / "js" / "changelog_data.js"
+OUT = ROOT / "vortexmc" / "ui" / "changelog.json"
 LEGACY_LAST = "1.0.7"
 MAX_ITEMS, MAX_CHARS = 4, 220
 
@@ -38,8 +38,7 @@ def entries(text: str) -> list[dict]:
 
 
 def render(text: str) -> str:
-    return ("// Generated from CHANGELOG.md by packaging/sync_whatsnew.py. Do not edit.\n"
-            f"export const GENERATED = {json.dumps(entries(text), indent=2, ensure_ascii=False)};\n")
+    return json.dumps(entries(text), indent=1, ensure_ascii=False) + "\n"
 
 
 def main_write() -> None:

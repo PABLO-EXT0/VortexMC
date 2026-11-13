@@ -4,7 +4,7 @@ import { store } from '../../store.js';
 import { h } from '../../components/dom.js';
 import { icon } from '../../components/icons.js';
 import { statTile } from '../../components/stat.js';
-import { changelogFor, tipOfTheDay } from '../../whatsnew.js';
+import { CHANGELOG, changelogFor, tipOfTheDay } from '../../whatsnew.js';
 import { t as tr } from '../../i18n.js';
 
 const HOUR = 3600;
@@ -51,6 +51,8 @@ export function changelogCard() {
       h('p', { class: 'home-tip dim' }, icon('lightbulb', 16), h('span', {}, tipOfTheDay())));
   };
   fill({ version: bundled.version, date: bundled.date, sections: [{ title: '', items: bundled.items }] });
+  fetch(new URL('changelog.json', document.baseURI)).then((r) => r.json())   // generated from CHANGELOG.md
+    .then((list) => { const e = changelogFor(version, [...list, ...CHANGELOG]); if (e !== bundled) fill({ version: e.version, date: e.date, sections: [{ title: '', items: e.items }] }); }, () => {});
   api.get_release_notes(version).then((notes) => { if (notes?.sections?.length) fill(notes); }, () => {});   // offline or off: the bundled text stays
   return card;
 }
