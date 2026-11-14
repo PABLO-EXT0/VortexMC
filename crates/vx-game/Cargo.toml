@@ -31,6 +31,7 @@ keyring = { version = "3", features = ["sync-secret-service", "crypto-rust", "wi
 roxmltree = "0.20"
 
 [dev-dependencies]
+tar = "0.4"
 base64 = "0.22"
 tempfile = "3"
 flate2 = "1"
