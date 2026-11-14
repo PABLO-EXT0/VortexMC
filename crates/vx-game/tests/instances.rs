@@ -283,3 +283,45 @@ fn risky_settings_need_a_yes_and_clearing_never_asks() {
         "amber"
     );
 }
+
+// --- test_hardening.py: instance files ----------------------------------------------------------------------------
+#[test]
+fn id_checks_do_not_accept_a_trailing_newline() {
+    let d = tempfile::tempdir().unwrap();
+    let s = Instances::new(d.path());
+    assert!(s.dir("abc").is_ok());
+    assert!(s.dir("abc\n").is_err());
+}
+
+#[test]
+fn a_damaged_instance_comes_back() {
+    let d = tempfile::tempdir().unwrap();
+    let s = Instances::new(d.path());
+    let data = make(&s, "World");
+    let id = data["id"].as_str().unwrap();
+    s.update(id, &patch("memory_mb", json!(2048))).unwrap();
+    let file = d.path().join(id).join("instance.json");
+    std::fs::write(&file, "{").unwrap();
+    assert_eq!(s.get(id).unwrap()["id"], id);
+    let again: Value = serde_json::from_str(&std::fs::read_to_string(&file).unwrap()).unwrap();
+    assert_eq!(again["id"], id, "the good copy was written back");
+}
+
+#[test]
+fn odd_values_in_instance_files_do_not_break_the_list() {
+    let d = tempfile::tempdir().unwrap();
+    let s = Instances::new(d.path());
+    let a = make(&s, "A");
+    let mut odd = a.clone();
+    odd["last_played"] = json!("soon");
+    odd["name"] = json!(5);
+    std::fs::write(
+        d.path()
+            .join(a["id"].as_str().unwrap())
+            .join("instance.json"),
+        odd.to_string(),
+    )
+    .unwrap();
+    make(&s, "B");
+    assert_eq!(s.list().0.len(), 2);
+}

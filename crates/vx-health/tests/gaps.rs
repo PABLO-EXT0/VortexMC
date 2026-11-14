@@ -108,6 +108,15 @@ fn health_cache_opens_python_written_files_and_the_reverse() {
     let again = HealthCache::new(&db);
     again.put_many("remote", &[("a".into(), json!(1))]);
     assert_eq!(again.get_many("remote", &["a".into()])["a"], json!(1));
+    let set_aside = std::fs::read_dir(db.parent().unwrap())
+        .unwrap()
+        .flatten()
+        .any(|e| {
+            e.file_name()
+                .to_string_lossy()
+                .starts_with("health.db.bad-")
+        });
+    assert!(set_aside, "the damaged file is kept as health.db.bad-*");
 }
 
 struct Rig {

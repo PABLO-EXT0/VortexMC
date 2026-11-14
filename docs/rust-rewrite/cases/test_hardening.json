@@ -1,0 +1,92 @@
+{
+ "test_trusted_sites_pass": {
+  "rust": "crates/vx-net/tests/hardening_hosts.rs::trusted_sites_pass"
+ },
+ "test_everything_else_is_refused": {
+  "rust": "crates/vx-net/tests/hardening_hosts.rs::everything_else_is_refused"
+ },
+ "test_plain_http_to_a_trusted_site_moves_to_https": {
+  "rust": "crates/vx-net/tests/hardening_hosts.rs::plain_http_to_a_trusted_site_moves_to_https"
+ },
+ "test_loopback_exception_cannot_be_turned_on_from_outside": {
+  "rust": "crates/vx-net/tests/hardening_hosts.rs::loopback_exception_cannot_be_turned_on_from_outside"
+ },
+ "test_a_download_redirected_off_the_list_stops_and_leaves_nothing": {
+  "rust": "crates/vx-net/tests/downloader.rs::a_download_redirected_off_the_list_stops_and_leaves_nothing"
+ },
+ "test_a_redirect_inside_the_list_is_followed_and_hash_checked": {
+  "rust": "crates/vx-net/tests/downloader.rs::a_redirect_inside_the_list_is_followed_and_hash_checked"
+ },
+ "test_small_fetches_check_redirects_too": {
+  "rust": "crates/vx-net/tests/downloader.rs::small_fetches_check_redirects_and_are_size_capped"
+ },
+ "test_small_fetches_are_size_capped": {
+  "rust": "crates/vx-net/tests/downloader.rs::small_fetches_check_redirects_and_are_size_capped"
+ },
+ "test_a_wrong_hash_never_reaches_the_destination_or_stays_in_staging": {
+  "rust": "crates/vx-net/tests/downloader.rs::a_wrong_hash_never_reaches_the_destination_or_stays_in_staging"
+ },
+ "test_an_uppercase_published_hash_is_accepted": {
+  "rust": "crates/vx-net/tests/downloader.rs::an_uppercase_published_hash_is_accepted"
+ },
+ "test_tar_with_normal_files_and_inner_links_unpacks": {
+  "rust": "crates/vx-core/tests/ported_core.rs::tar_with_normal_files_and_inner_links_unpacks"
+ },
+ "test_tar_tricks_are_refused_before_anything_is_written": {
+  "rust": "crates/vx-core/tests/ported_core.rs::tar_tricks_are_refused_before_anything_is_written"
+ },
+ "test_a_tar_that_is_too_big_is_refused": {
+  "rust": "crates/vx-core/tests/ported_core.rs::a_tar_that_is_too_big_is_refused"
+ },
+ "test_zip_slip_is_refused": {
+  "rust": "crates/vx-core/tests/ported_core.rs::zip_slip_is_refused"
+ },
+ "test_zip_bomb_is_refused": {
+  "rust": "crates/vx-core/tests/ported_core.rs::zip_bomb_is_refused"
+ },
+ "test_zip_with_a_link_is_refused": {
+  "rust": "crates/vx-core/tests/ported_core.rs::zip_with_a_link_is_refused"
+ },
+ "test_inside_refuses_traversal": {
+  "rust": "crates/vx-core/tests/ported_core.rs::inside_refuses_traversal"
+ },
+ "test_inside_and_safe_join_refuse_a_link_out_of_the_folder": {
+  "rust": "crates/vx-core/tests/ported_core.rs::inside_and_safe_join_refuse_a_link_out_of_the_folder"
+ },
+ "test_id_checks_do_not_accept_a_trailing_newline": {
+  "rust": "crates/vx-game/tests/instances.rs::id_checks_do_not_accept_a_trailing_newline"
+ },
+ "test_a_failed_write_keeps_the_old_file_and_leaves_no_temp": {
+  "rust": "crates/vx-core/tests/ported_core.rs::a_failed_write_keeps_the_old_file_and_leaves_no_temp"
+ },
+ "test_concurrent_writers_never_leave_a_mixed_file": {
+  "rust": "crates/vx-core/tests/ported_core.rs::concurrent_writers_never_leave_a_mixed_file"
+ },
+ "test_private_files_are_private_from_the_first_byte": {
+  "rust": "crates/vx-core/tests/ported_core.rs::private_files_are_private_from_the_first_byte"
+ },
+ "test_config_comes_back_from_its_last_good_copy": {
+  "rust": "crates/vx-core/tests/ported_core.rs::config_comes_back_from_its_last_good_copy"
+ },
+ "test_config_without_a_copy_falls_back_to_defaults": {
+  "rust": "crates/vx-core/tests/ported_core.rs::config_without_a_copy_falls_back_to_defaults"
+ },
+ "test_a_damaged_save_does_not_replace_the_good_backup": {
+  "rust": "crates/vx-core/tests/ported_core.rs::a_damaged_save_does_not_replace_the_good_backup"
+ },
+ "test_a_damaged_instance_comes_back": {
+  "rust": "crates/vx-game/tests/instances.rs::a_damaged_instance_comes_back"
+ },
+ "test_odd_values_in_instance_files_do_not_break_the_list": {
+  "rust": "crates/vx-game/tests/instances.rs::odd_values_in_instance_files_do_not_break_the_list"
+ },
+ "test_a_damaged_health_cache_never_stops_the_launcher": {
+  "rust": "crates/vx-health/tests/gaps.rs::health_cache_opens_python_written_files_and_the_reverse"
+ },
+ "test_a_damaged_api_cache_is_rebuilt": {
+  "rust": "crates/vx-net/tests/caches.rs::a_damaged_api_cache_is_rebuilt"
+ },
+ "test_a_damaged_download_queue_is_rebuilt": {
+  "rust": "crates/vx-net/tests/caches.rs::a_damaged_download_queue_is_rebuilt"
+ }
+}
