@@ -1,0 +1,14 @@
+{
+ "test_integrations_view_has_no_secrets_and_the_expected_shape": {
+  "rust": "crates/vx-shell/tests/app_api.rs::integrations_view_has_no_secrets_and_the_expected_shape"
+ },
+ "test_launcher_settings_are_validated": {
+  "rust": "crates/vx-shell/tests/app_api.rs::launcher_settings_are_validated"
+ },
+ "test_discord_defaults_are_private": {
+  "rust": "crates/vx-shell/tests/app_api.rs::discord_defaults_are_private"
+ },
+ "test_update_check_without_a_release_is_a_state_not_an_error": {
+  "rust": "crates/vx-shell/tests/app_api.rs::update_check_without_a_release_is_a_state_not_an_error"
+ }
+}

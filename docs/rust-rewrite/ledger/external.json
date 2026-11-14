@@ -645,9 +645,9 @@
   "kind": "external",
   "source": "vortexmc/services/release_notes.py:7",
   "phase": "10",
-  "status": "todo",
-  "rust_path": null,
-  "test": null,
+  "status": "done",
+  "rust_path": "crates/vx-home/src/fetch.rs",
+  "test": "crates/vx-home/tests/updater.rs",
   "notes": ""
  },
  {
@@ -655,9 +655,9 @@
   "kind": "external",
   "source": "vortexmc/services/release_notes.py:33",
   "phase": "10",
-  "status": "todo",
-  "rust_path": null,
-  "test": null,
+  "status": "done",
+  "rust_path": "crates/vx-home/src/release_notes.rs",
+  "test": "crates/vx-home/tests/release_notes.rs",
   "notes": ""
  },
  {
@@ -725,9 +725,9 @@
   "kind": "external",
   "source": "vortexmc/services/updater.py:95",
   "phase": "10",
-  "status": "todo",
-  "rust_path": null,
-  "test": null,
+  "status": "done",
+  "rust_path": "crates/vx-home/src/updater.rs",
+  "test": "crates/vx-home/tests/updater.rs",
   "notes": ""
  },
  {
@@ -735,9 +735,9 @@
   "kind": "external",
   "source": "vortexmc/services/updater.py:146",
   "phase": "10",
-  "status": "todo",
-  "rust_path": null,
-  "test": null,
+  "status": "done",
+  "rust_path": "crates/vx-home/src/updater.rs",
+  "test": "crates/vx-home/tests/updater.rs",
   "notes": ""
  },
  {

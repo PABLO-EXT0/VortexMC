@@ -123,10 +123,10 @@
   "kind": "test",
   "source": "tests/test_app_api.py",
   "phase": "10",
-  "status": "todo",
-  "rust_path": null,
-  "test": null,
-  "notes": "",
+  "status": "done",
+  "rust_path": "crates/vx-shell/src/home.rs",
+  "test": "crates/vx-shell/tests/app_api.rs",
+  "notes": "every case mapped in docs/rust-rewrite/cases/test_app_api.json",
   "shape": {
    "functions": [
     "test_integrations_view_has_no_secrets_and_the_expected_shape",
@@ -2567,10 +2567,10 @@
   "kind": "test",
   "source": "tests/test_release_notes.py",
   "phase": "10",
-  "status": "todo",
-  "rust_path": null,
-  "test": null,
-  "notes": "",
+  "status": "done",
+  "rust_path": "crates/vx-home/",
+  "test": "crates/vx-home/tests/release_notes.rs",
+  "notes": "every case mapped in docs/rust-rewrite/cases/test_release_notes.json",
   "shape": {
    "functions": [
     "test_the_exact_version_section_only",
@@ -2584,10 +2584,10 @@
   "kind": "test",
   "source": "tests/test_release_notes_feed.py",
   "phase": "10",
-  "status": "todo",
-  "rust_path": null,
-  "test": null,
-  "notes": "",
+  "status": "done",
+  "rust_path": "crates/vx-home/",
+  "test": "crates/vx-home/tests/release_notes.rs",
+  "notes": "every case mapped in docs/rust-rewrite/cases/test_release_notes_feed.json",
   "shape": {
    "functions": [
     "test_parse_reads_sections_dates_and_plain_text",
@@ -3260,10 +3260,10 @@
   "kind": "test",
   "source": "tests/test_updater.py",
   "phase": "10",
-  "status": "todo",
-  "rust_path": null,
-  "test": null,
-  "notes": "",
+  "status": "done",
+  "rust_path": "crates/vx-home/",
+  "test": "crates/vx-home/tests/updater.rs",
+  "notes": "every case mapped in docs/rust-rewrite/cases/test_updater.json",
   "shape": {
    "functions": [
     "test_versions",

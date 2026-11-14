@@ -4098,6 +4098,27 @@ dependencies = [
 ]
 
 [[package]]
+name = "vx-home"
+version = "1.1.0"
+dependencies = [
+ "base64 0.22.1",
+ "ed25519-dalek",
+ "hex",
+ "rand 0.8.8",
+ "regex",
+ "reqwest",
+ "roxmltree",
+ "serde",
+ "serde_json",
+ "sha2",
+ "tempfile",
+ "tracing",
+ "url",
+ "vx-core",
+ "vx-net",
+]
+
+[[package]]
 name = "vx-horizon"
 version = "1.1.0"
 dependencies = [
@@ -4207,6 +4228,7 @@ dependencies = [
  "vx-core",
  "vx-game",
  "vx-health",
+ "vx-home",
  "vx-horizon",
  "vx-import",
  "vx-net",

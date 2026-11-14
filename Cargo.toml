@@ -22,6 +22,7 @@ vx-content = { path = "crates/vx-content" }
 vx-health = { path = "crates/vx-health" }
 vx-import = { path = "crates/vx-import" }
 vx-horizon = { path = "crates/vx-horizon" }
+vx-home = { path = "crates/vx-home" }
 vx-ledger = { path = "crates/vx-ledger" }
 vx-shell = { path = "crates/vx-shell", default-features = false }
 

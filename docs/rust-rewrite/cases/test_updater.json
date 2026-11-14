@@ -1,0 +1,71 @@
+{
+ "test_versions": {
+  "rust": "crates/vx-home/tests/updater.rs::versions"
+ },
+ "test_signature_must_match_and_cover_every_byte": {
+  "rust": "crates/vx-home/tests/updater.rs::signature_must_match_and_cover_every_byte"
+ },
+ "test_bad_asset_fields_are_refused_even_when_signed": {
+  "rust": "crates/vx-home/tests/updater.rs::bad_asset_fields_are_refused_even_when_signed"
+ },
+ "test_unknown_platforms_are_ignored_and_notes_are_cleaned": {
+  "rust": "crates/vx-home/tests/updater.rs::unknown_platforms_are_ignored_and_notes_are_cleaned"
+ },
+ "test_check_reports_available_and_emits_event": {
+  "rust": "crates/vx-home/tests/updater.rs::check_reports_available_and_emits_event"
+ },
+ "test_current_and_older_versions_are_not_offered": {
+  "rust": "crates/vx-home/tests/updater.rs::current_and_older_versions_are_not_offered"
+ },
+ "test_forged_or_broken_manifest_is_an_error_state_not_an_update": {
+  "rust": "crates/vx-home/tests/updater.rs::forged_or_broken_manifest_is_an_error_state_not_an_update"
+ },
+ "test_unconfigured_never_touches_the_network": {
+  "rust": "crates/vx-home/tests/updater.rs::unconfigured_never_touches_the_network"
+ },
+ "test_automatic_checks_are_throttled_and_survive_restarts": {
+  "rust": "crates/vx-home/tests/updater.rs::automatic_checks_are_throttled_and_survive_restarts"
+ },
+ "test_available_state_is_judged_against_the_running_version": {
+  "rust": "crates/vx-home/tests/updater.rs::available_state_is_judged_against_the_running_version"
+ },
+ "test_no_download_for_this_platform": {
+  "rust": "crates/vx-home/tests/updater.rs::no_download_for_this_platform"
+ },
+ "test_redirects_must_stay_on_the_allowlist": {
+  "rust": "crates/vx-home/tests/updater.rs::redirects_must_stay_on_the_allowlist"
+ },
+ "test_oversize_and_missing_downloads_are_refused": {
+  "rust": "crates/vx-home/tests/updater.rs::oversize_and_missing_downloads_are_refused"
+ },
+ "test_no_credentials_or_cookies_are_sent": {
+  "rust": "crates/vx-home/tests/updater.rs::the_real_transport_sends_only_a_user_agent"
+ },
+ "test_install_verifies_then_replaces_the_appimage_atomically": {
+  "rust": "crates/vx-home/tests/updater.rs::install_verifies_then_replaces_the_appimage_atomically"
+ },
+ "test_tampered_download_is_deleted_and_nothing_is_replaced": {
+  "rust": "crates/vx-home/tests/updater.rs::tampered_download_is_deleted_and_nothing_is_replaced"
+ },
+ "test_downgrade_and_same_version_are_refused_even_with_a_valid_signature": {
+  "rust": "crates/vx-home/tests/updater.rs::downgrade_and_same_version_are_refused_even_with_a_valid_signature"
+ },
+ "test_install_waits_while_a_game_runs_and_without_a_matching_asset": {
+  "rust": "crates/vx-home/tests/updater.rs::install_waits_while_a_game_runs_and_without_a_matching_asset"
+ },
+ "test_without_an_appimage_the_file_is_kept_and_reported": {
+  "rust": "crates/vx-home/tests/updater.rs::without_an_appimage_the_file_is_kept_and_reported"
+ },
+ "test_cancel_cleans_up": {
+  "rust": "crates/vx-home/tests/updater.rs::cancel_cleans_up"
+ },
+ "test_windows_installer_runs_with_an_argument_list": {
+  "rust": "crates/vx-home/tests/updater.rs::windows_installer_runs_with_an_argument_list"
+ },
+ "test_stale_staging_folders_are_cleaned": {
+  "rust": "crates/vx-home/tests/updater.rs::stale_staging_folders_are_cleaned"
+ },
+ "test_a_shipped_build_ignores_environment_overrides": {
+  "rust": "crates/vx-home/tests/updater.rs::a_shipped_build_ignores_environment_overrides"
+ }
+}

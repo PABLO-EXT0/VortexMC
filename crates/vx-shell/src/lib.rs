@@ -6,6 +6,7 @@ pub mod boot;
 pub mod discord_ipc;
 pub mod dispatch;
 pub mod handlers;
+pub mod home;
 pub mod presence;
 pub mod shim;
 pub mod taskbar;
@@ -19,6 +20,7 @@ pub fn registered_methods() -> &'static [&'static str] {
     static ALL: std::sync::OnceLock<Vec<&'static str>> = std::sync::OnceLock::new();
     ALL.get_or_init(|| {
         let mut v: Vec<&'static str> = handlers::METHODS.to_vec();
+        v.extend(home::METHODS);
         v.extend(vx_net::bridge::METHODS);
         v.extend(vx_game::accounts::bridge::METHODS);
         v.extend(vx_game::launch::bridge::METHODS);

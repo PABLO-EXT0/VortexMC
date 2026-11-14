@@ -1,0 +1,29 @@
+[package]
+name = "vx-home"
+description = "VortexMC launcher-level services: self-update (Ed25519), release notes, appearance and presets, onboarding, data folder"
+version.workspace = true
+edition.workspace = true
+license.workspace = true
+
+[[bin]]
+name = "vx-make-update"
+path = "src/bin/make_update.rs"
+
+[dependencies]
+vx-core.workspace = true
+vx-net.workspace = true
+serde.workspace = true
+serde_json.workspace = true
+tracing.workspace = true
+regex = "1"
+sha2 = "0.10"
+hex = "0.4"
+base64 = "0.22"
+rand = "0.8"
+url = "2"
+ed25519-dalek = "2"
+roxmltree = "0.20"
+reqwest = { version = "0.12", default-features = false, features = ["rustls-tls", "stream"] }
+
+[dev-dependencies]
+tempfile = "3"

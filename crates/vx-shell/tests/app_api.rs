@@ -1,0 +1,132 @@
+//! Port of test_app_api.py: the launcher-level bridge (integrations view, settings validation, updater wiring) and the
+//! window-side methods that need no window. No network: the update source is switched off before the app is built.
+
+use serde_json::{json, Value};
+
+fn app() -> (tempfile::TempDir, vx_shell::app::App) {
+    std::env::set_var("VORTEX_MS_LOGIN", "0");
+    std::env::set_var("VORTEXMC_TOKEN_STORE", "memory");
+    // a development build honors these; "unconfigured" means the updater never touches the network
+    std::env::set_var("VORTEX_UPDATE_REPO", "");
+    std::env::set_var("VORTEX_UPDATE_KEY", "");
+    std::env::set_var("VORTEX_DISCORD_CLIENT_ID", "123456789012345678");
+    let d = tempfile::tempdir().unwrap();
+    let ctx = vx_core::context::AppContext::create(Some(d.path().join("home"))).unwrap();
+    (d, vx_shell::app::App::build(ctx))
+}
+
+fn call(app: &vx_shell::app::App, m: &str, a: Vec<Value>) -> Value {
+    vx_shell::dispatch::dispatch(&app.registry, m, a)
+}
+
+#[test]
+fn integrations_view_has_no_secrets_and_the_expected_shape() {
+    let (_d, app) = app();
+    let r = call(&app, "get_integrations", vec![]);
+    let d = &r["data"];
+    assert_eq!(
+        d["discord"],
+        json!({"configured": true, "enabled": false, "state": "off", "message": ""})
+    );
+    assert!(d["tray"]["active"] == false && d["tray"]["supported"].is_boolean());
+    assert!(d["update"]["state"] == "unconfigured" && d["update"]["current"].is_string());
+    assert!(!d.to_string().contains("123456789012345678"));
+}
+
+#[test]
+fn launcher_settings_are_validated() {
+    let (_d, app) = app();
+    let ok = call(
+        &app,
+        "set_config",
+        vec![
+            json!({"launcher": {"discord_rpc": true, "discord_detail": "full", "tray": true, "close_to_tray": true}}),
+        ],
+    );
+    assert!(ok["ok"] == true && ok["data"]["launcher"]["discord_detail"] == "full");
+    for bad in [
+        json!({"discord_detail": "everything"}),
+        json!({"discord_rpc": "yes"}),
+        json!({"tray": 1}),
+        json!({"sneaky": true}),
+    ] {
+        assert_eq!(
+            call(&app, "set_config", vec![json!({"launcher": bad})])["ok"],
+            false
+        );
+    }
+    assert_eq!(
+        call(&app, "get_config", vec![])["data"]["launcher"]["discord_rpc"],
+        true
+    );
+}
+
+#[test]
+fn discord_defaults_are_private() {
+    let (_d, app) = app();
+    let l = &call(&app, "get_config", vec![])["data"]["launcher"];
+    assert!(l["discord_rpc"] == false && l["discord_detail"] == "minimal");
+    assert!(l["tray"] == false && l["close_to_tray"] == false);
+}
+
+#[test]
+fn update_check_without_a_release_is_a_state_not_an_error() {
+    let (_d, app) = app();
+    let r = call(&app, "check_for_updates", vec![]);
+    assert!(r["ok"] == true && r["data"]["state"] == "unconfigured");
+    assert_eq!(call(&app, "install_update", vec![])["ok"], true); // starts a task that fails with a readable message
+    let mut last = Value::Null;
+    for _ in 0..200 {
+        let tasks = call(&app, "list_tasks", vec![])["data"].clone();
+        last = tasks
+            .as_array()
+            .and_then(|t| t.last().cloned())
+            .unwrap_or(Value::Null);
+        if last["state"].is_string() && last["state"] != "running" {
+            break;
+        }
+        std::thread::sleep(std::time::Duration::from_millis(20));
+    }
+    assert!(last["state"] == "error" && last["error"].as_str().is_some_and(|e| !e.is_empty()));
+}
+
+#[test]
+fn release_notes_for_a_switched_off_or_unconfigured_copy_are_null() {
+    let (_d, app) = app();
+    assert_eq!(
+        call(&app, "get_release_notes", vec![json!("1.0.8")]),
+        json!({"ok": true, "data": null})
+    );
+    assert_eq!(
+        call(&app, "get_release_notes", vec![json!("")])["ok"],
+        false
+    );
+}
+
+#[test]
+fn startup_marks_are_kept_as_named_numbers_only_and_the_last_twenty() {
+    let (d, app) = app();
+    let r = call(
+        &app,
+        "report_startup",
+        vec![
+            json!({"first_paint": 123.456, "interactive": -1, "kind": "cold", "splash": true, "evil": "x", "boot_ms": true}),
+        ],
+    );
+    assert_eq!(
+        r["data"],
+        json!({"first_paint": 123.5, "kind": "cold", "splash": true})
+    );
+    assert_eq!(
+        call(&app, "report_startup", vec![json!({"nothing": 1})])["data"],
+        json!({})
+    );
+    assert_eq!(call(&app, "report_startup", vec![json!("x")])["ok"], false);
+    for i in 0..25 {
+        call(&app, "report_startup", vec![json!({"first_paint": i})]);
+    }
+    let rows: Vec<Value> =
+        serde_json::from_str(&std::fs::read_to_string(d.path().join("home/startup.json")).unwrap())
+            .unwrap();
+    assert!(rows.len() == 20 && rows[19]["first_paint"] == 24.0);
+}

@@ -22,6 +22,7 @@ pub struct App {
     pub horizon: Arc<vx_horizon::bridge::HorizonServices>,
     pub safe_mode: Arc<vx_health::safe_mode::SafeMode>,
     pub presence: Arc<crate::presence::Presence>,
+    pub home: Arc<crate::home::Home>,
     pub registry: Registry,
     pub window: Arc<WindowController>,
     pub tray: Arc<dyn Tray>,
@@ -227,6 +228,10 @@ impl App {
                 None,
             ))
         };
+        let home = {
+            let l = launch.launcher.clone();
+            Arc::new(crate::home::Home::new(&ctx, move || l.any_active()))
+        };
         let icons = net.icons.clone();
         let shots_content = content.clone();
         let icons_content = content.clone();
@@ -253,6 +258,7 @@ impl App {
             horizon,
             safe_mode: safe_mode.expect("built with health"),
             presence,
+            home,
             registry: Registry::new(),
             window,
             tray,
@@ -263,6 +269,7 @@ impl App {
         };
         let mut reg = Registry::new();
         crate::handlers::register(&mut reg, &app);
+        crate::home::register(&mut reg, &app);
         vx_net::bridge::register(&mut reg, &app.net, &app.ctx);
         vx_game::accounts::bridge::register(&mut reg, &app.accounts);
         vx_game::accounts::bridge::register_catalog(
@@ -387,6 +394,7 @@ impl App {
         let downloads = self.net.downloads.clone();
         let sessions = self.accounts.sessions.clone();
         let content = self.content.clone();
+        let (home, ctx) = (self.home.clone(), self.ctx.clone());
         std::thread::Builder::new()
             .name("housekeeping".into())
             .spawn(move || {
@@ -394,6 +402,7 @@ impl App {
                 sessions.renew_due(); // tokens that are due; an outage changes nothing
                 content.maintain();
                 content.world_clock.start();
+                home.auto_check(&ctx); // at most every 6 hours, and only with "check for updates" on
             })
             .ok();
     }
