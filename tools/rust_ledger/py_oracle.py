@@ -290,6 +290,32 @@ def op_major_of(versions):
     return [major_of(v) for v in versions]
 
 
+def op_health(ctx):
+    """Run every health rule on a fixture context (the engine's per-jar step included) and return the findings."""
+    from vortexmc.services.health_rules import Ctx, Mod, per_mod_check, run_all
+    mods = [Mod(path=m["path"], file=m["file"], enabled=m["enabled"], size=m.get("size", 0), mtime=m.get("mtime", 0.0), sha1=m.get("sha1", ""),
+                variants=m.get("variants", {}), error=m.get("error"), entry=m.get("entry", {})) for m in ctx["mods"]]
+    c = Ctx(instance=ctx["instance"], game_dir=Path("/nowhere"), mc=ctx["mc"], loader=ctx["loader"], loader_version=ctx.get("loader_version", ""), mods=mods,
+            version_meta=ctx.get("version_meta"), java_required=ctx.get("java_required"), java_info=ctx.get("java_info"), java_failed=ctx.get("java_failed", False),
+            system_mb=ctx.get("system_mb"), crashes=ctx.get("crashes", []), remote=ctx.get("remote", {}), files=ctx.get("files"))
+    for m in c.enabled:
+        c.per_mod[m.path] = per_mod_check(m, c.mc, c.loader, c.loader_version, c.accepted)
+    return run_all(c)
+
+
+def op_ranges(cases):
+    """[kind, spec, version, loader] -> match answer (kind: match | parse)."""
+    from vortexmc.services import health_ranges as hr
+    out = []
+    for kind, spec, version, loader in cases:
+        if kind == "parse":
+            v = hr.parse(version, maven=loader == "maven")
+            out.append(None if v is None else [list(v[0]), list(v[1])])
+        else:
+            out.append(hr.matches(loader, spec, version))
+    return out
+
+
 def op_defaults():
     return cfg.DEFAULTS
 

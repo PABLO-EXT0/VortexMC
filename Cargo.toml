@@ -19,6 +19,7 @@ vx-core = { path = "crates/vx-core" }
 vx-net = { path = "crates/vx-net" }
 vx-game = { path = "crates/vx-game" }
 vx-content = { path = "crates/vx-content" }
+vx-health = { path = "crates/vx-health" }
 vx-ledger = { path = "crates/vx-ledger" }
 vx-shell = { path = "crates/vx-shell", default-features = false }
 

@@ -1,0 +1,13 @@
+//! VortexMC health (phase 7): the compatibility rules. See CONTRACT.md.
+
+pub mod base;
+pub mod ranges;
+pub mod rules;
+
+pub use base::{finding, Ctx, Mod, Rule};
+pub use rules::{run_all, HORIZON_RULES_VERSION, RULES_VERSION};
+
+/// Python's `str(value)`.
+pub fn pys(v: &serde_json::Value) -> String {
+    vx_content::pystr(v)
+}
