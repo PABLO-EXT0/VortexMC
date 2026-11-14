@@ -657,3 +657,83 @@ pub fn register(reg: &mut Registry, s: &Arc<HorizonServices>) {
             .to_value())
     });
 }
+
+/// The launcher's view of Horizon (vx-game's `HorizonLaunch`).
+pub struct LaunchHook(pub Arc<HorizonServices>);
+
+impl vx_game::launch::launcher::HorizonLaunch for LaunchHook {
+    fn require_prepared(&self, instance: &Value, plain: bool) -> VxResult<()> {
+        self.0.horizon.require_prepared(instance, plain)
+    }
+    fn before_launch(&self, instance: &Value, task: &Task, note: &dyn Fn(&str)) {
+        self.0
+            .channels
+            .before_launch(instance, &Span::whole(task), note)
+    }
+    fn plan(
+        &self,
+        instance: &Value,
+        account: &Value,
+        game_dir: &Path,
+        session: Option<&Value>,
+        look: &Value,
+    ) -> VxResult<vx_game::launch::launcher::HorizonLaunchPlan> {
+        let p = self
+            .0
+            .horizon
+            .plan(instance, account, game_dir, session, look)?;
+        let mut env: Vec<(String, String)> = p.env.unwrap_or_default().into_iter().collect();
+        env.sort();
+        Ok(vx_game::launch::launcher::HorizonLaunchPlan {
+            command: p.command,
+            cwd: p.cwd,
+            stdin: p.stdin,
+            env,
+            title: crate::pystr(&p.build["title"]),
+        })
+    }
+    fn exit_hint(&self, code: i32) -> Option<String> {
+        crate::runtime::exit_hint(code)
+    }
+}
+
+/// The health fixes' view of Horizon (vx-health's `HorizonFixes`).
+pub struct FixHook(pub Arc<HorizonServices>);
+
+impl FixHook {
+    pub fn off(&self, id: &str, files: &[String]) -> VxResult<()> {
+        let store = self.0.native.store(id)?;
+        for f in files {
+            store.toggle(f, false)?;
+        }
+        self.0.native.adopt_build(id).map(|_| ())
+    }
+    pub fn remove(&self, id: &str, files: &[String]) -> VxResult<Vec<Value>> {
+        let mut items = vec![];
+        for f in files {
+            items.push(self.0.mods.remove(id, f, &self.0.trash, "mod", None)?["id"].clone());
+        }
+        self.0.native.adopt_build(id)?;
+        Ok(items)
+    }
+    pub fn update(&self, id: &str, files: &[String], task: &Task) -> VxResult<Value> {
+        self.0.mods.update(id, Some(files), &Span::whole(task))
+    }
+    pub fn install(&self, id: &str, projects: &[String], task: &Task) -> VxResult<Value> {
+        self.0.mods.install(id, projects, &Span::whole(task))
+    }
+}
+
+/// The Packs page's view of Horizon's registry resource packs (vx-content's `HorizonPackUpdates`).
+pub struct PackHook(pub Arc<HorizonServices>);
+
+impl vx_content::packs::updates::HorizonPackUpdates for PackHook {
+    fn check(&self, instance_id: &str) -> VxResult<Value> {
+        self.0.resource_packs.check(instance_id)
+    }
+    fn update(&self, instance_id: &str, pack_ids: &[String], task: &Task) -> VxResult<Value> {
+        self.0
+            .resource_packs
+            .update(instance_id, pack_ids, &Span::whole(task))
+    }
+}

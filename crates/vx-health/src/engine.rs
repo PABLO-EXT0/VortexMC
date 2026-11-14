@@ -64,7 +64,14 @@ pub struct Health {
     attached: std::sync::OnceLock<Attached>,
     pub on_repair: Mutex<Option<OnRepair>>,
     running: Mutex<std::collections::HashSet<String>>,
+    /// Horizon's native mods of a game folder: [{id, horizon, hooks}] (set by the shell from vx-horizon)
+    pub native_mods: std::sync::OnceLock<NativeMods>,
+    /// Horizon's installed mods with what is known about them: {rows, status, requires}
+    pub horizon_facts: std::sync::OnceLock<HorizonFacts>,
 }
+
+pub type NativeMods = Box<dyn Fn(&std::path::Path) -> VxResult<Vec<Value>> + Send + Sync>;
+pub type HorizonFacts = Box<dyn Fn(&str) -> VxResult<Value> + Send + Sync>;
 
 const BACKGROUND: usize = 3;
 
@@ -91,6 +98,8 @@ impl Health {
             attached: Default::default(),
             on_repair: Mutex::new(None),
             running: Mutex::default(),
+            native_mods: Default::default(),
+            horizon_facts: Default::default(),
         })
     }
 
@@ -240,8 +249,20 @@ impl Health {
             ctx.remote = a.remote.cached(&tracked);
         }
         if horizon {
+            if let Some(f) = self.native_mods.get() {
+                match f(&self.instances.game_dir(id)?) {
+                    Ok(n) => ctx.native_mods = n,
+                    Err(e) => ctx.native_error = e.message,
+                }
+            }
+            if let Some(f) = self.horizon_facts.get() {
+                match f(id) {
+                    Ok(v) => ctx.horizon_facts = v,
+                    Err(e) => tracing::info!("No Horizon mod facts for {id}: {}", e.message),
+                }
+            }
             return Ok(ctx);
-        } // Horizon's rules arrive with phase 9
+        }
         ctx.version_meta = match self.attached.get() {
             Some(a) => a.repair.local_meta(&instance).0,
             None => (self.version_meta)(&instance),

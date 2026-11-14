@@ -114,6 +114,12 @@ pub struct Ctx {
     /// path -> cached per-jar findings (mcloader, sides)
     pub per_mod: HashMap<String, Vec<Value>>,
     pub horizon: bool,
+    /// Horizon: {id, horizon, hooks} of each native mod turned on
+    pub native_mods: Vec<Value>,
+    /// Horizon: a turned-on native mod that cannot be read
+    pub native_error: String,
+    /// Horizon: {rows, status, requires}
+    pub horizon_facts: Value,
 }
 
 impl Ctx {
@@ -173,6 +179,9 @@ impl Ctx {
             files: v.get("files").filter(|x| !x.is_null()).cloned(),
             per_mod: HashMap::new(),
             horizon: v["horizon"] == true,
+            native_mods: v["native_mods"].as_array().cloned().unwrap_or_default(),
+            native_error: v["native_error"].as_str().unwrap_or("").into(),
+            horizon_facts: v.get("horizon_facts").cloned().unwrap_or(Value::Null),
         }
     }
 }

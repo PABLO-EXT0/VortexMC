@@ -1,6 +1,6 @@
 //! services/health_fixes.py: one-click fixes for findings. The UI names (instance, finding, fix number); everything
 //! else comes from the checker, so a forged request cannot reach outside the checker's own findings. Each fix answers
-//! `{message, undo, task, recheck}`. Not ported yet: `repair` and `reinstall_loader` (repair.py) and the Horizon fixes.
+//! `{message, undo, task, recheck}`. The Horizon fixes go through `HorizonFixes` (vx-horizon); none of them can compile.
 
 use crate::engine::Health;
 use serde_json::{json, Map, Value};
@@ -14,6 +14,21 @@ use vx_game::loaders::{meta::check_loader, Loaders};
 
 pub const MAX_PATHS: usize = 40;
 
+/// What the Horizon fixes need from vx-horizon. No fix here can compile: `horizon_prepare` only opens the Mods tab.
+pub trait HorizonFixes: Send + Sync {
+    /// turn these mod files off, then point at a finished build if one fits
+    fn off(&self, id: &str, files: &[String]) -> VxResult<()>;
+    /// move these mod files to the trash; the trash ids
+    fn remove(&self, id: &str, files: &[String]) -> VxResult<Vec<Value>>;
+    fn update(&self, id: &str, files: &[String], task: &vx_core::tasks::Task) -> VxResult<Value>;
+    fn install(
+        &self,
+        id: &str,
+        projects: &[String],
+        task: &vx_core::tasks::Task,
+    ) -> VxResult<Value>;
+}
+
 pub struct Fixes {
     pub health: Arc<Health>,
     pub instances: Arc<Instances>,
@@ -25,6 +40,19 @@ pub struct Fixes {
     pub launcher: Arc<Launcher>,
     pub tasks: TaskManager,
     pub repair: Option<Arc<crate::repair::Repair>>,
+    pub horizon: std::sync::OnceLock<Arc<dyn HorizonFixes>>,
+}
+
+/// `_files`: the list a Horizon fix names.
+fn files_of(v: &Value) -> VxResult<Vec<String>> {
+    match v {
+        Value::Array(l)
+            if !l.is_empty() && l.len() <= MAX_PATHS && l.iter().all(Value::is_string) =>
+        {
+            Ok(l.iter().map(|f| f.as_str().unwrap().to_string()).collect())
+        }
+        _ => Err(VxError::validation("Nothing to change")),
+    }
 }
 
 fn plural(n: usize) -> &'static str {
@@ -110,6 +138,43 @@ impl Fixes {
                         None,
                         move |t| r.reinstall_loader(&i, t),
                     )?
+                }
+            }
+            "horizon_prepare" => {
+                json!({"message": "", "recheck": false, "route": format!("#/instance?id={id}&tab=mods")})
+            }
+            "horizon_off" | "horizon_remove" | "horizon_update" | "horizon_install" => {
+                let Some(h) = self.horizon.get().cloned() else {
+                    return Err(VxError::validation("This fix cannot be applied from here"));
+                };
+                match kind {
+                    "horizon_off" => {
+                        let files = files_of(&fix["files"])?;
+                        h.off(id, &files)?;
+                        json!({"message": format!("Turned {} mod{} off", files.len(), plural(files.len())),
+                               "undo": {"kind": "horizon_on", "instance_id": id, "files": files}})
+                    }
+                    "horizon_remove" => {
+                        let items = h.remove(id, &files_of(&fix["files"])?)?;
+                        json!({"message": format!("Moved {} file{} to the trash", items.len(), plural(items.len())),
+                               "undo": {"kind": "trash", "instance_id": id, "ids": items}})
+                    }
+                    "horizon_update" => {
+                        let (files, i) = (files_of(&fix["files"])?, id.to_string());
+                        self.task(id, "Updating Horizon mods", "Updating", None, move |t| {
+                            h.update(&i, &files, t)
+                        })?
+                    }
+                    _ => {
+                        let (ids, i) = (files_of(&fix["projects"])?, id.to_string());
+                        self.task(
+                            id,
+                            "Installing Horizon mods",
+                            "Installing",
+                            None,
+                            move |t| h.install(&i, &ids, t),
+                        )?
+                    }
                 }
             }
             _ => return Err(VxError::validation("This fix cannot be applied from here")),

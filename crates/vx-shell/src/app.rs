@@ -19,6 +19,7 @@ pub struct App {
     pub content: Arc<vx_content::services::ContentServices>,
     pub health: Arc<vx_health::engine::Health>,
     pub imports: Arc<vx_import::bridge::ImportServices>,
+    pub horizon: Arc<vx_horizon::bridge::HorizonServices>,
     pub presence: Arc<crate::presence::Presence>,
     pub registry: Registry,
     pub window: Arc<WindowController>,
@@ -154,6 +155,41 @@ impl App {
             h
         };
         let imports = vx_import::bridge::ImportServices::new(&ctx, &content, &net);
+        let horizon = {
+            let l = launch.launcher.clone();
+            let active: vx_horizon::native::IsActive = Arc::new(move |i: &str| l.is_active(i));
+            let hz = vx_horizon::bridge::HorizonServices::new(
+                &ctx,
+                audit.clone(),
+                &launch,
+                &content,
+                net.downloader.clone(),
+                active,
+            );
+            let _ = launch
+                .launcher
+                .horizon
+                .set(Arc::new(vx_horizon::bridge::LaunchHook(hz.clone())));
+            let _ = health
+                .native_mods
+                .set(Box::new(vx_horizon::bridge::HorizonServices::native_mods));
+            let h2 = hz.clone();
+            let _ = health.horizon_facts.set(Box::new(move |id| h2.facts(id)));
+            let _ = content
+                .pack_updates
+                .horizon
+                .set(Arc::new(vx_horizon::bridge::PackHook(hz.clone())));
+            let c2 = hz.channels.clone();
+            let _ = content
+                .horizon_build_check
+                .set(Box::new(move |id, v| c2.check_build(id, v)));
+            // a finished build re-checks the instance and tells the UI
+            let g = health.clone();
+            *hz.native.on_changed.lock().unwrap() = Some(Box::new(move |id| {
+                let _ = g.check(id, true);
+            }));
+            hz
+        };
         let presence = {
             let (c1, c2) = (ctx.clone(), ctx.clone());
             let inst = launch.instances.clone();
@@ -189,6 +225,7 @@ impl App {
             content,
             health,
             imports,
+            horizon,
             presence,
             registry: Registry::new(),
             window,
@@ -237,12 +274,18 @@ impl App {
                 loaders: app.launch.loaders.clone(),
                 launcher: app.launch.launcher.clone(),
             })),
+            horizon: Default::default(),
         });
         let l = app.launch.launcher.clone();
         let perf = Arc::new(vx_health::perf::Perf::new(
             app.launch.instances.clone(),
             Arc::new(move |i: &str| l.is_active(i)),
         ));
+        let _ = fixes
+            .horizon
+            .set(Arc::new(HorizonFixes(vx_horizon::bridge::FixHook(
+                app.horizon.clone(),
+            ))));
         vx_health::bridge::register(&mut reg, &app.health, &fixes, &perf, &app.launch.instances);
         {
             let l = app.launch.launcher.clone();
@@ -291,6 +334,7 @@ impl App {
             vx_health::services::register(&mut reg, &hs);
         }
         vx_import::bridge::register(&mut reg, &app.imports);
+        vx_horizon::bridge::register(&mut reg, &app.horizon);
         let content = app.content.clone();
         app.config_hooks
             .lock()
@@ -340,6 +384,34 @@ impl App {
             tracing::warn!("{left} background task(s) were still running at exit");
         }
         self.taskbar.stop();
+    }
+}
+
+/// vx-health's view of the Horizon fixes.
+struct HorizonFixes(vx_horizon::bridge::FixHook);
+
+impl vx_health::fixes::HorizonFixes for HorizonFixes {
+    fn off(&self, id: &str, files: &[String]) -> vx_core::VxResult<()> {
+        self.0.off(id, files)
+    }
+    fn remove(&self, id: &str, files: &[String]) -> vx_core::VxResult<Vec<serde_json::Value>> {
+        self.0.remove(id, files)
+    }
+    fn update(
+        &self,
+        id: &str,
+        files: &[String],
+        task: &vx_core::tasks::Task,
+    ) -> vx_core::VxResult<serde_json::Value> {
+        self.0.update(id, files, task)
+    }
+    fn install(
+        &self,
+        id: &str,
+        projects: &[String],
+        task: &vx_core::tasks::Task,
+    ) -> vx_core::VxResult<serde_json::Value> {
+        self.0.install(id, projects, task)
     }
 }
 

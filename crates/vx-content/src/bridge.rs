@@ -197,7 +197,9 @@ pub fn register(reg: &mut Registry, s: &Arc<ContentServices>) {
         let patch = a.dict(1, "patch")?;
         let current = s.launch.instances.get(&iid)?;
         let risks = risky::require_confirmed(&patch, &current, a.get(2) == &json!(true))?;
-        // horizon_build checks arrive with phase 9 (horizon_channels.check_build)
+        if let (Some(v), Some(check)) = (patch.get("horizon_build"), s.horizon_build_check.get()) {
+            check(&iid, v)?;
+        }
         let data = s.launch.instances.update(&iid, &patch)?;
         for r in risks {
             if let Some(au) = &s.launch.launcher.audit {

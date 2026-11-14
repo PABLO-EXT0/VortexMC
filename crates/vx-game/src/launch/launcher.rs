@@ -58,6 +58,31 @@ pub type SkinModFn = Box<dyn Fn(&std::path::Path) -> Option<String> + Send + Syn
 /// (instance id, started, exit code, crashed, console) -> the crash history
 pub type ExitRecorder = Box<dyn Fn(&str, f64, i32, bool, Vec<String>) + Send + Sync>;
 
+/// What a Horizon launch runs (vx-horizon's `HorizonPlan`).
+pub struct HorizonLaunchPlan {
+    pub command: Vec<String>,
+    pub cwd: std::path::PathBuf,
+    pub stdin: Option<Vec<u8>>,
+    pub env: Vec<(String, String)>,
+    /// the build's title, for the console
+    pub title: String,
+}
+
+/// Horizon instances (vx-horizon, phase 9): channel and resource checks, auto-update, the launch plan.
+pub trait HorizonLaunch: Send + Sync {
+    fn require_prepared(&self, instance: &Value, plain: bool) -> VxResult<()>;
+    fn before_launch(&self, instance: &Value, task: &Task, note: &dyn Fn(&str));
+    fn plan(
+        &self,
+        instance: &Value,
+        account: &Value,
+        game_dir: &Path,
+        session: Option<&Value>,
+        look: &Value,
+    ) -> VxResult<HorizonLaunchPlan>;
+    fn exit_hint(&self, code: i32) -> Option<String>;
+}
+
 /// (instance id, confirmed) -> health summary, or `launch_blocked`
 pub type Gate = Box<dyn Fn(&str, bool) -> VxResult<Value> + Send + Sync>;
 
@@ -82,6 +107,8 @@ pub struct Launcher {
     pub look: std::sync::OnceLock<LookFn>,
     /// game dir -> name of an enabled skin-loading mod (vx-content reads the jars)
     pub skin_mod: std::sync::OnceLock<SkinModFn>,
+    /// Horizon instances (set once at start-up)
+    pub horizon: std::sync::OnceLock<Arc<dyn HorizonLaunch>>,
     games: Mutex<HashMap<String, Arc<GameSession>>>,
 }
 
@@ -114,6 +141,7 @@ impl Launcher {
             injector: Default::default(),
             look: Default::default(),
             skin_mod: Default::default(),
+            horizon: Default::default(),
             games: Mutex::default(),
         })
     }
@@ -171,11 +199,12 @@ impl Launcher {
         };
         if horizon {
             self.sessions.require_owner()?;
-            return Err(VxError::error(
-                "Horizon instances cannot be started by this build yet.",
-            ));
-        }
-        if vx_core::bridge::truthy(&account["needs_login"])
+            if self.horizon.get().is_none() {
+                return Err(VxError::error(
+                    "Horizon instances cannot be started by this build yet.",
+                ));
+            }
+        } else if vx_core::bridge::truthy(&account["needs_login"])
             && account["type"] == "microsoft"
             && owner_gate_enabled()
         {
@@ -203,6 +232,10 @@ impl Launcher {
                     e.message
                 ), // a broken checker must never stop someone from playing
             }
+        }
+        if let (true, Some(h)) = (horizon, self.horizon.get()) {
+            // after the check, so a stale build reads as a finding with its fix
+            h.require_prepared(&instance, safe)?;
         }
         let inst = self.instances.clone();
         let iid = id.to_string();
@@ -276,6 +309,80 @@ impl Launcher {
         Ok(out)
     }
 
+    fn start_horizon(
+        &self,
+        task: &Task,
+        session: &Arc<GameSession>,
+        instance: &Value,
+        account: &Value,
+    ) -> VxResult<()> {
+        let h = self.horizon.get().expect("checked in launch");
+        let id = instance["id"].as_str().unwrap_or("").to_string();
+        let game_dir = self.instances.folder(&id)?;
+        h.before_launch(instance, task, &|t| session.note(t, "INFO"));
+        let instance = self.instances.get(&id)?;
+        session.note("Checking Horizon's resources", "INFO");
+        task.update(Some(0.2), Some("Checking resources"), Some("files"));
+        let gate = self.sessions.owner_launch(account["id"].as_str())?;
+        // the selected account's own, or none: an offline name plays behind the owner
+        let secret = gate.session;
+        if !gate.offline.is_empty() {
+            session.note(&gate.offline, "WARN");
+        }
+        if let Some(sec) = &secret {
+            session
+                .secrets
+                .lock()
+                .unwrap()
+                .push(sec["access_token"].as_str().unwrap_or("").to_string());
+        }
+        // only offline and Ely.by names have one; a session brings its own
+        let mut look = self.look.get().map(|f| f(account)).unwrap_or(json!({}));
+        if vx_core::bridge::truthy(&look) {
+            if let Some(m) = self.skin_mod.get().and_then(|f| f(&game_dir)) {
+                look = json!({}); // the mod's skin wins over the launcher's
+                session.note(
+                    &format!("{m} is installed: its skin is used instead of the launcher's"),
+                    "INFO",
+                );
+            }
+        }
+        let plan = h.plan(&instance, account, &game_dir, secret.as_ref(), &look)?;
+        if vx_core::bridge::truthy(&look) {
+            let cape = if vx_core::bridge::truthy(&look["cape"]) {
+                " and cape"
+            } else {
+                ""
+            };
+            session.note(
+                &format!(
+                    "Offline skin{cape} handed to Horizon (builds that predate them ignore them)"
+                ),
+                "INFO",
+            );
+        }
+        task.check_cancelled()?;
+        let online = plan.stdin.is_some();
+        let tail = if online {
+            ""
+        } else {
+            " (offline: online-mode servers will refuse this player)"
+        };
+        session.note(
+            &format!(
+                "Starting {} as {}{tail}",
+                plan.title,
+                account["name"].as_str().unwrap_or("")
+            ),
+            "INFO",
+        );
+        tracing::info!("Launching {id}: {}", plan.command.join(" "));
+        let hint = self.horizon.get().unwrap().clone();
+        *session.exit_hint.lock().unwrap() = Some(Box::new(move |c| hint.exit_hint(c)));
+        task.update(Some(1.0), Some("Starting"), Some("start"));
+        session.attach(&plan.command, &plan.cwd, plan.stdin, &plan.env)
+    }
+
     fn prepare_and_start(
         &self,
         task: &Task,
@@ -284,6 +391,9 @@ impl Launcher {
         account: &Value,
         quick: Option<&Map<String, Value>>,
     ) -> VxResult<()> {
+        if instance["type"] == "horizon" {
+            return self.start_horizon(task, session, instance, account);
+        }
         let version = instance["mc_version"].as_str().unwrap_or("").to_string();
         let id = instance["id"].as_str().unwrap_or("");
         let game_dir = self.instances.folder(id)?;

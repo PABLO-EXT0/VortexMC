@@ -27,6 +27,7 @@ use vx_core::context::AppContext;
 use vx_game::launch::LaunchServices;
 
 /// The system's save dialog: (suggested name, file type label) -> chosen path, or None when cancelled.
+pub type BuildCheck = Box<dyn Fn(&str, &serde_json::Value) -> vx_core::VxResult<()> + Send + Sync>;
 pub type SaveDialog = Arc<dyn Fn(&str, &str) -> vx_core::VxResult<Option<PathBuf>> + Send + Sync>;
 
 /// A system dialog: chosen path, or None when cancelled.
@@ -107,6 +108,8 @@ pub struct ContentServices {
     pub shots_token: Mutex<String>,
     /// set by the shell once a window exists (Python's `_window`); without it saving a file is "not available here"
     pub save_dialog: Mutex<Option<SaveDialog>>,
+    /// what the build picker may store on a Horizon instance (vx-horizon's channels.check_build)
+    pub horizon_build_check: std::sync::OnceLock<BuildCheck>,
 }
 
 impl ContentServices {
@@ -304,6 +307,7 @@ impl ContentServices {
                 mods: mods.clone(),
             },
             packs: packs.clone(),
+            horizon: Default::default(),
         };
         let mod_icons = ModIcons::new(paths.cache_dir().join("modicons"), move |id| {
             gd.game_dir(id)
@@ -344,6 +348,7 @@ impl ContentServices {
             notifications,
             shots_token: Mutex::new(String::new()),
             save_dialog: Mutex::new(None),
+            horizon_build_check: Default::default(),
         })
     }
 

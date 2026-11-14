@@ -1231,9 +1231,22 @@ pub fn per_mod_check(m: &Mod, mc: &str, loader: &str, lv: &str, accepted: &[&str
 }
 
 /// Every finding, worst first. A rule that fails is logged and skipped: one bad rule never hides the others.
+/// health_rules.HORIZON_RULES
+pub fn horizon_rules() -> Vec<Box<dyn Rule>> {
+    vec![
+        Box::new(crate::horizon_rules::HorizonRule),
+        Box::new(crate::horizon_rules::HorizonMods),
+        Box::new(Crashes),
+    ]
+}
+
 pub fn run_all(ctx: &Ctx) -> Vec<Value> {
     let mut found: Vec<Value> = vec![];
-    for rule in rules() {
+    for rule in if ctx.horizon {
+        horizon_rules()
+    } else {
+        rules()
+    } {
         match std::panic::catch_unwind(std::panic::AssertUnwindSafe(|| rule.run(ctx))) {
             Ok(f) => found.extend(f),
             Err(_) => tracing::error!("Health rule {} failed", rule.id()),

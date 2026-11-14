@@ -114,6 +114,7 @@ fn pk() -> Option<P> {
             mods: mods.clone(),
         },
         packs: packs.clone(),
+        horizon: Default::default(),
     };
     let install = PackInstall {
         instances: w.instances.clone(),

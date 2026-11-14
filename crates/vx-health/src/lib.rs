@@ -8,6 +8,7 @@ pub mod diagnostics;
 pub mod engine;
 pub mod fast_mode;
 pub mod fixes;
+pub mod horizon_rules;
 pub mod perf;
 pub mod ranges;
 pub mod remote;

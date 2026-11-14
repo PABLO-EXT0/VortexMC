@@ -1,6 +1,6 @@
 //! pack_updates.py: updates, version switches and installs that go through the Discover pipeline: staged,
-//! hash-checked, one undoable change. Horizon's own pack code (pack_horizon.py) belongs to phase 9; on a Horizon
-//! instance these answer that it is not available yet.
+//! hash-checked, one undoable change. On a Horizon instance check and update go to
+//! Horizon's own pack code (vx-horizon's resource_packs, pack_horizon.py).
 
 use super::manager::{Packs, SCOPE};
 use crate::content::types::{loaders_for, pick_best};
@@ -15,10 +15,17 @@ const KINDS: [&str; 2] = ["resourcepack", "shader"];
 pub const IRIS_SLUG: &str = "iris";
 pub const OPTIFINE_URL: &str = "https://optifine.net/downloads";
 
+/// Horizon's registry resource packs (vx-horizon), which Horizon instances use instead of Discover.
+pub trait HorizonPackUpdates: Send + Sync {
+    fn check(&self, instance_id: &str) -> VxResult<Value>;
+    fn update(&self, instance_id: &str, pack_ids: &[String], task: &Task) -> VxResult<Value>;
+}
+
 pub struct PackUpdates {
     pub content: Arc<Content>,
     pub updates: ModUpdates,
     pub packs: Arc<Packs>,
+    pub horizon: std::sync::OnceLock<Arc<dyn HorizonPackUpdates>>,
 }
 
 fn name_of(p: &str) -> String {
@@ -38,7 +45,10 @@ impl PackUpdates {
 
     pub fn check(&self, instance_id: &str) -> VxResult<Value> {
         if self.on_horizon(instance_id)? {
-            return Err(horizon_gap());
+            return match self.horizon.get() {
+                Some(h) => h.check(instance_id),
+                None => Err(horizon_gap()),
+            };
         }
         self.updates.check(instance_id, &KINDS)
     }
@@ -84,7 +94,12 @@ impl PackUpdates {
             return Err(VxError::validation("Stop the game first"));
         }
         if self.on_horizon(instance_id)? {
-            return Err(horizon_gap());
+            let Some(h) = self.horizon.get() else {
+                return Err(horizon_gap());
+            };
+            let out = h.update(instance_id, pack_ids, task)?;
+            task.set_public(out.clone());
+            return Ok(out);
         }
         task.update(Some(0.02), Some("Looking for updates"), None);
         let found = self.check(instance_id)?;

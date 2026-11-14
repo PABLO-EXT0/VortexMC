@@ -202,6 +202,7 @@ fn health_fixes_disable_enable_patch_and_forged_requests_are_refused() {
     );
     let fixes = Arc::new(Fixes {
         repair: None,
+        horizon: Default::default(),
         health: health.clone(),
         instances: instances.clone(),
         mods: content.mods.clone(),
@@ -301,6 +302,7 @@ fn memory_and_jvm_fixes_restore_and_bad_requests_and_a_running_game_refuse() {
     );
     let fixes = Arc::new(Fixes {
         repair: None,
+        horizon: Default::default(),
         health: health.clone(),
         instances: instances.clone(),
         mods: content.mods.clone(),
