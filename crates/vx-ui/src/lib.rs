@@ -2,6 +2,7 @@
 //! bridge client, store, router, session, i18n, theme tokens, splash and start-up timing, and the window shell.
 //! Everything except `shell` is plain Rust and tested headless.
 
+pub mod appearance;
 pub mod audit;
 pub mod autotint;
 mod block_art;
@@ -33,4 +34,5 @@ pub mod startup;
 pub mod store;
 pub mod theme;
 pub mod theme_editor;
+pub mod tokens;
 pub mod whatsnew;

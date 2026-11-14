@@ -21,7 +21,12 @@ pub fn mode_of(theme: &str) -> &'static str {
 /// `themeFor`: the theme name for a mode and a surface choice.
 pub fn theme_for(mode: &str, surface: &str) -> String {
     if surface == "glass" {
-        if mode == "light" { "glass-light" } else { "glass-dark" }.into()
+        if mode == "light" {
+            "glass-light"
+        } else {
+            "glass-dark"
+        }
+        .into()
     } else {
         mode.into()
     }
@@ -77,8 +82,11 @@ pub fn audit_message(f: &Fail, tr: &dyn Fn(&str, &[(&str, &str)]) -> String) -> 
 pub fn plain_name(name: &str) -> Option<String> {
     let n = name.trim();
     let low = n.to_lowercase();
-    (!n.is_empty() && !n.contains(['<', '>', '{', '}']) && !low.contains("://") && !low.contains("url("))
-        .then(|| n.to_string())
+    (!n.is_empty()
+        && !n.contains(['<', '>', '{', '}'])
+        && !low.contains("://")
+        && !low.contains("url("))
+    .then(|| n.to_string())
 }
 
 pub fn is_hex(s: &str) -> bool {
@@ -102,11 +110,16 @@ pub struct ThemeEditor {
 
 impl ThemeEditor {
     pub fn open(ui: &Value, record: Option<Record>, default_name: &str) -> Self {
-        let start = presets::capture_theme(ui).as_object().cloned().unwrap_or_default();
+        let start = presets::capture_theme(ui)
+            .as_object()
+            .cloned()
+            .unwrap_or_default();
         ThemeEditor {
             values: start.clone(),
             start,
-            name: record.as_ref().map_or(default_name.into(), |r| r.name.clone()),
+            name: record
+                .as_ref()
+                .map_or(default_name.into(), |r| r.name.clone()),
             record,
         }
     }
@@ -193,13 +206,47 @@ impl ThemeEditor {
 
 /// The token groups the Theme Lab lists (group key, i18n key of its name, tokens).
 pub const LAB_TOKENS: [(&str, &str, &[&str]); 7] = [
-    ("color", "lab.group_color", &["--bg", "--surface-1", "--surface-2", "--border", "--text-1", "--text-2", "--accent", "--status-danger", "--status-success"]),
-    ("type", "lab.group_type", &["--font-sans", "--fs-md", "--fs-xl", "--lh-base"]),
-    ("space", "lab.group_space", &["--space-2", "--space-4", "--space-5", "--control-h"]),
-    ("shape", "lab.group_shape", &["--radius-sm", "--radius-md", "--radius-lg"]),
-    ("blur", "lab.group_blur", &["--glass-blur", "--overlay-blur", "--bg-blur"]),
+    (
+        "color",
+        "lab.group_color",
+        &[
+            "--bg",
+            "--surface-1",
+            "--surface-2",
+            "--border",
+            "--text-1",
+            "--text-2",
+            "--accent",
+            "--status-danger",
+            "--status-success",
+        ],
+    ),
+    (
+        "type",
+        "lab.group_type",
+        &["--font-sans", "--fs-md", "--fs-xl", "--lh-base"],
+    ),
+    (
+        "space",
+        "lab.group_space",
+        &["--space-2", "--space-4", "--space-5", "--control-h"],
+    ),
+    (
+        "shape",
+        "lab.group_shape",
+        &["--radius-sm", "--radius-md", "--radius-lg"],
+    ),
+    (
+        "blur",
+        "lab.group_blur",
+        &["--glass-blur", "--overlay-blur", "--bg-blur"],
+    ),
     ("shadow", "lab.group_shadow", &["--shadow-1", "--shadow-3"]),
-    ("motion", "lab.group_motion", &["--dur-2", "--dur-3", "--motion-scale", "--ease-out"]),
+    (
+        "motion",
+        "lab.group_motion",
+        &["--dur-2", "--dur-3", "--motion-scale", "--ease-out"],
+    ),
 ];
 
 /// The live token table: (group, token, value or "-").
@@ -207,9 +254,16 @@ pub fn token_table(theme: &crate::theme::Theme) -> Vec<(&'static str, &'static s
     LAB_TOKENS
         .iter()
         .flat_map(|(g, _, names)| {
-            names
-                .iter()
-                .map(move |n| (*g, *n, theme.text(n).filter(|v| !v.is_empty()).unwrap_or_else(|| "-".into())))
+            names.iter().map(move |n| {
+                (
+                    *g,
+                    *n,
+                    theme
+                        .text(n)
+                        .filter(|v| !v.is_empty())
+                        .unwrap_or_else(|| "-".into()),
+                )
+            })
         })
         .collect()
 }
@@ -230,7 +284,14 @@ mod tests {
 
     #[test]
     fn modes_and_surfaces_map_to_theme_names() {
-        assert_eq!((mode_of("glass-light"), mode_of("amoled"), mode_of("high-contrast")), ("light", "amoled", "dark"));
+        assert_eq!(
+            (
+                mode_of("glass-light"),
+                mode_of("amoled"),
+                mode_of("high-contrast")
+            ),
+            ("light", "amoled", "dark")
+        );
         assert_eq!(theme_for("light", "glass"), "glass-light");
         assert_eq!(theme_for("amoled", "frosted"), "amoled");
         let mut e = ThemeEditor::open(&ui(), None, "My theme");
@@ -245,7 +306,8 @@ mod tests {
     fn the_guard_blocks_unreadable_looks_and_names_the_first_failure() {
         let mut e = ThemeEditor::open(&ui(), None, "My theme");
         assert!(e.guard().can_save);
-        e.set(patch(json!({"colors": {"text": "#101010"}}))).unwrap();
+        e.set(patch(json!({"colors": {"text": "#101010"}})))
+            .unwrap();
         let g = e.guard();
         assert!(!g.can_save);
         let f = g.failing.unwrap();
@@ -257,7 +319,10 @@ mod tests {
             s
         };
         let msg = audit_message(&f, &tr);
-        assert!(msg.contains(":1 and needs 4.5:1") || msg.contains(":1 and needs 3:1"), "{msg}");
+        assert!(
+            msg.contains(":1 and needs 4.5:1") || msg.contains(":1 and needs 3:1"),
+            "{msg}"
+        );
         assert!(e.save(&ui(), false, 1).is_err());
         assert!(e.set(patch(json!({"accent": "red"}))).is_err());
         assert!(e.set(patch(json!({"radius": 99}))).is_err());
@@ -266,7 +331,8 @@ mod tests {
     #[test]
     fn reset_and_cancel_put_the_look_back() {
         let mut e = ThemeEditor::open(&ui(), None, "T");
-        e.set(patch(json!({"accent": "#7c8cff", "radius": 4}))).unwrap();
+        e.set(patch(json!({"accent": "#7c8cff", "radius": 4})))
+            .unwrap();
         assert_eq!(e.values["radius"], 4);
         let back = e.reset();
         assert_eq!(back["radius"], 12);
@@ -286,7 +352,12 @@ mod tests {
         assert_eq!(p["preset_id"], "");
         let mut saved_ui = ui();
         saved_ui["themes"] = p["themes"].clone();
-        let rec = Record { id: id.clone(), name: "Mine".into(), builtin: false, values: p["themes"][0]["values"].clone() };
+        let rec = Record {
+            id: id.clone(),
+            name: "Mine".into(),
+            builtin: false,
+            values: p["themes"][0]["values"].clone(),
+        };
         let mut edit = ThemeEditor::open(&saved_ui, Some(rec), "x");
         assert_eq!(edit.name, "Mine");
         edit.set(patch(json!({"radius": 6}))).unwrap();
@@ -298,13 +369,21 @@ mod tests {
         assert_ne!(new["theme_id"], json!(id));
         edit.name = "<b>bad</b>".into();
         assert_eq!(edit.save(&saved_ui, false, 1).unwrap_err(), "name_plain");
-        assert!(plain_name(" ok ").is_some() && plain_name("a://b").is_none() && plain_name("URL(x)").is_none() && plain_name("  ").is_none());
+        assert!(
+            plain_name(" ok ").is_some()
+                && plain_name("a://b").is_none()
+                && plain_name("URL(x)").is_none()
+                && plain_name("  ").is_none()
+        );
     }
 
     #[test]
     fn a_saved_theme_file_exports_and_imports() {
         let mut e = ThemeEditor::open(&ui(), None, "Round");
-        e.set(patch(json!({"accent": "#4fd0d8", "colors": {"bg": "#101010"}, "tint_strength": 20}))).unwrap();
+        e.set(patch(
+            json!({"accent": "#4fd0d8", "colors": {"bg": "#101010"}, "tint_strength": 20}),
+        ))
+        .unwrap();
         let file = presets::build_theme("Round", &Value::Object(e.values.clone()));
         let back = presets::parse_theme(&file.to_string()).unwrap();
         assert_eq!(Value::Object(back), Value::Object(e.values.clone()));
@@ -317,6 +396,8 @@ mod tests {
         assert_eq!(rows.len(), 9 + 4 + 4 + 3 + 3 + 2 + 4);
         let bg = rows.iter().find(|r| r.1 == "--bg").unwrap();
         assert_eq!(bg.2, "#081116");
-        assert!(rows.iter().any(|r| r.1 == "--dur-2" && r.2.contains("150ms")));
+        assert!(rows
+            .iter()
+            .any(|r| r.1 == "--dur-2" && r.2.contains("150ms")));
     }
 }

@@ -948,6 +948,31 @@ mod tests {
     }
 
     #[test]
+    fn the_six_base_themes_are_the_shipped_themes() {
+        let ids: Vec<_> = BASES.iter().map(|b| b.0).collect();
+        assert_eq!(
+            ids,
+            [
+                "dark",
+                "light",
+                "amoled",
+                "glass-dark",
+                "glass-light",
+                "high-contrast"
+            ]
+        );
+        let mut shipped = crate::theme::theme_names();
+        shipped.sort();
+        let mut b: Vec<String> = ids.iter().map(|s| s.to_string()).collect();
+        b.sort();
+        assert_eq!(shipped, b);
+        assert_eq!(THEME_KEYS.len(), 17);
+        assert_eq!(preset_keys().len(), 17 + 14);
+        assert_eq!(FONTS.len(), 9);
+        assert_eq!(ACCENTS.len(), 8);
+    }
+
+    #[test]
     fn imports_a_file_exported_by_the_python_app() {
         let (name, values) = parse_preset(dusk()).unwrap();
         assert_eq!(name, "Ünïcode Dusk");

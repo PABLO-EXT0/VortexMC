@@ -179,8 +179,8 @@ fn parse_sheets() -> Parsed {
                 for (name, value) in declarations(body) {
                     names.insert(name.clone());
                     // a list of selectors: every part that targets <html> counts
-                    for part in selector.split(',') {
-                        if let Some((attrs, spec)) = root_selector(part) {
+                    for part in expand_selector(selector) {
+                        if let Some((attrs, spec)) = root_selector(&part) {
                             order += 1;
                             decls.push(Decl {
                                 name: name.clone(),
@@ -204,6 +204,27 @@ fn parse_sheets() -> Parsed {
         }
     }
     Parsed { decls, names }
+}
+
+/// A selector list split at top-level commas, with `html:is(A, B)rest` expanded to `htmlArest`, `htmlBrest`
+/// (`html:is([data-layout="critlayout"], [data-layout="leatherlayout"])`).
+fn expand_selector(selector: &str) -> Vec<String> {
+    let mut out = vec![];
+    for part in split_top(selector, ',') {
+        let part = part.trim();
+        if let Some(rest) = part.strip_prefix("html:is(") {
+            if let Some(close) = matching_paren(part, "html:is".len()) {
+                let inner = &rest[..close - "html:is(".len()];
+                let tail = &part[close + 1..];
+                for alt in split_top(inner, ',') {
+                    out.push(format!("html{}{}", alt.trim(), tail));
+                }
+                continue;
+            }
+        }
+        out.push(part.to_string());
+    }
+    out
 }
 
 fn strip_inner_blocks(s: &str) -> String {

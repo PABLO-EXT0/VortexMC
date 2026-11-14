@@ -651,6 +651,101 @@ const KEYFRAME_ONLY: &[&str] = &[
     include_str!("../../../vortexmc/ui/css/settings.css"),
 ];
 
+// ---- alive/flags.js ------------------------------------------------------------------------------------------------
+
+#[derive(Clone, Copy, Debug, PartialEq)]
+pub struct AliveFlags {
+    pub lite: bool,
+    pub reduced: bool,
+    /// Sheen, magnetic pull, tilt, glass light.
+    pub fx: bool,
+}
+
+/// What the alive layer may do right now: Lite and reduced motion win, then the player's `pointer_effects` switch.
+pub fn alive_flags(
+    ui: &serde_json::Value,
+    os_reduced_motion: bool,
+    fine_pointer: bool,
+) -> AliveFlags {
+    let lite = ui["lite"].as_bool().unwrap_or(false);
+    let reduced = ui["reduced_motion"].as_bool().unwrap_or(false) || os_reduced_motion;
+    AliveFlags {
+        lite,
+        reduced,
+        fx: !lite && !reduced && fine_pointer && ui["pointer_effects"] != serde_json::json!(false),
+    }
+}
+
+/// The settings that change the flags (`ALIVE_KEYS`).
+pub const ALIVE_KEYS: [&str; 4] = [
+    "lite",
+    "reduced_motion",
+    "pointer_effects",
+    "follow_system_motion",
+];
+
+// ---- loading.js ----------------------------------------------------------------------------------------------------
+
+pub const LOADING_DELAY_MS: u64 = 120;
+pub const LOADING_MIN_MS: u64 = 300;
+
+/// Loading without flashing: nothing shows for a fast load, and a skeleton that did appear stays long enough to read as
+/// a state. Perceptual thresholds, not animation timings: they do not scale with the motion scale. Time is passed in.
+#[derive(Clone, Debug)]
+pub struct LoadingGate {
+    delay: u64,
+    min: u64,
+    started: Option<u64>,
+    shown_at: Option<u64>,
+    done: bool,
+}
+
+impl Default for LoadingGate {
+    fn default() -> Self {
+        LoadingGate::new(LOADING_DELAY_MS, LOADING_MIN_MS)
+    }
+}
+
+impl LoadingGate {
+    pub fn new(delay: u64, min: u64) -> Self {
+        LoadingGate {
+            delay,
+            min,
+            started: None,
+            shown_at: None,
+            done: false,
+        }
+    }
+    pub fn start(&mut self, now: u64) {
+        *self = LoadingGate {
+            started: Some(now),
+            ..LoadingGate::new(self.delay, self.min)
+        };
+    }
+    /// The skeleton should be on screen at `now` (call on a timer at `start + delay`). Marks it shown.
+    pub fn due(&mut self, now: u64) -> bool {
+        match (self.started, self.shown_at, self.done) {
+            (Some(s), None, false) if now >= s + self.delay => {
+                self.shown_at = Some(now);
+                true
+            }
+            _ => false,
+        }
+    }
+    pub fn shown(&self) -> bool {
+        self.shown_at.is_some()
+    }
+    /// The load finished: how long to keep the skeleton up still (0 when it never showed).
+    pub fn finish(&mut self, now: u64) -> u64 {
+        self.done = true;
+        self.shown_at
+            .map_or(0, |at| self.min.saturating_sub(now.saturating_sub(at)))
+    }
+    pub fn cancel(&mut self) {
+        self.done = true;
+    }
+}
+
 // ---- sound.js: when sound may play ---------------------------------------------------------------------------------
 
 /// soundPrefs: whether the saved settings allow sound, and how loud (0..1). Lite mutes.
@@ -803,6 +898,69 @@ mod tests {
         // tip-in starts at translate(calc(-50% + 0px), var(--space-1))
         let tip = get("tip-in").at(0.0);
         assert_eq!((tip.tx_pct, tip.ty), (-0.5, 4.0));
+    }
+
+    #[test]
+    fn every_keyframe_of_the_ledger_is_parsed() {
+        let rows: Vec<serde_json::Value> =
+            serde_json::from_str(include_str!("../../../docs/native-ui/ledger/motion.json"))
+                .unwrap();
+        let have: Vec<String> = all_keyframes(&Theme::new())
+            .into_iter()
+            .map(|k| k.name)
+            .collect();
+        let want: Vec<&str> = rows
+            .iter()
+            .filter_map(|r| r["id"].as_str()?.strip_prefix("motion/keyframes/"))
+            .collect();
+        assert_eq!(want.len(), 52);
+        for n in want {
+            assert!(have.iter().any(|h| h == n), "keyframes {n} not parsed");
+        }
+        // none of them is empty
+        assert!(all_keyframes(&Theme::new())
+            .iter()
+            .all(|k| !k.stops.is_empty()));
+    }
+
+    #[test]
+    fn alive_flags_let_lite_and_reduced_win() {
+        let on = alive_flags(&json!({}), false, true);
+        assert!(on.fx && !on.lite && !on.reduced);
+        assert!(!alive_flags(&json!({"lite": true}), false, true).fx);
+        assert!(!alive_flags(&json!({"reduced_motion": true}), false, true).fx);
+        assert!(
+            !alive_flags(&json!({}), true, true).fx,
+            "the OS wish counts"
+        );
+        assert!(
+            !alive_flags(&json!({}), false, false).fx,
+            "no fine pointer, no pointer effects"
+        );
+        assert!(!alive_flags(&json!({"pointer_effects": false}), false, true).fx);
+        assert_eq!(ALIVE_KEYS.len(), 4);
+    }
+
+    #[test]
+    fn a_fast_load_shows_nothing_and_a_slow_one_shows_for_long_enough() {
+        let mut g = LoadingGate::default();
+        g.start(1000);
+        assert!(!g.due(1100), "before the delay");
+        assert_eq!(g.finish(1110), 0, "fast load: no skeleton");
+        assert!(!g.due(1200));
+        let mut g = LoadingGate::default();
+        g.start(0);
+        assert!(g.due(120) && g.shown());
+        assert!(!g.due(130), "shown once");
+        assert_eq!(g.finish(200), 220, "stays until 300 ms after it appeared");
+        let mut g = LoadingGate::default();
+        g.start(0);
+        g.due(120);
+        assert_eq!(g.finish(900), 0);
+        let mut g = LoadingGate::default();
+        g.start(0);
+        g.cancel();
+        assert!(!g.due(500));
     }
 
     #[test]

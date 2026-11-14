@@ -86,11 +86,15 @@ pub fn accent_from_pixels(rgba: &[u8]) -> Option<String> {
     if seen == 0 {
         return None;
     }
-    let best = sum.iter().fold(sum[0], |a, b| if b[0] > a[0] { *b } else { a });
+    let best = sum
+        .iter()
+        .fold(sum[0], |a, b| if b[0] > a[0] { *b } else { a });
     if best[0] < seen as f64 * 0.02 {
         return None;
     }
-    Some(normalize_accent([1, 2, 3].map(|i| round(best[i] / best[0]))))
+    Some(normalize_accent(
+        [1, 2, 3].map(|i| round(best[i] / best[0])),
+    ))
 }
 
 fn hash(text: &str) -> u32 {
@@ -149,7 +153,10 @@ pub fn refresh_auto_tint(ui: &Value, src: &Sources) -> Option<Map<String, Value>
         _ => return None,
     };
     let hue = hue_of(pick.clone())?;
-    let strength = ui["tint_strength"].as_f64().unwrap_or(0.0).max(MIN_STRENGTH);
+    let strength = ui["tint_strength"]
+        .as_f64()
+        .unwrap_or(0.0)
+        .max(MIN_STRENGTH);
     let mut m = Map::new();
     m.insert("tint_hue".into(), json!(hue as i64));
     m.insert("tint_strength".into(), json!(strength as i64));
@@ -167,7 +174,12 @@ mod tests {
     #[test]
     fn picture_accents_match_the_js() {
         for s in fixture()["sets"].as_array().unwrap() {
-            let data: Vec<u8> = s["data"].as_array().unwrap().iter().map(|v| v.as_u64().unwrap() as u8).collect();
+            let data: Vec<u8> = s["data"]
+                .as_array()
+                .unwrap()
+                .iter()
+                .map(|v| v.as_u64().unwrap() as u8)
+                .collect();
             let want = s["accent"].as_str().map(String::from);
             assert_eq!(accent_from_pixels(&data), want, "{}", s["name"]);
         }
@@ -181,7 +193,12 @@ mod tests {
             assert_eq!(normalize_accent(rgb), n[1].as_str().unwrap());
         }
         for i in f["instances"].as_array().unwrap() {
-            assert_eq!(instance_accent(&i["i"]), i["scene"]["accent"].as_str().unwrap(), "{}", i["i"]);
+            assert_eq!(
+                instance_accent(&i["i"]),
+                i["scene"]["accent"].as_str().unwrap(),
+                "{}",
+                i["i"]
+            );
         }
     }
 
@@ -194,12 +211,27 @@ mod tests {
         };
         let off = json!({"tint_auto": "off", "tint_strength": 10});
         assert!(refresh_auto_tint(&off, &src).is_none());
-        let skin = refresh_auto_tint(&json!({"tint_auto": "skin", "tint_strength": 10}), &src).unwrap();
-        assert_eq!((skin["tint_hue"].clone(), skin["tint_strength"].clone()), (json!(29), json!(30)));
-        let strong = refresh_auto_tint(&json!({"tint_auto": "skin", "tint_strength": 55}), &src).unwrap();
+        let skin =
+            refresh_auto_tint(&json!({"tint_auto": "skin", "tint_strength": 10}), &src).unwrap();
+        assert_eq!(
+            (skin["tint_hue"].clone(), skin["tint_strength"].clone()),
+            (json!(29), json!(30))
+        );
+        let strong =
+            refresh_auto_tint(&json!({"tint_auto": "skin", "tint_strength": 55}), &src).unwrap();
         assert_eq!(strong["tint_strength"], 55);
-        assert!(refresh_auto_tint(&json!({"tint_auto": "instance"}), &src).is_none(), "no source, no layer");
-        assert!(refresh_auto_tint(&json!({"tint_auto": "backdrop", "bg_image": ""}), &src).is_none(), "no picture chosen");
-        assert!(refresh_auto_tint(&json!({"tint_auto": "backdrop", "bg_image": "0123456789abcdef.png"}), &src).is_some());
+        assert!(
+            refresh_auto_tint(&json!({"tint_auto": "instance"}), &src).is_none(),
+            "no source, no layer"
+        );
+        assert!(
+            refresh_auto_tint(&json!({"tint_auto": "backdrop", "bg_image": ""}), &src).is_none(),
+            "no picture chosen"
+        );
+        assert!(refresh_auto_tint(
+            &json!({"tint_auto": "backdrop", "bg_image": "0123456789abcdef.png"}),
+            &src
+        )
+        .is_some());
     }
 }
