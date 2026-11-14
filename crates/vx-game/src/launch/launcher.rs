@@ -1,0 +1,395 @@
+//! Prepare and start a game (services/launch.py `Launcher`): files, Java, sign-in, command line, process.
+//!
+//! Ported: vanilla Java Edition instances (any version), every account type, custom Java/JVM args/memory/size, quick
+//! play with an already resolved target, console, stop, export, play statistics. Not yet: loader instances (phase 5
+//! prepares their merged metadata), Horizon instances (phase 9), the pre-launch health gate and safe mode (phase 7),
+//! authlib-injector for Ely.by and the offline skin server.
+
+use super::command::{build_command, redact, LaunchPlan};
+use super::gameproc::GameSession;
+use super::instances::Instances;
+use super::java::{probe, JavaManager};
+use super::mojang::Mojang;
+use crate::accounts::sessions::AccountSessions;
+use crate::accounts::store::Accounts;
+use serde_json::{json, Map, Value};
+use std::collections::HashMap;
+use std::path::Path;
+use std::sync::{Arc, Mutex};
+use std::time::Duration;
+use vx_core::audit::AuditLog;
+use vx_core::config::owner_gate_enabled;
+use vx_core::events::EventBus;
+use vx_core::tasks::{Task, TaskManager};
+use vx_core::{VxError, VxResult};
+
+pub const ACTIVE: &[&str] = &["preparing", "running"];
+pub const STOP_ALL_WAIT: Duration = Duration::from_secs(9);
+
+/// The version's own launch description lists the quick play options when the game has them (quickplay.py).
+pub fn quick_play_supported(meta: &Value) -> bool {
+    vx_core::pyjson::dumps(
+        meta.get("arguments").unwrap_or(&json!({})),
+        vx_core::pyjson::Style::Default,
+    )
+    .contains("quickPlayPath")
+}
+
+pub struct Launcher {
+    pub bus: EventBus,
+    pub tasks: TaskManager,
+    pub instances: Arc<Instances>,
+    pub accounts: Arc<Accounts>,
+    pub mojang: Arc<Mojang>,
+    pub java: Arc<JavaManager>,
+    pub sessions: Arc<AccountSessions>,
+    pub audit: Option<Arc<AuditLog>>,
+    games: Mutex<HashMap<String, Arc<GameSession>>>,
+}
+
+impl Launcher {
+    #[allow(clippy::too_many_arguments)]
+    pub fn new(
+        bus: EventBus,
+        tasks: TaskManager,
+        instances: Arc<Instances>,
+        accounts: Arc<Accounts>,
+        mojang: Arc<Mojang>,
+        java: Arc<JavaManager>,
+        sessions: Arc<AccountSessions>,
+        audit: Option<Arc<AuditLog>>,
+    ) -> Arc<Self> {
+        Arc::new(Self {
+            bus,
+            tasks,
+            instances,
+            accounts,
+            mojang,
+            java,
+            sessions,
+            audit,
+            games: Mutex::default(),
+        })
+    }
+
+    pub fn state(&self, id: &str) -> &'static str {
+        self.games
+            .lock()
+            .unwrap()
+            .get(id)
+            .map(|s| s.state())
+            .unwrap_or("idle")
+    }
+
+    pub fn is_active(&self, id: &str) -> bool {
+        ACTIVE.contains(&self.state(id))
+    }
+
+    pub fn any_active(&self) -> bool {
+        self.games
+            .lock()
+            .unwrap()
+            .values()
+            .any(|s| ACTIVE.contains(&s.state()))
+    }
+
+    pub fn launch(
+        self: &Arc<Self>,
+        id: &str,
+        _confirmed: bool,
+        quick: Option<Map<String, Value>>,
+    ) -> VxResult<Value> {
+        let instance = self.instances.get(id)?;
+        let horizon = instance["type"] == "horizon";
+        if quick.is_some() && horizon {
+            return Err(VxError::validation(
+                "Horizon starts from its own menu: quick play is for Java Edition instances",
+            ));
+        }
+        let Some(account) = self.accounts.active() else {
+            return Err(VxError::new(
+                "no_account",
+                "Add a player profile on the Accounts page first",
+            ));
+        };
+        if horizon {
+            self.sessions.require_owner()?;
+            return Err(VxError::error(
+                "Horizon instances cannot be started by this build yet.",
+            ));
+        }
+        if vx_core::bridge::truthy(&account["needs_login"])
+            && account["type"] == "microsoft"
+            && owner_gate_enabled()
+        {
+            return Err(VxError::new(
+                "sign_in_expired",
+                format!(
+                    "The sign-in for {} has expired. Sign in again on the Accounts page.",
+                    account["name"].as_str().unwrap_or("")
+                ),
+            ));
+        }
+        if vx_core::bridge::truthy(&instance["loader"]) {
+            return Err(VxError::error(
+                "Instances with a mod loader cannot be started by this build yet.",
+            ));
+        }
+        let inst = self.instances.clone();
+        let iid = id.to_string();
+        let session = GameSession::new(
+            id,
+            self.bus.clone(),
+            Box::new(move |s| inst.record_play(&iid, s)),
+        );
+        {
+            let mut games = self.games.lock().unwrap();
+            if games.get(id).is_some_and(|s| ACTIVE.contains(&s.state())) {
+                return Err(VxError::validation(format!(
+                    "{} is already running",
+                    instance["name"].as_str().unwrap_or("")
+                )));
+            }
+            games.insert(id.into(), session.clone());
+        }
+        if let Some(a) = &self.audit {
+            a.record(
+                "launch",
+                &[
+                    ("instance", json!(id)),
+                    ("label", instance.get("name").cloned().unwrap_or(json!(""))),
+                    ("safe", json!(false)),
+                    ("quick", json!(quick.is_some())),
+                ],
+            );
+        }
+        let (me, s2) = (self.clone(), session.clone());
+        let name = format!("Launching {}", instance["name"].as_str().unwrap_or(""));
+        let task = self.tasks.start(&name, true, move |t| {
+            let r = me.prepare_and_start(t, &s2, &instance, &account, quick.as_ref());
+            match &r {
+                Err(e) if e.code == "cancelled" => s2.abort(),
+                Err(e) => s2.fail(&e.message),
+                Ok(()) => {}
+            }
+            r.map(|_| Value::Null)
+        });
+        session.set_task(&task.id);
+        self.bus.emit("game", session.to_value());
+        let mut out = session.to_value();
+        out["health"] = Value::Null;
+        Ok(out)
+    }
+
+    fn prepare_and_start(
+        &self,
+        task: &Task,
+        session: &Arc<GameSession>,
+        instance: &Value,
+        account: &Value,
+        quick: Option<&Map<String, Value>>,
+    ) -> VxResult<()> {
+        let version = instance["mc_version"].as_str().unwrap_or("").to_string();
+        let id = instance["id"].as_str().unwrap_or("");
+        let game_dir = self.instances.folder(id)?;
+        session.note(&format!("Preparing Minecraft {version}"), "INFO");
+        task.update(Some(0.0), Some("Reading version data"), Some("files"));
+        let meta = self.mojang.meta(&version)?;
+        if quick.is_some() && !quick_play_supported(&meta) {
+            return Err(VxError::validation(
+                "Quick play needs Minecraft 1.20 or newer. Start this instance normally instead.",
+            ));
+        }
+        task.update(None, None, Some("files"));
+        let (libs, log_item, log_arg) = self.mojang.install(&meta, &game_dir, Some(task), false)?;
+        task.check_cancelled()?;
+        let java = self.java_for(instance, &meta, task, (0.8, 1.0), Some(session))?;
+        task.check_cancelled()?;
+        task.update(Some(1.0), Some("Checking your sign-in"), Some("command"));
+        let identity = self.sessions.game_auth(account)?;
+        let online = vx_core::bridge::truthy(&identity["online"]);
+        if online {
+            session
+                .secrets
+                .lock()
+                .unwrap()
+                .push(identity["token"].as_str().unwrap_or("").to_string());
+        } else if account["type"] == "microsoft" || account["type"] == "elyby" {
+            session.note("Could not renew the sign-in, starting without it: online-mode servers will refuse this player", "WARN");
+        }
+        if vx_core::bridge::truthy(&identity["injector"]) && online {
+            session.note("Ely.by sign-in support (authlib-injector) is not available in this build: online-mode servers will refuse this player", "WARN");
+        }
+        let n = |k: &str, d: i64| instance.get(k).and_then(Value::as_i64).unwrap_or(d);
+        let plan = LaunchPlan {
+            meta: meta.clone(),
+            java: java.clone(),
+            account: identity,
+            game_dir: game_dir.clone(),
+            natives_dir: self.mojang.natives_dir(&version)?,
+            classpath: libs.classpath,
+            client_jar: self.mojang.client_jar(&version)?,
+            assets_root: self.mojang.assets_dir.clone(),
+            log_arg,
+            log_config: log_item.map(|i| i.dest),
+            memory_mb: n("memory_mb", 4096),
+            width: n("width", 0),
+            height: n("height", 0),
+            jvm_args: instance
+                .get("jvm_args")
+                .and_then(Value::as_str)
+                .unwrap_or("")
+                .to_string(),
+            libraries_dir: Some(self.mojang.libraries_dir.clone()),
+            quick: quick.cloned(),
+            agents: vec![],
+        };
+        let command = build_command(&plan, &self.mojang.os)?;
+        session.note(
+            &format!(
+                "Starting as {} with {java}",
+                account["name"].as_str().unwrap_or("")
+            ),
+            "INFO",
+        );
+        tracing::info!("Launching {id}: {}", redact(&command));
+        task.update(Some(1.0), Some("Starting"), Some("start"));
+        session.attach(&command, &game_dir, None, &[])
+    }
+
+    pub fn java_for(
+        &self,
+        instance: &Value,
+        meta: &Value,
+        task: &Task,
+        span: (f64, f64),
+        session: Option<&Arc<GameSession>>,
+    ) -> VxResult<String> {
+        let major = meta["javaVersion"]["majorVersion"]
+            .as_i64()
+            .filter(|m| *m != 0)
+            .unwrap_or(8);
+        task.update(None, None, Some("java"));
+        if let Some(over) = instance
+            .get("java_path")
+            .and_then(Value::as_str)
+            .filter(|s| !s.is_empty())
+        {
+            let Some(info) = probe(Path::new(over)) else {
+                return Err(VxError::error(format!(
+                    "The Java set for this instance does not run: {over}"
+                )));
+            };
+            if info["major"] != major {
+                let w = format!(
+                    "This version expects Java {major}, the instance uses Java {}",
+                    info["major"]
+                );
+                match session {
+                    Some(s) => s.note(&w, "WARN"),
+                    None => tracing::warn!("{w}"),
+                }
+            }
+            return Ok(over.to_string());
+        }
+        Ok(self.java.ensure(major, meta, Some(task), span)?["path"]
+            .as_str()
+            .unwrap_or("")
+            .to_string())
+    }
+
+    pub fn stop(&self, id: &str) {
+        let Some(s) = self.games.lock().unwrap().get(id).cloned() else {
+            return;
+        };
+        match s.state() {
+            "preparing" => {
+                if let Some(t) = s.task_id() {
+                    let _ = self.tasks.cancel(&t, "");
+                }
+            }
+            "running" => s.stop(),
+            _ => {}
+        }
+    }
+
+    /// The launcher is closing: stop every game and wait for its exit hooks.
+    pub fn shutdown(&self) {
+        let running: Vec<Arc<GameSession>> = self
+            .games
+            .lock()
+            .unwrap()
+            .values()
+            .filter(|s| ACTIVE.contains(&s.state()))
+            .cloned()
+            .collect();
+        for s in &running {
+            self.stop(&s.instance_id);
+        }
+        let deadline = std::time::Instant::now() + STOP_ALL_WAIT;
+        for s in &running {
+            if !s.wait_ended(deadline.saturating_duration_since(std::time::Instant::now())) {
+                tracing::warn!("{} did not stop in time", s.instance_id);
+            }
+        }
+    }
+
+    pub fn console(&self, id: &str, after: u64) -> Vec<Value> {
+        self.games
+            .lock()
+            .unwrap()
+            .get(id)
+            .map(|s| s.lines(after))
+            .unwrap_or_default()
+    }
+
+    pub fn export_console(&self, id: &str) -> VxResult<String> {
+        let Some(s) = self.games.lock().unwrap().get(id).cloned() else {
+            return Err(VxError::not_found(
+                "There is no console output to export yet",
+            ));
+        };
+        let folder = self.instances.folder(id)?.join("logs");
+        let now = std::time::SystemTime::now();
+        let stamp = {
+            let d = vx_core_time(now);
+            format!(
+                "{:04}{:02}{:02}-{:02}{:02}{:02}",
+                d.0, d.1, d.2, d.3, d.4, d.5
+            )
+        };
+        let path = folder.join(format!("vortexmc-console-{stamp}.log"));
+        let names: Vec<String> = self.accounts.list()["accounts"]
+            .as_array()
+            .into_iter()
+            .flatten()
+            .filter_map(|a| a["name"].as_str().map(String::from))
+            .collect();
+        let refs: Vec<&str> = names.iter().map(String::as_str).collect();
+        let text = vx_core::security::redact_text(
+            &s.lines(0)
+                .iter()
+                .map(|l| l["text"].as_str().unwrap_or(""))
+                .collect::<Vec<_>>()
+                .join("\n"),
+            &refs,
+        );
+        std::fs::create_dir_all(&folder)
+            .and_then(|_| std::fs::write(&path, text + "\n"))
+            .map_err(|e| VxError::fs(format!("Could not save the log: {e}")))?;
+        Ok(path.to_string_lossy().into_owned())
+    }
+}
+
+/// Local time parts (y, m, d, H, M, S) for file names, like time.strftime.
+fn vx_core_time(_t: std::time::SystemTime) -> (i32, u8, u8, u8, u8, u8) {
+    let d = time::OffsetDateTime::now_local().unwrap_or_else(|_| time::OffsetDateTime::now_utc());
+    (
+        d.year(),
+        u8::from(d.month()),
+        d.day(),
+        d.hour(),
+        d.minute(),
+        d.second(),
+    )
+}

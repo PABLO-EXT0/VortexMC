@@ -38,9 +38,9 @@
     "vortexmc/ui/js/console_store.js:13"
    ]
   },
-  "status": "todo",
-  "rust_path": null,
-  "test": null,
+  "status": "done",
+  "rust_path": "crates/vx-game/src/launch/gameproc.rs",
+  "test": "crates/vx-game/tests/launch.rs::game_session_runs_a_process_and_records_play",
   "notes": ""
  },
  {
@@ -85,9 +85,9 @@
     "vortexmc/ui/js/layouts/xmcllayout/index.js:116"
    ]
   },
-  "status": "todo",
-  "rust_path": null,
-  "test": null,
+  "status": "done",
+  "rust_path": "crates/vx-game/src/launch/gameproc.rs",
+  "test": "crates/vx-game/tests/launch.rs::a_vanilla_instance_launches_end_to_end",
   "notes": ""
  },
  {
@@ -171,7 +171,7 @@
   "status": "todo",
   "rust_path": null,
   "test": null,
-  "notes": ""
+  "notes": "presence.py / discord_ipc.py (Discord rich presence) not ported yet"
  },
  {
   "id": "event/task",

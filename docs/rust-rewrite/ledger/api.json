@@ -1412,16 +1412,16 @@
    "return_keys": [],
    "doc": ""
   },
-  "status": "todo",
-  "rust_path": null,
-  "test": null,
+  "status": "done",
+  "rust_path": "crates/vx-game/src/launch/bridge.rs",
+  "test": "crates/vx-game/tests/launch.rs::a_vanilla_instance_launches_end_to_end",
   "notes": ""
  },
  {
   "id": "api/list_instances",
   "kind": "api",
   "source": "vortexmc/api_game.py:35",
-  "phase": "4b",
+  "phase": "5",
   "signature": {
    "class": "GameApi",
    "args": [],
@@ -1438,13 +1438,14 @@
   "status": "todo",
   "rust_path": null,
   "test": null,
-  "notes": ""
+  "notes": "instances CRUD belongs to phase 5 (api_game.py hosts it); the launcher's reader is crates/vx-game/src/launch/instances.rs",
+  "phase_locked": true
  },
  {
   "id": "api/get_instance",
   "kind": "api",
   "source": "vortexmc/api_game.py:40",
-  "phase": "4b",
+  "phase": "5",
   "signature": {
    "class": "GameApi",
    "args": [
@@ -1460,13 +1461,14 @@
   "status": "todo",
   "rust_path": null,
   "test": null,
-  "notes": ""
+  "notes": "instances CRUD belongs to phase 5 (api_game.py hosts it); the launcher's reader is crates/vx-game/src/launch/instances.rs",
+  "phase_locked": true
  },
  {
   "id": "api/create_instance",
   "kind": "api",
   "source": "vortexmc/api_game.py:44",
-  "phase": "4b",
+  "phase": "5",
   "signature": {
    "class": "GameApi",
    "args": [
@@ -1482,13 +1484,14 @@
   "status": "todo",
   "rust_path": null,
   "test": null,
-  "notes": ""
+  "notes": "instances CRUD belongs to phase 5 (api_game.py hosts it); the launcher's reader is crates/vx-game/src/launch/instances.rs",
+  "phase_locked": true
  },
  {
   "id": "api/update_instance",
   "kind": "api",
   "source": "vortexmc/api_game.py:62",
-  "phase": "4b",
+  "phase": "5",
   "signature": {
    "class": "GameApi",
    "args": [
@@ -1508,13 +1511,14 @@
   "status": "todo",
   "rust_path": null,
   "test": null,
-  "notes": ""
+  "notes": "instances CRUD belongs to phase 5 (api_game.py hosts it); the launcher's reader is crates/vx-game/src/launch/instances.rs",
+  "phase_locked": true
  },
  {
   "id": "api/set_instance_icon",
   "kind": "api",
   "source": "vortexmc/api_game.py:75",
-  "phase": "4b",
+  "phase": "5",
   "signature": {
    "class": "GameApi",
    "args": [
@@ -1531,13 +1535,14 @@
   "status": "todo",
   "rust_path": null,
   "test": null,
-  "notes": ""
+  "notes": "instances CRUD belongs to phase 5 (api_game.py hosts it); the launcher's reader is crates/vx-game/src/launch/instances.rs",
+  "phase_locked": true
  },
  {
   "id": "api/upload_instance_icon",
   "kind": "api",
   "source": "vortexmc/api_game.py:80",
-  "phase": "4b",
+  "phase": "5",
   "signature": {
    "class": "GameApi",
    "args": [
@@ -1554,13 +1559,14 @@
   "status": "todo",
   "rust_path": null,
   "test": null,
-  "notes": ""
+  "notes": "instances CRUD belongs to phase 5 (api_game.py hosts it); the launcher's reader is crates/vx-game/src/launch/instances.rs",
+  "phase_locked": true
  },
  {
   "id": "api/instance_delete_info",
   "kind": "api",
   "source": "vortexmc/api_game.py:85",
-  "phase": "4b",
+  "phase": "5",
   "signature": {
    "class": "GameApi",
    "args": [
@@ -1576,13 +1582,14 @@
   "status": "todo",
   "rust_path": null,
   "test": null,
-  "notes": ""
+  "notes": "instances CRUD belongs to phase 5 (api_game.py hosts it); the launcher's reader is crates/vx-game/src/launch/instances.rs",
+  "phase_locked": true
  },
  {
   "id": "api/delete_instance",
   "kind": "api",
   "source": "vortexmc/api_game.py:90",
-  "phase": "4b",
+  "phase": "5",
   "signature": {
    "class": "GameApi",
    "args": [
@@ -1601,13 +1608,14 @@
   "status": "todo",
   "rust_path": null,
   "test": null,
-  "notes": ""
+  "notes": "instances CRUD belongs to phase 5 (api_game.py hosts it); the launcher's reader is crates/vx-game/src/launch/instances.rs",
+  "phase_locked": true
  },
  {
   "id": "api/open_instance_folder",
   "kind": "api",
   "source": "vortexmc/api_game.py:97",
-  "phase": "4b",
+  "phase": "5",
   "signature": {
    "class": "GameApi",
    "args": [
@@ -1623,7 +1631,8 @@
   "status": "todo",
   "rust_path": null,
   "test": null,
-  "notes": ""
+  "notes": "instances CRUD belongs to phase 5 (api_game.py hosts it); the launcher's reader is crates/vx-game/src/launch/instances.rs",
+  "phase_locked": true
  },
  {
   "id": "api/launch_instance",
@@ -1648,9 +1657,9 @@
    "doc": "Starts the game. Red findings stop it (error code launch_blocked) until called again with confirmed=true."
   },
   "status": "todo",
-  "rust_path": null,
+  "rust_path": "crates/vx-game/src/launch/bridge.rs",
   "test": null,
-  "notes": ""
+  "notes": "vanilla Java instances launch end to end (all account types); loader instances (phase 5), Horizon (9), health gate/safe mode (7), quick play resolution (5), authlib-injector and offline skins not yet"
  },
  {
   "id": "api/stop_instance",
@@ -1670,9 +1679,9 @@
    "doc": ""
   },
   "status": "todo",
-  "rust_path": null,
+  "rust_path": "crates/vx-game/src/launch/bridge.rs",
   "test": null,
-  "notes": ""
+  "notes": "implemented (TERM to the process group, KILL after 6 s); no automated test yet"
  },
  {
   "id": "api/get_console",
@@ -1694,9 +1703,9 @@
    "return_keys": [],
    "doc": ""
   },
-  "status": "todo",
-  "rust_path": null,
-  "test": null,
+  "status": "done",
+  "rust_path": "crates/vx-game/src/launch/bridge.rs",
+  "test": "crates/vx-game/tests/launch.rs::a_vanilla_instance_launches_end_to_end",
   "notes": ""
  },
  {
@@ -1716,10 +1725,10 @@
    "return_keys": [],
    "doc": ""
   },
-  "status": "todo",
-  "rust_path": null,
-  "test": null,
-  "notes": ""
+  "status": "done",
+  "rust_path": "crates/vx-game/src/launch/bridge.rs",
+  "test": "crates/vx-game/tests/launch.rs::a_vanilla_instance_launches_end_to_end",
+  "notes": "redacted with account names like Python"
  },
  {
   "id": "api/list_java",
@@ -1737,9 +1746,9 @@
    "doc": ""
   },
   "status": "todo",
-  "rust_path": null,
+  "rust_path": "crates/vx-game/src/launch/bridge.rs",
   "test": null,
-  "notes": ""
+  "notes": "implemented (managed + system candidates, probe); test with a fake JAVA_HOME pending"
  },
  {
   "id": "api/install_java",
@@ -1759,9 +1768,9 @@
    "doc": ""
   },
   "status": "todo",
-  "rust_path": null,
+  "rust_path": "crates/vx-game/src/launch/bridge.rs",
   "test": null,
-  "notes": ""
+  "notes": "implemented (Adoptium, sha256, safe_extract); needs an Adoptium fake for a test"
  },
  {
   "id": "api/remove_java",
@@ -1781,9 +1790,9 @@
    "doc": ""
   },
   "status": "todo",
-  "rust_path": null,
+  "rust_path": "crates/vx-game/src/launch/bridge.rs",
   "test": null,
-  "notes": ""
+  "notes": "implemented; test pending"
  },
  {
   "id": "api/check_health",

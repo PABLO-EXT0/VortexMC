@@ -263,9 +263,9 @@
    ]
   },
   "status": "todo",
-  "rust_path": null,
+  "rust_path": "crates/vx-game/tests/launch.rs",
   "test": null,
-  "notes": ""
+  "notes": "console events and secret masking ported in game_session_runs_a_process_and_records_play; UI-side feed is phase 11"
  },
  {
   "id": "test/test_content_browser",
@@ -491,7 +491,7 @@
   "status": "todo",
   "rust_path": null,
   "test": null,
-  "notes": ""
+  "notes": "presence not ported"
  },
  {
   "id": "test/test_download_queue",
@@ -633,7 +633,7 @@
   "status": "todo",
   "rust_path": null,
   "test": null,
-  "notes": ""
+  "notes": "Ely.by game auth ported (accounts tests); authlib-injector launch not"
  },
  {
   "id": "test/test_events_tasks",
@@ -1429,7 +1429,7 @@
   "id": "test/test_import_launchers",
   "kind": "test",
   "source": "tests/test_import_launchers.py",
-  "phase": "4b",
+  "phase": "8",
   "shape": {
    "functions": [
     "test_standard_places_per_os",
@@ -1447,7 +1447,8 @@
   "status": "todo",
   "rust_path": null,
   "test": null,
-  "notes": ""
+  "notes": "import: phase 8",
+  "phase_locked": true
  },
  {
   "id": "test/test_importers",
@@ -1609,7 +1610,7 @@
   "status": "todo",
   "rust_path": null,
   "test": null,
-  "notes": ""
+  "notes": "major_of vs Python ported; probe/list/install cases pending"
  },
  {
   "id": "test/test_js_store",
@@ -1650,9 +1651,9 @@
    ]
   },
   "status": "todo",
-  "rust_path": null,
+  "rust_path": "crates/vx-game/tests/launch.rs",
   "test": null,
-  "notes": ""
+  "notes": "build_command matrix (12 fixtures, byte for byte vs Python), redact, end-to-end vanilla launch ported; loader/Horizon/health-gate/safe-mode launch cases pending"
  },
  {
   "id": "test/test_layout_fallback",
@@ -1798,10 +1799,10 @@
     "test_plain_between_events"
    ]
   },
-  "status": "todo",
-  "rust_path": null,
-  "test": null,
-  "notes": ""
+  "status": "done",
+  "rust_path": "crates/vx-game/tests/launch.rs",
+  "test": "crates/vx-game/tests/launch.rs::log_parsing_and_java_versions_match_python",
+  "notes": "checked against Python's LogParser on the same lines"
  },
  {
   "id": "test/test_longpath",
@@ -2037,9 +2038,9 @@
    ]
   },
   "status": "todo",
-  "rust_path": null,
+  "rust_path": "crates/vx-game/tests/launch.rs",
   "test": null,
-  "notes": ""
+  "notes": "library resolution and rules vs Python on 4 OS variants, manifest/meta/assets end to end ported; legacy virtual assets and natives extraction cases pending"
  },
  {
   "id": "test/test_motion",

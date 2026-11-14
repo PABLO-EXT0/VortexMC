@@ -228,6 +228,68 @@ def op_vault_read(account, items):
     return TokenVault(_DictRing(items)).get(account)
 
 
+def _os(o):
+    from vortexmc.services.mojang_rules import OsInfo
+    return OsInfo(o["name"], o["arch"], o["version"])
+
+
+def op_build_command(plan, os):
+    """services/launch.py build_command on the same plan (the launch-command matrix, tools for phase 4b)."""
+    from vortexmc.services.launch import LaunchPlan, build_command
+    P = Path
+    fields = dict(plan)
+    for k in ("game_dir", "natives_dir", "client_jar", "assets_root"):
+        fields[k] = P(fields[k])
+    fields["classpath"] = [P(c) for c in fields["classpath"]]
+    fields["log_config"] = P(fields["log_config"]) if fields.get("log_config") else None
+    fields["libraries_dir"] = P(fields["libraries_dir"]) if fields.get("libraries_dir") else None
+    fields["agents"] = tuple(fields.get("agents") or ())
+    try:
+        return {"ok": build_command(LaunchPlan(**fields), _os(os))}
+    except VortexError as e:
+        return {"err": e.message}
+
+
+def op_redact_command(command):
+    from vortexmc.services.launch import redact
+    return redact(command)
+
+
+def op_libraries(meta, os, root):
+    from vortexmc.services.mojang import Mojang
+    from vortexmc.core.paths import Paths
+    m = Mojang(Paths(Path(root)), None, _os(os))
+    try:
+        libs = m.libraries(meta)
+    except VortexError as e:
+        return {"err": e.message}
+    item = lambda i: {"url": i.url, "dest": str(i.dest), "size": i.size, "sha1": i.sha1}
+    return {"items": [item(i) for i in libs.items], "classpath": [str(p) for p in libs.classpath],
+            "natives": [[str(j), ex] for j, ex in libs.natives], "local": [str(p) for p in libs.local]}
+
+
+def op_split_args(text):
+    from vortexmc.services.instances import split_args
+    try:
+        return {"ok": split_args(text)}
+    except VortexError as e:
+        return {"err": e.message}
+
+
+def op_logparse(lines):
+    from vortexmc.services.logparse import LogParser
+    p = LogParser()
+    out = []
+    for line in lines:
+        out.extend([[x.level, x.text] for x in p.feed(line)])
+    return out
+
+
+def op_major_of(versions):
+    from vortexmc.services.java_detect import major_of
+    return [major_of(v) for v in versions]
+
+
 def op_defaults():
     return cfg.DEFAULTS
 

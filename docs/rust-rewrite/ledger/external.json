@@ -456,9 +456,9 @@
   "source": "vortexmc/services/java.py:23",
   "phase": "4b",
   "status": "todo",
-  "rust_path": null,
+  "rust_path": "crates/vx-game/src/launch/java.rs",
   "test": null,
-  "notes": ""
+  "notes": "implemented; Adoptium fake test pending"
  },
  {
   "id": "external/endpoint:https://meta.fabricmc.net/v2",
@@ -545,9 +545,9 @@
   "kind": "external",
   "source": "vortexmc/services/mojang.py:24",
   "phase": "4b",
-  "status": "todo",
-  "rust_path": null,
-  "test": null,
+  "status": "done",
+  "rust_path": "crates/vx-game/src/launch/mojang.rs",
+  "test": "crates/vx-game/tests/launch.rs::a_vanilla_instance_launches_end_to_end",
   "notes": ""
  },
  {
@@ -555,9 +555,9 @@
   "kind": "external",
   "source": "vortexmc/services/mojang.py:25",
   "phase": "4b",
-  "status": "todo",
-  "rust_path": null,
-  "test": null,
+  "status": "done",
+  "rust_path": "crates/vx-game/src/launch/mojang.rs",
+  "test": "crates/vx-game/tests/launch.rs::a_vanilla_instance_launches_end_to_end",
   "notes": ""
  },
  {
@@ -565,9 +565,9 @@
   "kind": "external",
   "source": "vortexmc/services/mojang.py:26",
   "phase": "4b",
-  "status": "todo",
-  "rust_path": null,
-  "test": null,
+  "status": "done",
+  "rust_path": "crates/vx-game/src/launch/mojang.rs",
+  "test": "crates/vx-game/tests/launch.rs::library_resolution_matches_python",
   "notes": ""
  },
  {
@@ -748,6 +748,6 @@
   "status": "todo",
   "rust_path": null,
   "test": null,
-  "notes": ""
+  "notes": "discord_ipc.py not ported yet"
  }
 ]

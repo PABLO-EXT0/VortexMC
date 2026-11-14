@@ -204,30 +204,31 @@
   "kind": "file_format",
   "source": "vortexmc/services/game.py:103",
   "phase": "4b",
-  "status": "todo",
-  "rust_path": null,
-  "test": null,
+  "status": "done",
+  "rust_path": "crates/vx-game/src/accounts/store.rs",
+  "test": "crates/vx-game/tests/accounts.rs::offline_accounts_add_remove_and_switch",
   "notes": ""
  },
  {
   "id": "file_format/game:home_servers.json",
   "kind": "file_format",
   "source": "vortexmc/services/game.py:136",
-  "phase": "4b",
+  "phase": "10",
   "status": "todo",
   "rust_path": null,
   "test": null,
-  "notes": ""
+  "notes": "home servers: phase 10",
+  "phase_locked": true
  },
  {
   "id": "file_format/game:tokens.json",
   "kind": "file_format",
   "source": "vortexmc/services/game.py:244",
   "phase": "4b",
-  "status": "todo",
-  "rust_path": null,
-  "test": null,
-  "notes": ""
+  "status": "done",
+  "rust_path": "crates/vx-game/src/accounts/vault.rs",
+  "test": "crates/vx-game/tests/accounts.rs::vault_put_get_delete_locked_and_memory_fallback",
+  "notes": "adopted into the vault, then removed, like Python"
  },
  {
   "id": "file_format/health:health.json",
@@ -905,19 +906,20 @@
   "source": "vortexmc/services/java.py:24",
   "phase": "4b",
   "status": "todo",
-  "rust_path": null,
+  "rust_path": "crates/vx-game/src/launch/java.rs",
   "test": null,
-  "notes": ""
+  "notes": "written by install(); install test pending"
  },
  {
   "id": "file_format/launch:quickPlay/vortexmc.json",
   "kind": "file_format",
   "source": "vortexmc/services/launch.py:108",
-  "phase": "4b",
+  "phase": "5",
   "status": "todo",
   "rust_path": null,
   "test": null,
-  "notes": ""
+  "notes": "quick play target resolution is phase 5",
+  "phase_locked": true
  },
  {
   "id": "file_format/loader_install:launcher_profiles.json",
@@ -1174,9 +1176,9 @@
   "kind": "file_format",
   "source": "vortexmc/services/mojang.py:63",
   "phase": "4b",
-  "status": "todo",
-  "rust_path": null,
-  "test": null,
+  "status": "done",
+  "rust_path": "crates/vx-game/src/launch/mojang.rs",
+  "test": "crates/vx-game/tests/launch.rs::a_vanilla_instance_launches_end_to_end",
   "notes": ""
  },
  {
@@ -1184,10 +1186,10 @@
   "kind": "file_format",
   "source": "vortexmc/services/mojang.py:108",
   "phase": "4b",
-  "status": "todo",
-  "rust_path": null,
-  "test": null,
-  "notes": ""
+  "status": "done",
+  "rust_path": "crates/vx-game/src/launch/mojang.rs",
+  "test": "crates/vx-game/tests/launch.rs::a_vanilla_instance_launches_end_to_end",
+  "notes": "written byte for byte so its hash matches the manifest"
  },
  {
   "id": "file_format/offline_skin_server:{base}/tex/{cape}.png",

@@ -13,6 +13,7 @@ pub struct App {
     pub audit: Arc<vx_core::audit::AuditLog>,
     pub net: Arc<vx_net::Net>,
     pub accounts: Arc<vx_game::accounts::AccountServices>,
+    pub launch: Arc<vx_game::launch::LaunchServices>,
     pub registry: Registry,
     pub window: Arc<WindowController>,
     pub taskbar: Arc<Taskbar>,
@@ -59,6 +60,7 @@ impl App {
         let net = vx_net::Net::new(&ctx, audit.clone());
         let accounts =
             vx_game::accounts::AccountServices::new(&ctx, audit.clone(), Default::default());
+        let launch = vx_game::launch::LaunchServices::new(&ctx, &net, &accounts);
         let icons = net.icons.clone();
         let sources = crate::uiserver::Sources {
             media_dir: Some(ctx.paths.backgrounds_dir()),
@@ -70,6 +72,7 @@ impl App {
             audit,
             net,
             accounts,
+            launch,
             registry: Registry::new(),
             window,
             taskbar,
@@ -81,6 +84,7 @@ impl App {
         crate::handlers::register(&mut reg, &app);
         vx_net::bridge::register(&mut reg, &app.net, &app.ctx);
         vx_game::accounts::bridge::register(&mut reg, &app.accounts);
+        vx_game::launch::bridge::register(&mut reg, &app.launch, &app.ctx);
         app.registry = reg;
         app
     }
@@ -101,6 +105,7 @@ impl App {
     /// The launcher is closing (Python's `AppServices.stop`, the parts that exist so far).
     pub fn stop(&self) {
         self.net.downloads.stop();
+        self.launch.launcher.shutdown(); // games stop and their exit hooks (play time) run
         let left = self.ctx.tasks.shutdown(std::time::Duration::from_secs(4));
         if left > 0 {
             tracing::warn!("{left} background task(s) were still running at exit");
