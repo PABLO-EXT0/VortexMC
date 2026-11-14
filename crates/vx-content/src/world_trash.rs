@@ -73,6 +73,8 @@ pub struct WorldTrash {
     pub root: PathBuf,
     lock: Mutex<()>,
     pub notify: Mutex<Option<Notify>>,
+    /// tests only: a cap in bytes instead of the configured gigabytes
+    pub cap_override: Mutex<Option<i64>>,
 }
 
 impl WorldTrash {
@@ -81,7 +83,7 @@ impl WorldTrash {
         let root = paths.trash_dir().join(FOLDER);
         Self { _paths: paths, instances, audit, settings: Box::new(settings), bus, active: is_active,
             clock: Box::new(vx_core::now), same_volume: Box::new(world_copy::same_volume), root,
-            lock: Mutex::new(()), notify: Mutex::new(None) }
+            lock: Mutex::new(()), notify: Mutex::new(None), cap_override: Mutex::new(None) }
     }
 
     pub fn retention(&self) -> f64 {
@@ -97,6 +99,9 @@ impl WorldTrash {
     }
 
     pub fn cap_bytes(&self) -> i64 {
+        if let Some(c) = *self.cap_override.lock().unwrap() {
+            return c;
+        }
         (self.settings)()["max_gb"].as_i64().unwrap_or(50).max(1) * 1024 * 1024 * 1024
     }
 

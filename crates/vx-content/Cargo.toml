@@ -24,4 +24,5 @@ time = { version = "0.3", features = ["local-offset"] }
 libc = "0.2"
 
 [dev-dependencies]
+flate2 = "1"
 tempfile = "3"
