@@ -489,3 +489,29 @@ fn forge_installer_flow_failure_and_bad_checksum_with_a_fake_installer() {
     );
     assert!(s.hits(path) >= 2, "downloaded for the failed run, retried on the bad checksum, downloaded again for the real one");
 }
+
+#[test]
+fn plain_maven_metadata_still_reads() {
+    assert_eq!(
+        maven_versions(b"<metadata><versioning><versions><version>1.2.3</version></versions></versioning></metadata>")
+            .unwrap(),
+        ["1.2.3"]
+    );
+}
+
+#[test]
+fn an_installer_with_no_published_checksum_is_never_run() {
+    use vx_game::loaders::install::sidecar_sha1;
+    let s = server!();
+    s.file("/i.jar.sha1", b"no hash here");
+    let e = sidecar_sha1(&format!("{}/i.jar", s.base), "Forge").unwrap_err();
+    assert!(e.message.contains("checksum"), "{}", e.message);
+    s.file(
+        "/i.jar.sha1",
+        format!("{}  i.jar", "ab".repeat(20)).as_bytes(),
+    );
+    assert_eq!(
+        sidecar_sha1(&format!("{}/i.jar", s.base), "Forge").unwrap(),
+        "ab".repeat(20)
+    );
+}

@@ -298,3 +298,13 @@ fn prune(tasks: &mut HashMap<String, Arc<Task>>) {
         tasks.remove(&id);
     }
 }
+
+/// One startup housekeeping step (Python's `GameServices.maintain` loop): a failure, even a panic, is logged and never
+/// skips the steps after it. Returns whether the step finished.
+pub fn housekeeping_step<T>(name: &str, step: impl FnOnce() -> T) -> bool {
+    let ok = std::panic::catch_unwind(std::panic::AssertUnwindSafe(step)).is_ok();
+    if !ok {
+        tracing::error!("A startup housekeeping step failed: {name}");
+    }
+    ok
+}

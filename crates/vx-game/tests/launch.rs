@@ -505,7 +505,8 @@ fn a_vanilla_instance_launches_end_to_end() {
     // a fake Java: answers the version probe, otherwise records its arguments
     let java = d.path().join("java");
     let argv = d.path().join("argv.txt");
-    std::fs::write(&java, format!("#!/bin/sh\nif [ \"$1\" = -XshowSettings:properties ]; then\n  echo '    java.version = 21.0.5' >&2\n  echo '    os.arch = amd64' >&2\n  exit 0\nfi\nfor a in \"$@\"; do printf '%s\\n' \"$a\"; done > {}\necho '[main/INFO] game started'\nexit 0\n", argv.display())).unwrap();
+    let hold = d.path().join("hold");
+    std::fs::write(&java, format!("#!/bin/sh\nif [ \"$1\" = -XshowSettings:properties ]; then\n  echo '    java.version = 21.0.5' >&2\n  echo '    os.arch = amd64' >&2\n  exit 0\nfi\nfor a in \"$@\"; do printf '%s\\n' \"$a\"; done > {}\necho '[main/INFO] game started'\nif [ -f {} ]; then sleep 60; fi\necho 'Setting user: Steve from /home/somebody/game with accessToken=abcdef123456'\nexit 0\n", argv.display(), hold.display())).unwrap();
     std::fs::set_permissions(&java, std::fs::Permissions::from_mode(0o755)).unwrap();
     let net = vx_net::Net::new(
         &ctx,
@@ -585,10 +586,27 @@ fn a_vanilla_instance_launches_end_to_end() {
     let inst = instances.get("abc").unwrap();
     assert_eq!(inst["sessions"], 1);
     assert!(inst["last_played"].as_f64().unwrap() > 0.0);
-    assert!(launcher
-        .export_console("abc")
-        .unwrap()
-        .contains("vortexmc-console-"));
+    let exported = launcher.export_console("abc").unwrap();
+    assert!(exported.contains("vortexmc-console-"));
+    // test_hardening_runtime.py::test_console_export_is_redacted: the account name, the home folder and the token are gone
+    let text = std::fs::read_to_string(&exported).unwrap();
+    assert!(text.contains("game started"), "{text}");
+    assert!(
+        !text.contains("Steve") && !text.contains("somebody") && !text.contains("abcdef123456"),
+        "{text}"
+    );
+    // test_hardening_runtime.py::test_closing_the_launcher_stops_a_game_and_runs_its_exit_hooks: closing the launcher
+    // stops a game that is still running; the exit hook (play time) ran once more.
+    std::fs::write(&hold, "").unwrap();
+    launcher.launch("abc", false, None).unwrap();
+    let end = Instant::now() + Duration::from_secs(20);
+    while launcher.state("abc") != "running" && Instant::now() < end {
+        std::thread::sleep(Duration::from_millis(50));
+    }
+    assert_eq!(launcher.state("abc"), "running");
+    launcher.shutdown();
+    assert_eq!(launcher.state("abc"), "stopped");
+    assert_eq!(instances.get("abc").unwrap()["sessions"], 2);
 }
 
 /// stop_instance: a running game gets TERM (to its whole process group) and ends as "stopped", not "crashed", and its

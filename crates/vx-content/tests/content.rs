@@ -989,3 +989,32 @@ fn modrinth_hit_links_to_the_project_page() {
     assert_eq!(by_id["slug"], "AANobbMI");
     assert_eq!(hit(&json!({}), "mod")["page"], "");
 }
+
+/// test_hardening_runtime.py::test_old_leftovers_in_tmp_are_swept_and_new_work_is_not
+#[test]
+fn old_leftovers_in_tmp_are_swept_and_new_work_is_not() {
+    use std::time::{Duration, SystemTime};
+    let d = tempfile::tempdir().unwrap();
+    let (old, fresh, other) = (
+        d.path().join("content-old"),
+        d.path().join("content-new"),
+        d.path().join("keep-me"),
+    );
+    for p in [&old, &fresh, &other] {
+        std::fs::create_dir(p).unwrap();
+        std::fs::write(p.join("f"), "x").unwrap();
+    }
+    std::fs::write(d.path().join("modpack-old.zip"), "x").unwrap();
+    let day = Duration::from_secs(86400);
+    let set = |p: &std::path::Path, t: SystemTime| {
+        std::fs::File::open(p).unwrap().set_modified(t).unwrap()
+    };
+    let now = SystemTime::now();
+    for p in [&old, &other, &d.path().join("modpack-old.zip")] {
+        set(p, now - day * 2);
+    }
+    vx_content::services::sweep_tmp(d.path(), now);
+    assert!(!old.exists() && !d.path().join("modpack-old.zip").exists());
+    assert!(fresh.exists(), "new work stays");
+    assert!(other.exists(), "only our own prefixes are swept");
+}

@@ -996,3 +996,22 @@ fn golden_validation_cases_match_for_phase5_and_6_methods() {
         bad.join("\n")
     );
 }
+
+/// test_hardening_runtime.py::test_the_launcher_starts_with_a_damaged_health_cache
+#[test]
+fn the_launcher_starts_with_a_damaged_health_cache() {
+    let d = tempfile::tempdir().unwrap();
+    let home = d.path().join("home");
+    std::fs::create_dir_all(&home).unwrap();
+    std::fs::write(
+        home.join("health.db"),
+        b"this is not a database".repeat(400),
+    )
+    .unwrap();
+    let ctx = test_ctx(Some(home)).unwrap();
+    let app = vx_shell::app::App::build(ctx);
+    let got = vx_core::envelope(app.registry.get("app_info").unwrap()(
+        &vx_core::bridge::Args::new(vec![]),
+    ));
+    assert_eq!(got["ok"], true, "{got}");
+}

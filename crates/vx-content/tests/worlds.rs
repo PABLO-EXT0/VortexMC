@@ -603,6 +603,27 @@ fn instance_backup_restores_as_a_new_instance() {
     );
 }
 
+/// test_hardening_runtime.py::test_files_from_before_1980_do_not_break_zips
+#[test]
+fn files_from_before_1980_do_not_break_backups() {
+    let env = Env::new();
+    let iid = Env::id(&env.a);
+    let g = env.instances.game_dir(&iid).unwrap();
+    std::fs::create_dir_all(g.join("mods")).unwrap();
+    let old = g.join("mods/old.jar");
+    std::fs::write(&old, b"x").unwrap();
+    std::fs::File::open(&old)
+        .unwrap()
+        .set_modified(std::time::UNIX_EPOCH)
+        .unwrap();
+    let t = env.task();
+    let made = env.backups.create_instance(&iid, &*t).unwrap();
+    let plan = env.backups.prepare_restore(&iid, &made["id"]).unwrap();
+    env.backups.run_restore(&plan, &*t).unwrap();
+    let ng = env.instances.game_dir(&plan.new_id).unwrap();
+    assert_eq!(std::fs::read(ng.join("mods/old.jar")).unwrap(), b"x");
+}
+
 // --- test_world_transfer.py ---
 fn start(
     env: &Env,

@@ -21,6 +21,7 @@ use crate::worlds::{IsActive, Worlds};
 use serde_json::json;
 use std::path::PathBuf;
 use std::sync::{Arc, Mutex};
+use std::time::SystemTime;
 use vx_core::audit::AuditLog;
 use vx_core::context::AppContext;
 use vx_game::launch::LaunchServices;
@@ -348,10 +349,16 @@ impl ContentServices {
 
     /// Startup housekeeping for the pieces owned here (Python's `GameServices.maintain`); one failure never skips the next.
     pub fn maintain(&self) {
-        self.trash.enforce("");
-        self.content.snapshots.purge_old(self.trash.keep_seconds());
-        self.world_transfer.sweep();
-        self.world_trash.tick();
+        use vx_core::tasks::housekeeping_step as step;
+        step("trash", || self.trash.enforce(""));
+        step("tmp", || {
+            sweep_tmp(&self.ctx.paths.tmp_dir(), SystemTime::now())
+        });
+        step("snapshots", || {
+            self.content.snapshots.purge_old(self.trash.keep_seconds())
+        });
+        step("world transfer", || self.world_transfer.sweep());
+        step("world trash", || self.world_trash.tick());
     }
 
     pub fn is_active(&self, id: &str) -> bool {
@@ -365,5 +372,38 @@ impl ContentServices {
 
     pub fn stop(&self) {
         self.world_clock.stop();
+    }
+}
+
+/// Working folders a crash left in tmp/ (Python's `GameServices.sweep_tmp`): only our own prefixes, only when older than
+/// a day. Partial downloads have their own rules (`Downloader::sweep_staging`).
+pub const TMP_KEEP: std::time::Duration = std::time::Duration::from_secs(86400);
+pub const TMP_PREFIXES: [&str; 6] = [
+    "content-", "modpack-", "import-", "restore-", "backup-", "horizon-",
+];
+
+pub fn sweep_tmp(tmp: &std::path::Path, now: SystemTime) {
+    let Ok(rd) = std::fs::read_dir(tmp) else {
+        return;
+    };
+    for e in rd.flatten() {
+        let name = e.file_name().to_string_lossy().into_owned();
+        if !TMP_PREFIXES.iter().any(|p| name.starts_with(p)) {
+            continue;
+        }
+        let old = e
+            .metadata()
+            .and_then(|m| m.modified())
+            .ok()
+            .and_then(|t| now.duration_since(t).ok())
+            .is_some_and(|age| age > TMP_KEEP);
+        if old {
+            let p = e.path();
+            if p.is_dir() {
+                let _ = std::fs::remove_dir_all(&p);
+            } else {
+                let _ = std::fs::remove_file(&p);
+            }
+        }
     }
 }

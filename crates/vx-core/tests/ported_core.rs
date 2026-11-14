@@ -846,6 +846,35 @@ fn relaunch_uses_an_argument_list() {
 }
 
 // --- test_hardening_runtime.py (core parts) ----------------------------------------------------------------------
+#[cfg(unix)]
+#[test]
+fn a_process_that_ignores_stop_is_forced() {
+    use std::io::BufRead;
+    use std::os::unix::process::ExitStatusExt;
+    let mut cmd = std::process::Command::new("sh");
+    cmd.args(["-c", "trap '' TERM; echo up; while :; do sleep 1; done"])
+        .stdout(std::process::Stdio::piped());
+    vx_core::proc::spawn_flags(&mut cmd);
+    let mut p = cmd.spawn().unwrap();
+    let mut line = String::new();
+    std::io::BufReader::new(p.stdout.take().unwrap())
+        .read_line(&mut line)
+        .unwrap();
+    vx_core::proc::stop_tree(&mut p, std::time::Duration::from_millis(300));
+    assert_eq!(p.try_wait().unwrap().unwrap().signal(), Some(9));
+}
+
+#[test]
+fn a_failing_housekeeping_step_never_skips_the_next_one() {
+    let ran = std::sync::atomic::AtomicBool::new(false);
+    assert!(!vx_core::tasks::housekeeping_step("busy", || panic!(
+        "busy"
+    )));
+    assert!(vx_core::tasks::housekeeping_step("next", || ran
+        .store(true, std::sync::atomic::Ordering::SeqCst)));
+    assert!(ran.load(std::sync::atomic::Ordering::SeqCst));
+}
+
 #[test]
 fn children_never_inherit_our_keys() {
     let env = vx_core::proc::child_env_from(vec![

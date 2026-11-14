@@ -95,7 +95,8 @@ fn hardlink_or_copy(src: &Path, dest: &Path) -> std::io::Result<()> {
 }
 
 /// The installer is a program we are about to run, so it never runs without its published checksum.
-fn sidecar_sha1(url: &str, name: &str) -> VxResult<String> {
+#[doc(hidden)]
+pub fn sidecar_sha1(url: &str, name: &str) -> VxResult<String> {
     let body = fetch_bytes(&format!("{url}.sha1"), 2, MAX_BYTES)?;
     let text: String = body
         .iter()

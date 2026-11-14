@@ -76,3 +76,19 @@ fn the_lists_agree_with_python() {
         assert_eq!(url_allowed(u), want["allowed"], "{u}");
     }
 }
+
+/// test_hardening_runtime.py::test_the_user_agent_names_the_project_when_a_repo_is_set
+#[test]
+fn the_user_agent_names_the_project_when_a_repo_is_set() {
+    assert!(vx_net::net::USER_AGENT.starts_with("VortexMC/"));
+    let home = vx_core::release_info::project_url();
+    assert_eq!(
+        home,
+        if vx_core::release_info::UPDATE_REPO.is_empty() {
+            String::new()
+        } else {
+            format!("https://github.com/{}", vx_core::release_info::UPDATE_REPO)
+        }
+    );
+    assert_eq!(vx_net::net::USER_AGENT.contains(&home), !home.is_empty());
+}

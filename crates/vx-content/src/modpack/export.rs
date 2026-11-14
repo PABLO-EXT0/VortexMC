@@ -505,3 +505,46 @@ fn configs(game: &Path) -> VxResult<Vec<PathBuf>> {
     out.sort();
     Ok(out)
 }
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    fn item(title: &str, blocked: bool) -> Item {
+        Item {
+            path: String::new(),
+            title: title.into(),
+            entry: Value::Null,
+            file: PathBuf::new(),
+            sha1: String::new(),
+            blocked,
+            why: String::new(),
+        }
+    }
+
+    /// test_hardening_runtime.py::test_curseforge_files_are_never_bundled_into_an_export
+    #[test]
+    fn curseforge_files_are_never_bundled_into_an_export() {
+        let c = Collected {
+            instance: Value::Null,
+            game: PathBuf::new(),
+            listed: vec![],
+            other: vec![item("cf", true), item("own", false)],
+            disabled: 0,
+            known: Default::default(),
+            configs: vec![],
+        };
+        let o = Opts {
+            format: "mrpack".into(),
+            name: String::new(),
+            version: String::new(),
+            summary: String::new(),
+            author: String::new(),
+            include_other: true,
+            include_configs: true,
+        };
+        let titles = |v: Vec<&Item>| v.iter().map(|i| i.title.clone()).collect::<Vec<_>>();
+        assert_eq!(titles(bundled(&c, &o)), ["own"]);
+        assert_eq!(titles(left_out(&c, &o)), ["cf"]);
+    }
+}
