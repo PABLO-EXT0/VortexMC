@@ -193,7 +193,7 @@ None is `verified`: CI has not run on this branch.
   `git branch -d` succeeded. **Not removed:** `.claude/worktrees/rust-phase-10-updater-onboarding-046b3e` and its branch, because the session ran inside that
   directory (removing it would delete the working directory); its branch is contained in `rust-rewrite`, so after the session ends
   `git worktree remove` and `git branch -d claude/rust-phase-10-updater-onboarding-046b3e` will succeed.
-* Kept: the nine `backup/*` tags and `/mnt/storage/VortexMC/GITCLONE/vortexmc-rust-backup.bundle`.
+* Kept: the seven `backup/*` tags and `/mnt/storage/VortexMC/GITCLONE/vortexmc-rust-backup.bundle`.
 * Final `git worktree list`: the main repo (`main`), `rust-gaps2` (`rust-rewrite`), this session's phase 10 worktree (to remove as above),
   and the unrelated `changelog-github-sync-488fd9`.
 
