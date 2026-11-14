@@ -193,6 +193,9 @@ pub struct JavaManager {
     pub paths: Paths,
     pub dl: Arc<Downloader>,
     pub adoptium: String,
+    /// Test hook (Python's `system_candidates` monkeypatch): the Javas found on this machine; `None` looks for real.
+    #[doc(hidden)]
+    pub candidates: Option<Vec<PathBuf>>,
 }
 
 impl JavaManager {
@@ -201,6 +204,7 @@ impl JavaManager {
             paths,
             dl,
             adoptium: ADOPTIUM.into(),
+            candidates: None,
         }
     }
 
@@ -261,7 +265,9 @@ impl JavaManager {
         {
             return Some(j);
         }
-        system_candidates()
+        self.candidates
+            .clone()
+            .unwrap_or_else(system_candidates)
             .into_iter()
             .filter_map(|p| probe(&p))
             .find(|j| j["major"] == major && j["arch"] == arch)

@@ -464,18 +464,29 @@ fn game_session_runs_a_process_and_records_play() {
 #[path = "../../vx-net/tests/fake/mod.rs"]
 mod netfake;
 
-/// End to end: a vanilla instance launched through the Launcher with Mojang served by the Python fake server and a
-/// fake Java that records its argv. The recorded argv must equal build_command for the same plan.
 #[cfg(unix)]
-#[test]
-fn a_vanilla_instance_launches_end_to_end() {
+#[allow(dead_code)]
+struct Rig {
+    d: tempfile::TempDir,
+    ctx: std::sync::Arc<vx_core::context::AppContext>,
+    s: netfake::FakeServer,
+    launcher: std::sync::Arc<vx_game::launch::launcher::Launcher>,
+    instances: std::sync::Arc<vx_game::launch::instances::Instances>,
+    accounts: std::sync::Arc<vx_game::accounts::AccountServices>,
+    java: std::path::PathBuf,
+    argv: std::path::PathBuf,
+    hold: std::path::PathBuf,
+    asset_hash: String,
+}
+
+/// The Python `game` fixture of test_launch.py: Mojang served by the fake server, a fake Java, an offline "Steve",
+/// instance "abc" on 1.21.1. `body` is the part of the fake Java script that plays the game.
+#[cfg(unix)]
+fn rig(body: &str, no_system_java: bool) -> Option<Rig> {
     use sha1::Digest;
     use std::os::unix::fs::PermissionsExt;
     use std::sync::Arc;
-    use std::time::{Duration, Instant};
-    let Some(s) = netfake::FakeServer::start() else {
-        return;
-    };
+    let s = netfake::FakeServer::start()?;
     let d = tempfile::tempdir().unwrap();
     std::env::set_var("VORTEXMC_TOKEN_STORE", "memory");
     let ctx = vx_core::context::AppContext::create(Some(d.path().join("home"))).unwrap();
@@ -506,7 +517,7 @@ fn a_vanilla_instance_launches_end_to_end() {
     let java = d.path().join("java");
     let argv = d.path().join("argv.txt");
     let hold = d.path().join("hold");
-    std::fs::write(&java, format!("#!/bin/sh\nif [ \"$1\" = -XshowSettings:properties ]; then\n  echo '    java.version = 21.0.5' >&2\n  echo '    os.arch = amd64' >&2\n  exit 0\nfi\nfor a in \"$@\"; do printf '%s\\n' \"$a\"; done > {}\necho '[main/INFO] game started'\nif [ -f {} ]; then sleep 60; fi\necho 'Setting user: Steve from /home/somebody/game with accessToken=abcdef123456'\nexit 0\n", argv.display(), hold.display())).unwrap();
+    std::fs::write(&java, format!("#!/bin/sh\nif [ \"$1\" = -XshowSettings:properties ]; then\n  echo '    java.version = 21.0.5' >&2\n  echo '    os.arch = amd64' >&2\n  exit 0\nfi\nfor a in \"$@\"; do printf '%s\\n' \"$a\"; done > {}\n{}", argv.display(), body.replace("HOLD", &hold.display().to_string()))).unwrap();
     std::fs::set_permissions(&java, std::fs::Permissions::from_mode(0o755)).unwrap();
     let net = vx_net::Net::new(
         &ctx,
@@ -526,10 +537,13 @@ fn a_vanilla_instance_launches_end_to_end() {
     mojang.manifest_url = format!("{}/manifest.json", s.base);
     mojang.resources_url = format!("{}/res", s.base);
     let mojang = Arc::new(mojang);
-    let javam = Arc::new(vx_game::launch::java::JavaManager::new(
-        ctx.paths.clone(),
-        net.downloader.clone(),
-    ));
+    let mut javam =
+        vx_game::launch::java::JavaManager::new(ctx.paths.clone(), net.downloader.clone());
+    if no_system_java {
+        javam.candidates = Some(vec![]);
+        javam.adoptium = format!("{}/v3", s.base); // nothing published there: a readable failure
+    }
+    let javam = Arc::new(javam);
     let instances = Arc::new(vx_game::launch::instances::Instances::new(
         ctx.paths.instances_dir(),
     ));
@@ -546,6 +560,32 @@ fn a_vanilla_instance_launches_end_to_end() {
         accounts.sessions.clone(),
         None,
     );
+    Some(Rig {
+        d,
+        ctx,
+        s,
+        launcher,
+        instances,
+        accounts,
+        java,
+        argv,
+        hold,
+        asset_hash,
+    })
+}
+
+/// End to end: a vanilla instance launched through the Launcher with Mojang served by the Python fake server and a
+/// fake Java that records its argv. The recorded argv must equal build_command for the same plan.
+#[cfg(unix)]
+#[test]
+fn a_vanilla_instance_launches_end_to_end() {
+    use std::time::{Duration, Instant};
+    let Some(Rig { d: _d, ctx, s, launcher, instances, argv, hold, asset_hash, .. }) = rig(
+        "echo '[main/INFO] game started'\nif [ -f HOLD ]; then sleep 60; fi\necho 'Setting user: Steve from /home/somebody/game with accessToken=abcdef123456'\nexit 0\n",
+        false,
+    ) else {
+        return;
+    };
     let started = launcher.launch("abc", false, None).unwrap();
     assert_eq!(started["state"], "preparing");
     let end = Instant::now() + Duration::from_secs(20);
@@ -595,6 +635,29 @@ fn a_vanilla_instance_launches_end_to_end() {
         !text.contains("Steve") && !text.contains("somebody") && !text.contains("abcdef123456"),
         "{text}"
     );
+    // test_launch.py::test_full_launch: the console ends with the exit line, is read once, and a second launch of the
+    // same version downloads nothing again (shared cache)
+    assert!(
+        console
+            .iter()
+            .any(|l| l.ends_with("Game exited with code 0")),
+        "{console:?}"
+    );
+    assert!(launcher.console("abc", 10_000).is_empty());
+    let client_hits =
+        |s: &netfake::FakeServer| s.seen().iter().filter(|(p, _)| p == "/client.jar").count();
+    let before = client_hits(&s);
+    assert!(before >= 1);
+    launcher.launch("abc", false, None).unwrap();
+    let end = Instant::now() + Duration::from_secs(20);
+    while launcher.state("abc") != "stopped" && Instant::now() < end {
+        std::thread::sleep(Duration::from_millis(30));
+    }
+    assert_eq!(
+        client_hits(&s),
+        before,
+        "the client jar came from the shared cache"
+    );
     // test_hardening_runtime.py::test_closing_the_launcher_stops_a_game_and_runs_its_exit_hooks: closing the launcher
     // stops a game that is still running; the exit hook (play time) ran once more.
     std::fs::write(&hold, "").unwrap();
@@ -606,7 +669,7 @@ fn a_vanilla_instance_launches_end_to_end() {
     assert_eq!(launcher.state("abc"), "running");
     launcher.shutdown();
     assert_eq!(launcher.state("abc"), "stopped");
-    assert_eq!(instances.get("abc").unwrap()["sessions"], 2);
+    assert_eq!(instances.get("abc").unwrap()["sessions"], 3);
 }
 
 /// stop_instance: a running game gets TERM (to its whole process group) and ends as "stopped", not "crashed", and its
@@ -650,4 +713,306 @@ fn stopping_a_running_game_ends_it_as_stopped_and_runs_the_exit_hooks() {
         11,
         "on_finish and on_end each ran once"
     );
+}
+
+// --- test_launch.py, the Launcher-level cases (a fake Java instead of a real JDK) -------------------------------------
+#[cfg(unix)]
+fn wait_state(r: &Rig, states: &[&str]) -> &'static str {
+    let end = std::time::Instant::now() + std::time::Duration::from_secs(30);
+    while std::time::Instant::now() < end {
+        let st = r.launcher.state("abc");
+        if states.contains(&st) {
+            return st;
+        }
+        std::thread::sleep(std::time::Duration::from_millis(30));
+    }
+    panic!(
+        "state never reached {states:?}: {:?}",
+        r.launcher.console("abc", 0)
+    );
+}
+
+#[cfg(unix)]
+fn console_text(r: &Rig) -> String {
+    r.launcher
+        .console("abc", 0)
+        .iter()
+        .map(|l| l["text"].as_str().unwrap_or("").to_string())
+        .collect::<Vec<_>>()
+        .join("\n")
+}
+
+#[cfg(unix)]
+fn set_java(r: &Rig, path: &str) {
+    let f = r.d.path().join("home/instances/abc/instance.json");
+    let mut v: Value = serde_json::from_str(&std::fs::read_to_string(&f).unwrap()).unwrap();
+    v["java_path"] = json!(path);
+    std::fs::write(&f, v.to_string()).unwrap();
+}
+
+#[cfg(unix)]
+#[test]
+fn a_crash_is_reported_with_its_error_lines() {
+    let Some(r) = rig(
+        "echo 'plain startup'\necho 'Exception in thread \"main\" java.lang.RuntimeException: boom' >&2\nexit 1\n",
+        false,
+    ) else {
+        return;
+    };
+    r.launcher.launch("abc", false, None).unwrap();
+    assert_eq!(wait_state(&r, &["stopped", "crashed"]), "crashed");
+    assert!(console_text(&r).contains("RuntimeException: boom"));
+    assert!(
+        r.launcher
+            .console("abc", 0)
+            .iter()
+            .any(|l| l["level"] == "ERROR"),
+        "an ERROR line is in the console"
+    );
+}
+
+#[cfg(unix)]
+#[test]
+fn a_running_game_can_be_stopped_and_a_second_start_is_refused() {
+    let Some(r) = rig("sleep 60\n", false) else {
+        return;
+    };
+    r.launcher.launch("abc", false, None).unwrap();
+    wait_state(&r, &["running"]);
+    assert!(r.launcher.is_active("abc"));
+    // already running: validation, like Python's second launch_instance
+    assert_eq!(
+        r.launcher.launch("abc", false, None).unwrap_err().code,
+        "validation"
+    );
+    r.launcher.stop("abc");
+    assert_eq!(wait_state(&r, &["stopped", "crashed"]), "stopped");
+    assert!(!r.launcher.is_active("abc"));
+}
+
+#[cfg(unix)]
+#[test]
+fn a_network_failure_surfaces_as_a_crash_with_the_status() {
+    let Some(r) = rig("exit 0\n", false) else {
+        return;
+    };
+    r.s.faults("/client.jar", json!([404, 404, 404, 404, 404, 404]));
+    r.launcher.launch("abc", false, None).unwrap();
+    assert_eq!(wait_state(&r, &["stopped", "crashed"]), "crashed");
+    let text = console_text(&r);
+    assert!(text.contains("404"), "{text}");
+    // the console shows the crash a moment before the task records its error
+    let end = std::time::Instant::now() + std::time::Duration::from_secs(5);
+    while r
+        .ctx
+        .tasks
+        .list()
+        .last()
+        .is_some_and(|t| t["state"] == "running")
+        && std::time::Instant::now() < end
+    {
+        std::thread::sleep(std::time::Duration::from_millis(20));
+    }
+    let tasks = r.ctx.tasks.list();
+    let last = tasks.last().unwrap();
+    assert_eq!(last["state"], "error");
+    assert!(last["error"].as_str().unwrap().contains("404"));
+}
+
+#[cfg(unix)]
+#[test]
+fn no_account_is_a_clear_error() {
+    let Some(r) = rig("exit 0\n", false) else {
+        return;
+    };
+    let id = r.accounts.accounts.list()["accounts"][0]["id"]
+        .as_str()
+        .unwrap()
+        .to_string();
+    r.accounts.accounts.remove(&id).unwrap();
+    assert_eq!(
+        r.launcher.launch("abc", false, None).unwrap_err().code,
+        "no_account"
+    );
+}
+
+#[cfg(unix)]
+#[test]
+fn a_java_that_does_not_run_crashes_the_launch_with_a_reason() {
+    // Python's first half (launch_blocked before the launch) is the health gate: vx-health's java rule + the gate test.
+    let Some(r) = rig("exit 0\n", false) else {
+        return;
+    };
+    set_java(&r, "/no/such/java");
+    r.launcher.launch("abc", true, None).unwrap();
+    assert_eq!(wait_state(&r, &["stopped", "crashed"]), "crashed");
+    assert!(
+        console_text(&r).contains("does not run"),
+        "{}",
+        console_text(&r)
+    );
+}
+
+#[cfg(unix)]
+#[test]
+fn a_missing_java_triggers_the_managed_install_and_its_readable_failure() {
+    let Some(r) = rig("exit 0\n", true) else {
+        return;
+    };
+    set_java(&r, "");
+    r.launcher.launch("abc", false, None).unwrap();
+    assert_eq!(wait_state(&r, &["stopped", "crashed"]), "crashed");
+    assert!(
+        console_text(&r).contains("has no Java 21 build"),
+        "{}",
+        console_text(&r)
+    );
+}
+
+// --- test_launch.py, the command cases with the Python test's own fixtures (also compared with Python) --------------
+fn py_modern() -> Value {
+    json!({
+        "id": "26.4", "type": "snapshot", "mainClass": "net.minecraft.client.main.Main",
+        "assetIndex": {"id": "36"}, "assets": "36",
+        "arguments": {
+            "default-user-jvm": ["-XX:MaxRAMPercentage=25"],
+            "jvm": [{"rules": [{"action": "allow", "os": {"name": "osx"}}], "value": ["-XstartOnFirstThread"]},
+                    "-Djava.library.path=${natives_directory}/java", "-cp", "${classpath}"],
+            "game": ["--username", "${auth_player_name}", "--accessToken", "${auth_access_token}",
+                     {"rules": [{"action": "allow", "features": {"is_demo_user": true}}], "value": "--demo"},
+                     {"rules": [{"action": "allow", "features": {"has_custom_resolution": true}}],
+                      "value": ["--width", "${resolution_width}", "--height", "${resolution_height}"]}]}})
+}
+
+fn py_legacy() -> Value {
+    json!({"id": "1.8.9", "mainClass": "net.minecraft.client.main.Main", "assets": "1.8", "assetIndex": {"id": "1.8"},
+           "minecraftArguments": "--username ${auth_player_name} --session ${auth_session} --userProperties ${user_properties} --assetsDir ${game_assets}"})
+}
+
+fn py_plan(meta: Value) -> LaunchPlan {
+    LaunchPlan {
+        meta,
+        java: "java".into(),
+        account: json!({"name": "Steve", "uuid": "abc", "token": "0", "xuid": "0", "user_type": "legacy", "online": false}),
+        game_dir: "/g".into(),
+        natives_dir: "/n".into(),
+        classpath: vec!["/l/a.jar".into()],
+        client_jar: "/v/c.jar".into(),
+        assets_root: "/a".into(),
+        memory_mb: 4096,
+        ..Default::default()
+    }
+}
+
+fn linux_py() -> OsInfo {
+    OsInfo {
+        name: "linux".into(),
+        arch: "x86_64".into(),
+        version: "6.1".into(),
+    }
+}
+
+/// Run Rust's command and Python's for the same plan: they must agree, and the Python test's checks run on the result.
+fn both(p: &LaunchPlan, os: &OsInfo) -> Vec<String> {
+    let rs = build_command(p, os).unwrap();
+    if let Some(mut o) = vx_core::testing::Oracle::start() {
+        let py = o.call(json!({"op": "build_command", "plan": plan_json(p), "os": os_json(os)}));
+        assert_eq!(json!({"ok": rs}), py);
+    }
+    rs
+}
+
+fn after(cmd: &[String], flag: &str) -> String {
+    cmd[cmd.iter().position(|c| c == flag).unwrap() + 1].clone()
+}
+
+#[test]
+fn modern_command() {
+    let mut p = py_plan(py_modern());
+    p.memory_mb = 2048;
+    let cmd = both(&p, &linux_py());
+    assert_eq!(cmd[..3], ["java", "-XX:MaxRAMPercentage=25", "-Xmx2048M"]);
+    assert!(cmd.contains(&"-Djava.library.path=/n/java".to_string()));
+    assert!(!cmd.contains(&"-XstartOnFirstThread".to_string()));
+    assert!(!cmd.contains(&"--demo".to_string()) && !cmd.contains(&"--width".to_string()));
+    assert!(after(&cmd, "-cp").ends_with("c.jar") && after(&cmd, "--username") == "Steve");
+    assert!(!cmd.iter().any(|c| c.contains("${")));
+}
+
+#[test]
+fn resolution_and_custom_jvm_replace_defaults() {
+    let mut p = py_plan(py_modern());
+    (p.width, p.height) = (1280, 720);
+    p.jvm_args = "-Dmine=1".into();
+    let cmd = both(&p, &linux_py());
+    assert!(
+        !cmd.contains(&"-XX:MaxRAMPercentage=25".to_string())
+            && cmd.contains(&"-Dmine=1".to_string())
+    );
+    assert_eq!(after(&cmd, "--width"), "1280");
+}
+
+#[test]
+fn mac_rule_applies() {
+    let mac = OsInfo {
+        name: "osx".into(),
+        arch: "arm64".into(),
+        version: "14".into(),
+    };
+    assert!(both(&py_plan(py_modern()), &mac).contains(&"-XstartOnFirstThread".to_string()));
+}
+
+#[test]
+fn log_config_argument_comes_before_main_class() {
+    let mut p = py_plan(py_modern());
+    p.log_arg = "-Dlog4j.configurationFile=${path}".into();
+    p.log_config = Some("/c.xml".into());
+    let cmd = both(&p, &linux_py());
+    let at = |s: &str| cmd.iter().position(|c| c == s).unwrap();
+    assert!(at("-Dlog4j.configurationFile=/c.xml") < at("net.minecraft.client.main.Main"));
+}
+
+#[test]
+fn legacy_command() {
+    let mut p = py_plan(py_legacy());
+    (p.width, p.height) = (800, 600);
+    let cmd = both(&p, &linux_py());
+    assert!(
+        cmd.contains(&"-Djava.library.path=/n".to_string()) && cmd.contains(&"-cp".to_string())
+    );
+    assert_eq!(after(&cmd, "--session"), "0");
+    assert_eq!(after(&cmd, "--userProperties"), "{}");
+    assert_eq!(after(&cmd, "--assetsDir"), "/a/virtual/1.8");
+    assert_eq!(cmd[cmd.len() - 2..], ["--height", "600"]);
+    assert!(!cmd.iter().any(|c| c.contains("${")));
+}
+
+#[test]
+fn redact_hides_tokens() {
+    // the matrix test above also compares redact() with Python's on all 16 fixtures
+    let cmd = [
+        "java",
+        "--accessToken",
+        "SECRET",
+        "--xuid",
+        "42",
+        "--username",
+        "Steve",
+    ]
+    .map(String::from);
+    let shown = redact(&cmd);
+    assert!(!shown.contains("SECRET") && !shown.contains("42") && shown.contains("Steve"));
+}
+
+#[test]
+fn signed_in_account_reaches_the_command_line_and_stays_out_of_logs() {
+    let mut meta = py_modern();
+    meta["arguments"] = json!({"game": ["--accessToken", "${auth_access_token}", "--xuid", "${auth_xuid}", "--userType", "${user_type}"], "jvm": []});
+    let mut p = py_plan(meta);
+    p.account = json!({"name": "Alex", "uuid": "abc", "token": "MCTOKEN", "xuid": "2535", "user_type": "msa", "online": true});
+    let cmd = both(&p, &linux_py());
+    assert_eq!(after(&cmd, "--accessToken"), "MCTOKEN");
+    assert_eq!(after(&cmd, "--userType"), "msa");
+    let shown = redact(&cmd);
+    assert!(!shown.contains("MCTOKEN") && !shown.contains("2535"));
 }

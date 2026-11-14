@@ -495,6 +495,12 @@ impl Launcher {
         }
     }
 
+    /// Test hook: register a session started elsewhere (a fake game), as `launch` does.
+    #[doc(hidden)]
+    pub fn adopt_session(&self, id: &str, s: Arc<GameSession>) {
+        self.games.lock().unwrap().insert(id.to_string(), s);
+    }
+
     /// The launcher is closing: stop every game and wait for its exit hooks.
     pub fn shutdown(&self) {
         let running: Vec<Arc<GameSession>> = self
