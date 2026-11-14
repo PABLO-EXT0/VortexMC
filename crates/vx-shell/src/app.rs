@@ -17,6 +17,7 @@ pub struct App {
     pub content: Arc<vx_content::services::ContentServices>,
     pub health: Arc<vx_health::engine::Health>,
     pub imports: Arc<vx_import::bridge::ImportServices>,
+    pub presence: Arc<crate::presence::Presence>,
     pub registry: Registry,
     pub window: Arc<WindowController>,
     pub taskbar: Arc<Taskbar>,
@@ -96,6 +97,12 @@ impl App {
             h
         };
         let imports = vx_import::bridge::ImportServices::new(&ctx, &content, &net);
+        let presence = {
+            let (c1, c2) = (ctx.clone(), ctx.clone());
+            let inst = launch.instances.clone();
+            Arc::new(crate::presence::Presence::new(ctx.bus.clone(), Box::new(move || c1.config.section("launcher")), Box::new(move || c2.secrets.get("discord_client_id")),
+                Box::new(move |id| inst.get(id).ok()), None, None))
+        };
         let icons = net.icons.clone();
         let shots_content = content.clone();
         let icons_content = content.clone();
@@ -115,6 +122,7 @@ impl App {
             content,
             health,
             imports,
+            presence,
             registry: Registry::new(),
             window,
             taskbar,
@@ -156,12 +164,15 @@ impl App {
         vx_import::bridge::register(&mut reg, &app.imports);
         let content = app.content.clone();
         app.config_hooks.lock().unwrap().push(Box::new(move || content.config_changed()));
+        let p = app.presence.clone();
+        app.config_hooks.lock().unwrap().push(Box::new(move || p.poke()));
         app.registry = reg;
         app
     }
 
     /// After the window is up, never blocking it (Python's `_housekeeping`): interrupted downloads, staging sweep.
     pub fn housekeeping(&self) {
+        self.presence.start();
         let downloads = self.net.downloads.clone();
         let sessions = self.accounts.sessions.clone();
         let content = self.content.clone();
@@ -180,6 +191,7 @@ impl App {
     pub fn stop(&self) {
         self.net.downloads.stop();
         self.content.stop();
+        self.presence.stop();
         self.launch.launcher.shutdown(); // games stop and their exit hooks (play time) run
         let left = self.ctx.tasks.shutdown(std::time::Duration::from_secs(4));
         if left > 0 {

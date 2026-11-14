@@ -3,8 +3,10 @@
 
 pub mod app;
 pub mod boot;
+pub mod discord_ipc;
 pub mod dispatch;
 pub mod handlers;
+pub mod presence;
 pub mod shim;
 pub mod taskbar;
 pub mod uiserver;

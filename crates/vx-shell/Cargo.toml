@@ -32,6 +32,8 @@ futures-core = "0.3"
 futures-util = { version = "0.3", default-features = false }
 rand = "0.8"
 base64 = "0.22"
+regex = "1"
+uuid = { version = "1", features = ["v4"] }
 time = "0.3"
 tao = { version = "0.34", optional = true }
 wry = { version = "0.53", optional = true }
