@@ -12,6 +12,7 @@ use vx_game::loaders::meta::{check_id, LOADERS};
 pub const METHODS: &[&str] = &[
     "search_content", "list_content_categories", "list_content_versions", "plan_content_install", "install_content",
     "list_installed_content", "list_instance_worlds", "open_content_page",
+    "packs_view", "pack_thumbnail", "set_pack_enabled", "reorder_packs", "remove_pack", "undo_pack_change", "set_active_shader",
     "list_mods", "set_mod_enabled", "remove_mod", "undo_mod_change", "check_mod_updates", "update_mods", "switch_mod_version",
 ];
 
@@ -125,6 +126,32 @@ pub fn register(reg: &mut Registry, s: &Arc<ContentServices>) {
             s.audit.record("open_external_url", &[("host", json!(host))]);
         }
         Ok(json!(true))
+    });
+
+    // --- api_packs.py (the parts ported so far: lists, order, enabling, removal, active shader) ---
+    add!("packs_view", |s, a| s.packs.view(&a.str_max(0, "instance_id", 64)?));
+    add!("pack_thumbnail", |s, a| s.pack_scan.thumbnail(&a.str_max(0, "instance_id", 64)?, &json!(a.str_max(1, "pack", 275)?)));
+    add!("set_pack_enabled", |s, a| {
+        let on = match a.get(2) { Value::Bool(b) => *b, _ => return Err(VxError::validation("enabled must be true or false")) };
+        let iid = a.str_max(0, "instance_id", 64)?;
+        let pack = a.str_max(1, "pack", 275)?;
+        Ok(json!(s.packs.set_enabled(&iid, &json!(pack), on)?))
+    });
+    add!("reorder_packs", |s, a| {
+        let iid = a.str_max(0, "instance_id", 64)?;
+        let ids: Vec<String> = match a.get(1) {
+            Value::Array(l) if l.len() <= 1000 && l.iter().all(Value::is_string) => l.iter().map(|x| x.as_str().unwrap().to_string()).collect(),
+            _ => return Err(VxError::validation("packs must be a list of pack ids")),
+        };
+        s.packs.reorder(&iid, &ids)?;
+        Ok(json!(true))
+    });
+    add!("remove_pack", |s, a| Ok(json!(s.packs.remove(&a.str_max(0, "instance_id", 64)?, &json!(a.str_max(1, "pack", 275)?))?)));
+    add!("undo_pack_change", |s, a| Ok(json!(s.packs.undo(&a.str_max(0, "instance_id", 64)?, &a.str_max(1, "change_id", 48)?)?)));
+    add!("set_active_shader", |s, a| {
+        let iid = a.str_max(0, "instance_id", 64)?;
+        let pack = require_str(a.get(1), "pack", 275, true)?;
+        Ok(json!(s.packs.set_active_shader(&iid, &pack)?))
     });
 
     // --- api_mods.py ---

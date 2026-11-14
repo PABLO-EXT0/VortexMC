@@ -5,6 +5,7 @@ use crate::backups::Backups;
 use crate::content::curseforge::CurseForge;
 use crate::content::modrinth::Modrinth;
 use crate::content::Content;
+use crate::packs::{formats::PackFormats, manager::Packs, scan::PackScan};
 use crate::mods::{icons::ModIcons, manager::Mods, provenance::Provenance, updates::ModUpdates};
 use crate::home_servers::HomeServers;
 use crate::notifications::{Add, Notifications};
@@ -46,6 +47,8 @@ pub struct ContentServices {
     pub mods: Arc<Mods>,
     pub mod_updates: ModUpdates,
     pub provenance: Arc<Provenance>,
+    pub pack_scan: Arc<PackScan>,
+    pub packs: Arc<Packs>,
     pub mod_icons: ModIcons,
     /// set once the UI server has its per-run token; screenshots are served only under it
     pub shots_token: Mutex<String>,
@@ -102,11 +105,15 @@ impl ContentServices {
         let provenance = Arc::new(Provenance::new(instances.clone(), content.store.clone()));
         let p2 = provenance.clone();
         *mods.provenance.lock().unwrap() = Some(Box::new(move |iid, paths| p2.states(iid, paths)));
+        let m = launch.mojang.clone();
+        let formats = Arc::new(PackFormats::new(move |mc| m.client_jar(mc)));
+        let pack_scan = Arc::new(PackScan::new(instances.clone(), content.store.clone(), formats, Some(provenance.clone())));
+        let packs = Packs::new(pack_scan.clone(), content.store.clone(), content.snapshots.clone(), trash.clone(), audit.clone(), active.clone(), instances.clone(), mods.clone());
         let mod_updates = ModUpdates { content: content.clone(), mods: mods.clone() };
         let gd = instances.clone();
         let mod_icons = ModIcons::new(paths.cache_dir().join("modicons"), move |id| gd.game_dir(id));
         Arc::new(Self {
-            audit: audit.clone(), content, mods, mod_updates, provenance, mod_icons,
+            audit: audit.clone(), content, mods, mod_updates, provenance, mod_icons, pack_scan, packs,
             ctx: ctx.clone(),
             launch: launch.clone(),
             storage_usage: StorageUsage::new(paths.clone(), instances.clone()),
