@@ -1,6 +1,7 @@
 //! Accounts and sign-in (phase 4a). `AccountServices` is what Python's GameServices holds for them.
 
 pub mod bridge;
+pub mod ely_skins;
 pub mod elyby;
 pub mod msa;
 pub mod sessions;
@@ -25,6 +26,8 @@ pub struct Wiring {
     pub endpoints: msa::Endpoints,
     pub ely_base: String,
     pub texture_hosts: Vec<String>,
+    /// Ely.by's skin system (tests point it at the fake)
+    pub skin_system: String,
     /// None: the system keychain (or memory when VORTEXMC_TOKEN_STORE=memory)
     pub ring: Option<Box<dyn vault::Ring>>,
     pub microsoft: bool,
@@ -39,6 +42,7 @@ impl Default for Wiring {
             endpoints: msa::Endpoints::default(),
             ely_base: elyby::API.into(),
             texture_hosts: vec![skins::TEXTURE_HOST.into()],
+            skin_system: ely_skins::SKIN_SYSTEM.into(),
             ring: None,
             microsoft: vx_core::config::microsoft_login_enabled(),
             min_interval: 1.0,
@@ -114,10 +118,14 @@ impl AccountServices {
                 hosts: w.texture_hosts,
             })
         });
+        let s = sessions.clone();
+        let mut ely_skins = ely_skins::ElySkins::new(root.join("skins_ely"), accounts.clone(), Arc::new(move || { s.publish(); }));
+        ely_skins.skin_system = w.skin_system.clone();
         let skins = Arc::new(skins::SkinRouter {
             accounts: accounts.clone(),
             local,
             remote,
+            ely: Some(Arc::new(ely_skins)),
         });
         let saved = Arc::new(skins::SavedSkins {
             folder: root.join("skins_saved"),

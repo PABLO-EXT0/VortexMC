@@ -485,12 +485,12 @@ impl LocalSkins {
     }
 }
 
-/// Offline profiles -> LocalSkins, Microsoft -> Skins (or "not yet" when sign-in is off). Ely.by skins (ely_skins.py)
-/// are not ported yet: those calls answer like Microsoft's stand-in.
+/// Offline profiles -> LocalSkins, Ely.by -> ElySkins, Microsoft -> Skins (or "not yet" when sign-in is off).
 pub struct SkinRouter {
     pub accounts: Arc<Accounts>,
     pub local: Arc<LocalSkins>,
     pub remote: Option<Arc<Skins>>,
+    pub ely: Option<Arc<super::ely_skins::ElySkins>>,
 }
 
 impl SkinRouter {
@@ -504,7 +504,14 @@ impl SkinRouter {
         Ok(self.accounts.get(id)?["type"] == "offline")
     }
 
+    fn is_ely(&self, id: &str) -> VxResult<bool> {
+        Ok(self.ely.is_some() && self.accounts.get(id)?["type"] == "elyby")
+    }
+
     pub fn head(&self, id: &str) -> VxResult<Value> {
+        if self.is_ely(id)? {
+            return self.ely.as_ref().unwrap().head(id);
+        }
         if self.offline(id)? {
             self.local.head(id)
         } else {
@@ -512,6 +519,9 @@ impl SkinRouter {
         }
     }
     pub fn profile(&self, id: &str) -> VxResult<Value> {
+        if self.is_ely(id)? {
+            return self.ely.as_ref().unwrap().profile(id);
+        }
         if self.offline(id)? {
             self.local.profile(id)
         } else {
@@ -519,6 +529,9 @@ impl SkinRouter {
         }
     }
     pub fn upload(&self, id: &str, data: &str, variant: &str) -> VxResult<Value> {
+        if self.is_ely(id)? {
+            return Err(VxError::validation(super::ely_skins::MANAGED));
+        }
         if self.offline(id)? {
             self.local.upload(id, data, variant)
         } else {
@@ -526,6 +539,9 @@ impl SkinRouter {
         }
     }
     pub fn set_variant(&self, id: &str, variant: &str) -> VxResult<Value> {
+        if self.is_ely(id)? {
+            return Err(VxError::validation(super::ely_skins::MANAGED));
+        }
         if self.offline(id)? {
             self.local.set_variant(id, variant)
         } else {
@@ -533,6 +549,9 @@ impl SkinRouter {
         }
     }
     pub fn reset(&self, id: &str) -> VxResult<Value> {
+        if self.is_ely(id)? {
+            return Err(VxError::validation(super::ely_skins::MANAGED));
+        }
         if self.offline(id)? {
             self.local.reset(id)
         } else {
@@ -540,6 +559,9 @@ impl SkinRouter {
         }
     }
     pub fn set_cape(&self, id: &str, cape: Option<&str>) -> VxResult<Value> {
+        if self.is_ely(id)? {
+            return Err(VxError::validation(super::ely_skins::MANAGED));
+        }
         if self.offline(id)? {
             Err(VxError::validation("Capes need a Microsoft account"))
         } else {
@@ -548,9 +570,31 @@ impl SkinRouter {
     }
     pub fn forget(&self, id: &str) {
         self.local.forget(id);
+        if let Some(e) = &self.ely {
+            e.forget(id);
+        }
     }
 
-    /// What a game that draws offline skins needs: {"skin": path, "model": ..., "cape"?: path} or {}.
+    /// What a game that draws offline skins needs: {"skin": path, "model": ..., "cape"?: path} or {}. `refresh` asks Ely.by
+    /// again first when its copy is old.
+    pub fn look_with(&self, account: &Value, refresh: bool) -> Value {
+        if account["type"] == "elyby" {
+            let Some(e) = &self.ely else { return json!({}) };
+            let id = account["id"].as_str().unwrap_or("");
+            if refresh && e.is_stale(id) {
+                if let Err(err) = e.refresh(id) {
+                    tracing::info!("Ely.by skin refresh: {}", err.code); // outage or an odd image: the copy already here is used
+                }
+            }
+            return match e.path_for(id) {
+                Ok(Some((p, m))) => json!({"skin": p.to_string_lossy(), "model": m}),
+                _ => json!({}),
+            };
+        }
+        self.look(account)
+    }
+
+    /// What a game that draws offline skins needs for an offline profile.
     pub fn look(&self, account: &Value) -> Value {
         if account["type"] != "offline" {
             return json!({});
