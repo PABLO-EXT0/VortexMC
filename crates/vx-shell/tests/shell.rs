@@ -953,6 +953,8 @@ fn golden_validation_cases_match_for_phase5_and_6_methods() {
     methods.extend(vx_content::content::bridge::METHODS);
     methods.extend(vx_health::bridge::METHODS);
     methods.extend(vx_import::bridge::METHODS);
+    methods.extend(vx_content::modpack::bridge::METHODS);
+    methods.extend(vx_health::services::METHODS);
     let mut checked = 0;
     let mut bad = vec![];
     for m in methods {
@@ -961,7 +963,9 @@ fn golden_validation_cases_match_for_phase5_and_6_methods() {
         let cases: Vec<Value> = serde_json::from_str(&text).unwrap();
         for c in cases {
             let label = c["case"].as_str().unwrap();
-            if !label.starts_with("validation") && !label.starts_with("missing") {
+            // the install_* handlers refuse bad options before they touch anything: those "happy" inputs are recorded too
+            let option_checks = label.starts_with("happy") && matches!(m, "install_source_import" | "install_instance_import" | "install_modpack");
+            if !label.starts_with("validation") && !label.starts_with("missing") && !option_checks {
                 continue;
             }
             let got = vx_shell::dispatch::dispatch(&app.registry, m, c["args"].as_array().unwrap().clone());

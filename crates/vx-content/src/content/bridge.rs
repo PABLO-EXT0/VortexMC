@@ -217,7 +217,9 @@ pub fn register(reg: &mut Registry, s: &Arc<ContentServices>) {
     add!("apply_shader_preset", |s, a| s.packs.apply_preset(&a.str_max(0, "instance_id", 64)?, &a.str_max(1, "preset_id", 32)?));
     add!("restore_shader_preset", |s, a| s.packs.restore_preset(&a.str_max(0, "instance_id", 64)?));
     add!("delete_shader_preset", |s, a| {
-        s.packs.delete_preset(&a.str_max(0, "instance_id", 64)?, &a.str_max(1, "preset_id", 32)?)?;
+        let iid = a.str_max(0, "instance_id", 64)?;
+        s.launch.instances.get(&iid)?; // Python looks the instance up before it checks the preset id
+        s.packs.delete_preset(&iid, &a.str_max(1, "preset_id", 32)?)?;
         Ok(json!(true))
     });
     add!("shader_engine_offer", |s, a| {

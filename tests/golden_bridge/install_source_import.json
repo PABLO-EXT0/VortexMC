@@ -1,0 +1,127 @@
+[
+ {
+  "case": "happy:0",
+  "args": [
+   "x",
+   "notadict"
+  ],
+  "response": {
+   "ok": false,
+   "error": {
+    "code": "validation",
+    "message": "options must be an object",
+    "details": {}
+   }
+  },
+  "ms": 0.8
+ },
+ {
+  "case": "happy:1",
+  "args": [
+   "x",
+   {
+    "name": 5
+   }
+  ],
+  "response": {
+   "ok": false,
+   "error": {
+    "code": "validation",
+    "message": "name must be text of up to 64 characters",
+    "details": {}
+   }
+  },
+  "ms": 0.4
+ },
+ {
+  "case": "happy:2",
+  "args": [
+   "x",
+   {
+    "categories": 5
+   }
+  ],
+  "response": {
+   "ok": false,
+   "error": {
+    "code": "validation",
+    "message": "categories must be a short list of names",
+    "details": {}
+   }
+  },
+  "ms": 0.4
+ },
+ {
+  "case": "happy:3",
+  "args": [
+   "x",
+   {
+    "categories": [
+     "a",
+     "a",
+     "a",
+     "a",
+     "a",
+     "a",
+     "a",
+     "a",
+     "a",
+     "a",
+     "a",
+     "a",
+     "a",
+     "a",
+     "a",
+     "a",
+     "a"
+    ]
+   }
+  ],
+  "response": {
+   "ok": false,
+   "error": {
+    "code": "validation",
+    "message": "categories must be a short list of names",
+    "details": {}
+   }
+  },
+  "ms": 0.4
+ },
+ {
+  "case": "happy:4",
+  "args": [
+   "x",
+   {
+    "name": "nnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnn"
+   }
+  ],
+  "response": {
+   "ok": false,
+   "error": {
+    "code": "validation",
+    "message": "name must be text of up to 64 characters",
+    "details": {}
+   }
+  },
+  "ms": 0.3
+ },
+ {
+  "case": "happy:5",
+  "args": [
+   "x",
+   {
+    "categories": [],
+    "loader": 3
+   }
+  ],
+  "response": {
+   "ok": false,
+   "error": {
+    "code": "validation",
+    "message": "loader must be text of up to 64 characters",
+    "details": {}
+   }
+  },
+  "ms": 0.4
+ }
+]

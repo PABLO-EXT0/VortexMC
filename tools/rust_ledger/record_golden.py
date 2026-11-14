@@ -61,6 +61,11 @@ CASES: dict[str, list[list]] = {
     "list_audit_log": [[10]],
     "skin_catalog": [["bogus", 0, "", "", ""]],
     "list_saved_skins": [[]],
+    # option checks of the install_* import handlers: they refuse before a handle is looked up or anything is written
+    "install_source_import": [["x", "notadict"], ["x", {"name": 5}], ["x", {"categories": 5}], ["x", {"categories": ["a"] * 17}], ["x", {"name": "n" * 65}],
+                              ["x", {"categories": [], "loader": 3}]],
+    "install_instance_import": [["x", "notadict"], ["x", {"name": 5}], ["x", {"mc_version": "v" * 65}]],
+    "install_modpack": [["x", "notadict"], ["x", {"name": 5}], ["x", {"optional": "no"}], ["x", {"optional": [1]}], ["x", {"optional": ["a"] * 501}]],
 }
 
 _HEX_ID = re.compile(r"\b[0-9a-f]{10}\b")
