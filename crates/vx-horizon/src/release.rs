@@ -86,6 +86,11 @@ pub fn ed25519_verify(public_key: &[u8], message: &[u8], signature: &[u8]) -> bo
         .is_ok()
 }
 
+/// Does this key decode to a curve point (Python's `ed25519._decode(raw) is not None`)?
+pub fn is_point(raw: &[u8]) -> bool {
+    <[u8; 32]>::try_from(raw).is_ok_and(|k| ed25519_dalek::VerifyingKey::from_bytes(&k).is_ok())
+}
+
 /// `base64.b64decode(text, validate=True)`.
 pub fn b64(text: &str) -> Option<Vec<u8>> {
     base64::engine::general_purpose::STANDARD.decode(text).ok()

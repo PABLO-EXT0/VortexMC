@@ -112,6 +112,8 @@ fn installed_of(b: &Value) -> f64 {
     }
 }
 
+type GameInstall = Box<dyn Fn(&Value, &Path) -> VxResult<()> + Send + Sync>;
+type JavaFind = Box<dyn Fn(i64) -> Option<Value> + Send + Sync>;
 type Fetch = Box<dyn Fn(&str) -> VxResult<Vec<u8>> + Send + Sync>;
 type CheckHook = Box<dyn Fn(&Value) -> VxResult<Option<String>> + Send + Sync>;
 
@@ -135,6 +137,12 @@ pub struct Horizon {
     pub check_hook: Mutex<Option<CheckHook>>,
     #[doc(hidden)]
     pub fetch: Mutex<Option<Fetch>>,
+    /// tests stand in for Mojang's installer (Python replaces `mojang.install`)
+    #[doc(hidden)]
+    pub install_game: Mutex<Option<GameInstall>>,
+    /// tests stand in for the Java lookup (Python replaces `java.find`)
+    #[doc(hidden)]
+    pub find_java: Mutex<Option<JavaFind>>,
 }
 
 impl Horizon {
@@ -159,6 +167,8 @@ impl Horizon {
             channels: OnceLock::new(),
             check_hook: Mutex::new(None),
             fetch: Mutex::new(None),
+            install_game: Mutex::new(None),
+            find_java: Mutex::new(None),
         })
     }
 
@@ -320,7 +330,7 @@ impl Horizon {
             .map_err(|_| VxError::validation("Horizon is already installing or preparing"))
     }
 
-    fn install(&self, task: &Span) -> VxResult<Value> {
+    pub fn install(&self, task: &Span) -> VxResult<Value> {
         task.update(Some(0.0), Some("Reading the current build"));
         let release = self.latest()?;
         task.check_cancelled()?;
@@ -493,8 +503,13 @@ impl Horizon {
         task.update(Some(0.0), Some(&format!("Getting Minecraft {version}")));
         let (meta, path) = self.pinned_meta(build)?;
         // shortcut: Mojang's installer reports progress on the whole task, not on this stage of it
-        self.mojang
-            .install(&meta, &self.root.join("minecraft"), Some(task.task), false)?;
+        match self.install_game.lock().unwrap().as_ref() {
+            Some(f) => f(&meta, &self.root.join("minecraft"))?,
+            None => {
+                self.mojang
+                    .install(&meta, &self.root.join("minecraft"), Some(task.task), false)?;
+            }
+        }
         let spec = &meta["downloads"]["server"];
         if !spec.is_object() || !vx_core::bridge::truthy(&spec["url"]) {
             return Err(VxError::error(format!(
@@ -532,7 +547,11 @@ impl Horizon {
         let files = self.game_files(build, &task.sub(0.0, 0.5))?;
         task.check_cancelled()?;
         let major = build["java_major"].as_i64().unwrap_or(0);
-        let java = match self.java.find(major, &host_arch()) {
+        let found = match self.find_java.lock().unwrap().as_ref() {
+            Some(f) => f(major),
+            None => self.java.find(major, &host_arch()),
+        };
+        let java = match found {
             Some(j) => j,
             None => {
                 let s = task.sub(0.5, 0.6);
