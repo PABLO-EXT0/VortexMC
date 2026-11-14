@@ -237,3 +237,79 @@ macro_rules! hz {
         }
     };
 }
+
+/// horizonmodsfx.URL
+pub fn url(mod_id: &str, version: &str) -> String {
+    format!("https://github.com/horizon-rust/horizon-mods/releases/download/{mod_id}-{version}/{mod_id}-{version}.hnmod")
+}
+
+impl Hz {
+    /// `horizonmodsfx.project`: versions newest first [(version, path)] -> (entry, {sha256: path})
+    pub fn project(
+        &self,
+        mod_id: &str,
+        versions: &[(&str, &Path)],
+    ) -> (Value, Vec<(String, PathBuf)>) {
+        let mut out: Option<Value> = None;
+        let mut files = vec![];
+        for (version, path) in versions {
+            let entry = self.fx.registry_entry(
+                path,
+                mod_id,
+                &url(mod_id, version),
+                json!({"version": version}),
+            );
+            files.push((
+                entry["versions"][0]["file"]["sha256"]
+                    .as_str()
+                    .unwrap()
+                    .to_string(),
+                path.to_path_buf(),
+            ));
+            let mut all = out
+                .as_ref()
+                .map(|o| o["versions"].as_array().unwrap().clone())
+                .unwrap_or_default();
+            all.push(entry["versions"][0].clone());
+            let mut e = entry.clone();
+            e["versions"] = Value::Array(all);
+            out = Some(e);
+        }
+        (out.unwrap(), files)
+    }
+
+    /// `horizonmodsfx.fake_fetch`: the registry's download step from local files; every check after it is real.
+    pub fn fake_fetch(&self, files: Vec<(String, PathBuf)>) {
+        *self.native().registry.fetch_hook.lock().unwrap() = Some(Box::new(move |_, version| {
+            let sha = version["file"]["sha256"].as_str().unwrap_or("");
+            Ok(files
+                .iter()
+                .find(|(s, _)| s == sha)
+                .map(|(_, p)| p.clone())
+                .expect("a served file"))
+        }));
+    }
+
+    /// `horizonmodsfx.published`: zoom 1.0.0 installed from the registry, 2.0.0 listed. Returns the entry.
+    pub fn published(&self, iid: &str, mod_id: &str) -> Value {
+        let old = self.fx.hnmod(
+            &self.tmp().join(format!("{mod_id}-1.hnmod")),
+            json!({"mod_id": mod_id, "version": "1.0.0"}),
+        );
+        let new = self.fx.hnmod(
+            &self.tmp().join(format!("{mod_id}-2.hnmod")),
+            json!({"mod_id": mod_id, "version": "2.0.0"}),
+        );
+        let (entry, files) = self.project(mod_id, &[("2.0.0", &new), ("1.0.0", &old)]);
+        self.index(json!([entry]), json!([]));
+        self.fake_fetch(files);
+        self.store(iid)
+            .add(
+                &old,
+                &json!({"source": "registry", "project": mod_id, "version": "1.0.0"}),
+                "",
+            )
+            .unwrap();
+        entry
+    }
+}

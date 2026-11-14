@@ -1,0 +1,62 @@
+{
+ "test_mods_list_keeps_unknown_lines": {
+  "rust": "crates/vx-shell/tests/horizon_mods.rs::mods_list_keeps_unknown_lines"
+ },
+ "test_set_many_refuses_a_bad_id": {
+  "rust": "crates/vx-shell/tests/horizon_mods.rs::set_many_refuses_a_bad_id"
+ },
+ "test_text_and_urls_are_cleaned": {
+  "rust": "crates/vx-shell/tests/horizon_mods.rs::text_and_urls_are_cleaned"
+ },
+ "test_search_and_detail_survive_a_hostile_index": {
+  "rust": "crates/vx-shell/tests/horizon_mods.rs::search_and_detail_survive_a_hostile_index"
+ },
+ "test_traversal_in_a_file_name_is_refused": {
+  "rust": "crates/vx-shell/tests/horizon_mods.rs::traversal_in_a_file_name_is_refused"
+ },
+ "test_a_project_with_code_is_shown_but_not_offered": {
+  "rust": "crates/vx-shell/tests/horizon_mods.rs::a_project_with_code_is_shown_but_not_offered"
+ },
+ "test_filters_and_sort": {
+  "rust": "crates/vx-shell/tests/horizon_mods.rs::filters_and_sort"
+ },
+ "test_batch_install_builds_nothing_and_asks_for_one_prepare": {
+  "rust": "crates/vx-shell/tests/horizon_mods.rs::batch_install_builds_nothing_and_asks_for_one_prepare"
+ },
+ "test_a_pack_cannot_skip_its_review": {
+  "rust": "crates/vx-shell/tests/horizon_mods.rs::a_pack_cannot_skip_its_review"
+ },
+ "test_update_keeps_a_rollback_and_the_old_state": {
+  "rust": "crates/vx-shell/tests/horizon_mods.rs::update_keeps_a_rollback_and_the_old_state"
+ },
+ "test_a_bad_download_leaves_everything_as_it_was": {
+  "rust": "crates/vx-shell/tests/horizon_mods.rs::a_bad_download_leaves_everything_as_it_was"
+ },
+ "test_never_a_downgrade": {
+  "rust": "crates/vx-shell/tests/horizon_mods.rs::never_a_downgrade"
+ },
+ "test_a_changed_key_blocks_the_update": {
+  "rust": "crates/vx-shell/tests/horizon_mods.rs::a_changed_key_blocks_the_update"
+ },
+ "test_a_local_file_with_a_listed_id_is_not_replaced": {
+  "rust": "crates/vx-shell/tests/horizon_mods.rs::a_local_file_with_a_listed_id_is_not_replaced"
+ },
+ "test_rollback_refuses_a_path_outside_the_mod_folders": {
+  "rust": "crates/vx-shell/tests/horizon_mods.rs::rollback_refuses_a_path_outside_the_mod_folders"
+ },
+ "test_sets_switch_and_reuse_a_build": {
+  "rust": "crates/vx-shell/tests/horizon_mods.rs::sets_switch_and_reuse_a_build"
+ },
+ "test_a_set_that_was_never_built_waits_for_the_gate": {
+  "rust": "crates/vx-shell/tests/horizon_mods.rs::a_set_that_was_never_built_waits_for_the_gate"
+ },
+ "test_sets_undo_and_refusals": {
+  "rust": "crates/vx-shell/tests/horizon_mods.rs::sets_undo_and_refusals"
+ },
+ "test_a_damaged_sets_file_is_ignored": {
+  "rust": "crates/vx-shell/tests/horizon_mods.rs::a_damaged_sets_file_is_ignored"
+ },
+ "test_pruning_keeps_builds_of_saved_sets": {
+  "rust": "crates/vx-shell/tests/horizon_mods.rs::pruning_keeps_builds_of_saved_sets"
+ }
+}
