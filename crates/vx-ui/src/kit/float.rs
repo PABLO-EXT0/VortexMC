@@ -68,7 +68,8 @@ pub fn place(view: (f32, f32), layer: (f32, f32), target: Target, side: Side, al
         Target::At(x, y) => (Rect::new(x, y, 0.0, 0.0), true),
         Target::Anchor(r) => (r, false),
     };
-    let (mut x, mut y, mut flipped, mut above) = (0.0, 0.0, false, None);
+    let (mut flipped, mut above) = (false, None);
+    let (mut x, mut y);
     if side == Side::Right {
         x = r.right() + 2.0;
         y = r.top - 4.0;
