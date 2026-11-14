@@ -1,0 +1,622 @@
+[
+ {
+  "id": "layout/vortex",
+  "kind": "layout",
+  "source": "vortexmc/ui/js/layouts/registry.js:36",
+  "phase": "U3",
+  "status": "todo",
+  "rust_path": null,
+  "test": null,
+  "notes": ""
+ },
+ {
+  "id": "layout/critlayout",
+  "kind": "layout",
+  "source": "vortexmc/ui/js/layouts/critlayout/entry.js:1",
+  "phase": "U3",
+  "status": "todo",
+  "rust_path": null,
+  "test": null,
+  "notes": "registered layout (entry.js exports its REGISTRY record)"
+ },
+ {
+  "id": "layout/critlayout/accounts",
+  "kind": "layout",
+  "source": "vortexmc/ui/js/layouts/critlayout/accounts.js",
+  "phase": "U3",
+  "status": "todo",
+  "rust_path": null,
+  "test": null,
+  "notes": ""
+ },
+ {
+  "id": "layout/critlayout/addons",
+  "kind": "layout",
+  "source": "vortexmc/ui/js/layouts/critlayout/addons.js",
+  "phase": "U3",
+  "status": "todo",
+  "rust_path": null,
+  "test": null,
+  "notes": ""
+ },
+ {
+  "id": "layout/critlayout/addons_modal",
+  "kind": "layout",
+  "source": "vortexmc/ui/js/layouts/critlayout/addons_modal.js",
+  "phase": "U3",
+  "status": "todo",
+  "rust_path": null,
+  "test": null,
+  "notes": ""
+ },
+ {
+  "id": "layout/critlayout/create",
+  "kind": "layout",
+  "source": "vortexmc/ui/js/layouts/critlayout/create.js",
+  "phase": "U3",
+  "status": "todo",
+  "rust_path": null,
+  "test": null,
+  "notes": ""
+ },
+ {
+  "id": "layout/critlayout/current",
+  "kind": "layout",
+  "source": "vortexmc/ui/js/layouts/critlayout/current.js",
+  "phase": "U3",
+  "status": "todo",
+  "rust_path": null,
+  "test": null,
+  "notes": ""
+ },
+ {
+  "id": "layout/critlayout/entry",
+  "kind": "layout",
+  "source": "vortexmc/ui/js/layouts/critlayout/entry.js",
+  "phase": "U3",
+  "status": "todo",
+  "rust_path": null,
+  "test": null,
+  "notes": ""
+ },
+ {
+  "id": "layout/critlayout/header",
+  "kind": "layout",
+  "source": "vortexmc/ui/js/layouts/critlayout/header.js",
+  "phase": "U3",
+  "status": "todo",
+  "rust_path": null,
+  "test": null,
+  "notes": ""
+ },
+ {
+  "id": "layout/critlayout/home",
+  "kind": "layout",
+  "source": "vortexmc/ui/js/layouts/critlayout/home.js",
+  "phase": "U3",
+  "status": "todo",
+  "rust_path": null,
+  "test": null,
+  "notes": ""
+ },
+ {
+  "id": "layout/critlayout/import",
+  "kind": "layout",
+  "source": "vortexmc/ui/js/layouts/critlayout/import.js",
+  "phase": "U3",
+  "status": "todo",
+  "rust_path": null,
+  "test": null,
+  "notes": ""
+ },
+ {
+  "id": "layout/critlayout/index",
+  "kind": "layout",
+  "source": "vortexmc/ui/js/layouts/critlayout/index.js",
+  "phase": "U3",
+  "status": "todo",
+  "rust_path": null,
+  "test": null,
+  "notes": ""
+ },
+ {
+  "id": "layout/critlayout/instances",
+  "kind": "layout",
+  "source": "vortexmc/ui/js/layouts/critlayout/instances.js",
+  "phase": "U3",
+  "status": "todo",
+  "rust_path": null,
+  "test": null,
+  "notes": ""
+ },
+ {
+  "id": "layout/critlayout/kit",
+  "kind": "layout",
+  "source": "vortexmc/ui/js/layouts/critlayout/kit.js",
+  "phase": "U3",
+  "status": "todo",
+  "rust_path": null,
+  "test": null,
+  "notes": ""
+ },
+ {
+  "id": "layout/critlayout/modalroutes",
+  "kind": "layout",
+  "source": "vortexmc/ui/js/layouts/critlayout/modalroutes.js",
+  "phase": "U3",
+  "status": "todo",
+  "rust_path": null,
+  "test": null,
+  "notes": ""
+ },
+ {
+  "id": "layout/critlayout/modals",
+  "kind": "layout",
+  "source": "vortexmc/ui/js/layouts/critlayout/modals.js",
+  "phase": "U3",
+  "status": "todo",
+  "rust_path": null,
+  "test": null,
+  "notes": ""
+ },
+ {
+  "id": "layout/critlayout/rail",
+  "kind": "layout",
+  "source": "vortexmc/ui/js/layouts/critlayout/rail.js",
+  "phase": "U3",
+  "status": "todo",
+  "rust_path": null,
+  "test": null,
+  "notes": ""
+ },
+ {
+  "id": "layout/critlayout/servers",
+  "kind": "layout",
+  "source": "vortexmc/ui/js/layouts/critlayout/servers.js",
+  "phase": "U3",
+  "status": "todo",
+  "rust_path": null,
+  "test": null,
+  "notes": ""
+ },
+ {
+  "id": "layout/critlayout/settings_groups",
+  "kind": "layout",
+  "source": "vortexmc/ui/js/layouts/critlayout/settings_groups.js",
+  "phase": "U3",
+  "status": "todo",
+  "rust_path": null,
+  "test": null,
+  "notes": ""
+ },
+ {
+  "id": "layout/critlayout/skins",
+  "kind": "layout",
+  "source": "vortexmc/ui/js/layouts/critlayout/skins.js",
+  "phase": "U3",
+  "status": "todo",
+  "rust_path": null,
+  "test": null,
+  "notes": ""
+ },
+ {
+  "id": "layout/critlayout/status",
+  "kind": "layout",
+  "source": "vortexmc/ui/js/layouts/critlayout/status.js",
+  "phase": "U3",
+  "status": "todo",
+  "rust_path": null,
+  "test": null,
+  "notes": ""
+ },
+ {
+  "id": "layout/critlayout/css",
+  "kind": "layout",
+  "source": "vortexmc/ui/css/layouts/critlayout.css",
+  "phase": "U3",
+  "status": "todo",
+  "rust_path": null,
+  "test": null,
+  "notes": ""
+ },
+ {
+  "id": "layout/leatherlayout",
+  "kind": "layout",
+  "source": "vortexmc/ui/js/layouts/leatherlayout/entry.js:1",
+  "phase": "U3",
+  "status": "todo",
+  "rust_path": null,
+  "test": null,
+  "notes": "registered layout (entry.js exports its REGISTRY record)"
+ },
+ {
+  "id": "layout/leatherlayout/bar",
+  "kind": "layout",
+  "source": "vortexmc/ui/js/layouts/leatherlayout/bar.js",
+  "phase": "U3",
+  "status": "todo",
+  "rust_path": null,
+  "test": null,
+  "notes": ""
+ },
+ {
+  "id": "layout/leatherlayout/entry",
+  "kind": "layout",
+  "source": "vortexmc/ui/js/layouts/leatherlayout/entry.js",
+  "phase": "U3",
+  "status": "todo",
+  "rust_path": null,
+  "test": null,
+  "notes": ""
+ },
+ {
+  "id": "layout/leatherlayout/home",
+  "kind": "layout",
+  "source": "vortexmc/ui/js/layouts/leatherlayout/home.js",
+  "phase": "U3",
+  "status": "todo",
+  "rust_path": null,
+  "test": null,
+  "notes": ""
+ },
+ {
+  "id": "layout/leatherlayout/horizon",
+  "kind": "layout",
+  "source": "vortexmc/ui/js/layouts/leatherlayout/horizon.js",
+  "phase": "U3",
+  "status": "todo",
+  "rust_path": null,
+  "test": null,
+  "notes": ""
+ },
+ {
+  "id": "layout/leatherlayout/index",
+  "kind": "layout",
+  "source": "vortexmc/ui/js/layouts/leatherlayout/index.js",
+  "phase": "U3",
+  "status": "todo",
+  "rust_path": null,
+  "test": null,
+  "notes": ""
+ },
+ {
+  "id": "layout/leatherlayout/rail",
+  "kind": "layout",
+  "source": "vortexmc/ui/js/layouts/leatherlayout/rail.js",
+  "phase": "U3",
+  "status": "todo",
+  "rust_path": null,
+  "test": null,
+  "notes": ""
+ },
+ {
+  "id": "layout/leatherlayout/css",
+  "kind": "layout",
+  "source": "vortexmc/ui/css/layouts/leatherlayout.css",
+  "phase": "U3",
+  "status": "todo",
+  "rust_path": null,
+  "test": null,
+  "notes": ""
+ },
+ {
+  "id": "layout/prismlayout",
+  "kind": "layout",
+  "source": "vortexmc/ui/js/layouts/prismlayout/entry.js:1",
+  "phase": "U3",
+  "status": "todo",
+  "rust_path": null,
+  "test": null,
+  "notes": "registered layout (entry.js exports its REGISTRY record)"
+ },
+ {
+  "id": "layout/prismlayout/addinstance",
+  "kind": "layout",
+  "source": "vortexmc/ui/js/layouts/prismlayout/addinstance.js",
+  "phase": "U3",
+  "status": "todo",
+  "rust_path": null,
+  "test": null,
+  "notes": ""
+ },
+ {
+  "id": "layout/prismlayout/browse",
+  "kind": "layout",
+  "source": "vortexmc/ui/js/layouts/prismlayout/browse.js",
+  "phase": "U3",
+  "status": "todo",
+  "rust_path": null,
+  "test": null,
+  "notes": ""
+ },
+ {
+  "id": "layout/prismlayout/chrome",
+  "kind": "layout",
+  "source": "vortexmc/ui/js/layouts/prismlayout/chrome.js",
+  "phase": "U3",
+  "status": "todo",
+  "rust_path": null,
+  "test": null,
+  "notes": ""
+ },
+ {
+  "id": "layout/prismlayout/entry",
+  "kind": "layout",
+  "source": "vortexmc/ui/js/layouts/prismlayout/entry.js",
+  "phase": "U3",
+  "status": "todo",
+  "rust_path": null,
+  "test": null,
+  "notes": ""
+ },
+ {
+  "id": "layout/prismlayout/gpages",
+  "kind": "layout",
+  "source": "vortexmc/ui/js/layouts/prismlayout/gpages.js",
+  "phase": "U3",
+  "status": "todo",
+  "rust_path": null,
+  "test": null,
+  "notes": ""
+ },
+ {
+  "id": "layout/prismlayout/index",
+  "kind": "layout",
+  "source": "vortexmc/ui/js/layouts/prismlayout/index.js",
+  "phase": "U3",
+  "status": "todo",
+  "rust_path": null,
+  "test": null,
+  "notes": ""
+ },
+ {
+  "id": "layout/prismlayout/instance",
+  "kind": "layout",
+  "source": "vortexmc/ui/js/layouts/prismlayout/instance.js",
+  "phase": "U3",
+  "status": "todo",
+  "rust_path": null,
+  "test": null,
+  "notes": ""
+ },
+ {
+  "id": "layout/prismlayout/isettings",
+  "kind": "layout",
+  "source": "vortexmc/ui/js/layouts/prismlayout/isettings.js",
+  "phase": "U3",
+  "status": "todo",
+  "rust_path": null,
+  "test": null,
+  "notes": ""
+ },
+ {
+  "id": "layout/prismlayout/kit",
+  "kind": "layout",
+  "source": "vortexmc/ui/js/layouts/prismlayout/kit.js",
+  "phase": "U3",
+  "status": "todo",
+  "rust_path": null,
+  "test": null,
+  "notes": ""
+ },
+ {
+  "id": "layout/prismlayout/logpage",
+  "kind": "layout",
+  "source": "vortexmc/ui/js/layouts/prismlayout/logpage.js",
+  "phase": "U3",
+  "status": "todo",
+  "rust_path": null,
+  "test": null,
+  "notes": ""
+ },
+ {
+  "id": "layout/prismlayout/main",
+  "kind": "layout",
+  "source": "vortexmc/ui/js/layouts/prismlayout/main.js",
+  "phase": "U3",
+  "status": "todo",
+  "rust_path": null,
+  "test": null,
+  "notes": ""
+ },
+ {
+  "id": "layout/prismlayout/misc",
+  "kind": "layout",
+  "source": "vortexmc/ui/js/layouts/prismlayout/misc.js",
+  "phase": "U3",
+  "status": "todo",
+  "rust_path": null,
+  "test": null,
+  "notes": ""
+ },
+ {
+  "id": "layout/prismlayout/resources",
+  "kind": "layout",
+  "source": "vortexmc/ui/js/layouts/prismlayout/resources.js",
+  "phase": "U3",
+  "status": "todo",
+  "rust_path": null,
+  "test": null,
+  "notes": ""
+ },
+ {
+  "id": "layout/prismlayout/saves",
+  "kind": "layout",
+  "source": "vortexmc/ui/js/layouts/prismlayout/saves.js",
+  "phase": "U3",
+  "status": "todo",
+  "rust_path": null,
+  "test": null,
+  "notes": ""
+ },
+ {
+  "id": "layout/prismlayout/settings",
+  "kind": "layout",
+  "source": "vortexmc/ui/js/layouts/prismlayout/settings.js",
+  "phase": "U3",
+  "status": "todo",
+  "rust_path": null,
+  "test": null,
+  "notes": ""
+ },
+ {
+  "id": "layout/prismlayout/state",
+  "kind": "layout",
+  "source": "vortexmc/ui/js/layouts/prismlayout/state.js",
+  "phase": "U3",
+  "status": "todo",
+  "rust_path": null,
+  "test": null,
+  "notes": ""
+ },
+ {
+  "id": "layout/prismlayout/css",
+  "kind": "layout",
+  "source": "vortexmc/ui/css/layouts/prismlayout.css",
+  "phase": "U3",
+  "status": "todo",
+  "rust_path": null,
+  "test": null,
+  "notes": ""
+ },
+ {
+  "id": "layout/xmcllayout",
+  "kind": "layout",
+  "source": "vortexmc/ui/js/layouts/xmcllayout/entry.js:1",
+  "phase": "U3",
+  "status": "todo",
+  "rust_path": null,
+  "test": null,
+  "notes": "registered layout (entry.js exports its REGISTRY record)"
+ },
+ {
+  "id": "layout/xmcllayout/create",
+  "kind": "layout",
+  "source": "vortexmc/ui/js/layouts/xmcllayout/create.js",
+  "phase": "U3",
+  "status": "todo",
+  "rust_path": null,
+  "test": null,
+  "notes": ""
+ },
+ {
+  "id": "layout/xmcllayout/entry",
+  "kind": "layout",
+  "source": "vortexmc/ui/js/layouts/xmcllayout/entry.js",
+  "phase": "U3",
+  "status": "todo",
+  "rust_path": null,
+  "test": null,
+  "notes": ""
+ },
+ {
+  "id": "layout/xmcllayout/home",
+  "kind": "layout",
+  "source": "vortexmc/ui/js/layouts/xmcllayout/home.js",
+  "phase": "U3",
+  "status": "todo",
+  "rust_path": null,
+  "test": null,
+  "notes": ""
+ },
+ {
+  "id": "layout/xmcllayout/index",
+  "kind": "layout",
+  "source": "vortexmc/ui/js/layouts/xmcllayout/index.js",
+  "phase": "U3",
+  "status": "todo",
+  "rust_path": null,
+  "test": null,
+  "notes": ""
+ },
+ {
+  "id": "layout/xmcllayout/instance",
+  "kind": "layout",
+  "source": "vortexmc/ui/js/layouts/xmcllayout/instance.js",
+  "phase": "U3",
+  "status": "todo",
+  "rust_path": null,
+  "test": null,
+  "notes": ""
+ },
+ {
+  "id": "layout/xmcllayout/tasks",
+  "kind": "layout",
+  "source": "vortexmc/ui/js/layouts/xmcllayout/tasks.js",
+  "phase": "U3",
+  "status": "todo",
+  "rust_path": null,
+  "test": null,
+  "notes": ""
+ },
+ {
+  "id": "layout/xmcllayout/css",
+  "kind": "layout",
+  "source": "vortexmc/ui/css/layouts/xmcllayout.css",
+  "phase": "U3",
+  "status": "todo",
+  "rust_path": null,
+  "test": null,
+  "notes": ""
+ },
+ {
+  "id": "layout/css/critlayout/pages",
+  "kind": "layout",
+  "source": "vortexmc/ui/css/layouts/critlayout/pages.css",
+  "phase": "U3",
+  "status": "todo",
+  "rust_path": null,
+  "test": null,
+  "notes": ""
+ },
+ {
+  "id": "layout/css/critlayout",
+  "kind": "layout",
+  "source": "vortexmc/ui/css/layouts/critlayout.css",
+  "phase": "U3",
+  "status": "todo",
+  "rust_path": null,
+  "test": null,
+  "notes": ""
+ },
+ {
+  "id": "layout/css/prismlayout/pages",
+  "kind": "layout",
+  "source": "vortexmc/ui/css/layouts/prismlayout/pages.css",
+  "phase": "U3",
+  "status": "todo",
+  "rust_path": null,
+  "test": null,
+  "notes": ""
+ },
+ {
+  "id": "layout/css/prismlayout",
+  "kind": "layout",
+  "source": "vortexmc/ui/css/layouts/prismlayout.css",
+  "phase": "U3",
+  "status": "todo",
+  "rust_path": null,
+  "test": null,
+  "notes": ""
+ },
+ {
+  "id": "layout/css/xmcllayout/pages",
+  "kind": "layout",
+  "source": "vortexmc/ui/css/layouts/xmcllayout/pages.css",
+  "phase": "U3",
+  "status": "todo",
+  "rust_path": null,
+  "test": null,
+  "notes": ""
+ },
+ {
+  "id": "layout/css/xmcllayout",
+  "kind": "layout",
+  "source": "vortexmc/ui/css/layouts/xmcllayout.css",
+  "phase": "U3",
+  "status": "todo",
+  "rust_path": null,
+  "test": null,
+  "notes": ""
+ }
+]

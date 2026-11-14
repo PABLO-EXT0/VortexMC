@@ -1,0 +1,202 @@
+[
+ {
+  "id": "font/atkinson-hyperlegible-next-latin-ext-wght-normal.woff2",
+  "kind": "font",
+  "source": "vortexmc/ui/assets/fonts/atkinson-hyperlegible-next-latin-ext-wght-normal.woff2",
+  "phase": "U1",
+  "status": "todo",
+  "rust_path": null,
+  "test": null,
+  "notes": ""
+ },
+ {
+  "id": "font/atkinson-hyperlegible-next-latin-wght-normal.woff2",
+  "kind": "font",
+  "source": "vortexmc/ui/assets/fonts/atkinson-hyperlegible-next-latin-wght-normal.woff2",
+  "phase": "U1",
+  "status": "todo",
+  "rust_path": null,
+  "test": null,
+  "notes": ""
+ },
+ {
+  "id": "font/bricolage-grotesque-latin-ext-wght-normal.woff2",
+  "kind": "font",
+  "source": "vortexmc/ui/assets/fonts/bricolage-grotesque-latin-ext-wght-normal.woff2",
+  "phase": "U1",
+  "status": "todo",
+  "rust_path": null,
+  "test": null,
+  "notes": ""
+ },
+ {
+  "id": "font/bricolage-grotesque-latin-wght-normal.woff2",
+  "kind": "font",
+  "source": "vortexmc/ui/assets/fonts/bricolage-grotesque-latin-wght-normal.woff2",
+  "phase": "U1",
+  "status": "todo",
+  "rust_path": null,
+  "test": null,
+  "notes": ""
+ },
+ {
+  "id": "font/inter-latin-ext-wght-normal.woff2",
+  "kind": "font",
+  "source": "vortexmc/ui/assets/fonts/inter-latin-ext-wght-normal.woff2",
+  "phase": "U1",
+  "status": "todo",
+  "rust_path": null,
+  "test": null,
+  "notes": ""
+ },
+ {
+  "id": "font/inter-latin-wght-normal.woff2",
+  "kind": "font",
+  "source": "vortexmc/ui/assets/fonts/inter-latin-wght-normal.woff2",
+  "phase": "U1",
+  "status": "todo",
+  "rust_path": null,
+  "test": null,
+  "notes": ""
+ },
+ {
+  "id": "font/material-icons.woff2",
+  "kind": "font",
+  "source": "vortexmc/ui/assets/fonts/material-icons.woff2",
+  "phase": "U1",
+  "status": "todo",
+  "rust_path": null,
+  "test": null,
+  "notes": ""
+ },
+ {
+  "id": "font/onest-latin-ext-wght-normal.woff2",
+  "kind": "font",
+  "source": "vortexmc/ui/assets/fonts/onest-latin-ext-wght-normal.woff2",
+  "phase": "U1",
+  "status": "todo",
+  "rust_path": null,
+  "test": null,
+  "notes": ""
+ },
+ {
+  "id": "font/onest-latin-wght-normal.woff2",
+  "kind": "font",
+  "source": "vortexmc/ui/assets/fonts/onest-latin-wght-normal.woff2",
+  "phase": "U1",
+  "status": "todo",
+  "rust_path": null,
+  "test": null,
+  "notes": ""
+ },
+ {
+  "id": "font/roboto-400.woff2",
+  "kind": "font",
+  "source": "vortexmc/ui/assets/fonts/roboto-400.woff2",
+  "phase": "U1",
+  "status": "todo",
+  "rust_path": null,
+  "test": null,
+  "notes": ""
+ },
+ {
+  "id": "font/roboto-500.woff2",
+  "kind": "font",
+  "source": "vortexmc/ui/assets/fonts/roboto-500.woff2",
+  "phase": "U1",
+  "status": "todo",
+  "rust_path": null,
+  "test": null,
+  "notes": ""
+ },
+ {
+  "id": "font/roboto-700.woff2",
+  "kind": "font",
+  "source": "vortexmc/ui/assets/fonts/roboto-700.woff2",
+  "phase": "U1",
+  "status": "todo",
+  "rust_path": null,
+  "test": null,
+  "notes": ""
+ },
+ {
+  "id": "font/face-",
+  "kind": "font",
+  "source": "vortexmc/ui/css/fonts.css:4",
+  "phase": "U1",
+  "status": "todo",
+  "rust_path": null,
+  "test": null,
+  "notes": ""
+ },
+ {
+  "id": "font/face-#2",
+  "kind": "font",
+  "source": "vortexmc/ui/css/fonts.css:9",
+  "phase": "U1",
+  "status": "todo",
+  "rust_path": null,
+  "test": null,
+  "notes": ""
+ },
+ {
+  "id": "font/face-#3",
+  "kind": "font",
+  "source": "vortexmc/ui/css/fonts.css:14",
+  "phase": "U1",
+  "status": "todo",
+  "rust_path": null,
+  "test": null,
+  "notes": ""
+ },
+ {
+  "id": "font/face-#4",
+  "kind": "font",
+  "source": "vortexmc/ui/css/fonts.css:19",
+  "phase": "U1",
+  "status": "todo",
+  "rust_path": null,
+  "test": null,
+  "notes": ""
+ },
+ {
+  "id": "font/face-#5",
+  "kind": "font",
+  "source": "vortexmc/ui/css/fonts.css:24",
+  "phase": "U1",
+  "status": "todo",
+  "rust_path": null,
+  "test": null,
+  "notes": ""
+ },
+ {
+  "id": "font/face-#6",
+  "kind": "font",
+  "source": "vortexmc/ui/css/fonts.css:29",
+  "phase": "U1",
+  "status": "todo",
+  "rust_path": null,
+  "test": null,
+  "notes": ""
+ },
+ {
+  "id": "font/face-#7",
+  "kind": "font",
+  "source": "vortexmc/ui/css/fonts.css:34",
+  "phase": "U1",
+  "status": "todo",
+  "rust_path": null,
+  "test": null,
+  "notes": ""
+ },
+ {
+  "id": "font/face-#8",
+  "kind": "font",
+  "source": "vortexmc/ui/css/fonts.css:39",
+  "phase": "U1",
+  "status": "todo",
+  "rust_path": null,
+  "test": null,
+  "notes": ""
+ }
+]

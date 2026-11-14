@@ -1,0 +1,692 @@
+[
+ {
+  "id": "test/conftest.py",
+  "kind": "test",
+  "source": "tests/conftest.py",
+  "phase": "U9",
+  "status": "todo",
+  "rust_path": null,
+  "test": null,
+  "notes": "port as a Rust UI test or record N/A with reason"
+ },
+ {
+  "id": "test/nativefx_api.py",
+  "kind": "test",
+  "source": "tests/nativefx_api.py",
+  "phase": "U9",
+  "status": "todo",
+  "rust_path": null,
+  "test": null,
+  "notes": "port as a Rust UI test or record N/A with reason"
+ },
+ {
+  "id": "test/perf_budget.py",
+  "kind": "test",
+  "source": "tests/perf_budget.py",
+  "phase": "U9",
+  "status": "todo",
+  "rust_path": null,
+  "test": null,
+  "notes": "port as a Rust UI test or record N/A with reason"
+ },
+ {
+  "id": "test/perf_hero.py",
+  "kind": "test",
+  "source": "tests/perf_hero.py",
+  "phase": "U9",
+  "status": "todo",
+  "rust_path": null,
+  "test": null,
+  "notes": "port as a Rust UI test or record N/A with reason"
+ },
+ {
+  "id": "test/rustbackend.py",
+  "kind": "test",
+  "source": "tests/rustbackend.py",
+  "phase": "U9",
+  "status": "todo",
+  "rust_path": null,
+  "test": null,
+  "notes": "port as a Rust UI test or record N/A with reason"
+ },
+ {
+  "id": "test/test_a11y_browser.py",
+  "kind": "test",
+  "source": "tests/test_a11y_browser.py",
+  "phase": "U9",
+  "status": "todo",
+  "rust_path": null,
+  "test": null,
+  "notes": "port as a Rust UI test or record N/A with reason"
+ },
+ {
+  "id": "test/test_alive.py",
+  "kind": "test",
+  "source": "tests/test_alive.py",
+  "phase": "U9",
+  "status": "todo",
+  "rust_path": null,
+  "test": null,
+  "notes": "port as a Rust UI test or record N/A with reason"
+ },
+ {
+  "id": "test/test_alive_browser.py",
+  "kind": "test",
+  "source": "tests/test_alive_browser.py",
+  "phase": "U9",
+  "status": "todo",
+  "rust_path": null,
+  "test": null,
+  "notes": "port as a Rust UI test or record N/A with reason"
+ },
+ {
+  "id": "test/test_appearance.py",
+  "kind": "test",
+  "source": "tests/test_appearance.py",
+  "phase": "U9",
+  "status": "todo",
+  "rust_path": null,
+  "test": null,
+  "notes": "port as a Rust UI test or record N/A with reason"
+ },
+ {
+  "id": "test/test_backdrop_glass.py",
+  "kind": "test",
+  "source": "tests/test_backdrop_glass.py",
+  "phase": "U9",
+  "status": "todo",
+  "rust_path": null,
+  "test": null,
+  "notes": "port as a Rust UI test or record N/A with reason"
+ },
+ {
+  "id": "test/test_background_cache.py",
+  "kind": "test",
+  "source": "tests/test_background_cache.py",
+  "phase": "U9",
+  "status": "todo",
+  "rust_path": null,
+  "test": null,
+  "notes": "port as a Rust UI test or record N/A with reason"
+ },
+ {
+  "id": "test/test_console_feed.py",
+  "kind": "test",
+  "source": "tests/test_console_feed.py",
+  "phase": "U9",
+  "status": "todo",
+  "rust_path": null,
+  "test": null,
+  "notes": "port as a Rust UI test or record N/A with reason"
+ },
+ {
+  "id": "test/test_content_browser.py",
+  "kind": "test",
+  "source": "tests/test_content_browser.py",
+  "phase": "U9",
+  "status": "todo",
+  "rust_path": null,
+  "test": null,
+  "notes": "port as a Rust UI test or record N/A with reason"
+ },
+ {
+  "id": "test/test_critlayout.py",
+  "kind": "test",
+  "source": "tests/test_critlayout.py",
+  "phase": "U9",
+  "status": "todo",
+  "rust_path": null,
+  "test": null,
+  "notes": "port as a Rust UI test or record N/A with reason"
+ },
+ {
+  "id": "test/test_critlayout_pages.py",
+  "kind": "test",
+  "source": "tests/test_critlayout_pages.py",
+  "phase": "U9",
+  "status": "todo",
+  "rust_path": null,
+  "test": null,
+  "notes": "port as a Rust UI test or record N/A with reason"
+ },
+ {
+  "id": "test/test_design.py",
+  "kind": "test",
+  "source": "tests/test_design.py",
+  "phase": "U9",
+  "status": "todo",
+  "rust_path": null,
+  "test": null,
+  "notes": "port as a Rust UI test or record N/A with reason"
+ },
+ {
+  "id": "test/test_elyby_browser.py",
+  "kind": "test",
+  "source": "tests/test_elyby_browser.py",
+  "phase": "U9",
+  "status": "todo",
+  "rust_path": null,
+  "test": null,
+  "notes": "port as a Rust UI test or record N/A with reason"
+ },
+ {
+  "id": "test/test_glass.py",
+  "kind": "test",
+  "source": "tests/test_glass.py",
+  "phase": "U9",
+  "status": "todo",
+  "rust_path": null,
+  "test": null,
+  "notes": "port as a Rust UI test or record N/A with reason"
+ },
+ {
+  "id": "test/test_hero_browser.py",
+  "kind": "test",
+  "source": "tests/test_hero_browser.py",
+  "phase": "U9",
+  "status": "todo",
+  "rust_path": null,
+  "test": null,
+  "notes": "port as a Rust UI test or record N/A with reason"
+ },
+ {
+  "id": "test/test_hero_logic.py",
+  "kind": "test",
+  "source": "tests/test_hero_logic.py",
+  "phase": "U9",
+  "status": "todo",
+  "rust_path": null,
+  "test": null,
+  "notes": "port as a Rust UI test or record N/A with reason"
+ },
+ {
+  "id": "test/test_home_browser.py",
+  "kind": "test",
+  "source": "tests/test_home_browser.py",
+  "phase": "U9",
+  "status": "todo",
+  "rust_path": null,
+  "test": null,
+  "notes": "port as a Rust UI test or record N/A with reason"
+ },
+ {
+  "id": "test/test_home_browser_p5.py",
+  "kind": "test",
+  "source": "tests/test_home_browser_p5.py",
+  "phase": "U9",
+  "status": "todo",
+  "rust_path": null,
+  "test": null,
+  "notes": "port as a Rust UI test or record N/A with reason"
+ },
+ {
+  "id": "test/test_horizon_channels.py",
+  "kind": "test",
+  "source": "tests/test_horizon_channels.py",
+  "phase": "U9",
+  "status": "todo",
+  "rust_path": null,
+  "test": null,
+  "notes": "port as a Rust UI test or record N/A with reason"
+ },
+ {
+  "id": "test/test_horizon_native_build.py",
+  "kind": "test",
+  "source": "tests/test_horizon_native_build.py",
+  "phase": "U9",
+  "status": "todo",
+  "rust_path": null,
+  "test": null,
+  "notes": "port as a Rust UI test or record N/A with reason"
+ },
+ {
+  "id": "test/test_horizon_native_profiles.py",
+  "kind": "test",
+  "source": "tests/test_horizon_native_profiles.py",
+  "phase": "U9",
+  "status": "todo",
+  "rust_path": null,
+  "test": null,
+  "notes": "port as a Rust UI test or record N/A with reason"
+ },
+ {
+  "id": "test/test_horizon_native_trust.py",
+  "kind": "test",
+  "source": "tests/test_horizon_native_trust.py",
+  "phase": "U9",
+  "status": "todo",
+  "rust_path": null,
+  "test": null,
+  "notes": "port as a Rust UI test or record N/A with reason"
+ },
+ {
+  "id": "test/test_horizon_ui_browser.py",
+  "kind": "test",
+  "source": "tests/test_horizon_ui_browser.py",
+  "phase": "U9",
+  "status": "todo",
+  "rust_path": null,
+  "test": null,
+  "notes": "port as a Rust UI test or record N/A with reason"
+ },
+ {
+  "id": "test/test_i18n.py",
+  "kind": "test",
+  "source": "tests/test_i18n.py",
+  "phase": "U9",
+  "status": "todo",
+  "rust_path": null,
+  "test": null,
+  "notes": "port as a Rust UI test or record N/A with reason"
+ },
+ {
+  "id": "test/test_icons_render.py",
+  "kind": "test",
+  "source": "tests/test_icons_render.py",
+  "phase": "U9",
+  "status": "todo",
+  "rust_path": null,
+  "test": null,
+  "notes": "port as a Rust UI test or record N/A with reason"
+ },
+ {
+  "id": "test/test_import_browser.py",
+  "kind": "test",
+  "source": "tests/test_import_browser.py",
+  "phase": "U9",
+  "status": "todo",
+  "rust_path": null,
+  "test": null,
+  "notes": "port as a Rust UI test or record N/A with reason"
+ },
+ {
+  "id": "test/test_imports.py",
+  "kind": "test",
+  "source": "tests/test_imports.py",
+  "phase": "U9",
+  "status": "todo",
+  "rust_path": null,
+  "test": null,
+  "notes": "port as a Rust UI test or record N/A with reason"
+ },
+ {
+  "id": "test/test_instance_icons.py",
+  "kind": "test",
+  "source": "tests/test_instance_icons.py",
+  "phase": "U9",
+  "status": "todo",
+  "rust_path": null,
+  "test": null,
+  "notes": "port as a Rust UI test or record N/A with reason"
+ },
+ {
+  "id": "test/test_instances_browser.py",
+  "kind": "test",
+  "source": "tests/test_instances_browser.py",
+  "phase": "U9",
+  "status": "todo",
+  "rust_path": null,
+  "test": null,
+  "notes": "port as a Rust UI test or record N/A with reason"
+ },
+ {
+  "id": "test/test_js_store.py",
+  "kind": "test",
+  "source": "tests/test_js_store.py",
+  "phase": "U9",
+  "status": "todo",
+  "rust_path": null,
+  "test": null,
+  "notes": "port as a Rust UI test or record N/A with reason"
+ },
+ {
+  "id": "test/test_layout_fallback.py",
+  "kind": "test",
+  "source": "tests/test_layout_fallback.py",
+  "phase": "U9",
+  "status": "todo",
+  "rust_path": null,
+  "test": null,
+  "notes": "port as a Rust UI test or record N/A with reason"
+ },
+ {
+  "id": "test/test_layout_theme_matrix.py",
+  "kind": "test",
+  "source": "tests/test_layout_theme_matrix.py",
+  "phase": "U9",
+  "status": "todo",
+  "rust_path": null,
+  "test": null,
+  "notes": "port as a Rust UI test or record N/A with reason"
+ },
+ {
+  "id": "test/test_layouts.py",
+  "kind": "test",
+  "source": "tests/test_layouts.py",
+  "phase": "U9",
+  "status": "todo",
+  "rust_path": null,
+  "test": null,
+  "notes": "port as a Rust UI test or record N/A with reason"
+ },
+ {
+  "id": "test/test_leatherlayout.py",
+  "kind": "test",
+  "source": "tests/test_leatherlayout.py",
+  "phase": "U9",
+  "status": "todo",
+  "rust_path": null,
+  "test": null,
+  "notes": "port as a Rust UI test or record N/A with reason"
+ },
+ {
+  "id": "test/test_login_browser.py",
+  "kind": "test",
+  "source": "tests/test_login_browser.py",
+  "phase": "U9",
+  "status": "todo",
+  "rust_path": null,
+  "test": null,
+  "notes": "port as a Rust UI test or record N/A with reason"
+ },
+ {
+  "id": "test/test_media_browser.py",
+  "kind": "test",
+  "source": "tests/test_media_browser.py",
+  "phase": "U9",
+  "status": "todo",
+  "rust_path": null,
+  "test": null,
+  "notes": "port as a Rust UI test or record N/A with reason"
+ },
+ {
+  "id": "test/test_menu_in_dialog_browser.py",
+  "kind": "test",
+  "source": "tests/test_menu_in_dialog_browser.py",
+  "phase": "U9",
+  "status": "todo",
+  "rust_path": null,
+  "test": null,
+  "notes": "port as a Rust UI test or record N/A with reason"
+ },
+ {
+  "id": "test/test_motion.py",
+  "kind": "test",
+  "source": "tests/test_motion.py",
+  "phase": "U9",
+  "status": "todo",
+  "rust_path": null,
+  "test": null,
+  "notes": "port as a Rust UI test or record N/A with reason"
+ },
+ {
+  "id": "test/test_motion_browser.py",
+  "kind": "test",
+  "source": "tests/test_motion_browser.py",
+  "phase": "U9",
+  "status": "todo",
+  "rust_path": null,
+  "test": null,
+  "notes": "port as a Rust UI test or record N/A with reason"
+ },
+ {
+  "id": "test/test_old_settings_render.py",
+  "kind": "test",
+  "source": "tests/test_old_settings_render.py",
+  "phase": "U9",
+  "status": "todo",
+  "rust_path": null,
+  "test": null,
+  "notes": "port as a Rust UI test or record N/A with reason"
+ },
+ {
+  "id": "test/test_packaging.py",
+  "kind": "test",
+  "source": "tests/test_packaging.py",
+  "phase": "U9",
+  "status": "todo",
+  "rust_path": null,
+  "test": null,
+  "notes": "port as a Rust UI test or record N/A with reason"
+ },
+ {
+  "id": "test/test_packs_browser.py",
+  "kind": "test",
+  "source": "tests/test_packs_browser.py",
+  "phase": "U9",
+  "status": "todo",
+  "rust_path": null,
+  "test": null,
+  "notes": "port as a Rust UI test or record N/A with reason"
+ },
+ {
+  "id": "test/test_palette.py",
+  "kind": "test",
+  "source": "tests/test_palette.py",
+  "phase": "U9",
+  "status": "todo",
+  "rust_path": null,
+  "test": null,
+  "notes": "port as a Rust UI test or record N/A with reason"
+ },
+ {
+  "id": "test/test_prismlayout.py",
+  "kind": "test",
+  "source": "tests/test_prismlayout.py",
+  "phase": "U9",
+  "status": "todo",
+  "rust_path": null,
+  "test": null,
+  "notes": "port as a Rust UI test or record N/A with reason"
+ },
+ {
+  "id": "test/test_prismlayout_pages.py",
+  "kind": "test",
+  "source": "tests/test_prismlayout_pages.py",
+  "phase": "U9",
+  "status": "todo",
+  "rust_path": null,
+  "test": null,
+  "notes": "port as a Rust UI test or record N/A with reason"
+ },
+ {
+  "id": "test/test_prismlayout_windows.py",
+  "kind": "test",
+  "source": "tests/test_prismlayout_windows.py",
+  "phase": "U9",
+  "status": "todo",
+  "rust_path": null,
+  "test": null,
+  "notes": "port as a Rust UI test or record N/A with reason"
+ },
+ {
+  "id": "test/test_release_notes_feed.py",
+  "kind": "test",
+  "source": "tests/test_release_notes_feed.py",
+  "phase": "U9",
+  "status": "todo",
+  "rust_path": null,
+  "test": null,
+  "notes": "port as a Rust UI test or record N/A with reason"
+ },
+ {
+  "id": "test/test_rust_backend_smoke.py",
+  "kind": "test",
+  "source": "tests/test_rust_backend_smoke.py",
+  "phase": "U9",
+  "status": "todo",
+  "rust_path": null,
+  "test": null,
+  "notes": "port as a Rust UI test or record N/A with reason"
+ },
+ {
+  "id": "test/test_security_browser.py",
+  "kind": "test",
+  "source": "tests/test_security_browser.py",
+  "phase": "U9",
+  "status": "todo",
+  "rust_path": null,
+  "test": null,
+  "notes": "port as a Rust UI test or record N/A with reason"
+ },
+ {
+  "id": "test/test_settings_rethink.py",
+  "kind": "test",
+  "source": "tests/test_settings_rethink.py",
+  "phase": "U9",
+  "status": "todo",
+  "rust_path": null,
+  "test": null,
+  "notes": "port as a Rust UI test or record N/A with reason"
+ },
+ {
+  "id": "test/test_shell_browser.py",
+  "kind": "test",
+  "source": "tests/test_shell_browser.py",
+  "phase": "U9",
+  "status": "todo",
+  "rust_path": null,
+  "test": null,
+  "notes": "port as a Rust UI test or record N/A with reason"
+ },
+ {
+  "id": "test/test_soft_model.py",
+  "kind": "test",
+  "source": "tests/test_soft_model.py",
+  "phase": "U9",
+  "status": "todo",
+  "rust_path": null,
+  "test": null,
+  "notes": "port as a Rust UI test or record N/A with reason"
+ },
+ {
+  "id": "test/test_system_browser.py",
+  "kind": "test",
+  "source": "tests/test_system_browser.py",
+  "phase": "U9",
+  "status": "todo",
+  "rust_path": null,
+  "test": null,
+  "notes": "port as a Rust UI test or record N/A with reason"
+ },
+ {
+  "id": "test/test_task_pill.py",
+  "kind": "test",
+  "source": "tests/test_task_pill.py",
+  "phase": "U9",
+  "status": "todo",
+  "rust_path": null,
+  "test": null,
+  "notes": "port as a Rust UI test or record N/A with reason"
+ },
+ {
+  "id": "test/test_theme_browser.py",
+  "kind": "test",
+  "source": "tests/test_theme_browser.py",
+  "phase": "U9",
+  "status": "todo",
+  "rust_path": null,
+  "test": null,
+  "notes": "port as a Rust UI test or record N/A with reason"
+ },
+ {
+  "id": "test/test_theme_system.py",
+  "kind": "test",
+  "source": "tests/test_theme_system.py",
+  "phase": "U9",
+  "status": "todo",
+  "rust_path": null,
+  "test": null,
+  "notes": "port as a Rust UI test or record N/A with reason"
+ },
+ {
+  "id": "test/test_trust_features.py",
+  "kind": "test",
+  "source": "tests/test_trust_features.py",
+  "phase": "U9",
+  "status": "todo",
+  "rust_path": null,
+  "test": null,
+  "notes": "port as a Rust UI test or record N/A with reason"
+ },
+ {
+  "id": "test/test_ui_browser.py",
+  "kind": "test",
+  "source": "tests/test_ui_browser.py",
+  "phase": "U9",
+  "status": "todo",
+  "rust_path": null,
+  "test": null,
+  "notes": "port as a Rust UI test or record N/A with reason"
+ },
+ {
+  "id": "test/test_ui_bundle.py",
+  "kind": "test",
+  "source": "tests/test_ui_bundle.py",
+  "phase": "U9",
+  "status": "todo",
+  "rust_path": null,
+  "test": null,
+  "notes": "port as a Rust UI test or record N/A with reason"
+ },
+ {
+  "id": "test/test_ui_wiring.py",
+  "kind": "test",
+  "source": "tests/test_ui_wiring.py",
+  "phase": "U9",
+  "status": "todo",
+  "rust_path": null,
+  "test": null,
+  "notes": "port as a Rust UI test or record N/A with reason"
+ },
+ {
+  "id": "test/test_whatsnew_in_step.py",
+  "kind": "test",
+  "source": "tests/test_whatsnew_in_step.py",
+  "phase": "U9",
+  "status": "todo",
+  "rust_path": null,
+  "test": null,
+  "notes": "port as a Rust UI test or record N/A with reason"
+ },
+ {
+  "id": "test/test_world_transfer.py",
+  "kind": "test",
+  "source": "tests/test_world_transfer.py",
+  "phase": "U9",
+  "status": "todo",
+  "rust_path": null,
+  "test": null,
+  "notes": "port as a Rust UI test or record N/A with reason"
+ },
+ {
+  "id": "test/test_xmcllayout.py",
+  "kind": "test",
+  "source": "tests/test_xmcllayout.py",
+  "phase": "U9",
+  "status": "todo",
+  "rust_path": null,
+  "test": null,
+  "notes": "port as a Rust UI test or record N/A with reason"
+ },
+ {
+  "id": "test/test_xmcllayout_pages.py",
+  "kind": "test",
+  "source": "tests/test_xmcllayout_pages.py",
+  "phase": "U9",
+  "status": "todo",
+  "rust_path": null,
+  "test": null,
+  "notes": "port as a Rust UI test or record N/A with reason"
+ },
+ {
+  "id": "test/golden-set",
+  "kind": "test",
+  "source": "tests/golden",
+  "phase": "U9",
+  "status": "todo",
+  "rust_path": null,
+  "test": null,
+  "notes": "visual goldens of the webview UI"
+ }
+]

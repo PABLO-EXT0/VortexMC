@@ -1,0 +1,1062 @@
+[
+ {
+  "id": "shortcut/open_the_command_palette",
+  "kind": "shortcut",
+  "source": "vortexmc/ui/js/components/shortcuts.js:10",
+  "phase": "U2",
+  "status": "todo",
+  "rust_path": null,
+  "test": null,
+  "notes": "Ctrl+K"
+ },
+ {
+  "id": "shortcut/open_settings",
+  "kind": "shortcut",
+  "source": "vortexmc/ui/js/components/shortcuts.js:11",
+  "phase": "U2",
+  "status": "todo",
+  "rust_path": null,
+  "test": null,
+  "notes": "Ctrl+,"
+ },
+ {
+  "id": "shortcut/undo_the_last_delete_or_update",
+  "kind": "shortcut",
+  "source": "vortexmc/ui/js/components/shortcuts.js:12",
+  "phase": "U2",
+  "status": "todo",
+  "rust_path": null,
+  "test": null,
+  "notes": "Ctrl+Z"
+ },
+ {
+  "id": "shortcut/switch_preset",
+  "kind": "shortcut",
+  "source": "vortexmc/ui/js/components/shortcuts.js:13",
+  "phase": "U2",
+  "status": "todo",
+  "rust_path": null,
+  "test": null,
+  "notes": "Alt+1-9"
+ },
+ {
+  "id": "shortcut/next_preset",
+  "kind": "shortcut",
+  "source": "vortexmc/ui/js/components/shortcuts.js:14",
+  "phase": "U2",
+  "status": "todo",
+  "rust_path": null,
+  "test": null,
+  "notes": "Ctrl+Alt+Left or Right"
+ },
+ {
+  "id": "shortcut/show_this_list",
+  "kind": "shortcut",
+  "source": "vortexmc/ui/js/components/shortcuts.js:15",
+  "phase": "U2",
+  "status": "todo",
+  "rust_path": null,
+  "test": null,
+  "notes": "?"
+ },
+ {
+  "id": "shortcut/close_a_dialog_or_the_palette",
+  "kind": "shortcut",
+  "source": "vortexmc/ui/js/components/shortcuts.js:16",
+  "phase": "U2",
+  "status": "todo",
+  "rust_path": null,
+  "test": null,
+  "notes": "Esc"
+ },
+ {
+  "id": "shortcut/move_between_controls",
+  "kind": "shortcut",
+  "source": "vortexmc/ui/js/components/shortcuts.js:17",
+  "phase": "U2",
+  "status": "todo",
+  "rust_path": null,
+  "test": null,
+  "notes": "Tab"
+ },
+ {
+  "id": "shortcut/key/app/no_backend",
+  "kind": "shortcut",
+  "source": "vortexmc/ui/js/app.js:85",
+  "phase": "U2",
+  "status": "todo",
+  "rust_path": null,
+  "test": null,
+  "notes": ""
+ },
+ {
+  "id": "shortcut/key/colorpicker/Enter",
+  "kind": "shortcut",
+  "source": "vortexmc/ui/js/components/colorpicker.js:77",
+  "phase": "U2",
+  "status": "todo",
+  "rust_path": null,
+  "test": null,
+  "notes": ""
+ },
+ {
+  "id": "shortcut/key/controls/Home",
+  "kind": "shortcut",
+  "source": "vortexmc/ui/js/components/controls.js:150",
+  "phase": "U2",
+  "status": "todo",
+  "rust_path": null,
+  "test": null,
+  "notes": ""
+ },
+ {
+  "id": "shortcut/key/controls/End",
+  "kind": "shortcut",
+  "source": "vortexmc/ui/js/components/controls.js:150",
+  "phase": "U2",
+  "status": "todo",
+  "rust_path": null,
+  "test": null,
+  "notes": ""
+ },
+ {
+  "id": "shortcut/key/dropzone/Enter",
+  "kind": "shortcut",
+  "source": "vortexmc/ui/js/components/dropzone.js:38",
+  "phase": "U2",
+  "status": "todo",
+  "rust_path": null,
+  "test": null,
+  "notes": ""
+ },
+ {
+  "id": "shortcut/key/dropzone/ ",
+  "kind": "shortcut",
+  "source": "vortexmc/ui/js/components/dropzone.js:38",
+  "phase": "U2",
+  "status": "todo",
+  "rust_path": null,
+  "test": null,
+  "notes": ""
+ },
+ {
+  "id": "shortcut/key/elyby_login/rate_limited",
+  "kind": "shortcut",
+  "source": "vortexmc/ui/js/components/elyby_login.js:16",
+  "phase": "U4",
+  "status": "todo",
+  "rust_path": null,
+  "test": null,
+  "notes": ""
+ },
+ {
+  "id": "shortcut/key/elyby_login/network",
+  "kind": "shortcut",
+  "source": "vortexmc/ui/js/components/elyby_login.js:16",
+  "phase": "U4",
+  "status": "todo",
+  "rust_path": null,
+  "test": null,
+  "notes": ""
+ },
+ {
+  "id": "shortcut/key/elyby_login/keychain",
+  "kind": "shortcut",
+  "source": "vortexmc/ui/js/components/elyby_login.js:16",
+  "phase": "U4",
+  "status": "todo",
+  "rust_path": null,
+  "test": null,
+  "notes": ""
+ },
+ {
+  "id": "shortcut/key/inputs/Escape",
+  "kind": "shortcut",
+  "source": "vortexmc/ui/js/components/inputs.js:17",
+  "phase": "U2",
+  "status": "todo",
+  "rust_path": null,
+  "test": null,
+  "notes": ""
+ },
+ {
+  "id": "shortcut/key/inputs/Enter",
+  "kind": "shortcut",
+  "source": "vortexmc/ui/js/components/inputs.js:61",
+  "phase": "U2",
+  "status": "todo",
+  "rust_path": null,
+  "test": null,
+  "notes": ""
+ },
+ {
+  "id": "shortcut/key/inputs/ ",
+  "kind": "shortcut",
+  "source": "vortexmc/ui/js/components/inputs.js:61",
+  "phase": "U2",
+  "status": "todo",
+  "rust_path": null,
+  "test": null,
+  "notes": ""
+ },
+ {
+  "id": "shortcut/key/inputs/Home",
+  "kind": "shortcut",
+  "source": "vortexmc/ui/js/components/inputs.js:68",
+  "phase": "U2",
+  "status": "todo",
+  "rust_path": null,
+  "test": null,
+  "notes": ""
+ },
+ {
+  "id": "shortcut/key/inputs/End",
+  "kind": "shortcut",
+  "source": "vortexmc/ui/js/components/inputs.js:69",
+  "phase": "U2",
+  "status": "todo",
+  "rust_path": null,
+  "test": null,
+  "notes": ""
+ },
+ {
+  "id": "shortcut/key/instance_icon/custom",
+  "kind": "shortcut",
+  "source": "vortexmc/ui/js/components/instance_icon.js:27",
+  "phase": "U2",
+  "status": "todo",
+  "rust_path": null,
+  "test": null,
+  "notes": ""
+ },
+ {
+  "id": "shortcut/key/listbox/ArrowDown",
+  "kind": "shortcut",
+  "source": "vortexmc/ui/js/components/listbox.js:41",
+  "phase": "U2",
+  "status": "todo",
+  "rust_path": null,
+  "test": null,
+  "notes": ""
+ },
+ {
+  "id": "shortcut/key/listbox/ArrowUp",
+  "kind": "shortcut",
+  "source": "vortexmc/ui/js/components/listbox.js:41",
+  "phase": "U2",
+  "status": "todo",
+  "rust_path": null,
+  "test": null,
+  "notes": ""
+ },
+ {
+  "id": "shortcut/key/login/rate_limited",
+  "kind": "shortcut",
+  "source": "vortexmc/ui/js/components/login.js:13",
+  "phase": "U4",
+  "status": "todo",
+  "rust_path": null,
+  "test": null,
+  "notes": ""
+ },
+ {
+  "id": "shortcut/key/login/network",
+  "kind": "shortcut",
+  "source": "vortexmc/ui/js/components/login.js:13",
+  "phase": "U4",
+  "status": "todo",
+  "rust_path": null,
+  "test": null,
+  "notes": ""
+ },
+ {
+  "id": "shortcut/key/login/not_configured",
+  "kind": "shortcut",
+  "source": "vortexmc/ui/js/components/login.js:14",
+  "phase": "U4",
+  "status": "todo",
+  "rust_path": null,
+  "test": null,
+  "notes": ""
+ },
+ {
+  "id": "shortcut/key/login/keychain",
+  "kind": "shortcut",
+  "source": "vortexmc/ui/js/components/login.js:14",
+  "phase": "U4",
+  "status": "todo",
+  "rust_path": null,
+  "test": null,
+  "notes": ""
+ },
+ {
+  "id": "shortcut/key/menu/ArrowDown",
+  "kind": "shortcut",
+  "source": "vortexmc/ui/js/components/menu.js:175",
+  "phase": "U2",
+  "status": "todo",
+  "rust_path": null,
+  "test": null,
+  "notes": ""
+ },
+ {
+  "id": "shortcut/key/menu/ArrowUp",
+  "kind": "shortcut",
+  "source": "vortexmc/ui/js/components/menu.js:175",
+  "phase": "U2",
+  "status": "todo",
+  "rust_path": null,
+  "test": null,
+  "notes": ""
+ },
+ {
+  "id": "shortcut/key/menu/ContextMenu",
+  "kind": "shortcut",
+  "source": "vortexmc/ui/js/components/menu.js:185",
+  "phase": "U2",
+  "status": "todo",
+  "rust_path": null,
+  "test": null,
+  "notes": ""
+ },
+ {
+  "id": "shortcut/key/menu/F10",
+  "kind": "shortcut",
+  "source": "vortexmc/ui/js/components/menu.js:185",
+  "phase": "U2",
+  "status": "todo",
+  "rust_path": null,
+  "test": null,
+  "notes": ""
+ },
+ {
+  "id": "shortcut/key/name_dialog/Enter",
+  "kind": "shortcut",
+  "source": "vortexmc/ui/js/components/name_dialog.js:22",
+  "phase": "U2",
+  "status": "todo",
+  "rust_path": null,
+  "test": null,
+  "notes": ""
+ },
+ {
+  "id": "shortcut/key/packreview/loader",
+  "kind": "shortcut",
+  "source": "vortexmc/ui/js/components/packreview.js:73",
+  "phase": "U6",
+  "status": "todo",
+  "rust_path": null,
+  "test": null,
+  "notes": ""
+ },
+ {
+  "id": "shortcut/key/packreview/note",
+  "kind": "shortcut",
+  "source": "vortexmc/ui/js/components/packreview.js:73",
+  "phase": "U6",
+  "status": "todo",
+  "rust_path": null,
+  "test": null,
+  "notes": ""
+ },
+ {
+  "id": "shortcut/key/palette/Home",
+  "kind": "shortcut",
+  "source": "vortexmc/ui/js/components/palette.js:101",
+  "phase": "U2",
+  "status": "todo",
+  "rust_path": null,
+  "test": null,
+  "notes": ""
+ },
+ {
+  "id": "shortcut/key/palette/End",
+  "kind": "shortcut",
+  "source": "vortexmc/ui/js/components/palette.js:102",
+  "phase": "U2",
+  "status": "todo",
+  "rust_path": null,
+  "test": null,
+  "notes": ""
+ },
+ {
+  "id": "shortcut/key/palette/Enter",
+  "kind": "shortcut",
+  "source": "vortexmc/ui/js/components/palette.js:103",
+  "phase": "U2",
+  "status": "todo",
+  "rust_path": null,
+  "test": null,
+  "notes": ""
+ },
+ {
+  "id": "shortcut/key/play/launch_blocked",
+  "kind": "shortcut",
+  "source": "vortexmc/ui/js/components/play.js:38",
+  "phase": "U2",
+  "status": "todo",
+  "rust_path": null,
+  "test": null,
+  "notes": ""
+ },
+ {
+  "id": "shortcut/key/play/horizon_setup",
+  "kind": "shortcut",
+  "source": "vortexmc/ui/js/components/play.js:45",
+  "phase": "U2",
+  "status": "todo",
+  "rust_path": null,
+  "test": null,
+  "notes": ""
+ },
+ {
+  "id": "shortcut/key/popover/Escape",
+  "kind": "shortcut",
+  "source": "vortexmc/ui/js/components/popover.js:5",
+  "phase": "U2",
+  "status": "todo",
+  "rust_path": null,
+  "test": null,
+  "notes": ""
+ },
+ {
+  "id": "shortcut/key/popover/Tab",
+  "kind": "shortcut",
+  "source": "vortexmc/ui/js/components/popover.js:16",
+  "phase": "U2",
+  "status": "todo",
+  "rust_path": null,
+  "test": null,
+  "notes": ""
+ },
+ {
+  "id": "shortcut/key/select/ArrowDown",
+  "kind": "shortcut",
+  "source": "vortexmc/ui/js/components/select.js:56",
+  "phase": "U2",
+  "status": "todo",
+  "rust_path": null,
+  "test": null,
+  "notes": ""
+ },
+ {
+  "id": "shortcut/key/select/ArrowUp",
+  "kind": "shortcut",
+  "source": "vortexmc/ui/js/components/select.js:56",
+  "phase": "U2",
+  "status": "todo",
+  "rust_path": null,
+  "test": null,
+  "notes": ""
+ },
+ {
+  "id": "shortcut/key/select/Enter",
+  "kind": "shortcut",
+  "source": "vortexmc/ui/js/components/select.js:56",
+  "phase": "U2",
+  "status": "todo",
+  "rust_path": null,
+  "test": null,
+  "notes": ""
+ },
+ {
+  "id": "shortcut/key/select/ ",
+  "kind": "shortcut",
+  "source": "vortexmc/ui/js/components/select.js:56",
+  "phase": "U2",
+  "status": "todo",
+  "rust_path": null,
+  "test": null,
+  "notes": ""
+ },
+ {
+  "id": "shortcut/key/shortcuts/ArrowLeft",
+  "kind": "shortcut",
+  "source": "vortexmc/ui/js/components/shortcuts.js:36",
+  "phase": "U2",
+  "status": "todo",
+  "rust_path": null,
+  "test": null,
+  "notes": ""
+ },
+ {
+  "id": "shortcut/key/shortcuts/ArrowRight",
+  "kind": "shortcut",
+  "source": "vortexmc/ui/js/components/shortcuts.js:36",
+  "phase": "U2",
+  "status": "todo",
+  "rust_path": null,
+  "test": null,
+  "notes": ""
+ },
+ {
+  "id": "shortcut/key/shortcuts/,",
+  "kind": "shortcut",
+  "source": "vortexmc/ui/js/components/shortcuts.js:38",
+  "phase": "U2",
+  "status": "todo",
+  "rust_path": null,
+  "test": null,
+  "notes": ""
+ },
+ {
+  "id": "shortcut/key/shortcuts/?",
+  "kind": "shortcut",
+  "source": "vortexmc/ui/js/components/shortcuts.js:40",
+  "phase": "U2",
+  "status": "todo",
+  "rust_path": null,
+  "test": null,
+  "notes": ""
+ },
+ {
+  "id": "shortcut/key/states/offline",
+  "kind": "shortcut",
+  "source": "vortexmc/ui/js/components/states.js:39",
+  "phase": "U2",
+  "status": "todo",
+  "rust_path": null,
+  "test": null,
+  "notes": ""
+ },
+ {
+  "id": "shortcut/key/states/network",
+  "kind": "shortcut",
+  "source": "vortexmc/ui/js/components/states.js:39",
+  "phase": "U2",
+  "status": "todo",
+  "rust_path": null,
+  "test": null,
+  "notes": ""
+ },
+ {
+  "id": "shortcut/key/theme_editor/Escape",
+  "kind": "shortcut",
+  "source": "vortexmc/ui/js/components/theme_editor.js:121",
+  "phase": "U3",
+  "status": "todo",
+  "rust_path": null,
+  "test": null,
+  "notes": ""
+ },
+ {
+  "id": "shortcut/key/tooltip/Escape",
+  "kind": "shortcut",
+  "source": "vortexmc/ui/js/components/tooltip.js:49",
+  "phase": "U2",
+  "status": "todo",
+  "rust_path": null,
+  "test": null,
+  "notes": ""
+ },
+ {
+  "id": "shortcut/key/stage/Enter",
+  "kind": "shortcut",
+  "source": "vortexmc/ui/js/hero/stage.js:120",
+  "phase": "U4",
+  "status": "todo",
+  "rust_path": null,
+  "test": null,
+  "notes": ""
+ },
+ {
+  "id": "shortcut/key/kit/ArrowRight",
+  "kind": "shortcut",
+  "source": "vortexmc/ui/js/layouts/critlayout/kit.js:55",
+  "phase": "U3",
+  "status": "todo",
+  "rust_path": null,
+  "test": null,
+  "notes": ""
+ },
+ {
+  "id": "shortcut/key/rail/skins",
+  "kind": "shortcut",
+  "source": "vortexmc/ui/js/layouts/critlayout/rail.js:37",
+  "phase": "U3",
+  "status": "todo",
+  "rust_path": null,
+  "test": null,
+  "notes": ""
+ },
+ {
+  "id": "shortcut/key/addinstance/ArrowDown",
+  "kind": "shortcut",
+  "source": "vortexmc/ui/js/layouts/prismlayout/addinstance.js:35",
+  "phase": "U3",
+  "status": "todo",
+  "rust_path": null,
+  "test": null,
+  "notes": ""
+ },
+ {
+  "id": "shortcut/key/addinstance/ArrowUp",
+  "kind": "shortcut",
+  "source": "vortexmc/ui/js/layouts/prismlayout/addinstance.js:35",
+  "phase": "U3",
+  "status": "todo",
+  "rust_path": null,
+  "test": null,
+  "notes": ""
+ },
+ {
+  "id": "shortcut/key/browse/Enter",
+  "kind": "shortcut",
+  "source": "vortexmc/ui/js/layouts/prismlayout/browse.js:99",
+  "phase": "U3",
+  "status": "todo",
+  "rust_path": null,
+  "test": null,
+  "notes": ""
+ },
+ {
+  "id": "shortcut/key/gpages/Enter",
+  "kind": "shortcut",
+  "source": "vortexmc/ui/js/layouts/prismlayout/gpages.js:198",
+  "phase": "U3",
+  "status": "todo",
+  "rust_path": null,
+  "test": null,
+  "notes": ""
+ },
+ {
+  "id": "shortcut/key/instance/ArrowDown",
+  "kind": "shortcut",
+  "source": "vortexmc/ui/js/layouts/prismlayout/instance.js:102",
+  "phase": "U3",
+  "status": "todo",
+  "rust_path": null,
+  "test": null,
+  "notes": ""
+ },
+ {
+  "id": "shortcut/key/instance/ArrowUp",
+  "kind": "shortcut",
+  "source": "vortexmc/ui/js/layouts/prismlayout/instance.js:102",
+  "phase": "U3",
+  "status": "todo",
+  "rust_path": null,
+  "test": null,
+  "notes": ""
+ },
+ {
+  "id": "shortcut/key/instance/Home",
+  "kind": "shortcut",
+  "source": "vortexmc/ui/js/layouts/prismlayout/instance.js:102",
+  "phase": "U3",
+  "status": "todo",
+  "rust_path": null,
+  "test": null,
+  "notes": ""
+ },
+ {
+  "id": "shortcut/key/instance/End",
+  "kind": "shortcut",
+  "source": "vortexmc/ui/js/layouts/prismlayout/instance.js:102",
+  "phase": "U3",
+  "status": "todo",
+  "rust_path": null,
+  "test": null,
+  "notes": ""
+ },
+ {
+  "id": "shortcut/key/kit/Enter",
+  "kind": "shortcut",
+  "source": "vortexmc/ui/js/layouts/prismlayout/kit.js:68",
+  "phase": "U3",
+  "status": "todo",
+  "rust_path": null,
+  "test": null,
+  "notes": ""
+ },
+ {
+  "id": "shortcut/key/kit/ContextMenu",
+  "kind": "shortcut",
+  "source": "vortexmc/ui/js/layouts/prismlayout/kit.js:70",
+  "phase": "U3",
+  "status": "todo",
+  "rust_path": null,
+  "test": null,
+  "notes": ""
+ },
+ {
+  "id": "shortcut/key/kit/F10",
+  "kind": "shortcut",
+  "source": "vortexmc/ui/js/layouts/prismlayout/kit.js:70",
+  "phase": "U3",
+  "status": "todo",
+  "rust_path": null,
+  "test": null,
+  "notes": ""
+ },
+ {
+  "id": "shortcut/key/logpage/Enter",
+  "kind": "shortcut",
+  "source": "vortexmc/ui/js/layouts/prismlayout/logpage.js:52",
+  "phase": "U3",
+  "status": "todo",
+  "rust_path": null,
+  "test": null,
+  "notes": ""
+ },
+ {
+  "id": "shortcut/key/logpage/F3",
+  "kind": "shortcut",
+  "source": "vortexmc/ui/js/layouts/prismlayout/logpage.js:76",
+  "phase": "U3",
+  "status": "todo",
+  "rust_path": null,
+  "test": null,
+  "notes": ""
+ },
+ {
+  "id": "shortcut/key/main/ArrowLeft",
+  "kind": "shortcut",
+  "source": "vortexmc/ui/js/layouts/prismlayout/main.js:237",
+  "phase": "U3",
+  "status": "todo",
+  "rust_path": null,
+  "test": null,
+  "notes": ""
+ },
+ {
+  "id": "shortcut/key/main/ArrowRight",
+  "kind": "shortcut",
+  "source": "vortexmc/ui/js/layouts/prismlayout/main.js:237",
+  "phase": "U3",
+  "status": "todo",
+  "rust_path": null,
+  "test": null,
+  "notes": ""
+ },
+ {
+  "id": "shortcut/key/main/Home",
+  "kind": "shortcut",
+  "source": "vortexmc/ui/js/layouts/prismlayout/main.js:238",
+  "phase": "U3",
+  "status": "todo",
+  "rust_path": null,
+  "test": null,
+  "notes": ""
+ },
+ {
+  "id": "shortcut/key/main/End",
+  "kind": "shortcut",
+  "source": "vortexmc/ui/js/layouts/prismlayout/main.js:238",
+  "phase": "U3",
+  "status": "todo",
+  "rust_path": null,
+  "test": null,
+  "notes": ""
+ },
+ {
+  "id": "shortcut/key/main/ArrowDown",
+  "kind": "shortcut",
+  "source": "vortexmc/ui/js/layouts/prismlayout/main.js:240",
+  "phase": "U3",
+  "status": "todo",
+  "rust_path": null,
+  "test": null,
+  "notes": ""
+ },
+ {
+  "id": "shortcut/key/main/F5",
+  "kind": "shortcut",
+  "source": "vortexmc/ui/js/layouts/prismlayout/main.js:251",
+  "phase": "U3",
+  "status": "todo",
+  "rust_path": null,
+  "test": null,
+  "notes": ""
+ },
+ {
+  "id": "shortcut/key/main/Enter",
+  "kind": "shortcut",
+  "source": "vortexmc/ui/js/layouts/prismlayout/main.js:253",
+  "phase": "U3",
+  "status": "todo",
+  "rust_path": null,
+  "test": null,
+  "notes": ""
+ },
+ {
+  "id": "shortcut/key/main/F2",
+  "kind": "shortcut",
+  "source": "vortexmc/ui/js/layouts/prismlayout/main.js:254",
+  "phase": "U3",
+  "status": "todo",
+  "rust_path": null,
+  "test": null,
+  "notes": ""
+ },
+ {
+  "id": "shortcut/key/main/Delete",
+  "kind": "shortcut",
+  "source": "vortexmc/ui/js/layouts/prismlayout/main.js:255",
+  "phase": "U3",
+  "status": "todo",
+  "rust_path": null,
+  "test": null,
+  "notes": ""
+ },
+ {
+  "id": "shortcut/key/main/Backspace",
+  "kind": "shortcut",
+  "source": "vortexmc/ui/js/layouts/prismlayout/main.js:255",
+  "phase": "U3",
+  "status": "todo",
+  "rust_path": null,
+  "test": null,
+  "notes": ""
+ },
+ {
+  "id": "shortcut/key/main/ContextMenu",
+  "kind": "shortcut",
+  "source": "vortexmc/ui/js/layouts/prismlayout/main.js:256",
+  "phase": "U3",
+  "status": "todo",
+  "rust_path": null,
+  "test": null,
+  "notes": ""
+ },
+ {
+  "id": "shortcut/key/main/F10",
+  "kind": "shortcut",
+  "source": "vortexmc/ui/js/layouts/prismlayout/main.js:256",
+  "phase": "U3",
+  "status": "todo",
+  "rust_path": null,
+  "test": null,
+  "notes": ""
+ },
+ {
+  "id": "shortcut/key/main/p",
+  "kind": "shortcut",
+  "source": "vortexmc/ui/js/layouts/prismlayout/main.js:276",
+  "phase": "U3",
+  "status": "todo",
+  "rust_path": null,
+  "test": null,
+  "notes": ""
+ },
+ {
+  "id": "shortcut/key/main/k",
+  "kind": "shortcut",
+  "source": "vortexmc/ui/js/layouts/prismlayout/main.js:279",
+  "phase": "U3",
+  "status": "todo",
+  "rust_path": null,
+  "test": null,
+  "notes": ""
+ },
+ {
+  "id": "shortcut/key/main/i",
+  "kind": "shortcut",
+  "source": "vortexmc/ui/js/layouts/prismlayout/main.js:280",
+  "phase": "U3",
+  "status": "todo",
+  "rust_path": null,
+  "test": null,
+  "notes": ""
+ },
+ {
+  "id": "shortcut/key/main/g",
+  "kind": "shortcut",
+  "source": "vortexmc/ui/js/layouts/prismlayout/main.js:281",
+  "phase": "U3",
+  "status": "todo",
+  "rust_path": null,
+  "test": null,
+  "notes": ""
+ },
+ {
+  "id": "shortcut/key/misc/Delete",
+  "kind": "shortcut",
+  "source": "vortexmc/ui/js/layouts/prismlayout/misc.js:138",
+  "phase": "U3",
+  "status": "todo",
+  "rust_path": null,
+  "test": null,
+  "notes": ""
+ },
+ {
+  "id": "shortcut/key/misc/Enter",
+  "kind": "shortcut",
+  "source": "vortexmc/ui/js/layouts/prismlayout/misc.js:141",
+  "phase": "U3",
+  "status": "todo",
+  "rust_path": null,
+  "test": null,
+  "notes": ""
+ },
+ {
+  "id": "shortcut/key/state/Enter",
+  "kind": "shortcut",
+  "source": "vortexmc/ui/js/layouts/prismlayout/state.js:47",
+  "phase": "U3",
+  "status": "todo",
+  "rust_path": null,
+  "test": null,
+  "notes": ""
+ },
+ {
+  "id": "shortcut/key/install/manual_download",
+  "kind": "shortcut",
+  "source": "vortexmc/ui/js/pages/discover/install.js:60",
+  "phase": "U6",
+  "status": "todo",
+  "rust_path": null,
+  "test": null,
+  "notes": ""
+ },
+ {
+  "id": "shortcut/key/discover/skipped",
+  "kind": "shortcut",
+  "source": "vortexmc/ui/js/pages/discover.js:94",
+  "phase": "U6",
+  "status": "todo",
+  "rust_path": null,
+  "test": null,
+  "notes": ""
+ },
+ {
+  "id": "shortcut/key/discover/offline",
+  "kind": "shortcut",
+  "source": "vortexmc/ui/js/pages/discover.js:123",
+  "phase": "U6",
+  "status": "todo",
+  "rust_path": null,
+  "test": null,
+  "notes": ""
+ },
+ {
+  "id": "shortcut/key/discover/network",
+  "kind": "shortcut",
+  "source": "vortexmc/ui/js/pages/discover.js:123",
+  "phase": "U6",
+  "status": "todo",
+  "rust_path": null,
+  "test": null,
+  "notes": ""
+ },
+ {
+  "id": "shortcut/key/launch/ArrowDown",
+  "kind": "shortcut",
+  "source": "vortexmc/ui/js/pages/home/launch.js:66",
+  "phase": "U4",
+  "status": "todo",
+  "rust_path": null,
+  "test": null,
+  "notes": ""
+ },
+ {
+  "id": "shortcut/key/launch/ArrowUp",
+  "kind": "shortcut",
+  "source": "vortexmc/ui/js/pages/home/launch.js:66",
+  "phase": "U4",
+  "status": "todo",
+  "rust_path": null,
+  "test": null,
+  "notes": ""
+ },
+ {
+  "id": "shortcut/key/servers/Enter",
+  "kind": "shortcut",
+  "source": "vortexmc/ui/js/pages/home/servers.js:33",
+  "phase": "U4",
+  "status": "todo",
+  "rust_path": null,
+  "test": null,
+  "notes": ""
+ },
+ {
+  "id": "shortcut/key/horizon_sets/Enter",
+  "kind": "shortcut",
+  "source": "vortexmc/ui/js/pages/instance/horizon_sets.js:17",
+  "phase": "U8",
+  "status": "todo",
+  "rust_path": null,
+  "test": null,
+  "notes": ""
+ },
+ {
+  "id": "shortcut/key/issues/Enter",
+  "kind": "shortcut",
+  "source": "vortexmc/ui/js/pages/instance/issues.js:27",
+  "phase": "U5",
+  "status": "todo",
+  "rust_path": null,
+  "test": null,
+  "notes": ""
+ },
+ {
+  "id": "shortcut/key/resource/ArrowUp",
+  "kind": "shortcut",
+  "source": "vortexmc/ui/js/pages/packs/resource.js:55",
+  "phase": "U6",
+  "status": "todo",
+  "rust_path": null,
+  "test": null,
+  "notes": ""
+ },
+ {
+  "id": "shortcut/key/resource/ArrowDown",
+  "kind": "shortcut",
+  "source": "vortexmc/ui/js/pages/packs/resource.js:55",
+  "phase": "U6",
+  "status": "todo",
+  "rust_path": null,
+  "test": null,
+  "notes": ""
+ },
+ {
+  "id": "shortcut/key/shader/Enter",
+  "kind": "shortcut",
+  "source": "vortexmc/ui/js/pages/packs/shader.js:38",
+  "phase": "U6",
+  "status": "todo",
+  "rust_path": null,
+  "test": null,
+  "notes": ""
+ },
+ {
+  "id": "shortcut/key/presets/ArrowUp",
+  "kind": "shortcut",
+  "source": "vortexmc/ui/js/pages/settings/presets.js:35",
+  "phase": "U7",
+  "status": "todo",
+  "rust_path": null,
+  "test": null,
+  "notes": ""
+ },
+ {
+  "id": "shortcut/key/world_restore/world_trash_no_instance",
+  "kind": "shortcut",
+  "source": "vortexmc/ui/js/pages/trash/world_restore.js:43",
+  "phase": "U6",
+  "status": "todo",
+  "rust_path": null,
+  "test": null,
+  "notes": ""
+ },
+ {
+  "id": "shortcut/key/world_restore/world_conflict",
+  "kind": "shortcut",
+  "source": "vortexmc/ui/js/pages/trash/world_restore.js:46",
+  "phase": "U6",
+  "status": "todo",
+  "rust_path": null,
+  "test": null,
+  "notes": ""
+ },
+ {
+  "id": "shortcut/key/world_restore/Enter",
+  "kind": "shortcut",
+  "source": "vortexmc/ui/js/pages/trash/world_restore.js:66",
+  "phase": "U6",
+  "status": "todo",
+  "rust_path": null,
+  "test": null,
+  "notes": ""
+ }
+]

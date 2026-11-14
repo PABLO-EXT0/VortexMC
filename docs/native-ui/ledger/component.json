@@ -1,0 +1,2382 @@
+[
+ {
+  "id": "component/pages/accounts/dev.js",
+  "kind": "component",
+  "source": "vortexmc/ui/js/pages/accounts/dev.js",
+  "phase": "U4",
+  "status": "todo",
+  "rust_path": null,
+  "test": null,
+  "notes": ""
+ },
+ {
+  "id": "component/pages/accounts/elyby.js",
+  "kind": "component",
+  "source": "vortexmc/ui/js/pages/accounts/elyby.js",
+  "phase": "U4",
+  "status": "todo",
+  "rust_path": null,
+  "test": null,
+  "notes": ""
+ },
+ {
+  "id": "component/pages/accounts/microsoft.js",
+  "kind": "component",
+  "source": "vortexmc/ui/js/pages/accounts/microsoft.js",
+  "phase": "U4",
+  "status": "todo",
+  "rust_path": null,
+  "test": null,
+  "notes": ""
+ },
+ {
+  "id": "component/pages/accounts/rows.js",
+  "kind": "component",
+  "source": "vortexmc/ui/js/pages/accounts/rows.js",
+  "phase": "U4",
+  "status": "todo",
+  "rust_path": null,
+  "test": null,
+  "notes": ""
+ },
+ {
+  "id": "component/pages/design/accounts.js",
+  "kind": "component",
+  "source": "vortexmc/ui/js/pages/design/accounts.js",
+  "phase": "U7",
+  "status": "todo",
+  "rust_path": null,
+  "test": null,
+  "notes": ""
+ },
+ {
+  "id": "component/pages/design/alive.js",
+  "kind": "component",
+  "source": "vortexmc/ui/js/pages/design/alive.js",
+  "phase": "U7",
+  "status": "todo",
+  "rust_path": null,
+  "test": null,
+  "notes": ""
+ },
+ {
+  "id": "component/pages/design/alive_more.js",
+  "kind": "component",
+  "source": "vortexmc/ui/js/pages/design/alive_more.js",
+  "phase": "U7",
+  "status": "todo",
+  "rust_path": null,
+  "test": null,
+  "notes": ""
+ },
+ {
+  "id": "component/pages/design/choices.js",
+  "kind": "component",
+  "source": "vortexmc/ui/js/pages/design/choices.js",
+  "phase": "U7",
+  "status": "todo",
+  "rust_path": null,
+  "test": null,
+  "notes": ""
+ },
+ {
+  "id": "component/pages/design/content.js",
+  "kind": "component",
+  "source": "vortexmc/ui/js/pages/design/content.js",
+  "phase": "U7",
+  "status": "todo",
+  "rust_path": null,
+  "test": null,
+  "notes": ""
+ },
+ {
+  "id": "component/pages/design/contrast.js",
+  "kind": "component",
+  "source": "vortexmc/ui/js/pages/design/contrast.js",
+  "phase": "U7",
+  "status": "todo",
+  "rust_path": null,
+  "test": null,
+  "notes": ""
+ },
+ {
+  "id": "component/pages/design/controls.js",
+  "kind": "component",
+  "source": "vortexmc/ui/js/pages/design/controls.js",
+  "phase": "U7",
+  "status": "todo",
+  "rust_path": null,
+  "test": null,
+  "notes": ""
+ },
+ {
+  "id": "component/pages/design/data.js",
+  "kind": "component",
+  "source": "vortexmc/ui/js/pages/design/data.js",
+  "phase": "U7",
+  "status": "todo",
+  "rust_path": null,
+  "test": null,
+  "notes": ""
+ },
+ {
+  "id": "component/pages/design/feedback.js",
+  "kind": "component",
+  "source": "vortexmc/ui/js/pages/design/feedback.js",
+  "phase": "U7",
+  "status": "todo",
+  "rust_path": null,
+  "test": null,
+  "notes": ""
+ },
+ {
+  "id": "component/pages/design/fields.js",
+  "kind": "component",
+  "source": "vortexmc/ui/js/pages/design/fields.js",
+  "phase": "U7",
+  "status": "todo",
+  "rust_path": null,
+  "test": null,
+  "notes": ""
+ },
+ {
+  "id": "component/pages/design/foundations.js",
+  "kind": "component",
+  "source": "vortexmc/ui/js/pages/design/foundations.js",
+  "phase": "U7",
+  "status": "todo",
+  "rust_path": null,
+  "test": null,
+  "notes": ""
+ },
+ {
+  "id": "component/pages/design/home.js",
+  "kind": "component",
+  "source": "vortexmc/ui/js/pages/design/home.js",
+  "phase": "U7",
+  "status": "todo",
+  "rust_path": null,
+  "test": null,
+  "notes": ""
+ },
+ {
+  "id": "component/pages/design/instances.js",
+  "kind": "component",
+  "source": "vortexmc/ui/js/pages/design/instances.js",
+  "phase": "U7",
+  "status": "todo",
+  "rust_path": null,
+  "test": null,
+  "notes": ""
+ },
+ {
+  "id": "component/pages/design/kit.js",
+  "kind": "component",
+  "source": "vortexmc/ui/js/pages/design/kit.js",
+  "phase": "U7",
+  "status": "todo",
+  "rust_path": null,
+  "test": null,
+  "notes": ""
+ },
+ {
+  "id": "component/pages/design/menus.js",
+  "kind": "component",
+  "source": "vortexmc/ui/js/pages/design/menus.js",
+  "phase": "U7",
+  "status": "todo",
+  "rust_path": null,
+  "test": null,
+  "notes": ""
+ },
+ {
+  "id": "component/pages/design/motion.js",
+  "kind": "component",
+  "source": "vortexmc/ui/js/pages/design/motion.js",
+  "phase": "U7",
+  "status": "todo",
+  "rust_path": null,
+  "test": null,
+  "notes": ""
+ },
+ {
+  "id": "component/pages/design/overlays.js",
+  "kind": "component",
+  "source": "vortexmc/ui/js/pages/design/overlays.js",
+  "phase": "U7",
+  "status": "todo",
+  "rust_path": null,
+  "test": null,
+  "notes": ""
+ },
+ {
+  "id": "component/pages/design/shell.js",
+  "kind": "component",
+  "source": "vortexmc/ui/js/pages/design/shell.js",
+  "phase": "U7",
+  "status": "todo",
+  "rust_path": null,
+  "test": null,
+  "notes": ""
+ },
+ {
+  "id": "component/pages/design/system.js",
+  "kind": "component",
+  "source": "vortexmc/ui/js/pages/design/system.js",
+  "phase": "U7",
+  "status": "todo",
+  "rust_path": null,
+  "test": null,
+  "notes": ""
+ },
+ {
+  "id": "component/pages/discover/filters.js",
+  "kind": "component",
+  "source": "vortexmc/ui/js/pages/discover/filters.js",
+  "phase": "U6",
+  "status": "todo",
+  "rust_path": null,
+  "test": null,
+  "notes": ""
+ },
+ {
+  "id": "component/pages/discover/horizon.js",
+  "kind": "component",
+  "source": "vortexmc/ui/js/pages/discover/horizon.js",
+  "phase": "U6",
+  "status": "todo",
+  "rust_path": null,
+  "test": null,
+  "notes": ""
+ },
+ {
+  "id": "component/pages/discover/install.js",
+  "kind": "component",
+  "source": "vortexmc/ui/js/pages/discover/install.js",
+  "phase": "U6",
+  "status": "todo",
+  "rust_path": null,
+  "test": null,
+  "notes": ""
+ },
+ {
+  "id": "component/pages/discover/results.js",
+  "kind": "component",
+  "source": "vortexmc/ui/js/pages/discover/results.js",
+  "phase": "U6",
+  "status": "todo",
+  "rust_path": null,
+  "test": null,
+  "notes": ""
+ },
+ {
+  "id": "component/pages/discover/target.js",
+  "kind": "component",
+  "source": "vortexmc/ui/js/pages/discover/target.js",
+  "phase": "U6",
+  "status": "todo",
+  "rust_path": null,
+  "test": null,
+  "notes": ""
+ },
+ {
+  "id": "component/pages/discover/versions.js",
+  "kind": "component",
+  "source": "vortexmc/ui/js/pages/discover/versions.js",
+  "phase": "U6",
+  "status": "todo",
+  "rust_path": null,
+  "test": null,
+  "notes": ""
+ },
+ {
+  "id": "component/pages/home/actions.js",
+  "kind": "component",
+  "source": "vortexmc/ui/js/pages/home/actions.js",
+  "phase": "U4",
+  "status": "todo",
+  "rust_path": null,
+  "test": null,
+  "notes": ""
+ },
+ {
+  "id": "component/pages/home/compose.js",
+  "kind": "component",
+  "source": "vortexmc/ui/js/pages/home/compose.js",
+  "phase": "U4",
+  "status": "todo",
+  "rust_path": null,
+  "test": null,
+  "notes": ""
+ },
+ {
+  "id": "component/pages/home/horizon.js",
+  "kind": "component",
+  "source": "vortexmc/ui/js/pages/home/horizon.js",
+  "phase": "U4",
+  "status": "todo",
+  "rust_path": null,
+  "test": null,
+  "notes": ""
+ },
+ {
+  "id": "component/pages/home/info.js",
+  "kind": "component",
+  "source": "vortexmc/ui/js/pages/home/info.js",
+  "phase": "U4",
+  "status": "todo",
+  "rust_path": null,
+  "test": null,
+  "notes": ""
+ },
+ {
+  "id": "component/pages/home/launch.js",
+  "kind": "component",
+  "source": "vortexmc/ui/js/pages/home/launch.js",
+  "phase": "U4",
+  "status": "todo",
+  "rust_path": null,
+  "test": null,
+  "notes": ""
+ },
+ {
+  "id": "component/pages/home/plain.js",
+  "kind": "component",
+  "source": "vortexmc/ui/js/pages/home/plain.js",
+  "phase": "U4",
+  "status": "todo",
+  "rust_path": null,
+  "test": null,
+  "notes": ""
+ },
+ {
+  "id": "component/pages/home/quick.js",
+  "kind": "component",
+  "source": "vortexmc/ui/js/pages/home/quick.js",
+  "phase": "U4",
+  "status": "todo",
+  "rust_path": null,
+  "test": null,
+  "notes": ""
+ },
+ {
+  "id": "component/pages/home/quickplay.js",
+  "kind": "component",
+  "source": "vortexmc/ui/js/pages/home/quickplay.js",
+  "phase": "U4",
+  "status": "todo",
+  "rust_path": null,
+  "test": null,
+  "notes": ""
+ },
+ {
+  "id": "component/pages/home/scene.js",
+  "kind": "component",
+  "source": "vortexmc/ui/js/pages/home/scene.js",
+  "phase": "U4",
+  "status": "todo",
+  "rust_path": null,
+  "test": null,
+  "notes": ""
+ },
+ {
+  "id": "component/pages/home/scene_data.js",
+  "kind": "component",
+  "source": "vortexmc/ui/js/pages/home/scene_data.js",
+  "phase": "U4",
+  "status": "todo",
+  "rust_path": null,
+  "test": null,
+  "notes": ""
+ },
+ {
+  "id": "component/pages/home/servers.js",
+  "kind": "component",
+  "source": "vortexmc/ui/js/pages/home/servers.js",
+  "phase": "U4",
+  "status": "todo",
+  "rust_path": null,
+  "test": null,
+  "notes": ""
+ },
+ {
+  "id": "component/pages/home/side.js",
+  "kind": "component",
+  "source": "vortexmc/ui/js/pages/home/side.js",
+  "phase": "U4",
+  "status": "todo",
+  "rust_path": null,
+  "test": null,
+  "notes": ""
+ },
+ {
+  "id": "component/pages/home/status.js",
+  "kind": "component",
+  "source": "vortexmc/ui/js/pages/home/status.js",
+  "phase": "U4",
+  "status": "todo",
+  "rust_path": null,
+  "test": null,
+  "notes": ""
+ },
+ {
+  "id": "component/pages/home/status_panel.js",
+  "kind": "component",
+  "source": "vortexmc/ui/js/pages/home/status_panel.js",
+  "phase": "U4",
+  "status": "todo",
+  "rust_path": null,
+  "test": null,
+  "notes": ""
+ },
+ {
+  "id": "component/pages/home/update.js",
+  "kind": "component",
+  "source": "vortexmc/ui/js/pages/home/update.js",
+  "phase": "U4",
+  "status": "todo",
+  "rust_path": null,
+  "test": null,
+  "notes": ""
+ },
+ {
+  "id": "component/pages/horizon/gate.js",
+  "kind": "component",
+  "source": "vortexmc/ui/js/pages/horizon/gate.js",
+  "phase": "U8",
+  "status": "todo",
+  "rust_path": null,
+  "test": null,
+  "notes": ""
+ },
+ {
+  "id": "component/pages/horizon/server.js",
+  "kind": "component",
+  "source": "vortexmc/ui/js/pages/horizon/server.js",
+  "phase": "U8",
+  "status": "todo",
+  "rust_path": null,
+  "test": null,
+  "notes": ""
+ },
+ {
+  "id": "component/pages/instance/appearance.js",
+  "kind": "component",
+  "source": "vortexmc/ui/js/pages/instance/appearance.js",
+  "phase": "U5",
+  "status": "todo",
+  "rust_path": null,
+  "test": null,
+  "notes": ""
+ },
+ {
+  "id": "component/pages/instance/backups.js",
+  "kind": "component",
+  "source": "vortexmc/ui/js/pages/instance/backups.js",
+  "phase": "U5",
+  "status": "todo",
+  "rust_path": null,
+  "test": null,
+  "notes": ""
+ },
+ {
+  "id": "component/pages/instance/console.js",
+  "kind": "component",
+  "source": "vortexmc/ui/js/pages/instance/console.js",
+  "phase": "U5",
+  "status": "todo",
+  "rust_path": null,
+  "test": null,
+  "notes": ""
+ },
+ {
+  "id": "component/pages/instance/content.js",
+  "kind": "component",
+  "source": "vortexmc/ui/js/pages/instance/content.js",
+  "phase": "U5",
+  "status": "todo",
+  "rust_path": null,
+  "test": null,
+  "notes": ""
+ },
+ {
+  "id": "component/pages/instance/export.js",
+  "kind": "component",
+  "source": "vortexmc/ui/js/pages/instance/export.js",
+  "phase": "U5",
+  "status": "todo",
+  "rust_path": null,
+  "test": null,
+  "notes": ""
+ },
+ {
+  "id": "component/pages/instance/fastmods.js",
+  "kind": "component",
+  "source": "vortexmc/ui/js/pages/instance/fastmods.js",
+  "phase": "U5",
+  "status": "todo",
+  "rust_path": null,
+  "test": null,
+  "notes": ""
+ },
+ {
+  "id": "component/pages/instance/header.js",
+  "kind": "component",
+  "source": "vortexmc/ui/js/pages/instance/header.js",
+  "phase": "U5",
+  "status": "todo",
+  "rust_path": null,
+  "test": null,
+  "notes": ""
+ },
+ {
+  "id": "component/pages/instance/horizon.js",
+  "kind": "component",
+  "source": "vortexmc/ui/js/pages/instance/horizon.js",
+  "phase": "U8",
+  "status": "todo",
+  "rust_path": null,
+  "test": null,
+  "notes": ""
+ },
+ {
+  "id": "component/pages/instance/horizon_config.js",
+  "kind": "component",
+  "source": "vortexmc/ui/js/pages/instance/horizon_config.js",
+  "phase": "U8",
+  "status": "todo",
+  "rust_path": null,
+  "test": null,
+  "notes": ""
+ },
+ {
+  "id": "component/pages/instance/horizon_convert.js",
+  "kind": "component",
+  "source": "vortexmc/ui/js/pages/instance/horizon_convert.js",
+  "phase": "U8",
+  "status": "todo",
+  "rust_path": null,
+  "test": null,
+  "notes": ""
+ },
+ {
+  "id": "component/pages/instance/horizon_mods.js",
+  "kind": "component",
+  "source": "vortexmc/ui/js/pages/instance/horizon_mods.js",
+  "phase": "U8",
+  "status": "todo",
+  "rust_path": null,
+  "test": null,
+  "notes": ""
+ },
+ {
+  "id": "component/pages/instance/horizon_pack.js",
+  "kind": "component",
+  "source": "vortexmc/ui/js/pages/instance/horizon_pack.js",
+  "phase": "U8",
+  "status": "todo",
+  "rust_path": null,
+  "test": null,
+  "notes": ""
+ },
+ {
+  "id": "component/pages/instance/horizon_prepare.js",
+  "kind": "component",
+  "source": "vortexmc/ui/js/pages/instance/horizon_prepare.js",
+  "phase": "U8",
+  "status": "todo",
+  "rust_path": null,
+  "test": null,
+  "notes": ""
+ },
+ {
+  "id": "component/pages/instance/horizon_row.js",
+  "kind": "component",
+  "source": "vortexmc/ui/js/pages/instance/horizon_row.js",
+  "phase": "U8",
+  "status": "todo",
+  "rust_path": null,
+  "test": null,
+  "notes": ""
+ },
+ {
+  "id": "component/pages/instance/horizon_sets.js",
+  "kind": "component",
+  "source": "vortexmc/ui/js/pages/instance/horizon_sets.js",
+  "phase": "U8",
+  "status": "todo",
+  "rust_path": null,
+  "test": null,
+  "notes": ""
+ },
+ {
+  "id": "component/pages/instance/horizon_trust.js",
+  "kind": "component",
+  "source": "vortexmc/ui/js/pages/instance/horizon_trust.js",
+  "phase": "U8",
+  "status": "todo",
+  "rust_path": null,
+  "test": null,
+  "notes": ""
+ },
+ {
+  "id": "component/pages/instance/horizon_updates.js",
+  "kind": "component",
+  "source": "vortexmc/ui/js/pages/instance/horizon_updates.js",
+  "phase": "U8",
+  "status": "todo",
+  "rust_path": null,
+  "test": null,
+  "notes": ""
+ },
+ {
+  "id": "component/pages/instance/issues.js",
+  "kind": "component",
+  "source": "vortexmc/ui/js/pages/instance/issues.js",
+  "phase": "U5",
+  "status": "todo",
+  "rust_path": null,
+  "test": null,
+  "notes": ""
+ },
+ {
+  "id": "component/pages/instance/loader.js",
+  "kind": "component",
+  "source": "vortexmc/ui/js/pages/instance/loader.js",
+  "phase": "U5",
+  "status": "todo",
+  "rust_path": null,
+  "test": null,
+  "notes": ""
+ },
+ {
+  "id": "component/pages/instance/modpack.js",
+  "kind": "component",
+  "source": "vortexmc/ui/js/pages/instance/modpack.js",
+  "phase": "U5",
+  "status": "todo",
+  "rust_path": null,
+  "test": null,
+  "notes": ""
+ },
+ {
+  "id": "component/pages/instance/mods.js",
+  "kind": "component",
+  "source": "vortexmc/ui/js/pages/instance/mods.js",
+  "phase": "U5",
+  "status": "todo",
+  "rust_path": null,
+  "test": null,
+  "notes": ""
+ },
+ {
+  "id": "component/pages/instance/mods_row.js",
+  "kind": "component",
+  "source": "vortexmc/ui/js/pages/instance/mods_row.js",
+  "phase": "U5",
+  "status": "todo",
+  "rust_path": null,
+  "test": null,
+  "notes": ""
+ },
+ {
+  "id": "component/pages/instance/overview.js",
+  "kind": "component",
+  "source": "vortexmc/ui/js/pages/instance/overview.js",
+  "phase": "U5",
+  "status": "todo",
+  "rust_path": null,
+  "test": null,
+  "notes": ""
+ },
+ {
+  "id": "component/pages/instance/performance.js",
+  "kind": "component",
+  "source": "vortexmc/ui/js/pages/instance/performance.js",
+  "phase": "U5",
+  "status": "todo",
+  "rust_path": null,
+  "test": null,
+  "notes": ""
+ },
+ {
+  "id": "component/pages/instance/repair.js",
+  "kind": "component",
+  "source": "vortexmc/ui/js/pages/instance/repair.js",
+  "phase": "U5",
+  "status": "todo",
+  "rust_path": null,
+  "test": null,
+  "notes": ""
+ },
+ {
+  "id": "component/pages/instance/screenshots.js",
+  "kind": "component",
+  "source": "vortexmc/ui/js/pages/instance/screenshots.js",
+  "phase": "U5",
+  "status": "todo",
+  "rust_path": null,
+  "test": null,
+  "notes": ""
+ },
+ {
+  "id": "component/pages/instance/servers.js",
+  "kind": "component",
+  "source": "vortexmc/ui/js/pages/instance/servers.js",
+  "phase": "U5",
+  "status": "todo",
+  "rust_path": null,
+  "test": null,
+  "notes": ""
+ },
+ {
+  "id": "component/pages/instance/settings.js",
+  "kind": "component",
+  "source": "vortexmc/ui/js/pages/instance/settings.js",
+  "phase": "U5",
+  "status": "todo",
+  "rust_path": null,
+  "test": null,
+  "notes": ""
+ },
+ {
+  "id": "component/pages/instance/shots_data.js",
+  "kind": "component",
+  "source": "vortexmc/ui/js/pages/instance/shots_data.js",
+  "phase": "U5",
+  "status": "todo",
+  "rust_path": null,
+  "test": null,
+  "notes": ""
+ },
+ {
+  "id": "component/pages/instance/shots_thumbs.js",
+  "kind": "component",
+  "source": "vortexmc/ui/js/pages/instance/shots_thumbs.js",
+  "phase": "U5",
+  "status": "todo",
+  "rust_path": null,
+  "test": null,
+  "notes": ""
+ },
+ {
+  "id": "component/pages/instance/views.js",
+  "kind": "component",
+  "source": "vortexmc/ui/js/pages/instance/views.js",
+  "phase": "U5",
+  "status": "todo",
+  "rust_path": null,
+  "test": null,
+  "notes": ""
+ },
+ {
+  "id": "component/pages/instance/worlds.js",
+  "kind": "component",
+  "source": "vortexmc/ui/js/pages/instance/worlds.js",
+  "phase": "U5",
+  "status": "todo",
+  "rust_path": null,
+  "test": null,
+  "notes": ""
+ },
+ {
+  "id": "component/pages/instance/worlds_tools.js",
+  "kind": "component",
+  "source": "vortexmc/ui/js/pages/instance/worlds_tools.js",
+  "phase": "U5",
+  "status": "todo",
+  "rust_path": null,
+  "test": null,
+  "notes": ""
+ },
+ {
+  "id": "component/pages/instances/card.js",
+  "kind": "component",
+  "source": "vortexmc/ui/js/pages/instances/card.js",
+  "phase": "U5",
+  "status": "todo",
+  "rust_path": null,
+  "test": null,
+  "notes": ""
+ },
+ {
+  "id": "component/pages/instances/fast.js",
+  "kind": "component",
+  "source": "vortexmc/ui/js/pages/instances/fast.js",
+  "phase": "U5",
+  "status": "todo",
+  "rust_path": null,
+  "test": null,
+  "notes": ""
+ },
+ {
+  "id": "component/pages/instances/import_loader.js",
+  "kind": "component",
+  "source": "vortexmc/ui/js/pages/instances/import_loader.js",
+  "phase": "U6",
+  "status": "todo",
+  "rust_path": null,
+  "test": null,
+  "notes": ""
+ },
+ {
+  "id": "component/pages/instances/importwizard.js",
+  "kind": "component",
+  "source": "vortexmc/ui/js/pages/instances/importwizard.js",
+  "phase": "U6",
+  "status": "todo",
+  "rust_path": null,
+  "test": null,
+  "notes": ""
+ },
+ {
+  "id": "component/pages/instances/lazy.js",
+  "kind": "component",
+  "source": "vortexmc/ui/js/pages/instances/lazy.js",
+  "phase": "U5",
+  "status": "todo",
+  "rust_path": null,
+  "test": null,
+  "notes": ""
+ },
+ {
+  "id": "component/pages/instances/new.js",
+  "kind": "component",
+  "source": "vortexmc/ui/js/pages/instances/new.js",
+  "phase": "U5",
+  "status": "todo",
+  "rust_path": null,
+  "test": null,
+  "notes": ""
+ },
+ {
+  "id": "component/pages/instances/query.js",
+  "kind": "component",
+  "source": "vortexmc/ui/js/pages/instances/query.js",
+  "phase": "U5",
+  "status": "todo",
+  "rust_path": null,
+  "test": null,
+  "notes": ""
+ },
+ {
+  "id": "component/pages/modpacks/flow.js",
+  "kind": "component",
+  "source": "vortexmc/ui/js/pages/modpacks/flow.js",
+  "phase": "U6",
+  "status": "todo",
+  "rust_path": null,
+  "test": null,
+  "notes": ""
+ },
+ {
+  "id": "component/pages/packs/head.js",
+  "kind": "component",
+  "source": "vortexmc/ui/js/pages/packs/head.js",
+  "phase": "U6",
+  "status": "todo",
+  "rust_path": null,
+  "test": null,
+  "notes": ""
+ },
+ {
+  "id": "component/pages/packs/resource.js",
+  "kind": "component",
+  "source": "vortexmc/ui/js/pages/packs/resource.js",
+  "phase": "U6",
+  "status": "todo",
+  "rust_path": null,
+  "test": null,
+  "notes": ""
+ },
+ {
+  "id": "component/pages/packs/row.js",
+  "kind": "component",
+  "source": "vortexmc/ui/js/pages/packs/row.js",
+  "phase": "U6",
+  "status": "todo",
+  "rust_path": null,
+  "test": null,
+  "notes": ""
+ },
+ {
+  "id": "component/pages/packs/shader.js",
+  "kind": "component",
+  "source": "vortexmc/ui/js/pages/packs/shader.js",
+  "phase": "U6",
+  "status": "todo",
+  "rust_path": null,
+  "test": null,
+  "notes": ""
+ },
+ {
+  "id": "component/pages/security/audit.js",
+  "kind": "component",
+  "source": "vortexmc/ui/js/pages/security/audit.js",
+  "phase": "U7",
+  "status": "todo",
+  "rust_path": null,
+  "test": null,
+  "notes": ""
+ },
+ {
+  "id": "component/pages/security/data.js",
+  "kind": "component",
+  "source": "vortexmc/ui/js/pages/security/data.js",
+  "phase": "U7",
+  "status": "todo",
+  "rust_path": null,
+  "test": null,
+  "notes": ""
+ },
+ {
+  "id": "component/pages/settings/about.js",
+  "kind": "component",
+  "source": "vortexmc/ui/js/pages/settings/about.js",
+  "phase": "U7",
+  "status": "todo",
+  "rust_path": null,
+  "test": null,
+  "notes": ""
+ },
+ {
+  "id": "component/pages/settings/background.js",
+  "kind": "component",
+  "source": "vortexmc/ui/js/pages/settings/background.js",
+  "phase": "U7",
+  "status": "todo",
+  "rust_path": null,
+  "test": null,
+  "notes": ""
+ },
+ {
+  "id": "component/pages/settings/hero.js",
+  "kind": "component",
+  "source": "vortexmc/ui/js/pages/settings/hero.js",
+  "phase": "U7",
+  "status": "todo",
+  "rust_path": null,
+  "test": null,
+  "notes": ""
+ },
+ {
+  "id": "component/pages/settings/java.js",
+  "kind": "component",
+  "source": "vortexmc/ui/js/pages/settings/java.js",
+  "phase": "U7",
+  "status": "todo",
+  "rust_path": null,
+  "test": null,
+  "notes": ""
+ },
+ {
+  "id": "component/pages/settings/launcher.js",
+  "kind": "component",
+  "source": "vortexmc/ui/js/pages/settings/launcher.js",
+  "phase": "U7",
+  "status": "todo",
+  "rust_path": null,
+  "test": null,
+  "notes": ""
+ },
+ {
+  "id": "component/pages/settings/layout.js",
+  "kind": "component",
+  "source": "vortexmc/ui/js/pages/settings/layout.js",
+  "phase": "U7",
+  "status": "todo",
+  "rust_path": null,
+  "test": null,
+  "notes": ""
+ },
+ {
+  "id": "component/pages/settings/motion.js",
+  "kind": "component",
+  "source": "vortexmc/ui/js/pages/settings/motion.js",
+  "phase": "U7",
+  "status": "todo",
+  "rust_path": null,
+  "test": null,
+  "notes": ""
+ },
+ {
+  "id": "component/pages/settings/presets.js",
+  "kind": "component",
+  "source": "vortexmc/ui/js/pages/settings/presets.js",
+  "phase": "U7",
+  "status": "todo",
+  "rust_path": null,
+  "test": null,
+  "notes": ""
+ },
+ {
+  "id": "component/pages/settings/preview.js",
+  "kind": "component",
+  "source": "vortexmc/ui/js/pages/settings/preview.js",
+  "phase": "U7",
+  "status": "todo",
+  "rust_path": null,
+  "test": null,
+  "notes": ""
+ },
+ {
+  "id": "component/pages/settings/sections.js",
+  "kind": "component",
+  "source": "vortexmc/ui/js/pages/settings/sections.js",
+  "phase": "U7",
+  "status": "todo",
+  "rust_path": null,
+  "test": null,
+  "notes": ""
+ },
+ {
+  "id": "component/pages/settings/setup.js",
+  "kind": "component",
+  "source": "vortexmc/ui/js/pages/settings/setup.js",
+  "phase": "U7",
+  "status": "todo",
+  "rust_path": null,
+  "test": null,
+  "notes": ""
+ },
+ {
+  "id": "component/pages/settings/skin_source.js",
+  "kind": "component",
+  "source": "vortexmc/ui/js/pages/settings/skin_source.js",
+  "phase": "U7",
+  "status": "todo",
+  "rust_path": null,
+  "test": null,
+  "notes": ""
+ },
+ {
+  "id": "component/pages/settings/storage.js",
+  "kind": "component",
+  "source": "vortexmc/ui/js/pages/settings/storage.js",
+  "phase": "U7",
+  "status": "todo",
+  "rust_path": null,
+  "test": null,
+  "notes": ""
+ },
+ {
+  "id": "component/pages/settings/storage_usage.js",
+  "kind": "component",
+  "source": "vortexmc/ui/js/pages/settings/storage_usage.js",
+  "phase": "U7",
+  "status": "todo",
+  "rust_path": null,
+  "test": null,
+  "notes": ""
+ },
+ {
+  "id": "component/pages/settings/theme.js",
+  "kind": "component",
+  "source": "vortexmc/ui/js/pages/settings/theme.js",
+  "phase": "U7",
+  "status": "todo",
+  "rust_path": null,
+  "test": null,
+  "notes": ""
+ },
+ {
+  "id": "component/pages/settings/updates.js",
+  "kind": "component",
+  "source": "vortexmc/ui/js/pages/settings/updates.js",
+  "phase": "U7",
+  "status": "todo",
+  "rust_path": null,
+  "test": null,
+  "notes": ""
+ },
+ {
+  "id": "component/pages/trash/items.js",
+  "kind": "component",
+  "source": "vortexmc/ui/js/pages/trash/items.js",
+  "phase": "U6",
+  "status": "todo",
+  "rust_path": null,
+  "test": null,
+  "notes": ""
+ },
+ {
+  "id": "component/pages/trash/world_restore.js",
+  "kind": "component",
+  "source": "vortexmc/ui/js/pages/trash/world_restore.js",
+  "phase": "U6",
+  "status": "todo",
+  "rust_path": null,
+  "test": null,
+  "notes": ""
+ },
+ {
+  "id": "component/pages/trash/worlds.js",
+  "kind": "component",
+  "source": "vortexmc/ui/js/pages/trash/worlds.js",
+  "phase": "U6",
+  "status": "todo",
+  "rust_path": null,
+  "test": null,
+  "notes": ""
+ },
+ {
+  "id": "component/components/accountmenu.js",
+  "kind": "component",
+  "source": "vortexmc/ui/js/components/accountmenu.js",
+  "phase": "U4",
+  "status": "todo",
+  "rust_path": null,
+  "test": null,
+  "notes": ""
+ },
+ {
+  "id": "component/components/accounttype.js",
+  "kind": "component",
+  "source": "vortexmc/ui/js/components/accounttype.js",
+  "phase": "U4",
+  "status": "todo",
+  "rust_path": null,
+  "test": null,
+  "notes": ""
+ },
+ {
+  "id": "component/components/avatar.js",
+  "kind": "component",
+  "source": "vortexmc/ui/js/components/avatar.js",
+  "phase": "U4",
+  "status": "todo",
+  "rust_path": null,
+  "test": null,
+  "notes": ""
+ },
+ {
+  "id": "component/components/block_icons.js",
+  "kind": "component",
+  "source": "vortexmc/ui/js/components/block_icons.js",
+  "phase": "U2",
+  "status": "todo",
+  "rust_path": null,
+  "test": null,
+  "notes": ""
+ },
+ {
+  "id": "component/components/channel.js",
+  "kind": "component",
+  "source": "vortexmc/ui/js/components/channel.js",
+  "phase": "U8",
+  "status": "todo",
+  "rust_path": null,
+  "test": null,
+  "notes": ""
+ },
+ {
+  "id": "component/components/colorpicker.js",
+  "kind": "component",
+  "source": "vortexmc/ui/js/components/colorpicker.js",
+  "phase": "U2",
+  "status": "todo",
+  "rust_path": null,
+  "test": null,
+  "notes": ""
+ },
+ {
+  "id": "component/components/contentcard.js",
+  "kind": "component",
+  "source": "vortexmc/ui/js/components/contentcard.js",
+  "phase": "U6",
+  "status": "todo",
+  "rust_path": null,
+  "test": null,
+  "notes": ""
+ },
+ {
+  "id": "component/components/controls.js",
+  "kind": "component",
+  "source": "vortexmc/ui/js/components/controls.js",
+  "phase": "U2",
+  "status": "todo",
+  "rust_path": null,
+  "test": null,
+  "notes": ""
+ },
+ {
+  "id": "component/components/datafolder.js",
+  "kind": "component",
+  "source": "vortexmc/ui/js/components/datafolder.js",
+  "phase": "U7",
+  "status": "todo",
+  "rust_path": null,
+  "test": null,
+  "notes": ""
+ },
+ {
+  "id": "component/components/dialog.js",
+  "kind": "component",
+  "source": "vortexmc/ui/js/components/dialog.js",
+  "phase": "U2",
+  "status": "todo",
+  "rust_path": null,
+  "test": null,
+  "notes": ""
+ },
+ {
+  "id": "component/components/dom.js",
+  "kind": "component",
+  "source": "vortexmc/ui/js/components/dom.js",
+  "phase": "U2",
+  "status": "todo",
+  "rust_path": null,
+  "test": null,
+  "notes": ""
+ },
+ {
+  "id": "component/components/downloads.js",
+  "kind": "component",
+  "source": "vortexmc/ui/js/components/downloads.js",
+  "phase": "U2",
+  "status": "todo",
+  "rust_path": null,
+  "test": null,
+  "notes": ""
+ },
+ {
+  "id": "component/components/dropzone.js",
+  "kind": "component",
+  "source": "vortexmc/ui/js/components/dropzone.js",
+  "phase": "U2",
+  "status": "todo",
+  "rust_path": null,
+  "test": null,
+  "notes": ""
+ },
+ {
+  "id": "component/components/elyby_login.js",
+  "kind": "component",
+  "source": "vortexmc/ui/js/components/elyby_login.js",
+  "phase": "U4",
+  "status": "todo",
+  "rust_path": null,
+  "test": null,
+  "notes": ""
+ },
+ {
+  "id": "component/components/external.js",
+  "kind": "component",
+  "source": "vortexmc/ui/js/components/external.js",
+  "phase": "U2",
+  "status": "todo",
+  "rust_path": null,
+  "test": null,
+  "notes": ""
+ },
+ {
+  "id": "component/components/fastlist.js",
+  "kind": "component",
+  "source": "vortexmc/ui/js/components/fastlist.js",
+  "phase": "U2",
+  "status": "todo",
+  "rust_path": null,
+  "test": null,
+  "notes": ""
+ },
+ {
+  "id": "component/components/float.js",
+  "kind": "component",
+  "source": "vortexmc/ui/js/components/float.js",
+  "phase": "U2",
+  "status": "todo",
+  "rust_path": null,
+  "test": null,
+  "notes": ""
+ },
+ {
+  "id": "component/components/format.js",
+  "kind": "component",
+  "source": "vortexmc/ui/js/components/format.js",
+  "phase": "U2",
+  "status": "todo",
+  "rust_path": null,
+  "test": null,
+  "notes": ""
+ },
+ {
+  "id": "component/components/glide.js",
+  "kind": "component",
+  "source": "vortexmc/ui/js/components/glide.js",
+  "phase": "U2",
+  "status": "todo",
+  "rust_path": null,
+  "test": null,
+  "notes": ""
+ },
+ {
+  "id": "component/components/glyph.js",
+  "kind": "component",
+  "source": "vortexmc/ui/js/components/glyph.js",
+  "phase": "U2",
+  "status": "todo",
+  "rust_path": null,
+  "test": null,
+  "notes": ""
+ },
+ {
+  "id": "component/components/health.js",
+  "kind": "component",
+  "source": "vortexmc/ui/js/components/health.js",
+  "phase": "U7",
+  "status": "todo",
+  "rust_path": null,
+  "test": null,
+  "notes": ""
+ },
+ {
+  "id": "component/components/horizon.js",
+  "kind": "component",
+  "source": "vortexmc/ui/js/components/horizon.js",
+  "phase": "U8",
+  "status": "todo",
+  "rust_path": null,
+  "test": null,
+  "notes": ""
+ },
+ {
+  "id": "component/components/icons.js",
+  "kind": "component",
+  "source": "vortexmc/ui/js/components/icons.js",
+  "phase": "U2",
+  "status": "todo",
+  "rust_path": null,
+  "test": null,
+  "notes": ""
+ },
+ {
+  "id": "component/components/inputs.js",
+  "kind": "component",
+  "source": "vortexmc/ui/js/components/inputs.js",
+  "phase": "U2",
+  "status": "todo",
+  "rust_path": null,
+  "test": null,
+  "notes": ""
+ },
+ {
+  "id": "component/components/instance_icon.js",
+  "kind": "component",
+  "source": "vortexmc/ui/js/components/instance_icon.js",
+  "phase": "U2",
+  "status": "todo",
+  "rust_path": null,
+  "test": null,
+  "notes": ""
+ },
+ {
+  "id": "component/components/instance_status.js",
+  "kind": "component",
+  "source": "vortexmc/ui/js/components/instance_status.js",
+  "phase": "U2",
+  "status": "todo",
+  "rust_path": null,
+  "test": null,
+  "notes": ""
+ },
+ {
+  "id": "component/components/lazy.js",
+  "kind": "component",
+  "source": "vortexmc/ui/js/components/lazy.js",
+  "phase": "U2",
+  "status": "todo",
+  "rust_path": null,
+  "test": null,
+  "notes": ""
+ },
+ {
+  "id": "component/components/lightbox.js",
+  "kind": "component",
+  "source": "vortexmc/ui/js/components/lightbox.js",
+  "phase": "U2",
+  "status": "todo",
+  "rust_path": null,
+  "test": null,
+  "notes": ""
+ },
+ {
+  "id": "component/components/listbox.js",
+  "kind": "component",
+  "source": "vortexmc/ui/js/components/listbox.js",
+  "phase": "U2",
+  "status": "todo",
+  "rust_path": null,
+  "test": null,
+  "notes": ""
+ },
+ {
+  "id": "component/components/live.js",
+  "kind": "component",
+  "source": "vortexmc/ui/js/components/live.js",
+  "phase": "U2",
+  "status": "todo",
+  "rust_path": null,
+  "test": null,
+  "notes": ""
+ },
+ {
+  "id": "component/components/loaderpicker.js",
+  "kind": "component",
+  "source": "vortexmc/ui/js/components/loaderpicker.js",
+  "phase": "U2",
+  "status": "todo",
+  "rust_path": null,
+  "test": null,
+  "notes": ""
+ },
+ {
+  "id": "component/components/login.js",
+  "kind": "component",
+  "source": "vortexmc/ui/js/components/login.js",
+  "phase": "U4",
+  "status": "todo",
+  "rust_path": null,
+  "test": null,
+  "notes": ""
+ },
+ {
+  "id": "component/components/login_views.js",
+  "kind": "component",
+  "source": "vortexmc/ui/js/components/login_views.js",
+  "phase": "U4",
+  "status": "todo",
+  "rust_path": null,
+  "test": null,
+  "notes": ""
+ },
+ {
+  "id": "component/components/markdown.js",
+  "kind": "component",
+  "source": "vortexmc/ui/js/components/markdown.js",
+  "phase": "U2",
+  "status": "todo",
+  "rust_path": null,
+  "test": null,
+  "notes": ""
+ },
+ {
+  "id": "component/components/menu.js",
+  "kind": "component",
+  "source": "vortexmc/ui/js/components/menu.js",
+  "phase": "U2",
+  "status": "todo",
+  "rust_path": null,
+  "test": null,
+  "notes": ""
+ },
+ {
+  "id": "component/components/menu_items.js",
+  "kind": "component",
+  "source": "vortexmc/ui/js/components/menu_items.js",
+  "phase": "U2",
+  "status": "todo",
+  "rust_path": null,
+  "test": null,
+  "notes": ""
+ },
+ {
+  "id": "component/components/name_dialog.js",
+  "kind": "component",
+  "source": "vortexmc/ui/js/components/name_dialog.js",
+  "phase": "U2",
+  "status": "todo",
+  "rust_path": null,
+  "test": null,
+  "notes": ""
+ },
+ {
+  "id": "component/components/notify.js",
+  "kind": "component",
+  "source": "vortexmc/ui/js/components/notify.js",
+  "phase": "U2",
+  "status": "todo",
+  "rust_path": null,
+  "test": null,
+  "notes": ""
+ },
+ {
+  "id": "component/components/notify_item.js",
+  "kind": "component",
+  "source": "vortexmc/ui/js/components/notify_item.js",
+  "phase": "U2",
+  "status": "todo",
+  "rust_path": null,
+  "test": null,
+  "notes": ""
+ },
+ {
+  "id": "component/components/packreview.js",
+  "kind": "component",
+  "source": "vortexmc/ui/js/components/packreview.js",
+  "phase": "U6",
+  "status": "todo",
+  "rust_path": null,
+  "test": null,
+  "notes": ""
+ },
+ {
+  "id": "component/components/palette.js",
+  "kind": "component",
+  "source": "vortexmc/ui/js/components/palette.js",
+  "phase": "U2",
+  "status": "todo",
+  "rust_path": null,
+  "test": null,
+  "notes": ""
+ },
+ {
+  "id": "component/components/palette_items.js",
+  "kind": "component",
+  "source": "vortexmc/ui/js/components/palette_items.js",
+  "phase": "U2",
+  "status": "todo",
+  "rust_path": null,
+  "test": null,
+  "notes": ""
+ },
+ {
+  "id": "component/components/palette_match.js",
+  "kind": "component",
+  "source": "vortexmc/ui/js/components/palette_match.js",
+  "phase": "U2",
+  "status": "todo",
+  "rust_path": null,
+  "test": null,
+  "notes": ""
+ },
+ {
+  "id": "component/components/play.js",
+  "kind": "component",
+  "source": "vortexmc/ui/js/components/play.js",
+  "phase": "U2",
+  "status": "todo",
+  "rust_path": null,
+  "test": null,
+  "notes": ""
+ },
+ {
+  "id": "component/components/popover.js",
+  "kind": "component",
+  "source": "vortexmc/ui/js/components/popover.js",
+  "phase": "U2",
+  "status": "todo",
+  "rust_path": null,
+  "test": null,
+  "notes": ""
+ },
+ {
+  "id": "component/components/presetchip.js",
+  "kind": "component",
+  "source": "vortexmc/ui/js/components/presetchip.js",
+  "phase": "U3",
+  "status": "todo",
+  "rust_path": null,
+  "test": null,
+  "notes": ""
+ },
+ {
+  "id": "component/components/rail.js",
+  "kind": "component",
+  "source": "vortexmc/ui/js/components/rail.js",
+  "phase": "U3",
+  "status": "todo",
+  "rust_path": null,
+  "test": null,
+  "notes": ""
+ },
+ {
+  "id": "component/components/removal.js",
+  "kind": "component",
+  "source": "vortexmc/ui/js/components/removal.js",
+  "phase": "U6",
+  "status": "todo",
+  "rust_path": null,
+  "test": null,
+  "notes": ""
+ },
+ {
+  "id": "component/components/risk.js",
+  "kind": "component",
+  "source": "vortexmc/ui/js/components/risk.js",
+  "phase": "U8",
+  "status": "todo",
+  "rust_path": null,
+  "test": null,
+  "notes": ""
+ },
+ {
+  "id": "component/components/safemode.js",
+  "kind": "component",
+  "source": "vortexmc/ui/js/components/safemode.js",
+  "phase": "U7",
+  "status": "todo",
+  "rust_path": null,
+  "test": null,
+  "notes": ""
+ },
+ {
+  "id": "component/components/select.js",
+  "kind": "component",
+  "source": "vortexmc/ui/js/components/select.js",
+  "phase": "U2",
+  "status": "todo",
+  "rust_path": null,
+  "test": null,
+  "notes": ""
+ },
+ {
+  "id": "component/components/server_signal.js",
+  "kind": "component",
+  "source": "vortexmc/ui/js/components/server_signal.js",
+  "phase": "U2",
+  "status": "todo",
+  "rust_path": null,
+  "test": null,
+  "notes": ""
+ },
+ {
+  "id": "component/components/shortcuts.js",
+  "kind": "component",
+  "source": "vortexmc/ui/js/components/shortcuts.js",
+  "phase": "U2",
+  "status": "todo",
+  "rust_path": null,
+  "test": null,
+  "notes": ""
+ },
+ {
+  "id": "component/components/sidebar.js",
+  "kind": "component",
+  "source": "vortexmc/ui/js/components/sidebar.js",
+  "phase": "U3",
+  "status": "todo",
+  "rust_path": null,
+  "test": null,
+  "notes": ""
+ },
+ {
+  "id": "component/components/skinhead.js",
+  "kind": "component",
+  "source": "vortexmc/ui/js/components/skinhead.js",
+  "phase": "U4",
+  "status": "todo",
+  "rust_path": null,
+  "test": null,
+  "notes": ""
+ },
+ {
+  "id": "component/components/skinlib.js",
+  "kind": "component",
+  "source": "vortexmc/ui/js/components/skinlib.js",
+  "phase": "U4",
+  "status": "todo",
+  "rust_path": null,
+  "test": null,
+  "notes": ""
+ },
+ {
+  "id": "component/components/skinviewer.js",
+  "kind": "component",
+  "source": "vortexmc/ui/js/components/skinviewer.js",
+  "phase": "U4",
+  "status": "todo",
+  "rust_path": null,
+  "test": null,
+  "notes": ""
+ },
+ {
+  "id": "component/components/skyline.js",
+  "kind": "component",
+  "source": "vortexmc/ui/js/components/skyline.js",
+  "phase": "U3",
+  "status": "todo",
+  "rust_path": null,
+  "test": null,
+  "notes": ""
+ },
+ {
+  "id": "component/components/stat.js",
+  "kind": "component",
+  "source": "vortexmc/ui/js/components/stat.js",
+  "phase": "U2",
+  "status": "todo",
+  "rust_path": null,
+  "test": null,
+  "notes": ""
+ },
+ {
+  "id": "component/components/states.js",
+  "kind": "component",
+  "source": "vortexmc/ui/js/components/states.js",
+  "phase": "U2",
+  "status": "todo",
+  "rust_path": null,
+  "test": null,
+  "notes": ""
+ },
+ {
+  "id": "component/components/task_row.js",
+  "kind": "component",
+  "source": "vortexmc/ui/js/components/task_row.js",
+  "phase": "U2",
+  "status": "todo",
+  "rust_path": null,
+  "test": null,
+  "notes": ""
+ },
+ {
+  "id": "component/components/tasks.js",
+  "kind": "component",
+  "source": "vortexmc/ui/js/components/tasks.js",
+  "phase": "U2",
+  "status": "todo",
+  "rust_path": null,
+  "test": null,
+  "notes": ""
+ },
+ {
+  "id": "component/components/theme_editor.js",
+  "kind": "component",
+  "source": "vortexmc/ui/js/components/theme_editor.js",
+  "phase": "U3",
+  "status": "todo",
+  "rust_path": null,
+  "test": null,
+  "notes": ""
+ },
+ {
+  "id": "component/components/theme_editor_fields.js",
+  "kind": "component",
+  "source": "vortexmc/ui/js/components/theme_editor_fields.js",
+  "phase": "U3",
+  "status": "todo",
+  "rust_path": null,
+  "test": null,
+  "notes": ""
+ },
+ {
+  "id": "component/components/titlebar.js",
+  "kind": "component",
+  "source": "vortexmc/ui/js/components/titlebar.js",
+  "phase": "U3",
+  "status": "todo",
+  "rust_path": null,
+  "test": null,
+  "notes": ""
+ },
+ {
+  "id": "component/components/toast.js",
+  "kind": "component",
+  "source": "vortexmc/ui/js/components/toast.js",
+  "phase": "U2",
+  "status": "todo",
+  "rust_path": null,
+  "test": null,
+  "notes": ""
+ },
+ {
+  "id": "component/components/tooltip.js",
+  "kind": "component",
+  "source": "vortexmc/ui/js/components/tooltip.js",
+  "phase": "U2",
+  "status": "todo",
+  "rust_path": null,
+  "test": null,
+  "notes": ""
+ },
+ {
+  "id": "component/components/topbar.js",
+  "kind": "component",
+  "source": "vortexmc/ui/js/components/topbar.js",
+  "phase": "U3",
+  "status": "todo",
+  "rust_path": null,
+  "test": null,
+  "notes": ""
+ },
+ {
+  "id": "component/components/transfer_sheet.js",
+  "kind": "component",
+  "source": "vortexmc/ui/js/components/transfer_sheet.js",
+  "phase": "U6",
+  "status": "todo",
+  "rust_path": null,
+  "test": null,
+  "notes": ""
+ },
+ {
+  "id": "component/components/transfer_view.js",
+  "kind": "component",
+  "source": "vortexmc/ui/js/components/transfer_view.js",
+  "phase": "U6",
+  "status": "todo",
+  "rust_path": null,
+  "test": null,
+  "notes": ""
+ },
+ {
+  "id": "component/components/ui.js",
+  "kind": "component",
+  "source": "vortexmc/ui/js/components/ui.js",
+  "phase": "U2",
+  "status": "todo",
+  "rust_path": null,
+  "test": null,
+  "notes": ""
+ },
+ {
+  "id": "component/components/updates.js",
+  "kind": "component",
+  "source": "vortexmc/ui/js/components/updates.js",
+  "phase": "U6",
+  "status": "todo",
+  "rust_path": null,
+  "test": null,
+  "notes": ""
+ },
+ {
+  "id": "component/components/vlist.js",
+  "kind": "component",
+  "source": "vortexmc/ui/js/components/vlist.js",
+  "phase": "U2",
+  "status": "todo",
+  "rust_path": null,
+  "test": null,
+  "notes": ""
+ },
+ {
+  "id": "component/components/waittask.js",
+  "kind": "component",
+  "source": "vortexmc/ui/js/components/waittask.js",
+  "phase": "U2",
+  "status": "todo",
+  "rust_path": null,
+  "test": null,
+  "notes": ""
+ },
+ {
+  "id": "component/components/wizard/done.js",
+  "kind": "component",
+  "source": "vortexmc/ui/js/components/wizard/done.js",
+  "phase": "U4",
+  "status": "todo",
+  "rust_path": null,
+  "test": null,
+  "notes": ""
+ },
+ {
+  "id": "component/components/wizard/folder.js",
+  "kind": "component",
+  "source": "vortexmc/ui/js/components/wizard/folder.js",
+  "phase": "U4",
+  "status": "todo",
+  "rust_path": null,
+  "test": null,
+  "notes": ""
+ },
+ {
+  "id": "component/components/wizard/importstep.js",
+  "kind": "component",
+  "source": "vortexmc/ui/js/components/wizard/importstep.js",
+  "phase": "U4",
+  "status": "todo",
+  "rust_path": null,
+  "test": null,
+  "notes": ""
+ },
+ {
+  "id": "component/components/wizard/index.js",
+  "kind": "component",
+  "source": "vortexmc/ui/js/components/wizard/index.js",
+  "phase": "U4",
+  "status": "todo",
+  "rust_path": null,
+  "test": null,
+  "notes": ""
+ },
+ {
+  "id": "component/components/wizard/instance.js",
+  "kind": "component",
+  "source": "vortexmc/ui/js/components/wizard/instance.js",
+  "phase": "U4",
+  "status": "todo",
+  "rust_path": null,
+  "test": null,
+  "notes": ""
+ },
+ {
+  "id": "component/components/wizard/look.js",
+  "kind": "component",
+  "source": "vortexmc/ui/js/components/wizard/look.js",
+  "phase": "U4",
+  "status": "todo",
+  "rust_path": null,
+  "test": null,
+  "notes": ""
+ },
+ {
+  "id": "component/components/wizard/profile.js",
+  "kind": "component",
+  "source": "vortexmc/ui/js/components/wizard/profile.js",
+  "phase": "U4",
+  "status": "todo",
+  "rust_path": null,
+  "test": null,
+  "notes": ""
+ },
+ {
+  "id": "component/components/wizard/welcome.js",
+  "kind": "component",
+  "source": "vortexmc/ui/js/components/wizard/welcome.js",
+  "phase": "U4",
+  "status": "todo",
+  "rust_path": null,
+  "test": null,
+  "notes": ""
+ },
+ {
+  "id": "component/components/world_row.js",
+  "kind": "component",
+  "source": "vortexmc/ui/js/components/world_row.js",
+  "phase": "U2",
+  "status": "todo",
+  "rust_path": null,
+  "test": null,
+  "notes": ""
+ },
+ {
+  "id": "component/core/api.js",
+  "kind": "component",
+  "source": "vortexmc/ui/js/api.js",
+  "phase": "U1",
+  "status": "todo",
+  "rust_path": null,
+  "test": null,
+  "notes": ""
+ },
+ {
+  "id": "component/core/app.js",
+  "kind": "component",
+  "source": "vortexmc/ui/js/app.js",
+  "phase": "U1",
+  "status": "todo",
+  "rust_path": null,
+  "test": null,
+  "notes": ""
+ },
+ {
+  "id": "component/core/auto_tint.js",
+  "kind": "component",
+  "source": "vortexmc/ui/js/auto_tint.js",
+  "phase": "U3",
+  "status": "todo",
+  "rust_path": null,
+  "test": null,
+  "notes": ""
+ },
+ {
+  "id": "component/core/color_core.js",
+  "kind": "component",
+  "source": "vortexmc/ui/js/color_core.js",
+  "phase": "U3",
+  "status": "todo",
+  "rust_path": null,
+  "test": null,
+  "notes": ""
+ },
+ {
+  "id": "component/core/console_feed.js",
+  "kind": "component",
+  "source": "vortexmc/ui/js/console_feed.js",
+  "phase": "U5",
+  "status": "todo",
+  "rust_path": null,
+  "test": null,
+  "notes": ""
+ },
+ {
+  "id": "component/core/console_store.js",
+  "kind": "component",
+  "source": "vortexmc/ui/js/console_store.js",
+  "phase": "U5",
+  "status": "todo",
+  "rust_path": null,
+  "test": null,
+  "notes": ""
+ },
+ {
+  "id": "component/core/glass_sheen.js",
+  "kind": "component",
+  "source": "vortexmc/ui/js/glass_sheen.js",
+  "phase": "U3",
+  "status": "todo",
+  "rust_path": null,
+  "test": null,
+  "notes": ""
+ },
+ {
+  "id": "component/core/i18n.js",
+  "kind": "component",
+  "source": "vortexmc/ui/js/i18n.js",
+  "phase": "U1",
+  "status": "todo",
+  "rust_path": null,
+  "test": null,
+  "notes": ""
+ },
+ {
+  "id": "component/core/layouts.js",
+  "kind": "component",
+  "source": "vortexmc/ui/js/layouts.js",
+  "phase": "U3",
+  "status": "todo",
+  "rust_path": null,
+  "test": null,
+  "notes": ""
+ },
+ {
+  "id": "component/core/motion.js",
+  "kind": "component",
+  "source": "vortexmc/ui/js/motion.js",
+  "phase": "U3",
+  "status": "todo",
+  "rust_path": null,
+  "test": null,
+  "notes": ""
+ },
+ {
+  "id": "component/core/preboot.js",
+  "kind": "component",
+  "source": "vortexmc/ui/js/preboot.js",
+  "phase": "U1",
+  "status": "todo",
+  "rust_path": null,
+  "test": null,
+  "notes": ""
+ },
+ {
+  "id": "component/core/prefetch.js",
+  "kind": "component",
+  "source": "vortexmc/ui/js/prefetch.js",
+  "phase": "U1",
+  "status": "todo",
+  "rust_path": null,
+  "test": null,
+  "notes": ""
+ },
+ {
+  "id": "component/core/preset_engine.js",
+  "kind": "component",
+  "source": "vortexmc/ui/js/preset_engine.js",
+  "phase": "U3",
+  "status": "todo",
+  "rust_path": null,
+  "test": null,
+  "notes": ""
+ },
+ {
+  "id": "component/core/presets.js",
+  "kind": "component",
+  "source": "vortexmc/ui/js/presets.js",
+  "phase": "U3",
+  "status": "todo",
+  "rust_path": null,
+  "test": null,
+  "notes": ""
+ },
+ {
+  "id": "component/core/router.js",
+  "kind": "component",
+  "source": "vortexmc/ui/js/router.js",
+  "phase": "U1",
+  "status": "todo",
+  "rust_path": null,
+  "test": null,
+  "notes": ""
+ },
+ {
+  "id": "component/core/routes.js",
+  "kind": "component",
+  "source": "vortexmc/ui/js/routes.js",
+  "phase": "U1",
+  "status": "todo",
+  "rust_path": null,
+  "test": null,
+  "notes": ""
+ },
+ {
+  "id": "component/core/session.js",
+  "kind": "component",
+  "source": "vortexmc/ui/js/session.js",
+  "phase": "U1",
+  "status": "todo",
+  "rust_path": null,
+  "test": null,
+  "notes": ""
+ },
+ {
+  "id": "component/core/sound.js",
+  "kind": "component",
+  "source": "vortexmc/ui/js/sound.js",
+  "phase": "U2",
+  "status": "todo",
+  "rust_path": null,
+  "test": null,
+  "notes": ""
+ },
+ {
+  "id": "component/core/startup.js",
+  "kind": "component",
+  "source": "vortexmc/ui/js/startup.js",
+  "phase": "U1",
+  "status": "todo",
+  "rust_path": null,
+  "test": null,
+  "notes": ""
+ },
+ {
+  "id": "component/core/store.js",
+  "kind": "component",
+  "source": "vortexmc/ui/js/store.js",
+  "phase": "U1",
+  "status": "todo",
+  "rust_path": null,
+  "test": null,
+  "notes": ""
+ },
+ {
+  "id": "component/core/theme.js",
+  "kind": "component",
+  "source": "vortexmc/ui/js/theme.js",
+  "phase": "U3",
+  "status": "todo",
+  "rust_path": null,
+  "test": null,
+  "notes": ""
+ },
+ {
+  "id": "component/core/theme_audit.js",
+  "kind": "component",
+  "source": "vortexmc/ui/js/theme_audit.js",
+  "phase": "U3",
+  "status": "todo",
+  "rust_path": null,
+  "test": null,
+  "notes": ""
+ },
+ {
+  "id": "component/core/whatsnew.js",
+  "kind": "component",
+  "source": "vortexmc/ui/js/whatsnew.js",
+  "phase": "U1",
+  "status": "todo",
+  "rust_path": null,
+  "test": null,
+  "notes": ""
+ },
+ {
+  "id": "component/alive/flags.js",
+  "kind": "component",
+  "source": "vortexmc/ui/js/alive/flags.js",
+  "phase": "U3",
+  "status": "todo",
+  "rust_path": null,
+  "test": null,
+  "notes": ""
+ },
+ {
+  "id": "component/alive/index.js",
+  "kind": "component",
+  "source": "vortexmc/ui/js/alive/index.js",
+  "phase": "U3",
+  "status": "todo",
+  "rust_path": null,
+  "test": null,
+  "notes": ""
+ },
+ {
+  "id": "component/hero/accent.js",
+  "kind": "component",
+  "source": "vortexmc/ui/js/hero/accent.js",
+  "phase": "U4",
+  "status": "todo",
+  "rust_path": null,
+  "test": null,
+  "notes": ""
+ },
+ {
+  "id": "component/hero/activity.js",
+  "kind": "component",
+  "source": "vortexmc/ui/js/hero/activity.js",
+  "phase": "U4",
+  "status": "todo",
+  "rust_path": null,
+  "test": null,
+  "notes": ""
+ },
+ {
+  "id": "component/hero/gestures.js",
+  "kind": "component",
+  "source": "vortexmc/ui/js/hero/gestures.js",
+  "phase": "U4",
+  "status": "todo",
+  "rust_path": null,
+  "test": null,
+  "notes": ""
+ },
+ {
+  "id": "component/hero/look.js",
+  "kind": "component",
+  "source": "vortexmc/ui/js/hero/look.js",
+  "phase": "U4",
+  "status": "todo",
+  "rust_path": null,
+  "test": null,
+  "notes": ""
+ },
+ {
+  "id": "component/hero/model_pool.js",
+  "kind": "component",
+  "source": "vortexmc/ui/js/hero/model_pool.js",
+  "phase": "U4",
+  "status": "todo",
+  "rust_path": null,
+  "test": null,
+  "notes": ""
+ },
+ {
+  "id": "component/hero/outside_cursor.js",
+  "kind": "component",
+  "source": "vortexmc/ui/js/hero/outside_cursor.js",
+  "phase": "U4",
+  "status": "todo",
+  "rust_path": null,
+  "test": null,
+  "notes": ""
+ },
+ {
+  "id": "component/hero/picture_io.js",
+  "kind": "component",
+  "source": "vortexmc/ui/js/hero/picture_io.js",
+  "phase": "U4",
+  "status": "todo",
+  "rust_path": null,
+  "test": null,
+  "notes": ""
+ },
+ {
+  "id": "component/hero/prefs.js",
+  "kind": "component",
+  "source": "vortexmc/ui/js/hero/prefs.js",
+  "phase": "U4",
+  "status": "todo",
+  "rust_path": null,
+  "test": null,
+  "notes": ""
+ },
+ {
+  "id": "component/hero/scene.js",
+  "kind": "component",
+  "source": "vortexmc/ui/js/hero/scene.js",
+  "phase": "U4",
+  "status": "todo",
+  "rust_path": null,
+  "test": null,
+  "notes": ""
+ },
+ {
+  "id": "component/hero/skin_default.js",
+  "kind": "component",
+  "source": "vortexmc/ui/js/hero/skin_default.js",
+  "phase": "U4",
+  "status": "todo",
+  "rust_path": null,
+  "test": null,
+  "notes": ""
+ },
+ {
+  "id": "component/hero/skin_flat.js",
+  "kind": "component",
+  "source": "vortexmc/ui/js/hero/skin_flat.js",
+  "phase": "U4",
+  "status": "todo",
+  "rust_path": null,
+  "test": null,
+  "notes": ""
+ },
+ {
+  "id": "component/hero/skin_model.js",
+  "kind": "component",
+  "source": "vortexmc/ui/js/hero/skin_model.js",
+  "phase": "U4",
+  "status": "todo",
+  "rust_path": null,
+  "test": null,
+  "notes": ""
+ },
+ {
+  "id": "component/hero/skin_preview.js",
+  "kind": "component",
+  "source": "vortexmc/ui/js/hero/skin_preview.js",
+  "phase": "U4",
+  "status": "todo",
+  "rust_path": null,
+  "test": null,
+  "notes": ""
+ },
+ {
+  "id": "component/hero/soft_raster.js",
+  "kind": "component",
+  "source": "vortexmc/ui/js/hero/soft_raster.js",
+  "phase": "U4",
+  "status": "todo",
+  "rust_path": null,
+  "test": null,
+  "notes": ""
+ },
+ {
+  "id": "component/hero/sound.js",
+  "kind": "component",
+  "source": "vortexmc/ui/js/hero/sound.js",
+  "phase": "U4",
+  "status": "todo",
+  "rust_path": null,
+  "test": null,
+  "notes": ""
+ },
+ {
+  "id": "component/hero/stage.js",
+  "kind": "component",
+  "source": "vortexmc/ui/js/hero/stage.js",
+  "phase": "U4",
+  "status": "todo",
+  "rust_path": null,
+  "test": null,
+  "notes": ""
+ },
+ {
+  "id": "component/splash/splash.js",
+  "kind": "component",
+  "source": "vortexmc/ui/js/splash/splash.js",
+  "phase": "U1",
+  "status": "todo",
+  "rust_path": null,
+  "test": null,
+  "notes": ""
+ },
+ {
+  "id": "component/splash/timing.js",
+  "kind": "component",
+  "source": "vortexmc/ui/js/splash/timing.js",
+  "phase": "U1",
+  "status": "todo",
+  "rust_path": null,
+  "test": null,
+  "notes": ""
+ }
+]

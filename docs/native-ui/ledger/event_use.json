@@ -1,0 +1,232 @@
+[
+ {
+  "id": "event_use/task@app",
+  "kind": "event_use",
+  "source": "vortexmc/ui/js/app.js:73",
+  "phase": "U1",
+  "status": "todo",
+  "rust_path": null,
+  "test": null,
+  "notes": ""
+ },
+ {
+  "id": "event_use/accounts@app",
+  "kind": "event_use",
+  "source": "vortexmc/ui/js/app.js:75",
+  "phase": "U1",
+  "status": "todo",
+  "rust_path": null,
+  "test": null,
+  "notes": ""
+ },
+ {
+  "id": "event_use/downloads@downloads",
+  "kind": "event_use",
+  "source": "vortexmc/ui/js/components/downloads.js:62",
+  "phase": "U2",
+  "status": "todo",
+  "rust_path": null,
+  "test": null,
+  "notes": ""
+ },
+ {
+  "id": "event_use/health@health",
+  "kind": "event_use",
+  "source": "vortexmc/ui/js/components/health.js:44",
+  "phase": "U7",
+  "status": "todo",
+  "rust_path": null,
+  "test": null,
+  "notes": ""
+ },
+ {
+  "id": "event_use/task@health",
+  "kind": "event_use",
+  "source": "vortexmc/ui/js/components/health.js:45",
+  "phase": "U7",
+  "status": "todo",
+  "rust_path": null,
+  "test": null,
+  "notes": ""
+ },
+ {
+  "id": "event_use/login@login",
+  "kind": "event_use",
+  "source": "vortexmc/ui/js/components/login.js:82",
+  "phase": "U4",
+  "status": "todo",
+  "rust_path": null,
+  "test": null,
+  "notes": ""
+ },
+ {
+  "id": "event_use/notifications@notify",
+  "kind": "event_use",
+  "source": "vortexmc/ui/js/components/notify.js:64",
+  "phase": "U2",
+  "status": "todo",
+  "rust_path": null,
+  "test": null,
+  "notes": ""
+ },
+ {
+  "id": "event_use/game@play",
+  "kind": "event_use",
+  "source": "vortexmc/ui/js/components/play.js:25",
+  "phase": "U2",
+  "status": "todo",
+  "rust_path": null,
+  "test": null,
+  "notes": ""
+ },
+ {
+  "id": "event_use/update@updates",
+  "kind": "event_use",
+  "source": "vortexmc/ui/js/components/updates.js:8",
+  "phase": "U6",
+  "status": "todo",
+  "rust_path": null,
+  "test": null,
+  "notes": ""
+ },
+ {
+  "id": "event_use/console@console_store",
+  "kind": "event_use",
+  "source": "vortexmc/ui/js/console_store.js:13",
+  "phase": "U5",
+  "status": "todo",
+  "rust_path": null,
+  "test": null,
+  "notes": ""
+ },
+ {
+  "id": "event_use/game@console_store",
+  "kind": "event_use",
+  "source": "vortexmc/ui/js/console_store.js:14",
+  "phase": "U5",
+  "status": "todo",
+  "rust_path": null,
+  "test": null,
+  "notes": ""
+ },
+ {
+  "id": "event_use/game@rail",
+  "kind": "event_use",
+  "source": "vortexmc/ui/js/layouts/critlayout/rail.js:72",
+  "phase": "U3",
+  "status": "todo",
+  "rust_path": null,
+  "test": null,
+  "notes": ""
+ },
+ {
+  "id": "event_use/task@rail",
+  "kind": "event_use",
+  "source": "vortexmc/ui/js/layouts/critlayout/rail.js:73",
+  "phase": "U3",
+  "status": "todo",
+  "rust_path": null,
+  "test": null,
+  "notes": ""
+ },
+ {
+  "id": "event_use/game@index",
+  "kind": "event_use",
+  "source": "vortexmc/ui/js/layouts/xmcllayout/index.js:116",
+  "phase": "U3",
+  "status": "todo",
+  "rust_path": null,
+  "test": null,
+  "notes": ""
+ },
+ {
+  "id": "event_use/task@index",
+  "kind": "event_use",
+  "source": "vortexmc/ui/js/layouts/xmcllayout/index.js:117",
+  "phase": "U3",
+  "status": "todo",
+  "rust_path": null,
+  "test": null,
+  "notes": ""
+ },
+ {
+  "id": "event_use/accounts@security",
+  "kind": "event_use",
+  "source": "vortexmc/ui/js/pages/security.js:46",
+  "phase": "U7",
+  "status": "todo",
+  "rust_path": null,
+  "test": null,
+  "notes": ""
+ },
+ {
+  "id": "event_use/presence@launcher",
+  "kind": "event_use",
+  "source": "vortexmc/ui/js/pages/settings/launcher.js:60",
+  "phase": "U7",
+  "status": "todo",
+  "rust_path": null,
+  "test": null,
+  "notes": ""
+ },
+ {
+  "id": "event_use/trash@storage",
+  "kind": "event_use",
+  "source": "vortexmc/ui/js/pages/settings/storage.js:28",
+  "phase": "U7",
+  "status": "todo",
+  "rust_path": null,
+  "test": null,
+  "notes": ""
+ },
+ {
+  "id": "event_use/world_trash@storage",
+  "kind": "event_use",
+  "source": "vortexmc/ui/js/pages/settings/storage.js:50",
+  "phase": "U7",
+  "status": "todo",
+  "rust_path": null,
+  "test": null,
+  "notes": ""
+ },
+ {
+  "id": "event_use/update@updates#2",
+  "kind": "event_use",
+  "source": "vortexmc/ui/js/pages/settings/updates.js:79",
+  "phase": "U7",
+  "status": "todo",
+  "rust_path": null,
+  "test": null,
+  "notes": ""
+ },
+ {
+  "id": "event_use/update_result@updates",
+  "kind": "event_use",
+  "source": "vortexmc/ui/js/pages/settings/updates.js:80",
+  "phase": "U7",
+  "status": "todo",
+  "rust_path": null,
+  "test": null,
+  "notes": ""
+ },
+ {
+  "id": "event_use/trash@items",
+  "kind": "event_use",
+  "source": "vortexmc/ui/js/pages/trash/items.js:87",
+  "phase": "U6",
+  "status": "todo",
+  "rust_path": null,
+  "test": null,
+  "notes": ""
+ },
+ {
+  "id": "event_use/world_trash@worlds",
+  "kind": "event_use",
+  "source": "vortexmc/ui/js/pages/trash/worlds.js:124",
+  "phase": "U6",
+  "status": "todo",
+  "rust_path": null,
+  "test": null,
+  "notes": ""
+ }
+]

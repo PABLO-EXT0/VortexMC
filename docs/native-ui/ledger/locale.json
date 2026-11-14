@@ -1,0 +1,1502 @@
+[
+ {
+  "id": "locale/en",
+  "kind": "locale",
+  "source": "vortexmc/ui/js/i18n/en.json",
+  "phase": "U1",
+  "status": "todo",
+  "rust_path": null,
+  "test": null,
+  "notes": "3363 keys"
+ },
+ {
+  "id": "locale/en/accountmenu",
+  "kind": "locale",
+  "source": "vortexmc/ui/js/i18n/en.json",
+  "phase": "U1",
+  "status": "todo",
+  "rust_path": null,
+  "test": null,
+  "notes": "3 keys in namespace; every key must resolve in Rust"
+ },
+ {
+  "id": "locale/en/accounts",
+  "kind": "locale",
+  "source": "vortexmc/ui/js/i18n/en.json",
+  "phase": "U1",
+  "status": "todo",
+  "rust_path": null,
+  "test": null,
+  "notes": "32 keys in namespace; every key must resolve in Rust"
+ },
+ {
+  "id": "locale/en/alive",
+  "kind": "locale",
+  "source": "vortexmc/ui/js/i18n/en.json",
+  "phase": "U1",
+  "status": "todo",
+  "rust_path": null,
+  "test": null,
+  "notes": "12 keys in namespace; every key must resolve in Rust"
+ },
+ {
+  "id": "locale/en/api",
+  "kind": "locale",
+  "source": "vortexmc/ui/js/i18n/en.json",
+  "phase": "U1",
+  "status": "todo",
+  "rust_path": null,
+  "test": null,
+  "notes": "3 keys in namespace; every key must resolve in Rust"
+ },
+ {
+  "id": "locale/en/app",
+  "kind": "locale",
+  "source": "vortexmc/ui/js/i18n/en.json",
+  "phase": "U1",
+  "status": "todo",
+  "rust_path": null,
+  "test": null,
+  "notes": "3 keys in namespace; every key must resolve in Rust"
+ },
+ {
+  "id": "locale/en/appearance",
+  "kind": "locale",
+  "source": "vortexmc/ui/js/i18n/en.json",
+  "phase": "U1",
+  "status": "todo",
+  "rust_path": null,
+  "test": null,
+  "notes": "98 keys in namespace; every key must resolve in Rust"
+ },
+ {
+  "id": "locale/en/avatar",
+  "kind": "locale",
+  "source": "vortexmc/ui/js/i18n/en.json",
+  "phase": "U1",
+  "status": "todo",
+  "rust_path": null,
+  "test": null,
+  "notes": "4 keys in namespace; every key must resolve in Rust"
+ },
+ {
+  "id": "locale/en/channel",
+  "kind": "locale",
+  "source": "vortexmc/ui/js/i18n/en.json",
+  "phase": "U1",
+  "status": "todo",
+  "rust_path": null,
+  "test": null,
+  "notes": "36 keys in namespace; every key must resolve in Rust"
+ },
+ {
+  "id": "locale/en/color",
+  "kind": "locale",
+  "source": "vortexmc/ui/js/i18n/en.json",
+  "phase": "U1",
+  "status": "todo",
+  "rust_path": null,
+  "test": null,
+  "notes": "7 keys in namespace; every key must resolve in Rust"
+ },
+ {
+  "id": "locale/en/common",
+  "kind": "locale",
+  "source": "vortexmc/ui/js/i18n/en.json",
+  "phase": "U1",
+  "status": "todo",
+  "rust_path": null,
+  "test": null,
+  "notes": "65 keys in namespace; every key must resolve in Rust"
+ },
+ {
+  "id": "locale/en/common_server",
+  "kind": "locale",
+  "source": "vortexmc/ui/js/i18n/en.json",
+  "phase": "U1",
+  "status": "todo",
+  "rust_path": null,
+  "test": null,
+  "notes": "1 keys in namespace; every key must resolve in Rust"
+ },
+ {
+  "id": "locale/en/contentcard",
+  "kind": "locale",
+  "source": "vortexmc/ui/js/i18n/en.json",
+  "phase": "U1",
+  "status": "todo",
+  "rust_path": null,
+  "test": null,
+  "notes": "7 keys in namespace; every key must resolve in Rust"
+ },
+ {
+  "id": "locale/en/critlayout",
+  "kind": "locale",
+  "source": "vortexmc/ui/js/i18n/en.json",
+  "phase": "U1",
+  "status": "todo",
+  "rust_path": null,
+  "test": null,
+  "notes": "82 keys in namespace; every key must resolve in Rust"
+ },
+ {
+  "id": "locale/en/datafolder",
+  "kind": "locale",
+  "source": "vortexmc/ui/js/i18n/en.json",
+  "phase": "U1",
+  "status": "todo",
+  "rust_path": null,
+  "test": null,
+  "notes": "11 keys in namespace; every key must resolve in Rust"
+ },
+ {
+  "id": "locale/en/design",
+  "kind": "locale",
+  "source": "vortexmc/ui/js/i18n/en.json",
+  "phase": "U1",
+  "status": "todo",
+  "rust_path": null,
+  "test": null,
+  "notes": "7 keys in namespace; every key must resolve in Rust"
+ },
+ {
+  "id": "locale/en/design_foundations",
+  "kind": "locale",
+  "source": "vortexmc/ui/js/i18n/en.json",
+  "phase": "U1",
+  "status": "todo",
+  "rust_path": null,
+  "test": null,
+  "notes": "25 keys in namespace; every key must resolve in Rust"
+ },
+ {
+  "id": "locale/en/design_motion",
+  "kind": "locale",
+  "source": "vortexmc/ui/js/i18n/en.json",
+  "phase": "U1",
+  "status": "todo",
+  "rust_path": null,
+  "test": null,
+  "notes": "30 keys in namespace; every key must resolve in Rust"
+ },
+ {
+  "id": "locale/en/dev",
+  "kind": "locale",
+  "source": "vortexmc/ui/js/i18n/en.json",
+  "phase": "U1",
+  "status": "todo",
+  "rust_path": null,
+  "test": null,
+  "notes": "19 keys in namespace; every key must resolve in Rust"
+ },
+ {
+  "id": "locale/en/discover",
+  "kind": "locale",
+  "source": "vortexmc/ui/js/i18n/en.json",
+  "phase": "U1",
+  "status": "todo",
+  "rust_path": null,
+  "test": null,
+  "notes": "34 keys in namespace; every key must resolve in Rust"
+ },
+ {
+  "id": "locale/en/discover_filters",
+  "kind": "locale",
+  "source": "vortexmc/ui/js/i18n/en.json",
+  "phase": "U1",
+  "status": "todo",
+  "rust_path": null,
+  "test": null,
+  "notes": "21 keys in namespace; every key must resolve in Rust"
+ },
+ {
+  "id": "locale/en/discover_install",
+  "kind": "locale",
+  "source": "vortexmc/ui/js/i18n/en.json",
+  "phase": "U1",
+  "status": "todo",
+  "rust_path": null,
+  "test": null,
+  "notes": "14 keys in namespace; every key must resolve in Rust"
+ },
+ {
+  "id": "locale/en/discover_versions",
+  "kind": "locale",
+  "source": "vortexmc/ui/js/i18n/en.json",
+  "phase": "U1",
+  "status": "todo",
+  "rust_path": null,
+  "test": null,
+  "notes": "23 keys in namespace; every key must resolve in Rust"
+ },
+ {
+  "id": "locale/en/downloads",
+  "kind": "locale",
+  "source": "vortexmc/ui/js/i18n/en.json",
+  "phase": "U1",
+  "status": "todo",
+  "rust_path": null,
+  "test": null,
+  "notes": "14 keys in namespace; every key must resolve in Rust"
+ },
+ {
+  "id": "locale/en/dropzone",
+  "kind": "locale",
+  "source": "vortexmc/ui/js/i18n/en.json",
+  "phase": "U1",
+  "status": "todo",
+  "rust_path": null,
+  "test": null,
+  "notes": "4 keys in namespace; every key must resolve in Rust"
+ },
+ {
+  "id": "locale/en/elyby",
+  "kind": "locale",
+  "source": "vortexmc/ui/js/i18n/en.json",
+  "phase": "U1",
+  "status": "todo",
+  "rust_path": null,
+  "test": null,
+  "notes": "22 keys in namespace; every key must resolve in Rust"
+ },
+ {
+  "id": "locale/en/export",
+  "kind": "locale",
+  "source": "vortexmc/ui/js/i18n/en.json",
+  "phase": "U1",
+  "status": "todo",
+  "rust_path": null,
+  "test": null,
+  "notes": "9 keys in namespace; every key must resolve in Rust"
+ },
+ {
+  "id": "locale/en/external",
+  "kind": "locale",
+  "source": "vortexmc/ui/js/i18n/en.json",
+  "phase": "U1",
+  "status": "todo",
+  "rust_path": null,
+  "test": null,
+  "notes": "4 keys in namespace; every key must resolve in Rust"
+ },
+ {
+  "id": "locale/en/fastlist",
+  "kind": "locale",
+  "source": "vortexmc/ui/js/i18n/en.json",
+  "phase": "U1",
+  "status": "todo",
+  "rust_path": null,
+  "test": null,
+  "notes": "1 keys in namespace; every key must resolve in Rust"
+ },
+ {
+  "id": "locale/en/format",
+  "kind": "locale",
+  "source": "vortexmc/ui/js/i18n/en.json",
+  "phase": "U1",
+  "status": "todo",
+  "rust_path": null,
+  "test": null,
+  "notes": "8 keys in namespace; every key must resolve in Rust"
+ },
+ {
+  "id": "locale/en/gx",
+  "kind": "locale",
+  "source": "vortexmc/ui/js/i18n/en.json",
+  "phase": "U1",
+  "status": "todo",
+  "rust_path": null,
+  "test": null,
+  "notes": "311 keys in namespace; every key must resolve in Rust"
+ },
+ {
+  "id": "locale/en/gx_acct",
+  "kind": "locale",
+  "source": "vortexmc/ui/js/i18n/en.json",
+  "phase": "U1",
+  "status": "todo",
+  "rust_path": null,
+  "test": null,
+  "notes": "10 keys in namespace; every key must resolve in Rust"
+ },
+ {
+  "id": "locale/en/gx_alive",
+  "kind": "locale",
+  "source": "vortexmc/ui/js/i18n/en.json",
+  "phase": "U1",
+  "status": "todo",
+  "rust_path": null,
+  "test": null,
+  "notes": "36 keys in namespace; every key must resolve in Rust"
+ },
+ {
+  "id": "locale/en/gx_content",
+  "kind": "locale",
+  "source": "vortexmc/ui/js/i18n/en.json",
+  "phase": "U1",
+  "status": "todo",
+  "rust_path": null,
+  "test": null,
+  "notes": "11 keys in namespace; every key must resolve in Rust"
+ },
+ {
+  "id": "locale/en/gx_inst",
+  "kind": "locale",
+  "source": "vortexmc/ui/js/i18n/en.json",
+  "phase": "U1",
+  "status": "todo",
+  "rust_path": null,
+  "test": null,
+  "notes": "6 keys in namespace; every key must resolve in Rust"
+ },
+ {
+  "id": "locale/en/gx_sys",
+  "kind": "locale",
+  "source": "vortexmc/ui/js/i18n/en.json",
+  "phase": "U1",
+  "status": "todo",
+  "rust_path": null,
+  "test": null,
+  "notes": "8 keys in namespace; every key must resolve in Rust"
+ },
+ {
+  "id": "locale/en/health",
+  "kind": "locale",
+  "source": "vortexmc/ui/js/i18n/en.json",
+  "phase": "U1",
+  "status": "todo",
+  "rust_path": null,
+  "test": null,
+  "notes": "12 keys in namespace; every key must resolve in Rust"
+ },
+ {
+  "id": "locale/en/hero_skin_preview",
+  "kind": "locale",
+  "source": "vortexmc/ui/js/i18n/en.json",
+  "phase": "U1",
+  "status": "todo",
+  "rust_path": null,
+  "test": null,
+  "notes": "1 keys in namespace; every key must resolve in Rust"
+ },
+ {
+  "id": "locale/en/hero_stage",
+  "kind": "locale",
+  "source": "vortexmc/ui/js/i18n/en.json",
+  "phase": "U1",
+  "status": "todo",
+  "rust_path": null,
+  "test": null,
+  "notes": "5 keys in namespace; every key must resolve in Rust"
+ },
+ {
+  "id": "locale/en/hmods",
+  "kind": "locale",
+  "source": "vortexmc/ui/js/i18n/en.json",
+  "phase": "U1",
+  "status": "todo",
+  "rust_path": null,
+  "test": null,
+  "notes": "95 keys in namespace; every key must resolve in Rust"
+ },
+ {
+  "id": "locale/en/home",
+  "kind": "locale",
+  "source": "vortexmc/ui/js/i18n/en.json",
+  "phase": "U1",
+  "status": "todo",
+  "rust_path": null,
+  "test": null,
+  "notes": "6 keys in namespace; every key must resolve in Rust"
+ },
+ {
+  "id": "locale/en/home_actions",
+  "kind": "locale",
+  "source": "vortexmc/ui/js/i18n/en.json",
+  "phase": "U1",
+  "status": "todo",
+  "rust_path": null,
+  "test": null,
+  "notes": "4 keys in namespace; every key must resolve in Rust"
+ },
+ {
+  "id": "locale/en/home_horizon",
+  "kind": "locale",
+  "source": "vortexmc/ui/js/i18n/en.json",
+  "phase": "U1",
+  "status": "todo",
+  "rust_path": null,
+  "test": null,
+  "notes": "13 keys in namespace; every key must resolve in Rust"
+ },
+ {
+  "id": "locale/en/home_info",
+  "kind": "locale",
+  "source": "vortexmc/ui/js/i18n/en.json",
+  "phase": "U1",
+  "status": "todo",
+  "rust_path": null,
+  "test": null,
+  "notes": "9 keys in namespace; every key must resolve in Rust"
+ },
+ {
+  "id": "locale/en/home_launch",
+  "kind": "locale",
+  "source": "vortexmc/ui/js/i18n/en.json",
+  "phase": "U1",
+  "status": "todo",
+  "rust_path": null,
+  "test": null,
+  "notes": "10 keys in namespace; every key must resolve in Rust"
+ },
+ {
+  "id": "locale/en/home_plain",
+  "kind": "locale",
+  "source": "vortexmc/ui/js/i18n/en.json",
+  "phase": "U1",
+  "status": "todo",
+  "rust_path": null,
+  "test": null,
+  "notes": "5 keys in namespace; every key must resolve in Rust"
+ },
+ {
+  "id": "locale/en/home_quick",
+  "kind": "locale",
+  "source": "vortexmc/ui/js/i18n/en.json",
+  "phase": "U1",
+  "status": "todo",
+  "rust_path": null,
+  "test": null,
+  "notes": "2 keys in namespace; every key must resolve in Rust"
+ },
+ {
+  "id": "locale/en/home_scene",
+  "kind": "locale",
+  "source": "vortexmc/ui/js/i18n/en.json",
+  "phase": "U1",
+  "status": "todo",
+  "rust_path": null,
+  "test": null,
+  "notes": "3 keys in namespace; every key must resolve in Rust"
+ },
+ {
+  "id": "locale/en/home_servers",
+  "kind": "locale",
+  "source": "vortexmc/ui/js/i18n/en.json",
+  "phase": "U1",
+  "status": "todo",
+  "rust_path": null,
+  "test": null,
+  "notes": "17 keys in namespace; every key must resolve in Rust"
+ },
+ {
+  "id": "locale/en/home_side",
+  "kind": "locale",
+  "source": "vortexmc/ui/js/i18n/en.json",
+  "phase": "U1",
+  "status": "todo",
+  "rust_path": null,
+  "test": null,
+  "notes": "12 keys in namespace; every key must resolve in Rust"
+ },
+ {
+  "id": "locale/en/home_status",
+  "kind": "locale",
+  "source": "vortexmc/ui/js/i18n/en.json",
+  "phase": "U1",
+  "status": "todo",
+  "rust_path": null,
+  "test": null,
+  "notes": "4 keys in namespace; every key must resolve in Rust"
+ },
+ {
+  "id": "locale/en/home_status_panel",
+  "kind": "locale",
+  "source": "vortexmc/ui/js/i18n/en.json",
+  "phase": "U1",
+  "status": "todo",
+  "rust_path": null,
+  "test": null,
+  "notes": "10 keys in namespace; every key must resolve in Rust"
+ },
+ {
+  "id": "locale/en/home_update",
+  "kind": "locale",
+  "source": "vortexmc/ui/js/i18n/en.json",
+  "phase": "U1",
+  "status": "todo",
+  "rust_path": null,
+  "test": null,
+  "notes": "1 keys in namespace; every key must resolve in Rust"
+ },
+ {
+  "id": "locale/en/horizon",
+  "kind": "locale",
+  "source": "vortexmc/ui/js/i18n/en.json",
+  "phase": "U1",
+  "status": "todo",
+  "rust_path": null,
+  "test": null,
+  "notes": "44 keys in namespace; every key must resolve in Rust"
+ },
+ {
+  "id": "locale/en/horizon_native",
+  "kind": "locale",
+  "source": "vortexmc/ui/js/i18n/en.json",
+  "phase": "U1",
+  "status": "todo",
+  "rust_path": null,
+  "test": null,
+  "notes": "95 keys in namespace; every key must resolve in Rust"
+ },
+ {
+  "id": "locale/en/horizon_server",
+  "kind": "locale",
+  "source": "vortexmc/ui/js/i18n/en.json",
+  "phase": "U1",
+  "status": "todo",
+  "rust_path": null,
+  "test": null,
+  "notes": "14 keys in namespace; every key must resolve in Rust"
+ },
+ {
+  "id": "locale/en/import",
+  "kind": "locale",
+  "source": "vortexmc/ui/js/i18n/en.json",
+  "phase": "U1",
+  "status": "todo",
+  "rust_path": null,
+  "test": null,
+  "notes": "76 keys in namespace; every key must resolve in Rust"
+ },
+ {
+  "id": "locale/en/instance",
+  "kind": "locale",
+  "source": "vortexmc/ui/js/i18n/en.json",
+  "phase": "U1",
+  "status": "todo",
+  "rust_path": null,
+  "test": null,
+  "notes": "10 keys in namespace; every key must resolve in Rust"
+ },
+ {
+  "id": "locale/en/instance_appearance",
+  "kind": "locale",
+  "source": "vortexmc/ui/js/i18n/en.json",
+  "phase": "U1",
+  "status": "todo",
+  "rust_path": null,
+  "test": null,
+  "notes": "18 keys in namespace; every key must resolve in Rust"
+ },
+ {
+  "id": "locale/en/instance_backups",
+  "kind": "locale",
+  "source": "vortexmc/ui/js/i18n/en.json",
+  "phase": "U1",
+  "status": "todo",
+  "rust_path": null,
+  "test": null,
+  "notes": "16 keys in namespace; every key must resolve in Rust"
+ },
+ {
+  "id": "locale/en/instance_card",
+  "kind": "locale",
+  "source": "vortexmc/ui/js/i18n/en.json",
+  "phase": "U1",
+  "status": "todo",
+  "rust_path": null,
+  "test": null,
+  "notes": "2 keys in namespace; every key must resolve in Rust"
+ },
+ {
+  "id": "locale/en/instance_console",
+  "kind": "locale",
+  "source": "vortexmc/ui/js/i18n/en.json",
+  "phase": "U1",
+  "status": "todo",
+  "rust_path": null,
+  "test": null,
+  "notes": "17 keys in namespace; every key must resolve in Rust"
+ },
+ {
+  "id": "locale/en/instance_content",
+  "kind": "locale",
+  "source": "vortexmc/ui/js/i18n/en.json",
+  "phase": "U1",
+  "status": "todo",
+  "rust_path": null,
+  "test": null,
+  "notes": "5 keys in namespace; every key must resolve in Rust"
+ },
+ {
+  "id": "locale/en/instance_export",
+  "kind": "locale",
+  "source": "vortexmc/ui/js/i18n/en.json",
+  "phase": "U1",
+  "status": "todo",
+  "rust_path": null,
+  "test": null,
+  "notes": "14 keys in namespace; every key must resolve in Rust"
+ },
+ {
+  "id": "locale/en/instance_fastmods",
+  "kind": "locale",
+  "source": "vortexmc/ui/js/i18n/en.json",
+  "phase": "U1",
+  "status": "todo",
+  "rust_path": null,
+  "test": null,
+  "notes": "7 keys in namespace; every key must resolve in Rust"
+ },
+ {
+  "id": "locale/en/instance_horizon",
+  "kind": "locale",
+  "source": "vortexmc/ui/js/i18n/en.json",
+  "phase": "U1",
+  "status": "todo",
+  "rust_path": null,
+  "test": null,
+  "notes": "5 keys in namespace; every key must resolve in Rust"
+ },
+ {
+  "id": "locale/en/instance_icon",
+  "kind": "locale",
+  "source": "vortexmc/ui/js/i18n/en.json",
+  "phase": "U1",
+  "status": "todo",
+  "rust_path": null,
+  "test": null,
+  "notes": "38 keys in namespace; every key must resolve in Rust"
+ },
+ {
+  "id": "locale/en/instance_issues",
+  "kind": "locale",
+  "source": "vortexmc/ui/js/i18n/en.json",
+  "phase": "U1",
+  "status": "todo",
+  "rust_path": null,
+  "test": null,
+  "notes": "16 keys in namespace; every key must resolve in Rust"
+ },
+ {
+  "id": "locale/en/instance_loader",
+  "kind": "locale",
+  "source": "vortexmc/ui/js/i18n/en.json",
+  "phase": "U1",
+  "status": "todo",
+  "rust_path": null,
+  "test": null,
+  "notes": "7 keys in namespace; every key must resolve in Rust"
+ },
+ {
+  "id": "locale/en/instance_modpack",
+  "kind": "locale",
+  "source": "vortexmc/ui/js/i18n/en.json",
+  "phase": "U1",
+  "status": "todo",
+  "rust_path": null,
+  "test": null,
+  "notes": "16 keys in namespace; every key must resolve in Rust"
+ },
+ {
+  "id": "locale/en/instance_mods",
+  "kind": "locale",
+  "source": "vortexmc/ui/js/i18n/en.json",
+  "phase": "U1",
+  "status": "todo",
+  "rust_path": null,
+  "test": null,
+  "notes": "22 keys in namespace; every key must resolve in Rust"
+ },
+ {
+  "id": "locale/en/instance_mods_row",
+  "kind": "locale",
+  "source": "vortexmc/ui/js/i18n/en.json",
+  "phase": "U1",
+  "status": "todo",
+  "rust_path": null,
+  "test": null,
+  "notes": "10 keys in namespace; every key must resolve in Rust"
+ },
+ {
+  "id": "locale/en/instance_overview",
+  "kind": "locale",
+  "source": "vortexmc/ui/js/i18n/en.json",
+  "phase": "U1",
+  "status": "todo",
+  "rust_path": null,
+  "test": null,
+  "notes": "11 keys in namespace; every key must resolve in Rust"
+ },
+ {
+  "id": "locale/en/instance_performance",
+  "kind": "locale",
+  "source": "vortexmc/ui/js/i18n/en.json",
+  "phase": "U1",
+  "status": "todo",
+  "rust_path": null,
+  "test": null,
+  "notes": "17 keys in namespace; every key must resolve in Rust"
+ },
+ {
+  "id": "locale/en/instance_repair",
+  "kind": "locale",
+  "source": "vortexmc/ui/js/i18n/en.json",
+  "phase": "U1",
+  "status": "todo",
+  "rust_path": null,
+  "test": null,
+  "notes": "26 keys in namespace; every key must resolve in Rust"
+ },
+ {
+  "id": "locale/en/instance_screenshots",
+  "kind": "locale",
+  "source": "vortexmc/ui/js/i18n/en.json",
+  "phase": "U1",
+  "status": "todo",
+  "rust_path": null,
+  "test": null,
+  "notes": "4 keys in namespace; every key must resolve in Rust"
+ },
+ {
+  "id": "locale/en/instance_servers",
+  "kind": "locale",
+  "source": "vortexmc/ui/js/i18n/en.json",
+  "phase": "U1",
+  "status": "todo",
+  "rust_path": null,
+  "test": null,
+  "notes": "18 keys in namespace; every key must resolve in Rust"
+ },
+ {
+  "id": "locale/en/instance_settings",
+  "kind": "locale",
+  "source": "vortexmc/ui/js/i18n/en.json",
+  "phase": "U1",
+  "status": "todo",
+  "rust_path": null,
+  "test": null,
+  "notes": "19 keys in namespace; every key must resolve in Rust"
+ },
+ {
+  "id": "locale/en/instance_worlds",
+  "kind": "locale",
+  "source": "vortexmc/ui/js/i18n/en.json",
+  "phase": "U1",
+  "status": "todo",
+  "rust_path": null,
+  "test": null,
+  "notes": "16 keys in namespace; every key must resolve in Rust"
+ },
+ {
+  "id": "locale/en/instances",
+  "kind": "locale",
+  "source": "vortexmc/ui/js/i18n/en.json",
+  "phase": "U1",
+  "status": "todo",
+  "rust_path": null,
+  "test": null,
+  "notes": "30 keys in namespace; every key must resolve in Rust"
+ },
+ {
+  "id": "locale/en/instances_fast",
+  "kind": "locale",
+  "source": "vortexmc/ui/js/i18n/en.json",
+  "phase": "U1",
+  "status": "todo",
+  "rust_path": null,
+  "test": null,
+  "notes": "2 keys in namespace; every key must resolve in Rust"
+ },
+ {
+  "id": "locale/en/instances_new",
+  "kind": "locale",
+  "source": "vortexmc/ui/js/i18n/en.json",
+  "phase": "U1",
+  "status": "todo",
+  "rust_path": null,
+  "test": null,
+  "notes": "20 keys in namespace; every key must resolve in Rust"
+ },
+ {
+  "id": "locale/en/issues",
+  "kind": "locale",
+  "source": "vortexmc/ui/js/i18n/en.json",
+  "phase": "U1",
+  "status": "todo",
+  "rust_path": null,
+  "test": null,
+  "notes": "7 keys in namespace; every key must resolve in Rust"
+ },
+ {
+  "id": "locale/en/lab",
+  "kind": "locale",
+  "source": "vortexmc/ui/js/i18n/en.json",
+  "phase": "U1",
+  "status": "todo",
+  "rust_path": null,
+  "test": null,
+  "notes": "26 keys in namespace; every key must resolve in Rust"
+ },
+ {
+  "id": "locale/en/layouts",
+  "kind": "locale",
+  "source": "vortexmc/ui/js/i18n/en.json",
+  "phase": "U1",
+  "status": "todo",
+  "rust_path": null,
+  "test": null,
+  "notes": "5 keys in namespace; every key must resolve in Rust"
+ },
+ {
+  "id": "locale/en/leatherlayout",
+  "kind": "locale",
+  "source": "vortexmc/ui/js/i18n/en.json",
+  "phase": "U1",
+  "status": "todo",
+  "rust_path": null,
+  "test": null,
+  "notes": "6 keys in namespace; every key must resolve in Rust"
+ },
+ {
+  "id": "locale/en/lightbox",
+  "kind": "locale",
+  "source": "vortexmc/ui/js/i18n/en.json",
+  "phase": "U1",
+  "status": "todo",
+  "rust_path": null,
+  "test": null,
+  "notes": "10 keys in namespace; every key must resolve in Rust"
+ },
+ {
+  "id": "locale/en/loaderpicker",
+  "kind": "locale",
+  "source": "vortexmc/ui/js/i18n/en.json",
+  "phase": "U1",
+  "status": "todo",
+  "rust_path": null,
+  "test": null,
+  "notes": "8 keys in namespace; every key must resolve in Rust"
+ },
+ {
+  "id": "locale/en/login",
+  "kind": "locale",
+  "source": "vortexmc/ui/js/i18n/en.json",
+  "phase": "U1",
+  "status": "todo",
+  "rust_path": null,
+  "test": null,
+  "notes": "50 keys in namespace; every key must resolve in Rust"
+ },
+ {
+  "id": "locale/en/menu",
+  "kind": "locale",
+  "source": "vortexmc/ui/js/i18n/en.json",
+  "phase": "U1",
+  "status": "todo",
+  "rust_path": null,
+  "test": null,
+  "notes": "4 keys in namespace; every key must resolve in Rust"
+ },
+ {
+  "id": "locale/en/modpack",
+  "kind": "locale",
+  "source": "vortexmc/ui/js/i18n/en.json",
+  "phase": "U1",
+  "status": "todo",
+  "rust_path": null,
+  "test": null,
+  "notes": "1 keys in namespace; every key must resolve in Rust"
+ },
+ {
+  "id": "locale/en/modpacks_flow",
+  "kind": "locale",
+  "source": "vortexmc/ui/js/i18n/en.json",
+  "phase": "U1",
+  "status": "todo",
+  "rust_path": null,
+  "test": null,
+  "notes": "7 keys in namespace; every key must resolve in Rust"
+ },
+ {
+  "id": "locale/en/mods",
+  "kind": "locale",
+  "source": "vortexmc/ui/js/i18n/en.json",
+  "phase": "U1",
+  "status": "todo",
+  "rust_path": null,
+  "test": null,
+  "notes": "3 keys in namespace; every key must resolve in Rust"
+ },
+ {
+  "id": "locale/en/notify",
+  "kind": "locale",
+  "source": "vortexmc/ui/js/i18n/en.json",
+  "phase": "U1",
+  "status": "todo",
+  "rust_path": null,
+  "test": null,
+  "notes": "9 keys in namespace; every key must resolve in Rust"
+ },
+ {
+  "id": "locale/en/notify_item",
+  "kind": "locale",
+  "source": "vortexmc/ui/js/i18n/en.json",
+  "phase": "U1",
+  "status": "todo",
+  "rust_path": null,
+  "test": null,
+  "notes": "4 keys in namespace; every key must resolve in Rust"
+ },
+ {
+  "id": "locale/en/packreview",
+  "kind": "locale",
+  "source": "vortexmc/ui/js/i18n/en.json",
+  "phase": "U1",
+  "status": "todo",
+  "rust_path": null,
+  "test": null,
+  "notes": "43 keys in namespace; every key must resolve in Rust"
+ },
+ {
+  "id": "locale/en/packs",
+  "kind": "locale",
+  "source": "vortexmc/ui/js/i18n/en.json",
+  "phase": "U1",
+  "status": "todo",
+  "rust_path": null,
+  "test": null,
+  "notes": "78 keys in namespace; every key must resolve in Rust"
+ },
+ {
+  "id": "locale/en/palette",
+  "kind": "locale",
+  "source": "vortexmc/ui/js/i18n/en.json",
+  "phase": "U1",
+  "status": "todo",
+  "rust_path": null,
+  "test": null,
+  "notes": "14 keys in namespace; every key must resolve in Rust"
+ },
+ {
+  "id": "locale/en/palette_items",
+  "kind": "locale",
+  "source": "vortexmc/ui/js/i18n/en.json",
+  "phase": "U1",
+  "status": "todo",
+  "rust_path": null,
+  "test": null,
+  "notes": "28 keys in namespace; every key must resolve in Rust"
+ },
+ {
+  "id": "locale/en/performance",
+  "kind": "locale",
+  "source": "vortexmc/ui/js/i18n/en.json",
+  "phase": "U1",
+  "status": "todo",
+  "rust_path": null,
+  "test": null,
+  "notes": "6 keys in namespace; every key must resolve in Rust"
+ },
+ {
+  "id": "locale/en/play",
+  "kind": "locale",
+  "source": "vortexmc/ui/js/i18n/en.json",
+  "phase": "U1",
+  "status": "todo",
+  "rust_path": null,
+  "test": null,
+  "notes": "11 keys in namespace; every key must resolve in Rust"
+ },
+ {
+  "id": "locale/en/presets",
+  "kind": "locale",
+  "source": "vortexmc/ui/js/i18n/en.json",
+  "phase": "U1",
+  "status": "todo",
+  "rust_path": null,
+  "test": null,
+  "notes": "20 keys in namespace; every key must resolve in Rust"
+ },
+ {
+  "id": "locale/en/prismlayout",
+  "kind": "locale",
+  "source": "vortexmc/ui/js/i18n/en.json",
+  "phase": "U1",
+  "status": "todo",
+  "rust_path": null,
+  "test": null,
+  "notes": "418 keys in namespace; every key must resolve in Rust"
+ },
+ {
+  "id": "locale/en/removal",
+  "kind": "locale",
+  "source": "vortexmc/ui/js/i18n/en.json",
+  "phase": "U1",
+  "status": "todo",
+  "rust_path": null,
+  "test": null,
+  "notes": "23 keys in namespace; every key must resolve in Rust"
+ },
+ {
+  "id": "locale/en/risk",
+  "kind": "locale",
+  "source": "vortexmc/ui/js/i18n/en.json",
+  "phase": "U1",
+  "status": "todo",
+  "rust_path": null,
+  "test": null,
+  "notes": "5 keys in namespace; every key must resolve in Rust"
+ },
+ {
+  "id": "locale/en/routes",
+  "kind": "locale",
+  "source": "vortexmc/ui/js/i18n/en.json",
+  "phase": "U1",
+  "status": "todo",
+  "rust_path": null,
+  "test": null,
+  "notes": "3 keys in namespace; every key must resolve in Rust"
+ },
+ {
+  "id": "locale/en/safemode",
+  "kind": "locale",
+  "source": "vortexmc/ui/js/i18n/en.json",
+  "phase": "U1",
+  "status": "todo",
+  "rust_path": null,
+  "test": null,
+  "notes": "4 keys in namespace; every key must resolve in Rust"
+ },
+ {
+  "id": "locale/en/security",
+  "kind": "locale",
+  "source": "vortexmc/ui/js/i18n/en.json",
+  "phase": "U1",
+  "status": "todo",
+  "rust_path": null,
+  "test": null,
+  "notes": "15 keys in namespace; every key must resolve in Rust"
+ },
+ {
+  "id": "locale/en/security_audit",
+  "kind": "locale",
+  "source": "vortexmc/ui/js/i18n/en.json",
+  "phase": "U1",
+  "status": "todo",
+  "rust_path": null,
+  "test": null,
+  "notes": "24 keys in namespace; every key must resolve in Rust"
+ },
+ {
+  "id": "locale/en/security_data",
+  "kind": "locale",
+  "source": "vortexmc/ui/js/i18n/en.json",
+  "phase": "U1",
+  "status": "todo",
+  "rust_path": null,
+  "test": null,
+  "notes": "25 keys in namespace; every key must resolve in Rust"
+ },
+ {
+  "id": "locale/en/settings",
+  "kind": "locale",
+  "source": "vortexmc/ui/js/i18n/en.json",
+  "phase": "U1",
+  "status": "todo",
+  "rust_path": null,
+  "test": null,
+  "notes": "42 keys in namespace; every key must resolve in Rust"
+ },
+ {
+  "id": "locale/en/settings_background",
+  "kind": "locale",
+  "source": "vortexmc/ui/js/i18n/en.json",
+  "phase": "U1",
+  "status": "todo",
+  "rust_path": null,
+  "test": null,
+  "notes": "9 keys in namespace; every key must resolve in Rust"
+ },
+ {
+  "id": "locale/en/settings_hero",
+  "kind": "locale",
+  "source": "vortexmc/ui/js/i18n/en.json",
+  "phase": "U1",
+  "status": "todo",
+  "rust_path": null,
+  "test": null,
+  "notes": "12 keys in namespace; every key must resolve in Rust"
+ },
+ {
+  "id": "locale/en/settings_java",
+  "kind": "locale",
+  "source": "vortexmc/ui/js/i18n/en.json",
+  "phase": "U1",
+  "status": "todo",
+  "rust_path": null,
+  "test": null,
+  "notes": "16 keys in namespace; every key must resolve in Rust"
+ },
+ {
+  "id": "locale/en/settings_launcher",
+  "kind": "locale",
+  "source": "vortexmc/ui/js/i18n/en.json",
+  "phase": "U1",
+  "status": "todo",
+  "rust_path": null,
+  "test": null,
+  "notes": "28 keys in namespace; every key must resolve in Rust"
+ },
+ {
+  "id": "locale/en/settings_layout",
+  "kind": "locale",
+  "source": "vortexmc/ui/js/i18n/en.json",
+  "phase": "U1",
+  "status": "todo",
+  "rust_path": null,
+  "test": null,
+  "notes": "26 keys in namespace; every key must resolve in Rust"
+ },
+ {
+  "id": "locale/en/settings_setup",
+  "kind": "locale",
+  "source": "vortexmc/ui/js/i18n/en.json",
+  "phase": "U1",
+  "status": "todo",
+  "rust_path": null,
+  "test": null,
+  "notes": "5 keys in namespace; every key must resolve in Rust"
+ },
+ {
+  "id": "locale/en/settings_skin",
+  "kind": "locale",
+  "source": "vortexmc/ui/js/i18n/en.json",
+  "phase": "U1",
+  "status": "todo",
+  "rust_path": null,
+  "test": null,
+  "notes": "28 keys in namespace; every key must resolve in Rust"
+ },
+ {
+  "id": "locale/en/settings_storage",
+  "kind": "locale",
+  "source": "vortexmc/ui/js/i18n/en.json",
+  "phase": "U1",
+  "status": "todo",
+  "rust_path": null,
+  "test": null,
+  "notes": "8 keys in namespace; every key must resolve in Rust"
+ },
+ {
+  "id": "locale/en/settings_theme",
+  "kind": "locale",
+  "source": "vortexmc/ui/js/i18n/en.json",
+  "phase": "U1",
+  "status": "todo",
+  "rust_path": null,
+  "test": null,
+  "notes": "23 keys in namespace; every key must resolve in Rust"
+ },
+ {
+  "id": "locale/en/settings_updates",
+  "kind": "locale",
+  "source": "vortexmc/ui/js/i18n/en.json",
+  "phase": "U1",
+  "status": "todo",
+  "rust_path": null,
+  "test": null,
+  "notes": "27 keys in namespace; every key must resolve in Rust"
+ },
+ {
+  "id": "locale/en/shell",
+  "kind": "locale",
+  "source": "vortexmc/ui/js/i18n/en.json",
+  "phase": "U1",
+  "status": "todo",
+  "rust_path": null,
+  "test": null,
+  "notes": "13 keys in namespace; every key must resolve in Rust"
+ },
+ {
+  "id": "locale/en/shortcuts",
+  "kind": "locale",
+  "source": "vortexmc/ui/js/i18n/en.json",
+  "phase": "U1",
+  "status": "todo",
+  "rust_path": null,
+  "test": null,
+  "notes": "14 keys in namespace; every key must resolve in Rust"
+ },
+ {
+  "id": "locale/en/shots",
+  "kind": "locale",
+  "source": "vortexmc/ui/js/i18n/en.json",
+  "phase": "U1",
+  "status": "todo",
+  "rust_path": null,
+  "test": null,
+  "notes": "32 keys in namespace; every key must resolve in Rust"
+ },
+ {
+  "id": "locale/en/skin",
+  "kind": "locale",
+  "source": "vortexmc/ui/js/i18n/en.json",
+  "phase": "U1",
+  "status": "todo",
+  "rust_path": null,
+  "test": null,
+  "notes": "31 keys in namespace; every key must resolve in Rust"
+ },
+ {
+  "id": "locale/en/skinlib",
+  "kind": "locale",
+  "source": "vortexmc/ui/js/i18n/en.json",
+  "phase": "U1",
+  "status": "todo",
+  "rust_path": null,
+  "test": null,
+  "notes": "31 keys in namespace; every key must resolve in Rust"
+ },
+ {
+  "id": "locale/en/skinviewer",
+  "kind": "locale",
+  "source": "vortexmc/ui/js/i18n/en.json",
+  "phase": "U1",
+  "status": "todo",
+  "rust_path": null,
+  "test": null,
+  "notes": "1 keys in namespace; every key must resolve in Rust"
+ },
+ {
+  "id": "locale/en/startup",
+  "kind": "locale",
+  "source": "vortexmc/ui/js/i18n/en.json",
+  "phase": "U1",
+  "status": "todo",
+  "rust_path": null,
+  "test": null,
+  "notes": "1 keys in namespace; every key must resolve in Rust"
+ },
+ {
+  "id": "locale/en/states",
+  "kind": "locale",
+  "source": "vortexmc/ui/js/i18n/en.json",
+  "phase": "U1",
+  "status": "todo",
+  "rust_path": null,
+  "test": null,
+  "notes": "9 keys in namespace; every key must resolve in Rust"
+ },
+ {
+  "id": "locale/en/storage",
+  "kind": "locale",
+  "source": "vortexmc/ui/js/i18n/en.json",
+  "phase": "U1",
+  "status": "todo",
+  "rust_path": null,
+  "test": null,
+  "notes": "2 keys in namespace; every key must resolve in Rust"
+ },
+ {
+  "id": "locale/en/storage_usage",
+  "kind": "locale",
+  "source": "vortexmc/ui/js/i18n/en.json",
+  "phase": "U1",
+  "status": "todo",
+  "rust_path": null,
+  "test": null,
+  "notes": "34 keys in namespace; every key must resolve in Rust"
+ },
+ {
+  "id": "locale/en/tasks",
+  "kind": "locale",
+  "source": "vortexmc/ui/js/i18n/en.json",
+  "phase": "U1",
+  "status": "todo",
+  "rust_path": null,
+  "test": null,
+  "notes": "19 keys in namespace; every key must resolve in Rust"
+ },
+ {
+  "id": "locale/en/toast",
+  "kind": "locale",
+  "source": "vortexmc/ui/js/i18n/en.json",
+  "phase": "U1",
+  "status": "todo",
+  "rust_path": null,
+  "test": null,
+  "notes": "3 keys in namespace; every key must resolve in Rust"
+ },
+ {
+  "id": "locale/en/transfer",
+  "kind": "locale",
+  "source": "vortexmc/ui/js/i18n/en.json",
+  "phase": "U1",
+  "status": "todo",
+  "rust_path": null,
+  "test": null,
+  "notes": "70 keys in namespace; every key must resolve in Rust"
+ },
+ {
+  "id": "locale/en/trash",
+  "kind": "locale",
+  "source": "vortexmc/ui/js/i18n/en.json",
+  "phase": "U1",
+  "status": "todo",
+  "rust_path": null,
+  "test": null,
+  "notes": "33 keys in namespace; every key must resolve in Rust"
+ },
+ {
+  "id": "locale/en/ui",
+  "kind": "locale",
+  "source": "vortexmc/ui/js/i18n/en.json",
+  "phase": "U1",
+  "status": "todo",
+  "rust_path": null,
+  "test": null,
+  "notes": "6 keys in namespace; every key must resolve in Rust"
+ },
+ {
+  "id": "locale/en/whatsnew",
+  "kind": "locale",
+  "source": "vortexmc/ui/js/i18n/en.json",
+  "phase": "U1",
+  "status": "todo",
+  "rust_path": null,
+  "test": null,
+  "notes": "23 keys in namespace; every key must resolve in Rust"
+ },
+ {
+  "id": "locale/en/wizard",
+  "kind": "locale",
+  "source": "vortexmc/ui/js/i18n/en.json",
+  "phase": "U1",
+  "status": "todo",
+  "rust_path": null,
+  "test": null,
+  "notes": "2 keys in namespace; every key must resolve in Rust"
+ },
+ {
+  "id": "locale/en/wizard_done",
+  "kind": "locale",
+  "source": "vortexmc/ui/js/i18n/en.json",
+  "phase": "U1",
+  "status": "todo",
+  "rust_path": null,
+  "test": null,
+  "notes": "8 keys in namespace; every key must resolve in Rust"
+ },
+ {
+  "id": "locale/en/wizard_folder",
+  "kind": "locale",
+  "source": "vortexmc/ui/js/i18n/en.json",
+  "phase": "U1",
+  "status": "todo",
+  "rust_path": null,
+  "test": null,
+  "notes": "4 keys in namespace; every key must resolve in Rust"
+ },
+ {
+  "id": "locale/en/wizard_import",
+  "kind": "locale",
+  "source": "vortexmc/ui/js/i18n/en.json",
+  "phase": "U1",
+  "status": "todo",
+  "rust_path": null,
+  "test": null,
+  "notes": "7 keys in namespace; every key must resolve in Rust"
+ },
+ {
+  "id": "locale/en/wizard_index",
+  "kind": "locale",
+  "source": "vortexmc/ui/js/i18n/en.json",
+  "phase": "U1",
+  "status": "todo",
+  "rust_path": null,
+  "test": null,
+  "notes": "6 keys in namespace; every key must resolve in Rust"
+ },
+ {
+  "id": "locale/en/wizard_instance",
+  "kind": "locale",
+  "source": "vortexmc/ui/js/i18n/en.json",
+  "phase": "U1",
+  "status": "todo",
+  "rust_path": null,
+  "test": null,
+  "notes": "18 keys in namespace; every key must resolve in Rust"
+ },
+ {
+  "id": "locale/en/wizard_look",
+  "kind": "locale",
+  "source": "vortexmc/ui/js/i18n/en.json",
+  "phase": "U1",
+  "status": "todo",
+  "rust_path": null,
+  "test": null,
+  "notes": "3 keys in namespace; every key must resolve in Rust"
+ },
+ {
+  "id": "locale/en/wizard_profile",
+  "kind": "locale",
+  "source": "vortexmc/ui/js/i18n/en.json",
+  "phase": "U1",
+  "status": "todo",
+  "rust_path": null,
+  "test": null,
+  "notes": "5 keys in namespace; every key must resolve in Rust"
+ },
+ {
+  "id": "locale/en/wizard_welcome",
+  "kind": "locale",
+  "source": "vortexmc/ui/js/i18n/en.json",
+  "phase": "U1",
+  "status": "todo",
+  "rust_path": null,
+  "test": null,
+  "notes": "9 keys in namespace; every key must resolve in Rust"
+ },
+ {
+  "id": "locale/en/world_row",
+  "kind": "locale",
+  "source": "vortexmc/ui/js/i18n/en.json",
+  "phase": "U1",
+  "status": "todo",
+  "rust_path": null,
+  "test": null,
+  "notes": "9 keys in namespace; every key must resolve in Rust"
+ },
+ {
+  "id": "locale/en/world_trash",
+  "kind": "locale",
+  "source": "vortexmc/ui/js/i18n/en.json",
+  "phase": "U1",
+  "status": "todo",
+  "rust_path": null,
+  "test": null,
+  "notes": "51 keys in namespace; every key must resolve in Rust"
+ },
+ {
+  "id": "locale/en/worlds_move",
+  "kind": "locale",
+  "source": "vortexmc/ui/js/i18n/en.json",
+  "phase": "U1",
+  "status": "todo",
+  "rust_path": null,
+  "test": null,
+  "notes": "11 keys in namespace; every key must resolve in Rust"
+ },
+ {
+  "id": "locale/en/xmcllayout",
+  "kind": "locale",
+  "source": "vortexmc/ui/js/i18n/en.json",
+  "phase": "U1",
+  "status": "todo",
+  "rust_path": null,
+  "test": null,
+  "notes": "42 keys in namespace; every key must resolve in Rust"
+ }
+]

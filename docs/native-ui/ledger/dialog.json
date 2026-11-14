@@ -1,0 +1,822 @@
+[
+ {
+  "id": "dialog/dialog/L67",
+  "kind": "dialog",
+  "source": "vortexmc/ui/js/components/dialog.js:67",
+  "phase": "U2",
+  "status": "todo",
+  "rust_path": null,
+  "test": null,
+  "notes": ""
+ },
+ {
+  "id": "dialog/elyby_login/L65",
+  "kind": "dialog",
+  "source": "vortexmc/ui/js/components/elyby_login.js:65",
+  "phase": "U4",
+  "status": "todo",
+  "rust_path": null,
+  "test": null,
+  "notes": ""
+ },
+ {
+  "id": "dialog/external/L13",
+  "kind": "dialog",
+  "source": "vortexmc/ui/js/components/external.js:13",
+  "phase": "U2",
+  "status": "todo",
+  "rust_path": null,
+  "test": null,
+  "notes": ""
+ },
+ {
+  "id": "dialog/health/L92",
+  "kind": "dialog",
+  "source": "vortexmc/ui/js/components/health.js:92",
+  "phase": "U7",
+  "status": "todo",
+  "rust_path": null,
+  "test": null,
+  "notes": ""
+ },
+ {
+  "id": "dialog/instance_icon/L34",
+  "kind": "dialog",
+  "source": "vortexmc/ui/js/components/instance_icon.js:34",
+  "phase": "U2",
+  "status": "todo",
+  "rust_path": null,
+  "test": null,
+  "notes": ""
+ },
+ {
+  "id": "dialog/instance_icon/L65",
+  "kind": "dialog",
+  "source": "vortexmc/ui/js/components/instance_icon.js:65",
+  "phase": "U2",
+  "status": "todo",
+  "rust_path": null,
+  "test": null,
+  "notes": ""
+ },
+ {
+  "id": "dialog/login/L33",
+  "kind": "dialog",
+  "source": "vortexmc/ui/js/components/login.js:33",
+  "phase": "U4",
+  "status": "todo",
+  "rust_path": null,
+  "test": null,
+  "notes": ""
+ },
+ {
+  "id": "dialog/name_dialog/L23",
+  "kind": "dialog",
+  "source": "vortexmc/ui/js/components/name_dialog.js:23",
+  "phase": "U2",
+  "status": "todo",
+  "rust_path": null,
+  "test": null,
+  "notes": ""
+ },
+ {
+  "id": "dialog/packreview/L91",
+  "kind": "dialog",
+  "source": "vortexmc/ui/js/components/packreview.js:91",
+  "phase": "U6",
+  "status": "todo",
+  "rust_path": null,
+  "test": null,
+  "notes": ""
+ },
+ {
+  "id": "dialog/removal/L21",
+  "kind": "dialog",
+  "source": "vortexmc/ui/js/components/removal.js:21",
+  "phase": "U6",
+  "status": "todo",
+  "rust_path": null,
+  "test": null,
+  "notes": ""
+ },
+ {
+  "id": "dialog/removal/L63",
+  "kind": "dialog",
+  "source": "vortexmc/ui/js/components/removal.js:63",
+  "phase": "U6",
+  "status": "todo",
+  "rust_path": null,
+  "test": null,
+  "notes": ""
+ },
+ {
+  "id": "dialog/risk/L15",
+  "kind": "dialog",
+  "source": "vortexmc/ui/js/components/risk.js:15",
+  "phase": "U8",
+  "status": "todo",
+  "rust_path": null,
+  "test": null,
+  "notes": ""
+ },
+ {
+  "id": "dialog/safemode/L9",
+  "kind": "dialog",
+  "source": "vortexmc/ui/js/components/safemode.js:9",
+  "phase": "U7",
+  "status": "todo",
+  "rust_path": null,
+  "test": null,
+  "notes": ""
+ },
+ {
+  "id": "dialog/shortcuts/shortcuts.keyboard_shortcuts",
+  "kind": "dialog",
+  "source": "vortexmc/ui/js/components/shortcuts.js:23",
+  "phase": "U2",
+  "status": "todo",
+  "rust_path": null,
+  "test": null,
+  "notes": ""
+ },
+ {
+  "id": "dialog/transfer_sheet/L43",
+  "kind": "dialog",
+  "source": "vortexmc/ui/js/components/transfer_sheet.js:43",
+  "phase": "U6",
+  "status": "todo",
+  "rust_path": null,
+  "test": null,
+  "notes": ""
+ },
+ {
+  "id": "dialog/kit/L70",
+  "kind": "dialog",
+  "source": "vortexmc/ui/js/layouts/critlayout/kit.js:70",
+  "phase": "U3",
+  "status": "todo",
+  "rust_path": null,
+  "test": null,
+  "notes": ""
+ },
+ {
+  "id": "dialog/addinstance/prismlayout.new_instance",
+  "kind": "dialog",
+  "source": "vortexmc/ui/js/layouts/prismlayout/addinstance.js:188",
+  "phase": "U3",
+  "status": "todo",
+  "rust_path": null,
+  "test": null,
+  "notes": ""
+ },
+ {
+  "id": "dialog/browse/L133",
+  "kind": "dialog",
+  "source": "vortexmc/ui/js/layouts/prismlayout/browse.js:133",
+  "phase": "U3",
+  "status": "todo",
+  "rust_path": null,
+  "test": null,
+  "notes": ""
+ },
+ {
+  "id": "dialog/browse/prismlayout.confirm_download",
+  "kind": "dialog",
+  "source": "vortexmc/ui/js/layouts/prismlayout/browse.js:155",
+  "phase": "U3",
+  "status": "todo",
+  "rust_path": null,
+  "test": null,
+  "notes": ""
+ },
+ {
+  "id": "dialog/gpages/prismlayout.java_downloader",
+  "kind": "dialog",
+  "source": "vortexmc/ui/js/layouts/prismlayout/gpages.js:128",
+  "phase": "U3",
+  "status": "todo",
+  "rust_path": null,
+  "test": null,
+  "notes": ""
+ },
+ {
+  "id": "dialog/gpages/prismlayout.offline_title",
+  "kind": "dialog",
+  "source": "vortexmc/ui/js/layouts/prismlayout/gpages.js:199",
+  "phase": "U3",
+  "status": "todo",
+  "rust_path": null,
+  "test": null,
+  "notes": ""
+ },
+ {
+  "id": "dialog/index/prismlayout.about_layout",
+  "kind": "dialog",
+  "source": "vortexmc/ui/js/layouts/prismlayout/index.js:61",
+  "phase": "U3",
+  "status": "todo",
+  "rust_path": null,
+  "test": null,
+  "notes": ""
+ },
+ {
+  "id": "dialog/index/prismlayout.news",
+  "kind": "dialog",
+  "source": "vortexmc/ui/js/layouts/prismlayout/index.js:71",
+  "phase": "U3",
+  "status": "todo",
+  "rust_path": null,
+  "test": null,
+  "notes": ""
+ },
+ {
+  "id": "dialog/main/L56",
+  "kind": "dialog",
+  "source": "vortexmc/ui/js/layouts/prismlayout/main.js:56",
+  "phase": "U3",
+  "status": "todo",
+  "rust_path": null,
+  "test": null,
+  "notes": ""
+ },
+ {
+  "id": "dialog/main/prismlayout.rename_group",
+  "kind": "dialog",
+  "source": "vortexmc/ui/js/layouts/prismlayout/main.js:120",
+  "phase": "U3",
+  "status": "todo",
+  "rust_path": null,
+  "test": null,
+  "notes": ""
+ },
+ {
+  "id": "dialog/misc/L40",
+  "kind": "dialog",
+  "source": "vortexmc/ui/js/layouts/prismlayout/misc.js:40",
+  "phase": "U3",
+  "status": "todo",
+  "rust_path": null,
+  "test": null,
+  "notes": ""
+ },
+ {
+  "id": "dialog/resources/prismlayout.preset_save",
+  "kind": "dialog",
+  "source": "vortexmc/ui/js/layouts/prismlayout/resources.js:141",
+  "phase": "U3",
+  "status": "todo",
+  "rust_path": null,
+  "test": null,
+  "notes": ""
+ },
+ {
+  "id": "dialog/resources/prismlayout.confirm_updates",
+  "kind": "dialog",
+  "source": "vortexmc/ui/js/layouts/prismlayout/resources.js:206",
+  "phase": "U3",
+  "status": "todo",
+  "rust_path": null,
+  "test": null,
+  "notes": ""
+ },
+ {
+  "id": "dialog/saves/prismlayout.backups",
+  "kind": "dialog",
+  "source": "vortexmc/ui/js/layouts/prismlayout/saves.js:78",
+  "phase": "U3",
+  "status": "todo",
+  "rust_path": null,
+  "test": null,
+  "notes": ""
+ },
+ {
+  "id": "dialog/saves/instance_backups.delete_this_backup",
+  "kind": "dialog",
+  "source": "vortexmc/ui/js/layouts/prismlayout/saves.js:94",
+  "phase": "U3",
+  "status": "todo",
+  "rust_path": null,
+  "test": null,
+  "notes": ""
+ },
+ {
+  "id": "dialog/saves/L159",
+  "kind": "dialog",
+  "source": "vortexmc/ui/js/layouts/prismlayout/saves.js:159",
+  "phase": "U3",
+  "status": "todo",
+  "rust_path": null,
+  "test": null,
+  "notes": ""
+ },
+ {
+  "id": "dialog/state/L48",
+  "kind": "dialog",
+  "source": "vortexmc/ui/js/layouts/prismlayout/state.js:48",
+  "phase": "U3",
+  "status": "todo",
+  "rust_path": null,
+  "test": null,
+  "notes": ""
+ },
+ {
+  "id": "dialog/index/xmcllayout.about_layout",
+  "kind": "dialog",
+  "source": "vortexmc/ui/js/layouts/xmcllayout/index.js:51",
+  "phase": "U3",
+  "status": "todo",
+  "rust_path": null,
+  "test": null,
+  "notes": ""
+ },
+ {
+  "id": "dialog/tasks/xmcllayout.task_manager",
+  "kind": "dialog",
+  "source": "vortexmc/ui/js/layouts/xmcllayout/tasks.js:55",
+  "phase": "U3",
+  "status": "todo",
+  "rust_path": null,
+  "test": null,
+  "notes": ""
+ },
+ {
+  "id": "dialog/rows/L27",
+  "kind": "dialog",
+  "source": "vortexmc/ui/js/pages/accounts/rows.js:27",
+  "phase": "U4",
+  "status": "todo",
+  "rust_path": null,
+  "test": null,
+  "notes": ""
+ },
+ {
+  "id": "dialog/rows/L31",
+  "kind": "dialog",
+  "source": "vortexmc/ui/js/pages/accounts/rows.js:31",
+  "phase": "U4",
+  "status": "todo",
+  "rust_path": null,
+  "test": null,
+  "notes": ""
+ },
+ {
+  "id": "dialog/overlays/L28",
+  "kind": "dialog",
+  "source": "vortexmc/ui/js/pages/design/overlays.js:28",
+  "phase": "U7",
+  "status": "todo",
+  "rust_path": null,
+  "test": null,
+  "notes": ""
+ },
+ {
+  "id": "dialog/overlays/gx.delete_world_title",
+  "kind": "dialog",
+  "source": "vortexmc/ui/js/pages/design/overlays.js:38",
+  "phase": "U7",
+  "status": "todo",
+  "rust_path": null,
+  "test": null,
+  "notes": ""
+ },
+ {
+  "id": "dialog/shell/gx.shell_dialog_title",
+  "kind": "dialog",
+  "source": "vortexmc/ui/js/pages/design/shell.js:20",
+  "phase": "U7",
+  "status": "todo",
+  "rust_path": null,
+  "test": null,
+  "notes": ""
+ },
+ {
+  "id": "dialog/install/L17",
+  "kind": "dialog",
+  "source": "vortexmc/ui/js/pages/discover/install.js:17",
+  "phase": "U6",
+  "status": "todo",
+  "rust_path": null,
+  "test": null,
+  "notes": ""
+ },
+ {
+  "id": "dialog/versions/L62",
+  "kind": "dialog",
+  "source": "vortexmc/ui/js/pages/discover/versions.js:62",
+  "phase": "U6",
+  "status": "todo",
+  "rust_path": null,
+  "test": null,
+  "notes": ""
+ },
+ {
+  "id": "dialog/servers/home_servers.add_a_server_to_home",
+  "kind": "dialog",
+  "source": "vortexmc/ui/js/pages/home/servers.js:27",
+  "phase": "U4",
+  "status": "todo",
+  "rust_path": null,
+  "test": null,
+  "notes": ""
+ },
+ {
+  "id": "dialog/servers/L52",
+  "kind": "dialog",
+  "source": "vortexmc/ui/js/pages/home/servers.js:52",
+  "phase": "U4",
+  "status": "todo",
+  "rust_path": null,
+  "test": null,
+  "notes": ""
+ },
+ {
+  "id": "dialog/backups/instance_backups.delete_this_backup",
+  "kind": "dialog",
+  "source": "vortexmc/ui/js/pages/instance/backups.js:18",
+  "phase": "U5",
+  "status": "todo",
+  "rust_path": null,
+  "test": null,
+  "notes": ""
+ },
+ {
+  "id": "dialog/export/L65",
+  "kind": "dialog",
+  "source": "vortexmc/ui/js/pages/instance/export.js:65",
+  "phase": "U5",
+  "status": "todo",
+  "rust_path": null,
+  "test": null,
+  "notes": ""
+ },
+ {
+  "id": "dialog/fastmods/instance_fastmods.performance_mods",
+  "kind": "dialog",
+  "source": "vortexmc/ui/js/pages/instance/fastmods.js:20",
+  "phase": "U5",
+  "status": "todo",
+  "rust_path": null,
+  "test": null,
+  "notes": ""
+ },
+ {
+  "id": "dialog/horizon_config/L23",
+  "kind": "dialog",
+  "source": "vortexmc/ui/js/pages/instance/horizon_config.js:23",
+  "phase": "U8",
+  "status": "todo",
+  "rust_path": null,
+  "test": null,
+  "notes": ""
+ },
+ {
+  "id": "dialog/horizon_convert/L13",
+  "kind": "dialog",
+  "source": "vortexmc/ui/js/pages/instance/horizon_convert.js:13",
+  "phase": "U8",
+  "status": "todo",
+  "rust_path": null,
+  "test": null,
+  "notes": ""
+ },
+ {
+  "id": "dialog/horizon_pack/hmods.export_pack",
+  "kind": "dialog",
+  "source": "vortexmc/ui/js/pages/instance/horizon_pack.js:45",
+  "phase": "U8",
+  "status": "todo",
+  "rust_path": null,
+  "test": null,
+  "notes": ""
+ },
+ {
+  "id": "dialog/horizon_prepare/L91",
+  "kind": "dialog",
+  "source": "vortexmc/ui/js/pages/instance/horizon_prepare.js:91",
+  "phase": "U8",
+  "status": "todo",
+  "rust_path": null,
+  "test": null,
+  "notes": ""
+ },
+ {
+  "id": "dialog/horizon_row/L30",
+  "kind": "dialog",
+  "source": "vortexmc/ui/js/pages/instance/horizon_row.js:30",
+  "phase": "U8",
+  "status": "todo",
+  "rust_path": null,
+  "test": null,
+  "notes": ""
+ },
+ {
+  "id": "dialog/horizon_sets/L10",
+  "kind": "dialog",
+  "source": "vortexmc/ui/js/pages/instance/horizon_sets.js:10",
+  "phase": "U8",
+  "status": "todo",
+  "rust_path": null,
+  "test": null,
+  "notes": ""
+ },
+ {
+  "id": "dialog/horizon_sets/hmods.save_set",
+  "kind": "dialog",
+  "source": "vortexmc/ui/js/pages/instance/horizon_sets.js:15",
+  "phase": "U8",
+  "status": "todo",
+  "rust_path": null,
+  "test": null,
+  "notes": ""
+ },
+ {
+  "id": "dialog/horizon_sets/L44",
+  "kind": "dialog",
+  "source": "vortexmc/ui/js/pages/instance/horizon_sets.js:44",
+  "phase": "U8",
+  "status": "todo",
+  "rust_path": null,
+  "test": null,
+  "notes": ""
+ },
+ {
+  "id": "dialog/horizon_trust/horizon_native.trust_title",
+  "kind": "dialog",
+  "source": "vortexmc/ui/js/pages/instance/horizon_trust.js:38",
+  "phase": "U8",
+  "status": "todo",
+  "rust_path": null,
+  "test": null,
+  "notes": ""
+ },
+ {
+  "id": "dialog/horizon_updates/hmods.updates_title",
+  "kind": "dialog",
+  "source": "vortexmc/ui/js/pages/instance/horizon_updates.js:32",
+  "phase": "U8",
+  "status": "todo",
+  "rust_path": null,
+  "test": null,
+  "notes": ""
+ },
+ {
+  "id": "dialog/issues/instance_issues.ignore_this_warning_2",
+  "kind": "dialog",
+  "source": "vortexmc/ui/js/pages/instance/issues.js:24",
+  "phase": "U5",
+  "status": "todo",
+  "rust_path": null,
+  "test": null,
+  "notes": ""
+ },
+ {
+  "id": "dialog/loader/common.mod_loader",
+  "kind": "dialog",
+  "source": "vortexmc/ui/js/pages/instance/loader.js:37",
+  "phase": "U5",
+  "status": "todo",
+  "rust_path": null,
+  "test": null,
+  "notes": ""
+ },
+ {
+  "id": "dialog/repair/instance_repair.reset_the_config_folder",
+  "kind": "dialog",
+  "source": "vortexmc/ui/js/pages/instance/repair.js:69",
+  "phase": "U5",
+  "status": "todo",
+  "rust_path": null,
+  "test": null,
+  "notes": ""
+ },
+ {
+  "id": "dialog/servers/L26",
+  "kind": "dialog",
+  "source": "vortexmc/ui/js/pages/instance/servers.js:26",
+  "phase": "U5",
+  "status": "todo",
+  "rust_path": null,
+  "test": null,
+  "notes": ""
+ },
+ {
+  "id": "dialog/servers/L59",
+  "kind": "dialog",
+  "source": "vortexmc/ui/js/pages/instance/servers.js:59",
+  "phase": "U5",
+  "status": "todo",
+  "rust_path": null,
+  "test": null,
+  "notes": ""
+ },
+ {
+  "id": "dialog/importwizard/import.title",
+  "kind": "dialog",
+  "source": "vortexmc/ui/js/pages/instances/importwizard.js:98",
+  "phase": "U6",
+  "status": "todo",
+  "rust_path": null,
+  "test": null,
+  "notes": ""
+ },
+ {
+  "id": "dialog/new/common.new_instance",
+  "kind": "dialog",
+  "source": "vortexmc/ui/js/pages/instances/new.js:134",
+  "phase": "U5",
+  "status": "todo",
+  "rust_path": null,
+  "test": null,
+  "notes": ""
+ },
+ {
+  "id": "dialog/audit/security_audit.clear_the_audit_log",
+  "kind": "dialog",
+  "source": "vortexmc/ui/js/pages/security/audit.js:25",
+  "phase": "U7",
+  "status": "todo",
+  "rust_path": null,
+  "test": null,
+  "notes": ""
+ },
+ {
+  "id": "dialog/data/security_data.export_diagnostics",
+  "kind": "dialog",
+  "source": "vortexmc/ui/js/pages/security/data.js:26",
+  "phase": "U7",
+  "status": "todo",
+  "rust_path": null,
+  "test": null,
+  "notes": ""
+ },
+ {
+  "id": "dialog/data/security_data.clear_caches",
+  "kind": "dialog",
+  "source": "vortexmc/ui/js/pages/security/data.js:36",
+  "phase": "U7",
+  "status": "todo",
+  "rust_path": null,
+  "test": null,
+  "notes": ""
+ },
+ {
+  "id": "dialog/data/security_data.forget_stored_sign_ins",
+  "kind": "dialog",
+  "source": "vortexmc/ui/js/pages/security/data.js:40",
+  "phase": "U7",
+  "status": "todo",
+  "rust_path": null,
+  "test": null,
+  "notes": ""
+ },
+ {
+  "id": "dialog/presets/appearance.rename_preset",
+  "kind": "dialog",
+  "source": "vortexmc/ui/js/pages/settings/presets.js:45",
+  "phase": "U7",
+  "status": "todo",
+  "rust_path": null,
+  "test": null,
+  "notes": ""
+ },
+ {
+  "id": "dialog/presets/appearance.duplicate_preset",
+  "kind": "dialog",
+  "source": "vortexmc/ui/js/pages/settings/presets.js:49",
+  "phase": "U7",
+  "status": "todo",
+  "rust_path": null,
+  "test": null,
+  "notes": ""
+ },
+ {
+  "id": "dialog/presets/L56",
+  "kind": "dialog",
+  "source": "vortexmc/ui/js/pages/settings/presets.js:56",
+  "phase": "U7",
+  "status": "todo",
+  "rust_path": null,
+  "test": null,
+  "notes": ""
+ },
+ {
+  "id": "dialog/presets/appearance.save_preset",
+  "kind": "dialog",
+  "source": "vortexmc/ui/js/pages/settings/presets.js:85",
+  "phase": "U7",
+  "status": "todo",
+  "rust_path": null,
+  "test": null,
+  "notes": ""
+ },
+ {
+  "id": "dialog/theme/appearance.rename_theme",
+  "kind": "dialog",
+  "source": "vortexmc/ui/js/pages/settings/theme.js:72",
+  "phase": "U7",
+  "status": "todo",
+  "rust_path": null,
+  "test": null,
+  "notes": ""
+ },
+ {
+  "id": "dialog/theme/appearance.duplicate_theme",
+  "kind": "dialog",
+  "source": "vortexmc/ui/js/pages/settings/theme.js:76",
+  "phase": "U7",
+  "status": "todo",
+  "rust_path": null,
+  "test": null,
+  "notes": ""
+ },
+ {
+  "id": "dialog/theme/L80",
+  "kind": "dialog",
+  "source": "vortexmc/ui/js/pages/settings/theme.js:80",
+  "phase": "U7",
+  "status": "todo",
+  "rust_path": null,
+  "test": null,
+  "notes": ""
+ },
+ {
+  "id": "dialog/updates/L31",
+  "kind": "dialog",
+  "source": "vortexmc/ui/js/pages/settings/updates.js:31",
+  "phase": "U7",
+  "status": "todo",
+  "rust_path": null,
+  "test": null,
+  "notes": ""
+ },
+ {
+  "id": "dialog/skin/skin.use_the_default_skin",
+  "kind": "dialog",
+  "source": "vortexmc/ui/js/pages/skin.js:82",
+  "phase": "U4",
+  "status": "todo",
+  "rust_path": null,
+  "test": null,
+  "notes": ""
+ },
+ {
+  "id": "dialog/items/trash.already_exists",
+  "kind": "dialog",
+  "source": "vortexmc/ui/js/pages/trash/items.js:36",
+  "phase": "U6",
+  "status": "todo",
+  "rust_path": null,
+  "test": null,
+  "notes": ""
+ },
+ {
+  "id": "dialog/items/L42",
+  "kind": "dialog",
+  "source": "vortexmc/ui/js/pages/trash/items.js:42",
+  "phase": "U6",
+  "status": "todo",
+  "rust_path": null,
+  "test": null,
+  "notes": ""
+ },
+ {
+  "id": "dialog/items/trash.empty_the_trash",
+  "kind": "dialog",
+  "source": "vortexmc/ui/js/pages/trash/items.js:47",
+  "phase": "U6",
+  "status": "todo",
+  "rust_path": null,
+  "test": null,
+  "notes": ""
+ },
+ {
+  "id": "dialog/world_restore/L15",
+  "kind": "dialog",
+  "source": "vortexmc/ui/js/pages/trash/world_restore.js:15",
+  "phase": "U6",
+  "status": "todo",
+  "rust_path": null,
+  "test": null,
+  "notes": ""
+ },
+ {
+  "id": "dialog/world_restore/L63",
+  "kind": "dialog",
+  "source": "vortexmc/ui/js/pages/trash/world_restore.js:63",
+  "phase": "U6",
+  "status": "todo",
+  "rust_path": null,
+  "test": null,
+  "notes": ""
+ },
+ {
+  "id": "dialog/worlds/world_trash.empty_q",
+  "kind": "dialog",
+  "source": "vortexmc/ui/js/pages/trash/worlds.js:54",
+  "phase": "U6",
+  "status": "todo",
+  "rust_path": null,
+  "test": null,
+  "notes": ""
+ }
+]

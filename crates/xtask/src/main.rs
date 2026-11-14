@@ -3,6 +3,7 @@
 
 mod licenses;
 mod package;
+mod uiledger;
 
 use std::path::PathBuf;
 use std::process::ExitCode;
@@ -89,6 +90,53 @@ fn main() -> ExitCode {
             }
             println!("marked {n} of {} ids {status}", ids.len());
             if n == ids.len() { ExitCode::SUCCESS } else { ExitCode::FAILURE }
+        }
+        ["uiledger", sub, rest @ ..] => {
+            let udir = root().join("docs/native-ui/ledger");
+            let mut l = match vx_ledger::load(&udir) {
+                Ok(l) => l,
+                Err(e) => return fail(&e),
+            };
+            match *sub {
+                "report" => {
+                    print!("{}", uiledger::report(&l));
+                    ExitCode::SUCCESS
+                }
+                "check" => {
+                    let upto = flag(rest, "--upto");
+                    if upto.is_some_and(|p| !uiledger::PHASES.contains(&p)) {
+                        return fail("unknown phase (U0..U10)");
+                    }
+                    let problems = uiledger::check(&l, &root(), upto);
+                    for p in &problems {
+                        println!("{p}");
+                    }
+                    if problems.is_empty() {
+                        println!("uiledger check passed");
+                        ExitCode::SUCCESS
+                    } else {
+                        println!("uiledger check FAILED: {} problems", problems.len());
+                        ExitCode::FAILURE
+                    }
+                }
+                "mark" => {
+                    let Some(status) = flag(rest, "--status") else { return fail("--status is required") };
+                    let flags = ["--status", "--rust-path", "--test", "--notes"];
+                    let ids: Vec<String> = rest
+                        .iter()
+                        .enumerate()
+                        .filter(|(i, w)| !w.starts_with("--") && !(*i > 0 && flags.contains(&rest[i - 1])))
+                        .map(|(_, w)| w.to_string())
+                        .collect();
+                    let n = vx_ledger::mark(&mut l, &ids, status, flag(rest, "--rust-path"), flag(rest, "--test"), flag(rest, "--notes"));
+                    if let Err(e) = vx_ledger::save(&udir, &l) {
+                        return fail(&e);
+                    }
+                    println!("marked {n} of {} ids {status}", ids.len());
+                    if n == ids.len() { ExitCode::SUCCESS } else { ExitCode::FAILURE }
+                }
+                _ => fail("usage: cargo xtask uiledger report | check [--upto Un] | mark --status S [--rust-path P] [--test T] [--notes TEXT] ID..."),
+            }
         }
         _ => fail("usage: cargo xtask build-ui, package [--app-only], licenses, or ledger (check [--upto PHASE] | report | mark --status S [--rust-path P] [--test T] [--notes TEXT] ID...)"),
     }

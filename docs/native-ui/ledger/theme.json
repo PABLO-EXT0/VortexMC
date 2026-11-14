@@ -1,0 +1,62 @@
+[
+ {
+  "id": "theme/dark",
+  "kind": "theme",
+  "source": "vortexmc/ui/css/tokens.css:1",
+  "phase": "U3",
+  "status": "todo",
+  "rust_path": null,
+  "test": null,
+  "notes": "base (:root) palette"
+ },
+ {
+  "id": "theme/amoled",
+  "kind": "theme",
+  "source": "vortexmc/ui/css/themes/amoled.css",
+  "phase": "U3",
+  "status": "todo",
+  "rust_path": null,
+  "test": null,
+  "notes": ""
+ },
+ {
+  "id": "theme/glass-dark",
+  "kind": "theme",
+  "source": "vortexmc/ui/css/themes/glass-dark.css",
+  "phase": "U3",
+  "status": "todo",
+  "rust_path": null,
+  "test": null,
+  "notes": ""
+ },
+ {
+  "id": "theme/glass-light",
+  "kind": "theme",
+  "source": "vortexmc/ui/css/themes/glass-light.css",
+  "phase": "U3",
+  "status": "todo",
+  "rust_path": null,
+  "test": null,
+  "notes": ""
+ },
+ {
+  "id": "theme/high-contrast",
+  "kind": "theme",
+  "source": "vortexmc/ui/css/themes/high-contrast.css",
+  "phase": "U3",
+  "status": "todo",
+  "rust_path": null,
+  "test": null,
+  "notes": ""
+ },
+ {
+  "id": "theme/light",
+  "kind": "theme",
+  "source": "vortexmc/ui/css/themes/light.css",
+  "phase": "U3",
+  "status": "todo",
+  "rust_path": null,
+  "test": null,
+  "notes": ""
+ }
+]

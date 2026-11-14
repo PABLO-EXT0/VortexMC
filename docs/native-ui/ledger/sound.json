@@ -1,0 +1,82 @@
+[
+ {
+  "id": "sound/click",
+  "kind": "sound",
+  "source": "vortexmc/ui/js/sound.js:8",
+  "phase": "U2",
+  "status": "todo",
+  "rust_path": null,
+  "test": null,
+  "notes": ""
+ },
+ {
+  "id": "sound/toggle-on",
+  "kind": "sound",
+  "source": "vortexmc/ui/js/sound.js:9",
+  "phase": "U2",
+  "status": "todo",
+  "rust_path": null,
+  "test": null,
+  "notes": ""
+ },
+ {
+  "id": "sound/toggle-off",
+  "kind": "sound",
+  "source": "vortexmc/ui/js/sound.js:10",
+  "phase": "U2",
+  "status": "todo",
+  "rust_path": null,
+  "test": null,
+  "notes": ""
+ },
+ {
+  "id": "sound/success",
+  "kind": "sound",
+  "source": "vortexmc/ui/js/sound.js:11",
+  "phase": "U2",
+  "status": "todo",
+  "rust_path": null,
+  "test": null,
+  "notes": ""
+ },
+ {
+  "id": "sound/error",
+  "kind": "sound",
+  "source": "vortexmc/ui/js/sound.js:12",
+  "phase": "U2",
+  "status": "todo",
+  "rust_path": null,
+  "test": null,
+  "notes": ""
+ },
+ {
+  "id": "sound/launch",
+  "kind": "sound",
+  "source": "vortexmc/ui/js/sound.js:13",
+  "phase": "U2",
+  "status": "todo",
+  "rust_path": null,
+  "test": null,
+  "notes": ""
+ },
+ {
+  "id": "sound/ready",
+  "kind": "sound",
+  "source": "vortexmc/ui/js/sound.js:14",
+  "phase": "U2",
+  "status": "todo",
+  "rust_path": null,
+  "test": null,
+  "notes": ""
+ },
+ {
+  "id": "sound/engine",
+  "kind": "sound",
+  "source": "vortexmc/ui/js/sound.js:1",
+  "phase": "U2",
+  "status": "todo",
+  "rust_path": null,
+  "test": null,
+  "notes": "setting gate, volume, Lite mute, lazy start on gesture"
+ }
+]
