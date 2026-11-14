@@ -302,3 +302,41 @@ fn changing_a_pack_list_keeps_latin1_bytes_exactly() {
         }
     }
 }
+
+#[test]
+fn a_new_key_goes_at_the_end_and_bad_bytes_survive_enabling_a_pack() {
+    assert_eq!(set_option("a:1", "b", "2").unwrap(), "a:1\nb:2\n");
+    assert_eq!(set_option("", "b", "2").unwrap(), "b:2\n");
+    let p = pk();
+    let raw: &[u8] = b"lang:en_us\nname:caf\xe9\nresourcePacks:[\"vanilla\"]\n";
+    std::fs::write(p.game.join("options.txt"), raw).unwrap();
+    p.put("resourcepacks", "A.zip", &pack_zip());
+    p.enable("resourcepacks/A.zip", true).unwrap();
+    let want: Vec<u8> = b"lang:en_us\nname:caf\xe9\nresourcePacks:[\"vanilla\",\"file/A.zip\"]\n".to_vec();
+    // (this test instance is 1.21.4, so the pack-format-34 pack is also named in incompatibleResourcePacks, as in Python)
+    let got = std::fs::read(p.game.join("options.txt")).unwrap();
+    assert!(got.starts_with(&want), "the Latin-1 byte must survive the rewrite: {:?}", String::from_utf8_lossy(&got));
+    assert_eq!(&got[want.len()..], b"incompatibleResourcePacks:[\"file/A.zip\"]\n");
+}
+
+#[test]
+fn line_breaks_cannot_get_in_and_quoted_names_stay_one_json_value() {
+    assert_eq!(set_option("", "resourcePacks", "[\"a\"]\nfov:9").unwrap_err().code, "validation");
+    let names: Vec<String> = vec!["file/He said \"hi\".zip".into(), "file/ünï.zip".into()];
+    let text = set_option("", "resourcePacks", &render_list(&names)).unwrap();
+    assert_eq!(text.matches('\n').count(), 1);
+    assert_eq!(parse_list(get_option(&text, "resourcePacks").as_deref()).unwrap(), names);
+}
+
+#[test]
+fn a_damaged_pack_is_listed_with_why_and_cannot_be_turned_on() {
+    let p = pk();
+    let id = p.put("resourcepacks", "bad.zip", b"not a zip at all");
+    assert!(!p.row(&id)["problem"].as_str().unwrap_or("").is_empty());
+    assert_eq!(p.enable(&id, true).unwrap_err().code, "validation");
+}
+
+#[test]
+fn a_version_before_113_uses_plain_names() {
+    assert!(!uses_file_prefix("1.12.2") && uses_file_prefix("1.13") && uses_file_prefix("26.3") && uses_file_prefix("24w10a"));
+}
