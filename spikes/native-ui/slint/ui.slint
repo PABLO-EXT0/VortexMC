@@ -1,0 +1,74 @@
+import { ListView, ScrollView } from "std-widgets.slint";
+
+export struct Inst { name: string, sub: string }
+export struct Mod { name: string, ver: string, on: bool }
+
+component Card inherits Rectangle {
+    in property <string> title; in property <string> body;
+    background: #1a2230; border-radius: 12px; border-width: 1px; border-color: #ffffff22;
+    VerticalLayout { padding: 16px; spacing: 6px;
+        Text { text: root.title; color: #f2f4f8; font-size: 16px; font-weight: 700; }
+        Text { text: root.body; color: #9aa7ba; font-size: 13px; wrap: word-wrap; }
+    }
+}
+
+component Tab inherits Rectangle {
+    in property <string> label; in property <bool> active; callback clicked;
+    background: active ? #f7a830 : #1a2230; border-radius: 8px; height: 32px; width: 110px;
+    Text { text: root.label; color: root.active ? #101419 : #f2f4f8; }
+    TouchArea { clicked => { root.clicked(); } }
+}
+
+export component App inherits Window {
+    title: "spike";
+    preferred-width: 1100px; preferred-height: 800px; background: #0d1117;
+    in property <[Inst]> insts; in property <[Mod]> mods;
+    in-out property <int> tab: 0;
+    in-out property <bool> dlg: false;
+    in-out property <length> mods-y; in-out property <length> inst-y;
+    VerticalLayout { padding: 16px; spacing: 12px;
+        HorizontalLayout { spacing: 8px;
+            Tab { label: "Home"; active: root.tab == 0; clicked => { root.tab = 0; } }
+            Tab { label: "Instances"; active: root.tab == 1; clicked => { root.tab = 1; } }
+            Tab { label: "Mods"; active: root.tab == 2; clicked => { root.tab = 2; } }
+        }
+        if root.tab == 0: VerticalLayout { spacing: 12px;
+            Rectangle { height: 220px; border-radius: 16px; background: @linear-gradient(135deg, #243b55, #141e30);
+                Text { text: "LAUNCH  Fabric Daily 1.21.11"; color: #f7a830; font-size: 32px; font-weight: 800; } }
+            HorizontalLayout { spacing: 12px;
+                Card { title: "Changelog"; body: "A Home page with your last instance, what is running and your Horizon status."; }
+                Card { title: "Accounts"; body: "Steve_Mock, offline. Sign in again to play online."; }
+                Card { title: "Health"; body: "A checker that looks for broken mods and missing files before every launch."; }
+            }
+        }
+        if root.tab == 1: ListView {
+            viewport-y <=> root.inst-y;
+            for i in root.insts: Rectangle { height: 64px;
+                Rectangle { x: 0; y: 4px; height: 56px; background: #1a2230; border-radius: 10px;
+                    HorizontalLayout { padding: 10px; spacing: 12px;
+                        Rectangle { width: 40px; background: #f7a830; border-radius: 8px; }
+                        VerticalLayout { Text { text: i.name; color: #f2f4f8; } Text { text: i.sub; color: #9aa7ba; font-size: 12px; } }
+                    } } }
+        }
+        if root.tab == 2: VerticalLayout { spacing: 8px;
+            Tab { label: "Dialog"; active: false; clicked => { root.dlg = true; } }
+            ListView {
+                viewport-y <=> root.mods-y;
+                for m in root.mods: Rectangle { height: 40px;
+                    HorizontalLayout { padding: 8px; spacing: 10px;
+                        Rectangle { width: 24px; height: 24px; background: m.on ? #4ade80 : #55607a; border-radius: 4px; }
+                        Text { text: m.name; color: #f2f4f8; vertical-alignment: center; }
+                        Text { text: m.ver; color: #9aa7ba; vertical-alignment: center; }
+                    } }
+            }
+        }
+    }
+    if root.dlg: Rectangle { background: #000000aa;
+        TouchArea { }
+        Rectangle { width: 420px; height: 200px; background: #1a2230; border-radius: 14px;
+            VerticalLayout { padding: 20px; spacing: 10px;
+                Text { text: "Delete 3 mods?"; color: #f2f4f8; font-size: 18px; font-weight: 700; }
+                Text { text: "They go to the trash and can be restored."; color: #9aa7ba; }
+                Tab { label: "Close"; active: true; clicked => { root.dlg = false; } }
+            } } }
+}

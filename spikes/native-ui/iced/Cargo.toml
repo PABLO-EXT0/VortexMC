@@ -1,0 +1,20 @@
+[package]
+name = "spike-iced"
+version = "0.0.0"
+edition = "2021"
+publish = false
+
+[workspace]
+
+[features]
+default = ["tiny-skia"]
+tiny-skia = ["iced/tiny-skia"]
+wgpu = ["iced/wgpu"]
+
+[dependencies]
+iced = { version = "0.13", default-features = false, features = ["advanced", "tokio"] }
+
+[profile.release]
+opt-level = 3
+lto = "thin"
+strip = true
