@@ -25,6 +25,7 @@ vx-horizon = { path = "crates/vx-horizon" }
 vx-home = { path = "crates/vx-home" }
 vx-ledger = { path = "crates/vx-ledger" }
 vx-shell = { path = "crates/vx-shell", default-features = false }
+vx-ui = { path = "crates/vx-ui", default-features = false }
 
 [profile.release]
 lto = "fat"

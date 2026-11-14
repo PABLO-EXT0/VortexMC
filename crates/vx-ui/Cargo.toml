@@ -1,0 +1,24 @@
+[package]
+name = "vx-ui"
+description = "VortexMC native UI core: bridge client, store, router, i18n, theme tokens, splash, window shell (Slint, software renderer)"
+version.workspace = true
+edition.workspace = true
+license.workspace = true
+
+[features]
+default = ["gui"]
+# The Slint window. Off for headless logic tests.
+gui = ["dep:slint", "dep:slint-build"]
+
+[dependencies]
+vx-core.workspace = true
+serde.workspace = true
+serde_json.workspace = true
+tracing.workspace = true
+slint = { version = "1", optional = true, default-features = false, features = ["std", "compat-1-2", "backend-winit-wayland", "backend-winit-x11", "renderer-software", "accessibility"] }
+
+[build-dependencies]
+slint-build = { version = "1", optional = true }
+
+[dev-dependencies]
+tempfile = "3"
