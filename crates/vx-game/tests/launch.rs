@@ -1,7 +1,7 @@
 //! Phase 4b: the launch-command matrix (Rust argv equals Python's byte for byte), library resolution and rule
 //! evaluation against Python, argument splitting, log parsing, and a real (fake-Java) process run.
 
-use serde_json::{json, Map, Value};
+use serde_json::{json, Value};
 use std::path::PathBuf;
 use vx_core::testing::Oracle;
 use vx_game::launch::command::{build_command, redact, split_args, LaunchPlan};
@@ -459,7 +459,6 @@ fn game_session_runs_a_process_and_records_play() {
         .iter()
         .any(|l| l == "[VortexMC] Game exited with code 3"));
     assert!(played.lock().unwrap().is_some());
-    let _: Map<String, Value> = Map::new();
 }
 
 #[path = "../../vx-net/tests/fake/mod.rs"]

@@ -761,7 +761,7 @@ fn conflicts_rename_skip_replace_with_backup() {
 #[test]
 fn blocks_running_open_links_space_and_versions() {
     let env = Env::new();
-    let w = env.w(&env.a, "World1");
+    let _w = env.w(&env.a, "World1");
     let plan = |env: &Env| {
         env.transfer
             .plan(
@@ -787,9 +787,9 @@ fn blocks_running_open_links_space_and_versions() {
     env.active.lock().unwrap().clear();
     #[cfg(unix)]
     {
-        std::os::unix::fs::symlink(env._tmp.path(), w.join("evil")).unwrap();
+        std::os::unix::fs::symlink(env._tmp.path(), _w.join("evil")).unwrap();
         assert_eq!(plan(&env)["worlds"][0]["problem"], "links");
-        std::fs::remove_file(w.join("evil")).unwrap();
+        std::fs::remove_file(_w.join("evil")).unwrap();
     }
     env.free.store(1000, Ordering::SeqCst);
     assert!(plan(&env)["targets"][0]["blocked"]

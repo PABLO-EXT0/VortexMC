@@ -52,6 +52,7 @@ impl Rig {
         self.s
             .file("/v3/assets/latest/21/hotspot", rel.to_string().as_bytes())
     }
+    #[cfg(unix)]
     fn managed_ids(&self) -> Vec<String> {
         self.jm
             .list()
