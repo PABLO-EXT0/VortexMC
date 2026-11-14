@@ -40,6 +40,17 @@ fn capitalize(s: &str) -> String {
     c.next().map(|f| f.to_uppercase().collect::<String>() + c.as_str()).unwrap_or_default()
 }
 
+/// Safe mode (vx-health): every mod off for one run, put back afterwards.
+pub trait SafeRun: Send + Sync {
+    /// what the launch uses instead of the instance's own values
+    fn settings(&self, instance: &Value) -> Value;
+    fn begin(&self, id: &str) -> VxResult<Value>;
+    fn restore(&self, id: &str) -> usize;
+}
+
+/// (instance id, started, exit code, crashed, console) -> the crash history
+pub type ExitRecorder = Box<dyn Fn(&str, f64, i32, bool, Vec<String>) + Send + Sync>;
+
 /// (instance id, confirmed) -> health summary, or `launch_blocked`
 pub type Gate = Box<dyn Fn(&str, bool) -> VxResult<Value> + Send + Sync>;
 
@@ -56,6 +67,8 @@ pub struct Launcher {
     pub loaders: std::sync::OnceLock<Arc<crate::loaders::Loaders>>,
     /// the compatibility check (vx-health), run before every launch: (instance id, confirmed) -> summary
     pub gate: std::sync::OnceLock<Gate>,
+    pub safe: std::sync::OnceLock<Arc<dyn SafeRun>>,
+    pub recorder: std::sync::OnceLock<Arc<ExitRecorder>>,
     games: Mutex<HashMap<String, Arc<GameSession>>>,
 }
 
@@ -82,6 +95,8 @@ impl Launcher {
             audit,
             loaders: Default::default(),
             gate: Default::default(),
+            safe: Default::default(),
+            recorder: Default::default(),
             games: Mutex::default(),
         })
     }
@@ -107,13 +122,13 @@ impl Launcher {
             .any(|s| ACTIVE.contains(&s.state()))
     }
 
-    pub fn launch(
-        self: &Arc<Self>,
-        id: &str,
-        confirmed: bool,
-        quick: Option<Map<String, Value>>,
-    ) -> VxResult<Value> {
-        let instance = self.instances.get(id)?;
+    pub fn launch(self: &Arc<Self>, id: &str, confirmed: bool, quick: Option<Map<String, Value>>) -> VxResult<Value> {
+        self.launch_with(id, confirmed, quick, false)
+    }
+
+    /// `safe`: start with every mod off and the launcher's own JVM defaults (Python's `launch(.., safe=True)`).
+    pub fn launch_with(self: &Arc<Self>, id: &str, confirmed: bool, quick: Option<Map<String, Value>>, safe: bool) -> VxResult<Value> {
+        let mut instance = self.instances.get(id)?;
         let horizon = instance["type"] == "horizon";
         if quick.is_some() && horizon {
             return Err(VxError::validation(
@@ -150,7 +165,7 @@ impl Launcher {
             ));
         }
         let mut health = Value::Null;
-        if let Some(gate) = self.gate.get() {
+        if let (Some(gate), false) = (self.gate.get(), safe) { // safe mode has no mods to check
             match gate(id, confirmed) {
                 Ok(h) => health = h,
                 Err(e) if e.code == "launch_blocked" => return Err(e),
@@ -164,6 +179,10 @@ impl Launcher {
             self.bus.clone(),
             Box::new(move |s| inst.record_play(&iid, s)),
         );
+        if let Some(rec) = self.recorder.get() {
+            let (rec, iid2, started) = (rec.clone(), id.to_string(), session.started());
+            *session.on_finish.lock().unwrap() = Some(Box::new(move |code, crashed, lines| rec(&iid2, started, code, crashed, lines)));
+        }
         {
             let mut games = self.games.lock().unwrap();
             if games.get(id).is_some_and(|s| ACTIVE.contains(&s.state())) {
@@ -174,13 +193,20 @@ impl Launcher {
             }
             games.insert(id.into(), session.clone());
         }
+        let safe_run = if safe { self.safe.get().cloned() } else { None };
+        if let Some(sr) = &safe_run {
+            let (sr2, iid) = (sr.clone(), id.to_string());
+            *session.on_end.lock().unwrap() = Some(Box::new(move || { sr2.restore(&iid); })); // whatever way the run ends
+            let patch = sr.settings(&instance);
+            for (k, v) in patch.as_object().into_iter().flatten() { instance[k] = v.clone() }
+        }
         if let Some(a) = &self.audit {
             a.record(
                 "launch",
                 &[
                     ("instance", json!(id)),
                     ("label", instance.get("name").cloned().unwrap_or(json!(""))),
-                    ("safe", json!(false)),
+                    ("safe", json!(safe)),
                     ("quick", json!(quick.is_some())),
                 ],
             );
@@ -188,7 +214,13 @@ impl Launcher {
         let (me, s2) = (self.clone(), session.clone());
         let name = format!("Launching {}", instance["name"].as_str().unwrap_or(""));
         let task = self.tasks.start(&name, true, move |t| {
-            let r = me.prepare_and_start(t, &s2, &instance, &account, quick.as_ref());
+            let r = (|| {
+                if let Some(sr) = &safe_run {
+                    s2.note("Safe mode: mods are turned off for this run and come back afterwards", "INFO");
+                    sr.begin(instance["id"].as_str().unwrap_or(""))?;
+                }
+                me.prepare_and_start(t, &s2, &instance, &account, quick.as_ref())
+            })();
             match &r {
                 Err(e) if e.code == "cancelled" => s2.abort(),
                 Err(e) => s2.fail(&e.message),

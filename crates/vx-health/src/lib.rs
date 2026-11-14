@@ -2,6 +2,11 @@
 
 pub mod base;
 pub mod cache;
+pub mod diagnostics;
+pub mod fast_mode;
+pub mod safe_mode;
+pub mod services;
+pub mod security_center;
 pub mod crash;
 pub mod bridge;
 pub mod engine;

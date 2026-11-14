@@ -16,6 +16,9 @@ tracing.workspace = true
 regex = "1"
 sha1 = "0.10"
 hex = "0.4"
+uuid = { version = "1", features = ["v4"] }
+time = { version = "0.3", features = ["local-offset"] }
+zip = { version = "2", default-features = false, features = ["deflate"] }
 rusqlite = { version = "0.32", features = ["bundled"] }
 
 [dev-dependencies]

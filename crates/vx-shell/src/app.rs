@@ -71,6 +71,20 @@ impl App {
                 let mc = inst["mc_version"].as_str()?;
                 vx_core::fsutil::read_json(&m.version_dir(mc).ok()?.join(format!("{mc}.json")))
             });
+            let cache = Arc::new(vx_health::cache::HealthCache::new(ctx.paths.root.join("health.db")));
+            let crashes = Arc::new(vx_health::crash::Crashes::new(launch.instances.clone()));
+            let n = content.notifications.clone();
+            *crashes.on_crash.lock().unwrap() = Some(Box::new(move |id, name, parsed| n.crash(id, name, parsed)));
+            let c2 = crashes.clone();
+            let _ = launch.launcher.recorder.set(Arc::new(Box::new(move |id, started, code, crashed, lines| c2.record_exit(id, started, code as i64, crashed, &lines))));
+            let remote = Arc::new(vx_health::remote::Remote { cache: cache.clone(), modrinth: content.content.clients["modrinth"].clone() });
+            let repair = Arc::new(vx_health::repair::Repair { instances: launch.instances.clone(), mojang: launch.mojang.clone(), loaders: launch.loaders.clone(), launcher: launch.launcher.clone() });
+            h.attach(vx_health::engine::Attached { crashes, remote, repair, cache });
+            let n = content.notifications.clone();
+            *h.on_repair.lock().unwrap() = Some(Box::new(move |id, name, f| n.repair_suggested(id, name, f)));
+            let safe = Arc::new(vx_health::safe_mode::SafeMode::new(launch.instances.clone(), Some(audit.clone())));
+            safe.recover_all();
+            let _ = launch.launcher.safe.set(safe);
             let g = h.clone();
             let _ = launch.launcher.gate.set(Box::new(move |id, confirmed| g.gate(id, confirmed)));
             let g = h.clone();
@@ -118,6 +132,21 @@ impl App {
         let l = app.launch.launcher.clone();
         let perf = Arc::new(vx_health::perf::Perf::new(app.launch.instances.clone(), Arc::new(move |i: &str| l.is_active(i))));
         vx_health::bridge::register(&mut reg, &app.health, &fixes, &perf, &app.launch.instances);
+        {
+            let l = app.launch.launcher.clone();
+            let active: Arc<dyn Fn(&str) -> bool + Send + Sync> = Arc::new(move |i: &str| l.is_active(i));
+            let repair = Arc::new(vx_health::repair::Repair { instances: app.launch.instances.clone(), mojang: app.launch.mojang.clone(), loaders: app.launch.loaders.clone(), launcher: app.launch.launcher.clone() });
+            let hs = Arc::new(vx_health::services::HealthServices {
+                ctx: app.ctx.clone(), health: app.health.clone(), repair: repair.clone(),
+                verifier: Arc::new(vx_health::verify::Verifier { instances: app.launch.instances.clone(), repair, provenance: app.content.provenance.clone(), audit: Some(app.audit.clone()) }),
+                fast: Arc::new(vx_health::fast_mode::FastMode { content: app.content.content.clone(), instances: app.launch.instances.clone(), is_active: active }),
+                perf: perf.clone(),
+                security: Arc::new(vx_health::security_center::SecurityCenter { ctx: app.ctx.clone(), audit: app.audit.clone(), sessions: Some(app.accounts.sessions.clone()) }),
+                diagnostics: Arc::new(vx_health::diagnostics::Diagnostics::new(app.ctx.clone(), app.accounts.accounts.clone(), app.launch.instances.clone(), app.launch.java.clone(), app.audit.clone())),
+                audit: app.audit.clone(), instances: app.launch.instances.clone(), launcher: app.launch.launcher.clone(), mojang: app.launch.mojang.clone(), loaders: app.launch.loaders.clone(),
+            });
+            vx_health::services::register(&mut reg, &hs);
+        }
         vx_import::bridge::register(&mut reg, &app.imports);
         let content = app.content.clone();
         app.config_hooks.lock().unwrap().push(Box::new(move || content.config_changed()));
