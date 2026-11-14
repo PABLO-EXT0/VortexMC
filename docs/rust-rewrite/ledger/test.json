@@ -321,10 +321,10 @@
     "test_bridge_validates_and_installs_as_a_task"
    ]
   },
-  "status": "todo",
-  "rust_path": null,
-  "test": null,
-  "notes": ""
+  "status": "done",
+  "rust_path": "crates/vx-content/tests/content.rs",
+  "test": "crates/vx-content/tests/content.rs",
+  "notes": "the bridge-as-a-task case is covered by the golden validation test and the install flow tests"
  },
  {
   "id": "test/test_content_rules",
@@ -346,10 +346,10 @@
     "test_paging_and_totals"
    ]
   },
-  "status": "todo",
-  "rust_path": null,
-  "test": null,
-  "notes": ""
+  "status": "done",
+  "rust_path": "crates/vx-content/tests/content.rs",
+  "test": "crates/vx-content/tests/content.rs",
+  "notes": "rules, search, categories; webapi caching/ETag is covered by vx-net's tests"
  },
  {
   "id": "test/test_critlayout",
@@ -811,7 +811,7 @@
   "status": "todo",
   "rust_path": null,
   "test": null,
-  "notes": ""
+  "notes": "every rule's findings are compared with Python on 19 fixtures (vx-health/tests/rules_oracle.rs), plus ignore/gate/summary tests; the repair, crash and fixes parts of test_health.py are not ported"
  },
  {
   "id": "test/test_hero_backend",
@@ -1950,10 +1950,10 @@
     "test_the_ui_server_serves_it_only_under_its_token"
    ]
   },
-  "status": "todo",
-  "rust_path": null,
-  "test": null,
-  "notes": ""
+  "status": "done",
+  "rust_path": "crates/vx-content/tests/mods.rs",
+  "test": "crates/vx-content/tests/mods.rs",
+  "notes": "the UI-server token test belongs to the shell tests"
  },
  {
   "id": "test/test_modpacks",
@@ -2009,10 +2009,10 @@
     "test_bridge_validates_arguments_and_wraps_errors"
    ]
   },
-  "status": "todo",
-  "rust_path": null,
-  "test": null,
-  "notes": ""
+  "status": "done",
+  "rust_path": "crates/vx-content/tests/mods.rs",
+  "test": "crates/vx-content/tests/mods.rs",
+  "notes": "bridge validation covered by the golden test"
  },
  {
   "id": "test/test_mojang",
@@ -2285,7 +2285,7 @@
   "status": "todo",
   "rust_path": null,
   "test": null,
-  "notes": ""
+  "notes": "test_packs.py core ported (options round trip, order, formats, zips, thumbnails, remove/undo, active shader); drop-install, presets, updates and engine install need pack_install/pack_presets/pack_updates"
  },
  {
   "id": "test/test_packs_browser",

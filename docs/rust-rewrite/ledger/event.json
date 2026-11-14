@@ -107,9 +107,9 @@
     "vortexmc/ui/js/components/health.js:44"
    ]
   },
-  "status": "todo",
-  "rust_path": null,
-  "test": null,
+  "status": "done",
+  "rust_path": "crates/vx-health/src/engine.rs",
+  "test": "crates/vx-health/tests/engine.rs",
   "notes": ""
  },
  {

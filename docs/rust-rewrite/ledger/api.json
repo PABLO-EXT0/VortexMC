@@ -933,9 +933,9 @@
    "return_keys": [],
    "doc": "One page of results. params: query, kind, sources, mc_version, loader, category, sort, page, show_incompatible."
   },
-  "status": "todo",
-  "rust_path": null,
-  "test": null,
+  "status": "done",
+  "rust_path": "crates/vx-content/src/content/bridge.rs",
+  "test": "crates/vx-shell/tests/shell.rs::golden_validation_cases_match_for_phase5_and_6_methods",
   "notes": ""
  },
  {
@@ -955,9 +955,9 @@
    "return_keys": [],
    "doc": ""
   },
-  "status": "todo",
-  "rust_path": null,
-  "test": null,
+  "status": "done",
+  "rust_path": "crates/vx-content/src/content/bridge.rs",
+  "test": "crates/vx-shell/tests/shell.rs::golden_validation_cases_match_for_phase5_and_6_methods",
   "notes": ""
  },
  {
@@ -986,9 +986,9 @@
    "return_keys": [],
    "doc": "Builds of one project, newest first, each marked for the instance's Minecraft version and loader."
   },
-  "status": "todo",
-  "rust_path": null,
-  "test": null,
+  "status": "done",
+  "rust_path": "crates/vx-content/src/content/bridge.rs",
+  "test": "crates/vx-shell/tests/shell.rs::golden_validation_cases_match_for_phase5_and_6_methods",
   "notes": ""
  },
  {
@@ -1016,9 +1016,9 @@
    "return_keys": [],
    "doc": "What installing would do: the files, their dependencies, and anything that could go wrong."
   },
-  "status": "todo",
-  "rust_path": null,
-  "test": null,
+  "status": "done",
+  "rust_path": "crates/vx-content/src/content/bridge.rs",
+  "test": "crates/vx-shell/tests/shell.rs::golden_validation_cases_match_for_phase5_and_6_methods",
   "notes": ""
  },
  {
@@ -1048,9 +1048,9 @@
    "return_keys": [],
    "doc": "Download and install a project with its required dependencies. Runs as a task."
   },
-  "status": "todo",
-  "rust_path": null,
-  "test": null,
+  "status": "done",
+  "rust_path": "crates/vx-content/src/content/bridge.rs",
+  "test": "crates/vx-shell/tests/shell.rs::golden_validation_cases_match_for_phase5_and_6_methods",
   "notes": ""
  },
  {
@@ -1070,9 +1070,9 @@
    "return_keys": [],
    "doc": ""
   },
-  "status": "todo",
-  "rust_path": null,
-  "test": null,
+  "status": "done",
+  "rust_path": "crates/vx-content/src/content/bridge.rs",
+  "test": "crates/vx-shell/tests/shell.rs::golden_validation_cases_match_for_phase5_and_6_methods",
   "notes": ""
  },
  {
@@ -1092,9 +1092,9 @@
    "return_keys": [],
    "doc": ""
   },
-  "status": "todo",
-  "rust_path": null,
-  "test": null,
+  "status": "done",
+  "rust_path": "crates/vx-content/src/content/bridge.rs",
+  "test": "crates/vx-shell/tests/shell.rs::golden_validation_cases_match_for_phase5_and_6_methods",
   "notes": ""
  },
  {
@@ -1117,9 +1117,9 @@
    "return_keys": [],
    "doc": "Open a page in the player's browser. Modrinth and CurseForge pages open at once; any other https address"
   },
-  "status": "todo",
-  "rust_path": null,
-  "test": null,
+  "status": "done",
+  "rust_path": "crates/vx-content/src/content/bridge.rs",
+  "test": "crates/vx-shell/tests/shell.rs::golden_validation_cases_match_for_phase5_and_6_methods",
   "notes": ""
  },
  {
@@ -1811,10 +1811,10 @@
    "return_keys": [],
    "doc": "Problems found in an instance (local files only, fast). Also starts the background scan."
   },
-  "status": "todo",
-  "rust_path": null,
-  "test": null,
-  "notes": ""
+  "status": "done",
+  "rust_path": "crates/vx-health/src/bridge.rs",
+  "test": "crates/vx-health/tests/engine.rs",
+  "notes": "crash history, repair file state and the Modrinth background lookup feed the files/crashes/modrinth_incompatible rules once crash.py, repair.py and health_remote.py are ported"
  },
  {
   "id": "api/health_summaries",
@@ -1833,10 +1833,10 @@
    "return_keys": [],
    "doc": "{instance_id: {worst, counts, checked} | null}: the last known answer, for cards and the launch button."
   },
-  "status": "todo",
-  "rust_path": null,
-  "test": null,
-  "notes": ""
+  "status": "done",
+  "rust_path": "crates/vx-health/src/bridge.rs",
+  "test": "crates/vx-health/tests/engine.rs",
+  "notes": "crash history, repair file state and the Modrinth background lookup feed the files/crashes/modrinth_incompatible rules once crash.py, repair.py and health_remote.py are ported"
  },
  {
   "id": "api/fix_health_issue",
@@ -1881,10 +1881,10 @@
    "return_keys": [],
    "doc": ""
   },
-  "status": "todo",
-  "rust_path": null,
-  "test": null,
-  "notes": ""
+  "status": "done",
+  "rust_path": "crates/vx-health/src/bridge.rs",
+  "test": "crates/vx-health/tests/engine.rs",
+  "notes": "crash history, repair file state and the Modrinth background lookup feed the files/crashes/modrinth_incompatible rules once crash.py, repair.py and health_remote.py are ported"
  },
  {
   "id": "api/unignore_health_issue",
@@ -1904,10 +1904,10 @@
    "return_keys": [],
    "doc": ""
   },
-  "status": "todo",
-  "rust_path": null,
-  "test": null,
-  "notes": ""
+  "status": "done",
+  "rust_path": "crates/vx-health/src/bridge.rs",
+  "test": "crates/vx-health/tests/engine.rs",
+  "notes": "crash history, repair file state and the Modrinth background lookup feed the files/crashes/modrinth_incompatible rules once crash.py, repair.py and health_remote.py are ported"
  },
  {
   "id": "api/repair_instance",
@@ -4359,9 +4359,9 @@
    "return_keys": [],
    "doc": "Everything in the mods folder, problems found from the jars' own metadata, and undoable changes."
   },
-  "status": "todo",
-  "rust_path": null,
-  "test": null,
+  "status": "done",
+  "rust_path": "crates/vx-content/src/content/bridge.rs",
+  "test": "crates/vx-shell/tests/shell.rs::golden_validation_cases_match_for_phase5_and_6_methods",
   "notes": ""
  },
  {
@@ -4383,9 +4383,9 @@
    "return_keys": [],
    "doc": ""
   },
-  "status": "todo",
-  "rust_path": null,
-  "test": null,
+  "status": "done",
+  "rust_path": "crates/vx-content/src/content/bridge.rs",
+  "test": "crates/vx-shell/tests/shell.rs::golden_validation_cases_match_for_phase5_and_6_methods",
   "notes": ""
  },
  {
@@ -4406,9 +4406,9 @@
    "return_keys": [],
    "doc": "Delete a mod. Returns the change id; undo_mod_change puts it back."
   },
-  "status": "todo",
-  "rust_path": null,
-  "test": null,
+  "status": "done",
+  "rust_path": "crates/vx-content/src/content/bridge.rs",
+  "test": "crates/vx-shell/tests/shell.rs::golden_validation_cases_match_for_phase5_and_6_methods",
   "notes": ""
  },
  {
@@ -4429,9 +4429,9 @@
    "return_keys": [],
    "doc": ""
   },
-  "status": "todo",
-  "rust_path": null,
-  "test": null,
+  "status": "done",
+  "rust_path": "crates/vx-content/src/content/bridge.rs",
+  "test": "crates/vx-shell/tests/shell.rs::golden_validation_cases_match_for_phase5_and_6_methods",
   "notes": ""
  },
  {
@@ -4451,9 +4451,9 @@
    "return_keys": [],
    "doc": "Newer builds for the mods VortexMC installed (asks Modrinth/CurseForge, cached)."
   },
-  "status": "todo",
-  "rust_path": null,
-  "test": null,
+  "status": "done",
+  "rust_path": "crates/vx-content/src/content/bridge.rs",
+  "test": "crates/vx-shell/tests/shell.rs::golden_validation_cases_match_for_phase5_and_6_methods",
   "notes": ""
  },
  {
@@ -4476,9 +4476,9 @@
    "return_keys": [],
    "doc": "Update the chosen mods, or every mod with an update when paths is empty. Runs as a task; undoable."
   },
-  "status": "todo",
-  "rust_path": null,
-  "test": null,
+  "status": "done",
+  "rust_path": "crates/vx-content/src/content/bridge.rs",
+  "test": "crates/vx-shell/tests/shell.rs::golden_validation_cases_match_for_phase5_and_6_methods",
   "notes": ""
  },
  {
@@ -4503,9 +4503,9 @@
    "return_keys": [],
    "doc": "Install another build of a mod (older or newer) in place of the current one. Runs as a task; undoable."
   },
-  "status": "todo",
-  "rust_path": null,
-  "test": null,
+  "status": "done",
+  "rust_path": "crates/vx-content/src/content/bridge.rs",
+  "test": "crates/vx-shell/tests/shell.rs::golden_validation_cases_match_for_phase5_and_6_methods",
   "notes": ""
  },
  {
@@ -4525,9 +4525,9 @@
    "return_keys": [],
    "doc": ""
   },
-  "status": "todo",
-  "rust_path": null,
-  "test": null,
+  "status": "done",
+  "rust_path": "crates/vx-content/src/content/bridge.rs",
+  "test": "crates/vx-shell/tests/shell.rs::golden_validation_cases_match_for_phase5_and_6_methods",
   "notes": ""
  },
  {
@@ -4548,9 +4548,9 @@
    "return_keys": [],
    "doc": "pack.png as a data URL, or null. One at a time, so only rows on screen pay for theirs."
   },
-  "status": "todo",
-  "rust_path": null,
-  "test": null,
+  "status": "done",
+  "rust_path": "crates/vx-content/src/content/bridge.rs",
+  "test": "crates/vx-shell/tests/shell.rs::golden_validation_cases_match_for_phase5_and_6_methods",
   "notes": ""
  },
  {
@@ -4572,9 +4572,9 @@
    "return_keys": [],
    "doc": ""
   },
-  "status": "todo",
-  "rust_path": null,
-  "test": null,
+  "status": "done",
+  "rust_path": "crates/vx-content/src/content/bridge.rs",
+  "test": "crates/vx-shell/tests/shell.rs::golden_validation_cases_match_for_phase5_and_6_methods",
   "notes": ""
  },
  {
@@ -4595,9 +4595,9 @@
    "return_keys": [],
    "doc": "Every turned-on resource pack, highest priority first."
   },
-  "status": "todo",
-  "rust_path": null,
-  "test": null,
+  "status": "done",
+  "rust_path": "crates/vx-content/src/content/bridge.rs",
+  "test": "crates/vx-shell/tests/shell.rs::golden_validation_cases_match_for_phase5_and_6_methods",
   "notes": ""
  },
  {
@@ -4618,9 +4618,9 @@
    "return_keys": [],
    "doc": "To the trash. Returns the id undo_pack_change takes."
   },
-  "status": "todo",
-  "rust_path": null,
-  "test": null,
+  "status": "done",
+  "rust_path": "crates/vx-content/src/content/bridge.rs",
+  "test": "crates/vx-shell/tests/shell.rs::golden_validation_cases_match_for_phase5_and_6_methods",
   "notes": ""
  },
  {
@@ -4641,9 +4641,9 @@
    "return_keys": [],
    "doc": ""
   },
-  "status": "todo",
-  "rust_path": null,
-  "test": null,
+  "status": "done",
+  "rust_path": "crates/vx-content/src/content/bridge.rs",
+  "test": "crates/vx-shell/tests/shell.rs::golden_validation_cases_match_for_phase5_and_6_methods",
   "notes": ""
  },
  {
@@ -4786,9 +4786,9 @@
    "return_keys": [],
    "doc": "pack \"\" turns shaders off."
   },
-  "status": "todo",
-  "rust_path": null,
-  "test": null,
+  "status": "done",
+  "rust_path": "crates/vx-content/src/content/bridge.rs",
+  "test": "crates/vx-shell/tests/shell.rs::golden_validation_cases_match_for_phase5_and_6_methods",
   "notes": ""
  },
  {

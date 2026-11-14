@@ -114,9 +114,9 @@
   "kind": "file_format",
   "source": "vortexmc/services/content_store.py:33",
   "phase": "6",
-  "status": "todo",
-  "rust_path": null,
-  "test": null,
+  "status": "done",
+  "rust_path": "crates/vx-content/src/content/store.rs",
+  "test": "crates/vx-content/tests/content.rs",
   "notes": ""
  },
  {
@@ -124,9 +124,9 @@
   "kind": "file_format",
   "source": "vortexmc/services/content_store.py:79",
   "phase": "6",
-  "status": "todo",
-  "rust_path": null,
-  "test": null,
+  "status": "done",
+  "rust_path": "crates/vx-content/src/content/store.rs",
+  "test": "crates/vx-content/tests/content.rs::resource_packs_shaders_and_datapacks_go_to_the_right_folders",
   "notes": ""
  },
  {
@@ -235,9 +235,9 @@
   "kind": "file_format",
   "source": "vortexmc/services/health.py:62",
   "phase": "7",
-  "status": "todo",
-  "rust_path": null,
-  "test": null,
+  "status": "done",
+  "rust_path": "crates/vx-health/src/engine.rs",
+  "test": "crates/vx-health/tests/engine.rs",
   "notes": ""
  },
  {
@@ -1000,9 +1000,9 @@
   "kind": "file_format",
   "source": "vortexmc/services/mod_icons.py:52",
   "phase": "6",
-  "status": "todo",
-  "rust_path": null,
-  "test": null,
+  "status": "done",
+  "rust_path": "crates/vx-content/src/mods/icons.rs",
+  "test": "crates/vx-content/tests/mods.rs",
   "notes": ""
  },
  {
@@ -1010,9 +1010,9 @@
   "kind": "file_format",
   "source": "vortexmc/services/mod_icons.py:52",
   "phase": "6",
-  "status": "todo",
-  "rust_path": null,
-  "test": null,
+  "status": "done",
+  "rust_path": "crates/vx-content/src/mods/icons.rs",
+  "test": "crates/vx-content/tests/mods.rs",
   "notes": ""
  },
  {
@@ -1020,9 +1020,9 @@
   "kind": "file_format",
   "source": "vortexmc/services/mod_icons.py:45",
   "phase": "6",
-  "status": "todo",
-  "rust_path": null,
-  "test": null,
+  "status": "done",
+  "rust_path": "crates/vx-content/src/mods/icons.rs",
+  "test": "crates/vx-content/tests/mods.rs",
   "notes": ""
  },
  {
@@ -1030,9 +1030,9 @@
   "kind": "file_format",
   "source": "vortexmc/services/mod_icons.py:48",
   "phase": "6",
-  "status": "todo",
-  "rust_path": null,
-  "test": null,
+  "status": "done",
+  "rust_path": "crates/vx-content/src/mods/icons.rs",
+  "test": "crates/vx-content/tests/mods.rs",
   "notes": ""
  },
  {
@@ -1040,9 +1040,9 @@
   "kind": "file_format",
   "source": "vortexmc/services/mod_snapshots.py:54",
   "phase": "6",
-  "status": "todo",
-  "rust_path": null,
-  "test": null,
+  "status": "done",
+  "rust_path": "crates/vx-content/src/content/snapshots.rs",
+  "test": "crates/vx-content/tests/content.rs",
   "notes": ""
  },
  {
@@ -1332,9 +1332,9 @@
   "kind": "file_format",
   "source": "vortexmc/services/packs.py:30",
   "phase": "6",
-  "status": "todo",
-  "rust_path": null,
-  "test": null,
+  "status": "done",
+  "rust_path": "crates/vx-content/src/packs/manager.rs",
+  "test": "crates/vx-content/tests/packs.rs",
   "notes": ""
  },
  {
@@ -1708,10 +1708,10 @@
   "kind": "file_format",
   "source": "vortexmc/core/textconfig.py:42",
   "phase": "6",
-  "status": "todo",
-  "rust_path": null,
-  "test": null,
-  "notes": "core/textconfig.py not ported in phase 1: only phase 6 packs use it",
+  "status": "done",
+  "rust_path": "crates/vx-content/src/textconfig.rs",
+  "test": "crates/vx-content/tests/packs.rs",
+  "notes": "",
   "phase_locked": true
  },
  {

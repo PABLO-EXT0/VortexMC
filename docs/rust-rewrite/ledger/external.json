@@ -315,9 +315,9 @@
   "kind": "external",
   "source": "vortexmc/services/curseforge.py:19",
   "phase": "6",
-  "status": "todo",
-  "rust_path": null,
-  "test": null,
+  "status": "done",
+  "rust_path": "crates/vx-content/src/content/curseforge.rs",
+  "test": "crates/vx-content/tests/content.rs",
   "notes": ""
  },
  {
@@ -525,9 +525,9 @@
   "kind": "external",
   "source": "vortexmc/services/modrinth.py:16",
   "phase": "6",
-  "status": "todo",
-  "rust_path": null,
-  "test": null,
+  "status": "done",
+  "rust_path": "crates/vx-content/src/content/modrinth.rs",
+  "test": "crates/vx-content/tests/content.rs",
   "notes": ""
  },
  {
