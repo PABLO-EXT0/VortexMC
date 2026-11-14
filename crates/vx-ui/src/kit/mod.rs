@@ -8,6 +8,8 @@ pub mod float;
 pub mod format;
 pub mod matching;
 pub mod menu;
+pub mod notify;
+pub mod play;
 pub mod shortcuts;
 pub mod signal;
 pub mod tasks;
