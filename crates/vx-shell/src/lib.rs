@@ -9,6 +9,7 @@ pub mod handlers;
 pub mod presence;
 pub mod shim;
 pub mod taskbar;
+pub mod tray_win;
 pub mod uiserver;
 pub mod window_ctl;
 pub mod window_state;
