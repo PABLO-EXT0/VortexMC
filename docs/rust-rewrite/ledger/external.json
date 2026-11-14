@@ -304,10 +304,10 @@
   "kind": "external",
   "source": "vortexmc/services/authlib_injector.py:17",
   "phase": "4b",
-  "status": "todo",
-  "rust_path": null,
-  "test": null,
-  "notes": "authlib_injector.py not ported yet",
+  "status": "done",
+  "rust_path": "crates/vx-game/src/launch/authlib.rs",
+  "test": "crates/vx-game/tests/skinserver.rs::agent_option_equals_python_and_refuses_an_equals_sign",
+  "notes": "pinned sha256 and size; the real download is not made in CI (the downloader is tested with the same pin mechanism)",
   "phase_locked": true
  },
  {
@@ -325,20 +325,20 @@
   "kind": "external",
   "source": "vortexmc/services/ely_skins.py:24",
   "phase": "4a",
-  "status": "todo",
-  "rust_path": null,
-  "test": null,
-  "notes": "ely_skins.py not ported yet"
+  "status": "done",
+  "rust_path": "crates/vx-game/src/accounts/ely_skins.rs",
+  "test": "crates/vx-game/tests/ely_skins.rs::refresh_keeps_a_checked_copy_and_the_arm_style",
+  "notes": "against tests/fakeely.py"
  },
  {
   "id": "external/endpoint:https://ely.by/skins",
   "kind": "external",
   "source": "vortexmc/services/ely_skins.py:25",
   "phase": "4a",
-  "status": "todo",
-  "rust_path": null,
-  "test": null,
-  "notes": "ely_skins.py not ported yet"
+  "status": "done",
+  "rust_path": "crates/vx-game/src/accounts/ely_skins.rs",
+  "test": "crates/vx-game/tests/ely_skins.rs::routing_and_look_and_the_skin_is_changed_on_ely_by_not_here",
+  "notes": "the manage URL shown on the skin page"
  },
  {
   "id": "external/endpoint:https://authserver.ely.by",
@@ -455,10 +455,10 @@
   "kind": "external",
   "source": "vortexmc/services/java.py:23",
   "phase": "4b",
-  "status": "todo",
+  "status": "done",
   "rust_path": "crates/vx-game/src/launch/java.rs",
-  "test": null,
-  "notes": "implemented; Adoptium fake test pending"
+  "test": "crates/vx-game/tests/java.rs::install_list_find_and_remove",
+  "notes": "fake Adoptium"
  },
  {
   "id": "external/endpoint:https://meta.fabricmc.net/v2",
@@ -515,10 +515,10 @@
   "kind": "external",
   "source": "vortexmc/services/modpack_resolve.py:19",
   "phase": "6",
-  "status": "todo",
-  "rust_path": null,
-  "test": null,
-  "notes": ""
+  "status": "done",
+  "rust_path": "crates/vx-content/src/modpack/resolve.rs",
+  "test": "crates/vx-content/tests/modpacks.rs::attribution_reads_the_cdn_link",
+  "notes": "a Modrinth CDN link pattern in modpack_resolve.attribution, not an endpoint of its own"
  },
  {
   "id": "external/endpoint:https://api.modrinth.com/v2",
@@ -675,40 +675,40 @@
   "kind": "external",
   "source": "vortexmc/services/skin_catalog.py:20",
   "phase": "4a",
-  "status": "todo",
-  "rust_path": null,
-  "test": null,
-  "notes": "skin_catalog.py not ported yet"
+  "status": "done",
+  "rust_path": "crates/vx-game/src/accounts/skin_catalog.rs",
+  "test": "crates/vx-game/tests/skin_catalog.rs::laby_filters_by_tag_arms_and_refuses_too_many_terms",
+  "notes": "fake server"
  },
  {
   "id": "external/endpoint:https://texture.laby.net",
   "kind": "external",
   "source": "vortexmc/services/skin_catalog.py:20",
   "phase": "4a",
-  "status": "todo",
-  "rust_path": null,
-  "test": null,
-  "notes": "skin_catalog.py not ported yet"
+  "status": "done",
+  "rust_path": "crates/vx-game/src/accounts/skin_catalog.rs",
+  "test": "crates/vx-game/tests/skin_catalog.rs::textures_come_only_from_catalog_bases_and_are_checked",
+  "notes": "fake server"
  },
  {
   "id": "external/endpoint:https://api.github.com",
   "kind": "external",
   "source": "vortexmc/services/skin_catalog.py:20",
   "phase": "4a",
-  "status": "todo",
-  "rust_path": null,
-  "test": null,
-  "notes": "skin_catalog.py not ported yet"
+  "status": "done",
+  "rust_path": "crates/vx-game/src/accounts/skin_catalog.rs",
+  "test": "crates/vx-game/tests/skin_catalog.rs::critical_lists_only_catalog_pngs_sorted_and_searches_and_pages",
+  "notes": "fake server"
  },
  {
   "id": "external/endpoint:https://raw.githubusercontent.com",
   "kind": "external",
   "source": "vortexmc/services/skin_catalog.py:21",
   "phase": "4a",
-  "status": "todo",
-  "rust_path": null,
-  "test": null,
-  "notes": "skin_catalog.py not ported yet"
+  "status": "done",
+  "rust_path": "crates/vx-game/src/accounts/skin_catalog.rs",
+  "test": "crates/vx-game/tests/skin_catalog.rs::textures_come_only_from_catalog_bases_and_are_checked",
+  "notes": "fake server"
  },
  {
   "id": "external/endpoint:https://textures.minecraft.net/texture",
@@ -745,9 +745,9 @@
   "kind": "external",
   "source": "vortexmc/services/discord_ipc.py",
   "phase": "4b",
-  "status": "todo",
-  "rust_path": null,
-  "test": null,
-  "notes": "discord_ipc.py not ported yet"
+  "status": "done",
+  "rust_path": "crates/vx-shell/src/discord_ipc.rs",
+  "test": "crates/vx-shell/tests/discord.rs::handshake_set_and_clear_activity",
+  "notes": "fake IPC socket (Unix); the Windows named-pipe connection is compiled only on Windows and was not run"
  }
 ]

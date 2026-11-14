@@ -168,10 +168,10 @@
     "vortexmc/ui/js/pages/settings/launcher.js:60"
    ]
   },
-  "status": "todo",
-  "rust_path": null,
-  "test": null,
-  "notes": "presence.py / discord_ipc.py (Discord rich presence) not ported yet"
+  "status": "done",
+  "rust_path": "crates/vx-shell/src/presence.rs",
+  "test": "crates/vx-shell/tests/discord.rs::presence_retries_with_backoff_and_picks_up_discord_opened_later",
+  "notes": "emitted on every presence state change"
  },
  {
   "id": "event/task",

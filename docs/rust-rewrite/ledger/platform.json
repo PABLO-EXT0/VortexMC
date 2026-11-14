@@ -4,110 +4,110 @@
   "kind": "platform",
   "source": "vortexmc/services/tray_win.py:28",
   "phase": "2",
-  "status": "done",
-  "rust_path": "crates/vx-shell/src/window_ctl.rs",
+  "status": "disputed",
+  "rust_path": "crates/vx-shell/src/tray_win.rs",
   "test": "crates/vx-shell/tests/shell.rs::the_app_registers_exactly_registered_methods",
-  "notes": "NullTray on every platform until the Windows tray lands; matches Python on Linux/macOS"
+  "notes": "Win32 tray written with raw FFI behind cfg(windows) (same approach as Python's ctypes version, which was also never run on Windows). NOT compiled or run here: no Windows target in this toolchain (`cargo check --target x86_64-pc-windows-gnu` fails on missing std). A human must build it on Windows (phase 12 CI) before this row can be done. Not wired into the app yet."
  },
  {
   "id": "platform/tray_win.menu_label",
   "kind": "platform",
   "source": "vortexmc/services/tray_win.py:32",
   "phase": "2",
-  "status": "done",
-  "rust_path": "crates/vx-shell/src/window_ctl.rs",
+  "status": "disputed",
+  "rust_path": "crates/vx-shell/src/tray_win.rs",
   "test": "crates/vx-shell/tests/shell.rs::tray_labels_are_safe",
-  "notes": "Windows-only tray not implemented yet (needs a Windows host); NullTray keeps Linux/macOS behaviour identical (Python has no tray there)"
+  "notes": "Win32 tray written with raw FFI behind cfg(windows) (same approach as Python's ctypes version, which was also never run on Windows). NOT compiled or run here: no Windows target in this toolchain (`cargo check --target x86_64-pc-windows-gnu` fails on missing std). A human must build it on Windows (phase 12 CI) before this row can be done. Not wired into the app yet."
  },
  {
   "id": "platform/tray_win.WinTray",
   "kind": "platform",
   "source": "vortexmc/services/tray_win.py:38",
   "phase": "2",
-  "status": "todo",
-  "rust_path": null,
+  "status": "disputed",
+  "rust_path": "crates/vx-shell/src/tray_win.rs",
   "test": null,
-  "notes": "Windows-only tray not implemented yet (needs a Windows host); NullTray keeps Linux/macOS behaviour identical (Python has no tray there)"
+  "notes": "Win32 tray written with raw FFI behind cfg(windows) (same approach as Python's ctypes version, which was also never run on Windows). NOT compiled or run here: no Windows target in this toolchain (`cargo check --target x86_64-pc-windows-gnu` fails on missing std). A human must build it on Windows (phase 12 CI) before this row can be done. Not wired into the app yet."
  },
  {
   "id": "platform/tray_win.active",
   "kind": "platform",
   "source": "vortexmc/services/tray_win.py:48",
   "phase": "2",
-  "status": "todo",
-  "rust_path": null,
+  "status": "disputed",
+  "rust_path": "crates/vx-shell/src/tray_win.rs",
   "test": null,
-  "notes": "Windows-only tray not implemented yet (needs a Windows host); NullTray keeps Linux/macOS behaviour identical (Python has no tray there)"
+  "notes": "Win32 tray written with raw FFI behind cfg(windows) (same approach as Python's ctypes version, which was also never run on Windows). NOT compiled or run here: no Windows target in this toolchain (`cargo check --target x86_64-pc-windows-gnu` fails on missing std). A human must build it on Windows (phase 12 CI) before this row can be done. Not wired into the app yet."
  },
  {
   "id": "platform/tray_win.start",
   "kind": "platform",
   "source": "vortexmc/services/tray_win.py:51",
   "phase": "2",
-  "status": "todo",
-  "rust_path": null,
+  "status": "disputed",
+  "rust_path": "crates/vx-shell/src/tray_win.rs",
   "test": null,
-  "notes": "Windows-only tray not implemented yet (needs a Windows host); NullTray keeps Linux/macOS behaviour identical (Python has no tray there)"
+  "notes": "Win32 tray written with raw FFI behind cfg(windows) (same approach as Python's ctypes version, which was also never run on Windows). NOT compiled or run here: no Windows target in this toolchain (`cargo check --target x86_64-pc-windows-gnu` fails on missing std). A human must build it on Windows (phase 12 CI) before this row can be done. Not wired into the app yet."
  },
  {
   "id": "platform/tray_win.stop",
   "kind": "platform",
   "source": "vortexmc/services/tray_win.py:61",
   "phase": "2",
-  "status": "todo",
-  "rust_path": null,
+  "status": "disputed",
+  "rust_path": "crates/vx-shell/src/tray_win.rs",
   "test": null,
-  "notes": "Windows-only tray not implemented yet (needs a Windows host); NullTray keeps Linux/macOS behaviour identical (Python has no tray there)"
+  "notes": "Win32 tray written with raw FFI behind cfg(windows) (same approach as Python's ctypes version, which was also never run on Windows). NOT compiled or run here: no Windows target in this toolchain (`cargo check --target x86_64-pc-windows-gnu` fails on missing std). A human must build it on Windows (phase 12 CI) before this row can be done. Not wired into the app yet."
  },
  {
   "id": "platform/tray_win.WNDCLASS",
   "kind": "platform",
   "source": "vortexmc/services/tray_win.py:84",
   "phase": "2",
-  "status": "todo",
-  "rust_path": null,
+  "status": "disputed",
+  "rust_path": "crates/vx-shell/src/tray_win.rs",
   "test": null,
-  "notes": "Windows-only tray not implemented yet (needs a Windows host); NullTray keeps Linux/macOS behaviour identical (Python has no tray there)"
+  "notes": "Win32 tray written with raw FFI behind cfg(windows) (same approach as Python's ctypes version, which was also never run on Windows). NOT compiled or run here: no Windows target in this toolchain (`cargo check --target x86_64-pc-windows-gnu` fails on missing std). A human must build it on Windows (phase 12 CI) before this row can be done. Not wired into the app yet."
  },
  {
   "id": "platform/tray_win.NOTIFYICONDATA",
   "kind": "platform",
   "source": "vortexmc/services/tray_win.py:90",
   "phase": "2",
-  "status": "todo",
-  "rust_path": null,
+  "status": "disputed",
+  "rust_path": "crates/vx-shell/src/tray_win.rs",
   "test": null,
-  "notes": "Windows-only tray not implemented yet (needs a Windows host); NullTray keeps Linux/macOS behaviour identical (Python has no tray there)"
+  "notes": "Win32 tray written with raw FFI behind cfg(windows) (same approach as Python's ctypes version, which was also never run on Windows). NOT compiled or run here: no Windows target in this toolchain (`cargo check --target x86_64-pc-windows-gnu` fails on missing std). A human must build it on Windows (phase 12 CI) before this row can be done. Not wired into the app yet."
  },
  {
   "id": "platform/tray_win.add_icon",
   "kind": "platform",
   "source": "vortexmc/services/tray_win.py:124",
   "phase": "2",
-  "status": "todo",
-  "rust_path": null,
+  "status": "disputed",
+  "rust_path": "crates/vx-shell/src/tray_win.rs",
   "test": null,
-  "notes": "Windows-only tray not implemented yet (needs a Windows host); NullTray keeps Linux/macOS behaviour identical (Python has no tray there)"
+  "notes": "Win32 tray written with raw FFI behind cfg(windows) (same approach as Python's ctypes version, which was also never run on Windows). NOT compiled or run here: no Windows target in this toolchain (`cargo check --target x86_64-pc-windows-gnu` fails on missing std). A human must build it on Windows (phase 12 CI) before this row can be done. Not wired into the app yet."
  },
  {
   "id": "platform/tray_win.popup",
   "kind": "platform",
   "source": "vortexmc/services/tray_win.py:129",
   "phase": "2",
-  "status": "todo",
-  "rust_path": null,
+  "status": "disputed",
+  "rust_path": "crates/vx-shell/src/tray_win.rs",
   "test": null,
-  "notes": "Windows-only tray not implemented yet (needs a Windows host); NullTray keeps Linux/macOS behaviour identical (Python has no tray there)"
+  "notes": "Win32 tray written with raw FFI behind cfg(windows) (same approach as Python's ctypes version, which was also never run on Windows). NOT compiled or run here: no Windows target in this toolchain (`cargo check --target x86_64-pc-windows-gnu` fails on missing std). A human must build it on Windows (phase 12 CI) before this row can be done. Not wired into the app yet."
  },
  {
   "id": "platform/tray_win.proc",
   "kind": "platform",
   "source": "vortexmc/services/tray_win.py:147",
   "phase": "2",
-  "status": "todo",
-  "rust_path": null,
+  "status": "disputed",
+  "rust_path": "crates/vx-shell/src/tray_win.rs",
   "test": null,
-  "notes": "Windows-only tray not implemented yet (needs a Windows host); NullTray keeps Linux/macOS behaviour identical (Python has no tray there)"
+  "notes": "Win32 tray written with raw FFI behind cfg(windows) (same approach as Python's ctypes version, which was also never run on Windows). NOT compiled or run here: no Windows target in this toolchain (`cargo check --target x86_64-pc-windows-gnu` fails on missing std). A human must build it on Windows (phase 12 CI) before this row can be done. Not wired into the app yet."
  },
  {
   "id": "platform/taskbar.make_backend",
@@ -174,90 +174,90 @@
   "kind": "platform",
   "source": "vortexmc/services/taskbar_win.py:21",
   "phase": "2",
-  "status": "todo",
-  "rust_path": "crates/vx-shell/src/main.rs",
+  "status": "disputed",
+  "rust_path": "crates/vx-shell/src/taskbar.rs",
   "test": null,
-  "notes": "tao set_progress_bar (ITaskbarList3) replaces the ctypes COM code; not built or tested on a Windows host yet"
+  "notes": "Windows taskbar progress goes through tao's set_progress_bar (WindowTaskbar), which uses ITaskbarList3 itself, instead of Python's hand-written COM calls. Not compiled or run here (no Windows target). Needs a Windows build to verify."
  },
  {
   "id": "platform/taskbar_win.find_window",
   "kind": "platform",
   "source": "vortexmc/services/taskbar_win.py:25",
   "phase": "2",
-  "status": "todo",
-  "rust_path": "crates/vx-shell/src/main.rs",
+  "status": "disputed",
+  "rust_path": "crates/vx-shell/src/taskbar.rs",
   "test": null,
-  "notes": "tao set_progress_bar (ITaskbarList3) replaces the ctypes COM code; not built or tested on a Windows host yet"
+  "notes": "Windows taskbar progress goes through tao's set_progress_bar (WindowTaskbar), which uses ITaskbarList3 itself, instead of Python's hand-written COM calls. Not compiled or run here (no Windows target). Needs a Windows build to verify."
  },
  {
   "id": "platform/taskbar_win.WinTaskbar",
   "kind": "platform",
   "source": "vortexmc/services/taskbar_win.py:46",
   "phase": "2",
-  "status": "todo",
-  "rust_path": "crates/vx-shell/src/main.rs",
+  "status": "disputed",
+  "rust_path": "crates/vx-shell/src/taskbar.rs",
   "test": null,
-  "notes": "tao set_progress_bar (ITaskbarList3) replaces the ctypes COM code; not built or tested on a Windows host yet"
+  "notes": "Windows taskbar progress goes through tao's set_progress_bar (WindowTaskbar), which uses ITaskbarList3 itself, instead of Python's hand-written COM calls. Not compiled or run here (no Windows target). Needs a Windows build to verify."
  },
  {
   "id": "platform/taskbar_win.each",
   "kind": "platform",
   "source": "vortexmc/services/taskbar_win.py:36",
   "phase": "2",
-  "status": "todo",
-  "rust_path": "crates/vx-shell/src/main.rs",
+  "status": "disputed",
+  "rust_path": "crates/vx-shell/src/taskbar.rs",
   "test": null,
-  "notes": "tao set_progress_bar (ITaskbarList3) replaces the ctypes COM code; not built or tested on a Windows host yet"
+  "notes": "Windows taskbar progress goes through tao's set_progress_bar (WindowTaskbar), which uses ITaskbarList3 itself, instead of Python's hand-written COM calls. Not compiled or run here (no Windows target). Needs a Windows build to verify."
  },
  {
   "id": "platform/taskbar_win.start",
   "kind": "platform",
   "source": "vortexmc/services/taskbar_win.py:57",
   "phase": "2",
-  "status": "todo",
-  "rust_path": "crates/vx-shell/src/main.rs",
+  "status": "disputed",
+  "rust_path": "crates/vx-shell/src/taskbar.rs",
   "test": null,
-  "notes": "tao set_progress_bar (ITaskbarList3) replaces the ctypes COM code; not built or tested on a Windows host yet"
+  "notes": "Windows taskbar progress goes through tao's set_progress_bar (WindowTaskbar), which uses ITaskbarList3 itself, instead of Python's hand-written COM calls. Not compiled or run here (no Windows target). Needs a Windows build to verify."
  },
  {
   "id": "platform/taskbar_win.set",
   "kind": "platform",
   "source": "vortexmc/services/taskbar_win.py:71",
   "phase": "2",
-  "status": "todo",
-  "rust_path": "crates/vx-shell/src/main.rs",
+  "status": "disputed",
+  "rust_path": "crates/vx-shell/src/taskbar.rs",
   "test": null,
-  "notes": "tao set_progress_bar (ITaskbarList3) replaces the ctypes COM code; not built or tested on a Windows host yet"
+  "notes": "Windows taskbar progress goes through tao's set_progress_bar (WindowTaskbar), which uses ITaskbarList3 itself, instead of Python's hand-written COM calls. Not compiled or run here (no Windows target). Needs a Windows build to verify."
  },
  {
   "id": "platform/taskbar_win.stop",
   "kind": "platform",
   "source": "vortexmc/services/taskbar_win.py:75",
   "phase": "2",
-  "status": "todo",
-  "rust_path": "crates/vx-shell/src/main.rs",
+  "status": "disputed",
+  "rust_path": "crates/vx-shell/src/taskbar.rs",
   "test": null,
-  "notes": "tao set_progress_bar (ITaskbarList3) replaces the ctypes COM code; not built or tested on a Windows host yet"
+  "notes": "Windows taskbar progress goes through tao's set_progress_bar (WindowTaskbar), which uses ITaskbarList3 itself, instead of Python's hand-written COM calls. Not compiled or run here (no Windows target). Needs a Windows build to verify."
  },
  {
   "id": "platform/taskbar_win.GUID",
   "kind": "platform",
   "source": "vortexmc/services/taskbar_win.py:84",
   "phase": "2",
-  "status": "todo",
-  "rust_path": "crates/vx-shell/src/main.rs",
+  "status": "disputed",
+  "rust_path": "crates/vx-shell/src/taskbar.rs",
   "test": null,
-  "notes": "tao set_progress_bar (ITaskbarList3) replaces the ctypes COM code; not built or tested on a Windows host yet"
+  "notes": "Windows taskbar progress goes through tao's set_progress_bar (WindowTaskbar), which uses ITaskbarList3 itself, instead of Python's hand-written COM calls. Not compiled or run here (no Windows target). Needs a Windows build to verify."
  },
  {
   "id": "platform/taskbar_win.guid",
   "kind": "platform",
   "source": "vortexmc/services/taskbar_win.py:91",
   "phase": "2",
-  "status": "todo",
-  "rust_path": "crates/vx-shell/src/main.rs",
+  "status": "disputed",
+  "rust_path": "crates/vx-shell/src/taskbar.rs",
   "test": null,
-  "notes": "tao set_progress_bar (ITaskbarList3) replaces the ctypes COM code; not built or tested on a Windows host yet"
+  "notes": "Windows taskbar progress goes through tao's set_progress_bar (WindowTaskbar), which uses ITaskbarList3 itself, instead of Python's hand-written COM calls. Not compiled or run here (no Windows target). Needs a Windows build to verify."
  },
  {
   "id": "platform/taskbar_linux.LinuxTaskbar",
@@ -304,40 +304,40 @@
   "kind": "platform",
   "source": "vortexmc/services/taskbar_mac.py:15",
   "phase": "2",
-  "status": "todo",
-  "rust_path": "crates/vx-shell/src/main.rs",
+  "status": "disputed",
+  "rust_path": "crates/vx-shell/src/taskbar.rs",
   "test": null,
-  "notes": "tao set_progress_bar (dock tile); not built or tested on macOS yet"
+  "notes": "macOS dock progress goes through tao's set_progress_bar (WindowTaskbar); Python's version is a stub as well. Not compiled or run here (no macOS target)."
  },
  {
   "id": "platform/taskbar_mac.start",
   "kind": "platform",
   "source": "vortexmc/services/taskbar_mac.py:25",
   "phase": "2",
-  "status": "todo",
-  "rust_path": "crates/vx-shell/src/main.rs",
+  "status": "disputed",
+  "rust_path": "crates/vx-shell/src/taskbar.rs",
   "test": null,
-  "notes": "tao set_progress_bar (dock tile); not built or tested on macOS yet"
+  "notes": "macOS dock progress goes through tao's set_progress_bar (WindowTaskbar); Python's version is a stub as well. Not compiled or run here (no macOS target)."
  },
  {
   "id": "platform/taskbar_mac.set",
   "kind": "platform",
   "source": "vortexmc/services/taskbar_mac.py:51",
   "phase": "2",
-  "status": "todo",
-  "rust_path": "crates/vx-shell/src/main.rs",
+  "status": "disputed",
+  "rust_path": "crates/vx-shell/src/taskbar.rs",
   "test": null,
-  "notes": "tao set_progress_bar (dock tile); not built or tested on macOS yet"
+  "notes": "macOS dock progress goes through tao's set_progress_bar (WindowTaskbar); Python's version is a stub as well. Not compiled or run here (no macOS target)."
  },
  {
   "id": "platform/taskbar_mac.stop",
   "kind": "platform",
   "source": "vortexmc/services/taskbar_mac.py:68",
   "phase": "2",
-  "status": "todo",
-  "rust_path": "crates/vx-shell/src/main.rs",
+  "status": "disputed",
+  "rust_path": "crates/vx-shell/src/taskbar.rs",
   "test": null,
-  "notes": "tao set_progress_bar (dock tile); not built or tested on macOS yet"
+  "notes": "macOS dock progress goes through tao's set_progress_bar (WindowTaskbar); Python's version is a stub as well. Not compiled or run here (no macOS target)."
  },
  {
   "id": "platform/window_ctl.WindowController",
@@ -474,50 +474,50 @@
   "kind": "platform",
   "source": "vortexmc/services/cursor_pos.py:48",
   "phase": "4a",
-  "status": "todo",
-  "rust_path": null,
-  "test": null,
-  "notes": "not ported: get_cursor_support reports unsupported everywhere"
+  "status": "done",
+  "rust_path": "crates/vx-game/src/cursor_pos.rs",
+  "test": "crates/vx-game/tests/cursor.rs::a_reader_gives_the_position_and_no_reader_is_unsupported",
+  "notes": "Windows (GetCursorPos) reader compiled only on Windows; X11 through libX11 loaded at run time; unsupported elsewhere as in Python"
  },
  {
   "id": "platform/cursor_pos.read",
   "kind": "platform",
   "source": "vortexmc/services/cursor_pos.py:24",
   "phase": "4a",
-  "status": "todo",
-  "rust_path": null,
-  "test": null,
-  "notes": "not ported: get_cursor_support reports unsupported everywhere"
+  "status": "done",
+  "rust_path": "crates/vx-game/src/cursor_pos.rs",
+  "test": "crates/vx-game/tests/cursor.rs::a_reader_gives_the_position_and_no_reader_is_unsupported",
+  "notes": "Windows (GetCursorPos) reader compiled only on Windows; X11 through libX11 loaded at run time; unsupported elsewhere as in Python"
  },
  {
   "id": "platform/cursor_pos.read#2",
   "kind": "platform",
   "source": "vortexmc/services/cursor_pos.py:39",
   "phase": "4a",
-  "status": "todo",
-  "rust_path": null,
-  "test": null,
-  "notes": "not ported: get_cursor_support reports unsupported everywhere"
+  "status": "done",
+  "rust_path": "crates/vx-game/src/cursor_pos.rs",
+  "test": "crates/vx-game/tests/cursor.rs::a_reader_gives_the_position_and_no_reader_is_unsupported",
+  "notes": "Windows (GetCursorPos) reader compiled only on Windows; X11 through libX11 loaded at run time; unsupported elsewhere as in Python"
  },
  {
   "id": "platform/cursor_pos.support",
   "kind": "platform",
   "source": "vortexmc/services/cursor_pos.py:65",
   "phase": "4a",
-  "status": "todo",
-  "rust_path": null,
-  "test": null,
-  "notes": "not ported: get_cursor_support reports unsupported everywhere"
+  "status": "done",
+  "rust_path": "crates/vx-game/src/cursor_pos.rs",
+  "test": "crates/vx-game/tests/cursor.rs::a_reader_gives_the_position_and_no_reader_is_unsupported",
+  "notes": "Windows (GetCursorPos) reader compiled only on Windows; X11 through libX11 loaded at run time; unsupported elsewhere as in Python"
  },
  {
   "id": "platform/cursor_pos.read#3",
   "kind": "platform",
   "source": "vortexmc/services/cursor_pos.py:68",
   "phase": "4a",
-  "status": "todo",
-  "rust_path": null,
-  "test": null,
-  "notes": "not ported: get_cursor_support reports unsupported everywhere"
+  "status": "done",
+  "rust_path": "crates/vx-game/src/cursor_pos.rs",
+  "test": "crates/vx-game/tests/cursor.rs::a_reader_gives_the_position_and_no_reader_is_unsupported",
+  "notes": "Windows (GetCursorPos) reader compiled only on Windows; X11 through libX11 loaded at run time; unsupported elsewhere as in Python"
  },
  {
   "id": "platform/relaunch.command",
@@ -544,10 +544,10 @@
   "kind": "platform",
   "source": "vortexmc/core/relaunch.py:25",
   "phase": "2",
-  "status": "todo",
+  "status": "done",
   "rust_path": "crates/vx-core/src/proc.rs",
-  "test": null,
-  "notes": "implemented; no automated test (spawns the launcher)"
+  "test": "crates/vx-core/tests/ported_core.rs::relaunch_uses_an_argument_list",
+  "notes": "the command line is tested against Python; spawning the new copy is not exercised automatically"
  },
  {
   "id": "platform/osutil.desktop_env",
@@ -575,10 +575,10 @@
   "kind": "platform",
   "source": "vortexmc/core/osutil.py:81",
   "phase": "2",
-  "status": "todo",
-  "rust_path": null,
-  "test": null,
-  "notes": "ported (osutil.rs: xdg-open / rundll32 / open); test with the Microsoft sign-in page in phase 4a",
+  "status": "done",
+  "rust_path": "crates/vx-core/src/osutil.rs",
+  "test": "crates/vx-core/tests/open_url.rs::open_url_hands_the_address_to_the_opener_and_reports_failures_readably",
+  "notes": "Linux opener tested with a fake xdg-open; rundll32 (Windows) and `open` (macOS) not run here",
   "phase_locked": true
  },
  {

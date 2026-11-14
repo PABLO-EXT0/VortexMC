@@ -134,9 +134,9 @@
   "kind": "file_format",
   "source": "vortexmc/services/crash.py:92",
   "phase": "7",
-  "status": "todo",
-  "rust_path": null,
-  "test": null,
+  "status": "done",
+  "rust_path": "crates/vx-health/src/crash.rs",
+  "test": "crates/vx-health/tests/gaps.rs::crash_history_streak_and_last",
   "notes": ""
  },
  {
@@ -164,9 +164,9 @@
   "kind": "file_format",
   "source": "vortexmc/services/diagnostics.py:89",
   "phase": "7",
-  "status": "todo",
-  "rust_path": null,
-  "test": null,
+  "status": "done",
+  "rust_path": "crates/vx-health/src/diagnostics.rs",
+  "test": "crates/vx-health/tests/security.rs::diagnostics_preview_then_save_has_no_secrets_and_the_audit_log_lists_and_clears",
   "notes": ""
  },
  {
@@ -174,20 +174,20 @@
   "kind": "file_format",
   "source": "vortexmc/services/diagnostics.py:90",
   "phase": "7",
-  "status": "todo",
-  "rust_path": null,
-  "test": null,
-  "notes": ""
+  "status": "done",
+  "rust_path": "crates/vx-health/src/diagnostics.rs",
+  "test": "crates/vx-health/tests/security.rs::diagnostics_preview_then_save_has_no_secrets_and_the_audit_log_lists_and_clears",
+  "notes": "included when the file exists (written by report_startup, phase 10)"
  },
  {
   "id": "file_format/diagnostics:system.txt",
   "kind": "file_format",
   "source": "vortexmc/services/diagnostics.py:81",
   "phase": "7",
-  "status": "todo",
-  "rust_path": null,
-  "test": null,
-  "notes": ""
+  "status": "done",
+  "rust_path": "crates/vx-health/src/diagnostics.rs",
+  "test": "crates/vx-health/tests/security.rs::diagnostics_preview_then_save_has_no_secrets_and_the_audit_log_lists_and_clears",
+  "notes": "the text differs from Python's on purpose where it names the backend (Rust version, not Python); every other line has the same shape"
  },
  {
   "id": "file_format/fsutil:.bak",
@@ -835,10 +835,10 @@
   "kind": "file_format",
   "source": "vortexmc/services/instance_import.py:71",
   "phase": "7",
-  "status": "todo",
-  "rust_path": null,
-  "test": null,
-  "notes": "instance zip import review is part of the security center (api_security) and needs import_formats (phase 8): moved to phase 7",
+  "status": "done",
+  "rust_path": "crates/vx-import/src/zipimport.rs",
+  "test": "crates/vx-import/tests/archive_corpus.rs",
+  "notes": "",
   "phase_locked": true
  },
  {
@@ -846,10 +846,10 @@
   "kind": "file_format",
   "source": "vortexmc/services/instance_import.py:78",
   "phase": "7",
-  "status": "todo",
-  "rust_path": null,
-  "test": null,
-  "notes": "instance zip import review is part of the security center (api_security) and needs import_formats (phase 8): moved to phase 7",
+  "status": "done",
+  "rust_path": "crates/vx-import/src/zipimport.rs",
+  "test": "crates/vx-import/tests/archive_corpus.rs",
+  "notes": "",
   "phase_locked": true
  },
  {
@@ -857,10 +857,10 @@
   "kind": "file_format",
   "source": "vortexmc/services/instance_import.py:40",
   "phase": "7",
-  "status": "todo",
-  "rust_path": null,
-  "test": null,
-  "notes": "instance zip import review is part of the security center (api_security) and needs import_formats (phase 8): moved to phase 7",
+  "status": "done",
+  "rust_path": "crates/vx-import/src/zipimport.rs",
+  "test": "crates/vx-import/tests/archive_corpus.rs",
+  "notes": "",
   "phase_locked": true
  },
  {
@@ -868,10 +868,10 @@
   "kind": "file_format",
   "source": "vortexmc/services/instance_import.py:40",
   "phase": "7",
-  "status": "todo",
-  "rust_path": null,
-  "test": null,
-  "notes": "instance zip import review is part of the security center (api_security) and needs import_formats (phase 8): moved to phase 7",
+  "status": "done",
+  "rust_path": "crates/vx-import/src/zipimport.rs",
+  "test": "crates/vx-import/tests/archive_corpus.rs",
+  "notes": "",
   "phase_locked": true
  },
  {
@@ -1090,19 +1090,19 @@
   "kind": "file_format",
   "source": "vortexmc/services/modpack_export.py:28",
   "phase": "6",
-  "status": "todo",
-  "rust_path": null,
-  "test": null,
-  "notes": ""
+  "status": "done",
+  "rust_path": "crates/vx-content/src/modpack/export.rs",
+  "test": "crates/vx-content/tests/modpacks.rs::export_curseforge_lists_cf_files_by_id_and_never_bundles_them_or_logs",
+  "notes": "`.log` files are never bundled"
  },
  {
   "id": "file_format/modpack_export:.mrpack",
   "kind": "file_format",
   "source": "vortexmc/services/modpack_export.py:121",
   "phase": "6",
-  "status": "todo",
-  "rust_path": null,
-  "test": null,
+  "status": "done",
+  "rust_path": "crates/vx-content/src/modpack/export.rs",
+  "test": "crates/vx-content/tests/modpacks.rs::export_mrpack_lists_known_files_and_filters_secrets",
   "notes": ""
  },
  {
@@ -1110,9 +1110,9 @@
   "kind": "file_format",
   "source": "vortexmc/services/modpack_export.py:27",
   "phase": "6",
-  "status": "todo",
-  "rust_path": null,
-  "test": null,
+  "status": "done",
+  "rust_path": "crates/vx-content/src/modpack/export.rs",
+  "test": "crates/vx-content/tests/modpacks.rs::export_curseforge_lists_cf_files_by_id_and_never_bundles_them_or_logs",
   "notes": ""
  },
  {
@@ -1120,9 +1120,9 @@
   "kind": "file_format",
   "source": "vortexmc/services/modpack_files.py:24",
   "phase": "6",
-  "status": "todo",
-  "rust_path": null,
-  "test": null,
+  "status": "done",
+  "rust_path": "crates/vx-content/src/modpack/files.rs",
+  "test": "crates/vx-content/tests/modpacks.rs::install_from_file_creates_instance_and_records",
   "notes": ""
  },
  {
@@ -1130,9 +1130,9 @@
   "kind": "file_format",
   "source": "vortexmc/services/modpack_files.py:24",
   "phase": "6",
-  "status": "todo",
-  "rust_path": null,
-  "test": null,
+  "status": "done",
+  "rust_path": "crates/vx-content/src/modpack/files.rs",
+  "test": "crates/vx-content/tests/modpacks.rs::install_from_file_creates_instance_and_records",
   "notes": ""
  },
  {
@@ -1140,9 +1140,9 @@
   "kind": "file_format",
   "source": "vortexmc/services/modpack_files.py:52",
   "phase": "6",
-  "status": "todo",
-  "rust_path": null,
-  "test": null,
+  "status": "done",
+  "rust_path": "crates/vx-content/src/modpack/files.rs",
+  "test": "crates/vx-content/tests/modpacks.rs::install_from_file_creates_instance_and_records",
   "notes": ""
  },
  {
@@ -1150,19 +1150,19 @@
   "kind": "file_format",
   "source": "vortexmc/services/modpack_formats.py:137",
   "phase": "6",
-  "status": "todo",
-  "rust_path": null,
-  "test": null,
-  "notes": ""
+  "status": "done",
+  "rust_path": "crates/vx-content/src/modpack/formats.rs",
+  "test": "crates/vx-content/tests/modpacks.rs::read_pack_equals_python",
+  "notes": "25 archives compared with Python's read_pack"
  },
  {
   "id": "file_format/modpack_formats:modrinth.index.json",
   "kind": "file_format",
   "source": "vortexmc/services/modpack_formats.py:105",
   "phase": "6",
-  "status": "todo",
-  "rust_path": null,
-  "test": null,
+  "status": "done",
+  "rust_path": "crates/vx-content/src/modpack/formats.rs",
+  "test": "crates/vx-content/tests/modpacks.rs::read_pack_equals_python",
   "notes": ""
  },
  {
@@ -1170,9 +1170,9 @@
   "kind": "file_format",
   "source": "vortexmc/services/modpack_state.py:17",
   "phase": "6",
-  "status": "todo",
-  "rust_path": null,
-  "test": null,
+  "status": "done",
+  "rust_path": "crates/vx-content/src/modpack/state.rs",
+  "test": "crates/vx-content/tests/modpacks.rs::plan_keeps_player_edits_and_removals",
   "notes": ""
  },
  {
@@ -1200,10 +1200,10 @@
   "kind": "file_format",
   "source": "vortexmc/services/offline_skin_server.py:47",
   "phase": "4b",
-  "status": "todo",
-  "rust_path": null,
-  "test": null,
-  "notes": "offline_skin_server.py not ported yet (needed by launch for offline skins)",
+  "status": "done",
+  "rust_path": "crates/vx-game/src/launch/skinserver.rs",
+  "test": "crates/vx-game/tests/skinserver.rs::the_game_gets_the_registered_skin_model_and_cape",
+  "notes": "",
   "phase_locked": true
  },
  {
@@ -1211,10 +1211,10 @@
   "kind": "file_format",
   "source": "vortexmc/services/offline_skin_server.py:45",
   "phase": "4b",
-  "status": "todo",
-  "rust_path": null,
-  "test": null,
-  "notes": "offline_skin_server.py not ported yet (needed by launch for offline skins)",
+  "status": "done",
+  "rust_path": "crates/vx-game/src/launch/skinserver.rs",
+  "test": "crates/vx-game/tests/skinserver.rs::the_game_gets_the_registered_skin_model_and_cape",
+  "notes": "",
   "phase_locked": true
  },
  {
@@ -1342,10 +1342,10 @@
   "kind": "file_format",
   "source": "vortexmc/services/packs.py:35",
   "phase": "6",
-  "status": "todo",
-  "rust_path": null,
-  "test": null,
-  "notes": ""
+  "status": "done",
+  "rust_path": "crates/vx-content/src/packs/manager.rs",
+  "test": "crates/vx-content/tests/packs_shaders.rs::shader_update_carries_the_active_pack_settings_and_presets",
+  "notes": "the rename sidecar of a pack update, read back by undo"
  },
  {
   "id": "file_format/paths.audit_file",
@@ -1574,9 +1574,9 @@
   "kind": "file_format",
   "source": "vortexmc/services/repair.py:219",
   "phase": "7",
-  "status": "todo",
-  "rust_path": null,
-  "test": null,
+  "status": "done",
+  "rust_path": "crates/vx-health/src/repair.rs",
+  "test": "crates/vx-health/tests/gaps.rs::reinstall_loader_replaces_the_profile_and_keeps_the_old_one_when_it_fails",
   "notes": ""
  },
  {
@@ -1584,9 +1584,9 @@
   "kind": "file_format",
   "source": "vortexmc/services/repair.py:49",
   "phase": "7",
-  "status": "todo",
-  "rust_path": null,
-  "test": null,
+  "status": "done",
+  "rust_path": "crates/vx-health/src/repair.rs",
+  "test": "crates/vx-health/tests/gaps.rs::repair_downloads_only_the_bad_files_and_refuses_while_running",
   "notes": ""
  },
  {
@@ -1594,9 +1594,9 @@
   "kind": "file_format",
   "source": "vortexmc/services/safe_mode.py:39",
   "phase": "7",
-  "status": "todo",
-  "rust_path": null,
-  "test": null,
+  "status": "done",
+  "rust_path": "crates/vx-health/src/safe_mode.rs",
+  "test": "crates/vx-health/tests/gaps.rs::safe_mode_turns_mods_off_and_puts_them_back_even_after_a_restart",
   "notes": ""
  },
  {
@@ -1624,9 +1624,9 @@
   "kind": "file_format",
   "source": "vortexmc/services/security_center.py:151",
   "phase": "7",
-  "status": "todo",
-  "rust_path": null,
-  "test": null,
+  "status": "done",
+  "rust_path": "crates/vx-health/src/security_center.rs",
+  "test": "crates/vx-health/tests/security.rs::clear_caches_keeps_instances_and_audits_and_tokens_clear_with_sign_in_off",
   "notes": ""
  },
  {
@@ -1760,10 +1760,10 @@
   "kind": "file_format",
   "source": "vortexmc/services/verify.py:24",
   "phase": "7",
-  "status": "todo",
-  "rust_path": null,
-  "test": null,
-  "notes": "services/verify.py is phase 7 (needs repair + provenance)",
+  "status": "done",
+  "rust_path": "crates/vx-health/src/verify.rs",
+  "test": "crates/vx-health/tests/security.rs::verify_keeps_a_report_the_page_can_show_again",
+  "notes": "",
   "phase_locked": true
  },
  {

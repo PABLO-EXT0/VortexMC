@@ -1656,10 +1656,10 @@
    "return_keys": [],
    "doc": "Starts the game. Red findings stop it (error code launch_blocked) until called again with confirmed=true."
   },
-  "status": "todo",
+  "status": "done",
   "rust_path": "crates/vx-game/src/launch/bridge.rs",
-  "test": null,
-  "notes": "vanilla Java instances launch end to end (all account types); loader instances (phase 5), Horizon (9), health gate/safe mode (7), quick play resolution (5), authlib-injector and offline skins not yet"
+  "test": "crates/vx-game/tests/launch.rs::a_vanilla_instance_launches_end_to_end",
+  "notes": "vanilla end to end; loader instances: argv matrix and loader prepare/merge tests; Ely.by and offline-skin agents: matrix + skinserver tests; quick play: resolver set by vx-content, matrix fixtures; Horizon is phase 9"
  },
  {
   "id": "api/stop_instance",
@@ -1678,10 +1678,10 @@
    "return_keys": [],
    "doc": ""
   },
-  "status": "todo",
+  "status": "done",
   "rust_path": "crates/vx-game/src/launch/bridge.rs",
-  "test": null,
-  "notes": "implemented (TERM to the process group, KILL after 6 s); no automated test yet"
+  "test": "crates/vx-game/tests/launch.rs::stopping_a_running_game_ends_it_as_stopped_and_runs_the_exit_hooks",
+  "notes": ""
  },
  {
   "id": "api/get_console",
@@ -1745,10 +1745,10 @@
    "return_keys": [],
    "doc": ""
   },
-  "status": "todo",
+  "status": "done",
   "rust_path": "crates/vx-game/src/launch/bridge.rs",
-  "test": null,
-  "notes": "implemented (managed + system candidates, probe); test with a fake JAVA_HOME pending"
+  "test": "crates/vx-game/tests/java.rs::install_list_find_and_remove",
+  "notes": ""
  },
  {
   "id": "api/install_java",
@@ -1767,10 +1767,10 @@
    "return_keys": [],
    "doc": ""
   },
-  "status": "todo",
+  "status": "done",
   "rust_path": "crates/vx-game/src/launch/bridge.rs",
-  "test": null,
-  "notes": "implemented (Adoptium, sha256, safe_extract); needs an Adoptium fake for a test"
+  "test": "crates/vx-game/tests/java.rs::install_list_find_and_remove",
+  "notes": "against a fake Adoptium"
  },
  {
   "id": "api/remove_java",
@@ -1789,10 +1789,10 @@
    "return_keys": [],
    "doc": ""
   },
-  "status": "todo",
+  "status": "done",
   "rust_path": "crates/vx-game/src/launch/bridge.rs",
-  "test": null,
-  "notes": "implemented; test pending"
+  "test": "crates/vx-game/tests/java.rs::install_list_find_and_remove",
+  "notes": ""
  },
  {
   "id": "api/check_health",
@@ -1926,10 +1926,10 @@
    "return_keys": [],
    "doc": "Check every game file against Mojang's hashes and re-download only the bad ones. A task; cancellable."
   },
-  "status": "todo",
-  "rust_path": null,
-  "test": null,
-  "notes": ""
+  "status": "done",
+  "rust_path": "crates/vx-health/src/services.rs",
+  "test": "crates/vx-health/tests/gaps.rs::repair_downloads_only_the_bad_files_and_refuses_while_running",
+  "notes": "validation answers equal Python's recorded ones (golden test)"
  },
  {
   "id": "api/reinstall_loader",
@@ -1948,10 +1948,10 @@
    "return_keys": [],
    "doc": ""
   },
-  "status": "todo",
-  "rust_path": null,
-  "test": null,
-  "notes": ""
+  "status": "done",
+  "rust_path": "crates/vx-health/src/services.rs",
+  "test": "crates/vx-health/tests/gaps.rs::reinstall_loader_replaces_the_profile_and_keeps_the_old_one_when_it_fails",
+  "notes": "validation answers equal Python's recorded ones (golden test)"
  },
  {
   "id": "api/reset_instance_config",
@@ -1970,10 +1970,10 @@
    "return_keys": [],
    "doc": "Back up config/ and empty it. Returns {backup, name}; restore_instance_config undoes it."
   },
-  "status": "todo",
-  "rust_path": null,
-  "test": null,
-  "notes": ""
+  "status": "done",
+  "rust_path": "crates/vx-health/src/services.rs",
+  "test": "crates/vx-health/tests/gaps.rs::reset_config_backs_up_and_restore_brings_it_back",
+  "notes": "validation answers equal Python's recorded ones (golden test)"
  },
  {
   "id": "api/restore_instance_config",
@@ -1993,10 +1993,10 @@
    "return_keys": [],
    "doc": ""
   },
-  "status": "todo",
-  "rust_path": null,
-  "test": null,
-  "notes": ""
+  "status": "done",
+  "rust_path": "crates/vx-health/src/services.rs",
+  "test": "crates/vx-health/tests/gaps.rs::reset_config_backs_up_and_restore_brings_it_back",
+  "notes": "validation answers equal Python's recorded ones (golden test)"
  },
  {
   "id": "api/get_onboarding",
@@ -2433,10 +2433,10 @@
    "return_keys": [],
    "doc": ""
   },
-  "status": "todo",
+  "status": "done",
   "rust_path": "crates/vx-game/src/accounts/bridge.rs",
-  "test": null,
-  "notes": "registered but always 'unsupported': the Windows GetCursorPos and X11 readers of cursor_pos.py are not ported yet (Python also reports unsupported on Wayland/macOS/X11 without python-xlib)"
+  "test": "crates/vx-game/tests/cursor.rs::the_platform_reader_never_crashes",
+  "notes": "Windows GetCursorPos and X11 (libX11 at run time) readers; unsupported on Wayland and macOS as in Python; the Windows reader was not compiled or run here"
  },
  {
   "id": "api/get_cursor_position",
@@ -2453,10 +2453,10 @@
    "return_keys": [],
    "doc": "Screen pixels, or None. Polled by Home at up to 30 Hz, only while the cursor is outside the window."
   },
-  "status": "todo",
+  "status": "done",
   "rust_path": "crates/vx-game/src/accounts/bridge.rs",
-  "test": null,
-  "notes": "registered but always 'unsupported': the Windows GetCursorPos and X11 readers of cursor_pos.py are not ported yet (Python also reports unsupported on Wayland/macOS/X11 without python-xlib)"
+  "test": "crates/vx-game/tests/cursor.rs::a_reader_gives_the_position_and_no_reader_is_unsupported",
+  "notes": "same as get_cursor_support"
  },
  {
   "id": "api/horizon_status",
@@ -4127,10 +4127,10 @@
    "return_keys": [],
    "doc": "Ask the player for a .mrpack/.zip with the system file dialog. Returns {handle, name, size}, or null if cancelled."
   },
-  "status": "todo",
-  "rust_path": null,
-  "test": null,
-  "notes": ""
+  "status": "done",
+  "rust_path": "crates/vx-content/src/modpack/bridge.rs",
+  "test": "crates/vx-content/tests/modpacks.rs::install_from_file_creates_instance_and_records",
+  "notes": "validation answers equal Python's recorded ones (golden test); the file dialog is a slot for phase 10"
  },
  {
   "id": "api/fetch_modpack",
@@ -4154,10 +4154,10 @@
    ],
    "doc": "Download one version of a Modrinth/CurseForge modpack for review. Returns {handle, task}."
   },
-  "status": "todo",
-  "rust_path": null,
-  "test": null,
-  "notes": ""
+  "status": "done",
+  "rust_path": "crates/vx-content/src/modpack/bridge.rs",
+  "test": "crates/vx-content/tests/modpacks.rs::update_changes_files_and_undo_restores",
+  "notes": "validation answers equal Python's recorded ones (golden test)"
  },
  {
   "id": "api/review_modpack",
@@ -4176,10 +4176,10 @@
    "return_keys": [],
    "doc": "What a pack contains and what could go wrong: Minecraft/loader, files, hosts, programs, skipped files."
   },
-  "status": "todo",
-  "rust_path": null,
-  "test": null,
-  "notes": ""
+  "status": "done",
+  "rust_path": "crates/vx-content/src/modpack/bridge.rs",
+  "test": "crates/vx-content/tests/modpacks.rs::install_from_file_creates_instance_and_records",
+  "notes": "validation answers equal Python's recorded ones (golden test)"
  },
  {
   "id": "api/discard_modpack",
@@ -4198,10 +4198,10 @@
    "return_keys": [],
    "doc": ""
   },
-  "status": "todo",
-  "rust_path": null,
-  "test": null,
-  "notes": ""
+  "status": "done",
+  "rust_path": "crates/vx-content/src/modpack/bridge.rs",
+  "test": "crates/vx-content/tests/modpacks.rs::install_from_file_creates_instance_and_records",
+  "notes": "validation answers equal Python's recorded ones (golden test)"
  },
  {
   "id": "api/install_modpack",
@@ -4224,10 +4224,10 @@
    ],
    "doc": "Create an instance from a reviewed pack. options: name, optional (paths), accept_skipped, accept_programs."
   },
-  "status": "todo",
-  "rust_path": null,
-  "test": null,
-  "notes": ""
+  "status": "done",
+  "rust_path": "crates/vx-content/src/modpack/bridge.rs",
+  "test": "crates/vx-content/tests/modpacks.rs::install_from_file_creates_instance_and_records",
+  "notes": "validation answers equal Python's recorded ones (golden test)"
  },
  {
   "id": "api/get_modpack_info",
@@ -4246,10 +4246,10 @@
    "return_keys": [],
    "doc": "The modpack an instance was installed from (name, version, source), or null."
   },
-  "status": "todo",
-  "rust_path": null,
-  "test": null,
-  "notes": ""
+  "status": "done",
+  "rust_path": "crates/vx-content/src/modpack/bridge.rs",
+  "test": "crates/vx-content/tests/modpacks.rs::install_from_file_creates_instance_and_records",
+  "notes": "validation answers equal Python's recorded ones (golden test)"
  },
  {
   "id": "api/check_modpack_update",
@@ -4268,10 +4268,10 @@
    "return_keys": [],
    "doc": ""
   },
-  "status": "todo",
-  "rust_path": null,
-  "test": null,
-  "notes": ""
+  "status": "done",
+  "rust_path": "crates/vx-content/src/modpack/bridge.rs",
+  "test": "crates/vx-content/tests/modpacks.rs::update_changes_files_and_undo_restores",
+  "notes": "validation answers equal Python's recorded ones (golden test)"
  },
  {
   "id": "api/update_modpack",
@@ -4291,10 +4291,10 @@
    "return_keys": [],
    "doc": "Move an instance to another version of its modpack (newer or older). Runs as a task; undoable."
   },
-  "status": "todo",
-  "rust_path": null,
-  "test": null,
-  "notes": ""
+  "status": "done",
+  "rust_path": "crates/vx-content/src/modpack/bridge.rs",
+  "test": "crates/vx-content/tests/modpacks.rs::update_changes_files_and_undo_restores",
+  "notes": "validation answers equal Python's recorded ones (golden test)"
  },
  {
   "id": "api/preview_modpack_export",
@@ -4314,10 +4314,10 @@
    "return_keys": [],
    "doc": "What an export would contain and what it would leave out."
   },
-  "status": "todo",
-  "rust_path": null,
-  "test": null,
-  "notes": ""
+  "status": "done",
+  "rust_path": "crates/vx-content/src/modpack/bridge.rs",
+  "test": "crates/vx-content/tests/modpacks.rs::export_mrpack_lists_known_files_and_filters_secrets",
+  "notes": "validation answers equal Python's recorded ones (golden test)"
  },
  {
   "id": "api/export_modpack",
@@ -4337,10 +4337,10 @@
    "return_keys": [],
    "doc": "Write a .mrpack or CurseForge zip into the exports folder. Runs as a task."
   },
-  "status": "todo",
-  "rust_path": null,
-  "test": null,
-  "notes": ""
+  "status": "done",
+  "rust_path": "crates/vx-content/src/modpack/bridge.rs",
+  "test": "crates/vx-content/tests/modpacks.rs::export_curseforge_lists_cf_files_by_id_and_never_bundles_them_or_logs",
+  "notes": "validation answers equal Python's recorded ones (golden test)"
  },
  {
   "id": "api/list_mods",
@@ -4663,10 +4663,10 @@
    "return_keys": [],
    "doc": ""
   },
-  "status": "todo",
-  "rust_path": null,
-  "test": null,
-  "notes": ""
+  "status": "done",
+  "rust_path": "crates/vx-content/src/content/bridge.rs",
+  "test": "crates/vx-content/tests/packs_shaders.rs::install_update_rollback_keeps_order_and_marks",
+  "notes": "Horizon packs (pack_horizon.py) and .hshader files stay for phase 9; the file dialog is a slot for phase 10"
  },
  {
   "id": "api/update_packs",
@@ -4688,10 +4688,10 @@
    "return_keys": [],
    "doc": "The chosen packs, or all with an update. Runs as a task; undoable."
   },
-  "status": "todo",
-  "rust_path": null,
-  "test": null,
-  "notes": ""
+  "status": "done",
+  "rust_path": "crates/vx-content/src/content/bridge.rs",
+  "test": "crates/vx-content/tests/packs_shaders.rs::install_update_rollback_keeps_order_and_marks",
+  "notes": "Horizon packs (pack_horizon.py) and .hshader files stay for phase 9; the file dialog is a slot for phase 10"
  },
  {
   "id": "api/switch_pack_version",
@@ -4715,10 +4715,10 @@
    "return_keys": [],
    "doc": ""
   },
-  "status": "todo",
-  "rust_path": null,
-  "test": null,
-  "notes": ""
+  "status": "done",
+  "rust_path": "crates/vx-content/src/content/bridge.rs",
+  "test": "crates/vx-content/tests/packs_shaders.rs::version_switch_is_undoable",
+  "notes": "validation answers equal Python's (golden test)"
  },
  {
   "id": "api/add_pack_file",
@@ -4738,10 +4738,10 @@
    "return_keys": [],
    "doc": "The system file picker. Returns {id, title}, or null if cancelled."
   },
-  "status": "todo",
-  "rust_path": null,
-  "test": null,
-  "notes": ""
+  "status": "done",
+  "rust_path": "crates/vx-content/src/content/bridge.rs",
+  "test": "crates/vx-content/tests/packs_shaders.rs::drop_install_names_and_duplicates",
+  "notes": "Horizon packs (pack_horizon.py) and .hshader files stay for phase 9; the file dialog is a slot for phase 10"
  },
  {
   "id": "api/add_pack_dropped",
@@ -4763,10 +4763,10 @@
    "return_keys": [],
    "doc": "A dropped file: the UI reads it and sends base64. Only the name's last part is used."
   },
-  "status": "todo",
-  "rust_path": null,
-  "test": null,
-  "notes": ""
+  "status": "done",
+  "rust_path": "crates/vx-content/src/content/bridge.rs",
+  "test": "crates/vx-content/tests/packs_shaders.rs::drop_install_names_and_duplicates",
+  "notes": "validation answers equal Python's (golden test)"
  },
  {
   "id": "api/set_active_shader",
@@ -4809,10 +4809,10 @@
    "return_keys": [],
    "doc": ""
   },
-  "status": "todo",
-  "rust_path": null,
-  "test": null,
-  "notes": ""
+  "status": "done",
+  "rust_path": "crates/vx-content/src/content/bridge.rs",
+  "test": "crates/vx-content/tests/packs_shaders.rs::preset_apply_and_restore",
+  "notes": "validation answers equal Python's (golden test)"
  },
  {
   "id": "api/apply_shader_preset",
@@ -4832,10 +4832,10 @@
    "return_keys": [],
    "doc": ""
   },
-  "status": "todo",
-  "rust_path": null,
-  "test": null,
-  "notes": ""
+  "status": "done",
+  "rust_path": "crates/vx-content/src/content/bridge.rs",
+  "test": "crates/vx-content/tests/packs_shaders.rs::preset_apply_and_restore",
+  "notes": "validation answers equal Python's (golden test)"
  },
  {
   "id": "api/restore_shader_preset",
@@ -4854,10 +4854,10 @@
    "return_keys": [],
    "doc": "What was active before the last preset, once."
   },
-  "status": "todo",
-  "rust_path": null,
-  "test": null,
-  "notes": ""
+  "status": "done",
+  "rust_path": "crates/vx-content/src/content/bridge.rs",
+  "test": "crates/vx-content/tests/packs_shaders.rs::preset_apply_and_restore",
+  "notes": "validation answers equal Python's (golden test)"
  },
  {
   "id": "api/delete_shader_preset",
@@ -4877,10 +4877,10 @@
    "return_keys": [],
    "doc": ""
   },
-  "status": "todo",
-  "rust_path": null,
-  "test": null,
-  "notes": ""
+  "status": "done",
+  "rust_path": "crates/vx-content/src/content/bridge.rs",
+  "test": "crates/vx-content/tests/packs_shaders.rs::preset_needs_its_pack_and_a_tampered_one_is_ignored",
+  "notes": "validation answers equal Python's (golden test)"
  },
  {
   "id": "api/shader_engine_offer",
@@ -4901,10 +4901,10 @@
    ],
    "doc": "What the no-shader-loader banner offers. Asks Modrinth, cached, so it is separate from packs_view."
   },
-  "status": "todo",
-  "rust_path": null,
-  "test": null,
-  "notes": ""
+  "status": "done",
+  "rust_path": "crates/vx-content/src/content/bridge.rs",
+  "test": "crates/vx-content/tests/packs_shaders.rs::iris_comes_with_its_dependency_through_the_planner",
+  "notes": "validation answers equal Python's (golden test)"
  },
  {
   "id": "api/install_shader_engine",
@@ -4923,10 +4923,10 @@
    "return_keys": [],
    "doc": ""
   },
-  "status": "todo",
-  "rust_path": null,
-  "test": null,
-  "notes": ""
+  "status": "done",
+  "rust_path": "crates/vx-content/src/content/bridge.rs",
+  "test": "crates/vx-content/tests/packs_shaders.rs::iris_comes_with_its_dependency_through_the_planner",
+  "notes": "validation answers equal Python's (golden test)"
  },
  {
   "id": "api/get_performance",
@@ -4997,10 +4997,10 @@
    ],
    "doc": "The curated performance mods with whether each has a Fabric build for this Minecraft version."
   },
-  "status": "todo",
-  "rust_path": null,
-  "test": null,
-  "notes": ""
+  "status": "done",
+  "rust_path": "crates/vx-health/src/services.rs",
+  "test": "crates/vx-health/tests/gaps.rs::fast_mode_slugs_are_an_allowlist",
+  "notes": "catalog and install talk to Modrinth through Content (planner and applier tested with the content suite); slugs allowlist tested; the live catalog is not exercised against a fake (see STATUS-GAPS)"
  },
  {
   "id": "api/install_fast_mods",
@@ -5022,10 +5022,10 @@
    "return_keys": [],
    "doc": "Add the performance mods that exist for this instance (all, or the slugs given). Runs as a task."
   },
-  "status": "todo",
-  "rust_path": null,
-  "test": null,
-  "notes": ""
+  "status": "done",
+  "rust_path": "crates/vx-health/src/services.rs",
+  "test": "crates/vx-health/tests/gaps.rs::fast_mode_slugs_are_an_allowlist",
+  "notes": "same as fast_mode_catalog"
  },
  {
   "id": "api/create_fast_instance",
@@ -5047,10 +5047,10 @@
    ],
    "doc": "A new Fabric instance with the performance mods, recommended memory and a JVM preset. Returns {instance, task}."
   },
-  "status": "todo",
-  "rust_path": null,
-  "test": null,
-  "notes": ""
+  "status": "done",
+  "rust_path": "crates/vx-health/src/services.rs",
+  "test": "crates/vx-health/tests/gaps.rs::fast_mode_slugs_are_an_allowlist",
+  "notes": "same as fast_mode_catalog"
  },
  {
   "id": "api/get_security_status",
@@ -5067,10 +5067,10 @@
    "return_keys": [],
    "doc": ""
   },
-  "status": "todo",
-  "rust_path": null,
-  "test": null,
-  "notes": ""
+  "status": "done",
+  "rust_path": "crates/vx-health/src/services.rs",
+  "test": "crates/vx-health/tests/security.rs::status_lists_every_protection_and_the_privacy_statement",
+  "notes": "keys: the vault is only opened while Microsoft sign-in is on (Python's `sessions.vault` is None otherwise); with it on and no Ely.by account the keychain is opened for the status"
  },
  {
   "id": "api/clear_caches",
@@ -5087,10 +5087,10 @@
    "return_keys": [],
    "doc": "Empty the web-answer and check caches and old temp files. Nothing the player made is touched."
   },
-  "status": "todo",
-  "rust_path": null,
-  "test": null,
-  "notes": ""
+  "status": "done",
+  "rust_path": "crates/vx-health/src/services.rs",
+  "test": "crates/vx-health/tests/security.rs::clear_caches_keeps_instances_and_audits_and_tokens_clear_with_sign_in_off",
+  "notes": "validation answers equal Python's recorded ones (golden test)"
  },
  {
   "id": "api/clear_stored_tokens",
@@ -5107,10 +5107,10 @@
    "return_keys": [],
    "doc": "Forget every stored sign-in token. Accounts stay listed and ask to sign in again when used."
   },
-  "status": "todo",
-  "rust_path": null,
-  "test": null,
-  "notes": ""
+  "status": "done",
+  "rust_path": "crates/vx-health/src/services.rs",
+  "test": "crates/vx-health/tests/security.rs::clear_caches_keeps_instances_and_audits_and_tokens_clear_with_sign_in_off",
+  "notes": "the keychain path is not tested against a real Secret Service (manual checklist)"
  },
  {
   "id": "api/preview_diagnostics",
@@ -5127,10 +5127,10 @@
    "return_keys": [],
    "doc": "Build the redacted diagnostics in memory: {handle, files: [{name, size, redactions}], system, notes}."
   },
-  "status": "todo",
-  "rust_path": null,
-  "test": null,
-  "notes": ""
+  "status": "done",
+  "rust_path": "crates/vx-health/src/services.rs",
+  "test": "crates/vx-health/tests/security.rs::diagnostics_preview_then_save_has_no_secrets_and_the_audit_log_lists_and_clears",
+  "notes": "validation answers equal Python's recorded ones (golden test)"
  },
  {
   "id": "api/save_diagnostics",
@@ -5149,10 +5149,10 @@
    "return_keys": [],
    "doc": "Write exactly what was previewed to a zip in the exports folder."
   },
-  "status": "todo",
-  "rust_path": null,
-  "test": null,
-  "notes": ""
+  "status": "done",
+  "rust_path": "crates/vx-health/src/services.rs",
+  "test": "crates/vx-health/tests/security.rs::diagnostics_preview_then_save_has_no_secrets_and_the_audit_log_lists_and_clears",
+  "notes": "validation answers equal Python's recorded ones (golden test)"
  },
  {
   "id": "api/list_audit_log",
@@ -5173,10 +5173,10 @@
    "return_keys": [],
    "doc": ""
   },
-  "status": "todo",
-  "rust_path": null,
-  "test": null,
-  "notes": ""
+  "status": "done",
+  "rust_path": "crates/vx-health/src/services.rs",
+  "test": "crates/vx-health/tests/security.rs::diagnostics_preview_then_save_has_no_secrets_and_the_audit_log_lists_and_clears",
+  "notes": "validation answers equal Python's recorded ones (golden test)"
  },
  {
   "id": "api/clear_audit_log",
@@ -5193,10 +5193,10 @@
    "return_keys": [],
    "doc": "Empty the audit log. The clearing itself is the first entry of the new log."
   },
-  "status": "todo",
-  "rust_path": null,
-  "test": null,
-  "notes": ""
+  "status": "done",
+  "rust_path": "crates/vx-health/src/services.rs",
+  "test": "crates/vx-health/tests/security.rs::diagnostics_preview_then_save_has_no_secrets_and_the_audit_log_lists_and_clears",
+  "notes": "validation answers equal Python's recorded ones (golden test)"
  },
  {
   "id": "api/launch_safe_mode",
@@ -5215,10 +5215,10 @@
    "return_keys": [],
    "doc": "Start with every mod off and the launcher's own JVM defaults. Mods come back when the game ends."
   },
-  "status": "todo",
-  "rust_path": null,
-  "test": null,
-  "notes": ""
+  "status": "done",
+  "rust_path": "crates/vx-health/src/services.rs",
+  "test": "crates/vx-health/tests/gaps.rs::safe_mode_turns_mods_off_and_puts_them_back_even_after_a_restart",
+  "notes": "Launcher::launch_with(safe) wires SafeMode; the rename/restore logic is tested, the launch itself reuses the end-to-end launch test; Horizon safe mode is phase 9"
  },
  {
   "id": "api/verify_instance_files",
@@ -5237,10 +5237,10 @@
    "return_keys": [],
    "doc": "Read-only integrity check of the game files and installed mods. A task; the report is get_verify_report."
   },
-  "status": "todo",
-  "rust_path": null,
-  "test": null,
-  "notes": ""
+  "status": "done",
+  "rust_path": "crates/vx-health/src/services.rs",
+  "test": "crates/vx-health/tests/security.rs::verify_keeps_a_report_the_page_can_show_again",
+  "notes": "validation answers equal Python's recorded ones (golden test)"
  },
  {
   "id": "api/get_verify_report",
@@ -5259,10 +5259,10 @@
    "return_keys": [],
    "doc": ""
   },
-  "status": "todo",
-  "rust_path": null,
-  "test": null,
-  "notes": ""
+  "status": "done",
+  "rust_path": "crates/vx-health/src/services.rs",
+  "test": "crates/vx-health/tests/security.rs::verify_keeps_a_report_the_page_can_show_again",
+  "notes": "validation answers equal Python's recorded ones (golden test)"
  },
  {
   "id": "api/pick_instance_zip",
@@ -5361,10 +5361,10 @@
    "return_keys": [],
    "doc": "One page of a catalog: source 'laby' or 'critical'. Skins carry a url for skin_texture."
   },
-  "status": "todo",
-  "rust_path": null,
-  "test": null,
-  "notes": "services/skin_catalog.py (LabyMod + Critical catalogs, cape PNGs) not ported yet"
+  "status": "done",
+  "rust_path": "crates/vx-game/src/accounts/bridge.rs",
+  "test": "crates/vx-game/tests/skin_catalog.rs::laby_lists_valid_skins_with_clean_names_and_an_address_built_here",
+  "notes": "validation answers equal Python's (golden test)"
  },
  {
   "id": "api/skin_capes",
@@ -5381,10 +5381,10 @@
    "return_keys": [],
    "doc": ""
   },
-  "status": "todo",
-  "rust_path": null,
-  "test": null,
-  "notes": "services/skin_catalog.py (LabyMod + Critical catalogs, cape PNGs) not ported yet"
+  "status": "done",
+  "rust_path": "crates/vx-game/src/accounts/bridge.rs",
+  "test": "crates/vx-game/tests/skin_catalog.rs::capes_have_ids_names_and_a_mojang_address_and_cape_png_by_id_only",
+  "notes": "validation answers equal Python's (golden test)"
  },
  {
   "id": "api/skin_texture",
@@ -5406,10 +5406,10 @@
    "return_keys": [],
    "doc": "A catalog picture (skin or cape) as base64 PNG."
   },
-  "status": "todo",
-  "rust_path": null,
-  "test": null,
-  "notes": "services/skin_catalog.py (LabyMod + Critical catalogs, cape PNGs) not ported yet"
+  "status": "done",
+  "rust_path": "crates/vx-game/src/accounts/bridge.rs",
+  "test": "crates/vx-game/tests/skin_catalog.rs::textures_come_only_from_catalog_bases_and_are_checked",
+  "notes": "validation answers equal Python's (golden test)"
  },
  {
   "id": "api/list_saved_skins",
@@ -5499,10 +5499,10 @@
    "return_keys": [],
    "doc": "Wear a catalog cape (None takes it off) with an offline profile: every instance type draws it. Returns the skin profile."
   },
-  "status": "todo",
-  "rust_path": null,
-  "test": null,
-  "notes": "services/skin_catalog.py (LabyMod + Critical catalogs, cape PNGs) not ported yet"
+  "status": "done",
+  "rust_path": "crates/vx-game/src/accounts/bridge.rs",
+  "test": "crates/vx-game/tests/skin_catalog.rs::an_offline_profile_wears_a_catalog_cape_through_the_router",
+  "notes": "validation answers equal Python's (golden test)"
  },
  {
   "id": "api/plan_world_transfer",
