@@ -181,6 +181,21 @@ impl App {
                 .pack_updates
                 .horizon
                 .set(Arc::new(vx_horizon::bridge::PackHook(hz.clone())));
+            let _ = content
+                .pack_install
+                .horizon_add
+                .set(Box::new(|game, source| {
+                    let info = vx_horizon::store::ModStore::new(game).add(
+                        source,
+                        &serde_json::json!({"source": "local"}),
+                        "",
+                    )?;
+                    Ok((info.id, info.name))
+                }));
+            let _ = content
+                .pack_scan
+                .horizon
+                .set(Arc::new(PackRows(hz.clone())));
             let c3 = hz.channels.clone();
             let _ = content
                 .horizon_subtitle
@@ -395,6 +410,21 @@ impl App {
             tracing::warn!("{left} background task(s) were still running at exit");
         }
         self.taskbar.stop();
+    }
+}
+
+/// The Packs page's view of Horizon's Mods tab and registry.
+struct PackRows(Arc<vx_horizon::bridge::HorizonServices>);
+
+impl vx_content::packs::scan::HorizonPacks for PackRows {
+    fn rows(&self, instance: &serde_json::Value) -> Vec<serde_json::Value> {
+        match self.0.native.store(instance["id"].as_str().unwrap_or("")) {
+            Ok(store) => self.0.mods.rows(instance, &store),
+            Err(_) => vec![],
+        }
+    }
+    fn listed(&self, project: &str, sha256: &str) -> bool {
+        self.0.mods.registry.find_file(project, sha256).is_some()
     }
 }
 

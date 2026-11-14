@@ -120,6 +120,7 @@ fn pk() -> Option<P> {
         instances: w.instances.clone(),
         audit,
         is_active: act,
+        horizon_add: Default::default(),
     };
     let iid = w.instance["id"].as_str().unwrap().to_string();
     let game = w.instances.game_dir(&iid).unwrap();

@@ -302,6 +302,7 @@ impl ContentServices {
             instances: instances.clone(),
             audit: audit.clone(),
             is_active: active.clone(),
+            horizon_add: Default::default(),
         };
         let pack_updates = crate::packs::updates::PackUpdates {
             content: content.clone(),

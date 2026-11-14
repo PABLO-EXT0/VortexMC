@@ -1,6 +1,7 @@
 //! services/pack_scan.py (Java part): what is in an instance's resourcepacks/ and shaderpacks/ folders. Reads only. A
 //! pack's id is its path inside the game folder (`resourcepacks/x.zip`); ids from the UI are only ever compared with
-//! what a listing of the folder finds, so a made-up id reaches nothing. Horizon rows arrive with phase 9.
+//! what a listing of the folder finds, so a made-up id reaches nothing. On a Horizon instance the origin of a file comes
+//! from its hash and the registry's index (through `HorizonPacks`, which vx-horizon provides), never from the note alone.
 
 use super::formats::{fit, PackFormats};
 use super::meta::{clean_text, read_folder, read_icon, read_zip, Facts, MANIFEST};
@@ -22,12 +23,27 @@ pub const SHADER_DIR: &str = "shaderpacks";
 pub const MAX_PACKS: usize = 1000;
 const MAX_CACHE: usize = 4000;
 
+pub const REGISTRY_NAME: &str = "Horizon registry";
+
+pub fn manual() -> Value {
+    json!({"state": "manual", "source": "", "source_name": "", "reason": "Not installed by VortexMC, so it was never checked against a site's hash."})
+}
+
+/// What the Packs page needs from Horizon's registry and Mods tab (vx-horizon).
+pub trait HorizonPacks: Send + Sync {
+    /// the Mods tab's rows of this instance
+    fn rows(&self, instance: &Value) -> Vec<Value>;
+    /// does the registry list exactly these bytes of this project?
+    fn listed(&self, project: &str, sha256: &str) -> bool;
+}
+
 pub struct PackScan {
     pub instances: Arc<Instances>,
     store: Arc<ContentStore>,
     pub formats: Arc<PackFormats>,
     pub provenance: Option<Arc<Provenance>>,
     facts: Mutex<HashMap<(PathBuf, u64, u128), Facts>>,
+    pub horizon: std::sync::OnceLock<Arc<dyn HorizonPacks>>,
 }
 
 fn stamp(p: &Path) -> Option<(u64, u128)> {
@@ -55,6 +71,7 @@ impl PackScan {
             formats,
             provenance,
             facts: Mutex::new(HashMap::new()),
+            horizon: Default::default(),
         }
     }
 
@@ -186,6 +203,85 @@ impl PackScan {
         Ok(m.as_object().unwrap().clone())
     }
 
+    /// Status comes from the file and the index, never from the note alone: an imported instance cannot claim anything.
+    fn horizon_origin(
+        &self,
+        rel: &str,
+        path: &Path,
+        notes: &serde_json::Map<String, Value>,
+    ) -> serde_json::Map<String, Value> {
+        let mut base = json!({"tracked": false, "source": "manual", "project_id": "", "version_id": "", "version": "", "title": "", "prov": manual()});
+        let note = notes.get(rel).cloned().unwrap_or(Value::Null);
+        let Some(project) = note
+            .get("project")
+            .and_then(Value::as_str)
+            .filter(|_| !path.is_dir())
+        else {
+            return base.as_object().unwrap().clone();
+        };
+        base["tracked"] = json!(true);
+        base["source"] = json!("registry");
+        base["project_id"] = json!(project);
+        base["version"] = json!(clean_text(&note["version"], 64));
+        let sha = vx_core::security::hash_file(path, "sha256").unwrap_or_default();
+        let prov = |state: &str, reason: &str| json!({"source": "registry", "source_name": REGISTRY_NAME, "state": state, "reason": reason});
+        base["prov"] = if note["sha256"] != sha.as_str() {
+            prov(
+                "modified",
+                "The file's hash differs from the one checked when it was installed.",
+            )
+        } else if self.horizon.get().is_some_and(|h| h.listed(project, &sha)) {
+            prov("verified", "The registry lists exactly this file.")
+        } else {
+            prov(
+                "unverified",
+                "The registry no longer lists this file, so it could not be checked.",
+            )
+        };
+        base.as_object().unwrap().clone()
+    }
+
+    /// Horizon's own packs: .hshader files with what the Mods tab knows about them, and unpacked pack folders.
+    fn horizon_shaders(&self, instance: &Value, game: &Path) -> Vec<Value> {
+        let mut rows = vec![];
+        let mods = self
+            .horizon
+            .get()
+            .map(|h| h.rows(instance))
+            .unwrap_or_default();
+        for m in mods.iter().filter(|m| m["kind"] == "shader") {
+            let signed = m["signature"] == "minisign" || m["signature"] == "registry";
+            let prov = if signed {
+                json!({"state": "verified", "source": "registry", "source_name": REGISTRY_NAME, "reason": "The registry lists exactly this file."})
+            } else {
+                manual()
+            };
+            let problem = if vx_core::bridge::truthy(&m["error"]) {
+                m["error"].clone()
+            } else if vx_core::bridge::truthy(&m["revoked"]) {
+                json!(format!(
+                    "Taken down: {}",
+                    m["revoked"].as_str().unwrap_or("")
+                ))
+            } else {
+                json!("")
+            };
+            let file = m["file"].as_str().unwrap_or("");
+            rows.push(json!({"id": file, "file": file.split_once('/').map(|x| x.1).unwrap_or(file), "folder": false, "title": clean_text(&m["name"], 120),
+                "description": clean_text(&m["description"], 600), "size": m["size"], "problem": clean_text(&problem, 600), "icon": false, "tracked": signed,
+                "source": if m["source"] == "registry" { "registry" } else { "manual" }, "project_id": m.get("id").cloned().unwrap_or(json!("")),
+                "version_id": "", "version": clean_text(&m["version"], 64), "prov": prov, "update": m.get("update").cloned().unwrap_or(Value::Null)}));
+        }
+        for path in self.entries(game, SHADER_DIR, &|p: &Path| {
+            p.is_dir() && p.join(super::meta::HORIZON_MANIFEST).is_file()
+        }) {
+            let name = path.file_name().unwrap().to_string_lossy().to_string();
+            rows.push(json!({"id": format!("{SHADER_DIR}/{name}"), "file": name, "folder": true, "title": clean_text(&json!(name), 120), "description": "",
+                "size": self.size(&path), "problem": "", "icon": false, "tracked": false, "source": "manual", "project_id": "", "version_id": "", "version": "", "prov": manual()}));
+        }
+        rows
+    }
+
     fn listing(
         &self,
         instance: &Value,
@@ -195,12 +291,29 @@ impl PackScan {
     ) -> VxResult<Vec<Value>> {
         let id = instance["id"].as_str().unwrap();
         let game = self.game(id)?;
-        let tracked = self.store.read(id)?;
+        let horizon = Self::horizon(instance);
+        let tracked = if horizon {
+            Default::default()
+        } else {
+            self.store.read(id)?
+        };
+        let notes = if horizon {
+            match vx_core::fsutil::read_json(&game.join(".vortex/horizon-sources.json")) {
+                Some(Value::Object(m)) => m,
+                _ => Default::default(),
+            }
+        } else {
+            Default::default()
+        };
         let mut rows = vec![];
         for path in self.entries(&game, folder, wanted) {
             let name = path.file_name().unwrap().to_string_lossy().to_string();
             let rel = format!("{folder}/{name}");
-            let mut origin = self.origin(id, &rel, &tracked)?;
+            let mut origin = if horizon {
+                self.horizon_origin(&rel, &path, &notes)
+            } else {
+                self.origin(id, &rel, &tracked)?
+            };
             let facts = self.facts(&path);
             let title = origin
                 .remove("title")
@@ -239,6 +352,11 @@ impl PackScan {
     }
 
     pub fn shaders(&self, instance: &Value) -> VxResult<Vec<Value>> {
+        if Self::horizon(instance) {
+            return Ok(
+                self.horizon_shaders(instance, &self.game(instance["id"].as_str().unwrap_or(""))?)
+            );
+        }
         let mut rows = self.listing(
             instance,
             SHADER_DIR,

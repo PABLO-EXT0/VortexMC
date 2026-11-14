@@ -1,5 +1,5 @@
 //! pack_install.py: adding a pack from a file: checked as a zip, never unpacked, staged next to its target and moved in
-//! one step. Horizon's `.hshader` files belong to phase 9 (the Horizon mod store) and are refused until it lands.
+//! one step. Horizon's `.hshader` files go into Horizon's mod store (vx-horizon), checked like any Horizon mod file.
 
 use super::meta::check_pack_zip;
 use super::scan::{RESOURCE_DIR, SHADER_DIR};
@@ -48,7 +48,11 @@ pub struct PackInstall {
     pub instances: Arc<Instances>,
     pub audit: Arc<AuditLog>,
     pub is_active: Arc<dyn Fn(&str) -> bool + Send + Sync>,
+    /// (game folder, file) -> (mod id, name): Horizon's store places a checked .hshader (vx-horizon's `ModStore::add`)
+    pub horizon_add: std::sync::OnceLock<HorizonAdd>,
 }
+
+pub type HorizonAdd = Box<dyn Fn(&Path, &Path) -> VxResult<(String, String)> + Send + Sync>;
 
 impl PackInstall {
     /// `source` is a file the player chose or dropped; only the last part of `name` is used. Returns `{id, title}`.
@@ -81,9 +85,21 @@ impl PackInstall {
                     "Horizon's shader packs are .hshader files",
                 ));
             }
-            return Err(VxError::validation(
-                "Horizon shader packs are added once the Horizon features are ported",
-            ));
+            let Some(add) = self.horizon_add.get() else {
+                return Err(VxError::validation(
+                    "Horizon shader packs cannot be added here",
+                ));
+            };
+            let (id, title) = add(&game, source)?;
+            self.audit.record(
+                "pack_added",
+                &[
+                    ("instance", json!(instance_id)),
+                    ("pack", json!(id)),
+                    ("kind", json!(kind)),
+                ],
+            );
+            return Ok(json!({"id": format!("{dir}/{id}{HSHADER}"), "title": title}));
         }
         if suffix != ".zip" {
             return Err(VxError::validation("Packs are .zip files"));
