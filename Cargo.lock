@@ -4946,6 +4946,8 @@ dependencies = [
 name = "xtask"
 version = "1.1.0"
 dependencies = [
+ "serde_json",
+ "vx-core",
  "vx-ledger",
  "vx-shell",
 ]

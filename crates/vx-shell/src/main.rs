@@ -1,5 +1,8 @@
 //! `vortexmc`: build the context, serve the UI, open the window (main.py).
 
+// A release build on Windows is a GUI program: no console window behind the launcher.
+#![cfg_attr(all(windows, not(debug_assertions)), windows_subsystem = "windows")]
+
 use std::process::ExitCode;
 use std::sync::Arc;
 use tao::dpi::{LogicalPosition, LogicalSize};

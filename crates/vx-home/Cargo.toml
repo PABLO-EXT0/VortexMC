@@ -9,6 +9,10 @@ license.workspace = true
 name = "vx-make-update"
 path = "src/bin/make_update.rs"
 
+[[bin]]
+name = "vx-release-notes"
+path = "src/bin/release_notes.rs"
+
 [dependencies]
 vx-core.workspace = true
 vx-net.workspace = true

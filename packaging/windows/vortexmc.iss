@@ -1,4 +1,4 @@
-; Inno Setup 6 script. Built by packaging/build.py: ISCC /DAppVersion=x.y.z /DRoot=<repo> vortexmc.iss
+; Inno Setup 6 script. Built by `cargo xtask package`: ISCC /DAppVersion=x.y.z /DRoot=<repo> vortexmc.iss
 ; Per-user install (no administrator prompt). Silent updates run: VortexMC-x.y.z-setup.exe /SILENT /SUPPRESSMSGBOXES /CLOSEAPPLICATIONS /NORESTART
 #ifndef AppVersion
   #define AppVersion "0.0.0"
@@ -29,7 +29,7 @@ SolidCompression=yes
 WizardStyle=modern
 CloseApplications=yes
 RestartApplications=no
-; Code signing: build.py passes /DSign and /Ssigntool=... when VORTEX_SIGN_COMMAND is set (packaging/README.md, Signing).
+; Code signing: xtask passes /DSign and /Ssigntool=... when VORTEX_SIGN_COMMAND is set (packaging/README.md, Signing).
 #ifdef Sign
 SignTool=signtool
 SignedUninstaller=yes
@@ -52,8 +52,8 @@ Source: "{#Root}\packaging\windows\MicrosoftEdgeWebview2Setup.exe"; DestDir: "{t
 #endif
 
 [Icons]
-Name: "{group}\VortexMC"; Filename: "{app}\VortexMC.exe"
-Name: "{autodesktop}\VortexMC"; Filename: "{app}\VortexMC.exe"; Tasks: desktopicon
+Name: "{group}\VortexMC"; Filename: "{app}\VortexMC.exe"; IconFilename: "{app}\ui\assets\vortexmc.ico"
+Name: "{autodesktop}\VortexMC"; Filename: "{app}\VortexMC.exe"; IconFilename: "{app}\ui\assets\vortexmc.ico"; Tasks: desktopicon
 
 [Run]
 #ifdef WebView2Bootstrapper

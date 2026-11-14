@@ -8,3 +8,5 @@ publish = false
 [dependencies]
 vx-ledger.workspace = true
 vx-shell.workspace = true
+vx-core.workspace = true
+serde_json.workspace = true

@@ -1,5 +1,8 @@
-//! `cargo xtask build-ui [--stamp]`, `cargo xtask ledger check [--upto PHASE]`, `cargo xtask ledger report`,
+//! `cargo xtask build-ui [--stamp]`, `cargo xtask package [--app-only]`, `cargo xtask licenses`, `cargo xtask ledger check [--upto PHASE]`, `cargo xtask ledger report`,
 //! `cargo xtask ledger mark --status S [--rust-path P] [--test T] ID...`.
+
+mod licenses;
+mod package;
 
 use std::path::PathBuf;
 use std::process::ExitCode;
@@ -26,6 +29,8 @@ fn main() -> ExitCode {
                 Err(e) => fail(&format!("could not run node: {e}")),
             }
         }
+        ["package", rest @ ..] => finish(package::package(&root(), rest.contains(&"--app-only"))),
+        ["licenses"] => finish(licenses::collect(&root())),
         ["ledger", "report", ..] => match vx_ledger::load(&dir) {
             Ok(l) => {
                 print!("{}", vx_ledger::report(&l));
@@ -85,7 +90,7 @@ fn main() -> ExitCode {
             println!("marked {n} of {} ids {status}", ids.len());
             if n == ids.len() { ExitCode::SUCCESS } else { ExitCode::FAILURE }
         }
-        _ => fail("usage: cargo xtask ledger (check [--upto PHASE] | report | mark --status S [--rust-path P] [--test T] [--notes TEXT] ID...)"),
+        _ => fail("usage: cargo xtask build-ui, package [--app-only], licenses, or ledger (check [--upto PHASE] | report | mark --status S [--rust-path P] [--test T] [--notes TEXT] ID...)"),
     }
 }
 
@@ -93,6 +98,13 @@ fn flag<'a>(args: &[&'a str], name: &str) -> Option<&'a str> {
     args.iter()
         .position(|a| *a == name)
         .and_then(|i| args.get(i + 1).copied())
+}
+
+fn finish(r: Result<(), String>) -> ExitCode {
+    match r {
+        Ok(()) => ExitCode::SUCCESS,
+        Err(e) => fail(&e),
+    }
 }
 
 fn fail(msg: &str) -> ExitCode {

@@ -5,23 +5,28 @@ Everything here is a script you run; nothing signs, uploads or publishes by itse
 ## One-time setup
 
 1. **Update signing key** (Ed25519). The launcher only installs updates signed by this key.
-   `python packaging/make_update.py keygen --out ~/secrets/vortexmc-update.key`
-   Back the file up and never commit it. Put the printed public key in `vortexmc/release_info.py` as `UPDATE_PUBLIC_KEY`,
-   and your GitHub repository as `UPDATE_REPO` (`owner/name`). Until both are set the Updates card says "not set up".
+   `cargo run -p vx-home --bin vx-make-update -- keygen --out ~/secrets/vortexmc-update.key`
+   Back the file up and never commit it. Put the printed public key in `crates/vx-core/src/release_info.rs` as `UPDATE_PUBLIC_KEY`
+   (and `vortexmc/release_info.py` while the Python tree exists), and your GitHub repository as `UPDATE_REPO` (`owner/name`).
+   Until both are set the Updates card says "not set up".
    If the private key is lost or leaked, ship a new launcher with a new public key by hand: old builds cannot learn it.
 2. **Discord** (optional): at <https://discord.com/developers/applications> create an application, copy its *Application ID*
    into `VORTEX_DISCORD_CLIENT_ID` (`.env` or `config.local.json` key `discord_client_id`). Under *Rich Presence > Art Assets*
    upload `vortexmc/ui/assets/vortexmc.png` with the key `vortexmc`. The ID is public, but yours to register.
 3. **Identity**: `UPDATE_REPO` also names the project in the User-Agent the sites see, so set it before any public build.
-4. Tools: `pip install -r requirements-build.txt`; Windows installer: Inno Setup 6; AppImage: `appimagetool` on PATH.
+4. Tools: Rust (see `rust-version` in `Cargo.toml`), Node 22 (the UI bundle), Python 3 (`sync_whatsnew.py`, and the oracle the
+   tests compare against). Linux: `libwebkit2gtk-4.1-dev libgtk-3-dev libsoup-3.0-dev libjavascriptcoregtk-4.1-dev libxdo-dev`,
+   and `appimagetool` on PATH for the AppImage. Windows: Inno Setup 6 for the installer.
 
 ## Each release
 
 Automatic, from `.github/workflows/build.yml`:
 
-1. In **one commit** on `main`: bump `__version__` in `vortexmc/__init__.py` (plain `1.2.3`; `1.2.3-rc1` counts as older
-   than `1.2.3`) and add a `## [1.2.3] - <date>` section with notes to `CHANGELOG.md`.
-2. Push. The workflow sees a version newer than the latest release, builds Windows and Linux, signs `update.json` with
+1. In **one commit** on `main`: bump `version` under `[workspace.package]` in `Cargo.toml` (and `__version__` in
+   `vortexmc/__init__.py` while the Python tree exists; plain `1.2.3`; `1.2.3-rc1` counts as older than `1.2.3`) and add a
+   `## [1.2.3] - <date>` section with notes to `CHANGELOG.md`.
+2. Push. The `check` job (fmt, clippy, tests, ledger gate; Linux and Windows) must pass first. The workflow then sees a
+   version newer than the latest release, builds Windows and Linux, signs `update.json` with
    `UPDATE_SIGNING_KEY`, publishes everything to `VortexMC-releases` as one release (drafted, then published, so the
    feed never points at a release without `update.json`), then tags this repository `v1.2.3`.
 3. It refuses, before building, a version that is not newer than the latest release or has no CHANGELOG section. A push
@@ -32,8 +37,47 @@ an environment named `release` (Settings > Environments) with the secret `UPDATE
 `~/secrets/vortexmc-update.key`. Add yourself as a required reviewer there to approve each release with one click.
 Do not push `v*` tags by hand: the workflow makes them.
 
-By hand (no CI): `python packaging/build.py`, then `python packaging/make_update.py manifest --key ... --notes notes.md`
-and upload the files from `dist/` to a release tagged `v<version>`.
+By hand (no CI), from the repository root:
+
+```bash
+cargo xtask package                       # dist/VortexMC/, the portable archive, and the installer or AppImage if the tools exist
+cargo xtask package --app-only            # just dist/VortexMC/
+cargo run -p vx-home --bin vx-release-notes > notes.md
+cargo run -p vx-home --bin vx-make-update -- manifest --key ~/secrets/vortexmc-update.key --version 1.2.3 --dist dist --notes notes.md
+```
+
+then upload the files from `dist/` to a release tagged `v<version>`.
+
+## What a build contains
+
+`dist/VortexMC/` is `VortexMC` (`VortexMC.exe`), `ui/` (the UI files, found beside the executable), `LICENSE` and
+`THIRD_PARTY_LICENSES/`. The release profile (`Cargo.toml`) uses fat LTO, one codegen unit and stripped symbols. The UI is
+shipped beside the executable, not embedded, so `ui/` is the same folder the source tree has (`vortexmc/ui`).
+`VORTEX_CF_API_KEY` (CI's secret) is baked into the executable as the CurseForge key; unset, CurseForge search says "not configured".
+
+- **Windows**: `VortexMC-<v>-setup.exe` (Inno Setup, per-user, `packaging/windows/vortexmc.iss`) and `-windows-x64-portable.zip`.
+  The window is WebView2. The installer checks for the runtime (Microsoft's documented registry check) and runs the
+  Evergreen Bootstrapper when it is missing; download it to `packaging/windows/MicrosoftEdgeWebview2Setup.exe` first (CI does).
+  The executable is a GUI program (no console window).
+- **Linux**: `VortexMC-<v>-x86_64.AppImage` and `-linux-x64-portable.tar.gz`. The window is the system's GTK 3 and
+  WebKitGTK 4.1, linked directly (wry), so nothing of them is bundled and there is no `rth_system_gtk` hook any more;
+  `install.sh` installs the system libraries. `packaging/linux/vortexmc.desktop` is the menu entry.
+- **Icons**: `vortexmc/ui/assets/vortexmc.ico` and `.png` are committed and used by the installer, the tray, the window and the
+  AppImage; regenerate them from `tools/icon_source.png` with `python tools/make_icon.py` (dev tool, needs Pillow). The `.exe`
+  file itself carries no embedded icon: shortcuts get it from the installer (`IconFilename`).
+
+## Third-party licenses
+
+`cargo xtask licenses` writes the license text of every crate that `vx-shell` links into `THIRD_PARTY_LICENSES/rust/` and an
+`INDEX.md` there, the same layout as `python/`. Run it before each release and commit the result. It lists the crates for all
+targets (a superset per platform) and reports crates whose package ships no license file (MIT/Apache crates that only name
+the license in `Cargo.toml`); `INDEX.md` still gives their license.
+
+## Checks
+
+CI (`.github/workflows/build.yml`, job `check`, Linux and Windows) runs `cargo fmt --check`, `cargo clippy -D warnings`,
+`cargo test` (Windows: the platform crates only), `cargo xtask ledger check` and the case-map check. Run the same locally.
+Nothing in CI signs or publishes except the `release` job, behind the `release` environment.
 
 ## Signing
 
@@ -44,12 +88,13 @@ There are two separate signatures, and they protect different things.
 **Windows code signing (optional, recommended).** Without it, SmartScreen warns on first run. An OV certificate builds reputation slowly; an EV certificate or Azure Trusted Signing is trusted faster. Buy from a public CA or set up Azure Trusted Signing, keep the key in its hardware token or service, then:
 
 ```powershell
+cargo xtask package --app-only
 signtool sign /tr http://timestamp.digicert.com /td sha256 /fd sha256 /a dist\VortexMC\VortexMC.exe
 $env:VORTEX_SIGN_COMMAND = 'signtool sign /tr http://timestamp.digicert.com /td sha256 /fd sha256 /a $f'
-python packaging/build.py
+ISCC /DSign "/Ssigntool=$env:VORTEX_SIGN_COMMAND" /DAppVersion=1.2.3 "/DRoot=$PWD" packaging\windows\vortexmc.iss
 ```
 
-Sign the exe first (`--app-only`, sign, then the full build would rebuild it, so run ISCC by hand or sign in a PyInstaller post step). `VORTEX_SIGN_COMMAND` makes Inno sign the installer and uninstaller. Always timestamp, or signatures die with the certificate. Build `update.json` after signing: its hash must match the signed installer.
+Sign the exe first: `cargo xtask package --app-only`, sign `dist\VortexMC\VortexMC.exe`, then run ISCC by hand (a full `package` rebuilds the exe). `VORTEX_SIGN_COMMAND` makes Inno sign the installer and uninstaller. Always timestamp, or signatures die with the certificate. Build `update.json` after signing: its hash must match the signed installer.
 
 **Linux.** AppImages are verified by the update signature; a detached `gpg --detach-sign` for manual downloads is a nice extra.
 
