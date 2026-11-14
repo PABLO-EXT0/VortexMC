@@ -446,3 +446,38 @@ fn export_refuses_a_running_instance_and_bad_format() {
 
 #[allow(dead_code)]
 fn unused(_: Mutex<()>) {}
+
+#[test]
+fn export_curseforge_lists_cf_files_by_id_and_never_bundles_them_or_logs() {
+    let Some(r) = rig() else { return };
+    let w = &r.w;
+    let iid = w.instance["id"].as_str().unwrap().to_string();
+    let game = w.instances.game_dir(&iid).unwrap();
+    std::fs::create_dir_all(game.join("mods")).unwrap();
+    std::fs::create_dir_all(game.join("config")).unwrap();
+    std::fs::write(game.join("mods/cf.jar"), jar()).unwrap();
+    std::fs::write(game.join("mods/hand.jar"), b"PK mine").unwrap();
+    std::fs::write(game.join("config/a.toml"), "x=1").unwrap();
+    std::fs::write(game.join("config/debug.log"), "noise").unwrap(); // ".log" is on the secret list: never bundled
+    let mut entries = serde_json::Map::new();
+    entries.insert("mods/cf.jar".into(), json!({"kind": "mod", "source": "curseforge", "project_id": "123", "version_id": "456", "title": "CF mod"}));
+    w.content.store.put(&iid, &entries, &[]).unwrap();
+    let ex = exporter(&r);
+    let opts = json!({"format": "curseforge", "name": "My CF Pack", "version": "2.0", "author": "me", "include_other": true});
+    let prev = ex.preview(&iid, &opts).unwrap();
+    assert_eq!((prev["listed"].as_u64(), prev["bundled"].as_u64(), prev["config_files"].as_u64()), (Some(1), Some(1), Some(1)));
+    let out = ex.write(&iid, &opts, &task()).unwrap();
+    assert!(out["file"].as_str().unwrap().ends_with(".zip"));
+    let path = w.ctx.paths.exports_dir().join(out["file"].as_str().unwrap());
+    let mut zf = zip::ZipArchive::new(std::fs::File::open(&path).unwrap()).unwrap();
+    let names: Vec<String> = zf.file_names().map(String::from).collect();
+    let m: Value = serde_json::from_reader(zf.by_name("manifest.json").unwrap()).unwrap();
+    assert_eq!(m["files"], json!([{"projectID": 123, "fileID": 456, "required": true}]));
+    assert_eq!((m["manifestType"].clone(), m["name"].clone(), m["author"].clone()), (json!("minecraftModpack"), json!("My CF Pack"), json!("me")));
+    assert_eq!(m["minecraft"]["modLoaders"], json!([{"id": "fabric-0.16.9", "primary": true}]));
+    assert!(names.contains(&"overrides/config/a.toml".to_string()) && names.contains(&"overrides/mods/hand.jar".to_string()));
+    assert!(!names.iter().any(|n| n.contains("cf.jar") || n.ends_with(".log")), "CurseForge files travel by reference only: {names:?}");
+    // and the archive reads back as a pack
+    let back = read_pack(&path).unwrap();
+    assert_eq!((back["format"].as_str(), back["loader"].as_str(), back["loader_version"].as_str()), (Some("curseforge"), Some("fabric"), Some("0.16.9")));
+}

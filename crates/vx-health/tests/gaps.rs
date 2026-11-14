@@ -98,7 +98,9 @@ fn rig(base: &str) -> Rig {
     let java = Arc::new(vx_game::launch::java::JavaManager::new(ctx.paths.clone(), net.downloader.clone()));
     let instances = Arc::new(vx_game::instances::Instances::new(ctx.paths.instances_dir()));
     let launcher = vx_game::launch::launcher::Launcher::new(ctx.bus.clone(), ctx.tasks.clone(), instances.clone(), accounts.accounts.clone(), mojang.clone(), java, accounts.sessions.clone(), None);
-    let loaders = Arc::new(vx_game::loaders::Loaders::new(&ctx.paths, net.downloader.clone(), mojang.clone()));
+    let mut loaders = vx_game::loaders::Loaders::new(&ctx.paths, net.downloader.clone(), mojang.clone());
+    loaders.meta.ep.fabric = format!("{base}/fabric");
+    let loaders = Arc::new(loaders);
     let made = instances.create(CreateSpec { name: &json!("T"), mc_version: "1.21.1", memory_mb: &json!(4096), kind: "vanilla", loader: "", loader_version: "", channel: "nightly", fast: false }).unwrap();
     let id = made["id"].as_str().unwrap().to_string();
     let repair = vx_health::repair::Repair { instances: instances.clone(), mojang: mojang.clone(), loaders, launcher: launcher.clone() };
@@ -197,4 +199,33 @@ fn fast_mode_slugs_are_an_allowlist() {
     assert_eq!(check_slugs(&json!(["sodium", "sodium", "lithium"])).unwrap(), Some(vec!["sodium".into(), "lithium".into()]));
     assert_eq!(check_slugs(&json!(["evil"])).unwrap_err().code, "validation");
     assert_eq!(check_slugs(&json!("sodium")).unwrap_err().code, "validation");
+}
+
+#[test]
+fn reinstall_loader_replaces_the_profile_and_keeps_the_old_one_when_it_fails() {
+    let Some(s) = netfake::FakeServer::start() else { return };
+    let r = rig(&s.base);
+    let vanilla = json!({"id": "1.21.1", "type": "release", "mainClass": "V", "libraries": [], "arguments": {"game": [], "jvm": []}});
+    let meta_bytes = serde_json::to_vec(&vanilla).unwrap();
+    s.file("/manifest.json", &serde_json::to_vec(&json!({"latest": {"release": "1.21.1"}, "versions": [{"id": "1.21.1", "type": "release", "url": format!("{}/1.21.1.json", s.base), "sha1": sha(&meta_bytes)}]})).unwrap());
+    s.file("/1.21.1.json", &meta_bytes);
+    let profile = |flag: &str| json!({"id": "fabric-loader-0.16.9-1.21.1", "inheritsFrom": "1.21.1", "mainClass": "Main", "arguments": {"game": [flag], "jvm": []}, "libraries": []});
+    s.file("/fabric/versions/loader/1.21.1/0.16.9/profile/json", profile("--old").to_string().as_bytes());
+    r.instances.set_loader(&r.id, "fabric", "0.16.9").unwrap();
+    // install once, then reinstall with a changed profile: the new one is in place afterwards
+    r.repair.reinstall_loader(&r.id, &task()).unwrap();
+    let file = r.repair.loaders.profile_file("fabric", "1.21.1", "0.16.9").unwrap();
+    assert!(std::fs::read_to_string(&file).unwrap().contains("--old"));
+    s.file("/fabric/versions/loader/1.21.1/0.16.9/profile/json", profile("--new").to_string().as_bytes());
+    let out = r.repair.reinstall_loader(&r.id, &task()).unwrap();
+    assert_eq!(out["loader"], "fabric");
+    assert!(std::fs::read_to_string(&file).unwrap().contains("--new"));
+    assert!(!std::path::PathBuf::from(format!("{}.bak", file.display())).exists());
+    // the site breaks: the old profile is put back
+    s.file("/fabric/versions/loader/1.21.1/0.16.9/profile/json", b"not json");
+    assert!(r.repair.reinstall_loader(&r.id, &task()).is_err());
+    assert!(std::fs::read_to_string(&file).unwrap().contains("--new"));
+    // a vanilla instance has no loader to reinstall
+    r.instances.set_loader(&r.id, "", "").unwrap();
+    assert_eq!(r.repair.reinstall_loader(&r.id, &task()).unwrap_err().code, "validation");
 }
