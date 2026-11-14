@@ -3633,9 +3633,9 @@
    "return_keys": [],
    "doc": "Instances of other launchers in the standard places. Metadata only. Returns {sources}."
   },
-  "status": "todo",
-  "rust_path": null,
-  "test": null,
+  "status": "done",
+  "rust_path": "crates/vx-import/src/bridge.rs",
+  "test": "crates/vx-import/tests/folders_oracle.rs::standard_places_detect_like_python",
   "notes": ""
  },
  {
@@ -3653,10 +3653,10 @@
    "return_keys": [],
    "doc": "System folder dialog. Returns {sources} for what the folder holds, or null if cancelled."
   },
-  "status": "todo",
-  "rust_path": null,
-  "test": null,
-  "notes": ""
+  "status": "done",
+  "rust_path": "crates/vx-import/src/bridge.rs",
+  "test": "crates/vx-import/tests/folders_oracle.rs::picked_folders_classify_like_python",
+  "notes": "the system folder dialog is a slot (`ImportServices.pick_folder`) the window fills in phase 10; without it: Choosing a folder is not available here (as Python without a window)"
  },
  {
   "id": "api/review_source_import",
@@ -3675,9 +3675,9 @@
    "return_keys": [],
    "doc": "Scan the source and return what the review screen shows. Nothing is copied."
   },
-  "status": "todo",
-  "rust_path": null,
-  "test": null,
+  "status": "done",
+  "rust_path": "crates/vx-import/src/bridge.rs",
+  "test": "crates/vx-import/tests/review_oracle.rs::reviews_match_python",
   "notes": ""
  },
  {
@@ -3701,9 +3701,9 @@
    ],
    "doc": "Create a NEW instance from a reviewed source. options: name, mc_version, categories, and the flags in FLAGS."
   },
-  "status": "todo",
-  "rust_path": null,
-  "test": null,
+  "status": "done",
+  "rust_path": "crates/vx-import/src/bridge.rs",
+  "test": "crates/vx-import/tests/gate.rs (+ extras.rs)",
   "notes": ""
  },
  {
@@ -3723,9 +3723,9 @@
    "return_keys": [],
    "doc": "Forget a review the person walked away from."
   },
-  "status": "todo",
-  "rust_path": null,
-  "test": null,
+  "status": "done",
+  "rust_path": "crates/vx-import/src/bridge.rs",
+  "test": "crates/vx-import/tests/gate.rs::an_install_needs_a_review_and_a_confirmation",
   "notes": ""
  },
  {
@@ -5268,7 +5268,7 @@
   "id": "api/pick_instance_zip",
   "kind": "api",
   "source": "vortexmc/api_security.py:84",
-  "phase": "7",
+  "phase": "8",
   "signature": {
    "class": "SecurityApi",
    "args": [],
@@ -5279,16 +5279,17 @@
    "return_keys": [],
    "doc": "System file dialog for an instance .zip. Returns {handle, name, size}, or null if cancelled."
   },
-  "status": "todo",
-  "rust_path": null,
-  "test": null,
-  "notes": ""
+  "status": "done",
+  "rust_path": "crates/vx-import/src/bridge.rs",
+  "test": "crates/vx-import/tests/zip_install.rs::bad_handles_are_refused",
+  "notes": "the file dialog is a slot (`ImportServices.pick_zip`) for phase 10",
+  "phase_locked": true
  },
  {
   "id": "api/review_instance_import",
   "kind": "api",
   "source": "vortexmc/api_security.py:96",
-  "phase": "7",
+  "phase": "8",
   "signature": {
    "class": "SecurityApi",
    "args": [
@@ -5301,16 +5302,17 @@
    "return_keys": [],
    "doc": ""
   },
-  "status": "todo",
-  "rust_path": null,
-  "test": null,
-  "notes": ""
+  "status": "done",
+  "rust_path": "crates/vx-import/src/bridge.rs",
+  "test": "crates/vx-import/tests/archive_corpus.rs::every_hostile_archive_is_refused_with_pythons_error",
+  "notes": "",
+  "phase_locked": true
  },
  {
   "id": "api/install_instance_import",
   "kind": "api",
   "source": "vortexmc/api_security.py:100",
-  "phase": "7",
+  "phase": "8",
   "signature": {
    "class": "SecurityApi",
    "args": [
@@ -5327,10 +5329,11 @@
    ],
    "doc": "Create a NEW instance from a reviewed zip. options: name, mc_version, accept_programs, use_args. Returns {instance, task}."
   },
-  "status": "todo",
-  "rust_path": null,
-  "test": null,
-  "notes": ""
+  "status": "done",
+  "rust_path": "crates/vx-import/src/bridge.rs",
+  "test": "crates/vx-import/tests/zip_install.rs",
+  "notes": "the reviewed member list is re-checked against the archive at install time (Python trusts the review)",
+  "phase_locked": true
  },
  {
   "id": "api/skin_catalog",

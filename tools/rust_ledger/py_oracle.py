@@ -316,6 +316,108 @@ def op_ranges(cases):
     return out
 
 
+def _err(e):
+    return {"err": {"code": e.code, "message": e.message}}
+
+
+def op_import_formats(cases):
+    """[kind, ...args] -> answers of import_formats (kind: cfg | mmc | loader | profile | memory | profiles)."""
+    from vortexmc.services import import_formats as f
+    out = []
+    for kind, *a in cases:
+        if kind == "cfg":
+            out.append(f.parse_cfg(a[0]))
+        elif kind == "mmc":
+            out.append(f.map_mmc(a[0], f.parse_cfg(a[1])))
+        elif kind == "loader":
+            versions = a[1]
+            out.append(f.read_loader(a[0], lambda v: versions.get(v)))
+        elif kind == "profile":
+            versions = a[1]
+            out.append(f.map_profile(a[0], lambda v: versions.get(v)))
+        elif kind == "memory":
+            out.append(list(f.memory_from_args(a[0])))
+        elif kind == "profiles":
+            out.append(f.read_profiles(a[0]))
+    return out
+
+
+def _public(s):
+    return {"id": s["id"], "kind": s["kind"], "name": s["name"], "root": str(s["root"]) if s["root"] else None, "mapped": s["mapped"], "problem": s["problem"]}
+
+
+def op_import_classify(folder, places=None, kind_hint=""):
+    """The sources a picked folder (or a list of standard places [[kind, path]]) holds, and what a scan of each would take."""
+    from vortexmc.services import import_sources, import_tree
+    found = import_sources.detect([(k, Path(p)) for k, p in places]) if places else import_sources.classify(Path(folder), kind_hint)
+    out = []
+    for s in found:
+        row = _public(s)
+        if s["root"] is not None and not s["problem"]:
+            try:
+                t = import_tree.scan(s["root"].resolve())
+                row["scan"] = {"files": sorted([[f["path"], f["size"], f["category"]] for f in t["files"]]), "categories": t["categories"],
+                               "links": sorted(t["links"]), "odd": sorted(t["odd"]), "secrets": t["secrets"], "left_out": t["left_out"]}
+            except VortexError as e:
+                row["scan"] = _err(e)
+        out.append(row)
+    return out
+
+
+def op_zip_review(path, name):
+    """InstanceImport.review on a zip file, with a one-entry handle store; the error code and message when it refuses."""
+    from vortexmc.services.instance_import import InstanceImport
+
+    class Files:
+        def get(self, handle):
+            return {"path": path, "name": name, "instance": None}
+    imp = InstanceImport(None, None, None, Files())
+    try:
+        r = imp.review("h")
+    except VortexError as e:
+        return _err(e)
+    return {"ok": r}
+
+
+def op_import_review(folder, versions, latest):
+    """Importers.add_folder + review for every source a folder holds, with a fake Mojang that knows `versions`."""
+    import tempfile
+    from vortexmc.core.errors import NotFoundError
+    from vortexmc.services.importers import Importers
+
+    class P:
+        root = Path(tempfile.mkdtemp())
+
+    class M:
+        def list_versions(self):
+            return {"latest": latest, "versions": [{"id": v, "type": "release"} for v in versions]}
+
+        def entry(self, v):
+            if v not in versions:
+                raise NotFoundError(f"Minecraft {v} is not in Mojang's version list")
+            return {}
+    imp = Importers(P, None, M(), None, None, places=lambda: [])
+    try:
+        found = imp.add_folder(Path(folder))["sources"]
+    except VortexError as e:
+        return _err(e)
+    out = []
+    for s in found:
+        try:
+            r = imp.review(s["id"])
+            r.pop("disk")
+            out.append({"source": s, "review": r})
+        except VortexError as e:
+            out.append({"source": s, **_err(e)})
+    return out
+
+
+def op_import_detect(root, files, mapped, releases):
+    """import_detect.detect with the real jar reader, on a folder."""
+    from vortexmc.services import import_detect
+    return import_detect.detect(Path(root), files, mapped, releases)
+
+
 def op_defaults():
     return cfg.DEFAULTS
 

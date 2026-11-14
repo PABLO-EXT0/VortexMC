@@ -484,6 +484,7 @@ impl Mojang {
                 let entry = vx_core::security::ZipEntry {
                     index: i,
                     name: name.clone(),
+                    raw_name: name.clone(),
                     size: fsize,
                 };
                 vx_core::security::extract_member(&mut z, &entry, &target, MAX_NATIVE)?;

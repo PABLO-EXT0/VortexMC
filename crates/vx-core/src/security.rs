@@ -229,7 +229,10 @@ pub fn safe_join(root: &Path, relative: &str) -> VxResult<PathBuf> {
 #[derive(Debug, Clone)]
 pub struct ZipEntry {
     pub index: usize,
+    /// normalised by `safe_relative`
     pub name: String,
+    /// as the archive wrote it (Python's `info.filename`)
+    pub raw_name: String,
     pub size: u64,
 }
 
@@ -251,14 +254,77 @@ impl Default for ZipLimits {
     }
 }
 
-/// The raw `external_attr` of an entry, read from its central directory record. The zip crate only exposes a mode
-/// derived per creating system; Python checks the raw high bits whatever system made the archive.
-fn external_attr(file: &mut File, central_header_start: u64) -> Option<u32> {
-    file.seek(SeekFrom::Start(central_header_start)).ok()?;
-    let mut b = [0u8; 42];
-    file.read_exact(&mut b).ok()?;
-    (b[..4] == [0x50, 0x4b, 0x01, 0x02]).then(|| u32::from_le_bytes([b[38], b[39], b[40], b[41]]))
+/// code points 0x80..=0xFF of Python's `cp437` codec (names without the UTF-8 flag are decoded with it)
+const CP437_HIGH: &str = "ÇüéâäàåçêëèïîìÄÅÉæÆôöòûùÿÖÜ¢£¥₧ƒáíóúñÑªº¿⌐¬½¼¡«»░▒▓│┤╡╢╖╕╣║╗╝╜╛┐└┴┬├─┼╞╟╚╔╩╦╠═╬╧╨╤╥╙╘╒╓╫╪┘┌█▄▌▐▀αßΓπΣσµτΦΘΩδ∞φε∩≡±≥≤⌠⌡÷≈°∙·√ⁿ²■\u{a0}";
+
+/// An entry name the way Python's zipfile reads it: UTF-8 when the archive says so, otherwise cp437, and cut at the
+/// first NUL byte (so `a\0b` is the name `a`, never a name that C code would read differently).
+fn decode_name(raw: &[u8], flags: u16) -> String {
+    let raw = raw.split(|b| *b == 0).next().unwrap_or(&[]);
+    if flags & 0x800 != 0 {
+        return String::from_utf8_lossy(raw).into_owned();
+    }
+    let high: Vec<char> = CP437_HIGH.chars().collect();
+    raw.iter().map(|&b| if b < 0x80 { b as char } else { high[(b - 0x80) as usize] }).collect()
 }
+
+/// One record of the central directory, as written.
+struct Central {
+    name: String,
+    flags: u16,
+    size: u64,
+    csize: u64,
+    ext_attr: u32,
+}
+
+/// Every central directory record, in order. The zip crate keeps entries in a map keyed by name, so a second entry with
+/// the same name silently disappears from it; validation must see what the archive actually says, as Python does.
+fn walk_central(zip: &mut Zip) -> VxResult<Vec<Central>> {
+    let bad = |e: std::io::Error| VxError::validation(format!("The archive is damaged: {e}"));
+    let mut f = std::io::BufReader::new(File::open(&zip.path).map_err(|e| VxError::validation(format!("Could not read the file: {e}")))?);
+    f.seek(SeekFrom::Start(zip.archive.central_directory_start())).map_err(bad)?;
+    let mut out = Vec::new();
+    loop {
+        let mut h = [0u8; 46];
+        if f.read_exact(&mut h).is_err() || h[..4] != [0x50, 0x4b, 0x01, 0x02] {
+            break;
+        }
+        if out.len() >= MAX_WALKED {
+            return Err(VxError::validation(format!("The archive has too many files ({})", out.len())));
+        }
+        let u16_at = |o: usize| u16::from_le_bytes([h[o], h[o + 1]]) as usize;
+        let u32_at = |o: usize| u32::from_le_bytes([h[o], h[o + 1], h[o + 2], h[o + 3]]);
+        let (name_len, extra_len, comment_len) = (u16_at(28), u16_at(30), u16_at(32));
+        let mut name = vec![0u8; name_len];
+        let mut extra = vec![0u8; extra_len];
+        f.read_exact(&mut name).map_err(bad)?;
+        f.read_exact(&mut extra).map_err(bad)?;
+        f.seek_relative(comment_len as i64).map_err(bad)?;
+        let (mut size, mut csize) = (u32_at(24) as u64, u32_at(20) as u64);
+        let need = (size == 0xFFFF_FFFF, csize == 0xFFFF_FFFF);
+        let mut at = 0;
+        while at + 4 <= extra.len() {
+            let (id, len) = (u16::from_le_bytes([extra[at], extra[at + 1]]), u16::from_le_bytes([extra[at + 2], extra[at + 3]]) as usize);
+            let body = &extra[(at + 4).min(extra.len())..(at + 4 + len).min(extra.len())];
+            if id == 1 {
+                let mut p = 0;
+                let mut take = |want: bool, into: &mut u64| {
+                    if want && p + 8 <= body.len() {
+                        *into = u64::from_le_bytes(body[p..p + 8].try_into().unwrap());
+                        p += 8;
+                    }
+                };
+                take(need.0, &mut size);
+                take(need.1, &mut csize);
+            }
+            at += 4 + len;
+        }
+        out.push(Central { name: decode_name(&name, u16_at(8) as u16), flags: u16_at(8) as u16, size, csize, ext_attr: u32_at(38) });
+    }
+    Ok(out)
+}
+
+const MAX_WALKED: usize = 5_000_000;
 
 /// An opened zip and the path it came from (`check_zip` reads raw central-directory bytes through it).
 pub struct Zip {
@@ -280,68 +346,43 @@ pub fn open_zip(path: &Path) -> VxResult<Zip> {
 
 /// Every file entry of an archive, after refusing hostile ones. Directories are dropped from the result.
 pub fn check_zip(zip: &mut Zip, lim: &ZipLimits) -> VxResult<Vec<ZipEntry>> {
-    let mut raw = File::open(&zip.path)
-        .map_err(|e| VxError::validation(format!("Could not read the file: {e}")))?;
-    let z = &mut zip.archive;
-    if z.len() > lim.max_files {
-        return Err(VxError::validation(format!(
-            "The archive has too many files ({})",
-            z.len()
-        )));
+    let records = walk_central(zip)?;
+    if records.len() > lim.max_files {
+        return Err(VxError::validation(format!("The archive has too many files ({})", records.len())));
     }
     let mut files = Vec::new();
     let mut seen = std::collections::HashSet::new();
     let mut total = 0u64;
-    for i in 0..z.len() {
-        let (raw_name, is_dir, encrypted, size, csize, cd_at) = {
-            let f = z
-                .by_index_raw(i)
-                .map_err(|e| VxError::validation(format!("The archive is damaged: {e}")))?;
-            (
-                f.name_raw().to_vec(),
-                f.is_dir(),
-                f.encrypted(),
-                f.size(),
-                f.compressed_size(),
-                f.central_header_start(),
-            )
-        };
-        let filename = String::from_utf8_lossy(&raw_name).into_owned();
-        if is_dir {
-            safe_relative(filename.trim_end_matches('/'))?;
+    for (index, c) in records.iter().enumerate() {
+        if c.name.ends_with('/') {
+            safe_relative(c.name.trim_end_matches('/'))?;
             continue;
         }
-        let name = safe_relative(&filename)?;
+        let name = safe_relative(&c.name)?;
         if !seen.insert(name.to_lowercase()) {
-            return Err(VxError::validation(format!(
-                "The archive lists {name} twice"
-            )));
+            return Err(VxError::validation(format!("The archive lists {name} twice")));
         }
-        if encrypted {
+        if c.flags & 0x1 != 0 {
             return Err(VxError::validation("The archive is password protected"));
         }
-        if external_attr(&mut raw, cd_at).is_some_and(|a| (a >> 16) & 0o170000 == 0o120000) {
-            return Err(VxError::validation(format!(
-                "The archive contains a link ({name}), which is not allowed"
-            )));
+        if (c.ext_attr >> 16) & 0o170000 == 0o120000 {
+            return Err(VxError::validation(format!("The archive contains a link ({name}), which is not allowed")));
         }
-        if size > lim.max_member {
+        if c.size > lim.max_member {
             return Err(VxError::validation(format!("{name} is too large")));
         }
-        if size > 1024 * 1024 && size > lim.max_ratio * csize.max(1) {
-            return Err(VxError::validation(format!(
-                "{name} is compressed suspiciously well, so it was not unpacked"
-            )));
+        if c.size > 1024 * 1024 && c.size > lim.max_ratio * c.csize.max(1) {
+            return Err(VxError::validation(format!("{name} is compressed suspiciously well, so it was not unpacked")));
         }
-        total += size;
+        total += c.size;
         if total > lim.max_total {
             return Err(VxError::validation("The archive unpacks to too much data"));
         }
-        files.push(ZipEntry {
-            index: i,
-            name,
-            size,
-        });
+        files.push(ZipEntry { index, name, raw_name: c.name.clone(), size: c.size });
+    }
+    // what the reader will unpack from must be the list that was just vetted
+    if zip.archive.len() != records.len() {
+        return Err(VxError::validation("The archive is damaged: its file list is inconsistent"));
     }
     Ok(files)
 }

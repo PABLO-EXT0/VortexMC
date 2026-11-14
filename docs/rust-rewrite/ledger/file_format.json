@@ -705,9 +705,9 @@
   "kind": "file_format",
   "source": "vortexmc/services/import_launchers.py:131",
   "phase": "8",
-  "status": "todo",
-  "rust_path": null,
-  "test": null,
+  "status": "done",
+  "rust_path": "crates/vx-import/src/launchers.rs",
+  "test": "crates/vx-import/tests/folders_oracle.rs",
   "notes": ""
  },
  {
@@ -715,9 +715,9 @@
   "kind": "file_format",
   "source": "vortexmc/services/import_launchers.py:84",
   "phase": "8",
-  "status": "todo",
-  "rust_path": null,
-  "test": null,
+  "status": "done",
+  "rust_path": "crates/vx-import/src/launchers.rs",
+  "test": "crates/vx-import/tests/folders_oracle.rs",
   "notes": ""
  },
  {
@@ -725,9 +725,9 @@
   "kind": "file_format",
   "source": "vortexmc/services/import_launchers.py:33",
   "phase": "8",
-  "status": "todo",
-  "rust_path": null,
-  "test": null,
+  "status": "done",
+  "rust_path": "crates/vx-import/src/launchers.rs",
+  "test": "crates/vx-import/tests/folders_oracle.rs",
   "notes": ""
  },
  {
@@ -735,9 +735,9 @@
   "kind": "file_format",
   "source": "vortexmc/services/import_launchers.py:33",
   "phase": "8",
-  "status": "todo",
-  "rust_path": null,
-  "test": null,
+  "status": "done",
+  "rust_path": "crates/vx-import/src/launchers.rs",
+  "test": "crates/vx-import/tests/folders_oracle.rs",
   "notes": ""
  },
  {
@@ -745,9 +745,9 @@
   "kind": "file_format",
   "source": "vortexmc/services/import_launchers.py:120",
   "phase": "8",
-  "status": "todo",
-  "rust_path": null,
-  "test": null,
+  "status": "done",
+  "rust_path": "crates/vx-import/src/launchers.rs",
+  "test": "crates/vx-import/tests/folders_oracle.rs",
   "notes": ""
  },
  {
@@ -755,9 +755,9 @@
   "kind": "file_format",
   "source": "vortexmc/services/import_sources.py:215",
   "phase": "8",
-  "status": "todo",
-  "rust_path": null,
-  "test": null,
+  "status": "done",
+  "rust_path": "crates/vx-import/src/sources.rs",
+  "test": "crates/vx-import/tests/folders_oracle.rs",
   "notes": ""
  },
  {
@@ -765,9 +765,9 @@
   "kind": "file_format",
   "source": "vortexmc/services/import_sources.py:30",
   "phase": "8",
-  "status": "todo",
-  "rust_path": null,
-  "test": null,
+  "status": "done",
+  "rust_path": "crates/vx-import/src/sources.rs",
+  "test": "crates/vx-import/tests/folders_oracle.rs",
   "notes": ""
  },
  {
@@ -775,9 +775,9 @@
   "kind": "file_format",
   "source": "vortexmc/services/import_sources.py:30",
   "phase": "8",
-  "status": "todo",
-  "rust_path": null,
-  "test": null,
+  "status": "done",
+  "rust_path": "crates/vx-import/src/sources.rs",
+  "test": "crates/vx-import/tests/folders_oracle.rs",
   "notes": ""
  },
  {
@@ -785,9 +785,9 @@
   "kind": "file_format",
   "source": "vortexmc/services/import_sources.py:105",
   "phase": "8",
-  "status": "todo",
-  "rust_path": null,
-  "test": null,
+  "status": "done",
+  "rust_path": "crates/vx-import/src/sources.rs",
+  "test": "crates/vx-import/tests/folders_oracle.rs",
   "notes": ""
  },
  {
@@ -795,9 +795,9 @@
   "kind": "file_format",
   "source": "vortexmc/services/import_sources.py:29",
   "phase": "8",
-  "status": "todo",
-  "rust_path": null,
-  "test": null,
+  "status": "done",
+  "rust_path": "crates/vx-import/src/sources.rs",
+  "test": "crates/vx-import/tests/folders_oracle.rs",
   "notes": ""
  },
  {
@@ -805,9 +805,9 @@
   "kind": "file_format",
   "source": "vortexmc/services/import_sources.py:29",
   "phase": "8",
-  "status": "todo",
-  "rust_path": null,
-  "test": null,
+  "status": "done",
+  "rust_path": "crates/vx-import/src/sources.rs",
+  "test": "crates/vx-import/tests/folders_oracle.rs",
   "notes": ""
  },
  {
@@ -815,9 +815,9 @@
   "kind": "file_format",
   "source": "vortexmc/services/import_sources.py:159",
   "phase": "8",
-  "status": "todo",
-  "rust_path": null,
-  "test": null,
+  "status": "done",
+  "rust_path": "crates/vx-import/src/sources.rs",
+  "test": "crates/vx-import/tests/folders_oracle.rs",
   "notes": ""
  },
  {
@@ -825,9 +825,9 @@
   "kind": "file_format",
   "source": "vortexmc/services/import_tree.py:24",
   "phase": "8",
-  "status": "todo",
-  "rust_path": null,
-  "test": null,
+  "status": "done",
+  "rust_path": "crates/vx-import/src/tree.rs",
+  "test": "crates/vx-import/tests/gate.rs",
   "notes": ""
  },
  {
@@ -1654,10 +1654,10 @@
   "kind": "file_format",
   "source": "vortexmc/core/sourcetree.py:29",
   "phase": "8",
-  "status": "todo",
-  "rust_path": null,
-  "test": null,
-  "notes": "core/sourcetree.py not ported in phase 1: only phase 8 import uses it",
+  "status": "done",
+  "rust_path": "crates/vx-import/src/tree.rs",
+  "test": "crates/vx-import/tests/gate.rs::finding_and_reviewing_create_nothing",
+  "notes": "",
   "phase_locked": true
  },
  {
@@ -1665,10 +1665,10 @@
   "kind": "file_format",
   "source": "vortexmc/core/sourcetree.py:29",
   "phase": "8",
-  "status": "todo",
-  "rust_path": null,
-  "test": null,
-  "notes": "core/sourcetree.py not ported in phase 1: only phase 8 import uses it",
+  "status": "done",
+  "rust_path": "crates/vx-import/src/tree.rs",
+  "test": "crates/vx-import/tests/gate.rs::finding_and_reviewing_create_nothing",
+  "notes": "",
   "phase_locked": true
  },
  {
@@ -1676,10 +1676,10 @@
   "kind": "file_format",
   "source": "vortexmc/core/sourcetree.py:29",
   "phase": "8",
-  "status": "todo",
-  "rust_path": null,
-  "test": null,
-  "notes": "core/sourcetree.py not ported in phase 1: only phase 8 import uses it",
+  "status": "done",
+  "rust_path": "crates/vx-import/src/tree.rs",
+  "test": "crates/vx-import/tests/gate.rs::finding_and_reviewing_create_nothing",
+  "notes": "",
   "phase_locked": true
  },
  {
@@ -1687,10 +1687,10 @@
   "kind": "file_format",
   "source": "vortexmc/core/sourcetree.py:32",
   "phase": "8",
-  "status": "todo",
-  "rust_path": null,
-  "test": null,
-  "notes": "core/sourcetree.py not ported in phase 1: only phase 8 import uses it",
+  "status": "done",
+  "rust_path": "crates/vx-import/src/tree.rs",
+  "test": "crates/vx-import/tests/gate.rs::finding_and_reviewing_create_nothing",
+  "notes": "",
   "phase_locked": true
  },
  {

@@ -1420,10 +1420,10 @@
     "test_offline_review_still_works_and_says_so"
    ]
   },
-  "status": "todo",
-  "rust_path": null,
-  "test": null,
-  "notes": ""
+  "status": "done",
+  "rust_path": "crates/vx-import/src/detect.rs",
+  "test": "crates/vx-import/tests/review_oracle.rs",
+  "notes": "detection compared with Python on real jars; loose/folder-hint/ties covered by the same fixtures"
  },
  {
   "id": "test/test_import_launchers",
@@ -1444,10 +1444,10 @@
     "test_an_unrelated_folder_yields_nothing"
    ]
   },
-  "status": "todo",
-  "rust_path": null,
-  "test": null,
-  "notes": "import: phase 8",
+  "status": "done",
+  "rust_path": "crates/vx-import/src/launchers.rs",
+  "test": "crates/vx-import/tests/folders_oracle.rs + formats_oracle.rs",
+  "notes": "",
   "phase_locked": true
  },
  {
@@ -1482,9 +1482,9 @@
     "test_java_paths_are_validated"
    ]
   },
-  "status": "todo",
-  "rust_path": null,
-  "test": null,
+  "status": "done",
+  "rust_path": "crates/vx-import/src/importers.rs",
+  "test": "crates/vx-import/tests/gate.rs + review_oracle.rs",
   "notes": ""
  },
  {
@@ -1521,10 +1521,10 @@
     "test_bridge_validates_and_takes_no_paths"
    ]
   },
-  "status": "todo",
-  "rust_path": null,
-  "test": null,
-  "notes": ""
+  "status": "done",
+  "rust_path": "crates/vx-import/src/run.rs",
+  "test": "crates/vx-import/tests/gate.rs + extras.rs",
+  "notes": "lookup payload (hashes only) is not asserted: the fake server records paths, not bodies"
  },
  {
   "id": "test/test_imports",
@@ -1539,10 +1539,10 @@
     "test_flag_reads_env_and_config_local_json"
    ]
   },
-  "status": "todo",
+  "status": "n/a",
   "rust_path": null,
   "test": null,
-  "notes": ""
+  "notes": "Python module-import smoke test; Rust has no module-import step"
  },
  {
   "id": "test/test_instance_icons",

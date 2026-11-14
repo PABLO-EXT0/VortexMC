@@ -952,6 +952,7 @@ fn golden_validation_cases_match_for_phase5_and_6_methods() {
     methods.extend(vx_game::loaders::bridge::METHODS);
     methods.extend(vx_content::content::bridge::METHODS);
     methods.extend(vx_health::bridge::METHODS);
+    methods.extend(vx_import::bridge::METHODS);
     let mut checked = 0;
     let mut bad = vec![];
     for m in methods {

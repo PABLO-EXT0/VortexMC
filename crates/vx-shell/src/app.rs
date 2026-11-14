@@ -16,6 +16,7 @@ pub struct App {
     pub launch: Arc<vx_game::launch::LaunchServices>,
     pub content: Arc<vx_content::services::ContentServices>,
     pub health: Arc<vx_health::engine::Health>,
+    pub imports: Arc<vx_import::bridge::ImportServices>,
     pub registry: Registry,
     pub window: Arc<WindowController>,
     pub taskbar: Arc<Taskbar>,
@@ -76,6 +77,7 @@ impl App {
             *content.mods.problems.lock().unwrap() = Some(Box::new(move |id| g.problems_by_mod(id)));
             h
         };
+        let imports = vx_import::bridge::ImportServices::new(&ctx, &content, &net);
         let icons = net.icons.clone();
         let shots_content = content.clone();
         let icons_content = content.clone();
@@ -94,6 +96,7 @@ impl App {
             launch,
             content,
             health,
+            imports,
             registry: Registry::new(),
             window,
             taskbar,
@@ -114,6 +117,7 @@ impl App {
         let l = app.launch.launcher.clone();
         let perf = Arc::new(vx_health::perf::Perf::new(app.launch.instances.clone(), Arc::new(move |i: &str| l.is_active(i))));
         vx_health::bridge::register(&mut reg, &app.health, &fixes, &perf, &app.launch.instances);
+        vx_import::bridge::register(&mut reg, &app.imports);
         let content = app.content.clone();
         app.config_hooks.lock().unwrap().push(Box::new(move || content.config_changed()));
         app.registry = reg;
