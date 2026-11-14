@@ -1,0 +1,27 @@
+[package]
+name = "vx-content"
+description = "VortexMC content services: worlds, trash, backups, servers, screenshots (phase 5), mods and packs (phase 6)"
+version.workspace = true
+edition.workspace = true
+license.workspace = true
+
+[dependencies]
+vx-core.workspace = true
+vx-net.workspace = true
+vx-game.workspace = true
+serde.workspace = true
+serde_json.workspace = true
+tracing.workspace = true
+regex = "1"
+uuid = { version = "1", features = ["v4"] }
+zip = { version = "2", default-features = false, features = ["deflate"] }
+base64 = "0.22"
+sha1 = "0.10"
+sha2 = "0.10"
+hex = "0.4"
+rand = "0.8"
+time = { version = "0.3", features = ["local-offset"] }
+libc = "0.2"
+
+[dev-dependencies]
+tempfile = "3"

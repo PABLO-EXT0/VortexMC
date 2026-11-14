@@ -3866,6 +3866,29 @@ source = "registry+https://github.com/rust-lang/crates.io-index"
 checksum = "0b928f33d975fc6ad9f86c8f283853ad26bdd5b10b7f1542aa2fa15e2289105a"
 
 [[package]]
+name = "vx-content"
+version = "1.1.0"
+dependencies = [
+ "base64 0.22.1",
+ "hex",
+ "libc",
+ "rand 0.8.8",
+ "regex",
+ "serde",
+ "serde_json",
+ "sha1",
+ "sha2",
+ "tempfile",
+ "time",
+ "tracing",
+ "uuid",
+ "vx-core",
+ "vx-game",
+ "vx-net",
+ "zip",
+]
+
+[[package]]
 name = "vx-core"
 version = "1.1.0"
 dependencies = [
