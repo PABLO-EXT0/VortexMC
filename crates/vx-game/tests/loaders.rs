@@ -159,3 +159,67 @@ fn fabric_profile_installs_once_and_merges() {
     assert_eq!(loaders.prepare(&no_version, &vanilla, "", &task, (0.0, 1.0)).unwrap_err().code, "validation");
     let _: Value = json!(null);
 }
+
+/// Forge installer flow with a fake installer jar and a fake `java` (no JDK, no real game, no network): the installer is
+/// downloaded with its published checksum, run as `java -jar <jar> --installClient <dir>`, and the profile and libraries
+/// it leaves behind are kept. The JDK step is the fake script (the real installer needs a JDK; see STATUS-GAPS.md).
+#[cfg(unix)]
+#[test]
+fn forge_installer_flow_failure_and_bad_checksum_with_a_fake_installer() {
+    use sha1::Digest;
+    use std::os::unix::fs::PermissionsExt;
+    let s = server!();
+    let home = tempfile::tempdir().unwrap();
+    let ctx = vx_core::context::AppContext::create(Some(home.path().join("home"))).unwrap();
+    let net = vx_net::Net::new(&ctx, Arc::new(vx_core::audit::AuditLog::new(ctx.paths.audit_file())));
+    let mojang = Arc::new(vx_game::launch::mojang::Mojang::new(ctx.paths.clone(), net.downloader.clone(), None));
+    let mut loaders = Loaders::new(&ctx.paths, net.downloader.clone(), mojang.clone());
+    loaders.meta.ep.forge_maven = format!("{}/forgemaven", s.base);
+    loaders.meta.ep.forge_promos = format!("{}/promos.json", s.base);
+    // vanilla files the installer is given
+    let client = b"client-jar".to_vec();
+    let vanilla = json!({"id": "9.9", "mainClass": "Vanilla", "libraries": [], "arguments": {"game": [], "jvm": []},
+        "downloads": {"client": {"url": format!("{}/client.jar", s.base), "sha1": hex::encode(sha1::Sha1::digest(&client)), "size": client.len()}}});
+    std::fs::create_dir_all(mojang.version_dir("9.9").unwrap()).unwrap();
+    std::fs::write(mojang.version_dir("9.9").unwrap().join("9.9.json"), vanilla.to_string()).unwrap();
+    s.file("/client.jar", &client);
+    // the "installer": any bytes with a published checksum; the fake java does what the installer would
+    let jar = b"PK pretend installer".to_vec();
+    let path = "/forgemaven/net/minecraftforge/forge/9.9-1.0/forge-9.9-1.0-installer.jar";
+    s.file(path, &jar);
+    s.file(&format!("{path}.sha1"), hex::encode(sha1::Sha1::digest(&jar)).as_bytes());
+    s.file("/forgemaven/net/minecraftforge/forge/maven-metadata.xml", b"<metadata><versioning><versions><version>9.9-1.0</version></versions></versioning></metadata>");
+    s.file("/promos.json", json!({"promos": {"9.9-recommended": "1.0"}}).to_string().as_bytes());
+    let profile = json!({"id": "9.9-forge-1.0", "inheritsFrom": "9.9", "mainClass": "Main", "arguments": {"game": ["--forge-flag", "${library_directory}"], "jvm": []},
+        "libraries": [{"name": "net.fake:forge:1.0", "downloads": {"artifact": {"path": "net/fake/forge/1.0/forge-1.0.jar", "url": "", "size": 20}}}]});
+    let fake_java = |exit: i32| {
+        let p = home.path().join(format!("java-{exit}"));
+        // args: -jar <installer> --installClient <dir>
+        std::fs::write(&p, format!("#!/bin/sh\nd=\"$4\"\nmkdir -p \"$d/versions/9.9-forge-1.0\" \"$d/libraries/net/fake/forge/1.0\"\ncat > \"$d/versions/9.9-forge-1.0/9.9-forge-1.0.json\" <<'EOF'\n{profile}\nEOF\nprintf 'forge patched client' > \"$d/libraries/net/fake/forge/1.0/forge-1.0.jar\"\necho installing\nexit {exit}\n")).unwrap();
+        std::fs::set_permissions(&p, std::fs::Permissions::from_mode(0o755)).unwrap();
+        p
+    };
+    let task = vx_core::tasks::Task::detached("t", vx_core::events::EventBus::new());
+    assert_eq!(loaders.meta.versions("forge", "9.9", false).unwrap()["versions"], json!([{"version": "1.0", "stable": true, "recommended": true}]));
+    // failure: exit code 9, nothing kept
+    let e = loaders.install("forge", "9.9", "1.0", &vanilla, fake_java(9).to_str().unwrap(), &task, (0.0, 1.0)).unwrap_err();
+    assert!(e.message.contains("exit code 9"), "{}", e.message);
+    assert!(!loaders.installed("forge", "9.9", "1.0"));
+    assert!(!loaders.root.join("work/forge-9.9-1.0").exists());
+    // a bad published checksum: the installer never runs
+    s.file(&format!("{path}.sha1"), "0".repeat(40).as_bytes());
+    let e = loaders.install("forge", "9.9", "1.0", &vanilla, fake_java(0).to_str().unwrap(), &task, (0.0, 1.0)).unwrap_err();
+    assert!(e.message.to_lowercase().contains("checksum") || e.message.to_lowercase().contains("hash") || e.is_network(), "{}", e.message);
+    assert!(!loaders.installed("forge", "9.9", "1.0"));
+    // the real thing
+    s.file(&format!("{path}.sha1"), hex::encode(sha1::Sha1::digest(&jar)).as_bytes());
+    let got = loaders.install("forge", "9.9", "1.0", &vanilla, fake_java(0).to_str().unwrap(), &task, (0.0, 1.0)).unwrap();
+    assert_eq!(got["mainClass"], "Main");
+    assert!(loaders.installed("forge", "9.9", "1.0"));
+    assert_eq!(std::fs::read(mojang.libraries_dir.join("net/fake/forge/1.0/forge-1.0.jar")).unwrap(), b"forge patched client");
+    assert!(!loaders.root.join("work/forge-9.9-1.0").exists());
+    assert!(std::fs::read_dir(loaders.root.join("installers")).map(|rd| rd.flatten().count()).unwrap_or(0) == 0, "the installer jar is removed");
+    let merged = loaders.prepare(&json!({"id": "x", "mc_version": "9.9", "loader": "forge", "loader_version": "1.0"}), &vanilla, "", &task, (0.0, 1.0)).unwrap();
+    assert_eq!(merged["arguments"]["game"], json!(["--forge-flag", "${library_directory}"]));
+    assert!(s.hits(path) >= 2, "downloaded for the failed run, retried on the bad checksum, downloaded again for the real one");
+}
