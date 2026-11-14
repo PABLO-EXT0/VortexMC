@@ -2,10 +2,14 @@
 //! launches. `check` is the fast path (cached per file hash, local files only, no network); findings the person ignored
 //! (with a reason) are listed apart and never count towards the badge or the launch gate.
 //!
-//! Not wired yet (their services arrive with the rest of phase 7): the crash history, repair's file state and the
-//! background Modrinth lookups, so the `files`, `crashes` and `modrinth_incompatible` rules see empty input here.
+//! The crash history, repair's file state, the Modrinth lookups and the sqlite cache are attached with `attach`; without
+//! them (some tests) the `files`, `crashes` and `modrinth_incompatible` rules see empty input and the caches are in memory.
 
 use crate::base::{rank, Ctx, Mod};
+use crate::cache::HealthCache;
+use crate::crash::Crashes;
+use crate::remote::Remote;
+use crate::repair::Repair;
 use crate::rules::{per_mod_check, required_java, run_all, RULES_VERSION};
 use serde_json::{json, Value};
 use std::collections::HashMap;
@@ -28,6 +32,17 @@ pub fn summarize(findings: &[Value], checked: f64) -> Value {
     json!({"worst": worst, "counts": counts, "checked": checked})
 }
 
+/// (instance id, name, finding) -> the notification center
+pub type OnRepair = Box<dyn Fn(&str, &str, &Value) + Send + Sync>;
+
+/// The services `Health` reads when they exist.
+pub struct Attached {
+    pub crashes: Arc<Crashes>,
+    pub remote: Arc<Remote>,
+    pub repair: Arc<Repair>,
+    pub cache: Arc<HealthCache>,
+}
+
 type VersionMeta = Box<dyn Fn(&Value) -> Option<Value> + Send + Sync>;
 
 pub struct Health {
@@ -42,13 +57,22 @@ pub struct Health {
     hashes: Mutex<HashMap<(PathBuf, u64, u128), String>>,
     probes: Mutex<HashMap<(String, u64, u128), Option<Value>>>,
     pub system_mb: Option<i64>,
+    attached: std::sync::OnceLock<Attached>,
+    pub on_repair: Mutex<Option<OnRepair>>,
+    running: Mutex<std::collections::HashSet<String>>,
 }
+
+const BACKGROUND: usize = 3;
 
 impl Health {
     pub fn new(instances: Arc<Instances>, store: Arc<ContentStore>, mods: Arc<Mods>, bus: EventBus, version_meta: impl Fn(&Value) -> Option<Value> + Send + Sync + 'static) -> Arc<Self> {
         Arc::new(Self { instances, store, mods, bus, version_meta: Box::new(version_meta), lock: Mutex::new(()), last: Mutex::new(HashMap::new()),
             per_mod_cache: Mutex::new(HashMap::new()), hashes: Mutex::new(HashMap::new()), probes: Mutex::new(HashMap::new()),
-            system_mb: vx_core::osutil::total_memory_mb().map(|m| m as i64) })
+            system_mb: vx_core::osutil::total_memory_mb().map(|m| m as i64), attached: Default::default(), on_repair: Mutex::new(None), running: Mutex::default() })
+    }
+
+    pub fn attach(&self, a: Attached) {
+        let _ = self.attached.set(a);
     }
 
     fn file(&self, id: &str) -> VxResult<PathBuf> {
@@ -70,7 +94,16 @@ impl Health {
         let Some(t) = md.modified().ok().and_then(|t| t.duration_since(std::time::UNIX_EPOCH).ok()) else { return String::new() };
         let key = (path.to_path_buf(), md.len(), t.as_nanos());
         if let Some(h) = self.hashes.lock().unwrap().get(&key) { return h.clone() }
+        // the sqlite cache keys a file the way Python does: "<path>|<size>|<mtime in ns>"
+        let ckey = format!("{}|{}|{}", path.display(), md.len(), t.as_nanos());
+        if let Some(a) = self.attached.get() {
+            if let Some(h) = a.cache.get_many("file_hash", std::slice::from_ref(&ckey)).get(&ckey).and_then(Value::as_str) {
+                self.hashes.lock().unwrap().insert(key, h.to_string());
+                return h.to_string();
+            }
+        }
         let h = hash_file(path, "sha1").unwrap_or_default();
+        if let (Some(a), false) = (self.attached.get(), h.is_empty()) { a.cache.put_many("file_hash", &[(ckey, json!(h))]) }
         self.hashes.lock().unwrap().insert(key, h.clone());
         h
     }
@@ -79,7 +112,20 @@ impl Health {
         let md = std::fs::metadata(java).ok()?;
         let t = md.modified().ok()?.duration_since(std::time::UNIX_EPOCH).ok()?.as_nanos();
         let key = (java.to_string(), md.len(), t);
-        self.probes.lock().unwrap().entry(key).or_insert_with(|| vx_game::launch::java::probe(Path::new(java))).clone()
+        if let Some(v) = self.probes.lock().unwrap().get(&key) { return v.clone() }
+        // Python's key is the repr of the tuple (path, size, mtime_ns); a failed probe is stored as `false`
+        let ckey = format!("java|({}, {}, {})", vx_content::content::types::py_repr(java), md.len(), t);
+        let stored = self.attached.get().and_then(|a| a.cache.get_many("mod_checks", std::slice::from_ref(&ckey)).remove(&ckey));
+        let found = match stored {
+            Some(v) => if v.is_object() { Some(v) } else { None },
+            None => {
+                let f = vx_game::launch::java::probe(Path::new(java));
+                if let Some(a) = self.attached.get() { a.cache.put_many("mod_checks", &[(ckey, f.clone().unwrap_or(json!(false)))]) }
+                f
+            }
+        };
+        self.probes.lock().unwrap().insert(key, found.clone());
+        found
     }
 
     fn context(&self, id: &str) -> VxResult<Ctx> {
@@ -98,8 +144,16 @@ impl Health {
         }
         let horizon = instance["type"] == "horizon";
         let mut ctx = Ctx { instance: instance.clone(), mc: mc.clone(), loader: loader.clone(), loader_version: lv.clone(), mods, system_mb: self.system_mb, horizon, ..Default::default() };
+        if let Some(a) = self.attached.get() {
+            ctx.crashes = a.crashes.history(id);
+            ctx.remote = a.remote.cached(&tracked);
+        }
         if horizon { return Ok(ctx) } // Horizon's rules arrive with phase 9
-        ctx.version_meta = (self.version_meta)(&instance);
+        ctx.version_meta = match self.attached.get() {
+            Some(a) => a.repair.local_meta(&instance).0,
+            None => (self.version_meta)(&instance),
+        };
+        if let Some(a) = self.attached.get() { ctx.files = Some(a.repair.local_state(&instance)) }
         ctx.java_required = required_java(&mc, ctx.version_meta.as_ref());
         let over = s("java_path");
         if !over.is_empty() {
@@ -107,16 +161,23 @@ impl Health {
             ctx.java_failed = ctx.java_info.is_none();
         }
         let acc = ctx.accepted();
+        let keys: Vec<(String, String)> = ctx.mods.iter().filter(|m| m.enabled && !m.sha1.is_empty()).map(|m| (m.path.clone(), format!("{}|{mc}|{loader}|{lv}|{RULES_VERSION}", m.sha1))).collect();
+        let stored = self.attached.get().map(|a| a.cache.get_many("mod_checks", &keys.iter().map(|k| k.1.clone()).collect::<Vec<_>>())).unwrap_or_default();
+        let mut fresh: Vec<(String, Value)> = vec![];
         for m in ctx.mods.iter().filter(|m| m.enabled) {
-            let key = if m.sha1.is_empty() { None } else { Some(format!("{}|{mc}|{loader}|{lv}|{RULES_VERSION}", m.sha1)) };
-            let cached = key.as_ref().and_then(|k| self.per_mod_cache.lock().unwrap().get(k).cloned());
+            let key = keys.iter().find(|k| k.0 == m.path).map(|k| k.1.clone());
+            let cached = key.as_ref().and_then(|k| stored.get(k).and_then(|v| v.as_array().cloned()).or_else(|| self.per_mod_cache.lock().unwrap().get(k).cloned()));
             let found = cached.unwrap_or_else(|| {
                 let f = per_mod_check(m, &mc, &loader, &lv, &acc);
-                if let Some(k) = &key { self.per_mod_cache.lock().unwrap().insert(k.clone(), f.clone()); }
+                if let Some(k) = &key {
+                    self.per_mod_cache.lock().unwrap().insert(k.clone(), f.clone());
+                    fresh.push((k.clone(), Value::Array(f.clone())));
+                }
                 f
             });
             ctx.per_mod.insert(m.path.clone(), found);
         }
+        if let Some(a) = self.attached.get() { a.cache.put_many("mod_checks", &fresh) }
         Ok(ctx)
     }
 
@@ -139,6 +200,7 @@ impl Health {
         }
         if announce && (old["worst"].as_str().map(String::from), old["counts"].clone()) != (summary["worst"].as_str().map(String::from), summary["counts"].clone()) {
             self.bus.emit("health", json!({"instance_id": id, "summary": summary}));
+            self.suggest_repair(id, &shown);
         }
         let mut projects: serde_json::Map<String, Value> = serde_json::Map::new();
         for f in &shown {
@@ -151,7 +213,40 @@ impl Health {
                 }
             }
         }
-        Ok(json!({"instance_id": id, "findings": shown, "ignored": hidden, "summary": summary, "mods": ctx.enabled().len(), "projects": projects, "last_crash": null}))
+        Ok(json!({"instance_id": id, "findings": shown, "ignored": hidden, "summary": summary, "mods": ctx.enabled().len(), "projects": projects, "last_crash": self.attached.get().map_or(Value::Null, |a| a.crashes.last(id))}))
+    }
+
+    fn suggest_repair(&self, id: &str, shown: &[Value]) {
+        let Some(damaged) = shown.iter().find(|f| matches!(f["rule_id"].as_str(), Some("files_damaged" | "files_loader"))) else { return };
+        if let Some(f) = self.on_repair.lock().unwrap().as_ref() {
+            let name = self.instances.get(id).ok().and_then(|i| i["name"].as_str().map(String::from)).unwrap_or_default();
+            f(id, &name, damaged);
+        }
+    }
+
+    /// Background scan: look up what needs the network, re-check, tell the UI if the answer changed.
+    pub fn refresh_async(self: &Arc<Self>, id: &str) {
+        {
+            let mut r = self.running.lock().unwrap();
+            if r.contains(id) || r.len() >= BACKGROUND { return }
+            r.insert(id.to_string());
+        }
+        let (me, id) = (self.clone(), id.to_string());
+        let spawned = std::thread::Builder::new().name(format!("health-{}", id.chars().take(12).collect::<String>())).spawn({
+            let (me, id) = (me.clone(), id.clone());
+            move || {
+                let r = (|| -> VxResult<()> {
+                    if let Some(a) = me.attached.get() {
+                        let entries = me.store.read(&id)?;
+                        if !a.remote.missing(&entries).is_empty() { a.remote.fill(&entries, &|| false); }
+                    }
+                    me.check(&id, true).map(|_| ())
+                })();
+                if let Err(e) = r { tracing::info!("Background health scan of {id} stopped: {}", e.message) }
+                me.running.lock().unwrap().remove(&id);
+            }
+        });
+        if spawned.is_err() { me.running.lock().unwrap().remove(&id); }
     }
 
     /// `{mod path: [{id, severity, title}]}`, worst first, for the marks in the mod list.
@@ -181,14 +276,14 @@ impl Health {
     }
 
     /// Last known summary per instance, at once.
-    pub fn summaries(&self, ids: &[String]) -> Value {
+    pub fn summaries(self: &Arc<Self>, ids: &[String]) -> Value {
         let mut out = serde_json::Map::new();
         for id in ids {
             let Ok(state) = self.state(id) else { continue };
             let s = self.last.lock().unwrap().get(id).cloned().or_else(|| state["summary"].as_object().map(|_| state["summary"].clone()));
             let missing = s.is_none();
             out.insert(id.clone(), s.unwrap_or(Value::Null));
-            if missing { let _ = self.check(id, true); } // the background scan arrives with the network lookups
+            if missing { self.refresh_async(id) }
         }
         Value::Object(out)
     }
