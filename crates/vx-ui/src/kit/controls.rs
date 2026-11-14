@@ -128,6 +128,14 @@ impl Stepper {
         self.set(self.value + dir * self.step)
     }
 
+    /// Enter or Space on the focused -/+ button: one step, no repeat (inputs.js keydown on the buttons).
+    pub fn activate(&mut self, dir: f64) -> Option<f64> {
+        if (dir < 0.0 && self.minus_disabled()) || (dir > 0.0 && self.plus_disabled()) {
+            return None;
+        }
+        self.set(self.value + dir * self.step)
+    }
+
     pub fn release(&mut self) {
         self.hold = None;
     }
@@ -548,5 +556,14 @@ mod tests {
         assert_eq!((b.x, b.y, b.still), (50.0, 20.0, false));
         assert!(glide_box(GlideKind::Tile, (0.0, 0.0), Some((1.0, 1.0, 0.0, 5.0)), true, false).hidden);
         assert!(glide_box(GlideKind::Tile, (0.0, 0.0), None, true, false).hidden);
+    }
+
+    #[test]
+    fn stepper_button_keyboard_activation_steps_once_without_repeat() {
+        let mut s = Stepper::new(5.0, 0.0, 6.0, 1.0);
+        assert_eq!(s.activate(1.0), Some(6.0));
+        assert_eq!(s.deadline(), None);
+        assert_eq!(s.activate(1.0), None); // at max
+        assert_eq!(s.activate(-1.0), Some(5.0));
     }
 }

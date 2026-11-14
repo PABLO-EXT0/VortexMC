@@ -22,7 +22,7 @@ use std::rc::Rc;
 use std::sync::Arc;
 use std::time::Duration;
 
-mod ui {
+pub(crate) mod ui {
     slint::include_modules!();
 }
 use ui::{AppWindow, Theme as SlintTheme};
@@ -130,6 +130,25 @@ fn paint(win: &AppWindow, t: &TokenTheme) {
     g.set_fs_md(len(t, "--fs-md", 14.0));
     g.set_fs_xl(len(t, "--fs-xl", 20.0));
     g.set_fs_2xl(len(t, "--fs-2xl", 28.0));
+    g.set_ok(color(t, "--status-success", d));
+    g.set_warn(color(t, "--status-warning", d));
+    g.set_info(color(t, "--status-info", d));
+    g.set_ok_soft(color(t, "--status-success-soft", d));
+    g.set_warn_soft(color(t, "--status-warning-soft", d));
+    g.set_info_soft(color(t, "--status-info-soft", d));
+    g.set_danger_soft(color(t, "--status-danger-soft", d));
+    g.set_accent_soft(color(t, "--accent-soft", d));
+    g.set_overlay(color(t, "--overlay", d));
+    g.set_radius_sm(len(t, "--radius-sm", 8.0));
+    g.set_radius_lg(len(t, "--radius-lg", 16.0));
+    g.set_space_1(len(t, "--space-1", 4.0));
+    g.set_space_5(len(t, "--space-5", 20.0));
+    g.set_space_6(len(t, "--space-6", 24.0));
+    g.set_fs_lg(len(t, "--fs-lg", 16.0));
+    g.set_control_h(len(t, "--control-h", 36.0));
+    g.set_control_h_sm(len(t, "--control-h-sm", 28.0));
+    g.set_control_h_lg(len(t, "--control-h-lg", 44.0));
+    g.set_focus_width(len(t, "--focus-width", 2.0));
     g.set_font_sans(first_family(&t.text("--font-sans").unwrap_or_default()).into());
     g.set_font_display(first_family(&t.text("--font-display").unwrap_or_default()).into());
     // reduced motion zeroes every duration (--motion-scale: 0)
@@ -145,6 +164,7 @@ fn paint(win: &AppWindow, t: &TokenTheme) {
         };
         (v * scale) as i64
     };
+    g.set_dur_1(ms("--dur-1", 90.0));
     g.set_dur_2(ms("--dur-2", 150.0));
     g.set_dur_3(ms("--dur-3", 220.0));
     g.set_dur_4(ms("--dur-4", 360.0));
@@ -494,6 +514,17 @@ pub fn run(host: NativeHost) -> Result<(), String> {
         )
     });
     win.set_font_test(std::env::var("VORTEXMC_UI_FONTTEST").is_ok());
+    {
+        let st = core.store.clone();
+        crate::gallery::install_sound(&win, move || st.get().ui().clone());
+    }
+    if crate::gallery::wanted() {
+        crate::gallery::install(&win);
+        win.set_gallery_visible(true);
+        if let Some(y) = std::env::var("VORTEXMC_UI_GALLERY_SCROLL").ok().and_then(|v| v.parse::<f32>().ok()) {
+            win.set_gallery_scroll(y);
+        }
+    }
     if splash {
         win.set_splash_visible(true);
         win.set_status(tracker.status().into());

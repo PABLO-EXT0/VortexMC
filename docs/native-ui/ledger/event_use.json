@@ -24,10 +24,10 @@
   "kind": "event_use",
   "source": "vortexmc/ui/js/components/downloads.js:62",
   "phase": "U2",
-  "status": "todo",
-  "rust_path": null,
-  "test": null,
-  "notes": ""
+  "status": "done",
+  "rust_path": "crates/vx-ui/src/kit/calls.rs",
+  "test": "cargo test -p vx-ui kit::calls::tests event_names_and_the_game_payload",
+  "notes": "event name and payload"
  },
  {
   "id": "event_use/health@health",
@@ -64,20 +64,20 @@
   "kind": "event_use",
   "source": "vortexmc/ui/js/components/notify.js:64",
   "phase": "U2",
-  "status": "todo",
-  "rust_path": null,
-  "test": null,
-  "notes": ""
+  "status": "done",
+  "rust_path": "crates/vx-ui/src/kit/calls.rs",
+  "test": "cargo test -p vx-ui kit::calls::tests event_names_and_the_game_payload",
+  "notes": "event name and payload"
  },
  {
   "id": "event_use/game@play",
   "kind": "event_use",
   "source": "vortexmc/ui/js/components/play.js:25",
   "phase": "U2",
-  "status": "todo",
-  "rust_path": null,
-  "test": null,
-  "notes": ""
+  "status": "done",
+  "rust_path": "crates/vx-ui/src/kit/calls.rs",
+  "test": "cargo test -p vx-ui kit::calls::tests event_names_and_the_game_payload",
+  "notes": "event name and payload"
  },
  {
   "id": "event_use/update@updates",

@@ -4,10 +4,10 @@
   "kind": "dialog",
   "source": "vortexmc/ui/js/components/dialog.js:67",
   "phase": "U2",
-  "status": "todo",
-  "rust_path": null,
-  "test": null,
-  "notes": ""
+  "status": "done",
+  "rust_path": "crates/vx-ui/src/kit/dialog.rs",
+  "test": "cargo test -p vx-ui kit::dialog::tests confirm_focus_and_answers",
+  "notes": "confirmDialog: Cancel answers false, confirm answers true, danger focuses Cancel"
  },
  {
   "id": "dialog/elyby_login/L65",
@@ -24,10 +24,10 @@
   "kind": "dialog",
   "source": "vortexmc/ui/js/components/external.js:13",
   "phase": "U2",
-  "status": "todo",
-  "rust_path": null,
-  "test": null,
-  "notes": ""
+  "status": "done",
+  "rust_path": "crates/vx-ui/src/kit/dialog.rs",
+  "test": "cargo test -p vx-ui kit::dialog::tests external_plan_confirms_only_when_the_backend_asks",
+  "notes": "same title, body and button copy; the backend decides to ask"
  },
  {
   "id": "dialog/health/L92",
@@ -44,20 +44,20 @@
   "kind": "dialog",
   "source": "vortexmc/ui/js/components/instance_icon.js:34",
   "phase": "U2",
-  "status": "todo",
-  "rust_path": null,
-  "test": null,
-  "notes": ""
+  "status": "done",
+  "rust_path": "crates/vx-ui/src/kit/instance_icon.rs",
+  "test": "cargo test -p vx-ui kit::instance_icon::tests rename_saves_only_a_real_change",
+  "notes": "rename through the name dialog"
  },
  {
   "id": "dialog/instance_icon/L65",
   "kind": "dialog",
   "source": "vortexmc/ui/js/components/instance_icon.js:65",
   "phase": "U2",
-  "status": "todo",
-  "rust_path": null,
-  "test": null,
-  "notes": ""
+  "status": "done",
+  "rust_path": "crates/vx-ui/src/kit/instance_icon.rs",
+  "test": "cargo test -p vx-ui kit::instance_icon::tests tiles_mark_the_current_one",
+  "notes": "icon picker: glyph and block tiles, upload, use picture, default"
  },
  {
   "id": "dialog/login/L33",
@@ -74,10 +74,10 @@
   "kind": "dialog",
   "source": "vortexmc/ui/js/components/name_dialog.js:23",
   "phase": "U2",
-  "status": "todo",
-  "rust_path": null,
-  "test": null,
-  "notes": ""
+  "status": "done",
+  "rust_path": "crates/vx-ui/src/kit/dialog.rs",
+  "test": "cargo test -p vx-ui kit::dialog::tests name_dialog_flow",
+  "notes": "60 characters, plain names only"
  },
  {
   "id": "dialog/packreview/L91",
@@ -134,10 +134,10 @@
   "kind": "dialog",
   "source": "vortexmc/ui/js/components/shortcuts.js:23",
   "phase": "U2",
-  "status": "todo",
-  "rust_path": null,
-  "test": null,
-  "notes": ""
+  "status": "done",
+  "rust_path": "crates/vx-ui/src/kit/shortcuts.rs",
+  "test": "cargo test -p vx-ui kit::shortcuts::tests help_dialog_lists_every_global_shortcut_in_order",
+  "notes": "help rows from i18n"
  },
  {
   "id": "dialog/transfer_sheet/L43",

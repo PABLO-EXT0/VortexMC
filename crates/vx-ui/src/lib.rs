@@ -7,6 +7,8 @@ pub mod bridge;
 pub mod color;
 pub mod core;
 pub mod fonts;
+#[cfg(feature = "gui")]
+pub mod gallery;
 pub mod host;
 pub mod i18n;
 pub mod icons;

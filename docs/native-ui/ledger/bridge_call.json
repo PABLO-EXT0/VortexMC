@@ -144,30 +144,30 @@
   "kind": "bridge_call",
   "source": "vortexmc/ui/js/components/downloads.js:21",
   "phase": "U2",
-  "status": "todo",
-  "rust_path": null,
-  "test": null,
-  "notes": ""
+  "status": "done",
+  "rust_path": "crates/vx-ui/src/kit/calls.rs",
+  "test": "cargo test -p vx-ui kit::calls::tests argument_order_matches_the_js",
+  "notes": "exact name and argument order of the JS call; names checked against the component source"
  },
  {
   "id": "bridge_call/components/downloads:dismiss_downloads",
   "kind": "bridge_call",
   "source": "vortexmc/ui/js/components/downloads.js:27",
   "phase": "U2",
-  "status": "todo",
-  "rust_path": null,
-  "test": null,
-  "notes": ""
+  "status": "done",
+  "rust_path": "crates/vx-ui/src/kit/calls.rs",
+  "test": "cargo test -p vx-ui kit::calls::tests argument_order_matches_the_js",
+  "notes": "exact name and argument order of the JS call; names checked against the component source"
  },
  {
   "id": "bridge_call/components/downloads:list_downloads",
   "kind": "bridge_call",
   "source": "vortexmc/ui/js/components/downloads.js:59",
   "phase": "U2",
-  "status": "todo",
-  "rust_path": null,
-  "test": null,
-  "notes": ""
+  "status": "done",
+  "rust_path": "crates/vx-ui/src/kit/calls.rs",
+  "test": "cargo test -p vx-ui kit::calls::tests argument_order_matches_the_js",
+  "notes": "exact name and argument order of the JS call; names checked against the component source"
  },
  {
   "id": "bridge_call/components/elyby_login:sign_in_elyby",
@@ -184,10 +184,10 @@
   "kind": "bridge_call",
   "source": "vortexmc/ui/js/components/external.js:10",
   "phase": "U2",
-  "status": "todo",
-  "rust_path": null,
-  "test": null,
-  "notes": ""
+  "status": "done",
+  "rust_path": "crates/vx-ui/src/kit/calls.rs",
+  "test": "cargo test -p vx-ui kit::calls::tests argument_order_matches_the_js",
+  "notes": "exact name and argument order of the JS call; names checked against the component source"
  },
  {
   "id": "bridge_call/components/health:list_instances",
@@ -294,40 +294,40 @@
   "kind": "bridge_call",
   "source": "vortexmc/ui/js/components/instance_icon.js:36",
   "phase": "U2",
-  "status": "todo",
-  "rust_path": null,
-  "test": null,
-  "notes": ""
+  "status": "done",
+  "rust_path": "crates/vx-ui/src/kit/calls.rs",
+  "test": "cargo test -p vx-ui kit::calls::tests argument_order_matches_the_js",
+  "notes": "exact name and argument order of the JS call; names checked against the component source"
  },
  {
   "id": "bridge_call/components/instance_icon:set_instance_icon",
   "kind": "bridge_call",
   "source": "vortexmc/ui/js/components/instance_icon.js:48",
   "phase": "U2",
-  "status": "todo",
-  "rust_path": null,
-  "test": null,
-  "notes": ""
+  "status": "done",
+  "rust_path": "crates/vx-ui/src/kit/calls.rs",
+  "test": "cargo test -p vx-ui kit::calls::tests argument_order_matches_the_js",
+  "notes": "exact name and argument order of the JS call; names checked against the component source"
  },
  {
   "id": "bridge_call/components/instance_icon:upload_instance_icon",
   "kind": "bridge_call",
   "source": "vortexmc/ui/js/components/instance_icon.js:55",
   "phase": "U2",
-  "status": "todo",
-  "rust_path": null,
-  "test": null,
-  "notes": ""
+  "status": "done",
+  "rust_path": "crates/vx-ui/src/kit/calls.rs",
+  "test": "cargo test -p vx-ui kit::calls::tests argument_order_matches_the_js",
+  "notes": "exact name and argument order of the JS call; names checked against the component source"
  },
  {
   "id": "bridge_call/components/loaderpicker:list_loader_versions",
   "kind": "bridge_call",
   "source": "vortexmc/ui/js/components/loaderpicker.js:21",
   "phase": "U2",
-  "status": "todo",
-  "rust_path": null,
-  "test": null,
-  "notes": ""
+  "status": "done",
+  "rust_path": "crates/vx-ui/src/kit/calls.rs",
+  "test": "cargo test -p vx-ui kit::calls::tests argument_order_matches_the_js",
+  "notes": "exact name and argument order of the JS call; names checked against the component source"
  },
  {
   "id": "bridge_call/components/login:start_microsoft_login",
@@ -364,130 +364,130 @@
   "kind": "bridge_call",
   "source": "vortexmc/ui/js/components/notify.js:22",
   "phase": "U2",
-  "status": "todo",
-  "rust_path": null,
-  "test": null,
-  "notes": ""
+  "status": "done",
+  "rust_path": "crates/vx-ui/src/kit/calls.rs",
+  "test": "cargo test -p vx-ui kit::calls::tests argument_order_matches_the_js",
+  "notes": "exact name and argument order of the JS call; names checked against the component source"
  },
  {
   "id": "bridge_call/components/notify:clear_notifications",
   "kind": "bridge_call",
   "source": "vortexmc/ui/js/components/notify.js:23",
   "phase": "U2",
-  "status": "todo",
-  "rust_path": null,
-  "test": null,
-  "notes": ""
+  "status": "done",
+  "rust_path": "crates/vx-ui/src/kit/calls.rs",
+  "test": "cargo test -p vx-ui kit::calls::tests argument_order_matches_the_js",
+  "notes": "exact name and argument order of the JS call; names checked against the component source"
  },
  {
   "id": "bridge_call/components/notify:mark_notification_read",
   "kind": "bridge_call",
   "source": "vortexmc/ui/js/components/notify.js:30",
   "phase": "U2",
-  "status": "todo",
-  "rust_path": null,
-  "test": null,
-  "notes": ""
+  "status": "done",
+  "rust_path": "crates/vx-ui/src/kit/calls.rs",
+  "test": "cargo test -p vx-ui kit::calls::tests argument_order_matches_the_js",
+  "notes": "exact name and argument order of the JS call; names checked against the component source"
  },
  {
   "id": "bridge_call/components/notify:list_notifications",
   "kind": "bridge_call",
   "source": "vortexmc/ui/js/components/notify.js:33",
   "phase": "U2",
-  "status": "todo",
-  "rust_path": null,
-  "test": null,
-  "notes": ""
+  "status": "done",
+  "rust_path": "crates/vx-ui/src/kit/calls.rs",
+  "test": "cargo test -p vx-ui kit::calls::tests argument_order_matches_the_js",
+  "notes": "exact name and argument order of the JS call; names checked against the component source"
  },
  {
   "id": "bridge_call/components/notify:dismiss_notification",
   "kind": "bridge_call",
   "source": "vortexmc/ui/js/components/notify.js:55",
   "phase": "U2",
-  "status": "todo",
-  "rust_path": null,
-  "test": null,
-  "notes": ""
+  "status": "done",
+  "rust_path": "crates/vx-ui/src/kit/calls.rs",
+  "test": "cargo test -p vx-ui kit::calls::tests argument_order_matches_the_js",
+  "notes": "exact name and argument order of the JS call; names checked against the component source"
  },
  {
   "id": "bridge_call/components/palette:list_instances",
   "kind": "bridge_call",
   "source": "vortexmc/ui/js/components/palette.js:120",
   "phase": "U2",
-  "status": "todo",
-  "rust_path": null,
-  "test": null,
-  "notes": ""
+  "status": "done",
+  "rust_path": "crates/vx-ui/src/kit/calls.rs",
+  "test": "cargo test -p vx-ui kit::calls::tests argument_order_matches_the_js",
+  "notes": "exact name and argument order of the JS call; names checked against the component source"
  },
  {
   "id": "bridge_call/components/palette_items:stop_instance",
   "kind": "bridge_call",
   "source": "vortexmc/ui/js/components/palette_items.js:26",
   "phase": "U2",
-  "status": "todo",
-  "rust_path": null,
-  "test": null,
-  "notes": ""
+  "status": "done",
+  "rust_path": "crates/vx-ui/src/kit/calls.rs",
+  "test": "cargo test -p vx-ui kit::calls::tests argument_order_matches_the_js",
+  "notes": "exact name and argument order of the JS call; names checked against the component source"
  },
  {
   "id": "bridge_call/components/palette_items:check_for_updates",
   "kind": "bridge_call",
   "source": "vortexmc/ui/js/components/palette_items.js:50",
   "phase": "U2",
-  "status": "todo",
-  "rust_path": null,
-  "test": null,
-  "notes": ""
+  "status": "done",
+  "rust_path": "crates/vx-ui/src/kit/calls.rs",
+  "test": "cargo test -p vx-ui kit::calls::tests argument_order_matches_the_js",
+  "notes": "exact name and argument order of the JS call; names checked against the component source"
  },
  {
   "id": "bridge_call/components/palette_items:open_folder",
   "kind": "bridge_call",
   "source": "vortexmc/ui/js/components/palette_items.js:54",
   "phase": "U2",
-  "status": "todo",
-  "rust_path": null,
-  "test": null,
-  "notes": ""
+  "status": "done",
+  "rust_path": "crates/vx-ui/src/kit/calls.rs",
+  "test": "cargo test -p vx-ui kit::calls::tests argument_order_matches_the_js",
+  "notes": "exact name and argument order of the JS call; names checked against the component source"
  },
  {
   "id": "bridge_call/components/palette_items:quit_app",
   "kind": "bridge_call",
   "source": "vortexmc/ui/js/components/palette_items.js:59",
   "phase": "U2",
-  "status": "todo",
-  "rust_path": null,
-  "test": null,
-  "notes": ""
+  "status": "done",
+  "rust_path": "crates/vx-ui/src/kit/calls.rs",
+  "test": "cargo test -p vx-ui kit::calls::tests argument_order_matches_the_js",
+  "notes": "exact name and argument order of the JS call; names checked against the component source"
  },
  {
   "id": "bridge_call/components/play:launch_instance",
   "kind": "bridge_call",
   "source": "vortexmc/ui/js/components/play.js:34",
   "phase": "U2",
-  "status": "todo",
-  "rust_path": null,
-  "test": null,
-  "notes": ""
+  "status": "done",
+  "rust_path": "crates/vx-ui/src/kit/calls.rs",
+  "test": "cargo test -p vx-ui kit::calls::tests argument_order_matches_the_js",
+  "notes": "exact name and argument order of the JS call; names checked against the component source"
  },
  {
   "id": "bridge_call/components/play:get_instance",
   "kind": "bridge_call",
   "source": "vortexmc/ui/js/components/play.js:39",
   "phase": "U2",
-  "status": "todo",
-  "rust_path": null,
-  "test": null,
-  "notes": ""
+  "status": "done",
+  "rust_path": "crates/vx-ui/src/kit/calls.rs",
+  "test": "cargo test -p vx-ui kit::calls::tests argument_order_matches_the_js",
+  "notes": "exact name and argument order of the JS call; names checked against the component source"
  },
  {
   "id": "bridge_call/components/play:stop_instance",
   "kind": "bridge_call",
   "source": "vortexmc/ui/js/components/play.js:83",
   "phase": "U2",
-  "status": "todo",
-  "rust_path": null,
-  "test": null,
-  "notes": ""
+  "status": "done",
+  "rust_path": "crates/vx-ui/src/kit/calls.rs",
+  "test": "cargo test -p vx-ui kit::calls::tests argument_order_matches_the_js",
+  "notes": "exact name and argument order of the JS call; names checked against the component source"
  },
  {
   "id": "bridge_call/components/removal:instance_delete_info",
@@ -644,20 +644,20 @@
   "kind": "bridge_call",
   "source": "vortexmc/ui/js/components/task_row.js:30",
   "phase": "U2",
-  "status": "todo",
-  "rust_path": null,
-  "test": null,
-  "notes": ""
+  "status": "done",
+  "rust_path": "crates/vx-ui/src/kit/calls.rs",
+  "test": "cargo test -p vx-ui kit::calls::tests argument_order_matches_the_js",
+  "notes": "exact name and argument order of the JS call; names checked against the component source"
  },
  {
   "id": "bridge_call/components/task_row:cancel_task",
   "kind": "bridge_call",
   "source": "vortexmc/ui/js/components/task_row.js:31",
   "phase": "U2",
-  "status": "todo",
-  "rust_path": null,
-  "test": null,
-  "notes": ""
+  "status": "done",
+  "rust_path": "crates/vx-ui/src/kit/calls.rs",
+  "test": "cargo test -p vx-ui kit::calls::tests argument_order_matches_the_js",
+  "notes": "exact name and argument order of the JS call; names checked against the component source"
  },
  {
   "id": "bridge_call/components/titlebar:window_resize",

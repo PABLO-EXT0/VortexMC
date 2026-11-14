@@ -246,6 +246,24 @@ impl Menu {
         self.child.as_deref().map_or(self, |c| c.leaf())
     }
 
+    /// Index into `shown()` of the active row.
+    pub fn active_shown(&self) -> Option<usize> {
+        self.rows.get(self.active?).copied()
+    }
+
+    /// Row index (for `hover`/`choose`) of the `shown()` entry `i`; None for a separator or group.
+    pub fn row_of_shown(&self, i: usize) -> Option<usize> {
+        self.rows.iter().position(|&r| r == i)
+    }
+
+    pub fn leaf_mut(&mut self) -> &mut Menu {
+        if self.child.is_some() {
+            self.child.as_deref_mut().unwrap().leaf_mut()
+        } else {
+            self
+        }
+    }
+
     pub fn child(&self) -> Option<&Menu> {
         self.child.as_deref()
     }

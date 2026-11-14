@@ -162,6 +162,59 @@ pub fn toast_cue(kind: &str) -> Option<&'static str> {
     }
 }
 
+/// RIFF/WAVE, 16-bit mono PCM, from samples in -1..1 (what a system player takes on the command line).
+pub fn wav(samples: &[f32]) -> Vec<u8> {
+    let data = (samples.len() * 2) as u32;
+    let mut v = Vec::with_capacity(44 + data as usize);
+    v.extend_from_slice(b"RIFF");
+    v.extend_from_slice(&(36 + data).to_le_bytes());
+    v.extend_from_slice(b"WAVEfmt ");
+    v.extend_from_slice(&16u32.to_le_bytes());
+    v.extend_from_slice(&1u16.to_le_bytes()); // PCM
+    v.extend_from_slice(&1u16.to_le_bytes()); // mono
+    v.extend_from_slice(&RATE.to_le_bytes());
+    v.extend_from_slice(&(RATE * 2).to_le_bytes());
+    v.extend_from_slice(&2u16.to_le_bytes());
+    v.extend_from_slice(&16u16.to_le_bytes());
+    v.extend_from_slice(b"data");
+    v.extend_from_slice(&data.to_le_bytes());
+    for s in samples {
+        v.extend_from_slice(&((s.clamp(-1.0, 1.0) * f32::from(i16::MAX)) as i16).to_le_bytes());
+    }
+    v
+}
+
+/// The system players to try, in order (no audio crate: nothing new to link, and nothing runs until a cue plays).
+pub fn players(file: &str) -> Vec<(&'static str, Vec<String>)> {
+    if cfg!(windows) {
+        let ps = format!("(New-Object Media.SoundPlayer '{file}').PlaySync()");
+        vec![("powershell", vec!["-NoProfile".into(), "-Command".into(), ps])]
+    } else if cfg!(target_os = "macos") {
+        vec![("afplay", vec![file.into()])]
+    } else {
+        vec![("pw-play", vec![file.into()]), ("paplay", vec![file.into()]), ("aplay", vec!["-q".into(), file.into()])]
+    }
+}
+
+/// Play on a plain thread: write the WAV to the temp folder, run the first player that starts, delete the file. A cue
+/// that cannot play is dropped silently (sound is a nicety, never an error).
+pub fn play_async(samples: Vec<f32>) {
+    std::thread::spawn(move || {
+        let path = std::env::temp_dir().join(format!("vortexmc-cue-{}-{}.wav", std::process::id(), samples.len()));
+        if std::fs::write(&path, wav(&samples)).is_err() {
+            return;
+        }
+        let file = path.to_string_lossy().into_owned();
+        for (cmd, args) in players(&file) {
+            if let Ok(mut child) = std::process::Command::new(cmd).args(args).stdout(std::process::Stdio::null()).stderr(std::process::Stdio::null()).spawn() {
+                let _ = child.wait();
+                break;
+            }
+        }
+        let _ = std::fs::remove_file(path);
+    });
+}
+
 #[cfg(test)]
 mod tests {
     use super::*;
@@ -239,5 +292,25 @@ mod tests {
         assert!(clicks("button", false) && clicks("tab", false) && !clicks("button", true) && !clicks("label", false));
         assert_eq!((toggle_cue(true), toggle_cue(false)), ("toggle-on", "toggle-off"));
         assert_eq!((toast_cue("success"), toast_cue("error"), toast_cue("info")), (Some("success"), Some("error"), None));
+    }
+
+    #[test]
+    fn wav_header_and_samples() {
+        let w = wav(&[0.0, 1.0, -1.0, 2.0]);
+        assert_eq!(&w[0..4], b"RIFF");
+        assert_eq!(&w[8..16], b"WAVEfmt ");
+        assert_eq!(u32::from_le_bytes(w[4..8].try_into().unwrap()), 36 + 8);
+        assert_eq!(u32::from_le_bytes(w[24..28].try_into().unwrap()), RATE);
+        assert_eq!(u32::from_le_bytes(w[40..44].try_into().unwrap()), 8);
+        assert_eq!(i16::from_le_bytes(w[46..48].try_into().unwrap()), i16::MAX);
+        assert_eq!(i16::from_le_bytes(w[48..50].try_into().unwrap()), -i16::MAX);
+        assert_eq!(i16::from_le_bytes(w[50..52].try_into().unwrap()), i16::MAX); // clipped, never wrapped
+        assert_eq!(w.len(), 44 + 8);
+    }
+
+    #[test]
+    fn a_player_command_exists_for_this_platform() {
+        let p = players("/tmp/x.wav");
+        assert!(!p.is_empty() && p.iter().all(|(c, a)| !c.is_empty() && !a.is_empty()));
     }
 }
