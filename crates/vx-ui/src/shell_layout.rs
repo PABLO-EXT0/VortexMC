@@ -1,0 +1,351 @@
+//! Fills the Slint `LayoutTheme` global (ui/layouts.slint) from the token table and `layouts::chrome`: this is what
+//! "switch layout live" is. Also the glass textures (`glass.rs`) and a headless renderer for the golden screenshots.
+//! Nothing here is per frame: `paint_chrome` runs when the look, the layout, the page or the window size changes.
+
+use crate::glass::{self, Pixels, Textures};
+use crate::layouts::{self, Chrome, NavItem};
+use crate::shell::ui::{AppWindow, LayoutTheme, NavEntry};
+use crate::theme::Theme;
+use serde_json::Value;
+use slint::{ComponentHandle, Image, ModelRc, SharedPixelBuffer, SharedString, VecModel};
+use std::cell::RefCell;
+
+thread_local! {
+    static STATE: RefCell<State> = RefCell::new(State::default());
+}
+
+#[derive(Default)]
+struct State {
+    route: String,
+    title: String,
+    layout: String,
+    /// (look key, size) the textures were made for.
+    tex_key: String,
+    tex: Option<Textures>,
+    /// A decoded wallpaper, when the player chose one (set by the host after loading `bg_image`).
+    wallpaper: Option<Pixels>,
+    wallpaper_gen: u64,
+    os_reduced_transparency: bool,
+}
+
+/// The current page for the selected item and the bar title.
+pub fn set_route(route_id: &str, title: &str) {
+    STATE.with(|s| {
+        let mut s = s.borrow_mut();
+        s.route = route_id.into();
+        s.title = title.into();
+    });
+}
+
+/// A decoded wallpaper (or None to go back to the built-in gradient): the textures are remade on the next paint.
+pub fn set_wallpaper(p: Option<Pixels>) {
+    STATE.with(|s| {
+        let mut s = s.borrow_mut();
+        s.wallpaper = p;
+        s.wallpaper_gen += 1;
+    });
+}
+
+pub fn set_os_reduced_transparency(on: bool) {
+    STATE.with(|s| s.borrow_mut().os_reduced_transparency = on);
+}
+
+fn color(t: &Theme, name: &str, fb: slint::Color) -> slint::Color {
+    t.color(name)
+        .map(|c| {
+            let [r, g, b, a] = c.to_u8();
+            slint::Color::from_argb_u8(a, r, g, b)
+        })
+        .unwrap_or(fb)
+}
+
+fn len(t: &Theme, name: &str, fb: f32) -> f32 {
+    t.px(name).map(|v| v as f32).unwrap_or(fb)
+}
+
+fn image_of(p: &Pixels) -> Image {
+    let mut buf = SharedPixelBuffer::<slint::Rgba8Pixel>::new(p.w as u32, p.h as u32);
+    buf.make_mut_bytes().copy_from_slice(&p.data);
+    Image::from_rgba8(buf)
+}
+
+fn icon(name: &str, color: &str) -> Image {
+    crate::icons::svg(name, 20, color)
+        .and_then(|s| Image::load_from_svg_data(s.as_bytes()).ok())
+        .unwrap_or_default()
+}
+
+fn entries(items: &[NavItem], route: &str, plain: &str, on: &str) -> Vec<NavEntry> {
+    let sel = layouts::selected(items, &[], route).map(|i| i.id.clone());
+    items
+        .iter()
+        .map(|i| {
+            let selected = sel.as_deref() == Some(i.id.as_str());
+            NavEntry {
+                id: SharedString::from(i.id.as_str()),
+                label: crate::i18n::t(&i.label_key).into(),
+                icon: icon(&i.icon, if selected { on } else { plain }),
+                selected,
+            }
+        })
+        .collect()
+}
+
+fn hex(c: slint::Color) -> String {
+    format!("#{:02x}{:02x}{:02x}", c.red(), c.green(), c.blue())
+}
+
+/// Make (or reuse) the glass textures for this look and size.
+fn textures(win_w: usize, win_h: usize, ui: &Value) -> Option<Textures> {
+    STATE.with(|s| {
+        let mut s = s.borrow_mut();
+        let key = format!(
+            "{win_w}x{win_h}|{}|{}|{}",
+            s.wallpaper_gen,
+            s.os_reduced_transparency,
+            [
+                "theme",
+                "accent",
+                "colors",
+                "tint_hue",
+                "tint_strength",
+                "warmth",
+                "border_strength",
+                "surface_style",
+                "glass_blur",
+                "glass_opacity",
+                "glass_sat",
+                "glass_intensity",
+                "bg_blur",
+                "bg_dim",
+                "lite",
+                "reduced_transparency",
+            ]
+            .iter()
+            .map(|k| ui[k].to_string())
+            .collect::<Vec<_>>()
+            .join(",")
+        );
+        if s.tex_key != key {
+            s.tex = Some(glass::render(
+                ui,
+                win_w,
+                win_h,
+                s.wallpaper.as_ref(),
+                s.os_reduced_transparency,
+            ));
+            s.tex_key = key;
+        }
+        s.tex.clone()
+    })
+}
+
+/// Write everything the chrome draws. `win` size is read from the window (logical pixels).
+pub fn paint_chrome(win: &AppWindow, t: &Theme) {
+    let ui = t.ui().clone();
+    let size = win.window().size().to_logical(win.window().scale_factor());
+    paint_chrome_sized(win, t, &ui, size.width as usize, size.height as usize);
+}
+
+pub fn paint_chrome_sized(win: &AppWindow, t: &Theme, ui: &Value, w: usize, h: usize) {
+    let ch: Chrome = layouts::chrome(ui, t);
+    let g = win.global::<LayoutTheme>();
+    let (route, title, switched) = STATE.with(|s| {
+        let mut s = s.borrow_mut();
+        let switched = s.layout != ch.layout;
+        s.layout = ch.layout.into();
+        (s.route.clone(), s.title.clone(), switched)
+    });
+    let d = slint::Color::from_rgb_u8(0, 0, 0);
+    let text2 = hex(color(t, "--text-2", d));
+    let on = hex(color(t, "--accent-text", d));
+    // Layout never animates; only the compact rail slides (rail.js). A layout switch is instant.
+    let mo = crate::motion::tokens(t, false);
+    g.set_dur_rail(if switched { 0 } else { mo.d4 as i64 });
+    g.set_dur_2(mo.d2 as i64);
+    g.set_layout(ch.layout.into());
+    g.set_rail(ch.rail);
+    g.set_rail_w(ch.rail_w as f32);
+    g.set_top_h(ch.top_h as f32);
+    g.set_status_h(ch.status_h as f32);
+    g.set_item_h(ch.item_h as f32);
+    g.set_labels(ch.labels);
+    g.set_bar_full(ch.bar_full);
+    g.set_brand_in_bar(ch.brand_in_bar);
+    g.set_brand_in_rail(ch.brand_in_rail);
+    g.set_title_in_bar(ch.title_in_bar);
+    g.set_title(title.into());
+    g.set_nav_label(crate::i18n::t("shell.main_nav").into());
+    g.set_brand_name(crate::i18n::t("shell.app_name").into());
+    let mut all = ch.items.clone();
+    all.extend(ch.foot.clone());
+    let sel_all = entries(&all, &route, &text2, &on);
+    g.set_items(ModelRc::new(VecModel::from(
+        sel_all[..ch.items.len()].to_vec(),
+    )));
+    g.set_foot(ModelRc::new(VecModel::from(
+        sel_all[ch.items.len()..].to_vec(),
+    )));
+    g.set_brand_mark(
+        Image::load_from_svg_data(include_str!("../../../vortexmc/ui/assets/mark.svg").as_bytes())
+            .unwrap_or_default(),
+    );
+    g.set_bg(color(t, "--bg", d));
+    g.set_surface_1(color(t, "--surface-1", d));
+    g.set_rail_fill(color(t, ch.rail_fill, d));
+    g.set_bar_fill(color(t, ch.bar_fill, d));
+    g.set_surface_3(color(t, "--surface-3", d));
+    g.set_border(color(t, "--border", d));
+    g.set_text_1(color(t, "--text-1", d));
+    g.set_text_2(color(t, "--text-2", d));
+    g.set_text_3(color(t, "--text-3", d));
+    g.set_accent(color(t, "--accent", d));
+    g.set_accent_text(color(t, "--accent-text", d));
+    g.set_accent_soft(color(
+        t,
+        "--accent-soft",
+        slint::Color::from_argb_u8(31, 247, 168, 48),
+    ));
+    let base = win.global::<crate::shell::ui::Theme>();
+    g.set_font_sans(base.get_font_sans());
+    g.set_font_display(base.get_font_display());
+    g.set_radius(len(t, "--radius", 12.0));
+    g.set_fs_sm(len(t, "--fs-sm", 13.0));
+    g.set_fs_md(len(t, "--fs-md", 14.0));
+    g.set_fs_xl(len(t, "--fs-xl", 20.0));
+    let glass_on = t.attr("glass") == Some("on");
+    g.set_glass_on(glass_on);
+    if glass_on {
+        g.set_glass_tint(color(
+            t,
+            "--glass-fill-1",
+            slint::Color::from_argb_u8(180, 12, 21, 27),
+        ));
+        g.set_glass_edge(color(
+            t,
+            "--glass-border",
+            slint::Color::from_argb_u8(26, 255, 255, 255),
+        ));
+        g.set_sheen(color(
+            t,
+            "--glass-sheen",
+            slint::Color::from_argb_u8(18, 255, 255, 255),
+        ));
+        if let Some(tex) = textures(w, h, ui) {
+            g.set_tex_scale(tex.scale as i32);
+            g.set_backdrop(image_of(&tex.backdrop));
+            if let Some(gl) = &tex.glass {
+                g.set_glass(image_of(gl));
+            }
+        }
+    } else {
+        // free both buffers: glass off costs nothing
+        g.set_backdrop(Image::default());
+        g.set_glass(Image::default());
+        STATE.with(|s| {
+            let mut s = s.borrow_mut();
+            s.tex = None;
+            s.tex_key.clear();
+        });
+    }
+    let allowed = glass::Sheen::allowed(
+        glass_on,
+        t.attr("transparency") == Some("reduced"),
+        t.attr("lite") == Some("on"),
+        t.attr("motion") == Some("reduced"),
+        false,
+    );
+    g.set_sheen_on(allowed);
+}
+
+/// Navigation from a rail or tab click: `route id` -> the route's path.
+pub fn install(win: &AppWindow, go: impl Fn(String) + 'static) {
+    win.global::<LayoutTheme>().on_navigate(move |id| {
+        if let Some(r) = crate::routes::by_id(&id) {
+            go(format!("#{}", r.path));
+        }
+    });
+}
+
+// ---- headless rendering (golden screenshots) -------------------------------------------------------------------------
+
+mod headless {
+    use slint::platform::software_renderer::{MinimalSoftwareWindow, RepaintBufferType};
+    use slint::platform::{Platform, WindowAdapter};
+    use std::rc::Rc;
+
+    thread_local! {
+        pub static WINDOW: Rc<MinimalSoftwareWindow> = MinimalSoftwareWindow::new(RepaintBufferType::NewBuffer);
+    }
+
+    pub struct P;
+    impl Platform for P {
+        fn create_window_adapter(&self) -> Result<Rc<dyn WindowAdapter>, slint::PlatformError> {
+            Ok(WINDOW.with(|w| w.clone()))
+        }
+    }
+}
+
+/// A window with no display, kept alive so layouts and themes can be switched on it live (golden tests, RSS runs).
+/// One thread for the life of the process (a Slint rule), in a process with no window-system backend.
+pub struct Headless {
+    win: AppWindow,
+    w: u32,
+    h: u32,
+}
+
+impl Headless {
+    pub fn new(w: u32, h: u32) -> Result<Self, String> {
+        static SET: std::sync::Once = std::sync::Once::new();
+        SET.call_once(|| {
+            let _ = slint::platform::set_platform(Box::new(headless::P));
+        });
+        let win = AppWindow::new().map_err(|e| e.to_string())?;
+        win.window().set_size(slint::PhysicalSize::new(w, h));
+        Ok(Headless { win, w, h })
+    }
+
+    /// Switch to `ui` (the look, the layout, the rail) on the route and draw it.
+    pub fn show(&self, ui: &Value, route: &str) -> Pixels {
+        use slint::platform::software_renderer::PremultipliedRgbaColor;
+        let mut t = Theme::new();
+        t.apply(ui);
+        self.win.show().expect("show");
+        crate::shell::paint(&self.win, &t);
+        set_route(
+            route,
+            &crate::routes::by_id(route)
+                .map(|r| r.label())
+                .unwrap_or_default(),
+        );
+        paint_chrome_sized(&self.win, &t, ui, self.w as usize, self.h as usize);
+        let (w, h) = (self.w as usize, self.h as usize);
+        let mut buf = vec![PremultipliedRgbaColor::default(); w * h];
+        headless::WINDOW.with(|mw| {
+            mw.set_size(slint::PhysicalSize::new(self.w, self.h));
+            slint::platform::update_timers_and_animations();
+            mw.request_redraw();
+            let drew = mw.draw_if_needed(|r| {
+                r.render(&mut buf, w);
+            });
+            tracing::debug!("headless draw: {drew}");
+            eprintln!("headless draw: {drew}");
+        });
+        let mut out = Pixels::new(w, h);
+        for (i, p) in buf.iter().enumerate() {
+            out.data[i * 4] = p.red;
+            out.data[i * 4 + 1] = p.green;
+            out.data[i * 4 + 2] = p.blue;
+        }
+        out
+    }
+
+    pub fn window(&self) -> &AppWindow {
+        &self.win
+    }
+}
+
+/// One shot: a fresh window rendered once.
+pub fn render_headless(ui: &Value, w: u32, h: u32, route: &str) -> Result<Pixels, String> {
+    Ok(Headless::new(w, h)?.show(ui, route))
+}

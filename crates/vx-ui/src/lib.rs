@@ -9,10 +9,12 @@ pub mod color;
 pub mod colorcore;
 pub mod core;
 pub mod fonts;
+pub mod glass;
 pub mod host;
 pub mod i18n;
 pub mod icons;
 pub mod kit;
+pub mod layouts;
 pub mod motion;
 pub mod overlay;
 pub mod prefetch;
@@ -22,6 +24,8 @@ pub mod routes;
 pub mod session;
 #[cfg(feature = "gui")]
 pub mod shell;
+#[cfg(feature = "gui")]
+pub mod shell_layout;
 pub mod single;
 pub mod splash;
 pub mod startup;

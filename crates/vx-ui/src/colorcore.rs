@@ -509,6 +509,33 @@ pub fn glass_look(ui: &Value, picture: Option<&[String]>) -> GlassLook {
     }
 }
 
+/// Everything `css_vars` may ever set, so a new look can clear what it no longer needs (`MANAGED`).
+pub fn managed() -> Vec<String> {
+    FLOOR
+        .iter()
+        .chain(STATUS.iter())
+        .map(|k| format!("--{k}"))
+        .chain(
+            [
+                "--accent",
+                "--on-accent",
+                "--shadow-rgb",
+                "--backdrop-a",
+                "--backdrop-b",
+                "--backdrop-c",
+                "--shadow-user",
+                "--glass-blur",
+                "--glass-a1",
+                "--glass-a2",
+                "--glass-a3",
+                "--scrim-floor",
+                "--glass-sat",
+            ]
+            .map(String::from),
+        )
+        .collect()
+}
+
 fn js_num(v: f64) -> String {
     if v.fract() == 0.0 {
         format!("{}", v as i64)

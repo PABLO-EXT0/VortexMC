@@ -2,6 +2,8 @@
 // content area where pages go (U4+). Every colour, length and the font comes from the Theme global, which Rust fills
 // from the token table (src/theme.rs), so a theme switch is a property batch and nothing recompiles.
 
+import { LayoutChrome, LayoutTheme } from "layouts.slint";
+export { LayoutTheme }
 import "../assets/fonts/inter-latin-wght-normal.ttf";
 import "../assets/fonts/onest-latin-wght-normal.ttf";
 import "../assets/fonts/bricolage-grotesque-latin-wght-normal.ttf";
@@ -136,9 +138,10 @@ export component AppWindow inherits Window {
                 }
             }
         }
-        Rectangle {
-            vertical-stretch: 1;
-            background: Theme.bg;
+        LayoutChrome {
+          vertical-stretch: 1;
+          Rectangle {
+            background: LayoutTheme.glass-on ? transparent : Theme.bg;
             VerticalLayout {
                 alignment: center;
                 spacing: Theme.space-3;
@@ -172,6 +175,7 @@ export component AppWindow inherits Window {
                 color: Theme.text-3;
                 font-size: Theme.fs-sm;
             }
+          }
         }
     }
 

@@ -22,7 +22,7 @@ use std::rc::Rc;
 use std::sync::Arc;
 use std::time::Duration;
 
-mod ui {
+pub mod ui {
     slint::include_modules!();
 }
 use ui::{AppWindow, Theme as SlintTheme};
@@ -101,7 +101,7 @@ fn first_family(stack: &str) -> String {
 }
 
 /// Write the token table into the Slint `Theme` global: a theme switch is this one batch of properties.
-fn paint(win: &AppWindow, t: &TokenTheme) {
+pub(crate) fn paint(win: &AppWindow, t: &TokenTheme) {
     let g = win.global::<SlintTheme>();
     let d = slint::Color::from_rgb_u8(0, 0, 0);
     g.set_bg(color(t, "--bg", d));
@@ -149,6 +149,7 @@ fn paint(win: &AppWindow, t: &TokenTheme) {
     g.set_dur_3(ms("--dur-3", 220.0));
     g.set_dur_4(ms("--dur-4", 360.0));
     win.set_spin(scale > 0.0);
+    crate::shell_layout::paint_chrome(win, t); // U3: rail, bars, glass
 }
 
 fn svg_image(svg: Option<String>) -> Image {
@@ -259,12 +260,13 @@ impl Shell {
 
     fn navigated(&mut self, nav: &Navigation) {
         self.session.navigated(self.now());
-        self.win.set_page_title(
-            nav.route
-                .map(|r| r.label())
-                .unwrap_or_else(|| t("states.page_not_found"))
-                .into(),
-        );
+        let title = nav
+            .route
+            .map(|r| r.label())
+            .unwrap_or_else(|| t("states.page_not_found"));
+        crate::shell_layout::set_route(nav.route.map_or("", |r| r.id), &title);
+        crate::shell_layout::paint_chrome(&self.win, &self.core.theme.lock().unwrap());
+        self.win.set_page_title(title.into());
         self.arm();
     }
 
@@ -500,6 +502,13 @@ pub fn run(host: NativeHost) -> Result<(), String> {
     }
 
     let weak = win.as_weak();
+    crate::shell_layout::install(&win, |hash| {
+        with_shell(|s| {
+            if let Some(n) = s.router.go(&hash) {
+                s.navigated(&n);
+            }
+        });
+    });
     let order_store = core.store.clone();
     let router = Router::new(
         Box::new(|_| None), // page bodies arrive in U4 and later

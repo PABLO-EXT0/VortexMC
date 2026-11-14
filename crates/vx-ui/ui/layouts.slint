@@ -1,0 +1,275 @@
+// The chrome of every layout (U3): title bar excepted (shell.slint), the rail, the top bar or tab strip and the status
+// line, as ONE component whose geometry and colours come from the `LayoutTheme` global. Rust fills the global from the
+// token table (src/shell_layout.rs, src/layouts.rs `chrome`), so switching layout, theme, rail width or glass is a batch
+// of property writes: no recompile and no page rebuild. Glass panels draw a slice of the pre-blurred backdrop texture
+// (src/glass.rs) under their tint, with a sheen that follows the pointer.
+
+export struct NavEntry {
+    id: string,
+    label: string,
+    icon: image,
+    selected: bool,
+}
+
+export global LayoutTheme {
+    in property <string> layout: "vortex";
+    in property <bool> rail: true;
+    in property <length> rail-w: 224px;
+    in property <length> top-h: 56px;
+    in property <length> status-h: 0px;
+    in property <length> item-h: 40px;
+    in property <bool> labels: true;
+    in property <bool> bar-full: false;
+    in property <bool> brand-in-rail: false;
+    in property <bool> brand-in-bar: false;
+    in property <bool> title-in-bar: true;
+    in property <[NavEntry]> items;
+    in property <[NavEntry]> foot;
+    in property <string> title;
+    in property <string> brand-name: "VortexMC";
+    in property <string> nav-label: "Main navigation";
+    in property <image> brand-mark;
+    in property <color> bg: #081116;
+    in property <color> surface-1: #0f1920;
+    in property <color> rail-fill: #0f1920;
+    in property <color> bar-fill: #0f1920;
+    in property <color> surface-3: #202d34;
+    in property <color> border: #2c3941;
+    in property <color> text-1: #e8eef1;
+    in property <color> text-2: #b1bcc4;
+    in property <color> text-3: #93a1a9;
+    in property <color> accent: #f7a830;
+    in property <color> accent-text: #f1c47d;
+    in property <color> accent-soft: #f7a8301f;
+    in property <length> radius: 12px;
+    in property <length> fs-sm: 13px;
+    in property <length> fs-md: 14px;
+    in property <length> fs-xl: 20px;
+    in property <string> font-sans: "Onest Variable";
+    in property <string> font-display: "Bricolage Grotesque Variable";
+    // glass
+    in property <bool> glass-on: false;
+    in property <image> backdrop;
+    in property <image> glass;
+    in property <int> tex-scale: 2;
+    in property <color> glass-tint: #0c151bb8;
+    in property <color> glass-edge: #ffffff1a;
+    in property <color> sheen: #ffffff12;
+    in property <bool> sheen-on: false;
+    // motion: the compact rail slides with --dur-4 and --ease-out; a layout switch is instant (dur-rail 0)
+    in property <duration> dur-2: 150ms;
+    in property <duration> dur-rail: 360ms;
+    callback navigate(string);
+}
+
+// One page of the sidebar, rail or tab strip.
+component NavItem inherits Rectangle {
+    in property <NavEntry> entry;
+    in property <bool> show-label: true;
+    in property <bool> horizontal: false;
+    callback clicked;
+    height: LayoutTheme.item-h;
+    border-radius: LayoutTheme.radius / 2;
+    background: root.entry.selected ? LayoutTheme.accent-soft : (area.has-hover ? LayoutTheme.surface-3 : transparent);
+    animate background { duration: LayoutTheme.dur-2; }
+    accessible-role: tab;
+    accessible-label: root.entry.label;
+    accessible-checkable: true;
+    accessible-checked: root.entry.selected;
+    accessible-action-default => { root.clicked(); }
+    HorizontalLayout {
+        alignment: root.show-label ? start : center;
+        padding-left: root.show-label ? 12px : 0px;
+        padding-right: root.show-label ? 12px : 0px;
+        spacing: 10px;
+        Image {
+            source: root.entry.icon;
+            width: 20px;
+            height: 20px;
+            y: (parent.height - self.height) / 2;
+            colorize: root.entry.selected ? LayoutTheme.accent-text : LayoutTheme.text-2;
+        }
+        if root.show-label: Text {
+            text: root.entry.label;
+            color: root.entry.selected ? LayoutTheme.accent-text : LayoutTheme.text-2;
+            font-size: LayoutTheme.fs-md;
+            font-weight: root.entry.selected ? 600 : 500;
+            vertical-alignment: center;
+            overflow: elide;
+        }
+    }
+    area := TouchArea {
+        mouse-cursor: pointer;
+        clicked => { root.clicked(); }
+    }
+}
+
+// A bar or rail: a solid surface, or (glass) a slice of the blurred backdrop, its tint, and the pointer's sheen.
+component Panel inherits Rectangle {
+    in property <color> panel-fill: LayoutTheme.surface-1;
+    in property <bool> edge-right: false;
+    in property <bool> edge-bottom: false;
+    in property <bool> edge-top: false;
+    background: LayoutTheme.glass-on ? transparent : root.panel-fill;
+    clip: true;
+    if LayoutTheme.glass-on: Image {
+        x: 0px;
+        y: 0px;
+        width: root.width;
+        height: root.height;
+        source: LayoutTheme.glass;
+        image-fit: fill;
+        source-clip-x: root.absolute-position.x / 1px / LayoutTheme.tex-scale;
+        source-clip-y: root.absolute-position.y / 1px / LayoutTheme.tex-scale;
+        source-clip-width: root.width / 1px / LayoutTheme.tex-scale;
+        source-clip-height: root.height / 1px / LayoutTheme.tex-scale;
+    }
+    if LayoutTheme.glass-on: Rectangle { background: LayoutTheme.glass-tint; }
+    if LayoutTheme.sheen-on && hover.has-hover: Rectangle {
+        x: hover.mouse-x - 90px;
+        y: hover.mouse-y - 90px;
+        width: 180px;
+        height: 180px;
+        border-radius: 90px;
+        background: @radial-gradient(circle, LayoutTheme.sheen 0%, #ffffff00 100%);
+    }
+    hover := TouchArea { mouse-cursor: default; }
+    @children
+    if root.edge-right: Rectangle { x: parent.width - 1px; width: 1px; background: LayoutTheme.border; }
+    if root.edge-bottom: Rectangle { y: parent.height - 1px; height: 1px; background: LayoutTheme.border; }
+    if root.edge-top: Rectangle { height: 1px; background: LayoutTheme.border; }
+}
+
+component Brand inherits HorizontalLayout {
+    in property <bool> wordmark: true;
+    spacing: 8px;
+    alignment: start;
+    Image { source: LayoutTheme.brand-mark; width: 22px; height: 22px; y: (parent.height - self.height) / 2; colorize: LayoutTheme.accent; }
+    if root.wordmark: Text {
+        text: LayoutTheme.brand-name;
+        color: LayoutTheme.text-1;
+        font-family: LayoutTheme.font-display;
+        font-weight: 700;
+        font-size: LayoutTheme.fs-md;
+        vertical-alignment: center;
+    }
+}
+
+component Bar inherits Panel {
+    panel-fill: LayoutTheme.bar-fill;
+    height: LayoutTheme.top-h;
+    edge-bottom: true;
+    accessible-role: groupbox;
+    HorizontalLayout {
+        padding-left: 16px;
+        padding-right: 16px;
+        spacing: 12px;
+        if LayoutTheme.brand-in-bar: Brand { wordmark: LayoutTheme.layout == "leatherlayout"; }
+        if LayoutTheme.title-in-bar: Text {
+            text: LayoutTheme.title;
+            color: LayoutTheme.text-1;
+            font-family: LayoutTheme.font-display;
+            font-weight: 700;
+            font-size: LayoutTheme.fs-xl;
+            vertical-alignment: center;
+            horizontal-stretch: 1;
+            overflow: elide;
+            accessible-role: text;
+        }
+        if !LayoutTheme.rail: HorizontalLayout {
+            spacing: 4px;
+            alignment: start;
+            horizontal-stretch: 1;
+            padding-top: 4px;
+            padding-bottom: 4px;
+            accessible-role: tab-list;
+            accessible-label: LayoutTheme.nav-label;
+            for it in LayoutTheme.items: NavItem {
+                entry: it;
+                show-label: true;
+                height: parent.height - 8px;
+                clicked => { LayoutTheme.navigate(it.id); }
+            }
+        }
+    }
+}
+
+component Rail inherits Panel {
+    panel-fill: LayoutTheme.rail-fill;
+    edge-right: true;
+    VerticalLayout {
+        padding: 12px;
+        spacing: 4px;
+        if LayoutTheme.brand-in-rail: Rectangle {
+            height: LayoutTheme.top-h - 24px;
+            HorizontalLayout {
+                alignment: LayoutTheme.labels ? start : center;
+                padding-left: LayoutTheme.labels ? 8px : 0px;
+                Brand { wordmark: LayoutTheme.labels; }
+            }
+        }
+        VerticalLayout {
+            spacing: 4px;
+            accessible-role: tab-list;
+            accessible-label: LayoutTheme.nav-label;
+            for it in LayoutTheme.items: NavItem {
+                entry: it;
+                show-label: LayoutTheme.labels;
+                clicked => { LayoutTheme.navigate(it.id); }
+            }
+        }
+        Rectangle { vertical-stretch: 1; }
+        for it in LayoutTheme.foot: NavItem {
+            entry: it;
+            show-label: LayoutTheme.labels;
+            clicked => { LayoutTheme.navigate(it.id); }
+        }
+    }
+}
+
+export component LayoutChrome inherits Rectangle {
+    background: LayoutTheme.bg;
+    clip: true;
+    // The rail's width is animated here (only the compact toggle slides; a layout switch sets dur-rail to 0), and the bar,
+    // the page and the status line follow it.
+    property <length> rw: LayoutTheme.rail ? LayoutTheme.rail-w : 0px;
+    animate rw { duration: LayoutTheme.dur-rail; easing: cubic-bezier(0.05, 0.7, 0.1, 1); }
+    // Leather and Prism: one bar across the window (Leather's rail starts under it). Others: the rail runs the full
+    // height and the bar sits beside it.
+    property <length> bar-x: LayoutTheme.bar-full ? 0px : root.rw;
+    property <length> rail-y: LayoutTheme.bar-full ? LayoutTheme.top-h : 0px;
+    property <length> foot-h: LayoutTheme.status-h;
+    // The backdrop shows through glass panels and the page; opaque looks paint --bg.
+    if LayoutTheme.glass-on: Image {
+        width: root.width;
+        height: root.height;
+        source: LayoutTheme.backdrop;
+        image-fit: fill;
+    }
+    // the page
+    Rectangle {
+        x: root.rw;
+        y: LayoutTheme.top-h;
+        width: root.width - root.rw;
+        height: root.height - LayoutTheme.top-h - (LayoutTheme.bar-full ? root.foot-h : root.foot-h);
+        @children
+    }
+    if LayoutTheme.top-h > 0px: Bar {
+        x: root.bar-x;
+        y: 0px;
+        width: root.width - root.bar-x;
+    }
+    if LayoutTheme.rail && LayoutTheme.rail-w > 0px: Rail {
+        x: 0px;
+        y: root.rail-y;
+        width: root.rw;
+        height: root.height - root.rail-y - (LayoutTheme.bar-full ? root.foot-h : 0px);
+    }
+    if root.foot-h > 0px: Panel {
+        x: LayoutTheme.bar-full ? 0px : root.rw;
+        y: root.height - root.foot-h;
+        width: root.width - self.x;
+        height: root.foot-h;
+        edge-top: true;
+    }
+}

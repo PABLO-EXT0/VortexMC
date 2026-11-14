@@ -22,3 +22,5 @@ slint-build = { version = "1", optional = true }
 
 [dev-dependencies]
 tempfile = "3"
+# golden screenshots: reads the 64-colour PNGs of docs/native-ui/golden and writes the native renders for inspection
+png = "0.18"
