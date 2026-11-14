@@ -42,6 +42,9 @@ impl ImportServices {
         zip.audit = Some(content.audit.clone());
         let mut importers = Importers::new(paths, launch.instances.clone(), launch.mojang.clone(), content.content.store.clone(), Arc::new(vx_content::content::modrinth::Modrinth::new(net.api_cache.clone(), vx_content::content::modrinth::API)), Some(launch.loaders.clone()));
         importers.audit = Some(content.audit.clone());
+        // "download the game and its loader after the import" is Python's `prepare=self.repair.verify`
+        let repair = Arc::new(vx_health::repair::Repair { instances: launch.instances.clone(), mojang: launch.mojang.clone(), loaders: launch.loaders.clone(), launcher: launch.launcher.clone() });
+        importers.prepare = Some(Arc::new(move |iid, sub| repair.verify_span(iid, sub.task, (sub.lo, sub.hi))));
         Arc::new(Self { ctx: ctx.clone(), importers: Arc::new(importers), zip: Arc::new(zip), files, launcher: launch.launcher.clone(), pick_folder: Mutex::new(None), pick_zip: Mutex::new(None) })
     }
 }

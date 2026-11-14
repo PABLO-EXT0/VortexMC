@@ -95,7 +95,7 @@ fn health_fixes_disable_enable_patch_and_forged_requests_are_refused() {
     let store: Arc<ContentStore> = content.content.store.clone();
     let _snaps: Arc<Snapshots> = content.content.snapshots.clone();
     let health = Health::new(instances.clone(), store, content.mods.clone(), ctx.bus.clone(), |_| Some(json!({"javaVersion": {"majorVersion": 21}})));
-    let fixes = Arc::new(Fixes { health: health.clone(), instances: instances.clone(), mods: content.mods.clone(),
+    let fixes = Arc::new(Fixes { repair: None, health: health.clone(), instances: instances.clone(), mods: content.mods.clone(),
         updates: Arc::new(ModUpdates { content: content.content.clone(), mods: content.mods.clone() }), loaders: launch.loaders.clone(), mojang: launch.mojang.clone(),
         java: launch.java.clone(), launcher: launch.launcher.clone(), tasks: ctx.tasks.clone() });
     let f = health.check(&id, false).unwrap()["findings"][0].clone();

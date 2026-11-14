@@ -3958,6 +3958,7 @@ dependencies = [
 name = "vx-health"
 version = "1.1.0"
 dependencies = [
+ "base64 0.22.1",
  "hex",
  "regex",
  "rusqlite",

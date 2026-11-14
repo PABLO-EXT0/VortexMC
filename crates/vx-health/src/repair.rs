@@ -16,7 +16,7 @@ use vx_core::{VxError, VxResult};
 use vx_game::config_backup::backup_config;
 use vx_game::instances::Instances;
 use vx_game::launch::launcher::Launcher;
-use vx_game::launch::mojang::{Mojang, RESOURCES_URL};
+use vx_game::launch::mojang::Mojang;
 use vx_game::loaders::{merge_meta, Loaders};
 use vx_net::downloader::{is_valid, Item, RunOpts};
 
@@ -153,7 +153,7 @@ impl Repair {
             let digest = entry["hash"].as_str().unwrap_or("");
             if SHA1.is_match(digest) {
                 let rel = format!("{}/{digest}", &digest[..2]);
-                let mut it = Item::new(format!("{RESOURCES_URL}/{rel}"), inside(&self.mojang.assets_dir.join("objects"), &rel)?);
+                let mut it = Item::new(format!("{}/{rel}", self.mojang.resources_url), inside(&self.mojang.assets_dir.join("objects"), &rel)?);
                 it.size = entry["size"].as_u64();
                 it.sha1 = Some(digest.to_string());
                 out.push(it);
@@ -167,14 +167,21 @@ impl Repair {
     }
 
     pub fn verify(&self, id: &str, task: &Task) -> VxResult<Value> {
+        self.verify_span(id, task, (0.0, 1.0))
+    }
+
+    /// `verify`, reporting progress only inside `span` of the task (the import's "download the game" step).
+    pub fn verify_span(&self, id: &str, task: &Task, span: (f64, f64)) -> VxResult<Value> {
+        let m = |p: f64| span.0 + (span.1 - span.0) * p;
+        let ms = |(a, b): (f64, f64)| (m(a), m(b));
         let instance = self.idle(id)?;
         let version = instance["mc_version"].as_str().unwrap_or("").to_string();
-        task.update(Some(0.0), Some("Reading version data"), None);
+        task.update(Some(m(0.0)), Some("Reading version data"), None);
         let mut meta = self.mojang.meta(&version)?;
         let loader = instance["loader"].as_str().unwrap_or("");
         if !loader.is_empty() {
-            let java = if loader == "forge" || loader == "neoforge" { self.java_for(&instance, &meta, task, (0.0, 0.05))? } else { String::new() };
-            meta = self.loader_meta(&instance, &meta, &java, task, (0.05, 0.25))?;
+            let java = if loader == "forge" || loader == "neoforge" { self.java_for(&instance, &meta, task, ms((0.0, 0.05)))? } else { String::new() };
+            meta = self.loader_meta(&instance, &meta, &java, task, ms((0.05, 0.25)))?;
         }
         let libs = self.mojang.libraries(&meta)?;
         let mut items = vec![self.mojang.client_item(&meta)?];
@@ -190,26 +197,26 @@ impl Repair {
         let mut idx = Item::new(py(&spec["url"]), &index_file);
         idx.size = spec["size"].as_u64();
         idx.sha1 = spec["sha1"].as_str().map(String::from);
-        self.mojang.dl.run(&[idx], Some(task), RunOpts { label: "Asset index", span: (0.25, 0.25), thorough: true, owner: "" })?;
+        self.mojang.dl.run(&[idx], Some(task), RunOpts { label: "Asset index", span: ms((0.25, 0.25)), thorough: true, owner: "" })?;
         let index = read_json(&index_file);
         let Some(objects) = index.as_ref().and_then(|i| i["objects"].as_object()) else {
             return Err(VxError::error("The asset index is damaged and could not be replaced"));
         };
         items.extend(self.asset_items(objects)?);
-        let bad = Self::find_bad(&items, task, 0.25, 0.65)?;
+        let bad = Self::find_bad(&items, task, m(0.25), m(0.65))?;
         if !bad.is_empty() {
-            task.update(Some(0.65), Some(&format!("Downloading {} file{} again", bad.len(), if bad.len() != 1 { "s" } else { "" })), None);
-            self.mojang.dl.run(&bad, Some(task), RunOpts { label: "Repairing", span: (0.65, 0.92), thorough: true, owner: "" })?;
+            task.update(Some(m(0.65)), Some(&format!("Downloading {} file{} again", bad.len(), if bad.len() != 1 { "s" } else { "" })), None);
+            self.mojang.dl.run(&bad, Some(task), RunOpts { label: "Repairing", span: ms((0.65, 0.92)), thorough: true, owner: "" })?;
         }
         task.check_cancelled()?;
-        task.update(Some(0.93), Some("Unpacking native libraries"), None);
+        task.update(Some(m(0.93)), Some("Unpacking native libraries"), None);
         let _ = std::fs::remove_dir_all(self.mojang.natives_dir(&version)?);
         self.mojang.extract_natives(&version, &libs.natives)?;
         if libs.local.iter().any(|p| !p.is_file()) {
             return Err(VxError::error("The loader's own files are still missing. Use Reinstall loader."));
         }
         let message = if bad.is_empty() { format!("All {} files are fine", items.len()) } else { format!("Checked {} files, repaired {}", items.len(), bad.len()) };
-        task.update(Some(1.0), Some(&message), None);
+        task.update(Some(m(1.0)), Some(&message), None);
         Ok(json!({"checked": items.len(), "repaired": bad.len(), "names": bad.iter().take(10).map(|i| short(&i.dest)).collect::<Vec<_>>()}))
     }
 

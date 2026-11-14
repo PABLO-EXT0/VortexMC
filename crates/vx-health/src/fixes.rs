@@ -24,6 +24,7 @@ pub struct Fixes {
     pub java: Arc<JavaManager>,
     pub launcher: Arc<Launcher>,
     pub tasks: TaskManager,
+    pub repair: Option<Arc<crate::repair::Repair>>,
 }
 
 fn plural(n: usize) -> &'static str { if n != 1 { "s" } else { "" } }
@@ -56,6 +57,15 @@ impl Fixes {
                 self.loader_job(id, &loader, if kind == "update_loader" { "Updating the loader" } else { "Switching the loader" })?
             }
             "set_java" => self.set_java(id, &fix)?,
+            "repair" | "reinstall_loader" => {
+                let Some(r) = self.repair.clone() else { return Err(VxError::validation("This fix cannot be applied from here")) };
+                let i = id.to_string();
+                if kind == "repair" {
+                    self.task(id, "Repairing game files", "Repairing", None, move |t| r.verify(&i, t))?
+                } else {
+                    self.task(id, "Reinstalling the loader", "Reinstalling the loader", None, move |t| r.reinstall_loader(&i, t))?
+                }
+            }
             _ => return Err(VxError::validation("This fix cannot be applied from here")),
         };
         let mut base = json!({"recheck": true, "task": null, "undo": null});

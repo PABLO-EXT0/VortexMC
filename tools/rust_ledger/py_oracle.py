@@ -375,6 +375,22 @@ def op_textconfig(hex_bytes, key, value):
     return {"hex": f.read_bytes().hex()}
 
 
+def op_crash_parse(cases):
+    """[[text, exit_code|null]] -> crash.parse_text answers."""
+    from vortexmc.services.crash import parse_text
+    return {"ok": [parse_text(t, c) for t, c in cases]}
+
+
+def op_health_cache(db, action, table="", rows=None, keys=None):
+    """HealthCache.put_many / get_many on a real sqlite file (the Python side of the interop test)."""
+    from vortexmc.services.health_cache import HealthCache
+    c = HealthCache(Path(db))
+    if action == "put":
+        c.put_many(table, rows)
+        return {"ok": True}
+    return {"ok": c.get_many(table, keys)}
+
+
 def op_read_pack(path):
     """modpack_formats.read_pack: the parsed pack, or the error code and message."""
     from vortexmc.services.modpack_formats import read_pack
