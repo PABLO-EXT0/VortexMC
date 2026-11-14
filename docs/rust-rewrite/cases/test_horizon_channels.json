@@ -1,0 +1,62 @@
+{
+ "test_channel_is_fixed_at_creation": {
+  "rust": "crates/vx-shell/tests/horizon_channels.rs::channel_is_fixed_at_creation"
+ },
+ "test_migration": {
+  "rust": "crates/vx-shell/tests/horizon_channels.rs::migration"
+ },
+ "test_an_unknown_stored_channel_is_settled_again": {
+  "rust": "crates/vx-shell/tests/horizon_channels.rs::an_unknown_stored_channel_is_settled_again"
+ },
+ "test_other_instance_types_get_no_channel": {
+  "rust": "crates/vx-shell/tests/horizon_channels.rs::other_instance_types_get_no_channel"
+ },
+ "test_nightly_refuses_mods_everywhere": {
+  "rust": "crates/vx-shell/tests/horizon_channels.rs::nightly_refuses_mods_everywhere"
+ },
+ "test_nightly_with_mods_will_not_launch": {
+  "rust": "crates/vx-shell/tests/horizon_channels.rs::nightly_with_mods_will_not_launch"
+ },
+ "test_nightly_plays_official_builds_only": {
+  "rust": "crates/vx-shell/tests/horizon_channels.rs::nightly_plays_official_builds_only"
+ },
+ "test_native_refuses_an_official_build_and_an_empty_instance": {
+  "rust": "crates/vx-shell/tests/horizon_channels.rs::native_refuses_an_official_build_and_an_empty_instance"
+ },
+ "test_the_bridge_only_stores_builds_of_the_channel": {
+  "rust": "crates/vx-shell/tests/horizon_channels.rs::the_bridge_only_stores_builds_of_the_channel"
+ },
+ "test_builds_list_only_the_channel": {
+  "rust": "crates/vx-shell/tests/horizon_channels.rs::builds_list_only_the_channel"
+ },
+ "test_native_builds_listed_are_exactly_this_instances": {
+  "rust": "crates/vx-shell/tests/horizon_channels.rs::native_builds_listed_are_exactly_this_instances"
+ },
+ "test_update_status": {
+  "rust": "crates/vx-shell/tests/horizon_channels.rs::update_status"
+ },
+ "test_newer_never_goes_backwards": {
+  "rust": "crates/vx-shell/tests/horizon_channels.rs::newer_never_goes_backwards"
+ },
+ "test_update_keeps_the_instance_folder": {
+  "rust": "crates/vx-shell/tests/horizon_channels.rs::update_keeps_the_instance_folder"
+ },
+ "test_native_never_updates_in_place": {
+  "rust": "crates/vx-shell/tests/horizon_channels.rs::native_never_updates_in_place"
+ },
+ "test_auto_update_only_when_on_and_never_blocks": {
+  "rust": "crates/vx-shell/tests/horizon_channels.rs::auto_update_only_when_on_and_never_blocks"
+ },
+ "test_moving_the_base_is_asked_for_and_needs_a_rebuild": {
+  "rust": "crates/vx-shell/tests/horizon_channels.rs::moving_the_base_is_asked_for_and_needs_a_rebuild"
+ },
+ "test_convert_copies_worlds_not_mods_and_leaves_the_original": {
+  "rust": "crates/vx-shell/tests/horizon_channels.rs::convert_copies_worlds_not_mods_and_leaves_the_original"
+ },
+ "test_convert_refused_while_running": {
+  "rust": "crates/vx-shell/tests/horizon_channels.rs::convert_refused_while_running"
+ },
+ "test_leftover_build_record_is_not_a_mod": {
+  "rust": "crates/vx-shell/tests/horizon_channels.rs::leftover_build_record_is_not_a_mod"
+ }
+}

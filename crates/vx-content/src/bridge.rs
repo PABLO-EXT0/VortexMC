@@ -76,6 +76,11 @@ fn instance_view(s: &ContentServices, data: &Value) -> Value {
     if data["icon"] == "custom" {
         view["icon_data"] = json!(s.launch.instances.icon_picture(id));
     }
+    if data["type"] == "horizon" {
+        if let Some(f) = s.horizon_subtitle.get() {
+            view["horizon_subtitle"] = json!(f(data));
+        }
+    }
     view
 }
 

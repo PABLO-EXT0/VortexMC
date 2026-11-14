@@ -110,6 +110,9 @@ pub struct ContentServices {
     pub save_dialog: Mutex<Option<SaveDialog>>,
     /// what the build picker may store on a Horizon instance (vx-horizon's channels.check_build)
     pub horizon_build_check: std::sync::OnceLock<BuildCheck>,
+    /// which build a Horizon instance plays, in a few words (vx-horizon's channels.subtitle)
+    pub horizon_subtitle:
+        std::sync::OnceLock<Box<dyn Fn(&serde_json::Value) -> String + Send + Sync>>,
 }
 
 impl ContentServices {
@@ -349,6 +352,7 @@ impl ContentServices {
             shots_token: Mutex::new(String::new()),
             save_dialog: Mutex::new(None),
             horizon_build_check: Default::default(),
+            horizon_subtitle: Default::default(),
         })
     }
 

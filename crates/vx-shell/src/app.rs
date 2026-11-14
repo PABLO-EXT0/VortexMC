@@ -179,6 +179,10 @@ impl App {
                 .pack_updates
                 .horizon
                 .set(Arc::new(vx_horizon::bridge::PackHook(hz.clone())));
+            let c3 = hz.channels.clone();
+            let _ = content
+                .horizon_subtitle
+                .set(Box::new(move |i| c3.subtitle(i)));
             let c2 = hz.channels.clone();
             let _ = content
                 .horizon_build_check

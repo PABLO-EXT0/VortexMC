@@ -92,7 +92,7 @@ pub struct HorizonChannels {
     pub native: Arc<HorizonNative>,
     pub instances: Arc<Instances>,
     pub audit: Arc<AuditLog>,
-    pub is_active: IsActive,
+    pub is_active: Mutex<IsActive>,
     latest: Mutex<Option<(Instant, Release)>>,
 }
 
@@ -109,7 +109,7 @@ impl HorizonChannels {
             native,
             instances,
             audit,
-            is_active,
+            is_active: Mutex::new(is_active),
             latest: Mutex::new(None),
         });
         let _ = horizon.channels.set(Arc::downgrade(&me));
@@ -358,7 +358,7 @@ impl HorizonChannels {
         if source["type"] != "horizon" {
             return Err(VxError::validation("Only Horizon instances have a channel"));
         }
-        if (self.is_active)(instance_id) {
+        if (self.is_active.lock().unwrap())(instance_id) {
             return Err(VxError::validation("Stop the game first"));
         }
         let channel = if source["horizon_channel"] == "nightly" {

@@ -112,6 +112,8 @@ fn installed_of(b: &Value) -> f64 {
     }
 }
 
+type Latest = Box<dyn Fn() -> VxResult<Release> + Send + Sync>;
+type SetupHook = Box<dyn Fn(&Span) -> VxResult<Value> + Send + Sync>;
 type GameInstall = Box<dyn Fn(&Value, &Path) -> VxResult<()> + Send + Sync>;
 type JavaFind = Box<dyn Fn(i64) -> Option<Value> + Send + Sync>;
 type Fetch = Box<dyn Fn(&str) -> VxResult<Vec<u8>> + Send + Sync>;
@@ -143,6 +145,12 @@ pub struct Horizon {
     /// tests stand in for the Java lookup (Python replaces `java.find`)
     #[doc(hidden)]
     pub find_java: Mutex<Option<JavaFind>>,
+    /// tests answer `latest` themselves (Python replaces it on the instance)
+    #[doc(hidden)]
+    pub latest_hook: Mutex<Option<Latest>>,
+    /// tests answer `setup` themselves
+    #[doc(hidden)]
+    pub setup_hook: Mutex<Option<SetupHook>>,
 }
 
 impl Horizon {
@@ -169,6 +177,8 @@ impl Horizon {
             fetch: Mutex::new(None),
             install_game: Mutex::new(None),
             find_java: Mutex::new(None),
+            latest_hook: Mutex::new(None),
+            setup_hook: Mutex::new(None),
         })
     }
 
@@ -254,6 +264,9 @@ impl Horizon {
     }
 
     pub fn latest(&self) -> VxResult<Release> {
+        if let Some(f) = self.latest_hook.lock().unwrap().as_ref() {
+            return f();
+        }
         let Some(asset) = self.asset.lock().unwrap().clone() else {
             return Err(VxError::error(
                 "Horizon publishes no build for this computer",
@@ -310,6 +323,9 @@ impl Horizon {
 
     /// The one-button path: the current build, its Minecraft and Java, and its resources.
     pub fn setup(&self, task: &Span) -> VxResult<Value> {
+        if let Some(f) = self.setup_hook.lock().unwrap().as_ref() {
+            return f(task);
+        }
         let _g = self.exclusive()?;
         let build = self.install(&task.sub(0.0, 0.2))?;
         if build["prepared"] == true && self.check(&build)?.is_none() {
