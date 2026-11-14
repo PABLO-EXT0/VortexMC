@@ -31,6 +31,7 @@ jobs:
         env:
           VX_REQUIRE_ORACLE: "1"
       - run: cargo xtask ledger check --upto 8
+      - run: python tools/rust_ledger/check_cases.py
 
   windows:
     runs-on: windows-latest

@@ -15,6 +15,10 @@ struct Rig {
 }
 
 fn rig() -> Rig {
+    // The repair test below must never reach the real Mojang servers: they point at a closed local port, so "no network"
+    // is a refused connection at once (it used to wait 15 s for a connect timeout, 20 s in all), with a no-retry policy.
+    vx_net::net::set_no_retry_for_tests(true);
+    vx_net::hosts::allow_loopback_for_tests(true);
     let d = tempfile::tempdir().unwrap();
     std::env::set_var("VORTEXMC_TOKEN_STORE", "memory");
     std::env::set_var("VORTEX_MS_LOGIN", "0"); // the test suite runs with sign-in off, as Python's conftest does
@@ -29,7 +33,10 @@ fn rig() -> Rig {
             ..Default::default()
         },
     );
-    let launch = vx_game::launch::LaunchServices::new(&ctx, &net, &accounts);
+    let launch = vx_game::launch::LaunchServices::new_with(&ctx, &net, &accounts, |m| {
+        m.manifest_url = "http://127.0.0.1:9/manifest.json".into();
+        m.resources_url = "http://127.0.0.1:9/res".into();
+    });
     Rig {
         _d: d,
         ctx,

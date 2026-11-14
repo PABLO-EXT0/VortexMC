@@ -11,6 +11,15 @@ use vx_core::{VxError, VxResult};
 pub const CONNECT_TIMEOUT: Duration = Duration::from_secs(15);
 pub const READ_TIMEOUT: Duration = Duration::from_secs(30);
 pub const BACKOFF: Duration = Duration::from_millis(500);
+
+/// Test hook: a network policy without retries. Tests that exercise a failing download set it so an unreachable host
+/// fails at once instead of after the production pauses; production never calls it, so nothing changes there.
+static NO_RETRY: std::sync::atomic::AtomicBool = std::sync::atomic::AtomicBool::new(false);
+
+#[doc(hidden)]
+pub fn set_no_retry_for_tests(on: bool) {
+    NO_RETRY.store(on, std::sync::atomic::Ordering::SeqCst);
+}
 pub const MAX_BYTES: usize = 64 * 1024 * 1024;
 
 /// The sites' API terms ask for an identifiable client.
@@ -184,6 +193,11 @@ enum Failure {
 /// A small file from a trusted site. Every redirect hop is checked; outages are retried with a growing pause.
 pub fn fetch_bytes(url: &str, attempts: u32, limit: usize) -> VxResult<Vec<u8>> {
     let host = host_label(url);
+    let attempts = if NO_RETRY.load(std::sync::atomic::Ordering::SeqCst) {
+        1
+    } else {
+        attempts
+    };
     block_on(async {
         let c = client(1);
         let mut reason = String::from("error");

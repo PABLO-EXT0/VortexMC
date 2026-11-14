@@ -39,11 +39,21 @@ impl LaunchServices {
         net: &vx_net::Net,
         accounts: &crate::accounts::AccountServices,
     ) -> Arc<Self> {
-        let mojang = Arc::new(mojang::Mojang::new(
-            ctx.paths.clone(),
-            net.downloader.clone(),
-            None,
-        ));
+        Self::new_with(ctx, net, accounts, |_| {})
+    }
+
+    /// `new`, with a hook that may change the Mojang client before it is shared (tests point it at a fake or at a closed
+    /// port, so no test ever reaches the real sites).
+    #[doc(hidden)]
+    pub fn new_with(
+        ctx: &Arc<vx_core::context::AppContext>,
+        net: &vx_net::Net,
+        accounts: &crate::accounts::AccountServices,
+        tune_mojang: impl FnOnce(&mut mojang::Mojang),
+    ) -> Arc<Self> {
+        let mut m = mojang::Mojang::new(ctx.paths.clone(), net.downloader.clone(), None);
+        tune_mojang(&mut m);
+        let mojang = Arc::new(m);
         let java = Arc::new(java::JavaManager::new(
             ctx.paths.clone(),
             net.downloader.clone(),

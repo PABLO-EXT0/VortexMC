@@ -270,28 +270,19 @@ fn vault_put_get_delete_locked_and_memory_fallback() {
 
 // --- Microsoft against fakemsa ------------------------------------------------------------------------------------
 /// The tests below set process-wide environment variables (client id, scope, owner gate): one at a time.
-static MS_ENV: std::sync::Mutex<()> = std::sync::Mutex::new(());
-
-fn ms(
-    t: &std::path::Path,
-) -> Option<(
+type MsRig = Option<(
     fake::Fake,
     Arc<vx_core::context::AppContext>,
     Arc<AccountServices>,
     std::sync::MutexGuard<'static, ()>,
-)> {
+)>;
+static MS_ENV: std::sync::Mutex<()> = std::sync::Mutex::new(());
+
+fn ms(t: &std::path::Path) -> MsRig {
     ms_scoped(t, "XboxLive.signin offline_access")
 }
 
-fn ms_scoped(
-    t: &std::path::Path,
-    scope: &str,
-) -> Option<(
-    fake::Fake,
-    Arc<vx_core::context::AppContext>,
-    Arc<AccountServices>,
-    std::sync::MutexGuard<'static, ()>,
-)> {
+fn ms_scoped(t: &std::path::Path, scope: &str) -> MsRig {
     let guard = MS_ENV.lock().unwrap_or_else(|e| e.into_inner());
     let f = fake::Fake::start("msa")?;
     let e = &f.first["endpoints"];
