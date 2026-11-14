@@ -1,7 +1,9 @@
 //! The application object: context, services and the bridge registry. `build` wires every crate's handlers.
 
 use crate::taskbar::{Backend, LinuxTaskbar, Taskbar, WindowTaskbar};
-use crate::window_ctl::{NullTray, Tray, WindowController};
+#[cfg(not(windows))]
+use crate::window_ctl::NullTray;
+use crate::window_ctl::{Tray, WindowController};
 use std::sync::{Arc, Mutex};
 use vx_core::bridge::Registry;
 use vx_core::context::AppContext;
