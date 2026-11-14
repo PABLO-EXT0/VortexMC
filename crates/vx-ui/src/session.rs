@@ -11,7 +11,9 @@ pub const SAVE_MS: u64 = 800;
 pub const SCROLL_WAIT_MS: u64 = 2000;
 
 fn id_ok(s: &str) -> bool {
-    s.len() <= 64 && s.chars().all(|c| c.is_ascii_alphanumeric() || matches!(c, '_' | '.' | '-'))
+    s.len() <= 64
+        && s.chars()
+            .all(|c| c.is_ascii_alphanumeric() || matches!(c, '_' | '.' | '-'))
 }
 
 /// What a page reports it wants remembered (Discover today).
@@ -32,7 +34,12 @@ pub struct Session {
 
 impl Session {
     pub fn new(routes: &[Route], save: Box<dyn Fn(Value) + Send>) -> Self {
-        Self { part: Part::default(), routes: routes.to_vec(), due: None, save }
+        Self {
+            part: Part::default(),
+            routes: routes.to_vec(),
+            due: None,
+            save,
+        }
     }
 
     /// A page reports what it wants remembered: `remember(now, |p| p.tab = "mod".into())`.
@@ -54,8 +61,17 @@ impl Session {
     /// `snapshot()`: the object `save_session` receives. `hash` is the current location, `scroll` the outlet's offset.
     pub fn snapshot(&self, hash: &str, scroll: f64) -> Value {
         let loc = parse(hash);
-        let id = loc.query.get("id").or_else(|| loc.query.get("instance")).cloned().unwrap_or_else(|| self.part.instance.clone());
-        let route = if self.routes.iter().any(|r| r.path == loc.path) { loc.path.as_str() } else { "" };
+        let id = loc
+            .query
+            .get("id")
+            .or_else(|| loc.query.get("instance"))
+            .cloned()
+            .unwrap_or_else(|| self.part.instance.clone());
+        let route = if self.routes.iter().any(|r| r.path == loc.path) {
+            loc.path.as_str()
+        } else {
+            ""
+        };
         json!({
             "route": route,
             "scroll": scroll.max(0.0).round() as i64,
@@ -108,7 +124,10 @@ pub fn saved_for<'a>(config: &'a Value, path: &str) -> Option<&'a Value> {
 pub fn start_route(config: &Value, routes: &[Route], hash: &str) -> Option<String> {
     let s = &config["session"];
     let route = s["route"].as_str()?;
-    if !hash.trim_start_matches('#').trim_start_matches('/').is_empty()
+    if !hash
+        .trim_start_matches('#')
+        .trim_start_matches('/')
+        .is_empty()
         || config["launcher"]["start_on"] == "home"
         || route.is_empty()
         || !routes.iter().any(|r| r.path == route)
@@ -156,7 +175,10 @@ mod tests {
     fn session() -> (Session, Arc<Mutex<Vec<Value>>>) {
         let sent = Arc::new(Mutex::new(vec![]));
         let s2 = sent.clone();
-        (Session::new(ROUTES, Box::new(move |v| s2.lock().unwrap().push(v))), sent)
+        (
+            Session::new(ROUTES, Box::new(move |v| s2.lock().unwrap().push(v))),
+            sent,
+        )
     }
 
     #[test]
@@ -189,7 +211,13 @@ mod tests {
         assert!(sent.lock().unwrap().is_empty());
         s.flush("#/instance?id=../../etc", -5.0, true);
         let v = sent.lock().unwrap()[0].clone();
-        assert_eq!((v["instance"].as_str().unwrap(), v["scroll"].as_i64().unwrap()), ("", 0));
+        assert_eq!(
+            (
+                v["instance"].as_str().unwrap(),
+                v["scroll"].as_i64().unwrap()
+            ),
+            ("", 0)
+        );
         s.remember(0, |p| p.tab = "bad tab".into());
         s.navigated(10); // hashchange clears the page's memory
         assert_eq!(s.snapshot("#/", 0.0)["tab"], "");
@@ -198,15 +226,28 @@ mod tests {
     #[test]
     fn start_route_rules() {
         let cfg = json!({"launcher": {"start_on": "last"}, "session": {"route": "/instance", "instance": "my pack", "scroll": 40}});
-        assert_eq!(start_route(&cfg, ROUTES, "").as_deref(), Some("#/instance?id=my%20pack"));
-        assert_eq!(start_route(&cfg, ROUTES, "#/"), start_route(&cfg, ROUTES, ""));
-        assert_eq!(start_route(&cfg, ROUTES, "#/accounts"), None, "an explicit link wins");
+        assert_eq!(
+            start_route(&cfg, ROUTES, "").as_deref(),
+            Some("#/instance?id=my%20pack")
+        );
+        assert_eq!(
+            start_route(&cfg, ROUTES, "#/"),
+            start_route(&cfg, ROUTES, "")
+        );
+        assert_eq!(
+            start_route(&cfg, ROUTES, "#/accounts"),
+            None,
+            "an explicit link wins"
+        );
         let home = json!({"launcher": {"start_on": "home"}, "session": cfg["session"]});
         assert_eq!(start_route(&home, ROUTES, ""), None);
         let gone = json!({"launcher": {"start_on": "last"}, "session": {"route": "/gone"}});
         assert_eq!(start_route(&gone, ROUTES, ""), None);
         let disc = json!({"launcher": {"start_on": "last"}, "session": {"route": "/discover", "instance": "a"}});
-        assert_eq!(start_route(&disc, ROUTES, "").as_deref(), Some("#/discover?instance=a"));
+        assert_eq!(
+            start_route(&disc, ROUTES, "").as_deref(),
+            Some("#/discover?instance=a")
+        );
         assert_eq!(scroll_to_restore(&cfg, "/instance"), Some(40.0));
         assert_eq!(scroll_to_restore(&cfg, "/home"), None);
         assert_eq!(scroll_to_restore(&home, "/instance"), None);

@@ -32,7 +32,10 @@ fn parse(raw: &str) -> HashMap<String, String> {
 }
 
 fn file(locale: &str) -> Option<&'static str> {
-    LOCALE_FILES.iter().find(|(n, _)| *n == locale).map(|(_, raw)| *raw)
+    LOCALE_FILES
+        .iter()
+        .find(|(n, _)| *n == locale)
+        .map(|(_, raw)| *raw)
 }
 
 fn load(locale: &str) -> HashMap<String, String> {
@@ -47,12 +50,22 @@ static ACTIVE: OnceLock<RwLock<Active>> = OnceLock::new();
 static GENERATION: AtomicU64 = AtomicU64::new(0);
 
 fn active() -> &'static RwLock<Active> {
-    ACTIVE.get_or_init(|| RwLock::new(Active { locale: DEFAULT_LOCALE.into(), strings: Arc::new(load(DEFAULT_LOCALE)), pseudo: false }))
+    ACTIVE.get_or_init(|| {
+        RwLock::new(Active {
+            locale: DEFAULT_LOCALE.into(),
+            strings: Arc::new(load(DEFAULT_LOCALE)),
+            pseudo: false,
+        })
+    })
 }
 
 /// Switch the language. An unknown name keeps the current one (i18n.js `chosenLocale`). Returns the locale in use.
 pub fn set_locale(wanted: &str) -> String {
-    let name = if file(wanted).is_some() { wanted } else { DEFAULT_LOCALE };
+    let name = if file(wanted).is_some() {
+        wanted
+    } else {
+        DEFAULT_LOCALE
+    };
     let mut a = active().write().unwrap();
     if a.locale != name {
         a.strings = Arc::new(load(name));
@@ -145,7 +158,7 @@ pub fn format_number(n: i64, locale: &str) -> String {
     let digits = n.unsigned_abs().to_string();
     let mut out = String::new();
     for (i, c) in digits.chars().enumerate() {
-        if i > 0 && (digits.len() - i) % 3 == 0 {
+        if i > 0 && (digits.len() - i).is_multiple_of(3) {
             out.push_str(sep);
         }
         out.push(c);
@@ -159,7 +172,9 @@ pub fn format_number(n: i64, locale: &str) -> String {
 
 fn stretch(text: &str) -> String {
     let n = (text.chars().count() as f64 * 0.4 / 6.0).ceil() as usize;
-    format!("{text} {}", "xxxxx ".repeat(n)).trim_end().to_string()
+    format!("{text} {}", "xxxxx ".repeat(n))
+        .trim_end()
+        .to_string()
 }
 
 /// A variable for `{name}`: text, or the numeric `count` (formatted and used to choose the plural form).
@@ -195,11 +210,19 @@ pub fn translate(key: &str, vars: &[(&str, Var)]) -> String {
     let found = count
         .and_then(|n| {
             let form = format!("{key}.{}", plural_category(&a.locale, n));
-            a.strings.get(&form).or_else(|| a.strings.get(&format!("{key}.other")))
+            a.strings
+                .get(&form)
+                .or_else(|| a.strings.get(&format!("{key}.other")))
         })
         .or_else(|| a.strings.get(key));
-    let Some(text) = found else { return key.to_string() }; // a missing key shows itself
-    let out = if vars.is_empty() { text.clone() } else { fill(text, vars, &a.locale) };
+    let Some(text) = found else {
+        return key.to_string();
+    }; // a missing key shows itself
+    let out = if vars.is_empty() {
+        text.clone()
+    } else {
+        fill(text, vars, &a.locale)
+    };
     if a.pseudo {
         stretch(&out)
     } else {
@@ -213,7 +236,9 @@ fn fill(text: &str, vars: &[(&str, Var)], locale: &str) -> String {
     while let Some(open) = rest.find('{') {
         out.push_str(&rest[..open]);
         let after = &rest[open + 1..];
-        let name_len = after.find(|c: char| !(c.is_ascii_alphanumeric() || c == '_')).unwrap_or(after.len());
+        let name_len = after
+            .find(|c: char| !(c.is_ascii_alphanumeric() || c == '_'))
+            .unwrap_or(after.len());
         if name_len > 0 && after[name_len..].starts_with('}') {
             let name = &after[..name_len];
             match vars.iter().find(|(k, _)| *k == name) {
@@ -246,10 +271,23 @@ mod tests {
 
     #[test]
     fn vars_follow_i18n_js() {
-        assert_eq!(t_with("api.bad_response_from_name", &[("name", "x")]), "Bad response from \"x\"");
-        assert_eq!(fill("a {x} b {y} c {z", &[("x", Var::Text("1")), ("y", Var::Null)], "en"), "a 1 b  c {z");
+        assert_eq!(
+            t_with("api.bad_response_from_name", &[("name", "x")]),
+            "Bad response from \"x\""
+        );
+        assert_eq!(
+            fill(
+                "a {x} b {y} c {z",
+                &[("x", Var::Text("1")), ("y", Var::Null)],
+                "en"
+            ),
+            "a 1 b  c {z"
+        );
         assert_eq!(fill("{q}", &[], "en"), "{q}");
-        assert_eq!(fill("{n} items", &[("n", Var::Count(1234567))], "en"), "1,234,567 items");
+        assert_eq!(
+            fill("{n} items", &[("n", Var::Count(1234567))], "en"),
+            "1,234,567 items"
+        );
     }
 
     #[test]
@@ -258,7 +296,12 @@ mod tests {
         assert!(key, "en.json has plural keys");
         let (one, other) = ("1 ", "2 ");
         let probe = |k: &str, n| t_count(k, n, &[]);
-        let k = parse(file("en").unwrap()).keys().find(|k| k.ends_with(".one")).unwrap().trim_end_matches(".one").to_string();
+        let k = parse(file("en").unwrap())
+            .keys()
+            .find(|k| k.ends_with(".one"))
+            .unwrap()
+            .trim_end_matches(".one")
+            .to_string();
         assert!(probe(&k, 1).starts_with(one) || probe(&k, 1).contains('1'));
         assert!(probe(&k, 2).starts_with(other) || probe(&k, 2).contains('2'));
         assert_eq!(plural_category("en", 1), "one");
@@ -290,7 +333,14 @@ mod tests {
         let mut areas = std::collections::BTreeSet::new();
         for (k, v) in &all {
             areas.insert(k.split('.').next().unwrap().to_string());
-            if !k.ends_with(".one") && !k.ends_with(".other") && !k.ends_with(".zero") && !k.ends_with(".two") && !k.ends_with(".few") && !k.ends_with(".many") && !v.contains('{') {
+            if !k.ends_with(".one")
+                && !k.ends_with(".other")
+                && !k.ends_with(".zero")
+                && !k.ends_with(".two")
+                && !k.ends_with(".few")
+                && !k.ends_with(".many")
+                && !v.contains('{')
+            {
                 assert_eq!(&t(k), v, "{k}");
             }
         }

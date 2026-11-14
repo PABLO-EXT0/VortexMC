@@ -81,12 +81,22 @@ pub fn claim(ctx: &AppContext, cli: &Cli) -> Claim {
     }
 }
 
-pub fn run(cli: &Cli, ctx: Arc<AppContext>, app: Arc<App>, rt: tokio::runtime::Runtime, started: Instant, single: Option<TcpListener>) -> ExitCode {
+pub fn run(
+    cli: &Cli,
+    ctx: Arc<AppContext>,
+    app: Arc<App>,
+    rt: tokio::runtime::Runtime,
+    started: Instant,
+    single: Option<TcpListener>,
+) -> ExitCode {
     let cfg = ctx.config.get();
     let ui = cfg["ui"].clone();
     let place = boot::placement(&cfg["window"], &[], MIN_SIZE); // monitors are not known before the window exists
     let frameless = boot::frameless(&ui);
-    let splash = !(cli.no_splash || cli.link.is_some()) && vx_core::bridge::truthy(&ui["splash"]) && !vx_core::bridge::truthy(&ui["lite"]) && !vx_core::bridge::truthy(&ui["reduced_motion"]);
+    let splash = !(cli.no_splash || cli.link.is_some())
+        && vx_core::bridge::truthy(&ui["splash"])
+        && !vx_core::bridge::truthy(&ui["lite"])
+        && !vx_core::bridge::truthy(&ui["reduced_motion"]);
 
     let reg = app.registry.clone();
     let call: CallFn = Arc::new(move |m, a| dispatch::dispatch(&reg, m, a));
@@ -114,7 +124,12 @@ pub fn run(cli: &Cli, ctx: Arc<AppContext>, app: Arc<App>, rt: tokio::runtime::R
     let track = Mutex::new((place.maximized, false));
     let (ev_state, ev_app) = (state.clone(), app.clone());
     let on_event: Arc<dyn Fn(WindowEvent) + Send + Sync> = Arc::new(move |e| match e {
-        WindowEvent::Resized { width, height, maximized, minimized } => {
+        WindowEvent::Resized {
+            width,
+            height,
+            maximized,
+            minimized,
+        } => {
             let mut t = track.lock().unwrap();
             let (was_max, was_min) = *t;
             if minimized && !was_min {
@@ -160,7 +175,12 @@ pub fn run(cli: &Cli, ctx: Arc<AppContext>, app: Arc<App>, rt: tokio::runtime::R
     let host = NativeHost {
         bridge,
         ui,
-        placement: Placement { width: place.width, height: place.height, maximized: place.maximized, position: place.position },
+        placement: Placement {
+            width: place.width,
+            height: place.height,
+            maximized: place.maximized,
+            position: place.position,
+        },
         splash,
         frameless,
         link: cli.link.clone(),

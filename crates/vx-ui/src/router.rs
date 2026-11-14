@@ -20,7 +20,8 @@ pub fn percent_decode(s: &str) -> String {
         match b[i] {
             b'+' => out.push(b' '),
             b'%' if i + 2 < b.len() => {
-                match u8::from_str_radix(std::str::from_utf8(&b[i + 1..i + 3]).unwrap_or("zz"), 16) {
+                match u8::from_str_radix(std::str::from_utf8(&b[i + 1..i + 3]).unwrap_or("zz"), 16)
+                {
                     Ok(v) => {
                         out.push(v);
                         i += 2;
@@ -39,7 +40,9 @@ pub fn percent_encode(s: &str) -> String {
     let mut out = String::new();
     for c in s.bytes() {
         match c {
-            b'A'..=b'Z' | b'a'..=b'z' | b'0'..=b'9' | b'-' | b'_' | b'.' | b'~' => out.push(c as char),
+            b'A'..=b'Z' | b'a'..=b'z' | b'0'..=b'9' | b'-' | b'_' | b'.' | b'~' => {
+                out.push(c as char)
+            }
             _ => out.push_str(&format!("%{c:02X}")),
         }
     }
@@ -60,7 +63,14 @@ pub fn parse(raw: &str) -> Location {
             (percent_decode(k), percent_decode(v))
         })
         .collect();
-    Location { path: if trimmed.is_empty() { "/".into() } else { trimmed.into() }, query }
+    Location {
+        path: if trimmed.is_empty() {
+            "/".into()
+        } else {
+            trimmed.into()
+        },
+        query,
+    }
 }
 
 impl Location {
@@ -68,7 +78,11 @@ impl Location {
         if self.query.is_empty() {
             return format!("#{}", self.path);
         }
-        let q: Vec<String> = self.query.iter().map(|(k, v)| format!("{}={}", percent_encode(k), percent_encode(v))).collect();
+        let q: Vec<String> = self
+            .query
+            .iter()
+            .map(|(k, v)| format!("{}={}", percent_encode(k), percent_encode(v)))
+            .collect();
         format!("#{}?{}", self.path, q.join("&"))
     }
 }
@@ -80,9 +94,15 @@ fn depth(r: Option<&Route>) -> u8 {
 /// The direction of a switch: `forward`/`back` between a page and its child, `next`/`prev` along the nav order,
 /// `""` for the first page or siblings that share a slot. `order`: page ids as the nav shows them.
 pub fn axis_of(from: Option<&Route>, to: Option<&Route>, order: &[&str]) -> &'static str {
-    let (Some(f), Some(t)) = (from, to) else { return "" };
+    let (Some(f), Some(t)) = (from, to) else {
+        return "";
+    };
     if depth(from) != depth(to) {
-        return if depth(to) > depth(from) { "forward" } else { "back" };
+        return if depth(to) > depth(from) {
+            "forward"
+        } else {
+            "back"
+        };
     }
     let pos = |r: &Route| order.iter().position(|i| *i == r.parent.unwrap_or(r.id));
     match (pos(f), pos(t)) {
@@ -128,8 +148,21 @@ pub struct Router {
 }
 
 impl Router {
-    pub fn new(factory: PageFactory, on_change: OnChange, order: Box<dyn Fn() -> Vec<String> + Send>) -> Self {
-        Self { history: Vec::new(), at: 0, token: 0, previous: None, page: None, factory, on_change, order }
+    pub fn new(
+        factory: PageFactory,
+        on_change: OnChange,
+        order: Box<dyn Fn() -> Vec<String> + Send>,
+    ) -> Self {
+        Self {
+            history: Vec::new(),
+            at: 0,
+            token: 0,
+            previous: None,
+            page: None,
+            factory,
+            on_change,
+            order,
+        }
     }
 
     /// Open the first location (a deep link such as `#/instance?id=a`, or none for Home).
@@ -140,7 +173,10 @@ impl Router {
     }
 
     pub fn current(&self) -> Location {
-        self.history.get(self.at).cloned().unwrap_or_else(|| parse(""))
+        self.history
+            .get(self.at)
+            .cloned()
+            .unwrap_or_else(|| parse(""))
     }
 
     pub fn token(&self) -> u64 {
@@ -213,7 +249,12 @@ impl Router {
                 p.mount(&location);
             }
         }
-        let nav = Navigation { route, location, axis, token: self.token };
+        let nav = Navigation {
+            route,
+            location,
+            axis,
+            token: self.token,
+        };
         (self.on_change)(&nav);
         nav
     }
@@ -226,7 +267,13 @@ mod tests {
 
     #[test]
     fn parse_matches_the_js() {
-        assert_eq!(parse(""), Location { path: "/".into(), query: Default::default() });
+        assert_eq!(
+            parse(""),
+            Location {
+                path: "/".into(),
+                query: Default::default()
+            }
+        );
         assert_eq!(parse("#/instances/").path, "/instances");
         assert_eq!(parse("#///").path, "/");
         let l = parse("#/instance?id=a%20b&x=1+2&flag");
@@ -255,7 +302,14 @@ mod tests {
     struct Probe(Arc<Mutex<Vec<String>>>, String);
     impl Page for Probe {
         fn mount(&mut self, l: &Location) {
-            self.0.lock().unwrap().push(format!("mount {}{}", self.1, l.query.get("id").map(|i| format!("?{i}")).unwrap_or_default()));
+            self.0.lock().unwrap().push(format!(
+                "mount {}{}",
+                self.1,
+                l.query
+                    .get("id")
+                    .map(|i| format!("?{i}"))
+                    .unwrap_or_default()
+            ));
         }
         fn unmount(&mut self) {
             self.0.lock().unwrap().push(format!("unmount {}", self.1));
@@ -267,7 +321,13 @@ mod tests {
         let l2 = log.clone();
         Router::new(
             Box::new(move |r| Some(Box::new(Probe(l.clone(), r.id.into())))),
-            Box::new(move |n| l2.lock().unwrap().push(format!("change {} {}", n.route.map_or("-", |r| r.id), n.axis))),
+            Box::new(move |n| {
+                l2.lock().unwrap().push(format!(
+                    "change {} {}",
+                    n.route.map_or("-", |r| r.id),
+                    n.axis
+                ))
+            }),
             Box::new(|| ["home", "instances", "settings"].map(String::from).to_vec()),
         )
     }
@@ -278,7 +338,10 @@ mod tests {
         let mut r = router(&log);
         let first = r.start("#/instance?id=abc");
         assert_eq!(first.route.unwrap().id, "instance");
-        assert!(r.go("#/instance?id=abc").is_none(), "same location is no new entry");
+        assert!(
+            r.go("#/instance?id=abc").is_none(),
+            "same location is no new entry"
+        );
         let n = r.go("#/instances").unwrap();
         assert_eq!(n.axis, "back");
         assert!(!r.is_current(first.token) && r.is_current(n.token));

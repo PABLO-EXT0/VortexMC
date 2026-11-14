@@ -58,10 +58,18 @@ pub struct Toast {
 #[derive(Debug, PartialEq)]
 pub enum ToastEvent {
     /// A new toast; announce it (errors urgently).
-    Shown { id: u64, urgent: bool },
+    Shown {
+        id: u64,
+        urgent: bool,
+    },
     /// The same message again: the count went up and the clock restarted.
-    Repeated { id: u64, times: u32 },
-    Dismissed { id: u64 },
+    Repeated {
+        id: u64,
+        times: u32,
+    },
+    Dismissed {
+        id: u64,
+    },
 }
 
 #[derive(Default)]
@@ -76,21 +84,47 @@ impl Toasts {
     }
 
     /// `show(message, kind, ms, action)`. `undo`: the label of an Undo button (never merged with another toast).
-    pub fn show(&mut self, now: u64, kind: Kind, message: &str, undo: Option<&str>) -> Vec<ToastEvent> {
+    pub fn show(
+        &mut self,
+        now: u64,
+        kind: Kind,
+        message: &str,
+        undo: Option<&str>,
+    ) -> Vec<ToastEvent> {
         let mut ev = Vec::new();
         if undo.is_none() {
-            if let Some(t) = self.list.iter_mut().find(|t| t.kind == kind && t.message == message && t.undo_label.is_none()) {
+            if let Some(t) = self
+                .list
+                .iter_mut()
+                .find(|t| t.kind == kind && t.message == message && t.undo_label.is_none())
+            {
                 t.times += 1;
                 t.left = t.ms;
                 t.since = now;
-                ev.push(ToastEvent::Repeated { id: t.id, times: t.times });
+                ev.push(ToastEvent::Repeated {
+                    id: t.id,
+                    times: t.times,
+                });
                 return ev;
             }
         }
         self.seq += 1;
         let ms = kind.default_ms(undo.is_some());
-        self.list.push(Toast { id: self.seq, kind, message: message.into(), ms, undo_label: undo.map(String::from), times: 1, left: ms, since: now, held: 0 });
-        ev.push(ToastEvent::Shown { id: self.seq, urgent: kind == Kind::Error });
+        self.list.push(Toast {
+            id: self.seq,
+            kind,
+            message: message.into(),
+            ms,
+            undo_label: undo.map(String::from),
+            times: 1,
+            left: ms,
+            since: now,
+            held: 0,
+        });
+        ev.push(ToastEvent::Shown {
+            id: self.seq,
+            urgent: kind == Kind::Error,
+        });
         while self.list.len() > MAX_TOASTS {
             let old = self.list.remove(0); // the oldest leaves properly, and takes its Undo with it
             ev.push(ToastEvent::Dismissed { id: old.id });
@@ -125,14 +159,23 @@ impl Toasts {
 
     /// Dismiss every toast whose time is up. Returns their ids.
     pub fn tick(&mut self, now: u64) -> Vec<u64> {
-        let gone: Vec<u64> = self.list.iter().filter(|t| t.held == 0 && now >= t.since + t.left).map(|t| t.id).collect();
+        let gone: Vec<u64> = self
+            .list
+            .iter()
+            .filter(|t| t.held == 0 && now >= t.since + t.left)
+            .map(|t| t.id)
+            .collect();
         self.list.retain(|t| !gone.contains(&t.id));
         gone
     }
 
     /// The earliest moment a running (not held) toast expires.
     pub fn deadline(&self) -> Option<u64> {
-        self.list.iter().filter(|t| t.held == 0).map(|t| t.since + t.left).min()
+        self.list
+            .iter()
+            .filter(|t| t.held == 0)
+            .map(|t| t.since + t.left)
+            .min()
     }
 
     /// Ctrl+Z: the newest Undo still showing. Returns its id (the caller runs its action); false when there is none.
@@ -162,7 +205,11 @@ impl Tooltips {
         if self.shown == Some(id) {
             return now;
         }
-        let at = if now < self.warm_until { now } else { now + TIP_DELAY_MS };
+        let at = if now < self.warm_until {
+            now
+        } else {
+            now + TIP_DELAY_MS
+        };
         self.pending = Some((id, at));
         at
     }
@@ -232,7 +279,13 @@ pub struct Dialogs {
 impl Dialogs {
     pub fn open(&mut self, title: &str, shape: Shape, opener: Option<u64>) -> u64 {
         self.seq += 1;
-        self.stack.push(Dialog { id: self.seq, title: title.into(), shape, opener, closing: false });
+        self.stack.push(Dialog {
+            id: self.seq,
+            title: title.into(),
+            shape,
+            opener,
+            closing: false,
+        });
         self.seq
     }
 
@@ -286,7 +339,11 @@ impl Announcer {
         if text.is_empty() {
             return;
         }
-        let r = if urgent { &mut self.assertive } else { &mut self.polite };
+        let r = if urgent {
+            &mut self.assertive
+        } else {
+            &mut self.polite
+        };
         *r = text.into();
     }
 }
@@ -310,17 +367,39 @@ mod tests {
     #[test]
     fn toasts_repeat_cap_and_expire() {
         let mut t = Toasts::default();
-        assert_eq!(t.show(0, Kind::Info, "Saved", None), [ToastEvent::Shown { id: 1, urgent: false }]);
-        assert_eq!(t.show(1000, Kind::Info, "Saved", None), [ToastEvent::Repeated { id: 1, times: 2 }]);
+        assert_eq!(
+            t.show(0, Kind::Info, "Saved", None),
+            [ToastEvent::Shown {
+                id: 1,
+                urgent: false
+            }]
+        );
+        assert_eq!(
+            t.show(1000, Kind::Info, "Saved", None),
+            [ToastEvent::Repeated { id: 1, times: 2 }]
+        );
         assert_eq!(t.list()[0].times, 2);
-        assert!(t.tick(4499).is_empty(), "the repeat restarted the 3.5 s clock at 1000");
+        assert!(
+            t.tick(4499).is_empty(),
+            "the repeat restarted the 3.5 s clock at 1000"
+        );
         assert_eq!(t.tick(4500), [1]);
-        assert_eq!(t.show(0, Kind::Error, "x", None), [ToastEvent::Shown { id: 2, urgent: true }]);
+        assert_eq!(
+            t.show(0, Kind::Error, "x", None),
+            [ToastEvent::Shown {
+                id: 2,
+                urgent: true
+            }]
+        );
         for i in 0..4 {
             t.show(0, Kind::Success, &format!("m{i}"), None);
         }
         assert_eq!(t.list().len(), MAX_TOASTS);
-        assert_eq!(t.list()[0].message, "m0", "the oldest (the error) left first");
+        assert_eq!(
+            t.list()[0].message,
+            "m0",
+            "the oldest (the error) left first"
+        );
     }
 
     #[test]
@@ -330,7 +409,10 @@ mod tests {
         t.hold(4900, 1);
         assert!(t.tick(60_000).is_empty(), "held: never expires");
         t.resume(60_000, 1);
-        assert!(t.tick(60_799).is_empty() && t.tick(60_800) == [1], "at least 800 ms left after a hold");
+        assert!(
+            t.tick(60_799).is_empty() && t.tick(60_800) == [1],
+            "at least 800 ms left after a hold"
+        );
         let mut t = Toasts::default();
         t.show(0, Kind::Info, "a", None);
         t.hold(1000, 1);
@@ -354,7 +436,11 @@ mod tests {
         assert_eq!(t.undo_last(), None);
         assert!(Toasts::swipe_dismisses(-80.0) && !Toasts::swipe_dismisses(71.9));
         assert_eq!(Kind::Error.icon(), "circle-x");
-        assert!(crate::icons::has(Kind::Warning.icon()) && crate::icons::has(Kind::Info.icon()) && crate::icons::has(Kind::Success.icon()));
+        assert!(
+            crate::icons::has(Kind::Warning.icon())
+                && crate::icons::has(Kind::Info.icon())
+                && crate::icons::has(Kind::Success.icon())
+        );
     }
 
     #[test]
@@ -381,7 +467,11 @@ mod tests {
         let b = d.open("B", Shape::Drawer, Some(8));
         assert_eq!(d.escape(), Some(b));
         assert_eq!(d.escape(), None, "a second Esc while closing is ignored");
-        assert_eq!(d.closed(b), None, "another dialog is still open: no focus move yet");
+        assert_eq!(
+            d.closed(b),
+            None,
+            "another dialog is still open: no focus move yet"
+        );
         assert_eq!(d.top().unwrap().id, a);
         assert!(d.request_close(a));
         assert_eq!(d.closed(a), Some(7));

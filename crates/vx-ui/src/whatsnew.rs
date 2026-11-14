@@ -11,14 +11,67 @@ pub struct Entry {
 }
 
 pub static CHANGELOG: &[Entry] = &[
-    Entry { version: "1.0.7", date: "2026-11-08", items: &["whatsnew.v107_disk_usage", "whatsnew.v107_home_fixes"] },
-    Entry { version: "1.0.6", date: "2026-11-08", items: &["whatsnew.v106_ely_accounts", "whatsnew.v106_horizon_skins_profiles", "whatsnew.v106_import_health"] },
-    Entry { version: "1.0.5", date: "2026-11-07", items: &["whatsnew.v105_glass_layouts", "whatsnew.v105_more_importers"] },
-    Entry { version: "1.0.4", date: "2026-11-07", items: &["whatsnew.v104_linux_folder_crash", "whatsnew.v104_unofficial_mods"] },
-    Entry { version: "1.0.3", date: "2026-11-07", items: &["whatsnew.v103_world_transfer", "whatsnew.v103_smaller_linux"] },
-    Entry { version: "1.0.1", date: "2026-11-06", items: &["whatsnew.v101_maintenance"] },
-    Entry { version: "1.0.0", date: "2026-11-06", items: &["whatsnew.v100_first_release", "whatsnew.v100_long_paths", "whatsnew.v100_signed_updates"] },
-    Entry { version: "0.1.0", date: "", items: &["whatsnew.a_home_page_with_your_last", "whatsnew.a_first_run_setup_and_a", "whatsnew.a_checker_that_looks_for_broken"] },
+    Entry {
+        version: "1.0.7",
+        date: "2026-11-08",
+        items: &["whatsnew.v107_disk_usage", "whatsnew.v107_home_fixes"],
+    },
+    Entry {
+        version: "1.0.6",
+        date: "2026-11-08",
+        items: &[
+            "whatsnew.v106_ely_accounts",
+            "whatsnew.v106_horizon_skins_profiles",
+            "whatsnew.v106_import_health",
+        ],
+    },
+    Entry {
+        version: "1.0.5",
+        date: "2026-11-07",
+        items: &[
+            "whatsnew.v105_glass_layouts",
+            "whatsnew.v105_more_importers",
+        ],
+    },
+    Entry {
+        version: "1.0.4",
+        date: "2026-11-07",
+        items: &[
+            "whatsnew.v104_linux_folder_crash",
+            "whatsnew.v104_unofficial_mods",
+        ],
+    },
+    Entry {
+        version: "1.0.3",
+        date: "2026-11-07",
+        items: &[
+            "whatsnew.v103_world_transfer",
+            "whatsnew.v103_smaller_linux",
+        ],
+    },
+    Entry {
+        version: "1.0.1",
+        date: "2026-11-06",
+        items: &["whatsnew.v101_maintenance"],
+    },
+    Entry {
+        version: "1.0.0",
+        date: "2026-11-06",
+        items: &[
+            "whatsnew.v100_first_release",
+            "whatsnew.v100_long_paths",
+            "whatsnew.v100_signed_updates",
+        ],
+    },
+    Entry {
+        version: "0.1.0",
+        date: "",
+        items: &[
+            "whatsnew.a_home_page_with_your_last",
+            "whatsnew.a_first_run_setup_and_a",
+            "whatsnew.a_checker_that_looks_for_broken",
+        ],
+    },
 ];
 
 /// A tip is an i18n key, or plain text where whatsnew.js had a literal.
@@ -31,7 +84,9 @@ pub static TIPS: &[Tip] = &[
     Tip::Key("whatsnew.press_ctrl_k_to_jump_to"),
     Tip::Key("whatsnew.press_ctrl_to_open_settings_from"),
     Tip::Key("whatsnew.a_colored_dot_on_a_play"),
-    Tip::Text("New instance > Fast adds performance mods and a memory setting that fits your computer."),
+    Tip::Text(
+        "New instance > Fast adds performance mods and a memory setting that fits your computer.",
+    ),
     Tip::Key("whatsnew.back_up_a_world_from_the"),
     Tip::Text("Turn on Rich Presence in Settings > Launcher to show what you play on Discord."),
     Tip::Key("whatsnew.dropping_a_mod_in_by_hand"),
@@ -50,7 +105,11 @@ fn parts(v: &str) -> [u64; 3] {
 /// entry that is not newer than it, never an arbitrary one.
 pub fn changelog_for(version: &str) -> &'static Entry {
     let v = parts(version);
-    CHANGELOG.iter().find(|c| parts(c.version) == v).or_else(|| CHANGELOG.iter().find(|c| parts(c.version) < v)).unwrap_or(&CHANGELOG[0])
+    CHANGELOG
+        .iter()
+        .find(|c| parts(c.version) == v)
+        .or_else(|| CHANGELOG.iter().find(|c| parts(c.version) < v))
+        .unwrap_or(&CHANGELOG[0])
 }
 
 /// The same tip all day, a new one tomorrow (`epoch_ms` is `Date.getTime()`).
@@ -68,10 +127,18 @@ mod tests {
     #[test]
     fn version_matching() {
         assert_eq!(changelog_for("1.0.1").version, "1.0.1");
-        assert_eq!(changelog_for("1.0.10").version, "1.0.7", "never the 1.0.1 entry");
+        assert_eq!(
+            changelog_for("1.0.10").version,
+            "1.0.7",
+            "never the 1.0.1 entry"
+        );
         assert_eq!(changelog_for("1.0.2").version, "1.0.1");
         assert_eq!(changelog_for("1.1.0-dev+3").version, "1.0.7");
-        assert_eq!(changelog_for("0.0.1").version, "1.0.7", "older than every entry: the first");
+        assert_eq!(
+            changelog_for("0.0.1").version,
+            "1.0.7",
+            "older than every entry: the first"
+        );
         assert_eq!(changelog_for("garbage").version, "1.0.7");
     }
 

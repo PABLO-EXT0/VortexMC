@@ -22,12 +22,21 @@ pub struct Plan {
 
 pub fn reveal_plan(elapsed: u64, ready: bool, min: u64, cap: u64) -> Plan {
     if elapsed >= cap {
-        return Plan { wait: 0, reason: Reason::Cap };
+        return Plan {
+            wait: 0,
+            reason: Reason::Cap,
+        };
     }
     if ready {
-        return Plan { wait: min.saturating_sub(elapsed), reason: Reason::Ready };
+        return Plan {
+            wait: min.saturating_sub(elapsed),
+            reason: Reason::Ready,
+        };
     }
-    Plan { wait: cap - elapsed, reason: Reason::Cap }
+    Plan {
+        wait: cap - elapsed,
+        reason: Reason::Cap,
+    }
 }
 
 #[derive(Debug, PartialEq)]
@@ -50,7 +59,15 @@ pub struct Gate {
 
 impl Gate {
     pub fn new(now: u64, min: u64, cap: u64) -> Self {
-        let mut g = Gate { start: now, min, cap, ready: false, done: false, at: now, reason: Reason::Cap };
+        let mut g = Gate {
+            start: now,
+            min,
+            cap,
+            ready: false,
+            done: false,
+            at: now,
+            reason: Reason::Cap,
+        };
         g.plan(now);
         g
     }
@@ -86,7 +103,11 @@ impl Gate {
             return None;
         }
         self.done = true;
-        Some(Reveal { reason: self.reason, elapsed: now - self.start, ready: self.ready })
+        Some(Reveal {
+            reason: self.reason,
+            elapsed: now - self.start,
+            ready: self.ready,
+        })
     }
 }
 
@@ -99,7 +120,10 @@ pub struct Tracker {
 
 impl Tracker {
     pub fn new(labels: Vec<(&'static str, String)>) -> Self {
-        Self { labels, done: Vec::new() }
+        Self {
+            labels,
+            done: Vec::new(),
+        }
     }
 
     /// The status line now (`startup.almost_ready` once every step is done).
@@ -125,10 +149,34 @@ mod tests {
 
     #[test]
     fn plan_matches_timing_js() {
-        assert_eq!(reveal_plan(0, true, MIN_MS, CAP_MS), Plan { wait: 700, reason: Reason::Ready });
-        assert_eq!(reveal_plan(900, true, MIN_MS, CAP_MS), Plan { wait: 0, reason: Reason::Ready });
-        assert_eq!(reveal_plan(300, false, MIN_MS, CAP_MS), Plan { wait: 1700, reason: Reason::Cap });
-        assert_eq!(reveal_plan(2500, true, MIN_MS, CAP_MS), Plan { wait: 0, reason: Reason::Cap });
+        assert_eq!(
+            reveal_plan(0, true, MIN_MS, CAP_MS),
+            Plan {
+                wait: 700,
+                reason: Reason::Ready
+            }
+        );
+        assert_eq!(
+            reveal_plan(900, true, MIN_MS, CAP_MS),
+            Plan {
+                wait: 0,
+                reason: Reason::Ready
+            }
+        );
+        assert_eq!(
+            reveal_plan(300, false, MIN_MS, CAP_MS),
+            Plan {
+                wait: 1700,
+                reason: Reason::Cap
+            }
+        );
+        assert_eq!(
+            reveal_plan(2500, true, MIN_MS, CAP_MS),
+            Plan {
+                wait: 0,
+                reason: Reason::Cap
+            }
+        );
     }
 
     #[test]
@@ -138,7 +186,14 @@ mod tests {
         g.ready(1100);
         assert_eq!(g.deadline(), Some(1700));
         assert!(g.poll(1699).is_none());
-        assert_eq!(g.poll(1700), Some(Reveal { reason: Reason::Ready, elapsed: 700, ready: true }));
+        assert_eq!(
+            g.poll(1700),
+            Some(Reveal {
+                reason: Reason::Ready,
+                elapsed: 700,
+                ready: true
+            })
+        );
         assert!(g.done() && g.poll(9999).is_none() && g.deadline().is_none());
         let mut slow = Gate::new(0, MIN_MS, CAP_MS);
         assert_eq!(slow.poll(2000).unwrap().reason, Reason::Cap);
@@ -150,7 +205,11 @@ mod tests {
 
     #[test]
     fn tracker_shows_the_first_unfinished_step() {
-        let mut t = Tracker::new(vec![("profiles", "Loading profiles".into()), ("caches", "Warming caches".into()), ("home", "Opening Home".into())]);
+        let mut t = Tracker::new(vec![
+            ("profiles", "Loading profiles".into()),
+            ("caches", "Warming caches".into()),
+            ("home", "Opening Home".into()),
+        ]);
         assert_eq!(t.status(), "Loading profiles");
         assert_eq!(t.finish("caches"), "Loading profiles");
         assert_eq!(t.finish("profiles"), "Opening Home");

@@ -183,7 +183,8 @@ pub struct Cli {
     pub link: Option<String>,
 }
 
-pub const USAGE: &str = "usage: vortexmc [-h] [--debug] [--home PATH] [--no-splash] [--native] [link]";
+pub const USAGE: &str =
+    "usage: vortexmc [-h] [--debug] [--home PATH] [--no-splash] [--native] [link]";
 
 /// Err((exit code, text to print)) for --help (0) and for usage errors (2), like argparse.
 pub fn parse_args(argv: &[String]) -> Result<Cli, (i32, String)> {

@@ -16,9 +16,26 @@ macro_rules! css {
 
 /// Every stylesheet that declares a custom property.
 pub static SHEETS: &[(&str, &str)] = css![
-    "tokens.css", "themes/light.css", "themes/amoled.css", "themes/glass-dark.css", "themes/glass-light.css", "themes/high-contrast.css", "motion.css",
-    "backdrop.css", "buttons.css", "data.css", "feedback.css", "forms.css", "glass.css", "palette.css", "shell.css",
-    "layouts/critlayout.css", "layouts/critlayout/pages.css", "layouts/leatherlayout.css", "layouts/prismlayout.css", "layouts/xmcllayout.css",
+    "tokens.css",
+    "themes/light.css",
+    "themes/amoled.css",
+    "themes/glass-dark.css",
+    "themes/glass-light.css",
+    "themes/high-contrast.css",
+    "motion.css",
+    "backdrop.css",
+    "buttons.css",
+    "data.css",
+    "feedback.css",
+    "forms.css",
+    "glass.css",
+    "palette.css",
+    "shell.css",
+    "layouts/critlayout.css",
+    "layouts/critlayout/pages.css",
+    "layouts/leatherlayout.css",
+    "layouts/prismlayout.css",
+    "layouts/xmcllayout.css",
 ];
 
 #[derive(Debug, Clone, PartialEq)]
@@ -69,7 +86,10 @@ fn strip_comments(s: &str) -> String {
     let mut rest = s;
     while let Some(i) = rest.find("/*") {
         out.push_str(&rest[..i]);
-        rest = rest[i..].find("*/").map(|j| &rest[i + j + 2..]).unwrap_or("");
+        rest = rest[i..]
+            .find("*/")
+            .map(|j| &rest[i + j + 2..])
+            .unwrap_or("");
     }
     out.push_str(rest);
     out
@@ -77,14 +97,13 @@ fn strip_comments(s: &str) -> String {
 
 /// A selector that targets <html> itself: `:root`, `html`, `:root, .accent-scope` (the first part), and
 /// `html[data-x="y"]...`. Returns (attribute constraints, specificity). Anything scoped below <html> is None.
-fn root_selector(sel: &str) -> Option<(Vec<(String, String)>, (u32, u32))> {
+type Attrs = Vec<(String, String)>;
+
+fn root_selector(sel: &str) -> Option<(Attrs, (u32, u32))> {
     let sel = sel.trim();
-    let (head, mut rest) = if let Some(r) = sel.strip_prefix(":root") {
-        ((1, 0), r)
-    } else if let Some(r) = sel.strip_prefix("html") {
-        ((0, 1), r)
-    } else {
-        return None;
+    let (head, mut rest) = match sel.strip_prefix(":root") {
+        Some(r) => ((1, 0), r),
+        None => ((0, 1), sel.strip_prefix("html")?),
     };
     let mut attrs = Vec::new();
     let mut spec = head;
@@ -106,7 +125,10 @@ fn declarations(body: &str) -> Vec<(String, String)> {
         if let Some((k, v)) = cur.split_once(':') {
             let k = k.trim();
             if k.starts_with("--") {
-                out.push((k.to_string(), v.trim().trim_end_matches("!important").trim().to_string()));
+                out.push((
+                    k.to_string(),
+                    v.trim().trim_end_matches("!important").trim().to_string(),
+                ));
             }
         }
         cur.clear();
@@ -160,7 +182,13 @@ fn parse_sheets() -> Parsed {
                     for part in selector.split(',') {
                         if let Some((attrs, spec)) = root_selector(part) {
                             order += 1;
-                            decls.push(Decl { name: name.clone(), value: value.clone(), attrs, spec, order });
+                            decls.push(Decl {
+                                name: name.clone(),
+                                value: value.clone(),
+                                attrs,
+                                spec,
+                                order,
+                            });
                         }
                     }
                 }
@@ -208,7 +236,16 @@ pub fn declared_names() -> &'static BTreeSet<String> {
 
 /// The themes that ship, from `html[data-theme="..."]` blocks (dark is the unthemed default).
 pub fn theme_names() -> Vec<String> {
-    let mut v: BTreeSet<String> = parsed().decls.iter().flat_map(|d| d.attrs.iter().filter(|(k, _)| k == "theme").map(|(_, v)| v.clone())).collect();
+    let mut v: BTreeSet<String> = parsed()
+        .decls
+        .iter()
+        .flat_map(|d| {
+            d.attrs
+                .iter()
+                .filter(|(k, _)| k == "theme")
+                .map(|(_, v)| v.clone())
+        })
+        .collect();
     v.insert("dark".into());
     v.into_iter().collect()
 }
@@ -254,17 +291,42 @@ impl Theme {
         if let Some(b) = ui.get("nav_compact").filter(|v| !v.is_null()) {
             self.set_attr("rail", if truthy(b) { "compact" } else { "wide" });
         }
-        self.set_attr("motion", if truthy(&ui["reduced_motion"]) { "reduced" } else { "full" });
+        self.set_attr(
+            "motion",
+            if truthy(&ui["reduced_motion"]) {
+                "reduced"
+            } else {
+                "full"
+            },
+        );
         if let Some(l) = text("layout") {
-            let ok = ["vortex", "prismlayout", "xmcllayout", "critlayout", "leatherlayout"].contains(&l.as_str());
+            let ok = [
+                "vortex",
+                "prismlayout",
+                "xmcllayout",
+                "critlayout",
+                "leatherlayout",
+            ]
+            .contains(&l.as_str());
             self.set_attr("layout", if ok { &l } else { "vortex" });
         }
         if let Some(l) = ui.get("lite").filter(|v| !v.is_null()) {
             self.set_attr("lite", if truthy(l) { "on" } else { "off" });
         }
         let lite = self.attr("lite") == Some("on");
-        self.set_attr("transparency", if truthy(&ui["reduced_transparency"]) || lite { "reduced" } else { "full" });
-        let num = |k: &str| ui[k].as_f64().or_else(|| ui[k].as_str().and_then(|s| s.parse().ok()));
+        self.set_attr(
+            "transparency",
+            if truthy(&ui["reduced_transparency"]) || lite {
+                "reduced"
+            } else {
+                "full"
+            },
+        );
+        let num = |k: &str| {
+            ui[k]
+                .as_f64()
+                .or_else(|| ui[k].as_str().and_then(|s| s.parse().ok()))
+        };
         if let Some(v) = num("glass_intensity") {
             self.set_inline("--glass-i", &fmt(v));
         }
@@ -290,7 +352,12 @@ impl Theme {
         parsed()
             .decls
             .iter()
-            .filter(|d| d.name == name && d.attrs.iter().all(|(k, v)| self.attrs.get(k).is_some_and(|a| a == v)))
+            .filter(|d| {
+                d.name == name
+                    && d.attrs
+                        .iter()
+                        .all(|(k, v)| self.attrs.get(k).is_some_and(|a| a == v))
+            })
             .max_by_key(|d| (d.spec, d.order))
             .map(|d| d.value.clone())
     }
@@ -315,7 +382,10 @@ impl Theme {
                 v if v.len() > 1 => (v[0].trim(), Some(inner[v[0].len() + 1..].trim())),
                 v => (v[0].trim(), None),
             };
-            let value = match self.declared(name).and_then(|d| self.expand_depth(&d, depth + 1)) {
+            let value = match self
+                .declared(name)
+                .and_then(|d| self.expand_depth(&d, depth + 1))
+            {
                 Some(v) => v,
                 None => self.expand_depth(fallback?, depth + 1)?,
             };
@@ -348,7 +418,9 @@ impl Theme {
 /// preboot.js `fitScale`: a big UI scale in a small window stops at the width that still fits (layouts hold to 900).
 pub fn fit_scale(wanted: f64, window_width: Option<f64>) -> f64 {
     const MIN_LAYOUT_W: f64 = 900.0;
-    wanted.min(window_width.map_or(f64::INFINITY, |w| w / MIN_LAYOUT_W)).max(0.5)
+    wanted
+        .min(window_width.map_or(f64::INFINITY, |w| w / MIN_LAYOUT_W))
+        .max(0.5)
 }
 
 fn truthy(v: &Value) -> bool {
@@ -458,7 +530,10 @@ fn eval_color(t: &str) -> Option<Rgba> {
     if !t.ends_with(')') || matching_paren(t, open)? != t.len() - 1 {
         return None;
     }
-    let (func, inner) = (t[..open].trim().to_ascii_lowercase(), &t[open + 1..t.len() - 1]);
+    let (func, inner) = (
+        t[..open].trim().to_ascii_lowercase(),
+        &t[open + 1..t.len() - 1],
+    );
     match func.as_str() {
         "rgb" | "rgba" => {
             let (parts, alpha) = match inner.split_once('/') {
@@ -486,7 +561,12 @@ fn eval_color(t: &str) -> Option<Rgba> {
                     None => eval_quantity(a)?.0,
                 },
             };
-            Some(Rgba { r: ch(parts[0])?.clamp(0.0, 1.0), g: ch(parts[1])?.clamp(0.0, 1.0), b: ch(parts[2])?.clamp(0.0, 1.0), a: a.clamp(0.0, 1.0) })
+            Some(Rgba {
+                r: ch(parts[0])?.clamp(0.0, 1.0),
+                g: ch(parts[1])?.clamp(0.0, 1.0),
+                b: ch(parts[2])?.clamp(0.0, 1.0),
+                a: a.clamp(0.0, 1.0),
+            })
         }
         "color-mix" => {
             let args = split_top(inner, ',');
@@ -500,8 +580,15 @@ fn eval_color(t: &str) -> Option<Rgba> {
             };
             let stop = |s: &str| -> Option<(Rgba, Option<f64>)> {
                 let parts = split_space(s.trim());
-                let last_pct = parts.last().and_then(|p| p.strip_suffix('%')).and_then(|p| p.parse::<f64>().ok());
-                let color_text = if last_pct.is_some() { parts[..parts.len() - 1].join(" ") } else { s.trim().to_string() };
+                let last_pct = parts
+                    .last()
+                    .and_then(|p| p.strip_suffix('%'))
+                    .and_then(|p| p.parse::<f64>().ok());
+                let color_text = if last_pct.is_some() {
+                    parts[..parts.len() - 1].join(" ")
+                } else {
+                    s.trim().to_string()
+                };
                 Some((eval_color(&color_text)?, last_pct.map(|p| p / 100.0)))
             };
             let ((c1, p1), (c2, p2)) = (stop(args[1])?, stop(args[2])?);
@@ -520,8 +607,14 @@ fn eval_color(t: &str) -> Option<Rgba> {
 /// `calc()` and plain numbers/lengths/times: `+ - * /`, parentheses, units px, ms, s, %.
 fn eval_quantity(t: &str) -> Option<(f64, Unit)> {
     let t = t.trim();
-    let inner = t.strip_prefix("calc(").and_then(|r| r.strip_suffix(')')).unwrap_or(t);
-    let mut p = Calc { s: inner.as_bytes(), i: 0 };
+    let inner = t
+        .strip_prefix("calc(")
+        .and_then(|r| r.strip_suffix(')'))
+        .unwrap_or(t);
+    let mut p = Calc {
+        s: inner.as_bytes(),
+        i: 0,
+    };
     let v = p.sum()?;
     p.ws();
     (p.i == p.s.len()).then_some(v)
@@ -601,9 +694,14 @@ impl Calc<'_> {
         while self.i < self.s.len() && (self.s[self.i].is_ascii_digit() || self.s[self.i] == b'.') {
             self.i += 1;
         }
-        let num: f64 = std::str::from_utf8(&self.s[start..self.i]).ok()?.parse().ok()?;
+        let num: f64 = std::str::from_utf8(&self.s[start..self.i])
+            .ok()?
+            .parse()
+            .ok()?;
         let us = self.i;
-        while self.i < self.s.len() && (self.s[self.i].is_ascii_alphabetic() || self.s[self.i] == b'%') {
+        while self.i < self.s.len()
+            && (self.s[self.i].is_ascii_alphabetic() || self.s[self.i] == b'%')
+        {
             self.i += 1;
         }
         Some(match std::str::from_utf8(&self.s[us..self.i]).ok()? {
@@ -624,15 +722,46 @@ mod tests {
 
     #[test]
     fn declared_names_match_the_ledger() {
-        let rows: Vec<Value> = serde_json::from_str(include_str!("../../../docs/native-ui/ledger/token.json")).map(|v: Value| v.as_array().cloned().or_else(|| v["rows"].as_array().cloned()).unwrap()).unwrap();
-        let ledger: BTreeSet<String> = rows.iter().map(|r| r["id"].as_str().unwrap().trim_start_matches("token/").to_string()).collect();
+        let rows: Vec<Value> =
+            serde_json::from_str(include_str!("../../../docs/native-ui/ledger/token.json"))
+                .map(|v: Value| {
+                    v.as_array()
+                        .cloned()
+                        .or_else(|| v["rows"].as_array().cloned())
+                        .unwrap()
+                })
+                .unwrap();
+        let ledger: BTreeSet<String> = rows
+            .iter()
+            .map(|r| {
+                r["id"]
+                    .as_str()
+                    .unwrap()
+                    .trim_start_matches("token/")
+                    .to_string()
+            })
+            .collect();
         assert_eq!(ledger.len(), 269);
-        assert_eq!(declared_names(), &ledger, "the Theme knows every token the ledger lists, and no other");
+        assert_eq!(
+            declared_names(),
+            &ledger,
+            "the Theme knows every token the ledger lists, and no other"
+        );
     }
 
     #[test]
     fn six_themes() {
-        assert_eq!(theme_names(), ["amoled", "dark", "glass-dark", "glass-light", "high-contrast", "light"]);
+        assert_eq!(
+            theme_names(),
+            [
+                "amoled",
+                "dark",
+                "glass-dark",
+                "glass-light",
+                "high-contrast",
+                "light"
+            ]
+        );
     }
 
     #[test]
@@ -655,7 +784,10 @@ mod tests {
         let mut t = Theme::new();
         t.apply(&json!({"radius": 16, "ui_scale": 110, "bg_dim": 40, "bg_blur": "8", "glass_intensity": 0.5}));
         assert_eq!(t.px("--radius"), Some(16.0));
-        assert!((t.px("--radius-sm").unwrap() - 16.0 * 0.66).abs() < 1e-9, "derived tokens follow");
+        assert!(
+            (t.px("--radius-sm").unwrap() - 16.0 * 0.66).abs() < 1e-9,
+            "derived tokens follow"
+        );
         assert!((t.px("--radius-lg").unwrap() - 24.0).abs() < 1e-9);
         assert_eq!(t.px("--ui-scale"), Some(1.1));
         assert_eq!(t.px("--bg-dim"), Some(0.4));
@@ -678,10 +810,26 @@ mod tests {
 
     #[test]
     fn color_functions() {
-        assert_eq!(eval_color("rgb(16 34 46 / calc(0.4 * 1))").unwrap().to_u8(), [16, 34, 46, 102]);
-        assert_eq!(eval_color("rgba(4, 10, 14, 0.6)").unwrap().to_u8(), [4, 10, 14, 153]);
-        assert_eq!(eval_color("color-mix(in srgb, white 38%, transparent)").unwrap().to_u8(), [255, 255, 255, 97]);
-        assert_eq!(eval_color("color-mix(in srgb, #000 50%, #fff)").unwrap().to_hex(), "#808080");
+        assert_eq!(
+            eval_color("rgb(16 34 46 / calc(0.4 * 1))").unwrap().to_u8(),
+            [16, 34, 46, 102]
+        );
+        assert_eq!(
+            eval_color("rgba(4, 10, 14, 0.6)").unwrap().to_u8(),
+            [4, 10, 14, 153]
+        );
+        assert_eq!(
+            eval_color("color-mix(in srgb, white 38%, transparent)")
+                .unwrap()
+                .to_u8(),
+            [255, 255, 255, 97]
+        );
+        assert_eq!(
+            eval_color("color-mix(in srgb, #000 50%, #fff)")
+                .unwrap()
+                .to_hex(),
+            "#808080"
+        );
         assert!(eval_color("color-mix(in lab, red, blue)").is_none());
     }
 
@@ -703,7 +851,10 @@ mod tests {
         assert_eq!(t.text("--a"), None);
         t.set_inline("--c", "var(--nope, 7px)");
         assert_eq!(t.px("--c"), Some(7.0));
-        assert_eq!(t.token("--font-mono").map(|v| matches!(v, Css::Text(_))), Some(true));
+        assert_eq!(
+            t.token("--font-mono").map(|v| matches!(v, Css::Text(_))),
+            Some(true)
+        );
     }
 
     #[test]
@@ -714,7 +865,11 @@ mod tests {
             let mut t = Theme::new();
             t.apply(&json!({ "theme": theme }));
             for d in &parsed().decls {
-                if d.attrs.iter().all(|(k, v)| t.attrs.get(k).is_some_and(|a| a == v)) && t.token(&d.name).is_none() {
+                if d.attrs
+                    .iter()
+                    .all(|(k, v)| t.attrs.get(k).is_some_and(|a| a == v))
+                    && t.token(&d.name).is_none()
+                {
                     unresolved.insert(d.name.clone());
                 }
             }
@@ -727,7 +882,16 @@ mod tests {
     fn accent_ramp_oklch() {
         // reference: Firefox's own `color-mix(in oklch, #f7a830 N%, white|black)` rendered and sampled (U1 notes)
         let t = Theme::new();
-        for (k, hex) in [("--accent-400", "#f7a830"), ("--accent-50", "#fff1e0"), ("--accent-100", "#fee3c3"), ("--accent-200", "#fdd09a"), ("--accent-300", "#fabd6e"), ("--accent-500", "#e0982b"), ("--accent-700", "#99671a"), ("--accent-900", "#523509")] {
+        for (k, hex) in [
+            ("--accent-400", "#f7a830"),
+            ("--accent-50", "#fff1e0"),
+            ("--accent-100", "#fee3c3"),
+            ("--accent-200", "#fdd09a"),
+            ("--accent-300", "#fabd6e"),
+            ("--accent-500", "#e0982b"),
+            ("--accent-700", "#99671a"),
+            ("--accent-900", "#523509"),
+        ] {
             assert_eq!(t.color(k).unwrap().to_hex(), hex, "{k}");
         }
         assert_eq!(t.color("--accent-soft").unwrap().to_hex(), "#f7a83029");

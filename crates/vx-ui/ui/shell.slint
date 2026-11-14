@@ -3,13 +3,9 @@
 // from the token table (src/theme.rs), so a theme switch is a property batch and nothing recompiles.
 
 import "../assets/fonts/inter-latin-wght-normal.ttf";
-import "../assets/fonts/inter-latin-ext-wght-normal.ttf";
 import "../assets/fonts/onest-latin-wght-normal.ttf";
-import "../assets/fonts/onest-latin-ext-wght-normal.ttf";
 import "../assets/fonts/bricolage-grotesque-latin-wght-normal.ttf";
-import "../assets/fonts/bricolage-grotesque-latin-ext-wght-normal.ttf";
 import "../assets/fonts/atkinson-hyperlegible-next-latin-wght-normal.ttf";
-import "../assets/fonts/atkinson-hyperlegible-next-latin-ext-wght-normal.ttf";
 import "../assets/fonts/roboto-400.ttf";
 import "../assets/fonts/roboto-500.ttf";
 import "../assets/fonts/roboto-700.ttf";
@@ -28,10 +24,16 @@ export global Theme {
     in property <color> on-accent: #081116;
     in property <color> danger: #fd736f;
     in property <color> focus: #f1c47d;
+    in property <color> accent-text: #f1c47d;
+    in property <color> accent-soft-strong: #f7a8304d;
+    in property <color> on-danger: #081116;
     in property <length> radius: 12px;
     in property <length> space-2: 8px;
     in property <length> space-3: 12px;
     in property <length> space-4: 16px;
+    in property <length> titlebar-h: 32px;
+    in property <length> window-btn-w: 44px;
+    in property <length> fs-xs: 12px;
     in property <length> fs-sm: 13px;
     in property <length> fs-md: 14px;
     in property <length> fs-xl: 20px;
@@ -40,6 +42,7 @@ export global Theme {
     in property <string> font-display: "Bricolage Grotesque Variable";
     in property <duration> dur-2: 150ms;
     in property <duration> dur-3: 220ms;
+    in property <duration> dur-4: 360ms;
 }
 
 component WindowButton inherits Rectangle {
@@ -47,7 +50,7 @@ component WindowButton inherits Rectangle {
     in property <string> label;
     in property <bool> close: false;
     callback clicked;
-    width: 46px;
+    width: Theme.window-btn-w;
     background: area.has-hover ? (root.close ? Theme.danger : Theme.surface-3) : transparent;
     animate background { duration: Theme.dur-2; }
     accessible-role: button;
@@ -57,7 +60,7 @@ component WindowButton inherits Rectangle {
         source: root.glyph;
         width: 16px;
         height: 16px;
-        colorize: area.has-hover && root.close ? Theme.on-accent : Theme.text-2;
+        colorize: area.has-hover && root.close ? Theme.on-danger : Theme.text-2;
     }
     area := TouchArea {
         mouse-cursor: pointer;
@@ -82,8 +85,12 @@ export component AppWindow inherits Window {
     in property <image> icon-maximize;
     in property <image> icon-close;
     in property <image> brand;
+    in property <image> ring-top;
+    in property <image> ring-right;
+    in property <bool> font-test: false;
     in property <bool> splash-visible: false;
     in property <bool> splash-leaving: false;
+    in property <bool> spin: true;
     callback begin-drag();
     callback toggle-maximize();
     callback window-action(string);
@@ -102,7 +109,7 @@ export component AppWindow inherits Window {
 
     VerticalLayout {
         if root.frameless: Rectangle {
-            height: 40px;
+            height: Theme.titlebar-h;
             background: Theme.surface-1;
             HorizontalLayout {
                 drag := Rectangle {
@@ -110,8 +117,8 @@ export component AppWindow inherits Window {
                         padding-left: Theme.space-3;
                         spacing: Theme.space-2;
                         alignment: start;
-                        Image { source: root.brand; width: 20px; height: 20px; y: (parent.height - self.height) / 2; }
-                        Text { text: root.app-name; color: Theme.text-1; font-weight: 600; vertical-alignment: center; }
+                        Image { source: root.brand; width: Theme.space-4; height: Theme.space-4; colorize: Theme.accent; y: (parent.height - self.height) / 2; }
+                        Text { text: root.app-name; color: Theme.text-2; font-size: Theme.fs-xs; vertical-alignment: center; }
                     }
                     TouchArea {
                         pointer-event(e) => {
@@ -168,12 +175,31 @@ export component AppWindow inherits Window {
         }
     }
 
+    // development: VORTEXMC_UI_FONTTEST=1 shows each bundled family at several weights (variable-font check)
+    if root.font-test: Rectangle {
+        background: Theme.bg;
+        VerticalLayout {
+            padding: 24px;
+            spacing: 4px;
+            for fam in ["Onest", "Inter", "Bricolage Grotesque 96pt ExtraBold", "Atkinson Hyperlegible Next", "Roboto"]: HorizontalLayout {
+                spacing: 20px;
+                for w in [300, 400, 500, 600, 700, 800]: Text {
+                    text: "Hamburgefonts " + w;
+                    font-family: fam;
+                    font-weight: w;
+                    font-size: 16px;
+                    color: Theme.text-1;
+                }
+            }
+        }
+    }
+
     // resize grips for a frameless window: the right and bottom edges and the corner (titlebar.js)
     if root.frameless: Rectangle {
         x: parent.width - 6px;
         width: 6px;
-        y: 40px;
-        height: parent.height - 46px;
+        y: Theme.titlebar-h;
+        height: parent.height - Theme.titlebar-h - 6px;
         TouchArea { mouse-cursor: ew-resize; pointer-event(e) => { if e.kind == PointerEventKind.down { root.begin-resize("e"); } } }
     }
     if root.frameless: Rectangle {
@@ -193,15 +219,39 @@ export component AppWindow inherits Window {
     if root.splash-visible: Rectangle {
         background: Theme.bg;
         opacity: root.splash-leaving ? 0 : 1;
-        animate opacity { duration: Theme.dur-3; easing: ease-out; }
+        animate opacity { duration: Theme.dur-4; easing: ease-out; }
         accessible-role: text;
         accessible-label: root.status;
         VerticalLayout {
             alignment: center;
             spacing: Theme.space-4;
-            Image { source: root.brand; width: 72px; height: 72px; horizontal-alignment: center; }
-            Text { text: root.app-name; color: Theme.text-1; font-family: Theme.font-display; font-size: Theme.fs-2xl; font-weight: 700; horizontal-alignment: center; }
-            Text { text: root.status; color: Theme.text-2; horizontal-alignment: center; }
+            HorizontalLayout {
+                alignment: center;
+                Rectangle {
+                    width: 72px;
+                    height: 72px;
+                    // the ring: accent-text on top, soft accent on the right, turning (splash.css .splash-ring)
+                    Image {
+                        property <angle> turn: 0deg;
+                        source: root.ring-top;
+                        colorize: root.spin ? Theme.accent-text : Theme.accent-soft-strong;
+                        transform-rotation: root.spin ? self.turn : 0deg;
+                        init => { self.turn = 360deg; }
+                        animate turn { duration: Theme.dur-4 * 3; iteration-count: -1; easing: linear; }
+                    }
+                    Image {
+                        property <angle> turn: 0deg;
+                        source: root.ring-right;
+                        colorize: Theme.accent-soft-strong;
+                        transform-rotation: root.spin ? self.turn : 0deg;
+                        init => { self.turn = 360deg; }
+                        animate turn { duration: Theme.dur-4 * 3; iteration-count: -1; easing: linear; }
+                    }
+                    Image { source: root.brand; width: 40px; height: 40px; colorize: Theme.accent; }
+                }
+            }
+            Text { text: root.app-name; color: Theme.text-1; font-size: Theme.fs-xl; font-weight: 600; horizontal-alignment: center; }
+            Text { text: root.status; color: Theme.text-2; font-size: Theme.fs-sm; horizontal-alignment: center; }
         }
     }
 }

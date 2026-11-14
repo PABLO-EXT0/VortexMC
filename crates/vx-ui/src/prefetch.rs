@@ -16,12 +16,17 @@ pub struct Spec {
 pub fn parse_spec(raw: &str) -> Option<Spec> {
     let v: Value = serde_json::from_str(raw).ok()?;
     let kind = v["kind"].as_str()?.to_string();
-    v["ref"].is_object().then(|| Spec { kind, r#ref: v["ref"].clone() })
+    v["ref"].is_object().then(|| Spec {
+        kind,
+        r#ref: v["ref"].clone(),
+    })
 }
 
 /// `config.ui.lite` off and `config.launcher.prefetch` not false.
 pub fn enabled(config: Option<&Value>) -> bool {
-    config.is_some_and(|c| !c["ui"]["lite"].as_bool().unwrap_or(false) && c["launcher"]["prefetch"] != json!(false))
+    config.is_some_and(|c| {
+        !c["ui"]["lite"].as_bool().unwrap_or(false) && c["launcher"]["prefetch"] != json!(false)
+    })
 }
 
 #[derive(Debug, PartialEq)]
@@ -32,6 +37,15 @@ pub enum Action {
     Cancel(Spec),
     /// kind "page": only the page's own module is warmed (nothing to do natively: pages are compiled in).
     WarmPage(String),
+}
+
+/// Send an `Action` to the backend (a refusal, such as Lite or a rate limit, is not an error to show).
+pub fn run(bridge: &crate::bridge::Bridge, action: Action) {
+    match action {
+        Action::Prefetch(s) => bridge.spawn("prefetch", vec![json!(s.kind), s.r#ref], |_| {}),
+        Action::Cancel(s) => bridge.spawn("cancel_prefetch", vec![json!(s.kind), s.r#ref], |_| {}),
+        Action::WarmPage(_) => {} // pages are compiled in: nothing to load ahead of the click
+    }
 }
 
 struct Active {
@@ -49,13 +63,24 @@ pub struct Prefetch {
 impl Prefetch {
     /// Pointer over / focus in on `target` (an id the shell gives each element). Returns nothing yet: the request
     /// goes out from `tick` once the pointer has stayed.
-    pub fn enter(&mut self, now: u64, target: u64, spec: Option<Spec>, enabled: bool) -> Option<Action> {
+    pub fn enter(
+        &mut self,
+        now: u64,
+        target: u64,
+        spec: Option<Spec>,
+        enabled: bool,
+    ) -> Option<Action> {
         if !enabled || self.active.as_ref().is_some_and(|a| a.target == target) {
             return None;
         }
         let spec = spec?;
         let cancelled = self.cancel();
-        self.active = Some(Active { target, spec, due: now + DELAY_MS, sent: false });
+        self.active = Some(Active {
+            target,
+            spec,
+            due: now + DELAY_MS,
+            sent: false,
+        });
         cancelled
     }
 
@@ -105,12 +130,22 @@ mod tests {
 
     #[test]
     fn parse_and_enabled() {
-        assert!(parse_spec("{").is_none() && parse_spec(r#"{"kind":1,"ref":{}}"#).is_none() && parse_spec(r#"{"kind":"x","ref":3}"#).is_none());
+        assert!(
+            parse_spec("{").is_none()
+                && parse_spec(r#"{"kind":1,"ref":{}}"#).is_none()
+                && parse_spec(r#"{"kind":"x","ref":3}"#).is_none()
+        );
         assert_eq!(spec("instance").unwrap().r#ref["id"], "a");
         assert!(!enabled(None));
-        assert!(enabled(Some(&json!({"ui": {"lite": false}, "launcher": {}}))));
-        assert!(!enabled(Some(&json!({"ui": {"lite": true}, "launcher": {}}))));
-        assert!(!enabled(Some(&json!({"ui": {}, "launcher": {"prefetch": false}}))));
+        assert!(enabled(Some(
+            &json!({"ui": {"lite": false}, "launcher": {}})
+        )));
+        assert!(!enabled(Some(
+            &json!({"ui": {"lite": true}, "launcher": {}})
+        )));
+        assert!(!enabled(Some(
+            &json!({"ui": {}, "launcher": {"prefetch": false}})
+        )));
     }
 
     #[test]
@@ -121,7 +156,10 @@ mod tests {
         assert!(p.tick(119).is_none());
         assert!(matches!(p.tick(120), Some(Action::Prefetch(s)) if s.kind == "discover"));
         assert!(p.tick(500).is_none() && p.deadline().is_none());
-        assert!(p.enter(600, 1, spec("discover"), true).is_none(), "same target is ignored");
+        assert!(
+            p.enter(600, 1, spec("discover"), true).is_none(),
+            "same target is ignored"
+        );
         assert!(matches!(p.leave(false), Some(Action::Cancel(_))));
         assert!(p.leave(false).is_none());
     }
@@ -131,18 +169,65 @@ mod tests {
         let mut p = Prefetch::default();
         p.enter(0, 1, spec("instance"), true);
         assert!(p.leave(true).is_none());
-        assert!(p.leave(false).is_none(), "nothing was sent, so nothing to cancel");
+        assert!(
+            p.leave(false).is_none(),
+            "nothing was sent, so nothing to cancel"
+        );
         assert!(p.tick(1000).is_none());
         p.enter(0, 2, spec("instance"), true);
         p.tick(200);
-        assert!(matches!(p.enter(300, 3, spec("instance"), true), Some(Action::Cancel(_))), "moving to another card cancels the sent one");
-        assert!(matches!(p.pointer_down(), None), "not sent yet");
+        assert!(
+            matches!(
+                p.enter(300, 3, spec("instance"), true),
+                Some(Action::Cancel(_))
+            ),
+            "moving to another card cancels the sent one"
+        );
+        assert!(p.pointer_down().is_none(), "not sent yet");
+    }
+
+    #[test]
+    fn actions_reach_the_bridge_with_the_js_arguments() {
+        use std::sync::{mpsc, Arc, Mutex};
+        let (tx, rx) = mpsc::channel();
+        let tx = Mutex::new(tx);
+        let call: crate::bridge::CallFn = Arc::new(move |n, a| {
+            tx.lock().unwrap().send((n.to_string(), a)).unwrap();
+            json!({"ok": true, "data": null})
+        });
+        let b =
+            crate::bridge::Bridge::new(call, Arc::new(vx_core::events::EventBus::new()), vec![]);
+        run(&b, Action::Prefetch(spec("instance").unwrap()));
+        assert_eq!(
+            rx.recv().unwrap(),
+            (
+                "prefetch".to_string(),
+                vec![json!("instance"), json!({"id": "a"})]
+            )
+        );
+        run(&b, Action::Cancel(spec("discover").unwrap()));
+        assert_eq!(
+            rx.recv().unwrap(),
+            (
+                "cancel_prefetch".to_string(),
+                vec![json!("discover"), json!({"id": "a"})]
+            )
+        );
+        run(&b, Action::WarmPage("/x".into()));
+        assert!(rx
+            .recv_timeout(std::time::Duration::from_millis(100))
+            .is_err());
     }
 
     #[test]
     fn page_kind_only_warms_and_disabled_does_nothing() {
         let mut p = Prefetch::default();
-        p.enter(0, 1, parse_spec(r#"{"kind":"page","ref":{"path":"/discover"}}"#), true);
+        p.enter(
+            0,
+            1,
+            parse_spec(r#"{"kind":"page","ref":{"path":"/discover"}}"#),
+            true,
+        );
         assert_eq!(p.tick(120), Some(Action::WarmPage("/discover".into())));
         assert!(p.pointer_down().is_none(), "a page warm is never cancelled");
         assert!(p.enter(0, 9, spec("instance"), false).is_none() && p.deadline().is_none());

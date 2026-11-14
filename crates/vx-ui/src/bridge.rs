@@ -21,7 +21,11 @@ pub struct ApiError {
 
 impl ApiError {
     fn new(code: &str, message: String) -> Self {
-        Self { code: code.into(), message, details: json!({}) }
+        Self {
+            code: code.into(),
+            message,
+            details: json!({}),
+        }
     }
 }
 
@@ -34,16 +38,31 @@ impl std::fmt::Display for ApiError {
 /// api.js `call`: unwrap the envelope or turn it into an `ApiError`.
 pub fn unwrap_envelope(name: &str, res: Value) -> Result<Value, ApiError> {
     let Some(ok) = res.get("ok").and_then(Value::as_bool) else {
-        return Err(ApiError::new("bad_response", i18n::t_with("api.bad_response_from_name", &[("name", name)])));
+        return Err(ApiError::new(
+            "bad_response",
+            i18n::t_with("api.bad_response_from_name", &[("name", name)]),
+        ));
     };
     if ok {
         return Ok(res.get("data").cloned().unwrap_or(Value::Null));
     }
     let e = &res["error"];
     Err(ApiError {
-        code: e["code"].as_str().filter(|s| !s.is_empty()).unwrap_or("error").into(),
-        message: e["message"].as_str().filter(|s| !s.is_empty()).map(String::from).unwrap_or_else(|| i18n::t("api.unknown_error")),
-        details: if e["details"].is_object() { e["details"].clone() } else { json!({}) },
+        code: e["code"]
+            .as_str()
+            .filter(|s| !s.is_empty())
+            .unwrap_or("error")
+            .into(),
+        message: e["message"]
+            .as_str()
+            .filter(|s| !s.is_empty())
+            .map(String::from)
+            .unwrap_or_else(|| i18n::t("api.unknown_error")),
+        details: if e["details"].is_object() {
+            e["details"].clone()
+        } else {
+            json!({})
+        },
     })
 }
 
@@ -59,13 +78,24 @@ impl Bridge {
     /// `methods`: the registered names (the shim defines exactly these). An unknown name is the `missing` error
     /// without reaching the registry.
     pub fn new(call: CallFn, bus: Arc<EventBus>, methods: Vec<String>) -> Self {
-        Self { call, bus, methods: Arc::new(methods), restarting: Arc::new(AtomicBool::new(false)) }
+        Self {
+            call,
+            bus,
+            methods: Arc::new(methods),
+            restarting: Arc::new(AtomicBool::new(false)),
+        }
     }
 
     /// Blocking. Only from a plain thread.
     pub fn call(&self, name: &str, args: Vec<Value>) -> Result<Value, ApiError> {
         if !self.methods.is_empty() && !self.methods.iter().any(|m| m == name) {
-            return Err(ApiError::new("missing", i18n::t_with("api.backend_method_name_is_not_available", &[("name", name)])));
+            return Err(ApiError::new(
+                "missing",
+                i18n::t_with(
+                    "api.backend_method_name_is_not_available",
+                    &[("name", name)],
+                ),
+            ));
         }
         let out = unwrap_envelope(name, (self.call)(name, args));
         if name == "restart_app" && out.is_ok() {
@@ -80,12 +110,19 @@ impl Bridge {
     }
 
     /// Run a call on its own std thread (like pywebview: one worker per call) and hand the result to `done`.
-    pub fn spawn(&self, name: &str, args: Vec<Value>, done: impl FnOnce(Result<Value, ApiError>) + Send + 'static) {
+    pub fn spawn(
+        &self,
+        name: &str,
+        args: Vec<Value>,
+        done: impl FnOnce(Result<Value, ApiError>) + Send + 'static,
+    ) {
         let (me, name) = (self.clone(), name.to_string());
-        let spawned = std::thread::Builder::new().name(format!("vx-call-{name}")).spawn({
-            let name = name.clone();
-            move || done(me.call(&name, args))
-        });
+        let spawned = std::thread::Builder::new()
+            .name(format!("vx-call-{name}"))
+            .spawn({
+                let name = name.clone();
+                move || done(me.call(&name, args))
+            });
         if let Err(e) = spawned {
             tracing::error!("could not start a worker for {name}: {e}");
         }
@@ -107,12 +144,21 @@ mod tests {
     use std::sync::mpsc;
 
     fn bridge(reply: Value) -> Bridge {
-        Bridge::new(Arc::new(move |_, _| reply.clone()), Arc::new(EventBus::new()), vec!["app_info".into()])
+        Bridge::new(
+            Arc::new(move |_, _| reply.clone()),
+            Arc::new(EventBus::new()),
+            vec!["app_info".into()],
+        )
     }
 
     #[test]
     fn unwraps_data() {
-        assert_eq!(bridge(json!({"ok": true, "data": {"a": 1}})).call("app_info", vec![]).unwrap(), json!({"a": 1}));
+        assert_eq!(
+            bridge(json!({"ok": true, "data": {"a": 1}}))
+                .call("app_info", vec![])
+                .unwrap(),
+            json!({"a": 1})
+        );
     }
 
     #[test]
@@ -120,28 +166,48 @@ mod tests {
         let e = bridge(json!({"ok": false, "error": {"code": "validation", "message": "bad", "details": {"k": 1}}}))
             .call("app_info", vec![])
             .unwrap_err();
-        assert_eq!((e.code.as_str(), e.message.as_str(), e.details), ("validation", "bad", json!({"k": 1})));
+        assert_eq!(
+            (e.code.as_str(), e.message.as_str(), e.details),
+            ("validation", "bad", json!({"k": 1}))
+        );
     }
 
     #[test]
     fn empty_error_falls_back() {
-        let e = bridge(json!({"ok": false, "error": {}})).call("app_info", vec![]).unwrap_err();
-        assert_eq!((e.code.as_str(), e.message.as_str()), ("error", "Unknown error"));
+        let e = bridge(json!({"ok": false, "error": {}}))
+            .call("app_info", vec![])
+            .unwrap_err();
+        assert_eq!(
+            (e.code.as_str(), e.message.as_str()),
+            ("error", "Unknown error")
+        );
     }
 
     #[test]
     fn bad_envelope_and_missing_method() {
         let e = bridge(json!("nope")).call("app_info", vec![]).unwrap_err();
-        assert_eq!((e.code.as_str(), e.message.as_str()), ("bad_response", "Bad response from \"app_info\""));
-        let e = bridge(json!({"ok": true})).call("nosuch", vec![]).unwrap_err();
-        assert_eq!((e.code.as_str(), e.message.as_str()), ("missing", "Backend method \"nosuch\" is not available"));
+        assert_eq!(
+            (e.code.as_str(), e.message.as_str()),
+            ("bad_response", "Bad response from \"app_info\"")
+        );
+        let e = bridge(json!({"ok": true}))
+            .call("nosuch", vec![])
+            .unwrap_err();
+        assert_eq!(
+            (e.code.as_str(), e.message.as_str()),
+            ("missing", "Backend method \"nosuch\" is not available")
+        );
     }
 
     #[test]
     fn restart_marks_the_copy_as_leaving() {
         let b = bridge(json!({"ok": true, "data": true}));
         assert!(!b.restarting().load(Ordering::SeqCst));
-        let b = Bridge::new(Arc::new(|_, _| json!({"ok": true, "data": true})), Arc::new(EventBus::new()), vec![]);
+        let b = Bridge::new(
+            Arc::new(|_, _| json!({"ok": true, "data": true})),
+            Arc::new(EventBus::new()),
+            vec![],
+        );
         b.call("get_config", vec![]).unwrap();
         assert!(!b.restarting().load(Ordering::SeqCst));
         b.call("restart_app", vec![]).unwrap();
@@ -153,7 +219,9 @@ mod tests {
         let b = bridge(json!({"ok": true, "data": 7}));
         let (tx, rx) = mpsc::channel();
         let me = std::thread::current().id();
-        b.spawn("app_info", vec![], move |r| tx.send((r, std::thread::current().id())).unwrap());
+        b.spawn("app_info", vec![], move |r| {
+            tx.send((r, std::thread::current().id())).unwrap()
+        });
         let (r, tid) = rx.recv().unwrap();
         assert_eq!(r.unwrap(), json!(7));
         assert_ne!(tid, me);

@@ -30,8 +30,16 @@ pub enum WindowCmd {
 /// What the window reports (logical pixels), for `WindowState` and the controller.
 #[derive(Debug, Clone, PartialEq)]
 pub enum WindowEvent {
-    Resized { width: f64, height: f64, maximized: bool, minimized: bool },
-    Moved { x: f64, y: f64 },
+    Resized {
+        width: f64,
+        height: f64,
+        maximized: bool,
+        minimized: bool,
+    },
+    Moved {
+        x: f64,
+        y: f64,
+    },
 }
 
 #[derive(Debug, Clone, PartialEq)]
