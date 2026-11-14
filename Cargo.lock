@@ -3968,6 +3968,7 @@ dependencies = [
  "vx-content",
  "vx-core",
  "vx-game",
+ "zip",
 ]
 
 [[package]]
@@ -4020,6 +4021,7 @@ dependencies = [
  "vx-content",
  "vx-core",
  "vx-game",
+ "vx-health",
  "vx-net",
  "wry",
 ]

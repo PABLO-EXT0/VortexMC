@@ -1,6 +1,8 @@
 //! VortexMC health (phase 7): the compatibility rules. See CONTRACT.md.
 
 pub mod base;
+pub mod bridge;
+pub mod engine;
 pub mod ranges;
 pub mod rules;
 

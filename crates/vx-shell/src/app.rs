@@ -15,6 +15,7 @@ pub struct App {
     pub accounts: Arc<vx_game::accounts::AccountServices>,
     pub launch: Arc<vx_game::launch::LaunchServices>,
     pub content: Arc<vx_content::services::ContentServices>,
+    pub health: Arc<vx_health::engine::Health>,
     pub registry: Registry,
     pub window: Arc<WindowController>,
     pub taskbar: Arc<Taskbar>,
@@ -63,6 +64,18 @@ impl App {
             vx_game::accounts::AccountServices::new(&ctx, audit.clone(), Default::default());
         let launch = vx_game::launch::LaunchServices::new(&ctx, &net, &accounts);
         let content = vx_content::services::ContentServices::new(&ctx, audit.clone(), &launch, &net);
+        let health = {
+            let m = launch.mojang.clone();
+            let h = vx_health::engine::Health::new(launch.instances.clone(), content.content.store.clone(), content.mods.clone(), ctx.bus.clone(), move |inst| {
+                let mc = inst["mc_version"].as_str()?;
+                vx_core::fsutil::read_json(&m.version_dir(mc).ok()?.join(format!("{mc}.json")))
+            });
+            let g = h.clone();
+            let _ = launch.launcher.gate.set(Box::new(move |id, confirmed| g.gate(id, confirmed)));
+            let g = h.clone();
+            *content.mods.problems.lock().unwrap() = Some(Box::new(move |id| g.problems_by_mod(id)));
+            h
+        };
         let icons = net.icons.clone();
         let shots_content = content.clone();
         let icons_content = content.clone();
@@ -80,6 +93,7 @@ impl App {
             accounts,
             launch,
             content,
+            health,
             registry: Registry::new(),
             window,
             taskbar,
@@ -94,6 +108,7 @@ impl App {
         vx_game::launch::bridge::register(&mut reg, &app.launch, &app.ctx);
         vx_game::loaders::bridge::register(&mut reg, &app.launch.loaders, &app.launch.launcher, &app.ctx);
         vx_content::bridge::register(&mut reg, &app.content);
+        vx_health::bridge::register(&mut reg, &app.health);
         let content = app.content.clone();
         app.config_hooks.lock().unwrap().push(Box::new(move || content.config_changed()));
         app.registry = reg;

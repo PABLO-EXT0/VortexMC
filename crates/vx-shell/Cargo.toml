@@ -20,6 +20,7 @@ vx-core.workspace = true
 vx-net.workspace = true
 vx-game.workspace = true
 vx-content.workspace = true
+vx-health.workspace = true
 serde.workspace = true
 serde_json.workspace = true
 tracing.workspace = true

@@ -51,6 +51,8 @@ pub struct Launcher {
     pub audit: Option<Arc<AuditLog>>,
     /// set once at start-up (phase 5): loader instances need it to launch
     pub loaders: std::sync::OnceLock<Arc<crate::loaders::Loaders>>,
+    /// the compatibility check (vx-health), run before every launch: (instance id, confirmed) -> summary
+    pub gate: std::sync::OnceLock<Box<dyn Fn(&str, bool) -> VxResult<Value> + Send + Sync>>,
     games: Mutex<HashMap<String, Arc<GameSession>>>,
 }
 
@@ -76,6 +78,7 @@ impl Launcher {
             sessions,
             audit,
             loaders: Default::default(),
+            gate: Default::default(),
             games: Mutex::default(),
         })
     }
@@ -104,7 +107,7 @@ impl Launcher {
     pub fn launch(
         self: &Arc<Self>,
         id: &str,
-        _confirmed: bool,
+        confirmed: bool,
         quick: Option<Map<String, Value>>,
     ) -> VxResult<Value> {
         let instance = self.instances.get(id)?;
@@ -142,6 +145,14 @@ impl Launcher {
             return Err(VxError::error(
                 "Instances with a mod loader cannot be started by this build yet.",
             ));
+        }
+        let mut health = Value::Null;
+        if let Some(gate) = self.gate.get() {
+            match gate(id, confirmed) {
+                Ok(h) => health = h,
+                Err(e) if e.code == "launch_blocked" => return Err(e),
+                Err(e) => tracing::error!("Compatibility check failed; launching anyway: {}", e.message), // a broken checker must never stop someone from playing
+            }
         }
         let inst = self.instances.clone();
         let iid = id.to_string();
@@ -185,7 +196,7 @@ impl Launcher {
         session.set_task(&task.id);
         self.bus.emit("game", session.to_value());
         let mut out = session.to_value();
-        out["health"] = Value::Null;
+        out["health"] = health;
         Ok(out)
     }
 
