@@ -173,7 +173,7 @@ impl HorizonNative {
     }
 
     /// A commit's full id and date. Kept, so a rebuild needs no network.
-    fn commit_fact(&self, repo: &str, r: &str) -> VxResult<Value> {
+    pub fn commit_fact(&self, repo: &str, r: &str) -> VxResult<Value> {
         let path = self.root.join(COMMITS);
         let mut known = match read_json(&path) {
             Some(Value::Object(m)) => m,

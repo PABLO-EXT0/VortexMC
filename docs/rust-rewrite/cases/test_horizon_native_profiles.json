@@ -1,0 +1,71 @@
+{
+ "test_cargo_profile_table": {
+  "rust": "crates/vx-shell/tests/horizon_native_profiles.rs::cargo_profile_table"
+ },
+ "test_old_records_name_the_cargo_profile": {
+  "rust": "crates/vx-shell/tests/horizon_native_profiles.rs::old_records_name_the_cargo_profile"
+ },
+ "test_options_refuse_anything_else": {
+  "rust": "crates/vx-shell/tests/horizon_native_profiles.rs::options_refuse_anything_else"
+ },
+ "test_options_read": {
+  "rust": "crates/vx-shell/tests/horizon_native_profiles.rs::options_read"
+ },
+ "test_strategies_pick_a_commit": {
+  "rust": "crates/vx-shell/tests/horizon_native_profiles.rs::strategies_pick_a_commit"
+ },
+ "test_culprits_prefer_named_mods_then_the_ones_off_their_pin": {
+  "rust": "crates/vx-shell/tests/horizon_native_profiles.rs::culprits_prefer_named_mods_then_the_ones_off_their_pin"
+ },
+ "test_how_it_was_asked_is_in_the_fingerprint": {
+  "rust": "crates/vx-shell/tests/horizon_native_profiles.rs::how_it_was_asked_is_in_the_fingerprint"
+ },
+ "test_each_profile_compiles_its_own_way": {
+  "rust": "crates/vx-shell/tests/horizon_native_profiles.rs::each_profile_compiles_its_own_way"
+ },
+ "test_picking_a_profile_asks_for_a_rebuild_and_back_again_needs_none": {
+  "rust": "crates/vx-shell/tests/horizon_native_profiles.rs::picking_a_profile_asks_for_a_rebuild_and_back_again_needs_none"
+ },
+ "test_set_profile_is_checked": {
+  "rust": "crates/vx-shell/tests/horizon_native_profiles.rs::set_profile_is_checked"
+ },
+ "test_a_review_for_one_profile_does_not_start_another": {
+  "rust": "crates/vx-shell/tests/horizon_native_profiles.rs::a_review_for_one_profile_does_not_start_another"
+ },
+ "test_mismatch_is_still_refused_by_default": {
+  "rust": "crates/vx-shell/tests/horizon_native_profiles.rs::mismatch_is_still_refused_by_default"
+ },
+ "test_try_anyway_builds_every_mod_on_the_newest_commit": {
+  "rust": "crates/vx-shell/tests/horizon_native_profiles.rs::try_anyway_builds_every_mod_on_the_newest_commit"
+ },
+ "test_the_yes_is_for_that_strategy_only": {
+  "rust": "crates/vx-shell/tests/horizon_native_profiles.rs::the_yes_is_for_that_strategy_only"
+ },
+ "test_base_strategy_builds_on_the_instances_horizon": {
+  "rust": "crates/vx-shell/tests/horizon_native_profiles.rs::base_strategy_builds_on_the_instances_horizon"
+ },
+ "test_a_mod_that_stops_the_build_is_left_out": {
+  "rust": "crates/vx-shell/tests/horizon_native_profiles.rs::a_mod_that_stops_the_build_is_left_out"
+ },
+ "test_without_the_option_a_failure_is_just_a_failure": {
+  "rust": "crates/vx-shell/tests/horizon_native_profiles.rs::without_the_option_a_failure_is_just_a_failure"
+ },
+ "test_a_named_mod_is_left_out_even_on_one_commit": {
+  "rust": "crates/vx-shell/tests/horizon_native_profiles.rs::a_named_mod_is_left_out_even_on_one_commit"
+ },
+ "test_when_nothing_is_left_the_build_fails": {
+  "rust": "crates/vx-shell/tests/horizon_native_profiles.rs::when_nothing_is_left_the_build_fails"
+ },
+ "test_pin_options_are_checked": {
+  "rust": "crates/vx-shell/tests/horizon_native_profiles.rs::pin_options_are_checked"
+ },
+ "test_pin_picks_one_of_the_pins_without_dates": {
+  "rust": "crates/vx-shell/tests/horizon_native_profiles.rs::pin_picks_one_of_the_pins_without_dates"
+ },
+ "test_building_on_a_group_needs_no_github": {
+  "rust": "crates/vx-shell/tests/horizon_native_profiles.rs::building_on_a_group_needs_no_github"
+ },
+ "test_a_busy_github_is_retried_then_explained": {
+  "rust": "crates/vx-shell/tests/horizon_native_profiles.rs::a_busy_github_is_retried_then_explained"
+ }
+}
