@@ -40,6 +40,9 @@ fn capitalize(s: &str) -> String {
     c.next().map(|f| f.to_uppercase().collect::<String>() + c.as_str()).unwrap_or_default()
 }
 
+/// (instance id, confirmed) -> health summary, or `launch_blocked`
+pub type Gate = Box<dyn Fn(&str, bool) -> VxResult<Value> + Send + Sync>;
+
 pub struct Launcher {
     pub bus: EventBus,
     pub tasks: TaskManager,
@@ -52,7 +55,7 @@ pub struct Launcher {
     /// set once at start-up (phase 5): loader instances need it to launch
     pub loaders: std::sync::OnceLock<Arc<crate::loaders::Loaders>>,
     /// the compatibility check (vx-health), run before every launch: (instance id, confirmed) -> summary
-    pub gate: std::sync::OnceLock<Box<dyn Fn(&str, bool) -> VxResult<Value> + Send + Sync>>,
+    pub gate: std::sync::OnceLock<Gate>,
     games: Mutex<HashMap<String, Arc<GameSession>>>,
 }
 
