@@ -119,7 +119,13 @@ impl AccountServices {
             })
         });
         let s = sessions.clone();
-        let mut ely_skins = ely_skins::ElySkins::new(root.join("skins_ely"), accounts.clone(), Arc::new(move || { s.publish(); }));
+        let mut ely_skins = ely_skins::ElySkins::new(
+            root.join("skins_ely"),
+            accounts.clone(),
+            Arc::new(move || {
+                s.publish();
+            }),
+        );
         ely_skins.skin_system = w.skin_system.clone();
         let skins = Arc::new(skins::SkinRouter {
             accounts: accounts.clone(),

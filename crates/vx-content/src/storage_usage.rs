@@ -1,8 +1,8 @@
 //! services/storage_usage.py: where the disk space goes. Read-only; links are never followed; a folder with more
 //! than `FILE_LIMIT` files is reported as "at least". Names read from disk are untrusted text.
 
-use crate::worlds::{read_level, MAX_WORLDS};
 use crate::clean_text;
+use crate::worlds::{read_level, MAX_WORLDS};
 use serde_json::{json, Value};
 use std::collections::HashSet;
 use std::path::{Path, PathBuf};
@@ -14,7 +14,9 @@ use vx_game::instances::Instances;
 pub const FILE_LIMIT: usize = 400_000;
 pub const TOP_WORLDS: usize = 30;
 pub const NAME_LIMIT: usize = 80;
-pub const FOLDER_KEYS: [&str; 7] = ["runtimes", "shared", "horizon", "backups", "cache", "tmp", "logs"];
+pub const FOLDER_KEYS: [&str; 7] = [
+    "runtimes", "shared", "horizon", "backups", "cache", "tmp", "logs",
+];
 
 /// (bytes, complete) for a folder or file. Links are not followed; `skip` holds folder paths to leave out.
 pub fn measure(path: &Path, limit: usize, skip: &HashSet<PathBuf>) -> (u64, bool) {
@@ -26,16 +28,24 @@ pub fn measure(path: &Path, limit: usize, skip: &HashSet<PathBuf>) -> (u64, bool
     }
     let (mut total, mut seen, mut stack) = (0u64, 0usize, vec![path.to_path_buf()]);
     while let Some(here) = stack.pop() {
-        if skip.contains(&here) { continue; }
-        let Ok(rd) = std::fs::read_dir(&here) else { continue };
+        if skip.contains(&here) {
+            continue;
+        }
+        let Ok(rd) = std::fs::read_dir(&here) else {
+            continue;
+        };
         for e in rd.flatten() {
             let Ok(ft) = e.file_type() else { continue };
-            if ft.is_symlink() { continue; }
+            if ft.is_symlink() {
+                continue;
+            }
             if ft.is_dir() {
                 stack.push(e.path());
             } else if ft.is_file() {
                 seen += 1;
-                if seen > limit { return (total, false); }
+                if seen > limit {
+                    return (total, false);
+                }
                 total += e.metadata().map(|m| m.len()).unwrap_or(0);
             }
         }
@@ -44,8 +54,15 @@ pub fn measure(path: &Path, limit: usize, skip: &HashSet<PathBuf>) -> (u64, bool
 }
 
 fn text(v: &Value, fallback: &str) -> String {
-    let c = v.as_str().map(|s| clean_text(s, NAME_LIMIT).trim().to_string()).unwrap_or_default();
-    if c.is_empty() { fallback.to_string() } else { c }
+    let c = v
+        .as_str()
+        .map(|s| clean_text(s, NAME_LIMIT).trim().to_string())
+        .unwrap_or_default();
+    if c.is_empty() {
+        fallback.to_string()
+    } else {
+        c
+    }
 }
 
 pub struct StorageUsage {
@@ -56,7 +73,11 @@ pub struct StorageUsage {
 
 impl StorageUsage {
     pub fn new(paths: Arc<Paths>, instances: Arc<Instances>) -> Self {
-        Self { paths, instances, limit: FILE_LIMIT }
+        Self {
+            paths,
+            instances,
+            limit: FILE_LIMIT,
+        }
     }
 
     fn folder(&self, key: &str) -> PathBuf {
@@ -72,18 +93,26 @@ impl StorageUsage {
         }
     }
 
-    fn instance(&self, folder: &Path, names: &std::collections::HashMap<String, String>) -> (Value, Vec<Value>) {
+    fn instance(
+        &self,
+        folder: &Path,
+        names: &std::collections::HashMap<String, String>,
+    ) -> (Value, Vec<Value>) {
         let id = folder.file_name().unwrap().to_string_lossy().to_string();
         let name = names.get(&id).cloned().unwrap_or(id.clone());
         let saves = folder.join("minecraft").join("saves");
         let mut worlds = Vec::<Value>::new();
         let linked = std::fs::symlink_metadata(&saves).is_ok_and(|m| m.file_type().is_symlink());
         if saves.is_dir() && !linked {
-            let mut kids: Vec<_> = std::fs::read_dir(&saves).map(|rd| rd.flatten().map(|e| e.path()).collect()).unwrap_or_default();
+            let mut kids: Vec<_> = std::fs::read_dir(&saves)
+                .map(|rd| rd.flatten().map(|e| e.path()).collect())
+                .unwrap_or_default();
             kids.sort();
             for d in kids.into_iter().take(MAX_WORLDS) {
                 let link = std::fs::symlink_metadata(&d).is_ok_and(|m| m.file_type().is_symlink());
-                if link || !d.is_dir() || !d.join("level.dat").is_file() { continue; }
+                if link || !d.is_dir() || !d.join("level.dat").is_file() {
+                    continue;
+                }
                 let (size, exact) = measure(&d, self.limit, &HashSet::new());
                 let info = read_level(&d);
                 let dn = d.file_name().unwrap().to_string_lossy().to_string();
@@ -105,14 +134,24 @@ impl StorageUsage {
         let started = Instant::now();
         let p = &self.paths;
         let (listed, _) = self.instances.list();
-        let names: std::collections::HashMap<String, String> = listed.iter()
-            .filter_map(|i| i["id"].as_str().map(|id| (id.to_string(), text(&i["name"], id)))).collect();
+        let names: std::collections::HashMap<String, String> = listed
+            .iter()
+            .filter_map(|i| {
+                i["id"]
+                    .as_str()
+                    .map(|id| (id.to_string(), text(&i["name"], id)))
+            })
+            .collect();
         let (mut rows, mut worlds) = (Vec::<Value>::new(), Vec::<Value>::new());
-        let mut dirs: Vec<PathBuf> = std::fs::read_dir(p.instances_dir()).map(|rd| rd.flatten().map(|e| e.path()).collect()).unwrap_or_default();
+        let mut dirs: Vec<PathBuf> = std::fs::read_dir(p.instances_dir())
+            .map(|rd| rd.flatten().map(|e| e.path()).collect())
+            .unwrap_or_default();
         dirs.sort();
         for d in dirs {
             let link = std::fs::symlink_metadata(&d).is_ok_and(|m| m.file_type().is_symlink());
-            if link || !d.is_dir() { continue; }
+            if link || !d.is_dir() {
+                continue;
+            }
             let (row, found) = self.instance(&d, &names);
             rows.push(row);
             worlds.extend(found);
@@ -120,30 +159,75 @@ impl StorageUsage {
         rows.sort_by(|a, b| b["size"].as_u64().cmp(&a["size"].as_u64()));
         worlds.sort_by(|a, b| b["size"].as_u64().cmp(&a["size"].as_u64()));
         let none = HashSet::new();
-        let parts: Vec<(u64, bool)> = FOLDER_KEYS.iter().map(|k| measure(&self.folder(k), self.limit, &none)).collect();
+        let parts: Vec<(u64, bool)> = FOLDER_KEYS
+            .iter()
+            .map(|k| measure(&self.folder(k), self.limit, &none))
+            .collect();
         let (trash_all, trash_exact) = measure(&p.trash_dir(), self.limit, &none);
         let (world_trash, wt_exact) = measure(&p.trash_dir().join("worlds"), self.limit, &none);
-        let mut known: HashSet<String> = FOLDER_KEYS.iter().map(|k| self.folder(k).file_name().unwrap().to_string_lossy().to_string()).collect();
-        known.insert(p.instances_dir().file_name().unwrap().to_string_lossy().to_string());
-        known.insert(p.trash_dir().file_name().unwrap().to_string_lossy().to_string());
+        let mut known: HashSet<String> = FOLDER_KEYS
+            .iter()
+            .map(|k| {
+                self.folder(k)
+                    .file_name()
+                    .unwrap()
+                    .to_string_lossy()
+                    .to_string()
+            })
+            .collect();
+        known.insert(
+            p.instances_dir()
+                .file_name()
+                .unwrap()
+                .to_string_lossy()
+                .to_string(),
+        );
+        known.insert(
+            p.trash_dir()
+                .file_name()
+                .unwrap()
+                .to_string_lossy()
+                .to_string(),
+        );
         let (mut other, mut other_exact) = (0u64, true);
         if let Ok(rd) = std::fs::read_dir(&p.root) {
             for e in rd.flatten() {
-                if known.contains(&e.file_name().to_string_lossy().to_string()) { continue; }
+                if known.contains(&e.file_name().to_string_lossy().to_string()) {
+                    continue;
+                }
                 let (s, x) = measure(&e.path(), self.limit, &none);
                 other += s;
                 other_exact &= x;
             }
         }
-        let worlds_total: u64 = rows.iter().map(|r| r["worlds_size"].as_u64().unwrap()).sum();
-        let instances_total = rows.iter().map(|r| r["size"].as_u64().unwrap()).sum::<u64>() - worlds_total;
+        let worlds_total: u64 = rows
+            .iter()
+            .map(|r| r["worlds_size"].as_u64().unwrap())
+            .sum();
+        let instances_total = rows
+            .iter()
+            .map(|r| r["size"].as_u64().unwrap())
+            .sum::<u64>()
+            - worlds_total;
         let rows_exact = rows.iter().all(|r| r["exact"] == true);
-        let mut cats: Vec<(String, u64, bool)> = vec![("worlds".into(), worlds_total, rows_exact), ("instances".into(), instances_total, rows_exact)];
-        for (k, (s, x)) in FOLDER_KEYS.iter().zip(&parts) { cats.push((k.to_string(), *s, *x)); }
-        cats.push(("trash".into(), trash_all.saturating_sub(world_trash), trash_exact));
+        let mut cats: Vec<(String, u64, bool)> = vec![
+            ("worlds".into(), worlds_total, rows_exact),
+            ("instances".into(), instances_total, rows_exact),
+        ];
+        for (k, (s, x)) in FOLDER_KEYS.iter().zip(&parts) {
+            cats.push((k.to_string(), *s, *x));
+        }
+        cats.push((
+            "trash".into(),
+            trash_all.saturating_sub(world_trash),
+            trash_exact,
+        ));
         cats.push(("world_trash".into(), world_trash, wt_exact));
         cats.push(("other".into(), other, other_exact));
-        let categories: Vec<Value> = cats.iter().map(|(k, s, x)| json!({"key": k, "size": s, "exact": x})).collect();
+        let categories: Vec<Value> = cats
+            .iter()
+            .map(|(k, s, x)| json!({"key": k, "size": s, "exact": x}))
+            .collect();
         let disk = crate::disk_usage(&p.root);
         let more = worlds.len().saturating_sub(TOP_WORLDS);
         let count = worlds.len();

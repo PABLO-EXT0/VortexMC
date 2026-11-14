@@ -36,8 +36,21 @@ pub struct Diagnostics {
 }
 
 impl Diagnostics {
-    pub fn new(ctx: Arc<AppContext>, accounts: Arc<Accounts>, instances: Arc<Instances>, java: Arc<JavaManager>, audit: Arc<AuditLog>) -> Self {
-        Self { ctx, accounts, instances, java, audit, held: Mutex::new(HashMap::new()) }
+    pub fn new(
+        ctx: Arc<AppContext>,
+        accounts: Arc<Accounts>,
+        instances: Arc<Instances>,
+        java: Arc<JavaManager>,
+        audit: Arc<AuditLog>,
+    ) -> Self {
+        Self {
+            ctx,
+            accounts,
+            instances,
+            java,
+            audit,
+            held: Mutex::new(HashMap::new()),
+        }
     }
 
     fn names(&self) -> Vec<String> {
@@ -45,7 +58,9 @@ impl Diagnostics {
         let mut out = vec![];
         for a in list["accounts"].as_array().into_iter().flatten() {
             for k in ["name", "uuid", "id"] {
-                if let Some(s) = a[k].as_str().filter(|s| s.chars().count() >= 3) { out.push(s.to_string()) }
+                if let Some(s) = a[k].as_str().filter(|s| s.chars().count() >= 3) {
+                    out.push(s.to_string())
+                }
             }
         }
         out
@@ -55,35 +70,118 @@ impl Diagnostics {
         let c = &self.ctx;
         let found = self.instances.list().0;
         let status = c.secrets.status();
-        let keys: Vec<String> = status.as_object().into_iter().flatten().filter(|(_, v)| vx_core::bridge::truthy(v)).map(|(k, _)| k.clone()).collect();
-        let mut lines = vec![format!("{APP_NAME} {VERSION}"), format!("Platform: {}", std::env::consts::OS), format!("Backend: Rust {}", env!("CARGO_PKG_VERSION")),
-            format!("Memory: {} MB", vx_core::osutil::total_memory_mb().map(|m| m.to_string()).unwrap_or_else(|| "None".into())),
-            format!("Time: {}", chrono_like_now()), String::new(),
-            format!("Features: microsoft_login={}", if microsoft_login_enabled() { "on" } else { "off" }),
-            format!("Keys configured: {}", if keys.is_empty() { "none".into() } else { keys.join(", ") }),
-            format!("Trusted download sites: {}", ALLOWED_HOSTS.join(", ")), String::new(), "Java runtimes:".into()];
+        let keys: Vec<String> = status
+            .as_object()
+            .into_iter()
+            .flatten()
+            .filter(|(_, v)| vx_core::bridge::truthy(v))
+            .map(|(k, _)| k.clone())
+            .collect();
+        let mut lines = vec![
+            format!("{APP_NAME} {VERSION}"),
+            format!("Platform: {}", std::env::consts::OS),
+            format!("Backend: Rust {}", env!("CARGO_PKG_VERSION")),
+            format!(
+                "Memory: {} MB",
+                vx_core::osutil::total_memory_mb()
+                    .map(|m| m.to_string())
+                    .unwrap_or_else(|| "None".into())
+            ),
+            format!("Time: {}", chrono_like_now()),
+            String::new(),
+            format!(
+                "Features: microsoft_login={}",
+                if microsoft_login_enabled() {
+                    "on"
+                } else {
+                    "off"
+                }
+            ),
+            format!(
+                "Keys configured: {}",
+                if keys.is_empty() {
+                    "none".into()
+                } else {
+                    keys.join(", ")
+                }
+            ),
+            format!("Trusted download sites: {}", ALLOWED_HOSTS.join(", ")),
+            String::new(),
+            "Java runtimes:".into(),
+        ];
         for j in self.java.list() {
-            lines.push(format!("  Java {} ({}, {}) {}", vx_content::pystr(&j["major"]), j["arch"].as_str().unwrap_or(""), if vx_core::bridge::truthy(&j["managed"]) { "managed" } else { "system" }, j["path"].as_str().unwrap_or("")));
+            lines.push(format!(
+                "  Java {} ({}, {}) {}",
+                vx_content::pystr(&j["major"]),
+                j["arch"].as_str().unwrap_or(""),
+                if vx_core::bridge::truthy(&j["managed"]) {
+                    "managed"
+                } else {
+                    "system"
+                },
+                j["path"].as_str().unwrap_or("")
+            ));
         }
         lines.push(String::new());
         lines.push(format!("Instances: {}", found.len()));
         for (n, i) in found.iter().enumerate() {
             let id = i["id"].as_str().unwrap_or("");
-            let mods = self.instances.game_dir(id).ok().and_then(|g| std::fs::read_dir(g.join("mods")).ok()).map(|rd| rd.flatten().filter(|e| e.file_name().to_string_lossy().ends_with(".jar")).count()).unwrap_or(0);
+            let mods = self
+                .instances
+                .game_dir(id)
+                .ok()
+                .and_then(|g| std::fs::read_dir(g.join("mods")).ok())
+                .map(|rd| {
+                    rd.flatten()
+                        .filter(|e| e.file_name().to_string_lossy().ends_with(".jar"))
+                        .count()
+                })
+                .unwrap_or(0);
             let s = |k: &str| i[k].as_str().unwrap_or("").to_string();
-            lines.push(format!("  #{}: {} Minecraft {} loader={} {} memory={}MB mods={mods} jvm_args={} java={}", n + 1,
-                if s("type").is_empty() { "vanilla".into() } else { s("type") }, s("mc_version"), if s("loader").is_empty() { "none".into() } else { s("loader") }, s("loader_version"),
-                vx_content::pystr(&i["memory_mb"]), if s("jvm_args").is_empty() { "default" } else { "custom" }, if s("java_path").is_empty() { "managed" } else { "custom" }));
+            lines.push(format!(
+                "  #{}: {} Minecraft {} loader={} {} memory={}MB mods={mods} jvm_args={} java={}",
+                n + 1,
+                if s("type").is_empty() {
+                    "vanilla".into()
+                } else {
+                    s("type")
+                },
+                s("mc_version"),
+                if s("loader").is_empty() {
+                    "none".into()
+                } else {
+                    s("loader")
+                },
+                s("loader_version"),
+                vx_content::pystr(&i["memory_mb"]),
+                if s("jvm_args").is_empty() {
+                    "default"
+                } else {
+                    "custom"
+                },
+                if s("java_path").is_empty() {
+                    "managed"
+                } else {
+                    "custom"
+                }
+            ));
         }
         lines.push(String::new());
         lines.push("Settings:".into());
-        lines.push(vx_core::pyjson::dumps(&sorted(&c.config.get()), vx_core::pyjson::Style::Default).chars().take(6000).collect());
+        lines.push(
+            vx_core::pyjson::dumps(&sorted(&c.config.get()), vx_core::pyjson::Style::Default)
+                .chars()
+                .take(6000)
+                .collect(),
+        );
         lines.join("\n")
     }
 
     fn tail(path: &std::path::Path, limit: u64) -> String {
         use std::io::{Read, Seek, SeekFrom};
-        let Ok(mut f) = std::fs::File::open(path) else { return String::new() };
+        let Ok(mut f) = std::fs::File::open(path) else {
+            return String::new();
+        };
         let size = f.metadata().map(|m| m.len()).unwrap_or(0);
         let _ = f.seek(SeekFrom::Start(size.saturating_sub(limit)));
         let mut b = vec![];
@@ -98,12 +196,24 @@ impl Diagnostics {
         let logs = self.ctx.paths.logs_dir();
         for n in ["launcher.log", "launcher.log.1"] {
             let t = Self::tail(&logs.join(n), MAX_LOG);
-            if !t.is_empty() { raw.push((n.into(), t)) }
+            if !t.is_empty() {
+                raw.push((n.into(), t))
+            }
         }
-        let audit: Vec<String> = self.audit.tail(500).iter().rev().map(|e| e.to_string()).collect();
-        if !audit.is_empty() { raw.push(("audit.log".into(), audit.join("\n"))) }
+        let audit: Vec<String> = self
+            .audit
+            .tail(500)
+            .iter()
+            .rev()
+            .map(|e| e.to_string())
+            .collect();
+        if !audit.is_empty() {
+            raw.push(("audit.log".into(), audit.join("\n")))
+        }
         let startup = Self::tail(&self.ctx.paths.root.join("startup.json"), 64_000);
-        if !startup.is_empty() { raw.push(("startup.json".into(), startup)) }
+        if !startup.is_empty() {
+            raw.push(("startup.json".into(), startup))
+        }
         let (mut files, mut listing, mut total) = (vec![], vec![], 0usize);
         for (name, text) in raw {
             let (clean, n) = redact_counted(&text, &name_refs);
@@ -113,7 +223,10 @@ impl Diagnostics {
             files.push((name, bytes));
         }
         let handle = uuid::Uuid::new_v4().simple().to_string()[..16].to_string();
-        let system: String = String::from_utf8_lossy(&files[0].1).chars().take(12000).collect();
+        let system: String = String::from_utf8_lossy(&files[0].1)
+            .chars()
+            .take(12000)
+            .collect();
         let now = vx_core::now();
         let mut held = self.held.lock().unwrap();
         held.retain(|_, v| now - v.time < TTL);
@@ -125,26 +238,47 @@ impl Diagnostics {
     }
 
     pub fn save(&self, handle: &Value) -> VxResult<Value> {
-        let Some(h) = handle.as_str() else { return Err(VxError::validation("Bad preview handle")) };
+        let Some(h) = handle.as_str() else {
+            return Err(VxError::validation("Bad preview handle"));
+        };
         let held = self.held.lock().unwrap();
-        let Some(held) = held.get(h) else { return Err(VxError::not_found("That preview has expired. Preview the diagnostics again.")) };
+        let Some(held) = held.get(h) else {
+            return Err(VxError::not_found(
+                "That preview has expired. Preview the diagnostics again.",
+            ));
+        };
         let name = format!("vortexmc-diagnostics-{}.zip", stamp());
         let mut z = zip::ZipWriter::new(std::io::Cursor::new(vec![]));
-        let o = zip::write::SimpleFileOptions::default().compression_method(zip::CompressionMethod::Deflated);
+        let o = zip::write::SimpleFileOptions::default()
+            .compression_method(zip::CompressionMethod::Deflated);
         for (f, data) in &held.files {
-            z.start_file(f, o).and_then(|_| z.write_all(data).map_err(Into::into)).map_err(|e| VxError::fs(format!("Could not save the diagnostics: {e}")))?;
+            z.start_file(f, o)
+                .and_then(|_| z.write_all(data).map_err(Into::into))
+                .map_err(|e| VxError::fs(format!("Could not save the diagnostics: {e}")))?;
         }
-        let buf = z.finish().map_err(|e| VxError::fs(e.to_string()))?.into_inner();
+        let buf = z
+            .finish()
+            .map_err(|e| VxError::fs(e.to_string()))?
+            .into_inner();
         let out = self.ctx.paths.exports_dir();
-        std::fs::create_dir_all(&out).and_then(|_| std::fs::write(out.join(&name), &buf)).map_err(|e| VxError::fs(format!("Could not save the diagnostics: {e}")))?;
-        self.audit.record("export_diagnostics", &[("name", json!(name)), ("size", json!(buf.len()))]);
+        std::fs::create_dir_all(&out)
+            .and_then(|_| std::fs::write(out.join(&name), &buf))
+            .map_err(|e| VxError::fs(format!("Could not save the diagnostics: {e}")))?;
+        self.audit.record(
+            "export_diagnostics",
+            &[("name", json!(name)), ("size", json!(buf.len()))],
+        );
         Ok(json!({"name": name, "size": buf.len(), "folder": "exports"}))
     }
 }
 
 fn sorted(v: &Value) -> Value {
     match v {
-        Value::Object(m) => { let mut k: Vec<_> = m.iter().collect(); k.sort_by(|a, b| a.0.cmp(b.0)); Value::Object(k.into_iter().map(|(k, v)| (k.clone(), sorted(v))).collect()) }
+        Value::Object(m) => {
+            let mut k: Vec<_> = m.iter().collect();
+            k.sort_by(|a, b| a.0.cmp(b.0));
+            Value::Object(k.into_iter().map(|(k, v)| (k.clone(), sorted(v))).collect())
+        }
         Value::Array(a) => Value::Array(a.iter().map(sorted).collect()),
         o => o.clone(),
     }
@@ -152,10 +286,28 @@ fn sorted(v: &Value) -> Value {
 
 fn stamp() -> String {
     let t = time::OffsetDateTime::now_local().unwrap_or_else(|_| time::OffsetDateTime::now_utc());
-    format!("{:04}{:02}{:02}-{:02}{:02}{:02}", t.year(), u8::from(t.month()), t.day(), t.hour(), t.minute(), t.second())
+    format!(
+        "{:04}{:02}{:02}-{:02}{:02}{:02}",
+        t.year(),
+        u8::from(t.month()),
+        t.day(),
+        t.hour(),
+        t.minute(),
+        t.second()
+    )
 }
 
 fn chrono_like_now() -> String {
     let t = time::OffsetDateTime::now_local().unwrap_or_else(|_| time::OffsetDateTime::now_utc());
-    format!("{:04}-{:02}-{:02} {:02}:{:02}:{:02} {:+03}{:02}", t.year(), u8::from(t.month()), t.day(), t.hour(), t.minute(), t.second(), t.offset().whole_hours(), t.offset().minutes_past_hour().abs())
+    format!(
+        "{:04}-{:02}-{:02} {:02}:{:02}:{:02} {:+03}{:02}",
+        t.year(),
+        u8::from(t.month()),
+        t.day(),
+        t.hour(),
+        t.minute(),
+        t.second(),
+        t.offset().whole_hours(),
+        t.offset().minutes_past_hour().abs()
+    )
 }

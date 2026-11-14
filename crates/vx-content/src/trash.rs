@@ -35,7 +35,11 @@ fn free_name(path: &Path) -> VxResult<PathBuf> {
         }
     };
     for n in 1..100 {
-        let label = if n == 1 { " (restored)".to_string() } else { format!(" (restored {n})") };
+        let label = if n == 1 {
+            " (restored)".to_string()
+        } else {
+            format!(" (restored {n})")
+        };
         let c = path.with_file_name(format!("{stem}{label}{suffix}"));
         if !c.exists() {
             return Ok(c);
@@ -110,9 +114,15 @@ impl Trash {
         let root = std::fs::canonicalize(&self.paths.root).unwrap_or(self.paths.root.clone());
         let rel = std::fs::canonicalize(source)
             .ok()
-            .and_then(|p| p.strip_prefix(&root).ok().map(|r| r.to_string_lossy().replace('\\', "/")))
+            .and_then(|p| {
+                p.strip_prefix(&root)
+                    .ok()
+                    .map(|r| r.to_string_lossy().replace('\\', "/"))
+            })
             .ok_or_else(|| {
-                VxError::validation("Only items inside the VortexMC data folder can be moved to the trash")
+                VxError::validation(
+                    "Only items inside the VortexMC data folder can be moved to the trash",
+                )
             })?;
         if !RESTORE_BASES.contains(&rel.split('/').next().unwrap_or("")) {
             return Err(VxError::validation("That folder is not kept in the trash"));
@@ -131,7 +141,9 @@ impl Trash {
         let mut meta = json!({"id": id, "kind": kind, "label": label.chars().take(120).collect::<String>(),
             "rel": rel, "is_dir": source.is_dir(), "size": size, "trashed_at": vx_core::now(),
             "instance_id": instance_id.chars().take(64).collect::<String>()});
-        if let Some(x) = extra.filter(|x| !x.is_null() && x.as_object().is_none_or(|o| !o.is_empty())) {
+        if let Some(x) =
+            extra.filter(|x| !x.is_null() && x.as_object().is_none_or(|o| !o.is_empty()))
+        {
             if x.to_string().len() > MAX_EXTRA {
                 return Err(VxError::validation("Too much data to keep with the item"));
             }
@@ -147,11 +159,20 @@ impl Trash {
             if let Err(e) = r {
                 let _ = std::fs::remove_dir_all(&folder);
                 return Err(VxError::fs(format!(
-                    "Could not move {} to the trash: {}", meta["label"].as_str().unwrap(), e.message
+                    "Could not move {} to the trash: {}",
+                    meta["label"].as_str().unwrap(),
+                    e.message
                 )));
             }
-            self.audit.record("trash", &[("kind", json!(kind)), ("label", meta["label"].clone()),
-                ("size", json!(size)), ("instance", meta["instance_id"].clone())]);
+            self.audit.record(
+                "trash",
+                &[
+                    ("kind", json!(kind)),
+                    ("label", meta["label"].clone()),
+                    ("size", json!(size)),
+                    ("instance", meta["instance_id"].clone()),
+                ],
+            );
             self.enforce_held(&id);
         }
         self.changed();
@@ -160,7 +181,9 @@ impl Trash {
 
     fn read(&self, id: &Value) -> VxResult<Value> {
         let id = match id.as_str() {
-            Some(s) if !s.is_empty() && s.len() <= 24 && s.chars().all(|c| c.is_alphanumeric()) => s,
+            Some(s) if !s.is_empty() && s.len() <= 24 && s.chars().all(|c| c.is_alphanumeric()) => {
+                s
+            }
             _ => return Err(VxError::validation("Bad trash id")),
         };
         match read_json(&self.root.join(id).join("meta.json")) {
@@ -171,7 +194,9 @@ impl Trash {
 
     fn all(&self) -> Vec<Value> {
         let mut out = Vec::new();
-        let Ok(rd) = std::fs::read_dir(&self.root) else { return out };
+        let Ok(rd) = std::fs::read_dir(&self.root) else {
+            return out;
+        };
         for e in rd.flatten() {
             let d = e.path();
             let name = e.file_name().to_string_lossy().to_string();
@@ -184,7 +209,11 @@ impl Trash {
                 }
             }
         }
-        out.sort_by(|a, b| num(&a["trashed_at"]).partial_cmp(&num(&b["trashed_at"])).unwrap());
+        out.sort_by(|a, b| {
+            num(&a["trashed_at"])
+                .partial_cmp(&num(&b["trashed_at"]))
+                .unwrap()
+        });
         out
     }
 
@@ -219,7 +248,9 @@ impl Trash {
             let m = self.read(id)?;
             let rel = safe_relative(m["rel"].as_str().unwrap_or(""))?;
             if !RESTORE_BASES.contains(&rel.split('/').next().unwrap()) {
-                return Err(VxError::validation("This item cannot be restored to that place"));
+                return Err(VxError::validation(
+                    "This item cannot be restored to that place",
+                ));
             }
             let mut t = safe_join(&self.paths.root, &rel)?;
             let inst = m["instance_id"].as_str().unwrap_or("").to_string();
@@ -230,15 +261,18 @@ impl Trash {
                 let home = rel.split('/').take(2).collect::<Vec<_>>().join("/");
                 if !safe_join(&self.paths.root, &home)?.is_dir() {
                     return Err(VxError::not_found(
-                        "The instance this came from no longer exists, so it cannot be put back"));
+                        "The instance this came from no longer exists, so it cannot be put back",
+                    ));
                 }
             }
             let mut ren = false;
             if t.exists() || std::fs::symlink_metadata(&t).is_ok() {
                 if on_conflict == "ask" {
                     let n = t.file_name().unwrap().to_string_lossy().to_string();
-                    return Err(conflict(format!("{n} already exists. Restore it under a new name?"))
-                        .with_details(json!({"name": n})));
+                    return Err(conflict(format!(
+                        "{n} already exists. Restore it under a new name?"
+                    ))
+                    .with_details(json!({"name": n})));
                 }
                 t = free_name(&t)?;
                 ren = true;
@@ -250,31 +284,51 @@ impl Trash {
                 .and_then(|_| mv(&item, &t));
             if let Err(e) = r {
                 return Err(VxError::fs(format!(
-                    "Could not restore {}: {e}", m["label"].as_str().unwrap_or("the item"))));
+                    "Could not restore {}: {e}",
+                    m["label"].as_str().unwrap_or("the item")
+                )));
             }
             let kind = m["kind"].as_str().unwrap_or("").to_string();
             if let Some(hook) = self.restorers.lock().unwrap().get(&kind) {
                 // the files are back; a failed bookkeeping step must not undo that
-                let _ = std::panic::catch_unwind(std::panic::AssertUnwindSafe(|| hook(&m, &t, ren)));
+                let _ =
+                    std::panic::catch_unwind(std::panic::AssertUnwindSafe(|| hook(&m, &t, ren)));
             }
             let _ = std::fs::remove_dir_all(self.root.join(m["id"].as_str().unwrap()));
-            self.audit.record("restore", &[("kind", m["kind"].clone()), ("label", m["label"].clone()),
-                ("size", m["size"].clone()), ("instance", json!(inst)), ("renamed", json!(ren))]);
+            self.audit.record(
+                "restore",
+                &[
+                    ("kind", m["kind"].clone()),
+                    ("label", m["label"].clone()),
+                    ("size", m["size"].clone()),
+                    ("instance", json!(inst)),
+                    ("renamed", json!(ren)),
+                ],
+            );
             meta = m;
             target = t;
             instance_id = inst;
             renamed = ren;
         }
         self.changed();
-        Ok(json!({"id": id, "label": meta["label"].as_str().unwrap_or(""), "renamed": renamed,
+        Ok(
+            json!({"id": id, "label": meta["label"].as_str().unwrap_or(""), "renamed": renamed,
             "name": target.file_name().unwrap().to_string_lossy(), "instance_id": instance_id,
-            "kind": meta["kind"]}))
+            "kind": meta["kind"]}),
+        )
     }
 
     fn purge_item(&self, m: &Value, reason: &str) -> VxResult<()> {
         remove_tree(&self.root.join(m["id"].as_str().unwrap()))?;
-        self.audit.record("purge", &[("kind", m["kind"].clone()), ("label", m["label"].clone()),
-            ("size", m["size"].clone()), ("reason", json!(reason))]);
+        self.audit.record(
+            "purge",
+            &[
+                ("kind", m["kind"].clone()),
+                ("label", m["label"].clone()),
+                ("size", m["size"].clone()),
+                ("reason", json!(reason)),
+            ],
+        );
         Ok(())
     }
 
@@ -296,8 +350,19 @@ impl Trash {
             for m in &items {
                 self.purge_item(m, "empty")?;
             }
-            self.audit.record("empty", &[("count", json!(items.len())),
-                ("size", json!(items.iter().map(|m| m["size"].as_i64().unwrap_or(0)).sum::<i64>()))]);
+            self.audit.record(
+                "empty",
+                &[
+                    ("count", json!(items.len())),
+                    (
+                        "size",
+                        json!(items
+                            .iter()
+                            .map(|m| m["size"].as_i64().unwrap_or(0))
+                            .sum::<i64>()),
+                    ),
+                ],
+            );
             n = items.len();
         }
         self.changed();
@@ -322,7 +387,10 @@ impl Trash {
         let mut items = self.all();
         let mut kept = Vec::new();
         for m in items.drain(..) {
-            if m["id"] != keep && now - num(&m["trashed_at"]) > keep_s && self.purge_item(&m, "expired").is_ok() {
+            if m["id"] != keep
+                && now - num(&m["trashed_at"]) > keep_s
+                && self.purge_item(&m, "expired").is_ok()
+            {
                 gone += 1;
                 continue;
             }
@@ -347,7 +415,9 @@ impl Trash {
 
     /// Folders with no readable meta (a crash half-way through a move) hold nothing we can restore.
     fn sweep_orphans(&self, keep: &str) {
-        let Ok(rd) = std::fs::read_dir(&self.root) else { return };
+        let Ok(rd) = std::fs::read_dir(&self.root) else {
+            return;
+        };
         for e in rd.flatten() {
             let d = e.path();
             let name = e.file_name().to_string_lossy().to_string();

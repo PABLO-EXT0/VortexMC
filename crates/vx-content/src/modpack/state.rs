@@ -18,27 +18,51 @@ pub fn read_record(game: &Path) -> Option<Value> {
     read_json(&game.join(RECORD)).filter(|d| d.get("files").is_some_and(Value::is_object))
 }
 
-pub fn write_record(game: &Path, pack: &Value, origin: &Value, items: &[Value], overrides: &[Value], chosen: &std::collections::HashSet<String>, loader_version: &str) -> VxResult<()> {
+pub fn write_record(
+    game: &Path,
+    pack: &Value,
+    origin: &Value,
+    items: &[Value],
+    overrides: &[Value],
+    chosen: &std::collections::HashSet<String>,
+    loader_version: &str,
+) -> VxResult<()> {
     let mut files = Map::new();
     for i in items {
         let p = i["path"].as_str().unwrap_or("");
-        files.insert(p.into(), json!({"sha1": i["file"]["sha1"], "source": i["source"], "project_id": i["project_id"],
-            "optional": chosen.contains(p) && i["optional"] == true}));
+        files.insert(
+            p.into(),
+            json!({"sha1": i["file"]["sha1"], "source": i["source"], "project_id": i["project_id"],
+            "optional": chosen.contains(p) && i["optional"] == true}),
+        );
     }
     let mut ov = Map::new();
     for o in overrides {
         ov.insert(o["path"].as_str().unwrap_or("").into(), o["sha1"].clone());
     }
-    let od = |k: &str| origin.get(k).filter(|v| !v.is_null()).cloned().unwrap_or_else(|| json!(if k == "source" { "file" } else { "" }));
-    write_json(&game.join(RECORD), &json!({"version": 1, "format": pack["format"], "name": pack["name"], "pack_version": pack["version"], "installed": vx_core::now(),
+    let od = |k: &str| {
+        origin
+            .get(k)
+            .filter(|v| !v.is_null())
+            .cloned()
+            .unwrap_or_else(|| json!(if k == "source" { "file" } else { "" }))
+    };
+    write_json(
+        &game.join(RECORD),
+        &json!({"version": 1, "format": pack["format"], "name": pack["name"], "pack_version": pack["version"], "installed": vx_core::now(),
         "source": od("source"), "project_id": od("project_id"), "version_id": od("version_id"), "mc_version": pack["mc_version"], "loader": pack["loader"],
-        "loader_version": loader_version, "files": files, "overrides": ov}), false)
+        "loader_version": loader_version, "files": files, "overrides": ov}),
+        false,
+    )
 }
 
 /// What the UI may show about an installed pack.
 pub fn view(record: Option<&Value>) -> Value {
     let Some(r) = record else { return Value::Null };
-    let s = |k: &str| match r.get(k) { Some(Value::String(s)) => json!(s), _ => json!("") };
+    let s = |k: &str| match r.get(k) {
+        Some(Value::String(s)) => json!(s),
+        _ => json!(""),
+    };
     json!({"name": s("name"), "version": s("pack_version"), "format": s("format"), "source": r.get("source").cloned().unwrap_or(json!("file")),
         "project_id": s("project_id"), "version_id": s("version_id"), "installed": r.get("installed").cloned().unwrap_or(Value::Null),
         "files": r["files"].as_object().map_or(0, Map::len),
@@ -57,18 +81,48 @@ fn sha1_on_disk(game: &Path, path: &str) -> VxResult<Option<String>> {
 
 /// Decide, file by file, what an update to `items`/`overrides` does. Nothing is touched.
 /// Returns `{items, install, remove, write, removed_by_player, kept_changed, kept_overrides}`.
-pub fn plan_update(old: &Value, items: &[Value], overrides: &[Value], game: &Path) -> VxResult<Value> {
+pub fn plan_update(
+    old: &Value,
+    items: &[Value],
+    overrides: &[Value],
+    game: &Path,
+) -> VxResult<Value> {
     let empty = Map::new();
-    let old_files = old.get("files").and_then(Value::as_object).unwrap_or(&empty);
-    let new_paths: std::collections::HashSet<&str> = items.iter().filter_map(|i| i["path"].as_str()).collect();
+    let old_files = old
+        .get("files")
+        .and_then(Value::as_object)
+        .unwrap_or(&empty);
+    let new_paths: std::collections::HashSet<&str> =
+        items.iter().filter_map(|i| i["path"].as_str()).collect();
     let key_of = |e: &Value| (e["source"].clone(), e["project_id"].clone());
-    let chosen_keys: Vec<(Value, Value)> = old_files.values().filter(|e| e["optional"] == true && e["project_id"].as_str().is_some_and(|s| !s.is_empty())).map(key_of).collect();
-    let chosen_paths: std::collections::HashSet<&str> = old_files.iter().filter(|(_, e)| e["optional"] == true).map(|(p, _)| p.as_str()).collect();
-    let (mut install, mut included, mut claimed, mut removed_by_player) = (vec![], vec![], std::collections::HashSet::<String>::new(), 0u64);
+    let chosen_keys: Vec<(Value, Value)> = old_files
+        .values()
+        .filter(|e| {
+            e["optional"] == true && e["project_id"].as_str().is_some_and(|s| !s.is_empty())
+        })
+        .map(key_of)
+        .collect();
+    let chosen_paths: std::collections::HashSet<&str> = old_files
+        .iter()
+        .filter(|(_, e)| e["optional"] == true)
+        .map(|(p, _)| p.as_str())
+        .collect();
+    let (mut install, mut included, mut claimed, mut removed_by_player) = (
+        vec![],
+        vec![],
+        std::collections::HashSet::<String>::new(),
+        0u64,
+    );
     for i in items {
         let path = i["path"].as_str().unwrap_or("");
-        let key = i["project_id"].as_str().filter(|s| !s.is_empty()).map(|_| (i["source"].clone(), i["project_id"].clone()));
-        if i["optional"] == true && !chosen_paths.contains(path) && !key.as_ref().is_some_and(|k| chosen_keys.contains(k)) {
+        let key = i["project_id"]
+            .as_str()
+            .filter(|s| !s.is_empty())
+            .map(|_| (i["source"].clone(), i["project_id"].clone()));
+        if i["optional"] == true
+            && !chosen_paths.contains(path)
+            && !key.as_ref().is_some_and(|k| chosen_keys.contains(k))
+        {
             continue; // an optional file the player did not pick the first time
         }
         included.push(i.clone());
@@ -76,7 +130,14 @@ pub fn plan_update(old: &Value, items: &[Value], overrides: &[Value], game: &Pat
         if prev.is_none() {
             if let Some(key) = &key {
                 // same project under a new file name (version in the name): replace the old file
-                let gone = old_files.iter().find(|(p, e)| !new_paths.contains(p.as_str()) && !claimed.contains(*p) && &key_of(e) == key).map(|(p, _)| p.clone());
+                let gone = old_files
+                    .iter()
+                    .find(|(p, e)| {
+                        !new_paths.contains(p.as_str())
+                            && !claimed.contains(*p)
+                            && &key_of(e) == key
+                    })
+                    .map(|(p, _)| p.clone());
                 if let Some(g) = gone {
                     claimed.insert(g.clone());
                     prev = old_files.get(&g);
@@ -100,7 +161,10 @@ pub fn plan_update(old: &Value, items: &[Value], overrides: &[Value], game: &Pat
     }
     let (mut remove, mut kept_changed) = (vec![], 0u64);
     for (path, e) in old_files {
-        if new_paths.contains(path.as_str()) || claimed.contains(path) || on_disk(game, path)?.is_none() {
+        if new_paths.contains(path.as_str())
+            || claimed.contains(path)
+            || on_disk(game, path)?.is_none()
+        {
             continue;
         }
         if sha1_on_disk(game, path)?.as_deref() == e["sha1"].as_str() {
@@ -109,7 +173,10 @@ pub fn plan_update(old: &Value, items: &[Value], overrides: &[Value], game: &Pat
             kept_changed += 1; // edited or swapped by hand: leave it
         }
     }
-    let old_ov = old.get("overrides").and_then(Value::as_object).unwrap_or(&empty);
+    let old_ov = old
+        .get("overrides")
+        .and_then(Value::as_object)
+        .unwrap_or(&empty);
     let (mut write, mut kept_overrides) = (vec![], 0u64);
     for o in overrides {
         let (path, sha) = (o["path"].as_str().unwrap_or(""), &o["sha1"]);
@@ -128,6 +195,8 @@ pub fn plan_update(old: &Value, items: &[Value], overrides: &[Value], game: &Pat
         }
         write.push(o.clone());
     }
-    Ok(json!({"items": included, "install": install, "remove": remove, "write": write, "removed_by_player": removed_by_player,
-        "kept_changed": kept_changed, "kept_overrides": kept_overrides}))
+    Ok(
+        json!({"items": included, "install": install, "remove": remove, "write": write, "removed_by_player": removed_by_player,
+        "kept_changed": kept_changed, "kept_overrides": kept_overrides}),
+    )
 }

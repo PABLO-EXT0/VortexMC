@@ -132,7 +132,9 @@ fn bridge_validation_matches_the_golden_recordings() {
     );
     let mut reg = vx_core::bridge::Registry::new();
     vx_game::accounts::bridge::register(&mut reg, &s);
-    let cat = std::sync::Arc::new(vx_game::accounts::skin_catalog::SkinCatalog::new(std::sync::Arc::new(vx_net::apicache::ApiCache::new(t.path().join("c.db")))));
+    let cat = std::sync::Arc::new(vx_game::accounts::skin_catalog::SkinCatalog::new(
+        std::sync::Arc::new(vx_net::apicache::ApiCache::new(t.path().join("c.db"))),
+    ));
     vx_game::accounts::bridge::register_catalog(&mut reg, &s, &cat);
     for m in vx_game::accounts::bridge::METHODS {
         let path = vx_core::testing::repo_root().join(format!("tests/golden_bridge/{m}.json"));

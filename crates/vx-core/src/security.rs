@@ -265,7 +265,15 @@ fn decode_name(raw: &[u8], flags: u16) -> String {
         return String::from_utf8_lossy(raw).into_owned();
     }
     let high: Vec<char> = CP437_HIGH.chars().collect();
-    raw.iter().map(|&b| if b < 0x80 { b as char } else { high[(b - 0x80) as usize] }).collect()
+    raw.iter()
+        .map(|&b| {
+            if b < 0x80 {
+                b as char
+            } else {
+                high[(b - 0x80) as usize]
+            }
+        })
+        .collect()
 }
 
 /// One record of the central directory, as written.
@@ -281,8 +289,12 @@ struct Central {
 /// the same name silently disappears from it; validation must see what the archive actually says, as Python does.
 fn walk_central(zip: &mut Zip) -> VxResult<Vec<Central>> {
     let bad = |e: std::io::Error| VxError::validation(format!("The archive is damaged: {e}"));
-    let mut f = std::io::BufReader::new(File::open(&zip.path).map_err(|e| VxError::validation(format!("Could not read the file: {e}")))?);
-    f.seek(SeekFrom::Start(zip.archive.central_directory_start())).map_err(bad)?;
+    let mut f = std::io::BufReader::new(
+        File::open(&zip.path)
+            .map_err(|e| VxError::validation(format!("Could not read the file: {e}")))?,
+    );
+    f.seek(SeekFrom::Start(zip.archive.central_directory_start()))
+        .map_err(bad)?;
     let mut out = Vec::new();
     loop {
         let mut h = [0u8; 46];
@@ -290,7 +302,10 @@ fn walk_central(zip: &mut Zip) -> VxResult<Vec<Central>> {
             break;
         }
         if out.len() >= MAX_WALKED {
-            return Err(VxError::validation(format!("The archive has too many files ({})", out.len())));
+            return Err(VxError::validation(format!(
+                "The archive has too many files ({})",
+                out.len()
+            )));
         }
         let u16_at = |o: usize| u16::from_le_bytes([h[o], h[o + 1]]) as usize;
         let u32_at = |o: usize| u32::from_le_bytes([h[o], h[o + 1], h[o + 2], h[o + 3]]);
@@ -304,7 +319,10 @@ fn walk_central(zip: &mut Zip) -> VxResult<Vec<Central>> {
         let need = (size == 0xFFFF_FFFF, csize == 0xFFFF_FFFF);
         let mut at = 0;
         while at + 4 <= extra.len() {
-            let (id, len) = (u16::from_le_bytes([extra[at], extra[at + 1]]), u16::from_le_bytes([extra[at + 2], extra[at + 3]]) as usize);
+            let (id, len) = (
+                u16::from_le_bytes([extra[at], extra[at + 1]]),
+                u16::from_le_bytes([extra[at + 2], extra[at + 3]]) as usize,
+            );
             let body = &extra[(at + 4).min(extra.len())..(at + 4 + len).min(extra.len())];
             if id == 1 {
                 let mut p = 0;
@@ -319,7 +337,13 @@ fn walk_central(zip: &mut Zip) -> VxResult<Vec<Central>> {
             }
             at += 4 + len;
         }
-        out.push(Central { name: decode_name(&name, u16_at(8) as u16), flags: u16_at(8) as u16, size, csize, ext_attr: u32_at(38) });
+        out.push(Central {
+            name: decode_name(&name, u16_at(8) as u16),
+            flags: u16_at(8) as u16,
+            size,
+            csize,
+            ext_attr: u32_at(38),
+        });
     }
     Ok(out)
 }
@@ -348,7 +372,10 @@ pub fn open_zip(path: &Path) -> VxResult<Zip> {
 pub fn check_zip(zip: &mut Zip, lim: &ZipLimits) -> VxResult<Vec<ZipEntry>> {
     let records = walk_central(zip)?;
     if records.len() > lim.max_files {
-        return Err(VxError::validation(format!("The archive has too many files ({})", records.len())));
+        return Err(VxError::validation(format!(
+            "The archive has too many files ({})",
+            records.len()
+        )));
     }
     let mut files = Vec::new();
     let mut seen = std::collections::HashSet::new();
@@ -360,29 +387,42 @@ pub fn check_zip(zip: &mut Zip, lim: &ZipLimits) -> VxResult<Vec<ZipEntry>> {
         }
         let name = safe_relative(&c.name)?;
         if !seen.insert(name.to_lowercase()) {
-            return Err(VxError::validation(format!("The archive lists {name} twice")));
+            return Err(VxError::validation(format!(
+                "The archive lists {name} twice"
+            )));
         }
         if c.flags & 0x1 != 0 {
             return Err(VxError::validation("The archive is password protected"));
         }
         if (c.ext_attr >> 16) & 0o170000 == 0o120000 {
-            return Err(VxError::validation(format!("The archive contains a link ({name}), which is not allowed")));
+            return Err(VxError::validation(format!(
+                "The archive contains a link ({name}), which is not allowed"
+            )));
         }
         if c.size > lim.max_member {
             return Err(VxError::validation(format!("{name} is too large")));
         }
         if c.size > 1024 * 1024 && c.size > lim.max_ratio * c.csize.max(1) {
-            return Err(VxError::validation(format!("{name} is compressed suspiciously well, so it was not unpacked")));
+            return Err(VxError::validation(format!(
+                "{name} is compressed suspiciously well, so it was not unpacked"
+            )));
         }
         total += c.size;
         if total > lim.max_total {
             return Err(VxError::validation("The archive unpacks to too much data"));
         }
-        files.push(ZipEntry { index, name, raw_name: c.name.clone(), size: c.size });
+        files.push(ZipEntry {
+            index,
+            name,
+            raw_name: c.name.clone(),
+            size: c.size,
+        });
     }
     // what the reader will unpack from must be the list that was just vetted
     if zip.archive.len() != records.len() {
-        return Err(VxError::validation("The archive is damaged: its file list is inconsistent"));
+        return Err(VxError::validation(
+            "The archive is damaged: its file list is inconsistent",
+        ));
     }
     Ok(files)
 }

@@ -21,7 +21,8 @@ pub const MANAGE_URL: &str = "https://ely.by/skins";
 pub const MANAGED: &str = "Skins of an Ely.by account are changed on ely.by.";
 /// seconds a copy counts as current when a game is about to start with it
 pub const FRESH_FOR: f64 = 3600.0;
-static ACCOUNT_ID: LazyLock<Regex> = LazyLock::new(|| Regex::new(r"^[A-Za-z0-9_-]{1,64}\z").unwrap());
+static ACCOUNT_ID: LazyLock<Regex> =
+    LazyLock::new(|| Regex::new(r"^[A-Za-z0-9_-]{1,64}\z").unwrap());
 
 fn b64(b: &[u8]) -> String {
     base64::engine::general_purpose::STANDARD.encode(b)
@@ -36,8 +37,17 @@ pub struct ElySkins {
 }
 
 impl ElySkins {
-    pub fn new(folder: PathBuf, accounts: Arc<Accounts>, publish: Arc<dyn Fn() + Send + Sync>) -> Self {
-        Self { folder, accounts, publish, skin_system: SKIN_SYSTEM.into() }
+    pub fn new(
+        folder: PathBuf,
+        accounts: Arc<Accounts>,
+        publish: Arc<dyn Fn() + Send + Sync>,
+    ) -> Self {
+        Self {
+            folder,
+            accounts,
+            publish,
+            skin_system: SKIN_SYSTEM.into(),
+        }
     }
 
     fn ely(&self, id: &str) -> VxResult<Value> {
@@ -56,40 +66,82 @@ impl ElySkins {
     }
 
     fn read(&self, id: &str) -> Option<Vec<u8>> {
-        let data = std::fs::read(self.file(id).ok()?).ok().filter(|d| !d.is_empty())?;
+        let data = std::fs::read(self.file(id).ok()?)
+            .ok()
+            .filter(|d| !d.is_empty())?;
         check_png_skin(&b64(&data)).ok() // re-checked: the file could be swapped
     }
 
     /// (file, arms) of the copy, for a game that draws it itself. None when there is none.
     pub fn path_for(&self, id: &str) -> VxResult<Option<(PathBuf, String)>> {
         let a = self.ely(id)?;
-        Ok(self.read(id).map(|_| (self.file(id).unwrap(), a["variant"].as_str().unwrap_or("classic").to_string())))
+        Ok(self.read(id).map(|_| {
+            (
+                self.file(id).unwrap(),
+                a["variant"].as_str().unwrap_or("classic").to_string(),
+            )
+        }))
     }
 
     /// No copy, or one older than an hour: worth asking Ely.by again before a game draws it.
     pub fn is_stale(&self, id: &str) -> bool {
-        self.file(id).ok().and_then(|f| std::fs::metadata(f).ok()).and_then(|m| m.modified().ok()).and_then(|t| t.elapsed().ok()).is_none_or(|e| e.as_secs_f64() > FRESH_FOR)
+        self.file(id)
+            .ok()
+            .and_then(|f| std::fs::metadata(f).ok())
+            .and_then(|m| m.modified().ok())
+            .and_then(|t| t.elapsed().ok())
+            .is_none_or(|e| e.as_secs_f64() > FRESH_FOR)
     }
 
     /// Asks Ely.by for the current skin and keeps a copy. None when the account has none (or an unusable one).
     pub fn refresh(&self, id: &str) -> VxResult<Option<Vec<u8>>> {
         let a = self.ely(id)?;
-        let name = percent_encoding::utf8_percent_encode(a["name"].as_str().unwrap_or(""), percent_encoding::NON_ALPHANUMERIC).to_string();
-        let (_, body) = api_call(reqwest::Method::GET, &format!("{}/textures/{name}", self.skin_system), "the Ely.by skin system", None, |r| r)?;
-        let skin = body.get("SKIN").filter(|s| s.is_object()).cloned().unwrap_or(json!({}));
-        let Some(url) = skin["url"].as_str().filter(|u| !u.is_empty()) else { return self.none(id, &a) };
-        let arms = if skin["metadata"]["model"] == "slim" { "slim" } else { "classic" };
+        let name = percent_encoding::utf8_percent_encode(
+            a["name"].as_str().unwrap_or(""),
+            percent_encoding::NON_ALPHANUMERIC,
+        )
+        .to_string();
+        let (_, body) = api_call(
+            reqwest::Method::GET,
+            &format!("{}/textures/{name}", self.skin_system),
+            "the Ely.by skin system",
+            None,
+            |r| r,
+        )?;
+        let skin = body
+            .get("SKIN")
+            .filter(|s| s.is_object())
+            .cloned()
+            .unwrap_or(json!({}));
+        let Some(url) = skin["url"].as_str().filter(|u| !u.is_empty()) else {
+            return self.none(id, &a);
+        };
+        let arms = if skin["metadata"]["model"] == "slim" {
+            "slim"
+        } else {
+            "classic"
+        };
         let png = match fetch_bytes(url, 2, MAX_SKIN_LOCAL).and_then(|b| check_png_skin(&b64(&b))) {
             Ok(p) => p,
             Err(e) if e.code == "validation" => {
-                tracing::info!("Ignoring an Ely.by skin VortexMC cannot show: {}", e.message);
+                tracing::info!(
+                    "Ignoring an Ely.by skin VortexMC cannot show: {}",
+                    e.message
+                );
                 return self.none(id, &a);
             }
             Err(e) => return Err(e),
         };
-        std::fs::create_dir_all(&self.folder).map_err(|e| VxError::fs(format!("Could not save the skin: {e}")))?;
-        write_bytes(&self.file(id)?, &png).map_err(|e| VxError::fs(format!("Could not save the skin: {}", e.message)))?;
-        self.remember(id, &a, Some(format!("ely:{}", &hex::encode(Sha1::digest(&png))[..12])), arms)?;
+        std::fs::create_dir_all(&self.folder)
+            .map_err(|e| VxError::fs(format!("Could not save the skin: {e}")))?;
+        write_bytes(&self.file(id)?, &png)
+            .map_err(|e| VxError::fs(format!("Could not save the skin: {}", e.message)))?;
+        self.remember(
+            id,
+            &a,
+            Some(format!("ely:{}", &hex::encode(Sha1::digest(&png))[..12])),
+            arms,
+        )?;
         Ok(Some(png))
     }
 
@@ -124,7 +176,9 @@ impl ElySkins {
             }
         }
         Ok(match data {
-            Some(d) => json!({"data": b64(&d), "variant": self.accounts.get(id)?["variant"].as_str().unwrap_or("classic")}),
+            Some(d) => {
+                json!({"data": b64(&d), "variant": self.accounts.get(id)?["variant"].as_str().unwrap_or("classic")})
+            }
             None => Value::Null,
         })
     }
@@ -132,17 +186,29 @@ impl ElySkins {
     /// The full picture for the skin page. Without a network it shows the saved copy, marked stale.
     pub fn profile(&self, id: &str) -> VxResult<Value> {
         let a = self.ely(id)?;
-        let extra = |mut v: Value| { v["capes"] = json!([]); v["managed"] = json!("elyby"); v["manage_url"] = json!(MANAGE_URL); v };
+        let extra = |mut v: Value| {
+            v["capes"] = json!([]);
+            v["managed"] = json!("elyby");
+            v["manage_url"] = json!(MANAGE_URL);
+            v
+        };
         match self.refresh(id) {
             Err(e) if e.is_network() => {
                 let data = self.read(id);
-                Ok(extra(json!({"name": a["name"], "skin": data.map(|d| b64(&d)), "variant": a["variant"].as_str().unwrap_or("classic"), "stale": true, "reason": e.message})))
+                Ok(extra(
+                    json!({"name": a["name"], "skin": data.map(|d| b64(&d)), "variant": a["variant"].as_str().unwrap_or("classic"), "stale": true, "reason": e.message}),
+                ))
             }
             Err(e) => Err(e),
             Ok(data) => {
-                let arms = self.accounts.get(id)?["variant"].as_str().unwrap_or("classic").to_string();
+                let arms = self.accounts.get(id)?["variant"]
+                    .as_str()
+                    .unwrap_or("classic")
+                    .to_string();
                 let has = data.is_some();
-                Ok(extra(json!({"name": a["name"], "skin": data.map(|d| b64(&d)), "variant": if has { arms } else { "classic".into() }, "stale": false})))
+                Ok(extra(
+                    json!({"name": a["name"], "skin": data.map(|d| b64(&d)), "variant": if has { arms } else { "classic".into() }, "stale": false}),
+                ))
             }
         }
     }

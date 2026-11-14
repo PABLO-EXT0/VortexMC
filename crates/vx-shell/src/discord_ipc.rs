@@ -75,13 +75,24 @@ pub struct PipeConn(std::fs::File);
 #[cfg(windows)]
 impl PipeConn {
     pub fn open(path: &str) -> std::io::Result<Self> {
-        std::fs::OpenOptions::new().read(true).write(true).open(path).map(Self)
+        std::fs::OpenOptions::new()
+            .read(true)
+            .write(true)
+            .open(path)
+            .map(Self)
     }
 }
 
 #[cfg(windows)]
 extern "system" {
-    fn PeekNamedPipe(h: *mut std::ffi::c_void, buf: *mut u8, size: u32, read: *mut u32, avail: *mut u32, left: *mut u32) -> i32;
+    fn PeekNamedPipe(
+        h: *mut std::ffi::c_void,
+        buf: *mut u8,
+        size: u32,
+        read: *mut u32,
+        avail: *mut u32,
+        left: *mut u32,
+    ) -> i32;
 }
 
 #[cfg(windows)]
@@ -97,7 +108,16 @@ impl Conn for PipeConn {
         while out.len() < n {
             let mut avail = 0u32;
             // SAFETY: the handle belongs to the open file for the duration of the call
-            let ok = unsafe { PeekNamedPipe(self.0.as_raw_handle() as _, std::ptr::null_mut(), 0, std::ptr::null_mut(), &mut avail, std::ptr::null_mut()) };
+            let ok = unsafe {
+                PeekNamedPipe(
+                    self.0.as_raw_handle() as _,
+                    std::ptr::null_mut(),
+                    0,
+                    std::ptr::null_mut(),
+                    &mut avail,
+                    std::ptr::null_mut(),
+                )
+            };
             if ok == 0 {
                 return Err(Unavailable("Discord closed the connection".into()));
             }
@@ -118,15 +138,28 @@ impl Conn for PipeConn {
 
 /// Where a Unix Discord puts its socket: the runtime dir first, then the Flatpak and Snap subfolders.
 pub fn socket_dirs(env: &dyn Fn(&str) -> Option<String>) -> Vec<String> {
-    let base = ["XDG_RUNTIME_DIR", "TMPDIR", "TMP", "TEMP"].iter().find_map(|k| env(k).filter(|v| !v.is_empty())).unwrap_or_else(|| "/tmp".into());
-    vec![base.clone(), format!("{base}/app/com.discordapp.Discord"), format!("{base}/snap.discord"), format!("{base}/snap.discord-canary")]
+    let base = ["XDG_RUNTIME_DIR", "TMPDIR", "TMP", "TEMP"]
+        .iter()
+        .find_map(|k| env(k).filter(|v| !v.is_empty()))
+        .unwrap_or_else(|| "/tmp".into());
+    vec![
+        base.clone(),
+        format!("{base}/app/com.discordapp.Discord"),
+        format!("{base}/snap.discord"),
+        format!("{base}/snap.discord-canary"),
+    ]
 }
 
 pub fn candidate_paths(windows: bool, env: &dyn Fn(&str) -> Option<String>) -> Vec<String> {
     if windows {
-        return (0..10).map(|i| format!(r"\\?\pipe\discord-ipc-{i}")).collect();
+        return (0..10)
+            .map(|i| format!(r"\\?\pipe\discord-ipc-{i}"))
+            .collect();
     }
-    socket_dirs(env).iter().flat_map(|d| (0..10).map(move |i| format!("{d}/discord-ipc-{i}"))).collect()
+    socket_dirs(env)
+        .iter()
+        .flat_map(|d| (0..10).map(move |i| format!("{d}/discord-ipc-{i}")))
+        .collect()
 }
 
 pub fn encode(op: u32, payload: &Value) -> Vec<u8> {
@@ -146,8 +179,11 @@ pub fn read_frame(conn: &mut dyn Conn, timeout: Duration) -> Res<(u32, Value)> {
     }
     let data = if len > 0 {
         let body = conn.recv(len, timeout)?;
-        serde_json::from_slice::<Value>(&body).map_err(|_| Unavailable("Discord sent an unreadable reply".into()))?
-    } else { json!({}) };
+        serde_json::from_slice::<Value>(&body)
+            .map_err(|_| Unavailable("Discord sent an unreadable reply".into()))?
+    } else {
+        json!({})
+    };
     Ok((op, if data.is_object() { data } else { json!({}) }))
 }
 
@@ -155,9 +191,13 @@ pub type Opener = Box<dyn Fn(&str) -> std::io::Result<Box<dyn Conn>> + Send>;
 
 pub fn default_opener() -> Opener {
     #[cfg(unix)]
-    { Box::new(|p| UnixConn::open(p).map(|c| Box::new(c) as Box<dyn Conn>)) }
+    {
+        Box::new(|p| UnixConn::open(p).map(|c| Box::new(c) as Box<dyn Conn>))
+    }
     #[cfg(windows)]
-    { Box::new(|p| PipeConn::open(p).map(|c| Box::new(c) as Box<dyn Conn>)) }
+    {
+        Box::new(|p| PipeConn::open(p).map(|c| Box::new(c) as Box<dyn Conn>))
+    }
 }
 
 /// One connection. Not thread-safe: Presence drives it from a single worker thread.
@@ -170,8 +210,14 @@ pub struct DiscordIpc {
 
 impl DiscordIpc {
     pub fn new(client_id: &str, paths: Option<Vec<String>>, opener: Option<Opener>) -> Self {
-        let paths = paths.unwrap_or_else(|| candidate_paths(cfg!(windows), &|k| std::env::var(k).ok()));
-        Self { client_id: client_id.into(), paths, open: opener.unwrap_or_else(default_opener), conn: None }
+        let paths =
+            paths.unwrap_or_else(|| candidate_paths(cfg!(windows), &|k| std::env::var(k).ok()));
+        Self {
+            client_id: client_id.into(),
+            paths,
+            open: opener.unwrap_or_else(default_opener),
+            conn: None,
+        }
     }
 
     pub fn connected(&self) -> bool {
@@ -184,19 +230,43 @@ impl DiscordIpc {
         for path in &self.paths {
             let mut conn = match (self.open)(path) {
                 Ok(c) => c,
-                Err(e) => { last = Some(e.to_string()); continue }
+                Err(e) => {
+                    last = Some(e.to_string());
+                    continue;
+                }
             };
-            let r = conn.send(&encode(OP_HANDSHAKE, &json!({"v": 1, "client_id": self.client_id}))).map_err(un).and_then(|_| read_frame(conn.as_mut(), TIMEOUT));
+            let r = conn
+                .send(&encode(
+                    OP_HANDSHAKE,
+                    &json!({"v": 1, "client_id": self.client_id}),
+                ))
+                .map_err(un)
+                .and_then(|_| read_frame(conn.as_mut(), TIMEOUT));
             match r {
-                Err(e) => { conn.close(); last = Some(e.0); continue }
-                Ok((op, data)) if op == OP_FRAME && data["evt"] == "READY" => { self.conn = Some(conn); return Ok(()) }
+                Err(e) => {
+                    conn.close();
+                    last = Some(e.0);
+                    continue;
+                }
+                Ok((op, data)) if op == OP_FRAME && data["evt"] == "READY" => {
+                    self.conn = Some(conn);
+                    return Ok(());
+                }
                 Ok((_, data)) => {
                     conn.close();
-                    last = Some(data["message"].as_str().filter(|m| !m.is_empty()).unwrap_or("Discord refused the connection").to_string());
+                    last = Some(
+                        data["message"]
+                            .as_str()
+                            .filter(|m| !m.is_empty())
+                            .unwrap_or("Discord refused the connection")
+                            .to_string(),
+                    );
                 }
             }
         }
-        Err(Unavailable(last.unwrap_or_else(|| "Discord is not running".into())))
+        Err(Unavailable(
+            last.unwrap_or_else(|| "Discord is not running".into()),
+        ))
     }
 
     /// Show `activity`, or clear it with None. `false` when Discord answered with an error (not fatal).
@@ -211,13 +281,19 @@ impl DiscordIpc {
         }
         let r = (|| -> Res<bool> {
             let conn = self.conn.as_mut().unwrap();
-            conn.send(&encode(OP_FRAME, &json!({"cmd": "SET_ACTIVITY", "args": args, "nonce": nonce}))).map_err(un)?;
+            conn.send(&encode(
+                OP_FRAME,
+                &json!({"cmd": "SET_ACTIVITY", "args": args, "nonce": nonce}),
+            ))
+            .map_err(un)?;
             loop {
                 let (op, data) = read_frame(conn.as_mut(), TIMEOUT)?;
                 match op {
                     OP_PING => conn.send(&encode(OP_PONG, &data)).map_err(un)?,
                     OP_CLOSE => return Err(Unavailable("Discord closed the connection".into())),
-                    OP_FRAME if data["nonce"] == nonce.as_str() => return Ok(data["evt"] != "ERROR"),
+                    OP_FRAME if data["nonce"] == nonce.as_str() => {
+                        return Ok(data["evt"] != "ERROR")
+                    }
                     _ => {}
                 }
             }

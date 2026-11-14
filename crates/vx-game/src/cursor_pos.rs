@@ -10,7 +10,10 @@ type Reader = Box<dyn Fn() -> Option<(i32, i32)> + Send + Sync>;
 #[cfg(windows)]
 fn platform_reader() -> Option<Reader> {
     #[repr(C)]
-    struct Point { x: i32, y: i32 }
+    struct Point {
+        x: i32,
+        y: i32,
+    }
     extern "system" {
         fn GetCursorPos(p: *mut Point) -> i32;
     }
@@ -34,14 +37,31 @@ fn platform_reader() -> Option<Reader> {
         if lib.is_null() {
             return None;
         }
-        let sym = |n: &str| { let c = CString::new(n).unwrap(); libc::dlsym(lib, c.as_ptr()) };
-        let (open, root_of, query) = (sym("XOpenDisplay"), sym("XDefaultRootWindow"), sym("XQueryPointer"));
+        let sym = |n: &str| {
+            let c = CString::new(n).unwrap();
+            libc::dlsym(lib, c.as_ptr())
+        };
+        let (open, root_of, query) = (
+            sym("XOpenDisplay"),
+            sym("XDefaultRootWindow"),
+            sym("XQueryPointer"),
+        );
         if open.is_null() || root_of.is_null() || query.is_null() {
             return None;
         }
         type Open = unsafe extern "C" fn(*const c_char) -> *mut c_void;
         type Root = unsafe extern "C" fn(*mut c_void) -> c_ulong;
-        type Query = unsafe extern "C" fn(*mut c_void, c_ulong, *mut c_ulong, *mut c_ulong, *mut c_int, *mut c_int, *mut c_int, *mut c_int, *mut c_uint) -> c_int;
+        type Query = unsafe extern "C" fn(
+            *mut c_void,
+            c_ulong,
+            *mut c_ulong,
+            *mut c_ulong,
+            *mut c_int,
+            *mut c_int,
+            *mut c_int,
+            *mut c_int,
+            *mut c_uint,
+        ) -> c_int;
         let display = std::mem::transmute::<*mut c_void, Open>(open)(std::ptr::null());
         if display.is_null() {
             return None;
@@ -57,7 +77,9 @@ fn platform_reader() -> Option<Reader> {
             let g = d.lock().unwrap();
             let (mut r, mut c, mut rx, mut ry, mut wx, mut wy, mut mask) = (0, 0, 0, 0, 0, 0, 0);
             // all out-pointers are valid locals; the display stays open for the whole run (inside the unsafe block above)
-            let ok = query(g.0, root, &mut r, &mut c, &mut rx, &mut ry, &mut wx, &mut wy, &mut mask);
+            let ok = query(
+                g.0, root, &mut r, &mut c, &mut rx, &mut ry, &mut wx, &mut wy, &mut mask,
+            );
             (ok != 0).then_some((rx, ry))
         }))
     }
@@ -76,14 +98,20 @@ pub struct CursorPosition {
 
 impl Default for CursorPosition {
     fn default() -> Self {
-        Self { reader: OnceLock::new(), pick: platform_reader }
+        Self {
+            reader: OnceLock::new(),
+            pick: platform_reader,
+        }
     }
 }
 
 impl CursorPosition {
     /// For tests: a reader chosen by the caller (`None` = unsupported)
     pub fn with(pick: fn() -> Option<Reader>) -> Self {
-        Self { reader: OnceLock::new(), pick }
+        Self {
+            reader: OnceLock::new(),
+            pick,
+        }
     }
 
     fn get(&self) -> Option<&Reader> {

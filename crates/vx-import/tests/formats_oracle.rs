@@ -81,14 +81,36 @@ fn formats_match_python() {
         cases.push(json!(["mmc", p, cfg_cases()[i % 6]]));
     }
     let mut ids: Vec<String> = vers.as_object().unwrap().keys().cloned().collect();
-    ids.extend(["missing-id", "fabric-loader-0.16.1-1.20.1", "quilt-loader-0.26.0-1.21", "neoforge-20.4.1", "1.12.2-forge-14.23.5.2860", "1.20.4", "snapshot24w10a"].map(String::from));
+    ids.extend(
+        [
+            "missing-id",
+            "fabric-loader-0.16.1-1.20.1",
+            "quilt-loader-0.26.0-1.21",
+            "neoforge-20.4.1",
+            "1.12.2-forge-14.23.5.2860",
+            "1.20.4",
+            "snapshot24w10a",
+        ]
+        .map(String::from),
+    );
     for id in &ids {
         cases.push(json!(["loader", id, vers]));
     }
     for p in profiles() {
         cases.push(json!(["profile", p, vers]));
     }
-    for m in ["-Xmx4G", "-Xmx2048m -Xms512m", "-Xmx512k", "-XMX1g", "-Xmx -Xms", "-Dx=\"a b\" -Xmx1g -Xss1m", "-Xmx512 ", "\"bad", "", "  -Xms1G  "] {
+    for m in [
+        "-Xmx4G",
+        "-Xmx2048m -Xms512m",
+        "-Xmx512k",
+        "-XMX1g",
+        "-Xmx -Xms",
+        "-Dx=\"a b\" -Xmx1g -Xss1m",
+        "-Xmx512 ",
+        "\"bad",
+        "",
+        "  -Xms1G  ",
+    ] {
         cases.push(json!(["memory", m]));
     }
     for t in [
@@ -115,7 +137,9 @@ fn formats_match_python() {
                 let f = read_loader(c[1].as_str().unwrap(), &read(&c[2]));
                 json!({"mc_version": f.mc_version, "loader": f.loader, "loader_version": f.loader_version, "unsupported": f.unsupported})
             }
-            "profile" => map_profile(&c[1], &read(&c[2])).map(|m| m.to_value()).unwrap_or(Value::Null),
+            "profile" => map_profile(&c[1], &read(&c[2]))
+                .map(|m| m.to_value())
+                .unwrap_or(Value::Null),
             "memory" => {
                 let (mb, rest) = memory_from_args(c[1].as_str().unwrap());
                 json!([mb, rest])
@@ -130,5 +154,11 @@ fn formats_match_python() {
             bad.push(format!("{c}\n  rust   {got}\n  python {w}"));
         }
     }
-    assert!(bad.is_empty(), "{} of {} differ:\n{}", bad.len(), cases.len(), bad.join("\n"));
+    assert!(
+        bad.is_empty(),
+        "{} of {} differ:\n{}",
+        bad.len(),
+        cases.len(),
+        bad.join("\n")
+    );
 }

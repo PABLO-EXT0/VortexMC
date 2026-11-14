@@ -25,7 +25,11 @@ fn game_files(game: &Path) {
     put(game, "servers.dat", "srv");
     put(game, "screenshots/a.png", "png");
     put(game, "resourcepacks/p.zip", "zip");
-    put(game, "logs/latest.log", "Loading Minecraft 1.20.1 with Fabric Loader 0.15.0\n");
+    put(
+        game,
+        "logs/latest.log",
+        "Loading Minecraft 1.20.1 with Fabric Loader 0.15.0\n",
+    );
     put(game, "launcher_accounts.json", "{\"secret\":1}");
     put(game, "config/token.txt", "t");
     put(game, "libraries/x.jar", "lib");
@@ -67,7 +71,11 @@ fn sorted_scan(mut v: Vec<Value>) -> Vec<Value> {
         if let Some(files) = row.pointer_mut("/scan/files").and_then(Value::as_array_mut) {
             files.sort_by(|a, b| {
                 let (a, b) = (a.as_array().unwrap(), b.as_array().unwrap());
-                (a[0].as_str(), a[1].as_u64(), a[2].as_str()).cmp(&(b[0].as_str(), b[1].as_u64(), b[2].as_str()))
+                (a[0].as_str(), a[1].as_u64(), a[2].as_str()).cmp(&(
+                    b[0].as_str(),
+                    b[1].as_u64(),
+                    b[2].as_str(),
+                ))
             });
         }
     }
@@ -83,17 +91,33 @@ fn fixture() -> Fixture {
     let d = tempfile::tempdir().unwrap();
     let r = d.path().to_path_buf();
     // Prism: instances dir with InstanceDir setting honoured, two instances, one never started
-    put(&r, "prism/prismlauncher.cfg", "[General]\nInstanceDir=custom\n");
+    put(
+        &r,
+        "prism/prismlauncher.cfg",
+        "[General]\nInstanceDir=custom\n",
+    );
     let inst = r.join("prism/custom/Pack One");
     put(&inst, "instance.cfg", "[General]\nname=Pack One\nOverrideMemory=true\nMaxMemAlloc=5000\nOverrideJavaArgs=true\nJvmArgs=-Dx=1\nOverrideWindow=true\nMinecraftWinWidth=1000\nMinecraftWinHeight=700\n");
     put(&inst, "mmc-pack.json", &json!({"formatVersion": 1, "components": [{"uid": "net.minecraft", "version": "1.20.1"}, {"uid": "net.minecraftforge", "version": "47.3.0"}]}).to_string());
     game_files(&inst.join("minecraft"));
     put(&r, "prism/custom/Never/instance.cfg", "name=Never\n");
-    put(&r, "prism/custom/Never/mmc-pack.json", &json!({"components": [{"uid": "net.minecraft", "version": "1.19"}]}).to_string());
-    put(&r, "prism/custom/NoVersion/instance.cfg", "name=NoVersion\n");
+    put(
+        &r,
+        "prism/custom/Never/mmc-pack.json",
+        &json!({"components": [{"uid": "net.minecraft", "version": "1.19"}]}).to_string(),
+    );
+    put(
+        &r,
+        "prism/custom/NoVersion/instance.cfg",
+        "name=NoVersion\n",
+    );
     put(&r, "prism/custom/NoVersion/.minecraft/mods/b.jar", "b");
     put(&r, "prism/custom/Jar/instance.cfg", "name=Jar\n");
-    put(&r, "prism/custom/Jar/mmc-pack.json", &json!({"components": [{"uid": "net.minecraft", "version": "1.12.2"}]}).to_string());
+    put(
+        &r,
+        "prism/custom/Jar/mmc-pack.json",
+        &json!({"components": [{"uid": "net.minecraft", "version": "1.12.2"}]}).to_string(),
+    );
     put(&r, "prism/custom/Jar/jarmods/x.jar", "j");
     put(&r, "prism/custom/Jar/minecraft/mods/c.jar", "c");
     put(&r, "prism/custom/.tmp/instance.cfg", "name=skip\n");
@@ -127,19 +151,39 @@ fn fixture() -> Fixture {
     // Crit
     put(&r, "crit/instances/C1/instance.json", &json!({"name": "Crit One", "version": "1.20.4", "loader": "Fabric", "loader_version": "0.15.7"}).to_string());
     game_files(&r.join("crit/instances/C1/game"));
-    put(&r, "crit/instances/C2/instance.json", &json!({"name": "Hz", "version": "26.3", "loader": "horizon"}).to_string());
+    put(
+        &r,
+        "crit/instances/C2/instance.json",
+        &json!({"name": "Hz", "version": "26.3", "loader": "horizon"}).to_string(),
+    );
     put(&r, "crit/instances/C2/game/mods/h.jar", "h");
-    put(&r, "crit/instances/C3/instance.json", &json!({"name": "NoGame"}).to_string());
+    put(
+        &r,
+        "crit/instances/C3/instance.json",
+        &json!({"name": "NoGame"}).to_string(),
+    );
     // SKLauncher
     put(&r, ".sklauncher/instances/SK1/.minecraft/mods/s.jar", "s");
-    put(&r, ".sklauncher/instances/SK1/profile.json", &json!({"lastVersionId": "1.18.2"}).to_string());
+    put(
+        &r,
+        ".sklauncher/instances/SK1/profile.json",
+        &json!({"lastVersionId": "1.18.2"}).to_string(),
+    );
     put(&r, ".sklauncher/instances/SK2/mods/s2.jar", "s");
-    put(&r, ".sklauncher/instances/SK2/logs/latest.log", "Loading Minecraft 1.19.2 with Quilt Loader 0.20.0\n");
+    put(
+        &r,
+        ".sklauncher/instances/SK2/logs/latest.log",
+        "Loading Minecraft 1.19.2 with Quilt Loader 0.20.0\n",
+    );
     // FastClient
     put(&r, ".fastclient/mods/f.jar", "f");
     put(&r, ".fastclient/versions/fabric-loader-0.15.0-1.20.4/fabric-loader-0.15.0-1.20.4.json", &json!({"inheritsFrom": "1.20.4", "libraries": [{"name": "net.fabricmc:fabric-loader:0.15.0"}]}).to_string());
     put(&r, ".fastclient/profiles/P1/mods/g.jar", "g");
-    put(&r, ".fastclient/profiles/P1/logs/latest.log", "ModLauncher running: args [--launchTarget, forgeclient, --version, 1.20.1-forge-47.2.0]\n");
+    put(
+        &r,
+        ".fastclient/profiles/P1/logs/latest.log",
+        "ModLauncher running: args [--launchTarget, forgeclient, --version, 1.20.1-forge-47.2.0]\n",
+    );
     // Lunar
     put(&r, ".lunarclient/profiles/lunar/1.8/mods/l.jar", "l");
     put(&r, ".lunarclient/profiles/vanilla/1.21/mods/l2.jar", "l");
@@ -152,19 +196,56 @@ fn picked_folders_classify_like_python() {
     let Some(mut o) = Oracle::start() else { return };
     let f = fixture();
     let r = &f.root;
-    let folders = ["prism", "prism/custom/Pack One", "prism/custom/Pack One/minecraft", "multimc", "official", "tlauncher", "plain", "crit", "crit/instances/C1", ".sklauncher", ".fastclient", ".lunarclient", "official/game-a", "nowhere"];
+    let folders = [
+        "prism",
+        "prism/custom/Pack One",
+        "prism/custom/Pack One/minecraft",
+        "multimc",
+        "official",
+        "tlauncher",
+        "plain",
+        "crit",
+        "crit/instances/C1",
+        ".sklauncher",
+        ".fastclient",
+        ".lunarclient",
+        "official/game-a",
+        "nowhere",
+    ];
     let mut bad = vec![];
     for rel in folders {
         let folder = r.join(rel);
-        let want = o.call(json!({"op": "import_classify", "folder": folder.to_string_lossy(), "kind_hint": ""}));
+        let want = o.call(
+            json!({"op": "import_classify", "folder": folder.to_string_lossy(), "kind_hint": ""}),
+        );
         let got = sorted_scan(rust_side(&classify(&folder, "")));
         let want: Vec<Value> = sorted_scan(want.as_array().unwrap().clone());
-        let expected = [("prism", 4), ("multimc", 1), ("official", 5), ("tlauncher", 2), ("crit", 3), (".sklauncher", 2), (".fastclient", 2), (".lunarclient", 2), ("plain", 1), ("nowhere", 0)];
+        let expected = [
+            ("prism", 4),
+            ("multimc", 1),
+            ("official", 5),
+            ("tlauncher", 2),
+            ("crit", 3),
+            (".sklauncher", 2),
+            (".fastclient", 2),
+            (".lunarclient", 2),
+            ("plain", 1),
+            ("nowhere", 0),
+        ];
         if let Some((_, n)) = expected.iter().find(|(name, _)| *name == rel) {
-            assert_eq!(want.len(), *n, "{rel}: the fixture should hold {n} sources (Python says {})", want.len());
+            assert_eq!(
+                want.len(),
+                *n,
+                "{rel}: the fixture should hold {n} sources (Python says {})",
+                want.len()
+            );
         }
         if got != want {
-            bad.push(format!("{rel}\n  rust   {}\n  python {}", Value::Array(got), Value::Array(want)));
+            bad.push(format!(
+                "{rel}\n  rust   {}\n  python {}",
+                Value::Array(got),
+                Value::Array(want)
+            ));
         }
     }
     assert!(bad.is_empty(), "{}", bad.join("\n"));
@@ -188,7 +269,10 @@ fn standard_places_detect_like_python() {
     ];
     let want = o.call(json!({"op": "import_classify", "folder": "", "places": places.iter().map(|(k, p)| json!([k, p.to_string_lossy()])).collect::<Vec<_>>()}));
     let got = sorted_scan(rust_side(&detect(&places)));
-    assert_eq!(Value::Array(got), Value::Array(sorted_scan(want.as_array().unwrap().clone())));
+    assert_eq!(
+        Value::Array(got),
+        Value::Array(sorted_scan(want.as_array().unwrap().clone()))
+    );
 }
 
 #[test]
@@ -202,10 +286,18 @@ fn candidates_are_the_documented_places() {
     assert!(linux.contains(&("multimc".into(), home.join(".local/share/multimc"))));
     assert!(linux.contains(&("lunar".into(), home.join(".lunarclient"))));
     let env = |k: &str| (k == "XDG_DATA_HOME").then(|| "/data".to_string());
-    assert!(candidates("linux", home, &env).contains(&("prism".into(), PathBuf::from("/data/PrismLauncher"))));
-    let win = candidates("win32", home, &|k| (k == "APPDATA").then(|| "C:/AppData".to_string()));
+    assert!(candidates("linux", home, &env)
+        .contains(&("prism".into(), PathBuf::from("/data/PrismLauncher"))));
+    let win = candidates("win32", home, &|k| {
+        (k == "APPDATA").then(|| "C:/AppData".to_string())
+    });
     assert!(win.contains(&("official".into(), PathBuf::from("C:/AppData/.minecraft"))));
-    assert!(win.iter().any(|(k, p)| k == "crit" && p.ends_with("launcher_data")));
+    assert!(win
+        .iter()
+        .any(|(k, p)| k == "crit" && p.ends_with("launcher_data")));
     let mac = candidates("darwin", home, &none);
-    assert!(mac.contains(&("official".into(), home.join("Library/Application Support/minecraft"))));
+    assert!(mac.contains(&(
+        "official".into(),
+        home.join("Library/Application Support/minecraft")
+    )));
 }

@@ -23,9 +23,15 @@ pub const T0: f64 = 1_800_000_000.0;
 #[derive(Clone)]
 pub struct Clock(pub Arc<AtomicU64>);
 impl Clock {
-    pub fn new() -> Self { Clock(Arc::new(AtomicU64::new(T0.to_bits()))) }
-    pub fn now(&self) -> f64 { f64::from_bits(self.0.load(Ordering::SeqCst)) }
-    pub fn advance(&self, s: f64) { self.0.store((self.now() + s).to_bits(), Ordering::SeqCst) }
+    pub fn new() -> Self {
+        Clock(Arc::new(AtomicU64::new(T0.to_bits())))
+    }
+    pub fn now(&self) -> f64 {
+        f64::from_bits(self.0.load(Ordering::SeqCst))
+    }
+    pub fn advance(&self, s: f64) {
+        self.0.store((self.now() + s).to_bits(), Ordering::SeqCst)
+    }
 }
 
 pub fn gz(data: &[u8]) -> Vec<u8> {
@@ -44,7 +50,9 @@ pub fn level(title: &str, version: &str, data_version: i32, modded: bool) -> Vec
     d.insert("GameType", Tag::Int(0));
     d.insert("DataVersion", Tag::Int(data_version));
     d.insert("Version", Tag::Compound(v));
-    if modded { d.insert("WasModded", Tag::Byte(1)); }
+    if modded {
+        d.insert("WasModded", Tag::Byte(1));
+    }
     let mut root = Compound::default();
     root.insert("Data", Tag::Compound(d));
     gz(&nbt::dumps("", &root).unwrap())
@@ -71,8 +79,17 @@ pub struct Env {
 }
 
 pub fn new_instance(i: &Instances, name: &str) -> Value {
-    i.create(CreateSpec { name: &json!(name), mc_version: "1.21.4", memory_mb: &json!(4096), kind: "vanilla",
-        loader: "", loader_version: "", channel: "nightly", fast: false }).unwrap()
+    i.create(CreateSpec {
+        name: &json!(name),
+        mc_version: "1.21.4",
+        memory_mb: &json!(4096),
+        kind: "vanilla",
+        loader: "",
+        loader_version: "",
+        channel: "nightly",
+        fast: false,
+    })
+    .unwrap()
 }
 
 impl Env {
@@ -94,32 +111,91 @@ impl Env {
             Arc::new(move |i: &str| a.lock().unwrap().iter().any(|x| x == i))
         };
         let worlds = Arc::new(Worlds::new(instances.clone(), act(&active)));
-        let backups = Arc::new(Backups::new(paths.clone(), instances.clone(), worlds.clone(), act(&active)));
+        let backups = Arc::new(Backups::new(
+            paths.clone(),
+            instances.clone(),
+            worlds.clone(),
+            act(&active),
+        ));
         let c2 = cfg.clone();
-        let mut t = WorldTrash::new(paths.clone(), instances.clone(), audit.clone(), move || c2.lock().unwrap().clone(), None, act(&active));
+        let mut t = WorldTrash::new(
+            paths.clone(),
+            instances.clone(),
+            audit.clone(),
+            move || c2.lock().unwrap().clone(),
+            None,
+            act(&active),
+        );
         let (ck, sm) = (clock.clone(), same.clone());
         t.clock = Box::new(move || ck.now());
         t.same_volume = Box::new(move |_, _| sm.load(Ordering::SeqCst));
         let n2 = notices.clone();
-        *t.notify.lock().unwrap() = Some(Box::new(move |title, _b, tone, key| n2.lock().unwrap().push((title.into(), tone.into(), key.into()))));
+        *t.notify.lock().unwrap() = Some(Box::new(move |title, _b, tone, key| {
+            n2.lock()
+                .unwrap()
+                .push((title.into(), tone.into(), key.into()))
+        }));
         let trash = Arc::new(t);
         let j2 = jars.clone();
-        let mut transfer = WorldTransfer::new(instances.clone(), worlds.clone(), trash.clone(), backups.clone(), audit.clone(), act(&active),
-            move |mc| j2.lock().unwrap().get(mc).cloned().ok_or_else(|| vx_core::VxError::not_found("no jar")));
+        let mut transfer = WorldTransfer::new(
+            instances.clone(),
+            worlds.clone(),
+            trash.clone(),
+            backups.clone(),
+            audit.clone(),
+            act(&active),
+            move |mc| {
+                j2.lock()
+                    .unwrap()
+                    .get(mc)
+                    .cloned()
+                    .ok_or_else(|| vx_core::VxError::not_found("no jar"))
+            },
+        );
         let (sm2, fr, ck2) = (same.clone(), free.clone(), clock.clone());
         transfer.same_volume = Box::new(move |_, _| sm2.load(Ordering::SeqCst));
         transfer.free_space = Box::new(move |_| fr.load(Ordering::SeqCst));
         transfer.clock = Box::new(move || ck2.now());
         let a = new_instance(&instances, "Alpha");
         let b = new_instance(&instances, "Beta");
-        Env { _tmp: tmp, paths, cfg, clock, audit, active, same, free, notices, jars, instances, worlds, backups, trash, transfer, a, b }
+        Env {
+            _tmp: tmp,
+            paths,
+            cfg,
+            clock,
+            audit,
+            active,
+            same,
+            free,
+            notices,
+            jars,
+            instances,
+            worlds,
+            backups,
+            trash,
+            transfer,
+            a,
+            b,
+        }
     }
 
     pub fn saves(&self, inst: &Value) -> PathBuf {
-        self.instances.game_dir(inst["id"].as_str().unwrap()).unwrap().join("saves")
+        self.instances
+            .game_dir(inst["id"].as_str().unwrap())
+            .unwrap()
+            .join("saves")
     }
 
-    pub fn world(&self, inst: &Value, folder: &str, size: usize, title: &str, version: &str, dv: i32, modded: bool) -> PathBuf {
+    pub fn world(
+        &self,
+        inst: &Value,
+        folder: &str,
+        size: usize,
+        title: &str,
+        version: &str,
+        dv: i32,
+        modded: bool,
+    ) -> PathBuf {
         let w = self.saves(inst).join(folder);
         std::fs::create_dir_all(w.join("region")).unwrap();
         std::fs::write(w.join("level.dat"), level(title, version, dv, modded)).unwrap();
@@ -132,9 +208,17 @@ impl Env {
         self.world(inst, folder, 5000, "My World", "1.21.4", 4189, false)
     }
 
-    pub fn id(inst: &Value) -> String { inst["id"].as_str().unwrap().to_string() }
-    pub fn set_active(&self, id: &str) { self.active.lock().unwrap().push(id.to_string()) }
-    pub fn task(&self) -> Arc<Task> { Task::detached("t", EventBus::new()) }
+    pub fn id(inst: &Value) -> String {
+        inst["id"].as_str().unwrap().to_string()
+    }
+    pub fn set_active(&self, id: &str) {
+        self.active.lock().unwrap().push(id.to_string())
+    }
+    pub fn task(&self) -> Arc<Task> {
+        Task::detached("t", EventBus::new())
+    }
 }
 
-pub fn rd(p: &Path) -> Value { serde_json::from_slice(&std::fs::read(p).unwrap()).unwrap() }
+pub fn rd(p: &Path) -> Value {
+    serde_json::from_slice(&std::fs::read(p).unwrap()).unwrap()
+}

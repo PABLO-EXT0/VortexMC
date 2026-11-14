@@ -76,7 +76,9 @@ pub fn remove_tree(path: &Path) -> VxResult<()> {
     if fs::symlink_metadata(path).is_ok() {
         return Err(VxError::fs(format!(
             "Could not remove {}",
-            path.file_name().map(|n| n.to_string_lossy()).unwrap_or_default()
+            path.file_name()
+                .map(|n| n.to_string_lossy())
+                .unwrap_or_default()
         )));
     }
     Ok(())

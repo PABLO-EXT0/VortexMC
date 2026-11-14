@@ -84,7 +84,12 @@ impl FakeServer {
     }
     /// Every request the server saw: (path with query, lower-cased headers).
     pub fn seen(&self) -> Vec<(String, Value)> {
-        self.state()["seen"].as_array().unwrap().iter().map(|p| (p[0].as_str().unwrap().to_string(), p[1].clone())).collect()
+        self.state()["seen"]
+            .as_array()
+            .unwrap()
+            .iter()
+            .map(|p| (p[0].as_str().unwrap().to_string(), p[1].clone()))
+            .collect()
     }
     pub fn hits(&self, path: &str) -> i64 {
         self.state()["hits"][path].as_i64().unwrap_or(0)

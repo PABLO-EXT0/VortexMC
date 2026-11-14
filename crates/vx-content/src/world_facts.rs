@@ -17,12 +17,17 @@ pub const FALLBACK_NAME: &str = "World";
 const MODDED_KEYS: [&str; 6] = ["FML", "fml", "forge", "Forge", "fabric", "quilt"];
 const LEVELS: [&str; 3] = ["red", "amber", "blue"];
 
-static RELEASE: LazyLock<Regex> = LazyLock::new(|| Regex::new(r"^(\d+)\.(\d+)(?:\.(\d+))?$").unwrap());
+static RELEASE: LazyLock<Regex> =
+    LazyLock::new(|| Regex::new(r"^(\d+)\.(\d+)(?:\.(\d+))?$").unwrap());
 
 /// pack_formats.version_key: (major, minor, patch) of a release name, None for snapshots and odd ids.
 pub fn version_key(mc: &str) -> Option<(u64, u64, u64)> {
     let m = RELEASE.captures(mc)?;
-    let n = |i| m.get(i).map(|x| x.as_str().parse().unwrap_or(0)).unwrap_or(0);
+    let n = |i| {
+        m.get(i)
+            .map(|x| x.as_str().parse().unwrap_or(0))
+            .unwrap_or(0)
+    };
     Some((n(1), n(2), n(3)))
 }
 
@@ -37,20 +42,30 @@ fn data_version(v: Option<i64>) -> Value {
 pub fn level_facts(folder: &Path) -> Value {
     let bad = json!({"damaged": true, "name": "", "data_version": null, "version": "", "last_played": null, "modded": false});
     let file = folder.join("level.dat");
-    let Ok(md) = std::fs::symlink_metadata(&file) else { return bad };
+    let Ok(md) = std::fs::symlink_metadata(&file) else {
+        return bad;
+    };
     if md.file_type().is_symlink() || md.len() > MAX_LEVEL_DAT {
         return bad;
     }
-    let Ok(bytes) = std::fs::read(&file) else { return bad };
-    let Ok((_, root)) = nbt::loads(&bytes) else { return bad };
-    let Some(Tag::Compound(data)) = root.get("Data") else { return bad };
+    let Ok(bytes) = std::fs::read(&file) else {
+        return bad;
+    };
+    let Ok((_, root)) = nbt::loads(&bytes) else {
+        return bad;
+    };
+    let Some(Tag::Compound(data)) = root.get("Data") else {
+        return bad;
+    };
     let version = match data.get("Version") {
         Some(Tag::Compound(c)) => c.clone(),
         _ => nbt::Compound::default(),
     };
     let played = tag_int(data.get("LastPlayed")).filter(|p| *p > 0);
     let modded = tag_truthy(data.get("WasModded"))
-        || MODDED_KEYS.iter().any(|k| root.get(k).is_some() || data.get(k).is_some());
+        || MODDED_KEYS
+            .iter()
+            .any(|k| root.get(k).is_some() || data.get(k).is_some());
     let dv = match data_version(tag_int(data.get("DataVersion"))) {
         Value::Null => data_version(tag_int(version.get("Id"))),
         v => v,
@@ -86,16 +101,26 @@ pub struct DataVersions {
 
 impl DataVersions {
     pub fn new(jar_of: impl Fn(&str) -> VxResult<PathBuf> + Send + Sync + 'static) -> Self {
-        Self { jar_of: Box::new(jar_of), seen: Mutex::new(HashMap::new()) }
+        Self {
+            jar_of: Box::new(jar_of),
+            seen: Mutex::new(HashMap::new()),
+        }
     }
 
     pub fn of(&self, mc: &str) -> Option<i64> {
         let jar = (self.jar_of)(mc).ok()?;
         let md = std::fs::metadata(&jar).ok()?;
-        let mtime = md.modified().ok()?.duration_since(std::time::UNIX_EPOCH).ok()?.as_nanos();
+        let mtime = md
+            .modified()
+            .ok()?
+            .duration_since(std::time::UNIX_EPOCH)
+            .ok()?
+            .as_nanos();
         let key = (jar.to_string_lossy().to_string(), md.len(), mtime);
         let mut seen = self.seen.lock().unwrap();
-        *seen.entry(key).or_insert_with(|| world_version_in_jar(&jar))
+        *seen
+            .entry(key)
+            .or_insert_with(|| world_version_in_jar(&jar))
     }
 }
 
@@ -103,26 +128,53 @@ impl DataVersions {
 pub fn compare(world: &Value, target_mc: &str, target_dv: Option<i64>) -> &'static str {
     let wdv = world["data_version"].as_i64().filter(|v| *v != 0);
     if let (Some(w), Some(t)) = (wdv, target_dv.filter(|v| *v != 0)) {
-        return if w > t { "newer" } else if w < t { "older" } else { "same" };
+        return if w > t {
+            "newer"
+        } else if w < t {
+            "older"
+        } else {
+            "same"
+        };
     }
-    let (a, b) = (version_key(world["version"].as_str().unwrap_or("")), version_key(target_mc));
+    let (a, b) = (
+        version_key(world["version"].as_str().unwrap_or("")),
+        version_key(target_mc),
+    );
     match (a, b) {
-        (Some(a), Some(b)) => if a > b { "newer" } else if a < b { "older" } else { "same" },
+        (Some(a), Some(b)) => {
+            if a > b {
+                "newer"
+            } else if a < b {
+                "older"
+            } else {
+                "same"
+            }
+        }
         _ => "unknown",
     }
 }
 
 /// Red: newer than the target. Amber: older. Blue: modded, and "unknown".
-pub fn flags(world: &Value, target: &Value, target_dv: Option<i64>, source_loader: &str) -> Vec<Value> {
+pub fn flags(
+    world: &Value,
+    target: &Value,
+    target_dv: Option<i64>,
+    source_loader: &str,
+) -> Vec<Value> {
     let mut out = Vec::new();
-    match compare(world, target["mc_version"].as_str().unwrap_or(""), target_dv) {
+    match compare(
+        world,
+        target["mc_version"].as_str().unwrap_or(""),
+        target_dv,
+    ) {
         "newer" => out.push(json!({"level": "red", "code": "newer"})),
         "older" => out.push(json!({"level": "amber", "code": "older"})),
         "unknown" => out.push(json!({"level": "blue", "code": "unknown"})),
         _ => {}
     }
     if vx_core::bridge::truthy(&world["modded"]) || !source_loader.is_empty() {
-        let same = !source_loader.is_empty() && source_loader == target["loader"].as_str().unwrap_or("");
+        let same =
+            !source_loader.is_empty() && source_loader == target["loader"].as_str().unwrap_or("");
         out.push(json!({"level": "blue", "code": if same { "modded_same" } else { "modded" }, "loader": source_loader}));
     }
     out
@@ -143,18 +195,29 @@ fn bad_char(c: char) -> bool {
 
 fn reserved(stem: &str) -> bool {
     let s = stem.to_lowercase();
-    matches!(s.as_str(), "con" | "prn" | "aux" | "nul" | "conin$" | "conout$")
-        || (s.len() == 4 && (s.starts_with("com") || s.starts_with("lpt")) && s.as_bytes()[3].is_ascii_digit())
+    matches!(
+        s.as_str(),
+        "con" | "prn" | "aux" | "nul" | "conin$" | "conout$"
+    ) || (s.len() == 4
+        && (s.starts_with("com") || s.starts_with("lpt"))
+        && s.as_bytes()[3].is_ascii_digit())
 }
 
 /// A folder name every OS can hold, close to what the person sees.
 pub fn sanitize_folder(name: &Value) -> String {
     let text: String = match name.as_str() {
-        Some(s) => s.chars().map(|c| if bad_char(c) { '_' } else { c }).collect(),
+        Some(s) => s
+            .chars()
+            .map(|c| if bad_char(c) { '_' } else { c })
+            .collect(),
         None => String::new(),
     };
     let collapsed = text.split_whitespace().collect::<Vec<_>>().join(" ");
-    let t: String = collapsed.trim_start_matches('.').chars().take(MAX_FOLDER).collect();
+    let t: String = collapsed
+        .trim_start_matches('.')
+        .chars()
+        .take(MAX_FOLDER)
+        .collect();
     let t = t.trim_end_matches([' ', '.']).to_string();
     if t.is_empty() || t.chars().all(|c| c == '_' || c == ' ' || c == '.') {
         return FALLBACK_NAME.into();
@@ -167,14 +230,22 @@ pub fn sanitize_folder(name: &Value) -> String {
 
 fn taken_names(saves: &Path) -> std::collections::HashSet<String> {
     std::fs::read_dir(saves)
-        .map(|rd| rd.flatten().map(|e| e.file_name().to_string_lossy().to_lowercase()).collect())
+        .map(|rd| {
+            rd.flatten()
+                .map(|e| e.file_name().to_string_lossy().to_lowercase())
+                .collect()
+        })
         .unwrap_or_default()
 }
 
 /// `name`, or `name (2)`, `name (3)`... when taken (case-insensitive).
 pub fn free_folder(saves: &Path, name: &str) -> VxResult<String> {
     let base = sanitize_folder(&json!(name));
-    let taken = if saves.is_dir() { taken_names(saves) } else { Default::default() };
+    let taken = if saves.is_dir() {
+        taken_names(saves)
+    } else {
+        Default::default()
+    };
     if !taken.contains(&base.to_lowercase()) {
         return Ok(base);
     }
@@ -185,7 +256,9 @@ pub fn free_folder(saves: &Path, name: &str) -> VxResult<String> {
             return Ok(c);
         }
     }
-    Err(VxError::validation("Too many worlds with that name already exist"))
+    Err(VxError::validation(
+        "Too many worlds with that name already exist",
+    ))
 }
 
 pub fn name_taken(saves: &Path, name: &str) -> bool {
@@ -202,7 +275,11 @@ pub fn session_locked(folder: &Path) -> bool {
     #[cfg(unix)]
     {
         use std::os::unix::io::AsRawFd;
-        let f = match std::fs::OpenOptions::new().read(true).write(true).open(&lock) {
+        let f = match std::fs::OpenOptions::new()
+            .read(true)
+            .write(true)
+            .open(&lock)
+        {
             Ok(f) => f,
             Err(_) => return false,
         };
@@ -218,6 +295,10 @@ pub fn session_locked(folder: &Path) -> bool {
     #[cfg(not(unix))]
     {
         // Windows refuses to open a file the game has locked
-        std::fs::OpenOptions::new().read(true).write(true).open(&lock).is_err()
+        std::fs::OpenOptions::new()
+            .read(true)
+            .write(true)
+            .open(&lock)
+            .is_err()
     }
 }

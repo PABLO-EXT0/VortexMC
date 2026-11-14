@@ -22,21 +22,43 @@ pub struct Verifier {
 
 impl Verifier {
     fn file(&self, id: &str) -> VxResult<PathBuf> {
-        Ok(self.instances.game_dir(id)?.parent().unwrap().join("verify.json"))
+        Ok(self
+            .instances
+            .game_dir(id)?
+            .parent()
+            .unwrap()
+            .join("verify.json"))
     }
 
     pub fn run(&self, id: &str, task: &Task) -> VxResult<Value> {
         let instance = self.instances.get(id)?;
         let files = self.repair.check_files(id, task)?;
-        task.update(Some(0.96), Some("Comparing mods with what was installed"), None);
-        let mods = if instance["type"] != "horizon" { self.provenance.drift(id, Some(task))? } else { json!({"checked": 0, "modified": [], "modified_count": 0, "unverified": 0}) };
-        let ok = files["installed"] == true && files["damaged_count"] == 0 && mods["modified_count"] == 0;
+        task.update(
+            Some(0.96),
+            Some("Comparing mods with what was installed"),
+            None,
+        );
+        let mods = if instance["type"] != "horizon" {
+            self.provenance.drift(id, Some(task))?
+        } else {
+            json!({"checked": 0, "modified": [], "modified_count": 0, "unverified": 0})
+        };
+        let ok = files["installed"] == true
+            && files["damaged_count"] == 0
+            && mods["modified_count"] == 0;
         let report = json!({"at": vx_core::now(), "files": files, "mods": mods, "ok": ok});
         if let Ok(f) = self.file(id) {
             let _ = write_json(&f, &report, false); // the report is a convenience; the answer still reaches the task
         }
         if let Some(a) = &self.audit {
-            a.record("verify", &[("instance", json!(id)), ("damaged", files["damaged_count"].clone()), ("modified", mods["modified_count"].clone())]);
+            a.record(
+                "verify",
+                &[
+                    ("instance", json!(id)),
+                    ("damaged", files["damaged_count"].clone()),
+                    ("modified", mods["modified_count"].clone()),
+                ],
+            );
         }
         task.update(Some(1.0), Some("Done"), None);
         Ok(report)
@@ -44,6 +66,8 @@ impl Verifier {
 
     pub fn last(&self, id: &str) -> VxResult<Value> {
         self.instances.get(id)?;
-        Ok(read_json(&self.file(id)?).filter(|d| d.get("files").is_some()).unwrap_or(Value::Null))
+        Ok(read_json(&self.file(id)?)
+            .filter(|d| d.get("files").is_some())
+            .unwrap_or(Value::Null))
     }
 }

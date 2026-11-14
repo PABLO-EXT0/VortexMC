@@ -15,7 +15,14 @@ pub mod skinserver;
 use std::sync::Arc;
 
 /// (instance id, {kind, folder, index, id}) -> {kind, singleplayer | multiplayer}; set by vx-content (quickplay.py)
-pub type QuickResolver = Box<dyn Fn(&str, &serde_json::Map<String, serde_json::Value>) -> vx_core::VxResult<serde_json::Map<String, serde_json::Value>> + Send + Sync>;
+pub type QuickResolver = Box<
+    dyn Fn(
+            &str,
+            &serde_json::Map<String, serde_json::Value>,
+        ) -> vx_core::VxResult<serde_json::Map<String, serde_json::Value>>
+        + Send
+        + Sync,
+>;
 
 pub struct LaunchServices {
     pub quickplay: std::sync::OnceLock<QuickResolver>,
@@ -52,7 +59,11 @@ impl LaunchServices {
             accounts.sessions.clone(),
             Some(net.audit.clone()),
         );
-        let loaders = Arc::new(crate::loaders::Loaders::new(&ctx.paths, net.downloader.clone(), mojang.clone()));
+        let loaders = Arc::new(crate::loaders::Loaders::new(
+            &ctx.paths,
+            net.downloader.clone(),
+            mojang.clone(),
+        ));
         let _ = launcher.loaders.set(loaders.clone());
         Arc::new(Self {
             quickplay: Default::default(),

@@ -23,7 +23,10 @@ pub struct HealthCache {
 
 impl HealthCache {
     pub fn new(db: impl Into<PathBuf>) -> Self {
-        let me = Self { db: db.into(), lock: Mutex::new(()) };
+        let me = Self {
+            db: db.into(),
+            lock: Mutex::new(()),
+        };
         me.create(true);
         me
     }
@@ -32,7 +35,9 @@ impl HealthCache {
         if let Some(p) = self.db.parent() {
             let _ = std::fs::create_dir_all(p);
         }
-        match Connection::open(&self.db).and_then(|c| c.busy_timeout(std::time::Duration::from_secs(5)).map(|_| c)) {
+        match Connection::open(&self.db)
+            .and_then(|c| c.busy_timeout(std::time::Duration::from_secs(5)).map(|_| c))
+        {
             Ok(c) => Some(c),
             Err(e) => {
                 tracing::warn!("Health cache unavailable: {e}");
@@ -49,7 +54,10 @@ impl HealthCache {
                 con.execute(&format!("CREATE TABLE IF NOT EXISTS {t} (key TEXT PRIMARY KEY, body TEXT NOT NULL, seen REAL NOT NULL)"), [])?;
             }
             for t in TABLES {
-                con.execute(&format!("DELETE FROM {t} WHERE seen < ?1"), params![vx_core::now() - KEEP_SECONDS])?;
+                con.execute(
+                    &format!("DELETE FROM {t} WHERE seen < ?1"),
+                    params![vx_core::now() - KEEP_SECONDS],
+                )?;
             }
             Ok(())
         })();
@@ -75,12 +83,19 @@ impl HealthCache {
             }
         }
         let _g = self.lock.lock().unwrap();
-        let Some(con) = self.connect() else { return out };
+        let Some(con) = self.connect() else {
+            return out;
+        };
         for part in uniq.chunks(CHUNK) {
             let marks = vec!["?"; part.len()].join(",");
             let r = (|| -> rusqlite::Result<()> {
-                let mut st = con.prepare(&format!("SELECT key, body FROM {table} WHERE key IN ({marks})"))?;
-                let rows = st.query_map(rusqlite::params_from_iter(part.iter().map(|k| k.as_str())), |r| Ok((r.get::<_, String>(0)?, r.get::<_, String>(1)?)))?;
+                let mut st = con.prepare(&format!(
+                    "SELECT key, body FROM {table} WHERE key IN ({marks})"
+                ))?;
+                let rows = st.query_map(
+                    rusqlite::params_from_iter(part.iter().map(|k| k.as_str())),
+                    |r| Ok((r.get::<_, String>(0)?, r.get::<_, String>(1)?)),
+                )?;
                 for row in rows {
                     let (k, body) = row?;
                     if let Ok(v) = serde_json::from_str::<Value>(&body) {
@@ -107,11 +122,18 @@ impl HealthCache {
         }
         let now = vx_core::now();
         let _g = self.lock.lock().unwrap();
-        let Some(mut con) = self.connect() else { return };
+        let Some(mut con) = self.connect() else {
+            return;
+        };
         let r = (|| -> rusqlite::Result<()> {
             let tx = con.transaction()?;
             for (k, v) in rows {
-                tx.execute(&format!("INSERT OR REPLACE INTO {table} (key, body, seen) VALUES (?1, ?2, ?3)"), params![k, v.to_string(), now])?;
+                tx.execute(
+                    &format!(
+                        "INSERT OR REPLACE INTO {table} (key, body, seen) VALUES (?1, ?2, ?3)"
+                    ),
+                    params![k, v.to_string(), now],
+                )?;
             }
             tx.commit()
         })();

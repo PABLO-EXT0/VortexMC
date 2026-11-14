@@ -1,21 +1,21 @@
 //! VortexMC health (phase 7): the compatibility rules. See CONTRACT.md.
 
 pub mod base;
-pub mod cache;
-pub mod diagnostics;
-pub mod fast_mode;
-pub mod safe_mode;
-pub mod services;
-pub mod security_center;
-pub mod crash;
 pub mod bridge;
+pub mod cache;
+pub mod crash;
+pub mod diagnostics;
 pub mod engine;
+pub mod fast_mode;
 pub mod fixes;
 pub mod perf;
 pub mod ranges;
 pub mod remote;
 pub mod repair;
 pub mod rules;
+pub mod safe_mode;
+pub mod security_center;
+pub mod services;
 pub mod verify;
 
 pub use base::{finding, Ctx, Mod, Rule};

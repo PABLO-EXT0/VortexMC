@@ -40,11 +40,21 @@ impl PackFiles {
     pub fn new(tmp: impl Into<PathBuf>) -> Self {
         let tmp = tmp.into();
         sweep_disk(&tmp);
-        Self { tmp, items: Mutex::new(HashMap::new()) }
+        Self {
+            tmp,
+            items: Mutex::new(HashMap::new()),
+        }
     }
 
     fn purge(&self) {
-        let old: Vec<String> = self.items.lock().unwrap().iter().filter(|(_, i)| i.time.elapsed() > TTL).map(|(h, _)| h.clone()).collect();
+        let old: Vec<String> = self
+            .items
+            .lock()
+            .unwrap()
+            .iter()
+            .filter(|(_, i)| i.time.elapsed() > TTL)
+            .map(|(h, _)| h.clone())
+            .collect();
         for h in old {
             self.drop_handle(&h);
         }
@@ -58,7 +68,18 @@ impl PackFiles {
         self.purge();
         let handle = uuid::Uuid::new_v4().simple().to_string()[..16].to_string();
         let path = self.tmp.join(format!("modpack-{handle}.zip"));
-        self.items.lock().unwrap().insert(handle.clone(), Item { file: PackFile { path: path.clone(), name: name.chars().take(100).collect(), origin, parsed: None }, time: Instant::now() });
+        self.items.lock().unwrap().insert(
+            handle.clone(),
+            Item {
+                file: PackFile {
+                    path: path.clone(),
+                    name: name.chars().take(100).collect(),
+                    origin,
+                    parsed: None,
+                },
+                time: Instant::now(),
+            },
+        );
         (handle, path)
     }
 
@@ -66,10 +87,17 @@ impl PackFiles {
         if !HANDLE.is_match(handle) {
             return Err(VxError::validation("Bad modpack handle"));
         }
-        let item = self.items.lock().unwrap().get(handle).map(|i| i.file.clone());
+        let item = self
+            .items
+            .lock()
+            .unwrap()
+            .get(handle)
+            .map(|i| i.file.clone());
         match item {
             Some(f) if f.path.is_file() => Ok(f),
-            _ => Err(VxError::not_found("That modpack is no longer available. Pick or download it again.")),
+            _ => Err(VxError::not_found(
+                "That modpack is no longer available. Pick or download it again.",
+            )),
         }
     }
 
@@ -88,7 +116,11 @@ impl PackFiles {
     }
 
     pub fn path_of(&self, handle: &str) -> Option<PathBuf> {
-        self.items.lock().unwrap().get(handle).map(|i| i.file.path.clone())
+        self.items
+            .lock()
+            .unwrap()
+            .get(handle)
+            .map(|i| i.file.path.clone())
     }
 
     pub fn drop_handle(&self, handle: &str) {
@@ -98,14 +130,22 @@ impl PackFiles {
     }
 
     pub fn from_disk(&self, src: &Path) -> VxResult<Value> {
-        let md = std::fs::metadata(src).map_err(|e| VxError::validation(format!("Could not read that file: {e}")))?;
-        let name = src.file_name().map(|n| n.to_string_lossy().into_owned()).unwrap_or_default();
+        let md = std::fs::metadata(src)
+            .map_err(|e| VxError::validation(format!("Could not read that file: {e}")))?;
+        let name = src
+            .file_name()
+            .map(|n| n.to_string_lossy().into_owned())
+            .unwrap_or_default();
         let low = name.to_lowercase();
         if !md.is_file() || !EXTENSIONS.iter().any(|e| low.ends_with(e)) {
-            return Err(VxError::validation("Pick a .mrpack (Modrinth) or .zip (CurseForge) modpack file"));
+            return Err(VxError::validation(
+                "Pick a .mrpack (Modrinth) or .zip (CurseForge) modpack file",
+            ));
         }
         if md.len() > MAX_PACK_BYTES {
-            return Err(VxError::validation("That file is larger than 1 GB, which is too big for a modpack"));
+            return Err(VxError::validation(
+                "That file is larger than 1 GB, which is too big for a modpack",
+            ));
         }
         let (handle, dest) = self.new_handle(&name);
         let copied = std::fs::create_dir_all(&self.tmp).and_then(|_| std::fs::copy(src, &dest));
@@ -119,11 +159,18 @@ impl PackFiles {
 
 /// Archives left behind by a crash.
 fn sweep_disk(tmp: &Path) {
-    let Ok(rd) = std::fs::read_dir(tmp) else { return };
+    let Ok(rd) = std::fs::read_dir(tmp) else {
+        return;
+    };
     for e in rd.flatten() {
         let n = e.file_name().to_string_lossy().into_owned();
         if n.starts_with("modpack-") && n.ends_with(".zip") {
-            let old = e.metadata().and_then(|m| m.modified()).ok().and_then(|t| SystemTime::now().duration_since(t).ok()).is_some_and(|d| d > Duration::from_secs(86400));
+            let old = e
+                .metadata()
+                .and_then(|m| m.modified())
+                .ok()
+                .and_then(|t| SystemTime::now().duration_since(t).ok())
+                .is_some_and(|d| d > Duration::from_secs(86400));
             if old {
                 let _ = std::fs::remove_file(e.path());
             }

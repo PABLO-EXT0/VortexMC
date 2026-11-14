@@ -39,7 +39,9 @@ pub fn register(
                 .map(|k| (k.to_string(), q.get(*k).cloned().unwrap_or(Value::Null)))
                 .collect();
             let Some(resolve) = s.quickplay.get() else {
-                return Err(VxError::validation("Quick play is not available in this build yet"));
+                return Err(VxError::validation(
+                    "Quick play is not available in this build yet",
+                ));
             };
             resolved = Some(resolve(&iid, &req)?);
         }

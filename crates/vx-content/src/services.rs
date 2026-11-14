@@ -5,16 +5,16 @@ use crate::backups::Backups;
 use crate::content::curseforge::CurseForge;
 use crate::content::modrinth::Modrinth;
 use crate::content::Content;
-use crate::packs::{formats::PackFormats, manager::Packs, scan::PackScan};
-use crate::mods::{icons::ModIcons, manager::Mods, provenance::Provenance, updates::ModUpdates};
 use crate::home_servers::HomeServers;
+use crate::modpack::{export::Exporter, files::PackFiles, resolve::Lookups, Modpacks};
+use crate::mods::{icons::ModIcons, manager::Mods, provenance::Provenance, updates::ModUpdates};
 use crate::notifications::{Add, Notifications};
+use crate::packs::{formats::PackFormats, manager::Packs, scan::PackScan};
 use crate::removal::Removal;
 use crate::screenshots::Screenshots;
 use crate::servers::Servers;
 use crate::storage_usage::StorageUsage;
 use crate::trash::Trash;
-use crate::modpack::{export::Exporter, files::PackFiles, resolve::Lookups, Modpacks};
 use crate::world_transfer::WorldTransfer;
 use crate::world_trash::{WorldTrash, WorldTrashClock};
 use crate::worlds::{IsActive, Worlds};
@@ -42,17 +42,29 @@ pub struct Sites {
 }
 
 impl Lookups for Sites {
-    fn titles(&self, ids: &[String]) -> vx_core::VxResult<std::collections::HashMap<String, String>> {
+    fn titles(
+        &self,
+        ids: &[String],
+    ) -> vx_core::VxResult<std::collections::HashMap<String, String>> {
         use crate::content::source::Source;
         self.modrinth.titles(ids)
     }
-    fn files_by_ids(&self, ids: &[String]) -> vx_core::VxResult<std::collections::HashMap<String, serde_json::Value>> {
+    fn files_by_ids(
+        &self,
+        ids: &[String],
+    ) -> vx_core::VxResult<std::collections::HashMap<String, serde_json::Value>> {
         self.curseforge.files_by_ids(ids)
     }
-    fn projects_by_ids(&self, ids: &[String]) -> vx_core::VxResult<std::collections::HashMap<String, serde_json::Value>> {
+    fn projects_by_ids(
+        &self,
+        ids: &[String],
+    ) -> vx_core::VxResult<std::collections::HashMap<String, serde_json::Value>> {
         self.curseforge.projects_by_ids(ids)
     }
-    fn files_by_hashes(&self, sha1s: &[String]) -> vx_core::VxResult<std::collections::HashMap<String, serde_json::Value>> {
+    fn files_by_hashes(
+        &self,
+        sha1s: &[String],
+    ) -> vx_core::VxResult<std::collections::HashMap<String, serde_json::Value>> {
         self.modrinth.files_by_hashes(sha1s)
     }
 }
@@ -97,82 +109,238 @@ pub struct ContentServices {
 }
 
 impl ContentServices {
-    pub fn new(ctx: &Arc<AppContext>, audit: Arc<AuditLog>, launch: &Arc<LaunchServices>, net: &Arc<vx_net::Net>) -> Arc<Self> {
+    pub fn new(
+        ctx: &Arc<AppContext>,
+        audit: Arc<AuditLog>,
+        launch: &Arc<LaunchServices>,
+        net: &Arc<vx_net::Net>,
+    ) -> Arc<Self> {
         let paths = Arc::new(ctx.paths.clone());
         let instances = launch.instances.clone();
         let l = launch.launcher.clone();
         let active: IsActive = Arc::new(move |i: &str| l.is_active(i));
         let c = ctx.clone();
-        let trash = Arc::new(Trash::new(paths.clone(), audit.clone(), move || c.config.section("trash"), Some(Arc::new(ctx.bus.clone())), {
-            let a = active.clone();
-            move |i| a(i)
-        }));
+        let trash = Arc::new(Trash::new(
+            paths.clone(),
+            audit.clone(),
+            move || c.config.section("trash"),
+            Some(Arc::new(ctx.bus.clone())),
+            {
+                let a = active.clone();
+                move |i| a(i)
+            },
+        ));
         let worlds = Arc::new(Worlds::new(instances.clone(), active.clone()));
-        let backups = Arc::new(Backups::new(paths.clone(), instances.clone(), worlds.clone(), active.clone()));
+        let backups = Arc::new(Backups::new(
+            paths.clone(),
+            instances.clone(),
+            worlds.clone(),
+            active.clone(),
+        ));
         let c = ctx.clone();
-        let world_trash = Arc::new(WorldTrash::new(paths.clone(), instances.clone(), audit.clone(), move || c.config.section("world_trash"),
-            Some(Arc::new(ctx.bus.clone())), active.clone()));
-        let removal = Removal::new(instances.clone(), worlds.clone(), backups.clone(), trash.clone(), audit.clone(), active.clone(), Some(world_trash.clone()));
+        let world_trash = Arc::new(WorldTrash::new(
+            paths.clone(),
+            instances.clone(),
+            audit.clone(),
+            move || c.config.section("world_trash"),
+            Some(Arc::new(ctx.bus.clone())),
+            active.clone(),
+        ));
+        let removal = Removal::new(
+            instances.clone(),
+            worlds.clone(),
+            backups.clone(),
+            trash.clone(),
+            audit.clone(),
+            active.clone(),
+            Some(world_trash.clone()),
+        );
         let m = launch.mojang.clone();
-        let world_transfer = WorldTransfer::new(instances.clone(), worlds.clone(), world_trash.clone(), backups.clone(), audit.clone(), active.clone(),
-            move |mc| m.client_jar(mc));
+        let world_transfer = WorldTransfer::new(
+            instances.clone(),
+            worlds.clone(),
+            world_trash.clone(),
+            backups.clone(),
+            audit.clone(),
+            active.clone(),
+            move |mc| m.client_jar(mc),
+        );
         let servers = Arc::new(Servers::new(instances.clone(), active.clone()));
         let home_servers = Arc::new(HomeServers::new(paths.root.join("home_servers.json")));
-        let quick = crate::quickplay::QuickPlay { worlds: worlds.clone(), servers: servers.clone(), home_servers: home_servers.clone() };
-        let _ = launch.quickplay.set(Box::new(move |iid, req| quick.resolve(iid, req)));
-        let notifications = Notifications::new(paths.root.join("notifications.json"), ctx.bus.clone());
+        let quick = crate::quickplay::QuickPlay {
+            worlds: worlds.clone(),
+            servers: servers.clone(),
+            home_servers: home_servers.clone(),
+        };
+        let _ = launch
+            .quickplay
+            .set(Box::new(move |iid, req| quick.resolve(iid, req)));
+        let notifications =
+            Notifications::new(paths.root.join("notifications.json"), ctx.bus.clone());
         notifications.attach();
         let n = notifications.clone();
         *world_trash.notify.lock().unwrap() = Some(Box::new(move |title, body, tone, key| {
-            n.add("trash", title, body, Add { tone, action: json!({"type": "open_world_trash"}), key, ..Default::default() });
+            n.add(
+                "trash",
+                title,
+                body,
+                Add {
+                    tone,
+                    action: json!({"type": "open_world_trash"}),
+                    key,
+                    ..Default::default()
+                },
+            );
         }));
         let c = ctx.clone();
         let key: Arc<dyn Fn() -> vx_core::VxResult<String> + Send + Sync> = Arc::new(move || {
-            c.secrets.get("curseforge_api_key").filter(|k| !k.is_empty()).ok_or_else(|| {
-                vx_core::VxError::not_configured("CurseForge is not configured. Set VORTEX_CF_API_KEY (see the README).").with_details(json!({"secret": "curseforge_api_key"}))
-            })
+            c.secrets
+                .get("curseforge_api_key")
+                .filter(|k| !k.is_empty())
+                .ok_or_else(|| {
+                    vx_core::VxError::not_configured(
+                        "CurseForge is not configured. Set VORTEX_CF_API_KEY (see the README).",
+                    )
+                    .with_details(json!({"secret": "curseforge_api_key"}))
+                })
         });
         let c = ctx.clone();
-        let cf_key: Arc<dyn Fn() -> Option<String> + Send + Sync> = Arc::new(move || c.secrets.get("curseforge_api_key").filter(|k| !k.is_empty()));
+        let cf_key: Arc<dyn Fn() -> Option<String> + Send + Sync> = Arc::new(move || {
+            c.secrets
+                .get("curseforge_api_key")
+                .filter(|k| !k.is_empty())
+        });
         let (a2, a3) = (active.clone(), active.clone());
         let _ = a3;
-        let sites = Arc::new(Sites { modrinth: Arc::new(Modrinth::new(net.api_cache.clone(), crate::content::modrinth::API)),
-            curseforge: Arc::new(CurseForge::new(net.api_cache.clone(), key, crate::content::curseforge::API)) });
-        let mut content = Content::new(paths.clone(), net.downloader.clone(), instances.clone(), a2, cf_key,
-            sites.modrinth.clone(), sites.curseforge.clone(),
-            Arc::new(|u: &str| crate::content::types::download_host_ok(&json!(u))));
+        let sites = Arc::new(Sites {
+            modrinth: Arc::new(Modrinth::new(
+                net.api_cache.clone(),
+                crate::content::modrinth::API,
+            )),
+            curseforge: Arc::new(CurseForge::new(
+                net.api_cache.clone(),
+                key,
+                crate::content::curseforge::API,
+            )),
+        });
+        let mut content = Content::new(
+            paths.clone(),
+            net.downloader.clone(),
+            instances.clone(),
+            a2,
+            cf_key,
+            sites.modrinth.clone(),
+            sites.curseforge.clone(),
+            Arc::new(|u: &str| crate::content::types::download_host_ok(&json!(u))),
+        );
         content.applier.audit = Some(audit.clone());
         let content = Arc::new(content);
-        let mods = Mods::new(instances.clone(), content.store.clone(), content.snapshots.clone(), active.clone(), trash.clone());
+        let mods = Mods::new(
+            instances.clone(),
+            content.store.clone(),
+            content.snapshots.clone(),
+            active.clone(),
+            trash.clone(),
+        );
         let provenance = Arc::new(Provenance::new(instances.clone(), content.store.clone()));
         let p2 = provenance.clone();
         *mods.provenance.lock().unwrap() = Some(Box::new(move |iid, paths| p2.states(iid, paths)));
         let m = launch.mojang.clone();
         let formats = Arc::new(PackFormats::new(move |mc| m.client_jar(mc)));
-        let pack_scan = Arc::new(PackScan::new(instances.clone(), content.store.clone(), formats, Some(provenance.clone())));
-        let packs = Packs::new(pack_scan.clone(), content.store.clone(), content.snapshots.clone(), trash.clone(), audit.clone(), active.clone(), instances.clone(), mods.clone());
-        let mod_updates = ModUpdates { content: content.clone(), mods: mods.clone() };
+        let pack_scan = Arc::new(PackScan::new(
+            instances.clone(),
+            content.store.clone(),
+            formats,
+            Some(provenance.clone()),
+        ));
+        let packs = Packs::new(
+            pack_scan.clone(),
+            content.store.clone(),
+            content.snapshots.clone(),
+            trash.clone(),
+            audit.clone(),
+            active.clone(),
+            instances.clone(),
+            mods.clone(),
+        );
+        let mod_updates = ModUpdates {
+            content: content.clone(),
+            mods: mods.clone(),
+        };
         let gd = instances.clone();
         let pack_files = Arc::new(PackFiles::new(paths.tmp_dir()));
-        let mut modpacks = Modpacks::new(paths.clone(), net.downloader.clone(), instances.clone(), content.clone(), Arc::new(crate::modpack::RealMeta { mojang: launch.mojang.clone(), loaders: launch.loaders.clone() }),
-            active.clone(), sites.clone(), pack_files.clone());
+        let mut modpacks = Modpacks::new(
+            paths.clone(),
+            net.downloader.clone(),
+            instances.clone(),
+            content.clone(),
+            Arc::new(crate::modpack::RealMeta {
+                mojang: launch.mojang.clone(),
+                loaders: launch.loaders.clone(),
+            }),
+            active.clone(),
+            sites.clone(),
+            pack_files.clone(),
+        );
         modpacks.audit = Some(audit.clone());
         modpacks.set_audit(audit.clone());
-        let exporter = Exporter { paths: paths.clone(), instances: instances.clone(), store: content.store.clone(), look: sites.clone(), is_active: active.clone() };
-        let pack_install = crate::packs::install::PackInstall { instances: instances.clone(), audit: audit.clone(), is_active: active.clone() };
-        let pack_updates = crate::packs::updates::PackUpdates { content: content.clone(), updates: ModUpdates { content: content.clone(), mods: mods.clone() }, packs: packs.clone() };
-        let mod_icons = ModIcons::new(paths.cache_dir().join("modicons"), move |id| gd.game_dir(id));
+        let exporter = Exporter {
+            paths: paths.clone(),
+            instances: instances.clone(),
+            store: content.store.clone(),
+            look: sites.clone(),
+            is_active: active.clone(),
+        };
+        let pack_install = crate::packs::install::PackInstall {
+            instances: instances.clone(),
+            audit: audit.clone(),
+            is_active: active.clone(),
+        };
+        let pack_updates = crate::packs::updates::PackUpdates {
+            content: content.clone(),
+            updates: ModUpdates {
+                content: content.clone(),
+                mods: mods.clone(),
+            },
+            packs: packs.clone(),
+        };
+        let mod_icons = ModIcons::new(paths.cache_dir().join("modicons"), move |id| {
+            gd.game_dir(id)
+        });
         Arc::new(Self {
-            audit: audit.clone(), content, mods, mod_updates, provenance, mod_icons, pack_scan, packs,
+            audit: audit.clone(),
+            content,
+            mods,
+            mod_updates,
+            provenance,
+            mod_icons,
+            pack_scan,
+            packs,
             ctx: ctx.clone(),
-            modpacks: Arc::new(modpacks), pack_install, pack_updates, pick_pack: Mutex::new(None), exporter, pack_files, pick_modpack: Mutex::new(None),
+            modpacks: Arc::new(modpacks),
+            pack_install,
+            pack_updates,
+            pick_pack: Mutex::new(None),
+            exporter,
+            pack_files,
+            pick_modpack: Mutex::new(None),
             launch: launch.clone(),
             storage_usage: StorageUsage::new(paths.clone(), instances.clone()),
-            screenshots: Screenshots::new(instances.clone(), trash.clone(), Some(paths.cache_dir().join("thumbs"))),
+            screenshots: Screenshots::new(
+                instances.clone(),
+                trash.clone(),
+                Some(paths.cache_dir().join("thumbs")),
+            ),
             servers,
             home_servers,
             world_clock: WorldTrashClock::new(world_trash.clone()),
-            trash, worlds, backups, world_trash, removal, world_transfer, notifications,
+            trash,
+            worlds,
+            backups,
+            world_trash,
+            removal,
+            world_transfer,
+            notifications,
             shots_token: Mutex::new(String::new()),
             save_dialog: Mutex::new(None),
         })

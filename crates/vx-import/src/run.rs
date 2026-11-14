@@ -4,7 +4,10 @@
 //! leaves the source as it was and removes the unfinished instance.
 
 use crate::identify::{identify, Found};
-use crate::tree::{copy_source_file, is_mod_jar, prune_empty, remove_source_file, CopyError, SrcFile, MAX_SOURCE_MEMBER};
+use crate::tree::{
+    copy_source_file, is_mod_jar, prune_empty, remove_source_file, CopyError, SrcFile,
+    MAX_SOURCE_MEMBER,
+};
 use serde_json::{json, Value};
 use std::path::{Path, PathBuf};
 use std::sync::Arc;
@@ -44,13 +47,22 @@ pub struct Job {
 
 /// Copy every file; returns ({mod path: sha1}, files that vanished since the review). A world may be in use, so a file
 /// that is gone is skipped; anything that looks like tampering stops the whole import.
-fn copy_all(root: &Path, files: &[SrcFile], stage: &Path, task: &Task) -> VxResult<(Vec<(String, String)>, usize)> {
+fn copy_all(
+    root: &Path,
+    files: &[SrcFile],
+    stage: &Path,
+    task: &Task,
+) -> VxResult<(Vec<(String, String)>, usize)> {
     let total = files.iter().map(|f| f.size).sum::<u64>().max(1);
     let (mut done, mut since, mut hashes, mut missing) = (0u64, 0u64, vec![], 0usize);
     for (n, f) in files.iter().enumerate() {
         if n % 50 == 0 {
             task.check_cancelled()?;
-            task.update(Some(COPY_SHARE * (done as f64 / total as f64).min(1.0)), Some(&format!("Copying {}", f.category)), None);
+            task.update(
+                Some(COPY_SHARE * (done as f64 / total as f64).min(1.0)),
+                Some(&format!("Copying {}", f.category)),
+                None,
+            );
         }
         let mut cancel: Option<VxError> = None;
         let mut tick = |k: u64| {
@@ -61,7 +73,11 @@ fn copy_all(root: &Path, files: &[SrcFile], stage: &Path, task: &Task) -> VxResu
                 if let Err(e) = task.check_cancelled() {
                     cancel.get_or_insert(e);
                 }
-                task.update(Some(COPY_SHARE * (done as f64 / total as f64).min(1.0)), Some("Copying files"), None);
+                task.update(
+                    Some(COPY_SHARE * (done as f64 / total as f64).min(1.0)),
+                    Some("Copying files"),
+                    None,
+                );
             }
         };
         let dest = safe_join(stage, &f.path)?;
@@ -73,7 +89,9 @@ fn copy_all(root: &Path, files: &[SrcFile], stage: &Path, task: &Task) -> VxResu
             }
             Err(CopyError::Missing) => missing += 1,
             Err(CopyError::Fail(e)) => return Err(e),
-            Err(CopyError::Io(e)) => return Err(VxError::fs(format!("Could not copy the instance: {e}"))),
+            Err(CopyError::Io(e)) => {
+                return Err(VxError::fs(format!("Could not copy the instance: {e}")))
+            }
         }
         if let Some(e) = cancel {
             return Err(e); // noticed inside a big file: the unfinished file is not kept
@@ -85,14 +103,20 @@ fn copy_all(root: &Path, files: &[SrcFile], stage: &Path, task: &Task) -> VxResu
 impl Job {
     pub fn run(&self, task: &Task) -> VxResult<Value> {
         let iid = self.instance["id"].as_str().unwrap_or("").to_string();
-        let stage = self.paths.tmp_dir().join(format!("import-{}", &uuid::Uuid::new_v4().simple().to_string()[..10]));
+        let stage = self.paths.tmp_dir().join(format!(
+            "import-{}",
+            &uuid::Uuid::new_v4().simple().to_string()[..10]
+        ));
         let staged = (|| -> VxResult<(Vec<(String, String)>, usize)> {
-            std::fs::create_dir_all(&stage).map_err(|e| VxError::fs(format!("Could not copy the instance: {e}")))?;
+            std::fs::create_dir_all(&stage)
+                .map_err(|e| VxError::fs(format!("Could not copy the instance: {e}")))?;
             let (hashes, missing) = copy_all(&self.root, &self.files, &stage, task)?;
             task.check_cancelled()?;
             let game = self.instances.game_dir(&iid)?;
             let _ = std::fs::remove_dir_all(&game);
-            std::fs::rename(&stage, &game).or_else(|_| move_tree(&stage, &game)).map_err(|e| VxError::fs(format!("Could not copy the instance: {e}")))?;
+            std::fs::rename(&stage, &game)
+                .or_else(|_| move_tree(&stage, &game))
+                .map_err(|e| VxError::fs(format!("Could not copy the instance: {e}")))?;
             Ok((hashes, missing))
         })();
         let _ = std::fs::remove_dir_all(&stage);
@@ -109,14 +133,29 @@ impl Job {
         let mut found = Found::default();
         if self.identify {
             if let (Some(m), Some(s)) = (&self.modrinth, &self.store) {
-                task.update(Some(LOOKUP_SHARE), Some("Looking up mods on Modrinth"), None);
+                task.update(
+                    Some(LOOKUP_SHARE),
+                    Some("Looking up mods on Modrinth"),
+                    None,
+                );
                 found = identify(m, s, &self.instance, &hashes);
             }
         }
         let (mut prepared, mut prepare_error) = (false, String::new());
         if let Some(prepare) = &self.prepare {
-            task.update(Some(PREPARE_FROM), Some("Downloading the game and its loader"), None);
-            match prepare(&iid, &SubTask { task, lo: PREPARE_FROM, hi: 1.0 }) {
+            task.update(
+                Some(PREPARE_FROM),
+                Some("Downloading the game and its loader"),
+                None,
+            );
+            match prepare(
+                &iid,
+                &SubTask {
+                    task,
+                    lo: PREPARE_FROM,
+                    hi: 1.0,
+                },
+            ) {
                 Ok(_) => prepared = true,
                 Err(e) if e.code == "cancelled" => return Err(e),
                 Err(e) => {
@@ -127,17 +166,44 @@ impl Job {
         }
         let (mut moved, mut kept) = (0usize, 0usize);
         if self.move_files {
-            task.update(Some(LOOKUP_SHARE), Some("Removing the original files"), None);
+            task.update(
+                Some(LOOKUP_SHARE),
+                Some("Removing the original files"),
+                None,
+            );
             for f in &self.files {
-                if remove_source_file(&self.root, &f.path, f.size, f.mtime) { moved += 1 } else { kept += 1 }
+                if remove_source_file(&self.root, &f.path, f.size, f.mtime) {
+                    moved += 1
+                } else {
+                    kept += 1
+                }
             }
-            prune_empty(&self.root, &self.files.iter().map(|f| f.path.clone()).collect::<Vec<_>>());
+            prune_empty(
+                &self.root,
+                &self
+                    .files
+                    .iter()
+                    .map(|f| f.path.clone())
+                    .collect::<Vec<_>>(),
+            );
         }
         let name = self.instance["name"].as_str().unwrap_or("");
         let copied = self.files.len() - missing;
         if let Some(a) = &self.audit {
-            a.record("import", &[("kind", json!(self.kind)), ("label", json!(name)), ("instance", json!(iid)), ("files", json!(copied)), ("args", json!(self.use_args)),
-                ("java", json!(self.use_java)), ("identified", json!(found.matched)), ("looked_up", json!(self.identify)), ("moved", json!(moved))]);
+            a.record(
+                "import",
+                &[
+                    ("kind", json!(self.kind)),
+                    ("label", json!(name)),
+                    ("instance", json!(iid)),
+                    ("files", json!(copied)),
+                    ("args", json!(self.use_args)),
+                    ("java", json!(self.use_java)),
+                    ("identified", json!(found.matched)),
+                    ("looked_up", json!(self.identify)),
+                    ("moved", json!(moved)),
+                ],
+            );
         }
         task.update(Some(1.0), Some(&format!("Imported {name}")), None);
         let public = json!({"instance_id": iid, "files": copied, "bytes": self.files.iter().map(|f| f.size).sum::<u64>(), "missing": missing,
@@ -155,7 +221,11 @@ fn move_tree(src: &Path, dst: &Path) -> std::io::Result<()> {
         for e in std::fs::read_dir(src)? {
             let e = e?;
             let (from, to) = (e.path(), dst.join(e.file_name()));
-            if e.file_type()?.is_dir() { copy(&from, &to)? } else { std::fs::copy(&from, &to)?; }
+            if e.file_type()?.is_dir() {
+                copy(&from, &to)?
+            } else {
+                std::fs::copy(&from, &to)?;
+            }
         }
         Ok(())
     }

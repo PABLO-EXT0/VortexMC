@@ -17,15 +17,23 @@ pub struct HomeServers {
 
 impl HomeServers {
     pub fn new(path: impl Into<PathBuf>) -> Self {
-        Self { path: path.into(), lock: Mutex::new(()) }
+        Self {
+            path: path.into(),
+            lock: Mutex::new(()),
+        }
     }
 
     pub fn list(&self) -> Vec<Value> {
         let rows: Value = if self.path.is_file() {
-            match std::fs::read_to_string(&self.path).ok().and_then(|t| serde_json::from_str(&t).ok()) {
+            match std::fs::read_to_string(&self.path)
+                .ok()
+                .and_then(|t| serde_json::from_str(&t).ok())
+            {
                 Some(v) => v,
                 None => {
-                    tracing::warn!("home_servers.json could not be read; starting with an empty list");
+                    tracing::warn!(
+                        "home_servers.json could not be read; starting with an empty list"
+                    );
                     return vec![];
                 }
             }
@@ -34,7 +42,13 @@ impl HomeServers {
         };
         let mut out = vec![];
         for r in rows.as_array().into_iter().flatten() {
-            let (Some(id), true, true) = (r["id"].as_str(), r["name"].is_string(), r["address"].is_string()) else { continue };
+            let (Some(id), true, true) = (
+                r["id"].as_str(),
+                r["name"].is_string(),
+                r["address"].is_string(),
+            ) else {
+                continue;
+            };
             if let (Ok(name), Ok(addr)) = (clean_name(&r["name"]), address(&r["address"])) {
                 out.push(json!({"id": id.chars().take(16).collect::<String>(), "name": name, "address": addr}));
             }
@@ -55,7 +69,9 @@ impl HomeServers {
         let _g = self.lock.lock().unwrap();
         let mut rows = self.list();
         if rows.len() >= MAX_SERVERS {
-            return Err(VxError::validation(format!("Home keeps up to {MAX_SERVERS} servers. Remove one first.")));
+            return Err(VxError::validation(format!(
+                "Home keeps up to {MAX_SERVERS} servers. Remove one first."
+            )));
         }
         let new = json!({"id": &uuid::Uuid::new_v4().simple().to_string()[..8], "name": clean_name(name)?, "address": address(addr)?});
         parse_address(&new["address"])?;
@@ -73,12 +89,18 @@ impl HomeServers {
     }
 
     pub fn get(&self, id: &str) -> VxResult<Value> {
-        self.list().into_iter().find(|r| r["id"] == id).ok_or_else(|| VxError::validation("That server is no longer in the list"))
+        self.list()
+            .into_iter()
+            .find(|r| r["id"] == id)
+            .ok_or_else(|| VxError::validation("That server is no longer in the list"))
     }
 
     pub fn ping(&self) -> Value {
         let rows = self.list();
-        let addrs: Vec<String> = rows.iter().map(|r| r["address"].as_str().unwrap().to_string()).collect();
+        let addrs: Vec<String> = rows
+            .iter()
+            .map(|r| r["address"].as_str().unwrap().to_string())
+            .collect();
         let mut out = serde_json::Map::new();
         for (r, res) in rows.iter().zip(ping_many(&addrs)) {
             out.insert(r["id"].as_str().unwrap().to_string(), res);

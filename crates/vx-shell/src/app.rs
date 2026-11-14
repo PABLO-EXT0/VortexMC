@@ -65,43 +65,96 @@ impl App {
         let accounts =
             vx_game::accounts::AccountServices::new(&ctx, audit.clone(), Default::default());
         let launch = vx_game::launch::LaunchServices::new(&ctx, &net, &accounts);
-        let _ = launch.launcher.injector.set(vx_game::launch::authlib::AuthlibInjector::new(ctx.paths.root.join("authlib"), net.downloader.clone()));
+        let _ = launch
+            .launcher
+            .injector
+            .set(vx_game::launch::authlib::AuthlibInjector::new(
+                ctx.paths.root.join("authlib"),
+                net.downloader.clone(),
+            ));
         let sk = accounts.skins.clone();
-        let _ = launch.launcher.look.set(Box::new(move |a| sk.look_with(a, true)));
-        let _ = launch.launcher.skin_mod.set(Box::new(vx_content::mods::skin_override::skin_mod_in));
-        let content = vx_content::services::ContentServices::new(&ctx, audit.clone(), &launch, &net);
+        let _ = launch
+            .launcher
+            .look
+            .set(Box::new(move |a| sk.look_with(a, true)));
+        let _ = launch
+            .launcher
+            .skin_mod
+            .set(Box::new(vx_content::mods::skin_override::skin_mod_in));
+        let content =
+            vx_content::services::ContentServices::new(&ctx, audit.clone(), &launch, &net);
         let health = {
             let m = launch.mojang.clone();
-            let h = vx_health::engine::Health::new(launch.instances.clone(), content.content.store.clone(), content.mods.clone(), ctx.bus.clone(), move |inst| {
-                let mc = inst["mc_version"].as_str()?;
-                vx_core::fsutil::read_json(&m.version_dir(mc).ok()?.join(format!("{mc}.json")))
-            });
-            let cache = Arc::new(vx_health::cache::HealthCache::new(ctx.paths.root.join("health.db")));
+            let h = vx_health::engine::Health::new(
+                launch.instances.clone(),
+                content.content.store.clone(),
+                content.mods.clone(),
+                ctx.bus.clone(),
+                move |inst| {
+                    let mc = inst["mc_version"].as_str()?;
+                    vx_core::fsutil::read_json(&m.version_dir(mc).ok()?.join(format!("{mc}.json")))
+                },
+            );
+            let cache = Arc::new(vx_health::cache::HealthCache::new(
+                ctx.paths.root.join("health.db"),
+            ));
             let crashes = Arc::new(vx_health::crash::Crashes::new(launch.instances.clone()));
             let n = content.notifications.clone();
-            *crashes.on_crash.lock().unwrap() = Some(Box::new(move |id, name, parsed| n.crash(id, name, parsed)));
+            *crashes.on_crash.lock().unwrap() =
+                Some(Box::new(move |id, name, parsed| n.crash(id, name, parsed)));
             let c2 = crashes.clone();
-            let _ = launch.launcher.recorder.set(Arc::new(Box::new(move |id, started, code, crashed, lines| c2.record_exit(id, started, code as i64, crashed, &lines))));
-            let remote = Arc::new(vx_health::remote::Remote { cache: cache.clone(), modrinth: content.content.clients["modrinth"].clone() });
-            let repair = Arc::new(vx_health::repair::Repair { instances: launch.instances.clone(), mojang: launch.mojang.clone(), loaders: launch.loaders.clone(), launcher: launch.launcher.clone() });
-            h.attach(vx_health::engine::Attached { crashes, remote, repair, cache });
+            let _ = launch.launcher.recorder.set(Arc::new(Box::new(
+                move |id, started, code, crashed, lines| {
+                    c2.record_exit(id, started, code as i64, crashed, &lines)
+                },
+            )));
+            let remote = Arc::new(vx_health::remote::Remote {
+                cache: cache.clone(),
+                modrinth: content.content.clients["modrinth"].clone(),
+            });
+            let repair = Arc::new(vx_health::repair::Repair {
+                instances: launch.instances.clone(),
+                mojang: launch.mojang.clone(),
+                loaders: launch.loaders.clone(),
+                launcher: launch.launcher.clone(),
+            });
+            h.attach(vx_health::engine::Attached {
+                crashes,
+                remote,
+                repair,
+                cache,
+            });
             let n = content.notifications.clone();
-            *h.on_repair.lock().unwrap() = Some(Box::new(move |id, name, f| n.repair_suggested(id, name, f)));
-            let safe = Arc::new(vx_health::safe_mode::SafeMode::new(launch.instances.clone(), Some(audit.clone())));
+            *h.on_repair.lock().unwrap() =
+                Some(Box::new(move |id, name, f| n.repair_suggested(id, name, f)));
+            let safe = Arc::new(vx_health::safe_mode::SafeMode::new(
+                launch.instances.clone(),
+                Some(audit.clone()),
+            ));
             safe.recover_all();
             let _ = launch.launcher.safe.set(safe);
             let g = h.clone();
-            let _ = launch.launcher.gate.set(Box::new(move |id, confirmed| g.gate(id, confirmed)));
+            let _ = launch
+                .launcher
+                .gate
+                .set(Box::new(move |id, confirmed| g.gate(id, confirmed)));
             let g = h.clone();
-            *content.mods.problems.lock().unwrap() = Some(Box::new(move |id| g.problems_by_mod(id)));
+            *content.mods.problems.lock().unwrap() =
+                Some(Box::new(move |id| g.problems_by_mod(id)));
             h
         };
         let imports = vx_import::bridge::ImportServices::new(&ctx, &content, &net);
         let presence = {
             let (c1, c2) = (ctx.clone(), ctx.clone());
             let inst = launch.instances.clone();
-            Arc::new(crate::presence::Presence::new(ctx.bus.clone(), Box::new(move || c1.config.section("launcher")), Box::new(move || c2.secrets.get("discord_client_id")),
-                Box::new(move |id| inst.get(id).ok()), None, None))
+            Arc::new(crate::presence::Presence::new(
+                ctx.bus.clone(),
+                Box::new(move || c1.config.section("launcher")),
+                Box::new(move || c2.secrets.get("discord_client_id")),
+                Box::new(move |id| inst.get(id).ok()),
+                None,
+                None,
+            ))
         };
         let icons = net.icons.clone();
         let shots_content = content.clone();
@@ -109,8 +162,12 @@ impl App {
         let sources = crate::uiserver::Sources {
             media_dir: Some(ctx.paths.backgrounds_dir()),
             icons: Some(Arc::new(move |u: &str| icons.get(u))),
-            shots: Some(Arc::new(move |iid: &str, file: &str| shots_content.screenshots.served(iid, file))),
-            modicons: Some(Arc::new(move |iid: &str, file: &str| icons_content.mod_icons.served(iid, file))),
+            shots: Some(Arc::new(move |iid: &str, file: &str| {
+                shots_content.screenshots.served(iid, file)
+            })),
+            modicons: Some(Arc::new(move |iid: &str, file: &str| {
+                icons_content.mod_icons.served(iid, file)
+            })),
             ..Default::default()
         };
         let mut app = App {
@@ -134,38 +191,105 @@ impl App {
         crate::handlers::register(&mut reg, &app);
         vx_net::bridge::register(&mut reg, &app.net, &app.ctx);
         vx_game::accounts::bridge::register(&mut reg, &app.accounts);
-        vx_game::accounts::bridge::register_catalog(&mut reg, &app.accounts, &Arc::new(vx_game::accounts::skin_catalog::SkinCatalog::new(app.net.api_cache.clone())));
+        vx_game::accounts::bridge::register_catalog(
+            &mut reg,
+            &app.accounts,
+            &Arc::new(vx_game::accounts::skin_catalog::SkinCatalog::new(
+                app.net.api_cache.clone(),
+            )),
+        );
         vx_game::launch::bridge::register(&mut reg, &app.launch, &app.ctx);
-        vx_game::loaders::bridge::register(&mut reg, &app.launch.loaders, &app.launch.launcher, &app.ctx);
+        vx_game::loaders::bridge::register(
+            &mut reg,
+            &app.launch.loaders,
+            &app.launch.launcher,
+            &app.ctx,
+        );
         vx_content::bridge::register(&mut reg, &app.content);
         vx_content::modpack::bridge::register(&mut reg, &app.content);
-        let fixes = Arc::new(vx_health::fixes::Fixes { health: app.health.clone(), instances: app.launch.instances.clone(), mods: app.content.mods.clone(),
-            updates: Arc::new(vx_content::mods::updates::ModUpdates { content: app.content.content.clone(), mods: app.content.mods.clone() }),
-            loaders: app.launch.loaders.clone(), mojang: app.launch.mojang.clone(), java: app.launch.java.clone(), launcher: app.launch.launcher.clone(), tasks: app.ctx.tasks.clone(),
-            repair: Some(Arc::new(vx_health::repair::Repair { instances: app.launch.instances.clone(), mojang: app.launch.mojang.clone(), loaders: app.launch.loaders.clone(), launcher: app.launch.launcher.clone() })) });
+        let fixes = Arc::new(vx_health::fixes::Fixes {
+            health: app.health.clone(),
+            instances: app.launch.instances.clone(),
+            mods: app.content.mods.clone(),
+            updates: Arc::new(vx_content::mods::updates::ModUpdates {
+                content: app.content.content.clone(),
+                mods: app.content.mods.clone(),
+            }),
+            loaders: app.launch.loaders.clone(),
+            mojang: app.launch.mojang.clone(),
+            java: app.launch.java.clone(),
+            launcher: app.launch.launcher.clone(),
+            tasks: app.ctx.tasks.clone(),
+            repair: Some(Arc::new(vx_health::repair::Repair {
+                instances: app.launch.instances.clone(),
+                mojang: app.launch.mojang.clone(),
+                loaders: app.launch.loaders.clone(),
+                launcher: app.launch.launcher.clone(),
+            })),
+        });
         let l = app.launch.launcher.clone();
-        let perf = Arc::new(vx_health::perf::Perf::new(app.launch.instances.clone(), Arc::new(move |i: &str| l.is_active(i))));
+        let perf = Arc::new(vx_health::perf::Perf::new(
+            app.launch.instances.clone(),
+            Arc::new(move |i: &str| l.is_active(i)),
+        ));
         vx_health::bridge::register(&mut reg, &app.health, &fixes, &perf, &app.launch.instances);
         {
             let l = app.launch.launcher.clone();
-            let active: Arc<dyn Fn(&str) -> bool + Send + Sync> = Arc::new(move |i: &str| l.is_active(i));
-            let repair = Arc::new(vx_health::repair::Repair { instances: app.launch.instances.clone(), mojang: app.launch.mojang.clone(), loaders: app.launch.loaders.clone(), launcher: app.launch.launcher.clone() });
+            let active: Arc<dyn Fn(&str) -> bool + Send + Sync> =
+                Arc::new(move |i: &str| l.is_active(i));
+            let repair = Arc::new(vx_health::repair::Repair {
+                instances: app.launch.instances.clone(),
+                mojang: app.launch.mojang.clone(),
+                loaders: app.launch.loaders.clone(),
+                launcher: app.launch.launcher.clone(),
+            });
             let hs = Arc::new(vx_health::services::HealthServices {
-                ctx: app.ctx.clone(), health: app.health.clone(), repair: repair.clone(),
-                verifier: Arc::new(vx_health::verify::Verifier { instances: app.launch.instances.clone(), repair, provenance: app.content.provenance.clone(), audit: Some(app.audit.clone()) }),
-                fast: Arc::new(vx_health::fast_mode::FastMode { content: app.content.content.clone(), instances: app.launch.instances.clone(), is_active: active }),
+                ctx: app.ctx.clone(),
+                health: app.health.clone(),
+                repair: repair.clone(),
+                verifier: Arc::new(vx_health::verify::Verifier {
+                    instances: app.launch.instances.clone(),
+                    repair,
+                    provenance: app.content.provenance.clone(),
+                    audit: Some(app.audit.clone()),
+                }),
+                fast: Arc::new(vx_health::fast_mode::FastMode {
+                    content: app.content.content.clone(),
+                    instances: app.launch.instances.clone(),
+                    is_active: active,
+                }),
                 perf: perf.clone(),
-                security: Arc::new(vx_health::security_center::SecurityCenter { ctx: app.ctx.clone(), audit: app.audit.clone(), sessions: Some(app.accounts.sessions.clone()) }),
-                diagnostics: Arc::new(vx_health::diagnostics::Diagnostics::new(app.ctx.clone(), app.accounts.accounts.clone(), app.launch.instances.clone(), app.launch.java.clone(), app.audit.clone())),
-                audit: app.audit.clone(), instances: app.launch.instances.clone(), launcher: app.launch.launcher.clone(), mojang: app.launch.mojang.clone(), loaders: app.launch.loaders.clone(),
+                security: Arc::new(vx_health::security_center::SecurityCenter {
+                    ctx: app.ctx.clone(),
+                    audit: app.audit.clone(),
+                    sessions: Some(app.accounts.sessions.clone()),
+                }),
+                diagnostics: Arc::new(vx_health::diagnostics::Diagnostics::new(
+                    app.ctx.clone(),
+                    app.accounts.accounts.clone(),
+                    app.launch.instances.clone(),
+                    app.launch.java.clone(),
+                    app.audit.clone(),
+                )),
+                audit: app.audit.clone(),
+                instances: app.launch.instances.clone(),
+                launcher: app.launch.launcher.clone(),
+                mojang: app.launch.mojang.clone(),
+                loaders: app.launch.loaders.clone(),
             });
             vx_health::services::register(&mut reg, &hs);
         }
         vx_import::bridge::register(&mut reg, &app.imports);
         let content = app.content.clone();
-        app.config_hooks.lock().unwrap().push(Box::new(move || content.config_changed()));
+        app.config_hooks
+            .lock()
+            .unwrap()
+            .push(Box::new(move || content.config_changed()));
         let p = app.presence.clone();
-        app.config_hooks.lock().unwrap().push(Box::new(move || p.poke()));
+        app.config_hooks
+            .lock()
+            .unwrap()
+            .push(Box::new(move || p.poke()));
         app.registry = reg;
         app
     }

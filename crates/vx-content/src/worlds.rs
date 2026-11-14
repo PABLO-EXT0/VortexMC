@@ -21,7 +21,9 @@ const PNG: &[u8] = b"\x89PNG\r\n\x1a\n";
 pub fn dir_size(path: &Path, limit_files: usize) -> (u64, bool) {
     let (mut total, mut seen, mut stack) = (0u64, 0usize, vec![path.to_path_buf()]);
     while let Some(d) = stack.pop() {
-        let Ok(rd) = std::fs::read_dir(&d) else { continue };
+        let Ok(rd) = std::fs::read_dir(&d) else {
+            continue;
+        };
         for e in rd.flatten() {
             let Ok(ft) = e.file_type() else { continue };
             if ft.is_symlink() {
@@ -141,7 +143,10 @@ pub struct Worlds {
 
 impl Worlds {
     pub fn new(instances: Arc<Instances>, is_active: IsActive) -> Self {
-        Self { instances, is_active }
+        Self {
+            instances,
+            is_active,
+        }
     }
 
     pub fn saves(&self, instance_id: &str) -> VxResult<PathBuf> {
@@ -181,10 +186,16 @@ impl Worlds {
             if link || !d.is_dir() || !d.join("level.dat").is_file() {
                 continue;
             }
-            let Ok(folder) = self.path(instance_id, &json!(name)) else { continue };
+            let Ok(folder) = self.path(instance_id, &json!(name)) else {
+                continue;
+            };
             let (size, complete) = dir_size(&folder, SIZE_FILE_LIMIT);
             let info = read_level(&folder);
-            let title = info["title"].as_str().filter(|t| !t.is_empty()).unwrap_or(&name).to_string();
+            let title = info["title"]
+                .as_str()
+                .filter(|t| !t.is_empty())
+                .unwrap_or(&name)
+                .to_string();
             found.push(json!({"folder": name, "title": title, "damaged": info["damaged"],
                 "last_played": info["last_played"], "mode": info["mode"].as_str().unwrap_or(""),
                 "hardcore": info["hardcore"].as_bool().unwrap_or(false),

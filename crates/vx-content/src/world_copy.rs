@@ -34,29 +34,46 @@ impl Scan {
 }
 
 fn leaf(p: &Path) -> String {
-    p.file_name().map(|n| n.to_string_lossy().to_string()).unwrap_or_default()
+    p.file_name()
+        .map(|n| n.to_string_lossy().to_string())
+        .unwrap_or_default()
 }
 
 /// Every file and folder under root. A link or special file is `world_has_links`; the caps are validation errors.
 pub fn scan(root: &Path, max_files: usize) -> VxResult<Scan> {
     match std::fs::symlink_metadata(root) {
         Ok(m) if m.is_dir() && !m.file_type().is_symlink() => {}
-        Ok(_) => return Err(link_error("That world folder is a link. VortexMC only moves real folders.")),
+        Ok(_) => {
+            return Err(link_error(
+                "That world folder is a link. VortexMC only moves real folders.",
+            ))
+        }
         Err(e) => return Err(VxError::fs(format!("Could not read {}: {e}", leaf(root)))),
     }
     let mut out = Scan::default();
     let mut stack: Vec<(PathBuf, String, usize)> = vec![(root.to_path_buf(), String::new(), 0)];
     while let Some((folder, rel, depth)) = stack.pop() {
         if depth > MAX_DEPTH {
-            return Err(VxError::validation("That world nests folders too deeply to copy safely"));
+            return Err(VxError::validation(
+                "That world nests folders too deeply to copy safely",
+            ));
         }
         let mut entries: Vec<_> = std::fs::read_dir(&folder)
             .and_then(|rd| rd.collect::<Result<Vec<_>, _>>())
-            .map_err(|e| VxError::fs(format!("Could not read a folder inside {}: {e}", leaf(root))))?;
+            .map_err(|e| {
+                VxError::fs(format!(
+                    "Could not read a folder inside {}: {e}",
+                    leaf(root)
+                ))
+            })?;
         entries.sort_by_key(|e| e.file_name());
         for e in entries {
             let name = e.file_name().to_string_lossy().to_string();
-            let sub = if rel.is_empty() { name.clone() } else { format!("{rel}/{name}") };
+            let sub = if rel.is_empty() {
+                name.clone()
+            } else {
+                format!("{rel}/{name}")
+            };
             let ft = e.file_type().map_err(|e| VxError::fs(e.to_string()))?;
             if ft.is_symlink() {
                 let short: String = sub.chars().take(80).collect();
@@ -83,8 +100,10 @@ pub fn scan(root: &Path, max_files: usize) -> VxResult<Scan> {
                 }
             } else {
                 let short: String = sub.chars().take(80).collect();
-                return Err(link_error(format!("The world contains a special file ({short}) that cannot be copied."))
-                    .with_details(json!({"path": sub.chars().take(200).collect::<String>()})));
+                return Err(link_error(format!(
+                    "The world contains a special file ({short}) that cannot be copied."
+                ))
+                .with_details(json!({"path": sub.chars().take(200).collect::<String>()})));
             }
         }
     }
@@ -100,9 +119,29 @@ pub fn verify(source: &Scan, dest: &Path) -> VxResult<()> {
             v.truncate(3);
             v
         };
-        let missing = take(source.files.keys().filter(|k| !got.files.contains_key(*k)).cloned().collect());
-        let changed = take(source.files.iter().filter(|(k, v)| got.files.get(*k).is_some_and(|g| g != *v)).map(|(k, _)| k.clone()).collect());
-        let extra = take(got.files.keys().filter(|k| !source.files.contains_key(*k)).cloned().collect());
+        let missing = take(
+            source
+                .files
+                .keys()
+                .filter(|k| !got.files.contains_key(*k))
+                .cloned()
+                .collect(),
+        );
+        let changed = take(
+            source
+                .files
+                .iter()
+                .filter(|(k, v)| got.files.get(*k).is_some_and(|g| g != *v))
+                .map(|(k, _)| k.clone())
+                .collect(),
+        );
+        let extra = take(
+            got.files
+                .keys()
+                .filter(|k| !source.files.contains_key(*k))
+                .cloned()
+                .collect(),
+        );
         return Err(VxError::fs("The copy does not match the original, so nothing was replaced. Check the free space and try again.")
             .with_details(json!({"missing": missing, "changed": changed, "extra": extra})));
     }
@@ -128,11 +167,28 @@ pub const WINDOW: f64 = 4.0;
 impl<'a> Meter<'a> {
     pub fn new(total: u64, report: Option<Box<dyn Fn(u64, f64) + Send + Sync + 'a>>) -> Self {
         let start = Instant::now();
-        Self::with_clock(total, report, Box::new(move || start.elapsed().as_secs_f64() + 1.0))
+        Self::with_clock(
+            total,
+            report,
+            Box::new(move || start.elapsed().as_secs_f64() + 1.0),
+        )
     }
 
-    pub fn with_clock(total: u64, report: Option<Box<dyn Fn(u64, f64) + Send + Sync + 'a>>, clock: Box<dyn Fn() -> f64 + Send + Sync>) -> Self {
-        Self { total, inner: Mutex::new(MeterState { done: 0, samples: VecDeque::new(), last: 0.0 }), report, clock }
+    pub fn with_clock(
+        total: u64,
+        report: Option<Box<dyn Fn(u64, f64) + Send + Sync + 'a>>,
+        clock: Box<dyn Fn() -> f64 + Send + Sync>,
+    ) -> Self {
+        Self {
+            total,
+            inner: Mutex::new(MeterState {
+                done: 0,
+                samples: VecDeque::new(),
+                last: 0.0,
+            }),
+            report,
+            clock,
+        }
     }
 
     pub fn done(&self) -> u64 {
@@ -160,7 +216,11 @@ impl<'a> Meter<'a> {
             s.samples.pop_front();
         }
         let (t0, b0) = s.samples[0];
-        if now > t0 { ((done - b0) as f64 / (now - t0)).max(0.0) } else { 0.0 }
+        if now > t0 {
+            ((done - b0) as f64 / (now - t0)).max(0.0)
+        } else {
+            0.0
+        }
     }
 
     pub fn speed(&self) -> f64 {
@@ -170,15 +230,25 @@ impl<'a> Meter<'a> {
 }
 
 /// Copy the scanned files into dest (which must not exist). The caller removes dest on any failure.
-pub fn copy_world(src: &Path, dest: &Path, plan: &Scan, meter: Option<&Meter>, check: &dyn Fn() -> VxResult<()>) -> VxResult<()> {
-    std::fs::create_dir(dest).map_err(|e| VxError::fs(format!("Could not copy {}: {e}", leaf(src))))?;
+pub fn copy_world(
+    src: &Path,
+    dest: &Path,
+    plan: &Scan,
+    meter: Option<&Meter>,
+    check: &dyn Fn() -> VxResult<()>,
+) -> VxResult<()> {
+    std::fs::create_dir(dest)
+        .map_err(|e| VxError::fs(format!("Could not copy {}: {e}", leaf(src))))?;
     let mut dirs = plan.dirs.clone();
     dirs.sort_by_key(|d| d.matches('/').count());
     for d in &dirs {
         let p = d.split('/').fold(dest.to_path_buf(), |p, s| p.join(s));
         if let Err(e) = std::fs::create_dir(&p) {
             if e.kind() != std::io::ErrorKind::AlreadyExists {
-                return Err(VxError::fs(format!("Could not copy {}: {e}", d.chars().take(80).collect::<String>())));
+                return Err(VxError::fs(format!(
+                    "Could not copy {}: {e}",
+                    d.chars().take(80).collect::<String>()
+                )));
             }
         }
     }
@@ -188,11 +258,17 @@ pub fn copy_world(src: &Path, dest: &Path, plan: &Scan, meter: Option<&Meter>, c
         let join = |base: &Path| rel.split('/').fold(base.to_path_buf(), |p, s| p.join(s));
         let (a, b) = (join(src), join(dest));
         if std::fs::symlink_metadata(&a).is_ok_and(|m| m.file_type().is_symlink()) {
-            return Err(link_error(format!("{short} turned into a link during the copy")));
+            return Err(link_error(format!(
+                "{short} turned into a link during the copy"
+            )));
         }
         let io = |e: std::io::Error| VxError::fs(format!("Could not copy {short}: {e}"));
         let mut fin = std::fs::File::open(&a).map_err(io)?;
-        let mut fout = std::fs::OpenOptions::new().write(true).create_new(true).open(&b).map_err(io)?;
+        let mut fout = std::fs::OpenOptions::new()
+            .write(true)
+            .create_new(true)
+            .open(&b)
+            .map_err(io)?;
         let mut buf = vec![0u8; CHUNK];
         loop {
             let n = fin.read(&mut buf).map_err(io)?;
@@ -229,27 +305,42 @@ pub fn same_volume(a: &Path, b: &Path) -> bool {
     #[cfg(unix)]
     {
         use std::os::unix::fs::MetadataExt;
-        match (std::fs::metadata(existing(a)), std::fs::metadata(existing(b))) {
+        match (
+            std::fs::metadata(existing(a)),
+            std::fs::metadata(existing(b)),
+        ) {
             (Ok(x), Ok(y)) => x.dev() == y.dev(),
             _ => false,
         }
     }
     #[cfg(not(unix))]
     {
-        let root = |p: &Path| std::fs::canonicalize(existing(p)).ok().and_then(|c| c.components().next().map(|c| c.as_os_str().to_owned()));
+        let root = |p: &Path| {
+            std::fs::canonicalize(existing(p))
+                .ok()
+                .and_then(|c| c.components().next().map(|c| c.as_os_str().to_owned()))
+        };
         matches!((root(a), root(b)), (Some(x), Some(y)) if x == y)
     }
 }
 
 pub fn free_space(path: &Path) -> u64 {
     let p = existing(path);
-    if !p.exists() { 0 } else { crate::free_bytes(&p) }
+    if !p.exists() {
+        0
+    } else {
+        crate::free_bytes(&p)
+    }
 }
 
 pub fn human(mut n: f64) -> String {
     for unit in ["B", "KB", "MB", "GB"] {
         if n < 1024.0 || unit == "GB" {
-            return if unit == "B" { format!("{n:.0} {unit}") } else { format!("{n:.1} {unit}") };
+            return if unit == "B" {
+                format!("{n:.0} {unit}")
+            } else {
+                format!("{n:.1} {unit}")
+            };
         }
         n /= 1024.0;
     }
@@ -260,7 +351,11 @@ pub fn human(mut n: f64) -> String {
 pub fn rate_message(label: &str, done: u64, total: u64, speed: f64) -> String {
     let mut msg = format!("{label}: {} of {}", human(done as f64), human(total as f64));
     if speed > 0.0 {
-        msg += &format!(" · {}/s · {}s left", human(speed), (total.saturating_sub(done) as f64 / speed) as i64 + 1);
+        msg += &format!(
+            " · {}/s · {}s left",
+            human(speed),
+            (total.saturating_sub(done) as f64 / speed) as i64 + 1
+        );
     }
     msg
 }

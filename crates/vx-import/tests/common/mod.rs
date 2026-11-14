@@ -41,43 +41,101 @@ impl Env {
     pub fn build(modrinth_base: &str, configure: impl FnOnce(&mut Importers)) -> Self {
         let home = tempfile::tempdir().unwrap();
         let ctx = AppContext::create(Some(home.path().join("home"))).unwrap();
-        let net = vx_net::Net::new(&ctx, Arc::new(vx_core::audit::AuditLog::new(ctx.paths.audit_file())));
+        let net = vx_net::Net::new(
+            &ctx,
+            Arc::new(vx_core::audit::AuditLog::new(ctx.paths.audit_file())),
+        );
         std::fs::create_dir_all(ctx.paths.cache_dir()).unwrap();
-        std::fs::write(ctx.paths.cache_dir().join("version_manifest_v2.json"), manifest(&["1.21.1", "1.20.1", "1.16.5", "1.12.2"]).to_string()).unwrap();
+        std::fs::write(
+            ctx.paths.cache_dir().join("version_manifest_v2.json"),
+            manifest(&["1.21.1", "1.20.1", "1.16.5", "1.12.2"]).to_string(),
+        )
+        .unwrap();
         let mojang = Arc::new(Mojang::new(ctx.paths.clone(), net.downloader.clone(), None));
         let instances = Arc::new(Instances::new(ctx.paths.instances_dir()));
         let paths = Arc::new(ctx.paths.clone());
         let files = Arc::new(PackFiles::new(paths.tmp_dir()));
-        let mut zip = InstanceImport::new(paths.clone(), instances.clone(), mojang.clone(), files.clone());
-        zip.audit = Some(Arc::new(vx_core::audit::AuditLog::new(ctx.paths.audit_file())));
+        let mut zip = InstanceImport::new(
+            paths.clone(),
+            instances.clone(),
+            mojang.clone(),
+            files.clone(),
+        );
+        zip.audit = Some(Arc::new(vx_core::audit::AuditLog::new(
+            ctx.paths.audit_file(),
+        )));
         let store = Arc::new(ContentStore::new(instances.clone()));
         // nothing listens here: a lookup fails fast, which is the failed-lookup path
         let modrinth = Arc::new(Modrinth::new(net.api_cache.clone(), modrinth_base));
-        let mut importers = Importers::new(paths, instances.clone(), mojang.clone(), store.clone(), modrinth, None);
+        let mut importers = Importers::new(
+            paths,
+            instances.clone(),
+            mojang.clone(),
+            store.clone(),
+            modrinth,
+            None,
+        );
         let free = Arc::new(std::sync::atomic::AtomicU64::new(u64::MAX / 2));
         let f = free.clone();
         importers.free_bytes = Box::new(move |_| Some(f.load(std::sync::atomic::Ordering::SeqCst)));
         let places: Arc<std::sync::Mutex<Vec<(String, PathBuf)>>> = Arc::default();
         let p = places.clone();
         importers.places = Box::new(move || p.lock().unwrap().clone());
-        importers.audit = Some(Arc::new(vx_core::audit::AuditLog::new(ctx.paths.audit_file())));
+        importers.audit = Some(Arc::new(vx_core::audit::AuditLog::new(
+            ctx.paths.audit_file(),
+        )));
         configure(&mut importers);
-        Env { _home: home, ctx, instances, mojang, files, zip: Arc::new(zip), importers: Arc::new(importers), places, store, free }
+        Env {
+            _home: home,
+            ctx,
+            instances,
+            mojang,
+            files,
+            zip: Arc::new(zip),
+            importers: Arc::new(importers),
+            places,
+            store,
+            free,
+        }
     }
 
     /// Ids of every instance folder on disk (what "nothing was created" is measured by).
     pub fn instance_dirs(&self) -> Vec<String> {
-        let mut v: Vec<String> = std::fs::read_dir(self.ctx.paths.instances_dir()).map(|rd| rd.flatten().map(|e| e.file_name().to_string_lossy().into_owned()).collect()).unwrap_or_default();
+        let mut v: Vec<String> = std::fs::read_dir(self.ctx.paths.instances_dir())
+            .map(|rd| {
+                rd.flatten()
+                    .map(|e| e.file_name().to_string_lossy().into_owned())
+                    .collect()
+            })
+            .unwrap_or_default();
         v.sort();
         v
     }
 
     pub fn tmp_leftovers(&self) -> Vec<String> {
-        std::fs::read_dir(self.ctx.paths.tmp_dir()).map(|rd| rd.flatten().map(|e| e.file_name().to_string_lossy().into_owned()).filter(|n| n.starts_with("import-")).collect()).unwrap_or_default()
+        std::fs::read_dir(self.ctx.paths.tmp_dir())
+            .map(|rd| {
+                rd.flatten()
+                    .map(|e| e.file_name().to_string_lossy().into_owned())
+                    .filter(|n| n.starts_with("import-"))
+                    .collect()
+            })
+            .unwrap_or_default()
     }
 
     pub fn existing_instance(&self, name: &str) -> Value {
-        self.instances.create(CreateSpec { name: &json!(name), mc_version: "1.21.1", memory_mb: &json!(4096), kind: "vanilla", loader: "", loader_version: "", channel: "nightly", fast: false }).unwrap()
+        self.instances
+            .create(CreateSpec {
+                name: &json!(name),
+                mc_version: "1.21.1",
+                memory_mb: &json!(4096),
+                kind: "vanilla",
+                loader: "",
+                loader_version: "",
+                channel: "nightly",
+                fast: false,
+            })
+            .unwrap()
     }
 }
 
@@ -101,7 +159,16 @@ pub struct E {
 }
 
 pub fn e(name: &str, data: &[u8]) -> E {
-    E { name: name.as_bytes().to_vec(), data: data.to_vec(), method: 0, flags: 0, ext_attr: 0o100644 << 16, size: None, csize: None, crc: None }
+    E {
+        name: name.as_bytes().to_vec(),
+        data: data.to_vec(),
+        method: 0,
+        flags: 0,
+        ext_attr: 0o100644 << 16,
+        size: None,
+        csize: None,
+        crc: None,
+    }
 }
 
 impl E {
@@ -199,7 +266,12 @@ pub fn raw_zip(entries: &[E]) -> Vec<u8> {
 
 pub fn good_instance() -> Vec<E> {
     vec![
-        e("instance.json", json!({"name": "Backup", "mc_version": "1.21.1", "loader": "", "memory_mb": 3072}).to_string().as_bytes()),
+        e(
+            "instance.json",
+            json!({"name": "Backup", "mc_version": "1.21.1", "loader": "", "memory_mb": 3072})
+                .to_string()
+                .as_bytes(),
+        ),
         e("minecraft/mods/a.jar", b"PK-not-really-a-jar"),
         e("minecraft/options.txt", b"fov:90\n"),
         e("minecraft/saves/World/level.dat", b"lvl"),

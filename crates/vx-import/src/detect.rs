@@ -22,7 +22,9 @@ pub fn read_jars(root: &Path, files: &[SrcFile], reader: Reader, limit: usize) -
     jars.sort_by_key(|f| std::cmp::Reverse(f.mtime)); // stable, like Python's sorted(key=-mtime)
     let mut out = vec![];
     for f in jars.into_iter().take(limit) {
-        let Ok(p) = safe_join(root, &f.path) else { continue };
+        let Ok(p) = safe_join(root, &f.path) else {
+            continue;
+        };
         let info = reader(&p);
         if info["variants"].as_object().is_some_and(|v| !v.is_empty()) {
             out.push(info["variants"].clone());
@@ -32,12 +34,34 @@ pub fn read_jars(root: &Path, files: &[SrcFile], reader: Reader, limit: usize) -
 }
 
 pub fn loader_from_mods(mods: &[Value]) -> (String, Map<String, Value>) {
-    let counts: Vec<(&str, usize)> = ORDER.iter().map(|k| (*k, mods.iter().filter(|v| v.get(*k).is_some()).count())).filter(|(_, n)| *n > 0).collect();
+    let counts: Vec<(&str, usize)> = ORDER
+        .iter()
+        .map(|k| (*k, mods.iter().filter(|v| v.get(*k).is_some()).count()))
+        .filter(|(_, n)| *n > 0)
+        .collect();
     if counts.is_empty() {
         return (String::new(), Map::new());
     }
-    let best = ORDER.iter().max_by_key(|k| (counts.iter().find(|(c, _)| c == *k).map(|c| c.1).unwrap_or(0), -(ORDER.iter().position(|o| o == *k).unwrap() as i64))).unwrap();
-    (best.to_string(), counts.iter().map(|(k, n)| (k.to_string(), json!(n))).collect())
+    let best = ORDER
+        .iter()
+        .max_by_key(|k| {
+            (
+                counts
+                    .iter()
+                    .find(|(c, _)| c == *k)
+                    .map(|c| c.1)
+                    .unwrap_or(0),
+                -(ORDER.iter().position(|o| o == *k).unwrap() as i64),
+            )
+        })
+        .unwrap();
+    (
+        best.to_string(),
+        counts
+            .iter()
+            .map(|(k, n)| (k.to_string(), json!(n)))
+            .collect(),
+    )
 }
 
 pub fn folder_hint(root: &Path) -> &'static str {
@@ -51,13 +75,22 @@ pub fn folder_hint(root: &Path) -> &'static str {
 
 /// The one release that the most mods accept, with none refusing it. "" when several tie or nothing is clear.
 pub fn minecraft_from_mods(mods: &[Value], loader: &str, releases: &[String]) -> String {
-    let ranges: Vec<&Value> = mods.iter().filter_map(|v| v.get(loader)).flat_map(|m| m["needs"].as_array().into_iter().flatten()).filter(|n| n["id"] == "minecraft").map(|n| &n["range"]).collect();
+    let ranges: Vec<&Value> = mods
+        .iter()
+        .filter_map(|v| v.get(loader))
+        .flat_map(|m| m["needs"].as_array().into_iter().flatten())
+        .filter(|n| n["id"] == "minecraft")
+        .map(|n| &n["range"])
+        .collect();
     if ranges.is_empty() {
         return String::new();
     }
     let (mut best, mut scored): (Vec<&String>, i64) = (vec![], -1);
     for version in releases.iter().take(MAX_RELEASES) {
-        let verdicts: Vec<Option<bool>> = ranges.iter().map(|s| vx_health::ranges::matches(loader, s, &json!(version))).collect();
+        let verdicts: Vec<Option<bool>> = ranges
+            .iter()
+            .map(|s| vx_health::ranges::matches(loader, s, &json!(version)))
+            .collect();
         if verdicts.contains(&Some(false)) {
             continue;
         }
@@ -69,7 +102,11 @@ pub fn minecraft_from_mods(mods: &[Value], loader: &str, releases: &[String]) ->
             best.push(version);
         }
     }
-    if scored > 0 && best.len() == 1 { best[0].clone() } else { String::new() }
+    if scored > 0 && best.len() == 1 {
+        best[0].clone()
+    } else {
+        String::new()
+    }
 }
 
 pub struct Detected {
@@ -82,9 +119,23 @@ pub struct Detected {
 }
 
 /// `from` is stated | mods | folder | "". Stated values stay.
-pub fn detect(root: &Path, files: &[SrcFile], mapped: &Mapped, releases: &[String], reader: Reader) -> Detected {
+pub fn detect(
+    root: &Path,
+    files: &[SrcFile],
+    mapped: &Mapped,
+    releases: &[String],
+    reader: Reader,
+) -> Detected {
     let mods = read_jars(root, files, reader, MAX_JARS);
-    let (mut loader, mut source, mut counts) = (mapped.loader.clone(), if mapped.loader.is_empty() { "" } else { "stated" }, Map::new());
+    let (mut loader, mut source, mut counts) = (
+        mapped.loader.clone(),
+        if mapped.loader.is_empty() {
+            ""
+        } else {
+            "stated"
+        },
+        Map::new(),
+    );
     if loader.is_empty() {
         (loader, counts) = loader_from_mods(&mods);
         source = if loader.is_empty() { "" } else { "mods" };
@@ -96,10 +147,24 @@ pub fn detect(root: &Path, files: &[SrcFile], mapped: &Mapped, releases: &[Strin
             }
         }
     }
-    let (mut mc, mut mc_from) = (mapped.mc_version.clone(), if mapped.mc_version.is_empty() { "" } else { "stated" });
+    let (mut mc, mut mc_from) = (
+        mapped.mc_version.clone(),
+        if mapped.mc_version.is_empty() {
+            ""
+        } else {
+            "stated"
+        },
+    );
     if mc.is_empty() && !loader.is_empty() && !releases.is_empty() {
         mc = minecraft_from_mods(&mods, &loader, releases);
         mc_from = if mc.is_empty() { "" } else { "mods" };
     }
-    Detected { loader, loader_from: source, mc_version: mc, mc_from, counts, mods_read: mods.len() }
+    Detected {
+        loader,
+        loader_from: source,
+        mc_version: mc,
+        mc_from,
+        counts,
+        mods_read: mods.len(),
+    }
 }

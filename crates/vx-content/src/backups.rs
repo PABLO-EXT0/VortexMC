@@ -21,7 +21,18 @@ pub const MAX_FILES: usize = 400_000;
 pub const BIG: u64 = 1 << 40;
 const SKIP_FILES: [&str; 1] = ["session.lock"];
 const SKIP_INSTANCE_DIRS: [&str; 2] = ["logs", "crash-reports"];
-const COPIED: [&str; 10] = ["name", "type", "mc_version", "loader", "loader_version", "memory_mb", "width", "height", "java_path", "jvm_args"];
+const COPIED: [&str; 10] = [
+    "name",
+    "type",
+    "mc_version",
+    "loader",
+    "loader_version",
+    "memory_mb",
+    "width",
+    "height",
+    "java_path",
+    "jvm_args",
+];
 
 pub type Entry = (PathBuf, String, u64);
 
@@ -29,7 +40,9 @@ pub type Entry = (PathBuf, String, u64);
 pub fn walk(root: &Path, arc: &str, skip_dirs: &[&str]) -> VxResult<Vec<Entry>> {
     let (mut out, mut stack) = (Vec::new(), vec![root.to_path_buf()]);
     while let Some(here) = stack.pop() {
-        let Ok(rd) = std::fs::read_dir(&here) else { continue };
+        let Ok(rd) = std::fs::read_dir(&here) else {
+            continue;
+        };
         let mut items: Vec<_> = rd.flatten().collect();
         items.sort_by_key(|e| e.file_name());
         for e in items {
@@ -48,10 +61,17 @@ pub fn walk(root: &Path, arc: &str, skip_dirs: &[&str]) -> VxResult<Vec<Entry>> 
                 continue;
             }
             let Ok(md) = e.metadata() else { continue };
-            let rel = e.path().strip_prefix(root).unwrap().to_string_lossy().replace('\\', "/");
+            let rel = e
+                .path()
+                .strip_prefix(root)
+                .unwrap()
+                .to_string_lossy()
+                .replace('\\', "/");
             out.push((e.path(), format!("{arc}/{rel}"), md.len()));
             if out.len() > MAX_FILES {
-                return Err(VxError::validation("That folder has too many files to back up in one piece"));
+                return Err(VxError::validation(
+                    "That folder has too many files to back up in one piece",
+                ));
             }
         }
     }
@@ -59,7 +79,9 @@ pub fn walk(root: &Path, arc: &str, skip_dirs: &[&str]) -> VxResult<Vec<Entry>> 
 }
 
 fn text(v: &Value, limit: usize) -> String {
-    v.as_str().map(|s| s.chars().take(limit).collect()).unwrap_or_default()
+    v.as_str()
+        .map(|s| s.chars().take(limit).collect())
+        .unwrap_or_default()
 }
 
 pub struct Backups {
@@ -80,8 +102,18 @@ pub struct RestorePlan {
 }
 
 impl Backups {
-    pub fn new(paths: Arc<Paths>, instances: Arc<Instances>, worlds: Arc<Worlds>, is_active: IsActive) -> Self {
-        Self { paths, instances, worlds, is_active }
+    pub fn new(
+        paths: Arc<Paths>,
+        instances: Arc<Instances>,
+        worlds: Arc<Worlds>,
+        is_active: IsActive,
+    ) -> Self {
+        Self {
+            paths,
+            instances,
+            worlds,
+            is_active,
+        }
     }
 
     pub fn folder(&self, instance_id: &str) -> VxResult<PathBuf> {
@@ -106,24 +138,43 @@ impl Backups {
     pub fn list(&self, instance_id: &str) -> VxResult<Vec<Value>> {
         let folder = self.folder(instance_id)?;
         let mut notes: Vec<String> = std::fs::read_dir(&folder)
-            .map(|rd| rd.flatten().map(|e| e.file_name().to_string_lossy().to_string()).collect())
+            .map(|rd| {
+                rd.flatten()
+                    .map(|e| e.file_name().to_string_lossy().to_string())
+                    .collect()
+            })
             .unwrap_or_default();
         notes.sort();
         let mut found = Vec::new();
         for n in notes {
-            let Some(stem) = n.strip_suffix(".json") else { continue };
+            let Some(stem) = n.strip_suffix(".json") else {
+                continue;
+            };
             if !ID.is_match(stem) {
                 continue;
             }
-            let Ok((meta, zip)) = self.meta(instance_id, &json!(stem)) else { continue };
-            let Ok(md) = std::fs::metadata(&zip) else { continue };
-            let kind = if meta["kind"] == "world" || meta["kind"] == "instance" { meta["kind"].clone() } else { json!("world") };
+            let Ok((meta, zip)) = self.meta(instance_id, &json!(stem)) else {
+                continue;
+            };
+            let Ok(md) = std::fs::metadata(&zip) else {
+                continue;
+            };
+            let kind = if meta["kind"] == "world" || meta["kind"] == "instance" {
+                meta["kind"].clone()
+            } else {
+                json!("world")
+            };
             let created = meta["created"].as_f64().unwrap_or(0.0);
             found.push(json!({"id": stem, "kind": kind, "label": text(&meta["label"], 80),
                 "world": text(&meta["world"], 200), "created": created, "size": md.len(),
                 "files": meta["files"].as_i64().unwrap_or(0), "mc_version": text(&meta["mc_version"], 32)}));
         }
-        found.sort_by(|a, b| b["created"].as_f64().partial_cmp(&a["created"].as_f64()).unwrap());
+        found.sort_by(|a, b| {
+            b["created"]
+                .as_f64()
+                .partial_cmp(&a["created"].as_f64())
+                .unwrap()
+        });
         Ok(found)
     }
 
@@ -138,14 +189,27 @@ impl Backups {
     fn free_check(&self, folder: &Path, need: u64) -> VxResult<()> {
         std::fs::create_dir_all(folder)?;
         if (free_bytes(folder) as f64) < need as f64 * 0.9 + (64u64 * 1024 * 1024) as f64 {
-            return Err(VxError::fs("There is not enough free disk space for this backup."));
+            return Err(VxError::fs(
+                "There is not enough free disk space for this backup.",
+            ));
         }
         Ok(())
     }
 
-    fn write(&self, instance_id: &str, kind: &str, entries: &[Entry], meta: Value, task: &dyn Progress) -> VxResult<Value> {
+    fn write(
+        &self,
+        instance_id: &str,
+        kind: &str,
+        entries: &[Entry],
+        meta: Value,
+        task: &dyn Progress,
+    ) -> VxResult<Value> {
         let folder = self.folder(instance_id)?;
-        let bid = format!("{}-{}", crate::local_stamp(), &uuid::Uuid::new_v4().simple().to_string()[..4]);
+        let bid = format!(
+            "{}-{}",
+            crate::local_stamp(),
+            &uuid::Uuid::new_v4().simple().to_string()[..4]
+        );
         let total: u64 = entries.iter().map(|e| e.2).sum();
         self.free_check(&folder, total)?;
         let part = self.paths.tmp_dir().join(format!("backup-{bid}.zip.part"));
@@ -160,17 +224,25 @@ impl Backups {
             let mut done = 0u64;
             for (src, arc, size) in entries {
                 task.check()?;
-                let Ok(mut f) = std::fs::File::open(src) else { continue };
+                let Ok(mut f) = std::fs::File::open(src) else {
+                    continue;
+                };
                 z.start_file(arc.as_str(), opts).map_err(|e| io(e.into()))?;
                 let mut buf = vec![0u8; 256 * 1024];
                 loop {
                     let n = f.read(&mut buf).map_err(io)?;
-                    if n == 0 { break; }
+                    if n == 0 {
+                        break;
+                    }
                     z.write_all(&buf[..n]).map_err(io)?;
                 }
                 done += size;
                 let name = src.file_name().unwrap().to_string_lossy();
-                task.update(Some(0.97 * done as f64 / total.max(1) as f64), Some(&format!("Saving {name}")), None);
+                task.update(
+                    Some(0.97 * done as f64 / total.max(1) as f64),
+                    Some(&format!("Saving {name}")),
+                    None,
+                );
             }
             z.finish().map_err(|e| io(e.into()))?;
             task.check()?;
@@ -189,25 +261,42 @@ impl Backups {
         Ok(json!({"id": bid, "size": size}))
     }
 
-    pub fn create_world(&self, instance_id: &str, world: &Value, task: &dyn Progress) -> VxResult<Value> {
+    pub fn create_world(
+        &self,
+        instance_id: &str,
+        world: &Value,
+        task: &dyn Progress,
+    ) -> VxResult<Value> {
         self.require_stopped(instance_id)?;
         let src = self.worlds.path(instance_id, world)?;
         task.update(None, Some("Counting files"), None);
         let name = src.file_name().unwrap().to_string_lossy().to_string();
         let entries = walk(&src, &name, &[])?;
         let mc = self.instances.get(instance_id)?["mc_version"].clone();
-        self.write(instance_id, "world", &entries, json!({"world": name, "label": name, "mc_version": mc}), task)
+        self.write(
+            instance_id,
+            "world",
+            &entries,
+            json!({"world": name, "label": name, "mc_version": mc}),
+            task,
+        )
     }
 
     pub fn create_instance(&self, instance_id: &str, task: &dyn Progress) -> VxResult<Value> {
         self.require_stopped(instance_id)?;
         let inst = self.instances.get(instance_id)?;
         if inst["type"] == "horizon" {
-            return Err(VxError::validation("Horizon instances cannot be backed up here yet."));
+            return Err(VxError::validation(
+                "Horizon instances cannot be backed up here yet.",
+            ));
         }
         let game = self.instances.game_dir(instance_id)?;
         task.update(None, Some("Counting files"), None);
-        let mut entries = if game.is_dir() { walk(&game, "minecraft", &SKIP_INSTANCE_DIRS)? } else { vec![] };
+        let mut entries = if game.is_dir() {
+            walk(&game, "minecraft", &SKIP_INSTANCE_DIRS)?
+        } else {
+            vec![]
+        };
         let store = game.parent().unwrap().join("content.json");
         if let Ok(md) = std::fs::symlink_metadata(&store) {
             if md.is_file() {
@@ -218,7 +307,8 @@ impl Backups {
             .iter()
             .map(|k| (k.to_string(), inst.get(*k).cloned().unwrap_or(json!(""))))
             .collect();
-        let meta = json!({"label": inst["name"], "mc_version": inst["mc_version"], "instance": note});
+        let meta =
+            json!({"label": inst["name"], "mc_version": inst["mc_version"], "instance": note});
         self.write(instance_id, "instance", &entries, meta, task)
     }
 
@@ -228,42 +318,91 @@ impl Backups {
             let saves = self.worlds.saves(instance_id)?;
             let base = {
                 let b = text(&meta["world"], 120);
-                if b.is_empty() { "World".to_string() } else { b }
+                if b.is_empty() {
+                    "World".to_string()
+                } else {
+                    b
+                }
             };
             let (mut name, mut n) = (format!("{base} (restored)"), 1);
             while saves.join(&name).exists() {
                 n += 1;
                 name = format!("{base} (restored {n})");
             }
-            let name = safe_join(&saves, &name)?.file_name().unwrap().to_string_lossy().to_string();
-            return Ok(RestorePlan { kind: "world".into(), instance_id: instance_id.into(), zip, source: base, name, new_id: String::new() });
+            let name = safe_join(&saves, &name)?
+                .file_name()
+                .unwrap()
+                .to_string_lossy()
+                .to_string();
+            return Ok(RestorePlan {
+                kind: "world".into(),
+                instance_id: instance_id.into(),
+                zip,
+                source: base,
+                name,
+                new_id: String::new(),
+            });
         }
-        let note = if meta["instance"].is_object() { meta["instance"].clone() } else { json!({}) };
-        let pick = |a: &Value, b: &Value, d: &str| -> String {
-            [a, b].iter().filter_map(|v| v.as_str()).find(|s| !s.is_empty()).unwrap_or(d).to_string()
+        let note = if meta["instance"].is_object() {
+            meta["instance"].clone()
+        } else {
+            json!({})
         };
-        let label = format!("{} (restored)", pick(&note["name"], &meta["label"], "Instance").chars().take(50).collect::<String>());
+        let pick = |a: &Value, b: &Value, d: &str| -> String {
+            [a, b]
+                .iter()
+                .filter_map(|v| v.as_str())
+                .find(|s| !s.is_empty())
+                .unwrap_or(d)
+                .to_string()
+        };
+        let label = format!(
+            "{} (restored)",
+            pick(&note["name"], &meta["label"], "Instance")
+                .chars()
+                .take(50)
+                .collect::<String>()
+        );
         let mc = pick(&note["mc_version"], &meta["mc_version"], "");
         let kind = pick(&note["type"], &Value::Null, "vanilla");
         let loader = pick(&note["loader"], &Value::Null, "");
         let lv = pick(&note["loader_version"], &Value::Null, "");
         let fresh = self.instances.create(CreateSpec {
-            name: &json!(label), mc_version: &mc, memory_mb: &json!(DEFAULT_MEMORY), kind: &kind,
-            loader: &loader, loader_version: &lv, channel: "nightly", fast: false,
+            name: &json!(label),
+            mc_version: &mc,
+            memory_mb: &json!(DEFAULT_MEMORY),
+            kind: &kind,
+            loader: &loader,
+            loader_version: &lv,
+            channel: "nightly",
+            fast: false,
         })?;
-        let patch: serde_json::Map<String, Value> = ["memory_mb", "width", "height", "java_path", "jvm_args"]
-            .iter()
-            .filter_map(|k| note.get(*k).map(|v| (k.to_string(), v.clone())))
-            .collect();
+        let patch: serde_json::Map<String, Value> =
+            ["memory_mb", "width", "height", "java_path", "jvm_args"]
+                .iter()
+                .filter_map(|k| note.get(*k).map(|v| (k.to_string(), v.clone())))
+                .collect();
         let id = fresh["id"].as_str().unwrap().to_string();
         if self.instances.update(&id, &patch).is_err() {
-            tracing::info!("Some settings in the backup were not valid and were left at their defaults");
+            tracing::info!(
+                "Some settings in the backup were not valid and were left at their defaults"
+            );
         }
-        Ok(RestorePlan { kind: "instance".into(), instance_id: instance_id.into(), zip, source: String::new(), name: label, new_id: id })
+        Ok(RestorePlan {
+            kind: "instance".into(),
+            instance_id: instance_id.into(),
+            zip,
+            source: String::new(),
+            name: label,
+            new_id: id,
+        })
     }
 
     pub fn run_restore(&self, plan: &RestorePlan, task: &dyn Progress) -> VxResult<()> {
-        let stage = self.paths.tmp_dir().join(format!("restore-{}", &uuid::Uuid::new_v4().simple().to_string()[..8]));
+        let stage = self.paths.tmp_dir().join(format!(
+            "restore-{}",
+            &uuid::Uuid::new_v4().simple().to_string()[..8]
+        ));
         let r = (|| -> VxResult<()> {
             self.extract(plan, &stage, task)?;
             task.check()?;
@@ -273,16 +412,27 @@ impl Backups {
                 std::fs::create_dir_all(&saves).map_err(io)?;
                 let target = safe_join(&saves, &plan.name)?;
                 if target.exists() {
-                    return Err(VxError::validation("A world with that name appeared meanwhile. Try again."));
+                    return Err(VxError::validation(
+                        "A world with that name appeared meanwhile. Try again.",
+                    ));
                 }
-                let first = std::fs::read_dir(&stage).map_err(io)?.flatten().next().unwrap().path();
+                let first = std::fs::read_dir(&stage)
+                    .map_err(io)?
+                    .flatten()
+                    .next()
+                    .unwrap()
+                    .path();
                 fsx::mv(&first, &target).map_err(io)?;
             } else {
                 let game = self.instances.game_dir(&plan.new_id)?;
                 let _ = std::fs::remove_dir_all(&game);
                 fsx::mv(&stage.join("minecraft"), &game).map_err(io)?;
                 if stage.join("content.json").is_file() {
-                    fsx::mv(&stage.join("content.json"), &game.parent().unwrap().join("content.json")).map_err(io)?;
+                    fsx::mv(
+                        &stage.join("content.json"),
+                        &game.parent().unwrap().join("content.json"),
+                    )
+                    .map_err(io)?;
                 }
             }
             task.update(Some(1.0), Some("Done"), None);
@@ -298,17 +448,33 @@ impl Backups {
     fn extract(&self, plan: &RestorePlan, stage: &Path, task: &dyn Progress) -> VxResult<()> {
         let damaged = || VxError::validation("That backup is damaged and cannot be restored.");
         let mut zf = open_zip(&plan.zip).map_err(|_| damaged())?;
-        let lim = ZipLimits { max_files: MAX_FILES, max_total: BIG, max_member: BIG, max_ratio: BIG };
+        let lim = ZipLimits {
+            max_files: MAX_FILES,
+            max_total: BIG,
+            max_member: BIG,
+            max_ratio: BIG,
+        };
         let infos = check_zip(&mut zf, &lim)?;
         let total: u64 = infos.iter().map(|i| i.size).sum();
         std::fs::create_dir_all(stage)?;
         self.free_check(stage, total)?;
-        let roots: std::collections::BTreeSet<&str> = infos.iter().map(|i| i.name.split('/').next().unwrap()).collect();
+        let roots: std::collections::BTreeSet<&str> = infos
+            .iter()
+            .map(|i| i.name.split('/').next().unwrap())
+            .collect();
         if plan.kind == "world" && roots.len() != 1 {
-            return Err(VxError::validation("That backup does not hold a single world."));
+            return Err(VxError::validation(
+                "That backup does not hold a single world.",
+            ));
         }
-        if plan.kind == "instance" && !roots.iter().all(|r| *r == "minecraft" || *r == "content.json") {
-            return Err(VxError::validation("That backup does not look like an instance."));
+        if plan.kind == "instance"
+            && !roots
+                .iter()
+                .all(|r| *r == "minecraft" || *r == "content.json")
+        {
+            return Err(VxError::validation(
+                "That backup does not look like an instance.",
+            ));
         }
         let mut done = 0u64;
         for info in &infos {
@@ -316,16 +482,22 @@ impl Backups {
             extract_member(&mut zf, info, &safe_join(stage, &info.name)?, BIG)?;
             done += info.size;
             let leaf = info.name.rsplit('/').next().unwrap();
-            task.update(Some(0.97 * done as f64 / total.max(1) as f64), Some(&format!("Restoring {leaf}")), None);
+            task.update(
+                Some(0.97 * done as f64 / total.max(1) as f64),
+                Some(&format!("Restoring {leaf}")),
+                None,
+            );
         }
         Ok(())
     }
 
     pub fn delete(&self, instance_id: &str, backup_id: &Value) -> VxResult<()> {
         let (_, zip) = self.meta(instance_id, backup_id)?;
-        let r = std::fs::remove_file(&zip).and_then(|_| match std::fs::remove_file(zip.with_extension("json")) {
-            Err(e) if e.kind() != std::io::ErrorKind::NotFound => Err(e),
-            _ => Ok(()),
+        let r = std::fs::remove_file(&zip).and_then(|_| {
+            match std::fs::remove_file(zip.with_extension("json")) {
+                Err(e) if e.kind() != std::io::ErrorKind::NotFound => Err(e),
+                _ => Ok(()),
+            }
         });
         r.map_err(|e| VxError::fs(format!("Could not delete the backup: {e}")))
     }

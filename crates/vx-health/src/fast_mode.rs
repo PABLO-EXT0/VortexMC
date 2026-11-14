@@ -14,11 +14,31 @@ pub const LOADERS: [&str; 1] = ["fabric"];
 /// slug, name, what it does, tier
 pub const CURATED: [(&str, &str, &str, &str); 6] = [
     ("sodium", "Sodium", "Faster, smoother rendering", "core"),
-    ("lithium", "Lithium", "Faster game logic, same behavior", "core"),
+    (
+        "lithium",
+        "Lithium",
+        "Faster game logic, same behavior",
+        "core",
+    ),
     ("ferrite-core", "FerriteCore", "Uses less memory", "core"),
-    ("modernfix", "ModernFix", "Quicker startup, less memory", "core"),
-    ("immediatelyfast", "ImmediatelyFast", "Faster text and menu drawing", "extra"),
-    ("entityculling", "Entity Culling", "Skips drawing what you cannot see", "extra"),
+    (
+        "modernfix",
+        "ModernFix",
+        "Quicker startup, less memory",
+        "core",
+    ),
+    (
+        "immediatelyfast",
+        "ImmediatelyFast",
+        "Faster text and menu drawing",
+        "extra",
+    ),
+    (
+        "entityculling",
+        "Entity Culling",
+        "Skips drawing what you cannot see",
+        "extra",
+    ),
 ];
 
 pub fn slugs() -> Vec<&'static str> {
@@ -31,9 +51,18 @@ pub fn check_slugs(v: &Value) -> VxResult<Option<Vec<String>>> {
         return Ok(None);
     }
     match v.as_array() {
-        Some(a) if a.len() <= CURATED.len() && a.iter().all(|s| s.as_str().is_some_and(|s| slugs().contains(&s))) => {
+        Some(a)
+            if a.len() <= CURATED.len()
+                && a.iter()
+                    .all(|s| s.as_str().is_some_and(|s| slugs().contains(&s))) =>
+        {
             let mut out: Vec<String> = vec![];
-            for s in a { let s = s.as_str().unwrap().to_string(); if !out.contains(&s) { out.push(s) } }
+            for s in a {
+                let s = s.as_str().unwrap().to_string();
+                if !out.contains(&s) {
+                    out.push(s)
+                }
+            }
             Ok(Some(out))
         }
         _ => Err(VxError::validation("Unknown performance mod")),
@@ -79,39 +108,87 @@ impl FastMode {
         Ok(rows)
     }
 
-    pub fn install(&self, instance_id: &str, chosen: Option<&[String]>, task: &Task) -> VxResult<Value> {
+    pub fn install(
+        &self,
+        instance_id: &str,
+        chosen: Option<&[String]>,
+        task: &Task,
+    ) -> VxResult<Value> {
         let inst = self.instances.get(instance_id)?;
         if inst["type"] == "horizon" || inst["loader"] != "fabric" {
-            return Err(VxError::validation("Performance mods are for Fabric instances. Switch this instance to Fabric first."));
+            return Err(VxError::validation(
+                "Performance mods are for Fabric instances. Switch this instance to Fabric first.",
+            ));
         }
         if (self.is_active)(instance_id) {
             return Err(VxError::validation("Stop the game first"));
         }
         task.update(Some(0.02), Some("Looking up builds"), None);
         let rows = self.catalog(inst["mc_version"].as_str().unwrap_or(""), instance_id)?;
-        let wanted: Vec<String> = chosen.map(|c| c.to_vec()).unwrap_or_else(|| slugs().into_iter().map(String::from).collect());
+        let wanted: Vec<String> = chosen
+            .map(|c| c.to_vec())
+            .unwrap_or_else(|| slugs().into_iter().map(String::from).collect());
         let (mut plans, mut skipped, mut titles) = (vec![], vec![], vec![]);
         for slug in &wanted {
-            let row = rows.iter().find(|r| r["slug"] == slug.as_str()).cloned().unwrap_or(Value::Null);
+            let row = rows
+                .iter()
+                .find(|r| r["slug"] == slug.as_str())
+                .cloned()
+                .unwrap_or(Value::Null);
             let title = row["title"].clone();
-            if row["installed"] == true { continue }
+            if row["installed"] == true {
+                continue;
+            }
             if row["available"] != true {
                 skipped.push(json!({"slug": slug, "title": title, "reason": row["reason"].as_str().filter(|r| !r.is_empty()).unwrap_or("Not available")}));
                 continue;
             }
-            match self.content.plan(instance_id, "modrinth", slug, "mod", "", "") {
+            match self
+                .content
+                .plan(instance_id, "modrinth", slug, "mod", "", "")
+            {
                 Err(e) => skipped.push(json!({"slug": slug, "title": title, "reason": e.message})),
-                Ok(plan) => match plan["problems"].as_array().into_iter().flatten().find(|p| p["level"] == "blocking" || p["level"] == "warning") {
+                Ok(plan) => match plan["problems"]
+                    .as_array()
+                    .into_iter()
+                    .flatten()
+                    .find(|p| p["level"] == "blocking" || p["level"] == "warning")
+                {
                     // a conflict or an existing file: leave the decision to the Discover page, never force here
-                    Some(bad) => skipped.push(json!({"slug": slug, "title": title, "reason": bad["message"]})),
-                    None => { plans.push(plan); titles.push(title) }
+                    Some(bad) => skipped
+                        .push(json!({"slug": slug, "title": title, "reason": bad["message"]})),
+                    None => {
+                        plans.push(plan);
+                        titles.push(title)
+                    }
                 },
             }
         }
-        let count = if plans.is_empty() { 0 } else { self.content.applier.apply(instance_id, &plans, task, "", None, (0.05, 0.95))? };
+        let count = if plans.is_empty() {
+            0
+        } else {
+            self.content
+                .applier
+                .apply(instance_id, &plans, task, "", None, (0.05, 0.95))?
+        };
         let n = titles.len();
-        let msg = if n > 0 { format!("Added {n} performance mod{}", if n != 1 { "s" } else { "" }) } else { "Nothing new to add".into() };
-        task.update(Some(1.0), Some(&format!("{msg}{}", if skipped.is_empty() { String::new() } else { format!(", {} skipped", skipped.len()) })), None);
+        let msg = if n > 0 {
+            format!("Added {n} performance mod{}", if n != 1 { "s" } else { "" })
+        } else {
+            "Nothing new to add".into()
+        };
+        task.update(
+            Some(1.0),
+            Some(&format!(
+                "{msg}{}",
+                if skipped.is_empty() {
+                    String::new()
+                } else {
+                    format!(", {} skipped", skipped.len())
+                }
+            )),
+            None,
+        );
         task.set_public(json!({"added": titles, "skipped": skipped}));
         Ok(json!({"added": titles, "skipped": skipped, "files": count}))
     }

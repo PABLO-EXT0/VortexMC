@@ -104,13 +104,18 @@ pub fn horizon_has_mods(game_dir: &Path) -> bool {
         if let Ok(rd) = std::fs::read_dir(&folder) {
             for e in rd.flatten() {
                 let p = e.path();
-                if p.extension().is_some_and(|x| x == suffix) || p.join("horizon-mod.toml").is_file() {
+                if p.extension().is_some_and(|x| x == suffix)
+                    || p.join("horizon-mod.toml").is_file()
+                {
                     return true;
                 }
             }
         }
     }
-    game_dir.join(".vortex").join("horizon-native.json").is_file()
+    game_dir
+        .join(".vortex")
+        .join("horizon-native.json")
+        .is_file()
 }
 
 pub struct CreateSpec<'a> {
@@ -173,7 +178,11 @@ impl Instances {
     pub fn list(&self) -> (Vec<Value>, Vec<String>) {
         let (mut found, mut broken) = (Vec::new(), Vec::new());
         if let Ok(rd) = std::fs::read_dir(&self.root) {
-            let mut dirs: Vec<_> = rd.flatten().map(|e| e.path()).filter(|p| p.is_dir()).collect();
+            let mut dirs: Vec<_> = rd
+                .flatten()
+                .map(|e| e.path())
+                .filter(|p| p.is_dir())
+                .collect();
             dirs.sort();
             for d in dirs {
                 let name = d.file_name().unwrap().to_string_lossy().to_string();
@@ -189,7 +198,12 @@ impl Instances {
                 .partial_cmp(&number(&a["last_played"]))
                 .unwrap_or(std::cmp::Ordering::Equal)
                 .then_with(|| {
-                    let n = |v: &Value| v["name"].as_str().map(str::to_lowercase).unwrap_or_default();
+                    let n = |v: &Value| {
+                        v["name"]
+                            .as_str()
+                            .map(str::to_lowercase)
+                            .unwrap_or_default()
+                    };
                     n(a).cmp(&n(b))
                 })
         });
@@ -226,7 +240,9 @@ impl Instances {
         }
         if s.kind == "horizon" {
             if !CHANNELS.contains(&s.channel) {
-                return Err(VxError::validation("A Horizon instance is either Nightly or Native"));
+                return Err(VxError::validation(
+                    "A Horizon instance is either Nightly or Native",
+                ));
             }
             data["horizon_build"] = json!("");
             data["horizon_channel"] = json!(s.channel);
@@ -242,7 +258,10 @@ impl Instances {
     /// Once, for instances from before channels: with mods it is Native, otherwise Nightly.
     fn settle_channel(&self, mut data: Value) -> Value {
         let id = data["id"].as_str().unwrap_or("").to_string();
-        let native = self.game_dir(&id).map(|g| horizon_has_mods(&g)).unwrap_or(false);
+        let native = self
+            .game_dir(&id)
+            .map(|g| horizon_has_mods(&g))
+            .unwrap_or(false);
         data["horizon_channel"] = json!(if native { "native" } else { "nightly" });
         data["horizon_auto_update"] = json!(false);
         if let Err(e) = self.write(&id, &data) {
@@ -281,7 +300,9 @@ impl Instances {
     }
 
     pub fn icon_picture(&self, id: &str) -> String {
-        self.dir(id).map(|d| icons::data_url(&d)).unwrap_or_default()
+        self.dir(id)
+            .map(|d| icons::data_url(&d))
+            .unwrap_or_default()
     }
 
     pub fn set_loader(&self, id: &str, loader: &str, version: &str) -> VxResult<Value> {

@@ -19,13 +19,27 @@ static CLIENT_ID: LazyLock<Regex> = LazyLock::new(|| Regex::new(r"^\d{17,20}$").
 
 /// Printable, single-line text of at most `limit` characters; "" when too short to show (Discord wants 2+).
 pub fn clean(text: &str, limit: usize) -> String {
-    let printable: String = text.chars().filter(|c| !c.is_control() || c.is_whitespace()).filter(|c| !matches!(*c as u32, 0x200e | 0x200f | 0x202a..=0x202e | 0x2066..=0x2069)).collect();
+    let printable: String = text
+        .chars()
+        .filter(|c| !c.is_control() || c.is_whitespace())
+        .filter(|c| !matches!(*c as u32, 0x200e | 0x200f | 0x202a..=0x202e | 0x2066..=0x2069))
+        .collect();
     let out = printable.split_whitespace().collect::<Vec<_>>().join(" ");
-    if out.chars().count() >= 2 { out.chars().take(limit).collect() } else { String::new() }
+    if out.chars().count() >= 2 {
+        out.chars().take(limit).collect()
+    } else {
+        String::new()
+    }
 }
 
 fn loader_name(l: &str) -> &'static str {
-    match l { "fabric" => "Fabric", "quilt" => "Quilt", "forge" => "Forge", "neoforge" => "NeoForge", _ => "" }
+    match l {
+        "fabric" => "Fabric",
+        "quilt" => "Quilt",
+        "forge" => "Forge",
+        "neoforge" => "NeoForge",
+        _ => "",
+    }
 }
 
 pub fn build_activity(detail: &str, instance: Option<&Value>, since: f64) -> Value {
@@ -34,14 +48,34 @@ pub fn build_activity(detail: &str, instance: Option<&Value>, since: f64) -> Val
         ("full", Some(i)) => {
             let name = clean(i["name"].as_str().unwrap_or(""), 128);
             let mc = clean(i["mc_version"].as_str().unwrap_or(""), 32);
-            let where_ = if i["type"] == "horizon" { format!("Horizon · Minecraft {mc}") } else {
+            let where_ = if i["type"] == "horizon" {
+                format!("Horizon · Minecraft {mc}")
+            } else {
                 let l = loader_name(i["loader"].as_str().unwrap_or(""));
-                format!("{}Minecraft {mc}", if l.is_empty() { String::new() } else { format!("{l} · ") })
+                format!(
+                    "{}Minecraft {mc}",
+                    if l.is_empty() {
+                        String::new()
+                    } else {
+                        format!("{l} · ")
+                    }
+                )
             };
-            let details = clean(&if name.is_empty() { "Playing Minecraft".to_string() } else { format!("Playing {name}") }, 128);
-            if !details.is_empty() { a["details"] = json!(details) }
+            let details = clean(
+                &if name.is_empty() {
+                    "Playing Minecraft".to_string()
+                } else {
+                    format!("Playing {name}")
+                },
+                128,
+            );
+            if !details.is_empty() {
+                a["details"] = json!(details)
+            }
             let state = clean(&where_, 128);
-            if !state.is_empty() { a["state"] = json!(state) }
+            if !state.is_empty() {
+                a["state"] = json!(state)
+            }
         }
         _ => a["details"] = json!("Playing Minecraft"),
     }
@@ -62,9 +96,15 @@ pub trait Ipc: Send {
 pub type DiscordIpcLike = Box<dyn Ipc>;
 
 impl Ipc for DiscordIpc {
-    fn connect(&mut self) -> Result<(), Unavailable> { DiscordIpc::connect(self) }
-    fn set_activity(&mut self, a: Option<&Value>) -> Result<bool, Unavailable> { DiscordIpc::set_activity(self, a) }
-    fn close(&mut self) { DiscordIpc::close(self) }
+    fn connect(&mut self) -> Result<(), Unavailable> {
+        DiscordIpc::connect(self)
+    }
+    fn set_activity(&mut self, a: Option<&Value>) -> Result<bool, Unavailable> {
+        DiscordIpc::set_activity(self, a)
+    }
+    fn close(&mut self) {
+        DiscordIpc::close(self)
+    }
 }
 
 struct Inner {
@@ -90,26 +130,64 @@ pub struct Presence {
 }
 
 impl Presence {
-    pub fn new(bus: EventBus, settings: Settings, client_id: ClientId, describe: Describe, factory: Option<Factory>, clock: Option<Box<dyn Fn() -> f64 + Send + Sync>>) -> Self {
+    pub fn new(
+        bus: EventBus,
+        settings: Settings,
+        client_id: ClientId,
+        describe: Describe,
+        factory: Option<Factory>,
+        clock: Option<Box<dyn Fn() -> f64 + Send + Sync>>,
+    ) -> Self {
         let clock = clock.unwrap_or_else(|| Box::new(vx_core::now));
-        let factory = factory.unwrap_or_else(|| Box::new(|cid| Box::new(DiscordIpc::new(cid, None, None))));
+        let factory =
+            factory.unwrap_or_else(|| Box::new(|cid| Box::new(DiscordIpc::new(cid, None, None))));
         let opened = clock();
-        Self { inner: Arc::new(Inner { bus, settings, client_id, describe, factory, clock, opened, playing: Mutex::default(), ipc: Mutex::new(None), failures: Mutex::new(0),
-            state: Mutex::new(("off".into(), String::new())), wake: (Mutex::new(false), Default::default()), stop: Default::default() }), sub: Mutex::new(None), thread: Mutex::new(None) }
+        Self {
+            inner: Arc::new(Inner {
+                bus,
+                settings,
+                client_id,
+                describe,
+                factory,
+                clock,
+                opened,
+                playing: Mutex::default(),
+                ipc: Mutex::new(None),
+                failures: Mutex::new(0),
+                state: Mutex::new(("off".into(), String::new())),
+                wake: (Mutex::new(false), Default::default()),
+                stop: Default::default(),
+            }),
+            sub: Mutex::new(None),
+            thread: Mutex::new(None),
+        }
     }
 
     pub fn start(&self) {
         let me = self.inner.clone();
-        *self.sub.lock().unwrap() = Some(self.inner.bus.subscribe(move |_, d| me.on_game(d), Some("game")));
+        *self.sub.lock().unwrap() = Some(
+            self.inner
+                .bus
+                .subscribe(move |_, d| me.on_game(d), Some("game")),
+        );
         let me = self.inner.clone();
-        *self.thread.lock().unwrap() = std::thread::Builder::new().name("discord-presence".into()).spawn(move || me.run()).ok();
+        *self.thread.lock().unwrap() = std::thread::Builder::new()
+            .name("discord-presence".into())
+            .spawn(move || me.run())
+            .ok();
     }
 
     pub fn stop(&self) {
-        if let Some(s) = self.sub.lock().unwrap().take() { s.unsubscribe() }
-        self.inner.stop.store(true, std::sync::atomic::Ordering::SeqCst);
+        if let Some(s) = self.sub.lock().unwrap().take() {
+            s.unsubscribe()
+        }
+        self.inner
+            .stop
+            .store(true, std::sync::atomic::Ordering::SeqCst);
         self.inner.poke_wake();
-        if let Some(t) = self.thread.lock().unwrap().take() { let _ = t.join(); }
+        if let Some(t) = self.thread.lock().unwrap().take() {
+            let _ = t.join();
+        }
         self.inner.drop_ipc(true);
     }
 
@@ -144,15 +222,27 @@ impl Inner {
         let valid = CLIENT_ID.is_match(&(self.client_id)().unwrap_or_default());
         let (st, msg) = self.state.lock().unwrap().clone();
         let enabled = vx_core::bridge::truthy(&cfg["discord_rpc"]);
-        let state = if !valid { "not_configured".to_string() } else if enabled { st } else { "off".into() };
+        let state = if !valid {
+            "not_configured".to_string()
+        } else if enabled {
+            st
+        } else {
+            "off".into()
+        };
         json!({"configured": valid, "enabled": enabled, "state": state, "message": msg})
     }
 
     fn on_game(&self, data: &Value) {
-        let Some(iid) = data["instance_id"].as_str() else { return };
+        let Some(iid) = data["instance_id"].as_str() else {
+            return;
+        };
         {
             let mut p = self.playing.lock().unwrap();
-            if data["state"] == "running" { p.entry(iid.into()).or_insert_with(|| (self.clock)()); } else { p.remove(iid); }
+            if data["state"] == "running" {
+                p.entry(iid.into()).or_insert_with(|| (self.clock)());
+            } else {
+                p.remove(iid);
+            }
         }
         self.poke_wake();
     }
@@ -161,7 +251,9 @@ impl Inner {
         let (iid, since) = {
             let p = self.playing.lock().unwrap();
             match p.iter().max_by(|a, b| a.1.total_cmp(b.1)) {
-                None => return json!({"timestamps": {"start": self.opened as i64}, "assets": {"large_image": ASSET, "large_text": "VortexMC"}, "details": "In the launcher"}),
+                None => {
+                    return json!({"timestamps": {"start": self.opened as i64}, "assets": {"large_image": ASSET, "large_text": "VortexMC"}, "details": "In the launcher"})
+                }
                 Some((i, s)) => (i.clone(), *s),
             }
         };
@@ -173,30 +265,47 @@ impl Inner {
         let changed = {
             let mut s = self.state.lock().unwrap();
             let new = (state.to_string(), message.to_string());
-            if *s != new { *s = new; true } else { false }
+            if *s != new {
+                *s = new;
+                true
+            } else {
+                false
+            }
         };
-        if changed { self.bus.emit("presence", self.status()) }
+        if changed {
+            self.bus.emit("presence", self.status())
+        }
     }
 
     fn drop_ipc(&self, clear: bool) {
         let ipc = self.ipc.lock().unwrap().take();
         if let Some(mut i) = ipc {
-            if clear { let _ = i.set_activity(None); }
+            if clear {
+                let _ = i.set_activity(None);
+            }
             i.close();
         }
     }
 
     fn run(&self) {
         while !self.stop.load(std::sync::atomic::Ordering::SeqCst) {
-            let delay = std::panic::catch_unwind(std::panic::AssertUnwindSafe(|| self.step())).unwrap_or_else(|_| {
-                tracing::error!("Discord presence failed");
-                self.drop_ipc(false);
-                Some(60.0)
-            });
+            let delay = std::panic::catch_unwind(std::panic::AssertUnwindSafe(|| self.step()))
+                .unwrap_or_else(|_| {
+                    tracing::error!("Discord presence failed");
+                    self.drop_ipc(false);
+                    Some(60.0)
+                });
             let (m, cv) = &self.wake;
             let mut g = m.lock().unwrap();
             if !*g {
-                g = match delay { Some(d) => cv.wait_timeout(g, std::time::Duration::from_secs_f64(d)).unwrap().0, None => cv.wait(g).unwrap() };
+                g = match delay {
+                    Some(d) => {
+                        cv.wait_timeout(g, std::time::Duration::from_secs_f64(d))
+                            .unwrap()
+                            .0
+                    }
+                    None => cv.wait(g).unwrap(),
+                };
             }
             *g = false;
         }
@@ -227,7 +336,10 @@ impl Inner {
             *f += 1;
             let delay = RETRY[(*f - 1).min(RETRY.len() - 1)];
             drop(f);
-            self.set_state("unavailable", "Discord is not running, or is not reachable. Trying again.");
+            self.set_state(
+                "unavailable",
+                "Discord is not running, or is not reachable. Trying again.",
+            );
             tracing::info!("Discord presence unavailable: {}", e.0);
             return Some(delay);
         }

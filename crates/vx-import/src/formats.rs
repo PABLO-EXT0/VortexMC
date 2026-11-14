@@ -25,7 +25,12 @@ const MMC_UNSUPPORTED: [(&str, &str); 3] = [
     ("net.legacyfabric.fabric-loader", "Legacy Fabric"),
 ];
 const MMC_PLAIN: [&str; 6] = [
-    "net.minecraft", "org.lwjgl", "org.lwjgl3", "net.fabricmc.intermediary", "org.quiltmc.hashed", "net.java.dev.jna",
+    "net.minecraft",
+    "org.lwjgl",
+    "org.lwjgl3",
+    "net.fabricmc.intermediary",
+    "org.quiltmc.hashed",
+    "net.java.dev.jna",
 ];
 const LIB_LOADERS: [(&str, &str); 6] = [
     ("net.fabricmc:fabric-loader", "fabric"),
@@ -43,10 +48,19 @@ const LIB_UNSUPPORTED: [(&str, &str); 3] = [
 
 static ID_PATTERNS: LazyLock<Vec<(Regex, &'static str)>> = LazyLock::new(|| {
     vec![
-        (Regex::new(r"^fabric-loader-(?P<lv>[^-]+)-(?P<mc>.+)$").unwrap(), "fabric"),
-        (Regex::new(r"^quilt-loader-(?P<lv>[^-]+)-(?P<mc>.+)$").unwrap(), "quilt"),
+        (
+            Regex::new(r"^fabric-loader-(?P<lv>[^-]+)-(?P<mc>.+)$").unwrap(),
+            "fabric",
+        ),
+        (
+            Regex::new(r"^quilt-loader-(?P<lv>[^-]+)-(?P<mc>.+)$").unwrap(),
+            "quilt",
+        ),
         (Regex::new(r"^neoforge-(?P<lv>.+)$").unwrap(), "neoforge"),
-        (Regex::new(r"(?i)^(?P<mc>\d[\w.]*)-forge-?(?P<lv>[\w.]+)$").unwrap(), "forge"),
+        (
+            Regex::new(r"(?i)^(?P<mc>\d[\w.]*)-forge-?(?P<lv>[\w.]+)$").unwrap(),
+            "forge",
+        ),
     ]
 });
 static MEMORY: LazyLock<Regex> = LazyLock::new(|| Regex::new(r"(?i)^-xmx(\d+)([kmg]?)$").unwrap());
@@ -109,25 +123,33 @@ fn unescape(value: &str) -> String {
 pub fn parse_cfg(text: &str) -> HashMap<String, String> {
     let mut out = HashMap::new();
     for line in splitlines(text, false).into_iter().take(500) {
-        let Some((k, v)) = line.split_once('=') else { continue };
+        let Some((k, v)) = line.split_once('=') else {
+            continue;
+        };
         if line.trim_start().starts_with(['#', ';', '[']) {
             continue;
         }
         let v = v.trim();
         let vc: Vec<char> = v.chars().collect();
         let quoted = vc.len() >= 2 && vc[0] == '"' && vc[vc.len() - 1] == '"';
-        let inner: String = if quoted { vc[1..vc.len() - 1].iter().collect() } else { v.to_string() };
+        let inner: String = if quoted {
+            vc[1..vc.len() - 1].iter().collect()
+        } else {
+            v.to_string()
+        };
         out.insert(chars(k.trim(), 40), chars(&unescape(&inner), MAX_ARGS + 1));
     }
     out
 }
 
 fn on(cfg: &HashMap<String, String>, key: &str) -> bool {
-    cfg.get(key).is_some_and(|v| v.trim().eq_ignore_ascii_case("true"))
+    cfg.get(key)
+        .is_some_and(|v| v.trim().eq_ignore_ascii_case("true"))
 }
 
 fn digits(s: &str) -> Option<i64> {
-    (!s.is_empty() && s.chars().all(|c| c.is_ascii_digit())).then(|| s.parse::<i64>().unwrap_or(i64::MAX))
+    (!s.is_empty() && s.chars().all(|c| c.is_ascii_digit()))
+        .then(|| s.parse::<i64>().unwrap_or(i64::MAX))
 }
 
 fn as_int(v: &Value) -> Option<i64> {
@@ -140,16 +162,22 @@ fn as_int(v: &Value) -> Option<i64> {
 
 /// A window size only if VortexMC could store it; anything else means "use the default".
 fn size(v: &Value) -> i64 {
-    as_int(v).filter(|n| (SIZE_RANGE.0..=SIZE_RANGE.1).contains(n)).unwrap_or(0)
+    as_int(v)
+        .filter(|n| (SIZE_RANGE.0..=SIZE_RANGE.1).contains(n))
+        .unwrap_or(0)
 }
 
 fn memory(v: &Value) -> i64 {
-    as_int(v).filter(|n| (MEMORY_RANGE.0..=MEMORY_RANGE.1).contains(n)).unwrap_or(0)
+    as_int(v)
+        .filter(|n| (MEMORY_RANGE.0..=MEMORY_RANGE.1).contains(n))
+        .unwrap_or(0)
 }
 
 /// (megabytes from -Xmx, the arguments without -Xmx/-Xms). VortexMC sets memory itself, so they must not be doubled.
 pub fn memory_from_args(text: &str) -> (i64, String) {
-    let Ok(words) = split_args(text) else { return (0, text.trim().to_string()) };
+    let Ok(words) = split_args(text) else {
+        return (0, text.trim().to_string());
+    };
     let (mut mb, mut kept) = (0i64, Vec::new());
     for word in words {
         if let Some(m) = MEMORY.captures(&word) {
@@ -165,12 +193,24 @@ pub fn memory_from_args(text: &str) -> (i64, String) {
             kept.push(word);
         }
     }
-    let rest = kept.iter().map(|w| if w.contains(' ') { format!("\"{w}\"") } else { w.clone() }).collect::<Vec<_>>().join(" ");
+    let rest = kept
+        .iter()
+        .map(|w| {
+            if w.contains(' ') {
+                format!("\"{w}\"")
+            } else {
+                w.clone()
+            }
+        })
+        .collect::<Vec<_>>()
+        .join(" ");
     (mb, rest)
 }
 
 fn pack_components(pack: &Value) -> Vec<&Map<String, Value>> {
-    let Some(o) = pack.as_object() else { return vec![] };
+    let Some(o) = pack.as_object() else {
+        return vec![];
+    };
     // Python: `pack.get("formatVersion", 1) != 1`, and True == 1.0 == 1
     let fv_ok = match o.get("formatVersion") {
         None => true,
@@ -178,8 +218,19 @@ fn pack_components(pack: &Value) -> Vec<&Map<String, Value>> {
         Some(Value::Number(n)) => n.as_f64() == Some(1.0),
         _ => false,
     };
-    let Some(list) = o.get("components").and_then(Value::as_array).filter(|_| fv_ok) else { return vec![] };
-    list.iter().filter_map(Value::as_object).filter(|c| c.get("uid").is_some_and(Value::is_string) && !c.get("disabled").is_some_and(truthy)).collect()
+    let Some(list) = o
+        .get("components")
+        .and_then(Value::as_array)
+        .filter(|_| fv_ok)
+    else {
+        return vec![];
+    };
+    list.iter()
+        .filter_map(Value::as_object)
+        .filter(|c| {
+            c.get("uid").is_some_and(Value::is_string) && !c.get("disabled").is_some_and(truthy)
+        })
+        .collect()
 }
 
 /// An instance from mmc-pack.json + instance.cfg.
@@ -187,7 +238,10 @@ pub fn map_mmc(pack: &Value, cfg: &HashMap<String, String>) -> Mapped {
     let mut out = blank();
     for c in pack_components(pack) {
         let uid = c["uid"].as_str().unwrap();
-        let ver = ["version", "cachedVersion"].iter().filter_map(|k| c.get(*k)).find(|v| truthy(v));
+        let ver = ["version", "cachedVersion"]
+            .iter()
+            .filter_map(|k| c.get(*k))
+            .find(|v| truthy(v));
         let ver = ver.and_then(Value::as_str).unwrap_or("").to_string();
         if uid == "net.minecraft" {
             out.mc_version = ver;
@@ -197,7 +251,11 @@ pub fn map_mmc(pack: &Value, cfg: &HashMap<String, String>) -> Mapped {
         } else if let Some((_, label)) = MMC_UNSUPPORTED.iter().find(|(u, _)| *u == uid) {
             out.unsupported.push((*label).into());
         } else if !MMC_PLAIN.contains(&uid) && !c.get("dependencyOnly").is_some_and(truthy) {
-            let shown = c.get("cachedName").filter(|v| truthy(v)).map(py_str).unwrap_or_else(|| uid.to_string());
+            let shown = c
+                .get("cachedName")
+                .filter(|v| truthy(v))
+                .map(py_str)
+                .unwrap_or_else(|| uid.to_string());
             out.unsupported.push(chars(&shown, 60));
         }
     }
@@ -216,15 +274,27 @@ pub fn map_mmc(pack: &Value, cfg: &HashMap<String, String>) -> Mapped {
         out.width = size(&json!(get("MinecraftWinWidth")));
         out.height = size(&json!(get("MinecraftWinHeight")));
     }
-    out.commands = COMMAND_KEYS.iter().filter(|k| cfg.get(**k).is_some_and(|v| !v.is_empty())).map(|k| ((*k).to_string(), chars(&cfg[*k], 200))).collect();
+    out.commands = COMMAND_KEYS
+        .iter()
+        .filter(|k| cfg.get(**k).is_some_and(|v| !v.is_empty()))
+        .map(|k| ((*k).to_string(), chars(&cfg[*k], 200)))
+        .collect();
     out
 }
 
 /// Forge names itself `1.20.1-47.3.0` in version files and `47.3.0` everywhere else, old builds also with a -1.7.10 tail.
 fn strip_forge(version: &str, mc: &str) -> String {
-    let v = if !mc.is_empty() && version.starts_with(&format!("{mc}-")) { &version[mc.len() + 1..] } else { version };
+    let v = if !mc.is_empty() && version.starts_with(&format!("{mc}-")) {
+        &version[mc.len() + 1..]
+    } else {
+        version
+    };
     let tail = format!("-{mc}");
-    if !mc.is_empty() && v.ends_with(&tail) { v[..v.len() - tail.len()].to_string() } else { v.to_string() }
+    if !mc.is_empty() && v.ends_with(&tail) {
+        v[..v.len() - tail.len()].to_string()
+    } else {
+        v.to_string()
+    }
 }
 
 #[derive(Debug, Clone, Default, PartialEq)]
@@ -239,16 +309,28 @@ pub struct LoaderFacts {
 /// (it may not be on disk, and every value in it is untrusted). inheritsFrom is walked a few steps, never in a loop.
 pub fn read_loader(version_id: &str, read: &dyn Fn(&str) -> Option<Value>) -> LoaderFacts {
     let mut out = LoaderFacts::default();
-    let (mut current, mut seen, mut libraries): (String, Vec<String>, Vec<String>) = (version_id.to_string(), vec![], vec![]);
+    let (mut current, mut seen, mut libraries): (String, Vec<String>, Vec<String>) =
+        (version_id.to_string(), vec![], vec![]);
     while !current.is_empty() && !seen.contains(&current) && seen.len() < 4 {
         seen.push(current.clone());
-        let Some(data) = read(&current).filter(Value::is_object) else { break };
+        let Some(data) = read(&current).filter(Value::is_object) else {
+            break;
+        };
         if let Some(libs) = data["libraries"].as_array() {
-            libraries.extend(libs.iter().take(2000).filter_map(|x| x["name"].as_str()).map(String::from));
+            libraries.extend(
+                libs.iter()
+                    .take(2000)
+                    .filter_map(|x| x["name"].as_str())
+                    .map(String::from),
+            );
         }
         match data["inheritsFrom"].as_str().filter(|p| !p.is_empty()) {
             None => {
-                out.mc_version = data["jar"].as_str().filter(|j| !j.is_empty()).unwrap_or(&current).to_string();
+                out.mc_version = data["jar"]
+                    .as_str()
+                    .filter(|j| !j.is_empty())
+                    .unwrap_or(&current)
+                    .to_string();
                 break;
             }
             Some(parent) => {
@@ -263,7 +345,10 @@ pub fn read_loader(version_id: &str, read: &dyn Fn(&str) -> Option<Value>) -> Lo
             continue;
         }
         let key = format!("{}:{}", parts[0], parts[1]);
-        if let Some((_, label)) = LIB_UNSUPPORTED.iter().find(|(k, _)| *k == key.to_lowercase()) {
+        if let Some((_, label)) = LIB_UNSUPPORTED
+            .iter()
+            .find(|(k, _)| *k == key.to_lowercase())
+        {
             if !out.unsupported.iter().any(|u| u == label) {
                 out.unsupported.push((*label).into());
             }
@@ -280,7 +365,10 @@ pub fn read_loader(version_id: &str, read: &dyn Fn(&str) -> Option<Value>) -> Lo
                 out.loader = (*loader).into();
                 out.loader_version = m["lv"].into();
                 if out.mc_version.is_empty() {
-                    out.mc_version = m.name("mc").map(|x| x.as_str().to_string()).unwrap_or_default();
+                    out.mc_version = m
+                        .name("mc")
+                        .map(|x| x.as_str().to_string())
+                        .unwrap_or_default();
                 }
                 break;
             }
@@ -297,7 +385,11 @@ pub fn read_loader(version_id: &str, read: &dyn Fn(&str) -> Option<Value>) -> Lo
 
 /// An installation from launcher_profiles.json, or None when the entry is unusable.
 pub fn map_profile(profile: &Value, read: &dyn Fn(&str) -> Option<Value>) -> Option<Mapped> {
-    let last = profile.as_object()?.get("lastVersionId")?.as_str().filter(|s| !s.is_empty())?;
+    let last = profile
+        .as_object()?
+        .get("lastVersionId")?
+        .as_str()
+        .filter(|s| !s.is_empty())?;
     let version_id = chars(last.trim(), 120);
     let mut out = blank();
     let latest = |s: &str| match s {
@@ -306,7 +398,10 @@ pub fn map_profile(profile: &Value, read: &dyn Fn(&str) -> Option<Value>) -> Opt
         _ => None,
     };
     let kind = latest(&version_id).or_else(|| latest(&py_str(&profile["type"])));
-    out.name = profile["name"].as_str().map(|n| chars(n.trim(), 64)).unwrap_or_default();
+    out.name = profile["name"]
+        .as_str()
+        .map(|n| chars(n.trim(), 64))
+        .unwrap_or_default();
     if let Some(k) = kind {
         out.latest = k.into();
     } else {
@@ -316,12 +411,18 @@ pub fn map_profile(profile: &Value, read: &dyn Fn(&str) -> Option<Value>) -> Opt
         out.loader_version = f.loader_version;
         out.unsupported = f.unsupported;
     }
-    if let Some(args) = profile["javaArgs"].as_str().filter(|a| !a.trim().is_empty()) {
+    if let Some(args) = profile["javaArgs"]
+        .as_str()
+        .filter(|a| !a.trim().is_empty())
+    {
         let (mb, rest) = memory_from_args(&chars(args, MAX_ARGS + 1));
         out.memory_mb = memory(&json!(mb));
         out.jvm_args = rest;
     }
-    out.java_path = profile["javaDir"].as_str().map(|j| chars(j.trim(), 1024)).unwrap_or_default();
+    out.java_path = profile["javaDir"]
+        .as_str()
+        .map(|j| chars(j.trim(), 1024))
+        .unwrap_or_default();
     if let Some(r) = profile["resolution"].as_object() {
         out.width = size(r.get("width").unwrap_or(&Value::Null));
         out.height = size(r.get("height").unwrap_or(&Value::Null));
@@ -331,8 +432,12 @@ pub fn map_profile(profile: &Value, read: &dyn Fn(&str) -> Option<Value>) -> Opt
 
 /// The `profiles` map of launcher_profiles.json; the rest of the file is dropped at once. Bad JSON gives nothing.
 pub fn read_profiles(text: &str) -> Vec<(String, Value)> {
-    let Ok(data) = serde_json::from_str::<Value>(text) else { return vec![] };
-    let Some(profiles) = data.get("profiles").and_then(Value::as_object) else { return vec![] };
+    let Ok(data) = serde_json::from_str::<Value>(text) else {
+        return vec![];
+    };
+    let Some(profiles) = data.get("profiles").and_then(Value::as_object) else {
+        return vec![];
+    };
     let mut out: Vec<(String, Value)> = Vec::new();
     for (k, v) in profiles.iter().take(200).filter(|(_, v)| v.is_object()) {
         let key = chars(k, 64);

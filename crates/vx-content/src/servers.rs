@@ -15,9 +15,20 @@ use vx_game::instances::Instances;
 pub const MAX_FILE: u64 = 4 * 1024 * 1024;
 
 pub fn clean_name(v: &Value) -> VxResult<String> {
-    let name = v.as_str().map(|s| s.chars().filter(|c| printable(*c)).collect::<String>().trim().to_string()).unwrap_or_default();
+    let name = v
+        .as_str()
+        .map(|s| {
+            s.chars()
+                .filter(|c| printable(*c))
+                .collect::<String>()
+                .trim()
+                .to_string()
+        })
+        .unwrap_or_default();
     if name.is_empty() || name.chars().count() > 64 {
-        return Err(VxError::validation("Give the server a name of up to 64 characters"));
+        return Err(VxError::validation(
+            "Give the server a name of up to 64 characters",
+        ));
     }
     Ok(name)
 }
@@ -25,14 +36,28 @@ pub fn clean_name(v: &Value) -> VxResult<String> {
 pub fn address(v: &Value) -> VxResult<String> {
     let (host, port) = parse_address(v)?;
     let v6 = host.contains(':');
-    Ok(if v6 && port != 25565 { format!("[{host}]:{port}") } else if v6 { format!("[{host}]") } else if port == 25565 { host } else { format!("{host}:{port}") })
+    Ok(if v6 && port != 25565 {
+        format!("[{host}]:{port}")
+    } else if v6 {
+        format!("[{host}]")
+    } else if port == 25565 {
+        host
+    } else {
+        format!("{host}:{port}")
+    })
 }
 
 fn icon(v: Option<&Tag>) -> String {
-    let Some(Tag::String(s)) = v else { return String::new() };
-    if s.len() > MAX_FAVICON * 2 { return String::new() }
+    let Some(Tag::String(s)) = v else {
+        return String::new();
+    };
+    if s.len() > MAX_FAVICON * 2 {
+        return String::new();
+    }
     match base64::engine::general_purpose::STANDARD.decode(s) {
-        Ok(raw) if raw.len() <= MAX_FAVICON && raw.starts_with(b"\x89PNG\r\n\x1a\n") => format!("data:image/png;base64,{s}"),
+        Ok(raw) if raw.len() <= MAX_FAVICON && raw.starts_with(b"\x89PNG\r\n\x1a\n") => {
+            format!("data:image/png;base64,{s}")
+        }
         _ => String::new(),
     }
 }
@@ -46,12 +71,17 @@ type Entries = Vec<Tag>;
 
 impl Servers {
     pub fn new(instances: Arc<Instances>, is_active: IsActive) -> Self {
-        Self { instances, is_active }
+        Self {
+            instances,
+            is_active,
+        }
     }
 
     pub fn file(&self, id: &str) -> VxResult<PathBuf> {
         if self.instances.get(id)?["type"] == "horizon" {
-            return Err(VxError::validation("Horizon has its own server list, so VortexMC does not edit it here."));
+            return Err(VxError::validation(
+                "Horizon has its own server list, so VortexMC does not edit it here.",
+            ));
         }
         Ok(self.instances.game_dir(id)?.join("servers.dat"))
     }
@@ -65,10 +95,16 @@ impl Servers {
         if md.unwrap().len() > MAX_FILE {
             return Err(VxError::validation("servers.dat is too large"));
         }
-        let bytes = std::fs::read(&path).map_err(|e| VxError::fs(format!("Could not read the server list: {e}")))?;
+        let bytes = std::fs::read(&path)
+            .map_err(|e| VxError::fs(format!("Could not read the server list: {e}")))?;
         let (name, mut root) = nbt::loads(&bytes)?;
         let entries: Entries = match root.get("servers") {
-            Some(Tag::List(_, l)) => l.iter().filter(|t| matches!(t, Tag::Compound(_))).take(MAX_SERVERS * 4).cloned().collect(),
+            Some(Tag::List(_, l)) => l
+                .iter()
+                .filter(|t| matches!(t, Tag::Compound(_)))
+                .take(MAX_SERVERS * 4)
+                .cloned()
+                .collect(),
             _ => vec![],
         };
         root.insert("servers", Tag::List(10, entries.clone()));
@@ -87,16 +123,25 @@ impl Servers {
 
     fn write(&self, id: &str, name: &str, mut root: Compound, entries: Entries) -> VxResult<()> {
         if (self.is_active)(id) {
-            return Err(VxError::validation("Stop the game first. It rewrites the server list when it exits."));
+            return Err(VxError::validation(
+                "Stop the game first. It rewrites the server list when it exits.",
+            ));
         }
         root.insert("servers", Tag::List(10, entries));
         let path = self.file(id)?;
         let tmp = path.with_file_name("servers.dat_new");
         let fail = |e: std::io::Error| VxError::fs(format!("Could not save the server list: {e}"));
         let r = (|| -> std::io::Result<()> {
-            if let Some(p) = path.parent() { std::fs::create_dir_all(p)?; }
-            std::fs::write(&tmp, nbt::dumps(name, &root).map_err(|e| std::io::Error::other(e.message))?)?;
-            if path.is_file() { std::fs::copy(&path, path.with_file_name("servers.dat_old"))?; }
+            if let Some(p) = path.parent() {
+                std::fs::create_dir_all(p)?;
+            }
+            std::fs::write(
+                &tmp,
+                nbt::dumps(name, &root).map_err(|e| std::io::Error::other(e.message))?,
+            )?;
+            if path.is_file() {
+                std::fs::copy(&path, path.with_file_name("servers.dat_old"))?;
+            }
             std::fs::rename(&tmp, &path)
         })();
         let _ = std::fs::remove_file(&tmp);
@@ -107,13 +152,18 @@ impl Servers {
         if index < 0 || index as usize >= entries.len() {
             return Err(VxError::validation("That server is no longer in the list"));
         }
-        match &mut entries[index as usize] { Tag::Compound(c) => Ok(c), _ => unreachable!() }
+        match &mut entries[index as usize] {
+            Tag::Compound(c) => Ok(c),
+            _ => unreachable!(),
+        }
     }
 
     pub fn add(&self, id: &str, name: &Value, addr: &Value) -> VxResult<Vec<Value>> {
         let (rn, root, mut entries) = self.read(id)?;
         if entries.len() >= MAX_SERVERS {
-            return Err(VxError::validation(format!("The list can hold {MAX_SERVERS} servers")));
+            return Err(VxError::validation(format!(
+                "The list can hold {MAX_SERVERS} servers"
+            )));
         }
         let mut c = Compound::default();
         c.insert("name", Tag::String(clean_name(name)?));
@@ -143,8 +193,19 @@ impl Servers {
     /// `{index: result}` for the chosen servers (all when None). Addresses are read from the file, never from the UI.
     pub fn ping(&self, id: &str, indices: Option<&[i64]>) -> VxResult<Vec<(i64, Value)>> {
         let rows = self.list(id)?;
-        let chosen: Vec<&Value> = rows.iter().filter(|r| indices.is_none_or(|i| i.contains(&r["index"].as_i64().unwrap()))).take(MAX_SERVERS).collect();
-        let addrs: Vec<String> = chosen.iter().map(|r| r["address"].as_str().unwrap().to_string()).collect();
-        Ok(chosen.iter().map(|r| r["index"].as_i64().unwrap()).zip(ping_many(&addrs)).collect())
+        let chosen: Vec<&Value> = rows
+            .iter()
+            .filter(|r| indices.is_none_or(|i| i.contains(&r["index"].as_i64().unwrap())))
+            .take(MAX_SERVERS)
+            .collect();
+        let addrs: Vec<String> = chosen
+            .iter()
+            .map(|r| r["address"].as_str().unwrap().to_string())
+            .collect();
+        Ok(chosen
+            .iter()
+            .map(|r| r["index"].as_i64().unwrap())
+            .zip(ping_many(&addrs))
+            .collect())
     }
 }

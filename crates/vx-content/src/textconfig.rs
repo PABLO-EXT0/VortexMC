@@ -13,7 +13,10 @@ pub const MAX_LIST: usize = 2000;
 pub const KEEP_BACKUPS: usize = 10;
 
 #[derive(Clone, Copy, PartialEq)]
-pub enum Enc { Utf8, Latin1 }
+pub enum Enc {
+    Utf8,
+    Latin1,
+}
 
 /// Python decodes options.txt as UTF-8 with `surrogateescape`: a byte that is not valid UTF-8 becomes U+DC80+byte and goes
 /// back out unchanged. A Rust `String` cannot hold a lone surrogate, so such a byte is carried as the private-use
@@ -36,7 +39,11 @@ fn decode(b: &[u8], e: Enc) -> String {
                         let (good, bad) = rest.split_at(err.valid_up_to());
                         out.push_str(std::str::from_utf8(good).unwrap());
                         let n = err.error_len().unwrap_or(bad.len());
-                        out.extend(bad[..n].iter().map(|c| char::from_u32(ESCAPE + *c as u32).unwrap()));
+                        out.extend(
+                            bad[..n]
+                                .iter()
+                                .map(|c| char::from_u32(ESCAPE + *c as u32).unwrap()),
+                        );
                         rest = &bad[n..];
                     }
                 }
@@ -48,7 +55,10 @@ fn decode(b: &[u8], e: Enc) -> String {
 
 fn encode(s: &str, e: Enc) -> Vec<u8> {
     match e {
-        Enc::Latin1 => s.chars().map(|c| if (c as u32) < 256 { c as u8 } else { b'?' }).collect(),
+        Enc::Latin1 => s
+            .chars()
+            .map(|c| if (c as u32) < 256 { c as u8 } else { b'?' })
+            .collect(),
         Enc::Utf8 => {
             let mut out = Vec::with_capacity(s.len());
             for c in s.chars() {
@@ -67,10 +77,17 @@ fn encode(s: &str, e: Enc) -> Vec<u8> {
 
 /// The file's text, or "" when it does not exist yet.
 pub fn read_text(path: &Path, enc: Enc) -> VxResult<String> {
-    let name = path.file_name().map(|n| n.to_string_lossy().to_string()).unwrap_or_default();
+    let name = path
+        .file_name()
+        .map(|n| n.to_string_lossy().to_string())
+        .unwrap_or_default();
     match std::fs::metadata(path) {
-        Ok(m) if m.len() > MAX_FILE => Err(VxError::validation(format!("{name} is too large to edit safely"))),
-        Ok(_) => std::fs::read(path).map(|b| decode(&b, enc)).map_err(|e| VxError::validation(format!("Could not read {name}: {e}"))),
+        Ok(m) if m.len() > MAX_FILE => Err(VxError::validation(format!(
+            "{name} is too large to edit safely"
+        ))),
+        Ok(_) => std::fs::read(path)
+            .map(|b| decode(&b, enc))
+            .map_err(|e| VxError::validation(format!("Could not read {name}: {e}"))),
         Err(e) if e.kind() == std::io::ErrorKind::NotFound => Ok(String::new()),
         Err(e) => Err(VxError::validation(format!("Could not read {name}: {e}"))),
     }
@@ -78,43 +95,97 @@ pub fn read_text(path: &Path, enc: Enc) -> VxResult<String> {
 
 /// A copy named with the time, in `folder`; the oldest copies of the same file go past `keep`.
 pub fn backup(path: &Path, folder: &Path, keep: usize) -> VxResult<Option<PathBuf>> {
-    if !path.is_file() { return Ok(None) }
+    if !path.is_file() {
+        return Ok(None);
+    }
     std::fs::create_dir_all(folder)?;
     let t = time::OffsetDateTime::now_local().unwrap_or_else(|_| time::OffsetDateTime::now_utc());
     let name = path.file_name().unwrap().to_string_lossy().to_string();
-    let stamp = format!("{:04}{:02}{:02}-{:02}{:02}{:02}-{:06}", t.year(), u8::from(t.month()), t.day(), t.hour(), t.minute(), t.second(), t.microsecond());
+    let stamp = format!(
+        "{:04}{:02}{:02}-{:02}{:02}{:02}-{:06}",
+        t.year(),
+        u8::from(t.month()),
+        t.day(),
+        t.hour(),
+        t.minute(),
+        t.second(),
+        t.microsecond()
+    );
     let target = folder.join(format!("{name}.{stamp}.bak"));
     std::fs::copy(path, &target)?;
-    let mut olds: Vec<PathBuf> = std::fs::read_dir(folder)?.flatten().map(|e| e.path())
-        .filter(|p| p.file_name().is_some_and(|n| { let n = n.to_string_lossy(); n.starts_with(&format!("{name}.")) && n.ends_with(".bak") })).collect();
+    let mut olds: Vec<PathBuf> = std::fs::read_dir(folder)?
+        .flatten()
+        .map(|e| e.path())
+        .filter(|p| {
+            p.file_name().is_some_and(|n| {
+                let n = n.to_string_lossy();
+                n.starts_with(&format!("{name}.")) && n.ends_with(".bak")
+            })
+        })
+        .collect();
     olds.sort();
     let n = olds.len().saturating_sub(keep);
-    for o in olds.into_iter().take(n) { let _ = std::fs::remove_file(o); }
+    for o in olds.into_iter().take(n) {
+        let _ = std::fs::remove_file(o);
+    }
     Ok(Some(target))
 }
 
 /// Backup, then atomic replace. Nothing happens when the text is unchanged.
 pub fn write_text(path: &Path, text: &str, folder: &Path, enc: Enc) -> VxResult<()> {
-    if path.is_file() && read_text(path, enc)? == text { return Ok(()) }
+    if path.is_file() && read_text(path, enc)? == text {
+        return Ok(());
+    }
     backup(path, folder, KEEP_BACKUPS)?;
-    if let Some(p) = path.parent() { std::fs::create_dir_all(p)? }
+    if let Some(p) = path.parent() {
+        std::fs::create_dir_all(p)?
+    }
     vx_core::fsutil::write_bytes(path, &encode(text, enc))
 }
 
-fn newline(text: &str) -> &'static str { if text.contains("\r\n") { "\r\n" } else { "\n" } }
+fn newline(text: &str) -> &'static str {
+    if text.contains("\r\n") {
+        "\r\n"
+    } else {
+        "\n"
+    }
+}
 
 /// Python's `str.splitlines(keepends)`.
 pub fn splitlines(text: &str, keepends: bool) -> Vec<String> {
     let (mut out, mut cur) = (Vec::new(), String::new());
     let mut it = text.chars().peekable();
     while let Some(c) = it.next() {
-        let is_break = matches!(c, '\n' | '\r' | '\x0b' | '\x0c' | '\x1c' | '\x1d' | '\x1e' | '\u{85}' | '\u{2028}' | '\u{2029}');
-        if !is_break { cur.push(c); continue }
-        if keepends { cur.push(c) }
-        if c == '\r' && it.peek() == Some(&'\n') { it.next(); if keepends { cur.push('\n') } }
+        let is_break = matches!(
+            c,
+            '\n' | '\r'
+                | '\x0b'
+                | '\x0c'
+                | '\x1c'
+                | '\x1d'
+                | '\x1e'
+                | '\u{85}'
+                | '\u{2028}'
+                | '\u{2029}'
+        );
+        if !is_break {
+            cur.push(c);
+            continue;
+        }
+        if keepends {
+            cur.push(c)
+        }
+        if c == '\r' && it.peek() == Some(&'\n') {
+            it.next();
+            if keepends {
+                cur.push('\n')
+            }
+        }
         out.push(std::mem::take(&mut cur));
     }
-    if !cur.is_empty() { out.push(cur) }
+    if !cur.is_empty() {
+        out.push(cur)
+    }
     out
 }
 
@@ -129,7 +200,9 @@ pub fn get_option(text: &str, key: &str) -> Option<String> {
     let mut found = None;
     for line in splitlines(text, false) {
         if let Some((name, value)) = line.split_once(':') {
-            if name == key { found = Some(value.to_string()) }
+            if name == key {
+                found = Some(value.to_string())
+            }
         }
     }
     found
@@ -150,19 +223,33 @@ pub fn set_option(text: &str, key: &str, value: &str) -> VxResult<String> {
             out.push_str(&line);
         }
     }
-    if seen { return Ok(out) }
+    if seen {
+        return Ok(out);
+    }
     let nl = newline(text);
-    let glue = if text.is_empty() || text.ends_with(['\n', '\r']) { "" } else { nl };
+    let glue = if text.is_empty() || text.ends_with(['\n', '\r']) {
+        ""
+    } else {
+        nl
+    };
     Ok(format!("{text}{glue}{key}:{value}{nl}"))
 }
 
 /// A JSON list of strings, the form of resourcePacks. A line that is not one is refused, never guessed at.
 pub fn parse_list(value: Option<&str>) -> VxResult<Vec<String>> {
-    let Some(v) = value.filter(|v| !v.trim().is_empty()) else { return Ok(vec![]) };
-    let refuse = || VxError::validation("options.txt has a pack list VortexMC cannot read, so it was left alone");
+    let Some(v) = value.filter(|v| !v.trim().is_empty()) else {
+        return Ok(vec![]);
+    };
+    let refuse = || {
+        VxError::validation(
+            "options.txt has a pack list VortexMC cannot read, so it was left alone",
+        )
+    };
     let data: Value = serde_json::from_str(v).map_err(|_| refuse())?;
     match data.as_array() {
-        Some(a) if a.len() <= MAX_LIST && a.iter().all(Value::is_string) => Ok(a.iter().map(|x| x.as_str().unwrap().to_string()).collect()),
+        Some(a) if a.len() <= MAX_LIST && a.iter().all(Value::is_string) => {
+            Ok(a.iter().map(|x| x.as_str().unwrap().to_string()).collect())
+        }
         _ => Err(refuse()),
     }
 }
@@ -176,13 +263,27 @@ fn unescape(value: &str) -> String {
     let c: Vec<char> = value.chars().collect();
     let (mut out, mut i) = (String::new(), 0);
     while i < c.len() {
-        if c[i] != '\\' || i + 1 >= c.len() { out.push(c[i]); i += 1; continue }
+        if c[i] != '\\' || i + 1 >= c.len() {
+            out.push(c[i]);
+            i += 1;
+            continue;
+        }
         let d = c[i + 1];
         if d == 'u' && i + 6 <= c.len() {
             let hex: String = c[i + 2..i + 6].iter().collect();
-            if let Some(ch) = u32::from_str_radix(&hex, 16).ok().and_then(char::from_u32) { out.push(ch); i += 6; continue }
+            if let Some(ch) = u32::from_str_radix(&hex, 16).ok().and_then(char::from_u32) {
+                out.push(ch);
+                i += 6;
+                continue;
+            }
         }
-        out.push(match d { 't' => '\t', 'n' => '\n', 'r' => '\r', 'f' => '\x0c', o => o });
+        out.push(match d {
+            't' => '\t',
+            'n' => '\n',
+            'r' => '\r',
+            'f' => '\x0c',
+            o => o,
+        });
         i += 2;
     }
     out
@@ -191,10 +292,25 @@ fn unescape(value: &str) -> String {
 fn escape(value: &str) -> String {
     let mut out = String::new();
     for (n, c) in value.chars().enumerate() {
-        if (c == ' ' && n == 0) || "\\#!=:".contains(c) { out.push('\\'); out.push(c) }
-        else if c == '\t' { out.push_str("\\t") } else if c == '\n' { out.push_str("\\n") } else if c == '\r' { out.push_str("\\r") } else if c == '\x0c' { out.push_str("\\f") }
-        else if !(' '..='~').contains(&c) { let mut b = [0u16; 2]; for u in c.encode_utf16(&mut b) { out.push_str(&format!("\\u{u:04X}")) } }
-        else { out.push(c) }
+        if (c == ' ' && n == 0) || "\\#!=:".contains(c) {
+            out.push('\\');
+            out.push(c)
+        } else if c == '\t' {
+            out.push_str("\\t")
+        } else if c == '\n' {
+            out.push_str("\\n")
+        } else if c == '\r' {
+            out.push_str("\\r")
+        } else if c == '\x0c' {
+            out.push_str("\\f")
+        } else if !(' '..='~').contains(&c) {
+            let mut b = [0u16; 2];
+            for u in c.encode_utf16(&mut b) {
+                out.push_str(&format!("\\u{u:04X}"))
+            }
+        } else {
+            out.push(c)
+        }
     }
     out
 }
@@ -203,21 +319,35 @@ fn escape(value: &str) -> String {
 fn prop_key(body: &str) -> Option<(String, String)> {
     let line = body.trim_start();
     let first = line.chars().next()?;
-    if first == '#' || first == '!' { return None }
+    if first == '#' || first == '!' {
+        return None;
+    }
     let c: Vec<char> = line.chars().collect();
     let mut i = 0;
-    while i < c.len() && !"=: \t".contains(c[i]) { i += if c[i] == '\\' { 2 } else { 1 } }
+    while i < c.len() && !"=: \t".contains(c[i]) {
+        i += if c[i] == '\\' { 2 } else { 1 }
+    }
     let i = i.min(c.len());
     let key: String = c[..i].iter().collect();
-    let mut rest: String = c[i..].iter().collect::<String>().trim_start_matches([' ', '\t']).to_string();
-    if rest.starts_with(['=', ':']) { rest = rest[1..].trim_start_matches([' ', '\t']).to_string() }
+    let mut rest: String = c[i..]
+        .iter()
+        .collect::<String>()
+        .trim_start_matches([' ', '\t'])
+        .to_string();
+    if rest.starts_with(['=', ':']) {
+        rest = rest[1..].trim_start_matches([' ', '\t']).to_string()
+    }
     Some((unescape(&key), rest))
 }
 
 pub fn get_prop(text: &str, key: &str) -> Option<String> {
     let mut found = None;
     for line in splitlines(text, false) {
-        if let Some((k, v)) = prop_key(&line) { if k == key { found = Some(unescape(&v)) } }
+        if let Some((k, v)) = prop_key(&line) {
+            if k == key {
+                found = Some(unescape(&v))
+            }
+        }
     }
     found
 }
@@ -227,10 +357,21 @@ pub fn set_prop(text: &str, key: &str, value: &str) -> String {
     let written = format!("{key}={}", escape(value));
     for line in splitlines(text, true) {
         let (body, end) = split_end(&line);
-        if prop_key(body).is_some_and(|(k, _)| k == key) { out.push_str(&format!("{written}{end}")); seen = true } else { out.push_str(&line) }
+        if prop_key(body).is_some_and(|(k, _)| k == key) {
+            out.push_str(&format!("{written}{end}"));
+            seen = true
+        } else {
+            out.push_str(&line)
+        }
     }
-    if seen { return out }
+    if seen {
+        return out;
+    }
     let nl = newline(text);
-    let glue = if text.is_empty() || text.ends_with(['\n', '\r']) { "" } else { nl };
+    let glue = if text.is_empty() || text.ends_with(['\n', '\r']) {
+        ""
+    } else {
+        nl
+    };
     format!("{text}{glue}{written}{nl}")
 }

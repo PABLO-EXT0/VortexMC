@@ -181,7 +181,11 @@ fn matrix() -> Vec<(&'static str, LaunchPlan, OsInfo)> {
     v.push(("microsoft", plan(modern_meta(), ms.clone()), os("linux")));
     let mut e = plan(modern_meta(), ely);
     // the option the launcher really builds (checked against Python's agent_arg in tests/skinserver.rs)
-    e.agents = vec![vx_game::launch::authlib::AuthlibInjector::agent_arg(std::path::Path::new("/data/authlib/authlib-injector-1.2.8.jar"), vx_game::launch::authlib::API_ROOT).unwrap()];
+    e.agents = vec![vx_game::launch::authlib::AuthlibInjector::agent_arg(
+        std::path::Path::new("/data/authlib/authlib-injector-1.2.8.jar"),
+        vx_game::launch::authlib::API_ROOT,
+    )
+    .unwrap()];
     v.push(("elyby", e, os("linux")));
     let mut custom_java = plan(modern_meta(), ms);
     custom_java.java = "C:\\Program Files\\Java\\jdk-21\\bin\\java.exe".into();
@@ -200,19 +204,56 @@ fn matrix() -> Vec<(&'static str, LaunchPlan, OsInfo)> {
     );
     v.push(("quickplay", q, os("linux")));
     let mut qs = plan(modern_meta(), offline());
-    qs.quick = Some(json!({"singleplayer": "My World"}).as_object().unwrap().clone());
+    qs.quick = Some(
+        json!({"singleplayer": "My World"})
+            .as_object()
+            .unwrap()
+            .clone(),
+    );
     v.push(("quickplay-singleplayer", qs, os("windows")));
     // an offline player's launcher skin: the agent points at the local skin server
     let mut skin = plan(modern_meta(), offline());
-    skin.agents = vec![vx_game::launch::authlib::AuthlibInjector::agent_arg(std::path::Path::new("/data/authlib/authlib-injector-1.2.8.jar"), "http://127.0.0.1:41999").unwrap()];
+    skin.agents = vec![vx_game::launch::authlib::AuthlibInjector::agent_arg(
+        std::path::Path::new("/data/authlib/authlib-injector-1.2.8.jar"),
+        "http://127.0.0.1:41999",
+    )
+    .unwrap()];
     v.push(("offline-skin-agent", skin, os("linux")));
-    let mut fab = plan(with_loader(modern_meta(), "net.fabricmc.loader.impl.launch.knot.KnotClient", json!(["-DFabricMcEmu= net.minecraft.client.main.Main "]), json!([])), offline());
-    fab.agents = vec![vx_game::launch::authlib::AuthlibInjector::agent_arg(std::path::Path::new("/data/authlib/authlib-injector-1.2.8.jar"), "http://127.0.0.1:41999").unwrap()];
-    fab.quick = Some(json!({"multiplayer": "play.example.org"}).as_object().unwrap().clone());
+    let mut fab = plan(
+        with_loader(
+            modern_meta(),
+            "net.fabricmc.loader.impl.launch.knot.KnotClient",
+            json!(["-DFabricMcEmu= net.minecraft.client.main.Main "]),
+            json!([]),
+        ),
+        offline(),
+    );
+    fab.agents = vec![vx_game::launch::authlib::AuthlibInjector::agent_arg(
+        std::path::Path::new("/data/authlib/authlib-injector-1.2.8.jar"),
+        "http://127.0.0.1:41999",
+    )
+    .unwrap()];
+    fab.quick = Some(
+        json!({"multiplayer": "play.example.org"})
+            .as_object()
+            .unwrap()
+            .clone(),
+    );
     v.push(("fabric-skin-agent-quickplay", fab, os("osx")));
-    let mut forge_ely = plan(with_loader(modern_meta(), "cpw.mods.bootstraplauncher.BootstrapLauncher", json!(["-DlibraryDirectory=${library_directory}"]), json!(["--launchTarget", "forgeclient"])),
-        json!({"name": "ElySteve", "uuid": "e".repeat(32), "token": "ELYTOKEN", "xuid": "0", "user_type": "mojang", "online": true, "injector": true}));
-    forge_ely.agents = vec![vx_game::launch::authlib::AuthlibInjector::agent_arg(std::path::Path::new("/data/authlib/authlib-injector-1.2.8.jar"), vx_game::launch::authlib::API_ROOT).unwrap()];
+    let mut forge_ely = plan(
+        with_loader(
+            modern_meta(),
+            "cpw.mods.bootstraplauncher.BootstrapLauncher",
+            json!(["-DlibraryDirectory=${library_directory}"]),
+            json!(["--launchTarget", "forgeclient"]),
+        ),
+        json!({"name": "ElySteve", "uuid": "e".repeat(32), "token": "ELYTOKEN", "xuid": "0", "user_type": "mojang", "online": true, "injector": true}),
+    );
+    forge_ely.agents = vec![vx_game::launch::authlib::AuthlibInjector::agent_arg(
+        std::path::Path::new("/data/authlib/authlib-injector-1.2.8.jar"),
+        vx_game::launch::authlib::API_ROOT,
+    )
+    .unwrap()];
     v.push(("forge-elyby", forge_ely, os("linux")));
     v
 }
@@ -556,21 +597,40 @@ fn a_vanilla_instance_launches_end_to_end() {
 #[cfg(unix)]
 #[test]
 fn stopping_a_running_game_ends_it_as_stopped_and_runs_the_exit_hooks() {
-    use std::sync::{atomic::{AtomicUsize, Ordering}, Arc};
+    use std::sync::{
+        atomic::{AtomicUsize, Ordering},
+        Arc,
+    };
     use std::time::{Duration, Instant};
     let d = tempfile::tempdir().unwrap();
-    let s = vx_game::launch::gameproc::GameSession::new("abc", vx_core::events::EventBus::new(), Box::new(|_| {}));
+    let s = vx_game::launch::gameproc::GameSession::new(
+        "abc",
+        vx_core::events::EventBus::new(),
+        Box::new(|_| {}),
+    );
     let finished = Arc::new(AtomicUsize::new(0));
     let (f2, e2) = (finished.clone(), finished.clone());
-    *s.on_finish.lock().unwrap() = Some(Box::new(move |_, _, _| { f2.fetch_add(1, Ordering::SeqCst); }));
-    *s.on_end.lock().unwrap() = Some(Box::new(move || { e2.fetch_add(10, Ordering::SeqCst); }));
-    let cmd: Vec<String> = ["sh", "-c", "echo started; sleep 30"].map(String::from).to_vec();
+    *s.on_finish.lock().unwrap() = Some(Box::new(move |_, _, _| {
+        f2.fetch_add(1, Ordering::SeqCst);
+    }));
+    *s.on_end.lock().unwrap() = Some(Box::new(move || {
+        e2.fetch_add(10, Ordering::SeqCst);
+    }));
+    let cmd: Vec<String> = ["sh", "-c", "echo started; sleep 30"]
+        .map(String::from)
+        .to_vec();
     s.attach(&cmd, d.path(), None, &[]).unwrap();
     let end = Instant::now() + Duration::from_secs(5);
-    while s.state() != "running" && Instant::now() < end { std::thread::sleep(Duration::from_millis(20)) }
+    while s.state() != "running" && Instant::now() < end {
+        std::thread::sleep(Duration::from_millis(20))
+    }
     assert_eq!(s.state(), "running");
     s.stop();
     assert!(s.wait_ended(Duration::from_secs(15)));
     assert_eq!(s.state(), "stopped");
-    assert_eq!(finished.load(Ordering::SeqCst), 11, "on_finish and on_end each ran once");
+    assert_eq!(
+        finished.load(Ordering::SeqCst),
+        11,
+        "on_finish and on_end each ran once"
+    );
 }

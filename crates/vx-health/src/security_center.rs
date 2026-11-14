@@ -30,7 +30,9 @@ pub struct SecurityCenter {
 impl SecurityCenter {
     pub fn status(&self) -> Value {
         let p = &self.ctx.paths;
-        let hosts_ok = !url_allowed("http://modrinth.com/x") && !url_allowed("https://example.invalid/x") && url_allowed("https://cdn.modrinth.com/x");
+        let hosts_ok = !url_allowed("http://modrinth.com/x")
+            && !url_allowed("https://example.invalid/x")
+            && url_allowed("https://cdn.modrinth.com/x");
         let redacts = !redact_text("access_token=abcdef123456", &[]).contains("abcdef123456");
         let paths_ok = safe_relative("../x").is_err() && safe_relative("C:/x").is_err();
         let csp_ok = CSP.contains("script-src 'self'") && !CSP.contains("unsafe-inline");
@@ -45,7 +47,13 @@ impl SecurityCenter {
             self.keys(),
             self.updates(),
         ];
-        let worst = if items.iter().any(|i| i["state"] == "bad") { "bad" } else if items.iter().any(|i| i["state"] == "warn") { "warn" } else { "ok" };
+        let worst = if items.iter().any(|i| i["state"] == "bad") {
+            "bad"
+        } else if items.iter().any(|i| i["state"] == "warn") {
+            "warn"
+        } else {
+            "ok"
+        };
         json!({"items": items, "worst": worst, "privacy": ["VortexMC sends no telemetry and no analytics.",
             "It contacts only the sites it needs: Mojang, Modrinth, CurseForge, Adoptium, the loaders' own sites and GitHub for updates.",
             "Discord presence is off unless you turn it on, and then shows only what you chose.",
@@ -54,7 +62,10 @@ impl SecurityCenter {
 
     /// Python's `sessions.vault`: None while Microsoft sign-in is switched off (the keychain is then not even opened).
     fn vault(&self) -> Option<Arc<vx_game::accounts::vault::TokenVault>> {
-        self.sessions.as_ref().filter(|_| microsoft_login_enabled()).map(|s| s.ely.vault())
+        self.sessions
+            .as_ref()
+            .filter(|_| microsoft_login_enabled())
+            .map(|s| s.ely.vault())
     }
 
     fn keys(&self) -> Value {
@@ -64,7 +75,12 @@ impl SecurityCenter {
         }
         let kind = vault.map_or("memory", |v| v.kind());
         if kind == "keychain" {
-            item("keys", "Sign-in tokens", "ok", "Tokens are kept in your system keychain, and nowhere else.")
+            item(
+                "keys",
+                "Sign-in tokens",
+                "ok",
+                "Tokens are kept in your system keychain, and nowhere else.",
+            )
         } else {
             item("keys", "Sign-in tokens", "warn", "No system keychain is usable, so sign-ins are kept in memory and end when the launcher closes.")
         }
@@ -83,11 +99,21 @@ impl SecurityCenter {
     }
 
     fn db_files(&self) -> Vec<(PathBuf, Vec<&'static str>)> {
-        vec![(self.ctx.paths.db_file(), vec!["api_cache"]), (self.ctx.paths.root.join("health.db"), HEALTH_TABLES.to_vec())]
+        vec![
+            (self.ctx.paths.db_file(), vec!["api_cache"]),
+            (
+                self.ctx.paths.root.join("health.db"),
+                HEALTH_TABLES.to_vec(),
+            ),
+        ]
     }
 
     fn cache_bytes(&self) -> u64 {
-        self.db_files().iter().filter_map(|(d, _)| std::fs::metadata(d).ok()).map(|m| m.len()).sum()
+        self.db_files()
+            .iter()
+            .filter_map(|(d, _)| std::fs::metadata(d).ok())
+            .map(|m| m.len())
+            .sum()
     }
 
     /// Empty the web-answer and compatibility-check caches and remove old temp files. Downloads in progress, instances,
@@ -95,45 +121,92 @@ impl SecurityCenter {
     pub fn clear_caches(&self) -> Value {
         let before = self.cache_bytes();
         for (db, tables) in self.db_files() {
-            if !db.is_file() { continue }
+            if !db.is_file() {
+                continue;
+            }
             let r = (|| -> rusqlite::Result<()> {
                 let con = rusqlite::Connection::open(&db)?;
                 con.busy_timeout(std::time::Duration::from_secs(5))?;
-                for t in &tables { con.execute(&format!("DELETE FROM {t}"), [])?; }
+                for t in &tables {
+                    con.execute(&format!("DELETE FROM {t}"), [])?;
+                }
                 con.execute_batch("VACUUM")
             })();
-            if let Err(e) = r { tracing::warn!("Could not clear {}: {e}", db.display()) }
+            if let Err(e) = r {
+                tracing::warn!("Could not clear {}: {e}", db.display())
+            }
         }
         let removed = self.sweep_tmp();
         let freed = before.saturating_sub(self.cache_bytes());
-        self.audit.record("clear_caches", &[("freed", json!(freed)), ("temp_files", json!(removed))]);
+        self.audit.record(
+            "clear_caches",
+            &[("freed", json!(freed)), ("temp_files", json!(removed))],
+        );
         json!({"freed": freed, "temp_files": removed})
     }
 
     fn sweep_tmp(&self) -> usize {
         let (tmp, staging) = (self.ctx.paths.tmp_dir(), self.ctx.paths.staging_dir());
-        let Ok(rd) = std::fs::read_dir(&tmp) else { return 0 };
+        let Ok(rd) = std::fs::read_dir(&tmp) else {
+            return 0;
+        };
         let mut n = 0;
         for e in rd.flatten() {
             let p = e.path();
-            let Ok(md) = std::fs::symlink_metadata(&p) else { continue };
-            if p == staging || md.file_type().is_symlink() { continue }
-            let age = md.modified().ok().and_then(|t| t.elapsed().ok()).map(|d| d.as_secs_f64()).unwrap_or(0.0);
-            if age < TMP_MAX_AGE { continue }
-            if (if md.is_dir() { std::fs::remove_dir_all(&p) } else { std::fs::remove_file(&p) }).is_ok() { n += 1 }
+            let Ok(md) = std::fs::symlink_metadata(&p) else {
+                continue;
+            };
+            if p == staging || md.file_type().is_symlink() {
+                continue;
+            }
+            let age = md
+                .modified()
+                .ok()
+                .and_then(|t| t.elapsed().ok())
+                .map(|d| d.as_secs_f64())
+                .unwrap_or(0.0);
+            if age < TMP_MAX_AGE {
+                continue;
+            }
+            if (if md.is_dir() {
+                std::fs::remove_dir_all(&p)
+            } else {
+                std::fs::remove_file(&p)
+            })
+            .is_ok()
+            {
+                n += 1
+            }
         }
         n
     }
 
     fn signed_in_accounts(&self) -> Vec<Value> {
-        let Some(s) = &self.sessions else { return vec![] };
-        s.accounts.list()["accounts"].as_array().cloned().unwrap_or_default().into_iter().filter(|a| SIGN_IN_TYPES.contains(&a["type"].as_str().unwrap_or(""))).collect()
+        let Some(s) = &self.sessions else {
+            return vec![];
+        };
+        s.accounts.list()["accounts"]
+            .as_array()
+            .cloned()
+            .unwrap_or_default()
+            .into_iter()
+            .filter(|a| SIGN_IN_TYPES.contains(&a["type"].as_str().unwrap_or("")))
+            .collect()
     }
 
     fn token_count(&self) -> usize {
         match self.vault() {
             None => usize::from(self.ctx.paths.root.join("tokens.json").is_file()),
-            Some(v) => self.signed_in_accounts().iter().filter(|a| v.get(a["id"].as_str().unwrap_or("")).ok().flatten().is_some()).count(),
+            Some(v) => self
+                .signed_in_accounts()
+                .iter()
+                .filter(|a| {
+                    v.get(a["id"].as_str().unwrap_or(""))
+                        .ok()
+                        .flatten()
+                        .is_some()
+                })
+                .count(),
         }
     }
 
@@ -145,12 +218,16 @@ impl SecurityCenter {
                 let id = a["id"].as_str().unwrap_or("");
                 let held = v.get(id).ok().flatten().is_some();
                 let _ = s.sign_out(id);
-                if held { n += 1 }
+                if held {
+                    n += 1
+                }
             }
         } else {
             let leftover = self.ctx.paths.root.join("tokens.json");
             if leftover.is_file() {
-                std::fs::remove_file(&leftover).map_err(|e| VxError::validation(format!("Could not remove the token file: {e}")))?;
+                std::fs::remove_file(&leftover).map_err(|e| {
+                    VxError::validation(format!("Could not remove the token file: {e}"))
+                })?;
                 n = 1;
             }
         }

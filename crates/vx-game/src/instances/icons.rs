@@ -34,7 +34,9 @@ pub fn check_key(key: &Value) -> VxResult<String> {
     match key {
         Value::Null => Ok(String::new()),
         Value::String(s) if s.is_empty() => Ok(String::new()),
-        Value::String(s) if GLYPHS.contains(&s.as_str()) || BLOCKS.contains(&s.as_str()) || s == CUSTOM => {
+        Value::String(s)
+            if GLYPHS.contains(&s.as_str()) || BLOCKS.contains(&s.as_str()) || s == CUSTOM =>
+        {
             Ok(s.clone())
         }
         _ => Err(VxError::validation("Choose one of the listed icons")),
@@ -62,8 +64,8 @@ pub fn save(folder: &Path, encoded: &Value) -> VxResult<()> {
         }
         _ => return Err(VxError::validation("An icon must be a small PNG picture")),
     }
-    let clean = strip_metadata(&data)
-        .ok_or_else(|| VxError::validation("That icon file is damaged"))?;
+    let clean =
+        strip_metadata(&data).ok_or_else(|| VxError::validation("That icon file is damaged"))?;
     let tmp = folder.join(format!("{FILE}.{:08x}.tmp", rand::random::<u32>()));
     let r = std::fs::write(&tmp, &clean).and_then(|_| std::fs::rename(&tmp, folder.join(FILE)));
     if let Err(e) = r {

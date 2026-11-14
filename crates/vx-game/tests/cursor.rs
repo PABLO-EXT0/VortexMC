@@ -20,5 +20,9 @@ fn the_platform_reader_never_crashes() {
     let c = CursorPosition::default();
     let s = c.support();
     assert!(s["supported"].is_boolean());
-    if s["supported"] == true { assert!(c.read().is_object() || c.read().is_null()) } else { assert!(c.read().is_null()) }
+    if s["supported"] == true {
+        assert!(c.read().is_object() || c.read().is_null())
+    } else {
+        assert!(c.read().is_null())
+    }
 }

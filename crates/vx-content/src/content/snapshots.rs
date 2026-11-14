@@ -39,8 +39,15 @@ impl Change {
                 let n = self.restore.len();
                 std::fs::create_dir_all(self.dir.join("files"))?;
                 std::fs::copy(&actual, self.dir.join("files").join(n.to_string()))?;
-                let entry = self.snaps.store.read(&self.instance_id)?.get(path).cloned().unwrap_or(Value::Null);
-                self.restore.push(json!({"path": path, "n": n, "disabled": disabled, "entry": entry}));
+                let entry = self
+                    .snaps
+                    .store
+                    .read(&self.instance_id)?
+                    .get(path)
+                    .cloned()
+                    .unwrap_or(Value::Null);
+                self.restore
+                    .push(json!({"path": path, "n": n, "disabled": disabled, "entry": entry}));
                 return Ok(());
             }
         }
@@ -50,13 +57,19 @@ impl Change {
     pub fn commit(&self, added: &[String]) -> VxResult<()> {
         let mut all: Vec<String> = vec![];
         for p in self.added.iter().chain(added) {
-            if !all.contains(p) { all.push(p.clone()) }
+            if !all.contains(p) {
+                all.push(p.clone())
+            }
         }
         if self.restore.is_empty() && all.is_empty() {
             return Ok(());
         }
-        write_json(&self.dir.join("manifest.json"), &json!({"id": self.id, "label": self.label, "time": vx_core::now(),
-            "restore": self.restore, "added": all, "scope": self.scope}), false)?;
+        write_json(
+            &self.dir.join("manifest.json"),
+            &json!({"id": self.id, "label": self.label, "time": vx_core::now(),
+            "restore": self.restore, "added": all, "scope": self.scope}),
+            false,
+        )?;
         self.snaps.prune(&self.instance_id)
     }
 
@@ -76,18 +89,37 @@ impl Snapshots {
     }
 
     pub fn root(&self, id: &str) -> VxResult<PathBuf> {
-        Ok(self.instances.game_dir(id)?.parent().unwrap().join("history"))
+        Ok(self
+            .instances
+            .game_dir(id)?
+            .parent()
+            .unwrap()
+            .join("history"))
     }
 
     pub fn begin(self: &Arc<Self>, id: &str, label: &str) -> VxResult<Change> {
-        let cid = format!("{}-{}", (vx_core::now() * 1000.0) as i64, &uuid::Uuid::new_v4().simple().to_string()[..4]);
-        Ok(Change { snaps: self.clone(), instance_id: id.into(), label: label.chars().take(120).collect(), dir: self.root(id)?.join(&cid),
-            id: cid, restore: vec![], added: vec![], scope: String::new() })
+        let cid = format!(
+            "{}-{}",
+            (vx_core::now() * 1000.0) as i64,
+            &uuid::Uuid::new_v4().simple().to_string()[..4]
+        );
+        Ok(Change {
+            snaps: self.clone(),
+            instance_id: id.into(),
+            label: label.chars().take(120).collect(),
+            dir: self.root(id)?.join(&cid),
+            id: cid,
+            restore: vec![],
+            added: vec![],
+            scope: String::new(),
+        })
     }
 
     pub fn list(&self, id: &str) -> VxResult<Vec<Value>> {
         let root = self.root(id)?;
-        let mut dirs: Vec<_> = std::fs::read_dir(&root).map(|rd| rd.flatten().map(|e| e.path()).collect()).unwrap_or_default();
+        let mut dirs: Vec<_> = std::fs::read_dir(&root)
+            .map(|rd| rd.flatten().map(|e| e.path()).collect())
+            .unwrap_or_default();
         dirs.sort();
         dirs.reverse();
         let mut out = vec![];
@@ -117,7 +149,9 @@ impl Snapshots {
             let id = inst["id"].as_str().unwrap();
             for c in self.list(id).unwrap_or_default() {
                 if now - c["time"].as_f64().unwrap_or(0.0) > max_age_s {
-                    let _ = std::fs::remove_dir_all(self.root(id).unwrap().join(c["id"].as_str().unwrap()));
+                    let _ = std::fs::remove_dir_all(
+                        self.root(id).unwrap().join(c["id"].as_str().unwrap()),
+                    );
                     gone += 1;
                 }
             }
@@ -127,7 +161,12 @@ impl Snapshots {
 
     /// Put everything back as it was before the change. Returns its label.
     pub fn undo(&self, id: &str, change_id: &str) -> VxResult<String> {
-        if !change_id.replace('-', "").chars().all(char::is_alphanumeric) || change_id.replace('-', "").is_empty() {
+        if !change_id
+            .replace('-', "")
+            .chars()
+            .all(char::is_alphanumeric)
+            || change_id.replace('-', "").is_empty()
+        {
             return Err(VxError::validation("Bad change id"));
         }
         let d = self.root(id)?.join(change_id);
@@ -135,17 +174,34 @@ impl Snapshots {
             return Err(VxError::not_found("That change can no longer be undone"));
         };
         let game = self.instances.game_dir(id)?;
-        let added: Vec<String> = m["added"].as_array().into_iter().flatten().filter_map(|v| v.as_str().map(String::from)).collect();
-        let restore: Vec<&Value> = m["restore"].as_array().into_iter().flatten().filter(|r| r.is_object() && r["path"].is_string()).collect();
+        let added: Vec<String> = m["added"]
+            .as_array()
+            .into_iter()
+            .flatten()
+            .filter_map(|v| v.as_str().map(String::from))
+            .collect();
+        let restore: Vec<&Value> = m["restore"]
+            .as_array()
+            .into_iter()
+            .flatten()
+            .filter(|r| r.is_object() && r["path"].is_string())
+            .collect();
         for r in &restore {
             // check everything first so an undo never half-happens
             let path = r["path"].as_str().unwrap();
             let plain = inside(&game, path)?;
-            if !added.iter().any(|a| a == path) && (plain.exists() || with_disabled(&plain).exists()) {
-                return Err(VxError::validation(format!("{} exists again, so this change cannot be undone safely.", plain.file_name().unwrap().to_string_lossy())));
+            if !added.iter().any(|a| a == path)
+                && (plain.exists() || with_disabled(&plain).exists())
+            {
+                return Err(VxError::validation(format!(
+                    "{} exists again, so this change cannot be undone safely.",
+                    plain.file_name().unwrap().to_string_lossy()
+                )));
             }
             if !d.join("files").join(crate::pystr(&r["n"])).is_file() {
-                return Err(VxError::not_found("The saved files for this change are gone"));
+                return Err(VxError::not_found(
+                    "The saved files for this change are gone",
+                ));
             }
         }
         for path in &added {
@@ -157,14 +213,24 @@ impl Snapshots {
         for r in &restore {
             let path = r["path"].as_str().unwrap();
             let plain = inside(&game, path)?;
-            let target = if r["disabled"] == true { with_disabled(&plain) } else { plain };
-            if let Some(p) = target.parent() { std::fs::create_dir_all(p)?; }
+            let target = if r["disabled"] == true {
+                with_disabled(&plain)
+            } else {
+                plain
+            };
+            if let Some(p) = target.parent() {
+                std::fs::create_dir_all(p)?;
+            }
             crate::fsx::mv(&d.join("files").join(crate::pystr(&r["n"])), &target)?;
             if r["entry"].is_object() {
                 entries.insert(path.to_string(), r["entry"].clone());
             }
         }
-        let gone: Vec<String> = added.iter().filter(|p| !entries.contains_key(*p)).cloned().collect();
+        let gone: Vec<String> = added
+            .iter()
+            .filter(|p| !entries.contains_key(*p))
+            .cloned()
+            .collect();
         self.store.put(id, &entries, &gone)?;
         let _ = std::fs::remove_dir_all(&d);
         Ok(m["label"].as_str().unwrap_or("").to_string())

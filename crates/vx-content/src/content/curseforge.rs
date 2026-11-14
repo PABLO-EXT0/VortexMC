@@ -23,26 +23,71 @@ pub const BATCH: usize = 100;
 static MC_VERSION: LazyLock<Regex> = LazyLock::new(|| Regex::new(r"^\d[\w.+-]*$").unwrap());
 
 pub fn class_id(kind: &str) -> i64 {
-    match kind { "mod" => 6, "modpack" => 4471, "resourcepack" => 12, "shader" => 6552, _ => 6945 }
+    match kind {
+        "mod" => 6,
+        "modpack" => 4471,
+        "resourcepack" => 12,
+        "shader" => 6552,
+        _ => 6945,
+    }
 }
 pub fn loader_type(l: &str) -> Option<i64> {
-    match l { "forge" => Some(1), "fabric" => Some(4), "quilt" => Some(5), "neoforge" => Some(6), _ => None }
+    match l {
+        "forge" => Some(1),
+        "fabric" => Some(4),
+        "quilt" => Some(5),
+        "neoforge" => Some(6),
+        _ => None,
+    }
 }
 fn loader_name(n: i64) -> Option<&'static str> {
-    match n { 1 => Some("forge"), 4 => Some("fabric"), 5 => Some("quilt"), 6 => Some("neoforge"), _ => None }
+    match n {
+        1 => Some("forge"),
+        4 => Some("fabric"),
+        5 => Some("quilt"),
+        6 => Some("neoforge"),
+        _ => None,
+    }
 }
 fn sort_field(sort: &str, query: &str) -> i64 {
-    match sort { "downloads" => 6, "updated" => 3, "newest" => 11, _ => if query.is_empty() { 6 } else { 2 } }
+    match sort {
+        "downloads" => 6,
+        "updated" => 3,
+        "newest" => 11,
+        _ => {
+            if query.is_empty() {
+                6
+            } else {
+                2
+            }
+        }
+    }
 }
 fn release(n: &Value) -> &'static str {
-    match n.as_i64() { Some(1) => "release", Some(2) => "beta", Some(3) => "alpha", _ => "release" }
+    match n.as_i64() {
+        Some(1) => "release",
+        Some(2) => "beta",
+        Some(3) => "alpha",
+        _ => "release",
+    }
 }
 fn relation(n: &Value) -> &'static str {
-    match n.as_i64() { Some(3) => "required", Some(2) | Some(4) => "optional", Some(5) => "incompatible", Some(1) | Some(6) => "embedded", _ => "unknown" }
+    match n.as_i64() {
+        Some(3) => "required",
+        Some(2) | Some(4) => "optional",
+        Some(5) => "incompatible",
+        Some(1) | Some(6) => "embedded",
+        _ => "unknown",
+    }
 }
 /// class id -> folder, for files named by id in a modpack
 pub fn pack_folder(class_id: &Value) -> Option<&'static str> {
-    match class_id.as_i64() { Some(6) => Some("mods"), Some(12) => Some("resourcepacks"), Some(6552) => Some("shaderpacks"), _ => None }
+    match class_id.as_i64() {
+        Some(6) => Some("mods"),
+        Some(12) => Some("resourcepacks"),
+        Some(6552) => Some("shaderpacks"),
+        _ => None,
+    }
 }
 
 fn t(v: &Value) -> String {
@@ -50,19 +95,68 @@ fn t(v: &Value) -> String {
 }
 
 pub fn hit(m: &Value, kind: &str) -> Value {
-    let logo = if m["logo"].is_object() { &m["logo"] } else { &Value::Null };
-    let authors: Vec<String> = m["authors"].as_array().into_iter().flatten().filter_map(|a| a["name"].as_str().filter(|n| !n.is_empty()).map(String::from)).collect();
-    let links = if m["links"].is_object() { &m["links"] } else { &Value::Null };
-    let builds: Vec<Value> = m["latestFilesIndexes"].as_array().into_iter().flatten().filter(|i| i.is_object() && vx_core::bridge::truthy(&i["gameVersion"]))
-        .map(|i| json!([crate::pystr(&i["gameVersion"]), i["modLoader"].as_i64().and_then(loader_name).map(|n| json!(n)).unwrap_or(Value::Null)])).collect();
-    let categories: Vec<Value> = m["categories"].as_array().into_iter().flatten().filter_map(|c| c["name"].as_str().filter(|n| !n.is_empty()).map(|n| json!(n))).collect();
+    let logo = if m["logo"].is_object() {
+        &m["logo"]
+    } else {
+        &Value::Null
+    };
+    let authors: Vec<String> = m["authors"]
+        .as_array()
+        .into_iter()
+        .flatten()
+        .filter_map(|a| {
+            a["name"]
+                .as_str()
+                .filter(|n| !n.is_empty())
+                .map(String::from)
+        })
+        .collect();
+    let links = if m["links"].is_object() {
+        &m["links"]
+    } else {
+        &Value::Null
+    };
+    let builds: Vec<Value> = m["latestFilesIndexes"]
+        .as_array()
+        .into_iter()
+        .flatten()
+        .filter(|i| i.is_object() && vx_core::bridge::truthy(&i["gameVersion"]))
+        .map(|i| {
+            json!([
+                crate::pystr(&i["gameVersion"]),
+                i["modLoader"]
+                    .as_i64()
+                    .and_then(loader_name)
+                    .map(|n| json!(n))
+                    .unwrap_or(Value::Null)
+            ])
+        })
+        .collect();
+    let categories: Vec<Value> = m["categories"]
+        .as_array()
+        .into_iter()
+        .flatten()
+        .filter_map(|c| {
+            c["name"]
+                .as_str()
+                .filter(|n| !n.is_empty())
+                .map(|n| json!(n))
+        })
+        .collect();
     let mut mcv: Vec<String> = builds.iter().map(|b| t(&b[0])).collect();
     mcv.sort();
     mcv.dedup();
-    let mut ldr: Vec<String> = builds.iter().filter_map(|b| b[1].as_str().map(String::from)).collect();
+    let mut ldr: Vec<String> = builds
+        .iter()
+        .filter_map(|b| b[1].as_str().map(String::from))
+        .collect();
     ldr.sort();
     ldr.dedup();
-    let icon = if vx_core::bridge::truthy(&logo["thumbnailUrl"]) { t(&logo["thumbnailUrl"]) } else { t(&logo["url"]) };
+    let icon = if vx_core::bridge::truthy(&logo["thumbnailUrl"]) {
+        t(&logo["thumbnailUrl"])
+    } else {
+        t(&logo["url"])
+    };
     json!({"source": "curseforge", "id": if vx_core::bridge::truthy(&m["id"]) { crate::pystr(&m["id"]) } else { String::new() }, "slug": t(&m["slug"]), "kind": kind,
         "title": t(&m["name"]), "summary": t(&m["summary"]), "author": authors.iter().take(2).cloned().collect::<Vec<_>>().join(", "),
         "icon": icon, "downloads": m["downloadCount"].as_i64().unwrap_or(0), "categories": categories.into_iter().take(4).collect::<Vec<_>>(),
@@ -71,17 +165,32 @@ pub fn hit(m: &Value, kind: &str) -> Value {
 }
 
 fn hashes(f: &Value) -> HashMap<i64, Value> {
-    f["hashes"].as_array().into_iter().flatten().filter(|h| h.is_object()).filter_map(|h| Some((h["algo"].as_i64()?, h["value"].clone()))).collect()
+    f["hashes"]
+        .as_array()
+        .into_iter()
+        .flatten()
+        .filter(|h| h.is_object())
+        .filter_map(|h| Some((h["algo"].as_i64()?, h["value"].clone())))
+        .collect()
 }
 
 pub fn version(f: &Value, project_id: &str) -> Value {
-    let game: Vec<String> = f["gameVersions"].as_array().into_iter().flatten().map(crate::pystr).collect();
+    let game: Vec<String> = f["gameVersions"]
+        .as_array()
+        .into_iter()
+        .flatten()
+        .map(crate::pystr)
+        .collect();
     let hs = hashes(f);
     let file = (vx_core::bridge::truthy(&f["downloadUrl"]) && vx_core::bridge::truthy(&f["fileName"]))
         .then(|| json!({"name": f["fileName"], "url": f["downloadUrl"], "size": f["fileLength"], "sha1": hs.get(&1).cloned().unwrap_or(Value::Null)}));
     let deps: Vec<Value> = f["dependencies"].as_array().into_iter().flatten().filter(|d| d.is_object() && vx_core::bridge::truthy(&d["modId"]))
         .map(|d| json!({"project_id": crate::pystr(&d["modId"]), "version_id": null, "type": relation(&d["relationType"])})).collect();
-    let name = if vx_core::bridge::truthy(&f["displayName"]) { t(&f["displayName"]) } else { t(&f["fileName"]) };
+    let name = if vx_core::bridge::truthy(&f["displayName"]) {
+        t(&f["displayName"])
+    } else {
+        t(&f["fileName"])
+    };
     json!({"source": "curseforge", "project_id": if vx_core::bridge::truthy(&f["modId"]) { crate::pystr(&f["modId"]) } else { project_id.to_string() },
         "id": if vx_core::bridge::truthy(&f["id"]) { crate::pystr(&f["id"]) } else { String::new() }, "name": name, "number": t(&f["fileName"]),
         "channel": release(&f["releaseType"]), "date": t(&f["fileDate"]),
@@ -98,7 +207,10 @@ fn data(body: &Value, what: &str) -> VxResult<Value> {
 }
 
 fn params(pairs: &[(&str, Value)]) -> Map<String, Value> {
-    pairs.iter().map(|(k, v)| (k.to_string(), v.clone())).collect()
+    pairs
+        .iter()
+        .map(|(k, v)| (k.to_string(), v.clone()))
+        .collect()
 }
 
 type KeyFn = Arc<dyn Fn() -> VxResult<String> + Send + Sync>;
@@ -112,8 +224,14 @@ impl CurseForge {
     /// `key` returns the API key or fails with not_configured.
     pub fn new(cache: Arc<ApiCache>, key: KeyFn, base: &str) -> Self {
         let k = key.clone();
-        let headers: vx_net::webapi::Headers = Arc::new(move || k().map(|v| vec![("x-api-key".to_string(), v)]).unwrap_or_default());
-        Self { http: WebApi::new("CurseForge", base, cache, Some(headers)), key }
+        let headers: vx_net::webapi::Headers = Arc::new(move || {
+            k().map(|v| vec![("x-api-key".to_string(), v)])
+                .unwrap_or_default()
+        });
+        Self {
+            http: WebApi::new("CurseForge", base, cache, Some(headers)),
+            key,
+        }
     }
 
     /// A missing key is reported before any request goes out.
@@ -132,11 +250,23 @@ impl CurseForge {
     pub fn files_by_ids(&self, ids: &[String]) -> VxResult<HashMap<String, Value>> {
         let mut out = HashMap::new();
         for chunk in ids.chunks(BATCH) {
-            let nums: VxResult<Vec<i64>> = chunk.iter().map(|i| check_num(&json!(i), "file id")).collect();
+            let nums: VxResult<Vec<i64>> = chunk
+                .iter()
+                .map(|i| check_num(&json!(i), "file id"))
+                .collect();
             let body = self.post("mods/files", &json!({"fileIds": nums?}))?;
             for f in data(&body, "files")?.as_array().into_iter().flatten() {
-                if !f.is_object() || !vx_core::bridge::truthy(&f["id"]) || !vx_core::bridge::truthy(&f["modId"]) { continue }
-                let url = f["downloadUrl"].as_str().filter(|u| !u.is_empty()).map(|u| json!(u)).unwrap_or(Value::Null);
+                if !f.is_object()
+                    || !vx_core::bridge::truthy(&f["id"])
+                    || !vx_core::bridge::truthy(&f["modId"])
+                {
+                    continue;
+                }
+                let url = f["downloadUrl"]
+                    .as_str()
+                    .filter(|u| !u.is_empty())
+                    .map(|u| json!(u))
+                    .unwrap_or(Value::Null);
                 out.insert(crate::pystr(&f["id"]), json!({"project_id": crate::pystr(&f["modId"]), "name": t(&f["fileName"]), "url": url,
                     "size": f["fileLength"], "sha1": hashes(f).get(&1).cloned().unwrap_or(Value::Null), "available": f["isAvailable"] != false}));
             }
@@ -148,11 +278,18 @@ impl CurseForge {
     pub fn projects_by_ids(&self, ids: &[String]) -> VxResult<HashMap<String, Value>> {
         let mut out = HashMap::new();
         for chunk in ids.chunks(BATCH) {
-            let nums: VxResult<Vec<i64>> = chunk.iter().map(|i| check_num(&json!(i), "project id")).collect();
+            let nums: VxResult<Vec<i64>> = chunk
+                .iter()
+                .map(|i| check_num(&json!(i), "project id"))
+                .collect();
             let body = self.post("mods", &json!({"modIds": nums?, "filterPcOnly": false}))?;
             for m in data(&body, "projects")?.as_array().into_iter().flatten() {
                 if m.is_object() && vx_core::bridge::truthy(&m["id"]) {
-                    let links = if m["links"].is_object() { &m["links"] } else { &Value::Null };
+                    let links = if m["links"].is_object() {
+                        &m["links"]
+                    } else {
+                        &Value::Null
+                    };
                     out.insert(crate::pystr(&m["id"]), json!({"name": t(&m["name"]), "slug": t(&m["slug"]), "class_id": m["classId"], "page": t(&links["websiteUrl"])}));
                 }
             }
@@ -162,22 +299,75 @@ impl CurseForge {
 }
 
 impl Source for CurseForge {
-    fn search(&self, query: &str, kind: &str, mc: &str, loaders: &[String], category: &str, sort: &str, offset: i64, limit: i64) -> VxResult<(Vec<Value>, i64, bool)> {
-        let loader = loaders.first().filter(|_| !mc.is_empty()).and_then(|l| loader_type(l)); // needs a game version to apply
-        let (body, stale) = self.get("mods/search", &[("gameId", json!(GAME_ID)), ("classId", json!(class_id(kind))), ("index", json!(offset)),
-            ("pageSize", json!(limit.min(PAGE_SIZE_MAX).min(INDEX_CAP - offset))), ("sortField", json!(sort_field(sort, query))), ("sortOrder", json!("desc")),
-            ("searchFilter", json!(query)), ("gameVersion", json!(mc)), ("modLoaderType", json!(loader)), ("categoryId", json!(category))], SEARCH_TTL)?;
+    fn search(
+        &self,
+        query: &str,
+        kind: &str,
+        mc: &str,
+        loaders: &[String],
+        category: &str,
+        sort: &str,
+        offset: i64,
+        limit: i64,
+    ) -> VxResult<(Vec<Value>, i64, bool)> {
+        let loader = loaders
+            .first()
+            .filter(|_| !mc.is_empty())
+            .and_then(|l| loader_type(l)); // needs a game version to apply
+        let (body, stale) = self.get(
+            "mods/search",
+            &[
+                ("gameId", json!(GAME_ID)),
+                ("classId", json!(class_id(kind))),
+                ("index", json!(offset)),
+                (
+                    "pageSize",
+                    json!(limit.min(PAGE_SIZE_MAX).min(INDEX_CAP - offset)),
+                ),
+                ("sortField", json!(sort_field(sort, query))),
+                ("sortOrder", json!("desc")),
+                ("searchFilter", json!(query)),
+                ("gameVersion", json!(mc)),
+                ("modLoaderType", json!(loader)),
+                ("categoryId", json!(category)),
+            ],
+            SEARCH_TTL,
+        )?;
         let d = data(&body, "search results")?;
         let total = body["pagination"]["totalCount"].as_i64().unwrap_or(0);
-        let hits = d.as_array().into_iter().flatten().filter(|m| m.is_object() && vx_core::bridge::truthy(&m["id"])).map(|m| hit(m, kind)).collect();
+        let hits = d
+            .as_array()
+            .into_iter()
+            .flatten()
+            .filter(|m| m.is_object() && vx_core::bridge::truthy(&m["id"]))
+            .map(|m| hit(m, kind))
+            .collect();
         Ok((hits, total.min(INDEX_CAP), stale))
     }
 
     fn versions(&self, project_id: &str, mc: &str, loaders: &[String]) -> VxResult<Vec<Value>> {
         let pid = check_num(&json!(project_id), "project id")?;
-        let loader = loaders.first().filter(|_| !mc.is_empty()).and_then(|l| loader_type(l));
-        let (body, _) = self.get(&format!("mods/{pid}/files"), &[("gameVersion", json!(mc)), ("modLoaderType", json!(loader)), ("index", json!(0)), ("pageSize", json!(PAGE_SIZE_MAX))], FILES_TTL)?;
-        Ok(data(&body, "files")?.as_array().into_iter().flatten().filter(|f| f.is_object() && f["isAvailable"] != false).map(|f| version(f, &pid.to_string())).collect())
+        let loader = loaders
+            .first()
+            .filter(|_| !mc.is_empty())
+            .and_then(|l| loader_type(l));
+        let (body, _) = self.get(
+            &format!("mods/{pid}/files"),
+            &[
+                ("gameVersion", json!(mc)),
+                ("modLoaderType", json!(loader)),
+                ("index", json!(0)),
+                ("pageSize", json!(PAGE_SIZE_MAX)),
+            ],
+            FILES_TTL,
+        )?;
+        Ok(data(&body, "files")?
+            .as_array()
+            .into_iter()
+            .flatten()
+            .filter(|f| f.is_object() && f["isAvailable"] != false)
+            .map(|f| version(f, &pid.to_string()))
+            .collect())
     }
 
     fn version(&self, project_id: &str, version_id: &str) -> VxResult<Value> {
@@ -190,18 +380,35 @@ impl Source for CurseForge {
     fn titles(&self, ids: &[String]) -> VxResult<HashMap<String, String>> {
         let mut out = HashMap::new();
         for i in ids {
-            let (body, _) = self.get(&format!("mods/{}", check_num(&json!(i), "project id")?), &[], TAGS_TTL)?;
+            let (body, _) = self.get(
+                &format!("mods/{}", check_num(&json!(i), "project id")?),
+                &[],
+                TAGS_TTL,
+            )?;
             let m = data(&body, "mod")?;
-            out.insert(i.clone(), if m.is_object() { t(&m["name"]) } else { String::new() });
+            out.insert(
+                i.clone(),
+                if m.is_object() {
+                    t(&m["name"])
+                } else {
+                    String::new()
+                },
+            );
         }
         Ok(out)
     }
 
     fn categories(&self, kind: &str) -> VxResult<Vec<Value>> {
-        let (body, _) = self.get("categories", &[("gameId", json!(GAME_ID)), ("classId", json!(class_id(kind)))], TAGS_TTL)?;
+        let (body, _) = self.get(
+            "categories",
+            &[
+                ("gameId", json!(GAME_ID)),
+                ("classId", json!(class_id(kind))),
+            ],
+            TAGS_TTL,
+        )?;
         Ok(data(&body, "categories")?.as_array().into_iter().flatten()
             .filter(|c| c.is_object() && vx_core::bridge::truthy(&c["slug"]) && vx_core::bridge::truthy(&c["id"]) && !vx_core::bridge::truthy(&c["isClass"]))
             .map(|c| json!({"slug": crate::pystr(&c["slug"]), "name": if vx_core::bridge::truthy(&c["name"]) { crate::pystr(&c["name"]) } else { crate::pystr(&c["slug"]) }, "id": crate::pystr(&c["id"])})).collect())
     }
 }
-

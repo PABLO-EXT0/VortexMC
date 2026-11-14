@@ -28,7 +28,11 @@ pub const MAX_IGNORED: usize = 200;
 pub fn summarize(findings: &[Value], checked: f64) -> Value {
     let count = |s: &str| findings.iter().filter(|f| f["severity"] == s).count();
     let counts = json!({"red": count("red"), "amber": count("amber"), "blue": count("blue")});
-    let worst = ["red", "amber", "blue"].iter().find(|s| count(s) > 0).copied().unwrap_or("");
+    let worst = ["red", "amber", "blue"]
+        .iter()
+        .find(|s| count(s) > 0)
+        .copied()
+        .unwrap_or("");
     json!({"worst": worst, "counts": counts, "checked": checked})
 }
 
@@ -65,10 +69,29 @@ pub struct Health {
 const BACKGROUND: usize = 3;
 
 impl Health {
-    pub fn new(instances: Arc<Instances>, store: Arc<ContentStore>, mods: Arc<Mods>, bus: EventBus, version_meta: impl Fn(&Value) -> Option<Value> + Send + Sync + 'static) -> Arc<Self> {
-        Arc::new(Self { instances, store, mods, bus, version_meta: Box::new(version_meta), lock: Mutex::new(()), last: Mutex::new(HashMap::new()),
-            per_mod_cache: Mutex::new(HashMap::new()), hashes: Mutex::new(HashMap::new()), probes: Mutex::new(HashMap::new()),
-            system_mb: vx_core::osutil::total_memory_mb().map(|m| m as i64), attached: Default::default(), on_repair: Mutex::new(None), running: Mutex::default() })
+    pub fn new(
+        instances: Arc<Instances>,
+        store: Arc<ContentStore>,
+        mods: Arc<Mods>,
+        bus: EventBus,
+        version_meta: impl Fn(&Value) -> Option<Value> + Send + Sync + 'static,
+    ) -> Arc<Self> {
+        Arc::new(Self {
+            instances,
+            store,
+            mods,
+            bus,
+            version_meta: Box::new(version_meta),
+            lock: Mutex::new(()),
+            last: Mutex::new(HashMap::new()),
+            per_mod_cache: Mutex::new(HashMap::new()),
+            hashes: Mutex::new(HashMap::new()),
+            probes: Mutex::new(HashMap::new()),
+            system_mb: vx_core::osutil::total_memory_mb().map(|m| m as i64),
+            attached: Default::default(),
+            on_repair: Mutex::new(None),
+            running: Mutex::default(),
+        })
     }
 
     pub fn attach(&self, a: Attached) {
@@ -76,51 +99,102 @@ impl Health {
     }
 
     fn file(&self, id: &str) -> VxResult<PathBuf> {
-        Ok(self.instances.game_dir(id)?.parent().unwrap().join("health.json"))
+        Ok(self
+            .instances
+            .game_dir(id)?
+            .parent()
+            .unwrap()
+            .join("health.json"))
     }
 
     fn state(&self, id: &str) -> VxResult<Value> {
-        Ok(read_json(&self.file(id)?).filter(Value::is_object).unwrap_or_else(|| json!({"version": 1, "ignored": {}, "summary": null})))
+        Ok(read_json(&self.file(id)?)
+            .filter(Value::is_object)
+            .unwrap_or_else(|| json!({"version": 1, "ignored": {}, "summary": null})))
     }
 
     fn save(&self, id: &str, state: &Value) {
         if let Ok(f) = self.file(id) {
-            if let Err(e) = write_json(&f, state, false) { tracing::warn!("Could not save health state: {}", e.message) }
+            if let Err(e) = write_json(&f, state, false) {
+                tracing::warn!("Could not save health state: {}", e.message)
+            }
         }
     }
 
     fn sha1(&self, path: &Path) -> String {
-        let Ok(md) = std::fs::metadata(path) else { return String::new() };
-        let Some(t) = md.modified().ok().and_then(|t| t.duration_since(std::time::UNIX_EPOCH).ok()) else { return String::new() };
+        let Ok(md) = std::fs::metadata(path) else {
+            return String::new();
+        };
+        let Some(t) = md
+            .modified()
+            .ok()
+            .and_then(|t| t.duration_since(std::time::UNIX_EPOCH).ok())
+        else {
+            return String::new();
+        };
         let key = (path.to_path_buf(), md.len(), t.as_nanos());
-        if let Some(h) = self.hashes.lock().unwrap().get(&key) { return h.clone() }
+        if let Some(h) = self.hashes.lock().unwrap().get(&key) {
+            return h.clone();
+        }
         // the sqlite cache keys a file the way Python does: "<path>|<size>|<mtime in ns>"
         let ckey = format!("{}|{}|{}", path.display(), md.len(), t.as_nanos());
         if let Some(a) = self.attached.get() {
-            if let Some(h) = a.cache.get_many("file_hash", std::slice::from_ref(&ckey)).get(&ckey).and_then(Value::as_str) {
+            if let Some(h) = a
+                .cache
+                .get_many("file_hash", std::slice::from_ref(&ckey))
+                .get(&ckey)
+                .and_then(Value::as_str)
+            {
                 self.hashes.lock().unwrap().insert(key, h.to_string());
                 return h.to_string();
             }
         }
         let h = hash_file(path, "sha1").unwrap_or_default();
-        if let (Some(a), false) = (self.attached.get(), h.is_empty()) { a.cache.put_many("file_hash", &[(ckey, json!(h))]) }
+        if let (Some(a), false) = (self.attached.get(), h.is_empty()) {
+            a.cache.put_many("file_hash", &[(ckey, json!(h))])
+        }
         self.hashes.lock().unwrap().insert(key, h.clone());
         h
     }
 
     fn probe(&self, java: &str) -> Option<Value> {
         let md = std::fs::metadata(java).ok()?;
-        let t = md.modified().ok()?.duration_since(std::time::UNIX_EPOCH).ok()?.as_nanos();
+        let t = md
+            .modified()
+            .ok()?
+            .duration_since(std::time::UNIX_EPOCH)
+            .ok()?
+            .as_nanos();
         let key = (java.to_string(), md.len(), t);
-        if let Some(v) = self.probes.lock().unwrap().get(&key) { return v.clone() }
+        if let Some(v) = self.probes.lock().unwrap().get(&key) {
+            return v.clone();
+        }
         // Python's key is the repr of the tuple (path, size, mtime_ns); a failed probe is stored as `false`
-        let ckey = format!("java|({}, {}, {})", vx_content::content::types::py_repr(java), md.len(), t);
-        let stored = self.attached.get().and_then(|a| a.cache.get_many("mod_checks", std::slice::from_ref(&ckey)).remove(&ckey));
+        let ckey = format!(
+            "java|({}, {}, {})",
+            vx_content::content::types::py_repr(java),
+            md.len(),
+            t
+        );
+        let stored = self.attached.get().and_then(|a| {
+            a.cache
+                .get_many("mod_checks", std::slice::from_ref(&ckey))
+                .remove(&ckey)
+        });
         let found = match stored {
-            Some(v) => if v.is_object() { Some(v) } else { None },
+            Some(v) => {
+                if v.is_object() {
+                    Some(v)
+                } else {
+                    None
+                }
+            }
             None => {
                 let f = vx_game::launch::java::probe(Path::new(java));
-                if let Some(a) = self.attached.get() { a.cache.put_many("mod_checks", &[(ckey, f.clone().unwrap_or(json!(false)))]) }
+                if let Some(a) = self.attached.get() {
+                    a.cache
+                        .put_many("mod_checks", &[(ckey, f.clone().unwrap_or(json!(false)))])
+                }
                 f
             }
         };
@@ -138,22 +212,43 @@ impl Health {
         for row in self.mods.scan(id, &loader)? {
             let file = row["file"].as_str().unwrap_or("");
             let path = row["path"].as_str().unwrap_or("");
-            mods.push(Mod { path: path.into(), file: file.into(), enabled: row["enabled"] == true, size: row["size"].as_u64().unwrap_or(0), mtime: row["mtime"].as_f64().unwrap_or(0.0),
-                sha1: self.sha1(&game.join("mods").join(file)), variants: row["variants"].clone(), error: row["error"].as_str().map(String::from),
-                entry: tracked.get(path).cloned().unwrap_or(json!({})) });
+            mods.push(Mod {
+                path: path.into(),
+                file: file.into(),
+                enabled: row["enabled"] == true,
+                size: row["size"].as_u64().unwrap_or(0),
+                mtime: row["mtime"].as_f64().unwrap_or(0.0),
+                sha1: self.sha1(&game.join("mods").join(file)),
+                variants: row["variants"].clone(),
+                error: row["error"].as_str().map(String::from),
+                entry: tracked.get(path).cloned().unwrap_or(json!({})),
+            });
         }
         let horizon = instance["type"] == "horizon";
-        let mut ctx = Ctx { instance: instance.clone(), mc: mc.clone(), loader: loader.clone(), loader_version: lv.clone(), mods, system_mb: self.system_mb, horizon, ..Default::default() };
+        let mut ctx = Ctx {
+            instance: instance.clone(),
+            mc: mc.clone(),
+            loader: loader.clone(),
+            loader_version: lv.clone(),
+            mods,
+            system_mb: self.system_mb,
+            horizon,
+            ..Default::default()
+        };
         if let Some(a) = self.attached.get() {
             ctx.crashes = a.crashes.history(id);
             ctx.remote = a.remote.cached(&tracked);
         }
-        if horizon { return Ok(ctx) } // Horizon's rules arrive with phase 9
+        if horizon {
+            return Ok(ctx);
+        } // Horizon's rules arrive with phase 9
         ctx.version_meta = match self.attached.get() {
             Some(a) => a.repair.local_meta(&instance).0,
             None => (self.version_meta)(&instance),
         };
-        if let Some(a) = self.attached.get() { ctx.files = Some(a.repair.local_state(&instance)) }
+        if let Some(a) = self.attached.get() {
+            ctx.files = Some(a.repair.local_state(&instance))
+        }
         ctx.java_required = required_java(&mc, ctx.version_meta.as_ref());
         let over = s("java_path");
         if !over.is_empty() {
@@ -161,23 +256,52 @@ impl Health {
             ctx.java_failed = ctx.java_info.is_none();
         }
         let acc = ctx.accepted();
-        let keys: Vec<(String, String)> = ctx.mods.iter().filter(|m| m.enabled && !m.sha1.is_empty()).map(|m| (m.path.clone(), format!("{}|{mc}|{loader}|{lv}|{RULES_VERSION}", m.sha1))).collect();
-        let stored = self.attached.get().map(|a| a.cache.get_many("mod_checks", &keys.iter().map(|k| k.1.clone()).collect::<Vec<_>>())).unwrap_or_default();
+        let keys: Vec<(String, String)> = ctx
+            .mods
+            .iter()
+            .filter(|m| m.enabled && !m.sha1.is_empty())
+            .map(|m| {
+                (
+                    m.path.clone(),
+                    format!("{}|{mc}|{loader}|{lv}|{RULES_VERSION}", m.sha1),
+                )
+            })
+            .collect();
+        let stored = self
+            .attached
+            .get()
+            .map(|a| {
+                a.cache.get_many(
+                    "mod_checks",
+                    &keys.iter().map(|k| k.1.clone()).collect::<Vec<_>>(),
+                )
+            })
+            .unwrap_or_default();
         let mut fresh: Vec<(String, Value)> = vec![];
         for m in ctx.mods.iter().filter(|m| m.enabled) {
             let key = keys.iter().find(|k| k.0 == m.path).map(|k| k.1.clone());
-            let cached = key.as_ref().and_then(|k| stored.get(k).and_then(|v| v.as_array().cloned()).or_else(|| self.per_mod_cache.lock().unwrap().get(k).cloned()));
+            let cached = key.as_ref().and_then(|k| {
+                stored
+                    .get(k)
+                    .and_then(|v| v.as_array().cloned())
+                    .or_else(|| self.per_mod_cache.lock().unwrap().get(k).cloned())
+            });
             let found = cached.unwrap_or_else(|| {
                 let f = per_mod_check(m, &mc, &loader, &lv, &acc);
                 if let Some(k) = &key {
-                    self.per_mod_cache.lock().unwrap().insert(k.clone(), f.clone());
+                    self.per_mod_cache
+                        .lock()
+                        .unwrap()
+                        .insert(k.clone(), f.clone());
                     fresh.push((k.clone(), Value::Array(f.clone())));
                 }
                 f
             });
             ctx.per_mod.insert(m.path.clone(), found);
         }
-        if let Some(a) = self.attached.get() { a.cache.put_many("mod_checks", &fresh) }
+        if let Some(a) = self.attached.get() {
+            a.cache.put_many("mod_checks", &fresh)
+        }
         Ok(ctx)
     }
 
@@ -190,36 +314,94 @@ impl Health {
             let _g = self.lock.lock().unwrap();
             let mut state = self.state(id)?;
             let ignored = state["ignored"].as_object().cloned().unwrap_or_default();
-            shown = found.iter().filter(|f| !ignored.contains_key(f["id"].as_str().unwrap_or(""))).cloned().collect::<Vec<_>>();
-            hidden = found.iter().filter_map(|f| ignored.get(f["id"].as_str().unwrap_or("")).map(|i| { let mut f = f.clone(); f["reason"] = json!(i["reason"].as_str().unwrap_or("")); f })).collect::<Vec<_>>();
+            shown = found
+                .iter()
+                .filter(|f| !ignored.contains_key(f["id"].as_str().unwrap_or("")))
+                .cloned()
+                .collect::<Vec<_>>();
+            hidden = found
+                .iter()
+                .filter_map(|f| {
+                    ignored.get(f["id"].as_str().unwrap_or("")).map(|i| {
+                        let mut f = f.clone();
+                        f["reason"] = json!(i["reason"].as_str().unwrap_or(""));
+                        f
+                    })
+                })
+                .collect::<Vec<_>>();
             summary = summarize(&shown, now);
-            old = self.last.lock().unwrap().get(id).cloned().filter(|v| v.is_object()).or_else(|| state["summary"].as_object().map(|_| state["summary"].clone())).unwrap_or(json!({}));
+            old = self
+                .last
+                .lock()
+                .unwrap()
+                .get(id)
+                .cloned()
+                .filter(|v| v.is_object())
+                .or_else(|| {
+                    state["summary"]
+                        .as_object()
+                        .map(|_| state["summary"].clone())
+                })
+                .unwrap_or(json!({}));
             state["summary"] = summary.clone();
             self.save(id, &state);
             self.last.lock().unwrap().insert(id.into(), summary.clone());
         }
-        if announce && (old["worst"].as_str().map(String::from), old["counts"].clone()) != (summary["worst"].as_str().map(String::from), summary["counts"].clone()) {
-            self.bus.emit("health", json!({"instance_id": id, "summary": summary}));
+        if announce
+            && (
+                old["worst"].as_str().map(String::from),
+                old["counts"].clone(),
+            ) != (
+                summary["worst"].as_str().map(String::from),
+                summary["counts"].clone(),
+            )
+        {
+            self.bus
+                .emit("health", json!({"instance_id": id, "summary": summary}));
             self.suggest_repair(id, &shown);
         }
         let mut projects: serde_json::Map<String, Value> = serde_json::Map::new();
         for f in &shown {
             for m in f["mods_involved"].as_array().into_iter().flatten() {
-                let entry = ctx.mods.iter().find(|x| x.path == m["path"].as_str().unwrap_or("")).map(|x| x.entry.clone()).unwrap_or(json!({}));
+                let entry = ctx
+                    .mods
+                    .iter()
+                    .find(|x| x.path == m["path"].as_str().unwrap_or(""))
+                    .map(|x| x.entry.clone())
+                    .unwrap_or(json!({}));
                 if let Some(pid) = entry["project_id"].as_str().filter(|p| !p.is_empty()) {
                     let key = format!("{}:{pid}", entry["source"].as_str().unwrap_or("None"));
-                    let better = projects.get(&key).is_none_or(|cur| rank(f["severity"].as_str().unwrap_or("")) < rank(cur.as_str().unwrap_or("")));
-                    if better { projects.insert(key, f["severity"].clone()); }
+                    let better = projects.get(&key).is_none_or(|cur| {
+                        rank(f["severity"].as_str().unwrap_or(""))
+                            < rank(cur.as_str().unwrap_or(""))
+                    });
+                    if better {
+                        projects.insert(key, f["severity"].clone());
+                    }
                 }
             }
         }
-        Ok(json!({"instance_id": id, "findings": shown, "ignored": hidden, "summary": summary, "mods": ctx.enabled().len(), "projects": projects, "last_crash": self.attached.get().map_or(Value::Null, |a| a.crashes.last(id))}))
+        Ok(
+            json!({"instance_id": id, "findings": shown, "ignored": hidden, "summary": summary, "mods": ctx.enabled().len(), "projects": projects, "last_crash": self.attached.get().map_or(Value::Null, |a| a.crashes.last(id))}),
+        )
     }
 
     fn suggest_repair(&self, id: &str, shown: &[Value]) {
-        let Some(damaged) = shown.iter().find(|f| matches!(f["rule_id"].as_str(), Some("files_damaged" | "files_loader"))) else { return };
+        let Some(damaged) = shown.iter().find(|f| {
+            matches!(
+                f["rule_id"].as_str(),
+                Some("files_damaged" | "files_loader")
+            )
+        }) else {
+            return;
+        };
         if let Some(f) = self.on_repair.lock().unwrap().as_ref() {
-            let name = self.instances.get(id).ok().and_then(|i| i["name"].as_str().map(String::from)).unwrap_or_default();
+            let name = self
+                .instances
+                .get(id)
+                .ok()
+                .and_then(|i| i["name"].as_str().map(String::from))
+                .unwrap_or_default();
             f(id, &name, damaged);
         }
     }
@@ -228,25 +410,38 @@ impl Health {
     pub fn refresh_async(self: &Arc<Self>, id: &str) {
         {
             let mut r = self.running.lock().unwrap();
-            if r.contains(id) || r.len() >= BACKGROUND { return }
+            if r.contains(id) || r.len() >= BACKGROUND {
+                return;
+            }
             r.insert(id.to_string());
         }
         let (me, id) = (self.clone(), id.to_string());
-        let spawned = std::thread::Builder::new().name(format!("health-{}", id.chars().take(12).collect::<String>())).spawn({
-            let (me, id) = (me.clone(), id.clone());
-            move || {
-                let r = (|| -> VxResult<()> {
-                    if let Some(a) = me.attached.get() {
-                        let entries = me.store.read(&id)?;
-                        if !a.remote.missing(&entries).is_empty() { a.remote.fill(&entries, &|| false); }
+        let spawned = std::thread::Builder::new()
+            .name(format!(
+                "health-{}",
+                id.chars().take(12).collect::<String>()
+            ))
+            .spawn({
+                let (me, id) = (me.clone(), id.clone());
+                move || {
+                    let r = (|| -> VxResult<()> {
+                        if let Some(a) = me.attached.get() {
+                            let entries = me.store.read(&id)?;
+                            if !a.remote.missing(&entries).is_empty() {
+                                a.remote.fill(&entries, &|| false);
+                            }
+                        }
+                        me.check(&id, true).map(|_| ())
+                    })();
+                    if let Err(e) = r {
+                        tracing::info!("Background health scan of {id} stopped: {}", e.message)
                     }
-                    me.check(&id, true).map(|_| ())
-                })();
-                if let Err(e) = r { tracing::info!("Background health scan of {id} stopped: {}", e.message) }
-                me.running.lock().unwrap().remove(&id);
-            }
-        });
-        if spawned.is_err() { me.running.lock().unwrap().remove(&id); }
+                    me.running.lock().unwrap().remove(&id);
+                }
+            });
+        if spawned.is_err() {
+            me.running.lock().unwrap().remove(&id);
+        }
     }
 
     /// `{mod path: [{id, severity, title}]}`, worst first, for the marks in the mod list.
@@ -254,24 +449,38 @@ impl Health {
         let mut out: HashMap<String, Vec<Value>> = HashMap::new();
         for f in self.check(id, false)?["findings"].as_array().unwrap() {
             for m in f["mods_involved"].as_array().into_iter().flatten() {
-                out.entry(m["path"].as_str().unwrap_or("").into()).or_default().push(json!({"id": f["id"], "severity": f["severity"], "title": f["title"]}));
+                out.entry(m["path"].as_str().unwrap_or("").into())
+                    .or_default()
+                    .push(json!({"id": f["id"], "severity": f["severity"], "title": f["title"]}));
             }
         }
-        for rows in out.values_mut() { rows.sort_by_key(|r| rank(r["severity"].as_str().unwrap_or(""))) }
+        for rows in out.values_mut() {
+            rows.sort_by_key(|r| rank(r["severity"].as_str().unwrap_or("")))
+        }
         Ok(out)
     }
 
     /// Called before every launch. Red findings stop it until the person confirms; returns the summary otherwise.
     pub fn gate(&self, id: &str, confirmed: bool) -> VxResult<Value> {
         let report = self.check(id, true)?;
-        let red: Vec<&Value> = report["findings"].as_array().unwrap().iter().filter(|f| f["severity"] == "red").collect();
+        let red: Vec<&Value> = report["findings"]
+            .as_array()
+            .unwrap()
+            .iter()
+            .filter(|f| f["severity"] == "red")
+            .collect();
         if !red.is_empty() && !confirmed {
             let top: Vec<Value> = red.iter().take(6).map(|f| json!({"id": f["id"], "title": f["title"], "detail": f["detail"], "evidence": f["evidence"]})).collect();
             let n = red.len();
             return Err(VxError::new("launch_blocked", format!("{n} problem{} will probably stop the game from starting", if n != 1 { "s" } else { "" }))
                 .with_details(json!({"findings": top, "total": n, "type": self.instances.get(id)?["type"].as_str().unwrap_or("")})));
         }
-        if !red.is_empty() { tracing::info!("Launching {id} despite {} red findings (confirmed)", red.len()) }
+        if !red.is_empty() {
+            tracing::info!(
+                "Launching {id} despite {} red findings (confirmed)",
+                red.len()
+            )
+        }
         Ok(report["summary"].clone())
     }
 
@@ -280,27 +489,46 @@ impl Health {
         let mut out = serde_json::Map::new();
         for id in ids {
             let Ok(state) = self.state(id) else { continue };
-            let s = self.last.lock().unwrap().get(id).cloned().or_else(|| state["summary"].as_object().map(|_| state["summary"].clone()));
+            let s = self.last.lock().unwrap().get(id).cloned().or_else(|| {
+                state["summary"]
+                    .as_object()
+                    .map(|_| state["summary"].clone())
+            });
             let missing = s.is_none();
             out.insert(id.clone(), s.unwrap_or(Value::Null));
-            if missing { self.refresh_async(id) }
+            if missing {
+                self.refresh_async(id)
+            }
         }
         Value::Object(out)
     }
 
     pub fn ignore(&self, id: &str, finding_id: &str, reason: &Value) -> VxResult<Value> {
         let Some(reason) = reason.as_str().map(str::trim).filter(|r| !r.is_empty()) else {
-            return Err(VxError::validation("Say why you are ignoring it, so you remember later"));
+            return Err(VxError::validation(
+                "Say why you are ignoring it, so you remember later",
+            ));
         };
         let report = self.check(id, false)?;
-        let Some(found) = report["findings"].as_array().unwrap().iter().find(|f| f["id"] == finding_id) else { return Err(VxError::not_found("That problem is already gone")) };
+        let Some(found) = report["findings"]
+            .as_array()
+            .unwrap()
+            .iter()
+            .find(|f| f["id"] == finding_id)
+        else {
+            return Err(VxError::not_found("That problem is already gone"));
+        };
         {
             let _g = self.lock.lock().unwrap();
             let mut state = self.state(id)?;
             if state["ignored"].as_object().map_or(0, |o| o.len()) >= MAX_IGNORED {
-                return Err(VxError::validation("Too many ignored warnings. Un-ignore some first."));
+                return Err(VxError::validation(
+                    "Too many ignored warnings. Un-ignore some first.",
+                ));
             }
-            if !state["ignored"].is_object() { state["ignored"] = json!({}) }
+            if !state["ignored"].is_object() {
+                state["ignored"] = json!({})
+            }
             state["ignored"][finding_id] = json!({"reason": reason.chars().take(200).collect::<String>(), "time": vx_core::now(), "title": found["title"].as_str().unwrap_or("").chars().take(120).collect::<String>()});
             self.save(id, &state);
         }
@@ -311,7 +539,9 @@ impl Health {
         {
             let _g = self.lock.lock().unwrap();
             let mut state = self.state(id)?;
-            if let Some(o) = state["ignored"].as_object_mut() { o.shift_remove(finding_id); }
+            if let Some(o) = state["ignored"].as_object_mut() {
+                o.shift_remove(finding_id);
+            }
             self.save(id, &state);
         }
         self.check(id, true)
@@ -320,8 +550,15 @@ impl Health {
     /// (finding, fix) as the checker sees them now. The UI only ever names a finding and a fix number.
     pub fn find(&self, id: &str, finding_id: &str, fix_index: &Value) -> VxResult<(Value, Value)> {
         let report = self.check(id, false)?;
-        let Some(found) = report["findings"].as_array().unwrap().iter().find(|f| f["id"] == finding_id) else {
-            return Err(VxError::not_found("That problem is already gone. Check again."));
+        let Some(found) = report["findings"]
+            .as_array()
+            .unwrap()
+            .iter()
+            .find(|f| f["id"] == finding_id)
+        else {
+            return Err(VxError::not_found(
+                "That problem is already gone. Check again.",
+            ));
         };
         let fixes = found["fixes"].as_array().unwrap();
         match fix_index.as_u64() {

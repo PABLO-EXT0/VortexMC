@@ -33,15 +33,36 @@ fn check_mode(mode: &str) -> VxResult<()> {
 }
 
 impl Removal {
-    pub fn new(instances: Arc<Instances>, worlds: Arc<Worlds>, backups: Arc<Backups>, trash: Arc<Trash>, audit: Arc<AuditLog>,
-               is_active: IsActive, world_trash: Option<Arc<WorldTrash>>) -> Self {
-        Self { instances, worlds, backups, trash, audit, is_active, world_trash }
+    pub fn new(
+        instances: Arc<Instances>,
+        worlds: Arc<Worlds>,
+        backups: Arc<Backups>,
+        trash: Arc<Trash>,
+        audit: Arc<AuditLog>,
+        is_active: IsActive,
+        world_trash: Option<Arc<WorldTrash>>,
+    ) -> Self {
+        Self {
+            instances,
+            worlds,
+            backups,
+            trash,
+            audit,
+            is_active,
+            world_trash,
+        }
     }
 
     fn backed_up(&self, instance_id: &str, kind: &str, world: &str) -> usize {
         // a damaged backup folder just means "no known backup"
-        self.backups.list(instance_id).map(|l| l.iter()
-            .filter(|b| b["kind"] == kind && (kind == "instance" || b["world"] == world)).count()).unwrap_or(0)
+        self.backups
+            .list(instance_id)
+            .map(|l| {
+                l.iter()
+                    .filter(|b| b["kind"] == kind && (kind == "instance" || b["world"] == world))
+                    .count()
+            })
+            .unwrap_or(0)
     }
 
     fn info(&self, path: &Path, name: &str, backups: usize) -> Value {
@@ -52,7 +73,11 @@ impl Removal {
 
     pub fn instance_info(&self, instance_id: &str) -> VxResult<Value> {
         let inst = self.instances.get(instance_id)?;
-        Ok(self.info(&self.instances.dir(instance_id)?, inst["name"].as_str().unwrap_or(""), self.backed_up(instance_id, "instance", "")))
+        Ok(self.info(
+            &self.instances.dir(instance_id)?,
+            inst["name"].as_str().unwrap_or(""),
+            self.backed_up(instance_id, "instance", ""),
+        ))
     }
 
     pub fn remove_instance(&self, instance_id: &str, mode: &str) -> VxResult<Value> {
@@ -65,10 +90,24 @@ impl Removal {
         if mode == "permanent" {
             let size = tree_size(&folder, SIZE_STOP);
             self.instances.delete(instance_id)?;
-            self.audit.record("delete", &[("kind", json!("instance")), ("label", inst["name"].clone()), ("size", json!(size)), ("instance", json!(instance_id))]);
+            self.audit.record(
+                "delete",
+                &[
+                    ("kind", json!("instance")),
+                    ("label", inst["name"].clone()),
+                    ("size", json!(size)),
+                    ("instance", json!(instance_id)),
+                ],
+            );
             return Ok(json!({"mode": mode, "trash_id": ""}));
         }
-        let item = self.trash.put("instance", &folder, inst["name"].as_str().unwrap_or(""), instance_id, None)?;
+        let item = self.trash.put(
+            "instance",
+            &folder,
+            inst["name"].as_str().unwrap_or(""),
+            instance_id,
+            None,
+        )?;
         Ok(json!({"mode": mode, "trash_id": item["id"]}))
     }
 
@@ -97,7 +136,9 @@ impl Removal {
         let name = folder.file_name().unwrap().to_string_lossy().to_string();
         if let Some(wt) = &self.world_trash {
             if session_locked(&folder) {
-                return Err(VxError::validation(format!("{name} is open in the game. Close it first.")));
+                return Err(VxError::validation(format!(
+                    "{name} is open in the game. Close it first."
+                )));
             }
             let item = wt.put(instance_id, &folder, "delete", None)?;
             return Ok(json!({"mode": "trash", "trash_id": item["id"], "world_trash": true}));
@@ -105,7 +146,15 @@ impl Removal {
         if mode == "permanent" {
             let size = tree_size(&folder, SIZE_STOP);
             remove_tree(&folder)?;
-            self.audit.record("delete", &[("kind", json!("world")), ("label", json!(name)), ("size", json!(size)), ("instance", json!(instance_id))]);
+            self.audit.record(
+                "delete",
+                &[
+                    ("kind", json!("world")),
+                    ("label", json!(name)),
+                    ("size", json!(size)),
+                    ("instance", json!(instance_id)),
+                ],
+            );
             return Ok(json!({"mode": mode, "trash_id": ""}));
         }
         let item = self.trash.put("world", &folder, &name, instance_id, None)?;

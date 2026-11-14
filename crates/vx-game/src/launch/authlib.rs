@@ -28,7 +28,11 @@ pub struct AuthlibInjector {
 
 impl AuthlibInjector {
     pub fn new(folder: PathBuf, dl: Arc<Downloader>) -> Self {
-        Self { folder, dl, url: url() }
+        Self {
+            folder,
+            dl,
+            url: url(),
+        }
     }
 
     pub fn ensure(&self, task: Option<&Task>, span: (f64, f64)) -> VxResult<PathBuf> {
@@ -36,7 +40,16 @@ impl AuthlibInjector {
         let mut item = Item::new(&self.url, &jar);
         item.size = Some(SIZE);
         item.sha256 = Some(SHA256.to_string());
-        self.dl.run(&[item], task, RunOpts { label: "Ely.by sign-in support", span, thorough: true, owner: "" })?;
+        self.dl.run(
+            &[item],
+            task,
+            RunOpts {
+                label: "Ely.by sign-in support",
+                span,
+                thorough: true,
+                owner: "",
+            },
+        )?;
         Ok(jar)
     }
 

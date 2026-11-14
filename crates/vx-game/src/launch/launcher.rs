@@ -37,7 +37,9 @@ pub fn quick_play_supported(meta: &Value) -> bool {
 
 fn capitalize(s: &str) -> String {
     let mut c = s.chars();
-    c.next().map(|f| f.to_uppercase().collect::<String>() + c.as_str()).unwrap_or_default()
+    c.next()
+        .map(|f| f.to_uppercase().collect::<String>() + c.as_str())
+        .unwrap_or_default()
 }
 
 /// Safe mode (vx-health): every mod off for one run, put back afterwards.
@@ -137,12 +139,23 @@ impl Launcher {
             .any(|s| ACTIVE.contains(&s.state()))
     }
 
-    pub fn launch(self: &Arc<Self>, id: &str, confirmed: bool, quick: Option<Map<String, Value>>) -> VxResult<Value> {
+    pub fn launch(
+        self: &Arc<Self>,
+        id: &str,
+        confirmed: bool,
+        quick: Option<Map<String, Value>>,
+    ) -> VxResult<Value> {
         self.launch_with(id, confirmed, quick, false)
     }
 
     /// `safe`: start with every mod off and the launcher's own JVM defaults (Python's `launch(.., safe=True)`).
-    pub fn launch_with(self: &Arc<Self>, id: &str, confirmed: bool, quick: Option<Map<String, Value>>, safe: bool) -> VxResult<Value> {
+    pub fn launch_with(
+        self: &Arc<Self>,
+        id: &str,
+        confirmed: bool,
+        quick: Option<Map<String, Value>>,
+        safe: bool,
+    ) -> VxResult<Value> {
         let mut instance = self.instances.get(id)?;
         let horizon = instance["type"] == "horizon";
         if quick.is_some() && horizon {
@@ -180,11 +193,15 @@ impl Launcher {
             ));
         }
         let mut health = Value::Null;
-        if let (Some(gate), false) = (self.gate.get(), safe) { // safe mode has no mods to check
+        if let (Some(gate), false) = (self.gate.get(), safe) {
+            // safe mode has no mods to check
             match gate(id, confirmed) {
                 Ok(h) => health = h,
                 Err(e) if e.code == "launch_blocked" => return Err(e),
-                Err(e) => tracing::error!("Compatibility check failed; launching anyway: {}", e.message), // a broken checker must never stop someone from playing
+                Err(e) => tracing::error!(
+                    "Compatibility check failed; launching anyway: {}",
+                    e.message
+                ), // a broken checker must never stop someone from playing
             }
         }
         let inst = self.instances.clone();
@@ -196,7 +213,9 @@ impl Launcher {
         );
         if let Some(rec) = self.recorder.get() {
             let (rec, iid2, started) = (rec.clone(), id.to_string(), session.started());
-            *session.on_finish.lock().unwrap() = Some(Box::new(move |code, crashed, lines| rec(&iid2, started, code, crashed, lines)));
+            *session.on_finish.lock().unwrap() = Some(Box::new(move |code, crashed, lines| {
+                rec(&iid2, started, code, crashed, lines)
+            }));
         }
         {
             let mut games = self.games.lock().unwrap();
@@ -211,9 +230,13 @@ impl Launcher {
         let safe_run = if safe { self.safe.get().cloned() } else { None };
         if let Some(sr) = &safe_run {
             let (sr2, iid) = (sr.clone(), id.to_string());
-            *session.on_end.lock().unwrap() = Some(Box::new(move || { sr2.restore(&iid); })); // whatever way the run ends
+            *session.on_end.lock().unwrap() = Some(Box::new(move || {
+                sr2.restore(&iid);
+            })); // whatever way the run ends
             let patch = sr.settings(&instance);
-            for (k, v) in patch.as_object().into_iter().flatten() { instance[k] = v.clone() }
+            for (k, v) in patch.as_object().into_iter().flatten() {
+                instance[k] = v.clone()
+            }
         }
         if let Some(a) = &self.audit {
             a.record(
@@ -231,7 +254,10 @@ impl Launcher {
         let task = self.tasks.start(&name, true, move |t| {
             let r = (|| {
                 if let Some(sr) = &safe_run {
-                    s2.note("Safe mode: mods are turned off for this run and come back afterwards", "INFO");
+                    s2.note(
+                        "Safe mode: mods are turned off for this run and come back afterwards",
+                        "INFO",
+                    );
                     sr.begin(instance["id"].as_str().unwrap_or(""))?;
                 }
                 me.prepare_and_start(t, &s2, &instance, &account, quick.as_ref())
@@ -274,7 +300,14 @@ impl Launcher {
         let mut meta = meta;
         if !loader.is_empty() {
             java = self.java_for(instance, &meta, task, (0.0, 0.1), Some(session))?;
-            session.note(&format!("Preparing {} {}", capitalize(loader), instance["loader_version"].as_str().unwrap_or("")), "INFO");
+            session.note(
+                &format!(
+                    "Preparing {} {}",
+                    capitalize(loader),
+                    instance["loader_version"].as_str().unwrap_or("")
+                ),
+                "INFO",
+            );
             let loaders = self.loaders.get().expect("checked in launch");
             meta = loaders.prepare(instance, &meta, &java, task, (0.1, 0.4))?;
         }
@@ -299,30 +332,72 @@ impl Launcher {
         }
         let mut agents: Vec<String> = vec![];
         if vx_core::bridge::truthy(&identity["injector"]) && online {
-            task.update(Some(1.0), Some("Preparing Ely.by sign-in support"), Some("command"));
-            let inj = self.injector.get().ok_or_else(|| VxError::error("Ely.by sign-in support is not available in this build"))?;
-            agents.push(super::authlib::AuthlibInjector::agent_arg(&inj.ensure(Some(task), (1.0, 1.0))?, super::authlib::API_ROOT)?);
-            session.note("Signed in with Ely.by: skins and servers use your Ely.by account", "INFO");
+            task.update(
+                Some(1.0),
+                Some("Preparing Ely.by sign-in support"),
+                Some("command"),
+            );
+            let inj = self.injector.get().ok_or_else(|| {
+                VxError::error("Ely.by sign-in support is not available in this build")
+            })?;
+            agents.push(super::authlib::AuthlibInjector::agent_arg(
+                &inj.ensure(Some(task), (1.0, 1.0))?,
+                super::authlib::API_ROOT,
+            )?);
+            session.note(
+                "Signed in with Ely.by: skins and servers use your Ely.by account",
+                "INFO",
+            );
         } else if !online && account["type"] == "offline" {
             // The launcher's skin for an offline player; a skin-loading mod in the instance takes priority.
-            let look = self.look.get().map(|f| f(account)).filter(vx_core::bridge::truthy).filter(|_| self.injector.get().is_some());
+            let look = self
+                .look
+                .get()
+                .map(|f| f(account))
+                .filter(vx_core::bridge::truthy)
+                .filter(|_| self.injector.get().is_some());
             if let Some(look) = look {
                 if let Some(m) = self.skin_mod.get().and_then(|f| f(&game_dir)) {
-                    session.note(&format!("{m} is installed: its skin is used instead of the launcher's"), "INFO");
+                    session.note(
+                        &format!("{m} is installed: its skin is used instead of the launcher's"),
+                        "INFO",
+                    );
                 } else {
                     let r = (|| -> VxResult<String> {
-                        let jar = self.injector.get().unwrap().ensure(Some(task), (1.0, 1.0))?;
+                        let jar = self
+                            .injector
+                            .get()
+                            .unwrap()
+                            .ensure(Some(task), (1.0, 1.0))?;
                         let s = |k: &str| look[k].as_str().unwrap_or("").to_string();
-                        let root = self.offline_skins.register(account["uuid"].as_str().unwrap_or(""), account["name"].as_str().unwrap_or(""), &s("skin"), &s("model"), &s("cape"))
+                        let root = self
+                            .offline_skins
+                            .register(
+                                account["uuid"].as_str().unwrap_or(""),
+                                account["name"].as_str().unwrap_or(""),
+                                &s("skin"),
+                                &s("model"),
+                                &s("cape"),
+                            )
                             .map_err(|e| VxError::error(e.to_string()))?;
                         super::authlib::AuthlibInjector::agent_arg(&jar, &root)
                     })();
                     match r {
                         Ok(a) => {
                             agents.push(a);
-                            session.note(if look["cape"].as_str().is_some_and(|c| !c.is_empty()) { "Launcher skin and cape applied to this offline player" } else { "Launcher skin applied to this offline player" }, "INFO");
+                            session.note(
+                                if look["cape"].as_str().is_some_and(|c| !c.is_empty()) {
+                                    "Launcher skin and cape applied to this offline player"
+                                } else {
+                                    "Launcher skin applied to this offline player"
+                                },
+                                "INFO",
+                            );
                         }
-                        Err(e) => session.note(&format!("Could not apply the launcher skin: {}", e.message), "WARN"),
+                        Err(e) => session.note(
+                            &format!("Could not apply the launcher skin: {}", e.message),
+                            "WARN",
+                        ),
                     }
                 }
             }

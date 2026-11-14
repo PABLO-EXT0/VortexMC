@@ -22,22 +22,40 @@ pub struct QuickPlay {
 
 fn address(addr: &Value) -> VxResult<String> {
     let (host, port) = parse_address(addr)?;
-    Ok(if host.contains(':') { format!("[{host}]:{port}") } else { format!("{host}:{port}") })
+    Ok(if host.contains(':') {
+        format!("[{host}]:{port}")
+    } else {
+        format!("{host}:{port}")
+    })
 }
 
 impl QuickPlay {
-    pub fn resolve(&self, instance_id: &str, req: &Map<String, Value>) -> VxResult<Map<String, Value>> {
+    pub fn resolve(
+        &self,
+        instance_id: &str,
+        req: &Map<String, Value>,
+    ) -> VxResult<Map<String, Value>> {
         let get = |k: &str| req.get(k).unwrap_or(&Value::Null);
         let out = match get("kind").as_str() {
             Some("world") => {
-                let folder = get("folder").as_str().filter(|f| self.worlds.list(instance_id).is_ok_and(|l| l.iter().any(|w| w["folder"] == *f)));
-                let Some(folder) = folder else { return Err(VxError::validation("That world is no longer in this instance")) };
+                let folder = get("folder").as_str().filter(|f| {
+                    self.worlds
+                        .list(instance_id)
+                        .is_ok_and(|l| l.iter().any(|w| w["folder"] == *f))
+                });
+                let Some(folder) = folder else {
+                    return Err(VxError::validation(
+                        "That world is no longer in this instance",
+                    ));
+                };
                 json!({"kind": "world", "singleplayer": folder})
             }
             Some("server") => {
                 let rows = self.servers.list(instance_id)?;
                 let Some(row) = rows.iter().find(|r| r["index"] == *get("index")) else {
-                    return Err(VxError::validation("That server is no longer in this instance's list"));
+                    return Err(VxError::validation(
+                        "That server is no longer in this instance's list",
+                    ));
                 };
                 json!({"kind": "server", "multiplayer": address(&row["address"])?})
             }

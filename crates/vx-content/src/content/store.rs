@@ -23,7 +23,11 @@ pub fn on_disk(game: &Path, path: &str) -> VxResult<Option<&'static str>> {
     if plain.is_file() {
         return Ok(Some("enabled"));
     }
-    Ok(if with_disabled(&plain).is_file() { Some("disabled") } else { None })
+    Ok(if with_disabled(&plain).is_file() {
+        Some("disabled")
+    } else {
+        None
+    })
 }
 
 pub struct ContentStore {
@@ -33,23 +37,48 @@ pub struct ContentStore {
 
 impl ContentStore {
     pub fn new(instances: Arc<Instances>) -> Self {
-        Self { instances, lock: Mutex::new(()) }
+        Self {
+            instances,
+            lock: Mutex::new(()),
+        }
     }
 
     fn file(&self, id: &str) -> VxResult<PathBuf> {
-        Ok(self.instances.game_dir(id)?.parent().unwrap().join("content.json"))
+        Ok(self
+            .instances
+            .game_dir(id)?
+            .parent()
+            .unwrap()
+            .join("content.json"))
     }
 
     pub fn read(&self, id: &str) -> VxResult<Map<String, Value>> {
         let data = read_json_backup(&self.file(id)?);
-        Ok(data.as_ref().and_then(|d| d["files"].as_object()).map(|f| f.iter().filter(|(_, v)| v.is_object()).map(|(k, v)| (k.clone(), v.clone())).collect()).unwrap_or_default())
+        Ok(data
+            .as_ref()
+            .and_then(|d| d["files"].as_object())
+            .map(|f| {
+                f.iter()
+                    .filter(|(_, v)| v.is_object())
+                    .map(|(k, v)| (k.clone(), v.clone()))
+                    .collect()
+            })
+            .unwrap_or_default())
     }
 
     /// The installed file for a project, if its file is still on disk.
-    pub fn find(&self, id: &str, source: &str, project_id: &str) -> VxResult<Option<(String, Value)>> {
+    pub fn find(
+        &self,
+        id: &str,
+        source: &str,
+        project_id: &str,
+    ) -> VxResult<Option<(String, Value)>> {
         let game = self.instances.game_dir(id)?;
         for (path, entry) in self.read(id)? {
-            if entry["source"] == source && entry["project_id"] == project_id && on_disk(&game, &path)?.is_some() {
+            if entry["source"] == source
+                && entry["project_id"] == project_id
+                && on_disk(&game, &path)?.is_some()
+            {
                 return Ok(Some((path, entry)));
             }
         }
@@ -57,13 +86,24 @@ impl ContentStore {
     }
 
     fn write(&self, id: &str, files: Map<String, Value>) -> VxResult<()> {
-        write_json(&self.file(id)?, &json!({"version": 1, "files": files}), true)
+        write_json(
+            &self.file(id)?,
+            &json!({"version": 1, "files": files}),
+            true,
+        )
     }
 
-    pub fn record(&self, id: &str, additions: &Map<String, Value>, removed: &[String]) -> VxResult<()> {
+    pub fn record(
+        &self,
+        id: &str,
+        additions: &Map<String, Value>,
+        removed: &[String],
+    ) -> VxResult<()> {
         let _g = self.lock.lock().unwrap();
         let mut files = self.read(id)?;
-        for p in removed { files.shift_remove(p); }
+        for p in removed {
+            files.shift_remove(p);
+        }
         let now = vx_core::now();
         for (path, entry) in additions {
             let mut e = entry.clone();
@@ -77,8 +117,12 @@ impl ContentStore {
     pub fn put(&self, id: &str, entries: &Map<String, Value>, remove: &[String]) -> VxResult<()> {
         let _g = self.lock.lock().unwrap();
         let mut files = self.read(id)?;
-        for p in remove { files.shift_remove(p); }
-        for (k, v) in entries { files.insert(k.clone(), v.clone()); }
+        for p in remove {
+            files.shift_remove(p);
+        }
+        for (k, v) in entries {
+            files.insert(k.clone(), v.clone());
+        }
         self.write(id, files)
     }
 
@@ -88,17 +132,33 @@ impl ContentStore {
         for (p, e) in self.read(id)? {
             let state = on_disk(&game, &p)?;
             let mut row = json!({"path": p, "present": state.is_some(), "disabled": state == Some("disabled")});
-            for (k, v) in e.as_object().unwrap() { row[k] = v.clone(); }
+            for (k, v) in e.as_object().unwrap() {
+                row[k] = v.clone();
+            }
             out.push(row);
         }
-        out.sort_by_key(|e| (e["kind"].as_str().unwrap_or("").to_string(), e["title"].as_str().map(str::to_lowercase).unwrap_or_default()));
+        out.sort_by_key(|e| {
+            (
+                e["kind"].as_str().unwrap_or("").to_string(),
+                e["title"]
+                    .as_str()
+                    .map(str::to_lowercase)
+                    .unwrap_or_default(),
+            )
+        });
         Ok(out)
     }
 
     pub fn worlds(&self, id: &str) -> VxResult<Vec<String>> {
         let saves = self.instances.game_dir(id)?.join("saves");
-        let mut out: Vec<String> = std::fs::read_dir(&saves).map(|rd| rd.flatten()
-            .filter(|e| e.path().is_dir() && e.path().join("level.dat").is_file()).map(|e| e.file_name().to_string_lossy().to_string()).collect()).unwrap_or_default();
+        let mut out: Vec<String> = std::fs::read_dir(&saves)
+            .map(|rd| {
+                rd.flatten()
+                    .filter(|e| e.path().is_dir() && e.path().join("level.dat").is_file())
+                    .map(|e| e.file_name().to_string_lossy().to_string())
+                    .collect()
+            })
+            .unwrap_or_default();
         out.sort();
         Ok(out)
     }

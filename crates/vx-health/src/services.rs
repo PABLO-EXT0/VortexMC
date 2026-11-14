@@ -20,10 +20,23 @@ use vx_game::loaders::meta::check_loader;
 use vx_game::loaders::Loaders;
 
 pub const METHODS: &[&str] = &[
-    "repair_instance", "reinstall_loader", "reset_instance_config", "restore_instance_config",
-    "fast_mode_catalog", "install_fast_mods", "create_fast_instance",
-    "get_security_status", "clear_caches", "clear_stored_tokens", "preview_diagnostics", "save_diagnostics", "list_audit_log",
-    "clear_audit_log", "launch_safe_mode", "verify_instance_files", "get_verify_report",
+    "repair_instance",
+    "reinstall_loader",
+    "reset_instance_config",
+    "restore_instance_config",
+    "fast_mode_catalog",
+    "install_fast_mods",
+    "create_fast_instance",
+    "get_security_status",
+    "clear_caches",
+    "clear_stored_tokens",
+    "preview_diagnostics",
+    "save_diagnostics",
+    "list_audit_log",
+    "clear_audit_log",
+    "launch_safe_mode",
+    "verify_instance_files",
+    "get_verify_report",
 ];
 const MAX_AUDIT: i64 = 1000;
 
@@ -58,23 +71,39 @@ pub fn register(reg: &mut Registry, s: &Arc<HealthServices>) {
     }
     add!("repair_instance", |s, a| {
         let iid = a.str_max(0, "instance_id", 64)?;
-        let name = s.instances.get(&iid)?["name"].as_str().unwrap_or("").to_string();
+        let name = s.instances.get(&iid)?["name"]
+            .as_str()
+            .unwrap_or("")
+            .to_string();
         let s2 = s.clone();
-        Ok(s.ctx.tasks.start(&format!("Repairing {name}"), true, move |t| {
-            let r = s2.repair.verify(&iid, t);
-            s2.recheck(&iid); // also after a stop half way: whatever was fixed so far counts
-            r
-        }).to_value())
+        Ok(s.ctx
+            .tasks
+            .start(&format!("Repairing {name}"), true, move |t| {
+                let r = s2.repair.verify(&iid, t);
+                s2.recheck(&iid); // also after a stop half way: whatever was fixed so far counts
+                r
+            })
+            .to_value())
     });
     add!("reinstall_loader", |s, a| {
         let iid = a.str_max(0, "instance_id", 64)?;
-        let name = s.instances.get(&iid)?["name"].as_str().unwrap_or("").to_string();
+        let name = s.instances.get(&iid)?["name"]
+            .as_str()
+            .unwrap_or("")
+            .to_string();
         let s2 = s.clone();
-        Ok(s.ctx.tasks.start(&format!("Reinstalling the loader in {name}"), true, move |t| {
-            let r = s2.repair.reinstall_loader(&iid, t);
-            s2.recheck(&iid);
-            r
-        }).to_value())
+        Ok(s.ctx
+            .tasks
+            .start(
+                &format!("Reinstalling the loader in {name}"),
+                true,
+                move |t| {
+                    let r = s2.repair.reinstall_loader(&iid, t);
+                    s2.recheck(&iid);
+                    r
+                },
+            )
+            .to_value())
     });
     add!("reset_instance_config", |s, a| {
         let iid = a.str_max(0, "instance_id", 64)?;
@@ -93,7 +122,11 @@ pub fn register(reg: &mut Registry, s: &Arc<HealthServices>) {
         let mc = a.str_max(0, "mc_version", 64)?;
         s.mojang.entry(&mc)?;
         let iid = match a.get(1) {
-            Value::String(i) if !i.is_empty() => { let i = require_str(a.get(1), "instance_id", 64, false)?; s.instances.get(&i)?; i }
+            Value::String(i) if !i.is_empty() => {
+                let i = require_str(a.get(1), "instance_id", 64, false)?;
+                s.instances.get(&i)?;
+                i
+            }
             _ => String::new(),
         };
         let rows = s.fast.catalog(&mc, &iid)?;
@@ -105,26 +138,68 @@ pub fn register(reg: &mut Registry, s: &Arc<HealthServices>) {
         let iid = a.str_max(0, "instance_id", 64)?;
         s.instances.get(&iid)?;
         let chosen = check_slugs(a.get(1))?;
-        let name = s.instances.get(&iid)?["name"].as_str().unwrap_or("").to_string();
+        let name = s.instances.get(&iid)?["name"]
+            .as_str()
+            .unwrap_or("")
+            .to_string();
         let f = s.fast.clone();
-        Ok(s.ctx.tasks.start(&format!("Adding performance mods to {name}"), true, move |t| f.install(&iid, chosen.as_deref(), t)).to_value())
+        Ok(s.ctx
+            .tasks
+            .start(
+                &format!("Adding performance mods to {name}"),
+                true,
+                move |t| f.install(&iid, chosen.as_deref(), t),
+            )
+            .to_value())
     });
     add!("create_fast_instance", |s, a| {
         let spec = require_dict(a.get(0), "spec")?;
-        let mc = require_str(spec.get("mc_version").unwrap_or(&Value::Null), "mc_version", 64, false)?;
+        let mc = require_str(
+            spec.get("mc_version").unwrap_or(&Value::Null),
+            "mc_version",
+            64,
+            false,
+        )?;
         s.mojang.entry(&mc)?;
         let chosen = check_slugs(spec.get("mods").unwrap_or(&Value::Null))?;
         let tune = spec.get("tune").is_none_or(|t| *t == json!(true));
-        let lv = spec.get("loader_version").and_then(Value::as_str).unwrap_or("");
-        let build = s.loaders.meta.resolve(&check_loader(&json!("fabric"))?, &mc, lv)?["version"].as_str().unwrap_or("").to_string();
-        let name = match spec.get("name").and_then(Value::as_str) { Some(n) if !n.trim().is_empty() => n.to_string(), _ => format!("{mc} Fast") };
-        let inst = s.instances.create(CreateSpec { name: &json!(name), mc_version: &mc, memory_mb: &json!(vx_game::instances::DEFAULT_MEMORY), kind: "vanilla", loader: "fabric", loader_version: &build, channel: "nightly", fast: true })?;
+        let lv = spec
+            .get("loader_version")
+            .and_then(Value::as_str)
+            .unwrap_or("");
+        let build = s
+            .loaders
+            .meta
+            .resolve(&check_loader(&json!("fabric"))?, &mc, lv)?["version"]
+            .as_str()
+            .unwrap_or("")
+            .to_string();
+        let name = match spec.get("name").and_then(Value::as_str) {
+            Some(n) if !n.trim().is_empty() => n.to_string(),
+            _ => format!("{mc} Fast"),
+        };
+        let inst = s.instances.create(CreateSpec {
+            name: &json!(name),
+            mc_version: &mc,
+            memory_mb: &json!(vx_game::instances::DEFAULT_MEMORY),
+            kind: "vanilla",
+            loader: "fabric",
+            loader_version: &build,
+            channel: "nightly",
+            fast: true,
+        })?;
         let iid = inst["id"].as_str().unwrap_or("").to_string();
         let count = chosen.as_ref().map_or(slugs().len(), Vec::len) as i64;
-        if tune { s.perf.tune(&iid, count)?; }
+        if tune {
+            s.perf.tune(&iid, count)?;
+        }
         let f = s.fast.clone();
         let (i2, c2) = (iid.clone(), chosen);
-        let task = s.ctx.tasks.start(&format!("Setting up {}", inst["name"].as_str().unwrap_or("")), true, move |t| f.install(&i2, c2.as_deref(), t));
+        let task = s.ctx.tasks.start(
+            &format!("Setting up {}", inst["name"].as_str().unwrap_or("")),
+            true,
+            move |t| f.install(&i2, c2.as_deref(), t),
+        );
         Ok(json!({"instance": s.instances.get(&iid)?, "task": task.to_value()}))
     });
     add!("get_security_status", |s, _a| Ok(s.security.status()));
@@ -136,7 +211,11 @@ pub fn register(reg: &mut Registry, s: &Arc<HealthServices>) {
         s.diagnostics.save(&json!(h))
     });
     add!("list_audit_log", |s, a| {
-        let limit = if a.get(0).is_null() { 200 } else { require_int(a.get(0), "limit", 1, MAX_AUDIT)? };
+        let limit = if a.get(0).is_null() {
+            200
+        } else {
+            require_int(a.get(0), "limit", 1, MAX_AUDIT)?
+        };
         Ok(Value::Array(s.audit.tail(limit as usize)))
     });
     add!("clear_audit_log", |s, _a| {
@@ -150,10 +229,22 @@ pub fn register(reg: &mut Registry, s: &Arc<HealthServices>) {
     });
     add!("verify_instance_files", |s, a| {
         let iid = a.str_max(0, "instance_id", 64)?;
-        let name = s.instances.get(&iid)?["name"].as_str().unwrap_or("").to_string();
-        if s.launcher.is_active(&iid) { return Err(VxError::validation("Stop the game first")) }
+        let name = s.instances.get(&iid)?["name"]
+            .as_str()
+            .unwrap_or("")
+            .to_string();
+        if s.launcher.is_active(&iid) {
+            return Err(VxError::validation("Stop the game first"));
+        }
         let v = s.verifier.clone();
-        Ok(s.ctx.tasks.start(&format!("Verifying {name}"), true, move |t| v.run(&iid, t)).to_value())
+        Ok(s.ctx
+            .tasks
+            .start(&format!("Verifying {name}"), true, move |t| v.run(&iid, t))
+            .to_value())
     });
-    add!("get_verify_report", |s, a| s.verifier.last(&a.str_max(0, "instance_id", 64)?));
+    add!("get_verify_report", |s, a| s.verifier.last(&a.str_max(
+        0,
+        "instance_id",
+        64
+    )?));
 }

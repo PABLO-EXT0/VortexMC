@@ -34,8 +34,17 @@ fn stem(path: &str) -> String {
 }
 
 /// `hashes` is {path: sha1} of the copied mod jars.
-pub fn identify(modrinth: &Modrinth, store: &ContentStore, instance: &Value, hashes: &[(String, String)]) -> Found {
-    let wanted: HashMap<&str, &str> = hashes.iter().filter(|(_, sha)| sha.len() == 40).map(|(p, sha)| (sha.as_str(), plain_path(p))).collect();
+pub fn identify(
+    modrinth: &Modrinth,
+    store: &ContentStore,
+    instance: &Value,
+    hashes: &[(String, String)],
+) -> Found {
+    let wanted: HashMap<&str, &str> = hashes
+        .iter()
+        .filter(|(_, sha)| sha.len() == 40)
+        .map(|(p, sha)| (sha.as_str(), plain_path(p)))
+        .collect();
     if wanted.is_empty() {
         return Found::default();
     }
@@ -43,7 +52,15 @@ pub fn identify(modrinth: &Modrinth, store: &ContentStore, instance: &Value, has
         let mut shas: Vec<String> = wanted.keys().map(|s| s.to_string()).collect();
         shas.sort();
         let found = modrinth.files_by_hashes(&shas)?;
-        let mut ids: Vec<String> = found.values().filter_map(|f| f["project_id"].as_str().filter(|s| !s.is_empty()).map(String::from)).collect();
+        let mut ids: Vec<String> = found
+            .values()
+            .filter_map(|f| {
+                f["project_id"]
+                    .as_str()
+                    .filter(|s| !s.is_empty())
+                    .map(String::from)
+            })
+            .collect();
         ids.sort();
         ids.dedup();
         let mut titles = HashMap::new();
@@ -52,12 +69,21 @@ pub fn identify(modrinth: &Modrinth, store: &ContentStore, instance: &Value, has
         }
         let mut entries = Map::new();
         for (sha, f) in &found {
-            let Some(path) = wanted.get(sha.as_str()) else { continue };
-            let (pid, vid) = (vx_game::loaders::py_str(&f["project_id"]), vx_game::loaders::py_str(&f["version_id"]));
+            let Some(path) = wanted.get(sha.as_str()) else {
+                continue;
+            };
+            let (pid, vid) = (
+                vx_game::loaders::py_str(&f["project_id"]),
+                vx_game::loaders::py_str(&f["version_id"]),
+            );
             if !MODRINTH_ID.is_match(&pid) || !MODRINTH_ID.is_match(&vid) {
                 continue; // untrusted: only hashes asked about
             }
-            let title = titles.get(&pid).filter(|t| !t.is_empty()).cloned().unwrap_or_else(|| stem(path));
+            let title = titles
+                .get(&pid)
+                .filter(|t| !t.is_empty())
+                .cloned()
+                .unwrap_or_else(|| stem(path));
             entries.insert((*path).to_string(), json!({"source": "modrinth", "project_id": pid, "version_id": vid, "title": title, "kind": "mod",
                 "version": "", "role": "main", "sha1": sha, "size": f["size"], "loader": instance["loader"].as_str().unwrap_or(""), "mc_version": instance["mc_version"]}));
         }
@@ -67,10 +93,18 @@ pub fn identify(modrinth: &Modrinth, store: &ContentStore, instance: &Value, has
         Ok(entries.len())
     };
     match run() {
-        Ok(matched) => Found { checked: wanted.len(), matched, failed: false },
+        Ok(matched) => Found {
+            checked: wanted.len(),
+            matched,
+            failed: false,
+        },
         Err(e) => {
             tracing::info!("The Modrinth lookup failed: {}", e.message);
-            Found { checked: wanted.len(), matched: 0, failed: true }
+            Found {
+                checked: wanted.len(),
+                matched: 0,
+                failed: true,
+            }
         }
     }
 }

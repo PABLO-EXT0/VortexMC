@@ -20,11 +20,29 @@ pub const MAX_LISTED: usize = 200;
 pub const MAX_LEFT_OUT: usize = 30;
 
 const CREDENTIAL_NAMES: [&str; 10] = [
-    "accounts.json", "launcher_accounts.json", "launcher_accounts_microsoft_store.json", "launcher_msa_credentials.bin",
-    "launcher_msa_credentials.json", "launcher_msa_credentials_microsoft_store.bin", "launcher_entitlements.json",
-    "microsoft_accounts.json", "clientid.txt", "ias.json",
+    "accounts.json",
+    "launcher_accounts.json",
+    "launcher_accounts_microsoft_store.json",
+    "launcher_msa_credentials.bin",
+    "launcher_msa_credentials.json",
+    "launcher_msa_credentials_microsoft_store.bin",
+    "launcher_entitlements.json",
+    "microsoft_accounts.json",
+    "clientid.txt",
+    "ias.json",
 ];
-const SECRET_HINTS: [&str; 10] = ["token", "secret", "password", "apikey", "api_key", "credential", "session.json", ".pem", ".p12", ".pfx"];
+const SECRET_HINTS: [&str; 10] = [
+    "token",
+    "secret",
+    "password",
+    "apikey",
+    "api_key",
+    "credential",
+    "session.json",
+    ".pem",
+    ".p12",
+    ".pfx",
+];
 
 /// (id, top-level entries, on by default)
 pub const CATEGORIES: [(&str, &[&str], bool); 8] = [
@@ -33,12 +51,26 @@ pub const CATEGORIES: [(&str, &[&str], bool); 8] = [
     ("saves", &["saves"], true),
     ("resourcepacks", &["resourcepacks"], true),
     ("shaderpacks", &["shaderpacks"], true),
-    ("options", &["options.txt", "optionsof.txt", "optionsshaders.txt"], true),
+    (
+        "options",
+        &["options.txt", "optionsof.txt", "optionsshaders.txt"],
+        true,
+    ),
     ("servers", &["servers.dat", "servers.dat_old"], true),
     ("screenshots", &["screenshots"], false),
 ];
 const REBUILT: [&str; 11] = [
-    "assets", "libraries", "versions", "bin", "runtime", "webcache", "webcache2", "logs", "crash-reports", ".mixin.out", "natives",
+    "assets",
+    "libraries",
+    "versions",
+    "bin",
+    "runtime",
+    "webcache",
+    "webcache2",
+    "logs",
+    "crash-reports",
+    ".mixin.out",
+    "natives",
 ];
 
 pub fn is_credential_name(name: &str) -> bool {
@@ -69,7 +101,11 @@ pub fn mtime_ns(md: &Metadata) -> i64 {
     }
     #[cfg(not(unix))]
     {
-        md.modified().ok().and_then(|t| t.duration_since(std::time::UNIX_EPOCH).ok()).map(|d| d.as_nanos() as i64).unwrap_or(0)
+        md.modified()
+            .ok()
+            .and_then(|t| t.duration_since(std::time::UNIX_EPOCH).ok())
+            .map(|d| d.as_nanos() as i64)
+            .unwrap_or(0)
     }
 }
 
@@ -142,13 +178,24 @@ fn head(s: &str, n: usize) -> String {
 }
 
 /// Scan the named top-level entries of `root` without following anything. `skip(rel)` leaves a path out silently.
-pub fn walk_source(root: &Path, tops: &[&str], skip: &dyn Fn(&str) -> bool, max_files: usize, max_bytes: u64, max_member: u64) -> VxResult<Walk> {
+pub fn walk_source(
+    root: &Path,
+    tops: &[&str],
+    skip: &dyn Fn(&str) -> bool,
+    max_files: usize,
+    max_bytes: u64,
+    max_member: u64,
+) -> VxResult<Walk> {
     let mut walk = Walk::default();
     for top in tops {
         let mut stack = vec![(safe_relative(top)?, 0usize)];
         while let Some((rel, depth)) = stack.pop() {
-            let path = rel.split('/').fold(root.to_path_buf(), |p, part| p.join(part));
-            let Ok(md) = fs::symlink_metadata(&path) else { continue };
+            let path = rel
+                .split('/')
+                .fold(root.to_path_buf(), |p, part| p.join(part));
+            let Ok(md) = fs::symlink_metadata(&path) else {
+                continue;
+            };
             if is_link(&md) {
                 if walk.links.len() < MAX_LISTED {
                     walk.links.push(rel);
@@ -162,7 +209,10 @@ pub fn walk_source(root: &Path, tops: &[&str], skip: &dyn Fn(&str) -> bool, max_
                     add_odd(&mut walk, &rel);
                     continue;
                 };
-                let mut names: Vec<String> = rd.flatten().filter_map(|e| e.file_name().into_string().ok()).collect();
+                let mut names: Vec<String> = rd
+                    .flatten()
+                    .filter_map(|e| e.file_name().into_string().ok())
+                    .collect();
                 names.sort();
                 names.reverse();
                 for name in names {
@@ -185,16 +235,29 @@ pub fn walk_source(root: &Path, tops: &[&str], skip: &dyn Fn(&str) -> bool, max_
                 walk.secrets += 1;
             } else {
                 if walk.files.len() >= max_files {
-                    return Err(VxError::validation(format!("This folder has more than {} files, which is too many to import.", thousands(max_files))));
+                    return Err(VxError::validation(format!(
+                        "This folder has more than {} files, which is too many to import.",
+                        thousands(max_files)
+                    )));
                 }
                 if md.len() > max_member {
-                    return Err(VxError::validation(format!("{} is too large to import.", head(&rel, 80))));
+                    return Err(VxError::validation(format!(
+                        "{} is too large to import.",
+                        head(&rel, 80)
+                    )));
                 }
                 walk.bytes += md.len();
                 if walk.bytes > max_bytes {
-                    return Err(VxError::validation("This folder holds too much data to import."));
+                    return Err(VxError::validation(
+                        "This folder holds too much data to import.",
+                    ));
                 }
-                walk.files.push(SrcFile { path: rel, size: md.len(), mtime: mtime_ns(&md), category: String::new() });
+                walk.files.push(SrcFile {
+                    path: rel,
+                    size: md.len(),
+                    mtime: mtime_ns(&md),
+                    category: String::new(),
+                });
             }
         }
     }
@@ -221,12 +284,21 @@ impl From<VxError> for CopyError {
 }
 
 fn changed(rel: &str) -> CopyError {
-    CopyError::Fail(VxError::validation(format!("{} changed into something that is not a file, so the import stopped.", head(rel, 80))))
+    CopyError::Fail(VxError::validation(format!(
+        "{} changed into something that is not a file, so the import stopped.",
+        head(rel, 80)
+    )))
 }
 
 /// Stream one regular file to `dest` (a new file) and return the sha1 of what was written. The source is opened
 /// read-only, without following a link, and checked again here: the review may be minutes old.
-pub fn copy_source_file(root: &Path, rel: &str, dest: &Path, limit: u64, tick: &mut dyn FnMut(u64)) -> Result<String, CopyError> {
+pub fn copy_source_file(
+    root: &Path,
+    rel: &str,
+    dest: &Path,
+    limit: u64,
+    tick: &mut dyn FnMut(u64),
+) -> Result<String, CopyError> {
     use sha1::Digest;
     let src = safe_join(root, rel)?; // refuses a parent folder that has become a link out of the source
     let before = match fs::symlink_metadata(&src) {
@@ -250,7 +322,11 @@ pub fn copy_source_file(root: &Path, rel: &str, dest: &Path, limit: u64, tick: &
         if !md.is_file() {
             return Err(changed(rel));
         }
-        let mut out = OpenOptions::new().write(true).create_new(true).open(dest).map_err(CopyError::Io)?;
+        let mut out = OpenOptions::new()
+            .write(true)
+            .create_new(true)
+            .open(dest)
+            .map_err(CopyError::Io)?;
         let (mut digest, mut written) = (sha1::Sha1::new(), 0u64);
         let mut buf = vec![0u8; 256 * 1024];
         loop {
@@ -260,7 +336,10 @@ pub fn copy_source_file(root: &Path, rel: &str, dest: &Path, limit: u64, tick: &
             }
             written += n as u64;
             if written > limit {
-                return Err(CopyError::Fail(VxError::validation(format!("{} is too large to import.", head(rel, 80)))));
+                return Err(CopyError::Fail(VxError::validation(format!(
+                    "{} is too large to import.",
+                    head(rel, 80)
+                ))));
             }
             digest.update(&buf[..n]);
             out.write_all(&buf[..n]).map_err(CopyError::Io)?;
@@ -282,8 +361,12 @@ pub fn copy_source_file(root: &Path, rel: &str, dest: &Path, limit: u64, tick: &
 
 /// The "move" option's last step: delete one file that was copied, only if it is still exactly what was copied.
 pub fn remove_source_file(root: &Path, rel: &str, size: u64, mtime: i64) -> bool {
-    let Ok(path) = safe_join(root, rel) else { return false };
-    let Ok(md) = fs::symlink_metadata(&path) else { return false };
+    let Ok(path) = safe_join(root, rel) else {
+        return false;
+    };
+    let Ok(md) = fs::symlink_metadata(&path) else {
+        return false;
+    };
     if is_link(&md) || !md.is_file() || md.len() != size || mtime_ns(&md) != mtime {
         return false;
     }
@@ -294,7 +377,10 @@ pub fn remove_source_file(root: &Path, rel: &str, size: u64, mtime: i64) -> bool
 pub fn prune_empty(root: &Path, rels: &[String]) {
     let mut every = std::collections::BTreeSet::new();
     for r in rels {
-        let folder = Path::new(r).parent().map(|p| p.to_string_lossy().replace('\\', "/")).unwrap_or_default();
+        let folder = Path::new(r)
+            .parent()
+            .map(|p| p.to_string_lossy().replace('\\', "/"))
+            .unwrap_or_default();
         if folder.is_empty() || folder == "." {
             continue;
         }
@@ -317,7 +403,10 @@ pub fn prune_empty(root: &Path, rels: &[String]) {
 // --- import_tree.py ----------------------------------------------------------------------------------------------------
 
 pub fn category_of(top: &str) -> Option<&'static str> {
-    CATEGORIES.iter().find(|(_, tops, _)| tops.contains(&top)).map(|(id, _, _)| *id)
+    CATEGORIES
+        .iter()
+        .find(|(_, tops, _)| tops.contains(&top))
+        .map(|(id, _, _)| *id)
 }
 
 /// Launcher bookkeeping inside folders that are otherwise taken: Prism's mod index and a world's lock.
@@ -326,18 +415,26 @@ fn skip_rel(rel: &str) -> bool {
 }
 
 pub fn is_program(path: &str) -> bool {
-    is_executable_name(path) || (path.to_lowercase().ends_with(".jar") && !path.starts_with("mods/"))
+    is_executable_name(path)
+        || (path.to_lowercase().ends_with(".jar") && !path.starts_with("mods/"))
 }
 
 pub fn is_mod_jar(path: &str) -> bool {
     let low = path.to_lowercase();
-    path.starts_with("mods/") && path.matches('/').count() == 1 && (low.ends_with(".jar") || low.ends_with(".jar.disabled"))
+    path.starts_with("mods/")
+        && path.matches('/').count() == 1
+        && (low.ends_with(".jar") || low.ends_with(".jar.disabled"))
 }
 
 /// Other top-level names, shown so nothing vanishes silently. Launcher files and sign-in files are not named.
 pub fn left_out(root: &Path) -> Vec<String> {
-    let Ok(rd) = fs::read_dir(root) else { return vec![] };
-    let mut names: Vec<String> = rd.flatten().filter_map(|e| e.file_name().into_string().ok()).collect();
+    let Ok(rd) = fs::read_dir(root) else {
+        return vec![];
+    };
+    let mut names: Vec<String> = rd
+        .flatten()
+        .filter_map(|e| e.file_name().into_string().ok())
+        .collect();
     names.sort();
     names
         .into_iter()
@@ -368,9 +465,22 @@ pub struct Tree {
 
 /// {files, categories, links, odd, secrets, left_out}
 pub fn scan(root: &Path) -> VxResult<Tree> {
-    let tops: Vec<&str> = CATEGORIES.iter().flat_map(|(_, t, _)| t.iter().copied()).collect();
-    let mut walk = walk_source(root, &tops, &skip_rel, MAX_SOURCE_FILES, MAX_SOURCE_BYTES, MAX_SOURCE_MEMBER)?;
-    let mut counts: Vec<(&str, u64, u64, bool)> = CATEGORIES.iter().map(|(id, _, on)| (*id, 0, 0, *on)).collect();
+    let tops: Vec<&str> = CATEGORIES
+        .iter()
+        .flat_map(|(_, t, _)| t.iter().copied())
+        .collect();
+    let mut walk = walk_source(
+        root,
+        &tops,
+        &skip_rel,
+        MAX_SOURCE_FILES,
+        MAX_SOURCE_BYTES,
+        MAX_SOURCE_MEMBER,
+    )?;
+    let mut counts: Vec<(&str, u64, u64, bool)> = CATEGORIES
+        .iter()
+        .map(|(id, _, on)| (*id, 0, 0, *on))
+        .collect();
     for f in walk.files.iter_mut() {
         let top = f.path.split('/').next().unwrap_or("");
         let id = category_of(top).expect("walk only starts at known tops");
@@ -379,10 +489,22 @@ pub fn scan(root: &Path) -> VxResult<Tree> {
         c.1 += 1;
         c.2 += f.size;
     }
-    let categories = counts.into_iter().filter(|c| c.1 > 0).map(|(id, files, bytes, on)| json!({"id": id, "files": files, "bytes": bytes, "on": on})).collect();
-    Ok(Tree { files: walk.files, categories, links: walk.links, odd: walk.odd, secrets: walk.secrets, left_out: left_out(root) })
+    let categories = counts
+        .into_iter()
+        .filter(|c| c.1 > 0)
+        .map(|(id, files, bytes, on)| json!({"id": id, "files": files, "bytes": bytes, "on": on}))
+        .collect();
+    Ok(Tree {
+        files: walk.files,
+        categories,
+        links: walk.links,
+        odd: walk.odd,
+        secrets: walk.secrets,
+        left_out: left_out(root),
+    })
 }
 
 pub fn join_rel(root: &Path, rel: &str) -> PathBuf {
-    rel.split('/').fold(root.to_path_buf(), |p, part| p.join(part))
+    rel.split('/')
+        .fold(root.to_path_buf(), |p, part| p.join(part))
 }

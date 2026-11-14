@@ -13,12 +13,17 @@ fn jar(name: &str) -> E {
 }
 
 fn many(n: usize) -> Vec<E> {
-    (0..n).map(|i| e(&format!("minecraft/mods/m{i}.jar"), b"")).collect()
+    (0..n)
+        .map(|i| e(&format!("minecraft/mods/m{i}.jar"), b""))
+        .collect()
 }
 
 fn bomb() -> E {
     let x = e("minecraft/mods/bomb.bin", &vec![0u8; 64 * 1024 * 1024]).deflated();
-    assert!(x.size.unwrap() as u64 > 1000 * x.data.len() as u64, "the bomb must exceed the ratio cap");
+    assert!(
+        x.size.unwrap() as u64 > 1000 * x.data.len() as u64,
+        "the bomb must exceed the ratio cap"
+    );
     x
 }
 
@@ -30,26 +35,75 @@ fn with(extra: Vec<E>) -> Vec<u8> {
 
 fn corpus() -> Vec<(&'static str, Vec<u8>)> {
     // --- traversal and absolute paths
-    let mut c: Vec<(&'static str, Vec<u8>)> = vec![("slip_dotdot_root", with(vec![e("../evil.txt", b"x")]))];
-    c.push(("slip_dotdot_inside_game", with(vec![e("minecraft/../../evil.txt", b"x")])));
-    c.push(("slip_deep_dotdot", with(vec![e("minecraft/mods/../../../x", b"x")])));
-    c.push(("slip_backslash", with(vec![e("minecraft\\..\\..\\evil.txt", b"x")])));
+    let mut c: Vec<(&'static str, Vec<u8>)> =
+        vec![("slip_dotdot_root", with(vec![e("../evil.txt", b"x")]))];
+    c.push((
+        "slip_dotdot_inside_game",
+        with(vec![e("minecraft/../../evil.txt", b"x")]),
+    ));
+    c.push((
+        "slip_deep_dotdot",
+        with(vec![e("minecraft/mods/../../../x", b"x")]),
+    ));
+    c.push((
+        "slip_backslash",
+        with(vec![e("minecraft\\..\\..\\evil.txt", b"x")]),
+    ));
     c.push(("absolute_unix", with(vec![e("/abs/evil.txt", b"x")])));
     c.push(("absolute_windows_drive", with(vec![e("C:/evil.txt", b"x")])));
-    c.push(("absolute_windows_drive_backslash", with(vec![e("C:\\Users\\x\\evil.txt", b"x")])));
-    c.push(("unc_path", with(vec![e("\\\\server\\share\\evil.txt", b"x")])));
-    c.push(("dot_component", with(vec![e("minecraft/./mods/a.jar", b"x")])));
-    c.push(("empty_component", with(vec![e("minecraft//mods/a.jar", b"x")])));
+    c.push((
+        "absolute_windows_drive_backslash",
+        with(vec![e("C:\\Users\\x\\evil.txt", b"x")]),
+    ));
+    c.push((
+        "unc_path",
+        with(vec![e("\\\\server\\share\\evil.txt", b"x")]),
+    ));
+    c.push((
+        "dot_component",
+        with(vec![e("minecraft/./mods/a.jar", b"x")]),
+    ));
+    c.push((
+        "empty_component",
+        with(vec![e("minecraft//mods/a.jar", b"x")]),
+    ));
     c.push(("absolute_directory_entry", with(vec![e("/abs/", b"")])));
     c.push(("dotdot_directory_entry", with(vec![e("../up/", b"")])));
     // --- links
-    c.push(("symlink_to_etc", with(vec![e("minecraft/saves/World/link", b"/etc").link()])));
-    c.push(("symlink_to_parent", with(vec![e("minecraft/mods/up", b"..").link()])));
+    c.push((
+        "symlink_to_etc",
+        with(vec![e("minecraft/saves/World/link", b"/etc").link()]),
+    ));
+    c.push((
+        "symlink_to_parent",
+        with(vec![e("minecraft/mods/up", b"..").link()]),
+    ));
     // --- duplicates and flags
-    c.push(("duplicate_exact", with(vec![jar("minecraft/mods/a.jar"), jar("minecraft/mods/a.jar")])));
-    c.push(("duplicate_case", with(vec![jar("minecraft/mods/Dup.jar"), jar("minecraft/mods/dup.jar")])));
-    c.push(("duplicate_after_backslash", with(vec![jar("minecraft/mods\\b.jar"), jar("minecraft/mods/b.jar")])));
-    c.push(("encrypted", with(vec![jar("minecraft/mods/secret.jar").flags(1)])));
+    c.push((
+        "duplicate_exact",
+        with(vec![
+            jar("minecraft/mods/a.jar"),
+            jar("minecraft/mods/a.jar"),
+        ]),
+    ));
+    c.push((
+        "duplicate_case",
+        with(vec![
+            jar("minecraft/mods/Dup.jar"),
+            jar("minecraft/mods/dup.jar"),
+        ]),
+    ));
+    c.push((
+        "duplicate_after_backslash",
+        with(vec![
+            jar("minecraft/mods\\b.jar"),
+            jar("minecraft/mods/b.jar"),
+        ]),
+    ));
+    c.push((
+        "encrypted",
+        with(vec![jar("minecraft/mods/secret.jar").flags(1)]),
+    ));
     // --- Windows names and characters
     for (label, name) in [
         ("device_con", "minecraft/mods/CON.jar"),
@@ -68,32 +122,88 @@ fn corpus() -> Vec<(&'static str, Vec<u8>)> {
         c.push((label, with(vec![jar(name)])));
     }
     c.push(("empty_name_after_nul", with(vec![jar("\0minecraft/x")])));
-    c.push(("path_too_long", with(vec![jar(&format!("minecraft/mods/{}.jar", "a".repeat(260)))])));
-    c.push(("component_too_long", with(vec![jar(&format!("minecraft/mods/{}.jar", "b".repeat(210)))])));
+    c.push((
+        "path_too_long",
+        with(vec![jar(&format!(
+            "minecraft/mods/{}.jar",
+            "a".repeat(260)
+        ))]),
+    ));
+    c.push((
+        "component_too_long",
+        with(vec![jar(&format!(
+            "minecraft/mods/{}.jar",
+            "b".repeat(210)
+        ))]),
+    ));
     // --- bombs and caps
     c.push(("ratio_bomb", with(vec![bomb()])));
     let mut huge = e("minecraft/mods/huge.bin", b"x").deflated();
     huge.size = Some(0x8000_0000);
     c.push(("member_declared_2gib", with(vec![huge])));
     let mut total = good_instance();
-    total.extend((0..7).map(|i| e(&format!("minecraft/mods/big{i}.bin"), &vec![1u8; 1_200_000]).declared(1 << 30, 1_200_000)));
+    total.extend((0..7).map(|i| {
+        e(&format!("minecraft/mods/big{i}.bin"), &vec![1u8; 1_200_000]).declared(1 << 30, 1_200_000)
+    }));
     c.push(("total_over_6gib", raw_zip(&total)));
     c.push(("too_many_files", raw_zip(&many(50_001))));
     // --- VortexMC's own folder
-    c.push(("reserved_vortex_folder", with(vec![e("minecraft/.vortex/content.json", b"{}")])));
-    c.push(("reserved_vortex_folder_case", with(vec![e("minecraft/.VorteX/x", b"x")])));
+    c.push((
+        "reserved_vortex_folder",
+        with(vec![e("minecraft/.vortex/content.json", b"{}")]),
+    ));
+    c.push((
+        "reserved_vortex_folder_case",
+        with(vec![e("minecraft/.VorteX/x", b"x")]),
+    ));
     // --- unreadable or oversized descriptions
-    c.push(("instance_json_broken", raw_zip(&[e("instance.json", b"{not json"), jar("minecraft/mods/a.jar")])));
-    c.push(("instance_json_bad_utf8", raw_zip(&[e("instance.json", &[0xff, 0xfe, 0x00]), jar("minecraft/mods/a.jar")])));
-    c.push(("instance_json_too_large", raw_zip(&[e("instance.json", &vec![b' '; 300 * 1024]), jar("minecraft/mods/a.jar")])));
-    c.push(("instance_json_bad_crc", raw_zip(&[e("instance.json", b"{}").bad_crc(), jar("minecraft/mods/a.jar")])));
-    c.push(("mmc_pack_broken", raw_zip(&[e("mmc-pack.json", b"[[["), jar("minecraft/mods/a.jar")])));
-    c.push(("mmc_pack_bad_utf8", raw_zip(&[e("mmc-pack.json", &[0xc3, 0x28]), jar("minecraft/mods/a.jar")])));
+    c.push((
+        "instance_json_broken",
+        raw_zip(&[
+            e("instance.json", b"{not json"),
+            jar("minecraft/mods/a.jar"),
+        ]),
+    ));
+    c.push((
+        "instance_json_bad_utf8",
+        raw_zip(&[
+            e("instance.json", &[0xff, 0xfe, 0x00]),
+            jar("minecraft/mods/a.jar"),
+        ]),
+    ));
+    c.push((
+        "instance_json_too_large",
+        raw_zip(&[
+            e("instance.json", &vec![b' '; 300 * 1024]),
+            jar("minecraft/mods/a.jar"),
+        ]),
+    ));
+    c.push((
+        "instance_json_bad_crc",
+        raw_zip(&[
+            e("instance.json", b"{}").bad_crc(),
+            jar("minecraft/mods/a.jar"),
+        ]),
+    ));
+    c.push((
+        "mmc_pack_broken",
+        raw_zip(&[e("mmc-pack.json", b"[[["), jar("minecraft/mods/a.jar")]),
+    ));
+    c.push((
+        "mmc_pack_bad_utf8",
+        raw_zip(&[
+            e("mmc-pack.json", &[0xc3, 0x28]),
+            jar("minecraft/mods/a.jar"),
+        ]),
+    ));
     // --- not an instance at all
     c.push(("no_game_files", raw_zip(&[e("readme.txt", b"hello")])));
     c.push(("empty_archive", raw_zip(&[])));
     c.push(("only_a_directory", raw_zip(&[e("minecraft/", b"")])));
-    c.push(("game_folder_without_files", raw_zip(&[e("minecraft/", b""), e("instance.json", b"{}")])));
+    c.push((
+        "game_folder_without_files",
+        raw_zip(&[e("minecraft/", b""), e("instance.json", b"{}")]),
+    ));
     c.push(("not_a_zip", b"this is not a zip file at all".to_vec()));
     let ok = raw_zip(&good_instance());
     c.push(("truncated_zip", ok[..ok.len() - 30].to_vec()));
@@ -113,17 +223,27 @@ fn shape(r: vx_core::VxResult<Value>) -> Value {
 
 #[test]
 fn every_hostile_archive_is_refused_with_pythons_error() {
-    let Some(mut oracle) = Oracle::start() else { return };
+    let Some(mut oracle) = Oracle::start() else {
+        return;
+    };
     let env = Env::new();
     let dir = tempfile::tempdir().unwrap();
     let items = corpus();
-    assert!(items.len() >= 25, "the corpus must hold at least 25 archives, has {}", items.len());
+    assert!(
+        items.len() >= 25,
+        "the corpus must hold at least 25 archives, has {}",
+        items.len()
+    );
     let mut bad = vec![];
     for (label, bytes) in &items {
         let path = dir.path().join(format!("{label}.zip"));
         std::fs::write(&path, bytes).unwrap();
-        let want = oracle.call(json!({"op": "zip_review", "path": path.to_string_lossy(), "name": "evil.zip"}));
-        assert!(want.get("err").is_some(), "{label}: Python must refuse it, got {want}");
+        let want = oracle
+            .call(json!({"op": "zip_review", "path": path.to_string_lossy(), "name": "evil.zip"}));
+        assert!(
+            want.get("err").is_some(),
+            "{label}: Python must refuse it, got {want}"
+        );
         let picked = env.files.from_disk(&path).unwrap();
         let handle = picked["handle"].as_str().unwrap().to_string();
         let got = shape(env.zip.review(&handle));
@@ -131,31 +251,59 @@ fn every_hostile_archive_is_refused_with_pythons_error() {
             bad.push(format!("{label}: {}", differing(&got, &want)));
         }
         // an install attempt on the same handle creates nothing and leaves no scratch folder behind
-        let options = serde_json::Map::from_iter([("accept_programs".to_string(), json!(true)), ("mc_version".to_string(), json!("1.21.1"))]);
-        assert!(env.zip.prepare_install(&handle, &options).is_err(), "{label}: install must refuse too");
-        assert_eq!(env.instance_dirs(), Vec::<String>::new(), "{label}: an instance appeared");
-        assert_eq!(env.tmp_leftovers(), Vec::<String>::new(), "{label}: scratch left behind");
+        let options = serde_json::Map::from_iter([
+            ("accept_programs".to_string(), json!(true)),
+            ("mc_version".to_string(), json!("1.21.1")),
+        ]);
+        assert!(
+            env.zip.prepare_install(&handle, &options).is_err(),
+            "{label}: install must refuse too"
+        );
+        assert_eq!(
+            env.instance_dirs(),
+            Vec::<String>::new(),
+            "{label}: an instance appeared"
+        );
+        assert_eq!(
+            env.tmp_leftovers(),
+            Vec::<String>::new(),
+            "{label}: scratch left behind"
+        );
     }
-    assert!(bad.is_empty(), "{} of {} differ:\n{}", bad.len(), items.len(), bad.join("\n"));
+    assert!(
+        bad.is_empty(),
+        "{} of {} differ:\n{}",
+        bad.len(),
+        items.len(),
+        bad.join("\n")
+    );
 }
 
 #[test]
 fn the_reference_instance_zip_is_accepted_so_the_corpus_is_not_refusing_everything() {
-    let Some(mut oracle) = Oracle::start() else { return };
+    let Some(mut oracle) = Oracle::start() else {
+        return;
+    };
     let env = Env::new();
     let dir = tempfile::tempdir().unwrap();
     let path = dir.path().join("good.zip");
     std::fs::write(&path, raw_zip(&good_instance())).unwrap();
-    let want = oracle.call(json!({"op": "zip_review", "path": path.to_string_lossy(), "name": "good.zip"}));
+    let want = oracle
+        .call(json!({"op": "zip_review", "path": path.to_string_lossy(), "name": "good.zip"}));
     assert!(want.get("ok").is_some(), "{want}");
-    let handle = env.files.from_disk(&path).unwrap()["handle"].as_str().unwrap().to_string();
+    let handle = env.files.from_disk(&path).unwrap()["handle"]
+        .as_str()
+        .unwrap()
+        .to_string();
     assert_eq!(shape(env.zip.review(&handle)), want);
 }
 
 /// Archives that look odd but that Python accepts (it neutralises them): Rust must accept them the same way.
 #[test]
 fn odd_but_neutralised_archives_are_accepted_like_python() {
-    let Some(mut oracle) = Oracle::start() else { return };
+    let Some(mut oracle) = Oracle::start() else {
+        return;
+    };
     let env = Env::new();
     let dir = tempfile::tempdir().unwrap();
     let cases: Vec<(&str, Vec<u8>)> = vec![
@@ -177,12 +325,18 @@ fn odd_but_neutralised_archives_are_accepted_like_python() {
         let path = dir.path().join(format!("{label}.zip"));
         std::fs::write(&path, bytes).unwrap();
         let want = oracle.call(json!({"op": "zip_review", "path": path.to_string_lossy(), "name": format!("{label}.zip")}));
-        let handle = env.files.from_disk(&path).unwrap()["handle"].as_str().unwrap().to_string();
+        let handle = env.files.from_disk(&path).unwrap()["handle"]
+            .as_str()
+            .unwrap()
+            .to_string();
         let got = shape(env.zip.review(&handle));
         if got != want {
             bad.push(format!("{label}: {}", differing(&got, &want)));
         }
-        assert!(want.get("ok").is_some(), "{label}: Python must accept it, got {want}");
+        assert!(
+            want.get("ok").is_some(),
+            "{label}: Python must accept it, got {want}"
+        );
     }
     assert!(bad.is_empty(), "{}", bad.join("\n"));
 }
@@ -194,7 +348,19 @@ fn differing(a: &Value, b: &Value) -> String {
             let k = x.keys().next().unwrap();
             differing(&x[k], &y[k])
         }
-        (Some(x), Some(y)) => x.keys().chain(y.keys()).filter(|k| x.get(*k) != y.get(*k)).map(|k| format!("{k}: rust {} / python {}", x.get(k).unwrap_or(&Value::Null), y.get(k).unwrap_or(&Value::Null))).collect::<Vec<_>>().join("; "),
+        (Some(x), Some(y)) => x
+            .keys()
+            .chain(y.keys())
+            .filter(|k| x.get(*k) != y.get(*k))
+            .map(|k| {
+                format!(
+                    "{k}: rust {} / python {}",
+                    x.get(k).unwrap_or(&Value::Null),
+                    y.get(k).unwrap_or(&Value::Null)
+                )
+            })
+            .collect::<Vec<_>>()
+            .join("; "),
         _ => format!("rust {a} / python {b}"),
     }
 }

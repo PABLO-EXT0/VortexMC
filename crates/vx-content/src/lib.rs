@@ -3,6 +3,7 @@
 #![allow(clippy::type_complexity, clippy::too_many_arguments)]
 
 pub mod backups;
+pub mod bridge;
 pub mod content;
 pub mod fsx;
 pub mod home_servers;
@@ -10,21 +11,20 @@ pub mod modpack;
 pub mod mods;
 pub mod notifications;
 pub mod packs;
-pub mod server_ping;
-pub mod services;
-pub mod bridge;
-pub mod screenshots;
-pub mod servers;
-pub mod textconfig;
 pub mod progress;
 pub mod quickplay;
 pub mod removal;
+pub mod screenshots;
+pub mod server_ping;
+pub mod servers;
+pub mod services;
 pub mod storage_usage;
+pub mod textconfig;
 pub mod trash;
 pub mod world_copy;
+pub mod world_facts;
 pub mod world_transfer;
 pub mod world_trash;
-pub mod world_facts;
 pub mod worlds;
 
 /// Python's `str.isprintable()` for the characters worlds and servers can carry.
@@ -40,7 +40,11 @@ pub fn printable(c: char) -> bool {
 
 /// `"".join(c for c in value if c.isprintable())[:limit]` for text read from untrusted files.
 pub fn clean_text(value: &str, limit: usize) -> String {
-    value.chars().filter(|c| printable(*c)).take(limit).collect()
+    value
+        .chars()
+        .filter(|c| printable(*c))
+        .take(limit)
+        .collect()
 }
 
 /// Free bytes on the disk holding `path` (unknown platforms report no limit).
@@ -68,7 +72,10 @@ pub fn disk_usage(path: &std::path::Path) -> Option<(u64, u64)> {
         let mut s: libc::statvfs = unsafe { std::mem::zeroed() };
         if unsafe { libc::statvfs(c.as_ptr(), &mut s) } == 0 {
             let fr = s.f_frsize as u64;
-            return Some(((s.f_bavail as u64).saturating_mul(fr), (s.f_blocks as u64).saturating_mul(fr)));
+            return Some((
+                (s.f_bavail as u64).saturating_mul(fr),
+                (s.f_blocks as u64).saturating_mul(fr),
+            ));
         }
     }
     let _ = path;
@@ -80,7 +87,12 @@ pub fn local_stamp() -> String {
     let t = time::OffsetDateTime::now_local().unwrap_or_else(|_| time::OffsetDateTime::now_utc());
     format!(
         "{:04}{:02}{:02}-{:02}{:02}{:02}",
-        t.year(), u8::from(t.month()), t.day(), t.hour(), t.minute(), t.second()
+        t.year(),
+        u8::from(t.month()),
+        t.day(),
+        t.hour(),
+        t.minute(),
+        t.second()
     )
 }
 
