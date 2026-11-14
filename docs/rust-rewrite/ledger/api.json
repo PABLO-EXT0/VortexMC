@@ -4,6 +4,10 @@
   "kind": "api",
   "source": "vortexmc/api.py:70",
   "phase": "2",
+  "status": "done",
+  "rust_path": "crates/vx-shell/src/handlers.rs",
+  "test": "crates/vx-shell/tests/shell.rs::golden_recordings_match_for_core_methods",
+  "notes": "same keys; `python` holds the Rust compiler version (About page label says Python: UI change deferred)",
   "signature": {
    "class": "Api",
    "args": [],
@@ -23,17 +27,17 @@
     "warnings"
    ],
    "doc": ""
-  },
-  "status": "done",
-  "rust_path": "crates/vx-shell/src/handlers.rs",
-  "test": "crates/vx-shell/tests/shell.rs::golden_recordings_match_for_core_methods",
-  "notes": "same keys; `python` holds the Rust compiler version (About page label says Python: UI change deferred)"
+  }
  },
  {
   "id": "api/get_config",
   "kind": "api",
   "source": "vortexmc/api.py:78",
   "phase": "1",
+  "status": "done",
+  "rust_path": "crates/vx-shell/src/handlers.rs",
+  "test": "crates/vx-shell/tests/shell.rs::golden_recordings_match_for_core_methods",
+  "notes": "",
   "signature": {
    "class": "Api",
    "args": [],
@@ -43,17 +47,17 @@
   "shape": {
    "return_keys": [],
    "doc": ""
-  },
-  "status": "done",
-  "rust_path": "crates/vx-shell/src/handlers.rs",
-  "test": "crates/vx-shell/tests/shell.rs::golden_recordings_match_for_core_methods",
-  "notes": ""
+  }
  },
  {
   "id": "api/set_config",
   "kind": "api",
   "source": "vortexmc/api.py:82",
   "phase": "1",
+  "status": "done",
+  "rust_path": "crates/vx-shell/src/handlers.rs",
+  "test": "crates/vx-shell/tests/shell.rs::golden_recordings_match_for_core_methods",
+  "notes": "",
   "signature": {
    "class": "Api",
    "args": [
@@ -65,17 +69,17 @@
   "shape": {
    "return_keys": [],
    "doc": ""
-  },
-  "status": "done",
-  "rust_path": "crates/vx-shell/src/handlers.rs",
-  "test": "crates/vx-shell/tests/shell.rs::golden_recordings_match_for_core_methods",
-  "notes": ""
+  }
  },
  {
   "id": "api/get_paths",
   "kind": "api",
   "source": "vortexmc/api.py:88",
   "phase": "1",
+  "status": "done",
+  "rust_path": "crates/vx-shell/src/handlers.rs",
+  "test": "crates/vx-shell/tests/shell.rs::golden_recordings_match_for_core_methods",
+  "notes": "",
   "signature": {
    "class": "Api",
    "args": [],
@@ -85,17 +89,17 @@
   "shape": {
    "return_keys": [],
    "doc": ""
-  },
-  "status": "done",
-  "rust_path": "crates/vx-shell/src/handlers.rs",
-  "test": "crates/vx-shell/tests/shell.rs::golden_recordings_match_for_core_methods",
-  "notes": ""
+  }
  },
  {
   "id": "api/open_folder",
   "kind": "api",
   "source": "vortexmc/api.py:92",
   "phase": "2",
+  "status": "done",
+  "rust_path": "crates/vx-shell/src/handlers.rs",
+  "test": "crates/vx-shell/tests/shell.rs::golden_recordings_match_for_core_methods",
+  "notes": "",
   "signature": {
    "class": "Api",
    "args": [
@@ -107,17 +111,17 @@
   "shape": {
    "return_keys": [],
    "doc": ""
-  },
-  "status": "done",
-  "rust_path": "crates/vx-shell/src/handlers.rs",
-  "test": "crates/vx-shell/tests/shell.rs::golden_recordings_match_for_core_methods",
-  "notes": ""
+  }
  },
  {
   "id": "api/get_log_tail",
   "kind": "api",
   "source": "vortexmc/api.py:102",
   "phase": "1",
+  "status": "done",
+  "rust_path": "crates/vx-shell/src/handlers.rs",
+  "test": "crates/vx-shell/tests/shell.rs::golden_recordings_match_for_core_methods",
+  "notes": "",
   "signature": {
    "class": "Api",
    "args": [
@@ -131,17 +135,17 @@
   "shape": {
    "return_keys": [],
    "doc": ""
-  },
-  "status": "done",
-  "rust_path": "crates/vx-shell/src/handlers.rs",
-  "test": "crates/vx-shell/tests/shell.rs::golden_recordings_match_for_core_methods",
-  "notes": ""
+  }
  },
  {
   "id": "api/list_tasks",
   "kind": "api",
   "source": "vortexmc/api.py:106",
   "phase": "1",
+  "status": "done",
+  "rust_path": "crates/vx-shell/src/handlers.rs",
+  "test": "crates/vx-shell/tests/shell.rs::golden_recordings_match_for_core_methods",
+  "notes": "",
   "signature": {
    "class": "Api",
    "args": [],
@@ -151,17 +155,17 @@
   "shape": {
    "return_keys": [],
    "doc": ""
-  },
-  "status": "done",
-  "rust_path": "crates/vx-shell/src/handlers.rs",
-  "test": "crates/vx-shell/tests/shell.rs::golden_recordings_match_for_core_methods",
-  "notes": ""
+  }
  },
  {
   "id": "api/start_demo_task",
   "kind": "api",
   "source": "vortexmc/api.py:110",
   "phase": "1",
+  "status": "done",
+  "rust_path": "crates/vx-shell/src/handlers.rs",
+  "test": "crates/vx-shell/tests/shell.rs::argument_count_errors_match_python",
+  "notes": "validation via require_int; demo loop identical",
   "signature": {
    "class": "Api",
    "args": [
@@ -175,17 +179,17 @@
   "shape": {
    "return_keys": [],
    "doc": ""
-  },
-  "status": "done",
-  "rust_path": "crates/vx-shell/src/handlers.rs",
-  "test": "crates/vx-shell/tests/shell.rs::argument_count_errors_match_python",
-  "notes": "validation via require_int; demo loop identical"
+  }
  },
  {
   "id": "api/cancel_task",
   "kind": "api",
   "source": "vortexmc/api.py:115",
   "phase": "1",
+  "status": "done",
+  "rust_path": "crates/vx-shell/src/handlers.rs",
+  "test": "crates/vx-shell/tests/shell.rs::golden_recordings_match_for_core_methods",
+  "notes": "",
   "signature": {
    "class": "Api",
    "args": [
@@ -197,17 +201,17 @@
   "shape": {
    "return_keys": [],
    "doc": ""
-  },
-  "status": "done",
-  "rust_path": "crates/vx-shell/src/handlers.rs",
-  "test": "crates/vx-shell/tests/shell.rs::golden_recordings_match_for_core_methods",
-  "notes": ""
+  }
  },
  {
   "id": "api/report_ui_error",
   "kind": "api",
   "source": "vortexmc/api.py:119",
   "phase": "1",
+  "status": "done",
+  "rust_path": "crates/vx-shell/src/handlers.rs",
+  "test": "crates/vx-shell/tests/shell.rs::golden_recordings_match_for_core_methods",
+  "notes": "",
   "signature": {
    "class": "Api",
    "args": [
@@ -222,17 +226,17 @@
   "shape": {
    "return_keys": [],
    "doc": ""
-  },
-  "status": "done",
-  "rust_path": "crates/vx-shell/src/handlers.rs",
-  "test": "crates/vx-shell/tests/shell.rs::golden_recordings_match_for_core_methods",
-  "notes": ""
+  }
  },
  {
   "id": "api/list_accounts",
   "kind": "api",
   "source": "vortexmc/api_accounts.py:17",
   "phase": "4a",
+  "status": "done",
+  "rust_path": "crates/vx-game/src/accounts/bridge.rs",
+  "test": "crates/vx-game/tests/accounts.rs::offline_accounts_add_remove_and_switch",
+  "notes": "",
   "signature": {
    "class": "AccountsApi",
    "args": [],
@@ -242,17 +246,17 @@
   "shape": {
    "return_keys": [],
    "doc": ""
-  },
-  "status": "done",
-  "rust_path": "crates/vx-game/src/accounts/bridge.rs",
-  "test": "crates/vx-game/tests/accounts.rs::offline_accounts_add_remove_and_switch",
-  "notes": ""
+  }
  },
  {
   "id": "api/add_offline_account",
   "kind": "api",
   "source": "vortexmc/api_accounts.py:21",
   "phase": "4a",
+  "status": "done",
+  "rust_path": "crates/vx-game/src/accounts/bridge.rs",
+  "test": "crates/vx-game/tests/accounts.rs::bridge_validation_matches_the_golden_recordings",
+  "notes": "",
   "signature": {
    "class": "AccountsApi",
    "args": [
@@ -264,17 +268,17 @@
   "shape": {
    "return_keys": [],
    "doc": ""
-  },
-  "status": "done",
-  "rust_path": "crates/vx-game/src/accounts/bridge.rs",
-  "test": "crates/vx-game/tests/accounts.rs::bridge_validation_matches_the_golden_recordings",
-  "notes": ""
+  }
  },
  {
   "id": "api/remove_account",
   "kind": "api",
   "source": "vortexmc/api_accounts.py:26",
   "phase": "4a",
+  "status": "done",
+  "rust_path": "crates/vx-game/src/accounts/bridge.rs",
+  "test": "crates/vx-game/tests/accounts.rs::offline_accounts_add_remove_and_switch",
+  "notes": "",
   "signature": {
    "class": "AccountsApi",
    "args": [
@@ -286,17 +290,17 @@
   "shape": {
    "return_keys": [],
    "doc": ""
-  },
-  "status": "done",
-  "rust_path": "crates/vx-game/src/accounts/bridge.rs",
-  "test": "crates/vx-game/tests/accounts.rs::offline_accounts_add_remove_and_switch",
-  "notes": ""
+  }
  },
  {
   "id": "api/set_active_account",
   "kind": "api",
   "source": "vortexmc/api_accounts.py:32",
   "phase": "4a",
+  "status": "done",
+  "rust_path": "crates/vx-game/src/accounts/bridge.rs",
+  "test": "crates/vx-game/tests/accounts.rs::offline_accounts_add_remove_and_switch",
+  "notes": "",
   "signature": {
    "class": "AccountsApi",
    "args": [
@@ -308,17 +312,17 @@
   "shape": {
    "return_keys": [],
    "doc": ""
-  },
-  "status": "done",
-  "rust_path": "crates/vx-game/src/accounts/bridge.rs",
-  "test": "crates/vx-game/tests/accounts.rs::offline_accounts_add_remove_and_switch",
-  "notes": ""
+  }
  },
  {
   "id": "api/sign_out_account",
   "kind": "api",
   "source": "vortexmc/api_accounts.py:37",
   "phase": "4a",
+  "status": "done",
+  "rust_path": "crates/vx-game/src/accounts/bridge.rs",
+  "test": "crates/vx-game/tests/accounts.rs::microsoft_sign_in_end_to_end_tokens_only_in_the_vault",
+  "notes": "",
   "signature": {
    "class": "AccountsApi",
    "args": [
@@ -330,17 +334,17 @@
   "shape": {
    "return_keys": [],
    "doc": ""
-  },
-  "status": "done",
-  "rust_path": "crates/vx-game/src/accounts/bridge.rs",
-  "test": "crates/vx-game/tests/accounts.rs::microsoft_sign_in_end_to_end_tokens_only_in_the_vault",
-  "notes": ""
+  }
  },
  {
   "id": "api/start_microsoft_login",
   "kind": "api",
   "source": "vortexmc/api_accounts.py:41",
   "phase": "4a",
+  "status": "done",
+  "rust_path": "crates/vx-game/src/accounts/bridge.rs",
+  "test": "crates/vx-game/tests/accounts.rs::microsoft_sign_in_end_to_end_tokens_only_in_the_vault",
+  "notes": "",
   "signature": {
    "class": "AccountsApi",
    "args": [
@@ -354,17 +358,17 @@
   "shape": {
    "return_keys": [],
    "doc": ""
-  },
-  "status": "done",
-  "rust_path": "crates/vx-game/src/accounts/bridge.rs",
-  "test": "crates/vx-game/tests/accounts.rs::microsoft_sign_in_end_to_end_tokens_only_in_the_vault",
-  "notes": ""
+  }
  },
  {
   "id": "api/sign_in_elyby",
   "kind": "api",
   "source": "vortexmc/api_accounts.py:45",
   "phase": "4a",
+  "status": "done",
+  "rust_path": "crates/vx-game/src/accounts/bridge.rs",
+  "test": "crates/vx-game/tests/accounts.rs::elyby_sign_in_two_factor_renew_and_launch",
+  "notes": "",
   "signature": {
    "class": "AccountsApi",
    "args": [
@@ -382,17 +386,17 @@
   "shape": {
    "return_keys": [],
    "doc": "Signs in to Ely.by with a username or email and the password (and the authenticator code when it asks)."
-  },
-  "status": "done",
-  "rust_path": "crates/vx-game/src/accounts/bridge.rs",
-  "test": "crates/vx-game/tests/accounts.rs::elyby_sign_in_two_factor_renew_and_launch",
-  "notes": ""
+  }
  },
  {
   "id": "api/open_microsoft_login",
   "kind": "api",
   "source": "vortexmc/api_accounts.py:54",
   "phase": "4a",
+  "status": "todo",
+  "rust_path": "crates/vx-game/src/accounts/bridge.rs",
+  "test": null,
+  "notes": "implemented (sign_in_page check + open_url); not tested: it opens the real browser",
   "signature": {
    "class": "AccountsApi",
    "args": [],
@@ -402,17 +406,17 @@
   "shape": {
    "return_keys": [],
    "doc": ""
-  },
-  "status": "todo",
-  "rust_path": "crates/vx-game/src/accounts/bridge.rs",
-  "test": null,
-  "notes": "implemented (sign_in_page check + open_url); not tested: it opens the real browser"
+  }
  },
  {
   "id": "api/get_account_skin",
   "kind": "api",
   "source": "vortexmc/api_accounts.py:62",
   "phase": "4a",
+  "status": "done",
+  "rust_path": "crates/vx-game/src/accounts/bridge.rs",
+  "test": "crates/vx-game/tests/accounts.rs::microsoft_skins_profile_upload_variant_cape",
+  "notes": "",
   "signature": {
    "class": "AccountsApi",
    "args": [
@@ -424,17 +428,17 @@
   "shape": {
    "return_keys": [],
    "doc": ""
-  },
-  "status": "done",
-  "rust_path": "crates/vx-game/src/accounts/bridge.rs",
-  "test": "crates/vx-game/tests/accounts.rs::microsoft_skins_profile_upload_variant_cape",
-  "notes": ""
+  }
  },
  {
   "id": "api/get_skin_profile",
   "kind": "api",
   "source": "vortexmc/api_accounts.py:66",
   "phase": "4a",
+  "status": "done",
+  "rust_path": "crates/vx-game/src/accounts/bridge.rs",
+  "test": "crates/vx-game/tests/accounts.rs::microsoft_skins_profile_upload_variant_cape",
+  "notes": "",
   "signature": {
    "class": "AccountsApi",
    "args": [
@@ -446,17 +450,17 @@
   "shape": {
    "return_keys": [],
    "doc": ""
-  },
-  "status": "done",
-  "rust_path": "crates/vx-game/src/accounts/bridge.rs",
-  "test": "crates/vx-game/tests/accounts.rs::microsoft_skins_profile_upload_variant_cape",
-  "notes": ""
+  }
  },
  {
   "id": "api/upload_skin",
   "kind": "api",
   "source": "vortexmc/api_accounts.py:70",
   "phase": "4a",
+  "status": "done",
+  "rust_path": "crates/vx-game/src/accounts/bridge.rs",
+  "test": "crates/vx-game/tests/accounts.rs::microsoft_skins_profile_upload_variant_cape",
+  "notes": "",
   "signature": {
    "class": "AccountsApi",
    "args": [
@@ -470,17 +474,17 @@
   "shape": {
    "return_keys": [],
    "doc": ""
-  },
-  "status": "done",
-  "rust_path": "crates/vx-game/src/accounts/bridge.rs",
-  "test": "crates/vx-game/tests/accounts.rs::microsoft_skins_profile_upload_variant_cape",
-  "notes": ""
+  }
  },
  {
   "id": "api/set_skin_variant",
   "kind": "api",
   "source": "vortexmc/api_accounts.py:75",
   "phase": "4a",
+  "status": "done",
+  "rust_path": "crates/vx-game/src/accounts/bridge.rs",
+  "test": "crates/vx-game/tests/accounts.rs::local_skins_for_offline_profiles_and_saved_skins",
+  "notes": "",
   "signature": {
    "class": "AccountsApi",
    "args": [
@@ -493,17 +497,17 @@
   "shape": {
    "return_keys": [],
    "doc": ""
-  },
-  "status": "done",
-  "rust_path": "crates/vx-game/src/accounts/bridge.rs",
-  "test": "crates/vx-game/tests/accounts.rs::local_skins_for_offline_profiles_and_saved_skins",
-  "notes": ""
+  }
  },
  {
   "id": "api/reset_skin",
   "kind": "api",
   "source": "vortexmc/api_accounts.py:79",
   "phase": "4a",
+  "status": "done",
+  "rust_path": "crates/vx-game/src/accounts/bridge.rs",
+  "test": "crates/vx-game/tests/accounts.rs::microsoft_skins_profile_upload_variant_cape",
+  "notes": "",
   "signature": {
    "class": "AccountsApi",
    "args": [
@@ -515,17 +519,17 @@
   "shape": {
    "return_keys": [],
    "doc": ""
-  },
-  "status": "done",
-  "rust_path": "crates/vx-game/src/accounts/bridge.rs",
-  "test": "crates/vx-game/tests/accounts.rs::microsoft_skins_profile_upload_variant_cape",
-  "notes": ""
+  }
  },
  {
   "id": "api/set_cape",
   "kind": "api",
   "source": "vortexmc/api_accounts.py:83",
   "phase": "4a",
+  "status": "done",
+  "rust_path": "crates/vx-game/src/accounts/bridge.rs",
+  "test": "crates/vx-game/tests/accounts.rs::microsoft_skins_profile_upload_variant_cape",
+  "notes": "",
   "signature": {
    "class": "AccountsApi",
    "args": [
@@ -540,17 +544,17 @@
   "shape": {
    "return_keys": [],
    "doc": ""
-  },
-  "status": "done",
-  "rust_path": "crates/vx-game/src/accounts/bridge.rs",
-  "test": "crates/vx-game/tests/accounts.rs::microsoft_skins_profile_upload_variant_cape",
-  "notes": ""
+  }
  },
  {
   "id": "api/get_integrations",
   "kind": "api",
   "source": "vortexmc/api_app.py:14",
   "phase": "10",
+  "status": "todo",
+  "rust_path": null,
+  "test": null,
+  "notes": "",
   "signature": {
    "class": "AppApi",
    "args": [],
@@ -560,17 +564,17 @@
   "shape": {
    "return_keys": [],
    "doc": ""
-  },
-  "status": "todo",
-  "rust_path": null,
-  "test": null,
-  "notes": ""
+  }
  },
  {
   "id": "api/get_release_notes",
   "kind": "api",
   "source": "vortexmc/api_app.py:18",
   "phase": "10",
+  "status": "todo",
+  "rust_path": null,
+  "test": null,
+  "notes": "",
   "signature": {
    "class": "AppApi",
    "args": [
@@ -582,17 +586,17 @@
   "shape": {
    "return_keys": [],
    "doc": "The notes published on GitHub for exactly this release, or None (Home then shows its bundled text)."
-  },
-  "status": "todo",
-  "rust_path": null,
-  "test": null,
-  "notes": ""
+  }
  },
  {
   "id": "api/check_for_updates",
   "kind": "api",
   "source": "vortexmc/api_app.py:23",
   "phase": "10",
+  "status": "todo",
+  "rust_path": null,
+  "test": null,
+  "notes": "",
   "signature": {
    "class": "AppApi",
    "args": [],
@@ -602,17 +606,17 @@
   "shape": {
    "return_keys": [],
    "doc": "Ask the release page now (the automatic check runs at most every 6 hours). Network errors come back as state=error."
-  },
-  "status": "todo",
-  "rust_path": null,
-  "test": null,
-  "notes": ""
+  }
  },
  {
   "id": "api/install_update",
   "kind": "api",
   "source": "vortexmc/api_app.py:28",
   "phase": "10",
+  "status": "todo",
+  "rust_path": null,
+  "test": null,
+  "notes": "",
   "signature": {
    "class": "AppApi",
    "args": [],
@@ -622,17 +626,17 @@
   "shape": {
    "return_keys": [],
    "doc": "Download, verify the signature and hash, then apply. Returns the task; the result arrives as the update_result event."
-  },
-  "status": "todo",
-  "rust_path": null,
-  "test": null,
-  "notes": ""
+  }
  },
  {
   "id": "api/report_startup",
   "kind": "api",
   "source": "vortexmc/api_app.py:33",
   "phase": "10",
+  "status": "todo",
+  "rust_path": null,
+  "test": null,
+  "notes": "",
   "signature": {
    "class": "AppApi",
    "args": [
@@ -644,17 +648,17 @@
   "shape": {
    "return_keys": [],
    "doc": "The page's own start-up timings (first paint, interactive, splash length): logged and kept locally, never sent anywhere."
-  },
-  "status": "todo",
-  "rust_path": null,
-  "test": null,
-  "notes": ""
+  }
  },
  {
   "id": "api/window_action",
   "kind": "api",
   "source": "vortexmc/api_app.py:38",
   "phase": "2",
+  "status": "done",
+  "rust_path": "crates/vx-shell/src/handlers.rs",
+  "test": "crates/vx-shell/tests/shell.rs::golden_recordings_match_for_core_methods",
+  "notes": "",
   "signature": {
    "class": "AppApi",
    "args": [
@@ -666,17 +670,17 @@
   "shape": {
    "return_keys": [],
    "doc": "The drawn title bar's buttons: minimize, maximize (a toggle) or close. Close honors close-to-tray."
-  },
-  "status": "done",
-  "rust_path": "crates/vx-shell/src/handlers.rs",
-  "test": "crates/vx-shell/tests/shell.rs::golden_recordings_match_for_core_methods",
-  "notes": ""
+  }
  },
  {
   "id": "api/window_resize",
   "kind": "api",
   "source": "vortexmc/api_app.py:43",
   "phase": "2",
+  "status": "done",
+  "rust_path": "crates/vx-shell/src/handlers.rs",
+  "test": "crates/vx-shell/tests/shell.rs::golden_recordings_match_for_core_methods",
+  "notes": "",
   "signature": {
    "class": "AppApi",
    "args": [
@@ -689,17 +693,17 @@
   "shape": {
    "return_keys": [],
    "doc": "The drawn title bar has no system edges to drag, so the page's grips ask for the size here."
-  },
-  "status": "done",
-  "rust_path": "crates/vx-shell/src/handlers.rs",
-  "test": "crates/vx-shell/tests/shell.rs::golden_recordings_match_for_core_methods",
-  "notes": ""
+  }
  },
  {
   "id": "api/quit_app",
   "kind": "api",
   "source": "vortexmc/api_app.py:48",
   "phase": "2",
+  "status": "done",
+  "rust_path": "crates/vx-shell/src/handlers.rs",
+  "test": "crates/vx-shell/tests/shell.rs::close_to_tray_cancels_the_close_unless_quitting",
+  "notes": "",
   "signature": {
    "class": "AppApi",
    "args": [],
@@ -709,17 +713,17 @@
   "shape": {
    "return_keys": [],
    "doc": ""
-  },
-  "status": "done",
-  "rust_path": "crates/vx-shell/src/handlers.rs",
-  "test": "crates/vx-shell/tests/shell.rs::close_to_tray_cancels_the_close_unless_quitting",
-  "notes": ""
+  }
  },
  {
   "id": "api/export_theme",
   "kind": "api",
   "source": "vortexmc/api_appearance.py:14",
   "phase": "10",
+  "status": "todo",
+  "rust_path": null,
+  "test": null,
+  "notes": "",
   "signature": {
    "class": "AppearanceApi",
    "args": [
@@ -734,17 +738,17 @@
     "name"
    ],
    "doc": ""
-  },
-  "status": "todo",
-  "rust_path": null,
-  "test": null,
-  "notes": ""
+  }
  },
  {
   "id": "api/import_theme",
   "kind": "api",
   "source": "vortexmc/api_appearance.py:22",
   "phase": "10",
+  "status": "todo",
+  "rust_path": null,
+  "test": null,
+  "notes": "",
   "signature": {
    "class": "AppearanceApi",
    "args": [
@@ -756,17 +760,17 @@
   "shape": {
    "return_keys": [],
    "doc": ""
-  },
-  "status": "todo",
-  "rust_path": null,
-  "test": null,
-  "notes": ""
+  }
  },
  {
   "id": "api/export_preset",
   "kind": "api",
   "source": "vortexmc/api_appearance.py:31",
   "phase": "10",
+  "status": "todo",
+  "rust_path": null,
+  "test": null,
+  "notes": "",
   "signature": {
    "class": "AppearanceApi",
    "args": [
@@ -781,17 +785,17 @@
     "name"
    ],
    "doc": "Saved presets only; built-in ones are UI data and are duplicated first."
-  },
-  "status": "todo",
-  "rust_path": null,
-  "test": null,
-  "notes": ""
+  }
  },
  {
   "id": "api/import_preset",
   "kind": "api",
   "source": "vortexmc/api_appearance.py:42",
   "phase": "10",
+  "status": "todo",
+  "rust_path": null,
+  "test": null,
+  "notes": "",
   "signature": {
    "class": "AppearanceApi",
    "args": [
@@ -803,17 +807,17 @@
   "shape": {
    "return_keys": [],
    "doc": "Adds the preset to the list and leaves the current look alone."
-  },
-  "status": "todo",
-  "rust_path": null,
-  "test": null,
-  "notes": ""
+  }
  },
  {
   "id": "api/set_background",
   "kind": "api",
   "source": "vortexmc/api_appearance.py:51",
   "phase": "10",
+  "status": "todo",
+  "rust_path": null,
+  "test": null,
+  "notes": "",
   "signature": {
    "class": "AppearanceApi",
    "args": [
@@ -825,17 +829,17 @@
   "shape": {
    "return_keys": [],
    "doc": "data is the image as base64 text (the UI reads the picked file)."
-  },
-  "status": "todo",
-  "rust_path": null,
-  "test": null,
-  "notes": ""
+  }
  },
  {
   "id": "api/clear_background",
   "kind": "api",
   "source": "vortexmc/api_appearance.py:64",
   "phase": "10",
+  "status": "todo",
+  "rust_path": null,
+  "test": null,
+  "notes": "",
   "signature": {
    "class": "AppearanceApi",
    "args": [],
@@ -845,17 +849,17 @@
   "shape": {
    "return_keys": [],
    "doc": ""
-  },
-  "status": "todo",
-  "rust_path": null,
-  "test": null,
-  "notes": ""
+  }
  },
  {
   "id": "api/set_look_background",
   "kind": "api",
   "source": "vortexmc/api_appearance.py:82",
   "phase": "10",
+  "status": "todo",
+  "rust_path": null,
+  "test": null,
+  "notes": "",
   "signature": {
    "class": "AppearanceApi",
    "args": [
@@ -868,17 +872,17 @@
   "shape": {
    "return_keys": [],
    "doc": "A wallpaper for one saved look (an instance's own look), next to the launcher's main background."
-  },
-  "status": "todo",
-  "rust_path": null,
-  "test": null,
-  "notes": ""
+  }
  },
  {
   "id": "api/clear_look_background",
   "kind": "api",
   "source": "vortexmc/api_appearance.py:95",
   "phase": "10",
+  "status": "todo",
+  "rust_path": null,
+  "test": null,
+  "notes": "",
   "signature": {
    "class": "AppearanceApi",
    "args": [
@@ -890,17 +894,17 @@
   "shape": {
    "return_keys": [],
    "doc": "The look goes back to the launcher's main background."
-  },
-  "status": "todo",
-  "rust_path": null,
-  "test": null,
-  "notes": ""
+  }
  },
  {
   "id": "api/reset_appearance",
   "kind": "api",
   "source": "vortexmc/api_appearance.py:102",
   "phase": "10",
+  "status": "todo",
+  "rust_path": null,
+  "test": null,
+  "notes": "",
   "signature": {
    "class": "AppearanceApi",
    "args": [],
@@ -910,17 +914,17 @@
   "shape": {
    "return_keys": [],
    "doc": "Back to defaults. Language is not an appearance setting, and saved themes, presets and bindings are the"
-  },
-  "status": "todo",
-  "rust_path": null,
-  "test": null,
-  "notes": ""
+  }
  },
  {
   "id": "api/search_content",
   "kind": "api",
   "source": "vortexmc/api_content.py:34",
   "phase": "6",
+  "status": "done",
+  "rust_path": "crates/vx-content/src/content/bridge.rs",
+  "test": "crates/vx-shell/tests/shell.rs::golden_validation_cases_match_for_phase5_and_6_methods",
+  "notes": "",
   "signature": {
    "class": "ContentApi",
    "args": [
@@ -932,17 +936,17 @@
   "shape": {
    "return_keys": [],
    "doc": "One page of results. params: query, kind, sources, mc_version, loader, category, sort, page, show_incompatible."
-  },
-  "status": "done",
-  "rust_path": "crates/vx-content/src/content/bridge.rs",
-  "test": "crates/vx-shell/tests/shell.rs::golden_validation_cases_match_for_phase5_and_6_methods",
-  "notes": ""
+  }
  },
  {
   "id": "api/list_content_categories",
   "kind": "api",
   "source": "vortexmc/api_content.py:55",
   "phase": "6",
+  "status": "done",
+  "rust_path": "crates/vx-content/src/content/bridge.rs",
+  "test": "crates/vx-shell/tests/shell.rs::golden_validation_cases_match_for_phase5_and_6_methods",
+  "notes": "",
   "signature": {
    "class": "ContentApi",
    "args": [
@@ -954,17 +958,17 @@
   "shape": {
    "return_keys": [],
    "doc": ""
-  },
-  "status": "done",
-  "rust_path": "crates/vx-content/src/content/bridge.rs",
-  "test": "crates/vx-shell/tests/shell.rs::golden_validation_cases_match_for_phase5_and_6_methods",
-  "notes": ""
+  }
  },
  {
   "id": "api/list_content_versions",
   "kind": "api",
   "source": "vortexmc/api_content.py:59",
   "phase": "6",
+  "status": "done",
+  "rust_path": "crates/vx-content/src/content/bridge.rs",
+  "test": "crates/vx-shell/tests/shell.rs::golden_validation_cases_match_for_phase5_and_6_methods",
+  "notes": "",
   "signature": {
    "class": "ContentApi",
    "args": [
@@ -985,17 +989,17 @@
   "shape": {
    "return_keys": [],
    "doc": "Builds of one project, newest first, each marked for the instance's Minecraft version and loader."
-  },
-  "status": "done",
-  "rust_path": "crates/vx-content/src/content/bridge.rs",
-  "test": "crates/vx-shell/tests/shell.rs::golden_validation_cases_match_for_phase5_and_6_methods",
-  "notes": ""
+  }
  },
  {
   "id": "api/plan_content_install",
   "kind": "api",
   "source": "vortexmc/api_content.py:68",
   "phase": "6",
+  "status": "done",
+  "rust_path": "crates/vx-content/src/content/bridge.rs",
+  "test": "crates/vx-shell/tests/shell.rs::golden_validation_cases_match_for_phase5_and_6_methods",
+  "notes": "",
   "signature": {
    "class": "ContentApi",
    "args": [
@@ -1015,17 +1019,17 @@
   "shape": {
    "return_keys": [],
    "doc": "What installing would do: the files, their dependencies, and anything that could go wrong."
-  },
-  "status": "done",
-  "rust_path": "crates/vx-content/src/content/bridge.rs",
-  "test": "crates/vx-shell/tests/shell.rs::golden_validation_cases_match_for_phase5_and_6_methods",
-  "notes": ""
+  }
  },
  {
   "id": "api/install_content",
   "kind": "api",
   "source": "vortexmc/api_content.py:73",
   "phase": "6",
+  "status": "done",
+  "rust_path": "crates/vx-content/src/content/bridge.rs",
+  "test": "crates/vx-shell/tests/shell.rs::golden_validation_cases_match_for_phase5_and_6_methods",
+  "notes": "",
   "signature": {
    "class": "ContentApi",
    "args": [
@@ -1047,17 +1051,17 @@
   "shape": {
    "return_keys": [],
    "doc": "Download and install a project with its required dependencies. Runs as a task."
-  },
-  "status": "done",
-  "rust_path": "crates/vx-content/src/content/bridge.rs",
-  "test": "crates/vx-shell/tests/shell.rs::golden_validation_cases_match_for_phase5_and_6_methods",
-  "notes": ""
+  }
  },
  {
   "id": "api/list_installed_content",
   "kind": "api",
   "source": "vortexmc/api_content.py:89",
   "phase": "6",
+  "status": "done",
+  "rust_path": "crates/vx-content/src/content/bridge.rs",
+  "test": "crates/vx-shell/tests/shell.rs::golden_validation_cases_match_for_phase5_and_6_methods",
+  "notes": "",
   "signature": {
    "class": "ContentApi",
    "args": [
@@ -1069,17 +1073,17 @@
   "shape": {
    "return_keys": [],
    "doc": ""
-  },
-  "status": "done",
-  "rust_path": "crates/vx-content/src/content/bridge.rs",
-  "test": "crates/vx-shell/tests/shell.rs::golden_validation_cases_match_for_phase5_and_6_methods",
-  "notes": ""
+  }
  },
  {
   "id": "api/list_instance_worlds",
   "kind": "api",
   "source": "vortexmc/api_content.py:95",
   "phase": "6",
+  "status": "done",
+  "rust_path": "crates/vx-content/src/content/bridge.rs",
+  "test": "crates/vx-shell/tests/shell.rs::golden_validation_cases_match_for_phase5_and_6_methods",
+  "notes": "",
   "signature": {
    "class": "ContentApi",
    "args": [
@@ -1091,17 +1095,17 @@
   "shape": {
    "return_keys": [],
    "doc": ""
-  },
-  "status": "done",
-  "rust_path": "crates/vx-content/src/content/bridge.rs",
-  "test": "crates/vx-shell/tests/shell.rs::golden_validation_cases_match_for_phase5_and_6_methods",
-  "notes": ""
+  }
  },
  {
   "id": "api/open_content_page",
   "kind": "api",
   "source": "vortexmc/api_content.py:101",
   "phase": "6",
+  "status": "done",
+  "rust_path": "crates/vx-content/src/content/bridge.rs",
+  "test": "crates/vx-shell/tests/shell.rs::golden_validation_cases_match_for_phase5_and_6_methods",
+  "notes": "",
   "signature": {
    "class": "ContentApi",
    "args": [
@@ -1116,17 +1120,17 @@
   "shape": {
    "return_keys": [],
    "doc": "Open a page in the player's browser. Modrinth and CurseForge pages open at once; any other https address"
-  },
-  "status": "done",
-  "rust_path": "crates/vx-content/src/content/bridge.rs",
-  "test": "crates/vx-shell/tests/shell.rs::golden_validation_cases_match_for_phase5_and_6_methods",
-  "notes": ""
+  }
  },
  {
   "id": "api/list_downloads",
   "kind": "api",
   "source": "vortexmc/api_feel.py:15",
   "phase": "3",
+  "status": "done",
+  "rust_path": "crates/vx-net/src/bridge.rs",
+  "test": "crates/vx-net/tests/queue.rs::restart_resumes_from_the_partial_file_with_if_range",
+  "notes": "",
   "signature": {
    "class": "FeelApi",
    "args": [],
@@ -1136,17 +1140,17 @@
   "shape": {
    "return_keys": [],
    "doc": "Downloads that stopped (interrupted, paused or failed), grouped, plus how many can resume by themselves."
-  },
-  "status": "done",
-  "rust_path": "crates/vx-net/src/bridge.rs",
-  "test": "crates/vx-net/tests/queue.rs::restart_resumes_from_the_partial_file_with_if_range",
-  "notes": ""
+  }
  },
  {
   "id": "api/resume_downloads",
   "kind": "api",
   "source": "vortexmc/api_feel.py:20",
   "phase": "3",
+  "status": "done",
+  "rust_path": "crates/vx-net/src/bridge.rs",
+  "test": "crates/vx-net/tests/queue.rs::restart_resumes_from_the_partial_file_with_if_range",
+  "notes": "",
   "signature": {
    "class": "FeelApi",
    "args": [
@@ -1160,17 +1164,17 @@
   "shape": {
    "return_keys": [],
    "doc": "Finish stopped downloads (one group, or every group that can resume). Returns the task, or None."
-  },
-  "status": "done",
-  "rust_path": "crates/vx-net/src/bridge.rs",
-  "test": "crates/vx-net/tests/queue.rs::restart_resumes_from_the_partial_file_with_if_range",
-  "notes": ""
+  }
  },
  {
   "id": "api/pause_download",
   "kind": "api",
   "source": "vortexmc/api_feel.py:26",
   "phase": "3",
+  "status": "done",
+  "rust_path": "crates/vx-net/src/bridge.rs",
+  "test": "crates/vx-net/tests/queue.rs::restart_resumes_from_the_partial_file_with_if_range",
+  "notes": "",
   "signature": {
    "class": "FeelApi",
    "args": [
@@ -1182,17 +1186,17 @@
   "shape": {
    "return_keys": [],
    "doc": "Stop a running download but keep its progress (Cancel throws the partial files away)."
-  },
-  "status": "done",
-  "rust_path": "crates/vx-net/src/bridge.rs",
-  "test": "crates/vx-net/tests/queue.rs::restart_resumes_from_the_partial_file_with_if_range",
-  "notes": ""
+  }
  },
  {
   "id": "api/dismiss_downloads",
   "kind": "api",
   "source": "vortexmc/api_feel.py:31",
   "phase": "3",
+  "status": "done",
+  "rust_path": "crates/vx-net/src/bridge.rs",
+  "test": "crates/vx-net/tests/queue.rs::restart_resumes_from_the_partial_file_with_if_range",
+  "notes": "",
   "signature": {
    "class": "FeelApi",
    "args": [
@@ -1204,17 +1208,17 @@
   "shape": {
    "return_keys": [],
    "doc": ""
-  },
-  "status": "done",
-  "rust_path": "crates/vx-net/src/bridge.rs",
-  "test": "crates/vx-net/tests/queue.rs::restart_resumes_from_the_partial_file_with_if_range",
-  "notes": ""
+  }
  },
  {
   "id": "api/list_trash",
   "kind": "api",
   "source": "vortexmc/api_feel.py:37",
   "phase": "5",
+  "status": "done",
+  "rust_path": "crates/vx-content/src/bridge.rs",
+  "test": "crates/vx-shell/tests/shell.rs::golden_validation_cases_match_for_phase5_methods",
+  "notes": "",
   "signature": {
    "class": "FeelApi",
    "args": [],
@@ -1228,10 +1232,6 @@
    ],
    "doc": ""
   },
-  "status": "done",
-  "rust_path": "crates/vx-content/src/bridge.rs",
-  "test": "crates/vx-shell/tests/shell.rs::golden_validation_cases_match_for_phase5_methods",
-  "notes": "",
   "phase_locked": true
  },
  {
@@ -1239,6 +1239,10 @@
   "kind": "api",
   "source": "vortexmc/api_feel.py:41",
   "phase": "5",
+  "status": "done",
+  "rust_path": "crates/vx-content/src/bridge.rs",
+  "test": "crates/vx-shell/tests/shell.rs::golden_validation_cases_match_for_phase5_methods",
+  "notes": "",
   "signature": {
    "class": "FeelApi",
    "args": [
@@ -1254,10 +1258,6 @@
    "return_keys": [],
    "doc": "Put an item back where it came from. Never overwrites: a taken name raises trash_conflict, and the UI can"
   },
-  "status": "done",
-  "rust_path": "crates/vx-content/src/bridge.rs",
-  "test": "crates/vx-shell/tests/shell.rs::golden_validation_cases_match_for_phase5_methods",
-  "notes": "",
   "phase_locked": true
  },
  {
@@ -1265,6 +1265,10 @@
   "kind": "api",
   "source": "vortexmc/api_feel.py:47",
   "phase": "5",
+  "status": "done",
+  "rust_path": "crates/vx-content/src/bridge.rs",
+  "test": "crates/vx-shell/tests/shell.rs::golden_validation_cases_match_for_phase5_methods",
+  "notes": "",
   "signature": {
    "class": "FeelApi",
    "args": [
@@ -1277,10 +1281,6 @@
    "return_keys": [],
    "doc": ""
   },
-  "status": "done",
-  "rust_path": "crates/vx-content/src/bridge.rs",
-  "test": "crates/vx-shell/tests/shell.rs::golden_validation_cases_match_for_phase5_methods",
-  "notes": "",
   "phase_locked": true
  },
  {
@@ -1288,6 +1288,10 @@
   "kind": "api",
   "source": "vortexmc/api_feel.py:52",
   "phase": "5",
+  "status": "done",
+  "rust_path": "crates/vx-content/src/bridge.rs",
+  "test": "crates/vx-shell/tests/shell.rs::golden_validation_cases_match_for_phase5_methods",
+  "notes": "",
   "signature": {
    "class": "FeelApi",
    "args": [],
@@ -1298,10 +1302,6 @@
    "return_keys": [],
    "doc": ""
   },
-  "status": "done",
-  "rust_path": "crates/vx-content/src/bridge.rs",
-  "test": "crates/vx-shell/tests/shell.rs::golden_validation_cases_match_for_phase5_methods",
-  "notes": "",
   "phase_locked": true
  },
  {
@@ -1309,6 +1309,10 @@
   "kind": "api",
   "source": "vortexmc/api_feel.py:57",
   "phase": "10",
+  "status": "done",
+  "rust_path": "crates/vx-content/src/bridge.rs",
+  "test": "crates/vx-shell/tests/shell.rs::golden_validation_cases_match_for_phase5_methods",
+  "notes": "",
   "signature": {
    "class": "FeelApi",
    "args": [],
@@ -1319,10 +1323,6 @@
    "return_keys": [],
    "doc": "Read-only: where the space goes (folders, each instance, the biggest worlds). Measures the disk, so it can take"
   },
-  "status": "done",
-  "rust_path": "crates/vx-content/src/bridge.rs",
-  "test": "crates/vx-shell/tests/shell.rs::golden_validation_cases_match_for_phase5_methods",
-  "notes": "",
   "phase_locked": true
  },
  {
@@ -1330,6 +1330,10 @@
   "kind": "api",
   "source": "vortexmc/api_feel.py:64",
   "phase": "3",
+  "status": "done",
+  "rust_path": "crates/vx-net/src/bridge.rs",
+  "test": "crates/vx-net/tests/caches.rs::bad_requests_are_refused",
+  "notes": "request/cancel/budget/concurrency/off/lite/backoff ported; what a job warms (content versions, mod updates) plugs in with phases 5/6",
   "signature": {
    "class": "FeelApi",
    "args": [
@@ -1342,17 +1346,17 @@
   "shape": {
    "return_keys": [],
    "doc": "Warm caches for what is about to be opened (metadata only). Returns {state: queued|pending|skipped}."
-  },
-  "status": "done",
-  "rust_path": "crates/vx-net/src/bridge.rs",
-  "test": "crates/vx-net/tests/caches.rs::bad_requests_are_refused",
-  "notes": "request/cancel/budget/concurrency/off/lite/backoff ported; what a job warms (content versions, mod updates) plugs in with phases 5/6"
+  }
  },
  {
   "id": "api/cancel_prefetch",
   "kind": "api",
   "source": "vortexmc/api_feel.py:69",
   "phase": "3",
+  "status": "done",
+  "rust_path": "crates/vx-net/src/bridge.rs",
+  "test": "crates/vx-net/tests/caches.rs::repeat_requests_for_the_same_thing_are_not_doubled_and_cancel_works",
+  "notes": "",
   "signature": {
    "class": "FeelApi",
    "args": [
@@ -1365,17 +1369,17 @@
   "shape": {
    "return_keys": [],
    "doc": ""
-  },
-  "status": "done",
-  "rust_path": "crates/vx-net/src/bridge.rs",
-  "test": "crates/vx-net/tests/caches.rs::repeat_requests_for_the_same_thing_are_not_doubled_and_cancel_works",
-  "notes": ""
+  }
  },
  {
   "id": "api/save_session",
   "kind": "api",
   "source": "vortexmc/api_feel.py:73",
   "phase": "3",
+  "status": "done",
+  "rust_path": "crates/vx-net/src/bridge.rs",
+  "test": "crates/vx-core/tests/oracle_contract.rs::merge_matches_python_on_fuzzed_patches",
+  "notes": "",
   "signature": {
    "class": "FeelApi",
    "args": [
@@ -1387,17 +1391,17 @@
   "shape": {
    "return_keys": [],
    "doc": "Remember the page, scroll position, chosen instance/tab, search text and filters (small, nothing secret)."
-  },
-  "status": "done",
-  "rust_path": "crates/vx-net/src/bridge.rs",
-  "test": "crates/vx-core/tests/oracle_contract.rs::merge_matches_python_on_fuzzed_patches",
-  "notes": ""
+  }
  },
  {
   "id": "api/list_versions",
   "kind": "api",
   "source": "vortexmc/api_game.py:31",
   "phase": "4b",
+  "status": "done",
+  "rust_path": "crates/vx-game/src/launch/bridge.rs",
+  "test": "crates/vx-game/tests/launch.rs::a_vanilla_instance_launches_end_to_end",
+  "notes": "",
   "signature": {
    "class": "GameApi",
    "args": [
@@ -1411,17 +1415,17 @@
   "shape": {
    "return_keys": [],
    "doc": ""
-  },
-  "status": "done",
-  "rust_path": "crates/vx-game/src/launch/bridge.rs",
-  "test": "crates/vx-game/tests/launch.rs::a_vanilla_instance_launches_end_to_end",
-  "notes": ""
+  }
  },
  {
   "id": "api/list_instances",
   "kind": "api",
   "source": "vortexmc/api_game.py:35",
   "phase": "5",
+  "status": "done",
+  "rust_path": "crates/vx-content/src/bridge.rs",
+  "test": "crates/vx-shell/tests/shell.rs::golden_validation_cases_match_for_phase5_methods",
+  "notes": "horizon_subtitle arrives with phase 9",
   "signature": {
    "class": "GameApi",
    "args": [],
@@ -1435,10 +1439,6 @@
    ],
    "doc": ""
   },
-  "status": "done",
-  "rust_path": "crates/vx-content/src/bridge.rs",
-  "test": "crates/vx-shell/tests/shell.rs::golden_validation_cases_match_for_phase5_methods",
-  "notes": "horizon_subtitle arrives with phase 9",
   "phase_locked": true
  },
  {
@@ -1446,6 +1446,10 @@
   "kind": "api",
   "source": "vortexmc/api_game.py:40",
   "phase": "5",
+  "status": "done",
+  "rust_path": "crates/vx-content/src/bridge.rs",
+  "test": "crates/vx-shell/tests/shell.rs::golden_validation_cases_match_for_phase5_methods",
+  "notes": "horizon_subtitle arrives with phase 9",
   "signature": {
    "class": "GameApi",
    "args": [
@@ -1458,10 +1462,6 @@
    "return_keys": [],
    "doc": ""
   },
-  "status": "done",
-  "rust_path": "crates/vx-content/src/bridge.rs",
-  "test": "crates/vx-shell/tests/shell.rs::golden_validation_cases_match_for_phase5_methods",
-  "notes": "horizon_subtitle arrives with phase 9",
   "phase_locked": true
  },
  {
@@ -1469,6 +1469,10 @@
   "kind": "api",
   "source": "vortexmc/api_game.py:44",
   "phase": "5",
+  "status": "done",
+  "rust_path": "crates/vx-content/src/bridge.rs",
+  "test": "crates/vx-shell/tests/shell.rs::golden_validation_cases_match_for_phase5_methods",
+  "notes": "horizon branch uses the pinned label HORIZON_MINECRAFT until phase 9 supplies the newest build",
   "signature": {
    "class": "GameApi",
    "args": [
@@ -1481,10 +1485,6 @@
    "return_keys": [],
    "doc": ""
   },
-  "status": "done",
-  "rust_path": "crates/vx-content/src/bridge.rs",
-  "test": "crates/vx-shell/tests/shell.rs::golden_validation_cases_match_for_phase5_methods",
-  "notes": "horizon branch uses the pinned label HORIZON_MINECRAFT until phase 9 supplies the newest build",
   "phase_locked": true
  },
  {
@@ -1492,6 +1492,10 @@
   "kind": "api",
   "source": "vortexmc/api_game.py:62",
   "phase": "5",
+  "status": "done",
+  "rust_path": "crates/vx-content/src/bridge.rs",
+  "test": "crates/vx-shell/tests/shell.rs::golden_validation_cases_match_for_phase5_methods",
+  "notes": "horizon_build check (horizon_channels.check_build) arrives with phase 9; instance_view lacks horizon_subtitle until then",
   "signature": {
    "class": "GameApi",
    "args": [
@@ -1508,10 +1512,6 @@
    "return_keys": [],
    "doc": "Change instance settings. A custom Java path or raw JVM arguments need confirmed=true (error code confirm_required"
   },
-  "status": "done",
-  "rust_path": "crates/vx-content/src/bridge.rs",
-  "test": "crates/vx-shell/tests/shell.rs::golden_validation_cases_match_for_phase5_methods",
-  "notes": "horizon_build check (horizon_channels.check_build) arrives with phase 9; instance_view lacks horizon_subtitle until then",
   "phase_locked": true
  },
  {
@@ -1519,6 +1519,10 @@
   "kind": "api",
   "source": "vortexmc/api_game.py:75",
   "phase": "5",
+  "status": "done",
+  "rust_path": "crates/vx-content/src/bridge.rs",
+  "test": "crates/vx-shell/tests/shell.rs::golden_validation_cases_match_for_phase5_methods",
+  "notes": "",
   "signature": {
    "class": "GameApi",
    "args": [
@@ -1532,10 +1536,6 @@
    "return_keys": [],
    "doc": "Pick a built-in icon ('' for the default). The uploaded picture, if any, is kept for a later 'custom'."
   },
-  "status": "done",
-  "rust_path": "crates/vx-content/src/bridge.rs",
-  "test": "crates/vx-shell/tests/shell.rs::golden_validation_cases_match_for_phase5_methods",
-  "notes": "",
   "phase_locked": true
  },
  {
@@ -1543,6 +1543,10 @@
   "kind": "api",
   "source": "vortexmc/api_game.py:80",
   "phase": "5",
+  "status": "done",
+  "rust_path": "crates/vx-content/src/bridge.rs",
+  "test": "crates/vx-shell/tests/shell.rs::golden_validation_cases_match_for_phase5_methods",
+  "notes": "",
   "signature": {
    "class": "GameApi",
    "args": [
@@ -1556,10 +1560,6 @@
    "return_keys": [],
    "doc": "Use a picture as this instance's icon. data: base64 PNG (up to 128 KB, 256 px) from the page's canvas."
   },
-  "status": "done",
-  "rust_path": "crates/vx-content/src/bridge.rs",
-  "test": "crates/vx-shell/tests/shell.rs::golden_validation_cases_match_for_phase5_methods",
-  "notes": "",
   "phase_locked": true
  },
  {
@@ -1567,6 +1567,10 @@
   "kind": "api",
   "source": "vortexmc/api_game.py:85",
   "phase": "5",
+  "status": "done",
+  "rust_path": "crates/vx-content/src/bridge.rs",
+  "test": "crates/vx-shell/tests/shell.rs::golden_validation_cases_match_for_phase5_methods",
+  "notes": "",
   "signature": {
    "class": "GameApi",
    "args": [
@@ -1579,10 +1583,6 @@
    "return_keys": [],
    "doc": "What the delete dialog needs: size, whether the trash can hold it, and whether a backup exists."
   },
-  "status": "done",
-  "rust_path": "crates/vx-content/src/bridge.rs",
-  "test": "crates/vx-shell/tests/shell.rs::golden_validation_cases_match_for_phase5_methods",
-  "notes": "",
   "phase_locked": true
  },
  {
@@ -1590,6 +1590,10 @@
   "kind": "api",
   "source": "vortexmc/api_game.py:90",
   "phase": "5",
+  "status": "done",
+  "rust_path": "crates/vx-content/src/bridge.rs",
+  "test": "crates/vx-shell/tests/shell.rs::golden_validation_cases_match_for_phase5_methods",
+  "notes": "",
   "signature": {
    "class": "GameApi",
    "args": [
@@ -1605,10 +1609,6 @@
    "return_keys": [],
    "doc": "mode \"trash\" (restorable, kept a few days) or \"permanent\". Returns {mode, trash_id}."
   },
-  "status": "done",
-  "rust_path": "crates/vx-content/src/bridge.rs",
-  "test": "crates/vx-shell/tests/shell.rs::golden_validation_cases_match_for_phase5_methods",
-  "notes": "",
   "phase_locked": true
  },
  {
@@ -1616,6 +1616,10 @@
   "kind": "api",
   "source": "vortexmc/api_game.py:97",
   "phase": "5",
+  "status": "done",
+  "rust_path": "crates/vx-content/src/bridge.rs",
+  "test": "crates/vx-shell/tests/shell.rs::golden_validation_cases_match_for_phase5_methods",
+  "notes": "",
   "signature": {
    "class": "GameApi",
    "args": [
@@ -1628,10 +1632,6 @@
    "return_keys": [],
    "doc": ""
   },
-  "status": "done",
-  "rust_path": "crates/vx-content/src/bridge.rs",
-  "test": "crates/vx-shell/tests/shell.rs::golden_validation_cases_match_for_phase5_methods",
-  "notes": "",
   "phase_locked": true
  },
  {
@@ -1639,6 +1639,10 @@
   "kind": "api",
   "source": "vortexmc/api_game.py:103",
   "phase": "4b",
+  "status": "done",
+  "rust_path": "crates/vx-game/src/launch/bridge.rs",
+  "test": "crates/vx-game/tests/launch.rs::a_vanilla_instance_launches_end_to_end",
+  "notes": "vanilla end to end; loader instances: argv matrix and loader prepare/merge tests; Ely.by and offline-skin agents: matrix + skinserver tests; quick play: resolver set by vx-content, matrix fixtures; Horizon is phase 9",
   "signature": {
    "class": "GameApi",
    "args": [
@@ -1655,17 +1659,17 @@
   "shape": {
    "return_keys": [],
    "doc": "Starts the game. Red findings stop it (error code launch_blocked) until called again with confirmed=true."
-  },
-  "status": "done",
-  "rust_path": "crates/vx-game/src/launch/bridge.rs",
-  "test": "crates/vx-game/tests/launch.rs::a_vanilla_instance_launches_end_to_end",
-  "notes": "vanilla end to end; loader instances: argv matrix and loader prepare/merge tests; Ely.by and offline-skin agents: matrix + skinserver tests; quick play: resolver set by vx-content, matrix fixtures; Horizon is phase 9"
+  }
  },
  {
   "id": "api/stop_instance",
   "kind": "api",
   "source": "vortexmc/api_game.py:114",
   "phase": "4b",
+  "status": "done",
+  "rust_path": "crates/vx-game/src/launch/bridge.rs",
+  "test": "crates/vx-game/tests/launch.rs::stopping_a_running_game_ends_it_as_stopped_and_runs_the_exit_hooks",
+  "notes": "",
   "signature": {
    "class": "GameApi",
    "args": [
@@ -1677,17 +1681,17 @@
   "shape": {
    "return_keys": [],
    "doc": ""
-  },
-  "status": "done",
-  "rust_path": "crates/vx-game/src/launch/bridge.rs",
-  "test": "crates/vx-game/tests/launch.rs::stopping_a_running_game_ends_it_as_stopped_and_runs_the_exit_hooks",
-  "notes": ""
+  }
  },
  {
   "id": "api/get_console",
   "kind": "api",
   "source": "vortexmc/api_game.py:119",
   "phase": "4b",
+  "status": "done",
+  "rust_path": "crates/vx-game/src/launch/bridge.rs",
+  "test": "crates/vx-game/tests/launch.rs::a_vanilla_instance_launches_end_to_end",
+  "notes": "",
   "signature": {
    "class": "GameApi",
    "args": [
@@ -1702,17 +1706,17 @@
   "shape": {
    "return_keys": [],
    "doc": ""
-  },
-  "status": "done",
-  "rust_path": "crates/vx-game/src/launch/bridge.rs",
-  "test": "crates/vx-game/tests/launch.rs::a_vanilla_instance_launches_end_to_end",
-  "notes": ""
+  }
  },
  {
   "id": "api/export_console",
   "kind": "api",
   "source": "vortexmc/api_game.py:124",
   "phase": "4b",
+  "status": "done",
+  "rust_path": "crates/vx-game/src/launch/bridge.rs",
+  "test": "crates/vx-game/tests/launch.rs::a_vanilla_instance_launches_end_to_end",
+  "notes": "redacted with account names like Python",
   "signature": {
    "class": "GameApi",
    "args": [
@@ -1724,17 +1728,17 @@
   "shape": {
    "return_keys": [],
    "doc": ""
-  },
-  "status": "done",
-  "rust_path": "crates/vx-game/src/launch/bridge.rs",
-  "test": "crates/vx-game/tests/launch.rs::a_vanilla_instance_launches_end_to_end",
-  "notes": "redacted with account names like Python"
+  }
  },
  {
   "id": "api/list_java",
   "kind": "api",
   "source": "vortexmc/api_game.py:128",
   "phase": "4b",
+  "status": "done",
+  "rust_path": "crates/vx-game/src/launch/bridge.rs",
+  "test": "crates/vx-game/tests/java.rs::install_list_find_and_remove",
+  "notes": "",
   "signature": {
    "class": "GameApi",
    "args": [],
@@ -1744,17 +1748,17 @@
   "shape": {
    "return_keys": [],
    "doc": ""
-  },
-  "status": "done",
-  "rust_path": "crates/vx-game/src/launch/bridge.rs",
-  "test": "crates/vx-game/tests/java.rs::install_list_find_and_remove",
-  "notes": ""
+  }
  },
  {
   "id": "api/install_java",
   "kind": "api",
   "source": "vortexmc/api_game.py:132",
   "phase": "4b",
+  "status": "done",
+  "rust_path": "crates/vx-game/src/launch/bridge.rs",
+  "test": "crates/vx-game/tests/java.rs::install_list_find_and_remove",
+  "notes": "against a fake Adoptium",
   "signature": {
    "class": "GameApi",
    "args": [
@@ -1766,17 +1770,17 @@
   "shape": {
    "return_keys": [],
    "doc": ""
-  },
-  "status": "done",
-  "rust_path": "crates/vx-game/src/launch/bridge.rs",
-  "test": "crates/vx-game/tests/java.rs::install_list_find_and_remove",
-  "notes": "against a fake Adoptium"
+  }
  },
  {
   "id": "api/remove_java",
   "kind": "api",
   "source": "vortexmc/api_game.py:138",
   "phase": "4b",
+  "status": "done",
+  "rust_path": "crates/vx-game/src/launch/bridge.rs",
+  "test": "crates/vx-game/tests/java.rs::install_list_find_and_remove",
+  "notes": "",
   "signature": {
    "class": "GameApi",
    "args": [
@@ -1788,17 +1792,17 @@
   "shape": {
    "return_keys": [],
    "doc": ""
-  },
-  "status": "done",
-  "rust_path": "crates/vx-game/src/launch/bridge.rs",
-  "test": "crates/vx-game/tests/java.rs::install_list_find_and_remove",
-  "notes": ""
+  }
  },
  {
   "id": "api/check_health",
   "kind": "api",
   "source": "vortexmc/api_health.py:31",
   "phase": "7",
+  "status": "done",
+  "rust_path": "crates/vx-health/src/bridge.rs",
+  "test": "crates/vx-health/tests/engine.rs",
+  "notes": "crash history, repair file state and the Modrinth background lookup feed the files/crashes/modrinth_incompatible rules once crash.py, repair.py and health_remote.py are ported",
   "signature": {
    "class": "HealthApi",
    "args": [
@@ -1810,17 +1814,17 @@
   "shape": {
    "return_keys": [],
    "doc": "Problems found in an instance (local files only, fast). Also starts the background scan."
-  },
-  "status": "done",
-  "rust_path": "crates/vx-health/src/bridge.rs",
-  "test": "crates/vx-health/tests/engine.rs",
-  "notes": "crash history, repair file state and the Modrinth background lookup feed the files/crashes/modrinth_incompatible rules once crash.py, repair.py and health_remote.py are ported"
+  }
  },
  {
   "id": "api/health_summaries",
   "kind": "api",
   "source": "vortexmc/api_health.py:39",
   "phase": "7",
+  "status": "done",
+  "rust_path": "crates/vx-health/src/bridge.rs",
+  "test": "crates/vx-health/tests/engine.rs",
+  "notes": "crash history, repair file state and the Modrinth background lookup feed the files/crashes/modrinth_incompatible rules once crash.py, repair.py and health_remote.py are ported",
   "signature": {
    "class": "HealthApi",
    "args": [
@@ -1832,17 +1836,17 @@
   "shape": {
    "return_keys": [],
    "doc": "{instance_id: {worst, counts, checked} | null}: the last known answer, for cards and the launch button."
-  },
-  "status": "done",
-  "rust_path": "crates/vx-health/src/bridge.rs",
-  "test": "crates/vx-health/tests/engine.rs",
-  "notes": "crash history, repair file state and the Modrinth background lookup feed the files/crashes/modrinth_incompatible rules once crash.py, repair.py and health_remote.py are ported"
+  }
  },
  {
   "id": "api/fix_health_issue",
   "kind": "api",
   "source": "vortexmc/api_health.py:46",
   "phase": "7",
+  "status": "done",
+  "rust_path": "crates/vx-health/src/fixes.rs",
+  "test": "crates/vx-health/tests/perf_fixes.rs",
+  "notes": "disable, enable, remove, find, clear_java, set_memory, remove_jvm_args, update, update_loader, switch_loader, set_java; repair and reinstall_loader (repair.py) and the Horizon fixes answer 'cannot be applied from here' until their services are ported",
   "signature": {
    "class": "HealthApi",
    "args": [
@@ -1856,17 +1860,17 @@
   "shape": {
    "return_keys": [],
    "doc": ""
-  },
-  "status": "done",
-  "rust_path": "crates/vx-health/src/fixes.rs",
-  "test": "crates/vx-health/tests/perf_fixes.rs",
-  "notes": "disable, enable, remove, find, clear_java, set_memory, remove_jvm_args, update, update_loader, switch_loader, set_java; repair and reinstall_loader (repair.py) and the Horizon fixes answer 'cannot be applied from here' until their services are ported"
+  }
  },
  {
   "id": "api/ignore_health_issue",
   "kind": "api",
   "source": "vortexmc/api_health.py:51",
   "phase": "7",
+  "status": "done",
+  "rust_path": "crates/vx-health/src/bridge.rs",
+  "test": "crates/vx-health/tests/engine.rs",
+  "notes": "crash history, repair file state and the Modrinth background lookup feed the files/crashes/modrinth_incompatible rules once crash.py, repair.py and health_remote.py are ported",
   "signature": {
    "class": "HealthApi",
    "args": [
@@ -1880,17 +1884,17 @@
   "shape": {
    "return_keys": [],
    "doc": ""
-  },
-  "status": "done",
-  "rust_path": "crates/vx-health/src/bridge.rs",
-  "test": "crates/vx-health/tests/engine.rs",
-  "notes": "crash history, repair file state and the Modrinth background lookup feed the files/crashes/modrinth_incompatible rules once crash.py, repair.py and health_remote.py are ported"
+  }
  },
  {
   "id": "api/unignore_health_issue",
   "kind": "api",
   "source": "vortexmc/api_health.py:56",
   "phase": "7",
+  "status": "done",
+  "rust_path": "crates/vx-health/src/bridge.rs",
+  "test": "crates/vx-health/tests/engine.rs",
+  "notes": "crash history, repair file state and the Modrinth background lookup feed the files/crashes/modrinth_incompatible rules once crash.py, repair.py and health_remote.py are ported",
   "signature": {
    "class": "HealthApi",
    "args": [
@@ -1903,17 +1907,17 @@
   "shape": {
    "return_keys": [],
    "doc": ""
-  },
-  "status": "done",
-  "rust_path": "crates/vx-health/src/bridge.rs",
-  "test": "crates/vx-health/tests/engine.rs",
-  "notes": "crash history, repair file state and the Modrinth background lookup feed the files/crashes/modrinth_incompatible rules once crash.py, repair.py and health_remote.py are ported"
+  }
  },
  {
   "id": "api/repair_instance",
   "kind": "api",
   "source": "vortexmc/api_health.py:60",
   "phase": "7",
+  "status": "done",
+  "rust_path": "crates/vx-health/src/services.rs",
+  "test": "crates/vx-health/tests/gaps.rs::repair_downloads_only_the_bad_files_and_refuses_while_running",
+  "notes": "validation answers equal Python's recorded ones (golden test)",
   "signature": {
    "class": "HealthApi",
    "args": [
@@ -1925,17 +1929,17 @@
   "shape": {
    "return_keys": [],
    "doc": "Check every game file against Mojang's hashes and re-download only the bad ones. A task; cancellable."
-  },
-  "status": "done",
-  "rust_path": "crates/vx-health/src/services.rs",
-  "test": "crates/vx-health/tests/gaps.rs::repair_downloads_only_the_bad_files_and_refuses_while_running",
-  "notes": "validation answers equal Python's recorded ones (golden test)"
+  }
  },
  {
   "id": "api/reinstall_loader",
   "kind": "api",
   "source": "vortexmc/api_health.py:73",
   "phase": "7",
+  "status": "done",
+  "rust_path": "crates/vx-health/src/services.rs",
+  "test": "crates/vx-health/tests/gaps.rs::reinstall_loader_replaces_the_profile_and_keeps_the_old_one_when_it_fails",
+  "notes": "validation answers equal Python's recorded ones (golden test)",
   "signature": {
    "class": "HealthApi",
    "args": [
@@ -1947,17 +1951,17 @@
   "shape": {
    "return_keys": [],
    "doc": ""
-  },
-  "status": "done",
-  "rust_path": "crates/vx-health/src/services.rs",
-  "test": "crates/vx-health/tests/gaps.rs::reinstall_loader_replaces_the_profile_and_keeps_the_old_one_when_it_fails",
-  "notes": "validation answers equal Python's recorded ones (golden test)"
+  }
  },
  {
   "id": "api/reset_instance_config",
   "kind": "api",
   "source": "vortexmc/api_health.py:85",
   "phase": "7",
+  "status": "done",
+  "rust_path": "crates/vx-health/src/services.rs",
+  "test": "crates/vx-health/tests/gaps.rs::reset_config_backs_up_and_restore_brings_it_back",
+  "notes": "validation answers equal Python's recorded ones (golden test)",
   "signature": {
    "class": "HealthApi",
    "args": [
@@ -1969,17 +1973,17 @@
   "shape": {
    "return_keys": [],
    "doc": "Back up config/ and empty it. Returns {backup, name}; restore_instance_config undoes it."
-  },
-  "status": "done",
-  "rust_path": "crates/vx-health/src/services.rs",
-  "test": "crates/vx-health/tests/gaps.rs::reset_config_backs_up_and_restore_brings_it_back",
-  "notes": "validation answers equal Python's recorded ones (golden test)"
+  }
  },
  {
   "id": "api/restore_instance_config",
   "kind": "api",
   "source": "vortexmc/api_health.py:93",
   "phase": "7",
+  "status": "done",
+  "rust_path": "crates/vx-health/src/services.rs",
+  "test": "crates/vx-health/tests/gaps.rs::reset_config_backs_up_and_restore_brings_it_back",
+  "notes": "validation answers equal Python's recorded ones (golden test)",
   "signature": {
    "class": "HealthApi",
    "args": [
@@ -1992,17 +1996,17 @@
   "shape": {
    "return_keys": [],
    "doc": ""
-  },
-  "status": "done",
-  "rust_path": "crates/vx-health/src/services.rs",
-  "test": "crates/vx-health/tests/gaps.rs::reset_config_backs_up_and_restore_brings_it_back",
-  "notes": "validation answers equal Python's recorded ones (golden test)"
+  }
  },
  {
   "id": "api/get_onboarding",
   "kind": "api",
   "source": "vortexmc/api_home.py:22",
   "phase": "10",
+  "status": "todo",
+  "rust_path": null,
+  "test": null,
+  "notes": "",
   "signature": {
    "class": "HomeApi",
    "args": [],
@@ -2012,17 +2016,17 @@
   "shape": {
    "return_keys": [],
    "doc": ""
-  },
-  "status": "todo",
-  "rust_path": null,
-  "test": null,
-  "notes": ""
+  }
  },
  {
   "id": "api/set_onboarding_step",
   "kind": "api",
   "source": "vortexmc/api_home.py:26",
   "phase": "10",
+  "status": "todo",
+  "rust_path": null,
+  "test": null,
+  "notes": "",
   "signature": {
    "class": "HomeApi",
    "args": [
@@ -2034,17 +2038,17 @@
   "shape": {
    "return_keys": [],
    "doc": ""
-  },
-  "status": "todo",
-  "rust_path": null,
-  "test": null,
-  "notes": ""
+  }
  },
  {
   "id": "api/finish_onboarding",
   "kind": "api",
   "source": "vortexmc/api_home.py:30",
   "phase": "10",
+  "status": "todo",
+  "rust_path": null,
+  "test": null,
+  "notes": "",
   "signature": {
    "class": "HomeApi",
    "args": [
@@ -2058,17 +2062,17 @@
   "shape": {
    "return_keys": [],
    "doc": ""
-  },
-  "status": "todo",
-  "rust_path": null,
-  "test": null,
-  "notes": ""
+  }
  },
  {
   "id": "api/restart_onboarding",
   "kind": "api",
   "source": "vortexmc/api_home.py:34",
   "phase": "10",
+  "status": "todo",
+  "rust_path": null,
+  "test": null,
+  "notes": "",
   "signature": {
    "class": "HomeApi",
    "args": [],
@@ -2078,17 +2082,17 @@
   "shape": {
    "return_keys": [],
    "doc": ""
-  },
-  "status": "todo",
-  "rust_path": null,
-  "test": null,
-  "notes": ""
+  }
  },
  {
   "id": "api/get_data_folder",
   "kind": "api",
   "source": "vortexmc/api_home.py:39",
   "phase": "10",
+  "status": "todo",
+  "rust_path": null,
+  "test": null,
+  "notes": "",
   "signature": {
    "class": "HomeApi",
    "args": [],
@@ -2098,17 +2102,17 @@
   "shape": {
    "return_keys": [],
    "doc": ""
-  },
-  "status": "todo",
-  "rust_path": null,
-  "test": null,
-  "notes": ""
+  }
  },
  {
   "id": "api/choose_data_folder",
   "kind": "api",
   "source": "vortexmc/api_home.py:43",
   "phase": "10",
+  "status": "todo",
+  "rust_path": null,
+  "test": null,
+  "notes": "",
   "signature": {
    "class": "HomeApi",
    "args": [],
@@ -2118,17 +2122,17 @@
   "shape": {
    "return_keys": [],
    "doc": "Ask for a folder with the system dialog and use it from the next start. Returns the new view, or null if cancelled."
-  },
-  "status": "todo",
-  "rust_path": null,
-  "test": null,
-  "notes": ""
+  }
  },
  {
   "id": "api/reset_data_folder",
   "kind": "api",
   "source": "vortexmc/api_home.py:57",
   "phase": "10",
+  "status": "todo",
+  "rust_path": null,
+  "test": null,
+  "notes": "",
   "signature": {
    "class": "HomeApi",
    "args": [],
@@ -2138,17 +2142,17 @@
   "shape": {
    "return_keys": [],
    "doc": ""
-  },
-  "status": "todo",
-  "rust_path": null,
-  "test": null,
-  "notes": ""
+  }
  },
  {
   "id": "api/restart_app",
   "kind": "api",
   "source": "vortexmc/api_home.py:61",
   "phase": "2",
+  "status": "todo",
+  "rust_path": "crates/vx-shell/src/handlers.rs",
+  "test": null,
+  "notes": "implemented (start_new_copy + 0.6 s quit); no automated test (it spawns a new launcher)",
   "signature": {
    "class": "HomeApi",
    "args": [],
@@ -2158,17 +2162,17 @@
   "shape": {
    "return_keys": [],
    "doc": "Start a new copy of the launcher and close this one."
-  },
-  "status": "todo",
-  "rust_path": "crates/vx-shell/src/handlers.rs",
-  "test": null,
-  "notes": "implemented (start_new_copy + 0.6 s quit); no automated test (it spawns a new launcher)"
+  }
  },
  {
   "id": "api/list_notifications",
   "kind": "api",
   "source": "vortexmc/api_home.py:69",
   "phase": "10",
+  "status": "done",
+  "rust_path": "crates/vx-content/src/bridge.rs",
+  "test": "crates/vx-shell/tests/shell.rs::golden_validation_cases_match_for_phase5_methods",
+  "notes": "",
   "signature": {
    "class": "HomeApi",
    "args": [],
@@ -2178,17 +2182,17 @@
   "shape": {
    "return_keys": [],
    "doc": ""
-  },
-  "status": "done",
-  "rust_path": "crates/vx-content/src/bridge.rs",
-  "test": "crates/vx-shell/tests/shell.rs::golden_validation_cases_match_for_phase5_methods",
-  "notes": ""
+  }
  },
  {
   "id": "api/mark_notification_read",
   "kind": "api",
   "source": "vortexmc/api_home.py:73",
   "phase": "10",
+  "status": "done",
+  "rust_path": "crates/vx-content/src/bridge.rs",
+  "test": "crates/vx-shell/tests/shell.rs::golden_validation_cases_match_for_phase5_methods",
+  "notes": "",
   "signature": {
    "class": "HomeApi",
    "args": [
@@ -2200,17 +2204,17 @@
   "shape": {
    "return_keys": [],
    "doc": ""
-  },
-  "status": "done",
-  "rust_path": "crates/vx-content/src/bridge.rs",
-  "test": "crates/vx-shell/tests/shell.rs::golden_validation_cases_match_for_phase5_methods",
-  "notes": ""
+  }
  },
  {
   "id": "api/mark_all_notifications_read",
   "kind": "api",
   "source": "vortexmc/api_home.py:78",
   "phase": "10",
+  "status": "done",
+  "rust_path": "crates/vx-content/src/bridge.rs",
+  "test": "crates/vx-shell/tests/shell.rs::golden_validation_cases_match_for_phase5_methods",
+  "notes": "",
   "signature": {
    "class": "HomeApi",
    "args": [],
@@ -2220,17 +2224,17 @@
   "shape": {
    "return_keys": [],
    "doc": ""
-  },
-  "status": "done",
-  "rust_path": "crates/vx-content/src/bridge.rs",
-  "test": "crates/vx-shell/tests/shell.rs::golden_validation_cases_match_for_phase5_methods",
-  "notes": ""
+  }
  },
  {
   "id": "api/dismiss_notification",
   "kind": "api",
   "source": "vortexmc/api_home.py:83",
   "phase": "10",
+  "status": "done",
+  "rust_path": "crates/vx-content/src/bridge.rs",
+  "test": "crates/vx-shell/tests/shell.rs::golden_validation_cases_match_for_phase5_methods",
+  "notes": "",
   "signature": {
    "class": "HomeApi",
    "args": [
@@ -2242,17 +2246,17 @@
   "shape": {
    "return_keys": [],
    "doc": ""
-  },
-  "status": "done",
-  "rust_path": "crates/vx-content/src/bridge.rs",
-  "test": "crates/vx-shell/tests/shell.rs::golden_validation_cases_match_for_phase5_methods",
-  "notes": ""
+  }
  },
  {
   "id": "api/clear_notifications",
   "kind": "api",
   "source": "vortexmc/api_home.py:88",
   "phase": "10",
+  "status": "done",
+  "rust_path": "crates/vx-content/src/bridge.rs",
+  "test": "crates/vx-shell/tests/shell.rs::golden_validation_cases_match_for_phase5_methods",
+  "notes": "",
   "signature": {
    "class": "HomeApi",
    "args": [],
@@ -2262,17 +2266,17 @@
   "shape": {
    "return_keys": [],
    "doc": ""
-  },
-  "status": "done",
-  "rust_path": "crates/vx-content/src/bridge.rs",
-  "test": "crates/vx-shell/tests/shell.rs::golden_validation_cases_match_for_phase5_methods",
-  "notes": ""
+  }
  },
  {
   "id": "api/list_home_servers",
   "kind": "api",
   "source": "vortexmc/api_home.py:94",
   "phase": "10",
+  "status": "done",
+  "rust_path": "crates/vx-content/src/bridge.rs",
+  "test": "crates/vx-shell/tests/shell.rs::golden_validation_cases_match_for_phase5_methods",
+  "notes": "",
   "signature": {
    "class": "HomeApi",
    "args": [],
@@ -2282,17 +2286,17 @@
   "shape": {
    "return_keys": [],
    "doc": ""
-  },
-  "status": "done",
-  "rust_path": "crates/vx-content/src/bridge.rs",
-  "test": "crates/vx-shell/tests/shell.rs::golden_validation_cases_match_for_phase5_methods",
-  "notes": ""
+  }
  },
  {
   "id": "api/add_home_server",
   "kind": "api",
   "source": "vortexmc/api_home.py:98",
   "phase": "10",
+  "status": "done",
+  "rust_path": "crates/vx-content/src/bridge.rs",
+  "test": "crates/vx-shell/tests/shell.rs::golden_validation_cases_match_for_phase5_methods",
+  "notes": "",
   "signature": {
    "class": "HomeApi",
    "args": [
@@ -2305,17 +2309,17 @@
   "shape": {
    "return_keys": [],
    "doc": ""
-  },
-  "status": "done",
-  "rust_path": "crates/vx-content/src/bridge.rs",
-  "test": "crates/vx-shell/tests/shell.rs::golden_validation_cases_match_for_phase5_methods",
-  "notes": ""
+  }
  },
  {
   "id": "api/remove_home_server",
   "kind": "api",
   "source": "vortexmc/api_home.py:102",
   "phase": "10",
+  "status": "done",
+  "rust_path": "crates/vx-content/src/bridge.rs",
+  "test": "crates/vx-shell/tests/shell.rs::golden_validation_cases_match_for_phase5_methods",
+  "notes": "",
   "signature": {
    "class": "HomeApi",
    "args": [
@@ -2327,17 +2331,17 @@
   "shape": {
    "return_keys": [],
    "doc": ""
-  },
-  "status": "done",
-  "rust_path": "crates/vx-content/src/bridge.rs",
-  "test": "crates/vx-shell/tests/shell.rs::golden_validation_cases_match_for_phase5_methods",
-  "notes": ""
+  }
  },
  {
   "id": "api/ping_home_servers",
   "kind": "api",
   "source": "vortexmc/api_home.py:106",
   "phase": "10",
+  "status": "done",
+  "rust_path": "crates/vx-content/src/bridge.rs",
+  "test": "crates/vx-shell/tests/shell.rs::golden_validation_cases_match_for_phase5_methods",
+  "notes": "",
   "signature": {
    "class": "HomeApi",
    "args": [],
@@ -2347,17 +2351,17 @@
   "shape": {
    "return_keys": [],
    "doc": "{id: ping result} for the saved servers. Runs on Home open and on the refresh button, never for anything else."
-  },
-  "status": "done",
-  "rust_path": "crates/vx-content/src/bridge.rs",
-  "test": "crates/vx-shell/tests/shell.rs::golden_validation_cases_match_for_phase5_methods",
-  "notes": ""
+  }
  },
  {
   "id": "api/set_custom_skin",
   "kind": "api",
   "source": "vortexmc/api_home_media.py:23",
   "phase": "10",
+  "status": "todo",
+  "rust_path": null,
+  "test": null,
+  "notes": "",
   "signature": {
    "class": "HomeMediaApi",
    "args": [
@@ -2370,17 +2374,17 @@
   "shape": {
    "return_keys": [],
    "doc": "kind: skin, cape or flat. data: base64 PNG from the canvas. Stores it and points the matching setting at it."
-  },
-  "status": "todo",
-  "rust_path": null,
-  "test": null,
-  "notes": ""
+  }
  },
  {
   "id": "api/clear_custom_skin",
   "kind": "api",
   "source": "vortexmc/api_home_media.py:30",
   "phase": "10",
+  "status": "todo",
+  "rust_path": null,
+  "test": null,
+  "notes": "",
   "signature": {
    "class": "HomeMediaApi",
    "args": [
@@ -2392,17 +2396,17 @@
   "shape": {
    "return_keys": [],
    "doc": ""
-  },
-  "status": "todo",
-  "rust_path": null,
-  "test": null,
-  "notes": ""
+  }
  },
  {
   "id": "api/get_home_stats",
   "kind": "api",
   "source": "vortexmc/api_home_media.py:38",
   "phase": "10",
+  "status": "todo",
+  "rust_path": null,
+  "test": null,
+  "notes": "",
   "signature": {
    "class": "HomeMediaApi",
    "args": [],
@@ -2412,17 +2416,17 @@
   "shape": {
    "return_keys": [],
    "doc": ""
-  },
-  "status": "todo",
-  "rust_path": null,
-  "test": null,
-  "notes": ""
+  }
  },
  {
   "id": "api/get_cursor_support",
   "kind": "api",
   "source": "vortexmc/api_home_media.py:44",
   "phase": "4a",
+  "status": "done",
+  "rust_path": "crates/vx-game/src/accounts/bridge.rs",
+  "test": "crates/vx-game/tests/cursor.rs::the_platform_reader_never_crashes",
+  "notes": "Windows GetCursorPos and X11 (libX11 at run time) readers; unsupported on Wayland and macOS as in Python; the Windows reader was not compiled or run here",
   "signature": {
    "class": "HomeMediaApi",
    "args": [],
@@ -2432,17 +2436,17 @@
   "shape": {
    "return_keys": [],
    "doc": ""
-  },
-  "status": "done",
-  "rust_path": "crates/vx-game/src/accounts/bridge.rs",
-  "test": "crates/vx-game/tests/cursor.rs::the_platform_reader_never_crashes",
-  "notes": "Windows GetCursorPos and X11 (libX11 at run time) readers; unsupported on Wayland and macOS as in Python; the Windows reader was not compiled or run here"
+  }
  },
  {
   "id": "api/get_cursor_position",
   "kind": "api",
   "source": "vortexmc/api_home_media.py:48",
   "phase": "4a",
+  "status": "done",
+  "rust_path": "crates/vx-game/src/accounts/bridge.rs",
+  "test": "crates/vx-game/tests/cursor.rs::a_reader_gives_the_position_and_no_reader_is_unsupported",
+  "notes": "same as get_cursor_support",
   "signature": {
    "class": "HomeMediaApi",
    "args": [],
@@ -2452,17 +2456,17 @@
   "shape": {
    "return_keys": [],
    "doc": "Screen pixels, or None. Polled by Home at up to 30 Hz, only while the cursor is outside the window."
-  },
-  "status": "done",
-  "rust_path": "crates/vx-game/src/accounts/bridge.rs",
-  "test": "crates/vx-game/tests/cursor.rs::a_reader_gives_the_position_and_no_reader_is_unsupported",
-  "notes": "same as get_cursor_support"
+  }
  },
  {
   "id": "api/horizon_status",
   "kind": "api",
   "source": "vortexmc/api_horizon.py:14",
   "phase": "9",
+  "status": "todo",
+  "rust_path": null,
+  "test": null,
+  "notes": "",
   "signature": {
    "class": "HorizonApi",
    "args": [],
@@ -2474,17 +2478,17 @@
     "owner"
    ],
    "doc": ""
-  },
-  "status": "todo",
-  "rust_path": null,
-  "test": null,
-  "notes": ""
+  }
  },
  {
   "id": "api/horizon_check_update",
   "kind": "api",
   "source": "vortexmc/api_horizon.py:18",
   "phase": "9",
+  "status": "todo",
+  "rust_path": null,
+  "test": null,
+  "notes": "",
   "signature": {
    "class": "HorizonApi",
    "args": [],
@@ -2498,17 +2502,17 @@
     "installed"
    ],
    "doc": ""
-  },
-  "status": "todo",
-  "rust_path": null,
-  "test": null,
-  "notes": ""
+  }
  },
  {
   "id": "api/horizon_install",
   "kind": "api",
   "source": "vortexmc/api_horizon.py:24",
   "phase": "9",
+  "status": "todo",
+  "rust_path": null,
+  "test": null,
+  "notes": "",
   "signature": {
    "class": "HorizonApi",
    "args": [],
@@ -2518,17 +2522,17 @@
   "shape": {
    "return_keys": [],
    "doc": ""
-  },
-  "status": "todo",
-  "rust_path": null,
-  "test": null,
-  "notes": ""
+  }
  },
  {
   "id": "api/horizon_remove_build",
   "kind": "api",
   "source": "vortexmc/api_horizon.py:29",
   "phase": "9",
+  "status": "todo",
+  "rust_path": null,
+  "test": null,
+  "notes": "",
   "signature": {
    "class": "HorizonApi",
    "args": [
@@ -2540,17 +2544,17 @@
   "shape": {
    "return_keys": [],
    "doc": ""
-  },
-  "status": "todo",
-  "rust_path": null,
-  "test": null,
-  "notes": ""
+  }
  },
  {
   "id": "api/horizon_prepare",
   "kind": "api",
   "source": "vortexmc/api_horizon.py:34",
   "phase": "9",
+  "status": "todo",
+  "rust_path": null,
+  "test": null,
+  "notes": "",
   "signature": {
    "class": "HorizonApi",
    "args": [],
@@ -2560,17 +2564,17 @@
   "shape": {
    "return_keys": [],
    "doc": ""
-  },
-  "status": "todo",
-  "rust_path": null,
-  "test": null,
-  "notes": ""
+  }
  },
  {
   "id": "api/horizon_mods",
   "kind": "api",
   "source": "vortexmc/api_horizon.py:39",
   "phase": "9",
+  "status": "todo",
+  "rust_path": null,
+  "test": null,
+  "notes": "",
   "signature": {
    "class": "HorizonApi",
    "args": [
@@ -2582,17 +2586,17 @@
   "shape": {
    "return_keys": [],
    "doc": ""
-  },
-  "status": "todo",
-  "rust_path": null,
-  "test": null,
-  "notes": ""
+  }
  },
  {
   "id": "api/open_horizon_mods",
   "kind": "api",
   "source": "vortexmc/api_horizon.py:44",
   "phase": "9",
+  "status": "todo",
+  "rust_path": null,
+  "test": null,
+  "notes": "",
   "signature": {
    "class": "HorizonApi",
    "args": [
@@ -2604,17 +2608,17 @@
   "shape": {
    "return_keys": [],
    "doc": ""
-  },
-  "status": "todo",
-  "rust_path": null,
-  "test": null,
-  "notes": ""
+  }
  },
  {
   "id": "api/horizon_server_status",
   "kind": "api",
   "source": "vortexmc/api_horizon.py:51",
   "phase": "9",
+  "status": "todo",
+  "rust_path": null,
+  "test": null,
+  "notes": "",
   "signature": {
    "class": "HorizonApi",
    "args": [],
@@ -2624,17 +2628,17 @@
   "shape": {
    "return_keys": [],
    "doc": ""
-  },
-  "status": "todo",
-  "rust_path": null,
-  "test": null,
-  "notes": ""
+  }
  },
  {
   "id": "api/horizon_server_setup",
   "kind": "api",
   "source": "vortexmc/api_horizon.py:55",
   "phase": "9",
+  "status": "todo",
+  "rust_path": null,
+  "test": null,
+  "notes": "",
   "signature": {
    "class": "HorizonApi",
    "args": [
@@ -2646,17 +2650,17 @@
   "shape": {
    "return_keys": [],
    "doc": ""
-  },
-  "status": "todo",
-  "rust_path": null,
-  "test": null,
-  "notes": ""
+  }
  },
  {
   "id": "api/horizon_server_start",
   "kind": "api",
   "source": "vortexmc/api_horizon.py:62",
   "phase": "9",
+  "status": "todo",
+  "rust_path": null,
+  "test": null,
+  "notes": "",
   "signature": {
    "class": "HorizonApi",
    "args": [],
@@ -2666,17 +2670,17 @@
   "shape": {
    "return_keys": [],
    "doc": ""
-  },
-  "status": "todo",
-  "rust_path": null,
-  "test": null,
-  "notes": ""
+  }
  },
  {
   "id": "api/horizon_server_stop",
   "kind": "api",
   "source": "vortexmc/api_horizon.py:67",
   "phase": "9",
+  "status": "todo",
+  "rust_path": null,
+  "test": null,
+  "notes": "",
   "signature": {
    "class": "HorizonApi",
    "args": [],
@@ -2686,17 +2690,17 @@
   "shape": {
    "return_keys": [],
    "doc": ""
-  },
-  "status": "todo",
-  "rust_path": null,
-  "test": null,
-  "notes": ""
+  }
  },
  {
   "id": "api/horizon_server_logs",
   "kind": "api",
   "source": "vortexmc/api_horizon.py:72",
   "phase": "9",
+  "status": "todo",
+  "rust_path": null,
+  "test": null,
+  "notes": "",
   "signature": {
    "class": "HorizonApi",
    "args": [],
@@ -2706,17 +2710,17 @@
   "shape": {
    "return_keys": [],
    "doc": ""
-  },
-  "status": "todo",
-  "rust_path": null,
-  "test": null,
-  "notes": ""
+  }
  },
  {
   "id": "api/horizon_server_command",
   "kind": "api",
   "source": "vortexmc/api_horizon.py:76",
   "phase": "9",
+  "status": "todo",
+  "rust_path": null,
+  "test": null,
+  "notes": "",
   "signature": {
    "class": "HorizonApi",
    "args": [
@@ -2728,17 +2732,17 @@
   "shape": {
    "return_keys": [],
    "doc": ""
-  },
-  "status": "todo",
-  "rust_path": null,
-  "test": null,
-  "notes": ""
+  }
  },
  {
   "id": "api/horizon_registry_search",
   "kind": "api",
   "source": "vortexmc/api_horizon_mods.py:43",
   "phase": "9",
+  "status": "todo",
+  "rust_path": null,
+  "test": null,
+  "notes": "",
   "signature": {
    "class": "HorizonModsApi",
    "args": [
@@ -2757,17 +2761,17 @@
   "shape": {
    "return_keys": [],
    "doc": ""
-  },
-  "status": "todo",
-  "rust_path": null,
-  "test": null,
-  "notes": ""
+  }
  },
  {
   "id": "api/horizon_registry_project",
   "kind": "api",
   "source": "vortexmc/api_horizon_mods.py:52",
   "phase": "9",
+  "status": "todo",
+  "rust_path": null,
+  "test": null,
+  "notes": "",
   "signature": {
    "class": "HorizonModsApi",
    "args": [
@@ -2780,17 +2784,17 @@
   "shape": {
    "return_keys": [],
    "doc": ""
-  },
-  "status": "todo",
-  "rust_path": null,
-  "test": null,
-  "notes": ""
+  }
  },
  {
   "id": "api/horizon_registry_install",
   "kind": "api",
   "source": "vortexmc/api_horizon_mods.py:56",
   "phase": "9",
+  "status": "todo",
+  "rust_path": null,
+  "test": null,
+  "notes": "",
   "signature": {
    "class": "HorizonModsApi",
    "args": [
@@ -2803,17 +2807,17 @@
   "shape": {
    "return_keys": [],
    "doc": "Installs the list. Native mods then wait for one prepare run, whatever the number; nothing builds here."
-  },
-  "status": "todo",
-  "rust_path": null,
-  "test": null,
-  "notes": ""
+  }
  },
  {
   "id": "api/horizon_check_updates",
   "kind": "api",
   "source": "vortexmc/api_horizon_mods.py:65",
   "phase": "9",
+  "status": "todo",
+  "rust_path": null,
+  "test": null,
+  "notes": "",
   "signature": {
    "class": "HorizonModsApi",
    "args": [
@@ -2825,17 +2829,17 @@
   "shape": {
    "return_keys": [],
    "doc": ""
-  },
-  "status": "todo",
-  "rust_path": null,
-  "test": null,
-  "notes": ""
+  }
  },
  {
   "id": "api/horizon_update_mods",
   "kind": "api",
   "source": "vortexmc/api_horizon_mods.py:69",
   "phase": "9",
+  "status": "todo",
+  "rust_path": null,
+  "test": null,
+  "notes": "",
   "signature": {
    "class": "HorizonModsApi",
    "args": [
@@ -2850,17 +2854,17 @@
   "shape": {
    "return_keys": [],
    "doc": "All of them with null. One rollback takes the whole run back."
-  },
-  "status": "todo",
-  "rust_path": null,
-  "test": null,
-  "notes": ""
+  }
  },
  {
   "id": "api/horizon_rollback_mods",
   "kind": "api",
   "source": "vortexmc/api_horizon_mods.py:77",
   "phase": "9",
+  "status": "todo",
+  "rust_path": null,
+  "test": null,
+  "notes": "",
   "signature": {
    "class": "HorizonModsApi",
    "args": [
@@ -2873,17 +2877,17 @@
   "shape": {
    "return_keys": [],
    "doc": ""
-  },
-  "status": "todo",
-  "rust_path": null,
-  "test": null,
-  "notes": ""
+  }
  },
  {
   "id": "api/horizon_reveal_mod",
   "kind": "api",
   "source": "vortexmc/api_horizon_mods.py:81",
   "phase": "9",
+  "status": "todo",
+  "rust_path": null,
+  "test": null,
+  "notes": "",
   "signature": {
    "class": "HorizonModsApi",
    "args": [
@@ -2896,17 +2900,17 @@
   "shape": {
    "return_keys": [],
    "doc": ""
-  },
-  "status": "todo",
-  "rust_path": null,
-  "test": null,
-  "notes": ""
+  }
  },
  {
   "id": "api/horizon_sets",
   "kind": "api",
   "source": "vortexmc/api_horizon_mods.py:88",
   "phase": "9",
+  "status": "todo",
+  "rust_path": null,
+  "test": null,
+  "notes": "",
   "signature": {
    "class": "HorizonModsApi",
    "args": [
@@ -2918,17 +2922,17 @@
   "shape": {
    "return_keys": [],
    "doc": ""
-  },
-  "status": "todo",
-  "rust_path": null,
-  "test": null,
-  "notes": ""
+  }
  },
  {
   "id": "api/horizon_set_save",
   "kind": "api",
   "source": "vortexmc/api_horizon_mods.py:92",
   "phase": "9",
+  "status": "todo",
+  "rust_path": null,
+  "test": null,
+  "notes": "",
   "signature": {
    "class": "HorizonModsApi",
    "args": [
@@ -2941,17 +2945,17 @@
   "shape": {
    "return_keys": [],
    "doc": ""
-  },
-  "status": "todo",
-  "rust_path": null,
-  "test": null,
-  "notes": ""
+  }
  },
  {
   "id": "api/horizon_set_remove",
   "kind": "api",
   "source": "vortexmc/api_horizon_mods.py:96",
   "phase": "9",
+  "status": "todo",
+  "rust_path": null,
+  "test": null,
+  "notes": "",
   "signature": {
    "class": "HorizonModsApi",
    "args": [
@@ -2964,17 +2968,17 @@
   "shape": {
    "return_keys": [],
    "doc": ""
-  },
-  "status": "todo",
-  "rust_path": null,
-  "test": null,
-  "notes": ""
+  }
  },
  {
   "id": "api/horizon_set_switch",
   "kind": "api",
   "source": "vortexmc/api_horizon_mods.py:101",
   "phase": "9",
+  "status": "todo",
+  "rust_path": null,
+  "test": null,
+  "notes": "",
   "signature": {
    "class": "HorizonModsApi",
    "args": [
@@ -2987,17 +2991,17 @@
   "shape": {
    "return_keys": [],
    "doc": ""
-  },
-  "status": "todo",
-  "rust_path": null,
-  "test": null,
-  "notes": ""
+  }
  },
  {
   "id": "api/horizon_set_undo",
   "kind": "api",
   "source": "vortexmc/api_horizon_mods.py:105",
   "phase": "9",
+  "status": "todo",
+  "rust_path": null,
+  "test": null,
+  "notes": "",
   "signature": {
    "class": "HorizonModsApi",
    "args": [
@@ -3009,17 +3013,17 @@
   "shape": {
    "return_keys": [],
    "doc": ""
-  },
-  "status": "todo",
-  "rust_path": null,
-  "test": null,
-  "notes": ""
+  }
  },
  {
   "id": "api/horizon_pack_review",
   "kind": "api",
   "source": "vortexmc/api_horizon_mods.py:110",
   "phase": "9",
+  "status": "todo",
+  "rust_path": null,
+  "test": null,
+  "notes": "",
   "signature": {
    "class": "HorizonModsApi",
    "args": [
@@ -3032,17 +3036,17 @@
   "shape": {
    "return_keys": [],
    "doc": "Downloads and checks a listed pack as a task. The task's result is the review; nothing is installed."
-  },
-  "status": "todo",
-  "rust_path": null,
-  "test": null,
-  "notes": ""
+  }
  },
  {
   "id": "api/horizon_pack_install",
   "kind": "api",
   "source": "vortexmc/api_horizon_mods.py:117",
   "phase": "9",
+  "status": "todo",
+  "rust_path": null,
+  "test": null,
+  "notes": "",
   "signature": {
    "class": "HorizonModsApi",
    "args": [
@@ -3056,17 +3060,17 @@
   "shape": {
    "return_keys": [],
    "doc": ""
-  },
-  "status": "todo",
-  "rust_path": null,
-  "test": null,
-  "notes": ""
+  }
  },
  {
   "id": "api/horizon_pack_discard",
   "kind": "api",
   "source": "vortexmc/api_horizon_mods.py:126",
   "phase": "9",
+  "status": "todo",
+  "rust_path": null,
+  "test": null,
+  "notes": "",
   "signature": {
    "class": "HorizonModsApi",
    "args": [
@@ -3078,17 +3082,17 @@
   "shape": {
    "return_keys": [],
    "doc": ""
-  },
-  "status": "todo",
-  "rust_path": null,
-  "test": null,
-  "notes": ""
+  }
  },
  {
   "id": "api/horizon_pack_export_plan",
   "kind": "api",
   "source": "vortexmc/api_horizon_mods.py:131",
   "phase": "9",
+  "status": "todo",
+  "rust_path": null,
+  "test": null,
+  "notes": "",
   "signature": {
    "class": "HorizonModsApi",
    "args": [
@@ -3100,17 +3104,17 @@
   "shape": {
    "return_keys": [],
    "doc": ""
-  },
-  "status": "todo",
-  "rust_path": null,
-  "test": null,
-  "notes": ""
+  }
  },
  {
   "id": "api/horizon_pack_export",
   "kind": "api",
   "source": "vortexmc/api_horizon_mods.py:135",
   "phase": "9",
+  "status": "todo",
+  "rust_path": null,
+  "test": null,
+  "notes": "",
   "signature": {
    "class": "HorizonModsApi",
    "args": [
@@ -3124,17 +3128,17 @@
   "shape": {
    "return_keys": [],
    "doc": ""
-  },
-  "status": "todo",
-  "rust_path": null,
-  "test": null,
-  "notes": ""
+  }
  },
  {
   "id": "api/horizon_configs",
   "kind": "api",
   "source": "vortexmc/api_horizon_mods.py:140",
   "phase": "9",
+  "status": "todo",
+  "rust_path": null,
+  "test": null,
+  "notes": "",
   "signature": {
    "class": "HorizonModsApi",
    "args": [
@@ -3146,17 +3150,17 @@
   "shape": {
    "return_keys": [],
    "doc": ""
-  },
-  "status": "todo",
-  "rust_path": null,
-  "test": null,
-  "notes": ""
+  }
  },
  {
   "id": "api/horizon_config_read",
   "kind": "api",
   "source": "vortexmc/api_horizon_mods.py:144",
   "phase": "9",
+  "status": "todo",
+  "rust_path": null,
+  "test": null,
+  "notes": "",
   "signature": {
    "class": "HorizonModsApi",
    "args": [
@@ -3169,17 +3173,17 @@
   "shape": {
    "return_keys": [],
    "doc": ""
-  },
-  "status": "todo",
-  "rust_path": null,
-  "test": null,
-  "notes": ""
+  }
  },
  {
   "id": "api/horizon_config_write",
   "kind": "api",
   "source": "vortexmc/api_horizon_mods.py:148",
   "phase": "9",
+  "status": "todo",
+  "rust_path": null,
+  "test": null,
+  "notes": "",
   "signature": {
    "class": "HorizonModsApi",
    "args": [
@@ -3194,17 +3198,17 @@
   "shape": {
    "return_keys": [],
    "doc": ""
-  },
-  "status": "todo",
-  "rust_path": null,
-  "test": null,
-  "notes": ""
+  }
  },
  {
   "id": "api/horizon_config_undo",
   "kind": "api",
   "source": "vortexmc/api_horizon_mods.py:152",
   "phase": "9",
+  "status": "todo",
+  "rust_path": null,
+  "test": null,
+  "notes": "",
   "signature": {
    "class": "HorizonModsApi",
    "args": [
@@ -3218,17 +3222,17 @@
   "shape": {
    "return_keys": [],
    "doc": ""
-  },
-  "status": "todo",
-  "rust_path": null,
-  "test": null,
-  "notes": ""
+  }
  },
  {
   "id": "api/horizon_native_view",
   "kind": "api",
   "source": "vortexmc/api_horizon_native.py:51",
   "phase": "9",
+  "status": "todo",
+  "rust_path": null,
+  "test": null,
+  "notes": "",
   "signature": {
    "class": "HorizonNativeApi",
    "args": [
@@ -3240,17 +3244,17 @@
   "shape": {
    "return_keys": [],
    "doc": ""
-  },
-  "status": "todo",
-  "rust_path": null,
-  "test": null,
-  "notes": ""
+  }
  },
  {
   "id": "api/horizon_native_add_file",
   "kind": "api",
   "source": "vortexmc/api_horizon_native.py:55",
   "phase": "9",
+  "status": "todo",
+  "rust_path": null,
+  "test": null,
+  "notes": "",
   "signature": {
    "class": "HorizonNativeApi",
    "args": [
@@ -3262,17 +3266,17 @@
   "shape": {
    "return_keys": [],
    "doc": "The system file picker. Returns what was added, or null if cancelled."
-  },
-  "status": "todo",
-  "rust_path": null,
-  "test": null,
-  "notes": ""
+  }
  },
  {
   "id": "api/horizon_native_add_folder",
   "kind": "api",
   "source": "vortexmc/api_horizon_native.py:63",
   "phase": "9",
+  "status": "todo",
+  "rust_path": null,
+  "test": null,
+  "notes": "",
   "signature": {
    "class": "HorizonNativeApi",
    "args": [
@@ -3284,17 +3288,17 @@
   "shape": {
    "return_keys": [],
    "doc": "An unpacked .hnmod or a mod's source folder. Returns what was added, or null if cancelled."
-  },
-  "status": "todo",
-  "rust_path": null,
-  "test": null,
-  "notes": ""
+  }
  },
  {
   "id": "api/horizon_native_add_dropped",
   "kind": "api",
   "source": "vortexmc/api_horizon_native.py:71",
   "phase": "9",
+  "status": "todo",
+  "rust_path": null,
+  "test": null,
+  "notes": "",
   "signature": {
    "class": "HorizonNativeApi",
    "args": [
@@ -3308,17 +3312,17 @@
   "shape": {
    "return_keys": [],
    "doc": "A dropped file: the UI reads it and sends base64. Only the name's last part and extension are used."
-  },
-  "status": "todo",
-  "rust_path": null,
-  "test": null,
-  "notes": ""
+  }
  },
  {
   "id": "api/horizon_native_toggle",
   "kind": "api",
   "source": "vortexmc/api_horizon_native.py:92",
   "phase": "9",
+  "status": "todo",
+  "rust_path": null,
+  "test": null,
+  "notes": "",
   "signature": {
    "class": "HorizonNativeApi",
    "args": [
@@ -3332,17 +3336,17 @@
   "shape": {
    "return_keys": [],
    "doc": ""
-  },
-  "status": "todo",
-  "rust_path": null,
-  "test": null,
-  "notes": ""
+  }
  },
  {
   "id": "api/horizon_native_remove",
   "kind": "api",
   "source": "vortexmc/api_horizon_native.py:101",
   "phase": "9",
+  "status": "todo",
+  "rust_path": null,
+  "test": null,
+  "notes": "",
   "signature": {
    "class": "HorizonNativeApi",
    "args": [
@@ -3355,17 +3359,17 @@
   "shape": {
    "return_keys": [],
    "doc": "To the trash, with the instance's other deletions."
-  },
-  "status": "todo",
-  "rust_path": null,
-  "test": null,
-  "notes": ""
+  }
  },
  {
   "id": "api/horizon_native_review",
   "kind": "api",
   "source": "vortexmc/api_horizon_native.py:106",
   "phase": "9",
+  "status": "todo",
+  "rust_path": null,
+  "test": null,
+  "notes": "",
   "signature": {
    "class": "HorizonNativeApi",
    "args": [
@@ -3380,17 +3384,17 @@
   "shape": {
    "return_keys": [],
    "doc": "`options`: {profile?, strategy?, isolate?}, checked in `Options.read`. Anything else is refused."
-  },
-  "status": "todo",
-  "rust_path": null,
-  "test": null,
-  "notes": ""
+  }
  },
  {
   "id": "api/horizon_native_confirm",
   "kind": "api",
   "source": "vortexmc/api_horizon_native.py:111",
   "phase": "9",
+  "status": "todo",
+  "rust_path": null,
+  "test": null,
+  "notes": "",
   "signature": {
    "class": "HorizonNativeApi",
    "args": [
@@ -3404,17 +3408,17 @@
   "shape": {
    "return_keys": [],
    "doc": ""
-  },
-  "status": "todo",
-  "rust_path": null,
-  "test": null,
-  "notes": ""
+  }
  },
  {
   "id": "api/horizon_native_build",
   "kind": "api",
   "source": "vortexmc/api_horizon_native.py:116",
   "phase": "9",
+  "status": "todo",
+  "rust_path": null,
+  "test": null,
+  "notes": "",
   "signature": {
    "class": "HorizonNativeApi",
    "args": [
@@ -3430,17 +3434,17 @@
   "shape": {
    "return_keys": [],
    "doc": "The token only opens the door for the build it was reviewed for: the options are part of that review."
-  },
-  "status": "todo",
-  "rust_path": null,
-  "test": null,
-  "notes": ""
+  }
  },
  {
   "id": "api/horizon_native_set_profile",
   "kind": "api",
   "source": "vortexmc/api_horizon_native.py:122",
   "phase": "9",
+  "status": "todo",
+  "rust_path": null,
+  "test": null,
+  "notes": "",
   "signature": {
    "class": "HorizonNativeApi",
    "args": [
@@ -3453,17 +3457,17 @@
   "shape": {
    "return_keys": [],
    "doc": "performance | dev | release. Saved for the instance; the next build uses it."
-  },
-  "status": "todo",
-  "rust_path": null,
-  "test": null,
-  "notes": ""
+  }
  },
  {
   "id": "api/horizon_native_log",
   "kind": "api",
   "source": "vortexmc/api_horizon_native.py:127",
   "phase": "9",
+  "status": "todo",
+  "rust_path": null,
+  "test": null,
+  "notes": "",
   "signature": {
    "class": "HorizonNativeApi",
    "args": [
@@ -3475,17 +3479,17 @@
   "shape": {
    "return_keys": [],
    "doc": ""
-  },
-  "status": "todo",
-  "rust_path": null,
-  "test": null,
-  "notes": ""
+  }
  },
  {
   "id": "api/horizon_instance_builds",
   "kind": "api",
   "source": "vortexmc/api_horizon_native.py:132",
   "phase": "9",
+  "status": "todo",
+  "rust_path": null,
+  "test": null,
+  "notes": "",
   "signature": {
    "class": "HorizonNativeApi",
    "args": [
@@ -3497,17 +3501,17 @@
   "shape": {
    "return_keys": [],
    "doc": ""
-  },
-  "status": "todo",
-  "rust_path": null,
-  "test": null,
-  "notes": ""
+  }
  },
  {
   "id": "api/horizon_channel_status",
   "kind": "api",
   "source": "vortexmc/api_horizon_native.py:136",
   "phase": "9",
+  "status": "todo",
+  "rust_path": null,
+  "test": null,
+  "notes": "",
   "signature": {
    "class": "HorizonNativeApi",
    "args": [
@@ -3522,17 +3526,17 @@
   "shape": {
    "return_keys": [],
    "doc": ""
-  },
-  "status": "todo",
-  "rust_path": null,
-  "test": null,
-  "notes": ""
+  }
  },
  {
   "id": "api/horizon_update_instance",
   "kind": "api",
   "source": "vortexmc/api_horizon_native.py:140",
   "phase": "9",
+  "status": "todo",
+  "rust_path": null,
+  "test": null,
+  "notes": "",
   "signature": {
    "class": "HorizonNativeApi",
    "args": [
@@ -3544,17 +3548,17 @@
   "shape": {
    "return_keys": [],
    "doc": ""
-  },
-  "status": "todo",
-  "rust_path": null,
-  "test": null,
-  "notes": ""
+  }
  },
  {
   "id": "api/horizon_native_base_status",
   "kind": "api",
   "source": "vortexmc/api_horizon_native.py:146",
   "phase": "9",
+  "status": "todo",
+  "rust_path": null,
+  "test": null,
+  "notes": "",
   "signature": {
    "class": "HorizonNativeApi",
    "args": [
@@ -3566,17 +3570,17 @@
   "shape": {
    "return_keys": [],
    "doc": ""
-  },
-  "status": "todo",
-  "rust_path": null,
-  "test": null,
-  "notes": ""
+  }
  },
  {
   "id": "api/horizon_native_move_base",
   "kind": "api",
   "source": "vortexmc/api_horizon_native.py:150",
   "phase": "9",
+  "status": "todo",
+  "rust_path": null,
+  "test": null,
+  "notes": "",
   "signature": {
    "class": "HorizonNativeApi",
    "args": [
@@ -3589,17 +3593,17 @@
   "shape": {
    "return_keys": [],
    "doc": "Moves a Native instance to the newest Horizon. The next build starts from there. Needs confirmed=true."
-  },
-  "status": "todo",
-  "rust_path": null,
-  "test": null,
-  "notes": ""
+  }
  },
  {
   "id": "api/horizon_convert_instance",
   "kind": "api",
   "source": "vortexmc/api_horizon_native.py:160",
   "phase": "9",
+  "status": "todo",
+  "rust_path": null,
+  "test": null,
+  "notes": "",
   "signature": {
    "class": "HorizonNativeApi",
    "args": [
@@ -3612,17 +3616,17 @@
   "shape": {
    "return_keys": [],
    "doc": "A new instance on the other channel with this one's worlds and settings. Needs confirmed=true."
-  },
-  "status": "todo",
-  "rust_path": null,
-  "test": null,
-  "notes": ""
+  }
  },
  {
   "id": "api/list_import_sources",
   "kind": "api",
   "source": "vortexmc/api_import.py:23",
   "phase": "8",
+  "status": "done",
+  "rust_path": "crates/vx-import/src/bridge.rs",
+  "test": "crates/vx-import/tests/folders_oracle.rs::standard_places_detect_like_python",
+  "notes": "",
   "signature": {
    "class": "ImportApi",
    "args": [],
@@ -3632,17 +3636,17 @@
   "shape": {
    "return_keys": [],
    "doc": "Instances of other launchers in the standard places. Metadata only. Returns {sources}."
-  },
-  "status": "done",
-  "rust_path": "crates/vx-import/src/bridge.rs",
-  "test": "crates/vx-import/tests/folders_oracle.rs::standard_places_detect_like_python",
-  "notes": ""
+  }
  },
  {
   "id": "api/pick_import_folder",
   "kind": "api",
   "source": "vortexmc/api_import.py:28",
   "phase": "8",
+  "status": "done",
+  "rust_path": "crates/vx-import/src/bridge.rs",
+  "test": "crates/vx-import/tests/folders_oracle.rs::picked_folders_classify_like_python",
+  "notes": "the system folder dialog is a slot (`ImportServices.pick_folder`) the window fills in phase 10; without it: Choosing a folder is not available here (as Python without a window)",
   "signature": {
    "class": "ImportApi",
    "args": [],
@@ -3652,17 +3656,17 @@
   "shape": {
    "return_keys": [],
    "doc": "System folder dialog. Returns {sources} for what the folder holds, or null if cancelled."
-  },
-  "status": "done",
-  "rust_path": "crates/vx-import/src/bridge.rs",
-  "test": "crates/vx-import/tests/folders_oracle.rs::picked_folders_classify_like_python",
-  "notes": "the system folder dialog is a slot (`ImportServices.pick_folder`) the window fills in phase 10; without it: Choosing a folder is not available here (as Python without a window)"
+  }
  },
  {
   "id": "api/review_source_import",
   "kind": "api",
   "source": "vortexmc/api_import.py:40",
   "phase": "8",
+  "status": "done",
+  "rust_path": "crates/vx-import/src/bridge.rs",
+  "test": "crates/vx-import/tests/review_oracle.rs::reviews_match_python",
+  "notes": "",
   "signature": {
    "class": "ImportApi",
    "args": [
@@ -3674,17 +3678,17 @@
   "shape": {
    "return_keys": [],
    "doc": "Scan the source and return what the review screen shows. Nothing is copied."
-  },
-  "status": "done",
-  "rust_path": "crates/vx-import/src/bridge.rs",
-  "test": "crates/vx-import/tests/review_oracle.rs::reviews_match_python",
-  "notes": ""
+  }
  },
  {
   "id": "api/install_source_import",
   "kind": "api",
   "source": "vortexmc/api_import.py:45",
   "phase": "8",
+  "status": "done",
+  "rust_path": "crates/vx-import/src/bridge.rs",
+  "test": "crates/vx-import/tests/gate.rs (+ extras.rs)",
+  "notes": "",
   "signature": {
    "class": "ImportApi",
    "args": [
@@ -3700,17 +3704,17 @@
     "task"
    ],
    "doc": "Create a NEW instance from a reviewed source. options: name, mc_version, categories, and the flags in FLAGS."
-  },
-  "status": "done",
-  "rust_path": "crates/vx-import/src/bridge.rs",
-  "test": "crates/vx-import/tests/gate.rs (+ extras.rs)",
-  "notes": ""
+  }
  },
  {
   "id": "api/discard_source_import",
   "kind": "api",
   "source": "vortexmc/api_import.py:67",
   "phase": "8",
+  "status": "done",
+  "rust_path": "crates/vx-import/src/bridge.rs",
+  "test": "crates/vx-import/tests/gate.rs::an_install_needs_a_review_and_a_confirmation",
+  "notes": "",
   "signature": {
    "class": "ImportApi",
    "args": [
@@ -3722,17 +3726,17 @@
   "shape": {
    "return_keys": [],
    "doc": "Forget a review the person walked away from."
-  },
-  "status": "done",
-  "rust_path": "crates/vx-import/src/bridge.rs",
-  "test": "crates/vx-import/tests/gate.rs::an_install_needs_a_review_and_a_confirmation",
-  "notes": ""
+  }
  },
  {
   "id": "api/list_loader_games",
   "kind": "api",
   "source": "vortexmc/api_loaders.py:15",
   "phase": "5",
+  "status": "done",
+  "rust_path": "crates/vx-game/src/loaders/bridge.rs",
+  "test": "crates/vx-shell/tests/shell.rs::golden_validation_cases_match_for_phase5_methods",
+  "notes": "",
   "signature": {
    "class": "LoaderApi",
    "args": [
@@ -3747,17 +3751,17 @@
   "shape": {
    "return_keys": [],
    "doc": "Minecraft versions a loader supports."
-  },
-  "status": "done",
-  "rust_path": "crates/vx-game/src/loaders/bridge.rs",
-  "test": "crates/vx-shell/tests/shell.rs::golden_validation_cases_match_for_phase5_methods",
-  "notes": ""
+  }
  },
  {
   "id": "api/list_loader_versions",
   "kind": "api",
   "source": "vortexmc/api_loaders.py:20",
   "phase": "5",
+  "status": "done",
+  "rust_path": "crates/vx-game/src/loaders/bridge.rs",
+  "test": "crates/vx-shell/tests/shell.rs::golden_validation_cases_match_for_phase5_methods",
+  "notes": "",
   "signature": {
    "class": "LoaderApi",
    "args": [
@@ -3773,17 +3777,17 @@
   "shape": {
    "return_keys": [],
    "doc": "Loader builds for one Minecraft version, newest first, the recommended one marked."
-  },
-  "status": "done",
-  "rust_path": "crates/vx-game/src/loaders/bridge.rs",
-  "test": "crates/vx-shell/tests/shell.rs::golden_validation_cases_match_for_phase5_methods",
-  "notes": ""
+  }
  },
  {
   "id": "api/set_instance_loader",
   "kind": "api",
   "source": "vortexmc/api_loaders.py:26",
   "phase": "5",
+  "status": "done",
+  "rust_path": "crates/vx-game/src/loaders/bridge.rs",
+  "test": "crates/vx-shell/tests/shell.rs::golden_validation_cases_match_for_phase5_methods",
+  "notes": "",
   "signature": {
    "class": "LoaderApi",
    "args": [
@@ -3802,17 +3806,17 @@
     "state"
    ],
    "doc": "Switch an instance to another loader or loader build (\"\" for plain Minecraft). Runs as a task."
-  },
-  "status": "done",
-  "rust_path": "crates/vx-game/src/loaders/bridge.rs",
-  "test": "crates/vx-shell/tests/shell.rs::golden_validation_cases_match_for_phase5_methods",
-  "notes": ""
+  }
  },
  {
   "id": "api/list_screenshots",
   "kind": "api",
   "source": "vortexmc/api_media.py:32",
   "phase": "5",
+  "status": "done",
+  "rust_path": "crates/vx-content/src/bridge.rs",
+  "test": "crates/vx-shell/tests/shell.rs::golden_validation_cases_match_for_phase5_methods",
+  "notes": "",
   "signature": {
    "class": "MediaApi",
    "args": [
@@ -3827,17 +3831,17 @@
   "shape": {
    "return_keys": [],
    "doc": "Newest first, each with an id and a url the page can show (only this window can load it)."
-  },
-  "status": "done",
-  "rust_path": "crates/vx-content/src/bridge.rs",
-  "test": "crates/vx-shell/tests/shell.rs::golden_validation_cases_match_for_phase5_methods",
-  "notes": ""
+  }
  },
  {
   "id": "api/screenshots_signature",
   "kind": "api",
   "source": "vortexmc/api_media.py:38",
   "phase": "5",
+  "status": "done",
+  "rust_path": "crates/vx-content/src/bridge.rs",
+  "test": "crates/vx-shell/tests/shell.rs::golden_validation_cases_match_for_phase5_methods",
+  "notes": "",
   "signature": {
    "class": "MediaApi",
    "args": [
@@ -3849,17 +3853,17 @@
   "shape": {
    "return_keys": [],
    "doc": "Cheap: changes when the folder does. The open gallery polls this."
-  },
-  "status": "done",
-  "rust_path": "crates/vx-content/src/bridge.rs",
-  "test": "crates/vx-shell/tests/shell.rs::golden_validation_cases_match_for_phase5_methods",
-  "notes": ""
+  }
  },
  {
   "id": "api/put_screenshot_thumb",
   "kind": "api",
   "source": "vortexmc/api_media.py:43",
   "phase": "5",
+  "status": "done",
+  "rust_path": "crates/vx-content/src/bridge.rs",
+  "test": "crates/vx-shell/tests/shell.rs::golden_validation_cases_match_for_phase5_methods",
+  "notes": "",
   "signature": {
    "class": "MediaApi",
    "args": [
@@ -3873,17 +3877,17 @@
   "shape": {
    "return_keys": [],
    "doc": ""
-  },
-  "status": "done",
-  "rust_path": "crates/vx-content/src/bridge.rs",
-  "test": "crates/vx-shell/tests/shell.rs::golden_validation_cases_match_for_phase5_methods",
-  "notes": ""
+  }
  },
  {
   "id": "api/delete_screenshot",
   "kind": "api",
   "source": "vortexmc/api_media.py:47",
   "phase": "5",
+  "status": "done",
+  "rust_path": "crates/vx-content/src/bridge.rs",
+  "test": "crates/vx-shell/tests/shell.rs::golden_validation_cases_match_for_phase5_methods",
+  "notes": "",
   "signature": {
    "class": "MediaApi",
    "args": [
@@ -3896,17 +3900,17 @@
   "shape": {
    "return_keys": [],
    "doc": "Moves it to the trash. Returns the trash ids, so the UI can offer Undo."
-  },
-  "status": "done",
-  "rust_path": "crates/vx-content/src/bridge.rs",
-  "test": "crates/vx-shell/tests/shell.rs::golden_validation_cases_match_for_phase5_methods",
-  "notes": ""
+  }
  },
  {
   "id": "api/delete_screenshots",
   "kind": "api",
   "source": "vortexmc/api_media.py:52",
   "phase": "5",
+  "status": "done",
+  "rust_path": "crates/vx-content/src/bridge.rs",
+  "test": "crates/vx-shell/tests/shell.rs::golden_validation_cases_match_for_phase5_methods",
+  "notes": "",
   "signature": {
    "class": "MediaApi",
    "args": [
@@ -3919,17 +3923,17 @@
   "shape": {
    "return_keys": [],
    "doc": ""
-  },
-  "status": "done",
-  "rust_path": "crates/vx-content/src/bridge.rs",
-  "test": "crates/vx-shell/tests/shell.rs::golden_validation_cases_match_for_phase5_methods",
-  "notes": ""
+  }
  },
  {
   "id": "api/save_screenshot_as",
   "kind": "api",
   "source": "vortexmc/api_media.py:67",
   "phase": "5",
+  "status": "done",
+  "rust_path": "crates/vx-content/src/bridge.rs",
+  "test": "crates/vx-shell/tests/shell.rs::golden_validation_cases_match_for_phase5_methods",
+  "notes": "needs the shell's save dialog (ContentServices.save_dialog, set by the window in phase 10); without it: Saving a file is not available here (as Python without a window)",
   "signature": {
    "class": "MediaApi",
    "args": [
@@ -3942,17 +3946,17 @@
   "shape": {
    "return_keys": [],
    "doc": "The system's save dialog. Returns true, or null if cancelled."
-  },
-  "status": "done",
-  "rust_path": "crates/vx-content/src/bridge.rs",
-  "test": "crates/vx-shell/tests/shell.rs::golden_validation_cases_match_for_phase5_methods",
-  "notes": "needs the shell's save dialog (ContentServices.save_dialog, set by the window in phase 10); without it: Saving a file is not available here (as Python without a window)"
+  }
  },
  {
   "id": "api/export_screenshots",
   "kind": "api",
   "source": "vortexmc/api_media.py:78",
   "phase": "5",
+  "status": "done",
+  "rust_path": "crates/vx-content/src/bridge.rs",
+  "test": "crates/vx-shell/tests/shell.rs::golden_validation_cases_match_for_phase5_methods",
+  "notes": "needs the shell's save dialog (ContentServices.save_dialog, set by the window in phase 10)",
   "signature": {
    "class": "MediaApi",
    "args": [
@@ -3965,17 +3969,17 @@
   "shape": {
    "return_keys": [],
    "doc": "Zips the picked screenshots to where the player says. Returns how many, or null if cancelled."
-  },
-  "status": "done",
-  "rust_path": "crates/vx-content/src/bridge.rs",
-  "test": "crates/vx-shell/tests/shell.rs::golden_validation_cases_match_for_phase5_methods",
-  "notes": "needs the shell's save dialog (ContentServices.save_dialog, set by the window in phase 10)"
+  }
  },
  {
   "id": "api/open_screenshots_folder",
   "kind": "api",
   "source": "vortexmc/api_media.py:85",
   "phase": "5",
+  "status": "done",
+  "rust_path": "crates/vx-content/src/bridge.rs",
+  "test": "crates/vx-shell/tests/shell.rs::golden_validation_cases_match_for_phase5_methods",
+  "notes": "",
   "signature": {
    "class": "MediaApi",
    "args": [
@@ -3987,17 +3991,17 @@
   "shape": {
    "return_keys": [],
    "doc": ""
-  },
-  "status": "done",
-  "rust_path": "crates/vx-content/src/bridge.rs",
-  "test": "crates/vx-shell/tests/shell.rs::golden_validation_cases_match_for_phase5_methods",
-  "notes": ""
+  }
  },
  {
   "id": "api/list_servers",
   "kind": "api",
   "source": "vortexmc/api_media.py:92",
   "phase": "5",
+  "status": "done",
+  "rust_path": "crates/vx-content/src/bridge.rs",
+  "test": "crates/vx-shell/tests/shell.rs::golden_validation_cases_match_for_phase5_methods",
+  "notes": "",
   "signature": {
    "class": "MediaApi",
    "args": [
@@ -4009,17 +4013,17 @@
   "shape": {
    "return_keys": [],
    "doc": ""
-  },
-  "status": "done",
-  "rust_path": "crates/vx-content/src/bridge.rs",
-  "test": "crates/vx-shell/tests/shell.rs::golden_validation_cases_match_for_phase5_methods",
-  "notes": ""
+  }
  },
  {
   "id": "api/add_server",
   "kind": "api",
   "source": "vortexmc/api_media.py:96",
   "phase": "5",
+  "status": "done",
+  "rust_path": "crates/vx-content/src/bridge.rs",
+  "test": "crates/vx-shell/tests/shell.rs::golden_validation_cases_match_for_phase5_methods",
+  "notes": "",
   "signature": {
    "class": "MediaApi",
    "args": [
@@ -4033,17 +4037,17 @@
   "shape": {
    "return_keys": [],
    "doc": ""
-  },
-  "status": "done",
-  "rust_path": "crates/vx-content/src/bridge.rs",
-  "test": "crates/vx-shell/tests/shell.rs::golden_validation_cases_match_for_phase5_methods",
-  "notes": ""
+  }
  },
  {
   "id": "api/update_server",
   "kind": "api",
   "source": "vortexmc/api_media.py:100",
   "phase": "5",
+  "status": "done",
+  "rust_path": "crates/vx-content/src/bridge.rs",
+  "test": "crates/vx-shell/tests/shell.rs::golden_validation_cases_match_for_phase5_methods",
+  "notes": "",
   "signature": {
    "class": "MediaApi",
    "args": [
@@ -4058,17 +4062,17 @@
   "shape": {
    "return_keys": [],
    "doc": ""
-  },
-  "status": "done",
-  "rust_path": "crates/vx-content/src/bridge.rs",
-  "test": "crates/vx-shell/tests/shell.rs::golden_validation_cases_match_for_phase5_methods",
-  "notes": ""
+  }
  },
  {
   "id": "api/remove_server",
   "kind": "api",
   "source": "vortexmc/api_media.py:104",
   "phase": "5",
+  "status": "done",
+  "rust_path": "crates/vx-content/src/bridge.rs",
+  "test": "crates/vx-shell/tests/shell.rs::golden_validation_cases_match_for_phase5_methods",
+  "notes": "",
   "signature": {
    "class": "MediaApi",
    "args": [
@@ -4081,17 +4085,17 @@
   "shape": {
    "return_keys": [],
    "doc": ""
-  },
-  "status": "done",
-  "rust_path": "crates/vx-content/src/bridge.rs",
-  "test": "crates/vx-shell/tests/shell.rs::golden_validation_cases_match_for_phase5_methods",
-  "notes": ""
+  }
  },
  {
   "id": "api/ping_servers",
   "kind": "api",
   "source": "vortexmc/api_media.py:108",
   "phase": "5",
+  "status": "done",
+  "rust_path": "crates/vx-content/src/bridge.rs",
+  "test": "crates/vx-shell/tests/shell.rs::golden_validation_cases_match_for_phase5_methods",
+  "notes": "",
   "signature": {
    "class": "MediaApi",
    "args": [
@@ -4106,17 +4110,17 @@
   "shape": {
    "return_keys": [],
    "doc": "Ask the chosen servers (all when omitted) who is online. Only runs when the player asks. Returns {index: result}."
-  },
-  "status": "done",
-  "rust_path": "crates/vx-content/src/bridge.rs",
-  "test": "crates/vx-shell/tests/shell.rs::golden_validation_cases_match_for_phase5_methods",
-  "notes": ""
+  }
  },
  {
   "id": "api/pick_modpack_file",
   "kind": "api",
   "source": "vortexmc/api_modpacks.py:37",
   "phase": "6",
+  "status": "done",
+  "rust_path": "crates/vx-content/src/modpack/bridge.rs",
+  "test": "crates/vx-content/tests/modpacks.rs::install_from_file_creates_instance_and_records",
+  "notes": "validation answers equal Python's recorded ones (golden test); the file dialog is a slot for phase 10",
   "signature": {
    "class": "ModpacksApi",
    "args": [],
@@ -4126,17 +4130,17 @@
   "shape": {
    "return_keys": [],
    "doc": "Ask the player for a .mrpack/.zip with the system file dialog. Returns {handle, name, size}, or null if cancelled."
-  },
-  "status": "done",
-  "rust_path": "crates/vx-content/src/modpack/bridge.rs",
-  "test": "crates/vx-content/tests/modpacks.rs::install_from_file_creates_instance_and_records",
-  "notes": "validation answers equal Python's recorded ones (golden test); the file dialog is a slot for phase 10"
+  }
  },
  {
   "id": "api/fetch_modpack",
   "kind": "api",
   "source": "vortexmc/api_modpacks.py:52",
   "phase": "6",
+  "status": "done",
+  "rust_path": "crates/vx-content/src/modpack/bridge.rs",
+  "test": "crates/vx-content/tests/modpacks.rs::update_changes_files_and_undo_restores",
+  "notes": "validation answers equal Python's recorded ones (golden test)",
   "signature": {
    "class": "ModpacksApi",
    "args": [
@@ -4153,17 +4157,17 @@
     "task"
    ],
    "doc": "Download one version of a Modrinth/CurseForge modpack for review. Returns {handle, task}."
-  },
-  "status": "done",
-  "rust_path": "crates/vx-content/src/modpack/bridge.rs",
-  "test": "crates/vx-content/tests/modpacks.rs::update_changes_files_and_undo_restores",
-  "notes": "validation answers equal Python's recorded ones (golden test)"
+  }
  },
  {
   "id": "api/review_modpack",
   "kind": "api",
   "source": "vortexmc/api_modpacks.py:60",
   "phase": "6",
+  "status": "done",
+  "rust_path": "crates/vx-content/src/modpack/bridge.rs",
+  "test": "crates/vx-content/tests/modpacks.rs::install_from_file_creates_instance_and_records",
+  "notes": "validation answers equal Python's recorded ones (golden test)",
   "signature": {
    "class": "ModpacksApi",
    "args": [
@@ -4175,17 +4179,17 @@
   "shape": {
    "return_keys": [],
    "doc": "What a pack contains and what could go wrong: Minecraft/loader, files, hosts, programs, skipped files."
-  },
-  "status": "done",
-  "rust_path": "crates/vx-content/src/modpack/bridge.rs",
-  "test": "crates/vx-content/tests/modpacks.rs::install_from_file_creates_instance_and_records",
-  "notes": "validation answers equal Python's recorded ones (golden test)"
+  }
  },
  {
   "id": "api/discard_modpack",
   "kind": "api",
   "source": "vortexmc/api_modpacks.py:65",
   "phase": "6",
+  "status": "done",
+  "rust_path": "crates/vx-content/src/modpack/bridge.rs",
+  "test": "crates/vx-content/tests/modpacks.rs::install_from_file_creates_instance_and_records",
+  "notes": "validation answers equal Python's recorded ones (golden test)",
   "signature": {
    "class": "ModpacksApi",
    "args": [
@@ -4197,17 +4201,17 @@
   "shape": {
    "return_keys": [],
    "doc": ""
-  },
-  "status": "done",
-  "rust_path": "crates/vx-content/src/modpack/bridge.rs",
-  "test": "crates/vx-content/tests/modpacks.rs::install_from_file_creates_instance_and_records",
-  "notes": "validation answers equal Python's recorded ones (golden test)"
+  }
  },
  {
   "id": "api/install_modpack",
   "kind": "api",
   "source": "vortexmc/api_modpacks.py:70",
   "phase": "6",
+  "status": "done",
+  "rust_path": "crates/vx-content/src/modpack/bridge.rs",
+  "test": "crates/vx-content/tests/modpacks.rs::install_from_file_creates_instance_and_records",
+  "notes": "validation answers equal Python's recorded ones (golden test)",
   "signature": {
    "class": "ModpacksApi",
    "args": [
@@ -4223,17 +4227,17 @@
     "task"
    ],
    "doc": "Create an instance from a reviewed pack. options: name, optional (paths), accept_skipped, accept_programs."
-  },
-  "status": "done",
-  "rust_path": "crates/vx-content/src/modpack/bridge.rs",
-  "test": "crates/vx-content/tests/modpacks.rs::install_from_file_creates_instance_and_records",
-  "notes": "validation answers equal Python's recorded ones (golden test)"
+  }
  },
  {
   "id": "api/get_modpack_info",
   "kind": "api",
   "source": "vortexmc/api_modpacks.py:84",
   "phase": "6",
+  "status": "done",
+  "rust_path": "crates/vx-content/src/modpack/bridge.rs",
+  "test": "crates/vx-content/tests/modpacks.rs::install_from_file_creates_instance_and_records",
+  "notes": "validation answers equal Python's recorded ones (golden test)",
   "signature": {
    "class": "ModpacksApi",
    "args": [
@@ -4245,17 +4249,17 @@
   "shape": {
    "return_keys": [],
    "doc": "The modpack an instance was installed from (name, version, source), or null."
-  },
-  "status": "done",
-  "rust_path": "crates/vx-content/src/modpack/bridge.rs",
-  "test": "crates/vx-content/tests/modpacks.rs::install_from_file_creates_instance_and_records",
-  "notes": "validation answers equal Python's recorded ones (golden test)"
+  }
  },
  {
   "id": "api/check_modpack_update",
   "kind": "api",
   "source": "vortexmc/api_modpacks.py:89",
   "phase": "6",
+  "status": "done",
+  "rust_path": "crates/vx-content/src/modpack/bridge.rs",
+  "test": "crates/vx-content/tests/modpacks.rs::update_changes_files_and_undo_restores",
+  "notes": "validation answers equal Python's recorded ones (golden test)",
   "signature": {
    "class": "ModpacksApi",
    "args": [
@@ -4267,17 +4271,17 @@
   "shape": {
    "return_keys": [],
    "doc": ""
-  },
-  "status": "done",
-  "rust_path": "crates/vx-content/src/modpack/bridge.rs",
-  "test": "crates/vx-content/tests/modpacks.rs::update_changes_files_and_undo_restores",
-  "notes": "validation answers equal Python's recorded ones (golden test)"
+  }
  },
  {
   "id": "api/update_modpack",
   "kind": "api",
   "source": "vortexmc/api_modpacks.py:93",
   "phase": "6",
+  "status": "done",
+  "rust_path": "crates/vx-content/src/modpack/bridge.rs",
+  "test": "crates/vx-content/tests/modpacks.rs::update_changes_files_and_undo_restores",
+  "notes": "validation answers equal Python's recorded ones (golden test)",
   "signature": {
    "class": "ModpacksApi",
    "args": [
@@ -4290,17 +4294,17 @@
   "shape": {
    "return_keys": [],
    "doc": "Move an instance to another version of its modpack (newer or older). Runs as a task; undoable."
-  },
-  "status": "done",
-  "rust_path": "crates/vx-content/src/modpack/bridge.rs",
-  "test": "crates/vx-content/tests/modpacks.rs::update_changes_files_and_undo_restores",
-  "notes": "validation answers equal Python's recorded ones (golden test)"
+  }
  },
  {
   "id": "api/preview_modpack_export",
   "kind": "api",
   "source": "vortexmc/api_modpacks.py:101",
   "phase": "6",
+  "status": "done",
+  "rust_path": "crates/vx-content/src/modpack/bridge.rs",
+  "test": "crates/vx-content/tests/modpacks.rs::export_mrpack_lists_known_files_and_filters_secrets",
+  "notes": "validation answers equal Python's recorded ones (golden test)",
   "signature": {
    "class": "ModpacksApi",
    "args": [
@@ -4313,17 +4317,17 @@
   "shape": {
    "return_keys": [],
    "doc": "What an export would contain and what it would leave out."
-  },
-  "status": "done",
-  "rust_path": "crates/vx-content/src/modpack/bridge.rs",
-  "test": "crates/vx-content/tests/modpacks.rs::export_mrpack_lists_known_files_and_filters_secrets",
-  "notes": "validation answers equal Python's recorded ones (golden test)"
+  }
  },
  {
   "id": "api/export_modpack",
   "kind": "api",
   "source": "vortexmc/api_modpacks.py:106",
   "phase": "6",
+  "status": "done",
+  "rust_path": "crates/vx-content/src/modpack/bridge.rs",
+  "test": "crates/vx-content/tests/modpacks.rs::export_curseforge_lists_cf_files_by_id_and_never_bundles_them_or_logs",
+  "notes": "validation answers equal Python's recorded ones (golden test)",
   "signature": {
    "class": "ModpacksApi",
    "args": [
@@ -4336,17 +4340,17 @@
   "shape": {
    "return_keys": [],
    "doc": "Write a .mrpack or CurseForge zip into the exports folder. Runs as a task."
-  },
-  "status": "done",
-  "rust_path": "crates/vx-content/src/modpack/bridge.rs",
-  "test": "crates/vx-content/tests/modpacks.rs::export_curseforge_lists_cf_files_by_id_and_never_bundles_them_or_logs",
-  "notes": "validation answers equal Python's recorded ones (golden test)"
+  }
  },
  {
   "id": "api/list_mods",
   "kind": "api",
   "source": "vortexmc/api_mods.py:27",
   "phase": "6",
+  "status": "done",
+  "rust_path": "crates/vx-content/src/content/bridge.rs",
+  "test": "crates/vx-shell/tests/shell.rs::golden_validation_cases_match_for_phase5_and_6_methods",
+  "notes": "",
   "signature": {
    "class": "ModsApi",
    "args": [
@@ -4358,17 +4362,17 @@
   "shape": {
    "return_keys": [],
    "doc": "Everything in the mods folder, problems found from the jars' own metadata, and undoable changes."
-  },
-  "status": "done",
-  "rust_path": "crates/vx-content/src/content/bridge.rs",
-  "test": "crates/vx-shell/tests/shell.rs::golden_validation_cases_match_for_phase5_and_6_methods",
-  "notes": ""
+  }
  },
  {
   "id": "api/set_mod_enabled",
   "kind": "api",
   "source": "vortexmc/api_mods.py:36",
   "phase": "6",
+  "status": "done",
+  "rust_path": "crates/vx-content/src/content/bridge.rs",
+  "test": "crates/vx-shell/tests/shell.rs::golden_validation_cases_match_for_phase5_and_6_methods",
+  "notes": "",
   "signature": {
    "class": "ModsApi",
    "args": [
@@ -4382,17 +4386,17 @@
   "shape": {
    "return_keys": [],
    "doc": ""
-  },
-  "status": "done",
-  "rust_path": "crates/vx-content/src/content/bridge.rs",
-  "test": "crates/vx-shell/tests/shell.rs::golden_validation_cases_match_for_phase5_and_6_methods",
-  "notes": ""
+  }
  },
  {
   "id": "api/remove_mod",
   "kind": "api",
   "source": "vortexmc/api_mods.py:42",
   "phase": "6",
+  "status": "done",
+  "rust_path": "crates/vx-content/src/content/bridge.rs",
+  "test": "crates/vx-shell/tests/shell.rs::golden_validation_cases_match_for_phase5_and_6_methods",
+  "notes": "",
   "signature": {
    "class": "ModsApi",
    "args": [
@@ -4405,17 +4409,17 @@
   "shape": {
    "return_keys": [],
    "doc": "Delete a mod. Returns the change id; undo_mod_change puts it back."
-  },
-  "status": "done",
-  "rust_path": "crates/vx-content/src/content/bridge.rs",
-  "test": "crates/vx-shell/tests/shell.rs::golden_validation_cases_match_for_phase5_and_6_methods",
-  "notes": ""
+  }
  },
  {
   "id": "api/undo_mod_change",
   "kind": "api",
   "source": "vortexmc/api_mods.py:47",
   "phase": "6",
+  "status": "done",
+  "rust_path": "crates/vx-content/src/content/bridge.rs",
+  "test": "crates/vx-shell/tests/shell.rs::golden_validation_cases_match_for_phase5_and_6_methods",
+  "notes": "",
   "signature": {
    "class": "ModsApi",
    "args": [
@@ -4428,17 +4432,17 @@
   "shape": {
    "return_keys": [],
    "doc": ""
-  },
-  "status": "done",
-  "rust_path": "crates/vx-content/src/content/bridge.rs",
-  "test": "crates/vx-shell/tests/shell.rs::golden_validation_cases_match_for_phase5_and_6_methods",
-  "notes": ""
+  }
  },
  {
   "id": "api/check_mod_updates",
   "kind": "api",
   "source": "vortexmc/api_mods.py:51",
   "phase": "6",
+  "status": "done",
+  "rust_path": "crates/vx-content/src/content/bridge.rs",
+  "test": "crates/vx-shell/tests/shell.rs::golden_validation_cases_match_for_phase5_and_6_methods",
+  "notes": "",
   "signature": {
    "class": "ModsApi",
    "args": [
@@ -4450,17 +4454,17 @@
   "shape": {
    "return_keys": [],
    "doc": "Newer builds for the mods VortexMC installed (asks Modrinth/CurseForge, cached)."
-  },
-  "status": "done",
-  "rust_path": "crates/vx-content/src/content/bridge.rs",
-  "test": "crates/vx-shell/tests/shell.rs::golden_validation_cases_match_for_phase5_and_6_methods",
-  "notes": ""
+  }
  },
  {
   "id": "api/update_mods",
   "kind": "api",
   "source": "vortexmc/api_mods.py:56",
   "phase": "6",
+  "status": "done",
+  "rust_path": "crates/vx-content/src/content/bridge.rs",
+  "test": "crates/vx-shell/tests/shell.rs::golden_validation_cases_match_for_phase5_and_6_methods",
+  "notes": "",
   "signature": {
    "class": "ModsApi",
    "args": [
@@ -4475,17 +4479,17 @@
   "shape": {
    "return_keys": [],
    "doc": "Update the chosen mods, or every mod with an update when paths is empty. Runs as a task; undoable."
-  },
-  "status": "done",
-  "rust_path": "crates/vx-content/src/content/bridge.rs",
-  "test": "crates/vx-shell/tests/shell.rs::golden_validation_cases_match_for_phase5_and_6_methods",
-  "notes": ""
+  }
  },
  {
   "id": "api/switch_mod_version",
   "kind": "api",
   "source": "vortexmc/api_mods.py:66",
   "phase": "6",
+  "status": "done",
+  "rust_path": "crates/vx-content/src/content/bridge.rs",
+  "test": "crates/vx-shell/tests/shell.rs::golden_validation_cases_match_for_phase5_and_6_methods",
+  "notes": "",
   "signature": {
    "class": "ModsApi",
    "args": [
@@ -4502,17 +4506,17 @@
   "shape": {
    "return_keys": [],
    "doc": "Install another build of a mod (older or newer) in place of the current one. Runs as a task; undoable."
-  },
-  "status": "done",
-  "rust_path": "crates/vx-content/src/content/bridge.rs",
-  "test": "crates/vx-shell/tests/shell.rs::golden_validation_cases_match_for_phase5_and_6_methods",
-  "notes": ""
+  }
  },
  {
   "id": "api/packs_view",
   "kind": "api",
   "source": "vortexmc/api_packs.py:47",
   "phase": "6",
+  "status": "done",
+  "rust_path": "crates/vx-content/src/content/bridge.rs",
+  "test": "crates/vx-shell/tests/shell.rs::golden_validation_cases_match_for_phase5_and_6_methods",
+  "notes": "",
   "signature": {
    "class": "PacksApi",
    "args": [
@@ -4524,17 +4528,17 @@
   "shape": {
    "return_keys": [],
    "doc": ""
-  },
-  "status": "done",
-  "rust_path": "crates/vx-content/src/content/bridge.rs",
-  "test": "crates/vx-shell/tests/shell.rs::golden_validation_cases_match_for_phase5_and_6_methods",
-  "notes": ""
+  }
  },
  {
   "id": "api/pack_thumbnail",
   "kind": "api",
   "source": "vortexmc/api_packs.py:51",
   "phase": "6",
+  "status": "done",
+  "rust_path": "crates/vx-content/src/content/bridge.rs",
+  "test": "crates/vx-shell/tests/shell.rs::golden_validation_cases_match_for_phase5_and_6_methods",
+  "notes": "",
   "signature": {
    "class": "PacksApi",
    "args": [
@@ -4547,17 +4551,17 @@
   "shape": {
    "return_keys": [],
    "doc": "pack.png as a data URL, or null. One at a time, so only rows on screen pay for theirs."
-  },
-  "status": "done",
-  "rust_path": "crates/vx-content/src/content/bridge.rs",
-  "test": "crates/vx-shell/tests/shell.rs::golden_validation_cases_match_for_phase5_and_6_methods",
-  "notes": ""
+  }
  },
  {
   "id": "api/set_pack_enabled",
   "kind": "api",
   "source": "vortexmc/api_packs.py:56",
   "phase": "6",
+  "status": "done",
+  "rust_path": "crates/vx-content/src/content/bridge.rs",
+  "test": "crates/vx-shell/tests/shell.rs::golden_validation_cases_match_for_phase5_and_6_methods",
+  "notes": "",
   "signature": {
    "class": "PacksApi",
    "args": [
@@ -4571,17 +4575,17 @@
   "shape": {
    "return_keys": [],
    "doc": ""
-  },
-  "status": "done",
-  "rust_path": "crates/vx-content/src/content/bridge.rs",
-  "test": "crates/vx-shell/tests/shell.rs::golden_validation_cases_match_for_phase5_and_6_methods",
-  "notes": ""
+  }
  },
  {
   "id": "api/reorder_packs",
   "kind": "api",
   "source": "vortexmc/api_packs.py:62",
   "phase": "6",
+  "status": "done",
+  "rust_path": "crates/vx-content/src/content/bridge.rs",
+  "test": "crates/vx-shell/tests/shell.rs::golden_validation_cases_match_for_phase5_and_6_methods",
+  "notes": "",
   "signature": {
    "class": "PacksApi",
    "args": [
@@ -4594,17 +4598,17 @@
   "shape": {
    "return_keys": [],
    "doc": "Every turned-on resource pack, highest priority first."
-  },
-  "status": "done",
-  "rust_path": "crates/vx-content/src/content/bridge.rs",
-  "test": "crates/vx-shell/tests/shell.rs::golden_validation_cases_match_for_phase5_and_6_methods",
-  "notes": ""
+  }
  },
  {
   "id": "api/remove_pack",
   "kind": "api",
   "source": "vortexmc/api_packs.py:68",
   "phase": "6",
+  "status": "done",
+  "rust_path": "crates/vx-content/src/content/bridge.rs",
+  "test": "crates/vx-shell/tests/shell.rs::golden_validation_cases_match_for_phase5_and_6_methods",
+  "notes": "",
   "signature": {
    "class": "PacksApi",
    "args": [
@@ -4617,17 +4621,17 @@
   "shape": {
    "return_keys": [],
    "doc": "To the trash. Returns the id undo_pack_change takes."
-  },
-  "status": "done",
-  "rust_path": "crates/vx-content/src/content/bridge.rs",
-  "test": "crates/vx-shell/tests/shell.rs::golden_validation_cases_match_for_phase5_and_6_methods",
-  "notes": ""
+  }
  },
  {
   "id": "api/undo_pack_change",
   "kind": "api",
   "source": "vortexmc/api_packs.py:74",
   "phase": "6",
+  "status": "done",
+  "rust_path": "crates/vx-content/src/content/bridge.rs",
+  "test": "crates/vx-shell/tests/shell.rs::golden_validation_cases_match_for_phase5_and_6_methods",
+  "notes": "",
   "signature": {
    "class": "PacksApi",
    "args": [
@@ -4640,17 +4644,17 @@
   "shape": {
    "return_keys": [],
    "doc": ""
-  },
-  "status": "done",
-  "rust_path": "crates/vx-content/src/content/bridge.rs",
-  "test": "crates/vx-shell/tests/shell.rs::golden_validation_cases_match_for_phase5_and_6_methods",
-  "notes": ""
+  }
  },
  {
   "id": "api/check_pack_updates",
   "kind": "api",
   "source": "vortexmc/api_packs.py:78",
   "phase": "6",
+  "status": "done",
+  "rust_path": "crates/vx-content/src/content/bridge.rs",
+  "test": "crates/vx-content/tests/packs_shaders.rs::install_update_rollback_keeps_order_and_marks",
+  "notes": "Horizon packs (pack_horizon.py) and .hshader files stay for phase 9; the file dialog is a slot for phase 10",
   "signature": {
    "class": "PacksApi",
    "args": [
@@ -4662,17 +4666,17 @@
   "shape": {
    "return_keys": [],
    "doc": ""
-  },
-  "status": "done",
-  "rust_path": "crates/vx-content/src/content/bridge.rs",
-  "test": "crates/vx-content/tests/packs_shaders.rs::install_update_rollback_keeps_order_and_marks",
-  "notes": "Horizon packs (pack_horizon.py) and .hshader files stay for phase 9; the file dialog is a slot for phase 10"
+  }
  },
  {
   "id": "api/update_packs",
   "kind": "api",
   "source": "vortexmc/api_packs.py:82",
   "phase": "6",
+  "status": "done",
+  "rust_path": "crates/vx-content/src/content/bridge.rs",
+  "test": "crates/vx-content/tests/packs_shaders.rs::install_update_rollback_keeps_order_and_marks",
+  "notes": "Horizon packs (pack_horizon.py) and .hshader files stay for phase 9; the file dialog is a slot for phase 10",
   "signature": {
    "class": "PacksApi",
    "args": [
@@ -4687,17 +4691,17 @@
   "shape": {
    "return_keys": [],
    "doc": "The chosen packs, or all with an update. Runs as a task; undoable."
-  },
-  "status": "done",
-  "rust_path": "crates/vx-content/src/content/bridge.rs",
-  "test": "crates/vx-content/tests/packs_shaders.rs::install_update_rollback_keeps_order_and_marks",
-  "notes": "Horizon packs (pack_horizon.py) and .hshader files stay for phase 9; the file dialog is a slot for phase 10"
+  }
  },
  {
   "id": "api/switch_pack_version",
   "kind": "api",
   "source": "vortexmc/api_packs.py:89",
   "phase": "6",
+  "status": "done",
+  "rust_path": "crates/vx-content/src/content/bridge.rs",
+  "test": "crates/vx-content/tests/packs_shaders.rs::version_switch_is_undoable",
+  "notes": "validation answers equal Python's (golden test)",
   "signature": {
    "class": "PacksApi",
    "args": [
@@ -4714,17 +4718,17 @@
   "shape": {
    "return_keys": [],
    "doc": ""
-  },
-  "status": "done",
-  "rust_path": "crates/vx-content/src/content/bridge.rs",
-  "test": "crates/vx-content/tests/packs_shaders.rs::version_switch_is_undoable",
-  "notes": "validation answers equal Python's (golden test)"
+  }
  },
  {
   "id": "api/add_pack_file",
   "kind": "api",
   "source": "vortexmc/api_packs.py:96",
   "phase": "6",
+  "status": "done",
+  "rust_path": "crates/vx-content/src/content/bridge.rs",
+  "test": "crates/vx-content/tests/packs_shaders.rs::drop_install_names_and_duplicates",
+  "notes": "Horizon packs (pack_horizon.py) and .hshader files stay for phase 9; the file dialog is a slot for phase 10",
   "signature": {
    "class": "PacksApi",
    "args": [
@@ -4737,17 +4741,17 @@
   "shape": {
    "return_keys": [],
    "doc": "The system file picker. Returns {id, title}, or null if cancelled."
-  },
-  "status": "done",
-  "rust_path": "crates/vx-content/src/content/bridge.rs",
-  "test": "crates/vx-content/tests/packs_shaders.rs::drop_install_names_and_duplicates",
-  "notes": "Horizon packs (pack_horizon.py) and .hshader files stay for phase 9; the file dialog is a slot for phase 10"
+  }
  },
  {
   "id": "api/add_pack_dropped",
   "kind": "api",
   "source": "vortexmc/api_packs.py:104",
   "phase": "6",
+  "status": "done",
+  "rust_path": "crates/vx-content/src/content/bridge.rs",
+  "test": "crates/vx-content/tests/packs_shaders.rs::drop_install_names_and_duplicates",
+  "notes": "validation answers equal Python's (golden test)",
   "signature": {
    "class": "PacksApi",
    "args": [
@@ -4762,17 +4766,17 @@
   "shape": {
    "return_keys": [],
    "doc": "A dropped file: the UI reads it and sends base64. Only the name's last part is used."
-  },
-  "status": "done",
-  "rust_path": "crates/vx-content/src/content/bridge.rs",
-  "test": "crates/vx-content/tests/packs_shaders.rs::drop_install_names_and_duplicates",
-  "notes": "validation answers equal Python's (golden test)"
+  }
  },
  {
   "id": "api/set_active_shader",
   "kind": "api",
   "source": "vortexmc/api_packs.py:121",
   "phase": "6",
+  "status": "done",
+  "rust_path": "crates/vx-content/src/content/bridge.rs",
+  "test": "crates/vx-shell/tests/shell.rs::golden_validation_cases_match_for_phase5_and_6_methods",
+  "notes": "",
   "signature": {
    "class": "PacksApi",
    "args": [
@@ -4785,17 +4789,17 @@
   "shape": {
    "return_keys": [],
    "doc": "pack \"\" turns shaders off."
-  },
-  "status": "done",
-  "rust_path": "crates/vx-content/src/content/bridge.rs",
-  "test": "crates/vx-shell/tests/shell.rs::golden_validation_cases_match_for_phase5_and_6_methods",
-  "notes": ""
+  }
  },
  {
   "id": "api/save_shader_preset",
   "kind": "api",
   "source": "vortexmc/api_packs.py:126",
   "phase": "6",
+  "status": "done",
+  "rust_path": "crates/vx-content/src/content/bridge.rs",
+  "test": "crates/vx-content/tests/packs_shaders.rs::preset_apply_and_restore",
+  "notes": "validation answers equal Python's (golden test)",
   "signature": {
    "class": "PacksApi",
    "args": [
@@ -4808,17 +4812,17 @@
   "shape": {
    "return_keys": [],
    "doc": ""
-  },
-  "status": "done",
-  "rust_path": "crates/vx-content/src/content/bridge.rs",
-  "test": "crates/vx-content/tests/packs_shaders.rs::preset_apply_and_restore",
-  "notes": "validation answers equal Python's (golden test)"
+  }
  },
  {
   "id": "api/apply_shader_preset",
   "kind": "api",
   "source": "vortexmc/api_packs.py:130",
   "phase": "6",
+  "status": "done",
+  "rust_path": "crates/vx-content/src/content/bridge.rs",
+  "test": "crates/vx-content/tests/packs_shaders.rs::preset_apply_and_restore",
+  "notes": "validation answers equal Python's (golden test)",
   "signature": {
    "class": "PacksApi",
    "args": [
@@ -4831,17 +4835,17 @@
   "shape": {
    "return_keys": [],
    "doc": ""
-  },
-  "status": "done",
-  "rust_path": "crates/vx-content/src/content/bridge.rs",
-  "test": "crates/vx-content/tests/packs_shaders.rs::preset_apply_and_restore",
-  "notes": "validation answers equal Python's (golden test)"
+  }
  },
  {
   "id": "api/restore_shader_preset",
   "kind": "api",
   "source": "vortexmc/api_packs.py:134",
   "phase": "6",
+  "status": "done",
+  "rust_path": "crates/vx-content/src/content/bridge.rs",
+  "test": "crates/vx-content/tests/packs_shaders.rs::preset_apply_and_restore",
+  "notes": "validation answers equal Python's (golden test)",
   "signature": {
    "class": "PacksApi",
    "args": [
@@ -4853,17 +4857,17 @@
   "shape": {
    "return_keys": [],
    "doc": "What was active before the last preset, once."
-  },
-  "status": "done",
-  "rust_path": "crates/vx-content/src/content/bridge.rs",
-  "test": "crates/vx-content/tests/packs_shaders.rs::preset_apply_and_restore",
-  "notes": "validation answers equal Python's (golden test)"
+  }
  },
  {
   "id": "api/delete_shader_preset",
   "kind": "api",
   "source": "vortexmc/api_packs.py:139",
   "phase": "6",
+  "status": "done",
+  "rust_path": "crates/vx-content/src/content/bridge.rs",
+  "test": "crates/vx-content/tests/packs_shaders.rs::preset_needs_its_pack_and_a_tampered_one_is_ignored",
+  "notes": "validation answers equal Python's (golden test)",
   "signature": {
    "class": "PacksApi",
    "args": [
@@ -4876,17 +4880,17 @@
   "shape": {
    "return_keys": [],
    "doc": ""
-  },
-  "status": "done",
-  "rust_path": "crates/vx-content/src/content/bridge.rs",
-  "test": "crates/vx-content/tests/packs_shaders.rs::preset_needs_its_pack_and_a_tampered_one_is_ignored",
-  "notes": "validation answers equal Python's (golden test)"
+  }
  },
  {
   "id": "api/shader_engine_offer",
   "kind": "api",
   "source": "vortexmc/api_packs.py:145",
   "phase": "6",
+  "status": "done",
+  "rust_path": "crates/vx-content/src/content/bridge.rs",
+  "test": "crates/vx-content/tests/packs_shaders.rs::iris_comes_with_its_dependency_through_the_planner",
+  "notes": "validation answers equal Python's (golden test)",
   "signature": {
    "class": "PacksApi",
    "args": [
@@ -4900,17 +4904,17 @@
     "optifine_url"
    ],
    "doc": "What the no-shader-loader banner offers. Asks Modrinth, cached, so it is separate from packs_view."
-  },
-  "status": "done",
-  "rust_path": "crates/vx-content/src/content/bridge.rs",
-  "test": "crates/vx-content/tests/packs_shaders.rs::iris_comes_with_its_dependency_through_the_planner",
-  "notes": "validation answers equal Python's (golden test)"
+  }
  },
  {
   "id": "api/install_shader_engine",
   "kind": "api",
   "source": "vortexmc/api_packs.py:151",
   "phase": "6",
+  "status": "done",
+  "rust_path": "crates/vx-content/src/content/bridge.rs",
+  "test": "crates/vx-content/tests/packs_shaders.rs::iris_comes_with_its_dependency_through_the_planner",
+  "notes": "validation answers equal Python's (golden test)",
   "signature": {
    "class": "PacksApi",
    "args": [
@@ -4922,17 +4926,17 @@
   "shape": {
    "return_keys": [],
    "doc": ""
-  },
-  "status": "done",
-  "rust_path": "crates/vx-content/src/content/bridge.rs",
-  "test": "crates/vx-content/tests/packs_shaders.rs::iris_comes_with_its_dependency_through_the_planner",
-  "notes": "validation answers equal Python's (golden test)"
+  }
  },
  {
   "id": "api/get_performance",
   "kind": "api",
   "source": "vortexmc/api_perf.py:22",
   "phase": "7",
+  "status": "done",
+  "rust_path": "crates/vx-health/src/bridge.rs",
+  "test": "crates/vx-health/tests/perf_fixes.rs",
+  "notes": "",
   "signature": {
    "class": "PerfApi",
    "args": [
@@ -4944,17 +4948,17 @@
   "shape": {
    "return_keys": [],
    "doc": "Memory now and recommended, system RAM, and the JVM preset in use (read from the arguments)."
-  },
-  "status": "done",
-  "rust_path": "crates/vx-health/src/bridge.rs",
-  "test": "crates/vx-health/tests/perf_fixes.rs",
-  "notes": ""
+  }
  },
  {
   "id": "api/apply_jvm_preset",
   "kind": "api",
   "source": "vortexmc/api_perf.py:27",
   "phase": "7",
+  "status": "done",
+  "rust_path": "crates/vx-health/src/bridge.rs",
+  "test": "crates/vx-health/tests/perf_fixes.rs",
+  "notes": "",
   "signature": {
    "class": "PerfApi",
    "args": [
@@ -4967,17 +4971,17 @@
   "shape": {
    "return_keys": [],
    "doc": "preset: low | balanced | big | none. Keeps the player's own arguments. Returns the new performance view."
-  },
-  "status": "done",
-  "rust_path": "crates/vx-health/src/bridge.rs",
-  "test": "crates/vx-health/tests/perf_fixes.rs",
-  "notes": ""
+  }
  },
  {
   "id": "api/fast_mode_catalog",
   "kind": "api",
   "source": "vortexmc/api_perf.py:35",
   "phase": "7",
+  "status": "done",
+  "rust_path": "crates/vx-health/src/services.rs",
+  "test": "crates/vx-health/tests/gaps.rs::fast_mode_slugs_are_an_allowlist",
+  "notes": "catalog and install talk to Modrinth through Content (planner and applier tested with the content suite); slugs allowlist tested; the live catalog is not exercised against a fake (see STATUS-GAPS)",
   "signature": {
    "class": "PerfApi",
    "args": [
@@ -4996,17 +5000,17 @@
     "jvm_preset"
    ],
    "doc": "The curated performance mods with whether each has a Fabric build for this Minecraft version."
-  },
-  "status": "done",
-  "rust_path": "crates/vx-health/src/services.rs",
-  "test": "crates/vx-health/tests/gaps.rs::fast_mode_slugs_are_an_allowlist",
-  "notes": "catalog and install talk to Modrinth through Content (planner and applier tested with the content suite); slugs allowlist tested; the live catalog is not exercised against a fake (see STATUS-GAPS)"
+  }
  },
  {
   "id": "api/install_fast_mods",
   "kind": "api",
   "source": "vortexmc/api_perf.py:46",
   "phase": "7",
+  "status": "done",
+  "rust_path": "crates/vx-health/src/services.rs",
+  "test": "crates/vx-health/tests/gaps.rs::fast_mode_slugs_are_an_allowlist",
+  "notes": "same as fast_mode_catalog",
   "signature": {
    "class": "PerfApi",
    "args": [
@@ -5021,17 +5025,17 @@
   "shape": {
    "return_keys": [],
    "doc": "Add the performance mods that exist for this instance (all, or the slugs given). Runs as a task."
-  },
-  "status": "done",
-  "rust_path": "crates/vx-health/src/services.rs",
-  "test": "crates/vx-health/tests/gaps.rs::fast_mode_slugs_are_an_allowlist",
-  "notes": "same as fast_mode_catalog"
+  }
  },
  {
   "id": "api/create_fast_instance",
   "kind": "api",
   "source": "vortexmc/api_perf.py:55",
   "phase": "7",
+  "status": "done",
+  "rust_path": "crates/vx-health/src/services.rs",
+  "test": "crates/vx-health/tests/gaps.rs::fast_mode_slugs_are_an_allowlist",
+  "notes": "same as fast_mode_catalog",
   "signature": {
    "class": "PerfApi",
    "args": [
@@ -5046,17 +5050,17 @@
     "task"
    ],
    "doc": "A new Fabric instance with the performance mods, recommended memory and a JVM preset. Returns {instance, task}."
-  },
-  "status": "done",
-  "rust_path": "crates/vx-health/src/services.rs",
-  "test": "crates/vx-health/tests/gaps.rs::fast_mode_slugs_are_an_allowlist",
-  "notes": "same as fast_mode_catalog"
+  }
  },
  {
   "id": "api/get_security_status",
   "kind": "api",
   "source": "vortexmc/api_security.py:24",
   "phase": "7",
+  "status": "done",
+  "rust_path": "crates/vx-health/src/services.rs",
+  "test": "crates/vx-health/tests/security.rs::status_lists_every_protection_and_the_privacy_statement",
+  "notes": "keys: the vault is only opened while Microsoft sign-in is on (Python's `sessions.vault` is None otherwise); with it on and no Ely.by account the keychain is opened for the status",
   "signature": {
    "class": "SecurityApi",
    "args": [],
@@ -5066,17 +5070,17 @@
   "shape": {
    "return_keys": [],
    "doc": ""
-  },
-  "status": "done",
-  "rust_path": "crates/vx-health/src/services.rs",
-  "test": "crates/vx-health/tests/security.rs::status_lists_every_protection_and_the_privacy_statement",
-  "notes": "keys: the vault is only opened while Microsoft sign-in is on (Python's `sessions.vault` is None otherwise); with it on and no Ely.by account the keychain is opened for the status"
+  }
  },
  {
   "id": "api/clear_caches",
   "kind": "api",
   "source": "vortexmc/api_security.py:28",
   "phase": "7",
+  "status": "done",
+  "rust_path": "crates/vx-health/src/services.rs",
+  "test": "crates/vx-health/tests/security.rs::clear_caches_keeps_instances_and_audits_and_tokens_clear_with_sign_in_off",
+  "notes": "validation answers equal Python's recorded ones (golden test)",
   "signature": {
    "class": "SecurityApi",
    "args": [],
@@ -5086,17 +5090,17 @@
   "shape": {
    "return_keys": [],
    "doc": "Empty the web-answer and check caches and old temp files. Nothing the player made is touched."
-  },
-  "status": "done",
-  "rust_path": "crates/vx-health/src/services.rs",
-  "test": "crates/vx-health/tests/security.rs::clear_caches_keeps_instances_and_audits_and_tokens_clear_with_sign_in_off",
-  "notes": "validation answers equal Python's recorded ones (golden test)"
+  }
  },
  {
   "id": "api/clear_stored_tokens",
   "kind": "api",
   "source": "vortexmc/api_security.py:33",
   "phase": "7",
+  "status": "done",
+  "rust_path": "crates/vx-health/src/services.rs",
+  "test": "crates/vx-health/tests/security.rs::clear_caches_keeps_instances_and_audits_and_tokens_clear_with_sign_in_off",
+  "notes": "the keychain path is not tested against a real Secret Service (manual checklist)",
   "signature": {
    "class": "SecurityApi",
    "args": [],
@@ -5106,17 +5110,17 @@
   "shape": {
    "return_keys": [],
    "doc": "Forget every stored sign-in token. Accounts stay listed and ask to sign in again when used."
-  },
-  "status": "done",
-  "rust_path": "crates/vx-health/src/services.rs",
-  "test": "crates/vx-health/tests/security.rs::clear_caches_keeps_instances_and_audits_and_tokens_clear_with_sign_in_off",
-  "notes": "the keychain path is not tested against a real Secret Service (manual checklist)"
+  }
  },
  {
   "id": "api/preview_diagnostics",
   "kind": "api",
   "source": "vortexmc/api_security.py:38",
   "phase": "7",
+  "status": "done",
+  "rust_path": "crates/vx-health/src/services.rs",
+  "test": "crates/vx-health/tests/security.rs::diagnostics_preview_then_save_has_no_secrets_and_the_audit_log_lists_and_clears",
+  "notes": "validation answers equal Python's recorded ones (golden test)",
   "signature": {
    "class": "SecurityApi",
    "args": [],
@@ -5126,17 +5130,17 @@
   "shape": {
    "return_keys": [],
    "doc": "Build the redacted diagnostics in memory: {handle, files: [{name, size, redactions}], system, notes}."
-  },
-  "status": "done",
-  "rust_path": "crates/vx-health/src/services.rs",
-  "test": "crates/vx-health/tests/security.rs::diagnostics_preview_then_save_has_no_secrets_and_the_audit_log_lists_and_clears",
-  "notes": "validation answers equal Python's recorded ones (golden test)"
+  }
  },
  {
   "id": "api/save_diagnostics",
   "kind": "api",
   "source": "vortexmc/api_security.py:43",
   "phase": "7",
+  "status": "done",
+  "rust_path": "crates/vx-health/src/services.rs",
+  "test": "crates/vx-health/tests/security.rs::diagnostics_preview_then_save_has_no_secrets_and_the_audit_log_lists_and_clears",
+  "notes": "validation answers equal Python's recorded ones (golden test)",
   "signature": {
    "class": "SecurityApi",
    "args": [
@@ -5148,17 +5152,17 @@
   "shape": {
    "return_keys": [],
    "doc": "Write exactly what was previewed to a zip in the exports folder."
-  },
-  "status": "done",
-  "rust_path": "crates/vx-health/src/services.rs",
-  "test": "crates/vx-health/tests/security.rs::diagnostics_preview_then_save_has_no_secrets_and_the_audit_log_lists_and_clears",
-  "notes": "validation answers equal Python's recorded ones (golden test)"
+  }
  },
  {
   "id": "api/list_audit_log",
   "kind": "api",
   "source": "vortexmc/api_security.py:49",
   "phase": "7",
+  "status": "done",
+  "rust_path": "crates/vx-health/src/services.rs",
+  "test": "crates/vx-health/tests/security.rs::diagnostics_preview_then_save_has_no_secrets_and_the_audit_log_lists_and_clears",
+  "notes": "validation answers equal Python's recorded ones (golden test)",
   "signature": {
    "class": "SecurityApi",
    "args": [
@@ -5172,17 +5176,17 @@
   "shape": {
    "return_keys": [],
    "doc": ""
-  },
-  "status": "done",
-  "rust_path": "crates/vx-health/src/services.rs",
-  "test": "crates/vx-health/tests/security.rs::diagnostics_preview_then_save_has_no_secrets_and_the_audit_log_lists_and_clears",
-  "notes": "validation answers equal Python's recorded ones (golden test)"
+  }
  },
  {
   "id": "api/clear_audit_log",
   "kind": "api",
   "source": "vortexmc/api_security.py:53",
   "phase": "7",
+  "status": "done",
+  "rust_path": "crates/vx-health/src/services.rs",
+  "test": "crates/vx-health/tests/security.rs::diagnostics_preview_then_save_has_no_secrets_and_the_audit_log_lists_and_clears",
+  "notes": "validation answers equal Python's recorded ones (golden test)",
   "signature": {
    "class": "SecurityApi",
    "args": [],
@@ -5192,17 +5196,17 @@
   "shape": {
    "return_keys": [],
    "doc": "Empty the audit log. The clearing itself is the first entry of the new log."
-  },
-  "status": "done",
-  "rust_path": "crates/vx-health/src/services.rs",
-  "test": "crates/vx-health/tests/security.rs::diagnostics_preview_then_save_has_no_secrets_and_the_audit_log_lists_and_clears",
-  "notes": "validation answers equal Python's recorded ones (golden test)"
+  }
  },
  {
   "id": "api/launch_safe_mode",
   "kind": "api",
   "source": "vortexmc/api_security.py:61",
   "phase": "7",
+  "status": "done",
+  "rust_path": "crates/vx-health/src/services.rs",
+  "test": "crates/vx-health/tests/gaps.rs::safe_mode_turns_mods_off_and_puts_them_back_even_after_a_restart",
+  "notes": "Launcher::launch_with(safe) wires SafeMode; the rename/restore logic is tested, the launch itself reuses the end-to-end launch test; Horizon safe mode is phase 9",
   "signature": {
    "class": "SecurityApi",
    "args": [
@@ -5214,17 +5218,17 @@
   "shape": {
    "return_keys": [],
    "doc": "Start with every mod off and the launcher's own JVM defaults. Mods come back when the game ends."
-  },
-  "status": "done",
-  "rust_path": "crates/vx-health/src/services.rs",
-  "test": "crates/vx-health/tests/gaps.rs::safe_mode_turns_mods_off_and_puts_them_back_even_after_a_restart",
-  "notes": "Launcher::launch_with(safe) wires SafeMode; the rename/restore logic is tested, the launch itself reuses the end-to-end launch test; Horizon safe mode is phase 9"
+  }
  },
  {
   "id": "api/verify_instance_files",
   "kind": "api",
   "source": "vortexmc/api_security.py:67",
   "phase": "7",
+  "status": "done",
+  "rust_path": "crates/vx-health/src/services.rs",
+  "test": "crates/vx-health/tests/security.rs::verify_keeps_a_report_the_page_can_show_again",
+  "notes": "validation answers equal Python's recorded ones (golden test)",
   "signature": {
    "class": "SecurityApi",
    "args": [
@@ -5236,17 +5240,17 @@
   "shape": {
    "return_keys": [],
    "doc": "Read-only integrity check of the game files and installed mods. A task; the report is get_verify_report."
-  },
-  "status": "done",
-  "rust_path": "crates/vx-health/src/services.rs",
-  "test": "crates/vx-health/tests/security.rs::verify_keeps_a_report_the_page_can_show_again",
-  "notes": "validation answers equal Python's recorded ones (golden test)"
+  }
  },
  {
   "id": "api/get_verify_report",
   "kind": "api",
   "source": "vortexmc/api_security.py:75",
   "phase": "7",
+  "status": "done",
+  "rust_path": "crates/vx-health/src/services.rs",
+  "test": "crates/vx-health/tests/security.rs::verify_keeps_a_report_the_page_can_show_again",
+  "notes": "validation answers equal Python's recorded ones (golden test)",
   "signature": {
    "class": "SecurityApi",
    "args": [
@@ -5258,17 +5262,17 @@
   "shape": {
    "return_keys": [],
    "doc": ""
-  },
-  "status": "done",
-  "rust_path": "crates/vx-health/src/services.rs",
-  "test": "crates/vx-health/tests/security.rs::verify_keeps_a_report_the_page_can_show_again",
-  "notes": "validation answers equal Python's recorded ones (golden test)"
+  }
  },
  {
   "id": "api/pick_instance_zip",
   "kind": "api",
   "source": "vortexmc/api_security.py:84",
   "phase": "8",
+  "status": "done",
+  "rust_path": "crates/vx-import/src/bridge.rs",
+  "test": "crates/vx-import/tests/zip_install.rs::bad_handles_are_refused",
+  "notes": "the file dialog is a slot (`ImportServices.pick_zip`) for phase 10",
   "signature": {
    "class": "SecurityApi",
    "args": [],
@@ -5279,10 +5283,6 @@
    "return_keys": [],
    "doc": "System file dialog for an instance .zip. Returns {handle, name, size}, or null if cancelled."
   },
-  "status": "done",
-  "rust_path": "crates/vx-import/src/bridge.rs",
-  "test": "crates/vx-import/tests/zip_install.rs::bad_handles_are_refused",
-  "notes": "the file dialog is a slot (`ImportServices.pick_zip`) for phase 10",
   "phase_locked": true
  },
  {
@@ -5290,6 +5290,10 @@
   "kind": "api",
   "source": "vortexmc/api_security.py:96",
   "phase": "8",
+  "status": "done",
+  "rust_path": "crates/vx-import/src/bridge.rs",
+  "test": "crates/vx-import/tests/archive_corpus.rs::every_hostile_archive_is_refused_with_pythons_error",
+  "notes": "",
   "signature": {
    "class": "SecurityApi",
    "args": [
@@ -5302,10 +5306,6 @@
    "return_keys": [],
    "doc": ""
   },
-  "status": "done",
-  "rust_path": "crates/vx-import/src/bridge.rs",
-  "test": "crates/vx-import/tests/archive_corpus.rs::every_hostile_archive_is_refused_with_pythons_error",
-  "notes": "",
   "phase_locked": true
  },
  {
@@ -5313,6 +5313,10 @@
   "kind": "api",
   "source": "vortexmc/api_security.py:100",
   "phase": "8",
+  "status": "done",
+  "rust_path": "crates/vx-import/src/bridge.rs",
+  "test": "crates/vx-import/tests/zip_install.rs",
+  "notes": "the reviewed member list is re-checked against the archive at install time (Python trusts the review)",
   "signature": {
    "class": "SecurityApi",
    "args": [
@@ -5329,10 +5333,6 @@
    ],
    "doc": "Create a NEW instance from a reviewed zip. options: name, mc_version, accept_programs, use_args. Returns {instance, task}."
   },
-  "status": "done",
-  "rust_path": "crates/vx-import/src/bridge.rs",
-  "test": "crates/vx-import/tests/zip_install.rs",
-  "notes": "the reviewed member list is re-checked against the archive at install time (Python trusts the review)",
   "phase_locked": true
  },
  {
@@ -5340,6 +5340,10 @@
   "kind": "api",
   "source": "vortexmc/api_skins.py:16",
   "phase": "4a",
+  "status": "done",
+  "rust_path": "crates/vx-game/src/accounts/bridge.rs",
+  "test": "crates/vx-game/tests/skin_catalog.rs::laby_lists_valid_skins_with_clean_names_and_an_address_built_here",
+  "notes": "validation answers equal Python's (golden test)",
   "signature": {
    "class": "SkinsApi",
    "args": [
@@ -5360,17 +5364,17 @@
   "shape": {
    "return_keys": [],
    "doc": "One page of a catalog: source 'laby' or 'critical'. Skins carry a url for skin_texture."
-  },
-  "status": "done",
-  "rust_path": "crates/vx-game/src/accounts/bridge.rs",
-  "test": "crates/vx-game/tests/skin_catalog.rs::laby_lists_valid_skins_with_clean_names_and_an_address_built_here",
-  "notes": "validation answers equal Python's (golden test)"
+  }
  },
  {
   "id": "api/skin_capes",
   "kind": "api",
   "source": "vortexmc/api_skins.py:28",
   "phase": "4a",
+  "status": "done",
+  "rust_path": "crates/vx-game/src/accounts/bridge.rs",
+  "test": "crates/vx-game/tests/skin_catalog.rs::capes_have_ids_names_and_a_mojang_address_and_cape_png_by_id_only",
+  "notes": "validation answers equal Python's (golden test)",
   "signature": {
    "class": "SkinsApi",
    "args": [],
@@ -5380,17 +5384,17 @@
   "shape": {
    "return_keys": [],
    "doc": ""
-  },
-  "status": "done",
-  "rust_path": "crates/vx-game/src/accounts/bridge.rs",
-  "test": "crates/vx-game/tests/skin_catalog.rs::capes_have_ids_names_and_a_mojang_address_and_cape_png_by_id_only",
-  "notes": "validation answers equal Python's (golden test)"
+  }
  },
  {
   "id": "api/skin_texture",
   "kind": "api",
   "source": "vortexmc/api_skins.py:32",
   "phase": "4a",
+  "status": "done",
+  "rust_path": "crates/vx-game/src/accounts/bridge.rs",
+  "test": "crates/vx-game/tests/skin_catalog.rs::textures_come_only_from_catalog_bases_and_are_checked",
+  "notes": "validation answers equal Python's (golden test)",
   "signature": {
    "class": "SkinsApi",
    "args": [
@@ -5405,17 +5409,17 @@
   "shape": {
    "return_keys": [],
    "doc": "A catalog picture (skin or cape) as base64 PNG."
-  },
-  "status": "done",
-  "rust_path": "crates/vx-game/src/accounts/bridge.rs",
-  "test": "crates/vx-game/tests/skin_catalog.rs::textures_come_only_from_catalog_bases_and_are_checked",
-  "notes": "validation answers equal Python's (golden test)"
+  }
  },
  {
   "id": "api/list_saved_skins",
   "kind": "api",
   "source": "vortexmc/api_skins.py:37",
   "phase": "4a",
+  "status": "done",
+  "rust_path": "crates/vx-game/src/accounts/bridge.rs",
+  "test": "crates/vx-game/tests/accounts.rs::local_skins_for_offline_profiles_and_saved_skins",
+  "notes": "",
   "signature": {
    "class": "SkinsApi",
    "args": [],
@@ -5425,17 +5429,17 @@
   "shape": {
    "return_keys": [],
    "doc": ""
-  },
-  "status": "done",
-  "rust_path": "crates/vx-game/src/accounts/bridge.rs",
-  "test": "crates/vx-game/tests/accounts.rs::local_skins_for_offline_profiles_and_saved_skins",
-  "notes": ""
+  }
  },
  {
   "id": "api/save_skin",
   "kind": "api",
   "source": "vortexmc/api_skins.py:41",
   "phase": "4a",
+  "status": "done",
+  "rust_path": "crates/vx-game/src/accounts/bridge.rs",
+  "test": "crates/vx-game/tests/accounts.rs::local_skins_for_offline_profiles_and_saved_skins",
+  "notes": "",
   "signature": {
    "class": "SkinsApi",
    "args": [
@@ -5451,17 +5455,17 @@
   "shape": {
    "return_keys": [],
    "doc": ""
-  },
-  "status": "done",
-  "rust_path": "crates/vx-game/src/accounts/bridge.rs",
-  "test": "crates/vx-game/tests/accounts.rs::local_skins_for_offline_profiles_and_saved_skins",
-  "notes": ""
+  }
  },
  {
   "id": "api/delete_saved_skin",
   "kind": "api",
   "source": "vortexmc/api_skins.py:46",
   "phase": "4a",
+  "status": "done",
+  "rust_path": "crates/vx-game/src/accounts/bridge.rs",
+  "test": "crates/vx-game/tests/accounts.rs::local_skins_for_offline_profiles_and_saved_skins",
+  "notes": "",
   "signature": {
    "class": "SkinsApi",
    "args": [
@@ -5473,17 +5477,17 @@
   "shape": {
    "return_keys": [],
    "doc": ""
-  },
-  "status": "done",
-  "rust_path": "crates/vx-game/src/accounts/bridge.rs",
-  "test": "crates/vx-game/tests/accounts.rs::local_skins_for_offline_profiles_and_saved_skins",
-  "notes": ""
+  }
  },
  {
   "id": "api/set_offline_cape",
   "kind": "api",
   "source": "vortexmc/api_skins.py:51",
   "phase": "4a",
+  "status": "done",
+  "rust_path": "crates/vx-game/src/accounts/bridge.rs",
+  "test": "crates/vx-game/tests/skin_catalog.rs::an_offline_profile_wears_a_catalog_cape_through_the_router",
+  "notes": "validation answers equal Python's (golden test)",
   "signature": {
    "class": "SkinsApi",
    "args": [
@@ -5498,17 +5502,17 @@
   "shape": {
    "return_keys": [],
    "doc": "Wear a catalog cape (None takes it off) with an offline profile: every instance type draws it. Returns the skin profile."
-  },
-  "status": "done",
-  "rust_path": "crates/vx-game/src/accounts/bridge.rs",
-  "test": "crates/vx-game/tests/skin_catalog.rs::an_offline_profile_wears_a_catalog_cape_through_the_router",
-  "notes": "validation answers equal Python's (golden test)"
+  }
  },
  {
   "id": "api/plan_world_transfer",
   "kind": "api",
   "source": "vortexmc/api_world_transfer.py:35",
   "phase": "5",
+  "status": "done",
+  "rust_path": "crates/vx-content/src/bridge.rs",
+  "test": "crates/vx-shell/tests/shell.rs::golden_validation_cases_match_for_phase5_methods",
+  "notes": "",
   "signature": {
    "class": "WorldTransferApi",
    "args": [
@@ -5525,17 +5529,17 @@
   "shape": {
    "return_keys": [],
    "doc": "What a transfer would do: sizes, version and mod warnings per target, name clashes, free space, blocks."
-  },
-  "status": "done",
-  "rust_path": "crates/vx-content/src/bridge.rs",
-  "test": "crates/vx-shell/tests/shell.rs::golden_validation_cases_match_for_phase5_methods",
-  "notes": ""
+  }
  },
  {
   "id": "api/start_world_transfer",
   "kind": "api",
   "source": "vortexmc/api_world_transfer.py:41",
   "phase": "5",
+  "status": "done",
+  "rust_path": "crates/vx-content/src/bridge.rs",
+  "test": "crates/vx-shell/tests/shell.rs::golden_validation_cases_match_for_phase5_methods",
+  "notes": "",
   "signature": {
    "class": "WorldTransferApi",
    "args": [
@@ -5554,17 +5558,17 @@
   "shape": {
    "return_keys": [],
    "doc": "Copy or move worlds as a task. options: {conflict: rename|replace|skip, backup_first, accept_risk}."
-  },
-  "status": "done",
-  "rust_path": "crates/vx-content/src/bridge.rs",
-  "test": "crates/vx-shell/tests/shell.rs::golden_validation_cases_match_for_phase5_methods",
-  "notes": ""
+  }
  },
  {
   "id": "api/undo_world_transfer",
   "kind": "api",
   "source": "vortexmc/api_world_transfer.py:58",
   "phase": "5",
+  "status": "done",
+  "rust_path": "crates/vx-content/src/bridge.rs",
+  "test": "crates/vx-shell/tests/shell.rs::golden_validation_cases_match_for_phase5_methods",
+  "notes": "",
   "signature": {
    "class": "WorldTransferApi",
    "args": [
@@ -5576,17 +5580,17 @@
   "shape": {
    "return_keys": [],
    "doc": ""
-  },
-  "status": "done",
-  "rust_path": "crates/vx-content/src/bridge.rs",
-  "test": "crates/vx-shell/tests/shell.rs::golden_validation_cases_match_for_phase5_methods",
-  "notes": ""
+  }
  },
  {
   "id": "api/list_world_trash",
   "kind": "api",
   "source": "vortexmc/api_world_transfer.py:64",
   "phase": "5",
+  "status": "done",
+  "rust_path": "crates/vx-content/src/bridge.rs",
+  "test": "crates/vx-shell/tests/shell.rs::golden_validation_cases_match_for_phase5_methods",
+  "notes": "",
   "signature": {
    "class": "WorldTransferApi",
    "args": [],
@@ -5599,17 +5603,17 @@
     "stats"
    ],
    "doc": ""
-  },
-  "status": "done",
-  "rust_path": "crates/vx-content/src/bridge.rs",
-  "test": "crates/vx-shell/tests/shell.rs::golden_validation_cases_match_for_phase5_methods",
-  "notes": ""
+  }
  },
  {
   "id": "api/restore_world_trash",
   "kind": "api",
   "source": "vortexmc/api_world_transfer.py:69",
   "phase": "5",
+  "status": "done",
+  "rust_path": "crates/vx-content/src/bridge.rs",
+  "test": "crates/vx-shell/tests/shell.rs::golden_validation_cases_match_for_phase5_methods",
+  "notes": "",
   "signature": {
    "class": "WorldTransferApi",
    "args": [
@@ -5626,17 +5630,17 @@
   "shape": {
    "return_keys": [],
    "doc": "Put a world back: into its own instance, or `instance_id` when that one is gone. A taken name raises"
-  },
-  "status": "done",
-  "rust_path": "crates/vx-content/src/bridge.rs",
-  "test": "crates/vx-shell/tests/shell.rs::golden_validation_cases_match_for_phase5_methods",
-  "notes": ""
+  }
  },
  {
   "id": "api/purge_world_trash",
   "kind": "api",
   "source": "vortexmc/api_world_transfer.py:79",
   "phase": "5",
+  "status": "done",
+  "rust_path": "crates/vx-content/src/bridge.rs",
+  "test": "crates/vx-shell/tests/shell.rs::golden_validation_cases_match_for_phase5_methods",
+  "notes": "",
   "signature": {
    "class": "WorldTransferApi",
    "args": [
@@ -5648,17 +5652,17 @@
   "shape": {
    "return_keys": [],
    "doc": "Delete worlds from the world trash for good (the UI has the person type the name first)."
-  },
-  "status": "done",
-  "rust_path": "crates/vx-content/src/bridge.rs",
-  "test": "crates/vx-shell/tests/shell.rs::golden_validation_cases_match_for_phase5_methods",
-  "notes": ""
+  }
  },
  {
   "id": "api/empty_world_trash",
   "kind": "api",
   "source": "vortexmc/api_world_transfer.py:84",
   "phase": "5",
+  "status": "done",
+  "rust_path": "crates/vx-content/src/bridge.rs",
+  "test": "crates/vx-shell/tests/shell.rs::golden_validation_cases_match_for_phase5_methods",
+  "notes": "",
   "signature": {
    "class": "WorldTransferApi",
    "args": [],
@@ -5668,17 +5672,17 @@
   "shape": {
    "return_keys": [],
    "doc": ""
-  },
-  "status": "done",
-  "rust_path": "crates/vx-content/src/bridge.rs",
-  "test": "crates/vx-shell/tests/shell.rs::golden_validation_cases_match_for_phase5_methods",
-  "notes": ""
+  }
  },
  {
   "id": "api/list_worlds",
   "kind": "api",
   "source": "vortexmc/api_worlds.py:20",
   "phase": "5",
+  "status": "done",
+  "rust_path": "crates/vx-content/src/bridge.rs",
+  "test": "crates/vx-shell/tests/shell.rs::golden_validation_cases_match_for_phase5_methods",
+  "notes": "",
   "signature": {
    "class": "WorldsApi",
    "args": [
@@ -5690,17 +5694,17 @@
   "shape": {
    "return_keys": [],
    "doc": "Worlds in the instance's saves folder, newest first: title, mode, version, size and a small icon."
-  },
-  "status": "done",
-  "rust_path": "crates/vx-content/src/bridge.rs",
-  "test": "crates/vx-shell/tests/shell.rs::golden_validation_cases_match_for_phase5_methods",
-  "notes": ""
+  }
  },
  {
   "id": "api/open_world_folder",
   "kind": "api",
   "source": "vortexmc/api_worlds.py:25",
   "phase": "5",
+  "status": "done",
+  "rust_path": "crates/vx-content/src/bridge.rs",
+  "test": "crates/vx-shell/tests/shell.rs::golden_validation_cases_match_for_phase5_methods",
+  "notes": "",
   "signature": {
    "class": "WorldsApi",
    "args": [
@@ -5713,17 +5717,17 @@
   "shape": {
    "return_keys": [],
    "doc": ""
-  },
-  "status": "done",
-  "rust_path": "crates/vx-content/src/bridge.rs",
-  "test": "crates/vx-shell/tests/shell.rs::golden_validation_cases_match_for_phase5_methods",
-  "notes": ""
+  }
  },
  {
   "id": "api/world_delete_info",
   "kind": "api",
   "source": "vortexmc/api_worlds.py:31",
   "phase": "5",
+  "status": "done",
+  "rust_path": "crates/vx-content/src/bridge.rs",
+  "test": "crates/vx-shell/tests/shell.rs::golden_validation_cases_match_for_phase5_methods",
+  "notes": "",
   "signature": {
    "class": "WorldsApi",
    "args": [
@@ -5736,17 +5740,17 @@
   "shape": {
    "return_keys": [],
    "doc": "Size, whether the trash can hold it, and whether a backup of this world exists."
-  },
-  "status": "done",
-  "rust_path": "crates/vx-content/src/bridge.rs",
-  "test": "crates/vx-shell/tests/shell.rs::golden_validation_cases_match_for_phase5_methods",
-  "notes": ""
+  }
  },
  {
   "id": "api/delete_world",
   "kind": "api",
   "source": "vortexmc/api_worlds.py:36",
   "phase": "5",
+  "status": "done",
+  "rust_path": "crates/vx-content/src/bridge.rs",
+  "test": "crates/vx-shell/tests/shell.rs::golden_validation_cases_match_for_phase5_methods",
+  "notes": "",
   "signature": {
    "class": "WorldsApi",
    "args": [
@@ -5762,17 +5766,17 @@
   "shape": {
    "return_keys": [],
    "doc": "Refused while the game runs. Since P10 every world goes to the world trash whatever the mode (\"permanent\" is"
-  },
-  "status": "done",
-  "rust_path": "crates/vx-content/src/bridge.rs",
-  "test": "crates/vx-shell/tests/shell.rs::golden_validation_cases_match_for_phase5_methods",
-  "notes": ""
+  }
  },
  {
   "id": "api/backup_world",
   "kind": "api",
   "source": "vortexmc/api_worlds.py:42",
   "phase": "5",
+  "status": "done",
+  "rust_path": "crates/vx-content/src/bridge.rs",
+  "test": "crates/vx-shell/tests/shell.rs::golden_validation_cases_match_for_phase5_methods",
+  "notes": "",
   "signature": {
    "class": "WorldsApi",
    "args": [
@@ -5785,17 +5789,17 @@
   "shape": {
    "return_keys": [],
    "doc": "Zip one world into backups/. Runs as a task; refused while the game runs."
-  },
-  "status": "done",
-  "rust_path": "crates/vx-content/src/bridge.rs",
-  "test": "crates/vx-shell/tests/shell.rs::golden_validation_cases_match_for_phase5_methods",
-  "notes": ""
+  }
  },
  {
   "id": "api/backup_instance",
   "kind": "api",
   "source": "vortexmc/api_worlds.py:50",
   "phase": "5",
+  "status": "done",
+  "rust_path": "crates/vx-content/src/bridge.rs",
+  "test": "crates/vx-shell/tests/shell.rs::golden_validation_cases_match_for_phase5_methods",
+  "notes": "",
   "signature": {
    "class": "WorldsApi",
    "args": [
@@ -5807,17 +5811,17 @@
   "shape": {
    "return_keys": [],
    "doc": "Zip the whole game folder (mods, configs, worlds, options) into backups/. Runs as a task."
-  },
-  "status": "done",
-  "rust_path": "crates/vx-content/src/bridge.rs",
-  "test": "crates/vx-shell/tests/shell.rs::golden_validation_cases_match_for_phase5_methods",
-  "notes": ""
+  }
  },
  {
   "id": "api/list_backups",
   "kind": "api",
   "source": "vortexmc/api_worlds.py:58",
   "phase": "5",
+  "status": "done",
+  "rust_path": "crates/vx-content/src/bridge.rs",
+  "test": "crates/vx-shell/tests/shell.rs::golden_validation_cases_match_for_phase5_methods",
+  "notes": "",
   "signature": {
    "class": "WorldsApi",
    "args": [
@@ -5829,17 +5833,17 @@
   "shape": {
    "return_keys": [],
    "doc": ""
-  },
-  "status": "done",
-  "rust_path": "crates/vx-content/src/bridge.rs",
-  "test": "crates/vx-shell/tests/shell.rs::golden_validation_cases_match_for_phase5_methods",
-  "notes": ""
+  }
  },
  {
   "id": "api/restore_backup",
   "kind": "api",
   "source": "vortexmc/api_worlds.py:62",
   "phase": "5",
+  "status": "done",
+  "rust_path": "crates/vx-content/src/bridge.rs",
+  "test": "crates/vx-shell/tests/shell.rs::golden_validation_cases_match_for_phase5_methods",
+  "notes": "",
   "signature": {
    "class": "WorldsApi",
    "args": [
@@ -5857,17 +5861,17 @@
     "task"
    ],
    "doc": "Restore as something new: a world becomes 'Name (restored)', an instance becomes a new instance."
-  },
-  "status": "done",
-  "rust_path": "crates/vx-content/src/bridge.rs",
-  "test": "crates/vx-shell/tests/shell.rs::golden_validation_cases_match_for_phase5_methods",
-  "notes": ""
+  }
  },
  {
   "id": "api/delete_backup",
   "kind": "api",
   "source": "vortexmc/api_worlds.py:72",
   "phase": "5",
+  "status": "done",
+  "rust_path": "crates/vx-content/src/bridge.rs",
+  "test": "crates/vx-shell/tests/shell.rs::golden_validation_cases_match_for_phase5_methods",
+  "notes": "",
   "signature": {
    "class": "WorldsApi",
    "args": [
@@ -5880,17 +5884,17 @@
   "shape": {
    "return_keys": [],
    "doc": ""
-  },
-  "status": "done",
-  "rust_path": "crates/vx-content/src/bridge.rs",
-  "test": "crates/vx-shell/tests/shell.rs::golden_validation_cases_match_for_phase5_methods",
-  "notes": ""
+  }
  },
  {
   "id": "api/open_backups_folder",
   "kind": "api",
   "source": "vortexmc/api_worlds.py:77",
   "phase": "5",
+  "status": "done",
+  "rust_path": "crates/vx-content/src/bridge.rs",
+  "test": "crates/vx-shell/tests/shell.rs::golden_validation_cases_match_for_phase5_methods",
+  "notes": "",
   "signature": {
    "class": "WorldsApi",
    "args": [
@@ -5902,10 +5906,6 @@
   "shape": {
    "return_keys": [],
    "doc": ""
-  },
-  "status": "done",
-  "rust_path": "crates/vx-content/src/bridge.rs",
-  "test": "crates/vx-shell/tests/shell.rs::golden_validation_cases_match_for_phase5_methods",
-  "notes": ""
+  }
  }
 ]

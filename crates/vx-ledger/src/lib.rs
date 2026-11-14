@@ -166,6 +166,7 @@ pub fn mark(
     status: &str,
     rust_path: Option<&str>,
     test: Option<&str>,
+    notes: Option<&str>,
 ) -> usize {
     let mut n = 0;
     for rows in ledger.values_mut() {
@@ -177,6 +178,9 @@ pub fn mark(
                 }
                 if let Some(t) = test {
                     r.test = Some(t.to_string());
+                }
+                if let Some(t) = notes {
+                    r.notes = t.to_string();
                 }
                 n += 1;
             }

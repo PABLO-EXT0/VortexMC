@@ -65,14 +65,14 @@ fn main() -> ExitCode {
                 Ok(l) => l,
                 Err(e) => return fail(&e),
             };
-            let n = vx_ledger::mark(&mut l, &ids, status, flag(rest, "--rust-path"), flag(rest, "--test"));
+            let n = vx_ledger::mark(&mut l, &ids, status, flag(rest, "--rust-path"), flag(rest, "--test"), flag(rest, "--notes"));
             if let Err(e) = vx_ledger::save(&dir, &l) {
                 return fail(&e);
             }
             println!("marked {n} of {} ids {status}", ids.len());
             if n == ids.len() { ExitCode::SUCCESS } else { ExitCode::FAILURE }
         }
-        _ => fail("usage: cargo xtask ledger (check [--upto PHASE] | report | mark --status S [--rust-path P] [--test T] ID...)"),
+        _ => fail("usage: cargo xtask ledger (check [--upto PHASE] | report | mark --status S [--rust-path P] [--test T] [--notes TEXT] ID...)"),
     }
 }
 
