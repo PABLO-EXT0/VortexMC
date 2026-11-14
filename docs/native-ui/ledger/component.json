@@ -1577,7 +1577,7 @@
   "status": "todo",
   "rust_path": null,
   "test": null,
-  "notes": ""
+  "notes": "the data is ready (presets::all_presets, is_modified, look_swatch); the chip and its menu need kit menu + popover (U2)"
  },
  {
   "id": "component/components/rail.js",
@@ -1587,7 +1587,7 @@
   "status": "todo",
   "rust_path": null,
   "test": null,
-  "notes": ""
+  "notes": "rail drawn by ui/layouts.slint (items, selection, labels, compact width 64, slide with --dur-4); glide pill, tooltips and the collapse button are kit parts (U2)"
  },
  {
   "id": "component/components/removal.js",
@@ -1657,7 +1657,7 @@
   "status": "todo",
   "rust_path": null,
   "test": null,
-  "notes": ""
+  "notes": "nav items per layout (layouts::chrome); reorder/hide slide (flip) needs the kit list"
  },
  {
   "id": "component/components/skinhead.js",
@@ -1747,7 +1747,7 @@
   "status": "todo",
   "rust_path": null,
   "test": null,
-  "notes": ""
+  "notes": "model done and tested (src/theme_editor.rs: modes, surfaces, guard, reset, cancel, save/save as new, names); the panel is composed from kit sliders/segmented/select (U2) in U7 Settings > Appearance, which also hosts it"
  },
  {
   "id": "component/components/theme_editor_fields.js",
@@ -1757,7 +1757,7 @@
   "status": "todo",
   "rust_path": null,
   "test": null,
-  "notes": ""
+  "notes": "audit_message() and the field rules are in theme_editor.rs; the labelled/group builders are widgets (U7)"
  },
  {
   "id": "component/components/titlebar.js",
@@ -1797,7 +1797,7 @@
   "status": "todo",
   "rust_path": null,
   "test": null,
-  "notes": ""
+  "notes": "title and bar geometry drawn; the crumb back link and the tools (search, preset chip, notify, task pill) arrive with U2 kit widgets and the pages that own them"
  },
  {
   "id": "component/components/transfer_sheet.js",
@@ -1974,20 +1974,20 @@
   "kind": "component",
   "source": "vortexmc/ui/js/auto_tint.js",
   "phase": "U3",
-  "status": "todo",
-  "rust_path": null,
-  "test": null,
-  "notes": ""
+  "status": "verified",
+  "rust_path": "crates/vx-ui/src/autotint.rs",
+  "test": "cargo test -p vx-ui autotint::tests",
+  "notes": "accent extraction and the tint layer equal the JS; the host decodes the skin/background and calls refresh_auto_tint (bridge calls get_account_skin and get_instance are the host's)"
  },
  {
   "id": "component/core/color_core.js",
   "kind": "component",
   "source": "vortexmc/ui/js/color_core.js",
   "phase": "U3",
-  "status": "todo",
-  "rust_path": null,
-  "test": null,
-  "notes": ""
+  "status": "verified",
+  "rust_path": "crates/vx-ui/src/colorcore.rs",
+  "test": "cargo test -p vx-ui colorcore::tests",
+  "notes": "palette, tint, accentFill, glassLook, cssVars equal the JS (Node-made fixtures)"
  },
  {
   "id": "component/core/console_feed.js",
@@ -2014,10 +2014,10 @@
   "kind": "component",
   "source": "vortexmc/ui/js/glass_sheen.js",
   "phase": "U3",
-  "status": "todo",
-  "rust_path": null,
-  "test": null,
-  "notes": ""
+  "status": "done",
+  "rust_path": "crates/vx-ui/src/glass.rs",
+  "test": "cargo test -p vx-ui glass::tests::sheen_is_off_unless_allowed_and_follows_the_outer_surface ; cargo test -p vx-ui --test live",
+  "notes": "Sheen state and the allowed() rule; the light follows the pointer over the rail and bars (ui/layouts.slint Panel). Cards and dialogs get it when U2/U4 pages use the same Panel."
  },
  {
   "id": "component/core/i18n.js",
@@ -2034,20 +2034,20 @@
   "kind": "component",
   "source": "vortexmc/ui/js/layouts.js",
   "phase": "U3",
-  "status": "todo",
-  "rust_path": null,
-  "test": null,
-  "notes": ""
+  "status": "verified",
+  "rust_path": "crates/vx-ui/src/layouts.rs",
+  "test": "cargo test -p vx-ui layouts::tests",
+  "notes": "layoutOf, entries, pick"
  },
  {
   "id": "component/core/motion.js",
   "kind": "component",
   "source": "vortexmc/ui/js/motion.js",
   "phase": "U3",
-  "status": "todo",
-  "rust_path": null,
-  "test": null,
-  "notes": ""
+  "status": "done",
+  "rust_path": "crates/vx-ui/src/motion.rs",
+  "test": "cargo test -p vx-ui motion::tests",
+  "notes": "see motion/js/motion"
  },
  {
   "id": "component/core/preboot.js",
@@ -2074,20 +2074,20 @@
   "kind": "component",
   "source": "vortexmc/ui/js/preset_engine.js",
   "phase": "U3",
-  "status": "todo",
-  "rust_path": null,
-  "test": null,
-  "notes": ""
+  "status": "verified",
+  "rust_path": "crates/vx-ui/src/presets.rs",
+  "test": "cargo test -p vx-ui presets::tests",
+  "notes": "see preset/engine"
  },
  {
   "id": "component/core/presets.js",
   "kind": "component",
   "source": "vortexmc/ui/js/presets.js",
   "phase": "U3",
-  "status": "todo",
-  "rust_path": null,
-  "test": null,
-  "notes": ""
+  "status": "verified",
+  "rust_path": "crates/vx-ui/src/presets.rs",
+  "test": "cargo test -p vx-ui presets::tests",
+  "notes": "THEME_KEYS, PRESET_KEYS, LOOK_DEFAULTS, BASES, PRESETS, ACCENTS, FONTS, activeThemeId"
  },
  {
   "id": "component/core/router.js",
@@ -2154,20 +2154,20 @@
   "kind": "component",
   "source": "vortexmc/ui/js/theme.js",
   "phase": "U3",
-  "status": "todo",
-  "rust_path": null,
-  "test": null,
-  "notes": ""
+  "status": "done",
+  "rust_path": "crates/vx-ui/src/appearance.rs",
+  "test": "cargo test -p vx-ui appearance::tests ; cargo test -p vx-ui presets::tests::per_instance_binding_and_layers",
+  "notes": "preview/commit (200 ms merged save)/adopt, session layers; the 220 ms crossfade of a look change is a colour animation on the chrome (ui/layouts.slint, off under reduced motion). Page bodies built by later phases must animate their own colours the same way."
  },
  {
   "id": "component/core/theme_audit.js",
   "kind": "component",
   "source": "vortexmc/ui/js/theme_audit.js",
   "phase": "U3",
-  "status": "todo",
-  "rust_path": null,
-  "test": null,
-  "notes": ""
+  "status": "verified",
+  "rust_path": "crates/vx-ui/src/audit.rs",
+  "test": "cargo test -p vx-ui audit::tests",
+  "notes": "audit_look failures equal the JS for 16 looks; every shipped theme passes its own guard"
  },
  {
   "id": "component/core/whatsnew.js",
@@ -2184,9 +2184,9 @@
   "kind": "component",
   "source": "vortexmc/ui/js/alive/flags.js",
   "phase": "U3",
-  "status": "todo",
-  "rust_path": null,
-  "test": null,
+  "status": "verified",
+  "rust_path": "crates/vx-ui/src/motion.rs",
+  "test": "cargo test -p vx-ui motion::tests::alive_flags_let_lite_and_reduced_win",
   "notes": ""
  },
  {

@@ -36,6 +36,7 @@ fn rss_kb() -> u64 {
 fn live_switching_and_the_cost_of_glass() {
     let h = Headless::new(1100, 800).unwrap();
     switching(&h);
+    wallpaper(&h);
     glass_cost(&h);
 }
 
@@ -127,6 +128,52 @@ fn switching(h: &Headless) {
     ui["reduced_motion"] = json!(true);
     h.show(&ui, "home");
     assert_eq!(g().get_dur_2(), 0);
+}
+
+fn wallpaper(h: &Headless) {
+    let dir = tempfile::tempdir().unwrap();
+    let name = "0123456789abcdef.png";
+    let f = std::fs::File::create(dir.path().join(name)).unwrap();
+    let mut e = png::Encoder::new(std::io::BufWriter::new(f), 64, 36);
+    e.set_color(png::ColorType::Rgb);
+    e.set_depth(png::BitDepth::Eight);
+    e.write_header()
+        .unwrap()
+        .write_image_data(&[220u8, 30, 30].repeat(64 * 36))
+        .unwrap();
+    vx_ui::shell_layout::set_backgrounds_dir(dir.path().to_path_buf());
+    let g = || h.window().global::<LayoutTheme>();
+    let plain = h.show(&look("critlayout", "dark"), "home");
+    assert!(!g().get_backdrop_on());
+    let mut ui = look("critlayout", "dark");
+    ui["bg_image"] = json!(name);
+    ui["bg_blur"] = json!(4);
+    let pic = h.show(&ui, "home");
+    assert!(
+        g().get_backdrop_on() && !g().get_glass_on(),
+        "a picture shows under a solid look too"
+    );
+    let px = |p: &vx_ui::glass::Pixels| p.px(700, 400);
+    assert!(
+        px(&pic)[0] as i32 > px(&pic)[1] as i32 + 25,
+        "the page area wears the picture: {:?}",
+        px(&pic)
+    );
+    assert!(
+        px(&plain)[0] <= px(&plain)[1],
+        "no picture, no red: {:?}",
+        px(&plain)
+    );
+    // a name the backend never stores is not opened
+    ui["bg_image"] = json!("../../etc/passwd");
+    h.show(&ui, "home");
+    assert!(!g().get_backdrop_on());
+    ui["bg_image"] = json!("");
+    h.show(&ui, "home");
+    assert!(
+        !g().get_backdrop_on(),
+        "clearing the picture frees the buffers"
+    );
 }
 
 fn glass_cost(h: &Headless) {

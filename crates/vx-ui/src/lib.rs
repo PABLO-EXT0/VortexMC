@@ -2,6 +2,9 @@
 //! bridge client, store, router, session, i18n, theme tokens, splash and start-up timing, and the window shell.
 //! Everything except `shell` is plain Rust and tested headless.
 
+// Pixel and colour loops index channels by position on purpose (same shape as the JS they are tested against).
+#![allow(clippy::needless_range_loop, clippy::chunks_exact_to_as_chunks)]
+
 pub mod appearance;
 pub mod audit;
 pub mod autotint;

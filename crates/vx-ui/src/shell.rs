@@ -457,6 +457,7 @@ pub fn run(host: NativeHost) -> Result<(), String> {
         th.apply(&ui);
     }
 
+    crate::shell_layout::set_backgrounds_dir(data_dir.join("backgrounds"));
     let win = AppWindow::new().map_err(|e| format!("could not open its window: {e}"))?;
     win.set_frameless(frameless);
     win.set_app_name(t("shell.app_name").into());

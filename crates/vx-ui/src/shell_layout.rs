@@ -11,6 +11,8 @@ use slint::{ComponentHandle, Image, ModelRc, SharedPixelBuffer, SharedString, Ve
 use std::cell::RefCell;
 
 thread_local! {
+    /// Golden renders and tests draw the final colours at once.
+    static INSTANT: std::cell::Cell<bool> = const { std::cell::Cell::new(false) };
     static STATE: RefCell<State> = RefCell::new(State::default());
 }
 
@@ -25,6 +27,8 @@ struct State {
     /// A decoded wallpaper, when the player chose one (set by the host after loading `bg_image`).
     wallpaper: Option<Pixels>,
     wallpaper_gen: u64,
+    wallpaper_name: String,
+    backgrounds_dir: Option<std::path::PathBuf>,
     os_reduced_transparency: bool,
 }
 
@@ -42,6 +46,54 @@ pub fn set_wallpaper(p: Option<Pixels>) {
     STATE.with(|s| {
         let mut s = s.borrow_mut();
         s.wallpaper = p;
+        s.wallpaper_gen += 1;
+    });
+}
+
+/// Where the backend stores chosen backgrounds (`<data>/backgrounds/<name>`).
+pub fn set_backgrounds_dir(p: std::path::PathBuf) {
+    STATE.with(|s| s.borrow_mut().backgrounds_dir = Some(p));
+}
+
+/// The longest side a decoded wallpaper keeps: the textures are at most half the window, so more is waste.
+const WALLPAPER_MAX: usize = 1600;
+
+/// Decode a stored background and keep it small. A name the backend would not store (anything but 16 hex digits and an image
+/// extension) is never opened.
+fn load_wallpaper(dir: &std::path::Path, name: &str) -> Option<Pixels> {
+    let ok = name.split_once('.').is_some_and(|(stem, ext)| {
+        stem.len() == 16
+            && stem.bytes().all(|c| c.is_ascii_hexdigit())
+            && ["png", "jpg", "webp", "gif"].contains(&ext)
+    });
+    if !ok {
+        return None;
+    }
+    let buf = Image::load_from_path(&dir.join(name)).ok()?.to_rgba8()?;
+    let mut p = Pixels {
+        w: buf.width() as usize,
+        h: buf.height() as usize,
+        data: buf.as_bytes().to_vec(),
+    };
+    while p.w.max(p.h) > WALLPAPER_MAX {
+        p = glass::half(&p);
+    }
+    Some(p)
+}
+
+/// The picture of `ui.bg_image` follows the setting: loaded when it changes, dropped when it is cleared.
+fn sync_wallpaper(ui: &Value) {
+    let name = ui["bg_image"].as_str().unwrap_or("").to_string();
+    STATE.with(|s| {
+        let mut s = s.borrow_mut();
+        if s.wallpaper_name == name {
+            return;
+        }
+        s.wallpaper = match (&s.backgrounds_dir, name.is_empty()) {
+            (Some(dir), false) => load_wallpaper(dir, &name),
+            _ => None,
+        };
+        s.wallpaper_name = name;
         s.wallpaper_gen += 1;
     });
 }
@@ -163,6 +215,11 @@ pub fn paint_chrome_sized(win: &AppWindow, t: &Theme, ui: &Value, w: usize, h: u
     let mo = crate::motion::tokens(t, false);
     g.set_dur_rail(if switched { 0 } else { mo.d4 as i64 });
     g.set_dur_2(mo.d2 as i64);
+    g.set_dur_3(if INSTANT.with(|i| i.get()) {
+        0
+    } else {
+        mo.d3 as i64
+    });
     g.set_layout(ch.layout.into());
     g.set_rail(ch.rail);
     g.set_rail_w(ch.rail_w as f32);
@@ -214,7 +271,11 @@ pub fn paint_chrome_sized(win: &AppWindow, t: &Theme, ui: &Value, w: usize, h: u
     g.set_fs_md(len(t, "--fs-md", 14.0));
     g.set_fs_xl(len(t, "--fs-xl", 20.0));
     let glass_on = t.attr("glass") == Some("on");
+    sync_wallpaper(ui);
     g.set_glass_on(glass_on);
+    let has_picture = STATE.with(|s| s.borrow().wallpaper.is_some());
+    let backdrop_on = glass_on || has_picture;
+    g.set_backdrop_on(backdrop_on);
     if glass_on {
         g.set_glass_tint(color(
             t,
@@ -231,15 +292,18 @@ pub fn paint_chrome_sized(win: &AppWindow, t: &Theme, ui: &Value, w: usize, h: u
             "--glass-sheen",
             slint::Color::from_argb_u8(18, 255, 255, 255),
         ));
+    }
+    if backdrop_on {
         if let Some(tex) = textures(w, h, ui) {
             g.set_tex_scale(tex.scale as i32);
             g.set_backdrop(image_of(&tex.backdrop));
-            if let Some(gl) = &tex.glass {
-                g.set_glass(image_of(gl));
+            match (&tex.glass, glass_on) {
+                (Some(gl), true) => g.set_glass(image_of(gl)),
+                _ => g.set_glass(Image::default()),
             }
         }
     } else {
-        // free both buffers: glass off costs nothing
+        // free both buffers: a solid look with no picture costs nothing
         g.set_backdrop(Image::default());
         g.set_glass(Image::default());
         STATE.with(|s| {
@@ -300,6 +364,7 @@ impl Headless {
         SET.call_once(|| {
             let _ = slint::platform::set_platform(Box::new(headless::P));
         });
+        INSTANT.with(|i| i.set(true));
         let win = AppWindow::new().map_err(|e| e.to_string())?;
         win.window().set_size(slint::PhysicalSize::new(w, h));
         Ok(Headless { win, w, h })

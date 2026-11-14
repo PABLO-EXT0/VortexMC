@@ -45,7 +45,10 @@ pub fn auto_opacity(values: &Value) -> i64 {
 }
 
 /// `auditMessage`: i18n keys of the failing thing and the layer it sits on, and the formatted line.
-pub fn audit_message(f: &Fail, tr: &dyn Fn(&str, &[(&str, &str)]) -> String) -> String {
+/// `t(key, vars)`.
+pub type Tr<'a> = &'a dyn Fn(&str, &[(&str, &str)]) -> String;
+
+pub fn audit_message(f: &Fail, tr: Tr) -> String {
     let what = match f.what.as_str() {
         "text-1" => "appearance.audit_text",
         "text-2" => "appearance.audit_secondary",

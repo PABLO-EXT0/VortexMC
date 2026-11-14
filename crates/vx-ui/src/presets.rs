@@ -482,7 +482,7 @@ pub fn route_instance(hash: &str) -> Option<String> {
         .or_else(|| hash.strip_prefix("#/packs?"))?;
     rest.split('&')
         .find_map(|kv| kv.strip_prefix("id="))
-        .map(|v| percent_decode(v))
+        .map(percent_decode)
 }
 
 fn percent_decode(s: &str) -> String {

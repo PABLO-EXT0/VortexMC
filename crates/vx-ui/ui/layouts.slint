@@ -49,6 +49,8 @@ export global LayoutTheme {
     in property <string> font-display: "Bricolage Grotesque Variable";
     // glass
     in property <bool> glass-on: false;
+    // the backdrop picture or gradient is drawn: glass looks, and any look with a chosen background picture
+    in property <bool> backdrop-on: false;
     in property <image> backdrop;
     in property <image> glass;
     in property <int> tex-scale: 2;
@@ -58,6 +60,8 @@ export global LayoutTheme {
     in property <bool> sheen-on: false;
     // motion: the compact rail slides with --dur-4 and --ease-out; a layout switch is instant (dur-rail 0)
     in property <duration> dur-2: 150ms;
+    // a change of look crossfades (theme.js crossfade, --dur-3); 0 under reduced motion, and in the golden renders
+    in property <duration> dur-3: 220ms;
     in property <duration> dur-rail: 360ms;
     callback navigate(string);
 }
@@ -71,7 +75,7 @@ component NavItem inherits Rectangle {
     height: LayoutTheme.item-h;
     border-radius: LayoutTheme.radius / 2;
     background: root.entry.selected ? LayoutTheme.accent-soft : (area.has-hover ? LayoutTheme.surface-3 : transparent);
-    animate background { duration: LayoutTheme.dur-2; }
+    animate background { duration: LayoutTheme.dur-3; easing: cubic-bezier(0.2, 0, 0, 1); }
     accessible-role: tab;
     accessible-label: root.entry.label;
     accessible-checkable: true;
@@ -92,6 +96,7 @@ component NavItem inherits Rectangle {
         if root.show-label: Text {
             text: root.entry.label;
             color: root.entry.selected ? LayoutTheme.accent-text : LayoutTheme.text-2;
+            animate color { duration: LayoutTheme.dur-3; }
             font-size: LayoutTheme.fs-md;
             font-weight: root.entry.selected ? 600 : 500;
             vertical-alignment: center;
@@ -111,6 +116,7 @@ component Panel inherits Rectangle {
     in property <bool> edge-bottom: false;
     in property <bool> edge-top: false;
     background: LayoutTheme.glass-on ? transparent : root.panel-fill;
+    animate background { duration: LayoutTheme.dur-3; easing: cubic-bezier(0.2, 0, 0, 1); }
     clip: true;
     if LayoutTheme.glass-on: Image {
         x: 0px;
@@ -229,6 +235,7 @@ component Rail inherits Panel {
 
 export component LayoutChrome inherits Rectangle {
     background: LayoutTheme.bg;
+    animate background { duration: LayoutTheme.dur-3; easing: cubic-bezier(0.2, 0, 0, 1); }
     clip: true;
     // The rail's width is animated here (only the compact toggle slides; a layout switch sets dur-rail to 0), and the bar,
     // the page and the status line follow it.
@@ -240,7 +247,7 @@ export component LayoutChrome inherits Rectangle {
     property <length> rail-y: LayoutTheme.bar-full ? LayoutTheme.top-h : 0px;
     property <length> foot-h: LayoutTheme.status-h;
     // The backdrop shows through glass panels and the page; opaque looks paint --bg.
-    if LayoutTheme.glass-on: Image {
+    if LayoutTheme.backdrop-on: Image {
         width: root.width;
         height: root.height;
         source: LayoutTheme.backdrop;

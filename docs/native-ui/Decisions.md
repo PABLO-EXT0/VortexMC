@@ -1,0 +1,30 @@
+# Native UI: decisions taken without the user
+
+Each entry: date, phase, what, options, choice, why. Written by the sessions that had to decide while the user was away.
+
+## 2026-11-15, U3
+
+**1. Glass textures are half resolution and made from the backdrop with the scrim already over it.**
+Options: full-resolution blur; half; per-panel blur of the live frame. Chose half resolution (1100x800 window: 0.88 MB backdrop + 0.88 MB blurred, 1.76 MB total; 1400x900: 2.5 MB). Why: the blur is soft anyway, RSS is the point of the port, and a panel clips a slice of the one texture (`source-clip-*`). The panel tint, edges and sheen are drawn on top, so changing glass opacity only changes a colour, not a texture.
+
+**2. The layout registry is data generated from the JS, not retyped.**
+Options: hand-write the five entries in Rust; embed the JS; generate JSON. Chose `crates/vx-ui/data/layout_registry.json` plus `data/gen_layout_registry.mjs`; a unit test regenerates it with Node (when Node exists) and compares, so the two cannot drift while `vortexmc/ui` exists. Why: no feature loss by typing mistakes; at U10 the JSON becomes the source.
+
+**3. Golden comparison method for the chrome.**
+The goldens are webview screenshots of whole pages; U3 owns only the chrome. The test (`crates/vx-ui/tests/golden.rs`) renders the shell headless with the software renderer and compares, for each region the chrome owns (rail, top bar, status line), the most frequent colour (translucent glass: the mean colour) with the golden, tolerance 14/255 per channel (glass 40). Text, icons and page content are not compared (pages arrive in U4+). Why: pixel diffs of text would only measure font hinting; panel fills, geometry and theme colours are what a layout x theme matrix can prove. Measured numbers: `docs/native-ui/U3-NOTES.md`.
+
+**4. Dev dependency `png` (already in Cargo.lock through Slint's image stack).** Needed to read the 64-colour golden PNGs and write the native renders. Test-only.
+
+**5. Chrome geometry that differs from my first guess was taken from the goldens, not from the JS alone.** VortexMC and Crit: rail runs the full height, the bar sits beside it. Leather: one 48 px bar across the window above the rail. Prism: a 38 px toolbar across the top, news bar and status line (52 px) at the bottom. XMCL: 80 px rail full height, 30 px system bar beside it, bar and rail filled with `--bg`.
+
+**6. Theme crossfade (theme.js `crossfade`, 220 ms) is a colour animation on the chrome instead of a View Transition.** Slint globals cannot animate, so the consuming components animate their `background` and text colours with `--dur-3` (0 under reduced motion). Page bodies built in later phases must animate their own colours the same way; this is in `U3-NOTES.md` for the next sessions.
+
+**7. A layout switch is instant, only the compact rail slides.** The webview says "layout never animates"; `dur-rail` is 0 on a layout switch and `--dur-4` otherwise.
+
+**8. Layout page bodies stay with the pages.** The ledger gives 62 `layout/*` rows, 107 `bridge_call` rows and 19 `dialog` rows to U3, but most are page modules of a layout (Prism browse/instance/saves/..., Crit accounts/addons/instances/skins/..., XMCL create/instance/tasks, Leather home/horizon). They draw page content, need the kit and the pages' backends, and would be wrong to write twice. They stay `todo` in U3 (not re-phased, not weakened); the owner of the page (U4 Home/Accounts/Skins, U5 Instances, U6 Discover/packs, U7 Settings) should build each layout's variant of its page and mark the rows. `cargo xtask uiledger check --upto U3` therefore still fails on these rows; the list is in `U3-NOTES.md`.
+
+**9. The theme editor panel and the Theme Lab page body are U7's.** U3 ships the model (`theme_editor.rs`: modes, surfaces, guard, save, reset, names, token table) with tests; the panel is made from the kit's sliders, segmented controls and select, which U2 builds in parallel. Ledger rows `component/components/theme_editor*.js` and `page/themelab` stay `todo` with that note.
+
+**10. Preset ids.** `save_preset` in Rust makes `u-<base36 seed>` (any id the Python rules accept: `^[a-z0-9][a-z0-9-]{0,39}$`). Imported files get their content-hash id from the backend's `import_preset` (frozen); the native UI calls it, it does not re-implement `add_record`.
+
+**11. `Theme::apply` now runs the whole colour pipeline.** U1's `apply` set attributes and a few inline variables; U3 adds `apply_look` (colorcore `css_vars`: palette after tint, warmth, border strength, overrides, accent fill, backdrop tones, glass numbers, `data-surface`, `data-glass`). It also fixes two evaluator gaps found by the golden test: `color-mix(... calc(var(--glass-a1) * 100%) ...)` (glass fills resolved to nothing) and `html:is([data-layout=a], [data-layout=b])` selectors (the `--cr-*` and `--lc-*` tokens were never declared for a layout).

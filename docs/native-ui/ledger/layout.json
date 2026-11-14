@@ -4,20 +4,20 @@
   "kind": "layout",
   "source": "vortexmc/ui/js/layouts/registry.js:36",
   "phase": "U3",
-  "status": "todo",
-  "rust_path": null,
-  "test": null,
-  "notes": ""
+  "status": "verified",
+  "rust_path": "crates/vx-ui/src/layouts.rs",
+  "test": "cargo test -p vx-ui layouts::tests ; cargo test -p vx-ui --test golden --test live",
+  "notes": "registry entry (data/layout_registry.json, generated from the JS and compared by a test), validate(), pick() and the chrome of the layout (rail, bars, status line) drawn by ui/layouts.slint; golden screenshots of the chrome per layout x theme within tolerance; live switching tested on one window"
  },
  {
   "id": "layout/critlayout",
   "kind": "layout",
   "source": "vortexmc/ui/js/layouts/critlayout/entry.js:1",
   "phase": "U3",
-  "status": "todo",
-  "rust_path": null,
-  "test": null,
-  "notes": "registered layout (entry.js exports its REGISTRY record)"
+  "status": "verified",
+  "rust_path": "crates/vx-ui/src/layouts.rs",
+  "test": "cargo test -p vx-ui layouts::tests ; cargo test -p vx-ui --test golden --test live",
+  "notes": "registry entry (data/layout_registry.json, generated from the JS and compared by a test), validate(), pick() and the chrome of the layout (rail, bars, status line) drawn by ui/layouts.slint; golden screenshots of the chrome per layout x theme within tolerance; live switching tested on one window"
  },
  {
   "id": "layout/critlayout/accounts",
@@ -74,10 +74,10 @@
   "kind": "layout",
   "source": "vortexmc/ui/js/layouts/critlayout/entry.js",
   "phase": "U3",
-  "status": "todo",
-  "rust_path": null,
-  "test": null,
-  "notes": ""
+  "status": "verified",
+  "rust_path": "crates/vx-ui/src/layouts.rs",
+  "test": "cargo test -p vx-ui layouts::tests::registry_matches_the_js_source",
+  "notes": "the entry record is in data/layout_registry.json"
  },
  {
   "id": "layout/critlayout/header",
@@ -224,10 +224,10 @@
   "kind": "layout",
   "source": "vortexmc/ui/js/layouts/leatherlayout/entry.js:1",
   "phase": "U3",
-  "status": "todo",
-  "rust_path": null,
-  "test": null,
-  "notes": "registered layout (entry.js exports its REGISTRY record)"
+  "status": "verified",
+  "rust_path": "crates/vx-ui/src/layouts.rs",
+  "test": "cargo test -p vx-ui layouts::tests ; cargo test -p vx-ui --test golden --test live",
+  "notes": "registry entry (data/layout_registry.json, generated from the JS and compared by a test), validate(), pick() and the chrome of the layout (rail, bars, status line) drawn by ui/layouts.slint; golden screenshots of the chrome per layout x theme within tolerance; live switching tested on one window"
  },
  {
   "id": "layout/leatherlayout/bar",
@@ -244,10 +244,10 @@
   "kind": "layout",
   "source": "vortexmc/ui/js/layouts/leatherlayout/entry.js",
   "phase": "U3",
-  "status": "todo",
-  "rust_path": null,
-  "test": null,
-  "notes": ""
+  "status": "verified",
+  "rust_path": "crates/vx-ui/src/layouts.rs",
+  "test": "cargo test -p vx-ui layouts::tests::registry_matches_the_js_source",
+  "notes": "the entry record is in data/layout_registry.json"
  },
  {
   "id": "layout/leatherlayout/home",
@@ -304,10 +304,10 @@
   "kind": "layout",
   "source": "vortexmc/ui/js/layouts/prismlayout/entry.js:1",
   "phase": "U3",
-  "status": "todo",
-  "rust_path": null,
-  "test": null,
-  "notes": "registered layout (entry.js exports its REGISTRY record)"
+  "status": "verified",
+  "rust_path": "crates/vx-ui/src/layouts.rs",
+  "test": "cargo test -p vx-ui layouts::tests ; cargo test -p vx-ui --test golden --test live",
+  "notes": "registry entry (data/layout_registry.json, generated from the JS and compared by a test), validate(), pick() and the chrome of the layout (rail, bars, status line) drawn by ui/layouts.slint; golden screenshots of the chrome per layout x theme within tolerance; live switching tested on one window"
  },
  {
   "id": "layout/prismlayout/addinstance",
@@ -344,10 +344,10 @@
   "kind": "layout",
   "source": "vortexmc/ui/js/layouts/prismlayout/entry.js",
   "phase": "U3",
-  "status": "todo",
-  "rust_path": null,
-  "test": null,
-  "notes": ""
+  "status": "verified",
+  "rust_path": "crates/vx-ui/src/layouts.rs",
+  "test": "cargo test -p vx-ui layouts::tests::registry_matches_the_js_source",
+  "notes": "the entry record is in data/layout_registry.json"
  },
  {
   "id": "layout/prismlayout/gpages",
@@ -484,10 +484,10 @@
   "kind": "layout",
   "source": "vortexmc/ui/js/layouts/xmcllayout/entry.js:1",
   "phase": "U3",
-  "status": "todo",
-  "rust_path": null,
-  "test": null,
-  "notes": "registered layout (entry.js exports its REGISTRY record)"
+  "status": "verified",
+  "rust_path": "crates/vx-ui/src/layouts.rs",
+  "test": "cargo test -p vx-ui layouts::tests ; cargo test -p vx-ui --test golden --test live",
+  "notes": "registry entry (data/layout_registry.json, generated from the JS and compared by a test), validate(), pick() and the chrome of the layout (rail, bars, status line) drawn by ui/layouts.slint; golden screenshots of the chrome per layout x theme within tolerance; live switching tested on one window"
  },
  {
   "id": "layout/xmcllayout/create",
@@ -504,10 +504,10 @@
   "kind": "layout",
   "source": "vortexmc/ui/js/layouts/xmcllayout/entry.js",
   "phase": "U3",
-  "status": "todo",
-  "rust_path": null,
-  "test": null,
-  "notes": ""
+  "status": "verified",
+  "rust_path": "crates/vx-ui/src/layouts.rs",
+  "test": "cargo test -p vx-ui layouts::tests::registry_matches_the_js_source",
+  "notes": "the entry record is in data/layout_registry.json"
  },
  {
   "id": "layout/xmcllayout/home",
