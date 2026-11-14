@@ -20,6 +20,7 @@ pub struct App {
     pub health: Arc<vx_health::engine::Health>,
     pub imports: Arc<vx_import::bridge::ImportServices>,
     pub horizon: Arc<vx_horizon::bridge::HorizonServices>,
+    pub safe_mode: Arc<vx_health::safe_mode::SafeMode>,
     pub presence: Arc<crate::presence::Presence>,
     pub registry: Registry,
     pub window: Arc<WindowController>,
@@ -94,6 +95,7 @@ impl App {
             .set(Box::new(vx_content::mods::skin_override::skin_mod_in));
         let content =
             vx_content::services::ContentServices::new(&ctx, audit.clone(), &launch, &net);
+        let safe_mode: Option<Arc<vx_health::safe_mode::SafeMode>>;
         let health = {
             let m = launch.mojang.clone();
             let h = vx_health::engine::Health::new(
@@ -142,8 +144,8 @@ impl App {
                 launch.instances.clone(),
                 Some(audit.clone()),
             ));
-            safe.recover_all();
-            let _ = launch.launcher.safe.set(safe);
+            let _ = launch.launcher.safe.set(safe.clone());
+            safe_mode = Some(safe);
             let g = h.clone();
             let _ = launch
                 .launcher
@@ -192,6 +194,10 @@ impl App {
             *hz.native.on_changed.lock().unwrap() = Some(Box::new(move |id| {
                 let _ = g.check(id, true);
             }));
+            if let Some(safe) = &safe_mode {
+                let _ = safe.horizon.set(Box::new(Switches));
+                safe.recover_all(); // after Horizon's switches are known, so its records come back too
+            }
             hz
         };
         let presence = {
@@ -230,6 +236,7 @@ impl App {
             health,
             imports,
             horizon,
+            safe_mode: safe_mode.expect("built with health"),
             presence,
             registry: Registry::new(),
             window,
@@ -388,6 +395,22 @@ impl App {
             tracing::warn!("{left} background task(s) were still running at exit");
         }
         self.taskbar.stop();
+    }
+}
+
+/// Safe mode's view of horizon-mods.txt.
+struct Switches;
+
+impl vx_health::safe_mode::HorizonSwitches for Switches {
+    fn read_enabled(&self, game_dir: &std::path::Path) -> std::collections::BTreeSet<String> {
+        vx_horizon::store::read_enabled(game_dir)
+    }
+    fn set_many(
+        &self,
+        game_dir: &std::path::Path,
+        wanted: &std::collections::BTreeMap<String, bool>,
+    ) -> vx_core::VxResult<()> {
+        vx_horizon::store::set_many(game_dir, wanted)
     }
 }
 

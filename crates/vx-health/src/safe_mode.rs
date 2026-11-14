@@ -2,7 +2,8 @@
 //! put it back. Mods are turned off the way the mod manager does it (`x.jar` becomes `x.jar.disabled`; if that name is
 //! taken, `x.jar.safemode`) and a record of exactly which files were renamed is written to `instances/<id>/safe_mode.json`
 //! first, so the next start of the launcher can put them back even after a crash. The instance's own JVM arguments and
-//! Java path are not used for this run, and its memory is capped. Horizon's switch-file variant belongs to phase 9.
+//! Java path are not used for this run, and its memory is capped. On Horizon nothing is renamed: the `mod.<id>` lines of
+//! horizon-mods.txt are noted first, then taken out (through `HorizonSwitches`, which vx-horizon provides).
 
 use serde_json::{json, Value};
 use std::path::PathBuf;
@@ -18,10 +19,24 @@ const FALLBACK: &str = ".safemode";
 pub const SAFE_MEMORY_MB: i64 = 4096;
 const MAX_FILES: usize = 5000;
 
+/// Horizon's mod switches (vx-horizon's horizon_store `read_enabled` and `set_many`).
+pub trait HorizonSwitches: Send + Sync {
+    fn read_enabled(&self, game_dir: &std::path::Path) -> std::collections::BTreeSet<String>;
+    fn set_many(
+        &self,
+        game_dir: &std::path::Path,
+        wanted: &std::collections::BTreeMap<String, bool>,
+    ) -> VxResult<()>;
+}
+
+static ID: std::sync::LazyLock<regex::Regex> =
+    std::sync::LazyLock::new(|| regex::Regex::new(r"^[a-z0-9_]{1,64}$").unwrap());
+
 pub struct SafeMode {
     pub instances: Arc<Instances>,
     pub audit: Option<Arc<AuditLog>>,
     lock: Mutex<()>,
+    pub horizon: std::sync::OnceLock<Box<dyn HorizonSwitches>>,
 }
 
 impl SafeMode {
@@ -30,10 +45,11 @@ impl SafeMode {
             instances,
             audit,
             lock: Mutex::new(()),
+            horizon: Default::default(),
         }
     }
 
-    fn record(&self, id: &str) -> VxResult<PathBuf> {
+    pub fn record(&self, id: &str) -> VxResult<PathBuf> {
         Ok(self
             .instances
             .game_dir(id)?
@@ -57,6 +73,9 @@ impl SafeMode {
         let Ok(game) = self.instances.game_dir(id) else {
             return 0;
         };
+        if record["horizon"] == true {
+            return self.restore_horizon(id, &game, &rec_path, &record);
+        }
         let folder = game.join("mods");
         let (mut back, mut stuck) = (0, false);
         let _g = self.lock.lock().unwrap();
@@ -93,6 +112,85 @@ impl SafeMode {
         back
     }
 
+    /// Puts back exactly the switches that were on. The record is on disk, so its ids are checked again.
+    fn restore_horizon(
+        &self,
+        id: &str,
+        game: &std::path::Path,
+        rec_path: &std::path::Path,
+        record: &Value,
+    ) -> usize {
+        let Some(h) = self.horizon.get() else {
+            return 0;
+        };
+        let mods: Vec<String> = record["mods"]
+            .as_array()
+            .into_iter()
+            .flatten()
+            .filter_map(|m| m.as_str().filter(|m| ID.is_match(m)).map(String::from))
+            .collect();
+        let _g = self.lock.lock().unwrap();
+        if let Err(e) = h.set_many(game, &mods.iter().map(|m| (m.clone(), true)).collect()) {
+            tracing::warn!(
+                "Safe mode could not put the Horizon mods back: {}",
+                e.message
+            );
+            return 0;
+        }
+        let _ = std::fs::remove_file(rec_path);
+        drop(_g);
+        if let Some(a) = &self.audit {
+            a.record(
+                "safe_mode_end",
+                &[("instance", json!(id)), ("mods_back", json!(mods.len()))],
+            );
+        }
+        mods.len()
+    }
+
+    fn begin_horizon(&self, id: &str) -> VxResult<Value> {
+        let h = self.horizon.get().ok_or_else(|| {
+            VxError::validation("Safe mode for Horizon instances is not available here.")
+        })?;
+        let game = self.instances.game_dir(id)?;
+        let on = {
+            let _g = self.lock.lock().unwrap();
+            let rec = self.record(id)?;
+            let mut all: std::collections::BTreeSet<String> = read_json(&rec)
+                .map(|r| {
+                    r["mods"]
+                        .as_array()
+                        .into_iter()
+                        .flatten()
+                        .filter_map(|m| m.as_str().map(String::from))
+                        .collect()
+                })
+                .unwrap_or_default();
+            let on = h.read_enabled(&game);
+            all.extend(on.iter().cloned());
+            write_json(
+                &rec,
+                &json!({"version": 1, "horizon": true, "started": vx_core::now(), "mods": all}),
+                false,
+            )?;
+            h.set_many(
+                &game,
+                &on.iter()
+                    .filter(|m| ID.is_match(m))
+                    .map(|m| (m.clone(), false))
+                    .collect(),
+            )?;
+            on
+        };
+        if let Some(a) = &self.audit {
+            a.record(
+                "safe_mode_start",
+                &[("instance", json!(id)), ("mods_off", json!(on.len()))],
+            );
+        }
+        Ok(json!({"disabled": on.len()}))
+    }
+
     /// After a crash of the launcher itself: restore anything a previous run left switched off.
     pub fn recover_all(&self) {
         for i in self.instances.list().0 {
@@ -117,9 +215,7 @@ impl SafeRun for SafeMode {
     fn begin(&self, id: &str) -> VxResult<Value> {
         let instance = self.instances.get(id)?;
         if instance["type"] == "horizon" {
-            return Err(VxError::validation(
-                "Safe mode for Horizon instances arrives with the Horizon features.",
-            ));
+            return self.begin_horizon(id);
         }
         let folder = self.instances.game_dir(id)?.join("mods");
         let _g = self.lock.lock().unwrap();

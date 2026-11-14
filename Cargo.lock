@@ -4211,6 +4211,7 @@ dependencies = [
  "vx-import",
  "vx-net",
  "wry",
+ "zip",
 ]
 
 [[package]]
