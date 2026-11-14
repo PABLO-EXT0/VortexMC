@@ -1,0 +1,112 @@
+//! fonts.css as data: which family each bundled file serves, its weight range and the unicode ranges that pick
+//! the Latin or Latin-extended subset. The woff2 files are converted to TrueType (tools/native_ui/build_fonts.py)
+//! because Slint loads TTF/OTF; `register_all` (gui) hands them to the renderer. The icon font is kept for the
+//! XMCL layout's ligature glyphs (U3).
+
+pub struct Face {
+    pub family: &'static str,
+    /// CSS weight range; a variable font covers all of it, a static one a single weight.
+    pub weight: (u16, u16),
+    pub file: &'static str,
+    /// `unicode-range` of the subset, "" for the whole font.
+    pub range: &'static str,
+}
+
+const LATIN: &str = "U+0000-00FF, U+0131, U+0152-0153, U+02BB-02BC, U+02C6, U+02DA, U+02DC, U+0304, U+0308, U+0329, U+2000-206F, U+20AC, U+2122, U+2191, U+2193, U+2212, U+2215, U+FEFF, U+FFFD";
+const EXT: &str = "U+0100-02BA, U+02BD-02C5, U+02C7-02CC, U+02CE-02D7, U+02DD-02FF, U+0304, U+0308, U+0329, U+1D00-1DBF, U+1E00-1E9F, U+1EF2-1EFF, U+2020, U+20A0-20AB, U+20AD-20C0, U+2113, U+2C60-2C7F, U+A720-A7FF";
+
+pub static FACES: &[Face] = &[
+    Face { family: "Inter Variable", weight: (100, 900), file: "inter-latin-wght-normal", range: LATIN },
+    Face { family: "Inter Variable", weight: (100, 900), file: "inter-latin-ext-wght-normal", range: EXT },
+    Face { family: "Onest Variable", weight: (100, 900), file: "onest-latin-wght-normal", range: LATIN },
+    Face { family: "Onest Variable", weight: (100, 900), file: "onest-latin-ext-wght-normal", range: EXT },
+    Face { family: "Bricolage Grotesque Variable", weight: (200, 800), file: "bricolage-grotesque-latin-wght-normal", range: LATIN },
+    Face { family: "Bricolage Grotesque Variable", weight: (200, 800), file: "bricolage-grotesque-latin-ext-wght-normal", range: EXT },
+    Face { family: "Atkinson Hyperlegible Next Variable", weight: (200, 800), file: "atkinson-hyperlegible-next-latin-wght-normal", range: LATIN },
+    Face { family: "Atkinson Hyperlegible Next Variable", weight: (200, 800), file: "atkinson-hyperlegible-next-latin-ext-wght-normal", range: EXT },
+    Face { family: "Roboto", weight: (400, 400), file: "roboto-400", range: "" },
+    Face { family: "Roboto", weight: (500, 500), file: "roboto-500", range: "" },
+    Face { family: "Roboto", weight: (700, 700), file: "roboto-700", range: "" },
+    Face { family: "Material Icons", weight: (400, 400), file: "material-icons", range: "" },
+];
+
+/// The families the token stacks name first, per `data-font` (tokens.css): what a text run asks for.
+pub fn families() -> Vec<&'static str> {
+    let mut v: Vec<&str> = FACES.iter().map(|f| f.family).collect();
+    v.dedup();
+    v
+}
+
+macro_rules! bytes {
+    ($($n:literal),* $(,)?) => { &[$(($n, include_bytes!(concat!("../assets/fonts/", $n, ".ttf")) as &[u8])),*] };
+}
+
+/// The TrueType data for every face, keyed by `Face::file`.
+pub static DATA: &[(&str, &[u8])] = bytes![
+    "inter-latin-wght-normal", "inter-latin-ext-wght-normal", "onest-latin-wght-normal", "onest-latin-ext-wght-normal",
+    "bricolage-grotesque-latin-wght-normal", "bricolage-grotesque-latin-ext-wght-normal",
+    "atkinson-hyperlegible-next-latin-wght-normal", "atkinson-hyperlegible-next-latin-ext-wght-normal",
+    "roboto-400", "roboto-500", "roboto-700", "material-icons",
+];
+
+pub fn data(file: &str) -> Option<&'static [u8]> {
+    DATA.iter().find(|(n, _)| *n == file).map(|(_, d)| *d)
+}
+
+#[cfg(feature = "gui")]
+pub fn register_all() {
+    for (name, bytes) in DATA {
+        if let Err(e) = slint::register_font_from_memory(bytes) {
+            tracing::warn!("could not register font {name}: {e}");
+        }
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    fn face_blocks() -> Vec<String> {
+        let css = include_str!("../../../vortexmc/ui/css/fonts.css");
+        css.split("@font-face").skip(1).map(|b| b.split('}').next().unwrap_or("").to_string()).collect()
+    }
+
+    #[test]
+    fn manifest_matches_fonts_css() {
+        let blocks = face_blocks();
+        assert_eq!(blocks.len(), FACES.len(), "one entry per @font-face");
+        for (b, f) in blocks.iter().zip(FACES) {
+            assert!(b.contains(&format!("font-family: \"{}\"", f.family)), "{}", f.file);
+            assert!(b.contains(&format!("/{}.woff2", f.file)), "{}", f.file);
+            let w = if f.weight.0 == f.weight.1 { f.weight.0.to_string() } else { format!("{} {}", f.weight.0, f.weight.1) };
+            assert!(b.contains(&format!("font-weight: {w}")), "{} weight {w}", f.file);
+            if !f.range.is_empty() {
+                assert!(b.contains(f.range), "{} range", f.file);
+            }
+        }
+    }
+
+    #[test]
+    fn every_woff2_has_a_face_and_a_ttf() {
+        let dir = std::path::Path::new(env!("CARGO_MANIFEST_DIR")).join("../../vortexmc/ui/assets/fonts");
+        let mut files: Vec<String> = std::fs::read_dir(dir).unwrap().filter_map(|e| e.ok()?.file_name().to_str()?.strip_suffix(".woff2").map(String::from)).collect();
+        files.sort();
+        let mut faces: Vec<&str> = FACES.iter().map(|f| f.file).collect();
+        faces.sort();
+        assert_eq!(files, faces);
+        for f in FACES {
+            let d = data(f.file).unwrap_or_else(|| panic!("{} has TrueType data", f.file));
+            assert!(d.starts_with(&[0, 1, 0, 0]) || d.starts_with(b"OTTO") || d.starts_with(b"true"), "{} is sfnt", f.file);
+        }
+    }
+
+    #[test]
+    fn variable_faces_keep_the_weight_axis() {
+        // the fvar table tag is present in each variable file
+        for f in FACES.iter().filter(|f| f.weight.0 != f.weight.1) {
+            let d = data(f.file).unwrap();
+            assert!(d.windows(4).any(|w| w == b"fvar"), "{} lost its wght axis", f.file);
+        }
+        assert_eq!(families().len(), 6);
+    }
+}
