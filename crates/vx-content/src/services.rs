@@ -14,6 +14,7 @@ use crate::screenshots::Screenshots;
 use crate::servers::Servers;
 use crate::storage_usage::StorageUsage;
 use crate::trash::Trash;
+use crate::modpack::{export::Exporter, files::PackFiles, resolve::Lookups, Modpacks};
 use crate::world_transfer::WorldTransfer;
 use crate::world_trash::{WorldTrash, WorldTrashClock};
 use crate::worlds::{IsActive, Worlds};
@@ -26,6 +27,31 @@ use vx_game::launch::LaunchServices;
 
 /// The system's save dialog: (suggested name, file type label) -> chosen path, or None when cancelled.
 pub type SaveDialog = Arc<dyn Fn(&str, &str) -> vx_core::VxResult<Option<PathBuf>> + Send + Sync>;
+
+/// A system dialog: chosen path, or None when cancelled.
+pub type Picker = Arc<dyn Fn() -> vx_core::VxResult<Option<PathBuf>> + Send + Sync>;
+
+/// The real Modrinth and CurseForge clients behind the lookups a modpack needs.
+pub struct Sites {
+    pub modrinth: Arc<Modrinth>,
+    pub curseforge: Arc<CurseForge>,
+}
+
+impl Lookups for Sites {
+    fn titles(&self, ids: &[String]) -> vx_core::VxResult<std::collections::HashMap<String, String>> {
+        use crate::content::source::Source;
+        self.modrinth.titles(ids)
+    }
+    fn files_by_ids(&self, ids: &[String]) -> vx_core::VxResult<std::collections::HashMap<String, serde_json::Value>> {
+        self.curseforge.files_by_ids(ids)
+    }
+    fn projects_by_ids(&self, ids: &[String]) -> vx_core::VxResult<std::collections::HashMap<String, serde_json::Value>> {
+        self.curseforge.projects_by_ids(ids)
+    }
+    fn files_by_hashes(&self, sha1s: &[String]) -> vx_core::VxResult<std::collections::HashMap<String, serde_json::Value>> {
+        self.modrinth.files_by_hashes(sha1s)
+    }
+}
 
 pub struct ContentServices {
     pub ctx: Arc<AppContext>,
@@ -50,6 +76,12 @@ pub struct ContentServices {
     pub pack_scan: Arc<PackScan>,
     pub packs: Arc<Packs>,
     pub mod_icons: ModIcons,
+    pub modpacks: Arc<Modpacks>,
+    pub exporter: Exporter,
+    /// the one store of archives waiting for review, shared with the instance zip import
+    pub pack_files: Arc<PackFiles>,
+    /// set by the shell once a window exists; without it `pick_modpack_file` is "not available here"
+    pub pick_modpack: Mutex<Option<Picker>>,
     /// set once the UI server has its per-run token; screenshots are served only under it
     pub shots_token: Mutex<String>,
     /// set by the shell once a window exists (Python's `_window`); without it saving a file is "not available here"
@@ -96,8 +128,10 @@ impl ContentServices {
         let cf_key: Arc<dyn Fn() -> Option<String> + Send + Sync> = Arc::new(move || c.secrets.get("curseforge_api_key").filter(|k| !k.is_empty()));
         let (a2, a3) = (active.clone(), active.clone());
         let _ = a3;
+        let sites = Arc::new(Sites { modrinth: Arc::new(Modrinth::new(net.api_cache.clone(), crate::content::modrinth::API)),
+            curseforge: Arc::new(CurseForge::new(net.api_cache.clone(), key, crate::content::curseforge::API)) });
         let mut content = Content::new(paths.clone(), net.downloader.clone(), instances.clone(), a2, cf_key,
-            Arc::new(Modrinth::new(net.api_cache.clone(), crate::content::modrinth::API)), Arc::new(CurseForge::new(net.api_cache.clone(), key, crate::content::curseforge::API)),
+            sites.modrinth.clone(), sites.curseforge.clone(),
             Arc::new(|u: &str| crate::content::types::download_host_ok(&json!(u))));
         content.applier.audit = Some(audit.clone());
         let content = Arc::new(content);
@@ -111,10 +145,17 @@ impl ContentServices {
         let packs = Packs::new(pack_scan.clone(), content.store.clone(), content.snapshots.clone(), trash.clone(), audit.clone(), active.clone(), instances.clone(), mods.clone());
         let mod_updates = ModUpdates { content: content.clone(), mods: mods.clone() };
         let gd = instances.clone();
+        let pack_files = Arc::new(PackFiles::new(paths.tmp_dir()));
+        let mut modpacks = Modpacks::new(paths.clone(), net.downloader.clone(), instances.clone(), content.clone(), Arc::new(crate::modpack::RealMeta { mojang: launch.mojang.clone(), loaders: launch.loaders.clone() }),
+            active.clone(), sites.clone(), pack_files.clone());
+        modpacks.audit = Some(audit.clone());
+        modpacks.set_audit(audit.clone());
+        let exporter = Exporter { paths: paths.clone(), instances: instances.clone(), store: content.store.clone(), look: sites.clone(), is_active: active.clone() };
         let mod_icons = ModIcons::new(paths.cache_dir().join("modicons"), move |id| gd.game_dir(id));
         Arc::new(Self {
             audit: audit.clone(), content, mods, mod_updates, provenance, mod_icons, pack_scan, packs,
             ctx: ctx.clone(),
+            modpacks: Arc::new(modpacks), exporter, pack_files, pick_modpack: Mutex::new(None),
             launch: launch.clone(),
             storage_usage: StorageUsage::new(paths.clone(), instances.clone()),
             screenshots: Screenshots::new(instances.clone(), trash.clone(), Some(paths.cache_dir().join("thumbs"))),

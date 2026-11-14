@@ -364,6 +364,15 @@ def op_import_classify(folder, places=None, kind_hint=""):
     return out
 
 
+def op_read_pack(path):
+    """modpack_formats.read_pack: the parsed pack, or the error code and message."""
+    from vortexmc.services.modpack_formats import read_pack
+    try:
+        return {"ok": read_pack(Path(path))}
+    except VortexError as e:
+        return _err(e)
+
+
 def op_zip_review(path, name):
     """InstanceImport.review on a zip file, with a one-entry handle store; the error code and message when it refuses."""
     from vortexmc.services.instance_import import InstanceImport

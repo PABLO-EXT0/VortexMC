@@ -163,7 +163,7 @@ impl Content {
         Ok(merged)
     }
 
-    fn client(&self, source: &str) -> VxResult<&Arc<dyn Source>> {
+    pub fn client(&self, source: &str) -> VxResult<&Arc<dyn Source>> {
         self.clients.get(source).ok_or_else(|| VxError::validation(format!("Unknown source: {source}")))
     }
 

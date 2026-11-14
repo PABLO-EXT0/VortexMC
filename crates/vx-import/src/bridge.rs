@@ -37,7 +37,7 @@ impl ImportServices {
     pub fn new(ctx: &Arc<AppContext>, content: &Arc<ContentServices>, net: &Arc<vx_net::Net>) -> Arc<Self> {
         let paths = Arc::new(ctx.paths.clone());
         let launch = &content.launch;
-        let files = Arc::new(PackFiles::new(paths.tmp_dir()));
+        let files = content.pack_files.clone();
         let mut zip = InstanceImport::new(paths.clone(), launch.instances.clone(), launch.mojang.clone(), files.clone());
         zip.audit = Some(content.audit.clone());
         let mut importers = Importers::new(paths, launch.instances.clone(), launch.mojang.clone(), content.content.store.clone(), Arc::new(vx_content::content::modrinth::Modrinth::new(net.api_cache.clone(), vx_content::content::modrinth::API)), Some(launch.loaders.clone()));

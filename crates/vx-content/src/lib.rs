@@ -6,6 +6,7 @@ pub mod backups;
 pub mod content;
 pub mod fsx;
 pub mod home_servers;
+pub mod modpack;
 pub mod mods;
 pub mod notifications;
 pub mod packs;
