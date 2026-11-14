@@ -1,0 +1,25 @@
+{
+  "format": "vortexmc-theme",
+  "version": 2,
+  "name": "Night",
+  "theme": "glass-dark",
+  "accent": "#c58bff",
+  "colors": {
+    "bg": "#101010",
+    "text-dim": "#b4b4b4"
+  },
+  "density": "compact",
+  "radius": 8,
+  "font": "onest",
+  "glass_intensity": 60,
+  "tint_hue": 300,
+  "tint_strength": 40,
+  "warmth": -10,
+  "surface_style": "auto",
+  "glass_blur": 20,
+  "glass_opacity": -1,
+  "glass_sat": 180,
+  "border_strength": 50,
+  "shadow_strength": 100,
+  "ui_scale": 110
+}
