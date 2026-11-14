@@ -241,6 +241,7 @@ fn main() -> ExitCode {
         *wt.ops.lock().unwrap() = Some(ops.clone());
     }
     app.taskbar.start();
+    vx_shell::dialogs::install(&app); // the pickers exist only now that there is a window
     let ev_proxy = proxy.clone();
     let events = ctx.bus.subscribe(
         move |name, data| {

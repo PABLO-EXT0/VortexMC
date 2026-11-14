@@ -4,6 +4,7 @@
 pub mod app;
 pub mod boot;
 pub mod discord_ipc;
+pub mod dialogs;
 pub mod dispatch;
 pub mod handlers;
 pub mod home;

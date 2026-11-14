@@ -1,4 +1,4 @@
-//! `cargo xtask ledger check [--upto PHASE]`, `cargo xtask ledger report`,
+//! `cargo xtask build-ui [--stamp]`, `cargo xtask ledger check [--upto PHASE]`, `cargo xtask ledger report`,
 //! `cargo xtask ledger mark --status S [--rust-path P] [--test T] ID...`.
 
 use std::path::PathBuf;
@@ -13,6 +13,19 @@ fn main() -> ExitCode {
     let dir = root().join("docs/rust-rewrite/ledger");
     let words: Vec<&str> = args.iter().map(String::as_str).collect();
     match words.as_slice() {
+        ["build-ui", rest @ ..] => {
+            // the UI bundle (tools/build_ui.mjs, the port of tools/build_ui.py): `--stamp` prints the sources' hash
+            let status = std::process::Command::new("node")
+                .arg(root().join("tools/build_ui.mjs"))
+                .args(rest)
+                .current_dir(root())
+                .status();
+            match status {
+                Ok(s) if s.success() => ExitCode::SUCCESS,
+                Ok(_) => ExitCode::FAILURE,
+                Err(e) => fail(&format!("could not run node: {e}")),
+            }
+        }
         ["ledger", "report", ..] => match vx_ledger::load(&dir) {
             Ok(l) => {
                 print!("{}", vx_ledger::report(&l));
