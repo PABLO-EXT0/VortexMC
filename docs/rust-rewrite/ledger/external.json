@@ -665,10 +665,10 @@
   "kind": "external",
   "source": "vortexmc/services/security_center.py:48",
   "phase": "7",
-  "status": "todo",
+  "status": "n/a",
   "rust_path": null,
   "test": null,
-  "notes": ""
+  "notes": "a placeholder URL used by test fixtures (modpack and health tests), not an endpoint the app calls"
  },
  {
   "id": "external/endpoint:https://laby.net/api/v3",

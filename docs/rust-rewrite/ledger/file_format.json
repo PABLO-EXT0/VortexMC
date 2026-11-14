@@ -909,10 +909,10 @@
   "kind": "file_format",
   "source": "vortexmc/services/java.py:24",
   "phase": "4b",
-  "status": "todo",
+  "status": "done",
   "rust_path": "crates/vx-game/src/launch/java.rs",
-  "test": null,
-  "notes": "written by install(); install test pending"
+  "test": "crates/vx-game/tests/java.rs::install_list_find_and_remove",
+  "notes": "the marker written next to a managed runtime and read back by list/find"
  },
  {
   "id": "file_format/launch:quickPlay/vortexmc.json",

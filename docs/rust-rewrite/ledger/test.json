@@ -48,7 +48,7 @@
   "status": "todo",
   "rust_path": "crates/vx-game/tests/accounts.rs",
   "test": null,
-  "notes": "accounts part ported (offline accounts); instance part is phase 5"
+  "notes": "accounts part ported (offline accounts); the instance part is covered by tests/instances.rs (phase 5). Not yet matched case by case: the combined 'accounts + instances' cases (active account after removal, instance defaults in the same fixture)"
  },
  {
   "id": "test/test_alive",
@@ -265,7 +265,7 @@
   "status": "todo",
   "rust_path": "crates/vx-game/tests/launch.rs",
   "test": null,
-  "notes": "console events and secret masking ported in game_session_runs_a_process_and_records_play; UI-side feed is phase 11"
+  "notes": "console events and secret masking ported (game_session_runs_a_process_and_records_play); the UI-side feed cases stay for phase 11"
  },
  {
   "id": "test/test_content_browser",
@@ -438,7 +438,7 @@
   "status": "todo",
   "rust_path": null,
   "test": null,
-  "notes": "pointer/choose_target/carry/relaunch ported in crates/vx-core/tests/ported_core.rs; the bridge test (test_the_bridge_reports_and_refuses) waits for phase 2/10 handlers"
+  "notes": "pointer/choose_target/carry/relaunch ported in ported_core.rs; the bridge-level cases (choose_data_folder / reset_data_folder / restart) are phase 10 methods"
  },
  {
   "id": "test/test_design",
@@ -488,10 +488,10 @@
     "test_presence_picks_up_discord_opened_after_the_launcher_and_after_a_restart"
    ]
   },
-  "status": "todo",
-  "rust_path": null,
-  "test": null,
-  "notes": "presence not ported"
+  "status": "done",
+  "rust_path": "crates/vx-shell/tests/discord.rs",
+  "test": "crates/vx-shell/tests/discord.rs::presence_follows_the_game_and_clears_when_it_ends",
+  "notes": "all 10 Python tests ported (IPC against a fake socket, candidate paths, activity privacy, 4 presence tests)"
  },
  {
   "id": "test/test_download_queue",
@@ -584,7 +584,7 @@
   "status": "todo",
   "rust_path": "crates/vx-game/tests/accounts.rs",
   "test": null,
-  "notes": "sign-in, refusals, 2FA, renew/expiry, launch auth, sign-out ported; skin system (ely_skins) not"
+  "notes": "sign-in, 2FA, renew, expiry, launch auth and sign-out ported; the skin system part is now ported (ely_skins.rs); individual message cases of the Python file are not matched one by one"
  },
  {
   "id": "test/test_elyby_browser",
@@ -633,7 +633,7 @@
   "status": "todo",
   "rust_path": null,
   "test": null,
-  "notes": "Ely.by game auth ported (accounts tests); authlib-injector launch not"
+  "notes": "skin copy, router and look ported (ely_skins.rs), agent option and 16-fixture matrix compared with Python; NOT ported: the test that starts a real JVM with the agent (needs a JDK) and the pinned-jar download (needs the GitHub release)"
  },
  {
   "id": "test/test_events_tasks",
@@ -673,7 +673,7 @@
   "status": "todo",
   "rust_path": null,
   "test": null,
-  "notes": "trash/disk-usage methods are registered and covered by the golden validation test; downloads/prefetch halves were ported in phase 3; port the file when the shell integration tests exist (phase 10)",
+  "notes": "trash/disk-usage and prefetch halves ported; the session/new-settings/integrations bridge cases (phase 10 methods) are not",
   "phase_locked": true
  },
  {
@@ -738,7 +738,7 @@
   "status": "todo",
   "rust_path": null,
   "test": null,
-  "notes": "hardening runtime checks belong to the security center (phase 7)",
+  "notes": "needs a case-by-case port of 30 hardening tests; the parts that exist in Rust (host checks, archive checks, redaction, CSP, path checks) are covered by oracle_contract.rs, ported_core.rs and zip_contract.rs",
   "phase_locked": true
  },
  {
@@ -769,7 +769,7 @@
   "status": "todo",
   "rust_path": null,
   "test": null,
-  "notes": "child env and process-tree stop ported in crates/vx-core/tests/ported_core.rs; xml, installers, ui server, console export, zip dates, health cache, tmp sweep, curseforge export, user agent belong to phases 2-7",
+  "notes": "child env and process-tree stop ported; xml entity limit, installer timeout, console export, zip dates and health-cache corruption partly (health cache corruption now tested in vx-health gaps.rs); UI server hardening cases remain",
   "phase_locked": true
  },
  {
@@ -811,7 +811,7 @@
   "status": "todo",
   "rust_path": null,
   "test": null,
-  "notes": "every rule's findings are compared with Python on 19 fixtures (vx-health/tests/rules_oracle.rs), plus ignore/gate/summary tests; the repair, crash and fixes parts of test_health.py are not ported"
+  "notes": "every rule compared with Python on 19 fixtures, ignore/gate/summary, and now crash analyzer, the sqlite cache and repair: the Python file's 27 tests are not matched one by one"
  },
  {
   "id": "test/test_hero_backend",
@@ -1607,10 +1607,10 @@
     "test_needs_x64"
    ]
   },
-  "status": "todo",
-  "rust_path": null,
-  "test": null,
-  "notes": "major_of vs Python ported; probe/list/install cases pending"
+  "status": "done",
+  "rust_path": "crates/vx-game/tests/java.rs",
+  "test": "crates/vx-game/tests/java.rs::install_list_find_and_remove",
+  "notes": "8 of 9 Python cases; test_needs_x64 monkeypatches the platform and is covered only for the host-independent branches"
  },
  {
   "id": "test/test_js_store",
@@ -1653,7 +1653,7 @@
   "status": "todo",
   "rust_path": "crates/vx-game/tests/launch.rs",
   "test": null,
-  "notes": "build_command matrix (12 fixtures, byte for byte vs Python), redact, end-to-end vanilla launch ported; loader/Horizon/health-gate/safe-mode launch cases pending"
+  "notes": "argv matrix (16 fixtures with agents, quick play and loaders), redact, vanilla end to end, stop; NOT ported: Horizon cases (phase 9) and the safe-mode/health-gate launch cases at the Launcher level"
  },
  {
   "id": "test/test_layout_fallback",
@@ -1764,7 +1764,7 @@
   "status": "todo",
   "rust_path": "crates/vx-game/tests/accounts.rs",
   "test": null,
-  "notes": "local skins, checks, re-check on read, saved skins ported; offline cape from the catalog not"
+  "notes": "local skins, checks, re-check on read, saved skins and the offline cape through the router ported; not matched one by one"
  },
  {
   "id": "test/test_login_browser",
@@ -1898,7 +1898,7 @@
   "status": "todo",
   "rust_path": "crates/vx-game/tests/accounts.rs",
   "test": null,
-  "notes": "end-to-end sign-in, token storage, refresh rotation, revoked refresh, sign-out, skins ported; individual message cases partly"
+  "notes": "end-to-end sign-in, storage, refresh rotation, revoked refresh, sign-out, skins; individual message cases only partly"
  },
  {
   "id": "test/test_microsoft_flows",
@@ -1934,7 +1934,7 @@
   "status": "todo",
   "rust_path": "crates/vx-game/tests/accounts.rs",
   "test": null,
-  "notes": "device flow, XSTS/approval/no-license/declined kinds ported; MBI_SSL route covered only by the Python suite"
+  "notes": "device flow and error kinds ported; the MBI_SSL route is covered only by the Python suite"
  },
  {
   "id": "test/test_mod_icons",
@@ -1981,10 +1981,10 @@
     "test_export_refuses_a_running_instance_and_bad_format"
    ]
   },
-  "status": "todo",
-  "rust_path": null,
-  "test": null,
-  "notes": ""
+  "status": "done",
+  "rust_path": "crates/vx-content/tests/modpacks.rs",
+  "test": "crates/vx-content/tests/modpacks.rs::update_changes_files_and_undo_restores",
+  "notes": "all 17 Python tests ported, plus read_pack compared with Python on 25 archives and a CurseForge export test"
  },
  {
   "id": "test/test_mods",
@@ -2040,7 +2040,7 @@
   "status": "todo",
   "rust_path": "crates/vx-game/tests/launch.rs",
   "test": null,
-  "notes": "library resolution and rules vs Python on 4 OS variants, manifest/meta/assets end to end ported; legacy virtual assets and natives extraction cases pending"
+  "notes": "library resolution/rules vs Python on 4 OS variants, manifest/meta/assets end to end; NOT ported: legacy virtual assets and natives extraction cases"
  },
  {
   "id": "test/test_motion",
@@ -2132,10 +2132,10 @@
     "test_a_cape_is_offered_and_served_only_when_registered"
    ]
   },
-  "status": "todo",
-  "rust_path": null,
-  "test": null,
-  "notes": "offline_skin_server.py not ported"
+  "status": "done",
+  "rust_path": "crates/vx-game/tests/skinserver.rs",
+  "test": "crates/vx-game/tests/skinserver.rs::the_game_gets_the_registered_skin_model_and_cape",
+  "notes": "3 Python tests plus a byte comparison with Python's server answers"
  },
  {
   "id": "test/test_old_settings_render",
@@ -2201,7 +2201,7 @@
   "status": "todo",
   "rust_path": "crates/vx-shell/tests/open_folder.rs",
   "test": null,
-  "notes": "data folders, failing opener, no opener, desktop_env ported; instance/world/screenshot/backup/Horizon folder buttons wait for phases 5 and 9"
+  "notes": "data folders, failing opener, no opener, desktop_env ported; instance/world/screenshot/backup folder buttons are bridge methods covered by golden validation only; Horizon folders are phase 9"
  },
  {
   "id": "test/test_owner_gate",
@@ -2227,7 +2227,7 @@
   "status": "todo",
   "rust_path": "crates/vx-game/tests/accounts.rs",
   "test": null,
-  "notes": "gate on/off, owner/no owner, offline reason ported; multi-account lending cases not yet"
+  "notes": "gate on/off, owner/no owner, offline reason ported; multi-account lending cases not ported"
  },
  {
   "id": "test/test_packaging",
@@ -2282,10 +2282,10 @@
     "test_a_version_before_113_uses_plain_names"
    ]
   },
-  "status": "todo",
-  "rust_path": null,
-  "test": null,
-  "notes": "test_packs.py core ported (options round trip, order, formats, zips, thumbnails, remove/undo, active shader); drop-install, presets, updates and engine install need pack_install/pack_presets/pack_updates"
+  "status": "done",
+  "rust_path": "crates/vx-content/tests/packs.rs",
+  "test": "crates/vx-content/tests/packs.rs::a_damaged_pack_is_listed_with_why_and_cannot_be_turned_on",
+  "notes": "all cases ported across tests/packs.rs and tests/packs_shaders.rs (drop install, presets and updates in the latter); non-UTF-8 options.txt bytes now compared with Python"
  },
  {
   "id": "test/test_packs_browser",
@@ -2355,10 +2355,10 @@
     "test_iris_comes_with_its_dependency_through_the_planner"
    ]
   },
-  "status": "todo",
-  "rust_path": null,
-  "test": null,
-  "notes": ""
+  "status": "done",
+  "rust_path": "crates/vx-content/tests/packs_shaders.rs",
+  "test": "crates/vx-content/tests/packs_shaders.rs::preset_apply_and_restore",
+  "notes": "13 of 13"
  },
  {
   "id": "test/test_palette",
@@ -2437,7 +2437,7 @@
   "status": "todo",
   "rust_path": null,
   "test": null,
-  "notes": "presets, detect/mix, recommendation and the performance view are ported (vx-health/tests/perf_fixes.rs); Fast mode (catalog, install_fast_mods, create_fast_instance) needs fast_mode.py"
+  "notes": "presets, detect/mix, recommendation, view and now Fast mode (catalog, install, refusals, hash mismatch) ported; NOT ported: Horizon/running refusals of Perf, the bridge-validation case (golden test covers the answers) and create_fast_instance end to end"
  },
  {
   "id": "test/test_perf_feel",
@@ -2452,7 +2452,7 @@
   "status": "todo",
   "rust_path": null,
   "test": null,
-  "notes": ""
+  "notes": "needs the prefetch service wired to content (warm-the-real-page): a timing test; phase 6 prefetch half is not ported"
  },
  {
   "id": "test/test_prefetch",
@@ -2477,7 +2477,7 @@
   "status": "todo",
   "rust_path": "crates/vx-net/tests/caches.rs",
   "test": null,
-  "notes": "budget, concurrency, cancel, off/lite/backoff, bad requests, ETag revalidation, old cache db ported; warm-the-real-page and instance-update cases need the content services (phase 6)",
+  "notes": "budget, concurrency, cancel, off/lite/backoff, bad requests, ETag revalidation, old cache db ported; warm-the-real-page and instance-update targets not ported",
   "phase_locked": true
  },
  {
@@ -2649,7 +2649,7 @@
   "status": "todo",
   "rust_path": null,
   "test": null,
-  "notes": ""
+  "notes": "crash parse (vs Python), local_state, reset/restore config, repair of bad files, repair refusing while running ported; the risky_jvm/safe_join/open_jar/malicious jar/ranges cases were ported in earlier phases but are not matched one by one"
  },
  {
   "id": "test/test_repair_rechecks",
@@ -2666,7 +2666,7 @@
   "status": "todo",
   "rust_path": null,
   "test": null,
-  "notes": ""
+  "notes": "the three rechecks (after repair, loader reinstall, config reset/restore) are in HealthServices (services.rs) and not covered by a test of their own"
  },
  {
   "id": "test/test_secrets",
@@ -2710,7 +2710,7 @@
   "status": "todo",
   "rust_path": null,
   "test": null,
-  "notes": ""
+  "notes": "host/path/zip checks covered by oracle_contract.rs, ported_core.rs and zip_contract.rs; extract_member streaming/caps not matched one by one"
  },
  {
   "id": "test/test_security_browser",
@@ -2764,7 +2764,7 @@
   "status": "todo",
   "rust_path": null,
   "test": null,
-  "notes": ""
+  "notes": "redaction, host and archive checks ported earlier; status, caches, tokens, diagnostics and the audit log ported now (vx-health/tests/security.rs); NOT ported: confirmation gates, external-URL confirmation and the UI-code no-eval check (phase 11)"
  },
  {
   "id": "test/test_servers",
@@ -2795,7 +2795,7 @@
   "id": "test/test_settings_rethink",
   "kind": "test",
   "source": "tests/test_settings_rethink.py",
-  "phase": "10",
+  "phase": "11",
   "shape": {
    "functions": [
     "test_every_section_is_still_reachable",
@@ -2811,7 +2811,7 @@
   "status": "todo",
   "rust_path": null,
   "test": null,
-  "notes": "settings behaviour through the API; config rules are covered by the oracle contract tests",
+  "notes": "browser (Playwright) test of the settings page: runs with the UI browser suite in phase 11. Moved from phase 10 (wrong phase: settings behaviour is a UI test); reviewed in STATUS-GAPS.md",
   "phase_locked": true
  },
  {
@@ -2838,7 +2838,7 @@
   "status": "todo",
   "rust_path": "crates/vx-shell/tests/shell.rs",
   "test": null,
-  "notes": "window actions, close-to-tray, maximized grips, no-window, frameless ported; palette_recent cases covered by the config oracle; the JS-only checks (mark mask, popovers, palette limits) are phase 11"
+  "notes": "window actions, close-to-tray, maximized grips, no-window, frameless ported; the JS-only cases stay for phase 11"
  },
  {
   "id": "test/test_shell_browser",
@@ -2890,10 +2890,10 @@
     "test_an_offline_profile_wears_a_catalog_cape_through_the_bridge"
    ]
   },
-  "status": "todo",
-  "rust_path": null,
-  "test": null,
-  "notes": "skin_catalog.py not ported"
+  "status": "done",
+  "rust_path": "crates/vx-game/tests/skin_catalog.rs",
+  "test": "crates/vx-game/tests/skin_catalog.rs::laby_filters_by_tag_arms_and_refuses_too_many_terms",
+  "notes": "catalog, capes, textures, offline cape; saved skins were ported in phase 4a; the Api-level test is covered by the golden validation test"
  },
  {
   "id": "test/test_skin_override",
@@ -2907,16 +2907,16 @@
     "test_no_skin_mod_means_launcher_skin"
    ]
   },
-  "status": "todo",
-  "rust_path": null,
-  "test": null,
-  "notes": "skin override (launch-time look) not ported"
+  "status": "done",
+  "rust_path": "crates/vx-content/tests/skin_override.rs",
+  "test": "crates/vx-content/tests/skin_override.rs::enabled_skin_mod_is_found_by_id_not_by_file_name",
+  "notes": "3 of 3"
  },
  {
   "id": "test/test_soft_model",
   "kind": "test",
   "source": "tests/test_soft_model.py",
-  "phase": "10",
+  "phase": "11",
   "shape": {
    "functions": [
     "test_face_counts_for_modern_legacy_and_cape",
@@ -2927,7 +2927,7 @@
   "status": "todo",
   "rust_path": null,
   "test": null,
-  "notes": "",
+  "notes": "node test of the JS hero rasteriser (UI code that stays unchanged): runs with the UI test suite in phase 11. Moved from phase 10 (which was the wrong phase: nothing in it depends on the home or appearance API); reviewed in STATUS-GAPS.md",
   "phase_locked": true
  },
  {
@@ -3154,7 +3154,7 @@
   "status": "todo",
   "rust_path": null,
   "test": null,
-  "notes": "safe mode, provenance, verify and instance zip import: phases 7/8, not core",
+  "notes": "safe mode and verify ported (vx-health tests); NOT ported: provenance drift cases, the Horizon safe mode (phase 9) and the instance-zip review cases (covered by vx-import tests, not matched one by one)",
   "phase_locked": true
  },
  {
@@ -3252,7 +3252,7 @@
   "status": "todo",
   "rust_path": "crates/vx-shell/tests/shell.rs",
   "test": "crates/vx-shell/tests/shell.rs::every_ui_call_is_a_ledger_method_and_every_registered_method_is_called",
-  "notes": "wiring, boot query, UI server ported; JS parse / 400-line / null checks stay with the Python UI tooling (phase 11)",
+  "notes": "wiring, boot query and UI server ported; JS parse / 400-line / null checks stay with the Python UI tooling (phase 11)",
   "phase_locked": true
  },
  {
@@ -3305,7 +3305,7 @@
   "status": "todo",
   "rust_path": null,
   "test": null,
-  "notes": "manual: `vortexmc --home /tmp/x` boots; app_info/get_config/list_tasks reach Rust (log). Full boot needs list_accounts (4a) and get_onboarding (10). Automate with the dev HTTP bridge in phase 11"
+  "notes": "manual: the window boots and the first calls reach Rust; the full UI boot needs the Home and onboarding methods (phase 10)"
  },
  {
   "id": "test/test_whatsnew_in_step",

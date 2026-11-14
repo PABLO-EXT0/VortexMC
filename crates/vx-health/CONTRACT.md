@@ -45,9 +45,9 @@ error, entry (content.json entry) }`; `title` = first variant's name, else entry
 
 ## Cache (`health_cache.py`)
 
-Sqlite file `cache/health.sqlite` (same file Python writes): `get_many(namespace, keys)` / `put_many(namespace, {key:
+Sqlite file `health.db` in the data folder (the file Python writes: `ctx.paths.root / "health.db"`): `get_many(namespace, keys)` / `put_many(namespace, {key:
 value})`, namespaces `mods` (parsed jar metadata by sha1) and `mod_checks` (per-jar raw findings, Java probes).
-Not ported in this change; the engine passes `per_mod` in.
+Ported in vx-health/src/cache.rs; the engine uses it for file hashes, per-jar findings, Java probes and the Modrinth lookups.
 
 ## Ignore / unignore
 
