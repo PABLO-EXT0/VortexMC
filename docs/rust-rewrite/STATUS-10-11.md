@@ -8,7 +8,7 @@ relaxed. No ledger row was weakened or deleted. Nothing was pushed. `main` was n
 cargo fmt --all -- --check                                   # clean
 cargo clippy --workspace --all-targets -- -D warnings        # clean (Linux; Windows/macOS targets not re-run this round)
 VX_REQUIRE_ORACLE=1 cargo test --workspace                   # 922 passed, 0 failed, 1 ignored (was 740)
-python tools/rust_ledger/check_cases.py                      # 34 case maps ok (14 new)
+python tools/rust_ledger/check_cases.py                      # 38 case maps ok (18 new)
 cargo xtask ledger check --upto 11                           # 20 problems, all `todo` test rows (list below); phase 10 has none
 cargo xtask ledger check --upto 9                            # 13 problems (was 19)
 ```
@@ -82,7 +82,7 @@ JSON, checked against a value Python produced for the same file.
 2. Browser tests run against the Rust binary with `VX_BACKEND=rust` (conftest swaps `UIServer` for `RustUIServer`, which starts
    `vortexmc --home <tmp>` headless with the development bridge). `?mock=1` pages get no shim, so they use the mock exactly as
    with the Python server (this was the one backend gap the suite found: the dev bridge injected the shim into mock pages).
-3. `vx-shell/tests/js_api_names.rs`: a static scan of `ui/js` for `api.<name>(` fails if a name has no Rust handler (329 names
+3. `vx-shell/tests/js_api_names.rs`: a static scan of `ui/js` for `api.<name>(` fails if a name has no Rust handler (258 names
    checked, none missing). `ui_wiring.rs` also checks the other direction: no registered method is unused by the UI.
    `ui_contract.rs` compares the UI's layouts, base themes, fonts and theme/preset keys with the Rust config rules through node.
 4. Smoke matrix: `tests/test_layout_theme_matrix.py`, 5 layouts x 6 themes x 3 routes, 30 cases, green on Rust. The
@@ -182,5 +182,19 @@ None is `verified`: CI has not run on this branch.
 3. Phase 12 (packaging) and 13 (parity audit, 70 rows, upgrade and downgrade on a real Python data dir).
 4. A CI run of this branch (rows can become `verified`).
 
-BRANCHES_PLACEHOLDER
+## Branches and worktrees
+
+* Before: `main` (854633e, untouched), `rust-rewrite` (worktree `rust-gaps2`, c0c250a), `claude/rust-phase-9-consolidation-a69ebb`
+  (c0c250a), `claude/rust-phase-10-updater-onboarding-046b3e` (this session's own worktree, at main's 854633e) and
+  `claude/changelog-github-sync-488fd9` (out of scope, untouched). Every in-scope rust-* branch was already contained in `rust-rewrite`
+  (`git merge-base --is-ancestor`): nothing to merge.
+* Work was committed on `rust-rewrite` only; nothing was pushed; no worktree or branch was created.
+* Cleanup: `claude/rust-phase-9-consolidation-a69ebb`: contained in `rust-rewrite`, worktree removed (no `--force`), `git worktree prune`,
+  `git branch -d` succeeded. **Not removed:** `.claude/worktrees/rust-phase-10-updater-onboarding-046b3e` and its branch, because the session ran inside that
+  directory (removing it would delete the working directory); its branch is contained in `rust-rewrite`, so after the session ends
+  `git worktree remove` and `git branch -d claude/rust-phase-10-updater-onboarding-046b3e` will succeed.
+* Kept: the nine `backup/*` tags and `/mnt/storage/VortexMC/GITCLONE/vortexmc-rust-backup.bundle`.
+* Final `git worktree list`: the main repo (`main`), `rust-gaps2` (`rust-rewrite`), this session's phase 10 worktree (to remove as above),
+  and the unrelated `changelog-github-sync-488fd9`.
+
 
