@@ -112,7 +112,7 @@ fn window_progress_maps_states_and_clamps() {
 }
 
 #[derive(Default)]
-struct Win(Mutex<Vec<(String, f64)>>);
+struct Win(Mutex<Vec<(String, f64)>>, AtomicBool);
 impl WindowOps for Win {
     fn minimize(&self) {}
     fn maximize(&self) {}
@@ -120,7 +120,9 @@ impl WindowOps for Win {
     fn hide(&self) {}
     fn show(&self) {}
     fn close(&self) {}
-    fn destroy(&self) {}
+    fn destroy(&self) {
+        self.1.store(true, Ordering::SeqCst);
+    }
     fn resize(&self, _w: i64, _h: i64) {}
     fn set_title(&self, _t: &str) {}
     fn set_progress(&self, s: &str, f: f64) {
@@ -148,4 +150,43 @@ fn the_window_taskbar_is_inactive_until_a_window_is_attached_then_forwards_and_c
             [("normal".to_string(), 0.5), ("none".to_string(), 0.0)]
         );
     }
+}
+
+#[test]
+fn restart_starts_the_new_copy_first_then_quits_after_the_delay_and_a_failed_spawn_keeps_the_window(
+) {
+    let tray: Arc<dyn Tray> = Arc::new(Rec::default());
+    let win = controller(tray);
+    let w = Arc::new(Win::default());
+    win.attach(w.clone(), false);
+    let spawned = AtomicUsize::new(0);
+    let r = vx_shell::handlers::restart(
+        &win,
+        || {
+            spawned.fetch_add(1, Ordering::SeqCst);
+            Ok(())
+        },
+        std::time::Duration::from_millis(20),
+    );
+    assert_eq!(r.unwrap(), json!(true));
+    assert_eq!(spawned.load(Ordering::SeqCst), 1);
+    let end = std::time::Instant::now() + std::time::Duration::from_secs(5);
+    while !w.1.load(Ordering::SeqCst) && std::time::Instant::now() < end {
+        std::thread::sleep(std::time::Duration::from_millis(5));
+    }
+    assert!(w.1.load(Ordering::SeqCst), "the window was destroyed");
+    let w2 = Arc::new(Win::default());
+    win.attach(w2.clone(), false);
+    let e = vx_shell::handlers::restart(
+        &win,
+        || Err(vx_core::VxError::error("no exe")),
+        std::time::Duration::from_millis(1),
+    )
+    .unwrap_err();
+    assert_eq!(e.message, "no exe");
+    std::thread::sleep(std::time::Duration::from_millis(50));
+    assert!(
+        !w2.1.load(Ordering::SeqCst),
+        "a failed start leaves this launcher open"
+    );
 }

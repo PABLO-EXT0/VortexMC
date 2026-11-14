@@ -648,3 +648,47 @@ fn local_skins_for_offline_profiles_and_saved_skins() {
     s.saved.delete(row["id"].as_str().unwrap()).unwrap();
     assert_eq!(s.saved.delete("../../x").unwrap_err().code, "not_found");
 }
+
+/// `open_microsoft_login` (test_microsoft.py has no case for it: Python's handler is three lines). The sign-in page of
+/// the running login goes to the system opener (a fake `xdg-open` here, never a real browser); before a login starts
+/// it says so.
+#[cfg(target_os = "linux")]
+#[test]
+fn open_microsoft_login_opens_the_running_logins_page_only() {
+    use std::os::unix::fs::PermissionsExt;
+    let t = tempfile::tempdir().unwrap();
+    let Some((f, c, s)) = ms(t.path()) else {
+        return;
+    };
+    let mut reg = vx_core::bridge::Registry::new();
+    vx_game::accounts::bridge::register(&mut reg, &s);
+    let call = || {
+        vx_core::envelope(reg.get("open_microsoft_login").unwrap()(
+            &vx_core::bridge::Args::new(vec![]),
+        ))
+    };
+    let before = call();
+    assert_eq!(before["ok"], false);
+    assert_eq!(before["error"]["message"], "Start signing in first");
+    let bin = tempfile::tempdir().unwrap();
+    let log = bin.path().join("opened.txt");
+    let script = bin.path().join("xdg-open");
+    std::fs::write(
+        &script,
+        format!("#!/bin/sh\nprintf '%s' \"$1\" > {}\n", log.display()),
+    )
+    .unwrap();
+    std::fs::set_permissions(&script, std::fs::Permissions::from_mode(0o755)).unwrap();
+    let old = std::env::var("PATH").unwrap_or_default();
+    std::env::set_var("PATH", format!("{}:{old}", bin.path().display()));
+    let started = s.sessions.start_login(None).unwrap();
+    let got = call();
+    std::env::set_var("PATH", old);
+    assert_eq!(got, json!({"ok": true, "data": true}));
+    assert_eq!(
+        std::fs::read_to_string(&log).unwrap(),
+        "https://www.microsoft.com/link"
+    );
+    wait_task(&c, started["task_id"].as_str().unwrap());
+    drop(f);
+}

@@ -535,9 +535,9 @@
   "kind": "external",
   "source": "vortexmc/services/modrinth.py:50",
   "phase": "6",
-  "status": "todo",
-  "rust_path": null,
-  "test": null,
+  "status": "done",
+  "rust_path": "crates/vx-content/src/content/modrinth.rs",
+  "test": "crates/vx-content/tests/content.rs::modrinth_hit_links_to_the_project_page",
   "notes": ""
  },
  {

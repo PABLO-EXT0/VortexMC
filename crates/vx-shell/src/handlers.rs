@@ -139,12 +139,22 @@ pub fn register(reg: &mut Registry, app: &App) {
     });
     let w = app.window.clone();
     reg.add("restart_app", move |_| {
-        vx_core::proc::start_new_copy()?;
-        let w = w.clone();
-        std::thread::spawn(move || {
-            std::thread::sleep(RESTART_DELAY); // the reply reaches the page before the window closes
-            w.quit();
-        });
-        Ok(json!(true))
+        restart(&w, vx_core::proc::start_new_copy, RESTART_DELAY)
     });
+}
+
+/// `restart_app`: a new copy first (its failure is the reply), then the window closes after `delay` so the reply
+/// reaches the page. The spawn is a parameter so a test never starts a launcher.
+pub fn restart(
+    w: &std::sync::Arc<crate::window_ctl::WindowController>,
+    spawn: impl FnOnce() -> vx_core::VxResult<()>,
+    delay: Duration,
+) -> vx_core::VxResult<Value> {
+    spawn()?;
+    let w = w.clone();
+    std::thread::spawn(move || {
+        std::thread::sleep(delay);
+        w.quit();
+    });
+    Ok(json!(true))
 }

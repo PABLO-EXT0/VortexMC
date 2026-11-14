@@ -973,3 +973,19 @@ fn categories_merge_sources() {
             && res["errors"][0]["code"] == "skipped"
     );
 }
+
+/// modrinth.hit: the project page link is `https://modrinth.com/<kind>/<slug>`, the slug falls back to the project id,
+/// and a hit with neither has no link (modrinth.py `PAGE_TYPE`).
+#[test]
+fn modrinth_hit_links_to_the_project_page() {
+    use vx_content::content::modrinth::hit;
+    for kind in ["mod", "modpack", "resourcepack", "shader", "datapack"] {
+        let h = hit(&json!({"slug": "sodium", "project_id": "AANobbMI"}), kind);
+        assert_eq!(h["page"], format!("https://modrinth.com/{kind}/sodium"));
+        assert_eq!(h["kind"], kind);
+    }
+    let by_id = hit(&json!({"project_id": "AANobbMI"}), "mod");
+    assert_eq!(by_id["page"], "https://modrinth.com/mod/AANobbMI");
+    assert_eq!(by_id["slug"], "AANobbMI");
+    assert_eq!(hit(&json!({}), "mod")["page"], "");
+}
