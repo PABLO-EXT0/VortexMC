@@ -126,6 +126,7 @@ impl App {
         crate::handlers::register(&mut reg, &app);
         vx_net::bridge::register(&mut reg, &app.net, &app.ctx);
         vx_game::accounts::bridge::register(&mut reg, &app.accounts);
+        vx_game::accounts::bridge::register_catalog(&mut reg, &app.accounts, &Arc::new(vx_game::accounts::skin_catalog::SkinCatalog::new(app.net.api_cache.clone())));
         vx_game::launch::bridge::register(&mut reg, &app.launch, &app.ctx);
         vx_game::loaders::bridge::register(&mut reg, &app.launch.loaders, &app.launch.launcher, &app.ctx);
         vx_content::bridge::register(&mut reg, &app.content);

@@ -3935,6 +3935,7 @@ dependencies = [
  "hex",
  "keyring",
  "md-5",
+ "percent-encoding",
  "rand 0.8.8",
  "regex",
  "reqwest",

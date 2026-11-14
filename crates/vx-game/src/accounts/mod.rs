@@ -4,6 +4,7 @@ pub mod bridge;
 pub mod elyby;
 pub mod msa;
 pub mod sessions;
+pub mod skin_catalog;
 pub mod skins;
 pub mod store;
 pub mod vault;

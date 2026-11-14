@@ -24,6 +24,10 @@ pub const METHODS: &[&str] = &[
     "list_saved_skins",
     "save_skin",
     "delete_saved_skin",
+    "skin_catalog",
+    "skin_capes",
+    "skin_texture",
+    "set_offline_cape",
     "get_cursor_support",
     "get_cursor_position",
 ];
@@ -130,4 +134,39 @@ pub fn register(reg: &mut Registry, s: &Arc<AccountServices>) {
         json!({"supported": false})
     ));
     add!("get_cursor_position", |_s, _a| Ok(Value::Null));
+}
+
+/// The catalog methods of api_skins.py: they need the shared API cache, so the shell registers them with it.
+pub fn register_catalog(reg: &mut Registry, s: &Arc<AccountServices>, catalog: &Arc<super::skin_catalog::SkinCatalog>) {
+    let c = catalog.clone();
+    reg.add("skin_catalog", move |a: &Args| -> VxResult<Value> {
+        let source = a.str_max(0, "source", 64).ok();
+        if !matches!(source.as_deref(), Some("laby" | "critical")) || !a.get(0).is_string() {
+            return Err(VxError::validation("source must be laby or critical"));
+        }
+        let search = require_str(a.get(2), "search", 80, true)?;
+        let offset = a.get(1).as_i64().filter(|_| !a.get(1).is_boolean()).unwrap_or(0);
+        if source.as_deref() == Some("critical") {
+            return c.critical(offset, &search, 20);
+        }
+        let order = if a.get(3).is_null() { "most_used".to_string() } else { require_str(a.get(3), "order", 24, false)? };
+        let model = if a.get(4).is_null() { "all".to_string() } else { require_str(a.get(4), "model", 8, false)? };
+        c.laby(offset, &order, &search, &model, 10)
+    });
+    let c = catalog.clone();
+    reg.add("skin_capes", move |_a: &Args| -> VxResult<Value> { Ok(c.capes()) });
+    let c = catalog.clone();
+    reg.add("skin_texture", move |a: &Args| -> VxResult<Value> {
+        let url = require_str(a.get(0), "url", 500, false)?;
+        let kind = if a.get(1).is_null() { "skin".to_string() } else { require_str(a.get(1), "kind", 8, false)? };
+        Ok(json!(c.texture(&url, &kind)?))
+    });
+    let (c, s) = (catalog.clone(), s.clone());
+    reg.add("set_offline_cape", move |a: &Args| -> VxResult<Value> {
+        let i = id(a, 0)?;
+        let png = if a.get(1).is_null() { None } else { Some(c.cape_png(&require_str(a.get(1), "cape_id", 64, false)?)?) };
+        let cape = if a.get(1).is_null() { None } else { Some(require_str(a.get(1), "cape_id", 64, false)?) };
+        s.skins.local.set_cape_png(&i, cape.as_deref(), png.as_deref())?;
+        s.skins.profile(&i)
+    });
 }
