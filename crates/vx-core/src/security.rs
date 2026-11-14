@@ -277,17 +277,22 @@ fn decode_name(raw: &[u8], flags: u16) -> String {
 }
 
 /// One record of the central directory, as written.
-struct Central {
-    name: String,
-    flags: u16,
-    size: u64,
-    csize: u64,
-    ext_attr: u32,
+#[derive(Debug, Clone)]
+pub struct Central {
+    pub name: String,
+    pub flags: u16,
+    pub size: u64,
+    pub csize: u64,
+    pub ext_attr: u32,
+    /// compression method (0 stored, 8 deflated)
+    pub method: u16,
+    /// high byte of "version made by" (Python's `create_system`, 3 = Unix)
+    pub system: u8,
 }
 
 /// Every central directory record, in order. The zip crate keeps entries in a map keyed by name, so a second entry with
 /// the same name silently disappears from it; validation must see what the archive actually says, as Python does.
-fn walk_central(zip: &mut Zip) -> VxResult<Vec<Central>> {
+pub fn walk_central(zip: &mut Zip) -> VxResult<Vec<Central>> {
     let bad = |e: std::io::Error| VxError::validation(format!("The archive is damaged: {e}"));
     let mut f = std::io::BufReader::new(
         File::open(&zip.path)
@@ -343,6 +348,8 @@ fn walk_central(zip: &mut Zip) -> VxResult<Vec<Central>> {
             size,
             csize,
             ext_attr: u32_at(38),
+            method: u16_at(10) as u16,
+            system: h[5],
         });
     }
     Ok(out)

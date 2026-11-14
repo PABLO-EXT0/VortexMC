@@ -1,0 +1,37 @@
+[package]
+name = "vx-horizon"
+version.workspace = true
+edition.workspace = true
+license.workspace = true
+rust-version.workspace = true
+
+[dependencies]
+vx-core.workspace = true
+vx-net.workspace = true
+vx-game.workspace = true
+vx-content.workspace = true
+serde.workspace = true
+serde_json.workspace = true
+tracing.workspace = true
+regex = "1"
+sha2 = "0.10"
+hex = "0.4"
+base64 = "0.22"
+rand = "0.8"
+uuid = { version = "1", features = ["v4"] }
+zip = { version = "2", default-features = false, features = ["deflate"] }
+flate2 = "1"
+tar = "0.4"
+toml = "0.8"
+url = "2"
+# Horizon's release key and the registry's minisign keys are Ed25519 (PLAN.md section 2 names ed25519-dalek)
+ed25519-dalek = "2"
+# minisign's default "ED" signatures sign the BLAKE2b-512 hash of the file
+blake2 = "0.10"
+subtle = "2"
+
+[target.'cfg(unix)'.dependencies]
+libc = "0.2"
+
+[dev-dependencies]
+tempfile = "3"
