@@ -115,7 +115,7 @@ fn plan_json(p: &LaunchPlan) -> Value {
            "jvm_args": p.jvm_args, "libraries_dir": p.libraries_dir.as_ref().map(s), "quick": p.quick, "agents": p.agents})
 }
 
-/// The 12 matrix fixtures (Horizon is excluded: it does not use build_command, see horizon.py `plan`, phase 9).
+/// The 16 matrix fixtures (12 originals, then agent and quick-play combinations with loaders) (Horizon is excluded: it does not use build_command, see horizon.py `plan`, phase 9).
 fn matrix() -> Vec<(&'static str, LaunchPlan, OsInfo)> {
     let ms = json!({"name": "Notch2", "uuid": "069a79f444e94726a5befca90e38aaf5", "token": "MCTOKEN1", "xuid": "2535", "user_type": "msa", "online": true});
     let ely = json!({"name": "ElySteve", "uuid": "e".repeat(32), "token": "ELYTOKEN", "xuid": "0", "user_type": "mojang", "online": true, "injector": true});
@@ -180,7 +180,8 @@ fn matrix() -> Vec<(&'static str, LaunchPlan, OsInfo)> {
     ));
     v.push(("microsoft", plan(modern_meta(), ms.clone()), os("linux")));
     let mut e = plan(modern_meta(), ely);
-    e.agents = vec!["-javaagent:/data/authlib/authlib-injector-1.2.5.jar=ely.by".into()];
+    // the option the launcher really builds (checked against Python's agent_arg in tests/skinserver.rs)
+    e.agents = vec![vx_game::launch::authlib::AuthlibInjector::agent_arg(std::path::Path::new("/data/authlib/authlib-injector-1.2.8.jar"), vx_game::launch::authlib::API_ROOT).unwrap()];
     v.push(("elyby", e, os("linux")));
     let mut custom_java = plan(modern_meta(), ms);
     custom_java.java = "C:\\Program Files\\Java\\jdk-21\\bin\\java.exe".into();
@@ -198,6 +199,21 @@ fn matrix() -> Vec<(&'static str, LaunchPlan, OsInfo)> {
             .clone(),
     );
     v.push(("quickplay", q, os("linux")));
+    let mut qs = plan(modern_meta(), offline());
+    qs.quick = Some(json!({"singleplayer": "My World"}).as_object().unwrap().clone());
+    v.push(("quickplay-singleplayer", qs, os("windows")));
+    // an offline player's launcher skin: the agent points at the local skin server
+    let mut skin = plan(modern_meta(), offline());
+    skin.agents = vec![vx_game::launch::authlib::AuthlibInjector::agent_arg(std::path::Path::new("/data/authlib/authlib-injector-1.2.8.jar"), "http://127.0.0.1:41999").unwrap()];
+    v.push(("offline-skin-agent", skin, os("linux")));
+    let mut fab = plan(with_loader(modern_meta(), "net.fabricmc.loader.impl.launch.knot.KnotClient", json!(["-DFabricMcEmu= net.minecraft.client.main.Main "]), json!([])), offline());
+    fab.agents = vec![vx_game::launch::authlib::AuthlibInjector::agent_arg(std::path::Path::new("/data/authlib/authlib-injector-1.2.8.jar"), "http://127.0.0.1:41999").unwrap()];
+    fab.quick = Some(json!({"multiplayer": "play.example.org"}).as_object().unwrap().clone());
+    v.push(("fabric-skin-agent-quickplay", fab, os("osx")));
+    let mut forge_ely = plan(with_loader(modern_meta(), "cpw.mods.bootstraplauncher.BootstrapLauncher", json!(["-DlibraryDirectory=${library_directory}"]), json!(["--launchTarget", "forgeclient"])),
+        json!({"name": "ElySteve", "uuid": "e".repeat(32), "token": "ELYTOKEN", "xuid": "0", "user_type": "mojang", "online": true, "injector": true}));
+    forge_ely.agents = vec![vx_game::launch::authlib::AuthlibInjector::agent_arg(std::path::Path::new("/data/authlib/authlib-injector-1.2.8.jar"), vx_game::launch::authlib::API_ROOT).unwrap()];
+    v.push(("forge-elyby", forge_ely, os("linux")));
     v
 }
 
@@ -205,7 +221,7 @@ fn matrix() -> Vec<(&'static str, LaunchPlan, OsInfo)> {
 fn launch_command_matrix_matches_python_byte_for_byte() {
     let mut o = oracle!();
     let m = matrix();
-    assert_eq!(m.len(), 12);
+    assert_eq!(m.len(), 16);
     for (name, p, o_info) in m {
         let py =
             o.call(json!({"op": "build_command", "plan": plan_json(&p), "os": os_json(&o_info)}));
