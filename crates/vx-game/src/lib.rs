@@ -2,5 +2,7 @@
 //! loaders (phase 5).
 
 pub mod accounts;
+pub mod config_backup;
 pub mod instances;
 pub mod launch;
+pub mod loaders;

@@ -17,6 +17,7 @@ pub struct LaunchServices {
     pub java: Arc<java::JavaManager>,
     pub instances: Arc<instances::Instances>,
     pub launcher: Arc<launcher::Launcher>,
+    pub loaders: Arc<crate::loaders::Loaders>,
 }
 
 impl LaunchServices {
@@ -45,11 +46,14 @@ impl LaunchServices {
             accounts.sessions.clone(),
             Some(net.audit.clone()),
         );
+        let loaders = Arc::new(crate::loaders::Loaders::new(&ctx.paths, net.downloader.clone(), mojang.clone()));
+        let _ = launcher.loaders.set(loaders.clone());
         Arc::new(Self {
             mojang,
             java,
             instances,
             launcher,
+            loaders,
         })
     }
 }

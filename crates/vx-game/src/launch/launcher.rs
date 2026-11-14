@@ -35,6 +35,11 @@ pub fn quick_play_supported(meta: &Value) -> bool {
     .contains("quickPlayPath")
 }
 
+fn capitalize(s: &str) -> String {
+    let mut c = s.chars();
+    c.next().map(|f| f.to_uppercase().collect::<String>() + c.as_str()).unwrap_or_default()
+}
+
 pub struct Launcher {
     pub bus: EventBus,
     pub tasks: TaskManager,
@@ -44,6 +49,8 @@ pub struct Launcher {
     pub java: Arc<JavaManager>,
     pub sessions: Arc<AccountSessions>,
     pub audit: Option<Arc<AuditLog>>,
+    /// set once at start-up (phase 5): loader instances need it to launch
+    pub loaders: std::sync::OnceLock<Arc<crate::loaders::Loaders>>,
     games: Mutex<HashMap<String, Arc<GameSession>>>,
 }
 
@@ -68,6 +75,7 @@ impl Launcher {
             java,
             sessions,
             audit,
+            loaders: Default::default(),
             games: Mutex::default(),
         })
     }
@@ -130,7 +138,7 @@ impl Launcher {
                 ),
             ));
         }
-        if vx_core::bridge::truthy(&instance["loader"]) {
+        if vx_core::bridge::truthy(&instance["loader"]) && self.loaders.get().is_none() {
             return Err(VxError::error(
                 "Instances with a mod loader cannot be started by this build yet.",
             ));
@@ -200,10 +208,21 @@ impl Launcher {
                 "Quick play needs Minecraft 1.20 or newer. Start this instance normally instead.",
             ));
         }
+        let loader = instance["loader"].as_str().unwrap_or("");
+        let mut java = String::new();
+        let mut meta = meta;
+        if !loader.is_empty() {
+            java = self.java_for(instance, &meta, task, (0.0, 0.1), Some(session))?;
+            session.note(&format!("Preparing {} {}", capitalize(loader), instance["loader_version"].as_str().unwrap_or("")), "INFO");
+            let loaders = self.loaders.get().expect("checked in launch");
+            meta = loaders.prepare(instance, &meta, &java, task, (0.1, 0.4))?;
+        }
         task.update(None, None, Some("files"));
         let (libs, log_item, log_arg) = self.mojang.install(&meta, &game_dir, Some(task), false)?;
         task.check_cancelled()?;
-        let java = self.java_for(instance, &meta, task, (0.8, 1.0), Some(session))?;
+        if loader.is_empty() {
+            java = self.java_for(instance, &meta, task, (0.8, 1.0), Some(session))?;
+        }
         task.check_cancelled()?;
         task.update(Some(1.0), Some("Checking your sign-in"), Some("command"));
         let identity = self.sessions.game_auth(account)?;

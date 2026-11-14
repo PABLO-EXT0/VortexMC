@@ -27,6 +27,7 @@ zip = { version = "2", default-features = false, features = ["deflate"] }
 # the OS keychain under the same service/account names the Python app used (Secret Service, Credential Manager,
 # Keychain). Interop with items Python's `keyring` wrote is covered by its attribute scheme; see accounts/vault.rs.
 keyring = { version = "3", features = ["sync-secret-service", "crypto-rust", "windows-native", "apple-native"] }
+roxmltree = "0.20"
 
 [dev-dependencies]
 base64 = "0.22"
