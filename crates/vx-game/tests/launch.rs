@@ -550,3 +550,27 @@ fn a_vanilla_instance_launches_end_to_end() {
         .unwrap()
         .contains("vortexmc-console-"));
 }
+
+/// stop_instance: a running game gets TERM (to its whole process group) and ends as "stopped", not "crashed", and its
+/// exit hooks (crash recorder, safe-mode restore) run once.
+#[cfg(unix)]
+#[test]
+fn stopping_a_running_game_ends_it_as_stopped_and_runs_the_exit_hooks() {
+    use std::sync::{atomic::{AtomicUsize, Ordering}, Arc};
+    use std::time::{Duration, Instant};
+    let d = tempfile::tempdir().unwrap();
+    let s = vx_game::launch::gameproc::GameSession::new("abc", vx_core::events::EventBus::new(), Box::new(|_| {}));
+    let finished = Arc::new(AtomicUsize::new(0));
+    let (f2, e2) = (finished.clone(), finished.clone());
+    *s.on_finish.lock().unwrap() = Some(Box::new(move |_, _, _| { f2.fetch_add(1, Ordering::SeqCst); }));
+    *s.on_end.lock().unwrap() = Some(Box::new(move || { e2.fetch_add(10, Ordering::SeqCst); }));
+    let cmd: Vec<String> = ["sh", "-c", "echo started; sleep 30"].map(String::from).to_vec();
+    s.attach(&cmd, d.path(), None, &[]).unwrap();
+    let end = Instant::now() + Duration::from_secs(5);
+    while s.state() != "running" && Instant::now() < end { std::thread::sleep(Duration::from_millis(20)) }
+    assert_eq!(s.state(), "running");
+    s.stop();
+    assert!(s.wait_ended(Duration::from_secs(15)));
+    assert_eq!(s.state(), "stopped");
+    assert_eq!(finished.load(Ordering::SeqCst), 11, "on_finish and on_end each ran once");
+}
