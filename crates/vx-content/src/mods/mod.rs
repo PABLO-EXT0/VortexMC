@@ -5,4 +5,5 @@ pub mod icons;
 pub mod manager;
 pub mod meta;
 pub mod provenance;
+pub mod skin_override;
 pub mod updates;

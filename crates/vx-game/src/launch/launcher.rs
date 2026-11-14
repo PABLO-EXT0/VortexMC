@@ -69,6 +69,12 @@ pub struct Launcher {
     pub gate: std::sync::OnceLock<Gate>,
     pub safe: std::sync::OnceLock<Arc<dyn SafeRun>>,
     pub recorder: std::sync::OnceLock<Arc<ExitRecorder>>,
+    pub offline_skins: super::skinserver::OfflineSkinServer,
+    pub injector: std::sync::OnceLock<super::authlib::AuthlibInjector>,
+    /// account -> `{skin, model, cape?}` for an offline player (the skin router's `look`)
+    pub look: std::sync::OnceLock<Box<dyn Fn(&Value) -> Value + Send + Sync>>,
+    /// game dir -> name of an enabled skin-loading mod (vx-content reads the jars)
+    pub skin_mod: std::sync::OnceLock<Box<dyn Fn(&std::path::Path) -> Option<String> + Send + Sync>>,
     games: Mutex<HashMap<String, Arc<GameSession>>>,
 }
 
@@ -97,6 +103,10 @@ impl Launcher {
             gate: Default::default(),
             safe: Default::default(),
             recorder: Default::default(),
+            offline_skins: Default::default(),
+            injector: Default::default(),
+            look: Default::default(),
+            skin_mod: Default::default(),
             games: Mutex::default(),
         })
     }
@@ -282,8 +292,35 @@ impl Launcher {
         } else if account["type"] == "microsoft" || account["type"] == "elyby" {
             session.note("Could not renew the sign-in, starting without it: online-mode servers will refuse this player", "WARN");
         }
+        let mut agents: Vec<String> = vec![];
         if vx_core::bridge::truthy(&identity["injector"]) && online {
-            session.note("Ely.by sign-in support (authlib-injector) is not available in this build: online-mode servers will refuse this player", "WARN");
+            task.update(Some(1.0), Some("Preparing Ely.by sign-in support"), Some("command"));
+            let inj = self.injector.get().ok_or_else(|| VxError::error("Ely.by sign-in support is not available in this build"))?;
+            agents.push(super::authlib::AuthlibInjector::agent_arg(&inj.ensure(Some(task), (1.0, 1.0))?, super::authlib::API_ROOT)?);
+            session.note("Signed in with Ely.by: skins and servers use your Ely.by account", "INFO");
+        } else if !online && account["type"] == "offline" {
+            // The launcher's skin for an offline player; a skin-loading mod in the instance takes priority.
+            let look = self.look.get().map(|f| f(account)).filter(|l| vx_core::bridge::truthy(l)).filter(|_| self.injector.get().is_some());
+            if let Some(look) = look {
+                if let Some(m) = self.skin_mod.get().and_then(|f| f(&game_dir)) {
+                    session.note(&format!("{m} is installed: its skin is used instead of the launcher's"), "INFO");
+                } else {
+                    let r = (|| -> VxResult<String> {
+                        let jar = self.injector.get().unwrap().ensure(Some(task), (1.0, 1.0))?;
+                        let s = |k: &str| look[k].as_str().unwrap_or("").to_string();
+                        let root = self.offline_skins.register(account["uuid"].as_str().unwrap_or(""), account["name"].as_str().unwrap_or(""), &s("skin"), &s("model"), &s("cape"))
+                            .map_err(|e| VxError::error(e.to_string()))?;
+                        super::authlib::AuthlibInjector::agent_arg(&jar, &root)
+                    })();
+                    match r {
+                        Ok(a) => {
+                            agents.push(a);
+                            session.note(if look["cape"].as_str().is_some_and(|c| !c.is_empty()) { "Launcher skin and cape applied to this offline player" } else { "Launcher skin applied to this offline player" }, "INFO");
+                        }
+                        Err(e) => session.note(&format!("Could not apply the launcher skin: {}", e.message), "WARN"),
+                    }
+                }
+            }
         }
         let n = |k: &str, d: i64| instance.get(k).and_then(Value::as_i64).unwrap_or(d);
         let plan = LaunchPlan {
@@ -307,7 +344,7 @@ impl Launcher {
                 .to_string(),
             libraries_dir: Some(self.mojang.libraries_dir.clone()),
             quick: quick.cloned(),
-            agents: vec![],
+            agents,
         };
         let command = build_command(&plan, &self.mojang.os)?;
         session.note(

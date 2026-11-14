@@ -1,5 +1,6 @@
 //! Versions, Java and launching (phase 4b).
 
+pub mod authlib;
 pub mod bridge;
 pub mod command;
 pub mod gameproc;
@@ -9,6 +10,7 @@ pub mod launcher;
 pub mod logparse;
 pub mod mojang;
 pub mod rules;
+pub mod skinserver;
 
 use std::sync::Arc;
 

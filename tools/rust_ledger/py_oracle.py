@@ -391,6 +391,31 @@ def op_health_cache(db, action, table="", rows=None, keys=None):
     return {"ok": c.get_many(table, keys)}
 
 
+def op_agent_arg(jar, root):
+    from vortexmc.services.authlib_injector import AuthlibInjector
+    try:
+        return {"ok": AuthlibInjector.agent_arg(Path(jar), root)}
+    except VortexError as e:
+        return _err(e)
+
+
+def op_skin_server(uuid, name, skin, model, cape, probe):
+    """Register a player on Python's OfflineSkinServer and fetch `probe` paths: [(path, status, body as text/hex)]."""
+    import urllib.request
+    import urllib.error
+    from vortexmc.services.offline_skin_server import OfflineSkinServer
+    root = OfflineSkinServer().register(uuid, name, skin, model, cape)
+    port = root.rsplit(":", 1)[1]
+    out = []
+    for path in probe:
+        try:
+            with urllib.request.urlopen(root + path.replace("{port}", port), timeout=5) as r:
+                out.append([r.status, r.read().decode("latin-1").replace(port, "{port}")])
+        except urllib.error.HTTPError as e:
+            out.append([e.code, ""])
+    return {"ok": out}
+
+
 def op_read_pack(path):
     """modpack_formats.read_pack: the parsed pack, or the error code and message."""
     from vortexmc.services.modpack_formats import read_pack
