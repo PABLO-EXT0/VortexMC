@@ -1037,3 +1037,39 @@ fn an_expired_sign_in_stops_the_launch_with_its_own_code() {
     assert_eq!(e.code, "sign_in_expired");
     assert_eq!(r.launcher.state("abc"), "idle", "nothing was started");
 }
+
+/// test_health.py::test_red_blocks_launch_until_confirmed_amber_does_not, the Launcher half: the health gate's answer
+/// decides (blocked without a yes, started with one, and the summary rides along in the reply).
+#[cfg(unix)]
+#[test]
+fn the_health_gate_blocks_a_launch_until_confirmed_and_amber_passes() {
+    let Some(r) = rig("exit 0\n", false) else {
+        return;
+    };
+    let level = std::sync::Arc::new(std::sync::Mutex::new("amber"));
+    let l2 = level.clone();
+    assert!(r
+        .launcher
+        .gate
+        .set(Box::new(move |_id, confirmed| {
+            let worst = *l2.lock().unwrap();
+            if worst == "red" && !confirmed {
+                return Err(vx_core::VxError::new(
+                    "launch_blocked",
+                    "1 problem will probably stop the game from starting",
+                ));
+            }
+            Ok(json!({"worst": worst}))
+        }))
+        .is_ok());
+    let out = r.launcher.launch("abc", false, None).unwrap();
+    assert_eq!(out["health"]["worst"], "amber");
+    wait_state(&r, &["stopped", "crashed"]);
+    *level.lock().unwrap() = "red";
+    let e = r.launcher.launch("abc", false, None).unwrap_err();
+    assert_eq!(e.code, "launch_blocked");
+    assert_eq!(r.launcher.state("abc"), "stopped", "nothing was started");
+    let out = r.launcher.launch("abc", true, None).unwrap();
+    assert_eq!(out["health"]["worst"], "red");
+    wait_state(&r, &["stopped", "crashed"]);
+}

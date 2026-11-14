@@ -259,3 +259,209 @@ fn health_fixes_disable_enable_patch_and_forged_requests_are_refused() {
     );
     let _ = launch;
 }
+
+/// test_health.py: the memory and risky-argument fixes return a patch that restores, bad fix requests change nothing,
+/// and no fix runs while the game runs.
+#[test]
+fn memory_and_jvm_fixes_restore_and_bad_requests_and_a_running_game_refuse() {
+    use vx_content::mods::updates::ModUpdates;
+    use vx_health::{engine::Health, fixes::Fixes};
+    let d = tempfile::tempdir().unwrap();
+    std::env::set_var("VORTEXMC_TOKEN_STORE", "memory");
+    let ctx = vx_core::context::AppContext::create(Some(d.path().join("home"))).unwrap();
+    let audit = || Arc::new(vx_core::audit::AuditLog::new(ctx.paths.audit_file()));
+    let net = vx_net::Net::new(&ctx, audit());
+    let accounts = vx_game::accounts::AccountServices::new(&ctx, audit(), Default::default());
+    let launch = vx_game::launch::LaunchServices::new(&ctx, &net, &accounts);
+    let content = vx_content::services::ContentServices::new(&ctx, audit(), &launch, &net);
+    let instances = launch.instances.clone();
+    let id = instances
+        .create(CreateSpec {
+            name: &json!("T"),
+            mc_version: "1.21.1",
+            memory_mb: &json!(4096),
+            kind: "vanilla",
+            loader: "fabric",
+            loader_version: "0.16.9",
+            channel: "nightly",
+            fast: false,
+        })
+        .unwrap()["id"]
+        .as_str()
+        .unwrap()
+        .to_string();
+    let mods_dir = instances.game_dir(&id).unwrap().join("mods");
+    std::fs::create_dir_all(&mods_dir).unwrap();
+    let health = Health::new(
+        instances.clone(),
+        content.content.store.clone(),
+        content.mods.clone(),
+        ctx.bus.clone(),
+        |_| Some(json!({"javaVersion": {"majorVersion": 21}})),
+    );
+    let fixes = Arc::new(Fixes {
+        repair: None,
+        health: health.clone(),
+        instances: instances.clone(),
+        mods: content.mods.clone(),
+        updates: Arc::new(ModUpdates {
+            content: content.content.clone(),
+            mods: content.mods.clone(),
+        }),
+        loaders: launch.loaders.clone(),
+        mojang: launch.mojang.clone(),
+        java: launch.java.clone(),
+        launcher: launch.launcher.clone(),
+        tasks: ctx.tasks.clone(),
+    });
+    let patch = |v: Value| instances.update(&id, v.as_object().unwrap()).unwrap();
+    patch(json!({"memory_mb": 512, "jvm_args": "-Dkeep=1 -javaagent:x.jar"}));
+    for n in 0..8 {
+        std::fs::write(
+            mods_dir.join(format!("m{n}.jar")),
+            jar(&format!("m{n}"), json!({})),
+        )
+        .unwrap();
+    }
+    let finding = |rule: &str| {
+        health.check(&id, false).unwrap()["findings"]
+            .as_array()
+            .unwrap()
+            .iter()
+            .find(|f| f["rule_id"] == rule)
+            .unwrap()
+            .clone()
+    };
+    // bad requests change nothing
+    let f = finding("ram_low");
+    let fid = f["id"].as_str().unwrap();
+    for bad in [json!(99), json!(-1), json!(true)] {
+        assert!(fixes.apply(&id, fid, &bad).is_err(), "{bad}");
+    }
+    assert!(fixes.apply(&id, "nope", &json!(0)).is_err());
+    assert_eq!(instances.get(&id).unwrap()["memory_mb"], 512);
+    // the memory fix, and its undo patch
+    let out = fixes.apply(&id, fid, &json!(0)).unwrap();
+    assert_eq!(
+        out["undo"],
+        json!({"kind": "patch", "instance_id": id, "patch": {"memory_mb": 512}})
+    );
+    assert!(instances.get(&id).unwrap()["memory_mb"].as_i64().unwrap() > 512);
+    patch(out["undo"]["patch"].clone());
+    assert_eq!(instances.get(&id).unwrap()["memory_mb"], 512);
+    // the risky-argument fix, and its undo patch
+    let f = finding("jvm_risky");
+    let out = fixes
+        .apply(&id, f["id"].as_str().unwrap(), &json!(0))
+        .unwrap();
+    assert_eq!(instances.get(&id).unwrap()["jvm_args"], "-Dkeep=1");
+    patch(out["undo"]["patch"].clone());
+    assert_eq!(
+        instances.get(&id).unwrap()["jvm_args"],
+        "-Dkeep=1 -javaagent:x.jar"
+    );
+    // no fix while the game runs (a fake game registered with the launcher)
+    let session =
+        vx_game::launch::gameproc::GameSession::new(&id, ctx.bus.clone(), Box::new(|_| {}));
+    session
+        .attach(
+            &["sh", "-c", "sleep 30"].map(String::from),
+            d.path(),
+            None,
+            &[],
+        )
+        .unwrap();
+    launch.launcher.adopt_session(&id, session.clone());
+    let end = std::time::Instant::now() + std::time::Duration::from_secs(5);
+    while session.state() != "running" && std::time::Instant::now() < end {
+        std::thread::sleep(std::time::Duration::from_millis(20));
+    }
+    let f = finding("ram_low");
+    assert_eq!(
+        fixes
+            .apply(&id, f["id"].as_str().unwrap(), &json!(0))
+            .unwrap_err()
+            .message,
+        "Stop the game first"
+    );
+    launch.launcher.stop(&id);
+    session.wait_ended(std::time::Duration::from_secs(10));
+}
+
+/// test_health.py::test_repeat_crashes_show_up_and_a_good_run_clears_them
+#[test]
+fn repeat_crashes_show_up_and_a_good_run_clears_them() {
+    use vx_health::engine::{Attached, Health};
+    let d = tempfile::tempdir().unwrap();
+    std::env::set_var("VORTEXMC_TOKEN_STORE", "memory");
+    let ctx = vx_core::context::AppContext::create(Some(d.path().join("home"))).unwrap();
+    let audit = || Arc::new(vx_core::audit::AuditLog::new(ctx.paths.audit_file()));
+    let net = vx_net::Net::new(&ctx, audit());
+    let accounts = vx_game::accounts::AccountServices::new(&ctx, audit(), Default::default());
+    let launch = vx_game::launch::LaunchServices::new(&ctx, &net, &accounts);
+    let content = vx_content::services::ContentServices::new(&ctx, audit(), &launch, &net);
+    let instances = launch.instances.clone();
+    let id = instances
+        .create(CreateSpec {
+            name: &json!("T"),
+            mc_version: "1.21.1",
+            memory_mb: &json!(4096),
+            kind: "vanilla",
+            loader: "fabric",
+            loader_version: "0.16.9",
+            channel: "nightly",
+            fast: false,
+        })
+        .unwrap()["id"]
+        .as_str()
+        .unwrap()
+        .to_string();
+    let mods_dir = instances.game_dir(&id).unwrap().join("mods");
+    std::fs::create_dir_all(&mods_dir).unwrap();
+    std::fs::write(mods_dir.join("bad.jar"), jar("bad", json!({}))).unwrap();
+    let health = Health::new(
+        instances.clone(),
+        content.content.store.clone(),
+        content.mods.clone(),
+        ctx.bus.clone(),
+        |_| Some(json!({"javaVersion": {"majorVersion": 21}})),
+    );
+    let cache = Arc::new(vx_health::cache::HealthCache::new(
+        ctx.paths.root.join("health.db"),
+    ));
+    let crashes = Arc::new(vx_health::crash::Crashes::new(instances.clone()));
+    health.attach(Attached {
+        crashes: crashes.clone(),
+        remote: Arc::new(vx_health::remote::Remote {
+            cache: cache.clone(),
+            modrinth: content.content.clients["modrinth"].clone(),
+        }),
+        repair: Arc::new(vx_health::repair::Repair {
+            instances: instances.clone(),
+            mojang: launch.mojang.clone(),
+            loaders: launch.loaders.clone(),
+            launcher: launch.launcher.clone(),
+        }),
+        cache,
+    });
+    let has = |h: &Arc<Health>| {
+        h.check(&id, false).unwrap()["findings"]
+            .as_array()
+            .unwrap()
+            .iter()
+            .any(|f| f["rule_id"] == "repeat_crash")
+    };
+    let now = vx_core::now();
+    for _ in 0..3 {
+        crashes.record_exit(
+            &id,
+            now - 5.0,
+            1,
+            true,
+            &["Suspected Mods: Bad Mod (bad)".to_string()],
+        );
+    }
+    assert!(has(&health));
+    crashes.record_exit(&id, now - 120.0, 0, false, &[]);
+    assert!(!has(&health));
+}
