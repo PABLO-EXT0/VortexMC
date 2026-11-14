@@ -130,6 +130,11 @@ impl Toasts {
         gone
     }
 
+    /// The earliest moment a running (not held) toast expires.
+    pub fn deadline(&self) -> Option<u64> {
+        self.list.iter().filter(|t| t.held == 0).map(|t| t.since + t.left).min()
+    }
+
     /// Ctrl+Z: the newest Undo still showing. Returns its id (the caller runs its action); false when there is none.
     pub fn undo_last(&mut self) -> Option<u64> {
         let id = self.list.iter().rev().find(|t| t.undo_label.is_some())?.id;

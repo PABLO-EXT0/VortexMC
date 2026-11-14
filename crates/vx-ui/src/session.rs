@@ -88,6 +88,11 @@ impl Session {
         false
     }
 
+    /// When the pending save is due (ms on the caller's clock), if one is pending.
+    pub fn deadline(&self) -> Option<u64> {
+        self.due
+    }
+
     pub fn pending(&self) -> bool {
         self.due.is_some()
     }

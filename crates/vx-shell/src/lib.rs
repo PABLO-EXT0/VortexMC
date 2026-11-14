@@ -8,6 +8,8 @@ pub mod discord_ipc;
 pub mod dispatch;
 pub mod handlers;
 pub mod home;
+#[cfg(feature = "native")]
+pub mod native;
 pub mod presence;
 pub mod shim;
 pub mod taskbar;

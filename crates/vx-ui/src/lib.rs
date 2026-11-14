@@ -7,8 +7,11 @@ mod block_art;
 pub mod color;
 pub mod core;
 pub mod single;
+#[cfg(feature = "gui")]
+pub mod shell;
 pub mod i18n;
 pub mod fonts;
+pub mod host;
 pub mod icons;
 pub mod router;
 pub mod routes;

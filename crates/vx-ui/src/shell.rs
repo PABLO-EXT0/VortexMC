@@ -1,0 +1,540 @@
+//! The native window (Slint, software renderer): title bar and controls, splash, theme applied from the token
+//! table, window state reported to the shell, and the boot sequence of app.js. Everything here runs on the UI
+//! thread; the backend is reached through `Bridge::spawn` (plain std threads) and results come back through
+//! `invoke_from_event_loop`. The page bodies arrive in later phases; this is the empty shell.
+
+use crate::core::Core;
+use crate::host::{NativeHost, Placement, WindowCmd, WindowEvent};
+use crate::i18n::t;
+use crate::router::{Navigation, Router};
+use crate::routes::{self, ROUTES};
+use crate::session::{self, Session};
+use crate::splash::{Gate, Reveal, Tracker, START_CAP_MS, START_MIN_MS};
+use crate::startup::{self, Marks};
+use crate::theme::{self, Theme as TokenTheme};
+use serde_json::{json, Value};
+use slint::winit_030::{winit, EventResult, WinitWindowAccessor};
+use slint::{CloseRequestResponse, ComponentHandle, Image, LogicalPosition, LogicalSize, Timer, TimerMode};
+use std::cell::RefCell;
+use std::rc::Rc;
+use std::sync::Arc;
+use std::time::Duration;
+
+mod ui {
+    slint::include_modules!();
+}
+use ui::{AppWindow, Theme as SlintTheme};
+
+const LEAVE_MS: u64 = 600;
+static MARK: &str = include_str!("../../../vortexmc/ui/assets/mark.svg");
+
+type Host = Arc<HostParts>;
+
+struct HostParts {
+    on_event: Arc<dyn Fn(WindowEvent) + Send + Sync>,
+    on_close_request: Arc<dyn Fn() -> bool + Send + Sync>,
+}
+
+struct Shell {
+    win: AppWindow,
+    core: Arc<Core>,
+    host: Host,
+    tracker: Tracker,
+    gate: Option<Gate>,
+    router: Router,
+    session: Session,
+    start: std::time::Instant,
+    first_paint: Option<u64>,
+    ready_at: Option<u64>,
+    splash_shown: bool,
+    marker: std::path::PathBuf,
+    timer: Timer,
+    leave_timer: Timer,
+    ui_scale: f64,
+}
+
+thread_local! {
+    static SHELL: RefCell<Option<Rc<RefCell<Shell>>>> = const { RefCell::new(None) };
+}
+
+fn with_shell<R>(f: impl FnOnce(&mut Shell) -> R) -> Option<R> {
+    SHELL.with(|s| s.borrow().clone()).map(|s| f(&mut s.borrow_mut()))
+}
+
+fn color(t: &TokenTheme, name: &str, fallback: slint::Color) -> slint::Color {
+    t.color(name).map(|c| {
+        let [r, g, b, a] = c.to_u8();
+        slint::Color::from_argb_u8(a, r, g, b)
+    }).unwrap_or(fallback)
+}
+
+fn len(t: &TokenTheme, name: &str, fallback: f32) -> f32 {
+    t.px(name).map(|v| v as f32).unwrap_or(fallback)
+}
+
+/// The first family of a font stack that the app bundles or the system names; generic keywords give "" (default).
+fn first_family(stack: &str) -> String {
+    stack
+        .split(',')
+        .map(|f| f.trim().trim_matches('"').trim_matches('\'').to_string())
+        .find(|f| !f.is_empty() && !matches!(f.as_str(), "system-ui" | "-apple-system" | "sans-serif" | "serif" | "monospace" | "ui-monospace"))
+        .unwrap_or_default()
+}
+
+/// Write the token table into the Slint `Theme` global: a theme switch is this one batch of properties.
+fn paint(win: &AppWindow, t: &TokenTheme) {
+    let g = win.global::<SlintTheme>();
+    let d = slint::Color::from_rgb_u8(0, 0, 0);
+    g.set_bg(color(t, "--bg", d));
+    g.set_surface_1(color(t, "--surface-1", d));
+    g.set_surface_2(color(t, "--surface-2", d));
+    g.set_surface_3(color(t, "--surface-3", d));
+    g.set_border(color(t, "--border", d));
+    g.set_text_1(color(t, "--text-1", d));
+    g.set_text_2(color(t, "--text-2", d));
+    g.set_text_3(color(t, "--text-3", d));
+    g.set_accent(color(t, "--accent", d));
+    g.set_on_accent(color(t, "--on-accent", d));
+    g.set_danger(color(t, "--status-danger", d));
+    g.set_focus(color(t, "--focus", d));
+    g.set_radius(len(t, "--radius", 12.0));
+    g.set_space_2(len(t, "--space-2", 8.0));
+    g.set_space_3(len(t, "--space-3", 12.0));
+    g.set_space_4(len(t, "--space-4", 16.0));
+    g.set_fs_sm(len(t, "--fs-sm", 13.0));
+    g.set_fs_md(len(t, "--fs-md", 14.0));
+    g.set_fs_xl(len(t, "--fs-xl", 20.0));
+    g.set_fs_2xl(len(t, "--fs-2xl", 28.0));
+    g.set_font_sans(first_family(&t.text("--font-sans").unwrap_or_default()).into());
+    g.set_font_display(first_family(&t.text("--font-display").unwrap_or_default()).into());
+    // reduced motion zeroes every duration (--motion-scale: 0)
+    let scale = if t.attr("motion") == Some("reduced") { 0.0 } else { 1.0 };
+    let ms = |name: &str, fb: f64| -> i64 {
+        let v = match t.token(name) {
+            Some(theme::Css::Time(v)) => v,
+            _ => fb,
+        };
+        (v * scale) as i64
+    };
+    g.set_dur_2(ms("--dur-2", 150.0));
+    g.set_dur_3(ms("--dur-3", 220.0));
+}
+
+fn svg_image(svg: Option<String>) -> Image {
+    svg.and_then(|s| Image::load_from_svg_data(s.as_bytes()).ok()).unwrap_or_default()
+}
+
+fn set_icons(win: &AppWindow, maximized: bool, color: &str) {
+    win.set_icon_minimize(svg_image(crate::icons::svg("minus", 16, color)));
+    win.set_icon_maximize(svg_image(crate::icons::svg(if maximized { "copy" } else { "square" }, 16, color)));
+    win.set_icon_close(svg_image(crate::icons::svg("x", 16, color)));
+    win.set_is_maximized(maximized);
+    win.set_maximize_label(t(if maximized { "shell.restore_window" } else { "shell.maximize_window" }).into());
+}
+
+impl Shell {
+    fn now(&self) -> u64 {
+        self.start.elapsed().as_millis() as u64
+    }
+
+    fn hash(&self) -> String {
+        self.router.current().to_hash()
+    }
+
+    /// Everything that is due, then arm one timer for the next deadline (no polling while nothing is pending).
+    fn tick(&mut self) {
+        let now = self.now();
+        if self.first_paint.is_none() {
+            self.first_paint = Some(now);
+        }
+        if let Some(r) = self.gate.as_mut().and_then(|g| g.poll(now)) {
+            self.reveal(r);
+        }
+        let ready = self.core.store.get().config.is_some();
+        let (hash, scroll) = (self.hash(), 0.0);
+        self.session.poll(now, &hash, scroll, ready);
+        self.core.toasts.lock().unwrap().tick(now);
+        self.arm();
+    }
+
+    fn arm(&mut self) {
+        let now = self.now();
+        let next = [self.gate.as_ref().and_then(Gate::deadline), self.session.deadline(), self.core.toasts.lock().unwrap().deadline()].into_iter().flatten().min();
+        match next {
+            Some(at) => self.timer.start(TimerMode::SingleShot, Duration::from_millis(at.saturating_sub(now).max(1)), || {
+                with_shell(|s| s.tick());
+            }),
+            None => self.timer.stop(),
+        }
+    }
+
+    fn step(&mut self, id: &'static str) {
+        let label = self.tracker.finish(id);
+        self.win.set_status(label.into());
+    }
+
+    fn reveal(&mut self, r: Reveal) {
+        tracing::debug!(target: "vortexmc", "splash left after {} ms ({:?})", r.elapsed, r.reason);
+        self.win.set_splash_leaving(true);
+        let weak = self.win.as_weak();
+        self.leave_timer.start(TimerMode::SingleShot, Duration::from_millis(LEAVE_MS), move || {
+            if let Some(w) = weak.upgrade() {
+                w.set_splash_visible(false);
+            }
+        });
+        self.report(r.elapsed);
+    }
+
+    /// startup.js `reportStartup`: the same marks, to `report_startup`.
+    fn report(&mut self, splash_ms: u64) {
+        let now = self.now();
+        let m = Marks { first_paint: self.first_paint, revealed_at: now, ready_at: self.ready_at.unwrap_or(now), splash_shown: self.splash_shown, splash_ms };
+        let v = startup::marks_value(&m, startup::kind(&self.marker));
+        self.core.bridge.spawn("report_startup", vec![v], |_| {});
+    }
+
+    fn navigated(&mut self, nav: &Navigation) {
+        self.session.navigated(self.now());
+        self.win.set_page_title(nav.route.map(|r| r.label()).unwrap_or_else(|| t("states.page_not_found")).into());
+        self.arm();
+    }
+
+    fn booted(&mut self, result: Result<(), crate::bridge::ApiError>) {
+        self.step("profiles");
+        match result {
+            Err(e) => {
+                tracing::error!("boot failed: {}", e.message);
+                // app.js: no_backend gets its own state; anything else the generic error state with its code
+                let (title, body) = if e.code == "no_backend" {
+                    (t("states.vortexmc_is_not_connected"), e.message.clone())
+                } else {
+                    (t("states.something_went_wrong"), format!("{}\n{}", e.message, crate::i18n::t_with("states.code_code", &[("code", &e.code)])))
+                };
+                self.win.set_error_title(title.into());
+                self.win.set_error_text(body.into());
+                self.win.set_page_title("".into());
+                // retries are exhausted: let the splash go so the message is visible
+                let now = self.now();
+                self.ready_at = Some(now);
+                if let Some(g) = self.gate.as_mut() {
+                    g.ready(now);
+                }
+                self.step("caches");
+                self.step("home");
+                self.finish_without_splash();
+                self.arm();
+            }
+            Ok(()) => {
+                let state = self.core.store.get();
+                let cfg = state.config.clone().unwrap_or(Value::Null);
+                let ui_scale = state.ui()["ui_scale"].as_f64().unwrap_or(100.0) / 100.0;
+                self.ui_scale = ui_scale;
+                paint(&self.win, &self.core.theme.lock().unwrap());
+                if let Some(v) = state.info.as_ref().and_then(|i| i["version"].as_str()) {
+                    self.win.set_version(format!("v{v}").into());
+                }
+                let first = session::start_route(&cfg, ROUTES, "").unwrap_or_default();
+                let nav = self.router.start(&first);
+                self.navigated(&nav);
+                self.apply_scale(None);
+                self.step("home");
+                self.step("caches");
+                self.ready_at = Some(self.now());
+                let now = self.now();
+                if let Some(g) = self.gate.as_mut() {
+                    g.ready(now);
+                }
+                self.finish_without_splash();
+                self.arm();
+            }
+        }
+    }
+
+    fn finish_without_splash(&mut self) {
+        if self.gate.is_none() {
+            self.report(0);
+        }
+    }
+
+    /// `ui_scale` times the monitor's own scale (ADR 0001: one multiplier covers every length).
+    fn apply_scale(&mut self, os: Option<f32>) {
+        if (self.ui_scale - 1.0).abs() < 1e-9 {
+            return;
+        }
+        let os = os.unwrap_or_else(|| self.win.window().with_winit_window(|w| w.scale_factor() as f32).unwrap_or(1.0));
+        let width = self.win.window().size().width as f64 / os as f64;
+        let s = theme::fit_scale(self.ui_scale, Some(width)) as f32;
+        self.win.window().dispatch_event(slint::platform::WindowEvent::ScaleFactorChanged { scale_factor: os * s });
+    }
+
+    fn quit(&mut self) {
+        self.session.flush(&self.hash(), 0.0, self.core.store.get().config.is_some());
+        self.router.shutdown();
+        let _ = slint::quit_event_loop();
+    }
+
+    fn command(&mut self, c: WindowCmd) {
+        let win = self.win.clone_strong();
+        let w = win.window();
+        match c {
+            WindowCmd::Minimize => w.set_minimized(true),
+            WindowCmd::Maximize => w.set_maximized(true),
+            WindowCmd::Restore => {
+                if w.is_minimized() {
+                    w.set_minimized(false)
+                } else {
+                    w.set_maximized(false)
+                }
+            }
+            WindowCmd::Hide => {
+                let _ = self.win.hide();
+            }
+            WindowCmd::Show => {
+                let _ = self.win.show();
+                w.set_minimized(false);
+                w.with_winit_window(|w| w.focus_window());
+            }
+            WindowCmd::Close => {
+                if (self.host.on_close_request)() {
+                    self.quit();
+                    return;
+                }
+            }
+            WindowCmd::Destroy => {
+                self.quit();
+                return;
+            }
+            WindowCmd::Resize(width, height) => w.set_size(LogicalSize::new(width as f32, height as f32)),
+            WindowCmd::Title(title) => self.win.set_window_title(title.into()),
+            WindowCmd::Progress(..) => {} // the taskbar progress is the shell's (Windows taskbar.rs); winit has no API for it
+        }
+        let max = w.is_maximized();
+        let color = self.core.theme.lock().unwrap().text("--text-2").unwrap_or_else(|| "#b1bcc4".into());
+        set_icons(&self.win, max, &color);
+    }
+}
+
+fn placement_apply(win: &AppWindow, p: &Placement) {
+    let w = win.window();
+    w.set_size(LogicalSize::new(p.width as f32, p.height as f32));
+    if let Some((x, y)) = p.position {
+        w.set_position(LogicalPosition::new(x as f32, y as f32));
+    }
+    if p.maximized {
+        w.set_maximized(true);
+    }
+}
+
+/// Open the window and run until quit. Returns when the event loop ends (the process then exits).
+pub fn run(host: NativeHost) -> Result<(), String> {
+    slint::BackendSelector::new()
+        .backend_name("winit".into())
+        .renderer_name("software".into())
+        .select()
+        .map_err(|e| format!("could not start the software renderer: {e}"))?;
+    let NativeHost { bridge, ui, placement, splash, frameless, link: _, data_dir, started, commands, on_event, on_close_request, on_ready, on_exit, single } = host;
+    let core = Core::new(bridge.clone());
+    let subs = core.subscribe_events();
+    {
+        let mut th = core.theme.lock().unwrap();
+        th.apply(&ui);
+    }
+
+    let win = AppWindow::new().map_err(|e| format!("could not open its window: {e}"))?;
+    win.set_frameless(frameless);
+    win.set_app_name(t("shell.app_name").into());
+    win.set_window_title(t("shell.app_name").into());
+    win.set_window_controls_label(t("shell.window_controls").into());
+    win.set_minimize_label(t("shell.minimize_window").into());
+    win.set_close_label(t("shell.close_window").into());
+    win.set_brand(svg_image(Some(MARK.to_string())));
+    paint(&win, &core.theme.lock().unwrap());
+    set_icons(&win, placement.maximized, &core.theme.lock().unwrap().text("--text-2").unwrap_or_else(|| "#b1bcc4".into()));
+    placement_apply(&win, &placement);
+
+    let tracker = Tracker::new(vec![("profiles", t("app.loading_profiles")), ("caches", t("app.warming_caches")), ("home", t("app.opening_home"))]);
+    let gate = splash.then(|| Gate::new(started.elapsed().as_millis() as u64, START_MIN_MS, START_CAP_MS));
+    if splash {
+        win.set_splash_visible(true);
+        win.set_status(tracker.status().into());
+    }
+
+    let weak = win.as_weak();
+    let order_store = core.store.clone();
+    let router = Router::new(
+        Box::new(|_| None), // page bodies arrive in U4 and later
+        Box::new(move |n| {
+            let _ = n; // the shell's own `navigated` updates the title and the session
+        }),
+        Box::new(move || routes::visible_routes(ROUTES, order_store.get().ui()).iter().map(|r| r.id.to_string()).collect()),
+    );
+    let save_bridge = bridge.clone();
+    let session = Session::new(ROUTES, Box::new(move |v| save_bridge.spawn("save_session", vec![v], |_| {})));
+
+    let host_parts: Host = Arc::new(HostParts { on_event, on_close_request });
+    let shell = Rc::new(RefCell::new(Shell {
+        win: win.clone_strong(),
+        core: core.clone(),
+        host: host_parts.clone(),
+        tracker,
+        gate,
+        router,
+        session,
+        start: started,
+        first_paint: None,
+        ready_at: None,
+        splash_shown: splash,
+        marker: data_dir.join("ui_warm"),
+        timer: Timer::default(),
+        leave_timer: Timer::default(),
+        ui_scale: 1.0,
+    }));
+    SHELL.with(|s| *s.borrow_mut() = Some(shell.clone()));
+
+    // title bar: the buttons go through the backend's window controller (close to tray, maximize toggle) like titlebar.js
+    {
+        let b = bridge.clone();
+        let w = weak.clone();
+        win.on_window_action(move |action| {
+            let (b2, w2) = (b.clone(), w.clone());
+            b2.clone().spawn("window_action", vec![json!(action.as_str())], move |r| {
+                let _ = slint::invoke_from_event_loop(move || {
+                    let Some(win) = w2.upgrade() else { return };
+                    match r {
+                        Ok(v) => {
+                            let max = v["maximized"].as_bool().unwrap_or(false);
+                            let color = with_shell(|s| s.core.theme.lock().unwrap().text("--text-2")).flatten().unwrap_or_else(|| "#b1bcc4".into());
+                            set_icons(&win, max, &color);
+                        }
+                        Err(e) => with_shell(|s| {
+                            s.core.toasts.lock().unwrap().show(s.now(), crate::overlay::Kind::Error, &e.message, None);
+                            s.arm();
+                        })
+                        .unwrap_or(()),
+                    }
+                });
+            });
+        });
+        let w = weak.clone();
+        win.on_toggle_maximize(move || {
+            if let Some(win) = w.upgrade() {
+                win.invoke_window_action("maximize".into());
+            }
+        });
+        let w = weak.clone();
+        win.on_begin_drag(move || {
+            if let Some(win) = w.upgrade() {
+                win.window().with_winit_window(|w| w.drag_window());
+            }
+        });
+        let w = weak.clone();
+        win.on_begin_resize(move |dir| {
+            if let Some(win) = w.upgrade() {
+                use winit::window::ResizeDirection as D;
+                let d = match dir.as_str() {
+                    "e" => D::East,
+                    "s" => D::South,
+                    _ => D::SouthEast,
+                };
+                win.window().with_winit_window(|w| w.drag_resize_window(d));
+            }
+        });
+    }
+
+    // the close button of the system frame, and Alt+F4
+    {
+        let hp = host_parts.clone();
+        win.window().on_close_requested(move || {
+            if (hp.on_close_request)() {
+                let _ = with_shell(|s| s.quit());
+                CloseRequestResponse::HideWindow
+            } else {
+                CloseRequestResponse::KeepWindowShown // the controller hid it to the tray
+            }
+        });
+    }
+
+    // window state for the shell: size, position, maximized/minimized (logical pixels)
+    {
+        let hp = host_parts.clone();
+        win.window().on_winit_window_event(move |window, ev| {
+            use winit::event::WindowEvent as W;
+            match ev {
+                W::Resized(size) => {
+                    let (scale, max, min) = window.with_winit_window(|w| (w.scale_factor(), w.is_maximized(), w.is_minimized().unwrap_or(false))).unwrap_or((1.0, false, false));
+                    let l = size.to_logical::<f64>(scale);
+                    (hp.on_event)(WindowEvent::Resized { width: l.width, height: l.height, maximized: max, minimized: min });
+                    let _ = with_shell(|s| s.apply_scale(Some(scale as f32)));
+                }
+                W::Moved(pos) => {
+                    let scale = window.with_winit_window(|w| w.scale_factor()).unwrap_or(1.0);
+                    let l = pos.to_logical::<f64>(scale);
+                    (hp.on_event)(WindowEvent::Moved { x: l.x, y: l.y });
+                }
+                _ => {}
+            }
+            EventResult::Propagate
+        });
+    }
+
+    // commands from the backend's window controller (any thread) -> the UI thread
+    std::thread::Builder::new()
+        .name("vx-window-cmds".into())
+        .spawn(move || {
+            for cmd in commands {
+                if slint::invoke_from_event_loop(move || {
+                    with_shell(|s| s.command(cmd));
+                })
+                .is_err()
+                {
+                    break; // the event loop is gone
+                }
+            }
+        })
+        .map_err(|e| e.to_string())?;
+
+    // a second copy asking this one to come to the front
+    if let Some(listener) = single {
+        crate::single::serve(listener, bridge.restarting(), |_link| {
+            let _ = slint::invoke_from_event_loop(|| {
+                with_shell(|s| s.command(WindowCmd::Show));
+            });
+        });
+    }
+
+    // panics on the UI thread end up in the launcher log, like window.onerror did
+    {
+        let c = core.clone();
+        let prev = std::panic::take_hook();
+        std::panic::set_hook(Box::new(move |info| {
+            c.report_error(&info.to_string(), &std::backtrace::Backtrace::capture().to_string());
+            prev(info);
+        }));
+    }
+
+    win.show().map_err(|e| format!("could not open its window: {e}"))?;
+    on_ready();
+    let _ = with_shell(|s| s.tick()); // first frame is up: the first-paint mark, and the splash gate is armed
+
+    // boot() off the UI thread, then back
+    {
+        let c = core.clone();
+        std::thread::Builder::new()
+            .name("vx-boot".into())
+            .spawn(move || {
+                let r = c.boot();
+                let _ = slint::invoke_from_event_loop(move || {
+                    with_shell(|s| s.booted(r));
+                });
+            })
+            .map_err(|e| e.to_string())?;
+    }
+
+    let result = slint::run_event_loop_until_quit().map_err(|e| e.to_string());
+    for s in subs {
+        s.unsubscribe();
+    }
+    SHELL.with(|s| *s.borrow_mut() = None);
+    on_exit();
+    result
+}

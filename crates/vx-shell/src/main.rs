@@ -85,6 +85,7 @@ fn hex_rgba(s: &str) -> (u8, u8, u8, u8) {
 }
 
 fn main() -> ExitCode {
+    let started = std::time::Instant::now();
     let argv: Vec<String> = std::env::args().collect();
     let cli = match boot::parse_args(&argv) {
         Ok(c) => c,
@@ -106,6 +107,16 @@ fn main() -> ExitCode {
             eprintln!("{APP_NAME} could not start: {}", e.message);
             return ExitCode::from(1);
         }
+    };
+    #[cfg(feature = "native")]
+    let single = if cli.native {
+        match vx_shell::native::claim(&ctx, &cli) {
+            vx_shell::native::Claim::Second => return ExitCode::SUCCESS,
+            vx_shell::native::Claim::First(l) => Some(l),
+            vx_shell::native::Claim::Unprotected => None,
+        }
+    } else {
+        None
     };
     tracing::info!(target: "vortexmc", "{APP_NAME} {} starting", vx_core::release_info::VERSION);
     let rt = tokio::runtime::Builder::new_multi_thread()
@@ -138,6 +149,15 @@ fn main() -> ExitCode {
         tracing::warn!(target: "vortexmc", "Development HTTP bridge is ON (VORTEXMC_DEV_HTTP_BRIDGE=1)");
     }
     let app = Arc::new(app);
+    #[cfg(feature = "native")]
+    if cli.native {
+        return vx_shell::native::run(&cli, ctx, app, rt, started, single);
+    }
+    #[cfg(not(feature = "native"))]
+    if cli.native {
+        eprintln!("{APP_NAME} was built without the native window.");
+        return ExitCode::from(1);
+    }
     let mut server =
         match uiserver::UiServer::start(rt.handle(), vx_shell::ui_dir(), app.sources.clone()) {
             Ok(s) => s,

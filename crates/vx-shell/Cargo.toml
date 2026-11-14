@@ -11,7 +11,9 @@ path = "src/main.rs"
 required-features = ["gui"]
 
 [features]
-default = ["gui"]
+default = ["gui", "native"]
+# `vortexmc --native`: the Slint window instead of the webview (crates/vx-ui). The webview stays the default until U10.
+native = ["dep:vx-ui", "vx-ui/gui"]
 # The window (tao + wry). Off for tooling (xtask) and for headless tests of the bridge and the UI server.
 gui = ["dep:tao", "dep:wry"]
 
@@ -24,6 +26,7 @@ vx-health.workspace = true
 vx-import.workspace = true
 vx-horizon.workspace = true
 vx-home.workspace = true
+vx-ui = { workspace = true, optional = true }
 serde.workspace = true
 serde_json.workspace = true
 tracing.workspace = true

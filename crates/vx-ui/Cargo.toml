@@ -15,7 +15,7 @@ vx-core.workspace = true
 serde.workspace = true
 serde_json.workspace = true
 tracing.workspace = true
-slint = { version = "1", optional = true, default-features = false, features = ["std", "compat-1-2", "backend-winit-wayland", "backend-winit-x11", "renderer-software", "accessibility"] }
+slint = { version = "1", optional = true, default-features = false, features = ["std", "compat-1-2", "backend-winit-wayland", "backend-winit-x11", "renderer-software", "accessibility", "unstable-winit-030"] }
 
 [build-dependencies]
 slint-build = { version = "1", optional = true }

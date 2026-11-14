@@ -5,6 +5,7 @@
 
 use crate::i18n;
 use serde_json::{json, Value};
+use std::sync::atomic::{AtomicBool, Ordering};
 use std::sync::Arc;
 use vx_core::events::{EventBus, Subscription};
 
@@ -51,13 +52,14 @@ pub struct Bridge {
     call: CallFn,
     bus: Arc<EventBus>,
     methods: Arc<Vec<String>>,
+    restarting: Arc<AtomicBool>,
 }
 
 impl Bridge {
     /// `methods`: the registered names (the shim defines exactly these). An unknown name is the `missing` error
     /// without reaching the registry.
     pub fn new(call: CallFn, bus: Arc<EventBus>, methods: Vec<String>) -> Self {
-        Self { call, bus, methods: Arc::new(methods) }
+        Self { call, bus, methods: Arc::new(methods), restarting: Arc::new(AtomicBool::new(false)) }
     }
 
     /// Blocking. Only from a plain thread.
@@ -65,7 +67,16 @@ impl Bridge {
         if !self.methods.is_empty() && !self.methods.iter().any(|m| m == name) {
             return Err(ApiError::new("missing", i18n::t_with("api.backend_method_name_is_not_available", &[("name", name)])));
         }
-        unwrap_envelope(name, (self.call)(name, args))
+        let out = unwrap_envelope(name, (self.call)(name, args));
+        if name == "restart_app" && out.is_ok() {
+            self.restarting.store(true, Ordering::SeqCst); // the single-instance listener now answers "leaving"
+        }
+        out
+    }
+
+    /// `restart_app` succeeded: a new copy is starting and this one quits shortly.
+    pub fn restarting(&self) -> Arc<AtomicBool> {
+        self.restarting.clone()
     }
 
     /// Run a call on its own std thread (like pywebview: one worker per call) and hand the result to `done`.
@@ -124,6 +135,17 @@ mod tests {
         assert_eq!((e.code.as_str(), e.message.as_str()), ("bad_response", "Bad response from \"app_info\""));
         let e = bridge(json!({"ok": true})).call("nosuch", vec![]).unwrap_err();
         assert_eq!((e.code.as_str(), e.message.as_str()), ("missing", "Backend method \"nosuch\" is not available"));
+    }
+
+    #[test]
+    fn restart_marks_the_copy_as_leaving() {
+        let b = bridge(json!({"ok": true, "data": true}));
+        assert!(!b.restarting().load(Ordering::SeqCst));
+        let b = Bridge::new(Arc::new(|_, _| json!({"ok": true, "data": true})), Arc::new(EventBus::new()), vec![]);
+        b.call("get_config", vec![]).unwrap();
+        assert!(!b.restarting().load(Ordering::SeqCst));
+        b.call("restart_app", vec![]).unwrap();
+        assert!(b.restarting().load(Ordering::SeqCst));
     }
 
     #[test]

@@ -583,6 +583,7 @@ fn cli_like_argparse() {
             && c.home.as_deref() == Some("/h")
             && c.link.as_deref() == Some("vortexmc://open")
     );
+    assert!(a(&["x", "--native"]).unwrap().native);
     assert_eq!(a(&["x", "--nope"]).unwrap_err().0, 2);
     assert_eq!(a(&["x", "--home"]).unwrap_err().0, 2);
     assert_eq!(a(&["x", "-h"]).unwrap_err().0, 0);

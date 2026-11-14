@@ -1,6 +1,6 @@
 //! fonts.css as data: which family each bundled file serves, its weight range and the unicode ranges that pick
 //! the Latin or Latin-extended subset. The woff2 files are converted to TrueType (tools/native_ui/build_fonts.py)
-//! because Slint loads TTF/OTF; `register_all` (gui) hands them to the renderer. The icon font is kept for the
+//! because Slint loads TTF/OTF; ui/shell.slint imports each one, which embeds and registers it. The icon font is kept for the
 //! XMCL layout's ligature glyphs (U3).
 
 pub struct Face {
@@ -37,29 +37,10 @@ pub fn families() -> Vec<&'static str> {
     v
 }
 
-macro_rules! bytes {
-    ($($n:literal),* $(,)?) => { &[$(($n, include_bytes!(concat!("../assets/fonts/", $n, ".ttf")) as &[u8])),*] };
-}
-
-/// The TrueType data for every face, keyed by `Face::file`.
-pub static DATA: &[(&str, &[u8])] = bytes![
-    "inter-latin-wght-normal", "inter-latin-ext-wght-normal", "onest-latin-wght-normal", "onest-latin-ext-wght-normal",
-    "bricolage-grotesque-latin-wght-normal", "bricolage-grotesque-latin-ext-wght-normal",
-    "atkinson-hyperlegible-next-latin-wght-normal", "atkinson-hyperlegible-next-latin-ext-wght-normal",
-    "roboto-400", "roboto-500", "roboto-700", "material-icons",
-];
-
-pub fn data(file: &str) -> Option<&'static [u8]> {
-    DATA.iter().find(|(n, _)| *n == file).map(|(_, d)| *d)
-}
-
-#[cfg(feature = "gui")]
-pub fn register_all() {
-    for (name, bytes) in DATA {
-        if let Err(e) = slint::register_font_from_memory(bytes) {
-            tracing::warn!("could not register font {name}: {e}");
-        }
-    }
+/// Where a face's TrueType file is in the source tree. The files are embedded into the binary once, by the `import`
+/// lines at the top of ui/shell.slint (Slint registers a font that a .slint file imports); a test keeps the two in step.
+pub fn source_path(file: &str) -> std::path::PathBuf {
+    std::path::Path::new(env!("CARGO_MANIFEST_DIR")).join("assets/fonts").join(format!("{file}.ttf"))
 }
 
 #[cfg(test)]
@@ -95,8 +76,16 @@ mod tests {
         faces.sort();
         assert_eq!(files, faces);
         for f in FACES {
-            let d = data(f.file).unwrap_or_else(|| panic!("{} has TrueType data", f.file));
+            let d = std::fs::read(source_path(f.file)).unwrap_or_else(|_| panic!("{} has TrueType data", f.file));
             assert!(d.starts_with(&[0, 1, 0, 0]) || d.starts_with(b"OTTO") || d.starts_with(b"true"), "{} is sfnt", f.file);
+        }
+    }
+
+    #[test]
+    fn the_shell_imports_every_face() {
+        let slint = include_str!("../ui/shell.slint");
+        for f in FACES {
+            assert!(slint.contains(&format!("import \"../assets/fonts/{}.ttf\";", f.file)), "{} is not imported by shell.slint", f.file);
         }
     }
 
@@ -104,7 +93,7 @@ mod tests {
     fn variable_faces_keep_the_weight_axis() {
         // the fvar table tag is present in each variable file
         for f in FACES.iter().filter(|f| f.weight.0 != f.weight.1) {
-            let d = data(f.file).unwrap();
+            let d = std::fs::read(source_path(f.file)).unwrap();
             assert!(d.windows(4).any(|w| w == b"fvar"), "{} lost its wght axis", f.file);
         }
         assert_eq!(families().len(), 6);

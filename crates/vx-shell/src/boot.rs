@@ -178,10 +178,12 @@ pub struct Cli {
     pub debug: bool,
     pub home: Option<String>,
     pub no_splash: bool,
+    /// Open the native (Slint) window instead of the webview.
+    pub native: bool,
     pub link: Option<String>,
 }
 
-pub const USAGE: &str = "usage: vortexmc [-h] [--debug] [--home PATH] [--no-splash] [link]";
+pub const USAGE: &str = "usage: vortexmc [-h] [--debug] [--home PATH] [--no-splash] [--native] [link]";
 
 /// Err((exit code, text to print)) for --help (0) and for usage errors (2), like argparse.
 pub fn parse_args(argv: &[String]) -> Result<Cli, (i32, String)> {
@@ -193,12 +195,13 @@ pub fn parse_args(argv: &[String]) -> Result<Cli, (i32, String)> {
         match a.as_str() {
             "-h" | "--help" => {
                 return Err((0, format!(
-                    "{USAGE}\n\n{} {}\n\npositional arguments:\n  link         a vortexmc:// link (reserved for deep links: for now it only skips the splash)\n\noptions:\n  -h, --help   show this help message and exit\n  --debug      enable the webview inspector\n  --home PATH  data directory (default: per-OS location)\n  --no-splash  skip the start-up splash screen",
+                    "{USAGE}\n\n{} {}\n\npositional arguments:\n  link         a vortexmc:// link (reserved for deep links: for now it only skips the splash)\n\noptions:\n  -h, --help   show this help message and exit\n  --debug      enable the webview inspector\n  --home PATH  data directory (default: per-OS location)\n  --no-splash  skip the start-up splash screen\n  --native     open the native window (no webview)",
                     vx_core::release_info::APP_NAME, vx_core::release_info::VERSION
                 )))
             }
             "--debug" => cli.debug = true,
             "--no-splash" => cli.no_splash = true,
+            "--native" => cli.native = true,
             "--home" => match it.next() {
                 Some(v) => cli.home = Some(v.clone()),
                 None => return err("argument --home: expected one argument".into()),
