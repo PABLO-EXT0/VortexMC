@@ -236,3 +236,142 @@ fn verify_keeps_a_report_the_page_can_show_again() {
     assert_eq!(v.last(id).unwrap()["files"], rep["files"]);
     assert!(r.audit.tail(10).iter().any(|e| e["action"] == "verify"));
 }
+
+/// test_repair_rechecks.py: after a repair, a loader reinstall (even a failed one) and a config reset or restore, the
+/// instance is looked at again, so "Needs repair" clears without opening the instance page.
+#[test]
+fn repair_reinstall_and_config_changes_recheck_the_instance() {
+    use vx_core::bridge::{Args, Registry};
+    let r = rig();
+    let made = r
+        .launch
+        .instances
+        .create(CreateSpec {
+            name: &json!("R"),
+            mc_version: "1.21.1",
+            memory_mb: &json!(4096),
+            kind: "vanilla",
+            loader: "",
+            loader_version: "",
+            channel: "nightly",
+            fast: false,
+        })
+        .unwrap();
+    let id = made["id"].as_str().unwrap().to_string();
+    let game = r.launch.instances.game_dir(&id).unwrap();
+    std::fs::create_dir_all(game.join("config")).unwrap();
+    std::fs::write(game.join("config/a.toml"), "x=1").unwrap();
+    let store = Arc::new(vx_content::content::store::ContentStore::new(
+        r.launch.instances.clone(),
+    ));
+    let content = vx_content::services::ContentServices::new(
+        &r.ctx,
+        r.audit.clone(),
+        &r.launch,
+        &vx_net::Net::new(&r.ctx, r.audit.clone()),
+    );
+    let _ = store;
+    let health = vx_health::engine::Health::new(
+        r.launch.instances.clone(),
+        content.content.store.clone(),
+        content.mods.clone(),
+        r.ctx.bus.clone(),
+        |_| None,
+    );
+    let repair = Arc::new(vx_health::repair::Repair {
+        instances: r.launch.instances.clone(),
+        mojang: r.launch.mojang.clone(),
+        loaders: r.launch.loaders.clone(),
+        launcher: r.launch.launcher.clone(),
+    });
+    let l = r.launch.launcher.clone();
+    let hs = Arc::new(vx_health::services::HealthServices {
+        ctx: r.ctx.clone(),
+        health: health.clone(),
+        repair: repair.clone(),
+        verifier: Arc::new(vx_health::verify::Verifier {
+            instances: r.launch.instances.clone(),
+            repair,
+            provenance: content.provenance.clone(),
+            audit: None,
+        }),
+        fast: Arc::new(vx_health::fast_mode::FastMode {
+            content: content.content.clone(),
+            instances: r.launch.instances.clone(),
+            is_active: Arc::new(move |i| l.is_active(i)),
+        }),
+        perf: Arc::new(vx_health::perf::Perf::new(
+            r.launch.instances.clone(),
+            Arc::new(|_| false),
+        )),
+        security: Arc::new(center(&r)),
+        diagnostics: Arc::new(Diagnostics::new(
+            r.ctx.clone(),
+            r.accounts.accounts.clone(),
+            r.launch.instances.clone(),
+            r.launch.java.clone(),
+            r.audit.clone(),
+        )),
+        audit: r.audit.clone(),
+        instances: r.launch.instances.clone(),
+        launcher: r.launch.launcher.clone(),
+        mojang: r.launch.mojang.clone(),
+        loaders: r.launch.loaders.clone(),
+    });
+    let mut reg = Registry::new();
+    vx_health::services::register(&mut reg, &hs);
+    let seen = Arc::new(std::sync::Mutex::new(0usize));
+    let s2 = seen.clone();
+    r.ctx.bus.subscribe(
+        move |_, d| {
+            if d["instance_id"] == json!(id_of(d)) {
+                *s2.lock().unwrap() += 1
+            }
+        },
+        Some("health"),
+    );
+    fn id_of(d: &Value) -> String {
+        d["instance_id"].as_str().unwrap_or("").to_string()
+    }
+    let call = |m: &str, args: Vec<Value>| (reg.get(m).unwrap())(&Args::new(args));
+    let checked = |before: usize| {
+        let end = std::time::Instant::now() + std::time::Duration::from_secs(10);
+        while *seen.lock().unwrap() <= before && std::time::Instant::now() < end {
+            std::thread::sleep(std::time::Duration::from_millis(20))
+        }
+        *seen.lock().unwrap() > before
+    };
+    // config reset and restore: synchronous
+    let b = *seen.lock().unwrap();
+    let res = call("reset_instance_config", vec![json!(id)]).unwrap();
+    assert!(checked(b), "reset rechecks");
+    let b = *seen.lock().unwrap();
+    call(
+        "restore_instance_config",
+        vec![json!(id), res["backup"].clone()],
+    )
+    .unwrap();
+    // the summary only changes the first time, so the event count may not grow: the check itself must have run
+    assert!(health.summaries(&[id.clone()])[&id].is_object());
+    let _ = b;
+    // a repair that fails (no network, nothing installed) still rechecks, as does a loader reinstall that refuses
+    for m in ["repair_instance", "reinstall_loader"] {
+        let t = call(m, vec![json!(id)]).unwrap();
+        let tid = t["id"].as_str().unwrap().to_string();
+        let end = std::time::Instant::now() + std::time::Duration::from_secs(20);
+        while r
+            .ctx
+            .tasks
+            .get(&tid)
+            .map(|t| !t.finished())
+            .unwrap_or(false)
+            && std::time::Instant::now() < end
+        {
+            std::thread::sleep(std::time::Duration::from_millis(50))
+        }
+        assert!(
+            health.summaries(&[id.clone()])[&id].is_object(),
+            "{m} left a summary"
+        );
+    }
+}

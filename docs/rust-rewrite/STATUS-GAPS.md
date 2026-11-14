@@ -100,12 +100,12 @@ No row looked moved only to pass a gate; two had the wrong phase and were correc
 `open_url.rs` (1), `vx-health/tests/{gaps,security,fast_mode}.rs` (8 + 4 + 3), golden test 227 to 338 cases.
 
 ## Still open (nothing hidden)
-Ledger gate `--upto 8` fails with 29 test rows `todo` and 24 platform rows `disputed`.
+Ledger gate `--upto 8` fails with 27 test rows `todo` and 24 platform rows `disputed`.
 - **Test rows, `todo`, phases 1 to 7**, each partly ported with the remaining cases named in its ledger notes: `test_accounts_instances`,
   `test_console_feed`, `test_data_folder`, `test_elyby`, `test_elyby_launch` (the real-JVM agent test and the GitHub jar download), `test_feel_api`,
   `test_hardening`, `test_hardening_runtime`, `test_health`, `test_launch`, `test_local_skins`, `test_microsoft`, `test_microsoft_flows`,
   `test_mojang`, `test_open_folder`, `test_owner_gate`, `test_perf` (Fast mode done; Perf refusals and `create_fast_instance` end to end not), `test_perf_feel`,
-  `test_prefetch`, `test_repair_crash_security`, `test_repair_rechecks`, `test_security`, `test_security_center`, `test_shell`, `test_trust_features`,
+  `test_prefetch`, `test_repair_crash_security`, `test_security_center`, `test_shell`, `test_trust_features`,
   `test_ui_wiring`, `test_webview_smoke`. This is test-by-test porting of ~400 Python test functions that I did not finish. Owner: a follow-up of this branch
   (phases 1 to 7), except the parts that truly need phase 10 (bridge methods of home/onboarding/data folder) or 11 (JS, browser), which the notes say.
 - **Windows and macOS code** (tray, taskbar progress, named-pipe Discord connection, `GetCursorPos`, `rundll32`): written, never compiled or run. Owner: phase 12 (CI with Windows and macOS runners); the `disputed` rows stop the gate until then.

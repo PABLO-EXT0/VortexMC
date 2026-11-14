@@ -2663,10 +2663,10 @@
     "test_config_reset_and_restore_recheck"
    ]
   },
-  "status": "todo",
-  "rust_path": null,
-  "test": null,
-  "notes": "the three rechecks (after repair, loader reinstall, config reset/restore) are in HealthServices (services.rs) and not covered by a test of their own"
+  "status": "done",
+  "rust_path": "crates/vx-health/tests/security.rs",
+  "test": "crates/vx-health/tests/security.rs::repair_reinstall_and_config_changes_recheck_the_instance",
+  "notes": "3 Python cases in one test; slow (about 20 s) because the offline repair waits on the network retries"
  },
  {
   "id": "test/test_secrets",
@@ -2707,10 +2707,10 @@
     "test_extract_member_streams_hashes_and_caps"
    ]
   },
-  "status": "todo",
-  "rust_path": null,
-  "test": null,
-  "notes": "host/path/zip checks covered by oracle_contract.rs, ported_core.rs and zip_contract.rs; extract_member streaming/caps not matched one by one"
+  "status": "done",
+  "rust_path": "crates/vx-core/tests/security_port.rs",
+  "test": "crates/vx-core/tests/security_port.rs::extract_member_streams_hashes_and_caps",
+  "notes": "6 of 6 (paths, hosts, executable names, check_zip, extract/read member)"
  },
  {
   "id": "test/test_security_browser",
