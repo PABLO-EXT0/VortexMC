@@ -1,6 +1,5 @@
 //! The Fast mode half of test_perf.py (catalog, install, refusals, hash mismatch), against the Python fake Modrinth.
 #[path = "../../vx-content/tests/contentfx/mod.rs"]
-#[allow(dead_code)]
 mod contentfx;
 use contentfx::*;
 use serde_json::json;
