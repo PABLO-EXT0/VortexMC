@@ -62,13 +62,15 @@ impl App {
         let accounts =
             vx_game::accounts::AccountServices::new(&ctx, audit.clone(), Default::default());
         let launch = vx_game::launch::LaunchServices::new(&ctx, &net, &accounts);
-        let content = vx_content::services::ContentServices::new(&ctx, audit.clone(), &launch);
+        let content = vx_content::services::ContentServices::new(&ctx, audit.clone(), &launch, &net);
         let icons = net.icons.clone();
         let shots_content = content.clone();
+        let icons_content = content.clone();
         let sources = crate::uiserver::Sources {
             media_dir: Some(ctx.paths.backgrounds_dir()),
             icons: Some(Arc::new(move |u: &str| icons.get(u))),
             shots: Some(Arc::new(move |iid: &str, file: &str| shots_content.screenshots.served(iid, file))),
+            modicons: Some(Arc::new(move |iid: &str, file: &str| icons_content.mod_icons.served(iid, file))),
             ..Default::default()
         };
         let mut app = App {

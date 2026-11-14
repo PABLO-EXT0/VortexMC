@@ -1,0 +1,177 @@
+//! Bridge methods of api_content.py (Discover) and api_mods.py (the mod manager).
+
+use super::types::{check_kind, page_host_ok, SLUG, SORTS, SOURCES};
+use crate::services::ContentServices;
+use serde_json::{json, Map, Value};
+use std::sync::Arc;
+use vx_core::bridge::{require_dict, require_int, require_str, Args, Registry};
+use vx_core::security::external_host;
+use vx_core::{VxError, VxResult};
+use vx_game::loaders::meta::{check_id, LOADERS};
+
+pub const METHODS: &[&str] = &[
+    "search_content", "list_content_categories", "list_content_versions", "plan_content_install", "install_content",
+    "list_installed_content", "list_instance_worlds", "open_content_page",
+    "list_mods", "set_mod_enabled", "remove_mod", "undo_mod_change", "check_mod_updates", "update_mods", "switch_mod_version",
+];
+
+const QUERY_MAX: usize = 100;
+
+fn text(p: &Map<String, Value>, key: &str, default: &str, max_len: usize) -> VxResult<String> {
+    match p.get(key) {
+        None => Ok(default.to_string()),
+        Some(Value::String(s)) if s.chars().count() <= max_len => Ok(s.trim().to_string()),
+        _ => Err(VxError::validation(format!("{key} must be text of up to {max_len} characters"))),
+    }
+}
+
+fn version(p: &Map<String, Value>, key: &str) -> VxResult<String> {
+    let v = text(p, key, "", 64)?;
+    if !v.is_empty() && check_id(&json!(v), key).is_err() {
+        return Err(VxError::validation(format!("Bad {key}")));
+    }
+    Ok(v)
+}
+
+fn known_loader(l: &str) -> VxResult<()> {
+    if !l.is_empty() && !LOADERS.iter().any(|(k, _)| *k == l) {
+        return Err(VxError::validation(format!("Unknown loader: {l}")));
+    }
+    Ok(())
+}
+
+pub fn register(reg: &mut Registry, s: &Arc<ContentServices>) {
+    macro_rules! add {
+        ($name:literal, |$s:ident, $a:ident| $body:expr) => {{
+            let $s = s.clone();
+            reg.add($name, move |$a: &Args| -> VxResult<Value> { $body });
+        }};
+    }
+    add!("search_content", |s, a| {
+        let p = a.dict(0, "params")?;
+        let sources: Vec<String> = match p.get("sources") {
+            None => SOURCES.iter().map(|s| s.to_string()).collect(),
+            Some(Value::Array(l)) if l.iter().all(|x| x.as_str().is_some_and(|x| SOURCES.contains(&x))) => l.iter().map(|x| x.as_str().unwrap().to_string()).collect(),
+            _ => return Err(VxError::validation("sources must be a list of modrinth and/or curseforge")),
+        };
+        let loader = text(&p, "loader", "", 64)?;
+        known_loader(&loader)?;
+        let category = text(&p, "category", "", 64)?;
+        if !category.is_empty() && !SLUG.is_match(&category) {
+            return Err(VxError::validation("Bad category"));
+        }
+        let sort = text(&p, "sort", "relevance", 64)?;
+        if !SORTS.contains(&sort.as_str()) {
+            return Err(VxError::validation(format!("Unknown sort order: {sort}")));
+        }
+        let kind = check_kind(p.get("kind").unwrap_or(&json!("mod")))?;
+        let query = text(&p, "query", "", QUERY_MAX)?;
+        let mc = version(&p, "mc_version")?;
+        let page = require_int(p.get("page").unwrap_or(&json!(0)), "page", 0, 200)?;
+        s.content.search(&super::SearchArgs { query: &query, kind: &kind, sources: &sources, mc: &mc, loader: &loader, category: &category, sort: &sort, page,
+            show_incompatible: p.get("show_incompatible") == Some(&json!(true)) })
+    });
+    add!("list_content_categories", |s, a| Ok(json!(s.content.categories(&check_kind(a.get(0))?)?)));
+    add!("list_content_versions", |s, a| {
+        let source = a.str_max(0, "source", 16)?;
+        let loader = a.get(4).as_str().unwrap_or("").to_string();
+        known_loader(&loader)?;
+        let kind = check_kind(a.get(2))?;
+        let mc = version(&[("v".to_string(), a.get(3).clone())].into_iter().collect(), "v")?;
+        let project = crate::pystr(a.get(1));
+        Ok(json!(s.content.versions(&source, &project, &kind, &mc, &loader, a.get(5) == &json!(true))?))
+    });
+    fn install_args(a: &Args) -> VxResult<(String, String, String, String, String, String)> {
+        require_str(a.get(1), "source", 16, false)?;
+        if !a.get(4).is_string() || !a.get(5).is_string() {
+            return Err(VxError::validation("version_id and world must be text"));
+        }
+        Ok((a.str_max(0, "instance_id", 64)?, a.get(1).as_str().unwrap().to_string(), crate::pystr(a.get(2)), check_kind(a.get(3))?,
+            a.get(4).as_str().unwrap().to_string(), a.get(5).as_str().unwrap().chars().take(128).collect()))
+    }
+    add!("plan_content_install", |s, a| {
+        let (i, src, pid, kind, vid, world) = install_args(a)?;
+        s.content.plan(&i, &src, &pid, &kind, &vid, &world)
+    });
+    let st = s.clone();
+    reg.add("install_content", move |a: &Args| {
+        let (i, src, pid, kind, vid, world) = install_args(a)?;
+        let name = st.launch.instances.get(&i)?["name"].as_str().unwrap_or("").to_string();
+        let (s2, force) = (st.clone(), a.get(6) == &json!(true));
+        Ok(st.ctx.tasks.start(&format!("Adding to {name}"), true, move |t| s2.content.install(&i, &src, &pid, &kind, &vid, &world, force, t, "")).to_value())
+    });
+    add!("list_installed_content", |s, a| {
+        let id = a.str_max(0, "instance_id", 64)?;
+        s.launch.instances.get(&id)?;
+        Ok(json!(s.content.store.listing(&id)?))
+    });
+    add!("list_instance_worlds", |s, a| {
+        let id = a.str_max(0, "instance_id", 64)?;
+        s.launch.instances.get(&id)?;
+        Ok(json!(s.content.store.worlds(&id)?))
+    });
+    add!("open_content_page", |s, a| {
+        let url = a.str_max(0, "url", 500)?;
+        let known = page_host_ok(&json!(url));
+        let mut host = String::new();
+        if !known {
+            host = external_host(&url)?;
+            if a.get(1) != &json!(true) {
+                return Err(VxError::confirm_required(format!("This opens {host} in your browser, a site VortexMC does not know.")).with_details(json!({"host": host})));
+            }
+        }
+        vx_core::osutil::open_url(&url)?;
+        if !known {
+            s.audit.record("open_external_url", &[("host", json!(host))]);
+        }
+        Ok(json!(true))
+    });
+
+    // --- api_mods.py ---
+    add!("list_mods", |s, a| {
+        let iid = a.str_max(0, "instance_id", 64)?;
+        let mut data = s.mods.list(&iid)?;
+        let token = s.shots_token.lock().unwrap().clone();
+        let q = |x: &str| percent_encoding::utf8_percent_encode(x, percent_encoding::NON_ALPHANUMERIC).to_string();
+        for row in data["mods"].as_array_mut().unwrap() {
+            row["icon"] = json!(if token.is_empty() { String::new() } else { format!("/modicon/{token}/{}/{}", q(&iid), q(row["file"].as_str().unwrap_or(""))) });
+        }
+        Ok(data)
+    });
+    add!("set_mod_enabled", |s, a| {
+        let enabled = match a.get(2) { Value::Bool(b) => *b, _ => return Err(VxError::validation("enabled must be true or false")) };
+        Ok(json!(s.mods.toggle(&a.str_max(0, "instance_id", 64)?, &json!(a.str_max(1, "path", 200)?), enabled)?))
+    });
+    add!("remove_mod", |s, a| Ok(json!(s.mods.delete(&a.str_max(0, "instance_id", 64)?, &json!(a.str_max(1, "path", 200)?))?)));
+    add!("undo_mod_change", |s, a| Ok(json!(s.mods.undo(&a.str_max(0, "instance_id", 64)?, &a.str_max(1, "change_id", 40)?)?)));
+    add!("check_mod_updates", |s, a| s.mod_updates.check(&a.str_max(0, "instance_id", 64)?, &["mod"]));
+    let st = s.clone();
+    reg.add("update_mods", move |a: &Args| {
+        let paths: Vec<String> = match a.get(1) {
+            Value::Null => vec![],
+            Value::Array(l) if l.len() <= 500 && l.iter().all(Value::is_string) => l.iter().map(|x| x.as_str().unwrap().to_string()).collect(),
+            _ => return Err(VxError::validation("paths must be a list of mod paths")),
+        };
+        let iid = a.str_max(0, "instance_id", 64)?;
+        let name = st.launch.instances.get(&iid)?["name"].as_str().unwrap_or("").to_string();
+        let s2 = st.clone();
+        Ok(st.ctx.tasks.start(&format!("Updating mods in {name}"), true, move |t| s2.mod_updates.update(&iid, &paths, t)).to_value())
+    });
+    let st = s.clone();
+    reg.add("switch_mod_version", move |a: &Args| {
+        let iid = a.str_max(0, "instance_id", 64)?;
+        let path = a.str_max(1, "path", 200)?;
+        let vid = a.str_max(2, "version_id", 64)?;
+        let entry = st.content.store.read(&iid)?.get(&path).cloned().filter(|e| vx_core::bridge::truthy(&e["project_id"]));
+        let Some(entry) = entry else { return Err(VxError::validation("Only mods installed through VortexMC can switch version")) };
+        st.mods.instance(&iid)?;
+        let title = entry["title"].as_str().filter(|t| !t.is_empty()).unwrap_or(&path).to_string();
+        let label = format!("Changed version of {title}");
+        let (s2, force) = (st.clone(), a.get(3) == &json!(true));
+        let name = st.launch.instances.get(&iid)?["name"].as_str().unwrap_or("").to_string();
+        Ok(st.ctx.tasks.start(&format!("Changing version in {name}"), true, move |t| {
+            s2.content.install(&iid, entry["source"].as_str().unwrap_or(""), entry["project_id"].as_str().unwrap_or(""), "mod", &vid, "", force, t, &label)
+        }).to_value())
+    });
+    let _ = require_dict;
+}

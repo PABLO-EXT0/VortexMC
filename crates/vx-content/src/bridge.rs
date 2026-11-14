@@ -65,6 +65,7 @@ fn options(v: &Value) -> VxResult<Value> {
 }
 
 pub fn register(reg: &mut Registry, s: &Arc<ContentServices>) {
+    crate::content::bridge::register(reg, s);
     macro_rules! add {
         ($name:literal, |$s:ident, $a:ident| $body:expr) => {{
             let $s = s.clone();

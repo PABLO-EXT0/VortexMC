@@ -2,6 +2,10 @@
 //! usage, screenshots, servers, home servers and notifications.
 
 use crate::backups::Backups;
+use crate::content::curseforge::CurseForge;
+use crate::content::modrinth::Modrinth;
+use crate::content::Content;
+use crate::mods::{icons::ModIcons, manager::Mods, provenance::Provenance, updates::ModUpdates};
 use crate::home_servers::HomeServers;
 use crate::notifications::{Add, Notifications};
 use crate::removal::Removal;
@@ -37,6 +41,12 @@ pub struct ContentServices {
     pub servers: Arc<Servers>,
     pub home_servers: Arc<HomeServers>,
     pub notifications: Arc<Notifications>,
+    pub audit: Arc<AuditLog>,
+    pub content: Arc<Content>,
+    pub mods: Arc<Mods>,
+    pub mod_updates: ModUpdates,
+    pub provenance: Arc<Provenance>,
+    pub mod_icons: ModIcons,
     /// set once the UI server has its per-run token; screenshots are served only under it
     pub shots_token: Mutex<String>,
     /// set by the shell once a window exists (Python's `_window`); without it saving a file is "not available here"
@@ -44,7 +54,7 @@ pub struct ContentServices {
 }
 
 impl ContentServices {
-    pub fn new(ctx: &Arc<AppContext>, audit: Arc<AuditLog>, launch: &Arc<LaunchServices>) -> Arc<Self> {
+    pub fn new(ctx: &Arc<AppContext>, audit: Arc<AuditLog>, launch: &Arc<LaunchServices>, net: &Arc<vx_net::Net>) -> Arc<Self> {
         let paths = Arc::new(ctx.paths.clone());
         let instances = launch.instances.clone();
         let l = launch.launcher.clone();
@@ -73,7 +83,30 @@ impl ContentServices {
         *world_trash.notify.lock().unwrap() = Some(Box::new(move |title, body, tone, key| {
             n.add("trash", title, body, Add { tone, action: json!({"type": "open_world_trash"}), key, ..Default::default() });
         }));
+        let c = ctx.clone();
+        let key: Arc<dyn Fn() -> vx_core::VxResult<String> + Send + Sync> = Arc::new(move || {
+            c.secrets.get("curseforge_api_key").filter(|k| !k.is_empty()).ok_or_else(|| {
+                vx_core::VxError::not_configured("CurseForge is not configured. Set VORTEX_CF_API_KEY (see the README).").with_details(json!({"secret": "curseforge_api_key"}))
+            })
+        });
+        let c = ctx.clone();
+        let cf_key: Arc<dyn Fn() -> Option<String> + Send + Sync> = Arc::new(move || c.secrets.get("curseforge_api_key").filter(|k| !k.is_empty()));
+        let (a2, a3) = (active.clone(), active.clone());
+        let _ = a3;
+        let mut content = Content::new(paths.clone(), net.downloader.clone(), instances.clone(), a2, cf_key,
+            Arc::new(Modrinth::new(net.api_cache.clone(), crate::content::modrinth::API)), Arc::new(CurseForge::new(net.api_cache.clone(), key, crate::content::curseforge::API)),
+            Arc::new(|u: &str| crate::content::types::download_host_ok(&json!(u))));
+        content.applier.audit = Some(audit.clone());
+        let content = Arc::new(content);
+        let mods = Mods::new(instances.clone(), content.store.clone(), content.snapshots.clone(), active.clone(), trash.clone());
+        let provenance = Arc::new(Provenance::new(instances.clone(), content.store.clone()));
+        let p2 = provenance.clone();
+        *mods.provenance.lock().unwrap() = Some(Box::new(move |iid, paths| p2.states(iid, paths)));
+        let mod_updates = ModUpdates { content: content.clone(), mods: mods.clone() };
+        let gd = instances.clone();
+        let mod_icons = ModIcons::new(paths.cache_dir().join("modicons"), move |id| gd.game_dir(id));
         Arc::new(Self {
+            audit: audit.clone(), content, mods, mod_updates, provenance, mod_icons,
             ctx: ctx.clone(),
             launch: launch.clone(),
             storage_usage: StorageUsage::new(paths.clone(), instances.clone()),
@@ -90,6 +123,7 @@ impl ContentServices {
     /// Startup housekeeping for the pieces owned here (Python's `GameServices.maintain`); one failure never skips the next.
     pub fn maintain(&self) {
         self.trash.enforce("");
+        self.content.snapshots.purge_old(self.trash.keep_seconds());
         self.world_transfer.sweep();
         self.world_trash.tick();
     }

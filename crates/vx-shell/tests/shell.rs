@@ -944,12 +944,13 @@ fn test_ctx(
 /// The validation answers Python gave for every phase 5 handler (wrong types, bad ids, missing instance) must come back
 /// byte for byte; the happy paths depend on disk state and are covered by the crates' ported tests.
 #[test]
-fn golden_validation_cases_match_for_phase5_methods() {
+fn golden_validation_cases_match_for_phase5_and_6_methods() {
     let d = tempfile::tempdir().unwrap();
     let ctx = test_ctx(Some(d.path().join("home"))).unwrap();
     let app = vx_shell::app::App::build(ctx);
     let mut methods: Vec<&str> = vx_content::bridge::METHODS.to_vec();
     methods.extend(vx_game::loaders::bridge::METHODS);
+    methods.extend(vx_content::content::bridge::METHODS);
     let mut checked = 0;
     let mut bad = vec![];
     for m in methods {

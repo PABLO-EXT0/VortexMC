@@ -18,6 +18,7 @@ pub const FILE_EXTENSIONS: [&str; 2] = ["jar", "zip"];
 pub const DOWNLOAD_HOSTS: [&str; 3] = ["modrinth.com", "forgecdn.net", "curseforge.com"];
 pub const PAGE_HOSTS: [&str; 2] = ["modrinth.com", "curseforge.com"];
 
+pub static SLUG: LazyLock<Regex> = LazyLock::new(|| Regex::new(r"^[a-z0-9][a-z0-9_-]{0,63}$").unwrap());
 static REF: LazyLock<Regex> = LazyLock::new(|| Regex::new(r"^[A-Za-z0-9_-]{1,64}$").unwrap());
 static BAD_NAME_CHARS: LazyLock<Regex> = LazyLock::new(|| Regex::new(r#"[<>:"/\\|?*\x00-\x1f]"#).unwrap());
 
