@@ -4,7 +4,7 @@
 Prints {"base": ..., "endpoints": {...}} then answers JSON commands line by line:
   {"op": "set", "attr": "owned", "value": false}   {"op": "get", "attr": "refreshes"}
   {"op": "add", "attr": "revoked", "value": "MCTOKEN1"}  (set.add / list.append)
-  {"op": "setitem", "attr": "status", "key": "/mc/x", "value": 500}
+  {"op": "setitem", "attr": "status", "key": "/mc/x", "value": 500}   {"op": "stop"}
 """
 import dataclasses
 import json
@@ -46,5 +46,8 @@ for line in sys.stdin:
         getattr(fake, c["attr"])[c["key"]] = c["value"]
     elif op == "users":
         fake.users.update(c["value"])
+    elif op == "stop":   # the network goes away; the fake's own exit-time stop() then has nothing left to close
+        fake.stop()
+        fake.httpd = type("Stopped", (), {"shutdown": lambda s: None, "server_close": lambda s: None})()
     print(json.dumps(out, default=jsonable), flush=True)
 fake.stop()

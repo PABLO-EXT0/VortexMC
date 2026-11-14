@@ -170,7 +170,8 @@ impl Skins {
     }
 
     /// A skin or cape as base64, from the cache when seen before (texture URLs are content addressed).
-    fn texture(&self, url: &str) -> VxResult<Option<String>> {
+    #[doc(hidden)]
+    pub fn texture(&self, url: &str) -> VxResult<Option<String>> {
         let Ok(mut u) = url::Url::parse(url) else {
             return Ok(None);
         };

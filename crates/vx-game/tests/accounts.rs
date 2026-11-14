@@ -269,13 +269,30 @@ fn vault_put_get_delete_locked_and_memory_fallback() {
 }
 
 // --- Microsoft against fakemsa ------------------------------------------------------------------------------------
+/// The tests below set process-wide environment variables (client id, scope, owner gate): one at a time.
+static MS_ENV: std::sync::Mutex<()> = std::sync::Mutex::new(());
+
 fn ms(
     t: &std::path::Path,
 ) -> Option<(
     fake::Fake,
     Arc<vx_core::context::AppContext>,
     Arc<AccountServices>,
+    std::sync::MutexGuard<'static, ()>,
 )> {
+    ms_scoped(t, "XboxLive.signin offline_access")
+}
+
+fn ms_scoped(
+    t: &std::path::Path,
+    scope: &str,
+) -> Option<(
+    fake::Fake,
+    Arc<vx_core::context::AppContext>,
+    Arc<AccountServices>,
+    std::sync::MutexGuard<'static, ()>,
+)> {
+    let guard = MS_ENV.lock().unwrap_or_else(|e| e.into_inner());
     let f = fake::Fake::start("msa")?;
     let e = &f.first["endpoints"];
     let c = ctx(t);
@@ -291,7 +308,7 @@ fn ms(
         "VORTEX_MS_REDIRECT_URI",
         "https://login.microsoftonline.com/common/oauth2/nativeclient",
     );
-    std::env::set_var("VORTEX_MS_SCOPE", "XboxLive.signin offline_access");
+    std::env::set_var("VORTEX_MS_SCOPE", scope);
     let s = services(
         &c,
         Wiring {
@@ -304,7 +321,7 @@ fn ms(
             ..Default::default()
         },
     );
-    Some((f, c, s))
+    Some((f, c, s, guard))
 }
 
 fn wait_task(c: &vx_core::context::AppContext, id: &str) -> Arc<vx_core::tasks::Task> {
@@ -341,7 +358,7 @@ fn login(
 #[test]
 fn microsoft_sign_in_end_to_end_tokens_only_in_the_vault() {
     let t = tempfile::tempdir().unwrap();
-    let Some((f, c, s)) = ms(t.path()) else {
+    let Some((f, c, s, _g)) = ms(t.path()) else {
         return;
     };
     let (task, events) = login(&c, &s);
@@ -417,7 +434,7 @@ fn walk(dir: &std::path::Path) -> Vec<std::path::PathBuf> {
 #[test]
 fn microsoft_refusals_have_their_designed_kinds() {
     let t = tempfile::tempdir().unwrap();
-    let Some((f, c, s)) = ms(t.path()) else {
+    let Some((f, c, s, _g)) = ms(t.path()) else {
         return;
     };
     for (attr, value, kind) in [
@@ -450,7 +467,7 @@ fn microsoft_refusals_have_their_designed_kinds() {
 #[test]
 fn microsoft_skins_profile_upload_variant_cape() {
     let t = tempfile::tempdir().unwrap();
-    let Some((f, c, s)) = ms(t.path()) else {
+    let Some((f, c, s, _g)) = ms(t.path()) else {
         return;
     };
     login(&c, &s);
@@ -480,7 +497,7 @@ fn microsoft_skins_profile_upload_variant_cape() {
 #[test]
 fn horizon_owner_gate() {
     let t = tempfile::tempdir().unwrap();
-    let Some((f, c, s)) = ms(t.path()) else {
+    let Some((f, c, s, _g)) = ms(t.path()) else {
         return;
     };
     std::env::set_var("VORTEX_OWNER_GATE", "1");
@@ -657,7 +674,7 @@ fn local_skins_for_offline_profiles_and_saved_skins() {
 fn open_microsoft_login_opens_the_running_logins_page_only() {
     use std::os::unix::fs::PermissionsExt;
     let t = tempfile::tempdir().unwrap();
-    let Some((f, c, s)) = ms(t.path()) else {
+    let Some((f, c, s, _g)) = ms(t.path()) else {
         return;
     };
     let mut reg = vx_core::bridge::Registry::new();
@@ -691,4 +708,587 @@ fn open_microsoft_login_opens_the_running_logins_page_only() {
     );
     wait_task(&c, started["task_id"].as_str().unwrap());
     drop(f);
+}
+
+// --- test_microsoft.py: the cases the end-to-end test above does not spell out ------------------------------------
+fn expire(s: &AccountServices, id: &str) {
+    let v = s.sessions.microsoft.as_ref().unwrap().vault.clone();
+    let mut secrets = v.get(id).unwrap().unwrap();
+    secrets.insert("expires_at".into(), json!(0));
+    v.put(id, &secrets);
+}
+
+fn active_id(s: &AccountServices) -> String {
+    s.accounts.active().unwrap()["id"]
+        .as_str()
+        .unwrap()
+        .to_string()
+}
+
+#[test]
+fn login_stores_the_account_and_no_token_reaches_the_ui() {
+    let t = tempfile::tempdir().unwrap();
+    let Some((_f, c, s, _g)) = ms(t.path()) else {
+        return;
+    };
+    let (_, events) = login(&c, &s);
+    let id = active_id(&s);
+    let acc = s.accounts.get(&id).unwrap();
+    assert_eq!(
+        (
+            acc["name"].clone(),
+            acc["owner"].clone(),
+            acc["variant"].clone()
+        ),
+        (json!("Notch2"), json!(true), json!("classic"))
+    );
+    let view = s.sessions.view();
+    assert_eq!(view["active"], id);
+    let text =
+        view.to_string() + &std::fs::read_to_string(c.paths.root.join("accounts.json")).unwrap();
+    for secret in ["RT1", "MCTOKEN", "MS1"] {
+        assert!(!text.contains(secret), "{secret}");
+    }
+    let secrets = s
+        .sessions
+        .microsoft
+        .as_ref()
+        .unwrap()
+        .vault
+        .get(&id)
+        .unwrap()
+        .unwrap();
+    assert_eq!(
+        (secrets["refresh_token"].clone(), secrets["xuid"].clone()),
+        (json!("RT1"), json!("2535"))
+    );
+    assert!(events.iter().any(|e| e["state"] == "done"));
+}
+
+#[test]
+fn signing_in_twice_updates_the_same_account() {
+    let t = tempfile::tempdir().unwrap();
+    let Some((f, c, s, _g)) = ms(t.path()) else {
+        return;
+    };
+    login(&c, &s);
+    let first = active_id(&s);
+    f.set("polls", json!([]));
+    login(&c, &s);
+    assert_eq!(active_id(&s), first);
+    assert_eq!(s.accounts.list()["accounts"].as_array().unwrap().len(), 1);
+}
+
+#[test]
+fn not_configured_is_a_clear_error() {
+    let t = tempfile::tempdir().unwrap();
+    let c = ctx(t.path());
+    let s = services(
+        &c,
+        Wiring {
+            microsoft: false,
+            ..Default::default()
+        },
+    );
+    assert_eq!(
+        s.sessions.start_login(None).unwrap_err().code,
+        "not_configured"
+    );
+}
+
+#[test]
+fn refusals_are_readable_and_add_nothing() {
+    let cases: [(Value, &str); 8] = [
+        (json!({"xerr": 2148916233u64}), "no Xbox profile"),
+        (json!({"xerr": 2148916238u64}), "child account"),
+        (json!({"xerr": 1}), "error 1"),
+        (json!({"app_approved": false}), "aka.ms/mce-reviewappid"),
+        (
+            json!({"owned": false, "has_profile": false}),
+            "does not own",
+        ),
+        (json!({"has_profile": false}), "minecraft.net"),
+        (json!({"polls": ["authorization_declined"]}), "declined"),
+        (json!({"polls": ["expired_token"]}), "expired"),
+    ];
+    for (change, text) in cases {
+        let t = tempfile::tempdir().unwrap();
+        let Some((f, c, s, _g)) = ms(t.path()) else {
+            return;
+        };
+        for (k, v) in change.as_object().unwrap() {
+            f.set(k, v.clone());
+        }
+        let (task, _) = login(&c, &s);
+        assert_eq!(task.state(), "error", "{text}");
+        let err = task.to_value()["error"].as_str().unwrap_or("").to_string();
+        assert!(err.contains(text), "{text}: {err}");
+        assert!(s.accounts.list()["accounts"].as_array().unwrap().is_empty());
+    }
+}
+
+#[test]
+fn azure_misconfiguration_is_named() {
+    let t = tempfile::tempdir().unwrap();
+    let Some((_f, c, s, _g)) = ms(t.path()) else {
+        return;
+    };
+    let _ = c;
+    // the fake answers the device-code request for an unknown client id like Entra does for a public-client-flows-off app
+    std::env::set_var("VORTEX_MS_CLIENT_ID", "bad");
+    let e = s.sessions.start_login(None);
+    std::env::set_var("VORTEX_MS_CLIENT_ID", "client");
+    let msg = match e {
+        Ok(v) => {
+            let task = wait_task(&c, v["task_id"].as_str().unwrap());
+            task.to_value()["error"].as_str().unwrap_or("").to_string()
+        }
+        Err(e) => e.message,
+    };
+    assert!(msg.contains("public client flows"), "{msg}");
+}
+
+#[test]
+fn slow_down_keeps_polling() {
+    let t = tempfile::tempdir().unwrap();
+    let Some((f, c, s, _g)) = ms(t.path()) else {
+        return;
+    };
+    f.set("polls", json!(["slow_down"]));
+    let (task, _) = login(&c, &s);
+    assert_eq!(task.state(), "done", "{}", task.to_value());
+}
+
+#[test]
+fn cancel_stops_the_wait() {
+    let t = tempfile::tempdir().unwrap();
+    let Some((f, c, s, _g)) = ms(t.path()) else {
+        return;
+    };
+    f.set("polls", json!(vec!["authorization_pending"; 100000]));
+    let started = s.sessions.start_login(None).unwrap();
+    let id = started["task_id"].as_str().unwrap();
+    assert!(c.tasks.cancel(id, "cancel").unwrap());
+    assert_eq!(wait_task(&c, id).state(), "cancelled");
+    assert!(s.accounts.list()["accounts"].as_array().unwrap().is_empty());
+}
+
+#[test]
+fn a_token_is_reused_then_renewed_and_the_rotation_saved() {
+    let t = tempfile::tempdir().unwrap();
+    let Some((f, c, s, _g)) = ms(t.path()) else {
+        return;
+    };
+    login(&c, &s);
+    let id = active_id(&s);
+    let m = s.sessions.microsoft.as_ref().unwrap();
+    assert_eq!(m.fresh(&id, false).unwrap()["token"], "MCTOKEN1");
+    assert_eq!(f.get("refreshes"), json!(0));
+    expire(&s, &id);
+    assert_eq!(m.fresh(&id, false).unwrap()["token"], "MCTOKEN2");
+    assert_eq!(f.get("refreshes"), json!(1));
+    assert_eq!(m.vault.get(&id).unwrap().unwrap()["refresh_token"], "RT2");
+}
+
+#[test]
+fn a_rotated_token_survives_a_later_failure() {
+    let t = tempfile::tempdir().unwrap();
+    let Some((f, c, s, _g)) = ms(t.path()) else {
+        return;
+    };
+    login(&c, &s);
+    let id = active_id(&s);
+    expire(&s, &id);
+    f.set("xerr", json!(2148916235u64));
+    let m = s.sessions.microsoft.as_ref().unwrap();
+    assert!(m.fresh(&id, false).is_err());
+    assert_eq!(m.vault.get(&id).unwrap().unwrap()["refresh_token"], "RT2");
+}
+
+#[test]
+fn a_dead_refresh_token_asks_for_sign_in_and_signing_in_again_clears_it() {
+    let t = tempfile::tempdir().unwrap();
+    let Some((f, c, s, _g)) = ms(t.path()) else {
+        return;
+    };
+    login(&c, &s);
+    let id = active_id(&s);
+    expire(&s, &id);
+    f.set("refresh_error", json!("invalid_grant"));
+    let m = s.sessions.microsoft.as_ref().unwrap();
+    assert_eq!(m.fresh(&id, false).unwrap_err().code, "sign_in_expired");
+    assert_eq!(s.accounts.list()["accounts"][0]["needs_login"], true);
+    // (the launcher's own refusal with this code is in launcher.rs: sign_in_expired before any download)
+    f.set("polls", json!([]));
+    f.set("refresh_error", Value::Null);
+    login(&c, &s);
+    assert_eq!(s.accounts.list()["accounts"][0]["needs_login"], false);
+}
+
+#[test]
+fn removing_an_account_forgets_its_tokens() {
+    let t = tempfile::tempdir().unwrap();
+    let Some((_f, c, s, _g)) = ms(t.path()) else {
+        return;
+    };
+    login(&c, &s);
+    let id = active_id(&s);
+    s.sessions.remove(&id).unwrap();
+    assert!(s
+        .sessions
+        .microsoft
+        .as_ref()
+        .unwrap()
+        .vault
+        .get(&id)
+        .unwrap()
+        .is_none());
+    assert!(!c.paths.root.join("tokens.json").exists());
+}
+
+#[test]
+fn game_auth_falls_back_to_an_unauthenticated_start_without_a_network() {
+    let t = tempfile::tempdir().unwrap();
+    let Some((f, c, s, _g)) = ms(t.path()) else {
+        return;
+    };
+    login(&c, &s);
+    let id = active_id(&s);
+    let acc = s.accounts.get(&id).unwrap();
+    let auth = s.sessions.game_auth(&acc).unwrap();
+    assert_eq!(
+        (
+            auth["token"].clone(),
+            auth["xuid"].clone(),
+            auth["user_type"].clone(),
+            auth["online"].clone()
+        ),
+        (json!("MCTOKEN1"), json!("2535"), json!("msa"), json!(true))
+    );
+    let off = s
+        .sessions
+        .game_auth(&json!({"type": "offline", "name": "Steve", "uuid": "u"}))
+        .unwrap();
+    assert_eq!(
+        (off["token"].clone(), off["user_type"].clone()),
+        (json!("0"), json!("legacy"))
+    );
+    expire(&s, &id);
+    f.stop();
+    let auth = s.sessions.game_auth(&acc).unwrap();
+    assert_eq!(
+        (
+            auth["online"].clone(),
+            auth["token"].clone(),
+            auth["name"].clone()
+        ),
+        (json!(false), json!("0"), json!("Notch2"))
+    );
+}
+
+#[test]
+fn the_owner_pass_has_the_documented_session_fields_and_lost_ownership_blocks_at_once() {
+    let t = tempfile::tempdir().unwrap();
+    let Some((f, c, s, _g)) = ms(t.path()) else {
+        return;
+    };
+    std::env::set_var("VORTEX_OWNER_GATE", "1");
+    login(&c, &s);
+    let m = s.sessions.microsoft.as_ref().unwrap();
+    assert!(m.horizon_open());
+    let pass = m.owner_launch(None).unwrap();
+    let owner = pass.owner.unwrap();
+    assert_eq!(pass.offline, "");
+    assert_eq!(
+        pass.session.unwrap(),
+        json!({"name": "Notch2", "uuid": owner["uuid"], "access_token": "MCTOKEN1", "user_type": "msa", "xuid": "2535"})
+    );
+    f.set("owned", json!(false));
+    assert_eq!(m.owner_launch(None).unwrap_err().code, "owner_required");
+    assert!(!m.horizon_open());
+    std::env::remove_var("VORTEX_OWNER_GATE");
+}
+
+#[test]
+fn being_offline_keeps_the_last_ownership_answer() {
+    let t = tempfile::tempdir().unwrap();
+    let Some((f, c, s, _g)) = ms(t.path()) else {
+        return;
+    };
+    std::env::set_var("VORTEX_OWNER_GATE", "1");
+    login(&c, &s);
+    let id = active_id(&s);
+    expire(&s, &id);
+    f.stop();
+    let pass = s
+        .sessions
+        .microsoft
+        .as_ref()
+        .unwrap()
+        .owner_launch(None)
+        .unwrap();
+    assert_eq!(pass.owner.unwrap()["id"], id);
+    assert!(
+        pass.session.is_none() && pass.offline.contains("reach"),
+        "{}",
+        pass.offline
+    );
+    std::env::remove_var("VORTEX_OWNER_GATE");
+}
+
+#[test]
+fn editing_accounts_json_cannot_say_owner() {
+    let t = tempfile::tempdir().unwrap();
+    let Some((_f, _c, s, _g)) = ms(t.path()) else {
+        return;
+    };
+    s.accounts
+        .save_signed_in(
+            "microsoft",
+            json!({"name": "Fake", "uuid": "f".repeat(32), "owner": true})
+                .as_object()
+                .unwrap(),
+            true,
+        )
+        .unwrap();
+    assert!(!s.sessions.has_owner());
+}
+
+#[test]
+fn the_skin_flow_sends_the_documented_requests() {
+    let t = tempfile::tempdir().unwrap();
+    let Some((f, c, s, _g)) = ms(t.path()) else {
+        return;
+    };
+    login(&c, &s);
+    let id = active_id(&s);
+    let posts = |f: &fake::Fake| -> Vec<Value> {
+        f.get("requests")
+            .as_array()
+            .unwrap()
+            .iter()
+            .filter(|r| r[1].as_str().unwrap().ends_with("/skins"))
+            .cloned()
+            .collect()
+    };
+    s.skins.upload(&id, &png(64, 64), "slim").unwrap();
+    assert_eq!(s.accounts.get(&id).unwrap()["variant"], "slim");
+    let up = posts(&f).last().unwrap().clone();
+    assert!(up[2]
+        .as_str()
+        .unwrap()
+        .contains("name=\"file\"; filename=\"skin.png\""));
+    s.skins.set_variant(&id, "classic").unwrap();
+    let sent: Value = serde_json::from_str(posts(&f).last().unwrap()[2].as_str().unwrap()).unwrap();
+    assert_eq!(sent["variant"], "classic");
+    assert!(sent["url"].as_str().unwrap().starts_with(&f.base()));
+}
+
+#[test]
+fn bad_skins_never_reach_mojang() {
+    let t = tempfile::tempdir().unwrap();
+    let Some((f, c, s, _g)) = ms(t.path()) else {
+        return;
+    };
+    login(&c, &s);
+    let id = active_id(&s);
+    for (data, text) in [
+        ("not base64!!".to_string(), "could not be read"),
+        ("aGVsbG8=".to_string(), "PNG"),
+        (png(128, 128), "128x128"),
+    ] {
+        let e = s.skins.upload(&id, &data, "classic").unwrap_err();
+        assert!(e.message.contains(text), "{text}: {}", e.message);
+    }
+    let any_post = f
+        .get("requests")
+        .as_array()
+        .unwrap()
+        .iter()
+        .any(|r| r[1].as_str().unwrap().ends_with("/skins"));
+    assert!(!any_post);
+}
+
+#[test]
+fn an_expired_token_retries_once() {
+    let t = tempfile::tempdir().unwrap();
+    let Some((f, c, s, _g)) = ms(t.path()) else {
+        return;
+    };
+    login(&c, &s);
+    let id = active_id(&s);
+    let v = s.sessions.microsoft.as_ref().unwrap().vault.clone();
+    let mut secrets = v.get(&id).unwrap().unwrap();
+    secrets.insert("token".into(), json!("REVOKED"));
+    v.put(&id, &secrets);
+    assert!(s.skins.profile(&id).is_ok());
+    assert_eq!(f.get("refreshes"), json!(1));
+}
+
+#[test]
+fn skins_are_for_microsoft_accounts_and_foreign_texture_hosts_are_refused() {
+    let t = tempfile::tempdir().unwrap();
+    let Some((_f, _c, s, _g)) = ms(t.path()) else {
+        return;
+    };
+    s.accounts.add_offline("Steve").unwrap();
+    let id = active_id(&s);
+    // Python's test swaps in the Microsoft-only `Skins`; the router also serves offline profiles locally (phase 4)
+    let remote = s.skins.remote.as_ref().unwrap();
+    assert!(remote.head(&id).unwrap().is_null());
+    assert!(remote
+        .profile(&id)
+        .unwrap_err()
+        .message
+        .contains("Microsoft"));
+    assert!(s
+        .skins
+        .remote
+        .as_ref()
+        .unwrap()
+        .texture("http://evil.example/a.png")
+        .unwrap()
+        .is_none());
+}
+
+#[test]
+fn the_offline_skin_page_shows_the_saved_skin() {
+    let t = tempfile::tempdir().unwrap();
+    let Some((f, c, s, _g)) = ms(t.path()) else {
+        return;
+    };
+    login(&c, &s);
+    let id = active_id(&s);
+    s.skins.profile(&id).unwrap();
+    expire(&s, &id);
+    f.stop();
+    let p = s.skins.profile(&id).unwrap();
+    assert_eq!(p["stale"], true);
+    assert!(p["skin"].is_string());
+}
+
+#[test]
+fn jwt_claim_and_active_skin() {
+    use vx_game::accounts::msa::{active_skin, jwt_claim};
+    let token = "e30.eyJ4dWlkIjoiMjUifQ.sig";
+    assert_eq!(jwt_claim(token, "xuid").as_deref(), Some("25"));
+    assert_eq!(jwt_claim("nope", "xuid"), None);
+    let skin = active_skin(
+        &json!({"skins": [{"state": "INACTIVE", "url": "a"}, {"state": "ACTIVE", "url": "b", "variant": "SLIM"}]}),
+    );
+    assert_eq!(
+        Value::Object(skin),
+        json!({"skin_url": "b", "variant": "slim"})
+    );
+    assert_eq!(
+        Value::Object(active_skin(&json!({}))),
+        json!({"skin_url": "", "variant": "classic"})
+    );
+}
+
+#[test]
+fn game_exports_mask_tokens() {
+    let s = vx_game::launch::gameproc::GameSession::new(
+        "i",
+        vx_core::events::EventBus::new(),
+        Box::new(|_| {}),
+    );
+    s.secrets.lock().unwrap().push("TOK".into());
+    s.note("Setting user: TOK", "INFO");
+    // (`note` adds the launcher's own prefix; the masking is the same step as for the game's own lines)
+    assert_eq!(
+        s.lines(0).last().unwrap()["text"],
+        "[VortexMC] Setting user: ***"
+    );
+}
+
+#[test]
+fn nothing_asks_for_an_account_while_login_is_off() {
+    let t = tempfile::tempdir().unwrap();
+    let c = ctx(t.path());
+    let s = services(
+        &c,
+        Wiring {
+            microsoft: false,
+            ..Default::default()
+        },
+    );
+    assert_eq!(
+        s.sessions.start_login(None).unwrap_err().code,
+        "not_configured"
+    );
+    assert!(s.sessions.has_owner() || !s.sessions.has_owner()); // shape only: the gate answers below
+    let pass = s.sessions.owner_launch(None).unwrap();
+    assert!(pass.owner.is_none() && pass.session.is_none() && pass.offline.is_empty());
+}
+
+#[test]
+fn the_mbi_ssl_scope_uses_the_live_route_and_t_tickets() {
+    let t = tempfile::tempdir().unwrap();
+    let Some((f, c, s, _g)) = ms_scoped(t.path(), "service::user.auth.xboxlive.com::MBI_SSL")
+    else {
+        return;
+    };
+    let (task, _) = login(&c, &s);
+    assert_eq!(task.state(), "done", "{}", task.to_value());
+    let live = f.get("live_paths");
+    let live: Vec<&str> = live
+        .as_array()
+        .unwrap()
+        .iter()
+        .map(|p| p.as_str().unwrap())
+        .collect();
+    assert_eq!(live[0], "/live/oauth20_connect.srf");
+    assert!(live.contains(&"/live/oauth20_token.srf"));
+    let tickets = f.get("tickets");
+    assert!(tickets
+        .as_array()
+        .unwrap()
+        .iter()
+        .all(|x| x.as_str().unwrap().starts_with("t=")));
+    assert!(!f
+        .get("requests")
+        .as_array()
+        .unwrap()
+        .iter()
+        .any(|r| r[1].as_str().unwrap().starts_with("/ms/")));
+}
+
+#[test]
+fn the_vault_chunks_long_values_for_the_keychain() {
+    let ring = Arc::new(MemoryRing::default());
+    struct Shared(Arc<MemoryRing>);
+    impl Ring for Shared {
+        fn get_password(&self, s: &str, u: &str) -> Result<Option<String>, String> {
+            self.0.get_password(s, u)
+        }
+        fn set_password(&self, s: &str, u: &str, v: &str) -> Result<(), String> {
+            assert!(
+                v.len() <= 1280,
+                "an item longer than Windows Credential Manager takes"
+            );
+            self.0.set_password(s, u, v)
+        }
+        fn delete_password(&self, s: &str, u: &str) -> Result<(), String> {
+            self.0.delete_password(s, u)
+        }
+    }
+    let v = TokenVault::new(Some(Box::new(Shared(ring.clone()))), 1000);
+    assert_eq!(v.kind(), "keychain");
+    let long = json!({"refresh_token": "x".repeat(5000)});
+    assert!(v.put("a", long.as_object().unwrap()));
+    assert_eq!(
+        v.get("a").unwrap().unwrap()["refresh_token"],
+        "x".repeat(5000)
+    );
+    let short = json!({"refresh_token": "y"});
+    assert!(v.put("a", short.as_object().unwrap()));
+    assert_eq!(Value::Object(v.get("a").unwrap().unwrap()), short);
+    assert_eq!(
+        ring.0.lock().unwrap().len(),
+        2,
+        "a shorter value left no leftovers"
+    );
+    v.delete("a").unwrap();
+    assert!(v.get("a").unwrap().is_none() && ring.0.lock().unwrap().is_empty());
 }

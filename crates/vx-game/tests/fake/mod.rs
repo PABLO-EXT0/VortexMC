@@ -70,6 +70,10 @@ impl Fake {
     pub fn setitem(&self, attr: &str, key: &str, value: Value) {
         self.cmd(json!({"op": "setitem", "attr": attr, "key": key, "value": value}));
     }
+    /// The network goes away (Python's `msa.stop()`).
+    pub fn stop(&self) {
+        self.cmd(json!({"op": "stop"}));
+    }
     pub fn users(&self, value: Value) {
         self.cmd(json!({"op": "users", "value": value}));
     }

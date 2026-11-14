@@ -1016,3 +1016,24 @@ fn signed_in_account_reaches_the_command_line_and_stays_out_of_logs() {
     let shown = redact(&cmd);
     assert!(!shown.contains("MCTOKEN") && !shown.contains("2535"));
 }
+
+/// test_microsoft.py::test_dead_refresh_token_asks_for_sign_in, the launch half: an account whose sign-in expired stops
+/// the launch before anything is downloaded.
+#[cfg(unix)]
+#[test]
+fn an_expired_sign_in_stops_the_launch_with_its_own_code() {
+    let Some(r) = rig("exit 0\n", false) else {
+        return;
+    };
+    std::env::set_var("VORTEX_MS_LOGIN", "1");
+    std::env::set_var("VORTEX_OWNER_GATE", "1");
+    let fields = json!({"name": "Notch2", "uuid": "069a79f444e94726a5befca90e38aaf5", "needs_login": true, "owner": true});
+    r.accounts
+        .accounts
+        .save_signed_in("microsoft", fields.as_object().unwrap(), true)
+        .unwrap();
+    let e = r.launcher.launch("abc", false, None).unwrap_err();
+    std::env::remove_var("VORTEX_OWNER_GATE");
+    assert_eq!(e.code, "sign_in_expired");
+    assert_eq!(r.launcher.state("abc"), "idle", "nothing was started");
+}
