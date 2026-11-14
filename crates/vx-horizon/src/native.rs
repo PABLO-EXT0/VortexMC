@@ -228,7 +228,7 @@ impl HorizonNative {
 
     // --- plan ---
     /// (the build these mods need, the base it starts from). No plan when no native mod is on.
-    fn plan(
+    pub fn plan(
         &self,
         instance: &Value,
         store: &ModStore,
