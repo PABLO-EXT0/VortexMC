@@ -3928,6 +3928,7 @@ name = "vx-game"
 version = "1.1.0"
 dependencies = [
  "base64 0.22.1",
+ "flate2",
  "hex",
  "keyring",
  "md-5",
@@ -3997,6 +3998,7 @@ dependencies = [
  "time",
  "tokio",
  "tracing",
+ "vx-content",
  "vx-core",
  "vx-game",
  "vx-net",

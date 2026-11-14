@@ -19,6 +19,8 @@ pub fn registered_methods() -> &'static [&'static str] {
         v.extend(vx_net::bridge::METHODS);
         v.extend(vx_game::accounts::bridge::METHODS);
         v.extend(vx_game::launch::bridge::METHODS);
+        v.extend(vx_game::loaders::bridge::METHODS);
+        v.extend(vx_content::bridge::METHODS);
         v.sort();
         v
     })

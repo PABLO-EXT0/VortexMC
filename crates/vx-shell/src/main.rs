@@ -143,6 +143,7 @@ fn main() -> ExitCode {
                 return ExitCode::from(1);
             }
         };
+    *app.content.shots_token.lock().unwrap() = server.token.clone();
     if dev && std::env::var("VORTEXMC_DEV_HEADLESS").as_deref() == Ok("1") {
         app.housekeeping();
         println!("{}/index.html", server.base);

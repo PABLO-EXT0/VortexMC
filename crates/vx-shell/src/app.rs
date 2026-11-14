@@ -14,6 +14,7 @@ pub struct App {
     pub net: Arc<vx_net::Net>,
     pub accounts: Arc<vx_game::accounts::AccountServices>,
     pub launch: Arc<vx_game::launch::LaunchServices>,
+    pub content: Arc<vx_content::services::ContentServices>,
     pub registry: Registry,
     pub window: Arc<WindowController>,
     pub taskbar: Arc<Taskbar>,
@@ -61,10 +62,13 @@ impl App {
         let accounts =
             vx_game::accounts::AccountServices::new(&ctx, audit.clone(), Default::default());
         let launch = vx_game::launch::LaunchServices::new(&ctx, &net, &accounts);
+        let content = vx_content::services::ContentServices::new(&ctx, audit.clone(), &launch);
         let icons = net.icons.clone();
+        let shots_content = content.clone();
         let sources = crate::uiserver::Sources {
             media_dir: Some(ctx.paths.backgrounds_dir()),
             icons: Some(Arc::new(move |u: &str| icons.get(u))),
+            shots: Some(Arc::new(move |iid: &str, file: &str| shots_content.screenshots.served(iid, file))),
             ..Default::default()
         };
         let mut app = App {
@@ -73,6 +77,7 @@ impl App {
             net,
             accounts,
             launch,
+            content,
             registry: Registry::new(),
             window,
             taskbar,
@@ -85,6 +90,10 @@ impl App {
         vx_net::bridge::register(&mut reg, &app.net, &app.ctx);
         vx_game::accounts::bridge::register(&mut reg, &app.accounts);
         vx_game::launch::bridge::register(&mut reg, &app.launch, &app.ctx);
+        vx_game::loaders::bridge::register(&mut reg, &app.launch.loaders, &app.launch.launcher, &app.ctx);
+        vx_content::bridge::register(&mut reg, &app.content);
+        let content = app.content.clone();
+        app.config_hooks.lock().unwrap().push(Box::new(move || content.config_changed()));
         app.registry = reg;
         app
     }
@@ -93,11 +102,14 @@ impl App {
     pub fn housekeeping(&self) {
         let downloads = self.net.downloads.clone();
         let sessions = self.accounts.sessions.clone();
+        let content = self.content.clone();
         std::thread::Builder::new()
             .name("housekeeping".into())
             .spawn(move || {
                 downloads.startup(vx_net::center::AUTO_DELAY);
                 sessions.renew_due(); // tokens that are due; an outage changes nothing
+                content.maintain();
+                content.world_clock.start();
             })
             .ok();
     }
@@ -105,6 +117,7 @@ impl App {
     /// The launcher is closing (Python's `AppServices.stop`, the parts that exist so far).
     pub fn stop(&self) {
         self.net.downloads.stop();
+        self.content.stop();
         self.launch.launcher.shutdown(); // games stop and their exit hooks (play time) run
         let left = self.ctx.tasks.shutdown(std::time::Duration::from_secs(4));
         if left > 0 {

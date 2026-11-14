@@ -31,14 +31,19 @@ pub fn register(
     add!("list_versions", |s, a| s.mojang.list_versions(a.truthy(0)));
     add!("launch_instance", |s, a| {
         let iid = a.str_max(0, "instance_id", 64)?;
+        let mut resolved = None;
         if !a.get(2).is_null() {
-            require_dict(a.get(2), "quick")?;
-            // quickplay.py resolves worlds and servers from the instance's own lists (phase 5)
-            return Err(VxError::validation(
-                "Quick play is not available in this build yet",
-            ));
+            let q = require_dict(a.get(2), "quick")?;
+            let req: serde_json::Map<String, Value> = ["kind", "folder", "index", "id"]
+                .iter()
+                .map(|k| (k.to_string(), q.get(*k).cloned().unwrap_or(Value::Null)))
+                .collect();
+            let Some(resolve) = s.quickplay.get() else {
+                return Err(VxError::validation("Quick play is not available in this build yet"));
+            };
+            resolved = Some(resolve(&iid, &req)?);
         }
-        s.launcher.launch(&iid, *a.get(1) == json!(true), None)
+        s.launcher.launch(&iid, *a.get(1) == json!(true), resolved)
     });
     add!("stop_instance", |s, a| {
         s.launcher.stop(&a.str_max(0, "instance_id", 64)?);

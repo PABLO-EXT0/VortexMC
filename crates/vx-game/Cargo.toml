@@ -32,3 +32,4 @@ roxmltree = "0.20"
 [dev-dependencies]
 base64 = "0.22"
 tempfile = "3"
+flate2 = "1"

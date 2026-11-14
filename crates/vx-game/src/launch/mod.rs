@@ -12,7 +12,11 @@ pub mod rules;
 
 use std::sync::Arc;
 
+/// (instance id, {kind, folder, index, id}) -> {kind, singleplayer | multiplayer}; set by vx-content (quickplay.py)
+pub type QuickResolver = Box<dyn Fn(&str, &serde_json::Map<String, serde_json::Value>) -> vx_core::VxResult<serde_json::Map<String, serde_json::Value>> + Send + Sync>;
+
 pub struct LaunchServices {
+    pub quickplay: std::sync::OnceLock<QuickResolver>,
     pub mojang: Arc<mojang::Mojang>,
     pub java: Arc<java::JavaManager>,
     pub instances: Arc<instances::Instances>,
@@ -49,6 +53,7 @@ impl LaunchServices {
         let loaders = Arc::new(crate::loaders::Loaders::new(&ctx.paths, net.downloader.clone(), mojang.clone()));
         let _ = launcher.loaders.set(loaders.clone());
         Arc::new(Self {
+            quickplay: Default::default(),
             mojang,
             java,
             instances,
