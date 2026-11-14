@@ -2630,10 +2630,10 @@
   "kind": "test",
   "source": "tests/test_repair_crash_security.py",
   "phase": "7",
-  "status": "todo",
-  "rust_path": null,
-  "test": null,
-  "notes": "crash parse (vs Python), local_state, reset/restore config, repair of bad files, repair refusing while running ported; the risky_jvm/safe_join/open_jar/malicious jar/ranges cases were ported in earlier phases but are not matched one by one",
+  "status": "done",
+  "rust_path": "crates/vx-health/tests/health_cases.rs",
+  "test": "crates/vx-health/tests/health_cases.rs",
+  "notes": "every case mapped in docs/rust-rewrite/cases/test_repair_crash_security.json",
   "shape": {
    "functions": [
     "test_risky_jvm_args",
@@ -2819,10 +2819,10 @@
   "kind": "test",
   "source": "tests/test_shell.py",
   "phase": "2",
-  "status": "todo",
-  "rust_path": "crates/vx-shell/tests/shell.rs",
-  "test": null,
-  "notes": "window actions, close-to-tray, maximized grips, no-window, frameless ported; the JS-only cases stay for phase 11",
+  "status": "done",
+  "rust_path": "crates/vx-shell/tests/shell_settings.rs",
+  "test": "crates/vx-shell/tests/shell.rs",
+  "notes": "every case mapped in docs/rust-rewrite/cases/test_shell.json",
   "shape": {
    "functions": [
     "test_old_settings_upgrade_without_changing_the_window",
@@ -3237,10 +3237,10 @@
   "kind": "test",
   "source": "tests/test_ui_wiring.py",
   "phase": "2",
-  "status": "todo",
-  "rust_path": "crates/vx-shell/tests/shell.rs",
-  "test": "crates/vx-shell/tests/shell.rs::every_ui_call_is_a_ledger_method_and_every_registered_method_is_called",
-  "notes": "wiring, boot query and UI server ported; JS parse / 400-line / null checks stay with the Python UI tooling (phase 11)",
+  "status": "done",
+  "rust_path": "crates/vx-shell/tests/ui_wiring.rs",
+  "test": "crates/vx-shell/tests/ui_wiring.rs",
+  "notes": "every case mapped in docs/rust-rewrite/cases/test_ui_wiring.json; the 400-line check covers the UI files (the Python files it also counted go at cutover)",
   "shape": {
    "functions": [
     "test_every_backend_method_is_used_by_ui_and_vice_versa",
@@ -3297,10 +3297,10 @@
   "kind": "test",
   "source": "tests/test_webview_smoke.py",
   "phase": "2",
-  "status": "todo",
-  "rust_path": null,
-  "test": null,
-  "notes": "manual: the window boots and the first calls reach Rust; the full UI boot needs the Home and onboarding methods (phase 10)",
+  "status": "done",
+  "rust_path": "crates/vx-shell/src/main.rs",
+  "test": "crates/vx-shell/tests/webview_smoke.rs",
+  "notes": "skips without xvfb-run (as in Python). Run by hand on a real WebKitGTK window on 2026-11-14: first_paint 275 ms, startup.json written by the page's report_startup call. Also tests/test_rust_backend_smoke.py (VX_BACKEND=rust)",
   "shape": {
    "functions": [
     "test_the_page_reaches_the_backend_in_a_real_webview"

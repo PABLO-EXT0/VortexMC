@@ -51,7 +51,7 @@
   "rust": "crates/vx-shell/tests/appearance_api.rs::preboot_reads_every_boot_value"
  },
  "test_js_and_python_agree_on_the_keys": {
-  "blocked": "phase 11: compares THEME_RULES with THEME_KEYS in ui/js/presets.js through node; runs with the UI harness against the Rust key list"
+  "rust": "crates/vx-shell/tests/ui_contract.rs::theme_and_preset_keys_match_the_js"
  },
  "test_builtin_presets_are_the_six_in_the_brief_and_valid": {
   "blocked": "phase 11: node over ui/js/presets.js and color_core.js, a UI-only check owned by the phase 11 harness"

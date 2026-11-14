@@ -1,0 +1,38 @@
+{
+ "test_old_settings_upgrade_without_changing_the_window": {
+  "rust": "crates/vx-shell/tests/shell_settings.rs::old_settings_upgrade_without_changing_the_window"
+ },
+ "test_defaults_keep_the_system_title_bar_and_the_wide_rail": {
+  "rust": "crates/vx-shell/tests/shell.rs::defaults_keep_the_system_title_bar_and_title_bar_opens_frameless"
+ },
+ "test_title_bar_opens_frameless_and_only_the_region_drags": {
+  "rust": "crates/vx-shell/tests/shell.rs::defaults_keep_the_system_title_bar_and_title_bar_opens_frameless"
+ },
+ "test_palette_recent_refuses_anything_but_short_ids": {
+  "rust": "crates/vx-shell/tests/shell_settings.rs::palette_recent_refuses_anything_but_short_ids"
+ },
+ "test_palette_recent_keeps_good_ids": {
+  "rust": "crates/vx-shell/tests/shell_settings.rs::palette_recent_keeps_good_ids"
+ },
+ "test_window_actions": {
+  "rust": "crates/vx-shell/tests/shell.rs::window_actions"
+ },
+ "test_close_goes_through_the_window_so_close_to_tray_still_applies": {
+  "rust": "crates/vx-shell/tests/shell.rs::close_goes_through_the_window_so_close_to_tray_still_applies"
+ },
+ "test_a_maximized_window_ignores_the_grips_and_events_keep_state": {
+  "rust": "crates/vx-shell/tests/shell.rs::a_maximized_window_ignores_the_grips_and_events_keep_state"
+ },
+ "test_no_window_is_harmless": {
+  "rust": "crates/vx-shell/tests/shell.rs::no_window_is_harmless"
+ },
+ "test_palette_limits_match_the_backend": {
+  "rust": "crates/vx-shell/tests/shell_settings.rs::palette_limits_match_the_backend"
+ },
+ "test_mark_is_a_plain_mask_with_no_script_or_link": {
+  "rust": "crates/vx-shell/tests/shell_settings.rs::mark_is_a_plain_mask_with_no_script_or_link"
+ },
+ "test_nothing_uses_the_old_popovers_in_the_top_bar": {
+  "rust": "crates/vx-shell/tests/shell_settings.rs::nothing_uses_the_old_popovers_in_the_top_bar"
+ }
+}

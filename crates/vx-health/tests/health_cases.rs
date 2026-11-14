@@ -415,3 +415,165 @@ fn mod_list_rows_carry_the_worst_level() {
     assert_eq!(level("mods/old.jar"), "red");
     assert_eq!(level("mods/fine.jar"), "");
 }
+
+// ---- test_repair_crash_security.py: the security helpers, ranges and hostile jars, matched case by case ----
+
+fn deflated(files: &[(&str, Vec<u8>)]) -> Vec<u8> {
+    let mut z = zip::ZipWriter::new(std::io::Cursor::new(vec![]));
+    for (n, b) in files {
+        z.start_file(
+            *n,
+            zip::write::SimpleFileOptions::default()
+                .compression_method(zip::CompressionMethod::Deflated),
+        )
+        .unwrap();
+        z.write_all(b).unwrap();
+    }
+    z.finish().unwrap().into_inner()
+}
+
+#[test]
+fn risky_jvm_args() {
+    let out = vx_core::security::risky_jvm_args([
+        "-Xmx2G",
+        "-javaagent:a.jar",
+        "-Dlog4j.configurationFile=http://x/y.xml",
+        "-XX:+UseG1GC",
+    ]);
+    let mut args: Vec<&str> = out.iter().map(|o| o["arg"].as_str().unwrap()).collect();
+    args.sort();
+    assert_eq!(
+        args,
+        [
+            "-Dlog4j.configurationFile=http://x/y.xml",
+            "-javaagent:a.jar"
+        ]
+    );
+    assert!(out
+        .iter()
+        .all(|o| ["red", "amber"].contains(&o["level"].as_str().unwrap())
+            && !o["reason"].as_str().unwrap().is_empty()));
+}
+
+#[test]
+fn safe_join_refuses_escapes() {
+    let d = tempfile::tempdir().unwrap();
+    for bad in ["../x", "/etc/passwd", "a/../../b", "C:/x", "..\\x"] {
+        assert_eq!(
+            vx_core::security::safe_join(d.path(), bad)
+                .unwrap_err()
+                .code,
+            "validation",
+            "{bad}"
+        );
+    }
+    assert_eq!(
+        vx_core::security::safe_join(d.path(), "a/b.txt").unwrap(),
+        vx_core::security::resolve(d.path()).join("a").join("b.txt")
+    );
+}
+
+#[test]
+fn open_jar_refuses_huge_and_corrupt_archives() {
+    let d = tempfile::tempdir().unwrap();
+    let mut bad = b"PK\x05\x06".to_vec();
+    bad.extend([0xff; 18]);
+    std::fs::write(d.path().join("bad.jar"), bad).unwrap();
+    assert!(vx_core::security::open_jar(&d.path().join("bad.jar")).is_err());
+    // an end record that claims 60000 entries of 1000 bytes each
+    let mut eocd = b"PK\x05\x06".to_vec();
+    for v in [0u16, 0, 60000, 60000] {
+        eocd.extend(v.to_le_bytes());
+    }
+    eocd.extend(1000u32.to_le_bytes());
+    eocd.extend(0u32.to_le_bytes());
+    eocd.extend(0u16.to_le_bytes());
+    std::fs::write(d.path().join("many.jar"), eocd).unwrap();
+    assert!(vx_core::security::open_jar(&d.path().join("many.jar")).is_err());
+    std::fs::write(d.path().join("x.jar"), b"").unwrap();
+    assert!(vx_core::security::open_jar(&d.path().join("x.jar")).is_err());
+}
+
+#[test]
+fn malicious_jar_is_read_safely() {
+    // a bomb member, traversal names and a nested jar full of junk: metadata is still read, nothing is extracted
+    let d = tempfile::tempdir().unwrap();
+    let p = d.path().join("evil.jar");
+    let manifest = json!({"schemaVersion": 1, "id": "evil", "version": "1"})
+        .to_string()
+        .into_bytes();
+    std::fs::write(
+        &p,
+        deflated(&[
+            ("fabric.mod.json", manifest),
+            ("../../escape.txt", b"x".to_vec()),
+            ("/abs/evil.class", b"x".to_vec()),
+            ("bomb.bin", vec![0u8; 64 * 1024 * 1024]),
+            ("META-INF/jars/nested.jar", b"not a jar at all".to_vec()),
+        ]),
+    )
+    .unwrap();
+    let t = std::time::Instant::now();
+    let meta = vx_content::mods::meta::read_mod(&p);
+    assert!(
+        t.elapsed().as_secs() < 3 && meta["variants"]["fabric"]["id"] == "evil",
+        "{meta}"
+    );
+    assert!(
+        !d.path().parent().unwrap().join("escape.txt").exists()
+            && !d.path().join("escape.txt").exists()
+    );
+}
+
+#[test]
+fn a_malicious_jar_in_an_instance_does_not_break_the_check() {
+    let r = rig();
+    r.put(
+        "evil.jar",
+        deflated(&[
+            ("fabric.mod.json", vec![b'{'; 100000]),
+            ("../x", b"x".to_vec()),
+        ]),
+    );
+    r.put("ok.jar", fabric("ok", json!({})));
+    assert_eq!(r.check()["mods"], 2);
+}
+
+#[test]
+fn semver() {
+    use vx_health::ranges::semver_match;
+    let cases: Vec<(Value, &str, Option<bool>)> = vec![
+        (json!(">=1.21"), "1.21.1", Some(true)),
+        (json!("~1.20"), "1.21", Some(false)),
+        (json!("1.21.x"), "1.21.4", Some(true)),
+        (json!("^1.2"), "2.0", Some(false)),
+        (json!([">=2", "1.x"]), "1.5", Some(true)),
+        (json!(">=1.0"), "24w14a", None),
+        (json!("${v}"), "1.21", None),
+        (json!(">=1 <2"), "1.5", Some(true)),
+    ];
+    for (spec, v, want) in cases {
+        assert_eq!(semver_match(&spec, &json!(v)), want, "{spec} {v}");
+    }
+}
+
+#[test]
+fn maven() {
+    use vx_health::ranges::{matches, maven_match};
+    let cases: Vec<(&str, &str, Option<bool>)> = vec![
+        ("[47,)", "47.2.0", Some(true)),
+        ("[1.20.1,1.21)", "1.21", Some(false)),
+        ("[1.2.3]", "1.2.3", Some(true)),
+        ("(,2.0]", "2.0", Some(true)),
+        ("[1,2),[5,)", "3", Some(false)),
+        ("[a,)", "1", None),
+    ];
+    for (spec, v, want) in cases {
+        assert_eq!(maven_match(&json!(spec), &json!(v)), want, "{spec} {v}");
+        assert_eq!(
+            matches("forge", &json!(spec), &json!(v)),
+            want,
+            "{spec} {v}"
+        );
+    }
+}

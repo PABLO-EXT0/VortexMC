@@ -40,7 +40,11 @@ fn every_api_name_the_js_calls_has_a_rust_handler() {
     let ui = vx_core::testing::repo_root().join("vortexmc/ui/js");
     let mut files = vec![];
     js_files(&ui, &mut files);
-    assert!(files.len() > 100, "the scan found only {} files", files.len());
+    assert!(
+        files.len() > 100,
+        "the scan found only {} files",
+        files.len()
+    );
     let have: BTreeSet<&str> = vx_shell::registered_methods().iter().copied().collect();
     let mut missing: Vec<String> = vec![];
     let mut seen = BTreeSet::new();
@@ -49,17 +53,31 @@ fn every_api_name_the_js_calls_has_a_rust_handler() {
         for name in called_names(&src) {
             seen.insert(name.clone());
             if !have.contains(name.as_str()) {
-                missing.push(format!("{name} (in {})", f.strip_prefix(&ui).unwrap().display()));
+                missing.push(format!(
+                    "{name} (in {})",
+                    f.strip_prefix(&ui).unwrap().display()
+                ));
             }
         }
     }
-    assert!(seen.len() > 150, "the scan found only {} api names", seen.len());
+    assert!(
+        seen.len() > 150,
+        "the scan found only {} api names",
+        seen.len()
+    );
     missing.sort();
-    assert!(missing.is_empty(), "the UI calls api names with no Rust handler:\n{}", missing.join("\n"));
+    assert!(
+        missing.is_empty(),
+        "the UI calls api names with no Rust handler:\n{}",
+        missing.join("\n")
+    );
 }
 
 #[test]
 fn the_scan_itself_finds_names_and_skips_comments() {
     let got = called_names("await api.get_config();\n// api.not_real()\nconst x = window.pywebview.api.app_info();\nfoo.api_thing(1)");
-    assert_eq!(got.into_iter().collect::<Vec<_>>(), ["app_info", "get_config"]);
+    assert_eq!(
+        got.into_iter().collect::<Vec<_>>(),
+        ["app_info", "get_config"]
+    );
 }

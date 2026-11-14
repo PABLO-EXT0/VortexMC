@@ -39,7 +39,11 @@ pub fn parse_type(t: &str) -> (String, Vec<String>) {
     match (t.rfind('('), t.rfind(')')) {
         (Some(a), Some(b)) if a < b => (
             t[..a].trim().to_string(),
-            t[a + 1..b].split(';').map(|g| g.trim().to_string()).filter(|g| !g.is_empty()).collect(),
+            t[a + 1..b]
+                .split(';')
+                .map(|g| g.trim().to_string())
+                .filter(|g| !g.is_empty())
+                .collect(),
         ),
         _ => (t.trim().to_string(), vec!["*".into()]),
     }
@@ -78,13 +82,24 @@ pub fn command(platform: Platform, kind: Kind) -> (String, Vec<String>) {
                     format!("Add-Type -AssemblyName System.Windows.Forms; $d = New-Object System.Windows.Forms.SaveFileDialog; $d.FileName = '{}'; $d.Filter = '{} ({})|{}'; if ($d.ShowDialog() -eq 'OK') {{ [Console]::Out.Write($d.FileName) }}", name.replace('\'', "''"), l.replace('\'', "''"), g.join(";"), g.join(";"))
                 }
             };
-            ("powershell".into(), vec!["-NoProfile".into(), "-STA".into(), "-Command".into(), script])
+            (
+                "powershell".into(),
+                vec![
+                    "-NoProfile".into(),
+                    "-STA".into(),
+                    "-Command".into(),
+                    script,
+                ],
+            )
         }
         Platform::Mac => {
             let script = match kind {
                 Kind::Folder => "POSIX path of (choose folder)".to_string(),
                 Kind::OpenFile(_) => "POSIX path of (choose file)".to_string(),
-                Kind::Save(name, _) => format!("POSIX path of (choose file name default name \"{}\")", name.replace(['"', '\\'], "")),
+                Kind::Save(name, _) => format!(
+                    "POSIX path of (choose file name default name \"{}\")",
+                    name.replace(['"', '\\'], "")
+                ),
             };
             ("osascript".into(), vec!["-e".into(), script])
         }
@@ -103,11 +118,15 @@ fn run(kind: Kind) -> VxResult<Option<PathBuf>> {
     cmd.args(&args);
     vx_core::proc::with_child_env(&mut cmd);
     let out = cmd.output().map_err(|e| {
-        VxError::validation(format!("Choosing a file is not available here. ({program}: {e})"))
+        VxError::validation(format!(
+            "Choosing a file is not available here. ({program}: {e})"
+        ))
     })?;
     // zenity and kdialog exit 1 when the dialog is closed; any other failure is a real one
     if !out.status.success() && out.status.code() != Some(1) {
-        return Err(VxError::validation("Choosing a file is not available here."));
+        return Err(VxError::validation(
+            "Choosing a file is not available here.",
+        ));
     }
     Ok(chosen(&String::from_utf8_lossy(&out.stdout)))
 }

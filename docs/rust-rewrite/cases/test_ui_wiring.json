@@ -1,0 +1,26 @@
+{
+ "test_every_backend_method_is_used_by_ui_and_vice_versa": {
+  "rust": "crates/vx-shell/tests/ui_wiring.rs::every_backend_method_is_used_by_ui_and_vice_versa"
+ },
+ "test_mock_implements_every_method": {
+  "rust": "crates/vx-shell/tests/ui_wiring.rs::mock_implements_every_method"
+ },
+ "test_js_parses": {
+  "rust": "crates/vx-shell/tests/ui_wiring.rs::js_parses"
+ },
+ "test_html_and_route_references_exist": {
+  "rust": "crates/vx-shell/tests/ui_wiring.rs::html_and_route_references_exist"
+ },
+ "test_replace_children_never_gets_a_bare_null": {
+  "rust": "crates/vx-shell/tests/ui_wiring.rs::replace_children_never_gets_a_bare_null"
+ },
+ "test_files_stay_under_400_lines": {
+  "rust": "crates/vx-shell/tests/ui_wiring.rs::files_stay_under_400_lines"
+ },
+ "test_boot_query_shape": {
+  "rust": "crates/vx-shell/tests/shell.rs::boot_query_and_window_bg_match_python"
+ },
+ "test_ui_server_serves_modules_and_blocks_traversal": {
+  "rust": "crates/vx-shell/tests/shell.rs::ui_server_serves_modules_and_blocks_traversal_and_foreign_hosts"
+ }
+}

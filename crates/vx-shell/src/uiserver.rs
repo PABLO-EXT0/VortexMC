@@ -509,6 +509,12 @@ async fn dev_route(st: &State, dev: &DevBridge, req: &Parts, path: &str) -> Opti
             )
         }
         "/" | "/index.html" | "/index.dev.html" => {
+            // ?mock=1 previews the UI with its own mock backend, exactly as the plain static server does: no shim
+            if q.split('&')
+                .any(|kv| kv == "mock" || kv.starts_with("mock="))
+            {
+                return None;
+            }
             let file = if path == "/index.dev.html" {
                 "index.dev.html"
             } else {

@@ -14,7 +14,9 @@ fn node_stamp() -> Option<String> {
         .arg("--stamp")
         .output()
         .ok()?;
-    out.status.success().then(|| String::from_utf8_lossy(&out.stdout).trim().to_string())
+    out.status
+        .success()
+        .then(|| String::from_utf8_lossy(&out.stdout).trim().to_string())
 }
 
 #[test]
@@ -24,19 +26,34 @@ fn bundle_is_built_from_the_current_sources() {
         return;
     };
     let committed = std::fs::read_to_string(ui().join("dist/STAMP")).unwrap();
-    assert_eq!(committed.trim(), stamp, "UI sources changed: run `cargo xtask build-ui` and commit vortexmc/ui/dist and index.html");
+    assert_eq!(
+        committed.trim(),
+        stamp,
+        "UI sources changed: run `cargo xtask build-ui` and commit vortexmc/ui/dist and index.html"
+    );
 }
 
 #[test]
 fn index_html_loads_only_the_bundle() {
     let html = std::fs::read_to_string(ui().join("index.html")).unwrap();
-    assert!(html.matches("rel=\"stylesheet\"").count() == 1 && html.contains("src=\"dist/app.mjs\"") && !html.contains("js/app.js"));
+    assert!(
+        html.matches("rel=\"stylesheet\"").count() == 1
+            && html.contains("src=\"dist/app.mjs\"")
+            && !html.contains("js/app.js")
+    );
 }
 
 #[test]
 fn pages_split_into_lazy_chunks() {
     let entry = std::fs::metadata(ui().join("dist/app.mjs")).unwrap().len();
-    assert!(entry < 60_000, "the entry module should hold the shell only; pages load on entry");
-    let chunks = std::fs::read_dir(ui().join("dist/chunks")).unwrap().flatten().filter(|e| e.file_name().to_string_lossy().ends_with(".mjs")).count();
+    assert!(
+        entry < 60_000,
+        "the entry module should hold the shell only; pages load on entry"
+    );
+    let chunks = std::fs::read_dir(ui().join("dist/chunks"))
+        .unwrap()
+        .flatten()
+        .filter(|e| e.file_name().to_string_lossy().ends_with(".mjs"))
+        .count();
     assert!(chunks > 20, "{chunks} chunks");
 }
