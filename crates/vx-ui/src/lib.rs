@@ -3,6 +3,7 @@
 //! Everything except `shell` is plain Rust and tested headless.
 
 pub mod audit;
+pub mod autotint;
 mod block_art;
 pub mod bridge;
 pub mod color;
@@ -31,4 +32,5 @@ pub mod splash;
 pub mod startup;
 pub mod store;
 pub mod theme;
+pub mod theme_editor;
 pub mod whatsnew;
