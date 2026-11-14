@@ -558,6 +558,9 @@ pub fn safe_extract_limited(
     let mut count = 0usize;
     for entry in t.entries().map_err(|e| fail(e.to_string()))? {
         let entry = entry.map_err(|e| fail(e.to_string()))?;
+        if is_pax_meta(entry.header().entry_type()) {
+            continue; // metadata (git archive writes the commit here), never a member, as in Python's tarfile
+        }
         count += 1;
         if count > max_files {
             return Err(VxError::validation("The archive has too many files"));
@@ -614,6 +617,9 @@ pub fn safe_extract_limited(
     t.set_overwrite(true);
     for entry in t.entries().map_err(|e| fail(e.to_string()))? {
         let mut entry = entry.map_err(|e| fail(e.to_string()))?;
+        if is_pax_meta(entry.header().entry_type()) {
+            continue;
+        }
         let shown = entry
             .path()
             .map(|p| p.to_string_lossy().into_owned())
@@ -626,6 +632,14 @@ pub fn safe_extract_limited(
         }
     }
     Ok(())
+}
+
+/// pax extended headers: per-entry (`x`) and global (`g`)
+fn is_pax_meta(kind: tar::EntryType) -> bool {
+    matches!(
+        kind,
+        tar::EntryType::XGlobalHeader | tar::EntryType::XHeader
+    )
 }
 
 pub const MAX_JAR_ENTRIES: u32 = 50_000;

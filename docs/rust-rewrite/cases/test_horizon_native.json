@@ -1,0 +1,98 @@
+{
+ "test_a_good_bundle_reads": {
+  "rust": "crates/vx-horizon/tests/native.rs::a_good_bundle_reads"
+ },
+ "test_zip_slip_paths_are_refused": {
+  "rust": "crates/vx-horizon/tests/native.rs::zip_slip_paths_are_refused"
+ },
+ "test_a_symlink_entry_is_refused": {
+  "rust": "crates/vx-horizon/tests/native.rs::a_symlink_entry_is_refused"
+ },
+ "test_files_outside_the_rules_are_refused": {
+  "rust": "crates/vx-horizon/tests/native.rs::files_outside_the_rules_are_refused"
+ },
+ "test_a_duplicate_path_is_refused_even_by_case": {
+  "rust": "crates/vx-horizon/tests/native.rs::a_duplicate_path_is_refused_even_by_case"
+ },
+ "test_size_caps": {
+  "rust": "crates/vx-horizon/tests/native.rs::size_caps"
+ },
+ "test_manifest_rules": {
+  "rust": "crates/vx-horizon/tests/native.rs::manifest_rules"
+ },
+ "test_the_two_manifests_must_agree": {
+  "rust": "crates/vx-horizon/tests/native.rs::the_two_manifests_must_agree"
+ },
+ "test_unsupported_tables_are_named_and_not_installed": {
+  "rust": "crates/vx-horizon/tests/native.rs::unsupported_tables_are_named_and_not_installed"
+ },
+ "test_unpack_only_writes_inside": {
+  "rust": "crates/vx-horizon/tests/native.rs::unpack_only_writes_inside"
+ },
+ "test_other_kinds": {
+  "rust": "crates/vx-horizon/tests/native.rs::other_kinds"
+ },
+ "test_pack_overrides_are_limited": {
+  "rust": "crates/vx-horizon/tests/native.rs::pack_overrides_are_limited"
+ },
+ "test_a_folder_becomes_a_checked_file": {
+  "rust": "crates/vx-horizon/tests/native.rs::a_folder_becomes_a_checked_file"
+ },
+ "test_enable_list_keeps_other_lines": {
+  "rust": "crates/vx-horizon/tests/native.rs::enable_list_keeps_other_lines"
+ },
+ "test_store_places_files_and_toggles": {
+  "rust": "crates/vx-horizon/tests/native.rs::store_places_files_and_toggles"
+ },
+ "test_a_broken_file_that_is_on_stops_the_build_and_is_listed": {
+  "rust": "crates/vx-horizon/tests/native.rs::a_broken_file_that_is_on_stops_the_build_and_is_listed"
+ },
+ "test_signature_verifies": {
+  "rust": "crates/vx-horizon/tests/native.rs::signature_verifies"
+ },
+ "test_bad_signatures_fail": {
+  "rust": "crates/vx-horizon/tests/native.rs::bad_signatures_fail"
+ },
+ "test_mismatch_names_mods_and_commits": {
+  "rust": "crates/vx-horizon/tests/native.rs::mismatch_names_mods_and_commits"
+ },
+ "test_hook_mods_do_not_pin": {
+  "rust": "crates/vx-horizon/tests/native.rs::hook_mods_do_not_pin"
+ },
+ "test_newest_mixins_wins": {
+  "rust": "crates/vx-horizon/tests/native.rs::newest_mixins_wins"
+ },
+ "test_cache_key_covers_everything_and_ignores_order": {
+  "rust": "crates/vx-horizon/tests/native.rs::cache_key_covers_everything_and_ignores_order"
+ },
+ "test_record_compares_exact_hashes": {
+  "rust": "crates/vx-horizon/tests/native.rs::record_compares_exact_hashes"
+ },
+ "test_a_mods_crate_may_not_add_packages": {
+  "rust": "crates/vx-horizon/tests/native.rs::a_mods_crate_may_not_add_packages"
+ },
+ "test_hooks_version_is_read": {
+  "rust": "crates/vx-horizon/tests/native.rs::hooks_version_is_read"
+ },
+ "test_cargo_output_is_parsed": {
+  "rust": "crates/vx-horizon/tests/native.rs::cargo_output_is_parsed"
+ },
+ "test_environment_is_an_allow_list": {
+  "rust": "crates/vx-horizon/tests/native.rs::environment_is_an_allow_list"
+ },
+ "test_hosts_and_linux_gaps": {
+  "rust": "crates/vx-horizon/tests/native.rs::hosts_and_linux_gaps"
+ },
+ "test_toolchain_unpacks_components_and_checks_hashes": {
+  "rust": "crates/vx-horizon/tests/native.rs::toolchain_unpacks_components_and_checks_hashes"
+ },
+ "test_commit_archive_must_be_that_commit": {
+  "rust": "crates/vx-horizon/tests/native.rs::commit_archive_must_be_that_commit"
+ },
+ "test_repin_changes_only_the_pin": {
+  "rust": "crates/vx-horizon/tests/native.rs::repin_changes_only_the_pin"
+ },
+ "test_sync_keeps_unchanged_file_times": {
+  "rust": "crates/vx-horizon/tests/native.rs::sync_keeps_unchanged_file_times"
+ }
+}

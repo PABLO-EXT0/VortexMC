@@ -194,6 +194,8 @@ pub struct ToolchainManager {
     pub mingw_url: String,
     pub target: Mutex<Option<String>>,
     pub mingw_sha256: String,
+    /// (target, [(component, sha256)]): HOSTS, or what a test pins instead
+    pub hosts: Vec<(String, Vec<(String, String)>)>,
     /// tests replace the probes of the machine (Python sets `prerequisites` on the instance)
     #[doc(hidden)]
     pub prereq_hook: Mutex<Option<Prereq>>,
@@ -210,6 +212,17 @@ impl ToolchainManager {
                 host_target(crate::platform(), crate::release::machine()).map(String::from),
             ),
             mingw_sha256: MINGW_SHA256.into(),
+            hosts: HOSTS
+                .iter()
+                .map(|(t, p)| {
+                    (
+                        t.to_string(),
+                        p.iter()
+                            .map(|(n, h)| (n.to_string(), h.to_string()))
+                            .collect(),
+                    )
+                })
+                .collect(),
             prereq_hook: Mutex::new(None),
         }
     }
@@ -222,9 +235,12 @@ impl ToolchainManager {
             .unwrap_or_else(|| "None".into())
     }
 
-    fn parts(&self) -> Option<&'static [(&'static str, &'static str)]> {
+    fn parts(&self) -> Option<Vec<(String, String)>> {
         let t = self.target.lock().unwrap().clone()?;
-        HOSTS.iter().find(|(h, _)| *h == t).map(|(_, p)| *p)
+        self.hosts
+            .iter()
+            .find(|(h, _)| *h == t)
+            .map(|(_, p)| p.clone())
     }
 
     pub fn dir(&self) -> PathBuf {
@@ -289,6 +305,7 @@ impl ToolchainManager {
         let windows = target.contains("windows");
         let count = (parts.len() + windows as usize) as f64;
         for (i, (name, sha256)) in parts.iter().enumerate() {
+            let (name, sha256) = (name.as_str(), sha256.as_str());
             let file = format!("{name}-{VERSION}-{target}.tar.gz");
             let archive = self.root.join("downloads").join(&file);
             let span = (i as f64 / count, (i as f64 + 0.8) / count);

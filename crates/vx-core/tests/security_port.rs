@@ -107,3 +107,33 @@ fn extract_member_streams_hashes_and_caps() {
     );
     assert!(read_member(&mut z, "a.txt", 10).is_err());
 }
+
+/// `git archive` starts with a pax global header naming the commit (GitHub's source downloads too). Python's tarfile
+/// reads it as metadata; it must not count as an unsafe member.
+#[test]
+fn a_pax_global_header_is_metadata_not_a_member() {
+    let d = tempfile::tempdir().unwrap();
+    let archive = d.path().join("a.tar");
+    {
+        let mut b = tar::Builder::new(std::fs::File::create(&archive).unwrap());
+        let body = b"30 comment=0123456789abcdef01\n";
+        let mut g = tar::Header::new_ustar();
+        g.set_entry_type(tar::EntryType::XGlobalHeader);
+        g.set_size(body.len() as u64);
+        g.set_cksum();
+        b.append_data(&mut g, "pax_global_header", &body[..])
+            .unwrap();
+        let mut h = tar::Header::new_ustar();
+        h.set_size(2);
+        h.set_mode(0o644);
+        h.set_cksum();
+        b.append_data(&mut h, "top/Cargo.toml", &b"[]"[..]).unwrap();
+        b.finish().unwrap();
+    }
+    vx_core::security::safe_extract(&archive, &d.path().join("out")).unwrap();
+    assert_eq!(
+        std::fs::read(d.path().join("out/top/Cargo.toml")).unwrap(),
+        b"[]"
+    );
+    assert!(!d.path().join("out/pax_global_header").exists());
+}

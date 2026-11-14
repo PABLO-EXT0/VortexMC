@@ -4104,6 +4104,7 @@ dependencies = [
  "base64 0.22.1",
  "blake2",
  "ed25519-dalek",
+ "filetime",
  "flate2",
  "hex",
  "libc",
