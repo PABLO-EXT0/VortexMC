@@ -416,6 +416,19 @@ def op_skin_server(uuid, name, skin, model, cape, probe):
     return {"ok": out}
 
 
+def op_check_zip(path):
+    """core.security.check_zip on a file: the accepted names (as the archive wrote them) or the refusal's message."""
+    import zipfile
+    from vortexmc.core.security import check_zip
+    try:
+        with zipfile.ZipFile(path) as zf:
+            return {"ok": [i.filename for i in check_zip(zf)]}
+    except VortexError as e:
+        return _err(e)
+    except zipfile.BadZipFile as e:
+        return {"err": {"code": "badzip", "message": str(e)}}
+
+
 def op_read_pack(path):
     """modpack_formats.read_pack: the parsed pack, or the error code and message."""
     from vortexmc.services.modpack_formats import read_pack
