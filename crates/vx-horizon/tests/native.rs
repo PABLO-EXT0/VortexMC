@@ -877,3 +877,60 @@ fn sync_keeps_unchanged_file_times() {
     assert_eq!(std::fs::read_to_string(b.join("two.rs")).unwrap(), "3");
     assert!(!b.join("stale.rs").exists());
 }
+
+/// The Windows path: Rust's components, then MinGW-w64 from its pinned zip, checked by SHA-256 like the rest. A
+/// toolchain without gcc.exe never counts as installed.
+#[test]
+fn windows_toolchain_adds_mingw_from_its_pinned_zip() {
+    let Some(server) = fake::FakeServer::start() else {
+        return;
+    };
+    let d = tmp();
+    let t = d.path();
+    let mut comp = Vec::new();
+    {
+        let gz = flate2::write::GzEncoder::new(&mut comp, flate2::Compression::default());
+        let mut b = tar::Builder::new(gz);
+        let mut h = tar::Header::new_gnu();
+        h.set_size(4);
+        h.set_mode(0o644);
+        h.set_cksum();
+        b.append_data(&mut h, "rustc-1.99.1-x/rustc/bin/rustc.exe", &b"rust"[..])
+            .unwrap();
+        b.into_inner().unwrap().finish().unwrap();
+    }
+    let mut mingw = std::io::Cursor::new(Vec::new());
+    {
+        let mut w = zip::ZipWriter::new(&mut mingw);
+        w.start_file(
+            "mingw64/bin/gcc.exe",
+            zip::write::SimpleFileOptions::default(),
+        )
+        .unwrap();
+        w.write_all(b"gcc").unwrap();
+        w.finish().unwrap();
+    }
+    let mingw = mingw.into_inner();
+    server.file("/dist/rustc-1.99.1-x86_64-pc-windows-gnu.tar.gz", &comp);
+    server.file("/mingw.zip", &mingw);
+    let mut m = ToolchainManager::new(t.join("rust"), downloader());
+    *m.target.lock().unwrap() = Some("x86_64-pc-windows-gnu".into());
+    m.dist = format!("{}/dist", server.base);
+    m.mingw_url = format!("{}/mingw.zip", server.base);
+    m.mingw_sha256 = fxio::sha256(&mingw);
+    m.hosts = vec![(
+        "x86_64-pc-windows-gnu".into(),
+        vec![("rustc".into(), fxio::sha256(&comp))],
+    )];
+    let task = quiet();
+    let chain = m.install(&vx_horizon::Span::whole(&task)).unwrap();
+    assert!(chain.mingw_bin().join("gcc.exe").is_file() && m.installed().is_some());
+    std::fs::remove_file(chain.mingw_bin().join("gcc.exe")).unwrap();
+    assert!(m.installed().is_none());
+    m.mingw_sha256 = "0".repeat(64);
+    let again = ToolchainManager {
+        root: t.join("rust3"),
+        ..m
+    };
+    assert!(again.install(&vx_horizon::Span::whole(&task)).is_err());
+}

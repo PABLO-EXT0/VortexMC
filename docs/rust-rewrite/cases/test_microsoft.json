@@ -47,7 +47,7 @@
   "rust": "crates/vx-game/tests/accounts.rs::game_auth_falls_back_to_an_unauthenticated_start_without_a_network"
  },
  "test_gate_blocks_without_an_owner": {
-  "blocked": "phase 9: horizon_install / horizon_prepare / horizon_status and launching a Horizon instance are Horizon bridge methods; the gate itself (require_owner, horizon_open) is tested in accounts.rs::horizon_owner_gate"
+  "rust": "crates/vx-shell/tests/horizon_owner.rs::gate_blocks_without_an_owner"
  },
  "test_owner_passes_and_session_has_the_documented_fields": {
   "rust": "crates/vx-game/tests/accounts.rs::the_owner_pass_has_the_documented_session_fields_and_lost_ownership_blocks_at_once"

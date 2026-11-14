@@ -1,0 +1,35 @@
+{
+ "test_screenshots_tab_groups_filters_and_views": {
+  "blocked": "phase 11: drives the UI in headless Chromium against the ?mock=1 backend (no Rust backend involved); ported with the browser test suite"
+ },
+ "test_new_screenshot_appears_while_the_tab_is_open": {
+  "blocked": "phase 11: drives the UI in headless Chromium against the ?mock=1 backend (no Rust backend involved); ported with the browser test suite"
+ },
+ "test_bulk_select_delete_and_undo": {
+  "blocked": "phase 11: drives the UI in headless Chromium against the ?mock=1 backend (no Rust backend involved); ported with the browser test suite"
+ },
+ "test_empty_state_says_how": {
+  "blocked": "phase 11: drives the UI in headless Chromium against the ?mock=1 backend (no Rust backend involved); ported with the browser test suite"
+ },
+ "test_mods_tab_sections_sets_and_updates": {
+  "blocked": "phase 11: drives the UI in headless Chromium against the ?mock=1 backend (no Rust backend involved); ported with the browser test suite"
+ },
+ "test_a_dropped_jar_is_explained": {
+  "blocked": "phase 11: drives the UI in headless Chromium against the ?mock=1 backend (no Rust backend involved); ported with the browser test suite"
+ },
+ "test_registry_filters_detail_and_prepare_note": {
+  "blocked": "phase 11: drives the UI in headless Chromium against the ?mock=1 backend (no Rust backend involved); ported with the browser test suite"
+ },
+ "test_hostile_registry_text_stays_text": {
+  "blocked": "phase 11: drives the UI in headless Chromium against the ?mock=1 backend (no Rust backend involved); ported with the browser test suite"
+ },
+ "test_registry_down_has_a_retry": {
+  "blocked": "phase 11: drives the UI in headless Chromium against the ?mock=1 backend (no Rust backend involved); ported with the browser test suite"
+ },
+ "test_no_sideways_scroll": {
+  "blocked": "phase 11: drives the UI in headless Chromium against the ?mock=1 backend (no Rust backend involved); ported with the browser test suite"
+ },
+ "test_use_as_background_makes_a_screenshot_the_app_backdrop": {
+  "blocked": "phase 11: drives the UI in headless Chromium against the ?mock=1 backend (no Rust backend involved); ported with the browser test suite"
+ }
+}

@@ -321,3 +321,35 @@ fn a_pack_with_a_taken_down_mod_installs_nothing() {
         .contains("taken down"));
     assert!(!t.p().join("game/horizon-native-mods").exists());
 }
+
+/// A hit is "official" only when Horizon itself is the one author and the source is under horizon-rust on GitHub; the
+/// project page falls back to the registry's own repository for anything that is not https.
+#[test]
+fn official_and_page_come_from_the_index_with_checks() {
+    let r = Registry::new(Path::new("/nonexistent"), downloader());
+    let v = json!({"version": "1", "file": {"sha256": "x"}});
+    let hit = |p: Value| r.hit(&p, &v);
+    let official = hit(
+        json!({"id": "a", "kind": "mod", "authors": ["Horizon"], "source": "https://github.com/horizon-rust/zoom"}),
+    );
+    assert_eq!(
+        (official["official"].clone(), official["page"].clone()),
+        (json!(true), json!("https://github.com/horizon-rust/zoom"))
+    );
+    assert_eq!(
+        hit(
+            json!({"id": "a", "kind": "mod", "authors": ["Horizon", "x"], "source": "https://github.com/horizon-rust/zoom"})
+        )["official"],
+        false
+    );
+    assert_eq!(
+        hit(
+            json!({"id": "a", "kind": "mod", "authors": ["Horizon"], "source": "https://github.com/someone/zoom"})
+        )["official"],
+        false
+    );
+    assert_eq!(
+        hit(json!({"id": "a", "kind": "mod", "source": "javascript:alert(1)"}))["page"],
+        vx_horizon::registry::PROJECT_URL
+    );
+}
