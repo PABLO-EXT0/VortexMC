@@ -3,6 +3,8 @@
 pub mod base;
 pub mod bridge;
 pub mod engine;
+pub mod fixes;
+pub mod perf;
 pub mod ranges;
 pub mod rules;
 

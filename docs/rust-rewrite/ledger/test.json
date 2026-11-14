@@ -2437,7 +2437,7 @@
   "status": "todo",
   "rust_path": null,
   "test": null,
-  "notes": ""
+  "notes": "presets, detect/mix, recommendation and the performance view are ported (vx-health/tests/perf_fixes.rs); Fast mode (catalog, install_fast_mods, create_fast_instance) needs fast_mode.py"
  },
  {
   "id": "test/test_perf_feel",

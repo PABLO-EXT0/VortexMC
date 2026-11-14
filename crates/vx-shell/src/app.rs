@@ -108,7 +108,12 @@ impl App {
         vx_game::launch::bridge::register(&mut reg, &app.launch, &app.ctx);
         vx_game::loaders::bridge::register(&mut reg, &app.launch.loaders, &app.launch.launcher, &app.ctx);
         vx_content::bridge::register(&mut reg, &app.content);
-        vx_health::bridge::register(&mut reg, &app.health);
+        let fixes = Arc::new(vx_health::fixes::Fixes { health: app.health.clone(), instances: app.launch.instances.clone(), mods: app.content.mods.clone(),
+            updates: Arc::new(vx_content::mods::updates::ModUpdates { content: app.content.content.clone(), mods: app.content.mods.clone() }),
+            loaders: app.launch.loaders.clone(), mojang: app.launch.mojang.clone(), java: app.launch.java.clone(), launcher: app.launch.launcher.clone(), tasks: app.ctx.tasks.clone() });
+        let l = app.launch.launcher.clone();
+        let perf = Arc::new(vx_health::perf::Perf::new(app.launch.instances.clone(), Arc::new(move |i: &str| l.is_active(i))));
+        vx_health::bridge::register(&mut reg, &app.health, &fixes, &perf, &app.launch.instances);
         let content = app.content.clone();
         app.config_hooks.lock().unwrap().push(Box::new(move || content.config_changed()));
         app.registry = reg;

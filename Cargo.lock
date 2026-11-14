@@ -3968,6 +3968,7 @@ dependencies = [
  "vx-content",
  "vx-core",
  "vx-game",
+ "vx-net",
  "zip",
 ]
 

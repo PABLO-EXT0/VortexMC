@@ -1857,10 +1857,10 @@
    "return_keys": [],
    "doc": ""
   },
-  "status": "todo",
-  "rust_path": null,
-  "test": null,
-  "notes": ""
+  "status": "done",
+  "rust_path": "crates/vx-health/src/fixes.rs",
+  "test": "crates/vx-health/tests/perf_fixes.rs",
+  "notes": "disable, enable, remove, find, clear_java, set_memory, remove_jvm_args, update, update_loader, switch_loader, set_java; repair and reinstall_loader (repair.py) and the Horizon fixes answer 'cannot be applied from here' until their services are ported"
  },
  {
   "id": "api/ignore_health_issue",
@@ -4945,9 +4945,9 @@
    "return_keys": [],
    "doc": "Memory now and recommended, system RAM, and the JVM preset in use (read from the arguments)."
   },
-  "status": "todo",
-  "rust_path": null,
-  "test": null,
+  "status": "done",
+  "rust_path": "crates/vx-health/src/bridge.rs",
+  "test": "crates/vx-health/tests/perf_fixes.rs",
   "notes": ""
  },
  {
@@ -4968,9 +4968,9 @@
    "return_keys": [],
    "doc": "preset: low | balanced | big | none. Keeps the player's own arguments. Returns the new performance view."
   },
-  "status": "todo",
-  "rust_path": null,
-  "test": null,
+  "status": "done",
+  "rust_path": "crates/vx-health/src/bridge.rs",
+  "test": "crates/vx-health/tests/perf_fixes.rs",
   "notes": ""
  },
  {

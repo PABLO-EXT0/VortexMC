@@ -8,9 +8,26 @@ use std::sync::Arc;
 use vx_core::bridge::{Args, Registry};
 use vx_core::{VxError, VxResult};
 
-pub const METHODS: &[&str] = &["check_health", "health_summaries", "ignore_health_issue", "unignore_health_issue"];
+pub const METHODS: &[&str] = &["check_health", "health_summaries", "ignore_health_issue", "unignore_health_issue", "fix_health_issue", "get_performance", "apply_jvm_preset"];
 
-pub fn register(reg: &mut Registry, h: &Arc<Health>) {
+pub fn register(reg: &mut Registry, h: &Arc<Health>, fixes: &Arc<crate::fixes::Fixes>, perf: &Arc<crate::perf::Perf>, instances: &Arc<vx_game::instances::Instances>) {
+    let (f, hi) = (fixes.clone(), h.clone());
+    let _ = hi;
+    reg.add("fix_health_issue", move |a: &Args| f.apply(&a.str_max(0, "instance_id", 64)?, &a.str_max(1, "finding_id", 32)?, &json!(vx_core::bridge::require_int(a.get(2), "fix_index", 0, 20)?)));
+    let (p, i) = (perf.clone(), instances.clone());
+    reg.add("get_performance", move |a: &Args| {
+        let id = a.str_max(0, "instance_id", 64)?;
+        i.get(&id)?;
+        p.view(&id)
+    });
+    let (p, i) = (perf.clone(), instances.clone());
+    reg.add("apply_jvm_preset", move |a: &Args| {
+        let preset = a.str_max(1, "preset", 16)?;
+        if preset != "none" && !crate::perf::presets().iter().any(|x| x.0 == preset) { return Err(VxError::validation("Unknown JVM preset")) }
+        let id = a.str_max(0, "instance_id", 64)?;
+        i.get(&id)?;
+        p.apply_preset(&id, &preset)
+    });
     let hh = h.clone();
     reg.add("check_health", move |a: &Args| hh.check(&a.str_max(0, "instance_id", 64)?, true));
     let hh = h.clone();
