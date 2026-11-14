@@ -26,3 +26,4 @@ libc = "0.2"
 [dev-dependencies]
 flate2 = "1"
 tempfile = "3"
+url = "2"

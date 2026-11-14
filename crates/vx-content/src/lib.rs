@@ -3,6 +3,7 @@
 #![allow(clippy::type_complexity, clippy::too_many_arguments)]
 
 pub mod backups;
+pub mod content;
 pub mod fsx;
 pub mod home_servers;
 pub mod notifications;
@@ -77,4 +78,15 @@ pub fn local_stamp() -> String {
         "{:04}{:02}{:02}-{:02}{:02}{:02}",
         t.year(), u8::from(t.month()), t.day(), t.hour(), t.minute(), t.second()
     )
+}
+
+/// Python's `str(value)` for the few places a message prints whatever a site or page sent.
+pub fn pystr(v: &serde_json::Value) -> String {
+    match v {
+        serde_json::Value::String(s) => s.clone(),
+        serde_json::Value::Null => "None".into(),
+        serde_json::Value::Bool(true) => "True".into(),
+        serde_json::Value::Bool(false) => "False".into(),
+        other => other.to_string(),
+    }
 }
