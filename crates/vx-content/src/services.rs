@@ -29,6 +29,10 @@ use vx_game::launch::LaunchServices;
 pub type SaveDialog = Arc<dyn Fn(&str, &str) -> vx_core::VxResult<Option<PathBuf>> + Send + Sync>;
 
 /// A system dialog: chosen path, or None when cancelled.
+/// The pack file dialog: kind -> chosen path, or None when cancelled.
+pub type PackPicker = Arc<dyn Fn(&str) -> vx_core::VxResult<Option<PathBuf>> + Send + Sync>;
+
+/// A system dialog: chosen path, or None when cancelled.
 pub type Picker = Arc<dyn Fn() -> vx_core::VxResult<Option<PathBuf>> + Send + Sync>;
 
 /// The real Modrinth and CurseForge clients behind the lookups a modpack needs.
@@ -77,6 +81,10 @@ pub struct ContentServices {
     pub packs: Arc<Packs>,
     pub mod_icons: ModIcons,
     pub modpacks: Arc<Modpacks>,
+    pub pack_install: crate::packs::install::PackInstall,
+    pub pack_updates: crate::packs::updates::PackUpdates,
+    /// set by the shell once a window exists; asked with the pack kind (`resourcepack` or `shader`)
+    pub pick_pack: Mutex<Option<PackPicker>>,
     pub exporter: Exporter,
     /// the one store of archives waiting for review, shared with the instance zip import
     pub pack_files: Arc<PackFiles>,
@@ -151,11 +159,13 @@ impl ContentServices {
         modpacks.audit = Some(audit.clone());
         modpacks.set_audit(audit.clone());
         let exporter = Exporter { paths: paths.clone(), instances: instances.clone(), store: content.store.clone(), look: sites.clone(), is_active: active.clone() };
+        let pack_install = crate::packs::install::PackInstall { instances: instances.clone(), audit: audit.clone(), is_active: active.clone() };
+        let pack_updates = crate::packs::updates::PackUpdates { content: content.clone(), updates: ModUpdates { content: content.clone(), mods: mods.clone() }, packs: packs.clone() };
         let mod_icons = ModIcons::new(paths.cache_dir().join("modicons"), move |id| gd.game_dir(id));
         Arc::new(Self {
             audit: audit.clone(), content, mods, mod_updates, provenance, mod_icons, pack_scan, packs,
             ctx: ctx.clone(),
-            modpacks: Arc::new(modpacks), exporter, pack_files, pick_modpack: Mutex::new(None),
+            modpacks: Arc::new(modpacks), pack_install, pack_updates, pick_pack: Mutex::new(None), exporter, pack_files, pick_modpack: Mutex::new(None),
             launch: launch.clone(),
             storage_usage: StorageUsage::new(paths.clone(), instances.clone()),
             screenshots: Screenshots::new(instances.clone(), trash.clone(), Some(paths.cache_dir().join("thumbs"))),

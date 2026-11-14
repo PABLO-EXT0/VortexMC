@@ -14,6 +14,7 @@ use serde_json::{json, Value};
 use std::path::Path;
 use std::sync::{Arc, LazyLock};
 use vx_core::audit::AuditLog;
+use vx_core::fsutil::{read_json, write_json};
 use vx_core::security::safe_join;
 use vx_core::{VxError, VxResult};
 use vx_game::instances::Instances;
@@ -25,6 +26,7 @@ pub const PREFIX: &str = "file/";
 pub const BUILT_IN: &str = "vanilla";
 pub const TRASH_PREFIX: &str = "trash-";
 pub const SCOPE: &str = "packs";
+const SIDECAR: &str = "packs.json";
 pub const BACKUPS: &str = ".vortex/backups";
 const IRIS_FILE: &str = "config/iris.properties";
 const OPTIFINE_FILE: &str = "optionsshaders.txt";
@@ -53,8 +55,8 @@ pub struct Packs {
     snaps: Arc<Snapshots>,
     trash: Arc<Trash>,
     audit: Arc<AuditLog>,
-    is_active: Arc<dyn Fn(&str) -> bool + Send + Sync>,
-    instances: Arc<Instances>,
+    pub is_active: Arc<dyn Fn(&str) -> bool + Send + Sync>,
+    pub(super) instances: Arc<Instances>,
     mods: Arc<crate::mods::manager::Mods>,
 }
 
@@ -74,7 +76,7 @@ impl Packs {
         Ok((text, s, f))
     }
 
-    fn idle(&self, id: &str) -> VxResult<()> {
+    pub(super) fn idle(&self, id: &str) -> VxResult<()> {
         if (self.is_active)(id) { Err(VxError::validation("Stop the game first: it rewrites its settings when it closes")) } else { Ok(()) }
     }
 
@@ -108,7 +110,7 @@ impl Packs {
         Ok(json!({"engine": "", "state": "missing", "offer": Self::offer(instance)}))
     }
 
-    fn offer(instance: &Value) -> &'static str {
+    pub fn offer(instance: &Value) -> &'static str {
         let loader = instance["loader"].as_str().unwrap_or("");
         let key = crate::world_facts::version_key(instance["mc_version"].as_str().unwrap_or(""));
         if loader.is_empty() { "loader" }
@@ -178,8 +180,7 @@ impl Packs {
         Ok(json!({"type": instance["type"].as_str().unwrap_or(""), "mc_version": instance["mc_version"], "loader": instance["loader"].as_str().unwrap_or(""),
             "format": current.map(|c| json!(c.0)).unwrap_or(Value::Null), "resource": rows, "engine": engine, "active": active,
             "active_listed": shaders.iter().any(|s| s["active"] == true), "shader": shaders,
-            // shader presets arrive with the rest of pack_presets.py
-            "presets": [], "previous": false, "history": history}))
+            "presets": Self::preset_list(&game)?, "previous": Self::can_restore(&game)?, "history": history}))
     }
 
     // --- resource packs ---
@@ -292,13 +293,49 @@ impl Packs {
     }
 
     pub fn undo(&self, instance_id: &str, change_id: &str) -> VxResult<String> {
-        self.instances.get(instance_id)?;
+        let instance = self.instances.get(instance_id)?;
         self.idle(instance_id)?;
         if let Some(id) = change_id.strip_prefix(TRASH_PREFIX) {
             return Ok(self.trash.restore(&json!(id), "ask")?["label"].as_str().unwrap_or("").to_string());
         }
         if !change_id.replace('-', "").chars().all(char::is_alphanumeric) { return Err(VxError::validation("Bad change id")) }
-        self.snaps.undo(instance_id, change_id)
+        let side = read_json(&self.snaps.root(instance_id)?.join(change_id).join(SIDECAR));
+        let label = self.snaps.undo(instance_id, change_id)?;
+        for r in side.as_ref().and_then(|s| s["renames"].as_array()).into_iter().flatten() {
+            if let (Some(old), Some(new)) = (r["old"].as_str(), r["new"].as_str()) {
+                self.rename(&instance, new, old, r["shader"] == true)?;
+            }
+        }
+        Ok(label)
+    }
+
+    // --- a file changed its name ---
+    /// An update or a version switch brought a new file name: everything that names the pack follows it.
+    pub fn rename(&self, instance: &Value, old: &str, new: &str, shader: bool) -> VxResult<()> {
+        let game = self.scan.game(instance["id"].as_str().unwrap_or(""))?;
+        if shader {
+            let engine = self.detect(instance)?["engine"].as_str().unwrap_or("").to_string();
+            if !engine.is_empty() && self.active(instance, &engine)? == old {
+                self.set_active(instance, &engine, new)?;
+            }
+            let (before, after) = (safe_join(&game, &format!("shaderpacks/{old}.txt"))?, safe_join(&game, &format!("shaderpacks/{new}.txt"))?);
+            if before.is_file() && !after.exists() {
+                let _ = std::fs::copy(&before, &after);
+            }
+            return Self::presets_renamed(&game, old, new);
+        }
+        let (text, selected, flagged) = self.options(&game)?;
+        let swap = |items: &[String]| -> Vec<String> { items.iter().map(|s| if plain(s) == old { s.replace(old, new) } else { s.clone() }).collect() };
+        if swap(&selected) != selected || swap(&flagged) != flagged {
+            self.write(&game, &text, &swap(&selected), &swap(&flagged))?;
+        }
+        Ok(())
+    }
+
+    /// Remember which file names an update changed, so undo can put them back.
+    pub fn note_renames(&self, change_dir: &Path, renames: &[Value]) -> VxResult<()> {
+        std::fs::create_dir_all(change_dir).map_err(|e| VxError::fs(e.to_string()))?;
+        write_json(&change_dir.join(SIDECAR), &json!({"renames": renames}), false)
     }
 }
 

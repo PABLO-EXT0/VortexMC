@@ -13,10 +13,20 @@ pub const METHODS: &[&str] = &[
     "search_content", "list_content_categories", "list_content_versions", "plan_content_install", "install_content",
     "list_installed_content", "list_instance_worlds", "open_content_page",
     "packs_view", "pack_thumbnail", "set_pack_enabled", "reorder_packs", "remove_pack", "undo_pack_change", "set_active_shader",
+    "check_pack_updates", "update_packs", "switch_pack_version", "add_pack_file", "add_pack_dropped", "save_shader_preset", "apply_shader_preset",
+    "restore_shader_preset", "delete_shader_preset", "shader_engine_offer", "install_shader_engine",
     "list_mods", "set_mod_enabled", "remove_mod", "undo_mod_change", "check_mod_updates", "update_mods", "switch_mod_version",
 ];
 
 const QUERY_MAX: usize = 100;
+const MAX_DROP_TEXT: usize = 128 * 1024 * 1024 * 4 / 3 + 8; // larger packs go through the file picker
+
+fn pack_kind(v: &Value) -> VxResult<String> {
+    match v.as_str() {
+        Some(k @ ("resourcepack" | "shader")) => Ok(k.to_string()),
+        _ => Err(VxError::validation("kind must be resourcepack or shader")),
+    }
+}
 
 fn text(p: &Map<String, Value>, key: &str, default: &str, max_len: usize) -> VxResult<String> {
     match p.get(key) {
@@ -152,6 +162,75 @@ pub fn register(reg: &mut Registry, s: &Arc<ContentServices>) {
         let iid = a.str_max(0, "instance_id", 64)?;
         let pack = require_str(a.get(1), "pack", 275, true)?;
         Ok(json!(s.packs.set_active_shader(&iid, &pack)?))
+    });
+
+    // --- api_packs.py: updates, adding files, shader presets ---
+    add!("check_pack_updates", |s, a| s.pack_updates.check(&a.str_max(0, "instance_id", 64)?));
+    add!("update_packs", |s, a| {
+        let ids: Vec<String> = match a.get(1) {
+            Value::Null => vec![],
+            Value::Array(l) if l.len() <= 1000 && l.iter().all(Value::is_string) => l.iter().map(|x| x.as_str().unwrap().to_string()).collect(),
+            _ => return Err(VxError::validation("packs must be a list of pack ids")),
+        };
+        let iid = a.str_max(0, "instance_id", 64)?;
+        let name = s.launch.instances.get(&iid)?["name"].as_str().unwrap_or("").to_string();
+        let s2 = s.clone();
+        Ok(s.ctx.tasks.start(&format!("Updating packs in {name}"), true, move |t| s2.pack_updates.update(&iid, &ids, t)).to_value())
+    });
+    add!("switch_pack_version", |s, a| {
+        let (iid, pack) = (a.str_max(0, "instance_id", 64)?, a.str_max(1, "pack", 275)?);
+        let vid = a.str_max(2, "version_id", 64)?;
+        let name = s.launch.instances.get(&iid)?["name"].as_str().unwrap_or("").to_string();
+        let force = a.get(3) == &json!(true);
+        let s2 = s.clone();
+        Ok(s.ctx.tasks.start(&format!("Changing version in {name}"), true, move |t| s2.pack_updates.switch(&iid, &pack, &vid, force, t)).to_value())
+    });
+    add!("add_pack_file", |s, a| {
+        let iid = a.str_max(0, "instance_id", 64)?;
+        let kind = pack_kind(a.get(1))?;
+        s.launch.instances.get(&iid)?;
+        let Some(pick) = s.pick_pack.lock().unwrap().clone() else { return Err(VxError::validation("Choosing a file is not available here.")) };
+        match pick(&kind)? {
+            Some(path) => s.pack_install.add(&iid, &kind, &path, &path.file_name().map(|n| n.to_string_lossy().into_owned()).unwrap_or_default()),
+            None => Ok(Value::Null),
+        }
+    });
+    add!("add_pack_dropped", |s, a| {
+        let iid = a.str_max(0, "instance_id", 64)?;
+        let kind = pack_kind(a.get(1))?;
+        let name = a.str_max(2, "name", 255)?;
+        let data = match a.get(3) {
+            Value::String(d) if d.len() <= MAX_DROP_TEXT => d.clone(),
+            _ => return Err(VxError::validation("Dropped packs can be 128 MiB at most. Use Add file for a larger one.")),
+        };
+        use base64::Engine;
+        let raw = base64::engine::general_purpose::STANDARD.decode(data.as_bytes()).map_err(|_| VxError::validation("The file could not be read"))?;
+        let work = s.ctx.paths.tmp_dir().join(format!("content-drop-{}", &uuid::Uuid::new_v4().simple().to_string()[..8]));
+        std::fs::create_dir_all(&work).map_err(|e| VxError::fs(e.to_string()))?;
+        let suffix = std::path::Path::new(&name.replace('\\', "/")).extension().map(|e| format!(".{}", e.to_string_lossy().to_lowercase())).unwrap_or_default();
+        let path = work.join(format!("dropped{}", if suffix == ".zip" || suffix == ".hshader" { suffix.as_str() } else { "" })); // the name decides nothing else
+        let r = std::fs::write(&path, raw).map_err(|e| VxError::fs(e.to_string())).and_then(|_| s.pack_install.add(&iid, &kind, &path, &name));
+        let _ = std::fs::remove_dir_all(&work);
+        r
+    });
+    add!("save_shader_preset", |s, a| s.packs.save_preset(&a.str_max(0, "instance_id", 64)?, &a.str_max(1, "name", 120)?));
+    add!("apply_shader_preset", |s, a| s.packs.apply_preset(&a.str_max(0, "instance_id", 64)?, &a.str_max(1, "preset_id", 32)?));
+    add!("restore_shader_preset", |s, a| s.packs.restore_preset(&a.str_max(0, "instance_id", 64)?));
+    add!("delete_shader_preset", |s, a| {
+        s.packs.delete_preset(&a.str_max(0, "instance_id", 64)?, &a.str_max(1, "preset_id", 32)?)?;
+        Ok(json!(true))
+    });
+    add!("shader_engine_offer", |s, a| {
+        let instance = s.launch.instances.get(&a.str_max(0, "instance_id", 64)?)?;
+        let mut v = s.pack_updates.lookup(&instance)?;
+        v["optifine_url"] = json!(crate::packs::updates::OPTIFINE_URL);
+        Ok(v)
+    });
+    add!("install_shader_engine", |s, a| {
+        let iid = a.str_max(0, "instance_id", 64)?;
+        let name = s.launch.instances.get(&iid)?["name"].as_str().unwrap_or("").to_string();
+        let s2 = s.clone();
+        Ok(s.ctx.tasks.start(&format!("Adding Iris to {name}"), true, move |t| s2.pack_updates.install_engine(&iid, t)).to_value())
     });
 
     // --- api_mods.py ---
