@@ -18,8 +18,10 @@ sys.path.insert(0, str(Path(__file__).resolve().parents[2]))
 import fakehorizon  # noqa: E402
 import nativefx  # noqa: E402
 import packsfx  # noqa: E402
+import worldfx  # noqa: E402
+import fakeely  # noqa: E402
 
-MODULES = {"fakehorizon": fakehorizon, "nativefx": nativefx, "packsfx": packsfx}
+MODULES = {"fakehorizon": fakehorizon, "nativefx": nativefx, "packsfx": packsfx, "worldfx": worldfx, "fakeely": fakeely}
 
 
 def into(v):
