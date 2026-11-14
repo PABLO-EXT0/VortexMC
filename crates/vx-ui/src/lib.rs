@@ -10,6 +10,7 @@ pub mod fonts;
 pub mod host;
 pub mod i18n;
 pub mod icons;
+pub mod kit;
 pub mod overlay;
 pub mod prefetch;
 pub mod router;

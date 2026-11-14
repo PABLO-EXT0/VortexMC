@@ -1544,9 +1544,9 @@
   "kind": "component",
   "source": "vortexmc/ui/js/components/palette_match.js",
   "phase": "U2",
-  "status": "todo",
-  "rust_path": null,
-  "test": null,
+  "status": "done",
+  "rust_path": "crates/vx-ui/src/kit/matching.rs",
+  "test": "kit::matching::tests",
   "notes": ""
  },
  {
@@ -1635,9 +1635,9 @@
   "source": "vortexmc/ui/js/components/server_signal.js",
   "phase": "U2",
   "status": "todo",
-  "rust_path": null,
-  "test": null,
-  "notes": ""
+  "rust_path": "crates/vx-ui/src/kit/signal.rs",
+  "test": "kit::signal::tests",
+  "notes": "PARTIAL: level maths only; bars widget not drawn"
  },
  {
   "id": "component/components/shortcuts.js",
@@ -1645,9 +1645,9 @@
   "source": "vortexmc/ui/js/components/shortcuts.js",
   "phase": "U2",
   "status": "todo",
-  "rust_path": null,
-  "test": null,
-  "notes": ""
+  "rust_path": "crates/vx-ui/src/kit/shortcuts.rs",
+  "test": "kit::shortcuts::tests",
+  "notes": "PARTIAL: key table only; help dialog and palette button not drawn"
  },
  {
   "id": "component/components/sidebar.js",
@@ -1845,9 +1845,9 @@
   "source": "vortexmc/ui/js/components/vlist.js",
   "phase": "U2",
   "status": "todo",
-  "rust_path": null,
-  "test": null,
-  "notes": ""
+  "rust_path": "crates/vx-ui/src/kit/vlist.rs",
+  "test": "kit::vlist::tests",
+  "notes": "PARTIAL: window maths and height cache only; no widget, no focus-keeping"
  },
  {
   "id": "component/components/waittask.js",
