@@ -21,6 +21,7 @@ pub fn registered_methods() -> &'static [&'static str] {
     ALL.get_or_init(|| {
         let mut v: Vec<&'static str> = handlers::METHODS.to_vec();
         v.extend(home::METHODS);
+        v.extend(vx_home::bridge::METHODS);
         v.extend(vx_net::bridge::METHODS);
         v.extend(vx_game::accounts::bridge::METHODS);
         v.extend(vx_game::launch::bridge::METHODS);

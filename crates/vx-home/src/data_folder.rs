@@ -1,0 +1,76 @@
+//! The data folder setting behind the first-run step and Settings (data_folder.py). See paths.rs for the pointer.
+
+use serde_json::{json, Value};
+use std::path::{Path, PathBuf};
+use vx_core::paths;
+use vx_core::{VxError, VxResult};
+
+pub struct DataFolder {
+    pub root: PathBuf,
+    pub base: PathBuf,
+}
+
+fn same(a: &Path, b: &Path) -> bool {
+    vx_core::security::resolve(a) == vx_core::security::resolve(b)
+}
+
+impl DataFolder {
+    pub fn new(root: &Path, base: Option<&Path>) -> Self {
+        Self {
+            root: root.to_path_buf(),
+            base: base
+                .map(Path::to_path_buf)
+                .unwrap_or_else(paths::os_default_dir),
+        }
+    }
+
+    /// --home and VORTEXMC_HOME decide the folder; the app cannot change it.
+    pub fn locked() -> bool {
+        std::env::var_os("VORTEXMC_HOME").is_some_and(|v| !v.is_empty())
+    }
+
+    pub fn view(&self) -> Value {
+        let locked = Self::locked();
+        let chosen = if locked {
+            None
+        } else {
+            paths::read_pointer(&self.base)
+        };
+        let is_same = chosen.as_ref().is_some_and(|c| same(c, &self.root));
+        let pending = chosen
+            .filter(|_| !is_same)
+            .map(|c| c.to_string_lossy().to_string());
+        json!({"path": self.root.to_string_lossy(), "default_path": self.base.to_string_lossy(), "locked": locked,
+            "is_default": same(&self.root, &self.base), "pending": pending})
+    }
+
+    fn refuse() -> VxError {
+        VxError::validation(
+            "The data folder was set when VortexMC was started and cannot be changed here.",
+        )
+    }
+
+    /// Use the picked folder from the next start. Returns the new view (pending is set).
+    pub fn apply(&self, picked: &Path) -> VxResult<Value> {
+        if Self::locked() {
+            return Err(Self::refuse());
+        }
+        let target = paths::choose_target(&picked.to_string_lossy(), &self.root)?;
+        paths::carry_config(&self.root, &target)?;
+        paths::write_pointer(&self.base, &target)?;
+        Ok(self.view())
+    }
+
+    /// Go back to the default folder from the next start.
+    pub fn reset(&self) -> VxResult<Value> {
+        if Self::locked() {
+            return Err(Self::refuse());
+        }
+        if !same(&self.root, &self.base) {
+            std::fs::create_dir_all(&self.base).map_err(|e| VxError::fs(e.to_string()))?;
+            paths::carry_config(&self.root, &self.base)?;
+        }
+        paths::clear_pointer(&self.base)?;
+        Ok(self.view())
+    }
+}

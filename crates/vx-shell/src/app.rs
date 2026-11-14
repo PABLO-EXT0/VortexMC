@@ -230,7 +230,20 @@ impl App {
         };
         let home = {
             let l = launch.launcher.clone();
-            Arc::new(crate::home::Home::new(&ctx, move || l.any_active()))
+            let (inst, acc) = (launch.instances.clone(), accounts.accounts.clone());
+            Arc::new(crate::home::Home::new(
+                &ctx,
+                move || l.any_active(),
+                // instances or players from before the setup existed: that person has already set VortexMC up
+                move || {
+                    let (found, broken) = inst.list();
+                    !found.is_empty()
+                        || !broken.is_empty()
+                        || acc.list()["accounts"]
+                            .as_array()
+                            .is_some_and(|a| !a.is_empty())
+                },
+            ))
         };
         let icons = net.icons.clone();
         let shots_content = content.clone();
@@ -270,6 +283,7 @@ impl App {
         let mut reg = Registry::new();
         crate::handlers::register(&mut reg, &app);
         crate::home::register(&mut reg, &app);
+        vx_home::bridge::register(&mut reg, &app.ctx);
         vx_net::bridge::register(&mut reg, &app.net, &app.ctx);
         vx_game::accounts::bridge::register(&mut reg, &app.accounts);
         vx_game::accounts::bridge::register_catalog(
