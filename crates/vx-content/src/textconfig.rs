@@ -1,8 +1,8 @@
 //! core/textconfig.py: small, careful edits to the game's plain-text settings: options.txt (`key:value`) and Java
 //! .properties (`key=value`). Only the lines being changed are touched; comments, unknown keys, spacing, line endings
 //! and undecodable bytes survive a round trip. Every write makes a timestamped backup first, then replaces atomically.
-//! Undecodable bytes are carried through as U+DC80.. surrogate-escapes in Python; here the text is read lossily only when
-//! it is not valid UTF-8 (such a file is rewritten byte-exact by `write_text` only when unchanged).
+//! Undecodable bytes are carried through as U+DC80.. surrogate-escapes in Python; here as U+10FF80.. (see `ESCAPE`), so
+//! a changed pack list in a file with Latin-1 bytes keeps those bytes exactly.
 
 use serde_json::Value;
 use std::path::{Path, PathBuf};
@@ -15,12 +15,54 @@ pub const KEEP_BACKUPS: usize = 10;
 #[derive(Clone, Copy, PartialEq)]
 pub enum Enc { Utf8, Latin1 }
 
+/// Python decodes options.txt as UTF-8 with `surrogateescape`: a byte that is not valid UTF-8 becomes U+DC80+byte and goes
+/// back out unchanged. A Rust `String` cannot hold a lone surrogate, so such a byte is carried as the private-use
+/// character U+10FF00+byte instead (the same round trip; text that really contains those characters is not expected).
+const ESCAPE: u32 = 0x10FF00;
+
 fn decode(b: &[u8], e: Enc) -> String {
-    match e { Enc::Utf8 => String::from_utf8_lossy(b).into_owned(), Enc::Latin1 => b.iter().map(|c| *c as char).collect() }
+    match e {
+        Enc::Latin1 => b.iter().map(|c| *c as char).collect(),
+        Enc::Utf8 => {
+            let mut out = String::with_capacity(b.len());
+            let mut rest = b;
+            while !rest.is_empty() {
+                match std::str::from_utf8(rest) {
+                    Ok(s) => {
+                        out.push_str(s);
+                        break;
+                    }
+                    Err(err) => {
+                        let (good, bad) = rest.split_at(err.valid_up_to());
+                        out.push_str(std::str::from_utf8(good).unwrap());
+                        let n = err.error_len().unwrap_or(bad.len());
+                        out.extend(bad[..n].iter().map(|c| char::from_u32(ESCAPE + *c as u32).unwrap()));
+                        rest = &bad[n..];
+                    }
+                }
+            }
+            out
+        }
+    }
 }
 
 fn encode(s: &str, e: Enc) -> Vec<u8> {
-    match e { Enc::Utf8 => s.as_bytes().to_vec(), Enc::Latin1 => s.chars().map(|c| if (c as u32) < 256 { c as u8 } else { b'?' }).collect() }
+    match e {
+        Enc::Latin1 => s.chars().map(|c| if (c as u32) < 256 { c as u8 } else { b'?' }).collect(),
+        Enc::Utf8 => {
+            let mut out = Vec::with_capacity(s.len());
+            for c in s.chars() {
+                let u = c as u32;
+                if (ESCAPE + 0x80..=ESCAPE + 0xFF).contains(&u) {
+                    out.push((u - ESCAPE) as u8);
+                } else {
+                    let mut buf = [0u8; 4];
+                    out.extend_from_slice(c.encode_utf8(&mut buf).as_bytes());
+                }
+            }
+            out
+        }
+    }
 }
 
 /// The file's text, or "" when it does not exist yet.

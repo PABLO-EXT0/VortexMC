@@ -364,6 +364,17 @@ def op_import_classify(folder, places=None, kind_hint=""):
     return out
 
 
+def op_textconfig(hex_bytes, key, value):
+    """options.txt bytes -> bytes after core.textconfig set_option through a real file (surrogateescape round trip)."""
+    import tempfile
+    from vortexmc.core import textconfig as t
+    d = Path(tempfile.mkdtemp())
+    f = d / "options.txt"
+    f.write_bytes(bytes.fromhex(hex_bytes))
+    t.write_text(f, t.set_option(t.read_text(f), key, value), d / "bak")
+    return {"hex": f.read_bytes().hex()}
+
+
 def op_read_pack(path):
     """modpack_formats.read_pack: the parsed pack, or the error code and message."""
     from vortexmc.services.modpack_formats import read_pack
