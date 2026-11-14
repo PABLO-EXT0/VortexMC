@@ -1,6 +1,6 @@
 //! Shared fixtures for the content tests (tests/contentfx.py): a fake Modrinth/CurseForge on the Python test server.
-#![allow(dead_code)]
-#[path = "../../vx-net/tests/fake/mod.rs"]
+#![allow(dead_code, clippy::too_many_arguments)]
+#[path = "../../../vx-net/tests/fake/mod.rs"]
 pub mod fake;
 
 use serde_json::{json, Value};
