@@ -1228,10 +1228,10 @@
    ],
    "doc": ""
   },
-  "status": "todo",
-  "rust_path": null,
-  "test": null,
-  "notes": "trash service is phase 5 (api_feel.py hosts the bridge methods)",
+  "status": "done",
+  "rust_path": "crates/vx-content/src/bridge.rs",
+  "test": "crates/vx-shell/tests/shell.rs::golden_validation_cases_match_for_phase5_methods",
+  "notes": "",
   "phase_locked": true
  },
  {
@@ -1254,10 +1254,10 @@
    "return_keys": [],
    "doc": "Put an item back where it came from. Never overwrites: a taken name raises trash_conflict, and the UI can"
   },
-  "status": "todo",
-  "rust_path": null,
-  "test": null,
-  "notes": "trash service is phase 5 (api_feel.py hosts the bridge methods)",
+  "status": "done",
+  "rust_path": "crates/vx-content/src/bridge.rs",
+  "test": "crates/vx-shell/tests/shell.rs::golden_validation_cases_match_for_phase5_methods",
+  "notes": "",
   "phase_locked": true
  },
  {
@@ -1277,10 +1277,10 @@
    "return_keys": [],
    "doc": ""
   },
-  "status": "todo",
-  "rust_path": null,
-  "test": null,
-  "notes": "trash service is phase 5 (api_feel.py hosts the bridge methods)",
+  "status": "done",
+  "rust_path": "crates/vx-content/src/bridge.rs",
+  "test": "crates/vx-shell/tests/shell.rs::golden_validation_cases_match_for_phase5_methods",
+  "notes": "",
   "phase_locked": true
  },
  {
@@ -1298,10 +1298,10 @@
    "return_keys": [],
    "doc": ""
   },
-  "status": "todo",
-  "rust_path": null,
-  "test": null,
-  "notes": "trash service is phase 5 (api_feel.py hosts the bridge methods)",
+  "status": "done",
+  "rust_path": "crates/vx-content/src/bridge.rs",
+  "test": "crates/vx-shell/tests/shell.rs::golden_validation_cases_match_for_phase5_methods",
+  "notes": "",
   "phase_locked": true
  },
  {
@@ -1319,10 +1319,10 @@
    "return_keys": [],
    "doc": "Read-only: where the space goes (folders, each instance, the biggest worlds). Measures the disk, so it can take"
   },
-  "status": "todo",
-  "rust_path": null,
-  "test": null,
-  "notes": "storage usage report is phase 10",
+  "status": "done",
+  "rust_path": "crates/vx-content/src/bridge.rs",
+  "test": "crates/vx-shell/tests/shell.rs::golden_validation_cases_match_for_phase5_methods",
+  "notes": "",
   "phase_locked": true
  },
  {
@@ -1435,10 +1435,10 @@
    ],
    "doc": ""
   },
-  "status": "todo",
-  "rust_path": null,
-  "test": null,
-  "notes": "instances CRUD belongs to phase 5 (api_game.py hosts it); the launcher's reader is crates/vx-game/src/launch/instances.rs",
+  "status": "done",
+  "rust_path": "crates/vx-content/src/bridge.rs",
+  "test": "crates/vx-shell/tests/shell.rs::golden_validation_cases_match_for_phase5_methods",
+  "notes": "horizon_subtitle arrives with phase 9",
   "phase_locked": true
  },
  {
@@ -1458,10 +1458,10 @@
    "return_keys": [],
    "doc": ""
   },
-  "status": "todo",
-  "rust_path": null,
-  "test": null,
-  "notes": "instances CRUD belongs to phase 5 (api_game.py hosts it); the launcher's reader is crates/vx-game/src/launch/instances.rs",
+  "status": "done",
+  "rust_path": "crates/vx-content/src/bridge.rs",
+  "test": "crates/vx-shell/tests/shell.rs::golden_validation_cases_match_for_phase5_methods",
+  "notes": "horizon_subtitle arrives with phase 9",
   "phase_locked": true
  },
  {
@@ -1481,10 +1481,10 @@
    "return_keys": [],
    "doc": ""
   },
-  "status": "todo",
-  "rust_path": null,
-  "test": null,
-  "notes": "instances CRUD belongs to phase 5 (api_game.py hosts it); the launcher's reader is crates/vx-game/src/launch/instances.rs",
+  "status": "done",
+  "rust_path": "crates/vx-content/src/bridge.rs",
+  "test": "crates/vx-shell/tests/shell.rs::golden_validation_cases_match_for_phase5_methods",
+  "notes": "horizon branch uses the pinned label HORIZON_MINECRAFT until phase 9 supplies the newest build",
   "phase_locked": true
  },
  {
@@ -1508,10 +1508,10 @@
    "return_keys": [],
    "doc": "Change instance settings. A custom Java path or raw JVM arguments need confirmed=true (error code confirm_required"
   },
-  "status": "todo",
-  "rust_path": null,
-  "test": null,
-  "notes": "instances CRUD belongs to phase 5 (api_game.py hosts it); the launcher's reader is crates/vx-game/src/launch/instances.rs",
+  "status": "done",
+  "rust_path": "crates/vx-content/src/bridge.rs",
+  "test": "crates/vx-shell/tests/shell.rs::golden_validation_cases_match_for_phase5_methods",
+  "notes": "horizon_build check (horizon_channels.check_build) arrives with phase 9; instance_view lacks horizon_subtitle until then",
   "phase_locked": true
  },
  {
@@ -1532,10 +1532,10 @@
    "return_keys": [],
    "doc": "Pick a built-in icon ('' for the default). The uploaded picture, if any, is kept for a later 'custom'."
   },
-  "status": "todo",
-  "rust_path": null,
-  "test": null,
-  "notes": "instances CRUD belongs to phase 5 (api_game.py hosts it); the launcher's reader is crates/vx-game/src/launch/instances.rs",
+  "status": "done",
+  "rust_path": "crates/vx-content/src/bridge.rs",
+  "test": "crates/vx-shell/tests/shell.rs::golden_validation_cases_match_for_phase5_methods",
+  "notes": "",
   "phase_locked": true
  },
  {
@@ -1556,10 +1556,10 @@
    "return_keys": [],
    "doc": "Use a picture as this instance's icon. data: base64 PNG (up to 128 KB, 256 px) from the page's canvas."
   },
-  "status": "todo",
-  "rust_path": null,
-  "test": null,
-  "notes": "instances CRUD belongs to phase 5 (api_game.py hosts it); the launcher's reader is crates/vx-game/src/launch/instances.rs",
+  "status": "done",
+  "rust_path": "crates/vx-content/src/bridge.rs",
+  "test": "crates/vx-shell/tests/shell.rs::golden_validation_cases_match_for_phase5_methods",
+  "notes": "",
   "phase_locked": true
  },
  {
@@ -1579,10 +1579,10 @@
    "return_keys": [],
    "doc": "What the delete dialog needs: size, whether the trash can hold it, and whether a backup exists."
   },
-  "status": "todo",
-  "rust_path": null,
-  "test": null,
-  "notes": "instances CRUD belongs to phase 5 (api_game.py hosts it); the launcher's reader is crates/vx-game/src/launch/instances.rs",
+  "status": "done",
+  "rust_path": "crates/vx-content/src/bridge.rs",
+  "test": "crates/vx-shell/tests/shell.rs::golden_validation_cases_match_for_phase5_methods",
+  "notes": "",
   "phase_locked": true
  },
  {
@@ -1605,10 +1605,10 @@
    "return_keys": [],
    "doc": "mode \"trash\" (restorable, kept a few days) or \"permanent\". Returns {mode, trash_id}."
   },
-  "status": "todo",
-  "rust_path": null,
-  "test": null,
-  "notes": "instances CRUD belongs to phase 5 (api_game.py hosts it); the launcher's reader is crates/vx-game/src/launch/instances.rs",
+  "status": "done",
+  "rust_path": "crates/vx-content/src/bridge.rs",
+  "test": "crates/vx-shell/tests/shell.rs::golden_validation_cases_match_for_phase5_methods",
+  "notes": "",
   "phase_locked": true
  },
  {
@@ -1628,10 +1628,10 @@
    "return_keys": [],
    "doc": ""
   },
-  "status": "todo",
-  "rust_path": null,
-  "test": null,
-  "notes": "instances CRUD belongs to phase 5 (api_game.py hosts it); the launcher's reader is crates/vx-game/src/launch/instances.rs",
+  "status": "done",
+  "rust_path": "crates/vx-content/src/bridge.rs",
+  "test": "crates/vx-shell/tests/shell.rs::golden_validation_cases_match_for_phase5_methods",
+  "notes": "",
   "phase_locked": true
  },
  {
@@ -2179,9 +2179,9 @@
    "return_keys": [],
    "doc": ""
   },
-  "status": "todo",
-  "rust_path": null,
-  "test": null,
+  "status": "done",
+  "rust_path": "crates/vx-content/src/bridge.rs",
+  "test": "crates/vx-shell/tests/shell.rs::golden_validation_cases_match_for_phase5_methods",
   "notes": ""
  },
  {
@@ -2201,9 +2201,9 @@
    "return_keys": [],
    "doc": ""
   },
-  "status": "todo",
-  "rust_path": null,
-  "test": null,
+  "status": "done",
+  "rust_path": "crates/vx-content/src/bridge.rs",
+  "test": "crates/vx-shell/tests/shell.rs::golden_validation_cases_match_for_phase5_methods",
   "notes": ""
  },
  {
@@ -2221,9 +2221,9 @@
    "return_keys": [],
    "doc": ""
   },
-  "status": "todo",
-  "rust_path": null,
-  "test": null,
+  "status": "done",
+  "rust_path": "crates/vx-content/src/bridge.rs",
+  "test": "crates/vx-shell/tests/shell.rs::golden_validation_cases_match_for_phase5_methods",
   "notes": ""
  },
  {
@@ -2243,9 +2243,9 @@
    "return_keys": [],
    "doc": ""
   },
-  "status": "todo",
-  "rust_path": null,
-  "test": null,
+  "status": "done",
+  "rust_path": "crates/vx-content/src/bridge.rs",
+  "test": "crates/vx-shell/tests/shell.rs::golden_validation_cases_match_for_phase5_methods",
   "notes": ""
  },
  {
@@ -2263,9 +2263,9 @@
    "return_keys": [],
    "doc": ""
   },
-  "status": "todo",
-  "rust_path": null,
-  "test": null,
+  "status": "done",
+  "rust_path": "crates/vx-content/src/bridge.rs",
+  "test": "crates/vx-shell/tests/shell.rs::golden_validation_cases_match_for_phase5_methods",
   "notes": ""
  },
  {
@@ -2283,9 +2283,9 @@
    "return_keys": [],
    "doc": ""
   },
-  "status": "todo",
-  "rust_path": null,
-  "test": null,
+  "status": "done",
+  "rust_path": "crates/vx-content/src/bridge.rs",
+  "test": "crates/vx-shell/tests/shell.rs::golden_validation_cases_match_for_phase5_methods",
   "notes": ""
  },
  {
@@ -2306,9 +2306,9 @@
    "return_keys": [],
    "doc": ""
   },
-  "status": "todo",
-  "rust_path": null,
-  "test": null,
+  "status": "done",
+  "rust_path": "crates/vx-content/src/bridge.rs",
+  "test": "crates/vx-shell/tests/shell.rs::golden_validation_cases_match_for_phase5_methods",
   "notes": ""
  },
  {
@@ -2328,9 +2328,9 @@
    "return_keys": [],
    "doc": ""
   },
-  "status": "todo",
-  "rust_path": null,
-  "test": null,
+  "status": "done",
+  "rust_path": "crates/vx-content/src/bridge.rs",
+  "test": "crates/vx-shell/tests/shell.rs::golden_validation_cases_match_for_phase5_methods",
   "notes": ""
  },
  {
@@ -2348,9 +2348,9 @@
    "return_keys": [],
    "doc": "{id: ping result} for the saved servers. Runs on Home open and on the refresh button, never for anything else."
   },
-  "status": "todo",
-  "rust_path": null,
-  "test": null,
+  "status": "done",
+  "rust_path": "crates/vx-content/src/bridge.rs",
+  "test": "crates/vx-shell/tests/shell.rs::golden_validation_cases_match_for_phase5_methods",
   "notes": ""
  },
  {
@@ -3748,9 +3748,9 @@
    "return_keys": [],
    "doc": "Minecraft versions a loader supports."
   },
-  "status": "todo",
-  "rust_path": null,
-  "test": null,
+  "status": "done",
+  "rust_path": "crates/vx-game/src/loaders/bridge.rs",
+  "test": "crates/vx-shell/tests/shell.rs::golden_validation_cases_match_for_phase5_methods",
   "notes": ""
  },
  {
@@ -3774,9 +3774,9 @@
    "return_keys": [],
    "doc": "Loader builds for one Minecraft version, newest first, the recommended one marked."
   },
-  "status": "todo",
-  "rust_path": null,
-  "test": null,
+  "status": "done",
+  "rust_path": "crates/vx-game/src/loaders/bridge.rs",
+  "test": "crates/vx-shell/tests/shell.rs::golden_validation_cases_match_for_phase5_methods",
   "notes": ""
  },
  {
@@ -3803,9 +3803,9 @@
    ],
    "doc": "Switch an instance to another loader or loader build (\"\" for plain Minecraft). Runs as a task."
   },
-  "status": "todo",
-  "rust_path": null,
-  "test": null,
+  "status": "done",
+  "rust_path": "crates/vx-game/src/loaders/bridge.rs",
+  "test": "crates/vx-shell/tests/shell.rs::golden_validation_cases_match_for_phase5_methods",
   "notes": ""
  },
  {
@@ -3828,9 +3828,9 @@
    "return_keys": [],
    "doc": "Newest first, each with an id and a url the page can show (only this window can load it)."
   },
-  "status": "todo",
-  "rust_path": null,
-  "test": null,
+  "status": "done",
+  "rust_path": "crates/vx-content/src/bridge.rs",
+  "test": "crates/vx-shell/tests/shell.rs::golden_validation_cases_match_for_phase5_methods",
   "notes": ""
  },
  {
@@ -3850,9 +3850,9 @@
    "return_keys": [],
    "doc": "Cheap: changes when the folder does. The open gallery polls this."
   },
-  "status": "todo",
-  "rust_path": null,
-  "test": null,
+  "status": "done",
+  "rust_path": "crates/vx-content/src/bridge.rs",
+  "test": "crates/vx-shell/tests/shell.rs::golden_validation_cases_match_for_phase5_methods",
   "notes": ""
  },
  {
@@ -3874,9 +3874,9 @@
    "return_keys": [],
    "doc": ""
   },
-  "status": "todo",
-  "rust_path": null,
-  "test": null,
+  "status": "done",
+  "rust_path": "crates/vx-content/src/bridge.rs",
+  "test": "crates/vx-shell/tests/shell.rs::golden_validation_cases_match_for_phase5_methods",
   "notes": ""
  },
  {
@@ -3897,9 +3897,9 @@
    "return_keys": [],
    "doc": "Moves it to the trash. Returns the trash ids, so the UI can offer Undo."
   },
-  "status": "todo",
-  "rust_path": null,
-  "test": null,
+  "status": "done",
+  "rust_path": "crates/vx-content/src/bridge.rs",
+  "test": "crates/vx-shell/tests/shell.rs::golden_validation_cases_match_for_phase5_methods",
   "notes": ""
  },
  {
@@ -3920,9 +3920,9 @@
    "return_keys": [],
    "doc": ""
   },
-  "status": "todo",
-  "rust_path": null,
-  "test": null,
+  "status": "done",
+  "rust_path": "crates/vx-content/src/bridge.rs",
+  "test": "crates/vx-shell/tests/shell.rs::golden_validation_cases_match_for_phase5_methods",
   "notes": ""
  },
  {
@@ -3943,10 +3943,10 @@
    "return_keys": [],
    "doc": "The system's save dialog. Returns true, or null if cancelled."
   },
-  "status": "todo",
-  "rust_path": null,
-  "test": null,
-  "notes": ""
+  "status": "done",
+  "rust_path": "crates/vx-content/src/bridge.rs",
+  "test": "crates/vx-shell/tests/shell.rs::golden_validation_cases_match_for_phase5_methods",
+  "notes": "needs the shell's save dialog (ContentServices.save_dialog, set by the window in phase 10); without it: Saving a file is not available here (as Python without a window)"
  },
  {
   "id": "api/export_screenshots",
@@ -3966,10 +3966,10 @@
    "return_keys": [],
    "doc": "Zips the picked screenshots to where the player says. Returns how many, or null if cancelled."
   },
-  "status": "todo",
-  "rust_path": null,
-  "test": null,
-  "notes": ""
+  "status": "done",
+  "rust_path": "crates/vx-content/src/bridge.rs",
+  "test": "crates/vx-shell/tests/shell.rs::golden_validation_cases_match_for_phase5_methods",
+  "notes": "needs the shell's save dialog (ContentServices.save_dialog, set by the window in phase 10)"
  },
  {
   "id": "api/open_screenshots_folder",
@@ -3988,9 +3988,9 @@
    "return_keys": [],
    "doc": ""
   },
-  "status": "todo",
-  "rust_path": null,
-  "test": null,
+  "status": "done",
+  "rust_path": "crates/vx-content/src/bridge.rs",
+  "test": "crates/vx-shell/tests/shell.rs::golden_validation_cases_match_for_phase5_methods",
   "notes": ""
  },
  {
@@ -4010,9 +4010,9 @@
    "return_keys": [],
    "doc": ""
   },
-  "status": "todo",
-  "rust_path": null,
-  "test": null,
+  "status": "done",
+  "rust_path": "crates/vx-content/src/bridge.rs",
+  "test": "crates/vx-shell/tests/shell.rs::golden_validation_cases_match_for_phase5_methods",
   "notes": ""
  },
  {
@@ -4034,9 +4034,9 @@
    "return_keys": [],
    "doc": ""
   },
-  "status": "todo",
-  "rust_path": null,
-  "test": null,
+  "status": "done",
+  "rust_path": "crates/vx-content/src/bridge.rs",
+  "test": "crates/vx-shell/tests/shell.rs::golden_validation_cases_match_for_phase5_methods",
   "notes": ""
  },
  {
@@ -4059,9 +4059,9 @@
    "return_keys": [],
    "doc": ""
   },
-  "status": "todo",
-  "rust_path": null,
-  "test": null,
+  "status": "done",
+  "rust_path": "crates/vx-content/src/bridge.rs",
+  "test": "crates/vx-shell/tests/shell.rs::golden_validation_cases_match_for_phase5_methods",
   "notes": ""
  },
  {
@@ -4082,9 +4082,9 @@
    "return_keys": [],
    "doc": ""
   },
-  "status": "todo",
-  "rust_path": null,
-  "test": null,
+  "status": "done",
+  "rust_path": "crates/vx-content/src/bridge.rs",
+  "test": "crates/vx-shell/tests/shell.rs::golden_validation_cases_match_for_phase5_methods",
   "notes": ""
  },
  {
@@ -4107,9 +4107,9 @@
    "return_keys": [],
    "doc": "Ask the chosen servers (all when omitted) who is online. Only runs when the player asks. Returns {index: result}."
   },
-  "status": "todo",
-  "rust_path": null,
-  "test": null,
+  "status": "done",
+  "rust_path": "crates/vx-content/src/bridge.rs",
+  "test": "crates/vx-shell/tests/shell.rs::golden_validation_cases_match_for_phase5_methods",
   "notes": ""
  },
  {
@@ -5523,9 +5523,9 @@
    "return_keys": [],
    "doc": "What a transfer would do: sizes, version and mod warnings per target, name clashes, free space, blocks."
   },
-  "status": "todo",
-  "rust_path": null,
-  "test": null,
+  "status": "done",
+  "rust_path": "crates/vx-content/src/bridge.rs",
+  "test": "crates/vx-shell/tests/shell.rs::golden_validation_cases_match_for_phase5_methods",
   "notes": ""
  },
  {
@@ -5552,9 +5552,9 @@
    "return_keys": [],
    "doc": "Copy or move worlds as a task. options: {conflict: rename|replace|skip, backup_first, accept_risk}."
   },
-  "status": "todo",
-  "rust_path": null,
-  "test": null,
+  "status": "done",
+  "rust_path": "crates/vx-content/src/bridge.rs",
+  "test": "crates/vx-shell/tests/shell.rs::golden_validation_cases_match_for_phase5_methods",
   "notes": ""
  },
  {
@@ -5574,9 +5574,9 @@
    "return_keys": [],
    "doc": ""
   },
-  "status": "todo",
-  "rust_path": null,
-  "test": null,
+  "status": "done",
+  "rust_path": "crates/vx-content/src/bridge.rs",
+  "test": "crates/vx-shell/tests/shell.rs::golden_validation_cases_match_for_phase5_methods",
   "notes": ""
  },
  {
@@ -5597,9 +5597,9 @@
    ],
    "doc": ""
   },
-  "status": "todo",
-  "rust_path": null,
-  "test": null,
+  "status": "done",
+  "rust_path": "crates/vx-content/src/bridge.rs",
+  "test": "crates/vx-shell/tests/shell.rs::golden_validation_cases_match_for_phase5_methods",
   "notes": ""
  },
  {
@@ -5624,9 +5624,9 @@
    "return_keys": [],
    "doc": "Put a world back: into its own instance, or `instance_id` when that one is gone. A taken name raises"
   },
-  "status": "todo",
-  "rust_path": null,
-  "test": null,
+  "status": "done",
+  "rust_path": "crates/vx-content/src/bridge.rs",
+  "test": "crates/vx-shell/tests/shell.rs::golden_validation_cases_match_for_phase5_methods",
   "notes": ""
  },
  {
@@ -5646,9 +5646,9 @@
    "return_keys": [],
    "doc": "Delete worlds from the world trash for good (the UI has the person type the name first)."
   },
-  "status": "todo",
-  "rust_path": null,
-  "test": null,
+  "status": "done",
+  "rust_path": "crates/vx-content/src/bridge.rs",
+  "test": "crates/vx-shell/tests/shell.rs::golden_validation_cases_match_for_phase5_methods",
   "notes": ""
  },
  {
@@ -5666,9 +5666,9 @@
    "return_keys": [],
    "doc": ""
   },
-  "status": "todo",
-  "rust_path": null,
-  "test": null,
+  "status": "done",
+  "rust_path": "crates/vx-content/src/bridge.rs",
+  "test": "crates/vx-shell/tests/shell.rs::golden_validation_cases_match_for_phase5_methods",
   "notes": ""
  },
  {
@@ -5688,9 +5688,9 @@
    "return_keys": [],
    "doc": "Worlds in the instance's saves folder, newest first: title, mode, version, size and a small icon."
   },
-  "status": "todo",
-  "rust_path": null,
-  "test": null,
+  "status": "done",
+  "rust_path": "crates/vx-content/src/bridge.rs",
+  "test": "crates/vx-shell/tests/shell.rs::golden_validation_cases_match_for_phase5_methods",
   "notes": ""
  },
  {
@@ -5711,9 +5711,9 @@
    "return_keys": [],
    "doc": ""
   },
-  "status": "todo",
-  "rust_path": null,
-  "test": null,
+  "status": "done",
+  "rust_path": "crates/vx-content/src/bridge.rs",
+  "test": "crates/vx-shell/tests/shell.rs::golden_validation_cases_match_for_phase5_methods",
   "notes": ""
  },
  {
@@ -5734,9 +5734,9 @@
    "return_keys": [],
    "doc": "Size, whether the trash can hold it, and whether a backup of this world exists."
   },
-  "status": "todo",
-  "rust_path": null,
-  "test": null,
+  "status": "done",
+  "rust_path": "crates/vx-content/src/bridge.rs",
+  "test": "crates/vx-shell/tests/shell.rs::golden_validation_cases_match_for_phase5_methods",
   "notes": ""
  },
  {
@@ -5760,9 +5760,9 @@
    "return_keys": [],
    "doc": "Refused while the game runs. Since P10 every world goes to the world trash whatever the mode (\"permanent\" is"
   },
-  "status": "todo",
-  "rust_path": null,
-  "test": null,
+  "status": "done",
+  "rust_path": "crates/vx-content/src/bridge.rs",
+  "test": "crates/vx-shell/tests/shell.rs::golden_validation_cases_match_for_phase5_methods",
   "notes": ""
  },
  {
@@ -5783,9 +5783,9 @@
    "return_keys": [],
    "doc": "Zip one world into backups/. Runs as a task; refused while the game runs."
   },
-  "status": "todo",
-  "rust_path": null,
-  "test": null,
+  "status": "done",
+  "rust_path": "crates/vx-content/src/bridge.rs",
+  "test": "crates/vx-shell/tests/shell.rs::golden_validation_cases_match_for_phase5_methods",
   "notes": ""
  },
  {
@@ -5805,9 +5805,9 @@
    "return_keys": [],
    "doc": "Zip the whole game folder (mods, configs, worlds, options) into backups/. Runs as a task."
   },
-  "status": "todo",
-  "rust_path": null,
-  "test": null,
+  "status": "done",
+  "rust_path": "crates/vx-content/src/bridge.rs",
+  "test": "crates/vx-shell/tests/shell.rs::golden_validation_cases_match_for_phase5_methods",
   "notes": ""
  },
  {
@@ -5827,9 +5827,9 @@
    "return_keys": [],
    "doc": ""
   },
-  "status": "todo",
-  "rust_path": null,
-  "test": null,
+  "status": "done",
+  "rust_path": "crates/vx-content/src/bridge.rs",
+  "test": "crates/vx-shell/tests/shell.rs::golden_validation_cases_match_for_phase5_methods",
   "notes": ""
  },
  {
@@ -5855,9 +5855,9 @@
    ],
    "doc": "Restore as something new: a world becomes 'Name (restored)', an instance becomes a new instance."
   },
-  "status": "todo",
-  "rust_path": null,
-  "test": null,
+  "status": "done",
+  "rust_path": "crates/vx-content/src/bridge.rs",
+  "test": "crates/vx-shell/tests/shell.rs::golden_validation_cases_match_for_phase5_methods",
   "notes": ""
  },
  {
@@ -5878,9 +5878,9 @@
    "return_keys": [],
    "doc": ""
   },
-  "status": "todo",
-  "rust_path": null,
-  "test": null,
+  "status": "done",
+  "rust_path": "crates/vx-content/src/bridge.rs",
+  "test": "crates/vx-shell/tests/shell.rs::golden_validation_cases_match_for_phase5_methods",
   "notes": ""
  },
  {
@@ -5900,9 +5900,9 @@
    "return_keys": [],
    "doc": ""
   },
-  "status": "todo",
-  "rust_path": null,
-  "test": null,
+  "status": "done",
+  "rust_path": "crates/vx-content/src/bridge.rs",
+  "test": "crates/vx-shell/tests/shell.rs::golden_validation_cases_match_for_phase5_methods",
   "notes": ""
  }
 ]

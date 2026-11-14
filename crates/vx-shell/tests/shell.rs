@@ -940,3 +940,34 @@ fn test_ctx(
     std::env::set_var("VORTEXMC_TOKEN_STORE", "memory");
     vx_core::context::AppContext::create(home)
 }
+
+/// The validation answers Python gave for every phase 5 handler (wrong types, bad ids, missing instance) must come back
+/// byte for byte; the happy paths depend on disk state and are covered by the crates' ported tests.
+#[test]
+fn golden_validation_cases_match_for_phase5_methods() {
+    let d = tempfile::tempdir().unwrap();
+    let ctx = test_ctx(Some(d.path().join("home"))).unwrap();
+    let app = vx_shell::app::App::build(ctx);
+    let mut methods: Vec<&str> = vx_content::bridge::METHODS.to_vec();
+    methods.extend(vx_game::loaders::bridge::METHODS);
+    let mut checked = 0;
+    let mut bad = vec![];
+    for m in methods {
+        let path = vx_core::testing::repo_root().join(format!("tests/golden_bridge/{m}.json"));
+        let Ok(text) = std::fs::read_to_string(&path) else { continue };
+        let cases: Vec<Value> = serde_json::from_str(&text).unwrap();
+        for c in cases {
+            let label = c["case"].as_str().unwrap();
+            if !label.starts_with("validation") && !label.starts_with("missing") {
+                continue;
+            }
+            let got = vx_shell::dispatch::dispatch(&app.registry, m, c["args"].as_array().unwrap().clone());
+            checked += 1;
+            if got != c["response"] {
+                bad.push(format!("{m} {label}\n   got  {got}\n   want {}", c["response"]));
+            }
+        }
+    }
+    assert!(checked > 20, "only {checked} golden cases ran");
+    assert!(bad.is_empty(), "{} of {checked} differ:\n{}", bad.len(), bad.join("\n"));
+}

@@ -1,5 +1,5 @@
 //! Shared test bits (worldfx.py / worldmovefx.py): a fake clock, worlds on disk, the services wired with fakes.
-#![allow(dead_code)]
+#![allow(dead_code, clippy::too_many_arguments)]
 use flate2::{write::GzEncoder, Compression};
 use serde_json::{json, Value};
 use std::io::Write;

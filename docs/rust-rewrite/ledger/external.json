@@ -465,9 +465,9 @@
   "kind": "external",
   "source": "vortexmc/services/loader_meta.py:18",
   "phase": "5",
-  "status": "todo",
-  "rust_path": null,
-  "test": null,
+  "status": "done",
+  "rust_path": "crates/vx-game/src/loaders/meta.rs",
+  "test": "crates/vx-game/tests/loaders.rs",
   "notes": ""
  },
  {
@@ -475,9 +475,9 @@
   "kind": "external",
   "source": "vortexmc/services/loader_meta.py:19",
   "phase": "5",
-  "status": "todo",
-  "rust_path": null,
-  "test": null,
+  "status": "done",
+  "rust_path": "crates/vx-game/src/loaders/meta.rs",
+  "test": "crates/vx-game/tests/loaders.rs",
   "notes": ""
  },
  {
@@ -485,9 +485,9 @@
   "kind": "external",
   "source": "vortexmc/services/loader_meta.py:20",
   "phase": "5",
-  "status": "todo",
-  "rust_path": null,
-  "test": null,
+  "status": "done",
+  "rust_path": "crates/vx-game/src/loaders/meta.rs",
+  "test": "crates/vx-game/tests/loaders.rs",
   "notes": ""
  },
  {
@@ -495,9 +495,9 @@
   "kind": "external",
   "source": "vortexmc/services/loader_meta.py:21",
   "phase": "5",
-  "status": "todo",
-  "rust_path": null,
-  "test": null,
+  "status": "done",
+  "rust_path": "crates/vx-game/src/loaders/meta.rs",
+  "test": "crates/vx-game/tests/loaders.rs",
   "notes": ""
  },
  {
@@ -505,9 +505,9 @@
   "kind": "external",
   "source": "vortexmc/services/loader_meta.py:22",
   "phase": "5",
-  "status": "todo",
-  "rust_path": null,
-  "test": null,
+  "status": "done",
+  "rust_path": "crates/vx-game/src/loaders/meta.rs",
+  "test": "crates/vx-game/tests/loaders.rs",
   "notes": ""
  },
  {

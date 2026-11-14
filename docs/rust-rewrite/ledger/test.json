@@ -673,7 +673,7 @@
   "status": "todo",
   "rust_path": null,
   "test": null,
-  "notes": "downloads/prefetch/session handlers ported; trash (phase 5) and storage usage (phase 10) parts pending",
+  "notes": "trash/disk-usage methods are registered and covered by the golden validation test; downloads/prefetch halves were ported in phase 3; port the file when the shell integration tests exist (phase 10)",
   "phase_locked": true
  },
  {
@@ -700,7 +700,7 @@
   "id": "test/test_hardening",
   "kind": "test",
   "source": "tests/test_hardening.py",
-  "phase": "5",
+  "phase": "7",
   "shape": {
    "functions": [
     "test_trusted_sites_pass",
@@ -738,7 +738,7 @@
   "status": "todo",
   "rust_path": null,
   "test": null,
-  "notes": "archives, paths, atomic writes, config recovery (vx-core) and downloads, redirects, small fetches, hashes, damaged queue/api cache (vx-net) ported; instance and health cache cases are phases 5/7",
+  "notes": "hardening runtime checks belong to the security center (phase 7)",
   "phase_locked": true
  },
  {
@@ -1559,10 +1559,10 @@
     "test_the_bridge_sets_icons_and_lists_the_picture"
    ]
   },
-  "status": "todo",
-  "rust_path": null,
-  "test": null,
-  "notes": ""
+  "status": "done",
+  "rust_path": "crates/vx-game/tests/instances.rs",
+  "test": "crates/vx-game/tests/instances.rs",
+  "notes": "icons, keys, rename, validation; the bridge cases are in the golden validation test"
  },
  {
   "id": "test/test_instances_browser",
@@ -1741,10 +1741,10 @@
     "test_loader_placeholders_expand_in_the_command_line"
    ]
   },
-  "status": "todo",
-  "rust_path": null,
-  "test": null,
-  "notes": ""
+  "status": "done",
+  "rust_path": "crates/vx-game/tests/loaders.rs",
+  "test": "crates/vx-game/tests/loaders.rs",
+  "notes": "lists, indexes, merge, Fabric install over the fake server; the Forge/NeoForge installer run (needs a JDK and a fake installer jar) and the launch of a loader instance are not ported yet"
  },
  {
   "id": "test/test_local_skins",
@@ -2620,9 +2620,9 @@
     "test_too_big_for_the_trash_is_reported_not_deleted"
    ]
   },
-  "status": "todo",
-  "rust_path": null,
-  "test": null,
+  "status": "done",
+  "rust_path": "crates/vx-content/tests/worlds.rs",
+  "test": "crates/vx-content/tests/worlds.rs",
   "notes": ""
  },
  {
@@ -2786,9 +2786,9 @@
     "test_api_pings_only_listed_servers"
    ]
   },
-  "status": "todo",
-  "rust_path": null,
-  "test": null,
+  "status": "done",
+  "rust_path": "crates/vx-content/tests/media.rs",
+  "test": "crates/vx-content/tests/media.rs",
   "notes": ""
  },
  {
@@ -2948,9 +2948,9 @@
     "test_bridge_method_returns_the_report"
    ]
   },
-  "status": "todo",
-  "rust_path": null,
-  "test": null,
+  "status": "done",
+  "rust_path": "crates/vx-content/tests/media.rs",
+  "test": "crates/vx-content/tests/media.rs",
   "notes": ""
  },
  {
@@ -3116,10 +3116,10 @@
     "test_audit_log_trims_and_survives_odd_values"
    ]
   },
-  "status": "todo",
-  "rust_path": null,
-  "test": null,
-  "notes": ""
+  "status": "done",
+  "rust_path": "crates/vx-content/tests/trash.rs",
+  "test": "crates/vx-content/tests/trash.rs",
+  "notes": "audit-log trimming is covered by vx-core's audit tests"
  },
  {
   "id": "test/test_trust_features",
@@ -3393,10 +3393,10 @@
     "test_bridge_takes_ids_and_validates"
    ]
   },
-  "status": "todo",
-  "rust_path": null,
-  "test": null,
-  "notes": ""
+  "status": "done",
+  "rust_path": "crates/vx-content/tests/worlds.rs",
+  "test": "crates/vx-content/tests/worlds.rs",
+  "notes": "core flows; the Horizon variants wait for phase 9 and the bridge cases are in the golden validation test"
  },
  {
   "id": "test/test_world_transfer_horizon",
@@ -3445,9 +3445,9 @@
     "test_removal_sends_worlds_to_the_world_trash"
    ]
   },
-  "status": "todo",
-  "rust_path": null,
-  "test": null,
+  "status": "done",
+  "rust_path": "crates/vx-content/tests/worlds.rs",
+  "test": "crates/vx-content/tests/worlds.rs",
   "notes": ""
  },
  {
@@ -3476,10 +3476,10 @@
     "test_record_play_counts_sessions"
    ]
   },
-  "status": "todo",
-  "rust_path": null,
-  "test": null,
-  "notes": ""
+  "status": "done",
+  "rust_path": "crates/vx-content/tests/worlds.rs",
+  "test": "crates/vx-content/tests/worlds.rs",
+  "notes": "world list, backups, restore, cancel; screenshots are in media.rs; NBT round trips are in vx-core"
  },
  {
   "id": "test/test_xmcllayout",

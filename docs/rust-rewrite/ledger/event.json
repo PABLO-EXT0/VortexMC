@@ -210,9 +210,9 @@
     "vortexmc/ui/js/pages/trash/items.js:87"
    ]
   },
-  "status": "todo",
-  "rust_path": null,
-  "test": null,
+  "status": "done",
+  "rust_path": "crates/vx-content/src/trash.rs",
+  "test": "crates/vx-content/tests/worlds.rs",
   "notes": ""
  },
  {
@@ -269,9 +269,9 @@
     "vortexmc/ui/js/pages/trash/worlds.js:124"
    ]
   },
-  "status": "todo",
-  "rust_path": null,
-  "test": null,
+  "status": "done",
+  "rust_path": "crates/vx-content/src/world_trash.rs",
+  "test": "crates/vx-content/tests/worlds.rs",
   "notes": ""
  }
 ]

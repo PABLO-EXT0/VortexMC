@@ -143,11 +143,13 @@ impl<'a> Meter<'a> {
         let now = (self.clock)();
         let mut s = self.inner.lock().unwrap();
         s.done += n;
-        if self.report.is_some() && now - s.last >= 0.1 {
-            s.last = now;
-            let (done, speed) = (s.done, Self::speed_in(&mut s, now));
-            drop(s);
-            (self.report.as_ref().unwrap())(done, speed);
+        if let Some(report) = &self.report {
+            if now - s.last >= 0.1 {
+                s.last = now;
+                let (done, speed) = (s.done, Self::speed_in(&mut s, now));
+                drop(s);
+                report(done, speed);
+            }
         }
     }
 

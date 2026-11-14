@@ -295,7 +295,7 @@ fn measure_counts_files_skips_links_and_the_report_adds_up() {
     std::fs::write(d.path().join("a/f1"), vec![0u8; 100]).unwrap();
     std::fs::write(d.path().join("a/b/f2"), vec![0u8; 50]).unwrap();
     assert_eq!(measure(d.path(), 1000, &HashSet::new()), (150, true));
-    assert_eq!(measure(d.path(), 1, &HashSet::new()).1, false);
+    assert!(!measure(d.path(), 1, &HashSet::new()).1);
     assert_eq!(measure(d.path(), 1000, &[d.path().join("a/b")].into_iter().collect()), (100, true));
     #[cfg(unix)]
     { std::os::unix::fs::symlink(d.path().join("a"), d.path().join("link")).unwrap(); assert_eq!(measure(d.path(), 1000, &HashSet::new()).0, 150); }

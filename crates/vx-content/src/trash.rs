@@ -322,11 +322,9 @@ impl Trash {
         let mut items = self.all();
         let mut kept = Vec::new();
         for m in items.drain(..) {
-            if m["id"] != keep && now - num(&m["trashed_at"]) > keep_s {
-                if self.purge_item(&m, "expired").is_ok() {
-                    gone += 1;
-                    continue;
-                }
+            if m["id"] != keep && now - num(&m["trashed_at"]) > keep_s && self.purge_item(&m, "expired").is_ok() {
+                gone += 1;
+                continue;
             }
             kept.push(m);
         }

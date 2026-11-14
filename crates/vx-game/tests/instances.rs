@@ -25,7 +25,7 @@ fn png(w: u32, h: u32) -> Vec<u8> {
     use flate2::{write::ZlibEncoder, Compression};
     use std::io::Write;
     let mut rows = vec![];
-    for _ in 0..h { rows.push(0u8); for _ in 0..w { rows.extend([0x10, 0x80, 0xd0, 0xff]); } }
+    for _ in 0..h { rows.extend([0u8]); for _ in 0..w { rows.extend([0x10, 0x80, 0xd0, 0xff]); } }
     let mut z = ZlibEncoder::new(vec![], Compression::default());
     z.write_all(&rows).unwrap();
     let mut ihdr = w.to_be_bytes().to_vec();

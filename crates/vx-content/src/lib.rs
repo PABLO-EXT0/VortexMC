@@ -1,5 +1,7 @@
 //! VortexMC content services: worlds, trash, backups, servers and screenshots (phase 5), mods and packs (phase 6).
 
+#![allow(clippy::type_complexity, clippy::too_many_arguments)]
+
 pub mod backups;
 pub mod fsx;
 pub mod home_servers;

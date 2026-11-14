@@ -100,6 +100,7 @@ impl Loaders {
     }
 
     /// Make (loader, mc, version) usable. Reinstalls nothing that is already there.
+    #[allow(clippy::too_many_arguments)]
     pub fn install(&self, loader: &str, mc: &str, version: &str, vanilla_meta: &Value, java: &str, task: &Task, span: (f64, f64)) -> VxResult<Value> {
         let name = display(&check_loader(&json!(loader))?);
         let _g = self.lock.lock().unwrap();
@@ -143,6 +144,7 @@ impl Loaders {
     }
 
     /// Back up config, install, then record the choice. Nothing changes if the install fails.
+    #[allow(clippy::too_many_arguments)]
     pub fn switch(&self, instances: &Instances, instance: &Value, loader: &str, version: &str, java: &str, task: &Task) -> VxResult<Value> {
         if !loader.is_empty() { check_loader(&json!(loader))?; }
         let mc = instance["mc_version"].as_str().unwrap_or("");

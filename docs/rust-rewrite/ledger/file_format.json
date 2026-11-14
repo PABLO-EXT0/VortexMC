@@ -34,9 +34,9 @@
   "kind": "file_format",
   "source": "vortexmc/services/backups.py:146",
   "phase": "5",
-  "status": "todo",
-  "rust_path": null,
-  "test": null,
+  "status": "done",
+  "rust_path": "crates/vx-content/src/backups.rs",
+  "test": "crates/vx-content/tests/worlds.rs::world_backup_and_restore_never_overwrites",
   "notes": ""
  },
  {
@@ -44,9 +44,9 @@
   "kind": "file_format",
   "source": "vortexmc/services/backups.py:31",
   "phase": "5",
-  "status": "todo",
-  "rust_path": null,
-  "test": null,
+  "status": "done",
+  "rust_path": "crates/vx-content/src/backups.rs",
+  "test": "crates/vx-content/tests/worlds.rs::world_backup_and_restore_never_overwrites",
   "notes": ""
  },
  {
@@ -54,9 +54,9 @@
   "kind": "file_format",
   "source": "vortexmc/services/backups.py:69",
   "phase": "5",
-  "status": "todo",
-  "rust_path": null,
-  "test": null,
+  "status": "done",
+  "rust_path": "crates/vx-content/src/backups.rs",
+  "test": "crates/vx-content/tests/worlds.rs::world_backup_and_restore_never_overwrites",
   "notes": ""
  },
  {
@@ -64,9 +64,9 @@
   "kind": "file_format",
   "source": "vortexmc/services/backups.py:70",
   "phase": "5",
-  "status": "todo",
-  "rust_path": null,
-  "test": null,
+  "status": "done",
+  "rust_path": "crates/vx-content/src/backups.rs",
+  "test": "crates/vx-content/tests/worlds.rs::world_backup_and_restore_never_overwrites",
   "notes": ""
  },
  {
@@ -74,9 +74,9 @@
   "kind": "file_format",
   "source": "vortexmc/services/backups.py:123",
   "phase": "5",
-  "status": "todo",
-  "rust_path": null,
-  "test": null,
+  "status": "done",
+  "rust_path": "crates/vx-content/src/backups.rs",
+  "test": "crates/vx-content/tests/worlds.rs::world_backup_and_restore_never_overwrites",
   "notes": ""
  },
  {
@@ -84,9 +84,9 @@
   "kind": "file_format",
   "source": "vortexmc/services/backups.py:122",
   "phase": "5",
-  "status": "todo",
-  "rust_path": null,
-  "test": null,
+  "status": "done",
+  "rust_path": "crates/vx-content/src/backups.rs",
+  "test": "crates/vx-content/tests/worlds.rs::world_backup_and_restore_never_overwrites",
   "notes": ""
  },
  {
@@ -834,50 +834,54 @@
   "id": "file_format/instance_import:instance.json",
   "kind": "file_format",
   "source": "vortexmc/services/instance_import.py:71",
-  "phase": "5",
+  "phase": "7",
   "status": "todo",
   "rust_path": null,
   "test": null,
-  "notes": ""
+  "notes": "instance zip import review is part of the security center (api_security) and needs import_formats (phase 8): moved to phase 7",
+  "phase_locked": true
  },
  {
   "id": "file_format/instance_import:mmc-pack.json",
   "kind": "file_format",
   "source": "vortexmc/services/instance_import.py:78",
-  "phase": "5",
+  "phase": "7",
   "status": "todo",
   "rust_path": null,
   "test": null,
-  "notes": ""
+  "notes": "instance zip import review is part of the security center (api_security) and needs import_formats (phase 8): moved to phase 7",
+  "phase_locked": true
  },
  {
   "id": "file_format/instance_import:options.txt",
   "kind": "file_format",
   "source": "vortexmc/services/instance_import.py:40",
-  "phase": "5",
+  "phase": "7",
   "status": "todo",
   "rust_path": null,
   "test": null,
-  "notes": ""
+  "notes": "instance zip import review is part of the security center (api_security) and needs import_formats (phase 8): moved to phase 7",
+  "phase_locked": true
  },
  {
   "id": "file_format/instance_import:servers.dat",
   "kind": "file_format",
   "source": "vortexmc/services/instance_import.py:40",
-  "phase": "5",
+  "phase": "7",
   "status": "todo",
   "rust_path": null,
   "test": null,
-  "notes": ""
+  "notes": "instance zip import review is part of the security center (api_security) and needs import_formats (phase 8): moved to phase 7",
+  "phase_locked": true
  },
  {
   "id": "file_format/instances:horizon-mod.toml",
   "kind": "file_format",
   "source": "vortexmc/services/instances.py:91",
   "phase": "5",
-  "status": "todo",
-  "rust_path": null,
-  "test": null,
+  "status": "done",
+  "rust_path": "crates/vx-game/src/instances/mod.rs",
+  "test": "crates/vx-game/tests/instances.rs::create_list_and_play_stats",
   "notes": ""
  },
  {
@@ -885,9 +889,9 @@
   "kind": "file_format",
   "source": "vortexmc/services/instances.py:95",
   "phase": "5",
-  "status": "todo",
-  "rust_path": null,
-  "test": null,
+  "status": "done",
+  "rust_path": "crates/vx-game/src/instances/mod.rs",
+  "test": "crates/vx-game/tests/instances.rs::create_list_and_play_stats",
   "notes": ""
  },
  {
@@ -895,9 +899,9 @@
   "kind": "file_format",
   "source": "vortexmc/services/instances.py:112",
   "phase": "5",
-  "status": "todo",
-  "rust_path": null,
-  "test": null,
+  "status": "done",
+  "rust_path": "crates/vx-game/src/instances/mod.rs",
+  "test": "crates/vx-game/tests/instances.rs",
   "notes": ""
  },
  {
@@ -915,9 +919,9 @@
   "kind": "file_format",
   "source": "vortexmc/services/launch.py:108",
   "phase": "5",
-  "status": "todo",
-  "rust_path": null,
-  "test": null,
+  "status": "done",
+  "rust_path": "crates/vx-game/src/launch/command.rs",
+  "test": "crates/vx-game/tests/launch.rs",
   "notes": "quick play target resolution is phase 5",
   "phase_locked": true
  },
@@ -926,9 +930,9 @@
   "kind": "file_format",
   "source": "vortexmc/services/loader_install.py:152",
   "phase": "5",
-  "status": "todo",
-  "rust_path": null,
-  "test": null,
+  "status": "done",
+  "rust_path": "crates/vx-game/src/loaders/install.rs",
+  "test": "crates/vx-game/tests/loaders.rs",
   "notes": ""
  },
  {
@@ -936,9 +940,9 @@
   "kind": "file_format",
   "source": "vortexmc/services/loader_install.py:158",
   "phase": "5",
-  "status": "todo",
-  "rust_path": null,
-  "test": null,
+  "status": "done",
+  "rust_path": "crates/vx-game/src/loaders/install.rs",
+  "test": "crates/vx-game/tests/loaders.rs",
   "notes": ""
  },
  {
@@ -946,9 +950,9 @@
   "kind": "file_format",
   "source": "vortexmc/services/loader_install.py:150",
   "phase": "5",
-  "status": "todo",
-  "rust_path": null,
-  "test": null,
+  "status": "done",
+  "rust_path": "crates/vx-game/src/loaders/install.rs",
+  "test": "crates/vx-game/tests/loaders.rs",
   "notes": ""
  },
  {
@@ -956,9 +960,9 @@
   "kind": "file_format",
   "source": "vortexmc/services/loader_meta.py:125",
   "phase": "5",
-  "status": "todo",
-  "rust_path": null,
-  "test": null,
+  "status": "done",
+  "rust_path": "crates/vx-game/src/loaders/meta.rs",
+  "test": "crates/vx-game/tests/loaders.rs",
   "notes": ""
  },
  {
@@ -966,9 +970,9 @@
   "kind": "file_format",
   "source": "vortexmc/services/loaders.py:90",
   "phase": "5",
-  "status": "todo",
-  "rust_path": null,
-  "test": null,
+  "status": "done",
+  "rust_path": "crates/vx-game/src/loaders/mod.rs",
+  "test": "crates/vx-game/tests/loaders.rs::fabric_profile_installs_once_and_merges",
   "notes": ""
  },
  {
@@ -1630,9 +1634,9 @@
   "kind": "file_format",
   "source": "vortexmc/services/servers.py:41",
   "phase": "5",
-  "status": "todo",
-  "rust_path": null,
-  "test": null,
+  "status": "done",
+  "rust_path": "crates/vx-content/src/servers.rs",
+  "test": "crates/vx-content/tests/media.rs::server_list_round_trip_keeps_other_fields",
   "notes": ""
  },
  {
@@ -1715,9 +1719,9 @@
   "kind": "file_format",
   "source": "vortexmc/services/trash.py:161",
   "phase": "5",
-  "status": "todo",
-  "rust_path": null,
-  "test": null,
+  "status": "done",
+  "rust_path": "crates/vx-content/src/trash.rs",
+  "test": "crates/vx-content/tests/trash.rs",
   "notes": ""
  },
  {
@@ -1767,9 +1771,9 @@
   "kind": "file_format",
   "source": "vortexmc/services/world_copy.py:25",
   "phase": "5",
-  "status": "todo",
-  "rust_path": null,
-  "test": null,
+  "status": "done",
+  "rust_path": "crates/vx-content/src/world_copy.rs",
+  "test": "crates/vx-content/tests/worlds.rs",
   "notes": ""
  },
  {
@@ -1777,9 +1781,9 @@
   "kind": "file_format",
   "source": "vortexmc/services/world_facts.py:46",
   "phase": "5",
-  "status": "todo",
-  "rust_path": null,
-  "test": null,
+  "status": "done",
+  "rust_path": "crates/vx-content/src/world_facts.rs",
+  "test": "crates/vx-content/tests/worlds.rs",
   "notes": ""
  },
  {
@@ -1787,9 +1791,9 @@
   "kind": "file_format",
   "source": "vortexmc/services/world_facts.py:165",
   "phase": "5",
-  "status": "todo",
-  "rust_path": null,
-  "test": null,
+  "status": "done",
+  "rust_path": "crates/vx-content/src/world_facts.rs",
+  "test": "crates/vx-content/tests/worlds.rs",
   "notes": ""
  },
  {
@@ -1797,9 +1801,9 @@
   "kind": "file_format",
   "source": "vortexmc/services/world_facts.py:70",
   "phase": "5",
-  "status": "todo",
-  "rust_path": null,
-  "test": null,
+  "status": "done",
+  "rust_path": "crates/vx-content/src/world_facts.rs",
+  "test": "crates/vx-content/tests/worlds.rs",
   "notes": ""
  },
  {
@@ -1807,9 +1811,9 @@
   "kind": "file_format",
   "source": "vortexmc/services/world_transfer.py:197",
   "phase": "5",
-  "status": "todo",
-  "rust_path": null,
-  "test": null,
+  "status": "done",
+  "rust_path": "crates/vx-content/src/world_transfer.rs",
+  "test": "crates/vx-content/tests/worlds.rs",
   "notes": ""
  },
  {
@@ -1817,9 +1821,9 @@
   "kind": "file_format",
   "source": "vortexmc/services/world_trash.py:139",
   "phase": "5",
-  "status": "todo",
-  "rust_path": null,
-  "test": null,
+  "status": "done",
+  "rust_path": "crates/vx-content/src/world_trash.rs",
+  "test": "crates/vx-content/tests/worlds.rs",
   "notes": ""
  },
  {
@@ -1827,9 +1831,9 @@
   "kind": "file_format",
   "source": "vortexmc/services/world_trash_recover.py:45",
   "phase": "5",
-  "status": "todo",
-  "rust_path": null,
-  "test": null,
+  "status": "done",
+  "rust_path": "crates/vx-content/src/world_trash.rs",
+  "test": "crates/vx-content/tests/worlds.rs",
   "notes": ""
  },
  {
@@ -1837,9 +1841,9 @@
   "kind": "file_format",
   "source": "vortexmc/services/worlds.py:68",
   "phase": "5",
-  "status": "todo",
-  "rust_path": null,
-  "test": null,
+  "status": "done",
+  "rust_path": "crates/vx-content/src/worlds.rs",
+  "test": "crates/vx-content/tests/worlds.rs::world_list_reads_level_dat_and_names_are_contained",
   "notes": ""
  }
 ]
