@@ -668,3 +668,216 @@ fn server_status_before_install() {
     let s = setup!();
     assert_eq!(s.app.horizon.server.status().unwrap()["available"], false);
 }
+
+// --- tests/test_horizon_skins.py: what the game's environment gets for an offline name, an Ely.by name, a session ---
+fn client_env(s: &Setup) -> Value {
+    let dir = s
+        .h()
+        .build_dir(s.h().build("").unwrap()["id"].as_str().unwrap())
+        .unwrap();
+    serde_json::from_str(&std::fs::read_to_string(dir.join("client.env")).unwrap()).unwrap()
+}
+
+fn skin_png(s: &Setup) -> Vec<u8> {
+    hz::unb64(&s.fx.call("fakeely", "png", json!([]), json!({})))
+}
+
+#[cfg(unix)]
+#[test]
+fn an_offline_name_hands_its_skin_to_horizon() {
+    let s = setup!();
+    s.setup().unwrap();
+    s.app.accounts.accounts.add_offline("Steve").unwrap();
+    let steve = s.app.accounts.accounts.active().unwrap()["id"]
+        .as_str()
+        .unwrap()
+        .to_string();
+    let made = ok(&s.app, "create_instance", json!([{"type": "horizon"}]));
+    let iid = made["id"].as_str().unwrap().to_string();
+    assert_eq!(run_game(&s, &iid), "stopped");
+    assert_eq!(client_env(&s), json!({})); // no custom skin: nothing is passed
+    ok(
+        &s.app,
+        "upload_skin",
+        json!([steve, hz::b64(&skin_png(&s)), "slim"]),
+    );
+    assert_eq!(run_game(&s, &iid), "stopped");
+    let file = s
+        .app
+        .ctx
+        .paths
+        .root
+        .join("skins_local")
+        .join(format!("{steve}.png"));
+    assert_eq!(
+        client_env(&s),
+        json!({"HORIZON_OFFLINE_SKIN": file.to_string_lossy(), "HORIZON_OFFLINE_SKIN_MODEL": "slim"})
+    );
+    assert_eq!(std::fs::read(&file).unwrap(), skin_png(&s));
+    let dir = s
+        .h()
+        .build_dir(s.h().build("").unwrap()["id"].as_str().unwrap())
+        .unwrap();
+    let argv = std::fs::read_to_string(dir.join("client.argv"))
+        .unwrap()
+        .lines()
+        .last()
+        .unwrap()
+        .to_lowercase();
+    assert!(!argv.contains("skin")); // an environment hand-over, never an option Horizon did not list
+    assert!(console(&s, &iid)
+        .join(" ")
+        .contains("Offline skin handed to Horizon"));
+}
+
+#[cfg(unix)]
+#[test]
+fn an_ely_by_name_plays_offline_in_horizon_with_its_ely_by_skin() {
+    let s = setup!();
+    s.setup().unwrap();
+    let fields = json!({"name": "ElySteve", "uuid": "e".repeat(32), "needs_login": false});
+    let ely = s
+        .app
+        .accounts
+        .accounts
+        .save_signed_in("elyby", fields.as_object().unwrap(), true)
+        .unwrap();
+    let eid = ely["id"].as_str().unwrap().to_string();
+    let folder = s.app.ctx.paths.root.join("skins_ely");
+    std::fs::create_dir_all(&folder).unwrap();
+    std::fs::write(folder.join(format!("{eid}.png")), skin_png(&s)).unwrap();
+    let mark = format!(
+        "ely:{}",
+        &hex::encode(sha1::Sha1::digest(skin_png(&s)))[..12]
+    );
+    let patch = json!({"skin_url": mark, "variant": "classic"});
+    s.app
+        .accounts
+        .accounts
+        .update(&eid, patch.as_object().unwrap())
+        .unwrap();
+    let made = ok(&s.app, "create_instance", json!([{"type": "horizon"}]));
+    let iid = made["id"].as_str().unwrap().to_string();
+    assert_eq!(run_game(&s, &iid), "stopped");
+    let env = client_env(&s);
+    assert_eq!(
+        env["HORIZON_OFFLINE_SKIN"],
+        folder.join(format!("{eid}.png")).to_string_lossy().as_ref()
+    );
+    assert_eq!(env["HORIZON_OFFLINE_SKIN_MODEL"], "classic");
+    // Horizon has no Ely.by sign-in: it plays under the name
+    assert_eq!(
+        std::fs::read_to_string(
+            s.app
+                .launch
+                .instances
+                .game_dir(&iid)
+                .unwrap()
+                .join("horizon-player.txt")
+        )
+        .unwrap(),
+        "name:ElySteve\n"
+    );
+    let dir = s
+        .h()
+        .build_dir(s.h().build("").unwrap()["id"].as_str().unwrap())
+        .unwrap();
+    let argv = std::fs::read_to_string(dir.join("client.argv")).unwrap();
+    assert!(!argv.contains("--session-stdin") && !argv.contains("ELYTOKEN"));
+}
+
+/// A signed-in session brings its own skin: with a session, nothing about the launcher's skin reaches the game.
+#[cfg(unix)]
+#[test]
+fn a_session_brings_its_own_skin_so_nothing_is_handed_over() {
+    let s = setup!();
+    s.setup().unwrap();
+    let made = ok(&s.app, "create_instance", json!([{"type": "horizon"}]));
+    let iid = made["id"].as_str().unwrap();
+    let instance = s.app.launch.instances.get(iid).unwrap();
+    let game = s.app.launch.instances.game_dir(iid).unwrap();
+    let look = json!({"skin": "/s.png", "model": "slim", "cape": "/c.png"});
+    let plan = s
+        .h()
+        .plan(
+            &instance,
+            &json!({"name": "Alex"}),
+            &game,
+            Some(&json!({"access_token": "T"})),
+            &look,
+        )
+        .unwrap();
+    assert!(plan.stdin.is_some() && plan.env.is_none());
+}
+
+#[test]
+fn horizon_env_carries_a_cape_with_or_without_a_skin() {
+    use vx_horizon::runtime::offline_skin_env;
+    let m = |pairs: &[(&str, &str)]| {
+        pairs
+            .iter()
+            .map(|(k, v)| (k.to_string(), v.to_string()))
+            .collect::<std::collections::HashMap<_, _>>()
+    };
+    assert_eq!(
+        offline_skin_env(&json!({"skin": "/s.png", "model": "slim", "cape": "/c.png"})),
+        m(&[
+            ("HORIZON_OFFLINE_SKIN", "/s.png"),
+            ("HORIZON_OFFLINE_SKIN_MODEL", "slim"),
+            ("HORIZON_OFFLINE_CAPE", "/c.png")
+        ])
+    );
+    assert_eq!(
+        offline_skin_env(&json!({"skin": "", "model": "classic", "cape": "/c.png"})),
+        m(&[("HORIZON_OFFLINE_CAPE", "/c.png")])
+    );
+    assert!(offline_skin_env(&json!({})).is_empty() && offline_skin_env(&Value::Null).is_empty());
+}
+
+#[cfg(unix)]
+#[test]
+fn a_cape_alone_and_with_a_skin_reaches_a_running_horizon() {
+    let s = setup!();
+    s.setup().unwrap();
+    s.app.accounts.accounts.add_offline("Capey").unwrap();
+    let aid = s.app.accounts.accounts.active().unwrap()["id"]
+        .as_str()
+        .unwrap()
+        .to_string();
+    let cape = hz::unb64(&s.fx.call("fakeely", "png", json!([64, 32]), json!({})));
+    s.app
+        .accounts
+        .skins
+        .local
+        .set_cape_png(&aid, Some("mojang"), Some(&cape))
+        .unwrap();
+    let made = ok(&s.app, "create_instance", json!([{"type": "horizon"}]));
+    let iid = made["id"].as_str().unwrap().to_string();
+    assert_eq!(run_game(&s, &iid), "stopped");
+    let root = s.app.ctx.paths.root.join("skins_local");
+    assert_eq!(
+        client_env(&s),
+        json!({"HORIZON_OFFLINE_CAPE": root.join(format!("{aid}.cape.png")).to_string_lossy()})
+    );
+    ok(
+        &s.app,
+        "upload_skin",
+        json!([aid, hz::b64(&skin_png(&s)), "classic"]),
+    );
+    assert_eq!(run_game(&s, &iid), "stopped");
+    let mut keys: Vec<String> = client_env(&s)
+        .as_object()
+        .unwrap()
+        .keys()
+        .cloned()
+        .collect();
+    keys.sort();
+    assert_eq!(
+        keys,
+        vec![
+            "HORIZON_OFFLINE_CAPE",
+            "HORIZON_OFFLINE_SKIN",
+            "HORIZON_OFFLINE_SKIN_MODEL"
+        ]
+    );
+}
