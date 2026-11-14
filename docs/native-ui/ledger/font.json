@@ -4,10 +4,10 @@
   "kind": "font",
   "source": "vortexmc/ui/assets/fonts/atkinson-hyperlegible-next-latin-ext-wght-normal.woff2",
   "phase": "U1",
-  "status": "disputed",
+  "status": "done",
   "rust_path": "crates/vx-ui/src/fonts.rs",
   "test": "cargo test -p vx-ui fonts::tests::the_shell_imports_every_face",
-  "notes": "Slint picks a font by family and weight only, so loading the latin-ext subset next to the latin one under one family made weights 300 and 400 fall back to the system font (measured in U1, screenshots). The file is converted and kept but not loaded; Latin-extended text (no shipped locale needs it, only `en` exists) falls back to a system font until a human accepts this or a merged variable font is built."
+  "notes": "ACCEPTED by the user in U1: the latin-ext subset is converted and kept but not loaded (Slint matches by family and weight only; loading it broke weights 300/400). Latin-extended text uses a system font until a locale needs it; then build a merged variable font."
  },
  {
   "id": "font/atkinson-hyperlegible-next-latin-wght-normal.woff2",
@@ -24,10 +24,10 @@
   "kind": "font",
   "source": "vortexmc/ui/assets/fonts/bricolage-grotesque-latin-ext-wght-normal.woff2",
   "phase": "U1",
-  "status": "disputed",
+  "status": "done",
   "rust_path": "crates/vx-ui/src/fonts.rs",
   "test": "cargo test -p vx-ui fonts::tests::the_shell_imports_every_face",
-  "notes": "Slint picks a font by family and weight only, so loading the latin-ext subset next to the latin one under one family made weights 300 and 400 fall back to the system font (measured in U1, screenshots). The file is converted and kept but not loaded; Latin-extended text (no shipped locale needs it, only `en` exists) falls back to a system font until a human accepts this or a merged variable font is built."
+  "notes": "ACCEPTED by the user in U1: the latin-ext subset is converted and kept but not loaded (Slint matches by family and weight only; loading it broke weights 300/400). Latin-extended text uses a system font until a locale needs it; then build a merged variable font."
  },
  {
   "id": "font/bricolage-grotesque-latin-wght-normal.woff2",
@@ -44,10 +44,10 @@
   "kind": "font",
   "source": "vortexmc/ui/assets/fonts/inter-latin-ext-wght-normal.woff2",
   "phase": "U1",
-  "status": "disputed",
+  "status": "done",
   "rust_path": "crates/vx-ui/src/fonts.rs",
   "test": "cargo test -p vx-ui fonts::tests::the_shell_imports_every_face",
-  "notes": "Slint picks a font by family and weight only, so loading the latin-ext subset next to the latin one under one family made weights 300 and 400 fall back to the system font (measured in U1, screenshots). The file is converted and kept but not loaded; Latin-extended text (no shipped locale needs it, only `en` exists) falls back to a system font until a human accepts this or a merged variable font is built."
+  "notes": "ACCEPTED by the user in U1: the latin-ext subset is converted and kept but not loaded (Slint matches by family and weight only; loading it broke weights 300/400). Latin-extended text uses a system font until a locale needs it; then build a merged variable font."
  },
  {
   "id": "font/inter-latin-wght-normal.woff2",
@@ -74,10 +74,10 @@
   "kind": "font",
   "source": "vortexmc/ui/assets/fonts/onest-latin-ext-wght-normal.woff2",
   "phase": "U1",
-  "status": "disputed",
+  "status": "done",
   "rust_path": "crates/vx-ui/src/fonts.rs",
   "test": "cargo test -p vx-ui fonts::tests::the_shell_imports_every_face",
-  "notes": "Slint picks a font by family and weight only, so loading the latin-ext subset next to the latin one under one family made weights 300 and 400 fall back to the system font (measured in U1, screenshots). The file is converted and kept but not loaded; Latin-extended text (no shipped locale needs it, only `en` exists) falls back to a system font until a human accepts this or a merged variable font is built."
+  "notes": "ACCEPTED by the user in U1: the latin-ext subset is converted and kept but not loaded (Slint matches by family and weight only; loading it broke weights 300/400). Latin-extended text uses a system font until a locale needs it; then build a merged variable font."
  },
  {
   "id": "font/onest-latin-wght-normal.woff2",
@@ -134,10 +134,10 @@
   "kind": "font",
   "source": "vortexmc/ui/css/fonts.css:9",
   "phase": "U1",
-  "status": "disputed",
+  "status": "done",
   "rust_path": "crates/vx-ui/src/fonts.rs",
   "test": "cargo test -p vx-ui fonts::tests::the_shell_imports_every_face",
-  "notes": "Slint picks a font by family and weight only, so loading the latin-ext subset next to the latin one under one family made weights 300 and 400 fall back to the system font (measured in U1, screenshots). The file is converted and kept but not loaded; Latin-extended text (no shipped locale needs it, only `en` exists) falls back to a system font until a human accepts this or a merged variable font is built."
+  "notes": "ACCEPTED by the user in U1: the latin-ext subset is converted and kept but not loaded (Slint matches by family and weight only; loading it broke weights 300/400). Latin-extended text uses a system font until a locale needs it; then build a merged variable font."
  },
  {
   "id": "font/face-#3",
@@ -154,10 +154,10 @@
   "kind": "font",
   "source": "vortexmc/ui/css/fonts.css:19",
   "phase": "U1",
-  "status": "disputed",
+  "status": "done",
   "rust_path": "crates/vx-ui/src/fonts.rs",
   "test": "cargo test -p vx-ui fonts::tests::the_shell_imports_every_face",
-  "notes": "Slint picks a font by family and weight only, so loading the latin-ext subset next to the latin one under one family made weights 300 and 400 fall back to the system font (measured in U1, screenshots). The file is converted and kept but not loaded; Latin-extended text (no shipped locale needs it, only `en` exists) falls back to a system font until a human accepts this or a merged variable font is built."
+  "notes": "ACCEPTED by the user in U1: the latin-ext subset is converted and kept but not loaded (Slint matches by family and weight only; loading it broke weights 300/400). Latin-extended text uses a system font until a locale needs it; then build a merged variable font."
  },
  {
   "id": "font/face-#5",
@@ -174,10 +174,10 @@
   "kind": "font",
   "source": "vortexmc/ui/css/fonts.css:29",
   "phase": "U1",
-  "status": "disputed",
+  "status": "done",
   "rust_path": "crates/vx-ui/src/fonts.rs",
   "test": "cargo test -p vx-ui fonts::tests::the_shell_imports_every_face",
-  "notes": "Slint picks a font by family and weight only, so loading the latin-ext subset next to the latin one under one family made weights 300 and 400 fall back to the system font (measured in U1, screenshots). The file is converted and kept but not loaded; Latin-extended text (no shipped locale needs it, only `en` exists) falls back to a system font until a human accepts this or a merged variable font is built."
+  "notes": "ACCEPTED by the user in U1: the latin-ext subset is converted and kept but not loaded (Slint matches by family and weight only; loading it broke weights 300/400). Latin-extended text uses a system font until a locale needs it; then build a merged variable font."
  },
  {
   "id": "font/face-#7",
@@ -194,9 +194,9 @@
   "kind": "font",
   "source": "vortexmc/ui/css/fonts.css:39",
   "phase": "U1",
-  "status": "disputed",
+  "status": "done",
   "rust_path": "crates/vx-ui/src/fonts.rs",
   "test": "cargo test -p vx-ui fonts::tests::the_shell_imports_every_face",
-  "notes": "Slint picks a font by family and weight only, so loading the latin-ext subset next to the latin one under one family made weights 300 and 400 fall back to the system font (measured in U1, screenshots). The file is converted and kept but not loaded; Latin-extended text (no shipped locale needs it, only `en` exists) falls back to a system font until a human accepts this or a merged variable font is built."
+  "notes": "ACCEPTED by the user in U1: the latin-ext subset is converted and kept but not loaded (Slint matches by family and weight only; loading it broke weights 300/400). Latin-extended text uses a system font until a locale needs it; then build a merged variable font."
  }
 ]
