@@ -61,7 +61,7 @@ fn fingerprint_covers_every_shown_field() {
         r[k] = json!(v);
         r
     };
-    let base = fingerprint(&[row.clone()], A, MIX, "1.99.1", "");
+    let base = fingerprint(std::slice::from_ref(&row), A, MIX, "1.99.1", "");
     for other in [
         with("sha256", "t"),
         with("signature", "minisign"),
@@ -69,8 +69,14 @@ fn fingerprint_covers_every_shown_field() {
     ] {
         assert_ne!(base, fingerprint(&[other], A, MIX, "1.99.1", ""));
     }
-    assert_ne!(base, fingerprint(&[row.clone()], B, MIX, "1.99.1", ""));
-    assert_ne!(base, fingerprint(&[row.clone()], A, A, "1.99.1", ""));
+    assert_ne!(
+        base,
+        fingerprint(std::slice::from_ref(&row), B, MIX, "1.99.1", "")
+    );
+    assert_ne!(
+        base,
+        fingerprint(std::slice::from_ref(&row), A, A, "1.99.1", "")
+    );
     assert_ne!(base, fingerprint(&[row], A, MIX, "1.99.2", ""));
 }
 

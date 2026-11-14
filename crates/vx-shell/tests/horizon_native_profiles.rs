@@ -44,7 +44,9 @@ fn record(h: &hz::Hz, t: &vx_core::tasks::Task) -> Value {
     .unwrap()
 }
 
-fn dated(newer: &'static str) -> Box<dyn Fn(&str, &str) -> vx_core::VxResult<Value> + Send + Sync> {
+type CommitOf = Box<dyn Fn(&str, &str) -> vx_core::VxResult<Value> + Send + Sync>;
+
+fn dated(newer: &'static str) -> CommitOf {
     Box::new(move |_, r| {
         let date = if r == newer {
             "2026-06-01T00:00:00Z"

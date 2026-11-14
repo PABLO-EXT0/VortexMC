@@ -28,6 +28,9 @@ const WINDOWS_TOOLS: u64 = (1.3 * GIB as f64) as u64;
 const REBUILD: ((i64, i64), u64) = ((1, 4), 2 * GIB);
 const UP_TO_DATE: ((i64, i64), u64) = ((0, 0), 0);
 
+/// commit -> its committer date (GitHub's API, kept in commits.json)
+pub type DateOf<'a> = &'a dyn Fn(&str) -> VxResult<String>;
+
 pub fn commit_mismatch(message: String, details: Value) -> VxError {
     VxError::new("commit_mismatch", message).with_details(details)
 }
@@ -90,7 +93,7 @@ pub fn resolve_commit(
     mods: &[Native],
     base_commit: &dyn Fn() -> VxResult<String>,
     strategy: &str,
-    date_of: Option<&dyn Fn(&str) -> VxResult<String>>,
+    date_of: Option<DateOf>,
     pick: &str,
 ) -> VxResult<String> {
     if strategy == "base" {

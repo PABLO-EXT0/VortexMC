@@ -231,7 +231,10 @@ pub fn clean_line(text: &str) -> String {
 }
 
 /// Cargo's own output: which crate, and how many of how many.
-pub fn parse_progress(line: &str) -> Option<(Option<String>, Option<(u64, u64)>)> {
+/// (the crate being compiled, (done, total)): one or the other per line
+pub type Progress = (Option<String>, Option<(u64, u64)>);
+
+pub fn parse_progress(line: &str) -> Option<Progress> {
     if let Some(c) = BUILDING.captures(line) {
         return Some((None, Some((c[1].parse().ok()?, c[2].parse().ok()?))));
     }
