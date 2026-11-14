@@ -133,4 +133,17 @@ None marked `verified`: CI has not run on this branch (nothing was pushed).
 3. CI run of this branch (rows can become `verified`).
 
 ## Branches and worktrees
-See the end of this file (filled in after the cleanup).
+
+* Before: `rust-rewrite` (worktree `rust-gaps2`, 0a52d93), `claude/rust-phase-9-consolidation-a69ebb` (this session's
+  worktree, at `main`'s 854633e), `changelog-github-sync-488fd9` (out of scope, untouched), `main` (untouched).
+  Every rust-* branch was already contained in `rust-rewrite`: nothing to merge.
+* The work was committed on `claude/rust-phase-9-consolidation-a69ebb` after fast-forwarding it to `rust-rewrite`;
+  `rust-rewrite` was then fast-forwarded to it (`git merge --ff-only` in `rust-gaps2`, which was clean). Both point at
+  the same commit; no merge commit, no rebase, nothing pushed.
+* Cleanup: **no worktree or branch was deleted.** The only redundant rust-* worktree is this session's own
+  (`.claude/worktrees/rust-phase-9-consolidation-a69ebb`, branch fully contained in `rust-rewrite`); removing it would
+  delete the directory the session was running in, so it is left for the app's worktree cleanup. After it is removed,
+  `git branch -d claude/rust-phase-9-consolidation-a69ebb` will succeed (the branch is contained in `rust-rewrite`).
+* Kept: the seven `backup/*` tags and `/mnt/storage/VortexMC/GITCLONE/vortexmc-rust-backup.bundle`.
+* Step 3 (the 19 open test rows) was not started: `test_owner_gate`'s missing multi-account lending cases need the
+  Microsoft fake wired through the whole app (`App::build` with test endpoints), a harness that does not exist yet.
