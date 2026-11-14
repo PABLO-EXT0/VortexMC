@@ -4,9 +4,9 @@
   "kind": "file_format",
   "source": "vortexmc/services/app_services.py:50",
   "phase": "10",
-  "status": "todo",
-  "rust_path": null,
-  "test": null,
+  "status": "done",
+  "rust_path": "crates/vx-content/src/notifications.rs",
+  "test": "crates/vx-content/tests/notifications.rs",
   "notes": ""
  },
  {
@@ -14,9 +14,9 @@
   "kind": "file_format",
   "source": "vortexmc/services/appearance.py:24",
   "phase": "10",
-  "status": "todo",
-  "rust_path": null,
-  "test": null,
+  "status": "done",
+  "rust_path": "crates/vx-home/src/bridge.rs",
+  "test": "crates/vx-shell/tests/appearance_api.rs",
   "notes": ""
  },
  {
@@ -24,9 +24,9 @@
   "kind": "file_format",
   "source": "vortexmc/services/appearance.py:21",
   "phase": "10",
-  "status": "todo",
-  "rust_path": null,
-  "test": null,
+  "status": "done",
+  "rust_path": "crates/vx-home/src/bridge.rs",
+  "test": "crates/vx-shell/tests/appearance_api.rs",
   "notes": ""
  },
  {
@@ -214,9 +214,9 @@
   "kind": "file_format",
   "source": "vortexmc/services/game.py:136",
   "phase": "10",
-  "status": "todo",
-  "rust_path": null,
-  "test": null,
+  "status": "done",
+  "rust_path": "crates/vx-content/src/home_servers.rs",
+  "test": "crates/vx-content/tests/media.rs",
   "notes": "home servers: phase 10",
   "phase_locked": true
  },
@@ -1698,9 +1698,9 @@
   "kind": "file_format",
   "source": "vortexmc/services/storage_usage.py:86",
   "phase": "10",
-  "status": "todo",
-  "rust_path": null,
-  "test": null,
+  "status": "done",
+  "rust_path": "crates/vx-content/src/storage_usage.rs",
+  "test": "crates/vx-content/tests/media.rs",
   "notes": ""
  },
  {

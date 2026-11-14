@@ -100,10 +100,10 @@
   "kind": "test",
   "source": "tests/test_api.py",
   "phase": "10",
-  "status": "todo",
-  "rust_path": null,
-  "test": null,
-  "notes": "",
+  "status": "done",
+  "rust_path": "crates/vx-shell/tests/home_api.rs",
+  "test": "crates/vx-shell/tests/home_api.rs",
+  "notes": "every case mapped in docs/rust-rewrite/cases/test_api.json; test_signatures_survive_decoration is N/A (Python decorator introspection)",
   "shape": {
    "functions": [
     "test_only_callables_are_public",
@@ -141,10 +141,10 @@
   "kind": "test",
   "source": "tests/test_appearance.py",
   "phase": "10",
-  "status": "todo",
-  "rust_path": null,
-  "test": null,
-  "notes": "appearance API (export/import presets): phase 10",
+  "status": "done",
+  "rust_path": "crates/vx-shell/tests/appearance_api.rs",
+  "test": "crates/vx-shell/tests/appearance_api.rs",
+  "notes": "every case mapped in docs/rust-rewrite/cases/test_appearance.json; the two node/JS cases are N/A there (UI only, kept as Python tests for the phase 11 harness)",
   "shape": {
    "functions": [
     "test_old_config_gains_new_keys",
@@ -418,10 +418,10 @@
   "kind": "test",
   "source": "tests/test_data_folder.py",
   "phase": "1",
-  "status": "todo",
-  "rust_path": null,
-  "test": null,
-  "notes": "pointer/choose_target/carry/relaunch ported in ported_core.rs; the bridge-level cases (choose_data_folder / reset_data_folder / restart) are phase 10 methods",
+  "status": "done",
+  "rust_path": "crates/vx-home/tests/data_folder.rs",
+  "test": "crates/vx-home/tests/data_folder.rs",
+  "notes": "every case mapped in docs/rust-rewrite/cases/test_data_folder.json; Rust is always a frozen build, so the source-run relaunch command has no Rust twin",
   "shape": {
    "functions": [
     "test_an_empty_folder_is_used_as_it_is",
@@ -659,10 +659,10 @@
   "kind": "test",
   "source": "tests/test_feel_api.py",
   "phase": "5",
-  "status": "todo",
-  "rust_path": null,
-  "test": null,
-  "notes": "trash/disk-usage and prefetch halves ported; the session/new-settings/integrations bridge cases (phase 10 methods) are not",
+  "status": "done",
+  "rust_path": "crates/vx-shell/tests/home_api.rs",
+  "test": "crates/vx-shell/tests/home_api.rs",
+  "notes": "every case mapped in docs/rust-rewrite/cases/test_feel_api.json",
   "shape": {
    "functions": [
     "test_session_round_trip_and_validation",
@@ -818,10 +818,10 @@
   "kind": "test",
   "source": "tests/test_hero_backend.py",
   "phase": "10",
-  "status": "todo",
-  "rust_path": null,
-  "test": null,
-  "notes": "",
+  "status": "done",
+  "rust_path": "crates/vx-shell/tests/home_api.rs",
+  "test": "crates/vx-shell/tests/home_api.rs",
+  "notes": "every case mapped in docs/rust-rewrite/cases/test_hero_backend.json",
   "shape": {
    "functions": [
     "test_new_settings_exist_with_safe_defaults",
@@ -865,10 +865,10 @@
   "kind": "test",
   "source": "tests/test_hero_logic.py",
   "phase": "10",
-  "status": "todo",
+  "status": "n/a",
   "rust_path": null,
   "test": null,
-  "notes": "",
+  "notes": "all 5 cases are pure JS run in node over ui/js (splash timing, hero prefs, accent, scene, quick play versions); no backend code. Mapped as na in cases/test_hero_logic.json; runs unchanged in the phase 11 harness",
   "shape": {
    "functions": [
     "test_reveal_plan_respects_min_and_cap",
@@ -926,10 +926,10 @@
   "kind": "test",
   "source": "tests/test_home_media.py",
   "phase": "10",
-  "status": "todo",
-  "rust_path": null,
-  "test": null,
-  "notes": "",
+  "status": "done",
+  "rust_path": "crates/vx-shell/tests/home_api.rs",
+  "test": "crates/vx-shell/tests/home_api.rs",
+  "notes": "every case mapped in docs/rust-rewrite/cases/test_home_media.json",
   "shape": {
    "functions": [
     "test_metadata_is_stripped_and_pixels_stay",
@@ -2099,10 +2099,10 @@
   "kind": "test",
   "source": "tests/test_notifications.py",
   "phase": "10",
-  "status": "todo",
-  "rust_path": null,
-  "test": null,
-  "notes": "",
+  "status": "done",
+  "rust_path": "crates/vx-content/tests/notifications.rs",
+  "test": "crates/vx-content/tests/notifications.rs",
+  "notes": "every case mapped in docs/rust-rewrite/cases/test_notifications.json",
   "shape": {
    "functions": [
     "test_items_persist_newest_first_and_unread_counts",
@@ -2159,10 +2159,10 @@
   "kind": "test",
   "source": "tests/test_onboarding.py",
   "phase": "10",
-  "status": "todo",
-  "rust_path": null,
-  "test": null,
-  "notes": "",
+  "status": "done",
+  "rust_path": "crates/vx-shell/tests/home_api.rs",
+  "test": "crates/vx-shell/tests/home_api.rs",
+  "notes": "every case mapped in docs/rust-rewrite/cases/test_onboarding.json",
   "shape": {
    "functions": [
     "test_a_new_install_shows_the_welcome",

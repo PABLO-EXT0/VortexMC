@@ -14,7 +14,7 @@ pub const WINDOW_BG: &[(&str, &str)] = &[
     ("high-contrast", "#000000"),
 ];
 pub const MIN_SIZE: (i64, i64) = (900, 600);
-const BOOT_LOOK: &[(&str, &str)] = &[
+pub const BOOT_LOOK: &[(&str, &str)] = &[
     ("surface_style", "surface"),
     ("tint_hue", "hue"),
     ("tint_strength", "strength"),

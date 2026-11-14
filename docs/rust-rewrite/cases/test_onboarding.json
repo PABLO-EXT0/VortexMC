@@ -1,0 +1,32 @@
+{
+ "test_a_new_install_shows_the_welcome": {
+  "rust": "crates/vx-shell/tests/home_api.rs::a_new_install_shows_the_welcome"
+ },
+ "test_progress_survives_a_restart_and_resumes_at_the_same_step": {
+  "rust": "crates/vx-shell/tests/home_api.rs::progress_survives_a_restart_and_resumes_at_the_same_step"
+ },
+ "test_finishing_is_remembered_and_never_shows_again": {
+  "rust": "crates/vx-shell/tests/home_api.rs::finishing_is_remembered_and_never_shows_again"
+ },
+ "test_skipping_counts_as_finished_but_is_marked": {
+  "rust": "crates/vx-shell/tests/home_api.rs::skipping_counts_as_finished_but_is_marked"
+ },
+ "test_it_can_be_run_again_from_settings": {
+  "rust": "crates/vx-shell/tests/home_api.rs::it_can_be_run_again_from_settings"
+ },
+ "test_unknown_steps_are_refused": {
+  "rust": "crates/vx-shell/tests/home_api.rs::unknown_steps_are_refused"
+ },
+ "test_someone_with_instances_or_accounts_is_never_welcomed": {
+  "rust": "crates/vx-shell/tests/home_api.rs::someone_with_instances_or_accounts_is_never_welcomed"
+ },
+ "test_a_failing_data_check_does_not_trap_anyone_in_the_wizard": {
+  "rust": "crates/vx-shell/tests/home_api.rs::a_failing_data_check_does_not_trap_anyone_in_the_wizard"
+ },
+ "test_a_hand_edited_config_falls_back_to_a_safe_state": {
+  "rust": "crates/vx-shell/tests/home_api.rs::a_hand_edited_config_falls_back_to_a_safe_state"
+ },
+ "test_the_bridge_walks_the_whole_flow": {
+  "rust": "crates/vx-shell/tests/home_api.rs::the_bridge_walks_the_whole_flow"
+ }
+}

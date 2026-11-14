@@ -140,9 +140,9 @@
   "kind": "event",
   "source": "vortexmc/services/notifications.py:92",
   "phase": "10",
-  "status": "todo",
-  "rust_path": null,
-  "test": null,
+  "status": "done",
+  "rust_path": "crates/vx-content/src/notifications.rs",
+  "test": "crates/vx-content/tests/notifications.rs",
   "notes": "",
   "shape": {
    "payload_keys": [],

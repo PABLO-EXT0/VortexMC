@@ -652,3 +652,46 @@ fn files_in_use_survive_tidying() {
         ["a.png", "b.png", "c.png"].map(String::from).into();
     assert_eq!(vx_home::appearance::backgrounds_in_use(&ui), want);
 }
+
+// ---------- boot ----------
+#[test]
+fn boot_query_carries_only_changed_look_values() {
+    let defaults = vx_core::config::DEFAULTS["ui"].clone();
+    let plain = vx_shell::boot::boot_query(&defaults, false).replace("transparency", "");
+    for name in ["hue", "strength", "scale", "surface", "gblur"] {
+        assert!(!plain.contains(&format!("{name}=")), "{name}");
+    }
+    let mut ui = defaults.clone();
+    ui["tint_strength"] = json!(40);
+    ui["tint_hue"] = json!(210);
+    ui["ui_scale"] = json!(110);
+    ui["surface_style"] = json!("glass");
+    let q = vx_shell::boot::boot_query(&ui, false);
+    for x in ["strength=40", "hue=210", "scale=110", "surface=glass"] {
+        assert!(q.contains(x), "{x} in {q}");
+    }
+    assert!(vx_shell::boot::BOOT_LOOK
+        .iter()
+        .all(|(k, _)| defaults.get(*k).is_some()));
+}
+
+#[test]
+fn preboot_reads_every_boot_value() {
+    let ui = vx_core::testing::repo_root().join("vortexmc/ui");
+    let text = std::fs::read_to_string(ui.join("js/preboot.js")).unwrap();
+    for (_, name) in vx_shell::boot::BOOT_LOOK {
+        assert!(text.contains(&format!("q.get('{name}')")), "{name}");
+    }
+    // sources, then the bundled page: color_core.js, then preboot.js, then the first stylesheet
+    for (page, first_style) in [
+        ("index.dev.html", "css/tokens.css"),
+        ("index.html", "dist/app.css"),
+    ] {
+        let html = std::fs::read_to_string(ui.join(page)).unwrap();
+        let at = |s: &str| html.find(s).unwrap_or_else(|| panic!("{s} in {page}"));
+        assert!(
+            at("color_core.js") < at("preboot.js") && at("preboot.js") < at(first_style),
+            "{page}"
+        );
+    }
+}

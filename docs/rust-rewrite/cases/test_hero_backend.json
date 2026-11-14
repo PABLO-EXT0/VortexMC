@@ -1,0 +1,20 @@
+{
+ "test_new_settings_exist_with_safe_defaults": {
+  "rust": "crates/vx-shell/tests/home_api.rs::new_settings_exist_with_safe_defaults_hero"
+ },
+ "test_boot_query_splash_rules": {
+  "rust": "crates/vx-shell/tests/home_api.rs::boot_query_splash_rules"
+ },
+ "test_quick_play_needs_the_versions_own_support_flag": {
+  "rust": "crates/vx-shell/tests/home_api.rs::quick_play_needs_the_versions_own_support_flag"
+ },
+ "test_quick_play_resolves_only_saved_worlds_and_servers": {
+  "rust": "crates/vx-content/tests/media.rs::quick_play_resolves_only_saved_worlds_and_servers"
+ },
+ "test_home_servers_add_remove_limits_and_bad_files": {
+  "rust": "crates/vx-content/tests/media.rs::home_servers_add_remove_and_survive_a_bad_file"
+ },
+ "test_startup_timings_are_cleaned_and_capped": {
+  "rust": "crates/vx-shell/tests/home_api.rs::startup_timings_are_cleaned_and_capped"
+ }
+}

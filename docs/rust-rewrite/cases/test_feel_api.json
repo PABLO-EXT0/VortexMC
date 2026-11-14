@@ -1,0 +1,23 @@
+{
+ "test_session_round_trip_and_validation": {
+  "rust": "crates/vx-shell/tests/home_api.rs::session_round_trip_and_validation"
+ },
+ "test_new_settings_have_safe_defaults_and_validate": {
+  "rust": "crates/vx-shell/tests/home_api.rs::new_settings_have_safe_defaults_and_validate"
+ },
+ "test_trash_methods_and_undo_a_screenshot": {
+  "rust": "crates/vx-shell/tests/home_api.rs::trash_methods_and_undo_a_screenshot"
+ },
+ "test_delete_instance_goes_to_the_trash_unless_permanent": {
+  "rust": "crates/vx-shell/tests/home_api.rs::delete_instance_goes_to_the_trash_unless_permanent"
+ },
+ "test_downloads_methods_on_an_empty_queue": {
+  "rust": "crates/vx-shell/tests/home_api.rs::downloads_methods_on_an_empty_queue"
+ },
+ "test_prefetch_bridge_validates": {
+  "rust": "crates/vx-shell/tests/home_api.rs::prefetch_bridge_validates"
+ },
+ "test_integrations_report_the_taskbar_backend": {
+  "rust": "crates/vx-shell/tests/home_api.rs::integrations_report_the_taskbar_backend"
+ }
+}

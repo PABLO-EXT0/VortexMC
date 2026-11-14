@@ -1,0 +1,29 @@
+{
+ "test_metadata_is_stripped_and_pixels_stay": {
+  "rust": "crates/vx-shell/tests/home_api.rs::metadata_is_stripped_and_pixels_stay"
+ },
+ "test_skin_files_are_checked_from_their_bytes": {
+  "rust": "crates/vx-shell/tests/home_api.rs::skin_files_are_checked_from_their_bytes"
+ },
+ "test_skin_size_cap_and_damaged_base64": {
+  "rust": "crates/vx-shell/tests/home_api.rs::skin_size_cap_and_damaged_base64"
+ },
+ "test_files_in_use_survive_tidying": {
+  "rust": "crates/vx-shell/tests/appearance_api.rs::files_in_use_survive_tidying"
+ },
+ "test_stats_add_up_and_survive_a_bad_instance": {
+  "rust": "crates/vx-shell/tests/home_api.rs::stats_add_up_and_survive_a_bad_instance"
+ },
+ "test_cursor_reports_per_system": {
+  "rust": "crates/vx-game/tests/cursor.rs::cursor_reports_per_system"
+ },
+ "test_settings_rules_refuse_urls_and_css": {
+  "rust": "crates/vx-shell/tests/home_api.rs::settings_rules_refuse_urls_and_css"
+ },
+ "test_community_link_is_https_only": {
+  "rust": "crates/vx-shell/tests/home_api.rs::community_link_is_https_only"
+ },
+ "test_migration_keeps_the_players_look": {
+  "rust": "crates/vx-shell/tests/home_api.rs::migration_keeps_the_players_look"
+ }
+}

@@ -1,0 +1,271 @@
+//! Port of test_notifications.py (the service half): persistence, the 50-item cap, duplicates, hostile files, and what
+//! feeds it. The crash, repair and bridge cases need the whole app and live in vx-shell/tests/home_api.rs.
+
+use serde_json::{json, Value};
+use std::path::Path;
+use std::sync::{Arc, Mutex};
+use vx_content::notifications::{Add, Notifications, MAX_ITEMS};
+use vx_core::events::EventBus;
+
+fn make(dir: &Path) -> (Arc<Notifications>, EventBus) {
+    let bus = EventBus::new();
+    (Notifications::new(dir.join("n.json"), bus.clone()), bus)
+}
+
+fn plain() -> Add<'static> {
+    Add::default()
+}
+
+#[test]
+fn items_persist_newest_first_and_unread_counts() {
+    let d = tempfile::tempdir().unwrap();
+    let (n, _) = make(d.path());
+    n.add(
+        "download",
+        "Download finished",
+        "Installing Java 21",
+        Add {
+            tone: "success",
+            ..plain()
+        },
+    );
+    n.add(
+        "crash",
+        "Skyblock crashed",
+        "boom",
+        Add {
+            tone: "danger",
+            action: json!({"type": "analyze", "instance_id": "abc"}),
+            ..plain()
+        },
+    );
+    let (again, _) = make(d.path()); // a new process reads the same file
+    let view = again.view();
+    let titles: Vec<&str> = view["items"]
+        .as_array()
+        .unwrap()
+        .iter()
+        .map(|i| i["title"].as_str().unwrap())
+        .collect();
+    assert_eq!(titles, ["Skyblock crashed", "Download finished"]);
+    assert_eq!(view["unread"], 2);
+    assert_eq!(
+        view["items"][0]["action"],
+        json!({"type": "analyze", "instance_id": "abc"})
+    );
+}
+
+#[test]
+fn keeps_only_the_newest_fifty() {
+    let d = tempfile::tempdir().unwrap();
+    let (n, _) = make(d.path());
+    for i in 0..MAX_ITEMS + 7 {
+        n.add("download", &format!("item {i}"), "", plain());
+    }
+    let items = n.view()["items"].as_array().unwrap().clone();
+    assert!(items.len() == MAX_ITEMS && MAX_ITEMS == 50);
+    assert_eq!(items[0]["title"], format!("item {}", MAX_ITEMS + 6));
+    assert_eq!(items[items.len() - 1]["title"], "item 7");
+    let saved: Value =
+        serde_json::from_str(&std::fs::read_to_string(d.path().join("n.json")).unwrap()).unwrap();
+    assert_eq!(saved["items"].as_array().unwrap().len(), 50);
+}
+
+#[test]
+fn mark_read_mark_all_dismiss_and_clear_emit_events() {
+    let d = tempfile::tempdir().unwrap();
+    let (n, bus) = make(d.path());
+    let seen = Arc::new(Mutex::new(vec![]));
+    let s = seen.clone();
+    bus.subscribe(
+        move |_, data| s.lock().unwrap().push(data["unread"].as_u64().unwrap()),
+        Some("notifications"),
+    );
+    let a = n.add("update", "A", "", plain()).unwrap();
+    let b = n.add("update", "B", "", plain()).unwrap();
+    let (ai, bi) = (a["id"].as_str().unwrap(), b["id"].as_str().unwrap());
+    assert!(n.mark_read(ai) && !n.mark_read(ai) && !n.mark_read("nope"));
+    assert!(n.mark_all_read() == 1 && n.view()["unread"] == 0);
+    assert!(n.dismiss(bi) && !n.dismiss(bi));
+    assert!(n.clear() == 1 && n.view()["items"] == json!([]));
+    assert_eq!(seen.lock().unwrap()[..3], [1, 2, 1]); // every change is announced, no-ops are not
+}
+
+#[test]
+fn a_key_blocks_unread_duplicates_but_not_after_reading() {
+    let d = tempfile::tempdir().unwrap();
+    let (n, _) = make(d.path());
+    let key = |k| Add { key: k, ..plain() };
+    let first = n.add("crash", "Crashed", "", key("crash:x")).unwrap();
+    assert!(n
+        .add("crash", "Crashed again", "", key("crash:x"))
+        .is_none());
+    n.mark_read(first["id"].as_str().unwrap());
+    assert!(n
+        .add("crash", "Crashed a third time", "", key("crash:x"))
+        .is_some());
+    let once = || Add {
+        key: "update:0.2.0",
+        once: true,
+        ..plain()
+    };
+    n.add("update", "0.2.0", "", once());
+    n.mark_all_read();
+    assert!(n.add("update", "0.2.0", "", once()).is_none()); // told once per version, read or not
+}
+
+#[test]
+fn text_is_capped_and_actions_come_from_a_fixed_list() {
+    let d = tempfile::tempdir().unwrap();
+    let (n, _) = make(d.path());
+    let body = format!("y\n\n{}", "z".repeat(900));
+    let item = n
+        .add(
+            "crash",
+            &"x".repeat(500),
+            &body,
+            Add {
+                action: json!({"type": "analyze", "instance_id": "i".repeat(200)}),
+                ..plain()
+            },
+        )
+        .unwrap();
+    assert!(
+        item["title"].as_str().unwrap().chars().count() == 120
+            && item["body"].as_str().unwrap().chars().count() == 280
+    );
+    assert!(!item["body"].as_str().unwrap().contains('\n'));
+    assert_eq!(item["action"]["instance_id"].as_str().unwrap().len(), 64);
+    for bad in [
+        json!({"type": "open_url", "url": "https://evil.example"}),
+        json!({"type": "analyze"}),
+        json!("analyze"),
+        json!({"type": 5}),
+    ] {
+        assert!(
+            n.add(
+                "crash",
+                "t",
+                "",
+                Add {
+                    action: bad.clone(),
+                    ..plain()
+                }
+            )
+            .unwrap()["action"]
+                .is_null(),
+            "{bad}"
+        );
+    }
+    assert!(
+        n.add("nonsense", "t", "", plain()).is_none()
+            && n.add("crash", "   ", "", plain()).is_none()
+    );
+}
+
+#[test]
+fn a_damaged_or_hostile_file_never_breaks_startup() {
+    let d = tempfile::tempdir().unwrap();
+    let path = d.path().join("n.json");
+    std::fs::write(&path, "{not json").unwrap();
+    assert_eq!(
+        Notifications::new(&path, EventBus::new()).view(),
+        json!({"items": [], "unread": 0})
+    );
+    std::fs::write(&path, json!({"items": ["x", 5, {"kind": "download"}, {"id": "k", "kind": "bogus", "title": "t"},
+        {"id": "ok", "kind": "update", "title": "fine", "time": "soon", "read": "yes", "tone": "loud",
+         "action": {"type": "view_update", "extra": "<script>"}}]}).to_string()).unwrap();
+    let items = Notifications::new(&path, EventBus::new()).view()["items"]
+        .as_array()
+        .unwrap()
+        .clone();
+    assert_eq!(items.len(), 1);
+    assert!(items[0]["read"] == false && items[0]["tone"] == "info" && items[0]["time"] == 0.0);
+    assert_eq!(items[0]["action"], json!({"type": "view_update"}));
+}
+
+fn task(state: &str, name: &str, id: &str, error: Value) -> Value {
+    json!({"id": id, "name": name, "state": state, "error": error})
+}
+
+#[test]
+fn finished_downloads_are_recorded_once_and_other_tasks_are_ignored() {
+    let d = tempfile::tempdir().unwrap();
+    let (n, bus) = make(d.path());
+    n.attach();
+    let t = |s: &str, name: &str, id: &str| bus.emit("task", task(s, name, id, Value::Null));
+    t("running", "Installing Java 21", "t1");
+    t("done", "Installing Java 21", "t1");
+    t("done", "Installing Java 21", "t1"); // the same task reported again
+    t("done", "Launching Skyblock", "t2"); // starting a game is not a download
+    t("done", "Backing up world", "t3");
+    t("cancelled", "Installing Fabric for X", "t4");
+    t("done", "Updating VortexMC", "t5");
+    let items = n.view()["items"].as_array().unwrap().clone();
+    let got: Vec<(&str, &str, &str)> = items
+        .iter()
+        .map(|i| {
+            (
+                i["title"].as_str().unwrap(),
+                i["body"].as_str().unwrap(),
+                i["tone"].as_str().unwrap(),
+            )
+        })
+        .collect();
+    assert_eq!(
+        got,
+        [("Download finished", "Installing Java 21", "success")]
+    );
+}
+
+#[test]
+fn a_failed_download_says_why() {
+    let d = tempfile::tempdir().unwrap();
+    let (n, bus) = make(d.path());
+    n.attach();
+    bus.emit(
+        "task",
+        task(
+            "error",
+            "Adding to Skyblock",
+            "t9",
+            json!("Could not reach Modrinth"),
+        ),
+    );
+    let item = n.view()["items"][0].clone();
+    assert!(
+        item["title"] == "Download failed"
+            && item["body"]
+                .as_str()
+                .unwrap()
+                .contains("Could not reach Modrinth")
+            && item["tone"] == "danger"
+    );
+}
+
+#[test]
+fn an_update_is_announced_once_per_version() {
+    let d = tempfile::tempdir().unwrap();
+    let (n, bus) = make(d.path());
+    n.attach();
+    let status = json!({"state": "available", "latest": "0.2.0", "notes": "Faster lists.\nMore."});
+    bus.emit("update", status.clone());
+    bus.emit("update", status.clone());
+    bus.emit("update", json!({"state": "current", "latest": "0.2.0"}));
+    let mut newer = status;
+    newer["latest"] = json!("0.3.0");
+    bus.emit("update", newer);
+    let view = n.view();
+    let titles: Vec<&str> = view["items"]
+        .as_array()
+        .unwrap()
+        .iter()
+        .map(|i| i["title"].as_str().unwrap())
+        .collect();
+    assert_eq!(
+        titles,
+        ["VortexMC 0.3.0 is available", "VortexMC 0.2.0 is available"]
+    );
+    assert_eq!(view["items"][1]["body"], "Faster lists.");
+    assert_eq!(view["items"][1]["action"], json!({"type": "view_update"}));
+}

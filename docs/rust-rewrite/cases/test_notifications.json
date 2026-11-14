@@ -1,0 +1,38 @@
+{
+ "test_items_persist_newest_first_and_unread_counts": {
+  "rust": "crates/vx-content/tests/notifications.rs::items_persist_newest_first_and_unread_counts"
+ },
+ "test_keeps_only_the_newest_fifty": {
+  "rust": "crates/vx-content/tests/notifications.rs::keeps_only_the_newest_fifty"
+ },
+ "test_mark_read_mark_all_dismiss_and_clear_emit_events": {
+  "rust": "crates/vx-content/tests/notifications.rs::mark_read_mark_all_dismiss_and_clear_emit_events"
+ },
+ "test_a_key_blocks_unread_duplicates_but_not_after_reading": {
+  "rust": "crates/vx-content/tests/notifications.rs::a_key_blocks_unread_duplicates_but_not_after_reading"
+ },
+ "test_text_is_capped_and_actions_come_from_a_fixed_list": {
+  "rust": "crates/vx-content/tests/notifications.rs::text_is_capped_and_actions_come_from_a_fixed_list"
+ },
+ "test_a_damaged_or_hostile_file_never_breaks_startup": {
+  "rust": "crates/vx-content/tests/notifications.rs::a_damaged_or_hostile_file_never_breaks_startup"
+ },
+ "test_finished_downloads_are_recorded_once_and_other_tasks_are_ignored": {
+  "rust": "crates/vx-content/tests/notifications.rs::finished_downloads_are_recorded_once_and_other_tasks_are_ignored"
+ },
+ "test_a_failed_download_says_why": {
+  "rust": "crates/vx-content/tests/notifications.rs::a_failed_download_says_why"
+ },
+ "test_an_update_is_announced_once_per_version": {
+  "rust": "crates/vx-content/tests/notifications.rs::an_update_is_announced_once_per_version"
+ },
+ "test_a_crash_becomes_a_notification_with_the_analyzers_summary": {
+  "rust": "crates/vx-shell/tests/home_api.rs::a_crash_becomes_a_notification_with_the_analyzers_summary"
+ },
+ "test_missing_game_files_suggest_a_repair_once": {
+  "rust": "crates/vx-shell/tests/home_api.rs::missing_game_files_suggest_a_repair_once"
+ },
+ "test_the_bridge_lists_reads_and_clears": {
+  "rust": "crates/vx-shell/tests/home_api.rs::the_bridge_lists_reads_and_clears"
+ }
+}

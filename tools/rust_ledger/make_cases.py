@@ -20,7 +20,7 @@ def main():
         elif isinstance(o, list):
             out[t] = {"rust": o}
         else:
-            out[t] = {"rust": f"{rust}::{o or t[5:]}"}
+            out[t] = {"rust": o if o and "::" in o else f"{rust}::{o or t[5:]}"}
     (ROOT / "docs" / "rust-rewrite" / "cases" / f"{name}.json").write_text(json.dumps(out, indent=1) + "\n", encoding="utf-8")
     print(f"{name}: {len(out)} cases")
 
