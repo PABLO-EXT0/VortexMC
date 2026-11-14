@@ -73,6 +73,7 @@ pub fn text(value: &Value, limit: usize) -> String {
         .unwrap_or_default()
 }
 
+type UrlHook = Box<dyn Fn(&str, &Path) -> String + Send + Sync>;
 type FetchHook = Box<dyn Fn(&Value, &Value) -> VxResult<PathBuf> + Send + Sync>;
 
 struct Cached {
@@ -92,6 +93,9 @@ pub struct Registry {
     /// tests serve downloads from local files; every check after it is the real one
     #[doc(hidden)]
     pub fetch_hook: Mutex<Option<FetchHook>>,
+    /// tests serve the checked URL from a fake server (Python wraps `dl.run`): (url, destination) -> the URL fetched
+    #[doc(hidden)]
+    pub url_hook: Mutex<Option<UrlHook>>,
 }
 
 fn parse(raw: &[u8]) -> VxResult<Value> {
@@ -121,6 +125,7 @@ impl Registry {
             }),
             index_override: Mutex::new(None),
             fetch_hook: Mutex::new(None),
+            url_hook: Mutex::new(None),
         }
     }
 
@@ -400,10 +405,14 @@ impl Registry {
             l if l.is_empty() => name.to_string(),
             l => l,
         };
+        let fetched = match self.url_hook.lock().unwrap().as_ref() {
+            Some(f) => f(url, &path),
+            None => url.to_string(),
+        };
         let item = Item {
             size: Some(size),
             sha256: Some(sha256.into()),
-            ..Item::new(url, &path)
+            ..Item::new(fetched, &path)
         };
         self.dl.run(
             &[item],
