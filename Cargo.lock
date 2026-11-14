@@ -3940,6 +3940,7 @@ dependencies = [
  "regex",
  "reqwest",
  "roxmltree",
+ "rusqlite",
  "serde",
  "serde_json",
  "sha1",
