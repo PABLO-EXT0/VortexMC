@@ -93,10 +93,7 @@ fn the_null_tray_is_never_active_and_refuses_to_start() {
 #[test]
 fn menu_labels_are_printable_capped_and_escaped() {
     assert_eq!(menu_label("A&B", 40), "A&&B");
-    assert_eq!(
-        menu_label("a\nb\tc", 40).chars().any(|c| c.is_control()),
-        false
-    );
+    assert!(!menu_label("a\nb\tc", 40).chars().any(|c| c.is_control()));
     assert!(menu_label(&"x".repeat(100), 40).chars().count() <= 41);
     assert_eq!(menu_label("", 40), "");
 }
