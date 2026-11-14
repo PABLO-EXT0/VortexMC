@@ -133,6 +133,20 @@ impl Backend for LinuxTaskbar {
     }
 }
 
+/// What the window's progress bar is told: (kind, percent 0..=100). Kinds are tao's `ProgressState` names, lower case.
+/// Unknown states and "none" clear the bar; the fraction is clamped like taskbar_win.py's `set`.
+pub fn window_progress(state: &str, fraction: f64) -> (&'static str, u64) {
+    let kind = match state {
+        "normal" => "normal",
+        "indeterminate" => "indeterminate",
+        "error" => "error",
+        "paused" => "paused",
+        _ => "none",
+    };
+    let f = if fraction.is_nan() { 0.0 } else { fraction };
+    (kind, (f.clamp(0.0, 1.0) * 100.0) as u64)
+}
+
 /// Windows taskbar / macOS dock progress through the window (tao's progress bar).
 pub struct WindowTaskbar {
     pub ops: Mutex<Option<Arc<dyn crate::window_ctl::WindowOps>>>,

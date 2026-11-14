@@ -1,7 +1,7 @@
 //! The application object: context, services and the bridge registry. `build` wires every crate's handlers.
 
 use crate::taskbar::{Backend, LinuxTaskbar, Taskbar, WindowTaskbar};
-use crate::window_ctl::{NullTray, WindowController};
+use crate::window_ctl::{NullTray, Tray, WindowController};
 use std::sync::{Arc, Mutex};
 use vx_core::bridge::Registry;
 use vx_core::context::AppContext;
@@ -20,6 +20,7 @@ pub struct App {
     pub presence: Arc<crate::presence::Presence>,
     pub registry: Registry,
     pub window: Arc<WindowController>,
+    pub tray: Arc<dyn Tray>,
     pub taskbar: Arc<Taskbar>,
     /// Run after every settings change (Python's `AppServices.apply_config`).
     pub config_hooks: Arc<Mutex<Vec<Hook>>>,
@@ -36,10 +37,17 @@ impl App {
             Arc::new(move || ctx.config.section("launcher"))
                 as Arc<dyn Fn() -> serde_json::Value + Send + Sync>
         };
+        #[cfg(windows)]
+        let tray: Arc<dyn Tray> = Arc::new(crate::tray_win::WinTray::new(
+            crate::ui_dir().join("assets").join("vortexmc.ico"),
+            "VortexMC",
+        ));
+        #[cfg(not(windows))]
+        let tray: Arc<dyn Tray> = Arc::new(NullTray);
         let window = WindowController::new(
             &ctx.bus,
             launcher,
-            Arc::new(NullTray),
+            tray.clone(),
             Arc::new(|| None),
             Arc::new(|_| {
                 Err(vx_core::VxError::not_found(
@@ -182,6 +190,7 @@ impl App {
             presence,
             registry: Registry::new(),
             window,
+            tray,
             taskbar,
             config_hooks: Arc::default(),
             sources,
@@ -285,6 +294,12 @@ impl App {
             .lock()
             .unwrap()
             .push(Box::new(move || content.config_changed()));
+        let (tray, win, c) = (app.tray.clone(), app.window.clone(), app.ctx.clone());
+        app.config_hooks.lock().unwrap().push(Box::new(move || {
+            let want = vx_core::bridge::truthy(&c.config.section("launcher")["tray"])
+                && crate::tray_win::supported();
+            apply_tray(&tray, &win, want);
+        }));
         let p = app.presence.clone();
         app.config_hooks
             .lock()
@@ -316,11 +331,28 @@ impl App {
         self.net.downloads.stop();
         self.content.stop();
         self.presence.stop();
+        self.tray.stop();
         self.launch.launcher.shutdown(); // games stop and their exit hooks (play time) run
         let left = self.ctx.tasks.shutdown(std::time::Duration::from_secs(4));
         if left > 0 {
             tracing::warn!("{left} background task(s) were still running at exit");
         }
         self.taskbar.stop();
+    }
+}
+
+/// Python's `AppServices.apply_config` tray half: the icon follows the `launcher.tray` setting at once.
+pub fn apply_tray(tray: &Arc<dyn Tray>, win: &Arc<WindowController>, want: bool) {
+    if want && !tray.active() {
+        let (a, b, c) = (win.clone(), win.clone(), win.clone());
+        if !tray.start(
+            Arc::new(move || a.tray_items()),
+            Arc::new(move || b.show()),
+            Arc::new(move |k| c.tray_select(k)),
+        ) {
+            tracing::warn!("The tray icon is not available");
+        }
+    } else if !want && tray.active() {
+        tray.stop();
     }
 }

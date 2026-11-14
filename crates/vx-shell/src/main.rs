@@ -302,17 +302,20 @@ fn main() -> ExitCode {
                 }
                 Cmd::Resize(w, h) => window.set_inner_size(LogicalSize::new(w as f64, h as f64)),
                 Cmd::Title(t) => window.set_title(&t),
-                Cmd::Progress(s, f) => window.set_progress_bar(ProgressBarState {
-                    progress: Some((f.clamp(0.0, 1.0) * 100.0) as u64),
-                    state: Some(match s.as_str() {
-                        "normal" => ProgressState::Normal,
-                        "indeterminate" => ProgressState::Indeterminate,
-                        "error" => ProgressState::Error,
-                        "paused" => ProgressState::Paused,
-                        _ => ProgressState::None,
-                    }),
-                    desktop_filename: None,
-                }),
+                Cmd::Progress(s, f) => {
+                    let (kind, pct) = vx_shell::taskbar::window_progress(&s, f);
+                    window.set_progress_bar(ProgressBarState {
+                        progress: Some(pct),
+                        state: Some(match kind {
+                            "normal" => ProgressState::Normal,
+                            "indeterminate" => ProgressState::Indeterminate,
+                            "error" => ProgressState::Error,
+                            "paused" => ProgressState::Paused,
+                            _ => ProgressState::None,
+                        }),
+                        desktop_filename: None,
+                    })
+                }
             },
             Event::WindowEvent { event, .. } => match event {
                 WindowEvent::CloseRequested => {

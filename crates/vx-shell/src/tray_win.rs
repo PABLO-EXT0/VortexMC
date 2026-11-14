@@ -16,16 +16,13 @@ pub use win::WinTray;
 #[cfg(windows)]
 mod win {
     use super::WM_APP_TRAY;
-    use crate::window_ctl::Tray;
+    use crate::window_ctl::{Tray, TrayItems as Items, TrayOpen as OnOpen, TraySelect as OnSelect};
     use std::ffi::c_void;
     use std::path::PathBuf;
     use std::sync::atomic::{AtomicBool, AtomicIsize, Ordering};
     use std::sync::{mpsc, Arc, Mutex};
 
     type Hwnd = *mut c_void;
-    type Items = Arc<dyn Fn() -> Vec<(String, String)> + Send + Sync>;
-    type OnOpen = Arc<dyn Fn() + Send + Sync>;
-    type OnSelect = Arc<dyn Fn(&str) + Send + Sync>;
 
     const WM_CLOSE: u32 = 0x10;
     const WM_DESTROY: u32 = 0x2;
@@ -368,6 +365,12 @@ mod win {
     impl Tray for WinTray {
         fn active(&self) -> bool {
             self.ok.load(Ordering::SeqCst)
+        }
+        fn start(&self, items: Items, on_open: OnOpen, on_select: OnSelect) -> bool {
+            WinTray::start(self, items, on_open, on_select)
+        }
+        fn stop(&self) {
+            WinTray::stop(self)
         }
     }
 }

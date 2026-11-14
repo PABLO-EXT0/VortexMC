@@ -29,7 +29,15 @@ pub trait WindowOps: Send + Sync {
 /// The tray as the controller sees it (Windows only in Python; `active` is false elsewhere).
 pub trait Tray: Send + Sync {
     fn active(&self) -> bool;
+    /// Show the icon (`false`: it could not be created). Platforms without a tray say no.
+    fn start(&self, _items: TrayItems, _on_open: TrayOpen, _on_select: TraySelect) -> bool {
+        false
+    }
+    fn stop(&self) {}
 }
+pub type TrayItems = Arc<dyn Fn() -> Vec<(String, String)> + Send + Sync>;
+pub type TrayOpen = Arc<dyn Fn() + Send + Sync>;
+pub type TraySelect = Arc<dyn Fn(&str) + Send + Sync>;
 
 pub struct NullTray;
 impl Tray for NullTray {
