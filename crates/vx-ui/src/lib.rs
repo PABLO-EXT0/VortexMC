@@ -3,7 +3,14 @@
 //! Everything except `shell` is plain Rust and tested headless.
 
 pub mod bridge;
+pub mod color;
 pub mod i18n;
 pub mod router;
 pub mod routes;
+pub mod prefetch;
+pub mod session;
+pub mod splash;
+pub mod startup;
+pub mod whatsnew;
 pub mod store;
+pub mod theme;
