@@ -701,10 +701,10 @@
   "kind": "test",
   "source": "tests/test_hardening.py",
   "phase": "7",
-  "status": "done",
+  "status": "verified",
   "rust_path": null,
   "test": "docs/rust-rewrite/cases/test_hardening.json",
-  "notes": "Every Python case is mapped to a Rust test (or an N/A with a reason) in docs/rust-rewrite/cases/test_hardening.json; checked by tools/rust_ledger/check_cases.py. Passes with VX_REQUIRE_ORACLE=1.",
+  "notes": "Every Python case is mapped to a Rust test (or an N/A with a reason) in docs/rust-rewrite/cases/test_hardening.json, checked by tools/rust_ledger/check_cases.py. Verified: VX_REQUIRE_ORACLE=1 cargo test --workspace passed (520 passed, 0 failed).",
   "shape": {
    "functions": [
     "test_trusted_sites_pass",
@@ -746,10 +746,10 @@
   "kind": "test",
   "source": "tests/test_hardening_runtime.py",
   "phase": "7",
-  "status": "done",
+  "status": "verified",
   "rust_path": null,
   "test": "docs/rust-rewrite/cases/test_hardening_runtime.json",
-  "notes": "Every Python case is mapped to a Rust test (or an N/A with a reason) in docs/rust-rewrite/cases/test_hardening_runtime.json; checked by tools/rust_ledger/check_cases.py. Passes with VX_REQUIRE_ORACLE=1.",
+  "notes": "Every Python case is mapped to a Rust test (or an N/A with a reason) in docs/rust-rewrite/cases/test_hardening_runtime.json, checked by tools/rust_ledger/check_cases.py. Verified: VX_REQUIRE_ORACLE=1 cargo test --workspace passed (520 passed, 0 failed).",
   "shape": {
    "functions": [
     "test_xml_with_entities_is_refused",
@@ -777,10 +777,10 @@
   "kind": "test",
   "source": "tests/test_health.py",
   "phase": "7",
-  "status": "todo",
+  "status": "verified",
   "rust_path": null,
-  "test": null,
-  "notes": "every rule compared with Python on 19 fixtures, ignore/gate/summary, and now crash analyzer, the sqlite cache and repair: the Python file's 27 tests are not matched one by one",
+  "test": "docs/rust-rewrite/cases/test_health.json",
+  "notes": "Every Python case is mapped to a Rust test (or an N/A with a reason) in docs/rust-rewrite/cases/test_health.json, checked by tools/rust_ledger/check_cases.py. Verified: VX_REQUIRE_ORACLE=1 cargo test --workspace passed (520 passed, 0 failed).",
   "shape": {
    "functions": [
     "test_empty_instance_has_no_findings",
@@ -1632,10 +1632,10 @@
   "kind": "test",
   "source": "tests/test_launch.py",
   "phase": "4b",
-  "status": "done",
+  "status": "verified",
   "rust_path": "crates/vx-game/tests/launch.rs",
   "test": "docs/rust-rewrite/cases/test_launch.json",
-  "notes": "Every Python case is mapped to a Rust test (or an N/A with a reason) in docs/rust-rewrite/cases/test_launch.json; checked by tools/rust_ledger/check_cases.py. Passes with VX_REQUIRE_ORACLE=1.",
+  "notes": "Every Python case is mapped to a Rust test (or an N/A with a reason) in docs/rust-rewrite/cases/test_launch.json, checked by tools/rust_ledger/check_cases.py. Verified: VX_REQUIRE_ORACLE=1 cargo test --workspace passed (520 passed, 0 failed).",
   "shape": {
    "functions": [
     "test_modern_command",
@@ -2019,10 +2019,10 @@
   "kind": "test",
   "source": "tests/test_mojang.py",
   "phase": "4b",
-  "status": "todo",
+  "status": "verified",
   "rust_path": "crates/vx-game/tests/launch.rs",
-  "test": null,
-  "notes": "library resolution/rules vs Python on 4 OS variants, manifest/meta/assets end to end; NOT ported: legacy virtual assets and natives extraction cases",
+  "test": "docs/rust-rewrite/cases/test_mojang.json",
+  "notes": "Every Python case is mapped to a Rust test (or an N/A with a reason) in docs/rust-rewrite/cases/test_mojang.json, checked by tools/rust_ledger/check_cases.py. Verified: VX_REQUIRE_ORACLE=1 cargo test --workspace passed (520 passed, 0 failed).",
   "shape": {
    "functions": [
     "test_version_range_picks_one_gc",

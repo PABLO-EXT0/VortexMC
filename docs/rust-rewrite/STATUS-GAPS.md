@@ -8,7 +8,7 @@ Phase 9 was not started.
 ```
 VX_REQUIRE_ORACLE=1 cargo test --workspace        # green
 cargo clippy --workspace --all-targets -- -D warnings   # clean
-cargo xtask ledger check --upto 8                 # still FAILS: see "Still open" (honest: 29 test rows, 24 disputed platform rows)
+cargo xtask ledger check --upto 8                 # still FAILED when this was written: 52 problems = 25 test rows, 3 other `todo` rows, 24 disputed platform rows (counted from the ledger in STATUS-GAPS2.md; the first draft said 29 and 27)
 cargo xtask ledger report
 ```
 
@@ -100,8 +100,8 @@ No row looked moved only to pass a gate; two had the wrong phase and were correc
 `open_url.rs` (1), `vx-health/tests/{gaps,security,fast_mode}.rs` (8 + 4 + 3), golden test 227 to 338 cases.
 
 ## Still open (nothing hidden)
-Ledger gate `--upto 8` fails with 27 test rows `todo` and 24 platform rows `disputed`.
-- **Test rows, `todo`, phases 1 to 7**, each partly ported with the remaining cases named in its ledger notes: `test_accounts_instances`,
+Ledger gate `--upto 8` failed with 52 problems when this was written: 25 test rows `todo`, 3 other `todo` rows (`api/open_microsoft_login`, `api/restart_app`, the Modrinth page endpoint) and 24 platform rows `disputed` (the earlier text said 27 test rows; the ledger is the authority). Round 2 is in STATUS-GAPS2.md.
+- **Test rows, `todo`, phases 1 to 7** (25 by the ledger), each partly ported with the remaining cases named in its ledger notes: `test_accounts_instances`,
   `test_console_feed`, `test_data_folder`, `test_elyby`, `test_elyby_launch` (the real-JVM agent test and the GitHub jar download), `test_feel_api`,
   `test_hardening`, `test_hardening_runtime`, `test_health`, `test_launch`, `test_local_skins`, `test_microsoft`, `test_microsoft_flows`,
   `test_mojang`, `test_open_folder`, `test_owner_gate`, `test_perf` (Fast mode done; Perf refusals and `create_fast_instance` end to end not), `test_perf_feel`,
