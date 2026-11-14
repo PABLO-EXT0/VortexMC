@@ -128,3 +128,22 @@ fn capes_have_ids_names_and_a_mojang_address_and_cape_png_by_id_only() {
     assert!(r.cat.cape_png("minecon2011").unwrap().starts_with(b"\x89PNG"));
     assert_eq!(r.cat.cape_png("../x").unwrap_err().code, "validation");
 }
+
+#[test]
+fn an_offline_profile_wears_a_catalog_cape_through_the_router() {
+    use vx_game::accounts::skins::{LocalSkins, SkinRouter};
+    use vx_game::accounts::store::Accounts;
+    let d = tempfile::tempdir().unwrap();
+    let accounts = Arc::new(Accounts::new(d.path().join("accounts.json")));
+    accounts.add_offline("Capey").unwrap();
+    let id = accounts.active().unwrap()["id"].as_str().unwrap().to_string();
+    let local = Arc::new(LocalSkins { folder: d.path().join("skins_local"), accounts: accounts.clone(), publish: Arc::new(|| {}) });
+    let router = SkinRouter { accounts: accounts.clone(), local: local.clone(), remote: None, ely: None };
+    local.set_cape_png(&id, Some("mojang"), Some(&png(64, 32))).unwrap();
+    let got = router.profile(&id).unwrap();
+    assert_eq!(got["cape_id"], "mojang");
+    let look = router.look(&accounts.get(&id).unwrap());
+    assert!(look["cape"].as_str().unwrap().ends_with(&format!("{id}.cape.png")));
+    local.set_cape_png(&id, None, None).unwrap(); // taking it off
+    assert!(router.look(&accounts.get(&id).unwrap()).get("cape").is_none());
+}
