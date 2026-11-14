@@ -5,11 +5,14 @@
 pub mod bridge;
 mod block_art;
 pub mod color;
+pub mod core;
+pub mod single;
 pub mod i18n;
 pub mod fonts;
 pub mod icons;
 pub mod router;
 pub mod routes;
+pub mod overlay;
 pub mod prefetch;
 pub mod session;
 pub mod splash;
