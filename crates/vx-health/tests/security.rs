@@ -352,7 +352,7 @@ fn repair_reinstall_and_config_changes_recheck_the_instance() {
     )
     .unwrap();
     // the summary only changes the first time, so the event count may not grow: the check itself must have run
-    assert!(health.summaries(&[id.clone()])[&id].is_object());
+    assert!(health.summaries(std::slice::from_ref(&id))[&id].is_object());
     let _ = b;
     // a repair that fails (no network, nothing installed) still rechecks, as does a loader reinstall that refuses
     for m in ["repair_instance", "reinstall_loader"] {
@@ -370,7 +370,7 @@ fn repair_reinstall_and_config_changes_recheck_the_instance() {
             std::thread::sleep(std::time::Duration::from_millis(50))
         }
         assert!(
-            health.summaries(&[id.clone()])[&id].is_object(),
+            health.summaries(std::slice::from_ref(&id))[&id].is_object(),
             "{m} left a summary"
         );
     }
