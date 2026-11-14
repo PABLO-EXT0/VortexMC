@@ -245,460 +245,460 @@
   "kind": "file_format",
   "source": "vortexmc/services/horizon.py:355",
   "phase": "9",
-  "status": "todo",
-  "rust_path": null,
-  "test": null,
-  "notes": ""
+  "status": "done",
+  "rust_path": "crates/vx-horizon/src/runtime.rs",
+  "test": "crates/vx-shell/tests/horizon.rs",
+  "notes": "same paths and keys as Python; ported in phase 9"
  },
  {
   "id": "file_format/horizon:horizon-player.txt",
   "kind": "file_format",
   "source": "vortexmc/services/horizon.py:348",
   "phase": "9",
-  "status": "todo",
-  "rust_path": null,
-  "test": null,
-  "notes": ""
+  "status": "done",
+  "rust_path": "crates/vx-horizon/src/runtime.rs",
+  "test": "crates/vx-shell/tests/horizon.rs",
+  "notes": "same paths and keys as Python; ported in phase 9"
  },
  {
   "id": "file_format/horizon:horizon-resources.json",
   "kind": "file_format",
   "source": "vortexmc/services/horizon.py:45",
   "phase": "9",
-  "status": "todo",
-  "rust_path": null,
-  "test": null,
-  "notes": ""
+  "status": "done",
+  "rust_path": "crates/vx-horizon/src/runtime.rs",
+  "test": "crates/vx-shell/tests/horizon.rs",
+  "notes": "same paths and keys as Python; ported in phase 9"
  },
  {
   "id": "file_format/horizon:research-lock.json",
   "kind": "file_format",
   "source": "vortexmc/services/horizon.py:247",
   "phase": "9",
-  "status": "todo",
-  "rust_path": null,
-  "test": null,
-  "notes": ""
+  "status": "done",
+  "rust_path": "crates/vx-horizon/src/runtime.rs",
+  "test": "crates/vx-shell/tests/horizon.rs",
+  "notes": "same paths and keys as Python; ported in phase 9"
  },
  {
   "id": "file_format/horizon:vortexmc-build.json",
   "kind": "file_format",
   "source": "vortexmc/services/horizon.py:44",
   "phase": "9",
-  "status": "todo",
-  "rust_path": null,
-  "test": null,
-  "notes": ""
+  "status": "done",
+  "rust_path": "crates/vx-horizon/src/runtime.rs",
+  "test": "crates/vx-shell/tests/horizon.rs",
+  "notes": "same paths and keys as Python; ported in phase 9"
  },
  {
   "id": "file_format/horizon_build:native-mods.json",
   "kind": "file_format",
   "source": "vortexmc/services/horizon_build.py:26",
   "phase": "9",
-  "status": "todo",
-  "rust_path": null,
-  "test": null,
-  "notes": ""
+  "status": "done",
+  "rust_path": "crates/vx-horizon/src/build.rs",
+  "test": "crates/vx-shell/tests/horizon_native_build.rs",
+  "notes": "same paths and keys as Python; ported in phase 9"
  },
  {
   "id": "file_format/horizon_bundle:.hpack",
   "kind": "file_format",
   "source": "vortexmc/services/horizon_bundle.py:37",
   "phase": "9",
-  "status": "todo",
-  "rust_path": null,
-  "test": null,
-  "notes": ""
+  "status": "done",
+  "rust_path": "crates/vx-horizon/src/bundle.rs",
+  "test": "crates/vx-horizon/tests/native.rs",
+  "notes": "same paths and keys as Python; ported in phase 9"
  },
  {
   "id": "file_format/horizon_bundle:.zip",
   "kind": "file_format",
   "source": "vortexmc/services/horizon_bundle.py:240",
   "phase": "9",
-  "status": "todo",
-  "rust_path": null,
-  "test": null,
-  "notes": ""
+  "status": "done",
+  "rust_path": "crates/vx-horizon/src/bundle.rs",
+  "test": "crates/vx-horizon/tests/native.rs",
+  "notes": "same paths and keys as Python; ported in phase 9"
  },
  {
   "id": "file_format/horizon_bundle:horizon-extras.txt",
   "kind": "file_format",
   "source": "vortexmc/services/horizon_bundle.py:234",
   "phase": "9",
-  "status": "todo",
-  "rust_path": null,
-  "test": null,
-  "notes": ""
+  "status": "done",
+  "rust_path": "crates/vx-horizon/src/bundle.rs",
+  "test": "crates/vx-horizon/tests/native.rs",
+  "notes": "same paths and keys as Python; ported in phase 9"
  },
  {
   "id": "file_format/horizon_bundle:horizon-graphics.txt",
   "kind": "file_format",
   "source": "vortexmc/services/horizon_bundle.py:234",
   "phase": "9",
-  "status": "todo",
-  "rust_path": null,
-  "test": null,
-  "notes": ""
+  "status": "done",
+  "rust_path": "crates/vx-horizon/src/bundle.rs",
+  "test": "crates/vx-horizon/tests/native.rs",
+  "notes": "same paths and keys as Python; ported in phase 9"
  },
  {
   "id": "file_format/horizon_bundle:horizon-mixin.toml",
   "kind": "file_format",
   "source": "vortexmc/services/horizon_bundle.py:21",
   "phase": "9",
-  "status": "todo",
-  "rust_path": null,
-  "test": null,
-  "notes": ""
+  "status": "done",
+  "rust_path": "crates/vx-horizon/src/bundle.rs",
+  "test": "crates/vx-horizon/tests/native.rs",
+  "notes": "same paths and keys as Python; ported in phase 9"
  },
  {
   "id": "file_format/horizon_bundle:horizon-mod.toml",
   "kind": "file_format",
   "source": "vortexmc/services/horizon_bundle.py:22",
   "phase": "9",
-  "status": "todo",
-  "rust_path": null,
-  "test": null,
-  "notes": ""
+  "status": "done",
+  "rust_path": "crates/vx-horizon/src/bundle.rs",
+  "test": "crates/vx-horizon/tests/native.rs",
+  "notes": "same paths and keys as Python; ported in phase 9"
  },
  {
   "id": "file_format/horizon_bundle:horizon-modpack.toml",
   "kind": "file_format",
   "source": "vortexmc/services/horizon_bundle.py:23",
   "phase": "9",
-  "status": "todo",
-  "rust_path": null,
-  "test": null,
-  "notes": ""
+  "status": "done",
+  "rust_path": "crates/vx-horizon/src/bundle.rs",
+  "test": "crates/vx-horizon/tests/native.rs",
+  "notes": "same paths and keys as Python; ported in phase 9"
  },
  {
   "id": "file_format/horizon_bundle:horizon-native.json",
   "kind": "file_format",
   "source": "vortexmc/services/horizon_bundle.py:20",
   "phase": "9",
-  "status": "todo",
-  "rust_path": null,
-  "test": null,
-  "notes": ""
+  "status": "done",
+  "rust_path": "crates/vx-horizon/src/bundle.rs",
+  "test": "crates/vx-horizon/tests/native.rs",
+  "notes": "same paths and keys as Python; ported in phase 9"
  },
  {
   "id": "file_format/horizon_bundle:horizon-shaders.toml",
   "kind": "file_format",
   "source": "vortexmc/services/horizon_bundle.py:24",
   "phase": "9",
-  "status": "todo",
-  "rust_path": null,
-  "test": null,
-  "notes": ""
+  "status": "done",
+  "rust_path": "crates/vx-horizon/src/bundle.rs",
+  "test": "crates/vx-horizon/tests/native.rs",
+  "notes": "same paths and keys as Python; ported in phase 9"
  },
  {
   "id": "file_format/horizon_bundle:options.txt",
   "kind": "file_format",
   "source": "vortexmc/services/horizon_bundle.py:234",
   "phase": "9",
-  "status": "todo",
-  "rust_path": null,
-  "test": null,
-  "notes": ""
+  "status": "done",
+  "rust_path": "crates/vx-horizon/src/bundle.rs",
+  "test": "crates/vx-horizon/tests/native.rs",
+  "notes": "same paths and keys as Python; ported in phase 9"
  },
  {
   "id": "file_format/horizon_channels:horizon-mod.toml",
   "kind": "file_format",
   "source": "vortexmc/services/horizon_channels.py:216",
   "phase": "9",
-  "status": "todo",
-  "rust_path": null,
-  "test": null,
-  "notes": ""
+  "status": "done",
+  "rust_path": "crates/vx-horizon/src/channels.rs",
+  "test": "crates/vx-shell/tests/horizon_channels.rs",
+  "notes": "same paths and keys as Python; ported in phase 9"
  },
  {
   "id": "file_format/horizon_channels:horizon-mods.txt",
   "kind": "file_format",
   "source": "vortexmc/services/horizon_channels.py:29",
   "phase": "9",
-  "status": "todo",
-  "rust_path": null,
-  "test": null,
-  "notes": ""
+  "status": "done",
+  "rust_path": "crates/vx-horizon/src/channels.rs",
+  "test": "crates/vx-shell/tests/horizon_channels.rs",
+  "notes": "same paths and keys as Python; ported in phase 9"
  },
  {
   "id": "file_format/horizon_channels:horizon-native.json",
   "kind": "file_format",
   "source": "vortexmc/services/horizon_channels.py:211",
   "phase": "9",
-  "status": "todo",
-  "rust_path": null,
-  "test": null,
-  "notes": ""
+  "status": "done",
+  "rust_path": "crates/vx-horizon/src/channels.rs",
+  "test": "crates/vx-shell/tests/horizon_channels.rs",
+  "notes": "same paths and keys as Python; ported in phase 9"
  },
  {
   "id": "file_format/horizon_channels:mod-browser.json",
   "kind": "file_format",
   "source": "vortexmc/services/horizon_channels.py:29",
   "phase": "9",
-  "status": "todo",
-  "rust_path": null,
-  "test": null,
-  "notes": ""
+  "status": "done",
+  "rust_path": "crates/vx-horizon/src/channels.rs",
+  "test": "crates/vx-shell/tests/horizon_channels.rs",
+  "notes": "same paths and keys as Python; ported in phase 9"
  },
  {
   "id": "file_format/horizon_config:.json",
   "kind": "file_format",
   "source": "vortexmc/services/horizon_config.py:18",
   "phase": "9",
-  "status": "todo",
-  "rust_path": null,
-  "test": null,
-  "notes": ""
+  "status": "done",
+  "rust_path": "crates/vx-horizon/src/config.rs",
+  "test": "crates/vx-shell/tests/horizon_mods_safety.rs",
+  "notes": "same paths and keys as Python; ported in phase 9"
  },
  {
   "id": "file_format/horizon_config:.properties",
   "kind": "file_format",
   "source": "vortexmc/services/horizon_config.py:18",
   "phase": "9",
-  "status": "todo",
-  "rust_path": null,
-  "test": null,
-  "notes": ""
+  "status": "done",
+  "rust_path": "crates/vx-horizon/src/config.rs",
+  "test": "crates/vx-shell/tests/horizon_mods_safety.rs",
+  "notes": "same paths and keys as Python; ported in phase 9"
  },
  {
   "id": "file_format/horizon_config:.toml",
   "kind": "file_format",
   "source": "vortexmc/services/horizon_config.py:18",
   "phase": "9",
-  "status": "todo",
-  "rust_path": null,
-  "test": null,
-  "notes": ""
+  "status": "done",
+  "rust_path": "crates/vx-horizon/src/config.rs",
+  "test": "crates/vx-shell/tests/horizon_mods_safety.rs",
+  "notes": "same paths and keys as Python; ported in phase 9"
  },
  {
   "id": "file_format/horizon_config:.txt",
   "kind": "file_format",
   "source": "vortexmc/services/horizon_config.py:18",
   "phase": "9",
-  "status": "todo",
-  "rust_path": null,
-  "test": null,
-  "notes": ""
+  "status": "done",
+  "rust_path": "crates/vx-horizon/src/config.rs",
+  "test": "crates/vx-shell/tests/horizon_mods_safety.rs",
+  "notes": "same paths and keys as Python; ported in phase 9"
  },
  {
   "id": "file_format/horizon_history:manifest.json",
   "kind": "file_format",
   "source": "vortexmc/services/horizon_history.py:49",
   "phase": "9",
-  "status": "todo",
-  "rust_path": null,
-  "test": null,
-  "notes": ""
+  "status": "done",
+  "rust_path": "crates/vx-horizon/src/history.rs",
+  "test": "crates/vx-shell/tests/horizon_mods.rs",
+  "notes": "same paths and keys as Python; ported in phase 9"
  },
  {
   "id": "file_format/horizon_native:.vortex/horizon-native.json",
   "kind": "file_format",
   "source": "vortexmc/services/horizon_native.py:37",
   "phase": "9",
-  "status": "todo",
-  "rust_path": null,
-  "test": null,
-  "notes": ""
+  "status": "done",
+  "rust_path": "crates/vx-horizon/src/native.rs",
+  "test": "crates/vx-shell/tests/horizon_native_profiles.rs",
+  "notes": "same paths and keys as Python; ported in phase 9"
  },
  {
   "id": "file_format/horizon_native:commits.json",
   "kind": "file_format",
   "source": "vortexmc/services/horizon_native.py:38",
   "phase": "9",
-  "status": "todo",
-  "rust_path": null,
-  "test": null,
-  "notes": ""
+  "status": "done",
+  "rust_path": "crates/vx-horizon/src/native.rs",
+  "test": "crates/vx-shell/tests/horizon_native_profiles.rs",
+  "notes": "same paths and keys as Python; ported in phase 9"
  },
  {
   "id": "file_format/horizon_packs:horizon-extras.txt",
   "kind": "file_format",
   "source": "vortexmc/services/horizon_packs.py:30",
   "phase": "9",
-  "status": "todo",
-  "rust_path": null,
-  "test": null,
-  "notes": ""
+  "status": "done",
+  "rust_path": "crates/vx-horizon/src/packs.rs",
+  "test": "crates/vx-shell/tests/horizon_mods_safety.rs",
+  "notes": "same paths and keys as Python; ported in phase 9"
  },
  {
   "id": "file_format/horizon_packs:horizon-graphics.txt",
   "kind": "file_format",
   "source": "vortexmc/services/horizon_packs.py:30",
   "phase": "9",
-  "status": "todo",
-  "rust_path": null,
-  "test": null,
-  "notes": ""
+  "status": "done",
+  "rust_path": "crates/vx-horizon/src/packs.rs",
+  "test": "crates/vx-shell/tests/horizon_mods_safety.rs",
+  "notes": "same paths and keys as Python; ported in phase 9"
  },
  {
   "id": "file_format/horizon_packs:options.txt",
   "kind": "file_format",
   "source": "vortexmc/services/horizon_packs.py:30",
   "phase": "9",
-  "status": "todo",
-  "rust_path": null,
-  "test": null,
-  "notes": ""
+  "status": "done",
+  "rust_path": "crates/vx-horizon/src/packs.rs",
+  "test": "crates/vx-shell/tests/horizon_mods_safety.rs",
+  "notes": "same paths and keys as Python; ported in phase 9"
  },
  {
   "id": "file_format/horizon_packs:pack.hpack",
   "kind": "file_format",
   "source": "vortexmc/services/horizon_packs.py:51",
   "phase": "9",
-  "status": "todo",
-  "rust_path": null,
-  "test": null,
-  "notes": ""
+  "status": "done",
+  "rust_path": "crates/vx-horizon/src/packs.rs",
+  "test": "crates/vx-shell/tests/horizon_mods_safety.rs",
+  "notes": "same paths and keys as Python; ported in phase 9"
  },
  {
   "id": "file_format/horizon_packs:{pack_id}-{version}.hpack",
   "kind": "file_format",
   "source": "vortexmc/services/horizon_packs.py:160",
   "phase": "9",
-  "status": "todo",
-  "rust_path": null,
-  "test": null,
-  "notes": ""
+  "status": "done",
+  "rust_path": "crates/vx-horizon/src/packs.rs",
+  "test": "crates/vx-shell/tests/horizon_mods_safety.rs",
+  "notes": "same paths and keys as Python; ported in phase 9"
  },
  {
   "id": "file_format/horizon_pipeline:Cargo.lock",
   "kind": "file_format",
   "source": "vortexmc/services/horizon_pipeline.py:252",
   "phase": "9",
-  "status": "todo",
-  "rust_path": null,
-  "test": null,
-  "notes": ""
+  "status": "done",
+  "rust_path": "crates/vx-horizon/src/pipeline.rs",
+  "test": "crates/vx-shell/tests/horizon_native_build.rs",
+  "notes": "same paths and keys as Python; ported in phase 9"
  },
  {
   "id": "file_format/horizon_pipeline:Cargo.toml",
   "kind": "file_format",
   "source": "vortexmc/services/horizon_pipeline.py:181",
   "phase": "9",
-  "status": "todo",
-  "rust_path": null,
-  "test": null,
-  "notes": ""
+  "status": "done",
+  "rust_path": "crates/vx-horizon/src/pipeline.rs",
+  "test": "crates/vx-shell/tests/horizon_native_build.rs",
+  "notes": "same paths and keys as Python; ported in phase 9"
  },
  {
   "id": "file_format/horizon_pipeline:build.log",
   "kind": "file_format",
   "source": "vortexmc/services/horizon_pipeline.py:57",
   "phase": "9",
-  "status": "todo",
-  "rust_path": null,
-  "test": null,
-  "notes": ""
+  "status": "done",
+  "rust_path": "crates/vx-horizon/src/pipeline.rs",
+  "test": "crates/vx-shell/tests/horizon_native_build.rs",
+  "notes": "same paths and keys as Python; ported in phase 9"
  },
  {
   "id": "file_format/horizon_pipeline:config.toml",
   "kind": "file_format",
   "source": "vortexmc/services/horizon_pipeline.py:196",
   "phase": "9",
-  "status": "todo",
-  "rust_path": null,
-  "test": null,
-  "notes": ""
+  "status": "done",
+  "rust_path": "crates/vx-horizon/src/pipeline.rs",
+  "test": "crates/vx-shell/tests/horizon_native_build.rs",
+  "notes": "same paths and keys as Python; ported in phase 9"
  },
  {
   "id": "file_format/horizon_pipeline:vortexmc-build.json",
   "kind": "file_format",
   "source": "vortexmc/services/horizon_pipeline.py:36",
   "phase": "9",
-  "status": "todo",
-  "rust_path": null,
-  "test": null,
-  "notes": ""
+  "status": "done",
+  "rust_path": "crates/vx-horizon/src/pipeline.rs",
+  "test": "crates/vx-shell/tests/horizon_native_build.rs",
+  "notes": "same paths and keys as Python; ported in phase 9"
  },
  {
   "id": "file_format/horizon_registry:.hpack",
   "kind": "file_format",
   "source": "vortexmc/services/horizon_registry.py:33",
   "phase": "9",
-  "status": "todo",
-  "rust_path": null,
-  "test": null,
-  "notes": ""
+  "status": "done",
+  "rust_path": "crates/vx-horizon/src/registry.rs",
+  "test": "crates/vx-horizon/tests/registry.rs",
+  "notes": "same paths and keys as Python; ported in phase 9"
  },
  {
   "id": "file_format/horizon_registry:.zip",
   "kind": "file_format",
   "source": "vortexmc/services/horizon_registry.py:33",
   "phase": "9",
-  "status": "todo",
-  "rust_path": null,
-  "test": null,
-  "notes": ""
+  "status": "done",
+  "rust_path": "crates/vx-horizon/src/registry.rs",
+  "test": "crates/vx-horizon/tests/registry.rs",
+  "notes": "same paths and keys as Python; ported in phase 9"
  },
  {
   "id": "file_format/horizon_registry:index.json",
   "kind": "file_format",
   "source": "vortexmc/services/horizon_registry.py:49",
   "phase": "9",
-  "status": "todo",
-  "rust_path": null,
-  "test": null,
-  "notes": ""
+  "status": "done",
+  "rust_path": "crates/vx-horizon/src/registry.rs",
+  "test": "crates/vx-horizon/tests/registry.rs",
+  "notes": "same paths and keys as Python; ported in phase 9"
  },
  {
   "id": "file_format/horizon_server:server.toml",
   "kind": "file_format",
   "source": "vortexmc/services/horizon_server.py:54",
   "phase": "9",
-  "status": "todo",
-  "rust_path": null,
-  "test": null,
-  "notes": ""
+  "status": "done",
+  "rust_path": "crates/vx-horizon/src/server.rs",
+  "test": "crates/vx-shell/tests/horizon_bridge.rs",
+  "notes": "same paths and keys as Python; ported in phase 9"
  },
  {
   "id": "file_format/horizon_sets:.vortex/horizon-sets.json",
   "kind": "file_format",
   "source": "vortexmc/services/horizon_sets.py:18",
   "phase": "9",
-  "status": "todo",
-  "rust_path": null,
-  "test": null,
-  "notes": ""
+  "status": "done",
+  "rust_path": "crates/vx-horizon/src/sets.rs",
+  "test": "crates/vx-shell/tests/horizon_mods.rs",
+  "notes": "same paths and keys as Python; ported in phase 9"
  },
  {
   "id": "file_format/horizon_store:.hpack",
   "kind": "file_format",
   "source": "vortexmc/services/horizon_store.py:29",
   "phase": "9",
-  "status": "todo",
-  "rust_path": null,
-  "test": null,
-  "notes": ""
+  "status": "done",
+  "rust_path": "crates/vx-horizon/src/store.rs",
+  "test": "crates/vx-horizon/tests/native.rs",
+  "notes": "same paths and keys as Python; ported in phase 9"
  },
  {
   "id": "file_format/horizon_store:.vortex/horizon-sources.json",
   "kind": "file_format",
   "source": "vortexmc/services/horizon_store.py:27",
   "phase": "9",
-  "status": "todo",
-  "rust_path": null,
-  "test": null,
-  "notes": ""
+  "status": "done",
+  "rust_path": "crates/vx-horizon/src/store.rs",
+  "test": "crates/vx-horizon/tests/native.rs",
+  "notes": "same paths and keys as Python; ported in phase 9"
  },
  {
   "id": "file_format/horizon_store:horizon-mods.txt",
   "kind": "file_format",
   "source": "vortexmc/services/horizon_store.py:26",
   "phase": "9",
-  "status": "todo",
-  "rust_path": null,
-  "test": null,
-  "notes": ""
+  "status": "done",
+  "rust_path": "crates/vx-horizon/src/store.rs",
+  "test": "crates/vx-horizon/tests/native.rs",
+  "notes": "same paths and keys as Python; ported in phase 9"
  },
  {
   "id": "file_format/horizon_toolchain:mingw.zip",
   "kind": "file_format",
   "source": "vortexmc/services/horizon_toolchain.py:190",
   "phase": "9",
-  "status": "todo",
-  "rust_path": null,
-  "test": null,
-  "notes": ""
+  "status": "done",
+  "rust_path": "crates/vx-horizon/src/toolchain.rs",
+  "test": "crates/vx-horizon/tests/native.rs",
+  "notes": "same paths and keys as Python; ported in phase 9"
  },
  {
   "id": "file_format/import_launchers:instance.json",

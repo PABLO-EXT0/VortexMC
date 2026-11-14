@@ -949,10 +949,10 @@
   "kind": "test",
   "source": "tests/test_horizon.py",
   "phase": "9",
-  "status": "todo",
-  "rust_path": null,
-  "test": null,
-  "notes": "",
+  "status": "done",
+  "rust_path": "crates/vx-shell/tests/horizon.rs",
+  "test": "crates/vx-shell/tests/horizon.rs",
+  "notes": "every case mapped in docs/rust-rewrite/cases/test_horizon.json",
   "shape": {
    "functions": [
     "test_ed25519_rfc8032_vectors",
@@ -982,10 +982,10 @@
   "kind": "test",
   "source": "tests/test_horizon_channels.py",
   "phase": "9",
-  "status": "todo",
-  "rust_path": null,
-  "test": null,
-  "notes": "",
+  "status": "done",
+  "rust_path": "crates/vx-shell/tests/horizon_channels.rs",
+  "test": "crates/vx-shell/tests/horizon_channels.rs",
+  "notes": "every case mapped in docs/rust-rewrite/cases/test_horizon_channels.json",
   "shape": {
    "functions": [
     "test_channel_is_fixed_at_creation",
@@ -1016,10 +1016,10 @@
   "kind": "test",
   "source": "tests/test_horizon_mods.py",
   "phase": "9",
-  "status": "todo",
-  "rust_path": null,
-  "test": null,
-  "notes": "",
+  "status": "done",
+  "rust_path": "crates/vx-shell/tests/horizon_mods.rs",
+  "test": "crates/vx-shell/tests/horizon_mods.rs",
+  "notes": "every case mapped in docs/rust-rewrite/cases/test_horizon_mods.json",
   "shape": {
    "functions": [
     "test_mods_list_keeps_unknown_lines",
@@ -1050,10 +1050,10 @@
   "kind": "test",
   "source": "tests/test_horizon_mods_safety.py",
   "phase": "9",
-  "status": "todo",
-  "rust_path": null,
-  "test": null,
-  "notes": "",
+  "status": "done",
+  "rust_path": "crates/vx-shell/tests/horizon_mods_safety.rs",
+  "test": "crates/vx-shell/tests/horizon_mods_safety.rs",
+  "notes": "every case mapped in docs/rust-rewrite/cases/test_horizon_mods_safety.json",
   "shape": {
    "functions": [
     "test_safe_mode_restores_after_the_run_and_after_a_crash",
@@ -1088,10 +1088,10 @@
   "kind": "test",
   "source": "tests/test_horizon_native.py",
   "phase": "9",
-  "status": "todo",
-  "rust_path": null,
-  "test": null,
-  "notes": "",
+  "status": "done",
+  "rust_path": "crates/vx-horizon/tests/native.rs",
+  "test": "crates/vx-horizon/tests/native.rs",
+  "notes": "every case mapped in docs/rust-rewrite/cases/test_horizon_native.json",
   "shape": {
    "functions": [
     "test_a_good_bundle_reads",
@@ -1134,10 +1134,10 @@
   "kind": "test",
   "source": "tests/test_horizon_native_build.py",
   "phase": "9",
-  "status": "todo",
-  "rust_path": null,
-  "test": null,
-  "notes": "",
+  "status": "done",
+  "rust_path": "crates/vx-shell/tests/horizon_native_build.rs",
+  "test": "crates/vx-shell/tests/horizon_native_build.rs",
+  "notes": "every case mapped in docs/rust-rewrite/cases/test_horizon_native_build.json",
   "shape": {
    "functions": [
     "test_mismatch_stops_review_and_is_reported",
@@ -1167,10 +1167,10 @@
   "kind": "test",
   "source": "tests/test_horizon_native_profiles.py",
   "phase": "9",
-  "status": "todo",
-  "rust_path": null,
-  "test": null,
-  "notes": "",
+  "status": "done",
+  "rust_path": "crates/vx-shell/tests/horizon_native_profiles.rs",
+  "test": "crates/vx-shell/tests/horizon_native_profiles.rs",
+  "notes": "every case mapped in docs/rust-rewrite/cases/test_horizon_native_profiles.json",
   "shape": {
    "functions": [
     "test_cargo_profile_table",
@@ -1204,10 +1204,10 @@
   "kind": "test",
   "source": "tests/test_horizon_native_trust.py",
   "phase": "9",
-  "status": "todo",
-  "rust_path": null,
-  "test": null,
-  "notes": "",
+  "status": "done",
+  "rust_path": "crates/vx-shell/tests/horizon_native_trust.rs",
+  "test": "crates/vx-shell/tests/horizon_native_trust.rs",
+  "notes": "every case mapped in docs/rust-rewrite/cases/test_horizon_native_trust.json",
   "shape": {
    "functions": [
     "test_gate_rules",
@@ -1232,10 +1232,10 @@
   "kind": "test",
   "source": "tests/test_horizon_registry.py",
   "phase": "9",
-  "status": "todo",
-  "rust_path": null,
-  "test": null,
-  "notes": "",
+  "status": "done",
+  "rust_path": "crates/vx-horizon/tests/registry.rs",
+  "test": "crates/vx-horizon/tests/registry.rs",
+  "notes": "every case mapped in docs/rust-rewrite/cases/test_horizon_registry.json",
   "shape": {
    "functions": [
     "test_registry_install_checks_and_places",
@@ -1257,10 +1257,10 @@
   "kind": "test",
   "source": "tests/test_horizon_shots.py",
   "phase": "9",
-  "status": "todo",
-  "rust_path": null,
-  "test": null,
-  "notes": "",
+  "status": "done",
+  "rust_path": "crates/vx-shell/tests/horizon_shots.rs",
+  "test": "crates/vx-shell/tests/horizon_shots.rs",
+  "notes": "every case mapped in docs/rust-rewrite/cases/test_horizon_shots.json",
   "shape": {
    "functions": [
     "test_horizon_lists_its_own_folder",
@@ -1285,10 +1285,10 @@
   "kind": "test",
   "source": "tests/test_horizon_skins.py",
   "phase": "9",
-  "status": "todo",
-  "rust_path": "crates/vx-game/tests/accounts.rs",
-  "test": null,
-  "notes": "Horizon skin parts: phase 9",
+  "status": "done",
+  "rust_path": "crates/vx-shell/tests/horizon.rs",
+  "test": "crates/vx-shell/tests/horizon.rs",
+  "notes": "every case mapped in docs/rust-rewrite/cases/test_horizon_skins.json",
   "shape": {
    "functions": [
     "test_an_offline_name_hands_its_skin_to_horizon",
@@ -1861,10 +1861,10 @@
   "kind": "test",
   "source": "tests/test_microsoft.py",
   "phase": "4a",
-  "status": "todo",
-  "rust_path": "crates/vx-game/tests/accounts.rs",
-  "test": "docs/rust-rewrite/cases/test_microsoft.json",
-  "notes": "27 of 28 cases ported (docs/rust-rewrite/cases/test_microsoft.json). BLOCKED, phase 9: test_gate_blocks_without_an_owner needs the Horizon bridge methods (horizon_install, horizon_prepare, horizon_status) and launching a Horizon instance; the owner gate itself is tested in accounts.rs::horizon_owner_gate.",
+  "status": "done",
+  "rust_path": "crates/vx-game/src/accounts",
+  "test": "crates/vx-game/tests/accounts.rs; crates/vx-shell/tests/horizon_owner.rs",
+  "notes": "every case mapped in docs/rust-rewrite/cases/test_microsoft.json (the Horizon gate case through the Horizon bridge, phase 9)",
   "shape": {
    "functions": [
     "test_login_stores_the_account_and_no_token_reaches_the_ui",
@@ -2316,10 +2316,10 @@
   "kind": "test",
   "source": "tests/test_packs_horizon.py",
   "phase": "9",
-  "status": "todo",
-  "rust_path": null,
-  "test": null,
-  "notes": "",
+  "status": "done",
+  "rust_path": "crates/vx-shell/tests/packs_horizon.rs",
+  "test": "crates/vx-shell/tests/packs_horizon.rs",
+  "notes": "every case mapped in docs/rust-rewrite/cases/test_packs_horizon.json",
   "shape": {
    "functions": [
     "test_resource_pack_and_hshader_go_where_the_docs_say",
@@ -3403,10 +3403,10 @@
   "kind": "test",
   "source": "tests/test_world_transfer_horizon.py",
   "phase": "9",
-  "status": "todo",
-  "rust_path": null,
-  "test": null,
-  "notes": "",
+  "status": "done",
+  "rust_path": "crates/vx-content/tests/world_transfer_horizon.rs",
+  "test": "crates/vx-content/tests/world_transfer_horizon.rs",
+  "notes": "every case mapped in docs/rust-rewrite/cases/test_world_transfer_horizon.json",
   "shape": {
    "functions": [
     "test_an_older_java_world_copies_into_horizon_saves_and_mods_are_marked_as_left_behind",
