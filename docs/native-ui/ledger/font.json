@@ -4,199 +4,199 @@
   "kind": "font",
   "source": "vortexmc/ui/assets/fonts/atkinson-hyperlegible-next-latin-ext-wght-normal.woff2",
   "phase": "U1",
-  "status": "todo",
-  "rust_path": null,
-  "test": null,
-  "notes": ""
+  "status": "disputed",
+  "rust_path": "crates/vx-ui/src/fonts.rs",
+  "test": "cargo test -p vx-ui fonts::tests::the_shell_imports_every_face",
+  "notes": "Slint picks a font by family and weight only, so loading the latin-ext subset next to the latin one under one family made weights 300 and 400 fall back to the system font (measured in U1, screenshots). The file is converted and kept but not loaded; Latin-extended text (no shipped locale needs it, only `en` exists) falls back to a system font until a human accepts this or a merged variable font is built."
  },
  {
   "id": "font/atkinson-hyperlegible-next-latin-wght-normal.woff2",
   "kind": "font",
   "source": "vortexmc/ui/assets/fonts/atkinson-hyperlegible-next-latin-wght-normal.woff2",
   "phase": "U1",
-  "status": "todo",
-  "rust_path": null,
-  "test": null,
-  "notes": ""
+  "status": "done",
+  "rust_path": "crates/vx-ui/src/fonts.rs",
+  "test": "cargo test -p vx-ui fonts::tests",
+  "notes": "woff2 converted to TTF (tools/native_ui/build_fonts.py) and embedded by ui/shell.slint imports. Manifest, files and the wght axis are tested; that the software renderer honours weights 300-800 was checked by screenshot (VORTEXMC_UI_FONTTEST=1), not by an automated test."
  },
  {
   "id": "font/bricolage-grotesque-latin-ext-wght-normal.woff2",
   "kind": "font",
   "source": "vortexmc/ui/assets/fonts/bricolage-grotesque-latin-ext-wght-normal.woff2",
   "phase": "U1",
-  "status": "todo",
-  "rust_path": null,
-  "test": null,
-  "notes": ""
+  "status": "disputed",
+  "rust_path": "crates/vx-ui/src/fonts.rs",
+  "test": "cargo test -p vx-ui fonts::tests::the_shell_imports_every_face",
+  "notes": "Slint picks a font by family and weight only, so loading the latin-ext subset next to the latin one under one family made weights 300 and 400 fall back to the system font (measured in U1, screenshots). The file is converted and kept but not loaded; Latin-extended text (no shipped locale needs it, only `en` exists) falls back to a system font until a human accepts this or a merged variable font is built."
  },
  {
   "id": "font/bricolage-grotesque-latin-wght-normal.woff2",
   "kind": "font",
   "source": "vortexmc/ui/assets/fonts/bricolage-grotesque-latin-wght-normal.woff2",
   "phase": "U1",
-  "status": "todo",
-  "rust_path": null,
-  "test": null,
-  "notes": ""
+  "status": "done",
+  "rust_path": "crates/vx-ui/src/fonts.rs",
+  "test": "cargo test -p vx-ui fonts::tests",
+  "notes": "woff2 converted to TTF (tools/native_ui/build_fonts.py) and embedded by ui/shell.slint imports. Manifest, files and the wght axis are tested; that the software renderer honours weights 300-800 was checked by screenshot (VORTEXMC_UI_FONTTEST=1), not by an automated test."
  },
  {
   "id": "font/inter-latin-ext-wght-normal.woff2",
   "kind": "font",
   "source": "vortexmc/ui/assets/fonts/inter-latin-ext-wght-normal.woff2",
   "phase": "U1",
-  "status": "todo",
-  "rust_path": null,
-  "test": null,
-  "notes": ""
+  "status": "disputed",
+  "rust_path": "crates/vx-ui/src/fonts.rs",
+  "test": "cargo test -p vx-ui fonts::tests::the_shell_imports_every_face",
+  "notes": "Slint picks a font by family and weight only, so loading the latin-ext subset next to the latin one under one family made weights 300 and 400 fall back to the system font (measured in U1, screenshots). The file is converted and kept but not loaded; Latin-extended text (no shipped locale needs it, only `en` exists) falls back to a system font until a human accepts this or a merged variable font is built."
  },
  {
   "id": "font/inter-latin-wght-normal.woff2",
   "kind": "font",
   "source": "vortexmc/ui/assets/fonts/inter-latin-wght-normal.woff2",
   "phase": "U1",
-  "status": "todo",
-  "rust_path": null,
-  "test": null,
-  "notes": ""
+  "status": "done",
+  "rust_path": "crates/vx-ui/src/fonts.rs",
+  "test": "cargo test -p vx-ui fonts::tests",
+  "notes": "woff2 converted to TTF (tools/native_ui/build_fonts.py) and embedded by ui/shell.slint imports. Manifest, files and the wght axis are tested; that the software renderer honours weights 300-800 was checked by screenshot (VORTEXMC_UI_FONTTEST=1), not by an automated test."
  },
  {
   "id": "font/material-icons.woff2",
   "kind": "font",
   "source": "vortexmc/ui/assets/fonts/material-icons.woff2",
   "phase": "U1",
-  "status": "todo",
-  "rust_path": null,
-  "test": null,
-  "notes": ""
+  "status": "done",
+  "rust_path": "crates/vx-ui/src/fonts.rs",
+  "test": "cargo test -p vx-ui fonts::tests",
+  "notes": "converted and imported; no screen uses its ligatures yet (XMCL layout, U3 must verify them)."
  },
  {
   "id": "font/onest-latin-ext-wght-normal.woff2",
   "kind": "font",
   "source": "vortexmc/ui/assets/fonts/onest-latin-ext-wght-normal.woff2",
   "phase": "U1",
-  "status": "todo",
-  "rust_path": null,
-  "test": null,
-  "notes": ""
+  "status": "disputed",
+  "rust_path": "crates/vx-ui/src/fonts.rs",
+  "test": "cargo test -p vx-ui fonts::tests::the_shell_imports_every_face",
+  "notes": "Slint picks a font by family and weight only, so loading the latin-ext subset next to the latin one under one family made weights 300 and 400 fall back to the system font (measured in U1, screenshots). The file is converted and kept but not loaded; Latin-extended text (no shipped locale needs it, only `en` exists) falls back to a system font until a human accepts this or a merged variable font is built."
  },
  {
   "id": "font/onest-latin-wght-normal.woff2",
   "kind": "font",
   "source": "vortexmc/ui/assets/fonts/onest-latin-wght-normal.woff2",
   "phase": "U1",
-  "status": "todo",
-  "rust_path": null,
-  "test": null,
-  "notes": ""
+  "status": "done",
+  "rust_path": "crates/vx-ui/src/fonts.rs",
+  "test": "cargo test -p vx-ui fonts::tests",
+  "notes": "woff2 converted to TTF (tools/native_ui/build_fonts.py) and embedded by ui/shell.slint imports. Manifest, files and the wght axis are tested; that the software renderer honours weights 300-800 was checked by screenshot (VORTEXMC_UI_FONTTEST=1), not by an automated test."
  },
  {
   "id": "font/roboto-400.woff2",
   "kind": "font",
   "source": "vortexmc/ui/assets/fonts/roboto-400.woff2",
   "phase": "U1",
-  "status": "todo",
-  "rust_path": null,
-  "test": null,
-  "notes": ""
+  "status": "done",
+  "rust_path": "crates/vx-ui/src/fonts.rs",
+  "test": "cargo test -p vx-ui fonts::tests",
+  "notes": "woff2 converted to TTF (tools/native_ui/build_fonts.py) and embedded by ui/shell.slint imports. Manifest, files and the wght axis are tested; that the software renderer honours weights 300-800 was checked by screenshot (VORTEXMC_UI_FONTTEST=1), not by an automated test."
  },
  {
   "id": "font/roboto-500.woff2",
   "kind": "font",
   "source": "vortexmc/ui/assets/fonts/roboto-500.woff2",
   "phase": "U1",
-  "status": "todo",
-  "rust_path": null,
-  "test": null,
-  "notes": ""
+  "status": "done",
+  "rust_path": "crates/vx-ui/src/fonts.rs",
+  "test": "cargo test -p vx-ui fonts::tests",
+  "notes": "woff2 converted to TTF (tools/native_ui/build_fonts.py) and embedded by ui/shell.slint imports. Manifest, files and the wght axis are tested; that the software renderer honours weights 300-800 was checked by screenshot (VORTEXMC_UI_FONTTEST=1), not by an automated test."
  },
  {
   "id": "font/roboto-700.woff2",
   "kind": "font",
   "source": "vortexmc/ui/assets/fonts/roboto-700.woff2",
   "phase": "U1",
-  "status": "todo",
-  "rust_path": null,
-  "test": null,
-  "notes": ""
+  "status": "done",
+  "rust_path": "crates/vx-ui/src/fonts.rs",
+  "test": "cargo test -p vx-ui fonts::tests",
+  "notes": "woff2 converted to TTF (tools/native_ui/build_fonts.py) and embedded by ui/shell.slint imports. Manifest, files and the wght axis are tested; that the software renderer honours weights 300-800 was checked by screenshot (VORTEXMC_UI_FONTTEST=1), not by an automated test."
  },
  {
   "id": "font/face-",
   "kind": "font",
   "source": "vortexmc/ui/css/fonts.css:4",
   "phase": "U1",
-  "status": "todo",
-  "rust_path": null,
-  "test": null,
-  "notes": ""
+  "status": "done",
+  "rust_path": "crates/vx-ui/src/fonts.rs",
+  "test": "cargo test -p vx-ui fonts::tests",
+  "notes": "woff2 converted to TTF (tools/native_ui/build_fonts.py) and embedded by ui/shell.slint imports. Manifest, files and the wght axis are tested; that the software renderer honours weights 300-800 was checked by screenshot (VORTEXMC_UI_FONTTEST=1), not by an automated test."
  },
  {
   "id": "font/face-#2",
   "kind": "font",
   "source": "vortexmc/ui/css/fonts.css:9",
   "phase": "U1",
-  "status": "todo",
-  "rust_path": null,
-  "test": null,
-  "notes": ""
+  "status": "disputed",
+  "rust_path": "crates/vx-ui/src/fonts.rs",
+  "test": "cargo test -p vx-ui fonts::tests::the_shell_imports_every_face",
+  "notes": "Slint picks a font by family and weight only, so loading the latin-ext subset next to the latin one under one family made weights 300 and 400 fall back to the system font (measured in U1, screenshots). The file is converted and kept but not loaded; Latin-extended text (no shipped locale needs it, only `en` exists) falls back to a system font until a human accepts this or a merged variable font is built."
  },
  {
   "id": "font/face-#3",
   "kind": "font",
   "source": "vortexmc/ui/css/fonts.css:14",
   "phase": "U1",
-  "status": "todo",
-  "rust_path": null,
-  "test": null,
-  "notes": ""
+  "status": "done",
+  "rust_path": "crates/vx-ui/src/fonts.rs",
+  "test": "cargo test -p vx-ui fonts::tests",
+  "notes": "woff2 converted to TTF (tools/native_ui/build_fonts.py) and embedded by ui/shell.slint imports. Manifest, files and the wght axis are tested; that the software renderer honours weights 300-800 was checked by screenshot (VORTEXMC_UI_FONTTEST=1), not by an automated test."
  },
  {
   "id": "font/face-#4",
   "kind": "font",
   "source": "vortexmc/ui/css/fonts.css:19",
   "phase": "U1",
-  "status": "todo",
-  "rust_path": null,
-  "test": null,
-  "notes": ""
+  "status": "disputed",
+  "rust_path": "crates/vx-ui/src/fonts.rs",
+  "test": "cargo test -p vx-ui fonts::tests::the_shell_imports_every_face",
+  "notes": "Slint picks a font by family and weight only, so loading the latin-ext subset next to the latin one under one family made weights 300 and 400 fall back to the system font (measured in U1, screenshots). The file is converted and kept but not loaded; Latin-extended text (no shipped locale needs it, only `en` exists) falls back to a system font until a human accepts this or a merged variable font is built."
  },
  {
   "id": "font/face-#5",
   "kind": "font",
   "source": "vortexmc/ui/css/fonts.css:24",
   "phase": "U1",
-  "status": "todo",
-  "rust_path": null,
-  "test": null,
-  "notes": ""
+  "status": "done",
+  "rust_path": "crates/vx-ui/src/fonts.rs",
+  "test": "cargo test -p vx-ui fonts::tests",
+  "notes": "woff2 converted to TTF (tools/native_ui/build_fonts.py) and embedded by ui/shell.slint imports. Manifest, files and the wght axis are tested; that the software renderer honours weights 300-800 was checked by screenshot (VORTEXMC_UI_FONTTEST=1), not by an automated test."
  },
  {
   "id": "font/face-#6",
   "kind": "font",
   "source": "vortexmc/ui/css/fonts.css:29",
   "phase": "U1",
-  "status": "todo",
-  "rust_path": null,
-  "test": null,
-  "notes": ""
+  "status": "disputed",
+  "rust_path": "crates/vx-ui/src/fonts.rs",
+  "test": "cargo test -p vx-ui fonts::tests::the_shell_imports_every_face",
+  "notes": "Slint picks a font by family and weight only, so loading the latin-ext subset next to the latin one under one family made weights 300 and 400 fall back to the system font (measured in U1, screenshots). The file is converted and kept but not loaded; Latin-extended text (no shipped locale needs it, only `en` exists) falls back to a system font until a human accepts this or a merged variable font is built."
  },
  {
   "id": "font/face-#7",
   "kind": "font",
   "source": "vortexmc/ui/css/fonts.css:34",
   "phase": "U1",
-  "status": "todo",
-  "rust_path": null,
-  "test": null,
-  "notes": ""
+  "status": "done",
+  "rust_path": "crates/vx-ui/src/fonts.rs",
+  "test": "cargo test -p vx-ui fonts::tests",
+  "notes": "woff2 converted to TTF (tools/native_ui/build_fonts.py) and embedded by ui/shell.slint imports. Manifest, files and the wght axis are tested; that the software renderer honours weights 300-800 was checked by screenshot (VORTEXMC_UI_FONTTEST=1), not by an automated test."
  },
  {
   "id": "font/face-#8",
   "kind": "font",
   "source": "vortexmc/ui/css/fonts.css:39",
   "phase": "U1",
-  "status": "todo",
-  "rust_path": null,
-  "test": null,
-  "notes": ""
+  "status": "disputed",
+  "rust_path": "crates/vx-ui/src/fonts.rs",
+  "test": "cargo test -p vx-ui fonts::tests::the_shell_imports_every_face",
+  "notes": "Slint picks a font by family and weight only, so loading the latin-ext subset next to the latin one under one family made weights 300 and 400 fall back to the system font (measured in U1, screenshots). The file is converted and kept but not loaded; Latin-extended text (no shipped locale needs it, only `en` exists) falls back to a system font until a human accepts this or a merged variable font is built."
  }
 ]

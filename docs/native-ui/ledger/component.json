@@ -1954,20 +1954,20 @@
   "kind": "component",
   "source": "vortexmc/ui/js/api.js",
   "phase": "U1",
-  "status": "todo",
-  "rust_path": null,
-  "test": null,
-  "notes": ""
+  "status": "verified",
+  "rust_path": "crates/vx-ui/src/bridge.rs",
+  "test": "cargo test -p vx-ui bridge::tests",
+  "notes": "same envelope, error codes (missing, bad_response), events; calls run on plain std threads (never the UI thread, never inside tokio)"
  },
  {
   "id": "component/core/app.js",
   "kind": "component",
   "source": "vortexmc/ui/js/app.js",
   "phase": "U1",
-  "status": "todo",
-  "rust_path": null,
-  "test": null,
-  "notes": ""
+  "status": "done",
+  "rust_path": "crates/vx-ui/src/shell.rs",
+  "test": "cargo test -p vx-ui core::tests",
+  "notes": "boot() reads, task/accounts events, theme, error states, get_onboarding and the report_ui_error hook are done; run by hand (screenshots). The rail, topbar, tasks pill, account menu, shortcuts, notifications and update checks that app.js initialises are components of later phases."
  },
  {
   "id": "component/core/auto_tint.js",
@@ -2024,9 +2024,9 @@
   "kind": "component",
   "source": "vortexmc/ui/js/i18n.js",
   "phase": "U1",
-  "status": "todo",
-  "rust_path": null,
-  "test": null,
+  "status": "verified",
+  "rust_path": "crates/vx-ui/src/i18n.rs",
+  "test": "cargo test -p vx-ui i18n::tests",
   "notes": ""
  },
  {
@@ -2054,20 +2054,20 @@
   "kind": "component",
   "source": "vortexmc/ui/js/preboot.js",
   "phase": "U1",
-  "status": "todo",
-  "rust_path": null,
-  "test": null,
-  "notes": ""
+  "status": "done",
+  "rust_path": "crates/vx-ui/src/theme.rs",
+  "test": "cargo test -p vx-ui theme::tests",
+  "notes": "PARTIAL: data attributes (theme, density, font, nav, rail, motion, layout, lite, transparency), inline variables (radius, ui scale with fit, glass intensity, blur, dim) and the window background are done. Carried to U3 (colour pipeline and wallpaper): color_core cssVars/tint, the background picture decode, bake and ghost fade, the surface/glass switches."
  },
  {
   "id": "component/core/prefetch.js",
   "kind": "component",
   "source": "vortexmc/ui/js/prefetch.js",
   "phase": "U1",
-  "status": "todo",
-  "rust_path": null,
-  "test": null,
-  "notes": ""
+  "status": "verified",
+  "rust_path": "crates/vx-ui/src/prefetch.rs",
+  "test": "cargo test -p vx-ui prefetch::tests",
+  "notes": "state machine and bridge calls; wiring to card hover events arrives with the cards (U4+)"
  },
  {
   "id": "component/core/preset_engine.js",
@@ -2094,19 +2094,19 @@
   "kind": "component",
   "source": "vortexmc/ui/js/router.js",
   "phase": "U1",
-  "status": "todo",
-  "rust_path": null,
-  "test": null,
-  "notes": ""
+  "status": "done",
+  "rust_path": "crates/vx-ui/src/router.rs",
+  "test": "cargo test -p vx-ui router::tests",
+  "notes": "PARTIAL: location, history, back/forward, deep link hash, page lifecycle (state freed on leave), axis and stale-navigation tokens are done and tested. The drawn transition, the loading skeleton gate and the not-found/error states are widgets (U2) and motion (U3); the shell shows the route label and the boot error only."
  },
  {
   "id": "component/core/routes.js",
   "kind": "component",
   "source": "vortexmc/ui/js/routes.js",
   "phase": "U1",
-  "status": "todo",
-  "rust_path": null,
-  "test": null,
+  "status": "verified",
+  "rust_path": "crates/vx-ui/src/routes.rs",
+  "test": "cargo test -p vx-ui routes::tests",
   "notes": ""
  },
  {
@@ -2114,10 +2114,10 @@
   "kind": "component",
   "source": "vortexmc/ui/js/session.js",
   "phase": "U1",
-  "status": "todo",
-  "rust_path": null,
-  "test": null,
-  "notes": ""
+  "status": "done",
+  "rust_path": "crates/vx-ui/src/session.rs",
+  "test": "cargo test -p vx-ui session::tests",
+  "notes": "save/snapshot/start route/scroll-restore rules tested; the shell saves through save_session and reports scroll 0 until a page has a scrollable outlet (U4)."
  },
  {
   "id": "component/core/sound.js",
@@ -2134,20 +2134,20 @@
   "kind": "component",
   "source": "vortexmc/ui/js/startup.js",
   "phase": "U1",
-  "status": "todo",
-  "rust_path": null,
-  "test": null,
-  "notes": ""
+  "status": "verified",
+  "rust_path": "crates/vx-ui/src/startup.rs",
+  "test": "cargo test -p vx-ui startup::tests",
+  "notes": "same marks to report_startup (log line identical to the webview build, checked by running the binary); first_paint is the first timer tick after show, not a compositor mark"
  },
  {
   "id": "component/core/store.js",
   "kind": "component",
   "source": "vortexmc/ui/js/store.js",
   "phase": "U1",
-  "status": "todo",
-  "rust_path": null,
-  "test": null,
-  "notes": ""
+  "status": "verified",
+  "rust_path": "crates/vx-ui/src/store.rs",
+  "test": "cargo test -p vx-ui store::tests",
+  "notes": "port of tests/test_js_store.py plus re-entrancy and the initial state"
  },
  {
   "id": "component/core/theme.js",
@@ -2174,10 +2174,10 @@
   "kind": "component",
   "source": "vortexmc/ui/js/whatsnew.js",
   "phase": "U1",
-  "status": "todo",
-  "rust_path": null,
-  "test": null,
-  "notes": ""
+  "status": "done",
+  "rust_path": "crates/vx-ui/src/whatsnew.rs",
+  "test": "cargo test -p vx-ui whatsnew::tests",
+  "notes": "changelog, tips and version matching tested; the Home card that shows them is U4"
  },
  {
   "id": "component/alive/flags.js",
@@ -2364,19 +2364,19 @@
   "kind": "component",
   "source": "vortexmc/ui/js/splash/splash.js",
   "phase": "U1",
-  "status": "todo",
-  "rust_path": null,
-  "test": null,
-  "notes": ""
+  "status": "done",
+  "rust_path": "crates/vx-ui/src/shell.rs",
+  "test": "cargo test -p vx-ui splash::tests",
+  "notes": "status text tied to real steps, 1.4 s minimum / 8 s cap, leave fade, mark and spinning ring match the stylesheet. Not ported: the intro keyframes (pop, logo spin-in, name and status rise, glow), which are motion (U3)."
  },
  {
   "id": "component/splash/timing.js",
   "kind": "component",
   "source": "vortexmc/ui/js/splash/timing.js",
   "phase": "U1",
-  "status": "todo",
-  "rust_path": null,
-  "test": null,
+  "status": "verified",
+  "rust_path": "crates/vx-ui/src/splash.rs",
+  "test": "cargo test -p vx-ui splash::tests",
   "notes": ""
  }
 ]

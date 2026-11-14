@@ -4,9 +4,9 @@
   "kind": "bridge_call",
   "source": "vortexmc/ui/js/app.js:34",
   "phase": "U1",
-  "status": "todo",
-  "rust_path": null,
-  "test": null,
+  "status": "verified",
+  "rust_path": "crates/vx-ui/src/core.rs",
+  "test": "cargo test -p vx-ui core::tests::ui_errors_are_reported_truncated_off_thread",
   "notes": ""
  },
  {
@@ -14,9 +14,9 @@
   "kind": "bridge_call",
   "source": "vortexmc/ui/js/app.js:39",
   "phase": "U1",
-  "status": "todo",
-  "rust_path": null,
-  "test": null,
+  "status": "verified",
+  "rust_path": "crates/vx-ui/src/core.rs",
+  "test": "cargo test -p vx-ui core::tests::boot_fills_the_store_and_themes_the_window",
   "notes": ""
  },
  {
@@ -24,9 +24,9 @@
   "kind": "bridge_call",
   "source": "vortexmc/ui/js/app.js:39",
   "phase": "U1",
-  "status": "todo",
-  "rust_path": null,
-  "test": null,
+  "status": "verified",
+  "rust_path": "crates/vx-ui/src/core.rs",
+  "test": "cargo test -p vx-ui core::tests::boot_fills_the_store_and_themes_the_window",
   "notes": ""
  },
  {
@@ -34,9 +34,9 @@
   "kind": "bridge_call",
   "source": "vortexmc/ui/js/app.js:39",
   "phase": "U1",
-  "status": "todo",
-  "rust_path": null,
-  "test": null,
+  "status": "verified",
+  "rust_path": "crates/vx-ui/src/core.rs",
+  "test": "cargo test -p vx-ui core::tests::boot_fills_the_store_and_themes_the_window",
   "notes": ""
  },
  {
@@ -44,9 +44,9 @@
   "kind": "bridge_call",
   "source": "vortexmc/ui/js/app.js:39",
   "phase": "U1",
-  "status": "todo",
-  "rust_path": null,
-  "test": null,
+  "status": "verified",
+  "rust_path": "crates/vx-ui/src/core.rs",
+  "test": "cargo test -p vx-ui core::tests::boot_fills_the_store_and_themes_the_window",
   "notes": ""
  },
  {
@@ -54,10 +54,10 @@
   "kind": "bridge_call",
   "source": "vortexmc/ui/js/app.js:99",
   "phase": "U1",
-  "status": "todo",
-  "rust_path": null,
-  "test": null,
-  "notes": ""
+  "status": "verified",
+  "rust_path": "crates/vx-ui/src/core.rs",
+  "test": "cargo test -p vx-ui core::tests::onboarding_only_when_it_says_show",
+  "notes": "the wizard that consumes the answer is U4"
  },
  {
   "id": "bridge_call/auto_tint:get_account_skin",
@@ -4424,9 +4424,9 @@
   "kind": "bridge_call",
   "source": "vortexmc/ui/js/prefetch.js:30",
   "phase": "U1",
-  "status": "todo",
-  "rust_path": null,
-  "test": null,
+  "status": "verified",
+  "rust_path": "crates/vx-ui/src/prefetch.rs",
+  "test": "cargo test -p vx-ui prefetch::tests::actions_reach_the_bridge_with_the_js_arguments",
   "notes": ""
  },
  {
@@ -4434,9 +4434,9 @@
   "kind": "bridge_call",
   "source": "vortexmc/ui/js/prefetch.js:46",
   "phase": "U1",
-  "status": "todo",
-  "rust_path": null,
-  "test": null,
+  "status": "verified",
+  "rust_path": "crates/vx-ui/src/prefetch.rs",
+  "test": "cargo test -p vx-ui prefetch::tests::actions_reach_the_bridge_with_the_js_arguments",
   "notes": ""
  },
  {
@@ -4444,9 +4444,9 @@
   "kind": "bridge_call",
   "source": "vortexmc/ui/js/session.js:33",
   "phase": "U1",
-  "status": "todo",
-  "rust_path": null,
-  "test": null,
+  "status": "verified",
+  "rust_path": "crates/vx-ui/src/session.rs",
+  "test": "cargo test -p vx-ui session::tests::debounced_save_with_snapshot",
   "notes": ""
  },
  {
@@ -4454,9 +4454,9 @@
   "kind": "bridge_call",
   "source": "vortexmc/ui/js/startup.js:34",
   "phase": "U1",
-  "status": "todo",
-  "rust_path": null,
-  "test": null,
+  "status": "verified",
+  "rust_path": "crates/vx-ui/src/startup.rs",
+  "test": "cargo test -p vx-ui startup::tests::marks_with_and_without_splash",
   "notes": ""
  },
  {

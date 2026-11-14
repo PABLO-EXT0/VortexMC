@@ -4,9 +4,9 @@
   "kind": "event_use",
   "source": "vortexmc/ui/js/app.js:73",
   "phase": "U1",
-  "status": "todo",
-  "rust_path": null,
-  "test": null,
+  "status": "verified",
+  "rust_path": "crates/vx-ui/src/core.rs",
+  "test": "cargo test -p vx-ui core::tests::events_reach_the_store",
   "notes": ""
  },
  {
@@ -14,9 +14,9 @@
   "kind": "event_use",
   "source": "vortexmc/ui/js/app.js:75",
   "phase": "U1",
-  "status": "todo",
-  "rust_path": null,
-  "test": null,
+  "status": "verified",
+  "rust_path": "crates/vx-ui/src/core.rs",
+  "test": "cargo test -p vx-ui core::tests::events_reach_the_store",
   "notes": ""
  },
  {
