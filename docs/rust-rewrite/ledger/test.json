@@ -4,10 +4,10 @@
   "kind": "test",
   "source": "tests/test_a11y_browser.py",
   "phase": "11",
-  "status": "todo",
-  "rust_path": null,
-  "test": null,
-  "notes": "",
+  "status": "done",
+  "rust_path": "tests/rustbackend.py",
+  "test": "tests/test_a11y_browser.py",
+  "notes": "passes with VX_BACKEND=rust (python tests/ run against the Rust binary, 2026-11-14), the same result as on the Python backend; UI-only cases run unchanged",
   "shape": {
    "functions": [
     "test_no_horizontal_scroll_and_big_enough_targets",
@@ -58,7 +58,7 @@
   "status": "todo",
   "rust_path": null,
   "test": null,
-  "notes": "",
+  "notes": "1 case fails (test_alive_layer_is_wired_and_styled: a CSS source check) identically on the Python backend and with VX_BACKEND=rust: a UI-side failure that predates this work, not a backend gap; the rest pass",
   "shape": {
    "functions": [
     "test_alive_files_exist_and_stay_small",
@@ -81,10 +81,10 @@
   "kind": "test",
   "source": "tests/test_alive_browser.py",
   "phase": "11",
-  "status": "todo",
-  "rust_path": null,
-  "test": null,
-  "notes": "",
+  "status": "done",
+  "rust_path": "tests/rustbackend.py",
+  "test": "tests/test_alive_browser.py",
+  "notes": "passes with VX_BACKEND=rust (python tests/ run against the Rust binary, 2026-11-14), the same result as on the Python backend; UI-only cases run unchanged",
   "shape": {
    "functions": [
     "test_lite_and_reduced_motion_turn_pointer_effects_off_and_nothing_paints_behind_the_app",
@@ -194,10 +194,10 @@
   "kind": "test",
   "source": "tests/test_backdrop_glass.py",
   "phase": "11",
-  "status": "todo",
-  "rust_path": null,
-  "test": null,
-  "notes": "",
+  "status": "done",
+  "rust_path": "tests/rustbackend.py",
+  "test": "tests/test_backdrop_glass.py",
+  "notes": "passes with VX_BACKEND=rust (python tests/ run against the Rust binary, 2026-11-14), the same result as on the Python backend; UI-only cases run unchanged",
   "shape": {
    "functions": [
     "test_an_old_config_with_panorama_and_ambient_keys_loads_and_keeps_its_records",
@@ -218,10 +218,10 @@
   "kind": "test",
   "source": "tests/test_background_cache.py",
   "phase": "11",
-  "status": "todo",
-  "rust_path": null,
-  "test": null,
-  "notes": "browser test (page-side background cache)",
+  "status": "done",
+  "rust_path": "tests/rustbackend.py",
+  "test": "tests/test_background_cache.py",
+  "notes": "passes with VX_BACKEND=rust (python tests/ run against the Rust binary, 2026-11-14), the same result as on the Python backend; UI-only cases run unchanged",
   "shape": {
    "functions": [
     "test_a_picture_seen_before_swaps_in_one_step",
@@ -272,10 +272,10 @@
   "kind": "test",
   "source": "tests/test_content_browser.py",
   "phase": "11",
-  "status": "todo",
-  "rust_path": null,
-  "test": null,
-  "notes": "",
+  "status": "done",
+  "rust_path": "tests/rustbackend.py",
+  "test": "tests/test_content_browser.py",
+  "notes": "passes with VX_BACKEND=rust (python tests/ run against the Rust binary, 2026-11-14), the same result as on the Python backend; UI-only cases run unchanged",
   "shape": {
    "functions": [
     "test_no_sideways_scroll",
@@ -356,10 +356,10 @@
   "kind": "test",
   "source": "tests/test_critlayout.py",
   "phase": "11",
-  "status": "todo",
-  "rust_path": null,
-  "test": null,
-  "notes": "",
+  "status": "done",
+  "rust_path": "tests/rustbackend.py",
+  "test": "tests/test_critlayout.py",
+  "notes": "passes with VX_BACKEND=rust (python tests/ run against the Rust binary, 2026-11-14), the same result as on the Python backend; UI-only cases run unchanged",
   "shape": {
    "functions": [
     "test_saved_settings_select_crit_layout_and_keep_the_rest",
@@ -384,10 +384,10 @@
   "kind": "test",
   "source": "tests/test_critlayout_pages.py",
   "phase": "11",
-  "status": "todo",
-  "rust_path": null,
-  "test": null,
-  "notes": "",
+  "status": "done",
+  "rust_path": "tests/rustbackend.py",
+  "test": "tests/test_critlayout_pages.py",
+  "notes": "passes with VX_BACKEND=rust (python tests/ run against the Rust binary, 2026-11-14), the same result as on the Python backend; UI-only cases run unchanged",
   "shape": {
    "functions": [
     "test_instances_grid_has_a_card_each_the_check_on_the_current_and_the_create_card",
@@ -448,7 +448,7 @@
   "status": "todo",
   "rust_path": null,
   "test": null,
-  "notes": "",
+  "notes": "1 case fails (test_no_raw_timings_or_easings[splash.css]: a CSS source check) identically on Python and Rust; UI-side, predates this work",
   "shape": {
    "functions": [
     "test_no_raw_colors",
@@ -591,10 +591,10 @@
   "kind": "test",
   "source": "tests/test_elyby_browser.py",
   "phase": "11",
-  "status": "todo",
-  "rust_path": null,
-  "test": null,
-  "notes": "",
+  "status": "done",
+  "rust_path": "tests/rustbackend.py",
+  "test": "tests/test_elyby_browser.py",
+  "notes": "passes with VX_BACKEND=rust (python tests/ run against the Rust binary, 2026-11-14), the same result as on the Python backend; UI-only cases run unchanged",
   "shape": {
    "functions": [
     "test_sign_in_shows_an_ely_by_account_that_can_sign_out",
@@ -684,7 +684,7 @@
   "status": "todo",
   "rust_path": null,
   "test": null,
-  "notes": "",
+  "notes": "1 case fails (test_glass_css_rules_hold: a CSS source check) identically on Python and Rust; UI-side, predates this work",
   "shape": {
    "functions": [
     "test_glass_settings_validated",
@@ -841,7 +841,7 @@
   "status": "todo",
   "rust_path": null,
   "test": null,
-  "notes": "",
+  "notes": "1 case fails (test_splash_off_by_default_and_respects_min_and_cap: window.__vxMarks is empty) identically on the Python backend and with VX_BACKEND=rust; UI-side, predates this work; the rest pass on Rust",
   "shape": {
    "functions": [
     "test_hero_renders_without_overflow_and_focus_lands_on_launch",
@@ -884,10 +884,10 @@
   "kind": "test",
   "source": "tests/test_home_browser.py",
   "phase": "11",
-  "status": "todo",
-  "rust_path": null,
-  "test": null,
-  "notes": "",
+  "status": "done",
+  "rust_path": "tests/rustbackend.py",
+  "test": "tests/test_home_browser.py",
+  "notes": "passes with VX_BACKEND=rust (python tests/ run against the Rust binary, 2026-11-14), the same result as on the Python backend; UI-only cases run unchanged",
   "shape": {
    "functions": [
     "test_home_empty_and_seeded_do_not_overflow",
@@ -901,10 +901,10 @@
   "kind": "test",
   "source": "tests/test_home_browser_p5.py",
   "phase": "11",
-  "status": "todo",
-  "rust_path": null,
-  "test": null,
-  "notes": "",
+  "status": "done",
+  "rust_path": "tests/rustbackend.py",
+  "test": "tests/test_home_browser_p5.py",
+  "notes": "passes with VX_BACKEND=rust (python tests/ run against the Rust binary, 2026-11-14), the same result as on the Python backend; UI-only cases run unchanged",
   "shape": {
    "functions": [
     "test_character_and_launch_share_the_hero_center",
@@ -1308,7 +1308,7 @@
   "status": "todo",
   "rust_path": null,
   "test": null,
-  "notes": "",
+  "notes": "1 case fails (test_use_as_background_makes_a_screenshot_the_app_backdrop: the page bakes the backdrop into a blob: URL, the test expects data:) identically on Python and Rust; UI-side",
   "shape": {
    "functions": [
     "test_screenshots_tab_groups_filters_and_views",
@@ -1330,10 +1330,10 @@
   "kind": "test",
   "source": "tests/test_i18n.py",
   "phase": "11",
-  "status": "todo",
-  "rust_path": null,
-  "test": null,
-  "notes": "",
+  "status": "done",
+  "rust_path": "tests/rustbackend.py",
+  "test": "tests/test_i18n.py",
+  "notes": "passes with VX_BACKEND=rust (python tests/ run against the Rust binary, 2026-11-14), the same result as on the Python backend; UI-only cases run unchanged",
   "shape": {
    "functions": [
     "test_every_key_used_exists",
@@ -1370,10 +1370,10 @@
   "kind": "test",
   "source": "tests/test_icons_render.py",
   "phase": "11",
-  "status": "todo",
-  "rust_path": null,
-  "test": null,
-  "notes": "",
+  "status": "done",
+  "rust_path": "tests/rustbackend.py",
+  "test": "tests/test_icons_render.py",
+  "notes": "passes with VX_BACKEND=rust (python tests/ run against the Rust binary, 2026-11-14), the same result as on the Python backend; UI-only cases run unchanged",
   "shape": {
    "functions": [
     "test_the_app_layout_cards_have_icons",
@@ -1386,10 +1386,10 @@
   "kind": "test",
   "source": "tests/test_import_browser.py",
   "phase": "11",
-  "status": "todo",
-  "rust_path": null,
-  "test": null,
-  "notes": "",
+  "status": "done",
+  "rust_path": "tests/rustbackend.py",
+  "test": "tests/test_import_browser.py",
+  "notes": "passes with VX_BACKEND=rust (python tests/ run against the Rust binary, 2026-11-14), the same result as on the Python backend; UI-only cases run unchanged",
   "shape": {
    "functions": [
     "test_the_whole_walk",
@@ -1569,10 +1569,10 @@
   "kind": "test",
   "source": "tests/test_instances_browser.py",
   "phase": "11",
-  "status": "todo",
-  "rust_path": null,
-  "test": null,
-  "notes": "",
+  "status": "done",
+  "rust_path": "tests/rustbackend.py",
+  "test": "tests/test_instances_browser.py",
+  "notes": "passes with VX_BACKEND=rust (python tests/ run against the Rust binary, 2026-11-14), the same result as on the Python backend; UI-only cases run unchanged",
   "shape": {
    "functions": [
     "test_search_filter_and_sort_move_the_same_cards",
@@ -1617,10 +1617,10 @@
   "kind": "test",
   "source": "tests/test_js_store.py",
   "phase": "11",
-  "status": "todo",
-  "rust_path": null,
-  "test": null,
-  "notes": "",
+  "status": "done",
+  "rust_path": "tests/rustbackend.py",
+  "test": "tests/test_js_store.py",
+  "notes": "passes with VX_BACKEND=rust (python tests/ run against the Rust binary, 2026-11-14), the same result as on the Python backend; UI-only cases run unchanged",
   "shape": {
    "functions": [
     "test_store_behaviour"
@@ -1660,10 +1660,10 @@
   "kind": "test",
   "source": "tests/test_layout_fallback.py",
   "phase": "11",
-  "status": "todo",
-  "rust_path": null,
-  "test": null,
-  "notes": "",
+  "status": "done",
+  "rust_path": "tests/rustbackend.py",
+  "test": "tests/test_layout_fallback.py",
+  "notes": "passes with VX_BACKEND=rust (python tests/ run against the Rust binary, 2026-11-14), the same result as on the Python backend; UI-only cases run unchanged",
   "shape": {
    "functions": [
     "test_vortex_is_the_default_and_no_deleted_layout_came_back",
@@ -1676,10 +1676,10 @@
   "kind": "test",
   "source": "tests/test_layouts.py",
   "phase": "11",
-  "status": "todo",
-  "rust_path": null,
-  "test": null,
-  "notes": "",
+  "status": "done",
+  "rust_path": "tests/rustbackend.py",
+  "test": "tests/test_layouts.py",
+  "notes": "passes with VX_BACKEND=rust (python tests/ run against the Rust binary, 2026-11-14), the same result as on the Python backend; UI-only cases run unchanged",
   "shape": {
    "functions": [
     "test_layout_setting_defaults_validates_and_reaches_first_paint",
@@ -1700,10 +1700,10 @@
   "kind": "test",
   "source": "tests/test_leatherlayout.py",
   "phase": "11",
-  "status": "todo",
-  "rust_path": null,
-  "test": null,
-  "notes": "",
+  "status": "done",
+  "rust_path": "tests/rustbackend.py",
+  "test": "tests/test_leatherlayout.py",
+  "notes": "passes with VX_BACKEND=rust (python tests/ run against the Rust binary, 2026-11-14), the same result as on the Python backend; UI-only cases run unchanged",
   "shape": {
    "functions": [
     "test_saved_settings_select_leather_layout_and_keep_the_rest",
@@ -1771,10 +1771,10 @@
   "kind": "test",
   "source": "tests/test_login_browser.py",
   "phase": "11",
-  "status": "todo",
-  "rust_path": null,
-  "test": null,
-  "notes": "",
+  "status": "done",
+  "rust_path": "tests/rustbackend.py",
+  "test": "tests/test_login_browser.py",
+  "notes": "passes with VX_BACKEND=rust (python tests/ run against the Rust binary, 2026-11-14), the same result as on the Python backend; UI-only cases run unchanged",
   "shape": {
    "functions": [
     "test_code_then_done_then_sign_out",
@@ -1826,10 +1826,10 @@
   "kind": "test",
   "source": "tests/test_media_browser.py",
   "phase": "11",
-  "status": "todo",
-  "rust_path": null,
-  "test": null,
-  "notes": "",
+  "status": "done",
+  "rust_path": "tests/rustbackend.py",
+  "test": "tests/test_media_browser.py",
+  "notes": "passes with VX_BACKEND=rust (python tests/ run against the Rust binary, 2026-11-14), the same result as on the Python backend; UI-only cases run unchanged",
   "shape": {
    "functions": [
     "test_worlds_list_and_backup_then_restore",
@@ -1849,7 +1849,7 @@
   "status": "todo",
   "rust_path": null,
   "test": null,
-  "notes": "",
+  "notes": "1 case fails (test_select_list_is_above_and_clickable_inside_a_modal_dialog[1400]) identically on Python and Rust; UI-side",
   "shape": {
    "functions": [
     "test_select_list_is_above_and_clickable_inside_a_modal_dialog"
@@ -2050,7 +2050,7 @@
   "status": "todo",
   "rust_path": null,
   "test": null,
-  "notes": "",
+  "notes": "1 case fails (test_every_infinite_animation_is_stopped_by_reduced_motion: a CSS source check) identically on Python and Rust; UI-side, predates this work",
   "shape": {
    "functions": [
     "test_motion_module_files_exist_and_stay_small",
@@ -2070,10 +2070,10 @@
   "kind": "test",
   "source": "tests/test_motion_browser.py",
   "phase": "11",
-  "status": "todo",
-  "rust_path": null,
-  "test": null,
-  "notes": "",
+  "status": "done",
+  "rust_path": "tests/rustbackend.py",
+  "test": "tests/test_motion_browser.py",
+  "notes": "passes with VX_BACKEND=rust (python tests/ run against the Rust binary, 2026-11-14), the same result as on the Python backend; UI-only cases run unchanged",
   "shape": {
    "functions": [
     "test_pages_enter_with_direction_and_fast_loads_show_no_skeleton",
@@ -2142,10 +2142,10 @@
   "kind": "test",
   "source": "tests/test_old_settings_render.py",
   "phase": "11",
-  "status": "todo",
-  "rust_path": null,
-  "test": null,
-  "notes": "",
+  "status": "done",
+  "rust_path": "tests/rustbackend.py",
+  "test": "tests/test_old_settings_render.py",
+  "notes": "passes with VX_BACKEND=rust (python tests/ run against the Rust binary, 2026-11-14), the same result as on the Python backend; UI-only cases run unchanged",
   "shape": {
    "functions": [
     "test_old_settings_load_and_render",
@@ -2292,10 +2292,10 @@
   "kind": "test",
   "source": "tests/test_packs_browser.py",
   "phase": "11",
-  "status": "todo",
-  "rust_path": null,
-  "test": null,
-  "notes": "",
+  "status": "done",
+  "rust_path": "tests/rustbackend.py",
+  "test": "tests/test_packs_browser.py",
+  "notes": "passes with VX_BACKEND=rust (python tests/ run against the Rust binary, 2026-11-14), the same result as on the Python backend; UI-only cases run unchanged",
   "shape": {
    "functions": [
     "test_lists_in_priority_order_with_every_mark",
@@ -2365,10 +2365,10 @@
   "kind": "test",
   "source": "tests/test_palette.py",
   "phase": "11",
-  "status": "todo",
-  "rust_path": null,
-  "test": null,
-  "notes": "",
+  "status": "done",
+  "rust_path": "tests/rustbackend.py",
+  "test": "tests/test_palette.py",
+  "notes": "passes with VX_BACKEND=rust (python tests/ run against the Rust binary, 2026-11-14), the same result as on the Python backend; UI-only cases run unchanged",
   "shape": {
    "functions": [
     "test_matching_prefers_prefix_word_start_and_sequence",
@@ -2485,10 +2485,10 @@
   "kind": "test",
   "source": "tests/test_prismlayout.py",
   "phase": "11",
-  "status": "todo",
-  "rust_path": null,
-  "test": null,
-  "notes": "",
+  "status": "done",
+  "rust_path": "tests/rustbackend.py",
+  "test": "tests/test_prismlayout.py",
+  "notes": "passes with VX_BACKEND=rust (python tests/ run against the Rust binary, 2026-11-14), the same result as on the Python backend; UI-only cases run unchanged",
   "shape": {
    "functions": [
     "test_saved_settings_select_prism_layout_and_keep_the_rest",
@@ -2515,10 +2515,10 @@
   "kind": "test",
   "source": "tests/test_prismlayout_pages.py",
   "phase": "11",
-  "status": "todo",
-  "rust_path": null,
-  "test": null,
-  "notes": "",
+  "status": "done",
+  "rust_path": "tests/rustbackend.py",
+  "test": "tests/test_prismlayout_pages.py",
+  "notes": "passes with VX_BACKEND=rust (python tests/ run against the Rust binary, 2026-11-14), the same result as on the Python backend; UI-only cases run unchanged",
   "shape": {
    "functions": [
     "test_mods_page_is_a_table_with_prisms_toolbar_and_toggles_mods",
@@ -2539,10 +2539,10 @@
   "kind": "test",
   "source": "tests/test_prismlayout_windows.py",
   "phase": "11",
-  "status": "todo",
-  "rust_path": null,
-  "test": null,
-  "notes": "",
+  "status": "done",
+  "rust_path": "tests/rustbackend.py",
+  "test": "tests/test_prismlayout_windows.py",
+  "notes": "passes with VX_BACKEND=rust (python tests/ run against the Rust binary, 2026-11-14), the same result as on the Python backend; UI-only cases run unchanged",
   "shape": {
    "functions": [
     "test_instance_window_lists_prisms_pages_first_then_vortex_pages",
@@ -2717,10 +2717,10 @@
   "kind": "test",
   "source": "tests/test_security_browser.py",
   "phase": "11",
-  "status": "todo",
-  "rust_path": null,
-  "test": null,
-  "notes": "",
+  "status": "done",
+  "rust_path": "tests/rustbackend.py",
+  "test": "tests/test_security_browser.py",
+  "notes": "passes with VX_BACKEND=rust (python tests/ run against the Rust binary, 2026-11-14), the same result as on the Python backend; UI-only cases run unchanged",
   "shape": {
    "functions": [
     "test_security_page_renders_without_csp_errors_or_overflow",
@@ -2796,10 +2796,10 @@
   "kind": "test",
   "source": "tests/test_settings_rethink.py",
   "phase": "11",
-  "status": "todo",
-  "rust_path": null,
-  "test": null,
-  "notes": "browser (Playwright) test of the settings page: runs with the UI browser suite in phase 11. Moved from phase 10 (wrong phase: settings behaviour is a UI test); reviewed in STATUS-GAPS.md",
+  "status": "done",
+  "rust_path": "tests/rustbackend.py",
+  "test": "tests/test_settings_rethink.py",
+  "notes": "passes with VX_BACKEND=rust (python tests/ run against the Rust binary, 2026-11-14), the same result as on the Python backend; UI-only cases run unchanged",
   "shape": {
    "functions": [
     "test_every_section_is_still_reachable",
@@ -2845,10 +2845,10 @@
   "kind": "test",
   "source": "tests/test_shell_browser.py",
   "phase": "11",
-  "status": "todo",
-  "rust_path": null,
-  "test": null,
-  "notes": "",
+  "status": "done",
+  "rust_path": "tests/rustbackend.py",
+  "test": "tests/test_shell_browser.py",
+  "notes": "passes with VX_BACKEND=rust (python tests/ run against the Rust binary, 2026-11-14), the same result as on the Python backend; UI-only cases run unchanged",
   "shape": {
    "functions": [
     "test_the_pill_follows_the_page_only_by_transform",
@@ -2917,10 +2917,10 @@
   "kind": "test",
   "source": "tests/test_soft_model.py",
   "phase": "11",
-  "status": "todo",
-  "rust_path": null,
-  "test": null,
-  "notes": "node test of the JS hero rasteriser (UI code that stays unchanged): runs with the UI test suite in phase 11. Moved from phase 10 (which was the wrong phase: nothing in it depends on the home or appearance API); reviewed in STATUS-GAPS.md",
+  "status": "done",
+  "rust_path": "tests/rustbackend.py",
+  "test": "tests/test_soft_model.py",
+  "notes": "passes with VX_BACKEND=rust (python tests/ run against the Rust binary, 2026-11-14), the same result as on the Python backend; UI-only cases run unchanged",
   "shape": {
    "functions": [
     "test_face_counts_for_modern_legacy_and_cape",
@@ -2958,10 +2958,10 @@
   "kind": "test",
   "source": "tests/test_system_browser.py",
   "phase": "11",
-  "status": "todo",
-  "rust_path": null,
-  "test": null,
-  "notes": "",
+  "status": "done",
+  "rust_path": "tests/rustbackend.py",
+  "test": "tests/test_system_browser.py",
+  "notes": "passes with VX_BACKEND=rust (python tests/ run against the Rust binary, 2026-11-14), the same result as on the Python backend; UI-only cases run unchanged",
   "shape": {
    "functions": [
     "test_settings_walks_every_subpage_without_overflow",
@@ -2983,10 +2983,10 @@
   "kind": "test",
   "source": "tests/test_task_pill.py",
   "phase": "11",
-  "status": "todo",
-  "rust_path": null,
-  "test": null,
-  "notes": "",
+  "status": "done",
+  "rust_path": "tests/rustbackend.py",
+  "test": "tests/test_task_pill.py",
+  "notes": "passes with VX_BACKEND=rust (python tests/ run against the Rust binary, 2026-11-14), the same result as on the Python backend; UI-only cases run unchanged",
   "shape": {
    "functions": [
     "test_the_downloads_icon_is_centred_in_its_button"
@@ -3021,10 +3021,10 @@
   "kind": "test",
   "source": "tests/test_theme_browser.py",
   "phase": "11",
-  "status": "todo",
-  "rust_path": null,
-  "test": null,
-  "notes": "",
+  "status": "done",
+  "rust_path": "tests/rustbackend.py",
+  "test": "tests/test_theme_browser.py",
+  "notes": "passes with VX_BACKEND=rust (python tests/ run against the Rust binary, 2026-11-14), the same result as on the Python backend; UI-only cases run unchanged",
   "shape": {
    "functions": [
     "test_first_paint_is_themed_before_any_module_runs",
@@ -3056,10 +3056,10 @@
   "kind": "test",
   "source": "tests/test_theme_system.py",
   "phase": "11",
-  "status": "todo",
-  "rust_path": null,
-  "test": null,
-  "notes": "",
+  "status": "done",
+  "rust_path": "tests/rustbackend.py",
+  "test": "tests/test_theme_system.py",
+  "notes": "passes with VX_BACKEND=rust (python tests/ run against the Rust binary, 2026-11-14), the same result as on the Python backend; UI-only cases run unchanged",
   "shape": {
    "functions": [
     "test_a_v1_config_keeps_its_accent_and_font_and_selects_no_preset",
@@ -3162,10 +3162,10 @@
   "kind": "test",
   "source": "tests/test_ui_browser.py",
   "phase": "11",
-  "status": "todo",
-  "rust_path": null,
-  "test": null,
-  "notes": "",
+  "status": "done",
+  "rust_path": "tests/rustbackend.py",
+  "test": "tests/test_ui_browser.py",
+  "notes": "passes with VX_BACKEND=rust (python tests/ run against the Rust binary, 2026-11-14), the same result as on the Python backend; UI-only cases run unchanged",
   "shape": {
    "functions": [
     "test_gallery_tabs_render_without_errors_or_sideways_scroll",
@@ -3182,10 +3182,10 @@
   "kind": "test",
   "source": "tests/test_ui_bundle.py",
   "phase": "11",
-  "status": "todo",
-  "rust_path": null,
-  "test": null,
-  "notes": "",
+  "status": "done",
+  "rust_path": "tests/rustbackend.py",
+  "test": "tests/test_ui_bundle.py",
+  "notes": "passes with VX_BACKEND=rust (python tests/ run against the Rust binary, 2026-11-14), the same result as on the Python backend; UI-only cases run unchanged",
   "shape": {
    "functions": [
     "test_bundle_is_built_from_the_current_sources",
@@ -3200,10 +3200,10 @@
   "kind": "test",
   "source": "tests/test_ui_compat.py",
   "phase": "11",
-  "status": "todo",
-  "rust_path": null,
-  "test": null,
-  "notes": "",
+  "status": "done",
+  "rust_path": "tests/rustbackend.py",
+  "test": "tests/test_ui_compat.py",
+  "notes": "passes with VX_BACKEND=rust (python tests/ run against the Rust binary, 2026-11-14), the same result as on the Python backend; UI-only cases run unchanged",
   "shape": {
    "functions": [
     "test_no_css_or_js_names_a_retired_token",
@@ -3217,10 +3217,10 @@
   "kind": "test",
   "source": "tests/test_ui_import_fuzz.py",
   "phase": "11",
-  "status": "todo",
-  "rust_path": null,
-  "test": null,
-  "notes": "",
+  "status": "done",
+  "rust_path": "tests/rustbackend.py",
+  "test": "tests/test_ui_import_fuzz.py",
+  "notes": "passes with VX_BACKEND=rust (python tests/ run against the Rust binary, 2026-11-14), the same result as on the Python backend; UI-only cases run unchanged",
   "shape": {
    "functions": [
     "test_hostile_theme_files_are_refused_or_clean",
@@ -3312,10 +3312,10 @@
   "kind": "test",
   "source": "tests/test_whatsnew_in_step.py",
   "phase": "11",
-  "status": "todo",
-  "rust_path": null,
-  "test": null,
-  "notes": "",
+  "status": "done",
+  "rust_path": "tests/rustbackend.py",
+  "test": "tests/test_whatsnew_in_step.py",
+  "notes": "passes with VX_BACKEND=rust (python tests/ run against the Rust binary, 2026-11-14), the same result as on the Python backend; UI-only cases run unchanged",
   "shape": {
    "functions": [
     "test_newest_entry_is_the_running_version",
@@ -3486,10 +3486,10 @@
   "kind": "test",
   "source": "tests/test_xmcllayout.py",
   "phase": "11",
-  "status": "todo",
-  "rust_path": null,
-  "test": null,
-  "notes": "",
+  "status": "done",
+  "rust_path": "tests/rustbackend.py",
+  "test": "tests/test_xmcllayout.py",
+  "notes": "passes with VX_BACKEND=rust (python tests/ run against the Rust binary, 2026-11-14), the same result as on the Python backend; UI-only cases run unchanged",
   "shape": {
    "functions": [
     "test_saved_settings_select_xmcl_layout_and_keep_the_rest",
@@ -3513,10 +3513,10 @@
   "kind": "test",
   "source": "tests/test_xmcllayout_pages.py",
   "phase": "11",
-  "status": "todo",
-  "rust_path": null,
-  "test": null,
-  "notes": "",
+  "status": "done",
+  "rust_path": "tests/rustbackend.py",
+  "test": "tests/test_xmcllayout_pages.py",
+  "notes": "passes with VX_BACKEND=rust (python tests/ run against the Rust binary, 2026-11-14), the same result as on the Python backend; UI-only cases run unchanged",
   "shape": {
    "functions": [
     "test_instance_page_has_xmcls_title_strip_buttons_and_launch_pill",

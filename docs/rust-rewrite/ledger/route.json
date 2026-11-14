@@ -4,10 +4,10 @@
   "kind": "route",
   "source": "vortexmc/ui/js/routes.js:4",
   "phase": "11",
-  "status": "todo",
-  "rust_path": null,
-  "test": null,
-  "notes": "",
+  "status": "done",
+  "rust_path": "crates/vx-shell/tests/ui_wiring.rs",
+  "test": "tests/test_ui_bundle.py",
+  "notes": "pages render from the bundle against the Rust backend (test_ui_bundle, the per-page browser files) and every page module and import resolves (ui_wiring.rs); see STATUS-10-11.md parity doubts",
   "shape": {
    "path": "/"
   }
@@ -17,10 +17,10 @@
   "kind": "route",
   "source": "vortexmc/ui/js/routes.js:5",
   "phase": "11",
-  "status": "todo",
-  "rust_path": null,
-  "test": null,
-  "notes": "",
+  "status": "done",
+  "rust_path": "crates/vx-shell/tests/ui_wiring.rs",
+  "test": "tests/test_ui_bundle.py",
+  "notes": "pages render from the bundle against the Rust backend (test_ui_bundle, the per-page browser files) and every page module and import resolves (ui_wiring.rs); see STATUS-10-11.md parity doubts",
   "shape": {
    "path": "/instances"
   }
@@ -30,10 +30,10 @@
   "kind": "route",
   "source": "vortexmc/ui/js/routes.js:6",
   "phase": "11",
-  "status": "todo",
-  "rust_path": null,
-  "test": null,
-  "notes": "",
+  "status": "done",
+  "rust_path": "crates/vx-shell/tests/ui_wiring.rs",
+  "test": "tests/test_ui_bundle.py",
+  "notes": "pages render from the bundle against the Rust backend (test_ui_bundle, the per-page browser files) and every page module and import resolves (ui_wiring.rs); see STATUS-10-11.md parity doubts",
   "shape": {
    "path": "/horizon"
   }
@@ -43,10 +43,10 @@
   "kind": "route",
   "source": "vortexmc/ui/js/routes.js:7",
   "phase": "11",
-  "status": "todo",
-  "rust_path": null,
-  "test": null,
-  "notes": "",
+  "status": "done",
+  "rust_path": "crates/vx-shell/tests/ui_wiring.rs",
+  "test": "tests/test_ui_bundle.py",
+  "notes": "pages render from the bundle against the Rust backend (test_ui_bundle, the per-page browser files) and every page module and import resolves (ui_wiring.rs); see STATUS-10-11.md parity doubts",
   "shape": {
    "path": "/discover"
   }
@@ -56,10 +56,10 @@
   "kind": "route",
   "source": "vortexmc/ui/js/routes.js:8",
   "phase": "11",
-  "status": "todo",
-  "rust_path": null,
-  "test": null,
-  "notes": "",
+  "status": "done",
+  "rust_path": "crates/vx-shell/tests/ui_wiring.rs",
+  "test": "tests/test_ui_bundle.py",
+  "notes": "pages render from the bundle against the Rust backend (test_ui_bundle, the per-page browser files) and every page module and import resolves (ui_wiring.rs); see STATUS-10-11.md parity doubts",
   "shape": {
    "path": "/accounts"
   }
@@ -69,10 +69,10 @@
   "kind": "route",
   "source": "vortexmc/ui/js/routes.js:9",
   "phase": "11",
-  "status": "todo",
-  "rust_path": null,
-  "test": null,
-  "notes": "",
+  "status": "done",
+  "rust_path": "crates/vx-shell/tests/ui_wiring.rs",
+  "test": "tests/test_ui_bundle.py",
+  "notes": "pages render from the bundle against the Rust backend (test_ui_bundle, the per-page browser files) and every page module and import resolves (ui_wiring.rs); see STATUS-10-11.md parity doubts",
   "shape": {
    "path": "/instance"
   }
@@ -82,10 +82,10 @@
   "kind": "route",
   "source": "vortexmc/ui/js/routes.js:10",
   "phase": "11",
-  "status": "todo",
-  "rust_path": null,
-  "test": null,
-  "notes": "",
+  "status": "done",
+  "rust_path": "crates/vx-shell/tests/ui_wiring.rs",
+  "test": "tests/test_ui_bundle.py",
+  "notes": "pages render from the bundle against the Rust backend (test_ui_bundle, the per-page browser files) and every page module and import resolves (ui_wiring.rs); see STATUS-10-11.md parity doubts",
   "shape": {
    "path": "/packs"
   }
@@ -95,10 +95,10 @@
   "kind": "route",
   "source": "vortexmc/ui/js/routes.js:11",
   "phase": "11",
-  "status": "todo",
-  "rust_path": null,
-  "test": null,
-  "notes": "",
+  "status": "done",
+  "rust_path": "crates/vx-shell/tests/ui_wiring.rs",
+  "test": "tests/test_ui_bundle.py",
+  "notes": "pages render from the bundle against the Rust backend (test_ui_bundle, the per-page browser files) and every page module and import resolves (ui_wiring.rs); see STATUS-10-11.md parity doubts",
   "shape": {
    "path": "/horizon-project"
   }
@@ -108,10 +108,10 @@
   "kind": "route",
   "source": "vortexmc/ui/js/routes.js:12",
   "phase": "11",
-  "status": "todo",
-  "rust_path": null,
-  "test": null,
-  "notes": "",
+  "status": "done",
+  "rust_path": "crates/vx-shell/tests/ui_wiring.rs",
+  "test": "tests/test_ui_bundle.py",
+  "notes": "pages render from the bundle against the Rust backend (test_ui_bundle, the per-page browser files) and every page module and import resolves (ui_wiring.rs); see STATUS-10-11.md parity doubts",
   "shape": {
    "path": "/skin"
   }
@@ -121,10 +121,10 @@
   "kind": "route",
   "source": "vortexmc/ui/js/routes.js:13",
   "phase": "11",
-  "status": "todo",
-  "rust_path": null,
-  "test": null,
-  "notes": "",
+  "status": "done",
+  "rust_path": "crates/vx-shell/tests/ui_wiring.rs",
+  "test": "tests/test_ui_bundle.py",
+  "notes": "pages render from the bundle against the Rust backend (test_ui_bundle, the per-page browser files) and every page module and import resolves (ui_wiring.rs); see STATUS-10-11.md parity doubts",
   "shape": {
    "path": "/design"
   }
@@ -134,10 +134,10 @@
   "kind": "route",
   "source": "vortexmc/ui/js/routes.js:14",
   "phase": "11",
-  "status": "todo",
-  "rust_path": null,
-  "test": null,
-  "notes": "",
+  "status": "done",
+  "rust_path": "crates/vx-shell/tests/ui_wiring.rs",
+  "test": "tests/test_ui_bundle.py",
+  "notes": "pages render from the bundle against the Rust backend (test_ui_bundle, the per-page browser files) and every page module and import resolves (ui_wiring.rs); see STATUS-10-11.md parity doubts",
   "shape": {
    "path": "/themelab"
   }
@@ -147,10 +147,10 @@
   "kind": "route",
   "source": "vortexmc/ui/js/routes.js:15",
   "phase": "11",
-  "status": "todo",
-  "rust_path": null,
-  "test": null,
-  "notes": "",
+  "status": "done",
+  "rust_path": "crates/vx-shell/tests/ui_wiring.rs",
+  "test": "tests/test_ui_bundle.py",
+  "notes": "pages render from the bundle against the Rust backend (test_ui_bundle, the per-page browser files) and every page module and import resolves (ui_wiring.rs); see STATUS-10-11.md parity doubts",
   "shape": {
    "path": "/trash"
   }
@@ -160,10 +160,10 @@
   "kind": "route",
   "source": "vortexmc/ui/js/routes.js:16",
   "phase": "11",
-  "status": "todo",
-  "rust_path": null,
-  "test": null,
-  "notes": "",
+  "status": "done",
+  "rust_path": "crates/vx-shell/tests/ui_wiring.rs",
+  "test": "tests/test_ui_bundle.py",
+  "notes": "pages render from the bundle against the Rust backend (test_ui_bundle, the per-page browser files) and every page module and import resolves (ui_wiring.rs); see STATUS-10-11.md parity doubts",
   "shape": {
    "path": "/security"
   }
@@ -173,10 +173,10 @@
   "kind": "route",
   "source": "vortexmc/ui/js/routes.js:17",
   "phase": "11",
-  "status": "todo",
-  "rust_path": null,
-  "test": null,
-  "notes": "",
+  "status": "done",
+  "rust_path": "crates/vx-shell/tests/ui_wiring.rs",
+  "test": "tests/test_ui_bundle.py",
+  "notes": "pages render from the bundle against the Rust backend (test_ui_bundle, the per-page browser files) and every page module and import resolves (ui_wiring.rs); see STATUS-10-11.md parity doubts",
   "shape": {
    "path": "/settings"
   }
@@ -186,1259 +186,1259 @@
   "kind": "route",
   "source": "vortexmc/ui/js/pages/accounts/dev.js",
   "phase": "11",
-  "status": "todo",
-  "rust_path": null,
-  "test": null,
-  "notes": ""
+  "status": "done",
+  "rust_path": "crates/vx-shell/tests/ui_wiring.rs",
+  "test": "tests/test_ui_bundle.py",
+  "notes": "pages render from the bundle against the Rust backend (test_ui_bundle, the per-page browser files) and every page module and import resolves (ui_wiring.rs); see STATUS-10-11.md parity doubts"
  },
  {
   "id": "route/page:accounts/elyby.js",
   "kind": "route",
   "source": "vortexmc/ui/js/pages/accounts/elyby.js",
   "phase": "11",
-  "status": "todo",
-  "rust_path": null,
-  "test": null,
-  "notes": ""
+  "status": "done",
+  "rust_path": "crates/vx-shell/tests/ui_wiring.rs",
+  "test": "tests/test_ui_bundle.py",
+  "notes": "pages render from the bundle against the Rust backend (test_ui_bundle, the per-page browser files) and every page module and import resolves (ui_wiring.rs); see STATUS-10-11.md parity doubts"
  },
  {
   "id": "route/page:accounts/microsoft.js",
   "kind": "route",
   "source": "vortexmc/ui/js/pages/accounts/microsoft.js",
   "phase": "11",
-  "status": "todo",
-  "rust_path": null,
-  "test": null,
-  "notes": ""
+  "status": "done",
+  "rust_path": "crates/vx-shell/tests/ui_wiring.rs",
+  "test": "tests/test_ui_bundle.py",
+  "notes": "pages render from the bundle against the Rust backend (test_ui_bundle, the per-page browser files) and every page module and import resolves (ui_wiring.rs); see STATUS-10-11.md parity doubts"
  },
  {
   "id": "route/page:accounts/rows.js",
   "kind": "route",
   "source": "vortexmc/ui/js/pages/accounts/rows.js",
   "phase": "11",
-  "status": "todo",
-  "rust_path": null,
-  "test": null,
-  "notes": ""
+  "status": "done",
+  "rust_path": "crates/vx-shell/tests/ui_wiring.rs",
+  "test": "tests/test_ui_bundle.py",
+  "notes": "pages render from the bundle against the Rust backend (test_ui_bundle, the per-page browser files) and every page module and import resolves (ui_wiring.rs); see STATUS-10-11.md parity doubts"
  },
  {
   "id": "route/page:accounts.js",
   "kind": "route",
   "source": "vortexmc/ui/js/pages/accounts.js",
   "phase": "11",
-  "status": "todo",
-  "rust_path": null,
-  "test": null,
-  "notes": ""
+  "status": "done",
+  "rust_path": "crates/vx-shell/tests/ui_wiring.rs",
+  "test": "tests/test_ui_bundle.py",
+  "notes": "pages render from the bundle against the Rust backend (test_ui_bundle, the per-page browser files) and every page module and import resolves (ui_wiring.rs); see STATUS-10-11.md parity doubts"
  },
  {
   "id": "route/page:design/accounts.js",
   "kind": "route",
   "source": "vortexmc/ui/js/pages/design/accounts.js",
   "phase": "11",
-  "status": "todo",
-  "rust_path": null,
-  "test": null,
-  "notes": ""
+  "status": "done",
+  "rust_path": "crates/vx-shell/tests/ui_wiring.rs",
+  "test": "tests/test_ui_bundle.py",
+  "notes": "pages render from the bundle against the Rust backend (test_ui_bundle, the per-page browser files) and every page module and import resolves (ui_wiring.rs); see STATUS-10-11.md parity doubts"
  },
  {
   "id": "route/page:design/alive.js",
   "kind": "route",
   "source": "vortexmc/ui/js/pages/design/alive.js",
   "phase": "11",
-  "status": "todo",
-  "rust_path": null,
-  "test": null,
-  "notes": ""
+  "status": "done",
+  "rust_path": "crates/vx-shell/tests/ui_wiring.rs",
+  "test": "tests/test_ui_bundle.py",
+  "notes": "pages render from the bundle against the Rust backend (test_ui_bundle, the per-page browser files) and every page module and import resolves (ui_wiring.rs); see STATUS-10-11.md parity doubts"
  },
  {
   "id": "route/page:design/alive_more.js",
   "kind": "route",
   "source": "vortexmc/ui/js/pages/design/alive_more.js",
   "phase": "11",
-  "status": "todo",
-  "rust_path": null,
-  "test": null,
-  "notes": ""
+  "status": "done",
+  "rust_path": "crates/vx-shell/tests/ui_wiring.rs",
+  "test": "tests/test_ui_bundle.py",
+  "notes": "pages render from the bundle against the Rust backend (test_ui_bundle, the per-page browser files) and every page module and import resolves (ui_wiring.rs); see STATUS-10-11.md parity doubts"
  },
  {
   "id": "route/page:design/choices.js",
   "kind": "route",
   "source": "vortexmc/ui/js/pages/design/choices.js",
   "phase": "11",
-  "status": "todo",
-  "rust_path": null,
-  "test": null,
-  "notes": ""
+  "status": "done",
+  "rust_path": "crates/vx-shell/tests/ui_wiring.rs",
+  "test": "tests/test_ui_bundle.py",
+  "notes": "pages render from the bundle against the Rust backend (test_ui_bundle, the per-page browser files) and every page module and import resolves (ui_wiring.rs); see STATUS-10-11.md parity doubts"
  },
  {
   "id": "route/page:design/content.js",
   "kind": "route",
   "source": "vortexmc/ui/js/pages/design/content.js",
   "phase": "11",
-  "status": "todo",
-  "rust_path": null,
-  "test": null,
-  "notes": ""
+  "status": "done",
+  "rust_path": "crates/vx-shell/tests/ui_wiring.rs",
+  "test": "tests/test_ui_bundle.py",
+  "notes": "pages render from the bundle against the Rust backend (test_ui_bundle, the per-page browser files) and every page module and import resolves (ui_wiring.rs); see STATUS-10-11.md parity doubts"
  },
  {
   "id": "route/page:design/contrast.js",
   "kind": "route",
   "source": "vortexmc/ui/js/pages/design/contrast.js",
   "phase": "11",
-  "status": "todo",
-  "rust_path": null,
-  "test": null,
-  "notes": ""
+  "status": "done",
+  "rust_path": "crates/vx-shell/tests/ui_wiring.rs",
+  "test": "tests/test_ui_bundle.py",
+  "notes": "pages render from the bundle against the Rust backend (test_ui_bundle, the per-page browser files) and every page module and import resolves (ui_wiring.rs); see STATUS-10-11.md parity doubts"
  },
  {
   "id": "route/page:design/controls.js",
   "kind": "route",
   "source": "vortexmc/ui/js/pages/design/controls.js",
   "phase": "11",
-  "status": "todo",
-  "rust_path": null,
-  "test": null,
-  "notes": ""
+  "status": "done",
+  "rust_path": "crates/vx-shell/tests/ui_wiring.rs",
+  "test": "tests/test_ui_bundle.py",
+  "notes": "pages render from the bundle against the Rust backend (test_ui_bundle, the per-page browser files) and every page module and import resolves (ui_wiring.rs); see STATUS-10-11.md parity doubts"
  },
  {
   "id": "route/page:design/data.js",
   "kind": "route",
   "source": "vortexmc/ui/js/pages/design/data.js",
   "phase": "11",
-  "status": "todo",
-  "rust_path": null,
-  "test": null,
-  "notes": ""
+  "status": "done",
+  "rust_path": "crates/vx-shell/tests/ui_wiring.rs",
+  "test": "tests/test_ui_bundle.py",
+  "notes": "pages render from the bundle against the Rust backend (test_ui_bundle, the per-page browser files) and every page module and import resolves (ui_wiring.rs); see STATUS-10-11.md parity doubts"
  },
  {
   "id": "route/page:design/feedback.js",
   "kind": "route",
   "source": "vortexmc/ui/js/pages/design/feedback.js",
   "phase": "11",
-  "status": "todo",
-  "rust_path": null,
-  "test": null,
-  "notes": ""
+  "status": "done",
+  "rust_path": "crates/vx-shell/tests/ui_wiring.rs",
+  "test": "tests/test_ui_bundle.py",
+  "notes": "pages render from the bundle against the Rust backend (test_ui_bundle, the per-page browser files) and every page module and import resolves (ui_wiring.rs); see STATUS-10-11.md parity doubts"
  },
  {
   "id": "route/page:design/fields.js",
   "kind": "route",
   "source": "vortexmc/ui/js/pages/design/fields.js",
   "phase": "11",
-  "status": "todo",
-  "rust_path": null,
-  "test": null,
-  "notes": ""
+  "status": "done",
+  "rust_path": "crates/vx-shell/tests/ui_wiring.rs",
+  "test": "tests/test_ui_bundle.py",
+  "notes": "pages render from the bundle against the Rust backend (test_ui_bundle, the per-page browser files) and every page module and import resolves (ui_wiring.rs); see STATUS-10-11.md parity doubts"
  },
  {
   "id": "route/page:design/foundations.js",
   "kind": "route",
   "source": "vortexmc/ui/js/pages/design/foundations.js",
   "phase": "11",
-  "status": "todo",
-  "rust_path": null,
-  "test": null,
-  "notes": ""
+  "status": "done",
+  "rust_path": "crates/vx-shell/tests/ui_wiring.rs",
+  "test": "tests/test_ui_bundle.py",
+  "notes": "pages render from the bundle against the Rust backend (test_ui_bundle, the per-page browser files) and every page module and import resolves (ui_wiring.rs); see STATUS-10-11.md parity doubts"
  },
  {
   "id": "route/page:design/home.js",
   "kind": "route",
   "source": "vortexmc/ui/js/pages/design/home.js",
   "phase": "11",
-  "status": "todo",
-  "rust_path": null,
-  "test": null,
-  "notes": ""
+  "status": "done",
+  "rust_path": "crates/vx-shell/tests/ui_wiring.rs",
+  "test": "tests/test_ui_bundle.py",
+  "notes": "pages render from the bundle against the Rust backend (test_ui_bundle, the per-page browser files) and every page module and import resolves (ui_wiring.rs); see STATUS-10-11.md parity doubts"
  },
  {
   "id": "route/page:design/instances.js",
   "kind": "route",
   "source": "vortexmc/ui/js/pages/design/instances.js",
   "phase": "11",
-  "status": "todo",
-  "rust_path": null,
-  "test": null,
-  "notes": ""
+  "status": "done",
+  "rust_path": "crates/vx-shell/tests/ui_wiring.rs",
+  "test": "tests/test_ui_bundle.py",
+  "notes": "pages render from the bundle against the Rust backend (test_ui_bundle, the per-page browser files) and every page module and import resolves (ui_wiring.rs); see STATUS-10-11.md parity doubts"
  },
  {
   "id": "route/page:design/kit.js",
   "kind": "route",
   "source": "vortexmc/ui/js/pages/design/kit.js",
   "phase": "11",
-  "status": "todo",
-  "rust_path": null,
-  "test": null,
-  "notes": ""
+  "status": "done",
+  "rust_path": "crates/vx-shell/tests/ui_wiring.rs",
+  "test": "tests/test_ui_bundle.py",
+  "notes": "pages render from the bundle against the Rust backend (test_ui_bundle, the per-page browser files) and every page module and import resolves (ui_wiring.rs); see STATUS-10-11.md parity doubts"
  },
  {
   "id": "route/page:design/menus.js",
   "kind": "route",
   "source": "vortexmc/ui/js/pages/design/menus.js",
   "phase": "11",
-  "status": "todo",
-  "rust_path": null,
-  "test": null,
-  "notes": ""
+  "status": "done",
+  "rust_path": "crates/vx-shell/tests/ui_wiring.rs",
+  "test": "tests/test_ui_bundle.py",
+  "notes": "pages render from the bundle against the Rust backend (test_ui_bundle, the per-page browser files) and every page module and import resolves (ui_wiring.rs); see STATUS-10-11.md parity doubts"
  },
  {
   "id": "route/page:design/motion.js",
   "kind": "route",
   "source": "vortexmc/ui/js/pages/design/motion.js",
   "phase": "11",
-  "status": "todo",
-  "rust_path": null,
-  "test": null,
-  "notes": ""
+  "status": "done",
+  "rust_path": "crates/vx-shell/tests/ui_wiring.rs",
+  "test": "tests/test_ui_bundle.py",
+  "notes": "pages render from the bundle against the Rust backend (test_ui_bundle, the per-page browser files) and every page module and import resolves (ui_wiring.rs); see STATUS-10-11.md parity doubts"
  },
  {
   "id": "route/page:design/overlays.js",
   "kind": "route",
   "source": "vortexmc/ui/js/pages/design/overlays.js",
   "phase": "11",
-  "status": "todo",
-  "rust_path": null,
-  "test": null,
-  "notes": ""
+  "status": "done",
+  "rust_path": "crates/vx-shell/tests/ui_wiring.rs",
+  "test": "tests/test_ui_bundle.py",
+  "notes": "pages render from the bundle against the Rust backend (test_ui_bundle, the per-page browser files) and every page module and import resolves (ui_wiring.rs); see STATUS-10-11.md parity doubts"
  },
  {
   "id": "route/page:design/shell.js",
   "kind": "route",
   "source": "vortexmc/ui/js/pages/design/shell.js",
   "phase": "11",
-  "status": "todo",
-  "rust_path": null,
-  "test": null,
-  "notes": ""
+  "status": "done",
+  "rust_path": "crates/vx-shell/tests/ui_wiring.rs",
+  "test": "tests/test_ui_bundle.py",
+  "notes": "pages render from the bundle against the Rust backend (test_ui_bundle, the per-page browser files) and every page module and import resolves (ui_wiring.rs); see STATUS-10-11.md parity doubts"
  },
  {
   "id": "route/page:design/system.js",
   "kind": "route",
   "source": "vortexmc/ui/js/pages/design/system.js",
   "phase": "11",
-  "status": "todo",
-  "rust_path": null,
-  "test": null,
-  "notes": ""
+  "status": "done",
+  "rust_path": "crates/vx-shell/tests/ui_wiring.rs",
+  "test": "tests/test_ui_bundle.py",
+  "notes": "pages render from the bundle against the Rust backend (test_ui_bundle, the per-page browser files) and every page module and import resolves (ui_wiring.rs); see STATUS-10-11.md parity doubts"
  },
  {
   "id": "route/page:design.js",
   "kind": "route",
   "source": "vortexmc/ui/js/pages/design.js",
   "phase": "11",
-  "status": "todo",
-  "rust_path": null,
-  "test": null,
-  "notes": ""
+  "status": "done",
+  "rust_path": "crates/vx-shell/tests/ui_wiring.rs",
+  "test": "tests/test_ui_bundle.py",
+  "notes": "pages render from the bundle against the Rust backend (test_ui_bundle, the per-page browser files) and every page module and import resolves (ui_wiring.rs); see STATUS-10-11.md parity doubts"
  },
  {
   "id": "route/page:discover/filters.js",
   "kind": "route",
   "source": "vortexmc/ui/js/pages/discover/filters.js",
   "phase": "11",
-  "status": "todo",
-  "rust_path": null,
-  "test": null,
-  "notes": ""
+  "status": "done",
+  "rust_path": "crates/vx-shell/tests/ui_wiring.rs",
+  "test": "tests/test_ui_bundle.py",
+  "notes": "pages render from the bundle against the Rust backend (test_ui_bundle, the per-page browser files) and every page module and import resolves (ui_wiring.rs); see STATUS-10-11.md parity doubts"
  },
  {
   "id": "route/page:discover/horizon.js",
   "kind": "route",
   "source": "vortexmc/ui/js/pages/discover/horizon.js",
   "phase": "11",
-  "status": "todo",
-  "rust_path": null,
-  "test": null,
-  "notes": ""
+  "status": "done",
+  "rust_path": "crates/vx-shell/tests/ui_wiring.rs",
+  "test": "tests/test_ui_bundle.py",
+  "notes": "pages render from the bundle against the Rust backend (test_ui_bundle, the per-page browser files) and every page module and import resolves (ui_wiring.rs); see STATUS-10-11.md parity doubts"
  },
  {
   "id": "route/page:discover/install.js",
   "kind": "route",
   "source": "vortexmc/ui/js/pages/discover/install.js",
   "phase": "11",
-  "status": "todo",
-  "rust_path": null,
-  "test": null,
-  "notes": ""
+  "status": "done",
+  "rust_path": "crates/vx-shell/tests/ui_wiring.rs",
+  "test": "tests/test_ui_bundle.py",
+  "notes": "pages render from the bundle against the Rust backend (test_ui_bundle, the per-page browser files) and every page module and import resolves (ui_wiring.rs); see STATUS-10-11.md parity doubts"
  },
  {
   "id": "route/page:discover/results.js",
   "kind": "route",
   "source": "vortexmc/ui/js/pages/discover/results.js",
   "phase": "11",
-  "status": "todo",
-  "rust_path": null,
-  "test": null,
-  "notes": ""
+  "status": "done",
+  "rust_path": "crates/vx-shell/tests/ui_wiring.rs",
+  "test": "tests/test_ui_bundle.py",
+  "notes": "pages render from the bundle against the Rust backend (test_ui_bundle, the per-page browser files) and every page module and import resolves (ui_wiring.rs); see STATUS-10-11.md parity doubts"
  },
  {
   "id": "route/page:discover/target.js",
   "kind": "route",
   "source": "vortexmc/ui/js/pages/discover/target.js",
   "phase": "11",
-  "status": "todo",
-  "rust_path": null,
-  "test": null,
-  "notes": ""
+  "status": "done",
+  "rust_path": "crates/vx-shell/tests/ui_wiring.rs",
+  "test": "tests/test_ui_bundle.py",
+  "notes": "pages render from the bundle against the Rust backend (test_ui_bundle, the per-page browser files) and every page module and import resolves (ui_wiring.rs); see STATUS-10-11.md parity doubts"
  },
  {
   "id": "route/page:discover/versions.js",
   "kind": "route",
   "source": "vortexmc/ui/js/pages/discover/versions.js",
   "phase": "11",
-  "status": "todo",
-  "rust_path": null,
-  "test": null,
-  "notes": ""
+  "status": "done",
+  "rust_path": "crates/vx-shell/tests/ui_wiring.rs",
+  "test": "tests/test_ui_bundle.py",
+  "notes": "pages render from the bundle against the Rust backend (test_ui_bundle, the per-page browser files) and every page module and import resolves (ui_wiring.rs); see STATUS-10-11.md parity doubts"
  },
  {
   "id": "route/page:discover.js",
   "kind": "route",
   "source": "vortexmc/ui/js/pages/discover.js",
   "phase": "11",
-  "status": "todo",
-  "rust_path": null,
-  "test": null,
-  "notes": ""
+  "status": "done",
+  "rust_path": "crates/vx-shell/tests/ui_wiring.rs",
+  "test": "tests/test_ui_bundle.py",
+  "notes": "pages render from the bundle against the Rust backend (test_ui_bundle, the per-page browser files) and every page module and import resolves (ui_wiring.rs); see STATUS-10-11.md parity doubts"
  },
  {
   "id": "route/page:home/actions.js",
   "kind": "route",
   "source": "vortexmc/ui/js/pages/home/actions.js",
   "phase": "11",
-  "status": "todo",
-  "rust_path": null,
-  "test": null,
-  "notes": ""
+  "status": "done",
+  "rust_path": "crates/vx-shell/tests/ui_wiring.rs",
+  "test": "tests/test_ui_bundle.py",
+  "notes": "pages render from the bundle against the Rust backend (test_ui_bundle, the per-page browser files) and every page module and import resolves (ui_wiring.rs); see STATUS-10-11.md parity doubts"
  },
  {
   "id": "route/page:home/compose.js",
   "kind": "route",
   "source": "vortexmc/ui/js/pages/home/compose.js",
   "phase": "11",
-  "status": "todo",
-  "rust_path": null,
-  "test": null,
-  "notes": ""
+  "status": "done",
+  "rust_path": "crates/vx-shell/tests/ui_wiring.rs",
+  "test": "tests/test_ui_bundle.py",
+  "notes": "pages render from the bundle against the Rust backend (test_ui_bundle, the per-page browser files) and every page module and import resolves (ui_wiring.rs); see STATUS-10-11.md parity doubts"
  },
  {
   "id": "route/page:home/horizon.js",
   "kind": "route",
   "source": "vortexmc/ui/js/pages/home/horizon.js",
   "phase": "11",
-  "status": "todo",
-  "rust_path": null,
-  "test": null,
-  "notes": ""
+  "status": "done",
+  "rust_path": "crates/vx-shell/tests/ui_wiring.rs",
+  "test": "tests/test_ui_bundle.py",
+  "notes": "pages render from the bundle against the Rust backend (test_ui_bundle, the per-page browser files) and every page module and import resolves (ui_wiring.rs); see STATUS-10-11.md parity doubts"
  },
  {
   "id": "route/page:home/info.js",
   "kind": "route",
   "source": "vortexmc/ui/js/pages/home/info.js",
   "phase": "11",
-  "status": "todo",
-  "rust_path": null,
-  "test": null,
-  "notes": ""
+  "status": "done",
+  "rust_path": "crates/vx-shell/tests/ui_wiring.rs",
+  "test": "tests/test_ui_bundle.py",
+  "notes": "pages render from the bundle against the Rust backend (test_ui_bundle, the per-page browser files) and every page module and import resolves (ui_wiring.rs); see STATUS-10-11.md parity doubts"
  },
  {
   "id": "route/page:home/launch.js",
   "kind": "route",
   "source": "vortexmc/ui/js/pages/home/launch.js",
   "phase": "11",
-  "status": "todo",
-  "rust_path": null,
-  "test": null,
-  "notes": ""
+  "status": "done",
+  "rust_path": "crates/vx-shell/tests/ui_wiring.rs",
+  "test": "tests/test_ui_bundle.py",
+  "notes": "pages render from the bundle against the Rust backend (test_ui_bundle, the per-page browser files) and every page module and import resolves (ui_wiring.rs); see STATUS-10-11.md parity doubts"
  },
  {
   "id": "route/page:home/plain.js",
   "kind": "route",
   "source": "vortexmc/ui/js/pages/home/plain.js",
   "phase": "11",
-  "status": "todo",
-  "rust_path": null,
-  "test": null,
-  "notes": ""
+  "status": "done",
+  "rust_path": "crates/vx-shell/tests/ui_wiring.rs",
+  "test": "tests/test_ui_bundle.py",
+  "notes": "pages render from the bundle against the Rust backend (test_ui_bundle, the per-page browser files) and every page module and import resolves (ui_wiring.rs); see STATUS-10-11.md parity doubts"
  },
  {
   "id": "route/page:home/quick.js",
   "kind": "route",
   "source": "vortexmc/ui/js/pages/home/quick.js",
   "phase": "11",
-  "status": "todo",
-  "rust_path": null,
-  "test": null,
-  "notes": ""
+  "status": "done",
+  "rust_path": "crates/vx-shell/tests/ui_wiring.rs",
+  "test": "tests/test_ui_bundle.py",
+  "notes": "pages render from the bundle against the Rust backend (test_ui_bundle, the per-page browser files) and every page module and import resolves (ui_wiring.rs); see STATUS-10-11.md parity doubts"
  },
  {
   "id": "route/page:home/quickplay.js",
   "kind": "route",
   "source": "vortexmc/ui/js/pages/home/quickplay.js",
   "phase": "11",
-  "status": "todo",
-  "rust_path": null,
-  "test": null,
-  "notes": ""
+  "status": "done",
+  "rust_path": "crates/vx-shell/tests/ui_wiring.rs",
+  "test": "tests/test_ui_bundle.py",
+  "notes": "pages render from the bundle against the Rust backend (test_ui_bundle, the per-page browser files) and every page module and import resolves (ui_wiring.rs); see STATUS-10-11.md parity doubts"
  },
  {
   "id": "route/page:home/scene.js",
   "kind": "route",
   "source": "vortexmc/ui/js/pages/home/scene.js",
   "phase": "11",
-  "status": "todo",
-  "rust_path": null,
-  "test": null,
-  "notes": ""
+  "status": "done",
+  "rust_path": "crates/vx-shell/tests/ui_wiring.rs",
+  "test": "tests/test_ui_bundle.py",
+  "notes": "pages render from the bundle against the Rust backend (test_ui_bundle, the per-page browser files) and every page module and import resolves (ui_wiring.rs); see STATUS-10-11.md parity doubts"
  },
  {
   "id": "route/page:home/scene_data.js",
   "kind": "route",
   "source": "vortexmc/ui/js/pages/home/scene_data.js",
   "phase": "11",
-  "status": "todo",
-  "rust_path": null,
-  "test": null,
-  "notes": ""
+  "status": "done",
+  "rust_path": "crates/vx-shell/tests/ui_wiring.rs",
+  "test": "tests/test_ui_bundle.py",
+  "notes": "pages render from the bundle against the Rust backend (test_ui_bundle, the per-page browser files) and every page module and import resolves (ui_wiring.rs); see STATUS-10-11.md parity doubts"
  },
  {
   "id": "route/page:home/servers.js",
   "kind": "route",
   "source": "vortexmc/ui/js/pages/home/servers.js",
   "phase": "11",
-  "status": "todo",
-  "rust_path": null,
-  "test": null,
-  "notes": ""
+  "status": "done",
+  "rust_path": "crates/vx-shell/tests/ui_wiring.rs",
+  "test": "tests/test_ui_bundle.py",
+  "notes": "pages render from the bundle against the Rust backend (test_ui_bundle, the per-page browser files) and every page module and import resolves (ui_wiring.rs); see STATUS-10-11.md parity doubts"
  },
  {
   "id": "route/page:home/side.js",
   "kind": "route",
   "source": "vortexmc/ui/js/pages/home/side.js",
   "phase": "11",
-  "status": "todo",
-  "rust_path": null,
-  "test": null,
-  "notes": ""
+  "status": "done",
+  "rust_path": "crates/vx-shell/tests/ui_wiring.rs",
+  "test": "tests/test_ui_bundle.py",
+  "notes": "pages render from the bundle against the Rust backend (test_ui_bundle, the per-page browser files) and every page module and import resolves (ui_wiring.rs); see STATUS-10-11.md parity doubts"
  },
  {
   "id": "route/page:home/status.js",
   "kind": "route",
   "source": "vortexmc/ui/js/pages/home/status.js",
   "phase": "11",
-  "status": "todo",
-  "rust_path": null,
-  "test": null,
-  "notes": ""
+  "status": "done",
+  "rust_path": "crates/vx-shell/tests/ui_wiring.rs",
+  "test": "tests/test_ui_bundle.py",
+  "notes": "pages render from the bundle against the Rust backend (test_ui_bundle, the per-page browser files) and every page module and import resolves (ui_wiring.rs); see STATUS-10-11.md parity doubts"
  },
  {
   "id": "route/page:home/status_panel.js",
   "kind": "route",
   "source": "vortexmc/ui/js/pages/home/status_panel.js",
   "phase": "11",
-  "status": "todo",
-  "rust_path": null,
-  "test": null,
-  "notes": ""
+  "status": "done",
+  "rust_path": "crates/vx-shell/tests/ui_wiring.rs",
+  "test": "tests/test_ui_bundle.py",
+  "notes": "pages render from the bundle against the Rust backend (test_ui_bundle, the per-page browser files) and every page module and import resolves (ui_wiring.rs); see STATUS-10-11.md parity doubts"
  },
  {
   "id": "route/page:home/update.js",
   "kind": "route",
   "source": "vortexmc/ui/js/pages/home/update.js",
   "phase": "11",
-  "status": "todo",
-  "rust_path": null,
-  "test": null,
-  "notes": ""
+  "status": "done",
+  "rust_path": "crates/vx-shell/tests/ui_wiring.rs",
+  "test": "tests/test_ui_bundle.py",
+  "notes": "pages render from the bundle against the Rust backend (test_ui_bundle, the per-page browser files) and every page module and import resolves (ui_wiring.rs); see STATUS-10-11.md parity doubts"
  },
  {
   "id": "route/page:home.js",
   "kind": "route",
   "source": "vortexmc/ui/js/pages/home.js",
   "phase": "11",
-  "status": "todo",
-  "rust_path": null,
-  "test": null,
-  "notes": ""
+  "status": "done",
+  "rust_path": "crates/vx-shell/tests/ui_wiring.rs",
+  "test": "tests/test_ui_bundle.py",
+  "notes": "pages render from the bundle against the Rust backend (test_ui_bundle, the per-page browser files) and every page module and import resolves (ui_wiring.rs); see STATUS-10-11.md parity doubts"
  },
  {
   "id": "route/page:horizon/gate.js",
   "kind": "route",
   "source": "vortexmc/ui/js/pages/horizon/gate.js",
   "phase": "11",
-  "status": "todo",
-  "rust_path": null,
-  "test": null,
-  "notes": ""
+  "status": "done",
+  "rust_path": "crates/vx-shell/tests/ui_wiring.rs",
+  "test": "tests/test_ui_bundle.py",
+  "notes": "pages render from the bundle against the Rust backend (test_ui_bundle, the per-page browser files) and every page module and import resolves (ui_wiring.rs); see STATUS-10-11.md parity doubts"
  },
  {
   "id": "route/page:horizon/server.js",
   "kind": "route",
   "source": "vortexmc/ui/js/pages/horizon/server.js",
   "phase": "11",
-  "status": "todo",
-  "rust_path": null,
-  "test": null,
-  "notes": ""
+  "status": "done",
+  "rust_path": "crates/vx-shell/tests/ui_wiring.rs",
+  "test": "tests/test_ui_bundle.py",
+  "notes": "pages render from the bundle against the Rust backend (test_ui_bundle, the per-page browser files) and every page module and import resolves (ui_wiring.rs); see STATUS-10-11.md parity doubts"
  },
  {
   "id": "route/page:horizon.js",
   "kind": "route",
   "source": "vortexmc/ui/js/pages/horizon.js",
   "phase": "11",
-  "status": "todo",
-  "rust_path": null,
-  "test": null,
-  "notes": ""
+  "status": "done",
+  "rust_path": "crates/vx-shell/tests/ui_wiring.rs",
+  "test": "tests/test_ui_bundle.py",
+  "notes": "pages render from the bundle against the Rust backend (test_ui_bundle, the per-page browser files) and every page module and import resolves (ui_wiring.rs); see STATUS-10-11.md parity doubts"
  },
  {
   "id": "route/page:horizon_project.js",
   "kind": "route",
   "source": "vortexmc/ui/js/pages/horizon_project.js",
   "phase": "11",
-  "status": "todo",
-  "rust_path": null,
-  "test": null,
-  "notes": ""
+  "status": "done",
+  "rust_path": "crates/vx-shell/tests/ui_wiring.rs",
+  "test": "tests/test_ui_bundle.py",
+  "notes": "pages render from the bundle against the Rust backend (test_ui_bundle, the per-page browser files) and every page module and import resolves (ui_wiring.rs); see STATUS-10-11.md parity doubts"
  },
  {
   "id": "route/page:instance/appearance.js",
   "kind": "route",
   "source": "vortexmc/ui/js/pages/instance/appearance.js",
   "phase": "11",
-  "status": "todo",
-  "rust_path": null,
-  "test": null,
-  "notes": ""
+  "status": "done",
+  "rust_path": "crates/vx-shell/tests/ui_wiring.rs",
+  "test": "tests/test_ui_bundle.py",
+  "notes": "pages render from the bundle against the Rust backend (test_ui_bundle, the per-page browser files) and every page module and import resolves (ui_wiring.rs); see STATUS-10-11.md parity doubts"
  },
  {
   "id": "route/page:instance/backups.js",
   "kind": "route",
   "source": "vortexmc/ui/js/pages/instance/backups.js",
   "phase": "11",
-  "status": "todo",
-  "rust_path": null,
-  "test": null,
-  "notes": ""
+  "status": "done",
+  "rust_path": "crates/vx-shell/tests/ui_wiring.rs",
+  "test": "tests/test_ui_bundle.py",
+  "notes": "pages render from the bundle against the Rust backend (test_ui_bundle, the per-page browser files) and every page module and import resolves (ui_wiring.rs); see STATUS-10-11.md parity doubts"
  },
  {
   "id": "route/page:instance/console.js",
   "kind": "route",
   "source": "vortexmc/ui/js/pages/instance/console.js",
   "phase": "11",
-  "status": "todo",
-  "rust_path": null,
-  "test": null,
-  "notes": ""
+  "status": "done",
+  "rust_path": "crates/vx-shell/tests/ui_wiring.rs",
+  "test": "tests/test_ui_bundle.py",
+  "notes": "pages render from the bundle against the Rust backend (test_ui_bundle, the per-page browser files) and every page module and import resolves (ui_wiring.rs); see STATUS-10-11.md parity doubts"
  },
  {
   "id": "route/page:instance/content.js",
   "kind": "route",
   "source": "vortexmc/ui/js/pages/instance/content.js",
   "phase": "11",
-  "status": "todo",
-  "rust_path": null,
-  "test": null,
-  "notes": ""
+  "status": "done",
+  "rust_path": "crates/vx-shell/tests/ui_wiring.rs",
+  "test": "tests/test_ui_bundle.py",
+  "notes": "pages render from the bundle against the Rust backend (test_ui_bundle, the per-page browser files) and every page module and import resolves (ui_wiring.rs); see STATUS-10-11.md parity doubts"
  },
  {
   "id": "route/page:instance/export.js",
   "kind": "route",
   "source": "vortexmc/ui/js/pages/instance/export.js",
   "phase": "11",
-  "status": "todo",
-  "rust_path": null,
-  "test": null,
-  "notes": ""
+  "status": "done",
+  "rust_path": "crates/vx-shell/tests/ui_wiring.rs",
+  "test": "tests/test_ui_bundle.py",
+  "notes": "pages render from the bundle against the Rust backend (test_ui_bundle, the per-page browser files) and every page module and import resolves (ui_wiring.rs); see STATUS-10-11.md parity doubts"
  },
  {
   "id": "route/page:instance/fastmods.js",
   "kind": "route",
   "source": "vortexmc/ui/js/pages/instance/fastmods.js",
   "phase": "11",
-  "status": "todo",
-  "rust_path": null,
-  "test": null,
-  "notes": ""
+  "status": "done",
+  "rust_path": "crates/vx-shell/tests/ui_wiring.rs",
+  "test": "tests/test_ui_bundle.py",
+  "notes": "pages render from the bundle against the Rust backend (test_ui_bundle, the per-page browser files) and every page module and import resolves (ui_wiring.rs); see STATUS-10-11.md parity doubts"
  },
  {
   "id": "route/page:instance/header.js",
   "kind": "route",
   "source": "vortexmc/ui/js/pages/instance/header.js",
   "phase": "11",
-  "status": "todo",
-  "rust_path": null,
-  "test": null,
-  "notes": ""
+  "status": "done",
+  "rust_path": "crates/vx-shell/tests/ui_wiring.rs",
+  "test": "tests/test_ui_bundle.py",
+  "notes": "pages render from the bundle against the Rust backend (test_ui_bundle, the per-page browser files) and every page module and import resolves (ui_wiring.rs); see STATUS-10-11.md parity doubts"
  },
  {
   "id": "route/page:instance/horizon.js",
   "kind": "route",
   "source": "vortexmc/ui/js/pages/instance/horizon.js",
   "phase": "11",
-  "status": "todo",
-  "rust_path": null,
-  "test": null,
-  "notes": ""
+  "status": "done",
+  "rust_path": "crates/vx-shell/tests/ui_wiring.rs",
+  "test": "tests/test_ui_bundle.py",
+  "notes": "pages render from the bundle against the Rust backend (test_ui_bundle, the per-page browser files) and every page module and import resolves (ui_wiring.rs); see STATUS-10-11.md parity doubts"
  },
  {
   "id": "route/page:instance/horizon_config.js",
   "kind": "route",
   "source": "vortexmc/ui/js/pages/instance/horizon_config.js",
   "phase": "11",
-  "status": "todo",
-  "rust_path": null,
-  "test": null,
-  "notes": ""
+  "status": "done",
+  "rust_path": "crates/vx-shell/tests/ui_wiring.rs",
+  "test": "tests/test_ui_bundle.py",
+  "notes": "pages render from the bundle against the Rust backend (test_ui_bundle, the per-page browser files) and every page module and import resolves (ui_wiring.rs); see STATUS-10-11.md parity doubts"
  },
  {
   "id": "route/page:instance/horizon_convert.js",
   "kind": "route",
   "source": "vortexmc/ui/js/pages/instance/horizon_convert.js",
   "phase": "11",
-  "status": "todo",
-  "rust_path": null,
-  "test": null,
-  "notes": ""
+  "status": "done",
+  "rust_path": "crates/vx-shell/tests/ui_wiring.rs",
+  "test": "tests/test_ui_bundle.py",
+  "notes": "pages render from the bundle against the Rust backend (test_ui_bundle, the per-page browser files) and every page module and import resolves (ui_wiring.rs); see STATUS-10-11.md parity doubts"
  },
  {
   "id": "route/page:instance/horizon_mods.js",
   "kind": "route",
   "source": "vortexmc/ui/js/pages/instance/horizon_mods.js",
   "phase": "11",
-  "status": "todo",
-  "rust_path": null,
-  "test": null,
-  "notes": ""
+  "status": "done",
+  "rust_path": "crates/vx-shell/tests/ui_wiring.rs",
+  "test": "tests/test_ui_bundle.py",
+  "notes": "pages render from the bundle against the Rust backend (test_ui_bundle, the per-page browser files) and every page module and import resolves (ui_wiring.rs); see STATUS-10-11.md parity doubts"
  },
  {
   "id": "route/page:instance/horizon_pack.js",
   "kind": "route",
   "source": "vortexmc/ui/js/pages/instance/horizon_pack.js",
   "phase": "11",
-  "status": "todo",
-  "rust_path": null,
-  "test": null,
-  "notes": ""
+  "status": "done",
+  "rust_path": "crates/vx-shell/tests/ui_wiring.rs",
+  "test": "tests/test_ui_bundle.py",
+  "notes": "pages render from the bundle against the Rust backend (test_ui_bundle, the per-page browser files) and every page module and import resolves (ui_wiring.rs); see STATUS-10-11.md parity doubts"
  },
  {
   "id": "route/page:instance/horizon_prepare.js",
   "kind": "route",
   "source": "vortexmc/ui/js/pages/instance/horizon_prepare.js",
   "phase": "11",
-  "status": "todo",
-  "rust_path": null,
-  "test": null,
-  "notes": ""
+  "status": "done",
+  "rust_path": "crates/vx-shell/tests/ui_wiring.rs",
+  "test": "tests/test_ui_bundle.py",
+  "notes": "pages render from the bundle against the Rust backend (test_ui_bundle, the per-page browser files) and every page module and import resolves (ui_wiring.rs); see STATUS-10-11.md parity doubts"
  },
  {
   "id": "route/page:instance/horizon_row.js",
   "kind": "route",
   "source": "vortexmc/ui/js/pages/instance/horizon_row.js",
   "phase": "11",
-  "status": "todo",
-  "rust_path": null,
-  "test": null,
-  "notes": ""
+  "status": "done",
+  "rust_path": "crates/vx-shell/tests/ui_wiring.rs",
+  "test": "tests/test_ui_bundle.py",
+  "notes": "pages render from the bundle against the Rust backend (test_ui_bundle, the per-page browser files) and every page module and import resolves (ui_wiring.rs); see STATUS-10-11.md parity doubts"
  },
  {
   "id": "route/page:instance/horizon_sets.js",
   "kind": "route",
   "source": "vortexmc/ui/js/pages/instance/horizon_sets.js",
   "phase": "11",
-  "status": "todo",
-  "rust_path": null,
-  "test": null,
-  "notes": ""
+  "status": "done",
+  "rust_path": "crates/vx-shell/tests/ui_wiring.rs",
+  "test": "tests/test_ui_bundle.py",
+  "notes": "pages render from the bundle against the Rust backend (test_ui_bundle, the per-page browser files) and every page module and import resolves (ui_wiring.rs); see STATUS-10-11.md parity doubts"
  },
  {
   "id": "route/page:instance/horizon_trust.js",
   "kind": "route",
   "source": "vortexmc/ui/js/pages/instance/horizon_trust.js",
   "phase": "11",
-  "status": "todo",
-  "rust_path": null,
-  "test": null,
-  "notes": ""
+  "status": "done",
+  "rust_path": "crates/vx-shell/tests/ui_wiring.rs",
+  "test": "tests/test_ui_bundle.py",
+  "notes": "pages render from the bundle against the Rust backend (test_ui_bundle, the per-page browser files) and every page module and import resolves (ui_wiring.rs); see STATUS-10-11.md parity doubts"
  },
  {
   "id": "route/page:instance/horizon_updates.js",
   "kind": "route",
   "source": "vortexmc/ui/js/pages/instance/horizon_updates.js",
   "phase": "11",
-  "status": "todo",
-  "rust_path": null,
-  "test": null,
-  "notes": ""
+  "status": "done",
+  "rust_path": "crates/vx-shell/tests/ui_wiring.rs",
+  "test": "tests/test_ui_bundle.py",
+  "notes": "pages render from the bundle against the Rust backend (test_ui_bundle, the per-page browser files) and every page module and import resolves (ui_wiring.rs); see STATUS-10-11.md parity doubts"
  },
  {
   "id": "route/page:instance/issues.js",
   "kind": "route",
   "source": "vortexmc/ui/js/pages/instance/issues.js",
   "phase": "11",
-  "status": "todo",
-  "rust_path": null,
-  "test": null,
-  "notes": ""
+  "status": "done",
+  "rust_path": "crates/vx-shell/tests/ui_wiring.rs",
+  "test": "tests/test_ui_bundle.py",
+  "notes": "pages render from the bundle against the Rust backend (test_ui_bundle, the per-page browser files) and every page module and import resolves (ui_wiring.rs); see STATUS-10-11.md parity doubts"
  },
  {
   "id": "route/page:instance/loader.js",
   "kind": "route",
   "source": "vortexmc/ui/js/pages/instance/loader.js",
   "phase": "11",
-  "status": "todo",
-  "rust_path": null,
-  "test": null,
-  "notes": ""
+  "status": "done",
+  "rust_path": "crates/vx-shell/tests/ui_wiring.rs",
+  "test": "tests/test_ui_bundle.py",
+  "notes": "pages render from the bundle against the Rust backend (test_ui_bundle, the per-page browser files) and every page module and import resolves (ui_wiring.rs); see STATUS-10-11.md parity doubts"
  },
  {
   "id": "route/page:instance/modpack.js",
   "kind": "route",
   "source": "vortexmc/ui/js/pages/instance/modpack.js",
   "phase": "11",
-  "status": "todo",
-  "rust_path": null,
-  "test": null,
-  "notes": ""
+  "status": "done",
+  "rust_path": "crates/vx-shell/tests/ui_wiring.rs",
+  "test": "tests/test_ui_bundle.py",
+  "notes": "pages render from the bundle against the Rust backend (test_ui_bundle, the per-page browser files) and every page module and import resolves (ui_wiring.rs); see STATUS-10-11.md parity doubts"
  },
  {
   "id": "route/page:instance/mods.js",
   "kind": "route",
   "source": "vortexmc/ui/js/pages/instance/mods.js",
   "phase": "11",
-  "status": "todo",
-  "rust_path": null,
-  "test": null,
-  "notes": ""
+  "status": "done",
+  "rust_path": "crates/vx-shell/tests/ui_wiring.rs",
+  "test": "tests/test_ui_bundle.py",
+  "notes": "pages render from the bundle against the Rust backend (test_ui_bundle, the per-page browser files) and every page module and import resolves (ui_wiring.rs); see STATUS-10-11.md parity doubts"
  },
  {
   "id": "route/page:instance/mods_row.js",
   "kind": "route",
   "source": "vortexmc/ui/js/pages/instance/mods_row.js",
   "phase": "11",
-  "status": "todo",
-  "rust_path": null,
-  "test": null,
-  "notes": ""
+  "status": "done",
+  "rust_path": "crates/vx-shell/tests/ui_wiring.rs",
+  "test": "tests/test_ui_bundle.py",
+  "notes": "pages render from the bundle against the Rust backend (test_ui_bundle, the per-page browser files) and every page module and import resolves (ui_wiring.rs); see STATUS-10-11.md parity doubts"
  },
  {
   "id": "route/page:instance/overview.js",
   "kind": "route",
   "source": "vortexmc/ui/js/pages/instance/overview.js",
   "phase": "11",
-  "status": "todo",
-  "rust_path": null,
-  "test": null,
-  "notes": ""
+  "status": "done",
+  "rust_path": "crates/vx-shell/tests/ui_wiring.rs",
+  "test": "tests/test_ui_bundle.py",
+  "notes": "pages render from the bundle against the Rust backend (test_ui_bundle, the per-page browser files) and every page module and import resolves (ui_wiring.rs); see STATUS-10-11.md parity doubts"
  },
  {
   "id": "route/page:instance/performance.js",
   "kind": "route",
   "source": "vortexmc/ui/js/pages/instance/performance.js",
   "phase": "11",
-  "status": "todo",
-  "rust_path": null,
-  "test": null,
-  "notes": ""
+  "status": "done",
+  "rust_path": "crates/vx-shell/tests/ui_wiring.rs",
+  "test": "tests/test_ui_bundle.py",
+  "notes": "pages render from the bundle against the Rust backend (test_ui_bundle, the per-page browser files) and every page module and import resolves (ui_wiring.rs); see STATUS-10-11.md parity doubts"
  },
  {
   "id": "route/page:instance/repair.js",
   "kind": "route",
   "source": "vortexmc/ui/js/pages/instance/repair.js",
   "phase": "11",
-  "status": "todo",
-  "rust_path": null,
-  "test": null,
-  "notes": ""
+  "status": "done",
+  "rust_path": "crates/vx-shell/tests/ui_wiring.rs",
+  "test": "tests/test_ui_bundle.py",
+  "notes": "pages render from the bundle against the Rust backend (test_ui_bundle, the per-page browser files) and every page module and import resolves (ui_wiring.rs); see STATUS-10-11.md parity doubts"
  },
  {
   "id": "route/page:instance/screenshots.js",
   "kind": "route",
   "source": "vortexmc/ui/js/pages/instance/screenshots.js",
   "phase": "11",
-  "status": "todo",
-  "rust_path": null,
-  "test": null,
-  "notes": ""
+  "status": "done",
+  "rust_path": "crates/vx-shell/tests/ui_wiring.rs",
+  "test": "tests/test_ui_bundle.py",
+  "notes": "pages render from the bundle against the Rust backend (test_ui_bundle, the per-page browser files) and every page module and import resolves (ui_wiring.rs); see STATUS-10-11.md parity doubts"
  },
  {
   "id": "route/page:instance/servers.js",
   "kind": "route",
   "source": "vortexmc/ui/js/pages/instance/servers.js",
   "phase": "11",
-  "status": "todo",
-  "rust_path": null,
-  "test": null,
-  "notes": ""
+  "status": "done",
+  "rust_path": "crates/vx-shell/tests/ui_wiring.rs",
+  "test": "tests/test_ui_bundle.py",
+  "notes": "pages render from the bundle against the Rust backend (test_ui_bundle, the per-page browser files) and every page module and import resolves (ui_wiring.rs); see STATUS-10-11.md parity doubts"
  },
  {
   "id": "route/page:instance/settings.js",
   "kind": "route",
   "source": "vortexmc/ui/js/pages/instance/settings.js",
   "phase": "11",
-  "status": "todo",
-  "rust_path": null,
-  "test": null,
-  "notes": ""
+  "status": "done",
+  "rust_path": "crates/vx-shell/tests/ui_wiring.rs",
+  "test": "tests/test_ui_bundle.py",
+  "notes": "pages render from the bundle against the Rust backend (test_ui_bundle, the per-page browser files) and every page module and import resolves (ui_wiring.rs); see STATUS-10-11.md parity doubts"
  },
  {
   "id": "route/page:instance/shots_data.js",
   "kind": "route",
   "source": "vortexmc/ui/js/pages/instance/shots_data.js",
   "phase": "11",
-  "status": "todo",
-  "rust_path": null,
-  "test": null,
-  "notes": ""
+  "status": "done",
+  "rust_path": "crates/vx-shell/tests/ui_wiring.rs",
+  "test": "tests/test_ui_bundle.py",
+  "notes": "pages render from the bundle against the Rust backend (test_ui_bundle, the per-page browser files) and every page module and import resolves (ui_wiring.rs); see STATUS-10-11.md parity doubts"
  },
  {
   "id": "route/page:instance/shots_thumbs.js",
   "kind": "route",
   "source": "vortexmc/ui/js/pages/instance/shots_thumbs.js",
   "phase": "11",
-  "status": "todo",
-  "rust_path": null,
-  "test": null,
-  "notes": ""
+  "status": "done",
+  "rust_path": "crates/vx-shell/tests/ui_wiring.rs",
+  "test": "tests/test_ui_bundle.py",
+  "notes": "pages render from the bundle against the Rust backend (test_ui_bundle, the per-page browser files) and every page module and import resolves (ui_wiring.rs); see STATUS-10-11.md parity doubts"
  },
  {
   "id": "route/page:instance/views.js",
   "kind": "route",
   "source": "vortexmc/ui/js/pages/instance/views.js",
   "phase": "11",
-  "status": "todo",
-  "rust_path": null,
-  "test": null,
-  "notes": ""
+  "status": "done",
+  "rust_path": "crates/vx-shell/tests/ui_wiring.rs",
+  "test": "tests/test_ui_bundle.py",
+  "notes": "pages render from the bundle against the Rust backend (test_ui_bundle, the per-page browser files) and every page module and import resolves (ui_wiring.rs); see STATUS-10-11.md parity doubts"
  },
  {
   "id": "route/page:instance/worlds.js",
   "kind": "route",
   "source": "vortexmc/ui/js/pages/instance/worlds.js",
   "phase": "11",
-  "status": "todo",
-  "rust_path": null,
-  "test": null,
-  "notes": ""
+  "status": "done",
+  "rust_path": "crates/vx-shell/tests/ui_wiring.rs",
+  "test": "tests/test_ui_bundle.py",
+  "notes": "pages render from the bundle against the Rust backend (test_ui_bundle, the per-page browser files) and every page module and import resolves (ui_wiring.rs); see STATUS-10-11.md parity doubts"
  },
  {
   "id": "route/page:instance/worlds_tools.js",
   "kind": "route",
   "source": "vortexmc/ui/js/pages/instance/worlds_tools.js",
   "phase": "11",
-  "status": "todo",
-  "rust_path": null,
-  "test": null,
-  "notes": ""
+  "status": "done",
+  "rust_path": "crates/vx-shell/tests/ui_wiring.rs",
+  "test": "tests/test_ui_bundle.py",
+  "notes": "pages render from the bundle against the Rust backend (test_ui_bundle, the per-page browser files) and every page module and import resolves (ui_wiring.rs); see STATUS-10-11.md parity doubts"
  },
  {
   "id": "route/page:instance.js",
   "kind": "route",
   "source": "vortexmc/ui/js/pages/instance.js",
   "phase": "11",
-  "status": "todo",
-  "rust_path": null,
-  "test": null,
-  "notes": ""
+  "status": "done",
+  "rust_path": "crates/vx-shell/tests/ui_wiring.rs",
+  "test": "tests/test_ui_bundle.py",
+  "notes": "pages render from the bundle against the Rust backend (test_ui_bundle, the per-page browser files) and every page module and import resolves (ui_wiring.rs); see STATUS-10-11.md parity doubts"
  },
  {
   "id": "route/page:instances/card.js",
   "kind": "route",
   "source": "vortexmc/ui/js/pages/instances/card.js",
   "phase": "11",
-  "status": "todo",
-  "rust_path": null,
-  "test": null,
-  "notes": ""
+  "status": "done",
+  "rust_path": "crates/vx-shell/tests/ui_wiring.rs",
+  "test": "tests/test_ui_bundle.py",
+  "notes": "pages render from the bundle against the Rust backend (test_ui_bundle, the per-page browser files) and every page module and import resolves (ui_wiring.rs); see STATUS-10-11.md parity doubts"
  },
  {
   "id": "route/page:instances/fast.js",
   "kind": "route",
   "source": "vortexmc/ui/js/pages/instances/fast.js",
   "phase": "11",
-  "status": "todo",
-  "rust_path": null,
-  "test": null,
-  "notes": ""
+  "status": "done",
+  "rust_path": "crates/vx-shell/tests/ui_wiring.rs",
+  "test": "tests/test_ui_bundle.py",
+  "notes": "pages render from the bundle against the Rust backend (test_ui_bundle, the per-page browser files) and every page module and import resolves (ui_wiring.rs); see STATUS-10-11.md parity doubts"
  },
  {
   "id": "route/page:instances/import_loader.js",
   "kind": "route",
   "source": "vortexmc/ui/js/pages/instances/import_loader.js",
   "phase": "11",
-  "status": "todo",
-  "rust_path": null,
-  "test": null,
-  "notes": ""
+  "status": "done",
+  "rust_path": "crates/vx-shell/tests/ui_wiring.rs",
+  "test": "tests/test_ui_bundle.py",
+  "notes": "pages render from the bundle against the Rust backend (test_ui_bundle, the per-page browser files) and every page module and import resolves (ui_wiring.rs); see STATUS-10-11.md parity doubts"
  },
  {
   "id": "route/page:instances/importwizard.js",
   "kind": "route",
   "source": "vortexmc/ui/js/pages/instances/importwizard.js",
   "phase": "11",
-  "status": "todo",
-  "rust_path": null,
-  "test": null,
-  "notes": ""
+  "status": "done",
+  "rust_path": "crates/vx-shell/tests/ui_wiring.rs",
+  "test": "tests/test_ui_bundle.py",
+  "notes": "pages render from the bundle against the Rust backend (test_ui_bundle, the per-page browser files) and every page module and import resolves (ui_wiring.rs); see STATUS-10-11.md parity doubts"
  },
  {
   "id": "route/page:instances/lazy.js",
   "kind": "route",
   "source": "vortexmc/ui/js/pages/instances/lazy.js",
   "phase": "11",
-  "status": "todo",
-  "rust_path": null,
-  "test": null,
-  "notes": ""
+  "status": "done",
+  "rust_path": "crates/vx-shell/tests/ui_wiring.rs",
+  "test": "tests/test_ui_bundle.py",
+  "notes": "pages render from the bundle against the Rust backend (test_ui_bundle, the per-page browser files) and every page module and import resolves (ui_wiring.rs); see STATUS-10-11.md parity doubts"
  },
  {
   "id": "route/page:instances/new.js",
   "kind": "route",
   "source": "vortexmc/ui/js/pages/instances/new.js",
   "phase": "11",
-  "status": "todo",
-  "rust_path": null,
-  "test": null,
-  "notes": ""
+  "status": "done",
+  "rust_path": "crates/vx-shell/tests/ui_wiring.rs",
+  "test": "tests/test_ui_bundle.py",
+  "notes": "pages render from the bundle against the Rust backend (test_ui_bundle, the per-page browser files) and every page module and import resolves (ui_wiring.rs); see STATUS-10-11.md parity doubts"
  },
  {
   "id": "route/page:instances/query.js",
   "kind": "route",
   "source": "vortexmc/ui/js/pages/instances/query.js",
   "phase": "11",
-  "status": "todo",
-  "rust_path": null,
-  "test": null,
-  "notes": ""
+  "status": "done",
+  "rust_path": "crates/vx-shell/tests/ui_wiring.rs",
+  "test": "tests/test_ui_bundle.py",
+  "notes": "pages render from the bundle against the Rust backend (test_ui_bundle, the per-page browser files) and every page module and import resolves (ui_wiring.rs); see STATUS-10-11.md parity doubts"
  },
  {
   "id": "route/page:instances.js",
   "kind": "route",
   "source": "vortexmc/ui/js/pages/instances.js",
   "phase": "11",
-  "status": "todo",
-  "rust_path": null,
-  "test": null,
-  "notes": ""
+  "status": "done",
+  "rust_path": "crates/vx-shell/tests/ui_wiring.rs",
+  "test": "tests/test_ui_bundle.py",
+  "notes": "pages render from the bundle against the Rust backend (test_ui_bundle, the per-page browser files) and every page module and import resolves (ui_wiring.rs); see STATUS-10-11.md parity doubts"
  },
  {
   "id": "route/page:modpacks/flow.js",
   "kind": "route",
   "source": "vortexmc/ui/js/pages/modpacks/flow.js",
   "phase": "11",
-  "status": "todo",
-  "rust_path": null,
-  "test": null,
-  "notes": ""
+  "status": "done",
+  "rust_path": "crates/vx-shell/tests/ui_wiring.rs",
+  "test": "tests/test_ui_bundle.py",
+  "notes": "pages render from the bundle against the Rust backend (test_ui_bundle, the per-page browser files) and every page module and import resolves (ui_wiring.rs); see STATUS-10-11.md parity doubts"
  },
  {
   "id": "route/page:packs/head.js",
   "kind": "route",
   "source": "vortexmc/ui/js/pages/packs/head.js",
   "phase": "11",
-  "status": "todo",
-  "rust_path": null,
-  "test": null,
-  "notes": ""
+  "status": "done",
+  "rust_path": "crates/vx-shell/tests/ui_wiring.rs",
+  "test": "tests/test_ui_bundle.py",
+  "notes": "pages render from the bundle against the Rust backend (test_ui_bundle, the per-page browser files) and every page module and import resolves (ui_wiring.rs); see STATUS-10-11.md parity doubts"
  },
  {
   "id": "route/page:packs/resource.js",
   "kind": "route",
   "source": "vortexmc/ui/js/pages/packs/resource.js",
   "phase": "11",
-  "status": "todo",
-  "rust_path": null,
-  "test": null,
-  "notes": ""
+  "status": "done",
+  "rust_path": "crates/vx-shell/tests/ui_wiring.rs",
+  "test": "tests/test_ui_bundle.py",
+  "notes": "pages render from the bundle against the Rust backend (test_ui_bundle, the per-page browser files) and every page module and import resolves (ui_wiring.rs); see STATUS-10-11.md parity doubts"
  },
  {
   "id": "route/page:packs/row.js",
   "kind": "route",
   "source": "vortexmc/ui/js/pages/packs/row.js",
   "phase": "11",
-  "status": "todo",
-  "rust_path": null,
-  "test": null,
-  "notes": ""
+  "status": "done",
+  "rust_path": "crates/vx-shell/tests/ui_wiring.rs",
+  "test": "tests/test_ui_bundle.py",
+  "notes": "pages render from the bundle against the Rust backend (test_ui_bundle, the per-page browser files) and every page module and import resolves (ui_wiring.rs); see STATUS-10-11.md parity doubts"
  },
  {
   "id": "route/page:packs/shader.js",
   "kind": "route",
   "source": "vortexmc/ui/js/pages/packs/shader.js",
   "phase": "11",
-  "status": "todo",
-  "rust_path": null,
-  "test": null,
-  "notes": ""
+  "status": "done",
+  "rust_path": "crates/vx-shell/tests/ui_wiring.rs",
+  "test": "tests/test_ui_bundle.py",
+  "notes": "pages render from the bundle against the Rust backend (test_ui_bundle, the per-page browser files) and every page module and import resolves (ui_wiring.rs); see STATUS-10-11.md parity doubts"
  },
  {
   "id": "route/page:packs.js",
   "kind": "route",
   "source": "vortexmc/ui/js/pages/packs.js",
   "phase": "11",
-  "status": "todo",
-  "rust_path": null,
-  "test": null,
-  "notes": ""
+  "status": "done",
+  "rust_path": "crates/vx-shell/tests/ui_wiring.rs",
+  "test": "tests/test_ui_bundle.py",
+  "notes": "pages render from the bundle against the Rust backend (test_ui_bundle, the per-page browser files) and every page module and import resolves (ui_wiring.rs); see STATUS-10-11.md parity doubts"
  },
  {
   "id": "route/page:security/audit.js",
   "kind": "route",
   "source": "vortexmc/ui/js/pages/security/audit.js",
   "phase": "11",
-  "status": "todo",
-  "rust_path": null,
-  "test": null,
-  "notes": ""
+  "status": "done",
+  "rust_path": "crates/vx-shell/tests/ui_wiring.rs",
+  "test": "tests/test_ui_bundle.py",
+  "notes": "pages render from the bundle against the Rust backend (test_ui_bundle, the per-page browser files) and every page module and import resolves (ui_wiring.rs); see STATUS-10-11.md parity doubts"
  },
  {
   "id": "route/page:security/data.js",
   "kind": "route",
   "source": "vortexmc/ui/js/pages/security/data.js",
   "phase": "11",
-  "status": "todo",
-  "rust_path": null,
-  "test": null,
-  "notes": ""
+  "status": "done",
+  "rust_path": "crates/vx-shell/tests/ui_wiring.rs",
+  "test": "tests/test_ui_bundle.py",
+  "notes": "pages render from the bundle against the Rust backend (test_ui_bundle, the per-page browser files) and every page module and import resolves (ui_wiring.rs); see STATUS-10-11.md parity doubts"
  },
  {
   "id": "route/page:security.js",
   "kind": "route",
   "source": "vortexmc/ui/js/pages/security.js",
   "phase": "11",
-  "status": "todo",
-  "rust_path": null,
-  "test": null,
-  "notes": ""
+  "status": "done",
+  "rust_path": "crates/vx-shell/tests/ui_wiring.rs",
+  "test": "tests/test_ui_bundle.py",
+  "notes": "pages render from the bundle against the Rust backend (test_ui_bundle, the per-page browser files) and every page module and import resolves (ui_wiring.rs); see STATUS-10-11.md parity doubts"
  },
  {
   "id": "route/page:settings/about.js",
   "kind": "route",
   "source": "vortexmc/ui/js/pages/settings/about.js",
   "phase": "11",
-  "status": "todo",
-  "rust_path": null,
-  "test": null,
-  "notes": ""
+  "status": "done",
+  "rust_path": "crates/vx-shell/tests/ui_wiring.rs",
+  "test": "tests/test_ui_bundle.py",
+  "notes": "pages render from the bundle against the Rust backend (test_ui_bundle, the per-page browser files) and every page module and import resolves (ui_wiring.rs); see STATUS-10-11.md parity doubts"
  },
  {
   "id": "route/page:settings/background.js",
   "kind": "route",
   "source": "vortexmc/ui/js/pages/settings/background.js",
   "phase": "11",
-  "status": "todo",
-  "rust_path": null,
-  "test": null,
-  "notes": ""
+  "status": "done",
+  "rust_path": "crates/vx-shell/tests/ui_wiring.rs",
+  "test": "tests/test_ui_bundle.py",
+  "notes": "pages render from the bundle against the Rust backend (test_ui_bundle, the per-page browser files) and every page module and import resolves (ui_wiring.rs); see STATUS-10-11.md parity doubts"
  },
  {
   "id": "route/page:settings/hero.js",
   "kind": "route",
   "source": "vortexmc/ui/js/pages/settings/hero.js",
   "phase": "11",
-  "status": "todo",
-  "rust_path": null,
-  "test": null,
-  "notes": ""
+  "status": "done",
+  "rust_path": "crates/vx-shell/tests/ui_wiring.rs",
+  "test": "tests/test_ui_bundle.py",
+  "notes": "pages render from the bundle against the Rust backend (test_ui_bundle, the per-page browser files) and every page module and import resolves (ui_wiring.rs); see STATUS-10-11.md parity doubts"
  },
  {
   "id": "route/page:settings/java.js",
   "kind": "route",
   "source": "vortexmc/ui/js/pages/settings/java.js",
   "phase": "11",
-  "status": "todo",
-  "rust_path": null,
-  "test": null,
-  "notes": ""
+  "status": "done",
+  "rust_path": "crates/vx-shell/tests/ui_wiring.rs",
+  "test": "tests/test_ui_bundle.py",
+  "notes": "pages render from the bundle against the Rust backend (test_ui_bundle, the per-page browser files) and every page module and import resolves (ui_wiring.rs); see STATUS-10-11.md parity doubts"
  },
  {
   "id": "route/page:settings/launcher.js",
   "kind": "route",
   "source": "vortexmc/ui/js/pages/settings/launcher.js",
   "phase": "11",
-  "status": "todo",
-  "rust_path": null,
-  "test": null,
-  "notes": ""
+  "status": "done",
+  "rust_path": "crates/vx-shell/tests/ui_wiring.rs",
+  "test": "tests/test_ui_bundle.py",
+  "notes": "pages render from the bundle against the Rust backend (test_ui_bundle, the per-page browser files) and every page module and import resolves (ui_wiring.rs); see STATUS-10-11.md parity doubts"
  },
  {
   "id": "route/page:settings/layout.js",
   "kind": "route",
   "source": "vortexmc/ui/js/pages/settings/layout.js",
   "phase": "11",
-  "status": "todo",
-  "rust_path": null,
-  "test": null,
-  "notes": ""
+  "status": "done",
+  "rust_path": "crates/vx-shell/tests/ui_wiring.rs",
+  "test": "tests/test_ui_bundle.py",
+  "notes": "pages render from the bundle against the Rust backend (test_ui_bundle, the per-page browser files) and every page module and import resolves (ui_wiring.rs); see STATUS-10-11.md parity doubts"
  },
  {
   "id": "route/page:settings/motion.js",
   "kind": "route",
   "source": "vortexmc/ui/js/pages/settings/motion.js",
   "phase": "11",
-  "status": "todo",
-  "rust_path": null,
-  "test": null,
-  "notes": ""
+  "status": "done",
+  "rust_path": "crates/vx-shell/tests/ui_wiring.rs",
+  "test": "tests/test_ui_bundle.py",
+  "notes": "pages render from the bundle against the Rust backend (test_ui_bundle, the per-page browser files) and every page module and import resolves (ui_wiring.rs); see STATUS-10-11.md parity doubts"
  },
  {
   "id": "route/page:settings/presets.js",
   "kind": "route",
   "source": "vortexmc/ui/js/pages/settings/presets.js",
   "phase": "11",
-  "status": "todo",
-  "rust_path": null,
-  "test": null,
-  "notes": ""
+  "status": "done",
+  "rust_path": "crates/vx-shell/tests/ui_wiring.rs",
+  "test": "tests/test_ui_bundle.py",
+  "notes": "pages render from the bundle against the Rust backend (test_ui_bundle, the per-page browser files) and every page module and import resolves (ui_wiring.rs); see STATUS-10-11.md parity doubts"
  },
  {
   "id": "route/page:settings/preview.js",
   "kind": "route",
   "source": "vortexmc/ui/js/pages/settings/preview.js",
   "phase": "11",
-  "status": "todo",
-  "rust_path": null,
-  "test": null,
-  "notes": ""
+  "status": "done",
+  "rust_path": "crates/vx-shell/tests/ui_wiring.rs",
+  "test": "tests/test_ui_bundle.py",
+  "notes": "pages render from the bundle against the Rust backend (test_ui_bundle, the per-page browser files) and every page module and import resolves (ui_wiring.rs); see STATUS-10-11.md parity doubts"
  },
  {
   "id": "route/page:settings/sections.js",
   "kind": "route",
   "source": "vortexmc/ui/js/pages/settings/sections.js",
   "phase": "11",
-  "status": "todo",
-  "rust_path": null,
-  "test": null,
-  "notes": ""
+  "status": "done",
+  "rust_path": "crates/vx-shell/tests/ui_wiring.rs",
+  "test": "tests/test_ui_bundle.py",
+  "notes": "pages render from the bundle against the Rust backend (test_ui_bundle, the per-page browser files) and every page module and import resolves (ui_wiring.rs); see STATUS-10-11.md parity doubts"
  },
  {
   "id": "route/page:settings/setup.js",
   "kind": "route",
   "source": "vortexmc/ui/js/pages/settings/setup.js",
   "phase": "11",
-  "status": "todo",
-  "rust_path": null,
-  "test": null,
-  "notes": ""
+  "status": "done",
+  "rust_path": "crates/vx-shell/tests/ui_wiring.rs",
+  "test": "tests/test_ui_bundle.py",
+  "notes": "pages render from the bundle against the Rust backend (test_ui_bundle, the per-page browser files) and every page module and import resolves (ui_wiring.rs); see STATUS-10-11.md parity doubts"
  },
  {
   "id": "route/page:settings/skin_source.js",
   "kind": "route",
   "source": "vortexmc/ui/js/pages/settings/skin_source.js",
   "phase": "11",
-  "status": "todo",
-  "rust_path": null,
-  "test": null,
-  "notes": ""
+  "status": "done",
+  "rust_path": "crates/vx-shell/tests/ui_wiring.rs",
+  "test": "tests/test_ui_bundle.py",
+  "notes": "pages render from the bundle against the Rust backend (test_ui_bundle, the per-page browser files) and every page module and import resolves (ui_wiring.rs); see STATUS-10-11.md parity doubts"
  },
  {
   "id": "route/page:settings/storage.js",
   "kind": "route",
   "source": "vortexmc/ui/js/pages/settings/storage.js",
   "phase": "11",
-  "status": "todo",
-  "rust_path": null,
-  "test": null,
-  "notes": ""
+  "status": "done",
+  "rust_path": "crates/vx-shell/tests/ui_wiring.rs",
+  "test": "tests/test_ui_bundle.py",
+  "notes": "pages render from the bundle against the Rust backend (test_ui_bundle, the per-page browser files) and every page module and import resolves (ui_wiring.rs); see STATUS-10-11.md parity doubts"
  },
  {
   "id": "route/page:settings/storage_usage.js",
   "kind": "route",
   "source": "vortexmc/ui/js/pages/settings/storage_usage.js",
   "phase": "11",
-  "status": "todo",
-  "rust_path": null,
-  "test": null,
-  "notes": ""
+  "status": "done",
+  "rust_path": "crates/vx-shell/tests/ui_wiring.rs",
+  "test": "tests/test_ui_bundle.py",
+  "notes": "pages render from the bundle against the Rust backend (test_ui_bundle, the per-page browser files) and every page module and import resolves (ui_wiring.rs); see STATUS-10-11.md parity doubts"
  },
  {
   "id": "route/page:settings/theme.js",
   "kind": "route",
   "source": "vortexmc/ui/js/pages/settings/theme.js",
   "phase": "11",
-  "status": "todo",
-  "rust_path": null,
-  "test": null,
-  "notes": ""
+  "status": "done",
+  "rust_path": "crates/vx-shell/tests/ui_wiring.rs",
+  "test": "tests/test_ui_bundle.py",
+  "notes": "pages render from the bundle against the Rust backend (test_ui_bundle, the per-page browser files) and every page module and import resolves (ui_wiring.rs); see STATUS-10-11.md parity doubts"
  },
  {
   "id": "route/page:settings/updates.js",
   "kind": "route",
   "source": "vortexmc/ui/js/pages/settings/updates.js",
   "phase": "11",
-  "status": "todo",
-  "rust_path": null,
-  "test": null,
-  "notes": ""
+  "status": "done",
+  "rust_path": "crates/vx-shell/tests/ui_wiring.rs",
+  "test": "tests/test_ui_bundle.py",
+  "notes": "pages render from the bundle against the Rust backend (test_ui_bundle, the per-page browser files) and every page module and import resolves (ui_wiring.rs); see STATUS-10-11.md parity doubts"
  },
  {
   "id": "route/page:settings.js",
   "kind": "route",
   "source": "vortexmc/ui/js/pages/settings.js",
   "phase": "11",
-  "status": "todo",
-  "rust_path": null,
-  "test": null,
-  "notes": ""
+  "status": "done",
+  "rust_path": "crates/vx-shell/tests/ui_wiring.rs",
+  "test": "tests/test_ui_bundle.py",
+  "notes": "pages render from the bundle against the Rust backend (test_ui_bundle, the per-page browser files) and every page module and import resolves (ui_wiring.rs); see STATUS-10-11.md parity doubts"
  },
  {
   "id": "route/page:skin.js",
   "kind": "route",
   "source": "vortexmc/ui/js/pages/skin.js",
   "phase": "11",
-  "status": "todo",
-  "rust_path": null,
-  "test": null,
-  "notes": ""
+  "status": "done",
+  "rust_path": "crates/vx-shell/tests/ui_wiring.rs",
+  "test": "tests/test_ui_bundle.py",
+  "notes": "pages render from the bundle against the Rust backend (test_ui_bundle, the per-page browser files) and every page module and import resolves (ui_wiring.rs); see STATUS-10-11.md parity doubts"
  },
  {
   "id": "route/page:themelab.js",
   "kind": "route",
   "source": "vortexmc/ui/js/pages/themelab.js",
   "phase": "11",
-  "status": "todo",
-  "rust_path": null,
-  "test": null,
-  "notes": ""
+  "status": "done",
+  "rust_path": "crates/vx-shell/tests/ui_wiring.rs",
+  "test": "tests/test_ui_bundle.py",
+  "notes": "pages render from the bundle against the Rust backend (test_ui_bundle, the per-page browser files) and every page module and import resolves (ui_wiring.rs); see STATUS-10-11.md parity doubts"
  },
  {
   "id": "route/page:trash/items.js",
   "kind": "route",
   "source": "vortexmc/ui/js/pages/trash/items.js",
   "phase": "11",
-  "status": "todo",
-  "rust_path": null,
-  "test": null,
-  "notes": ""
+  "status": "done",
+  "rust_path": "crates/vx-shell/tests/ui_wiring.rs",
+  "test": "tests/test_ui_bundle.py",
+  "notes": "pages render from the bundle against the Rust backend (test_ui_bundle, the per-page browser files) and every page module and import resolves (ui_wiring.rs); see STATUS-10-11.md parity doubts"
  },
  {
   "id": "route/page:trash/world_restore.js",
   "kind": "route",
   "source": "vortexmc/ui/js/pages/trash/world_restore.js",
   "phase": "11",
-  "status": "todo",
-  "rust_path": null,
-  "test": null,
-  "notes": ""
+  "status": "done",
+  "rust_path": "crates/vx-shell/tests/ui_wiring.rs",
+  "test": "tests/test_ui_bundle.py",
+  "notes": "pages render from the bundle against the Rust backend (test_ui_bundle, the per-page browser files) and every page module and import resolves (ui_wiring.rs); see STATUS-10-11.md parity doubts"
  },
  {
   "id": "route/page:trash/worlds.js",
   "kind": "route",
   "source": "vortexmc/ui/js/pages/trash/worlds.js",
   "phase": "11",
-  "status": "todo",
-  "rust_path": null,
-  "test": null,
-  "notes": ""
+  "status": "done",
+  "rust_path": "crates/vx-shell/tests/ui_wiring.rs",
+  "test": "tests/test_ui_bundle.py",
+  "notes": "pages render from the bundle against the Rust backend (test_ui_bundle, the per-page browser files) and every page module and import resolves (ui_wiring.rs); see STATUS-10-11.md parity doubts"
  },
  {
   "id": "route/page:trash.js",
   "kind": "route",
   "source": "vortexmc/ui/js/pages/trash.js",
   "phase": "11",
-  "status": "todo",
-  "rust_path": null,
-  "test": null,
-  "notes": ""
+  "status": "done",
+  "rust_path": "crates/vx-shell/tests/ui_wiring.rs",
+  "test": "tests/test_ui_bundle.py",
+  "notes": "pages render from the bundle against the Rust backend (test_ui_bundle, the per-page browser files) and every page module and import resolves (ui_wiring.rs); see STATUS-10-11.md parity doubts"
  }
 ]

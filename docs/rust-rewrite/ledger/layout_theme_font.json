@@ -4,199 +4,199 @@
   "kind": "layout",
   "source": "vortexmc/ui/js/layouts/registry.js",
   "phase": "11",
-  "status": "todo",
-  "rust_path": null,
-  "test": null,
-  "notes": ""
+  "status": "done",
+  "rust_path": "tests/rustbackend.py",
+  "test": "tests/test_layout_theme_matrix.py",
+  "notes": "5 layouts x 6 themes smoke matrix and the per-layout files pass with VX_BACKEND=rust; ids equal to the Rust config rules (crates/vx-shell/tests/ui_contract.rs)"
  },
  {
   "id": "layout/prismlayout",
   "kind": "layout",
   "source": "vortexmc/ui/js/layouts/prismlayout",
   "phase": "11",
-  "status": "todo",
-  "rust_path": null,
-  "test": null,
-  "notes": ""
+  "status": "done",
+  "rust_path": "tests/rustbackend.py",
+  "test": "tests/test_layout_theme_matrix.py",
+  "notes": "5 layouts x 6 themes smoke matrix and the per-layout files pass with VX_BACKEND=rust; ids equal to the Rust config rules (crates/vx-shell/tests/ui_contract.rs)"
  },
  {
   "id": "layout/xmcllayout",
   "kind": "layout",
   "source": "vortexmc/ui/js/layouts/xmcllayout",
   "phase": "11",
-  "status": "todo",
-  "rust_path": null,
-  "test": null,
-  "notes": ""
+  "status": "done",
+  "rust_path": "tests/rustbackend.py",
+  "test": "tests/test_layout_theme_matrix.py",
+  "notes": "5 layouts x 6 themes smoke matrix and the per-layout files pass with VX_BACKEND=rust; ids equal to the Rust config rules (crates/vx-shell/tests/ui_contract.rs)"
  },
  {
   "id": "layout/critlayout",
   "kind": "layout",
   "source": "vortexmc/ui/js/layouts/critlayout",
   "phase": "11",
-  "status": "todo",
-  "rust_path": null,
-  "test": null,
-  "notes": ""
+  "status": "done",
+  "rust_path": "tests/rustbackend.py",
+  "test": "tests/test_layout_theme_matrix.py",
+  "notes": "5 layouts x 6 themes smoke matrix and the per-layout files pass with VX_BACKEND=rust; ids equal to the Rust config rules (crates/vx-shell/tests/ui_contract.rs)"
  },
  {
   "id": "layout/leatherlayout",
   "kind": "layout",
   "source": "vortexmc/ui/js/layouts/leatherlayout",
   "phase": "11",
-  "status": "todo",
-  "rust_path": null,
-  "test": null,
-  "notes": ""
+  "status": "done",
+  "rust_path": "tests/rustbackend.py",
+  "test": "tests/test_layout_theme_matrix.py",
+  "notes": "5 layouts x 6 themes smoke matrix and the per-layout files pass with VX_BACKEND=rust; ids equal to the Rust config rules (crates/vx-shell/tests/ui_contract.rs)"
  },
  {
   "id": "theme/dark",
   "kind": "theme",
   "source": "vortexmc/ui/css (dark is the base)",
   "phase": "11",
-  "status": "todo",
-  "rust_path": null,
-  "test": null,
-  "notes": ""
+  "status": "done",
+  "rust_path": "tests/rustbackend.py",
+  "test": "tests/test_layout_theme_matrix.py",
+  "notes": "5 layouts x 6 themes smoke matrix and the per-layout files pass with VX_BACKEND=rust; ids equal to the Rust config rules (crates/vx-shell/tests/ui_contract.rs)"
  },
  {
   "id": "theme/light",
   "kind": "theme",
   "source": "vortexmc/ui/css/themes/light.css",
   "phase": "11",
-  "status": "todo",
-  "rust_path": null,
-  "test": null,
-  "notes": ""
+  "status": "done",
+  "rust_path": "tests/rustbackend.py",
+  "test": "tests/test_layout_theme_matrix.py",
+  "notes": "5 layouts x 6 themes smoke matrix and the per-layout files pass with VX_BACKEND=rust; ids equal to the Rust config rules (crates/vx-shell/tests/ui_contract.rs)"
  },
  {
   "id": "theme/amoled",
   "kind": "theme",
   "source": "vortexmc/ui/css/themes/amoled.css",
   "phase": "11",
-  "status": "todo",
-  "rust_path": null,
-  "test": null,
-  "notes": ""
+  "status": "done",
+  "rust_path": "tests/rustbackend.py",
+  "test": "tests/test_layout_theme_matrix.py",
+  "notes": "5 layouts x 6 themes smoke matrix and the per-layout files pass with VX_BACKEND=rust; ids equal to the Rust config rules (crates/vx-shell/tests/ui_contract.rs)"
  },
  {
   "id": "theme/glass-dark",
   "kind": "theme",
   "source": "vortexmc/ui/css/themes/glass-dark.css",
   "phase": "11",
-  "status": "todo",
-  "rust_path": null,
-  "test": null,
-  "notes": ""
+  "status": "done",
+  "rust_path": "tests/rustbackend.py",
+  "test": "tests/test_layout_theme_matrix.py",
+  "notes": "5 layouts x 6 themes smoke matrix and the per-layout files pass with VX_BACKEND=rust; ids equal to the Rust config rules (crates/vx-shell/tests/ui_contract.rs)"
  },
  {
   "id": "theme/glass-light",
   "kind": "theme",
   "source": "vortexmc/ui/css/themes/glass-light.css",
   "phase": "11",
-  "status": "todo",
-  "rust_path": null,
-  "test": null,
-  "notes": ""
+  "status": "done",
+  "rust_path": "tests/rustbackend.py",
+  "test": "tests/test_layout_theme_matrix.py",
+  "notes": "5 layouts x 6 themes smoke matrix and the per-layout files pass with VX_BACKEND=rust; ids equal to the Rust config rules (crates/vx-shell/tests/ui_contract.rs)"
  },
  {
   "id": "theme/high-contrast",
   "kind": "theme",
   "source": "vortexmc/ui/css/themes/high-contrast.css",
   "phase": "11",
-  "status": "todo",
-  "rust_path": null,
-  "test": null,
-  "notes": ""
+  "status": "done",
+  "rust_path": "tests/rustbackend.py",
+  "test": "tests/test_layout_theme_matrix.py",
+  "notes": "5 layouts x 6 themes smoke matrix and the per-layout files pass with VX_BACKEND=rust; ids equal to the Rust config rules (crates/vx-shell/tests/ui_contract.rs)"
  },
  {
   "id": "font/onest",
   "kind": "font",
   "source": "vortexmc/core/config_rules.py",
   "phase": "11",
-  "status": "todo",
-  "rust_path": null,
-  "test": null,
-  "notes": ""
+  "status": "done",
+  "rust_path": "crates/vx-core/src/config/rules.rs",
+  "test": "crates/vx-shell/tests/ui_contract.rs",
+  "notes": "font ids equal the UI picker list (ui_contract.rs)"
  },
  {
   "id": "font/system",
   "kind": "font",
   "source": "vortexmc/core/config_rules.py",
   "phase": "11",
-  "status": "todo",
-  "rust_path": null,
-  "test": null,
-  "notes": ""
+  "status": "done",
+  "rust_path": "crates/vx-core/src/config/rules.rs",
+  "test": "crates/vx-shell/tests/ui_contract.rs",
+  "notes": "font ids equal the UI picker list (ui_contract.rs)"
  },
  {
   "id": "font/atkinson",
   "kind": "font",
   "source": "vortexmc/core/config_rules.py",
   "phase": "11",
-  "status": "todo",
-  "rust_path": null,
-  "test": null,
-  "notes": ""
+  "status": "done",
+  "rust_path": "crates/vx-core/src/config/rules.rs",
+  "test": "crates/vx-shell/tests/ui_contract.rs",
+  "notes": "font ids equal the UI picker list (ui_contract.rs)"
  },
  {
   "id": "font/native",
   "kind": "font",
   "source": "vortexmc/core/config_rules.py",
   "phase": "11",
-  "status": "todo",
-  "rust_path": null,
-  "test": null,
-  "notes": ""
+  "status": "done",
+  "rust_path": "crates/vx-core/src/config/rules.rs",
+  "test": "crates/vx-shell/tests/ui_contract.rs",
+  "notes": "font ids equal the UI picker list (ui_contract.rs)"
  },
  {
   "id": "font/humanist",
   "kind": "font",
   "source": "vortexmc/core/config_rules.py",
   "phase": "11",
-  "status": "todo",
-  "rust_path": null,
-  "test": null,
-  "notes": ""
+  "status": "done",
+  "rust_path": "crates/vx-core/src/config/rules.rs",
+  "test": "crates/vx-shell/tests/ui_contract.rs",
+  "notes": "font ids equal the UI picker list (ui_contract.rs)"
  },
  {
   "id": "font/geometric",
   "kind": "font",
   "source": "vortexmc/core/config_rules.py",
   "phase": "11",
-  "status": "todo",
-  "rust_path": null,
-  "test": null,
-  "notes": ""
+  "status": "done",
+  "rust_path": "crates/vx-core/src/config/rules.rs",
+  "test": "crates/vx-shell/tests/ui_contract.rs",
+  "notes": "font ids equal the UI picker list (ui_contract.rs)"
  },
  {
   "id": "font/rounded",
   "kind": "font",
   "source": "vortexmc/core/config_rules.py",
   "phase": "11",
-  "status": "todo",
-  "rust_path": null,
-  "test": null,
-  "notes": ""
+  "status": "done",
+  "rust_path": "crates/vx-core/src/config/rules.rs",
+  "test": "crates/vx-shell/tests/ui_contract.rs",
+  "notes": "font ids equal the UI picker list (ui_contract.rs)"
  },
  {
   "id": "font/serif",
   "kind": "font",
   "source": "vortexmc/core/config_rules.py",
   "phase": "11",
-  "status": "todo",
-  "rust_path": null,
-  "test": null,
-  "notes": ""
+  "status": "done",
+  "rust_path": "crates/vx-core/src/config/rules.rs",
+  "test": "crates/vx-shell/tests/ui_contract.rs",
+  "notes": "font ids equal the UI picker list (ui_contract.rs)"
  },
  {
   "id": "font/mono",
   "kind": "font",
   "source": "vortexmc/core/config_rules.py",
   "phase": "11",
-  "status": "todo",
-  "rust_path": null,
-  "test": null,
-  "notes": ""
+  "status": "done",
+  "rust_path": "crates/vx-core/src/config/rules.rs",
+  "test": "crates/vx-shell/tests/ui_contract.rs",
+  "notes": "font ids equal the UI picker list (ui_contract.rs)"
  }
 ]
