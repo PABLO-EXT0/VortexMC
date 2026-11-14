@@ -35,3 +35,6 @@ base64 = "0.22"
 tempfile = "3"
 flate2 = "1"
 rusqlite = { version = "0.32", features = ["bundled"] }
+
+[target.'cfg(unix)'.dependencies]
+libc = "0.2"

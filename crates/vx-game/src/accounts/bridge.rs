@@ -128,12 +128,10 @@ pub fn register(reg: &mut Registry, s: &Arc<AccountServices>) {
             .delete(&require_str(a.get(0), "skin_id", 32, false)?)?;
         Ok(json!(true))
     });
-    // cursor_pos.py: Windows GetCursorPos / X11 via an optional python-xlib. Not ported yet: reported unsupported,
-    // which is what Python reports on Wayland, macOS and X11 without python-xlib (the setting then stays hidden).
-    add!("get_cursor_support", |_s, _a| Ok(
-        json!({"supported": false})
-    ));
-    add!("get_cursor_position", |_s, _a| Ok(Value::Null));
+    // cursor_pos.py: Windows GetCursorPos, X11 through libX11 loaded at run time; unsupported on Wayland and macOS, as in Python
+    static CURSOR: std::sync::LazyLock<crate::cursor_pos::CursorPosition> = std::sync::LazyLock::new(Default::default);
+    add!("get_cursor_support", |_s, _a| Ok(CURSOR.support()));
+    add!("get_cursor_position", |_s, _a| Ok(CURSOR.read()));
 }
 
 /// The catalog methods of api_skins.py: they need the shared API cache, so the shell registers them with it.

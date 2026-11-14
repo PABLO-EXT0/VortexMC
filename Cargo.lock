@@ -3934,6 +3934,7 @@ dependencies = [
  "flate2",
  "hex",
  "keyring",
+ "libc",
  "md-5",
  "percent-encoding",
  "rand 0.8.8",
