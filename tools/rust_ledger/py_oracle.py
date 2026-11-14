@@ -197,6 +197,37 @@ def op_url_checks(urls):
     return out
 
 
+def op_offline_uuid(names):
+    from vortexmc.services.accounts import offline_uuid
+    return [offline_uuid(n) for n in names]
+
+
+class _DictRing:
+    def __init__(self, items=None):
+        self.items = dict(items or {})
+
+    def get_password(self, service, user):
+        return self.items.get(f"{service}|{user}")
+
+    def set_password(self, service, user, value):
+        self.items[f"{service}|{user}"] = value
+
+    def delete_password(self, service, user):
+        self.items.pop(f"{service}|{user}")
+
+
+def op_vault_write(account, secrets, chunk, items=None):
+    from vortexmc.services.tokenvault import TokenVault
+    ring = _DictRing(items)
+    TokenVault(ring, chunk=chunk).put(account, secrets)
+    return ring.items
+
+
+def op_vault_read(account, items):
+    from vortexmc.services.tokenvault import TokenVault
+    return TokenVault(_DictRing(items)).get(account)
+
+
 def op_defaults():
     return cfg.DEFAULTS
 

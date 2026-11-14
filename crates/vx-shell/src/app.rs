@@ -12,6 +12,7 @@ pub struct App {
     pub ctx: Arc<AppContext>,
     pub audit: Arc<vx_core::audit::AuditLog>,
     pub net: Arc<vx_net::Net>,
+    pub accounts: Arc<vx_game::accounts::AccountServices>,
     pub registry: Registry,
     pub window: Arc<WindowController>,
     pub taskbar: Arc<Taskbar>,
@@ -56,6 +57,8 @@ impl App {
         taskbar.set_title_hook(Arc::new(move |t| w.set_title(t)));
         let audit = Arc::new(vx_core::audit::AuditLog::new(ctx.paths.audit_file()));
         let net = vx_net::Net::new(&ctx, audit.clone());
+        let accounts =
+            vx_game::accounts::AccountServices::new(&ctx, audit.clone(), Default::default());
         let icons = net.icons.clone();
         let sources = crate::uiserver::Sources {
             media_dir: Some(ctx.paths.backgrounds_dir()),
@@ -66,6 +69,7 @@ impl App {
             ctx,
             audit,
             net,
+            accounts,
             registry: Registry::new(),
             window,
             taskbar,
@@ -76,6 +80,7 @@ impl App {
         let mut reg = Registry::new();
         crate::handlers::register(&mut reg, &app);
         vx_net::bridge::register(&mut reg, &app.net, &app.ctx);
+        vx_game::accounts::bridge::register(&mut reg, &app.accounts);
         app.registry = reg;
         app
     }
@@ -83,10 +88,12 @@ impl App {
     /// After the window is up, never blocking it (Python's `_housekeeping`): interrupted downloads, staging sweep.
     pub fn housekeeping(&self) {
         let downloads = self.net.downloads.clone();
+        let sessions = self.accounts.sessions.clone();
         std::thread::Builder::new()
             .name("housekeeping".into())
             .spawn(move || {
                 downloads.startup(vx_net::center::AUTO_DELAY);
+                sessions.renew_due(); // tokens that are due; an outage changes nothing
             })
             .ok();
     }

@@ -16,9 +16,9 @@
     "vortexmc/ui/js/pages/security.js:46"
    ]
   },
-  "status": "todo",
-  "rust_path": null,
-  "test": null,
+  "status": "done",
+  "rust_path": "crates/vx-game/src/accounts/sessions.rs",
+  "test": "crates/vx-game/tests/accounts.rs::microsoft_sign_in_end_to_end_tokens_only_in_the_vault",
   "notes": ""
  },
  {
@@ -130,9 +130,9 @@
     "vortexmc/ui/js/components/login.js:82"
    ]
   },
-  "status": "todo",
-  "rust_path": null,
-  "test": null,
+  "status": "done",
+  "rust_path": "crates/vx-game/src/accounts/sessions.rs",
+  "test": "crates/vx-game/tests/accounts.rs::microsoft_refusals_have_their_designed_kinds",
   "notes": ""
  },
  {

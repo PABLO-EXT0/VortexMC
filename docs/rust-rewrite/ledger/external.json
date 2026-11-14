@@ -303,11 +303,12 @@
   "id": "external/endpoint:https://github.com/yushijinhun/authlib-injector/releases/download/v{VERSION}/authlib-injector-{VERSION}.jar",
   "kind": "external",
   "source": "vortexmc/services/authlib_injector.py:17",
-  "phase": "4a",
+  "phase": "4b",
   "status": "todo",
   "rust_path": null,
   "test": null,
-  "notes": ""
+  "notes": "authlib_injector.py not ported yet",
+  "phase_locked": true
  },
  {
   "id": "external/endpoint:https://api.curseforge.com/v1",
@@ -327,7 +328,7 @@
   "status": "todo",
   "rust_path": null,
   "test": null,
-  "notes": ""
+  "notes": "ely_skins.py not ported yet"
  },
  {
   "id": "external/endpoint:https://ely.by/skins",
@@ -337,16 +338,16 @@
   "status": "todo",
   "rust_path": null,
   "test": null,
-  "notes": ""
+  "notes": "ely_skins.py not ported yet"
  },
  {
   "id": "external/endpoint:https://authserver.ely.by",
   "kind": "external",
   "source": "vortexmc/services/elyby.py:16",
   "phase": "4a",
-  "status": "todo",
-  "rust_path": null,
-  "test": null,
+  "status": "done",
+  "rust_path": "crates/vx-game/src/accounts",
+  "test": "crates/vx-game/tests/accounts.rs::microsoft_sign_in_end_to_end_tokens_only_in_the_vault",
   "notes": ""
  },
  {
@@ -574,9 +575,9 @@
   "kind": "external",
   "source": "vortexmc/services/msa.py:22",
   "phase": "4a",
-  "status": "todo",
-  "rust_path": null,
-  "test": null,
+  "status": "done",
+  "rust_path": "crates/vx-game/src/accounts",
+  "test": "crates/vx-game/tests/accounts.rs::microsoft_sign_in_end_to_end_tokens_only_in_the_vault",
   "notes": ""
  },
  {
@@ -584,9 +585,9 @@
   "kind": "external",
   "source": "vortexmc/services/msa.py:57",
   "phase": "4a",
-  "status": "todo",
-  "rust_path": null,
-  "test": null,
+  "status": "done",
+  "rust_path": "crates/vx-game/src/accounts",
+  "test": "crates/vx-game/tests/accounts.rs::microsoft_sign_in_end_to_end_tokens_only_in_the_vault",
   "notes": ""
  },
  {
@@ -594,9 +595,9 @@
   "kind": "external",
   "source": "vortexmc/services/msa.py:58",
   "phase": "4a",
-  "status": "todo",
-  "rust_path": null,
-  "test": null,
+  "status": "done",
+  "rust_path": "crates/vx-game/src/accounts",
+  "test": "crates/vx-game/tests/accounts.rs::microsoft_sign_in_end_to_end_tokens_only_in_the_vault",
   "notes": ""
  },
  {
@@ -604,9 +605,9 @@
   "kind": "external",
   "source": "vortexmc/services/msa.py:59",
   "phase": "4a",
-  "status": "todo",
-  "rust_path": null,
-  "test": null,
+  "status": "done",
+  "rust_path": "crates/vx-game/src/accounts",
+  "test": "crates/vx-game/tests/accounts.rs::microsoft_sign_in_end_to_end_tokens_only_in_the_vault",
   "notes": ""
  },
  {
@@ -614,9 +615,9 @@
   "kind": "external",
   "source": "vortexmc/services/msa.py:60",
   "phase": "4a",
-  "status": "todo",
-  "rust_path": null,
-  "test": null,
+  "status": "done",
+  "rust_path": "crates/vx-game/src/accounts",
+  "test": "crates/vx-game/tests/accounts.rs::microsoft_sign_in_end_to_end_tokens_only_in_the_vault",
   "notes": ""
  },
  {
@@ -624,9 +625,9 @@
   "kind": "external",
   "source": "vortexmc/services/msa.py:61",
   "phase": "4a",
-  "status": "todo",
-  "rust_path": null,
-  "test": null,
+  "status": "done",
+  "rust_path": "crates/vx-game/src/accounts",
+  "test": "crates/vx-game/tests/accounts.rs::microsoft_sign_in_end_to_end_tokens_only_in_the_vault",
   "notes": ""
  },
  {
@@ -677,7 +678,7 @@
   "status": "todo",
   "rust_path": null,
   "test": null,
-  "notes": ""
+  "notes": "skin_catalog.py not ported yet"
  },
  {
   "id": "external/endpoint:https://texture.laby.net",
@@ -687,7 +688,7 @@
   "status": "todo",
   "rust_path": null,
   "test": null,
-  "notes": ""
+  "notes": "skin_catalog.py not ported yet"
  },
  {
   "id": "external/endpoint:https://api.github.com",
@@ -697,7 +698,7 @@
   "status": "todo",
   "rust_path": null,
   "test": null,
-  "notes": ""
+  "notes": "skin_catalog.py not ported yet"
  },
  {
   "id": "external/endpoint:https://raw.githubusercontent.com",
@@ -707,17 +708,17 @@
   "status": "todo",
   "rust_path": null,
   "test": null,
-  "notes": ""
+  "notes": "skin_catalog.py not ported yet"
  },
  {
   "id": "external/endpoint:https://textures.minecraft.net/texture",
   "kind": "external",
   "source": "vortexmc/services/skin_catalog.py:21",
   "phase": "4a",
-  "status": "todo",
-  "rust_path": null,
-  "test": null,
-  "notes": ""
+  "status": "done",
+  "rust_path": "crates/vx-game/src/accounts/skins.rs",
+  "test": "crates/vx-game/tests/accounts.rs::microsoft_skins_profile_upload_variant_cape",
+  "notes": "TEXTURE_HOST, upgraded to https"
  },
  {
   "id": "external/endpoint:https://github.com/{repo}/releases/latest/download",

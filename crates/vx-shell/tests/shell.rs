@@ -665,7 +665,7 @@ fn every_ui_call_is_a_ledger_method_and_every_registered_method_is_called() {
 #[test]
 fn the_app_registers_exactly_registered_methods() {
     let d = tempfile::tempdir().unwrap();
-    let ctx = vx_core::context::AppContext::create(Some(d.path().join("home"))).unwrap();
+    let ctx = test_ctx(Some(d.path().join("home"))).unwrap();
     let app = vx_shell::app::App::build(ctx);
     let mut names = app.registry.names();
     names.sort();
@@ -715,7 +715,7 @@ fn argument_count_errors_match_python() {
         None => return,
     };
     let d = tempfile::tempdir().unwrap();
-    let ctx = vx_core::context::AppContext::create(Some(d.path().join("home"))).unwrap();
+    let ctx = test_ctx(Some(d.path().join("home"))).unwrap();
     let app = vx_shell::app::App::build(ctx);
     for (method, args) in [
         ("get_config", json!([1])),
@@ -739,7 +739,7 @@ fn golden_recordings_match_for_core_methods() {
     // tests/golden_bridge/<method>.json, recorded from Python on a fresh data dir; volatile values normalised.
     let d = tempfile::tempdir().unwrap();
     let home = d.path().join("home");
-    let ctx = vx_core::context::AppContext::create(Some(home.clone())).unwrap();
+    let ctx = test_ctx(Some(home.clone())).unwrap();
     let app = vx_shell::app::App::build(ctx);
     let home_s = home.to_string_lossy().to_string();
     fn norm(v: &Value, home: &str) -> Value {
@@ -930,4 +930,13 @@ fn the_ui_server_serves_icons_and_refuses_cross_site_asks() {
         .0,
         403
     );
+}
+
+/// Like Python's conftest: Microsoft sign-in off unless a test turns it on, and never the real keychain.
+fn test_ctx(
+    home: Option<std::path::PathBuf>,
+) -> vx_core::VxResult<std::sync::Arc<vx_core::context::AppContext>> {
+    std::env::set_var("VORTEX_MS_LOGIN", "0");
+    std::env::set_var("VORTEXMC_TOKEN_STORE", "memory");
+    vx_core::context::AppContext::create(home)
 }

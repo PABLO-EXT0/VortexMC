@@ -432,14 +432,28 @@ fn host_lists_and_url_checks_match_python() {
     assert_eq!(py["ALLOWED_HOSTS"], serde_json::json!(ALLOWED_HOSTS));
     assert_eq!(py["AUTH_HOSTS"], serde_json::json!(AUTH_HOSTS));
     assert_eq!(py["ELY_AUTH_HOSTS"], serde_json::json!(ELY_AUTH_HOSTS));
-    assert_eq!(py["SIGN_IN_PAGE_HOSTS"], serde_json::json!(SIGN_IN_PAGE_HOSTS));
+    assert_eq!(
+        py["SIGN_IN_PAGE_HOSTS"],
+        serde_json::json!(SIGN_IN_PAGE_HOSTS)
+    );
     assert_eq!(py["MAX_REDIRECTS"], MAX_REDIRECTS);
     let urls = [
-        "https://piston-meta.mojang.com/mc/game/version_manifest_v2.json", "http://libraries.minecraft.net/a.jar",
-        "https://evil.example/x", "https://mojang.com.evil.example/", "ftp://mojang.com/x", "", "not a url",
-        "https://login.live.com/oauth20_token.srf", "https://login.live.com:443/x", "https://login.live.com:8443/x",
-        "https://u:p@login.live.com/x", "https://authserver.ely.by/auth/authenticate", "https://www.microsoft.com/link",
-        "https://account.live.com/x", "https://MOJANG.com/x", "https://cdn.modrinth.com/data/x.jar",
+        "https://piston-meta.mojang.com/mc/game/version_manifest_v2.json",
+        "http://libraries.minecraft.net/a.jar",
+        "https://evil.example/x",
+        "https://mojang.com.evil.example/",
+        "ftp://mojang.com/x",
+        "",
+        "not a url",
+        "https://login.live.com/oauth20_token.srf",
+        "https://login.live.com:443/x",
+        "https://login.live.com:8443/x",
+        "https://u:p@login.live.com/x",
+        "https://authserver.ely.by/auth/authenticate",
+        "https://www.microsoft.com/link",
+        "https://account.live.com/x",
+        "https://MOJANG.com/x",
+        "https://cdn.modrinth.com/data/x.jar",
     ];
     let py = o.call(serde_json::json!({"op": "url_checks", "urls": urls}));
     for (u, want) in urls.iter().zip(py.as_array().unwrap()) {

@@ -974,10 +974,10 @@
   "kind": "file_format",
   "source": "vortexmc/services/local_skins.py:98",
   "phase": "4a",
-  "status": "todo",
-  "rust_path": null,
-  "test": null,
-  "notes": ""
+  "status": "done",
+  "rust_path": "crates/vx-game/src/accounts/skins.rs",
+  "test": "crates/vx-game/tests/accounts.rs::local_skins_for_offline_profiles_and_saved_skins",
+  "notes": "set_cape_png ported; the catalog that supplies capes is not"
  },
  {
   "id": "file_format/logging_setup:launcher.log",
@@ -1193,21 +1193,23 @@
   "id": "file_format/offline_skin_server:{base}/tex/{cape}.png",
   "kind": "file_format",
   "source": "vortexmc/services/offline_skin_server.py:47",
-  "phase": "4a",
+  "phase": "4b",
   "status": "todo",
   "rust_path": null,
   "test": null,
-  "notes": ""
+  "notes": "offline_skin_server.py not ported yet (needed by launch for offline skins)",
+  "phase_locked": true
  },
  {
   "id": "file_format/offline_skin_server:{base}/tex/{skin}.png",
   "kind": "file_format",
   "source": "vortexmc/services/offline_skin_server.py:45",
-  "phase": "4a",
+  "phase": "4b",
   "status": "todo",
   "rust_path": null,
   "test": null,
-  "notes": ""
+  "notes": "offline_skin_server.py not ported yet (needed by launch for offline skins)",
+  "phase_locked": true
  },
  {
   "id": "file_format/pack_engines:config/iris.properties",
@@ -1596,9 +1598,9 @@
   "kind": "file_format",
   "source": "vortexmc/services/saved_skins.py:27",
   "phase": "4a",
-  "status": "todo",
-  "rust_path": null,
-  "test": null,
+  "status": "done",
+  "rust_path": "crates/vx-game/src/accounts/skins.rs",
+  "test": "crates/vx-game/tests/accounts.rs::local_skins_for_offline_profiles_and_saved_skins",
   "notes": ""
  },
  {
@@ -1636,10 +1638,10 @@
   "kind": "file_format",
   "source": "vortexmc/services/skins.py:127",
   "phase": "4a",
-  "status": "todo",
-  "rust_path": null,
-  "test": null,
-  "notes": ""
+  "status": "done",
+  "rust_path": "crates/vx-game/src/accounts/skins.rs",
+  "test": "crates/vx-game/tests/accounts.rs::microsoft_skins_profile_upload_variant_cape",
+  "notes": "multipart field name/filename as Python"
  },
  {
   "id": "file_format/sourcetree:accounts.json",

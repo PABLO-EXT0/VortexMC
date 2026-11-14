@@ -477,7 +477,7 @@
   "status": "todo",
   "rust_path": null,
   "test": null,
-  "notes": ""
+  "notes": "not ported: get_cursor_support reports unsupported everywhere"
  },
  {
   "id": "platform/cursor_pos.read",
@@ -487,7 +487,7 @@
   "status": "todo",
   "rust_path": null,
   "test": null,
-  "notes": ""
+  "notes": "not ported: get_cursor_support reports unsupported everywhere"
  },
  {
   "id": "platform/cursor_pos.read#2",
@@ -497,7 +497,7 @@
   "status": "todo",
   "rust_path": null,
   "test": null,
-  "notes": ""
+  "notes": "not ported: get_cursor_support reports unsupported everywhere"
  },
  {
   "id": "platform/cursor_pos.support",
@@ -507,7 +507,7 @@
   "status": "todo",
   "rust_path": null,
   "test": null,
-  "notes": ""
+  "notes": "not ported: get_cursor_support reports unsupported everywhere"
  },
  {
   "id": "platform/cursor_pos.read#3",
@@ -517,7 +517,7 @@
   "status": "todo",
   "rust_path": null,
   "test": null,
-  "notes": ""
+  "notes": "not ported: get_cursor_support reports unsupported everywhere"
  },
  {
   "id": "platform/relaunch.command",

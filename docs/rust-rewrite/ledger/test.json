@@ -46,9 +46,9 @@
    ]
   },
   "status": "todo",
-  "rust_path": null,
+  "rust_path": "crates/vx-game/tests/accounts.rs",
   "test": null,
-  "notes": ""
+  "notes": "accounts part ported (offline accounts); instance part is phase 5"
  },
  {
   "id": "test/test_alive",
@@ -582,9 +582,9 @@
    ]
   },
   "status": "todo",
-  "rust_path": null,
+  "rust_path": "crates/vx-game/tests/accounts.rs",
   "test": null,
-  "notes": ""
+  "notes": "sign-in, refusals, 2FA, renew/expiry, launch auth, sign-out ported; skin system (ely_skins) not"
  },
  {
   "id": "test/test_elyby_browser",
@@ -1284,7 +1284,7 @@
   "id": "test/test_horizon_skins",
   "kind": "test",
   "source": "tests/test_horizon_skins.py",
-  "phase": "4a",
+  "phase": "9",
   "shape": {
    "functions": [
     "test_an_offline_name_hands_its_skin_to_horizon",
@@ -1295,9 +1295,10 @@
    ]
   },
   "status": "todo",
-  "rust_path": null,
+  "rust_path": "crates/vx-game/tests/accounts.rs",
   "test": null,
-  "notes": ""
+  "notes": "Horizon skin parts: phase 9",
+  "phase_locked": true
  },
  {
   "id": "test/test_horizon_ui_browser",
@@ -1760,9 +1761,9 @@
    ]
   },
   "status": "todo",
-  "rust_path": null,
+  "rust_path": "crates/vx-game/tests/accounts.rs",
   "test": null,
-  "notes": ""
+  "notes": "local skins, checks, re-check on read, saved skins ported; offline cape from the catalog not"
  },
  {
   "id": "test/test_login_browser",
@@ -1894,9 +1895,9 @@
    ]
   },
   "status": "todo",
-  "rust_path": null,
+  "rust_path": "crates/vx-game/tests/accounts.rs",
   "test": null,
-  "notes": ""
+  "notes": "end-to-end sign-in, token storage, refresh rotation, revoked refresh, sign-out, skins ported; individual message cases partly"
  },
  {
   "id": "test/test_microsoft_flows",
@@ -1930,9 +1931,9 @@
    ]
   },
   "status": "todo",
-  "rust_path": null,
+  "rust_path": "crates/vx-game/tests/accounts.rs",
   "test": null,
-  "notes": ""
+  "notes": "device flow, XSTS/approval/no-license/declined kinds ported; MBI_SSL route covered only by the Python suite"
  },
  {
   "id": "test/test_mod_icons",
@@ -2133,7 +2134,7 @@
   "status": "todo",
   "rust_path": null,
   "test": null,
-  "notes": ""
+  "notes": "offline_skin_server.py not ported"
  },
  {
   "id": "test/test_old_settings_render",
@@ -2223,9 +2224,9 @@
    ]
   },
   "status": "todo",
-  "rust_path": null,
+  "rust_path": "crates/vx-game/tests/accounts.rs",
   "test": null,
-  "notes": ""
+  "notes": "gate on/off, owner/no owner, offline reason ported; multi-account lending cases not yet"
  },
  {
   "id": "test/test_packaging",
@@ -2891,7 +2892,7 @@
   "status": "todo",
   "rust_path": null,
   "test": null,
-  "notes": ""
+  "notes": "skin_catalog.py not ported"
  },
  {
   "id": "test/test_skin_override",
@@ -2908,7 +2909,7 @@
   "status": "todo",
   "rust_path": null,
   "test": null,
-  "notes": ""
+  "notes": "skin override (launch-time look) not ported"
  },
  {
   "id": "test/test_soft_model",

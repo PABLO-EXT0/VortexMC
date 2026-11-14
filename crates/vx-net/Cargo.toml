@@ -12,7 +12,7 @@ serde_json.workspace = true
 tracing.workspace = true
 tokio.workspace = true
 # rustls: no system OpenSSL dependency; system proxies (HTTP(S)_PROXY / NO_PROXY) are honoured like httpx.
-reqwest = { version = "0.12", default-features = false, features = ["rustls-tls", "stream", "json", "gzip"] }
+reqwest = { version = "0.12", default-features = false, features = ["rustls-tls", "stream", "json", "gzip", "multipart"] }
 # bundled: the queue and API cache files are the same sqlite files Python writes, on every platform
 rusqlite = { version = "0.32", features = ["bundled"] }
 futures-util = { version = "0.3", default-features = false }

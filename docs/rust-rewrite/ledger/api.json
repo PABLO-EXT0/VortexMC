@@ -243,9 +243,9 @@
    "return_keys": [],
    "doc": ""
   },
-  "status": "todo",
-  "rust_path": null,
-  "test": null,
+  "status": "done",
+  "rust_path": "crates/vx-game/src/accounts/bridge.rs",
+  "test": "crates/vx-game/tests/accounts.rs::offline_accounts_add_remove_and_switch",
   "notes": ""
  },
  {
@@ -265,9 +265,9 @@
    "return_keys": [],
    "doc": ""
   },
-  "status": "todo",
-  "rust_path": null,
-  "test": null,
+  "status": "done",
+  "rust_path": "crates/vx-game/src/accounts/bridge.rs",
+  "test": "crates/vx-game/tests/accounts.rs::bridge_validation_matches_the_golden_recordings",
   "notes": ""
  },
  {
@@ -287,9 +287,9 @@
    "return_keys": [],
    "doc": ""
   },
-  "status": "todo",
-  "rust_path": null,
-  "test": null,
+  "status": "done",
+  "rust_path": "crates/vx-game/src/accounts/bridge.rs",
+  "test": "crates/vx-game/tests/accounts.rs::offline_accounts_add_remove_and_switch",
   "notes": ""
  },
  {
@@ -309,9 +309,9 @@
    "return_keys": [],
    "doc": ""
   },
-  "status": "todo",
-  "rust_path": null,
-  "test": null,
+  "status": "done",
+  "rust_path": "crates/vx-game/src/accounts/bridge.rs",
+  "test": "crates/vx-game/tests/accounts.rs::offline_accounts_add_remove_and_switch",
   "notes": ""
  },
  {
@@ -331,9 +331,9 @@
    "return_keys": [],
    "doc": ""
   },
-  "status": "todo",
-  "rust_path": null,
-  "test": null,
+  "status": "done",
+  "rust_path": "crates/vx-game/src/accounts/bridge.rs",
+  "test": "crates/vx-game/tests/accounts.rs::microsoft_sign_in_end_to_end_tokens_only_in_the_vault",
   "notes": ""
  },
  {
@@ -355,9 +355,9 @@
    "return_keys": [],
    "doc": ""
   },
-  "status": "todo",
-  "rust_path": null,
-  "test": null,
+  "status": "done",
+  "rust_path": "crates/vx-game/src/accounts/bridge.rs",
+  "test": "crates/vx-game/tests/accounts.rs::microsoft_sign_in_end_to_end_tokens_only_in_the_vault",
   "notes": ""
  },
  {
@@ -383,9 +383,9 @@
    "return_keys": [],
    "doc": "Signs in to Ely.by with a username or email and the password (and the authenticator code when it asks)."
   },
-  "status": "todo",
-  "rust_path": null,
-  "test": null,
+  "status": "done",
+  "rust_path": "crates/vx-game/src/accounts/bridge.rs",
+  "test": "crates/vx-game/tests/accounts.rs::elyby_sign_in_two_factor_renew_and_launch",
   "notes": ""
  },
  {
@@ -404,9 +404,9 @@
    "doc": ""
   },
   "status": "todo",
-  "rust_path": null,
+  "rust_path": "crates/vx-game/src/accounts/bridge.rs",
   "test": null,
-  "notes": ""
+  "notes": "implemented (sign_in_page check + open_url); not tested: it opens the real browser"
  },
  {
   "id": "api/get_account_skin",
@@ -425,9 +425,9 @@
    "return_keys": [],
    "doc": ""
   },
-  "status": "todo",
-  "rust_path": null,
-  "test": null,
+  "status": "done",
+  "rust_path": "crates/vx-game/src/accounts/bridge.rs",
+  "test": "crates/vx-game/tests/accounts.rs::microsoft_skins_profile_upload_variant_cape",
   "notes": ""
  },
  {
@@ -447,9 +447,9 @@
    "return_keys": [],
    "doc": ""
   },
-  "status": "todo",
-  "rust_path": null,
-  "test": null,
+  "status": "done",
+  "rust_path": "crates/vx-game/src/accounts/bridge.rs",
+  "test": "crates/vx-game/tests/accounts.rs::microsoft_skins_profile_upload_variant_cape",
   "notes": ""
  },
  {
@@ -471,9 +471,9 @@
    "return_keys": [],
    "doc": ""
   },
-  "status": "todo",
-  "rust_path": null,
-  "test": null,
+  "status": "done",
+  "rust_path": "crates/vx-game/src/accounts/bridge.rs",
+  "test": "crates/vx-game/tests/accounts.rs::microsoft_skins_profile_upload_variant_cape",
   "notes": ""
  },
  {
@@ -494,9 +494,9 @@
    "return_keys": [],
    "doc": ""
   },
-  "status": "todo",
-  "rust_path": null,
-  "test": null,
+  "status": "done",
+  "rust_path": "crates/vx-game/src/accounts/bridge.rs",
+  "test": "crates/vx-game/tests/accounts.rs::local_skins_for_offline_profiles_and_saved_skins",
   "notes": ""
  },
  {
@@ -516,9 +516,9 @@
    "return_keys": [],
    "doc": ""
   },
-  "status": "todo",
-  "rust_path": null,
-  "test": null,
+  "status": "done",
+  "rust_path": "crates/vx-game/src/accounts/bridge.rs",
+  "test": "crates/vx-game/tests/accounts.rs::microsoft_skins_profile_upload_variant_cape",
   "notes": ""
  },
  {
@@ -541,9 +541,9 @@
    "return_keys": [],
    "doc": ""
   },
-  "status": "todo",
-  "rust_path": null,
-  "test": null,
+  "status": "done",
+  "rust_path": "crates/vx-game/src/accounts/bridge.rs",
+  "test": "crates/vx-game/tests/accounts.rs::microsoft_skins_profile_upload_variant_cape",
   "notes": ""
  },
  {
@@ -2425,9 +2425,9 @@
    "doc": ""
   },
   "status": "todo",
-  "rust_path": null,
+  "rust_path": "crates/vx-game/src/accounts/bridge.rs",
   "test": null,
-  "notes": ""
+  "notes": "registered but always 'unsupported': the Windows GetCursorPos and X11 readers of cursor_pos.py are not ported yet (Python also reports unsupported on Wayland/macOS/X11 without python-xlib)"
  },
  {
   "id": "api/get_cursor_position",
@@ -2445,9 +2445,9 @@
    "doc": "Screen pixels, or None. Polled by Home at up to 30 Hz, only while the cursor is outside the window."
   },
   "status": "todo",
-  "rust_path": null,
+  "rust_path": "crates/vx-game/src/accounts/bridge.rs",
   "test": null,
-  "notes": ""
+  "notes": "registered but always 'unsupported': the Windows GetCursorPos and X11 readers of cursor_pos.py are not ported yet (Python also reports unsupported on Wayland/macOS/X11 without python-xlib)"
  },
  {
   "id": "api/horizon_status",
@@ -5352,7 +5352,7 @@
   "status": "todo",
   "rust_path": null,
   "test": null,
-  "notes": ""
+  "notes": "services/skin_catalog.py (LabyMod + Critical catalogs, cape PNGs) not ported yet"
  },
  {
   "id": "api/skin_capes",
@@ -5372,7 +5372,7 @@
   "status": "todo",
   "rust_path": null,
   "test": null,
-  "notes": ""
+  "notes": "services/skin_catalog.py (LabyMod + Critical catalogs, cape PNGs) not ported yet"
  },
  {
   "id": "api/skin_texture",
@@ -5397,7 +5397,7 @@
   "status": "todo",
   "rust_path": null,
   "test": null,
-  "notes": ""
+  "notes": "services/skin_catalog.py (LabyMod + Critical catalogs, cape PNGs) not ported yet"
  },
  {
   "id": "api/list_saved_skins",
@@ -5414,9 +5414,9 @@
    "return_keys": [],
    "doc": ""
   },
-  "status": "todo",
-  "rust_path": null,
-  "test": null,
+  "status": "done",
+  "rust_path": "crates/vx-game/src/accounts/bridge.rs",
+  "test": "crates/vx-game/tests/accounts.rs::local_skins_for_offline_profiles_and_saved_skins",
   "notes": ""
  },
  {
@@ -5440,9 +5440,9 @@
    "return_keys": [],
    "doc": ""
   },
-  "status": "todo",
-  "rust_path": null,
-  "test": null,
+  "status": "done",
+  "rust_path": "crates/vx-game/src/accounts/bridge.rs",
+  "test": "crates/vx-game/tests/accounts.rs::local_skins_for_offline_profiles_and_saved_skins",
   "notes": ""
  },
  {
@@ -5462,9 +5462,9 @@
    "return_keys": [],
    "doc": ""
   },
-  "status": "todo",
-  "rust_path": null,
-  "test": null,
+  "status": "done",
+  "rust_path": "crates/vx-game/src/accounts/bridge.rs",
+  "test": "crates/vx-game/tests/accounts.rs::local_skins_for_offline_profiles_and_saved_skins",
   "notes": ""
  },
  {
@@ -5490,7 +5490,7 @@
   "status": "todo",
   "rust_path": null,
   "test": null,
-  "notes": ""
+  "notes": "services/skin_catalog.py (LabyMod + Critical catalogs, cape PNGs) not ported yet"
  },
  {
   "id": "api/plan_world_transfer",

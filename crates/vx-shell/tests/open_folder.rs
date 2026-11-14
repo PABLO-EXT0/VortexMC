@@ -17,7 +17,7 @@ fn fake_bin(dir: &std::path::Path, script: &str) {
 #[test]
 fn opening_folders_through_the_bridge() {
     let d = tempfile::tempdir().unwrap();
-    let ctx = vx_core::context::AppContext::create(Some(d.path().join("home"))).unwrap();
+    let ctx = test_ctx(Some(d.path().join("home"))).unwrap();
     let app = vx_shell::app::App::build(ctx);
     let call = |m: &str, a| vx_shell::dispatch::dispatch(&app.registry, m, a);
     let old_path = std::env::var("PATH").unwrap_or_default();
@@ -69,4 +69,13 @@ fn opening_folders_through_the_bridge() {
             && e.message.contains("no file manager opener")
     );
     std::env::set_var("PATH", old_path);
+}
+
+/// Like Python's conftest: Microsoft sign-in off unless a test turns it on, and never the real keychain.
+fn test_ctx(
+    home: Option<std::path::PathBuf>,
+) -> vx_core::VxResult<std::sync::Arc<vx_core::context::AppContext>> {
+    std::env::set_var("VORTEX_MS_LOGIN", "0");
+    std::env::set_var("VORTEXMC_TOKEN_STORE", "memory");
+    vx_core::context::AppContext::create(home)
 }
