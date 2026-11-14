@@ -55,10 +55,10 @@ impl FastMode {
         let rows: Vec<Value> = std::thread::scope(|s| {
             let hs: Vec<_> = CURATED.iter().map(|(slug, title, does, tier)| s.spawn(move || {
                 let mut out = json!({"slug": slug, "title": title, "does": does, "tier": tier, "available": false, "version": "", "installed": false, "reason": ""});
-                match client.versions(slug, mc, &loaders) {
+                match client.versions(slug, mc, loaders) {
                     Err(e) if e.code == "not_found" => out["reason"] = json!("Not found on Modrinth."),
                     Err(e) => { out["error"] = json!(e.code); out["reason"] = json!(e.message) }
-                    Ok(v) => match pick_best(&v, mc, &loaders).filter(|b| b["downloadable"] == true) {
+                    Ok(v) => match pick_best(&v, mc, loaders).filter(|b| b["downloadable"] == true) {
                         None => out["reason"] = json!(format!("No Fabric build for Minecraft {mc} yet.")),
                         Some(best) => {
                             out["available"] = json!(true);

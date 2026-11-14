@@ -157,7 +157,7 @@ fn cf_loader(manifest: &Map<String, Value>) -> VxResult<(String, String)> {
     };
     let pick = loaders.iter().find(|m| m.get("primary").is_some_and(vx_core::bridge::truthy)).unwrap_or(&loaders[0]);
     let ident = pick.get("id").and_then(Value::as_str);
-    let (name, version) = ident.unwrap_or("").split_once('-').map(|(a, b)| (a, b)).unwrap_or((ident.unwrap_or(""), ""));
+    let (name, version) = ident.unwrap_or("").split_once('-').unwrap_or((ident.unwrap_or(""), ""));
     if !LOADERS.iter().any(|(k, _)| *k == name) || !SAFE_VERSION.is_match(version) {
         let shown = ident.map(String::from).unwrap_or_else(|| "None".into());
         return Err(bad(format!("The pack needs a mod loader VortexMC does not support ({})", chars(&shown, 40))));

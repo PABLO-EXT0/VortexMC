@@ -68,7 +68,7 @@ impl App {
         let _ = launch.launcher.injector.set(vx_game::launch::authlib::AuthlibInjector::new(ctx.paths.root.join("authlib"), net.downloader.clone()));
         let sk = accounts.skins.clone();
         let _ = launch.launcher.look.set(Box::new(move |a| sk.look_with(a, true)));
-        let _ = launch.launcher.skin_mod.set(Box::new(|g| vx_content::mods::skin_override::skin_mod_in(g)));
+        let _ = launch.launcher.skin_mod.set(Box::new(vx_content::mods::skin_override::skin_mod_in));
         let content = vx_content::services::ContentServices::new(&ctx, audit.clone(), &launch, &net);
         let health = {
             let m = launch.mojang.clone();

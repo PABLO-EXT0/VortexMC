@@ -57,8 +57,8 @@ fn handshake_set_and_clear_activity() {
     let mut ipc = DiscordIpc::new(CID, Some(vec![format!("{}x", f.path), f.path.clone()]), None); // the first slot does not exist: skipped
     ipc.connect().unwrap();
     assert!(ipc.connected());
-    assert_eq!(ipc.set_activity(Some(&json!({"details": "Playing Minecraft"}))).unwrap(), true);
-    assert_eq!(ipc.set_activity(None).unwrap(), true);
+    assert!(ipc.set_activity(Some(&json!({"details": "Playing Minecraft"}))).unwrap());
+    assert!(ipc.set_activity(None).unwrap());
     ipc.close();
     std::thread::sleep(std::time::Duration::from_millis(100));
     let r = f.received.lock().unwrap().clone();
@@ -73,7 +73,7 @@ fn error_reply_is_not_fatal_and_pings_are_answered() {
     let f = fake(d.path(), 0, Opts { ready: true, reply_error: true, ping_first: true, ..Default::default() });
     let mut ipc = DiscordIpc::new(CID, Some(vec![f.path.clone()]), None);
     ipc.connect().unwrap();
-    assert_eq!(ipc.set_activity(Some(&json!({"details": "x"}))).unwrap(), false);
+    assert!(!ipc.set_activity(Some(&json!({"details": "x"}))).unwrap());
     assert!(ipc.connected());
     std::thread::sleep(std::time::Duration::from_millis(100));
     assert!(f.received.lock().unwrap().iter().any(|(op, _)| *op == OP_PONG));

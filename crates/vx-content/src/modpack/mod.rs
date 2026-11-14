@@ -19,7 +19,7 @@ use resolve::{HostOk, Lookups};
 use serde_json::{json, Map, Value};
 use state::{plan_update, read_record, view, write_record, RECORD};
 use std::collections::HashSet;
-use std::path::{Path, PathBuf};
+use std::path::Path;
 use std::sync::Arc;
 use vx_core::audit::AuditLog;
 use vx_core::fsutil::inside;
@@ -260,9 +260,8 @@ impl Modpacks {
     // --- overrides ---
     /// Unpack the pack's own files into `stage` (checked, size-capped). Returns them with their sha1.
     pub fn stage_overrides(&self, archive: &Path, overrides: &[Value], stage: &Path, task: &Task, span: (f64, f64)) -> VxResult<Vec<Value>> {
-        let wrap = |e: VxError| if e.code == "validation" && e.message.starts_with("Could not unpack the modpack") { e } else { e };
         let mut zip = open_zip(archive).map_err(|e| VxError::validation(format!("Could not unpack the modpack: {}", e.message)))?;
-        let infos = check_zip(&mut zip, &ZipLimits::default()).map_err(wrap)?;
+        let infos = check_zip(&mut zip, &ZipLimits::default())?;
         let by_name: std::collections::HashMap<&str, _> = infos.iter().map(|i| (i.raw_name.as_str(), i)).collect();
         let mut out = vec![];
         for (n, o) in overrides.iter().enumerate() {
@@ -410,7 +409,7 @@ impl Modpacks {
     }
 
     #[allow(clippy::too_many_arguments)]
-    fn update_inner(&self, instance_id: &str, version_id: &str, task: &Task, instance: &Value, record: &Value, game: &Path, handle: &str, stage: &PathBuf) -> VxResult<Value> {
+    fn update_inner(&self, instance_id: &str, version_id: &str, task: &Task, instance: &Value, record: &Value, game: &Path, handle: &str, stage: &Path) -> VxResult<Value> {
         self.run_fetch(handle, record["source"].as_str().unwrap_or(""), record["project_id"].as_str().unwrap_or(""), version_id, task, (0.0, 0.2))?;
         task.update(Some(0.2), Some("Reading the new version"), None);
         let Parsed { pack, res, entry } = self.parsed(handle)?;

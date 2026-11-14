@@ -116,7 +116,7 @@ fn reset_config_backs_up_and_restore_brings_it_back() {
     r.repair.restore_config(&r.id, &res["backup"]).unwrap();
     assert_eq!(std::fs::read_to_string(cfg.join("a.toml")).unwrap(), "keep=1");
     assert_eq!(r.repair.restore_config(&r.id, &json!("../x.zip")).unwrap_err().code, "validation");
-    assert_eq!(r.repair.reset_config(&r.id).is_ok(), true);
+    assert!(r.repair.reset_config(&r.id).is_ok());
     assert_eq!(r.repair.reset_config(&r.id).unwrap_err().code, "validation"); // nothing left to back up
 }
 

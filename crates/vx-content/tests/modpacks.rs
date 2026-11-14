@@ -89,7 +89,7 @@ fn site(w: &World) -> Vec<Value> {
     vec![mr_entry("mods/a.jar", &jar(), &format!("{h}/cdn/a.jar"), None), mr_entry("mods/b.jar", &lib(), &format!("{h}/cdn/b.jar"), Some(json!({"client": "optional", "server": "required"})))]
 }
 
-fn err(r: VxResult<Value>) -> vx_core::VxError { r.err().expect("expected a refusal") }
+fn err(r: VxResult<Value>) -> vx_core::VxError { r.expect_err("expected a refusal") }
 
 // --- parsing and safety ---
 #[test]

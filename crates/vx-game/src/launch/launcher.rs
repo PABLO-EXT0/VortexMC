@@ -48,6 +48,11 @@ pub trait SafeRun: Send + Sync {
     fn restore(&self, id: &str) -> usize;
 }
 
+/// account -> the launcher skin an offline player shows
+pub type LookFn = Box<dyn Fn(&Value) -> Value + Send + Sync>;
+/// game dir -> the name of an enabled skin-loading mod
+pub type SkinModFn = Box<dyn Fn(&std::path::Path) -> Option<String> + Send + Sync>;
+
 /// (instance id, started, exit code, crashed, console) -> the crash history
 pub type ExitRecorder = Box<dyn Fn(&str, f64, i32, bool, Vec<String>) + Send + Sync>;
 
@@ -72,9 +77,9 @@ pub struct Launcher {
     pub offline_skins: super::skinserver::OfflineSkinServer,
     pub injector: std::sync::OnceLock<super::authlib::AuthlibInjector>,
     /// account -> `{skin, model, cape?}` for an offline player (the skin router's `look`)
-    pub look: std::sync::OnceLock<Box<dyn Fn(&Value) -> Value + Send + Sync>>,
+    pub look: std::sync::OnceLock<LookFn>,
     /// game dir -> name of an enabled skin-loading mod (vx-content reads the jars)
-    pub skin_mod: std::sync::OnceLock<Box<dyn Fn(&std::path::Path) -> Option<String> + Send + Sync>>,
+    pub skin_mod: std::sync::OnceLock<SkinModFn>,
     games: Mutex<HashMap<String, Arc<GameSession>>>,
 }
 
@@ -300,7 +305,7 @@ impl Launcher {
             session.note("Signed in with Ely.by: skins and servers use your Ely.by account", "INFO");
         } else if !online && account["type"] == "offline" {
             // The launcher's skin for an offline player; a skin-loading mod in the instance takes priority.
-            let look = self.look.get().map(|f| f(account)).filter(|l| vx_core::bridge::truthy(l)).filter(|_| self.injector.get().is_some());
+            let look = self.look.get().map(|f| f(account)).filter(vx_core::bridge::truthy).filter(|_| self.injector.get().is_some());
             if let Some(look) = look {
                 if let Some(m) = self.skin_mod.get().and_then(|f| f(&game_dir)) {
                     session.note(&format!("{m} is installed: its skin is used instead of the launcher's"), "INFO");
