@@ -44,6 +44,9 @@ pub fn default_identity() -> (String, String) {
     release_identity(&|k| std::env::var(k).ok(), shipped())
 }
 
+/// What starts the Windows installer (a parameter so a test never runs one).
+pub type Spawner = Box<dyn Fn(&Path, &[&str]) -> std::io::Result<()> + Send + Sync>;
+
 pub struct Updater {
     pub dir: PathBuf,
     pub bus: EventBus,
@@ -56,7 +59,7 @@ pub struct Updater {
     /// `$APPIMAGE`, read through here so a test sets it without touching the process environment.
     pub appimage: Box<dyn Fn() -> Option<String> + Send + Sync>,
     pub windows: bool,
-    pub spawn: Box<dyn Fn(&Path, &[&str]) -> std::io::Result<()> + Send + Sync>,
+    pub spawn: Spawner,
     last: Mutex<Option<Value>>,
 }
 

@@ -161,13 +161,13 @@ pub fn install(app: &App) {
     *app.content.pick_modpack.lock().unwrap() =
         Some(Arc::new(|| open_file(&["Modpacks (*.mrpack;*.zip)", ALL])));
     *app.content.pick_pack.lock().unwrap() = Some(Arc::new(|kind| open_file(pack_types(kind))));
-    *app.content.save_dialog.lock().unwrap() = Some(Arc::new(|name, label| save_file(name, label)));
+    *app.content.save_dialog.lock().unwrap() = Some(Arc::new(save_file));
     *app.horizon.open_dialog.lock().unwrap() = Some(Arc::new(|kind, types| {
         if kind == "folder" {
             open_folder()
         } else {
             let mut all: Vec<&str> = types.to_vec();
-            if !all.iter().any(|t| *t == ALL) {
+            if !all.contains(&ALL) {
                 all.push(ALL);
             }
             open_file(&all)

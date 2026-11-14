@@ -14,7 +14,7 @@ fn b64(d: &[u8]) -> String {
 }
 
 struct T {
-    d: tempfile::TempDir,
+    _d: tempfile::TempDir,
     app: vx_shell::app::App,
 }
 
@@ -24,7 +24,7 @@ fn t() -> T {
     let d = tempfile::tempdir().unwrap();
     let ctx = vx_core::context::AppContext::create(Some(d.path().join("home"))).unwrap();
     let app = vx_shell::app::App::build(ctx);
-    T { d, app }
+    T { _d: d, app }
 }
 
 impl T {
