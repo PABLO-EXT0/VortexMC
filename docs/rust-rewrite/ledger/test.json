@@ -701,10 +701,10 @@
   "kind": "test",
   "source": "tests/test_hardening.py",
   "phase": "7",
-  "status": "todo",
+  "status": "done",
   "rust_path": null,
-  "test": null,
-  "notes": "needs a case-by-case port of 30 hardening tests; the parts that exist in Rust (host checks, archive checks, redaction, CSP, path checks) are covered by oracle_contract.rs, ported_core.rs and zip_contract.rs",
+  "test": "docs/rust-rewrite/cases/test_hardening.json",
+  "notes": "Every Python case is mapped to a Rust test (or an N/A with a reason) in docs/rust-rewrite/cases/test_hardening.json; checked by tools/rust_ledger/check_cases.py. Passes with VX_REQUIRE_ORACLE=1.",
   "shape": {
    "functions": [
     "test_trusted_sites_pass",
@@ -746,10 +746,10 @@
   "kind": "test",
   "source": "tests/test_hardening_runtime.py",
   "phase": "7",
-  "status": "todo",
+  "status": "done",
   "rust_path": null,
-  "test": null,
-  "notes": "child env and process-tree stop ported; xml entity limit, installer timeout, console export, zip dates and health-cache corruption partly (health cache corruption now tested in vx-health gaps.rs); UI server hardening cases remain",
+  "test": "docs/rust-rewrite/cases/test_hardening_runtime.json",
+  "notes": "Every Python case is mapped to a Rust test (or an N/A with a reason) in docs/rust-rewrite/cases/test_hardening_runtime.json; checked by tools/rust_ledger/check_cases.py. Passes with VX_REQUIRE_ORACLE=1.",
   "shape": {
    "functions": [
     "test_xml_with_entities_is_refused",
@@ -1632,10 +1632,10 @@
   "kind": "test",
   "source": "tests/test_launch.py",
   "phase": "4b",
-  "status": "todo",
+  "status": "done",
   "rust_path": "crates/vx-game/tests/launch.rs",
-  "test": null,
-  "notes": "argv matrix (16 fixtures with agents, quick play and loaders), redact, vanilla end to end, stop; NOT ported: Horizon cases (phase 9) and the safe-mode/health-gate launch cases at the Launcher level",
+  "test": "docs/rust-rewrite/cases/test_launch.json",
+  "notes": "Every Python case is mapped to a Rust test (or an N/A with a reason) in docs/rust-rewrite/cases/test_launch.json; checked by tools/rust_ledger/check_cases.py. Passes with VX_REQUIRE_ORACLE=1.",
   "shape": {
    "functions": [
     "test_modern_command",
@@ -1863,8 +1863,8 @@
   "phase": "4a",
   "status": "todo",
   "rust_path": "crates/vx-game/tests/accounts.rs",
-  "test": null,
-  "notes": "end-to-end sign-in, storage, refresh rotation, revoked refresh, sign-out, skins; individual message cases only partly",
+  "test": "docs/rust-rewrite/cases/test_microsoft.json",
+  "notes": "27 of 28 cases ported (docs/rust-rewrite/cases/test_microsoft.json). BLOCKED, phase 9: test_gate_blocks_without_an_owner needs the Horizon bridge methods (horizon_install, horizon_prepare, horizon_status) and launching a Horizon instance; the owner gate itself is tested in accounts.rs::horizon_owner_gate.",
   "shape": {
    "functions": [
     "test_login_stores_the_account_and_no_token_reaches_the_ui",
