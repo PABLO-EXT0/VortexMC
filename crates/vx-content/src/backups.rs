@@ -2,6 +2,7 @@
 //! overwrites: a world comes back as "Name (restored)", an instance as a new instance. Nothing is written while the
 //! game runs, and every zip is built in tmp/ and moved into place whole.
 
+use crate::progress::Progress;
 use crate::worlds::{IsActive, Worlds};
 use crate::{free_bytes, fsx};
 use regex::Regex;
@@ -12,7 +13,6 @@ use std::sync::{Arc, LazyLock};
 use vx_core::fsutil::{read_json, write_json};
 use vx_core::paths::Paths;
 use vx_core::security::{check_zip, extract_member, open_zip, safe_join, ZipLimits};
-use vx_core::tasks::Task;
 use vx_core::{VxError, VxResult};
 use vx_game::instances::{CreateSpec, Instances, DEFAULT_MEMORY};
 
@@ -143,7 +143,7 @@ impl Backups {
         Ok(())
     }
 
-    fn write(&self, instance_id: &str, kind: &str, entries: &[Entry], meta: Value, task: &Task) -> VxResult<Value> {
+    fn write(&self, instance_id: &str, kind: &str, entries: &[Entry], meta: Value, task: &dyn Progress) -> VxResult<Value> {
         let folder = self.folder(instance_id)?;
         let bid = format!("{}-{}", crate::local_stamp(), &uuid::Uuid::new_v4().simple().to_string()[..4]);
         let total: u64 = entries.iter().map(|e| e.2).sum();
@@ -159,7 +159,7 @@ impl Backups {
                 .large_file(true);
             let mut done = 0u64;
             for (src, arc, size) in entries {
-                task.check_cancelled()?;
+                task.check()?;
                 let Ok(mut f) = std::fs::File::open(src) else { continue };
                 z.start_file(arc.as_str(), opts).map_err(|e| io(e.into()))?;
                 let mut buf = vec![0u8; 256 * 1024];
@@ -173,7 +173,7 @@ impl Backups {
                 task.update(Some(0.97 * done as f64 / total.max(1) as f64), Some(&format!("Saving {name}")), None);
             }
             z.finish().map_err(|e| io(e.into()))?;
-            task.check_cancelled()?;
+            task.check()?;
             fsx::mv(&part, &folder.join(format!("{bid}.zip"))).map_err(io)?;
             let mut note = meta.clone();
             note["id"] = json!(bid);
@@ -189,7 +189,7 @@ impl Backups {
         Ok(json!({"id": bid, "size": size}))
     }
 
-    pub fn create_world(&self, instance_id: &str, world: &Value, task: &Task) -> VxResult<Value> {
+    pub fn create_world(&self, instance_id: &str, world: &Value, task: &dyn Progress) -> VxResult<Value> {
         self.require_stopped(instance_id)?;
         let src = self.worlds.path(instance_id, world)?;
         task.update(None, Some("Counting files"), None);
@@ -199,7 +199,7 @@ impl Backups {
         self.write(instance_id, "world", &entries, json!({"world": name, "label": name, "mc_version": mc}), task)
     }
 
-    pub fn create_instance(&self, instance_id: &str, task: &Task) -> VxResult<Value> {
+    pub fn create_instance(&self, instance_id: &str, task: &dyn Progress) -> VxResult<Value> {
         self.require_stopped(instance_id)?;
         let inst = self.instances.get(instance_id)?;
         if inst["type"] == "horizon" {
@@ -262,11 +262,11 @@ impl Backups {
         Ok(RestorePlan { kind: "instance".into(), instance_id: instance_id.into(), zip, source: String::new(), name: label, new_id: id })
     }
 
-    pub fn run_restore(&self, plan: &RestorePlan, task: &Task) -> VxResult<()> {
+    pub fn run_restore(&self, plan: &RestorePlan, task: &dyn Progress) -> VxResult<()> {
         let stage = self.paths.tmp_dir().join(format!("restore-{}", &uuid::Uuid::new_v4().simple().to_string()[..8]));
         let r = (|| -> VxResult<()> {
             self.extract(plan, &stage, task)?;
-            task.check_cancelled()?;
+            task.check()?;
             let io = |e: std::io::Error| VxError::fs(format!("Could not restore the backup: {e}"));
             if plan.kind == "world" {
                 let saves = self.worlds.saves(&plan.instance_id)?;
@@ -295,7 +295,7 @@ impl Backups {
         r
     }
 
-    fn extract(&self, plan: &RestorePlan, stage: &Path, task: &Task) -> VxResult<()> {
+    fn extract(&self, plan: &RestorePlan, stage: &Path, task: &dyn Progress) -> VxResult<()> {
         let damaged = || VxError::validation("That backup is damaged and cannot be restored.");
         let mut zf = open_zip(&plan.zip).map_err(|_| damaged())?;
         let lim = ZipLimits { max_files: MAX_FILES, max_total: BIG, max_member: BIG, max_ratio: BIG };
@@ -312,7 +312,7 @@ impl Backups {
         }
         let mut done = 0u64;
         for info in &infos {
-            task.check_cancelled()?;
+            task.check()?;
             extract_member(&mut zf, info, &safe_join(stage, &info.name)?, BIG)?;
             done += info.size;
             let leaf = info.name.rsplit('/').next().unwrap();

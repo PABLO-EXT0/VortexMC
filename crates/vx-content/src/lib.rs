@@ -2,7 +2,13 @@
 
 pub mod backups;
 pub mod fsx;
+pub mod progress;
+pub mod removal;
+pub mod storage_usage;
 pub mod trash;
+pub mod world_copy;
+pub mod world_transfer;
+pub mod world_trash;
 pub mod world_facts;
 pub mod worlds;
 
@@ -36,6 +42,22 @@ pub fn free_bytes(path: &std::path::Path) -> u64 {
     }
     let _ = path;
     u64::MAX
+}
+
+/// (free, total) bytes of the disk holding `path`, like `shutil.disk_usage` (None where unknown).
+pub fn disk_usage(path: &std::path::Path) -> Option<(u64, u64)> {
+    #[cfg(unix)]
+    {
+        use std::os::unix::ffi::OsStrExt;
+        let c = std::ffi::CString::new(path.as_os_str().as_bytes()).ok()?;
+        let mut s: libc::statvfs = unsafe { std::mem::zeroed() };
+        if unsafe { libc::statvfs(c.as_ptr(), &mut s) } == 0 {
+            let fr = s.f_frsize as u64;
+            return Some(((s.f_bavail as u64).saturating_mul(fr), (s.f_blocks as u64).saturating_mul(fr)));
+        }
+    }
+    let _ = path;
+    None
 }
 
 /// `time.strftime("%Y%m%d-%H%M%S")` in local time.
