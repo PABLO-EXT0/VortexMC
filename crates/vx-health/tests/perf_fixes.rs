@@ -77,7 +77,7 @@ fn jar(id: &str, depends: Value) -> Vec<u8> {
 #[test]
 fn health_fixes_disable_enable_patch_and_forged_requests_are_refused() {
     use vx_content::content::{snapshots::Snapshots, store::ContentStore};
-    use vx_content::mods::{manager::Mods, updates::ModUpdates};
+    use vx_content::mods::updates::ModUpdates;
     use vx_health::{engine::Health, fixes::Fixes};
     let d = tempfile::tempdir().unwrap();
     let ctx = vx_core::context::AppContext::create(Some(d.path().join("home"))).unwrap();
