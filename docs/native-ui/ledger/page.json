@@ -64,20 +64,20 @@
   "kind": "page",
   "source": "vortexmc/ui/js/pages/instance.js",
   "phase": "U5",
-  "status": "todo",
-  "rust_path": null,
-  "test": null,
-  "notes": ""
+  "status": "done",
+  "rust_path": "crates/vx-ui/src/pages_u5/; crates/vx-ui/ui/instances.slint",
+  "test": "cargo test -p vx-ui --test u5_pages; cargo test -p vx-ui u5::views",
+  "notes": "pages drawn from ui/instances.slint; gaps are the todo component rows"
  },
  {
   "id": "page/instances",
   "kind": "page",
   "source": "vortexmc/ui/js/pages/instances.js",
   "phase": "U5",
-  "status": "todo",
-  "rust_path": null,
-  "test": null,
-  "notes": ""
+  "status": "done",
+  "rust_path": "crates/vx-ui/src/pages_u5/; crates/vx-ui/ui/instances.slint",
+  "test": "cargo test -p vx-ui --test u5_pages; cargo test -p vx-ui u5::views",
+  "notes": "pages drawn from ui/instances.slint; gaps are the todo component rows"
  },
  {
   "id": "page/packs",

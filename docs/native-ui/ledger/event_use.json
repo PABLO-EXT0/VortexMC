@@ -94,20 +94,20 @@
   "kind": "event_use",
   "source": "vortexmc/ui/js/console_store.js:13",
   "phase": "U5",
-  "status": "todo",
-  "rust_path": null,
-  "test": null,
-  "notes": ""
+  "status": "done",
+  "rust_path": "crates/vx-ui/src/u5/console.rs; crates/vx-ui/src/pages_u5/mod.rs",
+  "test": "cargo test -p vx-ui u5::console",
+  "notes": "the `console` and `game` events feed the buffer and keep the store's games current"
  },
  {
   "id": "event_use/game@console_store",
   "kind": "event_use",
   "source": "vortexmc/ui/js/console_store.js:14",
   "phase": "U5",
-  "status": "todo",
-  "rust_path": null,
-  "test": null,
-  "notes": ""
+  "status": "done",
+  "rust_path": "crates/vx-ui/src/u5/console.rs; crates/vx-ui/src/pages_u5/mod.rs",
+  "test": "cargo test -p vx-ui u5::console",
+  "notes": "the `console` and `game` events feed the buffer and keep the store's games current"
  },
  {
   "id": "event_use/game@rail",

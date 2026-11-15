@@ -434,30 +434,30 @@
   "kind": "dialog",
   "source": "vortexmc/ui/js/pages/instance/backups.js:18",
   "phase": "U5",
-  "status": "todo",
-  "rust_path": null,
-  "test": null,
-  "notes": ""
+  "status": "done",
+  "rust_path": "crates/vx-ui/src/u5/backups.rs; crates/vx-ui/src/pages_u5/dialogs.rs",
+  "test": "cargo test -p vx-ui u5::backups; cargo test -p vx-ui --test u5_pages",
+  "notes": "one generic form dialog (ui/instances.slint U5Dialog) carries the fields and buttons the model names"
  },
  {
   "id": "dialog/export/L65",
   "kind": "dialog",
   "source": "vortexmc/ui/js/pages/instance/export.js:65",
   "phase": "U5",
-  "status": "todo",
-  "rust_path": null,
-  "test": null,
-  "notes": ""
+  "status": "done",
+  "rust_path": "crates/vx-ui/src/u5/export.rs; crates/vx-ui/src/pages_u5/dialogs.rs",
+  "test": "cargo test -p vx-ui u5::export; cargo test -p vx-ui --test u5_pages",
+  "notes": "one generic form dialog (ui/instances.slint U5Dialog) carries the fields and buttons the model names"
  },
  {
   "id": "dialog/fastmods/instance_fastmods.performance_mods",
   "kind": "dialog",
   "source": "vortexmc/ui/js/pages/instance/fastmods.js:20",
   "phase": "U5",
-  "status": "todo",
-  "rust_path": null,
-  "test": null,
-  "notes": ""
+  "status": "done",
+  "rust_path": "crates/vx-ui/src/u5/fastmods.rs; crates/vx-ui/src/pages_u5/dialogs.rs",
+  "test": "cargo test -p vx-ui u5::fastmods; cargo test -p vx-ui --test u5_pages",
+  "notes": "one generic form dialog (ui/instances.slint U5Dialog) carries the fields and buttons the model names"
  },
  {
   "id": "dialog/horizon_config/L23",
@@ -564,50 +564,50 @@
   "kind": "dialog",
   "source": "vortexmc/ui/js/pages/instance/issues.js:24",
   "phase": "U5",
-  "status": "todo",
-  "rust_path": null,
-  "test": null,
-  "notes": ""
+  "status": "done",
+  "rust_path": "crates/vx-ui/src/u5/issues.rs; crates/vx-ui/src/pages_u5/dialogs.rs",
+  "test": "cargo test -p vx-ui u5::issues; cargo test -p vx-ui --test u5_pages",
+  "notes": "one generic form dialog (ui/instances.slint U5Dialog) carries the fields and buttons the model names"
  },
  {
   "id": "dialog/loader/common.mod_loader",
   "kind": "dialog",
   "source": "vortexmc/ui/js/pages/instance/loader.js:37",
   "phase": "U5",
-  "status": "todo",
-  "rust_path": null,
-  "test": null,
-  "notes": ""
+  "status": "done",
+  "rust_path": "crates/vx-ui/src/u5/loader.rs; crates/vx-ui/src/pages_u5/dialogs.rs",
+  "test": "cargo test -p vx-ui u5::loader; cargo test -p vx-ui --test u5_pages",
+  "notes": "one generic form dialog (ui/instances.slint U5Dialog) carries the fields and buttons the model names"
  },
  {
   "id": "dialog/repair/instance_repair.reset_the_config_folder",
   "kind": "dialog",
   "source": "vortexmc/ui/js/pages/instance/repair.js:69",
   "phase": "U5",
-  "status": "todo",
-  "rust_path": null,
-  "test": null,
-  "notes": ""
+  "status": "done",
+  "rust_path": "crates/vx-ui/src/u5/repair.rs; crates/vx-ui/src/pages_u5/dialogs.rs",
+  "test": "cargo test -p vx-ui u5::repair; cargo test -p vx-ui --test u5_pages",
+  "notes": "one generic form dialog (ui/instances.slint U5Dialog) carries the fields and buttons the model names"
  },
  {
   "id": "dialog/servers/L26",
   "kind": "dialog",
   "source": "vortexmc/ui/js/pages/instance/servers.js:26",
   "phase": "U5",
-  "status": "todo",
-  "rust_path": null,
-  "test": null,
-  "notes": ""
+  "status": "done",
+  "rust_path": "crates/vx-ui/src/u5/servers.rs; crates/vx-ui/src/pages_u5/dialogs.rs",
+  "test": "cargo test -p vx-ui u5::servers; cargo test -p vx-ui --test u5_pages",
+  "notes": "one generic form dialog (ui/instances.slint U5Dialog) carries the fields and buttons the model names"
  },
  {
   "id": "dialog/servers/L59",
   "kind": "dialog",
   "source": "vortexmc/ui/js/pages/instance/servers.js:59",
   "phase": "U5",
-  "status": "todo",
-  "rust_path": null,
-  "test": null,
-  "notes": ""
+  "status": "done",
+  "rust_path": "crates/vx-ui/src/u5/servers.rs; crates/vx-ui/src/pages_u5/dialogs.rs",
+  "test": "cargo test -p vx-ui u5::servers; cargo test -p vx-ui --test u5_pages",
+  "notes": "one generic form dialog (ui/instances.slint U5Dialog) carries the fields and buttons the model names"
  },
  {
   "id": "dialog/importwizard/import.title",
@@ -624,10 +624,10 @@
   "kind": "dialog",
   "source": "vortexmc/ui/js/pages/instances/new.js:134",
   "phase": "U5",
-  "status": "todo",
-  "rust_path": null,
-  "test": null,
-  "notes": ""
+  "status": "done",
+  "rust_path": "crates/vx-ui/src/u5/new_instance.rs; crates/vx-ui/src/pages_u5/dialogs.rs",
+  "test": "cargo test -p vx-ui u5::new_instance; cargo test -p vx-ui --test u5_pages",
+  "notes": "one generic form dialog (ui/instances.slint U5Dialog) carries the fields and buttons the model names"
  },
  {
   "id": "dialog/audit/security_audit.clear_the_audit_log",

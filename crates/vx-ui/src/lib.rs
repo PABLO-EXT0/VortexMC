@@ -30,6 +30,8 @@ pub mod layouts;
 pub mod motion;
 pub mod overlay;
 pub mod pages;
+#[cfg(feature = "gui")]
+pub mod pages_u5;
 pub mod prefetch;
 pub mod presets;
 pub mod router;
@@ -50,4 +52,5 @@ pub mod tokens;
 pub mod u6host;
 #[cfg(feature = "gui")]
 pub mod u6view;
+pub mod u5;
 pub mod whatsnew;

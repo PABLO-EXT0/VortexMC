@@ -844,9 +844,9 @@
   "kind": "bridge_call",
   "source": "vortexmc/ui/js/console_store.js:8",
   "phase": "U5",
-  "status": "todo",
-  "rust_path": null,
-  "test": null,
+  "status": "done",
+  "rust_path": "crates/vx-ui/src/u5/console.rs",
+  "test": "cargo test -p vx-ui u5::console",
   "notes": ""
  },
  {
@@ -2384,9 +2384,9 @@
   "kind": "bridge_call",
   "source": "vortexmc/ui/js/pages/instance/appearance.js:67",
   "phase": "U5",
-  "status": "todo",
-  "rust_path": null,
-  "test": null,
+  "status": "done",
+  "rust_path": "crates/vx-ui/src/u5/appearance.rs",
+  "test": "cargo test -p vx-ui u5::appearance",
   "notes": ""
  },
  {
@@ -2394,29 +2394,29 @@
   "kind": "bridge_call",
   "source": "vortexmc/ui/js/pages/instance/appearance.js:75",
   "phase": "U5",
-  "status": "todo",
-  "rust_path": null,
-  "test": null,
-  "notes": ""
+  "status": "disputed",
+  "rust_path": "crates/vx-ui/src/u5/appearance.rs",
+  "test": "cargo test -p vx-ui u5::appearance",
+  "notes": "DISPUTED: Importing a look file and choosing a wallpaper need a native file dialog (ADR 0001 item, not built in any phase so far). The rest of the tab is done and tested. The call is built and tested."
  },
  {
   "id": "bridge_call/pages/instance/appearance:set_look_background",
   "kind": "bridge_call",
   "source": "vortexmc/ui/js/pages/instance/appearance.js:92",
   "phase": "U5",
-  "status": "todo",
-  "rust_path": null,
-  "test": null,
-  "notes": ""
+  "status": "disputed",
+  "rust_path": "crates/vx-ui/src/u5/appearance.rs",
+  "test": "cargo test -p vx-ui u5::appearance",
+  "notes": "DISPUTED: Importing a look file and choosing a wallpaper need a native file dialog (ADR 0001 item, not built in any phase so far). The rest of the tab is done and tested. The call is built and tested."
  },
  {
   "id": "bridge_call/pages/instance/appearance:clear_look_background",
   "kind": "bridge_call",
   "source": "vortexmc/ui/js/pages/instance/appearance.js:95",
   "phase": "U5",
-  "status": "todo",
-  "rust_path": null,
-  "test": null,
+  "status": "done",
+  "rust_path": "crates/vx-ui/src/u5/appearance.rs",
+  "test": "cargo test -p vx-ui u5::appearance",
   "notes": ""
  },
  {
@@ -2424,9 +2424,9 @@
   "kind": "bridge_call",
   "source": "vortexmc/ui/js/pages/instance/backups.js:13",
   "phase": "U5",
-  "status": "todo",
-  "rust_path": null,
-  "test": null,
+  "status": "done",
+  "rust_path": "crates/vx-ui/src/u5/backups.rs",
+  "test": "cargo test -p vx-ui u5::backups",
   "notes": ""
  },
  {
@@ -2434,9 +2434,9 @@
   "kind": "bridge_call",
   "source": "vortexmc/ui/js/pages/instance/backups.js:20",
   "phase": "U5",
-  "status": "todo",
-  "rust_path": null,
-  "test": null,
+  "status": "done",
+  "rust_path": "crates/vx-ui/src/u5/backups.rs",
+  "test": "cargo test -p vx-ui u5::backups",
   "notes": ""
  },
  {
@@ -2444,9 +2444,9 @@
   "kind": "bridge_call",
   "source": "vortexmc/ui/js/pages/instance/console.js:47",
   "phase": "U5",
-  "status": "todo",
-  "rust_path": null,
-  "test": null,
+  "status": "done",
+  "rust_path": "crates/vx-ui/src/u5/console.rs",
+  "test": "cargo test -p vx-ui u5::console",
   "notes": ""
  },
  {
@@ -2454,9 +2454,9 @@
   "kind": "bridge_call",
   "source": "vortexmc/ui/js/pages/instance/export.js:25",
   "phase": "U5",
-  "status": "todo",
-  "rust_path": null,
-  "test": null,
+  "status": "done",
+  "rust_path": "crates/vx-ui/src/u5/export.rs",
+  "test": "cargo test -p vx-ui u5::export",
   "notes": ""
  },
  {
@@ -2464,9 +2464,9 @@
   "kind": "bridge_call",
   "source": "vortexmc/ui/js/pages/instance/export.js:48",
   "phase": "U5",
-  "status": "todo",
-  "rust_path": null,
-  "test": null,
+  "status": "done",
+  "rust_path": "crates/vx-ui/src/u5/export.rs",
+  "test": "cargo test -p vx-ui u5::export",
   "notes": ""
  },
  {
@@ -2474,9 +2474,9 @@
   "kind": "bridge_call",
   "source": "vortexmc/ui/js/pages/instance/export.js:52",
   "phase": "U5",
-  "status": "todo",
-  "rust_path": null,
-  "test": null,
+  "status": "done",
+  "rust_path": "crates/vx-ui/src/u5/export.rs",
+  "test": "cargo test -p vx-ui u5::export",
   "notes": ""
  },
  {
@@ -2484,9 +2484,9 @@
   "kind": "bridge_call",
   "source": "vortexmc/ui/js/pages/instance/fastmods.js:26",
   "phase": "U5",
-  "status": "todo",
-  "rust_path": null,
-  "test": null,
+  "status": "done",
+  "rust_path": "crates/vx-ui/src/u5/fastmods.rs",
+  "test": "cargo test -p vx-ui u5::fastmods",
   "notes": ""
  },
  {
@@ -2494,9 +2494,9 @@
   "kind": "bridge_call",
   "source": "vortexmc/ui/js/pages/instance/fastmods.js:40",
   "phase": "U5",
-  "status": "todo",
-  "rust_path": null,
-  "test": null,
+  "status": "done",
+  "rust_path": "crates/vx-ui/src/u5/fastmods.rs",
+  "test": "cargo test -p vx-ui u5::fastmods",
   "notes": ""
  },
  {
@@ -2504,9 +2504,9 @@
   "kind": "bridge_call",
   "source": "vortexmc/ui/js/pages/instance/header.js:20",
   "phase": "U5",
-  "status": "todo",
-  "rust_path": null,
-  "test": null,
+  "status": "done",
+  "rust_path": "crates/vx-ui/src/u5/header.rs",
+  "test": "cargo test -p vx-ui u5::header",
   "notes": ""
  },
  {
@@ -2924,9 +2924,9 @@
   "kind": "bridge_call",
   "source": "vortexmc/ui/js/pages/instance/issues.js:39",
   "phase": "U5",
-  "status": "todo",
-  "rust_path": null,
-  "test": null,
+  "status": "done",
+  "rust_path": "crates/vx-ui/src/u5/issues.rs",
+  "test": "cargo test -p vx-ui u5::issues",
   "notes": ""
  },
  {
@@ -2934,9 +2934,9 @@
   "kind": "bridge_call",
   "source": "vortexmc/ui/js/pages/instance/issues.js:46",
   "phase": "U5",
-  "status": "todo",
-  "rust_path": null,
-  "test": null,
+  "status": "done",
+  "rust_path": "crates/vx-ui/src/u5/issues.rs",
+  "test": "cargo test -p vx-ui u5::issues",
   "notes": ""
  },
  {
@@ -2944,9 +2944,9 @@
   "kind": "bridge_call",
   "source": "vortexmc/ui/js/pages/instance/issues.js:49",
   "phase": "U5",
-  "status": "todo",
-  "rust_path": null,
-  "test": null,
+  "status": "done",
+  "rust_path": "crates/vx-ui/src/u5/issues.rs",
+  "test": "cargo test -p vx-ui u5::issues",
   "notes": ""
  },
  {
@@ -2954,9 +2954,9 @@
   "kind": "bridge_call",
   "source": "vortexmc/ui/js/pages/instance/loader.js:47",
   "phase": "U5",
-  "status": "todo",
-  "rust_path": null,
-  "test": null,
+  "status": "done",
+  "rust_path": "crates/vx-ui/src/u5/loader.rs",
+  "test": "cargo test -p vx-ui u5::loader",
   "notes": ""
  },
  {
@@ -2964,9 +2964,9 @@
   "kind": "bridge_call",
   "source": "vortexmc/ui/js/pages/instance/loader.js:50",
   "phase": "U5",
-  "status": "todo",
-  "rust_path": null,
-  "test": null,
+  "status": "done",
+  "rust_path": "crates/vx-ui/src/u5/loader.rs",
+  "test": "cargo test -p vx-ui u5::loader",
   "notes": ""
  },
  {
@@ -2974,9 +2974,9 @@
   "kind": "bridge_call",
   "source": "vortexmc/ui/js/pages/instance/modpack.js:25",
   "phase": "U5",
-  "status": "todo",
-  "rust_path": null,
-  "test": null,
+  "status": "done",
+  "rust_path": "crates/vx-ui/src/u5/modpack.rs",
+  "test": "cargo test -p vx-ui u5::modpack",
   "notes": ""
  },
  {
@@ -2984,9 +2984,9 @@
   "kind": "bridge_call",
   "source": "vortexmc/ui/js/pages/instance/modpack.js:30",
   "phase": "U5",
-  "status": "todo",
-  "rust_path": null,
-  "test": null,
+  "status": "done",
+  "rust_path": "crates/vx-ui/src/u5/modpack.rs",
+  "test": "cargo test -p vx-ui u5::modpack",
   "notes": ""
  },
  {
@@ -2994,9 +2994,9 @@
   "kind": "bridge_call",
   "source": "vortexmc/ui/js/pages/instance/modpack.js:37",
   "phase": "U5",
-  "status": "todo",
-  "rust_path": null,
-  "test": null,
+  "status": "done",
+  "rust_path": "crates/vx-ui/src/u5/modpack.rs",
+  "test": "cargo test -p vx-ui u5::modpack",
   "notes": ""
  },
  {
@@ -3004,9 +3004,9 @@
   "kind": "bridge_call",
   "source": "vortexmc/ui/js/pages/instance/modpack.js:43",
   "phase": "U5",
-  "status": "todo",
-  "rust_path": null,
-  "test": null,
+  "status": "done",
+  "rust_path": "crates/vx-ui/src/u5/modpack.rs",
+  "test": "cargo test -p vx-ui u5::modpack",
   "notes": ""
  },
  {
@@ -3014,9 +3014,9 @@
   "kind": "bridge_call",
   "source": "vortexmc/ui/js/pages/instance/modpack.js:45",
   "phase": "U5",
-  "status": "todo",
-  "rust_path": null,
-  "test": null,
+  "status": "done",
+  "rust_path": "crates/vx-ui/src/u5/modpack.rs",
+  "test": "cargo test -p vx-ui u5::modpack",
   "notes": ""
  },
  {
@@ -3024,9 +3024,9 @@
   "kind": "bridge_call",
   "source": "vortexmc/ui/js/pages/instance/mods.js:41",
   "phase": "U5",
-  "status": "todo",
-  "rust_path": null,
-  "test": null,
+  "status": "done",
+  "rust_path": "crates/vx-ui/src/u5/mods.rs",
+  "test": "cargo test -p vx-ui u5::mods",
   "notes": ""
  },
  {
@@ -3034,9 +3034,9 @@
   "kind": "bridge_call",
   "source": "vortexmc/ui/js/pages/instance/mods.js:60",
   "phase": "U5",
-  "status": "todo",
-  "rust_path": null,
-  "test": null,
+  "status": "done",
+  "rust_path": "crates/vx-ui/src/u5/mods.rs",
+  "test": "cargo test -p vx-ui u5::mods",
   "notes": ""
  },
  {
@@ -3044,9 +3044,9 @@
   "kind": "bridge_call",
   "source": "vortexmc/ui/js/pages/instance/mods.js:64",
   "phase": "U5",
-  "status": "todo",
-  "rust_path": null,
-  "test": null,
+  "status": "done",
+  "rust_path": "crates/vx-ui/src/u5/mods.rs",
+  "test": "cargo test -p vx-ui u5::mods",
   "notes": ""
  },
  {
@@ -3054,9 +3054,9 @@
   "kind": "bridge_call",
   "source": "vortexmc/ui/js/pages/instance/mods.js:65",
   "phase": "U5",
-  "status": "todo",
-  "rust_path": null,
-  "test": null,
+  "status": "done",
+  "rust_path": "crates/vx-ui/src/u5/mods.rs",
+  "test": "cargo test -p vx-ui u5::mods",
   "notes": ""
  },
  {
@@ -3064,9 +3064,9 @@
   "kind": "bridge_call",
   "source": "vortexmc/ui/js/pages/instance/mods.js:68",
   "phase": "U5",
-  "status": "todo",
-  "rust_path": null,
-  "test": null,
+  "status": "done",
+  "rust_path": "crates/vx-ui/src/u5/mods.rs",
+  "test": "cargo test -p vx-ui u5::mods",
   "notes": ""
  },
  {
@@ -3074,9 +3074,9 @@
   "kind": "bridge_call",
   "source": "vortexmc/ui/js/pages/instance/mods.js:83",
   "phase": "U5",
-  "status": "todo",
-  "rust_path": null,
-  "test": null,
+  "status": "done",
+  "rust_path": "crates/vx-ui/src/u5/mods.rs",
+  "test": "cargo test -p vx-ui u5::mods",
   "notes": ""
  },
  {
@@ -3084,19 +3084,19 @@
   "kind": "bridge_call",
   "source": "vortexmc/ui/js/pages/instance/mods.js:94",
   "phase": "U5",
-  "status": "todo",
-  "rust_path": null,
-  "test": null,
-  "notes": ""
+  "status": "disputed",
+  "rust_path": "crates/vx-ui/src/u5/mods.rs",
+  "test": "cargo test -p vx-ui u5::mods",
+  "notes": "DISPUTED: Change version opens discover/versions.js (U6), which does not exist yet; every other action of the mod manager is done and tested. The call is built and tested."
  },
  {
   "id": "bridge_call/pages/instance/overview:list_screenshots",
   "kind": "bridge_call",
   "source": "vortexmc/ui/js/pages/instance/overview.js:64",
   "phase": "U5",
-  "status": "todo",
-  "rust_path": null,
-  "test": null,
+  "status": "done",
+  "rust_path": "crates/vx-ui/src/u5/overview.rs",
+  "test": "cargo test -p vx-ui u5::overview",
   "notes": ""
  },
  {
@@ -3104,9 +3104,9 @@
   "kind": "bridge_call",
   "source": "vortexmc/ui/js/pages/instance/overview.js:68",
   "phase": "U5",
-  "status": "todo",
-  "rust_path": null,
-  "test": null,
+  "status": "done",
+  "rust_path": "crates/vx-ui/src/u5/overview.rs",
+  "test": "cargo test -p vx-ui u5::overview",
   "notes": ""
  },
  {
@@ -3114,9 +3114,9 @@
   "kind": "bridge_call",
   "source": "vortexmc/ui/js/pages/instance/overview.js:69",
   "phase": "U5",
-  "status": "todo",
-  "rust_path": null,
-  "test": null,
+  "status": "done",
+  "rust_path": "crates/vx-ui/src/u5/overview.rs",
+  "test": "cargo test -p vx-ui u5::overview",
   "notes": ""
  },
  {
@@ -3124,9 +3124,9 @@
   "kind": "bridge_call",
   "source": "vortexmc/ui/js/pages/instance/performance.js:31",
   "phase": "U5",
-  "status": "todo",
-  "rust_path": null,
-  "test": null,
+  "status": "done",
+  "rust_path": "crates/vx-ui/src/u5/performance.rs",
+  "test": "cargo test -p vx-ui u5::performance",
   "notes": ""
  },
  {
@@ -3134,9 +3134,9 @@
   "kind": "bridge_call",
   "source": "vortexmc/ui/js/pages/instance/performance.js:31",
   "phase": "U5",
-  "status": "todo",
-  "rust_path": null,
-  "test": null,
+  "status": "done",
+  "rust_path": "crates/vx-ui/src/u5/performance.rs",
+  "test": "cargo test -p vx-ui u5::performance",
   "notes": ""
  },
  {
@@ -3144,9 +3144,9 @@
   "kind": "bridge_call",
   "source": "vortexmc/ui/js/pages/instance/performance.js:50",
   "phase": "U5",
-  "status": "todo",
-  "rust_path": null,
-  "test": null,
+  "status": "done",
+  "rust_path": "crates/vx-ui/src/u5/performance.rs",
+  "test": "cargo test -p vx-ui u5::performance",
   "notes": ""
  },
  {
@@ -3154,9 +3154,9 @@
   "kind": "bridge_call",
   "source": "vortexmc/ui/js/pages/instance/repair.js:31",
   "phase": "U5",
-  "status": "todo",
-  "rust_path": null,
-  "test": null,
+  "status": "done",
+  "rust_path": "crates/vx-ui/src/u5/repair.rs",
+  "test": "cargo test -p vx-ui u5::repair",
   "notes": ""
  },
  {
@@ -3164,9 +3164,9 @@
   "kind": "bridge_call",
   "source": "vortexmc/ui/js/pages/instance/repair.js:35",
   "phase": "U5",
-  "status": "todo",
-  "rust_path": null,
-  "test": null,
+  "status": "done",
+  "rust_path": "crates/vx-ui/src/u5/repair.rs",
+  "test": "cargo test -p vx-ui u5::repair",
   "notes": ""
  },
  {
@@ -3174,9 +3174,9 @@
   "kind": "bridge_call",
   "source": "vortexmc/ui/js/pages/instance/repair.js:72",
   "phase": "U5",
-  "status": "todo",
-  "rust_path": null,
-  "test": null,
+  "status": "done",
+  "rust_path": "crates/vx-ui/src/u5/repair.rs",
+  "test": "cargo test -p vx-ui u5::repair",
   "notes": ""
  },
  {
@@ -3184,9 +3184,9 @@
   "kind": "bridge_call",
   "source": "vortexmc/ui/js/pages/instance/repair.js:74",
   "phase": "U5",
-  "status": "todo",
-  "rust_path": null,
-  "test": null,
+  "status": "done",
+  "rust_path": "crates/vx-ui/src/u5/repair.rs",
+  "test": "cargo test -p vx-ui u5::repair",
   "notes": ""
  },
  {
@@ -3194,9 +3194,9 @@
   "kind": "bridge_call",
   "source": "vortexmc/ui/js/pages/instance/repair.js:85",
   "phase": "U5",
-  "status": "todo",
-  "rust_path": null,
-  "test": null,
+  "status": "done",
+  "rust_path": "crates/vx-ui/src/u5/repair.rs",
+  "test": "cargo test -p vx-ui u5::repair",
   "notes": ""
  },
  {
@@ -3204,9 +3204,9 @@
   "kind": "bridge_call",
   "source": "vortexmc/ui/js/pages/instance/repair.js:87",
   "phase": "U5",
-  "status": "todo",
-  "rust_path": null,
-  "test": null,
+  "status": "done",
+  "rust_path": "crates/vx-ui/src/u5/repair.rs",
+  "test": "cargo test -p vx-ui u5::repair",
   "notes": ""
  },
  {
@@ -3214,9 +3214,9 @@
   "kind": "bridge_call",
   "source": "vortexmc/ui/js/pages/instance/screenshots.js:32",
   "phase": "U5",
-  "status": "todo",
-  "rust_path": null,
-  "test": null,
+  "status": "done",
+  "rust_path": "crates/vx-ui/src/u5/screenshots.rs",
+  "test": "cargo test -p vx-ui u5::screenshots",
   "notes": ""
  },
  {
@@ -3224,9 +3224,9 @@
   "kind": "bridge_call",
   "source": "vortexmc/ui/js/pages/instance/screenshots.js:36",
   "phase": "U5",
-  "status": "todo",
-  "rust_path": null,
-  "test": null,
+  "status": "done",
+  "rust_path": "crates/vx-ui/src/u5/screenshots.rs",
+  "test": "cargo test -p vx-ui u5::screenshots",
   "notes": ""
  },
  {
@@ -3234,9 +3234,9 @@
   "kind": "bridge_call",
   "source": "vortexmc/ui/js/pages/instance/screenshots.js:46",
   "phase": "U5",
-  "status": "todo",
-  "rust_path": null,
-  "test": null,
+  "status": "done",
+  "rust_path": "crates/vx-ui/src/u5/screenshots.rs",
+  "test": "cargo test -p vx-ui u5::screenshots",
   "notes": ""
  },
  {
@@ -3244,9 +3244,9 @@
   "kind": "bridge_call",
   "source": "vortexmc/ui/js/pages/instance/screenshots.js:55",
   "phase": "U5",
-  "status": "todo",
-  "rust_path": null,
-  "test": null,
+  "status": "done",
+  "rust_path": "crates/vx-ui/src/u5/screenshots.rs",
+  "test": "cargo test -p vx-ui u5::screenshots",
   "notes": ""
  },
  {
@@ -3254,9 +3254,9 @@
   "kind": "bridge_call",
   "source": "vortexmc/ui/js/pages/instance/screenshots.js:61",
   "phase": "U5",
-  "status": "todo",
-  "rust_path": null,
-  "test": null,
+  "status": "done",
+  "rust_path": "crates/vx-ui/src/u5/screenshots.rs",
+  "test": "cargo test -p vx-ui u5::screenshots",
   "notes": ""
  },
  {
@@ -3264,9 +3264,9 @@
   "kind": "bridge_call",
   "source": "vortexmc/ui/js/pages/instance/screenshots.js:62",
   "phase": "U5",
-  "status": "todo",
-  "rust_path": null,
-  "test": null,
+  "status": "done",
+  "rust_path": "crates/vx-ui/src/u5/screenshots.rs",
+  "test": "cargo test -p vx-ui u5::screenshots",
   "notes": ""
  },
  {
@@ -3274,19 +3274,19 @@
   "kind": "bridge_call",
   "source": "vortexmc/ui/js/pages/instance/screenshots.js:68",
   "phase": "U5",
-  "status": "todo",
-  "rust_path": null,
-  "test": null,
-  "notes": ""
+  "status": "disputed",
+  "rust_path": "crates/vx-ui/src/u5/screenshots.rs",
+  "test": "cargo test -p vx-ui u5::screenshots",
+  "notes": "DISPUTED: Viewer zoom/pan, Copy image (no clipboard crate) and Use as background are missing; the rest is done and tested. The call is built and tested."
  },
  {
   "id": "bridge_call/pages/instance/screenshots:list_screenshots",
   "kind": "bridge_call",
   "source": "vortexmc/ui/js/pages/instance/screenshots.js:109",
   "phase": "U5",
-  "status": "todo",
-  "rust_path": null,
-  "test": null,
+  "status": "done",
+  "rust_path": "crates/vx-ui/src/u5/screenshots.rs",
+  "test": "cargo test -p vx-ui u5::screenshots",
   "notes": ""
  },
  {
@@ -3294,9 +3294,9 @@
   "kind": "bridge_call",
   "source": "vortexmc/ui/js/pages/instance/screenshots.js:109",
   "phase": "U5",
-  "status": "todo",
-  "rust_path": null,
-  "test": null,
+  "status": "done",
+  "rust_path": "crates/vx-ui/src/u5/screenshots.rs",
+  "test": "cargo test -p vx-ui u5::screenshots",
   "notes": ""
  },
  {
@@ -3304,9 +3304,9 @@
   "kind": "bridge_call",
   "source": "vortexmc/ui/js/pages/instance/servers.js:30",
   "phase": "U5",
-  "status": "todo",
-  "rust_path": null,
-  "test": null,
+  "status": "done",
+  "rust_path": "crates/vx-ui/src/u5/servers.rs",
+  "test": "cargo test -p vx-ui u5::servers",
   "notes": ""
  },
  {
@@ -3314,9 +3314,9 @@
   "kind": "bridge_call",
   "source": "vortexmc/ui/js/pages/instance/servers.js:30",
   "phase": "U5",
-  "status": "todo",
-  "rust_path": null,
-  "test": null,
+  "status": "done",
+  "rust_path": "crates/vx-ui/src/u5/servers.rs",
+  "test": "cargo test -p vx-ui u5::servers",
   "notes": ""
  },
  {
@@ -3324,9 +3324,9 @@
   "kind": "bridge_call",
   "source": "vortexmc/ui/js/pages/instance/servers.js:55",
   "phase": "U5",
-  "status": "todo",
-  "rust_path": null,
-  "test": null,
+  "status": "done",
+  "rust_path": "crates/vx-ui/src/u5/servers.rs",
+  "test": "cargo test -p vx-ui u5::servers",
   "notes": ""
  },
  {
@@ -3334,9 +3334,9 @@
   "kind": "bridge_call",
   "source": "vortexmc/ui/js/pages/instance/servers.js:61",
   "phase": "U5",
-  "status": "todo",
-  "rust_path": null,
-  "test": null,
+  "status": "done",
+  "rust_path": "crates/vx-ui/src/u5/servers.rs",
+  "test": "cargo test -p vx-ui u5::servers",
   "notes": ""
  },
  {
@@ -3344,9 +3344,9 @@
   "kind": "bridge_call",
   "source": "vortexmc/ui/js/pages/instance/servers.js:91",
   "phase": "U5",
-  "status": "todo",
-  "rust_path": null,
-  "test": null,
+  "status": "done",
+  "rust_path": "crates/vx-ui/src/u5/servers.rs",
+  "test": "cargo test -p vx-ui u5::servers",
   "notes": ""
  },
  {
@@ -3354,9 +3354,9 @@
   "kind": "bridge_call",
   "source": "vortexmc/ui/js/pages/instance/settings.js:33",
   "phase": "U5",
-  "status": "todo",
-  "rust_path": null,
-  "test": null,
+  "status": "done",
+  "rust_path": "crates/vx-ui/src/u5/settings.rs",
+  "test": "cargo test -p vx-ui u5::settings",
   "notes": ""
  },
  {
@@ -3364,9 +3364,9 @@
   "kind": "bridge_call",
   "source": "vortexmc/ui/js/pages/instance/shots_thumbs.js:21",
   "phase": "U5",
-  "status": "todo",
-  "rust_path": null,
-  "test": null,
+  "status": "done",
+  "rust_path": "crates/vx-ui/src/u5/screenshots.rs",
+  "test": "cargo test -p vx-ui u5::screenshots",
   "notes": ""
  },
  {
@@ -3374,9 +3374,9 @@
   "kind": "bridge_call",
   "source": "vortexmc/ui/js/pages/instance/worlds.js:42",
   "phase": "U5",
-  "status": "todo",
-  "rust_path": null,
-  "test": null,
+  "status": "done",
+  "rust_path": "crates/vx-ui/src/u5/worlds.rs",
+  "test": "cargo test -p vx-ui u5::worlds",
   "notes": ""
  },
  {
@@ -3384,9 +3384,9 @@
   "kind": "bridge_call",
   "source": "vortexmc/ui/js/pages/instance/worlds.js:43",
   "phase": "U5",
-  "status": "todo",
-  "rust_path": null,
-  "test": null,
+  "status": "done",
+  "rust_path": "crates/vx-ui/src/u5/worlds.rs",
+  "test": "cargo test -p vx-ui u5::worlds",
   "notes": ""
  },
  {
@@ -3394,9 +3394,9 @@
   "kind": "bridge_call",
   "source": "vortexmc/ui/js/pages/instance/worlds.js:85",
   "phase": "U5",
-  "status": "todo",
-  "rust_path": null,
-  "test": null,
+  "status": "done",
+  "rust_path": "crates/vx-ui/src/u5/worlds.rs",
+  "test": "cargo test -p vx-ui u5::worlds",
   "notes": ""
  },
  {
@@ -3404,9 +3404,9 @@
   "kind": "bridge_call",
   "source": "vortexmc/ui/js/pages/instance/worlds.js:86",
   "phase": "U5",
-  "status": "todo",
-  "rust_path": null,
-  "test": null,
+  "status": "done",
+  "rust_path": "crates/vx-ui/src/u5/worlds.rs",
+  "test": "cargo test -p vx-ui u5::worlds",
   "notes": ""
  },
  {
@@ -3414,9 +3414,9 @@
   "kind": "bridge_call",
   "source": "vortexmc/ui/js/pages/instance/worlds.js:115",
   "phase": "U5",
-  "status": "todo",
-  "rust_path": null,
-  "test": null,
+  "status": "done",
+  "rust_path": "crates/vx-ui/src/u5/worlds.rs",
+  "test": "cargo test -p vx-ui u5::worlds",
   "notes": ""
  },
  {
@@ -3424,9 +3424,9 @@
   "kind": "bridge_call",
   "source": "vortexmc/ui/js/pages/instance/worlds.js:120",
   "phase": "U5",
-  "status": "todo",
-  "rust_path": null,
-  "test": null,
+  "status": "done",
+  "rust_path": "crates/vx-ui/src/u5/worlds.rs",
+  "test": "cargo test -p vx-ui u5::worlds",
   "notes": ""
  },
  {
@@ -3434,9 +3434,9 @@
   "kind": "bridge_call",
   "source": "vortexmc/ui/js/pages/instance/worlds_tools.js:42",
   "phase": "U5",
-  "status": "todo",
-  "rust_path": null,
-  "test": null,
+  "status": "done",
+  "rust_path": "crates/vx-ui/src/u5/worlds.rs",
+  "test": "cargo test -p vx-ui u5::worlds",
   "notes": ""
  },
  {
@@ -3444,9 +3444,9 @@
   "kind": "bridge_call",
   "source": "vortexmc/ui/js/pages/instance.js:22",
   "phase": "U5",
-  "status": "todo",
-  "rust_path": null,
-  "test": null,
+  "status": "done",
+  "rust_path": "crates/vx-ui/src/u5/loader.rs",
+  "test": "cargo test -p vx-ui u5::loader",
   "notes": ""
  },
  {
@@ -3454,9 +3454,9 @@
   "kind": "bridge_call",
   "source": "vortexmc/ui/js/pages/instances/card.js:46",
   "phase": "U5",
-  "status": "todo",
-  "rust_path": null,
-  "test": null,
+  "status": "done",
+  "rust_path": "crates/vx-ui/src/u5/card.rs",
+  "test": "cargo test -p vx-ui u5::card",
   "notes": ""
  },
  {
@@ -3464,9 +3464,9 @@
   "kind": "bridge_call",
   "source": "vortexmc/ui/js/pages/instances/fast.js:35",
   "phase": "U5",
-  "status": "todo",
-  "rust_path": null,
-  "test": null,
+  "status": "done",
+  "rust_path": "crates/vx-ui/src/u5/new_instance.rs",
+  "test": "cargo test -p vx-ui u5::new_instance",
   "notes": ""
  },
  {
@@ -3534,9 +3534,9 @@
   "kind": "bridge_call",
   "source": "vortexmc/ui/js/pages/instances/new.js:63",
   "phase": "U5",
-  "status": "todo",
-  "rust_path": null,
-  "test": null,
+  "status": "done",
+  "rust_path": "crates/vx-ui/src/u5/new_instance.rs",
+  "test": "cargo test -p vx-ui u5::new_instance",
   "notes": ""
  },
  {
@@ -3544,9 +3544,9 @@
   "kind": "bridge_call",
   "source": "vortexmc/ui/js/pages/instances/new.js:81",
   "phase": "U5",
-  "status": "todo",
-  "rust_path": null,
-  "test": null,
+  "status": "done",
+  "rust_path": "crates/vx-ui/src/u5/new_instance.rs",
+  "test": "cargo test -p vx-ui u5::new_instance",
   "notes": ""
  },
  {
@@ -3554,9 +3554,9 @@
   "kind": "bridge_call",
   "source": "vortexmc/ui/js/pages/instances/new.js:151",
   "phase": "U5",
-  "status": "todo",
-  "rust_path": null,
-  "test": null,
+  "status": "done",
+  "rust_path": "crates/vx-ui/src/u5/new_instance.rs",
+  "test": "cargo test -p vx-ui u5::new_instance",
   "notes": ""
  },
  {
@@ -3564,9 +3564,9 @@
   "kind": "bridge_call",
   "source": "vortexmc/ui/js/pages/instances/new.js:158",
   "phase": "U5",
-  "status": "todo",
-  "rust_path": null,
-  "test": null,
+  "status": "done",
+  "rust_path": "crates/vx-ui/src/u5/new_instance.rs",
+  "test": "cargo test -p vx-ui u5::new_instance",
   "notes": ""
  },
  {
@@ -3574,9 +3574,9 @@
   "kind": "bridge_call",
   "source": "vortexmc/ui/js/pages/instances.js:39",
   "phase": "U5",
-  "status": "todo",
-  "rust_path": null,
-  "test": null,
+  "status": "done",
+  "rust_path": "crates/vx-ui/src/u5/instances.rs",
+  "test": "cargo test -p vx-ui u5::instances",
   "notes": ""
  },
  {

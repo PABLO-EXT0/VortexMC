@@ -1,0 +1,408 @@
+//! The Instances page (pages/instances.js): list, filters, sort, view, cards, Play, menus, New and Import.
+
+use super::{model, ss, Ctl};
+use crate::kit::play::{self, Inst};
+use crate::kit::tasks::parse_tasks;
+use crate::shell::ui::{ICard, ICardRow, IData, IFilter};
+use crate::u5::{card, instances, query};
+use serde_json::Value;
+use slint::ComponentHandle;
+
+pub(crate) struct List {
+    pub list: Vec<Value>,
+    pub broken: Vec<String>,
+    pub ui: instances::State,
+}
+
+pub(crate) const CARD_MIN: f32 = 300.0;
+pub(crate) const GAP: f32 = 12.0;
+pub(crate) const PAD: f32 = 24.0;
+
+impl Ctl {
+    pub fn mount_instances(&mut self) {
+        let ui = self.ui_config();
+        self.list = Some(List {
+            list: vec![],
+            broken: vec![],
+            ui: instances::State::from_ui(&ui),
+        });
+        if let Some(w) = self.ui() {
+            w.global::<IData>().set_page(ss("instances"));
+        }
+        self.render_instances();
+        self.run(instances::list_instances(), |c, r| match r {
+            Ok(v) => {
+                let list = v["instances"].as_array().cloned().unwrap_or_default();
+                let broken = v["broken"]
+                    .as_array()
+                    .map(|a| {
+                        a.iter()
+                            .filter_map(|x| x.as_str().map(String::from))
+                            .collect()
+                    })
+                    .unwrap_or_default();
+                // The last known health answer for the cards; instances never checked arrive later through the 'health' event.
+                let ids: Vec<Value> = list.iter().map(|i| i["id"].clone()).collect();
+                if !ids.is_empty() {
+                    c.run(
+                        crate::u5::call("health_summaries", vec![Value::Array(ids)]),
+                        |c, r| {
+                            if let Ok(found) = r {
+                                let found = found.as_object().cloned().unwrap_or_default();
+                                c.core.store.set(|s| {
+                                    let mut health = s.health.clone();
+                                    for (k, v) in &found {
+                                        if !v.is_null() {
+                                            health.insert(k.clone(), v.clone());
+                                        }
+                                    }
+                                    crate::store::AppState {
+                                        health,
+                                        ..s.clone()
+                                    }
+                                });
+                            }
+                        },
+                    );
+                }
+                if let Some(l) = c.list.as_mut() {
+                    l.list = list;
+                    l.broken = broken;
+                }
+                c.render_instances();
+                c.start_card_clock();
+            }
+            Err(e) => c.toast_error(&e.message),
+        });
+    }
+
+    /// A running game's clock moves every second: redraw only while one runs.
+    fn start_card_clock(&mut self) {
+        let weak = self.win.clone();
+        self.poll_timer.start(
+            slint::TimerMode::Repeated,
+            std::time::Duration::from_millis(1000),
+            move || {
+                if weak.upgrade().is_some() {
+                    super::with_ctl(|c| {
+                        let any = c.list.as_ref().is_some_and(|l| {
+                            l.list
+                                .iter()
+                                .any(|i| c.running(i["id"].as_str().unwrap_or("")))
+                        });
+                        if any {
+                            c.render_instances();
+                        }
+                    });
+                }
+            },
+        );
+    }
+
+    pub fn render_instances(&mut self) {
+        let Some(w) = self.ui() else { return };
+        let Some(l) = self.list.as_ref() else { return };
+        let st = self.core.store.get();
+        let (games, health) = (&st.games, &st.health);
+        let running = |i: &Value| {
+            play::is_active(&play::game_state(
+                games
+                    .get(i["id"].as_str().unwrap_or(""))
+                    .and_then(|g| g["state"].as_str()),
+                &Inst::from_value(i),
+            ))
+        };
+        let counts = query::filter_counts(&l.list, health, &running);
+        let (chips, cur) = instances::offered(&counts, &l.ui.filter);
+        let mut ui_state = instances::State {
+            q: l.ui.q.clone(),
+            filter: cur.clone(),
+            sort: l.ui.sort.clone(),
+            view: l.ui.view.clone(),
+        };
+        let shown = ui_state.shown(&l.list, health, &running);
+        let d = w.global::<IData>();
+        d.set_count(ss(&instances::count_line(shown.len(), l.list.len())));
+        d.set_many(instances::many(l.list.len()));
+        d.set_search_label(ss(&instances::search_label()));
+        d.set_import_label(ss(&instances::import_label()));
+        d.set_new_label(ss(&instances::new_label()));
+        d.set_filter_label(ss(&instances::filter_group_label()));
+        let sorts = instances::sort_options();
+        d.set_sort_options(model(sorts.iter().map(|s| ss(&s.1)).collect()));
+        d.set_sort_index(sorts.iter().position(|s| s.0 == l.ui.sort).unwrap_or(0) as i32);
+        d.set_view_options(model(vec![
+            ss(&crate::i18n::t("instances.view_grid")),
+            ss(&crate::i18n::t("instances.view_list")),
+        ]));
+        d.set_view_index(i32::from(l.ui.view == "list"));
+        d.set_chips_visible(!instances::chips_hidden(&chips));
+        d.set_chips(model(
+            chips
+                .iter()
+                .map(|c| IFilter {
+                    id: ss(&c.0),
+                    label: ss(&c.1),
+                    on: c.2,
+                })
+                .collect(),
+        ));
+        let body = instances::body_for(l.list.len(), shown.len());
+        d.set_empty(false);
+        d.set_no_match(false);
+        match &body {
+            instances::Body::Empty { title, body } => {
+                d.set_empty(true);
+                d.set_empty_title(ss(title));
+                d.set_empty_body(ss(body));
+            }
+            instances::Body::NoMatch {
+                title,
+                body,
+                action,
+            } => {
+                d.set_no_match(true);
+                d.set_empty_title(ss(title));
+                d.set_empty_body(ss(body));
+                d.set_clear_label(ss(action));
+            }
+            instances::Body::Cards => {}
+        }
+        match instances::broken_notice(&l.broken) {
+            Some((t, b)) => {
+                d.set_notice_title(ss(&t));
+                d.set_notice_body(ss(&b));
+            }
+            None => d.set_notice_title(ss("")),
+        }
+        // cards, in rows of as many as fit; the list view is one column
+        let tasks = parse_tasks(&st.tasks);
+        let now = super::now_s();
+        let cards: Vec<ICard> = shown
+            .iter()
+            .map(|i| {
+                let id = i["id"].as_str().unwrap_or("");
+                let inst = Inst::from_value(i);
+                let gs = games.get(id);
+                let gstate = gs.and_then(|g| g["state"].as_str());
+                let started = gs.and_then(|g| g["started"].as_f64()).unwrap_or(0.0);
+                let worst = health
+                    .get(id)
+                    .and_then(|h| h["worst"].as_str())
+                    .unwrap_or("");
+                let status = play::instance_status(&inst, gstate, started, worst, &tasks);
+                let state = play::game_state(gstate, &inst);
+                let pv = play::play_view(
+                    &inst,
+                    &state,
+                    worst,
+                    true,
+                    &crate::i18n::t("common.play"),
+                    &crate::u5::health::sev(worst)
+                        .map(|s| s.0)
+                        .unwrap_or_default(),
+                );
+                ICard {
+                    key: ss(id),
+                    name: ss(&inst.name),
+                    sub: ss(&card::sub_line(i, instances::twin(&l.list, i))),
+                    mark: ss(&card::type_mark(i)),
+                    status_kind: ss(status.kind),
+                    status_label: ss(&status.label),
+                    meta: ss(&card::meta_line(i, &status, now)),
+                    progress: status.progress.map_or(-1.0, |p| p as f32),
+                    play_label: ss(&pv.label),
+                    play_icon: ss(pv.icon),
+                    play_primary: pv.primary,
+                    play_enabled: pv.phase != play::Phase::Preparing,
+                    glyph: ss(i["icon"]
+                        .as_str()
+                        .filter(|s| !s.is_empty() && *s != "custom")
+                        .unwrap_or("")),
+                    ..Default::default()
+                }
+            })
+            .collect();
+        let avail = (self.width - PAD * 2.0).max(CARD_MIN);
+        let cols = if l.ui.view == "list" {
+            1
+        } else {
+            (((avail + GAP) / (CARD_MIN + GAP)).floor() as usize).max(1)
+        };
+        let cw = (avail - GAP * (cols as f32 - 1.0)) / cols as f32;
+        d.set_card_width(cw);
+        let rows: Vec<ICardRow> = cards
+            .chunks(cols)
+            .map(|c| ICardRow {
+                cards: model(c.to_vec()),
+            })
+            .collect();
+        d.set_card_rows(model(rows));
+        let _ = &mut ui_state;
+    }
+
+    pub fn on_instances_act(&mut self, scope: &str, key: &str, action: &str) -> bool {
+        match (scope, action) {
+            ("page", "new") => {
+                self.open_new_instance();
+                true
+            }
+            ("page", "import") => {
+                self.open_import_menu();
+                true
+            }
+            ("page", "clear") => {
+                if let Some(l) = self.list.as_mut() {
+                    l.ui.clear();
+                }
+                self.render_instances();
+                true
+            }
+            ("card", "open") => {
+                self.navigate(&card::instance_hash(key, None));
+                true
+            }
+            ("card", "play") => {
+                self.play(key);
+                true
+            }
+            ("card", "menu") => {
+                self.open_card_menu(key);
+                true
+            }
+            _ => false,
+        }
+    }
+
+    /// The Play / Stop button (play.js `launch`): a block asks first, other failures are a toast.
+    pub fn play(&mut self, id: &str) {
+        let state = self.game_state(id).unwrap_or_else(|| "idle".into());
+        if play::click_action(&state) == "stop_instance" {
+            self.fire(crate::kit::calls::stop_instance(id));
+        } else {
+            self.launch(id, false);
+        }
+    }
+
+    pub fn launch(&mut self, id: &str, confirmed: bool) {
+        let idc = id.to_string();
+        self.run_global(
+            crate::kit::calls::launch_instance(id, confirmed, None),
+            move |c, r| match r {
+                Ok(res) => {
+                    if let Some(m) = play::launch_notice(&res) {
+                        c.toast_info(&m);
+                    }
+                }
+                Err(e) => match play::launch_failure(&e.code, &e.message) {
+                    play::LaunchFail::Blocked => c.launch_anyway_dialog(&idc, &e.details),
+                    play::LaunchFail::Toast { message, goto } => {
+                        c.toast_error(&message);
+                        if let Some(g) = goto {
+                            c.navigate(g);
+                        }
+                    }
+                },
+            },
+        );
+    }
+
+    pub fn on_instances_chip(&mut self, id: &str) {
+        if let Some(l) = self.list.as_mut() {
+            l.ui.filter = id.into();
+        }
+        self.render_instances();
+    }
+
+    pub fn on_instances_choose(&mut self, scope: &str, i: i32) {
+        let Some(l) = self.list.as_mut() else { return };
+        let patch = if scope == "sort" {
+            let v = instances::sort_options()
+                .get(i as usize)
+                .map_or("recent", |s| s.0);
+            l.ui.sort = v.into();
+            instances::commit_sort(v)
+        } else {
+            let v = if i == 1 { "list" } else { "grid" };
+            l.ui.view = v.into();
+            instances::commit_view(v)
+        };
+        self.commit_ui(patch);
+        self.render_instances();
+    }
+
+    pub fn on_instances_search(&mut self, v: &str) {
+        if let Some(l) = self.list.as_mut() {
+            l.ui.q = v.into();
+        }
+        let weak = self.win.clone();
+        self.search_timer.start(
+            slint::TimerMode::SingleShot,
+            std::time::Duration::from_millis(instances::SEARCH_MS),
+            move || {
+                if weak.upgrade().is_some() {
+                    super::with_ctl(|c| c.render_instances());
+                }
+            },
+        );
+    }
+
+    /// The card's menu: the menu rows are shown in the dialog host as buttons (the popover layer is the kit's `float`).
+    fn open_card_menu(&mut self, id: &str) {
+        let Some(l) = self.list.as_ref() else { return };
+        let Some(i) = l.list.iter().find(|i| i["id"] == id).cloned() else {
+            return;
+        };
+        let name = i["name"].as_str().unwrap_or("").to_string();
+        let idc = id.to_string();
+        let items = card::actions();
+        self.menu_dialog(&card::more_label(&name), items, move |c, a| {
+            c.card_action(&idc, &i, a)
+        });
+    }
+
+    fn card_action(&mut self, id: &str, inst: &Value, a: card::Action) {
+        match card::effect(&a, id) {
+            card::Effect::Go(h) => self.navigate(&h),
+            card::Effect::Call(call) => self.fire(call),
+            card::Effect::Dialog("rename") => {
+                self.rename_dialog(id, inst["name"].as_str().unwrap_or(""))
+            }
+            card::Effect::Dialog("icon") => {
+                self.icon_dialog(id, inst["icon"].as_str().unwrap_or(""))
+            }
+            card::Effect::Dialog(_) => {
+                self.delete_instance_flow(id, inst["name"].as_str().unwrap_or(""))
+            }
+        }
+    }
+
+    fn open_import_menu(&mut self) {
+        let items: Vec<_> = instances::import_menu()
+            .into_iter()
+            .map(|(e, k)| (e, Some(k)))
+            .collect();
+        self.menu_dialog(
+            &instances::import_label(),
+            items,
+            |c, k| match super::IMPORT.get() {
+                // the import flows (wizard, zip, modpack file) are U6's dialogs: the page asks them to open
+                Some(open) => open(k),
+                None => c.toast_info(&match k {
+                    instances::ImportKind::Launcher => {
+                        crate::i18n::t("instances.import_from_launcher")
+                    }
+                    instances::ImportKind::InstanceZip => {
+                        crate::i18n::t("instances.import_instance_zip")
+                    }
+                    instances::ImportKind::Modpack => crate::i18n::t("instances.import_modpack"),
+                }),
+            },
+        );
+    }
+
+    /// New instance (pages/instances/new.js): the form dialog.
+    pub fn open_new_instance(&mut self) {
+        self.new_instance_dialog();
+    }
+}

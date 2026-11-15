@@ -8,6 +8,7 @@ import { Theme } from "theme.slint";
 import { Gallery, GalleryData } from "gallery.slint";
 import { U6Host, U6Data, U6Tag, U6Act, U6Notice, U6Card, U6Row, U6Block } from "u6.slint";
 import { Sfx, IconSet, MenuRow, TabInfo, PaletteLine, Swatch, VRow } from "kit.slint";
+import { IData, InstancesPage, InstancePage, U5Dialog, U5Toast, IAct, IBadge, IRow, ICard, ICardRow, IFilter, ITile, IKV, IShot, IShotRow, IStep, ILine, IField } from "instances.slint";
 import "../assets/fonts/inter-latin-wght-normal.ttf";
 import "../assets/fonts/onest-latin-wght-normal.ttf";
 import "../assets/fonts/bricolage-grotesque-latin-wght-normal.ttf";
@@ -19,6 +20,7 @@ import "../assets/fonts/material-icons.ttf";
 
 export { U6Data, U6Tag, U6Act, U6Notice, U6Card, U6Row, U6Block }
 export { Theme, GalleryData, IconSet, Sfx, MenuRow, TabInfo, PaletteLine, Swatch, VRow }
+export { IData, IAct, IBadge, IRow, ICard, ICardRow, IFilter, ITile, IKV, IShot, IShotRow, IStep, ILine, IField }
 
 component WindowButton inherits Rectangle {
     in property <image> glyph;
@@ -145,6 +147,8 @@ export component AppWindow inherits Window {
                 }
             }
             if root.u6-visible: U6Host { }
+            if IData.page == "instances": InstancesPage { }   // U5
+            if IData.page == "instance": InstancePage { }
             Text {
                 visible: !root.u6-visible;
                 x: parent.width - self.width - Theme.space-4;
@@ -183,6 +187,9 @@ export component AppWindow inherits Window {
         height: parent.height - self.y;
         width: parent.width;
     }
+
+    U5Dialog { }
+    U5Toast { }
 
     // resize grips for a frameless window: the right and bottom edges and the corner (titlebar.js)
     if root.frameless: Rectangle {
