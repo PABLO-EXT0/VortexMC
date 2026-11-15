@@ -64,20 +64,20 @@
   "kind": "bridge_call",
   "source": "vortexmc/ui/js/auto_tint.js:33",
   "phase": "U3",
-  "status": "todo",
-  "rust_path": null,
-  "test": null,
-  "notes": ""
+  "status": "done",
+  "rust_path": "crates/vx-ui/src/core.rs",
+  "test": "cargo test -p vx-ui core::tests::the_skin_tints_the_look_and_going_off_puts_it_back",
+  "notes": "Core::refresh_auto_tint asks get_account_skin for the active account, takes the accent of the skin and sets the auto-tint layer; the shell repaints. The backdrop source (decoding ui.bg_image) is not wired: it needs the wallpaper's pixels from shell_layout"
  },
  {
   "id": "bridge_call/auto_tint:get_instance",
   "kind": "bridge_call",
   "source": "vortexmc/ui/js/auto_tint.js:39",
   "phase": "U3",
-  "status": "todo",
-  "rust_path": null,
-  "test": null,
-  "notes": ""
+  "status": "done",
+  "rust_path": "crates/vx-ui/src/core.rs",
+  "test": "cargo test -p vx-ui core::tests::the_instance_on_screen_tints_the_look",
+  "notes": "Core::route_changed feeds the instance or packs page's id; get_instance gives the loader hue"
  },
  {
   "id": "bridge_call/components/accountmenu:set_active_account",
@@ -664,20 +664,20 @@
   "kind": "bridge_call",
   "source": "vortexmc/ui/js/components/titlebar.js:20",
   "phase": "U3",
-  "status": "todo",
-  "rust_path": null,
-  "test": null,
-  "notes": ""
+  "status": "disputed",
+  "rust_path": "crates/vx-ui/src/layout_calls.rs",
+  "test": "cargo test -p vx-ui layout_calls::tests::xmcl_and_leather_pages_and_the_shared_chrome",
+  "notes": "OBSOLETE in the native window: the OS resizes it (winit drag_resize_window, shell.rs on_begin_resize), so the grips never send window_resize. layout_calls::window_resize builds the call (minimum 900x600) and is tested, for a platform that cannot resize"
  },
  {
   "id": "bridge_call/components/titlebar:window_action",
   "kind": "bridge_call",
   "source": "vortexmc/ui/js/components/titlebar.js:51",
   "phase": "U3",
-  "status": "todo",
-  "rust_path": null,
-  "test": null,
-  "notes": ""
+  "status": "done",
+  "rust_path": "crates/vx-ui/src/layout_calls.rs",
+  "test": "cargo test -p vx-ui layout_calls::tests::xmcl_and_leather_pages_and_the_shared_chrome",
+  "notes": "fired by the title bar buttons in shell.rs (on_window_action); the test pins the call"
  },
  {
   "id": "bridge_call/components/transfer_sheet:undo_world_transfer",
@@ -894,1010 +894,1010 @@
   "kind": "bridge_call",
   "source": "vortexmc/ui/js/layouts/critlayout/accounts.js:52",
   "phase": "U3",
-  "status": "todo",
-  "rust_path": null,
-  "test": null,
-  "notes": ""
+  "status": "done",
+  "rust_path": "crates/vx-ui/src/layout_calls.rs",
+  "test": "cargo test -p vx-ui layout_calls::tests::crit_pages",
+  "notes": "the call (name, argument order, envelope) is built by layout_calls and compared with the JS file by a test; the page body that fires it is drawn with the layout page (layout/* rows)"
  },
  {
   "id": "bridge_call/layouts/critlayout/accounts:set_active_account",
   "kind": "bridge_call",
   "source": "vortexmc/ui/js/layouts/critlayout/accounts.js:71",
   "phase": "U3",
-  "status": "todo",
-  "rust_path": null,
-  "test": null,
-  "notes": ""
+  "status": "done",
+  "rust_path": "crates/vx-ui/src/layout_calls.rs",
+  "test": "cargo test -p vx-ui layout_calls::tests::crit_pages",
+  "notes": "the call (name, argument order, envelope) is built by layout_calls and compared with the JS file by a test; the page body that fires it is drawn with the layout page (layout/* rows)"
  },
  {
   "id": "bridge_call/layouts/critlayout/addons_modal:list_mods",
   "kind": "bridge_call",
   "source": "vortexmc/ui/js/layouts/critlayout/addons_modal.js:23",
   "phase": "U3",
-  "status": "todo",
-  "rust_path": null,
-  "test": null,
-  "notes": ""
+  "status": "done",
+  "rust_path": "crates/vx-ui/src/layout_calls.rs",
+  "test": "cargo test -p vx-ui layout_calls::tests::crit_pages",
+  "notes": "the call (name, argument order, envelope) is built by layout_calls and compared with the JS file by a test; the page body that fires it is drawn with the layout page (layout/* rows)"
  },
  {
   "id": "bridge_call/layouts/critlayout/addons_modal:packs_view",
   "kind": "bridge_call",
   "source": "vortexmc/ui/js/layouts/critlayout/addons_modal.js:24",
   "phase": "U3",
-  "status": "todo",
-  "rust_path": null,
-  "test": null,
-  "notes": ""
+  "status": "done",
+  "rust_path": "crates/vx-ui/src/layout_calls.rs",
+  "test": "cargo test -p vx-ui layout_calls::tests::crit_pages",
+  "notes": "the call (name, argument order, envelope) is built by layout_calls and compared with the JS file by a test; the page body that fires it is drawn with the layout page (layout/* rows)"
  },
  {
   "id": "bridge_call/layouts/critlayout/addons_modal:switch_mod_version",
   "kind": "bridge_call",
   "source": "vortexmc/ui/js/layouts/critlayout/addons_modal.js:63",
   "phase": "U3",
-  "status": "todo",
-  "rust_path": null,
-  "test": null,
-  "notes": ""
+  "status": "done",
+  "rust_path": "crates/vx-ui/src/layout_calls.rs",
+  "test": "cargo test -p vx-ui layout_calls::tests::crit_pages",
+  "notes": "the call (name, argument order, envelope) is built by layout_calls and compared with the JS file by a test; the page body that fires it is drawn with the layout page (layout/* rows)"
  },
  {
   "id": "bridge_call/layouts/critlayout/addons_modal:switch_pack_version",
   "kind": "bridge_call",
   "source": "vortexmc/ui/js/layouts/critlayout/addons_modal.js:63",
   "phase": "U3",
-  "status": "todo",
-  "rust_path": null,
-  "test": null,
-  "notes": ""
+  "status": "done",
+  "rust_path": "crates/vx-ui/src/layout_calls.rs",
+  "test": "cargo test -p vx-ui layout_calls::tests::crit_pages",
+  "notes": "the call (name, argument order, envelope) is built by layout_calls and compared with the JS file by a test; the page body that fires it is drawn with the layout page (layout/* rows)"
  },
  {
   "id": "bridge_call/layouts/critlayout/addons_modal:list_content_versions",
   "kind": "bridge_call",
   "source": "vortexmc/ui/js/layouts/critlayout/addons_modal.js:71",
   "phase": "U3",
-  "status": "todo",
-  "rust_path": null,
-  "test": null,
-  "notes": ""
+  "status": "done",
+  "rust_path": "crates/vx-ui/src/layout_calls.rs",
+  "test": "cargo test -p vx-ui layout_calls::tests::crit_pages",
+  "notes": "the call (name, argument order, envelope) is built by layout_calls and compared with the JS file by a test; the page body that fires it is drawn with the layout page (layout/* rows)"
  },
  {
   "id": "bridge_call/layouts/critlayout/home:list_instances",
   "kind": "bridge_call",
   "source": "vortexmc/ui/js/layouts/critlayout/home.js:43",
   "phase": "U3",
-  "status": "todo",
-  "rust_path": null,
-  "test": null,
-  "notes": ""
+  "status": "done",
+  "rust_path": "crates/vx-ui/src/layout_calls.rs",
+  "test": "cargo test -p vx-ui layout_calls::tests::crit_pages",
+  "notes": "the call (name, argument order, envelope) is built by layout_calls and compared with the JS file by a test; the page body that fires it is drawn with the layout page (layout/* rows)"
  },
  {
   "id": "bridge_call/layouts/critlayout/import:list_import_sources",
   "kind": "bridge_call",
   "source": "vortexmc/ui/js/layouts/critlayout/import.js:31",
   "phase": "U3",
-  "status": "todo",
-  "rust_path": null,
-  "test": null,
-  "notes": ""
+  "status": "done",
+  "rust_path": "crates/vx-ui/src/layout_calls.rs",
+  "test": "cargo test -p vx-ui layout_calls::tests::crit_pages",
+  "notes": "the call (name, argument order, envelope) is built by layout_calls and compared with the JS file by a test; the page body that fires it is drawn with the layout page (layout/* rows)"
  },
  {
   "id": "bridge_call/layouts/critlayout/import:pick_import_folder",
   "kind": "bridge_call",
   "source": "vortexmc/ui/js/layouts/critlayout/import.js:36",
   "phase": "U3",
-  "status": "todo",
-  "rust_path": null,
-  "test": null,
-  "notes": ""
+  "status": "done",
+  "rust_path": "crates/vx-ui/src/layout_calls.rs",
+  "test": "cargo test -p vx-ui layout_calls::tests::crit_pages",
+  "notes": "the call (name, argument order, envelope) is built by layout_calls and compared with the JS file by a test; the page body that fires it is drawn with the layout page (layout/* rows)"
  },
  {
   "id": "bridge_call/layouts/critlayout/instances:open_instance_folder",
   "kind": "bridge_call",
   "source": "vortexmc/ui/js/layouts/critlayout/instances.js:34",
   "phase": "U3",
-  "status": "todo",
-  "rust_path": null,
-  "test": null,
-  "notes": ""
+  "status": "done",
+  "rust_path": "crates/vx-ui/src/layout_calls.rs",
+  "test": "cargo test -p vx-ui layout_calls::tests::crit_pages",
+  "notes": "the call (name, argument order, envelope) is built by layout_calls and compared with the JS file by a test; the page body that fires it is drawn with the layout page (layout/* rows)"
  },
  {
   "id": "bridge_call/layouts/critlayout/instances:list_instances",
   "kind": "bridge_call",
   "source": "vortexmc/ui/js/layouts/critlayout/instances.js:86",
   "phase": "U3",
-  "status": "todo",
-  "rust_path": null,
-  "test": null,
-  "notes": ""
+  "status": "done",
+  "rust_path": "crates/vx-ui/src/layout_calls.rs",
+  "test": "cargo test -p vx-ui layout_calls::tests::crit_pages",
+  "notes": "the call (name, argument order, envelope) is built by layout_calls and compared with the JS file by a test; the page body that fires it is drawn with the layout page (layout/* rows)"
  },
  {
   "id": "bridge_call/layouts/critlayout/rail:list_instances",
   "kind": "bridge_call",
   "source": "vortexmc/ui/js/layouts/critlayout/rail.js:57",
   "phase": "U3",
-  "status": "todo",
-  "rust_path": null,
-  "test": null,
-  "notes": ""
+  "status": "done",
+  "rust_path": "crates/vx-ui/src/layout_calls.rs",
+  "test": "cargo test -p vx-ui layout_calls::tests::crit_pages",
+  "notes": "the call (name, argument order, envelope) is built by layout_calls and compared with the JS file by a test; the page body that fires it is drawn with the layout page (layout/* rows)"
  },
  {
   "id": "bridge_call/layouts/critlayout/servers:horizon_status",
   "kind": "bridge_call",
   "source": "vortexmc/ui/js/layouts/critlayout/servers.js:9",
   "phase": "U3",
-  "status": "todo",
-  "rust_path": null,
-  "test": null,
-  "notes": ""
+  "status": "done",
+  "rust_path": "crates/vx-ui/src/layout_calls.rs",
+  "test": "cargo test -p vx-ui layout_calls::tests::crit_pages",
+  "notes": "the call (name, argument order, envelope) is built by layout_calls and compared with the JS file by a test; the page body that fires it is drawn with the layout page (layout/* rows)"
  },
  {
   "id": "bridge_call/layouts/critlayout/servers:horizon_server_status",
   "kind": "bridge_call",
   "source": "vortexmc/ui/js/layouts/critlayout/servers.js:10",
   "phase": "U3",
-  "status": "todo",
-  "rust_path": null,
-  "test": null,
-  "notes": ""
+  "status": "done",
+  "rust_path": "crates/vx-ui/src/layout_calls.rs",
+  "test": "cargo test -p vx-ui layout_calls::tests::crit_pages",
+  "notes": "the call (name, argument order, envelope) is built by layout_calls and compared with the JS file by a test; the page body that fires it is drawn with the layout page (layout/* rows)"
  },
  {
   "id": "bridge_call/layouts/critlayout/skins:get_skin_profile",
   "kind": "bridge_call",
   "source": "vortexmc/ui/js/layouts/critlayout/skins.js:18",
   "phase": "U3",
-  "status": "todo",
-  "rust_path": null,
-  "test": null,
-  "notes": ""
+  "status": "done",
+  "rust_path": "crates/vx-ui/src/layout_calls.rs",
+  "test": "cargo test -p vx-ui layout_calls::tests::crit_pages",
+  "notes": "the call (name, argument order, envelope) is built by layout_calls and compared with the JS file by a test; the page body that fires it is drawn with the layout page (layout/* rows)"
  },
  {
   "id": "bridge_call/layouts/critlayout/skins:set_offline_cape",
   "kind": "bridge_call",
   "source": "vortexmc/ui/js/layouts/critlayout/skins.js:33",
   "phase": "U3",
-  "status": "todo",
-  "rust_path": null,
-  "test": null,
-  "notes": ""
+  "status": "done",
+  "rust_path": "crates/vx-ui/src/layout_calls.rs",
+  "test": "cargo test -p vx-ui layout_calls::tests::crit_pages",
+  "notes": "the call (name, argument order, envelope) is built by layout_calls and compared with the JS file by a test; the page body that fires it is drawn with the layout page (layout/* rows)"
  },
  {
   "id": "bridge_call/layouts/critlayout/skins:set_cape",
   "kind": "bridge_call",
   "source": "vortexmc/ui/js/layouts/critlayout/skins.js:33",
   "phase": "U3",
-  "status": "todo",
-  "rust_path": null,
-  "test": null,
-  "notes": ""
+  "status": "done",
+  "rust_path": "crates/vx-ui/src/layout_calls.rs",
+  "test": "cargo test -p vx-ui layout_calls::tests::crit_pages",
+  "notes": "the call (name, argument order, envelope) is built by layout_calls and compared with the JS file by a test; the page body that fires it is drawn with the layout page (layout/* rows)"
  },
  {
   "id": "bridge_call/layouts/critlayout/skins:upload_skin",
   "kind": "bridge_call",
   "source": "vortexmc/ui/js/layouts/critlayout/skins.js:34",
   "phase": "U3",
-  "status": "todo",
-  "rust_path": null,
-  "test": null,
-  "notes": ""
+  "status": "done",
+  "rust_path": "crates/vx-ui/src/layout_calls.rs",
+  "test": "cargo test -p vx-ui layout_calls::tests::crit_pages",
+  "notes": "the call (name, argument order, envelope) is built by layout_calls and compared with the JS file by a test; the page body that fires it is drawn with the layout page (layout/* rows)"
  },
  {
   "id": "bridge_call/layouts/leatherlayout/home:list_instances",
   "kind": "bridge_call",
   "source": "vortexmc/ui/js/layouts/leatherlayout/home.js:22",
   "phase": "U3",
-  "status": "todo",
-  "rust_path": null,
-  "test": null,
-  "notes": ""
+  "status": "done",
+  "rust_path": "crates/vx-ui/src/layout_calls.rs",
+  "test": "cargo test -p vx-ui layout_calls::tests::xmcl_and_leather_pages_and_the_shared_chrome",
+  "notes": "the call (name, argument order, envelope) is built by layout_calls and compared with the JS file by a test; the page body that fires it is drawn with the layout page (layout/* rows)"
  },
  {
   "id": "bridge_call/layouts/leatherlayout/horizon:list_instances",
   "kind": "bridge_call",
   "source": "vortexmc/ui/js/layouts/leatherlayout/horizon.js:11",
   "phase": "U3",
-  "status": "todo",
-  "rust_path": null,
-  "test": null,
-  "notes": ""
+  "status": "done",
+  "rust_path": "crates/vx-ui/src/layout_calls.rs",
+  "test": "cargo test -p vx-ui layout_calls::tests::xmcl_and_leather_pages_and_the_shared_chrome",
+  "notes": "the call (name, argument order, envelope) is built by layout_calls and compared with the JS file by a test; the page body that fires it is drawn with the layout page (layout/* rows)"
  },
  {
   "id": "bridge_call/layouts/prismlayout/addinstance:list_loader_versions",
   "kind": "bridge_call",
   "source": "vortexmc/ui/js/layouts/prismlayout/addinstance.js:67",
   "phase": "U3",
-  "status": "todo",
-  "rust_path": null,
-  "test": null,
-  "notes": ""
+  "status": "done",
+  "rust_path": "crates/vx-ui/src/layout_calls.rs",
+  "test": "cargo test -p vx-ui layout_calls::tests::prism_browse_and_new_instance_calls",
+  "notes": "the call (name, argument order, envelope) is built by layout_calls and compared with the JS file by a test; the page body that fires it is drawn with the layout page (layout/* rows)"
  },
  {
   "id": "bridge_call/layouts/prismlayout/addinstance:list_versions",
   "kind": "bridge_call",
   "source": "vortexmc/ui/js/layouts/prismlayout/addinstance.js:78",
   "phase": "U3",
-  "status": "todo",
-  "rust_path": null,
-  "test": null,
-  "notes": ""
+  "status": "done",
+  "rust_path": "crates/vx-ui/src/layout_calls.rs",
+  "test": "cargo test -p vx-ui layout_calls::tests::prism_browse_and_new_instance_calls",
+  "notes": "the call (name, argument order, envelope) is built by layout_calls and compared with the JS file by a test; the page body that fires it is drawn with the layout page (layout/* rows)"
  },
  {
   "id": "bridge_call/layouts/prismlayout/addinstance:list_loader_games",
   "kind": "bridge_call",
   "source": "vortexmc/ui/js/layouts/prismlayout/addinstance.js:87",
   "phase": "U3",
-  "status": "todo",
-  "rust_path": null,
-  "test": null,
-  "notes": ""
+  "status": "done",
+  "rust_path": "crates/vx-ui/src/layout_calls.rs",
+  "test": "cargo test -p vx-ui layout_calls::tests::prism_browse_and_new_instance_calls",
+  "notes": "the call (name, argument order, envelope) is built by layout_calls and compared with the JS file by a test; the page body that fires it is drawn with the layout page (layout/* rows)"
  },
  {
   "id": "bridge_call/layouts/prismlayout/addinstance:create_instance",
   "kind": "bridge_call",
   "source": "vortexmc/ui/js/layouts/prismlayout/addinstance.js:182",
   "phase": "U3",
-  "status": "todo",
-  "rust_path": null,
-  "test": null,
-  "notes": ""
+  "status": "done",
+  "rust_path": "crates/vx-ui/src/layout_calls.rs",
+  "test": "cargo test -p vx-ui layout_calls::tests::prism_browse_and_new_instance_calls",
+  "notes": "the call (name, argument order, envelope) is built by layout_calls and compared with the JS file by a test; the page body that fires it is drawn with the layout page (layout/* rows)"
  },
  {
   "id": "bridge_call/layouts/prismlayout/browse:list_content_versions",
   "kind": "bridge_call",
   "source": "vortexmc/ui/js/layouts/prismlayout/browse.js:61",
   "phase": "U3",
-  "status": "todo",
-  "rust_path": null,
-  "test": null,
-  "notes": ""
+  "status": "done",
+  "rust_path": "crates/vx-ui/src/layout_calls.rs",
+  "test": "cargo test -p vx-ui layout_calls::tests::prism_browse_and_new_instance_calls",
+  "notes": "the call (name, argument order, envelope) is built by layout_calls and compared with the JS file by a test; the page body that fires it is drawn with the layout page (layout/* rows)"
  },
  {
   "id": "bridge_call/layouts/prismlayout/browse:search_content",
   "kind": "bridge_call",
   "source": "vortexmc/ui/js/layouts/prismlayout/browse.js:79",
   "phase": "U3",
-  "status": "todo",
-  "rust_path": null,
-  "test": null,
-  "notes": ""
+  "status": "done",
+  "rust_path": "crates/vx-ui/src/layout_calls.rs",
+  "test": "cargo test -p vx-ui layout_calls::tests::prism_browse_and_new_instance_calls",
+  "notes": "the call (name, argument order, envelope) is built by layout_calls and compared with the JS file by a test; the page body that fires it is drawn with the layout page (layout/* rows)"
  },
  {
   "id": "bridge_call/layouts/prismlayout/gpages:set_config",
   "kind": "bridge_call",
   "source": "vortexmc/ui/js/layouts/prismlayout/gpages.js:19",
   "phase": "U3",
-  "status": "todo",
-  "rust_path": null,
-  "test": null,
-  "notes": ""
+  "status": "done",
+  "rust_path": "crates/vx-ui/src/layout_calls.rs",
+  "test": "cargo test -p vx-ui layout_calls::tests::prism_settings_pages_and_instance_pages",
+  "notes": "the call (name, argument order, envelope) is built by layout_calls and compared with the JS file by a test; the page body that fires it is drawn with the layout page (layout/* rows)"
  },
  {
   "id": "bridge_call/layouts/prismlayout/gpages:get_paths",
   "kind": "bridge_call",
   "source": "vortexmc/ui/js/layouts/prismlayout/gpages.js:34",
   "phase": "U3",
-  "status": "todo",
-  "rust_path": null,
-  "test": null,
-  "notes": ""
+  "status": "done",
+  "rust_path": "crates/vx-ui/src/layout_calls.rs",
+  "test": "cargo test -p vx-ui layout_calls::tests::prism_settings_pages_and_instance_pages",
+  "notes": "the call (name, argument order, envelope) is built by layout_calls and compared with the JS file by a test; the page body that fires it is drawn with the layout page (layout/* rows)"
  },
  {
   "id": "bridge_call/layouts/prismlayout/gpages:open_folder",
   "kind": "bridge_call",
   "source": "vortexmc/ui/js/layouts/prismlayout/gpages.js:90",
   "phase": "U3",
-  "status": "todo",
-  "rust_path": null,
-  "test": null,
-  "notes": ""
+  "status": "done",
+  "rust_path": "crates/vx-ui/src/layout_calls.rs",
+  "test": "cargo test -p vx-ui layout_calls::tests::prism_settings_pages_and_instance_pages",
+  "notes": "the call (name, argument order, envelope) is built by layout_calls and compared with the JS file by a test; the page body that fires it is drawn with the layout page (layout/* rows)"
  },
  {
   "id": "bridge_call/layouts/prismlayout/gpages:list_java",
   "kind": "bridge_call",
   "source": "vortexmc/ui/js/layouts/prismlayout/gpages.js:124",
   "phase": "U3",
-  "status": "todo",
-  "rust_path": null,
-  "test": null,
-  "notes": ""
+  "status": "done",
+  "rust_path": "crates/vx-ui/src/layout_calls.rs",
+  "test": "cargo test -p vx-ui layout_calls::tests::prism_settings_pages_and_instance_pages",
+  "notes": "the call (name, argument order, envelope) is built by layout_calls and compared with the JS file by a test; the page body that fires it is drawn with the layout page (layout/* rows)"
  },
  {
   "id": "bridge_call/layouts/prismlayout/gpages:install_java",
   "kind": "bridge_call",
   "source": "vortexmc/ui/js/layouts/prismlayout/gpages.js:129",
   "phase": "U3",
-  "status": "todo",
-  "rust_path": null,
-  "test": null,
-  "notes": ""
+  "status": "done",
+  "rust_path": "crates/vx-ui/src/layout_calls.rs",
+  "test": "cargo test -p vx-ui layout_calls::tests::prism_settings_pages_and_instance_pages",
+  "notes": "the call (name, argument order, envelope) is built by layout_calls and compared with the JS file by a test; the page body that fires it is drawn with the layout page (layout/* rows)"
  },
  {
   "id": "bridge_call/layouts/prismlayout/gpages:remove_java",
   "kind": "bridge_call",
   "source": "vortexmc/ui/js/layouts/prismlayout/gpages.js:133",
   "phase": "U3",
-  "status": "todo",
-  "rust_path": null,
-  "test": null,
-  "notes": ""
+  "status": "done",
+  "rust_path": "crates/vx-ui/src/layout_calls.rs",
+  "test": "cargo test -p vx-ui layout_calls::tests::prism_settings_pages_and_instance_pages",
+  "notes": "the call (name, argument order, envelope) is built by layout_calls and compared with the JS file by a test; the page body that fires it is drawn with the layout page (layout/* rows)"
  },
  {
   "id": "bridge_call/layouts/prismlayout/gpages:set_active_account",
   "kind": "bridge_call",
   "source": "vortexmc/ui/js/layouts/prismlayout/gpages.js:163",
   "phase": "U3",
-  "status": "todo",
-  "rust_path": null,
-  "test": null,
-  "notes": ""
+  "status": "done",
+  "rust_path": "crates/vx-ui/src/layout_calls.rs",
+  "test": "cargo test -p vx-ui layout_calls::tests::prism_settings_pages_and_instance_pages",
+  "notes": "the call (name, argument order, envelope) is built by layout_calls and compared with the JS file by a test; the page body that fires it is drawn with the layout page (layout/* rows)"
  },
  {
   "id": "bridge_call/layouts/prismlayout/gpages:add_offline_account",
   "kind": "bridge_call",
   "source": "vortexmc/ui/js/layouts/prismlayout/gpages.js:196",
   "phase": "U3",
-  "status": "todo",
-  "rust_path": null,
-  "test": null,
-  "notes": ""
+  "status": "done",
+  "rust_path": "crates/vx-ui/src/layout_calls.rs",
+  "test": "cargo test -p vx-ui layout_calls::tests::prism_settings_pages_and_instance_pages",
+  "notes": "the call (name, argument order, envelope) is built by layout_calls and compared with the JS file by a test; the page body that fires it is drawn with the layout page (layout/* rows)"
  },
  {
   "id": "bridge_call/layouts/prismlayout/index:open_folder",
   "kind": "bridge_call",
   "source": "vortexmc/ui/js/layouts/prismlayout/index.js:42",
   "phase": "U3",
-  "status": "todo",
-  "rust_path": null,
-  "test": null,
-  "notes": ""
+  "status": "done",
+  "rust_path": "crates/vx-ui/src/layout_calls.rs",
+  "test": "cargo test -p vx-ui layout_calls::tests::prism_settings_pages_and_instance_pages",
+  "notes": "the call (name, argument order, envelope) is built by layout_calls and compared with the JS file by a test; the page body that fires it is drawn with the layout page (layout/* rows)"
  },
  {
   "id": "bridge_call/layouts/prismlayout/index:get_release_notes",
   "kind": "bridge_call",
   "source": "vortexmc/ui/js/layouts/prismlayout/index.js:76",
   "phase": "U3",
-  "status": "todo",
-  "rust_path": null,
-  "test": null,
-  "notes": ""
+  "status": "done",
+  "rust_path": "crates/vx-ui/src/layout_calls.rs",
+  "test": "cargo test -p vx-ui layout_calls::tests::prism_settings_pages_and_instance_pages",
+  "notes": "the call (name, argument order, envelope) is built by layout_calls and compared with the JS file by a test; the page body that fires it is drawn with the layout page (layout/* rows)"
  },
  {
   "id": "bridge_call/layouts/prismlayout/index:set_active_account",
   "kind": "bridge_call",
   "source": "vortexmc/ui/js/layouts/prismlayout/index.js:122",
   "phase": "U3",
-  "status": "todo",
-  "rust_path": null,
-  "test": null,
-  "notes": ""
+  "status": "done",
+  "rust_path": "crates/vx-ui/src/layout_calls.rs",
+  "test": "cargo test -p vx-ui layout_calls::tests::prism_settings_pages_and_instance_pages",
+  "notes": "the call (name, argument order, envelope) is built by layout_calls and compared with the JS file by a test; the page body that fires it is drawn with the layout page (layout/* rows)"
  },
  {
   "id": "bridge_call/layouts/prismlayout/instance:get_instance",
   "kind": "bridge_call",
   "source": "vortexmc/ui/js/layouts/prismlayout/instance.js:76",
   "phase": "U3",
-  "status": "todo",
-  "rust_path": null,
-  "test": null,
-  "notes": ""
+  "status": "done",
+  "rust_path": "crates/vx-ui/src/layout_calls.rs",
+  "test": "cargo test -p vx-ui layout_calls::tests::prism_settings_pages_and_instance_pages",
+  "notes": "the call (name, argument order, envelope) is built by layout_calls and compared with the JS file by a test; the page body that fires it is drawn with the layout page (layout/* rows)"
  },
  {
   "id": "bridge_call/layouts/prismlayout/instance:stop_instance",
   "kind": "bridge_call",
   "source": "vortexmc/ui/js/layouts/prismlayout/instance.js:134",
   "phase": "U3",
-  "status": "todo",
-  "rust_path": null,
-  "test": null,
-  "notes": ""
+  "status": "done",
+  "rust_path": "crates/vx-ui/src/layout_calls.rs",
+  "test": "cargo test -p vx-ui layout_calls::tests::prism_settings_pages_and_instance_pages",
+  "notes": "the call (name, argument order, envelope) is built by layout_calls and compared with the JS file by a test; the page body that fires it is drawn with the layout page (layout/* rows)"
  },
  {
   "id": "bridge_call/layouts/prismlayout/isettings:update_instance",
   "kind": "bridge_call",
   "source": "vortexmc/ui/js/layouts/prismlayout/isettings.js:21",
   "phase": "U3",
-  "status": "todo",
-  "rust_path": null,
-  "test": null,
-  "notes": ""
+  "status": "done",
+  "rust_path": "crates/vx-ui/src/layout_calls.rs",
+  "test": "cargo test -p vx-ui layout_calls::tests::prism_settings_pages_and_instance_pages",
+  "notes": "the call (name, argument order, envelope) is built by layout_calls and compared with the JS file by a test; the page body that fires it is drawn with the layout page (layout/* rows)"
  },
  {
   "id": "bridge_call/layouts/prismlayout/logpage:export_console",
   "kind": "bridge_call",
   "source": "vortexmc/ui/js/layouts/prismlayout/logpage.js:67",
   "phase": "U3",
-  "status": "todo",
-  "rust_path": null,
-  "test": null,
-  "notes": ""
+  "status": "done",
+  "rust_path": "crates/vx-ui/src/layout_calls.rs",
+  "test": "cargo test -p vx-ui layout_calls::tests::prism_settings_pages_and_instance_pages",
+  "notes": "the call (name, argument order, envelope) is built by layout_calls and compared with the JS file by a test; the page body that fires it is drawn with the layout page (layout/* rows)"
  },
  {
   "id": "bridge_call/layouts/prismlayout/main:list_instances",
   "kind": "bridge_call",
   "source": "vortexmc/ui/js/layouts/prismlayout/main.js:37",
   "phase": "U3",
-  "status": "todo",
-  "rust_path": null,
-  "test": null,
-  "notes": ""
+  "status": "done",
+  "rust_path": "crates/vx-ui/src/layout_calls.rs",
+  "test": "cargo test -p vx-ui layout_calls::tests::prism_settings_pages_and_instance_pages",
+  "notes": "the call (name, argument order, envelope) is built by layout_calls and compared with the JS file by a test; the page body that fires it is drawn with the layout page (layout/* rows)"
  },
  {
   "id": "bridge_call/layouts/prismlayout/main:stop_instance",
   "kind": "bridge_call",
   "source": "vortexmc/ui/js/layouts/prismlayout/main.js:53",
   "phase": "U3",
-  "status": "todo",
-  "rust_path": null,
-  "test": null,
-  "notes": ""
+  "status": "done",
+  "rust_path": "crates/vx-ui/src/layout_calls.rs",
+  "test": "cargo test -p vx-ui layout_calls::tests::prism_settings_pages_and_instance_pages",
+  "notes": "the call (name, argument order, envelope) is built by layout_calls and compared with the JS file by a test; the page body that fires it is drawn with the layout page (layout/* rows)"
  },
  {
   "id": "bridge_call/layouts/prismlayout/main:update_instance",
   "kind": "bridge_call",
   "source": "vortexmc/ui/js/layouts/prismlayout/main.js:58",
   "phase": "U3",
-  "status": "todo",
-  "rust_path": null,
-  "test": null,
-  "notes": ""
+  "status": "done",
+  "rust_path": "crates/vx-ui/src/layout_calls.rs",
+  "test": "cargo test -p vx-ui layout_calls::tests::prism_settings_pages_and_instance_pages",
+  "notes": "the call (name, argument order, envelope) is built by layout_calls and compared with the JS file by a test; the page body that fires it is drawn with the layout page (layout/* rows)"
  },
  {
   "id": "bridge_call/layouts/prismlayout/main:set_active_account",
   "kind": "bridge_call",
   "source": "vortexmc/ui/js/layouts/prismlayout/main.js:76",
   "phase": "U3",
-  "status": "todo",
-  "rust_path": null,
-  "test": null,
-  "notes": ""
+  "status": "done",
+  "rust_path": "crates/vx-ui/src/layout_calls.rs",
+  "test": "cargo test -p vx-ui layout_calls::tests::prism_settings_pages_and_instance_pages",
+  "notes": "the call (name, argument order, envelope) is built by layout_calls and compared with the JS file by a test; the page body that fires it is drawn with the layout page (layout/* rows)"
  },
  {
   "id": "bridge_call/layouts/prismlayout/main:open_instance_folder",
   "kind": "bridge_call",
   "source": "vortexmc/ui/js/layouts/prismlayout/main.js:107",
   "phase": "U3",
-  "status": "todo",
-  "rust_path": null,
-  "test": null,
-  "notes": ""
+  "status": "done",
+  "rust_path": "crates/vx-ui/src/layout_calls.rs",
+  "test": "cargo test -p vx-ui layout_calls::tests::prism_settings_pages_and_instance_pages",
+  "notes": "the call (name, argument order, envelope) is built by layout_calls and compared with the JS file by a test; the page body that fires it is drawn with the layout page (layout/* rows)"
  },
  {
   "id": "bridge_call/layouts/prismlayout/misc:set_instance_loader",
   "kind": "bridge_call",
   "source": "vortexmc/ui/js/layouts/prismlayout/misc.js:41",
   "phase": "U3",
-  "status": "todo",
-  "rust_path": null,
-  "test": null,
-  "notes": ""
+  "status": "done",
+  "rust_path": "crates/vx-ui/src/layout_calls.rs",
+  "test": "cargo test -p vx-ui layout_calls::tests::prism_misc_and_saves_pages",
+  "notes": "the call (name, argument order, envelope) is built by layout_calls and compared with the JS file by a test; the page body that fires it is drawn with the layout page (layout/* rows)"
  },
  {
   "id": "bridge_call/layouts/prismlayout/misc:get_instance",
   "kind": "bridge_call",
   "source": "vortexmc/ui/js/layouts/prismlayout/misc.js:41",
   "phase": "U3",
-  "status": "todo",
-  "rust_path": null,
-  "test": null,
-  "notes": ""
+  "status": "done",
+  "rust_path": "crates/vx-ui/src/layout_calls.rs",
+  "test": "cargo test -p vx-ui layout_calls::tests::prism_misc_and_saves_pages",
+  "notes": "the call (name, argument order, envelope) is built by layout_calls and compared with the JS file by a test; the page body that fires it is drawn with the layout page (layout/* rows)"
  },
  {
   "id": "bridge_call/layouts/prismlayout/misc:open_instance_folder",
   "kind": "bridge_call",
   "source": "vortexmc/ui/js/layouts/prismlayout/misc.js:55",
   "phase": "U3",
-  "status": "todo",
-  "rust_path": null,
-  "test": null,
-  "notes": ""
+  "status": "done",
+  "rust_path": "crates/vx-ui/src/layout_calls.rs",
+  "test": "cargo test -p vx-ui layout_calls::tests::prism_misc_and_saves_pages",
+  "notes": "the call (name, argument order, envelope) is built by layout_calls and compared with the JS file by a test; the page body that fires it is drawn with the layout page (layout/* rows)"
  },
  {
   "id": "bridge_call/layouts/prismlayout/misc:list_screenshots",
   "kind": "bridge_call",
   "source": "vortexmc/ui/js/layouts/prismlayout/misc.js:90",
   "phase": "U3",
-  "status": "todo",
-  "rust_path": null,
-  "test": null,
-  "notes": ""
+  "status": "done",
+  "rust_path": "crates/vx-ui/src/layout_calls.rs",
+  "test": "cargo test -p vx-ui layout_calls::tests::prism_misc_and_saves_pages",
+  "notes": "the call (name, argument order, envelope) is built by layout_calls and compared with the JS file by a test; the page body that fires it is drawn with the layout page (layout/* rows)"
  },
  {
   "id": "bridge_call/layouts/prismlayout/misc:restore_trash",
   "kind": "bridge_call",
   "source": "vortexmc/ui/js/layouts/prismlayout/misc.js:97",
   "phase": "U3",
-  "status": "todo",
-  "rust_path": null,
-  "test": null,
-  "notes": ""
+  "status": "done",
+  "rust_path": "crates/vx-ui/src/layout_calls.rs",
+  "test": "cargo test -p vx-ui layout_calls::tests::prism_misc_and_saves_pages",
+  "notes": "the call (name, argument order, envelope) is built by layout_calls and compared with the JS file by a test; the page body that fires it is drawn with the layout page (layout/* rows)"
  },
  {
   "id": "bridge_call/layouts/prismlayout/misc:delete_screenshot",
   "kind": "bridge_call",
   "source": "vortexmc/ui/js/layouts/prismlayout/misc.js:100",
   "phase": "U3",
-  "status": "todo",
-  "rust_path": null,
-  "test": null,
-  "notes": ""
+  "status": "done",
+  "rust_path": "crates/vx-ui/src/layout_calls.rs",
+  "test": "cargo test -p vx-ui layout_calls::tests::prism_misc_and_saves_pages",
+  "notes": "the call (name, argument order, envelope) is built by layout_calls and compared with the JS file by a test; the page body that fires it is drawn with the layout page (layout/* rows)"
  },
  {
   "id": "bridge_call/layouts/prismlayout/misc:delete_screenshots",
   "kind": "bridge_call",
   "source": "vortexmc/ui/js/layouts/prismlayout/misc.js:100",
   "phase": "U3",
-  "status": "todo",
-  "rust_path": null,
-  "test": null,
-  "notes": ""
+  "status": "done",
+  "rust_path": "crates/vx-ui/src/layout_calls.rs",
+  "test": "cargo test -p vx-ui layout_calls::tests::prism_misc_and_saves_pages",
+  "notes": "the call (name, argument order, envelope) is built by layout_calls and compared with the JS file by a test; the page body that fires it is drawn with the layout page (layout/* rows)"
  },
  {
   "id": "bridge_call/layouts/prismlayout/misc:set_background",
   "kind": "bridge_call",
   "source": "vortexmc/ui/js/layouts/prismlayout/misc.js:116",
   "phase": "U3",
-  "status": "todo",
-  "rust_path": null,
-  "test": null,
-  "notes": ""
+  "status": "done",
+  "rust_path": "crates/vx-ui/src/layout_calls.rs",
+  "test": "cargo test -p vx-ui layout_calls::tests::prism_misc_and_saves_pages",
+  "notes": "the call (name, argument order, envelope) is built by layout_calls and compared with the JS file by a test; the page body that fires it is drawn with the layout page (layout/* rows)"
  },
  {
   "id": "bridge_call/layouts/prismlayout/misc:save_screenshot_as",
   "kind": "bridge_call",
   "source": "vortexmc/ui/js/layouts/prismlayout/misc.js:120",
   "phase": "U3",
-  "status": "todo",
-  "rust_path": null,
-  "test": null,
-  "notes": ""
+  "status": "done",
+  "rust_path": "crates/vx-ui/src/layout_calls.rs",
+  "test": "cargo test -p vx-ui layout_calls::tests::prism_misc_and_saves_pages",
+  "notes": "the call (name, argument order, envelope) is built by layout_calls and compared with the JS file by a test; the page body that fires it is drawn with the layout page (layout/* rows)"
  },
  {
   "id": "bridge_call/layouts/prismlayout/misc:open_screenshots_folder",
   "kind": "bridge_call",
   "source": "vortexmc/ui/js/layouts/prismlayout/misc.js:122",
   "phase": "U3",
-  "status": "todo",
-  "rust_path": null,
-  "test": null,
-  "notes": ""
+  "status": "done",
+  "rust_path": "crates/vx-ui/src/layout_calls.rs",
+  "test": "cargo test -p vx-ui layout_calls::tests::prism_misc_and_saves_pages",
+  "notes": "the call (name, argument order, envelope) is built by layout_calls and compared with the JS file by a test; the page body that fires it is drawn with the layout page (layout/* rows)"
  },
  {
   "id": "bridge_call/layouts/prismlayout/misc:export_screenshots",
   "kind": "bridge_call",
   "source": "vortexmc/ui/js/layouts/prismlayout/misc.js:134",
   "phase": "U3",
-  "status": "todo",
-  "rust_path": null,
-  "test": null,
-  "notes": ""
+  "status": "done",
+  "rust_path": "crates/vx-ui/src/layout_calls.rs",
+  "test": "cargo test -p vx-ui layout_calls::tests::prism_misc_and_saves_pages",
+  "notes": "the call (name, argument order, envelope) is built by layout_calls and compared with the JS file by a test; the page body that fires it is drawn with the layout page (layout/* rows)"
  },
  {
   "id": "bridge_call/layouts/prismlayout/resources:pack_thumbnail",
   "kind": "bridge_call",
   "source": "vortexmc/ui/js/layouts/prismlayout/resources.js:32",
   "phase": "U3",
-  "status": "todo",
-  "rust_path": null,
-  "test": null,
-  "notes": ""
+  "status": "done",
+  "rust_path": "crates/vx-ui/src/layout_calls.rs",
+  "test": "cargo test -p vx-ui layout_calls::tests::prism_resources_choose_calls_by_kind",
+  "notes": "the call (name, argument order, envelope) is built by layout_calls and compared with the JS file by a test; the page body that fires it is drawn with the layout page (layout/* rows)"
  },
  {
   "id": "bridge_call/layouts/prismlayout/resources:list_mods",
   "kind": "bridge_call",
   "source": "vortexmc/ui/js/layouts/prismlayout/resources.js:78",
   "phase": "U3",
-  "status": "todo",
-  "rust_path": null,
-  "test": null,
-  "notes": ""
+  "status": "done",
+  "rust_path": "crates/vx-ui/src/layout_calls.rs",
+  "test": "cargo test -p vx-ui layout_calls::tests::prism_resources_choose_calls_by_kind",
+  "notes": "the call (name, argument order, envelope) is built by layout_calls and compared with the JS file by a test; the page body that fires it is drawn with the layout page (layout/* rows)"
  },
  {
   "id": "bridge_call/layouts/prismlayout/resources:packs_view",
   "kind": "bridge_call",
   "source": "vortexmc/ui/js/layouts/prismlayout/resources.js:78",
   "phase": "U3",
-  "status": "todo",
-  "rust_path": null,
-  "test": null,
-  "notes": ""
+  "status": "done",
+  "rust_path": "crates/vx-ui/src/layout_calls.rs",
+  "test": "cargo test -p vx-ui layout_calls::tests::prism_resources_choose_calls_by_kind",
+  "notes": "the call (name, argument order, envelope) is built by layout_calls and compared with the JS file by a test; the page body that fires it is drawn with the layout page (layout/* rows)"
  },
  {
   "id": "bridge_call/layouts/prismlayout/resources:set_active_shader",
   "kind": "bridge_call",
   "source": "vortexmc/ui/js/layouts/prismlayout/resources.js:93",
   "phase": "U3",
-  "status": "todo",
-  "rust_path": null,
-  "test": null,
-  "notes": ""
+  "status": "done",
+  "rust_path": "crates/vx-ui/src/layout_calls.rs",
+  "test": "cargo test -p vx-ui layout_calls::tests::prism_resources_choose_calls_by_kind",
+  "notes": "the call (name, argument order, envelope) is built by layout_calls and compared with the JS file by a test; the page body that fires it is drawn with the layout page (layout/* rows)"
  },
  {
   "id": "bridge_call/layouts/prismlayout/resources:set_mod_enabled",
   "kind": "bridge_call",
   "source": "vortexmc/ui/js/layouts/prismlayout/resources.js:94",
   "phase": "U3",
-  "status": "todo",
-  "rust_path": null,
-  "test": null,
-  "notes": ""
+  "status": "done",
+  "rust_path": "crates/vx-ui/src/layout_calls.rs",
+  "test": "cargo test -p vx-ui layout_calls::tests::prism_resources_choose_calls_by_kind",
+  "notes": "the call (name, argument order, envelope) is built by layout_calls and compared with the JS file by a test; the page body that fires it is drawn with the layout page (layout/* rows)"
  },
  {
   "id": "bridge_call/layouts/prismlayout/resources:set_pack_enabled",
   "kind": "bridge_call",
   "source": "vortexmc/ui/js/layouts/prismlayout/resources.js:94",
   "phase": "U3",
-  "status": "todo",
-  "rust_path": null,
-  "test": null,
-  "notes": ""
+  "status": "done",
+  "rust_path": "crates/vx-ui/src/layout_calls.rs",
+  "test": "cargo test -p vx-ui layout_calls::tests::prism_resources_choose_calls_by_kind",
+  "notes": "the call (name, argument order, envelope) is built by layout_calls and compared with the JS file by a test; the page body that fires it is drawn with the layout page (layout/* rows)"
  },
  {
   "id": "bridge_call/layouts/prismlayout/resources:remove_mod",
   "kind": "bridge_call",
   "source": "vortexmc/ui/js/layouts/prismlayout/resources.js:98",
   "phase": "U3",
-  "status": "todo",
-  "rust_path": null,
-  "test": null,
-  "notes": ""
+  "status": "done",
+  "rust_path": "crates/vx-ui/src/layout_calls.rs",
+  "test": "cargo test -p vx-ui layout_calls::tests::prism_resources_choose_calls_by_kind",
+  "notes": "the call (name, argument order, envelope) is built by layout_calls and compared with the JS file by a test; the page body that fires it is drawn with the layout page (layout/* rows)"
  },
  {
   "id": "bridge_call/layouts/prismlayout/resources:remove_pack",
   "kind": "bridge_call",
   "source": "vortexmc/ui/js/layouts/prismlayout/resources.js:98",
   "phase": "U3",
-  "status": "todo",
-  "rust_path": null,
-  "test": null,
-  "notes": ""
+  "status": "done",
+  "rust_path": "crates/vx-ui/src/layout_calls.rs",
+  "test": "cargo test -p vx-ui layout_calls::tests::prism_resources_choose_calls_by_kind",
+  "notes": "the call (name, argument order, envelope) is built by layout_calls and compared with the JS file by a test; the page body that fires it is drawn with the layout page (layout/* rows)"
  },
  {
   "id": "bridge_call/layouts/prismlayout/resources:check_mod_updates",
   "kind": "bridge_call",
   "source": "vortexmc/ui/js/layouts/prismlayout/resources.js:104",
   "phase": "U3",
-  "status": "todo",
-  "rust_path": null,
-  "test": null,
-  "notes": ""
+  "status": "done",
+  "rust_path": "crates/vx-ui/src/layout_calls.rs",
+  "test": "cargo test -p vx-ui layout_calls::tests::prism_resources_choose_calls_by_kind",
+  "notes": "the call (name, argument order, envelope) is built by layout_calls and compared with the JS file by a test; the page body that fires it is drawn with the layout page (layout/* rows)"
  },
  {
   "id": "bridge_call/layouts/prismlayout/resources:check_pack_updates",
   "kind": "bridge_call",
   "source": "vortexmc/ui/js/layouts/prismlayout/resources.js:104",
   "phase": "U3",
-  "status": "todo",
-  "rust_path": null,
-  "test": null,
-  "notes": ""
+  "status": "done",
+  "rust_path": "crates/vx-ui/src/layout_calls.rs",
+  "test": "cargo test -p vx-ui layout_calls::tests::prism_resources_choose_calls_by_kind",
+  "notes": "the call (name, argument order, envelope) is built by layout_calls and compared with the JS file by a test; the page body that fires it is drawn with the layout page (layout/* rows)"
  },
  {
   "id": "bridge_call/layouts/prismlayout/resources:update_mods",
   "kind": "bridge_call",
   "source": "vortexmc/ui/js/layouts/prismlayout/resources.js:114",
   "phase": "U3",
-  "status": "todo",
-  "rust_path": null,
-  "test": null,
-  "notes": ""
+  "status": "done",
+  "rust_path": "crates/vx-ui/src/layout_calls.rs",
+  "test": "cargo test -p vx-ui layout_calls::tests::prism_resources_choose_calls_by_kind",
+  "notes": "the call (name, argument order, envelope) is built by layout_calls and compared with the JS file by a test; the page body that fires it is drawn with the layout page (layout/* rows)"
  },
  {
   "id": "bridge_call/layouts/prismlayout/resources:update_packs",
   "kind": "bridge_call",
   "source": "vortexmc/ui/js/layouts/prismlayout/resources.js:114",
   "phase": "U3",
-  "status": "todo",
-  "rust_path": null,
-  "test": null,
-  "notes": ""
+  "status": "done",
+  "rust_path": "crates/vx-ui/src/layout_calls.rs",
+  "test": "cargo test -p vx-ui layout_calls::tests::prism_resources_choose_calls_by_kind",
+  "notes": "the call (name, argument order, envelope) is built by layout_calls and compared with the JS file by a test; the page body that fires it is drawn with the layout page (layout/* rows)"
  },
  {
   "id": "bridge_call/layouts/prismlayout/resources:switch_mod_version",
   "kind": "bridge_call",
   "source": "vortexmc/ui/js/layouts/prismlayout/resources.js:121",
   "phase": "U3",
-  "status": "todo",
-  "rust_path": null,
-  "test": null,
-  "notes": ""
+  "status": "done",
+  "rust_path": "crates/vx-ui/src/layout_calls.rs",
+  "test": "cargo test -p vx-ui layout_calls::tests::prism_resources_choose_calls_by_kind",
+  "notes": "the call (name, argument order, envelope) is built by layout_calls and compared with the JS file by a test; the page body that fires it is drawn with the layout page (layout/* rows)"
  },
  {
   "id": "bridge_call/layouts/prismlayout/resources:switch_pack_version",
   "kind": "bridge_call",
   "source": "vortexmc/ui/js/layouts/prismlayout/resources.js:121",
   "phase": "U3",
-  "status": "todo",
-  "rust_path": null,
-  "test": null,
-  "notes": ""
+  "status": "done",
+  "rust_path": "crates/vx-ui/src/layout_calls.rs",
+  "test": "cargo test -p vx-ui layout_calls::tests::prism_resources_choose_calls_by_kind",
+  "notes": "the call (name, argument order, envelope) is built by layout_calls and compared with the JS file by a test; the page body that fires it is drawn with the layout page (layout/* rows)"
  },
  {
   "id": "bridge_call/layouts/prismlayout/resources:reorder_packs",
   "kind": "bridge_call",
   "source": "vortexmc/ui/js/layouts/prismlayout/resources.js:136",
   "phase": "U3",
-  "status": "todo",
-  "rust_path": null,
-  "test": null,
-  "notes": ""
+  "status": "done",
+  "rust_path": "crates/vx-ui/src/layout_calls.rs",
+  "test": "cargo test -p vx-ui layout_calls::tests::prism_resources_choose_calls_by_kind",
+  "notes": "the call (name, argument order, envelope) is built by layout_calls and compared with the JS file by a test; the page body that fires it is drawn with the layout page (layout/* rows)"
  },
  {
   "id": "bridge_call/layouts/prismlayout/resources:apply_shader_preset",
   "kind": "bridge_call",
   "source": "vortexmc/ui/js/layouts/prismlayout/resources.js:139",
   "phase": "U3",
-  "status": "todo",
-  "rust_path": null,
-  "test": null,
-  "notes": ""
+  "status": "done",
+  "rust_path": "crates/vx-ui/src/layout_calls.rs",
+  "test": "cargo test -p vx-ui layout_calls::tests::prism_resources_choose_calls_by_kind",
+  "notes": "the call (name, argument order, envelope) is built by layout_calls and compared with the JS file by a test; the page body that fires it is drawn with the layout page (layout/* rows)"
  },
  {
   "id": "bridge_call/layouts/prismlayout/resources:save_shader_preset",
   "kind": "bridge_call",
   "source": "vortexmc/ui/js/layouts/prismlayout/resources.js:141",
   "phase": "U3",
-  "status": "todo",
-  "rust_path": null,
-  "test": null,
-  "notes": ""
+  "status": "done",
+  "rust_path": "crates/vx-ui/src/layout_calls.rs",
+  "test": "cargo test -p vx-ui layout_calls::tests::prism_resources_choose_calls_by_kind",
+  "notes": "the call (name, argument order, envelope) is built by layout_calls and compared with the JS file by a test; the page body that fires it is drawn with the layout page (layout/* rows)"
  },
  {
   "id": "bridge_call/layouts/prismlayout/resources:restore_shader_preset",
   "kind": "bridge_call",
   "source": "vortexmc/ui/js/layouts/prismlayout/resources.js:142",
   "phase": "U3",
-  "status": "todo",
-  "rust_path": null,
-  "test": null,
-  "notes": ""
+  "status": "done",
+  "rust_path": "crates/vx-ui/src/layout_calls.rs",
+  "test": "cargo test -p vx-ui layout_calls::tests::prism_resources_choose_calls_by_kind",
+  "notes": "the call (name, argument order, envelope) is built by layout_calls and compared with the JS file by a test; the page body that fires it is drawn with the layout page (layout/* rows)"
  },
  {
   "id": "bridge_call/layouts/prismlayout/resources:delete_shader_preset",
   "kind": "bridge_call",
   "source": "vortexmc/ui/js/layouts/prismlayout/resources.js:143",
   "phase": "U3",
-  "status": "todo",
-  "rust_path": null,
-  "test": null,
-  "notes": ""
+  "status": "done",
+  "rust_path": "crates/vx-ui/src/layout_calls.rs",
+  "test": "cargo test -p vx-ui layout_calls::tests::prism_resources_choose_calls_by_kind",
+  "notes": "the call (name, argument order, envelope) is built by layout_calls and compared with the JS file by a test; the page body that fires it is drawn with the layout page (layout/* rows)"
  },
  {
   "id": "bridge_call/layouts/prismlayout/resources:add_pack_file",
   "kind": "bridge_call",
   "source": "vortexmc/ui/js/layouts/prismlayout/resources.js:151",
   "phase": "U3",
-  "status": "todo",
-  "rust_path": null,
-  "test": null,
-  "notes": ""
+  "status": "done",
+  "rust_path": "crates/vx-ui/src/layout_calls.rs",
+  "test": "cargo test -p vx-ui layout_calls::tests::prism_resources_choose_calls_by_kind",
+  "notes": "the call (name, argument order, envelope) is built by layout_calls and compared with the JS file by a test; the page body that fires it is drawn with the layout page (layout/* rows)"
  },
  {
   "id": "bridge_call/layouts/prismlayout/resources:open_instance_folder",
   "kind": "bridge_call",
   "source": "vortexmc/ui/js/layouts/prismlayout/resources.js:162",
   "phase": "U3",
-  "status": "todo",
-  "rust_path": null,
-  "test": null,
-  "notes": ""
+  "status": "done",
+  "rust_path": "crates/vx-ui/src/layout_calls.rs",
+  "test": "cargo test -p vx-ui layout_calls::tests::prism_resources_choose_calls_by_kind",
+  "notes": "the call (name, argument order, envelope) is built by layout_calls and compared with the JS file by a test; the page body that fires it is drawn with the layout page (layout/* rows)"
  },
  {
   "id": "bridge_call/layouts/prismlayout/resources:install_shader_engine",
   "kind": "bridge_call",
   "source": "vortexmc/ui/js/layouts/prismlayout/resources.js:171",
   "phase": "U3",
-  "status": "todo",
-  "rust_path": null,
-  "test": null,
-  "notes": ""
+  "status": "done",
+  "rust_path": "crates/vx-ui/src/layout_calls.rs",
+  "test": "cargo test -p vx-ui layout_calls::tests::prism_resources_choose_calls_by_kind",
+  "notes": "the call (name, argument order, envelope) is built by layout_calls and compared with the JS file by a test; the page body that fires it is drawn with the layout page (layout/* rows)"
  },
  {
   "id": "bridge_call/layouts/prismlayout/resources:add_pack_dropped",
   "kind": "bridge_call",
   "source": "vortexmc/ui/js/layouts/prismlayout/resources.js:190",
   "phase": "U3",
-  "status": "todo",
-  "rust_path": null,
-  "test": null,
-  "notes": ""
+  "status": "done",
+  "rust_path": "crates/vx-ui/src/layout_calls.rs",
+  "test": "cargo test -p vx-ui layout_calls::tests::prism_resources_choose_calls_by_kind",
+  "notes": "the call (name, argument order, envelope) is built by layout_calls and compared with the JS file by a test; the page body that fires it is drawn with the layout page (layout/* rows)"
  },
  {
   "id": "bridge_call/layouts/prismlayout/saves:list_worlds",
   "kind": "bridge_call",
   "source": "vortexmc/ui/js/layouts/prismlayout/saves.js:36",
   "phase": "U3",
-  "status": "todo",
-  "rust_path": null,
-  "test": null,
-  "notes": ""
+  "status": "done",
+  "rust_path": "crates/vx-ui/src/layout_calls.rs",
+  "test": "cargo test -p vx-ui layout_calls::tests::prism_misc_and_saves_pages",
+  "notes": "the call (name, argument order, envelope) is built by layout_calls and compared with the JS file by a test; the page body that fires it is drawn with the layout page (layout/* rows)"
  },
  {
   "id": "bridge_call/layouts/prismlayout/saves:open_world_folder",
   "kind": "bridge_call",
   "source": "vortexmc/ui/js/layouts/prismlayout/saves.js:52",
   "phase": "U3",
-  "status": "todo",
-  "rust_path": null,
-  "test": null,
-  "notes": ""
+  "status": "done",
+  "rust_path": "crates/vx-ui/src/layout_calls.rs",
+  "test": "cargo test -p vx-ui layout_calls::tests::prism_misc_and_saves_pages",
+  "notes": "the call (name, argument order, envelope) is built by layout_calls and compared with the JS file by a test; the page body that fires it is drawn with the layout page (layout/* rows)"
  },
  {
   "id": "bridge_call/layouts/prismlayout/saves:backup_world",
   "kind": "bridge_call",
   "source": "vortexmc/ui/js/layouts/prismlayout/saves.js:59",
   "phase": "U3",
-  "status": "todo",
-  "rust_path": null,
-  "test": null,
-  "notes": ""
+  "status": "done",
+  "rust_path": "crates/vx-ui/src/layout_calls.rs",
+  "test": "cargo test -p vx-ui layout_calls::tests::prism_misc_and_saves_pages",
+  "notes": "the call (name, argument order, envelope) is built by layout_calls and compared with the JS file by a test; the page body that fires it is drawn with the layout page (layout/* rows)"
  },
  {
   "id": "bridge_call/layouts/prismlayout/saves:backup_instance",
   "kind": "bridge_call",
   "source": "vortexmc/ui/js/layouts/prismlayout/saves.js:61",
   "phase": "U3",
-  "status": "todo",
-  "rust_path": null,
-  "test": null,
-  "notes": ""
+  "status": "done",
+  "rust_path": "crates/vx-ui/src/layout_calls.rs",
+  "test": "cargo test -p vx-ui layout_calls::tests::prism_misc_and_saves_pages",
+  "notes": "the call (name, argument order, envelope) is built by layout_calls and compared with the JS file by a test; the page body that fires it is drawn with the layout page (layout/* rows)"
  },
  {
   "id": "bridge_call/layouts/prismlayout/saves:open_backups_folder",
   "kind": "bridge_call",
   "source": "vortexmc/ui/js/layouts/prismlayout/saves.js:63",
   "phase": "U3",
-  "status": "todo",
-  "rust_path": null,
-  "test": null,
-  "notes": ""
+  "status": "done",
+  "rust_path": "crates/vx-ui/src/layout_calls.rs",
+  "test": "cargo test -p vx-ui layout_calls::tests::prism_misc_and_saves_pages",
+  "notes": "the call (name, argument order, envelope) is built by layout_calls and compared with the JS file by a test; the page body that fires it is drawn with the layout page (layout/* rows)"
  },
  {
   "id": "bridge_call/layouts/prismlayout/saves:list_backups",
   "kind": "bridge_call",
   "source": "vortexmc/ui/js/layouts/prismlayout/saves.js:87",
   "phase": "U3",
-  "status": "todo",
-  "rust_path": null,
-  "test": null,
-  "notes": ""
+  "status": "done",
+  "rust_path": "crates/vx-ui/src/layout_calls.rs",
+  "test": "cargo test -p vx-ui layout_calls::tests::prism_misc_and_saves_pages",
+  "notes": "the call (name, argument order, envelope) is built by layout_calls and compared with the JS file by a test; the page body that fires it is drawn with the layout page (layout/* rows)"
  },
  {
   "id": "bridge_call/layouts/prismlayout/saves:restore_backup",
   "kind": "bridge_call",
   "source": "vortexmc/ui/js/layouts/prismlayout/saves.js:90",
   "phase": "U3",
-  "status": "todo",
-  "rust_path": null,
-  "test": null,
-  "notes": ""
+  "status": "done",
+  "rust_path": "crates/vx-ui/src/layout_calls.rs",
+  "test": "cargo test -p vx-ui layout_calls::tests::prism_misc_and_saves_pages",
+  "notes": "the call (name, argument order, envelope) is built by layout_calls and compared with the JS file by a test; the page body that fires it is drawn with the layout page (layout/* rows)"
  },
  {
   "id": "bridge_call/layouts/prismlayout/saves:delete_backup",
   "kind": "bridge_call",
   "source": "vortexmc/ui/js/layouts/prismlayout/saves.js:95",
   "phase": "U3",
-  "status": "todo",
-  "rust_path": null,
-  "test": null,
-  "notes": ""
+  "status": "done",
+  "rust_path": "crates/vx-ui/src/layout_calls.rs",
+  "test": "cargo test -p vx-ui layout_calls::tests::prism_misc_and_saves_pages",
+  "notes": "the call (name, argument order, envelope) is built by layout_calls and compared with the JS file by a test; the page body that fires it is drawn with the layout page (layout/* rows)"
  },
  {
   "id": "bridge_call/layouts/prismlayout/saves:list_servers",
   "kind": "bridge_call",
   "source": "vortexmc/ui/js/layouts/prismlayout/saves.js:135",
   "phase": "U3",
-  "status": "todo",
-  "rust_path": null,
-  "test": null,
-  "notes": ""
+  "status": "done",
+  "rust_path": "crates/vx-ui/src/layout_calls.rs",
+  "test": "cargo test -p vx-ui layout_calls::tests::prism_misc_and_saves_pages",
+  "notes": "the call (name, argument order, envelope) is built by layout_calls and compared with the JS file by a test; the page body that fires it is drawn with the layout page (layout/* rows)"
  },
  {
   "id": "bridge_call/layouts/prismlayout/saves:ping_servers",
   "kind": "bridge_call",
   "source": "vortexmc/ui/js/layouts/prismlayout/saves.js:141",
   "phase": "U3",
-  "status": "todo",
-  "rust_path": null,
-  "test": null,
-  "notes": ""
+  "status": "done",
+  "rust_path": "crates/vx-ui/src/layout_calls.rs",
+  "test": "cargo test -p vx-ui layout_calls::tests::prism_misc_and_saves_pages",
+  "notes": "the call (name, argument order, envelope) is built by layout_calls and compared with the JS file by a test; the page body that fires it is drawn with the layout page (layout/* rows)"
  },
  {
   "id": "bridge_call/layouts/prismlayout/saves:update_server",
   "kind": "bridge_call",
   "source": "vortexmc/ui/js/layouts/prismlayout/saves.js:149",
   "phase": "U3",
-  "status": "todo",
-  "rust_path": null,
-  "test": null,
-  "notes": ""
+  "status": "done",
+  "rust_path": "crates/vx-ui/src/layout_calls.rs",
+  "test": "cargo test -p vx-ui layout_calls::tests::prism_misc_and_saves_pages",
+  "notes": "the call (name, argument order, envelope) is built by layout_calls and compared with the JS file by a test; the page body that fires it is drawn with the layout page (layout/* rows)"
  },
  {
   "id": "bridge_call/layouts/prismlayout/saves:add_server",
   "kind": "bridge_call",
   "source": "vortexmc/ui/js/layouts/prismlayout/saves.js:156",
   "phase": "U3",
-  "status": "todo",
-  "rust_path": null,
-  "test": null,
-  "notes": ""
+  "status": "done",
+  "rust_path": "crates/vx-ui/src/layout_calls.rs",
+  "test": "cargo test -p vx-ui layout_calls::tests::prism_misc_and_saves_pages",
+  "notes": "the call (name, argument order, envelope) is built by layout_calls and compared with the JS file by a test; the page body that fires it is drawn with the layout page (layout/* rows)"
  },
  {
   "id": "bridge_call/layouts/prismlayout/saves:remove_server",
   "kind": "bridge_call",
   "source": "vortexmc/ui/js/layouts/prismlayout/saves.js:160",
   "phase": "U3",
-  "status": "todo",
-  "rust_path": null,
-  "test": null,
-  "notes": ""
+  "status": "done",
+  "rust_path": "crates/vx-ui/src/layout_calls.rs",
+  "test": "cargo test -p vx-ui layout_calls::tests::prism_misc_and_saves_pages",
+  "notes": "the call (name, argument order, envelope) is built by layout_calls and compared with the JS file by a test; the page body that fires it is drawn with the layout page (layout/* rows)"
  },
  {
   "id": "bridge_call/layouts/xmcllayout/index:list_instances",
   "kind": "bridge_call",
   "source": "vortexmc/ui/js/layouts/xmcllayout/index.js:96",
   "phase": "U3",
-  "status": "todo",
-  "rust_path": null,
-  "test": null,
-  "notes": ""
+  "status": "done",
+  "rust_path": "crates/vx-ui/src/layout_calls.rs",
+  "test": "cargo test -p vx-ui layout_calls::tests::xmcl_and_leather_pages_and_the_shared_chrome",
+  "notes": "the call (name, argument order, envelope) is built by layout_calls and compared with the JS file by a test; the page body that fires it is drawn with the layout page (layout/* rows)"
  },
  {
   "id": "bridge_call/layouts/xmcllayout/instance:list_mods",
   "kind": "bridge_call",
   "source": "vortexmc/ui/js/layouts/xmcllayout/instance.js:40",
   "phase": "U3",
-  "status": "todo",
-  "rust_path": null,
-  "test": null,
-  "notes": ""
+  "status": "done",
+  "rust_path": "crates/vx-ui/src/layout_calls.rs",
+  "test": "cargo test -p vx-ui layout_calls::tests::xmcl_and_leather_pages_and_the_shared_chrome",
+  "notes": "the call (name, argument order, envelope) is built by layout_calls and compared with the JS file by a test; the page body that fires it is drawn with the layout page (layout/* rows)"
  },
  {
   "id": "bridge_call/layouts/xmcllayout/instance:packs_view",
   "kind": "bridge_call",
   "source": "vortexmc/ui/js/layouts/xmcllayout/instance.js:41",
   "phase": "U3",
-  "status": "todo",
-  "rust_path": null,
-  "test": null,
-  "notes": ""
+  "status": "done",
+  "rust_path": "crates/vx-ui/src/layout_calls.rs",
+  "test": "cargo test -p vx-ui layout_calls::tests::xmcl_and_leather_pages_and_the_shared_chrome",
+  "notes": "the call (name, argument order, envelope) is built by layout_calls and compared with the JS file by a test; the page body that fires it is drawn with the layout page (layout/* rows)"
  },
  {
   "id": "bridge_call/layouts/xmcllayout/instance:list_worlds",
   "kind": "bridge_call",
   "source": "vortexmc/ui/js/layouts/xmcllayout/instance.js:42",
   "phase": "U3",
-  "status": "todo",
-  "rust_path": null,
-  "test": null,
-  "notes": ""
+  "status": "done",
+  "rust_path": "crates/vx-ui/src/layout_calls.rs",
+  "test": "cargo test -p vx-ui layout_calls::tests::xmcl_and_leather_pages_and_the_shared_chrome",
+  "notes": "the call (name, argument order, envelope) is built by layout_calls and compared with the JS file by a test; the page body that fires it is drawn with the layout page (layout/* rows)"
  },
  {
   "id": "bridge_call/layouts/xmcllayout/instance:list_screenshots",
   "kind": "bridge_call",
   "source": "vortexmc/ui/js/layouts/xmcllayout/instance.js:43",
   "phase": "U3",
-  "status": "todo",
-  "rust_path": null,
-  "test": null,
-  "notes": ""
+  "status": "done",
+  "rust_path": "crates/vx-ui/src/layout_calls.rs",
+  "test": "cargo test -p vx-ui layout_calls::tests::xmcl_and_leather_pages_and_the_shared_chrome",
+  "notes": "the call (name, argument order, envelope) is built by layout_calls and compared with the JS file by a test; the page body that fires it is drawn with the layout page (layout/* rows)"
  },
  {
   "id": "bridge_call/layouts/xmcllayout/instance:get_instance",
   "kind": "bridge_call",
   "source": "vortexmc/ui/js/layouts/xmcllayout/instance.js:129",
   "phase": "U3",
-  "status": "todo",
-  "rust_path": null,
-  "test": null,
-  "notes": ""
+  "status": "done",
+  "rust_path": "crates/vx-ui/src/layout_calls.rs",
+  "test": "cargo test -p vx-ui layout_calls::tests::xmcl_and_leather_pages_and_the_shared_chrome",
+  "notes": "the call (name, argument order, envelope) is built by layout_calls and compared with the JS file by a test; the page body that fires it is drawn with the layout page (layout/* rows)"
  },
  {
   "id": "bridge_call/layouts/xmcllayout/instance:open_instance_folder",
   "kind": "bridge_call",
   "source": "vortexmc/ui/js/layouts/xmcllayout/instance.js:154",
   "phase": "U3",
-  "status": "todo",
-  "rust_path": null,
-  "test": null,
-  "notes": ""
+  "status": "done",
+  "rust_path": "crates/vx-ui/src/layout_calls.rs",
+  "test": "cargo test -p vx-ui layout_calls::tests::xmcl_and_leather_pages_and_the_shared_chrome",
+  "notes": "the call (name, argument order, envelope) is built by layout_calls and compared with the JS file by a test; the page body that fires it is drawn with the layout page (layout/* rows)"
  },
  {
   "id": "bridge_call/pages/accounts/dev:app_info",
@@ -4464,19 +4464,19 @@
   "kind": "bridge_call",
   "source": "vortexmc/ui/js/theme.js:99",
   "phase": "U3",
-  "status": "todo",
-  "rust_path": null,
-  "test": null,
-  "notes": ""
+  "status": "done",
+  "rust_path": "crates/vx-ui/src/appearance.rs",
+  "test": "cargo test -p vx-ui appearance::tests::rapid_commits_merge_into_one_write_and_preview_never_saves",
+  "notes": "Appearance::commit merges rapid edits into one set_config({ui: batch}); pages_u5 and U4's wizard send it"
  },
  {
   "id": "bridge_call/theme:get_config",
   "kind": "bridge_call",
   "source": "vortexmc/ui/js/theme.js:103",
   "phase": "U3",
-  "status": "todo",
-  "rust_path": null,
-  "test": null,
-  "notes": ""
+  "status": "done",
+  "rust_path": "crates/vx-ui/src/appearance.rs",
+  "test": "cargo test -p vx-ui appearance::tests::adopt_supersedes_queued_edits_and_a_failure_can_be_recovered",
+  "notes": "after a failed save the config is fetched and adopted"
  }
 ]

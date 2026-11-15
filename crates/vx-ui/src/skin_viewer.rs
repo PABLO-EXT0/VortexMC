@@ -48,6 +48,15 @@ pub struct Texture {
     pub k: usize,
 }
 
+/// Base64 PNG (`get_account_skin`'s `data`) to a texture; None when either step fails.
+pub fn decode_png_b64(data: &str) -> Option<Texture> {
+    use base64::Engine;
+    let bytes = base64::engine::general_purpose::STANDARD
+        .decode(data.trim())
+        .ok()?;
+    Texture::decode_png(&bytes).ok()
+}
+
 impl Texture {
     pub fn from_rgba(data: Vec<u8>, w: usize, h: usize) -> Self {
         Self {

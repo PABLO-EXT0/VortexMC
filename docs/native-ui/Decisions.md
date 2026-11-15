@@ -165,3 +165,15 @@ need the owner's decision, and the Slint licence is open. Nothing was removed an
 **18. `vx-shell` builds without the webview.** `main.rs` keeps the context, the native path and the dev bridge; the tao/wry window moved to
 `webview.rs` behind the `gui` feature, and the binary no longer requires `gui`: `--no-default-features --features native` links no webview
 library. The default features are unchanged, so the webview build is byte-for-byte the same program.
+
+## 2026-11-15, bridge_call rows (layout pages, auto tint, title bar)
+
+**19. Layout page calls are one tested module, `layout_calls.rs`.** Options: wait for each layout page body, or write the calls now.
+Chose the module: every call the Prism/XMCL/Crit/Leather pages make (name, argument order, the mods-or-packs, one-or-many and
+local-or-online-cape choices) with a test that compares each with its JS file. Calls the default pages already own are reused.
+Page bodies that fire them stay with the `layout/*` rows. New file, so parallel sessions do not conflict.
+
+**20. Auto tint is live.** `Core` now keeps a session layer set (`auto-tint`), asks `get_account_skin` or `get_instance`, and the shell
+repaints. The backdrop source is not wired yet (needs the decoded wallpaper's pixels from shell_layout).
+
+**21. `window_resize` is `disputed` (obsolete):** the native window is resized by the OS, so the grips never send it.

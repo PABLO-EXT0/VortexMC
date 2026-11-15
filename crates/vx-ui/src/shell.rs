@@ -297,6 +297,10 @@ impl Shell {
             .map(|r| r.label())
             .unwrap_or_else(|| t("states.page_not_found"));
         crate::shell_layout::set_route(nav.route.map_or("", |r| r.id), &title);
+        self.core.route_changed(
+            nav.route.map_or("", |r| r.id),
+            nav.location.query.get("id").map(String::as_str),
+        );
         crate::u6host::route_changed(nav.route.map_or("", |r| r.id), &nav.location.query);
         crate::ui_u4::navigated(nav.route.map_or("", |r| r.id), &nav.location.query);
         crate::shell_layout::paint_chrome(&self.win, &self.core.theme.lock().unwrap());
@@ -343,6 +347,24 @@ impl Shell {
                 let ui_scale = state.ui()["ui_scale"].as_f64().unwrap_or(100.0) / 100.0;
                 self.ui_scale = ui_scale;
                 paint(&self.win, &self.core.theme.lock().unwrap());
+                {
+                    // the tint layer changes the theme off the UI thread: repaint on it
+                    let w = self.win.as_weak();
+                    self.core.start_auto_tint(move || {
+                        let w = w.clone();
+                        let _ = slint::invoke_from_event_loop(move || {
+                            if let (Some(win), Some(core)) =
+                                (w.upgrade(), with_shell(|s| s.core.clone()))
+                            {
+                                paint(&win, &core.theme.lock().unwrap());
+                                crate::shell_layout::paint_chrome(
+                                    &win,
+                                    &core.theme.lock().unwrap(),
+                                );
+                            }
+                        });
+                    });
+                }
                 if let Some(v) = state.info.as_ref().and_then(|i| i["version"].as_str()) {
                     self.win.set_version(format!("v{v}").into());
                 }
