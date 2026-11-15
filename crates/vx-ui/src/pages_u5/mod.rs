@@ -374,6 +374,7 @@ pub fn install(win: &AppWindow, core: Arc<Core>, data_dir: PathBuf) {
     CTL.with(|c| *c.borrow_mut() = Some(ctl));
     wire(win);
     crate::pages_u7::wire(win);
+    crate::pages_u7::init(&core);
     events(&core);
 }
 
@@ -429,7 +430,10 @@ fn events(core: &Arc<Core>) {
     // any change of games, tasks or health redraws the page (coalesced: one pending post at a time)
     static PENDING: std::sync::atomic::AtomicBool = std::sync::atomic::AtomicBool::new(false);
     let unsub = core.store.subscribe(|s, p| {
-        if (s.games != p.games || s.tasks != p.tasks || s.health != p.health || crate::u7::settings::look_key(s.ui()) != crate::u7::settings::look_key(p.ui()))
+        if (s.games != p.games
+            || s.tasks != p.tasks
+            || s.health != p.health
+            || crate::u7::settings::look_key(s.ui()) != crate::u7::settings::look_key(p.ui()))
             && !PENDING.swap(true, std::sync::atomic::Ordering::SeqCst)
         {
             let _ = slint::invoke_from_event_loop(|| {

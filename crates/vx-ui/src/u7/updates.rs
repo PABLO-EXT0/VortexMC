@@ -19,14 +19,33 @@ pub struct State {
 
 fn outcome_rows(o: &Value) -> Vec<Fld> {
     match s(o, "result") {
-        "installer_started" => vec![Fld::banner("success", &tr("settings_updates.installing_the_update"), &tr("settings_updates.vortexmc_will_close_and_reopen_when"))],
+        "installer_started" => vec![Fld::banner(
+            "success",
+            &tr("settings_updates.installing_the_update"),
+            &tr("settings_updates.vortexmc_will_close_and_reopen_when"),
+        )],
         "replaced" => vec![
-            Fld::banner("success", &tw("settings_updates.updated_to_version", &[("version", s(o, "version"))]), &tr("settings_updates.quit_and_start_vortexmc_again_to")),
+            Fld::banner(
+                "success",
+                &tw(
+                    "settings_updates.updated_to_version",
+                    &[("version", s(o, "version"))],
+                ),
+                &tr("settings_updates.quit_and_start_vortexmc_again_to"),
+            ),
             Fld::button("upd-quit", &tr("settings_updates.quit_now"), "").primary(),
         ],
         _ => vec![
-            Fld::banner("info", &tr("settings_updates.downloaded_and_verified"), &tr("settings_updates.this_copy_cannot_replace_itself_the")),
-            Fld::button("upd-folder", &tr("settings_updates.show_the_file"), "folder-open"),
+            Fld::banner(
+                "info",
+                &tr("settings_updates.downloaded_and_verified"),
+                &tr("settings_updates.this_copy_cannot_replace_itself_the"),
+            ),
+            Fld::button(
+                "upd-folder",
+                &tr("settings_updates.show_the_file"),
+                "folder-open",
+            ),
         ],
     }
 }
@@ -34,31 +53,70 @@ fn outcome_rows(o: &Value) -> Vec<Fld> {
 /// The status block of `state()`.
 fn status_rows(env: &Env) -> Vec<Fld> {
     let st = &env.update;
-    let Some(status) = &st.status else { return vec![Fld::note("...")] };
+    let Some(status) = &st.status else {
+        return vec![Fld::note("...")];
+    };
     match s(status, "state") {
-        "unconfigured" => vec![Fld::banner("info", &tr("settings_updates.updates_are_not_set_up"), &tr("settings_updates.this_copy_was_built_without_a"))],
-        "error" => vec![Fld::banner("danger", &tr("settings_updates.could_not_check_for_updates"), s(status, "message"))],
+        "unconfigured" => vec![Fld::banner(
+            "info",
+            &tr("settings_updates.updates_are_not_set_up"),
+            &tr("settings_updates.this_copy_was_built_without_a"),
+        )],
+        "error" => vec![Fld::banner(
+            "danger",
+            &tr("settings_updates.could_not_check_for_updates"),
+            s(status, "message"),
+        )],
         "available" => {
             let a = &status["asset"];
             let has = !a.is_null();
-            let mut body = vec![tw("settings_updates.you_have_current", &[("current", s(status, "current"))])];
+            let mut body = vec![tw(
+                "settings_updates.you_have_current",
+                &[("current", s(status, "current"))],
+            )];
             if has {
-                body.push(tw("settings_updates.download_bytes", &[("bytes", &format_bytes(n(a, "size"), true))]));
+                body.push(tw(
+                    "settings_updates.download_bytes",
+                    &[("bytes", &format_bytes(n(a, "size"), true))],
+                ));
             }
             if !s(status, "message").is_empty() {
                 body.push(s(status, "message").to_string());
             }
-            let mut out = vec![Fld::banner("success", &tw("common.vortexmc_latest_is_available", &[("latest", s(status, "latest"))]), &body.join(" "))];
+            let mut out = vec![Fld::banner(
+                "success",
+                &tw(
+                    "common.vortexmc_latest_is_available",
+                    &[("latest", s(status, "latest"))],
+                ),
+                &body.join(" "),
+            )];
             if has {
-                let label = if s(a, "kind") == "installer" { tr("settings_updates.install_and_restart") } else { tr("common.install") };
-                out.push(Fld::button("upd-install", &label, "download").primary().with_enabled(!st.busy));
+                let label = if s(a, "kind") == "installer" {
+                    tr("settings_updates.install_and_restart")
+                } else {
+                    tr("common.install")
+                };
+                out.push(
+                    Fld::button("upd-install", &label, "download")
+                        .primary()
+                        .with_enabled(!st.busy),
+                );
             }
             if !s(status, "notes").is_empty() {
                 out.push(Fld::head(&tr("settings_updates.what_changed")));
                 out.push(Fld::note(s(status, "notes")));
             }
             if let Some(p) = st.progress {
-                let mut f = Fld::slider("upd-progress", &tr("settings_updates.install_and_restart"), "", (0.0, 1.0, 0.01), p.unwrap_or(0.0), &p.map_or("...".into(), |p| format!("{}%", (p * 100.0).round() as i64)), false);
+                let mut f = Fld::slider(
+                    "upd-progress",
+                    &tr("settings_updates.install_and_restart"),
+                    "",
+                    (0.0, 1.0, 0.01),
+                    p.unwrap_or(0.0),
+                    &p.map_or("...".into(), |p| format!("{}%", (p * 100.0).round() as i64)),
+                    false,
+                );
                 f.enabled = false;
                 out.push(f);
             }
@@ -66,13 +124,25 @@ fn status_rows(env: &Env) -> Vec<Fld> {
         }
         other => {
             let mut text = if other == "current" {
-                tw("settings_updates.you_are_up_to_date_current", &[("current", s(status, "current"))])
+                tw(
+                    "settings_updates.you_are_up_to_date_current",
+                    &[("current", s(status, "current"))],
+                )
             } else {
-                tw("settings_updates.version_current_not_checked_yet", &[("current", s(status, "current"))])
+                tw(
+                    "settings_updates.version_current_not_checked_yet",
+                    &[("current", s(status, "current"))],
+                )
             };
             if n(status, "checked_at") > 0.0 {
                 text.push(' ');
-                text.push_str(&tw("settings_updates.last_checked_when", &[("when", &format_when(n(status, "checked_at") as i64, env.now, env.offset, true))]));
+                text.push_str(&tw(
+                    "settings_updates.last_checked_when",
+                    &[(
+                        "when",
+                        &format_when(n(status, "checked_at") as i64, env.now, env.offset, true),
+                    )],
+                ));
             }
             vec![Fld::note(&text)]
         }
@@ -85,19 +155,24 @@ pub fn rows(env: &Env) -> Vec<Fld> {
     if let Some(o) = &env.update.outcome {
         out.extend(outcome_rows(o));
     }
-    let unconfigured = env.update.status.as_ref().is_some_and(|s_| s(s_, "state") == "unconfigured");
+    let unconfigured = env
+        .update
+        .status
+        .as_ref()
+        .is_some_and(|s_| s(s_, "state") == "unconfigured");
     if !unconfigured {
-        out.push(Fld::button("upd-check", &tr("settings_updates.check_now"), "refresh-cw").with_enabled(!env.update.busy));
+        out.push(
+            Fld::button("upd-check", &tr("settings_updates.check_now"), "refresh-cw")
+                .with_enabled(!env.update.busy),
+        );
     }
-    out.push(
-        Fld::switch(
-            "check_updates",
-            &tr("settings_updates.check_automatically"),
-            &tr("settings_updates.about_every_6_hours_vortexmc_asks"),
-            b(&env.config["launcher"], "check_updates"),
-            true,
-        ),
-    );
+    out.push(Fld::switch(
+        "check_updates",
+        &tr("settings_updates.check_automatically"),
+        &tr("settings_updates.about_every_6_hours_vortexmc_asks"),
+        b(&env.config["launcher"], "check_updates"),
+        true,
+    ));
     out
 }
 
@@ -105,9 +180,17 @@ pub fn on_event(key: &str, ev: &Ev, env: &Env) -> Vec<Act> {
     match (key, ev) {
         ("upd-check", Ev::Press) => vec![Act::UpdateCheck],
         ("upd-install", Ev::Press) => {
-            let latest = env.update.status.as_ref().map_or("", |s_| s(s_, "latest")).to_string();
+            let latest = env
+                .update
+                .status
+                .as_ref()
+                .map_or("", |s_| s(s_, "latest"))
+                .to_string();
             vec![Act::Dialog(DialogSpec {
-                title: tw("settings_updates.install_vortexmc_latest", &[("latest", &latest)]),
+                title: tw(
+                    "settings_updates.install_vortexmc_latest",
+                    &[("latest", &latest)],
+                ),
                 body: tr("settings_updates.vortexmc_downloads_the_update_checks_that"),
                 confirm: tr("settings_updates.download_and_install"),
                 danger: false,
@@ -138,7 +221,10 @@ mod tests {
     use crate::u7::settings::Env;
 
     fn env(status: Value) -> Env {
-        let mut e = Env { config: json!({"launcher": {"check_updates": true}}), ..Default::default() };
+        let mut e = Env {
+            config: json!({"launcher": {"check_updates": true}}),
+            ..Default::default()
+        };
         e.update.status = Some(status);
         e
     }
@@ -149,13 +235,17 @@ mod tests {
     #[test]
     fn available_offers_install_after_a_confirmation() {
         crate::i18n::set_locale("en");
-        let e = env(json!({"state": "available", "latest": "1.2.0", "current": "1.1.0", "asset": {"kind": "installer", "size": 5242880}, "notes": "Fixes"}));
+        let e = env(
+            json!({"state": "available", "latest": "1.2.0", "current": "1.1.0", "asset": {"kind": "installer", "size": 5242880}, "notes": "Fixes"}),
+        );
         let r = rows(&e);
         assert!(keys(&r).contains(&"upd-install"));
         assert!(keys(&r).contains(&"upd-check"));
         let acts = on_event("upd-install", &Ev::Press, &e);
         // nothing is installed by the click itself: it opens the confirmation
-        let Act::Dialog(d) = &acts[0] else { panic!("no dialog") };
+        let Act::Dialog(d) = &acts[0] else {
+            panic!("no dialog")
+        };
         assert!(d.title.contains("1.2.0"));
         assert_eq!((d.ok)(""), vec![Act::UpdateInstall]);
     }
@@ -184,8 +274,18 @@ mod tests {
 
     #[test]
     fn calls_match_the_js() {
-        for n in ["check_for_updates", "install_update", "open_folder", "quit_app", "set_config", "get_integrations"] {
-            assert!(crate::u7::testing::js_calls("pages/settings/updates.js", n), "{n}");
+        for n in [
+            "check_for_updates",
+            "install_update",
+            "open_folder",
+            "quit_app",
+            "set_config",
+            "get_integrations",
+        ] {
+            assert!(
+                crate::u7::testing::js_calls("pages/settings/updates.js", n),
+                "{n}"
+            );
         }
         assert_eq!(check_call().name, "check_for_updates");
         assert_eq!(TASK_NAME, "Updating VortexMC");

@@ -31,39 +31,97 @@ pub fn groups() -> Vec<Group> {
         Group {
             title: tr("settings.group_look"),
             items: vec![
-                d("appearance", tr("settings.nav_appearance"), "palette", "settings.nav_appearance_hint"),
-                d("layout", tr("settings.interface"), "layout-grid", "settings.nav_interface_hint"),
-                d("home", tr("settings.nav_home"), "house", "settings.nav_home_hint"),
-                d("motion", tr("settings.nav_motion_title"), "sparkles", "settings.nav_motion_a11y_hint"),
+                d(
+                    "appearance",
+                    tr("settings.nav_appearance"),
+                    "palette",
+                    "settings.nav_appearance_hint",
+                ),
+                d(
+                    "layout",
+                    tr("settings.interface"),
+                    "layout-grid",
+                    "settings.nav_interface_hint",
+                ),
+                d(
+                    "home",
+                    tr("settings.nav_home"),
+                    "house",
+                    "settings.nav_home_hint",
+                ),
+                d(
+                    "motion",
+                    tr("settings.nav_motion_title"),
+                    "sparkles",
+                    "settings.nav_motion_a11y_hint",
+                ),
             ],
         },
         Group {
             title: tr("settings.group_game"),
             items: vec![
-                d("launcher", tr("settings_launcher.launcher"), "sliders-horizontal", "settings.nav_launcher_hint"),
-                d("java", tr("settings_java.java"), "cpu", "settings.nav_java_hint"),
-                d("downloads", tr("common.downloads"), "download", "settings.nav_downloads_hint"),
+                d(
+                    "launcher",
+                    tr("settings_launcher.launcher"),
+                    "sliders-horizontal",
+                    "settings.nav_launcher_hint",
+                ),
+                d(
+                    "java",
+                    tr("settings_java.java"),
+                    "cpu",
+                    "settings.nav_java_hint",
+                ),
+                d(
+                    "downloads",
+                    tr("common.downloads"),
+                    "download",
+                    "settings.nav_downloads_hint",
+                ),
             ],
         },
         Group {
             title: tr("settings.group_data"),
             items: vec![
-                d("storage", tr("settings.nav_storage"), "hard-drive", "settings.nav_storage_hint"),
-                d("security", tr("common.security_privacy"), "shield-check", "settings.nav_security_hint"),
+                d(
+                    "storage",
+                    tr("settings.nav_storage"),
+                    "hard-drive",
+                    "settings.nav_storage_hint",
+                ),
+                d(
+                    "security",
+                    tr("common.security_privacy"),
+                    "shield-check",
+                    "settings.nav_security_hint",
+                ),
             ],
         },
         Group {
             title: tr("settings.group_app"),
             items: vec![
-                d("updates", tr("settings_updates.updates"), "refresh-cw", "settings.nav_updates_hint"),
-                d("about", tr("settings.about"), "info", "settings.nav_about_hint"),
+                d(
+                    "updates",
+                    tr("settings_updates.updates"),
+                    "refresh-cw",
+                    "settings.nav_updates_hint",
+                ),
+                d(
+                    "about",
+                    tr("settings.about"),
+                    "info",
+                    "settings.nav_about_hint",
+                ),
             ],
         },
     ]
 }
 
 pub fn ids() -> Vec<&'static str> {
-    groups().iter().flat_map(|g| g.items.iter().map(|i| i.id)).collect()
+    groups()
+        .iter()
+        .flat_map(|g| g.items.iter().map(|i| i.id))
+        .collect()
 }
 
 /// Old links name a card ("#/settings?focus=updates"); the card now lives in a subpage.
@@ -189,7 +247,13 @@ mod tests {
         crate::i18n::set_locale("en");
         let rows = vec![
             Fld::head("Trash"),
-            Fld::switch("a", "Tray icon", "Adds an icon to the notification area", true, true),
+            Fld::switch(
+                "a",
+                "Tray icon",
+                "Adds an icon to the notification area",
+                true,
+                true,
+            ),
             Fld::button("b", "Tray button", ""),
         ];
         let pages = vec![("launcher", "Launcher".to_string(), rows)];
@@ -200,12 +264,18 @@ mod tests {
         assert!(hits[0].line.contains("Launcher"));
         assert!(search(&pages, "zzz").is_empty());
         assert!(search(&pages, "   ").is_empty());
-        assert_eq!(search(&pages, "tr").len(), 2, "head and switch, not the button");
+        assert_eq!(
+            search(&pages, "tr").len(),
+            2,
+            "head and switch, not the button"
+        );
     }
 
     #[test]
     fn search_stops_at_forty() {
-        let rows: Vec<Fld> = (0..60).map(|i| Fld::switch("k", &format!("row {i}"), "", false, true)).collect();
+        let rows: Vec<Fld> = (0..60)
+            .map(|i| Fld::switch("k", &format!("row {i}"), "", false, true))
+            .collect();
         assert_eq!(search(&[("a", "A".into(), rows)], "row").len(), 40);
     }
 }

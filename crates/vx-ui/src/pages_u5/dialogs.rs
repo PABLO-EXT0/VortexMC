@@ -10,6 +10,7 @@ use serde_json::Value;
 use slint::ComponentHandle;
 
 pub(crate) type ActFn = Box<dyn FnMut(&mut Ctl, &str)>;
+pub(crate) type CloseFn = Box<dyn FnOnce(&mut Ctl)>;
 pub(crate) type FieldFn = Box<dyn FnMut(&mut Ctl, &str, FieldEv)>;
 
 pub(crate) struct Dlg {
@@ -19,7 +20,7 @@ pub(crate) struct Dlg {
     pub on_act: Option<ActFn>,
     pub on_field: Option<FieldFn>,
     /// Runs when the dialog goes away without an answer (the close button, Escape): U7's theme editor puts the look back.
-    pub on_close: Option<Box<dyn FnOnce(&mut Ctl)>>,
+    pub on_close: Option<CloseFn>,
 }
 
 pub(crate) fn primary(id: &str, label: &str, enabled: bool) -> IAct {

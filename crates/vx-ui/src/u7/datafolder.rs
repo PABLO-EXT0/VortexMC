@@ -8,24 +8,54 @@ pub fn rows(view: Option<&Result<Value, String>>, busy: bool) -> Vec<Fld> {
     let mut out = vec![Fld::note(&tr("common.data_folder"))];
     match view {
         None => out.push(Fld::note("...")),
-        Some(Err(e)) => out.push(Fld::banner("danger", &tr("datafolder.could_not_read_the_data_folder"), e)),
+        Some(Err(e)) => out.push(Fld::banner(
+            "danger",
+            &tr("datafolder.could_not_read_the_data_folder"),
+            e,
+        )),
         Some(Ok(v)) => {
             let default = b(v, "is_default");
             out.push(Fld::actions(
                 "folder-current",
-                &tr(if default { "datafolder.current_folder_default" } else { "datafolder.current_folder" }),
+                &tr(if default {
+                    "datafolder.current_folder_default"
+                } else {
+                    "datafolder.current_folder"
+                }),
                 s(v, "path"),
                 &[],
             ));
             if b(v, "locked") {
-                out.push(Fld::banner("info", &tr("datafolder.set_when_vortexmc_was_started"), &tr("datafolder.this_copy_was_started_with_its")));
+                out.push(Fld::banner(
+                    "info",
+                    &tr("datafolder.set_when_vortexmc_was_started"),
+                    &tr("datafolder.this_copy_was_started_with_its"),
+                ));
             } else {
-                out.push(Fld::button("folder-choose", &tr("datafolder.choose_another_folder"), "folder-open").with_enabled(!busy));
+                out.push(
+                    Fld::button(
+                        "folder-choose",
+                        &tr("datafolder.choose_another_folder"),
+                        "folder-open",
+                    )
+                    .with_enabled(!busy),
+                );
             }
-            out.push(Fld::button("folder-open", &tr("common.open"), "external-link"));
+            out.push(Fld::button(
+                "folder-open",
+                &tr("common.open"),
+                "external-link",
+            ));
             let pending = s(v, "pending");
             if !b(v, "locked") && !(default && pending.is_empty()) {
-                out.push(Fld::button("folder-reset", &tr("datafolder.use_the_default"), "rotate-ccw").with_enabled(!busy));
+                out.push(
+                    Fld::button(
+                        "folder-reset",
+                        &tr("datafolder.use_the_default"),
+                        "rotate-ccw",
+                    )
+                    .with_enabled(!busy),
+                );
             }
             if !pending.is_empty() {
                 out.push(Fld::banner(
@@ -33,8 +63,19 @@ pub fn rows(view: Option<&Result<Value, String>>, busy: bool) -> Vec<Fld> {
                     &tr("datafolder.restart_to_use_the_new_folder"),
                     &format!("{} {pending} after it restarts. Your settings are copied there; nothing else is moved.", tr("datafolder.vortexmc_will_use")),
                 ));
-                out.push(Fld::button("folder-restart", &tr("datafolder.restart_now"), "refresh-cw").primary().with_enabled(!busy));
-                out.push(Fld::button("folder-keep", &tr("datafolder.keep_the_current_folder"), "").with_enabled(!busy));
+                out.push(
+                    Fld::button(
+                        "folder-restart",
+                        &tr("datafolder.restart_now"),
+                        "refresh-cw",
+                    )
+                    .primary()
+                    .with_enabled(!busy),
+                );
+                out.push(
+                    Fld::button("folder-keep", &tr("datafolder.keep_the_current_folder"), "")
+                        .with_enabled(!busy),
+                );
             }
         }
     }
@@ -48,7 +89,10 @@ pub fn on_event(key: &str, ev: &Ev) -> Vec<Act> {
     match key {
         "folder-choose" => vec![Act::Folder(call("choose_data_folder", vec![]))],
         "folder-reset" | "folder-keep" => vec![Act::Folder(call("reset_data_folder", vec![]))],
-        "folder-open" => vec![Act::Run(call("open_folder", vec![serde_json::json!("data")]))],
+        "folder-open" => vec![Act::Run(call(
+            "open_folder",
+            vec![serde_json::json!("data")],
+        ))],
         "folder-restart" => vec![Act::Run(call("restart_app", vec![]))],
         _ => vec![],
     }
@@ -80,11 +124,26 @@ mod tests {
 
     #[test]
     fn calls_match_the_js() {
-        assert!(matches!(&on_event("folder-choose", &Ev::Press)[0], Act::Folder(c) if c.name == "choose_data_folder"));
-        assert!(matches!(&on_event("folder-keep", &Ev::Press)[0], Act::Folder(c) if c.name == "reset_data_folder"));
-        assert!(matches!(&on_event("folder-restart", &Ev::Press)[0], Act::Run(c) if c.name == "restart_app"));
-        for n in ["choose_data_folder", "reset_data_folder", "get_data_folder", "restart_app", "open_folder"] {
-            assert!(crate::u7::testing::js_calls("components/datafolder.js", n), "{n}");
+        assert!(
+            matches!(&on_event("folder-choose", &Ev::Press)[0], Act::Folder(c) if c.name == "choose_data_folder")
+        );
+        assert!(
+            matches!(&on_event("folder-keep", &Ev::Press)[0], Act::Folder(c) if c.name == "reset_data_folder")
+        );
+        assert!(
+            matches!(&on_event("folder-restart", &Ev::Press)[0], Act::Run(c) if c.name == "restart_app")
+        );
+        for n in [
+            "choose_data_folder",
+            "reset_data_folder",
+            "get_data_folder",
+            "restart_app",
+            "open_folder",
+        ] {
+            assert!(
+                crate::u7::testing::js_calls("components/datafolder.js", n),
+                "{n}"
+            );
         }
     }
 }

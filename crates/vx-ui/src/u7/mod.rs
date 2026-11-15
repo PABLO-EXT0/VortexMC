@@ -5,6 +5,7 @@
 
 pub mod datafolder;
 pub mod design;
+pub mod health;
 pub mod lab;
 pub mod sections;
 pub mod security;
@@ -108,13 +109,22 @@ impl Fld {
         f.kind = "radio";
         f
     }
-    pub fn slider(key: &str, label: &str, hint: &str, range: (f64, f64, f64), value: f64, shown: &str, enabled: bool) -> Self {
+    pub fn slider(
+        key: &str,
+        label: &str,
+        hint: &str,
+        range: (f64, f64, f64),
+        value: f64,
+        shown: &str,
+        enabled: bool,
+    ) -> Self {
         let mut f = Self::new("slider", key, label);
         f.hint = hint.into();
         f.min = range.0;
         f.max = range.1;
         f.step = range.2;
-        f.value = ((value.clamp(range.0, range.1) - range.0) / (range.1 - range.0).max(1e-9)) as f32;
+        f.value =
+            ((value.clamp(range.0, range.1) - range.0) / (range.1 - range.0).max(1e-9)) as f32;
         f.text = shown.into();
         f.enabled = enabled;
         f
@@ -135,7 +145,10 @@ impl Fld {
         let mut f = Self::new("swatches", key, label);
         f.options = colors.iter().map(|c| c.to_string()).collect();
         f.swatch = f.options.clone();
-        f.current = colors.iter().position(|c| *c == cur).map_or(-1, |i| i as i32);
+        f.current = colors
+            .iter()
+            .position(|c| *c == cur)
+            .map_or(-1, |i| i as i32);
         f
     }
     /// A row with a title, a sub line and buttons: (id, label, enabled).
@@ -204,7 +217,10 @@ impl std::fmt::Debug for DialogSpec {
 }
 impl PartialEq for DialogSpec {
     fn eq(&self, o: &Self) -> bool {
-        self.title == o.title && self.body == o.body && self.confirm == o.confirm && self.input == o.input
+        self.title == o.title
+            && self.body == o.body
+            && self.confirm == o.confirm
+            && self.input == o.input
     }
 }
 
@@ -293,13 +309,19 @@ impl PartialEq for Done {
 }
 
 pub fn patch(pairs: &[(&str, Value)]) -> Map<String, Value> {
-    pairs.iter().map(|(k, v)| (k.to_string(), v.clone())).collect()
+    pairs
+        .iter()
+        .map(|(k, v)| (k.to_string(), v.clone()))
+        .collect()
 }
 
 /// The keys of `after` that differ from `before`: what a preset-engine edit changed, as a commit patch.
 pub fn diff(before: &Value, after: &Value) -> Map<String, Value> {
     let empty = Map::new();
-    let (a, b) = (before.as_object().unwrap_or(&empty), after.as_object().unwrap_or(&empty));
+    let (a, b) = (
+        before.as_object().unwrap_or(&empty),
+        after.as_object().unwrap_or(&empty),
+    );
     b.iter()
         .filter(|(k, v)| a.get(*k) != Some(*v))
         .map(|(k, v)| (k.clone(), v.clone()))
@@ -318,7 +340,15 @@ mod tests {
 
     #[test]
     fn slider_maps_a_fraction_to_steps() {
-        let f = Fld::slider("max_mb", "x", "", (256.0, 20480.0, 256.0), 1024.0, "1024 MB", true);
+        let f = Fld::slider(
+            "max_mb",
+            "x",
+            "",
+            (256.0, 20480.0, 256.0),
+            1024.0,
+            "1024 MB",
+            true,
+        );
         assert!((f.value - 0.038).abs() < 0.001);
         assert_eq!(f.slide_value(0.0), 256.0);
         assert_eq!(f.slide_value(1.0), 20480.0);
@@ -331,7 +361,10 @@ mod tests {
     fn choice_finds_its_current_option() {
         let f = Fld::choice("k", "l", "", &[("a", "A".into()), ("b", "B".into())], "b");
         assert_eq!(f.current, 1);
-        assert_eq!(Fld::choice("k", "l", "", &[("a", "A".into())], "zz").current, -1);
+        assert_eq!(
+            Fld::choice("k", "l", "", &[("a", "A".into())], "zz").current,
+            -1
+        );
     }
 
     /// Every i18n key a U7 module names exists in the dictionary (or as a plural form of it).
@@ -339,23 +372,64 @@ mod tests {
     fn every_key_used_by_u7_exists() {
         crate::i18n::set_locale("en");
         const NS: [&str; 34] = [
-            "settings", "settings_java", "settings_hero", "settings_launcher", "settings_layout", "settings_skin", "settings_theme",
-            "settings_updates", "settings_setup", "settings_storage", "settings_background", "appearance", "presets", "security",
-            "security_data", "security_audit", "storage", "storage_usage", "world_trash", "design", "design_foundations", "design_motion",
-            "gx", "gx_alive", "gx_acct", "gx_sys", "lab", "common", "datafolder", "alive", "skin", "dropzone", "home_side", "home_launch",
+            "settings",
+            "settings_java",
+            "settings_hero",
+            "settings_launcher",
+            "settings_layout",
+            "settings_skin",
+            "settings_theme",
+            "settings_updates",
+            "settings_setup",
+            "settings_storage",
+            "settings_background",
+            "appearance",
+            "presets",
+            "security",
+            "security_data",
+            "security_audit",
+            "storage",
+            "storage_usage",
+            "world_trash",
+            "design",
+            "design_foundations",
+            "design_motion",
+            "gx",
+            "gx_alive",
+            "gx_acct",
+            "gx_sys",
+            "lab",
+            "common",
+            "datafolder",
+            "alive",
+            "skin",
+            "dropzone",
+            "home_side",
+            "home_launch",
         ];
         let mut missing = vec![];
         for d in ["src/u7", "src/pages_u7"] {
-            for e in std::fs::read_dir(std::path::Path::new(env!("CARGO_MANIFEST_DIR")).join(d)).unwrap() {
+            for e in
+                std::fs::read_dir(std::path::Path::new(env!("CARGO_MANIFEST_DIR")).join(d)).unwrap()
+            {
                 let path = e.unwrap().path();
                 let text = std::fs::read_to_string(&path).unwrap();
                 let body = text.split("#[cfg(test)]").next().unwrap();
                 for piece in body.split('"').skip(1).step_by(2) {
-                    let Some((ns, rest)) = piece.split_once('.') else { continue };
-                    if !NS.contains(&ns) || rest.is_empty() || rest.contains(|c: char| !(c.is_ascii_lowercase() || c.is_ascii_digit() || c == '_')) {
+                    let Some((ns, rest)) = piece.split_once('.') else {
+                        continue;
+                    };
+                    if !NS.contains(&ns)
+                        || rest.is_empty()
+                        || rest.contains(|c: char| {
+                            !(c.is_ascii_lowercase() || c.is_ascii_digit() || c == '_')
+                        })
+                    {
                         continue;
                     }
-                    let ok = crate::i18n::has_key(piece) || crate::i18n::has_key(&format!("{piece}.other")) || crate::i18n::has_key(&format!("{piece}.one"));
+                    let ok = crate::i18n::has_key(piece)
+                        || crate::i18n::has_key(&format!("{piece}.other"))
+                        || crate::i18n::has_key(&format!("{piece}.one"));
                     if !ok {
                         missing.push(format!("{}: {piece}", path.display()));
                     }

@@ -6,7 +6,9 @@
 use crate::pages_u5::{act, model, now_s, offset, ss, with_ctl, Ctl, FieldEv};
 use crate::shell::ui::{IData, IField, SData, SHit, SNav, TabInfo};
 use crate::theme_editor::ThemeEditor;
-use crate::u7::{self, design, lab, sections, security, settings, updates, Act, Call, Done, Ev, Fld};
+use crate::u7::{
+    self, design, lab, sections, security, settings, updates, Act, Call, Done, Ev, Fld,
+};
 use serde_json::{json, Map, Value};
 use slint::{Color, ComponentHandle};
 use std::sync::OnceLock;
@@ -36,15 +38,21 @@ pub(crate) struct Page {
     pub search: String,
     pub editor: Option<ThemeEditor>,
     pub subs: Vec<vx_core::events::Subscription>,
-    /// The saved look, put back when a preview is left.
-    pub saved: Map<String, Value>,
     pub dirty: bool,
     pub java_done: usize,
     pub editor_rows: Vec<Fld>,
 }
 
 fn tok(c: &Ctl) -> impl Fn(&str) -> String + '_ {
-    move |name: &str| c.core.theme.lock().unwrap().text(name).filter(|v| !v.is_empty()).unwrap_or_else(|| "-".into())
+    move |name: &str| {
+        c.core
+            .theme
+            .lock()
+            .unwrap()
+            .text(name)
+            .filter(|v| !v.is_empty())
+            .unwrap_or_else(|| "-".into())
+    }
 }
 
 pub(crate) fn to_ifield(f: &Fld) -> IField {
@@ -93,7 +101,11 @@ fn to_ev(f: &Fld, ev: &FieldEv) -> Option<Ev> {
         FieldEv::Slide(frac) => Ev::Slide(f.slide_value(*frac)),
         FieldEv::Choose(i) => {
             let i = usize::try_from(*i).ok()?;
-            let id = if f.kind == "swatches" { f.options.get(i)? } else { f.ids.get(i)? };
+            let id = if f.kind == "swatches" {
+                f.options.get(i)?
+            } else {
+                f.ids.get(i)?
+            };
             Ev::Choose(id.clone())
         }
     })
@@ -158,7 +170,10 @@ impl Ctl {
         let st = self.core.store.get();
         let ui = st.ui().clone();
         let section = match kind {
-            Kind::Settings => sections::pick(query.get("focus").map(String::as_str), query.get("section").map(String::as_str)),
+            Kind::Settings => sections::pick(
+                query.get("focus").map(String::as_str),
+                query.get("section").map(String::as_str),
+            ),
             Kind::Design => design::pick(query.get("tab").map(String::as_str)),
             _ => "",
         };
@@ -168,7 +183,14 @@ impl Ctl {
             section,
             env,
             sec: Default::default(),
-            look: design::Look { theme: s_of(&ui, "theme"), surface: if s_of(&ui, "surface_style").is_empty() { "auto".into() } else { s_of(&ui, "surface_style") } },
+            look: design::Look {
+                theme: s_of(&ui, "theme"),
+                surface: if s_of(&ui, "surface_style").is_empty() {
+                    "auto".into()
+                } else {
+                    s_of(&ui, "surface_style")
+                },
+            },
             lab: Default::default(),
             flds: vec![],
             head: vec![],
@@ -176,7 +198,6 @@ impl Ctl {
             search: String::new(),
             editor: None,
             subs: vec![],
-            saved: design::saved_look(&ui),
             dirty: false,
             java_done: 0,
             editor_rows: vec![],
@@ -198,7 +219,9 @@ impl Ctl {
 
     fn u7_subscribe(&mut self) {
         let mut subs = vec![];
-        let ev = |name: &'static str, subs: &mut Vec<vx_core::events::Subscription>, bridge: &crate::bridge::Bridge| {
+        let ev = |name: &'static str,
+                  subs: &mut Vec<vx_core::events::Subscription>,
+                  bridge: &crate::bridge::Bridge| {
             subs.push(bridge.on(name, move |d| {
                 let d = d.clone();
                 let _ = slint::invoke_from_event_loop(move || {
@@ -206,7 +229,14 @@ impl Ctl {
                 });
             }));
         };
-        for name in ["update", "update_result", "presence", "trash", "world_trash", "accounts"] {
+        for name in [
+            "update",
+            "update_result",
+            "presence",
+            "trash",
+            "world_trash",
+            "accounts",
+        ] {
             ev(name, &mut subs, &self.core.bridge);
         }
         if let Some(p) = self.pg() {
@@ -259,7 +289,9 @@ impl Ctl {
         });
         self.run(u7_call("get_cursor_support", vec![]), |c, r| {
             if let Some(p) = c.pg() {
-                p.env.cursor_supported = r.map(|v| v["supported"].as_bool().unwrap_or(false)).unwrap_or(false);
+                p.env.cursor_supported = r
+                    .map(|v| v["supported"].as_bool().unwrap_or(false))
+                    .unwrap_or(false);
             }
             c.render_u7();
         });
@@ -272,7 +304,10 @@ impl Ctl {
         match id {
             "java" => self.run(u7_call("list_java", vec![]), |c, r| {
                 if let Some(p) = c.pg() {
-                    p.env.java = Some(r.map(|v| v.as_array().cloned().unwrap_or_default()).map_err(|e| e.message));
+                    p.env.java = Some(
+                        r.map(|v| v.as_array().cloned().unwrap_or_default())
+                            .map_err(|e| e.message),
+                    );
                 }
                 c.render_u7();
             }),
@@ -331,7 +366,10 @@ impl Ctl {
         });
         self.run(security::audit_call(), |c, r| {
             if let Some(p) = c.pg() {
-                p.sec.audit = Some(r.map(|v| v.as_array().cloned().unwrap_or_default()).map_err(|e| e.message));
+                p.sec.audit = Some(
+                    r.map(|v| v.as_array().cloned().unwrap_or_default())
+                        .map_err(|e| e.message),
+                );
             }
             c.render_u7();
         });
@@ -358,7 +396,15 @@ impl Ctl {
     /// Tasks changed (an install, Java): the progress line and the Java list follow.
     pub fn u7_redraw(&mut self) {
         let tasks = self.core.store.get().tasks.clone();
-        let done = tasks.values().filter(|t| t["name"].as_str().is_some_and(|n| n.starts_with("Installing Java")) && t["finished"].as_bool().unwrap_or(false)).count();
+        let done = tasks
+            .values()
+            .filter(|t| {
+                t["name"]
+                    .as_str()
+                    .is_some_and(|n| n.starts_with("Installing Java"))
+                    && t["finished"].as_bool().unwrap_or(false)
+            })
+            .count();
         let progress = tasks
             .values()
             .find(|t| t["name"] == updates::TASK_NAME && !t["finished"].as_bool().unwrap_or(false))
@@ -366,7 +412,8 @@ impl Ctl {
         let mut reload_java = false;
         if let Some(p) = self.pg() {
             if p.env.update.progress.is_some() || progress.is_some() {
-                p.env.update.progress = progress.or(if p.env.update.busy { Some(None) } else { None });
+                p.env.update.progress =
+                    progress.or(if p.env.update.busy { Some(None) } else { None });
             }
             if done > p.java_done && p.java_done != usize::MAX {
                 reload_java = p.java_done != 0 || p.section == "java";
@@ -386,16 +433,26 @@ impl Ctl {
             let t = tok(self);
             let Some(p) = self.u7.as_ref() else { return };
             let mut tabs = vec![];
-            let (mut head, mut nav, mut title, mut hint) = (vec![], vec![], String::new(), String::new());
+            let (mut head, mut nav, mut title, mut hint) =
+                (vec![], vec![], String::new(), String::new());
             let rows = match p.kind {
                 Kind::Settings => {
                     let groups = sections::groups();
                     for g in &groups {
                         for (i, d) in g.items.iter().enumerate() {
-                            nav.push(SNav { id: ss(d.id), label: ss(&d.label), icon: ss(d.icon), group: ss(if i == 0 { &g.title } else { "" }), on: d.id == p.section });
+                            nav.push(SNav {
+                                id: ss(d.id),
+                                label: ss(&d.label),
+                                icon: ss(d.icon),
+                                group: ss(if i == 0 { &g.title } else { "" }),
+                                on: d.id == p.section,
+                            });
                         }
                     }
-                    let d = groups.iter().flat_map(|g| g.items.iter()).find(|d| d.id == p.section);
+                    let d = groups
+                        .iter()
+                        .flat_map(|g| g.items.iter())
+                        .find(|d| d.id == p.section);
                     title = d.map(|d| d.label.clone()).unwrap_or_default();
                     hint = d.map(|d| d.hint.clone()).unwrap_or_default();
                     settings::build(p.section, &p.env)
@@ -408,7 +465,13 @@ impl Ctl {
                 Kind::Design => {
                     head = design::header(&p.look);
                     for (id, key) in design::TABS {
-                        tabs.push(TabInfo { id: ss(id), text: ss(&u7::tr(key)), disabled: false, count: 0, alert: false });
+                        tabs.push(TabInfo {
+                            id: ss(id),
+                            text: ss(&u7::tr(key)),
+                            disabled: false,
+                            count: 0,
+                            alert: false,
+                        });
                     }
                     design::tab(p.section, &t)
                 }
@@ -416,10 +479,19 @@ impl Ctl {
                     let ui = p.env.ui.clone();
                     let mut v = lab::rows(&p.lab, &ui, &t);
                     // the transfer rows sit under their heading, before the token table
-                    let at = v.iter().position(|f| f.label == u7::tr("lab.transfer")).map_or(v.len(), |i| i + 2);
+                    let at = v
+                        .iter()
+                        .position(|f| f.label == u7::tr("lab.transfer"))
+                        .map_or(v.len(), |i| i + 2);
                     let mut tr_rows = settings::build("appearance", &p.env);
-                    let from = tr_rows.iter().position(|f| f.key == "theme-name").unwrap_or(0);
-                    let to = tr_rows.iter().position(|f| f.key == "bg-remove" || f.key == "bg-file").unwrap_or(tr_rows.len());
+                    let from = tr_rows
+                        .iter()
+                        .position(|f| f.key == "theme-name")
+                        .unwrap_or(0);
+                    let to = tr_rows
+                        .iter()
+                        .position(|f| f.key == "bg-remove" || f.key == "bg-file")
+                        .unwrap_or(tr_rows.len());
                     let share: Vec<Fld> = tr_rows.drain(from..to).collect();
                     for (k, f) in share.into_iter().enumerate() {
                         v.insert(at + k, f);
@@ -428,12 +500,31 @@ impl Ctl {
                 }
             };
             let searching = p.kind == Kind::Settings && !p.search.trim().is_empty();
-            let hits: Vec<SHit> = p.hits.iter().map(|h| SHit { title: ss(&h.title), line: ss(&h.line) }).collect();
+            let hits: Vec<SHit> = p
+                .hits
+                .iter()
+                .map(|h| SHit {
+                    title: ss(&h.title),
+                    line: ss(&h.line),
+                })
+                .collect();
             let (mut all_head, mut all_rows) = (head, rows);
             if p.kind == Kind::Settings {
                 all_rows.retain(|f| !(f.kind == "head" && f.label == title)); // the page header says it already
             }
-            (all_rows, std::mem::take(&mut all_head), title, hint, nav, tabs, p.section, p.kind == Kind::Settings, searching, hits, matches!(p.section, "appearance" | "layout"))
+            (
+                all_rows,
+                std::mem::take(&mut all_head),
+                title,
+                hint,
+                nav,
+                tabs,
+                p.section,
+                p.kind == Kind::Settings,
+                searching,
+                hits,
+                matches!(p.section, "appearance" | "layout"),
+            )
         };
         let d = w.global::<SData>();
         d.set_title(ss(&title));
@@ -444,7 +535,9 @@ impl Ctl {
         d.set_search_label(ss(&u7::tr("settings.search")));
         d.set_searching(searching);
         d.set_hits(model(hits));
-        d.set_no_hits(ss(&sections::no_hits(self.u7.as_ref().map_or("", |p| p.search.as_str()))));
+        d.set_no_hits(ss(&sections::no_hits(
+            self.u7.as_ref().map_or("", |p| p.search.as_str()),
+        )));
         d.set_has_tabs(!tabs.is_empty());
         d.set_tabs(model(tabs));
         d.set_tab(ss(tab));
@@ -462,16 +555,13 @@ impl Ctl {
 
     pub fn u7_nav(&mut self, id: &str) {
         let Some(p) = self.pg() else { return };
-        match p.kind {
-            Kind::Settings => {
-                if let Some(s) = sections::ids().into_iter().find(|s| *s == id) {
-                    p.section = s;
-                    p.search.clear();
-                    p.hits.clear();
-                    self.load_section(s);
-                }
+        if p.kind == Kind::Settings {
+            if let Some(s) = sections::ids().into_iter().find(|s| *s == id) {
+                p.section = s;
+                p.search.clear();
+                p.hits.clear();
+                self.load_section(s);
             }
-            _ => {}
         }
         self.render_u7();
     }
@@ -490,8 +580,14 @@ impl Ctl {
                 return;
             }
             let groups = sections::groups();
-            let labels: Vec<(&'static str, String)> = groups.iter().flat_map(|g| g.items.iter().map(|d| (d.id, d.label.clone()))).collect();
-            let pages: Vec<(&'static str, String, Vec<Fld>)> = labels.into_iter().map(|(id, l)| (id, l, settings::build(id, &p.env))).collect();
+            let labels: Vec<(&'static str, String)> = groups
+                .iter()
+                .flat_map(|g| g.items.iter().map(|d| (d.id, d.label.clone())))
+                .collect();
+            let pages: Vec<(&'static str, String, Vec<Fld>)> = labels
+                .into_iter()
+                .map(|(id, l)| (id, l, settings::build(id, &p.env)))
+                .collect();
             sections::search(&pages, text)
         };
         if let Some(p) = self.pg() {
@@ -502,7 +598,13 @@ impl Ctl {
     }
 
     pub fn u7_hit(&mut self, i: i32) {
-        let Some(h) = self.u7.as_ref().and_then(|p| p.hits.get(i as usize).cloned()) else { return };
+        let Some(h) = self
+            .u7
+            .as_ref()
+            .and_then(|p| p.hits.get(i as usize).cloned())
+        else {
+            return;
+        };
         if let Some(p) = self.pg() {
             p.search.clear();
             p.hits.clear();
@@ -515,7 +617,9 @@ impl Ctl {
         let acts = {
             let Some(p) = self.u7.as_ref() else { return };
             let list = if scope == "u7h" { &p.head } else { &p.flds };
-            let Some(f) = list.iter().find(|f| f.key == key) else { return };
+            let Some(f) = list.iter().find(|f| f.key == key) else {
+                return;
+            };
             let Some(e) = to_ev(f, &ev) else { return };
             let ui = &p.env.ui;
             match p.kind {
@@ -536,9 +640,16 @@ impl Ctl {
         if matches!(key, "audit-search" | "audit-action") {
             if let Some(p) = self.pg() {
                 match &ev {
-                    FieldEv::Edit(v) | FieldEv::Commit(v) if key == "audit-search" => p.sec.query = v.trim().to_lowercase(),
+                    FieldEv::Edit(v) | FieldEv::Commit(v) if key == "audit-search" => {
+                        p.sec.query = v.trim().to_lowercase()
+                    }
                     FieldEv::Choose(i) if key == "audit-action" => {
-                        p.sec.action = p.flds.iter().find(|f| f.key == key).and_then(|f| f.ids.get(*i as usize).cloned()).unwrap_or_default();
+                        p.sec.action = p
+                            .flds
+                            .iter()
+                            .find(|f| f.key == key)
+                            .and_then(|f| f.ids.get(*i as usize).cloned())
+                            .unwrap_or_default();
                     }
                     _ => {}
                 }
@@ -609,15 +720,18 @@ impl Ctl {
             }),
             Act::PickLayout(patch) => {
                 let core = self.core.clone();
-                self.run_global(u7_call("set_config", vec![json!({ "ui": patch })]), move |c, r| match r {
-                    Ok(cfg) => {
-                        core.adopt_config(cfg);
-                        let ui = c.core.store.get().ui().clone();
-                        c.repaint(&ui);
-                        c.navigate("#/");
-                    }
-                    Err(e) => c.toast_error(&e.message),
-                });
+                self.run_global(
+                    u7_call("set_config", vec![json!({ "ui": patch })]),
+                    move |c, r| match r {
+                        Ok(cfg) => {
+                            core.adopt_config(cfg);
+                            let ui = c.core.store.get().ui().clone();
+                            c.repaint(&ui);
+                            c.navigate("#/");
+                        }
+                        Err(e) => c.toast_error(&e.message),
+                    },
+                );
             }
             Act::SetDraft(d) => {
                 if let Some(p) = self.pg() {
@@ -695,7 +809,9 @@ impl Ctl {
                         let id = task["id"].as_str().unwrap_or("").to_string();
                         c.wait(&id, |c, w| {
                             if w.state == "error" {
-                                c.toast_error(&w.error.unwrap_or_else(|| u7::tr("settings_updates.the_update_failed")));
+                                c.toast_error(&w.error.unwrap_or_else(|| {
+                                    u7::tr("settings_updates.the_update_failed")
+                                }));
                             }
                             if let Some(p) = c.pg() {
                                 p.env.update.busy = false;
@@ -714,10 +830,12 @@ impl Ctl {
                     }
                 });
             }
-            Act::PreviewDiagnostics => self.run(u7_call("preview_diagnostics", vec![]), |c, r| match r {
-                Ok(p) => c.diagnostics_dialog(p),
-                Err(e) => c.toast_error(&e.message),
-            }),
+            Act::PreviewDiagnostics => {
+                self.run(u7_call("preview_diagnostics", vec![]), |c, r| match r {
+                    Ok(p) => c.diagnostics_dialog(p),
+                    Err(e) => c.toast_error(&e.message),
+                })
+            }
             Act::Preview(patch) => {
                 let mut ui = self.core.store.get().ui().clone();
                 for (k, v) in &patch {
@@ -747,9 +865,21 @@ impl Ctl {
             }
             Act::ShowLog => self.run(u7_call("get_log_tail", vec![json!(200)]), |c, r| match r {
                 Ok(v) => {
-                    let text = v.as_array().map(|a| a.iter().filter_map(Value::as_str).collect::<Vec<_>>().join("\n")).unwrap_or_default();
+                    let text = v
+                        .as_array()
+                        .map(|a| {
+                            a.iter()
+                                .filter_map(Value::as_str)
+                                .collect::<Vec<_>>()
+                                .join("\n")
+                        })
+                        .unwrap_or_default();
                     if let Some(p) = c.pg() {
-                        p.env.log = Some(if text.is_empty() { u7::tr("settings.empty") } else { text });
+                        p.env.log = Some(if text.is_empty() {
+                            u7::tr("settings.empty")
+                        } else {
+                            text
+                        });
                     }
                     c.render_u7();
                 }
@@ -824,14 +954,26 @@ impl Ctl {
         let tok = self.token;
         let _ = tok;
         std::thread::spawn(move || {
-            let r = std::fs::metadata(&path).map_err(|e| e.to_string()).and_then(|m| {
-                let limit = if matches!(kind, settings::FileKind::Background) { settings::MAX_BG_BYTES } else { settings::MAX_SKIN_BYTES.max(4 << 20) };
-                if m.len() > limit * 2 {
-                    return Err(format!("{path}: too large"));
-                }
-                std::fs::read(&path).map(|b| (m.len(), b)).map_err(|e| e.to_string())
-            });
-            let name = std::path::Path::new(&path).file_name().and_then(|n| n.to_str()).unwrap_or("").to_string();
+            let r = std::fs::metadata(&path)
+                .map_err(|e| e.to_string())
+                .and_then(|m| {
+                    let limit = if matches!(kind, settings::FileKind::Background) {
+                        settings::MAX_BG_BYTES
+                    } else {
+                        settings::MAX_SKIN_BYTES.max(4 << 20)
+                    };
+                    if m.len() > limit * 2 {
+                        return Err(format!("{path}: too large"));
+                    }
+                    std::fs::read(&path)
+                        .map(|b| (m.len(), b))
+                        .map_err(|e| e.to_string())
+                });
+            let name = std::path::Path::new(&path)
+                .file_name()
+                .and_then(|n| n.to_str())
+                .unwrap_or("")
+                .to_string();
             let _ = slint::invoke_from_event_loop(move || {
                 with_ctl(|c| {
                     let (size, bytes) = match r {
@@ -875,7 +1017,11 @@ impl Ctl {
         .collect::<Vec<_>>();
         let buttons = vec![
             act("cancel", "", &u7::tr("common.cancel"), true, false),
-            if spec.danger { act("yes", "", &spec.confirm, true, true) } else { act("yes", "primary", &spec.confirm, true, false) },
+            if spec.danger {
+                act("yes", "", &spec.confirm, true, true)
+            } else {
+                act("yes", "primary", &spec.confirm, true, false)
+            },
         ];
         let (t2, ok) = (text.clone(), spec.ok.clone());
         let t3 = text.clone();
@@ -909,7 +1055,16 @@ impl Ctl {
         let rows = security::diagnostics_rows(&p);
         let fields: Vec<IField> = rows.iter().map(to_ifield).collect();
         let handle = p["handle"].clone();
-        let buttons = vec![act("cancel", "", &u7::tr("common.cancel"), true, false), act("save", "primary", &u7::tr("security_data.save_the_zip"), true, false)];
+        let buttons = vec![
+            act("cancel", "", &u7::tr("common.cancel"), true, false),
+            act(
+                "save",
+                "primary",
+                &u7::tr("security_data.save_the_zip"),
+                true,
+                false,
+            ),
+        ];
         self.open_dialog(
             &u7::tr("security_data.export_diagnostics"),
             "modal",
@@ -921,7 +1076,16 @@ impl Ctl {
                     c.dialog_close();
                     return;
                 }
-                c.dialog_buttons(vec![act("cancel", "", &u7::tr("common.cancel"), true, false), act("save", "primary", &u7::tr("security_data.save_the_zip"), false, false)]);
+                c.dialog_buttons(vec![
+                    act("cancel", "", &u7::tr("common.cancel"), true, false),
+                    act(
+                        "save",
+                        "primary",
+                        &u7::tr("security_data.save_the_zip"),
+                        false,
+                        false,
+                    ),
+                ]);
                 c.run(security::save_call(&handle), |c, r| match r {
                     Ok(v) => {
                         c.dialog_close();
@@ -929,12 +1093,26 @@ impl Ctl {
                         c.toast(
                             "success",
                             &u7::tw("security_data.saved_name", &[("name", &name)]),
-                            Some((u7::tr("common.show"), Box::new(|c: &mut Ctl| c.fire(u7_call("open_folder", vec![json!("exports")]))))),
+                            Some((
+                                u7::tr("common.show"),
+                                Box::new(|c: &mut Ctl| {
+                                    c.fire(u7_call("open_folder", vec![json!("exports")]))
+                                }),
+                            )),
                         );
                         c.reload_page();
                     }
                     Err(e) => {
-                        c.dialog_buttons(vec![act("cancel", "", &u7::tr("common.cancel"), true, false), act("save", "primary", &u7::tr("security_data.save_the_zip"), true, false)]);
+                        c.dialog_buttons(vec![
+                            act("cancel", "", &u7::tr("common.cancel"), true, false),
+                            act(
+                                "save",
+                                "primary",
+                                &u7::tr("security_data.save_the_zip"),
+                                true,
+                                false,
+                            ),
+                        ]);
                         c.toast_error(&e.message);
                     }
                 });
@@ -956,9 +1134,18 @@ impl Ctl {
             p.editor = Some(ed);
             p.editor_rows = rows.clone();
         }
-        let mut buttons = vec![act("reset", "", &u7::tr("appearance.reset"), true, false), act("close", "", &u7::tr("common.close"), true, false)];
+        let mut buttons = vec![
+            act("reset", "", &u7::tr("appearance.reset"), true, false),
+            act("close", "", &u7::tr("common.close"), true, false),
+        ];
         if has_new {
-            buttons.push(act("save_new", "", &u7::tr("appearance.save_as_new"), true, false));
+            buttons.push(act(
+                "save_new",
+                "",
+                &u7::tr("appearance.save_as_new"),
+                true,
+                false,
+            ));
         }
         buttons.push(act("save", "primary", &u7::tr("common.save"), true, false));
         self.open_dialog(
@@ -976,7 +1163,14 @@ impl Ctl {
     }
 
     fn editor_fields(&mut self) {
-        let Some(rows) = self.u7.as_ref().and_then(|p| p.editor.as_ref()).map(lab::editor_rows) else { return };
+        let Some(rows) = self
+            .u7
+            .as_ref()
+            .and_then(|p| p.editor.as_ref())
+            .map(lab::editor_rows)
+        else {
+            return;
+        };
         let ifields: Vec<IField> = rows.iter().map(to_ifield).collect();
         if let Some(p) = self.pg() {
             p.flds_editor_set(rows);
@@ -987,11 +1181,16 @@ impl Ctl {
     }
 
     fn editor_field(&mut self, key: &str, ev: FieldEv) {
-        let fld = self.u7.as_ref().and_then(|p| p.editor_rows.iter().find(|f| f.key == key).cloned());
+        let fld = self
+            .u7
+            .as_ref()
+            .and_then(|p| p.editor_rows.iter().find(|f| f.key == key).cloned());
         let Some(f) = fld else { return };
         let Some(e) = to_ev(&f, &ev) else { return };
         let r = {
-            let Some(ed) = self.u7.as_mut().and_then(|p| p.editor.as_mut()) else { return };
+            let Some(ed) = self.u7.as_mut().and_then(|p| p.editor.as_mut()) else {
+                return;
+            };
             lab::editor_event(ed, key, &e, None)
         };
         match r {
@@ -1032,16 +1231,27 @@ impl Ctl {
             }
             "save" | "save_new" => {
                 let ui = self.core.store.get().ui().clone();
-                let res = self.u7.as_ref().and_then(|p| p.editor.as_ref()).map(|e| e.save(&ui, id == "save_new", seed()));
+                let res = self
+                    .u7
+                    .as_ref()
+                    .and_then(|p| p.editor.as_ref())
+                    .map(|e| e.save(&ui, id == "save_new", seed()));
                 match res {
                     Some(Ok(patch)) => {
-                        let name = self.u7.as_mut().and_then(|p| p.editor.take()).map(|e| e.name).unwrap_or_default();
+                        let name = self
+                            .u7
+                            .as_mut()
+                            .and_then(|p| p.editor.take())
+                            .map(|e| e.name)
+                            .unwrap_or_default();
                         self.dialog_close();
                         self.run_act(Act::Ui(patch));
                         self.toast_ok(&u7::tw("appearance.theme_saved", &[("name", name.trim())]));
                         self.render_u7();
                     }
-                    Some(Err(e)) if e == "name_plain" => self.toast_error(&u7::tr("appearance.name_plain")),
+                    Some(Err(e)) if e == "name_plain" => {
+                        self.toast_error(&u7::tr("appearance.name_plain"))
+                    }
                     Some(Err(_)) => {} // the guard line already says why Save is not possible
                     None => {}
                 }
@@ -1076,6 +1286,43 @@ fn u7_call(name: &'static str, args: Vec<Value>) -> Call {
     u7::Call { name, args }
 }
 
+thread_local! {
+    static WATCH: std::cell::RefCell<u7::health::Watch> = std::cell::RefCell::new(Default::default());
+    static ROUND: slint::Timer = slint::Timer::default();
+}
+
+/// `initHealth`: when jobs end, re-check the instances they name and the ones showing an alert.
+pub(crate) fn init(core: &std::sync::Arc<crate::core::Core>) {
+    let _ = core.bridge.on("task", |t| {
+        let t = t.clone();
+        let _ = slint::invoke_from_event_loop(move || {
+            if WATCH.with(|w| w.borrow_mut().on_task(&t)) {
+                ROUND.with(|r| {
+                    r.start(
+                        slint::TimerMode::SingleShot,
+                        std::time::Duration::from_millis(u7::health::ROUND_DELAY_MS),
+                        health_round,
+                    )
+                });
+            }
+        });
+    });
+}
+
+fn health_round() {
+    let named = WATCH.with(|w| w.borrow_mut().take());
+    with_ctl(|c| {
+        c.run_global(u7::health::list_call(), move |c, r| {
+            let Ok(v) = r else { return };
+            let list = v["instances"].as_array().cloned().unwrap_or_default();
+            let health = c.core.store.get().health.clone();
+            for id in u7::health::recheck_ids(&list, &named, &health) {
+                c.fire(u7::health::check_call(&id));
+            }
+        });
+    });
+}
+
 /// Wire the page's own callbacks (called by `pages_u5::install`).
 pub(crate) fn wire(win: &crate::shell::ui::AppWindow) {
     let d = win.global::<SData>();
@@ -1102,14 +1349,17 @@ pub mod testing {
     use super::*;
 
     pub fn mount(route: &str, query: &[(&str, &str)]) {
-        let q: std::collections::BTreeMap<String, String> = query.iter().map(|(k, v)| (k.to_string(), v.to_string())).collect();
+        let q: std::collections::BTreeMap<String, String> = query
+            .iter()
+            .map(|(k, v)| (k.to_string(), v.to_string()))
+            .collect();
         with_ctl(|c| {
             c.mount(route, &q);
         });
     }
 
     /// Change the page's data and draw it again.
-    pub fn set(f: impl FnOnce(&mut Page)) {
+    fn set(f: impl FnOnce(&mut Page)) {
         with_ctl(|c| {
             if let Some(p) = c.u7.as_mut() {
                 f(p);
@@ -1127,7 +1377,9 @@ pub mod testing {
     }
 
     pub fn section() -> String {
-        with_ctl(|c| c.u7.as_ref().map(|p| p.section.to_string())).flatten().unwrap_or_default()
+        with_ctl(|c| c.u7.as_ref().map(|p| p.section.to_string()))
+            .flatten()
+            .unwrap_or_default()
     }
 
     pub fn preview_dirty() -> bool {
