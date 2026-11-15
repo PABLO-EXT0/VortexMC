@@ -160,7 +160,7 @@ mod tests {
         run();
         assert_eq!(api.calls("horizon_set_undo"), vec![vec![json!("i1")]]);
         assert_eq!(n.load(std::sync::atomic::Ordering::SeqCst), 2);
-        api.ok("horizon_set_switch", json!({"name": "Daily", "built": true, "missing": []}));
+        api.set("horizon_set_switch", Ok(json!({"name": "Daily", "built": true, "missing": []})));
         use_set(api.clone(), &ui, "i1", &json!({"id": "s1"}), Arc::new(|| {}));
         assert_eq!(ui.toast_texts().last().unwrap(), "Switched to Daily");
     }
@@ -188,7 +188,7 @@ mod tests {
     fn remove_and_load_report_errors() {
         let api = FakeApi::new();
         api.ok("horizon_set_remove", json!(true));
-        api.on("horizon_sets", Err(err("x", "no sets")));
+        api.set("horizon_sets", Err(err("x", "no sets")));
         let ui = FakeUi::default();
         assert!(remove(&api, &ui, "i1", "s1"));
         assert_eq!(api.calls("horizon_set_remove"), vec![vec![json!("i1"), json!("s1")]]);

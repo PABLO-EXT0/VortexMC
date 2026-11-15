@@ -252,7 +252,7 @@ mod tests {
         assert!(dusk.summary.ends_with("Needs Horizon 0.3"));
         p.busy.insert("lumen_hud".into());
         let busy = p.card(&p.hits[0].clone(), 0);
-        assert_eq!((busy.acts[0].label.as_str(), busy.acts[0].enabled), ("Installing", false));
+        assert_eq!((busy.acts[0].label.as_str(), busy.acts[0].enabled), ("Installing…", false));
         assert_eq!(p.details_hash("lumen hud"), "#/horizon-project?instance=i1&id=lumen%20hud");
         assert_eq!(p.back_hash(), "#/instance?id=i1&tab=mods");
     }

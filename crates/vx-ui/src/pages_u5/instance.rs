@@ -206,6 +206,13 @@ impl Ctl {
     }
 
     pub fn open_tab(&mut self, tab: &'static str) {
+        // A Horizon instance's Mods tab (channel card, build panel, trust gate, sets, updates, configs) is the Horizon page for
+        // this instance (phase U8, `u6host::u8host`): one place for everything Horizon, reached from the same tab.
+        if tab == "mods" && self.page.as_ref().is_some_and(|p| p.horizon) {
+            let id = self.page.as_ref().map(|p| p.id.clone()).unwrap_or_default();
+            crate::shell::go(&format!("#/horizon?instance={}", crate::pages::discover::enc(&id)));
+            return;
+        }
         let Some(p) = self.page.as_mut() else { return };
         p.tab = tab;
         let build = p.built.show(tab);

@@ -371,7 +371,7 @@ mod tests {
         crate::i18n::set_locale("en");
         let lumen = row(&fxrow("native", "lumen_hud", "lumen_hud", json!({"signature": "minisign"})));
         assert_eq!(lumen.badges, vec![("ok".to_string(), "Minisign verified".to_string())]);
-        assert_eq!(lumen.sub, "Horizon registry · Someone · 4 KB · Made for commit a1b2c3d");
+        assert_eq!(lumen.sub, "Horizon registry · Someone · 4 kB · Made for commit a1b2c3d");
         assert_eq!((lumen.toggle.as_str(), lumen.toggle_label.as_str()), ("on", "Turn on lumen_hud"));
         let pocket = row(&fxrow("native", "pocket_map", "pocket_map", json!({"source": "local", "signature": "unsigned", "error": "Could not read the manifest"})));
         assert_eq!(pocket.badges, vec![("warn".to_string(), "Unsigned".to_string())]);
@@ -393,7 +393,7 @@ mod tests {
         assert!(!blocked.acts.iter().any(|a| a.id == "update"), "a refused update cannot be applied");
         let dusk = row(&fxrow("shader", "dusk", "Dusk", json!({"toggle": false, "enabled": false})));
         assert_eq!(dusk.toggle, "", "shader packs have no switch");
-        assert!(dusk.badges.is_empty());
+        assert_eq!(dusk.badges, vec![(String::new(), "Registry-reviewed".to_string())]);
     }
 
     #[test]
@@ -431,7 +431,7 @@ mod tests {
         undo();
         assert_eq!(api.calls("restore_trash"), vec![vec![json!("trash-1")]]);
         assert_eq!(n.load(std::sync::atomic::Ordering::SeqCst), 1);
-        api.on("horizon_native_toggle", Err(err("x", "locked")));
+        api.set("horizon_native_toggle", Err(err("x", "locked")));
         assert!(!toggle(api.as_ref(), &ui, "i1", "f", true));
         assert_eq!(ui.toast_texts().last().unwrap(), "locked");
     }
@@ -465,7 +465,7 @@ mod tests {
         let mut m = Mods::default();
         m.load(&api, "i1").unwrap();
         assert!(m.view.is_some() && m.find("horizon-native-mods/lumen_hud.hnmod").is_some());
-        api.on("horizon_native_view", Err(err("x", "boom")));
+        api.set("horizon_native_view", Err(err("x", "boom")));
         assert!(m.load(&api, "i1").is_err());
         assert_eq!(m.error.as_deref(), Some("boom"));
         let (a, b) = (m.begin(), m.begin());

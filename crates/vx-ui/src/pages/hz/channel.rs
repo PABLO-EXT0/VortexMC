@@ -319,7 +319,7 @@ mod tests {
         ui.press("confirm");
         tasks.set("c1", "error", Some("Disk full"), None);
         assert!(!convert_instance(&api, &ui, &tasks, &nightly()));
-        assert_eq!(ui.asked.lock().unwrap()[1].title, "Make a Native copy?");
+        assert_eq!(ui.asked.lock().unwrap()[2].title, "Make a Native copy?");
         assert_eq!(ui.toast_texts().last().unwrap(), "Disk full");
         assert_eq!(convert_label(&native()), "Convert to a new Nightly instance");
         assert_eq!(convert_label(&nightly()), "Convert to a new Native instance");

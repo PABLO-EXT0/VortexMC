@@ -262,6 +262,14 @@ pub mod testkit {
                 .push_back(answer);
             self
         }
+        /// Replace every scripted answer of `name` (the next calls get this one).
+        pub fn set(&self, name: &str, answer: Result<Value, ApiError>) -> &Self {
+            let mut sc = self.script.lock().unwrap();
+            let q = sc.entry(name.into()).or_default();
+            q.clear();
+            q.push_back(answer);
+            self
+        }
         pub fn ok(&self, name: &str, v: Value) -> &Self {
             self.on(name, Ok(v))
         }

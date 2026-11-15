@@ -182,10 +182,10 @@ mod tests {
         preview(api.clone(), &ui, &FakeTasks::done(), "i1", None, Arc::new(move || { n2.fetch_add(1, std::sync::atomic::Ordering::SeqCst); }));
         assert_eq!(ui.toast_texts(), ["Everything is up to date"]);
         assert_eq!(n.load(std::sync::atomic::Ordering::SeqCst), 1);
-        api.ok("horizon_check_updates", updates());
+        api.set("horizon_check_updates", Ok(updates()));
         let l = list(api.as_ref(), &ui, "i1", Some("horizon-mods/glow_blocks.hmod")).unwrap();
         assert_eq!(l.len(), 1);
-        api.on("horizon_check_updates", Err(err("x", "registry down")));
+        api.set("horizon_check_updates", Err(err("x", "registry down")));
         assert!(list(api.as_ref(), &ui, "i1", None).is_none());
         assert_eq!(ui.toast_texts().last().unwrap(), "registry down");
     }

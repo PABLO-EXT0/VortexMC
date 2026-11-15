@@ -287,7 +287,7 @@ mod tests {
         assert_eq!(p.back_hash(), "#/discover");
         let api = FakeApi::new();
         api.ok("list_instances", json!({"instances": [instance("native")]}));
-        api.on("horizon_registry_project", Err(err("x", "registry down")));
+        api.set("horizon_registry_project", Err(err("x", "registry down")));
         assert_eq!(Project::load(&api, "i1", "x").error.as_deref(), Some("registry down"));
     }
 
@@ -305,7 +305,7 @@ mod tests {
         tasks.set("t1", "error", Some("Download failed"), None);
         install_project(&api, &ui, &tasks, &instance("native"), &json!({"id": "x", "title": "X", "kind": "mod"}));
         assert_eq!(ui.toast_texts().last().unwrap(), "Download failed");
-        api.on("horizon_registry_install", Err(err("x", "no network")));
+        api.set("horizon_registry_install", Err(err("x", "no network")));
         install_project(&api, &ui, &tasks, &instance("native"), &json!({"id": "x", "title": "X", "kind": "mod"}));
         assert_eq!(ui.toast_texts().last().unwrap(), "no network");
     }
@@ -319,9 +319,9 @@ mod tests {
         assert_eq!(n.title, "2 native mods are on");
         assert_eq!(n.act_label, "Prepare modded game");
         assert_eq!(prepare_hash("i 1"), "#/instance?id=i%201&tab=mods");
-        api.ok("horizon_native_view", super::super::fx::native_view(json!({"state": "up_to_date"})));
+        api.set("horizon_native_view", Ok(super::super::fx::native_view(json!({"state": "up_to_date"}))));
         assert!(prepare_note(&api, &instance("native")).is_none());
-        api.on("horizon_native_view", Err(err("x", "gone")));
+        api.set("horizon_native_view", Err(err("x", "gone")));
         assert!(prepare_note(&api, &instance("native")).is_none());
     }
 }

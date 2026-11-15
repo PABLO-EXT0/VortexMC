@@ -113,7 +113,7 @@ mod tests {
         run_pack_review(&api, &ui, &FakeTasks::done(), &inst(), &json!({"handle": "h1"}));
         assert_eq!(api.calls("horizon_pack_discard"), vec![vec![json!("h1")]]);
         assert!(api.calls("horizon_pack_install").is_empty());
-        api.on("horizon_pack_discard", Err(err("x", "gone")));
+        api.set("horizon_pack_discard", Err(err("x", "gone")));
         run_pack_review(&api, &ui, &FakeTasks::done(), &inst(), &json!({"handle": "h2"}));
         assert!(ui.toast_texts().is_empty(), "a failed discard is silent");
     }
@@ -131,9 +131,11 @@ mod tests {
         assert_eq!(api.calls("horizon_pack_install"), vec![vec![json!("i1"), json!("h1"), json!(true)]]);
         assert_eq!(ui.toast_texts(), ["Installed a pack of 3 mods"]);
         tasks.set("t1", "done", None, Some(json!({"mods": 1, "ready": false})));
+        *ui.review_answer.lock().unwrap() = Some(json!({"name": "x"}));
         run_pack_review(&api, &ui, &tasks, &inst(), &json!({"handle": "h1"}));
         assert_eq!(ui.toast_texts().last().unwrap(), "Installed a pack of 1 mod. Prepare the game to use it.");
         tasks.set("t1", "error", Some("bad archive"), None);
+        *ui.review_answer.lock().unwrap() = Some(json!({"name": "x"}));
         run_pack_review(&api, &ui, &tasks, &inst(), &json!({"handle": "h1"}));
         assert_eq!(ui.toast_texts().last().unwrap(), "bad archive");
     }
@@ -188,7 +190,7 @@ mod tests {
         let ui = FakeUi::default();
         assert!(!export_pack(&api, &ui, &inst()));
         assert!(!ui.asked.lock().unwrap()[0].buttons[0].enabled);
-        api.on("horizon_pack_export_plan", Err(err("x", "no instance")));
+        api.set("horizon_pack_export_plan", Err(err("x", "no instance")));
         assert!(!export_pack(&api, &ui, &inst()));
         assert_eq!(ui.toast_texts(), ["no instance"]);
     }

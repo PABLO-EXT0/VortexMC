@@ -375,7 +375,7 @@ mod tests {
         assert!(api.calls("horizon_install").is_empty());
         update(&api, &ui, &status("none", true, json!([])));
         assert_eq!(api.calls("horizon_install").len(), 1, "a first install goes on even when a build exists");
-        api.on("horizon_check_update", Err(err("net", "offline")));
+        api.set("horizon_check_update", Err(err("net", "offline")));
         update(&api, &ui, &status("ready", true, json!([])));
         assert_eq!(ui.toast_texts().last().unwrap(), "offline");
     }
@@ -390,7 +390,7 @@ mod tests {
         prepare_again(&api, &ui);
         assert_eq!(api.calls("horizon_remove_build"), vec![vec![json!("b1")]]);
         assert_eq!(api.calls("horizon_prepare"), vec![Vec::<Value>::new()]);
-        api.on("horizon_remove_build", Err(err("x", "in use")));
+        api.set("horizon_remove_build", Err(err("x", "in use")));
         assert!(!remove_build(&api, &ui, "b1"));
         assert_eq!(ui.toast_texts(), ["in use"]);
     }

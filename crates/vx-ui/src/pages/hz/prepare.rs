@@ -4,6 +4,7 @@
 
 use super::trust::{estimate_text, profile_name, Token};
 use super::{al, bo, fail, st, tc, tr, tw};
+use crate::pages::snap::{ActSpec, NoticeSpec, RowSpec};
 use crate::pages::port::{confirm, Api, Tasks, ToastKind, Ui};
 use serde_json::{json, Map, Value};
 
@@ -230,6 +231,84 @@ impl Panel {
             _ => return None,
         })
     }
+}
+
+/// The panel as rows. `progress`: the running build's 0..1 share and message, when there is one.
+pub fn rows(p: &Panel, progress: Option<(Option<f64>, String)>) -> (Vec<NoticeSpec>, Vec<RowSpec>) {
+    let v = p.view();
+    let mut notices = vec![];
+    let mut rows = vec![];
+    let mut head = RowSpec::row("prep-head", &tr("horizon_native.prepare_title"));
+    head.badges = vec![(v.badge.1.to_string(), v.badge.0.clone())];
+    head.sub = v.line.clone();
+    if let Some(go) = &v.go {
+        let mut a = ActSpec::new(&go.id, &go.label, "primary").icon("wrench");
+        a.enabled = go.enabled;
+        head.acts.push(a);
+    }
+    let mut base = ActSpec::new(&v.base_check.id, &v.base_check.label, "secondary").icon("refresh-cw");
+    base.enabled = v.base_check.enabled;
+    head.acts.push(base);
+    rows.push(head);
+    if v.profile_visible {
+        let mut pr = RowSpec::row("prep-profile", &tr("horizon_native.profile_label"));
+        pr.sub = v.profile_note.clone();
+        for prof in PROFILES {
+            let mut a = ActSpec::new(&format!("profile:{prof}"), &profile_name(prof), if st(&p.view, "profile") == prof { "primary" } else { "secondary" });
+            a.enabled = v.profile_enabled;
+            pr.acts.push(a);
+        }
+        rows.push(pr);
+    }
+    for n in &v.notes {
+        notices.push(NoticeSpec {
+            kind: if n.kind == "text" { "info" } else { n.kind }.into(),
+            title: n.title.clone(),
+            body: n.body.clone(),
+            act_id: n.buttons.first().map(|b| b.id.clone()).unwrap_or_default(),
+            act_label: n.buttons.first().map(|b| b.label.clone()).unwrap_or_default(),
+        });
+    }
+    for (commit, mods, keep, pin) in &v.groups {
+        let mut r = RowSpec::row(&format!("group:{commit}"), commit);
+        r.sub = mods.join(", ");
+        for b in [keep, pin] {
+            let mut a = ActSpec::new(&b.id, &b.label, "secondary");
+            a.enabled = b.enabled;
+            r.acts.push(a);
+        }
+        rows.push(r);
+    }
+    for (i, row) in v.tries.iter().enumerate() {
+        let mut r = RowSpec::row(&format!("try-{i}"), "");
+        for b in row {
+            let mut a = ActSpec::new(&b.id, &b.label, "secondary");
+            a.enabled = b.enabled;
+            r.acts.push(a);
+        }
+        r.toggle = if v.isolate { "on" } else { "off" }.into();
+        r.toggle_label = tr("horizon_native.isolate");
+        r.sub = tr("horizon_native.isolate_hint");
+        rows.push(r);
+    }
+    if let Some((share, message)) = progress {
+        let mut r = RowSpec::row("prep-running", &message);
+        r.acts.push(ActSpec::new("cancel", &tr("common.cancel"), "secondary"));
+        if let Some(s) = share {
+            r.sub = format!("{}%", (s * 100.0).round() as i64);
+        }
+        rows.push(r);
+    }
+    if !p.log.is_empty() {
+        rows.push(RowSpec::header(&tr("horizon_native.build_log")));
+        let skip = p.log.len().saturating_sub(120);
+        for (i, l) in p.log.iter().enumerate().skip(skip) {
+            let mut r = RowSpec::row(&format!("log-{i}"), "");
+            r.mono = l.clone();
+            rows.push(r);
+        }
+    }
+    (notices, rows)
 }
 
 /// The build itself. Only a `Token` starts it. Returns the final task state ("done" | "error" | "cancelled").
@@ -513,7 +592,7 @@ mod tests {
         ui.ticked("confirm", &["accept"]);
         start(&api, &ui, &tasks, &mut p, "i1", json!({}), &|_| {});
         assert_eq!(ui.toast_texts().last().unwrap(), "Build failed");
-        api.on("horizon_native_review", Err(err("commit_mismatch", "These mods were made for different Horizon commits.")));
+        api.set("horizon_native_review", Err(err("commit_mismatch", "These mods were made for different Horizon commits.")));
         assert!(!start(&api, &ui, &tasks, &mut p, "i1", json!({}), &|_| {}));
         assert_eq!(ui.toast_texts().last().unwrap(), "These mods were made for different Horizon commits.");
     }
@@ -537,7 +616,7 @@ mod tests {
         let ui = FakeUi::default();
         check_base(&api, &ui, &FakeTasks::done(), "i1");
         assert_eq!(ui.toast_texts(), ["Nightly 2026-11-03 is the newest Horizon."]);
-        api.ok("horizon_native_base_status", json!({"base": {"title": "Nightly 2026-11-03"}, "latest": {"title": "Nightly 2026-11-05"}, "newer": true}));
+        api.set("horizon_native_base_status", Ok(json!({"base": {"title": "Nightly 2026-11-03"}, "latest": {"title": "Nightly 2026-11-05"}, "newer": true})));
         api.ok("horizon_native_move_base", json!({"id": "m1"}));
         check_base(&api, &ui, &FakeTasks::done(), "i1");
         assert!(api.calls("horizon_native_move_base").is_empty(), "declined: nothing moves");
@@ -558,7 +637,7 @@ mod tests {
         cancel(&api, &ui, "t1");
         assert_eq!(api.calls("horizon_native_set_profile"), vec![vec![json!("i1"), json!("dev")]]);
         assert_eq!(api.calls("cancel_task"), vec![vec![json!("t1")]]);
-        api.on("horizon_native_set_profile", Err(err("validation", "Unknown build profile.")));
+        api.set("horizon_native_set_profile", Err(err("validation", "Unknown build profile.")));
         set_profile(&api, &ui, "i1", "x");
         assert_eq!(ui.toast_texts(), ["Unknown build profile."]);
     }

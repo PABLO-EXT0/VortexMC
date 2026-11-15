@@ -243,7 +243,7 @@ mod tests {
     fn a_refused_confirmation_is_shown_and_gives_no_token() {
         crate::i18n::set_locale("en");
         let api = FakeApi::new();
-        api.on("horizon_native_confirm", Err(err("trust_required", "Review the mods again before building.")));
+        api.set("horizon_native_confirm", Err(err("trust_required", "Review the mods again before building.")));
         let ui = FakeUi::default();
         ui.ticked("confirm", &["accept"]);
         assert!(confirm(&api, &ui, &super::super::fx::review()).is_none());

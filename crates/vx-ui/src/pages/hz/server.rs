@@ -196,7 +196,7 @@ impl Server {
             sn.rows.push(r);
         }
         sn.field = Some((tr("horizon_server.console_command"), tr("horizon_server.console_command_for_example_list")));
-        sn.field_action = "command".into();
+        // Enter in the box sends the command (the field commits); no button
     }
 }
 
@@ -254,7 +254,7 @@ mod tests {
         assert!(!s.ask_setup(&ui));
         assert_eq!(s.setup, Setup::default());
         let api = FakeApi::new();
-        api.on("horizon_server_setup", Err(err("eula", "Agree to the EULA first")));
+        api.set("horizon_server_setup", Err(err("eula", "Agree to the EULA first")));
         s.set_up(&api, &ui);
         assert_eq!(ui.toast_texts(), ["Agree to the EULA first"]);
     }
@@ -276,14 +276,14 @@ mod tests {
         assert_eq!(sn.rows[0].badges[0], ("ok".to_string(), "Running · 19.9 TPS".to_string()));
         assert_eq!(sn.rows[0].acts[0].id, "stop");
         assert_eq!(sn.rows[1].mono, "[Server] Done");
-        assert_eq!(sn.field_action, "command");
+        assert!(sn.field.is_some());
         assert!(!s.command(&api, &ui, "   "), "a blank line is ignored");
         assert!(api.calls("horizon_server_command").is_empty());
         assert!(s.command(&api, &ui, "list"));
         assert_eq!(api.calls("horizon_server_command"), vec![vec![json!("list")]]);
         s.run(&api, &ui, "horizon_server_stop");
         assert_eq!(api.names().last().unwrap(), "horizon_server_stop");
-        api.on("horizon_server_command", Err(err("x", "not running")));
+        api.set("horizon_server_command", Err(err("x", "not running")));
         assert!(!s.command(&api, &ui, "list"));
         assert_eq!(ui.toast_texts().last().unwrap(), "not running");
     }
@@ -293,7 +293,7 @@ mod tests {
         crate::i18n::set_locale("en");
         let api = FakeApi::new();
         api.ok("horizon_server_status", json!({"available": true, "configured": true, "phase": "stopped"}));
-        api.on("horizon_server_logs", Err(err("x", "unused")));
+        api.set("horizon_server_logs", Err(err("x", "unused")));
         let mut s = Server::new(true);
         s.draw(&api, &FakeUi::default());
         let mut sn = Snap::default();

@@ -89,7 +89,7 @@ mod tests {
         let r = rows(&[json!({"file": "lumen_hud.toml", "size": 2048, "editable": true}), json!({"file": "huge.json", "size": 5242880, "editable": false})]);
         assert_eq!(r[0].title, "Mod settings");
         assert_eq!(r[1].title, "Text files from the game's config folder. Each save keeps a backup.");
-        assert_eq!((r[2].mono.as_str(), r[2].sub.as_str(), r[2].acts[0].label.as_str(), r[2].acts[0].enabled), ("lumen_hud.toml", "2 KB", "Edit", true));
+        assert_eq!((r[2].mono.as_str(), r[2].sub.as_str(), r[2].acts[0].label.as_str(), r[2].acts[0].enabled), ("lumen_hud.toml", "2 kB", "Edit", true));
         assert_eq!((r[3].acts[0].label.as_str(), r[3].acts[0].enabled), ("Too large", false));
     }
 
@@ -121,11 +121,11 @@ mod tests {
         let ui = FakeUi::default();
         assert!(!edit(api.clone(), &ui, "i1", "a.toml"));
         assert!(api.calls("horizon_config_write").is_empty());
-        api.on("horizon_config_write", Err(err("changed", "The file changed since you opened it.")));
+        api.set("horizon_config_write", Err(err("changed", "The file changed since you opened it.")));
         ui.press("confirm");
         assert!(!edit(api.clone(), &ui, "i1", "a.toml"));
         assert_eq!(ui.toast_texts(), ["The file changed since you opened it."]);
-        api.on("horizon_config_read", Err(err("x", "gone")));
+        api.set("horizon_config_read", Err(err("x", "gone")));
         assert!(!edit(api.clone(), &ui, "i1", "a.toml"));
         assert_eq!(ui.toast_texts().last().unwrap(), "gone");
         let l = FakeApi::new();

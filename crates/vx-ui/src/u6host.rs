@@ -19,6 +19,8 @@ use std::path::PathBuf;
 use std::sync::mpsc::channel;
 use std::sync::{Arc, Mutex};
 
+mod u8host;
+
 pub type Go = Arc<dyn Fn(&str) + Send + Sync>;
 /// The backend's cached picture for an https URL (`vx_net::icon_cache`): a file path, fetched at most once.
 pub type IconSource = Arc<dyn Fn(&str) -> Option<PathBuf> + Send + Sync>;
@@ -43,6 +45,8 @@ enum PageCtl {
         items: Arc<Mutex<ItemsPanel>>,
         worlds: Arc<Mutex<WorldsPanel>>,
     },
+    /// Phase U8: the Horizon pages (`u8host`).
+    Hz(u8host::Hz),
 }
 
 struct Pick {
@@ -63,6 +67,8 @@ struct UiState {
     toast_id: u64,
     page: PageCtl,
     gen: u64,
+    /// Horizon Discover: the last keystroke's stamp (a search waits 180 ms for it to stay the latest).
+    debounce_stamp: u64,
 }
 
 pub struct Host {
@@ -146,6 +152,7 @@ impl Host {
                 toast_id: 0,
                 page: PageCtl::None,
                 gen: 0,
+                debounce_stamp: 0,
             }),
         });
         let d = win.global::<U6Data>();
@@ -483,6 +490,7 @@ impl Host {
                 PageCtl::Discover { .. } => 1,
                 PageCtl::Packs { .. } => 2,
                 PageCtl::Trash { .. } => 3,
+                PageCtl::Hz(_) => 4,
                 PageCtl::None => 0,
             }
         };
@@ -493,6 +501,9 @@ impl Host {
             }
             3 => {
                 std::thread::spawn(move || me.trash_event(&area, &id, &arg));
+            }
+            4 => {
+                std::thread::spawn(move || me.hz_event(&area, &id, &arg));
             }
             _ => {}
         }
@@ -526,7 +537,7 @@ impl Host {
         };
         let (me, q) = (self.clone(), query.clone());
         let id = route_id.to_string();
-        let empty = id != "discover" && id != "packs" && id != "trash";
+        let empty = !["discover", "packs", "trash", "horizon", "horizon-project"].contains(&id.as_str());
         self.post(move |me, win| {
             win.global::<U6Data>().set_field_text("".into());
             if empty {
@@ -549,6 +560,8 @@ impl Host {
         std::thread::spawn(move || match id.as_str() {
             "discover" => me.mount_discover(gen, &q),
             "packs" => me.mount_packs(gen, &q),
+            "horizon" => me.mount_horizon(gen, &q),
+            "horizon-project" => me.mount_hz_project(gen, &q),
             _ => me.mount_trash(gen, &q),
         });
     }
@@ -572,12 +585,9 @@ impl Host {
         };
         match m {
             Err(e) => self.set_snap(gen, error_snap("discover", &e)),
-            Ok(Mount::Horizon { instance, .. }) => {
-                // Horizon has one source of its own (pages/discover/horizon.js: U8)
-                (self.go)(&format!(
-                    "#/instance?id={}",
-                    discover::enc(s(&instance, "id"))
-                ));
+            Ok(Mount::Horizon { instance, kind }) => {
+                // Horizon has one source of its own (pages/discover/horizon.js)
+                self.mount_hz_discover(gen, instance, kind);
             }
             Ok(Mount::Page(d)) => {
                 let query = d.ui.query.clone();
