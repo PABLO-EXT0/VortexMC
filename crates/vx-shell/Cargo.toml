@@ -8,13 +8,13 @@ license.workspace = true
 [[bin]]
 name = "vortexmc"
 path = "src/main.rs"
-required-features = ["gui"]
 
 [features]
 default = ["gui", "native"]
 # `vortexmc --native`: the Slint window instead of the webview (crates/vx-ui). The webview stays the default until U10.
 native = ["dep:vx-ui", "vx-ui/gui"]
-# The window (tao + wry). Off for tooling (xtask) and for headless tests of the bridge and the UI server.
+# The webview window (tao + wry). Off for tooling (xtask), for headless tests, and for the native-only build
+# (`--no-default-features --features native`: no webview library at all).
 gui = ["dep:tao", "dep:wry"]
 
 [dependencies]

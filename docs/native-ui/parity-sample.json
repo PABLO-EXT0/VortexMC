@@ -1,0 +1,1082 @@
+{
+ "seed": 1110,
+ "kinds": {
+  "bridge_call": {
+   "done": 274,
+   "sampled": 41,
+   "rows": [
+    {
+     "id": "bridge_call/pages/settings/layout:set_config",
+     "rust_path": "crates/vx-ui/src/u7/settings.rs",
+     "test": "cargo test -p vx-ui u7::settings::tests::calls_match_the_js; cargo test -p vx-ui u7::settings::tests::subpages_load_what_the_js_loaded",
+     "checks": {
+      "rust_path_exists": true,
+      "method_named_in_code": true,
+      "js_source_exists": true
+     }
+    },
+    {
+     "id": "bridge_call/pages/instance/horizon_mods:horizon_reveal_mod",
+     "rust_path": "crates/vx-ui/src/pages/hz/mods.rs",
+     "test": "cargo test -p vx-ui pages::hz::mods",
+     "checks": {
+      "rust_path_exists": true,
+      "method_named_in_code": true,
+      "js_source_exists": true
+     }
+    },
+    {
+     "id": "bridge_call/components/skinlib:delete_saved_skin",
+     "rust_path": "crates/vx-ui/src/pages/skin.rs",
+     "test": "cargo test -p vx-ui pages::skin::tests; cargo test -p vx-ui --test u4",
+     "checks": {
+      "rust_path_exists": true,
+      "method_named_in_code": true,
+      "js_source_exists": true
+     }
+    },
+    {
+     "id": "bridge_call/components/datafolder:restart_app",
+     "rust_path": "crates/vx-ui/src/u7/datafolder.rs",
+     "test": "cargo test -p vx-ui u7::datafolder::tests::calls_match_the_js",
+     "checks": {
+      "rust_path_exists": true,
+      "method_named_in_code": true,
+      "js_source_exists": true
+     }
+    },
+    {
+     "id": "bridge_call/pages/modpacks/flow:list_content_versions",
+     "rust_path": "crates/vx-ui/src/pages/modpacks.rs",
+     "test": "pages::modpacks::tests::site_install_picks_the_newest_downloadable_release",
+     "checks": {
+      "rust_path_exists": true,
+      "method_named_in_code": true,
+      "js_source_exists": true
+     }
+    },
+    {
+     "id": "bridge_call/pages/instance/overview:list_screenshots",
+     "rust_path": "crates/vx-ui/src/u5/overview.rs",
+     "test": "cargo test -p vx-ui u5::overview",
+     "checks": {
+      "rust_path_exists": true,
+      "method_named_in_code": true,
+      "js_source_exists": true
+     }
+    },
+    {
+     "id": "bridge_call/pages/packs:save_shader_preset",
+     "rust_path": "crates/vx-ui/src/pages/packs.rs",
+     "test": "pages::packs::tests::update_all_reports_skipped",
+     "checks": {
+      "rust_path_exists": true,
+      "method_named_in_code": true,
+      "js_source_exists": true
+     }
+    },
+    {
+     "id": "bridge_call/components/task_row:pause_download",
+     "rust_path": "crates/vx-ui/src/kit/calls.rs",
+     "test": "cargo test -p vx-ui kit::calls::tests argument_order_matches_the_js",
+     "checks": {
+      "rust_path_exists": true,
+      "method_named_in_code": true,
+      "js_source_exists": true
+     }
+    },
+    {
+     "id": "bridge_call/pages/security/data:clear_caches",
+     "rust_path": "crates/vx-ui/src/u7/security.rs",
+     "test": "cargo test -p vx-ui u7::security::tests::calls_match_the_js",
+     "checks": {
+      "rust_path_exists": true,
+      "method_named_in_code": true,
+      "js_source_exists": true
+     }
+    },
+    {
+     "id": "bridge_call/pages/instance/horizon_updates:horizon_update_mods",
+     "rust_path": "crates/vx-ui/src/pages/hz/updates.rs",
+     "test": "cargo test -p vx-ui pages::hz::updates",
+     "checks": {
+      "rust_path_exists": true,
+      "method_named_in_code": true,
+      "js_source_exists": true
+     }
+    },
+    {
+     "id": "bridge_call/pages/packs:switch_pack_version",
+     "rust_path": "crates/vx-ui/src/pages/packs.rs",
+     "test": "pages::packs::tests::update_all_reports_skipped",
+     "checks": {
+      "rust_path_exists": true,
+      "method_named_in_code": true,
+      "js_source_exists": true
+     }
+    },
+    {
+     "id": "bridge_call/pages/security/data:save_diagnostics",
+     "rust_path": "crates/vx-ui/src/u7/security.rs",
+     "test": "cargo test -p vx-ui u7::security::tests::calls_match_the_js",
+     "checks": {
+      "rust_path_exists": true,
+      "method_named_in_code": true,
+      "js_source_exists": true
+     }
+    },
+    {
+     "id": "bridge_call/pages/discover/install:list_instance_worlds",
+     "rust_path": "crates/vx-ui/src/pages/install.rs",
+     "test": "pages::install::tests::datapacks_ask_for_a_world_first",
+     "checks": {
+      "rust_path_exists": true,
+      "method_named_in_code": true,
+      "js_source_exists": true
+     }
+    },
+    {
+     "id": "bridge_call/components/health:health_summaries",
+     "rust_path": "crates/vx-ui/src/u5/health.rs",
+     "test": "cargo test -p vx-ui u5::health; cargo test -p vx-ui u7::health",
+     "checks": {
+      "rust_path_exists": true,
+      "method_named_in_code": true,
+      "js_source_exists": true
+     }
+    },
+    {
+     "id": "bridge_call/pages/modpacks/flow:install_instance_import",
+     "rust_path": "crates/vx-ui/src/pages/modpacks.rs",
+     "test": "pages::modpacks::tests::site_install_picks_the_newest_downloadable_release",
+     "checks": {
+      "rust_path_exists": true,
+      "method_named_in_code": true,
+      "js_source_exists": true
+     }
+    },
+    {
+     "id": "bridge_call/pages/packs:add_pack_dropped",
+     "rust_path": "crates/vx-ui/src/pages/packs.rs",
+     "test": "pages::packs::tests::update_all_reports_skipped",
+     "checks": {
+      "rust_path_exists": true,
+      "method_named_in_code": true,
+      "js_source_exists": true
+     }
+    },
+    {
+     "id": "bridge_call/components/transfer_sheet:start_world_transfer",
+     "rust_path": "crates/vx-ui/src/pages/transfer.rs",
+     "test": "pages::transfer::tests::running_a_transfer_sends_the_exact_options_and_offers_undo",
+     "checks": {
+      "rust_path_exists": true,
+      "method_named_in_code": true,
+      "js_source_exists": true
+     }
+    },
+    {
+     "id": "bridge_call/pages/settings/about:get_paths",
+     "rust_path": "crates/vx-ui/src/u7/settings.rs",
+     "test": "cargo test -p vx-ui u7::settings::tests::calls_match_the_js; cargo test -p vx-ui u7::settings::tests::subpages_load_what_the_js_loaded",
+     "checks": {
+      "rust_path_exists": true,
+      "method_named_in_code": true,
+      "js_source_exists": true
+     }
+    },
+    {
+     "id": "bridge_call/pages/instance/screenshots:save_screenshot_as",
+     "rust_path": "crates/vx-ui/src/u5/screenshots.rs",
+     "test": "cargo test -p vx-ui u5::screenshots",
+     "checks": {
+      "rust_path_exists": true,
+      "method_named_in_code": true,
+      "js_source_exists": true
+     }
+    },
+    {
+     "id": "bridge_call/pages/trash/worlds:purge_world_trash",
+     "rust_path": "crates/vx-ui/src/pages/trash.rs",
+     "test": "pages::trash::tests::free_up_purges_exactly_the_early_ones",
+     "checks": {
+      "rust_path_exists": true,
+      "method_named_in_code": true,
+      "js_source_exists": true
+     }
+    },
+    {
+     "id": "bridge_call/pages/instances:list_instances",
+     "rust_path": "crates/vx-ui/src/u5/instances.rs",
+     "test": "cargo test -p vx-ui u5::instances",
+     "checks": {
+      "rust_path_exists": true,
+      "method_named_in_code": true,
+      "js_source_exists": true
+     }
+    },
+    {
+     "id": "bridge_call/pages/instance/horizon_sets:horizon_set_save",
+     "rust_path": "crates/vx-ui/src/pages/hz/sets.rs",
+     "test": "cargo test -p vx-ui pages::hz::sets",
+     "checks": {
+      "rust_path_exists": true,
+      "method_named_in_code": true,
+      "js_source_exists": true
+     }
+    },
+    {
+     "id": "bridge_call/components/datafolder:choose_data_folder",
+     "rust_path": "crates/vx-ui/src/u7/datafolder.rs",
+     "test": "cargo test -p vx-ui u7::datafolder::tests::calls_match_the_js",
+     "checks": {
+      "rust_path_exists": true,
+      "method_named_in_code": true,
+      "js_source_exists": true
+     }
+    },
+    {
+     "id": "bridge_call/components/health:undo_mod_change",
+     "rust_path": "crates/vx-ui/src/u5/health.rs",
+     "test": "cargo test -p vx-ui u5::health; cargo test -p vx-ui u7::health",
+     "checks": {
+      "rust_path_exists": true,
+      "method_named_in_code": true,
+      "js_source_exists": true
+     }
+    },
+    {
+     "id": "bridge_call/pages/instance/export:open_folder",
+     "rust_path": "crates/vx-ui/src/u5/export.rs",
+     "test": "cargo test -p vx-ui u5::export",
+     "checks": {
+      "rust_path_exists": true,
+      "method_named_in_code": true,
+      "js_source_exists": true
+     }
+    },
+    {
+     "id": "bridge_call/pages/horizon/server:horizon_server_status",
+     "rust_path": "crates/vx-ui/src/pages/hz/server.rs",
+     "test": "cargo test -p vx-ui pages::hz::server",
+     "checks": {
+      "rust_path_exists": true,
+      "method_named_in_code": true,
+      "js_source_exists": true
+     }
+    },
+    {
+     "id": "bridge_call/components/palette_items:open_folder",
+     "rust_path": "crates/vx-ui/src/kit/calls.rs",
+     "test": "cargo test -p vx-ui kit::calls::tests argument_order_matches_the_js",
+     "checks": {
+      "rust_path_exists": true,
+      "method_named_in_code": true,
+      "js_source_exists": true
+     }
+    },
+    {
+     "id": "bridge_call/pages/instance/modpack:undo_mod_change",
+     "rust_path": "crates/vx-ui/src/u5/modpack.rs",
+     "test": "cargo test -p vx-ui u5::modpack",
+     "checks": {
+      "rust_path_exists": true,
+      "method_named_in_code": true,
+      "js_source_exists": true
+     }
+    },
+    {
+     "id": "bridge_call/components/health:fix_health_issue",
+     "rust_path": "crates/vx-ui/src/u5/health.rs",
+     "test": "cargo test -p vx-ui u5::health; cargo test -p vx-ui u7::health",
+     "checks": {
+      "rust_path_exists": true,
+      "method_named_in_code": true,
+      "js_source_exists": true
+     }
+    },
+    {
+     "id": "bridge_call/pages/instance/worlds:open_world_folder",
+     "rust_path": "crates/vx-ui/src/u5/worlds.rs",
+     "test": "cargo test -p vx-ui u5::worlds",
+     "checks": {
+      "rust_path_exists": true,
+      "method_named_in_code": true,
+      "js_source_exists": true
+     }
+    },
+    {
+     "id": "bridge_call/pages/instance/screenshots:screenshots_signature",
+     "rust_path": "crates/vx-ui/src/u5/screenshots.rs",
+     "test": "cargo test -p vx-ui u5::screenshots",
+     "checks": {
+      "rust_path_exists": true,
+      "method_named_in_code": true,
+      "js_source_exists": true
+     }
+    },
+    {
+     "id": "bridge_call/pages/instance/horizon_prepare:horizon_native_build",
+     "rust_path": "crates/vx-ui/src/pages/hz/prepare.rs",
+     "test": "cargo test -p vx-ui pages::hz::prepare",
+     "checks": {
+      "rust_path_exists": true,
+      "method_named_in_code": true,
+      "js_source_exists": true
+     }
+    },
+    {
+     "id": "bridge_call/pages/settings/about:get_log_tail",
+     "rust_path": "crates/vx-ui/src/u7/settings.rs",
+     "test": "cargo test -p vx-ui u7::settings::tests::calls_match_the_js; cargo test -p vx-ui u7::settings::tests::subpages_load_what_the_js_loaded",
+     "checks": {
+      "rust_path_exists": true,
+      "method_named_in_code": true,
+      "js_source_exists": true
+     }
+    },
+    {
+     "id": "bridge_call/pages/instance/repair:get_verify_report",
+     "rust_path": "crates/vx-ui/src/u5/repair.rs",
+     "test": "cargo test -p vx-ui u5::repair",
+     "checks": {
+      "rust_path_exists": true,
+      "method_named_in_code": true,
+      "js_source_exists": true
+     }
+    },
+    {
+     "id": "bridge_call/components/downloads:dismiss_downloads",
+     "rust_path": "crates/vx-ui/src/kit/calls.rs",
+     "test": "cargo test -p vx-ui kit::calls::tests argument_order_matches_the_js",
+     "checks": {
+      "rust_path_exists": true,
+      "method_named_in_code": true,
+      "js_source_exists": true
+     }
+    },
+    {
+     "id": "bridge_call/pages/instance/fastmods:fast_mode_catalog",
+     "rust_path": "crates/vx-ui/src/u5/fastmods.rs",
+     "test": "cargo test -p vx-ui u5::fastmods",
+     "checks": {
+      "rust_path_exists": true,
+      "method_named_in_code": true,
+      "js_source_exists": true
+     }
+    },
+    {
+     "id": "bridge_call/pages/instance/backups:restore_backup",
+     "rust_path": "crates/vx-ui/src/u5/backups.rs",
+     "test": "cargo test -p vx-ui u5::backups",
+     "checks": {
+      "rust_path_exists": true,
+      "method_named_in_code": true,
+      "js_source_exists": true
+     }
+    },
+    {
+     "id": "bridge_call/pages/instance/horizon_prepare:horizon_native_log",
+     "rust_path": "crates/vx-ui/src/pages/hz/prepare.rs",
+     "test": "cargo test -p vx-ui pages::hz::prepare",
+     "checks": {
+      "rust_path_exists": true,
+      "method_named_in_code": true,
+      "js_source_exists": true
+     }
+    },
+    {
+     "id": "bridge_call/pages/instances/importwizard:review_source_import",
+     "rust_path": "crates/vx-ui/src/pages/import.rs",
+     "test": "pages::import::tests::full_import_flow_sends_the_exact_options",
+     "checks": {
+      "rust_path_exists": true,
+      "method_named_in_code": true,
+      "js_source_exists": true
+     }
+    },
+    {
+     "id": "bridge_call/pages/instance/screenshots:export_screenshots",
+     "rust_path": "crates/vx-ui/src/u5/screenshots.rs",
+     "test": "cargo test -p vx-ui u5::screenshots",
+     "checks": {
+      "rust_path_exists": true,
+      "method_named_in_code": true,
+      "js_source_exists": true
+     }
+    },
+    {
+     "id": "bridge_call/pages/settings/updates:quit_app",
+     "rust_path": "crates/vx-ui/src/u7/updates.rs",
+     "test": "cargo test -p vx-ui u7::updates::tests::calls_match_the_js",
+     "checks": {
+      "rust_path_exists": true,
+      "method_named_in_code": true,
+      "js_source_exists": true
+     }
+    }
+   ]
+  },
+  "component": {
+   "done": 167,
+   "sampled": 25,
+   "rows": [
+    {
+     "id": "component/pages/settings/launcher.js",
+     "rust_path": "crates/vx-ui/src/u7/settings.rs",
+     "test": "cargo test -p vx-ui u7::settings; cargo test -p vx-ui --test u7_pages",
+     "checks": {
+      "rust_path_exists": true,
+      "js_source_exists": true
+     }
+    },
+    {
+     "id": "component/pages/home/launch.js",
+     "rust_path": "crates/vx-ui/src/pages/home.rs",
+     "test": "cargo test -p vx-ui pages::home::tests; cargo test -p vx-ui --test u4",
+     "checks": {
+      "rust_path_exists": true,
+      "js_source_exists": true
+     }
+    },
+    {
+     "id": "component/core/whatsnew.js",
+     "rust_path": "crates/vx-ui/src/whatsnew.rs",
+     "test": "cargo test -p vx-ui whatsnew::tests",
+     "checks": {
+      "rust_path_exists": true,
+      "js_source_exists": true
+     }
+    },
+    {
+     "id": "component/pages/design/foundations.js",
+     "rust_path": "crates/vx-ui/src/u7/design.rs",
+     "test": "cargo test -p vx-ui u7::design; cargo test -p vx-ui --test u7_pages",
+     "checks": {
+      "rust_path_exists": true,
+      "js_source_exists": true
+     }
+    },
+    {
+     "id": "component/components/removal.js",
+     "rust_path": "crates/vx-ui/src/pages/removal.rs",
+     "test": "pages::removal::tests::nothing_leaves_the_world_trash_early_without_asking",
+     "checks": {
+      "rust_path_exists": true,
+      "js_source_exists": true
+     }
+    },
+    {
+     "id": "component/components/colorpicker.js",
+     "rust_path": "crates/vx-ui/src/kit/colorpicker.rs",
+     "test": "cargo test -p vx-ui kit::colorpicker::tests",
+     "checks": {
+      "rust_path_exists": true,
+      "js_source_exists": true
+     }
+    },
+    {
+     "id": "component/components/block_icons.js",
+     "rust_path": "crates/vx-ui/src/icons.rs",
+     "test": "cargo test -p vx-ui icons::tests twelve_blocks_match_block_icons_js",
+     "checks": {
+      "rust_path_exists": true,
+      "js_source_exists": true
+     }
+    },
+    {
+     "id": "component/pages/instance/export.js",
+     "rust_path": "crates/vx-ui/src/u5/export.rs",
+     "test": "cargo test -p vx-ui u5::export; cargo test -p vx-ui --test u5_pages",
+     "checks": {
+      "rust_path_exists": true,
+      "js_source_exists": true
+     }
+    },
+    {
+     "id": "component/pages/packs/shader.js",
+     "rust_path": "crates/vx-ui/src/pages/packs.rs",
+     "test": "pages::packs::tests::reorder_is_shown_at_once_and_a_refusal_reloads",
+     "checks": {
+      "rust_path_exists": true,
+      "js_source_exists": true
+     }
+    },
+    {
+     "id": "component/components/skinlib.js",
+     "rust_path": "crates/vx-ui/src/pages/skin.rs",
+     "test": "cargo test -p vx-ui pages::skin::tests; cargo test -p vx-ui --test u4",
+     "checks": {
+      "rust_path_exists": true,
+      "js_source_exists": true
+     }
+    },
+    {
+     "id": "component/components/task_row.js",
+     "rust_path": "crates/vx-ui/src/kit/tasks.rs",
+     "test": "cargo test -p vx-ui kit::tasks::tests row_buttons_follow_state_and_rate",
+     "checks": {
+      "rust_path_exists": true,
+      "js_source_exists": true
+     }
+    },
+    {
+     "id": "component/pages/instance/settings.js",
+     "rust_path": "crates/vx-ui/src/u5/settings.rs",
+     "test": "cargo test -p vx-ui u5::settings; cargo test -p vx-ui --test u5_pages",
+     "checks": {
+      "rust_path_exists": true,
+      "js_source_exists": true
+     }
+    },
+    {
+     "id": "component/core/app.js",
+     "rust_path": "crates/vx-ui/src/shell.rs",
+     "test": "cargo test -p vx-ui core::tests",
+     "checks": {
+      "rust_path_exists": true,
+      "js_source_exists": true
+     }
+    },
+    {
+     "id": "component/components/wizard/folder.js",
+     "rust_path": "crates/vx-ui/src/pages/wizard.rs",
+     "test": "cargo test -p vx-ui pages::wizard::tests; cargo test -p vx-ui --test u4",
+     "checks": {
+      "rust_path_exists": true,
+      "js_source_exists": true
+     }
+    },
+    {
+     "id": "component/components/ui.js",
+     "rust_path": "crates/vx-ui/src/kit/ui.rs",
+     "test": "cargo test -p vx-ui kit::ui::tests",
+     "checks": {
+      "rust_path_exists": true,
+      "js_source_exists": true
+     }
+    },
+    {
+     "id": "component/components/instance_status.js",
+     "rust_path": "crates/vx-ui/src/kit/play.rs",
+     "test": "cargo test -p vx-ui kit::play::tests status_table_walk",
+     "checks": {
+      "rust_path_exists": true,
+      "js_source_exists": true
+     }
+    },
+    {
+     "id": "component/core/router.js",
+     "rust_path": "crates/vx-ui/src/router.rs",
+     "test": "cargo test -p vx-ui router::tests",
+     "checks": {
+      "rust_path_exists": true,
+      "js_source_exists": true
+     }
+    },
+    {
+     "id": "component/pages/design/menus.js",
+     "rust_path": "crates/vx-ui/src/u7/design.rs",
+     "test": "cargo test -p vx-ui u7::design; cargo test -p vx-ui --test u7_pages",
+     "checks": {
+      "rust_path_exists": true,
+      "js_source_exists": true
+     }
+    },
+    {
+     "id": "component/pages/design/accounts.js",
+     "rust_path": "crates/vx-ui/src/u7/design.rs",
+     "test": "cargo test -p vx-ui u7::design; cargo test -p vx-ui --test u7_pages",
+     "checks": {
+      "rust_path_exists": true,
+      "js_source_exists": true
+     }
+    },
+    {
+     "id": "component/components/palette.js",
+     "rust_path": "crates/vx-ui/src/kit/palette.rs",
+     "test": "cargo test -p vx-ui kit::palette::tests",
+     "checks": {
+      "rust_path_exists": true,
+      "js_source_exists": true
+     }
+    },
+    {
+     "id": "component/pages/settings/setup.js",
+     "rust_path": "crates/vx-ui/src/u7/settings.rs",
+     "test": "cargo test -p vx-ui u7::settings; cargo test -p vx-ui u7::datafolder; cargo test -p vx-ui --test u7_pages",
+     "checks": {
+      "rust_path_exists": true,
+      "js_source_exists": true
+     }
+    },
+    {
+     "id": "component/components/health.js",
+     "rust_path": "crates/vx-ui/src/u7/health.rs",
+     "test": "cargo test -p vx-ui u7::health; cargo test -p vx-ui u5::health",
+     "checks": {
+      "rust_path_exists": true,
+      "js_source_exists": true
+     }
+    },
+    {
+     "id": "component/hero/skin_model.js",
+     "rust_path": "crates/vx-ui/src/skin_viewer.rs",
+     "test": "cargo test -p vx-ui skin_viewer::tests; cargo test -p vx-ui --test u4",
+     "checks": {
+      "rust_path_exists": true,
+      "js_source_exists": true
+     }
+    },
+    {
+     "id": "component/pages/home/actions.js",
+     "rust_path": "crates/vx-ui/src/pages/home.rs",
+     "test": "cargo test -p vx-ui pages::home::tests; cargo test -p vx-ui --test u4",
+     "checks": {
+      "rust_path_exists": true,
+      "js_source_exists": true
+     }
+    },
+    {
+     "id": "component/components/glyph.js",
+     "rust_path": "crates/vx-ui/src/icons.rs",
+     "test": "cargo test -p vx-ui icons::tests hash_and_glyph_match_the_javascript",
+     "checks": {
+      "rust_path_exists": true,
+      "js_source_exists": true
+     }
+    }
+   ]
+  },
+  "dialog": {
+   "done": 56,
+   "sampled": 8,
+   "rows": [
+    {
+     "id": "dialog/shortcuts/shortcuts.keyboard_shortcuts",
+     "rust_path": "crates/vx-ui/src/kit/shortcuts.rs",
+     "test": "cargo test -p vx-ui kit::shortcuts::tests help_dialog_lists_every_global_shortcut_in_order",
+     "checks": {
+      "rust_path_exists": true,
+      "js_source_exists": true
+     }
+    },
+    {
+     "id": "dialog/theme/appearance.rename_theme",
+     "rust_path": "crates/vx-ui/src/u7/settings.rs",
+     "test": "cargo test -p vx-ui u7::settings::tests::dialogs_for_names_and_the_one_click_flows; cargo test -p vx-ui u7::settings::tests::presets_use_move_rename_delete_with_the_engines_rules",
+     "checks": {
+      "rust_path_exists": true,
+      "js_source_exists": true
+     }
+    },
+    {
+     "id": "dialog/servers/L26",
+     "rust_path": "crates/vx-ui/src/u5/servers.rs; crates/vx-ui/src/pages_u5/dialogs.rs",
+     "test": "cargo test -p vx-ui u5::servers; cargo test -p vx-ui --test u5_pages",
+     "checks": {
+      "rust_path_exists": true,
+      "js_source_exists": true
+     }
+    },
+    {
+     "id": "dialog/repair/instance_repair.reset_the_config_folder",
+     "rust_path": "crates/vx-ui/src/u5/repair.rs; crates/vx-ui/src/pages_u5/dialogs.rs",
+     "test": "cargo test -p vx-ui u5::repair; cargo test -p vx-ui --test u5_pages",
+     "checks": {
+      "rust_path_exists": true,
+      "js_source_exists": true
+     }
+    },
+    {
+     "id": "dialog/horizon_trust/horizon_native.trust_title",
+     "rust_path": "crates/vx-ui/src/pages/hz/trust.rs",
+     "test": "cargo test -p vx-ui pages::hz::trust ; cargo test -p vx-ui --test u8",
+     "checks": {
+      "rust_path_exists": true,
+      "js_source_exists": true
+     }
+    },
+    {
+     "id": "dialog/risk/L15",
+     "rust_path": "crates/vx-ui/src/u5/settings.rs",
+     "test": "cargo test -p vx-ui u5::settings",
+     "checks": {
+      "rust_path_exists": true,
+      "js_source_exists": true
+     }
+    },
+    {
+     "id": "dialog/packreview/L91",
+     "rust_path": "crates/vx-ui/src/pages/dialogs.rs",
+     "test": "pages::dialogs::tests::the_review_dialog_will_not_send_options_until_the_gate_is_open",
+     "checks": {
+      "rust_path_exists": true,
+      "js_source_exists": true
+     }
+    },
+    {
+     "id": "dialog/world_restore/L63",
+     "rust_path": "crates/vx-ui/src/pages/trash.rs",
+     "test": "pages::trash::tests::deleting_a_world_for_good_needs_its_name",
+     "checks": {
+      "rust_path_exists": true,
+      "js_source_exists": true
+     }
+    }
+   ]
+  },
+  "event_use": {
+   "done": 16,
+   "sampled": 2,
+   "rows": [
+    {
+     "id": "event_use/update_result@updates",
+     "rust_path": "crates/vx-ui/src/pages_u7/mod.rs",
+     "test": "cargo test -p vx-ui --test u7_pages (backend events reach the sheet)",
+     "checks": {
+      "rust_path_exists": true,
+      "js_source_exists": true
+     }
+    },
+    {
+     "id": "event_use/accounts@security",
+     "rust_path": "crates/vx-ui/src/pages_u7/mod.rs",
+     "test": "cargo test -p vx-ui --test u7_pages (backend events reach the sheet)",
+     "checks": {
+      "rust_path_exists": true,
+      "js_source_exists": true
+     }
+    }
+   ]
+  },
+  "font": {
+   "done": 20,
+   "sampled": 3,
+   "rows": [
+    {
+     "id": "font/face-#8",
+     "rust_path": "crates/vx-ui/src/fonts.rs",
+     "test": "cargo test -p vx-ui fonts::tests::the_shell_imports_every_face",
+     "checks": {
+      "rust_path_exists": true,
+      "js_source_exists": true
+     }
+    },
+    {
+     "id": "font/face-#3",
+     "rust_path": "crates/vx-ui/src/fonts.rs",
+     "test": "cargo test -p vx-ui fonts::tests",
+     "checks": {
+      "rust_path_exists": true,
+      "js_source_exists": true
+     }
+    },
+    {
+     "id": "font/face-",
+     "rust_path": "crates/vx-ui/src/fonts.rs",
+     "test": "cargo test -p vx-ui fonts::tests",
+     "checks": {
+      "rust_path_exists": true,
+      "js_source_exists": true
+     }
+    }
+   ]
+  },
+  "motion": {
+   "done": 3,
+   "sampled": 1,
+   "rows": [
+    {
+     "id": "motion/js/flip",
+     "rust_path": "crates/vx-ui/src/motion.rs",
+     "test": "cargo test -p vx-ui motion::tests::time_tween_and_flip",
+     "checks": {
+      "rust_path_exists": true,
+      "js_source_exists": true
+     }
+    }
+   ]
+  },
+  "page": {
+   "done": 10,
+   "sampled": 2,
+   "rows": [
+    {
+     "id": "page/horizon_project",
+     "rust_path": "crates/vx-ui/src/pages/hz/project.rs",
+     "test": "cargo test -p vx-ui pages::hz::project ; cargo test -p vx-ui --test u8",
+     "checks": {
+      "rust_path_exists": true,
+      "js_source_exists": true
+     }
+    },
+    {
+     "id": "page/settings",
+     "rust_path": "crates/vx-ui/src/pages_u7/mod.rs",
+     "test": "cargo test -p vx-ui --test u7_pages; cargo test -p vx-ui u7::sections",
+     "checks": {
+      "rust_path_exists": true,
+      "js_source_exists": true
+     }
+    }
+   ]
+  },
+  "route": {
+   "done": 12,
+   "sampled": 2,
+   "rows": [
+    {
+     "id": "route/instances",
+     "rust_path": "crates/vx-ui/src/pages_u5/; crates/vx-ui/ui/instances.slint",
+     "test": "cargo test -p vx-ui --test u5_pages; cargo test -p vx-ui u5::views",
+     "checks": {
+      "rust_path_exists": true,
+      "js_source_exists": true
+     }
+    },
+    {
+     "id": "route/design",
+     "rust_path": "crates/vx-ui/src/pages_u7/mod.rs",
+     "test": "cargo test -p vx-ui --test u7_pages; cargo test -p vx-ui u7::sections",
+     "checks": {
+      "rust_path_exists": true,
+      "js_source_exists": true
+     }
+    }
+   ]
+  },
+  "setting_control": {
+   "done": 44,
+   "sampled": 7,
+   "rows": [
+    {
+     "id": "setting_control/layout/density",
+     "rust_path": "crates/vx-ui/src/u7/settings.rs",
+     "test": "cargo test -p vx-ui u7::settings::tests::controls_write_the_same_keys; cargo test -p vx-ui --test u7_pages",
+     "checks": {
+      "rust_path_exists": true,
+      "js_source_exists": true
+     }
+    },
+    {
+     "id": "setting_control/background/blur",
+     "rust_path": "crates/vx-ui/src/u7/settings.rs",
+     "test": "cargo test -p vx-ui u7::settings::tests::controls_write_the_same_keys; cargo test -p vx-ui --test u7_pages",
+     "checks": {
+      "rust_path_exists": true,
+      "js_source_exists": true
+     }
+    },
+    {
+     "id": "setting_control/theme/glass-blur",
+     "rust_path": "crates/vx-ui/src/u7/settings.rs",
+     "test": "cargo test -p vx-ui u7::settings::tests::controls_write_the_same_keys; cargo test -p vx-ui --test u7_pages",
+     "checks": {
+      "rust_path_exists": true,
+      "js_source_exists": true
+     }
+    },
+    {
+     "id": "setting_control/launcher/minimize_on_launch",
+     "rust_path": "crates/vx-ui/src/u7/settings.rs",
+     "test": "cargo test -p vx-ui u7::settings::tests::controls_write_the_same_keys; cargo test -p vx-ui --test u7_pages",
+     "checks": {
+      "rust_path_exists": true,
+      "js_source_exists": true
+     }
+    },
+    {
+     "id": "setting_control/storage/world_keep_days",
+     "rust_path": "crates/vx-ui/src/u7/settings.rs",
+     "test": "cargo test -p vx-ui u7::settings::tests::controls_write_the_same_keys; cargo test -p vx-ui --test u7_pages",
+     "checks": {
+      "rust_path_exists": true,
+      "js_source_exists": true
+     }
+    },
+    {
+     "id": "setting_control/settings/set-search",
+     "rust_path": "crates/vx-ui/src/u7/settings.rs",
+     "test": "cargo test -p vx-ui u7::settings::tests::controls_write_the_same_keys; cargo test -p vx-ui --test u7_pages",
+     "checks": {
+      "rust_path_exists": true,
+      "js_source_exists": true
+     }
+    },
+    {
+     "id": "setting_control/background/dim",
+     "rust_path": "crates/vx-ui/src/u7/settings.rs",
+     "test": "cargo test -p vx-ui u7::settings::tests::controls_write_the_same_keys; cargo test -p vx-ui --test u7_pages",
+     "checks": {
+      "rust_path_exists": true,
+      "js_source_exists": true
+     }
+    }
+   ]
+  },
+  "shortcut": {
+   "done": 53,
+   "sampled": 8,
+   "rows": [
+    {
+     "id": "shortcut/key/palette/End",
+     "rust_path": "crates/vx-ui/src/kit/palette.rs",
+     "test": "cargo test -p vx-ui kit::palette::tests typing_ranks_and_keys_wrap",
+     "checks": {
+      "rust_path_exists": true,
+      "js_source_exists": true
+     }
+    },
+    {
+     "id": "shortcut/next_preset",
+     "rust_path": "crates/vx-ui/src/kit/shortcuts.rs",
+     "test": "cargo test -p vx-ui kit::shortcuts::tests table",
+     "checks": {
+      "rust_path_exists": true,
+      "js_source_exists": true
+     }
+    },
+    {
+     "id": "shortcut/key/resource/ArrowDown",
+     "rust_path": "crates/vx-ui/ui/u6.slint",
+     "test": "pages::packs::tests::reorder_is_shown_at_once_and_a_refusal_reloads",
+     "checks": {
+      "rust_path_exists": true,
+      "js_source_exists": true
+     }
+    },
+    {
+     "id": "shortcut/key/shader/Enter",
+     "rust_path": "crates/vx-ui/ui/u6.slint",
+     "test": "pages::packs::tests::shader_rows_active_first_presets_and_adding_files",
+     "checks": {
+      "rust_path_exists": true,
+      "js_source_exists": true
+     }
+    },
+    {
+     "id": "shortcut/key/controls/Home",
+     "rust_path": "crates/vx-ui/src/kit/controls.rs",
+     "test": "cargo test -p vx-ui kit::controls::tests tabs_arrows_wrap_skip_disabled_home_end",
+     "checks": {
+      "rust_path_exists": true,
+      "js_source_exists": true
+     }
+    },
+    {
+     "id": "shortcut/key/play/launch_blocked",
+     "rust_path": "crates/vx-ui/src/kit/play.rs",
+     "test": "cargo test -p vx-ui kit::play::tests launch_failures_route",
+     "checks": {
+      "rust_path_exists": true,
+      "js_source_exists": true
+     }
+    },
+    {
+     "id": "shortcut/undo_the_last_delete_or_update",
+     "rust_path": "crates/vx-ui/src/kit/shortcuts.rs",
+     "test": "cargo test -p vx-ui kit::shortcuts::tests table",
+     "checks": {
+      "rust_path_exists": true,
+      "js_source_exists": true
+     }
+    },
+    {
+     "id": "shortcut/key/resource/ArrowUp",
+     "rust_path": "crates/vx-ui/ui/u6.slint",
+     "test": "pages::packs::tests::reorder_is_shown_at_once_and_a_refusal_reloads",
+     "checks": {
+      "rust_path_exists": true,
+      "js_source_exists": true
+     }
+    }
+   ]
+  },
+  "sound": {
+   "done": 8,
+   "sampled": 1,
+   "rows": [
+    {
+     "id": "sound/toggle-on",
+     "rust_path": "crates/vx-ui/src/kit/sound.rs",
+     "test": "cargo test -p vx-ui kit::sound::tests every_cue_has_a_plan_and_the_table_matches_the_js",
+     "checks": {
+      "rust_path_exists": true,
+      "js_source_exists": true
+     }
+    }
+   ]
+  },
+  "test": {
+   "done": 53,
+   "sampled": 8,
+   "rows": [
+    {
+     "id": "test/test_media_browser.py",
+     "rust_path": "crates/vx-ui/tests/u9.rs",
+     "test": "cargo test -p vx-ui u5::worlds ; cargo test -p vx-ui u5::backups ; cargo test -p vx-ui u5::servers ; cargo test -p vx-ui u5::screenshots",
+     "checks": {
+      "rust_path_exists": true
+     }
+    },
+    {
+     "id": "test/test_instances_browser.py",
+     "rust_path": "crates/vx-ui/tests/u9.rs",
+     "test": "cargo test -p vx-ui --test u5_pages ; cargo test -p vx-ui u5::instances",
+     "checks": {
+      "rust_path_exists": true
+     }
+    },
+    {
+     "id": "test/test_home_browser.py",
+     "rust_path": "crates/vx-ui/tests/u9.rs",
+     "test": "cargo test -p vx-ui pages::home ; cargo test -p vx-ui pages::wizard ; cargo test -p vx-ui --test u4",
+     "checks": {
+      "rust_path_exists": true
+     }
+    },
+    {
+     "id": "test/test_horizon_native_profiles.py",
+     "rust_path": "crates/vx-ui/tests/u9.rs",
+     "test": "cargo test -p vx-ui pages::hz::prepare",
+     "checks": {
+      "rust_path_exists": true
+     }
+    },
+    {
+     "id": "test/test_release_notes_feed.py",
+     "rust_path": "crates/vx-ui/tests/u9.rs",
+     "test": "cargo test -p vx-ui whatsnew::tests ; cargo test -p vx-ui pages::home",
+     "checks": {
+      "rust_path_exists": true
+     }
+    },
+    {
+     "id": "test/test_home_browser_p5.py",
+     "rust_path": "crates/vx-ui/tests/u9.rs",
+     "test": "cargo test -p vx-ui pages::home ; cargo test -p vx-ui --test u4",
+     "checks": {
+      "rust_path_exists": true
+     }
+    },
+    {
+     "id": "test/test_ui_browser.py",
+     "rust_path": "crates/vx-ui/tests/u9.rs",
+     "test": "cargo test -p vx-ui --test u9",
+     "checks": {
+      "rust_path_exists": true
+     }
+    },
+    {
+     "id": "test/test_horizon_ui_browser.py",
+     "rust_path": "crates/vx-ui/tests/u9.rs",
+     "test": "cargo test -p vx-ui pages::hz ; cargo test -p vx-ui --test u8",
+     "checks": {
+      "rust_path_exists": true
+     }
+    }
+   ]
+  }
+ }
+}

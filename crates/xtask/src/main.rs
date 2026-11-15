@@ -31,7 +31,7 @@ fn main() -> ExitCode {
                 Err(e) => fail(&format!("could not run node: {e}")),
             }
         }
-        ["package", rest @ ..] => finish(package::package(&root(), rest.contains(&"--app-only"))),
+        ["package", rest @ ..] => finish(package::package(&root(), rest.contains(&"--app-only"), rest.contains(&"--native"))),
         ["licenses"] => finish(licenses::collect(&root())),
         ["ledger", "report", ..] => match vx_ledger::load(&dir) {
             Ok(l) => {
@@ -143,7 +143,7 @@ fn main() -> ExitCode {
             let num = |name: &str, d: u64| flag(rest, name).and_then(|v| v.parse().ok()).unwrap_or(d);
             uiram::run(&root(), flag(rest, "--bin"), num("--secs", 12), num("--budget-mb", 120), num("--soak-minutes", 0))
         }
-        _ => fail("usage: cargo xtask build-ui, package [--app-only], licenses, or ledger (check [--upto PHASE] | report | mark --status S [--rust-path P] [--test T] [--notes TEXT] ID...)"),
+        _ => fail("usage: cargo xtask build-ui, package [--app-only] [--native], uiram, licenses, or ledger (check [--upto PHASE] | report | mark --status S [--rust-path P] [--test T] [--notes TEXT] ID...)"),
     }
 }
 

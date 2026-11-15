@@ -46,14 +46,23 @@ Source: "{#Root}\dist\VortexMC\*"; DestDir: "{app}"; Flags: ignoreversion recurs
 Source: "{#Root}\LICENSE"; DestDir: "{app}"; DestName: "LICENSE.txt"; Flags: ignoreversion
 ; Microsoft's WebView2 Evergreen Bootstrapper (about 2 MB), run only when the runtime is missing (older Windows 10, LTSC,
 ; fresh VMs). Download it to packaging\windows\ before building: https://go.microsoft.com/fwlink/p/?LinkId=2124703
+#ifndef Native
 #if FileExists(AddBackslash(Root) + "packaging\windows\MicrosoftEdgeWebview2Setup.exe")
   #define WebView2Bootstrapper
 Source: "{#Root}\packaging\windows\MicrosoftEdgeWebview2Setup.exe"; DestDir: "{tmp}"; Flags: deleteafterinstall; Check: NeedsWebView2
 #endif
+#endif
+
+; The native build (`cargo xtask package --native`, ISCC /DNative) has no WebView2 and keeps its icons in assets\.
+#ifdef Native
+  #define IconDir "assets"
+#else
+  #define IconDir "ui\assets"
+#endif
 
 [Icons]
-Name: "{group}\VortexMC"; Filename: "{app}\VortexMC.exe"; IconFilename: "{app}\ui\assets\vortexmc.ico"
-Name: "{autodesktop}\VortexMC"; Filename: "{app}\VortexMC.exe"; IconFilename: "{app}\ui\assets\vortexmc.ico"; Tasks: desktopicon
+Name: "{group}\VortexMC"; Filename: "{app}\VortexMC.exe"; IconFilename: "{app}\{#IconDir}\vortexmc.ico"
+Name: "{autodesktop}\VortexMC"; Filename: "{app}\VortexMC.exe"; IconFilename: "{app}\{#IconDir}\vortexmc.ico"; Tasks: desktopicon
 
 [Run]
 #ifdef WebView2Bootstrapper
@@ -64,6 +73,7 @@ Filename: "{app}\VortexMC.exe"; Description: "Start VortexMC"; Flags: nowait pos
 
 ; Player data (%APPDATA%\VortexMC: instances, worlds, accounts) is never touched by install, update or uninstall.
 
+#ifndef Native
 [Code]
 // WebView2 draws the launcher window; without it the window stays blank white. Microsoft's documented check: a
 // non-empty "pv" (other than 0.0.0.0) under the runtime's EdgeUpdate client key, per machine or per user.
@@ -81,3 +91,4 @@ function NeedsWebView2: Boolean;
 begin
   Result := not (HasVersion(HKLM32) or HasVersion(HKLM64) or HasVersion(HKCU));
 end;
+#endif
