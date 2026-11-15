@@ -2451,6 +2451,15 @@ pub(crate) fn launch_menu_close() {
         }
     });
 }
+/// Crit's rail picked an instance: it is Home's current one, and the scene switches where it stands when Home is open.
+pub fn pick_instance(id: &str) {
+    with(|s| {
+        s.home.current = Some(id.to_string());
+        if s.route == "home" {
+            select_current(s);
+        }
+    });
+}
 pub(crate) fn quick_tile(i: i32) {
     with(|s| {
         let q = hm::quick_row(&s.home.instances, s.home.current.as_deref());

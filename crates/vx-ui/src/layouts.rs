@@ -196,6 +196,8 @@ pub fn href_for(id: &str) -> String {
         "home" => "#/".into(),
         "addons" => "#/discover".into(),
         "skins" => "#/skin".into(),
+        // Crit's Servers page is Horizon's dedicated-server card (critlayout/servers.js): VortexMC has no other server backend
+        "servers" => "#/horizon".into(),
         other => match crate::routes::by_id(other) {
             Some(r) => format!("#{}", r.path),
             None => format!("#/{other}"),

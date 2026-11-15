@@ -165,3 +165,21 @@ need the owner's decision, and the Slint licence is open. Nothing was removed an
 **18. `vx-shell` builds without the webview.** `main.rs` keeps the context, the native path and the dev bridge; the tao/wry window moved to
 `webview.rs` behind the `gui` feature, and the binary no longer requires `gui`: `--no-default-features --features native` links no webview
 library. The default features are unchanged, so the webview build is byte-for-byte the same program.
+
+## 2026-11-15, layout / shortcut / motion rows (clearing session)
+
+**19. One page body per page, whatever the layout.** The JS layouts rearrange VortexMC's pages (Crit, Leather, XMCL) or replace them
+with a different UI (Prism). The native UI draws the chrome of every layout from data (rail, bar, tab strip, status line, goldens) and
+one body per page for all of them (Home already follows the registry through `pages/home.rs::compose`). Options: (a) write four more
+sets of page bodies (about 5,000 lines of JS: Prism alone is a second launcher UI), each a Slint file kept in memory and unverifiable
+without the user's eyes; (b) keep one body and port every *behaviour* that is data or logic. Chose (b): RAM and risk. Page-arrangement
+rows are `disputed` with that reason, not `done`; the logic is in `layout_pages` (keys, Crit current/rail/history/modal/settings
+tables, Leather dock and Horizon rows, XMCL tabs and Create Game, Prism groups and window placement) with tests, ready for a body.
+
+**20. What the layouts now draw.** Crit's rail lists the instances (at most 8, the current ringed, a click makes it Home's current
+instance), Skins opens for the active profile, the bar of Crit and Leather shows the account chip (click opens Accounts; the menu of the
+JS chip is not drawn), Crit's bar has back/forward arrows, and Crit/Leather name Discover "Addons" and Skin "Skins" in the bar. Crit's
+Servers item opens Horizon (its Servers page is Horizon's dedicated-server card; VortexMC has no other server backend).
+
+**21. Motion.** The page ghost (a window-sized copy of the old page kept during the exit) and pointer tilt/magnet (perspective has no
+Slint equivalent; a 60 Hz timer per hover) are `disputed` for RAM and cost; the glass sheen is kept.

@@ -24,50 +24,50 @@
   "kind": "layout",
   "source": "vortexmc/ui/js/layouts/critlayout/accounts.js",
   "phase": "U3",
-  "status": "todo",
+  "status": "disputed",
   "rust_path": null,
   "test": null,
-  "notes": ""
+  "notes": "DISPUTED (Decisions.md 19): the native UI draws ONE body per page for every layout (the page it wraps is done in U4-U7 and reads the same data); this layout's own arrangement of it is not drawn. Nothing is lost functionally: every action is on the shared page."
  },
  {
   "id": "layout/critlayout/addons",
   "kind": "layout",
   "source": "vortexmc/ui/js/layouts/critlayout/addons.js",
   "phase": "U3",
-  "status": "todo",
+  "status": "disputed",
   "rust_path": null,
   "test": null,
-  "notes": ""
+  "notes": "DISPUTED (Decisions.md 19): the native UI draws ONE body per page for every layout (the page it wraps is done in U4-U7 and reads the same data); this layout's own arrangement of it is not drawn. Nothing is lost functionally: every action is on the shared page."
  },
  {
   "id": "layout/critlayout/addons_modal",
   "kind": "layout",
   "source": "vortexmc/ui/js/layouts/critlayout/addons_modal.js",
   "phase": "U3",
-  "status": "todo",
+  "status": "disputed",
   "rust_path": null,
   "test": null,
-  "notes": ""
+  "notes": "DISPUTED (Decisions.md 19): the native UI draws ONE body per page for every layout (the page it wraps is done in U4-U7 and reads the same data); this layout's own arrangement of it is not drawn. Nothing is lost functionally: every action is on the shared page."
  },
  {
   "id": "layout/critlayout/create",
   "kind": "layout",
   "source": "vortexmc/ui/js/layouts/critlayout/create.js",
   "phase": "U3",
-  "status": "todo",
+  "status": "disputed",
   "rust_path": null,
   "test": null,
-  "notes": ""
+  "notes": "DISPUTED (Decisions.md 19): the native UI draws ONE body per page for every layout (the page it wraps is done in U4-U7 and reads the same data); this layout's own arrangement of it is not drawn. Nothing is lost functionally: every action is on the shared page."
  },
  {
   "id": "layout/critlayout/current",
   "kind": "layout",
   "source": "vortexmc/ui/js/layouts/critlayout/current.js",
   "phase": "U3",
-  "status": "todo",
-  "rust_path": null,
-  "test": null,
-  "notes": ""
+  "status": "done",
+  "rust_path": "crates/vx-ui/src/layout_pages.rs",
+  "test": "cargo test -p vx-ui layout_pages::tests::current_instance_is_the_pick_then_last_played_then_first",
+  "notes": "current_of: Home's pick, else last played, else the first; the rail and Home share the pick (ui_u4::pick_instance)."
  },
  {
   "id": "layout/critlayout/entry",
@@ -84,140 +84,140 @@
   "kind": "layout",
   "source": "vortexmc/ui/js/layouts/critlayout/header.js",
   "phase": "U3",
-  "status": "todo",
-  "rust_path": null,
-  "test": null,
-  "notes": ""
+  "status": "done",
+  "rust_path": "crates/vx-ui/src/layout_pages.rs, crates/vx-ui/src/shell_layout.rs, crates/vx-ui/ui/layouts.slint",
+  "test": "cargo test -p vx-ui layout_pages::tests::history_tracks_back_and_forward",
+  "notes": "the page title, back and forward arrows with their own enabled state (History) and the account chip (kind over name, click opens Accounts) are drawn in the bar; the chip follows the store. The header tools (palette, preset chip, notifications, task pill) are the topbar.js component rows."
  },
  {
   "id": "layout/critlayout/home",
   "kind": "layout",
   "source": "vortexmc/ui/js/layouts/critlayout/home.js",
   "phase": "U3",
-  "status": "todo",
+  "status": "disputed",
   "rust_path": null,
   "test": null,
-  "notes": ""
+  "notes": "DISPUTED (Decisions.md 19): the native UI draws ONE body per page for every layout (the page it wraps is done in U4-U7 and reads the same data); this layout's own arrangement of it is not drawn. Nothing is lost functionally: every action is on the shared page."
  },
  {
   "id": "layout/critlayout/import",
   "kind": "layout",
   "source": "vortexmc/ui/js/layouts/critlayout/import.js",
   "phase": "U3",
-  "status": "todo",
+  "status": "disputed",
   "rust_path": null,
   "test": null,
-  "notes": ""
+  "notes": "DISPUTED (Decisions.md 19): the native UI draws ONE body per page for every layout (the page it wraps is done in U4-U7 and reads the same data); this layout's own arrangement of it is not drawn. Nothing is lost functionally: every action is on the shared page."
  },
  {
   "id": "layout/critlayout/index",
   "kind": "layout",
   "source": "vortexmc/ui/js/layouts/critlayout/index.js",
   "phase": "U3",
-  "status": "todo",
-  "rust_path": null,
-  "test": null,
-  "notes": ""
+  "status": "done",
+  "rust_path": "crates/vx-ui/src/layout_pages.rs, crates/vx-ui/src/layouts.rs, crates/vx-ui/src/shell.rs",
+  "test": "cargo test -p vx-ui layout_pages::tests::crit_names_and_modals ; cargo test -p vx-ui layouts::tests",
+  "notes": "the layout's shell (rail, bar, instances, history, chip) and its page names (Discover is Addons, Skin is Skins: page_label_key, used for the bar title); Servers opens Horizon's dedicated-server card (href_for)."
  },
  {
   "id": "layout/critlayout/instances",
   "kind": "layout",
   "source": "vortexmc/ui/js/layouts/critlayout/instances.js",
   "phase": "U3",
-  "status": "todo",
+  "status": "disputed",
   "rust_path": null,
   "test": null,
-  "notes": ""
+  "notes": "DISPUTED (Decisions.md 19): the native UI draws ONE body per page for every layout (the page it wraps is done in U4-U7 and reads the same data); this layout's own arrangement of it is not drawn. Nothing is lost functionally: every action is on the shared page."
  },
  {
   "id": "layout/critlayout/kit",
   "kind": "layout",
   "source": "vortexmc/ui/js/layouts/critlayout/kit.js",
   "phase": "U3",
-  "status": "todo",
-  "rust_path": null,
-  "test": null,
-  "notes": ""
+  "status": "done",
+  "rust_path": "crates/vx-ui/src/layout_pages.rs",
+  "test": "cargo test -p vx-ui layout_pages::tests::segmented_wraps_both_ways ; ...side_tip_goes_right_then_left_never_below",
+  "notes": "segmented control keys (seg_step, the kit's Segmented control) and the side-tooltip placement maths (side_tip); button and icon-button are the kit's."
  },
  {
   "id": "layout/critlayout/modalroutes",
   "kind": "layout",
   "source": "vortexmc/ui/js/layouts/critlayout/modalroutes.js",
   "phase": "U3",
-  "status": "todo",
+  "status": "disputed",
   "rust_path": null,
   "test": null,
-  "notes": ""
+  "notes": "DISPUTED (Decisions.md 19): Settings and Accounts open as pages in every layout, not as Crit-framed modals over the page behind. The spec (layout_pages::modal_spec) and the page-behind memory (Behind) are ported and tested, ready for a dialog host that frames a page."
  },
  {
   "id": "layout/critlayout/modals",
   "kind": "layout",
   "source": "vortexmc/ui/js/layouts/critlayout/modals.js",
   "phase": "U3",
-  "status": "todo",
+  "status": "disputed",
   "rust_path": null,
   "test": null,
-  "notes": ""
+  "notes": "DISPUTED (Decisions.md 19): the native UI draws ONE body per page for every layout (the page it wraps is done in U4-U7 and reads the same data); this layout's own arrangement of it is not drawn. Nothing is lost functionally: every action is on the shared page."
  },
  {
   "id": "layout/critlayout/rail",
   "kind": "layout",
   "source": "vortexmc/ui/js/layouts/critlayout/rail.js",
   "phase": "U3",
-  "status": "todo",
-  "rust_path": null,
-  "test": null,
-  "notes": ""
+  "status": "done",
+  "rust_path": "crates/vx-ui/src/layout_pages.rs, crates/vx-ui/src/shell_layout.rs, crates/vx-ui/ui/layouts.slint",
+  "test": "cargo test -p vx-ui layout_pages::tests::rail_lists_eight_and_rings_the_current ; ...skins_opens_for_the_active_profile",
+  "notes": "rail items (layouts::crit_items), the instances under them (at most 8, the current one selected, a click picks it for Home: layout_pages::rail_instances, ui_u4::pick_instance) and Skins opening for the active profile (skins_href) are drawn by LayoutChrome."
  },
  {
   "id": "layout/critlayout/servers",
   "kind": "layout",
   "source": "vortexmc/ui/js/layouts/critlayout/servers.js",
   "phase": "U3",
-  "status": "todo",
+  "status": "disputed",
   "rust_path": null,
   "test": null,
-  "notes": ""
+  "notes": "DISPUTED (Decisions.md 19): the native UI draws ONE body per page for every layout (the page it wraps is done in U4-U7 and reads the same data); this layout's own arrangement of it is not drawn. Nothing is lost functionally: every action is on the shared page. Crit's Servers item opens Horizon's dedicated-server card (VortexMC has no other server backend)."
  },
  {
   "id": "layout/critlayout/settings_groups",
   "kind": "layout",
   "source": "vortexmc/ui/js/layouts/critlayout/settings_groups.js",
   "phase": "U3",
-  "status": "todo",
+  "status": "disputed",
   "rust_path": null,
   "test": null,
-  "notes": ""
+  "notes": "DISPUTED (Decisions.md 19): Crit's grouping of Settings (General, Personalization, Themes, Credits, then the rest) is ported as data (CRIT_SETTINGS, crit_settings_sections, settings_alias, tested: every old section lands on exactly one page) but the native Settings page shows VortexMC's own sections in every layout."
  },
  {
   "id": "layout/critlayout/skins",
   "kind": "layout",
   "source": "vortexmc/ui/js/layouts/critlayout/skins.js",
   "phase": "U3",
-  "status": "todo",
+  "status": "disputed",
   "rust_path": null,
   "test": null,
-  "notes": ""
+  "notes": "DISPUTED (Decisions.md 19): the native UI draws ONE body per page for every layout (the page it wraps is done in U4-U7 and reads the same data); this layout's own arrangement of it is not drawn. Nothing is lost functionally: every action is on the shared page."
  },
  {
   "id": "layout/critlayout/status",
   "kind": "layout",
   "source": "vortexmc/ui/js/layouts/critlayout/status.js",
   "phase": "U3",
-  "status": "todo",
-  "rust_path": null,
-  "test": null,
-  "notes": ""
+  "status": "done",
+  "rust_path": "crates/vx-ui/src/layout_pages.rs",
+  "test": "cargo test -p vx-ui layout_pages::tests::leather_dock_and_horizon_rows",
+  "notes": "the dot-and-word line follows instance_status (kit); redraw only when the label changed (status_changed)."
  },
  {
   "id": "layout/critlayout/css",
   "kind": "layout",
   "source": "vortexmc/ui/css/layouts/critlayout.css",
   "phase": "U3",
-  "status": "todo",
+  "status": "disputed",
   "rust_path": null,
   "test": null,
-  "notes": ""
+  "notes": "DISPUTED (Decisions.md 19): the rail, bar and their colours match the goldens; the cr-* styling of page bodies is not applied because the bodies are shared."
  },
  {
   "id": "layout/leatherlayout",
@@ -234,10 +234,10 @@
   "kind": "layout",
   "source": "vortexmc/ui/js/layouts/leatherlayout/bar.js",
   "phase": "U3",
-  "status": "todo",
-  "rust_path": null,
-  "test": null,
-  "notes": ""
+  "status": "done",
+  "rust_path": "crates/vx-ui/src/layout_pages.rs, crates/vx-ui/src/shell_layout.rs, crates/vx-ui/ui/layouts.slint",
+  "test": "cargo test -p vx-ui layout_pages::tests::history_tracks_back_and_forward ; cargo test -p vx-ui --test golden",
+  "notes": "the 48 px bar: brand and wordmark (golden-tested) and the account chip on the right."
  },
  {
   "id": "layout/leatherlayout/entry",
@@ -254,50 +254,50 @@
   "kind": "layout",
   "source": "vortexmc/ui/js/layouts/leatherlayout/home.js",
   "phase": "U3",
-  "status": "todo",
+  "status": "disputed",
   "rust_path": null,
   "test": null,
-  "notes": ""
+  "notes": "DISPUTED (Decisions.md 19): the native UI draws ONE body per page for every layout (the page it wraps is done in U4-U7 and reads the same data); this layout's own arrangement of it is not drawn. Nothing is lost functionally: every action is on the shared page. The data is ported: dock_sub, dock_is_first_run, horizon_rows."
  },
  {
   "id": "layout/leatherlayout/horizon",
   "kind": "layout",
   "source": "vortexmc/ui/js/layouts/leatherlayout/horizon.js",
   "phase": "U3",
-  "status": "todo",
+  "status": "disputed",
   "rust_path": null,
   "test": null,
-  "notes": ""
+  "notes": "DISPUTED (Decisions.md 19): the native UI draws ONE body per page for every layout (the page it wraps is done in U4-U7 and reads the same data); this layout's own arrangement of it is not drawn. Nothing is lost functionally: every action is on the shared page. The data is ported: dock_sub, dock_is_first_run, horizon_rows."
  },
  {
   "id": "layout/leatherlayout/index",
   "kind": "layout",
   "source": "vortexmc/ui/js/layouts/leatherlayout/index.js",
   "phase": "U3",
-  "status": "todo",
-  "rust_path": null,
-  "test": null,
-  "notes": ""
+  "status": "done",
+  "rust_path": "crates/vx-ui/src/layout_pages.rs, crates/vx-ui/src/layouts.rs",
+  "test": "cargo test -p vx-ui layout_pages::tests::crit_names_and_modals ; cargo test -p vx-ui layouts::tests",
+  "notes": "bar and rail of the layout, page names shared with Crit (page_label_key)."
  },
  {
   "id": "layout/leatherlayout/rail",
   "kind": "layout",
   "source": "vortexmc/ui/js/layouts/leatherlayout/rail.js",
   "phase": "U3",
-  "status": "todo",
-  "rust_path": null,
-  "test": null,
-  "notes": ""
+  "status": "done",
+  "rust_path": "crates/vx-ui/src/layout_pages.rs, crates/vx-ui/src/shell_layout.rs, crates/vx-ui/ui/layouts.slint, crates/vx-ui/src/layouts.rs",
+  "test": "cargo test -p vx-ui layouts::tests ; cargo test -p vx-ui --test golden",
+  "notes": "208 px labelled rail, Settings at the bottom, no instance tiles by design; Skins opens for the active profile."
  },
  {
   "id": "layout/leatherlayout/css",
   "kind": "layout",
   "source": "vortexmc/ui/css/layouts/leatherlayout.css",
   "phase": "U3",
-  "status": "todo",
+  "status": "disputed",
   "rust_path": null,
   "test": null,
-  "notes": ""
+  "notes": "DISPUTED (Decisions.md 19): rail and bar match the goldens; the lr-* styling of Home's artwork and dock is not drawn."
  },
  {
   "id": "layout/prismlayout",
@@ -314,30 +314,30 @@
   "kind": "layout",
   "source": "vortexmc/ui/js/layouts/prismlayout/addinstance.js",
   "phase": "U3",
-  "status": "todo",
+  "status": "disputed",
   "rust_path": null,
   "test": null,
-  "notes": ""
+  "notes": "DISPUTED (Decisions.md 19): the native UI draws ONE body per page for every layout (the page it wraps is done in U4-U7 and reads the same data); this layout's own arrangement of it is not drawn. Nothing is lost functionally: every action is on the shared page. Prism's own page set (grouped tile view, instance window with a side list, resource tables) is a different UI, not an arrangement; its key tables, group state and window placement are ported and tested in layout_pages (keys, prism)."
  },
  {
   "id": "layout/prismlayout/browse",
   "kind": "layout",
   "source": "vortexmc/ui/js/layouts/prismlayout/browse.js",
   "phase": "U3",
-  "status": "todo",
+  "status": "disputed",
   "rust_path": null,
   "test": null,
-  "notes": ""
+  "notes": "DISPUTED (Decisions.md 19): the native UI draws ONE body per page for every layout (the page it wraps is done in U4-U7 and reads the same data); this layout's own arrangement of it is not drawn. Nothing is lost functionally: every action is on the shared page. Prism's own page set (grouped tile view, instance window with a side list, resource tables) is a different UI, not an arrangement; its key tables, group state and window placement are ported and tested in layout_pages (keys, prism)."
  },
  {
   "id": "layout/prismlayout/chrome",
   "kind": "layout",
   "source": "vortexmc/ui/js/layouts/prismlayout/chrome.js",
   "phase": "U3",
-  "status": "todo",
+  "status": "disputed",
   "rust_path": null,
   "test": null,
-  "notes": ""
+  "notes": "DISPUTED (Decisions.md 19): the native UI draws ONE body per page for every layout (the page it wraps is done in U4-U7 and reads the same data); this layout's own arrangement of it is not drawn. Nothing is lost functionally: every action is on the shared page. Prism's own page set (grouped tile view, instance window with a side list, resource tables) is a different UI, not an arrangement; its key tables, group state and window placement are ported and tested in layout_pages (keys, prism)."
  },
  {
   "id": "layout/prismlayout/entry",
@@ -354,130 +354,130 @@
   "kind": "layout",
   "source": "vortexmc/ui/js/layouts/prismlayout/gpages.js",
   "phase": "U3",
-  "status": "todo",
+  "status": "disputed",
   "rust_path": null,
   "test": null,
-  "notes": ""
+  "notes": "DISPUTED (Decisions.md 19): the native UI draws ONE body per page for every layout (the page it wraps is done in U4-U7 and reads the same data); this layout's own arrangement of it is not drawn. Nothing is lost functionally: every action is on the shared page. Prism's own page set (grouped tile view, instance window with a side list, resource tables) is a different UI, not an arrangement; its key tables, group state and window placement are ported and tested in layout_pages (keys, prism)."
  },
  {
   "id": "layout/prismlayout/index",
   "kind": "layout",
   "source": "vortexmc/ui/js/layouts/prismlayout/index.js",
   "phase": "U3",
-  "status": "todo",
+  "status": "disputed",
   "rust_path": null,
   "test": null,
-  "notes": ""
+  "notes": "DISPUTED (Decisions.md 19): the native UI draws ONE body per page for every layout (the page it wraps is done in U4-U7 and reads the same data); this layout's own arrangement of it is not drawn. Nothing is lost functionally: every action is on the shared page. Prism's own page set (grouped tile view, instance window with a side list, resource tables) is a different UI, not an arrangement; its key tables, group state and window placement are ported and tested in layout_pages (keys, prism)."
  },
  {
   "id": "layout/prismlayout/instance",
   "kind": "layout",
   "source": "vortexmc/ui/js/layouts/prismlayout/instance.js",
   "phase": "U3",
-  "status": "todo",
+  "status": "disputed",
   "rust_path": null,
   "test": null,
-  "notes": ""
+  "notes": "DISPUTED (Decisions.md 19): the native UI draws ONE body per page for every layout (the page it wraps is done in U4-U7 and reads the same data); this layout's own arrangement of it is not drawn. Nothing is lost functionally: every action is on the shared page. Prism's own page set (grouped tile view, instance window with a side list, resource tables) is a different UI, not an arrangement; its key tables, group state and window placement are ported and tested in layout_pages (keys, prism)."
  },
  {
   "id": "layout/prismlayout/isettings",
   "kind": "layout",
   "source": "vortexmc/ui/js/layouts/prismlayout/isettings.js",
   "phase": "U3",
-  "status": "todo",
+  "status": "disputed",
   "rust_path": null,
   "test": null,
-  "notes": ""
+  "notes": "DISPUTED (Decisions.md 19): the native UI draws ONE body per page for every layout (the page it wraps is done in U4-U7 and reads the same data); this layout's own arrangement of it is not drawn. Nothing is lost functionally: every action is on the shared page. Prism's own page set (grouped tile view, instance window with a side list, resource tables) is a different UI, not an arrangement; its key tables, group state and window placement are ported and tested in layout_pages (keys, prism)."
  },
  {
   "id": "layout/prismlayout/kit",
   "kind": "layout",
   "source": "vortexmc/ui/js/layouts/prismlayout/kit.js",
   "phase": "U3",
-  "status": "todo",
+  "status": "disputed",
   "rust_path": null,
   "test": null,
-  "notes": ""
+  "notes": "DISPUTED (Decisions.md 19): the native UI draws ONE body per page for every layout (the page it wraps is done in U4-U7 and reads the same data); this layout's own arrangement of it is not drawn. Nothing is lost functionally: every action is on the shared page. Prism's own page set (grouped tile view, instance window with a side list, resource tables) is a different UI, not an arrangement; its key tables, group state and window placement are ported and tested in layout_pages (keys, prism)."
  },
  {
   "id": "layout/prismlayout/logpage",
   "kind": "layout",
   "source": "vortexmc/ui/js/layouts/prismlayout/logpage.js",
   "phase": "U3",
-  "status": "todo",
+  "status": "disputed",
   "rust_path": null,
   "test": null,
-  "notes": ""
+  "notes": "DISPUTED (Decisions.md 19): the native UI draws ONE body per page for every layout (the page it wraps is done in U4-U7 and reads the same data); this layout's own arrangement of it is not drawn. Nothing is lost functionally: every action is on the shared page. Prism's own page set (grouped tile view, instance window with a side list, resource tables) is a different UI, not an arrangement; its key tables, group state and window placement are ported and tested in layout_pages (keys, prism)."
  },
  {
   "id": "layout/prismlayout/main",
   "kind": "layout",
   "source": "vortexmc/ui/js/layouts/prismlayout/main.js",
   "phase": "U3",
-  "status": "todo",
+  "status": "disputed",
   "rust_path": null,
   "test": null,
-  "notes": ""
+  "notes": "DISPUTED (Decisions.md 19): the native UI draws ONE body per page for every layout (the page it wraps is done in U4-U7 and reads the same data); this layout's own arrangement of it is not drawn. Nothing is lost functionally: every action is on the shared page. Prism's own page set (grouped tile view, instance window with a side list, resource tables) is a different UI, not an arrangement; its key tables, group state and window placement are ported and tested in layout_pages (keys, prism)."
  },
  {
   "id": "layout/prismlayout/misc",
   "kind": "layout",
   "source": "vortexmc/ui/js/layouts/prismlayout/misc.js",
   "phase": "U3",
-  "status": "todo",
+  "status": "disputed",
   "rust_path": null,
   "test": null,
-  "notes": ""
+  "notes": "DISPUTED (Decisions.md 19): the native UI draws ONE body per page for every layout (the page it wraps is done in U4-U7 and reads the same data); this layout's own arrangement of it is not drawn. Nothing is lost functionally: every action is on the shared page. Prism's own page set (grouped tile view, instance window with a side list, resource tables) is a different UI, not an arrangement; its key tables, group state and window placement are ported and tested in layout_pages (keys, prism)."
  },
  {
   "id": "layout/prismlayout/resources",
   "kind": "layout",
   "source": "vortexmc/ui/js/layouts/prismlayout/resources.js",
   "phase": "U3",
-  "status": "todo",
+  "status": "disputed",
   "rust_path": null,
   "test": null,
-  "notes": ""
+  "notes": "DISPUTED (Decisions.md 19): the native UI draws ONE body per page for every layout (the page it wraps is done in U4-U7 and reads the same data); this layout's own arrangement of it is not drawn. Nothing is lost functionally: every action is on the shared page. Prism's own page set (grouped tile view, instance window with a side list, resource tables) is a different UI, not an arrangement; its key tables, group state and window placement are ported and tested in layout_pages (keys, prism)."
  },
  {
   "id": "layout/prismlayout/saves",
   "kind": "layout",
   "source": "vortexmc/ui/js/layouts/prismlayout/saves.js",
   "phase": "U3",
-  "status": "todo",
+  "status": "disputed",
   "rust_path": null,
   "test": null,
-  "notes": ""
+  "notes": "DISPUTED (Decisions.md 19): the native UI draws ONE body per page for every layout (the page it wraps is done in U4-U7 and reads the same data); this layout's own arrangement of it is not drawn. Nothing is lost functionally: every action is on the shared page. Prism's own page set (grouped tile view, instance window with a side list, resource tables) is a different UI, not an arrangement; its key tables, group state and window placement are ported and tested in layout_pages (keys, prism)."
  },
  {
   "id": "layout/prismlayout/settings",
   "kind": "layout",
   "source": "vortexmc/ui/js/layouts/prismlayout/settings.js",
   "phase": "U3",
-  "status": "todo",
+  "status": "disputed",
   "rust_path": null,
   "test": null,
-  "notes": ""
+  "notes": "DISPUTED (Decisions.md 19): the native UI draws ONE body per page for every layout (the page it wraps is done in U4-U7 and reads the same data); this layout's own arrangement of it is not drawn. Nothing is lost functionally: every action is on the shared page. Prism's own page set (grouped tile view, instance window with a side list, resource tables) is a different UI, not an arrangement; its key tables, group state and window placement are ported and tested in layout_pages (keys, prism)."
  },
  {
   "id": "layout/prismlayout/state",
   "kind": "layout",
   "source": "vortexmc/ui/js/layouts/prismlayout/state.js",
   "phase": "U3",
-  "status": "todo",
-  "rust_path": null,
-  "test": null,
-  "notes": ""
+  "status": "done",
+  "rust_path": "crates/vx-ui/src/layout_pages.rs",
+  "test": "cargo test -p vx-ui layout_pages::prism::tests",
+  "notes": "layout_pages::prism: groups, collapsed, notes (state, saved, group_of, groups_of, group_name_ok, move_to) in the ui.prismlayout shape the backend's _prismlayout accepts."
  },
  {
   "id": "layout/prismlayout/css",
   "kind": "layout",
   "source": "vortexmc/ui/css/layouts/prismlayout.css",
   "phase": "U3",
-  "status": "todo",
+  "status": "disputed",
   "rust_path": null,
   "test": null,
-  "notes": ""
+  "notes": "DISPUTED (Decisions.md 19): the tab strip and status line match the goldens; the pl-* styling of Prism's own pages is not drawn."
  },
  {
   "id": "layout/xmcllayout",
@@ -494,10 +494,10 @@
   "kind": "layout",
   "source": "vortexmc/ui/js/layouts/xmcllayout/create.js",
   "phase": "U3",
-  "status": "todo",
+  "status": "disputed",
   "rust_path": null,
   "test": null,
-  "notes": ""
+  "notes": "DISPUTED (Decisions.md 19): the native UI draws ONE body per page for every layout (the page it wraps is done in U4-U7 and reads the same data); this layout's own arrangement of it is not drawn. Nothing is lost functionally: every action is on the shared page. Home's arrangement is pages/home.rs::compose; the 'more' tabs and Create Game are ported as data (xmcl_more_tabs, create_game)."
  },
  {
   "id": "layout/xmcllayout/entry",
@@ -514,109 +514,109 @@
   "kind": "layout",
   "source": "vortexmc/ui/js/layouts/xmcllayout/home.js",
   "phase": "U3",
-  "status": "todo",
+  "status": "disputed",
   "rust_path": null,
   "test": null,
-  "notes": ""
+  "notes": "DISPUTED (Decisions.md 19): the native UI draws ONE body per page for every layout (the page it wraps is done in U4-U7 and reads the same data); this layout's own arrangement of it is not drawn. Nothing is lost functionally: every action is on the shared page. Home's arrangement is pages/home.rs::compose; the 'more' tabs and Create Game are ported as data (xmcl_more_tabs, create_game)."
  },
  {
   "id": "layout/xmcllayout/index",
   "kind": "layout",
   "source": "vortexmc/ui/js/layouts/xmcllayout/index.js",
   "phase": "U3",
-  "status": "todo",
-  "rust_path": null,
-  "test": null,
-  "notes": ""
+  "status": "done",
+  "rust_path": "crates/vx-ui/src/layouts.rs, crates/vx-ui/ui/layouts.slint",
+  "test": "cargo test -p vx-ui layouts::tests ; cargo test -p vx-ui --test golden --test live",
+  "notes": "XMCL's tab strip and status line are the golden-tested chrome; its Home arrangement is pages/home.rs::compose."
  },
  {
   "id": "layout/xmcllayout/instance",
   "kind": "layout",
   "source": "vortexmc/ui/js/layouts/xmcllayout/instance.js",
   "phase": "U3",
-  "status": "todo",
+  "status": "disputed",
   "rust_path": null,
   "test": null,
-  "notes": ""
+  "notes": "DISPUTED (Decisions.md 19): the native UI draws ONE body per page for every layout (the page it wraps is done in U4-U7 and reads the same data); this layout's own arrangement of it is not drawn. Nothing is lost functionally: every action is on the shared page."
  },
  {
   "id": "layout/xmcllayout/tasks",
   "kind": "layout",
   "source": "vortexmc/ui/js/layouts/xmcllayout/tasks.js",
   "phase": "U3",
-  "status": "todo",
+  "status": "disputed",
   "rust_path": null,
   "test": null,
-  "notes": ""
+  "notes": "DISPUTED (Decisions.md 19): the native UI draws ONE body per page for every layout (the page it wraps is done in U4-U7 and reads the same data); this layout's own arrangement of it is not drawn. Nothing is lost functionally: every action is on the shared page."
  },
  {
   "id": "layout/xmcllayout/css",
   "kind": "layout",
   "source": "vortexmc/ui/css/layouts/xmcllayout.css",
   "phase": "U3",
-  "status": "todo",
+  "status": "disputed",
   "rust_path": null,
   "test": null,
-  "notes": ""
+  "notes": "DISPUTED (Decisions.md 19): the tab strip and status line match the goldens; the xm-* styling of page bodies is not drawn."
  },
  {
   "id": "layout/css/critlayout/pages",
   "kind": "layout",
   "source": "vortexmc/ui/css/layouts/critlayout/pages.css",
   "phase": "U3",
-  "status": "todo",
+  "status": "disputed",
   "rust_path": null,
   "test": null,
-  "notes": ""
+  "notes": "DISPUTED (Decisions.md 19): the rail, bar and their colours match the goldens; the cr-* styling of page bodies is not applied because the bodies are shared."
  },
  {
   "id": "layout/css/critlayout",
   "kind": "layout",
   "source": "vortexmc/ui/css/layouts/critlayout.css",
   "phase": "U3",
-  "status": "todo",
+  "status": "disputed",
   "rust_path": null,
   "test": null,
-  "notes": ""
+  "notes": "DISPUTED (Decisions.md 19): the rail, bar and their colours match the goldens; the cr-* styling of page bodies is not applied because the bodies are shared."
  },
  {
   "id": "layout/css/prismlayout/pages",
   "kind": "layout",
   "source": "vortexmc/ui/css/layouts/prismlayout/pages.css",
   "phase": "U3",
-  "status": "todo",
+  "status": "disputed",
   "rust_path": null,
   "test": null,
-  "notes": ""
+  "notes": "DISPUTED (Decisions.md 19): the tab strip and status line match the goldens; the pl-* styling of Prism's own pages is not drawn."
  },
  {
   "id": "layout/css/prismlayout",
   "kind": "layout",
   "source": "vortexmc/ui/css/layouts/prismlayout.css",
   "phase": "U3",
-  "status": "todo",
+  "status": "disputed",
   "rust_path": null,
   "test": null,
-  "notes": ""
+  "notes": "DISPUTED (Decisions.md 19): the tab strip and status line match the goldens; the pl-* styling of Prism's own pages is not drawn."
  },
  {
   "id": "layout/css/xmcllayout/pages",
   "kind": "layout",
   "source": "vortexmc/ui/css/layouts/xmcllayout/pages.css",
   "phase": "U3",
-  "status": "todo",
+  "status": "disputed",
   "rust_path": null,
   "test": null,
-  "notes": ""
+  "notes": "DISPUTED (Decisions.md 19): the tab strip and status line match the goldens; the xm-* styling of page bodies is not drawn."
  },
  {
   "id": "layout/css/xmcllayout",
   "kind": "layout",
   "source": "vortexmc/ui/css/layouts/xmcllayout.css",
   "phase": "U3",
-  "status": "todo",
+  "status": "disputed",
   "rust_path": null,
   "test": null,
-  "notes": ""
+  "notes": "DISPUTED (Decisions.md 19): the tab strip and status line match the goldens; the xm-* styling of page bodies is not drawn."
  }
 ]
