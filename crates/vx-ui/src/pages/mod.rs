@@ -56,3 +56,10 @@ mod keys {
         assert!(missing.is_empty(), "missing i18n keys: {missing:?}");
     }
 }
+// U4: Home, Accounts, Skins, the setup wizard and the sign-in dialogs (Slint side: ui/pages_u4.slint, wired by ui_u4).
+
+pub mod accounts;
+pub mod home;
+pub mod login;
+pub mod skin;
+pub mod wizard;

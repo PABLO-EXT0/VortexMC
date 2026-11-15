@@ -144,30 +144,30 @@
   "kind": "shortcut",
   "source": "vortexmc/ui/js/components/elyby_login.js:16",
   "phase": "U4",
-  "status": "todo",
-  "rust_path": null,
-  "test": null,
-  "notes": ""
+  "status": "verified",
+  "rust_path": "crates/vx-ui/src/pages/login.rs",
+  "test": "cargo test -p vx-ui pages::login::tests; cargo test -p vx-ui --test u4",
+  "notes": "error kind table (not a key) [window: ui/pages_u4.slint, src/ui_u4.rs]"
  },
  {
   "id": "shortcut/key/elyby_login/network",
   "kind": "shortcut",
   "source": "vortexmc/ui/js/components/elyby_login.js:16",
   "phase": "U4",
-  "status": "todo",
-  "rust_path": null,
-  "test": null,
-  "notes": ""
+  "status": "verified",
+  "rust_path": "crates/vx-ui/src/pages/login.rs",
+  "test": "cargo test -p vx-ui pages::login::tests; cargo test -p vx-ui --test u4",
+  "notes": "error kind table (not a key) [window: ui/pages_u4.slint, src/ui_u4.rs]"
  },
  {
   "id": "shortcut/key/elyby_login/keychain",
   "kind": "shortcut",
   "source": "vortexmc/ui/js/components/elyby_login.js:16",
   "phase": "U4",
-  "status": "todo",
-  "rust_path": null,
-  "test": null,
-  "notes": ""
+  "status": "verified",
+  "rust_path": "crates/vx-ui/src/pages/login.rs",
+  "test": "cargo test -p vx-ui pages::login::tests; cargo test -p vx-ui --test u4",
+  "notes": "error kind table (not a key) [window: ui/pages_u4.slint, src/ui_u4.rs]"
  },
  {
   "id": "shortcut/key/inputs/Escape",
@@ -254,40 +254,40 @@
   "kind": "shortcut",
   "source": "vortexmc/ui/js/components/login.js:13",
   "phase": "U4",
-  "status": "todo",
-  "rust_path": null,
-  "test": null,
-  "notes": ""
+  "status": "verified",
+  "rust_path": "crates/vx-ui/src/pages/login.rs",
+  "test": "cargo test -p vx-ui pages::login::tests; cargo test -p vx-ui --test u4",
+  "notes": "error kind table (not a key) [window: ui/pages_u4.slint, src/ui_u4.rs]"
  },
  {
   "id": "shortcut/key/login/network",
   "kind": "shortcut",
   "source": "vortexmc/ui/js/components/login.js:13",
   "phase": "U4",
-  "status": "todo",
-  "rust_path": null,
-  "test": null,
-  "notes": ""
+  "status": "verified",
+  "rust_path": "crates/vx-ui/src/pages/login.rs",
+  "test": "cargo test -p vx-ui pages::login::tests; cargo test -p vx-ui --test u4",
+  "notes": "error kind table (not a key) [window: ui/pages_u4.slint, src/ui_u4.rs]"
  },
  {
   "id": "shortcut/key/login/not_configured",
   "kind": "shortcut",
   "source": "vortexmc/ui/js/components/login.js:14",
   "phase": "U4",
-  "status": "todo",
-  "rust_path": null,
-  "test": null,
-  "notes": ""
+  "status": "verified",
+  "rust_path": "crates/vx-ui/src/pages/login.rs",
+  "test": "cargo test -p vx-ui pages::login::tests; cargo test -p vx-ui --test u4",
+  "notes": "error kind table (not a key) [window: ui/pages_u4.slint, src/ui_u4.rs]"
  },
  {
   "id": "shortcut/key/login/keychain",
   "kind": "shortcut",
   "source": "vortexmc/ui/js/components/login.js:14",
   "phase": "U4",
-  "status": "todo",
-  "rust_path": null,
-  "test": null,
-  "notes": ""
+  "status": "verified",
+  "rust_path": "crates/vx-ui/src/pages/login.rs",
+  "test": "cargo test -p vx-ui pages::login::tests; cargo test -p vx-ui --test u4",
+  "notes": "error kind table (not a key) [window: ui/pages_u4.slint, src/ui_u4.rs]"
  },
  {
   "id": "shortcut/key/menu/ArrowDown",
@@ -554,10 +554,10 @@
   "kind": "shortcut",
   "source": "vortexmc/ui/js/hero/stage.js:120",
   "phase": "U4",
-  "status": "todo",
-  "rust_path": null,
-  "test": null,
-  "notes": ""
+  "status": "verified",
+  "rust_path": "crates/vx-ui/src/skin_viewer.rs",
+  "test": "cargo test -p vx-ui skin_viewer::tests; cargo test -p vx-ui --test u4",
+  "notes": "Enter on the figure waves (e2e: figure_key) [window: ui/pages_u4.slint, src/ui_u4.rs]"
  },
  {
   "id": "shortcut/key/kit/ArrowRight",
@@ -945,9 +945,9 @@
   "source": "vortexmc/ui/js/pages/home/launch.js:66",
   "phase": "U4",
   "status": "todo",
-  "rust_path": null,
-  "test": null,
-  "notes": ""
+  "rust_path": "crates/vx-ui/src/pages/home.rs",
+  "test": "cargo test -p vx-ui pages::home::tests; cargo test -p vx-ui --test u4",
+  "notes": "the launch menu is a pointer list; arrow-key navigation (MenuView of the kit) is not wired [window: ui/pages_u4.slint, src/ui_u4.rs]"
  },
  {
   "id": "shortcut/key/launch/ArrowUp",
@@ -955,19 +955,19 @@
   "source": "vortexmc/ui/js/pages/home/launch.js:66",
   "phase": "U4",
   "status": "todo",
-  "rust_path": null,
-  "test": null,
-  "notes": ""
+  "rust_path": "crates/vx-ui/src/pages/home.rs",
+  "test": "cargo test -p vx-ui pages::home::tests; cargo test -p vx-ui --test u4",
+  "notes": "the launch menu is a pointer list; arrow-key navigation (MenuView of the kit) is not wired [window: ui/pages_u4.slint, src/ui_u4.rs]"
  },
  {
   "id": "shortcut/key/servers/Enter",
   "kind": "shortcut",
   "source": "vortexmc/ui/js/pages/home/servers.js:33",
   "phase": "U4",
-  "status": "todo",
-  "rust_path": null,
-  "test": null,
-  "notes": ""
+  "status": "done",
+  "rust_path": "crates/vx-ui/src/pages/home.rs",
+  "test": "cargo test -p vx-ui pages::home::tests; cargo test -p vx-ui --test u4",
+  "notes": "Enter in the add-server fields saves (Field committed) [window: ui/pages_u4.slint, src/ui_u4.rs]"
  },
  {
   "id": "shortcut/key/horizon_sets/Enter",

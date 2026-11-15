@@ -42,6 +42,7 @@ pub mod shell;
 #[cfg(feature = "gui")]
 pub mod shell_layout;
 pub mod single;
+pub mod skin_viewer;
 pub mod splash;
 pub mod startup;
 pub mod store;
@@ -53,4 +54,6 @@ pub mod u6host;
 #[cfg(feature = "gui")]
 pub mod u6view;
 pub mod u5;
+#[cfg(feature = "gui")]
+pub mod ui_u4;
 pub mod whatsnew;

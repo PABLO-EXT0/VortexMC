@@ -298,6 +298,7 @@ impl Shell {
             .unwrap_or_else(|| t("states.page_not_found"));
         crate::shell_layout::set_route(nav.route.map_or("", |r| r.id), &title);
         crate::u6host::route_changed(nav.route.map_or("", |r| r.id), &nav.location.query);
+        crate::ui_u4::navigated(nav.route.map_or("", |r| r.id), &nav.location.query);
         crate::shell_layout::paint_chrome(&self.win, &self.core.theme.lock().unwrap());
         self.win.set_page_title(title.into());
         crate::pages_u5::navigated(nav.route.map_or("", |r| r.id), &nav.location.query); // the Instances and Instance pages
@@ -370,6 +371,7 @@ impl Shell {
 
     /// The first run wizard is U4's; until then its answer is kept for it.
     fn onboarding(&mut self, ob: Option<Value>) {
+        crate::ui_u4::onboarding(ob.clone());
         self.onboarding = ob;
     }
 
@@ -551,6 +553,13 @@ pub fn run(host: NativeHost) -> Result<(), String> {
             START_MIN_MS,
             START_CAP_MS,
         )
+    });
+    crate::ui_u4::install(&win, core.clone(), |hash| {
+        with_shell(|s| {
+            if let Some(n) = s.router.go(&hash) {
+                s.navigated(&n);
+            }
+        });
     });
     win.set_font_test(std::env::var("VORTEXMC_UI_FONTTEST").is_ok());
     crate::pages_u5::install(&win, core.clone(), data_dir.clone());
