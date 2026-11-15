@@ -67,6 +67,9 @@ export struct IField {
     danger: bool,
     primary: bool,
     icon: string,
+    swatch: [color],  // U7: real colours of a `swatches` row
+    flags: [bool],    // U7: per button of an `actions` row: enabled
+    icons: [string],  // U7: per button of an `actions` row: icon ("" shows the label)
 }
 
 export global IData {
@@ -401,7 +404,29 @@ component FieldView inherits Rectangle {
                 clicked => { IData.field-act(root.scope, root.f.key); }
             }
         }
-        if root.f.kind != "head" && root.f.kind != "note" && root.f.kind != "button" && root.f.kind != "banner": HorizontalLayout {
+        if root.f.kind == "actions": HorizontalLayout {
+            spacing: Theme.space-3;
+            VerticalLayout {
+                horizontal-stretch: 1;
+                alignment: center;
+                Text { text: root.f.label; color: Theme.text-1; wrap: word-wrap; }
+                if root.f.hint != "": Text { text: root.f.hint; color: Theme.text-3; font-size: Theme.fs-xs; wrap: word-wrap; }
+            }
+            HorizontalLayout {
+                spacing: Theme.space-2;
+                alignment: end;
+                for o[i] in root.f.options: Btn {
+                    label: i < root.f.icons.length && root.f.icons[i] != "" ? "" : o;
+                    a11y: o;
+                    icon: i < root.f.icons.length ? root.f.icons[i] : "";
+                    icon-only: i < root.f.icons.length && root.f.icons[i] != "";
+                    size: "sm";
+                    disabled: i < root.f.flags.length && !root.f.flags[i];
+                    clicked => { IData.field-chose(root.scope, root.f.key, i); }
+                }
+            }
+        }
+        if root.f.kind != "head" && root.f.kind != "note" && root.f.kind != "button" && root.f.kind != "banner" && root.f.kind != "actions": HorizontalLayout {
             spacing: Theme.space-4;
             VerticalLayout {
                 horizontal-stretch: 1;
@@ -456,7 +481,7 @@ component FieldView inherits Rectangle {
                         width: 22px;
                         height: 22px;
                         border-radius: 11px;
-                        background: o == "" ? Theme.surface-3 : #808080;
+                        background: i < root.f.swatch.length ? root.f.swatch[i] : o == "" ? Theme.surface-3 : #808080;
                         border-width: i == root.f.current ? 2px : 1px;
                         border-color: i == root.f.current ? Theme.focus : Theme.border;
                         accessible-role: button;
@@ -469,7 +494,7 @@ component FieldView inherits Rectangle {
     }
 }
 
-component FormList inherits VerticalLayout {
+export component FormList inherits VerticalLayout {
     in property <[IField]> fields;
     in property <string> scope;
     spacing: Theme.space-3;

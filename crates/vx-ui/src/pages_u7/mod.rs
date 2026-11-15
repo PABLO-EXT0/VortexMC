@@ -1,0 +1,1097 @@
+//! U7 glue: Settings, Security, Design and Theme Lab on the Slint window. All decisions (rows, enable rules, calls,
+//! wording) come from `crate::u7`; this module owns the UI-thread state, runs the `Act`s the models answer with, loads each
+//! subpage's data on worker threads and writes `SData`. It lives on U5's controller (`Ctl`): same dialog, toast and
+//! bridge plumbing, one extra field (`u7`).
+
+use crate::pages_u5::{act, model, now_s, offset, ss, with_ctl, Ctl, FieldEv};
+use crate::shell::ui::{IData, IField, SData, SHit, SNav, TabInfo};
+use crate::theme_editor::ThemeEditor;
+use crate::u7::{self, design, lab, sections, security, settings, updates, Act, Call, Done, Ev, Fld};
+use serde_json::{json, Map, Value};
+use slint::{Color, ComponentHandle};
+use std::sync::OnceLock;
+
+/// The first-run wizard (U4) registers how to open itself; "Run setup again" only restarts the onboarding until then.
+pub static WIZARD: OnceLock<fn(Value)> = OnceLock::new();
+
+#[derive(Clone, Copy, PartialEq, Debug)]
+pub(crate) enum Kind {
+    Settings,
+    Security,
+    Design,
+    Themelab,
+}
+
+pub(crate) struct Page {
+    pub kind: Kind,
+    pub section: &'static str,
+    pub env: settings::Env,
+    pub sec: security::State,
+    pub look: design::Look,
+    pub lab: lab::Lab,
+    /// The rows on screen (events name a row by key and index; this resolves the id behind the index).
+    pub flds: Vec<Fld>,
+    pub head: Vec<Fld>,
+    pub hits: Vec<sections::Hit>,
+    pub search: String,
+    pub editor: Option<ThemeEditor>,
+    pub subs: Vec<vx_core::events::Subscription>,
+    /// The saved look, put back when a preview is left.
+    pub saved: Map<String, Value>,
+    pub dirty: bool,
+    pub java_done: usize,
+    pub editor_rows: Vec<Fld>,
+}
+
+fn tok(c: &Ctl) -> impl Fn(&str) -> String + '_ {
+    move |name: &str| c.core.theme.lock().unwrap().text(name).filter(|v| !v.is_empty()).unwrap_or_else(|| "-".into())
+}
+
+pub(crate) fn to_ifield(f: &Fld) -> IField {
+    let colors: Vec<Color> = f.swatch.iter().map(|h| hex_color(h)).collect();
+    IField {
+        key: ss(&f.key),
+        kind: ss(f.kind),
+        label: ss(&f.label),
+        hint: ss(&f.hint),
+        text: ss(&f.text),
+        placeholder: ss(&f.placeholder),
+        on: f.on,
+        value: f.value,
+        options: model(f.options.iter().map(|o| ss(o)).collect()),
+        current: f.current,
+        enabled: f.enabled,
+        error: ss(&f.error),
+        danger: f.danger,
+        primary: f.primary,
+        icon: ss(&f.icon),
+        swatch: model(colors),
+        flags: model(f.flags.clone()),
+        icons: model(f.icons.iter().map(|i| ss(i)).collect()),
+    }
+}
+
+fn hex_color(h: &str) -> Color {
+    let h = h.trim_start_matches('#');
+    let v = u32::from_str_radix(h, 16).unwrap_or(0x808080);
+    Color::from_rgb_u8((v >> 16) as u8, (v >> 8) as u8, v as u8)
+}
+
+/// What a slint event means for a row: the id behind a chosen index, the real value behind a slider fraction.
+fn to_ev(f: &Fld, ev: &FieldEv) -> Option<Ev> {
+    Some(match ev {
+        FieldEv::Toggle(on) => Ev::Toggle(*on),
+        FieldEv::Commit(v) => Ev::Text(v.clone()),
+        FieldEv::Edit(v) => {
+            if matches!(f.key.as_str(), "audit-search" | "te-name") {
+                Ev::Text(v.clone())
+            } else {
+                return None;
+            }
+        }
+        FieldEv::Press => Ev::Press,
+        FieldEv::Slide(frac) => Ev::Slide(f.slide_value(*frac)),
+        FieldEv::Choose(i) => {
+            let i = usize::try_from(*i).ok()?;
+            let id = if f.kind == "swatches" { f.options.get(i)? } else { f.ids.get(i)? };
+            Ev::Choose(id.clone())
+        }
+    })
+}
+
+fn seed() -> u64 {
+    (now_s() * 1000.0) as u64
+}
+
+impl Ctl {
+    fn pg(&mut self) -> Option<&mut Page> {
+        self.u7.as_mut()
+    }
+
+    fn base_env(&self) -> settings::Env {
+        let st = self.core.store.get();
+        settings::Env {
+            ui: st.ui().clone(),
+            config: st.config.clone().unwrap_or(json!({})),
+            info: st.info.clone().unwrap_or(json!({})),
+            now: now_s() as i64,
+            offset: offset(),
+            ..Default::default()
+        }
+    }
+
+    /// Refresh what the sheets read from the config after a change.
+    fn sync_env(&mut self) {
+        let base = self.base_env();
+        if let Some(p) = self.pg() {
+            p.env.ui = base.ui;
+            p.env.config = base.config;
+            p.env.info = base.info;
+            p.env.now = base.now;
+            p.env.offset = base.offset;
+        }
+    }
+
+    pub fn u7_unmount(&mut self) {
+        let Some(p) = self.u7.take() else { return };
+        for s in p.subs {
+            s.unsubscribe();
+        }
+        if p.dirty {
+            let ui = self.core.store.get().ui().clone();
+            self.repaint(&ui);
+        }
+        if let Some(w) = self.ui() {
+            let d = w.global::<SData>();
+            d.set_fields(model(vec![]));
+            d.set_head_fields(model(vec![]));
+        }
+    }
+
+    pub fn mount_u7(&mut self, route: &str, query: &std::collections::BTreeMap<String, String>) {
+        let kind = match route {
+            "settings" => Kind::Settings,
+            "security" => Kind::Security,
+            "design" => Kind::Design,
+            _ => Kind::Themelab,
+        };
+        let st = self.core.store.get();
+        let ui = st.ui().clone();
+        let section = match kind {
+            Kind::Settings => sections::pick(query.get("focus").map(String::as_str), query.get("section").map(String::as_str)),
+            Kind::Design => design::pick(query.get("tab").map(String::as_str)),
+            _ => "",
+        };
+        let env = self.base_env();
+        self.u7 = Some(Page {
+            kind,
+            section,
+            env,
+            sec: Default::default(),
+            look: design::Look { theme: s_of(&ui, "theme"), surface: if s_of(&ui, "surface_style").is_empty() { "auto".into() } else { s_of(&ui, "surface_style") } },
+            lab: Default::default(),
+            flds: vec![],
+            head: vec![],
+            hits: vec![],
+            search: String::new(),
+            editor: None,
+            subs: vec![],
+            saved: design::saved_look(&ui),
+            dirty: false,
+            java_done: 0,
+            editor_rows: vec![],
+        });
+        if let Some(w) = self.ui() {
+            w.global::<IData>().set_page(ss(route));
+        }
+        self.u7_subscribe();
+        match kind {
+            Kind::Settings => {
+                self.load_integrations();
+                self.load_section(section);
+            }
+            Kind::Security => self.load_security(),
+            _ => {}
+        }
+        self.render_u7();
+    }
+
+    fn u7_subscribe(&mut self) {
+        let mut subs = vec![];
+        let ev = |name: &'static str, subs: &mut Vec<vx_core::events::Subscription>, bridge: &crate::bridge::Bridge| {
+            subs.push(bridge.on(name, move |d| {
+                let d = d.clone();
+                let _ = slint::invoke_from_event_loop(move || {
+                    with_ctl(|c| c.u7_event(name, d));
+                });
+            }));
+        };
+        for name in ["update", "update_result", "presence", "trash", "world_trash", "accounts"] {
+            ev(name, &mut subs, &self.core.bridge);
+        }
+        if let Some(p) = self.pg() {
+            p.subs = subs;
+        }
+    }
+
+    fn u7_event(&mut self, name: &str, d: Value) {
+        let Some(p) = self.pg() else { return };
+        match name {
+            "update" => p.env.update.status = Some(d),
+            "update_result" => p.env.update.outcome = Some(d),
+            "presence" => {
+                if let Some(i) = p.env.integ.as_mut() {
+                    i["discord"] = d;
+                }
+            }
+            "trash" => p.env.trash = Some(d),
+            "world_trash" => p.env.wtrash = Some(d),
+            "accounts" => {
+                if p.kind == Kind::Security {
+                    self.load_security();
+                }
+                return;
+            }
+            _ => {}
+        }
+        self.render_u7();
+    }
+
+    // ---- loading ----
+
+    fn load_integrations(&mut self) {
+        self.run(u7_call("get_integrations", vec![]), |c, r| {
+            match r {
+                Ok(i) => {
+                    if let Some(p) = c.pg() {
+                        p.env.update.status = Some(i["update"].clone());
+                        p.env.integ = Some(i);
+                    }
+                }
+                Err(e) => {
+                    c.toast_error(&e.message);
+                    if let Some(p) = c.pg() {
+                        p.env.integ.get_or_insert(json!({"tray": {"supported": false, "active": false}, "discord": {"configured": false, "state": "off", "message": ""}}));
+                    }
+                }
+            }
+            c.render_u7();
+        });
+        self.run(u7_call("get_cursor_support", vec![]), |c, r| {
+            if let Some(p) = c.pg() {
+                p.env.cursor_supported = r.map(|v| v["supported"].as_bool().unwrap_or(false)).unwrap_or(false);
+            }
+            c.render_u7();
+        });
+        if let Some(p) = self.pg() {
+            p.env.os_reduced_motion = false; // shortcut: the OS setting is not readable here, treated as off
+        }
+    }
+
+    pub fn load_section(&mut self, id: &str) {
+        match id {
+            "java" => self.run(u7_call("list_java", vec![]), |c, r| {
+                if let Some(p) = c.pg() {
+                    p.env.java = Some(r.map(|v| v.as_array().cloned().unwrap_or_default()).map_err(|e| e.message));
+                }
+                c.render_u7();
+            }),
+            "storage" => {
+                self.run(u7_call("list_trash", vec![]), |c, r| {
+                    if let (Some(p), Ok(v)) = (c.pg(), r) {
+                        p.env.trash = Some(v["stats"].clone());
+                    }
+                    c.render_u7();
+                });
+                self.run(u7_call("list_world_trash", vec![]), |c, r| {
+                    if let (Some(p), Ok(v)) = (c.pg(), r) {
+                        p.env.wtrash = Some(v["stats"].clone());
+                    }
+                    c.render_u7();
+                });
+                self.load_usage();
+                self.run(u7_call("get_paths", vec![]), |c, r| {
+                    if let Some(p) = c.pg() {
+                        p.env.paths = Some(r.map_err(|e| e.message));
+                    }
+                    c.render_u7();
+                });
+                self.run(u7_call("get_data_folder", vec![]), |c, r| {
+                    if let Some(p) = c.pg() {
+                        p.env.folder = Some(r.map_err(|e| e.message));
+                    }
+                    c.render_u7();
+                });
+            }
+            _ => {}
+        }
+    }
+
+    fn load_usage(&mut self) {
+        if let Some(p) = self.pg() {
+            p.env.usage = None;
+            p.env.usage_busy = true;
+        }
+        self.render_u7();
+        self.run(u7_call("get_storage_usage", vec![]), |c, r| {
+            if let Some(p) = c.pg() {
+                p.env.usage = Some(r.map_err(|e| e.message));
+                p.env.usage_busy = false;
+            }
+            c.render_u7();
+        });
+    }
+
+    fn load_security(&mut self) {
+        self.run(security::status_call(), |c, r| {
+            if let Some(p) = c.pg() {
+                p.sec.status = Some(r.map_err(|e| e.message));
+            }
+            c.render_u7();
+        });
+        self.run(security::audit_call(), |c, r| {
+            if let Some(p) = c.pg() {
+                p.sec.audit = Some(r.map(|v| v.as_array().cloned().unwrap_or_default()).map_err(|e| e.message));
+            }
+            c.render_u7();
+        });
+    }
+
+    fn reload_page(&mut self) {
+        let Some(p) = self.pg() else { return };
+        let (kind, section) = (p.kind, p.section);
+        match kind {
+            Kind::Security => self.load_security(),
+            Kind::Settings => {
+                if section == "storage" {
+                    self.load_usage();
+                }
+                self.load_section(section);
+                self.load_integrations();
+            }
+            _ => {}
+        }
+    }
+
+    // ---- drawing ----
+
+    /// Tasks changed (an install, Java): the progress line and the Java list follow.
+    pub fn u7_redraw(&mut self) {
+        let tasks = self.core.store.get().tasks.clone();
+        let done = tasks.values().filter(|t| t["name"].as_str().is_some_and(|n| n.starts_with("Installing Java")) && t["finished"].as_bool().unwrap_or(false)).count();
+        let progress = tasks
+            .values()
+            .find(|t| t["name"] == updates::TASK_NAME && !t["finished"].as_bool().unwrap_or(false))
+            .map(|t| t["progress"].as_f64());
+        let mut reload_java = false;
+        if let Some(p) = self.pg() {
+            if p.env.update.progress.is_some() || progress.is_some() {
+                p.env.update.progress = progress.or(if p.env.update.busy { Some(None) } else { None });
+            }
+            if done > p.java_done && p.java_done != usize::MAX {
+                reload_java = p.java_done != 0 || p.section == "java";
+                p.java_done = done;
+            }
+        }
+        if reload_java {
+            self.load_section("java");
+        }
+        self.render_u7();
+    }
+
+    pub fn render_u7(&mut self) {
+        self.sync_env();
+        let Some(w) = self.ui() else { return };
+        let (rows, head, title, hint, nav, tabs, tab, has_search, searching, hits, preview) = {
+            let t = tok(self);
+            let Some(p) = self.u7.as_ref() else { return };
+            let mut tabs = vec![];
+            let (mut head, mut nav, mut title, mut hint) = (vec![], vec![], String::new(), String::new());
+            let rows = match p.kind {
+                Kind::Settings => {
+                    let groups = sections::groups();
+                    for g in &groups {
+                        for (i, d) in g.items.iter().enumerate() {
+                            nav.push(SNav { id: ss(d.id), label: ss(&d.label), icon: ss(d.icon), group: ss(if i == 0 { &g.title } else { "" }), on: d.id == p.section });
+                        }
+                    }
+                    let d = groups.iter().flat_map(|g| g.items.iter()).find(|d| d.id == p.section);
+                    title = d.map(|d| d.label.clone()).unwrap_or_default();
+                    hint = d.map(|d| d.hint.clone()).unwrap_or_default();
+                    settings::build(p.section, &p.env)
+                }
+                Kind::Security => {
+                    title = u7::tr("common.security_privacy");
+                    hint = u7::tr("settings.nav_security_hint");
+                    security::rows(&p.sec, p.env.now, p.env.offset)
+                }
+                Kind::Design => {
+                    head = design::header(&p.look);
+                    for (id, key) in design::TABS {
+                        tabs.push(TabInfo { id: ss(id), text: ss(&u7::tr(key)), disabled: false, count: 0, alert: false });
+                    }
+                    design::tab(p.section, &t)
+                }
+                Kind::Themelab => {
+                    let ui = p.env.ui.clone();
+                    let mut v = lab::rows(&p.lab, &ui, &t);
+                    // the transfer rows sit under their heading, before the token table
+                    let at = v.iter().position(|f| f.label == u7::tr("lab.transfer")).map_or(v.len(), |i| i + 2);
+                    let mut tr_rows = settings::build("appearance", &p.env);
+                    let from = tr_rows.iter().position(|f| f.key == "theme-name").unwrap_or(0);
+                    let to = tr_rows.iter().position(|f| f.key == "bg-remove" || f.key == "bg-file").unwrap_or(tr_rows.len());
+                    let share: Vec<Fld> = tr_rows.drain(from..to).collect();
+                    for (k, f) in share.into_iter().enumerate() {
+                        v.insert(at + k, f);
+                    }
+                    v
+                }
+            };
+            let searching = p.kind == Kind::Settings && !p.search.trim().is_empty();
+            let hits: Vec<SHit> = p.hits.iter().map(|h| SHit { title: ss(&h.title), line: ss(&h.line) }).collect();
+            let (mut all_head, mut all_rows) = (head, rows);
+            if p.kind == Kind::Settings {
+                all_rows.retain(|f| !(f.kind == "head" && f.label == title)); // the page header says it already
+            }
+            (all_rows, std::mem::take(&mut all_head), title, hint, nav, tabs, p.section, p.kind == Kind::Settings, searching, hits, matches!(p.section, "appearance" | "layout"))
+        };
+        let d = w.global::<SData>();
+        d.set_title(ss(&title));
+        d.set_hint(ss(&hint));
+        d.set_nav(model(nav));
+        d.set_nav_label(ss(&u7::tr("settings.sections")));
+        d.set_has_search(has_search);
+        d.set_search_label(ss(&u7::tr("settings.search")));
+        d.set_searching(searching);
+        d.set_hits(model(hits));
+        d.set_no_hits(ss(&sections::no_hits(self.u7.as_ref().map_or("", |p| p.search.as_str()))));
+        d.set_has_tabs(!tabs.is_empty());
+        d.set_tabs(model(tabs));
+        d.set_tab(ss(tab));
+        d.set_tabs_label(ss(&u7::tr("design.gallery_sections")));
+        d.set_preview(preview);
+        d.set_head_fields(model(head.iter().map(to_ifield).collect()));
+        d.set_fields(model(rows.iter().map(to_ifield).collect()));
+        if let Some(p) = self.pg() {
+            p.flds = rows;
+            p.head = head;
+        }
+    }
+
+    // ---- events from the sheet ----
+
+    pub fn u7_nav(&mut self, id: &str) {
+        let Some(p) = self.pg() else { return };
+        match p.kind {
+            Kind::Settings => {
+                if let Some(s) = sections::ids().into_iter().find(|s| *s == id) {
+                    p.section = s;
+                    p.search.clear();
+                    p.hits.clear();
+                    self.load_section(s);
+                }
+            }
+            _ => {}
+        }
+        self.render_u7();
+    }
+
+    pub fn u7_tab(&mut self, id: &str) {
+        if let Some(p) = self.pg() {
+            p.section = design::pick(Some(id));
+        }
+        self.render_u7();
+    }
+
+    pub fn u7_search(&mut self, text: &str) {
+        let hits = {
+            let Some(p) = self.u7.as_ref() else { return };
+            if p.kind != Kind::Settings {
+                return;
+            }
+            let groups = sections::groups();
+            let labels: Vec<(&'static str, String)> = groups.iter().flat_map(|g| g.items.iter().map(|d| (d.id, d.label.clone()))).collect();
+            let pages: Vec<(&'static str, String, Vec<Fld>)> = labels.into_iter().map(|(id, l)| (id, l, settings::build(id, &p.env))).collect();
+            sections::search(&pages, text)
+        };
+        if let Some(p) = self.pg() {
+            p.search = text.to_string();
+            p.hits = hits;
+        }
+        self.render_u7();
+    }
+
+    pub fn u7_hit(&mut self, i: i32) {
+        let Some(h) = self.u7.as_ref().and_then(|p| p.hits.get(i as usize).cloned()) else { return };
+        if let Some(p) = self.pg() {
+            p.search.clear();
+            p.hits.clear();
+        }
+        self.u7_nav(h.section);
+        self.load_section(h.section);
+    }
+
+    pub fn u7_field(&mut self, scope: &str, key: &str, ev: FieldEv) {
+        let acts = {
+            let Some(p) = self.u7.as_ref() else { return };
+            let list = if scope == "u7h" { &p.head } else { &p.flds };
+            let Some(f) = list.iter().find(|f| f.key == key) else { return };
+            let Some(e) = to_ev(f, &ev) else { return };
+            let ui = &p.env.ui;
+            match p.kind {
+                Kind::Settings => settings::on_event(p.section, key, &e, &p.env, Some(f)),
+                Kind::Security => security::on_event(key, &e),
+                Kind::Design => design::on_event(key, &e, &p.look),
+                Kind::Themelab => {
+                    let a = lab::on_event(key, &e, &p.lab, ui);
+                    if a.is_empty() {
+                        settings::on_event("appearance", key, &e, &p.env, Some(f))
+                    } else {
+                        a
+                    }
+                }
+            }
+        };
+        // audit filters redraw from the page's own state
+        if matches!(key, "audit-search" | "audit-action") {
+            if let Some(p) = self.pg() {
+                match &ev {
+                    FieldEv::Edit(v) | FieldEv::Commit(v) if key == "audit-search" => p.sec.query = v.trim().to_lowercase(),
+                    FieldEv::Choose(i) if key == "audit-action" => {
+                        p.sec.action = p.flds.iter().find(|f| f.key == key).and_then(|f| f.ids.get(*i as usize).cloned()).unwrap_or_default();
+                    }
+                    _ => {}
+                }
+            }
+        }
+        if let Some(p) = self.pg() {
+            if let Ev::Text(v) = to_ev_text(&ev) {
+                if key == "theme-name" {
+                    p.env.theme_name = v;
+                }
+            }
+        }
+        self.run_acts(acts);
+    }
+
+    pub fn run_acts(&mut self, acts: Vec<Act>) {
+        for a in acts {
+            self.run_act(a);
+        }
+    }
+
+    fn run_act(&mut self, a: Act) {
+        match a {
+            Act::Ui(patch) => {
+                self.commit_ui(Value::Object(patch));
+                if let Some(p) = self.pg() {
+                    p.dirty = false;
+                }
+                let ui = self.core.store.get().ui().clone();
+                self.repaint(&ui);
+                self.sync_env();
+            }
+            Act::Config(patch, refresh) => {
+                let core = self.core.clone();
+                self.run_global(u7_call("set_config", vec![patch]), move |c, r| match r {
+                    Ok(cfg) => {
+                        core.adopt_config(cfg);
+                        if refresh {
+                            c.reload_page();
+                        }
+                        c.render_u7();
+                    }
+                    Err(e) => c.toast_error(&e.message),
+                });
+            }
+            Act::Run(call) => self.fire(call),
+            Act::RunThen(call, done) => self.run_then(call, done),
+            Act::Go(h) => self.navigate(&h),
+            Act::Dialog(spec) => self.open_spec(spec),
+            Act::Toast(kind, text) => self.toast(kind, &text, None),
+            Act::Reload => self.reload_page(),
+            Act::Redraw => self.render_u7(),
+            Act::File(kind, path) => self.read_file(kind, path),
+            Act::ThemeName(v) => {
+                if let Some(p) = self.pg() {
+                    p.env.theme_name = v;
+                }
+            }
+            Act::ExportTheme(call) => self.run(call, |c, r| match r {
+                Ok(v) => {
+                    if let Some(p) = c.pg() {
+                        p.env.exported = v["path"].as_str().map(String::from);
+                    }
+                    c.toast_ok(&u7::tr("settings_theme.theme_exported"));
+                    c.render_u7();
+                }
+                Err(e) => c.toast_error(&e.message),
+            }),
+            Act::PickLayout(patch) => {
+                let core = self.core.clone();
+                self.run_global(u7_call("set_config", vec![json!({ "ui": patch })]), move |c, r| match r {
+                    Ok(cfg) => {
+                        core.adopt_config(cfg);
+                        let ui = c.core.store.get().ui().clone();
+                        c.repaint(&ui);
+                        c.navigate("#/");
+                    }
+                    Err(e) => c.toast_error(&e.message),
+                });
+            }
+            Act::SetDraft(d) => {
+                if let Some(p) = self.pg() {
+                    p.env.draft = Some(d);
+                }
+                self.render_u7();
+            }
+            Act::DropDraft => {
+                if let Some(p) = self.pg() {
+                    p.env.draft = None;
+                }
+            }
+            Act::ApplyDraft(call) => {
+                self.keep_source(call, true);
+            }
+            Act::KeepSource(call) => self.keep_source(call, false),
+            Act::Sound(name, vol) => {
+                if let Some(samples) = crate::kit::sound::render(name, vol) {
+                    crate::kit::sound::play_async(samples);
+                }
+            }
+            Act::JavaMajor(n) => {
+                if let Some(p) = self.pg() {
+                    p.env.java_major = n;
+                }
+                self.render_u7();
+            }
+            Act::Onboarding => self.run(u7_call("restart_onboarding", vec![]), |c, r| match r {
+                Ok(v) => {
+                    if let Some(f) = WIZARD.get() {
+                        f(v);
+                    }
+                }
+                Err(e) => c.toast_error(&e.message),
+            }),
+            Act::Folder(call) => {
+                self.run(call, |c, r| {
+                    if let Some(p) = c.pg() {
+                        match r {
+                            Ok(v) => p.env.folder = Some(Ok(v)),
+                            Err(e) => {
+                                c.toast_error(&e.message);
+                            }
+                        }
+                    }
+                    c.render_u7();
+                });
+            }
+            Act::UpdateCheck => {
+                if let Some(p) = self.pg() {
+                    p.env.update.busy = true;
+                }
+                self.render_u7();
+                self.run(updates::check_call(), |c, r| {
+                    if let Some(p) = c.pg() {
+                        p.env.update.busy = false;
+                        match r {
+                            Ok(s) => p.env.update.status = Some(s),
+                            Err(e) => {
+                                c.toast_error(&e.message);
+                            }
+                        }
+                    }
+                    c.render_u7();
+                });
+            }
+            Act::UpdateInstall => {
+                if let Some(p) = self.pg() {
+                    p.env.update.busy = true;
+                    p.env.update.progress = Some(None);
+                }
+                self.render_u7();
+                self.run_global(updates::install_call(), |c, r| match r {
+                    Ok(task) => {
+                        let id = task["id"].as_str().unwrap_or("").to_string();
+                        c.wait(&id, |c, w| {
+                            if w.state == "error" {
+                                c.toast_error(&w.error.unwrap_or_else(|| u7::tr("settings_updates.the_update_failed")));
+                            }
+                            if let Some(p) = c.pg() {
+                                p.env.update.busy = false;
+                                p.env.update.progress = None;
+                            }
+                            c.render_u7();
+                        });
+                    }
+                    Err(e) => {
+                        c.toast_error(&e.message);
+                        if let Some(p) = c.pg() {
+                            p.env.update.busy = false;
+                            p.env.update.progress = None;
+                        }
+                        c.render_u7();
+                    }
+                });
+            }
+            Act::PreviewDiagnostics => self.run(u7_call("preview_diagnostics", vec![]), |c, r| match r {
+                Ok(p) => c.diagnostics_dialog(p),
+                Err(e) => c.toast_error(&e.message),
+            }),
+            Act::Preview(patch) => {
+                let mut ui = self.core.store.get().ui().clone();
+                for (k, v) in &patch {
+                    ui[k] = v.clone();
+                }
+                self.repaint(&ui);
+                if let Some(p) = self.pg() {
+                    p.dirty = true;
+                    if let Some(t) = patch.get("theme").and_then(Value::as_str) {
+                        p.look.theme = t.into();
+                    }
+                    if let Some(s) = patch.get("surface_style").and_then(Value::as_str) {
+                        p.look.surface = s.into();
+                    }
+                }
+            }
+            Act::Editor(id) => self.open_editor(id),
+            Act::LabLook(v) => {
+                if let Some(p) = self.pg() {
+                    p.lab.look = v;
+                }
+            }
+            Act::LabPage(v) => {
+                if let Some(p) = self.pg() {
+                    p.lab.page = v;
+                }
+            }
+            Act::ShowLog => self.run(u7_call("get_log_tail", vec![json!(200)]), |c, r| match r {
+                Ok(v) => {
+                    let text = v.as_array().map(|a| a.iter().filter_map(Value::as_str).collect::<Vec<_>>().join("\n")).unwrap_or_default();
+                    if let Some(p) = c.pg() {
+                        p.env.log = Some(if text.is_empty() { u7::tr("settings.empty") } else { text });
+                    }
+                    c.render_u7();
+                }
+                Err(e) => c.toast_error(&e.message),
+            }),
+            Act::ImportThen(call, text) => {
+                let core = self.core.clone();
+                self.run(call, move |c, r| match r {
+                    Ok(cfg) => {
+                        core.adopt_config(cfg);
+                        let ui = c.core.store.get().ui().clone();
+                        c.repaint(&ui);
+                        c.toast_ok(&text);
+                        c.render_u7();
+                    }
+                    Err(e) => c.toast_error(&e.message),
+                });
+            }
+        }
+    }
+
+    fn run_then(&mut self, call: Call, done: Done) {
+        let core = self.core.clone();
+        self.run(call, move |c, r| match r {
+            Err(e) => c.toast_error(&e.message),
+            Ok(v) => match done {
+                Done::Reload => c.reload_page(),
+                Done::Nothing => {
+                    if let Some(name) = v["name"].as_str() {
+                        c.toast_ok(&u7::tw("appearance.exported_file", &[("name", name)]));
+                    }
+                }
+                Done::Toast(t) => c.toast_ok(&t),
+                Done::Adopt => {
+                    core.adopt_config(v);
+                    let ui = c.core.store.get().ui().clone();
+                    c.repaint(&ui);
+                    c.render_u7();
+                }
+                Done::Say(f) => {
+                    let (kind, text) = f(&v);
+                    c.toast(kind, &text, None);
+                    c.reload_page();
+                }
+            },
+        });
+    }
+
+    /// `keepSource`: adopt the answer, then put the skin source the person chose back on top.
+    fn keep_source(&mut self, call: Call, applied_draft: bool) {
+        let source = s_of(&self.core.store.get().ui().clone(), "skin_source");
+        let core = self.core.clone();
+        self.run(call, move |c, r| match r {
+            Ok(cfg) => {
+                let differs = cfg["ui"]["skin_source"].as_str() != Some(source.as_str());
+                core.adopt_config(cfg);
+                if differs {
+                    c.commit_ui(Value::Object(settings_patch("skin_source", json!(source))));
+                }
+                if applied_draft {
+                    if let Some(p) = c.pg() {
+                        p.env.draft = None;
+                    }
+                }
+                c.render_u7();
+            }
+            Err(e) => c.toast_error(&e.message),
+        });
+    }
+
+    fn read_file(&mut self, kind: settings::FileKind, path: String) {
+        let tok = self.token;
+        let _ = tok;
+        std::thread::spawn(move || {
+            let r = std::fs::metadata(&path).map_err(|e| e.to_string()).and_then(|m| {
+                let limit = if matches!(kind, settings::FileKind::Background) { settings::MAX_BG_BYTES } else { settings::MAX_SKIN_BYTES.max(4 << 20) };
+                if m.len() > limit * 2 {
+                    return Err(format!("{path}: too large"));
+                }
+                std::fs::read(&path).map(|b| (m.len(), b)).map_err(|e| e.to_string())
+            });
+            let name = std::path::Path::new(&path).file_name().and_then(|n| n.to_str()).unwrap_or("").to_string();
+            let _ = slint::invoke_from_event_loop(move || {
+                with_ctl(|c| {
+                    let (size, bytes) = match r {
+                        Ok((s, b)) => (s, Ok(b)),
+                        Err(e) => (0, Err(e)),
+                    };
+                    let env = c.u7.as_ref().map(|p| p.env.clone()).unwrap_or_default();
+                    let acts = settings::file_loaded(&kind, &name, size, bytes, &env);
+                    c.run_acts(acts);
+                });
+            });
+        });
+    }
+
+    /// `commit` shows the look at once: apply it to the tokens and the window.
+    pub fn repaint(&self, ui: &Value) {
+        let Some(w) = self.ui() else { return };
+        {
+            let mut th = self.core.theme.lock().unwrap();
+            th.apply(ui);
+        }
+        crate::shell::paint(&w, &self.core.theme.lock().unwrap());
+    }
+
+    // ---- dialogs ----
+
+    fn open_spec(&mut self, spec: u7::DialogSpec) {
+        use std::cell::RefCell;
+        use std::rc::Rc;
+        let text = Rc::new(RefCell::new(spec.input.clone().unwrap_or_default()));
+        let has_input = spec.input.is_some();
+        let fields = if has_input {
+            let mut f = crate::pages_u5::field("text", "name", "");
+            f.text = ss(&spec.input.clone().unwrap_or_default());
+            f.placeholder = ss(&spec.title);
+            vec![f]
+        } else {
+            vec![]
+        }
+        .into_iter()
+        .collect::<Vec<_>>();
+        let buttons = vec![
+            act("cancel", "", &u7::tr("common.cancel"), true, false),
+            if spec.danger { act("yes", "", &spec.confirm, true, true) } else { act("yes", "primary", &spec.confirm, true, false) },
+        ];
+        let (t2, ok) = (text.clone(), spec.ok.clone());
+        let t3 = text.clone();
+        self.open_dialog(
+            &spec.title,
+            "modal",
+            &spec.body,
+            fields,
+            buttons,
+            move |c, id| {
+                if id != "yes" {
+                    c.dialog_close();
+                    return;
+                }
+                let value = t2.borrow().trim().to_string();
+                if has_input && value.is_empty() {
+                    return; // a name is needed: the dialog stays
+                }
+                c.dialog_close();
+                c.run_acts(ok(&value));
+            },
+            Some(Box::new(move |_, _, ev| {
+                if let FieldEv::Edit(v) | FieldEv::Commit(v) = ev {
+                    *t3.borrow_mut() = v;
+                }
+            })),
+        );
+    }
+
+    fn diagnostics_dialog(&mut self, p: Value) {
+        let rows = security::diagnostics_rows(&p);
+        let fields: Vec<IField> = rows.iter().map(to_ifield).collect();
+        let handle = p["handle"].clone();
+        let buttons = vec![act("cancel", "", &u7::tr("common.cancel"), true, false), act("save", "primary", &u7::tr("security_data.save_the_zip"), true, false)];
+        self.open_dialog(
+            &u7::tr("security_data.export_diagnostics"),
+            "modal",
+            "",
+            vec![],
+            buttons,
+            move |c, id| {
+                if id != "save" {
+                    c.dialog_close();
+                    return;
+                }
+                c.dialog_buttons(vec![act("cancel", "", &u7::tr("common.cancel"), true, false), act("save", "primary", &u7::tr("security_data.save_the_zip"), false, false)]);
+                c.run(security::save_call(&handle), |c, r| match r {
+                    Ok(v) => {
+                        c.dialog_close();
+                        let name = v["name"].as_str().unwrap_or("").to_string();
+                        c.toast(
+                            "success",
+                            &u7::tw("security_data.saved_name", &[("name", &name)]),
+                            Some((u7::tr("common.show"), Box::new(|c: &mut Ctl| c.fire(u7_call("open_folder", vec![json!("exports")]))))),
+                        );
+                        c.reload_page();
+                    }
+                    Err(e) => {
+                        c.dialog_buttons(vec![act("cancel", "", &u7::tr("common.cancel"), true, false), act("save", "primary", &u7::tr("security_data.save_the_zip"), true, false)]);
+                        c.toast_error(&e.message);
+                    }
+                });
+            },
+            None,
+        );
+        if let Some(w) = self.ui() {
+            w.global::<IData>().set_dialog_fields(model(fields));
+        }
+    }
+
+    fn open_editor(&mut self, id: Option<String>) {
+        let ui = self.core.store.get().ui().clone();
+        let record = id.and_then(|i| lab::record_of(&ui, &i));
+        let ed = ThemeEditor::open(&ui, record, &u7::tr("settings_theme.my_theme"));
+        let rows = lab::editor_rows(&ed);
+        let has_new = ed.record.is_some();
+        if let Some(p) = self.pg() {
+            p.editor = Some(ed);
+            p.editor_rows = rows.clone();
+        }
+        let mut buttons = vec![act("reset", "", &u7::tr("appearance.reset"), true, false), act("close", "", &u7::tr("common.close"), true, false)];
+        if has_new {
+            buttons.push(act("save_new", "", &u7::tr("appearance.save_as_new"), true, false));
+        }
+        buttons.push(act("save", "primary", &u7::tr("common.save"), true, false));
+        self.open_dialog(
+            &u7::tr("appearance.edit_theme"),
+            "modal",
+            "",
+            rows.iter().map(to_ifield).collect(),
+            buttons,
+            |c, id| c.editor_act(id),
+            Some(Box::new(|c, key, ev| c.editor_field(key, ev))),
+        );
+        if let Some(d) = self.dlg.as_mut() {
+            d.on_close = Some(Box::new(|c| c.editor_cancel()));
+        }
+    }
+
+    fn editor_fields(&mut self) {
+        let Some(rows) = self.u7.as_ref().and_then(|p| p.editor.as_ref()).map(lab::editor_rows) else { return };
+        let ifields: Vec<IField> = rows.iter().map(to_ifield).collect();
+        if let Some(p) = self.pg() {
+            p.flds_editor_set(rows);
+        }
+        if let Some(w) = self.ui() {
+            w.global::<IData>().set_dialog_fields(model(ifields));
+        }
+    }
+
+    fn editor_field(&mut self, key: &str, ev: FieldEv) {
+        let fld = self.u7.as_ref().and_then(|p| p.editor_rows.iter().find(|f| f.key == key).cloned());
+        let Some(f) = fld else { return };
+        let Some(e) = to_ev(&f, &ev) else { return };
+        let r = {
+            let Some(ed) = self.u7.as_mut().and_then(|p| p.editor.as_mut()) else { return };
+            lab::editor_event(ed, key, &e, None)
+        };
+        match r {
+            Ok(Some(patch)) => {
+                self.run_act(Act::Preview(patch));
+                self.editor_fields();
+            }
+            Ok(None) => {
+                if key == "te-name" {
+                    return;
+                }
+                self.editor_fields();
+            }
+            Err(m) => self.toast_error(&m),
+        }
+    }
+
+    fn editor_cancel(&mut self) {
+        if let Some(ed) = self.pg().and_then(|p| p.editor.take()) {
+            self.run_act(Act::Preview(ed.cancel()));
+            if let Some(p) = self.pg() {
+                p.dirty = false;
+            }
+            let ui = self.core.store.get().ui().clone();
+            self.repaint(&ui);
+        }
+    }
+
+    fn editor_act(&mut self, id: &str) {
+        match id {
+            "close" => self.dialog_close(),
+            "reset" => {
+                let patch = self.pg().and_then(|p| p.editor.as_mut()).map(|e| e.reset());
+                if let Some(patch) = patch {
+                    self.run_act(Act::Preview(patch));
+                    self.editor_fields();
+                }
+            }
+            "save" | "save_new" => {
+                let ui = self.core.store.get().ui().clone();
+                let res = self.u7.as_ref().and_then(|p| p.editor.as_ref()).map(|e| e.save(&ui, id == "save_new", seed()));
+                match res {
+                    Some(Ok(patch)) => {
+                        let name = self.u7.as_mut().and_then(|p| p.editor.take()).map(|e| e.name).unwrap_or_default();
+                        self.dialog_close();
+                        self.run_act(Act::Ui(patch));
+                        self.toast_ok(&u7::tw("appearance.theme_saved", &[("name", name.trim())]));
+                        self.render_u7();
+                    }
+                    Some(Err(e)) if e == "name_plain" => self.toast_error(&u7::tr("appearance.name_plain")),
+                    Some(Err(_)) => {} // the guard line already says why Save is not possible
+                    None => {}
+                }
+            }
+            _ => {}
+        }
+    }
+}
+
+impl Page {
+    fn flds_editor_set(&mut self, rows: Vec<Fld>) {
+        self.editor_rows = rows;
+    }
+}
+
+fn s_of(v: &Value, k: &str) -> String {
+    v[k].as_str().unwrap_or("").to_string()
+}
+
+fn settings_patch(k: &str, v: Value) -> Map<String, Value> {
+    u7::patch(&[(k, v)])
+}
+
+fn to_ev_text(ev: &FieldEv) -> Ev {
+    match ev {
+        FieldEv::Edit(v) | FieldEv::Commit(v) => Ev::Text(v.clone()),
+        _ => Ev::Press,
+    }
+}
+
+fn u7_call(name: &'static str, args: Vec<Value>) -> Call {
+    u7::Call { name, args }
+}
+
+/// Wire the page's own callbacks (called by `pages_u5::install`).
+pub(crate) fn wire(win: &crate::shell::ui::AppWindow) {
+    let d = win.global::<SData>();
+    d.on_nav_chose(|id| {
+        let id = id.to_string();
+        with_ctl(|c| c.u7_nav(&id));
+    });
+    d.on_search_edited(|v| {
+        let v = v.to_string();
+        with_ctl(|c| c.u7_search(&v));
+    });
+    d.on_hit_chose(|i| {
+        with_ctl(|c| c.u7_hit(i));
+    });
+    d.on_tab_chose(|id| {
+        let id = id.to_string();
+        with_ctl(|c| c.u7_tab(&id));
+    });
+}

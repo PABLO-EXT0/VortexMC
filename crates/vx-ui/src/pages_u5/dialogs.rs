@@ -18,6 +18,8 @@ pub(crate) struct Dlg {
     pub primary: Option<String>,
     pub on_act: Option<ActFn>,
     pub on_field: Option<FieldFn>,
+    /// Runs when the dialog goes away without an answer (the close button, Escape): U7's theme editor puts the look back.
+    pub on_close: Option<Box<dyn FnOnce(&mut Ctl)>>,
 }
 
 pub(crate) fn primary(id: &str, label: &str, enabled: bool) -> IAct {
@@ -62,6 +64,7 @@ impl Ctl {
             primary,
             on_act: Some(Box::new(on_act)),
             on_field,
+            on_close: None,
         });
     }
 
@@ -87,7 +90,10 @@ impl Ctl {
     }
 
     pub fn dialog_close(&mut self) {
-        self.dlg = None;
+        let on_close = self.dlg.take().and_then(|d| d.on_close);
+        if let Some(f) = on_close {
+            f(self);
+        }
         if let Some(w) = self.ui() {
             w.global::<IData>().set_dialog_open(false);
         }

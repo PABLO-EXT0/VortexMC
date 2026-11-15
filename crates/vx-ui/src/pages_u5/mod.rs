@@ -45,6 +45,8 @@ pub(crate) struct Ctl {
     pub poll_timer: Timer,
     pub subs: Vec<vx_core::events::Subscription>,
     pub store_subs: Subs,
+    /// U7: Settings, Security, Design, Theme Lab.
+    pub u7: Option<crate::pages_u7::Page>,
 }
 
 thread_local! {
@@ -287,6 +289,7 @@ impl Ctl {
         {
             Some("instances") => self.render_instances(),
             Some("instance") => self.render_instance(),
+            Some("settings" | "security" | "design" | "themelab") => self.u7_redraw(),
             _ => {}
         }
     }
@@ -299,6 +302,7 @@ impl Ctl {
             p.leave();
             self.feed.detach(&id);
         }
+        self.u7_unmount();
         self.waits.clear();
         self.poll_timer.stop();
         self.search_timer.stop();
@@ -314,6 +318,7 @@ impl Ctl {
         match route {
             "instances" => self.mount_instances(),
             "instance" => self.mount_instance(query),
+            "settings" | "security" | "design" | "themelab" => self.mount_u7(route, query),
             _ => {}
         }
     }
@@ -364,9 +369,11 @@ pub fn install(win: &AppWindow, core: Arc<Core>, data_dir: PathBuf) {
         poll_timer: Timer::default(),
         subs: vec![],
         store_subs: vec![],
+        u7: None,
     }));
     CTL.with(|c| *c.borrow_mut() = Some(ctl));
     wire(win);
+    crate::pages_u7::wire(win);
     events(&core);
 }
 

@@ -26,6 +26,8 @@ pub mod motion;
 pub mod overlay;
 #[cfg(feature = "gui")]
 pub mod pages_u5;
+#[cfg(feature = "gui")]
+pub mod pages_u7;
 pub mod prefetch;
 pub mod presets;
 pub mod router;
@@ -43,4 +45,5 @@ pub mod theme;
 pub mod theme_editor;
 pub mod tokens;
 pub mod u5;
+pub mod u7;
 pub mod whatsnew;

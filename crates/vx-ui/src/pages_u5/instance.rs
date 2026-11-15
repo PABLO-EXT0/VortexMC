@@ -499,6 +499,7 @@ impl Ctl {
     pub fn on_field(&mut self, scope: &str, key: &str, ev: FieldEv) {
         match scope {
             "dialog" => self.dialog_field(key, ev),
+            "u7" | "u7h" => self.u7_field(scope, key, ev),
             _ => self.on_tab_field(scope, key, ev),
         }
     }
