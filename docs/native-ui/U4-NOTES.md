@@ -36,7 +36,14 @@ Measured in `tests/u4.rs` (debug build, headless software renderer, scripted bac
 retained caches; numbers are not the app's RSS): process start 45 MB, after the Accounts page and the sign-in dialogs 63 MB, after the Skin
 page (model 360x460 = 1.3 MB of buffers, library, capes) 75 MB, after Home (instances, servers, hero model) 82 MB. The assertion that matters
 is `figure_bytes() == 0` after leaving the page: the model's buffers go back (the allocator keeps pages, so RSS does not fall by the same
-amount in a debug process). Whole-process release numbers are in the section below when a display was available.
+amount in a debug process). 
+Whole process, release build, `vortexmc --native` on Wayland with a fresh `VORTEXMC_HOME` (first run: Home with the setup wizard over it,
+15 s after start, no instances, no network use by the page): **128 MB** (U3's empty shell: 115 MB; the Home budget is 120 MB, so U4's first
+screen is 8 MB over it, of which the backend is about 95 MB). Not measured: Skin page, Home with instances, a 30-minute soak (U9).
+
+Backend finding (frozen, not changed): `get_release_notes` and the `housekeeping` thread panic with "there is no reactor running" when
+called on a plain std thread (`Bridge::spawn`). The Home changelog card keeps the bundled notes when the call fails, so nothing is lost on screen,
+but the handler needs the same `vx_net::net::block_on` treatment as the others; this is for the backend owners.
 
 ## Gaps (ledger rows still `todo`, nothing deleted or weakened)
 
