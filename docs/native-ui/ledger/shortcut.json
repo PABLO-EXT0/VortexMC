@@ -344,20 +344,20 @@
   "kind": "shortcut",
   "source": "vortexmc/ui/js/components/packreview.js:73",
   "phase": "U6",
-  "status": "todo",
+  "status": "n/a",
   "rust_path": null,
   "test": null,
-  "notes": ""
+  "notes": "Not a shortcut: a problem or error code literal that the ledger generator matched as a key name."
  },
  {
   "id": "shortcut/key/packreview/note",
   "kind": "shortcut",
   "source": "vortexmc/ui/js/components/packreview.js:73",
   "phase": "U6",
-  "status": "todo",
+  "status": "n/a",
   "rust_path": null,
   "test": null,
-  "notes": ""
+  "notes": "Not a shortcut: a problem or error code literal that the ledger generator matched as a key name."
  },
  {
   "id": "shortcut/key/palette/Home",
@@ -904,40 +904,40 @@
   "kind": "shortcut",
   "source": "vortexmc/ui/js/pages/discover/install.js:60",
   "phase": "U6",
-  "status": "todo",
+  "status": "n/a",
   "rust_path": null,
   "test": null,
-  "notes": ""
+  "notes": "Not a shortcut: a problem or error code literal that the ledger generator matched as a key name."
  },
  {
   "id": "shortcut/key/discover/skipped",
   "kind": "shortcut",
   "source": "vortexmc/ui/js/pages/discover.js:94",
   "phase": "U6",
-  "status": "todo",
+  "status": "n/a",
   "rust_path": null,
   "test": null,
-  "notes": ""
+  "notes": "Not a shortcut: a problem or error code literal that the ledger generator matched as a key name."
  },
  {
   "id": "shortcut/key/discover/offline",
   "kind": "shortcut",
   "source": "vortexmc/ui/js/pages/discover.js:123",
   "phase": "U6",
-  "status": "todo",
+  "status": "n/a",
   "rust_path": null,
   "test": null,
-  "notes": ""
+  "notes": "Not a shortcut: a problem or error code literal that the ledger generator matched as a key name."
  },
  {
   "id": "shortcut/key/discover/network",
   "kind": "shortcut",
   "source": "vortexmc/ui/js/pages/discover.js:123",
   "phase": "U6",
-  "status": "todo",
+  "status": "n/a",
   "rust_path": null,
   "test": null,
-  "notes": ""
+  "notes": "Not a shortcut: a problem or error code literal that the ledger generator matched as a key name."
  },
  {
   "id": "shortcut/key/launch/ArrowDown",
@@ -994,30 +994,30 @@
   "kind": "shortcut",
   "source": "vortexmc/ui/js/pages/packs/resource.js:55",
   "phase": "U6",
-  "status": "todo",
-  "rust_path": null,
-  "test": null,
-  "notes": ""
+  "status": "done",
+  "rust_path": "crates/vx-ui/ui/u6.slint",
+  "test": "pages::packs::tests::reorder_is_shown_at_once_and_a_refusal_reloads",
+  "notes": "Alt+Up / Alt+Down on a row (FocusScope in U6RowView) and the arrow buttons end in Packs::move_order + reorder"
  },
  {
   "id": "shortcut/key/resource/ArrowDown",
   "kind": "shortcut",
   "source": "vortexmc/ui/js/pages/packs/resource.js:55",
   "phase": "U6",
-  "status": "todo",
-  "rust_path": null,
-  "test": null,
-  "notes": ""
+  "status": "done",
+  "rust_path": "crates/vx-ui/ui/u6.slint",
+  "test": "pages::packs::tests::reorder_is_shown_at_once_and_a_refusal_reloads",
+  "notes": "Alt+Up / Alt+Down on a row (FocusScope in U6RowView) and the arrow buttons end in Packs::move_order + reorder"
  },
  {
   "id": "shortcut/key/shader/Enter",
   "kind": "shortcut",
   "source": "vortexmc/ui/js/pages/packs/shader.js:38",
   "phase": "U6",
-  "status": "todo",
-  "rust_path": null,
-  "test": null,
-  "notes": ""
+  "status": "done",
+  "rust_path": "crates/vx-ui/ui/u6.slint",
+  "test": "pages::packs::tests::shader_rows_active_first_presets_and_adding_files",
+  "notes": "Enter in the preset name field commits (save_preset_named)"
  },
  {
   "id": "shortcut/key/presets/ArrowUp",
@@ -1034,29 +1034,29 @@
   "kind": "shortcut",
   "source": "vortexmc/ui/js/pages/trash/world_restore.js:43",
   "phase": "U6",
-  "status": "todo",
+  "status": "n/a",
   "rust_path": null,
   "test": null,
-  "notes": ""
+  "notes": "Not a shortcut: a problem or error code literal that the ledger generator matched as a key name."
  },
  {
   "id": "shortcut/key/world_restore/world_conflict",
   "kind": "shortcut",
   "source": "vortexmc/ui/js/pages/trash/world_restore.js:46",
   "phase": "U6",
-  "status": "todo",
+  "status": "n/a",
   "rust_path": null,
   "test": null,
-  "notes": ""
+  "notes": "Not a shortcut: a problem or error code literal that the ledger generator matched as a key name."
  },
  {
   "id": "shortcut/key/world_restore/Enter",
   "kind": "shortcut",
   "source": "vortexmc/ui/js/pages/trash/world_restore.js:66",
   "phase": "U6",
-  "status": "todo",
-  "rust_path": null,
-  "test": null,
-  "notes": ""
+  "status": "done",
+  "rust_path": "crates/vx-ui/ui/u6.slint",
+  "test": "pages::dialogs::tests::the_typed_word_wakes_the_confirm_button_and_a_stray_press_does_nothing",
+  "notes": "Enter in the typed-confirmation field presses the confirm button, which stays asleep until the word matches"
  }
 ]

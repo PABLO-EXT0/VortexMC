@@ -24,10 +24,10 @@
   "kind": "page",
   "source": "vortexmc/ui/js/pages/discover.js",
   "phase": "U6",
-  "status": "todo",
-  "rust_path": null,
-  "test": null,
-  "notes": ""
+  "status": "disputed",
+  "rust_path": "crates/vx-ui/ui/u6.slint",
+  "test": "pages::snap::tests::discover_snapshot_has_cards_filters_and_actions",
+  "notes": "Logic done and tested; look differs from the golden: Discover filters are option buttons with a picker (no side column, no select popovers), the card menu is two icon buttons, plain card grid; the per-layout page bodies (Crit Addons, Prism browse...) are layout modules still todo. Needs a human to accept."
  },
  {
   "id": "page/home",
@@ -84,10 +84,10 @@
   "kind": "page",
   "source": "vortexmc/ui/js/pages/packs.js",
   "phase": "U6",
-  "status": "todo",
-  "rust_path": null,
-  "test": null,
-  "notes": ""
+  "status": "disputed",
+  "rust_path": "crates/vx-ui/ui/u6.slint",
+  "test": "pages::snap::tests::packs_snapshot_orders_on_list_and_gates_buttons",
+  "notes": "Logic done and tested; look differs from the golden: one list with section headers instead of the two-column on/available split and drag handles (reorder is by arrows and Alt+Up/Down; drag and drop is not wired)."
  },
  {
   "id": "page/security",
@@ -134,9 +134,9 @@
   "kind": "page",
   "source": "vortexmc/ui/js/pages/trash.js",
   "phase": "U6",
-  "status": "todo",
-  "rust_path": null,
-  "test": null,
-  "notes": ""
+  "status": "disputed",
+  "rust_path": "crates/vx-ui/ui/u6.slint",
+  "test": "pages::snap::tests::trash_snapshot_marks_leaving_soon",
+  "notes": "Logic done and tested; drawn from the generic row list (golden Trash: card with mono path line, grouped chips, search at the right of the chips); close but not pixel-compared."
  }
 ]

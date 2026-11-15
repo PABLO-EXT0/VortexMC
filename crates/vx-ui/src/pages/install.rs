@@ -654,10 +654,13 @@ mod tests {
         let m = version_row(&manual, &c);
         assert!(!m.downloadable && m.hash.is_none() && m.disabled.is_empty());
         assert_eq!(
-            version_filters(&[manual.clone()]),
+            version_filters(std::slice::from_ref(&manual)),
             [VFilter::All, VFilter::Release, VFilter::Fits]
         );
-        assert_eq!(version_filters(&[v.clone()]), [VFilter::All, VFilter::Beta]);
+        assert_eq!(
+            version_filters(std::slice::from_ref(&v)),
+            [VFilter::All, VFilter::Beta]
+        );
         assert_eq!(
             blocked_reason(&manual, false, ""),
             t("discover_versions.pick_an_instance_first")

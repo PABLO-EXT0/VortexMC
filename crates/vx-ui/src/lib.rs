@@ -3,7 +3,11 @@
 //! Everything except `shell` is plain Rust and tested headless.
 
 // Pixel and colour loops index channels by position on purpose (same shape as the JS they are tested against).
-#![allow(clippy::needless_range_loop, clippy::chunks_exact_to_as_chunks)]
+#![allow(
+    clippy::needless_range_loop,
+    clippy::chunks_exact_to_as_chunks,
+    clippy::type_complexity
+)]
 
 pub mod appearance;
 pub mod audit;

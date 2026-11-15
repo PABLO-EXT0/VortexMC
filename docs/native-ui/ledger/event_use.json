@@ -84,9 +84,9 @@
   "kind": "event_use",
   "source": "vortexmc/ui/js/components/updates.js:8",
   "phase": "U6",
-  "status": "todo",
-  "rust_path": null,
-  "test": null,
+  "status": "done",
+  "rust_path": "crates/vx-ui/src/pages/updates.rs",
+  "test": "pages::updates::tests::told_once_per_version",
   "notes": ""
  },
  {
@@ -214,9 +214,9 @@
   "kind": "event_use",
   "source": "vortexmc/ui/js/pages/trash/items.js:87",
   "phase": "U6",
-  "status": "todo",
-  "rust_path": null,
-  "test": null,
+  "status": "done",
+  "rust_path": "crates/vx-ui/src/pages/trash.rs",
+  "test": "pages::trash::tests::trash_events_reload_the_lists",
   "notes": ""
  },
  {
@@ -224,9 +224,9 @@
   "kind": "event_use",
   "source": "vortexmc/ui/js/pages/trash/worlds.js:124",
   "phase": "U6",
-  "status": "todo",
-  "rust_path": null,
-  "test": null,
+  "status": "done",
+  "rust_path": "crates/vx-ui/src/pages/trash.rs",
+  "test": "pages::trash::tests::trash_events_reload_the_lists",
   "notes": ""
  }
 ]

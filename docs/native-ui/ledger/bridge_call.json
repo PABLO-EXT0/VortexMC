@@ -494,9 +494,9 @@
   "kind": "bridge_call",
   "source": "vortexmc/ui/js/components/removal.js:44",
   "phase": "U6",
-  "status": "todo",
-  "rust_path": null,
-  "test": null,
+  "status": "done",
+  "rust_path": "crates/vx-ui/src/pages/removal.rs",
+  "test": "pages::removal::tests::a_world_goes_to_the_world_trash_with_undo",
   "notes": ""
  },
  {
@@ -504,9 +504,9 @@
   "kind": "bridge_call",
   "source": "vortexmc/ui/js/components/removal.js:45",
   "phase": "U6",
-  "status": "todo",
-  "rust_path": null,
-  "test": null,
+  "status": "done",
+  "rust_path": "crates/vx-ui/src/pages/removal.rs",
+  "test": "pages::removal::tests::a_world_goes_to_the_world_trash_with_undo",
   "notes": ""
  },
  {
@@ -514,9 +514,9 @@
   "kind": "bridge_call",
   "source": "vortexmc/ui/js/components/removal.js:48",
   "phase": "U6",
-  "status": "todo",
-  "rust_path": null,
-  "test": null,
+  "status": "done",
+  "rust_path": "crates/vx-ui/src/pages/removal.rs",
+  "test": "pages::removal::tests::a_world_goes_to_the_world_trash_with_undo",
   "notes": ""
  },
  {
@@ -524,9 +524,9 @@
   "kind": "bridge_call",
   "source": "vortexmc/ui/js/components/removal.js:73",
   "phase": "U6",
-  "status": "todo",
-  "rust_path": null,
-  "test": null,
+  "status": "done",
+  "rust_path": "crates/vx-ui/src/pages/removal.rs",
+  "test": "pages::removal::tests::a_world_goes_to_the_world_trash_with_undo",
   "notes": ""
  },
  {
@@ -534,9 +534,9 @@
   "kind": "bridge_call",
   "source": "vortexmc/ui/js/components/removal.js:78",
   "phase": "U6",
-  "status": "todo",
-  "rust_path": null,
-  "test": null,
+  "status": "done",
+  "rust_path": "crates/vx-ui/src/pages/removal.rs",
+  "test": "pages::removal::tests::a_world_goes_to_the_world_trash_with_undo",
   "notes": ""
  },
  {
@@ -544,9 +544,9 @@
   "kind": "bridge_call",
   "source": "vortexmc/ui/js/components/removal.js:84",
   "phase": "U6",
-  "status": "todo",
-  "rust_path": null,
-  "test": null,
+  "status": "done",
+  "rust_path": "crates/vx-ui/src/pages/removal.rs",
+  "test": "pages::removal::tests::a_world_goes_to_the_world_trash_with_undo",
   "notes": ""
  },
  {
@@ -554,9 +554,9 @@
   "kind": "bridge_call",
   "source": "vortexmc/ui/js/components/removal.js:87",
   "phase": "U6",
-  "status": "todo",
-  "rust_path": null,
-  "test": null,
+  "status": "done",
+  "rust_path": "crates/vx-ui/src/pages/removal.rs",
+  "test": "pages::removal::tests::a_world_goes_to_the_world_trash_with_undo",
   "notes": ""
  },
  {
@@ -684,9 +684,9 @@
   "kind": "bridge_call",
   "source": "vortexmc/ui/js/components/transfer_sheet.js:20",
   "phase": "U6",
-  "status": "todo",
-  "rust_path": null,
-  "test": null,
+  "status": "done",
+  "rust_path": "crates/vx-ui/src/pages/transfer.rs",
+  "test": "pages::transfer::tests::running_a_transfer_sends_the_exact_options_and_offers_undo",
   "notes": ""
  },
  {
@@ -694,9 +694,9 @@
   "kind": "bridge_call",
   "source": "vortexmc/ui/js/components/transfer_sheet.js:30",
   "phase": "U6",
-  "status": "todo",
-  "rust_path": null,
-  "test": null,
+  "status": "done",
+  "rust_path": "crates/vx-ui/src/pages/transfer.rs",
+  "test": "pages::transfer::tests::running_a_transfer_sends_the_exact_options_and_offers_undo",
   "notes": ""
  },
  {
@@ -704,9 +704,9 @@
   "kind": "bridge_call",
   "source": "vortexmc/ui/js/components/transfer_sheet.js:78",
   "phase": "U6",
-  "status": "todo",
-  "rust_path": null,
-  "test": null,
+  "status": "done",
+  "rust_path": "crates/vx-ui/src/pages/transfer.rs",
+  "test": "pages::transfer::tests::running_a_transfer_sends_the_exact_options_and_offers_undo",
   "notes": ""
  },
  {
@@ -714,9 +714,9 @@
   "kind": "bridge_call",
   "source": "vortexmc/ui/js/components/transfer_sheet.js:88",
   "phase": "U6",
-  "status": "todo",
-  "rust_path": null,
-  "test": null,
+  "status": "done",
+  "rust_path": "crates/vx-ui/src/pages/transfer.rs",
+  "test": "pages::transfer::tests::running_a_transfer_sends_the_exact_options_and_offers_undo",
   "notes": ""
  },
  {
@@ -724,9 +724,9 @@
   "kind": "bridge_call",
   "source": "vortexmc/ui/js/components/transfer_sheet.js:93",
   "phase": "U6",
-  "status": "todo",
-  "rust_path": null,
-  "test": null,
+  "status": "done",
+  "rust_path": "crates/vx-ui/src/pages/transfer.rs",
+  "test": "pages::transfer::tests::running_a_transfer_sends_the_exact_options_and_offers_undo",
   "notes": ""
  },
  {
@@ -1954,9 +1954,9 @@
   "kind": "bridge_call",
   "source": "vortexmc/ui/js/pages/discover/filters.js:22",
   "phase": "U6",
-  "status": "todo",
-  "rust_path": null,
-  "test": null,
+  "status": "done",
+  "rust_path": "crates/vx-ui/src/pages/discover.rs",
+  "test": "pages::discover::tests::categories_fall_back_to_empty",
   "notes": ""
  },
  {
@@ -1964,39 +1964,39 @@
   "kind": "bridge_call",
   "source": "vortexmc/ui/js/pages/discover/horizon.js:29",
   "phase": "U6",
-  "status": "todo",
+  "status": "disputed",
   "rust_path": null,
   "test": null,
-  "notes": ""
+  "notes": "Horizon Discover (registry search, native-mod view, consent) belongs to U8 (Opus: trust and consent flows). U6 hands over: Discover::mount returns Mount::Horizon and the host navigates to the instance. Needs a human to re-phase to U8."
  },
  {
   "id": "bridge_call/pages/discover/horizon:horizon_native_view",
   "kind": "bridge_call",
   "source": "vortexmc/ui/js/pages/discover/horizon.js:44",
   "phase": "U6",
-  "status": "todo",
+  "status": "disputed",
   "rust_path": null,
   "test": null,
-  "notes": ""
+  "notes": "Horizon Discover (registry search, native-mod view, consent) belongs to U8 (Opus: trust and consent flows). U6 hands over: Discover::mount returns Mount::Horizon and the host navigates to the instance. Needs a human to re-phase to U8."
  },
  {
   "id": "bridge_call/pages/discover/horizon:horizon_registry_search",
   "kind": "bridge_call",
   "source": "vortexmc/ui/js/pages/discover/horizon.js:90",
   "phase": "U6",
-  "status": "todo",
+  "status": "disputed",
   "rust_path": null,
   "test": null,
-  "notes": ""
+  "notes": "Horizon Discover (registry search, native-mod view, consent) belongs to U8 (Opus: trust and consent flows). U6 hands over: Discover::mount returns Mount::Horizon and the host navigates to the instance. Needs a human to re-phase to U8."
  },
  {
   "id": "bridge_call/pages/discover/install:list_instance_worlds",
   "kind": "bridge_call",
   "source": "vortexmc/ui/js/pages/discover/install.js:37",
   "phase": "U6",
-  "status": "todo",
-  "rust_path": null,
-  "test": null,
+  "status": "done",
+  "rust_path": "crates/vx-ui/src/pages/install.rs",
+  "test": "pages::install::tests::datapacks_ask_for_a_world_first",
   "notes": ""
  },
  {
@@ -2004,9 +2004,9 @@
   "kind": "bridge_call",
   "source": "vortexmc/ui/js/pages/discover/install.js:57",
   "phase": "U6",
-  "status": "todo",
-  "rust_path": null,
-  "test": null,
+  "status": "done",
+  "rust_path": "crates/vx-ui/src/pages/install.rs",
+  "test": "pages::install::tests::datapacks_ask_for_a_world_first",
   "notes": ""
  },
  {
@@ -2014,9 +2014,9 @@
   "kind": "bridge_call",
   "source": "vortexmc/ui/js/pages/discover/install.js:71",
   "phase": "U6",
-  "status": "todo",
-  "rust_path": null,
-  "test": null,
+  "status": "done",
+  "rust_path": "crates/vx-ui/src/pages/install.rs",
+  "test": "pages::install::tests::datapacks_ask_for_a_world_first",
   "notes": ""
  },
  {
@@ -2024,9 +2024,9 @@
   "kind": "bridge_call",
   "source": "vortexmc/ui/js/pages/discover/versions.js:65",
   "phase": "U6",
-  "status": "todo",
-  "rust_path": null,
-  "test": null,
+  "status": "done",
+  "rust_path": "crates/vx-ui/src/pages/install.rs",
+  "test": "pages::install::tests::versions_load_with_exact_arguments",
   "notes": ""
  },
  {
@@ -2034,9 +2034,9 @@
   "kind": "bridge_call",
   "source": "vortexmc/ui/js/pages/discover.js:32",
   "phase": "U6",
-  "status": "todo",
-  "rust_path": null,
-  "test": null,
+  "status": "done",
+  "rust_path": "crates/vx-ui/src/pages/discover.rs",
+  "test": "pages::discover::tests::first_visit_targets_first_instance_and_follows_it",
   "notes": ""
  },
  {
@@ -2044,9 +2044,9 @@
   "kind": "bridge_call",
   "source": "vortexmc/ui/js/pages/discover.js:32",
   "phase": "U6",
-  "status": "todo",
-  "rust_path": null,
-  "test": null,
+  "status": "done",
+  "rust_path": "crates/vx-ui/src/pages/discover.rs",
+  "test": "pages::discover::tests::first_visit_targets_first_instance_and_follows_it",
   "notes": ""
  },
  {
@@ -2054,9 +2054,9 @@
   "kind": "bridge_call",
   "source": "vortexmc/ui/js/pages/discover.js:68",
   "phase": "U6",
-  "status": "todo",
-  "rust_path": null,
-  "test": null,
+  "status": "done",
+  "rust_path": "crates/vx-ui/src/pages/discover.rs",
+  "test": "pages::discover::tests::first_visit_targets_first_instance_and_follows_it",
   "notes": ""
  },
  {
@@ -2064,9 +2064,9 @@
   "kind": "bridge_call",
   "source": "vortexmc/ui/js/pages/discover.js:149",
   "phase": "U6",
-  "status": "todo",
-  "rust_path": null,
-  "test": null,
+  "status": "done",
+  "rust_path": "crates/vx-ui/src/pages/discover.rs",
+  "test": "pages::discover::tests::first_visit_targets_first_instance_and_follows_it",
   "notes": ""
  },
  {
@@ -3474,9 +3474,9 @@
   "kind": "bridge_call",
   "source": "vortexmc/ui/js/pages/instances/importwizard.js:100",
   "phase": "U6",
-  "status": "todo",
-  "rust_path": null,
-  "test": null,
+  "status": "done",
+  "rust_path": "crates/vx-ui/src/pages/import.rs",
+  "test": "pages::import::tests::full_import_flow_sends_the_exact_options",
   "notes": ""
  },
  {
@@ -3484,9 +3484,9 @@
   "kind": "bridge_call",
   "source": "vortexmc/ui/js/pages/instances/importwizard.js:112",
   "phase": "U6",
-  "status": "todo",
-  "rust_path": null,
-  "test": null,
+  "status": "done",
+  "rust_path": "crates/vx-ui/src/pages/import.rs",
+  "test": "pages::import::tests::full_import_flow_sends_the_exact_options",
   "notes": ""
  },
  {
@@ -3494,9 +3494,9 @@
   "kind": "bridge_call",
   "source": "vortexmc/ui/js/pages/instances/importwizard.js:135",
   "phase": "U6",
-  "status": "todo",
-  "rust_path": null,
-  "test": null,
+  "status": "done",
+  "rust_path": "crates/vx-ui/src/pages/import.rs",
+  "test": "pages::import::tests::full_import_flow_sends_the_exact_options",
   "notes": ""
  },
  {
@@ -3504,9 +3504,9 @@
   "kind": "bridge_call",
   "source": "vortexmc/ui/js/pages/instances/importwizard.js:146",
   "phase": "U6",
-  "status": "todo",
-  "rust_path": null,
-  "test": null,
+  "status": "done",
+  "rust_path": "crates/vx-ui/src/pages/import.rs",
+  "test": "pages::import::tests::full_import_flow_sends_the_exact_options",
   "notes": ""
  },
  {
@@ -3514,9 +3514,9 @@
   "kind": "bridge_call",
   "source": "vortexmc/ui/js/pages/instances/importwizard.js:173",
   "phase": "U6",
-  "status": "todo",
-  "rust_path": null,
-  "test": null,
+  "status": "done",
+  "rust_path": "crates/vx-ui/src/pages/import.rs",
+  "test": "pages::import::tests::full_import_flow_sends_the_exact_options",
   "notes": ""
  },
  {
@@ -3524,9 +3524,9 @@
   "kind": "bridge_call",
   "source": "vortexmc/ui/js/pages/instances/importwizard.js:183",
   "phase": "U6",
-  "status": "todo",
-  "rust_path": null,
-  "test": null,
+  "status": "done",
+  "rust_path": "crates/vx-ui/src/pages/import.rs",
+  "test": "pages::import::tests::full_import_flow_sends_the_exact_options",
   "notes": ""
  },
  {
@@ -3584,9 +3584,9 @@
   "kind": "bridge_call",
   "source": "vortexmc/ui/js/pages/modpacks/flow.js:8",
   "phase": "U6",
-  "status": "todo",
-  "rust_path": null,
-  "test": null,
+  "status": "done",
+  "rust_path": "crates/vx-ui/src/pages/modpacks.rs",
+  "test": "pages::modpacks::tests::site_install_picks_the_newest_downloadable_release",
   "notes": ""
  },
  {
@@ -3594,9 +3594,9 @@
   "kind": "bridge_call",
   "source": "vortexmc/ui/js/pages/modpacks/flow.js:15",
   "phase": "U6",
-  "status": "todo",
-  "rust_path": null,
-  "test": null,
+  "status": "done",
+  "rust_path": "crates/vx-ui/src/pages/modpacks.rs",
+  "test": "pages::modpacks::tests::site_install_picks_the_newest_downloadable_release",
   "notes": ""
  },
  {
@@ -3604,9 +3604,9 @@
   "kind": "bridge_call",
   "source": "vortexmc/ui/js/pages/modpacks/flow.js:15",
   "phase": "U6",
-  "status": "todo",
-  "rust_path": null,
-  "test": null,
+  "status": "done",
+  "rust_path": "crates/vx-ui/src/pages/modpacks.rs",
+  "test": "pages::modpacks::tests::site_install_picks_the_newest_downloadable_release",
   "notes": ""
  },
  {
@@ -3614,9 +3614,9 @@
   "kind": "bridge_call",
   "source": "vortexmc/ui/js/pages/modpacks/flow.js:24",
   "phase": "U6",
-  "status": "todo",
-  "rust_path": null,
-  "test": null,
+  "status": "done",
+  "rust_path": "crates/vx-ui/src/pages/modpacks.rs",
+  "test": "pages::modpacks::tests::site_install_picks_the_newest_downloadable_release",
   "notes": ""
  },
  {
@@ -3624,9 +3624,9 @@
   "kind": "bridge_call",
   "source": "vortexmc/ui/js/pages/modpacks/flow.js:24",
   "phase": "U6",
-  "status": "todo",
-  "rust_path": null,
-  "test": null,
+  "status": "done",
+  "rust_path": "crates/vx-ui/src/pages/modpacks.rs",
+  "test": "pages::modpacks::tests::site_install_picks_the_newest_downloadable_release",
   "notes": ""
  },
  {
@@ -3634,9 +3634,9 @@
   "kind": "bridge_call",
   "source": "vortexmc/ui/js/pages/modpacks/flow.js:44",
   "phase": "U6",
-  "status": "todo",
-  "rust_path": null,
-  "test": null,
+  "status": "done",
+  "rust_path": "crates/vx-ui/src/pages/modpacks.rs",
+  "test": "pages::modpacks::tests::site_install_picks_the_newest_downloadable_release",
   "notes": ""
  },
  {
@@ -3644,9 +3644,9 @@
   "kind": "bridge_call",
   "source": "vortexmc/ui/js/pages/modpacks/flow.js:51",
   "phase": "U6",
-  "status": "todo",
-  "rust_path": null,
-  "test": null,
+  "status": "done",
+  "rust_path": "crates/vx-ui/src/pages/modpacks.rs",
+  "test": "pages::modpacks::tests::site_install_picks_the_newest_downloadable_release",
   "notes": ""
  },
  {
@@ -3654,9 +3654,9 @@
   "kind": "bridge_call",
   "source": "vortexmc/ui/js/pages/modpacks/flow.js:61",
   "phase": "U6",
-  "status": "todo",
-  "rust_path": null,
-  "test": null,
+  "status": "done",
+  "rust_path": "crates/vx-ui/src/pages/modpacks.rs",
+  "test": "pages::modpacks::tests::site_install_picks_the_newest_downloadable_release",
   "notes": ""
  },
  {
@@ -3664,9 +3664,9 @@
   "kind": "bridge_call",
   "source": "vortexmc/ui/js/pages/modpacks/flow.js:66",
   "phase": "U6",
-  "status": "todo",
-  "rust_path": null,
-  "test": null,
+  "status": "done",
+  "rust_path": "crates/vx-ui/src/pages/modpacks.rs",
+  "test": "pages::modpacks::tests::site_install_picks_the_newest_downloadable_release",
   "notes": ""
  },
  {
@@ -3674,9 +3674,9 @@
   "kind": "bridge_call",
   "source": "vortexmc/ui/js/pages/packs/row.js:20",
   "phase": "U6",
-  "status": "todo",
-  "rust_path": null,
-  "test": null,
+  "status": "done",
+  "rust_path": "crates/vx-ui/src/pages/packs.rs",
+  "test": "pages::packs::tests::update_all_reports_skipped",
   "notes": ""
  },
  {
@@ -3684,9 +3684,9 @@
   "kind": "bridge_call",
   "source": "vortexmc/ui/js/pages/packs/shader.js:83",
   "phase": "U6",
-  "status": "todo",
-  "rust_path": null,
-  "test": null,
+  "status": "done",
+  "rust_path": "crates/vx-ui/src/pages/packs.rs",
+  "test": "pages::packs::tests::update_all_reports_skipped",
   "notes": ""
  },
  {
@@ -3694,9 +3694,9 @@
   "kind": "bridge_call",
   "source": "vortexmc/ui/js/pages/packs.js:26",
   "phase": "U6",
-  "status": "todo",
-  "rust_path": null,
-  "test": null,
+  "status": "done",
+  "rust_path": "crates/vx-ui/src/pages/packs.rs",
+  "test": "pages::packs::tests::update_all_reports_skipped",
   "notes": ""
  },
  {
@@ -3704,9 +3704,9 @@
   "kind": "bridge_call",
   "source": "vortexmc/ui/js/pages/packs.js:41",
   "phase": "U6",
-  "status": "todo",
-  "rust_path": null,
-  "test": null,
+  "status": "done",
+  "rust_path": "crates/vx-ui/src/pages/packs.rs",
+  "test": "pages::packs::tests::update_all_reports_skipped",
   "notes": ""
  },
  {
@@ -3714,9 +3714,9 @@
   "kind": "bridge_call",
   "source": "vortexmc/ui/js/pages/packs.js:52",
   "phase": "U6",
-  "status": "todo",
-  "rust_path": null,
-  "test": null,
+  "status": "done",
+  "rust_path": "crates/vx-ui/src/pages/packs.rs",
+  "test": "pages::packs::tests::update_all_reports_skipped",
   "notes": ""
  },
  {
@@ -3724,9 +3724,9 @@
   "kind": "bridge_call",
   "source": "vortexmc/ui/js/pages/packs.js:60",
   "phase": "U6",
-  "status": "todo",
-  "rust_path": null,
-  "test": null,
+  "status": "done",
+  "rust_path": "crates/vx-ui/src/pages/packs.rs",
+  "test": "pages::packs::tests::update_all_reports_skipped",
   "notes": ""
  },
  {
@@ -3734,9 +3734,9 @@
   "kind": "bridge_call",
   "source": "vortexmc/ui/js/pages/packs.js:74",
   "phase": "U6",
-  "status": "todo",
-  "rust_path": null,
-  "test": null,
+  "status": "done",
+  "rust_path": "crates/vx-ui/src/pages/packs.rs",
+  "test": "pages::packs::tests::update_all_reports_skipped",
   "notes": ""
  },
  {
@@ -3744,9 +3744,9 @@
   "kind": "bridge_call",
   "source": "vortexmc/ui/js/pages/packs.js:75",
   "phase": "U6",
-  "status": "todo",
-  "rust_path": null,
-  "test": null,
+  "status": "done",
+  "rust_path": "crates/vx-ui/src/pages/packs.rs",
+  "test": "pages::packs::tests::update_all_reports_skipped",
   "notes": ""
  },
  {
@@ -3754,9 +3754,9 @@
   "kind": "bridge_call",
   "source": "vortexmc/ui/js/pages/packs.js:76",
   "phase": "U6",
-  "status": "todo",
-  "rust_path": null,
-  "test": null,
+  "status": "done",
+  "rust_path": "crates/vx-ui/src/pages/packs.rs",
+  "test": "pages::packs::tests::update_all_reports_skipped",
   "notes": ""
  },
  {
@@ -3764,9 +3764,9 @@
   "kind": "bridge_call",
   "source": "vortexmc/ui/js/pages/packs.js:83",
   "phase": "U6",
-  "status": "todo",
-  "rust_path": null,
-  "test": null,
+  "status": "done",
+  "rust_path": "crates/vx-ui/src/pages/packs.rs",
+  "test": "pages::packs::tests::update_all_reports_skipped",
   "notes": ""
  },
  {
@@ -3774,9 +3774,9 @@
   "kind": "bridge_call",
   "source": "vortexmc/ui/js/pages/packs.js:91",
   "phase": "U6",
-  "status": "todo",
-  "rust_path": null,
-  "test": null,
+  "status": "done",
+  "rust_path": "crates/vx-ui/src/pages/packs.rs",
+  "test": "pages::packs::tests::update_all_reports_skipped",
   "notes": ""
  },
  {
@@ -3784,9 +3784,9 @@
   "kind": "bridge_call",
   "source": "vortexmc/ui/js/pages/packs.js:93",
   "phase": "U6",
-  "status": "todo",
-  "rust_path": null,
-  "test": null,
+  "status": "done",
+  "rust_path": "crates/vx-ui/src/pages/packs.rs",
+  "test": "pages::packs::tests::update_all_reports_skipped",
   "notes": ""
  },
  {
@@ -3794,9 +3794,9 @@
   "kind": "bridge_call",
   "source": "vortexmc/ui/js/pages/packs.js:94",
   "phase": "U6",
-  "status": "todo",
-  "rust_path": null,
-  "test": null,
+  "status": "done",
+  "rust_path": "crates/vx-ui/src/pages/packs.rs",
+  "test": "pages::packs::tests::update_all_reports_skipped",
   "notes": ""
  },
  {
@@ -3804,9 +3804,9 @@
   "kind": "bridge_call",
   "source": "vortexmc/ui/js/pages/packs.js:95",
   "phase": "U6",
-  "status": "todo",
-  "rust_path": null,
-  "test": null,
+  "status": "done",
+  "rust_path": "crates/vx-ui/src/pages/packs.rs",
+  "test": "pages::packs::tests::update_all_reports_skipped",
   "notes": ""
  },
  {
@@ -3814,9 +3814,9 @@
   "kind": "bridge_call",
   "source": "vortexmc/ui/js/pages/packs.js:96",
   "phase": "U6",
-  "status": "todo",
-  "rust_path": null,
-  "test": null,
+  "status": "done",
+  "rust_path": "crates/vx-ui/src/pages/packs.rs",
+  "test": "pages::packs::tests::update_all_reports_skipped",
   "notes": ""
  },
  {
@@ -3824,9 +3824,9 @@
   "kind": "bridge_call",
   "source": "vortexmc/ui/js/pages/packs.js:97",
   "phase": "U6",
-  "status": "todo",
-  "rust_path": null,
-  "test": null,
+  "status": "done",
+  "rust_path": "crates/vx-ui/src/pages/packs.rs",
+  "test": "pages::packs::tests::update_all_reports_skipped",
   "notes": ""
  },
  {
@@ -3834,9 +3834,9 @@
   "kind": "bridge_call",
   "source": "vortexmc/ui/js/pages/packs.js:98",
   "phase": "U6",
-  "status": "todo",
-  "rust_path": null,
-  "test": null,
+  "status": "done",
+  "rust_path": "crates/vx-ui/src/pages/packs.rs",
+  "test": "pages::packs::tests::update_all_reports_skipped",
   "notes": ""
  },
  {
@@ -3844,9 +3844,9 @@
   "kind": "bridge_call",
   "source": "vortexmc/ui/js/pages/packs.js:106",
   "phase": "U6",
-  "status": "todo",
-  "rust_path": null,
-  "test": null,
+  "status": "done",
+  "rust_path": "crates/vx-ui/src/pages/packs.rs",
+  "test": "pages::packs::tests::update_all_reports_skipped",
   "notes": ""
  },
  {
@@ -3854,9 +3854,9 @@
   "kind": "bridge_call",
   "source": "vortexmc/ui/js/pages/packs.js:111",
   "phase": "U6",
-  "status": "todo",
-  "rust_path": null,
-  "test": null,
+  "status": "done",
+  "rust_path": "crates/vx-ui/src/pages/packs.rs",
+  "test": "pages::packs::tests::update_all_reports_skipped",
   "notes": ""
  },
  {
@@ -4334,9 +4334,9 @@
   "kind": "bridge_call",
   "source": "vortexmc/ui/js/pages/trash/items.js:31",
   "phase": "U6",
-  "status": "todo",
-  "rust_path": null,
-  "test": null,
+  "status": "done",
+  "rust_path": "crates/vx-ui/src/pages/trash.rs",
+  "test": "pages::trash::tests::purging_and_emptying_ask_first",
   "notes": ""
  },
  {
@@ -4344,9 +4344,9 @@
   "kind": "bridge_call",
   "source": "vortexmc/ui/js/pages/trash/items.js:43",
   "phase": "U6",
-  "status": "todo",
-  "rust_path": null,
-  "test": null,
+  "status": "done",
+  "rust_path": "crates/vx-ui/src/pages/trash.rs",
+  "test": "pages::trash::tests::purging_and_emptying_ask_first",
   "notes": ""
  },
  {
@@ -4354,9 +4354,9 @@
   "kind": "bridge_call",
   "source": "vortexmc/ui/js/pages/trash/items.js:48",
   "phase": "U6",
-  "status": "todo",
-  "rust_path": null,
-  "test": null,
+  "status": "done",
+  "rust_path": "crates/vx-ui/src/pages/trash.rs",
+  "test": "pages::trash::tests::purging_and_emptying_ask_first",
   "notes": ""
  },
  {
@@ -4364,9 +4364,9 @@
   "kind": "bridge_call",
   "source": "vortexmc/ui/js/pages/trash/items.js:85",
   "phase": "U6",
-  "status": "todo",
-  "rust_path": null,
-  "test": null,
+  "status": "done",
+  "rust_path": "crates/vx-ui/src/pages/trash.rs",
+  "test": "pages::trash::tests::purging_and_emptying_ask_first",
   "notes": ""
  },
  {
@@ -4374,9 +4374,9 @@
   "kind": "bridge_call",
   "source": "vortexmc/ui/js/pages/trash/world_restore.js:23",
   "phase": "U6",
-  "status": "todo",
-  "rust_path": null,
-  "test": null,
+  "status": "done",
+  "rust_path": "crates/vx-ui/src/pages/trash.rs",
+  "test": "pages::trash::tests::restoring_a_world_asks_only_when_it_must",
   "notes": ""
  },
  {
@@ -4384,9 +4384,9 @@
   "kind": "bridge_call",
   "source": "vortexmc/ui/js/pages/trash/world_restore.js:39",
   "phase": "U6",
-  "status": "todo",
-  "rust_path": null,
-  "test": null,
+  "status": "done",
+  "rust_path": "crates/vx-ui/src/pages/trash.rs",
+  "test": "pages::trash::tests::restoring_a_world_asks_only_when_it_must",
   "notes": ""
  },
  {
@@ -4394,9 +4394,9 @@
   "kind": "bridge_call",
   "source": "vortexmc/ui/js/pages/trash/worlds.js:45",
   "phase": "U6",
-  "status": "todo",
-  "rust_path": null,
-  "test": null,
+  "status": "done",
+  "rust_path": "crates/vx-ui/src/pages/trash.rs",
+  "test": "pages::trash::tests::free_up_purges_exactly_the_early_ones",
   "notes": ""
  },
  {
@@ -4404,9 +4404,9 @@
   "kind": "bridge_call",
   "source": "vortexmc/ui/js/pages/trash/worlds.js:56",
   "phase": "U6",
-  "status": "todo",
-  "rust_path": null,
-  "test": null,
+  "status": "done",
+  "rust_path": "crates/vx-ui/src/pages/trash.rs",
+  "test": "pages::trash::tests::free_up_purges_exactly_the_early_ones",
   "notes": ""
  },
  {
@@ -4414,9 +4414,9 @@
   "kind": "bridge_call",
   "source": "vortexmc/ui/js/pages/trash/worlds.js:112",
   "phase": "U6",
-  "status": "todo",
-  "rust_path": null,
-  "test": null,
+  "status": "done",
+  "rust_path": "crates/vx-ui/src/pages/trash.rs",
+  "test": "pages::trash::tests::free_up_purges_exactly_the_early_ones",
   "notes": ""
  },
  {

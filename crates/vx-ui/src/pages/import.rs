@@ -910,6 +910,6 @@ mod tests {
         let e = extras_view(&review(
             json!({"java":{"path":"/j","ok":false,"reason":"not allowed"},"memory_stated":false,"width":0,"height":0}),
         ));
-        assert!(e.java.unwrap().3 == false && e.window == t("import.window_default"));
+        assert!(!e.java.unwrap().3 && e.window == t("import.window_default"));
     }
 }

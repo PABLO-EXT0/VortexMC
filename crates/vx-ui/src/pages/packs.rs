@@ -555,9 +555,7 @@ impl Packs {
     pub fn ensure_offer(&self) -> Option<Value> {
         let (ask, iris) = {
             let mut s_ = self.st();
-            let Some(v) = s_.view.clone() else {
-                return None;
-            };
+            let v = s_.view.clone()?;
             let missing = s(&v["engine"], "state") != "ready";
             let iris = s(&v["engine"], "offer") == "iris";
             if missing && !s_.asked {
@@ -965,10 +963,7 @@ pub fn compat_badge(p: &Value, view: &Value) -> Option<Badge> {
         tip: t_with(
             "packs.compat_detail",
             &[
-                (
-                    "formats",
-                    &p["formats"].to_string().trim_matches('"').to_string(),
-                ),
+                ("formats", p["formats"].to_string().trim_matches('"')),
                 (
                     "format",
                     &view["format"]

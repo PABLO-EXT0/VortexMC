@@ -84,9 +84,9 @@
   "kind": "dialog",
   "source": "vortexmc/ui/js/components/packreview.js:91",
   "phase": "U6",
-  "status": "todo",
-  "rust_path": null,
-  "test": null,
+  "status": "done",
+  "rust_path": "crates/vx-ui/src/pages/dialogs.rs",
+  "test": "pages::dialogs::tests::the_review_dialog_will_not_send_options_until_the_gate_is_open",
   "notes": ""
  },
  {
@@ -94,9 +94,9 @@
   "kind": "dialog",
   "source": "vortexmc/ui/js/components/removal.js:21",
   "phase": "U6",
-  "status": "todo",
-  "rust_path": null,
-  "test": null,
+  "status": "done",
+  "rust_path": "crates/vx-ui/src/pages/removal.rs",
+  "test": "pages::removal::tests::without_a_backup_the_person_chooses_and_cancelling_removes_nothing",
   "notes": ""
  },
  {
@@ -104,9 +104,9 @@
   "kind": "dialog",
   "source": "vortexmc/ui/js/components/removal.js:63",
   "phase": "U6",
-  "status": "todo",
-  "rust_path": null,
-  "test": null,
+  "status": "done",
+  "rust_path": "crates/vx-ui/src/pages/removal.rs",
+  "test": "pages::removal::tests::nothing_leaves_the_world_trash_early_without_asking",
   "notes": ""
  },
  {
@@ -144,9 +144,9 @@
   "kind": "dialog",
   "source": "vortexmc/ui/js/components/transfer_sheet.js:43",
   "phase": "U6",
-  "status": "todo",
-  "rust_path": null,
-  "test": null,
+  "status": "done",
+  "rust_path": "crates/vx-ui/src/pages/dialogs.rs",
+  "test": "pages::dialogs::transfer_tests::the_sheet_gates_start_and_replans_on_every_change",
   "notes": ""
  },
  {
@@ -394,9 +394,9 @@
   "kind": "dialog",
   "source": "vortexmc/ui/js/pages/discover/install.js:17",
   "phase": "U6",
-  "status": "todo",
-  "rust_path": null,
-  "test": null,
+  "status": "done",
+  "rust_path": "crates/vx-ui/src/pages/install.rs",
+  "test": "pages::install::tests::warnings_need_install_anyway_and_pass_warned_true",
   "notes": ""
  },
  {
@@ -404,9 +404,9 @@
   "kind": "dialog",
   "source": "vortexmc/ui/js/pages/discover/versions.js:62",
   "phase": "U6",
-  "status": "todo",
-  "rust_path": null,
-  "test": null,
+  "status": "done",
+  "rust_path": "crates/vx-ui/src/pages/install.rs",
+  "test": "pages::install::tests::version_rows_and_filters",
   "notes": ""
  },
  {
@@ -614,9 +614,9 @@
   "kind": "dialog",
   "source": "vortexmc/ui/js/pages/instances/importwizard.js:98",
   "phase": "U6",
-  "status": "todo",
-  "rust_path": null,
-  "test": null,
+  "status": "done",
+  "rust_path": "crates/vx-ui/src/pages/dialogs.rs",
+  "test": "pages::dialogs::tests::the_wizard_install_button_obeys_the_same_gate",
   "notes": ""
  },
  {
@@ -764,9 +764,9 @@
   "kind": "dialog",
   "source": "vortexmc/ui/js/pages/trash/items.js:36",
   "phase": "U6",
-  "status": "todo",
-  "rust_path": null,
-  "test": null,
+  "status": "done",
+  "rust_path": "crates/vx-ui/src/pages/trash.rs",
+  "test": "pages::trash::tests::restore_never_overwrites_and_asks_for_a_copy",
   "notes": ""
  },
  {
@@ -774,9 +774,9 @@
   "kind": "dialog",
   "source": "vortexmc/ui/js/pages/trash/items.js:42",
   "phase": "U6",
-  "status": "todo",
-  "rust_path": null,
-  "test": null,
+  "status": "done",
+  "rust_path": "crates/vx-ui/src/pages/trash.rs",
+  "test": "pages::trash::tests::purging_and_emptying_ask_first",
   "notes": ""
  },
  {
@@ -784,9 +784,9 @@
   "kind": "dialog",
   "source": "vortexmc/ui/js/pages/trash/items.js:47",
   "phase": "U6",
-  "status": "todo",
-  "rust_path": null,
-  "test": null,
+  "status": "done",
+  "rust_path": "crates/vx-ui/src/pages/trash.rs",
+  "test": "pages::trash::tests::purging_and_emptying_ask_first",
   "notes": ""
  },
  {
@@ -794,9 +794,9 @@
   "kind": "dialog",
   "source": "vortexmc/ui/js/pages/trash/world_restore.js:15",
   "phase": "U6",
-  "status": "todo",
-  "rust_path": null,
-  "test": null,
+  "status": "done",
+  "rust_path": "crates/vx-ui/src/pages/trash.rs",
+  "test": "pages::trash::tests::restoring_a_world_asks_only_when_it_must",
   "notes": ""
  },
  {
@@ -804,9 +804,9 @@
   "kind": "dialog",
   "source": "vortexmc/ui/js/pages/trash/world_restore.js:63",
   "phase": "U6",
-  "status": "todo",
-  "rust_path": null,
-  "test": null,
+  "status": "done",
+  "rust_path": "crates/vx-ui/src/pages/trash.rs",
+  "test": "pages::trash::tests::deleting_a_world_for_good_needs_its_name",
   "notes": ""
  },
  {
@@ -814,9 +814,9 @@
   "kind": "dialog",
   "source": "vortexmc/ui/js/pages/trash/worlds.js:54",
   "phase": "U6",
-  "status": "todo",
-  "rust_path": null,
-  "test": null,
+  "status": "done",
+  "rust_path": "crates/vx-ui/src/pages/trash.rs",
+  "test": "pages::trash::tests::emptying_the_world_trash_asks_and_clears_the_selection",
   "notes": ""
  }
 ]

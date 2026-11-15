@@ -234,9 +234,9 @@
   "kind": "component",
   "source": "vortexmc/ui/js/pages/discover/filters.js",
   "phase": "U6",
-  "status": "todo",
-  "rust_path": null,
-  "test": null,
+  "status": "done",
+  "rust_path": "crates/vx-ui/src/pages/discover.rs",
+  "test": "pages::discover::tests::chips_hide_what_the_target_locks",
   "notes": ""
  },
  {
@@ -244,19 +244,19 @@
   "kind": "component",
   "source": "vortexmc/ui/js/pages/discover/horizon.js",
   "phase": "U6",
-  "status": "todo",
+  "status": "disputed",
   "rust_path": null,
   "test": null,
-  "notes": ""
+  "notes": "Horizon Discover (registry search, native-mod view, consent) belongs to U8 (Opus: trust and consent flows). U6 hands over: Discover::mount returns Mount::Horizon and the host navigates to the instance. Needs a human to re-phase to U8."
  },
  {
   "id": "component/pages/discover/install.js",
   "kind": "component",
   "source": "vortexmc/ui/js/pages/discover/install.js",
   "phase": "U6",
-  "status": "todo",
-  "rust_path": null,
-  "test": null,
+  "status": "done",
+  "rust_path": "crates/vx-ui/src/pages/install.rs",
+  "test": "pages::install::tests::one_click_stays_one_click",
   "notes": ""
  },
  {
@@ -264,9 +264,9 @@
   "kind": "component",
   "source": "vortexmc/ui/js/pages/discover/results.js",
   "phase": "U6",
-  "status": "todo",
-  "rust_path": null,
-  "test": null,
+  "status": "done",
+  "rust_path": "crates/vx-ui/src/pages/discover.rs",
+  "test": "pages::discover::tests::action_slot_follows_the_javascript",
   "notes": ""
  },
  {
@@ -274,9 +274,9 @@
   "kind": "component",
   "source": "vortexmc/ui/js/pages/discover/target.js",
   "phase": "U6",
-  "status": "todo",
-  "rust_path": null,
-  "test": null,
+  "status": "done",
+  "rust_path": "crates/vx-ui/src/pages/discover.rs",
+  "test": "pages::discover::tests::target_view_and_prefetch_spec",
   "notes": ""
  },
  {
@@ -284,9 +284,9 @@
   "kind": "component",
   "source": "vortexmc/ui/js/pages/discover/versions.js",
   "phase": "U6",
-  "status": "todo",
-  "rust_path": null,
-  "test": null,
+  "status": "done",
+  "rust_path": "crates/vx-ui/src/pages/install.rs",
+  "test": "pages::install::tests::version_rows_and_filters",
   "notes": ""
  },
  {
@@ -814,9 +814,9 @@
   "kind": "component",
   "source": "vortexmc/ui/js/pages/instances/import_loader.js",
   "phase": "U6",
-  "status": "todo",
-  "rust_path": null,
-  "test": null,
+  "status": "done",
+  "rust_path": "crates/vx-ui/src/pages/import.rs",
+  "test": "pages::import::tests::loader_section_follows_the_choice",
   "notes": ""
  },
  {
@@ -824,9 +824,9 @@
   "kind": "component",
   "source": "vortexmc/ui/js/pages/instances/importwizard.js",
   "phase": "U6",
-  "status": "todo",
-  "rust_path": null,
-  "test": null,
+  "status": "done",
+  "rust_path": "crates/vx-ui/src/pages/import.rs",
+  "test": "pages::import::tests::full_import_flow_sends_the_exact_options",
   "notes": ""
  },
  {
@@ -864,9 +864,9 @@
   "kind": "component",
   "source": "vortexmc/ui/js/pages/modpacks/flow.js",
   "phase": "U6",
-  "status": "todo",
-  "rust_path": null,
-  "test": null,
+  "status": "done",
+  "rust_path": "crates/vx-ui/src/pages/modpacks.rs",
+  "test": "pages::modpacks::tests::review_then_install_navigates_to_the_new_instance",
   "notes": ""
  },
  {
@@ -874,9 +874,9 @@
   "kind": "component",
   "source": "vortexmc/ui/js/pages/packs/head.js",
   "phase": "U6",
-  "status": "todo",
-  "rust_path": null,
-  "test": null,
+  "status": "done",
+  "rust_path": "crates/vx-ui/src/pages/packs.rs",
+  "test": "pages::packs::tests::reorder_is_shown_at_once_and_a_refusal_reloads",
   "notes": ""
  },
  {
@@ -884,9 +884,9 @@
   "kind": "component",
   "source": "vortexmc/ui/js/pages/packs/resource.js",
   "phase": "U6",
-  "status": "todo",
-  "rust_path": null,
-  "test": null,
+  "status": "done",
+  "rust_path": "crates/vx-ui/src/pages/packs.rs",
+  "test": "pages::packs::tests::reorder_is_shown_at_once_and_a_refusal_reloads",
   "notes": ""
  },
  {
@@ -894,9 +894,9 @@
   "kind": "component",
   "source": "vortexmc/ui/js/pages/packs/row.js",
   "phase": "U6",
-  "status": "todo",
-  "rust_path": null,
-  "test": null,
+  "status": "done",
+  "rust_path": "crates/vx-ui/src/pages/packs.rs",
+  "test": "pages::packs::tests::reorder_is_shown_at_once_and_a_refusal_reloads",
   "notes": ""
  },
  {
@@ -904,9 +904,9 @@
   "kind": "component",
   "source": "vortexmc/ui/js/pages/packs/shader.js",
   "phase": "U6",
-  "status": "todo",
-  "rust_path": null,
-  "test": null,
+  "status": "done",
+  "rust_path": "crates/vx-ui/src/pages/packs.rs",
+  "test": "pages::packs::tests::reorder_is_shown_at_once_and_a_refusal_reloads",
   "notes": ""
  },
  {
@@ -1094,9 +1094,9 @@
   "kind": "component",
   "source": "vortexmc/ui/js/pages/trash/items.js",
   "phase": "U6",
-  "status": "todo",
-  "rust_path": null,
-  "test": null,
+  "status": "done",
+  "rust_path": "crates/vx-ui/src/pages/trash.rs",
+  "test": "pages::trash::tests::items_view_filters_and_flags_leaving_soon",
   "notes": ""
  },
  {
@@ -1104,9 +1104,9 @@
   "kind": "component",
   "source": "vortexmc/ui/js/pages/trash/world_restore.js",
   "phase": "U6",
-  "status": "todo",
-  "rust_path": null,
-  "test": null,
+  "status": "done",
+  "rust_path": "crates/vx-ui/src/pages/trash.rs",
+  "test": "pages::trash::tests::restoring_a_world_asks_only_when_it_must",
   "notes": ""
  },
  {
@@ -1114,9 +1114,9 @@
   "kind": "component",
   "source": "vortexmc/ui/js/pages/trash/worlds.js",
   "phase": "U6",
-  "status": "todo",
-  "rust_path": null,
-  "test": null,
+  "status": "done",
+  "rust_path": "crates/vx-ui/src/pages/trash.rs",
+  "test": "pages::trash::tests::world_view_countdowns_tick_and_soon_marks",
   "notes": ""
  },
  {
@@ -1184,9 +1184,9 @@
   "kind": "component",
   "source": "vortexmc/ui/js/components/contentcard.js",
   "phase": "U6",
-  "status": "todo",
-  "rust_path": null,
-  "test": null,
+  "status": "done",
+  "rust_path": "crates/vx-ui/src/pages/content.rs",
+  "test": "pages::content::tests::meta_tags_and_age",
   "notes": ""
  },
  {
@@ -1514,9 +1514,9 @@
   "kind": "component",
   "source": "vortexmc/ui/js/components/packreview.js",
   "phase": "U6",
-  "status": "todo",
-  "rust_path": null,
-  "test": null,
+  "status": "done",
+  "rust_path": "crates/vx-ui/src/pages/review.rs",
+  "test": "pages::review::tests::unsafe_archives_need_every_confirmation",
   "notes": ""
  },
  {
@@ -1594,9 +1594,9 @@
   "kind": "component",
   "source": "vortexmc/ui/js/components/removal.js",
   "phase": "U6",
-  "status": "todo",
-  "rust_path": null,
-  "test": null,
+  "status": "done",
+  "rust_path": "crates/vx-ui/src/pages/removal.rs",
+  "test": "pages::removal::tests::nothing_leaves_the_world_trash_early_without_asking",
   "notes": ""
  },
  {
@@ -1804,9 +1804,9 @@
   "kind": "component",
   "source": "vortexmc/ui/js/components/transfer_sheet.js",
   "phase": "U6",
-  "status": "todo",
-  "rust_path": null,
-  "test": null,
+  "status": "done",
+  "rust_path": "crates/vx-ui/src/pages/transfer.rs",
+  "test": "pages::transfer::tests::running_a_transfer_sends_the_exact_options_and_offers_undo",
   "notes": ""
  },
  {
@@ -1814,9 +1814,9 @@
   "kind": "component",
   "source": "vortexmc/ui/js/components/transfer_view.js",
   "phase": "U6",
-  "status": "todo",
-  "rust_path": null,
-  "test": null,
+  "status": "done",
+  "rust_path": "crates/vx-ui/src/pages/transfer.rs",
+  "test": "pages::transfer::tests::running_a_transfer_sends_the_exact_options_and_offers_undo",
   "notes": ""
  },
  {
@@ -1834,9 +1834,9 @@
   "kind": "component",
   "source": "vortexmc/ui/js/components/updates.js",
   "phase": "U6",
-  "status": "todo",
-  "rust_path": null,
-  "test": null,
+  "status": "done",
+  "rust_path": "crates/vx-ui/src/pages/updates.rs",
+  "test": "pages::updates::tests::told_once_per_version",
   "notes": ""
  },
  {

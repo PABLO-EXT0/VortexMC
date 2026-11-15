@@ -10,7 +10,7 @@ export struct U6Tag { kind: string, text: string }
 // kind: primary | secondary | ghost | danger | danger-quiet; icon-only when label is empty
 export struct U6Act { id: string, label: string, icon: string, kind: string, enabled: bool, busy: bool, progress: float, a11y: string }
 export struct U6Notice { kind: string, title: string, body: string, act-id: string, act-label: string }
-export struct U6Card { key: string, title: string, meta: string, summary: string, tags: [U6Tag], age: string, icon: image, has-icon: bool, glyph: string, acts: [U6Act], incompatible: bool, x: length, y: length, w: length, h: length }
+export struct U6Card { key: string, title: string, meta: string, summary: string, tags: [U6Tag], age: string, icon: image, has-icon: bool, glyph: string, acts: [U6Act], incompatible: bool, prefetch: string, x: length, y: length, w: length, h: length }
 // kind: row | header | note. `toggle`: "" | "on" | "off". Headers and notes use title only.
 export struct U6Row { id: string, kind: string, title: string, sub: string, desc: string, mono: string, badges: [U6Tag], acts: [U6Act], toggle: string, toggle-label: string, selectable: bool, selected: bool,
     thumb: image, has-thumb: bool, rank: string, y: length, h: length }
@@ -142,7 +142,13 @@ component U6CardView inherits Rectangle {
             }
         }
     }
-    TouchArea { height: 60px; width: parent.width - 120px; mouse-cursor: pointer; clicked => { root.act("open", root.c.key); } }
+    hover := TouchArea {
+        height: 60px;
+        width: parent.width - 120px;
+        mouse-cursor: pointer;
+        clicked => { root.act("open", root.c.key); }
+        changed has-hover => { root.act("hover", root.c.key + (self.has-hover ? "|1" : "|0")); }
+    }
 }
 
 // one list row (packs, trash, worlds): grip/rank/toggle/thumb, title, lines, badges, actions
@@ -155,6 +161,14 @@ component U6RowView inherits Rectangle {
     accessible-label: root.r.title + (root.r.sub != "" ? ". " + root.r.sub : "");
     if root.r.kind == "header": Text { x: Theme.space-2; text: root.r.title; color: Theme.text-1; font-weight: 600; vertical-alignment: center; }
     if root.r.kind == "note": Text { x: Theme.space-2; text: root.r.title; color: Theme.text-3; wrap: word-wrap; vertical-alignment: center; width: parent.width - Theme.space-4; }
+    if root.r.kind == "row" && root.r.rank != "": FocusScope {
+        // Alt+Up / Alt+Down move the pack in the order, same as the arrow buttons
+        key-pressed(e) => {
+            if e.modifiers.alt && e.text == Key.UpArrow { root.act("up", root.r.id); return accept; }
+            if e.modifiers.alt && e.text == Key.DownArrow { root.act("down", root.r.id); return accept; }
+            reject
+        }
+    }
     if root.r.kind == "row": HorizontalLayout {
         padding: Theme.space-3;
         spacing: Theme.space-3;
@@ -223,7 +237,7 @@ component U6DialogView inherits Rectangle {
                     if b.kind == "type": VerticalLayout {
                         spacing: Theme.space-2;
                         Text { text: b.title; color: Theme.text-2; }
-                        Field { placeholder: b.text; text <=> U6Data.dlg-text; edited(t) => { U6Data.act("dialog.text", "type", t); } }
+                        Field { placeholder: b.text; text <=> U6Data.dlg-text; edited(t) => { U6Data.act("dialog.text", "type", t); } committed(t) => { U6Data.act("dialog.text", "type", t); U6Data.act("dialog", "confirm", ""); } }
                     }
                     if b.kind == "select": VerticalLayout {
                         spacing: Theme.space-2;

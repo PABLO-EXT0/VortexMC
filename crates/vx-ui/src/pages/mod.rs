@@ -15,6 +15,7 @@ pub mod review;
 pub mod snap;
 pub mod transfer;
 pub mod trash;
+pub mod updates;
 
 #[cfg(test)]
 mod keys {
@@ -33,6 +34,7 @@ mod keys {
             include_str!("review.rs"),
             include_str!("transfer.rs"),
             include_str!("trash.rs"),
+            include_str!("updates.rs"),
         ];
         let mut missing = vec![];
         for src in sources {

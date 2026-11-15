@@ -447,11 +447,17 @@ pub enum WizardCmd {
 pub struct WizardForm {
     pub w: Arc<Mutex<Wizard>>,
     tx: Sender<WizardCmd>,
+    /// What was last drawn: shown (buttons asleep) while the worker holds the wizard on a backend call, so the UI never waits.
+    shown: Mutex<(Vec<Blk>, Vec<Act>)>,
 }
 
 impl WizardForm {
     pub fn new(w: Arc<Mutex<Wizard>>, tx: Sender<WizardCmd>) -> Self {
-        Self { w, tx }
+        Self {
+            w,
+            tx,
+            shown: Mutex::new((vec![], vec![])),
+        }
     }
 }
 
@@ -467,7 +473,55 @@ impl Form for WizardForm {
         "wide"
     }
     fn blocks(&self) -> Vec<Blk> {
-        let w = self.w.lock().unwrap();
+        let Ok(w) = self.w.try_lock() else {
+            return self.shown.lock().unwrap().0.clone();
+        };
+        let out = wizard_blocks(&w);
+        self.shown.lock().unwrap().0 = out.clone();
+        out
+    }
+    fn buttons(&self) -> Vec<Act> {
+        let Ok(w) = self.w.try_lock() else {
+            return self
+                .shown
+                .lock()
+                .unwrap()
+                .1
+                .iter()
+                .cloned()
+                .map(|mut a| {
+                    a.enabled = false;
+                    a
+                })
+                .collect();
+        };
+        let out = wizard_buttons(&w);
+        self.shown.lock().unwrap().1 = out.clone();
+        out
+    }
+    fn check(&mut self, id: &str, on: bool) {
+        let Ok(mut w) = self.w.try_lock() else { return };
+        wizard_check(&mut w, id, on);
+    }
+    fn text(&mut self, id: &str, text: &str) {
+        let Ok(mut w) = self.w.try_lock() else { return };
+        if let Some(f) = w.form.as_mut() {
+            review_text(f, id, text);
+        }
+    }
+    fn link(&mut self, id: &str) {
+        let _ = self.tx.send(WizardCmd::Pick(id.into()));
+    }
+    fn press(&mut self, id: &str) -> bool {
+        self.press_inner(id)
+    }
+    fn dismissed(&mut self) {
+        let _ = self.tx.send(WizardCmd::Done);
+    }
+}
+
+fn wizard_blocks(w: &Wizard) -> Vec<Blk> {
+    {
         let mut out = vec![];
         if let Some(n) = w.screen.step() {
             let names = super::import::steps();
@@ -586,8 +640,10 @@ impl Form for WizardForm {
         }
         out
     }
-    fn buttons(&self) -> Vec<Act> {
-        let w = self.w.lock().unwrap();
+}
+
+fn wizard_buttons(w: &Wizard) -> Vec<Act> {
+    {
         match &w.screen {
             Screen::Loading => vec![],
             Screen::Sources(_) | Screen::NoSources { .. } => vec![
@@ -628,38 +684,33 @@ impl Form for WizardForm {
             ],
         }
     }
-    fn check(&mut self, id: &str, on: bool) {
-        let mut w = self.w.lock().unwrap();
-        if let Some(c) = id.strip_prefix("cat:") {
-            w.toggle_category(c, on);
-        } else if matches!(id, "use_java" | "identify" | "move") {
-            match id {
-                "use_java" => w.extra.use_java = on,
-                "identify" => w.extra.identify = on,
-                _ => w.extra.move_ = on,
-            }
-        } else if let Some(f) = w.form.as_mut() {
-            review_check(f, id, on);
+}
+
+fn wizard_check(w: &mut Wizard, id: &str, on: bool) {
+    if let Some(c) = id.strip_prefix("cat:") {
+        w.toggle_category(c, on);
+    } else if matches!(id, "use_java" | "identify" | "move") {
+        match id {
+            "use_java" => w.extra.use_java = on,
+            "identify" => w.extra.identify = on,
+            _ => w.extra.move_ = on,
         }
+    } else if let Some(f) = w.form.as_mut() {
+        review_check(f, id, on);
     }
-    fn text(&mut self, id: &str, text: &str) {
-        let mut w = self.w.lock().unwrap();
-        if let Some(f) = w.form.as_mut() {
-            review_text(f, id, text);
-        }
-    }
-    fn link(&mut self, id: &str) {
-        let _ = self.tx.send(WizardCmd::Pick(id.into()));
-    }
-    fn press(&mut self, id: &str) -> bool {
+}
+
+impl WizardForm {
+    fn press_inner(&mut self, id: &str) -> bool {
         let cmd = match id {
             "folder" => WizardCmd::PickFolder,
             "zip" => WizardCmd::FromZip,
             "continue" => WizardCmd::Continue,
             "back" => WizardCmd::Back,
             "install" => {
-                if self.w.lock().unwrap().options().is_none() {
-                    return false; // the gate
+                match self.w.try_lock() {
+                    Ok(w) if w.options().is_some() => {}
+                    _ => return false, // the gate (or the worker is busy)
                 }
                 WizardCmd::Install
             }
@@ -672,9 +723,6 @@ impl Form for WizardForm {
         let close = matches!(cmd, WizardCmd::Done | WizardCmd::FromZip);
         let _ = self.tx.send(cmd);
         close
-    }
-    fn dismissed(&mut self) {
-        let _ = self.tx.send(WizardCmd::Done);
     }
 }
 

@@ -55,6 +55,8 @@ pub struct CardSpec {
     pub icon_url: String,
     pub incompatible: bool,
     pub acts: Vec<ActSpec>,
+    /// `data-prefetch` of the JS card: the spec the hover sends after 120 ms.
+    pub prefetch: String,
 }
 
 #[derive(Debug, Clone, Default, PartialEq)]
@@ -376,6 +378,7 @@ pub fn discover_snap(
                 },
                 incompatible: c.incompatible,
                 acts,
+                prefetch: c.prefetch.unwrap_or_default(),
             });
         }
     }

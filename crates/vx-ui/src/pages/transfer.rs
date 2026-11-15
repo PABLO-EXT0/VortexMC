@@ -889,7 +889,7 @@ mod tests {
             panic!()
         };
         let (_, text) = blocked.unwrap();
-        assert_eq!(text.matches("a").count() > 0, true);
+        assert!(text.contains('a'));
         assert_eq!(
             text,
             t_with(

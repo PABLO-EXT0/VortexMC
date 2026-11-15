@@ -129,6 +129,7 @@ pub fn window(snap: &Snap, scroll: f32, w: f32, h: f32, icons: &mut Icons) -> Wi
                 glyph: glyph(&spec.title),
                 acts: model(spec.acts.iter().map(act_slint).collect()),
                 incompatible: spec.incompatible,
+                prefetch: spec.prefetch.as_str().into(),
                 x: c as f32 * (cw + GAP),
                 y: gr as f32 * step,
                 w: cw,

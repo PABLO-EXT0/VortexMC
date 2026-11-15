@@ -73,6 +73,7 @@ pub struct Host {
     icon_src: IconSource,
     remember: Remember,
     memory: Mutex<Memory>,
+    prefetch: Mutex<crate::prefetch::Prefetch>,
     store: Arc<crate::store::Store<crate::store::AppState>>,
     st: Mutex<UiState>,
     subs: Mutex<Vec<vx_core::events::Subscription>>,
@@ -128,6 +129,7 @@ impl Host {
             icon_src,
             remember,
             memory: Mutex::new(Memory::default()),
+            prefetch: Mutex::new(crate::prefetch::Prefetch::default()),
             store,
             subs: Mutex::new(vec![]),
             st: Mutex::new(UiState {
@@ -526,6 +528,7 @@ impl Host {
         let id = route_id.to_string();
         let empty = id != "discover" && id != "packs" && id != "trash";
         self.post(move |me, win| {
+            win.global::<U6Data>().set_field_text("".into());
             if empty {
                 u6view::apply(win, &Snap::default(), 0.0, 0.0, 0.0, &mut Icons::default());
             } else {
@@ -577,6 +580,8 @@ impl Host {
                 ));
             }
             Ok(Mount::Page(d)) => {
+                let query = d.ui.query.clone();
+                self.post(move |_, win| win.global::<U6Data>().set_field_text(query.into()));
                 let d = Arc::new(Mutex::new(*d));
                 self.st.lock().unwrap().page = PageCtl::Discover {
                     d,
@@ -727,6 +732,10 @@ impl Host {
             ("retry", _) => {
                 std::thread::spawn(move || me.search(true));
             }
+            ("card.hover", arg2) => {
+                let (key, on) = arg2.split_once('|').unwrap_or((arg2, "0"));
+                self.hover(key, on == "1");
+            }
             (a, key) if a.starts_with("card.") => {
                 let action = a["card.".len()..].to_string();
                 let key = key.to_string();
@@ -734,6 +743,57 @@ impl Host {
             }
             _ => {}
         }
+    }
+
+    /// prefetch.js: resting on a card for 120 ms warms what its versions drawer needs; leaving cancels.
+    fn hover(self: &Arc<Self>, key: &str, on: bool) {
+        use crate::prefetch;
+        let ms = || {
+            std::time::SystemTime::now()
+                .duration_since(std::time::UNIX_EPOCH)
+                .map_or(0, |d| d.as_millis() as u64)
+        };
+        let act = if on {
+            let spec = {
+                let snap = &self.st.lock().unwrap().snap;
+                snap.cards
+                    .iter()
+                    .find(|c| c.key == key)
+                    .and_then(|c| prefetch::parse_spec(&c.prefetch))
+            };
+            let enabled = prefetch::enabled(self.store.get().config.as_ref());
+            let target = key
+                .bytes()
+                .fold(7u64, |h, b| h.wrapping_mul(31).wrapping_add(b as u64));
+            let a = self
+                .prefetch
+                .lock()
+                .unwrap()
+                .enter(ms(), target, spec, enabled);
+            let me = self.clone();
+            std::thread::spawn(move || {
+                std::thread::sleep(std::time::Duration::from_millis(prefetch::DELAY_MS + 5));
+                let a = me.prefetch.lock().unwrap().tick(ms());
+                me.run_prefetch(a);
+            });
+            a
+        } else {
+            self.prefetch.lock().unwrap().leave(false)
+        };
+        self.run_prefetch(act);
+    }
+
+    fn run_prefetch(&self, a: Option<crate::prefetch::Action>) {
+        use crate::prefetch::Action;
+        let (name, spec) = match a {
+            Some(Action::Prefetch(s)) => ("prefetch", s),
+            Some(Action::Cancel(s)) => ("cancel_prefetch", s),
+            _ => return,
+        };
+        let api = self.api.clone();
+        std::thread::spawn(move || {
+            let _ = api.call(name, vec![json!(spec.kind), spec.r#ref]); // a refusal (Lite, rate limit) is not an error to show
+        });
     }
 
     fn hit_by_key(&self, key: &str) -> Option<(Value, Value, bool)> {
@@ -1724,10 +1784,33 @@ pub fn install_into_shell(
         icons.unwrap_or_else(|| Arc::new(|_: &str| None)),
         remember,
     );
-    for ev in ["trash", "world_trash"] {
-        let h = host.clone();
-        let sub = core.bridge.on(ev, move |_| h.trash_changed());
-        host.subs.lock().unwrap().push(sub);
-    }
+    let h = host.clone();
+    host.subs
+        .lock()
+        .unwrap()
+        .extend(crate::pages::trash::subscribe(
+            &core.bridge,
+            Arc::new(move || h.trash_changed()),
+        ));
+    let (h, told) = (
+        host.clone(),
+        Mutex::new(crate::pages::updates::Told::default()),
+    );
+    host.subs
+        .lock()
+        .unwrap()
+        .push(core.bridge.on("update", move |status| {
+            if let Some(msg) = told.lock().unwrap().on_update(status) {
+                let go = h.go.clone();
+                h.show_toast(
+                    ToastKind::Info,
+                    msg,
+                    Some((
+                        crate::i18n::t("common.view"),
+                        Box::new(move || go(crate::pages::updates::VIEW_HASH)),
+                    )),
+                );
+            }
+        }));
     HOST.with(|c| *c.borrow_mut() = Some(host));
 }

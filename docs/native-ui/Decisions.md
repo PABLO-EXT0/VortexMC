@@ -39,3 +39,23 @@ The goldens are webview screenshots of whole pages; U3 owns only the chrome. The
 - **`dom.js` row.** Options: `disputed` (needs a human) or `n/a`. Chosen: `n/a` with reason, since the hyperscript helper has no counterpart in a declarative UI.
 - **Theme global split.** `Theme` moved to `ui/theme.slint` (re-exported from `shell.slint`) so kit and gallery can import it without a cycle; ~20 tokens added.
 - **Radio is its own component** (Slint needs a constant accessible role), and `Check` is checkbox only.
+
+## 2026-11-15, U6 (Discover, Modpacks, Packs, Trash, Import)
+
+**1. Flows are the JS flows, line for line, over three seams.** Options: port each page as Slint callbacks calling the bridge directly; port with async/await-like futures; blocking flows on worker threads behind traits. Chose `pages::port` (`Api`, `Tasks`, `Ui`): a flow blocks its worker thread exactly where the JS awaited (a dialog, a task), the UI thread only draws. Why: the bridge already forbids calls on the UI thread, every flow (install plan, review gate, removal, restore, transfer) is then testable with a scripted backend (95 tests), and the same code runs in the window.
+
+**2. One generic Slint host for the three pages, one `act(area, id, arg)` callback.** Options: a Slint component per page with its own callbacks (more Slint, every rule split across two languages); one data-driven host. Chose `ui/u6.slint` (`U6Host`, `U6Data`): cards, rows, tabs, notices, dialog blocks, option picker and a toast are plain models, windowed in Rust. Why: all decisions stay in tested Rust, `shell.slint` gains five lines (import, export, `u6-visible`, one `if`), the parallel U4/U5/U7 sessions have almost nothing to merge against.
+
+**3. Look deviations are `disputed` rows, not hidden.** The goldens show page bodies per layout (Crit "Addons", Prism browse, ...: ledger `layout/*`, still `todo` by Decisions 8 of U3). U6 draws the Vortex-layout structure from the JS (search, kind tabs, target, filters, cards, chips, notices) but the Discover filters are option buttons that open a picker instead of the side column and `select` popovers, a result card has icon buttons (Versions, View online) instead of the "..." menu, and cards are a plain grid. `page/discover`, `page/packs`, `page/trash` are `disputed` for a human to accept; logic rows are `done` with tests.
+
+**4. Project pictures: decoded off the UI thread at 96 px, 8 MB LRU.** Options: keep Slint `Image` per card (Slint keeps the full decoded bitmap), decode full size and let the renderer scale, decode at display size into our own cache. Chose `imgcache::ImageCache` (byte budget 8 MB, evicts oldest, failures cost nothing and are not retried, cleared on leaving the page); `Image::from_rgba8` is made per drawn card only. Pictures come from `vx_net::icon_cache` through one new `NativeHost.icons` closure (the same cache the webview's `/icon?u=` used); pack thumbnails (`pack_thumbnail` data URLs) are written to a temp file only to decode them (no image crate added; Slint's loader reads files), then deleted.
+
+**5. `NativeHost.icons` and one `vx-shell/native.rs` line.** The only edit outside `vx-ui`: the host passes the icon cache's `get` as a closure. No backend behaviour change.
+
+**6. The unsafe-archive gate is checked three times.** `ReviewForm::confirm` (answers nothing until every box is ticked), the dialog forms (`ReviewDialog`, the wizard's Import button stay asleep), and `modpacks::gate_open` (the options are checked again before `install_modpack` is called). Typed deletion of a world and the transfer's "Transfer anyway" use the same layering (`confirm_typed` compares the typed text itself; `Transfer::begin_run` re-checks `ready()`).
+
+**7. `discover/horizon.js` and its three bridge calls are not U6.** Horizon Discover has its own source, the native-mod trust view and consent (Opus, U8). `Discover::mount` returns `Mount::Horizon` and the host navigates to the instance page; the four rows are `disputed` ("re-phase to U8").
+
+**8. Eight "shortcut" rows are not shortcuts.** The generator matched error/problem code literals (`manual_download`, `skipped`, `offline`, `network`, `world_conflict`, ...) as key names; they are `n/a` with that reason. The three real ones (Alt+Up/Down reorder, Enter in the preset name, Enter in the typed confirmation) are done.
+
+**9. Dates use UTC offset 0.** `time_ago`/`format_when` take an offset; the window passes 0 until the shell exposes the local one (U2 decision on dates still applies). Wrong only by hours in "Today, 14:05" style strings.

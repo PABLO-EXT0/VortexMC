@@ -13,6 +13,22 @@ use std::collections::BTreeSet;
 pub const SOON_DAYS: i64 = 2;
 pub const SOON_SECONDS: f64 = 86_400.0;
 pub const TICK_MS: u64 = 60_000;
+/// The two backend events that reload the lists.
+pub const EVENTS: [&str; 2] = ["trash", "world_trash"];
+
+/// Reload on `trash` / `world_trash` (the pages call this once; keep the subscriptions while the app lives).
+pub fn subscribe(
+    bridge: &crate::bridge::Bridge,
+    changed: std::sync::Arc<dyn Fn() + Send + Sync>,
+) -> Vec<vx_core::events::Subscription> {
+    EVENTS
+        .iter()
+        .map(|e| {
+            let f = changed.clone();
+            bridge.on(e, move |_| f())
+        })
+        .collect()
+}
 
 /// The tab a link asks for (`#/trash?tab=worlds`); anything else is the first.
 pub fn tab_from(query_tab: Option<&str>) -> &'static str {
@@ -75,20 +91,11 @@ pub enum ItemsView {
     },
 }
 
+#[derive(Default)]
 pub struct ItemsPanel {
     pub data: Option<Value>,
     pub kind: String,
     pub query: String,
-}
-
-impl Default for ItemsPanel {
-    fn default() -> Self {
-        Self {
-            data: None,
-            kind: String::new(),
-            query: String::new(),
-        }
-    }
 }
 
 impl ItemsPanel {
@@ -705,6 +712,7 @@ impl WorldsPanel {
 mod tests {
     use super::*;
     use crate::pages::port::testkit::*;
+    use std::sync::Arc;
 
     fn setup() -> (FakeApi, FakeUi) {
         crate::i18n::set_locale("en");
@@ -984,6 +992,51 @@ mod tests {
         api.on("restore_world_trash", Err(err("io", "disk")));
         assert!(!restore_flow(&api, &ui, &it));
         assert_eq!(ui.toast_texts(), ["disk"]);
+    }
+
+    #[test]
+    fn trash_events_reload_the_lists() {
+        use std::sync::atomic::{AtomicUsize, Ordering};
+        let bus = Arc::new(vx_core::events::EventBus::default());
+        let b = crate::bridge::Bridge::new(
+            Arc::new(|_, _| json!({"ok":true,"data":null})),
+            bus.clone(),
+            vec![],
+        );
+        let n = Arc::new(AtomicUsize::new(0));
+        let n2 = n.clone();
+        let _subs = subscribe(
+            &b,
+            Arc::new(move || {
+                n2.fetch_add(1, Ordering::SeqCst);
+            }),
+        );
+        bus.emit("trash", json!({}));
+        bus.emit("world_trash", json!({}));
+        bus.emit("downloads", json!({}));
+        assert_eq!(n.load(Ordering::SeqCst), 2);
+    }
+
+    #[test]
+    fn emptying_the_world_trash_asks_and_clears_the_selection() {
+        let (api, ui) = setup();
+        api.ok(
+            "list_world_trash",
+            json!({"items":[world("w1","A",1.0)],"stats":{"size":1,"max_bytes":10,"keep_days":14}}),
+        );
+        api.ok("empty_world_trash", json!(1));
+        let mut p = WorldsPanel::default();
+        p.load(&api).unwrap();
+        p.pick("w1", true);
+        p.empty_all(&api, &ui);
+        assert!(
+            api.calls("empty_world_trash").is_empty() && p.picked.len() == 1,
+            "dismissed"
+        );
+        ui.press("confirm");
+        p.empty_all(&api, &ui);
+        assert_eq!(api.calls("empty_world_trash").len(), 1);
+        assert!(p.picked.is_empty());
     }
 
     #[test]
