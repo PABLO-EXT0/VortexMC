@@ -94,9 +94,9 @@
   "kind": "bridge_call",
   "source": "vortexmc/ui/js/components/datafolder.js:25",
   "phase": "U7",
-  "status": "todo",
-  "rust_path": null,
-  "test": null,
+  "status": "done",
+  "rust_path": "crates/vx-ui/src/u7/datafolder.rs",
+  "test": "cargo test -p vx-ui u7::datafolder::tests::calls_match_the_js",
   "notes": ""
  },
  {
@@ -104,9 +104,9 @@
   "kind": "bridge_call",
   "source": "vortexmc/ui/js/components/datafolder.js:38",
   "phase": "U7",
-  "status": "todo",
-  "rust_path": null,
-  "test": null,
+  "status": "done",
+  "rust_path": "crates/vx-ui/src/u7/datafolder.rs",
+  "test": "cargo test -p vx-ui u7::datafolder::tests::calls_match_the_js",
   "notes": ""
  },
  {
@@ -114,9 +114,9 @@
   "kind": "bridge_call",
   "source": "vortexmc/ui/js/components/datafolder.js:39",
   "phase": "U7",
-  "status": "todo",
-  "rust_path": null,
-  "test": null,
+  "status": "done",
+  "rust_path": "crates/vx-ui/src/u7/datafolder.rs",
+  "test": "cargo test -p vx-ui u7::datafolder::tests::calls_match_the_js",
   "notes": ""
  },
  {
@@ -124,9 +124,9 @@
   "kind": "bridge_call",
   "source": "vortexmc/ui/js/components/datafolder.js:40",
   "phase": "U7",
-  "status": "todo",
-  "rust_path": null,
-  "test": null,
+  "status": "done",
+  "rust_path": "crates/vx-ui/src/u7/datafolder.rs",
+  "test": "cargo test -p vx-ui u7::datafolder::tests::calls_match_the_js",
   "notes": ""
  },
  {
@@ -134,9 +134,9 @@
   "kind": "bridge_call",
   "source": "vortexmc/ui/js/components/datafolder.js:48",
   "phase": "U7",
-  "status": "todo",
-  "rust_path": null,
-  "test": null,
+  "status": "done",
+  "rust_path": "crates/vx-ui/src/u7/datafolder.rs",
+  "test": "cargo test -p vx-ui u7::datafolder::tests::calls_match_the_js",
   "notes": ""
  },
  {
@@ -194,9 +194,9 @@
   "kind": "bridge_call",
   "source": "vortexmc/ui/js/components/health.js:36",
   "phase": "U7",
-  "status": "todo",
-  "rust_path": null,
-  "test": null,
+  "status": "done",
+  "rust_path": "crates/vx-ui/src/u5/health.rs",
+  "test": "cargo test -p vx-ui u5::health; cargo test -p vx-ui u7::health",
   "notes": ""
  },
  {
@@ -204,9 +204,9 @@
   "kind": "bridge_call",
   "source": "vortexmc/ui/js/components/health.js:39",
   "phase": "U7",
-  "status": "todo",
-  "rust_path": null,
-  "test": null,
+  "status": "done",
+  "rust_path": "crates/vx-ui/src/u5/health.rs",
+  "test": "cargo test -p vx-ui u5::health; cargo test -p vx-ui u7::health",
   "notes": ""
  },
  {
@@ -214,9 +214,9 @@
   "kind": "bridge_call",
   "source": "vortexmc/ui/js/components/health.js:58",
   "phase": "U7",
-  "status": "todo",
-  "rust_path": null,
-  "test": null,
+  "status": "done",
+  "rust_path": "crates/vx-ui/src/u5/health.rs",
+  "test": "cargo test -p vx-ui u5::health; cargo test -p vx-ui u7::health",
   "notes": ""
  },
  {
@@ -224,9 +224,9 @@
   "kind": "bridge_call",
   "source": "vortexmc/ui/js/components/health.js:107",
   "phase": "U7",
-  "status": "todo",
-  "rust_path": null,
-  "test": null,
+  "status": "done",
+  "rust_path": "crates/vx-ui/src/u5/health.rs",
+  "test": "cargo test -p vx-ui u5::health; cargo test -p vx-ui u7::health",
   "notes": ""
  },
  {
@@ -234,9 +234,9 @@
   "kind": "bridge_call",
   "source": "vortexmc/ui/js/components/health.js:108",
   "phase": "U7",
-  "status": "todo",
-  "rust_path": null,
-  "test": null,
+  "status": "done",
+  "rust_path": "crates/vx-ui/src/u5/health.rs",
+  "test": "cargo test -p vx-ui u5::health; cargo test -p vx-ui u7::health",
   "notes": ""
  },
  {
@@ -244,9 +244,9 @@
   "kind": "bridge_call",
   "source": "vortexmc/ui/js/components/health.js:109",
   "phase": "U7",
-  "status": "todo",
-  "rust_path": null,
-  "test": null,
+  "status": "done",
+  "rust_path": "crates/vx-ui/src/u5/health.rs",
+  "test": "cargo test -p vx-ui u5::health; cargo test -p vx-ui u7::health",
   "notes": ""
  },
  {
@@ -254,9 +254,9 @@
   "kind": "bridge_call",
   "source": "vortexmc/ui/js/components/health.js:110",
   "phase": "U7",
-  "status": "todo",
-  "rust_path": null,
-  "test": null,
+  "status": "done",
+  "rust_path": "crates/vx-ui/src/u5/health.rs",
+  "test": "cargo test -p vx-ui u5::health; cargo test -p vx-ui u7::health",
   "notes": ""
  },
  {
@@ -264,9 +264,9 @@
   "kind": "bridge_call",
   "source": "vortexmc/ui/js/components/health.js:111",
   "phase": "U7",
-  "status": "todo",
-  "rust_path": null,
-  "test": null,
+  "status": "done",
+  "rust_path": "crates/vx-ui/src/u5/health.rs",
+  "test": "cargo test -p vx-ui u5::health; cargo test -p vx-ui u7::health",
   "notes": ""
  },
  {
@@ -274,9 +274,9 @@
   "kind": "bridge_call",
   "source": "vortexmc/ui/js/components/health.js:113",
   "phase": "U7",
-  "status": "todo",
-  "rust_path": null,
-  "test": null,
+  "status": "done",
+  "rust_path": "crates/vx-ui/src/u5/health.rs",
+  "test": "cargo test -p vx-ui u5::health; cargo test -p vx-ui u7::health",
   "notes": ""
  },
  {
@@ -284,9 +284,9 @@
   "kind": "bridge_call",
   "source": "vortexmc/ui/js/components/health.js:124",
   "phase": "U7",
-  "status": "todo",
-  "rust_path": null,
-  "test": null,
+  "status": "done",
+  "rust_path": "crates/vx-ui/src/u5/health.rs",
+  "test": "cargo test -p vx-ui u5::health; cargo test -p vx-ui u7::health",
   "notes": ""
  },
  {
@@ -564,9 +564,9 @@
   "kind": "bridge_call",
   "source": "vortexmc/ui/js/components/safemode.js:13",
   "phase": "U7",
-  "status": "todo",
-  "rust_path": null,
-  "test": null,
+  "status": "done",
+  "rust_path": "crates/vx-ui/src/u5/health.rs",
+  "test": "cargo test -p vx-ui u5::health; cargo test -p vx-ui u7::health",
   "notes": ""
  },
  {
@@ -3864,9 +3864,9 @@
   "kind": "bridge_call",
   "source": "vortexmc/ui/js/pages/security/audit.js:23",
   "phase": "U7",
-  "status": "todo",
-  "rust_path": null,
-  "test": null,
+  "status": "done",
+  "rust_path": "crates/vx-ui/src/u7/security.rs",
+  "test": "cargo test -p vx-ui u7::security::tests::calls_match_the_js",
   "notes": ""
  },
  {
@@ -3874,9 +3874,9 @@
   "kind": "bridge_call",
   "source": "vortexmc/ui/js/pages/security/audit.js:26",
   "phase": "U7",
-  "status": "todo",
-  "rust_path": null,
-  "test": null,
+  "status": "done",
+  "rust_path": "crates/vx-ui/src/u7/security.rs",
+  "test": "cargo test -p vx-ui u7::security::tests::calls_match_the_js",
   "notes": ""
  },
  {
@@ -3884,9 +3884,9 @@
   "kind": "bridge_call",
   "source": "vortexmc/ui/js/pages/security/data.js:15",
   "phase": "U7",
-  "status": "todo",
-  "rust_path": null,
-  "test": null,
+  "status": "done",
+  "rust_path": "crates/vx-ui/src/u7/security.rs",
+  "test": "cargo test -p vx-ui u7::security::tests::calls_match_the_js",
   "notes": ""
  },
  {
@@ -3894,9 +3894,9 @@
   "kind": "bridge_call",
   "source": "vortexmc/ui/js/pages/security/data.js:21",
   "phase": "U7",
-  "status": "todo",
-  "rust_path": null,
-  "test": null,
+  "status": "done",
+  "rust_path": "crates/vx-ui/src/u7/security.rs",
+  "test": "cargo test -p vx-ui u7::security::tests::calls_match_the_js",
   "notes": ""
  },
  {
@@ -3904,9 +3904,9 @@
   "kind": "bridge_call",
   "source": "vortexmc/ui/js/pages/security/data.js:23",
   "phase": "U7",
-  "status": "todo",
-  "rust_path": null,
-  "test": null,
+  "status": "done",
+  "rust_path": "crates/vx-ui/src/u7/security.rs",
+  "test": "cargo test -p vx-ui u7::security::tests::calls_match_the_js",
   "notes": ""
  },
  {
@@ -3914,9 +3914,9 @@
   "kind": "bridge_call",
   "source": "vortexmc/ui/js/pages/security/data.js:37",
   "phase": "U7",
-  "status": "todo",
-  "rust_path": null,
-  "test": null,
+  "status": "done",
+  "rust_path": "crates/vx-ui/src/u7/security.rs",
+  "test": "cargo test -p vx-ui u7::security::tests::calls_match_the_js",
   "notes": ""
  },
  {
@@ -3924,9 +3924,9 @@
   "kind": "bridge_call",
   "source": "vortexmc/ui/js/pages/security/data.js:41",
   "phase": "U7",
-  "status": "todo",
-  "rust_path": null,
-  "test": null,
+  "status": "done",
+  "rust_path": "crates/vx-ui/src/u7/security.rs",
+  "test": "cargo test -p vx-ui u7::security::tests::calls_match_the_js",
   "notes": ""
  },
  {
@@ -3934,9 +3934,9 @@
   "kind": "bridge_call",
   "source": "vortexmc/ui/js/pages/security.js:36",
   "phase": "U7",
-  "status": "todo",
-  "rust_path": null,
-  "test": null,
+  "status": "done",
+  "rust_path": "crates/vx-ui/src/u7/security.rs",
+  "test": "cargo test -p vx-ui u7::security::tests::calls_match_the_js",
   "notes": ""
  },
  {
@@ -3944,9 +3944,9 @@
   "kind": "bridge_call",
   "source": "vortexmc/ui/js/pages/settings/about.js:17",
   "phase": "U7",
-  "status": "todo",
-  "rust_path": null,
-  "test": null,
+  "status": "done",
+  "rust_path": "crates/vx-ui/src/u7/settings.rs",
+  "test": "cargo test -p vx-ui u7::settings::tests::calls_match_the_js; cargo test -p vx-ui u7::settings::tests::subpages_load_what_the_js_loaded",
   "notes": ""
  },
  {
@@ -3954,9 +3954,9 @@
   "kind": "bridge_call",
   "source": "vortexmc/ui/js/pages/settings/about.js:20",
   "phase": "U7",
-  "status": "todo",
-  "rust_path": null,
-  "test": null,
+  "status": "done",
+  "rust_path": "crates/vx-ui/src/u7/settings.rs",
+  "test": "cargo test -p vx-ui u7::settings::tests::calls_match_the_js; cargo test -p vx-ui u7::settings::tests::subpages_load_what_the_js_loaded",
   "notes": ""
  },
  {
@@ -3964,9 +3964,9 @@
   "kind": "bridge_call",
   "source": "vortexmc/ui/js/pages/settings/about.js:31",
   "phase": "U7",
-  "status": "todo",
-  "rust_path": null,
-  "test": null,
+  "status": "done",
+  "rust_path": "crates/vx-ui/src/u7/settings.rs",
+  "test": "cargo test -p vx-ui u7::settings::tests::calls_match_the_js; cargo test -p vx-ui u7::settings::tests::subpages_load_what_the_js_loaded",
   "notes": ""
  },
  {
@@ -3974,9 +3974,9 @@
   "kind": "bridge_call",
   "source": "vortexmc/ui/js/pages/settings/about.js:38",
   "phase": "U7",
-  "status": "todo",
-  "rust_path": null,
-  "test": null,
+  "status": "done",
+  "rust_path": "crates/vx-ui/src/u7/settings.rs",
+  "test": "cargo test -p vx-ui u7::settings::tests::calls_match_the_js; cargo test -p vx-ui u7::settings::tests::subpages_load_what_the_js_loaded",
   "notes": ""
  },
  {
@@ -3984,9 +3984,9 @@
   "kind": "bridge_call",
   "source": "vortexmc/ui/js/pages/settings/background.js:27",
   "phase": "U7",
-  "status": "todo",
-  "rust_path": null,
-  "test": null,
+  "status": "done",
+  "rust_path": "crates/vx-ui/src/u7/settings.rs",
+  "test": "cargo test -p vx-ui u7::settings::tests::calls_match_the_js; cargo test -p vx-ui u7::settings::tests::subpages_load_what_the_js_loaded",
   "notes": ""
  },
  {
@@ -3994,9 +3994,9 @@
   "kind": "bridge_call",
   "source": "vortexmc/ui/js/pages/settings/background.js:30",
   "phase": "U7",
-  "status": "todo",
-  "rust_path": null,
-  "test": null,
+  "status": "done",
+  "rust_path": "crates/vx-ui/src/u7/settings.rs",
+  "test": "cargo test -p vx-ui u7::settings::tests::calls_match_the_js; cargo test -p vx-ui u7::settings::tests::subpages_load_what_the_js_loaded",
   "notes": ""
  },
  {
@@ -4004,9 +4004,9 @@
   "kind": "bridge_call",
   "source": "vortexmc/ui/js/pages/settings/java.js:19",
   "phase": "U7",
-  "status": "todo",
-  "rust_path": null,
-  "test": null,
+  "status": "done",
+  "rust_path": "crates/vx-ui/src/u7/settings.rs",
+  "test": "cargo test -p vx-ui u7::settings::tests::calls_match_the_js; cargo test -p vx-ui u7::settings::tests::subpages_load_what_the_js_loaded",
   "notes": ""
  },
  {
@@ -4014,9 +4014,9 @@
   "kind": "bridge_call",
   "source": "vortexmc/ui/js/pages/settings/java.js:23",
   "phase": "U7",
-  "status": "todo",
-  "rust_path": null,
-  "test": null,
+  "status": "done",
+  "rust_path": "crates/vx-ui/src/u7/settings.rs",
+  "test": "cargo test -p vx-ui u7::settings::tests::calls_match_the_js; cargo test -p vx-ui u7::settings::tests::subpages_load_what_the_js_loaded",
   "notes": ""
  },
  {
@@ -4024,9 +4024,9 @@
   "kind": "bridge_call",
   "source": "vortexmc/ui/js/pages/settings/java.js:33",
   "phase": "U7",
-  "status": "todo",
-  "rust_path": null,
-  "test": null,
+  "status": "done",
+  "rust_path": "crates/vx-ui/src/u7/settings.rs",
+  "test": "cargo test -p vx-ui u7::settings::tests::calls_match_the_js; cargo test -p vx-ui u7::settings::tests::subpages_load_what_the_js_loaded",
   "notes": ""
  },
  {
@@ -4034,9 +4034,9 @@
   "kind": "bridge_call",
   "source": "vortexmc/ui/js/pages/settings/java.js:45",
   "phase": "U7",
-  "status": "todo",
-  "rust_path": null,
-  "test": null,
+  "status": "done",
+  "rust_path": "crates/vx-ui/src/u7/settings.rs",
+  "test": "cargo test -p vx-ui u7::settings::tests::calls_match_the_js; cargo test -p vx-ui u7::settings::tests::subpages_load_what_the_js_loaded",
   "notes": ""
  },
  {
@@ -4044,9 +4044,9 @@
   "kind": "bridge_call",
   "source": "vortexmc/ui/js/pages/settings/launcher.js:22",
   "phase": "U7",
-  "status": "todo",
-  "rust_path": null,
-  "test": null,
+  "status": "done",
+  "rust_path": "crates/vx-ui/src/u7/settings.rs",
+  "test": "cargo test -p vx-ui u7::settings::tests::calls_match_the_js; cargo test -p vx-ui u7::settings::tests::subpages_load_what_the_js_loaded",
   "notes": ""
  },
  {
@@ -4054,9 +4054,9 @@
   "kind": "bridge_call",
   "source": "vortexmc/ui/js/pages/settings/launcher.js:53",
   "phase": "U7",
-  "status": "todo",
-  "rust_path": null,
-  "test": null,
+  "status": "done",
+  "rust_path": "crates/vx-ui/src/u7/settings.rs",
+  "test": "cargo test -p vx-ui u7::settings::tests::calls_match_the_js; cargo test -p vx-ui u7::settings::tests::subpages_load_what_the_js_loaded",
   "notes": ""
  },
  {
@@ -4064,9 +4064,9 @@
   "kind": "bridge_call",
   "source": "vortexmc/ui/js/pages/settings/layout.js:58",
   "phase": "U7",
-  "status": "todo",
-  "rust_path": null,
-  "test": null,
+  "status": "done",
+  "rust_path": "crates/vx-ui/src/u7/settings.rs",
+  "test": "cargo test -p vx-ui u7::settings::tests::calls_match_the_js; cargo test -p vx-ui u7::settings::tests::subpages_load_what_the_js_loaded",
   "notes": ""
  },
  {
@@ -4074,9 +4074,9 @@
   "kind": "bridge_call",
   "source": "vortexmc/ui/js/pages/settings/presets.js:53",
   "phase": "U7",
-  "status": "todo",
-  "rust_path": null,
-  "test": null,
+  "status": "done",
+  "rust_path": "crates/vx-ui/src/u7/settings.rs",
+  "test": "cargo test -p vx-ui u7::settings::tests::calls_match_the_js; cargo test -p vx-ui u7::settings::tests::subpages_load_what_the_js_loaded",
   "notes": ""
  },
  {
@@ -4084,9 +4084,9 @@
   "kind": "bridge_call",
   "source": "vortexmc/ui/js/pages/settings/presets.js:70",
   "phase": "U7",
-  "status": "todo",
-  "rust_path": null,
-  "test": null,
+  "status": "done",
+  "rust_path": "crates/vx-ui/src/u7/settings.rs",
+  "test": "cargo test -p vx-ui u7::settings::tests::calls_match_the_js; cargo test -p vx-ui u7::settings::tests::subpages_load_what_the_js_loaded",
   "notes": ""
  },
  {
@@ -4094,9 +4094,9 @@
   "kind": "bridge_call",
   "source": "vortexmc/ui/js/pages/settings/sections.js:48",
   "phase": "U7",
-  "status": "todo",
-  "rust_path": null,
-  "test": null,
+  "status": "done",
+  "rust_path": "crates/vx-ui/src/u7/settings.rs",
+  "test": "cargo test -p vx-ui u7::settings::tests::calls_match_the_js; cargo test -p vx-ui u7::settings::tests::subpages_load_what_the_js_loaded",
   "notes": ""
  },
  {
@@ -4104,9 +4104,9 @@
   "kind": "bridge_call",
   "source": "vortexmc/ui/js/pages/settings/setup.js:15",
   "phase": "U7",
-  "status": "todo",
-  "rust_path": null,
-  "test": null,
+  "status": "done",
+  "rust_path": "crates/vx-ui/src/u7/settings.rs",
+  "test": "cargo test -p vx-ui u7::settings::tests::calls_match_the_js; cargo test -p vx-ui u7::settings::tests::subpages_load_what_the_js_loaded",
   "notes": ""
  },
  {
@@ -4114,9 +4114,9 @@
   "kind": "bridge_call",
   "source": "vortexmc/ui/js/pages/settings/skin_source.js:31",
   "phase": "U7",
-  "status": "todo",
-  "rust_path": null,
-  "test": null,
+  "status": "done",
+  "rust_path": "crates/vx-ui/src/u7/settings.rs",
+  "test": "cargo test -p vx-ui u7::settings::tests::calls_match_the_js; cargo test -p vx-ui u7::settings::tests::subpages_load_what_the_js_loaded",
   "notes": ""
  },
  {
@@ -4124,9 +4124,9 @@
   "kind": "bridge_call",
   "source": "vortexmc/ui/js/pages/settings/skin_source.js:32",
   "phase": "U7",
-  "status": "todo",
-  "rust_path": null,
-  "test": null,
+  "status": "done",
+  "rust_path": "crates/vx-ui/src/u7/settings.rs",
+  "test": "cargo test -p vx-ui u7::settings::tests::calls_match_the_js; cargo test -p vx-ui u7::settings::tests::subpages_load_what_the_js_loaded",
   "notes": ""
  },
  {
@@ -4134,9 +4134,9 @@
   "kind": "bridge_call",
   "source": "vortexmc/ui/js/pages/settings/skin_source.js:74",
   "phase": "U7",
-  "status": "todo",
-  "rust_path": null,
-  "test": null,
+  "status": "done",
+  "rust_path": "crates/vx-ui/src/u7/settings.rs",
+  "test": "cargo test -p vx-ui u7::settings::tests::calls_match_the_js; cargo test -p vx-ui u7::settings::tests::subpages_load_what_the_js_loaded",
   "notes": ""
  },
  {
@@ -4144,9 +4144,9 @@
   "kind": "bridge_call",
   "source": "vortexmc/ui/js/pages/settings/storage.js:18",
   "phase": "U7",
-  "status": "todo",
-  "rust_path": null,
-  "test": null,
+  "status": "done",
+  "rust_path": "crates/vx-ui/src/u7/settings.rs",
+  "test": "cargo test -p vx-ui u7::settings::tests::calls_match_the_js; cargo test -p vx-ui u7::settings::tests::subpages_load_what_the_js_loaded",
   "notes": ""
  },
  {
@@ -4154,9 +4154,9 @@
   "kind": "bridge_call",
   "source": "vortexmc/ui/js/pages/settings/storage.js:19",
   "phase": "U7",
-  "status": "todo",
-  "rust_path": null,
-  "test": null,
+  "status": "done",
+  "rust_path": "crates/vx-ui/src/u7/settings.rs",
+  "test": "cargo test -p vx-ui u7::settings::tests::calls_match_the_js; cargo test -p vx-ui u7::settings::tests::subpages_load_what_the_js_loaded",
   "notes": ""
  },
  {
@@ -4164,9 +4164,9 @@
   "kind": "bridge_call",
   "source": "vortexmc/ui/js/pages/settings/storage.js:38",
   "phase": "U7",
-  "status": "todo",
-  "rust_path": null,
-  "test": null,
+  "status": "done",
+  "rust_path": "crates/vx-ui/src/u7/settings.rs",
+  "test": "cargo test -p vx-ui u7::settings::tests::calls_match_the_js; cargo test -p vx-ui u7::settings::tests::subpages_load_what_the_js_loaded",
   "notes": ""
  },
  {
@@ -4174,9 +4174,9 @@
   "kind": "bridge_call",
   "source": "vortexmc/ui/js/pages/settings/storage_usage.js:75",
   "phase": "U7",
-  "status": "todo",
-  "rust_path": null,
-  "test": null,
+  "status": "done",
+  "rust_path": "crates/vx-ui/src/u7/settings.rs",
+  "test": "cargo test -p vx-ui u7::settings::tests::calls_match_the_js; cargo test -p vx-ui u7::settings::tests::subpages_load_what_the_js_loaded",
   "notes": ""
  },
  {
@@ -4184,9 +4184,9 @@
   "kind": "bridge_call",
   "source": "vortexmc/ui/js/pages/settings/theme.js:99",
   "phase": "U7",
-  "status": "todo",
-  "rust_path": null,
-  "test": null,
+  "status": "done",
+  "rust_path": "crates/vx-ui/src/u7/settings.rs",
+  "test": "cargo test -p vx-ui u7::settings::tests::calls_match_the_js; cargo test -p vx-ui u7::settings::tests::subpages_load_what_the_js_loaded",
   "notes": ""
  },
  {
@@ -4194,9 +4194,9 @@
   "kind": "bridge_call",
   "source": "vortexmc/ui/js/pages/settings/theme.js:101",
   "phase": "U7",
-  "status": "todo",
-  "rust_path": null,
-  "test": null,
+  "status": "done",
+  "rust_path": "crates/vx-ui/src/u7/settings.rs",
+  "test": "cargo test -p vx-ui u7::settings::tests::calls_match_the_js; cargo test -p vx-ui u7::settings::tests::subpages_load_what_the_js_loaded",
   "notes": ""
  },
  {
@@ -4204,9 +4204,9 @@
   "kind": "bridge_call",
   "source": "vortexmc/ui/js/pages/settings/theme.js:118",
   "phase": "U7",
-  "status": "todo",
-  "rust_path": null,
-  "test": null,
+  "status": "done",
+  "rust_path": "crates/vx-ui/src/u7/settings.rs",
+  "test": "cargo test -p vx-ui u7::settings::tests::calls_match_the_js; cargo test -p vx-ui u7::settings::tests::subpages_load_what_the_js_loaded",
   "notes": ""
  },
  {
@@ -4214,9 +4214,9 @@
   "kind": "bridge_call",
   "source": "vortexmc/ui/js/pages/settings/updates.js:27",
   "phase": "U7",
-  "status": "todo",
-  "rust_path": null,
-  "test": null,
+  "status": "done",
+  "rust_path": "crates/vx-ui/src/u7/updates.rs",
+  "test": "cargo test -p vx-ui u7::updates::tests::calls_match_the_js",
   "notes": ""
  },
  {
@@ -4224,9 +4224,9 @@
   "kind": "bridge_call",
   "source": "vortexmc/ui/js/pages/settings/updates.js:37",
   "phase": "U7",
-  "status": "todo",
-  "rust_path": null,
-  "test": null,
+  "status": "done",
+  "rust_path": "crates/vx-ui/src/u7/updates.rs",
+  "test": "cargo test -p vx-ui u7::updates::tests::calls_match_the_js",
   "notes": ""
  },
  {
@@ -4234,9 +4234,9 @@
   "kind": "bridge_call",
   "source": "vortexmc/ui/js/pages/settings/updates.js:45",
   "phase": "U7",
-  "status": "todo",
-  "rust_path": null,
-  "test": null,
+  "status": "done",
+  "rust_path": "crates/vx-ui/src/u7/updates.rs",
+  "test": "cargo test -p vx-ui u7::updates::tests::calls_match_the_js",
   "notes": ""
  },
  {
@@ -4244,9 +4244,9 @@
   "kind": "bridge_call",
   "source": "vortexmc/ui/js/pages/settings/updates.js:46",
   "phase": "U7",
-  "status": "todo",
-  "rust_path": null,
-  "test": null,
+  "status": "done",
+  "rust_path": "crates/vx-ui/src/u7/updates.rs",
+  "test": "cargo test -p vx-ui u7::updates::tests::calls_match_the_js",
   "notes": ""
  },
  {
@@ -4254,9 +4254,9 @@
   "kind": "bridge_call",
   "source": "vortexmc/ui/js/pages/settings/updates.js:74",
   "phase": "U7",
-  "status": "todo",
-  "rust_path": null,
-  "test": null,
+  "status": "done",
+  "rust_path": "crates/vx-ui/src/u7/updates.rs",
+  "test": "cargo test -p vx-ui u7::updates::tests::calls_match_the_js",
   "notes": ""
  },
  {
@@ -4264,9 +4264,9 @@
   "kind": "bridge_call",
   "source": "vortexmc/ui/js/pages/settings/updates.js:82",
   "phase": "U7",
-  "status": "todo",
-  "rust_path": null,
-  "test": null,
+  "status": "done",
+  "rust_path": "crates/vx-ui/src/u7/updates.rs",
+  "test": "cargo test -p vx-ui u7::updates::tests::calls_match_the_js",
   "notes": ""
  },
  {

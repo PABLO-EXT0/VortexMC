@@ -34,20 +34,20 @@
   "kind": "event_use",
   "source": "vortexmc/ui/js/components/health.js:44",
   "phase": "U7",
-  "status": "todo",
-  "rust_path": null,
-  "test": null,
-  "notes": ""
+  "status": "done",
+  "rust_path": "crates/vx-ui/src/u7/health.rs",
+  "test": "cargo test -p vx-ui u7::health; cargo test -p vx-ui --test u5_pages",
+  "notes": "`health` keeps store.health current (pages_u5::events); `task` drives the re-check rounds (pages_u7::init)"
  },
  {
   "id": "event_use/task@health",
   "kind": "event_use",
   "source": "vortexmc/ui/js/components/health.js:45",
   "phase": "U7",
-  "status": "todo",
-  "rust_path": null,
-  "test": null,
-  "notes": ""
+  "status": "done",
+  "rust_path": "crates/vx-ui/src/u7/health.rs",
+  "test": "cargo test -p vx-ui u7::health; cargo test -p vx-ui --test u5_pages",
+  "notes": "`health` keeps store.health current (pages_u5::events); `task` drives the re-check rounds (pages_u7::init)"
  },
  {
   "id": "event_use/login@login",
@@ -154,9 +154,9 @@
   "kind": "event_use",
   "source": "vortexmc/ui/js/pages/security.js:46",
   "phase": "U7",
-  "status": "todo",
-  "rust_path": null,
-  "test": null,
+  "status": "done",
+  "rust_path": "crates/vx-ui/src/pages_u7/mod.rs",
+  "test": "cargo test -p vx-ui --test u7_pages (backend events reach the sheet)",
   "notes": ""
  },
  {
@@ -164,9 +164,9 @@
   "kind": "event_use",
   "source": "vortexmc/ui/js/pages/settings/launcher.js:60",
   "phase": "U7",
-  "status": "todo",
-  "rust_path": null,
-  "test": null,
+  "status": "done",
+  "rust_path": "crates/vx-ui/src/pages_u7/mod.rs",
+  "test": "cargo test -p vx-ui --test u7_pages (backend events reach the sheet)",
   "notes": ""
  },
  {
@@ -174,9 +174,9 @@
   "kind": "event_use",
   "source": "vortexmc/ui/js/pages/settings/storage.js:28",
   "phase": "U7",
-  "status": "todo",
-  "rust_path": null,
-  "test": null,
+  "status": "done",
+  "rust_path": "crates/vx-ui/src/pages_u7/mod.rs",
+  "test": "cargo test -p vx-ui --test u7_pages (backend events reach the sheet)",
   "notes": ""
  },
  {
@@ -184,9 +184,9 @@
   "kind": "event_use",
   "source": "vortexmc/ui/js/pages/settings/storage.js:50",
   "phase": "U7",
-  "status": "todo",
-  "rust_path": null,
-  "test": null,
+  "status": "done",
+  "rust_path": "crates/vx-ui/src/pages_u7/mod.rs",
+  "test": "cargo test -p vx-ui --test u7_pages (backend events reach the sheet)",
   "notes": ""
  },
  {
@@ -194,9 +194,9 @@
   "kind": "event_use",
   "source": "vortexmc/ui/js/pages/settings/updates.js:79",
   "phase": "U7",
-  "status": "todo",
-  "rust_path": null,
-  "test": null,
+  "status": "done",
+  "rust_path": "crates/vx-ui/src/pages_u7/mod.rs",
+  "test": "cargo test -p vx-ui --test u7_pages (backend events reach the sheet)",
   "notes": ""
  },
  {
@@ -204,9 +204,9 @@
   "kind": "event_use",
   "source": "vortexmc/ui/js/pages/settings/updates.js:80",
   "phase": "U7",
-  "status": "todo",
-  "rust_path": null,
-  "test": null,
+  "status": "done",
+  "rust_path": "crates/vx-ui/src/pages_u7/mod.rs",
+  "test": "cargo test -p vx-ui --test u7_pages (backend events reach the sheet)",
   "notes": ""
  },
  {

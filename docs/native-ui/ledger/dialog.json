@@ -34,10 +34,10 @@
   "kind": "dialog",
   "source": "vortexmc/ui/js/components/health.js:92",
   "phase": "U7",
-  "status": "todo",
-  "rust_path": null,
-  "test": null,
-  "notes": ""
+  "status": "done",
+  "rust_path": "crates/vx-ui/src/pages_u5/dialogs.rs",
+  "test": "cargo test -p vx-ui --test u5_pages",
+  "notes": "launch-anyway dialog: U5's, shared"
  },
  {
   "id": "dialog/instance_icon/L34",
@@ -124,9 +124,9 @@
   "kind": "dialog",
   "source": "vortexmc/ui/js/components/safemode.js:9",
   "phase": "U7",
-  "status": "todo",
-  "rust_path": null,
-  "test": null,
+  "status": "done",
+  "rust_path": "crates/vx-ui/src/u5/health.rs",
+  "test": "cargo test -p vx-ui u5::health::tests::safe_mode_copy",
   "notes": ""
  },
  {
@@ -364,9 +364,9 @@
   "kind": "dialog",
   "source": "vortexmc/ui/js/pages/design/overlays.js:28",
   "phase": "U7",
-  "status": "todo",
-  "rust_path": null,
-  "test": null,
+  "status": "done",
+  "rust_path": "crates/vx-ui/src/u7/design.rs",
+  "test": "cargo test -p vx-ui u7::design::tests::the_samples_open_their_dialogs_and_toasts",
   "notes": ""
  },
  {
@@ -374,9 +374,9 @@
   "kind": "dialog",
   "source": "vortexmc/ui/js/pages/design/overlays.js:38",
   "phase": "U7",
-  "status": "todo",
-  "rust_path": null,
-  "test": null,
+  "status": "done",
+  "rust_path": "crates/vx-ui/src/u7/design.rs",
+  "test": "cargo test -p vx-ui u7::design::tests::the_samples_open_their_dialogs_and_toasts",
   "notes": ""
  },
  {
@@ -384,9 +384,9 @@
   "kind": "dialog",
   "source": "vortexmc/ui/js/pages/design/shell.js:20",
   "phase": "U7",
-  "status": "todo",
-  "rust_path": null,
-  "test": null,
+  "status": "done",
+  "rust_path": "crates/vx-ui/src/u7/design.rs",
+  "test": "cargo test -p vx-ui u7::design::tests::the_samples_open_their_dialogs_and_toasts",
   "notes": ""
  },
  {
@@ -634,9 +634,9 @@
   "kind": "dialog",
   "source": "vortexmc/ui/js/pages/security/audit.js:25",
   "phase": "U7",
-  "status": "todo",
-  "rust_path": null,
-  "test": null,
+  "status": "done",
+  "rust_path": "crates/vx-ui/src/u7/security.rs",
+  "test": "cargo test -p vx-ui u7::security; cargo test -p vx-ui --test u7_pages",
   "notes": ""
  },
  {
@@ -644,9 +644,9 @@
   "kind": "dialog",
   "source": "vortexmc/ui/js/pages/security/data.js:26",
   "phase": "U7",
-  "status": "todo",
-  "rust_path": null,
-  "test": null,
+  "status": "done",
+  "rust_path": "crates/vx-ui/src/u7/security.rs",
+  "test": "cargo test -p vx-ui u7::security; cargo test -p vx-ui --test u7_pages",
   "notes": ""
  },
  {
@@ -654,9 +654,9 @@
   "kind": "dialog",
   "source": "vortexmc/ui/js/pages/security/data.js:36",
   "phase": "U7",
-  "status": "todo",
-  "rust_path": null,
-  "test": null,
+  "status": "done",
+  "rust_path": "crates/vx-ui/src/u7/security.rs",
+  "test": "cargo test -p vx-ui u7::security; cargo test -p vx-ui --test u7_pages",
   "notes": ""
  },
  {
@@ -664,9 +664,9 @@
   "kind": "dialog",
   "source": "vortexmc/ui/js/pages/security/data.js:40",
   "phase": "U7",
-  "status": "todo",
-  "rust_path": null,
-  "test": null,
+  "status": "done",
+  "rust_path": "crates/vx-ui/src/u7/security.rs",
+  "test": "cargo test -p vx-ui u7::security; cargo test -p vx-ui --test u7_pages",
   "notes": ""
  },
  {
@@ -674,9 +674,9 @@
   "kind": "dialog",
   "source": "vortexmc/ui/js/pages/settings/presets.js:45",
   "phase": "U7",
-  "status": "todo",
-  "rust_path": null,
-  "test": null,
+  "status": "done",
+  "rust_path": "crates/vx-ui/src/u7/settings.rs",
+  "test": "cargo test -p vx-ui u7::settings::tests::dialogs_for_names_and_the_one_click_flows; cargo test -p vx-ui u7::settings::tests::presets_use_move_rename_delete_with_the_engines_rules",
   "notes": ""
  },
  {
@@ -684,9 +684,9 @@
   "kind": "dialog",
   "source": "vortexmc/ui/js/pages/settings/presets.js:49",
   "phase": "U7",
-  "status": "todo",
-  "rust_path": null,
-  "test": null,
+  "status": "done",
+  "rust_path": "crates/vx-ui/src/u7/settings.rs",
+  "test": "cargo test -p vx-ui u7::settings::tests::dialogs_for_names_and_the_one_click_flows; cargo test -p vx-ui u7::settings::tests::presets_use_move_rename_delete_with_the_engines_rules",
   "notes": ""
  },
  {
@@ -694,9 +694,9 @@
   "kind": "dialog",
   "source": "vortexmc/ui/js/pages/settings/presets.js:56",
   "phase": "U7",
-  "status": "todo",
-  "rust_path": null,
-  "test": null,
+  "status": "done",
+  "rust_path": "crates/vx-ui/src/u7/settings.rs",
+  "test": "cargo test -p vx-ui u7::settings::tests::dialogs_for_names_and_the_one_click_flows; cargo test -p vx-ui u7::settings::tests::presets_use_move_rename_delete_with_the_engines_rules",
   "notes": ""
  },
  {
@@ -704,9 +704,9 @@
   "kind": "dialog",
   "source": "vortexmc/ui/js/pages/settings/presets.js:85",
   "phase": "U7",
-  "status": "todo",
-  "rust_path": null,
-  "test": null,
+  "status": "done",
+  "rust_path": "crates/vx-ui/src/u7/settings.rs",
+  "test": "cargo test -p vx-ui u7::settings::tests::dialogs_for_names_and_the_one_click_flows; cargo test -p vx-ui u7::settings::tests::presets_use_move_rename_delete_with_the_engines_rules",
   "notes": ""
  },
  {
@@ -714,9 +714,9 @@
   "kind": "dialog",
   "source": "vortexmc/ui/js/pages/settings/theme.js:72",
   "phase": "U7",
-  "status": "todo",
-  "rust_path": null,
-  "test": null,
+  "status": "done",
+  "rust_path": "crates/vx-ui/src/u7/settings.rs",
+  "test": "cargo test -p vx-ui u7::settings::tests::dialogs_for_names_and_the_one_click_flows; cargo test -p vx-ui u7::settings::tests::presets_use_move_rename_delete_with_the_engines_rules",
   "notes": ""
  },
  {
@@ -724,9 +724,9 @@
   "kind": "dialog",
   "source": "vortexmc/ui/js/pages/settings/theme.js:76",
   "phase": "U7",
-  "status": "todo",
-  "rust_path": null,
-  "test": null,
+  "status": "done",
+  "rust_path": "crates/vx-ui/src/u7/settings.rs",
+  "test": "cargo test -p vx-ui u7::settings::tests::dialogs_for_names_and_the_one_click_flows; cargo test -p vx-ui u7::settings::tests::presets_use_move_rename_delete_with_the_engines_rules",
   "notes": ""
  },
  {
@@ -734,9 +734,9 @@
   "kind": "dialog",
   "source": "vortexmc/ui/js/pages/settings/theme.js:80",
   "phase": "U7",
-  "status": "todo",
-  "rust_path": null,
-  "test": null,
+  "status": "done",
+  "rust_path": "crates/vx-ui/src/u7/settings.rs",
+  "test": "cargo test -p vx-ui u7::settings::tests::dialogs_for_names_and_the_one_click_flows; cargo test -p vx-ui u7::settings::tests::presets_use_move_rename_delete_with_the_engines_rules",
   "notes": ""
  },
  {
@@ -744,9 +744,9 @@
   "kind": "dialog",
   "source": "vortexmc/ui/js/pages/settings/updates.js:31",
   "phase": "U7",
-  "status": "todo",
-  "rust_path": null,
-  "test": null,
+  "status": "done",
+  "rust_path": "crates/vx-ui/src/u7/updates.rs",
+  "test": "cargo test -p vx-ui u7::updates",
   "notes": ""
  },
  {

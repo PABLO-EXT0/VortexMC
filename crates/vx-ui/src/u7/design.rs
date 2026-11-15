@@ -3,9 +3,10 @@
 //! The pixel gallery of the widgets is U2's (`gallery.slint`); this page is the same inventory as sheets of rows:
 //! foundations are read from the live tokens (colour with contrast numbers), the rest are samples of each state.
 
-use super::{patch, tr, tw, Act, Ev, Fld};
+use super::{patch, tr, tw, Act, DialogSpec, Ev, Fld};
 use crate::presets;
 use serde_json::{json, Value};
+use std::sync::Arc;
 
 /// (id, label key) in the order of the tab strip.
 pub const TABS: [(&str, &str); 14] = [
@@ -36,6 +37,8 @@ pub struct Look {
     pub theme: String,
     /// "auto" | solid | frosted | glass
     pub surface: String,
+    /// The saved `nav_compact`, for the shell tab's rail toggle.
+    pub compact: bool,
 }
 
 /// The two selects of the page header.
@@ -96,8 +99,57 @@ pub fn on_event(key: &str, ev: &Ev, look: &Look) -> Vec<Act> {
             ])),
             Act::Redraw,
         ],
+        ("gx-d-rename", Ev::Press) => vec![dialog(
+            tr("gx.rename_instance"),
+            String::new(),
+            Some(tr("gx.rename_instance")),
+            tr("gx.rename"),
+            false,
+        )],
+        ("gx-d-delete", Ev::Press) => vec![dialog(
+            tr("gx.delete_world_title"),
+            tr("gx.delete_world_body"),
+            None,
+            tr("common.delete"),
+            true,
+        )],
+        ("gx-t-info", Ev::Press) => vec![Act::Toast("info", tr("gx.copied"))],
+        ("gx-t-success", Ev::Press) => vec![Act::Toast("success", tr("gx.mod_removed"))],
+        ("gx-t-warning", Ev::Press) => vec![Act::Toast("warning", tr("gx.low_memory"))],
+        ("gx-t-error", Ev::Press) => vec![Act::Toast("error", tr("gx.download_failed"))],
+        ("gx-shell-rail", Ev::Press) => {
+            vec![Act::Ui(patch(&[("nav_compact", json!(!look.compact))]))]
+        }
+        ("gx-shell-dialog", Ev::Press) => vec![
+            dialog(
+                tr("gx.shell_dialog_title"),
+                tr("gx.shell_dialog_body"),
+                None,
+                tr("common.close"),
+                false,
+            ),
+            Act::Toast("success", tr("gx.shell_repeat_msg")),
+        ],
+        ("gx-shell-repeat", Ev::Press) => vec![Act::Toast("info", tr("gx.shell_repeat_msg"))],
         _ => vec![],
     }
+}
+
+fn dialog(
+    title: String,
+    body: String,
+    input: Option<String>,
+    confirm: String,
+    danger: bool,
+) -> Act {
+    Act::Dialog(DialogSpec {
+        title,
+        body,
+        confirm,
+        danger,
+        input,
+        ok: Arc::new(|_| vec![]),
+    })
 }
 
 fn block(title: &str, note: Option<&str>) -> Vec<Fld> {
@@ -310,8 +362,13 @@ pub fn tab(id: &str, tok: &dyn Fn(&str) -> String) -> Vec<Fld> {
         }
         "overlays" => {
             let mut o = block("gx.dialogs", Some("gx.dialogs_note"));
-            o.push(Fld::button("gx-d1", &tr("gx.dialogs"), "layers"));
+            o.push(Fld::button("gx-d-rename", &tr("gx.rename"), "pencil"));
+            o.push(Fld::button("gx-d-delete", &tr("gx.delete_world"), "trash-2").danger());
             o.extend(block("gx.toasts", Some("gx.toasts_note")));
+            o.push(Fld::button("gx-t-info", &tr("gx.info"), ""));
+            o.push(Fld::button("gx-t-success", &tr("gx.success_undo"), ""));
+            o.push(Fld::button("gx-t-warning", &tr("gx.warning"), ""));
+            o.push(Fld::button("gx-t-error", &tr("gx.error"), ""));
             o.extend(block("gx.tooltips", Some("gx.tooltips_note")));
             o
         }
@@ -399,8 +456,19 @@ pub fn tab(id: &str, tok: &dyn Fn(&str) -> String) -> Vec<Fld> {
         .collect(),
         "shell" => {
             let mut o = block("gx.shell_nav", Some("gx.shell_nav_note"));
+            o.push(Fld::button(
+                "gx-shell-rail",
+                &tr("gx.shell_toggle_rail"),
+                "",
+            ));
             o.extend(block("gx.shell_titlebar", Some("gx.shell_titlebar_note")));
             o.extend(block("gx.shell_toasts", None));
+            o.push(Fld::button("gx-shell-repeat", &tr("gx.shell_repeat"), ""));
+            o.push(Fld::button(
+                "gx-shell-dialog",
+                &tr("gx.shell_dialog_title"),
+                "layers",
+            ));
             o.extend(block("gx.shell_palette", None));
             o
         }
@@ -480,10 +548,49 @@ mod tests {
     }
 
     #[test]
+    fn the_samples_open_their_dialogs_and_toasts() {
+        crate::i18n::set_locale("en");
+        let look = Look {
+            theme: "dark".into(),
+            surface: "auto".into(),
+            compact: true,
+        };
+        let Act::Dialog(d) = &on_event("gx-d-delete", &Ev::Press, &look)[0] else {
+            panic!()
+        };
+        assert!(d.danger && d.title == tr("gx.delete_world_title") && d.input.is_none());
+        let Act::Dialog(d) = &on_event("gx-d-rename", &Ev::Press, &look)[0] else {
+            panic!()
+        };
+        assert!(d.input.is_some());
+        let a = on_event("gx-shell-dialog", &Ev::Press, &look);
+        assert!(
+            matches!(&a[0], Act::Dialog(d) if d.title == tr("gx.shell_dialog_title"))
+                && matches!(a[1], Act::Toast("success", _))
+        );
+        assert!(
+            matches!(&on_event("gx-shell-rail", &Ev::Press, &look)[0], Act::Ui(p) if p["nav_compact"] == false),
+            "compact goes wide"
+        );
+        for (k, kind) in [
+            ("gx-t-info", "info"),
+            ("gx-t-success", "success"),
+            ("gx-t-warning", "warning"),
+            ("gx-t-error", "error"),
+        ] {
+            assert!(
+                matches!(&on_event(k, &Ev::Press, &look)[0], Act::Toast(t, _) if *t == kind),
+                "{k}"
+            );
+        }
+    }
+
+    #[test]
     fn picking_a_theme_previews_without_saving() {
         let look = Look {
             theme: "dark".into(),
             surface: "auto".into(),
+            compact: false,
         };
         let acts = on_event("gx-theme", &Ev::Choose("light".into()), &look);
         assert!(

@@ -534,10 +534,10 @@
   "kind": "shortcut",
   "source": "vortexmc/ui/js/components/theme_editor.js:121",
   "phase": "U3",
-  "status": "todo",
-  "rust_path": null,
-  "test": null,
-  "notes": ""
+  "status": "done",
+  "rust_path": "crates/vx-ui/src/pages_u7/mod.rs",
+  "test": "cargo test -p vx-ui --test u7_pages (closing the editor dialog restores the look)",
+  "notes": "Escape closes the dialog; the on-close hook puts the saved look back"
  },
  {
   "id": "shortcut/key/tooltip/Escape",
@@ -1025,9 +1025,9 @@
   "source": "vortexmc/ui/js/pages/settings/presets.js:35",
   "phase": "U7",
   "status": "todo",
-  "rust_path": null,
+  "rust_path": "crates/vx-ui/src/u7/settings.rs",
   "test": null,
-  "notes": ""
+  "notes": "Alt+Up / Alt+Down on a user preset moves it: the Move up / Move down buttons of the same row do it; the key needs a focused row with key events in the sheet (U9 keyboard pass)"
  },
  {
   "id": "shortcut/key/world_restore/world_trash_no_instance",

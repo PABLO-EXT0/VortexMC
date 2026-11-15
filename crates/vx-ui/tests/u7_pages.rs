@@ -142,6 +142,49 @@ fn settings_security_design_pages_draw_write_and_free() {
     assert!(d.get_no_hits().contains("zzzzqq"));
     d.invoke_search_edited("".into());
 
+    // ---- backend events reach the sheet that shows them
+    t::mount("settings", &[("section", "updates")]);
+    t::event(
+        "update",
+        json!({"state": "available", "latest": "2.0.0", "current": "1.1.0", "asset": {"kind": "zip", "size": 10}}),
+    );
+    assert!(d
+        .get_fields()
+        .iter()
+        .any(|f| f.key == "upd-install" && f.label == "Install"));
+    t::event(
+        "update_result",
+        json!({"result": "replaced", "version": "2.0.0"}),
+    );
+    assert!(d.get_fields().iter().any(|f| f.key == "upd-quit"));
+    t::mount("settings", &[("section", "launcher")]);
+    t::page_mut_env(|e| {
+        e.integ = Some(
+            json!({"tray": {"supported": true}, "discord": {"configured": true, "state": "idle"}}),
+        )
+    });
+    t::event(
+        "presence",
+        json!({"configured": true, "state": "connected"}),
+    );
+    assert!(
+        d.get_fields()
+            .iter()
+            .any(|f| f.key == "discord_rpc" && f.label.contains("Showing")),
+        "the Discord state follows the event"
+    );
+    t::mount("settings", &[("section", "storage")]);
+    t::event(
+        "trash",
+        json!({"count": 3, "size": 2048, "max_bytes": 4096}),
+    );
+    t::event(
+        "world_trash",
+        json!({"count": 0, "size": 0, "max_bytes": 1}),
+    );
+    t::event("accounts", json!({}));
+    assert!(t::held());
+
     // ---- Storage and Updates draw with data
     t::mount("settings", &[("section", "storage")]);
     t::page_mut_env(|e| {

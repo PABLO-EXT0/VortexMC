@@ -185,6 +185,7 @@ impl Ctl {
             sec: Default::default(),
             look: design::Look {
                 theme: s_of(&ui, "theme"),
+                compact: ui["nav_compact"].as_bool().unwrap_or(false),
                 surface: if s_of(&ui, "surface_style").is_empty() {
                     "auto".into()
                 } else {
@@ -270,74 +271,69 @@ impl Ctl {
     // ---- loading ----
 
     fn load_integrations(&mut self) {
-        self.run(u7_call("get_integrations", vec![]), |c, r| {
-            match r {
-                Ok(i) => {
-                    if let Some(p) = c.pg() {
-                        p.env.update.status = Some(i["update"].clone());
-                        p.env.integ = Some(i);
-                    }
-                }
-                Err(e) => {
-                    c.toast_error(&e.message);
-                    if let Some(p) = c.pg() {
-                        p.env.integ.get_or_insert(json!({"tray": {"supported": false, "active": false}, "discord": {"configured": false, "state": "off", "message": ""}}));
-                    }
-                }
-            }
-            c.render_u7();
-        });
-        self.run(u7_call("get_cursor_support", vec![]), |c, r| {
-            if let Some(p) = c.pg() {
-                p.env.cursor_supported = r
-                    .map(|v| v["supported"].as_bool().unwrap_or(false))
-                    .unwrap_or(false);
-            }
-            c.render_u7();
-        });
-        if let Some(p) = self.pg() {
-            p.env.os_reduced_motion = false; // shortcut: the OS setting is not readable here, treated as off
+        for call in settings::page_calls() {
+            self.load_one(call);
         }
     }
 
     pub fn load_section(&mut self, id: &str) {
-        match id {
-            "java" => self.run(u7_call("list_java", vec![]), |c, r| {
-                if let Some(p) = c.pg() {
-                    p.env.java = Some(
-                        r.map(|v| v.as_array().cloned().unwrap_or_default())
-                            .map_err(|e| e.message),
-                    );
-                }
-                c.render_u7();
-            }),
-            "storage" => {
-                self.run(u7_call("list_trash", vec![]), |c, r| {
-                    if let (Some(p), Ok(v)) = (c.pg(), r) {
-                        p.env.trash = Some(v["stats"].clone());
-                    }
-                    c.render_u7();
-                });
-                self.run(u7_call("list_world_trash", vec![]), |c, r| {
-                    if let (Some(p), Ok(v)) = (c.pg(), r) {
-                        p.env.wtrash = Some(v["stats"].clone());
-                    }
-                    c.render_u7();
-                });
+        for call in settings::load_calls(id) {
+            if call.name == "get_storage_usage" {
                 self.load_usage();
-                self.run(u7_call("get_paths", vec![]), |c, r| {
-                    if let Some(p) = c.pg() {
-                        p.env.paths = Some(r.map_err(|e| e.message));
-                    }
-                    c.render_u7();
-                });
-                self.run(u7_call("get_data_folder", vec![]), |c, r| {
-                    if let Some(p) = c.pg() {
-                        p.env.folder = Some(r.map_err(|e| e.message));
-                    }
-                    c.render_u7();
-                });
+            } else {
+                self.load_one(call);
             }
+        }
+    }
+
+    /// Run one of the page's load calls and put its answer where the sheet reads it.
+    fn load_one(&mut self, call: Call) {
+        let name = call.name;
+        self.run(call, move |c, r| {
+            c.loaded(name, r);
+            c.render_u7();
+        });
+    }
+
+    fn loaded(&mut self, name: &str, r: Result<Value, crate::bridge::ApiError>) {
+        if let (Err(e), "get_integrations") = (&r, name) {
+            self.toast_error(&e.message);
+        }
+        let Some(p) = self.pg() else { return };
+        let fail = |e: crate::bridge::ApiError| e.message;
+        match name {
+            "get_integrations" => match r {
+                Ok(i) => {
+                    p.env.update.status = Some(i["update"].clone());
+                    p.env.integ = Some(i);
+                }
+                Err(_) => {
+                    p.env.integ.get_or_insert(json!({"tray": {"supported": false, "active": false}, "discord": {"configured": false, "state": "off", "message": ""}}));
+                }
+            },
+            "get_cursor_support" => {
+                p.env.cursor_supported = r
+                    .map(|v| v["supported"].as_bool().unwrap_or(false))
+                    .unwrap_or(false)
+            }
+            "list_java" => {
+                p.env.java = Some(
+                    r.map(|v| v.as_array().cloned().unwrap_or_default())
+                        .map_err(fail),
+                )
+            }
+            "list_trash" => {
+                if let Ok(v) = r {
+                    p.env.trash = Some(v["stats"].clone());
+                }
+            }
+            "list_world_trash" => {
+                if let Ok(v) = r {
+                    p.env.wtrash = Some(v["stats"].clone());
+                }
+            }
+            "get_paths" => p.env.paths = Some(r.map_err(fail)),
+            "get_data_folder" => p.env.folder = Some(r.map_err(fail)),
             _ => {}
         }
     }
@@ -681,6 +677,9 @@ impl Ctl {
                 let ui = self.core.store.get().ui().clone();
                 self.repaint(&ui);
                 self.sync_env();
+                if let Some(p) = self.pg() {
+                    p.look.compact = p.env.ui["nav_compact"].as_bool().unwrap_or(false);
+                }
             }
             Act::Config(patch, refresh) => {
                 let core = self.core.clone();
@@ -1366,6 +1365,11 @@ pub mod testing {
             }
             c.render_u7();
         });
+    }
+
+    /// A backend event reaches the page (`update`, `update_result`, `presence`, `trash`, `world_trash`, `accounts`).
+    pub fn event(name: &str, data: Value) {
+        with_ctl(|c| c.u7_event(name, data));
     }
 
     pub fn held() -> bool {

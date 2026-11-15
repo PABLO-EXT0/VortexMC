@@ -2057,6 +2057,32 @@ pub fn pick_skin(kind: &FileKind, size: u64, bytes: &[u8]) -> Result<Draft, Stri
     })
 }
 
+/// The calls Settings makes when it opens (every subpage): the integrations (tray, Discord, update status) and the cursor probe.
+pub fn page_calls() -> Vec<Call> {
+    vec![
+        call("get_integrations", vec![]),
+        call("get_cursor_support", vec![]),
+    ]
+}
+
+/// The calls one subpage makes when it is shown.
+pub fn load_calls(section: &str) -> Vec<Call> {
+    match section {
+        "java" => vec![call("list_java", vec![])],
+        "storage" => [
+            "list_trash",
+            "list_world_trash",
+            "get_storage_usage",
+            "get_paths",
+            "get_data_folder",
+        ]
+        .iter()
+        .map(|n| call(n, vec![]))
+        .collect(),
+        _ => vec![],
+    }
+}
+
 /// settings/sections.js `look`: the live sections redraw when this changes (not on tint, radius or blur: a redraw mid-drag
 /// would drop the slider).
 pub fn look_key(ui: &Value) -> String {
@@ -2875,6 +2901,106 @@ mod tests {
             "more worlds line"
         );
         assert!(usage_summary(&json!({"total": 1024, "exact": true, "free": null})).contains("1"));
+    }
+
+    #[test]
+    fn subpages_load_what_the_js_loaded() {
+        let names = |c: Vec<Call>| c.iter().map(|c| c.name).collect::<Vec<_>>();
+        assert_eq!(
+            names(page_calls()),
+            ["get_integrations", "get_cursor_support"]
+        );
+        assert_eq!(names(load_calls("java")), ["list_java"]);
+        assert_eq!(
+            names(load_calls("storage")),
+            [
+                "list_trash",
+                "list_world_trash",
+                "get_storage_usage",
+                "get_paths",
+                "get_data_folder"
+            ]
+        );
+        assert!(load_calls("motion").is_empty());
+        for (f, n) in [
+            ("pages/settings/launcher.js", "get_integrations"),
+            ("pages/settings/updates.js", "get_integrations"),
+            ("pages/settings/skin_source.js", "get_cursor_support"),
+        ] {
+            assert!(crate::u7::testing::js_calls(f, n), "{f} {n}");
+        }
+    }
+
+    #[test]
+    fn dialogs_for_names_and_the_one_click_flows() {
+        crate::i18n::set_locale("en");
+        // Save current look: a name box, then the engine's record, a toast and a redraw
+        let Act::Dialog(d) = &fire("appearance", "preset-save", Ev::Press)[0] else {
+            panic!()
+        };
+        assert_eq!(d.title, tr("appearance.save_preset"));
+        let ran = (d.ok)("Mine");
+        assert!(
+            matches!(&ran[0], Act::Ui(p) if p["presets"][0]["name"] == "Mine" && p["preset_id"] != "")
+        );
+        assert!(matches!(&ran[1], Act::Toast("success", m) if m.contains("Mine")));
+        // theme: rename, duplicate (a copy with a fresh id) and delete (asks, keeps what is on screen)
+        let mut e = env();
+        e.ui["themes"] = json!([{"id": "u-t", "name": "Night", "values": {"theme": "dark"}}]);
+        e.ui["theme_id"] = json!("u-t");
+        let go = |id: &str| {
+            on_event(
+                "appearance",
+                "theme-saved",
+                &Ev::Choose(id.into()),
+                &e,
+                None,
+            )
+        };
+        let Act::Dialog(d) = &go("rename")[0] else {
+            panic!()
+        };
+        assert_eq!(
+            (d.title.as_str(), d.input.as_deref()),
+            (tr("appearance.rename_theme").as_str(), Some("Night"))
+        );
+        assert!(
+            matches!(&(d.ok)("Dusk")[0], Act::Ui(p) if p["themes"][0]["name"] == "Dusk" && p["themes"][0]["id"] == "u-t")
+        );
+        let Act::Dialog(d) = &go("duplicate")[0] else {
+            panic!()
+        };
+        assert_eq!(d.input.as_deref(), Some("Copy of Night"));
+        assert!(
+            matches!(&(d.ok)("Copy")[0], Act::Ui(p) if p["themes"].as_array().unwrap().len() == 2)
+        );
+        let Act::Dialog(d) = &go("delete")[0] else {
+            panic!()
+        };
+        assert!(d.danger);
+        assert!(
+            matches!(&(d.ok)("")[0], Act::Ui(p) if p["themes"].as_array().unwrap().is_empty() && p["theme_id"] == "dark")
+        );
+        assert_eq!(go("edit"), vec![Act::Editor(Some("u-t".into()))]);
+        // picking a saved theme card applies its values
+        let a = on_event(
+            "appearance",
+            "theme-card",
+            &Ev::Choose("u-t".into()),
+            &e,
+            None,
+        );
+        assert!(matches!(&a[0], Act::Ui(p) if p["theme_id"] == "u-t" && p["preset_id"] == ""));
+        // Run setup again, Show the log, open the folders
+        assert_eq!(
+            fire("storage", "onboarding", Ev::Press),
+            vec![Act::Onboarding]
+        );
+        assert_eq!(fire("about", "show-log", Ev::Press), vec![Act::ShowLog]);
+        assert_eq!(
+            fire("appearance", "theme-customize", Ev::Press),
+            vec![Act::Editor(None)]
+        );
     }
 
     #[test]
