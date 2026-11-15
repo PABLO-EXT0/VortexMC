@@ -129,6 +129,8 @@ pub struct Reply {
     pub button: Option<String>,
     /// For a `Select` block: the chosen option.
     pub selected: usize,
+    /// For a `TypeToConfirm` block: what was typed.
+    pub text: String,
 }
 
 impl Reply {
@@ -297,6 +299,15 @@ pub mod testkit {
             self.answers.lock().unwrap().push_back(Reply {
                 button: Some(id.into()),
                 selected: 0,
+                text: String::new(),
+            });
+            self
+        }
+        pub fn typed(&self, id: &str, text: &str) -> &Self {
+            self.answers.lock().unwrap().push_back(Reply {
+                button: Some(id.into()),
+                selected: 0,
+                text: text.into(),
             });
             self
         }
@@ -304,6 +315,7 @@ pub mod testkit {
             self.answers.lock().unwrap().push_back(Reply {
                 button: Some(id.into()),
                 selected,
+                text: String::new(),
             });
             self
         }
