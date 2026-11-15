@@ -149,3 +149,19 @@ change once the host can open the dialog).
 
 **15. Copy command (build prerequisites) shows the command in a message.** The native window has no clipboard call without a new
 dependency; the text can be selected from the message and typed. `horizon_prepare.js` is `disputed` for this.
+
+## 2026-11-16, U10
+
+**16. Two small fixes in the process owner (`crates/vx-shell`) so the native window does not crash.** Bridge calls in the native window
+arrive on plain threads, so handlers that fetch (release notes, registries) panicked with "there is no reactor running"; each call now
+enters the tokio runtime (`native.rs`). `App::housekeeping` spawned its thread outside the runtime and panicked the same way in both
+shells; it now joins the caller's runtime when there is one (`app.rs`, three lines) and the native window calls it inside the runtime.
+Options: leave both (the Home changelog and the interrupted-download resume would not work), or fix. Chose to fix: the bug is a
+missing runtime context, not a behaviour change, and no backend test depends on it. Checked: a native run has no panic left (debug build).
+
+**17. The cutover is not done (CUTOVER.md says NOT READY).** The ledger gate has 231 `todo` rows (the layouts' page bodies), 29 rows
+need the owner's decision, and the Slint licence is open. Nothing was removed and the default was not flipped.
+
+**18. `vx-shell` builds without the webview.** `main.rs` keeps the context, the native path and the dev bridge; the tao/wry window moved to
+`webview.rs` behind the `gui` feature, and the binary no longer requires `gui`: `--no-default-features --features native` links no webview
+library. The default features are unchanged, so the webview build is byte-for-byte the same program.

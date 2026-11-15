@@ -163,12 +163,14 @@ pub fn run(
         quit
     });
     let ready_app = app.clone();
+    let ready_rt = rt.handle().clone();
     let on_ready = Box::new(move || {
         ready_app.taskbar.start();
         crate::dialogs::install(&ready_app); // the pickers exist only now that there is a window
         for h in ready_app.config_hooks.lock().unwrap().iter() {
             h(); // tray and Discord presence follow their settings at once
         }
+        let _in_runtime = ready_rt.enter(); // the housekeeping thread joins this runtime
         ready_app.housekeeping();
     });
     let (exit_app, exit_state) = (app.clone(), state);

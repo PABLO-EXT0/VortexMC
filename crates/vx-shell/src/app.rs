@@ -409,9 +409,12 @@ impl App {
         let sessions = self.accounts.sessions.clone();
         let content = self.content.clone();
         let (home, ctx) = (self.home.clone(), self.ctx.clone());
+        // the thread works inside the caller's runtime when there is one (the downloads and the update check need its reactor)
+        let runtime = tokio::runtime::Handle::try_current().ok();
         std::thread::Builder::new()
             .name("housekeeping".into())
             .spawn(move || {
+                let _in_runtime = runtime.as_ref().map(|h| h.enter());
                 downloads.startup(vx_net::center::AUTO_DELAY);
                 sessions.renew_due(); // tokens that are due; an outage changes nothing
                 content.maintain();
