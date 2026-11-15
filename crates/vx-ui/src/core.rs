@@ -395,8 +395,7 @@ mod tests {
             ..s.clone()
         });
         if let Some((r, id)) = route {
-            *c.instance_on_screen.lock().unwrap() =
-                Some(id.to_string()).filter(|_| r == "instance");
+            *c.instance_on_screen.lock().unwrap() = (r == "instance").then(|| id.to_string());
         }
         let (tx, rx) = mpsc::channel();
         c.start_auto_tint(move || {
