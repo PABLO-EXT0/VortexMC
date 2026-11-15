@@ -1903,7 +1903,7 @@ fn draw_home_live(s: &mut State) {
             u.set_fail_text(fail.into());
             u.set_launch_state_label(t("common.running").into());
             if let Some(snd) = o.sound {
-                tracing::debug!(sound = snd, "hero cue");
+                u_cue(&w, snd);
             }
         }
         if u.get_panel_kind() == "running" {
@@ -2284,8 +2284,16 @@ fn home_launch_call(s: &mut State, id: &str, confirmed: bool, quick: Option<Valu
     });
 }
 
+/// A hero cue through the shared sound engine (it checks `ui.sound`, the volume and Lite itself).
+fn u_cue(w: &AppWindow, name: &str) {
+    w.global::<crate::shell::ui::Sfx>().invoke_cue(name.into());
+}
+
 pub(crate) fn home_launch() {
     with(|s| {
+        if let Some(w) = s.win.upgrade() {
+            u_cue(&w, "launch");
+        }
         if let Some(id) = s.home.current.clone() {
             home_launch_call(s, &id, false, None);
         }

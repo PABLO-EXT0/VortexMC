@@ -4,10 +4,10 @@
   "kind": "page",
   "source": "vortexmc/ui/js/pages/accounts.js",
   "phase": "U4",
-  "status": "todo",
-  "rust_path": null,
-  "test": null,
-  "notes": ""
+  "status": "verified",
+  "rust_path": "crates/vx-ui/src/pages/accounts.rs",
+  "test": "cargo test -p vx-ui pages::accounts::tests; cargo test -p vx-ui --test u4",
+  "notes": "plate, others, Microsoft/Ely.by/offline cards, dialogs [window: ui/pages_u4.slint, src/ui_u4.rs]"
  },
  {
   "id": "page/design",
@@ -34,10 +34,10 @@
   "kind": "page",
   "source": "vortexmc/ui/js/pages/home.js",
   "phase": "U4",
-  "status": "todo",
-  "rust_path": null,
-  "test": null,
-  "notes": ""
+  "status": "done",
+  "rust_path": "crates/vx-ui/src/pages/home.rs",
+  "test": "cargo test -p vx-ui pages::home::tests; cargo test -p vx-ui --test u4",
+  "notes": "see U4-NOTES.md: Vortex arrangement only, no particles [window: ui/pages_u4.slint, src/ui_u4.rs]"
  },
  {
   "id": "page/horizon",
@@ -114,10 +114,10 @@
   "kind": "page",
   "source": "vortexmc/ui/js/pages/skin.js",
   "phase": "U4",
-  "status": "todo",
-  "rust_path": null,
-  "test": null,
-  "notes": ""
+  "status": "done",
+  "rust_path": "crates/vx-ui/src/pages/skin.rs",
+  "test": "cargo test -p vx-ui pages::skin::tests; cargo test -p vx-ui --test u4",
+  "notes": "figure, arms, choose/discard/reset/apply, managed card, library; file picking uses VORTEXMC_SKIN_FILE until the file dialog lands [window: ui/pages_u4.slint, src/ui_u4.rs]"
  },
  {
   "id": "page/themelab",

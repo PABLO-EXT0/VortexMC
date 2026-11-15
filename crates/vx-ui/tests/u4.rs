@@ -558,8 +558,15 @@ fn pages_sign_in_skin_home_and_setup_against_the_scripted_backend() {
     assert!(hw > 0 && hh > 0);
     let home_frame = h.show(&json!({"theme": "dark"}), "home");
     assert!(home_frame.data.iter().any(|b| *b != home_frame.data[0]));
+    // hero cues go through the sound engine's Sfx global
+    let cues = std::rc::Rc::new(std::cell::RefCell::new(Vec::<String>::new()));
+    let c2 = cues.clone();
+    h.window()
+        .global::<vx_ui::shell::ui::Sfx>()
+        .on_cue(move |n| c2.borrow_mut().push(n.to_string()));
     // Launch: exact method and argument order
     u().invoke_home_launch();
+    assert_eq!(cues.borrow().last().map(String::as_str), Some("launch"));
     assert_eq!(
         calls(&fake, "launch_instance").last().unwrap(),
         &vec![json!("i1"), json!(false)]
@@ -612,6 +619,11 @@ fn pages_sign_in_skin_home_and_setup_against_the_scripted_backend() {
     });
     testing::store_changed();
     assert_eq!(u().get_panel_kind().as_str(), "failed");
+    assert_eq!(
+        cues.borrow().last().map(String::as_str),
+        Some("error"),
+        "a crash plays the error cue"
+    );
     assert!(u().get_fail_text().contains("code 1"));
     u().invoke_home_repair();
     assert_eq!(calls(&fake, "repair_instance")[0], vec![json!("i1")]);
