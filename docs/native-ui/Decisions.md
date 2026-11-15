@@ -63,3 +63,38 @@ The goldens are webview screenshots of whole pages; U3 owns only the chrome. The
 - **Rows left `todo`** (nine, listed in U5-NOTES.md) rather than marked `done` with a stub: transfer sheet and version dialog are U6's
   screens, wallpaper/import-look need the native file dialog, viewer zoom/pan/copy/wallpaper are not built.
 - **The tab is not written into the URL** on a tab change: the router has no `replace`, and a navigation would rebuild the page.
+
+## U7 (Settings, Design, Security, Perf, Updates, data folder) - 2026-11-15
+
+- **One sheet model for every U7 page** (`u7::Fld`, drawn with U5's `FormList` in `ui/settings.slint`) instead of a hand-drawn
+  screen per subpage. Options: draw each of 11 settings subpages, Security, 14 gallery tabs and Theme Lab by hand; one generic
+  sheet fed by headless builders. Chosen: the sheet. Why: the builders hold every string, enable rule, config key and call (all
+  tested without a window); the same widgets as the instance settings keep behaviour and look consistent. `FormList` became
+  exported, `IField` gained `swatch`/`flags`/`icons`, and one new row kind (`actions`: a title, a sub line and small buttons) draws
+  preset rows, tab rows, Java rows, usage rows and audit rows.
+- **No native file dialog and no drop zones yet**: background, skin, cape, flat picture, preset and theme import are a path box
+  (type or paste a path, Enter). Options: add a file-dialog crate (`rfd`, pulls GTK/portal on Linux) for one box each; the path box.
+  Chosen: path box, same checks after reading (size, PNG only, skin 64x64/64x32, cape 64x32, flat up to 2048, background up to
+  10 MB; contrast guard before importing a theme or preset). Why: no new dependency, the checks and messages are the JS ones; the
+  dialog and drag-and-drop belong with U9's input pass.
+- **Theme editor is a dialog, not a side panel.** The JS panel sat beside the live page so every change showed on it. The native
+  dialog covers part of the window but every change still repaints the whole window (`repaint`), closing without saving puts the look
+  back (the dialog's `on_close` hook, shared with Escape), Save / Save as new / Reset behave as in `theme_editor.rs`. Marked `done`
+  with this note, not `disputed`: behaviour is identical, only the placement differs.
+- **Sliders save on release, not while dragging.** The JS previewed a drag (`preview()`) and saved on release. The Slint slider
+  reports the committed value only, so the window changes on release. Behaviour (stored value, persistence) is identical.
+- **Design gallery = sheets, not a pixel gallery.** The widget pixel gallery already exists as U2's `gallery.slint`. The `#/design`
+  page keeps its 14 tabs, the theme and surface preview (not saved, undone on leave) and the same block titles and notes; tokens
+  are read live with real contrast numbers, the dialog and toast samples open real dialogs and toasts. The 19 `pages/design/*` rows
+  are `done` with this note.
+- **`store.select` rows**: the ledger regex counted `java.js:30` and `sections.js:45` as `select` controls; they are
+  `store.select(...)` subscriptions (reload the Java list when an install finishes, redraw live sections on a look change). Both are
+  implemented (`java_installs_done`, `look_key`) and tested; the rows say so.
+- **Run setup again** restarts the onboarding and opens the wizard through `pages_u7::WIZARD` (a hook, like U5's `IMPORT`), because
+  the wizard is U4's screen.
+- **Rows left `todo`** (four): drag-to-reorder of presets and tab rows (the Move up / Move down buttons do it), Alt+Up/Down on a
+  preset row, and hover-preview of a preset or theme (the sheet has no per-row hover or key events yet; U9).
+- **The OS "reduce motion" setting is not read** (treated as off): the JS read `prefers-reduced-motion`; there is no portable read
+  here, and the app's own switch still works.
+- **Crit's regrouped settings pages** (`groups` / `alias` arguments of `settings.js mount`) are not ported: every layout uses the
+  default grouping.

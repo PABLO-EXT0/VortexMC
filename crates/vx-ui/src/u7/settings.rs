@@ -2970,7 +2970,10 @@ mod tests {
         let Act::Dialog(d) = &go("duplicate")[0] else {
             panic!()
         };
-        assert_eq!(d.input.as_deref(), Some("Copy of Night"));
+        assert_eq!(
+            d.input.as_deref(),
+            Some(tw("appearance.copy_of", &[("name", "Night")]).as_str())
+        );
         assert!(
             matches!(&(d.ok)("Copy")[0], Act::Ui(p) if p["themes"].as_array().unwrap().len() == 2)
         );
