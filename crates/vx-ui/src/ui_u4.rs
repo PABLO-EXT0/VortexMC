@@ -2321,6 +2321,12 @@ pub(crate) fn home_pick_toggle() {
         if let Some(w) = s.win.upgrade() {
             let u = w.global::<U4>();
             u.set_launch_menu_open(!u.get_launch_menu_open());
+            // the highlight starts on the current instance
+            u.set_launch_menu_hl(
+                rows.iter()
+                    .position(|r| r.checked && r.group.is_none())
+                    .unwrap_or(0) as i32,
+            );
             u.set_launch_menu(ModelRc::new(VecModel::from(
                 rows.iter().map(menu_row).collect::<Vec<_>>(),
             )));
@@ -2365,7 +2371,11 @@ fn menu_row(r: &hm::LaunchRow) -> crate::shell::ui::RowMenu {
     }
 }
 pub(crate) fn launch_menu_chose(i: i32) {
-    with(|s| {
+    with(|s| launch_menu_chose_inner(s, i));
+}
+
+fn launch_menu_chose_inner(s: &mut State, i: i32) {
+    {
         let Some(row) = s.home.menu.get(i as usize).cloned() else {
             return;
         };
@@ -2394,8 +2404,46 @@ pub(crate) fn launch_menu_chose(i: i32) {
             }
             None => {}
         }
+    }
+}
+
+/// ArrowDown/ArrowUp move over the rows that can be chosen (wrapping), Enter chooses, Escape closes (launch.js).
+pub(crate) fn launch_menu_key(key: &str) {
+    with(|s| {
+        let Some(w) = s.win.upgrade() else { return };
+        let u = w.global::<U4>();
+        let n = s.home.menu.len() as i32;
+        let live = |i: i32| {
+            s.home
+                .menu
+                .get(i as usize)
+                .is_some_and(|r| r.group.is_none() && !r.disabled && r.action.is_some())
+        };
+        let hl = u.get_launch_menu_hl();
+        match key {
+            "\u{F701}" | "\u{F700}" => {
+                let step = if key == "\u{F701}" { 1 } else { -1 };
+                let mut i = hl;
+                for _ in 0..n {
+                    i = (i + step).rem_euclid(n.max(1));
+                    if live(i) {
+                        u.set_launch_menu_hl(i);
+                        break;
+                    }
+                }
+            }
+            "\n" => {
+                if live(hl) {
+                    drop(u);
+                    launch_menu_chose_inner(s, hl);
+                }
+            }
+            "\u{1b}" => u.set_launch_menu_open(false),
+            _ => {}
+        }
     });
 }
+
 pub(crate) fn launch_menu_close() {
     with(|s| {
         if let Some(w) = s.win.upgrade() {
@@ -3359,6 +3407,7 @@ fn wire(u: &U4<'_>) {
     u.on_home_pick_toggle(home_pick_toggle);
     u.on_launch_menu_chose(launch_menu_chose);
     u.on_launch_menu_close(launch_menu_close);
+    u.on_launch_menu_key(|k| launch_menu_key(k.as_str()));
     u.on_quick_tile(quick_tile);
     u.on_quick_add(go_new_instance);
     u.on_first_new(go_new_instance);

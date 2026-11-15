@@ -199,6 +199,8 @@ export global U4 {
     in property <string> stop-label;
     in property <[RowMenu]> launch-menu;
     in property <bool> launch-menu-open;
+    in property <int> launch-menu-hl;
+    callback launch-menu-key(string);
     in property <string> launch-menu-label;
     in property <[CardRow]> quick-tiles;
     in property <string> quick-label;
@@ -1226,6 +1228,46 @@ export component PagesU4 inherits Rectangle {
     if U4.route == "home": HomePage { }
     if U4.route == "accounts": AccountsPage { }
     if U4.route == "skin": SkinPage { }
+    // the launch menu: instance switch, launch profile, start straight into a world or server; arrows move, Enter chooses, Esc closes
+    if U4.launch-menu-open && U4.route == "home": Rectangle {
+        TouchArea { clicked => { U4.launch-menu-close(); } }
+        Rectangle {
+            x: (parent.width - self.width) / 2;
+            y: parent.height / 2;
+            width: 320px;
+            height: min(parent.height / 2 - 20px, U4.launch-menu.length * 32px + 16px);
+            background: Theme.surface-1;
+            border-radius: Theme.radius;
+            border-width: 1px;
+            border-color: Theme.border;
+            accessible-role: list;
+            accessible-label: U4.launch-menu-label;
+            fs := FocusScope {
+                init => { self.focus(); }
+                key-pressed(e) => { U4.launch-menu-key(e.text); accept }
+            }
+            Flickable {
+                VerticalLayout {
+                    padding: 8px;
+                    for r[i] in U4.launch-menu: Rectangle {
+                        height: 32px;
+                        background: i == U4.launch-menu-hl ? Theme.surface-3 : transparent;
+                        border-radius: 6px;
+                        accessible-role: list-item;
+                        accessible-label: r.label;
+                        accessible-checked: r.checked;
+                        HorizontalLayout {
+                            padding-left: Theme.space-2;
+                            spacing: Theme.space-2;
+                            if r.icon != "": Icon { name: r.icon; size: 16px; y: (parent.height - self.height) / 2; tint: Theme.text-2; }
+                            Text { text: (r.checked ? "\u{2713} " : "") + r.label; color: r.group ? Theme.text-3 : r.disabled ? Theme.text-3 : Theme.text-1; font-size: r.group ? Theme.fs-xs : Theme.fs-md; font-weight: r.group ? 600 : 400; overflow: elide; vertical-alignment: center; }
+                        }
+                        if !r.group && !r.disabled: TouchArea { mouse-cursor: pointer; clicked => { U4.launch-menu-chose(i); } }
+                    }
+                }
+            }
+        }
+    }
     if U4.dialog != "none" && U4.dialog != "": Rectangle {
         Scrim { dismiss => { if U4.dialog != "wizard" { U4.dialog-close(); } } }
         if U4.dialog == "ms": MsDialog { x: (parent.width - self.width) / 2; y: max(20px, (parent.height - self.height) / 3); }
