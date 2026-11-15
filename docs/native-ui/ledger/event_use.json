@@ -54,10 +54,10 @@
   "kind": "event_use",
   "source": "vortexmc/ui/js/components/login.js:82",
   "phase": "U4",
-  "status": "todo",
-  "rust_path": null,
-  "test": null,
-  "notes": ""
+  "status": "verified",
+  "rust_path": "crates/vx-ui/src/pages/login.rs",
+  "test": "cargo test -p vx-ui pages::login::tests; cargo test -p vx-ui --test u4",
+  "notes": "login events drive the dialog; events of another task are ignored [window: ui/pages_u4.slint, src/ui_u4.rs]"
  },
  {
   "id": "event_use/notifications@notify",

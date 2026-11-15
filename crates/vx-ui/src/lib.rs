@@ -24,6 +24,7 @@ pub mod kit;
 pub mod layouts;
 pub mod motion;
 pub mod overlay;
+pub mod pages;
 #[cfg(feature = "gui")]
 pub mod pages_u5;
 pub mod prefetch;
@@ -36,6 +37,7 @@ pub mod shell;
 #[cfg(feature = "gui")]
 pub mod shell_layout;
 pub mod single;
+pub mod skin_viewer;
 pub mod splash;
 pub mod startup;
 pub mod store;
@@ -43,4 +45,6 @@ pub mod theme;
 pub mod theme_editor;
 pub mod tokens;
 pub mod u5;
+#[cfg(feature = "gui")]
+pub mod ui_u4;
 pub mod whatsnew;

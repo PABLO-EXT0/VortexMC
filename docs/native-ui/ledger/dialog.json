@@ -14,10 +14,10 @@
   "kind": "dialog",
   "source": "vortexmc/ui/js/components/elyby_login.js:65",
   "phase": "U4",
-  "status": "todo",
-  "rust_path": null,
-  "test": null,
-  "notes": ""
+  "status": "verified",
+  "rust_path": "crates/vx-ui/src/pages/login.rs",
+  "test": "cargo test -p vx-ui pages::login::tests; cargo test -p vx-ui --test u4",
+  "notes": "the Ely.by sign-in dialog [window: ui/pages_u4.slint, src/ui_u4.rs]"
  },
  {
   "id": "dialog/external/L13",
@@ -64,10 +64,10 @@
   "kind": "dialog",
   "source": "vortexmc/ui/js/components/login.js:33",
   "phase": "U4",
-  "status": "todo",
-  "rust_path": null,
-  "test": null,
-  "notes": ""
+  "status": "verified",
+  "rust_path": "crates/vx-ui/src/pages/login.rs",
+  "test": "cargo test -p vx-ui pages::login::tests; cargo test -p vx-ui --test u4",
+  "notes": "the Microsoft sign-in dialog [window: ui/pages_u4.slint, src/ui_u4.rs]"
  },
  {
   "id": "dialog/name_dialog/L23",
@@ -344,20 +344,20 @@
   "kind": "dialog",
   "source": "vortexmc/ui/js/pages/accounts/rows.js:27",
   "phase": "U4",
-  "status": "todo",
-  "rust_path": null,
-  "test": null,
-  "notes": ""
+  "status": "verified",
+  "rust_path": "crates/vx-ui/src/pages/accounts.rs",
+  "test": "cargo test -p vx-ui pages::accounts::tests; cargo test -p vx-ui --test u4",
+  "notes": "remove confirmation [window: ui/pages_u4.slint, src/ui_u4.rs]"
  },
  {
   "id": "dialog/rows/L31",
   "kind": "dialog",
   "source": "vortexmc/ui/js/pages/accounts/rows.js:31",
   "phase": "U4",
-  "status": "todo",
-  "rust_path": null,
-  "test": null,
-  "notes": ""
+  "status": "verified",
+  "rust_path": "crates/vx-ui/src/pages/accounts.rs",
+  "test": "cargo test -p vx-ui pages::accounts::tests; cargo test -p vx-ui --test u4",
+  "notes": "sign-out confirmation [window: ui/pages_u4.slint, src/ui_u4.rs]"
  },
  {
   "id": "dialog/overlays/L28",
@@ -414,20 +414,20 @@
   "kind": "dialog",
   "source": "vortexmc/ui/js/pages/home/servers.js:27",
   "phase": "U4",
-  "status": "todo",
-  "rust_path": null,
-  "test": null,
-  "notes": ""
+  "status": "verified",
+  "rust_path": "crates/vx-ui/src/pages/home.rs",
+  "test": "cargo test -p vx-ui pages::home::tests; cargo test -p vx-ui --test u4",
+  "notes": "add server [window: ui/pages_u4.slint, src/ui_u4.rs]"
  },
  {
   "id": "dialog/servers/L52",
   "kind": "dialog",
   "source": "vortexmc/ui/js/pages/home/servers.js:52",
   "phase": "U4",
-  "status": "todo",
-  "rust_path": null,
-  "test": null,
-  "notes": ""
+  "status": "verified",
+  "rust_path": "crates/vx-ui/src/pages/home.rs",
+  "test": "cargo test -p vx-ui pages::home::tests; cargo test -p vx-ui --test u4",
+  "notes": "remove server confirmation [window: ui/pages_u4.slint, src/ui_u4.rs]"
  },
  {
   "id": "dialog/backups/instance_backups.delete_this_backup",
@@ -754,10 +754,10 @@
   "kind": "dialog",
   "source": "vortexmc/ui/js/pages/skin.js:82",
   "phase": "U4",
-  "status": "todo",
-  "rust_path": null,
-  "test": null,
-  "notes": ""
+  "status": "verified",
+  "rust_path": "crates/vx-ui/src/pages/skin.rs",
+  "test": "cargo test -p vx-ui pages::skin::tests; cargo test -p vx-ui --test u4",
+  "notes": "reset confirmation [window: ui/pages_u4.slint, src/ui_u4.rs]"
  },
  {
   "id": "dialog/items/trash.already_exists",
