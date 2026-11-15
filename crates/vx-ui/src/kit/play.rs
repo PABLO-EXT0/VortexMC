@@ -14,15 +14,26 @@ pub const LOADER_OPTIONS: [(&str, &str, &str); 5] = [
 ];
 
 pub fn loader_name(id: &str) -> String {
-    LOADER_OPTIONS.iter().find(|o| o.0 == id).map_or_else(|| id.to_owned(), |o| t(o.1))
+    LOADER_OPTIONS
+        .iter()
+        .find(|o| o.0 == id)
+        .map_or_else(|| id.to_owned(), |o| t(o.1))
 }
 
 /// A loader build row: "1.2.3 Recommended", "0.9 Unstable".
 pub fn build_label(version: &str, recommended: bool, stable: bool) -> String {
     [
         version.to_owned(),
-        if recommended { t("loaderpicker.recommended") } else { String::new() },
-        if stable { String::new() } else { t("loaderpicker.unstable") },
+        if recommended {
+            t("loaderpicker.recommended")
+        } else {
+            String::new()
+        },
+        if stable {
+            String::new()
+        } else {
+            t("loaderpicker.unstable")
+        },
     ]
     .into_iter()
     .filter(|s| !s.is_empty())
@@ -36,7 +47,11 @@ pub fn pick_build<'a>(builds: &'a [Value], current: &str) -> Option<&'a Value> {
     builds
         .iter()
         .find(|b| v(b).as_deref() == Some(current))
-        .or_else(|| builds.iter().find(|b| b.get("recommended").and_then(Value::as_bool) == Some(true)))
+        .or_else(|| {
+            builds
+                .iter()
+                .find(|b| b.get("recommended").and_then(Value::as_bool) == Some(true))
+        })
         .or_else(|| builds.first())
 }
 
@@ -74,7 +89,10 @@ pub fn is_active(state: &str) -> bool {
 
 /// `store.games[id].state ?? instance.state ?? 'idle'`.
 pub fn game_state(games_state: Option<&str>, i: &Inst) -> String {
-    games_state.map(String::from).or_else(|| (!i.state.is_empty()).then(|| i.state.clone())).unwrap_or_else(|| "idle".into())
+    games_state
+        .map(String::from)
+        .or_else(|| (!i.state.is_empty()).then(|| i.state.clone()))
+        .unwrap_or_else(|| "idle".into())
 }
 
 pub fn state_label(state: &str) -> String {
@@ -90,15 +108,29 @@ pub fn state_label(state: &str) -> String {
 /// The line under an instance's name.
 pub fn instance_label(i: &Inst) -> String {
     if i.kind == "horizon" {
-        let a = t_with("play.horizon_minecraft_mc_version", &[("mc_version", &i.mc_version)]);
-        return if i.horizon_subtitle.is_empty() { a } else { format!("{a} · {}", i.horizon_subtitle) };
+        let a = t_with(
+            "play.horizon_minecraft_mc_version",
+            &[("mc_version", &i.mc_version)],
+        );
+        return if i.horizon_subtitle.is_empty() {
+            a
+        } else {
+            format!("{a} · {}", i.horizon_subtitle)
+        };
     }
     if i.loader.is_empty() {
-        t_with("play.minecraft_mc_version", &[("mc_version", &i.mc_version)])
+        t_with(
+            "play.minecraft_mc_version",
+            &[("mc_version", &i.mc_version)],
+        )
     } else {
         t_with(
             "play.loadername_loader_version_minecraft_mc_version",
-            &[("loaderName", &loader_name(&i.loader)), ("loader_version", &i.loader_version), ("mc_version", &i.mc_version)],
+            &[
+                ("loaderName", &loader_name(&i.loader)),
+                ("loader_version", &i.loader_version),
+                ("mc_version", &i.mc_version),
+            ],
         )
     }
 }
@@ -122,14 +154,25 @@ pub struct PlayView {
 }
 
 /// The button: Play -> Preparing -> Stop. `idle_label` defaults to "Play"; `sev_label` is the spoken severity.
-pub fn play_view(i: &Inst, state: &str, worst: &str, primary: bool, idle_label: &str, sev_label: &str) -> PlayView {
+pub fn play_view(
+    i: &Inst,
+    state: &str,
+    worst: &str,
+    primary: bool,
+    idle_label: &str,
+    sev_label: &str,
+) -> PlayView {
     let phase = match state {
         "preparing" => Phase::Preparing,
         "running" => Phase::Running,
         _ => Phase::Idle,
     };
     let active = is_active(state);
-    let sev = if active { String::new() } else { worst.to_owned() };
+    let sev = if active {
+        String::new()
+    } else {
+        worst.to_owned()
+    };
     let label = match phase {
         Phase::Preparing => t("play.preparing"),
         _ if active => t("common.stop"),
@@ -138,14 +181,29 @@ pub fn play_view(i: &Inst, state: &str, worst: &str, primary: bool, idle_label: 
     let aria = if phase == Phase::Preparing {
         t_with("play.cancel_launch_of_name", &[("name", &i.name)])
     } else {
-        let base = format!("{} {}", if active { t("common.stop") } else { idle_label.to_owned() }, i.name);
+        let base = format!(
+            "{} {}",
+            if active {
+                t("common.stop")
+            } else {
+                idle_label.to_owned()
+            },
+            i.name
+        );
         if sev.is_empty() {
             base
         } else {
             format!("{base}. {sev_label}")
         }
     };
-    PlayView { phase, primary: primary && !active, icon: if active { "square" } else { "play" }, label, sev, aria }
+    PlayView {
+        phase,
+        primary: primary && !active,
+        icon: if active { "square" } else { "play" },
+        label,
+        sev,
+        aria,
+    }
 }
 
 /// The primary button's click: stop when active, else launch.
@@ -161,7 +219,10 @@ pub fn click_action(state: &str) -> &'static str {
 pub enum LaunchFail {
     /// Show the "launch anyway?" dialog with the error's details; on yes launch again with confirmed = true.
     Blocked,
-    Toast { message: String, goto: Option<&'static str> },
+    Toast {
+        message: String,
+        goto: Option<&'static str>,
+    },
 }
 
 pub fn launch_failure(code: &str, message: &str) -> LaunchFail {
@@ -173,14 +234,20 @@ pub fn launch_failure(code: &str, message: &str) -> LaunchFail {
         "horizon_setup" => Some("#/horizon"),
         _ => None,
     };
-    LaunchFail::Toast { message: message.into(), goto }
+    LaunchFail::Toast {
+        message: message.into(),
+        goto,
+    }
 }
 
 /// After a successful launch: an info toast when the health check found amber problems.
 pub fn launch_notice(res: &Value) -> Option<String> {
     let h = res.get("health")?;
     (h.get("worst")?.as_str()? == "amber").then(|| {
-        let n = h.pointer("/counts/amber").and_then(Value::as_i64).unwrap_or(0);
+        let n = h
+            .pointer("/counts/amber")
+            .and_then(Value::as_i64)
+            .unwrap_or(0);
         crate::i18n::t_count("play.likely_problems", n, &[])
     })
 }
@@ -193,7 +260,11 @@ pub fn crash_toast(prev: Option<&str>, now: &str) -> Option<String> {
 // ---- instance_status.js ----
 
 /// Ready, Updating, Needs repair, Issues, Running. (id, badge kind, label)
-pub fn chip_state(state: &str, updating: bool, worst: &str) -> (&'static str, &'static str, String) {
+pub fn chip_state(
+    state: &str,
+    updating: bool,
+    worst: &str,
+) -> (&'static str, &'static str, String) {
     if matches!(state, "running" | "preparing") {
         return ("running", "ok", t("common.running"));
     }
@@ -217,8 +288,13 @@ pub fn status_of(state: &str, updating: bool, worst: &str) -> (&'static str, &'s
 }
 
 /// A background task about this instance (not its launch): running and named after it.
-pub fn background_work<'a>(tasks: &'a [super::tasks::Task], instance_name: &str) -> Option<&'a super::tasks::Task> {
-    tasks.iter().find(|x| x.running() && x.name.contains(instance_name) && !x.name.starts_with("Launching "))
+pub fn background_work<'a>(
+    tasks: &'a [super::tasks::Task],
+    instance_name: &str,
+) -> Option<&'a super::tasks::Task> {
+    tasks.iter().find(|x| {
+        x.running() && x.name.contains(instance_name) && !x.name.starts_with("Launching ")
+    })
 }
 
 /// status_panel.js `clock`: m:ss, or h:mm:ss from an hour.
@@ -257,15 +333,26 @@ pub fn instance_status(
     let (id, kind, label) = status_of(&state, work.is_some(), worst);
     let launch = || {
         let n = format!("Launching {}", i.name);
-        tasks.iter().filter(|t| t.name == n).max_by(|a, b| a.started.total_cmp(&b.started))
+        tasks
+            .iter()
+            .filter(|t| t.name == n)
+            .max_by(|a, b| a.started.total_cmp(&b.started))
     };
     let task = if id == "preparing" { launch() } else { work };
     Status {
         id,
         kind,
         label,
-        step: if id == "preparing" { task.map(|t| t.message.clone()).unwrap_or_default() } else { String::new() },
-        progress: if id == "preparing" || id == "updating" { task.and_then(|t| t.progress) } else { None },
+        step: if id == "preparing" {
+            task.map(|t| t.message.clone()).unwrap_or_default()
+        } else {
+            String::new()
+        },
+        progress: if id == "preparing" || id == "updating" {
+            task.and_then(|t| t.progress)
+        } else {
+            None
+        },
         started,
         dot: id != "ready",
         live: id == "running",
@@ -278,7 +365,12 @@ mod tests {
     use serde_json::json;
 
     fn inst() -> Inst {
-        Inst { id: "i1".into(), name: "Pack".into(), mc_version: "1.21".into(), ..Default::default() }
+        Inst {
+            id: "i1".into(),
+            name: "Pack".into(),
+            mc_version: "1.21".into(),
+            ..Default::default()
+        }
     }
 
     #[test]
@@ -311,7 +403,11 @@ mod tests {
     #[test]
     fn build_pick_and_labels() {
         crate::i18n::set_locale("en");
-        let b = [json!({"version": "1"}), json!({"version": "2", "recommended": true}), json!({"version": "3"})];
+        let b = [
+            json!({"version": "1"}),
+            json!({"version": "2", "recommended": true}),
+            json!({"version": "3"}),
+        ];
         assert_eq!(pick_build(&b, "3").unwrap()["version"], "3");
         assert_eq!(pick_build(&b, "9").unwrap()["version"], "2");
         assert_eq!(pick_build(&b[..1], "9").unwrap()["version"], "1");
@@ -326,11 +422,26 @@ mod tests {
         crate::i18n::set_locale("en");
         let i = inst();
         let v = play_view(&i, "idle", "", true, "Play", "");
-        assert_eq!((v.phase, v.primary, v.icon, v.label.as_str(), v.aria.as_str()), (Phase::Idle, true, "play", "Play", "Play Pack"));
+        assert_eq!(
+            (
+                v.phase,
+                v.primary,
+                v.icon,
+                v.label.as_str(),
+                v.aria.as_str()
+            ),
+            (Phase::Idle, true, "play", "Play", "Play Pack")
+        );
         let v = play_view(&i, "idle", "amber", false, "Play", "Likely problems");
-        assert_eq!((v.sev.as_str(), v.aria.as_str(), v.primary), ("amber", "Play Pack. Likely problems", false));
+        assert_eq!(
+            (v.sev.as_str(), v.aria.as_str(), v.primary),
+            ("amber", "Play Pack. Likely problems", false)
+        );
         let v = play_view(&i, "preparing", "amber", true, "Play", "x");
-        assert_eq!((v.phase, v.primary, v.icon, v.sev.as_str()), (Phase::Preparing, false, "square", ""));
+        assert_eq!(
+            (v.phase, v.primary, v.icon, v.sev.as_str()),
+            (Phase::Preparing, false, "square", "")
+        );
         assert!(v.aria.contains("Pack") && v.label == "Preparing");
         let v = play_view(&i, "running", "", true, "Play", "");
         assert_eq!((v.label.as_str(), v.aria.as_str()), ("Stop", "Stop Pack"));
@@ -341,18 +452,52 @@ mod tests {
     #[test]
     fn launch_failures_route() {
         assert_eq!(launch_failure("launch_blocked", "m"), LaunchFail::Blocked);
-        assert_eq!(launch_failure("no_account", "m"), LaunchFail::Toast { message: "m".into(), goto: Some("#/accounts") });
-        assert_eq!(launch_failure("sign_in_expired", "m"), LaunchFail::Toast { message: "m".into(), goto: Some("#/accounts") });
-        assert_eq!(launch_failure("owner_required", "m"), LaunchFail::Toast { message: "m".into(), goto: Some("#/accounts") });
-        assert_eq!(launch_failure("horizon_setup", "m"), LaunchFail::Toast { message: "m".into(), goto: Some("#/horizon") });
-        assert_eq!(launch_failure("other", "m"), LaunchFail::Toast { message: "m".into(), goto: None });
+        assert_eq!(
+            launch_failure("no_account", "m"),
+            LaunchFail::Toast {
+                message: "m".into(),
+                goto: Some("#/accounts")
+            }
+        );
+        assert_eq!(
+            launch_failure("sign_in_expired", "m"),
+            LaunchFail::Toast {
+                message: "m".into(),
+                goto: Some("#/accounts")
+            }
+        );
+        assert_eq!(
+            launch_failure("owner_required", "m"),
+            LaunchFail::Toast {
+                message: "m".into(),
+                goto: Some("#/accounts")
+            }
+        );
+        assert_eq!(
+            launch_failure("horizon_setup", "m"),
+            LaunchFail::Toast {
+                message: "m".into(),
+                goto: Some("#/horizon")
+            }
+        );
+        assert_eq!(
+            launch_failure("other", "m"),
+            LaunchFail::Toast {
+                message: "m".into(),
+                goto: None
+            }
+        );
     }
 
     #[test]
     fn launch_notice_and_crash_toast() {
         crate::i18n::set_locale("en");
-        assert!(launch_notice(&json!({"health": {"worst": "amber", "counts": {"amber": 2}}})).is_some());
-        assert!(launch_notice(&json!({"health": {"worst": "red", "counts": {"amber": 2}}})).is_none());
+        assert!(
+            launch_notice(&json!({"health": {"worst": "amber", "counts": {"amber": 2}}})).is_some()
+        );
+        assert!(
+            launch_notice(&json!({"health": {"worst": "red", "counts": {"amber": 2}}})).is_none()
+        );
         assert!(launch_notice(&json!({})).is_none());
         assert!(crash_toast(Some("running"), "crashed").is_some());
         assert!(crash_toast(Some("crashed"), "crashed").is_none());
@@ -365,7 +510,10 @@ mod tests {
         crate::i18n::set_locale("en");
         assert_eq!(chip_state("running", true, "red").0, "running");
         assert_eq!(chip_state("idle", true, "red").0, "updating");
-        assert_eq!(chip_state("idle", false, "red"), ("repair", "bad", "Needs repair".into()));
+        assert_eq!(
+            chip_state("idle", false, "red"),
+            ("repair", "bad", "Needs repair".into())
+        );
         assert_eq!(chip_state("idle", false, "amber").0, "issues");
         assert_eq!(chip_state("idle", false, "").0, "ready");
         assert_eq!(status_of("preparing", false, "").0, "preparing");
@@ -376,13 +524,24 @@ mod tests {
     #[test]
     fn instance_status_reads_launch_and_background_tasks() {
         crate::i18n::set_locale("en");
-        let mk = |name: &str, p: Option<f64>, msg: &str, started: f64| super::super::tasks::Task::from_value(&json!({"id": name, "name": name, "state": "running", "progress": p, "message": msg, "started": started})).unwrap();
-        let tasks = [mk("Launching Pack", Some(0.2), "old", 1.0), mk("Launching Pack", Some(0.6), "Assets", 2.0)];
+        let mk = |name: &str, p: Option<f64>, msg: &str, started: f64| {
+            super::super::tasks::Task::from_value(&json!({"id": name, "name": name, "state": "running", "progress": p, "message": msg, "started": started})).unwrap()
+        };
+        let tasks = [
+            mk("Launching Pack", Some(0.2), "old", 1.0),
+            mk("Launching Pack", Some(0.6), "Assets", 2.0),
+        ];
         let s = instance_status(&inst(), Some("preparing"), 5.0, "", &tasks);
-        assert_eq!((s.id, s.step.as_str(), s.progress, s.dot, s.live), ("preparing", "Assets", Some(0.6), true, false));
+        assert_eq!(
+            (s.id, s.step.as_str(), s.progress, s.dot, s.live),
+            ("preparing", "Assets", Some(0.6), true, false)
+        );
         let up = [mk("Updating Pack mods", Some(0.3), "", 1.0)];
         let s = instance_status(&inst(), Some("idle"), 0.0, "", &up);
-        assert_eq!((s.id, s.progress, s.step.as_str()), ("updating", Some(0.3), ""));
+        assert_eq!(
+            (s.id, s.progress, s.step.as_str()),
+            ("updating", Some(0.3), "")
+        );
         let s = instance_status(&inst(), Some("running"), 9.0, "", &[]);
         assert_eq!((s.id, s.live, s.started), ("running", true, 9.0));
         let s = instance_status(&inst(), None, 0.0, "", &[]);

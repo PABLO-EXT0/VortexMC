@@ -37,8 +37,14 @@ impl Task {
             message: s("message"),
             error: s("error"),
             started: v.get("started").and_then(Value::as_f64).unwrap_or(0.0),
-            finished: v.get("finished").and_then(Value::as_f64).filter(|f| *f > 0.0),
-            cancellable: v.get("cancellable").and_then(Value::as_bool).unwrap_or(false),
+            finished: v
+                .get("finished")
+                .and_then(Value::as_f64)
+                .filter(|f| *f > 0.0),
+            cancellable: v
+                .get("cancellable")
+                .and_then(Value::as_bool)
+                .unwrap_or(false),
             // `public.pausable !== false`
             pausable: v.pointer("/public/pausable").and_then(Value::as_bool) != Some(false),
         })
@@ -66,7 +72,9 @@ pub fn visible(tasks: &[Task], cleared: &HashSet<String>, now_ms: u64) -> Vec<Ta
     let mut v: Vec<Task> = tasks
         .iter()
         .filter(|t| {
-            !cleared.contains(&t.id) && t.finished.is_none_or(|f| (now_ms as f64) - f * 1000.0 < t.linger_ms() as f64)
+            !cleared.contains(&t.id)
+                && t.finished
+                    .is_none_or(|f| (now_ms as f64) - f * 1000.0 < t.linger_ms() as f64)
         })
         .cloned()
         .collect();
@@ -129,9 +137,27 @@ pub fn pill(visible: &[Task], stopped: usize) -> Pill {
             aria: t_count("tasks.pill_running", count(running.len()), &[]),
             ring: Some(value),
         },
-        Mode::Failed => Pill { mode, icon: Some("triangle-alert"), text: failed.to_string(), aria: t_count("tasks.pill_failed", count(failed), &[]), ring: None },
-        Mode::Stopped => Pill { mode, icon: Some("pause"), text: stopped.to_string(), aria: t_count("tasks.pill_stopped", count(stopped), &[]), ring: None },
-        Mode::Idle => Pill { mode, icon: Some("download"), text: String::new(), aria: t("common.downloads"), ring: None },
+        Mode::Failed => Pill {
+            mode,
+            icon: Some("triangle-alert"),
+            text: failed.to_string(),
+            aria: t_count("tasks.pill_failed", count(failed), &[]),
+            ring: None,
+        },
+        Mode::Stopped => Pill {
+            mode,
+            icon: Some("pause"),
+            text: stopped.to_string(),
+            aria: t_count("tasks.pill_stopped", count(stopped), &[]),
+            ring: None,
+        },
+        Mode::Idle => Pill {
+            mode,
+            icon: Some("download"),
+            text: String::new(),
+            aria: t("common.downloads"),
+            ring: None,
+        },
     }
 }
 
@@ -176,14 +202,22 @@ pub struct RowView {
 
 pub fn row_view(t_: &Task) -> RowView {
     let running = t_.running();
-    let (step, rate) = if running { split_message(&t_.message) } else { (String::new(), String::new()) };
+    let (step, rate) = if running {
+        split_message(&t_.message)
+    } else {
+        (String::new(), String::new())
+    };
     let name = [("name", t_.name.as_str())];
     RowView {
         icon: mark_icon(&t_.state),
         name: t_.name.clone(),
         state: t_.state.clone(),
         bar_visible: running,
-        bar: if running { t_.progress } else { Some(t_.progress.unwrap_or(1.0)) },
+        bar: if running {
+            t_.progress
+        } else {
+            Some(t_.progress.unwrap_or(1.0))
+        },
         pct_visible: running && t_.progress.is_some(),
         pct: t_.progress.unwrap_or(0.0) * 100.0,
         cancel: running && t_.cancellable,
@@ -219,7 +253,13 @@ impl Speaker {
                 let name = [("name", t_.name.as_str())];
                 out.push(match t_.state.as_str() {
                     "running" => (t_with("tasks.started_name", &name), false),
-                    "error" => (t_with("tasks.failed_name_error", &[("name", &t_.name), ("error", &t_.error)]), true),
+                    "error" => (
+                        t_with(
+                            "tasks.failed_name_error",
+                            &[("name", &t_.name), ("error", &t_.error)],
+                        ),
+                        true,
+                    ),
                     _ => (t_with("tasks.finished_name", &name), false),
                 });
             }
@@ -230,7 +270,10 @@ impl Speaker {
             _ => 0,
         };
         if step > self.step && step < 100 {
-            out.push((format!("{}: {}", t_.name, format_percent(f64::from(step) / 100.0)), false));
+            out.push((
+                format!("{}: {}", t_.name, format_percent(f64::from(step) / 100.0)),
+                false,
+            ));
         }
         self.step = step;
         out
@@ -291,25 +334,64 @@ pub fn group_view(g: &Value) -> GroupView {
     let total = n("bytes_total");
     let resumable = g.get("resumable").and_then(Value::as_bool).unwrap_or(false);
     let done = if total > 0.0 {
-        format!("{} of {}", format_bytes(n("bytes_done"), true), format_bytes(total, true))
+        format!(
+            "{} of {}",
+            format_bytes(n("bytes_done"), true),
+            format_bytes(total, true)
+        )
     } else {
         t_count("common.files", n("files") as i64, &[])
     };
-    let errors = g.get("errors").and_then(Value::as_array).cloned().unwrap_or_default();
+    let errors = g
+        .get("errors")
+        .and_then(Value::as_array)
+        .cloned()
+        .unwrap_or_default();
     let e = |x: &Value| {
-        format!("{}: {}", x.get("name").and_then(Value::as_str).unwrap_or(""), x.get("error").and_then(Value::as_str).unwrap_or(""))
+        format!(
+            "{}: {}",
+            x.get("name").and_then(Value::as_str).unwrap_or(""),
+            x.get("error").and_then(Value::as_str).unwrap_or("")
+        )
     };
     GroupView {
         group: s("group").into(),
-        icon: if state == "error" { "circle-x" } else { "pause" },
-        title: if s("owner").is_empty() { t("downloads.download") } else { s("owner").into() },
+        icon: if state == "error" {
+            "circle-x"
+        } else {
+            "pause"
+        },
+        title: if s("owner").is_empty() {
+            t("downloads.download")
+        } else {
+            s("owner").into()
+        },
         badge,
         badge_kind,
         bar: (total > 0.0).then(|| n("bytes_done") / total),
-        line: if resumable { done } else { t_with("downloads.done_start_the_install_again_to", &[("done", &done)]) },
+        line: if resumable {
+            done
+        } else {
+            t_with(
+                "downloads.done_start_the_install_again_to",
+                &[("done", &done)],
+            )
+        },
         errors: errors.iter().take(3).map(e).collect(),
-        more_errors: (errors.len() > 3).then(|| t_count("common.and_value1_more", (errors.len() - 3) as i64, &[("value1", &(errors.len() - 3).to_string())])),
-        resume: resumable.then(|| if state == "error" { t("downloads.retry") } else { t("downloads.resume") }),
+        more_errors: (errors.len() > 3).then(|| {
+            t_count(
+                "common.and_value1_more",
+                (errors.len() - 3) as i64,
+                &[("value1", &(errors.len() - 3).to_string())],
+            )
+        }),
+        resume: resumable.then(|| {
+            if state == "error" {
+                t("downloads.retry")
+            } else {
+                t("downloads.resume")
+            }
+        }),
         discard: t("downloads.discard"),
         error_state: state == "error",
     }
@@ -346,10 +428,19 @@ mod tests {
         let run = task("c", "running", Some(0.5));
         let all = [done, err, run];
         let ids = |v: Vec<Task>| v.into_iter().map(|t| t.id).collect::<Vec<_>>();
-        assert_eq!(ids(visible(&all, &HashSet::new(), 100_000 + 7_999)), ["a", "b", "c"]);
-        assert_eq!(ids(visible(&all, &HashSet::new(), 100_000 + 8_000)), ["b", "c"]);
+        assert_eq!(
+            ids(visible(&all, &HashSet::new(), 100_000 + 7_999)),
+            ["a", "b", "c"]
+        );
+        assert_eq!(
+            ids(visible(&all, &HashSet::new(), 100_000 + 8_000)),
+            ["b", "c"]
+        );
         assert_eq!(ids(visible(&all, &HashSet::new(), 100_000 + 60_000)), ["c"]);
-        assert_eq!(ids(visible(&all, &["c".to_string()].into(), 100_000)), ["a", "b"]);
+        assert_eq!(
+            ids(visible(&all, &["c".to_string()].into(), 100_000)),
+            ["a", "b"]
+        );
     }
 
     #[test]
@@ -364,23 +455,48 @@ mod tests {
     #[test]
     fn pill_modes_and_labels() {
         crate::i18n::set_locale("en");
-        let p = pill(&[task("a", "running", Some(0.25)), task("b", "running", Some(0.75)), task("c", "running", None)], 0);
-        assert_eq!((p.mode, p.text.as_str(), p.ring), (Mode::Running, "50%", Some(Some(0.5))));
+        let p = pill(
+            &[
+                task("a", "running", Some(0.25)),
+                task("b", "running", Some(0.75)),
+                task("c", "running", None),
+            ],
+            0,
+        );
+        assert_eq!(
+            (p.mode, p.text.as_str(), p.ring),
+            (Mode::Running, "50%", Some(Some(0.5)))
+        );
         let p = pill(&[task("a", "running", None), task("b", "running", None)], 3);
         assert_eq!((p.text.as_str(), p.ring), ("2", Some(None)));
         let p = pill(&[task("a", "error", None)], 1);
-        assert_eq!((p.mode, p.icon, p.text.as_str()), (Mode::Failed, Some("triangle-alert"), "1"));
+        assert_eq!(
+            (p.mode, p.icon, p.text.as_str()),
+            (Mode::Failed, Some("triangle-alert"), "1")
+        );
         let p = pill(&[], 2);
-        assert_eq!((p.mode, p.icon, p.text.as_str()), (Mode::Stopped, Some("pause"), "2"));
+        assert_eq!(
+            (p.mode, p.icon, p.text.as_str()),
+            (Mode::Stopped, Some("pause"), "2")
+        );
         let p = pill(&[task("a", "done", Some(1.0))], 0);
-        assert_eq!((p.mode, p.icon, p.text.as_str()), (Mode::Idle, Some("download"), ""));
+        assert_eq!(
+            (p.mode, p.icon, p.text.as_str()),
+            (Mode::Idle, Some("download"), "")
+        );
         assert!(!p.aria.is_empty());
     }
 
     #[test]
     fn message_splits_at_the_rate() {
-        assert_eq!(split_message("Step: 3/40 files · 1.2 MB/s · 12s left"), ("Step: 3/40 files".into(), "1.2 MB/s · 12s left".into()));
-        assert_eq!(split_message("Unpacking · almost"), ("Unpacking · almost".into(), "".into()));
+        assert_eq!(
+            split_message("Step: 3/40 files · 1.2 MB/s · 12s left"),
+            ("Step: 3/40 files".into(), "1.2 MB/s · 12s left".into())
+        );
+        assert_eq!(
+            split_message("Unpacking · almost"),
+            ("Unpacking · almost".into(), "".into())
+        );
         assert_eq!(split_message("1 KB/s"), ("".into(), "1 KB/s".into()));
         assert_eq!(split_message(""), ("".into(), "".into()));
     }
@@ -392,7 +508,10 @@ mod tests {
         t_.message = "Step · 2 MB/s".into();
         let v = row_view(&t_);
         assert!(v.bar_visible && v.pct_visible && v.cancel && v.pause && !v.dismiss);
-        assert_eq!((v.step.as_str(), v.rate.as_str(), v.pct), ("Step", "2 MB/s", 40.0));
+        assert_eq!(
+            (v.step.as_str(), v.rate.as_str(), v.pct),
+            ("Step", "2 MB/s", 40.0)
+        );
         t_.message = "Step".into();
         assert!(!row_view(&t_).pause);
         t_.message = "Step · 2 MB/s".into();
@@ -431,7 +550,9 @@ mod tests {
         let a = sp.speak(&t_);
         assert!(a[0].1 && a[0].0.contains("disk full"));
         // A row first seen already finished says nothing.
-        assert!(Speaker::default().speak(&task("z", "done", Some(1.0))).is_empty());
+        assert!(Speaker::default()
+            .speak(&task("z", "done", Some(1.0)))
+            .is_empty());
     }
 
     #[test]
@@ -439,9 +560,15 @@ mod tests {
         let mut m = BTreeMap::new();
         m.insert("t".to_string(), json!({"id": "t", "state": "running"}));
         assert_eq!(wait_task(&m, "t"), None);
-        m.insert("t".to_string(), json!({"id": "t", "state": "error", "error": "nope", "public": {"k": 1}}));
+        m.insert(
+            "t".to_string(),
+            json!({"id": "t", "state": "error", "error": "nope", "public": {"k": 1}}),
+        );
         let w = wait_task(&m, "t").unwrap();
-        assert_eq!((w.state.as_str(), w.error.as_deref(), w.result), ("error", Some("nope"), Some(json!({"k": 1}))));
+        assert_eq!(
+            (w.state.as_str(), w.error.as_deref(), w.result),
+            ("error", Some("nope"), Some(json!({"k": 1})))
+        );
         assert_eq!(wait_task(&m, "other"), None);
     }
 
@@ -451,14 +578,25 @@ mod tests {
         let g = json!({"group": "g1", "state": "error", "owner": "Pack", "bytes_done": 1048576, "bytes_total": 2097152, "resumable": true, "files": 2,
             "errors": [{"name": "a", "error": "x"}, {"name": "b", "error": "y"}, {"name": "c", "error": "z"}, {"name": "d", "error": "w"}]});
         let v = group_view(&g);
-        assert_eq!((v.title.as_str(), v.badge_kind, v.icon, v.bar), ("Pack", "bad", "circle-x", Some(0.5)));
+        assert_eq!(
+            (v.title.as_str(), v.badge_kind, v.icon, v.bar),
+            ("Pack", "bad", "circle-x", Some(0.5))
+        );
         assert_eq!(v.line, "1 MB of 2 MB");
         assert_eq!(v.errors, ["a: x", "b: y", "c: z"]);
         assert!(v.more_errors.is_some());
         assert_eq!(v.resume.as_deref(), Some("Retry"));
-        let w = group_view(&json!({"group": "g", "state": "paused", "resumable": false, "files": 3}));
-        assert_eq!((w.title.as_str(), w.bar, w.resume), ("Download", None, None));
-        assert!(w.line.contains("Start the install again") || w.line.contains("start the install again") || !w.line.is_empty());
+        let w =
+            group_view(&json!({"group": "g", "state": "paused", "resumable": false, "files": 3}));
+        assert_eq!(
+            (w.title.as_str(), w.bar, w.resume),
+            ("Download", None, None)
+        );
+        assert!(
+            w.line.contains("Start the install again")
+                || w.line.contains("start the install again")
+                || !w.line.is_empty()
+        );
         assert!(resume_offer(&json!({"resumable": 2, "policy": "ask"})).is_some());
         assert!(resume_offer(&json!({"resumable": 2, "policy": "auto"})).is_none());
         assert!(resume_offer(&json!({"resumable": 0, "policy": "ask"})).is_none());

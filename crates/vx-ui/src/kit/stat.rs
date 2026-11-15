@@ -11,12 +11,25 @@ pub enum Cell {
 
 /// Cells for `text`: digits roll, everything else is set directly.
 pub fn cells(text: &str) -> Vec<Cell> {
-    text.chars().map(|c| c.to_digit(10).map_or(Cell::Char(c), |d| Cell::Digit(d as u8))).collect()
+    text.chars()
+        .map(|c| {
+            c.to_digit(10)
+                .map_or(Cell::Char(c), |d| Cell::Digit(d as u8))
+        })
+        .collect()
 }
 
 /// The initial state: all digits at zero, then rolled to the value once on screen.
 pub fn zeros(text: &str) -> Vec<Cell> {
-    text.chars().map(|c| if c.is_ascii_digit() { Cell::Digit(0) } else { Cell::Char(c) }).collect()
+    text.chars()
+        .map(|c| {
+            if c.is_ascii_digit() {
+                Cell::Digit(0)
+            } else {
+                Cell::Char(c)
+            }
+        })
+        .collect()
 }
 
 /// For each new cell: the index of the old column it reuses (aligned to the right), if any and of the same kind.
@@ -68,8 +81,26 @@ mod tests {
 
     #[test]
     fn digits_roll_and_separators_stay() {
-        assert_eq!(cells("1,204"), vec![Cell::Digit(1), Cell::Char(','), Cell::Digit(2), Cell::Digit(0), Cell::Digit(4)]);
-        assert_eq!(zeros("1,204"), vec![Cell::Digit(0), Cell::Char(','), Cell::Digit(0), Cell::Digit(0), Cell::Digit(0)]);
+        assert_eq!(
+            cells("1,204"),
+            vec![
+                Cell::Digit(1),
+                Cell::Char(','),
+                Cell::Digit(2),
+                Cell::Digit(0),
+                Cell::Digit(4)
+            ]
+        );
+        assert_eq!(
+            zeros("1,204"),
+            vec![
+                Cell::Digit(0),
+                Cell::Char(','),
+                Cell::Digit(0),
+                Cell::Digit(0),
+                Cell::Digit(0)
+            ]
+        );
         assert_eq!(cells("12 MB").last(), Some(&Cell::Char('B')));
     }
 
@@ -78,7 +109,10 @@ mod tests {
         let old = cells("999");
         let new = cells("1,000");
         // new: 1 , 0 0 0  -> the last three reuse the old three; the first two are new
-        assert_eq!(reuse(&old, &new), vec![None, None, Some(0), Some(1), Some(2)]);
+        assert_eq!(
+            reuse(&old, &new),
+            vec![None, None, Some(0), Some(1), Some(2)]
+        );
         let shrunk = reuse(&cells("1,000"), &cells("999"));
         assert_eq!(shrunk, vec![Some(2), Some(3), Some(4)]);
         // a separator that moved is not reused as a digit
@@ -88,7 +122,10 @@ mod tests {
 
     #[test]
     fn same_separator_is_kept() {
-        assert_eq!(reuse(&cells("1,000"), &cells("2,000")), vec![Some(0), Some(1), Some(2), Some(3), Some(4)]);
+        assert_eq!(
+            reuse(&cells("1,000"), &cells("2,000")),
+            vec![Some(0), Some(1), Some(2), Some(3), Some(4)]
+        );
     }
 
     #[test]

@@ -14,7 +14,12 @@ pub struct Rect {
 
 impl Rect {
     pub fn new(left: f32, top: f32, width: f32, height: f32) -> Self {
-        Self { left, top, width, height }
+        Self {
+            left,
+            top,
+            width,
+            height,
+        }
     }
     pub fn right(&self) -> f32 {
         self.left + self.width
@@ -61,7 +66,13 @@ pub struct Placed {
 }
 
 /// float.js `place`: coordinates that stay on screen. `view` is the window size, `layer` the layer's own box size.
-pub fn place(view: (f32, f32), layer: (f32, f32), target: Target, side: Side, align: Align) -> Placed {
+pub fn place(
+    view: (f32, f32),
+    layer: (f32, f32),
+    target: Target,
+    side: Side,
+    align: Align,
+) -> Placed {
     let (vw, vh) = view;
     let (bw, bh) = layer;
     let (r, at) = match target {
@@ -137,7 +148,10 @@ pub struct Layers {
 impl Layers {
     pub fn push(&mut self, areas: Vec<Rect>) -> u64 {
         self.seq += 1;
-        self.stack.push(Layer { id: self.seq, areas });
+        self.stack.push(Layer {
+            id: self.seq,
+            areas,
+        });
         self.seq
     }
 
@@ -177,7 +191,11 @@ impl Layers {
 
     /// Window resize, or a scroll outside every layer: the page moved under them, so all close.
     pub fn page_moved(&self) -> Vec<(u64, Why)> {
-        self.stack.iter().rev().map(|l| (l.id, Why::Outside)).collect()
+        self.stack
+            .iter()
+            .rev()
+            .map(|l| (l.id, Why::Outside))
+            .collect()
     }
 }
 
@@ -210,7 +228,13 @@ mod tests {
 
     #[test]
     fn below_start_aligned() {
-        let p = place(VIEW, (200.0, 100.0), Target::Anchor(Rect::new(100.0, 50.0, 80.0, 30.0)), Side::Bottom, Align::Start);
+        let p = place(
+            VIEW,
+            (200.0, 100.0),
+            Target::Anchor(Rect::new(100.0, 50.0, 80.0, 30.0)),
+            Side::Bottom,
+            Align::Start,
+        );
         assert_eq!((p.x, p.y, p.flipped), (100.0, 86.0, false));
         assert_eq!(p.origin, (40.0, 0.0));
     }
@@ -218,13 +242,25 @@ mod tests {
     #[test]
     fn end_and_center_alignment() {
         let a = Target::Anchor(Rect::new(300.0, 50.0, 100.0, 30.0));
-        assert_eq!(place(VIEW, (200.0, 50.0), a, Side::Bottom, Align::End).x, 200.0);
-        assert_eq!(place(VIEW, (200.0, 50.0), a, Side::Bottom, Align::Center).x, 250.0);
+        assert_eq!(
+            place(VIEW, (200.0, 50.0), a, Side::Bottom, Align::End).x,
+            200.0
+        );
+        assert_eq!(
+            place(VIEW, (200.0, 50.0), a, Side::Bottom, Align::Center).x,
+            250.0
+        );
     }
 
     #[test]
     fn flips_above_when_no_room_below() {
-        let p = place(VIEW, (200.0, 200.0), Target::Anchor(Rect::new(100.0, 500.0, 80.0, 30.0)), Side::Bottom, Align::Start);
+        let p = place(
+            VIEW,
+            (200.0, 200.0),
+            Target::Anchor(Rect::new(100.0, 500.0, 80.0, 30.0)),
+            Side::Bottom,
+            Align::Start,
+        );
         assert!(p.flipped);
         assert_eq!(p.y, 294.0);
         assert_eq!(p.origin.1, 200.0);
@@ -233,14 +269,26 @@ mod tests {
 
     #[test]
     fn stays_below_when_neither_side_fits_clamped() {
-        let p = place(VIEW, (200.0, 590.0), Target::Anchor(Rect::new(10.0, 100.0, 80.0, 30.0)), Side::Bottom, Align::Start);
+        let p = place(
+            VIEW,
+            (200.0, 590.0),
+            Target::Anchor(Rect::new(10.0, 100.0, 80.0, 30.0)),
+            Side::Bottom,
+            Align::Start,
+        );
         assert!(!p.flipped);
         assert_eq!(p.y, EDGE);
     }
 
     #[test]
     fn top_side_pins_bottom_edge() {
-        let p = place(VIEW, (100.0, 100.0), Target::Anchor(Rect::new(50.0, 300.0, 40.0, 20.0)), Side::Top, Align::Start);
+        let p = place(
+            VIEW,
+            (100.0, 100.0),
+            Target::Anchor(Rect::new(50.0, 300.0, 40.0, 20.0)),
+            Side::Top,
+            Align::Start,
+        );
         assert!(p.flipped);
         assert_eq!(p.above, Some(294.0));
     }
@@ -258,11 +306,23 @@ mod tests {
 
     #[test]
     fn point_target_has_no_gap_and_clamps_to_edges() {
-        let p = place(VIEW, (200.0, 100.0), Target::At(790.0, 595.0), Side::Bottom, Align::Start);
+        let p = place(
+            VIEW,
+            (200.0, 100.0),
+            Target::At(790.0, 595.0),
+            Side::Bottom,
+            Align::Start,
+        );
         assert_eq!(p.x, 592.0);
         assert!(p.y <= VIEW.1 - 100.0 - EDGE);
         assert!(p.flipped);
-        let p = place(VIEW, (200.0, 100.0), Target::At(-20.0, 10.0), Side::Bottom, Align::Start);
+        let p = place(
+            VIEW,
+            (200.0, 100.0),
+            Target::At(-20.0, 10.0),
+            Side::Bottom,
+            Align::Start,
+        );
         assert_eq!(p.x, EDGE);
         assert_eq!(p.y, 10.0);
     }
@@ -284,7 +344,10 @@ mod tests {
         let mut l = Layers::default();
         let a = l.push(vec![Rect::new(0.0, 0.0, 10.0, 10.0)]);
         let b = l.push(vec![Rect::new(20.0, 0.0, 10.0, 10.0)]);
-        assert_eq!(l.press(100.0, 100.0), vec![(b, Why::Outside), (a, Why::Outside)]);
+        assert_eq!(
+            l.press(100.0, 100.0),
+            vec![(b, Why::Outside), (a, Why::Outside)]
+        );
         assert_eq!(l.press(5.0, 5.0), vec![(b, Why::Outside)]);
         assert!(l.press(25.0, 5.0).is_empty());
         assert_eq!(l.page_moved().len(), 2);
@@ -293,7 +356,10 @@ mod tests {
     #[test]
     fn trigger_counts_as_owned_so_pressing_it_toggles() {
         let mut l = Layers::default();
-        l.push(vec![Rect::new(100.0, 100.0, 50.0, 50.0), Rect::new(0.0, 0.0, 30.0, 30.0)]);
+        l.push(vec![
+            Rect::new(100.0, 100.0, 50.0, 50.0),
+            Rect::new(0.0, 0.0, 30.0, 30.0),
+        ]);
         assert!(l.press(10.0, 10.0).is_empty());
     }
 

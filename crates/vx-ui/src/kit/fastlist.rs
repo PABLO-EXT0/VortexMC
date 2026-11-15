@@ -39,7 +39,11 @@ pub fn rows(mods: &[Value], selected: &mut BTreeSet<String>) -> Vec<Row> {
             Row {
                 slug: s(m, "slug"),
                 title: s(m, "title"),
-                detail: if b(m, "available") || b(m, "installed") { s(m, "does") } else { s(m, "reason") },
+                detail: if b(m, "available") || b(m, "installed") {
+                    s(m, "does")
+                } else {
+                    s(m, "reason")
+                },
                 usable,
                 checked: usable && selected.contains(&s(m, "slug")),
                 side: if b(m, "installed") {
@@ -80,8 +84,17 @@ mod tests {
         let r = rows(&mods, &mut sel);
         assert_eq!(sel.iter().collect::<Vec<_>>(), ["sodium"]);
         assert!(r[0].usable && r[0].checked && r[0].side == Side::Version("1.0".into()));
-        assert!(!r[1].usable && !r[1].checked && matches!(r[1].side, Side::Installed(_)) && r[1].detail == "Logic");
-        assert!(!r[2].usable && r[2].detail == "No build for 1.21" && matches!(r[2].side, Side::Unavailable(_)));
+        assert!(
+            !r[1].usable
+                && !r[1].checked
+                && matches!(r[1].side, Side::Installed(_))
+                && r[1].detail == "Logic"
+        );
+        assert!(
+            !r[2].usable
+                && r[2].detail == "No build for 1.21"
+                && matches!(r[2].side, Side::Unavailable(_))
+        );
     }
 
     #[test]

@@ -58,13 +58,25 @@ pub fn resolve(k: Key, typing: bool, dialog_open: bool, can_undo: bool) -> Optio
 
 /// The help dialog's rows: (keys, what) as i18n keys, resolved at draw time. The `?` row and Esc/Tab rows included.
 pub const HELP: [(&[&str], &str); 8] = [
-    (&["shortcuts.ctrl", "K"], "shortcuts.open_the_command_palette"),
+    (
+        &["shortcuts.ctrl", "K"],
+        "shortcuts.open_the_command_palette",
+    ),
     (&["shortcuts.ctrl", ","], "shortcuts.open_settings"),
-    (&["shortcuts.ctrl", "Z"], "shortcuts.undo_the_last_delete_or_update"),
+    (
+        &["shortcuts.ctrl", "Z"],
+        "shortcuts.undo_the_last_delete_or_update",
+    ),
     (&["shortcuts.alt", "1-9"], "shortcuts.switch_preset"),
-    (&["shortcuts.ctrl", "shortcuts.alt", "shortcuts.arrow_keys"], "shortcuts.next_preset"),
+    (
+        &["shortcuts.ctrl", "shortcuts.alt", "shortcuts.arrow_keys"],
+        "shortcuts.next_preset",
+    ),
     (&["?"], "shortcuts.show_this_list"),
-    (&["shortcuts.esc"], "shortcuts.close_a_dialog_or_the_palette"),
+    (
+        &["shortcuts.esc"],
+        "shortcuts.close_a_dialog_or_the_palette",
+    ),
     (&["shortcuts.tab"], "shortcuts.move_between_controls"),
 ];
 
@@ -73,7 +85,15 @@ pub fn help_rows() -> Vec<(Vec<String>, String)> {
     HELP.iter()
         .map(|(keys, what)| {
             (
-                keys.iter().map(|k| if k.starts_with("shortcuts.") { crate::i18n::t(k) } else { (*k).to_owned() }).collect(),
+                keys.iter()
+                    .map(|k| {
+                        if k.starts_with("shortcuts.") {
+                            crate::i18n::t(k)
+                        } else {
+                            (*k).to_owned()
+                        }
+                    })
+                    .collect(),
                 crate::i18n::t(what),
             )
         })
@@ -82,7 +102,10 @@ pub fn help_rows() -> Vec<(Vec<String>, String)> {
 
 /// Whether a focused control is a text field (shortcuts like `?` and Ctrl+Z leave it alone).
 pub fn is_typing(role: &str) -> bool {
-    matches!(role, "input" | "textarea" | "select" | "contenteditable" | "text-input" | "text-area")
+    matches!(
+        role,
+        "input" | "textarea" | "select" | "contenteditable" | "text-input" | "text-area"
+    )
 }
 
 #[cfg(test)]
@@ -185,10 +208,18 @@ mod tests {
         crate::i18n::set_locale("en");
         let rows = help_rows();
         assert_eq!(rows.len(), 8);
-        assert_eq!(rows[0], (vec!["Ctrl".to_string(), "K".to_string()], "Open the command palette".to_string()));
+        assert_eq!(
+            rows[0],
+            (
+                vec!["Ctrl".to_string(), "K".to_string()],
+                "Open the command palette".to_string()
+            )
+        );
         assert_eq!(rows[5].0, vec!["?".to_string()]);
         assert_eq!(rows[6].0, vec!["Esc".to_string()]);
-        assert!(rows.iter().all(|(k, w)| !k.is_empty() && !w.is_empty() && !w.starts_with("shortcuts.")));
+        assert!(rows
+            .iter()
+            .all(|(k, w)| !k.is_empty() && !w.is_empty() && !w.starts_with("shortcuts.")));
         assert!(is_typing("input") && !is_typing("button"));
     }
 }

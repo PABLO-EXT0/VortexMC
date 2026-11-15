@@ -20,7 +20,13 @@ pub struct Empty {
 }
 
 pub fn empty(title: &str, body: &str, icon: Option<&str>, tone: Tone, flat: bool) -> Empty {
-    Empty { icon: icon.map(Into::into), title: title.into(), body: body.into(), tone, flat }
+    Empty {
+        icon: icon.map(Into::into),
+        title: title.into(),
+        body: body.into(),
+        tone,
+        flat,
+    }
 }
 
 /// Page skeleton: a title bar and two cards.
@@ -63,14 +69,22 @@ pub fn inline_error(err: &ApiError, can_retry: bool) -> Inline {
     let offline = matches!(err.code.as_str(), "offline" | "network");
     Inline {
         offline,
-        title: if offline { t("states.you_are_offline") } else { t("states.that_did_not_load") },
+        title: if offline {
+            t("states.you_are_offline")
+        } else {
+            t("states.that_did_not_load")
+        },
         body: err.message.clone(),
         retry: can_retry.then(|| t("common.try_again")),
     }
 }
 
 pub fn not_found(path: &str) -> (String, String, String) {
-    (t("states.page_not_found"), t_with("states.there_is_no_page_at_path", &[("path", path)]), t("states.go_home"))
+    (
+        t("states.page_not_found"),
+        t_with("states.there_is_no_page_at_path", &[("path", path)]),
+        t("states.go_home"),
+    )
 }
 
 /// noBackendState: shown when the bridge is missing (never in the native build, kept for the gallery).
@@ -84,14 +98,25 @@ mod tests {
     use serde_json::json;
 
     fn err(code: &str) -> ApiError {
-        ApiError { code: code.into(), message: "It broke".into(), details: json!({}) }
+        ApiError {
+            code: code.into(),
+            message: "It broke".into(),
+            details: json!({}),
+        }
     }
 
     #[test]
     fn error_card_shows_code_and_retry_only_when_present() {
         crate::i18n::set_locale("en");
         let n = error_state(&err("boom"), true);
-        assert_eq!((n.title.as_str(), n.code.as_deref(), n.retry.as_deref()), ("Something went wrong", Some("Code: boom"), Some("Try again")));
+        assert_eq!(
+            (n.title.as_str(), n.code.as_deref(), n.retry.as_deref()),
+            (
+                "Something went wrong",
+                Some("Code: boom"),
+                Some("Try again")
+            )
+        );
         let n = error_state(&err(""), false);
         assert!(n.code.is_none() && n.retry.is_none());
     }
@@ -111,7 +136,14 @@ mod tests {
     #[test]
     fn not_found_names_the_path() {
         crate::i18n::set_locale("en");
-        assert_eq!(not_found("#/zzz"), ("Page not found".into(), "There is no page at #/zzz.".into(), "Go home".into()));
+        assert_eq!(
+            not_found("#/zzz"),
+            (
+                "Page not found".into(),
+                "There is no page at #/zzz.".into(),
+                "Go home".into()
+            )
+        );
         assert_eq!(no_backend("m").0, "VortexMC is not connected");
     }
 

@@ -86,7 +86,15 @@ pub struct BtnView {
 }
 
 pub fn button_view(s: BtnState, disabled: bool) -> BtnView {
-    let mut v = BtnView { aria_busy: false, fill: None, progress_pct: None, check: false, nudge: false, accepts_click: !disabled, clears_after: None };
+    let mut v = BtnView {
+        aria_busy: false,
+        fill: None,
+        progress_pct: None,
+        check: false,
+        nudge: false,
+        accepts_click: !disabled,
+        clears_after: None,
+    };
     match s {
         BtnState::Idle => {}
         BtnState::Busy => {
@@ -147,7 +155,11 @@ impl BannerKind {
 pub fn badge_class(kind: &str, dot: bool, live: bool, count: bool) -> String {
     format!(
         "badge{}{}{}{}",
-        if kind.is_empty() { String::new() } else { format!(" badge-{kind}") },
+        if kind.is_empty() {
+            String::new()
+        } else {
+            format!(" badge-{kind}")
+        },
         if dot || live { " badge-dot" } else { "" },
         if live { " badge-live" } else { "" },
         if count { " badge-count" } else { "" }
@@ -176,7 +188,11 @@ pub fn progress(value: Option<f64>, show_value: bool) -> Progress {
         p,
         now: value.map(|_| (p * 100.0).round() as u32),
         dash_offset: RING_C * (1.0 - p),
-        label: if show_value && value.is_some() { format_percent(p) } else { String::new() },
+        label: if show_value && value.is_some() {
+            format_percent(p)
+        } else {
+            String::new()
+        },
     }
 }
 
@@ -203,13 +219,30 @@ mod tests {
         let v = button_view(BtnState::Busy, false);
         assert!(v.aria_busy && !v.accepts_click);
         let v = button_view(BtnState::Progress(1.7), false);
-        assert_eq!((v.fill, v.progress_pct, v.aria_busy), (Some(1.0), Some(100), true));
-        assert_eq!(button_view(BtnState::Progress(-1.0), false).progress_pct, Some(0));
+        assert_eq!(
+            (v.fill, v.progress_pct, v.aria_busy),
+            (Some(1.0), Some(100), true)
+        );
+        assert_eq!(
+            button_view(BtnState::Progress(-1.0), false).progress_pct,
+            Some(0)
+        );
         let v = button_view(BtnState::Success, false);
         assert!(v.check && v.clears_after == Some(1400) && v.accepts_click);
         assert!(button_view(BtnState::Error, false).nudge);
         assert!(!button_view(BtnState::Idle, true).accepts_click);
-        assert_eq!(button_view(BtnState::Idle, false), BtnView { aria_busy: false, fill: None, progress_pct: None, check: false, nudge: false, accepts_click: true, clears_after: None });
+        assert_eq!(
+            button_view(BtnState::Idle, false),
+            BtnView {
+                aria_busy: false,
+                fill: None,
+                progress_pct: None,
+                check: false,
+                nudge: false,
+                accepts_click: true,
+                clears_after: None
+            }
+        );
     }
 
     #[test]
@@ -228,9 +261,18 @@ mod tests {
     #[test]
     fn badge_classes() {
         assert_eq!(badge_class("", false, false, false), "badge");
-        assert_eq!(badge_class("ok", true, false, false), "badge badge-ok badge-dot");
-        assert_eq!(badge_class("ok", false, true, false), "badge badge-ok badge-dot badge-live");
-        assert_eq!(badge_class("info", false, false, true), "badge badge-info badge-count");
+        assert_eq!(
+            badge_class("ok", true, false, false),
+            "badge badge-ok badge-dot"
+        );
+        assert_eq!(
+            badge_class("ok", false, true, false),
+            "badge badge-ok badge-dot badge-live"
+        );
+        assert_eq!(
+            badge_class("info", false, false, true),
+            "badge badge-info badge-count"
+        );
     }
 
     #[test]

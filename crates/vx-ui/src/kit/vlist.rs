@@ -4,6 +4,8 @@
 use std::collections::HashMap;
 
 pub const OVERSCAN_PX: f32 = 600.0;
+/// Measured heights kept at most; the rest fall back to `estimate` and are measured again when scrolled to.
+pub const MAX_MEASURED: usize = 2048;
 
 /// Rows `[first, last)` covering pixels `[top, bottom]`; `tops` has n + 1 ascending offsets.
 pub fn window_for(tops: &[f32], top: f32, bottom: f32) -> (usize, usize) {
@@ -56,6 +58,21 @@ impl VList {
         true
     }
 
+    /// Several measurements, one relayout (a window of rows is measured together).
+    pub fn measure_many(&mut self, rows: impl IntoIterator<Item = (String, f32)>) -> bool {
+        let mut moved = false;
+        for (k, h) in rows {
+            if h > 0.0 && self.heights.get(&k) != Some(&h) {
+                self.heights.insert(k, h);
+                moved = true;
+            }
+        }
+        if moved {
+            self.relayout();
+        }
+        moved
+    }
+
     /// A resize drops every measurement (widths change line breaks).
     pub fn reset_heights(&mut self) {
         self.heights.clear();
@@ -86,6 +103,24 @@ impl VList {
             self.tops[first],
             (self.tops[self.keys.len()] - self.tops[last]).max(0.0),
         )
+    }
+
+    /// Bound the height cache: keep only the rows around the window (the others are re-measured when they come back).
+    pub fn trim(&mut self, (first, last): (usize, usize)) {
+        if self.heights.len() <= MAX_MEASURED {
+            return;
+        }
+        let (lo, hi) = (
+            first.saturating_sub(MAX_MEASURED / 4),
+            (last + MAX_MEASURED / 4).min(self.keys.len()),
+        );
+        let keep: std::collections::HashSet<&String> = self.keys[lo..hi].iter().collect();
+        self.heights.retain(|k, _| keep.contains(k));
+        self.relayout();
+    }
+
+    pub fn measured(&self) -> usize {
+        self.heights.len()
     }
 
     pub fn len(&self) -> usize {
@@ -127,5 +162,41 @@ mod tests {
         assert_eq!(v.total(), 80.0);
         v.reset_heights();
         assert_eq!(v.total(), 56.0);
+    }
+
+    #[test]
+    fn scrolling_through_20k_rows_keeps_memory_bounded() {
+        let n = 20_000;
+        let mut v = VList::new(56.0);
+        v.set_items((0..n).map(|i| format!("k{i}")).collect());
+        let (mut max_window, mut max_cache) = (0, 0);
+        let mut y = 0.0;
+        while y < v.total() {
+            let w = v.window(y, 700.0);
+            max_window = max_window.max(w.1 - w.0);
+            v.measure_many((w.0..w.1).map(|i| (format!("k{i}"), 60.0 + (i % 7) as f32)));
+            v.trim(w);
+            max_cache = max_cache.max(v.measured());
+            y += 700.0;
+        }
+        // widgets: a window of about (700 + 2 x 600) px of rows, never the list
+        assert!(max_window < 60, "window {max_window}");
+        // the cache never passes its cap by more than one window
+        assert!(max_cache <= MAX_MEASURED + 200, "cache {max_cache}");
+        assert_eq!(v.len(), n);
+        // memory of the offsets table is 4 bytes a row
+        assert!(v.len() * std::mem::size_of::<f32>() < 1 << 20);
+    }
+
+    #[test]
+    fn trimmed_rows_fall_back_to_the_estimate_and_the_scroll_position_holds_inside_the_window() {
+        let mut v = VList::new(50.0);
+        v.set_items((0..5000).map(|i| format!("k{i}")).collect());
+        v.measure_many((0..5000).map(|i| (format!("k{i}"), 70.0)));
+        v.trim((4000, 4010));
+        assert!(v.measured() <= MAX_MEASURED);
+        let w = v.window(4000.0 * 70.0, 600.0);
+        assert!(w.0 > 3000 && w.1 <= 5000);
+        assert!(v.gaps((4000, 4001)).0 > 0.0);
     }
 }

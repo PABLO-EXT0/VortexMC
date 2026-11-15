@@ -521,7 +521,10 @@ pub fn run(host: NativeHost) -> Result<(), String> {
     if crate::gallery::wanted() {
         crate::gallery::install(&win);
         win.set_gallery_visible(true);
-        if let Some(y) = std::env::var("VORTEXMC_UI_GALLERY_SCROLL").ok().and_then(|v| v.parse::<f32>().ok()) {
+        if let Some(y) = std::env::var("VORTEXMC_UI_GALLERY_SCROLL")
+            .ok()
+            .and_then(|v| v.parse::<f32>().ok())
+        {
             win.set_gallery_scroll(y);
         }
     }

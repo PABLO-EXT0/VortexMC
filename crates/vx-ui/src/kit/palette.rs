@@ -50,7 +50,9 @@ pub fn storable(id: &str) -> bool {
     (2..=8).contains(&head.len())
         && head.bytes().all(|b| b.is_ascii_lowercase())
         && (1..=64).contains(&tail.len())
-        && tail.bytes().all(|b| b.is_ascii_alphanumeric() || matches!(b, b'_' | b'.' | b'-'))
+        && tail
+            .bytes()
+            .all(|b| b.is_ascii_alphanumeric() || matches!(b, b'_' | b'.' | b'-'))
 }
 
 pub fn page_items(routes: &[Route], hidden: &[String]) -> Vec<PItem> {
@@ -62,7 +64,11 @@ pub fn page_items(routes: &[Route], hidden: &[String]) -> Vec<PItem> {
             group: t("palette_items.go_to"),
             label: r.label(),
             icon: r.icon.unwrap_or("terminal").into(),
-            hint: if hidden.iter().any(|h| h == r.id) { t("palette_items.hidden_tab") } else { String::new() },
+            hint: if hidden.iter().any(|h| h == r.id) {
+                t("palette_items.hidden_tab")
+            } else {
+                String::new()
+            },
             keywords: String::new(),
             run: Run::Goto(format!("#{}", r.path)),
         })
@@ -77,11 +83,32 @@ pub fn instance_items(list: &[(Inst, String)]) -> Vec<PItem> {
         out.push(PItem {
             id: format!("play:{}", i.id),
             group: g.clone(),
-            label: format!("{} {}", if active { t("common.stop") } else { t("common.play") }, i.name),
+            label: format!(
+                "{} {}",
+                if active {
+                    t("common.stop")
+                } else {
+                    t("common.play")
+                },
+                i.name
+            ),
             icon: if active { "square" } else { "play" }.into(),
             hint: instance_label(i),
-            keywords: format!("{} {} {}", t("palette.keywords_launch"), if active { t("palette.keywords_stop") } else { String::new() }, i.name),
-            run: if active { Run::Stop(i.id.clone()) } else { Run::Launch(i.id.clone()) },
+            keywords: format!(
+                "{} {} {}",
+                t("palette.keywords_launch"),
+                if active {
+                    t("palette.keywords_stop")
+                } else {
+                    String::new()
+                },
+                i.name
+            ),
+            run: if active {
+                Run::Stop(i.id.clone())
+            } else {
+                Run::Launch(i.id.clone())
+            },
         });
         out.push(PItem {
             id: format!("open:{}", i.id),
@@ -105,7 +132,11 @@ pub fn preset_items(presets: &[(String, String)], current: &str) -> Vec<PItem> {
             group: t("appearance.presets"),
             label: t_with("appearance.use_preset", &[("name", name)]),
             icon: "palette".into(),
-            hint: if id == current { t("appearance.in_use") } else { String::new() },
+            hint: if id == current {
+                t("appearance.in_use")
+            } else {
+                String::new()
+            },
             keywords: t("appearance.preset_keywords"),
             run: Run::ApplyPreset(id.clone()),
         })
@@ -124,30 +155,102 @@ pub fn action_items(theme_is_dark: bool, nav_compact: bool) -> Vec<PItem> {
         run,
     };
     vec![
-        a("import", t("instances.import_from_launcher"), "folder-open", t("palette_items.import_keywords"), Run::ImportWizard),
-        a("new", t("common.new_instance"), "plus", t("palette_items.create_add"), Run::NewInstance),
-        a("security", t("palette_items.open_security_privacy"), "shield-check", t("palette_items.safe_privacy_audit_diagnostics_tokens_caches"), Run::Goto("#/security".into())),
-        a("trash", t("palette_items.open_the_trash"), "trash-2", t("palette_items.restore_deleted_recover_undo"), Run::Goto("#/trash".into())),
-        a("discover", t("palette_items.find_mods_and_modpacks"), "search", t("palette_items.discover_modrinth_curseforge_download"), Run::Goto("#/discover".into())),
+        a(
+            "import",
+            t("instances.import_from_launcher"),
+            "folder-open",
+            t("palette_items.import_keywords"),
+            Run::ImportWizard,
+        ),
+        a(
+            "new",
+            t("common.new_instance"),
+            "plus",
+            t("palette_items.create_add"),
+            Run::NewInstance,
+        ),
+        a(
+            "security",
+            t("palette_items.open_security_privacy"),
+            "shield-check",
+            t("palette_items.safe_privacy_audit_diagnostics_tokens_caches"),
+            Run::Goto("#/security".into()),
+        ),
+        a(
+            "trash",
+            t("palette_items.open_the_trash"),
+            "trash-2",
+            t("palette_items.restore_deleted_recover_undo"),
+            Run::Goto("#/trash".into()),
+        ),
+        a(
+            "discover",
+            t("palette_items.find_mods_and_modpacks"),
+            "search",
+            t("palette_items.discover_modrinth_curseforge_download"),
+            Run::Goto("#/discover".into()),
+        ),
         a(
             "theme",
-            if theme_is_dark { t("palette_items.switch_to_the_light_theme") } else { t("palette_items.switch_to_the_dark_theme") },
+            if theme_is_dark {
+                t("palette_items.switch_to_the_light_theme")
+            } else {
+                t("palette_items.switch_to_the_dark_theme")
+            },
             "palette",
             t("palette_items.appearance_mode"),
-            Run::ToggleTheme { to: if theme_is_dark { "light" } else { "dark" } },
+            Run::ToggleTheme {
+                to: if theme_is_dark { "light" } else { "dark" },
+            },
         ),
-        a("update", t("palette_items.check_for_updates"), "refresh-cw", t("palette_items.upgrade_version"), Run::CheckUpdates),
-        a("data", t("palette_items.open_the_data_folder"), "folder", t("palette_items.files_directory"), Run::OpenFolder("data")),
-        a("logs", t("palette_items.open_the_logs_folder"), "folder", t("palette_items.debug_diagnostics"), Run::OpenFolder("logs")),
+        a(
+            "update",
+            t("palette_items.check_for_updates"),
+            "refresh-cw",
+            t("palette_items.upgrade_version"),
+            Run::CheckUpdates,
+        ),
+        a(
+            "data",
+            t("palette_items.open_the_data_folder"),
+            "folder",
+            t("palette_items.files_directory"),
+            Run::OpenFolder("data"),
+        ),
+        a(
+            "logs",
+            t("palette_items.open_the_logs_folder"),
+            "folder",
+            t("palette_items.debug_diagnostics"),
+            Run::OpenFolder("logs"),
+        ),
         a(
             "rail",
-            if nav_compact { t("shell.expand_the_rail") } else { t("shell.collapse_the_rail") },
+            if nav_compact {
+                t("shell.expand_the_rail")
+            } else {
+                t("shell.collapse_the_rail")
+            },
             "chevron-left",
             t("shell.rail_keywords"),
-            Run::ToggleRail { compact: !nav_compact },
+            Run::ToggleRail {
+                compact: !nav_compact,
+            },
         ),
-        a("keys", t("palette_items.keyboard_shortcuts"), "circle-help", t("palette_items.keys_hotkeys_help"), Run::ShowShortcuts),
-        a("quit", t("palette_items.quit_vortexmc"), "x", t("palette_items.exit_close"), Run::Quit),
+        a(
+            "keys",
+            t("palette_items.keyboard_shortcuts"),
+            "circle-help",
+            t("palette_items.keys_hotkeys_help"),
+            Run::ShowShortcuts,
+        ),
+        a(
+            "quit",
+            t("palette_items.quit_vortexmc"),
+            "x",
+            t("palette_items.exit_close"),
+            Run::Quit,
+        ),
     ]
 }
 
@@ -156,10 +259,17 @@ pub fn with_recent(items: &[PItem], recent_ids: &[String]) -> Vec<PItem> {
     let recent: Vec<PItem> = recent_ids
         .iter()
         .filter_map(|id| items.iter().find(|i| &i.id == id))
-        .map(|i| PItem { group: t("palette.recent"), ..i.clone() })
+        .map(|i| PItem {
+            group: t("palette.recent"),
+            ..i.clone()
+        })
         .collect();
     let seen: Vec<&str> = recent.iter().map(|i| i.id.as_str()).collect();
-    let rest: Vec<PItem> = items.iter().filter(|i| !seen.contains(&i.id.as_str())).cloned().collect();
+    let rest: Vec<PItem> = items
+        .iter()
+        .filter(|i| !seen.contains(&i.id.as_str()))
+        .cloned()
+        .collect();
     recent.into_iter().chain(rest).collect()
 }
 
@@ -175,7 +285,14 @@ pub fn remember(id: &str, recent: &[String]) -> Option<Vec<String>> {
 }
 
 pub fn recent_from_config(ui: &Value) -> Vec<String> {
-    ui.get("palette_recent").and_then(Value::as_array).map(|a| a.iter().filter_map(|v| v.as_str().map(String::from)).collect()).unwrap_or_default()
+    ui.get("palette_recent")
+        .and_then(Value::as_array)
+        .map(|a| {
+            a.iter()
+                .filter_map(|v| v.as_str().map(String::from))
+                .collect()
+        })
+        .unwrap_or_default()
 }
 
 /// A row of the shown list: group header (only when the query is empty) or an item.
@@ -205,7 +322,15 @@ pub enum Out {
 
 impl Palette {
     pub fn new(items: Vec<PItem>, recent: Vec<String>) -> Self {
-        let mut p = Self { items, recent, query: String::new(), at: 0, loading: true, shown: vec![], all: vec![] };
+        let mut p = Self {
+            items,
+            recent,
+            query: String::new(),
+            at: 0,
+            loading: true,
+            shown: vec![],
+            all: vec![],
+        };
         p.redraw();
         p
     }
@@ -219,7 +344,15 @@ impl Palette {
 
     fn redraw(&mut self) {
         self.all = with_recent(&self.items, &self.recent);
-        let m: Vec<matching::Item> = self.all.iter().map(|i| matching::Item { group: i.group.clone(), label: i.label.clone(), keywords: i.keywords.clone() }).collect();
+        let m: Vec<matching::Item> = self
+            .all
+            .iter()
+            .map(|i| matching::Item {
+                group: i.group.clone(),
+                label: i.label.clone(),
+                keywords: i.keywords.clone(),
+            })
+            .collect();
         self.shown = matching::rank(&m, &self.query, SHOWN_MAX);
         self.at = self.at.min(self.shown.len().saturating_sub(1));
     }
@@ -250,7 +383,15 @@ impl Palette {
 
     /// Text for the empty state; None when there are results.
     pub fn empty_text(&self) -> Option<String> {
-        self.shown.is_empty().then(|| t_with("palette.nothing_matches_slice", &[("slice", &self.query.trim().chars().take(60).collect::<String>())]))
+        self.shown.is_empty().then(|| {
+            t_with(
+                "palette.nothing_matches_slice",
+                &[(
+                    "slice",
+                    &self.query.trim().chars().take(60).collect::<String>(),
+                )],
+            )
+        })
     }
 
     /// The skeleton shows when still loading, a query was typed and nothing matched.
@@ -307,13 +448,21 @@ mod tests {
     use super::*;
 
     fn inst(id: &str, name: &str) -> Inst {
-        Inst { id: id.into(), name: name.into(), mc_version: "1.21".into(), ..Default::default() }
+        Inst {
+            id: id.into(),
+            name: name.into(),
+            mc_version: "1.21".into(),
+            ..Default::default()
+        }
     }
 
     fn palette() -> Palette {
         crate::i18n::set_locale("en");
         let mut items = page_items(crate::routes::ROUTES, &[]);
-        items.extend(instance_items(&[(inst("a1", "Alpha"), "idle".into()), (inst("b2", "Beta"), "running".into())]));
+        items.extend(instance_items(&[
+            (inst("a1", "Alpha"), "idle".into()),
+            (inst("b2", "Beta"), "running".into()),
+        ]));
         items.extend(action_items(true, false));
         Palette::new(items, vec![])
     }
@@ -323,7 +472,16 @@ mod tests {
         for ok in ["go:home", "play:abc-1_2.x", "preset:p1", "act:keys"] {
             assert!(storable(ok), "{ok}");
         }
-        for bad in ["home", "g:x", "toolongprefix:x", "go:", "go:a b", "GO:x", "go:é", &format!("go:{}", "a".repeat(65))] {
+        for bad in [
+            "home",
+            "g:x",
+            "toolongprefix:x",
+            "go:",
+            "go:a b",
+            "GO:x",
+            "go:é",
+            &format!("go:{}", "a".repeat(65)),
+        ] {
             assert!(!storable(bad), "{bad}");
         }
     }
@@ -335,7 +493,10 @@ mod tests {
         assert_eq!(n.len(), 6);
         assert_eq!(n[0], "go:new");
         assert!(!n.contains(&"go:p5".to_string()));
-        assert_eq!(remember("go:p3", &r).unwrap()[..2], ["go:p3".to_string(), "go:p0".to_string()]);
+        assert_eq!(
+            remember("go:p3", &r).unwrap()[..2],
+            ["go:p3".to_string(), "go:p0".to_string()]
+        );
         assert_eq!(remember("act:quit", &r), None);
         assert_eq!(remember("bad id", &r), None);
     }
@@ -354,9 +515,18 @@ mod tests {
     #[test]
     fn instances_play_or_stop() {
         crate::i18n::set_locale("en");
-        let it = instance_items(&[(inst("a1", "Alpha"), "idle".into()), (inst("b2", "Beta"), "running".into())]);
-        assert_eq!((it[0].label.as_str(), &it[0].run), ("Play Alpha", &Run::Launch("a1".into())));
-        assert_eq!((it[2].label.as_str(), &it[2].run, it[2].icon.as_str()), ("Stop Beta", &Run::Stop("b2".into()), "square"));
+        let it = instance_items(&[
+            (inst("a1", "Alpha"), "idle".into()),
+            (inst("b2", "Beta"), "running".into()),
+        ]);
+        assert_eq!(
+            (it[0].label.as_str(), &it[0].run),
+            ("Play Alpha", &Run::Launch("a1".into()))
+        );
+        assert_eq!(
+            (it[2].label.as_str(), &it[2].run, it[2].icon.as_str()),
+            ("Stop Beta", &Run::Stop("b2".into()), "square")
+        );
         assert_eq!(it[1].run, Run::OpenInstance("a1".into()));
     }
 
@@ -366,8 +536,18 @@ mod tests {
         let a = action_items(true, true);
         let theme = a.iter().find(|i| i.id == "act:theme").unwrap();
         assert_eq!(theme.run, Run::ToggleTheme { to: "light" });
-        assert_eq!(a.iter().find(|i| i.id == "act:rail").unwrap().run, Run::ToggleRail { compact: false });
-        assert_eq!(action_items(false, false).iter().find(|i| i.id == "act:theme").unwrap().run, Run::ToggleTheme { to: "dark" });
+        assert_eq!(
+            a.iter().find(|i| i.id == "act:rail").unwrap().run,
+            Run::ToggleRail { compact: false }
+        );
+        assert_eq!(
+            action_items(false, false)
+                .iter()
+                .find(|i| i.id == "act:theme")
+                .unwrap()
+                .run,
+            Run::ToggleTheme { to: "dark" }
+        );
     }
 
     #[test]
@@ -404,7 +584,10 @@ mod tests {
         let mut p = palette();
         p.set_query("keyboard shortcuts");
         match p.key("Enter") {
-            Out::Run(i, Some(r)) => assert_eq!((i.run, r), (Run::ShowShortcuts, vec!["act:keys".to_string()])),
+            Out::Run(i, Some(r)) => assert_eq!(
+                (i.run, r),
+                (Run::ShowShortcuts, vec!["act:keys".to_string()])
+            ),
             o => panic!("{o:?}"),
         }
         assert_eq!(p.recent, vec!["act:keys".to_string()]);
@@ -443,7 +626,10 @@ mod tests {
 
     #[test]
     fn recent_ids_come_from_config() {
-        assert_eq!(recent_from_config(&serde_json::json!({"palette_recent": ["go:a", 3, "b:c"]})), ["go:a", "b:c"]);
+        assert_eq!(
+            recent_from_config(&serde_json::json!({"palette_recent": ["go:a", 3, "b:c"]})),
+            ["go:a", "b:c"]
+        );
         assert!(recent_from_config(&serde_json::json!({})).is_empty());
     }
 }

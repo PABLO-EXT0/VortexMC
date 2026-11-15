@@ -53,7 +53,17 @@ pub struct Lightbox {
 impl Lightbox {
     pub fn new(items: Vec<Shot>, index: usize) -> Self {
         let i = index.min(items.len().saturating_sub(1));
-        Self { items, i, view: View { scale: 1.0, x: 0.0, y: 0.0 }, drag: None, closing: false }
+        Self {
+            items,
+            i,
+            view: View {
+                scale: 1.0,
+                x: 0.0,
+                y: 0.0,
+            },
+            drag: None,
+            closing: false,
+        }
     }
 
     pub fn current(&self) -> Option<&Shot> {
@@ -69,7 +79,13 @@ impl Lightbox {
     }
 
     pub fn count_text(&self) -> String {
-        t_with("lightbox.position", &[("at", &(self.i + 1).to_string()), ("total", &self.items.len().to_string())])
+        t_with(
+            "lightbox.position",
+            &[
+                ("at", &(self.i + 1).to_string()),
+                ("total", &self.items.len().to_string()),
+            ],
+        )
     }
 
     /// "Mar 7, 2026 · 1920 x 1080 · 2 MB · HDR copy beside it"
@@ -79,9 +95,17 @@ impl Lightbox {
         };
         [
             format_when(s.taken, now, offset, false),
-            if s.width > 0 { format!("{} x {}", s.width, s.height) } else { String::new() },
+            if s.width > 0 {
+                format!("{} x {}", s.width, s.height)
+            } else {
+                String::new()
+            },
             format_bytes(s.size, true),
-            if s.hdr { t("lightbox.has_hdr_copy") } else { String::new() },
+            if s.hdr {
+                t("lightbox.has_hdr_copy")
+            } else {
+                String::new()
+            },
         ]
         .into_iter()
         .filter(|p| !p.is_empty())
@@ -91,7 +115,11 @@ impl Lightbox {
 
     /// Indices to prefetch (neighbours).
     pub fn prefetch(&self) -> Vec<usize> {
-        [self.i.checked_sub(1), Some(self.i + 1)].into_iter().flatten().filter(|&n| n < self.items.len()).collect()
+        [self.i.checked_sub(1), Some(self.i + 1)]
+            .into_iter()
+            .flatten()
+            .filter(|&n| n < self.items.len())
+            .collect()
     }
 
     pub fn zoom(&mut self, scale: f64) {
@@ -137,7 +165,14 @@ impl Lightbox {
     }
 
     pub fn wheel(&mut self, delta_y: f64) {
-        self.zoom(self.view.scale * if delta_y < 0.0 { ZOOM_STEP } else { 1.0 / ZOOM_STEP });
+        self.zoom(
+            self.view.scale
+                * if delta_y < 0.0 {
+                    ZOOM_STEP
+                } else {
+                    1.0 / ZOOM_STEP
+                },
+        );
     }
 
     pub fn double_click(&mut self) {
@@ -204,12 +239,25 @@ mod tests {
     use super::*;
 
     fn shots(n: usize) -> Vec<Shot> {
-        (0..n).map(|i| Shot { url: format!("u{i}"), name: format!("n{i}"), taken: 0, size: 2097152.0, width: 1920, height: 1080, hdr: i == 1 }).collect()
+        (0..n)
+            .map(|i| Shot {
+                url: format!("u{i}"),
+                name: format!("n{i}"),
+                taken: 0,
+                size: 2097152.0,
+                width: 1920,
+                height: 1080,
+                hdr: i == 1,
+            })
+            .collect()
     }
 
     #[test]
     fn zoom_is_clamped_and_resets_pan_at_one() {
-        assert_eq!((clamp_zoom(0.2), clamp_zoom(3.0), clamp_zoom(99.0)), (1.0, 3.0, 8.0));
+        assert_eq!(
+            (clamp_zoom(0.2), clamp_zoom(3.0), clamp_zoom(99.0)),
+            (1.0, 3.0, 8.0)
+        );
         let mut l = Lightbox::new(shots(3), 0);
         l.zoom(2.0);
         l.pan_start(10.0, 10.0);
@@ -306,7 +354,10 @@ mod tests {
         crate::i18n::set_locale("en");
         let l = Lightbox::new(shots(3), 1);
         assert_eq!(l.count_text(), "2 of 3");
-        assert_eq!(l.meta(0, 0), "Never · 1920 x 1080 · 2 MB · HDR copy beside it");
+        assert_eq!(
+            l.meta(0, 0),
+            "Never · 1920 x 1080 · 2 MB · HDR copy beside it"
+        );
         let mut plain = Lightbox::new(shots(1), 0);
         plain.items[0].width = 0;
         assert_eq!(plain.meta(0, 0), "Never · 2 MB");

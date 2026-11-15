@@ -77,11 +77,17 @@ pub fn marked(text: &str, query: &str) -> (String, String, String) {
     let (lt, lq) = (text.to_lowercase(), query.to_lowercase());
     // lowercase can change byte length for a few scripts: only trust a match where the lengths agree.
     match lt.find(&lq) {
-        Some(at) if lt.len() == text.len() && text.is_char_boundary(at) && text.is_char_boundary(at + lq.len()) => (
-            text[..at].into(),
-            text[at..at + lq.len()].into(),
-            text[at + lq.len()..].into(),
-        ),
+        Some(at)
+            if lt.len() == text.len()
+                && text.is_char_boundary(at)
+                && text.is_char_boundary(at + lq.len()) =>
+        {
+            (
+                text[..at].into(),
+                text[at..at + lq.len()].into(),
+                text[at + lq.len()..].into(),
+            )
+        }
         _ => (text.into(), String::new(), String::new()),
     }
 }
@@ -172,8 +178,15 @@ pub struct Menu {
 }
 
 impl Menu {
-    pub fn new(items: Vec<Entry>, role: Role, label: &str, search: Option<bool>, keyboard: bool) -> Self {
-        let has_search = search.unwrap_or_else(|| items.iter().filter(|e| e.is_action()).count() > SEARCH_FROM);
+    pub fn new(
+        items: Vec<Entry>,
+        role: Role,
+        label: &str,
+        search: Option<bool>,
+        keyboard: bool,
+    ) -> Self {
+        let has_search =
+            search.unwrap_or_else(|| items.iter().filter(|e| e.is_action()).count() > SEARCH_FROM);
         let mut m = Self {
             role,
             label: label.into(),
@@ -345,7 +358,12 @@ impl Menu {
             return;
         }
         self.close_child();
-        if let Some(Item { items: Some(sub), label, .. }) = self.row(i).cloned() {
+        if let Some(Item {
+            items: Some(sub),
+            label,
+            ..
+        }) = self.row(i).cloned()
+        {
             let mut c = Menu::new(sub, Role::Menu, &label, None, self.keyboard);
             c.is_child = true;
             self.child = Some(Box::new(c));
@@ -427,7 +445,10 @@ impl Menu {
                 }
             }
             "ArrowRight" => {
-                if let Some(a) = self.active.filter(|&a| self.row(a).is_some_and(|r| r.items.is_some())) {
+                if let Some(a) = self
+                    .active
+                    .filter(|&a| self.row(a).is_some_and(|r| r.items.is_some()))
+                {
                     self.open_child(a);
                     if let Some(c) = self.child.as_mut() {
                         c.keyboard = true;
@@ -455,7 +476,11 @@ impl Menu {
                 self.typed_at = now;
                 let items: Vec<&Item> = (0..self.rows.len()).filter_map(|i| self.row(i)).collect();
                 let from = self.active.map_or(-1, |a| a as isize);
-                let from = if self.typed.chars().count() > 1 { from - 1 } else { from };
+                let from = if self.typed.chars().count() > 1 {
+                    from - 1
+                } else {
+                    from
+                };
                 if let Some(i) = typeahead(&items, &self.typed, from) {
                     self.active = Some(i);
                     self.keyboard = true;
@@ -480,7 +505,10 @@ impl Menu {
 /// select.js: typing on the CLOSED face picks the next option starting with that letter (wrapping, skipping disabled).
 pub fn select_type_next(labels: &[(&str, bool)], selected: usize, ch: &str) -> Option<usize> {
     let enabled: Vec<usize> = (0..labels.len()).filter(|&i| !labels[i].1).collect();
-    let at = enabled.iter().position(|&i| i == selected).map_or(0, |p| p + 1);
+    let at = enabled
+        .iter()
+        .position(|&i| i == selected)
+        .map_or(0, |p| p + 1);
     let ch = ch.to_lowercase();
     (0..enabled.len())
         .map(|k| enabled[(at + k) % enabled.len()])
@@ -507,11 +535,17 @@ mod tests {
     use super::*;
 
     fn k(key: &str) -> Key<'_> {
-        Key { key, ..Default::default() }
+        Key {
+            key,
+            ..Default::default()
+        }
     }
 
     fn items(labels: &[&str]) -> Vec<Entry> {
-        labels.iter().map(|l| Entry::Item(Item::new(l, l))).collect()
+        labels
+            .iter()
+            .map(|l| Entry::Item(Item::new(l, l)))
+            .collect()
     }
 
     fn menu(labels: &[&str]) -> Menu {
@@ -575,7 +609,14 @@ mod tests {
     #[test]
     fn typeahead_ignored_with_modifiers_and_in_search() {
         let mut m = menu(&["apple", "banana"]);
-        m.key(Key { key: "b", ctrl: true, ..Default::default() }, 0);
+        m.key(
+            Key {
+                key: "b",
+                ctrl: true,
+                ..Default::default()
+            },
+            0,
+        );
         assert_eq!(m.active, Some(0));
         let many: Vec<String> = (0..12).map(|i| format!("item{i}")).collect();
         let refs: Vec<&str> = many.iter().map(String::as_str).collect();
@@ -598,10 +639,16 @@ mod tests {
     #[test]
     fn filter_keeps_group_headers_only_with_hits() {
         let v = vec![
-            Entry::Group { label: "G1".into(), badge: String::new() },
+            Entry::Group {
+                label: "G1".into(),
+                badge: String::new(),
+            },
             Entry::Item(Item::new("a", "Alpha")),
             Entry::Separator,
-            Entry::Group { label: "G2".into(), badge: String::new() },
+            Entry::Group {
+                label: "G2".into(),
+                badge: String::new(),
+            },
             Entry::Item(Item::new("b", "Beta")),
         ];
         let f = filter_items(&v, "bet");
@@ -629,7 +676,10 @@ mod tests {
 
     #[test]
     fn marked_splits_on_first_match_only() {
-        assert_eq!(marked("Fabric API", "ric"), ("Fab".into(), "ric".into(), " API".into()));
+        assert_eq!(
+            marked("Fabric API", "ric"),
+            ("Fab".into(), "ric".into(), " API".into())
+        );
         assert_eq!(marked("abc", "x"), ("abc".into(), "".into(), "".into()));
         assert_eq!(marked("abc", ""), ("abc".into(), "".into(), "".into()));
         assert_eq!(marked("ÄBC", "äb").1, "ÄB");
@@ -639,7 +689,13 @@ mod tests {
     fn submenu_opens_right_closes_left_and_chose_bubbles() {
         let mut parent = Item::new("p", "Parent");
         parent.items = Some(items(&["x", "y"]));
-        let mut m = Menu::new(vec![Entry::Item(parent), Entry::Item(Item::new("z", "Z"))], Role::Menu, "", None, true);
+        let mut m = Menu::new(
+            vec![Entry::Item(parent), Entry::Item(Item::new("z", "Z"))],
+            Role::Menu,
+            "",
+            None,
+            true,
+        );
         m.key(k("ArrowRight"), 0);
         assert!(m.child().is_some());
         m.key(k("ArrowDown"), 0);
@@ -656,7 +712,13 @@ mod tests {
     fn escape_in_submenu_closes_only_it_and_pointer_hover_opens_it() {
         let mut parent = Item::new("p", "Parent");
         parent.items = Some(items(&["x"]));
-        let mut m = Menu::new(vec![Entry::Item(parent), Entry::Item(Item::new("z", "Z"))], Role::Menu, "", None, false);
+        let mut m = Menu::new(
+            vec![Entry::Item(parent), Entry::Item(Item::new("z", "Z"))],
+            Role::Menu,
+            "",
+            None,
+            false,
+        );
         m.hover(Some(0));
         assert!(m.child().is_some() && !m.keyboard);
         assert_eq!(m.key(k("Escape"), 0), Outcome::None);
@@ -717,7 +779,12 @@ mod tests {
 
     #[test]
     fn select_face_typeahead_wraps_and_skips_disabled() {
-        let l = [("Alpha", false), ("Beta", true), ("Bravo", false), ("Alto", false)];
+        let l = [
+            ("Alpha", false),
+            ("Beta", true),
+            ("Bravo", false),
+            ("Alto", false),
+        ];
         assert_eq!(select_type_next(&l, 0, "b"), Some(2));
         assert_eq!(select_type_next(&l, 2, "a"), Some(3));
         assert_eq!(select_type_next(&l, 3, "a"), Some(0));
@@ -729,7 +796,11 @@ mod tests {
     #[test]
     fn context_keys() {
         assert!(is_context_key(&k("ContextMenu")));
-        assert!(is_context_key(&Key { key: "F10", shift: true, ..Default::default() }));
+        assert!(is_context_key(&Key {
+            key: "F10",
+            shift: true,
+            ..Default::default()
+        }));
         assert!(!is_context_key(&k("F10")));
         assert_eq!(context_anchor(10.0, 20.0, 200.0, 40.0), (58.0, 40.0));
         assert_eq!(context_anchor(10.0, 20.0, 40.0, 40.0), (30.0, 40.0));

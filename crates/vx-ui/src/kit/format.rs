@@ -76,7 +76,11 @@ pub fn format_bytes(n: f64, exact: bool) -> String {
 
 /// Megabytes as a person says them: 512 MB, 2.5 GB.
 pub fn format_memory(mb: f64) -> String {
-    let (v, u) = if mb >= 1024.0 { (mb / 1024.0, "GB") } else { (mb, "MB") };
+    let (v, u) = if mb >= 1024.0 {
+        (mb / 1024.0, "GB")
+    } else {
+        (mb, "MB")
+    };
     format!("{} {u}", number_in(&locale(), v, 1))
 }
 
@@ -104,7 +108,13 @@ pub fn civil_from_unix(secs: i64, offset: i64) -> Civil {
     let d = (doy - (153 * mp + 2) / 5 + 1) as u32;
     let m = if mp < 10 { mp + 3 } else { mp - 9 } as u32;
     let y = (yoe + era * 400 + i64::from(m <= 2)) as i32;
-    Civil { y, m, d, hh: (rem / 3600) as u32, mm: (rem % 3600 / 60) as u32 }
+    Civil {
+        y,
+        m,
+        d,
+        hh: (rem / 3600) as u32,
+        mm: (rem % 3600 / 60) as u32,
+    }
 }
 
 fn day_number(c: Civil) -> i64 {
@@ -117,7 +127,9 @@ fn day_number(c: Civil) -> i64 {
     era * 146_097 + doe - 719_468
 }
 
-const MONTHS: [&str; 12] = ["Jan", "Feb", "Mar", "Apr", "May", "Jun", "Jul", "Aug", "Sep", "Oct", "Nov", "Dec"];
+const MONTHS: [&str; 12] = [
+    "Jan", "Feb", "Mar", "Apr", "May", "Jun", "Jul", "Aug", "Sep", "Oct", "Nov", "Dec",
+];
 
 pub fn format_date_in(loc: &str, c: Civil) -> String {
     if loc.starts_with("en") {
@@ -137,9 +149,15 @@ pub fn format_when(seconds: i64, now: i64, offset: i64, lower: bool) -> String {
     if seconds == 0 {
         return crate::i18n::t(&format!("format.never_{form}"));
     }
-    let (d, n) = (civil_from_unix(seconds, offset), civil_from_unix(now, offset));
+    let (d, n) = (
+        civil_from_unix(seconds, offset),
+        civil_from_unix(now, offset),
+    );
     match day_number(n) - day_number(d) {
-        0 => t_with(&format!("format.today_{form}"), &[("time", &format_time(d))]),
+        0 => t_with(
+            &format!("format.today_{form}"),
+            &[("time", &format_time(d))],
+        ),
         1 => crate::i18n::t(&format!("format.yesterday_{form}")),
         _ => format_date_in(&locale(), d),
     }
@@ -153,7 +171,11 @@ pub fn time_ago(seconds: i64, now: i64, offset: i64) -> String {
     let s = (now - seconds).max(0);
     let rel = |n: i64, unit: &str| {
         if locale().starts_with("en") {
-            let plural = if unit == "day" && n != 1 { "days" } else { unit };
+            let plural = if unit == "day" && n != 1 {
+                "days"
+            } else {
+                unit
+            };
             format!("{n} {plural} ago")
         } else {
             format!("-{n} {unit}")
@@ -239,8 +261,14 @@ mod tests {
         assert_eq!(format_when(now - 86400, now, 0, false), "Yesterday");
         assert_eq!(format_when(now - 86400 * 5, now, 0, false), "Mar 7, 2026");
         // the same instant is a different day in another zone
-        assert_eq!(format_when(now - 3600, now, 12 * 3600, false), "Today, 00:05");
-        assert_eq!(format_when(now - 13 * 3600, now, 12 * 3600, false), "Yesterday");
+        assert_eq!(
+            format_when(now - 3600, now, 12 * 3600, false),
+            "Today, 00:05"
+        );
+        assert_eq!(
+            format_when(now - 13 * 3600, now, 12 * 3600, false),
+            "Yesterday"
+        );
     }
 
     #[test]

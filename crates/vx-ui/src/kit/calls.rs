@@ -62,7 +62,10 @@ pub fn upload_instance_icon(id: &str, picture: &str) -> Call {
 }
 // loaderpicker.js: the third argument is `false` (no forced refresh)
 pub fn list_loader_versions(loader: &str, mc: &str) -> Call {
-    Call::new("list_loader_versions", vec![json!(loader), json!(mc), json!(false)])
+    Call::new(
+        "list_loader_versions",
+        vec![json!(loader), json!(mc), json!(false)],
+    )
 }
 // notify.js
 pub fn list_notifications() -> Call {
@@ -130,7 +133,12 @@ mod tests {
     use std::path::Path;
 
     fn src(file: &str) -> String {
-        std::fs::read_to_string(Path::new(env!("CARGO_MANIFEST_DIR")).join("../../vortexmc/ui/js/components").join(file)).unwrap()
+        std::fs::read_to_string(
+            Path::new(env!("CARGO_MANIFEST_DIR"))
+                .join("../../vortexmc/ui/js/components")
+                .join(file),
+        )
+        .unwrap()
     }
 
     #[test]
@@ -159,10 +167,20 @@ mod tests {
             ("play.js", launch_instance("i", false, None)),
         ];
         for (file, call) in table {
-            let name = if call.name == "update_instance" { "update_instance" } else { call.name };
-            assert!(src(file).contains(&format!("api.{name}(")), "{file} does not call {name}");
+            let name = if call.name == "update_instance" {
+                "update_instance"
+            } else {
+                call.name
+            };
+            assert!(
+                src(file).contains(&format!("api.{name}(")),
+                "{file} does not call {name}"
+            );
         }
-        assert!(src("play.js").contains("api.get_instance(") && src("play.js").contains("api.stop_instance("));
+        assert!(
+            src("play.js").contains("api.get_instance(")
+                && src("play.js").contains("api.stop_instance(")
+        );
         assert_eq!(get_instance("i").name, "get_instance");
     }
 
@@ -171,23 +189,61 @@ mod tests {
         assert_eq!(resume_downloads(None).args, vec![Value::Null]);
         assert_eq!(resume_downloads(Some("g")).args, vec![json!("g")]);
         assert_eq!(dismiss_downloads("g").args, vec![json!("g")]);
-        assert_eq!(open_content_page("https://x", false).args, vec![json!("https://x")]);
-        assert_eq!(open_content_page("https://x", true).args, vec![json!("https://x"), json!(true)]);
-        assert_eq!(rename_instance("i1", "New").args, vec![json!("i1"), json!({"name": "New"})]);
-        assert_eq!(set_instance_icon("i1", "star").args, vec![json!("i1"), json!("star")]);
-        assert_eq!(upload_instance_icon("i1", "data").args, vec![json!("i1"), json!("data")]);
-        assert_eq!(list_loader_versions("fabric", "1.21").args, vec![json!("fabric"), json!("1.21"), json!(false)]);
-        assert_eq!(launch_instance("i", false, None).args, vec![json!("i"), json!(false)]);
-        assert_eq!(launch_instance("i", true, Some(json!({"world": "w"}))).args, vec![json!("i"), json!(true), json!({"world": "w"})]);
+        assert_eq!(
+            open_content_page("https://x", false).args,
+            vec![json!("https://x")]
+        );
+        assert_eq!(
+            open_content_page("https://x", true).args,
+            vec![json!("https://x"), json!(true)]
+        );
+        assert_eq!(
+            rename_instance("i1", "New").args,
+            vec![json!("i1"), json!({"name": "New"})]
+        );
+        assert_eq!(
+            set_instance_icon("i1", "star").args,
+            vec![json!("i1"), json!("star")]
+        );
+        assert_eq!(
+            upload_instance_icon("i1", "data").args,
+            vec![json!("i1"), json!("data")]
+        );
+        assert_eq!(
+            list_loader_versions("fabric", "1.21").args,
+            vec![json!("fabric"), json!("1.21"), json!(false)]
+        );
+        assert_eq!(
+            launch_instance("i", false, None).args,
+            vec![json!("i"), json!(false)]
+        );
+        assert_eq!(
+            launch_instance("i", true, Some(json!({"world": "w"}))).args,
+            vec![json!("i"), json!(true), json!({"world": "w"})]
+        );
         assert_eq!(open_folder("logs").args, vec![json!("logs")]);
-        assert!(list_instances().args.is_empty() && quit_app().args.is_empty() && check_for_updates().args.is_empty());
+        assert!(
+            list_instances().args.is_empty()
+                && quit_app().args.is_empty()
+                && check_for_updates().args.is_empty()
+        );
     }
 
     #[test]
     fn event_names_and_the_game_payload() {
-        assert_eq!((EVENT_DOWNLOADS, EVENT_NOTIFICATIONS, EVENT_GAME), ("downloads", "notifications", "game"));
-        assert!(src("downloads.js").contains("on('downloads'") && src("notify.js").contains("on('notifications'") && src("play.js").contains("on('game'"));
-        assert_eq!(game_event(&json!({"instance_id": "i", "state": "running", "started": 5.5})), Some(("i".into(), "running".into(), 5.5)));
+        assert_eq!(
+            (EVENT_DOWNLOADS, EVENT_NOTIFICATIONS, EVENT_GAME),
+            ("downloads", "notifications", "game")
+        );
+        assert!(
+            src("downloads.js").contains("on('downloads'")
+                && src("notify.js").contains("on('notifications'")
+                && src("play.js").contains("on('game'")
+        );
+        assert_eq!(
+            game_event(&json!({"instance_id": "i", "state": "running", "started": 5.5})),
+            Some(("i".into(), "running".into(), 5.5))
+        );
         assert_eq!(game_event(&json!({"state": "x"})), None);
     }
 
@@ -200,8 +256,18 @@ mod tests {
             s.lock().unwrap().push((name.to_owned(), args));
             json!({"ok": true, "data": {"fine": 1}})
         });
-        let b = Bridge::new(call, Arc::new(vx_core::events::EventBus::default()), vec!["resume_downloads".into()]);
-        assert_eq!(resume_downloads(Some("g")).run(&b).unwrap(), json!({"fine": 1}));
-        assert_eq!(seen.lock().unwrap()[0], ("resume_downloads".to_string(), vec![json!("g")]));
+        let b = Bridge::new(
+            call,
+            Arc::new(vx_core::events::EventBus::default()),
+            vec!["resume_downloads".into()],
+        );
+        assert_eq!(
+            resume_downloads(Some("g")).run(&b).unwrap(),
+            json!({"fine": 1})
+        );
+        assert_eq!(
+            seen.lock().unwrap()[0],
+            ("resume_downloads".to_string(), vec![json!("g")])
+        );
     }
 }

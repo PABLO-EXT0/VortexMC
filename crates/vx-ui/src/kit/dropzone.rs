@@ -101,7 +101,10 @@ impl Dropzone {
         if self.disabled {
             return;
         }
-        let ok = drag_ok(&self.accept.iter().map(String::as_str).collect::<Vec<_>>(), held);
+        let ok = drag_ok(
+            &self.accept.iter().map(String::as_str).collect::<Vec<_>>(),
+            held,
+        );
         self.state = if ok { State::Over } else { State::Reject };
     }
 
@@ -116,19 +119,32 @@ impl Dropzone {
         if self.disabled {
             return Take::Nothing;
         }
-        let n = if self.multiple { files.len() } else { files.len().min(1) };
+        let n = if self.multiple {
+            files.len()
+        } else {
+            files.len().min(1)
+        };
         let files = &files[..n];
         if files.is_empty() {
             return Take::Nothing;
         }
         let accept: Vec<&str> = self.accept.iter().map(String::as_str).collect();
         if let Some(w) = files.iter().find(|f| !fits(&accept, f.name, f.mime)) {
-            self.set(State::Error, Some(t_with("dropzone.wrong_type", &[("name", w.name)])));
+            self.set(
+                State::Error,
+                Some(t_with("dropzone.wrong_type", &[("name", w.name)])),
+            );
             return Take::Refused;
         }
         if let Some(b) = files.iter().find(|f| f.size > self.max_bytes) {
             let max = format_bytes(self.max_bytes as f64, true);
-            self.set(State::Error, Some(t_with("dropzone.too_big", &[("name", b.name), ("max", &max)])));
+            self.set(
+                State::Error,
+                Some(t_with(
+                    "dropzone.too_big",
+                    &[("name", b.name), ("max", &max)],
+                )),
+            );
             return Take::Refused;
         }
         self.set(State::Busy, Some(t("dropzone.reading")));
@@ -175,7 +191,10 @@ mod tests {
         crate::i18n::set_locale("en");
         let mut d = Dropzone::new(&[".zip"], 5 * 1048576, false, "hint");
         assert_eq!(d.take(&[f("a.txt", "", 1)]), Take::Refused);
-        assert_eq!((d.state, d.text.as_str()), (State::Error, "a.txt is not a file this accepts"));
+        assert_eq!(
+            (d.state, d.text.as_str()),
+            (State::Error, "a.txt is not a file this accepts")
+        );
         assert_eq!(d.icon(), "circle-x");
         assert_eq!(d.take(&[f("a.zip", "", 6 * 1048576)]), Take::Refused);
         assert_eq!(d.text, "a.zip is too big. The limit is 5 MB.");
@@ -186,13 +205,22 @@ mod tests {
         crate::i18n::set_locale("en");
         let mut d = Dropzone::new(&[], u64::MAX, false, "hint");
         assert_eq!(d.take(&[f("a", "", 1), f("b", "", 1)]), Take::Go(vec![0]));
-        assert_eq!((d.state, d.text.as_str()), (State::Busy, "Checking the file"));
+        assert_eq!(
+            (d.state, d.text.as_str()),
+            (State::Busy, "Checking the file")
+        );
         d.finished(Ok(()));
-        assert_eq!((d.state, d.text.as_str(), d.icon()), (State::Done, "Added", "circle-check"));
+        assert_eq!(
+            (d.state, d.text.as_str(), d.icon()),
+            (State::Done, "Added", "circle-check")
+        );
         d.finished(Err("bad pack".into()));
         assert_eq!((d.state, d.text.as_str()), (State::Error, "bad pack"));
         let mut m = Dropzone::new(&[], u64::MAX, true, "h");
-        assert_eq!(m.take(&[f("a", "", 1), f("b", "", 1)]), Take::Go(vec![0, 1]));
+        assert_eq!(
+            m.take(&[f("a", "", 1), f("b", "", 1)]),
+            Take::Go(vec![0, 1])
+        );
         assert_eq!(m.take(&[]), Take::Nothing);
     }
 

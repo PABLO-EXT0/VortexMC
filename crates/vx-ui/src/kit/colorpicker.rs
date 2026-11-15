@@ -24,7 +24,11 @@ pub fn parse_hex(s: &str) -> Option<&str> {
 
 pub fn hex_to_hsv(hex: &str) -> Hsv {
     let n = u32::from_str_radix(hex.trim_start_matches('#'), 16).unwrap_or(0);
-    let (r, g, b) = (f64::from(n >> 16) / 255.0, f64::from((n >> 8) & 255) / 255.0, f64::from(n & 255) / 255.0);
+    let (r, g, b) = (
+        f64::from(n >> 16) / 255.0,
+        f64::from((n >> 8) & 255) / 255.0,
+        f64::from(n & 255) / 255.0,
+    );
     let (max, min) = (r.max(g).max(b), r.min(g).min(b));
     let d = max - min;
     let hue = if d == 0.0 {
@@ -36,15 +40,25 @@ pub fn hex_to_hsv(hex: &str) -> Hsv {
     } else {
         (r - g) / d + 4.0
     };
-    Hsv { h: (hue * 60.0 + 360.0) % 360.0, s: if max == 0.0 { 0.0 } else { d / max }, v: max }
+    Hsv {
+        h: (hue * 60.0 + 360.0) % 360.0,
+        s: if max == 0.0 { 0.0 } else { d / max },
+        v: max,
+    }
 }
 
 pub fn hsv_to_hex(c: Hsv) -> String {
     let f = |n: f64| {
         let k = (n + c.h / 60.0) % 6.0;
-        c.v - c.v * c.s * k.min(4.0 - k).min(1.0).max(0.0)
+        c.v - c.v * c.s * k.min(4.0 - k).clamp(0.0, 1.0)
     };
-    format!("#{}", [f(5.0), f(3.0), f(1.0)].iter().map(|x| format!("{:02x}", (x * 255.0).round() as u8)).collect::<String>())
+    format!(
+        "#{}",
+        [f(5.0), f(3.0), f(1.0)]
+            .iter()
+            .map(|x| format!("{:02x}", (x * 255.0).round() as u8))
+            .collect::<String>()
+    )
 }
 
 /// Recent colours, newest first, valid hex only, at most 8 (a per-viewer convenience: the picker works without them).
@@ -90,8 +104,18 @@ pub struct Picker {
 
 impl Picker {
     pub fn new(value: &str, recent: Recent) -> Self {
-        let hsv = hex_to_hsv(if parse_hex(value).is_some() { value } else { DEFAULT_HEX });
-        Self { hsv, hex_text: hsv_to_hex(hsv), hex_invalid: false, recent, dragging: false }
+        let hsv = hex_to_hsv(if parse_hex(value).is_some() {
+            value
+        } else {
+            DEFAULT_HEX
+        });
+        Self {
+            hsv,
+            hex_text: hsv_to_hex(hsv),
+            hex_invalid: false,
+            recent,
+            dragging: false,
+        }
     }
 
     pub fn color(&self) -> String {
@@ -100,12 +124,19 @@ impl Picker {
 
     /// The pure-hue colour behind the field.
     pub fn hue_color(&self) -> String {
-        hsv_to_hex(Hsv { h: self.hsv.h, s: 1.0, v: 1.0 })
+        hsv_to_hex(Hsv {
+            h: self.hsv.h,
+            s: 1.0,
+            v: 1.0,
+        })
     }
 
     /// Thumb position inside a field of this size.
     pub fn thumb(&self, w: f64, h: f64) -> (f64, f64) {
-        (self.hsv.s * if w > 0.0 { w } else { FIELD_W }, (1.0 - self.hsv.v) * if h > 0.0 { h } else { FIELD_H })
+        (
+            self.hsv.s * if w > 0.0 { w } else { FIELD_W },
+            (1.0 - self.hsv.v) * if h > 0.0 { h } else { FIELD_H },
+        )
     }
 
     pub fn aria_now(&self) -> u32 {
@@ -228,12 +259,18 @@ mod tests {
     use super::*;
 
     fn key(k: &str, shift: bool) -> Key<'_> {
-        Key { key: k, shift, ..Default::default() }
+        Key {
+            key: k,
+            shift,
+            ..Default::default()
+        }
     }
 
     #[test]
     fn hex_round_trips() {
-        for hex in ["#f7a830", "#000000", "#ffffff", "#123456", "#ff0000", "#00ff00", "#0000ff", "#808080"] {
+        for hex in [
+            "#f7a830", "#000000", "#ffffff", "#123456", "#ff0000", "#00ff00", "#0000ff", "#808080",
+        ] {
             assert_eq!(hsv_to_hex(hex_to_hsv(hex)), hex, "{hex}");
         }
         let red = hex_to_hsv("#ff0000");
@@ -255,8 +292,13 @@ mod tests {
     #[test]
     fn pointer_clamps_and_previews_then_release_commits() {
         let mut p = Picker::new("#ff0000", Recent::default());
-        assert_eq!(p.press(116.0, 76.0, 232.0, 152.0), Event::Input("#804040".into()));
-        assert!(matches!(p.drag(-50.0, 500.0, 232.0, 152.0), Some(Event::Input(c)) if c == "#000000"));
+        assert_eq!(
+            p.press(116.0, 76.0, 232.0, 152.0),
+            Event::Input("#804040".into())
+        );
+        assert!(
+            matches!(p.drag(-50.0, 500.0, 232.0, 152.0), Some(Event::Input(c)) if c == "#000000")
+        );
         assert_eq!((p.hsv.s, p.hsv.v), (0.0, 0.0));
         assert_eq!(p.release(), Event::Change("#000000".into()));
         assert_eq!(p.recent.0, ["#000000"]);
@@ -266,7 +308,11 @@ mod tests {
     #[test]
     fn field_keys_step_small_and_big_and_enter_commits() {
         let mut p = Picker::new("#808080", Recent::default());
-        p.hsv = Hsv { h: 0.0, s: 0.5, v: 0.5 };
+        p.hsv = Hsv {
+            h: 0.0,
+            s: 0.5,
+            v: 0.5,
+        };
         p.field_key(&key("ArrowRight", false));
         assert!((p.hsv.s - 0.52).abs() < 1e-9);
         p.field_key(&key("ArrowUp", true));
@@ -275,8 +321,14 @@ mod tests {
         p.field_key(&key("ArrowDown", false));
         assert!((p.hsv.s - 0.42).abs() < 1e-9 && (p.hsv.v - 0.58).abs() < 1e-9);
         assert!(p.field_key(&key("x", false)).is_none());
-        assert!(matches!(p.field_key(&key("Enter", false)), Some(Event::Change(_))));
-        assert!(matches!(p.field_key_up("ArrowLeft"), Some(Event::Change(_))));
+        assert!(matches!(
+            p.field_key(&key("Enter", false)),
+            Some(Event::Change(_))
+        ));
+        assert!(matches!(
+            p.field_key_up("ArrowLeft"),
+            Some(Event::Change(_))
+        ));
         assert!(p.field_key_up("Shift").is_none());
         p.hsv.s = 0.99;
         p.field_key(&key("ArrowRight", true));
@@ -287,7 +339,10 @@ mod tests {
     fn hex_field_validates_while_typing() {
         let mut p = Picker::new("#000000", Recent::default());
         assert!(p.hex_input("#12").is_none() && p.hex_invalid);
-        assert_eq!(p.hex_input("  #00ff00 "), Some(Event::Input("#00ff00".into())));
+        assert_eq!(
+            p.hex_input("  #00ff00 "),
+            Some(Event::Input("#00ff00".into()))
+        );
         assert!(!p.hex_invalid);
         assert!(matches!(p.hex_change(), Some(Event::Change(c)) if c == "#00ff00"));
         p.hex_input("zz");
@@ -307,7 +362,10 @@ mod tests {
 
     #[test]
     fn invalid_start_falls_back_to_the_default_accent() {
-        assert_eq!(Picker::new("nonsense", Recent::default()).color(), DEFAULT_HEX);
+        assert_eq!(
+            Picker::new("nonsense", Recent::default()).color(),
+            DEFAULT_HEX
+        );
         let mut p = Picker::new("#ff0000", Recent::default());
         p.set("bad");
         assert_eq!(p.color(), "#ff0000");

@@ -9,14 +9,17 @@ use crate::kit::palette::{self, Out, PItem, Palette, Run};
 use crate::kit::shortcuts::Key;
 use crate::kit::stat;
 use crate::kit::vlist::VList;
-use crate::shell::ui::{Sfx, AppWindow, GalleryData, IconSet, MenuRow, PaletteLine, Swatch, TabInfo, VRow};
+use crate::shell::ui::{
+    AppWindow, GalleryData, IconSet, MenuRow, PaletteLine, Sfx, Swatch, TabInfo, VRow,
+};
 use slint::{ComponentHandle, Image, ModelRc, SharedString, Timer, TimerMode, VecModel};
 use std::cell::RefCell;
 use std::rc::Rc;
 use std::time::Instant;
 
 fn svg_image(svg: Option<String>) -> Image {
-    svg.and_then(|s| Image::load_from_svg_data(s.as_bytes()).ok()).unwrap_or_default()
+    svg.and_then(|s| Image::load_from_svg_data(s.as_bytes()).ok())
+        .unwrap_or_default()
 }
 
 fn nearest(size: f32) -> u32 {
@@ -50,7 +53,10 @@ fn model<T: Clone + 'static>(v: Vec<T>) -> ModelRc<T> {
 
 fn menu_items() -> Vec<Entry> {
     let mut sub = Item::new("more", "More actions");
-    sub.items = Some(vec![Entry::Item(Item::new("a", "Sub action A")), Entry::Item(Item::new("b", "Sub action B"))]);
+    sub.items = Some(vec![
+        Entry::Item(Item::new("a", "Sub action A")),
+        Entry::Item(Item::new("b", "Sub action B")),
+    ]);
     let mut open = Item::new("open", "Open folder");
     open.icon = "folder".into();
     open.hint = "Ctrl+O".into();
@@ -65,7 +71,10 @@ fn menu_items() -> Vec<Entry> {
     del.danger = true;
     del.icon = "trash-2".into();
     vec![
-        Entry::Group { label: "Instance".into(), badge: String::new() },
+        Entry::Group {
+            label: "Instance".into(),
+            badge: String::new(),
+        },
         Entry::Item(open),
         Entry::Item(chk),
         Entry::Item(meta),
@@ -95,8 +104,15 @@ fn rows_of(m: &Menu) -> Vec<MenuRow> {
         .iter()
         .enumerate()
         .map(|(i, e)| match e {
-            Entry::Separator => MenuRow { kind: "sep".into(), ..blank() },
-            Entry::Group { label, .. } => MenuRow { kind: "group".into(), label: label.as_str().into(), ..blank() },
+            Entry::Separator => MenuRow {
+                kind: "sep".into(),
+                ..blank()
+            },
+            Entry::Group { label, .. } => MenuRow {
+                kind: "group".into(),
+                label: label.as_str().into(),
+                ..blank()
+            },
             Entry::Item(it) => MenuRow {
                 kind: "item".into(),
                 label: it.label.as_str().into(),
@@ -116,7 +132,20 @@ fn rows_of(m: &Menu) -> Vec<MenuRow> {
 }
 
 fn blank() -> MenuRow {
-    MenuRow { kind: "".into(), label: "".into(), meta: "".into(), icon: "".into(), hint: "".into(), badge: "".into(), mark: false, checked: false, current: false, disabled: false, danger: false, more: false }
+    MenuRow {
+        kind: "".into(),
+        label: "".into(),
+        meta: "".into(),
+        icon: "".into(),
+        hint: "".into(),
+        badge: "".into(),
+        mark: false,
+        checked: false,
+        current: false,
+        disabled: false,
+        danger: false,
+        more: false,
+    }
 }
 
 fn lines_of(p: &Palette) -> Vec<PaletteLine> {
@@ -124,7 +153,13 @@ fn lines_of(p: &Palette) -> Vec<PaletteLine> {
     p.lines()
         .into_iter()
         .map(|l| match l {
-            palette::Line::Group(g) => PaletteLine { kind: "group".into(), label: g.as_str().into(), hint: "".into(), icon: "".into(), current: false },
+            palette::Line::Group(g) => PaletteLine {
+                kind: "group".into(),
+                label: g.as_str().into(),
+                hint: "".into(),
+                icon: "".into(),
+                current: false,
+            },
             palette::Line::Item(n) => PaletteLine {
                 kind: "item".into(),
                 label: shown[n].label.as_str().into(),
@@ -165,9 +200,15 @@ fn gallery_palette_items() -> Vec<PItem> {
 /// Install the icon callbacks and the live widgets' data. Call once after creating the window.
 pub fn install(win: &AppWindow) {
     let icons = win.global::<IconSet>();
-    icons.on_icon(|name: SharedString, size: f32| svg_image(crate::icons::svg(&name, nearest(size), "#000000")));
-    icons.on_block(|key: SharedString, size: f32| svg_image(crate::icons::block_svg(&key, size.max(8.0) as u32)));
-    icons.on_glyph(|id: SharedString, _: f32| svg_image(Some(crate::icons::glyph_svg(&id, "#000000"))));
+    icons.on_icon(|name: SharedString, size: f32| {
+        svg_image(crate::icons::svg(&name, nearest(size), "#000000"))
+    });
+    icons.on_block(|key: SharedString, size: f32| {
+        svg_image(crate::icons::block_svg(&key, size.max(8.0) as u32))
+    });
+    icons.on_glyph(|id: SharedString, _: f32| {
+        svg_image(Some(crate::icons::glyph_svg(&id, "#000000")))
+    });
     icons.on_ring(|p: f32, size: f32| svg_image(Some(ring_svg(p, size))));
 
     let state = Rc::new(RefCell::new(State {
@@ -180,7 +221,13 @@ pub fn install(win: &AppWindow) {
             ["Overview", "Mods", "Worlds", "Settings"]
                 .iter()
                 .enumerate()
-                .map(|(i, t)| Tab { id: t.to_lowercase(), text: (*t).into(), disabled: i == 3, count: if i == 1 { Some(12) } else { None }, alert: false })
+                .map(|(i, t)| Tab {
+                    id: t.to_lowercase(),
+                    text: (*t).into(),
+                    disabled: i == 3,
+                    count: if i == 1 { Some(12) } else { None },
+                    alert: false,
+                })
                 .collect(),
             "overview",
         ),
@@ -206,13 +253,29 @@ pub fn install(win: &AppWindow) {
             let s = state.borrow();
             let g = win.global::<GalleryData>();
             g.set_menu_rows(model(rows_of(&s.menu)));
-            g.set_select_rows(model(rows_of(&Menu::new(select_items(&s.select_value), Role::Listbox, "Loader", Some(false), false))));
+            g.set_select_rows(model(rows_of(&Menu::new(
+                select_items(&s.select_value),
+                Role::Listbox,
+                "Loader",
+                Some(false),
+                false,
+            ))));
             g.set_select_open(s.select_open);
             g.set_select_text(crate::kit::play::loader_name(&s.select_value).into());
             g.set_palette_lines(model(lines_of(&s.palette)));
             g.set_palette_status(s.palette.status().into());
             g.set_tabs(model(
-                s.tabs.items.iter().map(|t| TabInfo { id: t.id.as_str().into(), text: t.text.as_str().into(), disabled: t.disabled, count: t.count.unwrap_or(0) as i32, alert: t.alert }).collect(),
+                s.tabs
+                    .items
+                    .iter()
+                    .map(|t| TabInfo {
+                        id: t.id.as_str().into(),
+                        text: t.text.as_str().into(),
+                        disabled: t.disabled,
+                        count: t.count.unwrap_or(0) as i32,
+                        alert: t.alert,
+                    })
+                    .collect(),
             ));
             g.set_tab_current(s.tabs.current.as_str().into());
             g.set_stepper_text(s.stepper.text.as_str().into());
@@ -227,15 +290,31 @@ pub fn install(win: &AppWindow) {
             g.set_picker_val(p.hsv.v as f32);
             g.set_picker_hue((p.hsv.h / 360.0) as f32);
             g.set_picker_hex_invalid(p.hex_invalid);
-            g.set_picker_recent(model(p.recent.0.iter().map(|h| Swatch { color: hex_color(h), hex: h.as_str().into() }).collect()));
+            g.set_picker_recent(model(
+                p.recent
+                    .0
+                    .iter()
+                    .map(|h| Swatch {
+                        color: hex_color(h),
+                        hex: h.as_str().into(),
+                    })
+                    .collect(),
+            ));
             let text = crate::kit::format::format_number_f(s.odo as f64, 0);
-            g.set_odo_chars(model(stat::cells(&text).iter().map(|c| match c {
-                stat::Cell::Digit(d) => SharedString::from(d.to_string()),
-                stat::Cell::Char(c) => SharedString::from(c.to_string()),
-            }).collect()));
+            g.set_odo_chars(model(
+                stat::cells(&text)
+                    .iter()
+                    .map(|c| match c {
+                        stat::Cell::Digit(d) => SharedString::from(d.to_string()),
+                        stat::Cell::Char(c) => SharedString::from(c.to_string()),
+                    })
+                    .collect(),
+            ));
             g.set_odo_spoken(text.into());
             g.set_vlist_total(s.vlist.total());
-            g.set_vlist_note(format!("Virtual list: {VROWS} rows, only the window below has widgets").into());
+            g.set_vlist_note(
+                format!("Virtual list: {VROWS} rows, only the window below has widgets").into(),
+            );
         })
     };
     refresh();
@@ -271,7 +350,13 @@ pub fn install(win: &AppWindow) {
     });
     on!(on_menu_key, |s, k: SharedString| {
         let t = now(&s);
-        let o = s.menu.key(Key { key: &k, ..Default::default() }, t);
+        let o = s.menu.key(
+            Key {
+                key: &k,
+                ..Default::default()
+            },
+            t,
+        );
         if matches!(o, Outcome::Chose(_) | Outcome::Closed(_)) {
             s.menu = Menu::new(menu_items(), Role::Menu, "Actions", None, true);
         }
@@ -286,10 +371,28 @@ pub fn install(win: &AppWindow) {
         s.palette.set_query(&t);
     });
     on!(on_palette_hover, |s, i: i32| {
-        let n = s.palette.lines().iter().filter(|l| matches!(l, palette::Line::Item(_))).count();
+        let n = s
+            .palette
+            .lines()
+            .iter()
+            .filter(|l| matches!(l, palette::Line::Item(_)))
+            .count();
         let _ = n;
         // line index -> item number
-        let item = s.palette.lines().into_iter().enumerate().filter_map(|(li, l)| if let palette::Line::Item(n) = l { Some((li, n)) } else { None }).find(|(li, _)| *li == i as usize).map(|(_, n)| n);
+        let item = s
+            .palette
+            .lines()
+            .into_iter()
+            .enumerate()
+            .filter_map(|(li, l)| {
+                if let palette::Line::Item(n) = l {
+                    Some((li, n))
+                } else {
+                    None
+                }
+            })
+            .find(|(li, _)| *li == i as usize)
+            .map(|(_, n)| n);
         if let Some(n) = item {
             s.palette.hover(n);
         }
@@ -300,7 +403,20 @@ pub fn install(win: &AppWindow) {
         }
     });
     on!(on_palette_chosen, |s, i: i32| {
-        let item = s.palette.lines().into_iter().enumerate().filter_map(|(li, l)| if let palette::Line::Item(n) = l { Some((li, n)) } else { None }).find(|(li, _)| *li == i as usize).map(|(_, n)| n);
+        let item = s
+            .palette
+            .lines()
+            .into_iter()
+            .enumerate()
+            .filter_map(|(li, l)| {
+                if let palette::Line::Item(n) = l {
+                    Some((li, n))
+                } else {
+                    None
+                }
+            })
+            .find(|(li, _)| *li == i as usize)
+            .map(|(_, n)| n);
         if let Some(n) = item {
             s.palette.run(n);
         }
@@ -320,7 +436,10 @@ pub fn install(win: &AppWindow) {
         s.stepper.commit_text();
     });
     on!(on_stepper_key, |s, k: SharedString| {
-        s.stepper.key(&Key { key: &k, ..Default::default() });
+        s.stepper.key(&Key {
+            key: &k,
+            ..Default::default()
+        });
     });
     on!(on_stepper_released, |s| {
         s.stepper.release();
@@ -337,17 +456,26 @@ pub fn install(win: &AppWindow) {
             refresh();
             // hold-to-repeat: 400 ms wait then every 70 ms (kit::controls::Stepper::tick)
             let (st, rf) = (state.clone(), refresh.clone());
-            state.borrow().hold.start(TimerMode::Repeated, std::time::Duration::from_millis(35), move || {
-                {
-                    let mut s = st.borrow_mut();
-                    let t = now(&s);
-                    s.stepper.tick(t);
-                }
-                rf();
-            });
+            state.borrow().hold.start(
+                TimerMode::Repeated,
+                std::time::Duration::from_millis(35),
+                move || {
+                    {
+                        let mut s = st.borrow_mut();
+                        let t = now(&s);
+                        s.stepper.tick(t);
+                    }
+                    rf();
+                },
+            );
         });
     }
-    on!(on_picker_pointer, |s, x: f32, y: f32, w: f32, h: f32, press: bool| {
+    on!(on_picker_pointer, |s,
+                            x: f32,
+                            y: f32,
+                            w: f32,
+                            h: f32,
+                            press: bool| {
         let (x, y, w, h) = (f64::from(x), f64::from(y), f64::from(w), f64::from(h));
         if press {
             s.picker.press(x, y, w, h);
@@ -359,7 +487,11 @@ pub fn install(win: &AppWindow) {
         s.picker.release();
     });
     on!(on_picker_key, |s, k: SharedString, shift: bool| {
-        s.picker.field_key(&Key { key: &k, shift, ..Default::default() });
+        s.picker.field_key(&Key {
+            key: &k,
+            shift,
+            ..Default::default()
+        });
     });
     on!(on_picker_key_up, |s, k: SharedString| {
         s.picker.field_key_up(&k);
@@ -392,7 +524,12 @@ pub fn install(win: &AppWindow) {
             let mut y = s.vlist.gaps((first, first)).0;
             let rows: Vec<VRow> = (first..last)
                 .map(|i| {
-                    let r = VRow { y, h: 56.0, title: format!("World number {i}").into(), meta: format!("Survival · row {i} of {VROWS}").into() };
+                    let r = VRow {
+                        y,
+                        h: 56.0,
+                        title: format!("World number {i}").into(),
+                        meta: format!("Survival · row {i} of {VROWS}").into(),
+                    };
                     y += 56.0;
                     r
                 })

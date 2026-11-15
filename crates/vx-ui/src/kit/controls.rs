@@ -54,7 +54,11 @@ impl Stepper {
             return fallback;
         }
         let base = if self.min.is_finite() { self.min } else { 0.0 };
-        let stepped = if self.snap { ((v - base) / self.step).round() * self.step + base } else { v };
+        let stepped = if self.snap {
+            ((v - base) / self.step).round() * self.step + base
+        } else {
+            v
+        };
         round6(stepped).clamp(self.min, self.max)
     }
 
@@ -102,7 +106,11 @@ impl Stepper {
     /// Change (Enter / blur): commit what was typed (empty = 0, a non-number reverts).
     pub fn commit_text(&mut self) -> Option<f64> {
         let t = self.text.trim();
-        let v = if t.is_empty() { 0.0 } else { t.parse::<f64>().unwrap_or(f64::NAN) };
+        let v = if t.is_empty() {
+            0.0
+        } else {
+            t.parse::<f64>().unwrap_or(f64::NAN)
+        };
         self.set(v)
     }
 
@@ -204,7 +212,10 @@ pub struct Tabs {
 
 impl Tabs {
     pub fn new(items: Vec<Tab>, value: &str) -> Self {
-        Self { items, current: value.into() }
+        Self {
+            items,
+            current: value.into(),
+        }
     }
 
     fn index(&self, id: &str) -> Option<usize> {
@@ -223,7 +234,10 @@ impl Tabs {
         if enabled.is_empty() {
             return None;
         }
-        let at = enabled.iter().position(|t| t.id == focused).map_or(-1, |p| p as isize);
+        let at = enabled
+            .iter()
+            .position(|t| t.id == focused)
+            .map_or(-1, |p| p as isize);
         let n = enabled.len() as isize;
         let to = match k {
             "Home" => 0,
@@ -289,7 +303,10 @@ pub fn radio_next(options: &[(&str, bool)], current: &str, key: &str) -> Option<
     if enabled.is_empty() {
         return None;
     }
-    let at = enabled.iter().position(|v| *v == current).map_or(if dir > 0 { -1 } else { 0 }, |p| p as isize);
+    let at = enabled
+        .iter()
+        .position(|v| *v == current)
+        .map_or(if dir > 0 { -1 } else { 0 }, |p| p as isize);
     Some(enabled[(at + dir).rem_euclid(enabled.len() as isize) as usize].to_owned())
 }
 
@@ -364,18 +381,40 @@ pub struct GlideBox {
 }
 
 /// `target` None or zero-width hides it. `placed`: it was placed before (so this move animates unless `still`).
-pub fn glide_box(kind: GlideKind, host: (f32, f32), target: Option<(f32, f32, f32, f32)>, placed: bool, still: bool) -> GlideBox {
+pub fn glide_box(
+    kind: GlideKind,
+    host: (f32, f32),
+    target: Option<(f32, f32, f32, f32)>,
+    placed: bool,
+    still: bool,
+) -> GlideBox {
     match target {
         Some((tx, ty, w, h)) if w > 0.0 => GlideBox {
             x: tx - host.0,
-            y: if kind == GlideKind::Pill { ty - host.1 } else { 0.0 },
+            y: if kind == GlideKind::Pill {
+                ty - host.1
+            } else {
+                0.0
+            },
             w,
             h,
-            scale: if kind == GlideKind::Ink { w / INK_BASE } else { 1.0 },
+            scale: if kind == GlideKind::Ink {
+                w / INK_BASE
+            } else {
+                1.0
+            },
             still: still || !placed,
             hidden: false,
         },
-        _ => GlideBox { x: 0.0, y: 0.0, w: 0.0, h: 0.0, scale: 1.0, still: true, hidden: true },
+        _ => GlideBox {
+            x: 0.0,
+            y: 0.0,
+            w: 0.0,
+            h: 0.0,
+            scale: 1.0,
+            still: true,
+            hidden: true,
+        },
     }
 }
 
@@ -384,7 +423,10 @@ mod tests {
     use super::*;
 
     fn k(key: &str) -> Key<'_> {
-        Key { key, ..Default::default() }
+        Key {
+            key,
+            ..Default::default()
+        }
     }
 
     #[test]
@@ -471,19 +513,38 @@ mod tests {
 
     #[test]
     fn text_input_escape_clears_first() {
-        let mut t = TextInput { value: "abc".into(), clearable: true, ..Default::default() };
+        let mut t = TextInput {
+            value: "abc".into(),
+            clearable: true,
+            ..Default::default()
+        };
         assert!(t.clear_visible());
         assert!(t.escape() && t.value.is_empty());
         assert!(!t.escape() && !t.clear_visible());
-        let mut plain = TextInput { value: "x".into(), ..Default::default() };
+        let mut plain = TextInput {
+            value: "x".into(),
+            ..Default::default()
+        };
         assert!(!plain.escape());
-        let f = TextInput { float: true, ..Default::default() };
+        let f = TextInput {
+            float: true,
+            ..Default::default()
+        };
         assert!(!f.label_raised(false) && f.label_raised(true));
     }
 
     fn tabs() -> Tabs {
-        let t = |id: &str, d| Tab { id: id.into(), text: id.into(), disabled: d, count: None, alert: false };
-        Tabs::new(vec![t("a", false), t("b", true), t("c", false), t("d", false)], "a")
+        let t = |id: &str, d| Tab {
+            id: id.into(),
+            text: id.into(),
+            disabled: d,
+            count: None,
+            alert: false,
+        };
+        Tabs::new(
+            vec![t("a", false), t("b", true), t("c", false), t("d", false)],
+            "a",
+        )
     }
 
     #[test]
@@ -550,11 +611,32 @@ mod tests {
 
     #[test]
     fn glide_geometry() {
-        let b = glide_box(GlideKind::Ink, (10.0, 5.0), Some((60.0, 9.0, 50.0, 20.0)), false, false);
+        let b = glide_box(
+            GlideKind::Ink,
+            (10.0, 5.0),
+            Some((60.0, 9.0, 50.0, 20.0)),
+            false,
+            false,
+        );
         assert_eq!((b.x, b.scale, b.still, b.hidden), (50.0, 0.5, true, false));
-        let b = glide_box(GlideKind::Pill, (10.0, 5.0), Some((60.0, 25.0, 50.0, 20.0)), true, false);
+        let b = glide_box(
+            GlideKind::Pill,
+            (10.0, 5.0),
+            Some((60.0, 25.0, 50.0, 20.0)),
+            true,
+            false,
+        );
         assert_eq!((b.x, b.y, b.still), (50.0, 20.0, false));
-        assert!(glide_box(GlideKind::Tile, (0.0, 0.0), Some((1.0, 1.0, 0.0, 5.0)), true, false).hidden);
+        assert!(
+            glide_box(
+                GlideKind::Tile,
+                (0.0, 0.0),
+                Some((1.0, 1.0, 0.0, 5.0)),
+                true,
+                false
+            )
+            .hidden
+        );
         assert!(glide_box(GlideKind::Tile, (0.0, 0.0), None, true, false).hidden);
     }
 

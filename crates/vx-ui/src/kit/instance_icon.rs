@@ -50,7 +50,10 @@ pub fn key_name(key: &str) -> String {
 
 /// Every key the picker offers: glyphs first, then blocks.
 pub fn picker_keys() -> (Vec<&'static str>, Vec<&'static str>) {
-    (GLYPHS.iter().map(|g| g.0).collect(), crate::icons::block_keys())
+    (
+        GLYPHS.iter().map(|g| g.0).collect(),
+        crate::icons::block_keys(),
+    )
 }
 
 #[derive(Debug, Clone, PartialEq)]
@@ -61,7 +64,13 @@ pub struct Tile {
 }
 
 pub fn tiles(keys: &[&'static str], current: &str) -> Vec<Tile> {
-    keys.iter().map(|k| Tile { key: k, name: key_name(k), pressed: *k == current }).collect()
+    keys.iter()
+        .map(|k| Tile {
+            key: k,
+            name: key_name(k),
+            pressed: *k == current,
+        })
+        .collect()
 }
 
 /// Buttons under the grids: upload, "use my picture" (only when one was uploaded; primary when in use), default.
@@ -71,7 +80,9 @@ pub struct Actions {
 }
 
 pub fn actions(has_data: bool, icon: &str) -> Actions {
-    Actions { use_picture: has_data.then(|| icon == "custom") }
+    Actions {
+        use_picture: has_data.then(|| icon == "custom"),
+    }
 }
 
 /// The call a tile / button makes: (method, key). The folder, saves and links are untouched.
@@ -89,7 +100,9 @@ pub fn rename_title(name: &str) -> String {
 
 /// renameInstance: a changed, non-empty name is saved with `update_instance(id, {name})`.
 pub fn rename_needs_save(answer: Option<&str>, current: &str) -> Option<String> {
-    answer.filter(|n| !n.is_empty() && *n != current).map(String::from)
+    answer
+        .filter(|n| !n.is_empty() && *n != current)
+        .map(String::from)
 }
 
 #[cfg(test)]
@@ -141,7 +154,10 @@ mod tests {
 
     #[test]
     fn rename_saves_only_a_real_change() {
-        assert_eq!(rename_needs_save(Some("New"), "Old").as_deref(), Some("New"));
+        assert_eq!(
+            rename_needs_save(Some("New"), "Old").as_deref(),
+            Some("New")
+        );
         assert_eq!(rename_needs_save(Some("Old"), "Old"), None);
         assert_eq!(rename_needs_save(Some(""), "Old"), None);
         assert_eq!(rename_needs_save(None, "Old"), None);
