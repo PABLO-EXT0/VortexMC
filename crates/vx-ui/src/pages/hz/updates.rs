@@ -30,9 +30,7 @@ pub fn run(
                     "hmods.updated_prepare"
                 };
                 let change = r["change_id"].clone();
-                let (api2, id2, cb, ui_err) =
-                    (api.clone(), instance_id.to_string(), on_changed.clone(), ());
-                let _ = ui_err;
+                let (api2, id2, cb) = (api.clone(), instance_id.to_string(), on_changed.clone());
                 ui.toast_action(
                     ToastKind::Success,
                     &tc(key, n, &[]),

@@ -25,7 +25,6 @@ pub(super) struct ModsCtl {
     configs: Vec<Value>,
     /// The running build's task id (the flow blocks on its own copy of the panel).
     task: Option<String>,
-    log_at: i64,
 }
 
 pub(super) struct DiscoverCtl {
@@ -121,7 +120,6 @@ impl Host {
             sets: None,
             configs: vec![],
             task: None,
-            log_at: 0,
         }));
         self.st.lock().unwrap().page = PageCtl::Hz(Hz::Mods(ctl));
         self.refresh_hz(gen, true);
@@ -154,7 +152,7 @@ impl Host {
                         let g = c.lock().unwrap();
                         g.rt.tab == "server"
                             && g.server.running()
-                            && n % (server::POLL_MS / 1000) == 0
+                            && n.is_multiple_of(server::POLL_MS / 1000)
                     };
                     if poll {
                         c.lock().unwrap().server.poll_logs(me.api.as_ref());
@@ -436,7 +434,7 @@ impl Host {
         c: &Arc<Mutex<ModsCtl>>,
         area: &str,
         id: &str,
-        arg: &str,
+        _arg: &str,
     ) -> bool {
         let ui = self.ui_seam();
         let api = self.api.clone();

@@ -204,7 +204,7 @@ component U6DialogView inherits Rectangle {
         y: (parent.height - self.height) / 2;
         closed => { U6Data.act("dialog", "close", ""); }
         dlgflick := Flickable {
-            viewport-width: self.width;
+            content-width: self.width;
             content-height: body.preferred-height;
             height: min(body.preferred-height, root.height - 200px);
             body := VerticalLayout {
