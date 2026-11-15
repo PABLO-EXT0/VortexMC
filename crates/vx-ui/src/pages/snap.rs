@@ -116,6 +116,9 @@ pub struct NoticeSpec {
     pub kind: String,
     pub title: String,
     pub body: String,
+    /// An action button on the notice (Horizon's sign-in gate): its id and label, or empty.
+    pub act_id: String,
+    pub act_label: String,
 }
 
 /// Everything a page shows except the windowed list contents.
@@ -290,6 +293,7 @@ pub fn discover_snap(
             kind: n.kind.into(),
             title: n.title.unwrap_or_default(),
             body: n.body,
+            ..NoticeSpec::default()
         })
         .collect();
     sn.count_text = d.count_text();
@@ -660,6 +664,7 @@ pub fn packs_snap(p: &Packs, filter: &str, preset_name_hint: bool) -> Snap {
                 kind: "warning".into(),
                 title: b.title.clone(),
                 body: b.body.clone(),
+                ..NoticeSpec::default()
             });
             for a in &b.actions {
                 match a {
@@ -691,6 +696,7 @@ pub fn packs_snap(p: &Packs, filter: &str, preset_name_hint: bool) -> Snap {
                 kind: "info".into(),
                 title: String::new(),
                 body: e.clone(),
+                ..NoticeSpec::default()
             });
         }
         if let Some(h) = &sv.horizon_note {
@@ -893,6 +899,7 @@ pub fn trash_snap(
                         kind: "warning".into(),
                         title,
                         body,
+                        ..NoticeSpec::default()
                     });
                     sn.toolbar.push(ActSpec::new("free_up", &free, "secondary"));
                 }
