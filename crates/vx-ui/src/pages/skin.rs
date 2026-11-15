@@ -95,6 +95,8 @@ const FACE_LIGHT: [(Fc, f64); 6] = [
     (Fc::Bottom, 0.62),
 ];
 
+type PickFn<'a> = &'a dyn Fn(Fc, i32, i32, i32, i32) -> Option<([f64; 3], u8)>;
+
 fn faces(u: i32, v: i32, w: i32, t: i32, d: i32) -> [(Fc, [i32; 4]); 6] {
     [
         (Fc::Top, [u + d, v, w, d]),
@@ -115,11 +117,7 @@ pub fn paint_skin(name: &str, accent: &str) -> Vec<u8> {
         hash(&format!("{seed}:{x}:{y}:{k}")).wrapping_mul(2654435761) as f64 / 4294967296.0
     };
     let mut px = vec![0u8; 64 * 64 * 4];
-    let mut part = |u: i32,
-                    v: i32,
-                    size: [i32; 3],
-                    pick: &dyn Fn(Fc, i32, i32, i32, i32) -> Option<([f64; 3], u8)>,
-                    grain: f64| {
+    let mut part = |u: i32, v: i32, size: [i32; 3], pick: PickFn<'_>, grain: f64| {
         for (face, [x0, y0, w, h]) in faces(u, v, size[0], size[1], size[2]) {
             for y in y0..y0 + h {
                 for x in x0..x0 + w {

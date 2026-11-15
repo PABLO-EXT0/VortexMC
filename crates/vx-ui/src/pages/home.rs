@@ -161,8 +161,7 @@ pub fn format_playtime(seconds: f64) -> String {
             "instances.hours_played",
             &[(
                 "hours",
-                &crate::kit::format::number_in(&crate::i18n::locale(), m as f64 / 60.0, 1)
-                    .replace(',', ","),
+                &crate::kit::format::number_in(&crate::i18n::locale(), m as f64 / 60.0, 1),
             )],
         )
     }
@@ -1101,7 +1100,7 @@ pub fn show_toggle_label(open: bool) -> String {
 }
 
 /// The release notes the card shows at once: the bundled entry for this version.
-pub fn bundled_changelog(version: &str) -> (String, String, Vec<(String, Vec<String>)>) {
+pub fn bundled_changelog(version: &str) -> NotesData {
     let e = crate::whatsnew::changelog_for(version);
     (
         e.version.into(),
@@ -1111,7 +1110,10 @@ pub fn bundled_changelog(version: &str) -> (String, String, Vec<(String, Vec<Str
 }
 
 /// `api.get_release_notes(version)` answer -> sections (the notes of this release replace the bundled text when they hold any).
-pub fn release_notes(v: &Value) -> Option<(String, String, Vec<(String, Vec<String>)>)> {
+/// (version, date, sections of (title, items)).
+pub type NotesData = (String, String, Vec<(String, Vec<String>)>);
+
+pub fn release_notes(v: &Value) -> Option<NotesData> {
     let secs = v["sections"].as_array().filter(|s| !s.is_empty())?;
     Some((
         v["version"].as_str().unwrap_or("").into(),
@@ -1530,7 +1532,7 @@ mod tests {
         );
         // old Minecraft: no quick play
         let old = json!({"id": "o", "name": "O", "mc_version": "1.16.5"});
-        assert!(launch_menu(&[old.clone()], &old, None)
+        assert!(launch_menu(std::slice::from_ref(&old), &old, None)
             .iter()
             .all(|r| r.group.as_deref() != Some("Start straight into")));
         // worlds and servers
@@ -1601,7 +1603,7 @@ mod tests {
             "Preparing Java",
             1.0,
         );
-        let o = p.update(Some(&g), &[t1.clone()]).unwrap();
+        let o = p.update(Some(&g), std::slice::from_ref(&t1)).unwrap();
         assert_eq!(
             (o.phase, o.progress, o.text.as_str()),
             ("preparing", 0.2, "Preparing Java")
@@ -1614,7 +1616,7 @@ mod tests {
             v => panic!("{v:?}"),
         }
         assert!(
-            p.update(Some(&g), &[t1.clone()]).is_none(),
+            p.update(Some(&g), std::slice::from_ref(&t1)).is_none(),
             "same step: no redraw"
         );
         // the step never goes backwards

@@ -59,7 +59,7 @@ struct HomeState {
     pinging: bool,
     last_ping: Option<Instant>,
     stats: Option<Value>,
-    notes: Option<(String, String, Vec<(String, Vec<String>)>)>,
+    notes: Option<hm::NotesData>,
     log_open: bool,
     account_open: bool,
     horizon: Option<Result<Value, ApiError>>,
@@ -90,6 +90,7 @@ struct State {
     fig_press: Option<f64>,
     lib: Library,
     lib_thumbs: HashMap<String, Texture>,
+    capes_catalog: Option<Vec<Value>>,
     // home
     home: HomeState,
     clock: Timer,
@@ -220,6 +221,7 @@ pub fn install(win: &AppWindow, core: Arc<Core>, go: impl Fn(String) + 'static) 
         fig_press: None,
         lib: Library::default(),
         lib_thumbs: HashMap::new(),
+        capes_catalog: None,
         home: HomeState {
             instances: vec![],
             broken: vec![],
@@ -274,7 +276,7 @@ pub fn install(win: &AppWindow, core: Arc<Core>, go: impl Fn(String) + 'static) 
     let mut unsub = vec![];
     unsub.push(store.subscribe(|_, _| {
         let _ = slint::invoke_from_event_loop(|| {
-            with(|s| store_changed(s));
+            with(store_changed);
         });
     }));
     st.borrow_mut().store_subs = unsub;
@@ -327,6 +329,7 @@ fn leave(s: &mut State) {
             s.own = None;
             s.lib = Library::default();
             s.lib_thumbs.clear();
+            s.capes_catalog = None;
             if let Some(w) = s.win.upgrade() {
                 let u = w.global::<U4>();
                 u.set_skin_figure(Image::default());
@@ -650,7 +653,7 @@ fn ms_start(s: &mut State) {
             s.ms_ends = Some(Instant::now() + Duration::from_secs(*total));
             s.ms_timer
                 .start(TimerMode::Repeated, Duration::from_secs(1), || {
-                    with(|s| draw_ms(s));
+                    with(draw_ms);
                 });
         }
         draw_ms(s);
@@ -1285,6 +1288,12 @@ pub(crate) fn figure_key(key: String) {
         let d = match key.as_str() {
             "\u{F702}" => -0.3,
             "\u{F703}" => 0.3,
+            "\n" => {
+                if let Some(f) = s.fig.as_mut() {
+                    f.do_wave(now); // Enter waves (stage.js)
+                }
+                return;
+            }
             _ => return,
         };
         if let Some(f) = s.fig.as_mut() {
@@ -1351,6 +1360,58 @@ fn fetch_thumbs(s: &mut State) {
     }
 }
 
+/// The cape cards: a signed-in account's own capes, or the catalog (an offline profile wears a catalog cape in every game).
+fn cape_cards(s: &State) -> Vec<CardRow> {
+    let Some(p) = s.skin.as_ref() else {
+        return vec![];
+    };
+    let card = |c: Option<&Value>, active: bool, face: Option<Texture>| {
+        let (img, has) = match face {
+            Some(t) => (rgba_image(&sk::cape_face(&t), 10, 16), true),
+            None => (Image::default(), false),
+        };
+        CardRow {
+            id: ss(c.map(|v| s_of(v, "id")).unwrap_or("")),
+            title: ss(sk::cape_label(c)),
+            sub: ss(""),
+            text: ss(sk::cape_button(c, active)),
+            state: ss(""),
+            letter: ss(""),
+            face: img,
+            has_face: has,
+            flag: active,
+            flag2: active,
+            progress: 0.0,
+            level: 0,
+        }
+    };
+    if let Some(owned) = p.capes_owned() {
+        let worn = owned.iter().any(|c| c["active"].as_bool() == Some(true));
+        let mut v = vec![card(None, !worn, None)];
+        v.extend(owned.iter().map(|c| {
+            card(
+                Some(c),
+                c["active"].as_bool() == Some(true),
+                c["image"].as_str().and_then(decode_b64_png),
+            )
+        }));
+        return v;
+    }
+    let Some(cat) = s.capes_catalog.as_ref() else {
+        return vec![];
+    };
+    let now = p.cape_id();
+    let mut v = vec![card(None, now.is_none(), None)];
+    v.extend(cat.iter().map(|c| {
+        card(
+            Some(c),
+            now.as_deref() == c["id"].as_str(),
+            s.lib_thumbs.get(s_of(c, "url")).cloned(),
+        )
+    }));
+    v
+}
+
 fn draw_library(s: &mut State) {
     let Some(w) = s.win.upgrade() else { return };
     let u = w.global::<U4>();
@@ -1400,7 +1461,7 @@ fn draw_library(s: &mut State) {
             })
             .collect()
     } else {
-        vec![]
+        cape_cards(s)
     };
     u.set_lib_cards(ModelRc::new(VecModel::from(cards)));
 }
@@ -1412,6 +1473,39 @@ pub(crate) fn lib_tab_chose(i: i32) {
         } else {
             sk::Tab::Skins
         };
+        if s.lib.tab == sk::Tab::Capes
+            && s.capes_catalog.is_none()
+            && s.skin.as_ref().is_some_and(|p| p.capes_owned().is_none())
+        {
+            call(s, "skin_capes", vec![], |s, r| {
+                s.capes_catalog = Some(
+                    r.ok()
+                        .and_then(|v| v.as_array().cloned())
+                        .unwrap_or_default(),
+                );
+                let todo: Vec<Value> = s.capes_catalog.clone().unwrap_or_default();
+                for c in todo.iter().take(24) {
+                    let url = s_of(c, "url").to_string();
+                    if url.is_empty() {
+                        continue;
+                    }
+                    call(
+                        s,
+                        "skin_texture",
+                        vec![json!(url.clone()), json!("cape")],
+                        move |s, r| {
+                            if let Some(t) =
+                                r.ok().and_then(|v| v.as_str().and_then(decode_b64_png))
+                            {
+                                s.lib_thumbs.insert(url, t);
+                                draw_library(s);
+                            }
+                        },
+                    );
+                }
+                draw_library(s);
+            });
+        }
         draw_library(s);
     });
 }
@@ -1449,8 +1543,31 @@ pub(crate) fn lib_search_edited(q: String) {
         std::mem::forget(t);
     });
 }
+/// Equip card `i` of the capes tab (card 0 is "No cape").
+fn equip_cape(s: &mut State, i: i32) {
+    let Some(p) = s.skin.as_ref() else { return };
+    let id: Option<String> = if i == 0 {
+        None
+    } else if let Some(owned) = p.capes_owned() {
+        owned
+            .get(i as usize - 1)
+            .and_then(|c| c["id"].as_str().map(String::from))
+    } else {
+        s.capes_catalog
+            .as_ref()
+            .and_then(|l| l.get(i as usize - 1))
+            .and_then(|c| c["id"].as_str().map(String::from))
+    };
+    let c = p.equip_call(id.as_deref());
+    skin_call(s, c, skin_applied);
+}
+
 pub(crate) fn lib_card_use(i: i32) {
     with(|s| {
+        if s.lib.tab == sk::Tab::Capes {
+            equip_cape(s, i);
+            return;
+        }
         let Some(item) = s.lib.items.get(i as usize).cloned() else {
             return;
         };
@@ -3299,7 +3416,7 @@ pub mod testing {
         super::task_event(t);
     }
     pub fn store_changed() {
-        with(|s| super::store_changed(s));
+        with(super::store_changed);
     }
     pub fn take_navigations() -> Vec<String> {
         NAV_LOG.with(|l| std::mem::take(&mut *l.borrow_mut()))
@@ -3319,6 +3436,6 @@ pub mod testing {
         super::onboarding(Some(ob));
     }
     pub fn ms_countdown_tick() {
-        with(|s| draw_ms(s));
+        with(draw_ms);
     }
 }

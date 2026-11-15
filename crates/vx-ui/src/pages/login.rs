@@ -231,7 +231,7 @@ impl MsLogin {
         if task["id"].as_str() != Some(id) || task["finished"].as_f64().is_some_and(|f| f > 0.0) {
             return false;
         }
-        if !(task["progress"].as_f64().unwrap_or(0.0) > 0.0) {
+        if task["progress"].as_f64().is_none_or(|p| p <= 0.0) {
             return false;
         }
         let message = task["message"].as_str().unwrap_or("").to_string();

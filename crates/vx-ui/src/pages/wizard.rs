@@ -139,6 +139,7 @@ impl Wizard {
         self.step = to.clone();
         Some(("set_onboarding_step", vec![json!(to)]))
     }
+    #[allow(clippy::should_implement_trait)]
     pub fn next(&mut self) -> Option<(&'static str, Vec<Value>)> {
         let to = self.order.get(self.index() + 1).cloned();
         self.go(to)

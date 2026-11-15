@@ -2,6 +2,7 @@
 //! place of the Rust handlers (fakemsa / fakeely behaviour of mock_login.js and mock_elyby.js, the home fixtures of
 //! mock_home.js), calls run inline. One test: Slint windows belong to one thread for the life of the process.
 #![cfg(feature = "gui")]
+#![allow(clippy::chunks_exact_to_as_chunks)]
 
 use serde_json::{json, Value};
 use slint::{ComponentHandle, Model};
@@ -107,11 +108,20 @@ impl Fake {
                 }
             }
             "upload_skin" => Self::ok(
-                json!({"name": "Marrow", "skin": a[1], "variant": a[2], "local": true, "capes": [], "stale": false}),
+                json!({"name": "Quillfeather", "skin": a[1], "variant": a[2], "capes": [{"id": "c1", "alias": "Cape", "image": self.skin, "active": true}], "cape_id": "c1", "stale": false}),
             ),
             "set_skin_variant" => Self::ok(
-                json!({"name": "Marrow", "skin": self.skin, "variant": a[1], "local": true, "stale": false}),
+                json!({"name": "Quillfeather", "skin": self.skin, "variant": a[1], "capes": [{"id": "c1", "alias": "Cape", "image": self.skin, "active": true}], "cape_id": "c1", "stale": false}),
             ),
+            "reset_skin" => Self::ok(
+                json!({"name": "Quillfeather", "skin": Value::Null, "variant": "classic", "capes": [], "stale": false}),
+            ),
+            "set_cape" => Self::ok(
+                json!({"name": "Quillfeather", "skin": self.skin, "variant": "classic", "capes": [{"id": "c1", "alias": "Cape", "image": self.skin, "active": false}], "cape_id": null, "stale": false}),
+            ),
+            "remove_home_server" => {
+                Self::ok(json!([{"id": "s1", "name": "My Server", "address": "x"}]))
+            }
             "skin_catalog" => Self::ok(
                 json!({"skins": [{"name": "Cat", "url": "u1", "uses": 5, "slim": false}], "has_more": true, "next_offset": 20}),
             ),
@@ -463,6 +473,25 @@ fn pages_sign_in_skin_home_and_setup_against_the_scripted_backend() {
     assert_eq!(calls(&fake, "skin_texture").len(), 1);
     u().invoke_lib_card_use(0);
     assert_eq!(calls(&fake, "upload_skin").len(), 1);
+    // capes: the account's own, "No cape" first; equipping asks the backend (no id takes the cape off)
+    u().invoke_lib_tab_chose(1);
+    assert_eq!(u().get_lib_cards().row_count(), 2);
+    assert_eq!(
+        u().get_lib_cards().row_data(0).unwrap().title.as_str(),
+        "No cape"
+    );
+    u().invoke_lib_card_use(0);
+    assert_eq!(calls(&fake, "set_cape")[0], vec![json!("ms1")]);
+    u().invoke_lib_tab_chose(0);
+    // Reset asks first and says what is lost
+    u().invoke_skin_reset_clicked();
+    assert_eq!(u().get_dialog().as_str(), "confirm");
+    assert_eq!(u().get_dialog_title().as_str(), "Use the default skin?");
+    u().invoke_confirm_yes();
+    assert_eq!(calls(&fake, "reset_skin")[0], vec![json!("ms1")]);
+    // Enter waves, the arrows turn the model
+    u().invoke_figure_key("\n".into());
+    u().invoke_figure_key("\u{F703}".into());
     // a managed (Ely.by) profile shows the managed card and no library
     testing::navigate("accounts", &[]);
     let ely = fake.view()["accounts"]
@@ -582,6 +611,11 @@ fn pages_sign_in_skin_home_and_setup_against_the_scripted_backend() {
         vec![json!("New"), json!("a.b:1")]
     );
     assert_eq!(u().get_servers().row_count(), 2);
+    // removing a server asks first
+    u().invoke_server_remove(0);
+    assert_eq!(u().get_dialog().as_str(), "confirm");
+    u().invoke_confirm_yes();
+    assert_eq!(calls(&fake, "remove_home_server")[0], vec![json!("s1")]);
     // the account card switches the active account
     u().invoke_account_toggle();
     assert!(u().get_account_open());

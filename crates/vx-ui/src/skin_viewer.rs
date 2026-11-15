@@ -735,7 +735,7 @@ pub fn render_scale(dpr: f64, tier: Tier) -> f64 {
     match tier {
         Tier::Low => d.min(1.0),
         Tier::Normal => d.min(1.5),
-        Tier::High => d.max(1.25).min(2.0),
+        Tier::High => d.clamp(1.25, 2.0),
     }
 }
 
@@ -790,6 +790,7 @@ pub struct Figure {
 }
 
 impl Figure {
+    #[allow(clippy::too_many_arguments)]
     pub fn new(
         width: f64,
         height: f64,
@@ -1099,7 +1100,7 @@ mod tests {
         // a legacy skin with a solid (opaque) hat area has no hat layer; one with a see-through area keeps it
         assert_eq!(build_faces(&skin(32), false, None).len(), 6 * 6);
         let mut open = skin(32);
-        open.data[(0 * 64 + 40) * 4 + 3] = 0;
+        open.data[40 * 4 + 3] = 0;
         assert_eq!(build_faces(&open, false, None).len(), 7 * 6);
     }
 
