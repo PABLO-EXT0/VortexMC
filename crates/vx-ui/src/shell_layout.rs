@@ -324,11 +324,7 @@ pub fn paint_chrome_sized(win: &AppWindow, t: &Theme, ui: &Value, w: usize, h: u
 
 /// Navigation from a rail or tab click: `route id` -> the route's path.
 pub fn install(win: &AppWindow, go: impl Fn(String) + 'static) {
-    win.global::<LayoutTheme>().on_navigate(move |id| {
-        if let Some(r) = crate::routes::by_id(&id) {
-            go(format!("#{}", r.path));
-        }
-    });
+    win.global::<LayoutTheme>().on_navigate(move |id| go(layouts::href_for(&id)));
 }
 
 // ---- headless rendering (golden screenshots) -------------------------------------------------------------------------

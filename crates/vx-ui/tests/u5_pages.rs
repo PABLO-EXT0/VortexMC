@@ -111,6 +111,9 @@ fn instances_and_instance_pages_draw_and_free() {
     assert_eq!(d().get_mods_sub(), "300 mods · 34 turned off");
     assert!(d().get_mods_filter_visible());
     let page_rss = rss_kb();
+    // RAM gate (PLAN.md 1.6): the Instance page with 300 mods may use at most 180 MB in the whole app; the backend is about 95 MB
+    // of that (U1 notes), so the UI's share, measured from before the page, is at most 85 MB
+    assert!(page_rss.saturating_sub(before) < 85 * 1024, "the 300-mod Instance page costs {} kB of RSS", page_rss.saturating_sub(before));
 
     // ---- every tab draws without a backend answer yet
     for tab in [

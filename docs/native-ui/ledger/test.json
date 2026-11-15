@@ -4,70 +4,70 @@
   "kind": "test",
   "source": "tests/conftest.py",
   "phase": "U9",
-  "status": "todo",
+  "status": "n/a",
   "rust_path": null,
   "test": null,
-  "notes": "port as a Rust UI test or record N/A with reason"
+  "notes": "N/A: pytest fixtures of the webview harness (a fake HTTPS server for the browser); the native tests use pages::port::testkit's scripted Api/Tasks/Ui"
  },
  {
   "id": "test/nativefx_api.py",
   "kind": "test",
   "source": "tests/nativefx_api.py",
   "phase": "U9",
-  "status": "todo",
+  "status": "n/a",
   "rust_path": null,
   "test": null,
-  "notes": "port as a Rust UI test or record N/A with reason"
+  "notes": "N/A: the Python test fixture around a fake toolchain; the backend half is crates/vx-shell/tests/horizon_native_*.rs (backend frozen)"
  },
  {
   "id": "test/perf_budget.py",
   "kind": "test",
   "source": "tests/perf_budget.py",
   "phase": "U9",
-  "status": "todo",
+  "status": "n/a",
   "rust_path": null,
   "test": null,
-  "notes": "port as a Rust UI test or record N/A with reason"
+  "notes": "N/A: a manual webview timing budget; the native budgets are cargo xtask uiram (idle Home RSS) and the --test u9 soak"
  },
  {
   "id": "test/perf_hero.py",
   "kind": "test",
   "source": "tests/perf_hero.py",
   "phase": "U9",
-  "status": "todo",
+  "status": "n/a",
   "rust_path": null,
   "test": null,
-  "notes": "port as a Rust UI test or record N/A with reason"
+  "notes": "N/A: a manual measurement of the WebGL hero; the native skin viewer renders only while visible (U4)"
  },
  {
   "id": "test/rustbackend.py",
   "kind": "test",
   "source": "tests/rustbackend.py",
   "phase": "U9",
-  "status": "todo",
+  "status": "n/a",
   "rust_path": null,
   "test": null,
-  "notes": "port as a Rust UI test or record N/A with reason"
+  "notes": "N/A: starts the Rust backend with the dev HTTP bridge for browser tests; the native UI calls the backend in process"
  },
  {
   "id": "test/test_a11y_browser.py",
   "kind": "test",
   "source": "tests/test_a11y_browser.py",
   "phase": "U9",
-  "status": "todo",
-  "rust_path": null,
-  "test": null,
-  "notes": "port as a Rust UI test or record N/A with reason"
+  "status": "done",
+  "rust_path": "crates/vx-ui/tests/u9.rs",
+  "test": "cargo test -p vx-ui --test u9 ; cargo test -p vx-ui overlay::tests",
+  "notes": "a role and a name on every clickable element (static lint, zero findings), the Tab-wrap, toast and live-region state machines"
  },
  {
   "id": "test/test_alive.py",
   "kind": "test",
   "source": "tests/test_alive.py",
   "phase": "U9",
-  "status": "todo",
-  "rust_path": null,
-  "test": null,
-  "notes": "port as a Rust UI test or record N/A with reason"
+  "status": "done",
+  "rust_path": "crates/vx-ui/tests/u9.rs",
+  "test": "cargo test -p vx-ui motion::tests",
+  "notes": "spring, easing, alive flags (Lite, reduced motion, pointer effects), sound settings: motion.rs"
  },
  {
   "id": "test/test_alive_browser.py",
@@ -77,67 +77,67 @@
   "status": "todo",
   "rust_path": null,
   "test": null,
-  "notes": "port as a Rust UI test or record N/A with reason"
+  "notes": "not testable yet: pointer effects (tilt, magnetic pull) are not ported (ledger motion/js/pointer); Lite, reduced motion and sound settings are covered by test_alive.py's row"
  },
  {
   "id": "test/test_appearance.py",
   "kind": "test",
   "source": "tests/test_appearance.py",
   "phase": "U9",
-  "status": "todo",
-  "rust_path": null,
-  "test": null,
-  "notes": "port as a Rust UI test or record N/A with reason"
+  "status": "done",
+  "rust_path": "crates/vx-ui/tests/u9.rs",
+  "test": "cargo test -p vx-ui presets::tests ; cargo test -p vx-ui appearance::tests",
+  "notes": "appearance values, saved themes and presets, the commit queue"
  },
  {
   "id": "test/test_backdrop_glass.py",
   "kind": "test",
   "source": "tests/test_backdrop_glass.py",
   "phase": "U9",
-  "status": "todo",
-  "rust_path": null,
-  "test": null,
-  "notes": "port as a Rust UI test or record N/A with reason"
+  "status": "done",
+  "rust_path": "crates/vx-ui/tests/u9.rs",
+  "test": "cargo test -p vx-ui glass::tests ; cargo test -p vx-ui colorcore::tests",
+  "notes": "backdrop and glass: contrast floors equal the JS, textures, solid fallbacks"
  },
  {
   "id": "test/test_background_cache.py",
   "kind": "test",
   "source": "tests/test_background_cache.py",
   "phase": "U9",
-  "status": "todo",
+  "status": "n/a",
   "rust_path": null,
   "test": null,
-  "notes": "port as a Rust UI test or record N/A with reason"
+  "notes": "N/A: preboot.js keeps the last decoded pictures to swap in one step; the native shell decodes a picture once into small pixels (glass::render) and a returning picture is a short file read"
  },
  {
   "id": "test/test_console_feed.py",
   "kind": "test",
   "source": "tests/test_console_feed.py",
   "phase": "U9",
-  "status": "todo",
-  "rust_path": null,
-  "test": null,
-  "notes": "port as a Rust UI test or record N/A with reason"
+  "status": "done",
+  "rust_path": "crates/vx-ui/tests/u9.rs",
+  "test": "cargo test -p vx-ui u5::console",
+  "notes": "bounded buffer, merge by seq, replay after a hole"
  },
  {
   "id": "test/test_content_browser.py",
   "kind": "test",
   "source": "tests/test_content_browser.py",
   "phase": "U9",
-  "status": "todo",
-  "rust_path": null,
-  "test": null,
-  "notes": "port as a Rust UI test or record N/A with reason"
+  "status": "done",
+  "rust_path": "crates/vx-ui/tests/u9.rs",
+  "test": "cargo test -p vx-ui pages::discover ; cargo test -p vx-ui pages::install ; cargo test -p vx-ui kit::tasks",
+  "notes": "Discover filters, target, install in place, versions, the Downloads panel"
  },
  {
   "id": "test/test_critlayout.py",
   "kind": "test",
   "source": "tests/test_critlayout.py",
   "phase": "U9",
-  "status": "todo",
-  "rust_path": null,
-  "test": null,
-  "notes": "port as a Rust UI test or record N/A with reason"
+  "status": "done",
+  "rust_path": "crates/vx-ui/tests/u9.rs",
+  "test": "cargo test -p vx-ui layouts::tests ; cargo test -p vx-ui --test golden",
+  "notes": "selecting the layout, its rail and header geometry, the chrome against the golden"
  },
  {
   "id": "test/test_critlayout_pages.py",
@@ -147,337 +147,337 @@
   "status": "todo",
   "rust_path": null,
   "test": null,
-  "notes": "port as a Rust UI test or record N/A with reason"
+  "notes": "not testable yet: the layout page bodies are not built (ledger layout/critlayout/*: Decisions.md 8)"
  },
  {
   "id": "test/test_design.py",
   "kind": "test",
   "source": "tests/test_design.py",
   "phase": "U9",
-  "status": "todo",
-  "rust_path": null,
-  "test": null,
-  "notes": "port as a Rust UI test or record N/A with reason"
+  "status": "done",
+  "rust_path": "crates/vx-ui/tests/u9.rs",
+  "test": "cargo test -p vx-ui u7::design ; cargo test -p vx-ui tokens::tests ; cargo test -p vx-ui audit::tests",
+  "notes": "tokens, contrast in every theme, the design page"
  },
  {
   "id": "test/test_elyby_browser.py",
   "kind": "test",
   "source": "tests/test_elyby_browser.py",
   "phase": "U9",
-  "status": "todo",
-  "rust_path": null,
-  "test": null,
-  "notes": "port as a Rust UI test or record N/A with reason"
+  "status": "done",
+  "rust_path": "crates/vx-ui/tests/u9.rs",
+  "test": "cargo test -p vx-ui --test u4",
+  "notes": "the Ely.by dialog, account rows, the skin page (fakeely)"
  },
  {
   "id": "test/test_glass.py",
   "kind": "test",
   "source": "tests/test_glass.py",
   "phase": "U9",
-  "status": "todo",
-  "rust_path": null,
-  "test": null,
-  "notes": "port as a Rust UI test or record N/A with reason"
+  "status": "done",
+  "rust_path": "crates/vx-ui/tests/u9.rs",
+  "test": "cargo test -p vx-ui colorcore::tests ; cargo test -p vx-ui glass::tests",
+  "notes": "glass themes: config values, contrast of the real tokens, solid fallbacks"
  },
  {
   "id": "test/test_hero_browser.py",
   "kind": "test",
   "source": "tests/test_hero_browser.py",
   "phase": "U9",
-  "status": "todo",
-  "rust_path": null,
-  "test": null,
-  "notes": "port as a Rust UI test or record N/A with reason"
+  "status": "done",
+  "rust_path": "crates/vx-ui/tests/u9.rs",
+  "test": "cargo test -p vx-ui pages::home ; cargo test -p vx-ui --test u4",
+  "notes": "hero layout, Lite, settings toggles, splash and launch steps; the model is the native skin viewer (U4)"
  },
  {
   "id": "test/test_hero_logic.py",
   "kind": "test",
   "source": "tests/test_hero_logic.py",
   "phase": "U9",
-  "status": "todo",
-  "rust_path": null,
-  "test": null,
-  "notes": "port as a Rust UI test or record N/A with reason"
+  "status": "done",
+  "rust_path": "crates/vx-ui/tests/u9.rs",
+  "test": "cargo test -p vx-ui splash::tests ; cargo test -p vx-ui startup::tests ; cargo test -p vx-ui autotint::tests ; cargo test -p vx-ui pages::home",
+  "notes": "splash timing, hero preferences, accent extraction, quick play rules"
  },
  {
   "id": "test/test_home_browser.py",
   "kind": "test",
   "source": "tests/test_home_browser.py",
   "phase": "U9",
-  "status": "todo",
-  "rust_path": null,
-  "test": null,
-  "notes": "port as a Rust UI test or record N/A with reason"
+  "status": "done",
+  "rust_path": "crates/vx-ui/tests/u9.rs",
+  "test": "cargo test -p vx-ui pages::home ; cargo test -p vx-ui pages::wizard ; cargo test -p vx-ui --test u4",
+  "notes": "Home, the first-run wizard, the notification bell"
  },
  {
   "id": "test/test_home_browser_p5.py",
   "kind": "test",
   "source": "tests/test_home_browser_p5.py",
   "phase": "U9",
-  "status": "todo",
-  "rust_path": null,
-  "test": null,
-  "notes": "port as a Rust UI test or record N/A with reason"
+  "status": "done",
+  "rust_path": "crates/vx-ui/tests/u9.rs",
+  "test": "cargo test -p vx-ui pages::home ; cargo test -p vx-ui --test u4",
+  "notes": "the centered hero, tracking, custom skin, launch morph, responsive Home"
  },
  {
   "id": "test/test_horizon_channels.py",
   "kind": "test",
   "source": "tests/test_horizon_channels.py",
   "phase": "U9",
-  "status": "todo",
-  "rust_path": null,
-  "test": null,
-  "notes": "port as a Rust UI test or record N/A with reason"
+  "status": "done",
+  "rust_path": "crates/vx-ui/tests/u9.rs",
+  "test": "cargo test -p vx-ui pages::hz::channel",
+  "notes": "channels per instance, update, auto-update, convert (the backend half is vx-shell's horizon_channels test)"
  },
  {
   "id": "test/test_horizon_native_build.py",
   "kind": "test",
   "source": "tests/test_horizon_native_build.py",
   "phase": "U9",
-  "status": "todo",
-  "rust_path": null,
-  "test": null,
-  "notes": "port as a Rust UI test or record N/A with reason"
+  "status": "done",
+  "rust_path": "crates/vx-ui/tests/u9.rs",
+  "test": "cargo test -p vx-ui pages::hz::prepare",
+  "notes": "mismatch, build, failure, cancel, the try-anyway buttons"
  },
  {
   "id": "test/test_horizon_native_profiles.py",
   "kind": "test",
   "source": "tests/test_horizon_native_profiles.py",
   "phase": "U9",
-  "status": "todo",
-  "rust_path": null,
-  "test": null,
-  "notes": "port as a Rust UI test or record N/A with reason"
+  "status": "done",
+  "rust_path": "crates/vx-ui/tests/u9.rs",
+  "test": "cargo test -p vx-ui pages::hz::prepare",
+  "notes": "profiles and trying mods made for another commit"
  },
  {
   "id": "test/test_horizon_native_trust.py",
   "kind": "test",
   "source": "tests/test_horizon_native_trust.py",
   "phase": "U9",
-  "status": "todo",
-  "rust_path": null,
-  "test": null,
-  "notes": "port as a Rust UI test or record N/A with reason"
+  "status": "done",
+  "rust_path": "crates/vx-ui/tests/u9.rs",
+  "test": "cargo test -p vx-ui pages::hz::trust ; cargo test -p vx-ui pages::hz::prepare",
+  "notes": "no path starts a build without a fresh yes from the dialog"
  },
  {
   "id": "test/test_horizon_ui_browser.py",
   "kind": "test",
   "source": "tests/test_horizon_ui_browser.py",
   "phase": "U9",
-  "status": "todo",
-  "rust_path": null,
-  "test": null,
-  "notes": "port as a Rust UI test or record N/A with reason"
+  "status": "done",
+  "rust_path": "crates/vx-ui/tests/u9.rs",
+  "test": "cargo test -p vx-ui pages::hz ; cargo test -p vx-ui --test u8",
+  "notes": "Mods sections, sets, updates, registry browser, hostile text shown as text"
  },
  {
   "id": "test/test_i18n.py",
   "kind": "test",
   "source": "tests/test_i18n.py",
   "phase": "U9",
-  "status": "todo",
-  "rust_path": null,
-  "test": null,
-  "notes": "port as a Rust UI test or record N/A with reason"
+  "status": "done",
+  "rust_path": "crates/vx-ui/tests/u9.rs",
+  "test": "cargo test -p vx-ui i18n::tests",
+  "notes": "every key exists, plurals, fallbacks, pseudo-locale; each phase's key test"
  },
  {
   "id": "test/test_icons_render.py",
   "kind": "test",
   "source": "tests/test_icons_render.py",
   "phase": "U9",
-  "status": "todo",
-  "rust_path": null,
-  "test": null,
-  "notes": "port as a Rust UI test or record N/A with reason"
+  "status": "done",
+  "rust_path": "crates/vx-ui/tests/u9.rs",
+  "test": "cargo test -p vx-ui icons::tests",
+  "notes": "every icon named by a card or tile exists in the sprite"
  },
  {
   "id": "test/test_import_browser.py",
   "kind": "test",
   "source": "tests/test_import_browser.py",
   "phase": "U9",
-  "status": "todo",
-  "rust_path": null,
-  "test": null,
-  "notes": "port as a Rust UI test or record N/A with reason"
+  "status": "done",
+  "rust_path": "crates/vx-ui/tests/u9.rs",
+  "test": "cargo test -p vx-ui pages::import",
+  "notes": "the import wizard"
  },
  {
   "id": "test/test_imports.py",
   "kind": "test",
   "source": "tests/test_imports.py",
   "phase": "U9",
-  "status": "todo",
+  "status": "n/a",
   "rust_path": null,
   "test": null,
-  "notes": "port as a Rust UI test or record N/A with reason"
+  "notes": "N/A: checks that every Python module imports; nothing to port"
  },
  {
   "id": "test/test_instance_icons.py",
   "kind": "test",
   "source": "tests/test_instance_icons.py",
   "phase": "U9",
-  "status": "todo",
-  "rust_path": null,
-  "test": null,
-  "notes": "port as a Rust UI test or record N/A with reason"
+  "status": "done",
+  "rust_path": "crates/vx-ui/tests/u9.rs",
+  "test": "cargo test -p vx-ui kit::instance_icon",
+  "notes": "built-in key or one uploaded picture"
  },
  {
   "id": "test/test_instances_browser.py",
   "kind": "test",
   "source": "tests/test_instances_browser.py",
   "phase": "U9",
-  "status": "todo",
-  "rust_path": null,
-  "test": null,
-  "notes": "port as a Rust UI test or record N/A with reason"
+  "status": "done",
+  "rust_path": "crates/vx-ui/tests/u9.rs",
+  "test": "cargo test -p vx-ui --test u5_pages ; cargo test -p vx-ui u5::instances",
+  "notes": "the Instances page and the instance page's tabs"
  },
  {
   "id": "test/test_js_store.py",
   "kind": "test",
   "source": "tests/test_js_store.py",
   "phase": "U9",
-  "status": "todo",
-  "rust_path": null,
-  "test": null,
-  "notes": "port as a Rust UI test or record N/A with reason"
+  "status": "done",
+  "rust_path": "crates/vx-ui/tests/u9.rs",
+  "test": "cargo test -p vx-ui store::tests",
+  "notes": "the store"
  },
  {
   "id": "test/test_layout_fallback.py",
   "kind": "test",
   "source": "tests/test_layout_fallback.py",
   "phase": "U9",
-  "status": "todo",
-  "rust_path": null,
-  "test": null,
-  "notes": "port as a Rust UI test or record N/A with reason"
+  "status": "done",
+  "rust_path": "crates/vx-ui/tests/u9.rs",
+  "test": "cargo test -p vx-ui layouts::tests",
+  "notes": "an unknown layout falls back to VortexMC, keeping every other choice"
  },
  {
   "id": "test/test_layout_theme_matrix.py",
   "kind": "test",
   "source": "tests/test_layout_theme_matrix.py",
   "phase": "U9",
-  "status": "todo",
-  "rust_path": null,
-  "test": null,
-  "notes": "port as a Rust UI test or record N/A with reason"
+  "status": "done",
+  "rust_path": "crates/vx-ui/tests/u9.rs",
+  "test": "cargo test -p vx-ui --test u9",
+  "notes": "five layouts x six themes x every page x en and the pseudo-locale, compared with every golden"
  },
  {
   "id": "test/test_layouts.py",
   "kind": "test",
   "source": "tests/test_layouts.py",
   "phase": "U9",
-  "status": "todo",
-  "rust_path": null,
-  "test": null,
-  "notes": "port as a Rust UI test or record N/A with reason"
+  "status": "done",
+  "rust_path": "crates/vx-ui/tests/u9.rs",
+  "test": "cargo test -p vx-ui layouts::tests",
+  "notes": "registry, validate, pick, layout_of"
  },
  {
   "id": "test/test_leatherlayout.py",
   "kind": "test",
   "source": "tests/test_leatherlayout.py",
   "phase": "U9",
-  "status": "todo",
-  "rust_path": null,
-  "test": null,
-  "notes": "port as a Rust UI test or record N/A with reason"
+  "status": "done",
+  "rust_path": "crates/vx-ui/tests/u9.rs",
+  "test": "cargo test -p vx-ui layouts::tests ; cargo test -p vx-ui --test golden",
+  "notes": "selecting the layout, its bar and rail, the chrome against the golden"
  },
  {
   "id": "test/test_login_browser.py",
   "kind": "test",
   "source": "tests/test_login_browser.py",
   "phase": "U9",
-  "status": "todo",
-  "rust_path": null,
-  "test": null,
-  "notes": "port as a Rust UI test or record N/A with reason"
+  "status": "done",
+  "rust_path": "crates/vx-ui/tests/u9.rs",
+  "test": "cargo test -p vx-ui --test u4",
+  "notes": "the Microsoft device-code dialog (fakemsa)"
  },
  {
   "id": "test/test_media_browser.py",
   "kind": "test",
   "source": "tests/test_media_browser.py",
   "phase": "U9",
-  "status": "todo",
-  "rust_path": null,
-  "test": null,
-  "notes": "port as a Rust UI test or record N/A with reason"
+  "status": "done",
+  "rust_path": "crates/vx-ui/tests/u9.rs",
+  "test": "cargo test -p vx-ui u5::worlds ; cargo test -p vx-ui u5::backups ; cargo test -p vx-ui u5::servers ; cargo test -p vx-ui u5::screenshots",
+  "notes": "worlds and backups, screenshot viewer, server list"
  },
  {
   "id": "test/test_menu_in_dialog_browser.py",
   "kind": "test",
   "source": "tests/test_menu_in_dialog_browser.py",
   "phase": "U9",
-  "status": "todo",
-  "rust_path": null,
-  "test": null,
-  "notes": "port as a Rust UI test or record N/A with reason"
+  "status": "done",
+  "rust_path": "crates/vx-ui/tests/u9.rs",
+  "test": "cargo test -p vx-ui kit::menu",
+  "notes": "a menu opened inside a dialog; the native pick overlay is drawn above it"
  },
  {
   "id": "test/test_motion.py",
   "kind": "test",
   "source": "tests/test_motion.py",
   "phase": "U9",
-  "status": "todo",
-  "rust_path": null,
-  "test": null,
-  "notes": "port as a Rust UI test or record N/A with reason"
+  "status": "done",
+  "rust_path": "crates/vx-ui/tests/u9.rs",
+  "test": "cargo test -p vx-ui motion::tests",
+  "notes": "tokens, easings, springs, keyframes parsed from the CSS"
  },
  {
   "id": "test/test_motion_browser.py",
   "kind": "test",
   "source": "tests/test_motion_browser.py",
   "phase": "U9",
-  "status": "todo",
-  "rust_path": null,
-  "test": null,
-  "notes": "port as a Rust UI test or record N/A with reason"
+  "status": "done",
+  "rust_path": "crates/vx-ui/tests/u9.rs",
+  "test": "cargo test -p vx-ui motion::tests ; cargo test -p vx-ui --test live",
+  "notes": "reduced motion and Lite zero every duration; live switching"
  },
  {
   "id": "test/test_old_settings_render.py",
   "kind": "test",
   "source": "tests/test_old_settings_render.py",
   "phase": "U9",
-  "status": "todo",
-  "rust_path": null,
-  "test": null,
-  "notes": "port as a Rust UI test or record N/A with reason"
+  "status": "done",
+  "rust_path": "crates/vx-ui/tests/u9.rs",
+  "test": "cargo test -p vx-ui --test u7_pages ; cargo test -p vx-ui presets::tests",
+  "notes": "old saved settings and retired keys load and paint"
  },
  {
   "id": "test/test_packaging.py",
   "kind": "test",
   "source": "tests/test_packaging.py",
   "phase": "U9",
-  "status": "todo",
+  "status": "n/a",
   "rust_path": null,
   "test": null,
-  "notes": "port as a Rust UI test or record N/A with reason"
+  "notes": "N/A: the Python release tool and updater; the release path is unchanged and tested in the backend crates"
  },
  {
   "id": "test/test_packs_browser.py",
   "kind": "test",
   "source": "tests/test_packs_browser.py",
   "phase": "U9",
-  "status": "todo",
-  "rust_path": null,
-  "test": null,
-  "notes": "port as a Rust UI test or record N/A with reason"
+  "status": "done",
+  "rust_path": "crates/vx-ui/tests/u9.rs",
+  "test": "cargo test -p vx-ui pages::packs",
+  "notes": "tabs, order by keyboard and buttons, banners, presets"
  },
  {
   "id": "test/test_palette.py",
   "kind": "test",
   "source": "tests/test_palette.py",
   "phase": "U9",
-  "status": "todo",
-  "rust_path": null,
-  "test": null,
-  "notes": "port as a Rust UI test or record N/A with reason"
+  "status": "done",
+  "rust_path": "crates/vx-ui/tests/u9.rs",
+  "test": "cargo test -p vx-ui kit::palette ; cargo test -p vx-ui kit::matching",
+  "notes": "command palette matching and items"
  },
  {
   "id": "test/test_prismlayout.py",
   "kind": "test",
   "source": "tests/test_prismlayout.py",
   "phase": "U9",
-  "status": "todo",
-  "rust_path": null,
-  "test": null,
-  "notes": "port as a Rust UI test or record N/A with reason"
+  "status": "done",
+  "rust_path": "crates/vx-ui/tests/u9.rs",
+  "test": "cargo test -p vx-ui layouts::tests ; cargo test -p vx-ui --test golden",
+  "notes": "selecting the layout and falling back from it, its toolbar and status line"
  },
  {
   "id": "test/test_prismlayout_pages.py",
@@ -487,7 +487,7 @@
   "status": "todo",
   "rust_path": null,
   "test": null,
-  "notes": "port as a Rust UI test or record N/A with reason"
+  "notes": "not testable yet: the layout page bodies are not built (ledger layout/prismlayout/*)"
  },
  {
   "id": "test/test_prismlayout_windows.py",
@@ -497,177 +497,177 @@
   "status": "todo",
   "rust_path": null,
   "test": null,
-  "notes": "port as a Rust UI test or record N/A with reason"
+  "notes": "not testable yet: Prism's instance window and New Instance dialog are not built (ledger layout/prismlayout/*)"
  },
  {
   "id": "test/test_release_notes_feed.py",
   "kind": "test",
   "source": "tests/test_release_notes_feed.py",
   "phase": "U9",
-  "status": "todo",
-  "rust_path": null,
-  "test": null,
-  "notes": "port as a Rust UI test or record N/A with reason"
+  "status": "done",
+  "rust_path": "crates/vx-ui/tests/u9.rs",
+  "test": "cargo test -p vx-ui whatsnew::tests ; cargo test -p vx-ui pages::home",
+  "notes": "the Home changelog notes"
  },
  {
   "id": "test/test_rust_backend_smoke.py",
   "kind": "test",
   "source": "tests/test_rust_backend_smoke.py",
   "phase": "U9",
-  "status": "todo",
+  "status": "n/a",
   "rust_path": null,
   "test": null,
-  "notes": "port as a Rust UI test or record N/A with reason"
+  "notes": "N/A: boots the webview UI against the Rust backend; the native window boot is covered by cargo test -p vx-ui (core, shell) and cargo xtask uiram"
  },
  {
   "id": "test/test_security_browser.py",
   "kind": "test",
   "source": "tests/test_security_browser.py",
   "phase": "U9",
-  "status": "todo",
-  "rust_path": null,
-  "test": null,
-  "notes": "port as a Rust UI test or record N/A with reason"
+  "status": "done",
+  "rust_path": "crates/vx-ui/tests/u9.rs",
+  "test": "cargo test -p vx-ui u7::security",
+  "notes": "the Security centre; the CSP check has no native counterpart (no page, no script engine)"
  },
  {
   "id": "test/test_settings_rethink.py",
   "kind": "test",
   "source": "tests/test_settings_rethink.py",
   "phase": "U9",
-  "status": "todo",
-  "rust_path": null,
-  "test": null,
-  "notes": "port as a Rust UI test or record N/A with reason"
+  "status": "done",
+  "rust_path": "crates/vx-ui/tests/u9.rs",
+  "test": "cargo test -p vx-ui u7::sections ; cargo test -p vx-ui u7::settings ; cargo test -p vx-ui --test u7_pages",
+  "notes": "grouped, searchable settings with live preview"
  },
  {
   "id": "test/test_shell_browser.py",
   "kind": "test",
   "source": "tests/test_shell_browser.py",
   "phase": "U9",
-  "status": "todo",
-  "rust_path": null,
-  "test": null,
-  "notes": "port as a Rust UI test or record N/A with reason"
+  "status": "done",
+  "rust_path": "crates/vx-ui/tests/u9.rs",
+  "test": "cargo test -p vx-ui --test golden ; cargo test -p vx-ui --test live ; cargo test -p vx-ui --test u9",
+  "notes": "the app shell: chrome, layouts, themes, glass, nav clicks"
  },
  {
   "id": "test/test_soft_model.py",
   "kind": "test",
   "source": "tests/test_soft_model.py",
   "phase": "U9",
-  "status": "todo",
-  "rust_path": null,
-  "test": null,
-  "notes": "port as a Rust UI test or record N/A with reason"
+  "status": "done",
+  "rust_path": "crates/vx-ui/tests/u9.rs",
+  "test": "cargo test -p vx-ui skin_viewer",
+  "notes": "the CPU-drawn player model"
  },
  {
   "id": "test/test_system_browser.py",
   "kind": "test",
   "source": "tests/test_system_browser.py",
   "phase": "U9",
-  "status": "todo",
-  "rust_path": null,
-  "test": null,
-  "notes": "port as a Rust UI test or record N/A with reason"
+  "status": "done",
+  "rust_path": "crates/vx-ui/tests/u9.rs",
+  "test": "cargo test -p vx-ui u7::sections ; cargo test -p vx-ui pages::accounts ; cargo test -p vx-ui pages::trash ; cargo test -p vx-ui pages::hz::gate",
+  "notes": "Settings subpages and search, Accounts, the Horizon gate, Trash"
  },
  {
   "id": "test/test_task_pill.py",
   "kind": "test",
   "source": "tests/test_task_pill.py",
   "phase": "U9",
-  "status": "todo",
-  "rust_path": null,
-  "test": null,
-  "notes": "port as a Rust UI test or record N/A with reason"
+  "status": "done",
+  "rust_path": "crates/vx-ui/tests/u9.rs",
+  "test": "cargo test -p vx-ui kit::tasks",
+  "notes": "the Downloads pill"
  },
  {
   "id": "test/test_theme_browser.py",
   "kind": "test",
   "source": "tests/test_theme_browser.py",
   "phase": "U9",
-  "status": "todo",
-  "rust_path": null,
-  "test": null,
-  "notes": "port as a Rust UI test or record N/A with reason"
+  "status": "done",
+  "rust_path": "crates/vx-ui/tests/u9.rs",
+  "test": "cargo test -p vx-ui --test live ; cargo test -p vx-ui presets::tests ; cargo test -p vx-ui theme_editor",
+  "notes": "first paint, the switcher, the editor, the guard, bindings, the crossfade"
  },
  {
   "id": "test/test_theme_system.py",
   "kind": "test",
   "source": "tests/test_theme_system.py",
   "phase": "U9",
-  "status": "todo",
-  "rust_path": null,
-  "test": null,
-  "notes": "port as a Rust UI test or record N/A with reason"
+  "status": "done",
+  "rust_path": "crates/vx-ui/tests/u9.rs",
+  "test": "cargo test -p vx-ui presets::tests ; cargo test -p vx-ui audit::tests ; cargo test -p vx-ui colorcore::tests",
+  "notes": "migration, saved themes and presets, file validation, tint and the contrast guard"
  },
  {
   "id": "test/test_trust_features.py",
   "kind": "test",
   "source": "tests/test_trust_features.py",
   "phase": "U9",
-  "status": "todo",
-  "rust_path": null,
-  "test": null,
-  "notes": "port as a Rust UI test or record N/A with reason"
+  "status": "done",
+  "rust_path": "crates/vx-ui/tests/u9.rs",
+  "test": "cargo test -p vx-ui u5::repair ; cargo test -p vx-ui pages::import ; cargo test -p vx-ui pages::modpacks",
+  "notes": "safe mode, provenance, file verification, importing an instance zip"
  },
  {
   "id": "test/test_ui_browser.py",
   "kind": "test",
   "source": "tests/test_ui_browser.py",
   "phase": "U9",
-  "status": "todo",
-  "rust_path": null,
-  "test": null,
-  "notes": "port as a Rust UI test or record N/A with reason"
+  "status": "done",
+  "rust_path": "crates/vx-ui/tests/u9.rs",
+  "test": "cargo test -p vx-ui --test u9",
+  "notes": "the real UI loads on every layout and theme without errors"
  },
  {
   "id": "test/test_ui_bundle.py",
   "kind": "test",
   "source": "tests/test_ui_bundle.py",
   "phase": "U9",
-  "status": "todo",
+  "status": "n/a",
   "rust_path": null,
   "test": null,
-  "notes": "port as a Rust UI test or record N/A with reason"
+  "notes": "N/A: the webview bundle matches its sources; there is no bundle in the native UI"
  },
  {
   "id": "test/test_ui_wiring.py",
   "kind": "test",
   "source": "tests/test_ui_wiring.py",
   "phase": "U9",
-  "status": "todo",
+  "status": "n/a",
   "rust_path": null,
   "test": null,
-  "notes": "port as a Rust UI test or record N/A with reason"
+  "notes": "N/A: static checks of JS wiring; replaced by the ledger gates (every bridge call has a row with a test that exists: --test u9)"
  },
  {
   "id": "test/test_whatsnew_in_step.py",
   "kind": "test",
   "source": "tests/test_whatsnew_in_step.py",
   "phase": "U9",
-  "status": "todo",
-  "rust_path": null,
-  "test": null,
-  "notes": "port as a Rust UI test or record N/A with reason"
+  "status": "done",
+  "rust_path": "crates/vx-ui/tests/u9.rs",
+  "test": "cargo test -p vx-ui whatsnew::tests",
+  "notes": "the changelog's newest entry is the running version"
  },
  {
   "id": "test/test_world_transfer.py",
   "kind": "test",
   "source": "tests/test_world_transfer.py",
   "phase": "U9",
-  "status": "todo",
-  "rust_path": null,
-  "test": null,
-  "notes": "port as a Rust UI test or record N/A with reason"
+  "status": "done",
+  "rust_path": "crates/vx-ui/tests/u9.rs",
+  "test": "cargo test -p vx-ui pages::transfer",
+  "notes": "copy and move, verification"
  },
  {
   "id": "test/test_xmcllayout.py",
   "kind": "test",
   "source": "tests/test_xmcllayout.py",
   "phase": "U9",
-  "status": "todo",
-  "rust_path": null,
-  "test": null,
-  "notes": "port as a Rust UI test or record N/A with reason"
+  "status": "done",
+  "rust_path": "crates/vx-ui/tests/u9.rs",
+  "test": "cargo test -p vx-ui layouts::tests ; cargo test -p vx-ui --test golden",
+  "notes": "selecting the layout, its system bar and icon rail"
  },
  {
   "id": "test/test_xmcllayout_pages.py",
@@ -677,16 +677,16 @@
   "status": "todo",
   "rust_path": null,
   "test": null,
-  "notes": "port as a Rust UI test or record N/A with reason"
+  "notes": "not testable yet: the layout page bodies are not built (ledger layout/xmcllayout/*)"
  },
  {
   "id": "test/golden-set",
   "kind": "test",
   "source": "tests/golden",
   "phase": "U9",
-  "status": "todo",
-  "rust_path": null,
-  "test": null,
-  "notes": "visual goldens of the webview UI"
+  "status": "done",
+  "rust_path": "crates/vx-ui/tests/u9.rs",
+  "test": "cargo test -p vx-ui --test golden ; cargo test -p vx-ui --test u9",
+  "notes": "the chrome of every layout x theme x page against docs/native-ui/golden, region by region"
  }
 ]

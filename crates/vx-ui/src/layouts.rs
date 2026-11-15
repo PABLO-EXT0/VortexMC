@@ -189,6 +189,20 @@ pub struct NavItem {
     pub pages: Vec<String>,
 }
 
+/// Where a rail or tab item goes (`href` of the layouts' rail.js): Crit and Leather name some items differently from the
+/// route table (`addons` is Discover, `skins` is the Skin page, `play` is Home).
+pub fn href_for(id: &str) -> String {
+    match id {
+        "home" => "#/".into(),
+        "addons" => "#/discover".into(),
+        "skins" => "#/skin".into(),
+        other => match crate::routes::by_id(other) {
+            Some(r) => format!("#{}", r.path),
+            None => format!("#/{other}"),
+        },
+    }
+}
+
 fn ni(id: &str, key: &str, icon: &str, pages: &[&str]) -> NavItem {
     NavItem {
         id: id.into(),

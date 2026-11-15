@@ -4,6 +4,7 @@
 mod licenses;
 mod package;
 mod uiledger;
+mod uiram;
 
 use std::path::PathBuf;
 use std::process::ExitCode;
@@ -137,6 +138,10 @@ fn main() -> ExitCode {
                 }
                 _ => fail("usage: cargo xtask uiledger report | check [--upto Un] | mark --status S [--rust-path P] [--test T] [--notes TEXT] ID..."),
             }
+        }
+        ["uiram", rest @ ..] => {
+            let num = |name: &str, d: u64| flag(rest, name).and_then(|v| v.parse().ok()).unwrap_or(d);
+            uiram::run(&root(), flag(rest, "--bin"), num("--secs", 12), num("--budget-mb", 120), num("--soak-minutes", 0))
         }
         _ => fail("usage: cargo xtask build-ui, package [--app-only], licenses, or ledger (check [--upto PHASE] | report | mark --status S [--rust-path P] [--test T] [--notes TEXT] ID...)"),
     }
