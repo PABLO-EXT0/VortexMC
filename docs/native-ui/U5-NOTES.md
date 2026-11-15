@@ -46,13 +46,13 @@ software renderer inside the test process (`cargo test -p vx-ui --test u5_pages 
 
 | State | RSS |
 |---|---|
-| test process, window shown, before any page | RESS_BEFORE |
-| Instances page, 200 instances (cards are built for all of them) | RESS_LIST |
-| Instance page, Content tab, 300 mods (window of ~25 rows) | RESS_MODS |
-| after 60 scroll steps through the 300 mods | RESS_PEAK |
-| after leaving the page (page state dropped) | RESS_AFTER |
+| test process, window shown, before any page | 46.7 MB |
+| Instances page, 200 instances (cards are built for all of them) | 78.7 MB |
+| Instance page, Content tab, 300 mods (window of ~25 rows) | 89.5 MB |
+| after 60 scroll steps through the 300 mods | 89.5 MB (no growth) |
+| after leaving the page (page state dropped) | 94.1 MB, and still 94.1 MB after 40 more visits of the 300-mod page (the allocator keeps pages; no growth) |
 
-The 300-mod list itself costs the +delta between the second and third rows: only the rows near the view exist as Slint elements
+The 300-mod page costs about 11 MB more than the Instances page (the delta between the second and third rows): only the rows near the view exist as Slint elements
 (`mod-rows` is a window of at most ~25), pictures are 64x64 RGBA in a 256-entry LRU, the page's own state is dropped on leave. Added to
 U3's measured release Home (115.5 MB solid) that is roughly 125-130 MB, well inside the 180 MB budget; this is an extrapolation, to be
 confirmed by U9's RAM gate on the release build. The Instances grid builds a card per instance (not windowed): fine for tens, 200 costs

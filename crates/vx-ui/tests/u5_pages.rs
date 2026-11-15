@@ -141,7 +141,20 @@ fn instances_and_instance_pages_draw_and_free() {
     assert_eq!(d().get_page(), "");
     let after = rss_kb();
 
+    // ---- a short soak: 40 visits of the 300-mod page do not make the process grow without bound
+    for round in 0..40 {
+        t::instance(inst.clone(), "mods", Some(mods(300)), 876.0);
+        t::scroll_mods((round % 20) as f32 * 700.0, 560.0);
+        t::leave();
+    }
+    let soaked = rss_kb();
+    assert!(
+        soaked < after + 20 * 1024,
+        "RSS grew {} kB over 40 visits",
+        soaked.saturating_sub(after)
+    );
+
     let out = std::path::Path::new(env!("CARGO_TARGET_TMPDIR")).join("u5-rss.json");
-    let _ = std::fs::write(&out, json!({"before_kb": before, "instances_200_kb": list_rss, "mods_300_kb": page_rss, "peak_while_scrolling_kb": peak, "after_leave_kb": after}).to_string());
-    eprintln!("RSS kB: before {before}, 200 instances {list_rss}, 300 mods {page_rss}, peak {peak}, after leaving {after}");
+    let _ = std::fs::write(&out, json!({"before_kb": before, "instances_200_kb": list_rss, "mods_300_kb": page_rss, "peak_while_scrolling_kb": peak, "after_leave_kb": after, "after_40_visits_kb": soaked}).to_string());
+    eprintln!("RSS kB: before {before}, 200 instances {list_rss}, 300 mods {page_rss}, peak {peak}, after leaving {after}, after 40 more visits {soaked}");
 }
