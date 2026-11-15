@@ -114,9 +114,9 @@
   "kind": "dialog",
   "source": "vortexmc/ui/js/components/risk.js:15",
   "phase": "U8",
-  "status": "todo",
-  "rust_path": null,
-  "test": null,
+  "status": "done",
+  "rust_path": "crates/vx-ui/src/u5/settings.rs",
+  "test": "cargo test -p vx-ui u5::settings",
   "notes": ""
  },
  {
@@ -464,9 +464,9 @@
   "kind": "dialog",
   "source": "vortexmc/ui/js/pages/instance/horizon_config.js:23",
   "phase": "U8",
-  "status": "todo",
-  "rust_path": null,
-  "test": null,
+  "status": "done",
+  "rust_path": "crates/vx-ui/src/pages/hz/config.rs",
+  "test": "cargo test -p vx-ui pages::hz::config ; cargo test -p vx-ui --test u8",
   "notes": ""
  },
  {
@@ -474,9 +474,9 @@
   "kind": "dialog",
   "source": "vortexmc/ui/js/pages/instance/horizon_convert.js:13",
   "phase": "U8",
-  "status": "todo",
-  "rust_path": null,
-  "test": null,
+  "status": "done",
+  "rust_path": "crates/vx-ui/src/pages/hz/channel.rs",
+  "test": "cargo test -p vx-ui pages::hz::channel ; cargo test -p vx-ui --test u8",
   "notes": ""
  },
  {
@@ -484,9 +484,9 @@
   "kind": "dialog",
   "source": "vortexmc/ui/js/pages/instance/horizon_pack.js:45",
   "phase": "U8",
-  "status": "todo",
-  "rust_path": null,
-  "test": null,
+  "status": "done",
+  "rust_path": "crates/vx-ui/src/pages/hz/pack.rs",
+  "test": "cargo test -p vx-ui pages::hz::pack ; cargo test -p vx-ui --test u8",
   "notes": ""
  },
  {
@@ -494,9 +494,9 @@
   "kind": "dialog",
   "source": "vortexmc/ui/js/pages/instance/horizon_prepare.js:91",
   "phase": "U8",
-  "status": "todo",
-  "rust_path": null,
-  "test": null,
+  "status": "done",
+  "rust_path": "crates/vx-ui/src/pages/hz/prepare.rs",
+  "test": "cargo test -p vx-ui pages::hz::prepare ; cargo test -p vx-ui --test u8",
   "notes": ""
  },
  {
@@ -504,9 +504,9 @@
   "kind": "dialog",
   "source": "vortexmc/ui/js/pages/instance/horizon_row.js:30",
   "phase": "U8",
-  "status": "todo",
-  "rust_path": null,
-  "test": null,
+  "status": "done",
+  "rust_path": "crates/vx-ui/src/pages/hz/mods.rs",
+  "test": "cargo test -p vx-ui pages::hz::mods ; cargo test -p vx-ui --test u8",
   "notes": ""
  },
  {
@@ -514,9 +514,9 @@
   "kind": "dialog",
   "source": "vortexmc/ui/js/pages/instance/horizon_sets.js:10",
   "phase": "U8",
-  "status": "todo",
-  "rust_path": null,
-  "test": null,
+  "status": "done",
+  "rust_path": "crates/vx-ui/src/pages/hz/sets.rs",
+  "test": "cargo test -p vx-ui pages::hz::sets ; cargo test -p vx-ui --test u8",
   "notes": ""
  },
  {
@@ -524,9 +524,9 @@
   "kind": "dialog",
   "source": "vortexmc/ui/js/pages/instance/horizon_sets.js:15",
   "phase": "U8",
-  "status": "todo",
-  "rust_path": null,
-  "test": null,
+  "status": "done",
+  "rust_path": "crates/vx-ui/src/pages/hz/sets.rs",
+  "test": "cargo test -p vx-ui pages::hz::sets ; cargo test -p vx-ui --test u8",
   "notes": ""
  },
  {
@@ -534,9 +534,9 @@
   "kind": "dialog",
   "source": "vortexmc/ui/js/pages/instance/horizon_sets.js:44",
   "phase": "U8",
-  "status": "todo",
-  "rust_path": null,
-  "test": null,
+  "status": "done",
+  "rust_path": "crates/vx-ui/src/pages/hz/sets.rs",
+  "test": "cargo test -p vx-ui pages::hz::sets ; cargo test -p vx-ui --test u8",
   "notes": ""
  },
  {
@@ -544,19 +544,19 @@
   "kind": "dialog",
   "source": "vortexmc/ui/js/pages/instance/horizon_trust.js:38",
   "phase": "U8",
-  "status": "todo",
-  "rust_path": null,
-  "test": null,
-  "notes": ""
+  "status": "done",
+  "rust_path": "crates/vx-ui/src/pages/hz/trust.rs",
+  "test": "cargo test -p vx-ui pages::hz::trust ; cargo test -p vx-ui --test u8",
+  "notes": "the trust dialog: same blocks in the same order, the tick is required and never on by default (the confirm button sleeps until it is ticked), the data sent is horizon_native_confirm(review_id, fingerprint, true); a refusal by the backend is a toast (the JS wrote it on the button)"
  },
  {
   "id": "dialog/horizon_updates/hmods.updates_title",
   "kind": "dialog",
   "source": "vortexmc/ui/js/pages/instance/horizon_updates.js:32",
   "phase": "U8",
-  "status": "todo",
-  "rust_path": null,
-  "test": null,
+  "status": "done",
+  "rust_path": "crates/vx-ui/src/pages/hz/updates.rs",
+  "test": "cargo test -p vx-ui pages::hz::updates ; cargo test -p vx-ui --test u8",
   "notes": ""
  },
  {

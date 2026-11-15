@@ -4,6 +4,7 @@
 // only the rows near the view exist as elements (`rows`/`cards` carry their own y), `*-total` sizes the scrollbar.
 
 import { Theme } from "theme.slint";
+import { TextEdit } from "std-widgets.slint";
 import { Btn, Badge, Chip, Banner, ProgressBar, Check, Field, TabsRow, TabInfo, EmptyCard, Icon, Skeleton, DialogFrame, ToastView } from "kit.slint";
 
 export struct U6Tag { kind: string, text: string }
@@ -202,10 +203,12 @@ component U6DialogView inherits Rectangle {
         height: min(self.preferred-height, parent.height - Theme.space-4 * 2);
         y: (parent.height - self.height) / 2;
         closed => { U6Data.act("dialog", "close", ""); }
-        Flickable {
+        dlgflick := Flickable {
+            content-width: self.width;
             content-height: body.preferred-height;
             height: min(body.preferred-height, root.height - 200px);
             body := VerticalLayout {
+                width: dlgflick.width;
                 spacing: Theme.space-3;
                 for b in U6Data.dlg-blocks: VerticalLayout {
                     if b.kind == "text": Text { text: b.text; color: Theme.text-1; wrap: word-wrap; }
@@ -220,7 +223,12 @@ component U6DialogView inherits Rectangle {
                     if b.kind == "banner-danger": Banner { kind: "danger"; title: b.title; body: b.text; }
                     if b.kind == "item": HorizontalLayout { spacing: Theme.space-3; Rectangle { width: 36px; height: 36px; background: Theme.surface-2; border-radius: Theme.radius-sm; } VerticalLayout { Text { text: b.title; color: Theme.text-1; overflow: elide; } Text { text: b.text; color: Theme.text-3; font-size: Theme.fs-sm; overflow: elide; } } }
                     if b.kind == "check": Check { checked: b.checked; disabled: !b.enabled; label: b.title; hint: b.text; toggled(on) => { U6Data.act("dialog.check", b.id, on ? "1" : "0"); } }
-                    if b.kind == "input": Field { label: b.title; placeholder: b.text; text: b.initial; edited(t) => { U6Data.act("dialog.text", b.id, t); } }
+                    if b.kind == "area": VerticalLayout {
+                        spacing: Theme.space-2;
+                        Text { text: b.title; color: Theme.text-2; font-family: "monospace"; font-size: Theme.fs-xs; }
+                        TextEdit { height: 320px; font-size: Theme.fs-sm; text: b.initial; accessible-label: b.title; edited(t) => { U6Data.act("dialog.text", b.id, t); } }
+                    }
+                    if b.kind == "input": Field { label: b.title; placeholder: b.text; text: b.initial; edited(t) => { U6Data.act("dialog.text", b.id, t); } committed(t) => { U6Data.act("dialog.text", b.id, t); U6Data.act("dialog", "confirm", ""); } }
                     if b.kind == "link": Rectangle {
                         height: l.preferred-height + Theme.space-3 * 2;
                         border-radius: Theme.radius-sm;
@@ -351,10 +359,14 @@ export component U6Host inherits Rectangle {
             for k in U6Data.kind-chips: Chip { label: k.label; pressed: k.id == U6Data.kind-pressed; clicked => { U6Data.act("kind", k.id, ""); } }
         }
         if U6Data.chips.length > 0: HorizontalLayout { spacing: Theme.space-2; alignment: start; for c in U6Data.chips: Chip { label: c.text; removable: true; removed => { U6Data.act("chip", c.kind, ""); } } }
-        for n in U6Data.notices: Banner {
-            kind: n.kind;
-            title: n.title;
-            body: n.body;
+        for n in U6Data.notices: VerticalLayout {
+            spacing: Theme.space-2;
+            Banner {
+                kind: n.kind;
+                title: n.title;
+                body: n.body;
+            }
+            if n.act-id != "": HorizontalLayout { alignment: start; Btn { label: n.act-label; variant: "primary"; clicked => { U6Data.act("notice", n.act-id, ""); } } }
         }
         if U6Data.meter >= 0: VerticalLayout { spacing: 6px; Text { text: U6Data.meter-text; color: Theme.text-2; font-size: Theme.fs-sm; wrap: word-wrap; } ProgressBar { value: U6Data.meter; } }
         if U6Data.selected-text != "": HorizontalLayout { spacing: Theme.space-2; Text { text: U6Data.selected-text; color: Theme.text-1; vertical-alignment: center; accessible-role: AccessibleRole.text; } for a in U6Data.selection-acts: ActBtn { a: a; clicked => { U6Data.act("selection", a.id, ""); } } }

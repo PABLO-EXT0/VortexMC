@@ -65,11 +65,22 @@ pub struct Button {
     pub id: &'static str,
     pub label: String,
     pub kind: ButtonKind,
+    /// false: drawn, but asleep (Horizon's export with nothing to export).
+    pub enabled: bool,
 }
 
 impl Button {
     pub fn new(id: &'static str, label: String, kind: ButtonKind) -> Self {
-        Self { id, label, kind }
+        Self {
+            id,
+            label,
+            kind,
+            enabled: true,
+        }
+    }
+    pub fn asleep(mut self, asleep: bool) -> Self {
+        self.enabled = !asleep;
+        self
     }
 }
 
@@ -111,6 +122,29 @@ pub enum Block {
         label: String,
         word: String,
     },
+    /// A checkbox. `required`: the confirming button stays asleep until it is ticked (the Horizon trust gate: never on by default).
+    Check {
+        id: &'static str,
+        label: String,
+        hint: String,
+        required: bool,
+    },
+    /// Code, a hash or a path: monospace, selectable, plain text.
+    Mono {
+        text: String,
+    },
+    /// A multi-line text box (a config file): the answer is in `Reply::inputs` under `id`.
+    Area {
+        id: &'static str,
+        label: String,
+        initial: String,
+    },
+    /// A one-line text box; the answer is in `Reply::inputs` under `id`.
+    Input {
+        id: &'static str,
+        label: String,
+        initial: String,
+    },
 }
 
 #[derive(Debug, Clone, PartialEq)]
@@ -131,9 +165,22 @@ pub struct Reply {
     pub selected: usize,
     /// For a `TypeToConfirm` block: what was typed.
     pub text: String,
+    /// The ids of the `Check` blocks that were ticked when the button was pressed.
+    pub checks: Vec<String>,
+    /// The text of every `Input` block when the button was pressed: (id, text).
+    pub inputs: Vec<(String, String)>,
 }
 
 impl Reply {
+    pub fn input(&self, id: &str) -> Option<&str> {
+        self.inputs
+            .iter()
+            .find(|(k, _)| k == id)
+            .map(|(_, v)| v.as_str())
+    }
+    pub fn ticked(&self, id: &str) -> bool {
+        self.checks.iter().any(|c| c == id)
+    }
     pub fn pressed(&self, id: &str) -> bool {
         self.button.as_deref() == Some(id)
     }
@@ -225,6 +272,14 @@ pub mod testkit {
                 .push_back(answer);
             self
         }
+        /// Replace every scripted answer of `name` (the next calls get this one).
+        pub fn set(&self, name: &str, answer: Result<Value, ApiError>) -> &Self {
+            let mut sc = self.script.lock().unwrap();
+            let q = sc.entry(name.into()).or_default();
+            q.clear();
+            q.push_back(answer);
+            self
+        }
         pub fn ok(&self, name: &str, v: Value) -> &Self {
             self.on(name, Ok(v))
         }
@@ -305,6 +360,19 @@ pub mod testkit {
                 button: Some(id.into()),
                 selected: 0,
                 text: String::new(),
+                checks: vec![],
+                inputs: vec![],
+            });
+            self
+        }
+        /// Press `id` with these `Check` blocks ticked.
+        pub fn ticked(&self, id: &str, checks: &[&str]) -> &Self {
+            self.answers.lock().unwrap().push_back(Reply {
+                button: Some(id.into()),
+                selected: 0,
+                text: String::new(),
+                checks: checks.iter().map(|c| c.to_string()).collect(),
+                inputs: vec![],
             });
             self
         }
@@ -313,6 +381,8 @@ pub mod testkit {
                 button: Some(id.into()),
                 selected: 0,
                 text: text.into(),
+                checks: vec![],
+                inputs: vec![],
             });
             self
         }
@@ -321,6 +391,8 @@ pub mod testkit {
                 button: Some(id.into()),
                 selected,
                 text: String::new(),
+                checks: vec![],
+                inputs: vec![],
             });
             self
         }

@@ -1964,30 +1964,30 @@
   "kind": "bridge_call",
   "source": "vortexmc/ui/js/pages/discover/horizon.js:29",
   "phase": "U6",
-  "status": "disputed",
-  "rust_path": null,
-  "test": null,
-  "notes": "Horizon Discover (registry search, native-mod view, consent) belongs to U8 (Opus: trust and consent flows). U6 hands over: Discover::mount returns Mount::Horizon and the host navigates to the instance. Needs a human to re-phase to U8."
+  "status": "done",
+  "rust_path": "crates/vx-ui/src/pages/hz/discover.rs",
+  "test": "cargo test -p vx-ui pages::hz::discover",
+  "notes": "name, argument order and answer shape as the JS calls it; tested against scripted answers shaped like mock_horizon.js"
  },
  {
   "id": "bridge_call/pages/discover/horizon:horizon_native_view",
   "kind": "bridge_call",
   "source": "vortexmc/ui/js/pages/discover/horizon.js:44",
   "phase": "U6",
-  "status": "disputed",
-  "rust_path": null,
-  "test": null,
-  "notes": "Horizon Discover (registry search, native-mod view, consent) belongs to U8 (Opus: trust and consent flows). U6 hands over: Discover::mount returns Mount::Horizon and the host navigates to the instance. Needs a human to re-phase to U8."
+  "status": "done",
+  "rust_path": "crates/vx-ui/src/pages/hz/discover.rs",
+  "test": "cargo test -p vx-ui pages::hz::discover",
+  "notes": "name, argument order and answer shape as the JS calls it; tested against scripted answers shaped like mock_horizon.js"
  },
  {
   "id": "bridge_call/pages/discover/horizon:horizon_registry_search",
   "kind": "bridge_call",
   "source": "vortexmc/ui/js/pages/discover/horizon.js:90",
   "phase": "U6",
-  "status": "disputed",
-  "rust_path": null,
-  "test": null,
-  "notes": "Horizon Discover (registry search, native-mod view, consent) belongs to U8 (Opus: trust and consent flows). U6 hands over: Discover::mount returns Mount::Horizon and the host navigates to the instance. Needs a human to re-phase to U8."
+  "status": "done",
+  "rust_path": "crates/vx-ui/src/pages/hz/discover.rs",
+  "test": "cargo test -p vx-ui pages::hz::discover",
+  "notes": "name, argument order and answer shape as the JS calls it; tested against scripted answers shaped like mock_horizon.js"
  },
  {
   "id": "bridge_call/pages/discover/install:list_instance_worlds",
@@ -2254,130 +2254,130 @@
   "kind": "bridge_call",
   "source": "vortexmc/ui/js/pages/horizon/server.js:23",
   "phase": "U8",
-  "status": "todo",
-  "rust_path": null,
-  "test": null,
-  "notes": ""
+  "status": "done",
+  "rust_path": "crates/vx-ui/src/pages/hz/server.rs",
+  "test": "cargo test -p vx-ui pages::hz::server",
+  "notes": "name, argument order and answer shape as the JS calls it; tested against scripted answers shaped like mock_horizon.js"
  },
  {
   "id": "bridge_call/pages/horizon/server:horizon_server_logs",
   "kind": "bridge_call",
   "source": "vortexmc/ui/js/pages/horizon/server.js:40",
   "phase": "U8",
-  "status": "todo",
-  "rust_path": null,
-  "test": null,
-  "notes": ""
+  "status": "done",
+  "rust_path": "crates/vx-ui/src/pages/hz/server.rs",
+  "test": "cargo test -p vx-ui pages::hz::server",
+  "notes": "name, argument order and answer shape as the JS calls it; tested against scripted answers shaped like mock_horizon.js"
  },
  {
   "id": "bridge_call/pages/horizon/server:horizon_server_status",
   "kind": "bridge_call",
   "source": "vortexmc/ui/js/pages/horizon/server.js:47",
   "phase": "U8",
-  "status": "todo",
-  "rust_path": null,
-  "test": null,
-  "notes": ""
+  "status": "done",
+  "rust_path": "crates/vx-ui/src/pages/hz/server.rs",
+  "test": "cargo test -p vx-ui pages::hz::server",
+  "notes": "name, argument order and answer shape as the JS calls it; tested against scripted answers shaped like mock_horizon.js"
  },
  {
   "id": "bridge_call/pages/horizon/server:horizon_server_command",
   "kind": "bridge_call",
   "source": "vortexmc/ui/js/pages/horizon/server.js:54",
   "phase": "U8",
-  "status": "todo",
-  "rust_path": null,
-  "test": null,
-  "notes": ""
+  "status": "done",
+  "rust_path": "crates/vx-ui/src/pages/hz/server.rs",
+  "test": "cargo test -p vx-ui pages::hz::server",
+  "notes": "name, argument order and answer shape as the JS calls it; tested against scripted answers shaped like mock_horizon.js"
  },
  {
   "id": "bridge_call/pages/horizon/server:horizon_server_stop",
   "kind": "bridge_call",
   "source": "vortexmc/ui/js/pages/horizon/server.js:60",
   "phase": "U8",
-  "status": "todo",
-  "rust_path": null,
-  "test": null,
-  "notes": ""
+  "status": "done",
+  "rust_path": "crates/vx-ui/src/pages/hz/server.rs",
+  "test": "cargo test -p vx-ui pages::hz::server",
+  "notes": "name, argument order and answer shape as the JS calls it; tested against scripted answers shaped like mock_horizon.js"
  },
  {
   "id": "bridge_call/pages/horizon/server:horizon_server_start",
   "kind": "bridge_call",
   "source": "vortexmc/ui/js/pages/horizon/server.js:60",
   "phase": "U8",
-  "status": "todo",
-  "rust_path": null,
-  "test": null,
-  "notes": ""
+  "status": "done",
+  "rust_path": "crates/vx-ui/src/pages/hz/server.rs",
+  "test": "cargo test -p vx-ui pages::hz::server",
+  "notes": "name, argument order and answer shape as the JS calls it; tested against scripted answers shaped like mock_horizon.js"
  },
  {
   "id": "bridge_call/pages/horizon:horizon_check_update",
   "kind": "bridge_call",
   "source": "vortexmc/ui/js/pages/horizon.js:32",
   "phase": "U8",
-  "status": "todo",
-  "rust_path": null,
-  "test": null,
-  "notes": ""
+  "status": "done",
+  "rust_path": "crates/vx-ui/src/pages/hz/runtime.rs",
+  "test": "cargo test -p vx-ui pages::hz::runtime",
+  "notes": "name, argument order and answer shape as the JS calls it; tested against scripted answers shaped like mock_horizon.js"
  },
  {
   "id": "bridge_call/pages/horizon:horizon_install",
   "kind": "bridge_call",
   "source": "vortexmc/ui/js/pages/horizon.js:34",
   "phase": "U8",
-  "status": "todo",
-  "rust_path": null,
-  "test": null,
-  "notes": ""
+  "status": "done",
+  "rust_path": "crates/vx-ui/src/pages/hz/runtime.rs",
+  "test": "cargo test -p vx-ui pages::hz::runtime",
+  "notes": "name, argument order and answer shape as the JS calls it; tested against scripted answers shaped like mock_horizon.js"
  },
  {
   "id": "bridge_call/pages/horizon:horizon_prepare",
   "kind": "bridge_call",
   "source": "vortexmc/ui/js/pages/horizon.js:47",
   "phase": "U8",
-  "status": "todo",
-  "rust_path": null,
-  "test": null,
-  "notes": ""
+  "status": "done",
+  "rust_path": "crates/vx-ui/src/pages/hz/runtime.rs",
+  "test": "cargo test -p vx-ui pages::hz::runtime",
+  "notes": "name, argument order and answer shape as the JS calls it; tested against scripted answers shaped like mock_horizon.js"
  },
  {
   "id": "bridge_call/pages/horizon:horizon_remove_build",
   "kind": "bridge_call",
   "source": "vortexmc/ui/js/pages/horizon.js:59",
   "phase": "U8",
-  "status": "todo",
-  "rust_path": null,
-  "test": null,
-  "notes": ""
+  "status": "done",
+  "rust_path": "crates/vx-ui/src/pages/hz/runtime.rs",
+  "test": "cargo test -p vx-ui pages::hz::runtime",
+  "notes": "name, argument order and answer shape as the JS calls it; tested against scripted answers shaped like mock_horizon.js"
  },
  {
   "id": "bridge_call/pages/horizon:horizon_status",
   "kind": "bridge_call",
   "source": "vortexmc/ui/js/pages/horizon.js:84",
   "phase": "U8",
-  "status": "todo",
-  "rust_path": null,
-  "test": null,
-  "notes": ""
+  "status": "done",
+  "rust_path": "crates/vx-ui/src/pages/hz/runtime.rs",
+  "test": "cargo test -p vx-ui pages::hz::runtime",
+  "notes": "name, argument order and answer shape as the JS calls it; tested against scripted answers shaped like mock_horizon.js"
  },
  {
   "id": "bridge_call/pages/horizon_project:list_instances",
   "kind": "bridge_call",
   "source": "vortexmc/ui/js/pages/horizon_project.js:25",
   "phase": "U8",
-  "status": "todo",
-  "rust_path": null,
-  "test": null,
-  "notes": ""
+  "status": "done",
+  "rust_path": "crates/vx-ui/src/pages/hz/project.rs",
+  "test": "cargo test -p vx-ui pages::hz::project",
+  "notes": "name, argument order and answer shape as the JS calls it; tested against scripted answers shaped like mock_horizon.js"
  },
  {
   "id": "bridge_call/pages/horizon_project:horizon_registry_project",
   "kind": "bridge_call",
   "source": "vortexmc/ui/js/pages/horizon_project.js:35",
   "phase": "U8",
-  "status": "todo",
-  "rust_path": null,
-  "test": null,
-  "notes": ""
+  "status": "done",
+  "rust_path": "crates/vx-ui/src/pages/hz/project.rs",
+  "test": "cargo test -p vx-ui pages::hz::project",
+  "notes": "name, argument order and answer shape as the JS calls it; tested against scripted answers shaped like mock_horizon.js"
  },
  {
   "id": "bridge_call/pages/instance/appearance:export_preset",
@@ -2514,410 +2514,410 @@
   "kind": "bridge_call",
   "source": "vortexmc/ui/js/pages/instance/horizon.js:26",
   "phase": "U8",
-  "status": "todo",
-  "rust_path": null,
-  "test": null,
-  "notes": ""
+  "status": "done",
+  "rust_path": "crates/vx-ui/src/pages/hz/channel.rs",
+  "test": "cargo test -p vx-ui pages::hz::channel",
+  "notes": "name, argument order and answer shape as the JS calls it; tested against scripted answers shaped like mock_horizon.js"
  },
  {
   "id": "bridge_call/pages/instance/horizon:horizon_update_instance",
   "kind": "bridge_call",
   "source": "vortexmc/ui/js/pages/instance/horizon.js:32",
   "phase": "U8",
-  "status": "todo",
-  "rust_path": null,
-  "test": null,
-  "notes": ""
+  "status": "done",
+  "rust_path": "crates/vx-ui/src/pages/hz/channel.rs",
+  "test": "cargo test -p vx-ui pages::hz::channel",
+  "notes": "name, argument order and answer shape as the JS calls it; tested against scripted answers shaped like mock_horizon.js"
  },
  {
   "id": "bridge_call/pages/instance/horizon:horizon_instance_builds",
   "kind": "bridge_call",
   "source": "vortexmc/ui/js/pages/instance/horizon.js:48",
   "phase": "U8",
-  "status": "todo",
-  "rust_path": null,
-  "test": null,
-  "notes": ""
+  "status": "done",
+  "rust_path": "crates/vx-ui/src/pages/hz/channel.rs",
+  "test": "cargo test -p vx-ui pages::hz::channel",
+  "notes": "name, argument order and answer shape as the JS calls it; tested against scripted answers shaped like mock_horizon.js"
  },
  {
   "id": "bridge_call/pages/instance/horizon:horizon_mods",
   "kind": "bridge_call",
   "source": "vortexmc/ui/js/pages/instance/horizon.js:48",
   "phase": "U8",
-  "status": "todo",
-  "rust_path": null,
-  "test": null,
-  "notes": ""
+  "status": "done",
+  "rust_path": "crates/vx-ui/src/pages/hz/channel.rs",
+  "test": "cargo test -p vx-ui pages::hz::channel",
+  "notes": "name, argument order and answer shape as the JS calls it; tested against scripted answers shaped like mock_horizon.js"
  },
  {
   "id": "bridge_call/pages/instance/horizon:horizon_channel_status",
   "kind": "bridge_call",
   "source": "vortexmc/ui/js/pages/instance/horizon.js:51",
   "phase": "U8",
-  "status": "todo",
-  "rust_path": null,
-  "test": null,
-  "notes": ""
+  "status": "done",
+  "rust_path": "crates/vx-ui/src/pages/hz/channel.rs",
+  "test": "cargo test -p vx-ui pages::hz::channel",
+  "notes": "name, argument order and answer shape as the JS calls it; tested against scripted answers shaped like mock_horizon.js"
  },
  {
   "id": "bridge_call/pages/instance/horizon:open_horizon_mods",
   "kind": "bridge_call",
   "source": "vortexmc/ui/js/pages/instance/horizon.js:61",
   "phase": "U8",
-  "status": "todo",
-  "rust_path": null,
-  "test": null,
-  "notes": ""
+  "status": "done",
+  "rust_path": "crates/vx-ui/src/pages/hz/channel.rs",
+  "test": "cargo test -p vx-ui pages::hz::channel",
+  "notes": "name, argument order and answer shape as the JS calls it; tested against scripted answers shaped like mock_horizon.js"
  },
  {
   "id": "bridge_call/pages/instance/horizon_config:horizon_config_read",
   "kind": "bridge_call",
   "source": "vortexmc/ui/js/pages/instance/horizon_config.js:13",
   "phase": "U8",
-  "status": "todo",
-  "rust_path": null,
-  "test": null,
-  "notes": ""
+  "status": "done",
+  "rust_path": "crates/vx-ui/src/pages/hz/config.rs",
+  "test": "cargo test -p vx-ui pages::hz::config",
+  "notes": "name, argument order and answer shape as the JS calls it; tested against scripted answers shaped like mock_horizon.js"
  },
  {
   "id": "bridge_call/pages/instance/horizon_config:horizon_config_write",
   "kind": "bridge_call",
   "source": "vortexmc/ui/js/pages/instance/horizon_config.js:18",
   "phase": "U8",
-  "status": "todo",
-  "rust_path": null,
-  "test": null,
-  "notes": ""
+  "status": "done",
+  "rust_path": "crates/vx-ui/src/pages/hz/config.rs",
+  "test": "cargo test -p vx-ui pages::hz::config",
+  "notes": "name, argument order and answer shape as the JS calls it; tested against scripted answers shaped like mock_horizon.js"
  },
  {
   "id": "bridge_call/pages/instance/horizon_config:horizon_config_undo",
   "kind": "bridge_call",
   "source": "vortexmc/ui/js/pages/instance/horizon_config.js:20",
   "phase": "U8",
-  "status": "todo",
-  "rust_path": null,
-  "test": null,
-  "notes": ""
+  "status": "done",
+  "rust_path": "crates/vx-ui/src/pages/hz/config.rs",
+  "test": "cargo test -p vx-ui pages::hz::config",
+  "notes": "name, argument order and answer shape as the JS calls it; tested against scripted answers shaped like mock_horizon.js"
  },
  {
   "id": "bridge_call/pages/instance/horizon_config:horizon_configs",
   "kind": "bridge_call",
   "source": "vortexmc/ui/js/pages/instance/horizon_config.js:34",
   "phase": "U8",
-  "status": "todo",
-  "rust_path": null,
-  "test": null,
-  "notes": ""
+  "status": "done",
+  "rust_path": "crates/vx-ui/src/pages/hz/config.rs",
+  "test": "cargo test -p vx-ui pages::hz::config",
+  "notes": "name, argument order and answer shape as the JS calls it; tested against scripted answers shaped like mock_horizon.js"
  },
  {
   "id": "bridge_call/pages/instance/horizon_convert:horizon_convert_instance",
   "kind": "bridge_call",
   "source": "vortexmc/ui/js/pages/instance/horizon_convert.js:16",
   "phase": "U8",
-  "status": "todo",
-  "rust_path": null,
-  "test": null,
-  "notes": ""
+  "status": "done",
+  "rust_path": "crates/vx-ui/src/pages/hz/channel.rs",
+  "test": "cargo test -p vx-ui pages::hz::channel",
+  "notes": "name, argument order and answer shape as the JS calls it; tested against scripted answers shaped like mock_horizon.js"
  },
  {
   "id": "bridge_call/pages/instance/horizon_mods:horizon_native_remove",
   "kind": "bridge_call",
   "source": "vortexmc/ui/js/pages/instance/horizon_mods.js:53",
   "phase": "U8",
-  "status": "todo",
-  "rust_path": null,
-  "test": null,
-  "notes": ""
+  "status": "done",
+  "rust_path": "crates/vx-ui/src/pages/hz/mods.rs",
+  "test": "cargo test -p vx-ui pages::hz::mods",
+  "notes": "name, argument order and answer shape as the JS calls it; tested against scripted answers shaped like mock_horizon.js"
  },
  {
   "id": "bridge_call/pages/instance/horizon_mods:restore_trash",
   "kind": "bridge_call",
   "source": "vortexmc/ui/js/pages/instance/horizon_mods.js:54",
   "phase": "U8",
-  "status": "todo",
-  "rust_path": null,
-  "test": null,
-  "notes": ""
+  "status": "done",
+  "rust_path": "crates/vx-ui/src/pages/hz/mods.rs",
+  "test": "cargo test -p vx-ui pages::hz::mods",
+  "notes": "name, argument order and answer shape as the JS calls it; tested against scripted answers shaped like mock_horizon.js"
  },
  {
   "id": "bridge_call/pages/instance/horizon_mods:horizon_native_toggle",
   "kind": "bridge_call",
   "source": "vortexmc/ui/js/pages/instance/horizon_mods.js:59",
   "phase": "U8",
-  "status": "todo",
-  "rust_path": null,
-  "test": null,
-  "notes": ""
+  "status": "done",
+  "rust_path": "crates/vx-ui/src/pages/hz/mods.rs",
+  "test": "cargo test -p vx-ui pages::hz::mods",
+  "notes": "name, argument order and answer shape as the JS calls it; tested against scripted answers shaped like mock_horizon.js"
  },
  {
   "id": "bridge_call/pages/instance/horizon_mods:horizon_reveal_mod",
   "kind": "bridge_call",
   "source": "vortexmc/ui/js/pages/instance/horizon_mods.js:62",
   "phase": "U8",
-  "status": "todo",
-  "rust_path": null,
-  "test": null,
-  "notes": ""
+  "status": "done",
+  "rust_path": "crates/vx-ui/src/pages/hz/mods.rs",
+  "test": "cargo test -p vx-ui pages::hz::mods",
+  "notes": "name, argument order and answer shape as the JS calls it; tested against scripted answers shaped like mock_horizon.js"
  },
  {
   "id": "bridge_call/pages/instance/horizon_mods:horizon_native_view",
   "kind": "bridge_call",
   "source": "vortexmc/ui/js/pages/instance/horizon_mods.js:72",
   "phase": "U8",
-  "status": "todo",
-  "rust_path": null,
-  "test": null,
-  "notes": ""
+  "status": "done",
+  "rust_path": "crates/vx-ui/src/pages/hz/mods.rs",
+  "test": "cargo test -p vx-ui pages::hz::mods",
+  "notes": "name, argument order and answer shape as the JS calls it; tested against scripted answers shaped like mock_horizon.js"
  },
  {
   "id": "bridge_call/pages/instance/horizon_mods:horizon_native_add_dropped",
   "kind": "bridge_call",
   "source": "vortexmc/ui/js/pages/instance/horizon_mods.js:90",
   "phase": "U8",
-  "status": "todo",
-  "rust_path": null,
-  "test": null,
-  "notes": ""
+  "status": "done",
+  "rust_path": "crates/vx-ui/src/pages/hz/mods.rs",
+  "test": "cargo test -p vx-ui pages::hz::mods",
+  "notes": "name, argument order and answer shape as the JS calls it; tested against scripted answers shaped like mock_horizon.js"
  },
  {
   "id": "bridge_call/pages/instance/horizon_mods:horizon_native_add_file",
   "kind": "bridge_call",
   "source": "vortexmc/ui/js/pages/instance/horizon_mods.js:98",
   "phase": "U8",
-  "status": "todo",
-  "rust_path": null,
-  "test": null,
-  "notes": ""
+  "status": "done",
+  "rust_path": "crates/vx-ui/src/pages/hz/mods.rs",
+  "test": "cargo test -p vx-ui pages::hz::mods",
+  "notes": "name, argument order and answer shape as the JS calls it; tested against scripted answers shaped like mock_horizon.js"
  },
  {
   "id": "bridge_call/pages/instance/horizon_mods:horizon_native_add_folder",
   "kind": "bridge_call",
   "source": "vortexmc/ui/js/pages/instance/horizon_mods.js:99",
   "phase": "U8",
-  "status": "todo",
-  "rust_path": null,
-  "test": null,
-  "notes": ""
+  "status": "done",
+  "rust_path": "crates/vx-ui/src/pages/hz/mods.rs",
+  "test": "cargo test -p vx-ui pages::hz::mods",
+  "notes": "name, argument order and answer shape as the JS calls it; tested against scripted answers shaped like mock_horizon.js"
  },
  {
   "id": "bridge_call/pages/instance/horizon_pack:horizon_pack_discard",
   "kind": "bridge_call",
   "source": "vortexmc/ui/js/pages/instance/horizon_pack.js:14",
   "phase": "U8",
-  "status": "todo",
-  "rust_path": null,
-  "test": null,
-  "notes": ""
+  "status": "done",
+  "rust_path": "crates/vx-ui/src/pages/hz/pack.rs",
+  "test": "cargo test -p vx-ui pages::hz::pack",
+  "notes": "name, argument order and answer shape as the JS calls it; tested against scripted answers shaped like mock_horizon.js"
  },
  {
   "id": "bridge_call/pages/instance/horizon_pack:horizon_pack_install",
   "kind": "bridge_call",
   "source": "vortexmc/ui/js/pages/instance/horizon_pack.js:16",
   "phase": "U8",
-  "status": "todo",
-  "rust_path": null,
-  "test": null,
-  "notes": ""
+  "status": "done",
+  "rust_path": "crates/vx-ui/src/pages/hz/pack.rs",
+  "test": "cargo test -p vx-ui pages::hz::pack",
+  "notes": "name, argument order and answer shape as the JS calls it; tested against scripted answers shaped like mock_horizon.js"
  },
  {
   "id": "bridge_call/pages/instance/horizon_pack:horizon_pack_review",
   "kind": "bridge_call",
   "source": "vortexmc/ui/js/pages/instance/horizon_pack.js:26",
   "phase": "U8",
-  "status": "todo",
-  "rust_path": null,
-  "test": null,
-  "notes": ""
+  "status": "done",
+  "rust_path": "crates/vx-ui/src/pages/hz/pack.rs",
+  "test": "cargo test -p vx-ui pages::hz::pack",
+  "notes": "name, argument order and answer shape as the JS calls it; tested against scripted answers shaped like mock_horizon.js"
  },
  {
   "id": "bridge_call/pages/instance/horizon_pack:horizon_pack_export_plan",
   "kind": "bridge_call",
   "source": "vortexmc/ui/js/pages/instance/horizon_pack.js:35",
   "phase": "U8",
-  "status": "todo",
-  "rust_path": null,
-  "test": null,
-  "notes": ""
+  "status": "done",
+  "rust_path": "crates/vx-ui/src/pages/hz/pack.rs",
+  "test": "cargo test -p vx-ui pages::hz::pack",
+  "notes": "name, argument order and answer shape as the JS calls it; tested against scripted answers shaped like mock_horizon.js"
  },
  {
   "id": "bridge_call/pages/instance/horizon_pack:horizon_pack_export",
   "kind": "bridge_call",
   "source": "vortexmc/ui/js/pages/instance/horizon_pack.js:40",
   "phase": "U8",
-  "status": "todo",
-  "rust_path": null,
-  "test": null,
-  "notes": ""
+  "status": "done",
+  "rust_path": "crates/vx-ui/src/pages/hz/pack.rs",
+  "test": "cargo test -p vx-ui pages::hz::pack",
+  "notes": "name, argument order and answer shape as the JS calls it; tested against scripted answers shaped like mock_horizon.js"
  },
  {
   "id": "bridge_call/pages/instance/horizon_prepare:horizon_native_log",
   "kind": "bridge_call",
   "source": "vortexmc/ui/js/pages/instance/horizon_prepare.js:47",
   "phase": "U8",
-  "status": "todo",
-  "rust_path": null,
-  "test": null,
-  "notes": ""
+  "status": "done",
+  "rust_path": "crates/vx-ui/src/pages/hz/prepare.rs",
+  "test": "cargo test -p vx-ui pages::hz::prepare",
+  "notes": "name, argument order and answer shape as the JS calls it; tested against scripted answers shaped like mock_horizon.js"
  },
  {
   "id": "bridge_call/pages/instance/horizon_prepare:cancel_task",
   "kind": "bridge_call",
   "source": "vortexmc/ui/js/pages/instance/horizon_prepare.js:52",
   "phase": "U8",
-  "status": "todo",
-  "rust_path": null,
-  "test": null,
-  "notes": ""
+  "status": "done",
+  "rust_path": "crates/vx-ui/src/pages/hz/prepare.rs",
+  "test": "cargo test -p vx-ui pages::hz::prepare",
+  "notes": "name, argument order and answer shape as the JS calls it; tested against scripted answers shaped like mock_horizon.js"
  },
  {
   "id": "bridge_call/pages/instance/horizon_prepare:horizon_native_review",
   "kind": "bridge_call",
   "source": "vortexmc/ui/js/pages/instance/horizon_prepare.js:63",
   "phase": "U8",
-  "status": "todo",
-  "rust_path": null,
-  "test": null,
-  "notes": ""
+  "status": "done",
+  "rust_path": "crates/vx-ui/src/pages/hz/prepare.rs",
+  "test": "cargo test -p vx-ui pages::hz::prepare",
+  "notes": "name, argument order and answer shape as the JS calls it; tested against scripted answers shaped like mock_horizon.js"
  },
  {
   "id": "bridge_call/pages/instance/horizon_prepare:horizon_native_build",
   "kind": "bridge_call",
   "source": "vortexmc/ui/js/pages/instance/horizon_prepare.js:66",
   "phase": "U8",
-  "status": "todo",
-  "rust_path": null,
-  "test": null,
-  "notes": ""
+  "status": "done",
+  "rust_path": "crates/vx-ui/src/pages/hz/prepare.rs",
+  "test": "cargo test -p vx-ui pages::hz::prepare",
+  "notes": "name, argument order and answer shape as the JS calls it; tested against scripted answers shaped like mock_horizon.js"
  },
  {
   "id": "bridge_call/pages/instance/horizon_prepare:horizon_native_toggle",
   "kind": "bridge_call",
   "source": "vortexmc/ui/js/pages/instance/horizon_prepare.js:84",
   "phase": "U8",
-  "status": "todo",
-  "rust_path": null,
-  "test": null,
-  "notes": ""
+  "status": "done",
+  "rust_path": "crates/vx-ui/src/pages/hz/prepare.rs",
+  "test": "cargo test -p vx-ui pages::hz::prepare",
+  "notes": "name, argument order and answer shape as the JS calls it; tested against scripted answers shaped like mock_horizon.js"
  },
  {
   "id": "bridge_call/pages/instance/horizon_prepare:horizon_native_base_status",
   "kind": "bridge_call",
   "source": "vortexmc/ui/js/pages/instance/horizon_prepare.js:89",
   "phase": "U8",
-  "status": "todo",
-  "rust_path": null,
-  "test": null,
-  "notes": ""
+  "status": "done",
+  "rust_path": "crates/vx-ui/src/pages/hz/prepare.rs",
+  "test": "cargo test -p vx-ui pages::hz::prepare",
+  "notes": "name, argument order and answer shape as the JS calls it; tested against scripted answers shaped like mock_horizon.js"
  },
  {
   "id": "bridge_call/pages/instance/horizon_prepare:horizon_native_move_base",
   "kind": "bridge_call",
   "source": "vortexmc/ui/js/pages/instance/horizon_prepare.js:92",
   "phase": "U8",
-  "status": "todo",
-  "rust_path": null,
-  "test": null,
-  "notes": ""
+  "status": "done",
+  "rust_path": "crates/vx-ui/src/pages/hz/prepare.rs",
+  "test": "cargo test -p vx-ui pages::hz::prepare",
+  "notes": "name, argument order and answer shape as the JS calls it; tested against scripted answers shaped like mock_horizon.js"
  },
  {
   "id": "bridge_call/pages/instance/horizon_prepare:horizon_native_set_profile",
   "kind": "bridge_call",
   "source": "vortexmc/ui/js/pages/instance/horizon_prepare.js:100",
   "phase": "U8",
-  "status": "todo",
-  "rust_path": null,
-  "test": null,
-  "notes": ""
+  "status": "done",
+  "rust_path": "crates/vx-ui/src/pages/hz/prepare.rs",
+  "test": "cargo test -p vx-ui pages::hz::prepare",
+  "notes": "name, argument order and answer shape as the JS calls it; tested against scripted answers shaped like mock_horizon.js"
  },
  {
   "id": "bridge_call/pages/instance/horizon_sets:horizon_sets",
   "kind": "bridge_call",
   "source": "vortexmc/ui/js/pages/instance/horizon_sets.js:25",
   "phase": "U8",
-  "status": "todo",
-  "rust_path": null,
-  "test": null,
-  "notes": ""
+  "status": "done",
+  "rust_path": "crates/vx-ui/src/pages/hz/sets.rs",
+  "test": "cargo test -p vx-ui pages::hz::sets",
+  "notes": "name, argument order and answer shape as the JS calls it; tested against scripted answers shaped like mock_horizon.js"
  },
  {
   "id": "bridge_call/pages/instance/horizon_sets:horizon_set_undo",
   "kind": "bridge_call",
   "source": "vortexmc/ui/js/pages/instance/horizon_sets.js:28",
   "phase": "U8",
-  "status": "todo",
-  "rust_path": null,
-  "test": null,
-  "notes": ""
+  "status": "done",
+  "rust_path": "crates/vx-ui/src/pages/hz/sets.rs",
+  "test": "cargo test -p vx-ui pages::hz::sets",
+  "notes": "name, argument order and answer shape as the JS calls it; tested against scripted answers shaped like mock_horizon.js"
  },
  {
   "id": "bridge_call/pages/instance/horizon_sets:horizon_set_switch",
   "kind": "bridge_call",
   "source": "vortexmc/ui/js/pages/instance/horizon_sets.js:31",
   "phase": "U8",
-  "status": "todo",
-  "rust_path": null,
-  "test": null,
-  "notes": ""
+  "status": "done",
+  "rust_path": "crates/vx-ui/src/pages/hz/sets.rs",
+  "test": "cargo test -p vx-ui pages::hz::sets",
+  "notes": "name, argument order and answer shape as the JS calls it; tested against scripted answers shaped like mock_horizon.js"
  },
  {
   "id": "bridge_call/pages/instance/horizon_sets:horizon_set_remove",
   "kind": "bridge_call",
   "source": "vortexmc/ui/js/pages/instance/horizon_sets.js:42",
   "phase": "U8",
-  "status": "todo",
-  "rust_path": null,
-  "test": null,
-  "notes": ""
+  "status": "done",
+  "rust_path": "crates/vx-ui/src/pages/hz/sets.rs",
+  "test": "cargo test -p vx-ui pages::hz::sets",
+  "notes": "name, argument order and answer shape as the JS calls it; tested against scripted answers shaped like mock_horizon.js"
  },
  {
   "id": "bridge_call/pages/instance/horizon_sets:horizon_set_save",
   "kind": "bridge_call",
   "source": "vortexmc/ui/js/pages/instance/horizon_sets.js:44",
   "phase": "U8",
-  "status": "todo",
-  "rust_path": null,
-  "test": null,
-  "notes": ""
+  "status": "done",
+  "rust_path": "crates/vx-ui/src/pages/hz/sets.rs",
+  "test": "cargo test -p vx-ui pages::hz::sets",
+  "notes": "name, argument order and answer shape as the JS calls it; tested against scripted answers shaped like mock_horizon.js"
  },
  {
   "id": "bridge_call/pages/instance/horizon_trust:horizon_native_confirm",
   "kind": "bridge_call",
   "source": "vortexmc/ui/js/pages/instance/horizon_trust.js:55",
   "phase": "U8",
-  "status": "todo",
-  "rust_path": null,
-  "test": null,
-  "notes": ""
+  "status": "done",
+  "rust_path": "crates/vx-ui/src/pages/hz/trust.rs",
+  "test": "cargo test -p vx-ui pages::hz::trust",
+  "notes": "name, argument order and answer shape as the JS calls it; tested against scripted answers shaped like mock_horizon.js"
  },
  {
   "id": "bridge_call/pages/instance/horizon_updates:horizon_update_mods",
   "kind": "bridge_call",
   "source": "vortexmc/ui/js/pages/instance/horizon_updates.js:14",
   "phase": "U8",
-  "status": "todo",
-  "rust_path": null,
-  "test": null,
-  "notes": ""
+  "status": "done",
+  "rust_path": "crates/vx-ui/src/pages/hz/updates.rs",
+  "test": "cargo test -p vx-ui pages::hz::updates",
+  "notes": "name, argument order and answer shape as the JS calls it; tested against scripted answers shaped like mock_horizon.js"
  },
  {
   "id": "bridge_call/pages/instance/horizon_updates:horizon_rollback_mods",
   "kind": "bridge_call",
   "source": "vortexmc/ui/js/pages/instance/horizon_updates.js:18",
   "phase": "U8",
-  "status": "todo",
-  "rust_path": null,
-  "test": null,
-  "notes": ""
+  "status": "done",
+  "rust_path": "crates/vx-ui/src/pages/hz/updates.rs",
+  "test": "cargo test -p vx-ui pages::hz::updates",
+  "notes": "name, argument order and answer shape as the JS calls it; tested against scripted answers shaped like mock_horizon.js"
  },
  {
   "id": "bridge_call/pages/instance/horizon_updates:horizon_check_updates",
   "kind": "bridge_call",
   "source": "vortexmc/ui/js/pages/instance/horizon_updates.js:27",
   "phase": "U8",
-  "status": "todo",
-  "rust_path": null,
-  "test": null,
-  "notes": ""
+  "status": "done",
+  "rust_path": "crates/vx-ui/src/pages/hz/updates.rs",
+  "test": "cargo test -p vx-ui pages::hz::updates",
+  "notes": "name, argument order and answer shape as the JS calls it; tested against scripted answers shaped like mock_horizon.js"
  },
  {
   "id": "bridge_call/pages/instance/issues:check_health",

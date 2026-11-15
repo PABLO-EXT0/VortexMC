@@ -242,8 +242,8 @@ pub fn apply(
                 kind: n.kind.as_str().into(),
                 title: n.title.as_str().into(),
                 body: n.body.as_str().into(),
-                act_id: SharedString::default(),
-                act_label: SharedString::default(),
+                act_id: n.act_id.as_str().into(),
+                act_label: n.act_label.as_str().into(),
             })
             .collect(),
     ));

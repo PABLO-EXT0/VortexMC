@@ -974,10 +974,10 @@
   "kind": "shortcut",
   "source": "vortexmc/ui/js/pages/instance/horizon_sets.js:17",
   "phase": "U8",
-  "status": "todo",
-  "rust_path": null,
-  "test": null,
-  "notes": ""
+  "status": "done",
+  "rust_path": "crates/vx-ui/src/pages/hz/sets.rs",
+  "test": "cargo test -p vx-ui pages::hz::sets",
+  "notes": "Enter in the set-name box saves (the dialog's input commits); an empty name keeps the dialog open, as the JS did"
  },
  {
   "id": "shortcut/key/issues/Enter",

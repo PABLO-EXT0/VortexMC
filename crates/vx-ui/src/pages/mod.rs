@@ -5,6 +5,7 @@
 pub mod content;
 pub mod dialogs;
 pub mod discover;
+pub mod hz;
 pub mod import;
 pub mod install;
 pub mod modpacks;

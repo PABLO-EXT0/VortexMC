@@ -113,6 +113,8 @@ pub struct AskForm {
     ask: Ask,
     selected: usize,
     typed: String,
+    ticked: std::collections::BTreeSet<&'static str>,
+    inputs: std::collections::BTreeMap<String, String>,
     tx: Option<Sender<Reply>>,
 }
 
@@ -122,8 +124,19 @@ impl AskForm {
             ask,
             selected: 0,
             typed: String::new(),
+            ticked: Default::default(),
+            inputs: Default::default(),
             tx: Some(tx),
         }
+    }
+    /// Every `required` checkbox is ticked.
+    fn gate_open(&self) -> bool {
+        self.ask.blocks.iter().all(|b| match b {
+            Block::Check {
+                id, required: true, ..
+            } => self.ticked.contains(id),
+            _ => true,
+        })
     }
     fn word(&self) -> Option<&str> {
         self.ask.blocks.iter().find_map(|b| match b {
@@ -178,12 +191,34 @@ impl Form for AskForm {
                 }
                 Block::Select { label, .. } => out.push(Blk::new("select", label, "")),
                 Block::TypeToConfirm { label, word } => out.push(Blk::new("type", label, word)),
+                Block::Check {
+                    id, label, hint, ..
+                } => out.push(
+                    Blk::new("check", label, hint)
+                        .id(id)
+                        .checked(self.ticked.contains(id)),
+                ),
+                Block::Mono { text } => out.push(Blk::new("mono", "", text)),
+                Block::Area { id, label, initial } => out.push(
+                    Blk::new("area", label, "").id(id).initial(
+                        self.inputs
+                            .get(*id)
+                            .map_or(initial.as_str(), String::as_str),
+                    ),
+                ),
+                Block::Input { id, label, initial } => out.push(
+                    Blk::new("input", label, "").id(id).initial(
+                        self.inputs
+                            .get(*id)
+                            .map_or(initial.as_str(), String::as_str),
+                    ),
+                ),
             }
         }
         out
     }
     fn buttons(&self) -> Vec<Act> {
-        let wake = self.word().is_none_or(|w| self.typed.trim() == w);
+        let wake = self.word().is_none_or(|w| self.typed.trim() == w) && self.gate_open();
         let mut v = vec![Act::new(
             "cancel",
             if self.ask.has_confirm {
@@ -204,7 +239,7 @@ impl Form for AskForm {
                     ButtonKind::Danger => "danger",
                 },
                 // the typed word gates every confirming button
-                wake || b.id != "confirm",
+                b.enabled && (wake || b.id != "confirm"),
             )
         }));
         v
@@ -228,8 +263,28 @@ impl Form for AskForm {
     fn typed(&self) -> String {
         self.typed.clone()
     }
-    fn text(&mut self, _id: &str, text: &str) {
-        self.typed = text.into();
+    fn text(&mut self, id: &str, text: &str) {
+        let known = self.ask.blocks.iter().any(
+            |b| matches!(b, Block::Input { id: k, .. } | Block::Area { id: k, .. } if *k == id),
+        );
+        if known {
+            self.inputs.insert(id.to_string(), text.to_string());
+        } else {
+            self.typed = text.into();
+        }
+    }
+    fn check(&mut self, id: &str, on: bool) {
+        let known = self.ask.blocks.iter().find_map(|b| match b {
+            Block::Check { id: k, .. } if *k == id => Some(*k),
+            _ => None,
+        });
+        if let Some(k) = known {
+            if on {
+                self.ticked.insert(k);
+            } else {
+                self.ticked.remove(k);
+            }
+        }
     }
     fn select(&mut self, i: usize) {
         self.selected = i;
@@ -239,13 +294,31 @@ impl Form for AskForm {
             self.answer(Reply::default());
             return true;
         }
-        if id == "confirm" && self.word().is_some_and(|w| self.typed.trim() != w) {
+        if id == "confirm"
+            && (self.word().is_some_and(|w| self.typed.trim() != w) || !self.gate_open())
+        {
             return false; // the button is asleep; a stray press does nothing
         }
         let r = Reply {
             button: Some(id.into()),
             selected: self.selected,
             text: self.typed.clone(),
+            checks: self.ticked.iter().map(|c| c.to_string()).collect(),
+            inputs: self
+                .ask
+                .blocks
+                .iter()
+                .filter_map(|b| match b {
+                    Block::Input { id, initial, .. } | Block::Area { id, initial, .. } => Some((
+                        id.to_string(),
+                        self.inputs
+                            .get(*id)
+                            .cloned()
+                            .unwrap_or_else(|| initial.clone()),
+                    )),
+                    _ => None,
+                })
+                .collect(),
         };
         self.answer(r);
         true
