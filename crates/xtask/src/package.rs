@@ -92,7 +92,11 @@ pub fn package(root: &Path, app_only: bool, native: bool) -> Result<(), String> 
         // the window and tray icons; the pages, scripts and styles are compiled into the executable
         for icon in ["vortexmc.png", "vortexmc.ico"] {
             std::fs::create_dir_all(app.join("assets")).map_err(|e| e.to_string())?;
-            std::fs::copy(root.join("vortexmc/ui/assets").join(icon), app.join("assets").join(icon)).map_err(|e| format!("{icon}: {e}"))?;
+            std::fs::copy(
+                root.join("vortexmc/ui/assets").join(icon),
+                app.join("assets").join(icon),
+            )
+            .map_err(|e| format!("{icon}: {e}"))?;
         }
     } else {
         copy_tree(&root.join("vortexmc/ui"), &app.join("ui"))?;
@@ -136,7 +140,12 @@ fn archive(dist: &Path, version: &str) -> Result<PathBuf, String> {
     Ok(out)
 }
 
-fn installer(root: &Path, dist: &Path, version: &str, native: bool) -> Result<Option<PathBuf>, String> {
+fn installer(
+    root: &Path,
+    dist: &Path,
+    version: &str,
+    native: bool,
+) -> Result<Option<PathBuf>, String> {
     if cfg!(windows) {
         let known = [
             r"C:\Program Files (x86)\Inno Setup 6\ISCC.exe",

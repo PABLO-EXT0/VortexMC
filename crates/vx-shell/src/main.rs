@@ -90,7 +90,7 @@ fn main() -> ExitCode {
     }
     #[cfg(feature = "gui")]
     {
-        return webview::run(&cli, ctx, app, rt, dev, dev_events);
+        webview::run(&cli, ctx, app, rt, dev, dev_events)
     }
     #[cfg(not(feature = "gui"))]
     {

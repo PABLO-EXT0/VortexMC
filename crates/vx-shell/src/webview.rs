@@ -82,7 +82,6 @@ fn hex_rgba(s: &str) -> (u8, u8, u8, u8) {
     (p(0), p(2), p(4), 255)
 }
 
-
 /// Everything after the context and the optional dev bridge: the page server, the window, the event loop.
 pub fn run(
     cli: &crate::boot::Cli,

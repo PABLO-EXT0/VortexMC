@@ -8,23 +8,45 @@ use std::time::{Duration, Instant};
 
 fn rss_kb(pid: u32) -> Option<u64> {
     let s = std::fs::read_to_string(format!("/proc/{pid}/status")).ok()?;
-    s.lines().find(|l| l.starts_with("VmRSS:"))?.split_whitespace().nth(1)?.parse().ok()
+    s.lines()
+        .find(|l| l.starts_with("VmRSS:"))?
+        .split_whitespace()
+        .nth(1)?
+        .parse()
+        .ok()
 }
 
-pub fn run(root: &std::path::Path, bin: Option<&str>, secs: u64, budget_mb: u64, soak_minutes: u64) -> ExitCode {
+pub fn run(
+    root: &std::path::Path,
+    bin: Option<&str>,
+    secs: u64,
+    budget_mb: u64,
+    soak_minutes: u64,
+) -> ExitCode {
     if !cfg!(target_os = "linux") {
         println!("uiram: skipped (reads /proc/<pid>/status; run it on Linux)");
         return ExitCode::SUCCESS;
     }
-    let bin = bin.map(PathBuf::from).unwrap_or_else(|| root.join("target/release/vortexmc"));
+    let bin = bin
+        .map(PathBuf::from)
+        .unwrap_or_else(|| root.join("target/release/vortexmc"));
     if !bin.exists() {
-        eprintln!("uiram: {} does not exist (cargo build -p vx-shell --release)", bin.display());
+        eprintln!(
+            "uiram: {} does not exist (cargo build -p vx-shell --release)",
+            bin.display()
+        );
         return ExitCode::FAILURE;
     }
     let home = std::env::temp_dir().join(format!("vx-uiram-{}", std::process::id()));
     let _ = std::fs::create_dir_all(&home);
     let _ = std::fs::write(home.join("config.json"), r#"{"ui":{"theme":"dark"}}"#);
-    let mut child = match Command::new(&bin).args(["--native", "--home"]).arg(&home).stdout(Stdio::null()).stderr(Stdio::null()).spawn() {
+    let mut child = match Command::new(&bin)
+        .args(["--native", "--home"])
+        .arg(&home)
+        .stdout(Stdio::null())
+        .stderr(Stdio::null())
+        .spawn()
+    {
         Ok(c) => c,
         Err(e) => {
             eprintln!("uiram: could not start {}: {e}", bin.display());
@@ -57,7 +79,13 @@ pub fn run(root: &std::path::Path, bin: Option<&str>, secs: u64, budget_mb: u64,
     };
     let last = samples.last().copied().unwrap_or(idle);
     let peak = samples.iter().copied().max().unwrap_or(idle).max(idle);
-    println!("uiram: idle Home {} MB (budget {budget_mb} MB), last {} MB, peak {} MB over {} samples", idle / 1024, last / 1024, peak / 1024, samples.len());
+    println!(
+        "uiram: idle Home {} MB (budget {budget_mb} MB), last {} MB, peak {} MB over {} samples",
+        idle / 1024,
+        last / 1024,
+        peak / 1024,
+        samples.len()
+    );
     let mut ok = true;
     if idle / 1024 > budget_mb {
         eprintln!("uiram: FAILED, idle Home is over the budget");
