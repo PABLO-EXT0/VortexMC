@@ -131,7 +131,10 @@ pub struct Buttons {
 pub enum Effect {
     None,
     /// Close the dialog after `DONE_HOLD_MS`, then toast `message` (info when the account has no licence, else success).
-    FinishLater { message: String, info: bool },
+    FinishLater {
+        message: String,
+        info: bool,
+    },
     /// The login was cancelled on the backend side: close now.
     Close,
 }
@@ -212,7 +215,8 @@ impl MsLogin {
 
     fn failed(&mut self, kind: &str, message: &str) {
         self.task = None;
-        let (title, body) = failure_text(kind).unwrap_or_else(|| (t("login.fail_generic"), message.into()));
+        let (title, body) =
+            failure_text(kind).unwrap_or_else(|| (t("login.fail_generic"), message.into()));
         self.view = View::Failed { title, body };
         self.buttons.again_visible = !NO_RETRY.contains(&kind);
         self.buttons.cancel_label = t("common.close");
@@ -221,7 +225,9 @@ impl MsLogin {
     /// A `task` event: the code is accepted once the login task moves past waiting (progress > 0, not finished); from
     /// there it is only the Xbox and Minecraft checks. Returns true when the view changed.
     pub fn on_task(&mut self, task: &Value) -> bool {
-        let Some(id) = self.task.as_deref() else { return false };
+        let Some(id) = self.task.as_deref() else {
+            return false;
+        };
         if task["id"].as_str() != Some(id) || task["finished"].as_f64().is_some_and(|f| f > 0.0) {
             return false;
         }
@@ -247,7 +253,10 @@ impl MsLogin {
                 Effect::None
             }
             "error" => {
-                self.failed(e["kind"].as_str().unwrap_or(""), e["message"].as_str().unwrap_or(""));
+                self.failed(
+                    e["kind"].as_str().unwrap_or(""),
+                    e["message"].as_str().unwrap_or(""),
+                );
                 Effect::None
             }
             "done" => {
@@ -255,9 +264,19 @@ impl MsLogin {
                 let owner = e["owner"].as_bool() != Some(false);
                 self.task = None;
                 self.buttons.cancel_visible = false;
-                self.view = View::Done { name: name.clone(), owner };
-                let key = if owner { "login.signed_in_as_message" } else { "login.signed_in_no_license" };
-                Effect::FinishLater { message: t_with(key, &[("message", &name)]), info: !owner }
+                self.view = View::Done {
+                    name: name.clone(),
+                    owner,
+                };
+                let key = if owner {
+                    "login.signed_in_as_message"
+                } else {
+                    "login.signed_in_no_license"
+                };
+                Effect::FinishLater {
+                    message: t_with(key, &[("message", &name)]),
+                    info: !owner,
+                }
             }
             _ => {
                 self.task = None;
@@ -284,7 +303,11 @@ pub fn done_text(name: &str, owner: bool) -> (String, Option<String>) {
 pub fn signing_text(message: &str) -> (String, String) {
     (
         t("login.signing_in"),
-        if message.is_empty() { t("login.checking_licence") } else { message.into() },
+        if message.is_empty() {
+            t("login.checking_licence")
+        } else {
+            message.into()
+        },
     )
 }
 
@@ -293,7 +316,15 @@ pub fn signing_text(message: &str) -> (String, String) {
 fn ely_message(kind: &str) -> Option<String> {
     matches!(
         kind,
-        "bad_credentials" | "bad_totp" | "banned" | "refused" | "no_profile" | "other_account" | "offline" | "rate_limited" | "keychain"
+        "bad_credentials"
+            | "bad_totp"
+            | "banned"
+            | "refused"
+            | "no_profile"
+            | "other_account"
+            | "offline"
+            | "rate_limited"
+            | "keychain"
     )
     .then(|| t(&format!("elyby.{kind}")))
 }
@@ -383,8 +414,20 @@ impl ElyForm {
         }
         self.error.clear();
         self.busy = true;
-        let code = if self.need_code && !self.code.trim().is_empty() { json!(self.code.trim()) } else { Value::Null };
-        Ok(vec![json!(name), json!(self.password), code, self.account.as_ref().map(|(i, _)| json!(i)).unwrap_or(Value::Null)])
+        let code = if self.need_code && !self.code.trim().is_empty() {
+            json!(self.code.trim())
+        } else {
+            Value::Null
+        };
+        Ok(vec![
+            json!(name),
+            json!(self.password),
+            code,
+            self.account
+                .as_ref()
+                .map(|(i, _)| json!(i))
+                .unwrap_or(Value::Null),
+        ])
     }
 
     /// The answer. On success the dialog closes; otherwise the password is cleared, the form redraws and focus goes to
@@ -401,7 +444,10 @@ impl ElyForm {
                     .unwrap_or(&self.user)
                     .to_string();
                 self.password.clear();
-                ElyOutcome::SignedIn { view, toast: t_with("login.signed_in_as_message", &[("message", &name)]) }
+                ElyOutcome::SignedIn {
+                    view,
+                    toast: t_with("login.signed_in_as_message", &[("message", &name)]),
+                }
             }
             Err(e) => {
                 let kind = ely_kind(&e);
@@ -426,7 +472,11 @@ mod tests {
     use super::*;
 
     fn err(code: &str, kind: Option<&str>, msg: &str) -> ApiError {
-        ApiError { code: code.into(), message: msg.into(), details: kind.map(|k| json!({"kind": k})).unwrap_or(json!({})) }
+        ApiError {
+            code: code.into(),
+            message: msg.into(),
+            details: kind.map(|k| json!({"kind": k})).unwrap_or(json!({})),
+        }
     }
 
     #[test]
@@ -436,7 +486,10 @@ mod tests {
         assert_eq!(kind_of(&err("weird", None, "x")), "");
         for k in FAILURE_KINDS {
             let (a, b) = failure_text(k).unwrap();
-            assert!(!a.is_empty() && !b.is_empty() && !a.starts_with("login."), "{k}");
+            assert!(
+                !a.is_empty() && !b.is_empty() && !a.starts_with("login."),
+                "{k}"
+            );
         }
         assert!(failure_text("nope").is_none());
         assert_eq!(failure_text("offline").unwrap().0, "You seem to be offline");
@@ -453,11 +506,26 @@ mod tests {
         // events of another task are ignored
         assert!(!l.on_task(&json!({"id": "other", "progress": 0.4})));
         assert!(!l.on_task(&json!({"id": "t1", "progress": 0.0})));
-        assert!(l.on_task(&json!({"id": "t1", "progress": 0.4, "message": "Signing in to Xbox Live"})));
-        assert_eq!(l.view, View::Signing { message: "Signing in to Xbox Live".into() });
+        assert!(
+            l.on_task(&json!({"id": "t1", "progress": 0.4, "message": "Signing in to Xbox Live"}))
+        );
+        assert_eq!(
+            l.view,
+            View::Signing {
+                message: "Signing in to Xbox Live".into()
+            }
+        );
         assert!(!l.counting());
-        let fx = l.on_login(&json!({"task_id": "t1", "state": "done", "message": "MockPlayer", "owner": true}));
-        assert_eq!(fx, Effect::FinishLater { message: "Signed in as MockPlayer".into(), info: false });
+        let fx = l.on_login(
+            &json!({"task_id": "t1", "state": "done", "message": "MockPlayer", "owner": true}),
+        );
+        assert_eq!(
+            fx,
+            Effect::FinishLater {
+                message: "Signed in as MockPlayer".into(),
+                info: false
+            }
+        );
         assert!(!l.buttons.cancel_visible);
         assert_eq!(l.closed(), None); // finished: nothing to cancel
     }
@@ -467,9 +535,13 @@ mod tests {
         let mut l = MsLogin::new(Some(("ms1", "Quill")));
         assert_eq!(l.title(), "Sign in as Quill");
         assert_eq!(l.start_args(), vec![json!("ms1")]);
-        l.started(Ok(json!({"task_id": "t", "user_code": "A", "verification_uri": "u"})));
+        l.started(Ok(
+            json!({"task_id": "t", "user_code": "A", "verification_uri": "u"}),
+        ));
         assert!(matches!(&l.view, View::Code { total: 900, name: Some(n), .. } if n == "Quill"));
-        let fx = l.on_login(&json!({"task_id": "t", "state": "done", "message": "Quill", "owner": false}));
+        let fx = l.on_login(
+            &json!({"task_id": "t", "state": "done", "message": "Quill", "owner": false}),
+        );
         assert!(matches!(fx, Effect::FinishLater { info: true, .. }));
         assert!(matches!(&l.view, View::Done { owner: false, .. }));
         assert!(done_text("Quill", false).1.is_some() && done_text("Quill", true).1.is_none());
@@ -477,19 +549,39 @@ mod tests {
 
     #[test]
     fn failures_show_copy_and_gate_retry() {
-        for (k, retry) in [("offline", true), ("denied", true), ("no_license", false), ("banned", false), ("not_configured", false)] {
+        for (k, retry) in [
+            ("offline", true),
+            ("denied", true),
+            ("no_license", false),
+            ("banned", false),
+            ("not_configured", false),
+        ] {
             let mut l = MsLogin::new(None);
-            l.started(Ok(json!({"task_id": "t", "user_code": "A", "verification_uri": "u"})));
-            l.on_login(&json!({"task_id": "t", "state": "error", "kind": k, "message": "Mock failure"}));
+            l.started(Ok(
+                json!({"task_id": "t", "user_code": "A", "verification_uri": "u"}),
+            ));
+            l.on_login(
+                &json!({"task_id": "t", "state": "error", "kind": k, "message": "Mock failure"}),
+            );
             assert!(matches!(l.view, View::Failed { .. }), "{k}");
             assert_eq!(l.buttons.again_visible, retry, "{k}");
             assert_eq!(l.buttons.cancel_label, "Close");
-            assert_eq!(l.closed(), None, "a failed login has no task left to cancel");
+            assert_eq!(
+                l.closed(),
+                None,
+                "a failed login has no task left to cancel"
+            );
         }
         // an unlisted kind shows the backend's own message under the generic title
         let mut l = MsLogin::new(None);
         l.started(Err(err("boom", None, "Raw backend words")));
-        assert_eq!(l.view, View::Failed { title: t("login.fail_generic"), body: "Raw backend words".into() });
+        assert_eq!(
+            l.view,
+            View::Failed {
+                title: t("login.fail_generic"),
+                body: "Raw backend words".into()
+            }
+        );
         assert!(l.buttons.again_visible);
         l.restart();
         assert_eq!(l.view, View::Starting);
@@ -499,12 +591,24 @@ mod tests {
     #[test]
     fn retrying_and_cancel() {
         let mut l = MsLogin::new(None);
-        l.started(Ok(json!({"task_id": "t", "user_code": "A", "verification_uri": "u", "expires_in": 600})));
-        assert_eq!(l.on_login(&json!({"task_id": "t", "state": "retrying"})), Effect::None);
-        assert!(matches!(&l.view, View::Code { status, total: 600, .. } if status == "Connection lost. Still trying while the code is valid…"));
-        assert_eq!(l.on_login(&json!({"task_id": "t", "state": "cancelled"})), Effect::Close);
+        l.started(Ok(
+            json!({"task_id": "t", "user_code": "A", "verification_uri": "u", "expires_in": 600}),
+        ));
+        assert_eq!(
+            l.on_login(&json!({"task_id": "t", "state": "retrying"})),
+            Effect::None
+        );
+        assert!(
+            matches!(&l.view, View::Code { status, total: 600, .. } if status == "Connection lost. Still trying while the code is valid…")
+        );
+        assert_eq!(
+            l.on_login(&json!({"task_id": "t", "state": "cancelled"})),
+            Effect::Close
+        );
         let mut l = MsLogin::new(None);
-        l.started(Ok(json!({"task_id": "t9", "user_code": "A", "verification_uri": "u"})));
+        l.started(Ok(
+            json!({"task_id": "t9", "user_code": "A", "verification_uri": "u"}),
+        ));
         assert_eq!(l.closed().as_deref(), Some("t9")); // closing mid-login cancels the task
     }
 
@@ -523,24 +627,46 @@ mod tests {
         assert_eq!(f.title(), "Sign in with Ely.by");
         f.user = "  ".into();
         f.set_password("x");
-        assert_eq!(f.begin().unwrap_err(), "Enter your username or email and your password.");
+        assert_eq!(
+            f.begin().unwrap_err(),
+            "Enter your username or email and your password."
+        );
         f.user = "alice2fa".into();
         f.set_password("pw");
         let args = f.begin().unwrap();
-        assert_eq!(args, vec![json!("alice2fa"), json!("pw"), Value::Null, Value::Null]);
+        assert_eq!(
+            args,
+            vec![json!("alice2fa"), json!("pw"), Value::Null, Value::Null]
+        );
         // the backend asks for the code: the field appears, no error, the password is gone
-        assert_eq!(f.answer(Err(err("auth", Some("two_factor"), "Two-factor code needed"))), ElyOutcome::Stay);
+        assert_eq!(
+            f.answer(Err(err(
+                "auth",
+                Some("two_factor"),
+                "Two-factor code needed"
+            ))),
+            ElyOutcome::Stay
+        );
         assert!(f.need_code && f.error.is_empty() && f.password_len() == 0 && !f.busy);
         f.set_password("pw");
         f.code = " 000000 ".into();
         assert_eq!(f.begin().unwrap()[2], json!("000000"));
         f.answer(Err(err("auth", Some("bad_totp"), "Wrong code")));
-        assert_eq!(f.error, "That code was not accepted. Check the code and try again.");
+        assert_eq!(
+            f.error,
+            "That code was not accepted. Check the code and try again."
+        );
         f.set_password("pw");
         f.code = "123456".into();
         f.begin().unwrap();
         let view = json!({"accounts": [{"id": "e1", "name": "Alice"}], "active": "e1"});
-        assert_eq!(f.answer(Ok(view.clone())), ElyOutcome::SignedIn { view, toast: "Signed in as Alice".into() });
+        assert_eq!(
+            f.answer(Ok(view.clone())),
+            ElyOutcome::SignedIn {
+                view,
+                toast: "Signed in as Alice".into()
+            }
+        );
         assert_eq!(f.password_len(), 0);
     }
 
@@ -551,7 +677,11 @@ mod tests {
         assert_eq!(f.user, "Alice");
         f.set_password("wrong");
         assert_eq!(f.begin().unwrap()[3], json!("e1"));
-        f.answer(Err(err("auth", Some("bad_credentials"), "Invalid credentials")));
+        f.answer(Err(err(
+            "auth",
+            Some("bad_credentials"),
+            "Invalid credentials",
+        )));
         assert_eq!(f.error, "Ely.by did not accept that username or password.");
         f.set_password("p");
         f.answer(Err(err("network", None, "Could not reach Ely.by")));

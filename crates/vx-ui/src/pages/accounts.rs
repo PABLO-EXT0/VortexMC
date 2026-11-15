@@ -16,33 +16,56 @@ pub struct Mark {
 
 pub fn active_account(view: &Value) -> Option<&Value> {
     let id = view["active"].as_str()?;
-    view["accounts"].as_array()?.iter().find(|a| a["id"].as_str() == Some(id))
+    view["accounts"]
+        .as_array()?
+        .iter()
+        .find(|a| a["id"].as_str() == Some(id))
 }
 
 fn ms_login_on(info: &Value) -> bool {
-    info["features"]["microsoft_login"].as_bool().unwrap_or(false)
+    info["features"]["microsoft_login"]
+        .as_bool()
+        .unwrap_or(false)
 }
 
 /// rows.js `accountBadges`.
 pub fn badges(a: &Value, view: &Value) -> Vec<Mark> {
-    let mut out = vec![Mark { label: account_type_name(a), kind: "", dot: false }];
+    let mut out = vec![Mark {
+        label: account_type_name(a),
+        kind: "",
+        dot: false,
+    }];
     if a["id"].as_str().is_some() && a["id"] == view["active"] {
-        out.push(Mark { label: t("accounts.active"), kind: "ok", dot: true });
+        out.push(Mark {
+            label: t("accounts.active"),
+            kind: "ok",
+            dot: true,
+        });
     }
     if a["needs_login"].as_bool() == Some(true) {
-        out.push(Mark { label: t("accounts.sign_in_expired"), kind: "bad", dot: false });
+        out.push(Mark {
+            label: t("accounts.sign_in_expired"),
+            kind: "bad",
+            dot: false,
+        });
     } else if a["type"] == "microsoft" && a["owner"].as_bool() != Some(true) {
-        out.push(Mark { label: t("accounts.no_java_edition_licence_found"), kind: "warn", dot: false });
+        out.push(Mark {
+            label: t("accounts.no_java_edition_licence_found"),
+            kind: "warn",
+            dot: false,
+        });
     }
     out
 }
 
 /// Sign in again / Sign out work for an Ely.by account always, and for a Microsoft one while that sign-in is on.
 pub fn can_sign_in_again(a: &Value, info: &Value) -> bool {
-    a["needs_login"].as_bool() == Some(true) && (a["type"] == "elyby" || (a["type"] == "microsoft" && ms_login_on(info)))
+    a["needs_login"].as_bool() == Some(true)
+        && (a["type"] == "elyby" || (a["type"] == "microsoft" && ms_login_on(info)))
 }
 pub fn can_sign_out(a: &Value, info: &Value) -> bool {
-    a["needs_login"].as_bool() != Some(true) && (a["type"] == "elyby" || (a["type"] == "microsoft" && ms_login_on(info)))
+    a["needs_login"].as_bool() != Some(true)
+        && (a["type"] == "elyby" || (a["type"] == "microsoft" && ms_login_on(info)))
 }
 
 /// The confirm dialog of a removal: (title, body, confirm label).
@@ -53,17 +76,32 @@ pub fn remove_dialog(a: &Value) -> (String, String, String) {
         Some("elyby") => t("elyby.remove_body"),
         _ => t("accounts.worlds_stay_in_their_instances"),
     };
-    (t_with("common.remove_name", &[("name", name)]), body, t("common.remove"))
+    (
+        t_with("common.remove_name", &[("name", name)]),
+        body,
+        t("common.remove"),
+    )
 }
 
 pub fn sign_out_dialog(a: &Value) -> (String, String, String) {
     let name = a["name"].as_str().unwrap_or("");
-    let body = if a["type"] == "elyby" { t("elyby.sign_out_body") } else { t("accounts.sign_out_body") };
-    (t_with("accounts.sign_out_name", &[("name", name)]), body, t("accounts.sign_out"))
+    let body = if a["type"] == "elyby" {
+        t("elyby.sign_out_body")
+    } else {
+        t("accounts.sign_out_body")
+    };
+    (
+        t_with("accounts.sign_out_name", &[("name", name)]),
+        body,
+        t("accounts.sign_out"),
+    )
 }
 
 pub fn signed_out_toast(a: &Value) -> String {
-    t_with("accounts.signed_out", &[("name", a["name"].as_str().unwrap_or(""))])
+    t_with(
+        "accounts.signed_out",
+        &[("name", a["name"].as_str().unwrap_or(""))],
+    )
 }
 
 /// The backend calls of the buttons (name, args) so the UI and the tests name them once.
@@ -81,7 +119,10 @@ pub fn call_add_offline(name: &str) -> (&'static str, Vec<Value>) {
 }
 /// `#/skin?id=...` (percent-encoded like encodeURIComponent).
 pub fn skin_href(a: &Value) -> String {
-    format!("#/skin?id={}", encode_component(a["id"].as_str().unwrap_or("")))
+    format!(
+        "#/skin?id={}",
+        encode_component(a["id"].as_str().unwrap_or(""))
+    )
 }
 
 /// encodeURIComponent.
@@ -113,23 +154,43 @@ pub enum MsPanel {
     Later { title: String, body: String },
     /// Not configured: quiet card with the problem and the hint.
     Unconfigured { title: String, body: String },
-    Ready { title: String, body: String, button: String, primary: bool, note: String },
+    Ready {
+        title: String,
+        body: String,
+        button: String,
+        primary: bool,
+        note: String,
+    },
 }
 
 pub fn microsoft_panel(view: &Value, info: &Value) -> MsPanel {
     if !ms_login_on(info) {
-        return MsPanel::Later { title: t("accounts.microsoft_accounts"), body: t("accounts.microsoft_sign_in_is_coming_in") };
+        return MsPanel::Later {
+            title: t("accounts.microsoft_accounts"),
+            body: t("accounts.microsoft_sign_in_is_coming_in"),
+        };
     }
-    if !info["configured"]["microsoft_client_id"].as_bool().unwrap_or(false) {
-        let body = [info["microsoft_problem"].as_str().unwrap_or(""), &t("accounts.ms_client_id_hint")]
-            .iter()
-            .filter(|s| !s.is_empty())
-            .cloned()
-            .collect::<Vec<_>>()
-            .join(" ");
-        return MsPanel::Unconfigured { title: t("accounts.microsoft_sign_in_is_not_configured"), body };
+    if !info["configured"]["microsoft_client_id"]
+        .as_bool()
+        .unwrap_or(false)
+    {
+        let body = [
+            info["microsoft_problem"].as_str().unwrap_or(""),
+            &t("accounts.ms_client_id_hint"),
+        ]
+        .iter()
+        .filter(|s| !s.is_empty())
+        .cloned()
+        .collect::<Vec<_>>()
+        .join(" ");
+        return MsPanel::Unconfigured {
+            title: t("accounts.microsoft_sign_in_is_not_configured"),
+            body,
+        };
     }
-    let has = view["accounts"].as_array().is_some_and(|l| l.iter().any(|a| a["type"] == "microsoft"));
+    let has = view["accounts"]
+        .as_array()
+        .is_some_and(|l| l.iter().any(|a| a["type"] == "microsoft"));
     MsPanel::Ready {
         title: t("accounts.microsoft_accounts"),
         body: t("accounts.signing_in_unlocks_online_servers_skins"),
@@ -149,13 +210,19 @@ pub struct ElyPanel {
 }
 
 pub fn elyby_panel(view: &Value) -> ElyPanel {
-    let has = view["accounts"].as_array().is_some_and(|l| l.iter().any(|a| a["type"] == "elyby"));
+    let has = view["accounts"]
+        .as_array()
+        .is_some_and(|l| l.iter().any(|a| a["type"] == "elyby"));
     ElyPanel {
         title: t("elyby.accounts"),
         body: t("elyby.panel_body"),
         button: t("elyby.sign_in_with"),
         primary: !has,
-        note: if has { storage_note(view) } else { String::new() },
+        note: if has {
+            storage_note(view)
+        } else {
+            String::new()
+        },
     }
 }
 
@@ -183,10 +250,17 @@ pub fn page(view: &Value) -> Page {
     let active = active_account(view).cloned();
     let others: Vec<Value> = view["accounts"]
         .as_array()
-        .map(|l| l.iter().filter(|a| Some(&a["id"]) != active.as_ref().map(|x| &x["id"])).cloned().collect())
+        .map(|l| {
+            l.iter()
+                .filter(|a| Some(&a["id"]) != active.as_ref().map(|x| &x["id"]))
+                .cloned()
+                .collect()
+        })
         .unwrap_or_default();
     Page {
-        empty: active.is_none().then(|| (t("accounts.no_player_yet"), t("accounts.no_player_body"))),
+        empty: active
+            .is_none()
+            .then(|| (t("accounts.no_player_yet"), t("accounts.no_player_body"))),
         active,
         others,
     }
@@ -205,7 +279,11 @@ pub const AVATAR_STATUS: [(&str, &str); 4] = [
     ("offline", "avatar.offline"),
 ];
 pub fn avatar_status_label(status: &str) -> String {
-    let key = AVATAR_STATUS.iter().find(|(s, _)| *s == status).map(|(_, k)| *k).unwrap_or("avatar.offline");
+    let key = AVATAR_STATUS
+        .iter()
+        .find(|(s, _)| *s == status)
+        .map(|(_, k)| *k)
+        .unwrap_or("avatar.offline");
     t(key)
 }
 
@@ -239,15 +317,31 @@ pub fn menu_items(view: &Value) -> Vec<MenuItem> {
         })
         .collect();
     if !list.is_empty() {
-        out.push(MenuItem { label: String::new(), meta: String::new(), checked: false, id: None, separator: true, icon: None });
+        out.push(MenuItem {
+            label: String::new(),
+            meta: String::new(),
+            checked: false,
+            id: None,
+            separator: true,
+            icon: None,
+        });
     }
-    out.push(MenuItem { label: t("accountmenu.manage_accounts"), meta: String::new(), checked: false, id: None, separator: false, icon: Some("settings") });
+    out.push(MenuItem {
+        label: t("accountmenu.manage_accounts"),
+        meta: String::new(),
+        checked: false,
+        id: None,
+        separator: false,
+        icon: Some("settings"),
+    });
     out
 }
 
 /// The chip's label: the active name, or "No account".
 pub fn chip_label(view: &Value) -> String {
-    active_account(view).and_then(|a| a["name"].as_str().map(String::from)).unwrap_or_else(|| t("accountmenu.no_account"))
+    active_account(view)
+        .and_then(|a| a["name"].as_str().map(String::from))
+        .unwrap_or_else(|| t("accountmenu.no_account"))
 }
 
 // dev.js: Mock mode only (?mock=1) walks Accounts through every Microsoft state without a real sign-in. The native app
@@ -272,8 +366,18 @@ mod tests {
         let off = json!({"id": "o", "type": "offline", "name": "Marrow"});
         let v = view(vec![ms(true, false), off.clone()], "ms1");
         let b = badges(&ms(true, false), &v);
-        assert_eq!(b.iter().map(|m| m.label.as_str()).collect::<Vec<_>>(), ["Microsoft", "Active"]);
-        assert_eq!(b[1], Mark { label: "Active".into(), kind: "ok", dot: true });
+        assert_eq!(
+            b.iter().map(|m| m.label.as_str()).collect::<Vec<_>>(),
+            ["Microsoft", "Active"]
+        );
+        assert_eq!(
+            b[1],
+            Mark {
+                label: "Active".into(),
+                kind: "ok",
+                dot: true
+            }
+        );
         let b = badges(&ms(false, false), &v);
         assert_eq!(b.last().unwrap().kind, "warn");
         let b = badges(&ms(false, true), &v);
@@ -285,31 +389,64 @@ mod tests {
     fn sign_in_again_and_out_gate() {
         let ely = json!({"type": "elyby", "needs_login": true});
         let ely_ok = json!({"type": "elyby", "needs_login": false});
-        assert!(can_sign_in_again(&ely, &info(false, false)) && can_sign_out(&ely_ok, &info(false, false)));
+        assert!(
+            can_sign_in_again(&ely, &info(false, false))
+                && can_sign_out(&ely_ok, &info(false, false))
+        );
         assert!(!can_sign_in_again(&ms(true, true), &info(false, true)));
-        assert!(can_sign_in_again(&ms(true, true), &info(true, true)) && can_sign_out(&ms(true, false), &info(true, true)));
+        assert!(
+            can_sign_in_again(&ms(true, true), &info(true, true))
+                && can_sign_out(&ms(true, false), &info(true, true))
+        );
         assert!(!can_sign_out(&ms(true, true), &info(true, true)));
-        assert!(!can_sign_out(&json!({"type": "offline"}), &info(true, true)));
+        assert!(!can_sign_out(
+            &json!({"type": "offline"}),
+            &info(true, true)
+        ));
     }
 
     #[test]
     fn dialogs_and_calls() {
         let (title, body, ok) = remove_dialog(&ms(true, false));
-        assert_eq!((title.as_str(), ok.as_str()), ("Remove Quillfeather?", "Remove"));
+        assert_eq!(
+            (title.as_str(), ok.as_str()),
+            ("Remove Quillfeather?", "Remove")
+        );
         assert_eq!(body, t("accounts.vortexmc_forgets_this_sign_in_your"));
-        assert_eq!(remove_dialog(&json!({"type": "elyby", "name": "E"})).1, t("elyby.remove_body"));
-        assert_eq!(remove_dialog(&json!({"type": "offline", "name": "O"})).1, t("accounts.worlds_stay_in_their_instances"));
-        assert_eq!(sign_out_dialog(&json!({"type": "elyby", "name": "E"})).1, t("elyby.sign_out_body"));
-        assert_eq!(call_remove(&ms(true, false)), ("remove_account", vec![json!("ms1")]));
-        assert_eq!(call_add_offline("  Steve "), ("add_offline_account", vec![json!("Steve")]));
+        assert_eq!(
+            remove_dialog(&json!({"type": "elyby", "name": "E"})).1,
+            t("elyby.remove_body")
+        );
+        assert_eq!(
+            remove_dialog(&json!({"type": "offline", "name": "O"})).1,
+            t("accounts.worlds_stay_in_their_instances")
+        );
+        assert_eq!(
+            sign_out_dialog(&json!({"type": "elyby", "name": "E"})).1,
+            t("elyby.sign_out_body")
+        );
+        assert_eq!(
+            call_remove(&ms(true, false)),
+            ("remove_account", vec![json!("ms1")])
+        );
+        assert_eq!(
+            call_add_offline("  Steve "),
+            ("add_offline_account", vec![json!("Steve")])
+        );
         assert_eq!(skin_href(&json!({"id": "a b&c"})), "#/skin?id=a%20b%26c");
-        assert_eq!(signed_out_toast(&ms(true, false)), "Signed out of Quillfeather");
+        assert_eq!(
+            signed_out_toast(&ms(true, false)),
+            "Signed out of Quillfeather"
+        );
     }
 
     #[test]
     fn microsoft_panel_states() {
         let v = view(vec![], "");
-        assert!(matches!(microsoft_panel(&v, &info(false, false)), MsPanel::Later { .. }));
+        assert!(matches!(
+            microsoft_panel(&v, &info(false, false)),
+            MsPanel::Later { .. }
+        ));
         match microsoft_panel(&v, &info(true, false)) {
             MsPanel::Unconfigured { body, .. } => assert!(body.starts_with("Client id missing. ")),
             p => panic!("{p:?}"),
@@ -319,14 +456,26 @@ mod tests {
             p => panic!("{p:?}"),
         }
         let has = view(vec![ms(true, false)], "ms1");
-        assert!(matches!(microsoft_panel(&has, &info(true, true)), MsPanel::Ready { primary: false, .. }));
+        assert!(matches!(
+            microsoft_panel(&has, &info(true, true)),
+            MsPanel::Ready { primary: false, .. }
+        ));
     }
 
     #[test]
     fn storage_notes_and_ely_panel() {
-        assert_eq!(storage_note(&json!({"token_unsaved": "full"})), t("accounts.tokens_full"));
-        assert_eq!(storage_note(&json!({"token_unsaved": "yes"})), t("accounts.tokens_unsaved"));
-        assert_eq!(storage_note(&json!({"token_store": "memory"})), t("accounts.tokens_in_memory"));
+        assert_eq!(
+            storage_note(&json!({"token_unsaved": "full"})),
+            t("accounts.tokens_full")
+        );
+        assert_eq!(
+            storage_note(&json!({"token_unsaved": "yes"})),
+            t("accounts.tokens_unsaved")
+        );
+        assert_eq!(
+            storage_note(&json!({"token_store": "memory"})),
+            t("accounts.tokens_in_memory")
+        );
         assert_eq!(storage_note(&json!({"token_store": "keychain"})), "");
         let ely = json!({"id": "e", "type": "elyby"});
         let p = elyby_panel(&json!({"accounts": [ely], "token_store": "memory"}));
@@ -340,7 +489,10 @@ mod tests {
         let p = page(&view(vec![off.clone(), ms(false, false)], "ms1"));
         assert_eq!(p.others, vec![off]);
         assert!(p.empty.is_none());
-        assert_eq!(note_banner(p.active.as_ref()).unwrap().0, "No Minecraft licence on this account");
+        assert_eq!(
+            note_banner(p.active.as_ref()).unwrap().0,
+            "No Minecraft licence on this account"
+        );
         assert!(note_banner(Some(&ms(false, true))).unwrap().0 == t("accounts.expired_title"));
         assert!(note_banner(Some(&ms(true, false))).is_none());
         let empty = page(&view(vec![], ""));
@@ -349,7 +501,13 @@ mod tests {
 
     #[test]
     fn menu_and_chip() {
-        let v = view(vec![ms(true, false), json!({"id": "o", "type": "offline", "name": "M"})], "o");
+        let v = view(
+            vec![
+                ms(true, false),
+                json!({"id": "o", "type": "offline", "name": "M"}),
+            ],
+            "o",
+        );
         let m = menu_items(&v);
         assert_eq!(m.len(), 4);
         assert!(m[1].checked && !m[0].checked && m[2].separator && m[3].icon == Some("settings"));

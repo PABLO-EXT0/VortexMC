@@ -50,13 +50,20 @@ pub struct Texture {
 
 impl Texture {
     pub fn from_rgba(data: Vec<u8>, w: usize, h: usize) -> Self {
-        Self { data, w, h, k: (w as f64 / 64.0).round().max(1.0) as usize }
+        Self {
+            data,
+            w,
+            h,
+            k: (w as f64 / 64.0).round().max(1.0) as usize,
+        }
     }
 
     /// Decode a PNG (the bytes the backend sent). Any colour type becomes RGBA.
     pub fn decode_png(bytes: &[u8]) -> Result<Self, String> {
         let mut dec = png::Decoder::new(std::io::Cursor::new(bytes));
-        dec.set_transformations(png::Transformations::normalize_to_color8() | png::Transformations::ALPHA);
+        dec.set_transformations(
+            png::Transformations::normalize_to_color8() | png::Transformations::ALPHA,
+        );
         let mut r = dec.read_info().map_err(|e| e.to_string())?;
         let mut buf = vec![0; r.output_buffer_size().ok_or("too large")?];
         let info = r.next_frame(&mut buf).map_err(|e| e.to_string())?;
@@ -65,9 +72,15 @@ impl Texture {
         let mut data = Vec::with_capacity(w * h * 4);
         match info.color_type {
             png::ColorType::Rgba => data.extend_from_slice(src),
-            png::ColorType::Rgb => src.chunks_exact(3).for_each(|p| data.extend_from_slice(&[p[0], p[1], p[2], 255])),
-            png::ColorType::GrayscaleAlpha => src.chunks_exact(2).for_each(|p| data.extend_from_slice(&[p[0], p[0], p[0], p[1]])),
-            png::ColorType::Grayscale => src.iter().for_each(|&g| data.extend_from_slice(&[g, g, g, 255])),
+            png::ColorType::Rgb => src
+                .chunks_exact(3)
+                .for_each(|p| data.extend_from_slice(&[p[0], p[1], p[2], 255])),
+            png::ColorType::GrayscaleAlpha => src
+                .chunks_exact(2)
+                .for_each(|p| data.extend_from_slice(&[p[0], p[0], p[0], p[1]])),
+            png::ColorType::Grayscale => src
+                .iter()
+                .for_each(|&g| data.extend_from_slice(&[g, g, g, 255])),
             png::ColorType::Indexed => return Err("indexed colour was not expanded".into()),
         }
         Ok(Self::from_rgba(data, w, h))
@@ -135,7 +148,17 @@ pub fn build_faces(skin: &Texture, slim: bool, cape: Option<&Texture>) -> Vec<Fa
     let aw = if slim { 3.0 } else { 4.0 };
     let ax = 4.0 + aw / 2.0;
     #[allow(clippy::too_many_arguments)]
-    let mut part = |is_cape: bool, tk: usize, u: f64, v: f64, w: f64, h: f64, d: f64, c: V3, bone: Bone, grow: f64, mirror: bool| {
+    let mut part = |is_cape: bool,
+                    tk: usize,
+                    u: f64,
+                    v: f64,
+                    w: f64,
+                    h: f64,
+                    d: f64,
+                    c: V3,
+                    bone: Bone,
+                    grow: f64,
+                    mirror: bool| {
         let (hw, hh, hd) = ((w + grow) / 2.0, (h + grow) / 2.0, (d + grow) / 2.0);
         let [cx, cy, cz] = c;
         let k = tk as f64;
@@ -151,46 +174,284 @@ pub fn build_faces(skin: &Texture, slim: bool, cape: Option<&Texture>) -> Vec<Fa
         if is_cape {
             r.swap(3, 5); // the cape's outside faces away from the body
         }
-        let pick = |i: usize| if mirror { match i { 2 => 4, 4 => 2, n => n } } else { i };
+        let pick = |i: usize| {
+            if mirror {
+                match i {
+                    2 => 4,
+                    4 => 2,
+                    n => n,
+                }
+            } else {
+                i
+            }
+        };
         let mut add = |i: usize, p0: V3, uu: V3, vv: V3, n: V3| {
             let q = r[pick(i)];
-            faces.push(Face { p0, u: uu, v: vv, n, bone, cape: is_cape, flip: mirror, rx: (q[0] * k) as usize, ry: (q[1] * k) as usize, rw: (q[2] * k) as usize, rh: (q[3] * k) as usize });
+            faces.push(Face {
+                p0,
+                u: uu,
+                v: vv,
+                n,
+                bone,
+                cape: is_cape,
+                flip: mirror,
+                rx: (q[0] * k) as usize,
+                ry: (q[1] * k) as usize,
+                rw: (q[2] * k) as usize,
+                rh: (q[3] * k) as usize,
+            });
         };
-        add(3, [cx - hw, cy - hh, cz + hd], [2.0 * hw, 0.0, 0.0], [0.0, 2.0 * hh, 0.0], [0.0, 0.0, 1.0]); // front
-        add(5, [cx + hw, cy - hh, cz - hd], [-2.0 * hw, 0.0, 0.0], [0.0, 2.0 * hh, 0.0], [0.0, 0.0, -1.0]); // back
-        add(2, [cx - hw, cy - hh, cz - hd], [0.0, 0.0, 2.0 * hd], [0.0, 2.0 * hh, 0.0], [-1.0, 0.0, 0.0]); // right
-        add(4, [cx + hw, cy - hh, cz + hd], [0.0, 0.0, -2.0 * hd], [0.0, 2.0 * hh, 0.0], [1.0, 0.0, 0.0]); // left
-        add(0, [cx - hw, cy - hh, cz - hd], [2.0 * hw, 0.0, 0.0], [0.0, 0.0, 2.0 * hd], [0.0, -1.0, 0.0]); // top
-        add(1, [cx - hw, cy + hh, cz + hd], [2.0 * hw, 0.0, 0.0], [0.0, 0.0, -2.0 * hd], [0.0, 1.0, 0.0]); // bottom
+        add(
+            3,
+            [cx - hw, cy - hh, cz + hd],
+            [2.0 * hw, 0.0, 0.0],
+            [0.0, 2.0 * hh, 0.0],
+            [0.0, 0.0, 1.0],
+        ); // front
+        add(
+            5,
+            [cx + hw, cy - hh, cz - hd],
+            [-2.0 * hw, 0.0, 0.0],
+            [0.0, 2.0 * hh, 0.0],
+            [0.0, 0.0, -1.0],
+        ); // back
+        add(
+            2,
+            [cx - hw, cy - hh, cz - hd],
+            [0.0, 0.0, 2.0 * hd],
+            [0.0, 2.0 * hh, 0.0],
+            [-1.0, 0.0, 0.0],
+        ); // right
+        add(
+            4,
+            [cx + hw, cy - hh, cz + hd],
+            [0.0, 0.0, -2.0 * hd],
+            [0.0, 2.0 * hh, 0.0],
+            [1.0, 0.0, 0.0],
+        ); // left
+        add(
+            0,
+            [cx - hw, cy - hh, cz - hd],
+            [2.0 * hw, 0.0, 0.0],
+            [0.0, 0.0, 2.0 * hd],
+            [0.0, -1.0, 0.0],
+        ); // top
+        add(
+            1,
+            [cx - hw, cy + hh, cz + hd],
+            [2.0 * hw, 0.0, 0.0],
+            [0.0, 0.0, -2.0 * hd],
+            [0.0, 1.0, 0.0],
+        ); // bottom
     };
     let k = skin.k;
-    part(false, k, 0.0, 0.0, 8.0, 8.0, 8.0, [0.0, -12.0, 0.0], Bone::Head, 0.0, false);
-    part(false, k, 16.0, 16.0, 8.0, 12.0, 4.0, [0.0, -2.0, 0.0], Bone::Body, 0.0, false);
-    part(false, k, 40.0, 16.0, aw, 12.0, 4.0, [-ax, -2.0, 0.0], Bone::ArmR, 0.0, false);
+    part(
+        false,
+        k,
+        0.0,
+        0.0,
+        8.0,
+        8.0,
+        8.0,
+        [0.0, -12.0, 0.0],
+        Bone::Head,
+        0.0,
+        false,
+    );
+    part(
+        false,
+        k,
+        16.0,
+        16.0,
+        8.0,
+        12.0,
+        4.0,
+        [0.0, -2.0, 0.0],
+        Bone::Body,
+        0.0,
+        false,
+    );
+    part(
+        false,
+        k,
+        40.0,
+        16.0,
+        aw,
+        12.0,
+        4.0,
+        [-ax, -2.0, 0.0],
+        Bone::ArmR,
+        0.0,
+        false,
+    );
     if legacy {
-        part(false, k, 40.0, 16.0, aw, 12.0, 4.0, [ax, -2.0, 0.0], Bone::ArmL, 0.0, true);
+        part(
+            false,
+            k,
+            40.0,
+            16.0,
+            aw,
+            12.0,
+            4.0,
+            [ax, -2.0, 0.0],
+            Bone::ArmL,
+            0.0,
+            true,
+        );
     } else {
-        part(false, k, 32.0, 48.0, aw, 12.0, 4.0, [ax, -2.0, 0.0], Bone::ArmL, 0.0, false);
+        part(
+            false,
+            k,
+            32.0,
+            48.0,
+            aw,
+            12.0,
+            4.0,
+            [ax, -2.0, 0.0],
+            Bone::ArmL,
+            0.0,
+            false,
+        );
     }
-    part(false, k, 0.0, 16.0, 4.0, 12.0, 4.0, [-2.0, 10.0, 0.0], Bone::LegR, 0.0, false);
+    part(
+        false,
+        k,
+        0.0,
+        16.0,
+        4.0,
+        12.0,
+        4.0,
+        [-2.0, 10.0, 0.0],
+        Bone::LegR,
+        0.0,
+        false,
+    );
     if legacy {
-        part(false, k, 0.0, 16.0, 4.0, 12.0, 4.0, [2.0, 10.0, 0.0], Bone::LegL, 0.0, true);
+        part(
+            false,
+            k,
+            0.0,
+            16.0,
+            4.0,
+            12.0,
+            4.0,
+            [2.0, 10.0, 0.0],
+            Bone::LegL,
+            0.0,
+            true,
+        );
     } else {
-        part(false, k, 16.0, 48.0, 4.0, 12.0, 4.0, [2.0, 10.0, 0.0], Bone::LegL, 0.0, false);
+        part(
+            false,
+            k,
+            16.0,
+            48.0,
+            4.0,
+            12.0,
+            4.0,
+            [2.0, 10.0, 0.0],
+            Bone::LegL,
+            0.0,
+            false,
+        );
     }
     if !legacy || !hat_is_solid(skin) {
-        part(false, k, 32.0, 0.0, 8.0, 8.0, 8.0, [0.0, -12.0, 0.0], Bone::Head, 1.0, false);
+        part(
+            false,
+            k,
+            32.0,
+            0.0,
+            8.0,
+            8.0,
+            8.0,
+            [0.0, -12.0, 0.0],
+            Bone::Head,
+            1.0,
+            false,
+        );
     }
     if !legacy {
         // second layer: jacket, sleeves, trousers
-        part(false, k, 16.0, 32.0, 8.0, 12.0, 4.0, [0.0, -2.0, 0.0], Bone::Body, 0.5, false);
-        part(false, k, 40.0, 32.0, aw, 12.0, 4.0, [-ax, -2.0, 0.0], Bone::ArmR, 0.5, false);
-        part(false, k, 48.0, 48.0, aw, 12.0, 4.0, [ax, -2.0, 0.0], Bone::ArmL, 0.5, false);
-        part(false, k, 0.0, 32.0, 4.0, 12.0, 4.0, [-2.0, 10.0, 0.0], Bone::LegR, 0.5, false);
-        part(false, k, 0.0, 48.0, 4.0, 12.0, 4.0, [2.0, 10.0, 0.0], Bone::LegL, 0.5, false);
+        part(
+            false,
+            k,
+            16.0,
+            32.0,
+            8.0,
+            12.0,
+            4.0,
+            [0.0, -2.0, 0.0],
+            Bone::Body,
+            0.5,
+            false,
+        );
+        part(
+            false,
+            k,
+            40.0,
+            32.0,
+            aw,
+            12.0,
+            4.0,
+            [-ax, -2.0, 0.0],
+            Bone::ArmR,
+            0.5,
+            false,
+        );
+        part(
+            false,
+            k,
+            48.0,
+            48.0,
+            aw,
+            12.0,
+            4.0,
+            [ax, -2.0, 0.0],
+            Bone::ArmL,
+            0.5,
+            false,
+        );
+        part(
+            false,
+            k,
+            0.0,
+            32.0,
+            4.0,
+            12.0,
+            4.0,
+            [-2.0, 10.0, 0.0],
+            Bone::LegR,
+            0.5,
+            false,
+        );
+        part(
+            false,
+            k,
+            0.0,
+            48.0,
+            4.0,
+            12.0,
+            4.0,
+            [2.0, 10.0, 0.0],
+            Bone::LegL,
+            0.5,
+            false,
+        );
     }
     if let Some(c) = cape {
-        part(true, c.k, 0.0, 0.0, 10.0, 16.0, 1.0, [0.0, 0.0, -2.6], Bone::Cape, 0.0, false);
+        part(
+            true,
+            c.k,
+            0.0,
+            0.0,
+            10.0,
+            16.0,
+            1.0,
+            [0.0, 0.0, -2.6],
+            Bone::Cape,
+            0.0,
+            false,
+        );
     }
     faces
 }
@@ -240,7 +501,15 @@ pub struct Pose {
 }
 
 #[allow(clippy::too_many_arguments)]
-fn tri(b: &mut Buffer, a: [f64; 5], bb: [f64; 5], c: [f64; 5], f: &Face, tex: &Texture, m: [f64; 3]) {
+fn tri(
+    b: &mut Buffer,
+    a: [f64; 5],
+    bb: [f64; 5],
+    c: [f64; 5],
+    f: &Face,
+    tex: &Texture,
+    m: [f64; 3],
+) {
     let (w, h) = (b.w as i64, b.h as i64);
     let min_x = a[0].min(bb[0]).min(c[0]).floor().max(0.0) as i64;
     let max_x = (a[0].max(bb[0]).max(c[0]).ceil() as i64).min(w - 1);
@@ -271,8 +540,10 @@ fn tri(b: &mut Buffer, a: [f64; 5], bb: [f64; 5], c: [f64; 5], f: &Face, tex: &T
             if f.flip {
                 u = 1.0 - u;
             }
-            let tx = (f.rx + (u * f.rw as f64).floor().max(0.0) as usize).clamp(f.rx, f.rx + f.rw - 1);
-            let ty = (f.ry + (v * f.rh as f64).floor().max(0.0) as usize).clamp(f.ry, f.ry + f.rh - 1);
+            let tx =
+                (f.rx + (u * f.rw as f64).floor().max(0.0) as usize).clamp(f.rx, f.rx + f.rw - 1);
+            let ty =
+                (f.ry + (v * f.rh as f64).floor().max(0.0) as usize).clamp(f.ry, f.ry + f.rh - 1);
             let t = (ty * tex.w + tx) * 4;
             if tex.data[t + 3] < 128 {
                 continue; // see-through pixel: the layer below (or the scene) shows
@@ -288,7 +559,14 @@ fn tri(b: &mut Buffer, a: [f64; 5], bb: [f64; 5], c: [f64; 5], f: &Face, tex: &T
 }
 
 /// Draw one frame (soft_raster.js `drawFrame`).
-pub fn draw_frame(b: &mut Buffer, faces: &[Face], skin: &Texture, cape: Option<&Texture>, slim: bool, pose: &Pose) {
+pub fn draw_frame(
+    b: &mut Buffer,
+    faces: &[Face],
+    skin: &Texture,
+    cape: Option<&Texture>,
+    slim: bool,
+    pose: &Pose,
+) {
     let key = norm([-0.35, -0.55, 0.75]); // upper left, in front
     let rim_dir = norm([0.8, -0.3, -0.5]); // right, from behind
     b.px.fill(0);
@@ -341,8 +619,17 @@ pub fn draw_frame(b: &mut Buffer, faces: &[Face], skin: &Texture, cape: Option<&
             let iw = 1.0 / q[2];
             [cx + f * q[0] * iw, cy + f * q[1] * iw, iw, du * iw, dv * iw]
         };
-        let (ca, cb, cc, cd) = (corner(0.0, 0.0), corner(1.0, 0.0), corner(1.0, 1.0), corner(0.0, 1.0));
-        let mm = [s + 0.5 * back * pose.rim[0], s + 0.5 * back * pose.rim[1], s + 0.5 * back * pose.rim[2]];
+        let (ca, cb, cc, cd) = (
+            corner(0.0, 0.0),
+            corner(1.0, 0.0),
+            corner(1.0, 1.0),
+            corner(0.0, 1.0),
+        );
+        let mm = [
+            s + 0.5 * back * pose.rim[0],
+            s + 0.5 * back * pose.rim[1],
+            s + 0.5 * back * pose.rim[2],
+        ];
         let tex = if fc.cape { cape.unwrap_or(skin) } else { skin };
         tri(b, ca, cb, cc, fc, tex, mm);
         tri(b, ca, cc, cd, fc, tex, mm);
@@ -355,8 +642,16 @@ pub const MAX_YAW: f64 = 1.22; // about 70 degrees
 pub const MAX_PITCH: f64 = 0.61; // about 35 degrees
 pub const BODY_SHARE: f64 = 0.32; // how much of the turn the body takes
 const REST: f64 = 0.002;
-const HEAD: Spring = Spring { k: 144.0, c: 24.0, m: 1.0 };
-const BODY: Spring = Spring { k: 49.0, c: 14.0, m: 1.0 };
+const HEAD: Spring = Spring {
+    k: 144.0,
+    c: 24.0,
+    m: 1.0,
+};
+const BODY: Spring = Spring {
+    k: 49.0,
+    c: 14.0,
+    m: 1.0,
+};
 
 fn soft(x: f64) -> f64 {
     (x * 1.4) / (0.4 + x.abs())
@@ -389,9 +684,13 @@ pub fn step_look(s: &mut Look, dt: f64) {
 }
 
 pub fn look_settled(s: &Look) -> bool {
-    [(s.yaw, s.tyaw), (s.pitch, s.tpitch), (s.body, s.tyaw * BODY_SHARE)]
-        .iter()
-        .all(|(v, to)| (v.x - to).abs() < REST && v.v.abs() < REST)
+    [
+        (s.yaw, s.tyaw),
+        (s.pitch, s.tpitch),
+        (s.body, s.tyaw * BODY_SHARE),
+    ]
+    .iter()
+    .all(|(v, to)| (v.x - to).abs() < REST && v.v.abs() < REST)
 }
 
 // ---- gestures.js --------------------------------------------------------------------------------------------------
@@ -447,7 +746,11 @@ pub fn rim_of(accent: &str) -> [f64; 3] {
         return [1.0, 1.0, 1.0];
     }
     let n = u32::from_str_radix(h, 16).unwrap_or(0xffffff);
-    [(n >> 16 & 255) as f64 / 255.0, (n >> 8 & 255) as f64 / 255.0, (n & 255) as f64 / 255.0]
+    [
+        (n >> 16 & 255) as f64 / 255.0,
+        (n >> 8 & 255) as f64 / 255.0,
+        (n & 255) as f64 / 255.0,
+    ]
 }
 
 fn wrap(a: f64) -> f64 {
@@ -487,7 +790,18 @@ pub struct Figure {
 }
 
 impl Figure {
-    pub fn new(width: f64, height: f64, dpr: f64, skin: Texture, slim: bool, accent: &str, cape: Option<Texture>, start_yaw: f64, zoom: f64, lift: f64) -> Self {
+    pub fn new(
+        width: f64,
+        height: f64,
+        dpr: f64,
+        skin: Texture,
+        slim: bool,
+        accent: &str,
+        cape: Option<Texture>,
+        start_yaw: f64,
+        zoom: f64,
+        lift: f64,
+    ) -> Self {
         let faces = build_faces(&skin, slim, cape.as_ref());
         let mut f = Self {
             skin,
@@ -526,7 +840,10 @@ impl Figure {
 
     fn resize_buffer(&mut self) {
         let r = render_scale(self.dpr, self.tier);
-        self.buf.size(((self.css_w * r).round() as usize).max(2), ((self.css_h * r).round() as usize).max(2));
+        self.buf.size(
+            ((self.css_w * r).round() as usize).max(2),
+            ((self.css_h * r).round() as usize).max(2),
+        );
     }
 
     pub fn size(&self) -> (usize, usize) {
@@ -542,9 +859,13 @@ impl Figure {
         let sw = self.phase.sin() * SWING;
         let p = self.pose_amount;
         let mut bones: [Option<M3>; 7] = [None; 7];
-        bones[Bone::Head as usize] = Some(mul(&ry((self.look.yaw.x - self.look.body.x).clamp(-1.2, 1.2)), &rx(-self.look.pitch.x)));
+        bones[Bone::Head as usize] = Some(mul(
+            &ry((self.look.yaw.x - self.look.body.x).clamp(-1.2, 1.2)),
+            &rx(-self.look.pitch.x),
+        ));
         let mut arm_r = mul(&rz(0.04 + 0.18 * p), &rx(sw));
-        bones[Bone::ArmL as usize] = Some(mul(&rz(-0.04 - 0.5 * p), &rx(-sw * (1.0 - p) + 0.2 * p)));
+        bones[Bone::ArmL as usize] =
+            Some(mul(&rz(-0.04 - 0.5 * p), &rx(-sw * (1.0 - p) + 0.2 * p)));
         bones[Bone::LegR as usize] = Some(rx(-sw));
         bones[Bone::LegL as usize] = Some(rx(sw));
         bones[Bone::Cape as usize] = Some(rx(-(0.12 + sw.abs() * 0.12)));
@@ -552,24 +873,48 @@ impl Figure {
             let t = (now - self.wave) / WAVE_MS;
             if t < 1.0 {
                 let e = wave_envelope(t);
-                arm_r = mul(&rz((0.04 + 0.18 * p) * (1.0 - e) + (std::f64::consts::PI * 0.86 + (t * 22.0).sin() * 0.2) * e), &rx(sw * (1.0 - e)));
+                arm_r = mul(
+                    &rz((0.04 + 0.18 * p) * (1.0 - e)
+                        + (std::f64::consts::PI * 0.86 + (t * 22.0).sin() * 0.2) * e),
+                    &rx(sw * (1.0 - e)),
+                );
             }
         }
         bones[Bone::ArmR as usize] = Some(arm_r);
         let _ = IDENT;
-        Pose { yaw: self.yaw + self.look.body.x, pitch: self.tilt, bones, fit: self.fit, lift: self.lift_px, rim: self.rim }
+        Pose {
+            yaw: self.yaw + self.look.body.x,
+            pitch: self.tilt,
+            bones,
+            fit: self.fit,
+            lift: self.lift_px,
+            rim: self.rim,
+        }
     }
 
     /// Draw the current pose now; returns the RGBA bytes and their size.
     pub fn render(&mut self, now: f64) -> (&[u8], usize, usize) {
         let pose = self.pose(now);
-        draw_frame(&mut self.buf, &self.faces, &self.skin, self.cape.as_ref(), self.slim, &pose);
+        draw_frame(
+            &mut self.buf,
+            &self.faces,
+            &self.skin,
+            self.cape.as_ref(),
+            self.slim,
+            &pose,
+        );
         self.painted = true;
         (&self.buf.px, self.buf.w, self.buf.h)
     }
 
     pub fn wants_frame(&self, now: f64) -> bool {
-        self.active && now - self.last >= (if now < self.busy_until { FAST_MS } else { IDLE_MS }) - 1.0
+        self.active
+            && now - self.last
+                >= (if now < self.busy_until {
+                    FAST_MS
+                } else {
+                    IDLE_MS
+                }) - 1.0
     }
 
     /// One animation frame at `now` (ms). Returns false when it is too early or the viewer is paused.
@@ -588,7 +933,8 @@ impl Figure {
         self.look.tpitch = self.want.1;
         step_look(&mut self.look, ((now - self.stepped) / 1000.0).min(0.1));
         self.stepped = now;
-        self.pose_amount += ((if self.held { 1.0 } else { 0.0 }) - self.pose_amount) * (dt * 0.01).min(1.0);
+        self.pose_amount +=
+            ((if self.held { 1.0 } else { 0.0 }) - self.pose_amount) * (dt * 0.01).min(1.0);
         if self.wave > 0.0 && (now - self.wave) / WAVE_MS >= 1.0 {
             self.wave = 0.0;
         }
@@ -662,7 +1008,9 @@ impl Figure {
         self.wake_default(now);
     }
     pub fn drag_move(&mut self, now: f64, x: f64, y: f64) {
-        let Some((x0, y0, t0)) = self.drag else { return };
+        let Some((x0, y0, t0)) = self.drag else {
+            return;
+        };
         let dx = x - x0;
         self.yaw += dx * 0.012;
         self.tilt = (self.tilt - (y - y0) * 0.004).clamp(-0.45, 0.2);
@@ -761,7 +1109,14 @@ mod tests {
         let faces = build_faces(&t, false, None);
         let mut b = Buffer::default();
         b.size(200, 300);
-        let pose = Pose { yaw: -0.6, pitch: -0.14, bones: [None; 7], fit: 0.85, lift: 0.0, rim: [1.0; 3] };
+        let pose = Pose {
+            yaw: -0.6,
+            pitch: -0.14,
+            bones: [None; 7],
+            fit: 0.85,
+            lift: 0.0,
+            rim: [1.0; 3],
+        };
         draw_frame(&mut b, &faces, &t, None, false, &pose);
         let n = covered(&b);
         assert!(n > 4000 && n < 200 * 300 / 2, "covered {n}");
@@ -777,7 +1132,14 @@ mod tests {
     fn turning_around_shows_the_back_and_is_deterministic() {
         let t = skin(64);
         let faces = build_faces(&t, false, None);
-        let pose = |yaw| Pose { yaw, pitch: 0.0, bones: [None; 7], fit: 0.85, lift: 0.0, rim: [1.0; 3] };
+        let pose = |yaw| Pose {
+            yaw,
+            pitch: 0.0,
+            bones: [None; 7],
+            fit: 0.85,
+            lift: 0.0,
+            rim: [1.0; 3],
+        };
         let (mut a, mut c, mut d) = (Buffer::default(), Buffer::default(), Buffer::default());
         for b in [&mut a, &mut c, &mut d] {
             b.size(120, 180);
@@ -787,7 +1149,10 @@ mod tests {
         draw_frame(&mut d, &faces, &t, None, false, &pose(0.0));
         assert_eq!(a.px, d.px);
         assert_ne!(a.px, c.px);
-        assert!((covered(&a) as i64 - covered(&c) as i64).abs() < 400, "front and back have about the same outline");
+        assert!(
+            (covered(&a) as i64 - covered(&c) as i64).abs() < 400,
+            "front and back have about the same outline"
+        );
     }
 
     #[test]
@@ -801,7 +1166,21 @@ mod tests {
         let faces = build_faces(&t, false, None);
         let mut b = Buffer::default();
         b.size(100, 150);
-        draw_frame(&mut b, &faces, &t, None, false, &Pose { yaw: 0.0, pitch: 0.0, bones: [None; 7], fit: 0.85, lift: 0.0, rim: [1.0; 3] });
+        draw_frame(
+            &mut b,
+            &faces,
+            &t,
+            None,
+            false,
+            &Pose {
+                yaw: 0.0,
+                pitch: 0.0,
+                bones: [None; 7],
+                fit: 0.85,
+                lift: 0.0,
+                rim: [1.0; 3],
+            },
+        );
         assert_eq!(covered(&b), 0);
     }
 
@@ -809,21 +1188,35 @@ mod tests {
     fn look_follows_the_cursor_with_a_soft_edge() {
         let rect = (400.0, 200.0, 200.0, 400.0);
         let (y0, p0) = look_target(500.0, 280.0, rect, (1100.0, 800.0));
-        assert!(y0.abs() < 1e-9 && p0.abs() < 1e-9, "cursor on the eyes: no turn");
+        assert!(
+            y0.abs() < 1e-9 && p0.abs() < 1e-9,
+            "cursor on the eyes: no turn"
+        );
         let (y, _) = look_target(1100.0, 280.0, rect, (1100.0, 800.0));
         assert!((y - MAX_YAW).abs() < 1e-9, "the far edge is a full turn");
         let (yl, _) = look_target(-50.0, 280.0, rect, (1100.0, 800.0));
         assert!(yl < 0.0);
-        let mut s = Look { tyaw: 0.8, ..Look::default() };
+        let mut s = Look {
+            tyaw: 0.8,
+            ..Look::default()
+        };
         for _ in 0..240 {
             step_look(&mut s, 1.0 / 60.0);
         }
-        assert!(look_settled(&s) && (s.yaw.x - 0.8).abs() < 0.01 && (s.body.x - 0.8 * BODY_SHARE).abs() < 0.01);
+        assert!(
+            look_settled(&s)
+                && (s.yaw.x - 0.8).abs() < 0.01
+                && (s.body.x - 0.8 * BODY_SHARE).abs() < 0.01
+        );
     }
 
     #[test]
     fn gestures() {
-        assert!(is_clean_click(2.0, 2.0, 100.0) && !is_clean_click(10.0, 0.0, 100.0) && !is_clean_click(1.0, 1.0, 400.0));
+        assert!(
+            is_clean_click(2.0, 2.0, 100.0)
+                && !is_clean_click(10.0, 0.0, 100.0)
+                && !is_clean_click(1.0, 1.0, 400.0)
+        );
         assert_eq!(wave_envelope(0.0), 0.0);
         assert_eq!(wave_envelope(0.5), 1.0);
         assert!(wave_envelope(0.1) < 1.0 && (wave_envelope(0.9) - wave_envelope(0.1)).abs() < 1e-9);
@@ -831,7 +1224,18 @@ mod tests {
 
     #[test]
     fn figure_runs_only_when_active_and_gives_memory_back() {
-        let mut f = Figure::new(200.0, 300.0, 1.0, skin(64), false, "#6e8ce6", None, -0.6, 0.78, 0.0);
+        let mut f = Figure::new(
+            200.0,
+            300.0,
+            1.0,
+            skin(64),
+            false,
+            "#6e8ce6",
+            None,
+            -0.6,
+            0.78,
+            0.0,
+        );
         assert!(f.buffer_bytes() >= 200 * 300 * 4);
         assert!(f.tick(100.0));
         assert!(!f.tick(101.0), "too early: paced at 30 fps idle");
@@ -886,7 +1290,10 @@ mod tests {
             w.write_image_data(&px).unwrap();
         }
         let t = Texture::decode_png(&out).unwrap();
-        assert_eq!((t.w, t.h, t.k, t.data[0], t.alpha(0, 0)), (64, 32, 1, 9, 255));
+        assert_eq!(
+            (t.w, t.h, t.k, t.data[0], t.alpha(0, 0)),
+            (64, 32, 1, 9, 255)
+        );
         assert!(Texture::decode_png(b"not a png").is_err());
     }
 }

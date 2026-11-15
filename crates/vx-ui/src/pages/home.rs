@@ -34,7 +34,15 @@ pub fn hero_prefs(ui: &Value, os_reduced: bool) -> HeroPrefs {
         lite,
         reduced,
         hero,
-        skin: if hero && on("hero_skin") { if reduced { "flat" } else { "model" } } else { "off" },
+        skin: if hero && on("hero_skin") {
+            if reduced {
+                "flat"
+            } else {
+                "model"
+            }
+        } else {
+            "off"
+        },
         sound: !lite && b("sound"),
         volume: (ui["sound_volume"].as_f64().unwrap_or(40.0) / 100.0).clamp(0.0, 1.0),
         splash: on("splash"),
@@ -42,9 +50,24 @@ pub fn hero_prefs(ui: &Value, os_reduced: bool) -> HeroPrefs {
 }
 
 /// The settings keys that change the figure (the page redraws it in place when one changes).
-pub const SKIN_KEYS: [&str; 6] = ["skin_source", "skin_file", "skin_variant", "cape_file", "flat_file", "track_outside"];
+pub const SKIN_KEYS: [&str; 6] = [
+    "skin_source",
+    "skin_file",
+    "skin_variant",
+    "cape_file",
+    "flat_file",
+    "track_outside",
+];
 pub fn skin_key(ui: &Value) -> String {
-    SKIN_KEYS.iter().map(|k| match &ui[k] { Value::Null => String::new(), Value::String(s) => s.clone(), v => v.to_string() }).collect::<Vec<_>>().join("|")
+    SKIN_KEYS
+        .iter()
+        .map(|k| match &ui[k] {
+            Value::Null => String::new(),
+            Value::String(s) => s.clone(),
+            v => v.to_string(),
+        })
+        .collect::<Vec<_>>()
+        .join("|")
 }
 
 // ---- hero/look.js: the scene's look -------------------------------------------------------------------------------
@@ -74,7 +97,10 @@ pub fn scene_key(instance: &Value) -> &'static str {
     if instance["type"] == "horizon" {
         return "horizon";
     }
-    ["fabric", "quilt", "forge", "neoforge"].into_iter().find(|k| instance["loader"] == *k).unwrap_or("vanilla")
+    ["fabric", "quilt", "forge", "neoforge"]
+        .into_iter()
+        .find(|k| instance["loader"] == *k)
+        .unwrap_or("vanilla")
 }
 
 // ---- helpers of the pages -----------------------------------------------------------------------------------------
@@ -85,7 +111,11 @@ pub fn quick_play_ok(mc_version: &str, kind: &str) -> bool {
         return false;
     }
     let v = mc_version;
-    let digits = |s: &str| s.chars().take_while(|c| c.is_ascii_digit()).collect::<String>();
+    let digits = |s: &str| {
+        s.chars()
+            .take_while(|c| c.is_ascii_digit())
+            .collect::<String>()
+    };
     if let Some(rest) = v.strip_prefix("1.") {
         let d = digits(rest);
         if !d.is_empty() {
@@ -94,8 +124,15 @@ pub fn quick_play_ok(mc_version: &str, kind: &str) -> bool {
     }
     // snapshots: YYwWW
     let b = v.as_bytes();
-    if b.len() >= 5 && b[..2].iter().all(u8::is_ascii_digit) && b[2] == b'w' && b[3..5].iter().all(u8::is_ascii_digit) {
-        let (y, w) = (v[..2].parse::<u32>().unwrap_or(0), v[3..5].parse::<u32>().unwrap_or(0));
+    if b.len() >= 5
+        && b[..2].iter().all(u8::is_ascii_digit)
+        && b[2] == b'w'
+        && b[3..5].iter().all(u8::is_ascii_digit)
+    {
+        let (y, w) = (
+            v[..2].parse::<u32>().unwrap_or(0),
+            v[3..5].parse::<u32>().unwrap_or(0),
+        );
         return y > 23 || (y == 23 && w >= 14);
     }
     // year-based releases (26.x) and unknown: offer it, the backend decides
@@ -112,22 +149,41 @@ pub fn format_playtime(seconds: f64) -> String {
     if m < 1 {
         t("instances.not_played_yet")
     } else if m < 60 {
-        t_with("instances.minutes_played", &[("minutes", &crate::i18n::format_number(m, &crate::i18n::locale()))])
+        t_with(
+            "instances.minutes_played",
+            &[(
+                "minutes",
+                &crate::i18n::format_number(m, &crate::i18n::locale()),
+            )],
+        )
     } else {
-        t_with("instances.hours_played", &[("hours", &crate::kit::format::number_in(&crate::i18n::locale(), m as f64 / 60.0, 1).replace(',', ",") )])
+        t_with(
+            "instances.hours_played",
+            &[(
+                "hours",
+                &crate::kit::format::number_in(&crate::i18n::locale(), m as f64 / 60.0, 1)
+                    .replace(',', ","),
+            )],
+        )
     }
 }
 
 /// scene.js `playedLine`: "played yesterday · 2 h"; a session under a minute never reads "not played yet" next to it.
 pub fn played_line(i: &Value, now: i64, offset: i64) -> String {
-    let last = i["last_played"].as_i64().or_else(|| i["last_played"].as_f64().map(|f| f as i64)).unwrap_or(0);
+    let last = i["last_played"]
+        .as_i64()
+        .or_else(|| i["last_played"].as_f64().map(|f| f as i64))
+        .unwrap_or(0);
     if last == 0 {
         return t("home_scene.not_played_yet");
     }
     let when = format_when(last, now, offset, true);
     let played = i["playtime_s"].as_f64().unwrap_or(0.0);
     if played >= 60.0 {
-        t_with("home.played_recently", &[("when", &when), ("played", &format_playtime(played))])
+        t_with(
+            "home.played_recently",
+            &[("when", &when), ("played", &format_playtime(played))],
+        )
     } else {
         t_with("home_scene.played_when", &[("when", &when)])
     }
@@ -146,7 +202,10 @@ pub fn start_instance<'a>(instances: &'a [Value], saved: Option<&str>) -> Option
 }
 /// plain.js / home.js `last`: the last played, else the first.
 pub fn last_instance(instances: &[Value]) -> Option<&Value> {
-    instances.iter().find(|i| last_played(i) > 0.0).or_else(|| instances.first())
+    instances
+        .iter()
+        .find(|i| last_played(i) > 0.0)
+        .or_else(|| instances.first())
 }
 
 pub const QUICK_COUNT: usize = 3;
@@ -160,7 +219,11 @@ pub fn recent_instances(instances: &[Value], count: usize) -> Vec<Value> {
 
 /// The quick-launch row: the few instances played most recently except the current one, then "Add an instance".
 pub fn quick_row(instances: &[Value], current: Option<&str>) -> Vec<Value> {
-    let rest: Vec<Value> = instances.iter().filter(|i| i["id"].as_str() != current).cloned().collect();
+    let rest: Vec<Value> = instances
+        .iter()
+        .filter(|i| i["id"].as_str() != current)
+        .cloned()
+        .collect();
     recent_instances(&rest, QUICK_COUNT)
 }
 
@@ -171,7 +234,11 @@ pub fn mark_letter(name: &str) -> String {
 
 /// `#/instance?id=...` (+ `&focus=console`).
 pub fn instance_href(id: &str, focus: Option<&str>) -> String {
-    format!("#/instance?id={}{}", super::accounts::encode_component(id), focus.map(|f| format!("&focus={f}")).unwrap_or_default())
+    format!(
+        "#/instance?id={}{}",
+        super::accounts::encode_component(id),
+        focus.map(|f| format!("&focus={f}")).unwrap_or_default()
+    )
 }
 
 // ---- actions.js ---------------------------------------------------------------------------------------------------
@@ -179,9 +246,24 @@ pub fn instance_href(id: &str, focus: Option<&str>) -> String {
 /// The three quick-action tiles: (icon, title, text, target). A target starting with `#` is a route; `call:open_folder:data`.
 pub fn quick_actions() -> Vec<(&'static str, String, String, &'static str)> {
     vec![
-        ("plus", t("common.new_instance"), t("home_actions.pick_a_version_and_a_loader"), "dialog:new_instance"),
-        ("compass", t("common.discover"), t("home_actions.mods_modpacks_shaders_and_more"), "#/discover"),
-        ("folder", t("common.data_folder"), t("home_actions.instances_worlds_and_backups"), "call:open_folder:data"),
+        (
+            "plus",
+            t("common.new_instance"),
+            t("home_actions.pick_a_version_and_a_loader"),
+            "dialog:new_instance",
+        ),
+        (
+            "compass",
+            t("common.discover"),
+            t("home_actions.mods_modpacks_shaders_and_more"),
+            "#/discover",
+        ),
+        (
+            "folder",
+            t("common.data_folder"),
+            t("home_actions.instances_worlds_and_backups"),
+            "call:open_folder:data",
+        ),
     ]
 }
 
@@ -191,18 +273,34 @@ pub fn quick_actions() -> Vec<(&'static str, String, String, &'static str)> {
 pub enum Plain {
     /// No instance: first steps.
     First { title: String, body: String },
-    Continue { eyebrow: String, name: String, line: String, href: String },
+    Continue {
+        eyebrow: String,
+        name: String,
+        line: String,
+        href: String,
+    },
 }
 
 pub fn plain_hero(instances: &[Value], now: i64, offset: i64) -> Plain {
     let Some(last) = last_instance(instances) else {
-        return Plain::First { title: t("home_plain.make_your_first_instance"), body: t("home_plain.pick_a_minecraft_version_press_play") };
+        return Plain::First {
+            title: t("home_plain.make_your_first_instance"),
+            body: t("home_plain.pick_a_minecraft_version_press_play"),
+        };
     };
     let played = last_played(last) > 0.0;
     Plain::Continue {
-        eyebrow: if played { t("home_plain.continue_playing") } else { t("common.ready_to_play") },
+        eyebrow: if played {
+            t("home_plain.continue_playing")
+        } else {
+            t("common.ready_to_play")
+        },
         name: last["name"].as_str().unwrap_or("").into(),
-        line: format!("{} · {}", play::instance_label(&Inst::from_value(last)), played_line(last, now, offset)),
+        line: format!(
+            "{} · {}",
+            play::instance_label(&Inst::from_value(last)),
+            played_line(last, now, offset)
+        ),
         href: instance_href(last["id"].as_str().unwrap_or(""), None),
     }
 }
@@ -234,25 +332,53 @@ pub struct LaunchRow {
 }
 
 fn row(label: &str) -> LaunchRow {
-    LaunchRow { group: None, label: label.into(), meta: String::new(), icon: None, radio: false, checked: false, disabled: false, horizon_badge: false, action: None }
+    LaunchRow {
+        group: None,
+        label: label.into(),
+        meta: String::new(),
+        icon: None,
+        radio: false,
+        checked: false,
+        disabled: false,
+        horizon_badge: false,
+        action: None,
+    }
 }
 fn group(label: String) -> LaunchRow {
-    LaunchRow { group: Some(label), ..row("") }
+    LaunchRow {
+        group: Some(label),
+        ..row("")
+    }
 }
 
 /// The worlds and servers the launch menu offers: undamaged worlds, at most six of each.
 pub fn quick_lists(worlds: &[Value], servers: &[Value]) -> (Vec<Value>, Vec<Value>) {
-    (worlds.iter().filter(|w| w["damaged"].as_bool() != Some(true)).take(QUICK_MAX).cloned().collect(), servers.iter().take(QUICK_MAX).cloned().collect())
+    (
+        worlds
+            .iter()
+            .filter(|w| w["damaged"].as_bool() != Some(true))
+            .take(QUICK_MAX)
+            .cloned()
+            .collect(),
+        servers.iter().take(QUICK_MAX).cloned().collect(),
+    )
 }
 
 /// The calls that fill the menu's start-straight-into section (`list_worlds`, `list_servers` of the instance).
 pub fn quick_calls(instance_id: &str) -> [(&'static str, Vec<Value>); 2] {
-    [("list_worlds", vec![json!(instance_id)]), ("list_servers", vec![json!(instance_id)])]
+    [
+        ("list_worlds", vec![json!(instance_id)]),
+        ("list_servers", vec![json!(instance_id)]),
+    ]
 }
 
 /// The launch split's menu: switch instance, pick the launch profile, start straight into a world or server.
 /// `quick`: None until fetched.
-pub fn launch_menu(instances: &[Value], current: &Value, quick: Option<&(Vec<Value>, Vec<Value>)>) -> Vec<LaunchRow> {
+pub fn launch_menu(
+    instances: &[Value],
+    current: &Value,
+    quick: Option<&(Vec<Value>, Vec<Value>)>,
+) -> Vec<LaunchRow> {
     let cur_id = current["id"].as_str().unwrap_or("");
     let kind = current["type"].as_str().unwrap_or("");
     let mut rows = vec![group(t("common.instance"))];
@@ -269,23 +395,51 @@ pub fn launch_menu(instances: &[Value], current: &Value, quick: Option<&(Vec<Val
         });
     }
     rows.push(group(t("home_launch.launch_profile")));
-    rows.push(LaunchRow { radio: true, checked: true, action: Some(LaunchAction::Start(None)), ..row(&t("home_launch.normal_start")) });
+    rows.push(LaunchRow {
+        radio: true,
+        checked: true,
+        action: Some(LaunchAction::Start(None)),
+        ..row(&t("home_launch.normal_start"))
+    });
     if kind != "horizon" {
-        rows.push(LaunchRow { meta: t("home_launch.safe_mode_hint"), icon: Some("shield-check"), action: Some(LaunchAction::Safe), ..row(&t("home_launch.safe_mode")) });
+        rows.push(LaunchRow {
+            meta: t("home_launch.safe_mode_hint"),
+            icon: Some("shield-check"),
+            action: Some(LaunchAction::Safe),
+            ..row(&t("home_launch.safe_mode"))
+        });
     }
     if quick_play_ok(current["mc_version"].as_str().unwrap_or(""), kind) {
         rows.push(group(t("home_launch.start_straight_into")));
         match quick {
-            None => rows.push(LaunchRow { disabled: true, ..row(&t("home_launch.looking_for_worlds_and_servers")) }),
-            Some((w, s)) if w.is_empty() && s.is_empty() => rows.push(LaunchRow { disabled: true, ..row(&t("home_launch.no_worlds_or_saved_servers_in")) }),
+            None => rows.push(LaunchRow {
+                disabled: true,
+                ..row(&t("home_launch.looking_for_worlds_and_servers"))
+            }),
+            Some((w, s)) if w.is_empty() && s.is_empty() => rows.push(LaunchRow {
+                disabled: true,
+                ..row(&t("home_launch.no_worlds_or_saved_servers_in"))
+            }),
             Some((w, s)) => {
                 for x in w {
                     let folder = x["folder"].as_str().unwrap_or("").to_string();
-                    rows.push(LaunchRow { icon: Some("globe"), action: Some(LaunchAction::World(folder)), ..row(x["title"].as_str().unwrap_or("")) });
+                    rows.push(LaunchRow {
+                        icon: Some("globe"),
+                        action: Some(LaunchAction::World(folder)),
+                        ..row(x["title"].as_str().unwrap_or(""))
+                    });
                 }
                 for x in s {
-                    let label = x["name"].as_str().filter(|n| !n.is_empty()).or_else(|| x["address"].as_str()).unwrap_or("");
-                    rows.push(LaunchRow { icon: Some("server"), action: Some(LaunchAction::Server(x["index"].as_i64().unwrap_or(0))), ..row(label) });
+                    let label = x["name"]
+                        .as_str()
+                        .filter(|n| !n.is_empty())
+                        .or_else(|| x["address"].as_str())
+                        .unwrap_or("");
+                    rows.push(LaunchRow {
+                        icon: Some("server"),
+                        action: Some(LaunchAction::Server(x["index"].as_i64().unwrap_or(0))),
+                        ..row(label)
+                    });
                 }
             }
         }
@@ -311,7 +465,10 @@ pub fn launch_fill(p: f64) -> f64 {
 
 pub fn steps(kind: &str) -> Vec<(&'static str, String)> {
     if kind == "horizon" {
-        vec![("files", t("home_status_panel.check_resources")), ("start", t("home_status_panel.start"))]
+        vec![
+            ("files", t("home_status_panel.check_resources")),
+            ("start", t("home_status_panel.start")),
+        ]
     } else {
         vec![
             ("files", t("home_status_panel.verify_files")),
@@ -356,14 +513,26 @@ pub struct LaunchTask {
 impl LaunchTask {
     pub fn from_value(v: &Value) -> Option<Self> {
         let s = |k: &str| v[k].as_str().unwrap_or("").to_string();
-        Some(Self { id: v["id"].as_str()?.into(), name: s("name"), state: s("state"), progress: v["progress"].as_f64(), message: s("message"), step: s("step"), error: s("error"), started: v["started"].as_f64().unwrap_or(0.0) })
+        Some(Self {
+            id: v["id"].as_str()?.into(),
+            name: s("name"),
+            state: s("state"),
+            progress: v["progress"].as_f64(),
+            message: s("message"),
+            step: s("step"),
+            error: s("error"),
+            started: v["started"].as_f64().unwrap_or(0.0),
+        })
     }
 }
 
 /// The launch task of an instance: the newest one named `Launching <name>`.
 pub fn launch_task<'a>(tasks: &'a [LaunchTask], name: &str) -> Option<&'a LaunchTask> {
     let n = format!("Launching {name}");
-    tasks.iter().filter(|t| t.name == n).max_by(|a, b| a.started.total_cmp(&b.started))
+    tasks
+        .iter()
+        .filter(|t| t.name == n)
+        .max_by(|a, b| a.started.total_cmp(&b.started))
 }
 
 pub struct StatusPanel {
@@ -377,11 +546,26 @@ pub struct StatusPanel {
 
 impl StatusPanel {
     pub fn new(instance: &Value) -> Self {
-        Self { kind: instance["type"].as_str().unwrap_or("").into(), name: instance["name"].as_str().unwrap_or("").into(), key: String::new(), furthest: 0, dismissed: String::new(), last_phase: "idle" }
+        Self {
+            kind: instance["type"].as_str().unwrap_or("").into(),
+            name: instance["name"].as_str().unwrap_or("").into(),
+            key: String::new(),
+            furthest: 0,
+            dismissed: String::new(),
+            last_phase: "idle",
+        }
     }
 
     fn hide_key(game: Option<&Value>, task: Option<&LaunchTask>) -> String {
-        format!("{}|{}", game.map(|g| match &g["started"] { Value::Null => String::new(), v => v.to_string().trim_matches('"').to_string() }).unwrap_or_default(), task.map(|t| t.id.as_str()).unwrap_or(""))
+        format!(
+            "{}|{}",
+            game.map(|g| match &g["started"] {
+                Value::Null => String::new(),
+                v => v.to_string().trim_matches('"').to_string(),
+            })
+            .unwrap_or_default(),
+            task.map(|t| t.id.as_str()).unwrap_or("")
+        )
     }
 
     /// The Dismiss button of a failure: it stays hidden for this launch.
@@ -397,34 +581,73 @@ impl StatusPanel {
         let mut next = "idle".to_string();
         let mut reason = String::new();
         if state == "preparing" {
-            next = format!("prep:{}:{}", task.map(|t| t.step.clone()).unwrap_or_default(), task.map(|t| t.message.as_str()).unwrap_or(""));
+            next = format!(
+                "prep:{}:{}",
+                task.map(|t| t.step.clone()).unwrap_or_default(),
+                task.map(|t| t.message.as_str()).unwrap_or("")
+            );
         } else if state == "running" {
             next = "run".into();
-        } else if state == "crashed" || (task.is_some_and(|t| t.state == "error") && state != "preparing") {
+        } else if state == "crashed"
+            || (task.is_some_and(|t| t.state == "error") && state != "preparing")
+        {
             reason = if state == "crashed" {
                 match game.and_then(|g| g["exit_code"].as_i64()) {
                     Some(c) => t_with("home.crashed_code", &[("code", &c.to_string())]),
                     None => t("home.crashed"),
                 }
             } else {
-                task.map(|t| t.error.clone()).filter(|e| !e.is_empty()).unwrap_or_else(|| t("home_status_panel.the_game_could_not_start"))
+                task.map(|t| t.error.clone())
+                    .filter(|e| !e.is_empty())
+                    .unwrap_or_else(|| t("home_status_panel.the_game_could_not_start"))
             };
-            next = if self.dismissed == Self::hide_key(game, task) { "idle".into() } else { format!("fail:{reason}") };
+            next = if self.dismissed == Self::hide_key(game, task) {
+                "idle".into()
+            } else {
+                format!("fail:{reason}")
+            };
         }
         if next == self.key {
             return None;
         }
         self.key = next.clone();
-        let phase = if state == "preparing" { "preparing" } else if state == "running" { "running" } else if next.starts_with("fail") { "failed" } else { "idle" };
+        let phase = if state == "preparing" {
+            "preparing"
+        } else if state == "running" {
+            "running"
+        } else if next.starts_with("fail") {
+            "failed"
+        } else {
+            "idle"
+        };
         if phase != "preparing" {
             self.furthest = 0;
         }
         let steps = steps(&self.kind);
         let view = match phase {
             "preparing" => {
-                let at = task.and_then(|t| steps.iter().position(|(id, _)| *id == t.step)).unwrap_or(0);
+                let at = task
+                    .and_then(|t| steps.iter().position(|(id, _)| *id == t.step))
+                    .unwrap_or(0);
                 self.furthest = self.furthest.max(at);
-                PanelView::Preparing(steps.iter().enumerate().map(|(i, (_, l))| (l.clone(), if i < self.furthest { "done" } else if i == self.furthest { "active" } else { "todo" })).collect())
+                PanelView::Preparing(
+                    steps
+                        .iter()
+                        .enumerate()
+                        .map(|(i, (_, l))| {
+                            (
+                                l.clone(),
+                                if i < self.furthest {
+                                    "done"
+                                } else if i == self.furthest {
+                                    "active"
+                                } else {
+                                    "todo"
+                                },
+                            )
+                        })
+                        .collect(),
+                )
             }
             "running" => PanelView::Running,
             "failed" => PanelView::Failed(reason),
@@ -440,7 +663,16 @@ impl StatusPanel {
             None
         };
         self.last_phase = phase;
-        Some(PanelOut { view, phase, progress: task.and_then(|t| t.progress).unwrap_or(0.0), text: task.map(|t| t.message.clone()).filter(|m| !m.is_empty()).unwrap_or_else(|| t("home_status_panel.getting_ready")), sound })
+        Some(PanelOut {
+            view,
+            phase,
+            progress: task.and_then(|t| t.progress).unwrap_or(0.0),
+            text: task
+                .map(|t| t.message.clone())
+                .filter(|m| !m.is_empty())
+                .unwrap_or_else(|| t("home_status_panel.getting_ready")),
+            sound,
+        })
     }
 }
 
@@ -448,26 +680,68 @@ impl StatusPanel {
 
 #[derive(Debug, Clone, PartialEq)]
 pub enum NowRow {
-    Game { instance_id: String, name: String, state: String, button: String },
-    Download { id: String, name: String, text: String, progress: Option<f64> },
+    Game {
+        instance_id: String,
+        name: String,
+        state: String,
+        button: String,
+    },
+    Download {
+        id: String,
+        name: String,
+        text: String,
+        progress: Option<f64>,
+    },
 }
 
 fn is_download(t: &Task) -> bool {
     t.state == "running" && !t.name.starts_with("Launching ")
 }
 
-pub fn now_rows(games: &serde_json::Map<String, Value>, tasks: &[Task], names: &[(String, String)]) -> Vec<NowRow> {
+pub fn now_rows(
+    games: &serde_json::Map<String, Value>,
+    tasks: &[Task],
+    names: &[(String, String)],
+) -> Vec<NowRow> {
     let mut out = Vec::new();
-    for g in games.values().filter(|g| play::is_active(g["state"].as_str().unwrap_or(""))) {
+    for g in games
+        .values()
+        .filter(|g| play::is_active(g["state"].as_str().unwrap_or("")))
+    {
         let id = g["instance_id"].as_str().unwrap_or("").to_string();
-        let name = names.iter().find(|(i, _)| *i == id).map(|(_, n)| n.clone()).unwrap_or_else(|| t("common.instance"));
+        let name = names
+            .iter()
+            .find(|(i, _)| *i == id)
+            .map(|(_, n)| n.clone())
+            .unwrap_or_else(|| t("common.instance"));
         let state = g["state"].as_str().unwrap_or("").to_string();
-        let button = if state == "preparing" { t("common.cancel") } else { t("common.stop") };
-        out.push(NowRow::Game { instance_id: id, name, state: play::state_label(&state), button });
+        let button = if state == "preparing" {
+            t("common.cancel")
+        } else {
+            t("common.stop")
+        };
+        out.push(NowRow::Game {
+            instance_id: id,
+            name,
+            state: play::state_label(&state),
+            button,
+        });
     }
     for x in tasks.iter().filter(|x| is_download(x)) {
-        let text = if !x.message.is_empty() { x.message.clone() } else { match x.progress { None => t("home_status.working"), Some(p) => crate::kit::format::format_percent(p) } };
-        out.push(NowRow::Download { id: x.id.clone(), name: x.name.clone(), text, progress: x.progress });
+        let text = if !x.message.is_empty() {
+            x.message.clone()
+        } else {
+            match x.progress {
+                None => t("home_status.working"),
+                Some(p) => crate::kit::format::format_percent(p),
+            }
+        };
+        out.push(NowRow::Download {
+            id: x.id.clone(),
+            name: x.name.clone(),
+            text,
+            progress: x.progress,
+        });
     }
     out
 }
@@ -477,7 +751,12 @@ pub fn now_rows(games: &serde_json::Map<String, Value>, tasks: &[Task], names: &
 pub const SHOWN: usize = 6;
 
 /// One row of the Instances section: (status id, badge kind, label, dot, live).
-pub fn instance_chip(i: &Value, games_state: Option<&str>, tasks: &[Task], worst: &str) -> (&'static str, &'static str, String) {
+pub fn instance_chip(
+    i: &Value,
+    games_state: Option<&str>,
+    tasks: &[Task],
+    worst: &str,
+) -> (&'static str, &'static str, String) {
     let inst = Inst::from_value(i);
     let state = play::game_state(games_state, &inst);
     let updating = play::background_work(tasks, &inst.name).is_some();
@@ -489,7 +768,11 @@ pub fn row_menu(i: &Value) -> Vec<(String, &'static str, String)> {
     let id = i["id"].as_str().unwrap_or("");
     vec![
         (t("home_side.open_instance"), "box", instance_href(id, None)),
-        (t("home_status_panel.show_console"), "terminal", instance_href(id, Some("console"))),
+        (
+            t("home_status_panel.show_console"),
+            "terminal",
+            instance_href(id, Some("console")),
+        ),
         (t("common.repair"), "wrench", "call:repair_instance".into()),
     ]
 }
@@ -516,16 +799,41 @@ pub fn instances_section(instances: &[Value]) -> InstancesSection {
 /// The account card: the active account (name, type) with the others to switch to, or "Add a profile".
 #[derive(Debug, Clone, PartialEq)]
 pub enum AccountCard {
-    Add { title: String, text: String },
-    Active { name: String, kind: String, others: Vec<(String, String, String)>, manage: String },
+    Add {
+        title: String,
+        text: String,
+    },
+    Active {
+        name: String,
+        kind: String,
+        others: Vec<(String, String, String)>,
+        manage: String,
+    },
 }
 pub fn account_card(view: &Value) -> AccountCard {
     match super::accounts::active_account(view) {
-        None => AccountCard::Add { title: t("home_side.add_a_profile"), text: t("home_side.you_need_one_to_play") },
+        None => AccountCard::Add {
+            title: t("home_side.add_a_profile"),
+            text: t("home_side.you_need_one_to_play"),
+        },
         Some(a) => AccountCard::Active {
             name: a["name"].as_str().unwrap_or("").into(),
             kind: account_type_name(a),
-            others: view["accounts"].as_array().map(|l| l.iter().filter(|x| x["id"] != view["active"]).map(|x| (x["id"].as_str().unwrap_or("").into(), x["name"].as_str().unwrap_or("").into(), account_type_name(x))).collect()).unwrap_or_default(),
+            others: view["accounts"]
+                .as_array()
+                .map(|l| {
+                    l.iter()
+                        .filter(|x| x["id"] != view["active"])
+                        .map(|x| {
+                            (
+                                x["id"].as_str().unwrap_or("").into(),
+                                x["name"].as_str().unwrap_or("").into(),
+                                account_type_name(x),
+                            )
+                        })
+                        .collect()
+                })
+                .unwrap_or_default(),
             manage: t("home_side.add_or_manage_accounts"),
         },
     }
@@ -534,7 +842,14 @@ pub fn account_card(view: &Value) -> AccountCard {
 /// The player's own link, hidden until they add one in Settings: (title, host to show, url).
 pub fn community_card(ui: &Value) -> Option<(String, String, String)> {
     let url = ui["community_url"].as_str().filter(|u| !u.is_empty())?;
-    let host = url.split("://").nth(1).map(|r| r.split(['/', '?', '#']).next().unwrap_or(r)).map(|h| h.rsplit('@').next().unwrap_or(h)).map(|h| h.split(':').next().unwrap_or(h)).filter(|h| !h.is_empty()).unwrap_or(url);
+    let host = url
+        .split("://")
+        .nth(1)
+        .map(|r| r.split(['/', '?', '#']).next().unwrap_or(r))
+        .map(|h| h.rsplit('@').next().unwrap_or(h))
+        .map(|h| h.split(':').next().unwrap_or(h))
+        .filter(|h| !h.is_empty())
+        .unwrap_or(url);
     Some((t("home_side.community"), host.into(), url.into()))
 }
 
@@ -563,11 +878,29 @@ pub fn favicon_ok(f: &str) -> bool {
     f.starts_with("data:image/png;base64,")
 }
 
-pub fn server_card(s: &Value, result: Option<&Value>, busy: bool, instance: Option<&Value>) -> ServerCard {
+pub fn server_card(
+    s: &Value,
+    result: Option<&Value>,
+    busy: bool,
+    instance: Option<&Value>,
+) -> ServerCard {
     let name = s["name"].as_str().unwrap_or("").to_string();
-    let can_join = instance.is_some_and(|i| quick_play_ok(i["mc_version"].as_str().unwrap_or(""), i["type"].as_str().unwrap_or("")));
+    let can_join = instance.is_some_and(|i| {
+        quick_play_ok(
+            i["mc_version"].as_str().unwrap_or(""),
+            i["type"].as_str().unwrap_or(""),
+        )
+    });
     let ok = result.is_some_and(|r| r["ok"].as_bool() == Some(true));
-    let state = if busy && result.is_none() { "checking" } else if ok { "online" } else if result.is_some() { "offline" } else { "unknown" };
+    let state = if busy && result.is_none() {
+        "checking"
+    } else if ok {
+        "online"
+    } else if result.is_some() {
+        "offline"
+    } else {
+        "unknown"
+    };
     let r = result.cloned().unwrap_or(Value::Null);
     let count = match state {
         "online" => match (r["online"].as_i64(), r["max"].as_i64()) {
@@ -579,16 +912,39 @@ pub fn server_card(s: &Value, result: Option<&Value>, busy: bool, instance: Opti
         _ => String::new(),
     };
     let motd = if state == "offline" {
-        r["error"].as_str().filter(|e| !e.is_empty()).map(String::from).unwrap_or_else(|| t("home_servers.no_answer"))
+        r["error"]
+            .as_str()
+            .filter(|e| !e.is_empty())
+            .map(String::from)
+            .unwrap_or_else(|| t("home_servers.no_answer"))
     } else {
-        r["motd"].as_str().filter(|m| !m.is_empty()).map(String::from).unwrap_or_else(|| s["address"].as_str().unwrap_or("").into())
+        r["motd"]
+            .as_str()
+            .filter(|m| !m.is_empty())
+            .map(String::from)
+            .unwrap_or_else(|| s["address"].as_str().unwrap_or("").into())
     };
     ServerCard {
         id: s["id"].as_str().unwrap_or("").into(),
         letter: super::skin::tile_letter(&name),
-        favicon: r["favicon"].as_str().filter(|f| favicon_ok(f)).map(String::from),
-        latency_ms: (state == "online").then(|| r["latency_ms"].as_u64()).flatten().filter(|n| *n > 0),
-        join_label: match instance { Some(i) => t_with("home.join_with", &[("name", &name), ("instance", i["name"].as_str().unwrap_or(""))]), None => t_with("home_servers.join_name", &[("name", &name)]) },
+        favicon: r["favicon"]
+            .as_str()
+            .filter(|f| favicon_ok(f))
+            .map(String::from),
+        latency_ms: (state == "online")
+            .then(|| r["latency_ms"].as_u64())
+            .flatten()
+            .filter(|n| *n > 0),
+        join_label: match instance {
+            Some(i) => t_with(
+                "home.join_with",
+                &[
+                    ("name", &name),
+                    ("instance", i["name"].as_str().unwrap_or("")),
+                ],
+            ),
+            None => t_with("home_servers.join_name", &[("name", &name)]),
+        },
         join_title: (!can_join).then(|| t("home_servers.quick_join_needs_a_java_instance")),
         name,
         state,
@@ -608,7 +964,11 @@ pub fn add_server_call(name: &str, address: &str) -> (&'static str, Vec<Value>) 
     ("add_home_server", vec![json!(name), json!(address)])
 }
 pub fn remove_server_dialog(name: &str) -> (String, String, String) {
-    (t_with("common.remove_name", &[("name", name)]), t("home_servers.it_is_taken_off_home_you"), t("common.remove"))
+    (
+        t_with("common.remove_name", &[("name", name)]),
+        t("home_servers.it_is_taken_off_home_you"),
+        t("common.remove"),
+    )
 }
 
 /// Whether Home should ping on open: servers exist and the last ping is older than `REPING_MS`.
@@ -631,7 +991,16 @@ pub struct HorizonCard {
 }
 
 pub fn horizon_card(status: &Value, newer: Option<&Value>) -> HorizonCard {
-    let mut c = HorizonCard { body: String::new(), badge: None, update_badge: None, build_line: None, newest: None, update_line: None, primary_link: None, check_button: None };
+    let mut c = HorizonCard {
+        body: String::new(),
+        badge: None,
+        update_badge: None,
+        build_line: None,
+        newest: None,
+        update_line: None,
+        primary_link: None,
+        check_button: None,
+    };
     if status["supported"].as_bool() != Some(true) {
         c.body = t("home_horizon.horizon_does_not_publish_a_build");
         return c;
@@ -642,14 +1011,42 @@ pub fn horizon_card(status: &Value, newer: Option<&Value>) -> HorizonCard {
         return c;
     }
     let ready = status["step"] == "ready";
-    let title = status["builds"][0]["title"].as_str().filter(|s| !s.is_empty()).map(String::from).unwrap_or_else(|| t("common.horizon"));
+    let title = status["builds"][0]["title"]
+        .as_str()
+        .filter(|s| !s.is_empty())
+        .map(String::from)
+        .unwrap_or_else(|| t("common.horizon"));
     let update = newer.is_some_and(|n| n["installed"].as_bool() != Some(true));
-    c.badge = Some((if ready { t("common.installed") } else { t("home_horizon.needs_preparing") }, if ready { "ok" } else { "warn" }));
+    c.badge = Some((
+        if ready {
+            t("common.installed")
+        } else {
+            t("home_horizon.needs_preparing")
+        },
+        if ready { "ok" } else { "warn" },
+    ));
     c.update_badge = update.then(|| t("home_horizon.update_available"));
-    c.build_line = Some(t_with("home_horizon.title_minecraft_minecraft", &[("title", &title), ("minecraft", status["minecraft"].as_str().unwrap_or(""))]));
-    c.newest = newer.filter(|n| n["installed"].as_bool() == Some(true)).map(|_| t("home_horizon.this_is_the_newest_build"));
-    c.update_line = newer.filter(|_| update).map(|n| t_with("home_horizon.title_is_available", &[("title", n["title"].as_str().unwrap_or(""))]));
-    c.primary_link = Some(if update { t("home_horizon.update_on_the_horizon_page") } else { t("home_horizon.open_horizon") });
+    c.build_line = Some(t_with(
+        "home_horizon.title_minecraft_minecraft",
+        &[
+            ("title", &title),
+            ("minecraft", status["minecraft"].as_str().unwrap_or("")),
+        ],
+    ));
+    c.newest = newer
+        .filter(|n| n["installed"].as_bool() == Some(true))
+        .map(|_| t("home_horizon.this_is_the_newest_build"));
+    c.update_line = newer.filter(|_| update).map(|n| {
+        t_with(
+            "home_horizon.title_is_available",
+            &[("title", n["title"].as_str().unwrap_or(""))],
+        )
+    });
+    c.primary_link = Some(if update {
+        t("home_horizon.update_on_the_horizon_page")
+    } else {
+        t("home_horizon.open_horizon")
+    });
     c.check_button = newer.is_none().then(|| t("home_horizon.check_for_update"));
     c.body = String::new();
     c
@@ -667,25 +1064,50 @@ pub struct Notes {
     pub collapsible: bool,
 }
 pub fn notes_block(sections: &[(String, Vec<String>)]) -> Notes {
-    let flat: Vec<&String> = sections.iter().flat_map(|(_, items)| items.iter()).collect();
-    let collapsible = flat.len() > NOTES_SHOWN || flat.iter().any(|t| t.chars().count() > NOTE_LONG);
+    let flat: Vec<&String> = sections
+        .iter()
+        .flat_map(|(_, items)| items.iter())
+        .collect();
+    let collapsible =
+        flat.len() > NOTES_SHOWN || flat.iter().any(|t| t.chars().count() > NOTE_LONG);
     let mut n = 0;
     let sections = sections
         .iter()
         .map(|(title, items)| {
-            (title.clone(), items.iter().map(|text| { let extra = n >= NOTES_SHOWN; n += 1; (text.clone(), extra) }).collect())
+            (
+                title.clone(),
+                items
+                    .iter()
+                    .map(|text| {
+                        let extra = n >= NOTES_SHOWN;
+                        n += 1;
+                        (text.clone(), extra)
+                    })
+                    .collect(),
+            )
         })
         .collect();
-    Notes { sections, collapsible }
+    Notes {
+        sections,
+        collapsible,
+    }
 }
 pub fn show_toggle_label(open: bool) -> String {
-    t(if open { "home_info.show_less" } else { "home_info.show_all" })
+    t(if open {
+        "home_info.show_less"
+    } else {
+        "home_info.show_all"
+    })
 }
 
 /// The release notes the card shows at once: the bundled entry for this version.
 pub fn bundled_changelog(version: &str) -> (String, String, Vec<(String, Vec<String>)>) {
     let e = crate::whatsnew::changelog_for(version);
-    (e.version.into(), e.date.into(), vec![(String::new(), e.items.iter().map(|k| t(k)).collect())])
+    (
+        e.version.into(),
+        e.date.into(),
+        vec![(String::new(), e.items.iter().map(|k| t(k)).collect())],
+    )
 }
 
 /// `api.get_release_notes(version)` answer -> sections (the notes of this release replace the bundled text when they hold any).
@@ -694,7 +1116,21 @@ pub fn release_notes(v: &Value) -> Option<(String, String, Vec<(String, Vec<Stri
     Some((
         v["version"].as_str().unwrap_or("").into(),
         v["date"].as_str().unwrap_or("").into(),
-        secs.iter().map(|s| (s["title"].as_str().unwrap_or("").to_string(), s["items"].as_array().map(|a| a.iter().filter_map(|x| x.as_str().map(String::from)).collect()).unwrap_or_default())).collect(),
+        secs.iter()
+            .map(|s| {
+                (
+                    s["title"].as_str().unwrap_or("").to_string(),
+                    s["items"]
+                        .as_array()
+                        .map(|a| {
+                            a.iter()
+                                .filter_map(|x| x.as_str().map(String::from))
+                                .collect()
+                        })
+                        .unwrap_or_default(),
+                )
+            })
+            .collect(),
     ))
 }
 
@@ -709,22 +1145,58 @@ pub fn stat_tiles(stats: Option<&Value>) -> Vec<StatTile> {
     let n = |k: &str| stats.and_then(|s| s[k].as_u64()).unwrap_or(0);
     let loading = stats.is_none();
     vec![
-        StatTile { label: t("home_info.hours_played"), value: stats.map(|s| hours_played(s["playtime_s"].as_f64().unwrap_or(0.0))).unwrap_or(0), icon: "clock", loading },
-        StatTile { label: t("home_info.instances"), value: n("instances"), icon: "box", loading },
-        StatTile { label: t("home_info.launches"), value: n("launches"), icon: "play", loading },
-        StatTile { label: t("home_info.mods_installed"), value: n("mods"), icon: "package", loading },
+        StatTile {
+            label: t("home_info.hours_played"),
+            value: stats
+                .map(|s| hours_played(s["playtime_s"].as_f64().unwrap_or(0.0)))
+                .unwrap_or(0),
+            icon: "clock",
+            loading,
+        },
+        StatTile {
+            label: t("home_info.instances"),
+            value: n("instances"),
+            icon: "box",
+            loading,
+        },
+        StatTile {
+            label: t("home_info.launches"),
+            value: n("launches"),
+            icon: "play",
+            loading,
+        },
+        StatTile {
+            label: t("home_info.mods_installed"),
+            value: n("mods"),
+            icon: "package",
+            loading,
+        },
     ]
 }
 
 /// update.js: a banner when the last stored check found a newer launcher (no network call).
 pub fn update_banner(integrations: &Result<Value, ApiError>) -> Option<(String, String, String)> {
     let u = &integrations.as_ref().ok()?["update"];
-    (u["state"] == "available").then(|| (t_with("common.vortexmc_latest_is_available", &[("latest", u["latest"].as_str().unwrap_or(""))]), t("home_update.install_it_from_settings_it_is"), t("common.view")))
+    (u["state"] == "available").then(|| {
+        (
+            t_with(
+                "common.vortexmc_latest_is_available",
+                &[("latest", u["latest"].as_str().unwrap_or(""))],
+            ),
+            t("home_update.install_it_from_settings_it_is"),
+            t("common.view"),
+        )
+    })
 }
 
 /// home.js: the notice for instance folders that could not be read.
 pub fn broken_notice(broken: &[String]) -> Option<(String, String)> {
-    (!broken.is_empty()).then(|| (t("home.some_instance_folders_could_not_be"), broken.join(", ")))
+    (!broken.is_empty()).then(|| {
+        (
+            t("home.some_instance_folders_could_not_be"),
+            broken.join(", "),
+        )
+    })
 }
 
 // ---- compose.js: where the pieces go per layout ----------------------------------------------------------------------
@@ -732,7 +1204,14 @@ pub fn broken_notice(broken: &[String]) -> Option<(String, String)> {
 #[derive(Debug, Clone, PartialEq)]
 pub enum Node {
     Piece(String),
-    Region { region: String, tag: String, class: String, label: Option<String>, heading: Option<(String, String)>, kids: Vec<Node> },
+    Region {
+        region: String,
+        tag: String,
+        class: String,
+        label: Option<String>,
+        heading: Option<(String, String)>,
+        kids: Vec<Node>,
+    },
 }
 
 /// One function renders every layout: the registry's `home` list with `$css` filled in, empty `skipEmpty` regions and
@@ -743,20 +1222,41 @@ pub fn compose(layout: &str, have: &dyn Fn(&str) -> bool) -> Vec<Node> {
         if let Some(p) = n.as_str() {
             return have(p).then(|| Node::Piece(p.into()));
         }
-        let kids: Vec<Node> = n["kids"].as_array().map(|a| a.iter().filter_map(|k| build(k, css, have)).collect()).unwrap_or_default();
+        let kids: Vec<Node> = n["kids"]
+            .as_array()
+            .map(|a| a.iter().filter_map(|k| build(k, css, have)).collect())
+            .unwrap_or_default();
         if n["skipEmpty"].as_bool() == Some(true) && kids.is_empty() {
             return None;
         }
         Some(Node::Region {
             region: n["region"].as_str().unwrap_or("").into(),
             tag: n["tag"].as_str().unwrap_or("div").into(),
-            class: n["class"].as_str().unwrap_or("").replace("$css", css).trim().into(),
+            class: n["class"]
+                .as_str()
+                .unwrap_or("")
+                .replace("$css", css)
+                .trim()
+                .into(),
             label: n["label"].as_str().map(t),
-            heading: n["heading"].as_object().map(|h| (h.get("tag").and_then(Value::as_str).unwrap_or("h2").into(), t(h.get("text").and_then(Value::as_str).unwrap_or("")))),
+            heading: n["heading"].as_object().map(|h| {
+                (
+                    h.get("tag").and_then(Value::as_str).unwrap_or("h2").into(),
+                    t(h.get("text").and_then(Value::as_str).unwrap_or("")),
+                )
+            }),
             kids,
         })
     }
-    entry.home.as_array().map(|a| a.iter().filter_map(|n| build(n, &entry.css, have)).collect()).unwrap_or_default()
+    entry
+        .home
+        .as_array()
+        .map(|a| {
+            a.iter()
+                .filter_map(|n| build(n, &entry.css, have))
+                .collect()
+        })
+        .unwrap_or_default()
 }
 
 /// Flatten a composed Home to the order its pieces appear in (what a screen reader and the tab order follow).
@@ -783,7 +1283,11 @@ pub struct Activity {
 }
 impl Activity {
     pub fn new() -> Self {
-        Self { visible: true, focused: true, in_view: true }
+        Self {
+            visible: true,
+            focused: true,
+            in_view: true,
+        }
     }
     pub fn active(&self) -> bool {
         self.visible && self.focused && self.in_view
@@ -807,38 +1311,92 @@ mod tests {
     fn task(id: &str, name: &str, state: &str, p: Option<f64>, msg: &str, started: f64) -> Task {
         Task::from_value(&json!({"id": id, "name": name, "state": state, "progress": p, "message": msg, "started": started})).unwrap()
     }
-    fn ltask(id: &str, name: &str, state: &str, p: Option<f64>, step: &str, msg: &str, started: f64) -> LaunchTask {
+    fn ltask(
+        id: &str,
+        name: &str,
+        state: &str,
+        p: Option<f64>,
+        step: &str,
+        msg: &str,
+        started: f64,
+    ) -> LaunchTask {
         LaunchTask::from_value(&json!({"id": id, "name": name, "state": state, "progress": p, "message": msg, "step": step, "started": started})).unwrap()
     }
 
     #[test]
     fn hero_prefs_apply_lite_and_reduced_in_one_place() {
         let ui = json!({"hero": true, "hero_skin": true, "sound": true, "sound_volume": 70, "splash": true});
-        assert_eq!(hero_prefs(&ui, false), HeroPrefs { lite: false, reduced: false, hero: true, skin: "model", sound: true, volume: 0.7, splash: true });
+        assert_eq!(
+            hero_prefs(&ui, false),
+            HeroPrefs {
+                lite: false,
+                reduced: false,
+                hero: true,
+                skin: "model",
+                sound: true,
+                volume: 0.7,
+                splash: true
+            }
+        );
         assert_eq!(hero_prefs(&ui, true).skin, "flat");
         let lite = json!({"hero": true, "hero_skin": true, "sound": true, "lite": true});
         let p = hero_prefs(&lite, false);
-        assert_eq!((p.hero, p.skin, p.sound, p.splash), (false, "off", false, false));
-        assert_eq!(hero_prefs(&json!({"hero": true, "hero_skin": false}), false).skin, "off");
-        assert_eq!(hero_prefs(&json!({"hero": true, "reduced_motion": true, "hero_skin": true}), false).skin, "flat");
+        assert_eq!(
+            (p.hero, p.skin, p.sound, p.splash),
+            (false, "off", false, false)
+        );
+        assert_eq!(
+            hero_prefs(&json!({"hero": true, "hero_skin": false}), false).skin,
+            "off"
+        );
+        assert_eq!(
+            hero_prefs(
+                &json!({"hero": true, "reduced_motion": true, "hero_skin": true}),
+                false
+            )
+            .skin,
+            "flat"
+        );
         assert_eq!(hero_prefs(&json!({}), false).volume, 0.4);
-        assert_eq!(skin_key(&json!({"skin_source": "file", "skin_file": "a.png"})), "file|a.png||||");
+        assert_eq!(
+            skin_key(&json!({"skin_source": "file", "skin_file": "a.png"})),
+            "file|a.png||||"
+        );
     }
 
     #[test]
     fn scene_look() {
-        assert_eq!([4, 5, 7, 8, 16, 17, 19, 20, 23].map(tint_for), ["night", "dawn", "dawn", "day", "day", "dusk", "dusk", "night", "night"]);
+        assert_eq!(
+            [4, 5, 7, 8, 16, 17, 19, 20, 23].map(tint_for),
+            ["night", "dawn", "dawn", "day", "day", "dusk", "dusk", "night", "night"]
+        );
         assert_eq!(particle_kind(&json!({"type": "horizon"})), "embers");
         assert_eq!(particle_kind(&json!({"loader": "neoforge"})), "embers");
         assert_eq!(particle_kind(&json!({"loader": "quilt"})), "dust");
         assert_eq!(particle_kind(&json!({"loader": ""})), "snow");
         assert_eq!(scene_key(&json!({"loader": "weird"})), "vanilla");
-        assert_eq!(scene_key(&json!({"type": "horizon", "loader": "fabric"})), "horizon");
+        assert_eq!(
+            scene_key(&json!({"type": "horizon", "loader": "fabric"})),
+            "horizon"
+        );
     }
 
     #[test]
     fn quick_play_versions() {
-        for (v, ok) in [("1.20", true), ("1.20.4", true), ("1.19.4", false), ("1.8.9", false), ("1.21.1", true), ("23w14a", true), ("23w13a", false), ("24w01a", true), ("22w46a", false), ("26.1", true), ("", true), ("b1.7.3", false)] {
+        for (v, ok) in [
+            ("1.20", true),
+            ("1.20.4", true),
+            ("1.19.4", false),
+            ("1.8.9", false),
+            ("1.21.1", true),
+            ("23w14a", true),
+            ("23w13a", false),
+            ("24w01a", true),
+            ("22w46a", false),
+            ("26.1", true),
+            ("", true),
+            ("b1.7.3", false),
+        ] {
             assert_eq!(quick_play_ok(v, ""), ok, "{v}");
         }
         assert!(!quick_play_ok("1.21", "horizon"));
@@ -848,67 +1406,177 @@ mod tests {
     fn playtime_and_played_lines() {
         assert_eq!(hours_played(7199.0), 1);
         assert_eq!(format_playtime(30.0), "Not played yet");
-        assert_eq!(format_playtime(600.0), t_with("instances.minutes_played", &[("minutes", "10")]));
-        assert_eq!(format_playtime(5400.0), t_with("instances.hours_played", &[("hours", "1.5")]));
+        assert_eq!(
+            format_playtime(600.0),
+            t_with("instances.minutes_played", &[("minutes", "10")])
+        );
+        assert_eq!(
+            format_playtime(5400.0),
+            t_with("instances.hours_played", &[("hours", "1.5")])
+        );
         let now = 1_700_000_000;
-        assert_eq!(played_line(&json!({"last_played": 0}), now, 0), "not played yet");
+        assert_eq!(
+            played_line(&json!({"last_played": 0}), now, 0),
+            "not played yet"
+        );
         let line = played_line(&json!({"last_played": now - 100, "playtime_s": 30}), now, 0);
         assert!(line.starts_with("played ") && !line.contains('·'), "{line}");
-        assert!(played_line(&json!({"last_played": now - 100, "playtime_s": 7200}), now, 0).contains(" · "));
+        assert!(played_line(
+            &json!({"last_played": now - 100, "playtime_s": 7200}),
+            now,
+            0
+        )
+        .contains(" · "));
     }
 
     #[test]
     fn instance_selection() {
-        let list = vec![inst("a", "A", 0.0), inst("b", "B", 50.0), inst("c", "C", 90.0)];
+        let list = vec![
+            inst("a", "A", 0.0),
+            inst("b", "B", 50.0),
+            inst("c", "C", 90.0),
+        ];
         assert_eq!(start_instance(&list, Some("a")).unwrap()["id"], "a");
-        assert_eq!(start_instance(&list, Some("zz")).unwrap()["id"], "b", "unknown pick: the first with a last_played");
+        assert_eq!(
+            start_instance(&list, Some("zz")).unwrap()["id"],
+            "b",
+            "unknown pick: the first with a last_played"
+        );
         assert_eq!(start_instance(&list, None).unwrap()["id"], "b");
-        assert_eq!(start_instance(&[inst("z", "Z", 0.0)], None).unwrap()["id"], "z");
+        assert_eq!(
+            start_instance(&[inst("z", "Z", 0.0)], None).unwrap()["id"],
+            "z"
+        );
         assert!(start_instance(&[], None).is_none());
         let q = quick_row(&list, Some("c"));
-        assert_eq!(q.iter().map(|i| i["id"].as_str().unwrap()).collect::<Vec<_>>(), ["b", "a"]);
-        assert_eq!(recent_instances(&[inst("a", "", 1.0), inst("b", "", 5.0), inst("c", "", 3.0), inst("d", "", 4.0)], QUICK_COUNT).len(), 3);
-        assert_eq!(instance_href("a b", Some("console")), "#/instance?id=a%20b&focus=console");
+        assert_eq!(
+            q.iter()
+                .map(|i| i["id"].as_str().unwrap())
+                .collect::<Vec<_>>(),
+            ["b", "a"]
+        );
+        assert_eq!(
+            recent_instances(
+                &[
+                    inst("a", "", 1.0),
+                    inst("b", "", 5.0),
+                    inst("c", "", 3.0),
+                    inst("d", "", 4.0)
+                ],
+                QUICK_COUNT
+            )
+            .len(),
+            3
+        );
+        assert_eq!(
+            instance_href("a b", Some("console")),
+            "#/instance?id=a%20b&focus=console"
+        );
     }
 
     #[test]
     fn plain_hero_states() {
         assert!(matches!(plain_hero(&[], 0, 0), Plain::First { .. }));
         match plain_hero(&[inst("a", "Alpha", 0.0)], 0, 0) {
-            Plain::Continue { eyebrow, line, .. } => assert!(eyebrow == "Ready to play" && line.contains("not played yet"), "{eyebrow} {line}"),
+            Plain::Continue { eyebrow, line, .. } => assert!(
+                eyebrow == "Ready to play" && line.contains("not played yet"),
+                "{eyebrow} {line}"
+            ),
             p => panic!("{p:?}"),
         }
         match plain_hero(&[inst("a", "Alpha", 10.0)], 1_700_000_000, 0) {
-            Plain::Continue { eyebrow, href, .. } => assert_eq!((eyebrow.as_str(), href.as_str()), ("Continue playing", "#/instance?id=a")),
+            Plain::Continue { eyebrow, href, .. } => assert_eq!(
+                (eyebrow.as_str(), href.as_str()),
+                ("Continue playing", "#/instance?id=a")
+            ),
             p => panic!("{p:?}"),
         }
     }
 
     #[test]
     fn launch_menu_matches_launch_js() {
-        let list = vec![inst("a", "A", 1.0), json!({"id": "h", "name": "Hz", "type": "horizon", "mc_version": "1.21"})];
+        let list = vec![
+            inst("a", "A", 1.0),
+            json!({"id": "h", "name": "Hz", "type": "horizon", "mc_version": "1.21"}),
+        ];
         let rows = launch_menu(&list, &list[0], None);
-        let labels: Vec<&str> = rows.iter().map(|r| r.group.as_deref().unwrap_or(r.label.as_str())).collect();
-        assert_eq!(labels, ["Instance", "A", "Hz", "Launch profile", "Normal start", "Safe mode", "Start straight into", "Looking for worlds and servers"]);
+        let labels: Vec<&str> = rows
+            .iter()
+            .map(|r| r.group.as_deref().unwrap_or(r.label.as_str()))
+            .collect();
+        assert_eq!(
+            labels,
+            [
+                "Instance",
+                "A",
+                "Hz",
+                "Launch profile",
+                "Normal start",
+                "Safe mode",
+                "Start straight into",
+                "Looking for worlds and servers"
+            ]
+        );
         assert!(rows[1].checked && rows[1].radio && rows[2].horizon_badge && !rows[2].checked);
         assert_eq!(rows[5].action, Some(LaunchAction::Safe));
         assert!(rows.last().unwrap().disabled);
         // Horizon: no safe mode, no quick play
         let hz = launch_menu(&list, &list[1], None);
-        assert!(hz.iter().all(|r| r.action != Some(LaunchAction::Safe)) && hz.iter().all(|r| r.group.as_deref() != Some("Start straight into")));
+        assert!(
+            hz.iter().all(|r| r.action != Some(LaunchAction::Safe))
+                && hz
+                    .iter()
+                    .all(|r| r.group.as_deref() != Some("Start straight into"))
+        );
         // old Minecraft: no quick play
         let old = json!({"id": "o", "name": "O", "mc_version": "1.16.5"});
-        assert!(launch_menu(&[old.clone()], &old, None).iter().all(|r| r.group.as_deref() != Some("Start straight into")));
+        assert!(launch_menu(&[old.clone()], &old, None)
+            .iter()
+            .all(|r| r.group.as_deref() != Some("Start straight into")));
         // worlds and servers
-        let quick = quick_lists(&[json!({"title": "W1", "folder": "w1"}), json!({"title": "Bad", "folder": "b", "damaged": true})], &[json!({"name": "", "address": "play.x", "index": 2})]);
+        let quick = quick_lists(
+            &[
+                json!({"title": "W1", "folder": "w1"}),
+                json!({"title": "Bad", "folder": "b", "damaged": true}),
+            ],
+            &[json!({"name": "", "address": "play.x", "index": 2})],
+        );
         let rows = launch_menu(&list, &list[0], Some(&quick));
-        let tail: Vec<_> = rows.iter().rev().take(2).map(|r| (r.label.clone(), r.action.clone())).collect();
-        assert_eq!(tail, vec![("play.x".into(), Some(LaunchAction::Server(2))), ("W1".into(), Some(LaunchAction::World("w1".into())))]);
-        assert_eq!(quick_arg(&LaunchAction::World("w1".into())), Some(json!({"kind": "world", "folder": "w1"})));
-        assert_eq!(quick_arg(&LaunchAction::Server(2)), Some(json!({"kind": "server", "index": 2})));
+        let tail: Vec<_> = rows
+            .iter()
+            .rev()
+            .take(2)
+            .map(|r| (r.label.clone(), r.action.clone()))
+            .collect();
+        assert_eq!(
+            tail,
+            vec![
+                ("play.x".into(), Some(LaunchAction::Server(2))),
+                ("W1".into(), Some(LaunchAction::World("w1".into())))
+            ]
+        );
+        assert_eq!(
+            quick_arg(&LaunchAction::World("w1".into())),
+            Some(json!({"kind": "world", "folder": "w1"}))
+        );
+        assert_eq!(
+            quick_arg(&LaunchAction::Server(2)),
+            Some(json!({"kind": "server", "index": 2}))
+        );
         let empty = launch_menu(&list, &list[0], Some(&(vec![], vec![])));
-        assert_eq!(empty.last().unwrap().label, "No worlds or saved servers in this instance yet.");
-        assert_eq!(quick_lists(&(0..9).map(|i| json!({"title": i})).collect::<Vec<_>>(), &[]).0.len(), QUICK_MAX);
+        assert_eq!(
+            empty.last().unwrap().label,
+            "No worlds or saved servers in this instance yet."
+        );
+        assert_eq!(
+            quick_lists(
+                &(0..9).map(|i| json!({"title": i})).collect::<Vec<_>>(),
+                &[]
+            )
+            .0
+            .len(),
+            QUICK_MAX
+        );
         assert_eq!(launch_fill(0.0), 0.02);
         assert_eq!(launch_fill(3.0), 1.0);
     }
@@ -917,19 +1585,48 @@ mod tests {
     fn status_panel_walks_a_launch() {
         let i = json!({"id": "a", "name": "Alpha"});
         let mut p = StatusPanel::new(&i);
-        assert_eq!(p.update(None, &[]).unwrap().view, PanelView::Idle, "the first draw clears the panel (and reports idle)");
+        assert_eq!(
+            p.update(None, &[]).unwrap().view,
+            PanelView::Idle,
+            "the first draw clears the panel (and reports idle)"
+        );
         assert!(p.update(None, &[]).is_none(), "idle again: nothing changed");
         let g = json!({"state": "preparing", "started": 5});
-        let t1 = ltask("t", "Launching Alpha", "running", Some(0.2), "java", "Preparing Java", 1.0);
+        let t1 = ltask(
+            "t",
+            "Launching Alpha",
+            "running",
+            Some(0.2),
+            "java",
+            "Preparing Java",
+            1.0,
+        );
         let o = p.update(Some(&g), &[t1.clone()]).unwrap();
-        assert_eq!((o.phase, o.progress, o.text.as_str()), ("preparing", 0.2, "Preparing Java"));
+        assert_eq!(
+            (o.phase, o.progress, o.text.as_str()),
+            ("preparing", 0.2, "Preparing Java")
+        );
         match &o.view {
-            PanelView::Preparing(s) => assert_eq!(s.iter().map(|(_, st)| *st).collect::<Vec<_>>(), ["done", "active", "todo", "todo"]),
+            PanelView::Preparing(s) => assert_eq!(
+                s.iter().map(|(_, st)| *st).collect::<Vec<_>>(),
+                ["done", "active", "todo", "todo"]
+            ),
             v => panic!("{v:?}"),
         }
-        assert!(p.update(Some(&g), &[t1.clone()]).is_none(), "same step: no redraw");
+        assert!(
+            p.update(Some(&g), &[t1.clone()]).is_none(),
+            "same step: no redraw"
+        );
         // the step never goes backwards
-        let back = ltask("t", "Launching Alpha", "running", Some(0.3), "files", "Verifying", 1.0);
+        let back = ltask(
+            "t",
+            "Launching Alpha",
+            "running",
+            Some(0.3),
+            "files",
+            "Verifying",
+            1.0,
+        );
         match p.update(Some(&g), &[back]).unwrap().view {
             PanelView::Preparing(s) => assert_eq!(s[1].1, "active"),
             v => panic!("{v:?}"),
@@ -942,15 +1639,25 @@ mod tests {
         assert_eq!(o.sound, Some("error"));
         assert_eq!(o.view, PanelView::Failed("The game stopped with an error (code 1). Repair checks the game files, or open the console to read what happened.".into()));
         p.dismiss(Some(&crash), &[]);
-        assert_eq!(p.update(Some(&crash), &[]).unwrap().view, PanelView::Idle, "dismissed for this launch");
+        assert_eq!(
+            p.update(Some(&crash), &[]).unwrap().view,
+            PanelView::Idle,
+            "dismissed for this launch"
+        );
         // a failed launch task (no crash) says why, or the generic line
         let mut p = StatusPanel::new(&i);
         let mut bad = ltask("t2", "Launching Alpha", "error", None, "", "", 2.0);
         bad.error = "No Java".into();
-        assert_eq!(p.update(None, &[bad.clone()]).unwrap().view, PanelView::Failed("No Java".into()));
+        assert_eq!(
+            p.update(None, &[bad.clone()]).unwrap().view,
+            PanelView::Failed("No Java".into())
+        );
         bad.error.clear();
         let mut p = StatusPanel::new(&i);
-        assert_eq!(p.update(None, &[bad]).unwrap().view, PanelView::Failed("The game could not start.".into()));
+        assert_eq!(
+            p.update(None, &[bad]).unwrap().view,
+            PanelView::Failed("The game could not start.".into())
+        );
         assert_eq!(steps("horizon").len(), 2);
     }
 
@@ -958,33 +1665,98 @@ mod tests {
     fn right_now_rows() {
         let mut games = Map::new();
         games.insert("a".into(), json!({"instance_id": "a", "state": "running"}));
-        games.insert("b".into(), json!({"instance_id": "b", "state": "preparing"}));
+        games.insert(
+            "b".into(),
+            json!({"instance_id": "b", "state": "preparing"}),
+        );
         games.insert("c".into(), json!({"instance_id": "c", "state": "stopped"}));
-        let tasks = vec![task("d1", "Installing mod", "running", Some(0.5), "", 1.0), task("d2", "Launching A", "running", None, "", 1.0), task("d3", "Pack", "running", None, "", 1.0)];
+        let tasks = vec![
+            task("d1", "Installing mod", "running", Some(0.5), "", 1.0),
+            task("d2", "Launching A", "running", None, "", 1.0),
+            task("d3", "Pack", "running", None, "", 1.0),
+        ];
         let rows = now_rows(&games, &tasks, &[("a".into(), "Alpha".into())]);
         assert_eq!(rows.len(), 4);
-        assert_eq!(rows[0], NowRow::Game { instance_id: "a".into(), name: "Alpha".into(), state: "Running".into(), button: "Stop".into() });
-        assert!(matches!(&rows[1], NowRow::Game { name, button, .. } if name == "Instance" && button == "Cancel"));
-        assert_eq!(rows[2], NowRow::Download { id: "d1".into(), name: "Installing mod".into(), text: "50%".into(), progress: Some(0.5) });
+        assert_eq!(
+            rows[0],
+            NowRow::Game {
+                instance_id: "a".into(),
+                name: "Alpha".into(),
+                state: "Running".into(),
+                button: "Stop".into()
+            }
+        );
+        assert!(
+            matches!(&rows[1], NowRow::Game { name, button, .. } if name == "Instance" && button == "Cancel")
+        );
+        assert_eq!(
+            rows[2],
+            NowRow::Download {
+                id: "d1".into(),
+                name: "Installing mod".into(),
+                text: "50%".into(),
+                progress: Some(0.5)
+            }
+        );
         assert!(matches!(&rows[3], NowRow::Download { text, .. } if text == "Working"));
     }
 
     #[test]
     fn side_cards() {
-        assert_eq!(account_card(&json!({"accounts": [], "active": null})), AccountCard::Add { title: "Add a profile".into(), text: "You need one to play".into() });
-        match account_card(&json!({"accounts": [{"id": "a", "name": "A", "type": "microsoft"}, {"id": "b", "name": "B"}], "active": "a"})) {
-            AccountCard::Active { name, kind, others, .. } => assert_eq!((name.as_str(), kind.as_str(), others), ("A", "Microsoft", vec![("b".into(), "B".into(), "Offline".into())])),
+        assert_eq!(
+            account_card(&json!({"accounts": [], "active": null})),
+            AccountCard::Add {
+                title: "Add a profile".into(),
+                text: "You need one to play".into()
+            }
+        );
+        match account_card(
+            &json!({"accounts": [{"id": "a", "name": "A", "type": "microsoft"}, {"id": "b", "name": "B"}], "active": "a"}),
+        ) {
+            AccountCard::Active {
+                name, kind, others, ..
+            } => assert_eq!(
+                (name.as_str(), kind.as_str(), others),
+                (
+                    "A",
+                    "Microsoft",
+                    vec![("b".into(), "B".into(), "Offline".into())]
+                )
+            ),
             c => panic!("{c:?}"),
         }
         assert_eq!(community_card(&json!({})), None);
-        assert_eq!(community_card(&json!({"community_url": "https://discord.gg/x?y=1"})).unwrap().1, "discord.gg");
-        assert_eq!(community_card(&json!({"community_url": "https://u:p@host.example:8080/a"})).unwrap().1, "host.example");
-        let s = instances_section(&(0..8).map(|i| inst(&i.to_string(), "n", 0.0)).collect::<Vec<_>>());
-        assert_eq!((s.shown.len(), s.count, s.all_link.as_deref()), (6, 8, Some("All instances")));
-        assert_eq!(instances_section(&[]).empty_note.as_deref(), Some("None yet. Add your first with the plus button."));
+        assert_eq!(
+            community_card(&json!({"community_url": "https://discord.gg/x?y=1"}))
+                .unwrap()
+                .1,
+            "discord.gg"
+        );
+        assert_eq!(
+            community_card(&json!({"community_url": "https://u:p@host.example:8080/a"}))
+                .unwrap()
+                .1,
+            "host.example"
+        );
+        let s = instances_section(
+            &(0..8)
+                .map(|i| inst(&i.to_string(), "n", 0.0))
+                .collect::<Vec<_>>(),
+        );
+        assert_eq!(
+            (s.shown.len(), s.count, s.all_link.as_deref()),
+            (6, 8, Some("All instances"))
+        );
+        assert_eq!(
+            instances_section(&[]).empty_note.as_deref(),
+            Some("None yet. Add your first with the plus button.")
+        );
         let (id, kind, label) = instance_chip(&inst("a", "Alpha", 0.0), Some("running"), &[], "");
         assert_eq!((id, kind, label.as_str()), ("running", "ok", "Running"));
-        assert_eq!(instance_chip(&inst("a", "Alpha", 0.0), None, &[], "red").0, "repair");
+        assert_eq!(
+            instance_chip(&inst("a", "Alpha", 0.0), None, &[], "red").0,
+            "repair"
+        );
         assert_eq!(row_menu(&inst("a", "A", 0.0)).len(), 3);
     }
 
@@ -994,35 +1766,103 @@ mod tests {
         let inst = json!({"name": "Alpha", "mc_version": "1.21.1"});
         let ok = json!({"ok": true, "online": 3, "max": 20, "motd": "<script>x</script>", "latency_ms": 40, "favicon": "data:image/png;base64,AAA"});
         let c = server_card(&s, Some(&ok), false, Some(&inst));
-        assert_eq!((c.state, c.count.as_str(), c.latency_ms, c.can_join), ("online", "3/20", Some(40), true));
-        assert_eq!(c.motd, "<script>x</script>", "kept as plain text; the window never parses markup");
+        assert_eq!(
+            (c.state, c.count.as_str(), c.latency_ms, c.can_join),
+            ("online", "3/20", Some(40), true)
+        );
+        assert_eq!(
+            c.motd, "<script>x</script>",
+            "kept as plain text; the window never parses markup"
+        );
         assert_eq!(c.favicon.as_deref(), Some("data:image/png;base64,AAA"));
         assert_eq!(c.join_label, "Join My <b>Server</b> with Alpha");
-        assert!(server_card(&s, Some(&json!({"ok": true, "favicon": "http://evil/x.png"})), false, None).favicon.is_none());
-        let off = server_card(&s, Some(&json!({"ok": false})), false, Some(&json!({"name": "Old", "mc_version": "1.12"})));
-        assert_eq!((off.state, off.count.as_str(), off.motd.as_str(), off.can_join), ("offline", "Offline", "No answer", false));
+        assert!(server_card(
+            &s,
+            Some(&json!({"ok": true, "favicon": "http://evil/x.png"})),
+            false,
+            None
+        )
+        .favicon
+        .is_none());
+        let off = server_card(
+            &s,
+            Some(&json!({"ok": false})),
+            false,
+            Some(&json!({"name": "Old", "mc_version": "1.12"})),
+        );
+        assert_eq!(
+            (
+                off.state,
+                off.count.as_str(),
+                off.motd.as_str(),
+                off.can_join
+            ),
+            ("offline", "Offline", "No answer", false)
+        );
         assert!(off.join_title.is_some());
         assert_eq!(server_card(&s, None, true, None).state, "checking");
         assert_eq!(server_card(&s, None, false, None).motd, "play.x.net");
-        assert_eq!(server_card(&s, None, false, None).join_label, "Join My <b>Server</b>");
+        assert_eq!(
+            server_card(&s, None, false, None).join_label,
+            "Join My <b>Server</b>"
+        );
         assert_eq!(join_arg("s1"), json!({"kind": "home_server", "id": "s1"}));
-        assert_eq!(add_server_call("N", "a:1"), ("add_home_server", vec![json!("N"), json!("a:1")]));
-        assert!(should_ping(&[json!(1)], None, 5) && !should_ping(&[json!(1)], Some(1000), 100_000) && should_ping(&[json!(1)], Some(1000), 200_000) && !should_ping(&[], None, 0));
-        assert_eq!(remove_server_dialog("S").1, "It is taken off Home. You can add it again.");
+        assert_eq!(
+            add_server_call("N", "a:1"),
+            ("add_home_server", vec![json!("N"), json!("a:1")])
+        );
+        assert!(
+            should_ping(&[json!(1)], None, 5)
+                && !should_ping(&[json!(1)], Some(1000), 100_000)
+                && should_ping(&[json!(1)], Some(1000), 200_000)
+                && !should_ping(&[], None, 0)
+        );
+        assert_eq!(
+            remove_server_dialog("S").1,
+            "It is taken off Home. You can add it again."
+        );
     }
 
     #[test]
     fn horizon_card_states() {
-        assert!(horizon_card(&json!({"supported": false}), None).body.contains("does not publish"));
+        assert!(horizon_card(&json!({"supported": false}), None)
+            .body
+            .contains("does not publish"));
         let install = horizon_card(&json!({"supported": true, "step": "install"}), None);
         assert_eq!(install.primary_link.as_deref(), Some("Set up Horizon"));
         let st = json!({"supported": true, "step": "ready", "minecraft": "1.21", "builds": [{"title": "Build 5"}]});
         let c = horizon_card(&st, None);
-        assert_eq!((c.badge.clone().unwrap().1, c.build_line.as_deref(), c.check_button.is_some()), ("ok", Some("Build 5 · Minecraft 1.21"), true));
+        assert_eq!(
+            (
+                c.badge.clone().unwrap().1,
+                c.build_line.as_deref(),
+                c.check_button.is_some()
+            ),
+            ("ok", Some("Build 5 · Minecraft 1.21"), true)
+        );
         let up = horizon_card(&st, Some(&json!({"installed": false, "title": "Build 6"})));
-        assert_eq!((up.update_badge.is_some(), up.update_line.as_deref(), up.primary_link.as_deref(), up.check_button.is_none()), (true, Some("Build 6 is available."), Some("Update on the Horizon page"), true));
-        let newest = horizon_card(&json!({"supported": true, "step": "prepare", "minecraft": "1.21", "builds": []}), Some(&json!({"installed": true})));
-        assert_eq!((newest.newest.is_some(), newest.badge.unwrap().1), (true, "warn"));
+        assert_eq!(
+            (
+                up.update_badge.is_some(),
+                up.update_line.as_deref(),
+                up.primary_link.as_deref(),
+                up.check_button.is_none()
+            ),
+            (
+                true,
+                Some("Build 6 is available."),
+                Some("Update on the Horizon page"),
+                true
+            )
+        );
+        let newest = horizon_card(
+            &json!({"supported": true, "step": "prepare", "minecraft": "1.21", "builds": []}),
+            Some(&json!({"installed": true})),
+        );
+        assert_eq!(
+            (newest.newest.is_some(), newest.badge.unwrap().1),
+            (true, "warn")
+        );
     }
 
     #[test]
@@ -1031,19 +1871,44 @@ mod tests {
         assert!(!short.collapsible);
         let long = notes_block(&[(String::new(), (0..6).map(|i| i.to_string()).collect())]);
         assert!(long.collapsible);
-        assert_eq!(long.sections[0].1.iter().filter(|(_, extra)| *extra).count(), 2);
+        assert_eq!(
+            long.sections[0]
+                .1
+                .iter()
+                .filter(|(_, extra)| *extra)
+                .count(),
+            2
+        );
         assert!(notes_block(&[(String::new(), vec!["x".repeat(201)])]).collapsible);
         assert_eq!(show_toggle_label(true), "Show less");
         let (v, _, secs) = bundled_changelog("1.0.7");
         assert_eq!((v.as_str(), secs[0].1.len()), ("1.0.7", 2));
         assert!(release_notes(&json!({"sections": []})).is_none());
         assert_eq!(release_notes(&json!({"version": "1.1.0", "date": "2026-11-10", "sections": [{"title": "Fixed", "items": ["a"]}]})).unwrap().2, vec![("Fixed".to_string(), vec!["a".to_string()])]);
-        let tiles = stat_tiles(Some(&json!({"playtime_s": 7300, "instances": 3, "launches": 9, "mods": 40})));
-        assert_eq!(tiles.iter().map(|t| t.value).collect::<Vec<_>>(), [2, 3, 9, 40]);
+        let tiles = stat_tiles(Some(
+            &json!({"playtime_s": 7300, "instances": 3, "launches": 9, "mods": 40}),
+        ));
+        assert_eq!(
+            tiles.iter().map(|t| t.value).collect::<Vec<_>>(),
+            [2, 3, 9, 40]
+        );
         assert!(stat_tiles(None).iter().all(|t| t.loading && t.value == 0));
-        assert!(update_banner(&Ok(json!({"update": {"state": "available", "latest": "1.2.0"}}))).unwrap().0.contains("1.2.0"));
+        assert!(update_banner(&Ok(
+            json!({"update": {"state": "available", "latest": "1.2.0"}})
+        ))
+        .unwrap()
+        .0
+        .contains("1.2.0"));
         assert!(update_banner(&Ok(json!({"update": {"state": "none"}}))).is_none());
-        assert!(update_banner(&Err(ApiError { code: "x".into(), message: "m".into(), details: json!({}) })).is_none(), "a failed read just means no banner");
+        assert!(
+            update_banner(&Err(ApiError {
+                code: "x".into(),
+                message: "m".into(),
+                details: json!({})
+            }))
+            .is_none(),
+            "a failed read just means no banner"
+        );
         assert_eq!(broken_notice(&["a".into(), "b".into()]).unwrap().1, "a, b");
         assert!(broken_notice(&[]).is_none());
     }
@@ -1052,7 +1917,22 @@ mod tests {
     fn compose_follows_the_registry_for_every_layout() {
         let all = |_: &str| true;
         let v = piece_order(&compose("vortex", &all));
-        assert_eq!(v, ["banner", "hero", "changelog", "stats", "servers", "account", "status", "instances", "horizon", "community", "broken"]);
+        assert_eq!(
+            v,
+            [
+                "banner",
+                "hero",
+                "changelog",
+                "stats",
+                "servers",
+                "account",
+                "status",
+                "instances",
+                "horizon",
+                "community",
+                "broken"
+            ]
+        );
         let no_community = |p: &str| p != "community" && p != "broken";
         assert!(!piece_order(&compose("vortex", &no_community)).contains(&"community".to_string()));
         // Crit: the figure first, then the card
@@ -1060,11 +1940,18 @@ mod tests {
         // XMCL: the news heading and the Launch control in the current-instance section
         let x = compose("xmcllayout", &all);
         let flat = format!("{x:?}");
-        assert!(flat.contains("News") && flat.contains("Current Instance") && piece_order(&x).contains(&"launch".to_string()));
+        assert!(
+            flat.contains("News")
+                && flat.contains("Current Instance")
+                && piece_order(&x).contains(&"launch".to_string())
+        );
         // Leather: its own launch, an empty home region is skipped
         let l = compose("leatherlayout", &|p| p == "banner");
         assert_eq!(piece_order(&l), ["banner"]);
-        assert!(!format!("{l:?}").contains("lr-home"), "empty skipEmpty region is dropped");
+        assert!(
+            !format!("{l:?}").contains("lr-home"),
+            "empty skipEmpty region is dropped"
+        );
         // the grid class carries the layout's css
         assert!(format!("{:?}", compose("vortex", &all)).contains("home-grid"));
         assert_eq!(compose("nonsense", &all), compose("vortex", &all));
@@ -1083,7 +1970,10 @@ mod tests {
         let mut a = Activity::new();
         assert!(a.active() && a.seen());
         a.focused = false;
-        assert!(!a.active() && a.seen(), "an unfocused window is still in view");
+        assert!(
+            !a.active() && a.seen(),
+            "an unfocused window is still in view"
+        );
         a.in_view = false;
         assert!(!a.seen());
         assert_eq!(quick_actions().len(), 3);

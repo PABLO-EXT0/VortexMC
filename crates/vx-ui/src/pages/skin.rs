@@ -31,7 +31,13 @@ pub fn check_skin_file(bytes: &[u8]) -> Result<Texture, String> {
     }
     let tex = Texture::decode_png(bytes).map_err(|_| t("skin.png_only"))?;
     if !skin_size_ok(tex.w, tex.h) {
-        return Err(t_with("settings_skin.wrong_skin_size", &[("width", &tex.w.to_string()), ("height", &tex.h.to_string())]));
+        return Err(t_with(
+            "settings_skin.wrong_skin_size",
+            &[
+                ("width", &tex.w.to_string()),
+                ("height", &tex.h.to_string()),
+            ],
+        ));
     }
     Ok(tex)
 }
@@ -47,7 +53,14 @@ pub fn guess_variant(t: &Texture) -> &'static str {
 
 // ---- skin_default.js: an original default skin painted in code ----------------------------------------------------
 
-const TONES: [[f64; 3]; 6] = [[241.0, 201.0, 160.0], [224.0, 172.0, 122.0], [198.0, 138.0, 90.0], [168.0, 106.0, 67.0], [138.0, 82.0, 50.0], [246.0, 217.0, 189.0]];
+const TONES: [[f64; 3]; 6] = [
+    [241.0, 201.0, 160.0],
+    [224.0, 172.0, 122.0],
+    [198.0, 138.0, 90.0],
+    [168.0, 106.0, 67.0],
+    [138.0, 82.0, 50.0],
+    [246.0, 217.0, 189.0],
+];
 
 fn hsl(h: f64, s: f64, l: f64) -> [f64; 3] {
     crate::autotint::hsl_to_rgb(((h % 360.0) + 360.0) % 360.0, s, l)
@@ -73,7 +86,14 @@ enum Fc {
     Left,
     Back,
 }
-const FACE_LIGHT: [(Fc, f64); 6] = [(Fc::Top, 1.12), (Fc::Front, 1.0), (Fc::Right, 0.86), (Fc::Left, 0.86), (Fc::Back, 0.78), (Fc::Bottom, 0.62)];
+const FACE_LIGHT: [(Fc, f64); 6] = [
+    (Fc::Top, 1.12),
+    (Fc::Front, 1.0),
+    (Fc::Right, 0.86),
+    (Fc::Left, 0.86),
+    (Fc::Back, 0.78),
+    (Fc::Bottom, 0.62),
+];
 
 fn faces(u: i32, v: i32, w: i32, t: i32, d: i32) -> [(Fc, [i32; 4]); 6] {
     [
@@ -91,17 +111,43 @@ fn faces(u: i32, v: i32, w: i32, t: i32, d: i32) -> [(Fc, [i32; 4]); 6] {
 pub fn paint_skin(name: &str, accent: &str) -> Vec<u8> {
     let name = if name.is_empty() { "player" } else { name };
     let seed = hash(name);
-    let rnd = |x: i32, y: i32, k: i32| -> f64 { hash(&format!("{seed}:{x}:{y}:{k}")).wrapping_mul(2654435761) as f64 / 4294967296.0 };
+    let rnd = |x: i32, y: i32, k: i32| -> f64 {
+        hash(&format!("{seed}:{x}:{y}:{k}")).wrapping_mul(2654435761) as f64 / 4294967296.0
+    };
     let mut px = vec![0u8; 64 * 64 * 4];
-    let mut part = |u: i32, v: i32, size: [i32; 3], pick: &dyn Fn(Fc, i32, i32, i32, i32) -> Option<([f64; 3], u8)>, grain: f64| {
+    let mut part = |u: i32,
+                    v: i32,
+                    size: [i32; 3],
+                    pick: &dyn Fn(Fc, i32, i32, i32, i32) -> Option<([f64; 3], u8)>,
+                    grain: f64| {
         for (face, [x0, y0, w, h]) in faces(u, v, size[0], size[1], size[2]) {
             for y in y0..y0 + h {
                 for x in x0..x0 + w {
-                    let Some((base, a)) = pick(face, x - x0, y - y0, w, h) else { continue };
-                    let fy = if h > 1 { (y - y0) as f64 / (h - 1) as f64 } else { 0.0 };
-                    let edge = (if x == x0 || x == x0 + w - 1 { 0.94 } else { 1.0 }) * (if y == y0 + h - 1 { 0.92 } else { 1.0 });
-                    let light = FACE_LIGHT.iter().find(|(f, _)| *f == face).map(|(_, l)| *l).unwrap_or(1.0);
-                    let c = mulc(base, light * (1.06 - fy * 0.14) * edge * (1.0 - grain / 2.0 + rnd(x, y, 0) * grain));
+                    let Some((base, a)) = pick(face, x - x0, y - y0, w, h) else {
+                        continue;
+                    };
+                    let fy = if h > 1 {
+                        (y - y0) as f64 / (h - 1) as f64
+                    } else {
+                        0.0
+                    };
+                    let edge = (if x == x0 || x == x0 + w - 1 {
+                        0.94
+                    } else {
+                        1.0
+                    }) * (if y == y0 + h - 1 { 0.92 } else { 1.0 });
+                    let light = FACE_LIGHT
+                        .iter()
+                        .find(|(f, _)| *f == face)
+                        .map(|(_, l)| *l)
+                        .unwrap_or(1.0);
+                    let c = mulc(
+                        base,
+                        light
+                            * (1.06 - fy * 0.14)
+                            * edge
+                            * (1.0 - grain / 2.0 + rnd(x, y, 0) * grain),
+                    );
                     let i = ((y * 64 + x) * 4) as usize;
                     // Uint8ClampedArray rounds half to even; colours here are fractional, so round to nearest.
                     px[i] = c[0].round().clamp(0.0, 255.0) as u8;
@@ -123,94 +169,160 @@ pub fn paint_skin(name: &str, accent: &str) -> Vec<u8> {
     let iris = hsl(((seed >> 9) % 360) as f64, 0.55, 0.42);
     let o = |c: [f64; 3]| Some((c, 255u8));
 
-    part(0, 0, [8, 8, 8], &|f, x, y, _, _| {
-        if f != Fc::Front {
-            return o(if f == Fc::Bottom { tone } else { hair });
-        }
-        if y < 2 || (y == 2 && (x == 0 || x == 7)) {
-            return o(hair);
-        }
-        if y == 3 && matches!(x, 1 | 2 | 5 | 6) {
-            return o(mulc(hair, 1.1));
-        }
-        if y == 4 && (x == 1 || x == 6) {
-            return o([236.0, 236.0, 232.0]);
-        }
-        if y == 4 && (x == 2 || x == 5) {
-            return o(iris);
-        }
-        if y == 5 && (x == 3 || x == 4) {
-            return o(mulc(tone, 0.86));
-        }
-        if y == 6 && (x == 3 || x == 4) {
-            return o(mulc(tone, 0.62));
-        }
-        o(tone)
-    }, 0.03);
-    part(32, 0, [8, 8, 8], &|f, x, y, w, _| {
-        if f == Fc::Front {
-            return if y == 0 || x == 0 || x == w - 1 { o(jacket) } else { None };
-        }
-        if f == Fc::Bottom {
-            return None;
-        }
-        o(if y >= 6 && f != Fc::Top { lining } else { jacket })
-    }, 0.08);
-    part(16, 16, [8, 12, 4], &|f, x, y, _, _| {
-        if f == Fc::Top {
-            return o(if y < 2 { acc } else { jacket });
-        }
-        if f == Fc::Front {
-            if y == 0 {
-                return o(acc);
+    part(
+        0,
+        0,
+        [8, 8, 8],
+        &|f, x, y, _, _| {
+            if f != Fc::Front {
+                return o(if f == Fc::Bottom { tone } else { hair });
             }
-            if y == 9 {
-                return o(if x == 3 || x == 4 { acc } else { mulc(trousers, 0.8) });
+            if y < 2 || (y == 2 && (x == 0 || x == 7)) {
+                return o(hair);
             }
-            if y > 9 {
-                return o(trousers);
+            if y == 3 && matches!(x, 1 | 2 | 5 | 6) {
+                return o(mulc(hair, 1.1));
             }
-            if x == 3 || x == 4 {
-                return o(if x == 3 { mulc(jacket, 0.72) } else { mulc(jacket, 0.9) });
+            if y == 4 && (x == 1 || x == 6) {
+                return o([236.0, 236.0, 232.0]);
             }
-            if (5..=6).contains(&y) && (x == 1 || x == 6) {
-                return o(mulc(jacket, 0.82));
+            if y == 4 && (x == 2 || x == 5) {
+                return o(iris);
             }
-            return o(jacket);
-        }
-        o(if y >= 9 { if y == 9 { mulc(trousers, 0.8) } else { trousers } } else { jacket })
-    }, 0.06);
-    part(16, 32, [8, 12, 4], &|f, _, y, _, _| if y == 0 && f != Fc::Bottom && f != Fc::Top { o(mulc(acc, 0.9)) } else { None }, 0.06);
-    for (u, v) in [(40, 16), (32, 48)] {
-        part(u, v, [4, 12, 4], &|f, _, y, _, _| {
+            if y == 5 && (x == 3 || x == 4) {
+                return o(mulc(tone, 0.86));
+            }
+            if y == 6 && (x == 3 || x == 4) {
+                return o(mulc(tone, 0.62));
+            }
+            o(tone)
+        },
+        0.03,
+    );
+    part(
+        32,
+        0,
+        [8, 8, 8],
+        &|f, x, y, w, _| {
+            if f == Fc::Front {
+                return if y == 0 || x == 0 || x == w - 1 {
+                    o(jacket)
+                } else {
+                    None
+                };
+            }
+            if f == Fc::Bottom {
+                return None;
+            }
+            o(if y >= 6 && f != Fc::Top {
+                lining
+            } else {
+                jacket
+            })
+        },
+        0.08,
+    );
+    part(
+        16,
+        16,
+        [8, 12, 4],
+        &|f, x, y, _, _| {
             if f == Fc::Top {
+                return o(if y < 2 { acc } else { jacket });
+            }
+            if f == Fc::Front {
+                if y == 0 {
+                    return o(acc);
+                }
+                if y == 9 {
+                    return o(if x == 3 || x == 4 {
+                        acc
+                    } else {
+                        mulc(trousers, 0.8)
+                    });
+                }
+                if y > 9 {
+                    return o(trousers);
+                }
+                if x == 3 || x == 4 {
+                    return o(if x == 3 {
+                        mulc(jacket, 0.72)
+                    } else {
+                        mulc(jacket, 0.9)
+                    });
+                }
+                if (5..=6).contains(&y) && (x == 1 || x == 6) {
+                    return o(mulc(jacket, 0.82));
+                }
                 return o(jacket);
             }
-            if f == Fc::Bottom {
-                return o(tone);
+            o(if y >= 9 {
+                if y == 9 {
+                    mulc(trousers, 0.8)
+                } else {
+                    trousers
+                }
+            } else {
+                jacket
+            })
+        },
+        0.06,
+    );
+    part(
+        16,
+        32,
+        [8, 12, 4],
+        &|f, _, y, _, _| {
+            if y == 0 && f != Fc::Bottom && f != Fc::Top {
+                o(mulc(acc, 0.9))
+            } else {
+                None
             }
-            if y == 8 {
-                return o(acc);
-            }
-            o(if y > 8 { tone } else { jacket })
-        }, 0.06);
+        },
+        0.06,
+    );
+    for (u, v) in [(40, 16), (32, 48)] {
+        part(
+            u,
+            v,
+            [4, 12, 4],
+            &|f, _, y, _, _| {
+                if f == Fc::Top {
+                    return o(jacket);
+                }
+                if f == Fc::Bottom {
+                    return o(tone);
+                }
+                if y == 8 {
+                    return o(acc);
+                }
+                o(if y > 8 { tone } else { jacket })
+            },
+            0.06,
+        );
     }
     for (u, v) in [(0, 16), (16, 48)] {
-        part(u, v, [4, 12, 4], &|f, _, y, _, _| {
-            if f == Fc::Top {
-                return o(trousers);
-            }
-            if f == Fc::Bottom {
-                return o(mulc(boots, 0.8));
-            }
-            if y >= 9 {
-                return o(if y == 9 { mulc(boots, 1.35) } else { boots });
-            }
-            if y == 5 {
-                return o(mulc(trousers, 0.85));
-            }
-            o(trousers)
-        }, 0.06);
+        part(
+            u,
+            v,
+            [4, 12, 4],
+            &|f, _, y, _, _| {
+                if f == Fc::Top {
+                    return o(trousers);
+                }
+                if f == Fc::Bottom {
+                    return o(mulc(boots, 0.8));
+                }
+                if y >= 9 {
+                    return o(if y == 9 { mulc(boots, 1.35) } else { boots });
+                }
+                if y == 5 {
+                    return o(mulc(trousers, 0.85));
+                }
+                o(trousers)
+            },
+            0.06,
+        );
     }
     px
 }
@@ -246,7 +358,10 @@ pub fn head_pixels(skin: &Texture) -> Vec<u8> {
                     continue;
                 }
                 let s = (ty * skin.w + tx) * 4;
-                over(&mut out[(y * 8 + x) * 4..(y * 8 + x) * 4 + 4], &skin.data[s..s + 4]);
+                over(
+                    &mut out[(y * 8 + x) * 4..(y * 8 + x) * 4 + 4],
+                    &skin.data[s..s + 4],
+                );
             }
         }
     }
@@ -255,15 +370,24 @@ pub fn head_pixels(skin: &Texture) -> Vec<u8> {
 
 /// A lettered tile for an account with no skin: its first letter, upper-cased.
 pub fn tile_letter(name: &str) -> String {
-    name.chars().next().map(|c| c.to_uppercase().collect()).unwrap_or_else(|| "?".into())
+    name.chars()
+        .next()
+        .map(|c| c.to_uppercase().collect())
+        .unwrap_or_else(|| "?".into())
 }
 
 /// An avatar's face: the account's own skin, or (no `skin_url`) the face of the painted default skin.
 pub fn avatar_head(account: &Value, own_skin: Option<&Texture>, accent: &str) -> Vec<u8> {
-    match (account["skin_url"].as_str().filter(|s| !s.is_empty()), own_skin) {
+    match (
+        account["skin_url"].as_str().filter(|s| !s.is_empty()),
+        own_skin,
+    ) {
         (Some(_), Some(s)) => head_pixels(s),
         (Some(_), None) => Vec::new(), // still loading: the lettered tile shows
-        (None, _) => head_pixels(&default_skin(account["name"].as_str().unwrap_or(""), accent)),
+        (None, _) => head_pixels(&default_skin(
+            account["name"].as_str().unwrap_or(""),
+            accent,
+        )),
     }
 }
 
@@ -291,9 +415,17 @@ pub fn flat_figure(src: &Texture, slim: bool) -> Vec<u8> {
     draw(8, 8, 8, 8, 4, 0, false);
     draw(20, 20, 8, 12, 4, 8, false);
     draw(44, 20, arm, 12, 4 - arm as i32, 8, false);
-    if modern { draw(36, 52, arm, 12, 12, 8, false) } else { draw(44, 20, arm, 12, 12, 8, true) }
+    if modern {
+        draw(36, 52, arm, 12, 12, 8, false)
+    } else {
+        draw(44, 20, arm, 12, 12, 8, true)
+    }
     draw(4, 20, 4, 12, 4, 20, false);
-    if modern { draw(20, 52, 4, 12, 8, 20, false) } else { draw(4, 20, 4, 12, 8, 20, true) }
+    if modern {
+        draw(20, 52, 4, 12, 8, 20, false)
+    } else {
+        draw(4, 20, 4, 12, 8, 20, true)
+    }
     if modern {
         draw(40, 8, 8, 8, 4, 0, false);
         draw(20, 36, 8, 12, 4, 8, false);
@@ -328,7 +460,11 @@ pub fn cape_face(src: &Texture) -> Vec<u8> {
 #[derive(Debug, Clone, PartialEq)]
 pub enum Open {
     /// An empty state: (title, body, danger tone). Its action is "All accounts" (`#/accounts`).
-    Empty { title: String, body: String, danger: bool },
+    Empty {
+        title: String,
+        body: String,
+        danger: bool,
+    },
     Ready,
 }
 
@@ -336,13 +472,24 @@ pub enum Open {
 pub fn open(id: &str, answer: &Result<Value, ApiError>) -> Open {
     match answer {
         Ok(_) => Open::Ready,
-        Err(_) if id.is_empty() => Open::Empty { title: t("skin.no_profile_title"), body: t("skin.no_profile_body"), danger: false },
-        Err(e) => Open::Empty { title: t("skin.skin_unavailable"), body: e.message.clone(), danger: true },
+        Err(_) if id.is_empty() => Open::Empty {
+            title: t("skin.no_profile_title"),
+            body: t("skin.no_profile_body"),
+            danger: false,
+        },
+        Err(e) => Open::Empty {
+            title: t("skin.skin_unavailable"),
+            body: e.message.clone(),
+            danger: true,
+        },
     }
 }
 
 pub fn page_title(profile: &Value) -> String {
-    t_with("skin.name_s_skin", &[("name", profile["name"].as_str().unwrap_or(""))])
+    t_with(
+        "skin.name_s_skin",
+        &[("name", profile["name"].as_str().unwrap_or(""))],
+    )
 }
 
 /// The state of the skin card (skin.js `redraw`).
@@ -363,7 +510,12 @@ pub enum Call {
 impl SkinPage {
     pub fn new(id: &str, profile: Value) -> Self {
         let variant = profile["variant"].as_str().unwrap_or("classic").to_string();
-        Self { id: id.into(), profile, picked: None, variant }
+        Self {
+            id: id.into(),
+            profile,
+            picked: None,
+            variant,
+        }
     }
     pub fn local(&self) -> bool {
         self.profile["local"].as_bool().unwrap_or(false)
@@ -379,7 +531,9 @@ impl SkinPage {
     }
     /// A picked file or a changed variant can be applied (a local profile with no skin has nothing to change).
     pub fn changed(&self) -> bool {
-        self.picked.is_some() || (self.variant != self.profile["variant"].as_str().unwrap_or("classic") && (!self.local() || self.has_skin()))
+        self.picked.is_some()
+            || (self.variant != self.profile["variant"].as_str().unwrap_or("classic")
+                && (!self.local() || self.has_skin()))
     }
     pub fn apply_enabled(&self) -> bool {
         self.changed() && !self.stale()
@@ -405,8 +559,14 @@ impl SkinPage {
     /// The Apply button: `upload_skin(id, data, variant)` for a picked file, else `set_skin_variant(id, variant)`.
     pub fn apply_call(&self) -> Call {
         match &self.picked {
-            Some((data, _)) => Call::Backend("upload_skin", vec![json!(self.id), json!(data), json!(self.variant)]),
-            None => Call::Backend("set_skin_variant", vec![json!(self.id), json!(self.variant)]),
+            Some((data, _)) => Call::Backend(
+                "upload_skin",
+                vec![json!(self.id), json!(data), json!(self.variant)],
+            ),
+            None => Call::Backend(
+                "set_skin_variant",
+                vec![json!(self.id), json!(self.variant)],
+            ),
         }
     }
     pub fn reset_call(&self) -> Call {
@@ -418,7 +578,11 @@ impl SkinPage {
     pub fn reset_dialog(&self) -> (String, String, String) {
         (
             t("skin.use_the_default_skin"),
-            if self.local() { t("skin.vortexmc_forgets_the_custom_skin_of") } else { t("skin.the_current_skin_leaves_this_account") },
+            if self.local() {
+                t("skin.vortexmc_forgets_the_custom_skin_of")
+            } else {
+                t("skin.the_current_skin_leaves_this_account")
+            },
             t("skin.reset"),
         )
     }
@@ -437,11 +601,31 @@ impl SkinPage {
     }
     /// The note under the buttons of a local profile.
     pub fn local_note(&self) -> Option<String> {
-        self.local().then(|| t_with("skin.local_note", &[("state", &if self.has_skin() { t("skin.custom_skin") } else { t("skin.now_showing_the_default_skin") })]))
+        self.local().then(|| {
+            t_with(
+                "skin.local_note",
+                &[(
+                    "state",
+                    &if self.has_skin() {
+                        t("skin.custom_skin")
+                    } else {
+                        t("skin.now_showing_the_default_skin")
+                    },
+                )],
+            )
+        })
     }
     /// "Showing the saved skin" notice when the Minecraft services could not be reached.
     pub fn stale_notice(&self) -> Option<(String, String)> {
-        self.stale().then(|| (t("skin.showing_the_saved_skin"), self.profile["reason"].as_str().map(String::from).unwrap_or_else(|| t("skin.the_minecraft_services_could_not_be"))))
+        self.stale().then(|| {
+            (
+                t("skin.showing_the_saved_skin"),
+                self.profile["reason"]
+                    .as_str()
+                    .map(String::from)
+                    .unwrap_or_else(|| t("skin.the_minecraft_services_could_not_be")),
+            )
+        })
     }
     /// What the preview shows: the picked picture, else the profile's own skin, else (a local profile) the painted default.
     pub fn preview(&self, own: Option<&Texture>, accent: &str) -> Option<Texture> {
@@ -451,10 +635,16 @@ impl SkinPage {
         if let Some(t) = own {
             return Some(t.clone());
         }
-        self.local().then(|| default_skin(self.profile["name"].as_str().unwrap_or(""), accent))
+        self.local()
+            .then(|| default_skin(self.profile["name"].as_str().unwrap_or(""), accent))
     }
     pub fn capes_owned(&self) -> Option<Vec<Value>> {
-        (!self.local() && !self.managed()).then(|| self.profile["capes"].as_array().cloned().unwrap_or_default())
+        (!self.local() && !self.managed()).then(|| {
+            self.profile["capes"]
+                .as_array()
+                .cloned()
+                .unwrap_or_default()
+        })
     }
     pub fn cape_id(&self) -> Option<String> {
         self.profile["cape_id"].as_str().map(String::from)
@@ -465,7 +655,12 @@ impl SkinPage {
         if self.local() {
             Call::Backend("set_offline_cape", vec![json!(self.id), json!(cape)])
         } else {
-            Call::Backend("set_cape", std::iter::once(json!(self.id)).chain(cape.map(|c| json!(c))).collect())
+            Call::Backend(
+                "set_cape",
+                std::iter::once(json!(self.id))
+                    .chain(cape.map(|c| json!(c)))
+                    .collect(),
+            )
         }
     }
 }
@@ -494,7 +689,13 @@ pub struct LibItem {
 
 impl LibItem {
     fn from_value(v: &Value, saved: bool) -> Self {
-        let variant = v["variant"].as_str().map(String::from).unwrap_or_else(|| if v["slim"].as_bool() == Some(true) { "slim".into() } else { "classic".into() });
+        let variant = v["variant"].as_str().map(String::from).unwrap_or_else(|| {
+            if v["slim"].as_bool() == Some(true) {
+                "slim".into()
+            } else {
+                "classic".into()
+            }
+        });
         Self {
             name: v["name"].as_str().unwrap_or("").into(),
             url: v["url"].as_str().unwrap_or("").into(),
@@ -508,9 +709,19 @@ impl LibItem {
     pub fn meta(&self) -> String {
         let mut parts = Vec::new();
         if self.uses > 0 {
-            parts.push(t_with("skinlib.uses", &[("count", &crate::i18n::format_number(self.uses as i64, &crate::i18n::locale()))]));
+            parts.push(t_with(
+                "skinlib.uses",
+                &[(
+                    "count",
+                    &crate::i18n::format_number(self.uses as i64, &crate::i18n::locale()),
+                )],
+            ));
         }
-        parts.push(if self.variant == "slim" { t("skinlib.slim_arms") } else { t("skinlib.classic_arms") });
+        parts.push(if self.variant == "slim" {
+            t("skinlib.slim_arms")
+        } else {
+            t("skinlib.classic_arms")
+        });
         parts.join(" · ")
     }
 }
@@ -546,7 +757,20 @@ pub const PICTURES_MAX: usize = 120;
 
 impl Default for Library {
     fn default() -> Self {
-        Self { tab: Tab::Skins, view: View::Catalog, source: "laby".into(), order: "most_used".into(), search: String::new(), items: vec![], more: false, next: 0, busy: false, error: String::new(), seq: 0, pictures: HashMap::new() }
+        Self {
+            tab: Tab::Skins,
+            view: View::Catalog,
+            source: "laby".into(),
+            order: "most_used".into(),
+            search: String::new(),
+            items: vec![],
+            more: false,
+            next: 0,
+            busy: false,
+            error: String::new(),
+            seq: 0,
+            pictures: HashMap::new(),
+        }
     }
 }
 
@@ -561,7 +785,11 @@ impl Library {
         self.view == View::Catalog && self.source == "laby"
     }
     pub fn search_placeholder(&self) -> String {
-        if self.view == View::Mine { t("skinlib.search_mine") } else { t("skinlib.search_tags") }
+        if self.view == View::Mine {
+            t("skinlib.search_mine")
+        } else {
+            t("skinlib.search_tags")
+        }
     }
     pub fn set_view(&mut self, v: View) {
         self.view = v;
@@ -584,7 +812,16 @@ impl Library {
         let call = if self.view == View::Mine {
             Call::Backend("list_saved_skins", vec![])
         } else {
-            Call::Backend("skin_catalog", vec![json!(self.source), json!(self.next), json!(self.search), json!(self.order), json!("all")])
+            Call::Backend(
+                "skin_catalog",
+                vec![
+                    json!(self.source),
+                    json!(self.next),
+                    json!(self.search),
+                    json!(self.order),
+                    json!("all"),
+                ],
+            )
         };
         Some((self.seq, call))
     }
@@ -598,10 +835,30 @@ impl Library {
             Err(e) => self.error = e.message,
             Ok(v) if self.view == View::Mine => {
                 let q = self.search.to_lowercase();
-                self.items = v.as_array().map(|l| l.iter().filter(|s| q.is_empty() || s["name"].as_str().unwrap_or("").to_lowercase().contains(&q)).map(|s| LibItem::from_value(s, true)).collect()).unwrap_or_default();
+                self.items = v
+                    .as_array()
+                    .map(|l| {
+                        l.iter()
+                            .filter(|s| {
+                                q.is_empty()
+                                    || s["name"].as_str().unwrap_or("").to_lowercase().contains(&q)
+                            })
+                            .map(|s| LibItem::from_value(s, true))
+                            .collect()
+                    })
+                    .unwrap_or_default();
             }
             Ok(v) => {
-                self.items.extend(v["skins"].as_array().map(|l| l.iter().map(|s| LibItem::from_value(s, false)).collect::<Vec<_>>()).unwrap_or_default());
+                self.items.extend(
+                    v["skins"]
+                        .as_array()
+                        .map(|l| {
+                            l.iter()
+                                .map(|s| LibItem::from_value(s, false))
+                                .collect::<Vec<_>>()
+                        })
+                        .unwrap_or_default(),
+                );
                 self.more = v["has_more"].as_bool().unwrap_or(false);
                 self.next = v["next_offset"].as_u64().unwrap_or(0);
             }
@@ -639,15 +896,32 @@ impl Library {
         (data.into(), variant.into())
     }
     pub fn call_save(item: &LibItem, data: &str) -> Call {
-        Call::Backend("save_skin", vec![json!(item.name), json!(data), json!(item.variant)])
+        Call::Backend(
+            "save_skin",
+            vec![json!(item.name), json!(data), json!(item.variant)],
+        )
     }
     pub fn call_delete(item: &LibItem) -> Call {
         Call::Backend("delete_saved_skin", vec![json!(item.id)])
     }
     /// "New skin": a picked PNG becomes a saved skin named after the file.
     pub fn new_skin_call(file_name: &str, data: &str, tex: &Texture) -> Call {
-        let stem = file_name.strip_suffix(".png").or_else(|| file_name.strip_suffix(".PNG")).unwrap_or(file_name);
-        Call::Backend("save_skin", vec![json!(if stem.is_empty() { t("skinlib.new_skin") } else { stem.into() }), json!(data), json!(guess_variant(tex))])
+        let stem = file_name
+            .strip_suffix(".png")
+            .or_else(|| file_name.strip_suffix(".PNG"))
+            .unwrap_or(file_name);
+        Call::Backend(
+            "save_skin",
+            vec![
+                json!(if stem.is_empty() {
+                    t("skinlib.new_skin")
+                } else {
+                    stem.into()
+                }),
+                json!(data),
+                json!(guess_variant(tex)),
+            ],
+        )
     }
 }
 
@@ -655,7 +929,11 @@ impl Library {
 pub fn cape_label(c: Option<&Value>) -> String {
     match c {
         None => t("skin.no_cape"),
-        Some(v) => v["alias"].as_str().or_else(|| v["name"].as_str()).unwrap_or("").into(),
+        Some(v) => v["alias"]
+            .as_str()
+            .or_else(|| v["name"].as_str())
+            .unwrap_or("")
+            .into(),
     }
 }
 pub fn cape_button(c: Option<&Value>, active: bool) -> String {
@@ -690,11 +968,26 @@ mod tests {
 
     #[test]
     fn file_checks_use_the_js_order_and_words() {
-        assert_eq!(check_skin_file(&vec![0u8; 300 * 1024]).unwrap_err(), "That image is too large for a skin (256 KB at most)");
-        assert_eq!(check_skin_file(b"GIF89a....").unwrap_err(), "A skin must be a PNG image");
-        assert_eq!(check_skin_file(&png(64, 48, None)).unwrap_err(), "A skin must be 64x64 or 64x32 pixels; this one is 64x48.");
-        assert_eq!(check_skin_file(&png(128, 128, None)).unwrap_err(), "A skin must be 64x64 or 64x32 pixels; this one is 128x128.");
-        assert!(check_skin_file(&png(64, 64, None)).is_ok() && check_skin_file(&png(64, 32, None)).is_ok());
+        assert_eq!(
+            check_skin_file(&vec![0u8; 300 * 1024]).unwrap_err(),
+            "That image is too large for a skin (256 KB at most)"
+        );
+        assert_eq!(
+            check_skin_file(b"GIF89a....").unwrap_err(),
+            "A skin must be a PNG image"
+        );
+        assert_eq!(
+            check_skin_file(&png(64, 48, None)).unwrap_err(),
+            "A skin must be 64x64 or 64x32 pixels; this one is 64x48."
+        );
+        assert_eq!(
+            check_skin_file(&png(128, 128, None)).unwrap_err(),
+            "A skin must be 64x64 or 64x32 pixels; this one is 128x128."
+        );
+        assert!(
+            check_skin_file(&png(64, 64, None)).is_ok()
+                && check_skin_file(&png(64, 32, None)).is_ok()
+        );
     }
 
     #[test]
@@ -702,7 +995,10 @@ mod tests {
         let t = |a| Texture::decode_png(&png(64, 64, a)).unwrap();
         assert_eq!(guess_variant(&t(None)), "classic");
         assert_eq!(guess_variant(&t(Some((54, 20)))), "slim");
-        assert_eq!(guess_variant(&Texture::decode_png(&png(64, 32, Some((54, 20)))).unwrap()), "classic");
+        assert_eq!(
+            guess_variant(&Texture::decode_png(&png(64, 32, Some((54, 20)))).unwrap()),
+            "classic"
+        );
     }
 
     #[test]
@@ -710,7 +1006,11 @@ mod tests {
         let a = paint_skin("Steve", "#6e8ce6");
         assert_eq!(a, paint_skin("Steve", "#6e8ce6"));
         assert_ne!(a, paint_skin("Alex", "#6e8ce6"));
-        assert_ne!(a, paint_skin("Steve", "#ff0000"), "the accent colours the collar and cuffs");
+        assert_ne!(
+            a,
+            paint_skin("Steve", "#ff0000"),
+            "the accent colours the collar and cuffs"
+        );
         assert_eq!(a.len(), 64 * 64 * 4);
         let t = Texture::from_rgba(a, 64, 64);
         assert_eq!(t.alpha(10, 10), 255, "head front is opaque");
@@ -726,7 +1026,9 @@ mod tests {
     #[test]
     fn face_and_flat_figure_sample_the_right_pixels() {
         let mut d = vec![0u8; 64 * 64 * 4];
-        let put = |d: &mut Vec<u8>, x: usize, y: usize, c: [u8; 4]| d[(y * 64 + x) * 4..(y * 64 + x) * 4 + 4].copy_from_slice(&c);
+        let put = |d: &mut Vec<u8>, x: usize, y: usize, c: [u8; 4]| {
+            d[(y * 64 + x) * 4..(y * 64 + x) * 4 + 4].copy_from_slice(&c)
+        };
         put(&mut d, 9, 9, [10, 20, 30, 255]); // face pixel (1,1)
         put(&mut d, 41, 9, [200, 0, 0, 255]); // hat pixel over it
         put(&mut d, 12, 9, [5, 5, 5, 255]); // face pixel (4,1), hat clear
@@ -742,15 +1044,40 @@ mod tests {
         assert_eq!(tile_letter("alice"), "A");
         assert_eq!(tile_letter(""), "?");
         let account = json!({"name": "Steve"});
-        assert_eq!(avatar_head(&account, None, "#6e8ce6").len(), 256, "no skin_url: the painted default's face");
-        assert!(avatar_head(&json!({"name": "S", "skin_url": "x"}), None, "").is_empty(), "loading: the tile shows");
+        assert_eq!(
+            avatar_head(&account, None, "#6e8ce6").len(),
+            256,
+            "no skin_url: the painted default's face"
+        );
+        assert!(
+            avatar_head(&json!({"name": "S", "skin_url": "x"}), None, "").is_empty(),
+            "loading: the tile shows"
+        );
     }
 
     #[test]
     fn opening_the_page() {
-        let e = ApiError { code: "x".into(), message: "Profile missing".into(), details: json!({}) };
-        assert_eq!(open("", &Err(e.clone())), Open::Empty { title: "No profile yet".into(), body: t("skin.no_profile_body"), danger: false });
-        assert_eq!(open("a", &Err(e)), Open::Empty { title: "Skin unavailable".into(), body: "Profile missing".into(), danger: true });
+        let e = ApiError {
+            code: "x".into(),
+            message: "Profile missing".into(),
+            details: json!({}),
+        };
+        assert_eq!(
+            open("", &Err(e.clone())),
+            Open::Empty {
+                title: "No profile yet".into(),
+                body: t("skin.no_profile_body"),
+                danger: false
+            }
+        );
+        assert_eq!(
+            open("a", &Err(e)),
+            Open::Empty {
+                title: "Skin unavailable".into(),
+                body: "Profile missing".into(),
+                danger: true
+            }
+        );
         assert_eq!(open("a", &Ok(json!({}))), Open::Ready);
         assert_eq!(page_title(&json!({"name": "Quill"})), "Quill's skin");
     }
@@ -759,48 +1086,104 @@ mod tests {
     fn apply_follows_picked_file_and_variant() {
         let profile = json!({"name": "Marrow", "variant": "classic", "local": true, "skin": null});
         let mut p = SkinPage::new("o1", profile);
-        assert!(!p.changed() && !p.reset_enabled(), "nothing to change or reset on a local profile with no skin");
+        assert!(
+            !p.changed() && !p.reset_enabled(),
+            "nothing to change or reset on a local profile with no skin"
+        );
         p.set_variant("slim");
-        assert!(!p.changed(), "a variant change alone needs a skin on a local profile");
+        assert!(
+            !p.changed(),
+            "a variant change alone needs a skin on a local profile"
+        );
         let bytes = png(64, 64, None);
         assert!(p.take_file(b"nope", String::new()).is_err() && p.picked.is_none());
         p.take_file(&bytes, "B64".into()).unwrap();
         assert!(p.apply_enabled());
-        assert_eq!(p.apply_call(), Call::Backend("upload_skin", vec![json!("o1"), json!("B64"), json!("slim")]));
+        assert_eq!(
+            p.apply_call(),
+            Call::Backend(
+                "upload_skin",
+                vec![json!("o1"), json!("B64"), json!("slim")]
+            )
+        );
         assert_eq!(p.local_note().unwrap(), "Now showing the default skin. Shown in VortexMC and in Horizon; Minecraft shows skins only for Microsoft and Ely.by accounts.");
-        let toast = p.applied(json!({"name": "Marrow", "variant": "slim", "local": true, "skin": "AAAA"}));
+        let toast =
+            p.applied(json!({"name": "Marrow", "variant": "slim", "local": true, "skin": "AAAA"}));
         assert_eq!(toast, "Saved. Home and Accounts now show this skin.");
         assert!(p.picked.is_none() && p.variant == "slim" && !p.changed() && p.reset_enabled());
         p.set_variant("classic");
-        assert_eq!(p.apply_call(), Call::Backend("set_skin_variant", vec![json!("o1"), json!("classic")]));
-        assert_eq!(p.reset_call(), Call::Backend("reset_skin", vec![json!("o1")]));
-        assert_eq!(p.reset_dialog().1, t("skin.vortexmc_forgets_the_custom_skin_of"));
+        assert_eq!(
+            p.apply_call(),
+            Call::Backend("set_skin_variant", vec![json!("o1"), json!("classic")])
+        );
+        assert_eq!(
+            p.reset_call(),
+            Call::Backend("reset_skin", vec![json!("o1")])
+        );
+        assert_eq!(
+            p.reset_dialog().1,
+            t("skin.vortexmc_forgets_the_custom_skin_of")
+        );
     }
 
     #[test]
     fn managed_stale_and_cape_calls() {
-        let mut ely = SkinPage::new("e1", json!({"name": "E", "managed": "elyby", "variant": "classic", "stale": true, "reason": "Ely.by is down"}));
-        assert!(ely.managed() && !ely.apply_enabled() && !ely.choose_enabled() && ely.capes_owned().is_none());
-        assert_eq!(ely.stale_notice().unwrap(), ("Showing the saved skin".into(), "Ely.by is down".into()));
-        assert_eq!(ely.applied(json!({"variant": "classic", "managed": "elyby"})), "Skin updated from Ely.by.");
-        let ms = SkinPage::new("m1", json!({"name": "M", "variant": "slim", "capes": [{"id": "c1"}], "cape_id": "c1"}));
+        let mut ely = SkinPage::new(
+            "e1",
+            json!({"name": "E", "managed": "elyby", "variant": "classic", "stale": true, "reason": "Ely.by is down"}),
+        );
+        assert!(
+            ely.managed()
+                && !ely.apply_enabled()
+                && !ely.choose_enabled()
+                && ely.capes_owned().is_none()
+        );
+        assert_eq!(
+            ely.stale_notice().unwrap(),
+            ("Showing the saved skin".into(), "Ely.by is down".into())
+        );
+        assert_eq!(
+            ely.applied(json!({"variant": "classic", "managed": "elyby"})),
+            "Skin updated from Ely.by."
+        );
+        let ms = SkinPage::new(
+            "m1",
+            json!({"name": "M", "variant": "slim", "capes": [{"id": "c1"}], "cape_id": "c1"}),
+        );
         assert_eq!(ms.capes_owned().unwrap().len(), 1);
-        assert_eq!(ms.equip_call(None), Call::Backend("set_cape", vec![json!("m1")]));
-        assert_eq!(ms.equip_call(Some("c2")), Call::Backend("set_cape", vec![json!("m1"), json!("c2")]));
+        assert_eq!(
+            ms.equip_call(None),
+            Call::Backend("set_cape", vec![json!("m1")])
+        );
+        assert_eq!(
+            ms.equip_call(Some("c2")),
+            Call::Backend("set_cape", vec![json!("m1"), json!("c2")])
+        );
         assert_eq!(ms.cape_id().as_deref(), Some("c1"));
         let local = SkinPage::new("o", json!({"local": true}));
-        assert_eq!(local.equip_call(Some("c")), Call::Backend("set_offline_cape", vec![json!("o"), json!("c")]));
+        assert_eq!(
+            local.equip_call(Some("c")),
+            Call::Backend("set_offline_cape", vec![json!("o"), json!("c")])
+        );
         assert_eq!(cape_label(None), "No cape");
         assert_eq!(cape_button(Some(&json!({"alias": "A"})), true), "Worn");
-        assert_eq!(cape_label(Some(&json!({"alias": "Alias", "name": "N"}))), "Alias");
+        assert_eq!(
+            cape_label(Some(&json!({"alias": "Alias", "name": "N"}))),
+            "Alias"
+        );
     }
 
     #[test]
     fn preview_prefers_the_picked_then_own_then_default_for_local() {
         let own = Texture::from_rgba(vec![1; 64 * 64 * 4], 64, 64);
         let mut p = SkinPage::new("o", json!({"name": "M", "local": true}));
-        assert!(p.preview(None, "#000000").is_some(), "a local profile shows the painted default");
-        assert!(SkinPage::new("m", json!({"name": "M"})).preview(None, "").is_none());
+        assert!(
+            p.preview(None, "#000000").is_some(),
+            "a local profile shows the painted default"
+        );
+        assert!(SkinPage::new("m", json!({"name": "M"}))
+            .preview(None, "")
+            .is_none());
         assert_eq!(p.preview(Some(&own), "").unwrap().data[0], 1);
         p.take_file(&png(64, 64, None), "X".into()).unwrap();
         assert_eq!(p.preview(Some(&own), "").unwrap().data[0], 255);
@@ -810,19 +1193,46 @@ mod tests {
     fn library_requests_and_stale_answers() {
         let mut lib = Library::default();
         let (s1, c1) = lib.begin(true).unwrap();
-        assert_eq!(c1, Call::Backend("skin_catalog", vec![json!("laby"), json!(0), json!(""), json!("most_used"), json!("all")]));
+        assert_eq!(
+            c1,
+            Call::Backend(
+                "skin_catalog",
+                vec![
+                    json!("laby"),
+                    json!(0),
+                    json!(""),
+                    json!("most_used"),
+                    json!("all")
+                ]
+            )
+        );
         assert!(lib.begin(false).is_none(), "one load at a time");
         // a newer query supersedes: the first answer is dropped
         lib.search = "cat".into();
         let (s2, _) = lib.begin(true).unwrap();
-        assert!(!lib.finish(s1, Ok(json!({"skins": [{"name": "Old"}], "has_more": true, "next_offset": 20}))));
+        assert!(!lib.finish(
+            s1,
+            Ok(json!({"skins": [{"name": "Old"}], "has_more": true, "next_offset": 20}))
+        ));
         assert!(lib.items.is_empty());
         assert!(lib.finish(s2, Ok(json!({"skins": [{"name": "Cat", "url": "u", "uses": 1234, "slim": true}], "has_more": true, "next_offset": 20}))));
         assert_eq!(lib.items[0].variant, "slim");
         assert_eq!(lib.items[0].meta(), "1,234 uses · Slim arms");
         assert!(lib.show_more() && lib.next == 20 && lib.note().is_none());
         let (_, c3) = lib.begin(false).unwrap();
-        assert_eq!(c3, Call::Backend("skin_catalog", vec![json!("laby"), json!(20), json!("cat"), json!("most_used"), json!("all")]));
+        assert_eq!(
+            c3,
+            Call::Backend(
+                "skin_catalog",
+                vec![
+                    json!("laby"),
+                    json!(20),
+                    json!("cat"),
+                    json!("most_used"),
+                    json!("all")
+                ]
+            )
+        );
         assert_eq!(lib.note().unwrap(), "Loading…");
     }
 
@@ -836,8 +1246,17 @@ mod tests {
         lib.finish(s, Ok(json!([{"id": "1", "name": "Arctic", "data": "D", "variant": "slim"}, {"id": "2", "name": "Blue", "data": "E"}])));
         assert_eq!(lib.items.len(), 1);
         assert!(lib.items[0].saved && lib.items[0].data.as_deref() == Some("D"));
-        assert_eq!(Library::call_delete(&lib.items[0]), Call::Backend("delete_saved_skin", vec![json!("1")]));
-        assert_eq!(Library::call_save(&lib.items[0], "D"), Call::Backend("save_skin", vec![json!("Arctic"), json!("D"), json!("slim")]));
+        assert_eq!(
+            Library::call_delete(&lib.items[0]),
+            Call::Backend("delete_saved_skin", vec![json!("1")])
+        );
+        assert_eq!(
+            Library::call_save(&lib.items[0], "D"),
+            Call::Backend(
+                "save_skin",
+                vec![json!("Arctic"), json!("D"), json!("slim")]
+            )
+        );
         assert!(!lib.provider_visible() && !lib.sort_visible());
         assert_eq!(lib.search_placeholder(), "Search my skins...");
         lib.set_view(View::Catalog);
@@ -848,12 +1267,31 @@ mod tests {
         assert!(!lib.controls_visible() && !lib.provider_visible());
         // errors keep the page usable with a retry
         let (s, _) = lib.begin(true).unwrap();
-        lib.finish(s, Err(ApiError { code: "network".into(), message: "Offline".into(), details: json!({}) }));
+        lib.finish(
+            s,
+            Err(ApiError {
+                code: "network".into(),
+                message: "Offline".into(),
+                details: json!({}),
+            }),
+        );
         assert_eq!(lib.error, "Offline");
         assert!(lib.note().is_none());
         let tex = Texture::decode_png(&png(64, 64, Some((54, 20)))).unwrap();
-        assert_eq!(Library::new_skin_call("My Skin.png", "D", &tex), Call::Backend("save_skin", vec![json!("My Skin"), json!("D"), json!("slim")]));
-        assert_eq!(Library::new_skin_call(".png", "D", &tex), Call::Backend("save_skin", vec![json!("New skin"), json!("D"), json!("slim")]));
+        assert_eq!(
+            Library::new_skin_call("My Skin.png", "D", &tex),
+            Call::Backend(
+                "save_skin",
+                vec![json!("My Skin"), json!("D"), json!("slim")]
+            )
+        );
+        assert_eq!(
+            Library::new_skin_call(".png", "D", &tex),
+            Call::Backend(
+                "save_skin",
+                vec![json!("New skin"), json!("D"), json!("slim")]
+            )
+        );
     }
 
     #[test]

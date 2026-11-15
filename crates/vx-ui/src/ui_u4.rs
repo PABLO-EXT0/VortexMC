@@ -12,10 +12,15 @@ use crate::pages::home as hm;
 use crate::pages::login::{self, ElyForm, ElyOutcome, MsLogin, View as MsView};
 use crate::pages::skin::{self as sk, Library, SkinPage};
 use crate::pages::wizard as wz;
-use crate::shell::ui::{AcctRow, AppWindow, CardRow, ChoiceRow, MarkRow, NoteRow, StatRow, StepRow, KV, U4};
+use crate::shell::ui::{
+    AcctRow, AppWindow, CardRow, ChoiceRow, MarkRow, NoteRow, StatRow, StepRow, KV, U4,
+};
 use crate::skin_viewer::{look_target, Figure, Texture};
 use serde_json::{json, Value};
-use slint::{ComponentHandle, Image, Model, ModelRc, Rgba8Pixel, SharedPixelBuffer, SharedString, Timer, TimerMode, VecModel};
+use slint::{
+    ComponentHandle, Image, Model, ModelRc, Rgba8Pixel, SharedPixelBuffer, SharedString, Timer,
+    TimerMode, VecModel,
+};
 use std::cell::RefCell;
 use std::collections::HashMap;
 use std::rc::Rc;
@@ -29,7 +34,8 @@ thread_local! {
 }
 
 fn with<R>(f: impl FnOnce(&mut State) -> R) -> Option<R> {
-    CTL.with(|c| c.borrow().clone()).map(|c| f(&mut c.borrow_mut()))
+    CTL.with(|c| c.borrow().clone())
+        .map(|c| f(&mut c.borrow_mut()))
 }
 
 #[derive(Clone, Copy, PartialEq)]
@@ -100,6 +106,7 @@ struct State {
     subs: Vec<vx_core::events::Subscription>,
     store_subs: Vec<crate::store::Unsubscribe<crate::store::AppState>>,
     go: Rc<dyn Fn(String)>,
+    sync: bool,
 }
 
 fn ms_now(s: &State) -> f64 {
@@ -110,7 +117,9 @@ fn ss(s: impl Into<String>) -> SharedString {
     SharedString::from(s.into())
 }
 fn strs(v: Vec<String>) -> ModelRc<SharedString> {
-    ModelRc::new(VecModel::from(v.into_iter().map(SharedString::from).collect::<Vec<_>>()))
+    ModelRc::new(VecModel::from(
+        v.into_iter().map(SharedString::from).collect::<Vec<_>>(),
+    ))
 }
 fn rgba_image(px: &[u8], w: usize, h: usize) -> Image {
     if px.is_empty() || w == 0 || h == 0 {
@@ -125,7 +134,15 @@ fn s_of<'a>(v: &'a Value, k: &str) -> &'a str {
 }
 
 fn mark_model(m: Vec<acc::Mark>) -> ModelRc<MarkRow> {
-    ModelRc::new(VecModel::from(m.into_iter().map(|m| MarkRow { label: ss(m.label), kind: ss(m.kind), dot: m.dot }).collect::<Vec<_>>()))
+    ModelRc::new(VecModel::from(
+        m.into_iter()
+            .map(|m| MarkRow {
+                label: ss(m.label),
+                kind: ss(m.kind),
+                dot: m.dot,
+            })
+            .collect::<Vec<_>>(),
+    ))
 }
 
 fn toast(s: &State, kind: crate::overlay::Kind, msg: &str) {
@@ -134,24 +151,47 @@ fn toast(s: &State, kind: crate::overlay::Kind, msg: &str) {
     tracing::info!(target: "toast", "{msg}");
 }
 
-/// Run a backend call off the UI thread and hand its answer back to the controller.
-fn call(core: &Arc<Core>, name: &'static str, args: Vec<Value>, f: impl FnOnce(&mut State, Result<Value, ApiError>) + Send + 'static) {
-    core.bridge.spawn(name, args, move |r| {
+/// Run a backend call off the UI thread and hand its answer back to the controller. Tests run it inline (`sync`).
+fn call(
+    s: &mut State,
+    name: &'static str,
+    args: Vec<Value>,
+    f: impl FnOnce(&mut State, Result<Value, ApiError>) + Send + 'static,
+) {
+    if s.sync {
+        let r = s.core.bridge.call(name, args);
+        f(s, r);
+        return;
+    }
+    s.core.bridge.spawn(name, args, move |r| {
         let _ = slint::invoke_from_event_loop(move || {
             with(|s| f(s, r));
         });
     });
 }
 
+thread_local! {
+    /// Routes asked for while no event loop runs (tests).
+    static NAV_LOG: RefCell<Vec<String>> = const { RefCell::new(Vec::new()) };
+}
+
 /// Go to a hash route (`#/skin?id=a`) through the shell's router, after the current callback returns.
 fn navigate(hash: &str) {
     let h = hash.to_string();
-    let _ = slint::invoke_from_event_loop(move || {
-        let go = CTL.with(|c| c.borrow().as_ref().and_then(|c| c.try_borrow().ok().map(|s| s.go.clone())));
+    let h2 = h.clone();
+    let sent = slint::invoke_from_event_loop(move || {
+        let go = CTL.with(|c| {
+            c.borrow()
+                .as_ref()
+                .and_then(|c| c.try_borrow().ok().map(|s| s.go.clone()))
+        });
         if let Some(go) = go {
             go(h);
         }
     });
+    if sent.is_err() {
+        NAV_LOG.with(|l| l.borrow_mut().push(h2));
+    }
 }
 
 // =================================================================================================== install
@@ -211,6 +251,7 @@ pub fn install(win: &AppWindow, core: Arc<Core>, go: impl Fn(String) + 'static) 
         subs: vec![],
         store_subs: vec![],
         go: Rc::new(go),
+        sync: false,
     }));
     CTL.with(|c| *c.borrow_mut() = Some(st.clone()));
     let u = win.global::<U4>();
@@ -299,7 +340,11 @@ fn leave(s: &mut State) {
             s.fig = None;
             s.fig_timer.stop();
             s.clock.stop();
-            s.home = HomeState { current: s.home.current.clone(), log_open: false, ..empty_home() };
+            s.home = HomeState {
+                current: s.home.current.clone(),
+                log_open: false,
+                ..empty_home()
+            };
             if let Some(w) = s.win.upgrade() {
                 let u = w.global::<U4>();
                 u.set_home_figure(Image::default());
@@ -311,14 +356,37 @@ fn leave(s: &mut State) {
 }
 
 fn empty_home() -> HomeState {
-    HomeState { instances: vec![], broken: vec![], current: None, quick: None, panel: None, menu: vec![], servers: None, results: Default::default(), pinging: false, last_ping: None, stats: None, notes: None, log_open: false, account_open: false, horizon: None, newer: None }
+    HomeState {
+        instances: vec![],
+        broken: vec![],
+        current: None,
+        quick: None,
+        panel: None,
+        menu: vec![],
+        servers: None,
+        results: Default::default(),
+        pinging: false,
+        last_ping: None,
+        stats: None,
+        notes: None,
+        log_open: false,
+        account_open: false,
+        horizon: None,
+        newer: None,
+    }
 }
 
 // =================================================================================================== faces
 
 fn head_for(s: &mut State, account: &Value) -> (Image, bool) {
     let url = s_of(account, "skin_url");
-    let accent = s.core.theme.lock().unwrap().text("--accent").unwrap_or_default();
+    let accent = s
+        .core
+        .theme
+        .lock()
+        .unwrap()
+        .text("--accent")
+        .unwrap_or_default();
     if url.is_empty() {
         let px = sk::avatar_head(account, None, &accent);
         return (rgba_image(&px, 8, 8), true);
@@ -332,8 +400,12 @@ fn head_for(s: &mut State, account: &Value) -> (Image, bool) {
             }
             s.heads.insert(url.to_string(), None);
             let (id, url) = (s_of(account, "id").to_string(), url.to_string());
-            call(&s.core.clone(), "get_account_skin", vec![json!(id)], move |s, r| {
-                if let Some(tex) = r.ok().and_then(|v| v["data"].as_str().map(String::from)).and_then(|d| decode_b64_png(&d)) {
+            call(s, "get_account_skin", vec![json!(id)], move |s, r| {
+                if let Some(tex) = r
+                    .ok()
+                    .and_then(|v| v["data"].as_str().map(String::from))
+                    .and_then(|d| decode_b64_png(&d))
+                {
                     s.heads.insert(url, Some(tex));
                     store_changed(s);
                 }
@@ -345,7 +417,9 @@ fn head_for(s: &mut State, account: &Value) -> (Image, bool) {
 
 pub fn decode_b64_png(data: &str) -> Option<Texture> {
     use base64::Engine;
-    let bytes = base64::engine::general_purpose::STANDARD.decode(data.trim()).ok()?;
+    let bytes = base64::engine::general_purpose::STANDARD
+        .decode(data.trim())
+        .ok()?;
     Texture::decode_png(&bytes).ok()
 }
 
@@ -405,7 +479,11 @@ fn draw_accounts(s: &mut State) {
     let (bt, bb) = acc::note_banner(page.active.as_ref()).unwrap_or_default();
     u.set_plate_banner_title(bt.into());
     u.set_plate_banner_body(bb.into());
-    let rows: Vec<AcctRow> = page.others.iter().map(|a| acct_row(s, a, &view, &info)).collect();
+    let rows: Vec<AcctRow> = page
+        .others
+        .iter()
+        .map(|a| acct_row(s, a, &view, &info))
+        .collect();
     u.set_others(ModelRc::new(VecModel::from(rows)));
     match acc::microsoft_panel(&view, &info) {
         acc::MsPanel::Later { title, body } => {
@@ -420,7 +498,13 @@ fn draw_accounts(s: &mut State) {
             u.set_ms_body(body.into());
             u.set_ms_note("".into());
         }
-        acc::MsPanel::Ready { title, body, button, primary, note } => {
+        acc::MsPanel::Ready {
+            title,
+            body,
+            button,
+            primary,
+            note,
+        } => {
             u.set_ms_kind("ready".into());
             u.set_ms_title(title.into());
             u.set_ms_body(body.into());
@@ -438,15 +522,30 @@ fn draw_accounts(s: &mut State) {
 }
 
 fn find_account(s: &State, id: &str) -> Option<Value> {
-    s.core.store.get().accounts["accounts"].as_array()?.iter().find(|a| a["id"].as_str() == Some(id)).cloned()
+    s.core.store.get().accounts["accounts"]
+        .as_array()?
+        .iter()
+        .find(|a| a["id"].as_str() == Some(id))
+        .cloned()
 }
 
 fn set_accounts(s: &mut State, view: Value) {
-    s.core.store.set(|st| crate::store::AppState { accounts: view.clone(), ..st.clone() });
+    s.core.store.set(|st| crate::store::AppState {
+        accounts: view.clone(),
+        ..st.clone()
+    });
+    if s.sync {
+        store_changed(s); // no event loop to deliver the store's notification
+    }
 }
 
-fn acct_call(s: &mut State, name: &'static str, id: &str, after: impl FnOnce(&mut State) + Send + 'static) {
-    call(&s.core.clone(), name, vec![json!(id)], move |s, r| match r {
+fn acct_call(
+    s: &mut State,
+    name: &'static str,
+    id: &str,
+    after: impl FnOnce(&mut State) + Send + 'static,
+) {
+    call(s, name, vec![json!(id)], move |s, r| match r {
         Ok(v) => {
             set_accounts(s, v);
             after(s);
@@ -455,7 +554,15 @@ fn acct_call(s: &mut State, name: &'static str, id: &str, after: impl FnOnce(&mu
     });
 }
 
-fn open_confirm(s: &mut State, kind: Confirm, a: Value, title: String, body: String, ok: String, danger: bool) {
+fn open_confirm(
+    s: &mut State,
+    kind: Confirm,
+    a: Value,
+    title: String,
+    body: String,
+    ok: String,
+    danger: bool,
+) {
     s.confirm = Some((kind, a));
     let Some(w) = s.win.upgrade() else { return };
     let u = w.global::<U4>();
@@ -467,12 +574,16 @@ fn open_confirm(s: &mut State, kind: Confirm, a: Value, title: String, body: Str
 }
 
 fn close_dialog(s: &mut State) {
-    let which = s.win.upgrade().map(|w| w.global::<U4>().get_dialog().to_string()).unwrap_or_default();
+    let which = s
+        .win
+        .upgrade()
+        .map(|w| w.global::<U4>().get_dialog().to_string())
+        .unwrap_or_default();
     match which.as_str() {
         "ms" => {
             if let Some(mut l) = s.ms.take() {
                 if let Some(task) = l.closed() {
-                    s.core.bridge.spawn("cancel_task", vec![json!(task)], |_| {});
+                    call(s, "cancel_task", vec![json!(task)], |_, _| {});
                 }
             }
             s.ms_timer.stop();
@@ -505,7 +616,9 @@ fn set_dialog_texts(u: &U4<'_>) {
 // ---- Microsoft
 
 fn open_ms(s: &mut State, account: Option<Value>) {
-    let acct = account.as_ref().map(|a| (s_of(a, "id").to_string(), s_of(a, "name").to_string()));
+    let acct = account
+        .as_ref()
+        .map(|a| (s_of(a, "id").to_string(), s_of(a, "name").to_string()));
     let l = MsLogin::new(acct.as_ref().map(|(i, n)| (i.as_str(), n.as_str())));
     let Some(w) = s.win.upgrade() else { return };
     let u = w.global::<U4>();
@@ -521,12 +634,12 @@ fn ms_start(s: &mut State) {
     l.restart();
     let args = l.start_args();
     draw_ms(s);
-    call(&s.core.clone(), "start_microsoft_login", args, |s, r| {
+    call(s, "start_microsoft_login", args, |s, r| {
         let Some(l) = s.ms.as_mut() else {
             // the dialog was closed while the call ran: cancel the task that just began
             if let Ok(v) = &r {
                 if let Some(id) = v["task_id"].as_str() {
-                    s.core.bridge.spawn("cancel_task", vec![json!(id)], |_| {});
+                    call(s, "cancel_task", vec![json!(id)], |_, _| {});
                 }
             }
             return;
@@ -535,24 +648,36 @@ fn ms_start(s: &mut State) {
         if let MsView::Code { total, .. } = &l.view {
             s.ms_total = *total;
             s.ms_ends = Some(Instant::now() + Duration::from_secs(*total));
-            s.ms_timer.start(TimerMode::Repeated, Duration::from_secs(1), || {
-                with(|s| draw_ms(s));
-            });
+            s.ms_timer
+                .start(TimerMode::Repeated, Duration::from_secs(1), || {
+                    with(|s| draw_ms(s));
+                });
         }
         draw_ms(s);
     });
 }
 
 fn draw_ms(s: &mut State) {
-    let (Some(w), Some(l)) = (s.win.upgrade(), s.ms.as_ref()) else { return };
+    let (Some(w), Some(l)) = (s.win.upgrade(), s.ms.as_ref()) else {
+        return;
+    };
     let u = w.global::<U4>();
-    let left = s.ms_ends.map(|e| e.saturating_duration_since(Instant::now()).as_secs()).unwrap_or(s.ms_total);
+    let left = s
+        .ms_ends
+        .map(|e| e.saturating_duration_since(Instant::now()).as_secs())
+        .unwrap_or(s.ms_total);
     u.set_ms_again_visible(l.buttons.again_visible);
     u.set_ms_again_label(t("common.try_again").into());
     u.set_cancel_label(l.buttons.cancel_label.clone().into());
     match &l.view {
         MsView::Starting => u.set_ms_view("starting".into()),
-        MsView::Code { code, uri, name, total, status } => {
+        MsView::Code {
+            code,
+            uri,
+            name,
+            total,
+            status,
+        } => {
             let tm = login::code_timer(*total, left.min(*total));
             u.set_ms_view("code".into());
             u.set_ms_code(code.clone().into());
@@ -561,7 +686,11 @@ fn draw_ms(s: &mut State) {
                 Some(n) => crate::i18n::t_with("login.step_approve_as", &[("name", n)]),
                 None => t("login.step_approve"),
             };
-            u.set_ms_steps(strs(vec![format!("{} {}", t("login.step_open"), uri), t("login.step_code"), step3]));
+            u.set_ms_steps(strs(vec![
+                format!("{} {}", t("login.step_open"), uri),
+                t("login.step_code"),
+                step3,
+            ]));
             u.set_ms_status(status.clone().into());
             u.set_ms_open_label(t("login.open_sign_in_page").into());
             u.set_ms_copy_label(t("login.copy_code").into());
@@ -600,15 +729,27 @@ fn on_login_event(s: &mut State, e: &Value) {
     match fx {
         login::Effect::Close => close_dialog(s),
         login::Effect::FinishLater { message, info } => {
-            s.ms_done_timer.start(TimerMode::SingleShot, Duration::from_millis(login::DONE_HOLD_MS), move || {
-                with(|s| {
-                    s.ms = None;
-                    if let Some(w) = s.win.upgrade() {
-                        w.global::<U4>().set_dialog("none".into());
-                    }
-                    toast(s, if info { crate::overlay::Kind::Info } else { crate::overlay::Kind::Success }, &message);
-                });
-            });
+            s.ms_done_timer.start(
+                TimerMode::SingleShot,
+                Duration::from_millis(login::DONE_HOLD_MS),
+                move || {
+                    with(|s| {
+                        s.ms = None;
+                        if let Some(w) = s.win.upgrade() {
+                            w.global::<U4>().set_dialog("none".into());
+                        }
+                        toast(
+                            s,
+                            if info {
+                                crate::overlay::Kind::Info
+                            } else {
+                                crate::overlay::Kind::Success
+                            },
+                            &message,
+                        );
+                    });
+                },
+            );
         }
         login::Effect::None => {}
     }
@@ -626,7 +767,9 @@ fn ms_task_event(s: &mut State, task: &Value) {
 // ---- Ely.by
 
 fn open_ely(s: &mut State, account: Option<Value>) {
-    let acct = account.as_ref().map(|a| (s_of(a, "id").to_string(), s_of(a, "name").to_string()));
+    let acct = account
+        .as_ref()
+        .map(|a| (s_of(a, "id").to_string(), s_of(a, "name").to_string()));
     let f = ElyForm::new(acct.as_ref().map(|(i, n)| (i.as_str(), n.as_str())));
     let Some(w) = s.win.upgrade() else { return };
     let u = w.global::<U4>();
@@ -649,7 +792,9 @@ fn open_ely(s: &mut State, account: Option<Value>) {
 }
 
 fn ely_submit(s: &mut State) {
-    let (Some(w), Some(f)) = (s.win.upgrade(), s.ely.as_mut()) else { return };
+    let (Some(w), Some(f)) = (s.win.upgrade(), s.ely.as_mut()) else {
+        return;
+    };
     if f.busy {
         return;
     }
@@ -662,8 +807,10 @@ fn ely_submit(s: &mut State) {
         Ok(args) => {
             u.set_ely_error("".into());
             u.set_ely_busy(true);
-            call(&s.core.clone(), "sign_in_elyby", args, |s, r| {
-                let (Some(w), Some(f)) = (s.win.upgrade(), s.ely.as_mut()) else { return };
+            call(s, "sign_in_elyby", args, |s, r| {
+                let (Some(w), Some(f)) = (s.win.upgrade(), s.ely.as_mut()) else {
+                    return;
+                };
                 let out = f.answer(r);
                 let u = w.global::<U4>();
                 u.set_ely_pass("".into()); // the password goes to the backend once and is cleared as soon as the answer comes back
@@ -705,12 +852,20 @@ pub(crate) fn acct_out(id: String) {
 pub(crate) fn acct_again(id: String) {
     with(|s| {
         if let Some(a) = find_account(s, &id) {
-            if a["type"] == "elyby" { open_ely(s, Some(a)) } else { open_ms(s, Some(a)) }
+            if a["type"] == "elyby" {
+                open_ely(s, Some(a))
+            } else {
+                open_ms(s, Some(a))
+            }
         }
     });
 }
 pub(crate) fn acct_skin(id: String) {
-    navigate(&if id.is_empty() { "#/accounts".to_string() } else { format!("#/skin?id={}", acc::encode_component(&id)) });
+    navigate(&if id.is_empty() {
+        "#/accounts".to_string()
+    } else {
+        format!("#/skin?id={}", acc::encode_component(&id))
+    });
 }
 pub(crate) fn ms_sign_in() {
     with(|s| open_ms(s, None));
@@ -721,7 +876,7 @@ pub(crate) fn ely_sign_in() {
 pub(crate) fn offline_add(name: String) {
     with(|s| {
         let (n, a) = acc::call_add_offline(&name);
-        call(&s.core.clone(), n, a, |s, r| match r {
+        call(s, n, a, |s, r| match r {
             Ok(v) => {
                 set_accounts(s, v);
                 if let Some(w) = s.win.upgrade() {
@@ -735,7 +890,9 @@ pub(crate) fn offline_add(name: String) {
 
 pub(crate) fn confirm_yes() {
     with(|s| {
-        let Some((kind, a)) = s.confirm.take() else { return };
+        let Some((kind, a)) = s.confirm.take() else {
+            return;
+        };
         if let Some(w) = s.win.upgrade() {
             w.global::<U4>().set_dialog("none".into());
         }
@@ -744,19 +901,26 @@ pub(crate) fn confirm_yes() {
             Confirm::Remove => acct_call(s, "remove_account", &id, |_| {}),
             Confirm::SignOut => {
                 let msg = acc::signed_out_toast(&a);
-                acct_call(s, "sign_out_account", &id, move |s| toast(s, crate::overlay::Kind::Info, &msg));
+                acct_call(s, "sign_out_account", &id, move |s| {
+                    toast(s, crate::overlay::Kind::Info, &msg)
+                });
             }
             Confirm::ResetSkin => skin_run(s, true),
             Confirm::RemoveServer => {
                 let sid = id;
-                call(&s.core.clone(), "remove_home_server", vec![json!(sid.clone())], move |s, r| match r {
-                    Ok(rows) => {
-                        s.home.servers = rows.as_array().cloned();
-                        s.home.results.remove(&sid);
-                        draw_servers(s);
-                    }
-                    Err(e) => toast(s, crate::overlay::Kind::Error, &e.message),
-                });
+                call(
+                    s,
+                    "remove_home_server",
+                    vec![json!(sid.clone())],
+                    move |s, r| match r {
+                        Ok(rows) => {
+                            s.home.servers = rows.as_array().cloned();
+                            s.home.results.remove(&sid);
+                            draw_servers(s);
+                        }
+                        Err(e) => toast(s, crate::overlay::Kind::Error, &e.message),
+                    },
+                );
             }
             Confirm::LaunchAnyway => {
                 let q = a["quick"].clone();
@@ -781,7 +945,13 @@ pub(crate) fn ms_open() {
 }
 pub(crate) fn ms_copy() {
     // The code is plain text in the window: the user can read it; a clipboard crate is not part of the build (see U4-NOTES).
-    with(|s| toast(s, crate::overlay::Kind::Info, &t("login.select_the_code_and_copy_it")));
+    with(|s| {
+        toast(
+            s,
+            crate::overlay::Kind::Info,
+            &t("login.select_the_code_and_copy_it"),
+        )
+    });
 }
 pub(crate) fn ms_again() {
     with(ms_start);
@@ -793,20 +963,34 @@ pub(crate) fn ely_submit_clicked() {
 // =================================================================================================== skin
 
 fn open_skin(s: &mut State) {
-    let id = s.query.get("id").cloned().filter(|i| !i.is_empty()).unwrap_or_else(|| s.core.store.get().accounts["active"].as_str().unwrap_or("").to_string());
+    let id = s
+        .query
+        .get("id")
+        .cloned()
+        .filter(|i| !i.is_empty())
+        .unwrap_or_else(|| {
+            s.core.store.get().accounts["active"]
+                .as_str()
+                .unwrap_or("")
+                .to_string()
+        });
     let Some(w) = s.win.upgrade() else { return };
     let u = w.global::<U4>();
     u.set_skin_state("loading".into());
     u.set_all_accounts(t("skin.all_accounts").into());
     let id2 = id.clone();
-    call(&s.core.clone(), "get_skin_profile", vec![json!(id)], move |s, r| {
+    call(s, "get_skin_profile", vec![json!(id)], move |s, r| {
         if s.route != "skin" {
             return;
         }
         let Some(w) = s.win.upgrade() else { return };
         let u = w.global::<U4>();
         match sk::open(&id2, &r) {
-            sk::Open::Empty { title, body, danger } => {
+            sk::Open::Empty {
+                title,
+                body,
+                danger,
+            } => {
                 u.set_skin_state("empty".into());
                 u.set_empty_title(title.into());
                 u.set_empty_body(body.into());
@@ -848,11 +1032,18 @@ fn open_skin(s: &mut State) {
 }
 
 fn accent_hex(s: &State) -> String {
-    s.core.theme.lock().unwrap().text("--accent").unwrap_or_else(|| "#f7a830".into())
+    s.core
+        .theme
+        .lock()
+        .unwrap()
+        .text("--accent")
+        .unwrap_or_else(|| "#f7a830".into())
 }
 
 fn draw_skin(s: &mut State) {
-    let (Some(w), Some(p)) = (s.win.upgrade(), s.skin.as_ref()) else { return };
+    let (Some(w), Some(p)) = (s.win.upgrade(), s.skin.as_ref()) else {
+        return;
+    };
     let u = w.global::<U4>();
     u.set_skin_managed(p.managed());
     u.set_skin_arms_current(if p.variant == "slim" { 1 } else { 0 });
@@ -899,9 +1090,10 @@ fn start_skin_figure(s: &mut State) {
         paint_figure(s, true);
         return;
     }
-    s.fig_timer.start(TimerMode::Repeated, Duration::from_millis(16), || {
-        with(|s| paint_figure(s, false));
-    });
+    s.fig_timer
+        .start(TimerMode::Repeated, Duration::from_millis(16), || {
+            with(|s| paint_figure(s, false));
+        });
     paint_figure(s, true);
 }
 
@@ -926,7 +1118,7 @@ fn paint_figure(s: &mut State, force: bool) {
 
 fn skin_call(s: &mut State, c: sk::Call, then: impl FnOnce(&mut State, Value) + Send + 'static) {
     let sk::Call::Backend(name, args) = c;
-    call(&s.core.clone(), name, args, move |s, r| match r {
+    call(s, name, args, move |s, r| match r {
         Ok(v) => then(s, v),
         Err(e) => toast(s, crate::overlay::Kind::Error, &e.message),
     });
@@ -938,14 +1130,21 @@ fn skin_applied(s: &mut State, profile: Value) {
     let msg = p.applied(profile);
     s.heads.retain(|_, _| false); // the face of this account changed
     let _ = id;
-    s.own = s.skin.as_ref().and_then(|p| p.profile["skin"].as_str().and_then(decode_b64_png));
+    s.own = s
+        .skin
+        .as_ref()
+        .and_then(|p| p.profile["skin"].as_str().and_then(decode_b64_png));
     draw_skin(s);
     toast(s, crate::overlay::Kind::Success, &msg);
 }
 
 fn skin_run(s: &mut State, reset: bool) {
     let Some(p) = s.skin.as_ref() else { return };
-    let c = if reset { p.reset_call() } else { p.apply_call() };
+    let c = if reset {
+        p.reset_call()
+    } else {
+        p.apply_call()
+    };
     skin_call(s, c, skin_applied);
 }
 
@@ -1002,7 +1201,11 @@ pub(crate) fn skin_apply() {
 }
 pub(crate) fn skin_open() {
     with(|s| {
-        let url = s.skin.as_ref().map(|p| s_of(&p.profile, "manage_url").to_string()).unwrap_or_default();
+        let url = s
+            .skin
+            .as_ref()
+            .map(|p| s_of(&p.profile, "manage_url").to_string())
+            .unwrap_or_default();
         open_external(s, &url);
     });
 }
@@ -1020,7 +1223,7 @@ fn open_external(s: &mut State, url: &str) {
         return;
     }
     let c = crate::kit::calls::open_content_page(url, false);
-    call(&s.core.clone(), c.name, c.args, |s, r| {
+    call(s, c.name, c.args, |s, r| {
         if let Err(e) = r {
             toast(s, crate::overlay::Kind::Error, &e.message);
         }
@@ -1044,7 +1247,8 @@ pub(crate) fn figure_move(x: f32, y: f32) {
         if moved_while_dragging {
             f.drag_move(now, x as f64, y as f64);
         } else {
-            let (yaw, pitch) = look_target(x as f64, y as f64, (0.0, 0.0, 360.0, 460.0), (360.0, 460.0));
+            let (yaw, pitch) =
+                look_target(x as f64, y as f64, (0.0, 0.0, 360.0, 460.0), (360.0, 460.0));
             f.look_at(now, yaw, pitch);
         }
     });
@@ -1100,13 +1304,15 @@ pub(crate) fn figure_size(w: f32, h: f32) {
 // ---- library
 
 fn lib_load(s: &mut State, reset: bool) {
-    let Some((seq, c)) = s.lib.begin(reset) else { return };
+    let Some((seq, c)) = s.lib.begin(reset) else {
+        return;
+    };
     skin_call_lib(s, seq, c);
     draw_library(s);
 }
 fn skin_call_lib(s: &mut State, seq: u64, c: sk::Call) {
     let sk::Call::Backend(name, args) = c;
-    call(&s.core.clone(), name, args, move |s, r| {
+    call(s, name, args, move |s, r| {
         if s.route == "skin" && s.lib.finish(seq, r) {
             draw_library(s);
             fetch_thumbs(s);
@@ -1115,13 +1321,22 @@ fn skin_call_lib(s: &mut State, seq: u64, c: sk::Call) {
 }
 
 fn fetch_thumbs(s: &mut State) {
-    let todo: Vec<sk::LibItem> = s.lib.items.iter().filter(|i| !i.saved && !s.lib.pictures.contains_key(&i.url) && !s.lib_thumbs.contains_key(&i.url)).take(24).cloned().collect();
+    let todo: Vec<sk::LibItem> = s
+        .lib
+        .items
+        .iter()
+        .filter(|i| {
+            !i.saved && !s.lib.pictures.contains_key(&i.url) && !s.lib_thumbs.contains_key(&i.url)
+        })
+        .take(24)
+        .cloned()
+        .collect();
     for item in todo {
         s.lib.remember(&item.url, String::new()); // asked once per session
         let c = Library::call_texture(&item, "skin");
         let sk::Call::Backend(name, args) = c;
         let url = item.url.clone();
-        call(&s.core.clone(), name, args, move |s, r| {
+        call(s, name, args, move |s, r| {
             if let Some(d) = r.ok().and_then(|v| v.as_str().map(String::from)) {
                 s.lib.remember(&url, d.clone());
                 if let Some(t) = decode_b64_png(&d) {
@@ -1156,12 +1371,32 @@ fn draw_library(s: &mut State) {
         lib.items
             .iter()
             .map(|i| {
-                let tex = if i.saved { i.data.as_deref().and_then(decode_b64_png) } else { s.lib_thumbs.get(&i.url).cloned() };
+                let tex = if i.saved {
+                    i.data.as_deref().and_then(decode_b64_png)
+                } else {
+                    s.lib_thumbs.get(&i.url).cloned()
+                };
                 let (face, has) = match tex {
-                    Some(t) => (rgba_image(&sk::flat_figure(&t, i.variant == "slim"), 16, 32), true),
+                    Some(t) => (
+                        rgba_image(&sk::flat_figure(&t, i.variant == "slim"), 16, 32),
+                        true,
+                    ),
                     None => (Image::default(), false),
                 };
-                CardRow { id: ss(i.id.clone().unwrap_or_default()), title: ss(i.name.clone()), sub: ss(i.meta()), text: ss(t("skinlib.apply")), state: ss(if i.saved { "trash-2" } else { "star" }), letter: ss(""), face, has_face: has, flag: false, flag2: false, progress: 0.0, level: 0 }
+                CardRow {
+                    id: ss(i.id.clone().unwrap_or_default()),
+                    title: ss(i.name.clone()),
+                    sub: ss(i.meta()),
+                    text: ss(t("skinlib.apply")),
+                    state: ss(if i.saved { "trash-2" } else { "star" }),
+                    letter: ss(""),
+                    face,
+                    has_face: has,
+                    flag: false,
+                    flag2: false,
+                    progress: 0.0,
+                    level: 0,
+                }
             })
             .collect()
     } else {
@@ -1172,13 +1407,21 @@ fn draw_library(s: &mut State) {
 
 pub(crate) fn lib_tab_chose(i: i32) {
     with(|s| {
-        s.lib.tab = if i == 1 { sk::Tab::Capes } else { sk::Tab::Skins };
+        s.lib.tab = if i == 1 {
+            sk::Tab::Capes
+        } else {
+            sk::Tab::Skins
+        };
         draw_library(s);
     });
 }
 pub(crate) fn lib_view_chose(i: i32) {
     with(|s| {
-        s.lib.set_view(if i == 1 { sk::View::Catalog } else { sk::View::Mine });
+        s.lib.set_view(if i == 1 {
+            sk::View::Catalog
+        } else {
+            sk::View::Mine
+        });
         if let Some(w) = s.win.upgrade() {
             w.global::<U4>().set_lib_search("".into());
         }
@@ -1187,7 +1430,11 @@ pub(crate) fn lib_view_chose(i: i32) {
 }
 pub(crate) fn lib_source_chose(i: i32) {
     with(|s| {
-        s.lib.source = if i == 1 { "critical".into() } else { "laby".into() };
+        s.lib.source = if i == 1 {
+            "critical".into()
+        } else {
+            "laby".into()
+        };
         lib_load(s, true);
     });
 }
@@ -1204,23 +1451,46 @@ pub(crate) fn lib_search_edited(q: String) {
 }
 pub(crate) fn lib_card_use(i: i32) {
     with(|s| {
-        let Some(item) = s.lib.items.get(i as usize).cloned() else { return };
-        let data = if item.saved { item.data.clone() } else { s.lib.pictures.get(&item.url).filter(|d| !d.is_empty()).cloned() };
+        let Some(item) = s.lib.items.get(i as usize).cloned() else {
+            return;
+        };
+        let data = if item.saved {
+            item.data.clone()
+        } else {
+            s.lib
+                .pictures
+                .get(&item.url)
+                .filter(|d| !d.is_empty())
+                .cloned()
+        };
         let Some(data) = data else { return };
         let Some(p) = s.skin.as_ref() else { return };
-        let c = sk::Call::Backend("upload_skin", vec![json!(p.id), json!(data), json!(item.variant)]);
+        let c = sk::Call::Backend(
+            "upload_skin",
+            vec![json!(p.id), json!(data), json!(item.variant)],
+        );
         skin_call(s, c, skin_applied);
     });
 }
 pub(crate) fn lib_card_side(i: i32) {
     with(|s| {
-        let Some(item) = s.lib.items.get(i as usize).cloned() else { return };
+        let Some(item) = s.lib.items.get(i as usize).cloned() else {
+            return;
+        };
         if item.saved {
             let c = Library::call_delete(&item);
             skin_call(s, c, |s, _| lib_load(s, true));
-        } else if let Some(d) = s.lib.pictures.get(&item.url).filter(|d| !d.is_empty()).cloned() {
+        } else if let Some(d) = s
+            .lib
+            .pictures
+            .get(&item.url)
+            .filter(|d| !d.is_empty())
+            .cloned()
+        {
             let c = Library::call_save(&item, &d);
-            skin_call(s, c, |s, _| toast(s, crate::overlay::Kind::Success, &t("skinlib.saved")));
+            skin_call(s, c, |s, _| {
+                toast(s, crate::overlay::Kind::Success, &t("skinlib.saved"))
+            });
         }
     });
 }
@@ -1242,30 +1512,38 @@ fn open_home(s: &mut State) {
     let version = s_of(&info, "version").to_string();
     s.home.notes = Some(hm::bundled_changelog(&version));
     draw_home_static(s);
-    call(&s.core.clone(), "list_instances", vec![], |s, r| {
+    call(s, "list_instances", vec![], |s, r| {
         if s.route != "home" {
             return;
         }
         let v = r.unwrap_or(Value::Null);
         s.home.instances = v["instances"].as_array().cloned().unwrap_or_default();
-        s.home.broken = v["broken"].as_array().map(|a| a.iter().filter_map(|x| x.as_str().map(String::from)).collect()).unwrap_or_default();
+        s.home.broken = v["broken"]
+            .as_array()
+            .map(|a| {
+                a.iter()
+                    .filter_map(|x| x.as_str().map(String::from))
+                    .collect()
+            })
+            .unwrap_or_default();
         let saved = s.home.current.clone();
-        let cur = hm::start_instance(&s.home.instances, saved.as_deref()).map(|i| s_of(i, "id").to_string());
+        let cur = hm::start_instance(&s.home.instances, saved.as_deref())
+            .map(|i| s_of(i, "id").to_string());
         s.home.current = cur;
         select_current(s);
     });
-    call(&s.core.clone(), "get_home_stats", vec![], |s, r| {
+    call(s, "get_home_stats", vec![], |s, r| {
         s.home.stats = r.ok();
         draw_home_static(s);
     });
     let ver = version.clone();
-    call(&s.core.clone(), "get_release_notes", vec![json!(ver)], |s, r| {
+    call(s, "get_release_notes", vec![json!(ver)], |s, r| {
         if let Some(n) = r.ok().as_ref().and_then(hm::release_notes) {
             s.home.notes = Some(n);
             draw_home_static(s);
         }
     });
-    call(&s.core.clone(), "get_integrations", vec![], |s, r| {
+    call(s, "get_integrations", vec![], |s, r| {
         let b = hm::update_banner(&r);
         if let Some(w) = s.win.upgrade() {
             let u = w.global::<U4>();
@@ -1278,9 +1556,14 @@ fn open_home(s: &mut State) {
     horizon_load(s);
     servers_load(s);
     // the clock of a running game ticks once a second, only while Home is open
-    s.clock.start(TimerMode::Repeated, Duration::from_secs(1), || {
-        with(|s| if s.route == "home" { draw_home_live(s) });
-    });
+    s.clock
+        .start(TimerMode::Repeated, Duration::from_secs(1), || {
+            with(|s| {
+                if s.route == "home" {
+                    draw_home_live(s)
+                }
+            });
+        });
     start_home_figure(s);
 }
 
@@ -1323,7 +1606,10 @@ fn home_static_texts(u: &U4<'_>) {
 }
 
 fn now_secs() -> i64 {
-    std::time::SystemTime::now().duration_since(std::time::UNIX_EPOCH).map(|d| d.as_secs() as i64).unwrap_or(0)
+    std::time::SystemTime::now()
+        .duration_since(std::time::UNIX_EPOCH)
+        .map(|d| d.as_secs() as i64)
+        .unwrap_or(0)
 }
 
 fn draw_home_static(s: &mut State) {
@@ -1334,7 +1620,11 @@ fn draw_home_static(s: &mut State) {
         let mut rows = vec![];
         for (head, items) in &n.sections {
             for (i, (text, extra)) in items.iter().enumerate() {
-                rows.push(NoteRow { head: ss(if i == 0 { head.clone() } else { String::new() }), text: ss(text.clone()), extra: *extra });
+                rows.push(NoteRow {
+                    head: ss(if i == 0 { head.clone() } else { String::new() }),
+                    text: ss(text.clone()),
+                    extra: *extra,
+                });
             }
         }
         u.set_log_notes(ModelRc::new(VecModel::from(rows)));
@@ -1346,7 +1636,20 @@ fn draw_home_static(s: &mut State) {
     }
     u.set_tip(crate::whatsnew::tip_of_the_day(now_secs() as u64 * 1000).into());
     let tiles = hm::stat_tiles(s.home.stats.as_ref());
-    u.set_stats(ModelRc::new(VecModel::from(tiles.into_iter().map(|t| StatRow { label: ss(t.label), value: ss(crate::i18n::format_number(t.value as i64, &crate::i18n::locale())), icon: ss(t.icon), loading: t.loading }).collect::<Vec<_>>())));
+    u.set_stats(ModelRc::new(VecModel::from(
+        tiles
+            .into_iter()
+            .map(|t| StatRow {
+                label: ss(t.label),
+                value: ss(crate::i18n::format_number(
+                    t.value as i64,
+                    &crate::i18n::locale(),
+                )),
+                icon: ss(t.icon),
+                loading: t.loading,
+            })
+            .collect::<Vec<_>>(),
+    )));
     let (nt, nb) = hm::broken_notice(&s.home.broken).unwrap_or_default();
     u.set_notice_title(nt.into());
     u.set_notice_body(nb.into());
@@ -1357,7 +1660,11 @@ fn draw_home_static(s: &mut State) {
 
 fn current_instance(s: &State) -> Option<Value> {
     let id = s.home.current.as_deref()?;
-    s.home.instances.iter().find(|i| s_of(i, "id") == id).cloned()
+    s.home
+        .instances
+        .iter()
+        .find(|i| s_of(i, "id") == id)
+        .cloned()
 }
 
 fn select_current(s: &mut State) {
@@ -1371,15 +1678,36 @@ fn select_current(s: &mut State) {
     if let Some(i) = &cur {
         let inst = Inst::from_value(i);
         let played = i["last_played"].as_f64().unwrap_or(0.0) > 0.0;
-        u.set_home_eyebrow((if played { t("home_scene.continue_playing") } else { t("common.ready_to_play") }).into());
+        u.set_home_eyebrow(
+            (if played {
+                t("home_scene.continue_playing")
+            } else {
+                t("common.ready_to_play")
+            })
+            .into(),
+        );
         u.set_home_title(inst.name.clone().into());
-        u.set_home_meta(format!("{} · {}", play::instance_label(&inst), hm::played_line(i, now, 0)).into());
+        u.set_home_meta(
+            format!(
+                "{} · {}",
+                play::instance_label(&inst),
+                hm::played_line(i, now, 0)
+            )
+            .into(),
+        );
         u.set_launch_name(inst.name.into());
         u.set_launch_sub(play::instance_label(&Inst::from_value(i)).into());
         u.set_launch_horizon(i["type"] == "horizon");
         let id = s_of(i, "id").to_string();
         // health summary badge
-        let worst = s.core.store.get().health.get(&id).map(|h| s_of(h, "worst").to_string()).unwrap_or_default();
+        let worst = s
+            .core
+            .store
+            .get()
+            .health
+            .get(&id)
+            .map(|h| s_of(h, "worst").to_string())
+            .unwrap_or_default();
         let (hk, hl) = match worst.as_str() {
             "red" => ("bad", t("home_side.needs_repair")),
             "amber" => ("warn", t("home_side.issues")),
@@ -1389,7 +1717,24 @@ fn select_current(s: &mut State) {
         u.set_home_health_kind(hk.into());
     }
     let q = hm::quick_row(&s.home.instances, s.home.current.as_deref());
-    u.set_quick_tiles(ModelRc::new(VecModel::from(q.iter().map(|i| CardRow { id: ss(s_of(i, "id")), title: ss(s_of(i, "name")), sub: ss(""), text: ss(""), state: ss(""), letter: ss(hm::mark_letter(s_of(i, "name"))), face: Image::default(), has_face: false, flag: false, flag2: false, progress: 0.0, level: 0 }).collect::<Vec<_>>())));
+    u.set_quick_tiles(ModelRc::new(VecModel::from(
+        q.iter()
+            .map(|i| CardRow {
+                id: ss(s_of(i, "id")),
+                title: ss(s_of(i, "name")),
+                sub: ss(""),
+                text: ss(""),
+                state: ss(""),
+                letter: ss(hm::mark_letter(s_of(i, "name"))),
+                face: Image::default(),
+                has_face: false,
+                flag: false,
+                flag2: false,
+                progress: 0.0,
+                level: 0,
+            })
+            .collect::<Vec<_>>(),
+    )));
     draw_instances(s);
     draw_home_live(s);
     draw_servers(s);
@@ -1397,7 +1742,16 @@ fn select_current(s: &mut State) {
 
 fn tasks_of(s: &State) -> (Vec<crate::kit::tasks::Task>, Vec<hm::LaunchTask>) {
     let st = s.core.store.get();
-    (st.tasks.values().filter_map(crate::kit::tasks::Task::from_value).collect(), st.tasks.values().filter_map(hm::LaunchTask::from_value).collect())
+    (
+        st.tasks
+            .values()
+            .filter_map(crate::kit::tasks::Task::from_value)
+            .collect(),
+        st.tasks
+            .values()
+            .filter_map(hm::LaunchTask::from_value)
+            .collect(),
+    )
 }
 
 /// Everything that follows the store: the launch control, the status panel, "Right now", the rows' chips.
@@ -1420,7 +1774,15 @@ fn draw_home_live(s: &mut State) {
                 hm::PanelView::Failed(r) => ("failed", vec![], r.clone()),
             };
             u.set_panel_kind(pk.into());
-            u.set_steps(ModelRc::new(VecModel::from(steps.into_iter().map(|(l, st)| StepRow { label: ss(l), state: ss(st) }).collect::<Vec<_>>())));
+            u.set_steps(ModelRc::new(VecModel::from(
+                steps
+                    .into_iter()
+                    .map(|(l, st)| StepRow {
+                        label: ss(l),
+                        state: ss(st),
+                    })
+                    .collect::<Vec<_>>(),
+            )));
             u.set_fail_text(fail.into());
             u.set_launch_state_label(t("common.running").into());
             if let Some(snd) = o.sound {
@@ -1428,17 +1790,61 @@ fn draw_home_live(s: &mut State) {
             }
         }
         if u.get_panel_kind() == "running" {
-            let started = game.as_ref().and_then(|g| g["started"].as_f64()).unwrap_or(now_secs() as f64);
+            let started = game
+                .as_ref()
+                .and_then(|g| g["started"].as_f64())
+                .unwrap_or(now_secs() as f64);
             u.set_run_time(play::clock(now_secs() as f64 - started).into());
         }
     }
-    let names: Vec<(String, String)> = s.home.instances.iter().map(|i| (s_of(i, "id").to_string(), s_of(i, "name").to_string())).collect();
+    let names: Vec<(String, String)> = s
+        .home
+        .instances
+        .iter()
+        .map(|i| (s_of(i, "id").to_string(), s_of(i, "name").to_string()))
+        .collect();
     let rows = hm::now_rows(&st.games, &tasks, &names);
     u.set_now_rows(ModelRc::new(VecModel::from(
         rows.into_iter()
             .map(|r| match r {
-                hm::NowRow::Game { instance_id, name, state, button } => CardRow { id: ss(instance_id), title: ss(name), sub: ss(state), text: ss(button), state: ss(""), letter: ss(""), face: Image::default(), has_face: false, flag: true, flag2: false, progress: 0.0, level: 0 },
-                hm::NowRow::Download { id, name, text, progress } => CardRow { id: ss(id), title: ss(name), sub: ss(text), text: ss(""), state: ss(""), letter: ss(""), face: Image::default(), has_face: false, flag: false, flag2: false, progress: progress.unwrap_or(-1.0) as f32, level: 0 },
+                hm::NowRow::Game {
+                    instance_id,
+                    name,
+                    state,
+                    button,
+                } => CardRow {
+                    id: ss(instance_id),
+                    title: ss(name),
+                    sub: ss(state),
+                    text: ss(button),
+                    state: ss(""),
+                    letter: ss(""),
+                    face: Image::default(),
+                    has_face: false,
+                    flag: true,
+                    flag2: false,
+                    progress: 0.0,
+                    level: 0,
+                },
+                hm::NowRow::Download {
+                    id,
+                    name,
+                    text,
+                    progress,
+                } => CardRow {
+                    id: ss(id),
+                    title: ss(name),
+                    sub: ss(text),
+                    text: ss(""),
+                    state: ss(""),
+                    letter: ss(""),
+                    face: Image::default(),
+                    has_face: false,
+                    flag: false,
+                    flag2: false,
+                    progress: progress.unwrap_or(-1.0) as f32,
+                    level: 0,
+                },
             })
             .collect::<Vec<_>>(),
     )));
@@ -1459,10 +1865,30 @@ fn draw_instances(s: &mut State) {
         .iter()
         .map(|i| {
             let id = s_of(i, "id");
-            let worst = st.health.get(id).map(|h| s_of(h, "worst").to_string()).unwrap_or_default();
-            let gs = st.games.get(id).and_then(|g| g["state"].as_str().map(String::from));
+            let worst = st
+                .health
+                .get(id)
+                .map(|h| s_of(h, "worst").to_string())
+                .unwrap_or_default();
+            let gs = st
+                .games
+                .get(id)
+                .and_then(|g| g["state"].as_str().map(String::from));
             let (sid, kind, label) = hm::instance_chip(i, gs.as_deref(), &tasks, &worst);
-            CardRow { id: ss(id), title: ss(s_of(i, "name")), sub: ss(play::instance_label(&Inst::from_value(i))), text: ss(label), state: ss(kind), letter: ss(hm::mark_letter(s_of(i, "name"))), face: Image::default(), has_face: false, flag: sid != "ready", flag2: false, progress: 0.0, level: 0 }
+            CardRow {
+                id: ss(id),
+                title: ss(s_of(i, "name")),
+                sub: ss(play::instance_label(&Inst::from_value(i))),
+                text: ss(label),
+                state: ss(kind),
+                letter: ss(hm::mark_letter(s_of(i, "name"))),
+                face: Image::default(),
+                has_face: false,
+                flag: sid != "ready",
+                flag2: false,
+                progress: 0.0,
+                level: 0,
+            }
         })
         .collect();
     u.set_inst_rows(ModelRc::new(VecModel::from(rows)));
@@ -1474,7 +1900,12 @@ fn draw_account_card(s: &mut State) {
     let card = hm::account_card(&view);
     match card {
         hm::AccountCard::Add { .. } => w.global::<U4>().set_account_has(false),
-        hm::AccountCard::Active { name, kind, others, manage } => {
+        hm::AccountCard::Active {
+            name,
+            kind,
+            others,
+            manage,
+        } => {
             let active = acc::active_account(&view).cloned().unwrap_or(Value::Null);
             let (face, has) = head_for(s, &active);
             let rows: Vec<CardRow> = others
@@ -1482,7 +1913,20 @@ fn draw_account_card(s: &mut State) {
                 .map(|(id, n, k)| {
                     let a = find_account(s, id).unwrap_or(Value::Null);
                     let (f, h) = head_for(s, &a);
-                    CardRow { id: ss(id.clone()), title: ss(n.clone()), sub: ss(k.clone()), text: ss(""), state: ss(""), letter: ss(sk::tile_letter(n)), face: f, has_face: h, flag: false, flag2: false, progress: 0.0, level: 0 }
+                    CardRow {
+                        id: ss(id.clone()),
+                        title: ss(n.clone()),
+                        sub: ss(k.clone()),
+                        text: ss(""),
+                        state: ss(""),
+                        letter: ss(sk::tile_letter(n)),
+                        face: f,
+                        has_face: h,
+                        flag: false,
+                        flag2: false,
+                        progress: 0.0,
+                        level: 0,
+                    }
                 })
                 .collect();
             let u = w.global::<U4>();
@@ -1508,7 +1952,10 @@ fn start_home_figure(s: &mut State) {
         return;
     }
     let active = acc::active_account(&s.core.store.get().accounts).cloned();
-    let name = active.as_ref().map(|a| s_of(a, "name").to_string()).unwrap_or_else(|| t("common.player"));
+    let name = active
+        .as_ref()
+        .map(|a| s_of(a, "name").to_string())
+        .unwrap_or_else(|| t("common.player"));
     let accent = accent_hex(s);
     let tex = sk::default_skin(&name, &accent);
     u.set_home_figure_label(t("hero_skin_preview.player_model_drag_or_use_the").into());
@@ -1518,28 +1965,38 @@ fn start_home_figure(s: &mut State) {
     // the account's own skin replaces the painted one once it is known
     if let Some(a) = active {
         if !s_of(&a, "skin_url").is_empty() {
-            call(&s.core.clone(), "get_account_skin", vec![json!(s_of(&a, "id"))], |s, r| {
-                if let (Some(tex), Some(f)) = (r.ok().and_then(|v| v["data"].as_str().and_then(decode_b64_png)), s.fig.as_mut()) {
-                    let now = s.started.elapsed().as_secs_f64() * 1000.0;
-                    f.set_skin(now, tex, false);
-                }
-            });
+            call(
+                s,
+                "get_account_skin",
+                vec![json!(s_of(&a, "id"))],
+                |s, r| {
+                    if let (Some(tex), Some(f)) = (
+                        r.ok()
+                            .and_then(|v| v["data"].as_str().and_then(decode_b64_png)),
+                        s.fig.as_mut(),
+                    ) {
+                        let now = s.started.elapsed().as_secs_f64() * 1000.0;
+                        f.set_skin(now, tex, false);
+                    }
+                },
+            );
         }
     }
     if prefs.skin == "flat" {
         paint_figure(s, true); // reduced motion: one still frame
         return;
     }
-    s.fig_timer.start(TimerMode::Repeated, Duration::from_millis(16), || {
-        with(|s| paint_figure(s, false));
-    });
+    s.fig_timer
+        .start(TimerMode::Repeated, Duration::from_millis(16), || {
+            with(|s| paint_figure(s, false));
+        });
     paint_figure(s, true);
 }
 
 fn horizon_load(s: &mut State) {
     s.home.horizon = None;
     draw_horizon(s);
-    call(&s.core.clone(), "horizon_status", vec![], |s, r| {
+    call(s, "horizon_status", vec![], |s, r| {
         s.home.horizon = Some(r);
         draw_horizon(s);
     });
@@ -1577,7 +2034,7 @@ fn draw_horizon(s: &mut State) {
 fn servers_load(s: &mut State) {
     s.home.servers = None;
     draw_servers(s);
-    call(&s.core.clone(), "list_home_servers", vec![], |s, r| {
+    call(s, "list_home_servers", vec![], |s, r| {
         match r {
             Ok(v) => s.home.servers = Some(v.as_array().cloned().unwrap_or_default()),
             Err(e) => {
@@ -1600,7 +2057,7 @@ fn servers_ping(s: &mut State) {
     }
     s.home.pinging = true;
     draw_servers(s);
-    call(&s.core.clone(), "ping_home_servers", vec![], |s, r| {
+    call(s, "ping_home_servers", vec![], |s, r| {
         s.home.pinging = false;
         match r {
             Ok(v) => {
@@ -1627,14 +2084,42 @@ fn draw_servers(s: &mut State) {
         .iter()
         .flatten()
         .map(|sv| {
-            let c = hm::server_card(sv, s.home.results.get(s_of(sv, "id")), s.home.pinging, inst.as_ref());
-            let face = c.favicon.as_deref().and_then(|f| f.strip_prefix("data:image/png;base64,")).and_then(decode_b64_png);
+            let c = hm::server_card(
+                sv,
+                s.home.results.get(s_of(sv, "id")),
+                s.home.pinging,
+                inst.as_ref(),
+            );
+            let face = c
+                .favicon
+                .as_deref()
+                .and_then(|f| f.strip_prefix("data:image/png;base64,"))
+                .and_then(decode_b64_png);
             let (img, has) = match face {
                 Some(t) => (rgba_image(&t.data, t.w, t.h), true),
                 None => (Image::default(), false),
             };
-            let level = c.latency_ms.map(|ms| crate::kit::signal::level(ms as f64) as i32).unwrap_or(0);
-            CardRow { id: ss(c.id), title: ss(c.name), sub: ss(match c.latency_ms { Some(ms) => format!("{} · {ms} ms", c.motd), None => c.motd }), text: ss(c.count), state: ss(c.state), letter: ss(c.letter), face: img, has_face: has, flag: c.can_join, flag2: false, progress: 0.0, level }
+            let level = c
+                .latency_ms
+                .map(|ms| crate::kit::signal::level(ms as f64) as i32)
+                .unwrap_or(0);
+            CardRow {
+                id: ss(c.id),
+                title: ss(c.name),
+                sub: ss(match c.latency_ms {
+                    Some(ms) => format!("{} · {ms} ms", c.motd),
+                    None => c.motd,
+                }),
+                text: ss(c.count),
+                state: ss(c.state),
+                letter: ss(c.letter),
+                face: img,
+                has_face: has,
+                flag: c.can_join,
+                flag2: false,
+                progress: 0.0,
+                level,
+            }
         })
         .collect();
     u.set_servers(ModelRc::new(VecModel::from(cards)));
@@ -1643,7 +2128,7 @@ fn draw_servers(s: &mut State) {
 fn home_launch_call(s: &mut State, id: &str, confirmed: bool, quick: Option<Value>) {
     let c = crate::kit::calls::launch_instance(id, confirmed, quick.clone());
     let id = id.to_string();
-    call(&s.core.clone(), c.name, c.args, move |s, r| match r {
+    call(s, c.name, c.args, move |s, r| match r {
         Ok(v) => {
             if let Some(m) = play::launch_notice(&v) {
                 toast(s, crate::overlay::Kind::Info, &m);
@@ -1651,12 +2136,26 @@ fn home_launch_call(s: &mut State, id: &str, confirmed: bool, quick: Option<Valu
         }
         Err(e) => match play::launch_failure(&e.code, &e.message) {
             play::LaunchFail::Blocked => {
-                let name = s.home.instances.iter().find(|i| s_of(i, "id") == id).map(|i| s_of(i, "name").to_string()).unwrap_or_else(|| t("play.this_instance"));
+                let name = s
+                    .home
+                    .instances
+                    .iter()
+                    .find(|i| s_of(i, "id") == id)
+                    .map(|i| s_of(i, "name").to_string())
+                    .unwrap_or_else(|| t("play.this_instance"));
                 let mut a = json!({"id": id});
                 if let Some(q) = quick {
                     a["quick"] = q;
                 }
-                open_confirm(s, Confirm::LaunchAnyway, a, name, e.message.clone(), t("common.play"), true);
+                open_confirm(
+                    s,
+                    Confirm::LaunchAnyway,
+                    a,
+                    name,
+                    e.message.clone(),
+                    t("common.play"),
+                    true,
+                );
             }
             play::LaunchFail::Toast { message, goto } => {
                 toast(s, crate::overlay::Kind::Error, &message);
@@ -1679,7 +2178,7 @@ pub(crate) fn home_stop() {
     with(|s| {
         if let Some(id) = s.home.current.clone() {
             let c = crate::kit::calls::stop_instance(&id);
-            call(&s.core.clone(), c.name, c.args, |s, r| {
+            call(s, c.name, c.args, |s, r| {
                 if let Err(e) = r {
                     toast(s, crate::overlay::Kind::Error, &e.message);
                 }
@@ -1689,27 +2188,41 @@ pub(crate) fn home_stop() {
 }
 pub(crate) fn home_pick_toggle() {
     with(|s| {
-        let Some(cur) = current_instance(s) else { return };
+        let Some(cur) = current_instance(s) else {
+            return;
+        };
         let rows = hm::launch_menu(&s.home.instances, &cur, s.home.quick.as_ref());
         s.home.menu = rows.clone();
         if let Some(w) = s.win.upgrade() {
             let u = w.global::<U4>();
             u.set_launch_menu_open(!u.get_launch_menu_open());
-            u.set_launch_menu(ModelRc::new(VecModel::from(rows.iter().map(menu_row).collect::<Vec<_>>())));
+            u.set_launch_menu(ModelRc::new(VecModel::from(
+                rows.iter().map(menu_row).collect::<Vec<_>>(),
+            )));
         }
-        if s.home.quick.is_none() && hm::quick_play_ok(s_of(&cur, "mc_version"), s_of(&cur, "type")) {
+        if s.home.quick.is_none() && hm::quick_play_ok(s_of(&cur, "mc_version"), s_of(&cur, "type"))
+        {
             let id = s_of(&cur, "id").to_string();
             let [(wn, wa), (sn, sa)] = hm::quick_calls(&id);
-            call(&s.core.clone(), wn, wa, move |s, rw| {
-                let worlds = rw.ok().and_then(|v| v.as_array().cloned()).unwrap_or_default();
-                call(&s.core.clone(), sn, sa, move |s, rs| {
-                    let servers = rs.ok().and_then(|v| v.as_array().cloned()).unwrap_or_default();
+            call(s, wn, wa, move |s, rw| {
+                let worlds = rw
+                    .ok()
+                    .and_then(|v| v.as_array().cloned())
+                    .unwrap_or_default();
+                call(s, sn, sa, move |s, rs| {
+                    let servers = rs
+                        .ok()
+                        .and_then(|v| v.as_array().cloned())
+                        .unwrap_or_default();
                     s.home.quick = Some(hm::quick_lists(&worlds, &servers));
                     if let Some(cur) = current_instance(s) {
                         let rows = hm::launch_menu(&s.home.instances, &cur, s.home.quick.as_ref());
                         s.home.menu = rows.clone();
                         if let Some(w) = s.win.upgrade() {
-                            w.global::<U4>().set_launch_menu(ModelRc::new(VecModel::from(rows.iter().map(menu_row).collect::<Vec<_>>())));
+                            w.global::<U4>()
+                                .set_launch_menu(ModelRc::new(VecModel::from(
+                                    rows.iter().map(menu_row).collect::<Vec<_>>(),
+                                )));
                         }
                     }
                 });
@@ -1718,15 +2231,25 @@ pub(crate) fn home_pick_toggle() {
     });
 }
 fn menu_row(r: &hm::LaunchRow) -> crate::shell::ui::RowMenu {
-    crate::shell::ui::RowMenu { label: ss(r.group.clone().unwrap_or_else(|| r.label.clone())), icon: ss(r.icon.unwrap_or("")), group: r.group.is_some(), checked: r.checked, disabled: r.disabled || r.action.is_none() && r.group.is_none() }
+    crate::shell::ui::RowMenu {
+        label: ss(r.group.clone().unwrap_or_else(|| r.label.clone())),
+        icon: ss(r.icon.unwrap_or("")),
+        group: r.group.is_some(),
+        checked: r.checked,
+        disabled: r.disabled || r.action.is_none() && r.group.is_none(),
+    }
 }
 pub(crate) fn launch_menu_chose(i: i32) {
     with(|s| {
-        let Some(row) = s.home.menu.get(i as usize).cloned() else { return };
+        let Some(row) = s.home.menu.get(i as usize).cloned() else {
+            return;
+        };
         if let Some(w) = s.win.upgrade() {
             w.global::<U4>().set_launch_menu_open(false);
         }
-        let Some(id) = s.home.current.clone() else { return };
+        let Some(id) = s.home.current.clone() else {
+            return;
+        };
         match row.action {
             Some(hm::LaunchAction::Pick(pid)) => {
                 s.home.current = Some(pid);
@@ -1734,7 +2257,7 @@ pub(crate) fn launch_menu_chose(i: i32) {
             }
             Some(hm::LaunchAction::Start(_)) => home_launch_call(s, &id, false, None),
             Some(hm::LaunchAction::Safe) => {
-                call(&s.core.clone(), "launch_safe_mode", vec![json!(id)], |s, r| {
+                call(s, "launch_safe_mode", vec![json!(id)], |s, r| {
                     if let Err(e) = r {
                         toast(s, crate::overlay::Kind::Error, &e.message);
                     }
@@ -1758,11 +2281,21 @@ pub(crate) fn launch_menu_close() {
 pub(crate) fn quick_tile(i: i32) {
     with(|s| {
         let q = hm::quick_row(&s.home.instances, s.home.current.as_deref());
-        let Some(inst) = q.get(i as usize).cloned() else { return };
+        let Some(inst) = q.get(i as usize).cloned() else {
+            return;
+        };
         let id = s_of(&inst, "id").to_string();
         s.home.current = Some(id.clone());
         select_current(s);
-        let running = play::is_active(s.core.store.get().games.get(&id).and_then(|g| g["state"].as_str()).unwrap_or(""));
+        let running = play::is_active(
+            s.core
+                .store
+                .get()
+                .games
+                .get(&id)
+                .and_then(|g| g["state"].as_str())
+                .unwrap_or(""),
+        );
         if !running {
             home_launch_call(s, &id, false, None);
         }
@@ -1791,7 +2324,7 @@ pub(crate) fn home_console() {
 pub(crate) fn home_repair() {
     with(|s| {
         if let Some(id) = s.home.current.clone() {
-            call(&s.core.clone(), "repair_instance", vec![json!(id)], |s, r| match r {
+            call(s, "repair_instance", vec![json!(id)], |s, r| match r {
                 Ok(_) => toast(s, crate::overlay::Kind::Info, &hm::repair_started_toast()),
                 Err(e) => toast(s, crate::overlay::Kind::Error, &e.message),
             });
@@ -1802,7 +2335,12 @@ pub(crate) fn home_dismiss() {
     with(|s| {
         let st = s.core.store.get();
         let (_, lt) = tasks_of(s);
-        let game = s.home.current.as_deref().and_then(|id| st.games.get(id)).cloned();
+        let game = s
+            .home
+            .current
+            .as_deref()
+            .and_then(|id| st.games.get(id))
+            .cloned();
         if let Some(p) = s.home.panel.as_mut() {
             p.dismiss(game.as_ref(), &lt);
         }
@@ -1820,14 +2358,37 @@ pub(crate) fn log_toggle() {
 }
 pub(crate) fn server_join(i: i32) {
     with(|s| {
-        let Some(sv) = s.home.servers.as_ref().and_then(|r| r.get(i as usize)).cloned() else { return };
-        let Some(cur) = current_instance(s) else { return };
-        home_launch_call(s, s_of(&cur, "id"), false, Some(hm::join_arg(s_of(&sv, "id"))));
+        let Some(sv) = s
+            .home
+            .servers
+            .as_ref()
+            .and_then(|r| r.get(i as usize))
+            .cloned()
+        else {
+            return;
+        };
+        let Some(cur) = current_instance(s) else {
+            return;
+        };
+        home_launch_call(
+            s,
+            s_of(&cur, "id"),
+            false,
+            Some(hm::join_arg(s_of(&sv, "id"))),
+        );
     });
 }
 pub(crate) fn server_remove(i: i32) {
     with(|s| {
-        let Some(sv) = s.home.servers.as_ref().and_then(|r| r.get(i as usize)).cloned() else { return };
+        let Some(sv) = s
+            .home
+            .servers
+            .as_ref()
+            .and_then(|r| r.get(i as usize))
+            .cloned()
+        else {
+            return;
+        };
         let (t_, b, ok) = hm::remove_server_dialog(s_of(&sv, "name"));
         open_confirm(s, Confirm::RemoveServer, sv, t_, b, ok, true);
     });
@@ -1856,7 +2417,7 @@ pub(crate) fn server_save() {
         let Some(w) = s.win.upgrade() else { return };
         let u = w.global::<U4>();
         let (n, a) = hm::add_server_call(&u.get_server_name(), &u.get_server_address());
-        call(&s.core.clone(), n, a, |s, r| {
+        call(s, n, a, |s, r| {
             let Some(w) = s.win.upgrade() else { return };
             let u = w.global::<U4>();
             match r {
@@ -1880,7 +2441,15 @@ pub(crate) fn account_toggle() {
 pub(crate) fn account_pick(i: i32) {
     with(|s| {
         let view = s.core.store.get().accounts.clone();
-        let others: Vec<Value> = view["accounts"].as_array().map(|l| l.iter().filter(|a| a["id"] != view["active"]).cloned().collect()).unwrap_or_default();
+        let others: Vec<Value> = view["accounts"]
+            .as_array()
+            .map(|l| {
+                l.iter()
+                    .filter(|a| a["id"] != view["active"])
+                    .cloned()
+                    .collect()
+            })
+            .unwrap_or_default();
         if let Some(a) = others.get(i as usize) {
             s.home.account_open = false;
             acct_call(s, "set_active_account", s_of(a, "id"), |_| {});
@@ -1896,7 +2465,7 @@ pub(crate) fn now_stop(i: i32) {
         let row = w.global::<U4>().get_now_rows().row_data(i as usize);
         if let Some(r) = row {
             let c = crate::kit::calls::stop_instance(&r.id);
-            call(&s.core.clone(), c.name, c.args, |_, _| {});
+            call(s, c.name, c.args, |_, _| {});
         }
     });
 }
@@ -1914,7 +2483,15 @@ pub(crate) fn inst_play(i: i32) {
     with(|s| {
         if let Some(x) = inst_at(s, i) {
             let id = s_of(&x, "id").to_string();
-            let running = play::is_active(s.core.store.get().games.get(&id).and_then(|g| g["state"].as_str()).unwrap_or(""));
+            let running = play::is_active(
+                s.core
+                    .store
+                    .get()
+                    .games
+                    .get(&id)
+                    .and_then(|g| g["state"].as_str())
+                    .unwrap_or(""),
+            );
             if running {
                 navigate(&hm::instance_href(&id, Some("console")));
             } else {
@@ -1928,7 +2505,7 @@ pub(crate) fn inst_more(i: i32) {
         if let Some(x) = inst_at(s, i) {
             // the row's menu: open, console, repair. The first entry opens the instance (a native menu popup arrives with the shell's menu host).
             let id = s_of(&x, "id").to_string();
-            call(&s.core.clone(), "repair_instance", vec![json!(id)], |s, r| match r {
+            call(s, "repair_instance", vec![json!(id)], |s, r| match r {
                 Ok(_) => toast(s, crate::overlay::Kind::Info, &hm::repair_started_toast()),
                 Err(e) => toast(s, crate::overlay::Kind::Error, &e.message),
             });
@@ -1940,7 +2517,7 @@ pub(crate) fn inst_all() {
 }
 pub(crate) fn hz_check() {
     with(|s| {
-        call(&s.core.clone(), "horizon_check_update", vec![], |s, r| {
+        call(s, "horizon_check_update", vec![], |s, r| {
             match r {
                 Ok(v) => s.home.newer = Some(v),
                 Err(e) => toast(s, crate::overlay::Kind::Error, &e.message),
@@ -1957,7 +2534,10 @@ pub(crate) fn hz_retry() {
 }
 pub(crate) fn community_open() {
     with(|s| {
-        let url = s.core.store.get().ui()["community_url"].as_str().unwrap_or("").to_string();
+        let url = s.core.store.get().ui()["community_url"]
+            .as_str()
+            .unwrap_or("")
+            .to_string();
         open_external(s, &url);
     });
 }
@@ -1966,7 +2546,7 @@ pub(crate) fn action_tile(i: i32) {
         0 => navigate("#/instances?new=1"),
         1 => navigate("#/discover"),
         _ => {
-            call(&s.core.clone(), "open_folder", vec![json!("data")], |s, r| {
+            call(s, "open_folder", vec![json!("data")], |s, r| {
                 if let Err(e) = r {
                     toast(s, crate::overlay::Kind::Error, &e.message);
                 }
@@ -2006,7 +2586,7 @@ pub fn onboarding(ob: Option<Value>) {
 fn wizard_skip(s: &mut State) {
     let Some(w) = s.wizard.as_mut() else { return };
     let (n, a) = w.skip_call();
-    call(&s.core.clone(), n, a, |s, r| match r {
+    call(s, n, a, |s, r| match r {
         Err(e) => toast(s, crate::overlay::Kind::Error, &e.message),
         Ok(_) => {
             if let Some(w) = s.wizard.as_mut() {
@@ -2043,27 +2623,28 @@ fn wizard_enter(s: &mut State) {
     s.wz_busy = false;
     match step.as_str() {
         "folder" => {
-            call(&s.core.clone(), "get_data_folder", vec![], |s, r| {
+            call(s, "get_data_folder", vec![], |s, r| {
                 s.wz_folder = r.ok();
                 wizard_draw(s);
             });
         }
         "import" => {
             s.wz_import = None;
-            call(&s.core.clone(), "list_import_sources", vec![], |s, r| {
+            call(s, "list_import_sources", vec![], |s, r| {
                 s.wz_import = Some(r);
                 wizard_draw(s);
             });
         }
         "instance" => {
             s.wz_instances = None;
-            call(&s.core.clone(), "list_instances", vec![], |s, r| {
-                s.wz_instances = Some(r.map(|v| v["instances"].as_array().cloned().unwrap_or_default()));
+            call(s, "list_instances", vec![], |s, r| {
+                s.wz_instances =
+                    Some(r.map(|v| v["instances"].as_array().cloned().unwrap_or_default()));
                 wizard_draw(s);
             });
         }
         "done" => {
-            call(&s.core.clone(), "get_data_folder", vec![], |s, r| {
+            call(s, "get_data_folder", vec![], |s, r| {
                 s.wz_folder = r.ok();
                 wizard_draw(s);
             });
@@ -2081,11 +2662,19 @@ fn footer_to(u: &U4<'_>, f: &wz::Footer) {
         u.set_wz_primary_on(!p.disabled);
         u.set_wz_primary_busy(p.busy);
     }
-    u.set_wz_extra(f.extra.as_ref().map(|e| e.0.clone()).unwrap_or_default().into());
+    u.set_wz_extra(
+        f.extra
+            .as_ref()
+            .map(|e| e.0.clone())
+            .unwrap_or_default()
+            .into(),
+    );
 }
 
 fn wizard_draw(s: &mut State) {
-    let (Some(win), Some(w)) = (s.win.upgrade(), s.wizard.as_ref()) else { return };
+    let (Some(win), Some(w)) = (s.win.upgrade(), s.wizard.as_ref()) else {
+        return;
+    };
     let u = win.global::<U4>();
     u.set_wz_step(w.step.clone().into());
     u.set_wz_index(w.index() as i32);
@@ -2095,28 +2684,73 @@ fn wizard_draw(s: &mut State) {
     let st = s.core.store.get();
     let (title, text): (String, String) = match w.step.as_str() {
         "welcome" => {
-            u.set_wz_points(ModelRc::new(VecModel::from(wz::welcome_points().into_iter().map(|(i, a, b)| ChoiceRow { id: ss(""), icon: ss(i), title: ss(a), text: ss(b) }).collect::<Vec<_>>())));
-            (t("wizard_welcome.welcome_to_vortexmc"), t("wizard_welcome.five_quick_steps_and_you_can"))
+            u.set_wz_points(ModelRc::new(VecModel::from(
+                wz::welcome_points()
+                    .into_iter()
+                    .map(|(i, a, b)| ChoiceRow {
+                        id: ss(""),
+                        icon: ss(i),
+                        title: ss(a),
+                        text: ss(b),
+                    })
+                    .collect::<Vec<_>>(),
+            )));
+            (
+                t("wizard_welcome.welcome_to_vortexmc"),
+                t("wizard_welcome.five_quick_steps_and_you_can"),
+            )
         }
         "look" => {
-            u.set_wz_themes(ModelRc::new(VecModel::from(wz::theme_cards().into_iter().map(|(id, n)| ChoiceRow { id: ss(id), icon: ss(""), title: ss(n), text: ss("") }).collect::<Vec<_>>())));
+            u.set_wz_themes(ModelRc::new(VecModel::from(
+                wz::theme_cards()
+                    .into_iter()
+                    .map(|(id, n)| ChoiceRow {
+                        id: ss(id),
+                        icon: ss(""),
+                        title: ss(n),
+                        text: ss(""),
+                    })
+                    .collect::<Vec<_>>(),
+            )));
             u.set_wz_theme(s.wz_theme as i32);
             u.set_wz_accents(strs(wz::ACCENTS.iter().map(|c| c.to_string()).collect()));
             u.set_wz_accent(s.wz_accent as i32);
             u.set_wz_accent_label(t("wizard_look.accent_color").into());
-            (t("wizard_look.choose_a_look"), t("wizard_look.pick_a_theme_and_an_accent"))
+            (
+                t("wizard_look.choose_a_look"),
+                t("wizard_look.pick_a_theme_and_an_accent"),
+            )
         }
         "folder" => {
             let view = s.wz_folder.clone().unwrap_or(Value::Null);
             footer = wz::folder_footer(&view, w.index() == 0);
             u.set_wz_folder_path(s_of(&view, "path").into());
-            u.set_wz_folder_label(t(if view["is_default"].as_bool() == Some(true) { "datafolder.current_folder_default" } else { "datafolder.current_folder" }).into());
+            u.set_wz_folder_label(
+                t(if view["is_default"].as_bool() == Some(true) {
+                    "datafolder.current_folder_default"
+                } else {
+                    "datafolder.current_folder"
+                })
+                .into(),
+            );
             u.set_wz_folder_choose(t("datafolder.choose_another_folder").into());
             u.set_wz_folder_open(t("common.open").into());
             u.set_wz_folder_default(t("datafolder.use_the_default").into());
-            u.set_wz_folder_default_on(!(view["is_default"].as_bool() == Some(true) && view["pending"].is_null()));
-            u.set_wz_folder_warn(if view["pending"].is_string() { t("datafolder.restart_to_use_the_new_folder") } else { String::new() }.into());
-            (t("wizard_folder.where_should_files_go"), t("wizard_folder.game_files_instances_worlds_and_backups"))
+            u.set_wz_folder_default_on(
+                !(view["is_default"].as_bool() == Some(true) && view["pending"].is_null()),
+            );
+            u.set_wz_folder_warn(
+                if view["pending"].is_string() {
+                    t("datafolder.restart_to_use_the_new_folder")
+                } else {
+                    String::new()
+                }
+                .into(),
+            );
+            (
+                t("wizard_folder.where_should_files_go"),
+                t("wizard_folder.game_files_instances_worlds_and_backups"),
+            )
         }
         "profile" => {
             match wz::profile_step(&st.accounts) {
@@ -2129,11 +2763,26 @@ fn wizard_draw(s: &mut State) {
                     u.set_wz_have(false);
                     u.set_wz_name_label(t("wizard_profile.player_name").into());
                     u.set_wz_name_hint(wz::profile_hint().into());
-                    footer.primary = Some(wz::Primary { label: t("wizard_profile.create_profile"), icon: None, disabled: s.wz_busy, busy: s.wz_busy, action: wz::Action::CreateProfile });
+                    footer.primary = Some(wz::Primary {
+                        label: t("wizard_profile.create_profile"),
+                        icon: None,
+                        disabled: s.wz_busy,
+                        busy: s.wz_busy,
+                        action: wz::Action::CreateProfile,
+                    });
                 }
             }
-            u.set_wz_name_error(s.wz_error.as_ref().map(|e| e.1.clone()).unwrap_or_default().into());
-            (t("wizard_profile.who_is_playing"), t("wizard_profile.an_offline_profile_is_just_a"))
+            u.set_wz_name_error(
+                s.wz_error
+                    .as_ref()
+                    .map(|e| e.1.clone())
+                    .unwrap_or_default()
+                    .into(),
+            );
+            (
+                t("wizard_profile.who_is_playing"),
+                t("wizard_profile.an_offline_profile_is_just_a"),
+            )
         }
         "import" => {
             u.set_wz_import_button(t("wizard_import.import_instances").into());
@@ -2157,10 +2806,23 @@ fn wizard_draw(s: &mut State) {
                     }
                 },
             }
-            (t("wizard_import.bring_your_instances"), t("wizard_import.copied_never_changed"))
+            (
+                t("wizard_import.bring_your_instances"),
+                t("wizard_import.copied_never_changed"),
+            )
         }
         "instance" => {
-            u.set_wz_types(ModelRc::new(VecModel::from(wz::instance_type_cards().into_iter().map(|(id, ic, a, b)| ChoiceRow { id: ss(id), icon: ss(ic), title: ss(a), text: ss(b) }).collect::<Vec<_>>())));
+            u.set_wz_types(ModelRc::new(VecModel::from(
+                wz::instance_type_cards()
+                    .into_iter()
+                    .map(|(id, ic, a, b)| ChoiceRow {
+                        id: ss(id),
+                        icon: ss(ic),
+                        title: ss(a),
+                        text: ss(b),
+                    })
+                    .collect::<Vec<_>>(),
+            )));
             u.set_wz_type(s.wz_type as i32);
             u.set_wz_type_label(t("wizard_instance.instance_type").into());
             u.set_wz_iname_label(t("wizard_instance.name_optional").into());
@@ -2171,14 +2833,34 @@ fn wizard_draw(s: &mut State) {
                     u.set_wz_inst_state("failed".into());
                     u.set_wz_error_title(t("wizard_instance.could_not_read_your_instances").into());
                     u.set_wz_error_body(e.message.clone().into());
-                    footer = wz::Footer { back: footer.back, primary: Some(wz::Primary { label: t("wizard_instance.skip_for_now"), icon: None, disabled: false, busy: false, action: wz::Action::Next }), extra: None };
+                    footer = wz::Footer {
+                        back: footer.back,
+                        primary: Some(wz::Primary {
+                            label: t("wizard_instance.skip_for_now"),
+                            icon: None,
+                            disabled: false,
+                            busy: false,
+                            action: wz::Action::Next,
+                        }),
+                        extra: None,
+                    };
                 }
                 Some(Ok(list)) => match wz::instance_step(w.made.as_ref(), list) {
                     wz::InstanceStep::Done { name, text } => {
                         u.set_wz_inst_state("done".into());
                         u.set_wz_inst_name(name.into());
                         u.set_wz_inst_text(text.into());
-                        footer = wz::Footer { back: footer.back, primary: Some(wz::Primary { label: t("common.continue"), icon: None, disabled: false, busy: false, action: wz::Action::Next }), extra: None };
+                        footer = wz::Footer {
+                            back: footer.back,
+                            primary: Some(wz::Primary {
+                                label: t("common.continue"),
+                                icon: None,
+                                disabled: false,
+                                busy: false,
+                                action: wz::Action::Next,
+                            }),
+                            extra: None,
+                        };
                     }
                     wz::InstanceStep::Form => {
                         u.set_wz_inst_state("form".into());
@@ -2191,7 +2873,10 @@ fn wizard_draw(s: &mut State) {
                     }
                 },
             }
-            (t("wizard_instance.make_your_first_instance"), t("wizard_instance.an_instance_is_one_copy_of"))
+            (
+                t("wizard_instance.make_your_first_instance"),
+                t("wizard_instance.an_instance_is_one_copy_of"),
+            )
         }
         "done" => {
             let ui = st.ui();
@@ -2199,8 +2884,15 @@ fn wizard_draw(s: &mut State) {
             let acct = acc::active_account(&st.accounts);
             let folder = s.wz_folder.clone().map(Ok);
             let rows = wz::done_rows(look.as_deref(), acct, w.made.as_ref(), folder.as_ref());
-            u.set_wz_rows(ModelRc::new(VecModel::from(rows.into_iter().map(|(k, v)| KV { k: ss(k), v: ss(v) }).collect::<Vec<_>>())));
-            (t("wizard_done.you_are_all_set"), t("wizard_done.setup_can_be_run_again_any"))
+            u.set_wz_rows(ModelRc::new(VecModel::from(
+                rows.into_iter()
+                    .map(|(k, v)| KV { k: ss(k), v: ss(v) })
+                    .collect::<Vec<_>>(),
+            )));
+            (
+                t("wizard_done.you_are_all_set"),
+                t("wizard_done.setup_can_be_run_again_any"),
+            )
         }
         _ => (String::new(), String::new()),
     };
@@ -2211,14 +2903,17 @@ fn wizard_draw(s: &mut State) {
 
 fn look_name(ui: &Value) -> Option<String> {
     let id = ui["theme_id"].as_str().unwrap_or("");
-    wz::theme_cards().into_iter().find(|(i, _)| *i == id).map(|(_, n)| n)
+    wz::theme_cards()
+        .into_iter()
+        .find(|(i, _)| *i == id)
+        .map(|(_, n)| n)
 }
 
 pub(crate) fn wz_back() {
     with(|s| {
         if let Some(w) = s.wizard.as_mut() {
             if let Some((n, a)) = w.back() {
-                s.core.bridge.spawn(n, a, |_| {});
+                call(s, n, a, |_, _| {});
                 wizard_enter(s);
             }
         }
@@ -2228,7 +2923,7 @@ pub(crate) fn wz_back() {
 fn wizard_next(s: &mut State) {
     if let Some(w) = s.wizard.as_mut() {
         if let Some((n, a)) = w.next() {
-            s.core.bridge.spawn(n, a, |_| {});
+            call(s, n, a, |_, _| {});
             wizard_enter(s);
         }
     }
@@ -2237,7 +2932,7 @@ fn wizard_next(s: &mut State) {
 fn wizard_finish(s: &mut State, target: String) {
     let Some(w) = s.wizard.as_ref() else { return };
     let (n, a) = w.finish_call();
-    call(&s.core.clone(), n, a, move |s, r| match r {
+    call(s, n, a, move |s, r| match r {
         Err(e) => toast(s, crate::overlay::Kind::Error, &e.message),
         Ok(_) => {
             if let Some(w) = s.wizard.as_mut() {
@@ -2256,15 +2951,19 @@ pub(crate) fn wz_primary() {
     with(|s| {
         let Some(w) = s.wizard.as_ref() else { return };
         let step = w.step.clone();
-        let folder_pending = s.wz_folder.as_ref().is_some_and(|v| v["pending"].is_string());
+        let folder_pending = s
+            .wz_folder
+            .as_ref()
+            .is_some_and(|v| v["pending"].is_string());
         let have = wz::profile_step(&s.core.store.get().accounts);
         let made = s.wizard.as_ref().and_then(|w| w.made.clone());
-        let has_instance = matches!(&s.wz_instances, Some(Ok(l)) if !l.is_empty()) || made.is_some();
+        let has_instance =
+            matches!(&s.wz_instances, Some(Ok(l)) if !l.is_empty()) || made.is_some();
         match step.as_str() {
             "folder" if folder_pending => {
                 let [(a, aa), (b, ba)] = wz::folder_restart_calls();
-                call(&s.core.clone(), a, aa, move |s, _| {
-                    call(&s.core.clone(), b, ba, |s, r| {
+                call(s, a, aa, move |s, _| {
+                    call(s, b, ba, |s, r| {
                         if let Err(e) = r {
                             toast(s, crate::overlay::Kind::Error, &e.message);
                         }
@@ -2272,7 +2971,9 @@ pub(crate) fn wz_primary() {
                 });
             }
             "profile" if have == wz::ProfileStep::Form => wz_name_submit_inner(s),
-            "instance" if !has_instance && s.wz_instances.as_ref().is_some_and(|r| r.is_ok()) => create_instance(s),
+            "instance" if !has_instance && s.wz_instances.as_ref().is_some_and(|r| r.is_ok()) => {
+                create_instance(s)
+            }
             "done" => {
                 let target = "/".to_string();
                 wizard_finish(s, target);
@@ -2283,10 +2984,17 @@ pub(crate) fn wz_primary() {
 }
 pub(crate) fn wz_extra() {
     with(|s| {
-        let step = s.wizard.as_ref().map(|w| w.step.clone()).unwrap_or_default();
+        let step = s
+            .wizard
+            .as_ref()
+            .map(|w| w.step.clone())
+            .unwrap_or_default();
         if step == "done" {
             if let Some(m) = s.wizard.as_ref().and_then(|w| w.made.clone()) {
-                wizard_finish(s, format!("/instance?id={}", acc::encode_component(s_of(&m, "id"))));
+                wizard_finish(
+                    s,
+                    format!("/instance?id={}", acc::encode_component(s_of(&m, "id"))),
+                );
             }
         } else {
             wizard_next(s); // "Skip for now"
@@ -2316,7 +3024,7 @@ pub(crate) fn wz_accent_chose(i: i32) {
 }
 /// The window behind the setup changes as you click: the same `set_config` of the appearance commit as Settings.
 fn commit_look(s: &mut State, patch: serde_json::Map<String, Value>) {
-    call(&s.core.clone(), "set_config", vec![json!({"ui": patch})], |s, r| {
+    call(s, "set_config", vec![json!({"ui": patch})], |s, r| {
         if let Ok(cfg) = r {
             s.core.adopt_config(cfg);
         }
@@ -2331,7 +3039,7 @@ pub(crate) fn wz_type_chose(i: i32) {
 }
 pub(crate) fn wz_folder_choose() {
     with(|s| {
-        call(&s.core.clone(), "choose_data_folder", vec![], |s, r| {
+        call(s, "choose_data_folder", vec![], |s, r| {
             match r {
                 Ok(v) => s.wz_folder = Some(v),
                 Err(e) => toast(s, crate::overlay::Kind::Error, &e.message),
@@ -2342,12 +3050,12 @@ pub(crate) fn wz_folder_choose() {
 }
 pub(crate) fn wz_folder_open() {
     with(|s| {
-        call(&s.core.clone(), "open_folder", vec![json!("data")], |_, _| {});
+        call(s, "open_folder", vec![json!("data")], |_, _| {});
     });
 }
 pub(crate) fn wz_folder_default() {
     with(|s| {
-        call(&s.core.clone(), "reset_data_folder", vec![], |s, r| {
+        call(s, "reset_data_folder", vec![], |s, r| {
             match r {
                 Ok(v) => s.wz_folder = Some(v),
                 Err(e) => toast(s, crate::overlay::Kind::Error, &e.message),
@@ -2373,7 +3081,7 @@ fn wz_name_submit_inner(s: &mut State) {
             s.wz_error = None;
             s.wz_busy = true;
             wizard_draw(s);
-            call(&s.core.clone(), n, a, |s, r| {
+            call(s, n, a, |s, r| {
                 s.wz_busy = false;
                 match r {
                     Ok(v) => {
@@ -2413,34 +3121,45 @@ fn create_instance(s: &mut State) {
     };
     if kind == "horizon" {
         let (n, a) = wz::create_call(kind, &name, "");
-        call(&s.core.clone(), n, a, finish);
+        call(s, n, a, finish);
         return;
     }
-    call(&s.core.clone(), "list_versions", vec![json!(false)], move |s, rv| {
+    call(s, "list_versions", vec![json!(false)], move |s, rv| {
         let versions = match rv {
             Ok(v) => v,
             Err(e) => return finish(s, Err(e)),
         };
-        let go = move |s: &mut State, games: Value| {
-            match wz::pick_version(kind, &versions, &games) {
-                Err(m) => finish(s, Err(ApiError { code: "error".into(), message: m, details: json!({}) })),
-                Ok(mc) => {
-                    let (n, a) = wz::create_call(kind, &name, &mc);
-                    call(&s.core.clone(), n, a, finish);
-                }
+        let go = move |s: &mut State, games: Value| match wz::pick_version(kind, &versions, &games)
+        {
+            Err(m) => finish(
+                s,
+                Err(ApiError {
+                    code: "error".into(),
+                    message: m,
+                    details: json!({}),
+                }),
+            ),
+            Ok(mc) => {
+                let (n, a) = wz::create_call(kind, &name, &mc);
+                call(s, n, a, finish);
             }
         };
         if kind == "vanilla" {
             go(s, Value::Null);
         } else {
-            call(&s.core.clone(), "list_loader_games", vec![json!("fabric"), json!(false)], move |s, rg| match rg {
-                Ok(g) => go(s, g),
-                Err(e) => {
-                    s.wz_busy = false;
-                    s.wz_error = Some(wz::create_error(&e));
-                    wizard_draw(s);
-                }
-            });
+            call(
+                s,
+                "list_loader_games",
+                vec![json!("fabric"), json!(false)],
+                move |s, rg| match rg {
+                    Ok(g) => go(s, g),
+                    Err(e) => {
+                        s.wz_busy = false;
+                        s.wz_error = Some(wz::create_error(&e));
+                        wizard_draw(s);
+                    }
+                },
+            );
         }
     });
 }
@@ -2448,14 +3167,23 @@ fn create_instance(s: &mut State) {
 fn install_icons(win: &AppWindow) {
     use crate::shell::ui::IconSet;
     fn img(svg: Option<String>) -> Image {
-        svg.and_then(|s| Image::load_from_svg_data(s.as_bytes()).ok()).unwrap_or_default()
+        svg.and_then(|s| Image::load_from_svg_data(s.as_bytes()).ok())
+            .unwrap_or_default()
     }
     let icons = win.global::<IconSet>();
     icons.on_icon(|name: SharedString, size: f32| {
-        let px = if size <= 18.0 { 16 } else if size <= 22.0 { 20 } else { 24 };
+        let px = if size <= 18.0 {
+            16
+        } else if size <= 22.0 {
+            20
+        } else {
+            24
+        };
         img(crate::icons::svg(&name, px, "#000000"))
     });
-    icons.on_block(|key: SharedString, size: f32| img(crate::icons::block_svg(&key, size.max(8.0) as u32)));
+    icons.on_block(|key: SharedString, size: f32| {
+        img(crate::icons::block_svg(&key, size.max(8.0) as u32))
+    });
     icons.on_glyph(|id: SharedString, _: f32| img(Some(crate::icons::glyph_svg(&id, "#000000"))));
     icons.on_ring(|p: f32, size: f32| {
         let c = 2.0 * std::f32::consts::PI * 16.0;
@@ -2547,4 +3275,50 @@ fn wire(u: &U4<'_>) {
     u.on_wz_type_chose(wz_type_chose);
     u.on_wz_import_clicked(wz_import);
     u.on_wz_name_submit(wz_name_submit);
+}
+
+/// Hooks for the headless tests (tests/u4.rs): no event loop runs there, so calls run inline and events are fed by hand.
+pub mod testing {
+    use super::*;
+    pub fn sync_calls(on: bool) {
+        with(|s| s.sync = on);
+    }
+    pub fn navigate(route: &str, query: &[(&str, &str)]) {
+        navigated(
+            route,
+            &query
+                .iter()
+                .map(|(k, v)| (k.to_string(), v.to_string()))
+                .collect(),
+        );
+    }
+    pub fn login_event(e: &Value) {
+        with(|s| on_login_event(s, e));
+    }
+    pub fn task_event(t: &Value) {
+        super::task_event(t);
+    }
+    pub fn store_changed() {
+        with(|s| super::store_changed(s));
+    }
+    pub fn take_navigations() -> Vec<String> {
+        NAV_LOG.with(|l| std::mem::take(&mut *l.borrow_mut()))
+    }
+    /// One animation frame of the visible figure; returns its pixel size (0, 0 when none).
+    pub fn frame() -> (usize, usize) {
+        with(|s| {
+            paint_figure(s, true);
+            s.fig.as_ref().map(|f| f.size()).unwrap_or((0, 0))
+        })
+        .unwrap_or((0, 0))
+    }
+    pub fn figure_bytes() -> usize {
+        with(|s| s.fig.as_ref().map(|f| f.buffer_bytes()).unwrap_or(0)).unwrap_or(0)
+    }
+    pub fn onboarding(ob: Value) {
+        super::onboarding(Some(ob));
+    }
+    pub fn ms_countdown_tick() {
+        with(|s| draw_ms(s));
+    }
 }
