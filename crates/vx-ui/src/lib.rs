@@ -30,6 +30,8 @@ pub mod prefetch;
 pub mod presets;
 pub mod router;
 pub mod routes;
+#[cfg(feature = "gui")]
+pub mod u6view;
 pub mod session;
 #[cfg(feature = "gui")]
 pub mod shell;

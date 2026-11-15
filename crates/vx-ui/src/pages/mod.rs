@@ -11,6 +11,7 @@ pub mod modpacks;
 pub mod packs;
 pub mod port;
 pub mod removal;
+pub mod snap;
 pub mod review;
 pub mod transfer;
 pub mod trash;

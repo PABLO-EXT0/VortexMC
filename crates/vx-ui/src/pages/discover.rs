@@ -331,11 +331,18 @@ impl Discover {
     /// `list_content_categories(kind)` for the current kind; a failure is an empty list; a category that does not exist
     /// there is dropped. Returns false when a newer request superseded this one.
     pub fn load_categories(&mut self, api: &dyn Api) -> bool {
+        let (mine, kind) = self.categories_request();
+        let list = api.call("list_content_categories", vec![json!(kind)]).ok();
+        self.apply_categories(mine, list)
+    }
+
+    /// The split form for a caller that must not hold the controller across the call: (token, kind) now, answer later.
+    pub fn categories_request(&mut self) -> (u64, String) {
         self.cat_seq += 1;
-        let mine = self.cat_seq;
-        let list = api
-            .call("list_content_categories", vec![json!(self.ui.kind)])
-            .ok();
+        (self.cat_seq, self.ui.kind.clone())
+    }
+
+    pub fn apply_categories(&mut self, mine: u64, list: Option<Value>) -> bool {
         if mine != self.cat_seq {
             return false;
         }
@@ -379,9 +386,8 @@ impl Discover {
         self.token += 1;
         if reset {
             self.page = 0;
-            self.hits.clear();
             self.has_more = false;
-            self.dimmed = true; // old results stay (dimmed) while a fast search runs
+            self.dimmed = true; // old results stay (dimmed) until the answer replaces them, or the skeleton shows
         } else {
             self.page += 1;
         }
@@ -402,6 +408,7 @@ impl Discover {
     pub fn show_skeleton(&mut self, token: u64) {
         if token == self.token {
             self.dimmed = false;
+            self.hits.clear();
             self.body = Body::Loading;
         }
     }
@@ -419,6 +426,7 @@ impl Discover {
                     return Applied::Silent;
                 }
                 let offline = e.code == "offline" || e.code == "network";
+                self.hits.clear();
                 self.body = Body::Failed {
                     offline,
                     title: if offline {
@@ -473,14 +481,21 @@ impl Discover {
 
     /// `list_installed_content(instance)`: the Installed badges are a convenience, a failure costs only them.
     pub fn refresh_installed(&mut self, api: &dyn Api) {
+        let id = self.installed_request();
+        let list = id.and_then(|id| api.call("list_installed_content", vec![json!(id)]).ok());
+        self.apply_installed(list);
+    }
+
+    /// The instance whose installed content to ask for (None: browse only), clearing the old badges.
+    pub fn installed_request(&mut self) -> Option<String> {
         self.installed.clear();
-        let Some(id) = self.ui.instance.clone().filter(|i| !i.is_empty()) else { return };
-        if let Ok(list) = api.call("list_installed_content", vec![json!(id)]) {
-            for e in list.as_array().unwrap_or(&vec![]) {
-                if e["present"].as_bool() == Some(true) {
-                    self.installed
-                        .insert(format!("{}:{}", s(e, "source"), s(e, "project_id")), e.clone());
-                }
+        self.ui.instance.clone().filter(|i| !i.is_empty())
+    }
+
+    pub fn apply_installed(&mut self, list: Option<Value>) {
+        for e in list.as_ref().and_then(Value::as_array).unwrap_or(&vec![]) {
+            if e["present"].as_bool() == Some(true) {
+                self.installed.insert(format!("{}:{}", s(e, "source"), s(e, "project_id")), e.clone());
             }
         }
     }

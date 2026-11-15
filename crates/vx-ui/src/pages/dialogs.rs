@@ -21,6 +21,8 @@ pub struct Blk {
     pub enabled: bool,
     pub id: String,
     pub value: f32,
+    /// The current value of an input.
+    pub initial: String,
 }
 
 impl Blk {
@@ -29,6 +31,10 @@ impl Blk {
     }
     pub fn id(mut self, id: &str) -> Self {
         self.id = id.into();
+        self
+    }
+    pub fn initial(mut self, v: &str) -> Self {
+        self.initial = v.into();
         self
     }
     pub fn checked(mut self, on: bool) -> Self {
@@ -260,11 +266,11 @@ pub fn review_blocks(form: &ReviewForm) -> Vec<Blk> {
         }
     }
     if let Some((label, placeholder, hint)) = &v.needs_version {
-        out.push(Blk::new("input", label, placeholder).id("version"));
+        out.push(Blk::new("input", label, placeholder).id("version").initial(&form.version));
         out.push(Blk::new("dim", "", hint));
     }
     if let Some(label) = &v.name_label {
-        out.push(Blk::new("input", label, "").id("name"));
+        out.push(Blk::new("input", label, "").id("name").initial(&form.name));
     }
     if let Some(l) = &v.ok_skipped {
         out.push(Blk::new("check", l, "").id("ok_skipped"));

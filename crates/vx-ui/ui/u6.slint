@@ -15,7 +15,7 @@ export struct U6Card { key: string, title: string, meta: string, summary: string
 export struct U6Row { id: string, kind: string, title: string, sub: string, desc: string, mono: string, badges: [U6Tag], acts: [U6Act], toggle: string, toggle-label: string, selectable: bool, selected: bool,
     thumb: image, has-thumb: bool, rank: string, y: length, h: length }
 // A dialog body block: kind text | dim | warn | banner-info | banner-warning | banner-danger | banner-success | check | select | type | item | kv
-export struct U6Block { kind: string, title: string, text: string, checked: bool, enabled: bool, id: string }
+export struct U6Block { kind: string, title: string, text: string, checked: bool, enabled: bool, id: string, initial: string, value: float }
 
 export global U6Data {
     in property <string> page; // "" | discover | packs | trash
@@ -206,7 +206,20 @@ component U6DialogView inherits Rectangle {
                     if b.kind == "banner-danger": Banner { kind: "danger"; title: b.title; body: b.text; }
                     if b.kind == "item": HorizontalLayout { spacing: Theme.space-3; Rectangle { width: 36px; height: 36px; background: Theme.surface-2; border-radius: Theme.radius-sm; } VerticalLayout { Text { text: b.title; color: Theme.text-1; overflow: elide; } Text { text: b.text; color: Theme.text-3; font-size: Theme.fs-sm; overflow: elide; } } }
                     if b.kind == "check": Check { checked: b.checked; disabled: !b.enabled; label: b.title; hint: b.text; toggled(on) => { U6Data.act("dialog.check", b.id, on ? "1" : "0"); } }
-                    if b.kind == "input": Field { label: b.title; placeholder: b.text; text: b.id == "name" ? U6Data.dlg-text : ""; edited(t) => { U6Data.act("dialog.text", b.id, t); } }
+                    if b.kind == "input": Field { label: b.title; placeholder: b.text; text: b.initial; edited(t) => { U6Data.act("dialog.text", b.id, t); } }
+                    if b.kind == "link": Rectangle {
+                        height: l.preferred-height + Theme.space-3 * 2;
+                        border-radius: Theme.radius-sm;
+                        background: lta.has-hover && b.enabled ? Theme.surface-3 : Theme.surface-2;
+                        opacity: b.enabled ? 1 : 0.5;
+                        accessible-role: button;
+                        accessible-label: b.title;
+                        accessible-enabled: b.enabled;
+                        accessible-action-default => { if b.enabled { U6Data.act("dialog.link", b.id, ""); } }
+                        l := VerticalLayout { padding: Theme.space-3; spacing: 2px; Text { text: b.title; color: Theme.text-1; font-weight: 600; overflow: elide; } Text { text: b.text; color: Theme.text-3; font-size: Theme.fs-sm; wrap: word-wrap; } }
+                        lta := TouchArea { enabled: b.enabled; mouse-cursor: pointer; clicked => { U6Data.act("dialog.link", b.id, ""); } }
+                    }
+                    if b.kind == "progress": VerticalLayout { spacing: 6px; ProgressBar { value: b.value; } Text { text: b.text; color: Theme.text-2; font-size: Theme.fs-sm; } }
                     if b.kind == "type": VerticalLayout {
                         spacing: Theme.space-2;
                         Text { text: b.title; color: Theme.text-2; }
@@ -215,7 +228,7 @@ component U6DialogView inherits Rectangle {
                     if b.kind == "select": VerticalLayout {
                         spacing: Theme.space-2;
                         Text { text: b.title; color: Theme.text-2; }
-                        for o[i] in U6Data.dlg-options: Check { radio: true; checked: U6Data.dlg-selected == i; label: o; toggled(on) => { U6Data.act("dialog.select", i, ""); } }
+                        for o[i] in U6Data.dlg-options: Check { radio: true; checked: U6Data.dlg-selected == i; label: o; toggled(on) => { U6Data.act("dialog.select", "" + i, ""); } }
                     }
                 }
             }

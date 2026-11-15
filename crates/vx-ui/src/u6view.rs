@@ -1,0 +1,245 @@
+//! Draws the U6 pages: a `Snap` (everything a page shows, as plain data made by the controllers on a worker thread) is
+//! turned into the models of `U6Data`. Only the rows near the view become Slint models (windowing here, uniform card
+//! rows in a grid and variable list rows by offsets), pictures are decoded at display size into a byte-bounded cache and
+//! looked up while drawing, so RSS follows what is on screen, not the length of the result list.
+
+use crate::imgcache::{fit, shrink, ImageCache, Pixels, DEFAULT_BUDGET};
+use crate::kit::vlist::window_for;
+pub use crate::pages::snap::*;
+use crate::shell::ui::{AppWindow, TabInfo, U6Act, U6Block, U6Card, U6Data, U6Notice, U6Row, U6Tag};
+use slint::{ComponentHandle, Image, ModelRc, Rgba8Pixel, SharedPixelBuffer, SharedString, VecModel};
+
+pub const OVERSCAN_ROWS: usize = 1;
+/// Pictures are decoded for a 48 px box at up to 2x scale.
+pub const ICON_PX: u32 = 96;
+
+fn act_slint(a: &ActSpec) -> U6Act {
+    U6Act {
+        id: a.id.as_str().into(),
+        label: a.label.as_str().into(),
+        icon: a.icon.as_str().into(),
+        kind: a.kind.as_str().into(),
+        enabled: a.enabled,
+        busy: a.busy,
+        progress: a.progress,
+        a11y: a.a11y.as_str().into(),
+    }
+}
+
+/// Pictures: decoded off the UI thread into the bounded cache.
+pub struct Icons {
+    pub cache: ImageCache,
+}
+
+impl Default for Icons {
+    fn default() -> Self {
+        Self { cache: ImageCache::new(DEFAULT_BUDGET) }
+    }
+}
+
+/// Decode a file at display size (never kept at full size).
+pub fn decode_file(path: &std::path::Path) -> Option<Pixels> {
+    let buf = Image::load_from_path(path).ok()?.to_rgba8()?;
+    let src = Pixels { w: buf.width(), h: buf.height(), rgba: buf.as_bytes().to_vec() };
+    let (w, h) = fit(src.w, src.h, ICON_PX);
+    Some(shrink(&src, w, h))
+}
+
+fn to_image(p: &Pixels) -> Image {
+    Image::from_rgba8(SharedPixelBuffer::<Rgba8Pixel>::clone_from_slice(&p.rgba, p.w, p.h))
+}
+
+fn model<T: Clone + 'static>(v: Vec<T>) -> ModelRc<T> {
+    ModelRc::new(VecModel::from(v))
+}
+
+fn tags(v: &[(String, String)]) -> ModelRc<U6Tag> {
+    model(v.iter().map(|(k, t)| U6Tag { kind: k.as_str().into(), text: t.as_str().into() }).collect())
+}
+
+fn glyph(title: &str) -> SharedString {
+    title.chars().next().map_or("?".to_string(), |c| c.to_uppercase().collect()).into()
+}
+
+pub struct Window {
+    pub cards: Vec<U6Card>,
+    pub cards_total: f32,
+    pub rows: Vec<U6Row>,
+    pub rows_total: f32,
+    /// Picture keys wanted but not in the cache yet.
+    pub missing: Vec<String>,
+}
+
+/// The slice of the lists at `scroll` in a `w` x `h` view.
+pub fn window(snap: &Snap, scroll: f32, w: f32, h: f32, icons: &mut Icons) -> Window {
+    let mut missing = vec![];
+    let cols = columns(w);
+    let cw = ((w - GAP * (cols as f32 - 1.0)) / cols as f32).max(100.0);
+    let grid_rows = snap.cards.len().div_ceil(cols);
+    let step = CARD_H + GAP;
+    let first = ((scroll / step).floor() as usize).saturating_sub(OVERSCAN_ROWS);
+    let last = (((scroll + h) / step).ceil() as usize + OVERSCAN_ROWS).min(grid_rows);
+    let mut cards = vec![];
+    for gr in first..last {
+        for c in 0..cols {
+            let Some(spec) = snap.cards.get(gr * cols + c) else { break };
+            let pic = (!spec.icon_url.is_empty()).then(|| match icons.cache.get(&spec.icon_url) {
+                Some(crate::imgcache::Entry::Ready(p)) => Some(to_image(p)),
+                Some(crate::imgcache::Entry::Failed) => None,
+                None => {
+                    missing.push(spec.icon_url.clone());
+                    None
+                }
+            });
+            let pic = pic.flatten();
+            cards.push(U6Card {
+                key: spec.key.as_str().into(),
+                title: spec.title.as_str().into(),
+                meta: spec.meta.as_str().into(),
+                summary: spec.summary.as_str().into(),
+                tags: tags(&spec.tags),
+                age: spec.age.as_str().into(),
+                has_icon: pic.is_some(),
+                icon: pic.unwrap_or_default(),
+                glyph: glyph(&spec.title),
+                acts: model(spec.acts.iter().map(act_slint).collect()),
+                incompatible: spec.incompatible,
+                x: c as f32 * (cw + GAP),
+                y: gr as f32 * step,
+                w: cw,
+                h: CARD_H,
+            });
+        }
+    }
+    // variable-height rows: offsets, binary search
+    let mut tops = Vec::with_capacity(snap.rows.len() + 1);
+    let mut y = 0.0;
+    tops.push(0.0);
+    for r in &snap.rows {
+        y += r.height();
+        tops.push(y);
+    }
+    let (rf, rl) = if snap.rows.is_empty() { (0, 0) } else { window_for(&tops, (scroll - 300.0).max(0.0), scroll + h + 300.0) };
+    let mut rows = vec![];
+    for i in rf..rl {
+        let r = &snap.rows[i];
+        let pic = (!r.thumb.is_empty()).then(|| match icons.cache.get(&r.thumb) {
+            Some(crate::imgcache::Entry::Ready(p)) => Some(to_image(p)),
+            Some(_) => None,
+            None => {
+                missing.push(r.thumb.clone());
+                None
+            }
+        });
+        let pic = pic.flatten();
+        rows.push(U6Row {
+            id: r.id.as_str().into(),
+            kind: r.kind.as_str().into(),
+            title: r.title.as_str().into(),
+            sub: r.sub.as_str().into(),
+            desc: r.desc.as_str().into(),
+            mono: r.mono.as_str().into(),
+            badges: tags(&r.badges),
+            acts: model(r.acts.iter().map(act_slint).collect()),
+            toggle: r.toggle.as_str().into(),
+            toggle_label: r.toggle_label.as_str().into(),
+            selectable: r.selectable,
+            selected: r.selected,
+            has_thumb: pic.is_some(),
+            thumb: pic.unwrap_or_default(),
+            rank: r.rank.as_str().into(),
+            y: tops[i],
+            h: r.height(),
+        });
+    }
+    Window { cards, cards_total: grid_rows as f32 * step, rows, rows_total: y, missing }
+}
+
+/// Write a snapshot and its window into the `U6Data` global.
+pub fn apply(win: &AppWindow, snap: &Snap, scroll: f32, w: f32, h: f32, icons: &mut Icons) -> Vec<String> {
+    let d = win.global::<U6Data>();
+    let win_ = window(snap, scroll, w, h, icons);
+    d.set_page(snap.page.as_str().into());
+    d.set_heading(snap.heading.as_str().into());
+    d.set_subheading(snap.subheading.as_str().into());
+    d.set_toolbar(model(snap.toolbar.iter().map(act_slint).collect()));
+    d.set_tabs(model(
+        snap.tabs
+            .iter()
+            .map(|(id, text, n)| TabInfo { id: id.as_str().into(), text: text.as_str().into(), disabled: false, count: *n as i32, alert: false })
+            .collect(),
+    ));
+    d.set_tab(snap.tab.as_str().into());
+    d.set_back_label(snap.back_label.as_str().into());
+    d.set_back_sub(snap.back_sub.as_str().into());
+    d.set_field_show(snap.field.is_some());
+    if let Some((label, placeholder)) = &snap.field {
+        d.set_field_label(label.as_str().into());
+        d.set_field_placeholder(placeholder.as_str().into());
+    }
+    d.set_field_action(snap.field_action.as_str().into());
+    d.set_target_show(snap.target.is_some());
+    if let Some((e, n, s)) = &snap.target {
+        d.set_target_eyebrow(e.as_str().into());
+        d.set_target_name(n.as_str().into());
+        d.set_target_sub(s.as_str().into());
+    }
+    d.set_filters(model(snap.filters.iter().map(act_slint).collect()));
+    d.set_chips(tags(&snap.chips));
+    d.set_notices(model(
+        snap.notices
+            .iter()
+            .map(|n| U6Notice { kind: n.kind.as_str().into(), title: n.title.as_str().into(), body: n.body.as_str().into(), act_id: SharedString::default(), act_label: SharedString::default() })
+            .collect(),
+    ));
+    d.set_note(snap.note.as_str().into());
+    d.set_count_text(snap.count_text.as_str().into());
+    d.set_meter(snap.meter.as_ref().map_or(-1.0, |m| m.0));
+    d.set_meter_text(snap.meter.as_ref().map_or("", |m| m.1.as_str()).into());
+    d.set_kind_chips(model(snap.kind_chips.iter().map(act_slint).collect()));
+    d.set_kind_pressed(snap.kind_pressed.as_str().into());
+    d.set_state(snap.state.as_str().into());
+    d.set_state_icon(snap.state_icon.as_str().into());
+    d.set_state_title(snap.state_title.as_str().into());
+    d.set_state_body(snap.state_body.as_str().into());
+    d.set_state_retry(snap.state_retry.as_str().into());
+    d.set_cards(model(win_.cards));
+    d.set_cards_total(win_.cards_total);
+    d.set_rows(model(win_.rows));
+    d.set_rows_total(win_.rows_total);
+    d.set_more_label(snap.more_label.as_str().into());
+    d.set_selected_text(snap.selected_text.as_str().into());
+    d.set_selection_acts(model(snap.selection_acts.iter().map(act_slint).collect()));
+    d.set_drop_hint(snap.drop_hint.as_str().into());
+    win.set_u6_visible(!snap.page.is_empty());
+    win_.missing
+}
+
+/// A dialog form into the dialog properties.
+pub fn apply_form(win: &AppWindow, form: Option<&dyn crate::pages::dialogs::Form>) {
+    let d = win.global::<U6Data>();
+    let Some(f) = form else {
+        d.set_dlg_open(false);
+        return;
+    };
+    let word = String::new();
+    d.set_dlg_title(f.title().into());
+    d.set_dlg_shape(f.shape().into());
+    d.set_dlg_blocks(model(
+        f.blocks()
+            .iter()
+            .map(|b| U6Block { kind: b.kind.into(), title: b.title.as_str().into(), text: b.text.as_str().into(), checked: b.checked, enabled: b.enabled, id: b.id.as_str().into(), initial: b.initial.as_str().into(), value: b.value })
+            .collect(),
+    ));
+    d.set_dlg_buttons(model(
+        f.buttons()
+            .iter()
+            .map(|a| U6Act { id: a.id.as_str().into(), label: a.label.as_str().into(), icon: a.icon.into(), kind: a.kind.into(), enabled: a.enabled, busy: false, progress: -1.0, a11y: SharedString::default() })
+            .collect(),
+    ));
+    d.set_dlg_options(model(f.options().into_iter().map(SharedString::from).collect()));
+    d.set_dlg_selected(f.selected() as i32);
+    d.set_dlg_word(word.into());
+    d.set_dlg_close_label(crate::i18n::t("common.close").into());
+    d.set_dlg_open(true);
+}
