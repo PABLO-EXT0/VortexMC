@@ -45,9 +45,9 @@ Measured in the headless view test (debug build, software renderer, 1100x800, nu
 
 | | RSS |
 |---|---|
-| shell drawn, no page | RSS_BEFORE kB |
-| Discover with 5000 results, scrolled to the middle, 8 MB of pictures cached | RSS_DISCOVER kB |
-| then Packs (3000 rows), Trash and a dialog | RSS_ALL kB |
+| shell drawn, no page | 52780 kB |
+| Discover with 5000 results, scrolled to the middle, 8 MB of pictures cached | 80296 kB |
+| then Packs (3000 rows), Trash and a dialog | 95276 kB |
 
 The lists are windowed: 12 card elements for 5000 results, under 30 row elements for 3000 rows; the picture cache is capped at 8 MB
 (`imgcache::DEFAULT_BUDGET`, asserted) and emptied when the page is left. The whole-process release number (`vortexmc --native`, Discover
