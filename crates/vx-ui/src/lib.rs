@@ -15,6 +15,8 @@ pub mod colorcore;
 pub mod core;
 pub mod fonts;
 pub mod glass;
+#[cfg(feature = "gui")]
+pub mod gallery;
 pub mod host;
 pub mod i18n;
 pub mod icons;

@@ -4,6 +4,9 @@
 
 import { LayoutChrome, LayoutTheme } from "layouts.slint";
 export { LayoutTheme }
+import { Theme } from "theme.slint";
+import { Gallery, GalleryData } from "gallery.slint";
+import { Sfx, IconSet, MenuRow, TabInfo, PaletteLine, Swatch, VRow } from "kit.slint";
 import "../assets/fonts/inter-latin-wght-normal.ttf";
 import "../assets/fonts/onest-latin-wght-normal.ttf";
 import "../assets/fonts/bricolage-grotesque-latin-wght-normal.ttf";
@@ -13,39 +16,7 @@ import "../assets/fonts/roboto-500.ttf";
 import "../assets/fonts/roboto-700.ttf";
 import "../assets/fonts/material-icons.ttf";
 
-export global Theme {
-    in property <color> bg: #081116;
-    in property <color> surface-1: #0f1920;
-    in property <color> surface-2: #172229;
-    in property <color> surface-3: #202d34;
-    in property <color> border: #2c3941;
-    in property <color> text-1: #e8eef1;
-    in property <color> text-2: #b1bcc4;
-    in property <color> text-3: #93a1a9;
-    in property <color> accent: #f7a830;
-    in property <color> on-accent: #081116;
-    in property <color> danger: #fd736f;
-    in property <color> focus: #f1c47d;
-    in property <color> accent-text: #f1c47d;
-    in property <color> accent-soft-strong: #f7a8304d;
-    in property <color> on-danger: #081116;
-    in property <length> radius: 12px;
-    in property <length> space-2: 8px;
-    in property <length> space-3: 12px;
-    in property <length> space-4: 16px;
-    in property <length> titlebar-h: 32px;
-    in property <length> window-btn-w: 44px;
-    in property <length> fs-xs: 12px;
-    in property <length> fs-sm: 13px;
-    in property <length> fs-md: 14px;
-    in property <length> fs-xl: 20px;
-    in property <length> fs-2xl: 28px;
-    in property <string> font-sans: "Onest Variable";
-    in property <string> font-display: "Bricolage Grotesque Variable";
-    in property <duration> dur-2: 150ms;
-    in property <duration> dur-3: 220ms;
-    in property <duration> dur-4: 360ms;
-}
+export { Theme, GalleryData, IconSet, Sfx, MenuRow, TabInfo, PaletteLine, Swatch, VRow }
 
 component WindowButton inherits Rectangle {
     in property <image> glyph;
@@ -90,6 +61,8 @@ export component AppWindow inherits Window {
     in property <image> ring-top;
     in property <image> ring-right;
     in property <bool> font-test: false;
+    in property <bool> gallery-visible: false;
+    in property <length> gallery-scroll: 0px;
     in property <bool> splash-visible: false;
     in property <bool> splash-leaving: false;
     in property <bool> spin: true;
@@ -196,6 +169,14 @@ export component AppWindow inherits Window {
                 }
             }
         }
+    }
+
+    // the widget kit gallery (U2): VORTEXMC_UI_GALLERY=1
+    if root.gallery-visible: Gallery {
+        scroll: root.gallery-scroll;
+        y: root.frameless ? Theme.titlebar-h : 0px;
+        height: parent.height - self.y;
+        width: parent.width;
     }
 
     // resize grips for a frameless window: the right and bottom edges and the corner (titlebar.js)

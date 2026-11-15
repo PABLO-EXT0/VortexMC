@@ -4,79 +4,79 @@
   "kind": "sound",
   "source": "vortexmc/ui/js/sound.js:8",
   "phase": "U2",
-  "status": "todo",
-  "rust_path": null,
-  "test": null,
-  "notes": ""
+  "status": "done",
+  "rust_path": "crates/vx-ui/src/kit/sound.rs",
+  "test": "cargo test -p vx-ui kit::sound::tests every_cue_has_a_plan_and_the_table_matches_the_js",
+  "notes": "plan, render and the 45 ms click gap"
  },
  {
   "id": "sound/toggle-on",
   "kind": "sound",
   "source": "vortexmc/ui/js/sound.js:9",
   "phase": "U2",
-  "status": "todo",
-  "rust_path": null,
-  "test": null,
-  "notes": ""
+  "status": "done",
+  "rust_path": "crates/vx-ui/src/kit/sound.rs",
+  "test": "cargo test -p vx-ui kit::sound::tests every_cue_has_a_plan_and_the_table_matches_the_js",
+  "notes": "plan and render"
  },
  {
   "id": "sound/toggle-off",
   "kind": "sound",
   "source": "vortexmc/ui/js/sound.js:10",
   "phase": "U2",
-  "status": "todo",
-  "rust_path": null,
-  "test": null,
-  "notes": ""
+  "status": "done",
+  "rust_path": "crates/vx-ui/src/kit/sound.rs",
+  "test": "cargo test -p vx-ui kit::sound::tests every_cue_has_a_plan_and_the_table_matches_the_js",
+  "notes": "plan and render"
  },
  {
   "id": "sound/success",
   "kind": "sound",
   "source": "vortexmc/ui/js/sound.js:11",
   "phase": "U2",
-  "status": "todo",
-  "rust_path": null,
-  "test": null,
-  "notes": ""
+  "status": "done",
+  "rust_path": "crates/vx-ui/src/kit/sound.rs",
+  "test": "cargo test -p vx-ui kit::sound::tests every_cue_has_a_plan_and_the_table_matches_the_js",
+  "notes": "plan and render; sounds when a success toast shows"
  },
  {
   "id": "sound/error",
   "kind": "sound",
   "source": "vortexmc/ui/js/sound.js:12",
   "phase": "U2",
-  "status": "todo",
-  "rust_path": null,
-  "test": null,
-  "notes": ""
+  "status": "done",
+  "rust_path": "crates/vx-ui/src/kit/sound.rs",
+  "test": "cargo test -p vx-ui kit::sound::tests every_cue_has_a_plan_and_the_table_matches_the_js",
+  "notes": "plan and render; sounds when an error toast shows"
  },
  {
   "id": "sound/launch",
   "kind": "sound",
   "source": "vortexmc/ui/js/sound.js:13",
   "phase": "U2",
-  "status": "todo",
-  "rust_path": null,
-  "test": null,
-  "notes": ""
+  "status": "done",
+  "rust_path": "crates/vx-ui/src/kit/sound.rs",
+  "test": "cargo test -p vx-ui kit::sound::tests every_cue_has_a_plan_and_the_table_matches_the_js",
+  "notes": "plan and render; cued by the launch flow (U5)"
  },
  {
   "id": "sound/ready",
   "kind": "sound",
   "source": "vortexmc/ui/js/sound.js:14",
   "phase": "U2",
-  "status": "todo",
-  "rust_path": null,
-  "test": null,
-  "notes": ""
+  "status": "done",
+  "rust_path": "crates/vx-ui/src/kit/sound.rs",
+  "test": "cargo test -p vx-ui kit::sound::tests every_cue_has_a_plan_and_the_table_matches_the_js",
+  "notes": "plan and render; cued by the launch flow (U5)"
  },
  {
   "id": "sound/engine",
   "kind": "sound",
   "source": "vortexmc/ui/js/sound.js:1",
   "phase": "U2",
-  "status": "todo",
-  "rust_path": null,
-  "test": null,
-  "notes": "setting gate, volume, Lite mute, lazy start on gesture"
+  "status": "done",
+  "rust_path": "crates/vx-ui/src/kit/sound.rs",
+  "test": "cargo test -p vx-ui kit::sound::tests player_gates_on_prefs_and_debounces_clicks",
+  "notes": "Player: setting gate, volume, Lite mute, click gap; samples go to the first system player (pw-play, paplay, aplay; afplay; PowerShell) on a thread, started only when a cue plays. Not heard on Windows or macOS here."
  }
 ]
