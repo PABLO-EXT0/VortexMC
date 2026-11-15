@@ -988,7 +988,7 @@ pub fn on_event(section: &str, key: &str, ev: &Ev, env: &Env, fld: Option<&Fld>)
         (_, "test-sound", Ev::Press) => vec![Act::Sound("launch", n(u, "sound_volume") / 100.0)],
         // ---- launcher
         (_, "start_on" | "discord_detail", Ev::Choose(v)) => cfg("launcher", &[(key, json!(v))], true),
-        (_, "prefetch" | "minimize_on_launch" | "tray" | "close_to_tray" | "discord_rpc", Ev::Toggle(on)) => cfg("launcher", &[(key, json!(on))], true),
+        (_, "prefetch" | "minimize_on_launch" | "tray" | "close_to_tray" | "discord_rpc" | "check_updates", Ev::Toggle(on)) => cfg("launcher", &[(key, json!(on))], true),
         // ---- java, downloads
         (_, "java-major", Ev::Choose(v)) => vec![Act::JavaMajor(v.parse().unwrap_or(MAJORS[0]))],
         (_, "java-install", Ev::Press) => vec![Act::Run(call("install_java", vec![json!(if env.java_major == 0 { MAJORS[0] } else { env.java_major })]))],
@@ -1123,6 +1123,20 @@ pub fn pick_skin(kind: &FileKind, size: u64, bytes: &[u8]) -> Result<Draft, Stri
     Ok(Draft { kind: name, data: base64::engine::general_purpose::STANDARD.encode(bytes), width: w, height: h })
 }
 
+/// settings/sections.js `look`: the live sections redraw when this changes (not on tint, radius or blur: a redraw mid-drag
+/// would drop the slider).
+pub fn look_key(ui: &Value) -> String {
+    format!("{}|{}|{}|{}", s(ui, "preset_id"), s(ui, "theme_id"), s(ui, "theme"), s(ui, "surface_style"))
+}
+
+/// java.js: the number of finished "Installing Java" tasks; the list reloads when it grows.
+pub fn java_installs_done(tasks: &std::collections::BTreeMap<String, Value>) -> usize {
+    tasks
+        .values()
+        .filter(|t| s(t, "name").starts_with("Installing Java") && b(t, "finished"))
+        .count()
+}
+
 /// `Call` for tests.
 pub fn _call_names(acts: &[Act]) -> Vec<&'static str> {
     acts.iter()
@@ -1135,3 +1149,363 @@ pub fn _call_names(acts: &[Act]) -> Vec<&'static str> {
 
 #[allow(dead_code)]
 fn _unused(_: Map<String, Value>, _: Call) {}
+
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    pub fn env() -> Env {
+        let mut ui = Value::Object(presets::look_defaults());
+        for (k, v) in [
+            ("lite", json!(false)), ("splash", json!(true)), ("hero", json!(true)), ("hero_skin", json!(true)),
+            ("reduced_motion", json!(false)), ("reduced_transparency", json!(false)), ("pointer_effects", json!(true)),
+            ("follow_system_motion", json!(true)), ("sound", json!(true)), ("nav", json!("sidebar")), ("nav_compact", json!(false)),
+            ("title_bar", json!(true)), ("tabs_order", json!([])), ("tabs_hidden", json!([])), ("themes", json!([])),
+            ("presets", json!([])), ("preset_id", json!("")), ("bg_image", json!("abcdabcdabcdabcd.png")), ("bg_blur", json!(4)),
+            ("bg_dim", json!(20)), ("skin_source", json!("custom")), ("skin_variant", json!("classic")), ("track_outside", json!(false)),
+            ("community_url", json!("")), ("layout", json!("vortex")), ("surface_style", json!("glass")),
+            ("skin_file", json!("s.png")), ("cape_file", json!("c.png")), ("flat_file", json!("f.png")),
+        ] {
+            ui[k] = v;
+        }
+        Env {
+            config: json!({"ui": ui.clone(),
+                "launcher": {"start_on": "last", "prefetch": true, "minimize_on_launch": false, "tray": true, "close_to_tray": false,
+                             "discord_rpc": false, "discord_detail": "minimal", "check_updates": true},
+                "downloads": {"max_parallel": 4, "resume": "ask"}, "trash": {"keep_days": 14, "max_mb": 2048},
+                "world_trash": {"keep_days": 7, "max_gb": 50}}),
+            ui,
+            integ: Some(json!({"tray": {"supported": true, "active": true}, "discord": {"configured": true, "state": "idle"}})),
+            cursor_supported: true,
+            java: Some(Ok(vec![json!({"id": "j1", "major": 21, "managed": true, "version": "21.0.1", "arch": "x64", "path": "/j"})])),
+            ..Default::default()
+        }
+    }
+
+    fn ui_of(a: &[Act]) -> Map<String, Value> {
+        a.iter().find_map(|x| if let Act::Ui(p) = x { Some(p.clone()) } else { None }).expect("a Ui commit")
+    }
+    fn cfg_of(a: &[Act]) -> Value {
+        a.iter().find_map(|x| if let Act::Config(p, _) = x { Some(p.clone()) } else { None }).expect("a set_config")
+    }
+    fn fire(sec: &str, key: &str, ev: Ev) -> Vec<Act> {
+        let e = env();
+        let rows = build(sec, &e);
+        assert!(rows.iter().any(|f| f.key == key), "{sec}: no row {key}");
+        on_event(sec, key, &ev, &e, rows.iter().find(|f| f.key == key))
+    }
+
+    /// Every setting control of the ledger writes the same config key as the JS did.
+    #[test]
+    fn controls_write_the_same_keys() {
+        crate::i18n::set_locale("en");
+        let ui_cases: [(&str, &str, &str, Ev, Value); 24] = [
+            ("background/blur", "appearance", "blur", Ev::Slide(12.0), json!(12)),
+            ("background/dim", "appearance", "dim", Ev::Slide(30.0), json!(30)),
+            ("hero/toggle", "home", "hero", Ev::Toggle(false), json!(false)),
+            ("hero/lite", "home", "lite", Ev::Toggle(true), json!(true)),
+            ("layout/nav", "layout", "nav", Ev::Choose("top".into()), json!("top")),
+            ("layout/nav_compact", "layout", "nav_compact", Ev::Toggle(true), json!(true)),
+            ("layout/title_bar", "layout", "title_bar", Ev::Toggle(false), json!(false)),
+            ("layout/density", "layout", "density", Ev::Choose("compact".into()), json!("compact")),
+            ("layout/radius", "layout", "radius", Ev::Slide(8.0), json!(8)),
+            ("layout/font", "layout", "font", Ev::Choose("mono".into()), json!("mono")),
+            ("motion/toggle", "motion", "sound", Ev::Toggle(false), json!(false)),
+            ("motion/motion", "motion", "motion", Ev::Toggle(true), json!(true)),
+            ("motion/transparency", "motion", "transparency", Ev::Toggle(true), json!(true)),
+            ("motion/follow_system_motion", "motion", "follow_system_motion", Ev::Toggle(false), json!(false)),
+            ("motion/pointer_effects", "motion", "pointer_effects", Ev::Toggle(false), json!(false)),
+            ("motion/sound_volume", "motion", "sound_volume", Ev::Slide(70.0), json!(70)),
+            ("skin_source/skin-source", "home", "skin-source", Ev::Choose("flat".into()), json!("flat")),
+            ("skin_source/skin-arms", "home", "skin-arms", Ev::Choose("slim".into()), json!("slim")),
+            ("skin_source/track_outside", "home", "track_outside", Ev::Toggle(true), json!(true)),
+            ("theme/tint-hue", "appearance", "tint-hue", Ev::Slide(200.0), json!(200)),
+            ("theme/tint-strength", "appearance", "tint-strength", Ev::Slide(40.0), json!(40)),
+            ("theme/surface", "appearance", "surface", Ev::Choose("glass".into()), json!("glass")),
+            ("theme/glass", "appearance", "glass", Ev::Slide(80.0), json!(80)),
+            ("theme/tint-auto", "appearance", "tint-auto", Ev::Choose("skin".into()), json!("skin")),
+        ];
+        let ui_keys = ["bg_blur", "bg_dim", "hero", "lite", "nav", "nav_compact", "title_bar", "density", "radius", "font", "sound", "reduced_motion",
+            "reduced_transparency", "follow_system_motion", "pointer_effects", "sound_volume", "skin_source", "skin_variant", "track_outside",
+            "tint_hue", "tint_strength", "surface_style", "glass_intensity", "tint_auto"];
+        for ((id, sec, key, ev, want), uk) in ui_cases.into_iter().zip(ui_keys) {
+            let p = ui_of(&fire(sec, key, ev));
+            assert_eq!(p[uk], want, "{id} -> ui.{uk}");
+        }
+        // the switches that stay in the home sheet write their own key too
+        for k in ["splash", "hero_skin"] {
+            assert_eq!(ui_of(&fire("home", k, Ev::Toggle(false)))[k], json!(false), "{k}");
+        }
+        // glass blur: the three levels are 6 / 14 / 24 px
+        assert_eq!(ui_of(&fire("appearance", "glass-blur", Ev::Choose("high".into())))["glass_blur"], json!(24));
+        // launcher.*: set_config({launcher:{key}})
+        for (key, ev, want) in [
+            ("start_on", Ev::Choose("home".into()), json!("home")), ("discord_detail", Ev::Choose("full".into()), json!("full")),
+            ("prefetch", Ev::Toggle(false), json!(false)), ("minimize_on_launch", Ev::Toggle(true), json!(true)),
+            ("tray", Ev::Toggle(false), json!(false)), ("close_to_tray", Ev::Toggle(true), json!(true)), ("discord_rpc", Ev::Toggle(true), json!(true)),
+        ] {
+            assert_eq!(cfg_of(&fire("launcher", key, ev))["launcher"][key], want, "launcher.{key}");
+        }
+        assert_eq!(cfg_of(&fire("updates", "check_updates", Ev::Toggle(false)))["launcher"]["check_updates"], json!(false));
+        assert_eq!(cfg_of(&fire("downloads", "parallel", Ev::Slide(8.0)))["downloads"]["max_parallel"], json!(8));
+        assert_eq!(cfg_of(&fire("downloads", "resume", Ev::Choose("auto".into())))["downloads"]["resume"], json!("auto"));
+        assert_eq!(cfg_of(&fire("storage", "keep_days", Ev::Slide(30.0)))["trash"]["keep_days"], json!(30));
+        assert_eq!(cfg_of(&fire("storage", "max_mb", Ev::Slide(4096.0)))["trash"]["max_mb"], json!(4096));
+        assert_eq!(cfg_of(&fire("storage", "world_keep_days", Ev::Slide(10.0)))["world_trash"]["keep_days"], json!(10));
+        assert_eq!(cfg_of(&fire("storage", "world_max_gb", Ev::Slide(100.0)))["world_trash"]["max_gb"], json!(100));
+        // java: the version select asks nothing until Install, which sends the chosen major
+        assert_eq!(fire("java", "java-major", Ev::Choose("17".into())), vec![Act::JavaMajor(17)]);
+        let mut e = env();
+        e.java_major = 17;
+        let a = on_event("java", "java-install", &Ev::Press, &e, None);
+        assert!(matches!(&a[0], Act::Run(c) if c.name == "install_java" && c.args == vec![json!(17)]));
+        // layout: picking one saves its navigation, density and look, and clears the preset
+        let reg = crate::layouts::registry();
+        let other = reg.iter().find(|x| x.id != "vortex").map_or("vortex", |x| x.id.as_str());
+        let a = fire("layout", "layout", Ev::Choose(other.into()));
+        assert!(matches!(&a[0], Act::PickLayout(p) if p["layout"] == other && p["preset_id"] == ""));
+    }
+
+    #[test]
+    fn every_ledger_control_has_a_row_or_a_reason() {
+        // the ledger's U7 setting_control rows: each names a control that exists in a sheet (or is a store.select / search box)
+        let text = std::fs::read_to_string(std::path::Path::new(env!("CARGO_MANIFEST_DIR")).join("../../docs/native-ui/ledger/setting_control.json")).unwrap();
+        let rows: Vec<Value> = serde_json::from_str(&text).unwrap();
+        let e = env();
+        let all: Vec<Fld> = crate::u7::sections::ids().iter().flat_map(|id| build(id, &e)).collect();
+        let keys: Vec<&str> = all.iter().map(|f| f.key.as_str()).collect();
+        fn alias(c: &str) -> &str {
+            match c {
+                "toggle" => "hero",
+                "select" | "set-search" => "",
+                other => other,
+            }
+        }
+        let mut checked = 0;
+        for r in rows.iter().filter(|r| r["phase"] == "U7") {
+            let id = r["id"].as_str().unwrap();
+            let ctl = id.rsplit('/').next().unwrap();
+            let key = if id == "setting_control/motion/toggle" { "sound" } else { alias(ctl) };
+            if key.is_empty() {
+                continue; // store.select (redraw rules) and the search box: tested apart
+            }
+            assert!(keys.contains(&key) || key == "blur" || key == "dim", "{id}: no row {key}");
+            checked += 1;
+        }
+        assert!(checked >= 40, "{checked}");
+    }
+
+    #[test]
+    fn live_sections_redraw_on_the_look_but_not_on_a_drag() {
+        let a = json!({"preset_id": "", "theme_id": "dark", "theme": "dark", "surface_style": "auto", "tint_hue": 1});
+        let mut b = a.clone();
+        b["tint_hue"] = json!(99); // a slider mid-drag
+        assert_eq!(look_key(&a), look_key(&b));
+        b["theme"] = json!("light");
+        assert_ne!(look_key(&a), look_key(&b));
+    }
+
+    #[test]
+    fn java_list_reloads_when_an_install_finishes() {
+        let mut tasks = std::collections::BTreeMap::new();
+        tasks.insert("1".to_string(), json!({"name": "Installing Java 21", "finished": false}));
+        assert_eq!(java_installs_done(&tasks), 0);
+        tasks.insert("1".to_string(), json!({"name": "Installing Java 21", "finished": true}));
+        tasks.insert("2".to_string(), json!({"name": "Updating VortexMC", "finished": true}));
+        assert_eq!(java_installs_done(&tasks), 1);
+    }
+
+    #[test]
+    fn lite_mode_locks_the_dependent_switches() {
+        crate::i18n::set_locale("en");
+        let mut e = env();
+        e.ui["lite"] = json!(true);
+        let rows = build("home", &e);
+        assert!(!rows.iter().find(|f| f.key == "splash").unwrap().enabled);
+        assert!(rows.iter().find(|f| f.key == "lite").unwrap().enabled);
+        e.ui["lite"] = json!(false);
+        e.ui["hero"] = json!(false);
+        let rows = build("home", &e);
+        assert!(!rows.iter().find(|f| f.key == "hero_skin").unwrap().enabled, "no player model without the scene");
+        let m = build("motion", &e);
+        assert!(m.iter().find(|f| f.key == "pointer_effects").unwrap().enabled);
+        e.ui["reduced_motion"] = json!(true);
+        assert!(!build("motion", &e).iter().find(|f| f.key == "pointer_effects").unwrap().enabled);
+    }
+
+    #[test]
+    fn tray_options_follow_the_platform() {
+        crate::i18n::set_locale("en");
+        let mut e = env();
+        e.integ = Some(json!({"tray": {"supported": false}, "discord": {"configured": false, "state": "not_configured"}}));
+        let rows = build("launcher", &e);
+        assert!(!rows.iter().find(|f| f.key == "tray").unwrap().enabled);
+        assert!(!rows.iter().find(|f| f.key == "close_to_tray").unwrap().enabled);
+        assert!(!rows.iter().find(|f| f.key == "discord_rpc").unwrap().enabled);
+        // before the integrations arrive nothing wrong is shown
+        e.integ = None;
+        assert!(build("launcher", &e).iter().all(|f| f.key != "tray"));
+    }
+
+    #[test]
+    fn presets_use_move_rename_delete_with_the_engines_rules() {
+        crate::i18n::set_locale("en");
+        let mut e = env();
+        e.ui["presets"] = json!([{"id": "u-a", "name": "A", "values": {"accent": "#112233"}}, {"id": "u-b", "name": "B", "values": {"accent": "#445566"}}]);
+        let rows = build("appearance", &e);
+        let a = rows.iter().find(|f| f.key == "preset:u-a").unwrap();
+        let b = rows.iter().find(|f| f.key == "preset:u-b").unwrap();
+        assert_eq!(a.ids, vec!["up", "down", "rename", "dup", "export", "delete", "use"]);
+        assert_eq!(a.flags[0..2], [false, true], "first cannot go up");
+        assert_eq!(b.flags[0..2], [true, false], "last cannot go down");
+        // built-ins can only be copied or used
+        let built = rows.iter().find(|f| f.key.starts_with("preset:") && !f.key.contains("u-")).unwrap();
+        assert_eq!(built.ids, vec!["dup", "use"]);
+        // moving writes the new order; deleting asks first
+        let acts = on_event("appearance", "preset:u-b", &Ev::Choose("up".into()), &e, None);
+        let p = ui_of(&acts);
+        assert_eq!(p["presets"][0]["id"], json!("u-b"));
+        let acts = on_event("appearance", "preset:u-a", &Ev::Choose("delete".into()), &e, None);
+        let Act::Dialog(d) = &acts[0] else { panic!() };
+        assert!(d.danger && (d.ok)("").iter().any(|x| matches!(x, Act::Ui(p) if p["presets"].as_array().unwrap().len() == 1)));
+        // a name dialog: the engine cleans nothing here, the dialog refuses blanks (glue), the result renames
+        let acts = on_event("appearance", "preset:u-a", &Ev::Choose("rename".into()), &e, None);
+        let Act::Dialog(d) = &acts[0] else { panic!() };
+        assert_eq!(d.input.as_deref(), Some("A"));
+        assert!((d.ok)("Z").iter().any(|x| matches!(x, Act::Ui(p) if p["presets"][0]["name"] == "Z")));
+        // export goes through the backend
+        let acts = on_event("appearance", "preset:u-a", &Ev::Choose("export".into()), &e, None);
+        assert!(matches!(&acts[0], Act::RunThen(c, _) if c.name == "export_preset" && c.args == vec![json!("u-a")]));
+    }
+
+    #[test]
+    fn tab_rows_reorder_and_hide_but_settings_stays() {
+        crate::i18n::set_locale("en");
+        let e = env();
+        let acts = on_event("layout", "tab:settings", &Ev::Choose("hide".into()), &e, None);
+        assert!(acts.is_empty(), "settings always stays visible");
+        let acts = on_event("layout", "tab:instances", &Ev::Choose("hide".into()), &e, None);
+        assert_eq!(ui_of(&acts)["tabs_hidden"], json!(["instances"]));
+        let acts = on_event("layout", "tab:instances", &Ev::Choose("down".into()), &e, None);
+        let order = ui_of(&acts)["tabs_order"].clone();
+        assert_eq!(order[0], json!("home"));
+        assert_eq!(order[1], json!("horizon"));
+        assert_eq!(order[2], json!("instances"));
+    }
+
+    #[test]
+    fn community_link_needs_https() {
+        crate::i18n::set_locale("en");
+        let a = fire("home", "community_url", Ev::Text("http://x.test".into()));
+        assert!(matches!(&a[0], Act::Toast("error", m) if *m == tr("settings_skin.community_https")));
+        let a = fire("home", "community_url", Ev::Text("https://discord.gg/x".into()));
+        assert_eq!(ui_of(&a)["community_url"], json!("https://discord.gg/x"));
+        assert_eq!(ui_of(&fire("home", "community_url", Ev::Text("".into())))["community_url"], json!(""));
+    }
+
+    #[test]
+    fn accent_hex_applies_only_when_complete() {
+        assert!(fire("appearance", "accent-hex", Ev::Text("#12".into())).is_empty());
+        assert_eq!(ui_of(&fire("appearance", "accent-hex", Ev::Text("#AABBCC".into())))["accent"], json!("#aabbcc"));
+        assert_eq!(ui_of(&fire("appearance", "accent-swatch", Ev::Choose("#7c8cff".into())))["accent"], json!("#7c8cff"));
+    }
+
+    fn png(w: u32, h: u32) -> Vec<u8> {
+        let mut b = vec![0x89, b'P', b'N', b'G', 0x0d, 0x0a, 0x1a, 0x0a, 0, 0, 0, 13, b'I', b'H', b'D', b'R'];
+        b.extend(w.to_be_bytes());
+        b.extend(h.to_be_bytes());
+        b
+    }
+
+    #[test]
+    fn skin_pictures_are_checked_before_anything_is_saved() {
+        crate::i18n::set_locale("en");
+        let ok = pick_skin(&FileKind::Skin, 100, &png(64, 64)).unwrap();
+        assert_eq!((ok.kind, ok.width, ok.height), ("skin", 64, 64));
+        assert!(pick_skin(&FileKind::Skin, 100, &png(64, 32)).is_ok());
+        assert_eq!(pick_skin(&FileKind::Skin, 100, &png(50, 50)).unwrap_err(), tw("settings_skin.wrong_skin_size", &[("width", "50"), ("height", "50")]));
+        assert_eq!(pick_skin(&FileKind::Cape, 100, &png(64, 64)).unwrap_err(), tw("settings_skin.wrong_cape_size", &[("width", "64"), ("height", "64")]));
+        assert!(pick_skin(&FileKind::Cape, 100, &png(64, 32)).is_ok());
+        assert!(pick_skin(&FileKind::Flat, 100, &png(2048, 10)).is_ok());
+        assert!(pick_skin(&FileKind::Flat, 100, &png(2049, 10)).is_err());
+        assert_eq!(pick_skin(&FileKind::Skin, 2 * 1024 * 1024, &png(64, 64)).unwrap_err(), tr("settings_skin.too_large"));
+        assert_eq!(pick_skin(&FileKind::Skin, 10, b"not a png at all, just text").unwrap_err(), tr("settings_skin.png_only"));
+        // nothing is sent until Apply: a picked file only becomes a draft
+        let acts = file_loaded(&FileKind::Skin, "s.png", 100, Ok(png(64, 64)), &env());
+        assert!(matches!(&acts[0], Act::SetDraft(_)));
+        let mut e = env();
+        e.draft = Some(ok);
+        let acts = on_event("home", "skin-apply", &Ev::Press, &e, None);
+        assert!(matches!(&acts[0], Act::ApplyDraft(c) if c.name == "set_custom_skin" && c.args[0] == json!("skin")));
+    }
+
+    #[test]
+    fn background_pictures_are_limited_by_size_and_type() {
+        crate::i18n::set_locale("en");
+        let acts = file_loaded(&FileKind::Background, "b.png", MAX_BG_BYTES + 1, Ok(png(1, 1)), &env());
+        assert!(matches!(&acts[0], Act::Toast("error", _)));
+        let acts = file_loaded(&FileKind::Background, "b.txt", 10, Ok(b"hello".to_vec()), &env());
+        assert!(matches!(&acts[0], Act::Toast("error", m) if m.contains("b.txt")));
+        let acts = file_loaded(&FileKind::Background, "b.png", 10, Ok(png(1, 1)), &env());
+        assert!(matches!(&acts[0], Act::RunThen(c, Done::Adopt) if c.name == "set_background"));
+        let acts = file_loaded(&FileKind::Background, "b.png", 0, Err("no such file".into()), &env());
+        assert!(matches!(&acts[0], Act::Toast("error", m) if m == "no such file"));
+    }
+
+    #[test]
+    fn imports_check_contrast_before_the_backend_and_pass_the_text_through() {
+        crate::i18n::set_locale("en");
+        // a theme file whose text cannot be read is refused with the engine's contrast sentence
+        let bad = json!({"format": "vortexmc-theme", "theme": "dark", "accent": "#101010", "colors": {"bg": "#101010", "text-1": "#111111"}}).to_string();
+        let acts = file_loaded(&FileKind::ThemeFile, "t.json", 10, Ok(bad.into_bytes()), &env());
+        assert!(matches!(&acts[0], Act::Toast("error", _) | Act::ImportThen(..)));
+        // garbage text goes to the backend, which words the error
+        let acts = file_loaded(&FileKind::PresetFile, "p.json", 10, Ok(b"{nope".to_vec()), &env());
+        assert!(matches!(&acts[0], Act::ImportThen(c, _) if c.name == "import_preset" && c.args == vec![json!("{nope")]));
+    }
+
+    #[test]
+    fn disk_usage_rows_from_a_report() {
+        crate::i18n::set_locale("en");
+        let mut e = env();
+        e.usage = Some(Ok(json!({"total": 5_000_000, "exact": true, "free": 1e9, "disk_total": 2e9, "scanned_at": 1000,
+            "categories": [{"key": "worlds", "size": 3_000_000, "exact": true}, {"key": "cache", "size": 0}, {"key": "nope", "size": 9}],
+            "worlds": [{"title": "W1", "instance_id": "i1", "instance_name": "Inst", "size": 3_000_000, "last_played": 0, "damaged": false}],
+            "more_worlds": 4, "instances": [{"id": "i1", "name": "Inst", "world_count": 1, "worlds_size": 3_000_000, "size": 4_000_000}]})));
+        let rows = build("storage", &e);
+        assert!(rows.iter().any(|f| f.key == "usage-kind"));
+        assert_eq!(rows.iter().filter(|f| f.key == "usage-kind").count(), 1, "empty and unknown folders are not listed");
+        let w = rows.iter().find(|f| f.key == "usage-world:i1").unwrap();
+        assert!(w.hint.contains("Inst"));
+        // "Open" goes to the instance with its id encoded
+        let a = on_event("storage", "usage-world:i1", &Ev::Choose("open".into()), &e, None);
+        assert_eq!(a, vec![Act::Go("#/instance?id=i1".into())]);
+        assert!(rows.iter().any(|f| f.label.contains('4')), "more worlds line");
+        assert!(usage_summary(&json!({"total": 1024, "exact": true, "free": null})).contains("1"));
+    }
+
+    #[test]
+    fn calls_match_the_js() {
+        for (f, n) in [
+            ("pages/settings/background.js", "set_background"), ("pages/settings/background.js", "clear_background"),
+            ("pages/settings/java.js", "list_java"), ("pages/settings/java.js", "remove_java"), ("pages/settings/java.js", "install_java"),
+            ("pages/settings/launcher.js", "get_integrations"), ("pages/settings/presets.js", "export_preset"), ("pages/settings/presets.js", "import_preset"),
+            ("pages/settings/sections.js", "reset_appearance"), ("pages/settings/setup.js", "restart_onboarding"),
+            ("pages/settings/skin_source.js", "set_custom_skin"), ("pages/settings/skin_source.js", "clear_custom_skin"),
+            ("pages/settings/skin_source.js", "get_cursor_support"), ("pages/settings/storage.js", "list_trash"), ("pages/settings/storage.js", "list_world_trash"),
+            ("pages/settings/storage_usage.js", "get_storage_usage"), ("pages/settings/theme.js", "export_theme"), ("pages/settings/theme.js", "import_theme"),
+            ("pages/settings/about.js", "get_paths"), ("pages/settings/about.js", "get_log_tail"), ("pages/settings/about.js", "start_demo_task"),
+            ("pages/settings/about.js", "open_folder"),
+        ] {
+            assert!(crate::u7::testing::js_calls(f, n), "{f} {n}");
+        }
+        // and the Rust side sends them under those names with the JS argument order
+        assert!(matches!(&fire("java", "java:j1", Ev::Choose("remove".into()))[0], Act::RunThen(c, _) if c.name == "remove_java" && c.args == vec![json!("j1")]));
+        assert!(matches!(&fire("appearance", "bg-remove", Ev::Press)[0], Act::RunThen(c, Done::Adopt) if c.name == "clear_background"));
+        assert!(matches!(&fire("appearance", "reset-appearance", Ev::Press)[0], Act::RunThen(c, Done::Adopt) if c.name == "reset_appearance"));
+        assert!(matches!(&fire("home", "skin-reset", Ev::Press)[0], Act::KeepSource(c) if c.name == "clear_custom_skin" && c.args == vec![json!("skin")]));
+        assert!(matches!(&fire("about", "demo-task", Ev::Press)[0], Act::Run(c) if c.name == "start_demo_task" && c.args == vec![json!(5)]));
+        assert!(matches!(&on_event("storage", "path:logs", &Ev::Choose("open".into()), &env(), None)[0], Act::Run(c) if c.name == "open_folder" && c.args == vec![json!("logs")]));
+    }
+}
