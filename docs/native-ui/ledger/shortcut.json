@@ -144,30 +144,30 @@
   "kind": "shortcut",
   "source": "vortexmc/ui/js/components/elyby_login.js:16",
   "phase": "U4",
-  "status": "todo",
-  "rust_path": null,
-  "test": null,
-  "notes": ""
+  "status": "verified",
+  "rust_path": "crates/vx-ui/src/pages/login.rs",
+  "test": "cargo test -p vx-ui pages::login::tests; cargo test -p vx-ui --test u4",
+  "notes": "error kind table (not a key) [window: ui/pages_u4.slint, src/ui_u4.rs]"
  },
  {
   "id": "shortcut/key/elyby_login/network",
   "kind": "shortcut",
   "source": "vortexmc/ui/js/components/elyby_login.js:16",
   "phase": "U4",
-  "status": "todo",
-  "rust_path": null,
-  "test": null,
-  "notes": ""
+  "status": "verified",
+  "rust_path": "crates/vx-ui/src/pages/login.rs",
+  "test": "cargo test -p vx-ui pages::login::tests; cargo test -p vx-ui --test u4",
+  "notes": "error kind table (not a key) [window: ui/pages_u4.slint, src/ui_u4.rs]"
  },
  {
   "id": "shortcut/key/elyby_login/keychain",
   "kind": "shortcut",
   "source": "vortexmc/ui/js/components/elyby_login.js:16",
   "phase": "U4",
-  "status": "todo",
-  "rust_path": null,
-  "test": null,
-  "notes": ""
+  "status": "verified",
+  "rust_path": "crates/vx-ui/src/pages/login.rs",
+  "test": "cargo test -p vx-ui pages::login::tests; cargo test -p vx-ui --test u4",
+  "notes": "error kind table (not a key) [window: ui/pages_u4.slint, src/ui_u4.rs]"
  },
  {
   "id": "shortcut/key/inputs/Escape",
@@ -254,40 +254,40 @@
   "kind": "shortcut",
   "source": "vortexmc/ui/js/components/login.js:13",
   "phase": "U4",
-  "status": "todo",
-  "rust_path": null,
-  "test": null,
-  "notes": ""
+  "status": "verified",
+  "rust_path": "crates/vx-ui/src/pages/login.rs",
+  "test": "cargo test -p vx-ui pages::login::tests; cargo test -p vx-ui --test u4",
+  "notes": "error kind table (not a key) [window: ui/pages_u4.slint, src/ui_u4.rs]"
  },
  {
   "id": "shortcut/key/login/network",
   "kind": "shortcut",
   "source": "vortexmc/ui/js/components/login.js:13",
   "phase": "U4",
-  "status": "todo",
-  "rust_path": null,
-  "test": null,
-  "notes": ""
+  "status": "verified",
+  "rust_path": "crates/vx-ui/src/pages/login.rs",
+  "test": "cargo test -p vx-ui pages::login::tests; cargo test -p vx-ui --test u4",
+  "notes": "error kind table (not a key) [window: ui/pages_u4.slint, src/ui_u4.rs]"
  },
  {
   "id": "shortcut/key/login/not_configured",
   "kind": "shortcut",
   "source": "vortexmc/ui/js/components/login.js:14",
   "phase": "U4",
-  "status": "todo",
-  "rust_path": null,
-  "test": null,
-  "notes": ""
+  "status": "verified",
+  "rust_path": "crates/vx-ui/src/pages/login.rs",
+  "test": "cargo test -p vx-ui pages::login::tests; cargo test -p vx-ui --test u4",
+  "notes": "error kind table (not a key) [window: ui/pages_u4.slint, src/ui_u4.rs]"
  },
  {
   "id": "shortcut/key/login/keychain",
   "kind": "shortcut",
   "source": "vortexmc/ui/js/components/login.js:14",
   "phase": "U4",
-  "status": "todo",
-  "rust_path": null,
-  "test": null,
-  "notes": ""
+  "status": "verified",
+  "rust_path": "crates/vx-ui/src/pages/login.rs",
+  "test": "cargo test -p vx-ui pages::login::tests; cargo test -p vx-ui --test u4",
+  "notes": "error kind table (not a key) [window: ui/pages_u4.slint, src/ui_u4.rs]"
  },
  {
   "id": "shortcut/key/menu/ArrowDown",
@@ -344,20 +344,20 @@
   "kind": "shortcut",
   "source": "vortexmc/ui/js/components/packreview.js:73",
   "phase": "U6",
-  "status": "todo",
+  "status": "n/a",
   "rust_path": null,
   "test": null,
-  "notes": ""
+  "notes": "Not a shortcut: a problem or error code literal that the ledger generator matched as a key name."
  },
  {
   "id": "shortcut/key/packreview/note",
   "kind": "shortcut",
   "source": "vortexmc/ui/js/components/packreview.js:73",
   "phase": "U6",
-  "status": "todo",
+  "status": "n/a",
   "rust_path": null,
   "test": null,
-  "notes": ""
+  "notes": "Not a shortcut: a problem or error code literal that the ledger generator matched as a key name."
  },
  {
   "id": "shortcut/key/palette/Home",
@@ -554,10 +554,10 @@
   "kind": "shortcut",
   "source": "vortexmc/ui/js/hero/stage.js:120",
   "phase": "U4",
-  "status": "todo",
-  "rust_path": null,
-  "test": null,
-  "notes": ""
+  "status": "verified",
+  "rust_path": "crates/vx-ui/src/skin_viewer.rs",
+  "test": "cargo test -p vx-ui skin_viewer::tests; cargo test -p vx-ui --test u4",
+  "notes": "Enter on the figure waves (e2e: figure_key) [window: ui/pages_u4.slint, src/ui_u4.rs]"
  },
  {
   "id": "shortcut/key/kit/ArrowRight",
@@ -904,40 +904,40 @@
   "kind": "shortcut",
   "source": "vortexmc/ui/js/pages/discover/install.js:60",
   "phase": "U6",
-  "status": "todo",
+  "status": "n/a",
   "rust_path": null,
   "test": null,
-  "notes": ""
+  "notes": "Not a shortcut: a problem or error code literal that the ledger generator matched as a key name."
  },
  {
   "id": "shortcut/key/discover/skipped",
   "kind": "shortcut",
   "source": "vortexmc/ui/js/pages/discover.js:94",
   "phase": "U6",
-  "status": "todo",
+  "status": "n/a",
   "rust_path": null,
   "test": null,
-  "notes": ""
+  "notes": "Not a shortcut: a problem or error code literal that the ledger generator matched as a key name."
  },
  {
   "id": "shortcut/key/discover/offline",
   "kind": "shortcut",
   "source": "vortexmc/ui/js/pages/discover.js:123",
   "phase": "U6",
-  "status": "todo",
+  "status": "n/a",
   "rust_path": null,
   "test": null,
-  "notes": ""
+  "notes": "Not a shortcut: a problem or error code literal that the ledger generator matched as a key name."
  },
  {
   "id": "shortcut/key/discover/network",
   "kind": "shortcut",
   "source": "vortexmc/ui/js/pages/discover.js:123",
   "phase": "U6",
-  "status": "todo",
+  "status": "n/a",
   "rust_path": null,
   "test": null,
-  "notes": ""
+  "notes": "Not a shortcut: a problem or error code literal that the ledger generator matched as a key name."
  },
  {
   "id": "shortcut/key/launch/ArrowDown",
@@ -945,9 +945,9 @@
   "source": "vortexmc/ui/js/pages/home/launch.js:66",
   "phase": "U4",
   "status": "todo",
-  "rust_path": null,
-  "test": null,
-  "notes": ""
+  "rust_path": "crates/vx-ui/src/pages/home.rs",
+  "test": "cargo test -p vx-ui pages::home::tests; cargo test -p vx-ui --test u4",
+  "notes": "the launch menu is a pointer list; arrow-key navigation (MenuView of the kit) is not wired [window: ui/pages_u4.slint, src/ui_u4.rs]"
  },
  {
   "id": "shortcut/key/launch/ArrowUp",
@@ -955,19 +955,19 @@
   "source": "vortexmc/ui/js/pages/home/launch.js:66",
   "phase": "U4",
   "status": "todo",
-  "rust_path": null,
-  "test": null,
-  "notes": ""
+  "rust_path": "crates/vx-ui/src/pages/home.rs",
+  "test": "cargo test -p vx-ui pages::home::tests; cargo test -p vx-ui --test u4",
+  "notes": "the launch menu is a pointer list; arrow-key navigation (MenuView of the kit) is not wired [window: ui/pages_u4.slint, src/ui_u4.rs]"
  },
  {
   "id": "shortcut/key/servers/Enter",
   "kind": "shortcut",
   "source": "vortexmc/ui/js/pages/home/servers.js:33",
   "phase": "U4",
-  "status": "todo",
-  "rust_path": null,
-  "test": null,
-  "notes": ""
+  "status": "done",
+  "rust_path": "crates/vx-ui/src/pages/home.rs",
+  "test": "cargo test -p vx-ui pages::home::tests; cargo test -p vx-ui --test u4",
+  "notes": "Enter in the add-server fields saves (Field committed) [window: ui/pages_u4.slint, src/ui_u4.rs]"
  },
  {
   "id": "shortcut/key/horizon_sets/Enter",
@@ -994,30 +994,30 @@
   "kind": "shortcut",
   "source": "vortexmc/ui/js/pages/packs/resource.js:55",
   "phase": "U6",
-  "status": "todo",
-  "rust_path": null,
-  "test": null,
-  "notes": ""
+  "status": "done",
+  "rust_path": "crates/vx-ui/ui/u6.slint",
+  "test": "pages::packs::tests::reorder_is_shown_at_once_and_a_refusal_reloads",
+  "notes": "Alt+Up / Alt+Down on a row (FocusScope in U6RowView) and the arrow buttons end in Packs::move_order + reorder"
  },
  {
   "id": "shortcut/key/resource/ArrowDown",
   "kind": "shortcut",
   "source": "vortexmc/ui/js/pages/packs/resource.js:55",
   "phase": "U6",
-  "status": "todo",
-  "rust_path": null,
-  "test": null,
-  "notes": ""
+  "status": "done",
+  "rust_path": "crates/vx-ui/ui/u6.slint",
+  "test": "pages::packs::tests::reorder_is_shown_at_once_and_a_refusal_reloads",
+  "notes": "Alt+Up / Alt+Down on a row (FocusScope in U6RowView) and the arrow buttons end in Packs::move_order + reorder"
  },
  {
   "id": "shortcut/key/shader/Enter",
   "kind": "shortcut",
   "source": "vortexmc/ui/js/pages/packs/shader.js:38",
   "phase": "U6",
-  "status": "todo",
-  "rust_path": null,
-  "test": null,
-  "notes": ""
+  "status": "done",
+  "rust_path": "crates/vx-ui/ui/u6.slint",
+  "test": "pages::packs::tests::shader_rows_active_first_presets_and_adding_files",
+  "notes": "Enter in the preset name field commits (save_preset_named)"
  },
  {
   "id": "shortcut/key/presets/ArrowUp",
@@ -1034,29 +1034,29 @@
   "kind": "shortcut",
   "source": "vortexmc/ui/js/pages/trash/world_restore.js:43",
   "phase": "U6",
-  "status": "todo",
+  "status": "n/a",
   "rust_path": null,
   "test": null,
-  "notes": ""
+  "notes": "Not a shortcut: a problem or error code literal that the ledger generator matched as a key name."
  },
  {
   "id": "shortcut/key/world_restore/world_conflict",
   "kind": "shortcut",
   "source": "vortexmc/ui/js/pages/trash/world_restore.js:46",
   "phase": "U6",
-  "status": "todo",
+  "status": "n/a",
   "rust_path": null,
   "test": null,
-  "notes": ""
+  "notes": "Not a shortcut: a problem or error code literal that the ledger generator matched as a key name."
  },
  {
   "id": "shortcut/key/world_restore/Enter",
   "kind": "shortcut",
   "source": "vortexmc/ui/js/pages/trash/world_restore.js:66",
   "phase": "U6",
-  "status": "todo",
-  "rust_path": null,
-  "test": null,
-  "notes": ""
+  "status": "done",
+  "rust_path": "crates/vx-ui/ui/u6.slint",
+  "test": "pages::dialogs::tests::the_typed_word_wakes_the_confirm_button_and_a_stray_press_does_nothing",
+  "notes": "Enter in the typed-confirmation field presses the confirm button, which stays asleep until the word matches"
  }
 ]

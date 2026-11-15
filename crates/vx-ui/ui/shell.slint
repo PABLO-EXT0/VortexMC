@@ -6,9 +6,11 @@ import { LayoutChrome, LayoutTheme } from "layouts.slint";
 export { LayoutTheme }
 import { Theme } from "theme.slint";
 import { Gallery, GalleryData } from "gallery.slint";
+import { U6Host, U6Data, U6Tag, U6Act, U6Notice, U6Card, U6Row, U6Block } from "u6.slint";
 import { Sfx, IconSet, MenuRow, TabInfo, PaletteLine, Swatch, VRow } from "kit.slint";
 import { U7Page, SData, SNav, SHit } from "settings.slint";
 import { IData, InstancesPage, InstancePage, U5Dialog, U5Toast, IAct, IBadge, IRow, ICard, ICardRow, IFilter, ITile, IKV, IShot, IShotRow, IStep, ILine, IField } from "instances.slint";
+import { PagesU4, U4, MarkRow, AcctRow, CardRow, StatRow, StepRow, KV, NoteRow, ChoiceRow, RowMenu } from "pages_u4.slint";
 import "../assets/fonts/inter-latin-wght-normal.ttf";
 import "../assets/fonts/onest-latin-wght-normal.ttf";
 import "../assets/fonts/bricolage-grotesque-latin-wght-normal.ttf";
@@ -18,9 +20,10 @@ import "../assets/fonts/roboto-500.ttf";
 import "../assets/fonts/roboto-700.ttf";
 import "../assets/fonts/material-icons.ttf";
 
-export { Theme, GalleryData, IconSet, Sfx, MenuRow, TabInfo, PaletteLine, Swatch, VRow }
 export { SData, SNav, SHit }
+export { U6Data, U6Tag, U6Act, U6Notice, U6Card, U6Row, U6Block }
 export { IData, IAct, IBadge, IRow, ICard, ICardRow, IFilter, ITile, IKV, IShot, IShotRow, IStep, ILine, IField }
+export { Theme, GalleryData, IconSet, Sfx, MenuRow, TabInfo, PaletteLine, Swatch, VRow, U4, MarkRow, AcctRow, CardRow, StatRow, StepRow, KV, NoteRow, ChoiceRow, RowMenu }
 
 component WindowButton inherits Rectangle {
     in property <image> glyph;
@@ -66,6 +69,7 @@ export component AppWindow inherits Window {
     in property <image> ring-right;
     in property <bool> font-test: false;
     in property <bool> gallery-visible: false;
+    in property <bool> u6-visible: false;
     in property <length> gallery-scroll: 0px;
     in property <bool> splash-visible: false;
     in property <bool> splash-leaving: false;
@@ -120,6 +124,7 @@ export component AppWindow inherits Window {
           Rectangle {
             background: LayoutTheme.backdrop-on ? transparent : Theme.bg;
             VerticalLayout {
+                visible: !pages-u4.show-pages && IData.page == "";
                 alignment: center;
                 spacing: Theme.space-3;
                 Text {
@@ -145,10 +150,13 @@ export component AppWindow inherits Window {
                     horizontal-alignment: center;
                 }
             }
+            if root.u6-visible: U6Host { }
             if IData.page == "instances": InstancesPage { }   // U5
             if IData.page == "instance": InstancePage { }
             if IData.page == "settings" || IData.page == "security" || IData.page == "design" || IData.page == "themelab": U7Page { }   // U7
+            pages-u4 := PagesU4 { width: parent.width; height: parent.height; }
             Text {
+                visible: !root.u6-visible && !pages-u4.show-pages && IData.page == "";
                 x: parent.width - self.width - Theme.space-4;
                 y: parent.height - self.height - Theme.space-3;
                 text: root.version;

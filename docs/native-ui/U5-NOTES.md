@@ -37,7 +37,7 @@ two page placements in the content area, `U5Dialog` and `U5Toast`; `shell.rs` ga
 | `component/pages/instance/appearance.js`, `bridge_call/.../appearance:import_preset`, `:set_look_background` | import a look file and choose a wallpaper need the native file dialog |
 | `component/pages/instance/screenshots.js`, `bridge_call/.../screenshots:set_background` | viewer zoom/pan, Copy image, Use as background |
 
-So `cargo xtask uiledger check --upto U5` fails on exactly these nine rows (same state U3 left its layout rows in).
+These nine are now `disputed` (see Decisions.md); `check` still lists disputed rows as needing a human.
 
 ## RSS
 

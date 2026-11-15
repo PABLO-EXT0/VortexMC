@@ -3,7 +3,11 @@
 //! Everything except `shell` is plain Rust and tested headless.
 
 // Pixel and colour loops index channels by position on purpose (same shape as the JS they are tested against).
-#![allow(clippy::needless_range_loop, clippy::chunks_exact_to_as_chunks)]
+#![allow(
+    clippy::needless_range_loop,
+    clippy::chunks_exact_to_as_chunks,
+    clippy::type_complexity
+)]
 
 pub mod appearance;
 pub mod audit;
@@ -20,10 +24,12 @@ pub mod glass;
 pub mod host;
 pub mod i18n;
 pub mod icons;
+pub mod imgcache;
 pub mod kit;
 pub mod layouts;
 pub mod motion;
 pub mod overlay;
+pub mod pages;
 #[cfg(feature = "gui")]
 pub mod pages_u5;
 #[cfg(feature = "gui")]
@@ -38,6 +44,7 @@ pub mod shell;
 #[cfg(feature = "gui")]
 pub mod shell_layout;
 pub mod single;
+pub mod skin_viewer;
 pub mod splash;
 pub mod startup;
 pub mod store;
@@ -45,5 +52,11 @@ pub mod theme;
 pub mod theme_editor;
 pub mod tokens;
 pub mod u5;
+#[cfg(feature = "gui")]
+pub mod u6host;
+#[cfg(feature = "gui")]
+pub mod u6view;
 pub mod u7;
+#[cfg(feature = "gui")]
+pub mod ui_u4;
 pub mod whatsnew;

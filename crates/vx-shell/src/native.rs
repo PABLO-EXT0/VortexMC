@@ -190,6 +190,12 @@ pub fn run(
         on_event,
         on_close_request,
         on_ready,
+        icons: Some({
+            let cache = Arc::new(vx_net::icon_cache::IconCache::new(
+                ctx.paths.cache_dir().join("icons"),
+            ));
+            Arc::new(move |url: &str| cache.get(url).map(|(path, _)| path))
+        }),
         on_exit,
         single,
     };

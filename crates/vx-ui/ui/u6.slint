@@ -1,0 +1,398 @@
+// U6 views: Discover, Packs, Trash and the dialogs of the install, import, removal and transfer flows. Everything is
+// data-driven by `U6Data` (filled from the headless controllers in src/pages, drawn by src/u6view.rs); every click
+// leaves through the one `act(area, id, arg)` callback, so the Rust side owns every decision. Lists are windowed in Rust:
+// only the rows near the view exist as elements (`rows`/`cards` carry their own y), `*-total` sizes the scrollbar.
+
+import { Theme } from "theme.slint";
+import { Btn, Badge, Chip, Banner, ProgressBar, Check, Field, TabsRow, TabInfo, EmptyCard, Icon, Skeleton, DialogFrame, ToastView } from "kit.slint";
+
+export struct U6Tag { kind: string, text: string }
+// kind: primary | secondary | ghost | danger | danger-quiet; icon-only when label is empty
+export struct U6Act { id: string, label: string, icon: string, kind: string, enabled: bool, busy: bool, progress: float, a11y: string }
+export struct U6Notice { kind: string, title: string, body: string, act-id: string, act-label: string }
+export struct U6Card { key: string, title: string, meta: string, summary: string, tags: [U6Tag], age: string, icon: image, has-icon: bool, glyph: string, acts: [U6Act], incompatible: bool, prefetch: string, x: length, y: length, w: length, h: length }
+// kind: row | header | note. `toggle`: "" | "on" | "off". Headers and notes use title only.
+export struct U6Row { id: string, kind: string, title: string, sub: string, desc: string, mono: string, badges: [U6Tag], acts: [U6Act], toggle: string, toggle-label: string, selectable: bool, selected: bool,
+    thumb: image, has-thumb: bool, rank: string, y: length, h: length }
+// A dialog body block: kind text | dim | warn | banner-info | banner-warning | banner-danger | banner-success | check | select | type | item | kv
+export struct U6Block { kind: string, title: string, text: string, checked: bool, enabled: bool, id: string, initial: string, value: float }
+
+export global U6Data {
+    in property <string> page; // "" | discover | packs | trash
+    in property <string> heading;
+    in property <string> subheading;
+    in property <[U6Act]> toolbar;
+    in property <[TabInfo]> tabs;
+    in property <string> tab;
+    in property <string> tabs-label: "Sections";
+    in property <string> back-label;
+    in property <string> back-sub;
+    // the text field of the page: search (Discover, Trash) or filter / preset name (Packs)
+    in property <bool> field-show;
+    in property <string> field-label;
+    in property <string> field-placeholder;
+    in-out property <string> field-text;
+    in property <string> field-action;
+    // Discover: where installs land, and the filter buttons (label: value)
+    in property <bool> target-show;
+    in property <string> target-eyebrow;
+    in property <string> target-name;
+    in property <string> target-sub;
+    in property <[U6Act]> filters;
+    in property <[U6Tag]> chips; // removable: text; kind is the filter key
+    in property <[U6Notice]> notices;
+    in property <string> note;
+    in property <string> count-text;
+    in property <float> meter: -1;
+    in property <string> meter-text;
+    in property <[U6Act]> kind-chips;
+    in property <string> kind-pressed;
+    // the body: loading | ready | empty | error
+    in property <string> state: "loading";
+    in property <string> state-icon;
+    in property <string> state-title;
+    in property <string> state-body;
+    in property <string> state-retry;
+    in property <[U6Card]> cards;
+    in property <length> cards-total;
+    in property <[U6Row]> rows;
+    in property <length> rows-total;
+    in property <string> more-label;
+    in property <string> selected-text;
+    in property <[U6Act]> selection-acts;
+    in property <string> drop-hint;
+    // dialog
+    in property <bool> dlg-open;
+    in property <string> dlg-title;
+    in property <string> dlg-shape: "modal";
+    in property <[U6Block]> dlg-blocks;
+    in property <[U6Act]> dlg-buttons;
+    in property <[string]> dlg-options;
+    in-out property <int> dlg-selected;
+    in-out property <string> dlg-text;
+    in property <string> dlg-word;
+    in property <string> dlg-close-label: "Close";
+    // option picker (the select menus: target, Minecraft, loader, category, sort)
+    in property <bool> pick-open;
+    in property <string> pick-title;
+    in property <[U6Act]> pick-options;
+    // the latest toast
+    in property <bool> toast-open;
+    in property <string> toast-kind: "info";
+    in property <string> toast-message;
+    in property <string> toast-action;
+    callback act(string, string, string);
+    callback scrolled(length, length, length);
+}
+
+component ActBtn inherits Btn {
+    in property <U6Act> a;
+    label: root.a.label;
+    icon: root.a.icon;
+    variant: root.a.kind == "" ? "secondary" : root.a.kind;
+    size: "sm";
+    disabled: !root.a.enabled;
+    busy: root.a.busy;
+    progress: root.a.progress;
+    icon-only: root.a.label == "";
+    a11y: root.a.a11y != "" ? root.a.a11y : root.a.label;
+}
+
+component Tags inherits HorizontalLayout {
+    in property <[U6Tag]> tags;
+    spacing: 6px;
+    alignment: start;
+    for t in root.tags: Badge { text: t.text; kind: t.kind; }
+}
+
+// contentcard.js
+component U6CardView inherits Rectangle {
+    in property <U6Card> c;
+    callback act(string, string);
+    background: Theme.surface-1;
+    border-radius: Theme.radius;
+    border-width: 1px;
+    border-color: Theme.border;
+    opacity: root.c.incompatible ? 0.8 : 1;
+    accessible-role: AccessibleRole.list-item;
+    accessible-label: root.c.title + ". " + root.c.meta + ". " + root.c.summary;
+    HorizontalLayout {
+        padding: Theme.space-3;
+        spacing: Theme.space-3;
+        Rectangle {
+            width: 48px;
+            height: 48px;
+            y: 0;
+            border-radius: Theme.radius-sm;
+            background: Theme.surface-2;
+            if root.c.has-icon: Image { source: root.c.icon; width: parent.width; height: parent.height; image-fit: contain; }
+            if !root.c.has-icon: Text { text: root.c.glyph; color: Theme.text-3; font-weight: 700; horizontal-alignment: center; vertical-alignment: center; }
+        }
+        VerticalLayout {
+            spacing: 4px;
+            horizontal-stretch: 1;
+            Text { text: root.c.title; color: Theme.text-1; font-weight: 600; overflow: elide; }
+            Text { text: root.c.meta; color: Theme.text-3; font-size: Theme.fs-sm; overflow: elide; }
+            Text { text: root.c.summary; color: Theme.text-2; wrap: word-wrap; max-height: 40px; overflow: elide; }
+            HorizontalLayout { spacing: 6px; alignment: start; Tags { tags: root.c.tags; } if root.c.age != "": Text { text: root.c.age; color: Theme.text-3; font-size: Theme.fs-xs; vertical-alignment: center; } }
+            HorizontalLayout {
+                spacing: Theme.space-2;
+                alignment: start;
+                for a in root.c.acts: ActBtn { a: a; clicked => { root.act(a.id, root.c.key); } }
+            }
+        }
+    }
+    hover := TouchArea {
+        height: 60px;
+        width: parent.width - 120px;
+        mouse-cursor: pointer;
+        clicked => { root.act("open", root.c.key); }
+        changed has-hover => { root.act("hover", root.c.key + (self.has-hover ? "|1" : "|0")); }
+    }
+}
+
+// one list row (packs, trash, worlds): grip/rank/toggle/thumb, title, lines, badges, actions
+component U6RowView inherits Rectangle {
+    in property <U6Row> r;
+    callback act(string, string);
+    background: root.r.kind == "row" ? Theme.surface-1 : transparent;
+    border-radius: Theme.radius-sm;
+    accessible-role: AccessibleRole.list-item;
+    accessible-label: root.r.title + (root.r.sub != "" ? ". " + root.r.sub : "");
+    if root.r.kind == "header": Text { x: Theme.space-2; text: root.r.title; color: Theme.text-1; font-weight: 600; vertical-alignment: center; }
+    if root.r.kind == "note": Text { x: Theme.space-2; text: root.r.title; color: Theme.text-3; wrap: word-wrap; vertical-alignment: center; width: parent.width - Theme.space-4; }
+    if root.r.kind == "row" && root.r.rank != "": FocusScope {
+        // Alt+Up / Alt+Down move the pack in the order, same as the arrow buttons
+        key-pressed(e) => {
+            if e.modifiers.alt && e.text == Key.UpArrow { root.act("up", root.r.id); return accept; }
+            if e.modifiers.alt && e.text == Key.DownArrow { root.act("down", root.r.id); return accept; }
+            reject
+        }
+    }
+    if root.r.kind == "row": HorizontalLayout {
+        padding: Theme.space-3;
+        spacing: Theme.space-3;
+        if root.r.selectable: Check { checked: root.r.selected; label: root.r.toggle-label; toggled(on) => { root.act("select", root.r.id + (on ? "|1" : "|0")); } }
+        if root.r.rank != "": Text { text: root.r.rank; color: Theme.text-3; vertical-alignment: center; min-width: 20px; }
+        if root.r.toggle != "": Check { checked: root.r.toggle == "on"; label: root.r.toggle-label; toggled(on) => { root.act("toggle", root.r.id + (on ? "|1" : "|0")); } }
+        if root.r.has-thumb: Image { source: root.r.thumb; width: 44px; height: 44px; image-fit: contain; y: (parent.height - self.height) / 2; }
+        VerticalLayout {
+            alignment: center;
+            spacing: 2px;
+            horizontal-stretch: 1;
+            HorizontalLayout { spacing: 8px; alignment: start; Text { text: root.r.title; color: Theme.text-1; font-weight: 600; overflow: elide; vertical-alignment: center; } Tags { tags: root.r.badges; } }
+            if root.r.mono != "": Text { text: root.r.mono; color: Theme.text-3; font-family: "monospace"; font-size: Theme.fs-xs; overflow: elide; }
+            if root.r.desc != "": Text { text: root.r.desc; color: Theme.text-2; font-size: Theme.fs-sm; overflow: elide; }
+            if root.r.sub != "": Text { text: root.r.sub; color: Theme.text-3; font-size: Theme.fs-sm; overflow: elide; }
+        }
+        HorizontalLayout { spacing: Theme.space-2; alignment: end; for a in root.r.acts: ActBtn { a: a; y: (parent.height - self.height) / 2; clicked => { root.act(a.id, root.r.id); } } }
+    }
+}
+
+component U6DialogView inherits Rectangle {
+    background: Theme.overlay;
+    accessible-role: groupbox;
+    accessible-label: U6Data.dlg-title;
+    TouchArea { }
+    DialogFrame {
+        title: U6Data.dlg-title;
+        shape: U6Data.dlg-shape;
+        close-label: U6Data.dlg-close-label;
+        x: (parent.width - self.width) / 2;
+        height: min(self.preferred-height, parent.height - Theme.space-4 * 2);
+        y: (parent.height - self.height) / 2;
+        closed => { U6Data.act("dialog", "close", ""); }
+        Flickable {
+            content-height: body.preferred-height;
+            height: min(body.preferred-height, root.height - 200px);
+            body := VerticalLayout {
+                spacing: Theme.space-3;
+                for b in U6Data.dlg-blocks: VerticalLayout {
+                    if b.kind == "text": Text { text: b.text; color: Theme.text-1; wrap: word-wrap; }
+                    if b.kind == "dim": Text { text: b.text; color: Theme.text-2; wrap: word-wrap; }
+                    if b.kind == "warn": Text { text: b.text; color: Theme.warn; wrap: word-wrap; }
+                    if b.kind == "mono": Text { text: b.text; color: Theme.text-2; font-family: "monospace"; wrap: word-wrap; }
+                    if b.kind == "heading": Text { text: b.text; color: Theme.text-1; font-weight: 600; }
+                    if b.kind == "kv": HorizontalLayout { spacing: Theme.space-3; Text { text: b.title; color: Theme.text-3; width: 120px; } Text { text: b.text; color: Theme.text-1; wrap: word-wrap; horizontal-stretch: 1; } }
+                    if b.kind == "banner-info": Banner { kind: "info"; title: b.title; body: b.text; }
+                    if b.kind == "banner-success": Banner { kind: "success"; title: b.title; body: b.text; }
+                    if b.kind == "banner-warning": Banner { kind: "warning"; title: b.title; body: b.text; }
+                    if b.kind == "banner-danger": Banner { kind: "danger"; title: b.title; body: b.text; }
+                    if b.kind == "item": HorizontalLayout { spacing: Theme.space-3; Rectangle { width: 36px; height: 36px; background: Theme.surface-2; border-radius: Theme.radius-sm; } VerticalLayout { Text { text: b.title; color: Theme.text-1; overflow: elide; } Text { text: b.text; color: Theme.text-3; font-size: Theme.fs-sm; overflow: elide; } } }
+                    if b.kind == "check": Check { checked: b.checked; disabled: !b.enabled; label: b.title; hint: b.text; toggled(on) => { U6Data.act("dialog.check", b.id, on ? "1" : "0"); } }
+                    if b.kind == "input": Field { label: b.title; placeholder: b.text; text: b.initial; edited(t) => { U6Data.act("dialog.text", b.id, t); } }
+                    if b.kind == "link": Rectangle {
+                        height: l.preferred-height + Theme.space-3 * 2;
+                        border-radius: Theme.radius-sm;
+                        background: lta.has-hover && b.enabled ? Theme.surface-3 : Theme.surface-2;
+                        opacity: b.enabled ? 1 : 0.5;
+                        accessible-role: button;
+                        accessible-label: b.title;
+                        accessible-enabled: b.enabled;
+                        accessible-action-default => { if b.enabled { U6Data.act("dialog.link", b.id, ""); } }
+                        l := VerticalLayout { padding: Theme.space-3; spacing: 2px; Text { text: b.title; color: Theme.text-1; font-weight: 600; overflow: elide; } Text { text: b.text; color: Theme.text-3; font-size: Theme.fs-sm; wrap: word-wrap; } }
+                        lta := TouchArea { enabled: b.enabled; mouse-cursor: pointer; clicked => { U6Data.act("dialog.link", b.id, ""); } }
+                    }
+                    if b.kind == "progress": VerticalLayout { spacing: 6px; ProgressBar { value: b.value; } Text { text: b.text; color: Theme.text-2; font-size: Theme.fs-sm; } }
+                    if b.kind == "type": VerticalLayout {
+                        spacing: Theme.space-2;
+                        Text { text: b.title; color: Theme.text-2; }
+                        Field { placeholder: b.text; text <=> U6Data.dlg-text; edited(t) => { U6Data.act("dialog.text", "type", t); } committed(t) => { U6Data.act("dialog.text", "type", t); U6Data.act("dialog", "confirm", ""); } }
+                    }
+                    if b.kind == "select": VerticalLayout {
+                        spacing: Theme.space-2;
+                        Text { text: b.title; color: Theme.text-2; }
+                        for o[i] in U6Data.dlg-options: Check { radio: true; checked: U6Data.dlg-selected == i; label: o; toggled(on) => { U6Data.act("dialog.select", "" + i, ""); } }
+                    }
+                }
+            }
+        }
+        HorizontalLayout {
+            alignment: end;
+            spacing: Theme.space-2;
+            for a in U6Data.dlg-buttons: Btn {
+                label: a.label;
+                icon: a.icon;
+                variant: a.kind == "" ? "secondary" : a.kind;
+                disabled: !a.enabled;
+                clicked => { U6Data.act("dialog", a.id, ""); }
+            }
+        }
+    }
+}
+
+component U6PickView inherits Rectangle {
+    background: Theme.overlay;
+    TouchArea { clicked => { U6Data.act("pick", "close", ""); } }
+    Rectangle {
+        width: 360px;
+        height: min(parent.height - Theme.space-6 * 2, 56px + U6Data.pick-options.length * 36px);
+        x: (parent.width - self.width) / 2;
+        y: (parent.height - self.height) / 2;
+        background: Theme.surface-1;
+        border-radius: Theme.radius;
+        border-width: 1px;
+        border-color: Theme.border;
+        accessible-role: groupbox;
+        accessible-label: U6Data.pick-title;
+        TouchArea { }
+        VerticalLayout {
+            padding: Theme.space-3;
+            spacing: Theme.space-2;
+            Text { text: U6Data.pick-title; color: Theme.text-2; font-size: Theme.fs-sm; }
+            Flickable {
+                content-height: U6Data.pick-options.length * 36px;
+                for o[i] in U6Data.pick-options: Rectangle {
+                    y: i * 36px;
+                    height: 36px;
+                    border-radius: Theme.radius-sm;
+                    background: ta.has-hover ? Theme.surface-3 : o.kind == "on" ? Theme.accent-soft : transparent;
+                    accessible-role: AccessibleRole.list-item;
+                    accessible-label: o.label;
+                    HorizontalLayout { padding-left: Theme.space-3; Text { text: o.label; color: o.kind == "on" ? Theme.accent-text : Theme.text-1; vertical-alignment: center; overflow: elide; } }
+                    ta := TouchArea { mouse-cursor: pointer; clicked => { U6Data.act("pick", o.id, ""); } }
+                }
+            }
+        }
+    }
+}
+
+export component U6Host inherits Rectangle {
+    background: transparent;
+    VerticalLayout {
+        padding: Theme.space-5;
+        spacing: Theme.space-3;
+        if U6Data.back-label != "": Rectangle {
+            height: 44px;
+            background: Theme.surface-1;
+            border-radius: Theme.radius;
+            accessible-role: button;
+            accessible-label: U6Data.back-label;
+            HorizontalLayout { padding: Theme.space-3; spacing: Theme.space-3; Icon { name: "arrow-left"; y: (parent.height - self.height) / 2; } VerticalLayout { alignment: center; Text { text: U6Data.heading; color: Theme.text-1; font-weight: 600; } Text { text: U6Data.back-sub; color: Theme.text-3; font-size: Theme.fs-sm; } } }
+            TouchArea { mouse-cursor: pointer; clicked => { U6Data.act("nav", "back", ""); } }
+        }
+        if U6Data.back-label == "" && (U6Data.heading != "" || U6Data.toolbar.length > 0): HorizontalLayout {
+            spacing: Theme.space-3;
+            VerticalLayout {
+                horizontal-stretch: 1;
+                Text { text: U6Data.heading; color: Theme.text-1; font-family: Theme.font-display; font-size: Theme.fs-xl; font-weight: 700; accessible-role: AccessibleRole.text; }
+                if U6Data.subheading != "": Text { text: U6Data.subheading; color: Theme.text-2; wrap: word-wrap; }
+            }
+            HorizontalLayout { spacing: Theme.space-2; alignment: end; for a in U6Data.toolbar: ActBtn { a: a; y: 0; clicked => { U6Data.act("toolbar", a.id, ""); } } }
+        }
+        if U6Data.note != "": Banner { kind: "info"; body: U6Data.note; }
+        if U6Data.tabs.length > 0: TabsRow { tabs: U6Data.tabs; current: U6Data.tab; label: U6Data.tabs-label; chose(id) => { U6Data.act("tab", id, ""); } }
+        if U6Data.target-show: Rectangle {
+            height: 56px;
+            background: Theme.surface-1;
+            border-radius: Theme.radius;
+            border-width: 1px;
+            border-color: Theme.border;
+            accessible-role: button;
+            accessible-label: U6Data.target-eyebrow + ": " + U6Data.target-name;
+            HorizontalLayout {
+                padding: Theme.space-3;
+                spacing: Theme.space-3;
+                Icon { name: "box"; size: 24px; tint: Theme.text-2; y: (parent.height - self.height) / 2; }
+                VerticalLayout { alignment: center; Text { text: U6Data.target-eyebrow; color: Theme.text-3; font-size: Theme.fs-xs; } Text { text: U6Data.target-name; color: Theme.text-1; font-weight: 600; overflow: elide; } Text { text: U6Data.target-sub; color: Theme.text-3; font-size: Theme.fs-xs; overflow: elide; } }
+                Icon { name: "chevron-down"; y: (parent.height - self.height) / 2; }
+            }
+            TouchArea { mouse-cursor: pointer; clicked => { U6Data.act("target", "open", ""); } }
+        }
+        if U6Data.field-show: HorizontalLayout {
+            spacing: Theme.space-2;
+            Field { label: U6Data.field-label; placeholder: U6Data.field-placeholder; icon: "search"; clearable: true; text <=> U6Data.field-text; edited(t) => { U6Data.act("field", "edit", t); } committed(t) => { U6Data.act("field", "commit", t); } }
+            if U6Data.field-action != "": Btn { label: U6Data.field-action; variant: "primary"; clicked => { U6Data.act("field", "commit", U6Data.field-text); } }
+        }
+        if U6Data.filters.length > 0 || U6Data.kind-chips.length > 0: HorizontalLayout {
+            spacing: Theme.space-2;
+            alignment: start;
+            for a in U6Data.filters: ActBtn { a: a; clicked => { U6Data.act("filter", a.id, ""); } }
+            for k in U6Data.kind-chips: Chip { label: k.label; pressed: k.id == U6Data.kind-pressed; clicked => { U6Data.act("kind", k.id, ""); } }
+        }
+        if U6Data.chips.length > 0: HorizontalLayout { spacing: Theme.space-2; alignment: start; for c in U6Data.chips: Chip { label: c.text; removable: true; removed => { U6Data.act("chip", c.kind, ""); } } }
+        for n in U6Data.notices: Banner {
+            kind: n.kind;
+            title: n.title;
+            body: n.body;
+        }
+        if U6Data.meter >= 0: VerticalLayout { spacing: 6px; Text { text: U6Data.meter-text; color: Theme.text-2; font-size: Theme.fs-sm; wrap: word-wrap; } ProgressBar { value: U6Data.meter; } }
+        if U6Data.selected-text != "": HorizontalLayout { spacing: Theme.space-2; Text { text: U6Data.selected-text; color: Theme.text-1; vertical-alignment: center; accessible-role: AccessibleRole.text; } for a in U6Data.selection-acts: ActBtn { a: a; clicked => { U6Data.act("selection", a.id, ""); } } }
+        if U6Data.count-text != "": Text { text: U6Data.count-text; color: Theme.text-3; font-size: Theme.fs-sm; accessible-role: AccessibleRole.text; }
+        body := Rectangle {
+            vertical-stretch: 1;
+            min-height: 120px;
+            clip: true;
+            if U6Data.state == "loading": VerticalLayout { spacing: Theme.space-3; for i in 5: Rectangle { height: 72px; background: Theme.surface-1; border-radius: Theme.radius; VerticalLayout { padding: Theme.space-3; spacing: 8px; Skeleton { } Skeleton { short: true; } } } }
+            if U6Data.state == "empty" || U6Data.state == "error": EmptyCard {
+                icon: U6Data.state-icon;
+                title: U6Data.state-title;
+                body: U6Data.state-body;
+                danger: U6Data.state == "error";
+            }
+            if U6Data.state == "error" && U6Data.state-retry != "": Btn { y: parent.height / 2 + 60px; x: (parent.width - self.width) / 2; label: U6Data.state-retry; variant: "primary"; clicked => { U6Data.act("retry", "", ""); } }
+            if U6Data.state == "ready": Flickable {
+                content-height: max(U6Data.cards-total, U6Data.rows-total) + (U6Data.more-label != "" ? 56px : 0px);
+                changed content-y => { U6Data.scrolled(-self.content-y, self.height, self.width); }
+                changed height => { U6Data.scrolled(-self.content-y, self.height, self.width); }
+                changed width => { U6Data.scrolled(-self.content-y, self.height, self.width); }
+                for c in U6Data.cards: U6CardView { c: c; x: c.x; y: c.y; width: c.w; height: c.h; act(id, key) => { U6Data.act("card." + id, key, ""); } }
+                for r in U6Data.rows: U6RowView { r: r; x: 0; y: r.y; width: parent.width; height: r.h; act(id, key) => { U6Data.act("row." + id, key, ""); } }
+                if U6Data.more-label != "": Btn { x: (parent.width - self.width) / 2; y: max(U6Data.cards-total, U6Data.rows-total) + 8px; label: U6Data.more-label; clicked => { U6Data.act("more", "", ""); } }
+            }
+        }
+        if U6Data.drop-hint != "": Text { text: U6Data.drop-hint; color: Theme.text-3; font-size: Theme.fs-sm; wrap: word-wrap; }
+    }
+    if U6Data.pick-open: U6PickView { }
+    if U6Data.dlg-open: U6DialogView { }
+    if U6Data.toast-open: ToastView {
+        x: parent.width - self.width - Theme.space-5;
+        y: parent.height - self.height - Theme.space-5;
+        kind: U6Data.toast-kind;
+        message: U6Data.toast-message;
+        undo-label: U6Data.toast-action;
+        left: 1;
+        dismissed => { U6Data.act("toast", "dismiss", ""); }
+        undone => { U6Data.act("toast", "action", ""); }
+    }
+}

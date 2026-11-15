@@ -40,6 +40,25 @@ The goldens are webview screenshots of whole pages; U3 owns only the chrome. The
 - **Theme global split.** `Theme` moved to `ui/theme.slint` (re-exported from `shell.slint`) so kit and gallery can import it without a cycle; ~20 tokens added.
 - **Radio is its own component** (Slint needs a constant accessible role), and `Check` is checkbox only.
 
+## 2026-11-15, U6 (Discover, Modpacks, Packs, Trash, Import)
+
+**1. Flows are the JS flows, line for line, over three seams.** Options: port each page as Slint callbacks calling the bridge directly; port with async/await-like futures; blocking flows on worker threads behind traits. Chose `pages::port` (`Api`, `Tasks`, `Ui`): a flow blocks its worker thread exactly where the JS awaited (a dialog, a task), the UI thread only draws. Why: the bridge already forbids calls on the UI thread, every flow (install plan, review gate, removal, restore, transfer) is then testable with a scripted backend (95 tests), and the same code runs in the window.
+
+**2. One generic Slint host for the three pages, one `act(area, id, arg)` callback.** Options: a Slint component per page with its own callbacks (more Slint, every rule split across two languages); one data-driven host. Chose `ui/u6.slint` (`U6Host`, `U6Data`): cards, rows, tabs, notices, dialog blocks, option picker and a toast are plain models, windowed in Rust. Why: all decisions stay in tested Rust, `shell.slint` gains five lines (import, export, `u6-visible`, one `if`), the parallel U4/U5/U7 sessions have almost nothing to merge against.
+
+**3. Look deviations are `disputed` rows, not hidden.** The goldens show page bodies per layout (Crit "Addons", Prism browse, ...: ledger `layout/*`, still `todo` by Decisions 8 of U3). U6 draws the Vortex-layout structure from the JS (search, kind tabs, target, filters, cards, chips, notices) but the Discover filters are option buttons that open a picker instead of the side column and `select` popovers, a result card has icon buttons (Versions, View online) instead of the "..." menu, and cards are a plain grid. `page/discover`, `page/packs`, `page/trash` are `disputed` for a human to accept; logic rows are `done` with tests.
+
+**4. Project pictures: decoded off the UI thread at 96 px, 8 MB LRU.** Options: keep Slint `Image` per card (Slint keeps the full decoded bitmap), decode full size and let the renderer scale, decode at display size into our own cache. Chose `imgcache::ImageCache` (byte budget 8 MB, evicts oldest, failures cost nothing and are not retried, cleared on leaving the page); `Image::from_rgba8` is made per drawn card only. Pictures come from `vx_net::icon_cache` through one new `NativeHost.icons` closure (the same cache the webview's `/icon?u=` used); pack thumbnails (`pack_thumbnail` data URLs) are written to a temp file only to decode them (no image crate added; Slint's loader reads files), then deleted.
+
+**5. `NativeHost.icons` and one `vx-shell/native.rs` line.** The only edit outside `vx-ui`: the host passes the icon cache's `get` as a closure. No backend behaviour change.
+
+**6. The unsafe-archive gate is checked three times.** `ReviewForm::confirm` (answers nothing until every box is ticked), the dialog forms (`ReviewDialog`, the wizard's Import button stay asleep), and `modpacks::gate_open` (the options are checked again before `install_modpack` is called). Typed deletion of a world and the transfer's "Transfer anyway" use the same layering (`confirm_typed` compares the typed text itself; `Transfer::begin_run` re-checks `ready()`).
+
+**7. `discover/horizon.js` and its three bridge calls are not U6.** Horizon Discover has its own source, the native-mod trust view and consent (Opus, U8). `Discover::mount` returns `Mount::Horizon` and the host navigates to the instance page; the four rows are `disputed` ("re-phase to U8").
+
+**8. Eight "shortcut" rows are not shortcuts.** The generator matched error/problem code literals (`manual_download`, `skipped`, `offline`, `network`, `world_conflict`, ...) as key names; they are `n/a` with that reason. The three real ones (Alt+Up/Down reorder, Enter in the preset name, Enter in the typed confirmation) are done.
+
+**9. Dates use UTC offset 0.** `time_ago`/`format_when` take an offset; the window passes 0 until the shell exposes the local one (U2 decision on dates still applies). Wrong only by hours in "Today, 14:05" style strings.
 ## 2026-11-15 U5 (Instances and Instance page)
 
 - **Pictures that the webview got over HTTP.** Options: start the UI server in native mode; add a native client for the backend's
@@ -64,6 +83,21 @@ The goldens are webview screenshots of whole pages; U3 owns only the chrome. The
   screens, wallpaper/import-look need the native file dialog, viewer zoom/pan/copy/wallpaper are not built.
 - **The tab is not written into the URL** on a tab change: the router has no `replace`, and a navigation would rebuild the page.
 
+## 2026-11-15 U5 follow-up: the nine `todo` rows are `disputed`
+
+The nine rows named in U5-NOTES.md depend on things no phase has built (U6's Transfer sheet and versions dialog, the native file
+dialog, a clipboard) and U6 has not merged. Options: stub them and mark `done`; leave `todo`; mark `disputed` with the reason.
+Chosen: `disputed`, each note names the missing piece. A human decides whether U6/U9 close them or the features change.
+## 2026-11-15, U4 (Home, Accounts, Skins, Onboarding)
+
+- **PNG and base64 in `vx-ui`.** Options: let the toolkit decode skins (needs its image feature and no pixel access), a new `image` crate, `png` (already in the lockfile for the golden test). Chose `png` as a normal dependency plus `base64` (also already in the lockfile). Why: the rasteriser and the face/flat figure need the pixels, and the backend sends skins as base64 PNG; nothing new is compiled.
+- **The 3D skin viewer is the JS CPU rasteriser ported, not a new engine.** `soft_raster.js` is already a software rasteriser into a canvas, so the native port is the same maths into an RGBA buffer shown as a Slint image (ADR 0001: no GPU context). The CSS-3D box model (`skinviewer.js`) is the webview's fallback and the model pool (`model_pool.js`) exists to share GL contexts; both are `n/a`. Reduced motion draws one still frame instead of the CSS fallback. Alternative considered: wgpu (100+ MB per the ADR spike).
+- **Page outlet and dialogs live in `pages_u4.slint`, not in a shell-wide host.** Options: build the shell's dialog/toast/menu hosts now (touches U1/U2 files and would collide with U5-U7 working in parallel), or keep U4 self-contained. Chose self-contained: one `U4` global, one `PagesU4` outlet, dialogs over the content area. Cost: dialogs do not cover the title bar and rail; toasts are queued in `Core::toasts` but not drawn. A shell-wide host should replace the layer later; the controller calls (`toast`, `open_confirm`) are the only places to change.
+- **Skin file picking uses `VORTEXMC_SKIN_FILE` until the file dialog (`rfd`) is added.** Options: add `rfd` now (new dependency, portal backend, not decided in a phase prompt), leave Choose PNG dead. Chose an environment variable so the whole apply path is testable and the button works for testing; the dependency choice stays with the phase that adds dialogs. The file checks and their copy are the final ones.
+- **Copy code shows the hint, not the clipboard.** `login.js` falls back to the toast "select the code and copy it" when the clipboard is unavailable; the native build has no clipboard crate yet, so it always takes the fallback path. The code is selectable text in the dialog.
+- **`rust_path` of a U4 row is the logic module; the window files are named in the row's notes.** The checker wants one existing path per row.
+- **Layout arrangements of Home other than Vortex are not drawn.** `compose()` is data-driven and tested for all five layouts, but one Slint arrangement exists. Why: each arrangement is a page-sized component and the golden shows only Vortex for Home in most themes; the rows stay `todo` (list in U4-NOTES.md) rather than being weakened.
+- **Sound cues of the hero go through the existing `Sfx` global** (the engine of U2 decides by `ui.sound`, volume and Lite), so no second sound path exists.
 ## U7 (Settings, Design, Security, Perf, Updates, data folder) - 2026-11-15
 
 - **One sheet model for every U7 page** (`u7::Fld`, drawn with U5's `FormList` in `ui/settings.slint`) instead of a hand-drawn
@@ -90,8 +124,7 @@ The goldens are webview screenshots of whole pages; U3 owns only the chrome. The
 - **`store.select` rows**: the ledger regex counted `java.js:30` and `sections.js:45` as `select` controls; they are
   `store.select(...)` subscriptions (reload the Java list when an install finishes, redraw live sections on a look change). Both are
   implemented (`java_installs_done`, `look_key`) and tested; the rows say so.
-- **Run setup again** restarts the onboarding and opens the wizard through `pages_u7::WIZARD` (a hook, like U5's `IMPORT`), because
-  the wizard is U4's screen.
+- **Run setup again** calls `restart_onboarding` and opens U4's wizard with its answer (`ui_u4::onboarding`), as the JS did.
 - **Rows left `todo`** (four): drag-to-reorder of presets and tab rows (the Move up / Move down buttons do it), Alt+Up/Down on a
   preset row, and hover-preview of a preset or theme (the sheet has no per-row hover or key events yet; U9).
 - **The OS "reduce motion" setting is not read** (treated as off): the JS read `prefers-reduced-motion`; there is no portable read

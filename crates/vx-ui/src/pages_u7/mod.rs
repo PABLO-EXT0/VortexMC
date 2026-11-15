@@ -11,10 +11,6 @@ use crate::u7::{
 };
 use serde_json::{json, Map, Value};
 use slint::{Color, ComponentHandle};
-use std::sync::OnceLock;
-
-/// The first-run wizard (U4) registers how to open itself; "Run setup again" only restarts the onboarding until then.
-pub static WIZARD: OnceLock<fn(Value)> = OnceLock::new();
 
 #[derive(Clone, Copy, PartialEq, Debug)]
 pub(crate) enum Kind {
@@ -759,11 +755,7 @@ impl Ctl {
                 self.render_u7();
             }
             Act::Onboarding => self.run(u7_call("restart_onboarding", vec![]), |c, r| match r {
-                Ok(v) => {
-                    if let Some(f) = WIZARD.get() {
-                        f(v);
-                    }
-                }
+                Ok(v) => crate::ui_u4::onboarding(Some(v)),
                 Err(e) => c.toast_error(&e.message),
             }),
             Act::Folder(call) => {
