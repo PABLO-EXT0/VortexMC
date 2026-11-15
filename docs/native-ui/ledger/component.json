@@ -304,10 +304,10 @@
   "kind": "component",
   "source": "vortexmc/ui/js/pages/home/compose.js",
   "phase": "U4",
-  "status": "todo",
+  "status": "disputed",
   "rust_path": "crates/vx-ui/src/pages/home.rs",
   "test": "cargo test -p vx-ui pages::home::tests; cargo test -p vx-ui --test u4",
-  "notes": "compose() follows the layout registry for all five layouts (tested); the Slint HomePage draws the Vortex arrangement only: Prism/XMCL/Crit/Leather Home arrangements are not rendered [window: ui/pages_u4.slint, src/ui_u4.rs]"
+  "notes": "MISSING: one Slint arrangement per layout (Prism, XMCL, Crit, Leather) for the pieces compose() already orders; needs the layouts' page chrome decisions of U3 Decisions.md 8 [window: ui/pages_u4.slint, src/ui_u4.rs]"
  },
  {
   "id": "component/pages/home/horizon.js",
@@ -1124,10 +1124,10 @@
   "kind": "component",
   "source": "vortexmc/ui/js/components/accountmenu.js",
   "phase": "U4",
-  "status": "todo",
+  "status": "disputed",
   "rust_path": "crates/vx-ui/src/pages/accounts.rs",
   "test": "cargo test -p vx-ui pages::accounts::tests; cargo test -p vx-ui --test u4",
-  "notes": "menu rows and the chip label are tested; the top-bar chip is not placed in the layout bars (the Home account card has the same switch) [window: ui/pages_u4.slint, src/ui_u4.rs]"
+  "notes": "MISSING: a slot in the layout top bars (U3 `Bar` in layouts.slint) to host the chip; the menu rows and chip label are done and tested [window: ui/pages_u4.slint, src/ui_u4.rs]"
  },
  {
   "id": "component/components/accounttype.js",
@@ -2214,10 +2214,10 @@
   "kind": "component",
   "source": "vortexmc/ui/js/hero/activity.js",
   "phase": "U4",
-  "status": "todo",
+  "status": "disputed",
   "rust_path": "crates/vx-ui/src/pages/home.rs",
   "test": "cargo test -p vx-ui pages::home::tests; cargo test -p vx-ui --test u4",
-  "notes": "Activity (visible, focused, in view) is tested; the window's hidden/unfocused events are not fed to the figure yet (it stops when the page closes) [window: ui/pages_u4.slint, src/ui_u4.rs]"
+  "notes": "MISSING: window hidden/unfocused events fed from shell.rs to ui_u4 (the figure stops when its page closes; Activity is tested) [window: ui/pages_u4.slint, src/ui_u4.rs]"
  },
  {
   "id": "component/hero/gestures.js",
@@ -2254,10 +2254,10 @@
   "kind": "component",
   "source": "vortexmc/ui/js/hero/outside_cursor.js",
   "phase": "U4",
-  "status": "todo",
+  "status": "disputed",
   "rust_path": null,
   "test": null,
-  "notes": "the head follows the pointer only over the figure; following the OS cursor outside the window needs get_cursor_position (settings track_outside)"
+  "notes": "MISSING: a timer polling the backend cursor position while settings.track_outside is on, and mapping it to the figure's look target"
  },
  {
   "id": "component/hero/picture_io.js",
@@ -2354,10 +2354,10 @@
   "kind": "component",
   "source": "vortexmc/ui/js/hero/stage.js",
   "phase": "U4",
-  "status": "todo",
+  "status": "disputed",
   "rust_path": "crates/vx-ui/src/pages/home.rs",
   "test": "cargo test -p vx-ui pages::home::tests; cargo test -p vx-ui --test u4",
-  "notes": "account skin and the painted default start the figure; the settings skin_source/skin_file/flat_file/cape_file and track_outside are not honoured [window: ui/pages_u4.slint, src/ui_u4.rs]"
+  "notes": "MISSING: honouring settings skin_source/skin_file/flat_file/cape_file/track_outside when choosing the Home figure's skin [window: ui/pages_u4.slint, src/ui_u4.rs]"
  },
  {
   "id": "component/splash/splash.js",

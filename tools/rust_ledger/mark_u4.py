@@ -35,7 +35,7 @@ COMPONENT = {
     "pages/accounts/elyby.js": r("verified", "acc", "panel and storage note"),
     "pages/accounts/dev.js": na("mock mode only (?mock=1): the native app has no mock backend; the states it walks are covered by tests against the scripted backend"),
     "pages/home/actions.js": r("done", "home", "quick_actions() and the three tiles' targets are tested; the Slint Home has no tile row (the layout shows New instance / Discover through the hero and the side cards)"),
-    "pages/home/compose.js": dict(todo("MISSING: one Slint arrangement per layout (Prism, XMCL, Crit, Leather) for the pieces compose() already orders; needs the layouts' page chrome decisions of U3 Decisions.md 8", 'home'), status="disputed")
+    "pages/home/compose.js": dict(todo("MISSING: one Slint arrangement per layout (Prism, XMCL, Crit, Leather) for the pieces compose() already orders; needs the layouts' page chrome decisions of U3 Decisions.md 8", 'home'), status="disputed"),
     "pages/home/horizon.js": r("verified", "home", "all card states, Check for update"),
     "pages/home/info.js": r("verified", "home", "bundled and GitHub notes, show all/less, tip, stat tiles (counting-up animation is not ported)"),
     "pages/home/launch.js": r("done", "home", "menu rows, quick play lists, safe mode, launch arguments; the menu is a list popup without arrow-key navigation (shortcut rows stay todo)"),
@@ -49,7 +49,7 @@ COMPONENT = {
     "pages/home/status.js": r("verified", "home", "'Right now' rows from games and tasks"),
     "pages/home/status_panel.js": r("verified", "home", "preparing steps never go backwards, running clock, failure with Repair/Dismiss"),
     "pages/home/update.js": r("verified", "home", "banner from get_integrations, no network call"),
-    "components/accountmenu.js": dict(todo('MISSING: a slot in the layout top bars (U3 `Bar` in layouts.slint) to host the chip; the menu rows and chip label are done and tested', 'acc'), status="disputed")
+    "components/accountmenu.js": dict(todo('MISSING: a slot in the layout top bars (U3 `Bar` in layouts.slint) to host the chip; the menu rows and chip label are done and tested', 'acc'), status="disputed"),
     "components/accounttype.js": r("verified", "login", "names of the three account kinds"),
     "components/avatar.js": r("done", "skin", "face from the skin or the painted default, lettered tile while loading; status dots are not drawn"),
     "components/elyby_login.js": r("verified", "login", "form, two-factor, error copy, password cleared after every answer and on close, never in Debug output"),
@@ -67,11 +67,11 @@ COMPONENT = {
     "components/wizard/profile.js": r("verified", "wz", "name rule, existing profile, error copy"),
     "components/wizard/welcome.js": r("verified", "wz", "points and Get started"),
     "hero/accent.js": r("verified", "home", "accent_from_pixels is U3's autotint.rs (tested against the JS)", "crates/vx-ui/src/autotint.rs"),
-    "hero/activity.js": dict(todo('MISSING: window hidden/unfocused events fed from shell.rs to ui_u4 (the figure stops when its page closes; Activity is tested)', 'home'), status="disputed")
+    "hero/activity.js": dict(todo('MISSING: window hidden/unfocused events fed from shell.rs to ui_u4 (the figure stops when its page closes; Activity is tested)', 'home'), status="disputed"),
     "hero/gestures.js": r("verified", "view", "wave, held pose, click/double-click timing; Enter waves, arrows turn"),
     "hero/look.js": r("verified", "view", "look target, springs, settle"),
     "hero/model_pool.js": na("no GL contexts to pool: the figure is a plain struct whose buffers are freed when its page closes"),
-    "hero/outside_cursor.js": dict(todo("MISSING: a timer polling the backend cursor position while settings.track_outside is on, and mapping it to the figure's look target"), status="disputed")
+    "hero/outside_cursor.js": dict(todo("MISSING: a timer polling the backend cursor position while settings.track_outside is on, and mapping it to the figure's look target"), status="disputed"),
     "hero/picture_io.js": r("verified", "skin", "PNG magic, size, 256 KB, 64x64/64x32"),
     "hero/prefs.js": r("verified", "home", "Lite and reduced motion in one place"),
     "hero/scene.js": r("verified", "home", "tint, particle kind, scene key, accent (autotint.rs)"),
@@ -81,7 +81,7 @@ COMPONENT = {
     "hero/skin_preview.js": r("done", "view", "figure on the skin page: drag, keys, drop is not wired (no file-drop hook yet)"),
     "hero/soft_raster.js": r("done", "view", "same maths as the JS rasteriser; no JS pixel vectors"),
     "hero/sound.js": r("done", "home", "ready, error and launch cues go through the Sfx global of the sound engine (it applies ui.sound, volume and Lite); the cue calls are asserted in the e2e test, not the audio"),
-    "hero/stage.js": dict(todo("MISSING: honouring settings skin_source/skin_file/flat_file/cape_file/track_outside when choosing the Home figure's skin", 'home'), status="disputed")
+    "hero/stage.js": dict(todo("MISSING: honouring settings skin_source/skin_file/flat_file/cape_file/track_outside when choosing the Home figure's skin", 'home'), status="disputed"),
 }
 PAGE = {
     "page/accounts": r("verified", "acc", "plate, others, Microsoft/Ely.by/offline cards, dialogs"),
@@ -109,8 +109,8 @@ SHORTCUT = {
     "shortcut/key/login/not_configured": r("verified", "login", "error kind table (not a key)"),
     "shortcut/key/login/keychain": r("verified", "login", "error kind table (not a key)"),
     "shortcut/key/stage/Enter": r("verified", "view", "Enter on the figure waves (e2e: figure_key)"),
-    "shortcut/key/launch/ArrowDown": r("verified", "home", "ArrowDown/ArrowUp move over the choosable rows (headings and disabled rows skipped, wrapping), Enter chooses, Esc closes; e2e: launch_menu_key")
-    "shortcut/key/launch/ArrowUp": r("verified", "home", "ArrowDown/ArrowUp move over the choosable rows (headings and disabled rows skipped, wrapping), Enter chooses, Esc closes; e2e: launch_menu_key")
+    "shortcut/key/launch/ArrowDown": r("verified", "home", "ArrowDown/ArrowUp move over the choosable rows (headings and disabled rows skipped, wrapping), Enter chooses, Esc closes; e2e: launch_menu_key"),
+    "shortcut/key/launch/ArrowUp": r("verified", "home", "ArrowDown/ArrowUp move over the choosable rows (headings and disabled rows skipped, wrapping), Enter chooses, Esc closes; e2e: launch_menu_key"),
     "shortcut/key/servers/Enter": r("done", "home", "Enter in the add-server fields saves (Field committed)"),
 }
 EVENT = {"event_use/login@login": r("verified", "login", "login events drive the dialog; events of another task are ignored")}
@@ -118,8 +118,8 @@ BRIDGE_NA = {
     "bridge_call/components/skinlib:delete_saved_skin": r("done", "skin", "call name and arguments tested as a Call (library_mine_filters_locally...); not driven through the window"),
     "bridge_call/components/skinlib:save_skin": r("done", "skin", "call name and arguments tested as a Call (Save and New skin); not driven through the window"),
     "bridge_call/components/wizard/instance:create_fast_instance": r("done", "wz", "call name and arguments tested (create_call); the e2e test creates a Modded instance, not a Fast one"),
-    "bridge_call/hero/outside_cursor:get_cursor_position": dict(todo('see hero/outside_cursor.js'), status="disputed")
-    "bridge_call/hero/outside_cursor:get_cursor_support": dict(todo('see hero/outside_cursor.js'), status="disputed")
+    "bridge_call/hero/outside_cursor:get_cursor_position": dict(todo('see hero/outside_cursor.js'), status="disputed"),
+    "bridge_call/hero/outside_cursor:get_cursor_support": dict(todo('see hero/outside_cursor.js'), status="disputed"),
     "bridge_call/hero/stage:report_ui_error": na("the CPU figure has no GPU failure path to report; a skin that cannot be decoded falls back to the painted default"),
     "bridge_call/pages/accounts/dev:app_info": na("dev.js is mock-mode only"),
 }

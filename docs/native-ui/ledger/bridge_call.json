@@ -854,7 +854,7 @@
   "kind": "bridge_call",
   "source": "vortexmc/ui/js/hero/outside_cursor.js:22",
   "phase": "U4",
-  "status": "todo",
+  "status": "disputed",
   "rust_path": null,
   "test": null,
   "notes": "see hero/outside_cursor.js"
@@ -864,7 +864,7 @@
   "kind": "bridge_call",
   "source": "vortexmc/ui/js/hero/outside_cursor.js:31",
   "phase": "U4",
-  "status": "todo",
+  "status": "disputed",
   "rust_path": null,
   "test": null,
   "notes": "see hero/outside_cursor.js"

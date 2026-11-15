@@ -944,20 +944,20 @@
   "kind": "shortcut",
   "source": "vortexmc/ui/js/pages/home/launch.js:66",
   "phase": "U4",
-  "status": "todo",
+  "status": "verified",
   "rust_path": "crates/vx-ui/src/pages/home.rs",
   "test": "cargo test -p vx-ui pages::home::tests; cargo test -p vx-ui --test u4",
-  "notes": "the launch menu is a pointer list; arrow-key navigation (MenuView of the kit) is not wired [window: ui/pages_u4.slint, src/ui_u4.rs]"
+  "notes": "ArrowDown/ArrowUp move over the choosable rows (headings and disabled rows skipped, wrapping), Enter chooses, Esc closes; e2e: launch_menu_key [window: ui/pages_u4.slint, src/ui_u4.rs]"
  },
  {
   "id": "shortcut/key/launch/ArrowUp",
   "kind": "shortcut",
   "source": "vortexmc/ui/js/pages/home/launch.js:66",
   "phase": "U4",
-  "status": "todo",
+  "status": "verified",
   "rust_path": "crates/vx-ui/src/pages/home.rs",
   "test": "cargo test -p vx-ui pages::home::tests; cargo test -p vx-ui --test u4",
-  "notes": "the launch menu is a pointer list; arrow-key navigation (MenuView of the kit) is not wired [window: ui/pages_u4.slint, src/ui_u4.rs]"
+  "notes": "ArrowDown/ArrowUp move over the choosable rows (headings and disabled rows skipped, wrapping), Enter chooses, Esc closes; e2e: launch_menu_key [window: ui/pages_u4.slint, src/ui_u4.rs]"
  },
  {
   "id": "shortcut/key/servers/Enter",
