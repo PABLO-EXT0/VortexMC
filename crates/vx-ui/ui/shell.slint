@@ -6,6 +6,7 @@ import { LayoutChrome, LayoutTheme } from "layouts.slint";
 export { LayoutTheme }
 import { Theme } from "theme.slint";
 import { Gallery, GalleryData } from "gallery.slint";
+import { U6Host, U6Data } from "u6.slint";
 import { Sfx, IconSet, MenuRow, TabInfo, PaletteLine, Swatch, VRow } from "kit.slint";
 import "../assets/fonts/inter-latin-wght-normal.ttf";
 import "../assets/fonts/onest-latin-wght-normal.ttf";
@@ -16,6 +17,7 @@ import "../assets/fonts/roboto-500.ttf";
 import "../assets/fonts/roboto-700.ttf";
 import "../assets/fonts/material-icons.ttf";
 
+export { U6Data }
 export { Theme, GalleryData, IconSet, Sfx, MenuRow, TabInfo, PaletteLine, Swatch, VRow }
 
 component WindowButton inherits Rectangle {
@@ -62,6 +64,7 @@ export component AppWindow inherits Window {
     in property <image> ring-right;
     in property <bool> font-test: false;
     in property <bool> gallery-visible: false;
+    in property <bool> u6-visible: false;
     in property <length> gallery-scroll: 0px;
     in property <bool> splash-visible: false;
     in property <bool> splash-leaving: false;
@@ -141,7 +144,9 @@ export component AppWindow inherits Window {
                     horizontal-alignment: center;
                 }
             }
+            if root.u6-visible: U6Host { }
             Text {
+                visible: !root.u6-visible;
                 x: parent.width - self.width - Theme.space-4;
                 y: parent.height - self.height - Theme.space-3;
                 text: root.version;

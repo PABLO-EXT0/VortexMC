@@ -3,6 +3,7 @@
 //! views (`ui/u6.slint`, `u6view`) only draw what these produce.
 
 pub mod content;
+pub mod dialogs;
 pub mod discover;
 pub mod import;
 pub mod install;
