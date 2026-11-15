@@ -2394,20 +2394,20 @@
   "kind": "bridge_call",
   "source": "vortexmc/ui/js/pages/instance/appearance.js:75",
   "phase": "U5",
-  "status": "todo",
+  "status": "disputed",
   "rust_path": "crates/vx-ui/src/u5/appearance.rs",
   "test": "cargo test -p vx-ui u5::appearance",
-  "notes": "the call is built and tested; the screen that makes it is a todo component row"
+  "notes": "DISPUTED: Importing a look file and choosing a wallpaper need a native file dialog (ADR 0001 item, not built in any phase so far). The rest of the tab is done and tested. The call is built and tested."
  },
  {
   "id": "bridge_call/pages/instance/appearance:set_look_background",
   "kind": "bridge_call",
   "source": "vortexmc/ui/js/pages/instance/appearance.js:92",
   "phase": "U5",
-  "status": "todo",
+  "status": "disputed",
   "rust_path": "crates/vx-ui/src/u5/appearance.rs",
   "test": "cargo test -p vx-ui u5::appearance",
-  "notes": "the call is built and tested; the screen that makes it is a todo component row"
+  "notes": "DISPUTED: Importing a look file and choosing a wallpaper need a native file dialog (ADR 0001 item, not built in any phase so far). The rest of the tab is done and tested. The call is built and tested."
  },
  {
   "id": "bridge_call/pages/instance/appearance:clear_look_background",
@@ -3084,10 +3084,10 @@
   "kind": "bridge_call",
   "source": "vortexmc/ui/js/pages/instance/mods.js:94",
   "phase": "U5",
-  "status": "todo",
+  "status": "disputed",
   "rust_path": "crates/vx-ui/src/u5/mods.rs",
   "test": "cargo test -p vx-ui u5::mods",
-  "notes": "the call is built and tested; the screen that makes it is a todo component row"
+  "notes": "DISPUTED: Change version opens discover/versions.js (U6), which does not exist yet; every other action of the mod manager is done and tested. The call is built and tested."
  },
  {
   "id": "bridge_call/pages/instance/overview:list_screenshots",
@@ -3274,10 +3274,10 @@
   "kind": "bridge_call",
   "source": "vortexmc/ui/js/pages/instance/screenshots.js:68",
   "phase": "U5",
-  "status": "todo",
+  "status": "disputed",
   "rust_path": "crates/vx-ui/src/u5/screenshots.rs",
   "test": "cargo test -p vx-ui u5::screenshots",
-  "notes": "the call is built and tested; the screen that makes it is a todo component row"
+  "notes": "DISPUTED: Viewer zoom/pan, Copy image (no clipboard crate) and Use as background are missing; the rest is done and tested. The call is built and tested."
  },
  {
   "id": "bridge_call/pages/instance/screenshots:list_screenshots",

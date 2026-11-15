@@ -63,3 +63,9 @@ The goldens are webview screenshots of whole pages; U3 owns only the chrome. The
 - **Rows left `todo`** (nine, listed in U5-NOTES.md) rather than marked `done` with a stub: transfer sheet and version dialog are U6's
   screens, wallpaper/import-look need the native file dialog, viewer zoom/pan/copy/wallpaper are not built.
 - **The tab is not written into the URL** on a tab change: the router has no `replace`, and a navigation would rebuild the page.
+
+## 2026-11-15 U5 follow-up: the nine `todo` rows are `disputed`
+
+The nine rows named in U5-NOTES.md depend on things no phase has built (U6's Transfer sheet and versions dialog, the native file
+dialog, a clipboard) and U6 has not merged. Options: stub them and mark `done`; leave `todo`; mark `disputed` with the reason.
+Chosen: `disputed`, each note names the missing piece. A human decides whether U6/U9 close them or the features change.

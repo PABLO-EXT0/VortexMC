@@ -464,10 +464,10 @@
   "kind": "component",
   "source": "vortexmc/ui/js/pages/instance/appearance.js",
   "phase": "U5",
-  "status": "todo",
+  "status": "disputed",
   "rust_path": "crates/vx-ui/src/u5/appearance.rs",
   "test": "cargo test -p vx-ui u5::appearance; cargo test -p vx-ui --test u5_pages",
-  "notes": "custom look on/off, mode, accent, rounded corners, font, scale, per-instance preset and export are done; importing a look file and choosing a wallpaper need the native file dialog (ADR: not built yet)"
+  "notes": "DISPUTED (needs a human or another phase): Importing a look file and choosing a wallpaper need a native file dialog (ADR 0001 item, not built in any phase so far). The rest of the tab is done and tested."
  },
  {
   "id": "component/pages/instance/backups.js",
@@ -664,10 +664,10 @@
   "kind": "component",
   "source": "vortexmc/ui/js/pages/instance/mods.js",
   "phase": "U5",
-  "status": "todo",
+  "status": "disputed",
   "rust_path": "crates/vx-ui/src/u5/mods.rs",
   "test": "cargo test -p vx-ui u5::mods; cargo test -p vx-ui --test u5_pages",
-  "notes": "turning on/off, remove, update, update all, check, Undo, filter, chips and the 300-row window are done; Change version opens discover/versions.js (U6), so it still shows only a notice"
+  "notes": "DISPUTED (needs a human or another phase): Change version opens discover/versions.js (U6), which does not exist yet; every other action of the mod manager is done and tested."
  },
  {
   "id": "component/pages/instance/mods_row.js",
@@ -714,10 +714,10 @@
   "kind": "component",
   "source": "vortexmc/ui/js/pages/instance/screenshots.js",
   "phase": "U5",
-  "status": "todo",
+  "status": "disputed",
   "rust_path": "crates/vx-ui/src/u5/screenshots.rs",
   "test": "cargo test -p vx-ui u5::screenshots; cargo test -p vx-ui --test u5_pages",
-  "notes": "list, filter, sort, windowed grid, selection, delete with Undo, export, viewer with prev/next/save as/delete and the thumbnail queue are done; the viewer has no zoom or pan yet and Copy image and Use as background are missing"
+  "notes": "DISPUTED (needs a human or another phase): Viewer zoom/pan, Copy image (no clipboard crate) and Use as background are missing; the rest is done and tested."
  },
  {
   "id": "component/pages/instance/servers.js",
@@ -774,20 +774,20 @@
   "kind": "component",
   "source": "vortexmc/ui/js/pages/instance/worlds.js",
   "phase": "U5",
-  "status": "todo",
+  "status": "disputed",
   "rust_path": "crates/vx-ui/src/u5/worlds.rs",
   "test": "cargo test -p vx-ui u5::worlds; cargo test -p vx-ui --test u5_pages",
-  "notes": "Copy to / Move to open the Transfer sheet (components/transfer_sheet.js, U6) and the drag-onto-an-instance shelf needs drag events: the menu, selection, backup, folder, trash with Undo and the world list are done; the two transfer actions show only a notice"
+  "notes": "DISPUTED (needs a human or another phase): Copy to / Move to and the drop shelf need the Transfer sheet (components/transfer_sheet.js, U6) and OS drag events; neither exists in the native tree (U6 has not merged). Everything else of the card is done and tested."
  },
  {
   "id": "component/pages/instance/worlds_tools.js",
   "kind": "component",
   "source": "vortexmc/ui/js/pages/instance/worlds_tools.js",
   "phase": "U5",
-  "status": "todo",
+  "status": "disputed",
   "rust_path": "crates/vx-ui/src/u5/worlds.rs",
   "test": "cargo test -p vx-ui u5::worlds; cargo test -p vx-ui --test u5_pages",
-  "notes": "menu rules, selection bar and shelf targets are done and tested; the drop shelf needs OS drag events and Copy/Move need the Transfer sheet (U6)"
+  "notes": "DISPUTED (needs a human or another phase): Same: the menu, selection bar and shelf targets are done and tested; the actions they lead to are U6's Transfer sheet."
  },
  {
   "id": "component/pages/instances/card.js",
