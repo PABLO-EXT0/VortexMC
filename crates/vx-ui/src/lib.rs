@@ -24,6 +24,7 @@ pub mod kit;
 pub mod layouts;
 pub mod motion;
 pub mod overlay;
+pub mod pages;
 pub mod prefetch;
 pub mod presets;
 pub mod router;
