@@ -29,6 +29,7 @@ pub mod prefetch;
 pub mod presets;
 pub mod router;
 pub mod routes;
+pub mod skin_viewer;
 pub mod session;
 #[cfg(feature = "gui")]
 pub mod shell;
