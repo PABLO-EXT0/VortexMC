@@ -203,10 +203,12 @@ component U6DialogView inherits Rectangle {
         height: min(self.preferred-height, parent.height - Theme.space-4 * 2);
         y: (parent.height - self.height) / 2;
         closed => { U6Data.act("dialog", "close", ""); }
-        Flickable {
+        dlgflick := Flickable {
+            viewport-width: self.width;
             content-height: body.preferred-height;
             height: min(body.preferred-height, root.height - 200px);
             body := VerticalLayout {
+                width: dlgflick.width;
                 spacing: Theme.space-3;
                 for b in U6Data.dlg-blocks: VerticalLayout {
                     if b.kind == "text": Text { text: b.text; color: Theme.text-1; wrap: word-wrap; }
@@ -221,7 +223,6 @@ component U6DialogView inherits Rectangle {
                     if b.kind == "banner-danger": Banner { kind: "danger"; title: b.title; body: b.text; }
                     if b.kind == "item": HorizontalLayout { spacing: Theme.space-3; Rectangle { width: 36px; height: 36px; background: Theme.surface-2; border-radius: Theme.radius-sm; } VerticalLayout { Text { text: b.title; color: Theme.text-1; overflow: elide; } Text { text: b.text; color: Theme.text-3; font-size: Theme.fs-sm; overflow: elide; } } }
                     if b.kind == "check": Check { checked: b.checked; disabled: !b.enabled; label: b.title; hint: b.text; toggled(on) => { U6Data.act("dialog.check", b.id, on ? "1" : "0"); } }
-                    if b.kind == "mono": Text { text: b.text; color: Theme.text-3; font-family: "monospace"; font-size: Theme.fs-xs; wrap: word-wrap; accessible-role: AccessibleRole.text; }
                     if b.kind == "area": VerticalLayout {
                         spacing: Theme.space-2;
                         Text { text: b.title; color: Theme.text-2; font-family: "monospace"; font-size: Theme.fs-xs; }

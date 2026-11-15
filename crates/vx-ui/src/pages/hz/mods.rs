@@ -155,7 +155,7 @@ pub struct Mods {
     pub view: Option<Value>,
     /// Failed load: the message (the page shows an error state with a retry).
     pub error: Option<String>,
-    seq: u64,
+    pub seq: u64,
 }
 
 impl Mods {
