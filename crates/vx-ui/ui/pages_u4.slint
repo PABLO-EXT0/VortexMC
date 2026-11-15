@@ -1,0 +1,1237 @@
+// U4 page bodies: Accounts, Skin, Home, the sign-in dialogs and the setup wizard. Every page draws from the `U4` global
+// (models and text prepared by src/pages/* through src/ui_u4.rs) and forwards events back as callbacks: no behaviour here.
+// Cards are the plain translucent fills of glass.css "repeated items"; pages animate their own colours (Decisions.md 6).
+
+import { Theme } from "theme.slint";
+import { Btn, Badge, Banner, Field, Icon, EmptyCard, ProgressBar, ProgressRing, Skeleton, Segmented, DialogFrame, DialogActions, StatTile, SignalBars, Chip } from "kit.slint";
+
+export struct MarkRow { label: string, kind: string, dot: bool }
+export struct AcctRow { id: string, name: string, kind: string, marks: [MarkRow], face: image, has-face: bool, letter: string, again: bool, out: bool }
+// a generic row: instances, servers, quick tiles, right-now rows, library cards
+export struct CardRow { id: string, title: string, sub: string, text: string, state: string, letter: string, face: image, has-face: bool, flag: bool, flag2: bool, progress: float, level: int }
+export struct StatRow { label: string, value: string, icon: string, loading: bool }
+export struct StepRow { label: string, state: string }
+export struct KV { k: string, v: string }
+export struct NoteRow { head: string, text: string, extra: bool }
+export struct ChoiceRow { id: string, icon: string, title: string, text: string }
+export struct RowMenu { label: string, icon: string, group: bool, checked: bool, disabled: bool }
+
+export global U4 {
+    in property <string> route;
+    in property <string> page-title;
+    // ---- accounts
+    in property <bool> has-plate;
+    in property <AcctRow> plate;
+    in property <bool> plate-expired;
+    in property <string> plate-banner-title;
+    in property <string> plate-banner-body;
+    in property <[AcctRow]> others;
+    in property <string> others-title;
+    in property <string> empty-title;
+    in property <string> empty-body;
+    in property <string> ms-kind; // later | unconfigured | ready
+    in property <string> ms-title;
+    in property <string> ms-body;
+    in property <string> ms-button;
+    in property <bool> ms-primary;
+    in property <string> ms-note;
+    in property <string> ely-title;
+    in property <string> ely-body;
+    in property <string> ely-button;
+    in property <bool> ely-primary;
+    in property <string> ely-note;
+    in property <string> offline-title;
+    in property <string> offline-body;
+    in property <string> offline-label;
+    in property <string> offline-add;
+    in-out property <string> offline-name;
+    in property <string> t-playing-as;
+    in property <string> t-skin;
+    in property <string> t-sign-in-again;
+    in property <string> t-sign-out;
+    in property <string> t-remove;
+    in property <string> t-use;
+    callback acct-use(string);
+    callback acct-again(string);
+    callback acct-out(string);
+    callback acct-remove(string);
+    callback acct-skin(string);
+    callback ms-sign-in();
+    callback ely-sign-in();
+    callback offline-add-clicked(string);
+    // ---- dialogs: none | ms | ely | confirm | server | wizard
+    in property <string> dialog;
+    in property <string> dialog-title;
+    in property <string> close-label;
+    in property <string> cancel-label;
+    in property <string> confirm-label;
+    in property <string> confirm-body;
+    in property <bool> confirm-danger;
+    callback confirm-yes();
+    callback dialog-close();
+    // microsoft: starting | code | signing | done | failed
+    in property <string> ms-view;
+    in property <string> ms-code;
+    in property <string> ms-uri;
+    in property <[string]> ms-steps;
+    in property <string> ms-status;
+    in property <string> ms-open-label;
+    in property <string> ms-copy-label;
+    in property <string> ms-timer-text;
+    in property <float> ms-timer-share;
+    in property <bool> ms-timer-short;
+    in property <string> ms-signing-title;
+    in property <string> ms-signing-text;
+    in property <string> ms-done-title;
+    in property <string> ms-done-hint;
+    in property <bool> ms-done-warn;
+    in property <string> ms-fail-title;
+    in property <string> ms-fail-body;
+    in property <bool> ms-again-visible;
+    in property <string> ms-again-label;
+    callback ms-open();
+    callback ms-copy();
+    callback ms-again();
+    // ely
+    in-out property <string> ely-user;
+    in-out property <string> ely-pass;
+    in-out property <string> ely-code;
+    in property <bool> ely-need-code;
+    in property <string> ely-error;
+    in property <bool> ely-busy;
+    in property <string> ely-intro;
+    in property <string> ely-user-label;
+    in property <string> ely-pass-label;
+    in property <string> ely-code-label;
+    in property <string> ely-code-hint;
+    in property <string> ely-submit;
+    callback ely-submit-clicked();
+    // ---- skin
+    in property <string> skin-state; // ready | empty
+    in property <image> skin-figure;
+    in property <bool> skin-figure-on;
+    in property <string> skin-figure-label;
+    in property <string> skin-heading;
+    in property <string> skin-arms-label;
+    in property <[string]> skin-arms;
+    in property <int> skin-arms-current;
+    in property <bool> skin-managed;
+    in property <string> skin-managed-text;
+    in property <string> skin-stale-title;
+    in property <string> skin-stale-body;
+    in property <string> skin-choose;
+    in property <bool> skin-choose-on;
+    in property <string> skin-discard;
+    in property <bool> skin-picked;
+    in property <string> skin-reset;
+    in property <bool> skin-reset-on;
+    in property <string> skin-hint;
+    in property <string> skin-note;
+    in property <string> skin-apply;
+    in property <bool> skin-apply-on;
+    in property <string> skin-open-label;
+    in property <string> skin-refresh-label;
+    in property <string> all-accounts;
+    in property <string> lib-title;
+    in property <bool> lib-on;
+    in property <[string]> lib-tabs;
+    in property <int> lib-tab;
+    in property <[string]> lib-views;
+    in property <int> lib-view;
+    in property <[string]> lib-sources;
+    in property <int> lib-source;
+    in property <bool> lib-provider-on;
+    in property <bool> lib-controls-on;
+    in property <string> lib-search-placeholder;
+    in-out property <string> lib-search;
+    in property <[CardRow]> lib-cards;
+    in property <string> lib-note;
+    in property <string> lib-error;
+    in property <bool> lib-more;
+    in property <string> lib-more-label;
+    in property <string> lib-apply-label;
+    in property <string> lib-retry-label;
+    in property <bool> lib-capes;
+    callback skin-variant(int);
+    callback skin-choose-clicked();
+    callback skin-discard-clicked();
+    callback skin-reset-clicked();
+    callback skin-apply-clicked();
+    callback skin-open-clicked();
+    callback skin-refresh-clicked();
+    callback figure-down(float, float);
+    callback figure-move(float, float);
+    callback figure-up();
+    callback figure-click();
+    callback figure-double();
+    callback figure-key(string);
+    callback figure-size(float, float);
+    callback lib-tab-chose(int);
+    callback lib-view-chose(int);
+    callback lib-source-chose(int);
+    callback lib-search-edited(string);
+    callback lib-card-use(int);
+    callback lib-card-side(int);
+    callback lib-more-clicked();
+    callback lib-retry-clicked();
+    // ---- home
+    in property <string> home-eyebrow;
+    in property <string> home-title;
+    in property <string> home-meta;
+    in property <string> home-health;
+    in property <string> home-health-kind;
+    in property <bool> home-has-instance;
+    in property <string> launch-label;
+    in property <string> launch-name;
+    in property <string> launch-sub;
+    in property <bool> launch-horizon;
+    in property <string> launch-phase; // idle | preparing | running | failed
+    in property <float> launch-fill;
+    in property <string> launch-step;
+    in property <string> launch-state-label;
+    in property <[StepRow]> steps;
+    in property <string> panel-kind; // idle | preparing | running | failed
+    in property <string> run-time;
+    in property <string> fail-text;
+    in property <string> console-label;
+    in property <string> repair-label;
+    in property <string> dismiss-label;
+    in property <string> stop-label;
+    in property <[RowMenu]> launch-menu;
+    in property <bool> launch-menu-open;
+    in property <string> launch-menu-label;
+    in property <[CardRow]> quick-tiles;
+    in property <string> quick-label;
+    in property <string> add-instance-label;
+    in property <string> first-title;
+    in property <string> first-body;
+    in property <string> new-instance-label;
+    in property <string> import-label;
+    in property <string> discover-label;
+    in property <image> home-figure;
+    in property <bool> home-figure-on;
+    in property <string> home-figure-label;
+    in property <string> banner-title;
+    in property <string> banner-body;
+    in property <string> banner-action;
+    in property <string> notice-title;
+    in property <string> notice-body;
+    in property <string> log-title;
+    in property <string> log-version;
+    in property <string> log-date;
+    in property <[NoteRow]> log-notes;
+    in property <bool> log-collapsible;
+    in property <bool> log-open;
+    in property <string> log-toggle;
+    in property <string> tip;
+    in property <string> stats-title;
+    in property <[StatRow]> stats;
+    in property <string> servers-title;
+    in property <string> servers-sub;
+    in property <string> servers-refresh;
+    in property <string> servers-add;
+    in property <bool> servers-busy;
+    in property <bool> servers-loading;
+    in property <string> servers-empty-title;
+    in property <string> servers-empty-body;
+    in property <[CardRow]> servers;
+    in property <string> account-title;
+    in property <bool> account-has;
+    in property <string> account-name;
+    in property <string> account-kind;
+    in property <image> account-face;
+    in property <bool> account-face-on;
+    in property <string> account-letter;
+    in property <bool> account-open;
+    in property <[CardRow]> account-others;
+    in property <string> account-manage;
+    in property <string> account-add-title;
+    in property <string> account-add-text;
+    in property <string> now-title;
+    in property <[CardRow]> now-rows;
+    in property <string> now-empty-title;
+    in property <string> now-empty-body;
+    in property <string> inst-title;
+    in property <string> inst-count;
+    in property <[CardRow]> inst-rows;
+    in property <string> inst-none;
+    in property <string> inst-all;
+    in property <string> hz-title;
+    in property <string> hz-sub;
+    in property <string> hz-state; // loading | text | ready | error
+    in property <string> hz-text;
+    in property <string> hz-badge;
+    in property <string> hz-badge-kind;
+    in property <string> hz-update-badge;
+    in property <string> hz-line;
+    in property <string> hz-line2;
+    in property <string> hz-link;
+    in property <string> hz-check;
+    in property <string> hz-error-title;
+    in property <string> hz-error-body;
+    in property <string> community-title;
+    in property <string> community-host;
+    in property <[CardRow]> actions;
+    in property <string> actions-label;
+    in property <string> try-again;
+    in-out property <string> server-name;
+    in-out property <string> server-address;
+    in property <string> server-name-label;
+    in property <string> server-address-label;
+    in property <string> server-hint;
+    in property <string> server-error;
+    in property <string> server-save;
+    callback home-launch();
+    callback home-stop();
+    callback home-pick-toggle();
+    callback launch-menu-chose(int);
+    callback launch-menu-close();
+    callback quick-tile(int);
+    callback quick-add();
+    callback first-new();
+    callback first-import();
+    callback home-open-instance();
+    callback home-console();
+    callback home-repair();
+    callback home-dismiss();
+    callback banner-open();
+    callback log-toggle-clicked();
+    callback server-join(int);
+    callback server-remove(int);
+    callback servers-refresh-clicked();
+    callback servers-add-clicked();
+    callback server-save-clicked();
+    callback account-toggle();
+    callback account-pick(int);
+    callback account-manage-clicked();
+    callback now-stop(int);
+    callback inst-open(int);
+    callback inst-play(int);
+    callback inst-more(int);
+    callback inst-new();
+    callback inst-all-clicked();
+    callback hz-check-clicked();
+    callback hz-open();
+    callback hz-retry();
+    callback community-open();
+    callback action-tile(int);
+    // ---- wizard
+    in property <int> wz-index;
+    in property <int> wz-count;
+    in property <string> wz-step;
+    in property <string> wz-label;
+    in property <string> wz-setup;
+    in property <string> wz-progress;
+    in property <string> wz-skip;
+    in property <string> wz-back;
+    in property <bool> wz-back-on;
+    in property <string> wz-primary;
+    in property <bool> wz-primary-on;
+    in property <bool> wz-primary-busy;
+    in property <bool> wz-primary-hidden;
+    in property <string> wz-extra;
+    in property <string> wz-title;
+    in property <string> wz-text;
+    in property <[ChoiceRow]> wz-points;
+    in property <[ChoiceRow]> wz-themes;
+    in property <int> wz-theme;
+    in property <[string]> wz-accents;
+    in property <int> wz-accent;
+    in property <string> wz-accent-label;
+    in property <string> wz-folder-path;
+    in property <string> wz-folder-label;
+    in property <string> wz-folder-warn;
+    in property <string> wz-folder-choose;
+    in property <string> wz-folder-open;
+    in property <string> wz-folder-default;
+    in property <bool> wz-folder-default-on;
+    in-out property <string> wz-name;
+    in property <string> wz-name-label;
+    in property <string> wz-name-hint;
+    in property <string> wz-name-error;
+    in property <bool> wz-have;
+    in property <string> wz-have-name;
+    in property <string> wz-have-text;
+    in property <string> wz-import-title;
+    in property <string> wz-import-text;
+    in property <string> wz-import-button;
+    in property <string> wz-import-state;
+    in property <[ChoiceRow]> wz-types;
+    in property <int> wz-type;
+    in-out property <string> wz-iname;
+    in property <string> wz-iname-label;
+    in property <string> wz-iname-placeholder;
+    in property <string> wz-type-label;
+    in property <string> wz-error-title;
+    in property <string> wz-error-body;
+    in property <string> wz-inst-state; // loading | form | done | failed
+    in property <string> wz-inst-name;
+    in property <string> wz-inst-text;
+    in property <[KV]> wz-rows;
+    callback wz-back-clicked();
+    callback wz-primary-clicked();
+    callback wz-extra-clicked();
+    callback wz-skip-clicked();
+    callback wz-theme-chose(int);
+    callback wz-accent-chose(int);
+    callback wz-folder-choose-clicked();
+    callback wz-folder-open-clicked();
+    callback wz-folder-default-clicked();
+    callback wz-type-chose(int);
+    callback wz-import-clicked();
+    callback wz-name-submit();
+}
+
+component Card inherits Rectangle {
+    in property <bool> quiet: false;
+    background: Theme.surface-1.with-alpha(quiet ? 0.5 : 0.85);
+    border-radius: Theme.radius;
+    border-width: 1px;
+    border-color: Theme.border;
+    animate background { duration: Theme.dur-3; }
+}
+
+component H3 inherits Text {
+    color: Theme.text-1;
+    font-size: Theme.fs-lg;
+    font-weight: 600;
+    font-family: Theme.font-display;
+}
+
+component Dim inherits Text {
+    color: Theme.text-2;
+    wrap: word-wrap;
+}
+
+// the face of a player: the skin's head drawn pixel-crisp, or the lettered tile
+component Face inherits Rectangle {
+    in property <image> face;
+    in property <bool> on;
+    in property <string> letter;
+    in property <length> size: 40px;
+    width: root.size;
+    height: root.size;
+    border-radius: Theme.radius-sm;
+    background: Theme.surface-3;
+    clip: true;
+    accessible-role: none;
+    if root.on: Image { source: root.face; width: root.size; height: root.size; image-rendering: pixelated; image-fit: fill; }
+    if !root.on: Text { text: root.letter; color: Theme.text-1; font-weight: 600; font-size: root.size * 0.45; horizontal-alignment: center; vertical-alignment: center; }
+}
+
+component MarkList inherits HorizontalLayout {
+    in property <[MarkRow]> marks;
+    spacing: Theme.space-2;
+    alignment: start;
+    for m in root.marks: Badge { text: m.label; kind: m.kind; dot: m.dot; }
+}
+
+component Page inherits Rectangle {
+    // a scrolling page body with the app's page padding
+    f := Flickable {
+        content-height: inner.preferred-height + Theme.space-6 * 2;
+        content-width: root.width;
+        inner := VerticalLayout {
+            padding: Theme.space-6;
+            spacing: Theme.space-4;
+            @children
+        }
+    }
+}
+
+// ---------------------------------------------------------------- accounts
+
+component AcctRowView inherits Rectangle {
+    in property <AcctRow> acct;
+    callback use();
+    callback again();
+    callback out();
+    callback remove();
+    callback skin();
+    height: 64px;
+    background: Theme.surface-1.with-alpha(0.6);
+    border-radius: Theme.radius-sm;
+    accessible-role: groupbox;
+    accessible-label: root.acct.name;
+    HorizontalLayout {
+        padding: Theme.space-3;
+        spacing: Theme.space-3;
+        Face { face: root.acct.face; on: root.acct.has-face; letter: root.acct.letter; size: 40px; y: (parent.height - self.height) / 2; }
+        VerticalLayout {
+            horizontal-stretch: 1;
+            alignment: center;
+            spacing: 4px;
+            Text { text: root.acct.name; color: Theme.text-1; font-weight: 600; overflow: elide; }
+            MarkList { marks: root.acct.marks; }
+        }
+        HorizontalLayout {
+            spacing: Theme.space-2;
+            alignment: end;
+            if root.acct.again: Btn { label: U4.t-sign-in-again; size: "sm"; clicked => { root.again(); } y: (parent.height - self.height) / 2; }
+            Btn { label: U4.t-use; size: "sm"; clicked => { root.use(); } y: (parent.height - self.height) / 2; }
+            Btn { label: U4.t-skin; size: "sm"; variant: "ghost"; clicked => { root.skin(); } y: (parent.height - self.height) / 2; }
+            if root.acct.out: Btn { label: U4.t-sign-out; size: "sm"; variant: "ghost"; clicked => { root.out(); } y: (parent.height - self.height) / 2; }
+            Btn { icon: "trash-2"; icon-only: true; size: "sm"; variant: "ghost"; a11y: U4.t-remove + " " + root.acct.name; clicked => { root.remove(); } y: (parent.height - self.height) / 2; }
+        }
+    }
+}
+
+component AccountsPage inherits Page {
+    // the player in use is the page's subject
+    VerticalLayout {
+        spacing: Theme.space-4;
+        if U4.has-plate: Card {
+            height: 144px;
+            accessible-role: groupbox;
+            accessible-label: U4.t-playing-as;
+            HorizontalLayout {
+                padding: Theme.space-5;
+                spacing: Theme.space-5;
+                Face { face: U4.plate.face; on: U4.plate.has-face; letter: U4.plate.letter; size: 96px; y: (parent.height - self.height) / 2; }
+                VerticalLayout {
+                    horizontal-stretch: 1;
+                    alignment: center;
+                    spacing: Theme.space-2;
+                    Text { text: U4.plate.name; color: Theme.text-1; font-size: Theme.fs-2xl; font-weight: 700; font-family: Theme.font-display; overflow: elide; accessible-role: text; }
+                    MarkList { marks: U4.plate.marks; }
+                }
+                HorizontalLayout {
+                    spacing: Theme.space-2;
+                    alignment: end;
+                    if U4.plate.again: Btn { label: U4.t-sign-in-again; variant: "primary"; clicked => { U4.acct-again(U4.plate.id); } y: (parent.height - self.height) / 2; }
+                    Btn { label: U4.t-skin; icon: "palette"; clicked => { U4.acct-skin(U4.plate.id); } y: (parent.height - self.height) / 2; }
+                    if U4.plate.out: Btn { label: U4.t-sign-out; variant: "ghost"; clicked => { U4.acct-out(U4.plate.id); } y: (parent.height - self.height) / 2; }
+                    Btn { label: U4.t-remove; variant: "ghost"; a11y: U4.t-remove + " " + U4.plate.name; clicked => { U4.acct-remove(U4.plate.id); } y: (parent.height - self.height) / 2; }
+                }
+            }
+        }
+        if !U4.has-plate: EmptyCard { icon: "user"; title: U4.empty-title; body: U4.empty-body; }
+        if U4.plate-banner-title != "": Banner { kind: "warning"; title: U4.plate-banner-title; body: U4.plate-banner-body; }
+        HorizontalLayout {
+            spacing: Theme.space-4;
+            alignment: stretch;
+            if U4.others.length > 0: VerticalLayout {
+                horizontal-stretch: 1;
+                spacing: Theme.space-2;
+                Text { text: U4.others-title + "  " + U4.others.length; color: Theme.text-1; font-size: Theme.fs-lg; font-weight: 600; }
+                for r[i] in U4.others: AcctRowView {
+                    acct: r;
+                    use => { U4.acct-use(r.id); }
+                    again => { U4.acct-again(r.id); }
+                    out => { U4.acct-out(r.id); }
+                    remove => { U4.acct-remove(r.id); }
+                    skin => { U4.acct-skin(r.id); }
+                }
+            }
+            VerticalLayout {
+                width: 340px;
+                spacing: Theme.space-3;
+                alignment: start;
+                Card {
+                    quiet: U4.ms-kind != "ready";
+                    VerticalLayout {
+                        padding: Theme.space-4;
+                        spacing: Theme.space-2;
+                        H3 { text: U4.ms-title; wrap: word-wrap; }
+                        Dim { text: U4.ms-body; }
+                        if U4.ms-kind == "ready": Btn { label: U4.ms-button; variant: U4.ms-primary ? "primary" : "secondary"; clicked => { U4.ms-sign-in(); } }
+                        if U4.ms-note != "": HorizontalLayout { spacing: Theme.space-2; Icon { name: "lock"; tint: Theme.text-3; } Dim { text: U4.ms-note; font-size: Theme.fs-sm; } }
+                    }
+                }
+                Card {
+                    VerticalLayout {
+                        padding: Theme.space-4;
+                        spacing: Theme.space-2;
+                        H3 { text: U4.ely-title; }
+                        Dim { text: U4.ely-body; }
+                        Btn { label: U4.ely-button; variant: U4.ely-primary ? "primary" : "secondary"; clicked => { U4.ely-sign-in(); } }
+                        if U4.ely-note != "": HorizontalLayout { spacing: Theme.space-2; Icon { name: "lock"; tint: Theme.text-3; } Dim { text: U4.ely-note; font-size: Theme.fs-sm; } }
+                    }
+                }
+                Card {
+                    VerticalLayout {
+                        padding: Theme.space-4;
+                        spacing: Theme.space-2;
+                        H3 { text: U4.offline-title; }
+                        Dim { text: U4.offline-body; }
+                        HorizontalLayout {
+                            spacing: Theme.space-2;
+                            nm := Field { horizontal-stretch: 1; label: U4.offline-label; placeholder: U4.offline-label; text <=> U4.offline-name; committed(s) => { U4.offline-add-clicked(s); } }
+                            Btn { label: U4.offline-add; clicked => { U4.offline-add-clicked(nm.text); } }
+                        }
+                    }
+                }
+            }
+        }
+    }
+}
+
+// ---------------------------------------------------------------- skin
+
+component SkinPage inherits Page {
+    if U4.skin-state == "empty": VerticalLayout {
+        EmptyCard { icon: "user"; title: U4.empty-title; body: U4.empty-body; danger: U4.confirm-danger; }
+        Btn { label: U4.all-accounts; variant: "primary"; clicked => { U4.acct-skin(""); } }
+    }
+    if U4.skin-state == "ready": VerticalLayout {
+        spacing: Theme.space-4;
+        HorizontalLayout {
+            spacing: Theme.space-4;
+            Card {
+                width: 360px;
+                height: 460px;
+                clip: true;
+                accessible-role: image;
+                accessible-label: U4.skin-figure-label;
+                if U4.skin-figure-on: fig := Image {
+                    source: U4.skin-figure;
+                    width: parent.width;
+                    height: parent.height;
+                    image-fit: contain;
+                    changed width => { U4.figure-size(self.width / 1px, self.height / 1px); }
+                    changed height => { U4.figure-size(self.width / 1px, self.height / 1px); }
+                    init => { U4.figure-size(self.width / 1px, self.height / 1px); }
+                }
+                fa := TouchArea {
+                    mouse-cursor: grab;
+                    pointer-event(e) => {
+                        if e.kind == PointerEventKind.down && e.button == PointerEventButton.left { U4.figure-down(self.mouse-x / 1px, self.mouse-y / 1px); }
+                        if e.kind == PointerEventKind.up { U4.figure-up(); }
+                    }
+                    moved => { U4.figure-move(self.mouse-x / 1px, self.mouse-y / 1px); }
+                    clicked => { U4.figure-click(); }
+                    double-clicked => { U4.figure-double(); }
+                }
+                FocusScope {
+                    key-pressed(e) => { U4.figure-key(e.text); accept }
+                }
+            }
+            VerticalLayout {
+                horizontal-stretch: 1;
+                spacing: Theme.space-3;
+                alignment: start;
+                if U4.skin-stale-title != "": Banner { kind: "warning"; title: U4.skin-stale-title; body: U4.skin-stale-body; }
+                Card {
+                    VerticalLayout {
+                        padding: Theme.space-4;
+                        spacing: Theme.space-3;
+                        H3 { text: U4.skin-heading; }
+                        if U4.skin-managed: Dim { text: U4.skin-managed-text; }
+                        if U4.skin-managed: HorizontalLayout {
+                            spacing: Theme.space-2;
+                            alignment: start;
+                            Btn { label: U4.skin-open-label; icon: "external-link"; variant: "primary"; clicked => { U4.skin-open-clicked(); } }
+                            Btn { label: U4.skin-refresh-label; variant: "ghost"; clicked => { U4.skin-refresh-clicked(); } }
+                        }
+                        if !U4.skin-managed: HorizontalLayout {
+                            spacing: Theme.space-3;
+                            Text { text: U4.skin-arms-label; color: Theme.text-2; vertical-alignment: center; }
+                            Segmented { options: U4.skin-arms; current: U4.skin-arms-current; label: U4.skin-arms-label; chose(i) => { U4.skin-variant(i); } }
+                        }
+                        if !U4.skin-managed: HorizontalLayout {
+                            spacing: Theme.space-2;
+                            alignment: start;
+                            Btn { label: U4.skin-choose; icon: "upload"; disabled: !U4.skin-choose-on; clicked => { U4.skin-choose-clicked(); } }
+                            if U4.skin-picked: Btn { label: U4.skin-discard; variant: "ghost"; clicked => { U4.skin-discard-clicked(); } }
+                            Btn { label: U4.skin-reset; variant: "ghost"; disabled: !U4.skin-reset-on; clicked => { U4.skin-reset-clicked(); } }
+                        }
+                        if !U4.skin-managed: Dim { text: U4.skin-hint; }
+                        if !U4.skin-managed && U4.skin-note != "": Dim { text: U4.skin-note; }
+                        if !U4.skin-managed: HorizontalLayout { alignment: start; Btn { label: U4.skin-apply; variant: "primary"; disabled: !U4.skin-apply-on; clicked => { U4.skin-apply-clicked(); } } }
+                    }
+                }
+            }
+        }
+        if U4.lib-on: Card {
+            VerticalLayout {
+                padding: Theme.space-4;
+                spacing: Theme.space-3;
+                HorizontalLayout {
+                    spacing: Theme.space-3;
+                    H3 { text: U4.lib-title; vertical-alignment: center; }
+                    Segmented { options: U4.lib-tabs; current: U4.lib-tab; label: U4.lib-title; chose(i) => { U4.lib-tab-chose(i); } }
+                    if U4.lib-provider-on: Segmented { options: U4.lib-sources; current: U4.lib-source; label: U4.lib-title; chose(i) => { U4.lib-source-chose(i); } }
+                }
+                if U4.lib-controls-on: HorizontalLayout {
+                    spacing: Theme.space-3;
+                    Segmented { options: U4.lib-views; current: U4.lib-view; label: U4.lib-title; chose(i) => { U4.lib-view-chose(i); } }
+                    Field { horizontal-stretch: 1; icon: "search"; placeholder: U4.lib-search-placeholder; label: U4.lib-search-placeholder; text <=> U4.lib-search; edited(s) => { U4.lib-search-edited(s); } }
+                }
+                if U4.lib-error != "": Banner { kind: "danger"; title: U4.lib-error; }
+                if U4.lib-error != "": HorizontalLayout { alignment: start; Btn { label: U4.lib-retry-label; icon: "refresh-cw"; size: "sm"; clicked => { U4.lib-retry-clicked(); } } }
+                // a bounded grid: the page is never longer than the cards the library holds (20 per page)
+                Rectangle {
+                    height: ceil(U4.lib-cards.length / 5) * 198px;
+                    for c[i] in U4.lib-cards: Rectangle {
+                        x: mod(i, 5) * 156px;
+                        y: floor(i / 5) * 198px;
+                        width: 148px;
+                        height: 190px;
+                        background: Theme.surface-2;
+                        border-radius: Theme.radius-sm;
+                        border-width: c.flag ? 2px : 0px;
+                        border-color: Theme.accent;
+                        VerticalLayout {
+                            padding: Theme.space-2;
+                            spacing: 4px;
+                            Rectangle {
+                                height: 96px;
+                                if c.has-face: Image { source: c.face; image-rendering: pixelated; image-fit: contain; width: parent.width; height: parent.height; }
+                                if !c.has-face: Icon { name: "image"; size: 20px; tint: Theme.text-3; x: (parent.width - self.width) / 2; y: (parent.height - self.height) / 2; }
+                            }
+                            Text { text: c.title; color: Theme.text-1; font-weight: 500; overflow: elide; font-size: Theme.fs-sm; }
+                            Text { text: c.sub; color: Theme.text-3; font-size: Theme.fs-xs; overflow: elide; }
+                            HorizontalLayout {
+                                spacing: 4px;
+                                Btn { horizontal-stretch: 1; size: "sm"; icon: c.flag2 ? "" : "check"; label: c.text; disabled: c.flag2; clicked => { U4.lib-card-use(i); } }
+                                if c.state != "": Btn { size: "sm"; icon: c.state; icon-only: true; variant: "ghost"; a11y: c.state; clicked => { U4.lib-card-side(i); } }
+                            }
+                        }
+                    }
+                }
+                if U4.lib-note != "": Dim { text: U4.lib-note; }
+                if U4.lib-more: HorizontalLayout { alignment: center; Btn { label: U4.lib-more-label; clicked => { U4.lib-more-clicked(); } } }
+            }
+        }
+    }
+}
+
+// ---------------------------------------------------------------- home
+
+component HomePage inherits Page {
+    VerticalLayout {
+        spacing: Theme.space-4;
+        if U4.banner-title != "": Banner { kind: "info"; title: U4.banner-title; body: U4.banner-body; }
+        if U4.banner-title != "": HorizontalLayout { alignment: start; Btn { label: U4.banner-action; size: "sm"; clicked => { U4.banner-open(); } } }
+        HorizontalLayout {
+            spacing: Theme.space-4;
+            // ---- main column
+            VerticalLayout {
+                horizontal-stretch: 1;
+                spacing: Theme.space-4;
+                alignment: start;
+                Card {
+                    // the hero: the player in the middle, the name above the Launch control, the quick row under it
+                    height: 560px;
+                    clip: true;
+                    VerticalLayout {
+                        padding: Theme.space-5;
+                        spacing: Theme.space-3;
+                        alignment: center;
+                        if U4.home-has-instance: VerticalLayout {
+                            spacing: 2px;
+                            Text { text: U4.home-eyebrow; color: Theme.accent-text; font-size: Theme.fs-xs; font-weight: 600; horizontal-alignment: center; }
+                            Text { text: U4.home-title; color: Theme.text-1; font-size: Theme.fs-2xl; font-weight: 700; font-family: Theme.font-display; horizontal-alignment: center; overflow: elide; accessible-role: text; }
+                            Text { text: U4.home-meta; color: Theme.text-2; horizontal-alignment: center; overflow: elide; }
+                            if U4.home-health != "": HorizontalLayout { alignment: center; Badge { text: U4.home-health; kind: U4.home-health-kind; dot: true; } }
+                        }
+                        if !U4.home-has-instance: VerticalLayout {
+                            spacing: Theme.space-3;
+                            Icon { name: "box"; size: 24px; tint: Theme.accent; x: (parent.width - self.width) / 2; }
+                            Text { text: U4.first-title; color: Theme.text-1; font-size: Theme.fs-2xl; font-weight: 700; font-family: Theme.font-display; horizontal-alignment: center; }
+                            Dim { text: U4.first-body; horizontal-alignment: center; }
+                            HorizontalLayout {
+                                alignment: center;
+                                spacing: Theme.space-2;
+                                Btn { label: U4.new-instance-label; icon: "plus"; variant: "primary"; size: "lg"; clicked => { U4.first-new(); } }
+                                Btn { label: U4.import-label; icon: "package"; size: "lg"; clicked => { U4.first-import(); } }
+                                Btn { label: U4.discover-label; icon: "compass"; size: "lg"; clicked => { U4.action-tile(1); } }
+                            }
+                        }
+                        if U4.home-figure-on: Rectangle {
+                            vertical-stretch: 1;
+                            min-height: 200px;
+                            accessible-role: image;
+                            accessible-label: U4.home-figure-label;
+                            Image { source: U4.home-figure; width: parent.width; height: parent.height; image-fit: contain; }
+                            TouchArea {
+                                moved => { U4.figure-move(self.mouse-x / 1px, self.mouse-y / 1px); }
+                                pointer-event(e) => {
+                                    if e.kind == PointerEventKind.down && e.button == PointerEventButton.left { U4.figure-down(self.mouse-x / 1px, self.mouse-y / 1px); }
+                                    if e.kind == PointerEventKind.up { U4.figure-up(); }
+                                }
+                                clicked => { U4.figure-click(); }
+                                double-clicked => { U4.figure-double(); }
+                            }
+                        }
+                        if U4.home-has-instance: VerticalLayout {
+                            spacing: Theme.space-2;
+                            HorizontalLayout {
+                                alignment: center;
+                                spacing: 2px;
+                                Btn {
+                                    label: U4.launch-phase == "preparing" ? U4.launch-step : U4.launch-phase == "running" ? U4.stop-label : U4.launch-label;
+                                    icon: U4.launch-phase == "running" ? "square" : "play";
+                                    variant: U4.launch-phase == "running" ? "danger" : "primary";
+                                    size: "lg";
+                                    progress: U4.launch-phase == "preparing" ? U4.launch-fill : -1;
+                                    width: 220px;
+                                    clicked => { if U4.launch-phase == "running" || U4.launch-phase == "preparing" { U4.home-stop(); } else { U4.home-launch(); } }
+                                }
+                                Rectangle {
+                                    width: 240px;
+                                    height: Theme.control-h-lg;
+                                    background: Theme.surface-2;
+                                    border-radius: Theme.radius-sm;
+                                    accessible-role: button;
+                                    accessible-label: U4.launch-menu-label + " " + U4.launch-name;
+                                    HorizontalLayout {
+                                        padding-left: Theme.space-3;
+                                        padding-right: Theme.space-3;
+                                        spacing: Theme.space-2;
+                                        VerticalLayout {
+                                            horizontal-stretch: 1;
+                                            alignment: center;
+                                            HorizontalLayout { spacing: Theme.space-2; Text { text: U4.launch-name; color: Theme.text-1; font-weight: 600; overflow: elide; } if U4.launch-horizon: Badge { text: "Horizon"; kind: "accent"; } }
+                                            Text { text: U4.launch-sub; color: Theme.text-3; font-size: Theme.fs-xs; overflow: elide; }
+                                        }
+                                        Icon { name: "chevron-down"; y: (parent.height - self.height) / 2; tint: Theme.text-2; }
+                                    }
+                                    TouchArea { mouse-cursor: pointer; clicked => { U4.home-pick-toggle(); } }
+                                }
+                            }
+                            if U4.panel-kind == "preparing": HorizontalLayout {
+                                alignment: center;
+                                spacing: Theme.space-4;
+                                for s in U4.steps: Text { text: (s.state == "done" ? "\u{2713} " : s.state == "active" ? "\u{25CF} " : "\u{25CB} ") + s.label; color: s.state == "todo" ? Theme.text-3 : Theme.text-1; font-size: Theme.fs-sm; }
+                            }
+                            if U4.panel-kind == "running": HorizontalLayout {
+                                alignment: center;
+                                spacing: Theme.space-3;
+                                Rectangle { width: 8px; height: 8px; border-radius: 4px; background: Theme.ok; y: (parent.height - self.height) / 2; }
+                                Text { text: U4.launch-state-label; color: Theme.text-1; font-weight: 600; vertical-alignment: center; }
+                                Text { text: U4.run-time; color: Theme.text-2; vertical-alignment: center; }
+                                Btn { label: U4.console-label; icon: "terminal"; size: "sm"; variant: "ghost"; clicked => { U4.home-console(); } }
+                            }
+                            if U4.panel-kind == "failed": HorizontalLayout {
+                                alignment: center;
+                                spacing: Theme.space-3;
+                                Icon { name: "triangle-alert"; tint: Theme.danger; y: (parent.height - self.height) / 2; }
+                                Text { text: U4.fail-text; color: Theme.text-1; wrap: word-wrap; max-width: 420px; vertical-alignment: center; accessible-role: text; }
+                                Btn { label: U4.repair-label; icon: "wrench"; size: "sm"; variant: "primary"; clicked => { U4.home-repair(); } }
+                                Btn { label: U4.console-label; size: "sm"; variant: "ghost"; clicked => { U4.home-console(); } }
+                                Btn { icon: "x"; icon-only: true; size: "sm"; variant: "ghost"; a11y: U4.dismiss-label; clicked => { U4.home-dismiss(); } }
+                            }
+                            HorizontalLayout {
+                                alignment: center;
+                                spacing: Theme.space-2;
+                                accessible-role: groupbox;
+                                accessible-label: U4.quick-label;
+                                for q[i] in U4.quick-tiles: Rectangle {
+                                    height: 36px;
+                                    width: 140px;
+                                    background: Theme.surface-2.with-alpha(0.7);
+                                    border-radius: Theme.radius-sm;
+                                    accessible-role: button;
+                                    accessible-label: q.title;
+                                    HorizontalLayout { padding-left: Theme.space-2; padding-right: Theme.space-2; spacing: Theme.space-2; alignment: start;
+                                        Rectangle { width: 24px; height: 24px; y: (parent.height - self.height) / 2; border-radius: 6px; background: Theme.accent-soft; Text { text: q.letter; color: Theme.accent-text; font-weight: 600; horizontal-alignment: center; vertical-alignment: center; } }
+                                        Text { text: q.title; color: Theme.text-1; overflow: elide; vertical-alignment: center; font-size: Theme.fs-sm; }
+                                    }
+                                    TouchArea { mouse-cursor: pointer; clicked => { U4.quick-tile(i); } }
+                                }
+                                Rectangle {
+                                    height: 36px;
+                                    width: 150px;
+                                    border-radius: Theme.radius-sm;
+                                    border-width: 1px;
+                                    border-color: Theme.border;
+                                    accessible-role: button;
+                                    accessible-label: U4.add-instance-label;
+                                    HorizontalLayout { padding-left: Theme.space-2; spacing: Theme.space-2; alignment: center; Icon { name: "plus"; size: 16px; y: (parent.height - self.height) / 2; tint: Theme.text-2; } Text { text: U4.add-instance-label; color: Theme.text-2; vertical-alignment: center; font-size: Theme.fs-sm; } }
+                                    TouchArea { mouse-cursor: pointer; clicked => { U4.quick-add(); } }
+                                }
+                            }
+                        }
+                    }
+                }
+                HorizontalLayout {
+                    spacing: Theme.space-4;
+                    Card {
+                        horizontal-stretch: 3;
+                        accessible-role: groupbox;
+                        accessible-label: U4.log-title;
+                        VerticalLayout {
+                            padding: Theme.space-4;
+                            spacing: Theme.space-2;
+                            HorizontalLayout {
+                                H3 { text: U4.log-title; horizontal-stretch: 1; }
+                                Text { text: U4.log-date; color: Theme.text-3; vertical-alignment: center; }
+                                Badge { text: U4.log-version; kind: "accent"; }
+                            }
+                            for n in U4.log-notes: VerticalLayout {
+                                spacing: 2px;
+                                if n.head != "": Text { text: n.head; color: Theme.text-1; font-weight: 600; }
+                                if !n.extra || U4.log-open: Text { text: "\u{2022} " + n.text; color: Theme.text-2; wrap: word-wrap; }
+                            }
+                            if U4.log-collapsible: HorizontalLayout { alignment: start; Btn { label: U4.log-toggle; size: "sm"; variant: "ghost"; clicked => { U4.log-toggle-clicked(); } } }
+                            HorizontalLayout { spacing: Theme.space-2; Icon { name: "lightbulb"; tint: Theme.accent-text; } Dim { text: U4.tip; } }
+                        }
+                    }
+                    Card {
+                        horizontal-stretch: 2;
+                        accessible-role: groupbox;
+                        accessible-label: U4.stats-title;
+                        VerticalLayout {
+                            padding: Theme.space-4;
+                            spacing: Theme.space-3;
+                            H3 { text: U4.stats-title; }
+                            for s in U4.stats: HorizontalLayout {
+                                spacing: Theme.space-3;
+                                Icon { name: s.icon; tint: Theme.accent-text; y: (parent.height - self.height) / 2; }
+                                Text { text: s.label; color: Theme.text-2; horizontal-stretch: 1; vertical-alignment: center; }
+                                if s.loading: Skeleton { width: 40px; height: 16px; }
+                                if !s.loading: Text { text: s.value; color: Theme.text-1; font-weight: 700; font-size: Theme.fs-xl; vertical-alignment: center; }
+                            }
+                        }
+                    }
+                }
+                Card {
+                    accessible-role: groupbox;
+                    accessible-label: U4.servers-title;
+                    VerticalLayout {
+                        padding: Theme.space-4;
+                        spacing: Theme.space-3;
+                        HorizontalLayout {
+                            spacing: Theme.space-3;
+                            VerticalLayout { horizontal-stretch: 1; H3 { text: U4.servers-title; } Dim { text: U4.servers-sub; font-size: Theme.fs-sm; } }
+                            Btn { label: U4.servers-refresh; icon: "refresh-cw"; size: "sm"; disabled: U4.servers-busy || U4.servers.length == 0; clicked => { U4.servers-refresh-clicked(); } y: 0px; }
+                            Btn { label: U4.servers-add; icon: "plus"; size: "sm"; clicked => { U4.servers-add-clicked(); } y: 0px; }
+                        }
+                        if U4.servers-loading: Skeleton { height: 56px; }
+                        if !U4.servers-loading && U4.servers.length == 0: VerticalLayout {
+                            spacing: 4px;
+                            Icon { name: "server"; size: 24px; tint: Theme.text-3; x: (parent.width - self.width) / 2; }
+                            Text { text: U4.servers-empty-title; color: Theme.text-1; font-weight: 600; horizontal-alignment: center; }
+                            Dim { text: U4.servers-empty-body; horizontal-alignment: center; }
+                        }
+                        for s[i] in U4.servers: Rectangle {
+                            height: 64px;
+                            background: Theme.surface-2.with-alpha(0.6);
+                            border-radius: Theme.radius-sm;
+                            accessible-role: groupbox;
+                            accessible-label: s.title;
+                            HorizontalLayout {
+                                padding: Theme.space-3;
+                                spacing: Theme.space-3;
+                                Face { face: s.face; on: s.has-face; letter: s.letter; size: 40px; y: (parent.height - self.height) / 2; }
+                                VerticalLayout {
+                                    horizontal-stretch: 1;
+                                    alignment: center;
+                                    HorizontalLayout { spacing: Theme.space-2; Text { text: s.title; color: Theme.text-1; font-weight: 600; overflow: elide; horizontal-stretch: 1; } Text { text: s.text; color: s.state == "online" ? Theme.ok : Theme.text-3; font-size: Theme.fs-sm; } }
+                                    HorizontalLayout { spacing: Theme.space-2; if s.level > 0: SignalBars { level: s.level; label: s.sub; } Text { text: s.sub; color: Theme.text-3; font-size: Theme.fs-xs; overflow: elide; } }
+                                }
+                                Btn { label: "Join"; icon: "play"; size: "sm"; variant: "primary"; disabled: !s.flag; a11y: s.id; clicked => { U4.server-join(i); } y: (parent.height - self.height) / 2; }
+                                Btn { icon: "trash-2"; icon-only: true; size: "sm"; variant: "ghost"; a11y: U4.t-remove + " " + s.title; clicked => { U4.server-remove(i); } y: (parent.height - self.height) / 2; }
+                            }
+                        }
+                    }
+                }
+            }
+            // ---- side column
+            VerticalLayout {
+                width: 320px;
+                spacing: Theme.space-3;
+                alignment: start;
+                Card {
+                    accessible-role: groupbox;
+                    accessible-label: U4.account-title;
+                    VerticalLayout {
+                        padding: Theme.space-3;
+                        spacing: Theme.space-2;
+                        if !U4.account-has: Rectangle {
+                            height: 44px;
+                            HorizontalLayout { spacing: Theme.space-3; Rectangle { width: 36px; height: 36px; y: (parent.height - self.height) / 2; border-radius: 8px; background: Theme.accent-soft; Icon { name: "plus"; tint: Theme.accent-text; x: (parent.width - self.width) / 2; y: (parent.height - self.height) / 2; } }
+                                VerticalLayout { alignment: center; Text { text: U4.account-add-title; color: Theme.text-1; font-weight: 600; } Text { text: U4.account-add-text; color: Theme.text-3; font-size: Theme.fs-sm; } } }
+                            TouchArea { mouse-cursor: pointer; clicked => { U4.account-manage-clicked(); } }
+                        }
+                        if U4.account-has: Rectangle {
+                            height: 52px;
+                            HorizontalLayout { spacing: Theme.space-3;
+                                Face { face: U4.account-face; on: U4.account-face-on; letter: U4.account-letter; size: 40px; y: (parent.height - self.height) / 2; }
+                                VerticalLayout { horizontal-stretch: 1; alignment: center; Text { text: U4.account-name; color: Theme.text-1; font-weight: 600; overflow: elide; } Text { text: U4.account-kind; color: Theme.text-3; font-size: Theme.fs-sm; } }
+                                Icon { name: "chevron-down"; y: (parent.height - self.height) / 2; tint: Theme.text-2; } }
+                            accessible-role: button;
+                            accessible-label: U4.account-name;
+                            accessible-expanded: U4.account-open;
+                            TouchArea { mouse-cursor: pointer; clicked => { U4.account-toggle(); } }
+                        }
+                        if U4.account-has && U4.account-open: VerticalLayout {
+                            spacing: 2px;
+                            for a[i] in U4.account-others: Rectangle {
+                                height: 36px;
+                                accessible-role: button;
+                                accessible-label: a.title;
+                                HorizontalLayout { padding-left: Theme.space-2; spacing: Theme.space-2; Face { face: a.face; on: a.has-face; letter: a.letter; size: 24px; y: (parent.height - self.height) / 2; } Text { text: a.title; color: Theme.text-1; overflow: elide; vertical-alignment: center; horizontal-stretch: 1; } Text { text: a.sub; color: Theme.text-3; vertical-alignment: center; font-size: Theme.fs-sm; } }
+                                TouchArea { mouse-cursor: pointer; clicked => { U4.account-pick(i); } }
+                            }
+                            Rectangle { height: 36px; accessible-role: button; accessible-label: U4.account-manage;
+                                HorizontalLayout { padding-left: Theme.space-2; spacing: Theme.space-2; Icon { name: "plus"; size: 16px; y: (parent.height - self.height) / 2; tint: Theme.text-2; } Text { text: U4.account-manage; color: Theme.text-2; vertical-alignment: center; } }
+                                TouchArea { mouse-cursor: pointer; clicked => { U4.account-manage-clicked(); } } }
+                        }
+                    }
+                }
+                Card {
+                    accessible-role: groupbox;
+                    accessible-label: U4.now-title;
+                    VerticalLayout {
+                        padding: Theme.space-4;
+                        spacing: Theme.space-2;
+                        H3 { text: U4.now-title; }
+                        if U4.now-rows.length == 0: VerticalLayout { spacing: 2px; Icon { name: "circle-check"; size: 24px; tint: Theme.ok; x: (parent.width - self.width) / 2; } Text { text: U4.now-empty-title; color: Theme.text-1; font-weight: 600; horizontal-alignment: center; } Dim { text: U4.now-empty-body; horizontal-alignment: center; font-size: Theme.fs-sm; } }
+                        for r[i] in U4.now-rows: VerticalLayout {
+                            spacing: 4px;
+                            HorizontalLayout { spacing: Theme.space-2;
+                                Icon { name: r.flag ? "play" : "download"; tint: Theme.accent-text; y: (parent.height - self.height) / 2; }
+                                VerticalLayout { horizontal-stretch: 1; Text { text: r.title; color: Theme.text-1; font-weight: 600; overflow: elide; } Text { text: r.sub; color: Theme.text-3; font-size: Theme.fs-sm; overflow: elide; } }
+                                if r.flag: Btn { label: r.text; size: "sm"; clicked => { U4.now-stop(i); } y: (parent.height - self.height) / 2; } }
+                            if !r.flag: ProgressBar { value: r.progress; label: r.title; }
+                        }
+                    }
+                }
+                Card {
+                    accessible-role: groupbox;
+                    accessible-label: U4.inst-title;
+                    VerticalLayout {
+                        padding: Theme.space-4;
+                        spacing: Theme.space-2;
+                        HorizontalLayout { H3 { text: U4.inst-title + "  " + U4.inst-count; horizontal-stretch: 1; } Btn { icon: "plus"; icon-only: true; size: "sm"; variant: "ghost"; a11y: U4.new-instance-label; clicked => { U4.inst-new(); } } }
+                        if U4.inst-rows.length == 0: Dim { text: U4.inst-none; }
+                        for r[i] in U4.inst-rows: Rectangle {
+                            height: 52px;
+                            accessible-role: groupbox;
+                            accessible-label: r.title;
+                            HorizontalLayout { spacing: Theme.space-2;
+                                Rectangle { width: 28px; height: 28px; y: (parent.height - self.height) / 2; border-radius: 6px; background: Theme.accent-soft; Text { text: r.letter; color: Theme.accent-text; font-weight: 600; horizontal-alignment: center; vertical-alignment: center; } }
+                                VerticalLayout { horizontal-stretch: 1; alignment: center; Text { text: r.title; color: Theme.text-1; font-weight: 600; overflow: elide; } Text { text: r.sub; color: Theme.text-3; font-size: Theme.fs-xs; overflow: elide; } }
+                                Badge { text: r.text; kind: r.state; dot: r.flag; y: (parent.height - self.height) / 2; }
+                                Btn { icon: "ellipsis"; icon-only: true; size: "sm"; variant: "ghost"; a11y: r.id; clicked => { U4.inst-more(i); } y: (parent.height - self.height) / 2; }
+                                Btn { icon: "play"; icon-only: true; size: "sm"; a11y: r.title; clicked => { U4.inst-play(i); } y: (parent.height - self.height) / 2; }
+                            }
+                            TouchArea { width: parent.width - 120px; mouse-cursor: pointer; clicked => { U4.inst-open(i); } }
+                        }
+                        if U4.inst-all != "": HorizontalLayout { alignment: start; Btn { label: U4.inst-all; size: "sm"; variant: "ghost"; clicked => { U4.inst-all-clicked(); } } }
+                    }
+                }
+                Card {
+                    accessible-role: groupbox;
+                    accessible-label: U4.hz-title;
+                    VerticalLayout {
+                        padding: Theme.space-4;
+                        spacing: Theme.space-2;
+                        HorizontalLayout { H3 { text: U4.hz-title; horizontal-stretch: 1; } Text { text: U4.hz-sub; color: Theme.text-3; font-size: Theme.fs-xs; vertical-alignment: center; } }
+                        if U4.hz-state == "loading": Skeleton { height: 48px; }
+                        if U4.hz-state == "text": Dim { text: U4.hz-text; }
+                        if U4.hz-state == "error": Banner { kind: "danger"; title: U4.hz-error-title; body: U4.hz-error-body; }
+                        if U4.hz-state == "error": HorizontalLayout { alignment: start; Btn { label: U4.try-again; icon: "refresh-cw"; size: "sm"; clicked => { U4.hz-retry(); } } }
+                        if U4.hz-state == "ready": HorizontalLayout { spacing: Theme.space-2; alignment: start; if U4.hz-badge != "": Badge { text: U4.hz-badge; kind: U4.hz-badge-kind; dot: true; } if U4.hz-update-badge != "": Badge { text: U4.hz-update-badge; kind: "accent"; } }
+                        if U4.hz-state == "ready" && U4.hz-line != "": Dim { text: U4.hz-line; }
+                        if U4.hz-state == "ready" && U4.hz-line2 != "": Dim { text: U4.hz-line2; }
+                        if U4.hz-state == "ready" || U4.hz-state == "text": HorizontalLayout { spacing: Theme.space-2; alignment: start;
+                            if U4.hz-link != "": Btn { label: U4.hz-link; icon: U4.hz-state == "text" ? "zap" : ""; variant: U4.hz-state == "text" ? "primary" : "secondary"; clicked => { U4.hz-open(); } }
+                            if U4.hz-check != "": Btn { label: U4.hz-check; icon: "refresh-cw"; variant: "ghost"; clicked => { U4.hz-check-clicked(); } } }
+                    }
+                }
+                if U4.community-host != "": Card {
+                    accessible-role: groupbox;
+                    accessible-label: U4.community-title;
+                    VerticalLayout { padding: Theme.space-4; spacing: Theme.space-2; H3 { text: U4.community-title; } HorizontalLayout { alignment: start; Btn { label: U4.community-host; icon: "external-link"; size: "sm"; clicked => { U4.community-open(); } } } }
+                }
+            }
+        }
+        if U4.notice-title != "": Banner { kind: "warning"; title: U4.notice-title; body: U4.notice-body; }
+    }
+}
+
+// ---------------------------------------------------------------- dialogs and the wizard
+
+component Scrim inherits Rectangle {
+    background: Theme.overlay;
+    callback dismiss();
+    TouchArea { clicked => { root.dismiss(); } }
+}
+
+component MsDialog inherits DialogFrame {
+    title: U4.dialog-title;
+    close-label: U4.close-label;
+    closed => { U4.dialog-close(); }
+    VerticalLayout {
+        spacing: Theme.space-3;
+        if U4.ms-view == "starting": VerticalLayout { spacing: Theme.space-2; Skeleton { height: 16px; } Skeleton { height: 16px; } Skeleton { short: true; height: 16px; } }
+        if U4.ms-view == "code": VerticalLayout {
+            spacing: Theme.space-3;
+            for s[i] in U4.ms-steps: Text { text: (i + 1) + ". " + s; color: i == 0 ? Theme.text-1 : Theme.text-2; wrap: word-wrap; }
+            Rectangle {
+                height: 56px;
+                background: Theme.surface-2;
+                border-radius: Theme.radius-sm;
+                accessible-role: text;
+                accessible-label: U4.ms-code;
+                Text { text: U4.ms-code; color: Theme.text-1; font-size: Theme.fs-2xl; font-weight: 700; letter-spacing: 4px; horizontal-alignment: center; vertical-alignment: center; }
+            }
+            HorizontalLayout {
+                spacing: Theme.space-2;
+                Btn { label: U4.ms-open-label; icon: "external-link"; variant: "primary"; clicked => { U4.ms-open(); } }
+                Btn { label: U4.ms-copy-label; icon: "copy"; clicked => { U4.ms-copy(); } }
+                Rectangle { horizontal-stretch: 1; }
+                HorizontalLayout { spacing: Theme.space-2; alignment: end; ProgressRing { value: U4.ms-timer-share; size: 24px; label: U4.ms-timer-text; y: (parent.height - self.height) / 2; } Text { text: U4.ms-timer-text; color: U4.ms-timer-short ? Theme.warn : Theme.text-2; vertical-alignment: center; font-size: Theme.fs-sm; accessible-role: text; } }
+            }
+            Dim { text: U4.ms-status; accessible-role: text; }
+        }
+        if U4.ms-view == "signing": VerticalLayout { spacing: Theme.space-2; alignment: center; ProgressRing { value: -1; size: 40px; x: (parent.width - self.width) / 2; } Text { text: U4.ms-signing-title; color: Theme.text-1; font-weight: 600; horizontal-alignment: center; } Dim { text: U4.ms-signing-text; horizontal-alignment: center; } }
+        if U4.ms-view == "done": VerticalLayout { spacing: Theme.space-2; alignment: center; Icon { name: U4.ms-done-warn ? "info" : "check"; size: 24px; tint: U4.ms-done-warn ? Theme.warn : Theme.ok; x: (parent.width - self.width) / 2; } Text { text: U4.ms-done-title; color: Theme.text-1; font-weight: 600; horizontal-alignment: center; } if U4.ms-done-hint != "": Dim { text: U4.ms-done-hint; horizontal-alignment: center; } }
+        if U4.ms-view == "failed": Banner { kind: "danger"; title: U4.ms-fail-title; body: U4.ms-fail-body; }
+        DialogActions {
+            if U4.ms-again-visible: Btn { label: U4.ms-again-label; variant: "primary"; clicked => { U4.ms-again(); } }
+            if U4.ms-view != "done": Btn { label: U4.cancel-label; clicked => { U4.dialog-close(); } }
+        }
+    }
+}
+
+component ElyDialog inherits DialogFrame {
+    title: U4.dialog-title;
+    close-label: U4.close-label;
+    closed => { U4.dialog-close(); }
+    VerticalLayout {
+        spacing: Theme.space-3;
+        Dim { text: U4.ely-intro; }
+        VerticalLayout { spacing: 4px; Text { text: U4.ely-user-label; color: Theme.text-2; font-size: Theme.fs-sm; } Field { label: U4.ely-user-label; text <=> U4.ely-user; committed(s) => { U4.ely-submit-clicked(); } } }
+        VerticalLayout { spacing: 4px; Text { text: U4.ely-pass-label; color: Theme.text-2; font-size: Theme.fs-sm; } Field { label: U4.ely-pass-label; password: true; text <=> U4.ely-pass; committed(s) => { U4.ely-submit-clicked(); } } }
+        if U4.ely-need-code: VerticalLayout { spacing: 4px; Text { text: U4.ely-code-label; color: Theme.text-2; font-size: Theme.fs-sm; } Field { label: U4.ely-code-label; text <=> U4.ely-code; committed(s) => { U4.ely-submit-clicked(); } } Text { text: U4.ely-code-hint; color: Theme.text-3; font-size: Theme.fs-sm; wrap: word-wrap; } }
+        if U4.ely-error != "": Text { text: U4.ely-error; color: Theme.danger; wrap: word-wrap; accessible-role: text; }
+        DialogActions {
+            Btn { label: U4.ely-submit; variant: "primary"; busy: U4.ely-busy; disabled: U4.ely-busy; clicked => { U4.ely-submit-clicked(); } }
+            Btn { label: U4.cancel-label; clicked => { U4.dialog-close(); } }
+        }
+    }
+}
+
+component ConfirmDialog inherits DialogFrame {
+    title: U4.dialog-title;
+    close-label: U4.close-label;
+    closed => { U4.dialog-close(); }
+    VerticalLayout {
+        spacing: Theme.space-4;
+        Dim { text: U4.confirm-body; }
+        DialogActions {
+            Btn { label: U4.cancel-label; clicked => { U4.dialog-close(); } }
+            Btn { label: U4.confirm-label; variant: U4.confirm-danger ? "danger" : "primary"; clicked => { U4.confirm-yes(); } }
+        }
+    }
+}
+
+component ServerDialog inherits DialogFrame {
+    title: U4.dialog-title;
+    close-label: U4.close-label;
+    closed => { U4.dialog-close(); }
+    VerticalLayout {
+        spacing: Theme.space-3;
+        VerticalLayout { spacing: 4px; Text { text: U4.server-name-label; color: Theme.text-2; font-size: Theme.fs-sm; } Field { label: U4.server-name-label; text <=> U4.server-name; committed(s) => { U4.server-save-clicked(); } } }
+        VerticalLayout { spacing: 4px; Text { text: U4.server-address-label; color: Theme.text-2; font-size: Theme.fs-sm; } Field { label: U4.server-address-label; text <=> U4.server-address; invalid: U4.server-error != ""; committed(s) => { U4.server-save-clicked(); } } Text { text: U4.server-hint; color: Theme.text-3; font-size: Theme.fs-sm; wrap: word-wrap; } }
+        if U4.server-error != "": Text { text: U4.server-error; color: Theme.danger; wrap: word-wrap; accessible-role: text; }
+        DialogActions {
+            Btn { label: U4.cancel-label; clicked => { U4.dialog-close(); } }
+            Btn { label: U4.server-save; variant: "primary"; clicked => { U4.server-save-clicked(); } }
+        }
+    }
+}
+
+component Wizard inherits Rectangle {
+    width: 640px;
+    background: Theme.surface-1;
+    border-radius: Theme.radius-lg;
+    border-width: 1px;
+    border-color: Theme.border;
+    accessible-role: groupbox;
+    accessible-label: U4.wz-label;
+    VerticalLayout {
+        HorizontalLayout {
+            padding: Theme.space-4;
+            spacing: Theme.space-3;
+            Text { text: U4.wz-setup; color: Theme.accent-text; font-size: Theme.fs-xs; font-weight: 600; vertical-alignment: center; }
+            HorizontalLayout {
+                horizontal-stretch: 1;
+                spacing: 6px;
+                alignment: center;
+                accessible-role: list;
+                accessible-label: U4.wz-progress;
+                for i in U4.wz-count: Rectangle { width: i == U4.wz-index ? 20px : 8px; height: 8px; y: (parent.height - self.height) / 2; border-radius: 4px; background: i <= U4.wz-index ? Theme.accent : Theme.surface-3; animate width, background { duration: Theme.dur-3; } }
+            }
+            Btn { label: U4.wz-skip; size: "sm"; variant: "ghost"; clicked => { U4.wz-skip-clicked(); } }
+        }
+        Rectangle { height: 1px; background: Theme.border; }
+        Rectangle {
+            min-height: 330px;
+            VerticalLayout {
+                padding: Theme.space-5;
+                spacing: Theme.space-4;
+                alignment: start;
+                Text { text: U4.wz-title; color: Theme.text-1; font-size: Theme.fs-xl; font-weight: 700; font-family: Theme.font-display; wrap: word-wrap; accessible-role: text; }
+                Dim { text: U4.wz-text; }
+                if U4.wz-step == "welcome": VerticalLayout { spacing: Theme.space-3; for p in U4.wz-points: HorizontalLayout { spacing: Theme.space-3; Rectangle { width: 36px; height: 36px; border-radius: 8px; background: Theme.accent-soft; Icon { name: p.icon; tint: Theme.accent-text; x: (parent.width - self.width) / 2; y: (parent.height - self.height) / 2; } } VerticalLayout { horizontal-stretch: 1; Text { text: p.title; color: Theme.text-1; font-weight: 600; } Dim { text: p.text; } } } }
+                if U4.wz-step == "look": VerticalLayout {
+                    spacing: Theme.space-3;
+                    Rectangle { height: 2 * 48px + 8px; for t[i] in U4.wz-themes: Rectangle { x: mod(i, 3) * 200px; y: floor(i / 3) * 56px; width: 192px; height: 48px; border-radius: Theme.radius-sm; background: Theme.surface-2; border-width: i == U4.wz-theme ? 2px : 1px; border-color: i == U4.wz-theme ? Theme.accent : Theme.border; accessible-role: radio-button; accessible-label: t.title; accessible-checked: i == U4.wz-theme; Text { text: t.title; color: Theme.text-1; font-weight: 500; horizontal-alignment: center; vertical-alignment: center; } TouchArea { mouse-cursor: pointer; clicked => { U4.wz-theme-chose(i); } } } }
+                    Text { text: U4.wz-accent-label; color: Theme.text-2; font-size: Theme.fs-sm; }
+                    HorizontalLayout { spacing: Theme.space-2; alignment: start; for c[i] in U4.wz-accents: Rectangle { width: 28px; height: 28px; border-radius: 14px; background: c == "" ? Theme.accent : (c == "#f7a830" ? #f7a830 : c == "#7c8cff" ? #7c8cff : c == "#c58bff" ? #c58bff : c == "#ff7eb6" ? #ff7eb6 : c == "#ff6b6b" ? #ff6b6b : c == "#ffc552" ? #ffc552 : c == "#7fd18a" ? #7fd18a : #4fd0d8); border-width: i == U4.wz-accent ? 3px : 0px; border-color: Theme.text-1; accessible-role: radio-button; accessible-label: c; accessible-checked: i == U4.wz-accent; TouchArea { mouse-cursor: pointer; clicked => { U4.wz-accent-chose(i); } } } }
+                }
+                if U4.wz-step == "folder": VerticalLayout {
+                    spacing: Theme.space-3;
+                    Rectangle { background: Theme.surface-2; border-radius: Theme.radius-sm; height: 56px; HorizontalLayout { padding: Theme.space-3; spacing: Theme.space-3; Icon { name: "folder"; y: (parent.height - self.height) / 2; tint: Theme.accent-text; } VerticalLayout { alignment: center; Text { text: U4.wz-folder-label; color: Theme.text-3; font-size: Theme.fs-xs; } Text { text: U4.wz-folder-path; color: Theme.text-1; overflow: elide; font-family: "monospace"; } } } }
+                    HorizontalLayout { spacing: Theme.space-2; alignment: start; Btn { label: U4.wz-folder-choose; icon: "folder-open"; size: "sm"; clicked => { U4.wz-folder-choose-clicked(); } } Btn { label: U4.wz-folder-open; icon: "external-link"; size: "sm"; clicked => { U4.wz-folder-open-clicked(); } } if U4.wz-folder-default-on: Btn { label: U4.wz-folder-default; icon: "rotate-ccw"; size: "sm"; clicked => { U4.wz-folder-default-clicked(); } } }
+                    if U4.wz-folder-warn != "": Banner { kind: "warning"; title: U4.wz-folder-warn; }
+                }
+                if U4.wz-step == "profile": VerticalLayout {
+                    spacing: Theme.space-3;
+                    if U4.wz-have: Rectangle { background: Theme.surface-2; border-radius: Theme.radius-sm; height: 56px; VerticalLayout { padding: Theme.space-3; alignment: center; Text { text: U4.wz-have-name; color: Theme.text-1; font-weight: 600; } Text { text: U4.wz-have-text; color: Theme.text-3; font-size: Theme.fs-sm; } } }
+                    if !U4.wz-have: VerticalLayout { spacing: 4px; Text { text: U4.wz-name-label; color: Theme.text-2; font-size: Theme.fs-sm; } Field { label: U4.wz-name-label; placeholder: U4.wz-name-label; text <=> U4.wz-name; invalid: U4.wz-name-error != ""; committed(s) => { U4.wz-name-submit(); } } Text { text: U4.wz-name-error != "" ? U4.wz-name-error : U4.wz-name-hint; color: U4.wz-name-error != "" ? Theme.danger : Theme.text-3; font-size: Theme.fs-sm; wrap: word-wrap; accessible-role: text; } }
+                }
+                if U4.wz-step == "import": VerticalLayout {
+                    spacing: Theme.space-3;
+                    if U4.wz-import-state == "loading": VerticalLayout { spacing: Theme.space-2; Skeleton { height: 16px; } Skeleton { short: true; height: 16px; } }
+                    if U4.wz-import-state == "failed": Banner { kind: "warning"; title: U4.wz-error-title; body: U4.wz-error-body; }
+                    if U4.wz-import-state == "found" || U4.wz-import-state == "nothing": Rectangle { background: Theme.surface-2; border-radius: Theme.radius-sm; HorizontalLayout { padding: Theme.space-3; spacing: Theme.space-3; VerticalLayout { horizontal-stretch: 1; alignment: center; Text { text: U4.wz-import-title; color: Theme.text-1; font-weight: 600; wrap: word-wrap; } Dim { text: U4.wz-import-text; } } Btn { label: U4.wz-import-button; icon: "folder-open"; clicked => { U4.wz-import-clicked(); } y: (parent.height - self.height) / 2; } } }
+                }
+                if U4.wz-step == "instance": VerticalLayout {
+                    spacing: Theme.space-3;
+                    if U4.wz-inst-state == "loading": VerticalLayout { spacing: Theme.space-2; Skeleton { height: 16px; } Skeleton { height: 16px; } Skeleton { short: true; height: 16px; } }
+                    if U4.wz-inst-state == "failed": Banner { kind: "danger"; title: U4.wz-error-title; body: U4.wz-error-body; }
+                    if U4.wz-inst-state == "done": Rectangle { background: Theme.surface-2; border-radius: Theme.radius-sm; height: 56px; HorizontalLayout { padding: Theme.space-3; spacing: Theme.space-3; Icon { name: "box"; y: (parent.height - self.height) / 2; tint: Theme.accent-text; } VerticalLayout { alignment: center; Text { text: U4.wz-inst-name; color: Theme.text-1; font-weight: 600; } Text { text: U4.wz-inst-text; color: Theme.text-3; font-size: Theme.fs-sm; } } } }
+                    if U4.wz-inst-state == "form": VerticalLayout {
+                        spacing: Theme.space-3;
+                        Text { text: U4.wz-type-label; color: Theme.text-2; font-size: Theme.fs-sm; }
+                        Rectangle { height: 2 * 64px + 8px; for t[i] in U4.wz-types: Rectangle { x: mod(i, 2) * 290px; y: floor(i / 2) * 72px; width: 282px; height: 64px; border-radius: Theme.radius-sm; background: Theme.surface-2; border-width: i == U4.wz-type ? 2px : 1px; border-color: i == U4.wz-type ? Theme.accent : Theme.border; accessible-role: radio-button; accessible-label: t.title; accessible-checked: i == U4.wz-type; HorizontalLayout { padding: Theme.space-3; spacing: Theme.space-3; Icon { name: t.icon; tint: Theme.accent-text; y: (parent.height - self.height) / 2; } VerticalLayout { horizontal-stretch: 1; alignment: center; Text { text: t.title; color: Theme.text-1; font-weight: 600; } Text { text: t.text; color: Theme.text-3; font-size: Theme.fs-xs; overflow: elide; } } } TouchArea { mouse-cursor: pointer; clicked => { U4.wz-type-chose(i); } } } }
+                        VerticalLayout { spacing: 4px; Text { text: U4.wz-iname-label; color: Theme.text-2; font-size: Theme.fs-sm; } Field { label: U4.wz-iname-label; placeholder: U4.wz-iname-placeholder; text <=> U4.wz-iname; } }
+                        if U4.wz-error-title != "": Banner { kind: "danger"; title: U4.wz-error-title; body: U4.wz-error-body; }
+                    }
+                }
+                if U4.wz-step == "done": VerticalLayout { spacing: Theme.space-3; for r in U4.wz-rows: HorizontalLayout { spacing: Theme.space-3; Text { text: r.k; color: Theme.text-3; width: 120px; } Text { text: r.v; color: Theme.text-1; overflow: elide; horizontal-stretch: 1; } } }
+            }
+        }
+        Rectangle { height: 1px; background: Theme.border; }
+        HorizontalLayout {
+            padding: Theme.space-4;
+            spacing: Theme.space-2;
+            if U4.wz-back-on: Btn { label: U4.wz-back; clicked => { U4.wz-back-clicked(); } }
+            if U4.wz-extra != "": Btn { label: U4.wz-extra; variant: "ghost"; clicked => { U4.wz-extra-clicked(); } }
+            Rectangle { horizontal-stretch: 1; }
+            if !U4.wz-primary-hidden: Btn { label: U4.wz-primary; variant: "primary"; busy: U4.wz-primary-busy; disabled: !U4.wz-primary-on; clicked => { U4.wz-primary-clicked(); } }
+        }
+    }
+}
+
+// The page outlet: what the content area shows for the routes of U4, and the dialogs over it.
+export component PagesU4 inherits Rectangle {
+    in property <bool> show-pages: U4.route == "home" || U4.route == "accounts" || U4.route == "skin";
+    if U4.route == "home": HomePage { }
+    if U4.route == "accounts": AccountsPage { }
+    if U4.route == "skin": SkinPage { }
+    if U4.dialog != "none" && U4.dialog != "": Rectangle {
+        Scrim { dismiss => { if U4.dialog != "wizard" { U4.dialog-close(); } } }
+        if U4.dialog == "ms": MsDialog { x: (parent.width - self.width) / 2; y: max(20px, (parent.height - self.height) / 3); }
+        if U4.dialog == "ely": ElyDialog { x: (parent.width - self.width) / 2; y: max(20px, (parent.height - self.height) / 3); }
+        if U4.dialog == "confirm": ConfirmDialog { x: (parent.width - self.width) / 2; y: max(20px, (parent.height - self.height) / 3); }
+        if U4.dialog == "server": ServerDialog { x: (parent.width - self.width) / 2; y: max(20px, (parent.height - self.height) / 3); }
+        if U4.dialog == "wizard": Wizard { x: (parent.width - self.width) / 2; y: max(10px, (parent.height - self.height) / 2); }
+    }
+}

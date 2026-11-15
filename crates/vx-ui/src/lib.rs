@@ -38,6 +38,8 @@ pub mod shell_layout;
 pub mod single;
 pub mod splash;
 pub mod startup;
+#[cfg(feature = "gui")]
+pub mod ui_u4;
 pub mod store;
 pub mod theme;
 pub mod theme_editor;

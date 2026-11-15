@@ -16,6 +16,7 @@ serde.workspace = true
 serde_json.workspace = true
 # skins and capes are PNG bytes from the backend (base64); decoded here, never by the toolkit (already in the lockfile via Slint)
 png = "0.18"
+base64 = "0.22" # the backend sends skins and capes as base64 PNG
 tracing.workspace = true
 slint = { version = "1", optional = true, default-features = false, features = ["std", "compat-1-2", "backend-winit-wayland", "backend-winit-x11", "renderer-software", "accessibility", "unstable-winit-030"] }
 
