@@ -429,7 +429,7 @@ fn events(core: &Arc<Core>) {
     // any change of games, tasks or health redraws the page (coalesced: one pending post at a time)
     static PENDING: std::sync::atomic::AtomicBool = std::sync::atomic::AtomicBool::new(false);
     let unsub = core.store.subscribe(|s, p| {
-        if (s.games != p.games || s.tasks != p.tasks || s.health != p.health)
+        if (s.games != p.games || s.tasks != p.tasks || s.health != p.health || crate::u7::settings::look_key(s.ui()) != crate::u7::settings::look_key(p.ui()))
             && !PENDING.swap(true, std::sync::atomic::Ordering::SeqCst)
         {
             let _ = slint::invoke_from_event_loop(|| {
@@ -605,6 +605,11 @@ pub mod testing {
             }
             c.render_instance();
         });
+    }
+
+    /// Close the open dialog as the close button would.
+    pub fn close_dialog() {
+        with_ctl(|c| c.dialog_close());
     }
 
     pub fn scroll_mods(top: f32, view: f32) {

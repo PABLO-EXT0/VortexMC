@@ -334,6 +334,37 @@ mod tests {
         assert_eq!(Fld::choice("k", "l", "", &[("a", "A".into())], "zz").current, -1);
     }
 
+    /// Every i18n key a U7 module names exists in the dictionary (or as a plural form of it).
+    #[test]
+    fn every_key_used_by_u7_exists() {
+        crate::i18n::set_locale("en");
+        const NS: [&str; 34] = [
+            "settings", "settings_java", "settings_hero", "settings_launcher", "settings_layout", "settings_skin", "settings_theme",
+            "settings_updates", "settings_setup", "settings_storage", "settings_background", "appearance", "presets", "security",
+            "security_data", "security_audit", "storage", "storage_usage", "world_trash", "design", "design_foundations", "design_motion",
+            "gx", "gx_alive", "gx_acct", "gx_sys", "lab", "common", "datafolder", "alive", "skin", "dropzone", "home_side", "home_launch",
+        ];
+        let mut missing = vec![];
+        for d in ["src/u7", "src/pages_u7"] {
+            for e in std::fs::read_dir(std::path::Path::new(env!("CARGO_MANIFEST_DIR")).join(d)).unwrap() {
+                let path = e.unwrap().path();
+                let text = std::fs::read_to_string(&path).unwrap();
+                let body = text.split("#[cfg(test)]").next().unwrap();
+                for piece in body.split('"').skip(1).step_by(2) {
+                    let Some((ns, rest)) = piece.split_once('.') else { continue };
+                    if !NS.contains(&ns) || rest.is_empty() || rest.contains(|c: char| !(c.is_ascii_lowercase() || c.is_ascii_digit() || c == '_')) {
+                        continue;
+                    }
+                    let ok = crate::i18n::has_key(piece) || crate::i18n::has_key(&format!("{piece}.other")) || crate::i18n::has_key(&format!("{piece}.one"));
+                    if !ok {
+                        missing.push(format!("{}: {piece}", path.display()));
+                    }
+                }
+            }
+        }
+        assert!(missing.is_empty(), "missing keys: {missing:#?}");
+    }
+
     #[test]
     fn diff_lists_changed_keys_only() {
         let d = diff(&json!({"a": 1, "b": 2}), &json!({"a": 1, "b": 3, "c": 4}));

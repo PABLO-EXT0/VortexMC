@@ -1095,3 +1095,53 @@ pub(crate) fn wire(win: &crate::shell::ui::AppWindow) {
         with_ctl(|c| c.u7_tab(&id));
     });
 }
+
+/// Test hooks: put data on the pages without a backend or an event loop, then draw.
+#[doc(hidden)]
+pub mod testing {
+    use super::*;
+
+    pub fn mount(route: &str, query: &[(&str, &str)]) {
+        let q: std::collections::BTreeMap<String, String> = query.iter().map(|(k, v)| (k.to_string(), v.to_string())).collect();
+        with_ctl(|c| {
+            c.mount(route, &q);
+        });
+    }
+
+    /// Change the page's data and draw it again.
+    pub fn set(f: impl FnOnce(&mut Page)) {
+        with_ctl(|c| {
+            if let Some(p) = c.u7.as_mut() {
+                f(p);
+            }
+            c.render_u7();
+        });
+    }
+
+    pub fn held() -> bool {
+        with_ctl(|c| c.u7.is_some()).unwrap_or(false)
+    }
+
+    pub fn leave() {
+        with_ctl(|c| c.unmount());
+    }
+
+    pub fn section() -> String {
+        with_ctl(|c| c.u7.as_ref().map(|p| p.section.to_string())).flatten().unwrap_or_default()
+    }
+
+    pub fn preview_dirty() -> bool {
+        with_ctl(|c| c.u7.as_ref().is_some_and(|p| p.dirty)).unwrap_or(false)
+    }
+
+    pub fn page_mut_env(f: impl FnOnce(&mut crate::u7::settings::Env)) {
+        set(|p| f(&mut p.env));
+    }
+
+    pub fn security(status: Value, audit: Vec<Value>) {
+        set(|p| {
+            p.sec.status = Some(Ok(status));
+            p.sec.audit = Some(Ok(audit));
+        });
+    }
+}
