@@ -44,6 +44,9 @@ impl VList {
 
     /// Heights already measured are kept, so the scroll position holds.
     pub fn set_items(&mut self, keys: Vec<String>) {
+        // heights of rows that are gone would otherwise stay for the life of the list
+        let keep: std::collections::HashSet<&String> = keys.iter().collect();
+        self.heights.retain(|k, _| keep.contains(k));
         self.keys = keys;
         self.relayout();
     }
@@ -162,6 +165,21 @@ mod tests {
         assert_eq!(v.total(), 80.0);
         v.reset_heights();
         assert_eq!(v.total(), 56.0);
+    }
+
+    #[test]
+    fn a_new_item_set_forgets_heights_of_rows_that_left() {
+        let mut v = VList::new(50.0);
+        v.set_items(vec!["a".into(), "b".into(), "c".into()]);
+        v.measure_many([
+            ("a".to_string(), 70.0),
+            ("b".to_string(), 80.0),
+            ("c".to_string(), 90.0),
+        ]);
+        assert_eq!(v.measured(), 3);
+        v.set_items(vec!["b".into(), "z".into()]);
+        assert_eq!(v.measured(), 1);
+        assert_eq!(v.total(), 80.0 + 50.0);
     }
 
     #[test]

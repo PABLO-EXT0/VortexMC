@@ -1,20 +1,12 @@
 //! components/palette_match.js: subsequence scoring for the command palette. 0 = no match; larger = better.
 
 fn norm(s: &str) -> String {
-    // NFKD + stripping combining marks, for the Latin range the UI ships (no unicode-normalization dependency).
-    s.to_lowercase()
+    // palette_match.js: lower-case, NFKD, then drop the combining marks U+0300..U+036F. (Letters with no
+    // decomposition, like "ł", stay as they are, in the JS too.)
+    let n = icu_normalizer::DecomposingNormalizerBorrowed::new_nfkd();
+    n.normalize(&s.to_lowercase())
         .chars()
-        .map(|c| match c {
-            'à'..='å' => 'a',
-            'ç' => 'c',
-            'è'..='ë' => 'e',
-            'ì'..='ï' => 'i',
-            'ñ' => 'n',
-            'ò'..='ö' | 'ø' => 'o',
-            'ù'..='ü' => 'u',
-            'ý' | 'ÿ' => 'y',
-            c => c,
-        })
+        .filter(|c| !('\u{300}'..='\u{36f}').contains(c))
         .collect()
 }
 
@@ -86,6 +78,18 @@ pub fn rank(items: &[Item], query: &str, limit: usize) -> Vec<usize> {
 
 #[cfg(test)]
 mod tests {
+    #[test]
+    fn accents_fold_like_nfkd() {
+        assert!(score("zlutoucky", "Žluťoučký kůň") > 0);
+        assert!(
+            score("zolw", "Żółw") == 0,
+            "ł has no decomposition: same as the JS"
+        );
+        assert!(score("lodz", "Łódź") == 0);
+        assert!(score("odz", "Łódź") > 0);
+        assert!(score("cafe", "Café") > 0 && score("ﬁle", "file") > 0);
+    }
+
     use super::*;
 
     #[test]

@@ -11,6 +11,8 @@ default = ["gui"]
 gui = ["dep:slint", "dep:slint-build"]
 
 [dependencies]
+# NFKD for the palette's accent folding (already in the lock through Slint)
+icu_normalizer = "2"
 vx-core.workspace = true
 # U5: a mod's own picture is read from its jar (`jar_icon`), the one place that knows how
 vx-content.workspace = true
