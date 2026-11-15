@@ -66,6 +66,18 @@ fn with_shell<R>(f: impl FnOnce(&mut Shell) -> R) -> Option<R> {
         .map(|s| f(&mut s.borrow_mut()))
 }
 
+/// Navigate from a page (U5): deferred to the event loop, so a page can ask while it holds its own state.
+pub fn go(hash: &str) {
+    let h = hash.to_string();
+    let _ = slint::invoke_from_event_loop(move || {
+        with_shell(|s| {
+            if let Some(n) = s.router.go(&h) {
+                s.navigated(&n);
+            }
+        });
+    });
+}
+
 fn color(t: &TokenTheme, name: &str, fallback: slint::Color) -> slint::Color {
     t.color(name)
         .map(|c| {
@@ -287,6 +299,7 @@ impl Shell {
         crate::shell_layout::set_route(nav.route.map_or("", |r| r.id), &title);
         crate::shell_layout::paint_chrome(&self.win, &self.core.theme.lock().unwrap());
         self.win.set_page_title(title.into());
+        crate::pages_u5::navigated(nav.route.map_or("", |r| r.id), &nav.location.query); // the Instances and Instance pages
         self.arm();
     }
 
@@ -517,6 +530,7 @@ pub fn run(host: NativeHost) -> Result<(), String> {
         )
     });
     win.set_font_test(std::env::var("VORTEXMC_UI_FONTTEST").is_ok());
+    crate::pages_u5::install(&win, core.clone(), data_dir.clone());
     {
         let st = core.store.clone();
         crate::gallery::install_sound(&win, move || st.get().ui().clone());

@@ -157,7 +157,7 @@ mod tests {
         let info = json!({"name":"Pack","version":"1.2","source":"modrinth","can_update":true});
         let c = card(Some(&info), None, false, false, false);
         assert!(c.sub.contains("Pack 1.2") && c.sub.contains("Modrinth"));
-        assert_eq!(c.check_button.as_ref().unwrap().1, false);
+        assert!(!c.check_button.as_ref().unwrap().1);
         assert!(
             card(Some(&info), None, true, false, false)
                 .check_button

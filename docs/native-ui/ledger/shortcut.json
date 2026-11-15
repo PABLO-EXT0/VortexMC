@@ -984,10 +984,10 @@
   "kind": "shortcut",
   "source": "vortexmc/ui/js/pages/instance/issues.js:27",
   "phase": "U5",
-  "status": "todo",
-  "rust_path": null,
-  "test": null,
-  "notes": ""
+  "status": "done",
+  "rust_path": "crates/vx-ui/src/pages_u5/dialogs.rs",
+  "test": "cargo test -p vx-ui --test u5_pages",
+  "notes": "Enter in a dialog's text field presses its primary button (ignore reason, server, rename)"
  },
  {
   "id": "shortcut/key/resource/ArrowUp",

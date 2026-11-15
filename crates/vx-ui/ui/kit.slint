@@ -521,7 +521,11 @@ export component Segmented inherits Rectangle {
             accessible-label: o;
             accessible-checkable: true;
             accessible-checked: i == root.current;
-            Text { text: o; color: i == root.current ? Theme.text-1 : Theme.text-2; font-weight: 500; horizontal-alignment: center; vertical-alignment: center; }
+            HorizontalLayout {
+                padding-left: Theme.space-3;
+                padding-right: Theme.space-3;
+                Text { text: o; color: i == root.current ? Theme.text-1 : Theme.text-2; font-weight: 500; horizontal-alignment: center; vertical-alignment: center; }
+            }
             TouchArea { mouse-cursor: pointer; clicked => { Sfx.cue("click"); root.current = i; root.chose(i); } }
         }
     }

@@ -19,6 +19,7 @@ pub mod mods;
 pub mod new_instance;
 pub mod overview;
 pub mod performance;
+pub mod pics;
 pub mod query;
 pub mod removal;
 pub mod repair;
@@ -92,10 +93,16 @@ mod tests {
     #[test]
     fn every_key_used_by_u5_exists() {
         crate::i18n::set_locale("en");
-        let dir = std::path::Path::new(env!("CARGO_MANIFEST_DIR")).join("src/u5");
+        let mut files = vec![];
+        for d in ["src/u5", "src/pages_u5"] {
+            for e in
+                std::fs::read_dir(std::path::Path::new(env!("CARGO_MANIFEST_DIR")).join(d)).unwrap()
+            {
+                files.push(e.unwrap().path());
+            }
+        }
         let mut missing = vec![];
-        for e in std::fs::read_dir(dir).unwrap() {
-            let path = e.unwrap().path();
+        for path in files {
             let text = std::fs::read_to_string(&path).unwrap();
             let body = text.split("#[cfg(test)]").next().unwrap();
             for pat in ["t(\"", "t_with(\"", "t_count(\""] {

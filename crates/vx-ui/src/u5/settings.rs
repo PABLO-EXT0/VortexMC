@@ -315,7 +315,8 @@ mod tests {
             json!({"memory_mb": 2048.0})
         );
         assert_eq!(text_patch("name", "x"), json!({"name": "x"}));
-        assert!(WIDTH.blank && !MEMORY.blank);
+        let (w, m) = (WIDTH, MEMORY);
+        assert!(w.blank && !m.blank);
         assert_eq!(placeholder("java_path"), "Automatic");
         assert_eq!(placeholder("name"), "");
         assert!(!danger().0.is_empty() && !window_unit_labels().1.is_empty());

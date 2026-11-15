@@ -39,3 +39,27 @@ The goldens are webview screenshots of whole pages; U3 owns only the chrome. The
 - **`dom.js` row.** Options: `disputed` (needs a human) or `n/a`. Chosen: `n/a` with reason, since the hyperscript helper has no counterpart in a declarative UI.
 - **Theme global split.** `Theme` moved to `ui/theme.slint` (re-exported from `shell.slint`) so kit and gallery can import it without a cycle; ~20 tokens added.
 - **Radio is its own component** (Slint needs a constant accessible role), and `Check` is checkbox only.
+
+## 2026-11-15 U5 (Instances and Instance page)
+
+- **Pictures that the webview got over HTTP.** Options: start the UI server in native mode; add a native client for the backend's
+  picture endpoints; read the files. Chosen: read them. Mod icons through `vx_content::mods::icons::jar_icon` (the backend's own
+  reader), screenshots from `instances/<id>/minecraft/screenshots/<name>`, decoded to 64 px / 480 px on two worker threads into
+  bounded LRUs. Why: the native window has no server (that is the point of the port), the backend stays unchanged, and the reader that
+  looks inside untrusted jars stays the one already hardened. New dependencies in `vx-ui`: `vx-content` (a workspace crate),
+  `image` (png, jpeg, gif, webp: already in the lock through Slint, adds jpeg encode for the thumbnail copy), `base64` (in the lock),
+  `libc` on Unix (zone offset; `time` could not read it in a multi-threaded process).
+- **One generic row list, form list and form dialog in Slint instead of a screen per tab.** Options: hand-draw each of the 33 modules;
+  three generic components fed by the headless models. Chosen: generic. Why: the models already decide every string and rule, and
+  eight tabs of near-identical sheets would have been 5x the Slint with 5x the drift. Cost: menus open as a button list in the dialog
+  layer, not as a popover next to the button (placement is the kit's `float`, to be wired in U9).
+- **Pieces of other phases the instance page needs were written inside U5, not waited for**: severity words, fix and undo, safe-mode
+  confirmation (health.js, safemode.js: U7), instance/world removal wording (removal.js: U6), the risk dialog (risk.js: U8), the
+  launch-steps/clock/failure model of the overview's "now" panel (home/status_panel.js: U4). Same wording and call order as the JS;
+  their ledger rows stay with their phases for them to mark or reuse.
+- **`lazy.js` is `n/a`**: it only splits JavaScript chunks.
+- **Import menu is a hook** (`pages_u5::IMPORT`) because the wizard, zip and modpack-file flows are U6's; until it is set the menu
+  names the entries and nothing opens. Chosen over routing to a page that does not exist.
+- **Rows left `todo`** (nine, listed in U5-NOTES.md) rather than marked `done` with a stub: transfer sheet and version dialog are U6's
+  screens, wallpaper/import-look need the native file dialog, viewer zoom/pan/copy/wallpaper are not built.
+- **The tab is not written into the URL** on a tab change: the router has no `replace`, and a navigation would rebuild the page.

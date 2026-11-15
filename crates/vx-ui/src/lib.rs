@@ -24,6 +24,8 @@ pub mod kit;
 pub mod layouts;
 pub mod motion;
 pub mod overlay;
+#[cfg(feature = "gui")]
+pub mod pages_u5;
 pub mod prefetch;
 pub mod presets;
 pub mod router;

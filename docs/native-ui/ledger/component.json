@@ -465,18 +465,18 @@
   "source": "vortexmc/ui/js/pages/instance/appearance.js",
   "phase": "U5",
   "status": "todo",
-  "rust_path": null,
-  "test": null,
-  "notes": ""
+  "rust_path": "crates/vx-ui/src/u5/appearance.rs",
+  "test": "cargo test -p vx-ui u5::appearance; cargo test -p vx-ui --test u5_pages",
+  "notes": "custom look on/off, mode, accent, rounded corners, font, scale, per-instance preset and export are done; importing a look file and choosing a wallpaper need the native file dialog (ADR: not built yet)"
  },
  {
   "id": "component/pages/instance/backups.js",
   "kind": "component",
   "source": "vortexmc/ui/js/pages/instance/backups.js",
   "phase": "U5",
-  "status": "todo",
-  "rust_path": null,
-  "test": null,
+  "status": "done",
+  "rust_path": "crates/vx-ui/src/u5/backups.rs",
+  "test": "cargo test -p vx-ui u5::backups; cargo test -p vx-ui --test u5_pages",
   "notes": ""
  },
  {
@@ -484,19 +484,19 @@
   "kind": "component",
   "source": "vortexmc/ui/js/pages/instance/console.js",
   "phase": "U5",
-  "status": "todo",
-  "rust_path": null,
-  "test": null,
-  "notes": ""
+  "status": "done",
+  "rust_path": "crates/vx-ui/src/u5/console.rs",
+  "test": "cargo test -p vx-ui u5::console; cargo test -p vx-ui --test u5_pages",
+  "notes": "bounded buffer (5000 lines), virtual list of 20 px lines, level filter, search, follow, export, crash banner with Safe mode"
  },
  {
   "id": "component/pages/instance/content.js",
   "kind": "component",
   "source": "vortexmc/ui/js/pages/instance/content.js",
   "phase": "U5",
-  "status": "todo",
-  "rust_path": null,
-  "test": null,
+  "status": "done",
+  "rust_path": "crates/vx-ui/src/u5/content.rs",
+  "test": "cargo test -p vx-ui u5::content; cargo test -p vx-ui --test u5_pages",
   "notes": ""
  },
  {
@@ -504,9 +504,9 @@
   "kind": "component",
   "source": "vortexmc/ui/js/pages/instance/export.js",
   "phase": "U5",
-  "status": "todo",
-  "rust_path": null,
-  "test": null,
+  "status": "done",
+  "rust_path": "crates/vx-ui/src/u5/export.rs",
+  "test": "cargo test -p vx-ui u5::export; cargo test -p vx-ui --test u5_pages",
   "notes": ""
  },
  {
@@ -514,9 +514,9 @@
   "kind": "component",
   "source": "vortexmc/ui/js/pages/instance/fastmods.js",
   "phase": "U5",
-  "status": "todo",
-  "rust_path": null,
-  "test": null,
+  "status": "done",
+  "rust_path": "crates/vx-ui/src/u5/fastmods.rs",
+  "test": "cargo test -p vx-ui u5::fastmods; cargo test -p vx-ui --test u5_pages",
   "notes": ""
  },
  {
@@ -524,9 +524,9 @@
   "kind": "component",
   "source": "vortexmc/ui/js/pages/instance/header.js",
   "phase": "U5",
-  "status": "todo",
-  "rust_path": null,
-  "test": null,
+  "status": "done",
+  "rust_path": "crates/vx-ui/src/u5/header.rs",
+  "test": "cargo test -p vx-ui u5::header; cargo test -p vx-ui --test u5_pages",
   "notes": ""
  },
  {
@@ -634,9 +634,9 @@
   "kind": "component",
   "source": "vortexmc/ui/js/pages/instance/issues.js",
   "phase": "U5",
-  "status": "todo",
-  "rust_path": null,
-  "test": null,
+  "status": "done",
+  "rust_path": "crates/vx-ui/src/u5/issues.rs",
+  "test": "cargo test -p vx-ui u5::issues; cargo test -p vx-ui --test u5_pages",
   "notes": ""
  },
  {
@@ -644,9 +644,9 @@
   "kind": "component",
   "source": "vortexmc/ui/js/pages/instance/loader.js",
   "phase": "U5",
-  "status": "todo",
-  "rust_path": null,
-  "test": null,
+  "status": "done",
+  "rust_path": "crates/vx-ui/src/u5/loader.rs",
+  "test": "cargo test -p vx-ui u5::loader; cargo test -p vx-ui --test u5_pages",
   "notes": ""
  },
  {
@@ -654,9 +654,9 @@
   "kind": "component",
   "source": "vortexmc/ui/js/pages/instance/modpack.js",
   "phase": "U5",
-  "status": "todo",
-  "rust_path": null,
-  "test": null,
+  "status": "done",
+  "rust_path": "crates/vx-ui/src/u5/modpack.rs",
+  "test": "cargo test -p vx-ui u5::modpack; cargo test -p vx-ui --test u5_pages",
   "notes": ""
  },
  {
@@ -665,38 +665,38 @@
   "source": "vortexmc/ui/js/pages/instance/mods.js",
   "phase": "U5",
   "status": "todo",
-  "rust_path": null,
-  "test": null,
-  "notes": ""
+  "rust_path": "crates/vx-ui/src/u5/mods.rs",
+  "test": "cargo test -p vx-ui u5::mods; cargo test -p vx-ui --test u5_pages",
+  "notes": "turning on/off, remove, update, update all, check, Undo, filter, chips and the 300-row window are done; Change version opens discover/versions.js (U6), so it still shows only a notice"
  },
  {
   "id": "component/pages/instance/mods_row.js",
   "kind": "component",
   "source": "vortexmc/ui/js/pages/instance/mods_row.js",
   "phase": "U5",
-  "status": "todo",
-  "rust_path": null,
-  "test": null,
-  "notes": ""
+  "status": "done",
+  "rust_path": "crates/vx-ui/src/u5/mods.rs",
+  "test": "cargo test -p vx-ui u5::mods; cargo test -p vx-ui --test u5_pages",
+  "notes": "row text, badges and provenance in u5/mods.rs; the jar picture is read by vx_content::mods::icons::jar_icon and decoded at 64 px (u5/pics.rs)"
  },
  {
   "id": "component/pages/instance/overview.js",
   "kind": "component",
   "source": "vortexmc/ui/js/pages/instance/overview.js",
   "phase": "U5",
-  "status": "todo",
-  "rust_path": null,
-  "test": null,
-  "notes": ""
+  "status": "done",
+  "rust_path": "crates/vx-ui/src/u5/overview.rs",
+  "test": "cargo test -p vx-ui u5::overview; cargo test -p vx-ui --test u5_pages",
+  "notes": "tiles, health card, details; the now panel's three states are modelled here (home/status_panel.js is U4)"
  },
  {
   "id": "component/pages/instance/performance.js",
   "kind": "component",
   "source": "vortexmc/ui/js/pages/instance/performance.js",
   "phase": "U5",
-  "status": "todo",
-  "rust_path": null,
-  "test": null,
+  "status": "done",
+  "rust_path": "crates/vx-ui/src/u5/performance.rs",
+  "test": "cargo test -p vx-ui u5::performance; cargo test -p vx-ui --test u5_pages",
   "notes": ""
  },
  {
@@ -704,9 +704,9 @@
   "kind": "component",
   "source": "vortexmc/ui/js/pages/instance/repair.js",
   "phase": "U5",
-  "status": "todo",
-  "rust_path": null,
-  "test": null,
+  "status": "done",
+  "rust_path": "crates/vx-ui/src/u5/repair.rs",
+  "test": "cargo test -p vx-ui u5::repair; cargo test -p vx-ui --test u5_pages",
   "notes": ""
  },
  {
@@ -715,18 +715,18 @@
   "source": "vortexmc/ui/js/pages/instance/screenshots.js",
   "phase": "U5",
   "status": "todo",
-  "rust_path": null,
-  "test": null,
-  "notes": ""
+  "rust_path": "crates/vx-ui/src/u5/screenshots.rs",
+  "test": "cargo test -p vx-ui u5::screenshots; cargo test -p vx-ui --test u5_pages",
+  "notes": "list, filter, sort, windowed grid, selection, delete with Undo, export, viewer with prev/next/save as/delete and the thumbnail queue are done; the viewer has no zoom or pan yet and Copy image and Use as background are missing"
  },
  {
   "id": "component/pages/instance/servers.js",
   "kind": "component",
   "source": "vortexmc/ui/js/pages/instance/servers.js",
   "phase": "U5",
-  "status": "todo",
-  "rust_path": null,
-  "test": null,
+  "status": "done",
+  "rust_path": "crates/vx-ui/src/u5/servers.rs",
+  "test": "cargo test -p vx-ui u5::servers; cargo test -p vx-ui --test u5_pages",
   "notes": ""
  },
  {
@@ -734,9 +734,9 @@
   "kind": "component",
   "source": "vortexmc/ui/js/pages/instance/settings.js",
   "phase": "U5",
-  "status": "todo",
-  "rust_path": null,
-  "test": null,
+  "status": "done",
+  "rust_path": "crates/vx-ui/src/u5/settings.rs",
+  "test": "cargo test -p vx-ui u5::settings; cargo test -p vx-ui --test u5_pages",
   "notes": ""
  },
  {
@@ -744,9 +744,9 @@
   "kind": "component",
   "source": "vortexmc/ui/js/pages/instance/shots_data.js",
   "phase": "U5",
-  "status": "todo",
-  "rust_path": null,
-  "test": null,
+  "status": "done",
+  "rust_path": "crates/vx-ui/src/u5/screenshots.rs",
+  "test": "cargo test -p vx-ui u5::screenshots; cargo test -p vx-ui --test u5_pages",
   "notes": ""
  },
  {
@@ -754,19 +754,19 @@
   "kind": "component",
   "source": "vortexmc/ui/js/pages/instance/shots_thumbs.js",
   "phase": "U5",
-  "status": "todo",
-  "rust_path": null,
-  "test": null,
-  "notes": ""
+  "status": "done",
+  "rust_path": "crates/vx-ui/src/u5/screenshots.rs",
+  "test": "cargo test -p vx-ui u5::screenshots; cargo test -p vx-ui --test u5_pages",
+  "notes": "thumbnails: two jobs at a time, skipped when the tile scrolled away, bounded cache (u5/screenshots.rs ThumbQueue, TileCache); decode and the JPEG copy for put_screenshot_thumb in u5/pics.rs"
  },
  {
   "id": "component/pages/instance/views.js",
   "kind": "component",
   "source": "vortexmc/ui/js/pages/instance/views.js",
   "phase": "U5",
-  "status": "todo",
-  "rust_path": null,
-  "test": null,
+  "status": "done",
+  "rust_path": "crates/vx-ui/src/u5/views.rs",
+  "test": "cargo test -p vx-ui u5::views; cargo test -p vx-ui --test u5_pages",
   "notes": ""
  },
  {
@@ -775,9 +775,9 @@
   "source": "vortexmc/ui/js/pages/instance/worlds.js",
   "phase": "U5",
   "status": "todo",
-  "rust_path": null,
-  "test": null,
-  "notes": ""
+  "rust_path": "crates/vx-ui/src/u5/worlds.rs",
+  "test": "cargo test -p vx-ui u5::worlds; cargo test -p vx-ui --test u5_pages",
+  "notes": "Copy to / Move to open the Transfer sheet (components/transfer_sheet.js, U6) and the drag-onto-an-instance shelf needs drag events: the menu, selection, backup, folder, trash with Undo and the world list are done; the two transfer actions show only a notice"
  },
  {
   "id": "component/pages/instance/worlds_tools.js",
@@ -785,18 +785,18 @@
   "source": "vortexmc/ui/js/pages/instance/worlds_tools.js",
   "phase": "U5",
   "status": "todo",
-  "rust_path": null,
-  "test": null,
-  "notes": ""
+  "rust_path": "crates/vx-ui/src/u5/worlds.rs",
+  "test": "cargo test -p vx-ui u5::worlds; cargo test -p vx-ui --test u5_pages",
+  "notes": "menu rules, selection bar and shelf targets are done and tested; the drop shelf needs OS drag events and Copy/Move need the Transfer sheet (U6)"
  },
  {
   "id": "component/pages/instances/card.js",
   "kind": "component",
   "source": "vortexmc/ui/js/pages/instances/card.js",
   "phase": "U5",
-  "status": "todo",
-  "rust_path": null,
-  "test": null,
+  "status": "done",
+  "rust_path": "crates/vx-ui/src/u5/card.rs",
+  "test": "cargo test -p vx-ui u5::card; cargo test -p vx-ui --test u5_pages",
   "notes": ""
  },
  {
@@ -804,9 +804,9 @@
   "kind": "component",
   "source": "vortexmc/ui/js/pages/instances/fast.js",
   "phase": "U5",
-  "status": "todo",
-  "rust_path": null,
-  "test": null,
+  "status": "done",
+  "rust_path": "crates/vx-ui/src/u5/new_instance.rs",
+  "test": "cargo test -p vx-ui u5::new_instance; cargo test -p vx-ui --test u5_pages",
   "notes": ""
  },
  {
@@ -834,19 +834,19 @@
   "kind": "component",
   "source": "vortexmc/ui/js/pages/instances/lazy.js",
   "phase": "U5",
-  "status": "todo",
+  "status": "n/a",
   "rust_path": null,
   "test": null,
-  "notes": ""
+  "notes": "N/A: lazy.js splits code so New instance and Import load on first click; the native binary has no chunks, the dialogs are plain functions (u5/new_instance.rs)"
  },
  {
   "id": "component/pages/instances/new.js",
   "kind": "component",
   "source": "vortexmc/ui/js/pages/instances/new.js",
   "phase": "U5",
-  "status": "todo",
-  "rust_path": null,
-  "test": null,
+  "status": "done",
+  "rust_path": "crates/vx-ui/src/u5/new_instance.rs",
+  "test": "cargo test -p vx-ui u5::new_instance; cargo test -p vx-ui --test u5_pages",
   "notes": ""
  },
  {
@@ -854,9 +854,9 @@
   "kind": "component",
   "source": "vortexmc/ui/js/pages/instances/query.js",
   "phase": "U5",
-  "status": "todo",
-  "rust_path": null,
-  "test": null,
+  "status": "done",
+  "rust_path": "crates/vx-ui/src/u5/query.rs",
+  "test": "cargo test -p vx-ui u5::query; cargo test -p vx-ui --test u5_pages",
   "notes": ""
  },
  {
@@ -1994,19 +1994,19 @@
   "kind": "component",
   "source": "vortexmc/ui/js/console_feed.js",
   "phase": "U5",
-  "status": "todo",
-  "rust_path": null,
-  "test": null,
-  "notes": ""
+  "status": "done",
+  "rust_path": "crates/vx-ui/src/u5/console.rs",
+  "test": "cargo test -p vx-ui u5::console; cargo test -p vx-ui --test u5_pages",
+  "notes": "feed and merge by seq, replay after a hole, restart detection; no timers inside, the page's 1 s pass resyncs"
  },
  {
   "id": "component/core/console_store.js",
   "kind": "component",
   "source": "vortexmc/ui/js/console_store.js",
   "phase": "U5",
-  "status": "todo",
-  "rust_path": null,
-  "test": null,
+  "status": "done",
+  "rust_path": "crates/vx-ui/src/u5/console.rs",
+  "test": "cargo test -p vx-ui u5::console; cargo test -p vx-ui --test u5_pages",
   "notes": ""
  },
  {

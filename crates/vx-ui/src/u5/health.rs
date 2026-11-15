@@ -83,7 +83,7 @@ pub fn run_fix(instance: &str, finding: &Value, index: usize) -> Fix {
 
 /// The calls that undo a finished fix (`res.undo`): the JS `undo()` as a list.
 pub fn undo_calls(instance: &str, u: &Value) -> Vec<Call> {
-    let strs = |k: &str| {
+    let strs = |k: &str| -> Vec<String> {
         u[k].as_array()
             .map(|a| {
                 a.iter()
@@ -91,7 +91,7 @@ pub fn undo_calls(instance: &str, u: &Value) -> Vec<Call> {
                     .map(String::from)
                     .collect()
             })
-            .unwrap_or_else(Vec::<String>::new)
+            .unwrap_or_default()
     };
     match s(u, "kind") {
         k @ ("enable" | "disable") => strs("paths")

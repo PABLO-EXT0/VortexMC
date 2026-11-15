@@ -168,7 +168,7 @@ impl Token {
     pub fn new() -> Self {
         Token(0)
     }
-    pub fn next(&mut self) -> u64 {
+    pub fn bump(&mut self) -> u64 {
         self.0 += 1;
         self.0
     }
@@ -252,8 +252,8 @@ mod tests {
             assert!(js_calls("pages/instance/export.js", c), "{c}");
         }
         let mut t = Token::new();
-        let a = t.next();
-        let b = t.next();
+        let a = t.bump();
+        let b = t.bump();
         assert!(!t.is_current(a) && t.is_current(b));
         crate::i18n::set_locale("en");
         assert_eq!(formats().len(), 2);
