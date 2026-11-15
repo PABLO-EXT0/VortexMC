@@ -53,6 +53,7 @@ struct Fake {
     accounts: Mutex<Value>,
     log: Log,
     skin: String,
+    no_instances: Mutex<bool>,
 }
 
 impl Fake {
@@ -69,6 +70,9 @@ impl Fake {
         self.log.lock().unwrap().push((name.into(), a.clone()));
         let mut acc = self.accounts.lock().unwrap();
         match name {
+            "list_instances" if *self.no_instances.lock().unwrap() => {
+                Self::ok(json!({"instances": []}))
+            }
             "list_instances" => Self::ok(json!({"instances": [
                 {"id": "i1", "name": "Alpha", "mc_version": "1.21.1", "loader": "fabric", "loader_version": "0.16", "last_played": 1_700_000_000, "playtime_s": 7300},
                 {"id": "i2", "name": "Beta", "mc_version": "1.16.5", "loader": "", "last_played": 1_600_000_000, "playtime_s": 100}], "broken": ["bad-folder"]})),
@@ -119,6 +123,9 @@ impl Fake {
             "set_cape" => Self::ok(
                 json!({"name": "Quillfeather", "skin": self.skin, "variant": "classic", "capes": [{"id": "c1", "alias": "Cape", "image": self.skin, "active": false}], "cape_id": null, "stale": false}),
             ),
+            "horizon_check_update" => Self::ok(json!({"installed": false, "title": "Build 6"})),
+            "skin_capes" => Self::ok(json!([{"id": "x1", "name": "Migrator", "url": "cu"}])),
+            "list_loader_games" => Self::ok(json!({"versions": ["1.21.4"]})),
             "remove_home_server" => {
                 Self::ok(json!([{"id": "s1", "name": "My Server", "address": "x"}]))
             }
@@ -224,6 +231,7 @@ fn start() -> (Headless, Arc<Core>, Arc<Fake>) {
             {"id": "off1", "type": "offline", "name": "Marrow"}], "active": "ms1"})),
         log: Arc::new(Mutex::new(vec![])),
         skin: b64(&png(64, 64)),
+        no_instances: Mutex::new(false),
     });
     let f2 = fake.clone();
     let bridge = Bridge::new(
@@ -507,6 +515,13 @@ fn pages_sign_in_skin_home_and_setup_against_the_scripted_backend() {
     testing::navigate("skin", &[("id", "nope")]);
     assert_eq!(u().get_skin_state().as_str(), "empty");
     assert_eq!(u().get_empty_body().as_str(), "That profile is gone");
+    // an offline profile wears a catalog cape: the catalog loads once and each cape picture is fetched once
+    testing::navigate("skin", &[("id", "off1")]);
+    u().invoke_lib_tab_chose(1);
+    assert_eq!(calls(&fake, "skin_capes").len(), 1);
+    assert_eq!(u().get_lib_cards().row_count(), 2);
+    u().invoke_lib_card_use(1);
+    assert_eq!(calls(&fake, "set_offline_cape").len(), 1);
     // leaving the page frees the model
     testing::navigate("accounts", &[]);
     assert_eq!(
@@ -619,6 +634,9 @@ fn pages_sign_in_skin_home_and_setup_against_the_scripted_backend() {
     // the account card switches the active account
     u().invoke_account_toggle();
     assert!(u().get_account_open());
+    // Horizon: asking for a newer build is the only network use, and only when pressed
+    u().invoke_hz_check_clicked();
+    assert_eq!(u().get_hz_line2().as_str(), "Build 6 is available.");
     // routes asked for by the page go through the router
     u().invoke_acct_skin("ms1".into());
     u().invoke_inst_all_clicked();
@@ -677,6 +695,40 @@ fn pages_sign_in_skin_home_and_setup_against_the_scripted_backend() {
         .list()
         .iter()
         .any(|t| t.message == "Setup skipped. You can run it again in Settings."));
+
+    // a first run with no instance: the form creates one (Fabric for "Modded": newest release it supports) and finishes on it
+    *fake.no_instances.lock().unwrap() = true;
+    testing::onboarding(
+        json!({"show": true, "steps": ["welcome", "look", "folder", "profile", "import", "instance", "done"], "step": "instance"}),
+    );
+    assert_eq!(u().get_wz_inst_state().as_str(), "form");
+    assert_eq!(u().get_wz_primary().as_str(), "Create instance");
+    u().invoke_wz_type_chose(1);
+    u().set_wz_iname("Fresh".into());
+    u().invoke_wz_primary_clicked();
+    assert_eq!(
+        calls(&fake, "list_loader_games").last().unwrap(),
+        &vec![json!("fabric"), json!(false)]
+    );
+    assert_eq!(
+        calls(&fake, "create_instance").last().unwrap(),
+        &vec![
+            json!({"name": "Fresh", "mc_version": "1.21.4", "loader": "fabric", "loader_version": ""})
+        ]
+    );
+    assert_eq!(u().get_wz_step().as_str(), "done");
+    assert_eq!(u().get_wz_extra().as_str(), "Open Fresh");
+    assert_eq!(u().get_wz_rows().row_count(), 4);
+    u().invoke_wz_extra_clicked();
+    assert_eq!(
+        calls(&fake, "finish_onboarding").last().unwrap(),
+        &vec![json!(false)]
+    );
+    assert_eq!(
+        testing::take_navigations().last().map(String::as_str),
+        Some("#/instance?id=new")
+    );
+    assert_eq!(u().get_dialog().as_str(), "none");
 
     // ---------------------------------------------------------------- numbers
     let end = rss_kb();
