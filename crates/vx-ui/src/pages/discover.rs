@@ -86,7 +86,10 @@ pub struct Route {
 
 pub enum Mount {
     /// Horizon has one source of its own: the page is `discover/horizon.js` (U8).
-    Horizon { instance: Value, kind: Option<String> },
+    Horizon {
+        instance: Value,
+        kind: Option<String>,
+    },
     Page(Box<Discover>),
 }
 
@@ -111,17 +114,29 @@ pub struct Notice {
 pub enum Body {
     Loading,
     Cards,
-    Empty { title: String, body: String },
-    Failed { offline: bool, title: String, body: String },
+    Empty {
+        title: String,
+        body: String,
+    },
+    Failed {
+        offline: bool,
+        title: String,
+        body: String,
+    },
 }
 
 #[derive(Debug, Clone, PartialEq)]
 pub enum MainAction {
     /// "Open on CurseForge" (manual downloads).
     OpenOnCurseforge,
-    Installing { progress: Option<f64> },
+    Installing {
+        progress: Option<f64>,
+    },
     Installed,
-    Install { disabled: Option<String>, label: String },
+    Install {
+        disabled: Option<String>,
+        label: String,
+    },
 }
 
 #[derive(Debug, PartialEq)]
@@ -131,7 +146,9 @@ pub enum Applied {
     /// A failed load-more: the page goes back, nothing is shown.
     Silent,
     /// Cards from index `enter_from` are new (they rise in one after another).
-    Cards { enter_from: usize },
+    Cards {
+        enter_from: usize,
+    },
     Empty,
     Failed,
 }
@@ -191,7 +208,10 @@ impl Discover {
                 });
             }
         }
-        let targets: Vec<Value> = all.into_iter().filter(|i| s(i, "type") != "horizon").collect();
+        let targets: Vec<Value> = all
+            .into_iter()
+            .filter(|i| s(i, "type") != "horizon")
+            .collect();
         let ui = &mut memory.ui;
         if !memory.restored {
             memory.restored = true;
@@ -495,7 +515,10 @@ impl Discover {
     pub fn apply_installed(&mut self, list: Option<Value>) {
         for e in list.as_ref().and_then(Value::as_array).unwrap_or(&vec![]) {
             if e["present"].as_bool() == Some(true) {
-                self.installed.insert(format!("{}:{}", s(e, "source"), s(e, "project_id")), e.clone());
+                self.installed.insert(
+                    format!("{}:{}", s(e, "source"), s(e, "project_id")),
+                    e.clone(),
+                );
             }
         }
     }
@@ -525,13 +548,21 @@ impl Discover {
                 action: None,
             });
         }
-        for n in self.notes.iter().filter(|n| s(n, "code") != "not_configured") {
+        for n in self
+            .notes
+            .iter()
+            .filter(|n| s(n, "code") != "not_configured")
+        {
             let skipped = s(n, "code") == "skipped";
             let src = source_label(s(n, "source"));
             out.push(Notice {
                 kind: if skipped { "info" } else { "warning" },
                 title: Some(t_with(
-                    if skipped { "discover.source_skipped" } else { "discover.source_problem" },
+                    if skipped {
+                        "discover.source_skipped"
+                    } else {
+                        "discover.source_problem"
+                    },
                     &[("source", &src)],
                 )),
                 body: s(n, "message").into(),
@@ -554,7 +585,11 @@ impl Discover {
         push(u.sources != "all", "sources", source_label(&u.sources));
         push(!locked && !u.mc.is_empty(), "mc", u.mc.clone());
         push(!locked && !u.loader.is_empty(), "loader", u.loader.clone());
-        push(!u.category.is_empty(), "category", self.category_label(&u.category));
+        push(
+            !u.category.is_empty(),
+            "category",
+            self.category_label(&u.category),
+        );
         push(u.incompat, "incompat", t("discover.incompatible_shown"));
         out
     }
@@ -573,13 +608,20 @@ impl Discover {
             uses_loader,
             releases,
             lock_hint: if locked {
-                t_with("discover.set_by_instance", &[("name", s(inst.unwrap(), "name"))])
+                t_with(
+                    "discover.set_by_instance",
+                    &[("name", s(inst.unwrap(), "name"))],
+                )
             } else {
                 String::new()
             },
             categories: self.categories.clone(),
-            curseforge_missing: (!self.curseforge)
-                .then(|| (t("discover.curseforge_is_not_configured"), t("discover.cf_key_hint"))),
+            curseforge_missing: (!self.curseforge).then(|| {
+                (
+                    t("discover.curseforge_is_not_configured"),
+                    t("discover.cf_key_hint"),
+                )
+            }),
         }
     }
 
@@ -593,14 +635,19 @@ impl Discover {
 
     /// Why this result cannot be installed into the target, or "".
     pub fn reason(&self, hit: &Value) -> String {
-        let Some(i) = self.current() else { return String::new() };
+        let Some(i) = self.current() else {
+            return String::new();
+        };
         if s(hit, "kind") == "mod" && s(i, "loader").is_empty() {
             return t("discover.this_instance_has_no_mod_loader");
         }
         if hit.get("compatible") == Some(&json!(false)) {
             return t_with(
                 "discover.not_listed_for_name_instancelabel_open",
-                &[("name", s(i, "name")), ("instanceLabel", &instance_label(&inst_of(i)))],
+                &[
+                    ("name", s(i, "name")),
+                    ("instanceLabel", &instance_label(&inst_of(i))),
+                ],
             );
         }
         String::new()
@@ -707,7 +754,9 @@ pub fn key_of(hit: &Value) -> String {
 pub fn enc(x: &str) -> String {
     x.bytes()
         .map(|b| match b {
-            b'A'..=b'Z' | b'a'..=b'z' | b'0'..=b'9' | b'-' | b'_' | b'.' | b'~' => (b as char).to_string(),
+            b'A'..=b'Z' | b'a'..=b'z' | b'0'..=b'9' | b'-' | b'_' | b'.' | b'~' => {
+                (b as char).to_string()
+            }
             _ => format!("%{b:02X}"),
         })
         .collect()
@@ -734,7 +783,10 @@ pub struct MenuRow {
 
 #[derive(Debug, Clone, PartialEq)]
 pub enum TargetView {
-    Note { title: String, sub: String },
+    Note {
+        title: String,
+        sub: String,
+    },
     Picker {
         eyebrow: String,
         name: String,
@@ -775,7 +827,10 @@ mod tests {
         let mut mem = Memory::default();
         let d = page(&a, &mut mem, Route::default(), None);
         assert_eq!(d.ui.instance.as_deref(), Some("a1"));
-        assert_eq!((d.ui.mc.as_str(), d.ui.loader.as_str()), ("1.21.1", "fabric"));
+        assert_eq!(
+            (d.ui.mc.as_str(), d.ui.loader.as_str()),
+            ("1.21.1", "fabric")
+        );
         assert_eq!(d.releases, ["1.21.1", "1.20.1"]);
         assert_eq!(d.targets.len(), 2); // Horizon is not a target
         assert_eq!(a.calls("list_versions")[0], vec![json!(false)]);
@@ -785,8 +840,15 @@ mod tests {
     fn horizon_instance_in_the_route_hands_over() {
         let a = api();
         let mut mem = Memory::default();
-        let r = Route { instance: Some("h3".into()), kind: Some("shader".into()), q: None };
-        assert!(matches!(Discover::mount(&a, &mut mem, &r, None, true).unwrap(), Mount::Horizon { .. }));
+        let r = Route {
+            instance: Some("h3".into()),
+            kind: Some("shader".into()),
+            q: None,
+        };
+        assert!(matches!(
+            Discover::mount(&a, &mut mem, &r, None, true).unwrap(),
+            Mount::Horizon { .. }
+        ));
     }
 
     #[test]
@@ -794,14 +856,28 @@ mod tests {
         let a = api();
         let mut mem = Memory::default();
         let saved = json!({"tab":"shader","query":"bloom","filters":{"sources":"modrinth","sort":"downloads","incompat":true,"mc":5}});
-        let r = Route { instance: Some("".into()), kind: None, q: Some("x".repeat(150)) };
+        let r = Route {
+            instance: Some("".into()),
+            kind: None,
+            q: Some("x".repeat(150)),
+        };
         let d = page(&a, &mut mem, r, Some(&saved));
         assert_eq!(d.ui.kind, "shader");
-        assert_eq!((d.ui.sources.as_str(), d.ui.sort.as_str(), d.ui.incompat), ("modrinth", "downloads", true));
+        assert_eq!(
+            (d.ui.sources.as_str(), d.ui.sort.as_str(), d.ui.incompat),
+            ("modrinth", "downloads", true)
+        );
         assert_eq!(d.ui.mc, "", "a filter of the wrong type is ignored");
         assert_eq!(d.ui.query.len(), QUERY_MAX, "the route's q is cut to 100");
-        assert_eq!(d.ui.instance.as_deref(), Some(""), "an explicit empty instance is browse-only");
-        let mut mem2 = Memory { ui: Filters::default(), restored: true };
+        assert_eq!(
+            d.ui.instance.as_deref(),
+            Some(""),
+            "an explicit empty instance is browse-only"
+        );
+        let mut mem2 = Memory {
+            ui: Filters::default(),
+            restored: true,
+        };
         let d2 = page(&a, &mut mem2, Route::default(), Some(&saved));
         assert_eq!(d2.ui.kind, "mod", "restored only on the first visit");
     }
@@ -815,8 +891,11 @@ mod tests {
         assert_eq!((d.ui.mc.as_str(), d.ui.loader.as_str()), ("", ""));
         d.set_query("  fab  ");
         let (_, req) = d.begin(true);
-        assert_eq!(req, json!({"query":"fab","kind":"modpack","sources":["modrinth","curseforge"],"mc_version":"",
-            "loader":"","category":"","sort":"relevance","page":0,"show_incompatible":false}));
+        assert_eq!(
+            req,
+            json!({"query":"fab","kind":"modpack","sources":["modrinth","curseforge"],"mc_version":"",
+            "loader":"","category":"","sort":"relevance","page":0,"show_incompatible":false})
+        );
         d.set_kind("mod");
         assert_eq!(d.ui.mc, "1.21.1");
         d.ui.sources = "curseforge".into();
@@ -831,17 +910,28 @@ mod tests {
         let mut d = page(&a, &mut mem, Route::default(), None);
         let (t1, _) = d.begin(true);
         let (t2, _) = d.begin(true);
-        let r = |n: usize| json!({"hits": (0..n).map(|i| json!({"source":"modrinth","id":format!("p{i}"),"title":"T","kind":"mod"})).collect::<Vec<_>>(),
-            "has_more": true, "stale": false, "errors": [], "total": 40});
+        let r = |n: usize| {
+            json!({"hits": (0..n).map(|i| json!({"source":"modrinth","id":format!("p{i}"),"title":"T","kind":"mod"})).collect::<Vec<_>>(),
+            "has_more": true, "stale": false, "errors": [], "total": 40})
+        };
         assert_eq!(d.apply(t1, true, Ok(r(3))), Applied::Ignored);
-        assert_eq!(d.apply(t2, true, Ok(r(2))), Applied::Cards { enter_from: 0 });
+        assert_eq!(
+            d.apply(t2, true, Ok(r(2))),
+            Applied::Cards { enter_from: 0 }
+        );
         assert!(d.has_more && d.count_text().contains("40"));
         let (t3, req) = d.begin(false);
         assert_eq!(req["page"], 1);
-        assert_eq!(d.apply(t3, false, Err(err("network", "x"))), Applied::Silent);
+        assert_eq!(
+            d.apply(t3, false, Err(err("network", "x"))),
+            Applied::Silent
+        );
         let (t4, req) = d.begin(false);
         assert_eq!(req["page"], 1, "a failed load-more steps the page back");
-        assert_eq!(d.apply(t4, false, Ok(r(2))), Applied::Cards { enter_from: 2 });
+        assert_eq!(
+            d.apply(t4, false, Ok(r(2))),
+            Applied::Cards { enter_from: 2 }
+        );
         assert_eq!(d.hits.len(), 4);
     }
 
@@ -852,7 +942,9 @@ mod tests {
         let mut d = page(&a, &mut mem, Route::default(), None);
         let (tk, _) = d.begin(true);
         d.apply(tk, true, Err(err("offline", "no net")));
-        let Body::Failed { offline, .. } = &d.body else { panic!() };
+        let Body::Failed { offline, .. } = &d.body else {
+            panic!()
+        };
         assert!(*offline && d.count_text().is_empty());
         let (tk, _) = d.begin(true);
         d.ui.incompat = true;
@@ -861,7 +953,10 @@ mod tests {
             {"code":"http","source":"modrinth","message":"m2"}]});
         assert_eq!(d.apply(tk, true, Ok(res)), Applied::Empty);
         let n = d.notices();
-        assert_eq!(n.iter().map(|x| x.kind).collect::<Vec<_>>(), ["offline", "info", "warning"]);
+        assert_eq!(
+            n.iter().map(|x| x.kind).collect::<Vec<_>>(),
+            ["offline", "info", "warning"]
+        );
         d.pick_target("b2");
         let n = d.notices();
         assert_eq!(n[0].action.as_ref().unwrap().1, "#/instance?id=b2&tab=mods");
@@ -875,7 +970,10 @@ mod tests {
         d.ui.sources = "modrinth".into();
         d.categories = vec![("tech".into(), "Technology".into())];
         d.ui.category = "tech".into();
-        assert_eq!(d.chips().iter().map(|c| c.key).collect::<Vec<_>>(), ["sources", "category"]);
+        assert_eq!(
+            d.chips().iter().map(|c| c.key).collect::<Vec<_>>(),
+            ["sources", "category"]
+        );
         d.pick_target("");
         d.ui.mc = "1.19".into();
         assert!(d.chips().iter().any(|c| c.key == "mc"));
@@ -905,27 +1003,51 @@ mod tests {
         let mut d = page(&a, &mut mem, Route::default(), None);
         d.refresh_installed(&a);
         assert_eq!(a.calls("list_installed_content")[0], vec![json!("a1")]);
-        let hit = |id: &str, kind: &str| json!({"source":"modrinth","id":id,"title":"T","kind":kind});
-        assert_eq!(d.main_action(&hit("p1", "mod"), |_| None), MainAction::Installed);
+        let hit =
+            |id: &str, kind: &str| json!({"source":"modrinth","id":id,"title":"T","kind":kind});
+        assert_eq!(
+            d.main_action(&hit("p1", "mod"), |_| None),
+            MainAction::Installed
+        );
         let mut manual = hit("m", "mod");
         manual["manual"] = json!(true);
-        assert_eq!(d.main_action(&manual, |_| None), MainAction::OpenOnCurseforge);
+        assert_eq!(
+            d.main_action(&manual, |_| None),
+            MainAction::OpenOnCurseforge
+        );
         let mut bad = hit("p2", "mod");
         bad["compatible"] = json!(false);
-        let MainAction::Install { disabled, .. } = d.main_action(&bad, |_| None) else { panic!() };
+        let MainAction::Install { disabled, .. } = d.main_action(&bad, |_| None) else {
+            panic!()
+        };
         assert!(disabled.unwrap().contains("Alpha"));
         d.begin_install(&hit("p2", "mod"));
         d.tracking(&hit("p2", "mod"), "t1");
-        assert_eq!(d.main_action(&hit("p2", "mod"), |id| (id == "t1").then_some(0.5)), MainAction::Installing { progress: Some(0.5) });
+        assert_eq!(
+            d.main_action(&hit("p2", "mod"), |id| (id == "t1").then_some(0.5)),
+            MainAction::Installing {
+                progress: Some(0.5)
+            }
+        );
         d.end_install(&hit("p2", "mod"));
         // a mod into a loaderless instance is refused with its reason; a datapack is not
         d.pick_target("b2");
-        let MainAction::Install { disabled, .. } = d.main_action(&hit("p3", "mod"), |_| None) else { panic!() };
+        let MainAction::Install { disabled, .. } = d.main_action(&hit("p3", "mod"), |_| None)
+        else {
+            panic!()
+        };
         assert!(disabled.is_some());
-        assert!(!d.can_install(&hit("p3", "mod")) && d.can_install(&hit("p3", "datapack")) && !d.can_install(&hit("p3", "modpack")));
+        assert!(
+            !d.can_install(&hit("p3", "mod"))
+                && d.can_install(&hit("p3", "datapack"))
+                && !d.can_install(&hit("p3", "modpack"))
+        );
         d.pick_target("");
         assert_eq!(d.click_install(&hit("p3", "mod")), InstallClick::PickTarget);
-        assert_eq!(d.click_install(&hit("p3", "modpack")), InstallClick::Install);
+        assert_eq!(
+            d.click_install(&hit("p3", "modpack")),
+            InstallClick::Install
+        );
     }
 
     #[test]
@@ -933,12 +1055,21 @@ mod tests {
         let a = api();
         let mut mem = Memory::default();
         let mut d = page(&a, &mut mem, Route::default(), None);
-        let TargetView::Picker { menu, name, search, .. } = d.target_view() else { panic!() };
+        let TargetView::Picker {
+            menu, name, search, ..
+        } = d.target_view()
+        else {
+            panic!()
+        };
         assert_eq!((menu.len(), name.as_str(), search), (3, "Alpha", false));
         assert!(menu[1].checked && !menu[0].checked);
         d.set_kind("modpack");
         assert!(matches!(d.target_view(), TargetView::Note { .. }));
-        let c = d.card(&json!({"source":"modrinth","id":"p","kind":"mod","title":"T"}), 0, 0);
+        let c = d.card(
+            &json!({"source":"modrinth","id":"p","kind":"mod","title":"T"}),
+            0,
+            0,
+        );
         let spec = crate::prefetch::parse_spec(c.prefetch.as_ref().unwrap()).unwrap();
         assert_eq!(spec.kind, "discover");
         assert_eq!(spec.r#ref["project_id"], "p");

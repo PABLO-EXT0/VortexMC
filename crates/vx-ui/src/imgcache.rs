@@ -32,7 +32,10 @@ pub fn fit(w: u32, h: u32, target: u32) -> (u32, u32) {
         return (w, h);
     }
     let k = t as f64 / w.max(h) as f64;
-    (((w as f64 * k).round() as u32).max(1), ((h as f64 * k).round() as u32).max(1))
+    (
+        ((w as f64 * k).round() as u32).max(1),
+        ((h as f64 * k).round() as u32).max(1),
+    )
 }
 
 /// Nearest-neighbour box reduction of an RGBA buffer (a picture is shown at 48 px: averaging would cost more than it shows).
@@ -49,7 +52,11 @@ pub fn shrink(src: &Pixels, to_w: u32, to_h: u32) -> Pixels {
             out.extend_from_slice(&src.rgba[i..i + 4]);
         }
     }
-    Pixels { w: to_w, h: to_h, rgba: out }
+    Pixels {
+        w: to_w,
+        h: to_h,
+        rgba: out,
+    }
 }
 
 #[derive(Debug, PartialEq)]
@@ -69,7 +76,12 @@ pub struct ImageCache {
 
 impl ImageCache {
     pub fn new(budget: usize) -> Self {
-        Self { budget, used: 0, map: HashMap::new(), order: VecDeque::new() }
+        Self {
+            budget,
+            used: 0,
+            map: HashMap::new(),
+            order: VecDeque::new(),
+        }
     }
     pub fn used(&self) -> usize {
         self.used
@@ -110,7 +122,9 @@ impl ImageCache {
             return; // bigger than the whole cache: show it once, keep nothing
         }
         while self.used + cost > self.budget {
-            let Some(old) = self.order.pop_front() else { break };
+            let Some(old) = self.order.pop_front() else {
+                break;
+            };
             if let Some(e) = self.map.remove(&old) {
                 self.used -= Self::cost(&e);
             }
@@ -121,7 +135,11 @@ impl ImageCache {
     }
 
     /// Cached, or decode through `load` (which fetches through the backend's cached endpoint and decodes at `target` px).
-    pub fn get_or_load(&mut self, key: &str, load: impl FnOnce() -> Option<Pixels>) -> Option<&Pixels> {
+    pub fn get_or_load(
+        &mut self,
+        key: &str,
+        load: impl FnOnce() -> Option<Pixels>,
+    ) -> Option<&Pixels> {
         if !self.map.contains_key(key) {
             let e = load().map_or(Entry::Failed, Entry::Ready);
             self.put(key, e);
@@ -145,7 +163,11 @@ mod tests {
     use super::*;
 
     fn px(w: u32, h: u32) -> Pixels {
-        Pixels { w, h, rgba: vec![7; (w * h * 4) as usize] }
+        Pixels {
+            w,
+            h,
+            rgba: vec![7; (w * h * 4) as usize],
+        }
     }
 
     #[test]
@@ -192,12 +214,23 @@ mod tests {
         let mut c = ImageCache::new(1000);
         let mut loads = 0;
         for _ in 0..3 {
-            assert!(c.get_or_load("bad", || { loads += 1; None }).is_none());
+            assert!(c
+                .get_or_load("bad", || {
+                    loads += 1;
+                    None
+                })
+                .is_none());
         }
         assert_eq!((loads, c.used()), (1, 0));
         let mut calls = 0;
-        c.get_or_load("ok", || { calls += 1; Some(px(5, 5)) });
-        c.get_or_load("ok", || { calls += 1; Some(px(5, 5)) });
+        c.get_or_load("ok", || {
+            calls += 1;
+            Some(px(5, 5))
+        });
+        c.get_or_load("ok", || {
+            calls += 1;
+            Some(px(5, 5))
+        });
         assert_eq!(calls, 1);
         c.clear();
         assert_eq!((c.len(), c.used()), (0, 0));

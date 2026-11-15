@@ -6,8 +6,12 @@
 use crate::imgcache::{fit, shrink, ImageCache, Pixels, DEFAULT_BUDGET};
 use crate::kit::vlist::window_for;
 pub use crate::pages::snap::*;
-use crate::shell::ui::{AppWindow, TabInfo, U6Act, U6Block, U6Card, U6Data, U6Notice, U6Row, U6Tag};
-use slint::{ComponentHandle, Image, ModelRc, Rgba8Pixel, SharedPixelBuffer, SharedString, VecModel};
+use crate::shell::ui::{
+    AppWindow, TabInfo, U6Act, U6Block, U6Card, U6Data, U6Notice, U6Row, U6Tag,
+};
+use slint::{
+    ComponentHandle, Image, ModelRc, Rgba8Pixel, SharedPixelBuffer, SharedString, VecModel,
+};
 
 pub const OVERSCAN_ROWS: usize = 1;
 /// Pictures are decoded for a 48 px box at up to 2x scale.
@@ -33,20 +37,28 @@ pub struct Icons {
 
 impl Default for Icons {
     fn default() -> Self {
-        Self { cache: ImageCache::new(DEFAULT_BUDGET) }
+        Self {
+            cache: ImageCache::new(DEFAULT_BUDGET),
+        }
     }
 }
 
 /// Decode a file at display size (never kept at full size).
 pub fn decode_file(path: &std::path::Path) -> Option<Pixels> {
     let buf = Image::load_from_path(path).ok()?.to_rgba8()?;
-    let src = Pixels { w: buf.width(), h: buf.height(), rgba: buf.as_bytes().to_vec() };
+    let src = Pixels {
+        w: buf.width(),
+        h: buf.height(),
+        rgba: buf.as_bytes().to_vec(),
+    };
     let (w, h) = fit(src.w, src.h, ICON_PX);
     Some(shrink(&src, w, h))
 }
 
 fn to_image(p: &Pixels) -> Image {
-    Image::from_rgba8(SharedPixelBuffer::<Rgba8Pixel>::clone_from_slice(&p.rgba, p.w, p.h))
+    Image::from_rgba8(SharedPixelBuffer::<Rgba8Pixel>::clone_from_slice(
+        &p.rgba, p.w, p.h,
+    ))
 }
 
 fn model<T: Clone + 'static>(v: Vec<T>) -> ModelRc<T> {
@@ -54,11 +66,22 @@ fn model<T: Clone + 'static>(v: Vec<T>) -> ModelRc<T> {
 }
 
 fn tags(v: &[(String, String)]) -> ModelRc<U6Tag> {
-    model(v.iter().map(|(k, t)| U6Tag { kind: k.as_str().into(), text: t.as_str().into() }).collect())
+    model(
+        v.iter()
+            .map(|(k, t)| U6Tag {
+                kind: k.as_str().into(),
+                text: t.as_str().into(),
+            })
+            .collect(),
+    )
 }
 
 fn glyph(title: &str) -> SharedString {
-    title.chars().next().map_or("?".to_string(), |c| c.to_uppercase().collect()).into()
+    title
+        .chars()
+        .next()
+        .map_or("?".to_string(), |c| c.to_uppercase().collect())
+        .into()
 }
 
 pub struct Window {
@@ -82,7 +105,9 @@ pub fn window(snap: &Snap, scroll: f32, w: f32, h: f32, icons: &mut Icons) -> Wi
     let mut cards = vec![];
     for gr in first..last {
         for c in 0..cols {
-            let Some(spec) = snap.cards.get(gr * cols + c) else { break };
+            let Some(spec) = snap.cards.get(gr * cols + c) else {
+                break;
+            };
             let pic = (!spec.icon_url.is_empty()).then(|| match icons.cache.get(&spec.icon_url) {
                 Some(crate::imgcache::Entry::Ready(p)) => Some(to_image(p)),
                 Some(crate::imgcache::Entry::Failed) => None,
@@ -119,7 +144,11 @@ pub fn window(snap: &Snap, scroll: f32, w: f32, h: f32, icons: &mut Icons) -> Wi
         y += r.height();
         tops.push(y);
     }
-    let (rf, rl) = if snap.rows.is_empty() { (0, 0) } else { window_for(&tops, (scroll - 300.0).max(0.0), scroll + h + 300.0) };
+    let (rf, rl) = if snap.rows.is_empty() {
+        (0, 0)
+    } else {
+        window_for(&tops, (scroll - 300.0).max(0.0), scroll + h + 300.0)
+    };
     let mut rows = vec![];
     for i in rf..rl {
         let r = &snap.rows[i];
@@ -152,11 +181,24 @@ pub fn window(snap: &Snap, scroll: f32, w: f32, h: f32, icons: &mut Icons) -> Wi
             h: r.height(),
         });
     }
-    Window { cards, cards_total: grid_rows as f32 * step, rows, rows_total: y, missing }
+    Window {
+        cards,
+        cards_total: grid_rows as f32 * step,
+        rows,
+        rows_total: y,
+        missing,
+    }
 }
 
 /// Write a snapshot and its window into the `U6Data` global.
-pub fn apply(win: &AppWindow, snap: &Snap, scroll: f32, w: f32, h: f32, icons: &mut Icons) -> Vec<String> {
+pub fn apply(
+    win: &AppWindow,
+    snap: &Snap,
+    scroll: f32,
+    w: f32,
+    h: f32,
+    icons: &mut Icons,
+) -> Vec<String> {
     let d = win.global::<U6Data>();
     let win_ = window(snap, scroll, w, h, icons);
     d.set_page(snap.page.as_str().into());
@@ -166,7 +208,13 @@ pub fn apply(win: &AppWindow, snap: &Snap, scroll: f32, w: f32, h: f32, icons: &
     d.set_tabs(model(
         snap.tabs
             .iter()
-            .map(|(id, text, n)| TabInfo { id: id.as_str().into(), text: text.as_str().into(), disabled: false, count: *n as i32, alert: false })
+            .map(|(id, text, n)| TabInfo {
+                id: id.as_str().into(),
+                text: text.as_str().into(),
+                disabled: false,
+                count: *n as i32,
+                alert: false,
+            })
             .collect(),
     ));
     d.set_tab(snap.tab.as_str().into());
@@ -189,7 +237,13 @@ pub fn apply(win: &AppWindow, snap: &Snap, scroll: f32, w: f32, h: f32, icons: &
     d.set_notices(model(
         snap.notices
             .iter()
-            .map(|n| U6Notice { kind: n.kind.as_str().into(), title: n.title.as_str().into(), body: n.body.as_str().into(), act_id: SharedString::default(), act_label: SharedString::default() })
+            .map(|n| U6Notice {
+                kind: n.kind.as_str().into(),
+                title: n.title.as_str().into(),
+                body: n.body.as_str().into(),
+                act_id: SharedString::default(),
+                act_label: SharedString::default(),
+            })
             .collect(),
     ));
     d.set_note(snap.note.as_str().into());
@@ -228,18 +282,58 @@ pub fn apply_form(win: &AppWindow, form: Option<&dyn crate::pages::dialogs::Form
     d.set_dlg_blocks(model(
         f.blocks()
             .iter()
-            .map(|b| U6Block { kind: b.kind.into(), title: b.title.as_str().into(), text: b.text.as_str().into(), checked: b.checked, enabled: b.enabled, id: b.id.as_str().into(), initial: b.initial.as_str().into(), value: b.value })
+            .map(|b| U6Block {
+                kind: b.kind.into(),
+                title: b.title.as_str().into(),
+                text: b.text.as_str().into(),
+                checked: b.checked,
+                enabled: b.enabled,
+                id: b.id.as_str().into(),
+                initial: b.initial.as_str().into(),
+                value: b.value,
+            })
             .collect(),
     ));
     d.set_dlg_buttons(model(
         f.buttons()
             .iter()
-            .map(|a| U6Act { id: a.id.as_str().into(), label: a.label.as_str().into(), icon: a.icon.into(), kind: a.kind.into(), enabled: a.enabled, busy: false, progress: -1.0, a11y: SharedString::default() })
+            .map(|a| U6Act {
+                id: a.id.as_str().into(),
+                label: a.label.as_str().into(),
+                icon: a.icon.into(),
+                kind: a.kind.into(),
+                enabled: a.enabled,
+                busy: false,
+                progress: -1.0,
+                a11y: SharedString::default(),
+            })
             .collect(),
     ));
-    d.set_dlg_options(model(f.options().into_iter().map(SharedString::from).collect()));
+    d.set_dlg_options(model(
+        f.options().into_iter().map(SharedString::from).collect(),
+    ));
     d.set_dlg_selected(f.selected() as i32);
     d.set_dlg_word(word.into());
     d.set_dlg_close_label(crate::i18n::t("common.close").into());
     d.set_dlg_open(true);
+}
+
+/// Only the buttons of the open dialog (typing must not rebuild the fields).
+pub fn apply_buttons(win: &AppWindow, f: &dyn crate::pages::dialogs::Form) {
+    let d = win.global::<U6Data>();
+    d.set_dlg_buttons(model(
+        f.buttons()
+            .iter()
+            .map(|a| U6Act {
+                id: a.id.as_str().into(),
+                label: a.label.as_str().into(),
+                icon: a.icon.into(),
+                kind: a.kind.into(),
+                enabled: a.enabled,
+                busy: false,
+                progress: -1.0,
+                a11y: SharedString::default(),
+            })
+            .collect(),
+    ));
 }

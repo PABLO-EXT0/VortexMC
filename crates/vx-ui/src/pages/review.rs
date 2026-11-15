@@ -25,7 +25,12 @@ pub fn source_name(source: &str) -> String {
 }
 
 fn more(total: usize, shown: usize) -> Option<String> {
-    (total > shown).then(|| t_with("common.and_value1_more", &[("value1", &(total - shown).to_string())]))
+    (total > shown).then(|| {
+        t_with(
+            "common.and_value1_more",
+            &[("value1", &(total - shown).to_string())],
+        )
+    })
 }
 
 #[derive(Debug, Clone, PartialEq)]
@@ -181,8 +186,16 @@ impl ReviewForm {
         let bytes = |k: &str| r.get(k).and_then(Value::as_f64).unwrap_or(0.0);
         let mut kv: Vec<(String, String)> = vec![];
         kv.push((
-            if inst { t("common.instance") } else { t("packreview.pack") },
-            if s(r, "version").is_empty() { s(r, "name").into() } else { format!("{} {}", s(r, "name"), s(r, "version")) },
+            if inst {
+                t("common.instance")
+            } else {
+                t("packreview.pack")
+            },
+            if s(r, "version").is_empty() {
+                s(r, "name").into()
+            } else {
+                format!("{} {}", s(r, "name"), s(r, "version"))
+            },
         ));
         if !s(r, "author").is_empty() {
             kv.push((t("packreview.author"), s(r, "author").into()));
@@ -193,7 +206,11 @@ impl ReviewForm {
         }
         kv.push((
             t("common.minecraft"),
-            if s(r, "mc_version").is_empty() { t("packreview.not_stated") } else { s(r, "mc_version").into() },
+            if s(r, "mc_version").is_empty() {
+                t("packreview.not_stated")
+            } else {
+                s(r, "mc_version").into()
+            },
         ));
         kv.push((
             t("packreview.loader"),
@@ -207,18 +224,29 @@ impl ReviewForm {
             kv.push((
                 t("common.downloads"),
                 if n("files") > 0 {
-                    [files(n("files")), if bytes("download_bytes") > 0.0 { format_bytes(bytes("download_bytes"), true) } else { String::new() }]
-                        .into_iter()
-                        .filter(|x| !x.is_empty())
-                        .collect::<Vec<_>>()
-                        .join(" · ")
+                    [
+                        files(n("files")),
+                        if bytes("download_bytes") > 0.0 {
+                            format_bytes(bytes("download_bytes"), true)
+                        } else {
+                            String::new()
+                        },
+                    ]
+                    .into_iter()
+                    .filter(|x| !x.is_empty())
+                    .collect::<Vec<_>>()
+                    .join(" · ")
                 } else {
                     t("packreview.none")
                 },
             ));
         }
         kv.push((
-            if folder { t("packreview.in_the_folder") } else { t("packreview.in_the_file") },
+            if folder {
+                t("packreview.in_the_folder")
+            } else {
+                t("packreview.in_the_file")
+            },
             format!(
                 "{} · {}",
                 files(overrides["files"].as_i64().unwrap_or(0)),
@@ -230,7 +258,10 @@ impl ReviewForm {
                 t("packreview.total"),
                 t_with(
                     "packreview.total_unpacked",
-                    &[("files", &files(n("total_files"))), ("size", &format_bytes(bytes("total_bytes"), true))],
+                    &[
+                        ("files", &files(n("total_files"))),
+                        ("size", &format_bytes(bytes("total_bytes"), true)),
+                    ],
                 ),
             ));
         }
@@ -240,7 +271,11 @@ impl ReviewForm {
             .iter()
             .filter(|p| ["loader", "note"].contains(&s(p, "code")))
             .map(|p| Block::Banner {
-                kind: if s(p, "level") == "warning" { BannerKind::Warning } else { BannerKind::Info },
+                kind: if s(p, "level") == "warning" {
+                    BannerKind::Warning
+                } else {
+                    BannerKind::Info
+                },
                 title: None,
                 body: s(p, "message").into(),
             })
@@ -248,7 +283,11 @@ impl ReviewForm {
         let jar_n = overrides["jars"].as_i64().unwrap_or(0);
         let jars = (jar_n > 0).then(|| Block::Banner {
             kind: BannerKind::Info,
-            title: Some(t_count("packreview.mods_inside_pack", jar_n, &[("what", &what)])),
+            title: Some(t_count(
+                "packreview.mods_inside_pack",
+                jar_n,
+                &[("what", &what)],
+            )),
             body: t("packreview.they_are_not_downloaded_from_modrinth"),
         });
         let skipped_all = arr(r, "skipped");
@@ -257,7 +296,11 @@ impl ReviewForm {
                 Section {
                     banner: Block::Banner {
                         kind: BannerKind::Warning,
-                        title: Some(t_count("packreview.cannot_install", skipped_all.len() as i64, &[])),
+                        title: Some(t_count(
+                            "packreview.cannot_install",
+                            skipped_all.len() as i64,
+                            &[],
+                        )),
                         body: t("packreview.they_are_left_out_download_them"),
                     },
                     rows: vec![],
@@ -276,11 +319,17 @@ impl ReviewForm {
         });
         let pc = n("program_count") as usize;
         let programs = (pc > 0).then(|| {
-            let list: Vec<String> = arr(r, "programs").iter().filter_map(|p| p.as_str().map(String::from)).collect();
+            let list: Vec<String> = arr(r, "programs")
+                .iter()
+                .filter_map(|p| p.as_str().map(String::from))
+                .collect();
             Section {
                 banner: Block::Banner {
                     kind: BannerKind::Danger,
-                    title: Some(t_with("packreview.this_what_contains_programs_or_scripts", &[("what", &what)])),
+                    title: Some(t_with(
+                        "packreview.this_what_contains_programs_or_scripts",
+                        &[("what", &what)],
+                    )),
                     body: t("packreview.they_would_be_copied_next_to"),
                 },
                 more: more(pc, list.len()),
@@ -289,22 +338,37 @@ impl ReviewForm {
         });
         let jvm = s(r, "jvm_args");
         let cmds = arr(r, "launch_commands");
-        let args_none = (jvm.is_empty() && cmds.is_empty()).then(|| t("packreview.it_does_not_change_how_the"));
+        let args_none =
+            (jvm.is_empty() && cmds.is_empty()).then(|| t("packreview.it_does_not_change_how_the"));
         let mut args = vec![];
         if !jvm.is_empty() {
             let risky = arr(r, "args").iter().any(|a| s(a, "level") == "red");
-            let lines: Vec<String> = arr(r, "args").iter().map(|a| format!("{} {}", s(a, "arg"), s(a, "reason"))).collect();
+            let lines: Vec<String> = arr(r, "args")
+                .iter()
+                .map(|a| format!("{} {}", s(a, "arg"), s(a, "reason")))
+                .collect();
             args.push(Block::Banner {
-                kind: if risky { BannerKind::Danger } else { BannerKind::Warning },
+                kind: if risky {
+                    BannerKind::Danger
+                } else {
+                    BannerKind::Warning
+                },
                 title: Some(t("packreview.it_carries_its_own_jvm_arguments")),
-                body: std::iter::once(jvm.to_string()).chain(lines).collect::<Vec<_>>().join("\n"),
+                body: std::iter::once(jvm.to_string())
+                    .chain(lines)
+                    .collect::<Vec<_>>()
+                    .join("\n"),
             });
         }
         if !cmds.is_empty() {
             args.push(Block::Banner {
                 kind: BannerKind::Info,
                 title: Some(t("packreview.commands_before_or_after_the_game")),
-                body: cmds.iter().map(|c| format!("{}: {}", s(c, "name"), s(c, "value"))).collect::<Vec<_>>().join(" · "),
+                body: cmds
+                    .iter()
+                    .map(|c| format!("{}: {}", s(c, "name"), s(c, "value")))
+                    .collect::<Vec<_>>()
+                    .join(" · "),
             });
         }
         let opt = arr(r, "optional");
@@ -318,7 +382,11 @@ impl ReviewForm {
                         let size = o.get("size").and_then(Value::as_f64).unwrap_or(0.0);
                         (
                             s(o, "path").to_string(),
-                            if size > 0.0 { format!("{} ({})", s(o, "title"), format_bytes(size, true)) } else { s(o, "title").into() },
+                            if size > 0.0 {
+                                format!("{} ({})", s(o, "title"), format_bytes(size, true))
+                            } else {
+                                s(o, "title").into()
+                            },
                         )
                     })
                     .collect(),
@@ -326,13 +394,26 @@ impl ReviewForm {
             )
         });
         ReviewView {
-            title: format!("{} {}", if inst { t("packreview.import") } else { t("common.install") }, s(r, "name")),
-            confirm_label: if inst { t("packreview.import") } else { t("common.install") },
+            title: format!(
+                "{} {}",
+                if inst {
+                    t("packreview.import")
+                } else {
+                    t("common.install")
+                },
+                s(r, "name")
+            ),
+            confirm_label: if inst {
+                t("packreview.import")
+            } else {
+                t("common.install")
+            },
             kv,
             summary: s(r, "summary").into(),
             notes,
             jars,
-            server_only: (n("server_only") > 0).then(|| t_count("packreview.server_only", n("server_only"), &[])),
+            server_only: (n("server_only") > 0)
+                .then(|| t_count("packreview.server_only", n("server_only"), &[])),
             skipped,
             programs,
             args_heading: t("packreview.launch_arguments"),
@@ -340,12 +421,17 @@ impl ReviewForm {
             args,
             optional,
             needs_version: (r["needs_version"].as_bool() == Some(true)).then(|| {
-                (t("common.minecraft_version"), t("packreview.for_example_1_21_1"), t("packreview.the_file_does_not_say_which"))
+                (
+                    t("common.minecraft_version"),
+                    t("packreview.for_example_1_21_1"),
+                    t("packreview.the_file_does_not_say_which"),
+                )
             }),
             name_label: (!self.fixed_name()).then(|| t("common.instance_name")),
             ok_skipped: (!skipped_all.is_empty())
                 .then(|| t_count("packreview.install_without", skipped_all.len() as i64, &[])),
-            ok_programs: (pc > 0).then(|| t_with("packreview.i_trust_this_what_and_want", &[("what", &what)])),
+            ok_programs: (pc > 0)
+                .then(|| t_with("packreview.i_trust_this_what_and_want", &[("what", &what)])),
             use_args: (!jvm.is_empty()).then(|| t("packreview.use_these_jvm_arguments_for_the")),
         }
     }
@@ -387,8 +473,10 @@ mod tests {
     #[test]
     fn unsafe_archives_need_every_confirmation() {
         crate::i18n::set_locale("en");
-        let r = sample(json!({"skipped":[{"title":"Closed","reason":"manual","page":"https://x"}],
-            "program_count":3,"programs":["a.sh","b.bat"],"needs_version":true}));
+        let r = sample(
+            json!({"skipped":[{"title":"Closed","reason":"manual","page":"https://x"}],
+            "program_count":3,"programs":["a.sh","b.bat"],"needs_version":true}),
+        );
         let mut f = ReviewForm::new(&r);
         assert!(f.confirm().is_none());
         f.set_ok_skipped(true);
@@ -397,7 +485,14 @@ mod tests {
         assert!(!f.valid(), "the Minecraft version is still missing");
         f.set_version(" 1.21.1 ");
         let a = f.confirm().unwrap();
-        assert_eq!((a["accept_skipped"].clone(), a["accept_programs"].clone(), a["mc_version"].clone()), (json!(true), json!(true), json!("1.21.1")));
+        assert_eq!(
+            (
+                a["accept_skipped"].clone(),
+                a["accept_programs"].clone(),
+                a["mc_version"].clone()
+            ),
+            (json!(true), json!(true), json!("1.21.1"))
+        );
         f.set_ok_programs(false);
         assert!(f.confirm().is_none(), "un-ticking closes the gate again");
         let v = f.view();
@@ -405,38 +500,70 @@ mod tests {
         let p = v.programs.unwrap();
         assert_eq!(p.rows.len(), 2);
         assert_eq!(p.more.unwrap(), "and 1 more");
-        assert!(matches!(p.banner, Block::Banner { kind: BannerKind::Danger, .. }));
+        assert!(matches!(
+            p.banner,
+            Block::Banner {
+                kind: BannerKind::Danger,
+                ..
+            }
+        ));
         assert_eq!(v.skipped.unwrap().1[0].page.as_deref(), Some("https://x"));
     }
 
     #[test]
     fn fixed_names_and_risky_arguments() {
         crate::i18n::set_locale("en");
-        let r = sample(json!({"kind":"instance","format":"launcher","fixed_name":true,"name":"","jvm_args":"-javaagent:a.jar",
-            "args":[{"arg":"-javaagent:a.jar","level":"red","reason":"loads an agent"}],"launch_commands":[{"name":"Pre","value":"run.sh"}]}));
+        let r = sample(
+            json!({"kind":"instance","format":"launcher","fixed_name":true,"name":"","jvm_args":"-javaagent:a.jar",
+            "args":[{"arg":"-javaagent:a.jar","level":"red","reason":"loads an agent"}],"launch_commands":[{"name":"Pre","value":"run.sh"}]}),
+        );
         let mut f = ReviewForm::new(&r);
         assert!(f.valid(), "a fixed name needs no input");
         let v = f.view();
         assert!(v.name_label.is_none() && v.use_args.is_some());
-        assert!(matches!(&v.args[0], Block::Banner { kind: BannerKind::Danger, .. }));
-        assert_eq!(f.answer()["use_args"], false, "JVM arguments are applied only when the box is ticked");
+        assert!(matches!(
+            &v.args[0],
+            Block::Banner {
+                kind: BannerKind::Danger,
+                ..
+            }
+        ));
+        assert_eq!(
+            f.answer()["use_args"],
+            false,
+            "JVM arguments are applied only when the box is ticked"
+        );
         f.set_use_args(true);
         assert_eq!(f.answer()["use_args"], true);
         assert!(v.title.starts_with(&t("packreview.import")));
         // the folder variant has no downloads/total rows
         let labels: Vec<_> = v.kv.iter().map(|k| k.0.clone()).collect();
-        assert!(!labels.contains(&t("common.downloads")) && !labels.contains(&t("packreview.total")));
+        assert!(
+            !labels.contains(&t("common.downloads")) && !labels.contains(&t("packreview.total"))
+        );
     }
 
     #[test]
     fn rows_match_the_javascript() {
         crate::i18n::set_locale("en");
         let v = ReviewForm::new(&sample(json!({}))).view();
-        assert_eq!(v.kv[0], ("Pack".to_string(), "Quiet Adventure 1.2.0".to_string()));
-        assert!(v.kv.iter().any(|(k, val)| k == "Contacts" && val == "cdn.modrinth.com"));
-        assert_eq!(v.args_none.as_deref(), Some(t("packreview.it_does_not_change_how_the").as_str()));
+        assert_eq!(
+            v.kv[0],
+            ("Pack".to_string(), "Quiet Adventure 1.2.0".to_string())
+        );
+        assert!(v
+            .kv
+            .iter()
+            .any(|(k, val)| k == "Contacts" && val == "cdn.modrinth.com"));
+        assert_eq!(
+            v.args_none.as_deref(),
+            Some(t("packreview.it_does_not_change_how_the").as_str())
+        );
         let (_, _, opts, _) = v.optional.unwrap();
-        assert_eq!(opts[0].1, format!("Lumen ({})", format_bytes(310_000.0, true)));
+        assert_eq!(
+            opts[0].1,
+            format!("Lumen ({})", format_bytes(310_000.0, true))
+        );
         assert_eq!(opts[1].1, "Soft");
         assert_eq!(v.server_only.unwrap(), "2 server-only files are skipped.");
     }

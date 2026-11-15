@@ -11,8 +11,8 @@ pub mod modpacks;
 pub mod packs;
 pub mod port;
 pub mod removal;
-pub mod snap;
 pub mod review;
+pub mod snap;
 pub mod transfer;
 pub mod trash;
 
@@ -23,9 +23,16 @@ mod keys {
     fn every_key_used_exists() {
         crate::i18n::set_locale("en");
         let sources = [
-            include_str!("content.rs"), include_str!("discover.rs"), include_str!("import.rs"), include_str!("install.rs"),
-            include_str!("modpacks.rs"), include_str!("packs.rs"), include_str!("removal.rs"), include_str!("review.rs"),
-            include_str!("transfer.rs"), include_str!("trash.rs"),
+            include_str!("content.rs"),
+            include_str!("discover.rs"),
+            include_str!("import.rs"),
+            include_str!("install.rs"),
+            include_str!("modpacks.rs"),
+            include_str!("packs.rs"),
+            include_str!("removal.rs"),
+            include_str!("review.rs"),
+            include_str!("transfer.rs"),
+            include_str!("trash.rs"),
         ];
         let mut missing = vec![];
         for src in sources {
@@ -34,7 +41,8 @@ mod keys {
                 while let Some(i) = rest.find(call) {
                     let after = &rest[i + call.len()..];
                     let key = &after[..after.find('"').unwrap()];
-                    let ok = crate::i18n::has_key(key) || crate::i18n::has_key(&format!("{key}.other"));
+                    let ok =
+                        crate::i18n::has_key(key) || crate::i18n::has_key(&format!("{key}.other"));
                     if key.contains('.') && !ok {
                         missing.push(key.to_string());
                     }

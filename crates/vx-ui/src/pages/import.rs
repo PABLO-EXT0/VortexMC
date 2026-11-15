@@ -41,14 +41,30 @@ pub fn source_row(s_: &Value) -> SourceRow {
     let loader = if s(s_, "loader").is_empty() {
         None
     } else {
-        Some(format!("{} {}", s(s_, "loader_label"), s(s_, "loader_version")))
+        Some(format!(
+            "{} {}",
+            s(s_, "loader_label"),
+            s(s_, "loader_version")
+        ))
     };
-    let ver = if s(s_, "mc_version").is_empty() { t("import.version_not_stated") } else { s(s_, "mc_version").into() };
-    let line = [Some(ver), loader].into_iter().flatten().collect::<Vec<_>>().join(" · ");
+    let ver = if s(s_, "mc_version").is_empty() {
+        t("import.version_not_stated")
+    } else {
+        s(s_, "mc_version").into()
+    };
+    let line = [Some(ver), loader]
+        .into_iter()
+        .flatten()
+        .collect::<Vec<_>>()
+        .join(" · ");
     SourceRow {
         id: s(s_, "id").into(),
         name: s(s_, "name").into(),
-        line: if s(s_, "problem").is_empty() { line } else { s(s_, "problem").into() },
+        line: if s(s_, "problem").is_empty() {
+            line
+        } else {
+            s(s_, "problem").into()
+        },
         path: s(s_, "path").into(),
         disabled: !s(s_, "problem").is_empty(),
         partly: !arr(s_, "unsupported").is_empty(),
@@ -62,14 +78,22 @@ pub fn groups(sources: &[Value]) -> Vec<Group> {
         let l = s(src, "launcher");
         match out.iter_mut().find(|g| g.launcher == l) {
             Some(g) => g.rows.push(source_row(src)),
-            None => out.push(Group { launcher: l.into(), rows: vec![source_row(src)] }),
+            None => out.push(Group {
+                launcher: l.into(),
+                rows: vec![source_row(src)],
+            }),
         }
     }
     out
 }
 
 pub fn steps() -> [String; 4] {
-    [t("import.track_source"), t("import.track_choose"), t("import.track_review"), t("import.track_copy")]
+    [
+        t("import.track_source"),
+        t("import.track_choose"),
+        t("import.track_review"),
+        t("import.track_copy"),
+    ]
 }
 
 // ---- the "what to bring" step ----
@@ -97,11 +121,18 @@ pub struct PreviewView {
 
 pub fn preview_view(r: &Value, chosen: &BTreeSet<String>) -> PreviewView {
     let cats = arr(r, "categories");
-    let size: f64 = cats.iter().filter(|c| chosen.contains(s(c, "id"))).map(|c| c["bytes"].as_f64().unwrap_or(0.0)).sum();
+    let size: f64 = cats
+        .iter()
+        .filter(|c| chosen.contains(s(c, "id")))
+        .map(|c| c["bytes"].as_f64().unwrap_or(0.0))
+        .sum();
     let free = r["disk"]["free"].as_f64().unwrap_or(-1.0);
     let margin = r["disk"]["margin"].as_f64().unwrap_or(0.0);
     let fits = free < 0.0 || free >= size + margin;
-    let left: Vec<&str> = arr(r, "left_out").iter().filter_map(Value::as_str).collect();
+    let left: Vec<&str> = arr(r, "left_out")
+        .iter()
+        .filter_map(Value::as_str)
+        .collect();
     let blocked = Some(s(r, "blocked").to_string()).filter(|b| !b.is_empty());
     PreviewView {
         name: s(r, "name").into(),
@@ -111,18 +142,36 @@ pub fn preview_view(r: &Value, chosen: &BTreeSet<String>) -> PreviewView {
                 id: s(c, "id").into(),
                 label: category_name(s(c, "id")),
                 on: chosen.contains(s(c, "id")),
-                facts: format!("{} · {}", t_count("common.files", c["files"].as_i64().unwrap_or(0), &[]), format_bytes(c["bytes"].as_f64().unwrap_or(0.0), true)),
+                facts: format!(
+                    "{} · {}",
+                    t_count("common.files", c["files"].as_i64().unwrap_or(0), &[]),
+                    format_bytes(c["bytes"].as_f64().unwrap_or(0.0), true)
+                ),
             })
             .collect(),
         will_copy: t_with("import.will_copy", &[("size", &format_bytes(size, true))]),
         disk: (!fits).then(|| {
             (
                 t("import.not_enough_space"),
-                t_with("import.space_needed", &[("needed", &format_bytes(size + margin, true)), ("free", &format_bytes(free, true))]),
+                t_with(
+                    "import.space_needed",
+                    &[
+                        ("needed", &format_bytes(size + margin, true)),
+                        ("free", &format_bytes(free, true)),
+                    ],
+                ),
             )
         }),
-        left_out: (!left.is_empty()).then(|| (t("import.stays_behind"), t("import.stays_behind_note"), left.join(", "))),
-        ready: chosen.iter().any(|c| cats.iter().any(|x| s(x, "id") == c)) && fits && blocked.is_none(),
+        left_out: (!left.is_empty()).then(|| {
+            (
+                t("import.stays_behind"),
+                t("import.stays_behind_note"),
+                left.join(", "),
+            )
+        }),
+        ready: chosen.iter().any(|c| cats.iter().any(|x| s(x, "id") == c))
+            && fits
+            && blocked.is_none(),
         blocked,
     }
 }
@@ -163,8 +212,17 @@ impl LoaderSection {
             if let Some(k) = from {
                 notes.push(t_count(
                     k,
-                    counts.get(s(r, "loader")).and_then(Value::as_i64).unwrap_or(0),
-                    &[("loader", &loader_name(s(r, "loader"))), ("total", &r["detected"]["mods_read"].as_i64().unwrap_or(0).to_string())],
+                    counts
+                        .get(s(r, "loader"))
+                        .and_then(Value::as_i64)
+                        .unwrap_or(0),
+                    &[
+                        ("loader", &loader_name(s(r, "loader"))),
+                        (
+                            "total",
+                            &r["detected"]["mods_read"].as_i64().unwrap_or(0).to_string(),
+                        ),
+                    ],
                 ));
             }
         } else {
@@ -174,7 +232,11 @@ impl LoaderSection {
             notes.push(t_with("import.mc_from_mods", &[("mc", s(r, "mc_version"))]));
         }
         Self {
-            choice: Choice { mc: s(r, "mc_version").into(), loader: s(r, "loader").into(), build: s(r, "loader_version").into() },
+            choice: Choice {
+                mc: s(r, "mc_version").into(),
+                loader: s(r, "loader").into(),
+                build: s(r, "loader_version").into(),
+            },
             notes,
         }
     }
@@ -226,24 +288,46 @@ pub struct ExtrasView {
 }
 
 pub fn extras_view(r: &Value) -> ExtrasView {
-    let (w, h) = (r["width"].as_i64().unwrap_or(0), r["height"].as_i64().unwrap_or(0));
+    let (w, h) = (
+        r["width"].as_i64().unwrap_or(0),
+        r["height"].as_i64().unwrap_or(0),
+    );
     let mem = format_memory(r["memory_mb"].as_f64().unwrap_or(0.0));
     let java = &r["java"];
     ExtrasView {
-        memory: if r["memory_stated"] == json!(true) { mem } else { t_with("import.memory_default", &[("size", &mem)]) },
-        window: if w > 0 && h > 0 { format!("{w} × {h}") } else { t("import.window_default") },
+        memory: if r["memory_stated"] == json!(true) {
+            mem
+        } else {
+            t_with("import.memory_default", &[("size", &mem)])
+        },
+        window: if w > 0 && h > 0 {
+            format!("{w} × {h}")
+        } else {
+            t("import.window_default")
+        },
         java: (!s(java, "path").is_empty()).then(|| {
             let ok = java["ok"] == json!(true);
             (
                 t("import.own_java"),
                 s(java, "path").into(),
-                if ok { t("import.java_runs_with_your_rights") } else { t_with("import.java_refused", &[("reason", s(java, "reason"))]) },
+                if ok {
+                    t("import.java_runs_with_your_rights")
+                } else {
+                    t_with("import.java_refused", &[("reason", s(java, "reason"))])
+                },
                 ok,
             )
         }),
         identify: (r["identify"]["mods"].as_i64().unwrap_or(0) > 0).then(|| {
             let n = r["identify"]["mods"].as_i64().unwrap_or(0);
-            (t("import.update_tracking"), t_count("import.identify_mods", n, &[]), t_with("import.identify_note", &[("host", s(&r["identify"], "host"))]))
+            (
+                t("import.update_tracking"),
+                t_count("import.identify_mods", n, &[]),
+                t_with(
+                    "import.identify_note",
+                    &[("host", s(&r["identify"], "host"))],
+                ),
+            )
         }),
     }
 }
@@ -255,12 +339,27 @@ pub enum Screen {
     Loading,
     Sources(Vec<Group>),
     /// Nothing found.
-    NoSources { title: String, body: String },
-    Banner { danger: bool, title: String, body: String, back: Back },
+    NoSources {
+        title: String,
+        body: String,
+    },
+    Banner {
+        danger: bool,
+        title: String,
+        body: String,
+        back: Back,
+    },
     Preview(PreviewView),
     Review,
-    Progress { name: String, task: String },
-    Done { name: String, lines: Vec<String>, note: Option<String> },
+    Progress {
+        name: String,
+        task: String,
+    },
+    Done {
+        name: String,
+        lines: Vec<String>,
+        note: Option<String>,
+    },
 }
 
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
@@ -298,7 +397,12 @@ pub struct Wizard {
 }
 
 fn danger(title: String, body: String, back: Back) -> Screen {
-    Screen::Banner { danger: true, title, body, back }
+    Screen::Banner {
+        danger: true,
+        title,
+        body,
+        back,
+    }
 }
 
 impl Wizard {
@@ -329,7 +433,10 @@ impl Wizard {
 
     pub fn draw_sources(&mut self) {
         self.screen = if self.sources.is_empty() {
-            Screen::NoSources { title: t("import.nothing_found"), body: t("import.nothing_found_body") }
+            Screen::NoSources {
+                title: t("import.nothing_found"),
+                body: t("import.nothing_found_body"),
+            }
         } else {
             Screen::Sources(groups(&self.sources))
         };
@@ -347,7 +454,12 @@ impl Wizard {
                     return;
                 }
                 let seen: Vec<&str> = fresh.iter().map(|f| s(f, "id")).collect();
-                let rest: Vec<Value> = self.sources.iter().filter(|o| !seen.contains(&s(o, "id"))).cloned().collect();
+                let rest: Vec<Value> = self
+                    .sources
+                    .iter()
+                    .filter(|o| !seen.contains(&s(o, "id")))
+                    .cloned()
+                    .collect();
                 self.sources = fresh.iter().cloned().chain(rest).collect();
                 self.draw_sources();
             }
@@ -366,7 +478,11 @@ impl Wizard {
             }
         };
         self.reviewing = Some(id.into());
-        self.chosen = arr(&r, "categories").iter().filter(|c| c["on"] == json!(true)).map(|c| s(c, "id").to_string()).collect();
+        self.chosen = arr(&r, "categories")
+            .iter()
+            .filter(|c| c["on"] == json!(true))
+            .map(|c| s(c, "id").to_string())
+            .collect();
         self.screen = Screen::Preview(preview_view(&r, &self.chosen));
         self.review = Some(r);
     }
@@ -401,15 +517,23 @@ impl Wizard {
     pub fn options(&self) -> Option<Value> {
         let a = self.form.as_ref()?.confirm()?;
         let c = &self.loader.as_ref()?.choice;
-        let mc = if s(&a, "mc_version").is_empty() { c.mc.clone() } else { s(&a, "mc_version").into() };
-        Some(json!({"name": a["name"], "mc_version": mc, "categories": self.chosen.iter().collect::<Vec<_>>(), "confirmed": true,
+        let mc = if s(&a, "mc_version").is_empty() {
+            c.mc.clone()
+        } else {
+            s(&a, "mc_version").into()
+        };
+        Some(
+            json!({"name": a["name"], "mc_version": mc, "categories": self.chosen.iter().collect::<Vec<_>>(), "confirmed": true,
             "accept_programs": a["accept_programs"], "use_args": a["use_args"], "use_java": self.extra.use_java,
-            "identify": self.extra.identify, "move": self.extra.move_, "prepare": true, "loader": c.loader, "loader_version": c.build}))
+            "identify": self.extra.identify, "move": self.extra.move_, "prepare": true, "loader": c.loader, "loader_version": c.build}),
+        )
     }
 
     /// Start the copy. Returns the task id to wait on, or None (the screen says why).
     pub fn install(&mut self, api: &dyn Api) -> Option<String> {
-        let (Some(r), Some(options)) = (&self.review, self.options()) else { return None };
+        let (Some(r), Some(options)) = (&self.review, self.options()) else {
+            return None;
+        };
         let handle = s(r, "handle").to_string();
         match api.call("install_source_import", vec![json!(handle), options]) {
             Err(e) => {
@@ -420,7 +544,10 @@ impl Wizard {
                 self.reviewing = None;
                 let task = s(&made["task"], "id").to_string();
                 self.result = Some(made["instance"].clone());
-                self.screen = Screen::Progress { name: s(&made["instance"], "name").into(), task: task.clone() };
+                self.screen = Screen::Progress {
+                    name: s(&made["instance"], "name").into(),
+                    task: task.clone(),
+                };
                 Some(task)
             }
         }
@@ -435,21 +562,36 @@ impl Wizard {
             let mut lines = vec![t_count(
                 "import.copied",
                 n("files"),
-                &[("size", &format_bytes(i.get("bytes").and_then(Value::as_f64).unwrap_or(0.0), true))],
+                &[(
+                    "size",
+                    &format_bytes(i.get("bytes").and_then(Value::as_f64).unwrap_or(0.0), true),
+                )],
             )];
             lines.push(if i["prepared"] == json!(true) {
                 t("import.game_ready")
             } else {
-                let why = Some(s(&i, "prepare_error")).filter(|x| !x.is_empty()).map_or_else(|| t("import.game_not_ready_unknown"), String::from);
+                let why = Some(s(&i, "prepare_error"))
+                    .filter(|x| !x.is_empty())
+                    .map_or_else(|| t("import.game_not_ready_unknown"), String::from);
                 t_with("import.game_not_ready", &[("reason", &why)])
             });
             if n("checked") > 0 {
-                lines.push(t_with("import.identified", &[("matched", &n("identified").to_string()), ("checked", &n("checked").to_string())]));
+                lines.push(t_with(
+                    "import.identified",
+                    &[
+                        ("matched", &n("identified").to_string()),
+                        ("checked", &n("checked").to_string()),
+                    ],
+                ));
             }
             if i["lookup_failed"] == json!(true) {
                 lines.push(t("import.lookup_failed"));
             }
-            for (k, key) in [("moved", "import.moved"), ("kept", "import.kept"), ("missing", "import.missing")] {
+            for (k, key) in [
+                ("moved", "import.moved"),
+                ("kept", "import.kept"),
+                ("missing", "import.missing"),
+            ] {
                 if n(k) > 0 {
                     lines.push(t_count(key, n(k), &[]));
                 }
@@ -464,8 +606,16 @@ impl Wizard {
             let failed = state == "error";
             self.screen = Screen::Banner {
                 danger: failed,
-                title: if failed { t("import.import_failed") } else { t("import.import_cancelled") },
-                body: if failed { error.unwrap_or("").into() } else { t("import.nothing_changed") },
+                title: if failed {
+                    t("import.import_failed")
+                } else {
+                    t("import.import_cancelled")
+                },
+                body: if failed {
+                    error.unwrap_or("").into()
+                } else {
+                    t("import.nothing_changed")
+                },
                 back: Back::TryAgain,
             };
         }
@@ -495,11 +645,13 @@ mod tests {
         json!({"id":id,"kind":"prism","launcher":launcher,"name":format!("n{id}"),"path":"/p","mc_version":"1.21.1","loader":"neoforge","loader_label":"NeoForge","loader_version":"21.1","unsupported":[],"problem":problem})
     }
     fn review(extra: Value) -> Value {
-        let mut r = crate::pages::review::sample(json!({"kind":"instance","format":"launcher","handle":"a1","name":"Forge survival","source":"launcher","source_name":"Minecraft Launcher",
+        let mut r = crate::pages::review::sample(
+            json!({"kind":"instance","format":"launcher","handle":"a1","name":"Forge survival","source":"launcher","source_name":"Minecraft Launcher",
             "program_count":1,"programs":["config/tools/setup.bat"],"jvm_args":"-javaagent:agent.jar","args":[{"arg":"-javaagent:agent.jar","level":"red","reason":"agent"}],
             "categories":[{"id":"mods","files":42,"bytes":0.4*GB,"on":true},{"id":"saves","files":1400,"bytes":2.8*GB,"on":true},{"id":"screenshots","files":82,"bytes":0.09*GB,"on":false}],
             "left_out":["journeymap"],"java":{"path":"/usr/bin/java","ok":true,"reason":""},"memory_mb":6144,"memory_stated":true,"width":1280,"height":720,
-            "disk":{"free":80.0*GB,"margin":256.0*1024.0*1024.0,"ok":true},"identify":{"host":"api.modrinth.com","mods":42},"blocked":""}));
+            "disk":{"free":80.0*GB,"margin":256.0*1024.0*1024.0,"ok":true},"identify":{"host":"api.modrinth.com","mods":42},"blocked":""}),
+        );
         for (k, v) in extra.as_object().unwrap() {
             r[k] = v.clone();
         }
@@ -509,7 +661,11 @@ mod tests {
     #[test]
     fn sources_are_grouped_and_problems_disabled() {
         crate::i18n::set_locale("en");
-        let g = groups(&[src("1", "Prism", ""), src("2", "Official", "never started"), src("3", "Prism", "")]);
+        let g = groups(&[
+            src("1", "Prism", ""),
+            src("2", "Official", "never started"),
+            src("3", "Prism", ""),
+        ]);
         assert_eq!(g.len(), 2);
         assert_eq!(g[0].launcher, "Prism");
         assert_eq!(g[0].rows.len(), 2);
@@ -520,10 +676,15 @@ mod tests {
     #[test]
     fn load_errors_and_empty() {
         let api = FakeApi::new();
-        api.on("list_import_sources", Err(err("filesystem", "The folder list could not be read.")));
+        api.on(
+            "list_import_sources",
+            Err(err("filesystem", "The folder list could not be read.")),
+        );
         let mut w = Wizard::new(None);
         w.load(&api);
-        assert!(matches!(&w.screen, Screen::Banner { back: Back::TryAgain, body, .. } if body.contains("could not be read")));
+        assert!(
+            matches!(&w.screen, Screen::Banner { back: Back::TryAgain, body, .. } if body.contains("could not be read"))
+        );
         let api = FakeApi::new();
         api.ok("list_import_sources", json!({"sources":[]}));
         w.load(&api);
@@ -536,7 +697,10 @@ mod tests {
         let r = review(json!({"disk":{"free":3.0*GB,"margin":256.0*1024.0*1024.0,"ok":true}}));
         let mut chosen: BTreeSet<String> = ["mods".to_string(), "saves".to_string()].into();
         let v = preview_view(&r, &chosen);
-        assert!(v.disk.is_some() && !v.ready, "3.2 GB + margin does not fit in 3 GB");
+        assert!(
+            v.disk.is_some() && !v.ready,
+            "3.2 GB + margin does not fit in 3 GB"
+        );
         chosen.remove("saves");
         let v = preview_view(&r, &chosen);
         assert!(v.disk.is_none() && v.ready);
@@ -555,9 +719,15 @@ mod tests {
     fn full_import_flow_sends_the_exact_options() {
         crate::i18n::set_locale("en");
         let api = FakeApi::new();
-        api.ok("list_import_sources", json!({"sources":[src("a1","Prism","")]}));
+        api.ok(
+            "list_import_sources",
+            json!({"sources":[src("a1","Prism","")]}),
+        );
         api.ok("review_source_import", review(json!({"detected":{"mods_read":42,"counts":{"neoforge":40}},"loader_from":"mods","mc_from":"mods"})));
-        api.ok("install_source_import", json!({"instance":{"id":"i1","name":"Forge survival"},"task":{"id":"t1"}}));
+        api.ok(
+            "install_source_import",
+            json!({"instance":{"id":"i1","name":"Forge survival"},"task":{"id":"t1"}}),
+        );
         api.ok("discard_source_import", json!(true));
         let mut w = Wizard::new(None);
         w.load(&api);
@@ -566,20 +736,44 @@ mod tests {
         w.toggle_category("screenshots", true);
         w.to_review();
         assert_eq!(w.screen.step(), Some(3));
-        assert!(w.options().is_none(), "the program confirmation gates the import");
+        assert!(
+            w.options().is_none(),
+            "the program confirmation gates the import"
+        );
         w.form.as_mut().unwrap().set_ok_programs(true);
         w.form.as_mut().unwrap().set_use_args(true);
-        w.extra = Extra { use_java: true, identify: true, move_: false };
+        w.extra = Extra {
+            use_java: true,
+            identify: true,
+            move_: false,
+        };
         assert!(w.loader.as_ref().unwrap().notes.len() == 2);
         let o = w.options().unwrap();
         assert_eq!(o["categories"], json!(["mods", "saves", "screenshots"]));
-        assert_eq!((o["confirmed"].clone(), o["prepare"].clone(), o["accept_programs"].clone(), o["use_args"].clone()), (json!(true), json!(true), json!(true), json!(true)));
-        assert_eq!((o["loader"].clone(), o["loader_version"].clone(), o["mc_version"].clone()), (json!("fabric"), json!("0.16.9"), json!("1.21.1")));
+        assert_eq!(
+            (
+                o["confirmed"].clone(),
+                o["prepare"].clone(),
+                o["accept_programs"].clone(),
+                o["use_args"].clone()
+            ),
+            (json!(true), json!(true), json!(true), json!(true))
+        );
+        assert_eq!(
+            (
+                o["loader"].clone(),
+                o["loader_version"].clone(),
+                o["mc_version"].clone()
+            ),
+            (json!("fabric"), json!("0.16.9"), json!("1.21.1"))
+        );
         assert_eq!(w.install(&api).as_deref(), Some("t1"));
         assert_eq!(w.reviewing, None, "the backend no longer holds the review");
         assert_eq!(api.calls("install_source_import")[0][0], json!("a1"));
         w.finished("done", None, Some(&json!({"files":1758,"bytes":3.3*GB,"missing":2,"identified":31,"checked":42,"lookup_failed":true,"moved":5,"kept":1,"prepared":false,"prepare_error":""})));
-        let Screen::Done { lines, note, name } = &w.screen else { panic!() };
+        let Screen::Done { lines, note, name } = &w.screen else {
+            panic!()
+        };
         assert_eq!(name, "Forge survival is ready");
         assert_eq!(lines.len(), 7, "{lines:?}");
         assert!(lines[1].contains("unknown error") && note.is_some());
@@ -592,13 +786,23 @@ mod tests {
         let api = FakeApi::new();
         api.ok("review_source_import", review(json!({})));
         api.ok("discard_source_import", json!(true));
-        api.on("install_source_import", Err(err("confirm_required", "Confirm the import first.")));
+        api.on(
+            "install_source_import",
+            Err(err("confirm_required", "Confirm the import first.")),
+        );
         let mut w = Wizard::new(Some(src("a1", "Prism", "")));
         w.preview(&api, "a1", "");
         w.to_review();
         w.form.as_mut().unwrap().set_ok_programs(true);
         assert!(w.install(&api).is_none());
-        assert!(matches!(&w.screen, Screen::Banner { back: Back::Review, danger: true, .. }));
+        assert!(matches!(
+            &w.screen,
+            Screen::Banner {
+                back: Back::Review,
+                danger: true,
+                ..
+            }
+        ));
         assert!(w.close(&api).is_none());
         assert_eq!(api.calls("discard_source_import")[0], vec![json!("a1")]);
     }
@@ -617,39 +821,76 @@ mod tests {
     #[test]
     fn folder_picking() {
         let api = FakeApi::new();
-        api.ok("pick_import_folder", json!({"sources":[src("f1","Folder","")]}));
+        api.ok(
+            "pick_import_folder",
+            json!({"sources":[src("f1","Folder","")]}),
+        );
         api.ok("review_source_import", review(json!({})));
         let mut w = Wizard::new(None);
         w.sources = vec![src("old", "Prism", "")];
         w.pick_folder(&api);
-        assert!(matches!(w.screen, Screen::Preview(_)), "a single usable folder goes straight to its review");
+        assert!(
+            matches!(w.screen, Screen::Preview(_)),
+            "a single usable folder goes straight to its review"
+        );
         let api = FakeApi::new();
-        api.ok("pick_import_folder", json!({"sources":[src("f1","Folder","bad"),src("old","Folder","")]}));
+        api.ok(
+            "pick_import_folder",
+            json!({"sources":[src("f1","Folder","bad"),src("old","Folder","")]}),
+        );
         w.pick_folder(&api);
-        let Screen::Sources(g) = &w.screen else { panic!() };
-        assert_eq!(g[0].rows.len() + g.get(1).map_or(0, |x| x.rows.len()), 2, "fresh first, no duplicates");
+        let Screen::Sources(g) = &w.screen else {
+            panic!()
+        };
+        assert_eq!(
+            g[0].rows.len() + g.get(1).map_or(0, |x| x.rows.len()),
+            2,
+            "fresh first, no duplicates"
+        );
         let api = FakeApi::new();
         api.ok("pick_import_folder", json!(null));
         w.pick_folder(&api);
         let api = FakeApi::new();
-        api.on("pick_import_folder", Err(err("validation", "No game files here.")));
+        api.on(
+            "pick_import_folder",
+            Err(err("validation", "No game files here.")),
+        );
         w.pick_folder(&api);
-        assert!(matches!(&w.screen, Screen::Banner { back: Back::Sources, .. }));
+        assert!(matches!(
+            &w.screen,
+            Screen::Banner {
+                back: Back::Sources,
+                ..
+            }
+        ));
     }
 
     #[test]
     fn loader_section_follows_the_choice() {
         crate::i18n::set_locale("en");
         let api = FakeApi::new();
-        api.ok("list_loader_versions", json!({"versions":[{"version":"21.1","recommended":true,"stable":true}]}));
+        api.ok(
+            "list_loader_versions",
+            json!({"versions":[{"version":"21.1","recommended":true,"stable":true}]}),
+        );
         let mut s_ = LoaderSection::new(&review(json!({"loader":"","mc_version":""})));
         assert!(s_.notes[0].contains("No loader"));
         assert!(matches!(s_.redraw(&api), LoaderState::Vanilla));
         s_.set_loader("neoforge");
         assert!(matches!(s_.redraw(&api), LoaderState::NeedsMinecraft(_)));
         s_.set_mc(" 1.21.1 ");
-        assert!(matches!(s_.redraw(&api), LoaderState::Builds(Builds::Ready { .. })));
-        assert_eq!(s_.choice, Choice { mc: "1.21.1".into(), loader: "neoforge".into(), build: "21.1".into() });
+        assert!(matches!(
+            s_.redraw(&api),
+            LoaderState::Builds(Builds::Ready { .. })
+        ));
+        assert_eq!(
+            s_.choice,
+            Choice {
+                mc: "1.21.1".into(),
+                loader: "neoforge".into(),
+                build: "21.1".into()
+            }
+        );
         s_.set_loader("");
         assert_eq!(s_.choice.build, "");
     }
@@ -659,10 +900,16 @@ mod tests {
         crate::i18n::set_locale("en");
         let mut w = Wizard::new(None);
         w.finished("cancelled", None, None);
-        assert!(matches!(&w.screen, Screen::Banner { danger: false, body, .. } if body.contains("source was not changed")));
+        assert!(
+            matches!(&w.screen, Screen::Banner { danger: false, body, .. } if body.contains("source was not changed"))
+        );
         w.finished("error", Some("disk full"), None);
-        assert!(matches!(&w.screen, Screen::Banner { danger: true, body, .. } if body == "disk full"));
-        let e = extras_view(&review(json!({"java":{"path":"/j","ok":false,"reason":"not allowed"},"memory_stated":false,"width":0,"height":0})));
+        assert!(
+            matches!(&w.screen, Screen::Banner { danger: true, body, .. } if body == "disk full")
+        );
+        let e = extras_view(&review(
+            json!({"java":{"path":"/j","ok":false,"reason":"not allowed"},"memory_stated":false,"width":0,"height":0}),
+        ));
         assert!(e.java.unwrap().3 == false && e.window == t("import.window_default"));
     }
 }

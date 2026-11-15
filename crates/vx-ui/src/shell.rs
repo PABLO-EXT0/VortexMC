@@ -285,6 +285,7 @@ impl Shell {
             .map(|r| r.label())
             .unwrap_or_else(|| t("states.page_not_found"));
         crate::shell_layout::set_route(nav.route.map_or("", |r| r.id), &title);
+        crate::u6host::route_changed(nav.route.map_or("", |r| r.id), &nav.location.query);
         crate::shell_layout::paint_chrome(&self.win, &self.core.theme.lock().unwrap());
         self.win.set_page_title(title.into());
         self.arm();
@@ -447,6 +448,27 @@ fn placement_apply(win: &AppWindow, p: &Placement) {
 }
 
 /// Open the window and run until quit. Returns when the event loop ends (the process then exits).
+/// Navigate to a hash (a page asked for it: a card, a back link, a finished install).
+pub fn go_to(hash: &str) {
+    with_shell(|s| {
+        if let Some(n) = s.router.go(hash) {
+            s.navigated(&n);
+        }
+    });
+}
+
+/// Discover reports what it wants remembered between visits.
+pub fn remember_discover(v: &Value) {
+    with_shell(|s| {
+        let now = s.now();
+        s.session.remember(now, |p| {
+            p.tab = v["tab"].as_str().unwrap_or("").into();
+            p.query = v["query"].as_str().unwrap_or("").into();
+            p.filters = v["filters"].as_object().cloned().unwrap_or_default();
+        });
+    });
+}
+
 pub fn run(host: NativeHost) -> Result<(), String> {
     slint::BackendSelector::new()
         .backend_name("winit".into())
@@ -467,6 +489,7 @@ pub fn run(host: NativeHost) -> Result<(), String> {
         on_event,
         on_close_request,
         on_ready,
+        icons,
         on_exit,
         single,
     } = host;
@@ -544,6 +567,7 @@ pub fn run(host: NativeHost) -> Result<(), String> {
             }
         });
     });
+    crate::u6host::install_into_shell(&win, &core, icons);
     let order_store = core.store.clone();
     let router = Router::new(
         Box::new(|_| None), // page bodies arrive in U4 and later

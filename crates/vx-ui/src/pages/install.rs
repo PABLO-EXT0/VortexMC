@@ -50,31 +50,58 @@ fn item_list(items: &[Value]) -> Block {
 }
 
 /// A question: Cancel and the confirm button (danger when it destroys). `confirm: None` shows a single Close.
-fn ask(ui: &dyn Ui, title: String, blocks: Vec<Block>, confirm: Option<(String, bool)>, extra: Vec<Button>) -> Reply {
+fn ask(
+    ui: &dyn Ui,
+    title: String,
+    blocks: Vec<Block>,
+    confirm: Option<(String, bool)>,
+    extra: Vec<Button>,
+) -> Reply {
     let has_confirm = confirm.is_some();
     let mut buttons = extra;
     if let Some((label, danger)) = confirm {
         buttons.push(Button::new(
             "confirm",
             label,
-            if danger { ButtonKind::Danger } else { ButtonKind::Primary },
+            if danger {
+                ButtonKind::Danger
+            } else {
+                ButtonKind::Primary
+            },
         ));
     }
-    ui.ask(Ask { title, blocks, buttons, has_confirm })
+    ui.ask(Ask {
+        title,
+        blocks,
+        buttons,
+        has_confirm,
+    })
 }
 
 /// Which world a data pack goes into (None: nowhere, the person backed out or there are no worlds).
-pub fn pick_world(api: &dyn Api, ui: &dyn Ui, instance_id: &str) -> Result<Option<String>, crate::bridge::ApiError> {
+pub fn pick_world(
+    api: &dyn Api,
+    ui: &dyn Ui,
+    instance_id: &str,
+) -> Result<Option<String>, crate::bridge::ApiError> {
     let worlds = api.call("list_instance_worlds", vec![json!(instance_id)])?;
     let names: Vec<String> = worlds
         .as_array()
-        .map(|a| a.iter().filter_map(|w| w.as_str().map(String::from)).collect())
+        .map(|a| {
+            a.iter()
+                .filter_map(|w| w.as_str().map(String::from))
+                .collect()
+        })
         .unwrap_or_default();
     if names.is_empty() {
         ask(
             ui,
             t("discover_install.no_worlds_yet"),
-            vec![Block::Text { text: t("discover_install.data_packs_belong_to_a_world"), dim: true, warn: false }],
+            vec![Block::Text {
+                text: t("discover_install.data_packs_belong_to_a_world"),
+                dim: true,
+                warn: false,
+            }],
             None,
             vec![],
         );
@@ -84,13 +111,21 @@ pub fn pick_world(api: &dyn Api, ui: &dyn Ui, instance_id: &str) -> Result<Optio
         ui,
         t("discover_install.which_world"),
         vec![
-            Block::Text { text: t("discover_install.the_data_pack_is_added_to"), dim: true, warn: false },
-            Block::Select { label: t("common.world"), options: names.clone() },
+            Block::Text {
+                text: t("discover_install.the_data_pack_is_added_to"),
+                dim: true,
+                warn: false,
+            },
+            Block::Select {
+                label: t("common.world"),
+                options: names.clone(),
+            },
         ],
         Some((t("common.continue"), false)),
         vec![],
     );
-    Ok(r.pressed("confirm").then(|| names[r.selected.min(names.len() - 1)].clone()))
+    Ok(r.pressed("confirm")
+        .then(|| names[r.selected.min(names.len() - 1)].clone()))
 }
 
 /// Returns true when something was installed. `on_task` hears the task id as soon as it exists (the card shows progress).
@@ -129,8 +164,14 @@ fn run_install(
             None => return Ok(false),
         }
     }
-    let base = vec![json!(s(instance, "id")), json!(s(hit, "source")), json!(s(hit, "id")), json!(s(hit, "kind"))];
-    let with = |extra: Vec<Value>| [base.clone(), vec![json!(version_id), json!(world)], extra].concat();
+    let base = vec![
+        json!(s(instance, "id")),
+        json!(s(hit, "source")),
+        json!(s(hit, "id")),
+        json!(s(hit, "kind")),
+    ];
+    let with =
+        |extra: Vec<Value>| [base.clone(), vec![json!(version_id), json!(world)], extra].concat();
     let plan = api.call("plan_content_install", with(vec![]))?;
     let problems = arr(&plan, "problems");
     let items = arr(&plan, "items");
@@ -138,11 +179,21 @@ fn run_install(
     if plan["ok"].as_bool() != Some(true) {
         let manual = problems.iter().any(|p| s(p, "code") == "manual_download");
         let extra = if manual && !page.is_empty() {
-            vec![Button::new("open_page", t("discover_install.open_the_page"), ButtonKind::Plain)]
+            vec![Button::new(
+                "open_page",
+                t("discover_install.open_the_page"),
+                ButtonKind::Plain,
+            )]
         } else {
             vec![]
         };
-        let r = ask(ui, t_with("discover_install.cannot_add_title", &[("title", title)]), problem_blocks(problems), None, extra);
+        let r = ask(
+            ui,
+            t_with("discover_install.cannot_add_title", &[("title", title)]),
+            problem_blocks(problems),
+            None,
+            extra,
+        );
         if r.pressed("open_page") {
             ui.open_page(page);
         }
@@ -150,7 +201,13 @@ fn run_install(
     }
     let todo = items.iter().filter(|i| s(i, "action") != "skip").count();
     if todo == 0 {
-        ui.toast(ToastKind::Info, &t_with("discover_install.title_is_already_installed", &[("title", title)]));
+        ui.toast(
+            ToastKind::Info,
+            &t_with(
+                "discover_install.title_is_already_installed",
+                &[("title", title)],
+            ),
+        );
         return Ok(true);
     }
     let warned = !problems.is_empty();
@@ -174,19 +231,28 @@ fn run_install(
     if todo > 1 {
         ui.toast(
             ToastKind::Info,
-            &t_count("discover.adding_with_deps", (todo - 1) as i64, &[("title", title)]),
+            &t_count(
+                "discover.adding_with_deps",
+                (todo - 1) as i64,
+                &[("title", title)],
+            ),
         );
     }
     let w = tasks.wait(id);
     match w.state.as_str() {
         "done" => {
-            ui.toast(ToastKind::Success, &t_with("discover_install.title_installed", &[("title", title)]));
+            ui.toast(
+                ToastKind::Success,
+                &t_with("discover_install.title_installed", &[("title", title)]),
+            );
             Ok(true)
         }
         "error" => {
             ui.toast(
                 ToastKind::Error,
-                &w.error.filter(|e| !e.is_empty()).unwrap_or_else(|| t("discover_install.the_install_failed")),
+                &w.error
+                    .filter(|e| !e.is_empty())
+                    .unwrap_or_else(|| t("discover_install.the_install_failed")),
             );
             Ok(false)
         }
@@ -206,8 +272,15 @@ pub fn blocked_reason(v: &Value, can_install: bool, target: &str) -> String {
         };
     }
     if v["compatible"].as_bool() != Some(true) {
-        let tg = if target.is_empty() { t("discover_versions.this_instance") } else { target.to_string() };
-        return t_with("discover_versions.not_listed_for_target", &[("target", &tg)]);
+        let tg = if target.is_empty() {
+            t("discover_versions.this_instance")
+        } else {
+            target.to_string()
+        };
+        return t_with(
+            "discover_versions.not_listed_for_target",
+            &[("target", &tg)],
+        );
     }
     String::new()
 }
@@ -245,16 +318,25 @@ pub struct RowCtx<'a> {
 
 pub fn version_row(v: &Value, c: &RowCtx) -> VersionRow {
     let is_current = !c.current.is_empty() && s(v, "id") == c.current;
-    let mcs: Vec<&str> = arr(v, "mc_versions").iter().filter_map(Value::as_str).collect();
+    let mcs: Vec<&str> = arr(v, "mc_versions")
+        .iter()
+        .filter_map(Value::as_str)
+        .collect();
     let mc = if mcs.len() > 3 {
         format!("{} +{}", mcs[..3].join(", "), mcs.len() - 3)
     } else {
         mcs.join(", ")
     };
-    let date = parse_iso(s(v, "date")).map_or(String::new(), |d| format_date_in(&crate::i18n::locale(), civil_from_unix(d, c.offset)));
+    let date = parse_iso(s(v, "date")).map_or(String::new(), |d| {
+        format_date_in(&crate::i18n::locale(), civil_from_unix(d, c.offset))
+    });
     let loaders: Vec<&str> = arr(v, "loaders").iter().filter_map(Value::as_str).collect();
     let sub = [
-        if mc.is_empty() { String::new() } else { t_with("discover_versions.minecraft_mc", &[("mc", &mc)]) },
+        if mc.is_empty() {
+            String::new()
+        } else {
+            t_with("discover_versions.minecraft_mc", &[("mc", &mc)])
+        },
         loaders.join(", "),
         date,
     ]
@@ -267,7 +349,11 @@ pub fn version_row(v: &Value, c: &RowCtx) -> VersionRow {
     } else {
         blocked_reason(v, c.can_install, c.target)
     };
-    let name = if s(v, "name").is_empty() { s(v, "number") } else { s(v, "name") };
+    let name = if s(v, "name").is_empty() {
+        s(v, "number")
+    } else {
+        s(v, "name")
+    };
     let downloadable = v["downloadable"].as_bool() == Some(true);
     let has_hash = v["file"]["sha1"].as_str().is_some_and(|h| !h.is_empty());
     let hash = downloadable.then(|| {
@@ -287,7 +373,11 @@ pub fn version_row(v: &Value, c: &RowCtx) -> VersionRow {
         id: s(v, "id").into(),
         title: name.into(),
         sub,
-        note: if !reason.is_empty() && downloadable && !is_current { reason.clone() } else { String::new() },
+        note: if !reason.is_empty() && downloadable && !is_current {
+            reason.clone()
+        } else {
+            String::new()
+        },
         hash,
         channel: match s(v, "channel") {
             "beta" => t("discover_versions.beta"),
@@ -299,7 +389,10 @@ pub fn version_row(v: &Value, c: &RowCtx) -> VersionRow {
         aria: if reason.is_empty() {
             String::new()
         } else {
-            t_with("discover_versions.action_name_unavailable_reason", &[("action", c.action), ("name", name), ("reason", &reason)])
+            t_with(
+                "discover_versions.action_name_unavailable_reason",
+                &[("action", c.action), ("name", name), ("reason", &reason)],
+            )
         },
         disabled: reason,
     }
@@ -345,7 +438,10 @@ pub fn version_filters(versions: &[Value]) -> Vec<VFilter> {
 
 pub enum Versions {
     /// "No versions are listed for this ..." (flat empty state).
-    Empty { title: String, body: String },
+    Empty {
+        title: String,
+        body: String,
+    },
     Failed(crate::bridge::ApiError),
     Ready(Vec<Value>),
 }
@@ -354,7 +450,14 @@ pub enum Versions {
 pub fn load_versions(api: &dyn Api, hit: &Value, mc: &str, loader: &str) -> Versions {
     match api.call(
         "list_content_versions",
-        vec![json!(s(hit, "source")), json!(s(hit, "id")), json!(s(hit, "kind")), json!(mc), json!(loader), json!(true)],
+        vec![
+            json!(s(hit, "source")),
+            json!(s(hit, "id")),
+            json!(s(hit, "kind")),
+            json!(mc),
+            json!(loader),
+            json!(true),
+        ],
     ) {
         Err(e) => Versions::Failed(e),
         Ok(v) => match v.as_array() {
@@ -391,15 +494,38 @@ mod tests {
     #[test]
     fn one_click_stays_one_click() {
         let (api, ui, tasks) = (FakeApi::new(), FakeUi::default(), FakeTasks::done());
-        api.ok("plan_content_install", plan(true, json!([item("add", "main"), item("add", "dependency")]), json!([])));
+        api.ok(
+            "plan_content_install",
+            plan(
+                true,
+                json!([item("add", "main"), item("add", "dependency")]),
+                json!([]),
+            ),
+        );
         api.ok("install_content", json!({"id":"t1"}));
         assert!(flow(&api, &ui, &tasks, &hit("mod"), "v9"));
-        assert!(ui.asked.lock().unwrap().is_empty(), "no dialog when nothing needs deciding");
+        assert!(
+            ui.asked.lock().unwrap().is_empty(),
+            "no dialog when nothing needs deciding"
+        );
         // exact argument order: instance, source, project, kind, version, world[, warned]
-        assert_eq!(api.calls("plan_content_install")[0], vec![json!("a1"), json!("modrinth"), json!("p1"), json!("mod"), json!("v9"), json!("")]);
+        assert_eq!(
+            api.calls("plan_content_install")[0],
+            vec![
+                json!("a1"),
+                json!("modrinth"),
+                json!("p1"),
+                json!("mod"),
+                json!("v9"),
+                json!("")
+            ]
+        );
         assert_eq!(api.calls("install_content")[0][6], json!(false));
         let toasts = ui.toast_texts();
-        assert!(toasts[0].contains("Sodium") && toasts.len() == 2, "{toasts:?}");
+        assert!(
+            toasts[0].contains("Sodium") && toasts.len() == 2,
+            "{toasts:?}"
+        );
     }
 
     #[test]
@@ -411,15 +537,31 @@ mod tests {
         let asked = ui.asked.lock().unwrap();
         assert!(!asked[0].has_confirm);
         assert_eq!(asked[0].buttons.len(), 1);
-        assert!(matches!(&asked[0].blocks[0], Block::Banner { kind: BannerKind::Danger, .. }));
-        assert_eq!(*ui.pages.lock().unwrap(), ["https://modrinth.com/mod/sodium"]);
+        assert!(matches!(
+            &asked[0].blocks[0],
+            Block::Banner {
+                kind: BannerKind::Danger,
+                ..
+            }
+        ));
+        assert_eq!(
+            *ui.pages.lock().unwrap(),
+            ["https://modrinth.com/mod/sodium"]
+        );
         assert!(api.calls("install_content").is_empty());
     }
 
     #[test]
     fn warnings_need_install_anyway_and_pass_warned_true() {
         let (api, ui, tasks) = (FakeApi::new(), FakeUi::default(), FakeTasks::done());
-        api.ok("plan_content_install", plan(true, json!([item("add", "main")]), json!([{"level":"warning","code":"x","message":"Old version."}])));
+        api.ok(
+            "plan_content_install",
+            plan(
+                true,
+                json!([item("add", "main")]),
+                json!([{"level":"warning","code":"x","message":"Old version."}]),
+            ),
+        );
         api.ok("install_content", json!({"id":"t1"}));
         assert!(!flow(&api, &ui, &tasks, &hit("mod"), ""), "cancelled");
         assert!(api.calls("install_content").is_empty());
@@ -433,7 +575,10 @@ mod tests {
     #[test]
     fn nothing_to_add_is_a_toast_and_failures_are_toasts() {
         let (api, ui, tasks) = (FakeApi::new(), FakeUi::default(), FakeTasks::done());
-        api.ok("plan_content_install", plan(true, json!([item("skip", "main")]), json!([])));
+        api.ok(
+            "plan_content_install",
+            plan(true, json!([item("skip", "main")]), json!([])),
+        );
         assert!(flow(&api, &ui, &tasks, &hit("mod"), ""));
         assert!(ui.toast_texts()[0].contains("Sodium"));
         let (api, ui) = (FakeApi::new(), FakeUi::default());
@@ -441,12 +586,18 @@ mod tests {
         assert!(!flow(&api, &ui, &tasks, &hit("mod"), ""));
         assert_eq!(ui.toast_texts(), ["boom"]);
         let api = FakeApi::new();
-        api.ok("plan_content_install", plan(true, json!([item("add", "main")]), json!([])));
+        api.ok(
+            "plan_content_install",
+            plan(true, json!([item("add", "main")]), json!([])),
+        );
         api.ok("install_content", json!({"id":"t2"}));
         tasks.set("t2", "error", Some(""), None);
         let ui = FakeUi::default();
         assert!(!flow(&api, &ui, &tasks, &hit("mod"), ""));
-        assert_eq!(ui.toast_texts().last().unwrap(), &t("discover_install.the_install_failed"));
+        assert_eq!(
+            ui.toast_texts().last().unwrap(),
+            &t("discover_install.the_install_failed")
+        );
     }
 
     #[test]
@@ -457,7 +608,10 @@ mod tests {
         assert!(api.calls("plan_content_install").is_empty());
         let api = FakeApi::new();
         api.ok("list_instance_worlds", json!(["New World", "Hardcore"]));
-        api.ok("plan_content_install", plan(true, json!([item("add", "main")]), json!([])));
+        api.ok(
+            "plan_content_install",
+            plan(true, json!([item("add", "main")]), json!([])),
+        );
         api.ok("install_content", json!({"id":"t1"}));
         ui.pick("confirm", 1);
         assert!(flow(&api, &ui, &tasks, &hit("datapack"), ""));
@@ -471,32 +625,73 @@ mod tests {
         crate::i18n::set_locale("en");
         let v = json!({"id":"v1","name":"","number":"1.2.3","channel":"beta","compatible":false,"downloadable":true,
             "mc_versions":["1.21","1.20.6","1.20.4","1.20.1"],"loaders":["fabric","quilt"],"date":"2026-03-04T10:00:00Z","file":{"sha1":""}});
-        let c = RowCtx { can_install: true, target: "Alpha", action: "Install", current: "", offset: 0 };
+        let c = RowCtx {
+            can_install: true,
+            target: "Alpha",
+            action: "Install",
+            current: "",
+            offset: 0,
+        };
         let r = version_row(&v, &c);
         assert_eq!(r.title, "1.2.3");
         assert!(r.sub.contains("1.21, 1.20.6, 1.20.4 +1") && r.sub.contains("fabric, quilt"));
         assert!(!r.disabled.is_empty() && r.note == r.disabled && !r.aria.is_empty());
         assert!(matches!(r.hash, Some(Hash::Missing { .. })) && !r.channel.is_empty());
-        let cur = version_row(&v, &RowCtx { current: "v1", action: "Installed", ..c });
-        assert_eq!(cur.disabled, t("discover_versions.this_is_the_installed_version"));
+        let cur = version_row(
+            &v,
+            &RowCtx {
+                current: "v1",
+                action: "Installed",
+                ..c
+            },
+        );
+        assert_eq!(
+            cur.disabled,
+            t("discover_versions.this_is_the_installed_version")
+        );
         assert_eq!(cur.note, "");
         let manual = json!({"id":"v2","channel":"release","compatible":true,"downloadable":false,"mc_versions":[],"loaders":[]});
         let m = version_row(&manual, &c);
         assert!(!m.downloadable && m.hash.is_none() && m.disabled.is_empty());
-        assert_eq!(version_filters(&[manual.clone()]), [VFilter::All, VFilter::Release, VFilter::Fits]);
+        assert_eq!(
+            version_filters(&[manual.clone()]),
+            [VFilter::All, VFilter::Release, VFilter::Fits]
+        );
         assert_eq!(version_filters(&[v.clone()]), [VFilter::All, VFilter::Beta]);
-        assert_eq!(blocked_reason(&manual, false, ""), t("discover_versions.pick_an_instance_first"));
-        assert_eq!(blocked_reason(&manual, false, "A"), t("discover_versions.this_instance_cannot_take_this_kind"));
+        assert_eq!(
+            blocked_reason(&manual, false, ""),
+            t("discover_versions.pick_an_instance_first")
+        );
+        assert_eq!(
+            blocked_reason(&manual, false, "A"),
+            t("discover_versions.this_instance_cannot_take_this_kind")
+        );
     }
 
     #[test]
     fn versions_load_with_exact_arguments() {
         let api = FakeApi::new();
         api.ok("list_content_versions", json!([]));
-        assert!(matches!(load_versions(&api, &hit("mod"), "1.21", "fabric"), Versions::Empty { .. }));
-        assert_eq!(api.calls("list_content_versions")[0], vec![json!("modrinth"), json!("p1"), json!("mod"), json!("1.21"), json!("fabric"), json!(true)]);
+        assert!(matches!(
+            load_versions(&api, &hit("mod"), "1.21", "fabric"),
+            Versions::Empty { .. }
+        ));
+        assert_eq!(
+            api.calls("list_content_versions")[0],
+            vec![
+                json!("modrinth"),
+                json!("p1"),
+                json!("mod"),
+                json!("1.21"),
+                json!("fabric"),
+                json!(true)
+            ]
+        );
         let api = FakeApi::new();
         api.on("list_content_versions", Err(err("network", "x")));
-        assert!(matches!(load_versions(&api, &hit("mod"), "", ""), Versions::Failed(_)));
+        assert!(matches!(
+            load_versions(&api, &hit("mod"), "", ""),
+            Versions::Failed(_)
+        ));
     }
 }

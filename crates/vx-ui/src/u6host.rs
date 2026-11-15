@@ -1,0 +1,1733 @@
+//! The U6 pages alive: routes `/discover`, `/packs`, `/trash`, the dialogs of their flows, toasts and pictures. Controllers
+//! (src/pages) run on worker threads and block on the backend; the UI thread only draws the latest `Snap` and forwards
+//! events. `SlintUi` is the `Ui` seam: a flow that asks a question blocks its worker until the dialog is answered.
+
+use crate::bridge::ApiError;
+use crate::pages::dialogs::{AskForm, Form, ReviewDialog, WizardCmd, WizardForm};
+use crate::pages::discover::{self, Applied, Discover, InstallClick, Memory, Mount, Route};
+use crate::pages::import::Wizard;
+use crate::pages::packs::{DroppedFile, Mounted, Packs, Tab};
+use crate::pages::port::*;
+use crate::pages::snap::{discover_options, discover_snap, packs_snap, trash_snap, Snap};
+use crate::pages::trash::{self, ItemsPanel, WorldsPanel};
+use crate::shell::ui::{AppWindow, U6Data};
+use crate::u6view::{self, Icons};
+use serde_json::{json, Value};
+use slint::{ComponentHandle, Weak};
+use std::collections::HashSet;
+use std::path::PathBuf;
+use std::sync::mpsc::channel;
+use std::sync::{Arc, Mutex};
+
+pub type Go = Arc<dyn Fn(&str) + Send + Sync>;
+/// The backend's cached picture for an https URL (`vx_net::icon_cache`): a file path, fetched at most once.
+pub type IconSource = Arc<dyn Fn(&str) -> Option<PathBuf> + Send + Sync>;
+/// Tells the session what Discover wants remembered (`session.remember`).
+pub type Remember = Arc<dyn Fn(Value) + Send + Sync>;
+
+const TOAST_MS: u64 = 5000;
+const SCROLL_STEP: f32 = 40.0;
+
+enum PageCtl {
+    None,
+    Discover {
+        d: Arc<Mutex<Discover>>,
+        deb: Arc<Mutex<u64>>,
+    },
+    Packs {
+        p: Packs,
+        filter: Arc<Mutex<String>>,
+    },
+    Trash {
+        tab: Arc<Mutex<String>>,
+        items: Arc<Mutex<ItemsPanel>>,
+        worlds: Arc<Mutex<WorldsPanel>>,
+    },
+}
+
+struct Pick {
+    which: String,
+}
+
+struct UiState {
+    snap: Snap,
+    scroll: f32,
+    w: f32,
+    h: f32,
+    last_render_scroll: f32,
+    icons: Icons,
+    loading: HashSet<String>,
+    form: Option<Box<dyn Form>>,
+    pick: Option<Pick>,
+    toast: Option<(u64, Option<Box<dyn FnOnce() + Send>>)>,
+    toast_id: u64,
+    page: PageCtl,
+    gen: u64,
+}
+
+pub struct Host {
+    win: Weak<AppWindow>,
+    api: Arc<dyn Api>,
+    tasks: Arc<dyn Tasks>,
+    go: Go,
+    icon_src: IconSource,
+    remember: Remember,
+    memory: Mutex<Memory>,
+    store: Arc<crate::store::Store<crate::store::AppState>>,
+    st: Mutex<UiState>,
+    subs: Mutex<Vec<vx_core::events::Subscription>>,
+}
+
+pub type SharedHost = Arc<Host>;
+
+fn now() -> i64 {
+    std::time::SystemTime::now()
+        .duration_since(std::time::UNIX_EPOCH)
+        .map_or(0, |d| d.as_secs() as i64)
+}
+
+/// Standard base64 (no padding needed to be right: the pack thumbnails come with it).
+pub fn base64_decode(s: &str) -> Option<Vec<u8>> {
+    let val = |c: u8| match c {
+        b'A'..=b'Z' => Some(c - b'A'),
+        b'a'..=b'z' => Some(c - b'a' + 26),
+        b'0'..=b'9' => Some(c - b'0' + 52),
+        b'+' => Some(62),
+        b'/' => Some(63),
+        _ => None,
+    };
+    let mut out = vec![];
+    let (mut acc, mut bits) = (0u32, 0);
+    for c in s.bytes().filter(|c| *c != b'=' && !c.is_ascii_whitespace()) {
+        acc = acc << 6 | val(c)? as u32;
+        bits += 6;
+        if bits >= 8 {
+            bits -= 8;
+            out.push((acc >> bits) as u8);
+            acc &= (1 << bits) - 1;
+        }
+    }
+    Some(out)
+}
+
+impl Host {
+    pub fn install(
+        win: &AppWindow,
+        api: Arc<dyn Api>,
+        tasks: Arc<dyn Tasks>,
+        store: Arc<crate::store::Store<crate::store::AppState>>,
+        go: Go,
+        icon_src: IconSource,
+        remember: Remember,
+    ) -> SharedHost {
+        let host = Arc::new(Host {
+            win: win.as_weak(),
+            api,
+            tasks,
+            go,
+            icon_src,
+            remember,
+            memory: Mutex::new(Memory::default()),
+            store,
+            subs: Mutex::new(vec![]),
+            st: Mutex::new(UiState {
+                snap: Snap::default(),
+                scroll: 0.0,
+                w: 900.0,
+                h: 500.0,
+                last_render_scroll: 0.0,
+                icons: Icons::default(),
+                loading: HashSet::new(),
+                form: None,
+                pick: None,
+                toast: None,
+                toast_id: 0,
+                page: PageCtl::None,
+                gen: 0,
+            }),
+        });
+        let d = win.global::<U6Data>();
+        let h = host.clone();
+        d.on_act(move |area, id, arg| Host::act(&h, area.as_str(), id.as_str(), arg.as_str()));
+        let h = host.clone();
+        d.on_scrolled(move |scroll, vh, vw| h.scrolled(scroll, vh, vw));
+        host
+    }
+
+    // ---- UI-thread plumbing ----
+
+    fn post(self: &Arc<Self>, f: impl FnOnce(&Arc<Host>, &AppWindow) + Send + 'static) {
+        let me = self.clone();
+        let _ = slint::invoke_from_event_loop(move || {
+            if let Some(w) = me.win.upgrade() {
+                f(&me, &w);
+            }
+        });
+    }
+
+    fn render(self: &Arc<Self>, win: &AppWindow) {
+        let missing = {
+            let mut st = self.st.lock().unwrap();
+            let UiState {
+                snap,
+                scroll,
+                w,
+                h,
+                icons,
+                ..
+            } = &mut *st;
+            let m = u6view::apply(win, snap, *scroll, *w, *h, icons);
+            st.last_render_scroll = st.scroll;
+            m
+        };
+        for key in missing {
+            self.load_picture(key);
+        }
+    }
+
+    fn set_snap(self: &Arc<Self>, gen: u64, snap: Snap) {
+        self.post(move |me, win| {
+            {
+                let mut st = me.st.lock().unwrap();
+                if st.gen != gen {
+                    return; // a page we already left
+                }
+                st.snap = snap;
+            }
+            me.render(win);
+        });
+    }
+
+    fn scrolled(self: &Arc<Self>, scroll: f32, vh: f32, vw: f32) {
+        let again = {
+            let mut st = self.st.lock().unwrap();
+            let moved = (scroll - st.last_render_scroll).abs() >= SCROLL_STEP
+                || (vh - st.h).abs() > 1.0
+                || (vw - st.w).abs() > 1.0;
+            st.scroll = scroll;
+            st.h = vh;
+            st.w = vw;
+            moved
+        };
+        if again {
+            if let Some(w) = self.win.upgrade() {
+                self.render(&w);
+            }
+        }
+    }
+
+    /// Decode a picture off the UI thread into the bounded cache, then draw again.
+    fn load_picture(self: &Arc<Self>, key: String) {
+        if !self.st.lock().unwrap().loading.insert(key.clone()) {
+            return;
+        }
+        let me = self.clone();
+        std::thread::spawn(move || {
+            let px = if let Some(id) = key.strip_prefix("pack:") {
+                me.pack_picture(id)
+            } else {
+                (me.icon_src)(&key).and_then(|p| u6view::decode_file(&p))
+            };
+            let gen;
+            {
+                let mut st = me.st.lock().unwrap();
+                st.loading.remove(&key);
+                gen = st.gen;
+                st.icons.cache.put(
+                    &key,
+                    px.map_or(
+                        crate::imgcache::Entry::Failed,
+                        crate::imgcache::Entry::Ready,
+                    ),
+                );
+            }
+            let _ = gen;
+            me.post(|me, w| me.render(w));
+        });
+    }
+
+    fn pack_picture(self: &Arc<Self>, id: &str) -> Option<crate::imgcache::Pixels> {
+        let p = match &self.st.lock().unwrap().page {
+            PageCtl::Packs { p, .. } => p.clone(),
+            _ => return None,
+        };
+        let view = p.view()?;
+        let pack = ["resource", "shader"]
+            .iter()
+            .find_map(|k| arr(&view, k).iter().find(|x| s(x, "id") == id).cloned())?;
+        let url = p.thumbnail(&pack)?;
+        let bytes = base64_decode(url.split_once(',')?.1)?;
+        let dir = std::env::temp_dir().join("vortexmc-pics");
+        std::fs::create_dir_all(&dir).ok()?;
+        let file = dir.join(format!(
+            "{:x}.img",
+            bytes
+                .iter()
+                .fold(1469598103934665603u64, |h, b| (h ^ *b as u64)
+                    .wrapping_mul(1099511628211))
+        ));
+        std::fs::write(&file, &bytes).ok()?;
+        let px = u6view::decode_file(&file);
+        let _ = std::fs::remove_file(&file);
+        px
+    }
+
+    // ---- toasts and dialogs (called from any thread) ----
+
+    fn show_toast(
+        self: &Arc<Self>,
+        kind: ToastKind,
+        message: String,
+        action: Option<(String, Box<dyn FnOnce() + Send>)>,
+    ) {
+        self.post(move |me, win| {
+            let id = {
+                let mut st = me.st.lock().unwrap();
+                st.toast_id += 1;
+                let id = st.toast_id;
+                st.toast = Some((id, None));
+                id
+            };
+            let d = win.global::<U6Data>();
+            d.set_toast_kind(
+                match kind {
+                    ToastKind::Info => "info",
+                    ToastKind::Success => "success",
+                    ToastKind::Error => "error",
+                }
+                .into(),
+            );
+            d.set_toast_message(message.into());
+            d.set_toast_action(action.as_ref().map_or("", |a| a.0.as_str()).into());
+            d.set_toast_open(true);
+            if let Some((_, run)) = action {
+                me.st.lock().unwrap().toast = Some((id, Some(run)));
+            }
+            let me2 = me.clone();
+            std::thread::spawn(move || {
+                std::thread::sleep(std::time::Duration::from_millis(TOAST_MS));
+                me2.post(move |me, win| {
+                    if me
+                        .st
+                        .lock()
+                        .unwrap()
+                        .toast
+                        .as_ref()
+                        .is_some_and(|t| t.0 == id)
+                    {
+                        me.st.lock().unwrap().toast = None;
+                        win.global::<U6Data>().set_toast_open(false);
+                    }
+                });
+            });
+        });
+    }
+
+    fn show_form(self: &Arc<Self>, form: Box<dyn Form>) {
+        self.post(move |me, win| {
+            let old = me.st.lock().unwrap().form.replace(form);
+            if let Some(mut o) = old {
+                o.dismissed(); // replaced without an answer: the asker gets "closed"
+            }
+            me.refresh_form(win, true);
+        });
+    }
+
+    fn refresh_form(self: &Arc<Self>, win: &AppWindow, blocks: bool) {
+        let st = self.st.lock().unwrap();
+        match st.form.as_deref() {
+            Some(f) => {
+                if blocks {
+                    u6view::apply_form(win, Some(f));
+                } else {
+                    // typing must not rebuild the fields: only the buttons (a woken confirm) change
+                    u6view::apply_buttons(win, f);
+                }
+            }
+            None => u6view::apply_form(win, None),
+        }
+    }
+
+    fn close_form(self: &Arc<Self>, win: &AppWindow) {
+        self.st.lock().unwrap().form = None;
+        u6view::apply_form(win, None);
+    }
+
+    pub fn close_dialog(self: &Arc<Self>) {
+        self.post(|me, win| me.close_form(win));
+    }
+
+    // ---- events from the window ----
+
+    fn act(self: &Arc<Self>, area: &str, id: &str, arg: &str) {
+        let Some(win) = self.win.upgrade() else {
+            return;
+        };
+        match area {
+            "dialog" | "dialog.check" | "dialog.text" | "dialog.select" | "dialog.link" => {
+                self.dialog_event(&win, area, id, arg)
+            }
+            "toast" => {
+                let run = self.st.lock().unwrap().toast.take().and_then(|t| t.1);
+                win.global::<U6Data>().set_toast_open(false);
+                if id == "action" {
+                    if let Some(r) = run {
+                        std::thread::spawn(r);
+                    }
+                }
+            }
+            "pick" => self.pick_event(&win, id),
+            _ => self.page_event(&win, area, id, arg),
+        }
+    }
+
+    fn dialog_event(self: &Arc<Self>, win: &AppWindow, area: &str, id: &str, arg: &str) {
+        let mut close = false;
+        let mut blocks = true;
+        {
+            let mut st = self.st.lock().unwrap();
+            let Some(f) = st.form.as_mut() else { return };
+            match area {
+                "dialog" if id == "close" => {
+                    f.dismissed();
+                    close = true;
+                }
+                "dialog" => close = f.press(id),
+                "dialog.check" => f.check(id, arg == "1"),
+                "dialog.text" => {
+                    f.text(id, arg);
+                    blocks = false;
+                }
+                "dialog.select" => f.select(id.parse().unwrap_or(0)),
+                "dialog.link" => f.link(id),
+                _ => {}
+            }
+        }
+        if close {
+            self.close_form(win);
+        } else {
+            self.refresh_form(win, blocks);
+        }
+    }
+
+    fn open_pick(
+        self: &Arc<Self>,
+        win: &AppWindow,
+        which: &str,
+        title: String,
+        options: Vec<(String, String, bool)>,
+    ) {
+        self.st.lock().unwrap().pick = Some(Pick {
+            which: which.into(),
+        });
+        let d = win.global::<U6Data>();
+        d.set_pick_title(title.into());
+        d.set_pick_options(slint::ModelRc::new(slint::VecModel::from(
+            options
+                .into_iter()
+                .map(|(id, label, on)| crate::shell::ui::U6Act {
+                    id: id.into(),
+                    label: label.into(),
+                    icon: "".into(),
+                    kind: if on { "on" } else { "" }.into(),
+                    enabled: true,
+                    busy: false,
+                    progress: -1.0,
+                    a11y: "".into(),
+                })
+                .collect::<Vec<_>>(),
+        )));
+        d.set_pick_open(true);
+    }
+
+    fn pick_event(self: &Arc<Self>, win: &AppWindow, id: &str) {
+        let which = self.st.lock().unwrap().pick.take();
+        win.global::<U6Data>().set_pick_open(false);
+        let Some(p) = which else { return };
+        if id == "close" {
+            return;
+        }
+        let (me, id) = (self.clone(), id.to_string());
+        let ctl = self.discover_ctl();
+        let Some((d, _)) = ctl else { return };
+        {
+            let mut g = d.lock().unwrap();
+            match p.which.as_str() {
+                "target" => g.pick_target(&id),
+                "mc" => g.ui.mc = id.clone(),
+                "loader" => g.ui.loader = id.clone(),
+                "category" => g.ui.category = id.clone(),
+                "sources" => g.ui.sources = id.clone(),
+                "sort" => g.ui.sort = id.clone(),
+                _ => return,
+            }
+        }
+        std::thread::spawn(move || me.search(true));
+    }
+
+    fn discover_ctl(&self) -> Option<(Arc<Mutex<Discover>>, Arc<Mutex<u64>>)> {
+        match &self.st.lock().unwrap().page {
+            PageCtl::Discover { d, deb } => Some((d.clone(), deb.clone())),
+            _ => None,
+        }
+    }
+
+    fn page_event(self: &Arc<Self>, win: &AppWindow, area: &str, id: &str, arg: &str) {
+        let me = self.clone();
+        let (area, id, arg) = (area.to_string(), id.to_string(), arg.to_string());
+        let kind = {
+            let st = self.st.lock().unwrap();
+            match &st.page {
+                PageCtl::Discover { .. } => 1,
+                PageCtl::Packs { .. } => 2,
+                PageCtl::Trash { .. } => 3,
+                PageCtl::None => 0,
+            }
+        };
+        match kind {
+            1 => self.discover_event(win, &area, &id, &arg),
+            2 => {
+                std::thread::spawn(move || me.packs_event(&area, &id, &arg));
+            }
+            3 => {
+                std::thread::spawn(move || me.trash_event(&area, &id, &arg));
+            }
+            _ => {}
+        }
+    }
+
+    // ---- routing ----
+
+    /// The router moved: mount the page for `route_id` (or clear the U6 view).
+    pub fn on_route(
+        self: &Arc<Self>,
+        route_id: &str,
+        query: &std::collections::BTreeMap<String, String>,
+    ) {
+        let gen = {
+            let mut st = self.st.lock().unwrap();
+            st.gen += 1;
+            st.scroll = 0.0;
+            st.last_render_scroll = 0.0;
+            st.icons.cache.clear(); // leaving a page frees its pictures
+            st.loading.clear();
+            let old = std::mem::replace(&mut st.page, PageCtl::None);
+            match old {
+                PageCtl::Discover { d, .. } => {
+                    d.lock().unwrap().leave(&mut self.memory.lock().unwrap())
+                }
+                PageCtl::Packs { p, .. } => p.leave(),
+                _ => {}
+            }
+            st.snap = Snap::default();
+            st.gen
+        };
+        let (me, q) = (self.clone(), query.clone());
+        let id = route_id.to_string();
+        let empty = id != "discover" && id != "packs" && id != "trash";
+        self.post(move |me, win| {
+            if empty {
+                u6view::apply(win, &Snap::default(), 0.0, 0.0, 0.0, &mut Icons::default());
+            } else {
+                let mut st = me.st.lock().unwrap();
+                st.snap = Snap {
+                    page: id.clone(),
+                    state: "loading".into(),
+                    ..Snap::default()
+                };
+                drop(st);
+                me.render(win);
+            }
+        });
+        if empty {
+            return;
+        }
+        let id = route_id.to_string();
+        std::thread::spawn(move || match id.as_str() {
+            "discover" => me.mount_discover(gen, &q),
+            "packs" => me.mount_packs(gen, &q),
+            _ => me.mount_trash(gen, &q),
+        });
+    }
+
+    fn ui_seam(self: &Arc<Self>) -> Arc<SlintUi> {
+        Arc::new(SlintUi { host: self.clone() })
+    }
+
+    // ---- Discover ----
+
+    fn mount_discover(self: &Arc<Self>, gen: u64, q: &std::collections::BTreeMap<String, String>) {
+        let route = Route {
+            instance: q.get("instance").cloned(),
+            kind: q.get("kind").cloned(),
+            q: q.get("q").cloned(),
+        };
+        let (saved, cf) = (self.saved_session(), self.curseforge_configured());
+        let m = {
+            let mut mem = self.memory.lock().unwrap();
+            Discover::mount(self.api.as_ref(), &mut mem, &route, saved.as_ref(), cf)
+        };
+        match m {
+            Err(e) => self.set_snap(gen, error_snap("discover", &e)),
+            Ok(Mount::Horizon { instance, .. }) => {
+                // Horizon has one source of its own (pages/discover/horizon.js: U8)
+                (self.go)(&format!(
+                    "#/instance?id={}",
+                    discover::enc(s(&instance, "id"))
+                ));
+            }
+            Ok(Mount::Page(d)) => {
+                let d = Arc::new(Mutex::new(*d));
+                self.st.lock().unwrap().page = PageCtl::Discover {
+                    d,
+                    deb: Arc::new(Mutex::new(0)),
+                };
+                let me = self.clone();
+                std::thread::spawn(move || {
+                    me.reload_categories();
+                });
+                self.search(true);
+            }
+        }
+    }
+
+    fn saved_session(&self) -> Option<Value> {
+        self.store
+            .get()
+            .config
+            .as_ref()
+            .and_then(|c| crate::session::saved_for(c, "/discover").cloned())
+    }
+    fn curseforge_configured(&self) -> bool {
+        self.store
+            .get()
+            .info
+            .as_ref()
+            .is_some_and(|i| i["configured"]["curseforge_api_key"] == json!(true))
+    }
+
+    fn reload_categories(self: &Arc<Self>) {
+        let Some((d, _)) = self.discover_ctl() else {
+            return;
+        };
+        let (tok, kind) = d.lock().unwrap().categories_request();
+        let list = self
+            .api
+            .call("list_content_categories", vec![json!(kind)])
+            .ok();
+        if d.lock().unwrap().apply_categories(tok, list) {
+            self.snapshot_discover();
+        }
+    }
+
+    fn snapshot_discover(self: &Arc<Self>) {
+        let Some((d, _)) = self.discover_ctl() else {
+            return;
+        };
+        let gen = self.st.lock().unwrap().gen;
+        let tasks = self.tasks.clone();
+        let sn = discover_snap(&d.lock().unwrap(), now(), 0, &|id| tasks.progress(id));
+        self.set_snap(gen, sn);
+    }
+
+    /// One search: the token keeps a slow answer from replacing a newer one; the skeleton appears only if it is slow.
+    fn search(self: &Arc<Self>, reset: bool) {
+        let Some((d, _)) = self.discover_ctl() else {
+            return;
+        };
+        let (tok, req, inst) = {
+            let mut g = d.lock().unwrap();
+            let (tok, req) = g.begin(reset);
+            ((tok), req, if reset { g.installed_request() } else { None })
+        };
+        {
+            let g = d.lock().unwrap();
+            (self.remember)(g.remembered());
+        }
+        self.snapshot_discover();
+        if reset {
+            let (me, d2) = (self.clone(), d.clone());
+            std::thread::spawn(move || {
+                std::thread::sleep(std::time::Duration::from_millis(
+                    discover::SKELETON_DELAY_MS,
+                ));
+                d2.lock().unwrap().show_skeleton(tok);
+                me.snapshot_discover();
+            });
+        }
+        let api = self.api.clone();
+        let installed = inst.map(|id| {
+            let api = api.clone();
+            std::thread::spawn(move || api.call("list_installed_content", vec![json!(id)]).ok())
+        });
+        let res = self.api.call("search_content", vec![req]);
+        if let Some(h) = installed {
+            let list = h.join().ok().flatten();
+            d.lock().unwrap().apply_installed(list);
+        }
+        let applied = d.lock().unwrap().apply(tok, reset, res);
+        if applied != Applied::Ignored {
+            self.snapshot_discover();
+        }
+    }
+
+    fn discover_event(self: &Arc<Self>, win: &AppWindow, area: &str, id: &str, arg: &str) {
+        let Some((d, deb)) = self.discover_ctl() else {
+            return;
+        };
+        let me = self.clone();
+        match (area, id) {
+            ("field", "edit") => {
+                d.lock().unwrap().set_query(arg);
+                let g = {
+                    let mut x = deb.lock().unwrap();
+                    *x += 1;
+                    *x
+                };
+                std::thread::spawn(move || {
+                    std::thread::sleep(std::time::Duration::from_millis(discover::DEBOUNCE_MS));
+                    if *deb.lock().unwrap() == g {
+                        me.search(true);
+                    }
+                });
+            }
+            ("field", _) => {
+                d.lock().unwrap().set_query(arg);
+                std::thread::spawn(move || me.search(true));
+            }
+            ("tab", kind) => {
+                d.lock().unwrap().set_kind(kind);
+                std::thread::spawn(move || {
+                    me.reload_categories();
+                    me.search(true);
+                });
+            }
+            ("target", _) => {
+                let (title, opts) = discover_options(&d.lock().unwrap(), "target");
+                self.open_pick(win, "target", title, opts);
+            }
+            ("filter", "incompat") => {
+                {
+                    let mut g = d.lock().unwrap();
+                    g.ui.incompat = !g.ui.incompat;
+                }
+                std::thread::spawn(move || me.search(true));
+            }
+            ("filter", which) => {
+                let (title, opts) = discover_options(&d.lock().unwrap(), which);
+                self.open_pick(win, which, title, opts);
+            }
+            ("chip", key) => {
+                d.lock().unwrap().clear_filter(key);
+                std::thread::spawn(move || me.search(true));
+            }
+            ("more", _) => {
+                std::thread::spawn(move || me.search(false));
+            }
+            ("retry", _) => {
+                std::thread::spawn(move || me.search(true));
+            }
+            (a, key) if a.starts_with("card.") => {
+                let action = a["card.".len()..].to_string();
+                let key = key.to_string();
+                std::thread::spawn(move || me.card_action(&action, &key));
+            }
+            _ => {}
+        }
+    }
+
+    fn hit_by_key(&self, key: &str) -> Option<(Value, Value, bool)> {
+        let (d, _) = self.discover_ctl()?;
+        let g = d.lock().unwrap();
+        let hit = g.hits.iter().find(|h| discover::key_of(h) == key)?.clone();
+        Some((
+            hit,
+            g.current().cloned().unwrap_or(Value::Null),
+            g.ui.kind == "modpack",
+        ))
+    }
+
+    fn card_action(self: &Arc<Self>, action: &str, key: &str) {
+        let Some((hit, inst, _)) = self.hit_by_key(key) else {
+            return;
+        };
+        let ui: Arc<dyn Ui> = self.ui_seam();
+        let (d, _) = self.discover_ctl().unwrap();
+        match action {
+            "install" => {
+                let click = d.lock().unwrap().click_install(&hit);
+                if click == InstallClick::PickTarget {
+                    self.post(|me, win| {
+                        if let Some((d, _)) = me.discover_ctl() {
+                            let (t, o) = discover_options(&d.lock().unwrap(), "target");
+                            me.open_pick(win, "target", t, o);
+                        }
+                    });
+                    return;
+                }
+                self.run_install(&hit, &inst, "", ui);
+            }
+            "versions" | "open" => self.versions_dialog(&hit, &inst, ui),
+            "view_online" | "open_page" => ui.open_page(s(&hit, "page")),
+            _ => {}
+        }
+    }
+
+    fn run_install(self: &Arc<Self>, hit: &Value, inst: &Value, version: &str, ui: Arc<dyn Ui>) {
+        let Some((d, _)) = self.discover_ctl() else {
+            return;
+        };
+        d.lock().unwrap().begin_install(hit);
+        self.snapshot_discover();
+        let me = self.clone();
+        let (dd, hh) = (d.clone(), hit.clone());
+        let on_task = move |id: &str| {
+            dd.lock().unwrap().tracking(&hh, id);
+            me.snapshot_discover();
+        };
+        let ok = if s(hit, "kind") == "modpack" {
+            crate::pages::modpacks::install_from_site(
+                self.api.as_ref(),
+                ui.as_ref(),
+                self.tasks.as_ref(),
+                hit,
+                version,
+                &on_task,
+            )
+        } else {
+            crate::pages::install::install_flow(
+                self.api.as_ref(),
+                ui.as_ref(),
+                self.tasks.as_ref(),
+                inst,
+                hit,
+                version,
+                &on_task,
+            )
+        };
+        let _ = ok;
+        if s(hit, "kind") != "modpack" {
+            let id = d.lock().unwrap().installed_request();
+            let list = id.and_then(|id| {
+                self.api
+                    .call("list_installed_content", vec![json!(id)])
+                    .ok()
+            });
+            d.lock().unwrap().apply_installed(list);
+        }
+        d.lock().unwrap().end_install(hit);
+        self.snapshot_discover();
+    }
+
+    fn versions_dialog(self: &Arc<Self>, hit: &Value, inst: &Value, ui: Arc<dyn Ui>) {
+        use crate::pages::install::{blocked_reason, load_versions, version_row, RowCtx, Versions};
+        let (pack, mc, loader, can) = {
+            let (d, _) = self.discover_ctl().unwrap();
+            let g = d.lock().unwrap();
+            let pack = s(hit, "kind") == "modpack";
+            (
+                pack,
+                if pack { String::new() } else { g.ui.mc.clone() },
+                if pack {
+                    String::new()
+                } else {
+                    g.ui.loader.clone()
+                },
+                pack || g.can_install(hit),
+            )
+        };
+        let target = if pack {
+            crate::i18n::t("discover.a_new_instance")
+        } else if inst.is_null() {
+            String::new()
+        } else {
+            format!(
+                "{} ({})",
+                s(inst, "name"),
+                crate::kit::play::instance_label(&crate::kit::play::Inst::from_value(inst))
+            )
+        };
+        let _ = blocked_reason;
+        match load_versions(self.api.as_ref(), hit, &mc, &loader) {
+            Versions::Failed(e) => ui.toast(ToastKind::Error, &e.message),
+            Versions::Empty { title, body } => {
+                ui.ask(Ask {
+                    title: crate::i18n::t_with(
+                        "discover_versions.title_versions",
+                        &[("title", s(hit, "title"))],
+                    ),
+                    blocks: vec![Block::Text {
+                        text: format!("{title}. {body}"),
+                        dim: true,
+                        warn: false,
+                    }],
+                    buttons: vec![],
+                    has_confirm: false,
+                });
+            }
+            Versions::Ready(list) => {
+                let ctx = RowCtx {
+                    can_install: can,
+                    target: &target,
+                    action: &crate::i18n::t("common.install"),
+                    current: "",
+                    offset: 0,
+                };
+                let rows: Vec<_> = list.iter().map(|v| version_row(v, &ctx)).collect();
+                let (tx, rx) = channel();
+                let form = VersionsForm {
+                    title: crate::i18n::t_with(
+                        "discover_versions.title_versions",
+                        &[("title", s(hit, "title"))],
+                    ),
+                    rows,
+                    tx: Some(tx),
+                    target,
+                };
+                self.show_form(Box::new(form));
+                if let Ok(Some(id)) = rx.recv() {
+                    self.close_dialog();
+                    self.run_install(hit, inst, &id, ui);
+                }
+            }
+        }
+    }
+
+    // ---- Packs ----
+
+    fn mount_packs(self: &Arc<Self>, gen: u64, q: &std::collections::BTreeMap<String, String>) {
+        let ui: Arc<dyn Ui> = self.ui_seam();
+        match Packs::mount(
+            self.api.clone(),
+            ui,
+            self.tasks.clone(),
+            q.get("id").map_or("", String::as_str),
+            q.get("tab").map(String::as_str),
+        ) {
+            Mounted::NotFound { title, body } => {
+                let mut sn = Snap {
+                    page: "packs".into(),
+                    state: "error".into(),
+                    state_icon: "box".into(),
+                    state_title: title,
+                    state_body: body,
+                    ..Snap::default()
+                };
+                sn.state_retry = String::new();
+                self.set_snap(gen, sn);
+            }
+            Mounted::Page(p) => {
+                self.st.lock().unwrap().page = PageCtl::Packs {
+                    p: p.clone(),
+                    filter: Arc::new(Mutex::new(String::new())),
+                };
+                self.refresh_packs(true);
+            }
+        }
+    }
+
+    fn refresh_packs(self: &Arc<Self>, load: bool) {
+        let (p, f) = match &self.st.lock().unwrap().page {
+            PageCtl::Packs { p, filter } => (p.clone(), filter.clone()),
+            _ => return,
+        };
+        let gen = self.st.lock().unwrap().gen;
+        if load {
+            if let Err(e) = p.load() {
+                self.set_snap(gen, error_snap("packs", &e));
+                return;
+            }
+        }
+        if p.tab() == Tab::Shader {
+            p.ensure_offer();
+        }
+        let sn = packs_snap(&p, &f.lock().unwrap(), true);
+        self.set_snap(gen, sn);
+    }
+
+    fn packs_event(self: &Arc<Self>, area: &str, id: &str, arg: &str) {
+        let (p, filter) = match &self.st.lock().unwrap().page {
+            PageCtl::Packs { p, filter } => (p.clone(), filter.clone()),
+            _ => return,
+        };
+        let pack = |id: &str| {
+            let v = p.view()?;
+            ["resource", "shader"]
+                .iter()
+                .find_map(|k| arr(&v, k).iter().find(|x| s(x, "id") == id).cloned())
+        };
+        match (area, id) {
+            ("tab", t) => {
+                p.set_tab(if t == "shader" {
+                    Tab::Shader
+                } else {
+                    Tab::Resource
+                });
+                (self.go)(&format!(
+                    "#/packs?id={}&tab={}",
+                    discover::enc(s(&p.0.instance, "id")),
+                    t
+                ));
+            }
+            ("nav", "back") => (self.go)(&format!(
+                "#/instance?id={}",
+                discover::enc(s(&p.0.instance, "id"))
+            )),
+            ("field", "edit") | ("field", "commit") if p.tab() == Tab::Resource => {
+                *filter.lock().unwrap() = arg.to_string();
+            }
+            ("field", "commit") => {
+                if p.save_preset_named(arg) {
+                    self.post(|_, w| w.global::<U6Data>().set_field_text("".into()));
+                }
+            }
+            ("toolbar", "add_file") => p.add_file(),
+            ("toolbar", "update_all") => p.update_all(),
+            ("toolbar", "browse") => (self.go)(&format!(
+                "#/discover?instance={}&kind={}",
+                discover::enc(s(&p.0.instance, "id")),
+                p.tab().kind()
+            )),
+            ("toolbar", "undo_last") => {
+                if let Some(l) = p.view().and_then(|v| arr(&v, "history").first().cloned()) {
+                    p.undo(s(&l, "id"));
+                }
+            }
+            ("toolbar", "open_instance") => (self.go)(&format!(
+                "#/instance?id={}",
+                discover::enc(s(&p.0.instance, "id"))
+            )),
+            ("toolbar", "open_optifine") => {
+                let url = p
+                    .ensure_offer()
+                    .map(|o| s(&o, "optifine_url").to_string())
+                    .unwrap_or_default();
+                self.ui_seam().open_page(&url);
+            }
+            ("toolbar", "install_engine") => p.install_engine(),
+            ("row.toggle", rid) => {
+                let (pid, on) = rid.split_once('|').unwrap_or((rid, "0"));
+                p.toggle(pid, on == "1");
+            }
+            (a, rid) if a.starts_with("row.") => {
+                let kind = &a[4..];
+                match kind {
+                    "remove" => {
+                        if let Some(x) = pack(rid) {
+                            p.remove(&x)
+                        }
+                    }
+                    "update" => {
+                        if let Some(x) = pack(rid) {
+                            p.update(&x)
+                        }
+                    }
+                    "up" | "down" => {
+                        if let Some(v) = p.view() {
+                            let on: Vec<&Value> = arr(&v, "resource")
+                                .iter()
+                                .filter(|x| x["enabled"] == json!(true))
+                                .collect();
+                            if let Some(i) = on.iter().position(|x| s(x, "id") == rid) {
+                                let to = if kind == "up" {
+                                    i as isize - 1
+                                } else {
+                                    i as isize + 1
+                                };
+                                if let Some((ids, title, pos)) = p.move_order(rid, to) {
+                                    p.reorder(&ids, &title, pos);
+                                }
+                            }
+                        }
+                    }
+                    "use" => p.set_active(rid),
+                    "off" => p.set_active(""),
+                    "apply" | "delete_preset" => {
+                        if let Some(pre) = p.view().and_then(|v| {
+                            arr(&v, "presets")
+                                .iter()
+                                .find(|x| s(x, "id") == rid)
+                                .cloned()
+                        }) {
+                            if kind == "apply" {
+                                p.preset_apply(&pre)
+                            } else {
+                                p.preset_remove(&pre)
+                            }
+                        }
+                    }
+                    "restore_preset" => p.preset_restore(),
+                    "versions" => self.pack_versions(&p, rid),
+                    _ => {}
+                }
+            }
+            ("retry", _) => {}
+            _ => return,
+        }
+        self.refresh_packs(area == "retry" || matches!(area, "tab"));
+    }
+
+    fn pack_versions(self: &Arc<Self>, p: &Packs, id: &str) {
+        use crate::pages::install::{load_versions, version_row, RowCtx, Versions};
+        let Some(v) = p.view() else { return };
+        let Some(pk) = ["resource", "shader"]
+            .iter()
+            .find_map(|k| arr(&v, k).iter().find(|x| s(x, "id") == id).cloned())
+        else {
+            return;
+        };
+        let kind = if p.tab() == Tab::Shader {
+            "shader"
+        } else {
+            "resourcepack"
+        };
+        let hit = json!({"title": s(&pk, "title"), "source": s(&pk, "source"), "id": s(&pk, "project_id"), "kind": kind});
+        let ui = self.ui_seam();
+        match load_versions(
+            self.api.as_ref(),
+            &hit,
+            s(&v, "mc_version"),
+            s(&v, "loader"),
+        ) {
+            Versions::Failed(e) => ui.toast(ToastKind::Error, &e.message),
+            Versions::Empty { title, body } => {
+                ui.ask(Ask {
+                    title: crate::i18n::t_with(
+                        "discover_versions.title_versions",
+                        &[("title", s(&hit, "title"))],
+                    ),
+                    blocks: vec![Block::Text {
+                        text: format!("{title}. {body}"),
+                        dim: true,
+                        warn: false,
+                    }],
+                    buttons: vec![],
+                    has_confirm: false,
+                });
+            }
+            Versions::Ready(list) => {
+                let target = s(&p.0.instance, "name").to_string();
+                let ctx = RowCtx {
+                    can_install: true,
+                    target: &target,
+                    action: &crate::i18n::t("common.switch"),
+                    current: s(&pk, "version_id"),
+                    offset: 0,
+                };
+                let rows: Vec<_> = list.iter().map(|x| version_row(x, &ctx)).collect();
+                let (tx, rx) = channel();
+                self.show_form(Box::new(VersionsForm {
+                    title: crate::i18n::t_with(
+                        "discover_versions.title_versions",
+                        &[("title", s(&hit, "title"))],
+                    ),
+                    rows,
+                    tx: Some(tx),
+                    target,
+                }));
+                if let Ok(Some(vid)) = rx.recv() {
+                    self.close_dialog();
+                    if let Some(ver) = list.iter().find(|x| s(x, "id") == vid) {
+                        p.switch_version(&pk, ver);
+                    }
+                }
+            }
+        }
+    }
+
+    /// Files dropped on the window while Packs is open.
+    pub fn drop_files(self: &Arc<Self>, files: Vec<PathBuf>) {
+        let p = match &self.st.lock().unwrap().page {
+            PageCtl::Packs { p, .. } => p.clone(),
+            _ => return,
+        };
+        let me = self.clone();
+        std::thread::spawn(move || {
+            let list: Vec<DroppedFile> = files
+                .into_iter()
+                .map(|f| DroppedFile {
+                    name: f
+                        .file_name()
+                        .map_or(String::new(), |n| n.to_string_lossy().into()),
+                    size: std::fs::metadata(&f).map_or(0, |m| m.len()),
+                    read: Box::new(move || std::fs::read(&f).map_err(|e| e.to_string())),
+                })
+                .collect();
+            p.take_files(list);
+            me.refresh_packs(true);
+        });
+    }
+
+    // ---- Trash ----
+
+    fn mount_trash(self: &Arc<Self>, gen: u64, q: &std::collections::BTreeMap<String, String>) {
+        let tab = trash::tab_from(q.get("tab").map(String::as_str)).to_string();
+        let items = Arc::new(Mutex::new(ItemsPanel::default()));
+        let worlds = Arc::new(Mutex::new(WorldsPanel::default()));
+        self.st.lock().unwrap().page = PageCtl::Trash {
+            tab: Arc::new(Mutex::new(tab)),
+            items,
+            worlds,
+        };
+        self.refresh_trash(gen, true);
+    }
+
+    fn trash_ctl(
+        &self,
+    ) -> Option<(
+        Arc<Mutex<String>>,
+        Arc<Mutex<ItemsPanel>>,
+        Arc<Mutex<WorldsPanel>>,
+    )> {
+        match &self.st.lock().unwrap().page {
+            PageCtl::Trash { tab, items, worlds } => {
+                Some((tab.clone(), items.clone(), worlds.clone()))
+            }
+            _ => None,
+        }
+    }
+
+    fn refresh_trash(self: &Arc<Self>, gen: u64, load: bool) {
+        let Some((tab, items, worlds)) = self.trash_ctl() else {
+            return;
+        };
+        let tabname = tab.lock().unwrap().clone();
+        let ui = self.ui_seam();
+        if load {
+            let r = if tabname == "items" {
+                items.lock().unwrap().load(self.api.as_ref())
+            } else {
+                worlds.lock().unwrap().load(self.api.as_ref())
+            };
+            if let Err(e) = r {
+                self.set_snap(gen, error_snap("trash", &e));
+                return;
+            }
+        }
+        let _ = ui;
+        let sn = trash_snap(
+            &tabname,
+            &mut items.lock().unwrap(),
+            &worlds.lock().unwrap(),
+            now(),
+            0,
+        );
+        self.set_snap(gen, sn);
+    }
+
+    fn trash_event(self: &Arc<Self>, area: &str, id: &str, arg: &str) {
+        let Some((tab, items, worlds)) = self.trash_ctl() else {
+            return;
+        };
+        let gen = self.st.lock().unwrap().gen;
+        let ui = self.ui_seam();
+        let api = self.api.clone();
+        let cur = tab.lock().unwrap().clone();
+        let mut load = false;
+        match (area, id) {
+            ("tab", t) => {
+                *tab.lock().unwrap() = t.to_string();
+                (self.go)(&trash::tab_hash(t));
+                load = true;
+            }
+            ("toolbar", "settings") => (self.go)("#/settings?section=storage"),
+            ("toolbar", "empty") if cur == "items" => {
+                items.lock().unwrap().empty_all(api.as_ref(), ui.as_ref())
+            }
+            ("toolbar", "empty") => worlds.lock().unwrap().empty_all(api.as_ref(), ui.as_ref()),
+            ("toolbar", "free_up") => worlds.lock().unwrap().free_up(api.as_ref(), ui.as_ref()),
+            ("kind", k) => items.lock().unwrap().kind = k.to_string(),
+            ("field", _) => items.lock().unwrap().set_query(arg),
+            ("selection", "restore_selected") => worlds
+                .lock()
+                .unwrap()
+                .restore_selected(api.as_ref(), ui.as_ref()),
+            ("selection", "purge_selected") => worlds
+                .lock()
+                .unwrap()
+                .purge_selected(api.as_ref(), ui.as_ref()),
+            ("selection", "clear_selection") => worlds.lock().unwrap().clear_selection(),
+            ("row.select", rid) => {
+                let (wid, on) = rid.split_once('|').unwrap_or((rid, "0"));
+                worlds.lock().unwrap().pick(wid, on == "1");
+            }
+            ("row.restore", rid) => {
+                if cur == "items" {
+                    let it =
+                        items.lock().unwrap().data.as_ref().and_then(|d| {
+                            arr(d, "items").iter().find(|x| s(x, "id") == rid).cloned()
+                        });
+                    if let Some(it) = it {
+                        items
+                            .lock()
+                            .unwrap()
+                            .restore(api.as_ref(), ui.as_ref(), &it);
+                    }
+                } else {
+                    let it =
+                        worlds.lock().unwrap().data.as_ref().and_then(|d| {
+                            arr(d, "items").iter().find(|x| s(x, "id") == rid).cloned()
+                        });
+                    if let Some(it) = it {
+                        worlds
+                            .lock()
+                            .unwrap()
+                            .restore(api.as_ref(), ui.as_ref(), &it);
+                    }
+                }
+            }
+            ("row.purge", rid) => {
+                if cur == "items" {
+                    let it =
+                        items.lock().unwrap().data.as_ref().and_then(|d| {
+                            arr(d, "items").iter().find(|x| s(x, "id") == rid).cloned()
+                        });
+                    if let Some(it) = it {
+                        items.lock().unwrap().purge(api.as_ref(), ui.as_ref(), &it);
+                    }
+                } else {
+                    let it =
+                        worlds.lock().unwrap().data.as_ref().and_then(|d| {
+                            arr(d, "items").iter().find(|x| s(x, "id") == rid).cloned()
+                        });
+                    if let Some(it) = it {
+                        worlds
+                            .lock()
+                            .unwrap()
+                            .purge(api.as_ref(), ui.as_ref(), &[it]);
+                    }
+                }
+            }
+            ("retry", _) => load = true,
+            _ => return,
+        }
+        self.refresh_trash(gen, load);
+    }
+
+    /// The `trash` / `world_trash` events: the lists reload.
+    pub fn trash_changed(self: &Arc<Self>) {
+        if self.trash_ctl().is_some() {
+            let (me, gen) = (self.clone(), self.st.lock().unwrap().gen);
+            std::thread::spawn(move || me.refresh_trash(gen, true));
+        }
+    }
+
+    // ---- the transfer sheet (Worlds tab, trash): copy or move worlds to other instances ----
+
+    pub fn open_transfer(
+        self: &Arc<Self>,
+        instance: Value,
+        worlds: Vec<Value>,
+        selected: Vec<String>,
+        targets: Vec<String>,
+        mode: crate::pages::transfer::Mode,
+    ) {
+        use crate::pages::dialogs::{transfer_result_blocks, TransferCmd, TransferForm};
+        let me = self.clone();
+        std::thread::spawn(move || {
+            let ui: Arc<dyn Ui> = me.ui_seam();
+            let api_arc = me.api.clone();
+            let tasks = me.tasks.clone();
+            let Some(t0) = crate::pages::transfer::Transfer::open(
+                api_arc.as_ref(),
+                ui.as_ref(),
+                &instance,
+                &worlds,
+                &selected,
+                &targets,
+                mode,
+            ) else {
+                return;
+            };
+            let t_ = Arc::new(Mutex::new(t0));
+            let (tx, rx) = channel();
+            let form = TransferForm::new(t_.clone(), tx);
+            let (result, running) = (form.result.clone(), form.running.clone());
+            me.show_form(Box::new(form));
+            let gen = Arc::new(std::sync::atomic::AtomicU64::new(0));
+            let cur_task: Arc<Mutex<Option<String>>> = Arc::new(Mutex::new(None));
+            let refresh = |me: &Arc<Host>| me.post(|me, win| me.refresh_form(win, true));
+            let replan = |t_: &Arc<Mutex<crate::pages::transfer::Transfer>>,
+                          me: &Arc<Host>,
+                          gen: &Arc<std::sync::atomic::AtomicU64>| {
+                let g = gen.fetch_add(1, std::sync::atomic::Ordering::SeqCst) + 1;
+                let (t_, me, gen, api) = (t_.clone(), me.clone(), gen.clone(), me.api.clone());
+                std::thread::spawn(move || {
+                    std::thread::sleep(std::time::Duration::from_millis(
+                        crate::pages::transfer::PLAN_DELAY_MS,
+                    ));
+                    if gen.load(std::sync::atomic::Ordering::SeqCst) != g {
+                        return;
+                    }
+                    let Some((tok, args)) = t_.lock().unwrap().plan_request() else {
+                        return;
+                    };
+                    let res = api.call("plan_world_transfer", args);
+                    let err = t_.lock().unwrap().apply_plan(tok, res);
+                    if let Some(m) = err {
+                        me.show_toast(ToastKind::Error, m, None);
+                    }
+                    me.post(|me, win| me.refresh_form(win, true));
+                });
+            };
+            replan(&t_, &me, &gen);
+            while let Ok(cmd) = rx.recv() {
+                match cmd {
+                    TransferCmd::Replan => replan(&t_, &me, &gen),
+                    TransferCmd::Start => {
+                        let Some(args) = t_.lock().unwrap().begin_run() else {
+                            continue;
+                        };
+                        *running.lock().unwrap() = Some(s(&instance, "name").to_string());
+                        refresh(&me);
+                        let started = api_arc.call("start_world_transfer", args);
+                        let outcome = match started {
+                            Err(e) => {
+                                t_.lock().unwrap().failed_start(ui.as_ref(), &e);
+                                *running.lock().unwrap() = None;
+                                refresh(&me);
+                                replan(&t_, &me, &gen);
+                                continue;
+                            }
+                            Ok(task) => {
+                                *cur_task.lock().unwrap() = Some(s(&task, "id").to_string());
+                                // the Stop button is served by the loop below while this waits: wait on a helper thread
+                                let (tk, id) = (tasks.clone(), s(&task, "id").to_string());
+                                let (wtx, wrx) = channel();
+                                std::thread::spawn(move || {
+                                    let _ = wtx.send(tk.wait(&id));
+                                });
+                                let w = loop {
+                                    if let Ok(w) =
+                                        wrx.recv_timeout(std::time::Duration::from_millis(100))
+                                    {
+                                        break w;
+                                    }
+                                    while let Ok(c) = rx.try_recv() {
+                                        if c == TransferCmd::Cancel {
+                                            if let Some(id) = cur_task.lock().unwrap().clone() {
+                                                crate::pages::import::cancel(api_arc.as_ref(), &id);
+                                            }
+                                        }
+                                    }
+                                };
+                                t_.lock().unwrap().finish_run(w, &ui, &api_arc, &tasks)
+                            }
+                        };
+                        *running.lock().unwrap() = None;
+                        *result.lock().unwrap() = Some(transfer_result_blocks(&outcome));
+                        refresh(&me);
+                    }
+                    TransferCmd::Cancel => {}
+                    TransferCmd::Undo(id) => crate::pages::transfer::undo_transfer(
+                        api_arc.as_ref(),
+                        ui.as_ref(),
+                        tasks.as_ref(),
+                        &id,
+                        &|| {},
+                    ),
+                    TransferCmd::Close => break,
+                }
+            }
+            me.close_dialog();
+        });
+    }
+
+    // ---- the import wizard ----
+
+    /// Instances > Import, or a layout's Import page that picked a source already.
+    pub fn open_import(self: &Arc<Self>, source: Option<Value>) {
+        let me = self.clone();
+        std::thread::spawn(move || {
+            let ui: Arc<dyn Ui> = me.ui_seam();
+            let w = Arc::new(Mutex::new(Wizard::new(source.clone())));
+            let (tx, rx) = channel();
+            me.show_form(Box::new(WizardForm::new(w.clone(), tx)));
+            let api = me.api.clone();
+            let refresh = |me: &Arc<Host>| me.post(|me, win| me.refresh_form(win, true));
+            match source {
+                Some(src) => {
+                    w.lock()
+                        .unwrap()
+                        .preview(api.as_ref(), s(&src, "id"), s(&src, "name"))
+                }
+                None => w.lock().unwrap().load(api.as_ref()),
+            }
+            refresh(&me);
+            while let Ok(cmd) = rx.recv() {
+                match cmd {
+                    WizardCmd::Pick(id) => {
+                        let name = w
+                            .lock()
+                            .unwrap()
+                            .sources
+                            .iter()
+                            .find(|x| s(x, "id") == id)
+                            .map_or(String::new(), |x| s(x, "name").to_string());
+                        w.lock().unwrap().preview(api.as_ref(), &id, &name);
+                    }
+                    WizardCmd::PickFolder => w.lock().unwrap().pick_folder(api.as_ref()),
+                    WizardCmd::FromZip => {
+                        w.lock().unwrap().close(api.as_ref());
+                        let (api2, ui2, tasks) = (me.api.clone(), ui.clone(), me.tasks.clone());
+                        std::thread::spawn(move || {
+                            crate::pages::modpacks::import_instance_zip(
+                                api2.as_ref(),
+                                ui2.as_ref(),
+                                tasks.as_ref(),
+                            )
+                        });
+                        break;
+                    }
+                    WizardCmd::Continue => w.lock().unwrap().to_review(),
+                    WizardCmd::Back => {
+                        let on_review = matches!(
+                            w.lock().unwrap().screen,
+                            crate::pages::import::Screen::Review
+                        );
+                        if on_review {
+                            w.lock().unwrap().back_to_preview(api.as_ref());
+                        } else {
+                            let mut g = w.lock().unwrap();
+                            g.draw_sources();
+                        }
+                    }
+                    WizardCmd::TryAgain => w.lock().unwrap().load(api.as_ref()),
+                    WizardCmd::Install => {
+                        let task = w.lock().unwrap().install(api.as_ref());
+                        refresh(&me);
+                        if let Some(t) = task {
+                            let waited = me.tasks.wait(&t);
+                            w.lock().unwrap().finished(
+                                &waited.state,
+                                waited.error.as_deref(),
+                                waited.result.as_ref(),
+                            );
+                        }
+                    }
+                    WizardCmd::Cancel => {
+                        let task = match &w.lock().unwrap().screen {
+                            crate::pages::import::Screen::Progress { task, .. } => {
+                                Some(task.clone())
+                            }
+                            _ => None,
+                        };
+                        if let Some(t) = task {
+                            crate::pages::import::cancel(api.as_ref(), &t);
+                        }
+                    }
+                    WizardCmd::Done => break,
+                }
+                refresh(&me);
+            }
+            let instance = w.lock().unwrap().close(api.as_ref());
+            me.close_dialog();
+            if let Some(i) = instance {
+                (me.go)(&format!("#/instance?id={}", discover::enc(s(&i, "id"))));
+            }
+        });
+    }
+}
+
+fn error_snap(page: &str, e: &ApiError) -> Snap {
+    Snap {
+        page: page.into(),
+        state: "error".into(),
+        state_icon: "triangle-alert".into(),
+        state_title: crate::i18n::t("states.something_went_wrong"),
+        state_body: e.message.clone(),
+        state_retry: crate::i18n::t("common.try_again"),
+        ..Snap::default()
+    }
+}
+
+// ---- the Ui seam ----
+
+pub struct SlintUi {
+    host: SharedHost,
+}
+
+impl Ui for SlintUi {
+    fn toast(&self, kind: ToastKind, message: &str) {
+        self.host.show_toast(kind, message.into(), None);
+    }
+    fn toast_action(
+        &self,
+        kind: ToastKind,
+        message: &str,
+        label: &str,
+        run: Box<dyn FnOnce() + Send>,
+    ) {
+        self.host
+            .show_toast(kind, message.into(), Some((label.into(), run)));
+    }
+    fn ask(&self, ask: Ask) -> Reply {
+        let (tx, rx) = channel();
+        self.host.show_form(Box::new(AskForm::new(ask, tx)));
+        let r = rx.recv().unwrap_or_default();
+        self.host.close_dialog();
+        r
+    }
+    fn review(&self, review: &Value) -> Option<Value> {
+        let (tx, rx) = channel();
+        self.host.show_form(Box::new(ReviewDialog::new(review, tx)));
+        let r = rx.recv().ok().flatten();
+        self.host.close_dialog();
+        r
+    }
+    fn navigate(&self, hash: &str) {
+        (self.host.go)(hash);
+    }
+    fn open_page(&self, url: &str) {
+        match self.host.api.call("open_content_page", vec![json!(url)]) {
+            Ok(_) => {}
+            Err(e) => match crate::kit::dialog::external_plan(&e) {
+                crate::kit::dialog::External::Toast(m) => self.toast(ToastKind::Error, &m),
+                crate::kit::dialog::External::Confirm(c) => {
+                    if confirm(self, &c.title, &c.body, &c.confirm, false) {
+                        if let Err(e) = self
+                            .host
+                            .api
+                            .call("open_content_page", vec![json!(url), json!(true)])
+                        {
+                            self.toast(ToastKind::Error, &e.message);
+                        }
+                    }
+                }
+            },
+        }
+    }
+}
+
+/// The versions drawer as a form: a row per build, the Install button wakes only for a build that fits.
+struct VersionsForm {
+    title: String,
+    rows: Vec<crate::pages::install::VersionRow>,
+    tx: Option<std::sync::mpsc::Sender<Option<String>>>,
+    target: String,
+}
+
+impl Form for VersionsForm {
+    fn title(&self) -> String {
+        self.title.clone()
+    }
+    fn shape(&self) -> &'static str {
+        "drawer"
+    }
+    fn blocks(&self) -> Vec<crate::pages::dialogs::Blk> {
+        use crate::pages::dialogs::Blk;
+        let mut out = vec![];
+        if !self.target.is_empty() {
+            out.push(Blk::new(
+                "dim",
+                "",
+                &crate::i18n::t_with("discover_versions.for_target", &[("target", &self.target)]),
+            ));
+        }
+        for r in &self.rows {
+            let mut line = vec![r.sub.clone()];
+            if let Some(h) = &r.hash {
+                line.push(match h {
+                    crate::pages::install::Hash::Checked { label, .. }
+                    | crate::pages::install::Hash::Missing { label, .. } => label.clone(),
+                });
+            }
+            if !r.channel.is_empty() {
+                line.push(r.channel.clone());
+            }
+            if !r.note.is_empty() {
+                line.push(r.note.clone());
+            }
+            if !r.downloadable {
+                line.push(crate::i18n::t("discover_versions.manual_download"));
+            }
+            let mut b = Blk::new(
+                "link",
+                &format!("{}  —  {}", r.title, r.action),
+                &line
+                    .into_iter()
+                    .filter(|x| !x.is_empty())
+                    .collect::<Vec<_>>()
+                    .join(" · "),
+            )
+            .id(&r.id);
+            b.enabled = r.downloadable && r.disabled.is_empty();
+            out.push(b);
+        }
+        out
+    }
+    fn buttons(&self) -> Vec<crate::pages::dialogs::Act> {
+        vec![crate::pages::dialogs::Act::new(
+            "close",
+            crate::i18n::t("common.close"),
+            "",
+            true,
+        )]
+    }
+    fn link(&mut self, id: &str) {
+        if let Some(tx) = self.tx.take() {
+            let _ = tx.send(Some(id.into()));
+        }
+    }
+    fn press(&mut self, _id: &str) -> bool {
+        self.dismissed();
+        true
+    }
+    fn dismissed(&mut self) {
+        if let Some(tx) = self.tx.take() {
+            let _ = tx.send(None);
+        }
+    }
+}
+
+thread_local! {
+    static HOST: std::cell::RefCell<Option<SharedHost>> = const { std::cell::RefCell::new(None) };
+}
+
+/// The router moved (called from `Shell::navigated`).
+pub fn route_changed(route_id: &str, query: &std::collections::BTreeMap<String, String>) {
+    if let Some(h) = HOST.with(|h| h.borrow().clone()) {
+        h.on_route(route_id, query);
+    }
+}
+
+/// Open the import wizard (Instances > Import, the palette, a layout's Import page).
+pub fn open_import(source: Option<Value>) {
+    if let Some(h) = HOST.with(|h| h.borrow().clone()) {
+        h.open_import(source);
+    }
+}
+
+/// Wire the U6 pages into the shell window: the bridge, the task store, navigation, the session and the trash events.
+pub fn install_into_shell(
+    win: &AppWindow,
+    core: &Arc<crate::core::Core>,
+    icons: Option<Arc<dyn Fn(&str) -> Option<PathBuf> + Send + Sync>>,
+) {
+    let go: Go = Arc::new(|hash: &str| {
+        let h = hash.to_string();
+        let _ = slint::invoke_from_event_loop(move || {
+            crate::shell::go_to(&h);
+        });
+    });
+    let remember: Remember = Arc::new(|v: Value| {
+        let _ = slint::invoke_from_event_loop(move || {
+            crate::shell::remember_discover(&v);
+        });
+    });
+    let host = Host::install(
+        win,
+        Arc::new(core.bridge.clone()),
+        Arc::new(StoreTasks(core.store.clone())),
+        core.store.clone(),
+        go,
+        icons.unwrap_or_else(|| Arc::new(|_: &str| None)),
+        remember,
+    );
+    for ev in ["trash", "world_trash"] {
+        let h = host.clone();
+        let sub = core.bridge.on(ev, move |_| h.trash_changed());
+        host.subs.lock().unwrap().push(sub);
+    }
+    HOST.with(|c| *c.borrow_mut() = Some(host));
+}

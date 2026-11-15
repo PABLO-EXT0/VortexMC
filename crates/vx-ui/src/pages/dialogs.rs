@@ -27,7 +27,13 @@ pub struct Blk {
 
 impl Blk {
     pub fn new(kind: &'static str, title: &str, text: &str) -> Self {
-        Self { kind, title: title.into(), text: text.into(), enabled: true, ..Self::default() }
+        Self {
+            kind,
+            title: title.into(),
+            text: text.into(),
+            enabled: true,
+            ..Self::default()
+        }
     }
     pub fn id(mut self, id: &str) -> Self {
         self.id = id.into();
@@ -55,7 +61,13 @@ pub struct Act {
 
 impl Act {
     pub fn new(id: &str, label: String, kind: &'static str, enabled: bool) -> Self {
-        Self { id: id.into(), label, icon: "", kind, enabled }
+        Self {
+            id: id.into(),
+            label,
+            icon: "",
+            kind,
+            enabled,
+        }
     }
 }
 
@@ -106,7 +118,12 @@ pub struct AskForm {
 
 impl AskForm {
     pub fn new(ask: Ask, tx: Sender<Reply>) -> Self {
-        Self { ask, selected: 0, typed: String::new(), tx: Some(tx) }
+        Self {
+            ask,
+            selected: 0,
+            typed: String::new(),
+            tx: Some(tx),
+        }
     }
     fn word(&self) -> Option<&str> {
         self.ask.blocks.iter().find_map(|b| match b {
@@ -129,12 +146,34 @@ impl Form for AskForm {
         let mut out = vec![];
         for b in &self.ask.blocks {
             match b {
-                Block::Text { text, dim, warn } => out.push(Blk::new(if *warn { "warn" } else if *dim { "dim" } else { "text" }, "", text)),
-                Block::Banner { kind, title, body } => out.push(Blk::new(banner_kind(*kind), title.as_deref().unwrap_or(""), body)),
+                Block::Text { text, dim, warn } => out.push(Blk::new(
+                    if *warn {
+                        "warn"
+                    } else if *dim {
+                        "dim"
+                    } else {
+                        "text"
+                    },
+                    "",
+                    text,
+                )),
+                Block::Banner { kind, title, body } => out.push(Blk::new(
+                    banner_kind(*kind),
+                    title.as_deref().unwrap_or(""),
+                    body,
+                )),
                 Block::List { label, items } => {
                     out.push(Blk::new("heading", "", label));
                     out.extend(items.iter().map(|i| {
-                        Blk::new("item", &i.title, &[i.sub.clone(), i.notes.join(" · ")].into_iter().filter(|x| !x.is_empty()).collect::<Vec<_>>().join(" · "))
+                        Blk::new(
+                            "item",
+                            &i.title,
+                            &[i.sub.clone(), i.notes.join(" · ")]
+                                .into_iter()
+                                .filter(|x| !x.is_empty())
+                                .collect::<Vec<_>>()
+                                .join(" · "),
+                        )
                     }));
                 }
                 Block::Select { label, .. } => out.push(Blk::new("select", label, "")),
@@ -145,7 +184,16 @@ impl Form for AskForm {
     }
     fn buttons(&self) -> Vec<Act> {
         let wake = self.word().is_none_or(|w| self.typed.trim() == w);
-        let mut v = vec![Act::new("cancel", if self.ask.has_confirm { t("common.cancel") } else { t("common.close") }, "", true)];
+        let mut v = vec![Act::new(
+            "cancel",
+            if self.ask.has_confirm {
+                t("common.cancel")
+            } else {
+                t("common.close")
+            },
+            "",
+            true,
+        )];
         v.extend(self.ask.buttons.iter().map(|b| {
             Act::new(
                 b.id,
@@ -162,7 +210,17 @@ impl Form for AskForm {
         v
     }
     fn options(&self) -> Vec<String> {
-        self.ask.blocks.iter().find_map(|b| if let Block::Select { options, .. } = b { Some(options.clone()) } else { None }).unwrap_or_default()
+        self.ask
+            .blocks
+            .iter()
+            .find_map(|b| {
+                if let Block::Select { options, .. } = b {
+                    Some(options.clone())
+                } else {
+                    None
+                }
+            })
+            .unwrap_or_default()
     }
     fn selected(&self) -> usize {
         self.selected
@@ -184,7 +242,11 @@ impl Form for AskForm {
         if id == "confirm" && self.word().is_some_and(|w| self.typed.trim() != w) {
             return false; // the button is asleep; a stray press does nothing
         }
-        let r = Reply { button: Some(id.into()), selected: self.selected, text: self.typed.clone() };
+        let r = Reply {
+            button: Some(id.into()),
+            selected: self.selected,
+            text: self.typed.clone(),
+        };
         self.answer(r);
         true
     }
@@ -204,7 +266,11 @@ pub struct ReviewDialog {
 impl ReviewDialog {
     pub fn new(review: &Value, tx: Sender<Option<Value>>) -> Self {
         let form = ReviewForm::new(review);
-        Self { instance: form.is_instance(), form, tx: Some(tx) }
+        Self {
+            instance: form.is_instance(),
+            form,
+            tx: Some(tx),
+        }
     }
     fn send(&mut self, v: Option<Value>) {
         if let Some(tx) = self.tx.take() {
@@ -221,7 +287,11 @@ pub fn review_blocks(form: &ReviewForm) -> Vec<Blk> {
         out.push(Blk::new("dim", "", &v.summary));
     }
     let banner = |b: &Block| match b {
-        Block::Banner { kind, title, body } => Some(Blk::new(banner_kind(*kind), title.as_deref().unwrap_or(""), body)),
+        Block::Banner { kind, title, body } => Some(Blk::new(
+            banner_kind(*kind),
+            title.as_deref().unwrap_or(""),
+            body,
+        )),
         _ => None,
     };
     out.extend(v.notes.iter().filter_map(banner));
@@ -266,7 +336,11 @@ pub fn review_blocks(form: &ReviewForm) -> Vec<Blk> {
         }
     }
     if let Some((label, placeholder, hint)) = &v.needs_version {
-        out.push(Blk::new("input", label, placeholder).id("version").initial(&form.version));
+        out.push(
+            Blk::new("input", label, placeholder)
+                .id("version")
+                .initial(&form.version),
+        );
         out.push(Blk::new("dim", "", hint));
     }
     if let Some(label) = &v.name_label {
@@ -317,7 +391,16 @@ impl Form for ReviewDialog {
         let v = self.form.valid();
         vec![
             Act::new("cancel", t("common.cancel"), "", true),
-            Act::new("confirm", if self.instance { t("packreview.import") } else { t("common.install") }, "primary", v),
+            Act::new(
+                "confirm",
+                if self.instance {
+                    t("packreview.import")
+                } else {
+                    t("common.install")
+                },
+                "primary",
+                v,
+            ),
         ]
     }
     fn check(&mut self, id: &str, on: bool) {
@@ -388,16 +471,50 @@ impl Form for WizardForm {
         let mut out = vec![];
         if let Some(n) = w.screen.step() {
             let names = super::import::steps();
-            out.push(Blk::new("heading", &t_step(n), &names.iter().enumerate().map(|(i, s)| format!("{}{}", if i + 1 == n { "● " } else if i + 1 < n { "✓ " } else { "" }, s)).collect::<Vec<_>>().join("  ›  ")));
+            out.push(Blk::new(
+                "heading",
+                &t_step(n),
+                &names
+                    .iter()
+                    .enumerate()
+                    .map(|(i, s)| {
+                        format!(
+                            "{}{}",
+                            if i + 1 == n {
+                                "● "
+                            } else if i + 1 < n {
+                                "✓ "
+                            } else {
+                                ""
+                            },
+                            s
+                        )
+                    })
+                    .collect::<Vec<_>>()
+                    .join("  ›  "),
+            ));
         }
         match &w.screen {
             Screen::Loading => out.push(Blk::new("dim", "", "…")),
             Screen::Sources(groups) => {
                 out.push(Blk::new("dim", "", &t("import.sources_intro")));
                 for g in groups {
-                    out.push(Blk::new("heading", "", &format!("{} ({})", g.launcher, g.rows.len())));
+                    out.push(Blk::new(
+                        "heading",
+                        "",
+                        &format!("{} ({})", g.launcher, g.rows.len()),
+                    ));
                     for r in &g.rows {
-                        let mut b = Blk::new("link", &r.name, &[r.line.clone(), r.path.clone()].into_iter().filter(|x| !x.is_empty()).collect::<Vec<_>>().join("\n")).id(&r.id);
+                        let mut b = Blk::new(
+                            "link",
+                            &r.name,
+                            &[r.line.clone(), r.path.clone()]
+                                .into_iter()
+                                .filter(|x| !x.is_empty())
+                                .collect::<Vec<_>>()
+                                .join("\n"),
+                        )
+                        .id(&r.id);
                         b.enabled = !r.disabled;
                         out.push(b);
                     }
@@ -407,7 +524,20 @@ impl Form for WizardForm {
                 out.push(Blk::new("heading", "", title));
                 out.push(Blk::new("dim", "", body));
             }
-            Screen::Banner { danger, title, body, .. } => out.push(Blk::new(if *danger { "banner-danger" } else { "banner-info" }, title, body)),
+            Screen::Banner {
+                danger,
+                title,
+                body,
+                ..
+            } => out.push(Blk::new(
+                if *danger {
+                    "banner-danger"
+                } else {
+                    "banner-info"
+                },
+                title,
+                body,
+            )),
             Screen::Preview(p) => {
                 out.push(Blk::new("heading", "", &p.name));
                 if let Some(b) = &p.blocked {
@@ -415,7 +545,11 @@ impl Form for WizardForm {
                 }
                 out.push(Blk::new("heading", "", &t("import.what_to_bring")));
                 for r in &p.rows {
-                    out.push(Blk::new("check", &format!("{}  ·  {}", r.label, r.facts), "").id(&format!("cat:{}", r.id)).checked(r.on));
+                    out.push(
+                        Blk::new("check", &format!("{}  ·  {}", r.label, r.facts), "")
+                            .id(&format!("cat:{}", r.id))
+                            .checked(r.on),
+                    );
                 }
                 out.push(Blk::new("dim", "", &p.will_copy));
                 if let Some((ti, bo)) = &p.disk {
@@ -435,7 +569,8 @@ impl Form for WizardForm {
             }
             Screen::Progress { name, task } => {
                 out.push(Blk::new("heading", "", name));
-                let mut p = Blk::new("progress", &t("import.progress"), &t("import.copying")).id(task);
+                let mut p =
+                    Blk::new("progress", &t("import.progress"), &t("import.copying")).id(task);
                 p.value = -1.0;
                 out.push(p);
             }
@@ -457,20 +592,40 @@ impl Form for WizardForm {
             Screen::Loading => vec![],
             Screen::Sources(_) | Screen::NoSources { .. } => vec![
                 btn("zip", t("import.import_a_zip"), "ghost", true),
-                btn("folder", t("import.choose_a_folder"), if matches!(w.screen, Screen::NoSources { .. }) { "primary" } else { "" }, true),
+                btn(
+                    "folder",
+                    t("import.choose_a_folder"),
+                    if matches!(w.screen, Screen::NoSources { .. }) {
+                        "primary"
+                    } else {
+                        ""
+                    },
+                    true,
+                ),
             ],
             Screen::Banner { back, .. } => vec![match back {
                 Back::Sources => btn("sources", t("common.back"), "", true),
                 Back::Review => btn("review", t("common.back"), "", true),
                 Back::TryAgain => btn("again", t("common.try_again"), "", true),
             }],
-            Screen::Preview(p) => vec![btn("back", t("common.back"), "", true), btn("continue", t("common.continue"), "primary", p.ready)],
+            Screen::Preview(p) => vec![
+                btn("back", t("common.back"), "", true),
+                btn("continue", t("common.continue"), "primary", p.ready),
+            ],
             Screen::Review => vec![
                 btn("back", t("common.back"), "", true),
-                btn("install", t("packreview.import"), "primary", w.form.as_ref().is_some_and(|f| f.valid())),
+                btn(
+                    "install",
+                    t("packreview.import"),
+                    "primary",
+                    w.form.as_ref().is_some_and(|f| f.valid()),
+                ),
             ],
             Screen::Progress { .. } => vec![btn("cancel", t("common.cancel"), "", true)],
-            Screen::Done { .. } => vec![btn("again", t("import.import_another"), "", true), btn("done", t("import.done"), "primary", true)],
+            Screen::Done { .. } => vec![
+                btn("again", t("import.import_another"), "", true),
+                btn("done", t("import.done"), "primary", true),
+            ],
         }
     }
     fn check(&mut self, id: &str, on: bool) {
@@ -536,10 +691,18 @@ fn import_extras(w: &Wizard) -> Vec<Blk> {
         out.push(Blk::new("dim", "", n));
     }
     out.push(Blk::new("kv", &t("common.minecraft_version"), &l.choice.mc));
-    out.push(Blk::new("kv", &t("packreview.loader"), &format!("{} {}", l.choice.loader, l.choice.build)));
+    out.push(Blk::new(
+        "kv",
+        &t("packreview.loader"),
+        &format!("{} {}", l.choice.loader, l.choice.build),
+    ));
     out.push(Blk::new("heading", "", &t("import.copy_or_move")));
     out.push(Blk::new("dim", "", &t("import.copy_note")));
-    out.push(Blk::new("check", &t("import.move_instead"), "").id("move").checked(w.extra.move_));
+    out.push(
+        Blk::new("check", &t("import.move_instead"), "")
+            .id("move")
+            .checked(w.extra.move_),
+    );
     out
 }
 
@@ -553,7 +716,10 @@ mod tests {
     fn typed_ask() -> Ask {
         Ask {
             title: "Delete".into(),
-            blocks: vec![Block::TypeToConfirm { label: "Type Alpha".into(), word: "Alpha".into() }],
+            blocks: vec![Block::TypeToConfirm {
+                label: "Type Alpha".into(),
+                word: "Alpha".into(),
+            }],
             buttons: vec![Button::new("confirm", "Delete".into(), ButtonKind::Danger)],
             has_confirm: true,
         }
@@ -564,12 +730,30 @@ mod tests {
         crate::i18n::set_locale("en");
         let (tx, rx) = channel();
         let mut f = AskForm::new(typed_ask(), tx);
-        assert!(!f.buttons().iter().find(|b| b.id == "confirm").unwrap().enabled);
-        assert!(f.buttons().iter().find(|b| b.id == "cancel").unwrap().enabled);
+        assert!(
+            !f.buttons()
+                .iter()
+                .find(|b| b.id == "confirm")
+                .unwrap()
+                .enabled
+        );
+        assert!(
+            f.buttons()
+                .iter()
+                .find(|b| b.id == "cancel")
+                .unwrap()
+                .enabled
+        );
         assert!(!f.press("confirm"), "asleep");
         assert!(rx.try_recv().is_err());
         f.text("type", " Alpha ");
-        assert!(f.buttons().iter().find(|b| b.id == "confirm").unwrap().enabled);
+        assert!(
+            f.buttons()
+                .iter()
+                .find(|b| b.id == "confirm")
+                .unwrap()
+                .enabled
+        );
         assert!(f.press("confirm"));
         let r = rx.recv().unwrap();
         assert!(r.pressed("confirm") && r.text.trim() == "Alpha");
@@ -585,7 +769,18 @@ mod tests {
         assert_eq!(rx.recv().unwrap(), Reply::default());
         assert!(rx.try_recv().is_err());
         let (tx, rx) = channel();
-        let mut f = AskForm::new(Ask { title: "x".into(), blocks: vec![Block::Select { label: "W".into(), options: vec!["a".into(), "b".into()] }], buttons: vec![Button::new("confirm", "Go".into(), ButtonKind::Primary)], has_confirm: true }, tx);
+        let mut f = AskForm::new(
+            Ask {
+                title: "x".into(),
+                blocks: vec![Block::Select {
+                    label: "W".into(),
+                    options: vec!["a".into(), "b".into()],
+                }],
+                buttons: vec![Button::new("confirm", "Go".into(), ButtonKind::Primary)],
+                has_confirm: true,
+            },
+            tx,
+        );
         assert_eq!(f.options(), ["a", "b"]);
         f.select(1);
         assert!(f.press("confirm"));
@@ -595,21 +790,37 @@ mod tests {
     #[test]
     fn the_review_dialog_will_not_send_options_until_the_gate_is_open() {
         crate::i18n::set_locale("en");
-        let r = sample(json!({"skipped":[{"title":"x","reason":"y","page":""}],"program_count":1,"programs":["a.sh"],"needs_version":true}));
+        let r = sample(
+            json!({"skipped":[{"title":"x","reason":"y","page":""}],"program_count":1,"programs":["a.sh"],"needs_version":true}),
+        );
         let (tx, rx) = channel();
         let mut d = ReviewDialog::new(&r, tx);
         assert!(!d.buttons()[1].enabled);
         assert!(!d.press("confirm") && rx.try_recv().is_err());
         d.check("ok_skipped", true);
         d.check("ok_programs", true);
-        assert!(!d.press("confirm"), "the Minecraft version is still missing");
+        assert!(
+            !d.press("confirm"),
+            "the Minecraft version is still missing"
+        );
         d.text("version", "1.21.1");
         assert!(d.buttons()[1].enabled);
         assert!(d.press("confirm"));
         let a = rx.recv().unwrap().unwrap();
-        assert_eq!((a["accept_skipped"].clone(), a["accept_programs"].clone()), (json!(true), json!(true)));
-        let ids: Vec<String> = d.blocks().iter().map(|b| b.id.clone()).filter(|i| !i.is_empty()).collect();
-        assert!(ids.contains(&"ok_skipped".to_string()) && ids.contains(&"opt:mods/lumen.jar".to_string()));
+        assert_eq!(
+            (a["accept_skipped"].clone(), a["accept_programs"].clone()),
+            (json!(true), json!(true))
+        );
+        let ids: Vec<String> = d
+            .blocks()
+            .iter()
+            .map(|b| b.id.clone())
+            .filter(|i| !i.is_empty())
+            .collect();
+        assert!(
+            ids.contains(&"ok_skipped".to_string())
+                && ids.contains(&"opt:mods/lumen.jar".to_string())
+        );
     }
 
     #[test]
@@ -634,10 +845,22 @@ mod tests {
         let (tx, rx) = channel();
         let w = Arc::new(Mutex::new(w));
         let mut f = WizardForm::new(w.clone(), tx);
-        assert!(!f.buttons().iter().find(|b| b.id == "install").unwrap().enabled);
+        assert!(
+            !f.buttons()
+                .iter()
+                .find(|b| b.id == "install")
+                .unwrap()
+                .enabled
+        );
         assert!(!f.press("install") && rx.try_recv().is_err());
         f.check("ok_programs", true);
-        assert!(f.buttons().iter().find(|b| b.id == "install").unwrap().enabled);
+        assert!(
+            f.buttons()
+                .iter()
+                .find(|b| b.id == "install")
+                .unwrap()
+                .enabled
+        );
         assert!(!f.press("install"));
         assert_eq!(rx.recv().unwrap(), WizardCmd::Install);
         assert!(f.blocks().iter().any(|b| b.id == "move"));
@@ -654,12 +877,343 @@ mod tests {
         w.preview(&api, "a1", "");
         let (tx, _rx) = channel();
         let mut f = WizardForm::new(Arc::new(Mutex::new(w)), tx);
-        let before: Vec<_> = f.blocks().iter().filter(|b| b.kind == "dim").map(|b| b.title.clone() + &b.text).collect();
+        let before: Vec<_> = f
+            .blocks()
+            .iter()
+            .filter(|b| b.kind == "dim")
+            .map(|b| b.title.clone() + &b.text)
+            .collect();
         f.check("cat:saves", true);
-        let after: Vec<_> = f.blocks().iter().filter(|b| b.kind == "dim").map(|b| b.title.clone() + &b.text).collect();
+        let after: Vec<_> = f
+            .blocks()
+            .iter()
+            .filter(|b| b.kind == "dim")
+            .map(|b| b.title.clone() + &b.text)
+            .collect();
         assert_ne!(before, after);
         f.check("cat:mods", false);
         f.check("cat:saves", false);
-        assert!(!f.buttons().iter().find(|b| b.id == "continue").unwrap().enabled, "nothing chosen");
+        assert!(
+            !f.buttons()
+                .iter()
+                .find(|b| b.id == "continue")
+                .unwrap()
+                .enabled,
+            "nothing chosen"
+        );
+    }
+}
+
+// ---- the transfer sheet ----
+
+use super::transfer::{Conflict, Mode, Outcome, Summary, Transfer};
+
+#[derive(Debug, Clone, PartialEq)]
+pub enum TransferCmd {
+    /// The choice changed: plan again (after the debounce, if no newer change came).
+    Replan,
+    Start,
+    Cancel,
+    Undo(String),
+    Close,
+}
+
+pub struct TransferForm {
+    pub t: Arc<Mutex<Transfer>>,
+    /// The result lines once the copy ended (the sheet then shows them instead of the choices).
+    pub result: Arc<Mutex<Option<Vec<Blk>>>>,
+    pub running: Arc<Mutex<Option<String>>>,
+    tx: Sender<TransferCmd>,
+    title: String,
+}
+
+impl TransferForm {
+    pub fn new(t: Arc<Mutex<Transfer>>, tx: Sender<TransferCmd>) -> Self {
+        let title = crate::i18n::t_with(
+            "transfer.title",
+            &[("name", super::port::s(&t.lock().unwrap().instance, "name"))],
+        );
+        Self {
+            t,
+            tx,
+            title,
+            result: Arc::new(Mutex::new(None)),
+            running: Arc::new(Mutex::new(None)),
+        }
+    }
+}
+
+impl Form for TransferForm {
+    fn title(&self) -> String {
+        self.title.clone()
+    }
+    fn shape(&self) -> &'static str {
+        "wide"
+    }
+    fn blocks(&self) -> Vec<Blk> {
+        if let Some(r) = self.result.lock().unwrap().as_ref() {
+            return r.clone();
+        }
+        if let Some(name) = self.running.lock().unwrap().as_ref() {
+            let mut p = Blk::new(
+                "progress",
+                &crate::i18n::t_with("transfer.running", &[("name", name)]),
+                &t("transfer.keeps_running"),
+            );
+            p.value = -1.0;
+            return vec![p];
+        }
+        let g = self.t.lock().unwrap();
+        let mut out = vec![Blk::new(
+            "dim",
+            "",
+            &crate::i18n::t_with(
+                "transfer.from_name",
+                &[
+                    ("name", super::port::s(&g.instance, "name")),
+                    ("version", super::port::s(&g.instance, "mc_version")),
+                ],
+            ),
+        )];
+        out.push(Blk::new("heading", "", &t("transfer.worlds")));
+        for w in g.worlds_view() {
+            let marks = w
+                .marks
+                .iter()
+                .map(|m| m.1.clone())
+                .chain(w.name_taken.then(|| t("transfer.name_taken")))
+                .chain(w.has_links.then(|| t("transfer.has_links")))
+                .chain(w.open_in_game.then(|| t("transfer.open_in_game")))
+                .collect::<Vec<_>>()
+                .join(" · ");
+            out.push(
+                Blk::new("check", &w.title, &marks)
+                    .id(&format!("w:{}", w.folder))
+                    .checked(w.selected),
+            );
+        }
+        out.push(Blk::new("heading", "", &t("transfer.mode")));
+        out.push(
+            Blk::new(
+                "check",
+                &t("transfer.move"),
+                &t(if g.mode == Mode::Move {
+                    "transfer.move_hint"
+                } else {
+                    "transfer.copy_hint"
+                }),
+            )
+            .id("mode")
+            .checked(g.mode == Mode::Move),
+        );
+        out.push(Blk::new(
+            "heading",
+            "",
+            &t(if g.mode == Mode::Copy {
+                "transfer.copy_to"
+            } else {
+                "transfer.move_to"
+            }),
+        ));
+        let tv = g.targets_view();
+        if tv.is_empty() {
+            out.push(Blk::new("dim", "", &t("transfer.no_other_instances")));
+        }
+        for x in tv {
+            let extra = x
+                .blocked
+                .iter()
+                .cloned()
+                .chain(x.free.clone())
+                .collect::<Vec<_>>()
+                .join(" · ");
+            out.push(
+                Blk::new("check", &format!("{}  ·  {}", x.name, x.facts), &extra)
+                    .id(&format!("t:{}", x.id))
+                    .checked(x.chosen),
+            );
+        }
+        if let Some(o) = g.options_view() {
+            out.push(Blk::new("heading", "", &t("transfer.check_before")));
+            if let Some((hint, c)) = o.conflict {
+                out.push(Blk::new("dim", "", &hint));
+                for (id, label) in [
+                    ("rename", "transfer.rename"),
+                    ("replace", "transfer.replace"),
+                    ("skip", "transfer.skip"),
+                ] {
+                    out.push(
+                        Blk::new("check", &t(label), "")
+                            .id(&format!("c:{id}"))
+                            .checked(c.id() == id),
+                    );
+                }
+            }
+            if let Some((l, h, on)) = o.backup {
+                out.push(Blk::new("check", &l, &h).id("backup").checked(on));
+            }
+            for (k, ti, bo) in o.banners {
+                out.push(Blk::new(banner_kind(k), &ti, &bo));
+            }
+            if let Some((l, on)) = o.risk_box {
+                out.push(Blk::new("check", &l, "").id("risk").checked(on));
+            }
+        }
+        match g.summary() {
+            Summary::Pick(s) => out.push(Blk::new("dim", "", &s)),
+            Summary::Planned { line, blocked } => {
+                out.push(Blk::new("dim", "", &line));
+                if let Some((ti, bo)) = blocked {
+                    out.push(Blk::new("banner-danger", &ti, &bo));
+                }
+            }
+        }
+        out
+    }
+    fn buttons(&self) -> Vec<Act> {
+        if self.result.lock().unwrap().is_some() {
+            return vec![Act::new("close", t("common.close"), "primary", true)];
+        }
+        if self.running.lock().unwrap().is_some() {
+            return vec![
+                Act::new("stop", t("transfer.cancel_transfer"), "danger", true),
+                Act::new("close", t("common.close"), "", true),
+            ];
+        }
+        let g = self.t.lock().unwrap();
+        vec![
+            Act::new("cancel", t("common.cancel"), "", true),
+            Act::new("start", g.start_label(), "primary", g.ready()),
+        ]
+    }
+    fn check(&mut self, id: &str, on: bool) {
+        let mut g = self.t.lock().unwrap();
+        match id {
+            "mode" => g.set_mode(if on { Mode::Move } else { Mode::Copy }),
+            "backup" => g.set_backup(on),
+            "risk" => g.set_risk(on),
+            _ => {
+                if let Some(f) = id.strip_prefix("w:") {
+                    g.toggle_world(f, on);
+                } else if let Some(t_) = id.strip_prefix("t:") {
+                    g.pick_target(t_, on);
+                } else if let Some(c) = id.strip_prefix("c:") {
+                    g.set_conflict(match c {
+                        "replace" => Conflict::Replace,
+                        "skip" => Conflict::Skip,
+                        _ => Conflict::Rename,
+                    });
+                }
+            }
+        }
+        drop(g);
+        if !matches!(id, "backup" | "risk") && !id.starts_with("c:") {
+            let _ = self.tx.send(TransferCmd::Replan);
+        }
+    }
+    fn press(&mut self, id: &str) -> bool {
+        match id {
+            "start" => {
+                if !self.t.lock().unwrap().ready() {
+                    return false; // the gate (a blocked plan, an unconfirmed risk)
+                }
+                let _ = self.tx.send(TransferCmd::Start);
+                false
+            }
+            "stop" => {
+                let _ = self.tx.send(TransferCmd::Cancel);
+                false
+            }
+            _ => {
+                let _ = self.tx.send(TransferCmd::Close);
+                true
+            }
+        }
+    }
+    fn dismissed(&mut self) {
+        let _ = self.tx.send(TransferCmd::Close);
+    }
+}
+
+/// The result of a run as blocks (the sheet swaps its body for these).
+pub fn transfer_result_blocks(o: &Outcome) -> Vec<Blk> {
+    match o {
+        Outcome::Failed(m) => vec![Blk::new("banner-danger", "", m)],
+        Outcome::Done(v, _) => {
+            let mut out = vec![Blk::new("text", "", &v.summary)];
+            out.extend(v.done.iter().map(|l| Blk::new("dim", "", l)));
+            if let Some(n) = &v.skipped_note {
+                out.push(Blk::new("dim", "", n));
+                out.extend(v.skipped.iter().map(|l| Blk::new("dim", "", l)));
+            }
+            if let Some((ti, bo)) = &v.failed {
+                out.push(Blk::new("banner-danger", ti, bo));
+            }
+            out
+        }
+    }
+}
+
+#[cfg(test)]
+mod transfer_tests {
+    use super::*;
+    use crate::pages::port::testkit::*;
+    use serde_json::json;
+    use std::sync::mpsc::channel;
+
+    #[test]
+    fn the_sheet_gates_start_and_replans_on_every_change() {
+        crate::i18n::set_locale("en");
+        let (api, ui) = (FakeApi::new(), FakeUi::default());
+        api.ok("list_instances", json!({"instances":[{"id":"i1","name":"Alpha","mc_version":"1.21","loader":"fabric"},{"id":"i2","name":"Beta","mc_version":"1.20","loader":""}]}));
+        let t0 = Transfer::open(
+            &api,
+            &ui,
+            &json!({"id":"i1","name":"Alpha"}),
+            &[json!({"folder":"a","title":"A"})],
+            &[],
+            &[],
+            Mode::Copy,
+        )
+        .unwrap();
+        let t_ = Arc::new(Mutex::new(t0));
+        let (tx, rx) = channel();
+        let mut f = TransferForm::new(t_.clone(), tx);
+        assert!(
+            !f.buttons()
+                .iter()
+                .find(|b| b.id == "start")
+                .unwrap()
+                .enabled
+        );
+        f.check("w:a", true);
+        f.check("t:i2", true);
+        assert_eq!(
+            (rx.try_recv().unwrap(), rx.try_recv().unwrap()),
+            (TransferCmd::Replan, TransferCmd::Replan)
+        );
+        assert!(!f.press("start"), "no plan yet");
+        assert!(rx.try_recv().is_err());
+        let tok = t_.lock().unwrap().plan_request().unwrap().0;
+        t_.lock().unwrap().apply_plan(tok, Ok(json!({"worlds":[{"folder":"a"}],"targets":[{"id":"i2","worlds":{"a":{"flags":[{"code":"newer","level":"red"}],"conflict":false,"worst":"red"}},"blocked":[],"need":1,"free":9,"enough":true}],"blocked":[],"total":10})));
+        assert!(
+            !f.buttons()
+                .iter()
+                .find(|b| b.id == "start")
+                .unwrap()
+                .enabled,
+            "a world from a newer version needs the box"
+        );
+        assert!(f.blocks().iter().any(|b| b.id == "risk"));
+        f.check("risk", true);
+        assert!(
+            f.buttons()
+                .iter()
+                .find(|b| b.id == "start")
+                .unwrap()
+                .enabled
+        );
+        f.press("start");
+        assert_eq!(rx.try_recv().unwrap(), TransferCmd::Start);
     }
 }

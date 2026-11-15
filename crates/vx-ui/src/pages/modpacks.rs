@@ -14,7 +14,8 @@ fn forget(api: &dyn Api, handle: &str) {
 /// The unsafe-archive gate, second line: the options must carry the confirmations the review asks for.
 pub fn gate_open(review: &Value, options: &Value) -> bool {
     (arr(review, "skipped").is_empty() || options["accept_skipped"] == json!(true))
-        && (review["program_count"].as_i64().unwrap_or(0) == 0 || options["accept_programs"] == json!(true))
+        && (review["program_count"].as_i64().unwrap_or(0) == 0
+            || options["accept_programs"] == json!(true))
 }
 
 /// Review a downloaded/picked archive, then install it. Returns true when an instance was created.
@@ -27,7 +28,14 @@ pub fn review_and_install(
     on_task: &dyn Fn(&str),
 ) -> bool {
     let inst = kind == "instance";
-    let review = match api.call(if inst { "review_instance_import" } else { "review_modpack" }, vec![json!(handle)]) {
+    let review = match api.call(
+        if inst {
+            "review_instance_import"
+        } else {
+            "review_modpack"
+        },
+        vec![json!(handle)],
+    ) {
         Ok(r) => r,
         Err(e) => {
             forget(api, handle);
@@ -44,7 +52,11 @@ pub fn review_and_install(
         return false;
     }
     let made = match api.call(
-        if inst { "install_instance_import" } else { "install_modpack" },
+        if inst {
+            "install_instance_import"
+        } else {
+            "install_modpack"
+        },
         vec![json!(handle), options],
     ) {
         Ok(m) => m,
@@ -55,13 +67,22 @@ pub fn review_and_install(
         }
     };
     let name = s(&made["instance"], "name");
-    ui.toast(ToastKind::Info, &t_with("modpacks_flow.installing_name", &[("name", name)]));
+    ui.toast(
+        ToastKind::Info,
+        &t_with("modpacks_flow.installing_name", &[("name", name)]),
+    );
     on_task(s(&made["task"], "id"));
     let w = tasks.wait(s(&made["task"], "id"));
     match w.state.as_str() {
         "done" => {
-            ui.toast(ToastKind::Success, &t_with("modpacks_flow.name_is_ready", &[("name", name)]));
-            ui.navigate(&format!("#/instance?id={}", enc(s(&made["instance"], "id"))));
+            ui.toast(
+                ToastKind::Success,
+                &t_with("modpacks_flow.name_is_ready", &[("name", name)]),
+            );
+            ui.navigate(&format!(
+                "#/instance?id={}",
+                enc(s(&made["instance"], "id"))
+            ));
             return true;
         }
         "error" => ui.toast(
@@ -115,7 +136,14 @@ pub fn install_from_site(
         if id.is_empty() {
             let versions = api.call(
                 "list_content_versions",
-                vec![json!(s(hit, "source")), json!(s(hit, "id")), json!("modpack"), json!(""), json!(""), json!(true)],
+                vec![
+                    json!(s(hit, "source")),
+                    json!(s(hit, "id")),
+                    json!("modpack"),
+                    json!(""),
+                    json!(""),
+                    json!(true),
+                ],
             )?;
             let vs = versions.as_array().cloned().unwrap_or_default();
             let down = |v: &Value| v["downloadable"].as_bool() == Some(true);
@@ -124,14 +152,26 @@ pub fn install_from_site(
                 .find(|v| down(v) && s(v, "channel") == "release")
                 .or_else(|| vs.iter().find(|v| down(v)));
             let Some(p) = pick else {
-                ui.toast(ToastKind::Error, &t_with("modpacks_flow.title_can_only_be_downloaded_from", &[("title", title)]));
+                ui.toast(
+                    ToastKind::Error,
+                    &t_with(
+                        "modpacks_flow.title_can_only_be_downloaded_from",
+                        &[("title", title)],
+                    ),
+                );
                 return Ok(false);
             };
             id = s(p, "id").into();
         }
-        let got = api.call("fetch_modpack", vec![json!(s(hit, "source")), json!(s(hit, "id")), json!(id)])?;
+        let got = api.call(
+            "fetch_modpack",
+            vec![json!(s(hit, "source")), json!(s(hit, "id")), json!(id)],
+        )?;
         let handle = s(&got, "handle");
-        ui.toast(ToastKind::Info, &t_with("modpacks_flow.downloading_title", &[("title", title)]));
+        ui.toast(
+            ToastKind::Info,
+            &t_with("modpacks_flow.downloading_title", &[("title", title)]),
+        );
         let task = s(&got["task"], "id");
         on_task(task);
         let w = tasks.wait(task);
@@ -140,12 +180,16 @@ pub fn install_from_site(
             if w.state == "error" {
                 ui.toast(
                     ToastKind::Error,
-                    &w.error.filter(|e| !e.is_empty()).unwrap_or_else(|| t("modpacks_flow.the_modpack_could_not_be_downloaded")),
+                    &w.error
+                        .filter(|e| !e.is_empty())
+                        .unwrap_or_else(|| t("modpacks_flow.the_modpack_could_not_be_downloaded")),
                 );
             }
             return Ok(false);
         }
-        Ok(review_and_install(api, ui, tasks, handle, "modpack", on_task))
+        Ok(review_and_install(
+            api, ui, tasks, handle, "modpack", on_task,
+        ))
     };
     run().unwrap_or_else(|e| {
         ui.toast(ToastKind::Error, &e.message);
@@ -169,7 +213,14 @@ mod tests {
         api.ok("review_modpack", sample(json!({})));
         api.ok("install_modpack", made());
         *ui.review_answer.lock().unwrap() = Some(ReviewForm::new(&sample(json!({}))).answer());
-        assert!(review_and_install(&api, &ui, &tasks, "h1", "modpack", &|_| {}));
+        assert!(review_and_install(
+            &api,
+            &ui,
+            &tasks,
+            "h1",
+            "modpack",
+            &|_| {}
+        ));
         assert_eq!(*ui.hashes.lock().unwrap(), ["#/instance?id=i%201"]);
         assert_eq!(api.calls("install_modpack")[0][0], json!("h1"));
         assert!(api.calls("discard_modpack").is_empty());
@@ -180,12 +231,25 @@ mod tests {
         let (api, ui, tasks) = (FakeApi::new(), FakeUi::default(), FakeTasks::done());
         api.ok("review_modpack", sample(json!({})));
         api.ok("discard_modpack", json!(true));
-        assert!(!review_and_install(&api, &ui, &tasks, "h1", "modpack", &|_| {}), "no answer = cancelled");
+        assert!(
+            !review_and_install(&api, &ui, &tasks, "h1", "modpack", &|_| {}),
+            "no answer = cancelled"
+        );
         assert_eq!(api.calls("discard_modpack").len(), 1);
         let api = FakeApi::new();
-        api.on("review_instance_import", Err(err("validation", "That is not an instance.")));
+        api.on(
+            "review_instance_import",
+            Err(err("validation", "That is not an instance.")),
+        );
         api.ok("discard_modpack", json!(true));
-        assert!(!review_and_install(&api, &ui, &tasks, "h2", "instance", &|_| {}));
+        assert!(!review_and_install(
+            &api,
+            &ui,
+            &tasks,
+            "h2",
+            "instance",
+            &|_| {}
+        ));
         assert_eq!(ui.toast_texts(), ["That is not an instance."]);
         assert_eq!(api.calls("discard_modpack").len(), 1);
     }
@@ -193,16 +257,31 @@ mod tests {
     #[test]
     fn the_gate_is_checked_again_before_anything_is_sent() {
         let (api, ui, tasks) = (FakeApi::new(), FakeUi::default(), FakeTasks::done());
-        let r = sample(json!({"skipped":[{"title":"x","reason":"y","page":""}],"program_count":1,"programs":["a.sh"]}));
+        let r = sample(
+            json!({"skipped":[{"title":"x","reason":"y","page":""}],"program_count":1,"programs":["a.sh"]}),
+        );
         api.ok("review_modpack", r.clone());
         api.ok("discard_modpack", json!(true));
         // a (buggy) view answers without the confirmations
         *ui.review_answer.lock().unwrap() = Some(ReviewForm::new(&r).answer_unconfirmed());
-        assert!(!review_and_install(&api, &ui, &tasks, "h1", "modpack", &|_| {}));
+        assert!(!review_and_install(
+            &api,
+            &ui,
+            &tasks,
+            "h1",
+            "modpack",
+            &|_| {}
+        ));
         assert!(api.calls("install_modpack").is_empty());
         assert_eq!(api.calls("discard_modpack").len(), 1);
-        assert!(!gate_open(&r, &json!({"accept_skipped":true,"accept_programs":false})));
-        assert!(gate_open(&r, &json!({"accept_skipped":true,"accept_programs":true})));
+        assert!(!gate_open(
+            &r,
+            &json!({"accept_skipped":true,"accept_programs":false})
+        ));
+        assert!(gate_open(
+            &r,
+            &json!({"accept_skipped":true,"accept_programs":true})
+        ));
     }
 
     #[test]
@@ -210,10 +289,22 @@ mod tests {
         let (api, ui, tasks) = (FakeApi::new(), FakeUi::default(), FakeTasks::done());
         api.ok("review_instance_import", sample(json!({"kind":"instance"})));
         api.ok("install_instance_import", made());
-        *ui.review_answer.lock().unwrap() = Some(json!({"name":"q","optional":[],"accept_skipped":false,"accept_programs":false,"use_args":false,"mc_version":""}));
+        *ui.review_answer.lock().unwrap() = Some(
+            json!({"name":"q","optional":[],"accept_skipped":false,"accept_programs":false,"use_args":false,"mc_version":""}),
+        );
         tasks.set("t9", "error", None, None);
-        assert!(!review_and_install(&api, &ui, &tasks, "h1", "instance", &|_| {}));
-        assert_eq!(ui.toast_texts().last().unwrap(), &t("modpacks_flow.the_instance_could_not_be_imported"));
+        assert!(!review_and_install(
+            &api,
+            &ui,
+            &tasks,
+            "h1",
+            "instance",
+            &|_| {}
+        ));
+        assert_eq!(
+            ui.toast_texts().last().unwrap(),
+            &t("modpacks_flow.the_instance_could_not_be_imported")
+        );
     }
 
     #[test]
@@ -226,15 +317,31 @@ mod tests {
         api.ok("install_modpack", made());
         *ui.review_answer.lock().unwrap() = Some(ReviewForm::new(&sample(json!({}))).answer());
         assert!(install_from_site(&api, &ui, &tasks, &hit, "", &|_| {}));
-        assert_eq!(api.calls("list_content_versions")[0], vec![json!("modrinth"), json!("qa"), json!("modpack"), json!(""), json!(""), json!(true)]);
-        assert_eq!(api.calls("fetch_modpack")[0], vec![json!("modrinth"), json!("qa"), json!("r")]);
+        assert_eq!(
+            api.calls("list_content_versions")[0],
+            vec![
+                json!("modrinth"),
+                json!("qa"),
+                json!("modpack"),
+                json!(""),
+                json!(""),
+                json!(true)
+            ]
+        );
+        assert_eq!(
+            api.calls("fetch_modpack")[0],
+            vec![json!("modrinth"), json!("qa"), json!("r")]
+        );
     }
 
     #[test]
     fn site_install_without_a_download_and_failed_download() {
         let (api, ui, tasks) = (FakeApi::new(), FakeUi::default(), FakeTasks::done());
         let hit = json!({"source":"curseforge","id":"qa","title":"Quiet"});
-        api.ok("list_content_versions", json!([{"id":"x","channel":"release","downloadable":false}]));
+        api.ok(
+            "list_content_versions",
+            json!([{"id":"x","channel":"release","downloadable":false}]),
+        );
         assert!(!install_from_site(&api, &ui, &tasks, &hit, "", &|_| {}));
         assert!(ui.toast_texts()[0].contains("Quiet"));
         let api = FakeApi::new();

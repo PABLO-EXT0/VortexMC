@@ -185,8 +185,8 @@ component U6DialogView inherits Rectangle {
         shape: U6Data.dlg-shape;
         close-label: U6Data.dlg-close-label;
         x: (parent.width - self.width) / 2;
-        y: max(Theme.space-4, (parent.height - self.preferred-height) / 2);
-        max-height: parent.height - Theme.space-4 * 2;
+        height: min(self.preferred-height, parent.height - Theme.space-4 * 2);
+        y: (parent.height - self.height) / 2;
         closed => { U6Data.act("dialog", "close", ""); }
         Flickable {
             content-height: body.preferred-height;
@@ -288,7 +288,6 @@ export component U6Host inherits Rectangle {
     VerticalLayout {
         padding: Theme.space-5;
         spacing: Theme.space-3;
-        alignment: start;
         if U6Data.back-label != "": Rectangle {
             height: 44px;
             background: Theme.surface-1;
@@ -298,7 +297,7 @@ export component U6Host inherits Rectangle {
             HorizontalLayout { padding: Theme.space-3; spacing: Theme.space-3; Icon { name: "arrow-left"; y: (parent.height - self.height) / 2; } VerticalLayout { alignment: center; Text { text: U6Data.heading; color: Theme.text-1; font-weight: 600; } Text { text: U6Data.back-sub; color: Theme.text-3; font-size: Theme.fs-sm; } } }
             TouchArea { mouse-cursor: pointer; clicked => { U6Data.act("nav", "back", ""); } }
         }
-        if U6Data.back-label == "": HorizontalLayout {
+        if U6Data.back-label == "" && (U6Data.heading != "" || U6Data.toolbar.length > 0): HorizontalLayout {
             spacing: Theme.space-3;
             VerticalLayout {
                 horizontal-stretch: 1;

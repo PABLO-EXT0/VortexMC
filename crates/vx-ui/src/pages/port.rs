@@ -238,7 +238,12 @@ pub mod testkit {
                 .collect()
         }
         pub fn names(&self) -> Vec<String> {
-            self.log.lock().unwrap().iter().map(|(n, _)| n.clone()).collect()
+            self.log
+                .lock()
+                .unwrap()
+                .iter()
+                .map(|(n, _)| n.clone())
+                .collect()
         }
     }
     impl Api for FakeApi {
@@ -320,14 +325,25 @@ pub mod testkit {
             self
         }
         pub fn toast_texts(&self) -> Vec<String> {
-            self.toasts.lock().unwrap().iter().map(|t| t.1.clone()).collect()
+            self.toasts
+                .lock()
+                .unwrap()
+                .iter()
+                .map(|t| t.1.clone())
+                .collect()
         }
     }
     impl Ui for FakeUi {
         fn toast(&self, kind: ToastKind, m: &str) {
             self.toasts.lock().unwrap().push((kind, m.into()));
         }
-        fn toast_action(&self, kind: ToastKind, m: &str, label: &str, run: Box<dyn FnOnce() + Send>) {
+        fn toast_action(
+            &self,
+            kind: ToastKind,
+            m: &str,
+            label: &str,
+            run: Box<dyn FnOnce() + Send>,
+        ) {
             self.toasts.lock().unwrap().push((kind, m.into()));
             self.actions.lock().unwrap().push((label.into(), run));
         }

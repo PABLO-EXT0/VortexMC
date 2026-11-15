@@ -21,7 +21,14 @@ pub struct ActSpec {
 
 impl ActSpec {
     pub fn new(id: &str, label: &str, kind: &str) -> Self {
-        Self { id: id.into(), label: label.into(), kind: kind.into(), enabled: true, progress: -1.0, ..Self::default() }
+        Self {
+            id: id.into(),
+            label: label.into(),
+            kind: kind.into(),
+            enabled: true,
+            progress: -1.0,
+            ..Self::default()
+        }
     }
     pub fn icon(mut self, i: &str) -> Self {
         self.icon = i.into();
@@ -72,13 +79,26 @@ pub struct RowSpec {
 
 impl RowSpec {
     pub fn header(t: &str) -> Self {
-        Self { kind: "header".into(), title: t.into(), ..Self::default() }
+        Self {
+            kind: "header".into(),
+            title: t.into(),
+            ..Self::default()
+        }
     }
     pub fn note(t: &str) -> Self {
-        Self { kind: "note".into(), title: t.into(), ..Self::default() }
+        Self {
+            kind: "note".into(),
+            title: t.into(),
+            ..Self::default()
+        }
     }
     pub fn row(id: &str, title: &str) -> Self {
-        Self { kind: "row".into(), id: id.into(), title: title.into(), ..Self::default() }
+        Self {
+            kind: "row".into(),
+            id: id.into(),
+            title: title.into(),
+            ..Self::default()
+        }
     }
     pub fn height(&self) -> f32 {
         match self.kind.as_str() {
@@ -139,7 +159,6 @@ pub fn columns(width: f32) -> usize {
     (((width + GAP) / (CARD_MIN_W + GAP)).floor() as usize).max(1)
 }
 
-
 // ---- builders: controller state -> Snap ----
 
 use super::discover::{Body, Discover, MainAction, TargetView};
@@ -151,18 +170,33 @@ use crate::kit::play::{instance_label, Inst};
 use serde_json::{json, Value};
 
 fn tags_of(v: &[super::content::Tag]) -> Vec<(String, String)> {
-    v.iter().map(|x| (x.kind.to_string(), x.text.clone())).collect()
+    v.iter()
+        .map(|x| (x.kind.to_string(), x.text.clone()))
+        .collect()
 }
 
 /// Discover. `progress(task)` is the task's 0..1 progress for a card that is installing.
-pub fn discover_snap(d: &Discover, now: i64, offset: i64, progress: &dyn Fn(&str) -> Option<f64>) -> Snap {
-    let mut sn = Snap { page: "discover".into(), ..Snap::default() };
-    sn.tabs = super::discover::kinds().into_iter().map(|(id, l)| (id.to_string(), l, 0)).collect();
+pub fn discover_snap(
+    d: &Discover,
+    now: i64,
+    offset: i64,
+    progress: &dyn Fn(&str) -> Option<f64>,
+) -> Snap {
+    let mut sn = Snap {
+        page: "discover".into(),
+        ..Snap::default()
+    };
+    sn.tabs = super::discover::kinds()
+        .into_iter()
+        .map(|(id, l)| (id.to_string(), l, 0))
+        .collect();
     sn.tab = d.ui.kind.clone();
     sn.field = Some((t("discover_filters.search_2"), t("discover_filters.search")));
     sn.target = Some(match d.target_view() {
         TargetView::Note { title, sub } => (title, sub, String::new()),
-        TargetView::Picker { eyebrow, name, sub, .. } => (eyebrow, name, sub),
+        TargetView::Picker {
+            eyebrow, name, sub, ..
+        } => (eyebrow, name, sub),
     });
     let fv = d.filter_view();
     let u = &d.ui;
@@ -172,19 +206,90 @@ pub fn discover_snap(d: &Discover, now: i64, offset: i64, progress: &dyn Fn(&str
         a.enabled = enabled;
         a
     };
-    sn.filters = vec![btn("mc", format!("{}: {}", t("common.minecraft"), any(&u.mc, t("discover_filters.any_version"))), !fv.locked)];
+    sn.filters = vec![btn(
+        "mc",
+        format!(
+            "{}: {}",
+            t("common.minecraft"),
+            any(&u.mc, t("discover_filters.any_version"))
+        ),
+        !fv.locked,
+    )];
     if fv.uses_loader {
-        sn.filters.push(btn("loader", format!("{}: {}", t("discover_filters.loader"), any(&u.loader, t("discover_filters.any_loader"))), !fv.locked));
+        sn.filters.push(btn(
+            "loader",
+            format!(
+                "{}: {}",
+                t("discover_filters.loader"),
+                any(&u.loader, t("discover_filters.any_loader"))
+            ),
+            !fv.locked,
+        ));
     }
-    sn.filters.push(btn("category", format!("{}: {}", t("discover_filters.category"), if u.category.is_empty() { t("discover_filters.all_categories") } else { d.category_label(&u.category) }), true));
-    sn.filters.push(btn("sources", format!("{}: {}", t("discover_filters.source"), if u.sources == "all" { t("discover_filters.all") } else { super::content::source_label(&u.sources) }), true));
-    sn.filters.push(btn("sort", format!("{}: {}", t("discover_filters.sort_by"), super::discover::sorts().into_iter().find(|x| x.0 == u.sort).map_or(String::new(), |x| x.1)), true));
-    sn.filters.push(btn("incompat", format!("{}{}", if u.incompat { "✓ " } else { "" }, t("discover_filters.show_incompatible_results")), true));
+    sn.filters.push(btn(
+        "category",
+        format!(
+            "{}: {}",
+            t("discover_filters.category"),
+            if u.category.is_empty() {
+                t("discover_filters.all_categories")
+            } else {
+                d.category_label(&u.category)
+            }
+        ),
+        true,
+    ));
+    sn.filters.push(btn(
+        "sources",
+        format!(
+            "{}: {}",
+            t("discover_filters.source"),
+            if u.sources == "all" {
+                t("discover_filters.all")
+            } else {
+                super::content::source_label(&u.sources)
+            }
+        ),
+        true,
+    ));
+    sn.filters.push(btn(
+        "sort",
+        format!(
+            "{}: {}",
+            t("discover_filters.sort_by"),
+            super::discover::sorts()
+                .into_iter()
+                .find(|x| x.0 == u.sort)
+                .map_or(String::new(), |x| x.1)
+        ),
+        true,
+    ));
+    sn.filters.push(btn(
+        "incompat",
+        format!(
+            "{}{}",
+            if u.incompat { "✓ " } else { "" },
+            t("discover_filters.show_incompatible_results")
+        ),
+        true,
+    ));
     if !fv.lock_hint.is_empty() {
         sn.note = fv.lock_hint.clone();
     }
-    sn.chips = d.chips().into_iter().map(|c| (c.key.to_string(), c.label)).collect();
-    sn.notices = d.notices().into_iter().map(|n| NoticeSpec { kind: n.kind.into(), title: n.title.unwrap_or_default(), body: n.body }).collect();
+    sn.chips = d
+        .chips()
+        .into_iter()
+        .map(|c| (c.key.to_string(), c.label))
+        .collect();
+    sn.notices = d
+        .notices()
+        .into_iter()
+        .map(|n| NoticeSpec {
+            kind: n.kind.into(),
+            title: n.title.unwrap_or_default(),
+            body: n.body,
+        })
+        .collect();
     sn.count_text = d.count_text();
     sn.dimmed = d.dimmed;
     match &d.body {
@@ -195,9 +300,18 @@ pub fn discover_snap(d: &Discover, now: i64, offset: i64, progress: &dyn Fn(&str
             sn.state_title = title.clone();
             sn.state_body = body.clone();
         }
-        Body::Failed { offline, title, body } => {
+        Body::Failed {
+            offline,
+            title,
+            body,
+        } => {
             sn.state = "error".into();
-            sn.state_icon = if *offline { "wifi-off" } else { "triangle-alert" }.into();
+            sn.state_icon = if *offline {
+                "wifi-off"
+            } else {
+                "triangle-alert"
+            }
+            .into();
             sn.state_title = title.clone();
             sn.state_body = body.clone();
             sn.state_retry = t("common.try_again");
@@ -209,16 +323,24 @@ pub fn discover_snap(d: &Discover, now: i64, offset: i64, progress: &dyn Fn(&str
             let c = d.card(hit, now, offset);
             let mut acts = vec![];
             match d.main_action(hit, progress) {
-                MainAction::OpenOnCurseforge => acts.push(ActSpec::new("open_page", &t("discover.open_on_curseforge"), "secondary").icon("external-link")),
+                MainAction::OpenOnCurseforge => acts.push(
+                    ActSpec::new("open_page", &t("discover.open_on_curseforge"), "secondary")
+                        .icon("external-link"),
+                ),
                 MainAction::Installing { progress } => {
                     let mut a = ActSpec::new("installing", &t("discover.installing"), "secondary");
                     a.busy = true;
                     a.progress = progress.map_or(-1.0, |p| p as f32);
                     acts.push(a);
                 }
-                MainAction::Installed => acts.push(ActSpec::new("installed", &t("common.installed"), "ghost").icon("check").off()),
+                MainAction::Installed => acts.push(
+                    ActSpec::new("installed", &t("common.installed"), "ghost")
+                        .icon("check")
+                        .off(),
+                ),
                 MainAction::Install { disabled, label } => {
-                    let mut a = ActSpec::new("install", &t("common.install"), "secondary").a11y(&label);
+                    let mut a =
+                        ActSpec::new("install", &t("common.install"), "secondary").a11y(&label);
                     if let Some(why) = disabled {
                         a = a.off().a11y(&format!("{label}. {why}"));
                     }
@@ -227,9 +349,17 @@ pub fn discover_snap(d: &Discover, now: i64, offset: i64, progress: &dyn Fn(&str
             }
             if hit["manual"] != json!(true) {
                 let title = s(hit, "title");
-                acts.push(ActSpec::new("versions", "", "secondary").icon("layers").a11y(&t_with("discover.more_for", &[("title", title)])));
+                acts.push(
+                    ActSpec::new("versions", "", "secondary")
+                        .icon("layers")
+                        .a11y(&t_with("discover.more_for", &[("title", title)])),
+                );
                 if !s(hit, "page").is_empty() {
-                    acts.push(ActSpec::new("view_online", "", "secondary").icon("external-link").a11y(&t("discover.view_online")));
+                    acts.push(
+                        ActSpec::new("view_online", "", "secondary")
+                            .icon("external-link")
+                            .a11y(&t("discover.view_online")),
+                    );
                 }
             }
             sn.cards.push(CardSpec {
@@ -239,7 +369,11 @@ pub fn discover_snap(d: &Discover, now: i64, offset: i64, progress: &dyn Fn(&str
                 summary: c.summary,
                 tags: tags_of(&c.tags),
                 age: c.age,
-                icon_url: if super::content::icon_cacheable(&c.icon_url) { c.icon_url } else { String::new() },
+                icon_url: if super::content::icon_cacheable(&c.icon_url) {
+                    c.icon_url
+                } else {
+                    String::new()
+                },
                 incompatible: c.incompatible,
                 acts,
             });
@@ -256,12 +390,38 @@ pub fn discover_options(d: &Discover, which: &str) -> (String, Vec<(String, Stri
     let u = &d.ui;
     match which {
         "target" => {
-            let TargetView::Picker { menu, .. } = d.target_view() else { return (String::new(), vec![]) };
-            (t("discover_filters.install_to"), menu.into_iter().map(|m| (m.id, if m.meta.is_empty() { m.label } else { format!("{} · {}", m.label, m.meta) }, m.checked)).collect())
+            let TargetView::Picker { menu, .. } = d.target_view() else {
+                return (String::new(), vec![]);
+            };
+            (
+                t("discover_filters.install_to"),
+                menu.into_iter()
+                    .map(|m| {
+                        (
+                            m.id,
+                            if m.meta.is_empty() {
+                                m.label
+                            } else {
+                                format!("{} · {}", m.label, m.meta)
+                            },
+                            m.checked,
+                        )
+                    })
+                    .collect(),
+            )
         }
         "mc" => {
-            let mut v = vec![(String::new(), t("discover_filters.any_version"), u.mc.is_empty())];
-            v.extend(d.filter_view().releases.into_iter().map(|r| (r.clone(), r.clone(), r == u.mc)));
+            let mut v = vec![(
+                String::new(),
+                t("discover_filters.any_version"),
+                u.mc.is_empty(),
+            )];
+            v.extend(
+                d.filter_view()
+                    .releases
+                    .into_iter()
+                    .map(|r| (r.clone(), r.clone(), r == u.mc)),
+            );
             (t("common.minecraft_version"), v)
         }
         "loader" => (
@@ -269,45 +429,108 @@ pub fn discover_options(d: &Discover, which: &str) -> (String, Vec<(String, Stri
             [("", t("discover_filters.any_loader"))]
                 .into_iter()
                 .map(|(i, l)| (i.to_string(), l, u.loader.is_empty()))
-                .chain(crate::kit::play::LOADER_OPTIONS.iter().filter(|o| !o.0.is_empty()).map(|o| (o.0.to_string(), t(o.1), u.loader == o.0)))
+                .chain(
+                    crate::kit::play::LOADER_OPTIONS
+                        .iter()
+                        .filter(|o| !o.0.is_empty())
+                        .map(|o| (o.0.to_string(), t(o.1), u.loader == o.0)),
+                )
                 .collect(),
         ),
         "category" => {
-            let mut v = vec![(String::new(), t("discover_filters.all_categories"), u.category.is_empty())];
-            v.extend(d.categories.iter().map(|(slug, name)| (slug.clone(), name.clone(), *slug == u.category)));
+            let mut v = vec![(
+                String::new(),
+                t("discover_filters.all_categories"),
+                u.category.is_empty(),
+            )];
+            v.extend(
+                d.categories
+                    .iter()
+                    .map(|(slug, name)| (slug.clone(), name.clone(), *slug == u.category)),
+            );
             (t("discover_filters.category"), v)
         }
         "sources" => (
             t("discover_filters.source"),
             vec![
-                ("all".to_string(), t("discover_filters.all"), u.sources == "all"),
-                ("modrinth".to_string(), t("common.modrinth"), u.sources == "modrinth"),
-                ("curseforge".to_string(), t("common.curseforge"), u.sources == "curseforge"),
+                (
+                    "all".to_string(),
+                    t("discover_filters.all"),
+                    u.sources == "all",
+                ),
+                (
+                    "modrinth".to_string(),
+                    t("common.modrinth"),
+                    u.sources == "modrinth",
+                ),
+                (
+                    "curseforge".to_string(),
+                    t("common.curseforge"),
+                    u.sources == "curseforge",
+                ),
             ],
         ),
-        "sort" => (t("discover_filters.sort_by"), super::discover::sorts().into_iter().map(|(id, l)| (id.to_string(), l, u.sort == id)).collect()),
+        "sort" => (
+            t("discover_filters.sort_by"),
+            super::discover::sorts()
+                .into_iter()
+                .map(|(id, l)| (id.to_string(), l, u.sort == id))
+                .collect(),
+        ),
         _ => (String::new(), vec![]),
     }
 }
 
 // ---- Packs ----
 
-fn pack_row(p: &Value, view: &Value, packs: &Packs, edit: bool, extra: Vec<ActSpec>, toggle: &str, rank: Option<usize>) -> RowSpec {
+fn pack_row(
+    p: &Value,
+    view: &Value,
+    packs: &Packs,
+    edit: bool,
+    extra: Vec<ActSpec>,
+    toggle: &str,
+    rank: Option<usize>,
+) -> RowSpec {
     let b = super::packs::pack_badges(p, view);
-    let update = packs.update_for(s(p, "id")).or_else(|| (s(view, "type") == "horizon").then(|| p.get("update").cloned().filter(|u| !u.is_null())).flatten());
+    let update = packs.update_for(s(p, "id")).or_else(|| {
+        (s(view, "type") == "horizon")
+            .then(|| p.get("update").cloned().filter(|u| !u.is_null()))
+            .flatten()
+    });
     let mut acts = extra;
     if let Some(u) = &update {
-        acts.push(ActSpec::new("update", &t_with("instance_mods_row.update_to_version", &[("version", s(u, "version"))]), "secondary").icon("refresh-cw"));
+        acts.push(
+            ActSpec::new(
+                "update",
+                &t_with(
+                    "instance_mods_row.update_to_version",
+                    &[("version", s(u, "version"))],
+                ),
+                "secondary",
+            )
+            .icon("refresh-cw"),
+        );
         if !edit {
             acts.last_mut().unwrap().enabled = false;
         }
     }
     if super::packs::can_switch(p, s(view, "type") != "horizon") {
-        let mut a = ActSpec::new("versions", "", "secondary").icon("layers").a11y(&t_with("instance_mods_row.change_version_of_title", &[("title", s(p, "title"))]));
+        let mut a = ActSpec::new("versions", "", "secondary")
+            .icon("layers")
+            .a11y(&t_with(
+                "instance_mods_row.change_version_of_title",
+                &[("title", s(p, "title"))],
+            ));
         a.enabled = edit;
         acts.push(a);
     }
-    let mut rm = ActSpec::new("remove", "", "secondary").icon("trash-2").a11y(&t_with("instance_mods_row.remove_title", &[("title", s(p, "title"))]));
+    let mut rm = ActSpec::new("remove", "", "secondary")
+        .icon("trash-2")
+        .a11y(&t_with(
+            "instance_mods_row.remove_title",
+            &[("title", s(p, "title"))],
+        ));
     rm.enabled = edit;
     acts.push(rm);
     RowSpec {
@@ -316,11 +539,22 @@ fn pack_row(p: &Value, view: &Value, packs: &Packs, edit: bool, extra: Vec<ActSp
         title: s(p, "title").into(),
         desc: s(p, "description").into(),
         sub: super::packs::pack_sub(p),
-        badges: b.iter().map(|x| (x.kind.to_string(), x.text.clone())).collect(),
+        badges: b
+            .iter()
+            .map(|x| (x.kind.to_string(), x.text.clone()))
+            .collect(),
         acts,
         toggle: toggle.into(),
-        toggle_label: if toggle == "on" { t_with("packs.is_on", &[("title", s(p, "title"))]) } else { t_with("packs.is_off", &[("title", s(p, "title"))]) },
-        thumb: if p["icon"] == json!(true) { format!("pack:{}", s(p, "id")) } else { String::new() },
+        toggle_label: if toggle == "on" {
+            t_with("packs.is_on", &[("title", s(p, "title"))])
+        } else {
+            t_with("packs.is_off", &[("title", s(p, "title"))])
+        },
+        thumb: if p["icon"] == json!(true) {
+            format!("pack:{}", s(p, "id"))
+        } else {
+            String::new()
+        },
         rank: rank.map_or(String::new(), |r| r.to_string()),
         ..RowSpec::default()
     }
@@ -329,7 +563,10 @@ fn pack_row(p: &Value, view: &Value, packs: &Packs, edit: bool, extra: Vec<ActSp
 pub fn packs_snap(p: &Packs, filter: &str, preset_name_hint: bool) -> Snap {
     let _ = preset_name_hint;
     let inst = &p.0.instance;
-    let mut sn = Snap { page: "packs".into(), ..Snap::default() };
+    let mut sn = Snap {
+        page: "packs".into(),
+        ..Snap::default()
+    };
     sn.heading = s(inst, "name").into();
     sn.back_label = t_with("packs.back_to", &[("name", s(inst, "name"))]);
     sn.back_sub = instance_label(&Inst::from_value(inst));
@@ -341,10 +578,23 @@ pub fn packs_snap(p: &Packs, filter: &str, preset_name_hint: bool) -> Snap {
     };
     let edit = p.can_edit();
     sn.tabs = vec![
-        ("resource".into(), t("packs.resource_packs"), super::port::arr(&v, "resource").len() as u32),
-        ("shader".into(), t("packs.shader_packs"), super::port::arr(&v, "shader").len() as u32),
+        (
+            "resource".into(),
+            t("packs.resource_packs"),
+            super::port::arr(&v, "resource").len() as u32,
+        ),
+        (
+            "shader".into(),
+            t("packs.shader_packs"),
+            super::port::arr(&v, "shader").len() as u32,
+        ),
     ];
-    sn.tab = if tab == Tab::Shader { "shader" } else { "resource" }.into();
+    sn.tab = if tab == Tab::Shader {
+        "shader"
+    } else {
+        "resource"
+    }
+    .into();
     sn.tabs_label_fix();
     sn.drop_hint = String::new();
     sn.state = "ready".into();
@@ -362,12 +612,20 @@ pub fn packs_snap(p: &Packs, filter: &str, preset_name_hint: bool) -> Snap {
             sn.state_body = t("packs.empty_resource_body");
         } else {
             rows.push(RowSpec::header(&t("packs.on_list")));
-            rows.push(RowSpec::note(&t(if rv.on.is_empty() { "packs.none_on" } else { "packs.order_hint" })));
+            rows.push(RowSpec::note(&t(if rv.on.is_empty() {
+                "packs.none_on"
+            } else {
+                "packs.order_hint"
+            })));
             let n = rv.on.len();
             for (i, pk) in rv.on.iter().enumerate() {
-                let mut up = ActSpec::new("up", "", "secondary").icon("chevron-up").a11y(&t_with("packs.raise", &[("title", s(pk, "title"))]));
+                let mut up = ActSpec::new("up", "", "secondary")
+                    .icon("chevron-up")
+                    .a11y(&t_with("packs.raise", &[("title", s(pk, "title"))]));
                 up.enabled = edit && i > 0;
-                let mut down = ActSpec::new("down", "", "secondary").icon("chevron-down").a11y(&t_with("packs.lower", &[("title", s(pk, "title"))]));
+                let mut down = ActSpec::new("down", "", "secondary")
+                    .icon("chevron-down")
+                    .a11y(&t_with("packs.lower", &[("title", s(pk, "title"))]));
                 down.enabled = edit && i + 1 < n;
                 rows.push(pack_row(pk, &v, p, edit, vec![up, down], "on", Some(i + 1)));
             }
@@ -395,13 +653,29 @@ pub fn packs_snap(p: &Packs, filter: &str, preset_name_hint: bool) -> Snap {
         count = sv.count.clone();
         head = p.head(title.clone(), count.clone(), Tab::Shader);
         if let Some(b) = &sv.engine_banner {
-            sn.notices.push(NoticeSpec { kind: "warning".into(), title: b.title.clone(), body: b.body.clone() });
+            sn.notices.push(NoticeSpec {
+                kind: "warning".into(),
+                title: b.title.clone(),
+                body: b.body.clone(),
+            });
             for a in &b.actions {
                 match a {
-                    Action::OpenInstance(_) => sn.toolbar.push(ActSpec::new("open_instance", &t("packs.open_instance"), "secondary")),
-                    Action::OpenPage(_) => sn.toolbar.push(ActSpec::new("open_optifine", &t("packs.open_optifine"), "secondary").icon("external-link")),
-                    Action::InstallIris { label, busy, disabled } => {
-                        let mut x = ActSpec::new("install_engine", label, "primary").icon("download");
+                    Action::OpenInstance(_) => sn.toolbar.push(ActSpec::new(
+                        "open_instance",
+                        &t("packs.open_instance"),
+                        "secondary",
+                    )),
+                    Action::OpenPage(_) => sn.toolbar.push(
+                        ActSpec::new("open_optifine", &t("packs.open_optifine"), "secondary")
+                            .icon("external-link"),
+                    ),
+                    Action::InstallIris {
+                        label,
+                        busy,
+                        disabled,
+                    } => {
+                        let mut x =
+                            ActSpec::new("install_engine", label, "primary").icon("download");
                         x.busy = *busy;
                         x.enabled = !*disabled;
                         sn.toolbar.push(x);
@@ -410,7 +684,11 @@ pub fn packs_snap(p: &Packs, filter: &str, preset_name_hint: bool) -> Snap {
             }
         }
         if let Some(e) = &sv.elsewhere {
-            sn.notices.push(NoticeSpec { kind: "info".into(), title: String::new(), body: e.clone() });
+            sn.notices.push(NoticeSpec {
+                kind: "info".into(),
+                title: String::new(),
+                body: e.clone(),
+            });
         }
         if let Some(h) = &sv.horizon_note {
             rows.push(RowSpec::note(h));
@@ -433,7 +711,8 @@ pub fn packs_snap(p: &Packs, filter: &str, preset_name_hint: bool) -> Snap {
                     continue;
                 }
                 let mut use_ = ActSpec::new("use", &t("packs.use"), "secondary");
-                use_.enabled = edit && sv.engine_ok && pk["problem"].as_str().unwrap_or("").is_empty();
+                use_.enabled =
+                    edit && sv.engine_ok && pk["problem"].as_str().unwrap_or("").is_empty();
                 rows.push(pack_row(pk, &v, p, edit, vec![use_], "", None));
             }
             sn.drop_hint = sv.drop_hint.clone();
@@ -444,16 +723,29 @@ pub fn packs_snap(p: &Packs, filter: &str, preset_name_hint: bool) -> Snap {
             for pre in &pr.list {
                 let mut apply = ActSpec::new("apply", &t("packs.apply"), "secondary");
                 apply.enabled = edit;
-                let mut del = ActSpec::new("delete_preset", "", "secondary").icon("trash-2").a11y(&t_with("packs.delete_preset", &[("name", s(pre, "name"))]));
+                let mut del = ActSpec::new("delete_preset", "", "secondary")
+                    .icon("trash-2")
+                    .a11y(&t_with("packs.delete_preset", &[("name", s(pre, "name"))]));
                 del.enabled = edit;
                 let mut r = RowSpec::row(s(pre, "id"), s(pre, "name"));
-                r.sub = format!("{} · {}", s(pre, "pack"), crate::kit::format::time_ago(pre["time"].as_i64().unwrap_or(0), std::time::SystemTime::now().duration_since(std::time::UNIX_EPOCH).map_or(0, |d| d.as_secs() as i64), 0));
+                r.sub = format!(
+                    "{} · {}",
+                    s(pre, "pack"),
+                    crate::kit::format::time_ago(
+                        pre["time"].as_i64().unwrap_or(0),
+                        std::time::SystemTime::now()
+                            .duration_since(std::time::UNIX_EPOCH)
+                            .map_or(0, |d| d.as_secs() as i64),
+                        0
+                    )
+                );
                 r.acts = vec![apply, del];
                 rows.push(r);
             }
             if let Some(prev) = &pr.previous {
                 let mut r = RowSpec::row("restore", prev);
-                let mut back = ActSpec::new("restore_preset", &t("packs.go_back"), "ghost").icon("rotate-ccw");
+                let mut back =
+                    ActSpec::new("restore_preset", &t("packs.go_back"), "ghost").icon("rotate-ccw");
                 back.enabled = edit;
                 r.acts = vec![back];
                 rows.push(r);
@@ -476,9 +768,12 @@ pub fn packs_snap(p: &Packs, filter: &str, preset_name_hint: bool) -> Snap {
     let mut add = ActSpec::new("add_file", &t("packs.add_file"), "secondary").icon("upload");
     add.enabled = edit;
     sn.toolbar.push(add);
-    sn.toolbar.push(ActSpec::new("browse", &t("packs.browse"), "secondary").icon("compass"));
+    sn.toolbar
+        .push(ActSpec::new("browse", &t("packs.browse"), "secondary").icon("compass"));
     if let Some((label, _)) = &head.last {
-        let mut u = ActSpec::new("undo_last", &t("common.undo"), "ghost").icon("rotate-ccw").a11y(label);
+        let mut u = ActSpec::new("undo_last", &t("common.undo"), "ghost")
+            .icon("rotate-ccw")
+            .a11y(label);
         u.enabled = edit;
         sn.toolbar.push(u);
         sn.count_text = label.clone();
@@ -493,11 +788,26 @@ impl Snap {
 
 // ---- Trash ----
 
-pub fn trash_snap(tab: &str, items: &mut ItemsPanel, worlds: &WorldsPanel, now: i64, offset: i64) -> Snap {
-    let mut sn = Snap { page: "trash".into(), heading: t("common.trash"), subheading: t("trash.deleted_items_wait_here_then_are"), ..Snap::default() };
-    sn.tabs = vec![("items".into(), t("trash.all_items"), 0), ("worlds".into(), t("instance.worlds"), 0)];
+pub fn trash_snap(
+    tab: &str,
+    items: &mut ItemsPanel,
+    worlds: &WorldsPanel,
+    now: i64,
+    offset: i64,
+) -> Snap {
+    let mut sn = Snap {
+        page: "trash".into(),
+        heading: t("common.trash"),
+        subheading: t("trash.deleted_items_wait_here_then_are"),
+        ..Snap::default()
+    };
+    sn.tabs = vec![
+        ("items".into(), t("trash.all_items"), 0),
+        ("worlds".into(), t("instance.worlds"), 0),
+    ];
     sn.tab = tab.into();
-    sn.toolbar.push(ActSpec::new("settings", &t("common.settings"), "ghost").icon("settings"));
+    sn.toolbar
+        .push(ActSpec::new("settings", &t("common.settings"), "ghost").icon("settings"));
     if tab == "items" {
         let mut e = ActSpec::new("empty", &t("trash.empty_trash"), "danger-quiet").icon("trash-2");
         e.enabled = items.empty_enabled();
@@ -510,12 +820,25 @@ pub fn trash_snap(tab: &str, items: &mut ItemsPanel, worlds: &WorldsPanel, now: 
                 sn.state_title = title;
                 sn.state_body = body;
             }
-            Some(ItemsView::List { summary, used, chips, rows, none }) => {
+            Some(ItemsView::List {
+                summary,
+                used,
+                chips,
+                rows,
+                none,
+            }) => {
                 sn.state = "ready".into();
                 sn.meter = Some((used.clamp(0.0, 1.0) as f32, summary));
                 sn.field = Some((t("trash.search"), t("trash.search")));
-                sn.kind_chips = chips.iter().map(|(id, l, _)| ActSpec::new(id, l, "")).collect();
-                sn.kind_pressed = chips.iter().find(|c| c.2).map(|c| c.0.clone()).unwrap_or_default();
+                sn.kind_chips = chips
+                    .iter()
+                    .map(|(id, l, _)| ActSpec::new(id, l, ""))
+                    .collect();
+                sn.kind_pressed = chips
+                    .iter()
+                    .find(|c| c.2)
+                    .map(|c| c.0.clone())
+                    .unwrap_or_default();
                 for r in rows {
                     let mut row = RowSpec::row(&r.id, &r.label);
                     row.mono = r.original;
@@ -525,8 +848,14 @@ pub fn trash_snap(tab: &str, items: &mut ItemsPanel, worlds: &WorldsPanel, now: 
                         row.badges.push(("warn".into(), t("trash.leaving_soon")));
                     }
                     row.acts = vec![
-                        ActSpec::new("restore", &t("common.restore"), "secondary").icon("rotate-ccw"),
-                        ActSpec::new("purge", "", "secondary").icon("trash-2").a11y(&t_with("trash.delete_label_for_good", &[("label", &row.title)])),
+                        ActSpec::new("restore", &t("common.restore"), "secondary")
+                            .icon("rotate-ccw"),
+                        ActSpec::new("purge", "", "secondary")
+                            .icon("trash-2")
+                            .a11y(&t_with(
+                                "trash.delete_label_for_good",
+                                &[("label", &row.title)],
+                            )),
                     ];
                     sn.rows.push(row);
                 }
@@ -547,19 +876,44 @@ pub fn trash_snap(tab: &str, items: &mut ItemsPanel, worlds: &WorldsPanel, now: 
                 sn.state_title = title;
                 sn.state_body = body;
             }
-            Some(WorldsView::List { summary, used, over, rows, selected }) => {
+            Some(WorldsView::List {
+                summary,
+                used,
+                over,
+                rows,
+                selected,
+            }) => {
                 sn.state = "ready".into();
                 sn.meter = Some((used as f32, summary));
                 if let Some((title, body, free)) = over {
-                    sn.notices.push(NoticeSpec { kind: "warning".into(), title, body });
+                    sn.notices.push(NoticeSpec {
+                        kind: "warning".into(),
+                        title,
+                        body,
+                    });
                     sn.toolbar.push(ActSpec::new("free_up", &free, "secondary"));
                 }
                 if let Some(sel) = selected {
                     sn.selected_text = sel;
                     sn.selection_acts = vec![
-                        ActSpec::new("restore_selected", &t("world_trash.restore_selected"), "secondary").icon("rotate-ccw"),
-                        ActSpec::new("purge_selected", &t("world_trash.delete_selected"), "danger-quiet").icon("trash-2"),
-                        ActSpec::new("clear_selection", &t("worlds_move.clear_selection"), "ghost").icon("x"),
+                        ActSpec::new(
+                            "restore_selected",
+                            &t("world_trash.restore_selected"),
+                            "secondary",
+                        )
+                        .icon("rotate-ccw"),
+                        ActSpec::new(
+                            "purge_selected",
+                            &t("world_trash.delete_selected"),
+                            "danger-quiet",
+                        )
+                        .icon("trash-2"),
+                        ActSpec::new(
+                            "clear_selection",
+                            &t("worlds_move.clear_selection"),
+                            "ghost",
+                        )
+                        .icon("x"),
                     ];
                 }
                 for r in rows {
@@ -572,11 +926,18 @@ pub fn trash_snap(tab: &str, items: &mut ItemsPanel, worlds: &WorldsPanel, now: 
                     if r.reason == "replace" {
                         row.badges.push(("info".into(), t("world_trash.replaced")));
                     } else if r.reason == "move" {
-                        row.badges.push(("info".into(), t("world_trash.moved_away")));
+                        row.badges
+                            .push(("info".into(), t("world_trash.moved_away")));
                     }
                     row.acts = vec![
-                        ActSpec::new("restore", &t("common.restore"), "secondary").icon("rotate-ccw"),
-                        ActSpec::new("purge", "", "secondary").icon("trash-2").a11y(&t_with("world_trash.delete_title_for_good", &[("title", &row.title)])),
+                        ActSpec::new("restore", &t("common.restore"), "secondary")
+                            .icon("rotate-ccw"),
+                        ActSpec::new("purge", "", "secondary")
+                            .icon("trash-2")
+                            .a11y(&t_with(
+                                "world_trash.delete_title_for_good",
+                                &[("title", &row.title)],
+                            )),
                     ];
                     sn.rows.push(row);
                 }
@@ -598,19 +959,39 @@ mod tests {
         crate::i18n::set_locale("en");
         let a = FakeApi::new();
         a.ok("list_instances", json!({"instances":[{"id":"a1","name":"Alpha","type":"java","mc_version":"1.21.1","loader":"fabric","loader_version":"0.16"}]}));
-        a.ok("list_versions", json!({"versions":[{"id":"1.21.1","type":"release"}]}));
-        a.ok("list_installed_content", json!([{"source":"modrinth","project_id":"p1","present":true}]));
+        a.ok(
+            "list_versions",
+            json!({"versions":[{"id":"1.21.1","type":"release"}]}),
+        );
+        a.ok(
+            "list_installed_content",
+            json!([{"source":"modrinth","project_id":"p1","present":true}]),
+        );
         let mut mem = Memory::default();
-        let Mount::Page(mut d) = Discover::mount(&a, &mut mem, &Route::default(), None, true).unwrap() else { panic!() };
+        let Mount::Page(mut d) =
+            Discover::mount(&a, &mut mem, &Route::default(), None, true).unwrap()
+        else {
+            panic!()
+        };
         d.refresh_installed(&a);
         let (tk, _) = d.begin(true);
         d.apply(tk, true, Ok(json!({"hits":[
             {"source":"modrinth","id":"p1","title":"Sodium","kind":"mod","author":"jelly","downloads":1000,"icon":"https://cdn.modrinth.com/a.png","page":"https://x","updated":"2026-01-01T00:00:00Z"},
             {"source":"curseforge","id":"p2","title":"Closed","kind":"mod","manual":true,"page":"https://y"}],"has_more":true,"stale":false,"errors":[],"total":2})));
         let sn = discover_snap(&d, 1_800_000_000, 0, &|_| None);
-        assert_eq!((sn.state.as_str(), sn.cards.len(), sn.tabs.len()), ("ready", 2, 5));
+        assert_eq!(
+            (sn.state.as_str(), sn.cards.len(), sn.tabs.len()),
+            ("ready", 2, 5)
+        );
         assert_eq!(sn.cards[0].acts[0].id, "installed");
-        assert_eq!(sn.cards[1].acts.iter().map(|a| a.id.as_str()).collect::<Vec<_>>(), ["open_page"]);
+        assert_eq!(
+            sn.cards[1]
+                .acts
+                .iter()
+                .map(|a| a.id.as_str())
+                .collect::<Vec<_>>(),
+            ["open_page"]
+        );
         assert_eq!(sn.cards[0].icon_url, "https://cdn.modrinth.com/a.png");
         assert!(!sn.filters[0].enabled, "Minecraft follows the instance");
         assert!(sn.more_label == t("discover.load_more") && sn.count_text.contains('2'));
@@ -633,7 +1014,11 @@ mod tests {
         assert!(sn.rows[0].badges.iter().any(|b| b.0 == "warn"));
         assert!(sn.field.is_some() && sn.meter.is_some() && sn.toolbar.len() == 2);
         let sn = trash_snap("worlds", &mut it, &w, 0, 0);
-        assert!(sn.rows[0].selectable && sn.notices.len() == 1 && sn.toolbar.iter().any(|a| a.id == "free_up"));
+        assert!(
+            sn.rows[0].selectable
+                && sn.notices.len() == 1
+                && sn.toolbar.iter().any(|a| a.id == "free_up")
+        );
         w.pick("w", true);
         let sn = trash_snap("worlds", &mut it, &w, 0, 0);
         assert_eq!(sn.selection_acts.len(), 3);
@@ -642,22 +1027,46 @@ mod tests {
     #[test]
     fn packs_snapshot_orders_on_list_and_gates_buttons() {
         crate::i18n::set_locale("en");
-        let (api, ui, tasks) = (Arc::new(FakeApi::new()), Arc::new(FakeUi::default()), Arc::new(FakeTasks::done()));
-        api.ok("get_instance", json!({"id":"i1","name":"Alpha","mc_version":"1.21.1","loader":"fabric"}));
+        let (api, ui, tasks) = (
+            Arc::new(FakeApi::new()),
+            Arc::new(FakeUi::default()),
+            Arc::new(FakeTasks::done()),
+        );
+        api.ok(
+            "get_instance",
+            json!({"id":"i1","name":"Alpha","mc_version":"1.21.1","loader":"fabric"}),
+        );
         let pack = |id: &str, on: bool| json!({"id":id,"title":id,"enabled":on,"version":"1","size":10,"tracked":false,"source":"manual","prov":{"state":"manual"},"icon":false,"active":false,"description":"","file":id});
         api.ok("packs_view", json!({"resource":[pack("a",true),pack("b",true),pack("c",false)],"shader":[],"history":[{"id":"h","label":"Removed X","time":0}],"presets":[],"previous":"","active":"","active_listed":true,"type":"java","mc_version":"1.21.1","format":34,"engine":{"state":"ready","engine":"iris","offer":""}}));
-        let crate::pages::packs::Mounted::Page(p) = Packs::mount(api, ui, tasks, "i1", None) else { panic!() };
+        let crate::pages::packs::Mounted::Page(p) = Packs::mount(api, ui, tasks, "i1", None) else {
+            panic!()
+        };
         p.load().unwrap();
         let sn = packs_snap(&p, "", false);
-        let titles: Vec<_> = sn.rows.iter().map(|r| (r.kind.as_str(), r.title.as_str())).collect();
+        let titles: Vec<_> = sn
+            .rows
+            .iter()
+            .map(|r| (r.kind.as_str(), r.title.as_str()))
+            .collect();
         assert_eq!(titles[0].0, "header");
         assert_eq!(sn.rows.iter().filter(|r| r.kind == "row").count(), 3);
         let first = sn.rows.iter().find(|r| r.id == "a").unwrap();
-        assert!(!first.acts.iter().find(|a| a.id == "up").unwrap().enabled, "the first cannot go up");
+        assert!(
+            !first.acts.iter().find(|a| a.id == "up").unwrap().enabled,
+            "the first cannot go up"
+        );
         assert_eq!(first.rank, "1");
         assert!(sn.toolbar.iter().any(|a| a.id == "undo_last"));
         p.set_running(true);
         let sn = packs_snap(&p, "", false);
-        assert!(!sn.note.is_empty() && !sn.toolbar.iter().find(|a| a.id == "add_file").unwrap().enabled);
+        assert!(
+            !sn.note.is_empty()
+                && !sn
+                    .toolbar
+                    .iter()
+                    .find(|a| a.id == "add_file")
+                    .unwrap()
+                    .enabled
+        );
     }
 }

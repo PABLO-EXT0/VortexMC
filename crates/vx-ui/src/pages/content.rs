@@ -101,7 +101,10 @@ pub fn parse_iso(s: &str) -> Option<i64> {
         ss = c.next().unwrap_or("0").split('.').next()?.parse().ok()?;
         if let Some(sign) = zone.chars().next().filter(|c| *c != 'Z') {
             let z = zone[1..].replace(':', "");
-            let (zh, zm) = (z.get(0..2)?.parse::<i64>().ok()?, z.get(2..4).unwrap_or("00").parse::<i64>().ok()?);
+            let (zh, zm) = (
+                z.get(0..2)?.parse::<i64>().ok()?,
+                z.get(2..4).unwrap_or("00").parse::<i64>().ok()?,
+            );
             off = (zh * 3600 + zm * 60) * if sign == '-' { -1 } else { 1 };
         }
     }
@@ -239,12 +242,24 @@ mod tests {
     fn builds_choose_current_then_recommended_then_first() {
         let api = FakeApi::new();
         api.ok("list_loader_versions", json!({"versions":[{"version":"0.2","recommended":false,"stable":false},{"version":"0.1","recommended":true,"stable":true}],"stale":true}));
-        let Builds::Ready { chosen, options, stale } = load_builds(&api, "fabric", "1.21", "") else { panic!() };
+        let Builds::Ready {
+            chosen,
+            options,
+            stale,
+        } = load_builds(&api, "fabric", "1.21", "")
+        else {
+            panic!()
+        };
         assert_eq!(chosen, "0.1");
         assert!(options[0].1.contains("unstable") && options[1].1.contains("recommended"));
         assert!(stale.is_some());
-        assert_eq!(api.calls("list_loader_versions")[0], vec![json!("fabric"), json!("1.21"), json!(false)]);
-        let Builds::Ready { chosen, .. } = load_builds(&api, "fabric", "1.21", "0.2") else { panic!() };
+        assert_eq!(
+            api.calls("list_loader_versions")[0],
+            vec![json!("fabric"), json!("1.21"), json!(false)]
+        );
+        let Builds::Ready { chosen, .. } = load_builds(&api, "fabric", "1.21", "0.2") else {
+            panic!()
+        };
         assert_eq!(chosen, "0.2");
     }
 
@@ -252,10 +267,15 @@ mod tests {
     fn builds_errors_and_empty() {
         let api = FakeApi::new();
         api.on("list_loader_versions", Err(err("network", "no route")));
-        assert_eq!(load_builds(&api, "forge", "1.7", ""), Builds::Failed("no route".into()));
+        assert_eq!(
+            load_builds(&api, "forge", "1.7", ""),
+            Builds::Failed("no route".into())
+        );
         let api = FakeApi::new();
         api.ok("list_loader_versions", json!({"versions":[]}));
-        let Builds::None(m) = load_builds(&api, "forge", "1.99", "") else { panic!() };
+        let Builds::None(m) = load_builds(&api, "forge", "1.99", "") else {
+            panic!()
+        };
         assert!(m.contains("1.99"));
     }
 }

@@ -60,7 +60,10 @@ pub struct ItemRow {
 
 #[derive(Debug, Clone, PartialEq)]
 pub enum ItemsView {
-    Empty { title: String, body: String },
+    Empty {
+        title: String,
+        body: String,
+    },
     List {
         summary: String,
         /// 0..1
@@ -80,7 +83,11 @@ pub struct ItemsPanel {
 
 impl Default for ItemsPanel {
     fn default() -> Self {
-        Self { data: None, kind: String::new(), query: String::new() }
+        Self {
+            data: None,
+            kind: String::new(),
+            query: String::new(),
+        }
     }
 }
 
@@ -93,7 +100,9 @@ impl ItemsPanel {
         self.query = q.trim().to_lowercase();
     }
     pub fn empty_enabled(&self) -> bool {
-        self.data.as_ref().is_some_and(|d| !arr(d, "items").is_empty())
+        self.data
+            .as_ref()
+            .is_some_and(|d| !arr(d, "items").is_empty())
     }
 
     pub fn view(&mut self, now: i64, offset: i64) -> Option<ItemsView> {
@@ -101,7 +110,10 @@ impl ItemsPanel {
         let items = arr(data, "items");
         let stats = &data["stats"];
         if items.is_empty() {
-            return Some(ItemsView::Empty { title: t("trash.the_trash_is_empty"), body: t("trash.mods_screenshots_worlds_and_instances_you") });
+            return Some(ItemsView::Empty {
+                title: t("trash.the_trash_is_empty"),
+                body: t("trash.mods_screenshots_worlds_and_instances_you"),
+            });
         }
         let mut kinds: Vec<&str> = vec![];
         for i in items {
@@ -113,10 +125,20 @@ impl ItemsPanel {
             self.kind.clear();
         }
         let mut chips = vec![(String::new(), t("trash.everything"), self.kind.is_empty())];
-        chips.extend(kinds.iter().map(|k| (k.to_string(), kind_label(k), self.kind == *k)));
+        chips.extend(
+            kinds
+                .iter()
+                .map(|k| (k.to_string(), kind_label(k), self.kind == *k)),
+        );
         let rows: Vec<ItemRow> = items
             .iter()
-            .filter(|i| (self.kind.is_empty() || s(i, "kind") == self.kind) && (self.query.is_empty() || format!("{} {}", s(i, "label"), s(i, "original")).to_lowercase().contains(&self.query)))
+            .filter(|i| {
+                (self.kind.is_empty() || s(i, "kind") == self.kind)
+                    && (self.query.is_empty()
+                        || format!("{} {}", s(i, "label"), s(i, "original"))
+                            .to_lowercase()
+                            .contains(&self.query))
+            })
             .map(|i| {
                 let days = days_left(i["expires_at"].as_i64().unwrap_or(0), now);
                 ItemRow {
@@ -127,7 +149,16 @@ impl ItemsPanel {
                     line: t_count(
                         "trash.row",
                         days,
-                        &[("size", &format_bytes(i["size"].as_f64().unwrap_or(0.0), true)), ("ago", &time_ago(i["trashed_at"].as_i64().unwrap_or(0), now, offset))],
+                        &[
+                            (
+                                "size",
+                                &format_bytes(i["size"].as_f64().unwrap_or(0.0), true),
+                            ),
+                            (
+                                "ago",
+                                &time_ago(i["trashed_at"].as_i64().unwrap_or(0), now, offset),
+                            ),
+                        ],
                     ),
                     soon: days <= SOON_DAYS,
                 }
@@ -138,9 +169,23 @@ impl ItemsPanel {
             summary: t_count(
                 "trash.summary",
                 items.len() as i64,
-                &[("size", &format_bytes(stats["size"].as_f64().unwrap_or(0.0), true)), ("max", &format_bytes(max, true)), ("days", &stats["keep_days"].as_i64().unwrap_or(0).to_string())],
+                &[
+                    (
+                        "size",
+                        &format_bytes(stats["size"].as_f64().unwrap_or(0.0), true),
+                    ),
+                    ("max", &format_bytes(max, true)),
+                    (
+                        "days",
+                        &stats["keep_days"].as_i64().unwrap_or(0).to_string(),
+                    ),
+                ],
             ),
-            used: if max > 0.0 { stats["size"].as_f64().unwrap_or(0.0) / max } else { 0.0 },
+            used: if max > 0.0 {
+                stats["size"].as_f64().unwrap_or(0.0) / max
+            } else {
+                0.0
+            },
             chips,
             none: rows.is_empty().then(|| t("trash.nothing_matches")),
             rows,
@@ -151,7 +196,10 @@ impl ItemsPanel {
     pub fn restore(&mut self, api: &dyn Api, ui: &dyn Ui, item: &Value) {
         let id = json!(s(item, "id"));
         match api.call("restore_trash", vec![id.clone(), json!("ask")]) {
-            Ok(r) => ui.toast(ToastKind::Success, &t_with("trash.restored_name", &[("name", s(&r, "name"))])),
+            Ok(r) => ui.toast(
+                ToastKind::Success,
+                &t_with("trash.restored_name", &[("name", s(&r, "name"))]),
+            ),
             Err(e) if e.code != "trash_conflict" => {
                 ui.toast(ToastKind::Error, &e.message);
                 return;
@@ -160,14 +208,20 @@ impl ItemsPanel {
                 if !confirm(
                     ui,
                     &t("trash.already_exists"),
-                    &t_with("trash.message_it_will_be_restored_as", &[("message", &e.message), ("label", s(item, "label"))]),
+                    &t_with(
+                        "trash.message_it_will_be_restored_as",
+                        &[("message", &e.message), ("label", s(item, "label"))],
+                    ),
                     &t("trash.restore_as_copy"),
                     false,
                 ) {
                     return;
                 }
                 match api.call("restore_trash", vec![id, json!("copy")]) {
-                    Ok(r) => ui.toast(ToastKind::Success, &t_with("trash.restored_as_name", &[("name", s(&r, "name"))])),
+                    Ok(r) => ui.toast(
+                        ToastKind::Success,
+                        &t_with("trash.restored_as_name", &[("name", s(&r, "name"))]),
+                    ),
                     Err(e) => ui.toast(ToastKind::Error, &e.message),
                 }
             }
@@ -178,8 +232,17 @@ impl ItemsPanel {
     pub fn purge(&mut self, api: &dyn Api, ui: &dyn Ui, item: &Value) {
         if !confirm(
             ui,
-            &t_with("trash.delete_label_for_good", &[("label", s(item, "label"))]),
-            &t_with("trash.bytes_will_be_removed_from_this", &[("bytes", &format_bytes(item["size"].as_f64().unwrap_or(0.0), true))]),
+            &t_with(
+                "trash.delete_label_for_good",
+                &[("label", s(item, "label"))],
+            ),
+            &t_with(
+                "trash.bytes_will_be_removed_from_this",
+                &[(
+                    "bytes",
+                    &format_bytes(item["size"].as_f64().unwrap_or(0.0), true),
+                )],
+            ),
             &t("trash.delete_for_good"),
             true,
         ) {
@@ -193,12 +256,24 @@ impl ItemsPanel {
 
     pub fn empty_all(&mut self, api: &dyn Api, ui: &dyn Ui) {
         let Some(d) = &self.data else { return };
-        let (n, size) = (arr(d, "items").len() as i64, format_bytes(d["stats"]["size"].as_f64().unwrap_or(0.0), true));
-        if !confirm(ui, &t("trash.empty_the_trash"), &t_count("trash.confirm_empty", n, &[("size", &size)]), &t("trash.empty_trash"), true) {
+        let (n, size) = (
+            arr(d, "items").len() as i64,
+            format_bytes(d["stats"]["size"].as_f64().unwrap_or(0.0), true),
+        );
+        if !confirm(
+            ui,
+            &t("trash.empty_the_trash"),
+            &t_count("trash.confirm_empty", n, &[("size", &size)]),
+            &t("trash.empty_trash"),
+            true,
+        ) {
             return;
         }
         match api.call("empty_trash", vec![]) {
-            Ok(n) => ui.toast(ToastKind::Info, &t_count("trash.removed", n.as_i64().unwrap_or(0), &[])),
+            Ok(n) => ui.toast(
+                ToastKind::Info,
+                &t_count("trash.removed", n.as_i64().unwrap_or(0), &[]),
+            ),
             Err(e) => ui.toast(ToastKind::Error, &e.message),
         }
         self.reload(api, ui);
@@ -214,12 +289,25 @@ impl ItemsPanel {
 // ---- Worlds ----
 
 /// `confirmTyped`: the button wakes only when the text equals the word. Checked here as well as in the view.
-pub fn confirm_typed(ui: &dyn Ui, title: String, body: String, word: &str, confirm_label: String) -> bool {
+pub fn confirm_typed(
+    ui: &dyn Ui,
+    title: String,
+    body: String,
+    word: &str,
+    confirm_label: String,
+) -> bool {
     let r = ui.ask(Ask {
         title,
         blocks: vec![
-            Block::Text { text: body, dim: true, warn: false },
-            Block::TypeToConfirm { label: t_with("world_trash.type_to_confirm", &[("word", word)]), word: word.into() },
+            Block::Text {
+                text: body,
+                dim: true,
+                warn: false,
+            },
+            Block::TypeToConfirm {
+                label: t_with("world_trash.type_to_confirm", &[("word", word)]),
+                word: word.into(),
+            },
         ],
         buttons: vec![Button::new("confirm", confirm_label, ButtonKind::Danger)],
         has_confirm: true,
@@ -232,7 +320,10 @@ pub fn confirm_typed(ui: &dyn Ui, title: String, body: String, word: &str, confi
 pub fn restore_flow(api: &dyn Api, ui: &dyn Ui, item: &Value) -> bool {
     let (mut target, mut mode) = (String::new(), "ask".to_string());
     for _ in 0..3 {
-        match api.call("restore_world_trash", vec![json!(s(item, "id")), json!(target), json!(mode)]) {
+        match api.call(
+            "restore_world_trash",
+            vec![json!(s(item, "id")), json!(target), json!(mode)],
+        ) {
             Ok(r) => {
                 ui.toast(
                     ToastKind::Success,
@@ -249,10 +340,19 @@ pub fn restore_flow(api: &dyn Api, ui: &dyn Ui, item: &Value) -> bool {
                 None => return false,
             },
             Err(e) if e.code == "world_conflict" => {
-                let name = e.details.get("name").and_then(Value::as_str).unwrap_or(s(item, "folder")).to_string();
+                let name = e
+                    .details
+                    .get("name")
+                    .and_then(Value::as_str)
+                    .unwrap_or(s(item, "folder"))
+                    .to_string();
                 let r = ui.ask(Ask {
                     title: t("world_trash.name_taken_title"),
-                    blocks: vec![Block::Text { text: t_with("world_trash.name_taken_body", &[("name", &name)]), dim: true, warn: false }],
+                    blocks: vec![Block::Text {
+                        text: t_with("world_trash.name_taken_body", &[("name", &name)]),
+                        dim: true,
+                        warn: false,
+                    }],
                     buttons: vec![
                         Button::new("replace", t("transfer.replace"), ButtonKind::Danger),
                         Button::new("rename", t("world_trash.keep_both"), ButtonKind::Primary),
@@ -283,19 +383,37 @@ fn pick_instance(api: &dyn Api, ui: &dyn Ui, item: &Value) -> Option<String> {
     };
     let insts = arr(&list, "instances");
     if insts.is_empty() {
-        ui.toast(ToastKind::Error, &t("world_trash.no_instance_to_restore_into"));
+        ui.toast(
+            ToastKind::Error,
+            &t("world_trash.no_instance_to_restore_into"),
+        );
         return None;
     }
     let r = ui.ask(Ask {
-        title: t_with("world_trash.instance_gone_title", &[("title", s(item, "world_name"))]),
+        title: t_with(
+            "world_trash.instance_gone_title",
+            &[("title", s(item, "world_name"))],
+        ),
         blocks: vec![
-            Block::Text { text: t("world_trash.instance_gone_body"), dim: true, warn: false },
-            Block::Select { label: t("world_trash.restore_into"), options: insts.iter().map(|i| s(i, "name").to_string()).collect() },
+            Block::Text {
+                text: t("world_trash.instance_gone_body"),
+                dim: true,
+                warn: false,
+            },
+            Block::Select {
+                label: t("world_trash.restore_into"),
+                options: insts.iter().map(|i| s(i, "name").to_string()).collect(),
+            },
         ],
-        buttons: vec![Button::new("confirm", t("common.restore"), ButtonKind::Primary)],
+        buttons: vec![Button::new(
+            "confirm",
+            t("common.restore"),
+            ButtonKind::Primary,
+        )],
         has_confirm: true,
     });
-    r.pressed("confirm").then(|| s(&insts[r.selected.min(insts.len() - 1)], "id").to_string())
+    r.pressed("confirm")
+        .then(|| s(&insts[r.selected.min(insts.len() - 1)], "id").to_string())
 }
 
 #[derive(Debug, Clone, PartialEq)]
@@ -312,7 +430,10 @@ pub struct WorldRow {
 
 #[derive(Debug, Clone, PartialEq)]
 pub enum WorldsView {
-    Empty { title: String, body: String },
+    Empty {
+        title: String,
+        body: String,
+    },
     List {
         summary: String,
         used: f64,
@@ -332,7 +453,10 @@ pub struct WorldsPanel {
 impl WorldsPanel {
     pub fn load(&mut self, api: &dyn Api) -> Result<(), ApiError> {
         let d = api.call("list_world_trash", vec![])?;
-        let ids: Vec<String> = arr(&d, "items").iter().map(|i| s(i, "id").to_string()).collect();
+        let ids: Vec<String> = arr(&d, "items")
+            .iter()
+            .map(|i| s(i, "id").to_string())
+            .collect();
         self.picked.retain(|p| ids.contains(p));
         self.data = Some(d);
         Ok(())
@@ -353,35 +477,73 @@ impl WorldsPanel {
         self.picked.clear();
     }
     pub fn empty_enabled(&self) -> bool {
-        self.data.as_ref().is_some_and(|d| !arr(d, "items").is_empty())
+        self.data
+            .as_ref()
+            .is_some_and(|d| !arr(d, "items").is_empty())
     }
     /// A minute passed: every countdown moves (the text swaps once a minute; nothing else moves).
     pub fn tick(&mut self) {
         if let Some(Value::Array(items)) = self.data.as_mut().and_then(|d| d.get_mut("items")) {
             for i in items {
-                let left = (i["seconds_left"].as_f64().unwrap_or(0.0) - TICK_MS as f64 / 1000.0).max(0.0);
+                let left =
+                    (i["seconds_left"].as_f64().unwrap_or(0.0) - TICK_MS as f64 / 1000.0).max(0.0);
                 i["seconds_left"] = json!(left);
             }
         }
     }
     fn chosen(&self) -> Vec<Value> {
-        self.data.as_ref().map_or(vec![], |d| arr(d, "items").iter().filter(|i| self.picked.contains(s(i, "id"))).cloned().collect())
+        self.data.as_ref().map_or(vec![], |d| {
+            arr(d, "items")
+                .iter()
+                .filter(|i| self.picked.contains(s(i, "id")))
+                .cloned()
+                .collect()
+        })
     }
 
     pub fn view(&self, now: i64, offset: i64) -> Option<WorldsView> {
         let d = self.data.as_ref()?;
         let (items, stats) = (arr(d, "items"), &d["stats"]);
         if items.is_empty() {
-            return Some(WorldsView::Empty { title: t("world_trash.empty_title"), body: t_count("world_trash.empty_body", stats["keep_days"].as_i64().unwrap_or(0), &[]) });
+            return Some(WorldsView::Empty {
+                title: t("world_trash.empty_title"),
+                body: t_count(
+                    "world_trash.empty_body",
+                    stats["keep_days"].as_i64().unwrap_or(0),
+                    &[],
+                ),
+            });
         }
         let max = stats["max_bytes"].as_f64().unwrap_or(0.0);
         let size = stats["size"].as_f64().unwrap_or(0.0);
         let over_by = stats["over_by"].as_f64().unwrap_or(0.0);
         Some(WorldsView::List {
-            summary: t_count("world_trash.summary", items.len() as i64, &[("size", &format_bytes(size, true)), ("max", &format_bytes(max, true)), ("days", &stats["keep_days"].as_i64().unwrap_or(0).to_string())]),
-            used: if max > 0.0 { (size / max).min(1.0) } else { 0.0 },
+            summary: t_count(
+                "world_trash.summary",
+                items.len() as i64,
+                &[
+                    ("size", &format_bytes(size, true)),
+                    ("max", &format_bytes(max, true)),
+                    (
+                        "days",
+                        &stats["keep_days"].as_i64().unwrap_or(0).to_string(),
+                    ),
+                ],
+            ),
+            used: if max > 0.0 {
+                (size / max).min(1.0)
+            } else {
+                0.0
+            },
             over: (over_by > 0.0).then(|| {
-                (t("world_trash.over_title"), t_with("world_trash.over_body", &[("size", &format_bytes(over_by, true))]), t_count("world_trash.free_up", arr(stats, "early").len() as i64, &[]))
+                (
+                    t("world_trash.over_title"),
+                    t_with(
+                        "world_trash.over_body",
+                        &[("size", &format_bytes(over_by, true))],
+                    ),
+                    t_count("world_trash.free_up", arr(stats, "early").len() as i64, &[]),
+                )
             }),
             rows: items
                 .iter()
@@ -389,14 +551,29 @@ impl WorldsPanel {
                     let origin = if i["instance_exists"] == json!(true) {
                         t_with("world_trash.from_name", &[("name", s(i, "instance_name"))])
                     } else {
-                        let n = if s(i, "instance_name").is_empty() { t("world_trash.unknown_instance") } else { s(i, "instance_name").into() };
+                        let n = if s(i, "instance_name").is_empty() {
+                            t("world_trash.unknown_instance")
+                        } else {
+                            s(i, "instance_name").into()
+                        };
                         t_with("world_trash.from_gone", &[("name", &n)])
                     };
                     let left = i["seconds_left"].as_f64().unwrap_or(0.0);
                     WorldRow {
                         id: s(i, "id").into(),
                         title: s(i, "world_name").into(),
-                        meta: [origin, format_bytes(i["size"].as_f64().unwrap_or(0.0), true), t_with("world_trash.deleted_ago", &[("ago", &time_ago(i["deleted_at"].as_i64().unwrap_or(0), now, offset))])].join(" · "),
+                        meta: [
+                            origin,
+                            format_bytes(i["size"].as_f64().unwrap_or(0.0), true),
+                            t_with(
+                                "world_trash.deleted_ago",
+                                &[(
+                                    "ago",
+                                    &time_ago(i["deleted_at"].as_i64().unwrap_or(0), now, offset),
+                                )],
+                            ),
+                        ]
+                        .join(" · "),
                         left: time_left(left),
                         soon: left <= SOON_SECONDS,
                         reason: s(i, "reason").into(),
@@ -404,7 +581,8 @@ impl WorldsPanel {
                     }
                 })
                 .collect(),
-            selected: (!self.picked.is_empty()).then(|| t_count("worlds_move.n_selected", self.picked.len() as i64, &[])),
+            selected: (!self.picked.is_empty())
+                .then(|| t_count("worlds_move.n_selected", self.picked.len() as i64, &[])),
         })
     }
 
@@ -426,14 +604,30 @@ impl WorldsPanel {
             return;
         }
         let single = chosen.len() == 1;
-        let size: f64 = chosen.iter().map(|i| i["size"].as_f64().unwrap_or(0.0)).sum();
-        let word = if single { s(&chosen[0], "world_name").to_string() } else { chosen.len().to_string() };
+        let size: f64 = chosen
+            .iter()
+            .map(|i| i["size"].as_f64().unwrap_or(0.0))
+            .sum();
+        let word = if single {
+            s(&chosen[0], "world_name").to_string()
+        } else {
+            chosen.len().to_string()
+        };
         let title = if single {
             t_with("world_trash.delete_title_for_good", &[("title", &word)])
         } else {
             t_count("world_trash.delete_n_for_good", chosen.len() as i64, &[])
         };
-        if !confirm_typed(ui, title, t_with("world_trash.bytes_will_be_removed", &[("size", &format_bytes(size, true))]), &word, t("trash.delete_for_good")) {
+        if !confirm_typed(
+            ui,
+            title,
+            t_with(
+                "world_trash.bytes_will_be_removed",
+                &[("size", &format_bytes(size, true))],
+            ),
+            &word,
+            t("trash.delete_for_good"),
+        ) {
             return;
         }
         let ids: Vec<&str> = chosen.iter().map(|i| s(i, "id")).collect();
@@ -442,7 +636,10 @@ impl WorldsPanel {
                 for i in &ids {
                     self.picked.remove(*i);
                 }
-                ui.toast(ToastKind::Info, &t_count("world_trash.deleted_n", chosen.len() as i64, &[]));
+                ui.toast(
+                    ToastKind::Info,
+                    &t_count("world_trash.deleted_n", chosen.len() as i64, &[]),
+                );
             }
             Err(e) => ui.toast(ToastKind::Error, &e.message),
         }
@@ -462,14 +659,24 @@ impl WorldsPanel {
         if !confirm(
             ui,
             &t("world_trash.empty_q"),
-            &t_count("world_trash.confirm_empty", items.len() as i64, &[("size", &format_bytes(d["stats"]["size"].as_f64().unwrap_or(0.0), true))]),
+            &t_count(
+                "world_trash.confirm_empty",
+                items.len() as i64,
+                &[(
+                    "size",
+                    &format_bytes(d["stats"]["size"].as_f64().unwrap_or(0.0), true),
+                )],
+            ),
             &t("world_trash.empty"),
             true,
         ) {
             return;
         }
         match api.call("empty_world_trash", vec![]) {
-            Ok(n) => ui.toast(ToastKind::Info, &t_count("world_trash.deleted_n", n.as_i64().unwrap_or(0), &[])),
+            Ok(n) => ui.toast(
+                ToastKind::Info,
+                &t_count("world_trash.deleted_n", n.as_i64().unwrap_or(0), &[]),
+            ),
             Err(e) => ui.toast(ToastKind::Error, &e.message),
         }
         self.picked.clear();
@@ -479,8 +686,15 @@ impl WorldsPanel {
     /// The over-limit banner's "Free up": delete the worlds the backend says would leave first.
     pub fn free_up(&mut self, api: &dyn Api, ui: &dyn Ui) {
         let Some(d) = &self.data else { return };
-        let early: Vec<&str> = arr(&d["stats"], "early").iter().filter_map(Value::as_str).collect();
-        let chosen: Vec<Value> = arr(d, "items").iter().filter(|i| early.contains(&s(i, "id"))).cloned().collect();
+        let early: Vec<&str> = arr(&d["stats"], "early")
+            .iter()
+            .filter_map(Value::as_str)
+            .collect();
+        let chosen: Vec<Value> = arr(d, "items")
+            .iter()
+            .filter(|i| early.contains(&s(i, "id")))
+            .cloned()
+            .collect();
         if !chosen.is_empty() {
             self.purge(api, ui, &chosen);
         }
@@ -505,8 +719,18 @@ mod tests {
 
     #[test]
     fn tabs_and_hash() {
-        assert_eq!((tab_from(Some("worlds")), tab_from(Some("x")), tab_from(None)), ("worlds", "items", "items"));
-        assert_eq!((tab_hash("items").as_str(), tab_hash("worlds").as_str()), ("#/trash", "#/trash?tab=worlds"));
+        assert_eq!(
+            (
+                tab_from(Some("worlds")),
+                tab_from(Some("x")),
+                tab_from(None)
+            ),
+            ("worlds", "items", "items")
+        );
+        assert_eq!(
+            (tab_hash("items").as_str(), tab_hash("worlds").as_str()),
+            ("#/trash", "#/trash?tab=worlds")
+        );
         assert_eq!(days_left(1000 + 86400 + 1, 1000), 2);
         assert_eq!(days_left(0, 1000), 0);
     }
@@ -517,22 +741,41 @@ mod tests {
         api.ok("list_trash", trash_data());
         let mut p = ItemsPanel::default();
         p.load(&api).unwrap();
-        let ItemsView::List { rows, chips, used, none, .. } = p.view(1000, 0).unwrap() else { panic!() };
+        let ItemsView::List {
+            rows,
+            chips,
+            used,
+            none,
+            ..
+        } = p.view(1000, 0).unwrap()
+        else {
+            panic!()
+        };
         assert_eq!(rows.len(), 3);
-        assert_eq!(rows.iter().map(|r| r.soon).collect::<Vec<_>>(), [false, true, false]);
+        assert_eq!(
+            rows.iter().map(|r| r.soon).collect::<Vec<_>>(),
+            [false, true, false]
+        );
         assert_eq!(chips.len(), 4);
         assert!((used - 0.5).abs() < 1e-9 && none.is_none());
         p.kind = "pack".into();
         p.set_query("  LB ");
-        let ItemsView::List { rows, .. } = p.view(1000, 0).unwrap() else { panic!() };
+        let ItemsView::List { rows, .. } = p.view(1000, 0).unwrap() else {
+            panic!()
+        };
         assert_eq!(rows.len(), 1);
         p.set_query("zzz");
-        let ItemsView::List { none, .. } = p.view(1000, 0).unwrap() else { panic!() };
+        let ItemsView::List { none, .. } = p.view(1000, 0).unwrap() else {
+            panic!()
+        };
         assert!(none.is_some());
         p.kind = "gone".into();
         p.set_query("");
         p.view(1000, 0);
-        assert_eq!(p.kind, "", "a filter for a kind that left the trash is dropped");
+        assert_eq!(
+            p.kind, "",
+            "a filter for a kind that left the trash is dropped"
+        );
         let api = FakeApi::new();
         api.ok("list_trash", json!({"items":[],"stats":{}}));
         p.load(&api).unwrap();
@@ -543,16 +786,31 @@ mod tests {
     fn restore_never_overwrites_and_asks_for_a_copy() {
         let (api, ui) = setup();
         api.ok("list_trash", trash_data());
-        api.on("restore_trash", Err(err("trash_conflict", "A mod with that name exists.")));
-        api.on("restore_trash", Err(err("trash_conflict", "A mod with that name exists.")));
+        api.on(
+            "restore_trash",
+            Err(err("trash_conflict", "A mod with that name exists.")),
+        );
+        api.on(
+            "restore_trash",
+            Err(err("trash_conflict", "A mod with that name exists.")),
+        );
         api.ok("restore_trash", json!({"name":"x (copy)"}));
         let mut p = ItemsPanel::default();
         p.restore(&api, &ui, &item("a", "mod", 0));
-        assert!(ui.asked.lock().unwrap().len() == 1 && api.calls("restore_trash").len() == 1, "dismissed: stays asked, nothing more sent");
+        assert!(
+            ui.asked.lock().unwrap().len() == 1 && api.calls("restore_trash").len() == 1,
+            "dismissed: stays asked, nothing more sent"
+        );
         ui.press("confirm");
         p.restore(&api, &ui, &item("a", "mod", 0));
         let c = api.calls("restore_trash");
-        assert_eq!((c[1].clone(), c[2].clone()), (vec![json!("a"), json!("ask")], vec![json!("a"), json!("copy")]));
+        assert_eq!(
+            (c[1].clone(), c[2].clone()),
+            (
+                vec![json!("a"), json!("ask")],
+                vec![json!("a"), json!("copy")]
+            )
+        );
         assert!(ui.toast_texts()[0].contains("x (copy)"));
         assert_eq!(api.calls("list_trash").len(), 1, "reloaded after the copy");
         let (api, ui) = setup();
@@ -582,7 +840,9 @@ mod tests {
         assert_eq!(api.calls("empty_trash").len(), 1);
         assert!(ui.toast_texts().last().unwrap().contains('3'));
         let asked = ui.asked.lock().unwrap();
-        assert!(asked.iter().all(|a| a.buttons.last().unwrap().kind == ButtonKind::Danger));
+        assert!(asked
+            .iter()
+            .all(|a| a.buttons.last().unwrap().kind == ButtonKind::Danger));
     }
 
     fn world(id: &str, name: &str, secs: f64) -> Value {
@@ -599,7 +859,10 @@ mod tests {
         p.pick("w1", true);
         ui.typed("confirm", "alpha");
         p.purge_selected(&api, &ui);
-        assert!(api.calls("purge_world_trash").is_empty(), "a wrong word is not a confirmation, whatever button the view sent");
+        assert!(
+            api.calls("purge_world_trash").is_empty(),
+            "a wrong word is not a confirmation, whatever button the view sent"
+        );
         ui.typed("confirm", " Alpha ");
         p.purge_selected(&api, &ui);
         assert_eq!(api.calls("purge_world_trash")[0], vec![json!(["w1"])]);
@@ -609,7 +872,9 @@ mod tests {
         ui.typed("confirm", "2");
         p.purge_selected(&api, &ui);
         assert_eq!(api.calls("purge_world_trash")[1], vec![json!(["w1", "w2"])]);
-        let Block::TypeToConfirm { word, .. } = &ui.asked.lock().unwrap()[2].blocks[1] else { panic!() };
+        let Block::TypeToConfirm { word, .. } = &ui.asked.lock().unwrap()[2].blocks[1] else {
+            panic!()
+        };
         assert_eq!(word, "2");
     }
 
@@ -619,15 +884,27 @@ mod tests {
         api.ok("list_world_trash", json!({"items":[world("w1","Alpha",90000.0),world("w2","Beta",100.0)],"stats":{"size":50,"max_bytes":100,"keep_days":14,"over_by":20,"early":["w2"]}}));
         let mut p = WorldsPanel::default();
         p.load(&api).unwrap();
-        let WorldsView::List { rows, over, used, .. } = p.view(0, 0).unwrap() else { panic!() };
-        assert_eq!(rows.iter().map(|r| r.soon).collect::<Vec<_>>(), [false, true]);
+        let WorldsView::List {
+            rows, over, used, ..
+        } = p.view(0, 0).unwrap()
+        else {
+            panic!()
+        };
+        assert_eq!(
+            rows.iter().map(|r| r.soon).collect::<Vec<_>>(),
+            [false, true]
+        );
         assert!(over.is_some() && (used - 0.5).abs() < 1e-9);
         p.tick();
-        let WorldsView::List { rows, .. } = p.view(0, 0).unwrap() else { panic!() };
+        let WorldsView::List { rows, .. } = p.view(0, 0).unwrap() else {
+            panic!()
+        };
         assert_eq!(rows[1].left, time_left(40.0));
         p.tick();
         p.tick();
-        let WorldsView::List { rows, .. } = p.view(0, 0).unwrap() else { panic!() };
+        let WorldsView::List { rows, .. } = p.view(0, 0).unwrap() else {
+            panic!()
+        };
         assert_eq!(rows[1].left, time_left(0.0), "never negative");
     }
 
@@ -649,16 +926,28 @@ mod tests {
         let it = world("w1", "Alpha", 1.0);
         api.ok("restore_world_trash", json!({"renamed":false}));
         assert!(restore_flow(&api, &ui, &it));
-        assert_eq!(api.calls("restore_world_trash")[0], vec![json!("w1"), json!(""), json!("ask")]);
+        assert_eq!(
+            api.calls("restore_world_trash")[0],
+            vec![json!("w1"), json!(""), json!("ask")]
+        );
         assert!(ui.asked.lock().unwrap().is_empty());
         // instance gone, then the name is taken
         let (api, ui) = setup();
-        api.on("restore_world_trash", Err(err("world_trash_no_instance", "gone")));
+        api.on(
+            "restore_world_trash",
+            Err(err("world_trash_no_instance", "gone")),
+        );
         let mut conflict = err("world_conflict", "taken");
         conflict.details = json!({"name":"Alpha (1)"});
         api.on("restore_world_trash", Err(conflict));
-        api.ok("restore_world_trash", json!({"renamed":true,"name":"Alpha 2"}));
-        api.ok("list_instances", json!({"instances":[{"id":"i1","name":"One"},{"id":"i2","name":"Two"}]}));
+        api.ok(
+            "restore_world_trash",
+            json!({"renamed":true,"name":"Alpha 2"}),
+        );
+        api.ok(
+            "list_instances",
+            json!({"instances":[{"id":"i1","name":"One"},{"id":"i2","name":"Two"}]}),
+        );
         ui.pick("confirm", 1);
         ui.press("rename");
         assert!(restore_flow(&api, &ui, &it));
@@ -666,7 +955,9 @@ mod tests {
         assert_eq!(c[1], vec![json!("w1"), json!("i2"), json!("ask")]);
         assert_eq!(c[2], vec![json!("w1"), json!("i2"), json!("rename")]);
         assert!(ui.toast_texts()[0].contains("Alpha 2"));
-        assert!(matches!(&ui.asked.lock().unwrap()[1].blocks[0], Block::Text { text, .. } if text.contains("Alpha (1)")));
+        assert!(
+            matches!(&ui.asked.lock().unwrap()[1].blocks[0], Block::Text { text, .. } if text.contains("Alpha (1)"))
+        );
     }
 
     #[test]
@@ -674,12 +965,21 @@ mod tests {
         let (api, ui) = setup();
         let it = world("w1", "Alpha", 1.0);
         api.on("restore_world_trash", Err(err("world_conflict", "taken")));
-        assert!(!restore_flow(&api, &ui, &it), "dismissing the name question stops");
+        assert!(
+            !restore_flow(&api, &ui, &it),
+            "dismissing the name question stops"
+        );
         let (api, ui) = setup();
-        api.on("restore_world_trash", Err(err("world_trash_no_instance", "gone")));
+        api.on(
+            "restore_world_trash",
+            Err(err("world_trash_no_instance", "gone")),
+        );
         api.ok("list_instances", json!({"instances":[]}));
         assert!(!restore_flow(&api, &ui, &it));
-        assert_eq!(ui.toast_texts(), [t("world_trash.no_instance_to_restore_into")]);
+        assert_eq!(
+            ui.toast_texts(),
+            [t("world_trash.no_instance_to_restore_into")]
+        );
         let (api, ui) = setup();
         api.on("restore_world_trash", Err(err("io", "disk")));
         assert!(!restore_flow(&api, &ui, &it));
@@ -689,13 +989,18 @@ mod tests {
     #[test]
     fn selection_survives_reloads_only_for_worlds_that_remain() {
         let (api, _) = setup();
-        api.ok("list_world_trash", json!({"items":[world("w1","A",1.0)],"stats":{"size":1,"max_bytes":10,"keep_days":14}}));
+        api.ok(
+            "list_world_trash",
+            json!({"items":[world("w1","A",1.0)],"stats":{"size":1,"max_bytes":10,"keep_days":14}}),
+        );
         let mut p = WorldsPanel::default();
         p.pick("w1", true);
         p.pick("gone", true);
         p.load(&api).unwrap();
         assert_eq!(p.picked.len(), 1);
-        let WorldsView::List { selected, .. } = p.view(0, 0).unwrap() else { panic!() };
+        let WorldsView::List { selected, .. } = p.view(0, 0).unwrap() else {
+            panic!()
+        };
         assert!(selected.is_some());
         p.clear_selection();
         assert!(p.picked.is_empty());
