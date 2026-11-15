@@ -54,3 +54,8 @@ Debug build, Linux/Wayland, 12 s after start: empty shell 160 MB, gallery open (
 6. Security: external links only through `external_plan` (backend decides, same copy); markdown only turns https links into links; names reject
    `<>{}`, `://`, `url(`; nothing renders tokens.
 7. No backend crate and nothing under `vortexmc/ui` changed.
+
+## Known flake
+
+`i18n::tests::plural_forms_and_fallback_to_other` failed once in 4 full runs after the merge (global locale state shared by parallel
+tests); it passed alone and on re-runs. Not investigated further.

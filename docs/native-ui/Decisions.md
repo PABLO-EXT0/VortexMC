@@ -28,3 +28,14 @@ The goldens are webview screenshots of whole pages; U3 owns only the chrome. The
 **10. Preset ids.** `save_preset` in Rust makes `u-<base36 seed>` (any id the Python rules accept: `^[a-z0-9][a-z0-9-]{0,39}$`). Imported files get their content-hash id from the backend's `import_preset` (frozen); the native UI calls it, it does not re-implement `add_record`.
 
 **11. `Theme::apply` now runs the whole colour pipeline.** U1's `apply` set attributes and a few inline variables; U3 adds `apply_look` (colorcore `css_vars`: palette after tint, warmth, border strength, overrides, accent fill, backdrop tones, glass numbers, `data-surface`, `data-glass`). It also fixes two evaluator gaps found by the golden test: `color-mix(... calc(var(--glass-a1) * 100%) ...)` (glass fills resolved to nothing) and `html:is([data-layout=a], [data-layout=b])` selectors (the `--cr-*` and `--lc-*` tokens were never declared for a layout).
+
+## 2026-11-15 U2 (widget kit)
+
+- **Dates and relative time without ICU.** Options: add an ICU/`icu` crate (large), hand tables for en only, hand tables for all 40 locales.
+  Chosen: English month names for `en*`, numeric d.m.y elsewhere, English "N min. ago". Why: no new dependency and no RAM for locale data; wrong only for
+  non-English date wording. Revisit in U9/U10 if a locale review objects.
+- **Sound output without an audio crate.** Options: `cpal`/`rodio` (new dependency, ALSA/CoreAudio link), system player command, no sound.
+  Chosen: synthesize PCM, write a temp WAV and run the first available system player on a thread. Why: no dependency, zero cost until a cue plays.
+- **`dom.js` row.** Options: `disputed` (needs a human) or `n/a`. Chosen: `n/a` with reason, since the hyperscript helper has no counterpart in a declarative UI.
+- **Theme global split.** `Theme` moved to `ui/theme.slint` (re-exported from `shell.slint`) so kit and gallery can import it without a cycle; ~20 tokens added.
+- **Radio is its own component** (Slint needs a constant accessible role), and `Check` is checkbox only.
