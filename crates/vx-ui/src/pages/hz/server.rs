@@ -3,7 +3,7 @@
 //! a console command line.
 
 use super::{bo, fail, st, tr, tw};
-use crate::pages::port::{Api, Block, Button, ButtonKind, Ask, Ui};
+use crate::pages::port::{Api, Ask, Block, Button, ButtonKind, Ui};
 use crate::pages::snap::{ActSpec, RowSpec, Snap};
 use serde_json::{json, Value};
 use std::collections::BTreeMap;
@@ -22,7 +22,12 @@ pub struct Setup {
 
 impl Default for Setup {
     fn default() -> Self {
-        Self { eula: false, offline: false, world: "world".into(), port: DEFAULT_PORT }
+        Self {
+            eula: false,
+            offline: false,
+            world: "world".into(),
+            port: DEFAULT_PORT,
+        }
     }
 }
 
@@ -35,7 +40,9 @@ pub fn clamp_port(v: i64) -> i64 {
 pub fn finished_server_tasks(tasks: &BTreeMap<String, Value>) -> usize {
     tasks
         .values()
-        .filter(|t| st(t, "name").ends_with("Horizon server") && t["finished"].as_f64().unwrap_or(0.0) > 0.0)
+        .filter(|t| {
+            st(t, "name").ends_with("Horizon server") && t["finished"].as_f64().unwrap_or(0.0) > 0.0
+        })
         .count()
 }
 
@@ -50,7 +57,10 @@ pub struct Server {
 
 impl Server {
     pub fn new(ready: bool) -> Self {
-        Self { ready, ..Self::default() }
+        Self {
+            ready,
+            ..Self::default()
+        }
     }
 
     /// `draw()`: nothing when the runtime is not ready or the server is not available here.
@@ -77,20 +87,30 @@ impl Server {
         self.status.as_ref().is_some_and(|s| bo(s, "configured"))
     }
     pub fn running(&self) -> bool {
-        self.status.as_ref().is_some_and(|s| st(s, "phase") == "running")
+        self.status
+            .as_ref()
+            .is_some_and(|s| st(s, "phase") == "running")
     }
 
     /// `pollLogs()`: a failed poll is ignored, the next one retries.
     pub fn poll_logs(&mut self, api: &dyn Api) {
         if let Ok(v) = api.call("horizon_server_logs", vec![]) {
-            self.logs = v.as_array().map(|a| a.iter().filter_map(|l| l.as_str().map(String::from)).collect()).unwrap_or_default();
+            self.logs = v
+                .as_array()
+                .map(|a| {
+                    a.iter()
+                        .filter_map(|l| l.as_str().map(String::from))
+                        .collect()
+                })
+                .unwrap_or_default();
         }
     }
 
     /// The setup button.
     pub fn set_up(&mut self, api: &dyn Api, ui: &dyn Ui) {
         let s = &self.setup;
-        let args = json!({"eula": s.eula, "world": s.world.trim(), "port": s.port, "offline": s.offline});
+        let args =
+            json!({"eula": s.eula, "world": s.world.trim(), "port": s.port, "offline": s.offline});
         match api.call("horizon_server_setup", vec![args]) {
             Ok(_) => self.draw(api, ui),
             Err(e) => fail(ui, &e),
@@ -126,12 +146,34 @@ impl Server {
         let r = ui.ask(Ask {
             title: tr("horizon_server.dedicated_server"),
             blocks: vec![
-                Block::Input { id: "world", label: tr("common.world"), initial: self.setup.world.clone() },
-                Block::Input { id: "port", label: tr("horizon_server.port"), initial: self.setup.port.to_string() },
-                Block::Check { id: "offline", label: tr("horizon_server.offline_mode"), hint: tr("horizon_server.lets_players_join_without_microsoft_sign"), required: false },
-                Block::Check { id: "eula", label: tr("horizon_server.i_agree_to_the_minecraft_eula"), hint: tr("horizon_server.i_agree_to_the_minecraft_eula_2"), required: false },
+                Block::Input {
+                    id: "world",
+                    label: tr("common.world"),
+                    initial: self.setup.world.clone(),
+                },
+                Block::Input {
+                    id: "port",
+                    label: tr("horizon_server.port"),
+                    initial: self.setup.port.to_string(),
+                },
+                Block::Check {
+                    id: "offline",
+                    label: tr("horizon_server.offline_mode"),
+                    hint: tr("horizon_server.lets_players_join_without_microsoft_sign"),
+                    required: false,
+                },
+                Block::Check {
+                    id: "eula",
+                    label: tr("horizon_server.i_agree_to_the_minecraft_eula"),
+                    hint: tr("horizon_server.i_agree_to_the_minecraft_eula_2"),
+                    required: false,
+                },
             ],
-            buttons: vec![Button::new("confirm", tr("horizon_server.set_up_server"), ButtonKind::Primary)],
+            buttons: vec![Button::new(
+                "confirm",
+                tr("horizon_server.set_up_server"),
+                ButtonKind::Primary,
+            )],
             has_confirm: true,
         });
         if !r.pressed("confirm") {
@@ -162,7 +204,11 @@ impl Server {
         if !self.configured() {
             let mut r = RowSpec::row("server-setup", &tr("horizon_server.set_up_server"));
             r.sub = tr("horizon_server.minecraft_eula");
-            r.acts = vec![ActSpec::new("setup", &tr("horizon_server.set_up_server"), "primary")];
+            r.acts = vec![ActSpec::new(
+                "setup",
+                &tr("horizon_server.set_up_server"),
+                "primary",
+            )];
             sn.rows.push(r);
             return;
         }
@@ -185,7 +231,9 @@ impl Server {
             } else {
                 ActSpec::new("start", &tr("horizon_server.start"), "primary").icon("play")
             },
-            ActSpec::new("refresh", "", "ghost").icon("refresh-cw").a11y(&tr("horizon_server.refresh")),
+            ActSpec::new("refresh", "", "ghost")
+                .icon("refresh-cw")
+                .a11y(&tr("horizon_server.refresh")),
         ];
         head.title = String::new();
         sn.rows.push(head);
@@ -195,7 +243,10 @@ impl Server {
             r.mono = line.clone();
             sn.rows.push(r);
         }
-        sn.field = Some((tr("horizon_server.console_command"), tr("horizon_server.console_command_for_example_list")));
+        sn.field = Some((
+            tr("horizon_server.console_command"),
+            tr("horizon_server.console_command_for_example_list"),
+        ));
         // Enter in the box sends the command (the field commits); no button
     }
 }
@@ -212,7 +263,10 @@ mod tests {
         let ui = FakeUi::default();
         let mut s = Server::new(false);
         s.draw(&api, &ui);
-        assert!(api.names().is_empty(), "no status call before the runtime is ready");
+        assert!(
+            api.names().is_empty(),
+            "no status call before the runtime is ready"
+        );
         let mut sn = Snap::default();
         s.fill(&mut sn);
         assert_eq!(sn.rows[0].title, "Dedicated server");
@@ -223,7 +277,10 @@ mod tests {
     fn an_unconfigured_server_offers_setup_and_sends_the_form_as_written() {
         crate::i18n::set_locale("en");
         let api = FakeApi::new();
-        api.ok("horizon_server_status", json!({"available": true, "configured": false, "phase": "stopped"}));
+        api.ok(
+            "horizon_server_status",
+            json!({"available": true, "configured": false, "phase": "stopped"}),
+        );
         api.ok("horizon_server_setup", json!(true));
         let ui = FakeUi::default();
         let mut s = Server::new(true);
@@ -232,18 +289,43 @@ mod tests {
         s.fill(&mut sn);
         assert_eq!(sn.rows[0].acts[0].id, "setup");
         // the person fills the dialog: world with spaces, a big port, offline on, the EULA ticked
-        ui.answers.lock().unwrap().push_back(crate::pages::port::Reply {
-            button: Some("confirm".into()),
-            inputs: vec![("world".into(), "  My World ".into()), ("port".into(), "99999".into())],
-            checks: vec!["eula".into(), "offline".into()],
-            ..Default::default()
-        });
+        ui.answers
+            .lock()
+            .unwrap()
+            .push_back(crate::pages::port::Reply {
+                button: Some("confirm".into()),
+                inputs: vec![
+                    ("world".into(), "  My World ".into()),
+                    ("port".into(), "99999".into()),
+                ],
+                checks: vec!["eula".into(), "offline".into()],
+                ..Default::default()
+            });
         assert!(s.ask_setup(&ui));
         let asked = ui.asked.lock().unwrap()[0].clone();
-        assert!(matches!(&asked.blocks[3], Block::Check { id: "eula", required: false, .. }), "the EULA is never pre-ticked");
+        assert!(
+            matches!(
+                &asked.blocks[3],
+                Block::Check {
+                    id: "eula",
+                    required: false,
+                    ..
+                }
+            ),
+            "the EULA is never pre-ticked"
+        );
         s.set_up(&api, &ui);
-        assert_eq!(api.calls("horizon_server_setup"), vec![vec![json!({"eula": true, "world": "My World", "port": 65535, "offline": true})]]);
-        assert_eq!(api.calls("horizon_server_status").len(), 2, "the card is drawn again");
+        assert_eq!(
+            api.calls("horizon_server_setup"),
+            vec![vec![
+                json!({"eula": true, "world": "My World", "port": 65535, "offline": true})
+            ]]
+        );
+        assert_eq!(
+            api.calls("horizon_server_status").len(),
+            2,
+            "the card is drawn again"
+        );
     }
 
     #[test]
@@ -254,7 +336,10 @@ mod tests {
         assert!(!s.ask_setup(&ui));
         assert_eq!(s.setup, Setup::default());
         let api = FakeApi::new();
-        api.set("horizon_server_setup", Err(err("eula", "Agree to the EULA first")));
+        api.set(
+            "horizon_server_setup",
+            Err(err("eula", "Agree to the EULA first")),
+        );
         s.set_up(&api, &ui);
         assert_eq!(ui.toast_texts(), ["Agree to the EULA first"]);
     }
@@ -263,8 +348,14 @@ mod tests {
     fn a_running_server_shows_tps_polls_logs_and_takes_commands() {
         crate::i18n::set_locale("en");
         let api = FakeApi::new();
-        api.ok("horizon_server_status", json!({"available": true, "configured": true, "phase": "running", "tps": 19.9}));
-        api.ok("horizon_server_logs", json!(["[Server] Done", "[Server] 1 player"]));
+        api.ok(
+            "horizon_server_status",
+            json!({"available": true, "configured": true, "phase": "running", "tps": 19.9}),
+        );
+        api.ok(
+            "horizon_server_logs",
+            json!(["[Server] Done", "[Server] 1 player"]),
+        );
         api.ok("horizon_server_command", json!(true));
         api.ok("horizon_server_stop", json!(true));
         let ui = FakeUi::default();
@@ -273,14 +364,20 @@ mod tests {
         assert!(s.running());
         let mut sn = Snap::default();
         s.fill(&mut sn);
-        assert_eq!(sn.rows[0].badges[0], ("ok".to_string(), "Running · 19.9 TPS".to_string()));
+        assert_eq!(
+            sn.rows[0].badges[0],
+            ("ok".to_string(), "Running · 19.9 TPS".to_string())
+        );
         assert_eq!(sn.rows[0].acts[0].id, "stop");
         assert_eq!(sn.rows[1].mono, "[Server] Done");
         assert!(sn.field.is_some());
         assert!(!s.command(&api, &ui, "   "), "a blank line is ignored");
         assert!(api.calls("horizon_server_command").is_empty());
         assert!(s.command(&api, &ui, "list"));
-        assert_eq!(api.calls("horizon_server_command"), vec![vec![json!("list")]]);
+        assert_eq!(
+            api.calls("horizon_server_command"),
+            vec![vec![json!("list")]]
+        );
         s.run(&api, &ui, "horizon_server_stop");
         assert_eq!(api.names().last().unwrap(), "horizon_server_stop");
         api.set("horizon_server_command", Err(err("x", "not running")));
@@ -292,7 +389,10 @@ mod tests {
     fn a_stopped_server_offers_start_and_its_phase_in_words() {
         crate::i18n::set_locale("en");
         let api = FakeApi::new();
-        api.ok("horizon_server_status", json!({"available": true, "configured": true, "phase": "stopped"}));
+        api.ok(
+            "horizon_server_status",
+            json!({"available": true, "configured": true, "phase": "stopped"}),
+        );
         api.set("horizon_server_logs", Err(err("x", "unused")));
         let mut s = Server::new(true);
         s.draw(&api, &FakeUi::default());
@@ -300,8 +400,15 @@ mod tests {
         s.fill(&mut sn);
         assert_eq!(sn.rows[0].badges[0].1, "stopped");
         assert_eq!(sn.rows[0].acts[0].id, "start");
-        assert!(api.calls("horizon_server_logs").is_empty(), "a stopped server is not polled");
-        let tasks: BTreeMap<String, Value> = [("1".to_string(), json!({"name": "Starting Horizon server", "finished": 2.0}))].into();
+        assert!(
+            api.calls("horizon_server_logs").is_empty(),
+            "a stopped server is not polled"
+        );
+        let tasks: BTreeMap<String, Value> = [(
+            "1".to_string(),
+            json!({"name": "Starting Horizon server", "finished": 2.0}),
+        )]
+        .into();
         assert_eq!(finished_server_tasks(&tasks), 1);
         assert_eq!(clamp_port(0), 1);
     }

@@ -132,7 +132,9 @@ impl AskForm {
     /// Every `required` checkbox is ticked.
     fn gate_open(&self) -> bool {
         self.ask.blocks.iter().all(|b| match b {
-            Block::Check { id, required: true, .. } => self.ticked.contains(id),
+            Block::Check {
+                id, required: true, ..
+            } => self.ticked.contains(id),
             _ => true,
         })
     }
@@ -189,21 +191,27 @@ impl Form for AskForm {
                 }
                 Block::Select { label, .. } => out.push(Blk::new("select", label, "")),
                 Block::TypeToConfirm { label, word } => out.push(Blk::new("type", label, word)),
-                Block::Check { id, label, hint, .. } => out.push(
+                Block::Check {
+                    id, label, hint, ..
+                } => out.push(
                     Blk::new("check", label, hint)
                         .id(id)
                         .checked(self.ticked.contains(id)),
                 ),
                 Block::Mono { text } => out.push(Blk::new("mono", "", text)),
                 Block::Area { id, label, initial } => out.push(
-                    Blk::new("area", label, "")
-                        .id(id)
-                        .initial(self.inputs.get(*id).map_or(initial.as_str(), String::as_str)),
+                    Blk::new("area", label, "").id(id).initial(
+                        self.inputs
+                            .get(*id)
+                            .map_or(initial.as_str(), String::as_str),
+                    ),
                 ),
                 Block::Input { id, label, initial } => out.push(
-                    Blk::new("input", label, "")
-                        .id(id)
-                        .initial(self.inputs.get(*id).map_or(initial.as_str(), String::as_str)),
+                    Blk::new("input", label, "").id(id).initial(
+                        self.inputs
+                            .get(*id)
+                            .map_or(initial.as_str(), String::as_str),
+                    ),
                 ),
             }
         }
@@ -256,11 +264,9 @@ impl Form for AskForm {
         self.typed.clone()
     }
     fn text(&mut self, id: &str, text: &str) {
-        let known = self
-            .ask
-            .blocks
-            .iter()
-            .any(|b| matches!(b, Block::Input { id: k, .. } | Block::Area { id: k, .. } if *k == id));
+        let known = self.ask.blocks.iter().any(
+            |b| matches!(b, Block::Input { id: k, .. } | Block::Area { id: k, .. } if *k == id),
+        );
         if known {
             self.inputs.insert(id.to_string(), text.to_string());
         } else {
@@ -305,7 +311,10 @@ impl Form for AskForm {
                 .filter_map(|b| match b {
                     Block::Input { id, initial, .. } | Block::Area { id, initial, .. } => Some((
                         id.to_string(),
-                        self.inputs.get(*id).cloned().unwrap_or_else(|| initial.clone()),
+                        self.inputs
+                            .get(*id)
+                            .cloned()
+                            .unwrap_or_else(|| initial.clone()),
                     )),
                     _ => None,
                 })

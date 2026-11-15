@@ -24,7 +24,11 @@ pub fn kinds() -> Vec<(&'static str, String)> {
 
 /// `SORTS`.
 pub fn sorts() -> Vec<(&'static str, String)> {
-    vec![("downloads", tr("hmods.sort_downloads")), ("newest", tr("hmods.sort_newest")), ("name", tr("hmods.sort_name"))]
+    vec![
+        ("downloads", tr("hmods.sort_downloads")),
+        ("newest", tr("hmods.sort_newest")),
+        ("name", tr("hmods.sort_name")),
+    ]
 }
 
 #[derive(Debug, Clone, PartialEq)]
@@ -38,8 +42,17 @@ pub struct Query {
 impl Query {
     /// An unknown `?kind=` falls back to All.
     pub fn new(kind: &str) -> Self {
-        let kind = if kinds().iter().any(|(k, _)| *k == kind) { kind } else { "" };
-        Query { query: String::new(), kind: kind.into(), category: String::new(), sort: "downloads".into() }
+        let kind = if kinds().iter().any(|(k, _)| *k == kind) {
+            kind
+        } else {
+            ""
+        };
+        Query {
+            query: String::new(),
+            kind: kind.into(),
+            category: String::new(),
+            sort: "downloads".into(),
+        }
     }
 }
 
@@ -58,7 +71,16 @@ pub struct Page {
 
 impl Page {
     pub fn new(instance: Value, kind: &str) -> Self {
-        Page { instance, q: Query::new(kind), hits: vec![], categories: vec![], busy: Default::default(), error: None, loaded: false, seq: 0 }
+        Page {
+            instance,
+            q: Query::new(kind),
+            hits: vec![],
+            categories: vec![],
+            busy: Default::default(),
+            error: None,
+            loaded: false,
+            seq: 0,
+        }
     }
     pub fn nightly(&self) -> bool {
         st(&self.instance, "horizon_channel") != "native"
@@ -77,7 +99,10 @@ impl Page {
         match r {
             Ok(res) => {
                 self.hits = al(&res, "hits").to_vec();
-                self.categories = al(&res, "categories").iter().filter_map(|c| c.as_str().map(String::from)).collect();
+                self.categories = al(&res, "categories")
+                    .iter()
+                    .filter_map(|c| c.as_str().map(String::from))
+                    .collect();
                 if !self.categories.contains(&self.q.category) {
                     self.q.category.clear();
                 }
@@ -90,7 +115,16 @@ impl Page {
     pub fn search(&mut self, api: &dyn Api) {
         let t = self.begin();
         let q = self.q.clone();
-        let r = api.call("horizon_registry_search", vec![json!(st(&self.instance, "id")), json!(q.query), json!(q.kind), json!(q.category), json!(q.sort)]);
+        let r = api.call(
+            "horizon_registry_search",
+            vec![
+                json!(st(&self.instance, "id")),
+                json!(q.query),
+                json!(q.kind),
+                json!(q.category),
+                json!(q.sort),
+            ],
+        );
         self.apply(t, r);
     }
 
@@ -100,10 +134,29 @@ impl Page {
             return None;
         }
         if bo(hit, "installed") {
-            return Some(ActSpec::new("installed", &tr(if bo(hit, "has_update") { "hmods.update_available" } else { "hmods.installed" }), "ghost").off());
+            return Some(
+                ActSpec::new(
+                    "installed",
+                    &tr(if bo(hit, "has_update") {
+                        "hmods.update_available"
+                    } else {
+                        "hmods.installed"
+                    }),
+                    "ghost",
+                )
+                .off(),
+            );
         }
         let busy = self.busy.contains(st(hit, "id"));
-        let mut a = ActSpec::new("install", &tr(if busy { "discover.installing" } else { "common.install" }), "secondary");
+        let mut a = ActSpec::new(
+            "install",
+            &tr(if busy {
+                "discover.installing"
+            } else {
+                "common.install"
+            }),
+            "secondary",
+        );
         a.enabled = !busy;
         a.busy = busy;
         Some(a)
@@ -114,20 +167,33 @@ impl Page {
         if bo(hit, "official") {
             tags.push(("".to_string(), tr("horizon_native.official")));
         }
-        tags.push((if bo(hit, "signed") { "" } else { "warn" }.to_string(), tr(if bo(hit, "signed") { "horizon_native.signed" } else { "horizon_native.not_signed" })));
+        tags.push((
+            if bo(hit, "signed") { "" } else { "warn" }.to_string(),
+            tr(if bo(hit, "signed") {
+                "horizon_native.signed"
+            } else {
+                "horizon_native.not_signed"
+            }),
+        ));
         for extra in [st(hit, "version"), st(hit, "license")] {
             if !extra.is_empty() {
                 tags.push((String::new(), extra.to_string()));
             }
         }
-        let note = if st(hit, "cannot").is_empty() { st(hit, "permission") } else { st(hit, "cannot") };
+        let note = if st(hit, "cannot").is_empty() {
+            st(hit, "permission")
+        } else {
+            st(hit, "cannot")
+        };
         let mut acts: Vec<ActSpec> = self.action(hit).into_iter().collect();
         acts.push(ActSpec::new("details", &tr("hmods.details"), "ghost"));
         CardSpec {
             key: st(hit, "id").to_string(),
             title: st(hit, "title").to_string(),
             meta: content::project_meta(hit),
-            summary: format!("{}\n{}", st(hit, "summary"), note).trim().to_string(),
+            summary: format!("{}\n{}", st(hit, "summary"), note)
+                .trim()
+                .to_string(),
             tags,
             age: content::age(st(hit, "updated"), now, 0),
             icon_url: st(hit, "icon").to_string(),
@@ -138,22 +204,65 @@ impl Page {
     }
 
     pub fn snap(&self, note: Option<NoticeSpec>, now: i64) -> Snap {
-        let mut sn = Snap { page: "discover".into(), heading: tr("common.discover"), state: "ready".into(), ..Snap::default() };
-        sn.tabs = kinds().into_iter().map(|(k, l)| (k.to_string(), l, 0)).collect();
+        let mut sn = Snap {
+            page: "discover".into(),
+            heading: tr("common.discover"),
+            state: "ready".into(),
+            ..Snap::default()
+        };
+        sn.tabs = kinds()
+            .into_iter()
+            .map(|(k, l)| (k.to_string(), l, 0))
+            .collect();
         sn.tab = self.q.kind.clone();
-        sn.field = Some((tr("discover_filters.search_2"), tr("discover_filters.search")));
+        sn.field = Some((
+            tr("discover_filters.search_2"),
+            tr("discover_filters.search"),
+        ));
         sn.target = Some((
-            tw("horizon_native.registry_intro", &[("name", st(&self.instance, "name"))]),
+            tw(
+                "horizon_native.registry_intro",
+                &[("name", st(&self.instance, "name"))],
+            ),
             st(&self.instance, "name").to_string(),
             crate::kit::play::instance_label(&crate::kit::play::Inst::from_value(&self.instance)),
         ));
         sn.filters = vec![
-            ActSpec::new("category", &format!("{}: {}", tr("hmods.category"), if self.q.category.is_empty() { tr("hmods.all_categories") } else { self.q.category.clone() }), ""),
-            ActSpec::new("sort", &format!("{}: {}", tr("hmods.sort"), sorts().into_iter().find(|(k, _)| *k == self.q.sort).map(|(_, l)| l).unwrap_or_default()), ""),
+            ActSpec::new(
+                "category",
+                &format!(
+                    "{}: {}",
+                    tr("hmods.category"),
+                    if self.q.category.is_empty() {
+                        tr("hmods.all_categories")
+                    } else {
+                        self.q.category.clone()
+                    }
+                ),
+                "",
+            ),
+            ActSpec::new(
+                "sort",
+                &format!(
+                    "{}: {}",
+                    tr("hmods.sort"),
+                    sorts()
+                        .into_iter()
+                        .find(|(k, _)| *k == self.q.sort)
+                        .map(|(_, l)| l)
+                        .unwrap_or_default()
+                ),
+                "",
+            ),
             ActSpec::new("back", &tr("horizon_native.back_to_mods"), "ghost").icon("arrow-left"),
         ];
         if self.nightly() {
-            sn.notices.push(NoticeSpec { kind: "info".into(), title: tr("channel.mods_off_title"), body: tr("channel.registry_off"), ..NoticeSpec::default() });
+            sn.notices.push(NoticeSpec {
+                kind: "info".into(),
+                title: tr("channel.mods_off_title"),
+                body: tr("channel.registry_off"),
+                ..NoticeSpec::default()
+            });
         }
         sn.notices.extend(note);
         match (&self.error, self.loaded, self.hits.is_empty()) {
@@ -177,10 +286,17 @@ impl Page {
     }
 
     pub fn details_hash(&self, hit_id: &str) -> String {
-        format!("#/horizon-project?instance={}&id={}", crate::pages::discover::enc(st(&self.instance, "id")), crate::pages::discover::enc(hit_id))
+        format!(
+            "#/horizon-project?instance={}&id={}",
+            crate::pages::discover::enc(st(&self.instance, "id")),
+            crate::pages::discover::enc(hit_id)
+        )
     }
     pub fn back_hash(&self) -> String {
-        format!("#/instance?id={}&tab=mods", crate::pages::discover::enc(st(&self.instance, "id")))
+        format!(
+            "#/instance?id={}&tab=mods",
+            crate::pages::discover::enc(st(&self.instance, "id"))
+        )
     }
 }
 
@@ -213,11 +329,23 @@ mod tests {
         p.q.query = "lamp".into();
         p.q.category = "decor".into();
         p.search(&api);
-        assert_eq!(api.calls("horizon_registry_search"), vec![vec![json!("i1"), json!("lamp"), json!("mod"), json!("decor"), json!("downloads")]]);
+        assert_eq!(
+            api.calls("horizon_registry_search"),
+            vec![vec![
+                json!("i1"),
+                json!("lamp"),
+                json!("mod"),
+                json!("decor"),
+                json!("downloads")
+            ]]
+        );
         assert_eq!(p.q.category, "decor");
         p.q.category = "gone".into();
         p.search(&api);
-        assert_eq!(p.q.category, "", "a category the registry no longer lists is dropped");
+        assert_eq!(
+            p.q.category, "",
+            "a category the registry no longer lists is dropped"
+        );
         assert_eq!(Query::new("weird").kind, "");
         assert_eq!(kinds().len(), 6);
         assert_eq!(sorts()[0].1, "Most downloaded");
@@ -242,18 +370,38 @@ mod tests {
         let sn = p.snap(None, 0);
         assert_eq!(sn.cards.len(), 3);
         let (lumen, glow, dusk) = (&sn.cards[0], &sn.cards[1], &sn.cards[2]);
-        assert_eq!(lumen.acts.iter().map(|a| a.label.as_str()).collect::<Vec<_>>(), ["Install", "Details"]);
-        assert_eq!(lumen.tags.iter().map(|t| t.1.as_str()).collect::<Vec<_>>(), ["Official", "Signed", "2.0.0", "MIT"]);
+        assert_eq!(
+            lumen
+                .acts
+                .iter()
+                .map(|a| a.label.as_str())
+                .collect::<Vec<_>>(),
+            ["Install", "Details"]
+        );
+        assert_eq!(
+            lumen.tags.iter().map(|t| t.1.as_str()).collect::<Vec<_>>(),
+            ["Official", "Signed", "2.0.0", "MIT"]
+        );
         assert!(lumen.summary.ends_with("Compiled into the game."));
         assert_eq!(glow.acts[0].label, "Update available");
         assert!(!glow.acts[0].enabled);
         assert_eq!(glow.tags[0], ("warn".to_string(), "Not signed".to_string()));
-        assert_eq!(dusk.acts.iter().map(|a| a.id.as_str()).collect::<Vec<_>>(), ["details"], "a refused project has no Install");
+        assert_eq!(
+            dusk.acts.iter().map(|a| a.id.as_str()).collect::<Vec<_>>(),
+            ["details"],
+            "a refused project has no Install"
+        );
         assert!(dusk.summary.ends_with("Needs Horizon 0.3"));
         p.busy.insert("lumen_hud".into());
         let busy = p.card(&p.hits[0].clone(), 0);
-        assert_eq!((busy.acts[0].label.as_str(), busy.acts[0].enabled), ("Installing…", false));
-        assert_eq!(p.details_hash("lumen hud"), "#/horizon-project?instance=i1&id=lumen%20hud");
+        assert_eq!(
+            (busy.acts[0].label.as_str(), busy.acts[0].enabled),
+            ("Installing…", false)
+        );
+        assert_eq!(
+            p.details_hash("lumen hud"),
+            "#/horizon-project?instance=i1&id=lumen%20hud"
+        );
         assert_eq!(p.back_hash(), "#/instance?id=i1&tab=mods");
     }
 
@@ -265,8 +413,14 @@ mod tests {
         let mut p = Page::new(inst("nightly"), "");
         p.search(&api);
         let sn = p.snap(None, 0);
-        assert_eq!(sn.notices[0].title, "Nightly instances play unmodified Horizon");
-        assert!(sn.cards.iter().all(|c| c.acts.iter().all(|a| a.id == "details")));
+        assert_eq!(
+            sn.notices[0].title,
+            "Nightly instances play unmodified Horizon"
+        );
+        assert!(sn
+            .cards
+            .iter()
+            .all(|c| c.acts.iter().all(|a| a.id == "details")));
     }
 
     #[test]
@@ -277,11 +431,32 @@ mod tests {
         let t = p.begin();
         p.apply(t, Ok(json!({"hits": [], "categories": []})));
         let sn = p.snap(None, 0);
-        assert_eq!((sn.state.as_str(), sn.state_title.as_str(), sn.state_body.as_str()), ("empty", "Nothing found", "Horizon's registry has nothing matching that."));
+        assert_eq!(
+            (
+                sn.state.as_str(),
+                sn.state_title.as_str(),
+                sn.state_body.as_str()
+            ),
+            (
+                "empty",
+                "Nothing found",
+                "Horizon's registry has nothing matching that."
+            )
+        );
         let t = p.begin();
         p.apply(t, Err(err("x", "registry down")));
         let sn = p.snap(None, 0);
-        assert_eq!((sn.state.as_str(), sn.state_body.as_str(), sn.state_retry.as_str()), ("error", "registry down", "Try again"));
-        assert_eq!(sn.target.as_ref().unwrap().0, "Horizon's registry, installing into Mods. Java mods do not run on Horizon.");
+        assert_eq!(
+            (
+                sn.state.as_str(),
+                sn.state_body.as_str(),
+                sn.state_retry.as_str()
+            ),
+            ("error", "registry down", "Try again")
+        );
+        assert_eq!(
+            sn.target.as_ref().unwrap().0,
+            "Horizon's registry, installing into Mods. Java mods do not run on Horizon."
+        );
     }
 }

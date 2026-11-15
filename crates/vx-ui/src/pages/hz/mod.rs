@@ -131,7 +131,11 @@ pub mod fx {
 }
 
 pub(crate) fn fmt_tps(v: f64) -> String {
-    if v.fract() == 0.0 { format!("{}", v as i64) } else { format!("{v}") }
+    if v.fract() == 0.0 {
+        format!("{}", v as i64)
+    } else {
+        format!("{v}")
+    }
 }
 
 #[cfg(test)]
@@ -141,8 +145,18 @@ mod keys {
     fn every_key_used_by_u8_exists() {
         crate::i18n::set_locale("en");
         const NS: [&str; 12] = [
-            "horizon", "horizon_server", "horizon_native", "hmods", "channel", "instance_horizon", "common", "discover",
-            "accounts", "packs", "discover_filters", "contentcard",
+            "horizon",
+            "horizon_server",
+            "horizon_native",
+            "hmods",
+            "channel",
+            "instance_horizon",
+            "common",
+            "discover",
+            "accounts",
+            "packs",
+            "discover_filters",
+            "contentcard",
         ];
         let dir = std::path::Path::new(env!("CARGO_MANIFEST_DIR")).join("src/pages/hz");
         let mut missing = vec![];
@@ -152,12 +166,21 @@ mod keys {
             let text = std::fs::read_to_string(&path).unwrap();
             let body = text.split("#[cfg(test)]").next().unwrap();
             for piece in body.split('"').skip(1).step_by(2) {
-                let Some((ns, rest)) = piece.split_once('.') else { continue };
-                if !NS.contains(&ns) || rest.is_empty() || rest.contains(|c: char| !(c.is_ascii_lowercase() || c.is_ascii_digit() || c == '_')) {
+                let Some((ns, rest)) = piece.split_once('.') else {
+                    continue;
+                };
+                if !NS.contains(&ns)
+                    || rest.is_empty()
+                    || rest.contains(|c: char| {
+                        !(c.is_ascii_lowercase() || c.is_ascii_digit() || c == '_')
+                    })
+                {
                     continue;
                 }
                 seen += 1;
-                let ok = crate::i18n::has_key(piece) || crate::i18n::has_key(&format!("{piece}.other")) || crate::i18n::has_key(&format!("{piece}.one"));
+                let ok = crate::i18n::has_key(piece)
+                    || crate::i18n::has_key(&format!("{piece}.other"))
+                    || crate::i18n::has_key(&format!("{piece}.one"));
                 if !ok {
                     missing.push(format!("{}: {piece}", path.display()));
                 }

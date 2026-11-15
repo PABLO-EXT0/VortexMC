@@ -8,15 +8,31 @@ use crate::pages::snap::{ActSpec, RowSpec};
 use serde_json::{json, Value};
 
 pub fn channel_name(channel: &str) -> String {
-    tr(if channel == "native" { "channel.native" } else { "channel.nightly" })
+    tr(if channel == "native" {
+        "channel.native"
+    } else {
+        "channel.nightly"
+    })
 }
 /// `channelBadge`: (kind, text).
 pub fn channel_badge(channel: &str) -> (String, String) {
-    (if channel == "native" { "native" } else { "nightly" }.into(), channel_name(channel))
+    (
+        if channel == "native" {
+            "native"
+        } else {
+            "nightly"
+        }
+        .into(),
+        channel_name(channel),
+    )
 }
 
 pub fn convert_label(instance: &Value) -> String {
-    tr(if st(instance, "horizon_channel") == "native" { "channel.convert_to_nightly" } else { "channel.convert_to_native" })
+    tr(if st(instance, "horizon_channel") == "native" {
+        "channel.convert_to_nightly"
+    } else {
+        "channel.convert_to_native"
+    })
 }
 
 /// `convertInstance`: ask, then convert; the new instance is a copy. Returns true when the copy was made (go to Instances).
@@ -24,8 +40,16 @@ pub fn convert_instance(api: &dyn Api, ui: &dyn Ui, tasks: &dyn Tasks, instance:
     let native = st(instance, "horizon_channel") != "native"; // converting TO native
     let yes = confirm(
         ui,
-        &tr(if native { "channel.convert_title_native" } else { "channel.convert_title_nightly" }),
-        &tr(if native { "channel.convert_body_native" } else { "channel.convert_body_nightly" }),
+        &tr(if native {
+            "channel.convert_title_native"
+        } else {
+            "channel.convert_title_nightly"
+        }),
+        &tr(if native {
+            "channel.convert_body_native"
+        } else {
+            "channel.convert_body_nightly"
+        }),
         &tr("channel.convert_go"),
         false,
     );
@@ -33,7 +57,10 @@ pub fn convert_instance(api: &dyn Api, ui: &dyn Ui, tasks: &dyn Tasks, instance:
         return false;
     }
     let run = || -> Result<bool, crate::bridge::ApiError> {
-        let task = api.call("horizon_convert_instance", vec![json!(st(instance, "id")), json!(true)])?;
+        let task = api.call(
+            "horizon_convert_instance",
+            vec![json!(st(instance, "id")), json!(true)],
+        )?;
         let end = tasks.wait(st(&task, "id"));
         Ok(match end.state.as_str() {
             "done" => {
@@ -65,7 +92,10 @@ pub struct Card {
 
 impl Card {
     pub fn new(instance: Value) -> Self {
-        Card { instance, ..Card::default() }
+        Card {
+            instance,
+            ..Card::default()
+        }
     }
     pub fn nightly(&self) -> bool {
         st(&self.instance, "horizon_channel") != "native"
@@ -80,10 +110,21 @@ impl Card {
             let view = api.call("horizon_instance_builds", vec![json!(s.id())])?;
             let found = api.call("horizon_mods", vec![json!(s.id())])?;
             s.builds = Some(view);
-            let names: Vec<&str> = found.as_array().map(|a| a.iter().filter_map(Value::as_str).collect()).unwrap_or_default();
-            s.mods_line = if names.is_empty() { String::new() } else { tw("instance_horizon.mods_here_join", &[("join", &names.join(", "))]) };
+            let names: Vec<&str> = found
+                .as_array()
+                .map(|a| a.iter().filter_map(Value::as_str).collect())
+                .unwrap_or_default();
+            s.mods_line = if names.is_empty() {
+                String::new()
+            } else {
+                tw(
+                    "instance_horizon.mods_here_join",
+                    &[("join", &names.join(", "))],
+                )
+            };
             if s.nightly() {
-                s.status = Some(api.call("horizon_channel_status", vec![json!(s.id()), json!(force)])?);
+                s.status =
+                    Some(api.call("horizon_channel_status", vec![json!(s.id()), json!(force)])?);
             }
             Ok(())
         };
@@ -94,7 +135,10 @@ impl Card {
 
     /// Choose a build ("" = the newest installed): saved on the instance, then the card reloads.
     pub fn choose_build(&mut self, api: &dyn Api, ui: &dyn Ui, value: &str) {
-        match api.call("update_instance", vec![json!(self.id()), json!({"horizon_build": value})]) {
+        match api.call(
+            "update_instance",
+            vec![json!(self.id()), json!({"horizon_build": value})],
+        ) {
             Ok(_) => self.load(api, ui, false),
             Err(e) => fail(ui, &e),
         }
@@ -119,7 +163,10 @@ impl Card {
     }
 
     pub fn set_auto(&mut self, api: &dyn Api, ui: &dyn Ui, on: bool) {
-        if let Err(e) = api.call("update_instance", vec![json!(self.id()), json!({"horizon_auto_update": on})]) {
+        if let Err(e) = api.call(
+            "update_instance",
+            vec![json!(self.id()), json!({"horizon_auto_update": on})],
+        ) {
             fail(ui, &e);
         }
     }
@@ -140,19 +187,46 @@ impl Card {
         rows.push(RowSpec::header(&tr("instance_horizon.build")));
         match &self.builds {
             None => {}
-            Some(view) if al(view, "options").is_empty() => rows.push(RowSpec::note(&tr("channel.no_builds"))),
+            Some(view) if al(view, "options").is_empty() => {
+                rows.push(RowSpec::note(&tr("channel.no_builds")))
+            }
             Some(view) => {
                 let ch = st(view, "channel");
-                let group = tr(if ch == "native" { "channel.native_group" } else { "channel.nightly_group" });
+                let group = tr(if ch == "native" {
+                    "channel.native_group"
+                } else {
+                    "channel.nightly_group"
+                });
                 rows.push(RowSpec::note(&group));
                 let current = st(view, "value");
-                let newest_meta = if st(view, "newest").is_empty() { String::new() } else { tw("channel.newest_is", &[("title", st(view, "newest"))]) };
+                let newest_meta = if st(view, "newest").is_empty() {
+                    String::new()
+                } else {
+                    tw("channel.newest_is", &[("title", st(view, "newest"))])
+                };
                 let mut all = vec![("".to_string(), tr("channel.newest"), newest_meta, true)];
                 for o in al(view, "options") {
                     let not_prepared = tr("channel.not_prepared");
-                    let meta = [st(o, "version"), st(o, "commit"), if bo(o, "prepared") { "" } else { not_prepared.as_str() }]
-                        .iter().filter(|x| !x.is_empty()).map(|x| x.to_string()).collect::<Vec<_>>().join(" · ");
-                    all.push((st(o, "value").to_string(), st(o, "label").to_string(), meta, bo(o, "prepared")));
+                    let meta = [
+                        st(o, "version"),
+                        st(o, "commit"),
+                        if bo(o, "prepared") {
+                            ""
+                        } else {
+                            not_prepared.as_str()
+                        },
+                    ]
+                    .iter()
+                    .filter(|x| !x.is_empty())
+                    .map(|x| x.to_string())
+                    .collect::<Vec<_>>()
+                    .join(" · ");
+                    all.push((
+                        st(o, "value").to_string(),
+                        st(o, "label").to_string(),
+                        meta,
+                        bo(o, "prepared"),
+                    ));
                 }
                 for (value, label, meta, enabled) in all {
                     let mut r = RowSpec::row(&format!("build:{value}"), &label);
@@ -173,9 +247,16 @@ impl Card {
                 let text = if !st(s, "error").is_empty() {
                     st(s, "error").to_string()
                 } else if bo(s, "update_available") {
-                    tw("channel.update_available", &[("title", st(&s["latest"], "title"))])
+                    tw(
+                        "channel.update_available",
+                        &[("title", st(&s["latest"], "title"))],
+                    )
                 } else {
-                    format!("{}. {}", tr("channel.up_to_date"), tr("channel.update_keeps"))
+                    format!(
+                        "{}. {}",
+                        tr("channel.up_to_date"),
+                        tr("channel.update_keeps")
+                    )
                 };
                 let mut r = RowSpec::row("channel-update", &text);
                 r.acts = vec![if bo(s, "update_available") {
@@ -194,11 +275,24 @@ impl Card {
             rows.push(RowSpec::note(&self.mods_line));
         }
         let mut buttons = RowSpec::row("channel-buttons", "");
-        buttons.acts.push(ActSpec::new("setup", &tr("instance_horizon.horizon_setup"), "secondary"));
+        buttons.acts.push(ActSpec::new(
+            "setup",
+            &tr("instance_horizon.horizon_setup"),
+            "secondary",
+        ));
         if !self.nightly() {
-            buttons.acts.push(ActSpec::new("folder", &tr("instance_horizon.open_mods_folder"), "secondary").icon("folder"));
+            buttons.acts.push(
+                ActSpec::new(
+                    "folder",
+                    &tr("instance_horizon.open_mods_folder"),
+                    "secondary",
+                )
+                .icon("folder"),
+            );
         }
-        buttons.acts.push(ActSpec::new("convert", &convert_label(&self.instance), "secondary").icon("copy"));
+        buttons.acts.push(
+            ActSpec::new("convert", &convert_label(&self.instance), "secondary").icon("copy"),
+        );
         rows.push(buttons);
         rows
     }
@@ -229,22 +323,58 @@ mod tests {
         let ui = FakeUi::default();
         let mut c = Card::new(native());
         c.load(&api, &ui, false);
-        assert!(api.calls("horizon_channel_status").is_empty(), "only Nightly checks for updates");
+        assert!(
+            api.calls("horizon_channel_status").is_empty(),
+            "only Nightly checks for updates"
+        );
         let rows = c.rows();
-        assert_eq!(rows[0].badges, vec![("native".to_string(), "Native".to_string())]);
+        assert_eq!(
+            rows[0].badges,
+            vec![("native".to_string(), "Native".to_string())]
+        );
         assert!(rows.iter().any(|r| r.title == "Native builds"));
         let newest = rows.iter().find(|r| r.id == "build:").unwrap();
-        assert_eq!((newest.title.as_str(), newest.sub.as_str()), ("Newest installed", "Now Built on Nightly 2026-11-03"));
-        assert!(newest.badges.iter().any(|b| b.1 == "✓"), "the saved value is marked");
+        assert_eq!(
+            (newest.title.as_str(), newest.sub.as_str()),
+            ("Newest installed", "Now Built on Nightly 2026-11-03")
+        );
+        assert!(
+            newest.badges.iter().any(|b| b.1 == "✓"),
+            "the saved value is marked"
+        );
         assert!(!newest.acts[0].enabled);
-        let b = rows.iter().find(|r| r.id == "build:native-a1b2c3d").unwrap();
+        let b = rows
+            .iter()
+            .find(|r| r.id == "build:native-a1b2c3d")
+            .unwrap();
         assert_eq!(b.sub, "native-a1b2c3d · a1b2c3d");
         assert!(b.acts[0].enabled);
-        assert!(rows.iter().any(|r| r.title == "Pinned. It changes only when you rebuild it."));
-        assert!(rows.iter().any(|r| r.title == "Mods here: lumen_hud, pocket_map"));
+        assert!(rows
+            .iter()
+            .any(|r| r.title == "Pinned. It changes only when you rebuild it."));
+        assert!(rows
+            .iter()
+            .any(|r| r.title == "Mods here: lumen_hud, pocket_map"));
         let last = rows.last().unwrap();
-        assert_eq!(last.acts.iter().map(|a| a.label.as_str()).collect::<Vec<_>>(), ["Horizon setup", "Open mods folder", "Convert to a new Nightly instance"]);
-        c.open_mods_folder(&{ let a = FakeApi::new(); a.ok("open_horizon_mods", json!(true)); a }, &ui);
+        assert_eq!(
+            last.acts
+                .iter()
+                .map(|a| a.label.as_str())
+                .collect::<Vec<_>>(),
+            [
+                "Horizon setup",
+                "Open mods folder",
+                "Convert to a new Nightly instance"
+            ]
+        );
+        c.open_mods_folder(
+            &{
+                let a = FakeApi::new();
+                a.ok("open_horizon_mods", json!(true));
+                a
+            },
+            &ui,
+        );
     }
 
     #[test]
@@ -259,22 +389,48 @@ mod tests {
         let ui = FakeUi::default();
         let mut c = Card::new(nightly());
         c.load(&api, &ui, true);
-        assert_eq!(api.calls("horizon_channel_status"), vec![vec![json!("i2"), json!(true)]]);
+        assert_eq!(
+            api.calls("horizon_channel_status"),
+            vec![vec![json!("i2"), json!(true)]]
+        );
         let rows = c.rows();
         let up = rows.iter().find(|r| r.id == "channel-update").unwrap();
         assert_eq!(up.title, "Update available: Nightly 2026-11-05 · 9f8e7d6");
-        assert_eq!((up.acts[0].id.as_str(), up.toggle.as_str(), up.toggle_label.as_str()), ("update", "on", "Auto-update on launch"));
+        assert_eq!(
+            (
+                up.acts[0].id.as_str(),
+                up.toggle.as_str(),
+                up.toggle_label.as_str()
+            ),
+            ("update", "on", "Auto-update on launch")
+        );
         let unprepared = rows.iter().find(|r| r.id == "build:n2").unwrap();
         assert!(!unprepared.acts[0].enabled);
         assert!(unprepared.sub.ends_with("Not prepared"));
-        assert!(rows.last().unwrap().acts.iter().all(|a| a.id != "folder"), "no mods folder on Nightly");
+        assert!(
+            rows.last().unwrap().acts.iter().all(|a| a.id != "folder"),
+            "no mods folder on Nightly"
+        );
         c.status = Some(json!({"update_available": false, "auto_update": false, "error": ""}));
         let r2 = c.rows();
         let up = r2.iter().find(|r| r.id == "channel-update").unwrap();
-        assert_eq!(up.title, "Up to date. Updating keeps your worlds and settings.");
-        assert_eq!((up.acts[0].id.as_str(), up.toggle.as_str()), ("check", "off"));
+        assert_eq!(
+            up.title,
+            "Up to date. Updating keeps your worlds and settings."
+        );
+        assert_eq!(
+            (up.acts[0].id.as_str(), up.toggle.as_str()),
+            ("check", "off")
+        );
         c.status = Some(json!({"error": "offline"}));
-        assert_eq!(c.rows().iter().find(|r| r.id == "channel-update").unwrap().title, "offline");
+        assert_eq!(
+            c.rows()
+                .iter()
+                .find(|r| r.id == "channel-update")
+                .unwrap()
+                .title,
+            "offline"
+        );
     }
 
     #[test]
@@ -282,7 +438,10 @@ mod tests {
         crate::i18n::set_locale("en");
         let api = FakeApi::new();
         api.ok("update_instance", json!({}));
-        api.ok("horizon_instance_builds", json!({"channel": "nightly", "options": []}));
+        api.ok(
+            "horizon_instance_builds",
+            json!({"channel": "nightly", "options": []}),
+        );
         api.ok("horizon_mods", json!([]));
         api.ok("horizon_channel_status", json!({}));
         api.ok("horizon_update_instance", json!({"id": "u1"}));
@@ -293,11 +452,19 @@ mod tests {
         c.choose_build(&api, &ui, "n1");
         c.set_auto(&api, &ui, true);
         c.run_update(&api, &ui, &tasks);
-        assert_eq!(api.calls("update_instance"), vec![
-            vec![json!("i2"), json!({"horizon_build": "n1"})],
-            vec![json!("i2"), json!({"horizon_auto_update": true})]]);
+        assert_eq!(
+            api.calls("update_instance"),
+            vec![
+                vec![json!("i2"), json!({"horizon_build": "n1"})],
+                vec![json!("i2"), json!({"horizon_auto_update": true})]
+            ]
+        );
         assert_eq!(ui.toast_texts(), ["Horizon is up to date"]);
-        assert_eq!(api.calls("horizon_channel_status").last().unwrap(), &vec![json!("i2"), json!(true)], "an update re-checks with force");
+        assert_eq!(
+            api.calls("horizon_channel_status").last().unwrap(),
+            &vec![json!("i2"), json!(true)],
+            "an update re-checks with force"
+        );
     }
 
     #[test]
@@ -307,13 +474,19 @@ mod tests {
         api.ok("horizon_convert_instance", json!({"id": "c1"}));
         let ui = FakeUi::default();
         let tasks = FakeTasks::done();
-        assert!(!convert_instance(&api, &ui, &tasks, &native()), "declined: nothing happens");
+        assert!(
+            !convert_instance(&api, &ui, &tasks, &native()),
+            "declined: nothing happens"
+        );
         assert!(api.calls("horizon_convert_instance").is_empty());
         assert_eq!(ui.asked.lock().unwrap()[0].title, "Make a Nightly copy?");
         ui.press("confirm");
         tasks.set("c1", "done", None, None);
         assert!(convert_instance(&api, &ui, &tasks, &native()));
-        assert_eq!(api.calls("horizon_convert_instance"), vec![vec![json!("i1"), json!(true)]]);
+        assert_eq!(
+            api.calls("horizon_convert_instance"),
+            vec![vec![json!("i1"), json!(true)]]
+        );
         assert_eq!(ui.toast_texts(), ["The new instance is ready"]);
         assert_eq!(*ui.hashes.lock().unwrap(), ["#/instances"]);
         ui.press("confirm");
@@ -321,7 +494,13 @@ mod tests {
         assert!(!convert_instance(&api, &ui, &tasks, &nightly()));
         assert_eq!(ui.asked.lock().unwrap()[2].title, "Make a Native copy?");
         assert_eq!(ui.toast_texts().last().unwrap(), "Disk full");
-        assert_eq!(convert_label(&native()), "Convert to a new Nightly instance");
-        assert_eq!(convert_label(&nightly()), "Convert to a new Native instance");
+        assert_eq!(
+            convert_label(&native()),
+            "Convert to a new Nightly instance"
+        );
+        assert_eq!(
+            convert_label(&nightly()),
+            "Convert to a new Native instance"
+        );
     }
 }

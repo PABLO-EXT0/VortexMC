@@ -61,7 +61,11 @@ pub fn estimate_text(est: &Value) -> String {
 }
 
 fn text(t: String) -> Block {
-    Block::Text { text: t, dim: true, warn: false }
+    Block::Text {
+        text: t,
+        dim: true,
+        warn: false,
+    }
 }
 
 /// The dialog, in the JS order. Pure data: tests read it exactly as the player would.
@@ -72,23 +76,49 @@ pub fn dialog(review: &Value) -> Ask {
         body: tr("horizon_native.trust_body"),
     }];
     if !st(review, "warning").is_empty() {
-        b.push(Block::Banner { kind: BannerKind::Danger, title: Some(tr("horizon_native.trust_unsigned_title")), body: st(review, "warning").into() });
+        b.push(Block::Banner {
+            kind: BannerKind::Danger,
+            title: Some(tr("horizon_native.trust_unsigned_title")),
+            body: st(review, "warning").into(),
+        });
     }
     let foreign = al(review, "foreign");
     if !foreign.is_empty() {
-        b.push(Block::Banner { kind: BannerKind::Danger, title: Some(tr("horizon_native.trust_try_title")), body: st(review, "try_warning").into() });
+        b.push(Block::Banner {
+            kind: BannerKind::Danger,
+            title: Some(tr("horizon_native.trust_try_title")),
+            body: st(review, "try_warning").into(),
+        });
         for f in foreign {
-            b.push(text(tw("horizon_native.trust_foreign", &[("id", st(f, "id")), ("commit", st(f, "commit"))])));
+            b.push(text(tw(
+                "horizon_native.trust_foreign",
+                &[("id", st(f, "id")), ("commit", st(f, "commit"))],
+            )));
         }
     }
     for m in al(review, "mods") {
         let (label, kind) = signature(st(m, "signature"));
-        b.push(Block::Text { text: format!("{} {} · {}", st(m, "id"), st(m, "version"), label), dim: false, warn: kind == "warn" });
+        b.push(Block::Text {
+            text: format!("{} {} · {}", st(m, "id"), st(m, "version"), label),
+            dim: false,
+            warn: kind == "warn",
+        });
         b.push(text(source_text(st(m, "source"))));
-        b.push(Block::Mono { text: st(m, "sha256").into() });
+        b.push(Block::Mono {
+            text: st(m, "sha256").into(),
+        });
     }
-    b.push(text(tw("horizon_native.trust_target", &[("commit", st(review, "commit")), ("base", st(review, "base"))])));
-    b.push(text(tw("horizon_native.trust_profile", &[("profile", &profile_name(st(review, "profile")))])));
+    b.push(text(tw(
+        "horizon_native.trust_target",
+        &[
+            ("commit", st(review, "commit")),
+            ("base", st(review, "base")),
+        ],
+    )));
+    b.push(text(tw(
+        "horizon_native.trust_profile",
+        &[("profile", &profile_name(st(review, "profile")))],
+    )));
     if bo(review, "isolate") {
         b.push(text(tr("horizon_native.trust_isolate")));
     }
@@ -97,11 +127,20 @@ pub fn dialog(review: &Value) -> Ask {
     if !st(review, "note").is_empty() {
         b.push(text(st(review, "note").into()));
     }
-    b.push(Block::Check { id: "accept", label: tr("horizon_native.trust_accept"), hint: String::new(), required: true });
+    b.push(Block::Check {
+        id: "accept",
+        label: tr("horizon_native.trust_accept"),
+        hint: String::new(),
+        required: true,
+    });
     Ask {
         title: tr("horizon_native.trust_title"),
         blocks: b,
-        buttons: vec![Button::new("confirm", tr("horizon_native.trust_build"), ButtonKind::Danger)],
+        buttons: vec![Button::new(
+            "confirm",
+            tr("horizon_native.trust_build"),
+            ButtonKind::Danger,
+        )],
         has_confirm: true,
     }
 }
@@ -113,7 +152,14 @@ pub fn confirm(api: &dyn Api, ui: &dyn Ui, review: &Value) -> Option<Token> {
     if !r.pressed("confirm") || !r.ticked("accept") {
         return None; // the button is asleep without the tick; a reply without it is not consent
     }
-    match api.call("horizon_native_confirm", vec![review["review_id"].clone(), review["fingerprint"].clone(), json!(true)]) {
+    match api.call(
+        "horizon_native_confirm",
+        vec![
+            review["review_id"].clone(),
+            review["fingerprint"].clone(),
+            json!(true),
+        ],
+    ) {
         Ok(v) => v.as_str().map(|t| Token(t.to_string())),
         // the JS wrote the message on the dialog's button; the dialog is gone here, so it is a toast
         Err(e) => {
@@ -132,7 +178,10 @@ mod tests {
         a.blocks
             .iter()
             .map(|b| match b {
-                Block::Banner { kind: BannerKind::Warning, .. } => "banner-warning",
+                Block::Banner {
+                    kind: BannerKind::Warning,
+                    ..
+                } => "banner-warning",
                 Block::Banner { .. } => "banner-danger",
                 Block::Text { dim: true, .. } => "dim",
                 Block::Text { warn: true, .. } => "warn",
@@ -151,24 +200,59 @@ mod tests {
         assert_eq!(a.title, "Build these mods?");
         assert_eq!(
             kinds(&a),
-            ["banner-warning", "banner-danger", "text", "dim", "mono", "warn", "dim", "mono", "dim", "dim", "dim", "dim", "dim", "check"]
+            [
+                "banner-warning",
+                "banner-danger",
+                "text",
+                "dim",
+                "mono",
+                "warn",
+                "dim",
+                "mono",
+                "dim",
+                "dim",
+                "dim",
+                "dim",
+                "dim",
+                "check"
+            ]
         );
         let b = &a.blocks;
-        assert!(matches!(&b[0], Block::Banner { title: Some(t), body, .. } if t == "This compiles and runs code from these mods on your computer." && body.starts_with("Native mods are not sandboxed")));
-        assert!(matches!(&b[1], Block::Banner { title: Some(t), .. } if t == "Not signed and not from the registry"));
+        assert!(
+            matches!(&b[0], Block::Banner { title: Some(t), body, .. } if t == "This compiles and runs code from these mods on your computer." && body.starts_with("Native mods are not sandboxed"))
+        );
+        assert!(
+            matches!(&b[1], Block::Banner { title: Some(t), .. } if t == "Not signed and not from the registry")
+        );
         // mod 1: id, version, signature; its source; its hash
-        assert!(matches!(&b[2], Block::Text { text, warn: false, dim: false } if text == "lumen_hud 1.2.0 · Minisign verified"));
+        assert!(
+            matches!(&b[2], Block::Text { text, warn: false, dim: false } if text == "lumen_hud 1.2.0 · Minisign verified")
+        );
         assert!(matches!(&b[3], Block::Text { text, .. } if text == "From Horizon's registry"));
         assert!(matches!(&b[4], Block::Mono { text } if text.len() == 64));
         // mod 2 is unsigned and local
-        assert!(matches!(&b[5], Block::Text { text, warn: true, .. } if text == "pocket_map 1.2.0 · Unsigned"));
-        assert!(matches!(&b[6], Block::Text { text, .. } if text == "Added from a file on this computer"));
-        assert!(matches!(&b[8], Block::Text { text, .. } if text == "Builds on Horizon commit a1b2c3d, starting from Nightly 2026-11-03."));
+        assert!(
+            matches!(&b[5], Block::Text { text, warn: true, .. } if text == "pocket_map 1.2.0 · Unsigned")
+        );
+        assert!(
+            matches!(&b[6], Block::Text { text, .. } if text == "Added from a file on this computer")
+        );
+        assert!(
+            matches!(&b[8], Block::Text { text, .. } if text == "Builds on Horizon commit a1b2c3d, starting from Nightly 2026-11-03.")
+        );
         assert!(matches!(&b[9], Block::Text { text, .. } if text == "Build profile: Performance."));
-        assert!(matches!(&b[10], Block::Text { text, .. } if text == "About 20 to 30 minutes and 6 GB of disk. 92 GB free."));
-        assert!(matches!(&b[11], Block::Text { text, .. } if text.starts_with("This downloads Rust from static.rust-lang.org")));
-        assert!(matches!(&b[12], Block::Text { text, .. } if text.starts_with("A listing is not an endorsement")));
-        assert!(matches!(&b[13], Block::Check { id: "accept", required: true, label, .. } if label == "I trust these mods and want to build them"));
+        assert!(
+            matches!(&b[10], Block::Text { text, .. } if text == "About 20 to 30 minutes and 6 GB of disk. 92 GB free.")
+        );
+        assert!(
+            matches!(&b[11], Block::Text { text, .. } if text.starts_with("This downloads Rust from static.rust-lang.org"))
+        );
+        assert!(
+            matches!(&b[12], Block::Text { text, .. } if text.starts_with("A listing is not an endorsement"))
+        );
+        assert!(
+            matches!(&b[13], Block::Check { id: "accept", required: true, label, .. } if label == "I trust these mods and want to build them")
+        );
         assert_eq!(a.buttons[0].label, "I trust these mods: build");
         assert_eq!(a.buttons[0].kind, ButtonKind::Danger);
     }
@@ -184,11 +268,20 @@ mod tests {
         r["try_warning"] = json!("These mods were made for other Horizon versions.");
         r["estimate"] = json!({"minutes_high": 0});
         let a = dialog(&r);
-        assert!(matches!(&a.blocks[1], Block::Banner { title: Some(t), body, .. } if t == "Built on a different Horizon than these mods were made for" && body.starts_with("These mods were made for other")));
-        assert!(matches!(&a.blocks[2], Block::Text { text, .. } if text == "lumen_hud was made for commit a1b2c3d"));
+        assert!(
+            matches!(&a.blocks[1], Block::Banner { title: Some(t), body, .. } if t == "Built on a different Horizon than these mods were made for" && body.starts_with("These mods were made for other"))
+        );
+        assert!(
+            matches!(&a.blocks[2], Block::Text { text, .. } if text == "lumen_hud was made for commit a1b2c3d")
+        );
         assert!(a.blocks.iter().any(|b| matches!(b, Block::Text { text, .. } if text.starts_with("A mod that stops the build is left out"))));
-        assert!(a.blocks.iter().any(|b| matches!(b, Block::Text { text, .. } if text == "Nothing to build.")));
-        assert!(!a.blocks.iter().any(|b| matches!(b, Block::Banner { title: Some(t), .. } if t.starts_with("Not signed"))));
+        assert!(a
+            .blocks
+            .iter()
+            .any(|b| matches!(b, Block::Text { text, .. } if text == "Nothing to build.")));
+        assert!(!a.blocks.iter().any(
+            |b| matches!(b, Block::Banner { title: Some(t), .. } if t.starts_with("Not signed"))
+        ));
         assert_eq!(estimate_text(&json!(null)), "Nothing to build.");
     }
 
@@ -196,19 +289,46 @@ mod tests {
     fn the_tick_is_required_and_never_on_by_default() {
         crate::i18n::set_locale("en");
         let a = dialog(&super::super::fx::review());
-        assert!(a.blocks.iter().any(|b| matches!(b, Block::Check { required: true, .. })));
+        assert!(a
+            .blocks
+            .iter()
+            .any(|b| matches!(b, Block::Check { required: true, .. })));
         // the real dialog keeps the button asleep until the box is ticked
         let (tx, rx) = std::sync::mpsc::channel();
         let mut f = crate::pages::dialogs::AskForm::new(a, tx);
         use crate::pages::dialogs::Form;
-        assert!(!f.buttons().iter().find(|b| b.id == "confirm").unwrap().enabled);
+        assert!(
+            !f.buttons()
+                .iter()
+                .find(|b| b.id == "confirm")
+                .unwrap()
+                .enabled
+        );
         assert!(!f.press("confirm"), "a stray press does nothing");
         assert!(rx.try_recv().is_err());
-        assert!(!f.blocks().iter().find(|b| b.kind == "check").unwrap().checked);
+        assert!(
+            !f.blocks()
+                .iter()
+                .find(|b| b.kind == "check")
+                .unwrap()
+                .checked
+        );
         f.check("accept", true);
-        assert!(f.buttons().iter().find(|b| b.id == "confirm").unwrap().enabled);
+        assert!(
+            f.buttons()
+                .iter()
+                .find(|b| b.id == "confirm")
+                .unwrap()
+                .enabled
+        );
         f.check("accept", false);
-        assert!(!f.buttons().iter().find(|b| b.id == "confirm").unwrap().enabled);
+        assert!(
+            !f.buttons()
+                .iter()
+                .find(|b| b.id == "confirm")
+                .unwrap()
+                .enabled
+        );
         f.check("accept", true);
         assert!(f.press("confirm"));
         let r = rx.try_recv().unwrap();
@@ -224,7 +344,10 @@ mod tests {
         ui.ticked("confirm", &["accept"]);
         let t = confirm(&api, &ui, &super::super::fx::review()).unwrap();
         assert_eq!(t.as_str(), "token-1");
-        assert_eq!(api.calls("horizon_native_confirm"), vec![vec![json!("review"), json!("print"), json!(true)]]);
+        assert_eq!(
+            api.calls("horizon_native_confirm"),
+            vec![vec![json!("review"), json!("print"), json!(true)]]
+        );
     }
 
     #[test]
@@ -233,17 +356,29 @@ mod tests {
         let api = FakeApi::new();
         api.ok("horizon_native_confirm", json!("token-1"));
         let ui = FakeUi::default();
-        assert!(confirm(&api, &ui, &super::super::fx::review()).is_none(), "closed");
+        assert!(
+            confirm(&api, &ui, &super::super::fx::review()).is_none(),
+            "closed"
+        );
         ui.press("confirm"); // pressed, but the box was not ticked
         assert!(confirm(&api, &ui, &super::super::fx::review()).is_none());
-        assert!(api.calls("horizon_native_confirm").is_empty(), "consent was never given, so nothing is sent");
+        assert!(
+            api.calls("horizon_native_confirm").is_empty(),
+            "consent was never given, so nothing is sent"
+        );
     }
 
     #[test]
     fn a_refused_confirmation_is_shown_and_gives_no_token() {
         crate::i18n::set_locale("en");
         let api = FakeApi::new();
-        api.set("horizon_native_confirm", Err(err("trust_required", "Review the mods again before building.")));
+        api.set(
+            "horizon_native_confirm",
+            Err(err(
+                "trust_required",
+                "Review the mods again before building.",
+            )),
+        );
         let ui = FakeUi::default();
         ui.ticked("confirm", &["accept"]);
         assert!(confirm(&api, &ui, &super::super::fx::review()).is_none());

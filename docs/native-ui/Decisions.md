@@ -131,3 +131,21 @@ Chosen: `disputed`, each note names the missing piece. A human decides whether U
   here, and the app's own switch still works.
 - **Crit's regrouped settings pages** (`groups` / `alias` arguments of `settings.js mount`) are not ported: every layout uses the
   default grouping.
+
+## 2026-11-16, U8
+
+**12. The Horizon instance's Mods tab and channel card are the page `#/horizon?instance=ID`.** Options: build them inside the U5
+instance page (its `IData` is built around mods/worlds rows and has no cards for a build panel or a trust gate); a new route; the
+existing `horizon` route with a query. Chose the existing route with `?instance=`, opened from the instance page's Mods tab, on the
+U6 page machinery (rows with badges, toggles and buttons, notices, dialogs). Why: no new route (the route table is a ledger
+count), no change to U5's Slint, and the flows are the same either way. The player reaches it from the same tab as before.
+
+**13. The trust dialog's failure message is a toast.** The JS wrote the backend's refusal on the dialog's button and left the dialog
+open. The native dialog answers once and closes; the refusal appears as an error toast and no token exists, so nothing builds.
+
+**14. Sign-in for Horizon's gate goes to the Accounts page.** `gateNotice` opened the sign-in dialog directly; that dialog belongs
+to U4's login flow and is not reachable from the U6 page host. The gate row is `disputed` for the player to decide (a one-line
+change once the host can open the dialog).
+
+**15. Copy command (build prerequisites) shows the command in a message.** The native window has no clipboard call without a new
+dependency; the text can be selected from the message and typed. `horizon_prepare.js` is `disputed` for this.

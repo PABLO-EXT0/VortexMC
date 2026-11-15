@@ -537,7 +537,8 @@ impl Host {
         };
         let (me, q) = (self.clone(), query.clone());
         let id = route_id.to_string();
-        let empty = !["discover", "packs", "trash", "horizon", "horizon-project"].contains(&id.as_str());
+        let empty =
+            !["discover", "packs", "trash", "horizon", "horizon-project"].contains(&id.as_str());
         self.post(move |me, win| {
             win.global::<U6Data>().set_field_text("".into());
             if empty {

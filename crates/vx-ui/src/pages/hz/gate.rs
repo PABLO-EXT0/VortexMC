@@ -31,7 +31,10 @@ pub fn gate_case(info: &Value, accounts: &Value) -> Gate {
         action,
         run,
     };
-    if !info["features"]["microsoft_login"].as_bool().unwrap_or(false) {
+    if !info["features"]["microsoft_login"]
+        .as_bool()
+        .unwrap_or(false)
+    {
         return gate(
             "flag_off",
             tr("horizon.gate_flag_off"),
@@ -56,11 +59,17 @@ pub fn gate_case(info: &Value, accounts: &Value) -> Gate {
         .as_array()
         .map(|a| a.iter().filter(|x| x["type"] == "microsoft").collect())
         .unwrap_or_default();
-    if let Some(expired) = ms.iter().find(|a| a["needs_login"].as_bool().unwrap_or(false)) {
+    if let Some(expired) = ms
+        .iter()
+        .find(|a| a["needs_login"].as_bool().unwrap_or(false))
+    {
         return gate(
             "expired",
             tr("horizon.gate_expired"),
-            tw("horizon.gate_expired_body", &[("name", st(expired, "name"))]),
+            tw(
+                "horizon.gate_expired_body",
+                &[("name", st(expired, "name"))],
+            ),
             Some(tr("accounts.sign_in_again")),
             Run::Again(st(expired, "id").to_string()),
         );
@@ -97,7 +106,10 @@ mod tests {
         crate::i18n::set_locale("en");
         let none = json!({"accounts": []});
         let g = gate_case(&info(false, true), &none);
-        assert_eq!((g.id, g.action.as_deref(), &g.run), ("flag_off", None, &Run::None));
+        assert_eq!(
+            (g.id, g.action.as_deref(), &g.run),
+            ("flag_off", None, &Run::None)
+        );
         assert_eq!(g.title, "Horizon needs Microsoft sign-in");
         let g = gate_case(&info(true, false), &none);
         assert_eq!((g.id, g.action.as_deref()), ("unconfigured", None));
@@ -109,11 +121,17 @@ mod tests {
         let g = gate_case(&info(true, true), &expired);
         assert_eq!(g.id, "expired");
         assert_eq!(g.body, "Sign in as Alex again to use Horizon.");
-        assert_eq!((g.action.as_deref(), g.run), (Some("Sign in again"), Run::Again("2".into())));
+        assert_eq!(
+            (g.action.as_deref(), g.run),
+            (Some("Sign in again"), Run::Again("2".into()))
+        );
         let licensed = json!({"accounts": [{"id": "1", "type": "microsoft", "name": "Steve"}]});
         let g = gate_case(&info(true, true), &licensed);
         assert_eq!((g.id, g.run), ("no_license", Run::SignIn));
-        let g = gate_case(&info(true, true), &json!({"accounts": [{"id": "3", "type": "offline", "name": "Bob"}]}));
+        let g = gate_case(
+            &info(true, true),
+            &json!({"accounts": [{"id": "3", "type": "offline", "name": "Bob"}]}),
+        );
         assert_eq!((g.id, g.run), ("signed_out", Run::SignIn));
         assert_eq!(g.action.as_deref(), Some("Sign in with Microsoft"));
     }

@@ -71,7 +71,12 @@ pub struct Button {
 
 impl Button {
     pub fn new(id: &'static str, label: String, kind: ButtonKind) -> Self {
-        Self { id, label, kind, enabled: true }
+        Self {
+            id,
+            label,
+            kind,
+            enabled: true,
+        }
     }
     pub fn asleep(mut self, asleep: bool) -> Self {
         self.enabled = !asleep;
@@ -125,7 +130,9 @@ pub enum Block {
         required: bool,
     },
     /// Code, a hash or a path: monospace, selectable, plain text.
-    Mono { text: String },
+    Mono {
+        text: String,
+    },
     /// A multi-line text box (a config file): the answer is in `Reply::inputs` under `id`.
     Area {
         id: &'static str,
@@ -166,7 +173,10 @@ pub struct Reply {
 
 impl Reply {
     pub fn input(&self, id: &str) -> Option<&str> {
-        self.inputs.iter().find(|(k, _)| k == id).map(|(_, v)| v.as_str())
+        self.inputs
+            .iter()
+            .find(|(k, _)| k == id)
+            .map(|(_, v)| v.as_str())
     }
     pub fn ticked(&self, id: &str) -> bool {
         self.checks.iter().any(|c| c == id)

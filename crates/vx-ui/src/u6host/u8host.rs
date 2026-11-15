@@ -4,7 +4,9 @@
 //! turns events into calls, and watches the task store so a finished task reloads the page.
 
 use super::*;
-use crate::pages::hz::{channel, config, discover as hzd, mods, pack, prepare, project, runtime, server, sets, updates};
+use crate::pages::hz::{
+    channel, config, discover as hzd, mods, pack, prepare, project, runtime, server, sets, updates,
+};
 use std::collections::BTreeMap;
 
 type Q = BTreeMap<String, String>;
@@ -61,19 +63,31 @@ impl Host {
         if let Some(id) = q.get("instance").filter(|i| !i.is_empty()) {
             return self.mount_hz_mods(gen, id);
         }
-        let ctl = Arc::new(Mutex::new(RuntimeCtl { rt: runtime::Runtime::new(q.get("tab").map_or("runtime", String::as_str)), server: server::Server::default() }));
+        let ctl = Arc::new(Mutex::new(RuntimeCtl {
+            rt: runtime::Runtime::new(q.get("tab").map_or("runtime", String::as_str)),
+            server: server::Server::default(),
+        }));
         self.st.lock().unwrap().page = PageCtl::Hz(Hz::Runtime(ctl));
         self.refresh_hz(gen, true);
         self.watch(gen);
     }
 
     pub(super) fn mount_hz_project(self: &Arc<Self>, gen: u64, q: &Q) {
-        let p = project::Project::load(self.api.as_ref(), q.get("instance").map_or("", String::as_str), q.get("id").map_or("", String::as_str));
+        let p = project::Project::load(
+            self.api.as_ref(),
+            q.get("instance").map_or("", String::as_str),
+            q.get("id").map_or("", String::as_str),
+        );
         self.st.lock().unwrap().page = PageCtl::Hz(Hz::Project(Arc::new(Mutex::new(p))));
         self.refresh_hz(gen, false);
     }
 
-    pub(super) fn mount_hz_discover(self: &Arc<Self>, gen: u64, instance: Value, kind: Option<String>) {
+    pub(super) fn mount_hz_discover(
+        self: &Arc<Self>,
+        gen: u64,
+        instance: Value,
+        kind: Option<String>,
+    ) {
         let page = hzd::Page::new(instance, kind.as_deref().unwrap_or(""));
         let ctl = Arc::new(Mutex::new(DiscoverCtl { page, note: None }));
         self.st.lock().unwrap().page = PageCtl::Hz(Hz::Discover(ctl));
@@ -84,10 +98,31 @@ impl Host {
         let call = crate::u5::loader::get_instance(id);
         let inst = match self.api.call(call.name, call.args.clone()) {
             Ok(i) if s(&i, "type") == "horizon" => i,
-            Ok(_) => return self.set_snap(gen, error_snap("horizon", &ApiError { code: "x".into(), message: crate::i18n::t("hmods.pick_instance"), details: json!({}) })),
+            Ok(_) => {
+                return self.set_snap(
+                    gen,
+                    error_snap(
+                        "horizon",
+                        &ApiError {
+                            code: "x".into(),
+                            message: crate::i18n::t("hmods.pick_instance"),
+                            details: json!({}),
+                        },
+                    ),
+                )
+            }
             Err(e) => return self.set_snap(gen, error_snap("horizon", &e)),
         };
-        let ctl = Arc::new(Mutex::new(ModsCtl { card: channel::Card::new(inst.clone()), instance: inst, mods: mods::Mods::default(), panel: prepare::Panel::default(), sets: None, configs: vec![], task: None, log_at: 0 }));
+        let ctl = Arc::new(Mutex::new(ModsCtl {
+            card: channel::Card::new(inst.clone()),
+            instance: inst,
+            mods: mods::Mods::default(),
+            panel: prepare::Panel::default(),
+            sets: None,
+            configs: vec![],
+            task: None,
+            log_at: 0,
+        }));
         self.st.lock().unwrap().page = PageCtl::Hz(Hz::Mods(ctl));
         self.refresh_hz(gen, true);
         self.watch(gen);
@@ -107,13 +142,19 @@ impl Host {
                 }
                 n += 1;
                 let tasks = tasks_of(&me);
-                let key = (runtime::finished_tasks(&tasks), server::finished_server_tasks(&tasks), me.store.get().accounts.to_string());
+                let key = (
+                    runtime::finished_tasks(&tasks),
+                    server::finished_server_tasks(&tasks),
+                    me.store.get().accounts.to_string(),
+                );
                 if last.as_ref().is_some_and(|l| l != &key) {
                     me.refresh_hz(gen, true);
                 } else if let Some(Hz::Runtime(c)) = me.hz_ctl() {
                     let poll = {
                         let g = c.lock().unwrap();
-                        g.rt.tab == "server" && g.server.running() && n % (server::POLL_MS / 1000) == 0
+                        g.rt.tab == "server"
+                            && g.server.running()
+                            && n % (server::POLL_MS / 1000) == 0
                     };
                     if poll {
                         c.lock().unwrap().server.poll_logs(me.api.as_ref());
@@ -167,7 +208,11 @@ impl Host {
                 let mut g = c.lock().unwrap();
                 if load {
                     g.page.search(self.api.as_ref());
-                    g.note = if g.page.nightly() { None } else { project::prepare_note(self.api.as_ref(), &g.page.instance) };
+                    g.note = if g.page.nightly() {
+                        None
+                    } else {
+                        project::prepare_note(self.api.as_ref(), &g.page.instance)
+                    };
                 }
                 let note = g.note.clone();
                 g.page.snap(note, now())
@@ -177,7 +222,14 @@ impl Host {
                 if load {
                     let id = s(&g.instance, "id").to_string();
                     let (a, ui2) = (self.api.as_ref(), ui.as_ref());
-                    let ModsCtl { card, mods, panel, sets: sv, configs, .. } = &mut *g;
+                    let ModsCtl {
+                        card,
+                        mods,
+                        panel,
+                        sets: sv,
+                        configs,
+                        ..
+                    } = &mut *g;
                     card.load(a, ui2, false);
                     if !card.nightly() {
                         let _ = mods.load(a, &id);
@@ -229,17 +281,34 @@ impl Host {
                         load = true;
                     }
                 }
-                ("row.start", _) => c.lock().unwrap().server.run(api.as_ref(), ui.as_ref(), "horizon_server_start"),
-                ("row.stop", _) => c.lock().unwrap().server.run(api.as_ref(), ui.as_ref(), "horizon_server_stop"),
+                ("row.start", _) => {
+                    c.lock()
+                        .unwrap()
+                        .server
+                        .run(api.as_ref(), ui.as_ref(), "horizon_server_start")
+                }
+                ("row.stop", _) => {
+                    c.lock()
+                        .unwrap()
+                        .server
+                        .run(api.as_ref(), ui.as_ref(), "horizon_server_stop")
+                }
                 ("row.refresh", _) => load = true,
                 ("field", "commit") => {
-                    c.lock().unwrap().server.command(api.as_ref(), ui.as_ref(), arg);
+                    c.lock()
+                        .unwrap()
+                        .server
+                        .command(api.as_ref(), ui.as_ref(), arg);
                 }
                 ("retry", _) => load = true,
                 _ => return,
             },
             Hz::Project(c) => match (area, id) {
-                ("toolbar", "install") => c.lock().unwrap().install(api.as_ref(), ui.as_ref(), self.tasks.as_ref()),
+                ("toolbar", "install") => {
+                    c.lock()
+                        .unwrap()
+                        .install(api.as_ref(), ui.as_ref(), self.tasks.as_ref())
+                }
                 ("toolbar", "online") => c.lock().unwrap().view_online(ui.as_ref()),
                 ("nav", "back") => {
                     let h = c.lock().unwrap().back_hash();
@@ -248,7 +317,13 @@ impl Host {
                 ("retry", _) => {
                     let (inst, pid) = {
                         let g = c.lock().unwrap();
-                        (g.instance.as_ref().map(|i| s(i, "id").to_string()).unwrap_or_default(), g.query_id.clone())
+                        (
+                            g.instance
+                                .as_ref()
+                                .map(|i| s(i, "id").to_string())
+                                .unwrap_or_default(),
+                            g.query_id.clone(),
+                        )
                     };
                     *c.lock().unwrap() = project::Project::load(api.as_ref(), &inst, &pid);
                 }
@@ -265,7 +340,14 @@ impl Host {
         self.refresh_hz(gen, load);
     }
 
-    fn hz_discover_event(self: &Arc<Self>, c: &Arc<Mutex<DiscoverCtl>>, area: &str, id: &str, arg: &str, gen: u64) -> bool {
+    fn hz_discover_event(
+        self: &Arc<Self>,
+        c: &Arc<Mutex<DiscoverCtl>>,
+        area: &str,
+        id: &str,
+        arg: &str,
+        gen: u64,
+    ) -> bool {
         let ui = self.ui_seam();
         match (area, id) {
             ("tab", k) => {
@@ -289,7 +371,10 @@ impl Host {
             ("filter", "sort") => {
                 let mut g = c.lock().unwrap();
                 let list = hzd::sorts();
-                let at = list.iter().position(|(k, _)| *k == g.page.q.sort).unwrap_or(0);
+                let at = list
+                    .iter()
+                    .position(|(k, _)| *k == g.page.q.sort)
+                    .unwrap_or(0);
                 g.page.q.sort = list[(at + 1) % list.len()].0.to_string();
                 true
             }
@@ -297,7 +382,10 @@ impl Host {
                 let mut g = c.lock().unwrap();
                 let mut all = vec![String::new()];
                 all.extend(g.page.categories.clone());
-                let at = all.iter().position(|k| *k == g.page.q.category).unwrap_or(0);
+                let at = all
+                    .iter()
+                    .position(|k| *k == g.page.q.category)
+                    .unwrap_or(0);
                 g.page.q.category = all[(at + 1) % all.len()].clone();
                 true
             }
@@ -320,11 +408,20 @@ impl Host {
                 let (inst, hit) = {
                     let mut g = c.lock().unwrap();
                     g.page.busy.insert(key.to_string());
-                    (g.page.instance.clone(), g.page.hits.iter().find(|h| s(h, "id") == key).cloned())
+                    (
+                        g.page.instance.clone(),
+                        g.page.hits.iter().find(|h| s(h, "id") == key).cloned(),
+                    )
                 };
                 self.refresh_hz(gen, false);
                 if let Some(h) = hit {
-                    project::install_project(self.api.as_ref(), ui.as_ref(), self.tasks.as_ref(), &inst, &h);
+                    project::install_project(
+                        self.api.as_ref(),
+                        ui.as_ref(),
+                        self.tasks.as_ref(),
+                        &inst,
+                        &h,
+                    );
                 }
                 c.lock().unwrap().page.busy.remove(key);
                 true
@@ -334,7 +431,13 @@ impl Host {
         }
     }
 
-    fn hz_mods_event(self: &Arc<Self>, c: &Arc<Mutex<ModsCtl>>, area: &str, id: &str, arg: &str) -> bool {
+    fn hz_mods_event(
+        self: &Arc<Self>,
+        c: &Arc<Mutex<ModsCtl>>,
+        area: &str,
+        id: &str,
+        arg: &str,
+    ) -> bool {
         let ui = self.ui_seam();
         let api = self.api.clone();
         let inst = c.lock().unwrap().instance.clone();
@@ -354,8 +457,16 @@ impl Host {
         match (area, id) {
             ("toolbar", "browse") => (self.go)(&mods::browse_hash(&iid)),
             ("toolbar", "add-file") | ("toolbar", "add-folder") => {
-                let call = if id == "add-file" { "horizon_native_add_file" } else { "horizon_native_add_dropped_unused" };
-                let call = if id == "add-folder" { "horizon_native_add_folder" } else { call };
+                let call = if id == "add-file" {
+                    "horizon_native_add_file"
+                } else {
+                    "horizon_native_add_dropped_unused"
+                };
+                let call = if id == "add-folder" {
+                    "horizon_native_add_folder"
+                } else {
+                    call
+                };
                 let r = mods::add_from_picker(api.as_ref(), ui.as_ref(), &iid, call);
                 self.after_added(r, &inst);
                 return true;
@@ -365,7 +476,10 @@ impl Host {
                 return false;
             }
             ("notice", "copy-command") => {
-                let cmd = c.lock().unwrap().panel.view["prerequisites"]["command"].as_str().unwrap_or("").to_string();
+                let cmd = c.lock().unwrap().panel.view["prerequisites"]["command"]
+                    .as_str()
+                    .unwrap_or("")
+                    .to_string();
                 self.copy_text(&cmd);
                 return false;
             }
@@ -376,7 +490,10 @@ impl Host {
             "toggle" => {
                 let (r, on) = row.split_once('|').unwrap_or((row, "0"));
                 if r == "channel-update" {
-                    c.lock().unwrap().card.set_auto(api.as_ref(), ui.as_ref(), on == "1");
+                    c.lock()
+                        .unwrap()
+                        .card
+                        .set_auto(api.as_ref(), ui.as_ref(), on == "1");
                 } else if r.starts_with("try-") {
                     c.lock().unwrap().panel.isolate = on == "1";
                     return false;
@@ -387,7 +504,10 @@ impl Host {
             }
             "choose" => {
                 let v = row.strip_prefix("build:").unwrap_or("");
-                c.lock().unwrap().card.choose_build(api.as_ref(), ui.as_ref(), v);
+                c.lock()
+                    .unwrap()
+                    .card
+                    .choose_build(api.as_ref(), ui.as_ref(), v);
                 false
             }
             "update" if row == "channel-update" => {
@@ -407,7 +527,10 @@ impl Host {
                 false
             }
             "folder" => {
-                c.lock().unwrap().card.open_mods_folder(api.as_ref(), ui.as_ref());
+                c.lock()
+                    .unwrap()
+                    .card
+                    .open_mods_folder(api.as_ref(), ui.as_ref());
                 false
             }
             "convert" => {
@@ -415,11 +538,25 @@ impl Host {
                 false
             }
             "update" => {
-                updates::preview(api.clone(), ui.as_ref(), self.tasks.as_ref(), &iid, Some(row), reload);
+                updates::preview(
+                    api.clone(),
+                    ui.as_ref(),
+                    self.tasks.as_ref(),
+                    &iid,
+                    Some(row),
+                    reload,
+                );
                 false
             }
             "check-updates" | "review-updates" => {
-                updates::preview(api.clone(), ui.as_ref(), self.tasks.as_ref(), &iid, None, reload);
+                updates::preview(
+                    api.clone(),
+                    ui.as_ref(),
+                    self.tasks.as_ref(),
+                    &iid,
+                    None,
+                    reload,
+                );
                 false
             }
             "rollback" => {
@@ -444,7 +581,12 @@ impl Host {
             }
             "save" => sets::save(api.as_ref(), ui.as_ref(), &iid),
             "use" => {
-                let set = c.lock().unwrap().sets.as_ref().and_then(|v| arr(v, "sets").iter().find(|x| row == format!("set:{}", s(x, "id"))).cloned());
+                let set = c.lock().unwrap().sets.as_ref().and_then(|v| {
+                    arr(v, "sets")
+                        .iter()
+                        .find(|x| row == format!("set:{}", s(x, "id")))
+                        .cloned()
+                });
                 if let Some(set) = set {
                     sets::use_set(api.clone(), ui.as_ref(), &iid, &set, reload);
                 }
@@ -478,7 +620,15 @@ impl Host {
                 let (panel, mods_of) = {
                     let g = c.lock().unwrap();
                     let i: usize = p[5..].parse().unwrap_or(usize::MAX);
-                    let m: Vec<String> = arr(&g.panel.view["status"], "groups").get(i).map(|gr| arr(gr, "mods").iter().filter_map(|x| x.as_str().map(String::from)).collect()).unwrap_or_default();
+                    let m: Vec<String> = arr(&g.panel.view["status"], "groups")
+                        .get(i)
+                        .map(|gr| {
+                            arr(gr, "mods")
+                                .iter()
+                                .filter_map(|x| x.as_str().map(String::from))
+                                .collect()
+                        })
+                        .unwrap_or_default();
                     (g.panel.clone(), m)
                 };
                 prepare::turn_off_others(api.as_ref(), ui.as_ref(), &panel, &iid, &mods_of);
@@ -490,7 +640,15 @@ impl Host {
                 let Some(extra) = extra else { return false };
                 let mut panel = c.lock().unwrap().panel.clone();
                 let cc = c.clone();
-                prepare::start(api.as_ref(), ui.as_ref(), self.tasks.as_ref(), &mut panel, &iid, extra, &|t| cc.lock().unwrap().task = Some(t.to_string()));
+                prepare::start(
+                    api.as_ref(),
+                    ui.as_ref(),
+                    self.tasks.as_ref(),
+                    &mut panel,
+                    &iid,
+                    extra,
+                    &|t| cc.lock().unwrap().task = Some(t.to_string()),
+                );
                 let mut g = c.lock().unwrap();
                 g.task = None;
                 g.panel.log = panel.log;
@@ -501,7 +659,13 @@ impl Host {
 
     fn after_added(self: &Arc<Self>, r: mods::Added, inst: &Value) {
         if let mods::Added::Review(rv) = r {
-            pack::run_pack_review(self.api.as_ref(), self.ui_seam().as_ref(), self.tasks.as_ref(), inst, &rv);
+            pack::run_pack_review(
+                self.api.as_ref(),
+                self.ui_seam().as_ref(),
+                self.tasks.as_ref(),
+                inst,
+                &rv,
+            );
         }
     }
 
@@ -512,13 +676,25 @@ impl Host {
 }
 
 fn now_ms() -> u64 {
-    std::time::SystemTime::now().duration_since(std::time::UNIX_EPOCH).map_or(0, |d| d.as_millis() as u64)
+    std::time::SystemTime::now()
+        .duration_since(std::time::UNIX_EPOCH)
+        .map_or(0, |d| d.as_millis() as u64)
 }
 
 /// The Horizon instance's page: the channel card, and for Native the build panel, updates, mods, sets and configs.
-fn mods_snap(g: &ModsCtl, tasks: &BTreeMap<String, Value>, t: &dyn Tasks) -> crate::pages::snap::Snap {
+fn mods_snap(
+    g: &ModsCtl,
+    tasks: &BTreeMap<String, Value>,
+    t: &dyn Tasks,
+) -> crate::pages::snap::Snap {
     use crate::pages::snap::{NoticeSpec, RowSpec, Snap};
-    let mut sn = Snap { page: "horizon".into(), heading: s(&g.instance, "name").to_string(), subheading: crate::i18n::t("common.horizon"), state: "ready".into(), ..Snap::default() };
+    let mut sn = Snap {
+        page: "horizon".into(),
+        heading: s(&g.instance, "name").to_string(),
+        subheading: crate::i18n::t("common.horizon"),
+        state: "ready".into(),
+        ..Snap::default()
+    };
     sn.rows.extend(g.card.rows());
     if g.card.nightly() {
         let (title, body, action) = mods::nightly_note(&g.instance);
@@ -533,7 +709,11 @@ fn mods_snap(g: &ModsCtl, tasks: &BTreeMap<String, Value>, t: &dyn Tasks) -> cra
     panel.task_id = g.task.clone();
     let progress = g.task.as_ref().map(|id| {
         let task = tasks.get(id);
-        (t.progress(id), task.map(|x| s(x, "message").to_string()).unwrap_or_default())
+        (
+            t.progress(id),
+            task.map(|x| s(x, "message").to_string())
+                .unwrap_or_default(),
+        )
     });
     let (n, rows) = prepare::rows(&panel, progress);
     sn.notices.extend(n);
@@ -541,28 +721,48 @@ fn mods_snap(g: &ModsCtl, tasks: &BTreeMap<String, Value>, t: &dyn Tasks) -> cra
     if let Some(v) = &g.mods.view {
         let bar = updates::bar(v);
         let mut r = RowSpec::row("updates-bar", &bar.ready.clone().unwrap_or_default());
-        r.acts.push(crate::pages::snap::ActSpec::new("check-updates", &bar.check_label, "secondary").icon("refresh-cw"));
+        r.acts.push(
+            crate::pages::snap::ActSpec::new("check-updates", &bar.check_label, "secondary")
+                .icon("refresh-cw"),
+        );
         if bar.open > 0 {
-            r.acts.push(crate::pages::snap::ActSpec::new("review-updates", &bar.review_label, "primary").icon("download"));
+            r.acts.push(
+                crate::pages::snap::ActSpec::new("review-updates", &bar.review_label, "primary")
+                    .icon("download"),
+            );
         }
         sn.rows.push(r);
         if let Some((id, label)) = bar.undo {
             let mut u = RowSpec::row(&id, &label);
-            u.acts.push(crate::pages::snap::ActSpec::new("rollback", &crate::i18n::t("common.undo"), "ghost").icon("rotate-ccw"));
+            u.acts.push(
+                crate::pages::snap::ActSpec::new(
+                    "rollback",
+                    &crate::i18n::t("common.undo"),
+                    "ghost",
+                )
+                .icon("rotate-ccw"),
+            );
             sn.rows.push(u);
         }
     }
-    sn.rows.push(RowSpec::header(&crate::i18n::t("common.mods")));
-    sn.rows.push(RowSpec::note(&crate::i18n::t("horizon_native.java_note")));
+    sn.rows
+        .push(RowSpec::header(&crate::i18n::t("common.mods")));
+    sn.rows
+        .push(RowSpec::note(&crate::i18n::t("horizon_native.java_note")));
     sn.notices.extend(g.mods.notices());
     sn.rows.extend(g.mods.rows());
-    sn.rows.push(RowSpec::note(&crate::i18n::t("horizon_native.drop_hint")));
+    sn.rows
+        .push(RowSpec::note(&crate::i18n::t("horizon_native.drop_hint")));
     if let Some(v) = &g.sets {
         sn.rows.extend(sets::rows(v));
     }
     sn.rows.extend(config::rows(&g.configs));
     if let Some(e) = &g.mods.error {
-        sn.notices.push(NoticeSpec { kind: "danger".into(), body: e.clone(), ..NoticeSpec::default() });
+        sn.notices.push(NoticeSpec {
+            kind: "danger".into(),
+            body: e.clone(),
+            ..NoticeSpec::default()
+        });
     }
     sn
 }

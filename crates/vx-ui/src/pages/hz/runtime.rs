@@ -35,7 +35,11 @@ pub fn running(tasks: &BTreeMap<String, Value>) -> bool {
 /// Task errors leave the tray after a while; this one stays until the next attempt: (task name, error).
 pub fn last_error(tasks: &BTreeMap<String, Value>) -> Option<(String, String)> {
     let mut done: Vec<&Value> = ours(tasks).filter(|t| finished(t) > 0.0).collect();
-    done.sort_by(|a, b| finished(b).partial_cmp(&finished(a)).unwrap_or(std::cmp::Ordering::Equal));
+    done.sort_by(|a, b| {
+        finished(b)
+            .partial_cmp(&finished(a))
+            .unwrap_or(std::cmp::Ordering::Equal)
+    });
     done.first()
         .filter(|t| t["state"] == "error")
         .map(|t| (st(t, "name").to_string(), st(t, "error").to_string()))
@@ -53,7 +57,10 @@ pub fn track(status: &Value) -> Vec<Step> {
     let ready = st(status, "step") == "ready";
     let steps = [
         (tr("horizon.track_player"), bo(status, "owner")),
-        (tr("horizon.track_install"), !al(status, "builds").is_empty()),
+        (
+            tr("horizon.track_install"),
+            !al(status, "builds").is_empty(),
+        ),
         (tr("horizon.track_prepare"), ready),
         (tr("horizon.track_play"), false),
     ];
@@ -87,7 +94,11 @@ pub fn plate_acts(status: &Value, busy: bool) -> Vec<ActSpec> {
             } else {
                 "horizon.check_for_a_new_build"
             }),
-            if fresh && owner { "primary" } else { "secondary" },
+            if fresh && owner {
+                "primary"
+            } else {
+                "secondary"
+            },
         );
         a.enabled = owner && !busy;
         a.busy = busy;
@@ -110,7 +121,10 @@ pub fn update(api: &dyn Api, ui: &dyn Ui, status: &Value) {
         if bo(&latest, "installed") && !fresh {
             ui.toast(
                 ToastKind::Success,
-                &tw("horizon.title_is_the_current_build", &[("title", st(&latest, "title"))]),
+                &tw(
+                    "horizon.title_is_the_current_build",
+                    &[("title", st(&latest, "title"))],
+                ),
             );
         } else {
             api.call("horizon_install", vec![])?;
@@ -144,8 +158,14 @@ pub fn remove_build(api: &dyn Api, ui: &dyn Ui, id: &str) -> bool {
 pub fn limits(info: &Value) -> Vec<(String, String)> {
     let multiplayer = tr("horizon.multiplayer");
     let mut rows = vec![
-        (multiplayer.clone(), tr("horizon.horizon_needs_a_signed_in_microsoft")),
-        (tr("horizon.java_mods"), tr("horizon.fabric_quilt_forge_and_neoforge_mods")),
+        (
+            multiplayer.clone(),
+            tr("horizon.horizon_needs_a_signed_in_microsoft"),
+        ),
+        (
+            tr("horizon.java_mods"),
+            tr("horizon.fabric_quilt_forge_and_neoforge_mods"),
+        ),
         (tr("horizon.horizon_mods"), tr("horizon.horizon_mods_body")),
     ];
     if multiplayer == "Multiplayer" && !bo(&info["features"], "owner_gate") {
@@ -202,7 +222,11 @@ pub fn notices(
             kind: "warning".into(),
             title: g.title.clone(),
             body: g.body.clone(),
-            act_id: g.action.as_ref().map(|_| "gate".to_string()).unwrap_or_default(),
+            act_id: g
+                .action
+                .as_ref()
+                .map(|_| "gate".to_string())
+                .unwrap_or_default(),
             act_label: g.action.clone().unwrap_or_default(),
         });
     }
@@ -210,12 +234,7 @@ pub fn notices(
 }
 
 /// The whole page as a snapshot (the Runtime tab; the Server tab is `server::fill`).
-pub fn snap(
-    rt: &Runtime,
-    info: &Value,
-    accounts: &Value,
-    tasks: &BTreeMap<String, Value>,
-) -> Snap {
+pub fn snap(rt: &Runtime, info: &Value, accounts: &Value, tasks: &BTreeMap<String, Value>) -> Snap {
     let mut sn = Snap {
         page: "horizon".into(),
         heading: tr("common.horizon"),
@@ -259,7 +278,9 @@ pub fn snap(
         rows.push(RowSpec::header(&tr("horizon.installed_builds")));
         let builds = al(status, "builds");
         if builds.is_empty() {
-            rows.push(RowSpec::note(&tr("horizon.installs_the_current_signed_nightly_and")));
+            rows.push(RowSpec::note(&tr(
+                "horizon.installs_the_current_signed_nightly_and",
+            )));
         }
         for (i, b) in builds.iter().enumerate() {
             let mut r = RowSpec::row(st(b, "id"), st(b, "title"));
@@ -275,11 +296,18 @@ pub fn snap(
                         },
                     ),
                     ("minecraft", st(b, "minecraft")),
-                    ("launch_api", &b["launch_api"].as_str().map_or_else(|| b["launch_api"].to_string(), String::from)),
+                    (
+                        "launch_api",
+                        &b["launch_api"]
+                            .as_str()
+                            .map_or_else(|| b["launch_api"].to_string(), String::from),
+                    ),
                 ],
             );
             if st(b, "horizon").is_empty() {
-                r.sub = r.sub.replace("Horizon  ", &format!("Horizon {} ", tr("horizon.unknown")));
+                r.sub = r
+                    .sub
+                    .replace("Horizon  ", &format!("Horizon {} ", tr("horizon.unknown")));
             }
             if i == 0 {
                 r.badges.push(("accent".into(), tr("horizon.newest")));
@@ -294,7 +322,9 @@ pub fn snap(
                 .a11y(&tw("common.remove_name_2", &[("name", st(b, "title"))]))];
             rows.push(r);
         }
-        rows.push(RowSpec::note(&tr("horizon.game_files_come_straight_from_mojang")));
+        rows.push(RowSpec::note(&tr(
+            "horizon.game_files_come_straight_from_mojang",
+        )));
         rows.push(RowSpec::header(&tr("horizon.what_horizon_supports")));
         for (term, text) in limits(info) {
             let mut r = RowSpec::row(&format!("limit-{term}"), &term);
@@ -317,17 +347,33 @@ mod tests {
         json!({"step": step, "owner": owner, "supported": true, "builds": builds})
     }
     fn tasks(v: Value) -> BTreeMap<String, Value> {
-        v.as_object().unwrap().iter().map(|(k, x)| (k.clone(), x.clone())).collect()
+        v.as_object()
+            .unwrap()
+            .iter()
+            .map(|(k, x)| (k.clone(), x.clone()))
+            .collect()
     }
 
     #[test]
     fn only_the_first_step_not_done_is_current() {
         crate::i18n::set_locale("en");
         let s = |a: &Value| track(a).into_iter().map(|x| x.state).collect::<Vec<_>>();
-        assert_eq!(s(&status("none", false, json!([]))), ["now", "todo", "todo", "todo"]);
-        assert_eq!(s(&status("none", true, json!([]))), ["done", "now", "todo", "todo"]);
-        assert_eq!(s(&status("none", true, json!([{"id": "a"}]))), ["done", "done", "now", "todo"]);
-        assert_eq!(s(&status("ready", true, json!([{"id": "a"}]))), ["done", "done", "done", "now"]);
+        assert_eq!(
+            s(&status("none", false, json!([]))),
+            ["now", "todo", "todo", "todo"]
+        );
+        assert_eq!(
+            s(&status("none", true, json!([]))),
+            ["done", "now", "todo", "todo"]
+        );
+        assert_eq!(
+            s(&status("none", true, json!([{"id": "a"}]))),
+            ["done", "done", "now", "todo"]
+        );
+        assert_eq!(
+            s(&status("ready", true, json!([{"id": "a"}]))),
+            ["done", "done", "done", "now"]
+        );
         assert_eq!(track(&status("none", false, json!([])))[2].label, "Prepare");
     }
 
@@ -340,8 +386,12 @@ mod tests {
             "4": {"name": "Preparing Horizon", "finished": 9.0, "state": "error", "error": "boom"}}));
         assert_eq!(finished_tasks(&t), 2);
         assert!(running(&t));
-        assert_eq!(last_error(&t), Some(("Preparing Horizon".into(), "boom".into())));
-        let ok = tasks(json!({"2": {"name": "Preparing Horizon", "finished": 5.0, "state": "done"}}));
+        assert_eq!(
+            last_error(&t),
+            Some(("Preparing Horizon".into(), "boom".into()))
+        );
+        let ok =
+            tasks(json!({"2": {"name": "Preparing Horizon", "finished": 5.0, "state": "done"}}));
         assert_eq!(last_error(&ok), None);
         assert!(!running(&ok));
     }
@@ -350,31 +400,55 @@ mod tests {
     fn the_plate_buttons_follow_the_status() {
         crate::i18n::set_locale("en");
         let fresh = plate_acts(&status("none", true, json!([])), false);
-        assert_eq!((fresh[0].label.as_str(), fresh[0].kind.as_str(), fresh[0].enabled), ("Install Horizon", "primary", true));
+        assert_eq!(
+            (
+                fresh[0].label.as_str(),
+                fresh[0].kind.as_str(),
+                fresh[0].enabled
+            ),
+            ("Install Horizon", "primary", true)
+        );
         assert_eq!(fresh.len(), 1);
         let ready = plate_acts(&status("ready", true, json!([{"id": "a"}])), false);
-        assert_eq!(ready.iter().map(|a| a.id.as_str()).collect::<Vec<_>>(), ["update", "prepare", "instances"]);
+        assert_eq!(
+            ready.iter().map(|a| a.id.as_str()).collect::<Vec<_>>(),
+            ["update", "prepare", "instances"]
+        );
         assert_eq!(ready[0].label, "Check for a new build");
         assert_eq!(ready[0].kind, "secondary");
         let no_owner = plate_acts(&status("none", false, json!([])), false);
         assert!(!no_owner[0].enabled && no_owner[0].kind == "secondary");
         let busy = plate_acts(&status("ready", true, json!([])), true);
         assert!(!busy[0].enabled && busy[0].busy && !busy[1].enabled);
-        assert!(plate_acts(&json!({"step": "none", "owner": true, "supported": false, "builds": []}), false).is_empty());
+        assert!(plate_acts(
+            &json!({"step": "none", "owner": true, "supported": false, "builds": []}),
+            false
+        )
+        .is_empty());
     }
 
     #[test]
     fn update_installs_when_fresh_and_says_so_when_current() {
         crate::i18n::set_locale("en");
         let api = FakeApi::new();
-        api.ok("horizon_check_update", json!({"installed": true, "title": "Nightly 2026-11-05"}));
+        api.ok(
+            "horizon_check_update",
+            json!({"installed": true, "title": "Nightly 2026-11-05"}),
+        );
         api.ok("horizon_install", json!({"id": "t1"}));
         let ui = FakeUi::default();
         update(&api, &ui, &status("ready", true, json!([])));
-        assert_eq!(ui.toast_texts(), ["Nightly 2026-11-05 is the current build"]);
+        assert_eq!(
+            ui.toast_texts(),
+            ["Nightly 2026-11-05 is the current build"]
+        );
         assert!(api.calls("horizon_install").is_empty());
         update(&api, &ui, &status("none", true, json!([])));
-        assert_eq!(api.calls("horizon_install").len(), 1, "a first install goes on even when a build exists");
+        assert_eq!(
+            api.calls("horizon_install").len(),
+            1,
+            "a first install goes on even when a build exists"
+        );
         api.set("horizon_check_update", Err(err("net", "offline")));
         update(&api, &ui, &status("ready", true, json!([])));
         assert_eq!(ui.toast_texts().last().unwrap(), "offline");
@@ -400,7 +474,9 @@ mod tests {
         crate::i18n::set_locale("en");
         let gated = limits(&json!({"features": {"owner_gate": true}}));
         assert_eq!(gated.len(), 3);
-        assert!(gated[0].1.starts_with("Horizon needs a signed-in Microsoft account"));
+        assert!(gated[0]
+            .1
+            .starts_with("Horizon needs a signed-in Microsoft account"));
         let open = limits(&json!({"features": {"owner_gate": false}}));
         assert!(open[0].1.starts_with("Singleplayer, LAN"));
         assert_eq!(open[2].0, "Horizon mods");
@@ -410,13 +486,19 @@ mod tests {
     fn the_runtime_page_lists_builds_the_gate_and_the_last_error() {
         crate::i18n::set_locale("en");
         let rt = Runtime {
-            status: Some(status("none", false, json!([
+            status: Some(status(
+                "none",
+                false,
+                json!([
                 {"id": "n1", "title": "Nightly 2026-11-04", "horizon": "0.2.41", "minecraft": "26.3", "launch_api": 3, "prepared": true},
-                {"id": "n2", "title": "Nightly 2026-11-02", "horizon": "", "minecraft": "26.2", "launch_api": 3, "prepared": false}]))),
+                {"id": "n2", "title": "Nightly 2026-11-02", "horizon": "", "minecraft": "26.2", "launch_api": 3, "prepared": false}]),
+            )),
             tab: "runtime".into(),
         };
         let info = json!({"features": {"microsoft_login": true}, "configured": {"microsoft_client_id": true}});
-        let t = tasks(json!({"1": {"name": "Preparing Horizon", "finished": 3.0, "state": "error", "error": "no disk"}}));
+        let t = tasks(
+            json!({"1": {"name": "Preparing Horizon", "finished": 3.0, "state": "error", "error": "no disk"}}),
+        );
         let sn = snap(&rt, &info, &json!({"accounts": []}), &t);
         assert_eq!(sn.notices.len(), 2);
         assert_eq!(sn.notices[0].title, "Preparing Horizon failed");
@@ -425,14 +507,35 @@ mod tests {
         assert_eq!(sn.rows[0].title, "Set up Horizon");
         let builds: Vec<_> = sn.rows.iter().filter(|r| r.id.starts_with('n')).collect();
         assert_eq!(builds.len(), 2);
-        assert_eq!(builds[0].sub, "Horizon 0.2.41 · Minecraft 26.3 · Launch API 3");
+        assert_eq!(
+            builds[0].sub,
+            "Horizon 0.2.41 · Minecraft 26.3 · Launch API 3"
+        );
         assert!(builds[1].sub.contains("unknown"));
-        assert_eq!(builds[0].badges, vec![("accent".to_string(), "Newest".to_string()), ("ok".to_string(), "Prepared".to_string())]);
-        assert_eq!(builds[1].badges, vec![(String::new(), "Not prepared".to_string())]);
+        assert_eq!(
+            builds[0].badges,
+            vec![
+                ("accent".to_string(), "Newest".to_string()),
+                ("ok".to_string(), "Prepared".to_string())
+            ]
+        );
+        assert_eq!(
+            builds[1].badges,
+            vec![(String::new(), "Not prepared".to_string())]
+        );
         assert_eq!(builds[0].acts[0].a11y, "Remove Nightly 2026-11-04");
         assert_eq!(sn.tabs.len(), 2);
-        let server = Runtime { tab: "server".into(), ..rt.clone() };
-        assert!(!snap(&server, &info, &json!({"accounts": []}), &t).rows.iter().any(|r| r.id == "n1"));
-        assert_eq!(snap(&Runtime::new("x"), &info, &json!({}), &t).state, "loading");
+        let server = Runtime {
+            tab: "server".into(),
+            ..rt.clone()
+        };
+        assert!(!snap(&server, &info, &json!({"accounts": []}), &t)
+            .rows
+            .iter()
+            .any(|r| r.id == "n1"));
+        assert_eq!(
+            snap(&Runtime::new("x"), &info, &json!({}), &t).state,
+            "loading"
+        );
     }
 }

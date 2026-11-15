@@ -44,20 +44,20 @@
   "kind": "page",
   "source": "vortexmc/ui/js/pages/horizon.js",
   "phase": "U8",
-  "status": "todo",
-  "rust_path": null,
-  "test": null,
-  "notes": ""
+  "status": "done",
+  "rust_path": "crates/vx-ui/src/pages/hz/runtime.rs",
+  "test": "cargo test -p vx-ui pages::hz::runtime ; cargo test -p vx-ui --test u8",
+  "notes": "Horizon page on the U6 host (u6host/u8host.rs); with ?instance=ID it is the Horizon instance's channel card and Mods tab, which the instance page's Mods tab opens"
  },
  {
   "id": "page/horizon_project",
   "kind": "page",
   "source": "vortexmc/ui/js/pages/horizon_project.js",
   "phase": "U8",
-  "status": "todo",
-  "rust_path": null,
-  "test": null,
-  "notes": ""
+  "status": "done",
+  "rust_path": "crates/vx-ui/src/pages/hz/project.rs",
+  "test": "cargo test -p vx-ui pages::hz::project ; cargo test -p vx-ui --test u8",
+  "notes": "Horizon page on the U6 host (u6host/u8host.rs); with ?instance=ID it is the Horizon instance's channel card and Mods tab, which the instance page's Mods tab opens"
  },
  {
   "id": "page/instance",

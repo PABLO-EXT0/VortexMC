@@ -14,7 +14,11 @@ use vx_ui::u6view::{self, Icons};
 fn rss_kb() -> u64 {
     std::fs::read_to_string("/proc/self/status")
         .ok()
-        .and_then(|s| s.lines().find(|l| l.starts_with("VmRSS:")).and_then(|l| l.split_whitespace().nth(1)?.parse().ok()))
+        .and_then(|s| {
+            s.lines()
+                .find(|l| l.starts_with("VmRSS:"))
+                .and_then(|l| l.split_whitespace().nth(1)?.parse().ok())
+        })
         .unwrap_or(0)
 }
 
@@ -62,27 +66,45 @@ fn horizon_pages_and_the_trust_dialog_draw_and_stay_small() {
 
     // the runtime page: a build, the setup track, the gate (no account yet)
     let rt = runtime::Runtime {
-        status: Some(json!({"step": "none", "owner": false, "supported": true, "builds": [
-            {"id": "n1", "title": "Nightly 2026-11-04", "horizon": "0.2.41", "minecraft": "26.3", "launch_api": 3, "prepared": true}]})),
+        status: Some(
+            json!({"step": "none", "owner": false, "supported": true, "builds": [
+            {"id": "n1", "title": "Nightly 2026-11-04", "horizon": "0.2.41", "minecraft": "26.3", "launch_api": 3, "prepared": true}]}),
+        ),
         tab: "runtime".into(),
     };
-    let info = json!({"features": {"microsoft_login": true}, "configured": {"microsoft_client_id": true}});
+    let info =
+        json!({"features": {"microsoft_login": true}, "configured": {"microsoft_client_id": true}});
     let sn = runtime::snap(&rt, &info, &json!({"accounts": []}), &Default::default());
     u6view::apply(win, &sn, 0.0, 860.0, 600.0, &mut icons);
     let page = h.show(&look(), "horizon");
-    assert_ne!(page.data, blank.data, "the runtime page changes the picture");
+    assert_ne!(
+        page.data, blank.data,
+        "the runtime page changes the picture"
+    );
     dump("runtime", &page);
 
     // a Native instance: 300 mods keep the page windowed
-    let inst = json!({"id": "i1", "name": "Modded", "type": "horizon", "horizon_channel": "native"});
+    let inst =
+        json!({"id": "i1", "name": "Modded", "type": "horizon", "horizon_channel": "native"});
     let mut rows = vec![];
     let card = hzc::Card {
         instance: inst.clone(),
-        builds: Some(json!({"channel": "native", "value": "", "newest": "Built on Nightly 2026-11-03", "options": []})),
+        builds: Some(
+            json!({"channel": "native", "value": "", "newest": "Built on Nightly 2026-11-03", "options": []}),
+        ),
         ..hzc::Card::default()
     };
     rows.extend(card.rows());
-    let many: Vec<Value> = (0..300).map(|i| mod_row(if i % 3 == 0 { "native" } else { "content" }, &format!("mod_{i}"), &format!("Mod {i}"), json!({}))).collect();
+    let many: Vec<Value> = (0..300)
+        .map(|i| {
+            mod_row(
+                if i % 3 == 0 { "native" } else { "content" },
+                &format!("mod_{i}"),
+                &format!("Mod {i}"),
+                json!({}),
+            )
+        })
+        .collect();
     let panel = prepare::Panel {
         view: json!({"mods": many, "status": {"state": "not_built"}, "prerequisites": null, "profile": "performance", "base_title": "Nightly 2026-11-03", "building": false,
             "estimate": {"minutes_low": 20, "minutes_high": 30, "bytes": 6u64 << 30, "free_bytes": 92u64 << 30}, "java_mods": [], "history": []}),
@@ -90,16 +112,32 @@ fn horizon_pages_and_the_trust_dialog_draw_and_stay_small() {
     };
     let (notes, prow) = prepare::rows(&panel, None);
     rows.extend(prow);
-    let m = mods::Mods { view: Some(panel.view.clone()), ..mods::Mods::default() };
+    let m = mods::Mods {
+        view: Some(panel.view.clone()),
+        ..mods::Mods::default()
+    };
     rows.extend(m.rows());
     rows.extend(sets::rows(&json!({"sets": [{"id": "plain", "name": "Vanilla", "active": false, "built": true, "builtin": true, "count": 0}]})));
-    rows.extend(config::rows(&[json!({"file": "lumen_hud.toml", "size": 2048, "editable": true})]));
-    let sn = Snap { page: "horizon".into(), heading: "Modded".into(), state: "ready".into(), toolbar: mods::header_acts(), notices: notes, rows, ..Snap::default() };
+    rows.extend(config::rows(&[
+        json!({"file": "lumen_hud.toml", "size": 2048, "editable": true}),
+    ]));
+    let sn = Snap {
+        page: "horizon".into(),
+        heading: "Modded".into(),
+        state: "ready".into(),
+        toolbar: mods::header_acts(),
+        notices: notes,
+        rows,
+        ..Snap::default()
+    };
     let total_rows = sn.rows.len();
     u6view::apply(win, &sn, 0.0, 860.0, 600.0, &mut icons);
     let d = win.global::<vx_ui::shell::ui::U6Data>();
     let shown = slint::Model::row_count(&d.get_rows());
-    assert!(total_rows > 300 && shown > 0 && shown < 30, "windowed: {shown} of {total_rows} rows exist as elements");
+    assert!(
+        total_rows > 300 && shown > 0 && shown < 30,
+        "windowed: {shown} of {total_rows} rows exist as elements"
+    );
     let page2 = h.show(&look(), "horizon");
     assert_ne!(page2.data, page.data);
     dump("native-instance", &page2);
@@ -115,7 +153,12 @@ fn horizon_pages_and_the_trust_dialog_draw_and_stay_small() {
     let dlg = h.show(&look(), "horizon");
     assert_ne!(dlg.data, page2.data, "the dialog is on screen");
     dump("trust-dialog", &dlg);
-    let buttons = |f: &AskForm| f.buttons().into_iter().find(|b| b.id == "confirm").map(|b| b.enabled);
+    let buttons = |f: &AskForm| {
+        f.buttons()
+            .into_iter()
+            .find(|b| b.id == "confirm")
+            .map(|b| b.enabled)
+    };
     assert_eq!(buttons(&form), Some(false));
     form.check("accept", true);
     assert_eq!(buttons(&form), Some(true));
@@ -123,6 +166,12 @@ fn horizon_pages_and_the_trust_dialog_draw_and_stay_small() {
     assert!(rx.try_recv().unwrap().ticked("accept"));
 
     let after = rss_kb();
-    eprintln!("U8 RSS: before {base} kB, after the Horizon pages and dialog {after} kB (+{} kB)", after.saturating_sub(base));
-    assert!(after.saturating_sub(base) < 60 * 1024, "the Horizon pages add under 60 MB");
+    eprintln!(
+        "U8 RSS: before {base} kB, after the Horizon pages and dialog {after} kB (+{} kB)",
+        after.saturating_sub(base)
+    );
+    assert!(
+        after.saturating_sub(base) < 60 * 1024,
+        "the Horizon pages add under 60 MB"
+    );
 }
