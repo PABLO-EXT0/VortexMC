@@ -20,6 +20,7 @@ pub mod gallery;
 pub mod host;
 pub mod i18n;
 pub mod icons;
+pub mod imgcache;
 pub mod kit;
 pub mod layouts;
 pub mod motion;
