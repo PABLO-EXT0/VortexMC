@@ -32,8 +32,8 @@ pub fn run(root: &std::path::Path, bin: Option<&str>, secs: u64, budget_mb: u64,
         }
     };
     let pid = child.id();
-    // the splash is on for 1.4 s; Home is idle after that
-    std::thread::sleep(Duration::from_secs(secs.max(6)));
+    // the splash is on for 1.4 s and the first 30 s load what Home reads (release notes, pictures); the baseline is after that
+    std::thread::sleep(Duration::from_secs(secs.max(45)));
     let idle = rss_kb(pid);
     let mut samples = vec![];
     if soak_minutes > 0 {

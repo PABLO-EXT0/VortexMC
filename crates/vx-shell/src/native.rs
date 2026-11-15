@@ -99,7 +99,13 @@ pub fn run(
         && !vx_core::bridge::truthy(&ui["reduced_motion"]);
 
     let reg = app.registry.clone();
-    let call: CallFn = Arc::new(move |m, a| dispatch::dispatch(&reg, m, a));
+    // The webview shell runs each call inside the runtime (`spawn_blocking`); here calls arrive on plain threads, so each enters the
+    // runtime first: handlers that fetch (release notes, registries, updates) need its reactor ("there is no reactor running").
+    let rt_handle = rt.handle().clone();
+    let call: CallFn = Arc::new(move |m, a| {
+        let _in_runtime = rt_handle.enter();
+        dispatch::dispatch(&reg, m, a)
+    });
     let methods: Vec<String> = app.registry.names().into_iter().map(String::from).collect();
     let bridge = Bridge::new(call, Arc::new(ctx.bus.clone()), methods);
 
