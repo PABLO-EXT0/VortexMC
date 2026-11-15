@@ -984,10 +984,10 @@
   "kind": "component",
   "source": "vortexmc/ui/js/pages/settings/layout.js",
   "phase": "U7",
-  "status": "todo",
+  "status": "disputed",
   "rust_path": "crates/vx-ui/src/u7/settings.rs",
   "test": "cargo test -p vx-ui u7::settings; cargo test -p vx-ui --test u7_pages",
-  "notes": "layout choice, navigation, compact rail, title bar, density, corner radius, font and the tab order and visibility (Move up/down, Hide/Show) are done and tested; drag-to-reorder of the tab rows is not (buttons do the same)"
+  "notes": "DISPUTED (needs a human or the U9 input pass): layout choice, navigation, compact rail, title bar, density, corner radius, font and the tab order and visibility (Move up/down, Hide/Show) are done and tested; drag-to-reorder of the tab rows is not (buttons do the same)"
  },
  {
   "id": "component/pages/settings/motion.js",
@@ -1004,20 +1004,20 @@
   "kind": "component",
   "source": "vortexmc/ui/js/pages/settings/presets.js",
   "phase": "U7",
-  "status": "todo",
+  "status": "disputed",
   "rust_path": "crates/vx-ui/src/u7/settings.rs",
   "test": "cargo test -p vx-ui u7::settings; cargo test -p vx-ui --test u7_pages",
-  "notes": "the six built-in looks and the player's own, use, rename, duplicate, export, delete, import, save and Move up/down are done and tested; drag-to-reorder and Alt+Up/Down on a row are not (the sheet rows take no drag or row key events yet)"
+  "notes": "DISPUTED (needs a human or the U9 input pass): the six built-in looks and the player's own, use, rename, duplicate, export, delete, import, save and Move up/down are done and tested; drag-to-reorder and Alt+Up/Down on a row are not (the sheet rows take no drag or row key events yet)"
  },
  {
   "id": "component/pages/settings/preview.js",
   "kind": "component",
   "source": "vortexmc/ui/js/pages/settings/preview.js",
   "phase": "U7",
-  "status": "todo",
+  "status": "disputed",
   "rust_path": "crates/vx-ui/src/u7/settings.rs",
   "test": "cargo test -p vx-ui u7::settings; cargo test -p vx-ui --test u7_pages",
-  "notes": "the live miniature (lookPreview) is drawn with the live tokens and follows every change; hoverLook (pointing at a preset or theme repaints the whole app until the pointer leaves) is not: the sheet rows have no hover events"
+  "notes": "DISPUTED (needs a human or the U9 input pass): the live miniature (lookPreview) is drawn with the live tokens and follows every change; hoverLook (pointing at a preset or theme repaints the whole app until the pointer leaves) is not: the sheet rows have no hover events"
  },
  {
   "id": "component/pages/settings/sections.js",

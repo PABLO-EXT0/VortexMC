@@ -1,6 +1,6 @@
 """U7 ledger rows: sets status, rust_path, test and notes on the Settings / Design / Security / health / data-folder rows
 (docs/native-ui/ledger). Run from the repo root: python tools/rust_ledger/mark_u7.py.
-Rows with a missing piece stay `todo` with the piece named; none is deleted or weakened."""
+Rows with a missing piece become `disputed` with the piece named (same convention as U5); none is deleted or weakened."""
 import json
 import re
 from pathlib import Path
@@ -49,7 +49,7 @@ def main():
     for r in rows:
         i = r["id"]
         if i in TODO:
-            r.update(status="todo", rust_path=SRC.format("settings"), test=T.format("settings") + "; " + PAGES, notes=TODO[i])
+            r.update(status="disputed", rust_path=SRC.format("settings"), test=T.format("settings") + "; " + PAGES, notes="DISPUTED (needs a human or the U9 input pass): " + TODO[i])
             mark(r, False)
             continue
         m = re.match(r"component/pages/settings/(\w+)\.js", i)
@@ -141,7 +141,7 @@ def main():
     rows = load("shortcut")
     for r in rows:
         if r["phase"] in ("U7", "U3") and r["id"] in TODO:
-            r.update(status="todo", rust_path=SRC.format("settings"), test=None, notes=TODO[r["id"]])
+            r.update(status="disputed", rust_path=SRC.format("settings"), test=None, notes="DISPUTED (needs a human or the U9 input pass): " + TODO[r["id"]])
             mark(r, False)
         elif r["id"] == "shortcut/key/theme_editor/Escape":
             done(r, GLUE, PAGES + " (closing the editor dialog restores the look)", "Escape closes the dialog; the on-close hook puts the saved look back")

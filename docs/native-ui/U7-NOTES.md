@@ -27,7 +27,7 @@ rows got an `actions` kind (a title, a sub line and small buttons; icon-only but
 ## Ledger
 
 `python tools/rust_ledger/mark_u7.py` sets the rows (kept as the record). Of the 178 U7 rows (and 5 U3 rows whose bodies were
-waiting for U7): **174 done** with a test, **4 `todo` with the missing piece named**:
+waiting for U7): **174 done** with a test, **4 `disputed` with the missing piece named** (same convention as U5):
 
 | Row | Missing |
 |---|---|
@@ -37,8 +37,7 @@ waiting for U7): **174 done** with a test, **4 `todo` with the missing piece nam
 | `shortcut/key/presets/ArrowUp` | Alt+Up / Alt+Down on a focused preset row |
 
 All 44 `setting_control` rows are done (two of them, `java/select` and `sections/select`, are `store.select` subscriptions the ledger's
-regex counted; both behaviours are implemented and tested). So `cargo xtask uiledger check --upto U7` fails on exactly these four rows
-plus whatever other phases left open.
+regex counted; both behaviours are implemented and tested). So `cargo xtask uiledger check --upto U7` reports no U7 `todo` row; the four are `disputed`, needing the user's decision or the U9 input pass.
 
 ## RSS
 

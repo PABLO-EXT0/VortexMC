@@ -125,7 +125,7 @@ Chosen: `disputed`, each note names the missing piece. A human decides whether U
   `store.select(...)` subscriptions (reload the Java list when an install finishes, redraw live sections on a look change). Both are
   implemented (`java_installs_done`, `look_key`) and tested; the rows say so.
 - **Run setup again** calls `restart_onboarding` and opens U4's wizard with its answer (`ui_u4::onboarding`), as the JS did.
-- **Rows left `todo`** (four): drag-to-reorder of presets and tab rows (the Move up / Move down buttons do it), Alt+Up/Down on a
+- **Rows left `disputed`** (four): drag-to-reorder of presets and tab rows (the Move up / Move down buttons do it), Alt+Up/Down on a
   preset row, and hover-preview of a preset or theme (the sheet has no per-row hover or key events yet; U9).
 - **The OS "reduce motion" setting is not read** (treated as off): the JS read `prefers-reduced-motion`; there is no portable read
   here, and the app's own switch still works.
