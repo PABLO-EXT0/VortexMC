@@ -2,7 +2,7 @@
 // and handed over through the SData global by src/pages_u7; the rows draw with U5's FormList (scope "u7"), so a control
 // here is the same widget as in the instance settings.
 
-import { Theme } from "theme.slint";
+import { Theme, Skin } from "theme.slint";
 import { Btn, Field, Icon, TabsRow, TabInfo } from "kit.slint";
 import { IData, FormList, IField } from "instances.slint";
 import { AboutSlint } from "std-widgets.slint";
@@ -78,8 +78,8 @@ component NavButton inherits Rectangle {
 export component U7Page inherits Rectangle {
     background: transparent;
     HorizontalLayout {
-        padding: Theme.space-6;
-        spacing: Theme.space-6;
+        padding: Skin.page-pad;
+        spacing: Skin.page-pad;
         if SData.nav.length > 0: VerticalLayout {
             width: 240px;
             spacing: Theme.space-2;

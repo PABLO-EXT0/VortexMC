@@ -25,9 +25,9 @@
   "source": "vortexmc/ui/js/layouts/critlayout/accounts.js",
   "phase": "U3",
   "status": "done",
-  "rust_path": "crates/vx-ui/src/layout_calls.rs",
-  "test": "cargo test -p vx-ui layout_calls",
-  "notes": "ACCEPTED DEVIATION. Owner rule 2026-11-16 (Decisions.md 20): best for low RAM, customisation features (themes, layouts, presets, glass, fonts, per-instance looks) kept. Was: DISPUTED (Decisions.md 22): the native UI draws ONE body per page for every layout (the page it wraps is done in U4-U7 and reads the same data); this layout's own arrangement of it is not drawn. Nothing is lost functionally: every action is on the shared page."
+  "rust_path": "crates/vx-ui/src/skin.rs",
+  "test": "cargo test -p vx-ui skin::tests::each_layout_reads_its_own_measures_from_the_stylesheet ; cargo test -p vx-ui skin::tests::column_is_capped",
+  "notes": "Drawn by the shared body in this layout's skin (src/skin.rs, the Skin global of ui/theme.slint): padding, column width, card and button radii and hairline colour come from the stylesheet's own measures; nothing is built for a layout that is not active. Accounts opens in Crit's framed modal."
  },
  {
   "id": "layout/critlayout/addons",
@@ -35,19 +35,19 @@
   "source": "vortexmc/ui/js/layouts/critlayout/addons.js",
   "phase": "U3",
   "status": "done",
-  "rust_path": "crates/vx-ui/src/layout_calls.rs",
-  "test": "cargo test -p vx-ui layout_calls",
-  "notes": "ACCEPTED DEVIATION. Owner rule 2026-11-16 (Decisions.md 20): best for low RAM, customisation features (themes, layouts, presets, glass, fonts, per-instance looks) kept. Was: DISPUTED (Decisions.md 22): the native UI draws ONE body per page for every layout (the page it wraps is done in U4-U7 and reads the same data); this layout's own arrangement of it is not drawn. Nothing is lost functionally: every action is on the shared page."
+  "rust_path": "crates/vx-ui/src/skin.rs",
+  "test": "cargo test -p vx-ui skin::tests::each_layout_reads_its_own_measures_from_the_stylesheet ; cargo test -p vx-ui skin::tests::column_is_capped",
+  "notes": "Drawn by the shared body in this layout's skin (src/skin.rs, the Skin global of ui/theme.slint): padding, column width, card and button radii and hairline colour come from the stylesheet's own measures; nothing is built for a layout that is not active."
  },
  {
   "id": "layout/critlayout/addons_modal",
   "kind": "layout",
   "source": "vortexmc/ui/js/layouts/critlayout/addons_modal.js",
   "phase": "U3",
-  "status": "done",
+  "status": "disputed",
   "rust_path": "crates/vx-ui/src/layout_calls.rs",
   "test": "cargo test -p vx-ui layout_calls",
-  "notes": "ACCEPTED DEVIATION. Owner rule 2026-11-16 (Decisions.md 20): best for low RAM, customisation features (themes, layouts, presets, glass, fonts, per-instance looks) kept. Was: DISPUTED (Decisions.md 22): the native UI draws ONE body per page for every layout (the page it wraps is done in U4-U7 and reads the same data); this layout's own arrangement of it is not drawn. Nothing is lost functionally: every action is on the shared page."
+  "notes": "DISPUTED (Decisions.md 25): Crit's own Add-ons modal (search, installed list over the Instances page) is not drawn: the shared Discover page does the same job as a page."
  },
  {
   "id": "layout/critlayout/create",
@@ -55,9 +55,9 @@
   "source": "vortexmc/ui/js/layouts/critlayout/create.js",
   "phase": "U3",
   "status": "done",
-  "rust_path": "crates/vx-ui/src/layout_calls.rs",
-  "test": "cargo test -p vx-ui layout_calls",
-  "notes": "ACCEPTED DEVIATION. Owner rule 2026-11-16 (Decisions.md 20): best for low RAM, customisation features (themes, layouts, presets, glass, fonts, per-instance looks) kept. Was: DISPUTED (Decisions.md 22): the native UI draws ONE body per page for every layout (the page it wraps is done in U4-U7 and reads the same data); this layout's own arrangement of it is not drawn. Nothing is lost functionally: every action is on the shared page."
+  "rust_path": "crates/vx-ui/src/skin.rs",
+  "test": "cargo test -p vx-ui skin::tests::each_layout_reads_its_own_measures_from_the_stylesheet ; cargo test -p vx-ui skin::tests::column_is_capped",
+  "notes": "Drawn by the shared body in this layout's skin (src/skin.rs, the Skin global of ui/theme.slint): padding, column width, card and button radii and hairline colour come from the stylesheet's own measures; nothing is built for a layout that is not active."
  },
  {
   "id": "layout/critlayout/current",
@@ -95,9 +95,9 @@
   "source": "vortexmc/ui/js/layouts/critlayout/home.js",
   "phase": "U3",
   "status": "done",
-  "rust_path": "crates/vx-ui/src/layout_calls.rs",
-  "test": "cargo test -p vx-ui layout_calls",
-  "notes": "ACCEPTED DEVIATION. Owner rule 2026-11-16 (Decisions.md 20): best for low RAM, customisation features (themes, layouts, presets, glass, fonts, per-instance looks) kept. Was: DISPUTED (Decisions.md 22): the native UI draws ONE body per page for every layout (the page it wraps is done in U4-U7 and reads the same data); this layout's own arrangement of it is not drawn. Nothing is lost functionally: every action is on the shared page."
+  "rust_path": "crates/vx-ui/src/skin.rs",
+  "test": "cargo test -p vx-ui skin::tests::each_layout_reads_its_own_measures_from_the_stylesheet ; cargo test -p vx-ui skin::tests::column_is_capped",
+  "notes": "Drawn by the shared body in this layout's skin (src/skin.rs, the Skin global of ui/theme.slint): padding, column width, card and button radii and hairline colour come from the stylesheet's own measures; nothing is built for a layout that is not active."
  },
  {
   "id": "layout/critlayout/import",
@@ -105,9 +105,9 @@
   "source": "vortexmc/ui/js/layouts/critlayout/import.js",
   "phase": "U3",
   "status": "done",
-  "rust_path": "crates/vx-ui/src/layout_calls.rs",
-  "test": "cargo test -p vx-ui layout_calls",
-  "notes": "ACCEPTED DEVIATION. Owner rule 2026-11-16 (Decisions.md 20): best for low RAM, customisation features (themes, layouts, presets, glass, fonts, per-instance looks) kept. Was: DISPUTED (Decisions.md 22): the native UI draws ONE body per page for every layout (the page it wraps is done in U4-U7 and reads the same data); this layout's own arrangement of it is not drawn. Nothing is lost functionally: every action is on the shared page."
+  "rust_path": "crates/vx-ui/src/skin.rs",
+  "test": "cargo test -p vx-ui skin::tests::each_layout_reads_its_own_measures_from_the_stylesheet ; cargo test -p vx-ui skin::tests::column_is_capped",
+  "notes": "Drawn by the shared body in this layout's skin (src/skin.rs, the Skin global of ui/theme.slint): padding, column width, card and button radii and hairline colour come from the stylesheet's own measures; nothing is built for a layout that is not active."
  },
  {
   "id": "layout/critlayout/index",
@@ -125,9 +125,9 @@
   "source": "vortexmc/ui/js/layouts/critlayout/instances.js",
   "phase": "U3",
   "status": "done",
-  "rust_path": "crates/vx-ui/src/layout_calls.rs",
-  "test": "cargo test -p vx-ui layout_calls",
-  "notes": "ACCEPTED DEVIATION. Owner rule 2026-11-16 (Decisions.md 20): best for low RAM, customisation features (themes, layouts, presets, glass, fonts, per-instance looks) kept. Was: DISPUTED (Decisions.md 22): the native UI draws ONE body per page for every layout (the page it wraps is done in U4-U7 and reads the same data); this layout's own arrangement of it is not drawn. Nothing is lost functionally: every action is on the shared page."
+  "rust_path": "crates/vx-ui/src/skin.rs",
+  "test": "cargo test -p vx-ui skin::tests::each_layout_reads_its_own_measures_from_the_stylesheet ; cargo test -p vx-ui skin::tests::column_is_capped",
+  "notes": "Drawn by the shared body in this layout's skin (src/skin.rs, the Skin global of ui/theme.slint): padding, column width, card and button radii and hairline colour come from the stylesheet's own measures; nothing is built for a layout that is not active."
  },
  {
   "id": "layout/critlayout/kit",
@@ -145,19 +145,19 @@
   "source": "vortexmc/ui/js/layouts/critlayout/modalroutes.js",
   "phase": "U3",
   "status": "done",
-  "rust_path": "crates/vx-ui/src/layout_calls.rs",
-  "test": "cargo test -p vx-ui layout_calls",
-  "notes": "ACCEPTED DEVIATION. Owner rule 2026-11-16 (Decisions.md 20): best for low RAM, customisation features (themes, layouts, presets, glass, fonts, per-instance looks) kept. Was: DISPUTED (Decisions.md 22): Settings and Accounts open as pages in every layout, not as Crit-framed modals over the page behind. The spec (layout_pages::modal_spec) and the page-behind memory (Behind) are ported and tested, ready for a dialog host that frames a page."
+  "rust_path": "crates/vx-ui/src/shell_layout.rs",
+  "test": "cargo test -p vx-ui layout_pages::tests::modal_spec_and_behind_page",
+  "notes": "Settings and Accounts open in Crit's frame (880x640 / 700 wide, 22 px radius, title, Close, dimmed scrim) and Close returns to the page behind (layout_pages::Behind, shell_layout::behind). The page behind is dimmed, not drawn: a second page body would stay alive for it (RAM)."
  },
  {
   "id": "layout/critlayout/modals",
   "kind": "layout",
   "source": "vortexmc/ui/js/layouts/critlayout/modals.js",
   "phase": "U3",
-  "status": "done",
+  "status": "disputed",
   "rust_path": "crates/vx-ui/src/layout_calls.rs",
   "test": "cargo test -p vx-ui layout_calls",
-  "notes": "ACCEPTED DEVIATION. Owner rule 2026-11-16 (Decisions.md 20): best for low RAM, customisation features (themes, layouts, presets, glass, fonts, per-instance looks) kept. Was: DISPUTED (Decisions.md 22): the native UI draws ONE body per page for every layout (the page it wraps is done in U4-U7 and reads the same data); this layout's own arrangement of it is not drawn. Nothing is lost functionally: every action is on the shared page."
+  "notes": "DISPUTED (Decisions.md 25): Crit's instance-feature modals (Console, Screenshots, Health, Settings, Worlds over the Instances page) are not drawn: the instance page shows the same tabs as a page. The modal frame itself exists (Skin.modal) and could host them."
  },
  {
   "id": "layout/critlayout/rail",
@@ -175,9 +175,9 @@
   "source": "vortexmc/ui/js/layouts/critlayout/servers.js",
   "phase": "U3",
   "status": "done",
-  "rust_path": "crates/vx-ui/src/layout_calls.rs",
-  "test": "cargo test -p vx-ui layout_calls",
-  "notes": "ACCEPTED DEVIATION. Owner rule 2026-11-16 (Decisions.md 20): best for low RAM, customisation features (themes, layouts, presets, glass, fonts, per-instance looks) kept. Was: DISPUTED (Decisions.md 22): the native UI draws ONE body per page for every layout (the page it wraps is done in U4-U7 and reads the same data); this layout's own arrangement of it is not drawn. Nothing is lost functionally: every action is on the shared page. Crit's Servers item opens Horizon's dedicated-server card (VortexMC has no other server backend)."
+  "rust_path": "crates/vx-ui/src/skin.rs",
+  "test": "cargo test -p vx-ui skin::tests::each_layout_reads_its_own_measures_from_the_stylesheet ; cargo test -p vx-ui skin::tests::column_is_capped",
+  "notes": "Drawn by the shared body in this layout's skin (src/skin.rs, the Skin global of ui/theme.slint): padding, column width, card and button radii and hairline colour come from the stylesheet's own measures; nothing is built for a layout that is not active."
  },
  {
   "id": "layout/critlayout/settings_groups",
@@ -185,9 +185,9 @@
   "source": "vortexmc/ui/js/layouts/critlayout/settings_groups.js",
   "phase": "U3",
   "status": "done",
-  "rust_path": "crates/vx-ui/src/layout_calls.rs",
-  "test": "cargo test -p vx-ui layout_calls",
-  "notes": "ACCEPTED DEVIATION. Owner rule 2026-11-16 (Decisions.md 20): best for low RAM, customisation features (themes, layouts, presets, glass, fonts, per-instance looks) kept. Was: DISPUTED (Decisions.md 22): Crit's grouping of Settings (General, Personalization, Themes, Credits, then the rest) is ported as data (CRIT_SETTINGS, crit_settings_sections, settings_alias, tested: every old section lands on exactly one page) but the native Settings page shows VortexMC's own sections in every layout."
+  "rust_path": "crates/vx-ui/src/pages_u7/mod.rs",
+  "test": "cargo test -p vx-ui layout_pages::tests::every_old_settings_section_lands_on_one_crit_page",
+  "notes": "Under Crit and Leather the Settings nav lists General, Personalization, Themes, Credits and the sections that stay; a page shows its member sections' rows together (render_u7, u7_nav)."
  },
  {
   "id": "layout/critlayout/skins",
@@ -195,9 +195,9 @@
   "source": "vortexmc/ui/js/layouts/critlayout/skins.js",
   "phase": "U3",
   "status": "done",
-  "rust_path": "crates/vx-ui/src/layout_calls.rs",
-  "test": "cargo test -p vx-ui layout_calls",
-  "notes": "ACCEPTED DEVIATION. Owner rule 2026-11-16 (Decisions.md 20): best for low RAM, customisation features (themes, layouts, presets, glass, fonts, per-instance looks) kept. Was: DISPUTED (Decisions.md 22): the native UI draws ONE body per page for every layout (the page it wraps is done in U4-U7 and reads the same data); this layout's own arrangement of it is not drawn. Nothing is lost functionally: every action is on the shared page."
+  "rust_path": "crates/vx-ui/src/skin.rs",
+  "test": "cargo test -p vx-ui skin::tests::each_layout_reads_its_own_measures_from_the_stylesheet ; cargo test -p vx-ui skin::tests::column_is_capped",
+  "notes": "Drawn by the shared body in this layout's skin (src/skin.rs, the Skin global of ui/theme.slint): padding, column width, card and button radii and hairline colour come from the stylesheet's own measures; nothing is built for a layout that is not active."
  },
  {
   "id": "layout/critlayout/status",
@@ -215,9 +215,9 @@
   "source": "vortexmc/ui/css/layouts/critlayout.css",
   "phase": "U3",
   "status": "done",
-  "rust_path": "crates/vx-ui/src/layout_calls.rs",
-  "test": "cargo test -p vx-ui layout_calls",
-  "notes": "ACCEPTED DEVIATION. Owner rule 2026-11-16 (Decisions.md 20): best for low RAM, customisation features (themes, layouts, presets, glass, fonts, per-instance looks) kept. Was: DISPUTED (Decisions.md 22): the rail, bar and their colours match the goldens; the cr-* styling of page bodies is not applied because the bodies are shared."
+  "rust_path": "crates/vx-ui/src/skin.rs",
+  "test": "cargo test -p vx-ui skin::tests::each_layout_reads_its_own_measures_from_the_stylesheet ; cargo test -p vx-ui skin::tests::column_is_capped",
+  "notes": "Drawn by the shared body in this layout's skin (src/skin.rs, the Skin global of ui/theme.slint): padding, column width, card and button radii and hairline colour come from the stylesheet's own measures; nothing is built for a layout that is not active. Not drawn: Crit's faint glyph pattern behind the pages and the card glare."
  },
  {
   "id": "layout/leatherlayout",
@@ -254,20 +254,20 @@
   "kind": "layout",
   "source": "vortexmc/ui/js/layouts/leatherlayout/home.js",
   "phase": "U3",
-  "status": "done",
+  "status": "disputed",
   "rust_path": "crates/vx-ui/src/layout_calls.rs",
   "test": "cargo test -p vx-ui layout_calls",
-  "notes": "ACCEPTED DEVIATION. Owner rule 2026-11-16 (Decisions.md 20): best for low RAM, customisation features (themes, layouts, presets, glass, fonts, per-instance looks) kept. Was: DISPUTED (Decisions.md 22): the native UI draws ONE body per page for every layout (the page it wraps is done in U4-U7 and reads the same data); this layout's own arrangement of it is not drawn. Nothing is lost functionally: every action is on the shared page. The data is ported: dock_sub, dock_is_first_run, horizon_rows."
+  "notes": "DISPUTED (Decisions.md 25): Leather's Home dock and artwork are not drawn; Home uses the shared composition (pages/home.rs::compose). Data is ported (dock_sub, horizon_rows)."
  },
  {
   "id": "layout/leatherlayout/horizon",
   "kind": "layout",
   "source": "vortexmc/ui/js/layouts/leatherlayout/horizon.js",
   "phase": "U3",
-  "status": "done",
+  "status": "disputed",
   "rust_path": "crates/vx-ui/src/layout_calls.rs",
   "test": "cargo test -p vx-ui layout_calls",
-  "notes": "ACCEPTED DEVIATION. Owner rule 2026-11-16 (Decisions.md 20): best for low RAM, customisation features (themes, layouts, presets, glass, fonts, per-instance looks) kept. Was: DISPUTED (Decisions.md 22): the native UI draws ONE body per page for every layout (the page it wraps is done in U4-U7 and reads the same data); this layout's own arrangement of it is not drawn. Nothing is lost functionally: every action is on the shared page. The data is ported: dock_sub, dock_is_first_run, horizon_rows."
+  "notes": "DISPUTED (Decisions.md 25): Leather's Horizon rows arrangement is not drawn; the shared Horizon page is shown in Leather's skin."
  },
  {
   "id": "layout/leatherlayout/index",
@@ -295,9 +295,9 @@
   "source": "vortexmc/ui/css/layouts/leatherlayout.css",
   "phase": "U3",
   "status": "done",
-  "rust_path": "crates/vx-ui/src/layout_calls.rs",
-  "test": "cargo test -p vx-ui layout_calls",
-  "notes": "ACCEPTED DEVIATION. Owner rule 2026-11-16 (Decisions.md 20): best for low RAM, customisation features (themes, layouts, presets, glass, fonts, per-instance looks) kept. Was: DISPUTED (Decisions.md 22): rail and bar match the goldens; the lr-* styling of Home's artwork and dock is not drawn."
+  "rust_path": "crates/vx-ui/src/skin.rs",
+  "test": "cargo test -p vx-ui skin::tests::each_layout_reads_its_own_measures_from_the_stylesheet ; cargo test -p vx-ui skin::tests::column_is_capped",
+  "notes": "Drawn by the shared body in this layout's skin (src/skin.rs, the Skin global of ui/theme.slint): padding, column width, card and button radii and hairline colour come from the stylesheet's own measures; nothing is built for a layout that is not active. Not drawn: Home's artwork and dock styling (see layout/leatherlayout/home)."
  },
  {
   "id": "layout/prismlayout",
@@ -314,30 +314,30 @@
   "kind": "layout",
   "source": "vortexmc/ui/js/layouts/prismlayout/addinstance.js",
   "phase": "U3",
-  "status": "done",
+  "status": "disputed",
   "rust_path": "crates/vx-ui/src/layout_calls.rs",
   "test": "cargo test -p vx-ui layout_calls",
-  "notes": "ACCEPTED DEVIATION. Owner rule 2026-11-16 (Decisions.md 20): best for low RAM, customisation features (themes, layouts, presets, glass, fonts, per-instance looks) kept. Was: DISPUTED (Decisions.md 22): the native UI draws ONE body per page for every layout (the page it wraps is done in U4-U7 and reads the same data); this layout's own arrangement of it is not drawn. Nothing is lost functionally: every action is on the shared page. Prism's own page set (grouped tile view, instance window with a side list, resource tables) is a different UI, not an arrangement; its key tables, group state and window placement are ported and tested in layout_pages (keys, prism)."
+  "notes": "DISPUTED (Decisions.md 25): Prism's New Instance window (table of versions, Up/Down) is not drawn; the shared New Instance dialog is used. keys::up_down is ported."
  },
  {
   "id": "layout/prismlayout/browse",
   "kind": "layout",
   "source": "vortexmc/ui/js/layouts/prismlayout/browse.js",
   "phase": "U3",
-  "status": "done",
+  "status": "disputed",
   "rust_path": "crates/vx-ui/src/layout_calls.rs",
   "test": "cargo test -p vx-ui layout_calls",
-  "notes": "ACCEPTED DEVIATION. Owner rule 2026-11-16 (Decisions.md 20): best for low RAM, customisation features (themes, layouts, presets, glass, fonts, per-instance looks) kept. Was: DISPUTED (Decisions.md 22): the native UI draws ONE body per page for every layout (the page it wraps is done in U4-U7 and reads the same data); this layout's own arrangement of it is not drawn. Nothing is lost functionally: every action is on the shared page. Prism's own page set (grouped tile view, instance window with a side list, resource tables) is a different UI, not an arrangement; its key tables, group state and window placement are ported and tested in layout_pages (keys, prism)."
+  "notes": "DISPUTED (Decisions.md 25): Prism's resource browser (split list/about, Enter toggles) is not drawn; the shared Discover page is used."
  },
  {
   "id": "layout/prismlayout/chrome",
   "kind": "layout",
   "source": "vortexmc/ui/js/layouts/prismlayout/chrome.js",
   "phase": "U3",
-  "status": "done",
+  "status": "disputed",
   "rust_path": "crates/vx-ui/src/layout_calls.rs",
   "test": "cargo test -p vx-ui layout_calls",
-  "notes": "ACCEPTED DEVIATION. Owner rule 2026-11-16 (Decisions.md 20): best for low RAM, customisation features (themes, layouts, presets, glass, fonts, per-instance looks) kept. Was: DISPUTED (Decisions.md 22): the native UI draws ONE body per page for every layout (the page it wraps is done in U4-U7 and reads the same data); this layout's own arrangement of it is not drawn. Nothing is lost functionally: every action is on the shared page. Prism's own page set (grouped tile view, instance window with a side list, resource tables) is a different UI, not an arrangement; its key tables, group state and window placement are ported and tested in layout_pages (keys, prism)."
+  "notes": "DISPUTED (Decisions.md 25): Prism's dialog-as-window chrome (remembered size, drag) is not drawn; dialogs are the shared frames. layout_pages::prism::place is ported."
  },
  {
   "id": "layout/prismlayout/entry",
@@ -354,20 +354,20 @@
   "kind": "layout",
   "source": "vortexmc/ui/js/layouts/prismlayout/gpages.js",
   "phase": "U3",
-  "status": "done",
+  "status": "disputed",
   "rust_path": "crates/vx-ui/src/layout_calls.rs",
   "test": "cargo test -p vx-ui layout_calls",
-  "notes": "ACCEPTED DEVIATION. Owner rule 2026-11-16 (Decisions.md 20): best for low RAM, customisation features (themes, layouts, presets, glass, fonts, per-instance looks) kept. Was: DISPUTED (Decisions.md 22): the native UI draws ONE body per page for every layout (the page it wraps is done in U4-U7 and reads the same data); this layout's own arrangement of it is not drawn. Nothing is lost functionally: every action is on the shared page. Prism's own page set (grouped tile view, instance window with a side list, resource tables) is a different UI, not an arrangement; its key tables, group state and window placement are ported and tested in layout_pages (keys, prism)."
+  "notes": "DISPUTED (Decisions.md 25): Prism's global pages (accounts, java, ...) as windows are not drawn; the shared pages are shown in Prism's skin."
  },
  {
   "id": "layout/prismlayout/index",
   "kind": "layout",
   "source": "vortexmc/ui/js/layouts/prismlayout/index.js",
   "phase": "U3",
-  "status": "done",
+  "status": "disputed",
   "rust_path": "crates/vx-ui/src/layout_calls.rs",
   "test": "cargo test -p vx-ui layout_calls",
-  "notes": "ACCEPTED DEVIATION. Owner rule 2026-11-16 (Decisions.md 20): best for low RAM, customisation features (themes, layouts, presets, glass, fonts, per-instance looks) kept. Was: DISPUTED (Decisions.md 22): the native UI draws ONE body per page for every layout (the page it wraps is done in U4-U7 and reads the same data); this layout's own arrangement of it is not drawn. Nothing is lost functionally: every action is on the shared page. Prism's own page set (grouped tile view, instance window with a side list, resource tables) is a different UI, not an arrangement; its key tables, group state and window placement are ported and tested in layout_pages (keys, prism)."
+  "notes": "DISPUTED (Decisions.md 25): Prism's toolbar, news bar and menu bar are not drawn (the tab strip and status line are)."
  },
  {
   "id": "layout/prismlayout/instance",
@@ -375,9 +375,9 @@
   "source": "vortexmc/ui/js/layouts/prismlayout/instance.js",
   "phase": "U3",
   "status": "done",
-  "rust_path": "crates/vx-ui/src/layout_calls.rs",
-  "test": "cargo test -p vx-ui layout_calls",
-  "notes": "ACCEPTED DEVIATION. Owner rule 2026-11-16 (Decisions.md 20): best for low RAM, customisation features (themes, layouts, presets, glass, fonts, per-instance looks) kept. Was: DISPUTED (Decisions.md 22): the native UI draws ONE body per page for every layout (the page it wraps is done in U4-U7 and reads the same data); this layout's own arrangement of it is not drawn. Nothing is lost functionally: every action is on the shared page. Prism's own page set (grouped tile view, instance window with a side list, resource tables) is a different UI, not an arrangement; its key tables, group state and window placement are ported and tested in layout_pages (keys, prism)."
+  "rust_path": "crates/vx-ui/src/pages_u5/tiles.rs",
+  "test": "cargo test -p vx-ui tile_view::tests",
+  "notes": "Side list of pages (SideTabs) instead of the tab strip; Up/Down/Home/End move, none wraps (keys::tab_list)."
  },
  {
   "id": "layout/prismlayout/isettings",
@@ -385,19 +385,19 @@
   "source": "vortexmc/ui/js/layouts/prismlayout/isettings.js",
   "phase": "U3",
   "status": "done",
-  "rust_path": "crates/vx-ui/src/layout_calls.rs",
-  "test": "cargo test -p vx-ui layout_calls",
-  "notes": "ACCEPTED DEVIATION. Owner rule 2026-11-16 (Decisions.md 20): best for low RAM, customisation features (themes, layouts, presets, glass, fonts, per-instance looks) kept. Was: DISPUTED (Decisions.md 22): the native UI draws ONE body per page for every layout (the page it wraps is done in U4-U7 and reads the same data); this layout's own arrangement of it is not drawn. Nothing is lost functionally: every action is on the shared page. Prism's own page set (grouped tile view, instance window with a side list, resource tables) is a different UI, not an arrangement; its key tables, group state and window placement are ported and tested in layout_pages (keys, prism)."
+  "rust_path": "crates/vx-ui/src/pages_u5/tiles.rs",
+  "test": "cargo test -p vx-ui tile_view::tests",
+  "notes": "Prism's instance window: its pages are the Instance page's tabs, listed in the vertical side list (bodies.slint SideTabs, keys::tab_list) in Prism's square skin; the tables are the shared rows."
  },
  {
   "id": "layout/prismlayout/kit",
   "kind": "layout",
   "source": "vortexmc/ui/js/layouts/prismlayout/kit.js",
   "phase": "U3",
-  "status": "done",
+  "status": "disputed",
   "rust_path": "crates/vx-ui/src/layout_calls.rs",
   "test": "cargo test -p vx-ui layout_calls",
-  "notes": "ACCEPTED DEVIATION. Owner rule 2026-11-16 (Decisions.md 20): best for low RAM, customisation features (themes, layouts, presets, glass, fonts, per-instance looks) kept. Was: DISPUTED (Decisions.md 22): the native UI draws ONE body per page for every layout (the page it wraps is done in U4-U7 and reads the same data); this layout's own arrangement of it is not drawn. Nothing is lost functionally: every action is on the shared page. Prism's own page set (grouped tile view, instance window with a side list, resource tables) is a different UI, not an arrangement; its key tables, group state and window placement are ported and tested in layout_pages (keys, prism)."
+  "notes": "DISPUTED (Decisions.md 25): Prism's selectable table/list widget (kit.js list: cursor, ranges, context menu) is not drawn; the shared rows have no cursor."
  },
  {
   "id": "layout/prismlayout/logpage",
@@ -405,9 +405,9 @@
   "source": "vortexmc/ui/js/layouts/prismlayout/logpage.js",
   "phase": "U3",
   "status": "done",
-  "rust_path": "crates/vx-ui/src/layout_calls.rs",
-  "test": "cargo test -p vx-ui layout_calls",
-  "notes": "ACCEPTED DEVIATION. Owner rule 2026-11-16 (Decisions.md 20): best for low RAM, customisation features (themes, layouts, presets, glass, fonts, per-instance looks) kept. Was: DISPUTED (Decisions.md 22): the native UI draws ONE body per page for every layout (the page it wraps is done in U4-U7 and reads the same data); this layout's own arrangement of it is not drawn. Nothing is lost functionally: every action is on the shared page. Prism's own page set (grouped tile view, instance window with a side list, resource tables) is a different UI, not an arrangement; its key tables, group state and window placement are ported and tested in layout_pages (keys, prism)."
+  "rust_path": "crates/vx-ui/src/pages_u5/tiles.rs",
+  "test": "cargo test -p vx-ui tile_view::tests",
+  "notes": "Prism's instance window: its pages are the Instance page's tabs, listed in the vertical side list (bodies.slint SideTabs, keys::tab_list) in Prism's square skin; the tables are the shared rows."
  },
  {
   "id": "layout/prismlayout/main",
@@ -415,9 +415,9 @@
   "source": "vortexmc/ui/js/layouts/prismlayout/main.js",
   "phase": "U3",
   "status": "done",
-  "rust_path": "crates/vx-ui/src/layout_calls.rs",
-  "test": "cargo test -p vx-ui layout_calls",
-  "notes": "ACCEPTED DEVIATION. Owner rule 2026-11-16 (Decisions.md 20): best for low RAM, customisation features (themes, layouts, presets, glass, fonts, per-instance looks) kept. Was: DISPUTED (Decisions.md 22): the native UI draws ONE body per page for every layout (the page it wraps is done in U4-U7 and reads the same data); this layout's own arrangement of it is not drawn. Nothing is lost functionally: every action is on the shared page. Prism's own page set (grouped tile view, instance window with a side list, resource tables) is a different UI, not an arrangement; its key tables, group state and window placement are ported and tested in layout_pages (keys, prism)."
+  "rust_path": "crates/vx-ui/src/tile_view.rs",
+  "test": "cargo test -p vx-ui tile_view::tests",
+  "notes": "Prism's grouped tile view (PrismTiles): groups with a collapse chevron, tiles of 100 px, selection, double click opens, right click menu, saved groups and collapsed state (layout_pages::prism), Change Group dialog. Nothing is built unless the layout is Prism. Not drawn: drag a tile to a group, the instance toolbar under the view."
  },
  {
   "id": "layout/prismlayout/misc",
@@ -425,9 +425,9 @@
   "source": "vortexmc/ui/js/layouts/prismlayout/misc.js",
   "phase": "U3",
   "status": "done",
-  "rust_path": "crates/vx-ui/src/layout_calls.rs",
-  "test": "cargo test -p vx-ui layout_calls",
-  "notes": "ACCEPTED DEVIATION. Owner rule 2026-11-16 (Decisions.md 20): best for low RAM, customisation features (themes, layouts, presets, glass, fonts, per-instance looks) kept. Was: DISPUTED (Decisions.md 22): the native UI draws ONE body per page for every layout (the page it wraps is done in U4-U7 and reads the same data); this layout's own arrangement of it is not drawn. Nothing is lost functionally: every action is on the shared page. Prism's own page set (grouped tile view, instance window with a side list, resource tables) is a different UI, not an arrangement; its key tables, group state and window placement are ported and tested in layout_pages (keys, prism)."
+  "rust_path": "crates/vx-ui/src/pages_u5/tiles.rs",
+  "test": "cargo test -p vx-ui tile_view::tests",
+  "notes": "Prism's instance window: its pages are the Instance page's tabs, listed in the vertical side list (bodies.slint SideTabs, keys::tab_list) in Prism's square skin; the tables are the shared rows."
  },
  {
   "id": "layout/prismlayout/resources",
@@ -435,9 +435,9 @@
   "source": "vortexmc/ui/js/layouts/prismlayout/resources.js",
   "phase": "U3",
   "status": "done",
-  "rust_path": "crates/vx-ui/src/layout_calls.rs",
-  "test": "cargo test -p vx-ui layout_calls",
-  "notes": "ACCEPTED DEVIATION. Owner rule 2026-11-16 (Decisions.md 20): best for low RAM, customisation features (themes, layouts, presets, glass, fonts, per-instance looks) kept. Was: DISPUTED (Decisions.md 22): the native UI draws ONE body per page for every layout (the page it wraps is done in U4-U7 and reads the same data); this layout's own arrangement of it is not drawn. Nothing is lost functionally: every action is on the shared page. Prism's own page set (grouped tile view, instance window with a side list, resource tables) is a different UI, not an arrangement; its key tables, group state and window placement are ported and tested in layout_pages (keys, prism)."
+  "rust_path": "crates/vx-ui/src/pages_u5/tiles.rs",
+  "test": "cargo test -p vx-ui tile_view::tests",
+  "notes": "Prism's instance window: its pages are the Instance page's tabs, listed in the vertical side list (bodies.slint SideTabs, keys::tab_list) in Prism's square skin; the tables are the shared rows."
  },
  {
   "id": "layout/prismlayout/saves",
@@ -445,9 +445,9 @@
   "source": "vortexmc/ui/js/layouts/prismlayout/saves.js",
   "phase": "U3",
   "status": "done",
-  "rust_path": "crates/vx-ui/src/layout_calls.rs",
-  "test": "cargo test -p vx-ui layout_calls",
-  "notes": "ACCEPTED DEVIATION. Owner rule 2026-11-16 (Decisions.md 20): best for low RAM, customisation features (themes, layouts, presets, glass, fonts, per-instance looks) kept. Was: DISPUTED (Decisions.md 22): the native UI draws ONE body per page for every layout (the page it wraps is done in U4-U7 and reads the same data); this layout's own arrangement of it is not drawn. Nothing is lost functionally: every action is on the shared page. Prism's own page set (grouped tile view, instance window with a side list, resource tables) is a different UI, not an arrangement; its key tables, group state and window placement are ported and tested in layout_pages (keys, prism)."
+  "rust_path": "crates/vx-ui/src/pages_u5/tiles.rs",
+  "test": "cargo test -p vx-ui tile_view::tests",
+  "notes": "Prism's instance window: its pages are the Instance page's tabs, listed in the vertical side list (bodies.slint SideTabs, keys::tab_list) in Prism's square skin; the tables are the shared rows."
  },
  {
   "id": "layout/prismlayout/settings",
@@ -455,9 +455,9 @@
   "source": "vortexmc/ui/js/layouts/prismlayout/settings.js",
   "phase": "U3",
   "status": "done",
-  "rust_path": "crates/vx-ui/src/layout_calls.rs",
-  "test": "cargo test -p vx-ui layout_calls",
-  "notes": "ACCEPTED DEVIATION. Owner rule 2026-11-16 (Decisions.md 20): best for low RAM, customisation features (themes, layouts, presets, glass, fonts, per-instance looks) kept. Was: DISPUTED (Decisions.md 22): the native UI draws ONE body per page for every layout (the page it wraps is done in U4-U7 and reads the same data); this layout's own arrangement of it is not drawn. Nothing is lost functionally: every action is on the shared page. Prism's own page set (grouped tile view, instance window with a side list, resource tables) is a different UI, not an arrangement; its key tables, group state and window placement are ported and tested in layout_pages (keys, prism)."
+  "rust_path": "crates/vx-ui/src/skin.rs",
+  "test": "cargo test -p vx-ui skin::tests::each_layout_reads_its_own_measures_from_the_stylesheet ; cargo test -p vx-ui skin::tests::column_is_capped",
+  "notes": "Drawn by the shared body in this layout's skin (src/skin.rs, the Skin global of ui/theme.slint): padding, column width, card and button radii and hairline colour come from the stylesheet's own measures; nothing is built for a layout that is not active."
  },
  {
   "id": "layout/prismlayout/state",
@@ -465,9 +465,9 @@
   "source": "vortexmc/ui/js/layouts/prismlayout/state.js",
   "phase": "U3",
   "status": "done",
-  "rust_path": "crates/vx-ui/src/layout_pages.rs",
-  "test": "cargo test -p vx-ui layout_pages::prism::tests",
-  "notes": "layout_pages::prism: groups, collapsed, notes (state, saved, group_of, groups_of, group_name_ok, move_to) in the ui.prismlayout shape the backend's _prismlayout accepts."
+  "rust_path": "crates/vx-ui/src/pages_u5/tiles.rs",
+  "test": "cargo test -p vx-ui layout_pages::prism::tests::moving_between_groups_drops_empty_ones",
+  "notes": "Change Group dialog (group_dialog): Enter in the field saves, a bad name is not saved, an emptied group goes away."
  },
  {
   "id": "layout/prismlayout/css",
@@ -475,9 +475,9 @@
   "source": "vortexmc/ui/css/layouts/prismlayout.css",
   "phase": "U3",
   "status": "done",
-  "rust_path": "crates/vx-ui/src/layout_calls.rs",
-  "test": "cargo test -p vx-ui layout_calls",
-  "notes": "ACCEPTED DEVIATION. Owner rule 2026-11-16 (Decisions.md 20): best for low RAM, customisation features (themes, layouts, presets, glass, fonts, per-instance looks) kept. Was: DISPUTED (Decisions.md 22): the tab strip and status line match the goldens; the pl-* styling of Prism's own pages is not drawn."
+  "rust_path": "crates/vx-ui/src/skin.rs",
+  "test": "cargo test -p vx-ui skin::tests::each_layout_reads_its_own_measures_from_the_stylesheet ; cargo test -p vx-ui skin::tests::column_is_capped",
+  "notes": "Drawn by the shared body in this layout's skin (src/skin.rs, the Skin global of ui/theme.slint): padding, column width, card and button radii and hairline colour come from the stylesheet's own measures; nothing is built for a layout that is not active. Not drawn: Prism's 1 px dotted focus outline (the kit's focus ring is used)."
  },
  {
   "id": "layout/xmcllayout",
@@ -494,10 +494,10 @@
   "kind": "layout",
   "source": "vortexmc/ui/js/layouts/xmcllayout/create.js",
   "phase": "U3",
-  "status": "done",
+  "status": "disputed",
   "rust_path": "crates/vx-ui/src/layout_calls.rs",
   "test": "cargo test -p vx-ui layout_calls",
-  "notes": "ACCEPTED DEVIATION. Owner rule 2026-11-16 (Decisions.md 20): best for low RAM, customisation features (themes, layouts, presets, glass, fonts, per-instance looks) kept. Was: DISPUTED (Decisions.md 22): the native UI draws ONE body per page for every layout (the page it wraps is done in U4-U7 and reads the same data); this layout's own arrangement of it is not drawn. Nothing is lost functionally: every action is on the shared page. Home's arrangement is pages/home.rs::compose; the 'more' tabs and Create Game are ported as data (xmcl_more_tabs, create_game)."
+  "notes": "DISPUTED (Decisions.md 25): XMCL's Create Game arrangement is not drawn; the shared New Instance dialog is used. Data is ported (xmcl_more_tabs, create_game)."
  },
  {
   "id": "layout/xmcllayout/entry",
@@ -515,9 +515,9 @@
   "source": "vortexmc/ui/js/layouts/xmcllayout/home.js",
   "phase": "U3",
   "status": "done",
-  "rust_path": "crates/vx-ui/src/layout_calls.rs",
-  "test": "cargo test -p vx-ui layout_calls",
-  "notes": "ACCEPTED DEVIATION. Owner rule 2026-11-16 (Decisions.md 20): best for low RAM, customisation features (themes, layouts, presets, glass, fonts, per-instance looks) kept. Was: DISPUTED (Decisions.md 22): the native UI draws ONE body per page for every layout (the page it wraps is done in U4-U7 and reads the same data); this layout's own arrangement of it is not drawn. Nothing is lost functionally: every action is on the shared page. Home's arrangement is pages/home.rs::compose; the 'more' tabs and Create Game are ported as data (xmcl_more_tabs, create_game)."
+  "rust_path": "crates/vx-ui/src/skin.rs",
+  "test": "cargo test -p vx-ui skin::tests::each_layout_reads_its_own_measures_from_the_stylesheet ; cargo test -p vx-ui skin::tests::column_is_capped",
+  "notes": "Drawn by the shared body in this layout's skin (src/skin.rs, the Skin global of ui/theme.slint): padding, column width, card and button radii and hairline colour come from the stylesheet's own measures; nothing is built for a layout that is not active."
  },
  {
   "id": "layout/xmcllayout/index",
@@ -535,9 +535,9 @@
   "source": "vortexmc/ui/js/layouts/xmcllayout/instance.js",
   "phase": "U3",
   "status": "done",
-  "rust_path": "crates/vx-ui/src/layout_calls.rs",
-  "test": "cargo test -p vx-ui layout_calls",
-  "notes": "ACCEPTED DEVIATION. Owner rule 2026-11-16 (Decisions.md 20): best for low RAM, customisation features (themes, layouts, presets, glass, fonts, per-instance looks) kept. Was: DISPUTED (Decisions.md 22): the native UI draws ONE body per page for every layout (the page it wraps is done in U4-U7 and reads the same data); this layout's own arrangement of it is not drawn. Nothing is lost functionally: every action is on the shared page."
+  "rust_path": "crates/vx-ui/src/skin.rs",
+  "test": "cargo test -p vx-ui skin::tests::each_layout_reads_its_own_measures_from_the_stylesheet ; cargo test -p vx-ui skin::tests::column_is_capped",
+  "notes": "Drawn by the shared body in this layout's skin (src/skin.rs, the Skin global of ui/theme.slint): padding, column width, card and button radii and hairline colour come from the stylesheet's own measures; nothing is built for a layout that is not active."
  },
  {
   "id": "layout/xmcllayout/tasks",
@@ -545,9 +545,9 @@
   "source": "vortexmc/ui/js/layouts/xmcllayout/tasks.js",
   "phase": "U3",
   "status": "done",
-  "rust_path": "crates/vx-ui/src/layout_calls.rs",
-  "test": "cargo test -p vx-ui layout_calls",
-  "notes": "ACCEPTED DEVIATION. Owner rule 2026-11-16 (Decisions.md 20): best for low RAM, customisation features (themes, layouts, presets, glass, fonts, per-instance looks) kept. Was: DISPUTED (Decisions.md 22): the native UI draws ONE body per page for every layout (the page it wraps is done in U4-U7 and reads the same data); this layout's own arrangement of it is not drawn. Nothing is lost functionally: every action is on the shared page."
+  "rust_path": "crates/vx-ui/src/skin.rs",
+  "test": "cargo test -p vx-ui skin::tests::each_layout_reads_its_own_measures_from_the_stylesheet ; cargo test -p vx-ui skin::tests::column_is_capped",
+  "notes": "Drawn by the shared body in this layout's skin (src/skin.rs, the Skin global of ui/theme.slint): padding, column width, card and button radii and hairline colour come from the stylesheet's own measures; nothing is built for a layout that is not active."
  },
  {
   "id": "layout/xmcllayout/css",
@@ -555,9 +555,9 @@
   "source": "vortexmc/ui/css/layouts/xmcllayout.css",
   "phase": "U3",
   "status": "done",
-  "rust_path": "crates/vx-ui/src/layout_calls.rs",
-  "test": "cargo test -p vx-ui layout_calls",
-  "notes": "ACCEPTED DEVIATION. Owner rule 2026-11-16 (Decisions.md 20): best for low RAM, customisation features (themes, layouts, presets, glass, fonts, per-instance looks) kept. Was: DISPUTED (Decisions.md 22): the tab strip and status line match the goldens; the xm-* styling of page bodies is not drawn."
+  "rust_path": "crates/vx-ui/src/skin.rs",
+  "test": "cargo test -p vx-ui skin::tests::each_layout_reads_its_own_measures_from_the_stylesheet ; cargo test -p vx-ui skin::tests::column_is_capped",
+  "notes": "Drawn by the shared body in this layout's skin (src/skin.rs, the Skin global of ui/theme.slint): padding, column width, card and button radii and hairline colour come from the stylesheet's own measures; nothing is built for a layout that is not active. Not drawn: XMCL's Halo ring behind the page and the hover lift of cards."
  },
  {
   "id": "layout/css/critlayout/pages",
@@ -565,9 +565,9 @@
   "source": "vortexmc/ui/css/layouts/critlayout/pages.css",
   "phase": "U3",
   "status": "done",
-  "rust_path": "crates/vx-ui/src/layout_calls.rs",
-  "test": "cargo test -p vx-ui layout_calls",
-  "notes": "ACCEPTED DEVIATION. Owner rule 2026-11-16 (Decisions.md 20): best for low RAM, customisation features (themes, layouts, presets, glass, fonts, per-instance looks) kept. Was: DISPUTED (Decisions.md 22): the rail, bar and their colours match the goldens; the cr-* styling of page bodies is not applied because the bodies are shared."
+  "rust_path": "crates/vx-ui/src/skin.rs",
+  "test": "cargo test -p vx-ui skin::tests::each_layout_reads_its_own_measures_from_the_stylesheet ; cargo test -p vx-ui skin::tests::column_is_capped",
+  "notes": "Drawn by the shared body in this layout's skin (src/skin.rs, the Skin global of ui/theme.slint): padding, column width, card and button radii and hairline colour come from the stylesheet's own measures; nothing is built for a layout that is not active. Not drawn: Crit's faint glyph pattern behind the pages and the card glare."
  },
  {
   "id": "layout/css/critlayout",
@@ -575,9 +575,9 @@
   "source": "vortexmc/ui/css/layouts/critlayout.css",
   "phase": "U3",
   "status": "done",
-  "rust_path": "crates/vx-ui/src/layout_calls.rs",
-  "test": "cargo test -p vx-ui layout_calls",
-  "notes": "ACCEPTED DEVIATION. Owner rule 2026-11-16 (Decisions.md 20): best for low RAM, customisation features (themes, layouts, presets, glass, fonts, per-instance looks) kept. Was: DISPUTED (Decisions.md 22): the rail, bar and their colours match the goldens; the cr-* styling of page bodies is not applied because the bodies are shared."
+  "rust_path": "crates/vx-ui/src/skin.rs",
+  "test": "cargo test -p vx-ui skin::tests::each_layout_reads_its_own_measures_from_the_stylesheet ; cargo test -p vx-ui skin::tests::column_is_capped",
+  "notes": "Drawn by the shared body in this layout's skin (src/skin.rs, the Skin global of ui/theme.slint): padding, column width, card and button radii and hairline colour come from the stylesheet's own measures; nothing is built for a layout that is not active. Not drawn: Crit's faint glyph pattern behind the pages and the card glare."
  },
  {
   "id": "layout/css/prismlayout/pages",
@@ -585,9 +585,9 @@
   "source": "vortexmc/ui/css/layouts/prismlayout/pages.css",
   "phase": "U3",
   "status": "done",
-  "rust_path": "crates/vx-ui/src/layout_calls.rs",
-  "test": "cargo test -p vx-ui layout_calls",
-  "notes": "ACCEPTED DEVIATION. Owner rule 2026-11-16 (Decisions.md 20): best for low RAM, customisation features (themes, layouts, presets, glass, fonts, per-instance looks) kept. Was: DISPUTED (Decisions.md 22): the tab strip and status line match the goldens; the pl-* styling of Prism's own pages is not drawn."
+  "rust_path": "crates/vx-ui/src/skin.rs",
+  "test": "cargo test -p vx-ui skin::tests::each_layout_reads_its_own_measures_from_the_stylesheet ; cargo test -p vx-ui skin::tests::column_is_capped",
+  "notes": "Drawn by the shared body in this layout's skin (src/skin.rs, the Skin global of ui/theme.slint): padding, column width, card and button radii and hairline colour come from the stylesheet's own measures; nothing is built for a layout that is not active. Not drawn: Prism's 1 px dotted focus outline (the kit's focus ring is used)."
  },
  {
   "id": "layout/css/prismlayout",
@@ -595,9 +595,9 @@
   "source": "vortexmc/ui/css/layouts/prismlayout.css",
   "phase": "U3",
   "status": "done",
-  "rust_path": "crates/vx-ui/src/layout_calls.rs",
-  "test": "cargo test -p vx-ui layout_calls",
-  "notes": "ACCEPTED DEVIATION. Owner rule 2026-11-16 (Decisions.md 20): best for low RAM, customisation features (themes, layouts, presets, glass, fonts, per-instance looks) kept. Was: DISPUTED (Decisions.md 22): the tab strip and status line match the goldens; the pl-* styling of Prism's own pages is not drawn."
+  "rust_path": "crates/vx-ui/src/skin.rs",
+  "test": "cargo test -p vx-ui skin::tests::each_layout_reads_its_own_measures_from_the_stylesheet ; cargo test -p vx-ui skin::tests::column_is_capped",
+  "notes": "Drawn by the shared body in this layout's skin (src/skin.rs, the Skin global of ui/theme.slint): padding, column width, card and button radii and hairline colour come from the stylesheet's own measures; nothing is built for a layout that is not active. Not drawn: Prism's 1 px dotted focus outline (the kit's focus ring is used)."
  },
  {
   "id": "layout/css/xmcllayout/pages",
@@ -605,9 +605,9 @@
   "source": "vortexmc/ui/css/layouts/xmcllayout/pages.css",
   "phase": "U3",
   "status": "done",
-  "rust_path": "crates/vx-ui/src/layout_calls.rs",
-  "test": "cargo test -p vx-ui layout_calls",
-  "notes": "ACCEPTED DEVIATION. Owner rule 2026-11-16 (Decisions.md 20): best for low RAM, customisation features (themes, layouts, presets, glass, fonts, per-instance looks) kept. Was: DISPUTED (Decisions.md 22): the tab strip and status line match the goldens; the xm-* styling of page bodies is not drawn."
+  "rust_path": "crates/vx-ui/src/skin.rs",
+  "test": "cargo test -p vx-ui skin::tests::each_layout_reads_its_own_measures_from_the_stylesheet ; cargo test -p vx-ui skin::tests::column_is_capped",
+  "notes": "Drawn by the shared body in this layout's skin (src/skin.rs, the Skin global of ui/theme.slint): padding, column width, card and button radii and hairline colour come from the stylesheet's own measures; nothing is built for a layout that is not active. Not drawn: XMCL's Halo ring behind the page and the hover lift of cards."
  },
  {
   "id": "layout/css/xmcllayout",
@@ -615,8 +615,8 @@
   "source": "vortexmc/ui/css/layouts/xmcllayout.css",
   "phase": "U3",
   "status": "done",
-  "rust_path": "crates/vx-ui/src/layout_calls.rs",
-  "test": "cargo test -p vx-ui layout_calls",
-  "notes": "ACCEPTED DEVIATION. Owner rule 2026-11-16 (Decisions.md 20): best for low RAM, customisation features (themes, layouts, presets, glass, fonts, per-instance looks) kept. Was: DISPUTED (Decisions.md 22): the tab strip and status line match the goldens; the xm-* styling of page bodies is not drawn."
+  "rust_path": "crates/vx-ui/src/skin.rs",
+  "test": "cargo test -p vx-ui skin::tests::each_layout_reads_its_own_measures_from_the_stylesheet ; cargo test -p vx-ui skin::tests::column_is_capped",
+  "notes": "Drawn by the shared body in this layout's skin (src/skin.rs, the Skin global of ui/theme.slint): padding, column width, card and button radii and hairline colour come from the stylesheet's own measures; nothing is built for a layout that is not active. Not drawn: XMCL's Halo ring behind the page and the hover lift of cards."
  }
 ]

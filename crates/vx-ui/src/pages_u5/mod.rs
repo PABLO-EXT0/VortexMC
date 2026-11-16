@@ -6,6 +6,7 @@ mod dialogs;
 mod instance;
 mod instances;
 mod tabs;
+pub(crate) mod tiles;
 
 use crate::bridge::ApiError;
 use crate::core::Core;
@@ -35,6 +36,8 @@ pub(crate) struct Ctl {
     pub token: u64,
     pub width: f32,
     pub list: Option<instances::List>,
+    /// Prism's tile view (only while the layout is Prism).
+    pub tiles: Option<tiles::View>,
     pub page: Option<instance::Page>,
     pub feed: u5::console::Feed,
     pub dlg: Option<dialogs::Dlg>,
@@ -359,6 +362,7 @@ pub fn install(win: &AppWindow, core: Arc<Core>, data_dir: PathBuf) {
         token: 0,
         width: 1000.0,
         list: None,
+        tiles: None,
         page: None,
         feed: Default::default(),
         dlg: None,
@@ -468,6 +472,15 @@ fn wire(win: &AppWindow) {
                 c.render_instance();
             }
         });
+    });
+    let b = win.global::<crate::shell::ui::Bodies>();
+    b.on_key(|scope, key, ctrl, shift, alt| {
+        let (scope, key) = (scope.to_string(), key.to_string());
+        with_ctl(|c| c.on_body_key(&scope, &key, ctrl, shift, alt));
+    });
+    b.on_tile_act(|action, key| {
+        let (action, key) = (action.to_string(), key.to_string());
+        with_ctl(|c| c.on_tile_act(&action, &key));
     });
     d.on_act(|scope, key, action| {
         let (scope, key, action) = (scope.to_string(), key.to_string(), action.to_string());

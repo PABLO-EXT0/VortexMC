@@ -3,7 +3,8 @@
 // most of it: RowList (a virtual list of rows with badges and action buttons), FormList (label + hint + control sheet rows)
 // and ConsoleView (virtual, bounded). Colours, lengths and fonts come from the Theme global.
 
-import { Theme } from "theme.slint";
+import { Theme, Skin } from "theme.slint";
+import { PrismTiles, SideTabs, Bodies } from "bodies.slint";
 import { ToastView, Btn, Chip, Badge, Banner, Icon, Field, Check, Switch, TabsRow, TabInfo, Segmented, SliderBar, ProgressBar, StatusChip, EmptyCard, SignalBars, DialogFrame, Sfx } from "kit.slint";
 
 export struct IAct { id: string, icon: string, label: string, enabled: bool, danger: bool }
@@ -248,9 +249,9 @@ export global IData {
 
 component Panel inherits Rectangle {
     background: Theme.surface-1;
-    border-radius: Theme.radius;
+    border-radius: Skin.card-r;
     border-width: 1px;
-    border-color: Theme.border;
+    border-color: Skin.rule;
 }
 
 component Title inherits Text {
@@ -505,10 +506,10 @@ export component FormList inherits VerticalLayout {
 
 component InstanceCardView inherits Rectangle {
     in property <ICard> c;
-    border-radius: Theme.radius;
+    border-radius: Skin.card-r;
     background: Theme.surface-1;
     border-width: 1px;
-    border-color: c.status-kind == "ok" && c.status-label != "" ? Theme.border : Theme.border;
+    border-color: c.status-kind == "ok" && c.status-label != "" ? Skin.rule : Skin.rule;
     accessible-role: AccessibleRole.groupbox;
     accessible-label: root.c.name;
     TouchArea {
@@ -558,7 +559,7 @@ export component InstancesPage inherits Rectangle {
     background: transparent;
     changed width => { IData.resized("instances", self.width); }
     VerticalLayout {
-        padding: Theme.space-6;
+        padding: Skin.page-pad;
         spacing: Theme.space-3;
         HorizontalLayout {
             spacing: Theme.space-3;
@@ -591,7 +592,8 @@ export component InstancesPage inherits Rectangle {
             EmptyCard { icon: "search"; title: IData.empty-title; body: IData.empty-body; }
             HorizontalLayout { alignment: center; Btn { label: IData.clear-label; clicked => { IData.act("page", "", "clear"); } } }
         }
-        if !IData.empty && !IData.no-match: Flickable {
+        if !IData.empty && !IData.no-match && Skin.prism && IData.view-index == 0: PrismTiles { vertical-stretch: 1; label: IData.count; }
+        if !IData.empty && !IData.no-match && !(Skin.prism && IData.view-index == 0): Flickable {
             vertical-stretch: 1;
             content-height: IData.card-rows.length * (IData.card-height + Theme.space-3);
             VerticalLayout {
@@ -634,6 +636,13 @@ component ConsoleView inherits Rectangle {
 
 component ShotGrid inherits Rectangle {
     clip: true;
+    // Prism's screenshots grid keys (misc.js): Delete, Ctrl+A, Ctrl+C, Enter; the other layouts leave the keys alone
+    FocusScope {
+        key-pressed(e) => {
+            if !Skin.prism || Bodies.key-name(e.text) == "" { return reject; }
+            Bodies.key("shots", Bodies.key-name(e.text), e.modifiers.control || e.modifiers.meta, e.modifiers.shift, e.modifiers.alt);
+            accept
+        }
     Flickable {
         content-height: IData.shot-total;
         changed content-y => { IData.scrolled("shots", -self.content-y, root.height); }
@@ -661,14 +670,15 @@ component ShotGrid inherits Rectangle {
             }
         }
     }
+    }
 }
 
 component Tile inherits Rectangle {
     in property <ITile> t;
-    border-radius: Theme.radius;
+    border-radius: Skin.card-r;
     background: Theme.surface-1;
     border-width: 1px;
-    border-color: Theme.border;
+    border-color: Skin.rule;
     accessible-role: button;
     accessible-label: root.t.label + ": " + root.t.value;
     VerticalLayout {
@@ -901,12 +911,12 @@ export component InstancePage inherits Rectangle {
     changed width => { IData.resized("instance", self.width); }
     if IData.not-found-title != "": VerticalLayout {
         alignment: center;
-        padding: Theme.space-6;
+        padding: Skin.page-pad;
         EmptyCard { icon: "box"; title: IData.not-found-title; body: IData.not-found-body; danger: true; }
         HorizontalLayout { alignment: center; Btn { label: IData.not-found-link; variant: "primary"; clicked => { IData.open-link("#/instances"); } } }
     }
     if IData.not-found-title == "": VerticalLayout {
-        padding: Theme.space-6;
+        padding: Skin.page-pad;
         spacing: Theme.space-4;
         Panel {
             height: 92px;
@@ -939,9 +949,13 @@ export component InstancePage inherits Rectangle {
                 }
             }
         }
-        TabsRow { tabs: IData.tabs; current: IData.tab; label: IData.tabs-label; chose(id) => { IData.tab-chose(id); } }
-        Rectangle {
-            vertical-stretch: 1;
+        if !Skin.prism: TabsRow { tabs: IData.tabs; current: IData.tab; label: IData.tabs-label; chose(id) => { IData.tab-chose(id); } }
+        HorizontalLayout {
+          spacing: Skin.page-pad;
+          vertical-stretch: 1;
+          if Skin.prism: SideTabs { tabs: IData.tabs; current: IData.tab; label: IData.tabs-label; chose(id) => { IData.tab-chose(id); } }
+          Rectangle {
+            horizontal-stretch: 1;
             if IData.tab == "overview": OverviewTab { }
             if IData.tab == "mods": ModsTab { }
             if IData.tab == "worlds": WorldsTab { }
@@ -950,6 +964,7 @@ export component InstancePage inherits Rectangle {
             if IData.tab == "health": HealthTab { }
             if IData.tab == "settings": SheetTab { fields: IData.settings-fields; scope: "settings"; }
             if IData.tab == "appearance": SheetTab { fields: IData.appearance-fields; scope: "appearance"; }
+          }
         }
     }
 }

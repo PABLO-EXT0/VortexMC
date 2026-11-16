@@ -49,12 +49,14 @@ pub mod shell;
 #[cfg(feature = "gui")]
 pub mod shell_layout;
 pub mod single;
+pub mod skin;
 pub mod skin_viewer;
 pub mod splash;
 pub mod startup;
 pub mod store;
 pub mod theme;
 pub mod theme_editor;
+pub mod tile_view;
 pub mod tokens;
 pub mod u5;
 #[cfg(feature = "gui")]

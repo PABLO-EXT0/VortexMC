@@ -421,6 +421,7 @@ impl Ctl {
     pub fn render_u7(&mut self) {
         self.sync_env();
         let Some(w) = self.ui() else { return };
+        let crit = w.global::<crate::shell::ui::Skin>().get_crit();
         let (rows, head, title, hint, nav, tabs, tab, has_search, searching, hits, preview) = {
             let t = tok(self);
             let Some(p) = self.u7.as_ref() else { return };
@@ -428,6 +429,56 @@ impl Ctl {
             let (mut head, mut nav, mut title, mut hint) =
                 (vec![], vec![], String::new(), String::new());
             let rows = match p.kind {
+                Kind::Settings if crit => {
+                    // Crit's grouping (settings_groups.js): General, Personalization, Themes, Credits, then the sections that
+                    // stay; every control stays, only the pages hold them differently
+                    use crate::layout_pages::{
+                        crit_settings_sections, settings_alias, CRIT_SETTINGS, CRIT_SETTINGS_TAIL,
+                    };
+                    let cur = settings_alias(p.section);
+                    let groups = sections::groups();
+                    for (id, label, icon, _) in CRIT_SETTINGS {
+                        nav.push(SNav {
+                            id: ss(id),
+                            label: ss(&u7::tr(label)),
+                            icon: ss(icon),
+                            group: ss(""),
+                            on: id == cur,
+                        });
+                    }
+                    for d in groups.iter().flat_map(|g| g.items.iter()) {
+                        if CRIT_SETTINGS_TAIL.contains(&d.id) {
+                            nav.push(SNav {
+                                id: ss(d.id),
+                                label: ss(&d.label),
+                                icon: ss(d.icon),
+                                group: ss(""),
+                                on: d.id == cur,
+                            });
+                        }
+                    }
+                    let page = CRIT_SETTINGS.iter().find(|c| c.0 == cur);
+                    let members = crit_settings_sections(cur);
+                    if let Some(c) = page {
+                        title = u7::tr(c.1);
+                        hint = u7::tr(c.3);
+                    } else if let Some(d) = groups
+                        .iter()
+                        .flat_map(|g| g.items.iter())
+                        .find(|d| d.id == p.section)
+                    {
+                        title = d.label.clone();
+                        hint = d.hint.clone();
+                    }
+                    if members.is_empty() {
+                        settings::build(p.section, &p.env)
+                    } else {
+                        members
+                            .iter()
+                            .flat_map(|m| settings::build(m, &p.env))
+                            .collect()
+                    }
+                }
                 Kind::Settings => {
                     let groups = sections::groups();
                     for g in &groups {
@@ -546,13 +597,28 @@ impl Ctl {
     // ---- events from the sheet ----
 
     pub fn u7_nav(&mut self, id: &str) {
+        let crit = self
+            .ui()
+            .is_some_and(|w| w.global::<crate::shell::ui::Skin>().get_crit());
         let Some(p) = self.pg() else { return };
         if p.kind == Kind::Settings {
-            if let Some(s) = sections::ids().into_iter().find(|s| *s == id) {
+            // a Crit page is its first section plus the ones that join it
+            let members = crate::layout_pages::crit_settings_sections(id);
+            let target = if crit {
+                members.first().copied().unwrap_or(id)
+            } else {
+                id
+            };
+            if let Some(s) = sections::ids().into_iter().find(|s| *s == target) {
                 p.section = s;
                 p.search.clear();
                 p.hits.clear();
                 self.load_section(s);
+                if crit {
+                    for m in members.iter().skip(1) {
+                        self.load_section(m);
+                    }
+                }
             }
         }
         self.render_u7();

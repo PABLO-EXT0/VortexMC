@@ -228,3 +228,20 @@ costs shared libraries or tens of MB for one control.
 **21. Layout dialogs and chrome pieces are headless models.** `layout_dialogs.rs` (19 Prism/Crit/XMCL dialogs) and `chrome_parts.rs`
 (skyline, title bar grips, crumb, rail slide, nav tips, look chip, alive switch, rail redraw rule) hold the rules and the exact backend calls; the
 layout sessions draw them with the kit. Python Playwright `test/*` rows for layouts are N/A (they test the webview DOM) and point to the native tests.
+
+## 2026-11-16, layouts restored cheaply (supersedes the page-body part of 22 and the layout part of 20)
+
+**25. Layout customisation is back, as data plus three small shared widgets.** The owner does not accept losing the layouts' page
+styling, so 22's "one body, no styling" is reversed where it is cheap. (a) `Skin` global (ui/theme.slint, filled by src/skin.rs from the
+stylesheets' own `--cr-*`, `--pl-*`, `--xm-*` measures): page padding, 980 px column (Leather centres it), card and button radii,
+hairline colour. Shared panels, cards, buttons and page paddings read it, so every layout's bodies take its measures with one batch of
+property writes. (b) Prism: `PrismTiles` (grouped tile view with the ported grid_step / tile_key / chord / TypeAhead tables, saved
+groups, Change Group dialog) replaces the card grid, and `SideTabs` replaces the instance tab strip (keys::tab_list); both are `if
+Skin.prism`, so no other layout allocates them. (c) Crit and Leather: Settings and Accounts open in a framed modal (Skin.modal,
+Behind), and Settings is grouped by CRIT_SETTINGS. Not done, left `disputed` with reasons: Prism's New Instance table, resource
+browser, list widget, toolbar and dialog windows; Crit's instance-feature modals and Add-ons modal; Leather's dock; XMCL Create
+Game; the console's find-next; Ctrl+Shift+P (the palette is not hosted in the window yet). The page behind a modal is dimmed, not
+drawn (a second page body would stay alive). Rows whose body is the shared page in the layout's skin are `done` with that said.
+
+Idle Home RSS after 23 (native-only release, thin LTO, `cargo xtask uiram`): 65 MB against 64 to 65.7 MB before; budget 120 MB. The
+new widgets are `if` blocks keyed on `Skin.prism`, so only the `Skin` and `Bodies` globals (a few dozen scalars) exist in other layouts.

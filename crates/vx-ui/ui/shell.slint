@@ -4,10 +4,11 @@
 
 import { LayoutChrome, LayoutTheme } from "layouts.slint";
 export { LayoutTheme }
-import { Theme } from "theme.slint";
+import { Theme, Skin } from "theme.slint";
+import { Bodies, PTile, PRow } from "bodies.slint";
 import { Gallery, GalleryData } from "gallery.slint";
 import { U6Host, U6Data, U6Tag, U6Act, U6Notice, U6Card, U6Row, U6Block } from "u6.slint";
-import { Sfx, IconSet, MenuRow, TabInfo, PaletteLine, Swatch, VRow } from "kit.slint";
+import { Sfx, Icon, IconSet, MenuRow, TabInfo, PaletteLine, Swatch, VRow } from "kit.slint";
 import { U7Page, SData, SNav, SHit } from "settings.slint";
 import { IData, InstancesPage, InstancePage, U5Dialog, U5Toast, IAct, IBadge, IRow, ICard, ICardRow, IFilter, ITile, IKV, IShot, IShotRow, IStep, ILine, IField } from "instances.slint";
 import { PagesU4, U4, MarkRow, AcctRow, CardRow, StatRow, StepRow, KV, NoteRow, ChoiceRow, RowMenu } from "pages_u4.slint";
@@ -23,7 +24,8 @@ import "../assets/fonts/material-icons.ttf";
 export { SData, SNav, SHit }
 export { U6Data, U6Tag, U6Act, U6Notice, U6Card, U6Row, U6Block }
 export { IData, IAct, IBadge, IRow, ICard, ICardRow, IFilter, ITile, IKV, IShot, IShotRow, IStep, ILine, IField }
-export { Theme, GalleryData, IconSet, Sfx, MenuRow, TabInfo, PaletteLine, Swatch, VRow, U4, MarkRow, AcctRow, CardRow, StatRow, StepRow, KV, NoteRow, ChoiceRow, RowMenu }
+export { Bodies, PTile, PRow }
+export { Theme, Skin, GalleryData, IconSet, Sfx, MenuRow, TabInfo, PaletteLine, Swatch, VRow, U4, MarkRow, AcctRow, CardRow, StatRow, StepRow, KV, NoteRow, ChoiceRow, RowMenu }
 
 component WindowButton inherits Rectangle {
     in property <image> glyph;
@@ -150,11 +152,58 @@ export component AppWindow inherits Window {
                     horizontal-alignment: center;
                 }
             }
-            if root.u6-visible: U6Host { }
-            if IData.page == "instances": InstancesPage { }   // U5
-            if IData.page == "instance": InstancePage { }
-            if IData.page == "settings" || IData.page == "security" || IData.page == "design" || IData.page == "themelab": U7Page { }   // U7
-            pages-u4 := PagesU4 { width: parent.width; height: parent.height; }
+            // Crit's modal routes dim the page and frame Settings and Accounts
+            if Skin.modal: Rectangle {
+                background: Theme.bg.with-alpha(0.78);
+                TouchArea { clicked => { Skin.modal-close(); } }
+            }
+            // the page column: Crit and Leather cap it at 980 px (Leather centres it), the rest use the whole width
+            Rectangle {
+                width: Skin.modal ? Skin.modal-w : (Skin.col-max > 0px ? min(parent.width, Skin.col-max + Skin.page-pad * 2) : parent.width);
+                height: Skin.modal ? Skin.modal-h : parent.height;
+                x: Skin.modal ? (parent.width - self.width) / 2 : (Skin.centred ? (parent.width - self.width) / 2 : 0px);
+                y: Skin.modal ? (parent.height - self.height) / 2 : 0px;
+                background: Skin.modal ? Theme.surface-1 : transparent;
+                border-radius: Skin.modal ? 22px : 0px;
+                border-width: Skin.modal ? 1px : 0px;
+                border-color: Theme.border;
+                clip: Skin.modal;
+                if Skin.modal: Rectangle {
+                    height: 64px;
+                    HorizontalLayout {
+                        padding-left: 24px;
+                        padding-right: 12px;
+                        spacing: 12px;
+                        VerticalLayout {
+                            horizontal-stretch: 1;
+                            alignment: center;
+                            Text { text: Skin.modal-title; color: Theme.text-1; font-size: 18px; font-weight: 650; overflow: elide; accessible-role: text; }
+                            if Skin.modal-sub != "": Text { text: Skin.modal-sub; color: Theme.text-2; font-size: Theme.fs-sm; overflow: elide; }
+                        }
+                        Rectangle {
+                            width: 36px;
+                            height: 36px;
+                            y: (parent.height - self.height) / 2;
+                            border-radius: 18px;
+                            background: closeArea.has-hover ? Theme.surface-3 : transparent;
+                            accessible-role: button;
+                            accessible-label: Skin.modal-close-label;
+                            accessible-action-default => { Skin.modal-close(); }
+                            Icon { name: "x"; size: 20px; tint: Theme.text-2; x: (parent.width - self.width) / 2; y: (parent.height - self.height) / 2; }
+                            closeArea := TouchArea { mouse-cursor: pointer; clicked => { Skin.modal-close(); } }
+                        }
+                    }
+                }
+                Rectangle {
+                    y: Skin.modal ? 64px : 0px;
+                    height: parent.height - self.y;
+                    if root.u6-visible: U6Host { }
+                    if IData.page == "instances": InstancesPage { }   // U5
+                    if IData.page == "instance": InstancePage { }
+                    if IData.page == "settings" || IData.page == "security" || IData.page == "design" || IData.page == "themelab": U7Page { }   // U7
+                    pages-u4 := PagesU4 { width: parent.width; height: parent.height; }
+                }
+            }
             Text {
                 visible: !root.u6-visible && !pages-u4.show-pages && IData.page == "";
                 x: parent.width - self.width - Theme.space-4;
