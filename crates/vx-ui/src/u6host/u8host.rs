@@ -175,6 +175,37 @@ impl Host {
 
     // ---- snapshots ----
 
+    /// Leather's Horizon page ends with the mods of every Horizon instance: a row each, with "Mods and native build" and "Browse mods".
+    fn leather_mods(&self, sn: &mut crate::pages::snap::Snap) {
+        use crate::pages::snap::{ActSpec, RowSpec};
+        let t = crate::i18n::t;
+        sn.rows.push(RowSpec::header(&t("leatherlayout.horizon_mods")));
+        let mut note = RowSpec::row("hzmods-note", &t("leatherlayout.horizon_mods_hint"));
+        note.kind = "note".into();
+        sn.rows.push(note);
+        let list = self
+            .api
+            .call("list_instances", vec![])
+            .ok()
+            .and_then(|v| v["instances"].as_array().cloned())
+            .unwrap_or_default();
+        let hz: Vec<&Value> = list.iter().filter(|i| i["type"] == "horizon").collect();
+        if hz.is_empty() {
+            let mut r = RowSpec::row("hzmods-none", &t("leatherlayout.no_horizon_instances"));
+            r.kind = "note".into();
+            sn.rows.push(r);
+        }
+        for i in hz {
+            let mut r = RowSpec::row(s(i, "id"), s(i, "name"));
+            r.sub = s(i, "mc_version").to_string();
+            r.acts = vec![
+                ActSpec::new("hzmods", &t("leatherlayout.mods_and_build"), "").icon("package"),
+                ActSpec::new("hzbrowse", &t("leatherlayout.browse_mods"), "").icon("search"),
+            ];
+            sn.rows.push(r);
+        }
+    }
+
     pub(super) fn refresh_hz(self: &Arc<Self>, gen: u64, load: bool) {
         let Some(ctl) = self.hz_ctl() else { return };
         let ui = self.ui_seam();
@@ -198,6 +229,8 @@ impl Host {
                 if g.rt.tab == "server" {
                     sn.rows.clear();
                     g.server.fill(&mut sn);
+                } else if crate::layouts::layout_of(st.ui()) == "leatherlayout" {
+                    self.leather_mods(&mut sn);
                 }
                 sn
             }
@@ -292,6 +325,9 @@ impl Host {
                         .run(api.as_ref(), ui.as_ref(), "horizon_server_stop")
                 }
                 ("row.refresh", _) => load = true,
+                // Leather's list of Horizon instances under the page (leatherlayout/horizon.js)
+                ("row.hzmods", iid) => (self.go)(&format!("#/horizon?instance={}", crate::pages::discover::enc(iid))),
+                ("row.hzbrowse", iid) => (self.go)(&format!("#/discover?instance={}", crate::pages::discover::enc(iid))),
                 ("field", "commit") => {
                     c.lock()
                         .unwrap()
