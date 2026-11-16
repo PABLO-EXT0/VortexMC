@@ -3,7 +3,8 @@
 // leaves through the one `act(area, id, arg)` callback, so the Rust side owns every decision. Lists are windowed in Rust:
 // only the rows near the view exist as elements (`rows`/`cards` carry their own y), `*-total` sizes the scrollbar.
 
-import { Theme } from "theme.slint";
+import { Theme, Skin } from "theme.slint";
+import { Bodies } from "bodies.slint";
 import { TextEdit } from "std-widgets.slint";
 import { Btn, Badge, Chip, Banner, ProgressBar, Check, Field, TabsRow, TabInfo, EmptyCard, Icon, Skeleton, DialogFrame, ToastView } from "kit.slint";
 
@@ -109,11 +110,12 @@ component Tags inherits HorizontalLayout {
 // contentcard.js
 component U6CardView inherits Rectangle {
     in property <U6Card> c;
+    in property <bool> cursor: false;
     callback act(string, string);
     background: Theme.surface-1;
     border-radius: Theme.radius;
-    border-width: 1px;
-    border-color: Theme.border;
+    border-width: root.cursor ? 2px : 1px;
+    border-color: root.cursor ? Theme.accent : Theme.border;
     opacity: root.c.incompatible ? 0.8 : 1;
     accessible-role: AccessibleRole.list-item;
     accessible-label: root.c.title + ". " + root.c.meta + ". " + root.c.summary;
@@ -383,14 +385,29 @@ export component U6Host inherits Rectangle {
                 danger: U6Data.state == "error";
             }
             if U6Data.state == "error" && U6Data.state-retry != "": Btn { y: parent.height / 2 + 60px; x: (parent.width - self.width) / 2; label: U6Data.state-retry; variant: "primary"; clicked => { U6Data.act("retry", "", ""); } }
-            if U6Data.state == "ready": Flickable {
+            // Prism's resource browser keys (browse.js): Up/Down walk the results (none past the ends), Enter runs the first action
+            if U6Data.state == "ready": browse-fs := FocusScope {
+              property <int> cur: -1;
+              key-pressed(e) => {
+                if !Skin.prism { return reject; }
+                if e.text == Key.DownArrow { self.cur = Math.min(self.cur + 1, U6Data.cards.length - 1); return accept; }
+                if e.text == Key.UpArrow { self.cur = Math.max(self.cur - 1, 0); return accept; }
+                if e.text == Key.Return && self.cur >= 0 && self.cur < U6Data.cards.length {
+                    if U6Data.cards[self.cur].acts.length > 0 && U6Data.cards[self.cur].acts[0].enabled { U6Data.act("card." + U6Data.cards[self.cur].acts[0].id, U6Data.cards[self.cur].key, ""); }
+                    else if U6Data.cards[self.cur].acts.length > 1 && U6Data.cards[self.cur].acts[1].enabled { U6Data.act("card." + U6Data.cards[self.cur].acts[1].id, U6Data.cards[self.cur].key, ""); }
+                    return accept;
+                }
+                reject
+              }
+            Flickable {
                 content-height: max(U6Data.cards-total, U6Data.rows-total) + (U6Data.more-label != "" ? 56px : 0px);
                 changed content-y => { U6Data.scrolled(-self.content-y, self.height, self.width); }
                 changed height => { U6Data.scrolled(-self.content-y, self.height, self.width); }
                 changed width => { U6Data.scrolled(-self.content-y, self.height, self.width); }
-                for c in U6Data.cards: U6CardView { c: c; x: c.x; y: c.y; width: c.w; height: c.h; act(id, key) => { U6Data.act("card." + id, key, ""); } }
+                for c[i] in U6Data.cards: U6CardView { c: c; cursor: Skin.prism && i == browse-fs.cur; x: c.x; y: c.y; width: c.w; height: c.h; act(id, key) => { U6Data.act("card." + id, key, ""); } }
                 for r in U6Data.rows: U6RowView { r: r; x: 0; y: r.y; width: parent.width; height: r.h; act(id, key) => { U6Data.act("row." + id, key, ""); } }
                 if U6Data.more-label != "": Btn { x: (parent.width - self.width) / 2; y: max(U6Data.cards-total, U6Data.rows-total) + 8px; label: U6Data.more-label; clicked => { U6Data.act("more", "", ""); } }
+            }
             }
         }
         if U6Data.drop-hint != "": Text { text: U6Data.drop-hint; color: Theme.text-3; font-size: Theme.fs-sm; wrap: word-wrap; }
