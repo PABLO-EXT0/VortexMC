@@ -179,7 +179,8 @@ impl Host {
     fn leather_mods(&self, sn: &mut crate::pages::snap::Snap) {
         use crate::pages::snap::{ActSpec, RowSpec};
         let t = crate::i18n::t;
-        sn.rows.push(RowSpec::header(&t("leatherlayout.horizon_mods")));
+        sn.rows
+            .push(RowSpec::header(&t("leatherlayout.horizon_mods")));
         let mut note = RowSpec::row("hzmods-note", &t("leatherlayout.horizon_mods_hint"));
         note.kind = "note".into();
         sn.rows.push(note);
@@ -326,8 +327,14 @@ impl Host {
                 }
                 ("row.refresh", _) => load = true,
                 // Leather's list of Horizon instances under the page (leatherlayout/horizon.js)
-                ("row.hzmods", iid) => (self.go)(&format!("#/horizon?instance={}", crate::pages::discover::enc(iid))),
-                ("row.hzbrowse", iid) => (self.go)(&format!("#/discover?instance={}", crate::pages::discover::enc(iid))),
+                ("row.hzmods", iid) => (self.go)(&format!(
+                    "#/horizon?instance={}",
+                    crate::pages::discover::enc(iid)
+                )),
+                ("row.hzbrowse", iid) => (self.go)(&format!(
+                    "#/discover?instance={}",
+                    crate::pages::discover::enc(iid)
+                )),
                 ("field", "commit") => {
                     c.lock()
                         .unwrap()

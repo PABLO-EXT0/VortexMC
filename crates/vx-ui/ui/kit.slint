@@ -825,7 +825,7 @@ export component DialogFrame inherits Rectangle {
     callback closed;
     width: root.shape == "wide" ? 640px : root.shape == "drawer" ? 420px : root.shape == "sheet" ? 640px : 460px;
     background: Theme.surface-1;
-    border-radius: root.shape == "drawer" ? 0px : Theme.radius-lg;
+    border-radius: root.shape == "drawer" ? 0px : Skin.prism ? Skin.card-r : Theme.radius-lg;
     border-width: 1px;
     border-color: Theme.border;
     accessible-role: groupbox;

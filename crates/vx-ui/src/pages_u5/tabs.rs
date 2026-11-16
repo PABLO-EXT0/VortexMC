@@ -3563,7 +3563,10 @@ impl Ctl {
                 }
             }
             None if !q.is_empty() => {
-                self.toast_info(&crate::i18n::t_with("prismlayout.not_found", &[("text", &q)]));
+                self.toast_info(&crate::i18n::t_with(
+                    "prismlayout.not_found",
+                    &[("text", &q)],
+                ));
             }
             None => {}
         }

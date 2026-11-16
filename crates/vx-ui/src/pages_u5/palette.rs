@@ -135,7 +135,11 @@ impl Ctl {
             if let Ok(v) = r {
                 let list: Vec<(Inst, String)> = v["instances"]
                     .as_array()
-                    .map(|a| a.iter().map(|i| (Inst::from_value(i), String::new())).collect())
+                    .map(|a| {
+                        a.iter()
+                            .map(|i| (Inst::from_value(i), String::new()))
+                            .collect()
+                    })
                     .unwrap_or_default();
                 let games = c.core.store.get().games.clone();
                 let list: Vec<(Inst, String)> = list
@@ -244,7 +248,9 @@ impl Ctl {
     }
 
     fn palette_out(&mut self, out: Option<Out>) {
-        let Some(Out::Run(item, recent)) = out else { return };
+        let Some(Out::Run(item, recent)) = out else {
+            return;
+        };
         self.close_palette();
         if let Some(r) = recent {
             self.commit_ui(json!({ "palette_recent": r }));
@@ -284,7 +290,10 @@ impl Ctl {
             "modal",
             &body,
             vec![],
-            vec![super::dialogs::plain("close", &crate::i18n::t("common.close"))],
+            vec![super::dialogs::plain(
+                "close",
+                &crate::i18n::t("common.close"),
+            )],
             |c, _| c.dialog_close(),
             None,
         );
@@ -324,7 +333,11 @@ impl Ctl {
             .map(|e| {
                 let mut it = crate::kit::menu::Item::new(
                     "m",
-                    &if e.hint.is_empty() { e.label.clone() } else { format!("{}  ({})", e.label, e.hint) },
+                    &if e.hint.is_empty() {
+                        e.label.clone()
+                    } else {
+                        format!("{}  ({})", e.label, e.hint)
+                    },
                 );
                 it.icon = e.icon.to_string();
                 (crate::kit::menu::Entry::Item(it), Some(e.what))
@@ -350,13 +363,20 @@ impl Ctl {
             Do::About => self.open_dialog(
                 &crate::i18n::t("prismlayout.about_layout"),
                 "modal",
-                &["prismlayout.credit_1", "prismlayout.credit_2", "prismlayout.credit_3"]
-                    .iter()
-                    .map(|k| crate::i18n::t(k))
-                    .collect::<Vec<_>>()
-                    .join("\n\n"),
+                &[
+                    "prismlayout.credit_1",
+                    "prismlayout.credit_2",
+                    "prismlayout.credit_3",
+                ]
+                .iter()
+                .map(|k| crate::i18n::t(k))
+                .collect::<Vec<_>>()
+                .join("\n\n"),
                 vec![],
-                vec![super::dialogs::plain("close", &crate::i18n::t("common.close"))],
+                vec![super::dialogs::plain(
+                    "close",
+                    &crate::i18n::t("common.close"),
+                )],
                 |c, _| c.dialog_close(),
                 None,
             ),
@@ -367,21 +387,34 @@ impl Ctl {
             Do::ToggleStatus | Do::ToggleMenubar => {
                 let ui = self.ui_config();
                 let st = crate::layout_pages::prism::state(&ui);
-                let key = if d == Do::ToggleStatus { "statusbar_hidden" } else { "menubar" };
+                let key = if d == Do::ToggleStatus {
+                    "statusbar_hidden"
+                } else {
+                    "menubar"
+                };
                 let now = st[key].as_bool().unwrap_or(false);
                 self.commit_ui(json!({ "prismlayout": crate::layout_pages::prism::saved(&ui, json!({ key: !now })) }));
             }
-            Do::Account(id) => self.run(crate::layout_calls::set_active_account(&id), |c, r| match r {
-                Ok(a) => c.core.store.set(|s| crate::store::AppState { accounts: a.clone(), ..s.clone() }),
-                Err(e) => c.toast_error(&e.message),
-            }),
+            Do::Account(id) => self.run(
+                crate::layout_calls::set_active_account(&id),
+                |c, r| match r {
+                    Ok(a) => c.core.store.set(|s| crate::store::AppState {
+                        accounts: a.clone(),
+                        ..s.clone()
+                    }),
+                    Err(e) => c.toast_error(&e.message),
+                },
+            ),
             Do::CloseWindow => crate::shell::go(&crate::shell_layout::behind()),
         }
     }
 
     /// Prism's News dialog: VortexMC's news is its release notes (index.js `newsDialog`).
     fn news_dialog(&mut self) {
-        let version = self.ui().map(|w| w.get_version().to_string()).unwrap_or_default();
+        let version = self
+            .ui()
+            .map(|w| w.get_version().to_string())
+            .unwrap_or_default();
         let e = crate::whatsnew::changelog_for(&version);
         let mut body = format!("{}\n{}\n", crate::prism_bars::news_line(&version), e.date);
         for k in e.items {

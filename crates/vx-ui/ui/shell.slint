@@ -182,8 +182,8 @@ export component AppWindow inherits Window {
                         VerticalLayout {
                             horizontal-stretch: 1;
                             alignment: center;
-                            Text { text: Skin.modal-title; color: Theme.text-1; font-size: 18px; font-weight: 650; overflow: elide; accessible-role: text; }
-                            if Skin.modal-sub != "": Text { text: Skin.modal-sub; color: Theme.text-2; font-size: Theme.fs-sm; overflow: elide; }
+                            Text { text: Skin.modal-wide ? IData.name : Skin.modal-title; color: Theme.text-1; font-size: 18px; font-weight: 650; overflow: elide; accessible-role: text; }
+                            if (Skin.modal-wide ? IData.subtitle : Skin.modal-sub) != "": Text { text: Skin.modal-wide ? IData.subtitle : Skin.modal-sub; color: Theme.text-2; font-size: Theme.fs-sm; overflow: elide; }
                         }
                         Rectangle {
                             width: 36px;

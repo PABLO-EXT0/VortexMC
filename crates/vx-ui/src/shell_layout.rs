@@ -585,21 +585,37 @@ pub fn render_headless(ui: &Value, w: u32, h: u32, route: &str) -> Result<Pixels
 
 /// The layout's page-body measures (`skin::skin`) into the `Skin` global. Crit's and Leather's Home is edge to edge (the
 /// artwork runs under the bar), so on Home they have no padding and no column.
-fn paint_skin(win: &AppWindow, t: &Theme, ui: &Value, layout: &str, route: &str, win_size: (f32, f32)) {
+fn paint_skin(
+    win: &AppWindow,
+    t: &Theme,
+    ui: &Value,
+    layout: &str,
+    route: &str,
+    win_size: (f32, f32),
+) {
     let k = crate::skin::skin(layout, t);
     let edge = matches!(layout, "critlayout" | "leatherlayout") && route == "home";
     let g = win.global::<crate::shell::ui::Skin>();
     let modal = crate::layout_pages::modal_spec(layout, route);
     g.set_modal(modal.is_some());
+    g.set_modal_wide(modal.as_ref().is_some_and(|m| m.size == "wide"));
     g.set_modal_full(modal.as_ref().is_some_and(|m| m.size == "host"));
     if let Some(m) = &modal {
-        let (mw, mh): (f32, f32) = if m.size == "host" { (win_size.0, win_size.1) } else if m.size == "settings" {
+        let (mw, mh): (f32, f32) = if m.size == "wide" {
+            (1240.0, win_size.1 - 48.0)
+        } else if m.size == "host" {
+            (win_size.0, win_size.1)
+        } else if m.size == "settings" {
             (880.0, 640.0)
         } else {
             (700.0, 560.0)
         };
-        g.set_modal_w(mw.min(win_size.0 - 32.0));
-        g.set_modal_h(mh.min(win_size.1 - 64.0));
+        g.set_modal_w(mw.min(win_size.0 - if m.size == "wide" { 48.0 } else { 32.0 }));
+        g.set_modal_h(if m.size == "wide" {
+            mh
+        } else {
+            mh.min(win_size.1 - 64.0)
+        });
         g.set_modal_title(crate::i18n::t(m.title_key).into());
         g.set_modal_sub(m.sub_key.map(crate::i18n::t).unwrap_or_default().into());
         g.set_modal_close_label(crate::i18n::t("common.close").into());

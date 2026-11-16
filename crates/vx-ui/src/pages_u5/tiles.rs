@@ -353,14 +353,20 @@ impl Ctl {
     fn table_key(&mut self, target: &str, key: &str, m: Mods) {
         use crate::layout_pages::keys::{list_key, ListKey};
         use crate::pages_u5::FieldEv;
-        let Some((scope, fkey)) = target.split_once(':') else { return };
+        let Some((scope, fkey)) = target.split_once(':') else {
+            return;
+        };
         let Some(d) = self.dlg.as_ref() else { return };
-        let Some(f) = d.fields.iter().find(|f| f.key == fkey) else { return };
+        let Some(f) = d.fields.iter().find(|f| f.key == fkey) else {
+            return;
+        };
         let len = slint::Model::row_count(&f.options);
         let at = (f.current >= 0).then_some(f.current as usize);
         let primary = d.primary.clone();
         match list_key(key, m, at, len, false, false) {
-            Some(ListKey::Move { to, .. }) => self.on_field(scope, fkey, FieldEv::Choose(to as i32)),
+            Some(ListKey::Move { to, .. }) => {
+                self.on_field(scope, fkey, FieldEv::Choose(to as i32))
+            }
             Some(ListKey::Activate(_)) => {
                 if let Some(b) = primary {
                     self.dialog_act(&b);
@@ -387,7 +393,9 @@ impl Ctl {
         let cur = b.get_row_cursor();
         let at = rows.iter().position(|r| r.key == cur);
         let multi = rows.iter().any(|r| r.pick >= 0);
-        let Some(act) = list_key(key, m, at, rows.len(), multi, true) else { return };
+        let Some(act) = list_key(key, m, at, rows.len(), multi, true) else {
+            return;
+        };
         let set_cursor = |k: &str| {
             b.set_row_scope(ss(scope));
             b.set_row_cursor(ss(k));
@@ -424,7 +432,10 @@ impl Ctl {
                     .iter()
                     .filter(|a| a.enabled)
                     .map(|a| {
-                        let mut it = crate::kit::menu::Item::new(&a.id, if a.label.is_empty() { &a.id } else { &a.label });
+                        let mut it = crate::kit::menu::Item::new(
+                            &a.id,
+                            if a.label.is_empty() { &a.id } else { &a.label },
+                        );
                         it.icon = a.icon.to_string();
                         it.danger = a.danger;
                         (crate::kit::menu::Entry::Item(it), Some(a.id.to_string()))

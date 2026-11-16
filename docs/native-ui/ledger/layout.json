@@ -44,10 +44,10 @@
   "kind": "layout",
   "source": "vortexmc/ui/js/layouts/critlayout/addons_modal.js",
   "phase": "U3",
-  "status": "disputed",
-  "rust_path": "crates/vx-ui/src/layout_calls.rs",
-  "test": "cargo test -p vx-ui layout_calls",
-  "notes": "DISPUTED (Decisions.md 25): Crit's own Add-ons modal (search, installed list over the Instances page) is not drawn: the shared Discover page does the same job as a page."
+  "status": "done",
+  "rust_path": "crates/vx-ui/src/layout_pages.rs",
+  "test": "cargo test -p vx-ui layout_pages::tests::crit_names_and_modals",
+  "notes": "An instance's Mods and its other tabs open in Crit's wide framed modal (1240 px, the instance name as the title) over the page behind; the add-ons browsing is Discover (Add-ons item of the rail)."
  },
  {
   "id": "layout/critlayout/create",
@@ -154,10 +154,10 @@
   "kind": "layout",
   "source": "vortexmc/ui/js/layouts/critlayout/modals.js",
   "phase": "U3",
-  "status": "disputed",
-  "rust_path": "crates/vx-ui/src/layout_calls.rs",
-  "test": "cargo test -p vx-ui layout_calls",
-  "notes": "DISPUTED (Decisions.md 25): Crit's instance-feature modals (Console, Screenshots, Health, Settings, Worlds over the Instances page) are not drawn: the instance page shows the same tabs as a page. The modal frame itself exists (Skin.modal) and could host them."
+  "status": "done",
+  "rust_path": "crates/vx-ui/src/layout_pages.rs",
+  "test": "cargo test -p vx-ui layout_pages::tests::crit_names_and_modals",
+  "notes": "Crit and Leather draw the instance route as a wide framed modal (Skin.modal-wide): Console, Screenshots, Health, Settings, Worlds, Mods and Appearance are its tabs, Close returns to the page behind. The page behind is dimmed, not drawn (RAM)."
  },
  {
   "id": "layout/critlayout/rail",
@@ -254,20 +254,20 @@
   "kind": "layout",
   "source": "vortexmc/ui/js/layouts/leatherlayout/home.js",
   "phase": "U3",
-  "status": "disputed",
-  "rust_path": "crates/vx-ui/src/layout_calls.rs",
-  "test": "cargo test -p vx-ui layout_calls",
-  "notes": "DISPUTED (Decisions.md 25): Leather's Home dock and artwork are not drawn; Home uses the shared composition (pages/home.rs::compose). Data is ported (dock_sub, horizon_rows)."
+  "status": "done",
+  "rust_path": "crates/vx-ui/ui/pages_u4.slint",
+  "test": "cargo test -p vx-ui layout_pages::tests::leather_dock_and_horizon_rows",
+  "notes": "Leather's Home is the dock at the bottom right (LeatherDock): instance name, version line, Launch/Stop with progress, the instance picker; no hero card is built. Not drawn: the artwork."
  },
  {
   "id": "layout/leatherlayout/horizon",
   "kind": "layout",
   "source": "vortexmc/ui/js/layouts/leatherlayout/horizon.js",
   "phase": "U3",
-  "status": "disputed",
-  "rust_path": "crates/vx-ui/src/layout_calls.rs",
-  "test": "cargo test -p vx-ui layout_calls",
-  "notes": "DISPUTED (Decisions.md 25): Leather's Horizon rows arrangement is not drawn; the shared Horizon page is shown in Leather's skin."
+  "status": "done",
+  "rust_path": "crates/vx-ui/src/u6host/u8host.rs",
+  "test": "cargo test -p vx-ui layout_pages::tests::leather_dock_and_horizon_rows",
+  "notes": "Leather's Horizon page ends with a row per Horizon instance with Mods and native build and Browse mods (u8host::leather_mods)."
  },
  {
   "id": "layout/leatherlayout/index",
@@ -314,30 +314,30 @@
   "kind": "layout",
   "source": "vortexmc/ui/js/layouts/prismlayout/addinstance.js",
   "phase": "U3",
-  "status": "disputed",
-  "rust_path": "crates/vx-ui/src/layout_calls.rs",
-  "test": "cargo test -p vx-ui layout_calls",
-  "notes": "DISPUTED (Decisions.md 25): Prism's New Instance window (table of versions, Up/Down) is not drawn; the shared New Instance dialog is used. keys::up_down is ported."
+  "status": "done",
+  "rust_path": "crates/vx-ui/src/pages_u5/dialogs.rs",
+  "test": "cargo test -p vx-ui layout_pages::tests::list_keys",
+  "notes": "Under Prism the New Instance version is a virtualized table (SelList, only the rows in view exist) with Up/Down/Home/End/PageUp/PageDown and Enter (keys::list_key)."
  },
  {
   "id": "layout/prismlayout/browse",
   "kind": "layout",
   "source": "vortexmc/ui/js/layouts/prismlayout/browse.js",
   "phase": "U3",
-  "status": "disputed",
-  "rust_path": "crates/vx-ui/src/layout_calls.rs",
-  "test": "cargo test -p vx-ui layout_calls",
-  "notes": "DISPUTED (Decisions.md 25): Prism's resource browser (split list/about, Enter toggles) is not drawn; the shared Discover page is used."
+  "status": "done",
+  "rust_path": "crates/vx-ui/ui/u6.slint",
+  "test": "cargo test -p vx-ui layout_pages::tests::tab_list_and_pick_list_stop_at_the_ends",
+  "notes": "Under Prism the Discover results take Up/Down (none past the ends) with a ringed cursor card and Enter runs its first action."
  },
  {
   "id": "layout/prismlayout/chrome",
   "kind": "layout",
   "source": "vortexmc/ui/js/layouts/prismlayout/chrome.js",
   "phase": "U3",
-  "status": "disputed",
-  "rust_path": "crates/vx-ui/src/layout_calls.rs",
-  "test": "cargo test -p vx-ui layout_calls",
-  "notes": "DISPUTED (Decisions.md 25): Prism's dialog-as-window chrome (remembered size, drag) is not drawn; dialogs are the shared frames. layout_pages::prism::place is ported."
+  "status": "done",
+  "rust_path": "crates/vx-ui/src/layout_pages.rs",
+  "test": "cargo test -p vx-ui layout_pages::tests::crit_names_and_modals",
+  "notes": "Prism's pages open as windows (modal_spec 'host': title strip, Close, the page filling the area, square) and its dialogs are square frames (DialogFrame follows Skin.card-r). Not drawn: remembered window size and dragging."
  },
  {
   "id": "layout/prismlayout/entry",
@@ -354,20 +354,20 @@
   "kind": "layout",
   "source": "vortexmc/ui/js/layouts/prismlayout/gpages.js",
   "phase": "U3",
-  "status": "disputed",
-  "rust_path": "crates/vx-ui/src/layout_calls.rs",
-  "test": "cargo test -p vx-ui layout_calls",
-  "notes": "DISPUTED (Decisions.md 25): Prism's global pages (accounts, java, ...) as windows are not drawn; the shared pages are shown in Prism's skin."
+  "status": "done",
+  "rust_path": "crates/vx-ui/src/layout_pages.rs",
+  "test": "cargo test -p vx-ui layout_pages::tests::crit_names_and_modals",
+  "notes": "Prism's global pages (accounts, settings, java, ...) are host windows with a title strip and Close (Skin.modal-full); Enter in a dialog's field presses its primary button."
  },
  {
   "id": "layout/prismlayout/index",
   "kind": "layout",
   "source": "vortexmc/ui/js/layouts/prismlayout/index.js",
   "phase": "U3",
-  "status": "disputed",
-  "rust_path": "crates/vx-ui/src/layout_calls.rs",
-  "test": "cargo test -p vx-ui layout_calls",
-  "notes": "DISPUTED (Decisions.md 25): Prism's toolbar, news bar and menu bar are not drawn (the tab strip and status line are)."
+  "status": "done",
+  "rust_path": "crates/vx-ui/src/prism_bars.rs",
+  "test": "cargo test -p vx-ui prism_bars::tests",
+  "notes": "Prism's toolbar (Add Instance, Folders, Settings, Help, Update, VortexMC), its menu bar alternative (File, Edit, View, Folders, Accounts, Help, VortexMC; state `menubar`) and the news bar with the News dialog (release notes) are drawn from data; menus open as lists."
  },
  {
   "id": "layout/prismlayout/instance",
@@ -394,10 +394,10 @@
   "kind": "layout",
   "source": "vortexmc/ui/js/layouts/prismlayout/kit.js",
   "phase": "U3",
-  "status": "disputed",
-  "rust_path": "crates/vx-ui/src/layout_calls.rs",
-  "test": "cargo test -p vx-ui layout_calls",
-  "notes": "DISPUTED (Decisions.md 25): Prism's selectable table/list widget (kit.js list: cursor, ranges, context menu) is not drawn; the shared rows have no cursor."
+  "status": "done",
+  "rust_path": "crates/vx-ui/ui/instances.slint",
+  "test": "cargo test -p vx-ui layout_pages::tests::list_keys",
+  "notes": "Prism's list widget on the Mods list (RowList): cursor row, Up/Down/Home/End/PageUp/PageDown, Shift extends the ticked range, Ctrl+A, Enter runs the first action, ContextMenu / Shift+F10 lists the row's actions; the dialog's table uses SelList."
  },
  {
   "id": "layout/prismlayout/logpage",
@@ -494,10 +494,10 @@
   "kind": "layout",
   "source": "vortexmc/ui/js/layouts/xmcllayout/create.js",
   "phase": "U3",
-  "status": "disputed",
-  "rust_path": "crates/vx-ui/src/layout_calls.rs",
-  "test": "cargo test -p vx-ui layout_calls",
-  "notes": "DISPUTED (Decisions.md 25): XMCL's Create Game arrangement is not drawn; the shared New Instance dialog is used. Data is ported (xmcl_more_tabs, create_game)."
+  "status": "done",
+  "rust_path": "crates/vx-ui/src/pages_u5/dialogs.rs",
+  "test": "cargo test -p vx-ui layout_pages::tests::xmcl_more_tabs_and_create_game",
+  "notes": "Under XMCL the New Instance dialog is Create Game: its title, Import from other launcher at the top and Import Modpack in the footer; the instance types are the segmented tabs."
  },
  {
   "id": "layout/xmcllayout/entry",

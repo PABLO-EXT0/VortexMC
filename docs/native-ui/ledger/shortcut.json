@@ -584,40 +584,40 @@
   "kind": "shortcut",
   "source": "vortexmc/ui/js/layouts/prismlayout/addinstance.js:35",
   "phase": "U3",
-  "status": "disputed",
-  "rust_path": "crates/vx-ui/src/layout_pages.rs",
-  "test": "cargo test -p vx-ui layout_pages::tests",
-  "notes": "DISPUTED (Decisions.md 25): Prism's New Instance table is not drawn (see layout/prismlayout/addinstance)."
+  "status": "done",
+  "rust_path": "crates/vx-ui/src/pages_u5/tiles.rs",
+  "test": "cargo test -p vx-ui layout_pages::tests::tab_list_and_pick_list_stop_at_the_ends",
+  "notes": "The New Instance version table runs keys::list_key."
  },
  {
   "id": "shortcut/key/addinstance/ArrowUp",
   "kind": "shortcut",
   "source": "vortexmc/ui/js/layouts/prismlayout/addinstance.js:35",
   "phase": "U3",
-  "status": "disputed",
-  "rust_path": "crates/vx-ui/src/layout_pages.rs",
-  "test": "cargo test -p vx-ui layout_pages::tests",
-  "notes": "DISPUTED (Decisions.md 25): Prism's New Instance table is not drawn (see layout/prismlayout/addinstance)."
+  "status": "done",
+  "rust_path": "crates/vx-ui/src/pages_u5/tiles.rs",
+  "test": "cargo test -p vx-ui layout_pages::tests::tab_list_and_pick_list_stop_at_the_ends",
+  "notes": "The New Instance version table runs keys::list_key."
  },
  {
   "id": "shortcut/key/browse/Enter",
   "kind": "shortcut",
   "source": "vortexmc/ui/js/layouts/prismlayout/browse.js:99",
   "phase": "U3",
-  "status": "disputed",
-  "rust_path": "crates/vx-ui/src/layout_pages.rs",
-  "test": "cargo test -p vx-ui layout_pages::tests",
-  "notes": "DISPUTED (Decisions.md 25): Prism's resource browser is not drawn (see layout/prismlayout/browse)."
+  "status": "done",
+  "rust_path": "crates/vx-ui/ui/u6.slint",
+  "test": "cargo test -p vx-ui layout_pages::tests::list_keys",
+  "notes": "Enter on the Discover cursor card runs its first action (Prism)."
  },
  {
   "id": "shortcut/key/gpages/Enter",
   "kind": "shortcut",
   "source": "vortexmc/ui/js/layouts/prismlayout/gpages.js:198",
   "phase": "U3",
-  "status": "disputed",
-  "rust_path": "crates/vx-ui/src/layout_pages.rs",
-  "test": "cargo test -p vx-ui layout_pages::tests",
-  "notes": "DISPUTED (Decisions.md 25): Prism's global pages are not drawn (see layout/prismlayout/gpages)."
+  "status": "done",
+  "rust_path": "crates/vx-ui/src/pages_u5/dialogs.rs",
+  "test": "cargo test -p vx-ui layout_pages::tests::find_and_shot_keys",
+  "notes": "Enter in a dialog field presses its primary button (Dlg.primary, Field committed)."
  },
  {
   "id": "shortcut/key/instance/ArrowDown",
@@ -664,50 +664,50 @@
   "kind": "shortcut",
   "source": "vortexmc/ui/js/layouts/prismlayout/kit.js:68",
   "phase": "U3",
-  "status": "disputed",
-  "rust_path": "crates/vx-ui/src/layout_pages.rs",
-  "test": "cargo test -p vx-ui layout_pages::tests",
-  "notes": "DISPUTED (Decisions.md 25): Prism's list widget is not drawn (see layout/prismlayout/kit)."
+  "status": "done",
+  "rust_path": "crates/vx-ui/src/pages_u5/tiles.rs",
+  "test": "cargo test -p vx-ui layout_pages::tests::list_keys",
+  "notes": "RowList: Enter runs the cursor row's first action (keys::list_key Activate)."
  },
  {
   "id": "shortcut/key/kit/ContextMenu",
   "kind": "shortcut",
   "source": "vortexmc/ui/js/layouts/prismlayout/kit.js:70",
   "phase": "U3",
-  "status": "disputed",
-  "rust_path": "crates/vx-ui/src/layout_pages.rs",
-  "test": "cargo test -p vx-ui layout_pages::tests",
-  "notes": "DISPUTED (Decisions.md 25): Prism's list widget is not drawn (see layout/prismlayout/kit)."
+  "status": "done",
+  "rust_path": "crates/vx-ui/src/pages_u5/tiles.rs",
+  "test": "cargo test -p vx-ui layout_pages::tests::menu_keys_are_context_menu_and_shift_f10",
+  "notes": "RowList: the menu key lists the cursor row's actions."
  },
  {
   "id": "shortcut/key/kit/F10",
   "kind": "shortcut",
   "source": "vortexmc/ui/js/layouts/prismlayout/kit.js:70",
   "phase": "U3",
-  "status": "disputed",
-  "rust_path": "crates/vx-ui/src/layout_pages.rs",
-  "test": "cargo test -p vx-ui layout_pages::tests",
-  "notes": "DISPUTED (Decisions.md 25): Prism's list widget is not drawn (see layout/prismlayout/kit)."
+  "status": "done",
+  "rust_path": "crates/vx-ui/src/pages_u5/tiles.rs",
+  "test": "cargo test -p vx-ui layout_pages::tests::menu_keys_are_context_menu_and_shift_f10",
+  "notes": "RowList: Shift+F10 lists the cursor row's actions."
  },
  {
   "id": "shortcut/key/logpage/Enter",
   "kind": "shortcut",
   "source": "vortexmc/ui/js/layouts/prismlayout/logpage.js:52",
   "phase": "U3",
-  "status": "disputed",
-  "rust_path": "crates/vx-ui/src/layout_pages.rs",
-  "test": "cargo test -p vx-ui layout_pages::tests",
-  "notes": "DISPUTED (Decisions.md 25): The console's find-next (Enter, F3) is not wired: the shared console filters lines instead of stepping through hits."
+  "status": "done",
+  "rust_path": "crates/vx-ui/src/pages_u5/tabs.rs",
+  "test": "cargo test -p vx-ui u5::console::find_tests::find_steps_and_wraps",
+  "notes": "Under Prism the console search is a find box: Enter steps to the next hit (wraps, highlighted, shown in the middle), a toast says when there is none."
  },
  {
   "id": "shortcut/key/logpage/F3",
   "kind": "shortcut",
   "source": "vortexmc/ui/js/layouts/prismlayout/logpage.js:76",
   "phase": "U3",
-  "status": "disputed",
-  "rust_path": "crates/vx-ui/src/layout_pages.rs",
-  "test": "cargo test -p vx-ui layout_pages::tests",
-  "notes": "DISPUTED (Decisions.md 25): The console's find-next (Enter, F3) is not wired: the shared console filters lines instead of stepping through hits."
+  "status": "done",
+  "rust_path": "crates/vx-ui/src/pages_u5/palette.rs",
+  "test": "cargo test -p vx-ui u5::console::find_tests::find_steps_and_wraps",
+  "notes": "F3 and Shift+F3 step through the console's hits (Prism, console tab)."
  },
  {
   "id": "shortcut/key/main/ArrowLeft",
@@ -834,10 +834,10 @@
   "kind": "shortcut",
   "source": "vortexmc/ui/js/layouts/prismlayout/main.js:276",
   "phase": "U3",
-  "status": "disputed",
-  "rust_path": "crates/vx-ui/src/layout_pages.rs",
-  "test": "cargo test -p vx-ui layout_pages::tests",
-  "notes": "DISPUTED (Decisions.md 25): Ctrl+Shift+P: the command palette is not hosted in the app window yet (kit::palette runs in the gallery only), so the key is ignored."
+  "status": "done",
+  "rust_path": "crates/vx-ui/src/pages_u5/palette.rs",
+  "test": "cargo test -p vx-ui kit::palette",
+  "notes": "Ctrl+Shift+P opens the command palette hosted in the window (pages_u5/palette.rs, Bodies.palette-*); Ctrl+K opens it in the other layouts, with the rest of the global key table."
  },
  {
   "id": "shortcut/key/main/k",

@@ -477,6 +477,15 @@ pub fn modal_spec(layout: &str, route_id: &str) -> Option<ModalSpec> {
             sub_key: None,
             from: "settings",
         }),
+        // Crit has no instance page: an instance's Console, Screenshots, Health, Settings, Worlds and Mods are modals over
+        // the page behind (critlayout/modals.js, addons_modal.js); the title is the instance's name
+        "instance" => Some(ModalSpec {
+            size: "wide",
+            icon: "box",
+            title_key: "common.instances",
+            sub_key: None,
+            from: "instances",
+        }),
         "accounts" => Some(ModalSpec {
             size: "md",
             icon: "user",
@@ -1130,6 +1139,12 @@ mod tests {
         assert!(modal_spec("prismlayout", "instances").is_none());
         assert!(modal_spec("prismlayout", "instance").is_none());
         assert!(modal_spec("critlayout", "home").is_none());
+        assert_eq!(modal_spec("critlayout", "instance").unwrap().size, "wide");
+        assert_eq!(
+            modal_spec("leatherlayout", "instance").unwrap().size,
+            "wide"
+        );
+        assert!(modal_spec("critlayout", "instances").is_none());
         let mut b = Behind::default();
         b.note("critlayout", "#/instances");
         b.note("critlayout", "#/settings");

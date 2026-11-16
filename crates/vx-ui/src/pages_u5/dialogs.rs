@@ -471,20 +471,41 @@ impl Ctl {
         }));
         let f2 = form.clone();
         let f3 = form.clone();
+        // XMCL's Create Game (xmcllayout/create.js): the same form with its title and its two import buttons
+        let xm = self
+            .ui()
+            .is_some_and(|w| w.global::<crate::shell::ui::Skin>().get_xmcl());
+        let cg = crate::layout_pages::create_game();
+        let mut buttons = vec![];
+        if xm {
+            buttons.push(plain(cg.footer_action.0, &t(cg.footer_action.1)));
+        }
+        buttons.push(plain("cancel", &t("common.cancel")));
+        buttons.push(primary("create", &t("instances_new.create"), false));
         self.open_dialog(
-            &t("common.new_instance"),
+            &if xm {
+                t(cg.title_key)
+            } else {
+                t("common.new_instance")
+            },
             "wide",
             "",
             vec![],
-            vec![
-                plain("cancel", &t("common.cancel")),
-                primary("create", &t("instances_new.create"), false),
-            ],
+            buttons,
             move |c, id| {
                 if id == "create" {
                     c.new_create(&f2);
                 } else {
                     c.dialog_close();
+                    if id == "import-modpack" || id == "import-launcher" {
+                        if let Some(open) = super::IMPORT.get() {
+                            open(if id == "import-modpack" {
+                                crate::u5::instances::ImportKind::Modpack
+                            } else {
+                                crate::u5::instances::ImportKind::Launcher
+                            });
+                        }
+                    }
                 }
             },
             Some(Box::new(move |c, key, ev| c.new_field(&f3, key, ev))),
@@ -584,6 +605,13 @@ impl Ctl {
         let s = f.borrow();
         let form = &s.form;
         let mut fields = vec![];
+        if self
+            .ui()
+            .is_some_and(|w| w.global::<crate::shell::ui::Skin>().get_xmcl())
+        {
+            let cg = crate::layout_pages::create_game();
+            fields.push(field("button", cg.header_action.0, &t(cg.header_action.1)));
+        }
         let mut name = field("text", "name", &t("common.name"));
         name.text = ss(&form.name);
         name.placeholder = ss(&form.name_placeholder());
@@ -640,7 +668,10 @@ impl Ctl {
                 ""
             });
             // Prism's New Instance window picks the version from a table (addinstance.js); the other layouts type it
-            if self.ui().is_some_and(|w| w.global::<crate::shell::ui::Skin>().get_prism()) {
+            if self
+                .ui()
+                .is_some_and(|w| w.global::<crate::shell::ui::Skin>().get_prism())
+            {
                 if let Some(v) = &s.versions {
                     let ids: Vec<String> = form
                         .version_rows(v)
@@ -708,13 +739,27 @@ impl Ctl {
         let can = form.can_create() && !s.busy;
         drop(s);
         self.dialog_fields(fields);
-        self.dialog_buttons(vec![
-            plain("cancel", &t("common.cancel")),
-            primary("create", &t("instances_new.create"), can),
-        ]);
+        let mut buttons = vec![];
+        if self
+            .ui()
+            .is_some_and(|w| w.global::<crate::shell::ui::Skin>().get_xmcl())
+        {
+            let cg = crate::layout_pages::create_game();
+            buttons.push(plain(cg.footer_action.0, &t(cg.footer_action.1)));
+        }
+        buttons.push(plain("cancel", &t("common.cancel")));
+        buttons.push(primary("create", &t("instances_new.create"), can));
+        self.dialog_buttons(buttons);
     }
 
     fn new_field(&mut self, f: &Shared, key: &str, ev: FieldEv) {
+        if key == "import-launcher" && matches!(ev, FieldEv::Press) {
+            self.dialog_close();
+            if let Some(open) = super::IMPORT.get() {
+                open(crate::u5::instances::ImportKind::Launcher);
+            }
+            return;
+        }
         {
             let mut s = f.borrow_mut();
             match (key, ev) {
