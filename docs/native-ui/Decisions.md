@@ -255,6 +255,7 @@ title strip and Close, no dimming), a virtualized `SelList` for the New Instance
 cursor, ranges and menu key, the console's find-next, Up/Down/Enter on Discover results, square dialog frames. Crit and Leather: the instance
 route is a wide framed modal. Leather: `LeatherDock` replaces the hero card (not built), and Horizon ends with a row per Horizon instance.
 XMCL: Create Game (title, two import buttons). Known limits, kept in the ledger notes: the page behind a modal is dimmed, not drawn (RAM);
-no remembered window size or dragging for Prism windows; "?" and Ctrl+Z are handled even when a text field has the focus (Slint has no
-"focused item is a text input" query: "?" only fires with a dialog closed and no text typed, Ctrl+Z only while an Undo toast exists).
+no remembered window size or dragging for Prism windows; the "?" shortcut does not fire from the keyboard (Slint has no "focused item is a text input" query, so plain keys are
+left to the focused control); Keyboard shortcuts opens from the palette. Ctrl+Z undoes the last delete even in a text field, but only
+while an Undo toast exists.
 Idle Home RSS after 26: 67 MB (budget 120).
