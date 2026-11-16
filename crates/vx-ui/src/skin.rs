@@ -28,7 +28,7 @@ pub struct Skin {
     pub group_h: f64,
     pub side_w: f64,
     pub row_h: f64,
-    /// Crit: Settings and Accounts are framed modals; Settings is grouped by `CRIT_SETTINGS`.
+    /// Crit and Leather: Settings and Accounts are framed modals; Settings is grouped by `CRIT_SETTINGS`.
     pub crit: bool,
     /// XMCL: overlines over section titles, rounded rows.
     pub xmcl: bool,
@@ -66,7 +66,7 @@ pub fn skin(layout: &str, t: &Theme) -> Skin {
                 card_r: px("--cr-card-r", 14.0),
                 btn_r: px("--cr-btn-r", if leather { 8.0 } else { 10.0 }),
                 rule: "--cr-soft",
-                crit: !leather,
+                crit: true,
                 ..base
             }
         }

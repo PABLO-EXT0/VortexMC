@@ -34,6 +34,8 @@ struct State {
     instances: Vec<Value>,
     pick: Option<String>,
     history: Option<crate::layout_pages::History>,
+    /// The page behind Crit's modal routes: closing the modal goes back to it.
+    behind: crate::layout_pages::Behind,
     active_profile: Option<String>,
     /// The active account for the bar's chip: (kind name, name).
     chip: (String, String),
@@ -65,11 +67,18 @@ pub fn set_instances(list: Vec<Value>) -> bool {
 pub fn visited(hash: &str) {
     STATE.with(|s| {
         let mut s = s.borrow_mut();
+        let layout = s.layout.clone();
+        s.behind.note(&layout, hash);
         match s.history.as_mut() {
             Some(h) => h.visit(hash),
             None => s.history = Some(crate::layout_pages::History::new(hash)),
         }
     });
+}
+
+/// Where closing a Crit modal goes: the last page that was not one.
+pub fn behind() -> String {
+    STATE.with(|s| s.borrow().behind.get().to_string())
 }
 
 /// The hash a header arrow goes to (`-1` back, `1` forward).
@@ -298,7 +307,7 @@ pub fn paint_chrome_sized(win: &AppWindow, t: &Theme, ui: &Value, w: usize, h: u
         mo.d3 as i64
     });
     g.set_layout(ch.layout.into());
-    paint_skin(win, t, ch.layout, &route);
+    paint_skin(win, t, ch.layout, &route, (w as f32, h as f32));
     g.set_rail(ch.rail);
     g.set_rail_w(ch.rail_w as f32);
     g.set_top_h(ch.top_h as f32);
@@ -461,6 +470,10 @@ pub fn install(win: &AppWindow, go: impl Fn(String) + 'static) {
 
 /// A click on a header arrow.
 pub fn install_history(win: &AppWindow, go: impl Fn(String) + 'static) {
+    let go = std::rc::Rc::new(go);
+    let back = go.clone();
+    win.global::<crate::shell::ui::Skin>()
+        .on_modal_close(move || back(behind()));
     win.global::<LayoutTheme>().on_history_step(move |step| {
         if let Some(h) = history_target(step) {
             go(h);
@@ -562,13 +575,23 @@ pub fn render_headless(ui: &Value, w: u32, h: u32, route: &str) -> Result<Pixels
 
 /// The layout's page-body measures (`skin::skin`) into the `Skin` global. Crit's and Leather's Home is edge to edge (the
 /// artwork runs under the bar), so on Home they have no padding and no column.
-fn paint_skin(win: &AppWindow, t: &Theme, layout: &str, route: &str) {
+fn paint_skin(win: &AppWindow, t: &Theme, layout: &str, route: &str, win_size: (f32, f32)) {
     let k = crate::skin::skin(layout, t);
     let edge = matches!(layout, "critlayout" | "leatherlayout") && route == "home";
     let g = win.global::<crate::shell::ui::Skin>();
+    let modal = crate::layout_pages::modal_spec(layout, route);
+    g.set_modal(modal.is_some());
+    if let Some(m) = &modal {
+        let (mw, mh): (f32, f32) = if m.size == "settings" { (880.0, 640.0) } else { (700.0, 560.0) };
+        g.set_modal_w(mw.min(win_size.0 - 32.0));
+        g.set_modal_h(mh.min(win_size.1 - 64.0));
+        g.set_modal_title(crate::i18n::t(m.title_key).into());
+        g.set_modal_sub(m.sub_key.map(crate::i18n::t).unwrap_or_default().into());
+        g.set_modal_close_label(crate::i18n::t("common.close").into());
+    }
     g.set_look(k.look.into());
-    g.set_page_pad(if edge { 0.0 } else { k.page_pad as f32 });
-    g.set_col_max(if edge { 0.0 } else { k.col_max as f32 });
+    g.set_page_pad(if edge { 0.0 } else if modal.is_some() { 20.0 } else { k.page_pad as f32 });
+    g.set_col_max(if edge || modal.is_some() { 0.0 } else { k.col_max as f32 });
     g.set_centred(k.centred);
     g.set_card_r(k.card_r as f32);
     g.set_btn_r(k.btn_r as f32);

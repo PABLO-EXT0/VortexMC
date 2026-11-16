@@ -73,4 +73,12 @@ export global Skin {
     in property <length> group-h: 24px;
     in property <length> side-w: 132px;
     in property <length> row-h: 32px;
+    // Crit's framed modal (Settings and Accounts open over the page, critlayout/modalroutes.js)
+    in property <bool> modal: false;
+    in property <length> modal-w: 880px;
+    in property <length> modal-h: 640px;
+    in property <string> modal-title;
+    in property <string> modal-sub;
+    in property <string> modal-close-label: "Close";
+    callback modal-close();
 }
