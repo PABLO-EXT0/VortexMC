@@ -4,7 +4,7 @@
 // and ConsoleView (virtual, bounded). Colours, lengths and fonts come from the Theme global.
 
 import { Theme, Skin } from "theme.slint";
-import { PrismTiles, SideTabs, Bodies } from "bodies.slint";
+import { PrismTiles, SideTabs, SelList, Bodies } from "bodies.slint";
 import { ToastView, Btn, Chip, Badge, Banner, Icon, Field, Check, Switch, TabsRow, TabInfo, Segmented, SliderBar, ProgressBar, StatusChip, EmptyCard, SignalBars, DialogFrame, Sfx } from "kit.slint";
 
 export struct IAct { id: string, icon: string, label: string, enabled: bool, danger: bool }
@@ -51,7 +51,7 @@ export struct IKV { label: string, value: string }
 export struct IShot { id: string, name: string, pic: image, has-pic: bool, picked: bool, label: string, pick-label: string }
 export struct IShotRow { key: string, y: length, h: length, day: string, tiles: [IShot] }
 export struct IStep { text: string, state: string }
-export struct ILine { y: length, text: string, level: int }
+export struct ILine { y: length, text: string, level: int, hit: bool }
 export struct IField {
     key: string,
     kind: string,   // text | number | switch | choice | slider | button | note | head | banner | swatches | radio
@@ -188,6 +188,9 @@ export global IData {
     in property <string> console-empty-title;
     in property <string> console-empty-body;
     in property <string> console-search-label;
+    // Prism's find: scroll the console to a hit (the counter changes on every request)
+    in property <length> console-goto;
+    in property <int> console-goto-n;
     in property <[string]> console-levels;
     in property <int> console-level;
     in property <bool> console-follow;
@@ -453,6 +456,13 @@ component FieldView inherits Rectangle {
                     alignment: end;
                     Switch { checked: root.f.on; label: root.f.label; disabled: !root.f.enabled; toggled(on) => { IData.field-toggled(root.scope, root.f.key, on); } }
                 }
+                if root.f.kind == "table": SelList {
+                    options: root.f.options;
+                    current: root.f.current;
+                    label: root.f.label;
+                    chose(i) => { IData.field-chose(root.scope, root.f.key, i); }
+                    key(k, c, s, a) => { Bodies.key("list:" + root.scope + ":" + root.f.key, k, c, s, a); }
+                }
                 if root.f.kind == "choice": Segmented {
                     options: root.f.options;
                     current: root.f.current;
@@ -617,7 +627,9 @@ component ConsoleView inherits Rectangle {
     border-radius: Theme.radius-sm;
     accessible-role: AccessibleRole.list;
     accessible-label: "Console";
-    Flickable {
+    property <int> goto-n: IData.console-goto-n;
+    changed goto-n => { cfl.content-y = -max(0px, IData.console-goto - root.height / 2); }
+    cfl := Flickable {
         content-height: IData.console-total;
         changed content-y => { IData.scrolled("console", -self.content-y, root.height); }
         changed height => { IData.scrolled("console", -self.content-y, root.height); }
@@ -629,8 +641,9 @@ component ConsoleView inherits Rectangle {
             font-family: "monospace";
             font-size: Theme.fs-sm;
             overflow: elide;
-            color: l.level >= 3 ? Theme.danger : l.level == 2 ? Theme.warn : l.level == 0 ? Theme.text-3 : Theme.text-1;
+            color: l.hit ? Theme.on-accent : l.level >= 3 ? Theme.danger : l.level == 2 ? Theme.warn : l.level == 0 ? Theme.text-3 : Theme.text-1;
         }
+        for l in IData.console-lines: Rectangle { y: l.y; height: 20px; width: root.width; background: l.hit ? Theme.accent : transparent; z: -1; }
     }
 }
 
@@ -843,7 +856,7 @@ component ConsoleTab inherits VerticalLayout {
     if IData.console-crash-title != "": HorizontalLayout { alignment: start; Btn { label: IData.console-crash-action; icon: "shield-check"; size: "sm"; clicked => { IData.act("console", "", "safe-mode"); } } }
     HorizontalLayout {
         spacing: Theme.space-3;
-        Field { placeholder: IData.console-search-label; label: IData.console-search-label; icon: "search"; clearable: true; horizontal-stretch: 1; edited(v) => { IData.text-edited("console", v); } }
+        Field { placeholder: IData.console-search-label; label: IData.console-search-label; icon: "search"; clearable: true; horizontal-stretch: 1; edited(v) => { IData.text-edited("console", v); } committed(v) => { IData.act("console", "", "find-next"); } }
         Segmented { options: IData.console-levels; current: IData.console-level; label: "Level"; chose(i) => { IData.choose("console-level", i); } }
         HorizontalLayout {
             spacing: Theme.space-2;

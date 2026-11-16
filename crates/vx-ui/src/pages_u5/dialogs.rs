@@ -639,6 +639,22 @@ impl Ctl {
             } else {
                 ""
             });
+            // Prism's New Instance window picks the version from a table (addinstance.js); the other layouts type it
+            if self.ui().is_some_and(|w| w.global::<crate::shell::ui::Skin>().get_prism()) {
+                if let Some(v) = &s.versions {
+                    let ids: Vec<String> = form
+                        .version_rows(v)
+                        .iter()
+                        .map(|r| r["id"].as_str().unwrap_or("").to_string())
+                        .collect();
+                    ver.kind = ss("table");
+                    ver.current = ids
+                        .iter()
+                        .position(|i| Some(i.as_str()) == form.picked.as_deref())
+                        .map_or(-1, |i| i as i32);
+                    ver.options = model(ids.iter().map(|i| ss(i)).collect());
+                }
+            }
             fields.push(ver);
             if !form.loader.is_empty() {
                 let mut b = field("text", "build", &t("common.mod_loader"));
@@ -741,6 +757,15 @@ impl Ctl {
                             .any(|r| r["id"] == v.as_str())
                     });
                     s.form.picked = ok.then_some(v);
+                }
+                ("version", FieldEv::Choose(i)) => {
+                    let id = s.versions.as_ref().and_then(|vs| {
+                        s.form
+                            .version_rows(vs)
+                            .get(i as usize)
+                            .and_then(|r| r["id"].as_str().map(String::from))
+                    });
+                    s.form.picked = id;
                 }
                 ("build", FieldEv::Edit(v)) => s.form.build = v,
                 ("memory", FieldEv::Slide(x)) => {

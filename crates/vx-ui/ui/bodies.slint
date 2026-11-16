@@ -181,3 +181,56 @@ export component SideTabs inherits Rectangle {
     }
     Ring { w: parent.width; h: parent.height; on: fs.has-focus; }
 }
+
+// Prism's table / list box (kit.js `list`): a virtualized list with a cursor; Up/Down/Home/End/PageUp/PageDown move it, Enter
+// picks. Rust (layout_pages::keys::list_key) decides where a key goes; the cursor is `current`.
+export component SelList inherits Rectangle {
+    in property <[string]> options;
+    in property <int> current: -1;
+    in property <string> label: "List";
+    in property <length> row-h: Skin.prism ? 25px : 32px;
+    callback chose(int);
+    callback key(string, bool, bool, bool);
+    height: 220px;
+    background: Theme.bg;
+    border-width: 1px;
+    border-color: Skin.rule;
+    clip: true;
+    accessible-role: AccessibleRole.list;
+    accessible-label: root.label;
+    // virtualized: only the rows in view exist (the integer model is the number of slots, not of options)
+    property <int> first: Math.max(0, Math.floor(-lv.content-y / root.row-h));
+    lv := Flickable {
+        content-height: root.options.length * root.row-h;
+        for k in Math.ceil(root.height / root.row-h) + 2: Rectangle {
+            property <int> i: root.first + k;
+            visible: self.i < root.options.length;
+            y: self.i * root.row-h;
+            height: root.row-h;
+            width: lv.width;
+            background: self.i == root.current ? Theme.accent : (ta.has-hover ? Skin.rule : transparent);
+            accessible-role: AccessibleRole.list-item;
+            accessible-label: root.options[self.i];
+            accessible-item-selectable: true;
+            accessible-item-selected: self.i == root.current;
+            Text { text: self.visible ? root.options[parent.i] : ""; x: 8px; width: parent.width - 16px; color: parent.i == root.current ? Theme.on-accent : Theme.text-1; vertical-alignment: center; overflow: elide; }
+            ta := TouchArea { enabled: parent.visible; mouse-cursor: pointer; clicked => { fs.focus(); root.chose(parent.i); } }
+        }
+    }
+    // keep the cursor row in view
+    property <int> cur: root.current;
+    changed cur => {
+        if root.cur >= 0 {
+            if root.cur * root.row-h < -lv.content-y { lv.content-y = -root.cur * root.row-h; }
+            else if (root.cur + 1) * root.row-h > -lv.content-y + root.height { lv.content-y = -((root.cur + 1) * root.row-h - root.height); }
+        }
+    }
+    fs := FocusScope {
+        key-pressed(e) => {
+            if Bodies.key-name(e.text) == "" { return reject; }
+            root.key(Bodies.key-name(e.text), e.modifiers.control || e.modifiers.meta, e.modifiers.shift, e.modifiers.alt);
+            accept
+        }
+    }
+    Ring { w: parent.width; h: parent.height; on: fs.has-focus; }
+}

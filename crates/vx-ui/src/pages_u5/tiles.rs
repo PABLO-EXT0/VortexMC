@@ -167,6 +167,7 @@ impl Ctl {
             "tiles" => self.tile_key(key, m),
             "tabs" => self.tab_key(key),
             "shots" => self.shot_key(key, m),
+            list if list.starts_with("list:") => self.table_key(&list[5..], key, m),
             _ => {}
         }
     }
@@ -341,6 +342,30 @@ impl Ctl {
                 self.render_instance();
             }
             Some(ShotKey::Copy) | None => {}
+        }
+    }
+}
+
+impl Ctl {
+    /// A key in a dialog's table field (`scope:key`): `keys::list_key` says where the cursor goes (addinstance.js: Up/Down;
+    /// Home/End/PageUp/PageDown too, as Prism's list box does); Enter presses the dialog's primary button.
+    fn table_key(&mut self, target: &str, key: &str, m: Mods) {
+        use crate::layout_pages::keys::{list_key, ListKey};
+        use crate::pages_u5::FieldEv;
+        let Some((scope, fkey)) = target.split_once(':') else { return };
+        let Some(d) = self.dlg.as_ref() else { return };
+        let Some(f) = d.fields.iter().find(|f| f.key == fkey) else { return };
+        let len = slint::Model::row_count(&f.options);
+        let at = (f.current >= 0).then_some(f.current as usize);
+        let primary = d.primary.clone();
+        match list_key(key, m, at, len, false, false) {
+            Some(ListKey::Move { to, .. }) => self.on_field(scope, fkey, FieldEv::Choose(to as i32)),
+            Some(ListKey::Activate(_)) => {
+                if let Some(b) = primary {
+                    self.dialog_act(&b);
+                }
+            }
+            _ => {}
         }
     }
 }

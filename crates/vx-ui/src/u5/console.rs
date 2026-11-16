@@ -246,6 +246,9 @@ pub struct View {
     pub follow: bool,
     /// A layout's Clear hides what is already there; the feed keeps it for a later open.
     pub from: i64,
+    /// Prism's find (logpage.js): the text to step through, lower-cased, and the row it stopped on.
+    pub find: String,
+    pub hit: Option<usize>,
 }
 
 impl Default for View {
@@ -255,8 +258,23 @@ impl Default for View {
             needle: String::new(),
             follow: true,
             from: 0,
+            find: String::new(),
+            hit: None,
         }
     }
+}
+
+/// The next row after `hit` (`step` 1) or before it (-1) that holds `q` (lower-cased), wrapping, the row it started on last.
+/// None: no row has it (logpage.js `findNext`).
+pub fn find_next(rows: &[&str], q: &str, hit: Option<usize>, step: i32) -> Option<usize> {
+    let n = rows.len() as i64;
+    if q.is_empty() || n == 0 {
+        return None;
+    }
+    let from = hit.map_or(if step > 0 { -1 } else { n }, |h| h as i64);
+    (1..=n)
+        .map(|k| (from + i64::from(step) * k).rem_euclid(n) as usize)
+        .find(|&i| rows[i].to_lowercase().contains(q))
 }
 
 impl View {
@@ -267,6 +285,9 @@ impl View {
     }
     pub fn set_search(&mut self, v: &str) {
         self.needle = v.to_lowercase();
+    }
+    pub fn view_rows<'a>(&self, lines: &'a [Line]) -> Vec<&'a Line> {
+        self.rows(lines)
     }
     pub fn rows<'a>(&self, lines: &'a [Line]) -> Vec<&'a Line> {
         lines.iter().filter(|l| self.passes(l)).collect()
@@ -352,6 +373,24 @@ pub fn follow_label() -> String {
 pub fn search_label() -> String {
     t("instance_console.search")
 }
+#[cfg(test)]
+mod find_tests {
+    use super::find_next;
+
+    #[test]
+    fn find_steps_and_wraps() {
+        let rows = ["boot", "ERROR one", "ok", "error two", "done"];
+        assert_eq!(find_next(&rows, "error", None, 1), Some(1));
+        assert_eq!(find_next(&rows, "error", Some(1), 1), Some(3));
+        assert_eq!(find_next(&rows, "error", Some(3), 1), Some(1), "wraps");
+        assert_eq!(find_next(&rows, "error", Some(1), -1), Some(3), "Shift+F3 wraps back");
+        assert_eq!(find_next(&rows, "error", None, -1), Some(3));
+        assert_eq!(find_next(&rows, "nope", Some(1), 1), None);
+        assert_eq!(find_next(&rows, "", None, 1), None);
+        assert_eq!(find_next(&rows, "one", Some(1), 1), Some(1), "the only hit is found again");
+    }
+}
+
 #[cfg(test)]
 mod tests {
     use super::*;

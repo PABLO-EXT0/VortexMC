@@ -1817,6 +1817,7 @@ impl Ctl {
                 y: (first + k) as f32 * lh,
                 text: ss(&l.text),
                 level: i32::from(console::rank(&l.level)),
+                hit: p.console.hit == Some(first + k),
             })
             .collect();
         d.set_console_lines(model(out));
@@ -3381,6 +3382,7 @@ impl Ctl {
                 }
             }
             "console" => match action {
+                "find-next" => self.console_find(1),
                 "export" => self.run_global(console::export_console(&id), |c, r| match r {
                     Ok(path) => c.toast_ok(&console::saved_toast(path.as_str().unwrap_or(""))),
                     Err(e) => c.toast_error(&e.message),
@@ -3467,10 +3469,18 @@ impl Ctl {
     }
 
     pub fn on_tab_text(&mut self, scope: &str, v: &str) {
+        // Prism's console search is a find box that steps through hits instead of filtering (logpage.js)
+        let prism_find = self
+            .ui()
+            .is_some_and(|w| w.global::<crate::shell::ui::Skin>().get_prism());
         let Some(p) = self.page.as_mut() else { return };
         match scope {
             "mods" => p.mods.filter = v.into(),
             "shots" => p.shots.query = v.into(),
+            "console" if prism_find => {
+                p.console.find = v.trim().to_lowercase();
+                p.console.hit = None;
+            }
             "console" => p.console.set_search(v),
             _ => return,
         }
@@ -3527,4 +3537,36 @@ fn sa_clone<T>(x: &std::rc::Rc<T>) -> std::rc::Rc<T> {
 
 fn info_keep_days(info: &Value) -> i64 {
     info["keep_days"].as_i64().unwrap_or(0)
+}
+
+impl Ctl {
+    /// Enter in the find box, F3, Shift+F3 (`keys::find_key`): the next row that holds the text, shown in the middle.
+    pub(crate) fn console_find(&mut self, step: i32) {
+        let (hit, q) = {
+            let Some(p) = self.page.as_mut() else { return };
+            let lines = self.feed.lines(&p.id);
+            let rows = p.console.view_rows(lines);
+            let texts: Vec<&str> = rows.iter().map(|l| l.text.as_str()).collect();
+            let hit = console::find_next(&texts, &p.console.find, p.console.hit, step);
+            if let Some(i) = hit {
+                p.console.hit = Some(i);
+                p.console.follow = false;
+            }
+            (hit, p.console.find.clone())
+        };
+        match hit {
+            Some(i) => {
+                if let Some(w) = self.ui() {
+                    let d = w.global::<IData>();
+                    d.set_console_goto(i as f32 * console::LINE_PX);
+                    d.set_console_goto_n(d.get_console_goto_n() + 1);
+                }
+            }
+            None if !q.is_empty() => {
+                self.toast_info(&crate::i18n::t_with("prismlayout.not_found", &[("text", &q)]));
+            }
+            None => {}
+        }
+        self.render_console();
+    }
 }

@@ -42,6 +42,11 @@ impl Ctl {
         if prism && ctrl && !shift && key.eq_ignore_ascii_case("k") {
             return false;
         }
+        // F3 / Shift+F3 step through the console's hits (Prism's log page)
+        if prism && key == "F3" && self.page.as_ref().is_some_and(|p| p.tab == "console") {
+            self.console_find(if shift { -1 } else { 1 });
+            return true;
+        }
         let can_undo = self.toast_undo.is_some();
         let k = Key {
             key,
