@@ -700,8 +700,46 @@ component SkinPage inherits Page {
 
 // ---------------------------------------------------------------- home
 
+// Leather's Home (leatherlayout/home.js): only the artwork, and bottom right the instance (name, version and loader) over the
+// Launch split. VortexMC's own launch state is used (Preparing, Stop, the crash text).
+component LeatherDock inherits VerticalLayout {
+    spacing: Theme.space-2;
+    alignment: end;
+    if U4.home-has-instance: VerticalLayout {
+        alignment: end;
+        spacing: Theme.space-2;
+        if U4.panel-kind != "": Text { text: U4.panel-kind == "failed" ? U4.fail-text : U4.panel-kind == "running" ? U4.launch-state-label + " " + U4.run-time : U4.launch-step; color: Theme.text-1; font-size: Theme.fs-sm; horizontal-alignment: right; wrap: word-wrap; }
+        Text { text: U4.launch-name; color: Theme.text-1; font-weight: 700; font-size: Theme.fs-xl; horizontal-alignment: right; overflow: elide; accessible-role: text; }
+        Text { text: U4.launch-sub; color: Theme.text-2; horizontal-alignment: right; overflow: elide; }
+        HorizontalLayout {
+            alignment: end;
+            spacing: 2px;
+            Btn {
+                label: U4.launch-phase == "preparing" ? U4.launch-step : U4.launch-phase == "running" ? U4.stop-label : U4.launch-label;
+                icon: U4.launch-phase == "running" ? "square" : "play";
+                variant: U4.launch-phase == "running" ? "danger" : "primary";
+                size: "lg";
+                progress: U4.launch-phase == "preparing" ? U4.launch-fill : -1;
+                width: 220px;
+                clicked => { if U4.launch-phase == "running" || U4.launch-phase == "preparing" { U4.home-stop(); } else { U4.home-launch(); } }
+            }
+            Btn { icon: "chevron-up"; icon-only: true; size: "lg"; a11y: U4.launch-menu-label + " " + U4.launch-name; clicked => { U4.home-pick-toggle(); } }
+        }
+    }
+    if !U4.home-has-instance: HorizontalLayout {
+        alignment: end;
+        spacing: Theme.space-3;
+        Btn { label: U4.new-instance-label; icon: "plus"; variant: "primary"; size: "lg"; clicked => { U4.first-new(); } }
+        Btn { label: U4.import-label; icon: "package"; size: "lg"; clicked => { U4.first-import(); } }
+    }
+}
+
 component HomePage inherits Page {
-    VerticalLayout {
+    if Skin.look == "leatherlayout": VerticalLayout {
+        Rectangle { height: 360px; }
+        LeatherDock { }
+    }
+    if Skin.look != "leatherlayout": VerticalLayout {
         spacing: Theme.space-4;
         if U4.banner-title != "": Banner { kind: "info"; title: U4.banner-title; body: U4.banner-body; }
         if U4.banner-title != "": HorizontalLayout { alignment: start; Btn { label: U4.banner-action; size: "sm"; clicked => { U4.banner-open(); } } }
