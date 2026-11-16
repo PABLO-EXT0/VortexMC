@@ -500,6 +500,10 @@ fn wire(win: &AppWindow) {
     b.on_palette_chosen(|i| {
         with_ctl(|c| c.on_palette("chosen", "", i));
     });
+    b.on_bar_act(|id| {
+        let id = id.to_string();
+        with_ctl(|c| c.on_bar(&id));
+    });
     b.on_tile_act(|action, key| {
         let (action, key) = (action.to_string(), key.to_string());
         with_ctl(|c| c.on_tile_act(&action, &key));

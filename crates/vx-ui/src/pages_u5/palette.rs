@@ -290,3 +290,119 @@ impl Ctl {
         );
     }
 }
+
+impl Ctl {
+    /// A click on Prism's toolbar, menu bar or news bar (prism_bars).
+    pub(crate) fn on_bar(&mut self, id: &str) {
+        use crate::prism_bars as pb;
+        if id == "news" {
+            self.news_dialog();
+            return;
+        }
+        if let Some(d) = pb::act(id) {
+            self.run_bar(d);
+            return;
+        }
+        let accounts: Vec<(String, String, bool)> = {
+            let a = self.core.store.get().accounts.clone();
+            let active = a["active"].as_str().unwrap_or("").to_string();
+            a["accounts"]
+                .as_array()
+                .map(|l| {
+                    l.iter()
+                        .map(|x| {
+                            let aid = x["id"].as_str().unwrap_or("").to_string();
+                            let on = aid == active;
+                            (aid, x["name"].as_str().unwrap_or("").to_string(), on)
+                        })
+                        .collect()
+                })
+                .unwrap_or_default()
+        };
+        let items: Vec<(crate::kit::menu::Entry, Option<pb::Do>)> = pb::menu(id, &accounts)
+            .into_iter()
+            .map(|e| {
+                let mut it = crate::kit::menu::Item::new(
+                    "m",
+                    &if e.hint.is_empty() { e.label.clone() } else { format!("{}  ({})", e.label, e.hint) },
+                );
+                it.icon = e.icon.to_string();
+                (crate::kit::menu::Entry::Item(it), Some(e.what))
+            })
+            .collect();
+        let title = pb::toolbar()
+            .into_iter()
+            .chain(pb::menubar())
+            .find(|b| b.id == id)
+            .map(|b| b.label)
+            .unwrap_or_default();
+        self.menu_dialog(&title, items, |c, d| c.run_bar(d));
+    }
+
+    fn run_bar(&mut self, d: crate::prism_bars::Do) {
+        use crate::prism_bars::Do;
+        match d {
+            Do::Go(h) => crate::shell::go(&h),
+            Do::Open(which) => self.fire(crate::u5::call("open_folder", vec![json!(which)])),
+            Do::AddInstance => self.open_new_instance(),
+            Do::Shortcuts => self.shortcuts_dialog(),
+            Do::News => self.news_dialog(),
+            Do::About => self.open_dialog(
+                &crate::i18n::t("prismlayout.about_layout"),
+                "modal",
+                &["prismlayout.credit_1", "prismlayout.credit_2", "prismlayout.credit_3"]
+                    .iter()
+                    .map(|k| crate::i18n::t(k))
+                    .collect::<Vec<_>>()
+                    .join("\n\n"),
+                vec![],
+                vec![super::dialogs::plain("close", &crate::i18n::t("common.close"))],
+                |c, _| c.dialog_close(),
+                None,
+            ),
+            Do::Undo => match self.toast_undo.take() {
+                Some(u) => u(self),
+                None => self.toast_info(&crate::i18n::t("prismlayout.nothing_to_undo")),
+            },
+            Do::ToggleStatus | Do::ToggleMenubar => {
+                let ui = self.ui_config();
+                let st = crate::layout_pages::prism::state(&ui);
+                let key = if d == Do::ToggleStatus { "statusbar_hidden" } else { "menubar" };
+                let now = st[key].as_bool().unwrap_or(false);
+                self.commit_ui(json!({ "prismlayout": crate::layout_pages::prism::saved(&ui, json!({ key: !now })) }));
+            }
+            Do::Account(id) => self.run(crate::layout_calls::set_active_account(&id), |c, r| match r {
+                Ok(a) => c.core.store.set(|s| crate::store::AppState { accounts: a.clone(), ..s.clone() }),
+                Err(e) => c.toast_error(&e.message),
+            }),
+            Do::CloseWindow => crate::shell::go(&crate::shell_layout::behind()),
+        }
+    }
+
+    /// Prism's News dialog: VortexMC's news is its release notes (index.js `newsDialog`).
+    fn news_dialog(&mut self) {
+        let version = self.ui().map(|w| w.get_version().to_string()).unwrap_or_default();
+        let e = crate::whatsnew::changelog_for(&version);
+        let mut body = format!("{}\n{}\n", crate::prism_bars::news_line(&version), e.date);
+        for k in e.items {
+            body.push_str(&format!("\n- {}", crate::i18n::t(k)));
+        }
+        self.open_dialog(
+            &crate::i18n::t("prismlayout.news"),
+            "wide",
+            &body,
+            vec![],
+            vec![
+                super::dialogs::plain("whatsnew", &crate::i18n::t("prismlayout.open_whats_new")),
+                super::dialogs::plain("close", &crate::i18n::t("common.close")),
+            ],
+            |c, id| {
+                c.dialog_close();
+                if id == "whatsnew" {
+                    crate::shell::go("#/?focus=updates");
+                }
+            },
+            None,
+        );
+    }
+}

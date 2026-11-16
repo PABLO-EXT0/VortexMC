@@ -1,3 +1,6 @@
+import { Skin } from "theme.slint";
+import { Bodies, BItem } from "bodies.slint";
+import { Icon } from "kit.slint";
 // The chrome of every layout (U3): title bar excepted (shell.slint), the rail, the top bar or tab strip and the status
 // line, as ONE component whose geometry and colours come from the `LayoutTheme` global. Rust fills the global from the
 // token table (src/shell_layout.rs, src/layouts.rs `chrome`), so switching layout, theme, rail width or glass is a batch
@@ -83,6 +86,26 @@ export global LayoutTheme {
     in property <string> chip-name;
     in property <string> chip-label;
     in property <image> chip-face;
+}
+
+// One button of Prism's toolbar or menu bar: icon and label; a menu button opens its menu (Bodies.bar-act).
+component BarButton inherits Rectangle {
+    in property <BItem> b;
+    width: row.preferred-width + 12px;
+    border-radius: Skin.btn-r;
+    background: area.has-hover ? LayoutTheme.surface-3 : transparent;
+    accessible-role: button;
+    accessible-label: root.b.label;
+    accessible-action-default => { Bodies.bar-act(root.b.id); }
+    row := HorizontalLayout {
+        padding-left: 6px;
+        padding-right: 6px;
+        spacing: 4px;
+        if root.b.icon != "": Icon { name: root.b.icon; size: 20px; tint: LayoutTheme.accent; y: (parent.height - self.height) / 2; }
+        Text { text: root.b.label; color: LayoutTheme.text-1; vertical-alignment: center; }
+        if root.b.menu && root.b.icon != "": Text { text: "\u{25BE}"; color: LayoutTheme.text-3; vertical-alignment: center; }
+    }
+    area := TouchArea { mouse-cursor: pointer; clicked => { Bodies.bar-act(root.b.id); } }
 }
 
 // The account chip (header.js `accountChip`).
@@ -258,7 +281,17 @@ component Bar inherits Panel {
             overflow: elide;
             accessible-role: text;
         }
-        if !LayoutTheme.rail: HorizontalLayout {
+        if Skin.prism: HorizontalLayout {
+            spacing: 2px;
+            alignment: start;
+            horizontal-stretch: 1;
+            padding-top: 4px;
+            padding-bottom: 4px;
+            accessible-role: AccessibleRole.tab-list;
+            accessible-label: LayoutTheme.nav-label;
+            for it in Bodies.bar-items: BarButton { b: it; height: parent.height - 8px; }
+        }
+        if !LayoutTheme.rail && !Skin.prism: HorizontalLayout {
             spacing: 4px;
             alignment: start;
             horizontal-stretch: 1;
@@ -334,6 +367,8 @@ export component LayoutChrome inherits Rectangle {
     property <length> bar-x: LayoutTheme.bar-full ? 0px : root.rw;
     property <length> rail-y: LayoutTheme.bar-full ? LayoutTheme.top-h : 0px;
     property <length> foot-h: LayoutTheme.status-h;
+    // Prism's news bar sits above the status line
+    property <length> news-h: Skin.prism ? 30px : 0px;
     // The backdrop shows through glass panels and the page; opaque looks paint --bg.
     if LayoutTheme.backdrop-on: Image {
         width: root.width;
@@ -346,7 +381,7 @@ export component LayoutChrome inherits Rectangle {
         x: root.rw;
         y: LayoutTheme.top-h;
         width: root.width - root.rw;
-        height: root.height - LayoutTheme.top-h - (LayoutTheme.bar-full ? root.foot-h : root.foot-h);
+        height: root.height - LayoutTheme.top-h - root.foot-h - root.news-h;
         @children
     }
     if LayoutTheme.top-h > 0px: Bar {
@@ -359,6 +394,29 @@ export component LayoutChrome inherits Rectangle {
         y: root.rail-y;
         width: root.rw;
         height: root.height - root.rail-y - (LayoutTheme.bar-full ? root.foot-h : 0px);
+    }
+    if root.news-h > 0px: Panel {
+        x: 0px;
+        y: root.height - root.foot-h - root.news-h;
+        width: root.width;
+        height: root.news-h;
+        edge-top: true;
+        HorizontalLayout {
+            padding-left: 6px;
+            padding-right: 6px;
+            alignment: space-between;
+            for txt[i] in [Bodies.news-line, Bodies.news-more]: Rectangle {
+                width: nrow.preferred-width + 8px;
+                nrow := HorizontalLayout {
+                    spacing: 4px;
+                    padding-left: 4px;
+                    Icon { name: "bell"; size: 16px; tint: LayoutTheme.accent; y: (parent.height - self.height) / 2; }
+                    Text { text: txt; color: LayoutTheme.text-1; vertical-alignment: center; }
+                }
+                TouchArea { mouse-cursor: pointer; clicked => { Bodies.bar-act("news"); } }
+            }
+            // the second button sits at the right
+        }
     }
     if root.foot-h > 0px: Panel {
         x: LayoutTheme.bar-full ? 0px : root.rw;

@@ -5,6 +5,7 @@
 import { Theme, Skin } from "theme.slint";
 import { Icon, TabInfo, Ring, PaletteLine } from "kit.slint";
 
+export struct BItem { id: string, label: string, icon: string, menu: bool }
 export struct PTile { key: string, name: string, glyph: string, mark: string }
 export struct PRow { header: string, has-header: bool, group: string, collapsed: bool, y: length, tiles: [PTile] }
 
@@ -44,6 +45,11 @@ export global Bodies {
     callback key(string, string, bool, bool, bool);
     // what a pointer did on the tile view: select | open | menu | toggle (a group header), and the tile or group key
     callback tile-act(string, string);
+    // Prism's toolbar (or menu bar) buttons and news bar (index.js)
+    in property <[BItem]> bar-items;
+    in property <string> news-line;
+    in property <string> news-more;
+    callback bar-act(string);
     // the command palette hosted in the window (Ctrl+K, Ctrl+Shift+P in Prism)
     in property <bool> palette-open;
     in property <[PaletteLine]> palette-lines;

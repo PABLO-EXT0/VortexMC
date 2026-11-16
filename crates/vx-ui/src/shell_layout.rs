@@ -317,7 +317,7 @@ pub fn paint_chrome_sized(win: &AppWindow, t: &Theme, ui: &Value, w: usize, h: u
         mo.d3 as i64
     });
     g.set_layout(ch.layout.into());
-    paint_skin(win, t, ch.layout, &route, (w as f32, h as f32));
+    paint_skin(win, t, ui, ch.layout, &route, (w as f32, h as f32));
     g.set_rail(ch.rail);
     g.set_rail_w(ch.rail_w as f32);
     g.set_top_h(ch.top_h as f32);
@@ -585,7 +585,7 @@ pub fn render_headless(ui: &Value, w: u32, h: u32, route: &str) -> Result<Pixels
 
 /// The layout's page-body measures (`skin::skin`) into the `Skin` global. Crit's and Leather's Home is edge to edge (the
 /// artwork runs under the bar), so on Home they have no padding and no column.
-fn paint_skin(win: &AppWindow, t: &Theme, layout: &str, route: &str, win_size: (f32, f32)) {
+fn paint_skin(win: &AppWindow, t: &Theme, ui: &Value, layout: &str, route: &str, win_size: (f32, f32)) {
     let k = crate::skin::skin(layout, t);
     let edge = matches!(layout, "critlayout" | "leatherlayout") && route == "home";
     let g = win.global::<crate::shell::ui::Skin>();
@@ -603,6 +603,29 @@ fn paint_skin(win: &AppWindow, t: &Theme, layout: &str, route: &str, win_size: (
         g.set_modal_title(crate::i18n::t(m.title_key).into());
         g.set_modal_sub(m.sub_key.map(crate::i18n::t).unwrap_or_default().into());
         g.set_modal_close_label(crate::i18n::t("common.close").into());
+    }
+    if k.prism {
+        // Prism's toolbar (or menu bar) and news bar; rebuilt only when this look is on
+        let st = crate::layout_pages::prism::state(ui);
+        let buttons = if st["menubar"].as_bool().unwrap_or(false) {
+            crate::prism_bars::menubar()
+        } else {
+            crate::prism_bars::toolbar()
+        };
+        let b = win.global::<crate::shell::ui::Bodies>();
+        b.set_bar_items(ModelRc::new(VecModel::from(
+            buttons
+                .into_iter()
+                .map(|x| crate::shell::ui::BItem {
+                    id: x.id.into(),
+                    label: x.label.into(),
+                    icon: x.icon.into(),
+                    menu: x.menu,
+                })
+                .collect::<Vec<_>>(),
+        )));
+        b.set_news_line(crate::prism_bars::news_line(&win.get_version()).into());
+        b.set_news_more(crate::i18n::t("prismlayout.more_news").into());
     }
     g.set_look(k.look.into());
     g.set_page_pad(if edge {

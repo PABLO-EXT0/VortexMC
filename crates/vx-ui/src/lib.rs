@@ -41,6 +41,7 @@ pub mod pages_u5;
 pub mod pages_u7;
 pub mod prefetch;
 pub mod presets;
+pub mod prism_bars;
 pub mod router;
 pub mod routes;
 pub mod session;
