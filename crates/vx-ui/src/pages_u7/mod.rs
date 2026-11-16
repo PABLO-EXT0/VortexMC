@@ -473,7 +473,10 @@ impl Ctl {
                     if members.is_empty() {
                         settings::build(p.section, &p.env)
                     } else {
-                        members.iter().flat_map(|m| settings::build(m, &p.env)).collect()
+                        members
+                            .iter()
+                            .flat_map(|m| settings::build(m, &p.env))
+                            .collect()
                     }
                 }
                 Kind::Settings => {
@@ -594,12 +597,18 @@ impl Ctl {
     // ---- events from the sheet ----
 
     pub fn u7_nav(&mut self, id: &str) {
-        let crit = self.ui().is_some_and(|w| w.global::<crate::shell::ui::Skin>().get_crit());
+        let crit = self
+            .ui()
+            .is_some_and(|w| w.global::<crate::shell::ui::Skin>().get_crit());
         let Some(p) = self.pg() else { return };
         if p.kind == Kind::Settings {
             // a Crit page is its first section plus the ones that join it
             let members = crate::layout_pages::crit_settings_sections(id);
-            let target = if crit { members.first().copied().unwrap_or(id) } else { id };
+            let target = if crit {
+                members.first().copied().unwrap_or(id)
+            } else {
+                id
+            };
             if let Some(s) = sections::ids().into_iter().find(|s| *s == target) {
                 p.section = s;
                 p.search.clear();

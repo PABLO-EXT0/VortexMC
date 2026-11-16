@@ -52,8 +52,8 @@ pub mod splash;
 pub mod startup;
 pub mod store;
 pub mod theme;
-pub mod tile_view;
 pub mod theme_editor;
+pub mod tile_view;
 pub mod tokens;
 pub mod u5;
 #[cfg(feature = "gui")]

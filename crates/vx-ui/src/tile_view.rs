@@ -55,7 +55,7 @@ pub fn lay_out(
     let mut y = m.pad;
     for (name, ids) in groups {
         let key = name.clone().unwrap_or_default();
-        let shut = collapsed.iter().any(|c| *c == key);
+        let shut = collapsed.contains(&key);
         out.rows.push(Row {
             header: Some(name.clone().unwrap_or_else(|| ungrouped.to_string())),
             group: key,
@@ -129,7 +129,13 @@ pub fn on_key(k: &Keys, key: &str, m: Mods, typed: &mut TypeAhead) -> Option<Act
             keys::Chord::Account(n) => Act::Account(n),
         });
     }
-    if !m.ctrl && !m.alt && matches!(key, "ArrowLeft" | "ArrowRight" | "ArrowUp" | "ArrowDown" | "Home" | "End") {
+    if !m.ctrl
+        && !m.alt
+        && matches!(
+            key,
+            "ArrowLeft" | "ArrowRight" | "ArrowUp" | "ArrowDown" | "Home" | "End"
+        )
+    {
         let pos: Vec<(f32, f32)> = k.tiles.iter().map(|t| (t.left, t.top)).collect();
         return keys::grid_step(&pos, at, key).map(|i| Act::Select(k.tiles[i].id.clone()));
     }
@@ -195,10 +201,20 @@ mod tests {
         assert_eq!(l.tiles.len(), 1);
         assert!(l.rows[0].collapsed && !l.rows[2].collapsed);
         let l = lay_out(&two_groups(), &["".to_string()], "Ungrouped", M);
-        assert_eq!(l.tiles.len(), 3, "the ungrouped section is saved under the empty name");
+        assert_eq!(
+            l.tiles.len(),
+            3,
+            "the ungrouped section is saved under the empty name"
+        );
     }
 
-    fn run(selected: Option<&str>, key: &str, m: Mods, typed: &mut TypeAhead, now: u64) -> Option<Act> {
+    fn run(
+        selected: Option<&str>,
+        key: &str,
+        m: Mods,
+        typed: &mut TypeAhead,
+        now: u64,
+    ) -> Option<Act> {
         let l = lay_out(&two_groups(), &[], "Ungrouped", M);
         let names = |id: &str| match id {
             "a" => "Alpha pack".to_string(),
@@ -220,12 +236,30 @@ mod tests {
     fn arrows_walk_the_tiles_across_groups() {
         let mut t = TypeAhead::default();
         let n = Mods::NONE;
-        assert_eq!(run(None, "ArrowRight", n, &mut t, 0), Some(Act::Select("a".into())));
-        assert_eq!(run(Some("a"), "ArrowRight", n, &mut t, 0), Some(Act::Select("b".into())));
-        assert_eq!(run(Some("c"), "ArrowRight", n, &mut t, 0), Some(Act::Select("d".into())));
-        assert_eq!(run(Some("b"), "ArrowDown", n, &mut t, 0), Some(Act::Select("d".into())));
-        assert_eq!(run(Some("d"), "ArrowUp", n, &mut t, 0), Some(Act::Select("a".into())));
-        assert_eq!(run(Some("a"), "End", n, &mut t, 0), Some(Act::Select("d".into())));
+        assert_eq!(
+            run(None, "ArrowRight", n, &mut t, 0),
+            Some(Act::Select("a".into()))
+        );
+        assert_eq!(
+            run(Some("a"), "ArrowRight", n, &mut t, 0),
+            Some(Act::Select("b".into()))
+        );
+        assert_eq!(
+            run(Some("c"), "ArrowRight", n, &mut t, 0),
+            Some(Act::Select("d".into()))
+        );
+        assert_eq!(
+            run(Some("b"), "ArrowDown", n, &mut t, 0),
+            Some(Act::Select("d".into()))
+        );
+        assert_eq!(
+            run(Some("d"), "ArrowUp", n, &mut t, 0),
+            Some(Act::Select("a".into()))
+        );
+        assert_eq!(
+            run(Some("a"), "End", n, &mut t, 0),
+            Some(Act::Select("d".into()))
+        );
         assert_eq!(run(Some("a"), "ArrowLeft", n, &mut t, 0), None);
     }
 
@@ -239,7 +273,10 @@ mod tests {
         assert_eq!(run(Some("a"), "Backspace", n, &mut t, 0), Some(Act::Remove));
         assert_eq!(run(Some("a"), "Backspace", Mods::CTRL, &mut t, 0), None);
         assert_eq!(run(Some("a"), "ContextMenu", n, &mut t, 0), Some(Act::Menu));
-        assert_eq!(run(Some("a"), "F10", Mods::SHIFT, &mut t, 0), Some(Act::Menu));
+        assert_eq!(
+            run(Some("a"), "F10", Mods::SHIFT, &mut t, 0),
+            Some(Act::Menu)
+        );
         assert_eq!(run(Some("a"), "F10", n, &mut t, 0), None);
         assert_eq!(run(Some("a"), "F5", n, &mut t, 0), Some(Act::Refresh));
         assert_eq!(run(None, "F5", n, &mut t, 0), Some(Act::Refresh));
@@ -255,7 +292,11 @@ mod tests {
         assert_eq!(run(Some("a"), "g", ctrl, &mut t, 0), Some(Act::Group));
         assert_eq!(run(None, "g", ctrl, &mut t, 0), None);
         assert_eq!(run(Some("a"), "2", ctrl, &mut t, 0), Some(Act::Account(1)));
-        let cs = Mods { ctrl: true, shift: true, alt: false };
+        let cs = Mods {
+            ctrl: true,
+            shift: true,
+            alt: false,
+        };
         assert_eq!(run(None, "P", cs, &mut t, 0), Some(Act::Palette));
     }
 
@@ -263,10 +304,20 @@ mod tests {
     fn typing_a_name_jumps_and_resets_after_a_pause() {
         let mut t = TypeAhead::default();
         let n = Mods::NONE;
-        assert_eq!(run(Some("a"), "g", n, &mut t, 0), Some(Act::Select("c".into())));
-        assert_eq!(run(Some("c"), "x", n, &mut t, 100), None, "'gx' matches nothing");
+        assert_eq!(
+            run(Some("a"), "g", n, &mut t, 0),
+            Some(Act::Select("c".into()))
+        );
+        assert_eq!(
+            run(Some("c"), "x", n, &mut t, 100),
+            None,
+            "'gx' matches nothing"
+        );
         // 900 ms of silence: the buffer starts over
-        assert_eq!(run(Some("c"), "b", n, &mut t, 1000), Some(Act::Select("b".into())));
+        assert_eq!(
+            run(Some("c"), "b", n, &mut t, 1000),
+            Some(Act::Select("b".into()))
+        );
         assert_eq!(run(Some("c"), " ", n, &mut t, 1000), None);
     }
 }

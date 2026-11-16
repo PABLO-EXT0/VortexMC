@@ -59,7 +59,11 @@ pub fn skin(layout: &str, t: &Theme) -> Skin {
         "critlayout" | "leatherlayout" => {
             let leather = layout == "leatherlayout";
             Skin {
-                look: if leather { "leatherlayout" } else { "critlayout" },
+                look: if leather {
+                    "leatherlayout"
+                } else {
+                    "critlayout"
+                },
                 page_pad: px("--cr-pad", 28.0),
                 col_max: px("--cr-col", 980.0),
                 centred: leather,
@@ -112,7 +116,11 @@ pub fn column(width: f64, s: &Skin) -> (f64, f64) {
     } else {
         avail
     };
-    let x = if s.centred { (width - w) / 2.0 } else { s.page_pad };
+    let x = if s.centred {
+        (width - w) / 2.0
+    } else {
+        s.page_pad
+    };
     (x, w)
 }
 
@@ -166,12 +174,18 @@ mod tests {
     #[test]
     fn each_layout_reads_its_own_measures_from_the_stylesheet() {
         let c = of("critlayout");
-        assert_eq!((c.page_pad, c.col_max, c.card_r, c.btn_r), (28.0, 980.0, 14.0, 10.0));
+        assert_eq!(
+            (c.page_pad, c.col_max, c.card_r, c.btn_r),
+            (28.0, 980.0, 14.0, 10.0)
+        );
         assert!(c.crit && !c.prism && !c.centred);
         let l = of("leatherlayout");
         assert_eq!((l.btn_r, l.centred, l.crit), (8.0, true, true));
         let p = of("prismlayout");
-        assert_eq!((p.page_pad, p.tile_w, p.tile_gap, p.group_h, p.side_w, p.row_h), (12.0, 100.0, 5.0, 24.0, 132.0, 32.0));
+        assert_eq!(
+            (p.page_pad, p.tile_w, p.tile_gap, p.group_h, p.side_w, p.row_h),
+            (12.0, 100.0, 5.0, 24.0, 132.0, 32.0)
+        );
         assert!(p.prism && p.tile_h > 60.0);
         let x = of("xmcllayout");
         assert!(x.xmcl && x.card_r >= x.btn_r);

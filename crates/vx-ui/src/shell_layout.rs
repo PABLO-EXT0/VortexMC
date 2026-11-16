@@ -582,7 +582,11 @@ fn paint_skin(win: &AppWindow, t: &Theme, layout: &str, route: &str, win_size: (
     let modal = crate::layout_pages::modal_spec(layout, route);
     g.set_modal(modal.is_some());
     if let Some(m) = &modal {
-        let (mw, mh): (f32, f32) = if m.size == "settings" { (880.0, 640.0) } else { (700.0, 560.0) };
+        let (mw, mh): (f32, f32) = if m.size == "settings" {
+            (880.0, 640.0)
+        } else {
+            (700.0, 560.0)
+        };
         g.set_modal_w(mw.min(win_size.0 - 32.0));
         g.set_modal_h(mh.min(win_size.1 - 64.0));
         g.set_modal_title(crate::i18n::t(m.title_key).into());
@@ -590,12 +594,26 @@ fn paint_skin(win: &AppWindow, t: &Theme, layout: &str, route: &str, win_size: (
         g.set_modal_close_label(crate::i18n::t("common.close").into());
     }
     g.set_look(k.look.into());
-    g.set_page_pad(if edge { 0.0 } else if modal.is_some() { 20.0 } else { k.page_pad as f32 });
-    g.set_col_max(if edge || modal.is_some() { 0.0 } else { k.col_max as f32 });
+    g.set_page_pad(if edge {
+        0.0
+    } else if modal.is_some() {
+        20.0
+    } else {
+        k.page_pad as f32
+    });
+    g.set_col_max(if edge || modal.is_some() {
+        0.0
+    } else {
+        k.col_max as f32
+    });
     g.set_centred(k.centred);
     g.set_card_r(k.card_r as f32);
     g.set_btn_r(k.btn_r as f32);
-    g.set_rule(color(t, k.rule, color(t, "--border", slint::Color::from_rgb_u8(0, 0, 0))));
+    g.set_rule(color(
+        t,
+        k.rule,
+        color(t, "--border", slint::Color::from_rgb_u8(0, 0, 0)),
+    ));
     g.set_prism(k.prism);
     g.set_crit(k.crit);
     g.set_xmcl(k.xmcl);

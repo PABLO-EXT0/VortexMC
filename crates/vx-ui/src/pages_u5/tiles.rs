@@ -32,7 +32,11 @@ impl Ctl {
         let groups = prism::groups_of(&st, &ids);
         let collapsed: Vec<String> = st["collapsed"]
             .as_array()
-            .map(|a| a.iter().filter_map(|v| v.as_str().map(String::from)).collect())
+            .map(|a| {
+                a.iter()
+                    .filter_map(|v| v.as_str().map(String::from))
+                    .collect()
+            })
             .unwrap_or_default();
         let m = Metrics {
             width: (self.width - sk.get_page_pad() * 2.0).max(0.0),
@@ -42,7 +46,12 @@ impl Ctl {
             gap: sk.get_tile_gap(),
             group_h: sk.get_group_h(),
         };
-        let lay = tile_view::lay_out(&groups, &collapsed, &crate::i18n::t("prismlayout.ungrouped"), m);
+        let lay = tile_view::lay_out(
+            &groups,
+            &collapsed,
+            &crate::i18n::t("prismlayout.ungrouped"),
+            m,
+        );
         let by = |id: &str| cards.iter().find(|c| c.key == id);
         let rows: Vec<PRow> = lay
             .rows
@@ -73,10 +82,16 @@ impl Ctl {
             .collect();
         let v = self.tiles.get_or_insert_with(View::default);
         // a selection that is gone (filtered out, removed, collapsed) is dropped
-        if v.sel.as_ref().is_some_and(|s| !lay.tiles.iter().any(|t| &t.id == s)) {
+        if v.sel
+            .as_ref()
+            .is_some_and(|s| !lay.tiles.iter().any(|t| &t.id == s))
+        {
             v.sel = None;
         }
-        v.names = cards.iter().map(|c| (c.key.to_string(), c.name.to_string())).collect();
+        v.names = cards
+            .iter()
+            .map(|c| (c.key.to_string(), c.name.to_string()))
+            .collect();
         v.layout = lay.clone();
         let b = w.global::<Bodies>();
         b.set_rows(model(rows));
@@ -86,7 +101,9 @@ impl Ctl {
     }
 
     fn paint_selection(&self) {
-        let (Some(w), Some(v)) = (self.ui(), self.tiles.as_ref()) else { return };
+        let (Some(w), Some(v)) = (self.ui(), self.tiles.as_ref()) else {
+            return;
+        };
         let b = w.global::<Bodies>();
         b.set_focus(ss(v.sel.as_deref().unwrap_or("")));
         let top = v
@@ -118,7 +135,11 @@ impl Ctl {
                 let st = prism::state(&ui);
                 let mut c: Vec<String> = st["collapsed"]
                     .as_array()
-                    .map(|a| a.iter().filter_map(|v| v.as_str().map(String::from)).collect())
+                    .map(|a| {
+                        a.iter()
+                            .filter_map(|v| v.as_str().map(String::from))
+                            .collect()
+                    })
                     .unwrap_or_default();
                 if let Some(at) = c.iter().position(|n| n == key) {
                     c.remove(at);
@@ -133,7 +154,14 @@ impl Ctl {
     }
 
     /// A key on the tile view or the instance window's side list.
-    pub(crate) fn on_body_key(&mut self, scope: &str, key: &str, ctrl: bool, shift: bool, alt: bool) {
+    pub(crate) fn on_body_key(
+        &mut self,
+        scope: &str,
+        key: &str,
+        ctrl: bool,
+        shift: bool,
+        alt: bool,
+    ) {
         let m = Mods { ctrl, shift, alt };
         match scope {
             "tiles" => self.tile_key(key, m),
@@ -155,7 +183,9 @@ impl Ctl {
         };
         let layout = v.layout.clone();
         let selected = v.sel.clone();
-        let dialog_open = self.ui().is_some_and(|w| w.global::<IData>().get_dialog_open());
+        let dialog_open = self
+            .ui()
+            .is_some_and(|w| w.global::<IData>().get_dialog_open());
         let Some(v) = self.tiles.as_mut() else { return };
         let act = tile_view::on_key(
             &Keys {
@@ -207,13 +237,16 @@ impl Ctl {
         else {
             return;
         };
-        self.run(crate::layout_calls::set_active_account(&id), |c, r| match r {
-            Ok(a) => c.core.store.set(|s| crate::store::AppState {
-                accounts: a.clone(),
-                ..s.clone()
-            }),
-            Err(e) => c.toast_error(&e.message),
-        });
+        self.run(
+            crate::layout_calls::set_active_account(&id),
+            |c, r| match r {
+                Ok(a) => c.core.store.set(|s| crate::store::AppState {
+                    accounts: a.clone(),
+                    ..s.clone()
+                }),
+                Err(e) => c.toast_error(&e.message),
+            },
+        );
     }
 
     /// The side list of Prism's instance window: Up/Down/Home/End move, none wraps (`keys::tab_list`).
