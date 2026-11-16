@@ -37,6 +37,8 @@ struct State {
     active_profile: Option<String>,
     /// The active account for the bar's chip: (kind name, name).
     chip: (String, String),
+    rail_instant: bool,
+    last_rail_w: f32,
 }
 
 /// The current page for the selected item and the bar title.
@@ -273,7 +275,15 @@ pub fn paint_chrome_sized(win: &AppWindow, t: &Theme, ui: &Value, w: usize, h: u
         let mut s = s.borrow_mut();
         let switched = s.layout != ch.layout;
         s.layout = ch.layout.into();
-        (s.route.clone(), s.title.clone(), switched)
+        // `paint` and `paint_chrome` both run before one render: a switch seen by the first call must still make the rail
+        // jump (not slide) when the second runs. Only a width change inside one layout (the compact toggle) slides.
+        if switched {
+            s.rail_instant = true;
+        } else if (s.last_rail_w - ch.rail_w as f32).abs() > 0.5 {
+            s.rail_instant = false;
+        }
+        s.last_rail_w = ch.rail_w as f32;
+        (s.route.clone(), s.title.clone(), s.rail_instant)
     });
     let d = slint::Color::from_rgb_u8(0, 0, 0);
     let text2 = hex(color(t, "--text-2", d));
