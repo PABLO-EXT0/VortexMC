@@ -209,3 +209,6 @@ Behind), and Settings is grouped by CRIT_SETTINGS. Not done, left `disputed` wit
 browser, list widget, toolbar and dialog windows; Crit's instance-feature modals and Add-ons modal; Leather's dock; XMCL Create
 Game; the console's find-next; Ctrl+Shift+P (the palette is not hosted in the window yet). The page behind a modal is dimmed, not
 drawn (a second page body would stay alive). Rows whose body is the shared page in the layout's skin are `done` with that said.
+
+Idle Home RSS after 23 (native-only release, thin LTO, `cargo xtask uiram`): 65 MB against 64 to 65.7 MB before; budget 120 MB. The
+new widgets are `if` blocks keyed on `Skin.prism`, so only the `Skin` and `Bodies` globals (a few dozen scalars) exist in other layouts.
