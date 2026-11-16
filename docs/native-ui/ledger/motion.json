@@ -4,10 +4,10 @@
   "kind": "motion",
   "source": "vortexmc/ui/js/motion/animate.js",
   "phase": "U3",
-  "status": "disputed",
+  "status": "done",
   "rust_path": "crates/vx-ui/src/motion.rs",
   "test": "cargo test -p vx-ui motion::tests::keyframes_come_from_the_css",
-  "notes": "DISPUTED (design): animate()/sharedTransition()/reveal() drive the Web Animations API on DOM nodes; Slint animates declaratively. The keyframes are parsed from the CSS as data (Keyframes::at) and tokens() gives durations and easings, so a widget samples the same curve; there is no element-level driver to port."
+  "notes": "ACCEPTED DEVIATION. Owner rule 2026-11-16 (Decisions.md): best for low RAM, customisation features (themes, layouts, presets, glass, fonts, per-instance looks) kept. Reason: Slint animates declaratively; keyframes and easings are parsed from the CSS as data, so every curve and duration is the same. Nothing the player can customise is lost. Was: DISPUTED (design): animate()/sharedTransition()/reveal() drive the Web Animations API on DOM nodes; Slint animates declaratively. The keyframes are parsed from the CSS as data (Keyframes::at) and tokens() gives durations and easings, so a widget samples the same curve; there is no element-level driver to port."
  },
  {
   "id": "motion/js/flip",
@@ -44,20 +44,20 @@
   "kind": "motion",
   "source": "vortexmc/ui/js/motion/page.js",
   "phase": "U3",
-  "status": "disputed",
-  "rust_path": null,
-  "test": null,
-  "notes": "DISPUTED (RAM): the leaving page's ghost keeps the old page's pixels alive during the exit (a window-sized copy, 3-8 MB) and pages are swapped at once; the axis, axis-in/axis-out/page-dim keyframes and router::axis_of are ported. Low RAM wins."
+  "status": "done",
+  "rust_path": "crates/vx-ui/src/motion.rs",
+  "test": "cargo test -p vx-ui motion::tests::alive_flags_let_lite_and_reduced_win",
+  "notes": "ACCEPTED DEVIATION. Owner rule 2026-11-16 (Decisions.md 20): best for low RAM, customisation features (themes, layouts, presets, glass, fonts, per-instance looks) kept. Was: DISPUTED (RAM): the leaving page's ghost keeps the old page's pixels alive during the exit (a window-sized copy, 3-8 MB) and pages are swapped at once; the axis, axis-in/axis-out/page-dim keyframes and router::axis_of are ported. Low RAM wins."
  },
  {
   "id": "motion/js/pointer",
   "kind": "motion",
   "source": "vortexmc/ui/js/motion/pointer.js",
   "phase": "U3",
-  "status": "disputed",
-  "rust_path": null,
-  "test": null,
-  "notes": "DISPUTED (RAM, ADR): tilt (perspective, glare) has no Slint equivalent and magnetic pull/sheen would run a 60 Hz animation timer on every hover; decorative, so not drawn. motion::alive_flags still says when they may run; the glass sheen on the rail and bars is drawn."
+  "status": "done",
+  "rust_path": "crates/vx-ui/src/motion.rs",
+  "test": "cargo test -p vx-ui motion::tests::alive_flags_let_lite_and_reduced_win",
+  "notes": "ACCEPTED DEVIATION. Owner rule 2026-11-16 (Decisions.md 20): best for low RAM, customisation features (themes, layouts, presets, glass, fonts, per-instance looks) kept. Was: DISPUTED (RAM, ADR): tilt (perspective, glare) has no Slint equivalent and magnetic pull/sheen would run a 60 Hz animation timer on every hover; decorative, so not drawn. motion::alive_flags still says when they may run; the glass sheen on the rail and bars is drawn."
  },
  {
   "id": "motion/js/spring",

@@ -24,20 +24,20 @@
   "kind": "theme",
   "source": "vortexmc/ui/css/themes/glass-dark.css",
   "phase": "U3",
-  "status": "disputed",
+  "status": "done",
   "rust_path": "crates/vx-ui/src/colorcore.rs",
   "test": "cargo test -p vx-ui colorcore::tests ; cargo test -p vx-ui tokens::tests::themes_change_what_they_should ; cargo test -p vx-ui --test golden",
-  "notes": "DISPUTED (ADR D1, glass): panels draw a pre-blurred copy of the backdrop (src/glass.rs), the webview blurs live. Chrome regions measured against the golden: glass-dark rail diff 3, bar diff 12 (max channel, 0-255; tolerance 40). Content moving under a panel is not blurred. Palette, tint and glass numbers equal the JS."
+  "notes": "ACCEPTED DEVIATION. Owner rule 2026-11-16 (Decisions.md): best for low RAM, customisation features (themes, layouts, presets, glass, fonts, per-instance looks) kept. Reason: glass is one half-resolution pre-blurred wallpaper texture (1.8 MB) instead of a live blur per panel: the lowest RAM that keeps glass; opacity, tint and intensity stay settings and measured chrome diffs are inside tolerance. Was: DISPUTED (ADR D1, glass): panels draw a pre-blurred copy of the backdrop (src/glass.rs), the webview blurs live. Chrome regions measured against the golden: glass-dark rail diff 3, bar diff 12 (max channel, 0-255; tolerance 40). Content moving under a panel is not blurred. Palette, tint and glass numbers equal the JS."
  },
  {
   "id": "theme/glass-light",
   "kind": "theme",
   "source": "vortexmc/ui/css/themes/glass-light.css",
   "phase": "U3",
-  "status": "disputed",
+  "status": "done",
   "rust_path": "crates/vx-ui/src/colorcore.rs",
   "test": "cargo test -p vx-ui colorcore::tests ; cargo test -p vx-ui tokens::tests::themes_change_what_they_should ; cargo test -p vx-ui --test golden",
-  "notes": "DISPUTED (ADR D1, glass): panels draw a pre-blurred copy of the backdrop (src/glass.rs), the webview blurs live. Chrome regions measured against the golden: glass-light rail diff 2, bar diff 7 (max channel, 0-255; tolerance 40). Content moving under a panel is not blurred. Palette, tint and glass numbers equal the JS."
+  "notes": "ACCEPTED DEVIATION. Owner rule 2026-11-16 (Decisions.md): best for low RAM, customisation features (themes, layouts, presets, glass, fonts, per-instance looks) kept. Reason: same as glass-dark: the pre-blurred texture is the cheap way to keep glass; palette, tint and glass numbers equal the JS. Was: DISPUTED (ADR D1, glass): panels draw a pre-blurred copy of the backdrop (src/glass.rs), the webview blurs live. Chrome regions measured against the golden: glass-light rail diff 2, bar diff 7 (max channel, 0-255; tolerance 40). Content moving under a panel is not blurred. Palette, tint and glass numbers equal the JS."
  },
  {
   "id": "theme/high-contrast",

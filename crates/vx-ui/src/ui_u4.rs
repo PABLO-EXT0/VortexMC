@@ -87,6 +87,10 @@ struct State {
     own: Option<Texture>,
     fig: Option<Figure>,
     fig_timer: Timer,
+    cursor: crate::hero_extra::OutsideCursor,
+    cursor_timer: Timer,
+    cursor_busy: bool,
+    cursor_fast: bool,
     fig_press: Option<f64>,
     lib: Library,
     lib_thumbs: HashMap<String, Texture>,
@@ -218,6 +222,10 @@ pub fn install(win: &AppWindow, core: Arc<Core>, go: impl Fn(String) + 'static) 
         own: None,
         fig: None,
         fig_timer: Timer::default(),
+        cursor: Default::default(),
+        cursor_timer: Timer::default(),
+        cursor_busy: false,
+        cursor_fast: false,
         fig_press: None,
         lib: Library::default(),
         lib_thumbs: HashMap::new(),
@@ -342,6 +350,8 @@ fn leave(s: &mut State) {
             }
             s.fig = None;
             s.fig_timer.stop();
+            s.cursor_timer.stop();
+            s.cursor.back();
             s.clock.stop();
             s.home = HomeState {
                 current: s.home.current.clone(),
@@ -1102,6 +1112,14 @@ fn start_skin_figure(s: &mut State) {
 
 fn paint_figure(s: &mut State, force: bool) {
     let now = ms_now(s);
+    if !force
+        && s.win.upgrade().is_some_and(|w| {
+            !crate::hero_extra::window_activity(w.window().is_visible(), w.window().is_minimized())
+                .seen()
+        })
+    {
+        return; // hero/activity.js: a hidden or minimised window stops the figure
+    }
     let Some(f) = s.fig.as_mut() else { return };
     if !force && !f.tick(now) {
         return;
@@ -2076,11 +2094,60 @@ fn start_home_figure(s: &mut State) {
     let accent = accent_hex(s);
     let tex = sk::default_skin(&name, &accent);
     u.set_home_figure_label(t("hero_skin_preview.player_model_drag_or_use_the").into());
-    let f = Figure::new(300.0, 260.0, 1.0, tex, false, &accent, None, -0.6, 0.8, 0.0);
+    // hero/stage.js resolveHeroSkin: the settings' skin source goes on top of the account's skin
+    let ui = s.core.store.get().ui().clone();
+    let dir = crate::shell_layout::backgrounds_dir();
+    let file = |n: &str| {
+        dir.as_ref()
+            .filter(|_| crate::shell_layout::background_name_ok(n))
+            .map(|d| d.join(n))
+            .filter(|p| p.is_file())
+    };
+    let choice = crate::hero_extra::skin_choice(&ui, &|n| file(n).is_some());
+    if let crate::hero_extra::SkinChoice::Flat(n) = &choice {
+        if let Some(img) = file(n).and_then(|p| flat_picture(&p, 300, 260)) {
+            u.set_home_figure(img);
+            u.set_home_figure_on(true);
+            s.fig = None;
+            return; // a cutout is one still picture: no frames, no timer
+        }
+    }
+    let (mut slim, mut cape) = (false, None);
+    let mut own = None;
+    if let crate::hero_extra::SkinChoice::Custom {
+        skin,
+        cape: c,
+        slim: sl,
+    } = &choice
+    {
+        own = file(skin)
+            .and_then(|p| std::fs::read(p).ok())
+            .and_then(|b| Texture::decode_png(&b).ok());
+        cape = c
+            .as_deref()
+            .and_then(file)
+            .and_then(|p| std::fs::read(p).ok())
+            .and_then(|b| Texture::decode_png(&b).ok());
+        slim = *sl;
+    }
+    let custom = own.is_some();
+    let f = Figure::new(
+        300.0,
+        260.0,
+        1.0,
+        own.unwrap_or(tex),
+        slim,
+        &accent,
+        cape,
+        -0.6,
+        0.8,
+        0.0,
+    );
     s.fig = Some(f);
     u.set_home_figure_on(true);
+    start_cursor_watch(s, &ui);
     // the account's own skin replaces the painted one once it is known
-    if let Some(a) = active {
+    if let Some(a) = active.filter(|_| !custom) {
         if !s_of(&a, "skin_url").is_empty() {
             call(
                 s,
@@ -2108,6 +2175,88 @@ fn start_home_figure(s: &mut State) {
             with(|s| paint_figure(s, false));
         });
     paint_figure(s, true);
+}
+
+/// A picture decoded at display size (a stored cutout can be 2048 px; the window shows 300).
+fn flat_picture(path: &std::path::Path, w: u32, h: u32) -> Option<Image> {
+    let img = image::open(path).ok()?.thumbnail(w, h).to_rgba8();
+    Some(rgba_image(
+        img.as_raw(),
+        img.width() as usize,
+        img.height() as usize,
+    ))
+}
+
+/// hero/outside_cursor.js: while the setting is on and the backend can, watch the cursor; once it has left the window the
+/// figure follows it at up to 30 Hz, and inside the window the pointer events do (so only a slow watch runs there).
+fn start_cursor_watch(s: &mut State, ui: &Value) {
+    s.cursor = crate::hero_extra::OutsideCursor::new(ui["track_outside"] == json!(true));
+    if !s.cursor.enabled() {
+        return;
+    }
+    call(s, "get_cursor_support", vec![], |s, r| {
+        s.cursor
+            .set_supported(r.is_ok_and(|v| v["supported"] == json!(true)));
+        if s.cursor.left() && s.route == "home" {
+            s.cursor_timer.start(
+                TimerMode::Repeated,
+                Duration::from_millis(crate::hero_extra::WATCH_MS),
+                || with(cursor_tick).unwrap_or(()),
+            );
+        }
+    });
+}
+
+fn cursor_tick(s: &mut State) {
+    if s.cursor_busy || !s.cursor.on() || s.route != "home" {
+        return;
+    }
+    let Some(w) = s.win.upgrade() else { return };
+    if !w.window().is_visible() || w.window().is_minimized() {
+        return;
+    }
+    s.cursor_busy = true;
+    call(s, "get_cursor_position", vec![], |s, r| {
+        s.cursor_busy = false;
+        let (Ok(p), Some(w)) = (r, s.win.upgrade()) else {
+            return;
+        };
+        let (Some(x), Some(y)) = (p["x"].as_f64(), p["y"].as_f64()) else {
+            return;
+        };
+        let win = w.window();
+        let size = win.size();
+        let ratio = f64::from(win.scale_factor());
+        let pos = win.position();
+        let c =
+            crate::hero_extra::to_client((x, y), ratio, (f64::from(pos.x), f64::from(pos.y)), 0.0);
+        let dims = (
+            f64::from(size.width) / ratio,
+            f64::from(size.height) / ratio,
+        );
+        let outside = !crate::hero_extra::inside(c, dims);
+        let ms = if outside {
+            crate::hero_extra::POLL_MS
+        } else {
+            crate::hero_extra::WATCH_MS
+        };
+        if outside != s.cursor_fast {
+            s.cursor_fast = outside;
+            s.cursor_timer
+                .start(TimerMode::Repeated, Duration::from_millis(ms), || {
+                    with(cursor_tick).unwrap_or(())
+                });
+        }
+        if outside {
+            // shortcut: the figure's window position is not known here, so its box is taken as the window's middle
+            let rect = (dims.0 / 2.0 - 180.0, dims.1 / 2.0 - 230.0, 360.0, 460.0);
+            let (yaw, pitch) = look_target(c.0, c.1, rect, dims);
+            let now = ms_now(s);
+            if let Some(f) = s.fig.as_mut() {
+                f.look_at(now, yaw, pitch);
+            }
+        }
+    });
 }
 
 fn horizon_load(s: &mut State) {

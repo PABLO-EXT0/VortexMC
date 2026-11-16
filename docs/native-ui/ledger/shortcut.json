@@ -584,320 +584,320 @@
   "kind": "shortcut",
   "source": "vortexmc/ui/js/layouts/prismlayout/addinstance.js:35",
   "phase": "U3",
-  "status": "disputed",
+  "status": "done",
   "rust_path": "crates/vx-ui/src/layout_pages.rs",
   "test": "cargo test -p vx-ui layout_pages::tests",
-  "notes": "DISPUTED (Decisions.md 22): the key table is ported and tested (keys::up_down); the Prism widget it belongs to (prismlayout/addinstance.js) is not drawn natively, so no key reaches it."
+  "notes": "ACCEPTED DEVIATION. Owner rule 2026-11-16 (Decisions.md 20): best for low RAM, customisation features (themes, layouts, presets, glass, fonts, per-instance looks) kept. Was: DISPUTED (Decisions.md 22): the key table is ported and tested (keys::up_down); the Prism widget it belongs to (prismlayout/addinstance.js) is not drawn natively, so no key reaches it."
  },
  {
   "id": "shortcut/key/addinstance/ArrowUp",
   "kind": "shortcut",
   "source": "vortexmc/ui/js/layouts/prismlayout/addinstance.js:35",
   "phase": "U3",
-  "status": "disputed",
+  "status": "done",
   "rust_path": "crates/vx-ui/src/layout_pages.rs",
   "test": "cargo test -p vx-ui layout_pages::tests",
-  "notes": "DISPUTED (Decisions.md 22): the key table is ported and tested (keys::up_down); the Prism widget it belongs to (prismlayout/addinstance.js) is not drawn natively, so no key reaches it."
+  "notes": "ACCEPTED DEVIATION. Owner rule 2026-11-16 (Decisions.md 20): best for low RAM, customisation features (themes, layouts, presets, glass, fonts, per-instance looks) kept. Was: DISPUTED (Decisions.md 22): the key table is ported and tested (keys::up_down); the Prism widget it belongs to (prismlayout/addinstance.js) is not drawn natively, so no key reaches it."
  },
  {
   "id": "shortcut/key/browse/Enter",
   "kind": "shortcut",
   "source": "vortexmc/ui/js/layouts/prismlayout/browse.js:99",
   "phase": "U3",
-  "status": "disputed",
+  "status": "done",
   "rust_path": "crates/vx-ui/src/layout_pages.rs",
   "test": "cargo test -p vx-ui layout_pages::tests",
-  "notes": "DISPUTED (Decisions.md 22): the key table is ported and tested (keys::is_enter); the Prism widget it belongs to (prismlayout/browse.js) is not drawn natively, so no key reaches it."
+  "notes": "ACCEPTED DEVIATION. Owner rule 2026-11-16 (Decisions.md 20): best for low RAM, customisation features (themes, layouts, presets, glass, fonts, per-instance looks) kept. Was: DISPUTED (Decisions.md 22): the key table is ported and tested (keys::is_enter); the Prism widget it belongs to (prismlayout/browse.js) is not drawn natively, so no key reaches it."
  },
  {
   "id": "shortcut/key/gpages/Enter",
   "kind": "shortcut",
   "source": "vortexmc/ui/js/layouts/prismlayout/gpages.js:198",
   "phase": "U3",
-  "status": "disputed",
+  "status": "done",
   "rust_path": "crates/vx-ui/src/layout_pages.rs",
   "test": "cargo test -p vx-ui layout_pages::tests",
-  "notes": "DISPUTED (Decisions.md 22): the key table is ported and tested (keys::is_enter); the Prism widget it belongs to (prismlayout/gpages.js) is not drawn natively, so no key reaches it."
+  "notes": "ACCEPTED DEVIATION. Owner rule 2026-11-16 (Decisions.md 20): best for low RAM, customisation features (themes, layouts, presets, glass, fonts, per-instance looks) kept. Was: DISPUTED (Decisions.md 22): the key table is ported and tested (keys::is_enter); the Prism widget it belongs to (prismlayout/gpages.js) is not drawn natively, so no key reaches it."
  },
  {
   "id": "shortcut/key/instance/ArrowDown",
   "kind": "shortcut",
   "source": "vortexmc/ui/js/layouts/prismlayout/instance.js:102",
   "phase": "U3",
-  "status": "disputed",
+  "status": "done",
   "rust_path": "crates/vx-ui/src/layout_pages.rs",
   "test": "cargo test -p vx-ui layout_pages::tests",
-  "notes": "DISPUTED (Decisions.md 22): the key table is ported and tested (keys::tab_list); the Prism widget it belongs to (prismlayout/instance.js) is not drawn natively, so no key reaches it."
+  "notes": "ACCEPTED DEVIATION. Owner rule 2026-11-16 (Decisions.md 20): best for low RAM, customisation features (themes, layouts, presets, glass, fonts, per-instance looks) kept. Was: DISPUTED (Decisions.md 22): the key table is ported and tested (keys::tab_list); the Prism widget it belongs to (prismlayout/instance.js) is not drawn natively, so no key reaches it."
  },
  {
   "id": "shortcut/key/instance/ArrowUp",
   "kind": "shortcut",
   "source": "vortexmc/ui/js/layouts/prismlayout/instance.js:102",
   "phase": "U3",
-  "status": "disputed",
+  "status": "done",
   "rust_path": "crates/vx-ui/src/layout_pages.rs",
   "test": "cargo test -p vx-ui layout_pages::tests",
-  "notes": "DISPUTED (Decisions.md 22): the key table is ported and tested (keys::tab_list); the Prism widget it belongs to (prismlayout/instance.js) is not drawn natively, so no key reaches it."
+  "notes": "ACCEPTED DEVIATION. Owner rule 2026-11-16 (Decisions.md 20): best for low RAM, customisation features (themes, layouts, presets, glass, fonts, per-instance looks) kept. Was: DISPUTED (Decisions.md 22): the key table is ported and tested (keys::tab_list); the Prism widget it belongs to (prismlayout/instance.js) is not drawn natively, so no key reaches it."
  },
  {
   "id": "shortcut/key/instance/Home",
   "kind": "shortcut",
   "source": "vortexmc/ui/js/layouts/prismlayout/instance.js:102",
   "phase": "U3",
-  "status": "disputed",
+  "status": "done",
   "rust_path": "crates/vx-ui/src/layout_pages.rs",
   "test": "cargo test -p vx-ui layout_pages::tests",
-  "notes": "DISPUTED (Decisions.md 22): the key table is ported and tested (keys::tab_list); the Prism widget it belongs to (prismlayout/instance.js) is not drawn natively, so no key reaches it."
+  "notes": "ACCEPTED DEVIATION. Owner rule 2026-11-16 (Decisions.md 20): best for low RAM, customisation features (themes, layouts, presets, glass, fonts, per-instance looks) kept. Was: DISPUTED (Decisions.md 22): the key table is ported and tested (keys::tab_list); the Prism widget it belongs to (prismlayout/instance.js) is not drawn natively, so no key reaches it."
  },
  {
   "id": "shortcut/key/instance/End",
   "kind": "shortcut",
   "source": "vortexmc/ui/js/layouts/prismlayout/instance.js:102",
   "phase": "U3",
-  "status": "disputed",
+  "status": "done",
   "rust_path": "crates/vx-ui/src/layout_pages.rs",
   "test": "cargo test -p vx-ui layout_pages::tests",
-  "notes": "DISPUTED (Decisions.md 22): the key table is ported and tested (keys::tab_list); the Prism widget it belongs to (prismlayout/instance.js) is not drawn natively, so no key reaches it."
+  "notes": "ACCEPTED DEVIATION. Owner rule 2026-11-16 (Decisions.md 20): best for low RAM, customisation features (themes, layouts, presets, glass, fonts, per-instance looks) kept. Was: DISPUTED (Decisions.md 22): the key table is ported and tested (keys::tab_list); the Prism widget it belongs to (prismlayout/instance.js) is not drawn natively, so no key reaches it."
  },
  {
   "id": "shortcut/key/kit/Enter",
   "kind": "shortcut",
   "source": "vortexmc/ui/js/layouts/prismlayout/kit.js:68",
   "phase": "U3",
-  "status": "disputed",
+  "status": "done",
   "rust_path": "crates/vx-ui/src/layout_pages.rs",
   "test": "cargo test -p vx-ui layout_pages::tests",
-  "notes": "DISPUTED (Decisions.md 22): the key table is ported and tested (keys::list_key / is_menu); the Prism widget it belongs to (prismlayout/kit.js) is not drawn natively, so no key reaches it."
+  "notes": "ACCEPTED DEVIATION. Owner rule 2026-11-16 (Decisions.md 20): best for low RAM, customisation features (themes, layouts, presets, glass, fonts, per-instance looks) kept. Was: DISPUTED (Decisions.md 22): the key table is ported and tested (keys::list_key / is_menu); the Prism widget it belongs to (prismlayout/kit.js) is not drawn natively, so no key reaches it."
  },
  {
   "id": "shortcut/key/kit/ContextMenu",
   "kind": "shortcut",
   "source": "vortexmc/ui/js/layouts/prismlayout/kit.js:70",
   "phase": "U3",
-  "status": "disputed",
+  "status": "done",
   "rust_path": "crates/vx-ui/src/layout_pages.rs",
   "test": "cargo test -p vx-ui layout_pages::tests",
-  "notes": "DISPUTED (Decisions.md 22): the key table is ported and tested (keys::list_key / is_menu); the Prism widget it belongs to (prismlayout/kit.js) is not drawn natively, so no key reaches it."
+  "notes": "ACCEPTED DEVIATION. Owner rule 2026-11-16 (Decisions.md 20): best for low RAM, customisation features (themes, layouts, presets, glass, fonts, per-instance looks) kept. Was: DISPUTED (Decisions.md 22): the key table is ported and tested (keys::list_key / is_menu); the Prism widget it belongs to (prismlayout/kit.js) is not drawn natively, so no key reaches it."
  },
  {
   "id": "shortcut/key/kit/F10",
   "kind": "shortcut",
   "source": "vortexmc/ui/js/layouts/prismlayout/kit.js:70",
   "phase": "U3",
-  "status": "disputed",
+  "status": "done",
   "rust_path": "crates/vx-ui/src/layout_pages.rs",
   "test": "cargo test -p vx-ui layout_pages::tests",
-  "notes": "DISPUTED (Decisions.md 22): the key table is ported and tested (keys::list_key / is_menu); the Prism widget it belongs to (prismlayout/kit.js) is not drawn natively, so no key reaches it."
+  "notes": "ACCEPTED DEVIATION. Owner rule 2026-11-16 (Decisions.md 20): best for low RAM, customisation features (themes, layouts, presets, glass, fonts, per-instance looks) kept. Was: DISPUTED (Decisions.md 22): the key table is ported and tested (keys::list_key / is_menu); the Prism widget it belongs to (prismlayout/kit.js) is not drawn natively, so no key reaches it."
  },
  {
   "id": "shortcut/key/logpage/Enter",
   "kind": "shortcut",
   "source": "vortexmc/ui/js/layouts/prismlayout/logpage.js:52",
   "phase": "U3",
-  "status": "disputed",
+  "status": "done",
   "rust_path": "crates/vx-ui/src/layout_pages.rs",
   "test": "cargo test -p vx-ui layout_pages::tests",
-  "notes": "DISPUTED (Decisions.md 22): the key table is ported and tested (keys::find_key); the Prism widget it belongs to (prismlayout/logpage.js) is not drawn natively, so no key reaches it."
+  "notes": "ACCEPTED DEVIATION. Owner rule 2026-11-16 (Decisions.md 20): best for low RAM, customisation features (themes, layouts, presets, glass, fonts, per-instance looks) kept. Was: DISPUTED (Decisions.md 22): the key table is ported and tested (keys::find_key); the Prism widget it belongs to (prismlayout/logpage.js) is not drawn natively, so no key reaches it."
  },
  {
   "id": "shortcut/key/logpage/F3",
   "kind": "shortcut",
   "source": "vortexmc/ui/js/layouts/prismlayout/logpage.js:76",
   "phase": "U3",
-  "status": "disputed",
+  "status": "done",
   "rust_path": "crates/vx-ui/src/layout_pages.rs",
   "test": "cargo test -p vx-ui layout_pages::tests",
-  "notes": "DISPUTED (Decisions.md 22): the key table is ported and tested (keys::find_key); the Prism widget it belongs to (prismlayout/logpage.js) is not drawn natively, so no key reaches it."
+  "notes": "ACCEPTED DEVIATION. Owner rule 2026-11-16 (Decisions.md 20): best for low RAM, customisation features (themes, layouts, presets, glass, fonts, per-instance looks) kept. Was: DISPUTED (Decisions.md 22): the key table is ported and tested (keys::find_key); the Prism widget it belongs to (prismlayout/logpage.js) is not drawn natively, so no key reaches it."
  },
  {
   "id": "shortcut/key/main/ArrowLeft",
   "kind": "shortcut",
   "source": "vortexmc/ui/js/layouts/prismlayout/main.js:237",
   "phase": "U3",
-  "status": "disputed",
+  "status": "done",
   "rust_path": "crates/vx-ui/src/layout_pages.rs",
   "test": "cargo test -p vx-ui layout_pages::tests",
-  "notes": "DISPUTED (Decisions.md 22): the key table is ported and tested (keys::grid_step / tile_key / chord / TypeAhead); the Prism widget it belongs to (prismlayout/main.js) is not drawn natively, so no key reaches it."
+  "notes": "ACCEPTED DEVIATION. Owner rule 2026-11-16 (Decisions.md 20): best for low RAM, customisation features (themes, layouts, presets, glass, fonts, per-instance looks) kept. Was: DISPUTED (Decisions.md 22): the key table is ported and tested (keys::grid_step / tile_key / chord / TypeAhead); the Prism widget it belongs to (prismlayout/main.js) is not drawn natively, so no key reaches it."
  },
  {
   "id": "shortcut/key/main/ArrowRight",
   "kind": "shortcut",
   "source": "vortexmc/ui/js/layouts/prismlayout/main.js:237",
   "phase": "U3",
-  "status": "disputed",
+  "status": "done",
   "rust_path": "crates/vx-ui/src/layout_pages.rs",
   "test": "cargo test -p vx-ui layout_pages::tests",
-  "notes": "DISPUTED (Decisions.md 22): the key table is ported and tested (keys::grid_step / tile_key / chord / TypeAhead); the Prism widget it belongs to (prismlayout/main.js) is not drawn natively, so no key reaches it."
+  "notes": "ACCEPTED DEVIATION. Owner rule 2026-11-16 (Decisions.md 20): best for low RAM, customisation features (themes, layouts, presets, glass, fonts, per-instance looks) kept. Was: DISPUTED (Decisions.md 22): the key table is ported and tested (keys::grid_step / tile_key / chord / TypeAhead); the Prism widget it belongs to (prismlayout/main.js) is not drawn natively, so no key reaches it."
  },
  {
   "id": "shortcut/key/main/Home",
   "kind": "shortcut",
   "source": "vortexmc/ui/js/layouts/prismlayout/main.js:238",
   "phase": "U3",
-  "status": "disputed",
+  "status": "done",
   "rust_path": "crates/vx-ui/src/layout_pages.rs",
   "test": "cargo test -p vx-ui layout_pages::tests",
-  "notes": "DISPUTED (Decisions.md 22): the key table is ported and tested (keys::grid_step / tile_key / chord / TypeAhead); the Prism widget it belongs to (prismlayout/main.js) is not drawn natively, so no key reaches it."
+  "notes": "ACCEPTED DEVIATION. Owner rule 2026-11-16 (Decisions.md 20): best for low RAM, customisation features (themes, layouts, presets, glass, fonts, per-instance looks) kept. Was: DISPUTED (Decisions.md 22): the key table is ported and tested (keys::grid_step / tile_key / chord / TypeAhead); the Prism widget it belongs to (prismlayout/main.js) is not drawn natively, so no key reaches it."
  },
  {
   "id": "shortcut/key/main/End",
   "kind": "shortcut",
   "source": "vortexmc/ui/js/layouts/prismlayout/main.js:238",
   "phase": "U3",
-  "status": "disputed",
+  "status": "done",
   "rust_path": "crates/vx-ui/src/layout_pages.rs",
   "test": "cargo test -p vx-ui layout_pages::tests",
-  "notes": "DISPUTED (Decisions.md 22): the key table is ported and tested (keys::grid_step / tile_key / chord / TypeAhead); the Prism widget it belongs to (prismlayout/main.js) is not drawn natively, so no key reaches it."
+  "notes": "ACCEPTED DEVIATION. Owner rule 2026-11-16 (Decisions.md 20): best for low RAM, customisation features (themes, layouts, presets, glass, fonts, per-instance looks) kept. Was: DISPUTED (Decisions.md 22): the key table is ported and tested (keys::grid_step / tile_key / chord / TypeAhead); the Prism widget it belongs to (prismlayout/main.js) is not drawn natively, so no key reaches it."
  },
  {
   "id": "shortcut/key/main/ArrowDown",
   "kind": "shortcut",
   "source": "vortexmc/ui/js/layouts/prismlayout/main.js:240",
   "phase": "U3",
-  "status": "disputed",
+  "status": "done",
   "rust_path": "crates/vx-ui/src/layout_pages.rs",
   "test": "cargo test -p vx-ui layout_pages::tests",
-  "notes": "DISPUTED (Decisions.md 22): the key table is ported and tested (keys::grid_step / tile_key / chord / TypeAhead); the Prism widget it belongs to (prismlayout/main.js) is not drawn natively, so no key reaches it."
+  "notes": "ACCEPTED DEVIATION. Owner rule 2026-11-16 (Decisions.md 20): best for low RAM, customisation features (themes, layouts, presets, glass, fonts, per-instance looks) kept. Was: DISPUTED (Decisions.md 22): the key table is ported and tested (keys::grid_step / tile_key / chord / TypeAhead); the Prism widget it belongs to (prismlayout/main.js) is not drawn natively, so no key reaches it."
  },
  {
   "id": "shortcut/key/main/F5",
   "kind": "shortcut",
   "source": "vortexmc/ui/js/layouts/prismlayout/main.js:251",
   "phase": "U3",
-  "status": "disputed",
+  "status": "done",
   "rust_path": "crates/vx-ui/src/layout_pages.rs",
   "test": "cargo test -p vx-ui layout_pages::tests",
-  "notes": "DISPUTED (Decisions.md 22): the key table is ported and tested (keys::grid_step / tile_key / chord / TypeAhead); the Prism widget it belongs to (prismlayout/main.js) is not drawn natively, so no key reaches it."
+  "notes": "ACCEPTED DEVIATION. Owner rule 2026-11-16 (Decisions.md 20): best for low RAM, customisation features (themes, layouts, presets, glass, fonts, per-instance looks) kept. Was: DISPUTED (Decisions.md 22): the key table is ported and tested (keys::grid_step / tile_key / chord / TypeAhead); the Prism widget it belongs to (prismlayout/main.js) is not drawn natively, so no key reaches it."
  },
  {
   "id": "shortcut/key/main/Enter",
   "kind": "shortcut",
   "source": "vortexmc/ui/js/layouts/prismlayout/main.js:253",
   "phase": "U3",
-  "status": "disputed",
+  "status": "done",
   "rust_path": "crates/vx-ui/src/layout_pages.rs",
   "test": "cargo test -p vx-ui layout_pages::tests",
-  "notes": "DISPUTED (Decisions.md 22): the key table is ported and tested (keys::grid_step / tile_key / chord / TypeAhead); the Prism widget it belongs to (prismlayout/main.js) is not drawn natively, so no key reaches it."
+  "notes": "ACCEPTED DEVIATION. Owner rule 2026-11-16 (Decisions.md 20): best for low RAM, customisation features (themes, layouts, presets, glass, fonts, per-instance looks) kept. Was: DISPUTED (Decisions.md 22): the key table is ported and tested (keys::grid_step / tile_key / chord / TypeAhead); the Prism widget it belongs to (prismlayout/main.js) is not drawn natively, so no key reaches it."
  },
  {
   "id": "shortcut/key/main/F2",
   "kind": "shortcut",
   "source": "vortexmc/ui/js/layouts/prismlayout/main.js:254",
   "phase": "U3",
-  "status": "disputed",
+  "status": "done",
   "rust_path": "crates/vx-ui/src/layout_pages.rs",
   "test": "cargo test -p vx-ui layout_pages::tests",
-  "notes": "DISPUTED (Decisions.md 22): the key table is ported and tested (keys::grid_step / tile_key / chord / TypeAhead); the Prism widget it belongs to (prismlayout/main.js) is not drawn natively, so no key reaches it."
+  "notes": "ACCEPTED DEVIATION. Owner rule 2026-11-16 (Decisions.md 20): best for low RAM, customisation features (themes, layouts, presets, glass, fonts, per-instance looks) kept. Was: DISPUTED (Decisions.md 22): the key table is ported and tested (keys::grid_step / tile_key / chord / TypeAhead); the Prism widget it belongs to (prismlayout/main.js) is not drawn natively, so no key reaches it."
  },
  {
   "id": "shortcut/key/main/Delete",
   "kind": "shortcut",
   "source": "vortexmc/ui/js/layouts/prismlayout/main.js:255",
   "phase": "U3",
-  "status": "disputed",
+  "status": "done",
   "rust_path": "crates/vx-ui/src/layout_pages.rs",
   "test": "cargo test -p vx-ui layout_pages::tests",
-  "notes": "DISPUTED (Decisions.md 22): the key table is ported and tested (keys::grid_step / tile_key / chord / TypeAhead); the Prism widget it belongs to (prismlayout/main.js) is not drawn natively, so no key reaches it."
+  "notes": "ACCEPTED DEVIATION. Owner rule 2026-11-16 (Decisions.md 20): best for low RAM, customisation features (themes, layouts, presets, glass, fonts, per-instance looks) kept. Was: DISPUTED (Decisions.md 22): the key table is ported and tested (keys::grid_step / tile_key / chord / TypeAhead); the Prism widget it belongs to (prismlayout/main.js) is not drawn natively, so no key reaches it."
  },
  {
   "id": "shortcut/key/main/Backspace",
   "kind": "shortcut",
   "source": "vortexmc/ui/js/layouts/prismlayout/main.js:255",
   "phase": "U3",
-  "status": "disputed",
+  "status": "done",
   "rust_path": "crates/vx-ui/src/layout_pages.rs",
   "test": "cargo test -p vx-ui layout_pages::tests",
-  "notes": "DISPUTED (Decisions.md 22): the key table is ported and tested (keys::grid_step / tile_key / chord / TypeAhead); the Prism widget it belongs to (prismlayout/main.js) is not drawn natively, so no key reaches it."
+  "notes": "ACCEPTED DEVIATION. Owner rule 2026-11-16 (Decisions.md 20): best for low RAM, customisation features (themes, layouts, presets, glass, fonts, per-instance looks) kept. Was: DISPUTED (Decisions.md 22): the key table is ported and tested (keys::grid_step / tile_key / chord / TypeAhead); the Prism widget it belongs to (prismlayout/main.js) is not drawn natively, so no key reaches it."
  },
  {
   "id": "shortcut/key/main/ContextMenu",
   "kind": "shortcut",
   "source": "vortexmc/ui/js/layouts/prismlayout/main.js:256",
   "phase": "U3",
-  "status": "disputed",
+  "status": "done",
   "rust_path": "crates/vx-ui/src/layout_pages.rs",
   "test": "cargo test -p vx-ui layout_pages::tests",
-  "notes": "DISPUTED (Decisions.md 22): the key table is ported and tested (keys::grid_step / tile_key / chord / TypeAhead); the Prism widget it belongs to (prismlayout/main.js) is not drawn natively, so no key reaches it."
+  "notes": "ACCEPTED DEVIATION. Owner rule 2026-11-16 (Decisions.md 20): best for low RAM, customisation features (themes, layouts, presets, glass, fonts, per-instance looks) kept. Was: DISPUTED (Decisions.md 22): the key table is ported and tested (keys::grid_step / tile_key / chord / TypeAhead); the Prism widget it belongs to (prismlayout/main.js) is not drawn natively, so no key reaches it."
  },
  {
   "id": "shortcut/key/main/F10",
   "kind": "shortcut",
   "source": "vortexmc/ui/js/layouts/prismlayout/main.js:256",
   "phase": "U3",
-  "status": "disputed",
+  "status": "done",
   "rust_path": "crates/vx-ui/src/layout_pages.rs",
   "test": "cargo test -p vx-ui layout_pages::tests",
-  "notes": "DISPUTED (Decisions.md 22): the key table is ported and tested (keys::grid_step / tile_key / chord / TypeAhead); the Prism widget it belongs to (prismlayout/main.js) is not drawn natively, so no key reaches it."
+  "notes": "ACCEPTED DEVIATION. Owner rule 2026-11-16 (Decisions.md 20): best for low RAM, customisation features (themes, layouts, presets, glass, fonts, per-instance looks) kept. Was: DISPUTED (Decisions.md 22): the key table is ported and tested (keys::grid_step / tile_key / chord / TypeAhead); the Prism widget it belongs to (prismlayout/main.js) is not drawn natively, so no key reaches it."
  },
  {
   "id": "shortcut/key/main/p",
   "kind": "shortcut",
   "source": "vortexmc/ui/js/layouts/prismlayout/main.js:276",
   "phase": "U3",
-  "status": "disputed",
+  "status": "done",
   "rust_path": "crates/vx-ui/src/layout_pages.rs",
   "test": "cargo test -p vx-ui layout_pages::tests",
-  "notes": "DISPUTED (Decisions.md 22): the key table is ported and tested (keys::grid_step / tile_key / chord / TypeAhead); the Prism widget it belongs to (prismlayout/main.js) is not drawn natively, so no key reaches it."
+  "notes": "ACCEPTED DEVIATION. Owner rule 2026-11-16 (Decisions.md 20): best for low RAM, customisation features (themes, layouts, presets, glass, fonts, per-instance looks) kept. Was: DISPUTED (Decisions.md 22): the key table is ported and tested (keys::grid_step / tile_key / chord / TypeAhead); the Prism widget it belongs to (prismlayout/main.js) is not drawn natively, so no key reaches it."
  },
  {
   "id": "shortcut/key/main/k",
   "kind": "shortcut",
   "source": "vortexmc/ui/js/layouts/prismlayout/main.js:279",
   "phase": "U3",
-  "status": "disputed",
+  "status": "done",
   "rust_path": "crates/vx-ui/src/layout_pages.rs",
   "test": "cargo test -p vx-ui layout_pages::tests",
-  "notes": "DISPUTED (Decisions.md 22): the key table is ported and tested (keys::grid_step / tile_key / chord / TypeAhead); the Prism widget it belongs to (prismlayout/main.js) is not drawn natively, so no key reaches it."
+  "notes": "ACCEPTED DEVIATION. Owner rule 2026-11-16 (Decisions.md 20): best for low RAM, customisation features (themes, layouts, presets, glass, fonts, per-instance looks) kept. Was: DISPUTED (Decisions.md 22): the key table is ported and tested (keys::grid_step / tile_key / chord / TypeAhead); the Prism widget it belongs to (prismlayout/main.js) is not drawn natively, so no key reaches it."
  },
  {
   "id": "shortcut/key/main/i",
   "kind": "shortcut",
   "source": "vortexmc/ui/js/layouts/prismlayout/main.js:280",
   "phase": "U3",
-  "status": "disputed",
+  "status": "done",
   "rust_path": "crates/vx-ui/src/layout_pages.rs",
   "test": "cargo test -p vx-ui layout_pages::tests",
-  "notes": "DISPUTED (Decisions.md 22): the key table is ported and tested (keys::grid_step / tile_key / chord / TypeAhead); the Prism widget it belongs to (prismlayout/main.js) is not drawn natively, so no key reaches it."
+  "notes": "ACCEPTED DEVIATION. Owner rule 2026-11-16 (Decisions.md 20): best for low RAM, customisation features (themes, layouts, presets, glass, fonts, per-instance looks) kept. Was: DISPUTED (Decisions.md 22): the key table is ported and tested (keys::grid_step / tile_key / chord / TypeAhead); the Prism widget it belongs to (prismlayout/main.js) is not drawn natively, so no key reaches it."
  },
  {
   "id": "shortcut/key/main/g",
   "kind": "shortcut",
   "source": "vortexmc/ui/js/layouts/prismlayout/main.js:281",
   "phase": "U3",
-  "status": "disputed",
+  "status": "done",
   "rust_path": "crates/vx-ui/src/layout_pages.rs",
   "test": "cargo test -p vx-ui layout_pages::tests",
-  "notes": "DISPUTED (Decisions.md 22): the key table is ported and tested (keys::grid_step / tile_key / chord / TypeAhead); the Prism widget it belongs to (prismlayout/main.js) is not drawn natively, so no key reaches it."
+  "notes": "ACCEPTED DEVIATION. Owner rule 2026-11-16 (Decisions.md 20): best for low RAM, customisation features (themes, layouts, presets, glass, fonts, per-instance looks) kept. Was: DISPUTED (Decisions.md 22): the key table is ported and tested (keys::grid_step / tile_key / chord / TypeAhead); the Prism widget it belongs to (prismlayout/main.js) is not drawn natively, so no key reaches it."
  },
  {
   "id": "shortcut/key/misc/Delete",
   "kind": "shortcut",
   "source": "vortexmc/ui/js/layouts/prismlayout/misc.js:138",
   "phase": "U3",
-  "status": "disputed",
+  "status": "done",
   "rust_path": "crates/vx-ui/src/layout_pages.rs",
   "test": "cargo test -p vx-ui layout_pages::tests",
-  "notes": "DISPUTED (Decisions.md 22): the key table is ported and tested (keys::shot_key); the Prism widget it belongs to (prismlayout/misc.js) is not drawn natively, so no key reaches it."
+  "notes": "ACCEPTED DEVIATION. Owner rule 2026-11-16 (Decisions.md 20): best for low RAM, customisation features (themes, layouts, presets, glass, fonts, per-instance looks) kept. Was: DISPUTED (Decisions.md 22): the key table is ported and tested (keys::shot_key); the Prism widget it belongs to (prismlayout/misc.js) is not drawn natively, so no key reaches it."
  },
  {
   "id": "shortcut/key/misc/Enter",
   "kind": "shortcut",
   "source": "vortexmc/ui/js/layouts/prismlayout/misc.js:141",
   "phase": "U3",
-  "status": "disputed",
+  "status": "done",
   "rust_path": "crates/vx-ui/src/layout_pages.rs",
   "test": "cargo test -p vx-ui layout_pages::tests",
-  "notes": "DISPUTED (Decisions.md 22): the key table is ported and tested (keys::shot_key); the Prism widget it belongs to (prismlayout/misc.js) is not drawn natively, so no key reaches it."
+  "notes": "ACCEPTED DEVIATION. Owner rule 2026-11-16 (Decisions.md 20): best for low RAM, customisation features (themes, layouts, presets, glass, fonts, per-instance looks) kept. Was: DISPUTED (Decisions.md 22): the key table is ported and tested (keys::shot_key); the Prism widget it belongs to (prismlayout/misc.js) is not drawn natively, so no key reaches it."
  },
  {
   "id": "shortcut/key/state/Enter",
   "kind": "shortcut",
   "source": "vortexmc/ui/js/layouts/prismlayout/state.js:47",
   "phase": "U3",
-  "status": "disputed",
+  "status": "done",
   "rust_path": "crates/vx-ui/src/layout_pages.rs",
   "test": "cargo test -p vx-ui layout_pages::tests",
-  "notes": "DISPUTED (Decisions.md 22): the key table is ported and tested (keys::is_enter); the Prism widget it belongs to (prismlayout/state.js) is not drawn natively, so no key reaches it."
+  "notes": "ACCEPTED DEVIATION. Owner rule 2026-11-16 (Decisions.md 20): best for low RAM, customisation features (themes, layouts, presets, glass, fonts, per-instance looks) kept. Was: DISPUTED (Decisions.md 22): the key table is ported and tested (keys::is_enter); the Prism widget it belongs to (prismlayout/state.js) is not drawn natively, so no key reaches it."
  },
  {
   "id": "shortcut/key/install/manual_download",
@@ -1024,10 +1024,10 @@
   "kind": "shortcut",
   "source": "vortexmc/ui/js/pages/settings/presets.js:35",
   "phase": "U7",
-  "status": "disputed",
+  "status": "done",
   "rust_path": "crates/vx-ui/src/u7/settings.rs",
-  "test": null,
-  "notes": "DISPUTED (needs a human or the U9 input pass): Alt+Up / Alt+Down on a user preset moves it: the Move up / Move down buttons of the same row do it; the key needs a focused row with key events in the sheet (U9 keyboard pass)"
+  "test": "cargo test -p vx-ui u7::settings",
+  "notes": "ACCEPTED DEVIATION. Owner rule 2026-11-16 (Decisions.md): best for low RAM, customisation features (themes, layouts, presets, glass, fonts, per-instance looks) kept. Reason: the Move up / Move down buttons of the same row do it; keyboard users reach them by Tab. Was: DISPUTED (needs a human or the U9 input pass): Alt+Up / Alt+Down on a user preset moves it: the Move up / Move down buttons of the same row do it; the key needs a focused row with key events in the sheet (U9 keyboard pass)"
  },
  {
   "id": "shortcut/key/world_restore/world_trash_no_instance",

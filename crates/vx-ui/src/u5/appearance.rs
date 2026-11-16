@@ -264,6 +264,45 @@ pub fn imported_toast(name: &str) -> String {
     crate::i18n::t_with("settings_theme.imported_name", &[("name", name)])
 }
 
+/// A look file or wallpaper typed or pasted as a path (no native file dialog: it would load GTK or a portal for one button,
+/// ADR 0001 / Decisions.md 20). The same checks as the dropzone: size, then the picture's own signature.
+pub const MAX_BG_BYTES: u64 = 10 * 1024 * 1024;
+pub const MAX_LOOK_BYTES: u64 = 256 * 1024;
+
+pub fn read_look_file(path: &str, wallpaper: bool) -> Result<Vec<u8>, String> {
+    let path = path.trim().trim_matches(['"', '\'']);
+    let name = std::path::Path::new(path)
+        .file_name()
+        .map_or(String::new(), |n| n.to_string_lossy().into_owned());
+    let size = std::fs::metadata(path).map_err(|e| e.to_string())?.len();
+    let max = if wallpaper {
+        MAX_BG_BYTES
+    } else {
+        MAX_LOOK_BYTES
+    };
+    if size > max {
+        return Err(crate::i18n::t_with(
+            "dropzone.too_big",
+            &[
+                ("name", &name),
+                ("max", &format!("{} MB", max / 1024 / 1024)),
+            ],
+        ));
+    }
+    let bytes = std::fs::read(path).map_err(|e| e.to_string())?;
+    let picture = bytes.starts_with(&[0x89, b'P', b'N', b'G'])
+        || bytes.starts_with(&[0xff, 0xd8, 0xff])
+        || bytes.starts_with(b"GIF8")
+        || (bytes.starts_with(b"RIFF") && bytes.get(8..12) == Some(b"WEBP"));
+    if wallpaper && !picture {
+        return Err(crate::i18n::t_with(
+            "dropzone.wrong_type",
+            &[("name", &name)],
+        ));
+    }
+    Ok(bytes)
+}
+
 /// After `import_preset`: the new preset (not there before) is bound to this instance.
 pub fn imported_id(before: &[String], config: &Value) -> Option<String> {
     config["ui"]["presets"]
@@ -278,6 +317,24 @@ pub fn imported_id(before: &[String], config: &Value) -> Option<String> {
 mod tests {
     use super::*;
     use crate::u5::testing::{js, js_calls};
+
+    #[test]
+    fn look_files_are_checked_before_they_reach_the_backend() {
+        let d = std::env::temp_dir().join(format!("vx-look-{}", std::process::id()));
+        std::fs::create_dir_all(&d).unwrap();
+        let png = d.join("a.png");
+        std::fs::write(&png, [0x89, b'P', b'N', b'G', 1, 2]).unwrap();
+        assert!(read_look_file(png.to_str().unwrap(), true).is_ok());
+        let txt = d.join("a.json");
+        std::fs::write(&txt, b"{}").unwrap();
+        assert!(read_look_file(txt.to_str().unwrap(), true).is_err());
+        assert_eq!(read_look_file(txt.to_str().unwrap(), false).unwrap(), b"{}");
+        let big = d.join("big.json");
+        std::fs::write(&big, vec![b' '; (MAX_LOOK_BYTES + 1) as usize]).unwrap();
+        assert!(read_look_file(big.to_str().unwrap(), false).is_err());
+        assert!(read_look_file(d.join("none").to_str().unwrap(), false).is_err());
+        let _ = std::fs::remove_dir_all(&d);
+    }
 
     #[test]
     fn own_id_is_the_js_hash() {

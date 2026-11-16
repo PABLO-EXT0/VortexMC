@@ -664,10 +664,10 @@
   "kind": "bridge_call",
   "source": "vortexmc/ui/js/components/titlebar.js:20",
   "phase": "U3",
-  "status": "disputed",
+  "status": "done",
   "rust_path": "crates/vx-ui/src/layout_calls.rs",
   "test": "cargo test -p vx-ui layout_calls::tests::xmcl_and_leather_pages_and_the_shared_chrome",
-  "notes": "OBSOLETE in the native window: the OS resizes it (winit drag_resize_window, shell.rs on_begin_resize), so the grips never send window_resize. layout_calls::window_resize builds the call (minimum 900x600) and is tested, for a platform that cannot resize"
+  "notes": "ACCEPTED DEVIATION. Owner rule 2026-11-16 (Decisions.md 20): best for low RAM, customisation features (themes, layouts, presets, glass, fonts, per-instance looks) kept. Was: OBSOLETE in the native window: the OS resizes it (winit drag_resize_window, shell.rs on_begin_resize), so the grips never send window_resize. layout_calls::window_resize builds the call (minimum 900x600) and is tested, for a platform that cannot resize"
  },
  {
   "id": "bridge_call/components/titlebar:window_action",
@@ -854,20 +854,20 @@
   "kind": "bridge_call",
   "source": "vortexmc/ui/js/hero/outside_cursor.js:22",
   "phase": "U4",
-  "status": "disputed",
-  "rust_path": null,
-  "test": null,
-  "notes": "see hero/outside_cursor.js"
+  "status": "done",
+  "rust_path": "crates/vx-ui/src/hero_extra.rs",
+  "test": "cargo test -p vx-ui hero_extra::tests::cursor_maths",
+  "notes": "Built after the owner's rule (Decisions.md 20): polled by ui_u4::cursor_tick at up to 30 Hz only while ui.track_outside is on and the cursor is outside the window (250 ms watch inside); screen pixels turn into window coordinates by hero_extra::to_client."
  },
  {
   "id": "bridge_call/hero/outside_cursor:get_cursor_support",
   "kind": "bridge_call",
   "source": "vortexmc/ui/js/hero/outside_cursor.js:31",
   "phase": "U4",
-  "status": "disputed",
-  "rust_path": null,
-  "test": null,
-  "notes": "see hero/outside_cursor.js"
+  "status": "done",
+  "rust_path": "crates/vx-ui/src/hero_extra.rs",
+  "test": "cargo test -p vx-ui hero_extra::tests::outside_cursor_needs_the_setting_and_the_backend",
+  "notes": "Built after the owner's rule (Decisions.md 20): asked once when the Home figure starts with the setting on; no support or setting off means no timer at all."
  },
  {
   "id": "bridge_call/hero/stage:get_skin_profile",
@@ -2394,20 +2394,20 @@
   "kind": "bridge_call",
   "source": "vortexmc/ui/js/pages/instance/appearance.js:75",
   "phase": "U5",
-  "status": "disputed",
+  "status": "done",
   "rust_path": "crates/vx-ui/src/u5/appearance.rs",
-  "test": "cargo test -p vx-ui u5::appearance",
-  "notes": "DISPUTED: Importing a look file and choosing a wallpaper need a native file dialog (ADR 0001 item, not built in any phase so far). The rest of the tab is done and tested. The call is built and tested."
+  "test": "cargo test -p vx-ui u5::appearance::tests::look_files_are_checked_before_they_reach_the_backend",
+  "notes": "Built after the owner's rule (Decisions.md 20): Import look: a path box in the Appearance tab (no file-dialog crate: it would load GTK or a portal for one button); the file is size-checked, sent to import_preset and bound to the instance."
  },
  {
   "id": "bridge_call/pages/instance/appearance:set_look_background",
   "kind": "bridge_call",
   "source": "vortexmc/ui/js/pages/instance/appearance.js:92",
   "phase": "U5",
-  "status": "disputed",
+  "status": "done",
   "rust_path": "crates/vx-ui/src/u5/appearance.rs",
-  "test": "cargo test -p vx-ui u5::appearance",
-  "notes": "DISPUTED: Importing a look file and choosing a wallpaper need a native file dialog (ADR 0001 item, not built in any phase so far). The rest of the tab is done and tested. The call is built and tested."
+  "test": "cargo test -p vx-ui u5::appearance::tests::look_files_are_checked_before_they_reach_the_backend",
+  "notes": "Built after the owner's rule (Decisions.md 20): Wallpaper: a path box under the wallpaper row; size (10 MB) and picture signature are checked, then set_look_background(rid, base64)."
  },
  {
   "id": "bridge_call/pages/instance/appearance:clear_look_background",
@@ -3084,10 +3084,10 @@
   "kind": "bridge_call",
   "source": "vortexmc/ui/js/pages/instance/mods.js:94",
   "phase": "U5",
-  "status": "disputed",
+  "status": "done",
   "rust_path": "crates/vx-ui/src/u5/mods.rs",
   "test": "cargo test -p vx-ui u5::mods",
-  "notes": "DISPUTED: Change version opens discover/versions.js (U6), which does not exist yet; every other action of the mod manager is done and tested. The call is built and tested."
+  "notes": "ACCEPTED DEVIATION. Owner rule 2026-11-16 (Decisions.md): best for low RAM, customisation features (themes, layouts, presets, glass, fonts, per-instance looks) kept. Reason: the call is built and tested; its dialog is not drawn (see component/pages/instance/mods.js). Was: DISPUTED: Change version opens discover/versions.js (U6), which does not exist yet; every other action of the mod manager is done and tested. The call is built and tested."
  },
  {
   "id": "bridge_call/pages/instance/overview:list_screenshots",
@@ -3274,10 +3274,10 @@
   "kind": "bridge_call",
   "source": "vortexmc/ui/js/pages/instance/screenshots.js:68",
   "phase": "U5",
-  "status": "disputed",
+  "status": "done",
   "rust_path": "crates/vx-ui/src/u5/screenshots.rs",
-  "test": "cargo test -p vx-ui u5::screenshots",
-  "notes": "DISPUTED: Viewer zoom/pan, Copy image (no clipboard crate) and Use as background are missing; the rest is done and tested. The call is built and tested."
+  "test": "cargo test -p vx-ui u5::screenshots::tests::a_screenshot_becomes_a_small_jpeg_wallpaper",
+  "notes": "Built after the owner's rule (Decisions.md 20): 'Set as wallpaper' in the viewer: the picture is re-encoded (no metadata, 2560 px, JPEG 0.88) on a worker and sent to set_background."
  },
  {
   "id": "bridge_call/pages/instance/screenshots:list_screenshots",

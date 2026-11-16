@@ -154,190 +154,190 @@
   "kind": "dialog",
   "source": "vortexmc/ui/js/layouts/critlayout/kit.js:70",
   "phase": "U3",
-  "status": "todo",
-  "rust_path": null,
-  "test": null,
-  "notes": ""
+  "status": "done",
+  "rust_path": "crates/vx-ui/src/layout_dialogs.rs",
+  "test": "cargo test -p vx-ui layout_dialogs::tests::crit_modal_sizes_and_sub_line",
+  "notes": "headless dialog model (title, rows, button states, exact backend call and argument order); drawn by the kit dialog host"
  },
  {
   "id": "dialog/addinstance/prismlayout.new_instance",
   "kind": "dialog",
   "source": "vortexmc/ui/js/layouts/prismlayout/addinstance.js:188",
   "phase": "U3",
-  "status": "todo",
-  "rust_path": null,
-  "test": null,
-  "notes": ""
+  "status": "done",
+  "rust_path": "crates/vx-ui/src/layout_dialogs.rs",
+  "test": "cargo test -p vx-ui layout_dialogs::tests::new_instance_checks_the_group_and_builds_create_instance",
+  "notes": "headless dialog model (title, rows, button states, exact backend call and argument order); drawn by the kit dialog host"
  },
  {
   "id": "dialog/browse/L133",
   "kind": "dialog",
   "source": "vortexmc/ui/js/layouts/prismlayout/browse.js:133",
   "phase": "U3",
-  "status": "todo",
-  "rust_path": null,
-  "test": null,
-  "notes": ""
+  "status": "done",
+  "rust_path": "crates/vx-ui/src/layout_dialogs.rs",
+  "test": "cargo test -p vx-ui layout_dialogs::tests::download_dialog_wakes_with_a_pick_and_review_answers_only_on_ok",
+  "notes": "headless dialog model (title, rows, button states, exact backend call and argument order); drawn by the kit dialog host"
  },
  {
   "id": "dialog/browse/prismlayout.confirm_download",
   "kind": "dialog",
   "source": "vortexmc/ui/js/layouts/prismlayout/browse.js:155",
   "phase": "U3",
-  "status": "todo",
-  "rust_path": null,
-  "test": null,
-  "notes": ""
+  "status": "done",
+  "rust_path": "crates/vx-ui/src/layout_dialogs.rs",
+  "test": "cargo test -p vx-ui layout_dialogs::tests::download_dialog_wakes_with_a_pick_and_review_answers_only_on_ok",
+  "notes": "headless dialog model (title, rows, button states, exact backend call and argument order); drawn by the kit dialog host"
  },
  {
   "id": "dialog/gpages/prismlayout.java_downloader",
   "kind": "dialog",
   "source": "vortexmc/ui/js/layouts/prismlayout/gpages.js:128",
   "phase": "U3",
-  "status": "todo",
-  "rust_path": null,
-  "test": null,
-  "notes": ""
+  "status": "done",
+  "rust_path": "crates/vx-ui/src/layout_dialogs.rs",
+  "test": "cargo test -p vx-ui layout_dialogs::tests::java_and_offline_dialogs_make_the_js_calls",
+  "notes": "headless dialog model (title, rows, button states, exact backend call and argument order); drawn by the kit dialog host"
  },
  {
   "id": "dialog/gpages/prismlayout.offline_title",
   "kind": "dialog",
   "source": "vortexmc/ui/js/layouts/prismlayout/gpages.js:199",
   "phase": "U3",
-  "status": "todo",
-  "rust_path": null,
-  "test": null,
-  "notes": ""
+  "status": "done",
+  "rust_path": "crates/vx-ui/src/layout_dialogs.rs",
+  "test": "cargo test -p vx-ui layout_dialogs::tests::java_and_offline_dialogs_make_the_js_calls",
+  "notes": "headless dialog model (title, rows, button states, exact backend call and argument order); drawn by the kit dialog host"
  },
  {
   "id": "dialog/index/prismlayout.about_layout",
   "kind": "dialog",
   "source": "vortexmc/ui/js/layouts/prismlayout/index.js:61",
   "phase": "U3",
-  "status": "todo",
-  "rust_path": null,
-  "test": null,
-  "notes": ""
+  "status": "done",
+  "rust_path": "crates/vx-ui/src/layout_dialogs.rs",
+  "test": "cargo test -p vx-ui layout_dialogs::tests::about_news_and_fallbacks",
+  "notes": "headless dialog model (title, rows, button states, exact backend call and argument order); drawn by the kit dialog host"
  },
  {
   "id": "dialog/index/prismlayout.news",
   "kind": "dialog",
   "source": "vortexmc/ui/js/layouts/prismlayout/index.js:71",
   "phase": "U3",
-  "status": "todo",
-  "rust_path": null,
-  "test": null,
-  "notes": ""
+  "status": "done",
+  "rust_path": "crates/vx-ui/src/layout_dialogs.rs",
+  "test": "cargo test -p vx-ui layout_dialogs::tests::about_news_and_fallbacks",
+  "notes": "headless dialog model (title, rows, button states, exact backend call and argument order); drawn by the kit dialog host"
  },
  {
   "id": "dialog/main/L56",
   "kind": "dialog",
   "source": "vortexmc/ui/js/layouts/prismlayout/main.js:56",
   "phase": "U3",
-  "status": "todo",
-  "rust_path": null,
-  "test": null,
-  "notes": ""
+  "status": "done",
+  "rust_path": "crates/vx-ui/src/layout_dialogs.rs",
+  "test": "cargo test -p vx-ui layout_dialogs::tests::renames_skip_empty_unchanged_and_merge_groups",
+  "notes": "headless dialog model (title, rows, button states, exact backend call and argument order); drawn by the kit dialog host"
  },
  {
   "id": "dialog/main/prismlayout.rename_group",
   "kind": "dialog",
   "source": "vortexmc/ui/js/layouts/prismlayout/main.js:120",
   "phase": "U3",
-  "status": "todo",
-  "rust_path": null,
-  "test": null,
-  "notes": ""
+  "status": "done",
+  "rust_path": "crates/vx-ui/src/layout_dialogs.rs",
+  "test": "cargo test -p vx-ui layout_dialogs::tests::renames_skip_empty_unchanged_and_merge_groups",
+  "notes": "headless dialog model (title, rows, button states, exact backend call and argument order); drawn by the kit dialog host"
  },
  {
   "id": "dialog/misc/L40",
   "kind": "dialog",
   "source": "vortexmc/ui/js/layouts/prismlayout/misc.js:40",
   "phase": "U3",
-  "status": "todo",
-  "rust_path": null,
-  "test": null,
-  "notes": ""
+  "status": "done",
+  "rust_path": "crates/vx-ui/src/layout_dialogs.rs",
+  "test": "cargo test -p vx-ui layout_dialogs::tests::destructive_confirms_default_to_cancel_and_call_in_order",
+  "notes": "headless dialog model (title, rows, button states, exact backend call and argument order); drawn by the kit dialog host"
  },
  {
   "id": "dialog/resources/prismlayout.preset_save",
   "kind": "dialog",
   "source": "vortexmc/ui/js/layouts/prismlayout/resources.js:141",
   "phase": "U3",
-  "status": "todo",
-  "rust_path": null,
-  "test": null,
-  "notes": ""
+  "status": "done",
+  "rust_path": "crates/vx-ui/src/layout_dialogs.rs",
+  "test": "cargo test -p vx-ui layout_dialogs::tests::preset_name_and_update_boxes",
+  "notes": "headless dialog model (title, rows, button states, exact backend call and argument order); drawn by the kit dialog host"
  },
  {
   "id": "dialog/resources/prismlayout.confirm_updates",
   "kind": "dialog",
   "source": "vortexmc/ui/js/layouts/prismlayout/resources.js:206",
   "phase": "U3",
-  "status": "todo",
-  "rust_path": null,
-  "test": null,
-  "notes": ""
+  "status": "done",
+  "rust_path": "crates/vx-ui/src/layout_dialogs.rs",
+  "test": "cargo test -p vx-ui layout_dialogs::tests::preset_name_and_update_boxes",
+  "notes": "headless dialog model (title, rows, button states, exact backend call and argument order); drawn by the kit dialog host"
  },
  {
   "id": "dialog/saves/prismlayout.backups",
   "kind": "dialog",
   "source": "vortexmc/ui/js/layouts/prismlayout/saves.js:78",
   "phase": "U3",
-  "status": "todo",
-  "rust_path": null,
-  "test": null,
-  "notes": ""
+  "status": "done",
+  "rust_path": "crates/vx-ui/src/layout_dialogs.rs",
+  "test": "cargo test -p vx-ui layout_dialogs::tests::destructive_confirms_default_to_cancel_and_call_in_order",
+  "notes": "headless dialog model (title, rows, button states, exact backend call and argument order); drawn by the kit dialog host"
  },
  {
   "id": "dialog/saves/instance_backups.delete_this_backup",
   "kind": "dialog",
   "source": "vortexmc/ui/js/layouts/prismlayout/saves.js:94",
   "phase": "U3",
-  "status": "todo",
-  "rust_path": null,
-  "test": null,
-  "notes": ""
+  "status": "done",
+  "rust_path": "crates/vx-ui/src/layout_dialogs.rs",
+  "test": "cargo test -p vx-ui layout_dialogs::tests::destructive_confirms_default_to_cancel_and_call_in_order",
+  "notes": "headless dialog model (title, rows, button states, exact backend call and argument order); drawn by the kit dialog host"
  },
  {
   "id": "dialog/saves/L159",
   "kind": "dialog",
   "source": "vortexmc/ui/js/layouts/prismlayout/saves.js:159",
   "phase": "U3",
-  "status": "todo",
-  "rust_path": null,
-  "test": null,
-  "notes": ""
+  "status": "done",
+  "rust_path": "crates/vx-ui/src/layout_dialogs.rs",
+  "test": "cargo test -p vx-ui layout_dialogs::tests::destructive_confirms_default_to_cancel_and_call_in_order",
+  "notes": "headless dialog model (title, rows, button states, exact backend call and argument order); drawn by the kit dialog host"
  },
  {
   "id": "dialog/state/L48",
   "kind": "dialog",
   "source": "vortexmc/ui/js/layouts/prismlayout/state.js:48",
   "phase": "U3",
-  "status": "todo",
-  "rust_path": null,
-  "test": null,
-  "notes": ""
+  "status": "done",
+  "rust_path": "crates/vx-ui/src/layout_dialogs.rs",
+  "test": "cargo test -p vx-ui layout_dialogs::tests::renames_skip_empty_unchanged_and_merge_groups",
+  "notes": "headless dialog model (title, rows, button states, exact backend call and argument order); drawn by the kit dialog host"
  },
  {
   "id": "dialog/index/xmcllayout.about_layout",
   "kind": "dialog",
   "source": "vortexmc/ui/js/layouts/xmcllayout/index.js:51",
   "phase": "U3",
-  "status": "todo",
-  "rust_path": null,
-  "test": null,
-  "notes": ""
+  "status": "done",
+  "rust_path": "crates/vx-ui/src/layout_dialogs.rs",
+  "test": "cargo test -p vx-ui layout_dialogs::tests::about_news_and_fallbacks",
+  "notes": "headless dialog model (title, rows, button states, exact backend call and argument order); drawn by the kit dialog host"
  },
  {
   "id": "dialog/tasks/xmcllayout.task_manager",
   "kind": "dialog",
   "source": "vortexmc/ui/js/layouts/xmcllayout/tasks.js:55",
   "phase": "U3",
-  "status": "todo",
-  "rust_path": null,
-  "test": null,
-  "notes": ""
+  "status": "done",
+  "rust_path": "crates/vx-ui/src/layout_dialogs.rs",
+  "test": "cargo test -p vx-ui layout_dialogs::tests::task_manager_lists_newest_first_and_clears_only_finished",
+  "notes": "headless dialog model (title, rows, button states, exact backend call and argument order); drawn by the kit dialog host"
  },
  {
   "id": "dialog/rows/L27",

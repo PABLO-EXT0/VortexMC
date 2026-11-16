@@ -114,40 +114,40 @@
   "kind": "event_use",
   "source": "vortexmc/ui/js/layouts/critlayout/rail.js:72",
   "phase": "U3",
-  "status": "todo",
-  "rust_path": null,
-  "test": null,
-  "notes": ""
+  "status": "done",
+  "rust_path": "crates/vx-ui/src/chrome_parts.rs",
+  "test": "cargo test -p vx-ui chrome_parts::tests::alive_switch_and_rail_redraw_rule",
+  "notes": "rail redraw rule: game events always, task events when the task is done (chrome_parts::rail_redraws_on_*)"
  },
  {
   "id": "event_use/task@rail",
   "kind": "event_use",
   "source": "vortexmc/ui/js/layouts/critlayout/rail.js:73",
   "phase": "U3",
-  "status": "todo",
-  "rust_path": null,
-  "test": null,
-  "notes": ""
+  "status": "done",
+  "rust_path": "crates/vx-ui/src/chrome_parts.rs",
+  "test": "cargo test -p vx-ui chrome_parts::tests::alive_switch_and_rail_redraw_rule",
+  "notes": "rail redraw rule: game events always, task events when the task is done (chrome_parts::rail_redraws_on_*)"
  },
  {
   "id": "event_use/game@index",
   "kind": "event_use",
   "source": "vortexmc/ui/js/layouts/xmcllayout/index.js:116",
   "phase": "U3",
-  "status": "todo",
-  "rust_path": null,
-  "test": null,
-  "notes": ""
+  "status": "done",
+  "rust_path": "crates/vx-ui/src/chrome_parts.rs",
+  "test": "cargo test -p vx-ui chrome_parts::tests::alive_switch_and_rail_redraw_rule",
+  "notes": "rail redraw rule: game events always, task events when the task is done (chrome_parts::rail_redraws_on_*)"
  },
  {
   "id": "event_use/task@index",
   "kind": "event_use",
   "source": "vortexmc/ui/js/layouts/xmcllayout/index.js:117",
   "phase": "U3",
-  "status": "todo",
-  "rust_path": null,
-  "test": null,
-  "notes": ""
+  "status": "done",
+  "rust_path": "crates/vx-ui/src/chrome_parts.rs",
+  "test": "cargo test -p vx-ui chrome_parts::tests::alive_switch_and_rail_redraw_rule",
+  "notes": "rail redraw rule: game events always, task events when the task is done (chrome_parts::rail_redraws_on_*)"
  },
  {
   "id": "event_use/accounts@security",

@@ -5,6 +5,7 @@
 import { Theme } from "theme.slint";
 import { Btn, Field, Icon, TabsRow, TabInfo } from "kit.slint";
 import { IData, FormList, IField } from "instances.slint";
+import { AboutSlint } from "std-widgets.slint";
 
 export struct SNav { id: string, label: string, icon: string, group: string, on: bool }
 export struct SHit { title: string, line: string }
@@ -155,6 +156,8 @@ export component U7Page inherits Rectangle {
                     spacing: Theme.space-3;
                     if SData.has-search && SData.nav.length > 0: LookPreview { visible: SData.preview; height: self.visible ? 92px : 0px; }
                     FormList { fields: SData.fields; scope: "u7"; }
+                    // Slint Royalty-free licence 2.0 section 2(a): the AboutSlint widget on the About screen (docs/native-ui/Decisions.md 19).
+                    if SData.tab == "about" && SData.has-search: AboutSlint { height: 140px; }
                 }
             }
         }
