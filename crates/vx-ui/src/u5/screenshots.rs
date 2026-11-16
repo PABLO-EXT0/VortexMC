@@ -56,6 +56,28 @@ pub fn put_screenshot_thumb(id: &str, shot: &str, base64: &str) -> Call {
         vec![id.into(), shot.into(), base64.into()],
     )
 }
+/// A screenshot as the app's background: re-encoded without metadata, at most `WALLPAPER_SIDE` wide, JPEG at the JS quality,
+/// as base64 for `set_background`.
+pub fn wallpaper_b64(path: &std::path::Path) -> Result<String, String> {
+    use base64::Engine;
+    let img = image::open(path).map_err(|_| t("shots.background_failed"))?;
+    let img = if img.width() > WALLPAPER_SIDE {
+        img.resize(
+            WALLPAPER_SIDE,
+            u32::MAX,
+            image::imageops::FilterType::Triangle,
+        )
+    } else {
+        img
+    };
+    let mut out = Vec::new();
+    let rgb = img.to_rgb8();
+    image::codecs::jpeg::JpegEncoder::new_with_quality(&mut out, (WALLPAPER_QUALITY * 100.0) as u8)
+        .encode_image(&rgb)
+        .map_err(|_| t("shots.background_failed"))?;
+    Ok(base64::engine::general_purpose::STANDARD.encode(out))
+}
+
 pub const WALLPAPER_SIDE: u32 = 2560;
 pub const WALLPAPER_QUALITY: f32 = 0.88;
 
@@ -516,6 +538,23 @@ mod tests {
         assert_eq!(c.len(), TILE_CACHE);
         assert_eq!(dropped, 1000 - TILE_CACHE);
         assert!(c.touch("s999").is_empty()); // touching a known id keeps size
+    }
+
+    #[test]
+    fn a_screenshot_becomes_a_small_jpeg_wallpaper() {
+        use base64::Engine;
+        let p = std::env::temp_dir().join(format!("vx-wall-{}.png", std::process::id()));
+        image::RgbaImage::from_pixel(3000, 8, image::Rgba([10, 20, 30, 255]))
+            .save(&p)
+            .unwrap();
+        let b = base64::engine::general_purpose::STANDARD
+            .decode(wallpaper_b64(&p).unwrap())
+            .unwrap();
+        assert_eq!(&b[..3], &[0xff, 0xd8, 0xff]);
+        let img = image::load_from_memory(&b).unwrap();
+        assert_eq!(img.width(), WALLPAPER_SIDE);
+        assert!(wallpaper_b64(&p.with_extension("none")).is_err());
+        let _ = std::fs::remove_file(&p);
     }
 
     #[test]

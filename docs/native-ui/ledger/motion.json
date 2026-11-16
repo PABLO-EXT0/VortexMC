@@ -4,10 +4,10 @@
   "kind": "motion",
   "source": "vortexmc/ui/js/motion/animate.js",
   "phase": "U3",
-  "status": "disputed",
+  "status": "done",
   "rust_path": "crates/vx-ui/src/motion.rs",
   "test": "cargo test -p vx-ui motion::tests::keyframes_come_from_the_css",
-  "notes": "DISPUTED (design): animate()/sharedTransition()/reveal() drive the Web Animations API on DOM nodes; Slint animates declaratively. The keyframes are parsed from the CSS as data (Keyframes::at) and tokens() gives durations and easings, so a widget samples the same curve; there is no element-level driver to port."
+  "notes": "ACCEPTED DEVIATION. Owner rule 2026-11-16 (Decisions.md): best for low RAM, customisation features (themes, layouts, presets, glass, fonts, per-instance looks) kept. Reason: Slint animates declaratively; keyframes and easings are parsed from the CSS as data, so every curve and duration is the same. Nothing the player can customise is lost. Was: DISPUTED (design): animate()/sharedTransition()/reveal() drive the Web Animations API on DOM nodes; Slint animates declaratively. The keyframes are parsed from the CSS as data (Keyframes::at) and tokens() gives durations and easings, so a widget samples the same curve; there is no element-level driver to port."
  },
  {
   "id": "motion/js/flip",

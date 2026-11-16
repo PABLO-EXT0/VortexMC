@@ -55,17 +55,27 @@ pub fn set_backgrounds_dir(p: std::path::PathBuf) {
     STATE.with(|s| s.borrow_mut().backgrounds_dir = Some(p));
 }
 
+/// The stored backgrounds folder, once the shell has set it.
+pub fn backgrounds_dir() -> Option<std::path::PathBuf> {
+    STATE.with(|s| s.borrow().backgrounds_dir.clone())
+}
+
+/// A name the backend would store: 16 hex digits and an image extension. Anything else is never opened.
+pub fn background_name_ok(name: &str) -> bool {
+    name.split_once('.').is_some_and(|(stem, ext)| {
+        stem.len() == 16
+            && stem.bytes().all(|c| c.is_ascii_hexdigit())
+            && ["png", "jpg", "webp", "gif"].contains(&ext)
+    })
+}
+
 /// The longest side a decoded wallpaper keeps: the textures are at most half the window, so more is waste.
 const WALLPAPER_MAX: usize = 1600;
 
 /// Decode a stored background and keep it small. A name the backend would not store (anything but 16 hex digits and an image
 /// extension) is never opened.
 fn load_wallpaper(dir: &std::path::Path, name: &str) -> Option<Pixels> {
-    let ok = name.split_once('.').is_some_and(|(stem, ext)| {
-        stem.len() == 16
-            && stem.bytes().all(|c| c.is_ascii_hexdigit())
-            && ["png", "jpg", "webp", "gif"].contains(&ext)
-    });
+    let ok = background_name_ok(name);
     if !ok {
         return None;
     }

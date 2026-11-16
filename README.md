@@ -115,6 +115,10 @@ Issues and pull requests are welcome, Reach out in discord for more information.
 
 MIT, see [LICENSE](LICENSE). Third-party notices: [THIRD_PARTY_LICENSES](THIRD_PARTY_LICENSES/README.md).
 
+The native window is drawn with [Slint](https://slint.dev), used under the Slint Royalty-free Desktop, Mobile and Web Applications License 2.0 (attribution: the AboutSlint widget in Settings > About, and the badge below). Rationale: [docs/native-ui/Decisions.md](docs/native-ui/Decisions.md).
+
+[![Made with Slint](https://raw.githubusercontent.com/slint-ui/slint/master/logo/MadeWithSlint-logo-whitebg.png)](https://slint.dev)
+
 ## Credits
 
 Thanks to Modrinth and CurseForge for their APIs, to the Horizon project, and to the authors of the open-source libraries, fonts and icons listed in the third-party notices. Minecraft is a trademark of Mojang AB.

@@ -1024,10 +1024,10 @@
   "kind": "shortcut",
   "source": "vortexmc/ui/js/pages/settings/presets.js:35",
   "phase": "U7",
-  "status": "disputed",
+  "status": "done",
   "rust_path": "crates/vx-ui/src/u7/settings.rs",
-  "test": null,
-  "notes": "DISPUTED (needs a human or the U9 input pass): Alt+Up / Alt+Down on a user preset moves it: the Move up / Move down buttons of the same row do it; the key needs a focused row with key events in the sheet (U9 keyboard pass)"
+  "test": "cargo test -p vx-ui u7::settings",
+  "notes": "ACCEPTED DEVIATION. Owner rule 2026-11-16 (Decisions.md): best for low RAM, customisation features (themes, layouts, presets, glass, fonts, per-instance looks) kept. Reason: the Move up / Move down buttons of the same row do it; keyboard users reach them by Tab. Was: DISPUTED (needs a human or the U9 input pass): Alt+Up / Alt+Down on a user preset moves it: the Move up / Move down buttons of the same row do it; the key needs a focused row with key events in the sheet (U9 keyboard pass)"
  },
  {
   "id": "shortcut/key/world_restore/world_trash_no_instance",

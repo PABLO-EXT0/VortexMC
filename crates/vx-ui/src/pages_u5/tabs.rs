@@ -1529,6 +1529,7 @@ impl Ctl {
                         l2.borrow_mut().go(1);
                     }
                     "save" => c.fire(screenshots::save_screenshot_as(&c.page_id(), &id)),
+                    "wallpaper" => c.shot_wallpaper(&id),
                     "delete" => {
                         c.dialog_close();
                         c.shots_delete(vec![id]);
@@ -1548,6 +1549,33 @@ impl Ctl {
             None,
         );
         self.viewer_draw(&lb);
+    }
+
+    /// lightbox "Set as wallpaper": the picture is re-encoded off the UI thread, then `set_background` adopts the config.
+    fn shot_wallpaper(&mut self, shot: &str) {
+        let name = self
+            .page
+            .as_ref()
+            .and_then(|p| p.shots.shots.as_ref())
+            .and_then(|l| {
+                l.iter()
+                    .find(|s| s["id"] == shot)
+                    .and_then(|s| s["name"].as_str().map(String::from))
+            })
+            .unwrap_or_default();
+        let Some(path) = pics::shot_path(&self.data_dir, &self.page_id(), &name) else {
+            return;
+        };
+        match screenshots::wallpaper_b64(&path) {
+            Err(e) => self.toast_error(&e),
+            Ok(b64) => self.run_global(screenshots::set_background(&b64), |c, r| match r {
+                Ok(cfg) => {
+                    c.core.adopt_config(cfg);
+                    c.toast_ok(&t("shots.wallpaper_set"));
+                }
+                Err(e) => c.toast_error(&e.message),
+            }),
+        }
     }
 
     fn viewer_draw(
@@ -1588,6 +1616,13 @@ impl Ctl {
                 false,
             ),
             act("save", "download", &t("lightbox.save_as"), true, false),
+            act(
+                "wallpaper",
+                "image",
+                &t("lightbox.set_wallpaper"),
+                true,
+                false,
+            ),
             act("delete", "trash-2", &t("common.delete"), true, true),
             act("close", "", &t("common.close"), true, false),
         ]);
@@ -2731,6 +2766,9 @@ impl Ctl {
             if v["bg_image"].as_str().is_some_and(|s| !s.is_empty()) {
                 f.push(field("button", "bg-clear", &tx.use_main));
             }
+            let mut path = field("text", "bg-path", &t("settings_background.choose_image"));
+            path.placeholder = ss(&t("settings_background.png_jpeg_webp_or_gif_up"));
+            f.push(path);
         } else if !on {
             let (opts, bound) = settings::preset_options(&ui, &p.id);
             let mut x = field("radio", "preset", &t("appearance.instance_preset"));
@@ -2754,6 +2792,9 @@ impl Ctl {
             b.icon = ss("download");
             f.push(b);
         }
+        let mut imp = field("text", "look-import", &t("instance_appearance.import"));
+        imp.placeholder = ss(&t("instance_appearance.import_hint"));
+        f.push(imp);
         if !p.appearance_error.is_empty() {
             let mut b = field("banner", "", &p.appearance_error);
             b.hint = ss("danger");
@@ -2864,6 +2905,59 @@ impl Ctl {
                     )),
                     Err(e) => c.toast_error(&e.message),
                 });
+            }
+            ("bg-path", FieldEv::Commit(path)) if !path.trim().is_empty() => {
+                use base64::Engine;
+                match u5::appearance::read_look_file(&path, true) {
+                    Err(e) => self.toast_error(&e),
+                    Ok(bytes) => {
+                        let rid = u5::appearance::own_id(&id);
+                        let b64 = base64::engine::general_purpose::STANDARD.encode(bytes);
+                        self.run_global(u5::appearance::set_look_background(&rid, &b64), |c, r| {
+                            match r {
+                                Ok(cfg) => {
+                                    c.core.adopt_config(cfg);
+                                    c.render_instance();
+                                }
+                                Err(e) => c.toast_error(&e.message),
+                            }
+                        });
+                    }
+                }
+            }
+            ("look-import", FieldEv::Commit(path)) if !path.trim().is_empty() => {
+                match u5::appearance::read_look_file(&path, false) {
+                    Err(e) => self.toast_error(&e),
+                    Ok(bytes) => {
+                        let before: Vec<String> = ui["presets"]
+                            .as_array()
+                            .map(|a| {
+                                a.iter()
+                                    .filter_map(|p| p["id"].as_str().map(String::from))
+                                    .collect()
+                            })
+                            .unwrap_or_default();
+                        let text = String::from_utf8_lossy(&bytes).into_owned();
+                        let file = std::path::Path::new(path.trim())
+                            .file_name()
+                            .map_or(String::new(), |n| n.to_string_lossy().into_owned());
+                        self.run_global(
+                            u5::appearance::import_preset(&text),
+                            move |c, r| match r {
+                                Ok(cfg) => {
+                                    let added = u5::appearance::imported_id(&before, &cfg);
+                                    c.core.adopt_config(cfg);
+                                    if let Some(pid) = added {
+                                        c.bind_look(&pid);
+                                    }
+                                    c.toast_ok(&u5::appearance::imported_toast(&file));
+                                    c.render_instance();
+                                }
+                                Err(e) => c.toast_error(&e.message),
+                            },
+                        );
+                    }
+                }
             }
             ("bg-clear", FieldEv::Press) => {
                 let rid = u5::appearance::own_id(&id);

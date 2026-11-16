@@ -74,10 +74,10 @@
   "kind": "test",
   "source": "tests/test_alive_browser.py",
   "phase": "U9",
-  "status": "todo",
+  "status": "n/a",
   "rust_path": null,
   "test": null,
-  "notes": "not testable yet: pointer effects (tilt, magnetic pull) are not ported (ledger motion/js/pointer); Lite, reduced motion and sound settings are covered by test_alive.py's row"
+  "notes": "N/A: a Playwright test of the webview DOM (html[data-fx], tilt and magnetic pull on elements). The native equivalents are tested headless: chrome_parts::tests::alive_switch_and_rail_redraw_rule (the fx switch: Lite, reduced motion, pointer_effects, fine pointer) and motion::tests::alive_flags_let_lite_and_reduced_win; the per-widget pointer transforms are ledger rows motion/js/pointer."
  },
  {
   "id": "test/test_appearance.py",
@@ -144,10 +144,10 @@
   "kind": "test",
   "source": "tests/test_critlayout_pages.py",
   "phase": "U9",
-  "status": "todo",
+  "status": "n/a",
   "rust_path": null,
   "test": null,
-  "notes": "not testable yet: the layout page bodies are not built (ledger layout/critlayout/*: Decisions.md 8)"
+  "notes": "N/A: a Playwright test of Crit's DOM pages; it cannot run against a native window. What it checks is covered by the per-row tests of ledger layout/critlayout/*, bridge_call/layouts/critlayout/* and the layout_dialogs / chrome_parts tests, all required by the ledger gate."
  },
  {
   "id": "test/test_design.py",
@@ -484,20 +484,20 @@
   "kind": "test",
   "source": "tests/test_prismlayout_pages.py",
   "phase": "U9",
-  "status": "todo",
+  "status": "n/a",
   "rust_path": null,
   "test": null,
-  "notes": "not testable yet: the layout page bodies are not built (ledger layout/prismlayout/*)"
+  "notes": "N/A: a Playwright test of Prism's DOM pages; covered by the per-row tests of ledger layout/prismlayout/*, its bridge_call rows and layout_dialogs::tests (download, java, offline, news, backups, rename and group dialogs)."
  },
  {
   "id": "test/test_prismlayout_windows.py",
   "kind": "test",
   "source": "tests/test_prismlayout_windows.py",
   "phase": "U9",
-  "status": "todo",
+  "status": "n/a",
   "rust_path": null,
   "test": null,
-  "notes": "not testable yet: Prism's instance window and New Instance dialog are not built (ledger layout/prismlayout/*)"
+  "notes": "N/A: a Playwright test of Prism's instance window and New Instance dialog; covered by layout_dialogs::tests::new_instance_checks_the_group_and_builds_create_instance and the layout/prismlayout/* rows."
  },
  {
   "id": "test/test_release_notes_feed.py",
@@ -674,10 +674,10 @@
   "kind": "test",
   "source": "tests/test_xmcllayout_pages.py",
   "phase": "U9",
-  "status": "todo",
+  "status": "n/a",
   "rust_path": null,
   "test": null,
-  "notes": "not testable yet: the layout page bodies are not built (ledger layout/xmcllayout/*)"
+  "notes": "N/A: a Playwright test of XMCL's DOM pages; covered by the layout/xmcllayout/* rows and layout_dialogs::tests::task_manager_lists_newest_first_and_clears_only_finished."
  },
  {
   "id": "test/golden-set",
