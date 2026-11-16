@@ -1,32 +1,28 @@
-# Cutover: NOT READY
+# Cutover: ready except for a person at the window
 
 `vortexmc/ui`, the wry/tao shell, the dev HTTP bridge and the JS build pipeline are **not removed**, and the default is **not
-flipped** to the native UI. The ledger gate (`cargo xtask uiledger check`) does not pass, and a legal decision is open. Everything
-else that U10 asks for is done and measured (see U10-NOTES.md); this file lists what stands in the way and what each needs.
+flipped** to the native UI: that step is the owner's. Re-run of the gate on 2026-11-16 (after the layout rows were implemented,
+Decisions.md 25 and 26):
+
+| Gate | Result |
+|---|---|
+| `cargo xtask uiledger check` | **passes**: 0 `todo`, 0 `disputed` (971 `done`, 626 `verified`, 31 `n/a`) |
+| `cargo fmt`, `cargo clippy -D warnings` | clean |
+| workspace tests | pass: every crate but `vx-shell` and `vx-ui` in one run; `vx-shell` native-only; `vx-ui` `--lib` (769) and each integration test (golden, u4, u5_pages, u6, u7_pages, u8, u9, u10_upgrade, live). A one-shot `--workspace` run is killed by the 11 GB build cgroup while linking the webview `vx-shell` |
+| `cargo xtask uiram` (native-only release, thin LTO) | idle Home **67 MB** (budget 120), no growth over the 1 minute soak |
 
 ## Blockers
 
-### 1. The ledger has 231 `todo` rows (the gate is "zero")
+### 1. (cleared) The ledger gate
 
-| Rows | What they are | What finishes them |
-|---|---|---|
-| `layout/*` 53, `bridge_call/layouts/*` 107, `dialog/*` of the layouts 19, `shortcut/*` 34, `event_use/*@rail`/`@index` 4, `component` 7 | the **page bodies of the four non-default layouts**: Prism's Browse/Instance/Saves/Resources/... windows, Crit's Accounts/Addons/Instances/Skins/... pages, XMCL's Create/Instance/Tasks, Leather's Home/Horizon, and the rail/header parts that need kit widgets | One Slint arrangement per layout for pages that exist for VortexMC's own layout (Decisions.md 8). The data and flows exist (U4-U8); this is layout work: about 4,000 lines of JS in `js/layouts/{prism,crit,leather,xmcl}layout/` and `css/layouts/` |
-| `motion/js/pointer`, `motion/js/page` | tilt/magnetic pointer effects; the page-leave ghost | per-widget transforms in the kit; the page outlet |
-| `test/test_*` 5 | the layout page tests above and `test_alive_browser` (pointer effects) | the rows above |
+All 21 rows that were `disputed` after the layout restore are implemented (Prism toolbar, menu bar and news bar, host windows,
+list widget, version table, console find, browse keys, Create Game, Crit's instance modals, Leather's dock and Horizon rows, the
+command palette and the global key table hosted in the window). What each draws and what it still leaves out is in its ledger note.
 
-### 2. 29 `disputed` rows need the owner's decision (listed, not decided): `DISPUTED.md`
+### 2. (cleared) The owner approved every deviation (Decisions.md 20); the layout part of it was reversed by 25.
 
-Glass blur is of the wallpaper only (ADR D1), the Web Animations driver has no native form, the Horizon gate opens the Accounts page
-instead of the sign-in dialog, no clipboard call for "Copy command", no OS file drop onto Horizon mods, drag-to-reorder of presets
-and tabs, hover preview of a look, the outside-cursor tracking of the hero, and the rest in the file.
-
-### 3. The Slint licence (ADR 0001, open since U0)
-
-Slint is `GPL-3.0-only OR Royalty-free-2.0 OR Software-3.0 (commercial)`. VortexMC is MIT. Shipping a native binary needs one of:
-(a) the Slint **royalty-free** licence (free, requires attribution: the AboutSlint badge or a note in the app and on the website, and a
-registration step with Slint), (b) a commercial licence, or (c) relicensing the whole program GPL-3.0. A session cannot choose this.
-`THIRD_PARTY_LICENSES/rust` must also be regenerated (`cargo xtask licenses`) so it lists Slint's crates and their licence texts;
-that was not done because the licence it would record is the one the owner has not picked.
+### 3. The Slint licence: option (a), the royalty-free licence, was chosen (Decisions.md 19); the attribution widget and README note
+are in. The registration step with Slint is the owner's.
 
 ### 4. Known defects the cutover would ship
 
@@ -35,7 +31,7 @@ that was not done because the licence it would record is the one the owner has n
   (fixed in U10: release notes and other fetches crashed the same way).
 - The real window has not been driven by a person: no screen reader pass, no 30-minute page tour, no HiDPI 150% or Windows run
   (the gates in U9 are headless and in-process).
-- Idle Home RSS passes (64 MB, budget 120), but the Instance page with 300 mods and the 30-minute soak were measured in-process only.
+- Idle Home RSS passes (67 MB, budget 120), but the Instance page with 300 mods and the 30-minute soak were measured in-process only.
 
 ## What is ready
 

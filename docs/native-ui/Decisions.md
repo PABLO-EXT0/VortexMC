@@ -245,3 +245,16 @@ drawn (a second page body would stay alive). Rows whose body is the shared page 
 
 Idle Home RSS after 23 (native-only release, thin LTO, `cargo xtask uiram`): 65 MB against 64 to 65.7 MB before; budget 120 MB. The
 new widgets are `if` blocks keyed on `Skin.prism`, so only the `Skin` and `Bodies` globals (a few dozen scalars) exist in other layouts.
+
+## 2026-11-16, the remaining layout rows
+
+**26. The 21 rows left `disputed` by 25 are implemented, cheaply.** Command palette and the global key table (`kit::shortcuts::resolve`)
+are hosted in the window (`pages_u5/palette.rs`: a root `capture-key-pressed`, the palette exists only while open; Ctrl+Shift+P in Prism, where
+Ctrl+K stays Kill). Prism: toolbar / menu bar / news bar from `prism_bars.rs` (menus open as lists), host windows (`modal_spec` "host":
+title strip and Close, no dimming), a virtualized `SelList` for the New Instance versions (only the rows in view exist), the Mods list's
+cursor, ranges and menu key, the console's find-next, Up/Down/Enter on Discover results, square dialog frames. Crit and Leather: the instance
+route is a wide framed modal. Leather: `LeatherDock` replaces the hero card (not built), and Horizon ends with a row per Horizon instance.
+XMCL: Create Game (title, two import buttons). Known limits, kept in the ledger notes: the page behind a modal is dimmed, not drawn (RAM);
+no remembered window size or dragging for Prism windows; "?" and Ctrl+Z are handled even when a text field has the focus (Slint has no
+"focused item is a text input" query: "?" only fires with a dialog closed and no text typed, Ctrl+Z only while an Undo toast exists).
+Idle Home RSS after 26: 67 MB (budget 120).
