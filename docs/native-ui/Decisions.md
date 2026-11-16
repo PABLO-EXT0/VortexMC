@@ -195,3 +195,17 @@ Servers item opens Horizon (its Servers page is Horizon's dedicated-server card;
 
 **24. Motion.** The page ghost (a window-sized copy of the old page kept during the exit) and pointer tilt/magnet (perspective has no
 Slint equivalent; a 60 Hz timer per hover) are `disputed` for RAM and cost; the glass sheen is kept.
+
+## 2026-11-16, layouts restored cheaply (supersedes the page-body part of 22)
+
+**23. Layout customisation is back, as data plus three small shared widgets.** The owner does not accept losing the layouts' page
+styling, so 22's "one body, no styling" is reversed where it is cheap. (a) `Skin` global (ui/theme.slint, filled by src/skin.rs from the
+stylesheets' own `--cr-*`, `--pl-*`, `--xm-*` measures): page padding, 980 px column (Leather centres it), card and button radii,
+hairline colour. Shared panels, cards, buttons and page paddings read it, so every layout's bodies take its measures with one batch of
+property writes. (b) Prism: `PrismTiles` (grouped tile view with the ported grid_step / tile_key / chord / TypeAhead tables, saved
+groups, Change Group dialog) replaces the card grid, and `SideTabs` replaces the instance tab strip (keys::tab_list); both are `if
+Skin.prism`, so no other layout allocates them. (c) Crit and Leather: Settings and Accounts open in a framed modal (Skin.modal,
+Behind), and Settings is grouped by CRIT_SETTINGS. Not done, left `disputed` with reasons: Prism's New Instance table, resource
+browser, list widget, toolbar and dialog windows; Crit's instance-feature modals and Add-ons modal; Leather's dock; XMCL Create
+Game; the console's find-next; Ctrl+Shift+P (the palette is not hosted in the window yet). The page behind a modal is dimmed, not
+drawn (a second page body would stay alive). Rows whose body is the shared page in the layout's skin are `done` with that said.

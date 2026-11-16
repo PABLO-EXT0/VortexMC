@@ -587,7 +587,7 @@
   "status": "disputed",
   "rust_path": "crates/vx-ui/src/layout_pages.rs",
   "test": "cargo test -p vx-ui layout_pages::tests",
-  "notes": "DISPUTED (Decisions.md 22): the key table is ported and tested (keys::up_down); the Prism widget it belongs to (prismlayout/addinstance.js) is not drawn natively, so no key reaches it."
+  "notes": "DISPUTED (Decisions.md 23): Prism's New Instance table is not drawn (see layout/prismlayout/addinstance)."
  },
  {
   "id": "shortcut/key/addinstance/ArrowUp",
@@ -597,7 +597,7 @@
   "status": "disputed",
   "rust_path": "crates/vx-ui/src/layout_pages.rs",
   "test": "cargo test -p vx-ui layout_pages::tests",
-  "notes": "DISPUTED (Decisions.md 22): the key table is ported and tested (keys::up_down); the Prism widget it belongs to (prismlayout/addinstance.js) is not drawn natively, so no key reaches it."
+  "notes": "DISPUTED (Decisions.md 23): Prism's New Instance table is not drawn (see layout/prismlayout/addinstance)."
  },
  {
   "id": "shortcut/key/browse/Enter",
@@ -607,7 +607,7 @@
   "status": "disputed",
   "rust_path": "crates/vx-ui/src/layout_pages.rs",
   "test": "cargo test -p vx-ui layout_pages::tests",
-  "notes": "DISPUTED (Decisions.md 22): the key table is ported and tested (keys::is_enter); the Prism widget it belongs to (prismlayout/browse.js) is not drawn natively, so no key reaches it."
+  "notes": "DISPUTED (Decisions.md 23): Prism's resource browser is not drawn (see layout/prismlayout/browse)."
  },
  {
   "id": "shortcut/key/gpages/Enter",
@@ -617,47 +617,47 @@
   "status": "disputed",
   "rust_path": "crates/vx-ui/src/layout_pages.rs",
   "test": "cargo test -p vx-ui layout_pages::tests",
-  "notes": "DISPUTED (Decisions.md 22): the key table is ported and tested (keys::is_enter); the Prism widget it belongs to (prismlayout/gpages.js) is not drawn natively, so no key reaches it."
+  "notes": "DISPUTED (Decisions.md 23): Prism's global pages are not drawn (see layout/prismlayout/gpages)."
  },
  {
   "id": "shortcut/key/instance/ArrowDown",
   "kind": "shortcut",
   "source": "vortexmc/ui/js/layouts/prismlayout/instance.js:102",
   "phase": "U3",
-  "status": "disputed",
-  "rust_path": "crates/vx-ui/src/layout_pages.rs",
+  "status": "done",
+  "rust_path": "crates/vx-ui/src/pages_u5/tiles.rs",
   "test": "cargo test -p vx-ui layout_pages::tests",
-  "notes": "DISPUTED (Decisions.md 22): the key table is ported and tested (keys::tab_list); the Prism widget it belongs to (prismlayout/instance.js) is not drawn natively, so no key reaches it."
+  "notes": "Prism's side list (SideTabs) runs keys::tab_list."
  },
  {
   "id": "shortcut/key/instance/ArrowUp",
   "kind": "shortcut",
   "source": "vortexmc/ui/js/layouts/prismlayout/instance.js:102",
   "phase": "U3",
-  "status": "disputed",
-  "rust_path": "crates/vx-ui/src/layout_pages.rs",
+  "status": "done",
+  "rust_path": "crates/vx-ui/src/pages_u5/tiles.rs",
   "test": "cargo test -p vx-ui layout_pages::tests",
-  "notes": "DISPUTED (Decisions.md 22): the key table is ported and tested (keys::tab_list); the Prism widget it belongs to (prismlayout/instance.js) is not drawn natively, so no key reaches it."
+  "notes": "Prism's side list (SideTabs) runs keys::tab_list."
  },
  {
   "id": "shortcut/key/instance/Home",
   "kind": "shortcut",
   "source": "vortexmc/ui/js/layouts/prismlayout/instance.js:102",
   "phase": "U3",
-  "status": "disputed",
-  "rust_path": "crates/vx-ui/src/layout_pages.rs",
+  "status": "done",
+  "rust_path": "crates/vx-ui/src/pages_u5/tiles.rs",
   "test": "cargo test -p vx-ui layout_pages::tests",
-  "notes": "DISPUTED (Decisions.md 22): the key table is ported and tested (keys::tab_list); the Prism widget it belongs to (prismlayout/instance.js) is not drawn natively, so no key reaches it."
+  "notes": "Prism's side list (SideTabs) runs keys::tab_list."
  },
  {
   "id": "shortcut/key/instance/End",
   "kind": "shortcut",
   "source": "vortexmc/ui/js/layouts/prismlayout/instance.js:102",
   "phase": "U3",
-  "status": "disputed",
-  "rust_path": "crates/vx-ui/src/layout_pages.rs",
+  "status": "done",
+  "rust_path": "crates/vx-ui/src/pages_u5/tiles.rs",
   "test": "cargo test -p vx-ui layout_pages::tests",
-  "notes": "DISPUTED (Decisions.md 22): the key table is ported and tested (keys::tab_list); the Prism widget it belongs to (prismlayout/instance.js) is not drawn natively, so no key reaches it."
+  "notes": "Prism's side list (SideTabs) runs keys::tab_list."
  },
  {
   "id": "shortcut/key/kit/Enter",
@@ -667,7 +667,7 @@
   "status": "disputed",
   "rust_path": "crates/vx-ui/src/layout_pages.rs",
   "test": "cargo test -p vx-ui layout_pages::tests",
-  "notes": "DISPUTED (Decisions.md 22): the key table is ported and tested (keys::list_key / is_menu); the Prism widget it belongs to (prismlayout/kit.js) is not drawn natively, so no key reaches it."
+  "notes": "DISPUTED (Decisions.md 23): Prism's list widget is not drawn (see layout/prismlayout/kit)."
  },
  {
   "id": "shortcut/key/kit/ContextMenu",
@@ -677,7 +677,7 @@
   "status": "disputed",
   "rust_path": "crates/vx-ui/src/layout_pages.rs",
   "test": "cargo test -p vx-ui layout_pages::tests",
-  "notes": "DISPUTED (Decisions.md 22): the key table is ported and tested (keys::list_key / is_menu); the Prism widget it belongs to (prismlayout/kit.js) is not drawn natively, so no key reaches it."
+  "notes": "DISPUTED (Decisions.md 23): Prism's list widget is not drawn (see layout/prismlayout/kit)."
  },
  {
   "id": "shortcut/key/kit/F10",
@@ -687,7 +687,7 @@
   "status": "disputed",
   "rust_path": "crates/vx-ui/src/layout_pages.rs",
   "test": "cargo test -p vx-ui layout_pages::tests",
-  "notes": "DISPUTED (Decisions.md 22): the key table is ported and tested (keys::list_key / is_menu); the Prism widget it belongs to (prismlayout/kit.js) is not drawn natively, so no key reaches it."
+  "notes": "DISPUTED (Decisions.md 23): Prism's list widget is not drawn (see layout/prismlayout/kit)."
  },
  {
   "id": "shortcut/key/logpage/Enter",
@@ -697,7 +697,7 @@
   "status": "disputed",
   "rust_path": "crates/vx-ui/src/layout_pages.rs",
   "test": "cargo test -p vx-ui layout_pages::tests",
-  "notes": "DISPUTED (Decisions.md 22): the key table is ported and tested (keys::find_key); the Prism widget it belongs to (prismlayout/logpage.js) is not drawn natively, so no key reaches it."
+  "notes": "DISPUTED (Decisions.md 23): The console's find-next (Enter, F3) is not wired: the shared console filters lines instead of stepping through hits."
  },
  {
   "id": "shortcut/key/logpage/F3",
@@ -707,127 +707,127 @@
   "status": "disputed",
   "rust_path": "crates/vx-ui/src/layout_pages.rs",
   "test": "cargo test -p vx-ui layout_pages::tests",
-  "notes": "DISPUTED (Decisions.md 22): the key table is ported and tested (keys::find_key); the Prism widget it belongs to (prismlayout/logpage.js) is not drawn natively, so no key reaches it."
+  "notes": "DISPUTED (Decisions.md 23): The console's find-next (Enter, F3) is not wired: the shared console filters lines instead of stepping through hits."
  },
  {
   "id": "shortcut/key/main/ArrowLeft",
   "kind": "shortcut",
   "source": "vortexmc/ui/js/layouts/prismlayout/main.js:237",
   "phase": "U3",
-  "status": "disputed",
-  "rust_path": "crates/vx-ui/src/layout_pages.rs",
-  "test": "cargo test -p vx-ui layout_pages::tests",
-  "notes": "DISPUTED (Decisions.md 22): the key table is ported and tested (keys::grid_step / tile_key / chord / TypeAhead); the Prism widget it belongs to (prismlayout/main.js) is not drawn natively, so no key reaches it."
+  "status": "done",
+  "rust_path": "crates/vx-ui/src/tile_view.rs",
+  "test": "cargo test -p vx-ui tile_view::tests",
+  "notes": "Prism's tile view (PrismTiles, tile_view::on_key) runs the key table."
  },
  {
   "id": "shortcut/key/main/ArrowRight",
   "kind": "shortcut",
   "source": "vortexmc/ui/js/layouts/prismlayout/main.js:237",
   "phase": "U3",
-  "status": "disputed",
-  "rust_path": "crates/vx-ui/src/layout_pages.rs",
-  "test": "cargo test -p vx-ui layout_pages::tests",
-  "notes": "DISPUTED (Decisions.md 22): the key table is ported and tested (keys::grid_step / tile_key / chord / TypeAhead); the Prism widget it belongs to (prismlayout/main.js) is not drawn natively, so no key reaches it."
+  "status": "done",
+  "rust_path": "crates/vx-ui/src/tile_view.rs",
+  "test": "cargo test -p vx-ui tile_view::tests",
+  "notes": "Prism's tile view (PrismTiles, tile_view::on_key) runs the key table."
  },
  {
   "id": "shortcut/key/main/Home",
   "kind": "shortcut",
   "source": "vortexmc/ui/js/layouts/prismlayout/main.js:238",
   "phase": "U3",
-  "status": "disputed",
-  "rust_path": "crates/vx-ui/src/layout_pages.rs",
-  "test": "cargo test -p vx-ui layout_pages::tests",
-  "notes": "DISPUTED (Decisions.md 22): the key table is ported and tested (keys::grid_step / tile_key / chord / TypeAhead); the Prism widget it belongs to (prismlayout/main.js) is not drawn natively, so no key reaches it."
+  "status": "done",
+  "rust_path": "crates/vx-ui/src/tile_view.rs",
+  "test": "cargo test -p vx-ui tile_view::tests",
+  "notes": "Prism's tile view (PrismTiles, tile_view::on_key) runs the key table."
  },
  {
   "id": "shortcut/key/main/End",
   "kind": "shortcut",
   "source": "vortexmc/ui/js/layouts/prismlayout/main.js:238",
   "phase": "U3",
-  "status": "disputed",
-  "rust_path": "crates/vx-ui/src/layout_pages.rs",
-  "test": "cargo test -p vx-ui layout_pages::tests",
-  "notes": "DISPUTED (Decisions.md 22): the key table is ported and tested (keys::grid_step / tile_key / chord / TypeAhead); the Prism widget it belongs to (prismlayout/main.js) is not drawn natively, so no key reaches it."
+  "status": "done",
+  "rust_path": "crates/vx-ui/src/tile_view.rs",
+  "test": "cargo test -p vx-ui tile_view::tests",
+  "notes": "Prism's tile view (PrismTiles, tile_view::on_key) runs the key table."
  },
  {
   "id": "shortcut/key/main/ArrowDown",
   "kind": "shortcut",
   "source": "vortexmc/ui/js/layouts/prismlayout/main.js:240",
   "phase": "U3",
-  "status": "disputed",
-  "rust_path": "crates/vx-ui/src/layout_pages.rs",
-  "test": "cargo test -p vx-ui layout_pages::tests",
-  "notes": "DISPUTED (Decisions.md 22): the key table is ported and tested (keys::grid_step / tile_key / chord / TypeAhead); the Prism widget it belongs to (prismlayout/main.js) is not drawn natively, so no key reaches it."
+  "status": "done",
+  "rust_path": "crates/vx-ui/src/tile_view.rs",
+  "test": "cargo test -p vx-ui tile_view::tests",
+  "notes": "Prism's tile view (PrismTiles, tile_view::on_key) runs the key table."
  },
  {
   "id": "shortcut/key/main/F5",
   "kind": "shortcut",
   "source": "vortexmc/ui/js/layouts/prismlayout/main.js:251",
   "phase": "U3",
-  "status": "disputed",
-  "rust_path": "crates/vx-ui/src/layout_pages.rs",
-  "test": "cargo test -p vx-ui layout_pages::tests",
-  "notes": "DISPUTED (Decisions.md 22): the key table is ported and tested (keys::grid_step / tile_key / chord / TypeAhead); the Prism widget it belongs to (prismlayout/main.js) is not drawn natively, so no key reaches it."
+  "status": "done",
+  "rust_path": "crates/vx-ui/src/tile_view.rs",
+  "test": "cargo test -p vx-ui tile_view::tests",
+  "notes": "Prism's tile view (PrismTiles, tile_view::on_key) runs the key table."
  },
  {
   "id": "shortcut/key/main/Enter",
   "kind": "shortcut",
   "source": "vortexmc/ui/js/layouts/prismlayout/main.js:253",
   "phase": "U3",
-  "status": "disputed",
-  "rust_path": "crates/vx-ui/src/layout_pages.rs",
-  "test": "cargo test -p vx-ui layout_pages::tests",
-  "notes": "DISPUTED (Decisions.md 22): the key table is ported and tested (keys::grid_step / tile_key / chord / TypeAhead); the Prism widget it belongs to (prismlayout/main.js) is not drawn natively, so no key reaches it."
+  "status": "done",
+  "rust_path": "crates/vx-ui/src/tile_view.rs",
+  "test": "cargo test -p vx-ui tile_view::tests",
+  "notes": "Prism's tile view (PrismTiles, tile_view::on_key) runs the key table."
  },
  {
   "id": "shortcut/key/main/F2",
   "kind": "shortcut",
   "source": "vortexmc/ui/js/layouts/prismlayout/main.js:254",
   "phase": "U3",
-  "status": "disputed",
-  "rust_path": "crates/vx-ui/src/layout_pages.rs",
-  "test": "cargo test -p vx-ui layout_pages::tests",
-  "notes": "DISPUTED (Decisions.md 22): the key table is ported and tested (keys::grid_step / tile_key / chord / TypeAhead); the Prism widget it belongs to (prismlayout/main.js) is not drawn natively, so no key reaches it."
+  "status": "done",
+  "rust_path": "crates/vx-ui/src/tile_view.rs",
+  "test": "cargo test -p vx-ui tile_view::tests",
+  "notes": "Prism's tile view (PrismTiles, tile_view::on_key) runs the key table."
  },
  {
   "id": "shortcut/key/main/Delete",
   "kind": "shortcut",
   "source": "vortexmc/ui/js/layouts/prismlayout/main.js:255",
   "phase": "U3",
-  "status": "disputed",
-  "rust_path": "crates/vx-ui/src/layout_pages.rs",
-  "test": "cargo test -p vx-ui layout_pages::tests",
-  "notes": "DISPUTED (Decisions.md 22): the key table is ported and tested (keys::grid_step / tile_key / chord / TypeAhead); the Prism widget it belongs to (prismlayout/main.js) is not drawn natively, so no key reaches it."
+  "status": "done",
+  "rust_path": "crates/vx-ui/src/tile_view.rs",
+  "test": "cargo test -p vx-ui tile_view::tests",
+  "notes": "Prism's tile view (PrismTiles, tile_view::on_key) runs the key table."
  },
  {
   "id": "shortcut/key/main/Backspace",
   "kind": "shortcut",
   "source": "vortexmc/ui/js/layouts/prismlayout/main.js:255",
   "phase": "U3",
-  "status": "disputed",
-  "rust_path": "crates/vx-ui/src/layout_pages.rs",
-  "test": "cargo test -p vx-ui layout_pages::tests",
-  "notes": "DISPUTED (Decisions.md 22): the key table is ported and tested (keys::grid_step / tile_key / chord / TypeAhead); the Prism widget it belongs to (prismlayout/main.js) is not drawn natively, so no key reaches it."
+  "status": "done",
+  "rust_path": "crates/vx-ui/src/tile_view.rs",
+  "test": "cargo test -p vx-ui tile_view::tests",
+  "notes": "Prism's tile view (PrismTiles, tile_view::on_key) runs the key table."
  },
  {
   "id": "shortcut/key/main/ContextMenu",
   "kind": "shortcut",
   "source": "vortexmc/ui/js/layouts/prismlayout/main.js:256",
   "phase": "U3",
-  "status": "disputed",
-  "rust_path": "crates/vx-ui/src/layout_pages.rs",
-  "test": "cargo test -p vx-ui layout_pages::tests",
-  "notes": "DISPUTED (Decisions.md 22): the key table is ported and tested (keys::grid_step / tile_key / chord / TypeAhead); the Prism widget it belongs to (prismlayout/main.js) is not drawn natively, so no key reaches it."
+  "status": "done",
+  "rust_path": "crates/vx-ui/src/tile_view.rs",
+  "test": "cargo test -p vx-ui tile_view::tests",
+  "notes": "Prism's tile view (PrismTiles, tile_view::on_key) runs the key table."
  },
  {
   "id": "shortcut/key/main/F10",
   "kind": "shortcut",
   "source": "vortexmc/ui/js/layouts/prismlayout/main.js:256",
   "phase": "U3",
-  "status": "disputed",
-  "rust_path": "crates/vx-ui/src/layout_pages.rs",
-  "test": "cargo test -p vx-ui layout_pages::tests",
-  "notes": "DISPUTED (Decisions.md 22): the key table is ported and tested (keys::grid_step / tile_key / chord / TypeAhead); the Prism widget it belongs to (prismlayout/main.js) is not drawn natively, so no key reaches it."
+  "status": "done",
+  "rust_path": "crates/vx-ui/src/tile_view.rs",
+  "test": "cargo test -p vx-ui tile_view::tests",
+  "notes": "Prism's tile view (PrismTiles, tile_view::on_key) runs the key table."
  },
  {
   "id": "shortcut/key/main/p",
@@ -837,67 +837,67 @@
   "status": "disputed",
   "rust_path": "crates/vx-ui/src/layout_pages.rs",
   "test": "cargo test -p vx-ui layout_pages::tests",
-  "notes": "DISPUTED (Decisions.md 22): the key table is ported and tested (keys::grid_step / tile_key / chord / TypeAhead); the Prism widget it belongs to (prismlayout/main.js) is not drawn natively, so no key reaches it."
+  "notes": "DISPUTED (Decisions.md 23): Ctrl+Shift+P: the command palette is not hosted in the app window yet (kit::palette runs in the gallery only), so the key is ignored."
  },
  {
   "id": "shortcut/key/main/k",
   "kind": "shortcut",
   "source": "vortexmc/ui/js/layouts/prismlayout/main.js:279",
   "phase": "U3",
-  "status": "disputed",
-  "rust_path": "crates/vx-ui/src/layout_pages.rs",
-  "test": "cargo test -p vx-ui layout_pages::tests",
-  "notes": "DISPUTED (Decisions.md 22): the key table is ported and tested (keys::grid_step / tile_key / chord / TypeAhead); the Prism widget it belongs to (prismlayout/main.js) is not drawn natively, so no key reaches it."
+  "status": "done",
+  "rust_path": "crates/vx-ui/src/tile_view.rs",
+  "test": "cargo test -p vx-ui tile_view::tests",
+  "notes": "Prism's tile view (PrismTiles, tile_view::on_key) runs the key table."
  },
  {
   "id": "shortcut/key/main/i",
   "kind": "shortcut",
   "source": "vortexmc/ui/js/layouts/prismlayout/main.js:280",
   "phase": "U3",
-  "status": "disputed",
-  "rust_path": "crates/vx-ui/src/layout_pages.rs",
-  "test": "cargo test -p vx-ui layout_pages::tests",
-  "notes": "DISPUTED (Decisions.md 22): the key table is ported and tested (keys::grid_step / tile_key / chord / TypeAhead); the Prism widget it belongs to (prismlayout/main.js) is not drawn natively, so no key reaches it."
+  "status": "done",
+  "rust_path": "crates/vx-ui/src/tile_view.rs",
+  "test": "cargo test -p vx-ui tile_view::tests",
+  "notes": "Prism's tile view (PrismTiles, tile_view::on_key) runs the key table."
  },
  {
   "id": "shortcut/key/main/g",
   "kind": "shortcut",
   "source": "vortexmc/ui/js/layouts/prismlayout/main.js:281",
   "phase": "U3",
-  "status": "disputed",
-  "rust_path": "crates/vx-ui/src/layout_pages.rs",
-  "test": "cargo test -p vx-ui layout_pages::tests",
-  "notes": "DISPUTED (Decisions.md 22): the key table is ported and tested (keys::grid_step / tile_key / chord / TypeAhead); the Prism widget it belongs to (prismlayout/main.js) is not drawn natively, so no key reaches it."
+  "status": "done",
+  "rust_path": "crates/vx-ui/src/tile_view.rs",
+  "test": "cargo test -p vx-ui tile_view::tests",
+  "notes": "Prism's tile view (PrismTiles, tile_view::on_key) runs the key table."
  },
  {
   "id": "shortcut/key/misc/Delete",
   "kind": "shortcut",
   "source": "vortexmc/ui/js/layouts/prismlayout/misc.js:138",
   "phase": "U3",
-  "status": "disputed",
-  "rust_path": "crates/vx-ui/src/layout_pages.rs",
+  "status": "done",
+  "rust_path": "crates/vx-ui/src/pages_u5/tiles.rs",
   "test": "cargo test -p vx-ui layout_pages::tests",
-  "notes": "DISPUTED (Decisions.md 22): the key table is ported and tested (keys::shot_key); the Prism widget it belongs to (prismlayout/misc.js) is not drawn natively, so no key reaches it."
+  "notes": "Prism's screenshots grid runs keys::shot_key (Ctrl+A picks all; Ctrl+C copy stays on Export: no image clipboard)."
  },
  {
   "id": "shortcut/key/misc/Enter",
   "kind": "shortcut",
   "source": "vortexmc/ui/js/layouts/prismlayout/misc.js:141",
   "phase": "U3",
-  "status": "disputed",
-  "rust_path": "crates/vx-ui/src/layout_pages.rs",
+  "status": "done",
+  "rust_path": "crates/vx-ui/src/pages_u5/tiles.rs",
   "test": "cargo test -p vx-ui layout_pages::tests",
-  "notes": "DISPUTED (Decisions.md 22): the key table is ported and tested (keys::shot_key); the Prism widget it belongs to (prismlayout/misc.js) is not drawn natively, so no key reaches it."
+  "notes": "Prism's screenshots grid runs keys::shot_key (Ctrl+A picks all; Ctrl+C copy stays on Export: no image clipboard)."
  },
  {
   "id": "shortcut/key/state/Enter",
   "kind": "shortcut",
   "source": "vortexmc/ui/js/layouts/prismlayout/state.js:47",
   "phase": "U3",
-  "status": "disputed",
-  "rust_path": "crates/vx-ui/src/layout_pages.rs",
+  "status": "done",
+  "rust_path": "crates/vx-ui/src/pages_u5/dialogs.rs",
   "test": "cargo test -p vx-ui layout_pages::tests",
-  "notes": "DISPUTED (Decisions.md 22): the key table is ported and tested (keys::is_enter); the Prism widget it belongs to (prismlayout/state.js) is not drawn natively, so no key reaches it."
+  "notes": "Enter in the Change Group dialog's field presses its primary button (Dlg.primary)."
  },
  {
   "id": "shortcut/key/install/manual_download",
