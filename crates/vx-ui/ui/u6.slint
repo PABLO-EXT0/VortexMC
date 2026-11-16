@@ -6,7 +6,7 @@
 import { Theme, Skin } from "theme.slint";
 import { Bodies } from "bodies.slint";
 import { TextEdit } from "std-widgets.slint";
-import { Btn, Badge, Chip, Banner, ProgressBar, Check, Field, TabsRow, TabInfo, EmptyCard, Icon, Skeleton, DialogFrame, ToastView } from "kit.slint";
+import { WrapText, Btn, Badge, Chip, Banner, ProgressBar, Check, Field, TabsRow, TabInfo, EmptyCard, Icon, Skeleton, DialogFrame, ToastView } from "kit.slint";
 
 export struct U6Tag { kind: string, text: string }
 // kind: primary | secondary | ghost | danger | danger-quiet; icon-only when label is empty
@@ -213,9 +213,9 @@ component U6DialogView inherits Rectangle {
                 width: dlgflick.width;
                 spacing: Theme.space-3;
                 for b in U6Data.dlg-blocks: VerticalLayout {
-                    if b.kind == "text": Text { text: b.text; color: Theme.text-1; wrap: word-wrap; }
-                    if b.kind == "dim": Text { text: b.text; color: Theme.text-2; wrap: word-wrap; }
-                    if b.kind == "warn": Text { text: b.text; color: Theme.warn; wrap: word-wrap; }
+                    if b.kind == "text": WrapText { text: b.text; ink: Theme.text-1; }
+                    if b.kind == "dim": WrapText { text: b.text; ink: Theme.text-2; }
+                    if b.kind == "warn": WrapText { text: b.text; ink: Theme.warn; }
                     if b.kind == "mono": Text { text: b.text; color: Theme.text-2; font-family: "monospace"; wrap: word-wrap; }
                     if b.kind == "heading": Text { text: b.text; color: Theme.text-1; font-weight: 600; }
                     if b.kind == "kv": HorizontalLayout { spacing: Theme.space-3; Text { text: b.title; color: Theme.text-3; width: 120px; } Text { text: b.text; color: Theme.text-1; wrap: word-wrap; horizontal-stretch: 1; } }
@@ -240,7 +240,7 @@ component U6DialogView inherits Rectangle {
                         accessible-label: b.title;
                         accessible-enabled: b.enabled;
                         accessible-action-default => { if b.enabled { U6Data.act("dialog.link", b.id, ""); } }
-                        l := VerticalLayout { padding: Theme.space-3; spacing: 2px; Text { text: b.title; color: Theme.text-1; font-weight: 600; overflow: elide; } Text { text: b.text; color: Theme.text-3; font-size: Theme.fs-sm; wrap: word-wrap; } }
+                        l := VerticalLayout { padding: Theme.space-3; spacing: 2px; Text { text: b.title; color: Theme.text-1; font-weight: 600; overflow: elide; } WrapText { text: b.text; ink: Theme.text-3; font-size: Theme.fs-sm; } }
                         lta := TouchArea { enabled: b.enabled; mouse-cursor: pointer; clicked => { U6Data.act("dialog.link", b.id, ""); } }
                     }
                     if b.kind == "progress": VerticalLayout { spacing: 6px; ProgressBar { value: b.value; } Text { text: b.text; color: Theme.text-2; font-size: Theme.fs-sm; } }
@@ -326,7 +326,7 @@ export component U6Host inherits Rectangle {
             VerticalLayout {
                 horizontal-stretch: 1;
                 Text { text: U6Data.heading; color: Theme.text-1; font-family: Theme.font-display; font-size: Theme.fs-xl; font-weight: 700; accessible-role: AccessibleRole.text; }
-                if U6Data.subheading != "": Text { text: U6Data.subheading; color: Theme.text-2; wrap: word-wrap; }
+                if U6Data.subheading != "": WrapText { text: U6Data.subheading; ink: Theme.text-2; }
             }
             HorizontalLayout { spacing: Theme.space-2; alignment: end; for a in U6Data.toolbar: ActBtn { a: a; y: 0; clicked => { U6Data.act("toolbar", a.id, ""); } } }
         }
@@ -370,7 +370,7 @@ export component U6Host inherits Rectangle {
             }
             if n.act-id != "": HorizontalLayout { alignment: start; Btn { label: n.act-label; variant: "primary"; clicked => { U6Data.act("notice", n.act-id, ""); } } }
         }
-        if U6Data.meter >= 0: VerticalLayout { spacing: 6px; Text { text: U6Data.meter-text; color: Theme.text-2; font-size: Theme.fs-sm; wrap: word-wrap; } ProgressBar { value: U6Data.meter; } }
+        if U6Data.meter >= 0: VerticalLayout { spacing: 6px; WrapText { text: U6Data.meter-text; ink: Theme.text-2; font-size: Theme.fs-sm; } ProgressBar { value: U6Data.meter; } }
         if U6Data.selected-text != "": HorizontalLayout { spacing: Theme.space-2; Text { text: U6Data.selected-text; color: Theme.text-1; vertical-alignment: center; accessible-role: AccessibleRole.text; } for a in U6Data.selection-acts: ActBtn { a: a; clicked => { U6Data.act("selection", a.id, ""); } } }
         if U6Data.count-text != "": Text { text: U6Data.count-text; color: Theme.text-3; font-size: Theme.fs-sm; accessible-role: AccessibleRole.text; }
         body := Rectangle {
@@ -410,7 +410,7 @@ export component U6Host inherits Rectangle {
             }
             }
         }
-        if U6Data.drop-hint != "": Text { text: U6Data.drop-hint; color: Theme.text-3; font-size: Theme.fs-sm; wrap: word-wrap; }
+        if U6Data.drop-hint != "": WrapText { text: U6Data.drop-hint; ink: Theme.text-3; font-size: Theme.fs-sm; }
     }
     if U6Data.pick-open: U6PickView { }
     if U6Data.dlg-open: U6DialogView { }

@@ -951,6 +951,7 @@ export component InstancePage inherits Rectangle {
                     spacing: 4px;
                     HorizontalLayout {
                         spacing: Theme.space-2;
+                        alignment: start;
                         Text { text: IData.name; color: Theme.text-1; font-family: Theme.font-display; font-size: Theme.fs-xl; font-weight: 700; accessible-role: text; overflow: elide; }
                         if IData.channel != "": Badge { text: IData.channel; kind: "accent"; y: (parent.height - self.height) / 2; }
                     }

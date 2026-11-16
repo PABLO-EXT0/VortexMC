@@ -131,7 +131,7 @@ export component AppWindow inherits Window {
           Rectangle {
             background: LayoutTheme.backdrop-on ? transparent : Theme.bg;
             VerticalLayout {
-                visible: !pages-u4.show-pages && IData.page == "";
+                visible: !root.u6-visible && !pages-u4.show-pages && IData.page == "";
                 alignment: center;
                 spacing: Theme.space-3;
                 Text {

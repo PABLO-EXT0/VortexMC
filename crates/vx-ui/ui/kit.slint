@@ -37,6 +37,35 @@ export struct Swatch { color: color, hex: string }
 export struct MdLine { kind: string, text: string }
 export struct PaletteLine { kind: string, label: string, hint: string, icon: string, current: bool }
 
+// A wrapping paragraph that reports its true height. A bare wrapped Text inside a stretched layout reports one line
+// to its parent, so cards under it came out too short and the text ran over the next card (native.rs owner shots).
+export component WrapText inherits Rectangle {
+    in property <string> text;
+    in property <brush> ink: Theme.text-2;
+    in property <length> font-size: Theme.fs-md;
+    in property <int> font-weight: 400;
+    in property <TextHorizontalAlignment> horizontal-alignment: left;
+    // reading t.width makes the height follow the width (a Text's own height-for-width is not tracked by its parent)
+    property <length> h: max(t.preferred-height, t.width * 0);
+    min-height: root.h;
+    preferred-height: root.h;
+    max-height: root.h;
+    preferred-width: t.preferred-width;
+    accessible-role: AccessibleRole.text;
+    accessible-label: root.text;
+    t := Text {
+        x: 0px;
+        y: 0px;
+        width: parent.width;
+        text: root.text;
+        color: root.ink;
+        font-size: root.font-size;
+        font-weight: root.font-weight;
+        horizontal-alignment: root.horizontal-alignment;
+        wrap: word-wrap;
+    }
+}
+
 export component Icon inherits Image {
     in property <string> name;
     in property <length> size: 16px;
@@ -245,8 +274,8 @@ export component Banner inherits Rectangle {
         Icon { name: root.kind == "success" ? "circle-check" : root.kind == "warning" ? "triangle-alert" : root.kind == "danger" ? "circle-x" : root.kind == "offline" ? "wifi-off" : "info"; tint: root.ink; y: 0px; }
         VerticalLayout {
             spacing: 2px;
-            if root.title != "": Text { text: root.title; color: Theme.text-1; font-weight: 600; wrap: word-wrap; }
-            if root.body != "": Text { text: root.body; color: Theme.text-2; wrap: word-wrap; }
+            if root.title != "": WrapText { text: root.title; ink: Theme.text-1; font-weight: 600; }
+            if root.body != "": WrapText { text: root.body; ink: Theme.text-2; }
         }
         if root.dismissable: Rectangle {
             width: 24px;
@@ -561,8 +590,8 @@ export component Check inherits Rectangle {
             if root.radio && root.checked: Rectangle { width: 8px; height: 8px; border-radius: 4px; background: Theme.accent; }
         }
         VerticalLayout {
-            Text { text: root.label; color: Theme.text-1; wrap: word-wrap; }
-            if root.hint != "": Text { text: root.hint; color: Theme.text-3; font-size: Theme.fs-sm; wrap: word-wrap; }
+            WrapText { text: root.label; ink: Theme.text-1; }
+            if root.hint != "": WrapText { text: root.hint; ink: Theme.text-3; font-size: Theme.fs-sm; }
         }
     }
     TouchArea { enabled: !root.disabled; mouse-cursor: pointer; clicked => { root.checked = !root.checked; Sfx.cue(root.checked ? "toggle-on" : "toggle-off"); root.toggled(root.checked); } }
@@ -590,7 +619,7 @@ export component Radio inherits Rectangle {
             background: Theme.surface-1;
             if root.checked: Rectangle { width: 8px; height: 8px; border-radius: 4px; background: Theme.accent; }
         }
-        Text { text: root.label; color: Theme.text-1; wrap: word-wrap; }
+        WrapText { text: root.label; ink: Theme.text-1; }
     }
     TouchArea { enabled: !root.disabled; mouse-cursor: pointer; clicked => { root.chose(); } }
     fs := FocusScope { enabled: !root.disabled; key-pressed(e) => { if e.text == " " { root.chose(); return accept; } reject } }
@@ -976,6 +1005,7 @@ export component EmptyCard inherits Rectangle {
     in property <string> body;
     in property <bool> danger: false;
     in property <bool> flat: false;
+    max-height: root.flat ? 100000px : 320px;
     background: root.flat ? transparent : Theme.surface-1;
     border-radius: Theme.radius;
     border-width: root.flat ? 0px : 1px;
@@ -993,8 +1023,8 @@ export component EmptyCard inherits Rectangle {
             background: root.danger ? Theme.danger-soft : Theme.accent-soft;
             Icon { name: root.icon; size: 24px; tint: root.danger ? Theme.danger : Theme.accent-text; x: 12px; y: 12px; }
         }
-        Text { text: root.title; color: Theme.text-1; font-size: Theme.fs-lg; font-weight: 600; horizontal-alignment: center; wrap: word-wrap; }
-        Text { text: root.body; color: Theme.text-2; horizontal-alignment: center; wrap: word-wrap; }
+        WrapText { text: root.title; ink: Theme.text-1; font-size: Theme.fs-lg; font-weight: 600; horizontal-alignment: center; }
+        WrapText { text: root.body; ink: Theme.text-2; horizontal-alignment: center; }
         @children
     }
 }
@@ -1097,8 +1127,8 @@ export component NotifyRowView inherits Rectangle {
         VerticalLayout {
             spacing: 2px;
             horizontal-stretch: 1;
-            Text { text: root.title; color: Theme.text-1; font-weight: 600; wrap: word-wrap; }
-            if root.body != "": Text { text: root.body; color: Theme.text-2; wrap: word-wrap; }
+            WrapText { text: root.title; ink: Theme.text-1; font-weight: 600; }
+            if root.body != "": WrapText { text: root.body; ink: Theme.text-2; }
             HorizontalLayout {
                 spacing: 6px;
                 alignment: start;
@@ -1319,7 +1349,7 @@ export component DropBox inherits Rectangle {
         spacing: 4px;
         HorizontalLayout { alignment: center; if root.state == "busy": ProgressRing { size: 24px; } if root.state != "busy": Icon { name: root.state == "done" ? "circle-check" : root.state == "error" ? "circle-x" : "upload"; size: 24px; tint: root.state == "error" ? Theme.danger : Theme.text-2; } }
         Text { text: root.title; color: Theme.text-1; font-weight: 600; horizontal-alignment: center; }
-        Text { text: root.hint; color: root.state == "error" ? Theme.danger : Theme.text-3; font-size: Theme.fs-sm; horizontal-alignment: center; wrap: word-wrap; }
+        WrapText { text: root.hint; ink: root.state == "error" ? Theme.danger : Theme.text-3; font-size: Theme.fs-sm; horizontal-alignment: center; }
     }
     TouchArea { enabled: !root.disabled; mouse-cursor: pointer; clicked => { root.activated(); } }
     fs := FocusScope { enabled: !root.disabled; key-pressed(e) => { if e.text == Key.Return || e.text == " " { root.activated(); return accept; } reject } }

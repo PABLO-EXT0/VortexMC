@@ -45,11 +45,12 @@ impl Default for Icons {
 
 /// Decode a file at display size (never kept at full size).
 pub fn decode_file(path: &std::path::Path) -> Option<Pixels> {
-    let buf = Image::load_from_path(path).ok()?.to_rgba8()?;
+    // the `image` crate sniffs the real format: a cached .png that holds webp or jpeg decodes instead of failing noisily
+    let buf = image::open(path).ok()?.to_rgba8();
     let src = Pixels {
         w: buf.width(),
         h: buf.height(),
-        rgba: buf.as_bytes().to_vec(),
+        rgba: buf.into_raw(),
     };
     let (w, h) = fit(src.w, src.h, ICON_PX);
     Some(shrink(&src, w, h))

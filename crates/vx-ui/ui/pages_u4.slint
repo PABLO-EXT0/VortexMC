@@ -3,7 +3,7 @@
 // Cards are the plain translucent fills of glass.css "repeated items"; pages animate their own colours (Decisions.md 6).
 
 import { Theme, Skin } from "theme.slint";
-import { Btn, Badge, Banner, Field, Icon, EmptyCard, ProgressBar, ProgressRing, Skeleton, Segmented, DialogFrame, DialogActions, StatTile, SignalBars, Chip } from "kit.slint";
+import { WrapText, Btn, Badge, Banner, Field, Icon, EmptyCard, ProgressBar, ProgressRing, Skeleton, Segmented, DialogFrame, DialogActions, StatTile, SignalBars, Chip } from "kit.slint";
 
 export struct MarkRow { label: string, kind: string, dot: bool }
 export struct AcctRow { id: string, name: string, kind: string, marks: [MarkRow], face: image, has-face: bool, letter: string, again: bool, out: bool }
@@ -400,9 +400,8 @@ component H3 inherits Text {
     font-family: Theme.font-display;
 }
 
-component Dim inherits Text {
-    color: Theme.text-2;
-    wrap: word-wrap;
+component Dim inherits WrapText {
+    ink: Theme.text-2;
 }
 
 // the face of a player: the skin's head drawn pixel-crisp, or the lettered tile
@@ -430,10 +429,12 @@ component MarkList inherits HorizontalLayout {
 
 component Page inherits Rectangle {
     // a scrolling page body with the app's page padding
+    clip: true;
     f := Flickable {
         content-height: inner.preferred-height + Skin.page-pad * 2;
         content-width: root.width;
         inner := VerticalLayout {
+            width: root.width;
             padding: Skin.page-pad;
             spacing: Theme.space-4;
             @children
@@ -512,6 +513,7 @@ component AccountsPage inherits Page {
         HorizontalLayout {
             spacing: Theme.space-4;
             alignment: stretch;
+            if U4.others.length == 0: Rectangle { horizontal-stretch: 1; }
             if U4.others.length > 0: VerticalLayout {
                 horizontal-stretch: 1;
                 spacing: Theme.space-2;
@@ -708,7 +710,7 @@ component LeatherDock inherits VerticalLayout {
     if U4.home-has-instance: VerticalLayout {
         alignment: end;
         spacing: Theme.space-2;
-        if U4.panel-kind != "": Text { text: U4.panel-kind == "failed" ? U4.fail-text : U4.panel-kind == "running" ? U4.launch-state-label + " " + U4.run-time : U4.launch-step; color: Theme.text-1; font-size: Theme.fs-sm; horizontal-alignment: right; wrap: word-wrap; }
+        if U4.panel-kind != "": WrapText { text: U4.panel-kind == "failed" ? U4.fail-text : U4.panel-kind == "running" ? U4.launch-state-label + " " + U4.run-time : U4.launch-step; ink: Theme.text-1; font-size: Theme.fs-sm; horizontal-alignment: right; }
         Text { text: U4.launch-name; color: Theme.text-1; font-weight: 700; font-size: Theme.fs-xl; horizontal-alignment: right; overflow: elide; accessible-role: text; }
         Text { text: U4.launch-sub; color: Theme.text-2; horizontal-alignment: right; overflow: elide; }
         HorizontalLayout {
@@ -740,6 +742,7 @@ component HomePage inherits Page {
         LeatherDock { }
     }
     if Skin.look != "leatherlayout": VerticalLayout {
+        width: root.width - Skin.page-pad * 2;
         spacing: Theme.space-4;
         if U4.banner-title != "": Banner { kind: "info"; title: U4.banner-title; body: U4.banner-body; }
         if U4.banner-title != "": HorizontalLayout { alignment: start; Btn { label: U4.banner-action; size: "sm"; clicked => { U4.banner-open(); } } }
@@ -748,6 +751,7 @@ component HomePage inherits Page {
             // ---- main column
             VerticalLayout {
                 horizontal-stretch: 1;
+                width: root.width - Skin.page-pad * 2 - 320px - Theme.space-4;
                 spacing: Theme.space-4;
                 alignment: start;
                 Card {
@@ -895,6 +899,7 @@ component HomePage inherits Page {
                             padding: Theme.space-4;
                             spacing: Theme.space-2;
                             HorizontalLayout {
+                                spacing: Theme.space-3;
                                 H3 { text: U4.log-title; horizontal-stretch: 1; }
                                 Text { text: U4.log-date; color: Theme.text-3; vertical-alignment: center; }
                                 Badge { text: U4.log-version; kind: "accent"; }
@@ -902,7 +907,7 @@ component HomePage inherits Page {
                             for n in U4.log-notes: VerticalLayout {
                                 spacing: 2px;
                                 if n.head != "": Text { text: n.head; color: Theme.text-1; font-weight: 600; }
-                                if !n.extra || U4.log-open: Text { text: "\u{2022} " + n.text; color: Theme.text-2; wrap: word-wrap; }
+                                if !n.extra || U4.log-open: WrapText { text: "\u{2022} " + n.text; ink: Theme.text-2; }
                             }
                             if U4.log-collapsible: HorizontalLayout { alignment: start; Btn { label: U4.log-toggle; size: "sm"; variant: "ghost"; clicked => { U4.log-toggle-clicked(); } } }
                             HorizontalLayout { spacing: Theme.space-2; Icon { name: "lightbulb"; tint: Theme.accent-text; } Dim { text: U4.tip; } }
@@ -915,6 +920,7 @@ component HomePage inherits Page {
                         VerticalLayout {
                             padding: Theme.space-4;
                             spacing: Theme.space-3;
+                            alignment: start;
                             H3 { text: U4.stats-title; }
                             for s in U4.stats: HorizontalLayout {
                                 spacing: Theme.space-3;
@@ -1100,7 +1106,7 @@ component MsDialog inherits DialogFrame {
         if U4.ms-view == "starting": VerticalLayout { spacing: Theme.space-2; Skeleton { height: 16px; } Skeleton { height: 16px; } Skeleton { short: true; height: 16px; } }
         if U4.ms-view == "code": VerticalLayout {
             spacing: Theme.space-3;
-            for s[i] in U4.ms-steps: Text { text: (i + 1) + ". " + s; color: i == 0 ? Theme.text-1 : Theme.text-2; wrap: word-wrap; }
+            for s[i] in U4.ms-steps: WrapText { text: (i + 1) + ". " + s; ink: i == 0 ? Theme.text-1 : Theme.text-2; }
             Rectangle {
                 height: 56px;
                 background: Theme.surface-2;
@@ -1137,7 +1143,7 @@ component ElyDialog inherits DialogFrame {
         Dim { text: U4.ely-intro; }
         VerticalLayout { spacing: 4px; Text { text: U4.ely-user-label; color: Theme.text-2; font-size: Theme.fs-sm; } Field { label: U4.ely-user-label; text <=> U4.ely-user; committed(s) => { U4.ely-submit-clicked(); } } }
         VerticalLayout { spacing: 4px; Text { text: U4.ely-pass-label; color: Theme.text-2; font-size: Theme.fs-sm; } Field { label: U4.ely-pass-label; password: true; text <=> U4.ely-pass; committed(s) => { U4.ely-submit-clicked(); } } }
-        if U4.ely-need-code: VerticalLayout { spacing: 4px; Text { text: U4.ely-code-label; color: Theme.text-2; font-size: Theme.fs-sm; } Field { label: U4.ely-code-label; text <=> U4.ely-code; committed(s) => { U4.ely-submit-clicked(); } } Text { text: U4.ely-code-hint; color: Theme.text-3; font-size: Theme.fs-sm; wrap: word-wrap; } }
+        if U4.ely-need-code: VerticalLayout { spacing: 4px; Text { text: U4.ely-code-label; color: Theme.text-2; font-size: Theme.fs-sm; } Field { label: U4.ely-code-label; text <=> U4.ely-code; committed(s) => { U4.ely-submit-clicked(); } } WrapText { text: U4.ely-code-hint; ink: Theme.text-3; font-size: Theme.fs-sm; } }
         if U4.ely-error != "": Text { text: U4.ely-error; color: Theme.danger; wrap: word-wrap; accessible-role: text; }
         DialogActions {
             Btn { label: U4.ely-submit; variant: "primary"; busy: U4.ely-busy; disabled: U4.ely-busy; clicked => { U4.ely-submit-clicked(); } }
@@ -1167,7 +1173,7 @@ component ServerDialog inherits DialogFrame {
     VerticalLayout {
         spacing: Theme.space-3;
         VerticalLayout { spacing: 4px; Text { text: U4.server-name-label; color: Theme.text-2; font-size: Theme.fs-sm; } Field { label: U4.server-name-label; text <=> U4.server-name; committed(s) => { U4.server-save-clicked(); } } }
-        VerticalLayout { spacing: 4px; Text { text: U4.server-address-label; color: Theme.text-2; font-size: Theme.fs-sm; } Field { label: U4.server-address-label; text <=> U4.server-address; invalid: U4.server-error != ""; committed(s) => { U4.server-save-clicked(); } } Text { text: U4.server-hint; color: Theme.text-3; font-size: Theme.fs-sm; wrap: word-wrap; } }
+        VerticalLayout { spacing: 4px; Text { text: U4.server-address-label; color: Theme.text-2; font-size: Theme.fs-sm; } Field { label: U4.server-address-label; text <=> U4.server-address; invalid: U4.server-error != ""; committed(s) => { U4.server-save-clicked(); } } WrapText { text: U4.server-hint; ink: Theme.text-3; font-size: Theme.fs-sm; } }
         if U4.server-error != "": Text { text: U4.server-error; color: Theme.danger; wrap: word-wrap; accessible-role: text; }
         DialogActions {
             Btn { label: U4.cancel-label; clicked => { U4.dialog-close(); } }
@@ -1230,7 +1236,7 @@ component Wizard inherits Rectangle {
                     spacing: Theme.space-3;
                     if U4.wz-import-state == "loading": VerticalLayout { spacing: Theme.space-2; Skeleton { height: 16px; } Skeleton { short: true; height: 16px; } }
                     if U4.wz-import-state == "failed": Banner { kind: "warning"; title: U4.wz-error-title; body: U4.wz-error-body; }
-                    if U4.wz-import-state == "found" || U4.wz-import-state == "nothing": Rectangle { background: Theme.surface-2; border-radius: Theme.radius-sm; HorizontalLayout { padding: Theme.space-3; spacing: Theme.space-3; VerticalLayout { horizontal-stretch: 1; alignment: center; Text { text: U4.wz-import-title; color: Theme.text-1; font-weight: 600; wrap: word-wrap; } Dim { text: U4.wz-import-text; } } Btn { label: U4.wz-import-button; icon: "folder-open"; clicked => { U4.wz-import-clicked(); } y: (parent.height - self.height) / 2; } } }
+                    if U4.wz-import-state == "found" || U4.wz-import-state == "nothing": Rectangle { background: Theme.surface-2; border-radius: Theme.radius-sm; HorizontalLayout { padding: Theme.space-3; spacing: Theme.space-3; VerticalLayout { horizontal-stretch: 1; alignment: center; WrapText { text: U4.wz-import-title; ink: Theme.text-1; font-weight: 600; } Dim { text: U4.wz-import-text; } } Btn { label: U4.wz-import-button; icon: "folder-open"; clicked => { U4.wz-import-clicked(); } y: (parent.height - self.height) / 2; } } }
                 }
                 if U4.wz-step == "instance": VerticalLayout {
                     spacing: Theme.space-3;
@@ -1263,9 +1269,9 @@ component Wizard inherits Rectangle {
 // The page outlet: what the content area shows for the routes of U4, and the dialogs over it.
 export component PagesU4 inherits Rectangle {
     in property <bool> show-pages: U4.route == "home" || U4.route == "accounts" || U4.route == "skin";
-    if U4.route == "home": HomePage { }
-    if U4.route == "accounts": AccountsPage { }
-    if U4.route == "skin": SkinPage { }
+    if U4.route == "home": HomePage { width: parent.width; height: parent.height; }
+    if U4.route == "accounts": AccountsPage { width: parent.width; height: parent.height; }
+    if U4.route == "skin": SkinPage { width: parent.width; height: parent.height; }
     // the launch menu: instance switch, launch profile, start straight into a world or server; arrows move, Enter chooses, Esc closes
     if U4.launch-menu-open && U4.route == "home": Rectangle {
         TouchArea { clicked => { U4.launch-menu-close(); } }

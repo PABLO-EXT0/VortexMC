@@ -925,6 +925,46 @@ pub fn run(host: NativeHost) -> Result<(), String> {
         );
     }
 
+    // development: VORTEXMC_UI_TOUR="home,discover,..." with VORTEXMC_UI_TOUR_DIR visits each hash and writes <dir>/<n>-<hash>.ppm
+    let tour_timer = Timer::default();
+    if let (Ok(tour), Ok(dir)) = (
+        std::env::var("VORTEXMC_UI_TOUR"),
+        std::env::var("VORTEXMC_UI_TOUR_DIR"),
+    ) {
+        let hashes: Vec<String> = tour.split(',').map(|h| h.trim().to_string()).collect();
+        let w = win.as_weak();
+        let step = std::cell::Cell::new(0usize);
+        tour_timer.start(
+            TimerMode::Repeated,
+            Duration::from_millis(
+                std::env::var("VORTEXMC_UI_TOUR_MS")
+                    .ok()
+                    .and_then(|v| v.parse().ok())
+                    .unwrap_or(3500),
+            ),
+            move || {
+                let i = step.get();
+                step.set(i + 1);
+                if i > 0 {
+                    if let Some(w) = w.upgrade() {
+                        if let Ok(buf) = w.window().take_snapshot() {
+                            let mut out =
+                                format!("P6\n{} {}\n255\n", buf.width(), buf.height()).into_bytes();
+                            out.extend(buf.as_bytes().chunks(4).flat_map(|p| [p[0], p[1], p[2]]));
+                            let name = hashes[i - 1].replace(['/', '#'], "_");
+                            let _ = std::fs::write(format!("{dir}/{:02}-{name}.ppm", i - 1), out);
+                        }
+                    }
+                }
+                if i < hashes.len() {
+                    go(&hashes[i]);
+                } else {
+                    let _ = slint::quit_event_loop();
+                }
+            },
+        );
+    }
+
     let result = slint::run_event_loop_until_quit().map_err(|e| e.to_string());
     for s in subs {
         s.unsubscribe();
