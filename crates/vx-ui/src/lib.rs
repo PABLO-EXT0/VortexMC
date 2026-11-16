@@ -27,6 +27,7 @@ pub mod icons;
 pub mod imgcache;
 pub mod kit;
 pub mod layout_calls;
+pub mod layout_pages;
 pub mod layouts;
 pub mod motion;
 pub mod overlay;

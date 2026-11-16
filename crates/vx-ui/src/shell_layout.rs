@@ -30,6 +30,13 @@ struct State {
     wallpaper_name: String,
     backgrounds_dir: Option<std::path::PathBuf>,
     os_reduced_transparency: bool,
+    /// `list_instances` for Crit's rail, the user's pick (Home's own) and the active profile (Skins opens for it).
+    instances: Vec<Value>,
+    pick: Option<String>,
+    history: Option<crate::layout_pages::History>,
+    active_profile: Option<String>,
+    /// The active account for the bar's chip: (kind name, name).
+    chip: (String, String),
 }
 
 /// The current page for the selected item and the bar title.
@@ -39,6 +46,66 @@ pub fn set_route(route_id: &str, title: &str) {
         s.route = route_id.into();
         s.title = title.into();
     });
+}
+
+/// The instances Crit's rail lists (re-drawn only when what it shows changed: `layout_pages::rail_signature`).
+pub fn set_instances(list: Vec<Value>) -> bool {
+    STATE.with(|s| {
+        let mut s = s.borrow_mut();
+        let changed = crate::layout_pages::rail_signature(&list)
+            != crate::layout_pages::rail_signature(&s.instances);
+        s.instances = list;
+        changed
+    })
+}
+
+/// A page change: the header's history takes the hash (`layout_pages::History`); returns nothing, `paint_chrome` reads it.
+pub fn visited(hash: &str) {
+    STATE.with(|s| {
+        let mut s = s.borrow_mut();
+        match s.history.as_mut() {
+            Some(h) => h.visit(hash),
+            None => s.history = Some(crate::layout_pages::History::new(hash)),
+        }
+    });
+}
+
+/// The hash a header arrow goes to (`-1` back, `1` forward).
+pub fn history_target(step: i32) -> Option<String> {
+    STATE.with(|s| {
+        let s = s.borrow();
+        let h = s.history.as_ref()?;
+        (if step < 0 { h.back() } else { h.forward() }).map(String::from)
+    })
+}
+
+/// The profile Skins opens for, and the chip's account (`accounts` is the store's `accounts` value).
+pub fn set_accounts(accounts: &Value) {
+    let active = accounts["active"].as_str().map(String::from);
+    let acc = accounts["accounts"].as_array().and_then(|a| {
+        a.iter()
+            .find(|x| Some(x["id"].as_str().unwrap_or("")) == active.as_deref())
+    });
+    let chip = match acc {
+        Some(a) => (
+            crate::pages::login::account_type_name(a),
+            a["name"].as_str().unwrap_or("").to_string(),
+        ),
+        None => (
+            crate::i18n::t("accountmenu.account"),
+            crate::i18n::t("accountmenu.no_account"),
+        ),
+    };
+    STATE.with(|s| {
+        let mut s = s.borrow_mut();
+        s.active_profile = active;
+        s.chip = chip;
+    });
+}
+
+/// Home's pick, as the rail rings it.
+pub fn set_pick(id: &str) {
+    STATE.with(|s| s.borrow_mut().pick = Some(id.into()));
 }
 
 /// A decoded wallpaper (or None to go back to the built-in gradient): the textures are remade on the next paint.
@@ -243,6 +310,51 @@ pub fn paint_chrome_sized(win: &AppWindow, t: &Theme, ui: &Value, w: usize, h: u
     g.set_foot(ModelRc::new(VecModel::from(
         sel_all[ch.items.len()..].to_vec(),
     )));
+    let rail_inst = if ch.layout == "critlayout" {
+        STATE.with(|s| {
+            let s = s.borrow();
+            crate::layout_pages::rail_instances(&s.instances, s.pick.as_deref())
+        })
+    } else {
+        vec![]
+    };
+    let (can_back, can_fwd) = STATE.with(|s| {
+        s.borrow()
+            .history
+            .as_ref()
+            .map_or((false, false), |h| (h.can_back(), h.can_forward()))
+    });
+    g.set_history_on(ch.layout == "critlayout");
+    g.set_can_back(can_back);
+    g.set_can_forward(can_fwd);
+    g.set_back_label(crate::i18n::t("common.back").into());
+    g.set_forward_label(crate::i18n::t("critlayout.forward").into());
+    g.set_arrow_back(icon("chevron-left", &text2));
+    g.set_arrow_forward(icon("chevron-right", &text2));
+    let chip = STATE.with(|s| s.borrow().chip.clone());
+    g.set_chip_on(ch.layout == "critlayout" || ch.layout == "leatherlayout");
+    g.set_chip_label(format!("{}: {}", crate::i18n::t("accountmenu.account"), chip.1).into());
+    g.set_chip_type(chip.0.into());
+    g.set_chip_name(chip.1.into());
+    g.set_chip_face(icon("user", &text2));
+    g.set_instances_label(crate::i18n::t("common.instances").into());
+    g.set_rail_instances(ModelRc::new(VecModel::from(
+        rail_inst
+            .into_iter()
+            .map(|i| NavEntry {
+                id: SharedString::from(i.id.as_str()),
+                label: i.name.as_str().into(),
+                icon: icon(
+                    match crate::kit::instance_icon::face(&i.icon, i.has_data) {
+                        crate::kit::instance_icon::Face::Glyph(g) => g,
+                        _ => "box",
+                    },
+                    if i.current { &on } else { &text2 },
+                ),
+                selected: i.current,
+            })
+            .collect::<Vec<_>>(),
+    )));
     g.set_brand_mark(
         Image::load_from_svg_data(include_str!("../../../vortexmc/ui/assets/mark.svg").as_bytes())
             .unwrap_or_default(),
@@ -324,8 +436,33 @@ pub fn paint_chrome_sized(win: &AppWindow, t: &Theme, ui: &Value, w: usize, h: u
 
 /// Navigation from a rail or tab click: `route id` -> the route's path.
 pub fn install(win: &AppWindow, go: impl Fn(String) + 'static) {
-    win.global::<LayoutTheme>()
-        .on_navigate(move |id| go(layouts::href_for(&id)));
+    win.global::<LayoutTheme>().on_navigate(move |id| {
+        let href = if id == "skins" {
+            crate::layout_pages::skins_href(
+                STATE.with(|s| s.borrow().active_profile.clone()).as_deref(),
+            )
+        } else {
+            layouts::href_for(&id)
+        };
+        go(href)
+    });
+}
+
+/// A click on a header arrow.
+pub fn install_history(win: &AppWindow, go: impl Fn(String) + 'static) {
+    win.global::<LayoutTheme>().on_history_step(move |step| {
+        if let Some(h) = history_target(step) {
+            go(h);
+        }
+    });
+}
+
+/// A click on one of Crit's rail instances: it becomes the current one (`then` repaints and tells Home).
+pub fn install_pick(win: &AppWindow, then: impl Fn(String) + 'static) {
+    win.global::<LayoutTheme>().on_pick_instance(move |id| {
+        set_pick(&id);
+        then(id.to_string());
+    });
 }
 
 // ---- headless rendering (golden screenshots) -------------------------------------------------------------------------

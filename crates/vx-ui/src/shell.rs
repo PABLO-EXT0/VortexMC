@@ -290,11 +290,40 @@ impl Shell {
         self.core.bridge.spawn("report_startup", vec![v], |_| {});
     }
 
+    /// Crit's rail lists the instances and Skins opens for the active profile: refreshed on every page change, redrawn only
+    /// when what the rail shows changed (`layout_pages::rail_signature`).
+    fn refresh_rail(&mut self) {
+        crate::shell_layout::set_accounts(&self.core.store.get().accounts);
+        let crit = crate::layouts::layout_of(self.core.theme.lock().unwrap().ui()) == "critlayout";
+        if !crit {
+            return;
+        }
+        self.core.bridge.spawn("list_instances", vec![], |r| {
+            let list = r
+                .ok()
+                .and_then(|v| v["instances"].as_array().cloned())
+                .unwrap_or_default();
+            let _ = slint::invoke_from_event_loop(move || {
+                with_shell(|s| {
+                    if crate::shell_layout::set_instances(list) {
+                        crate::shell_layout::paint_chrome(&s.win, &s.core.theme.lock().unwrap());
+                    }
+                });
+            });
+        });
+    }
+
     fn navigated(&mut self, nav: &Navigation) {
         self.session.navigated(self.now());
+        let layout = crate::layouts::layout_of(self.core.theme.lock().unwrap().ui());
         let title = nav
             .route
-            .map(|r| r.label())
+            .map(|r| {
+                // Crit and Leather name Discover "Addons" and Skin "Skins" (layout_pages::page_label_key)
+                crate::layout_pages::page_label_key(layout, r.id)
+                    .map(t)
+                    .unwrap_or_else(|| r.label())
+            })
             .unwrap_or_else(|| t("states.page_not_found"));
         crate::shell_layout::set_route(nav.route.map_or("", |r| r.id), &title);
         self.core.route_changed(
@@ -303,6 +332,19 @@ impl Shell {
         );
         crate::u6host::route_changed(nav.route.map_or("", |r| r.id), &nav.location.query);
         crate::ui_u4::navigated(nav.route.map_or("", |r| r.id), &nav.location.query);
+        let q = nav
+            .location
+            .query
+            .iter()
+            .map(|(k, v)| format!("{k}={}", crate::router::percent_encode(v)))
+            .collect::<Vec<_>>()
+            .join("&");
+        crate::shell_layout::visited(&if q.is_empty() {
+            format!("#{}", nav.location.path)
+        } else {
+            format!("#{}?{q}", nav.location.path)
+        });
+        self.refresh_rail();
         crate::shell_layout::paint_chrome(&self.win, &self.core.theme.lock().unwrap());
         self.win.set_page_title(title.into());
         crate::pages_u5::navigated(nav.route.map_or("", |r| r.id), &nav.location.query); // the Instances and Instance pages
@@ -532,6 +574,18 @@ pub fn run(host: NativeHost) -> Result<(), String> {
     } = host;
     let core = Core::new(bridge.clone());
     let subs = core.subscribe_events();
+    // the bar's account chip and the Skins link follow the active account at once, not at the next page change
+    let _accounts_sub = core.store.select(
+        |s| s.accounts.clone(),
+        |_| {
+            let _ = slint::invoke_from_event_loop(|| {
+                with_shell(|s| {
+                    crate::shell_layout::set_accounts(&s.core.store.get().accounts);
+                    crate::shell_layout::paint_chrome(&s.win, &s.core.theme.lock().unwrap());
+                });
+            });
+        },
+    );
     {
         let mut th = core.theme.lock().unwrap();
         th.apply(&ui);
@@ -610,6 +664,19 @@ pub fn run(host: NativeHost) -> Result<(), String> {
             if let Some(n) = s.router.go(&hash) {
                 s.navigated(&n);
             }
+        });
+    });
+    crate::shell_layout::install_history(&win, |hash| {
+        with_shell(|s| {
+            if let Some(n) = s.router.go(&hash) {
+                s.navigated(&n);
+            }
+        });
+    });
+    crate::shell_layout::install_pick(&win, |id| {
+        with_shell(|s| {
+            crate::ui_u4::pick_instance(&id);
+            crate::shell_layout::paint_chrome(&s.win, &s.core.theme.lock().unwrap());
         });
     });
     crate::u6host::install_into_shell(&win, &core, icons);
