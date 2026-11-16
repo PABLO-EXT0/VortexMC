@@ -136,7 +136,7 @@
   "phase": "U3",
   "status": "done",
   "rust_path": "crates/vx-ui/src/layout_pages.rs",
-  "test": "cargo test -p vx-ui layout_pages::tests::segmented_wraps_both_ways ; ...side_tip_goes_right_then_left_never_below",
+  "test": "cargo test -p vx-ui layout_pages::tests::segmented_wraps_both_ways ; cargo test -p vx-ui layout_pages::tests::side_tip_goes_right_then_left_never_below",
   "notes": "segmented control keys (seg_step, the kit's Segmented control) and the side-tooltip placement maths (side_tip); button and icon-button are the kit's."
  },
  {
@@ -166,7 +166,7 @@
   "phase": "U3",
   "status": "done",
   "rust_path": "crates/vx-ui/src/layout_pages.rs, crates/vx-ui/src/shell_layout.rs, crates/vx-ui/ui/layouts.slint",
-  "test": "cargo test -p vx-ui layout_pages::tests::rail_lists_eight_and_rings_the_current ; ...skins_opens_for_the_active_profile",
+  "test": "cargo test -p vx-ui layout_pages::tests::rail_lists_eight_and_rings_the_current ; cargo test -p vx-ui layout_pages::tests::skins_opens_for_the_active_profile",
   "notes": "rail items (layouts::crit_items), the instances under them (at most 8, the current one selected, a click picks it for Home: layout_pages::rail_instances, ui_u4::pick_instance) and Skins opening for the active profile (skins_href) are drawn by LayoutChrome."
  },
  {
