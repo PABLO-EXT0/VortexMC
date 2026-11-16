@@ -85,9 +85,9 @@
   "source": "vortexmc/ui/js/layouts/critlayout/header.js",
   "phase": "U3",
   "status": "done",
-  "rust_path": "crates/vx-ui/src/layout_pages.rs, crates/vx-ui/src/shell_layout.rs, crates/vx-ui/ui/layouts.slint",
+  "rust_path": "crates/vx-ui/src/layout_pages.rs",
   "test": "cargo test -p vx-ui layout_pages::tests::history_tracks_back_and_forward",
-  "notes": "the page title, back and forward arrows with their own enabled state (History) and the account chip (kind over name, click opens Accounts) are drawn in the bar; the chip follows the store. The header tools (palette, preset chip, notifications, task pill) are the topbar.js component rows."
+  "notes": "the page title, back and forward arrows with their own enabled state (History) and the account chip (kind over name, click opens Accounts) are drawn in the bar; the chip follows the store. The header tools (palette, preset chip, notifications, task pill) are the topbar.js component rows. Also: crates/vx-ui/src/shell_layout.rs, crates/vx-ui/ui/layouts.slint."
  },
  {
   "id": "layout/critlayout/home",
@@ -115,9 +115,9 @@
   "source": "vortexmc/ui/js/layouts/critlayout/index.js",
   "phase": "U3",
   "status": "done",
-  "rust_path": "crates/vx-ui/src/layout_pages.rs, crates/vx-ui/src/layouts.rs, crates/vx-ui/src/shell.rs",
+  "rust_path": "crates/vx-ui/src/layout_pages.rs",
   "test": "cargo test -p vx-ui layout_pages::tests::crit_names_and_modals ; cargo test -p vx-ui layouts::tests",
-  "notes": "the layout's shell (rail, bar, instances, history, chip) and its page names (Discover is Addons, Skin is Skins: page_label_key, used for the bar title); Servers opens Horizon's dedicated-server card (href_for)."
+  "notes": "the layout's shell (rail, bar, instances, history, chip) and its page names (Discover is Addons, Skin is Skins: page_label_key, used for the bar title); Servers opens Horizon's dedicated-server card (href_for). Also: crates/vx-ui/src/layouts.rs, crates/vx-ui/src/shell.rs."
  },
  {
   "id": "layout/critlayout/instances",
@@ -165,9 +165,9 @@
   "source": "vortexmc/ui/js/layouts/critlayout/rail.js",
   "phase": "U3",
   "status": "done",
-  "rust_path": "crates/vx-ui/src/layout_pages.rs, crates/vx-ui/src/shell_layout.rs, crates/vx-ui/ui/layouts.slint",
+  "rust_path": "crates/vx-ui/src/layout_pages.rs",
   "test": "cargo test -p vx-ui layout_pages::tests::rail_lists_eight_and_rings_the_current ; cargo test -p vx-ui layout_pages::tests::skins_opens_for_the_active_profile",
-  "notes": "rail items (layouts::crit_items), the instances under them (at most 8, the current one selected, a click picks it for Home: layout_pages::rail_instances, ui_u4::pick_instance) and Skins opening for the active profile (skins_href) are drawn by LayoutChrome."
+  "notes": "rail items (layouts::crit_items), the instances under them (at most 8, the current one selected, a click picks it for Home: layout_pages::rail_instances, ui_u4::pick_instance) and Skins opening for the active profile (skins_href) are drawn by LayoutChrome. Also: crates/vx-ui/src/shell_layout.rs, crates/vx-ui/ui/layouts.slint."
  },
  {
   "id": "layout/critlayout/servers",
@@ -235,9 +235,9 @@
   "source": "vortexmc/ui/js/layouts/leatherlayout/bar.js",
   "phase": "U3",
   "status": "done",
-  "rust_path": "crates/vx-ui/src/layout_pages.rs, crates/vx-ui/src/shell_layout.rs, crates/vx-ui/ui/layouts.slint",
+  "rust_path": "crates/vx-ui/src/layout_pages.rs",
   "test": "cargo test -p vx-ui layout_pages::tests::history_tracks_back_and_forward ; cargo test -p vx-ui --test golden",
-  "notes": "the 48 px bar: brand and wordmark (golden-tested) and the account chip on the right."
+  "notes": "the 48 px bar: brand and wordmark (golden-tested) and the account chip on the right. Also: crates/vx-ui/src/shell_layout.rs, crates/vx-ui/ui/layouts.slint."
  },
  {
   "id": "layout/leatherlayout/entry",
@@ -275,9 +275,9 @@
   "source": "vortexmc/ui/js/layouts/leatherlayout/index.js",
   "phase": "U3",
   "status": "done",
-  "rust_path": "crates/vx-ui/src/layout_pages.rs, crates/vx-ui/src/layouts.rs",
+  "rust_path": "crates/vx-ui/src/layout_pages.rs",
   "test": "cargo test -p vx-ui layout_pages::tests::crit_names_and_modals ; cargo test -p vx-ui layouts::tests",
-  "notes": "bar and rail of the layout, page names shared with Crit (page_label_key)."
+  "notes": "bar and rail of the layout, page names shared with Crit (page_label_key). Also: crates/vx-ui/src/layouts.rs."
  },
  {
   "id": "layout/leatherlayout/rail",
@@ -285,9 +285,9 @@
   "source": "vortexmc/ui/js/layouts/leatherlayout/rail.js",
   "phase": "U3",
   "status": "done",
-  "rust_path": "crates/vx-ui/src/layout_pages.rs, crates/vx-ui/src/shell_layout.rs, crates/vx-ui/ui/layouts.slint, crates/vx-ui/src/layouts.rs",
+  "rust_path": "crates/vx-ui/src/layout_pages.rs",
   "test": "cargo test -p vx-ui layouts::tests ; cargo test -p vx-ui --test golden",
-  "notes": "208 px labelled rail, Settings at the bottom, no instance tiles by design; Skins opens for the active profile."
+  "notes": "208 px labelled rail, Settings at the bottom, no instance tiles by design; Skins opens for the active profile. Also: crates/vx-ui/src/shell_layout.rs, crates/vx-ui/ui/layouts.slint, crates/vx-ui/src/layouts.rs."
  },
  {
   "id": "layout/leatherlayout/css",
@@ -525,9 +525,9 @@
   "source": "vortexmc/ui/js/layouts/xmcllayout/index.js",
   "phase": "U3",
   "status": "done",
-  "rust_path": "crates/vx-ui/src/layouts.rs, crates/vx-ui/ui/layouts.slint",
+  "rust_path": "crates/vx-ui/src/layouts.rs",
   "test": "cargo test -p vx-ui layouts::tests ; cargo test -p vx-ui --test golden --test live",
-  "notes": "XMCL's tab strip and status line are the golden-tested chrome; its Home arrangement is pages/home.rs::compose."
+  "notes": "XMCL's tab strip and status line are the golden-tested chrome; its Home arrangement is pages/home.rs::compose. Also: crates/vx-ui/ui/layouts.slint."
  },
  {
   "id": "layout/xmcllayout/instance",
