@@ -3,7 +3,7 @@
 // them. Rust writes `Bodies` (src/pages_u5/tiles.rs) and runs the key tables of src/layout_pages.rs `keys` on what they send.
 
 import { Theme, Skin } from "theme.slint";
-import { Icon, TabInfo, Ring } from "kit.slint";
+import { Icon, TabInfo, Ring, PaletteLine } from "kit.slint";
 
 export struct PTile { key: string, name: string, glyph: string, mark: string }
 export struct PRow { header: string, has-header: bool, group: string, collapsed: bool, y: length, tiles: [PTile] }
@@ -41,6 +41,19 @@ export global Bodies {
     callback key(string, string, bool, bool, bool);
     // what a pointer did on the tile view: select | open | menu | toggle (a group header), and the tile or group key
     callback tile-act(string, string);
+    // the command palette hosted in the window (Ctrl+K, Ctrl+Shift+P in Prism)
+    in property <bool> palette-open;
+    in property <[PaletteLine]> palette-lines;
+    in-out property <string> palette-query;
+    in property <string> palette-status;
+    in property <string> palette-empty;
+    in property <string> palette-placeholder: "Search";
+    callback palette-typed(string);
+    callback palette-key(string);
+    callback palette-hover(int);
+    callback palette-chosen(int);
+    // a key anywhere in the window, before the focused control sees it: name, ctrl, shift, alt; true = handled
+    callback global-key(string, bool, bool, bool) -> bool;
 }
 
 component PrismTile inherits Rectangle {

@@ -321,6 +321,7 @@ export component Field inherits Rectangle {
     in property <bool> disabled: false;
     in property <bool> password: false;
     out property <bool> focused: ti.has-focus;
+    forward-focus: ti;
     callback edited(string);
     callback committed(string);
     height: Theme.control-h;
@@ -1124,6 +1125,7 @@ export component PaletteView inherits Rectangle {
     callback key(string);
     callback hover(int);
     callback chosen(int);
+    init => { input.focus(); }
     width: 560px;
     background: Theme.surface-1;
     border-radius: Theme.radius-lg;

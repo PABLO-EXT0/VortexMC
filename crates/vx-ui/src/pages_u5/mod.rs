@@ -5,6 +5,7 @@
 mod dialogs;
 mod instance;
 mod instances;
+mod palette;
 mod tabs;
 pub(crate) mod tiles;
 
@@ -38,6 +39,8 @@ pub(crate) struct Ctl {
     pub list: Option<instances::List>,
     /// Prism's tile view (only while the layout is Prism).
     pub tiles: Option<tiles::View>,
+    /// The command palette, while open.
+    pub palette: Option<crate::kit::palette::Palette>,
     pub page: Option<instance::Page>,
     pub feed: u5::console::Feed,
     pub dlg: Option<dialogs::Dlg>,
@@ -363,6 +366,7 @@ pub fn install(win: &AppWindow, core: Arc<Core>, data_dir: PathBuf) {
         width: 1000.0,
         list: None,
         tiles: None,
+        palette: None,
         page: None,
         feed: Default::default(),
         dlg: None,
@@ -477,6 +481,24 @@ fn wire(win: &AppWindow) {
     b.on_key(|scope, key, ctrl, shift, alt| {
         let (scope, key) = (scope.to_string(), key.to_string());
         with_ctl(|c| c.on_body_key(&scope, &key, ctrl, shift, alt));
+    });
+    b.on_global_key(|key, ctrl, shift, alt| {
+        let key = key.to_string();
+        with_ctl(|c| c.on_global_key(&key, ctrl, shift, alt)).unwrap_or(false)
+    });
+    b.on_palette_typed(|t| {
+        let t = t.to_string();
+        with_ctl(|c| c.on_palette("typed", &t, 0));
+    });
+    b.on_palette_key(|k| {
+        let k = k.to_string();
+        with_ctl(|c| c.on_palette("key", &k, 0));
+    });
+    b.on_palette_hover(|i| {
+        with_ctl(|c| c.on_palette("hover", "", i));
+    });
+    b.on_palette_chosen(|i| {
+        with_ctl(|c| c.on_palette("chosen", "", i));
     });
     b.on_tile_act(|action, key| {
         let (action, key) = (action.to_string(), key.to_string());
