@@ -67,7 +67,15 @@ pub fn check(l: &BTreeMap<String, Vec<Row>>, root: &Path, upto: Option<&str>) ->
                 if NEEDS_RUST.contains(&r.kind.as_str()) && !has_rust {
                     out.push(format!("{}: no Rust counterpart (rust_path empty)", r.id));
                 }
-                if let Some(p) = r.rust_path.as_deref().filter(|p| !p.is_empty()) {
+                // a row may name several files, separated by ';'
+                for p in r
+                    .rust_path
+                    .as_deref()
+                    .unwrap_or("")
+                    .split(';')
+                    .map(str::trim)
+                    .filter(|p| !p.is_empty())
+                {
                     if !root.join(p).exists() {
                         out.push(format!("{}: rust_path {p} does not exist", r.id));
                     }
