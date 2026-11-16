@@ -4,7 +4,7 @@
 // and ConsoleView (virtual, bounded). Colours, lengths and fonts come from the Theme global.
 
 import { Theme, Skin } from "theme.slint";
-import { PrismTiles, SideTabs } from "bodies.slint";
+import { PrismTiles, SideTabs, Bodies } from "bodies.slint";
 import { ToastView, Btn, Chip, Badge, Banner, Icon, Field, Check, Switch, TabsRow, TabInfo, Segmented, SliderBar, ProgressBar, StatusChip, EmptyCard, SignalBars, DialogFrame, Sfx } from "kit.slint";
 
 export struct IAct { id: string, icon: string, label: string, enabled: bool, danger: bool }
@@ -636,6 +636,13 @@ component ConsoleView inherits Rectangle {
 
 component ShotGrid inherits Rectangle {
     clip: true;
+    // Prism's screenshots grid keys (misc.js): Delete, Ctrl+A, Ctrl+C, Enter; the other layouts leave the keys alone
+    FocusScope {
+        key-pressed(e) => {
+            if !Skin.prism || Bodies.key-name(e.text) == "" { return reject; }
+            Bodies.key("shots", Bodies.key-name(e.text), e.modifiers.control || e.modifiers.meta, e.modifiers.shift, e.modifiers.alt);
+            accept
+        }
     Flickable {
         content-height: IData.shot-total;
         changed content-y => { IData.scrolled("shots", -self.content-y, root.height); }
@@ -662,6 +669,7 @@ component ShotGrid inherits Rectangle {
                 }
             }
         }
+    }
     }
 }
 

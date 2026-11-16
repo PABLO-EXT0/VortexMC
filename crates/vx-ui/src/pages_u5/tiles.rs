@@ -138,6 +138,7 @@ impl Ctl {
         match scope {
             "tiles" => self.tile_key(key, m),
             "tabs" => self.tab_key(key),
+            "shots" => self.shot_key(key, m),
             _ => {}
         }
     }
@@ -278,5 +279,35 @@ impl Ctl {
                 }
             })),
         );
+    }
+}
+
+impl Ctl {
+    /// The screenshots grid (misc.js): Delete removes the picked, Ctrl+A picks all, Enter views one. Ctrl+C (copy the
+    /// image) needs the clipboard's image format, which the window has no API for: it stays with the Export button.
+    fn shot_key(&mut self, key: &str, m: Mods) {
+        use crate::layout_pages::keys::{shot_key, ShotKey};
+        let Some(p) = self.page.as_ref() else { return };
+        let picked: Vec<String> = p.shots.picked.iter().cloned().collect();
+        match shot_key(key, m, picked.len()) {
+            Some(ShotKey::Remove) => self.on_tab_act("shots-bar", "", "delete"),
+            Some(ShotKey::View) => self.on_tab_act("shots", &picked[0], "open"),
+            Some(ShotKey::SelectAll) => {
+                let all: Vec<String> = p
+                    .shots
+                    .shots
+                    .iter()
+                    .flatten()
+                    .filter_map(|s| s["id"].as_str().map(String::from))
+                    .collect();
+                if let Some(p) = self.page.as_mut() {
+                    for id in all {
+                        p.shots.pick(&id, true);
+                    }
+                }
+                self.render_instance();
+            }
+            Some(ShotKey::Copy) | None => {}
+        }
     }
 }

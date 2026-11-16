@@ -155,4 +155,27 @@ mod tests {
         assert_eq!(column(800.0, &s(980.0, true)), (28.0, 744.0));
         assert_eq!(column(800.0, &s(0.0, false)), (28.0, 744.0));
     }
+
+    fn of(layout: &str) -> Skin {
+        let ui = serde_json::json!({"theme": "dark", "layout": layout});
+        let mut t = Theme::new();
+        t.apply(&ui);
+        skin(layout, &t)
+    }
+
+    #[test]
+    fn each_layout_reads_its_own_measures_from_the_stylesheet() {
+        let c = of("critlayout");
+        assert_eq!((c.page_pad, c.col_max, c.card_r, c.btn_r), (28.0, 980.0, 14.0, 10.0));
+        assert!(c.crit && !c.prism && !c.centred);
+        let l = of("leatherlayout");
+        assert_eq!((l.btn_r, l.centred, l.crit), (8.0, true, true));
+        let p = of("prismlayout");
+        assert_eq!((p.page_pad, p.tile_w, p.tile_gap, p.group_h, p.side_w, p.row_h), (12.0, 100.0, 5.0, 24.0, 132.0, 32.0));
+        assert!(p.prism && p.tile_h > 60.0);
+        let x = of("xmcllayout");
+        assert!(x.xmcl && x.card_r >= x.btn_r);
+        let v = of("vortex");
+        assert_eq!((v.page_pad, v.col_max, v.look), (24.0, 0.0, "vortexlayout"));
+    }
 }

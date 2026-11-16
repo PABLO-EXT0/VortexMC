@@ -45,6 +45,7 @@ export global Bodies {
 
 component PrismTile inherits Rectangle {
     in property <PTile> t;
+    callback picked();
     property <bool> on: t.key == Bodies.focus;
     width: Skin.tile-w;
     height: Skin.tile-h;
@@ -73,7 +74,7 @@ component PrismTile inherits Rectangle {
     }
     area := TouchArea {
         mouse-cursor: pointer;
-        clicked => { Bodies.tile-act("select", root.t.key); }
+        clicked => { root.picked(); Bodies.tile-act("select", root.t.key); }
         double-clicked => { Bodies.tile-act("open", root.t.key); }
         pointer-event(e) => {
             if e.kind == PointerEventKind.down && e.button == PointerEventButton.right { Bodies.tile-act("select", root.t.key); Bodies.tile-act("menu", root.t.key); }
@@ -106,7 +107,7 @@ export component PrismTiles inherits Rectangle {
                 }
                 TouchArea { mouse-cursor: pointer; clicked => { Bodies.tile-act("toggle", r.group); } }
             }
-            for t[j] in r.tiles: PrismTile { x: j * (Skin.tile-w + Skin.tile-gap); t: t; }
+            for t[j] in r.tiles: PrismTile { x: j * (Skin.tile-w + Skin.tile-gap); t: t; picked => { fs.focus(); } }
         }
     }
     if Bodies.rows.length == 0: Text { text: Bodies.empty-text; color: Theme.text-3; }
@@ -155,7 +156,7 @@ export component SideTabs inherits Rectangle {
                 Text { text: t.text; color: row.on ? Theme.on-accent : Theme.text-1; vertical-alignment: center; overflow: elide; horizontal-stretch: 1; }
                 if t.count > 0: Text { text: t.count; color: t.alert ? Theme.danger : Theme.text-3; font-size: Theme.fs-xs; vertical-alignment: center; }
             }
-            ta := TouchArea { enabled: !t.disabled; mouse-cursor: pointer; clicked => { root.chose(t.id); } }
+            ta := TouchArea { enabled: !t.disabled; mouse-cursor: pointer; clicked => { fs.focus(); root.chose(t.id); } }
         }
     }
     fs := FocusScope {
