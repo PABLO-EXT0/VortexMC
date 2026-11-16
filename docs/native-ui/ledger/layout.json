@@ -146,7 +146,7 @@
   "phase": "U3",
   "status": "done",
   "rust_path": "crates/vx-ui/src/shell_layout.rs",
-  "test": "cargo test -p vx-ui layout_pages::tests::modal_spec_and_behind_page",
+  "test": "cargo test -p vx-ui layout_pages::tests::crit_names_and_modals",
   "notes": "Settings and Accounts open in Crit's frame (880x640 / 700 wide, 22 px radius, title, Close, dimmed scrim) and Close returns to the page behind (layout_pages::Behind, shell_layout::behind). The page behind is dimmed, not drawn: a second page body would stay alive for it (RAM)."
  },
  {
@@ -186,7 +186,7 @@
   "phase": "U3",
   "status": "done",
   "rust_path": "crates/vx-ui/src/pages_u7/mod.rs",
-  "test": "cargo test -p vx-ui layout_pages::tests::every_old_settings_section_lands_on_one_crit_page",
+  "test": "cargo test -p vx-ui layout_pages::tests::settings_pages_hold_every_old_section_once",
   "notes": "Under Crit and Leather the Settings nav lists General, Personalization, Themes, Credits and the sections that stay; a page shows its member sections' rows together (render_u7, u7_nav)."
  },
  {

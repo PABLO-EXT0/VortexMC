@@ -226,6 +226,8 @@ export component AppWindow inherits Window {
     // the command palette (components/palette.js): dims the window, the list floats near the top
     if Bodies.palette-open: Rectangle {
         background: Theme.bg.with-alpha(0.6);
+        accessible-role: button;
+        accessible-label: Skin.modal-close-label;
         TouchArea { clicked => { Bodies.palette-key("Escape"); } }
         PaletteView {
             x: (parent.width - self.width) / 2;

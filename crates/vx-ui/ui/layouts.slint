@@ -407,6 +407,9 @@ export component LayoutChrome inherits Rectangle {
             alignment: space-between;
             for txt[i] in [Bodies.news-line, Bodies.news-more]: Rectangle {
                 width: nrow.preferred-width + 8px;
+                accessible-role: button;
+                accessible-label: txt;
+                accessible-action-default => { Bodies.bar-act("news"); }
                 nrow := HorizontalLayout {
                     spacing: 4px;
                     padding-left: 4px;
