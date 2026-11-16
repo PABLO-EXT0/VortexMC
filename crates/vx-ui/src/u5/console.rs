@@ -387,7 +387,7 @@ mod find_tests {
         assert_eq!(find_next(&rows, "error", None, -1), Some(3));
         assert_eq!(find_next(&rows, "nope", Some(1), 1), None);
         assert_eq!(find_next(&rows, "", None, 1), None);
-        assert_eq!(find_next(&rows, "one", Some(1), 1), Some(1), "the only hit is found again");
+        assert_eq!(find_next(&rows, "two", Some(3), 1), Some(3), "the only hit is found again");
     }
 }
 

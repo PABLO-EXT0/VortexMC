@@ -591,8 +591,9 @@ fn paint_skin(win: &AppWindow, t: &Theme, layout: &str, route: &str, win_size: (
     let g = win.global::<crate::shell::ui::Skin>();
     let modal = crate::layout_pages::modal_spec(layout, route);
     g.set_modal(modal.is_some());
+    g.set_modal_full(modal.as_ref().is_some_and(|m| m.size == "host"));
     if let Some(m) = &modal {
-        let (mw, mh): (f32, f32) = if m.size == "settings" {
+        let (mw, mh): (f32, f32) = if m.size == "host" { (win_size.0, win_size.1) } else if m.size == "settings" {
             (880.0, 640.0)
         } else {
             (700.0, 560.0)
@@ -606,7 +607,7 @@ fn paint_skin(win: &AppWindow, t: &Theme, layout: &str, route: &str, win_size: (
     g.set_look(k.look.into());
     g.set_page_pad(if edge {
         0.0
-    } else if modal.is_some() {
+    } else if modal.as_ref().is_some_and(|m| m.size != "host") {
         20.0
     } else {
         k.page_pad as f32

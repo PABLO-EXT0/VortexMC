@@ -368,6 +368,13 @@ component RowList inherits Rectangle {
     clip: true;
     accessible-role: AccessibleRole.list;
     accessible-label: root.label;
+    // Prism's list widget (kit.js list): arrows, Home/End, PageUp/PageDown, Shift ranges, Ctrl+A, Enter, ContextMenu / Shift+F10
+    rfs := FocusScope {
+        key-pressed(e) => {
+            if !Skin.prism || Bodies.key-name(e.text) == "" { return reject; }
+            Bodies.key("rows:" + root.scope, Bodies.key-name(e.text), e.modifiers.control || e.modifiers.meta, e.modifiers.shift, e.modifiers.alt);
+            accept
+        }
     Flickable {
         content-height: root.total;
         changed content-y => { IData.scrolled(root.scope, -self.content-y, root.height); }
@@ -376,8 +383,10 @@ component RowList inherits Rectangle {
             y: r.y;
             height: r.h;
             width: root.width;
+            if Skin.prism && Bodies.row-scope == root.scope && Bodies.row-cursor == r.key: Rectangle { border-width: 1px; border-color: Theme.accent; border-radius: Theme.radius-sm; }
             RowView { it: r; scope: root.scope; width: parent.width; }
         }
+    }
     }
 }
 

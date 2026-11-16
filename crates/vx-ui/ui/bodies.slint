@@ -36,6 +36,9 @@ export global Bodies {
     in property <length> total;
     in property <string> focus;
     in property <length> focus-y;
+    // the list widget's cursor row (Prism): list scope and row key
+    in property <string> row-scope;
+    in property <string> row-cursor;
     in property <string> empty-text;
     // scope ("tiles" | "tabs"), key name, ctrl, shift, alt
     callback key(string, string, bool, bool, bool);

@@ -167,6 +167,7 @@ impl Ctl {
             "tiles" => self.tile_key(key, m),
             "tabs" => self.tab_key(key),
             "shots" => self.shot_key(key, m),
+            rows if rows.starts_with("rows:") => self.row_key(&rows[5..], key, m),
             list if list.starts_with("list:") => self.table_key(&list[5..], key, m),
             _ => {}
         }
@@ -366,6 +367,74 @@ impl Ctl {
                 }
             }
             _ => {}
+        }
+    }
+}
+
+impl Ctl {
+    /// Prism's list widget on the Mods list (`keys::list_key`): the cursor moves over the rows drawn, Shift extends the
+    /// ticked range, Ctrl+A ticks all, Enter runs the row's first action, the menu key lists its actions.
+    fn row_key(&mut self, scope: &str, key: &str, m: Mods) {
+        use crate::layout_pages::keys::{list_key, ListKey};
+        use slint::Model;
+        let Some(w) = self.ui() else { return };
+        let d = w.global::<IData>();
+        let rows: Vec<crate::shell::ui::IRow> = match scope {
+            "mods" => d.get_mod_rows().iter().collect(),
+            _ => return,
+        };
+        let b = w.global::<Bodies>();
+        let cur = b.get_row_cursor();
+        let at = rows.iter().position(|r| r.key == cur);
+        let multi = rows.iter().any(|r| r.pick >= 0);
+        let Some(act) = list_key(key, m, at, rows.len(), multi, true) else { return };
+        let set_cursor = |k: &str| {
+            b.set_row_scope(ss(scope));
+            b.set_row_cursor(ss(k));
+        };
+        match act {
+            ListKey::Move { to, range } => {
+                set_cursor(&rows[to].key);
+                if range && multi {
+                    let from = at.unwrap_or(to);
+                    let (a, z) = (from.min(to), from.max(to));
+                    for r in &rows[a..=z] {
+                        self.on_toggled(&format!("{scope}.pick"), &r.key, true);
+                    }
+                }
+                // keep the cursor row in view
+                let (y, h) = (rows[to].y, rows[to].h);
+                let _ = (y, h);
+            }
+            ListKey::SelectAll => {
+                for r in &rows {
+                    self.on_toggled(&format!("{scope}.pick"), &r.key, true);
+                }
+            }
+            ListKey::Activate(i) => {
+                if let Some(a) = rows[i].acts.iter().find(|a| a.enabled) {
+                    self.on_act(scope, &rows[i].key, &a.id);
+                }
+            }
+            ListKey::Menu => {
+                let Some(i) = at else { return };
+                let (rkey, title) = (rows[i].key.to_string(), rows[i].title.to_string());
+                let items: Vec<(crate::kit::menu::Entry, Option<String>)> = rows[i]
+                    .acts
+                    .iter()
+                    .filter(|a| a.enabled)
+                    .map(|a| {
+                        let mut it = crate::kit::menu::Item::new(&a.id, if a.label.is_empty() { &a.id } else { &a.label });
+                        it.icon = a.icon.to_string();
+                        it.danger = a.danger;
+                        (crate::kit::menu::Entry::Item(it), Some(a.id.to_string()))
+                    })
+                    .collect();
+                let sc = scope.to_string();
+                self.menu_dialog(&title, items, move |c, id| {
+                    c.on_act(&sc, &rkey, &id);
+                });
+            }
         }
     }
 }

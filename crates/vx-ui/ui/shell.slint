@@ -158,19 +158,19 @@ export component AppWindow inherits Window {
                 }
             }
             // Crit's modal routes dim the page and frame Settings and Accounts
-            if Skin.modal: Rectangle {
+            if Skin.modal && !Skin.modal-full: Rectangle {
                 background: Theme.bg.with-alpha(0.78);
                 TouchArea { clicked => { Skin.modal-close(); } }
             }
             // the page column: Crit and Leather cap it at 980 px (Leather centres it), the rest use the whole width
             Rectangle {
-                width: Skin.modal ? Skin.modal-w : (Skin.col-max > 0px ? min(parent.width, Skin.col-max + Skin.page-pad * 2) : parent.width);
-                height: Skin.modal ? Skin.modal-h : parent.height;
+                width: Skin.modal-full ? parent.width : Skin.modal ? Skin.modal-w : (Skin.col-max > 0px ? min(parent.width, Skin.col-max + Skin.page-pad * 2) : parent.width);
+                height: Skin.modal-full ? parent.height : Skin.modal ? Skin.modal-h : parent.height;
                 x: Skin.modal ? (parent.width - self.width) / 2 : (Skin.centred ? (parent.width - self.width) / 2 : 0px);
                 y: Skin.modal ? (parent.height - self.height) / 2 : 0px;
                 background: Skin.modal ? Theme.surface-1 : transparent;
-                border-radius: Skin.modal ? 22px : 0px;
-                border-width: Skin.modal ? 1px : 0px;
+                border-radius: Skin.modal && !Skin.modal-full ? 22px : 0px;
+                border-width: Skin.modal && !Skin.modal-full ? 1px : 0px;
                 border-color: Theme.border;
                 clip: Skin.modal;
                 if Skin.modal: Rectangle {

@@ -452,6 +452,20 @@ pub struct ModalSpec {
 }
 
 pub fn modal_spec(layout: &str, route_id: &str) -> Option<ModalSpec> {
+    if layout == "prismlayout" {
+        // Prism shows every page but its instance view as a window with a title strip and Close (chrome.js hostbar)
+        if matches!(route_id, "" | "home" | "instances" | "instance") {
+            return None;
+        }
+        let r = crate::routes::ROUTES.iter().find(|r| r.id == route_id)?;
+        return Some(ModalSpec {
+            size: "host",
+            icon: "",
+            title_key: r.label_key,
+            sub_key: None,
+            from: r.id,
+        });
+    }
     if !matches!(layout, "critlayout" | "leatherlayout") {
         return None;
     }
@@ -1112,6 +1126,9 @@ mod tests {
             Some("critlayout.accounts_sub")
         );
         assert!(modal_spec("vortex", "settings").is_none());
+        assert_eq!(modal_spec("prismlayout", "settings").unwrap().size, "host");
+        assert!(modal_spec("prismlayout", "instances").is_none());
+        assert!(modal_spec("prismlayout", "instance").is_none());
         assert!(modal_spec("critlayout", "home").is_none());
         let mut b = Behind::default();
         b.note("critlayout", "#/instances");
