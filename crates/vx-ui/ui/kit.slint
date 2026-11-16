@@ -3,7 +3,7 @@
 // the headless Rust in src/kit/*, driven by the gallery and later by the pages. Colours, lengths and fonts come from the
 // Theme global. Accessible roles and names mirror the aria attributes of the JS.
 
-import { Theme } from "theme.slint";
+import { Theme, Skin } from "theme.slint";
 
 export global IconSet {
     // Lucide sprite glyph, block icon, project glyph and the progress ring are drawn by Rust (icons.rs) as SVG.
@@ -49,7 +49,7 @@ export component Icon inherits Image {
 }
 
 // A focus ring drawn outside a control, shown for keyboard focus.
-component Ring inherits Rectangle {
+export component Ring inherits Rectangle {
     in property <bool> on;
     in property <length> r: Theme.radius-sm;
     in property <length> w;
@@ -83,7 +83,7 @@ export component Btn inherits Rectangle {
     property <bool> live: !root.disabled && !root.busy && root.progress < 0;
     height: root.size == "sm" ? Theme.control-h-sm : root.size == "lg" ? Theme.control-h-lg : Theme.control-h;
     min-width: root.icon-only ? self.height : 0px;
-    border-radius: Theme.radius-sm;
+    border-radius: Skin.btn-r;
     background: root.bg;
     border-width: 1px;
     border-color: root.variant == "secondary" ? Theme.border : root.variant == "danger-quiet" ? Theme.danger : transparent;

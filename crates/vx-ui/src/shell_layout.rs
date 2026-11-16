@@ -298,6 +298,7 @@ pub fn paint_chrome_sized(win: &AppWindow, t: &Theme, ui: &Value, w: usize, h: u
         mo.d3 as i64
     });
     g.set_layout(ch.layout.into());
+    paint_skin(win, t, ch.layout, &route);
     g.set_rail(ch.rail);
     g.set_rail_w(ch.rail_w as f32);
     g.set_top_h(ch.top_h as f32);
@@ -557,4 +558,28 @@ impl Headless {
 /// One shot: a fresh window rendered once.
 pub fn render_headless(ui: &Value, w: u32, h: u32, route: &str) -> Result<Pixels, String> {
     Ok(Headless::new(w, h)?.show(ui, route))
+}
+
+/// The layout's page-body measures (`skin::skin`) into the `Skin` global. Crit's and Leather's Home is edge to edge (the
+/// artwork runs under the bar), so on Home they have no padding and no column.
+fn paint_skin(win: &AppWindow, t: &Theme, layout: &str, route: &str) {
+    let k = crate::skin::skin(layout, t);
+    let edge = matches!(layout, "critlayout" | "leatherlayout") && route == "home";
+    let g = win.global::<crate::shell::ui::Skin>();
+    g.set_look(k.look.into());
+    g.set_page_pad(if edge { 0.0 } else { k.page_pad as f32 });
+    g.set_col_max(if edge { 0.0 } else { k.col_max as f32 });
+    g.set_centred(k.centred);
+    g.set_card_r(k.card_r as f32);
+    g.set_btn_r(k.btn_r as f32);
+    g.set_rule(color(t, k.rule, color(t, "--border", slint::Color::from_rgb_u8(0, 0, 0))));
+    g.set_prism(k.prism);
+    g.set_crit(k.crit);
+    g.set_xmcl(k.xmcl);
+    g.set_tile_w(k.tile_w as f32);
+    g.set_tile_h(k.tile_h as f32);
+    g.set_tile_gap(k.tile_gap as f32);
+    g.set_group_h(k.group_h as f32);
+    g.set_side_w(k.side_w as f32);
+    g.set_row_h(k.row_h as f32);
 }

@@ -2,7 +2,7 @@
 // (models and text prepared by src/pages/* through src/ui_u4.rs) and forwards events back as callbacks: no behaviour here.
 // Cards are the plain translucent fills of glass.css "repeated items"; pages animate their own colours (Decisions.md 6).
 
-import { Theme } from "theme.slint";
+import { Theme, Skin } from "theme.slint";
 import { Btn, Badge, Banner, Field, Icon, EmptyCard, ProgressBar, ProgressRing, Skeleton, Segmented, DialogFrame, DialogActions, StatTile, SignalBars, Chip } from "kit.slint";
 
 export struct MarkRow { label: string, kind: string, dot: bool }
@@ -387,9 +387,9 @@ export global U4 {
 component Card inherits Rectangle {
     in property <bool> quiet: false;
     background: Theme.surface-1.with-alpha(quiet ? 0.5 : 0.85);
-    border-radius: Theme.radius;
+    border-radius: Skin.card-r;
     border-width: 1px;
-    border-color: Theme.border;
+    border-color: Skin.rule;
     animate background { duration: Theme.dur-3; }
 }
 
@@ -431,10 +431,10 @@ component MarkList inherits HorizontalLayout {
 component Page inherits Rectangle {
     // a scrolling page body with the app's page padding
     f := Flickable {
-        content-height: inner.preferred-height + Theme.space-6 * 2;
+        content-height: inner.preferred-height + Skin.page-pad * 2;
         content-width: root.width;
         inner := VerticalLayout {
-            padding: Theme.space-6;
+            padding: Skin.page-pad;
             spacing: Theme.space-4;
             @children
         }

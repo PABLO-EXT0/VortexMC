@@ -223,6 +223,11 @@ impl Ctl {
                 }
             })
             .collect();
+        if w.global::<crate::shell::ui::Skin>().get_prism() && l.ui.view != "list" {
+            self.render_tiles(&cards);
+            let _ = &mut ui_state;
+            return;
+        }
         let avail = (self.width - PAD * 2.0).max(CARD_MIN);
         let cols = if l.ui.view == "list" {
             1
@@ -348,6 +353,10 @@ impl Ctl {
     }
 
     /// The card's menu: the menu rows are shown in the dialog host as buttons (the popover layer is the kit's `float`).
+    pub(crate) fn open_card_menu_pub(&mut self, id: &str) {
+        self.open_card_menu(id);
+    }
+
     fn open_card_menu(&mut self, id: &str) {
         let Some(l) = self.list.as_ref() else { return };
         let Some(i) = l.list.iter().find(|i| i["id"] == id).cloned() else {

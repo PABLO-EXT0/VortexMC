@@ -53,3 +53,24 @@ export global Theme {
     in property <length> focus-width: 2px;
     in property <duration> dur-1: 90ms;
 }
+
+// The layout's page-body measures (src/skin.rs): Crit's 28 px padding and 980 px column, Prism's square 12 px windows, XMCL's
+// rounded rows. Rust writes them when the layout (or the page: Crit's Home is edge to edge) changes.
+export global Skin {
+    in property <string> look: "vortexlayout";
+    in property <length> page-pad: 24px;
+    in property <length> col-max: 0px;
+    in property <bool> centred: false;
+    in property <length> card-r: 12px;
+    in property <length> btn-r: 8px;
+    in property <color> rule: #2c3941;
+    in property <bool> prism: false;
+    in property <bool> crit: false;
+    in property <bool> xmcl: false;
+    in property <length> tile-w: 100px;
+    in property <length> tile-h: 77px;
+    in property <length> tile-gap: 5px;
+    in property <length> group-h: 24px;
+    in property <length> side-w: 132px;
+    in property <length> row-h: 32px;
+}

@@ -4,7 +4,8 @@
 
 import { LayoutChrome, LayoutTheme } from "layouts.slint";
 export { LayoutTheme }
-import { Theme } from "theme.slint";
+import { Theme, Skin } from "theme.slint";
+import { Bodies, PTile, PRow } from "bodies.slint";
 import { Gallery, GalleryData } from "gallery.slint";
 import { U6Host, U6Data, U6Tag, U6Act, U6Notice, U6Card, U6Row, U6Block } from "u6.slint";
 import { Sfx, IconSet, MenuRow, TabInfo, PaletteLine, Swatch, VRow } from "kit.slint";
@@ -23,7 +24,8 @@ import "../assets/fonts/material-icons.ttf";
 export { SData, SNav, SHit }
 export { U6Data, U6Tag, U6Act, U6Notice, U6Card, U6Row, U6Block }
 export { IData, IAct, IBadge, IRow, ICard, ICardRow, IFilter, ITile, IKV, IShot, IShotRow, IStep, ILine, IField }
-export { Theme, GalleryData, IconSet, Sfx, MenuRow, TabInfo, PaletteLine, Swatch, VRow, U4, MarkRow, AcctRow, CardRow, StatRow, StepRow, KV, NoteRow, ChoiceRow, RowMenu }
+export { Bodies, PTile, PRow }
+export { Theme, Skin, GalleryData, IconSet, Sfx, MenuRow, TabInfo, PaletteLine, Swatch, VRow, U4, MarkRow, AcctRow, CardRow, StatRow, StepRow, KV, NoteRow, ChoiceRow, RowMenu }
 
 component WindowButton inherits Rectangle {
     in property <image> glyph;
@@ -150,11 +152,16 @@ export component AppWindow inherits Window {
                     horizontal-alignment: center;
                 }
             }
-            if root.u6-visible: U6Host { }
-            if IData.page == "instances": InstancesPage { }   // U5
-            if IData.page == "instance": InstancePage { }
-            if IData.page == "settings" || IData.page == "security" || IData.page == "design" || IData.page == "themelab": U7Page { }   // U7
-            pages-u4 := PagesU4 { width: parent.width; height: parent.height; }
+            // the page column: Crit and Leather cap it at 980 px (Leather centres it), the rest use the whole width
+            Rectangle {
+                width: Skin.col-max > 0px ? min(parent.width, Skin.col-max + Skin.page-pad * 2) : parent.width;
+                x: Skin.centred ? (parent.width - self.width) / 2 : 0px;
+                if root.u6-visible: U6Host { }
+                if IData.page == "instances": InstancesPage { }   // U5
+                if IData.page == "instance": InstancePage { }
+                if IData.page == "settings" || IData.page == "security" || IData.page == "design" || IData.page == "themelab": U7Page { }   // U7
+                pages-u4 := PagesU4 { width: parent.width; height: parent.height; }
+            }
             Text {
                 visible: !root.u6-visible && !pages-u4.show-pages && IData.page == "";
                 x: parent.width - self.width - Theme.space-4;

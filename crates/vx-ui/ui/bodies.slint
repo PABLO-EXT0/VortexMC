@@ -1,0 +1,169 @@
+// The layouts' own widgets (Decisions.md 22): Prism's grouped tile view and side list. Small shared components that read
+// the `Skin` global and `Bodies`; they exist only while Prism is the look (`if Skin.prism`), so no other layout allocates
+// them. Rust writes `Bodies` (src/pages_u5/tiles.rs) and runs the key tables of src/layout_pages.rs `keys` on what they send.
+
+import { Theme, Skin } from "theme.slint";
+import { Icon, TabInfo, Ring } from "kit.slint";
+
+export struct PTile { key: string, name: string, glyph: string, mark: string }
+export struct PRow { header: string, has-header: bool, group: string, collapsed: bool, y: length, tiles: [PTile] }
+
+export global Bodies {
+    // The key name the key tables use (DOM `KeyboardEvent.key`); "" for a bare modifier.
+    public pure function key-name(t: string) -> string {
+        if t == Key.UpArrow { return "ArrowUp"; }
+        if t == Key.DownArrow { return "ArrowDown"; }
+        if t == Key.LeftArrow { return "ArrowLeft"; }
+        if t == Key.RightArrow { return "ArrowRight"; }
+        if t == Key.Return { return "Enter"; }
+        if t == Key.Delete { return "Delete"; }
+        if t == Key.Backspace { return "Backspace"; }
+        if t == Key.Home { return "Home"; }
+        if t == Key.End { return "End"; }
+        if t == Key.PageUp { return "PageUp"; }
+        if t == Key.PageDown { return "PageDown"; }
+        if t == Key.Menu { return "ContextMenu"; }
+        if t == Key.Escape { return "Escape"; }
+        if t == Key.F2 { return "F2"; }
+        if t == Key.F3 { return "F3"; }
+        if t == Key.F5 { return "F5"; }
+        if t == Key.F10 { return "F10"; }
+        if t == Key.Shift || t == Key.ShiftR || t == Key.Control || t == Key.ControlR || t == Key.Alt || t == Key.AltGr || t == Key.Meta || t == Key.MetaR || t == Key.CapsLock { return ""; }
+        return t;
+    }
+
+    in property <[PRow]> rows;
+    in property <length> total;
+    in property <string> focus;
+    in property <length> focus-y;
+    in property <string> empty-text;
+    // scope ("tiles" | "tabs"), key name, ctrl, shift, alt
+    callback key(string, string, bool, bool, bool);
+    // what a pointer did on the tile view: select | open | menu | toggle (a group header), and the tile or group key
+    callback tile-act(string, string);
+}
+
+component PrismTile inherits Rectangle {
+    in property <PTile> t;
+    property <bool> on: t.key == Bodies.focus;
+    width: Skin.tile-w;
+    height: Skin.tile-h;
+    border-radius: Skin.card-r;
+    background: root.on ? Theme.accent : (area.has-hover ? Skin.rule : transparent);
+    accessible-role: AccessibleRole.list-item;
+    accessible-label: root.t.name;
+    accessible-item-selectable: true;
+    accessible-item-selected: root.on;
+    VerticalLayout {
+        padding: 6px;
+        spacing: 4px;
+        Rectangle {
+            height: 40px;
+            Icon { name: root.t.glyph != "" ? root.t.glyph : "box"; size: 36px; tint: root.on ? Theme.on-accent : Theme.accent-text; x: (parent.width - self.width) / 2; y: (parent.height - self.height) / 2; }
+            if root.t.mark != "": Rectangle {
+                x: parent.width / 2 + 10px;
+                y: 2px;
+                width: 10px;
+                height: 10px;
+                border-radius: 5px;
+                background: root.t.mark == "crashed" ? Theme.danger : Theme.accent-text;
+            }
+        }
+        Text { text: root.t.name; color: root.on ? Theme.on-accent : Theme.text-1; font-size: Theme.fs-sm; horizontal-alignment: center; overflow: elide; }
+    }
+    area := TouchArea {
+        mouse-cursor: pointer;
+        clicked => { Bodies.tile-act("select", root.t.key); }
+        double-clicked => { Bodies.tile-act("open", root.t.key); }
+        pointer-event(e) => {
+            if e.kind == PointerEventKind.down && e.button == PointerEventButton.right { Bodies.tile-act("select", root.t.key); Bodies.tile-act("menu", root.t.key); }
+        }
+    }
+}
+
+// Prism's instance view: groups with a chevron header, tiles under them; arrows walk the tiles across groups.
+export component PrismTiles inherits Rectangle {
+    in property <string> label: "Instances";
+    accessible-role: AccessibleRole.list;
+    accessible-label: root.label;
+    fl := Flickable {
+        content-height: Bodies.total;
+        content-width: root.width;
+        for r in Bodies.rows: Rectangle {
+            y: r.y;
+            if r.has-header: Rectangle {
+                width: root.width;
+                height: Skin.group-h;
+                accessible-role: AccessibleRole.button;
+                accessible-label: r.header;
+                accessible-expandable: true;
+                accessible-expanded: !r.collapsed;
+                HorizontalLayout {
+                    spacing: 6px;
+                    Icon { name: r.collapsed ? "chevron-right" : "chevron-down"; size: 14px; tint: Theme.text-2; y: (parent.height - self.height) / 2; }
+                    Text { text: r.header; color: Theme.text-2; font-weight: 600; vertical-alignment: center; }
+                    Rectangle { height: 1px; y: parent.height / 2; background: Skin.rule; horizontal-stretch: 1; }
+                }
+                TouchArea { mouse-cursor: pointer; clicked => { Bodies.tile-act("toggle", r.group); } }
+            }
+            for t[j] in r.tiles: PrismTile { x: j * (Skin.tile-w + Skin.tile-gap); t: t; }
+        }
+    }
+    if Bodies.rows.length == 0: Text { text: Bodies.empty-text; color: Theme.text-3; }
+    // keep the selected tile in view when the keyboard moves it
+    fs := FocusScope {
+        key-pressed(e) => {
+            if Bodies.key-name(e.text) == "" { return reject; }
+            Bodies.key("tiles", Bodies.key-name(e.text), e.modifiers.control || e.modifiers.meta, e.modifiers.shift, e.modifiers.alt);
+            accept
+        }
+    }
+    Ring { w: parent.width; h: parent.height; on: fs.has-focus; }
+    property <length> fy: Bodies.focus-y;
+    changed fy => {
+        if root.fy < -fl.content-y { fl.content-y = -root.fy; }
+        else if root.fy + Skin.tile-h > -fl.content-y + root.height { fl.content-y = -(root.fy + Skin.tile-h - root.height); }
+    }
+}
+
+// Prism's instance window: the pages as a vertical list on the left (instance.js); Up/Down/Home/End move, none wraps.
+export component SideTabs inherits Rectangle {
+    in property <[TabInfo]> tabs;
+    in property <string> current;
+    in property <string> label: "Pages";
+    callback chose(string);
+    width: Skin.side-w;
+    background: Theme.bg;
+    border-width: 1px;
+    border-color: Skin.rule;
+    accessible-role: AccessibleRole.tab-list;
+    accessible-label: root.label;
+    VerticalLayout {
+        alignment: start;
+        for t in root.tabs: row := Rectangle {
+            property <bool> on: t.id == root.current;
+            height: Skin.row-h;
+            background: row.on ? Theme.accent : (ta.has-hover && !t.disabled ? Skin.rule : transparent);
+            opacity: t.disabled ? 0.45 : 1;
+            accessible-role: AccessibleRole.tab;
+            accessible-label: t.text;
+            accessible-item-selectable: true;
+            accessible-item-selected: row.on;
+            HorizontalLayout {
+                padding-left: 8px;
+                padding-right: 8px;
+                Text { text: t.text; color: row.on ? Theme.on-accent : Theme.text-1; vertical-alignment: center; overflow: elide; horizontal-stretch: 1; }
+                if t.count > 0: Text { text: t.count; color: t.alert ? Theme.danger : Theme.text-3; font-size: Theme.fs-xs; vertical-alignment: center; }
+            }
+            ta := TouchArea { enabled: !t.disabled; mouse-cursor: pointer; clicked => { root.chose(t.id); } }
+        }
+    }
+    fs := FocusScope {
+        key-pressed(e) => {
+            if Bodies.key-name(e.text) == "" { return reject; }
+            Bodies.key("tabs", Bodies.key-name(e.text), e.modifiers.control || e.modifiers.meta, e.modifiers.shift, e.modifiers.alt);
+            accept
+        }
+    }
+    Ring { w: parent.width; h: parent.height; on: fs.has-focus; }
+}
