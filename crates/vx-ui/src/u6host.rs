@@ -208,6 +208,9 @@ impl Host {
     }
 
     fn scrolled(self: &Arc<Self>, scroll: f32, vh: f32, vw: f32) {
+        if vw < 1.0 || vh < 1.0 {
+            return; // not laid out yet
+        }
         let again = {
             let mut st = self.st.lock().unwrap();
             let moved = (scroll - st.last_render_scroll).abs() >= SCROLL_STEP

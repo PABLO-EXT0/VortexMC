@@ -36,8 +36,35 @@ fn rss_kb() -> u64 {
 fn live_switching_and_the_cost_of_glass() {
     let h = Headless::new(1100, 800).unwrap();
     switching(&h);
+    partial_redraw_equals_full(&h);
     wallpaper(&h);
     glass_cost(&h);
+}
+
+/// The real window draws only what changed (dirty regions on a reused buffer). A page switch must leave exactly what a full
+/// draw of the new page would: anything else is the ghosting the owner saw (stale text, half-cleared cards).
+fn partial_redraw_equals_full(h: &Headless) {
+    for layout in ["vortex", "prismlayout", "critlayout"] {
+        let ui = look(layout, "dark");
+        let routes = [
+            "home",
+            "discover",
+            "instances",
+            "horizon",
+            "accounts",
+            "settings",
+            "home",
+        ];
+        h.show(&ui, routes[0]);
+        for r in &routes[1..] {
+            let partial = h.show(&ui, r);
+            let full = h.show_full(&ui, r);
+            let bad = (0..full.data.len() / 4)
+                .filter(|i| partial.data[i * 4..i * 4 + 3] != full.data[i * 4..i * 4 + 3])
+                .count();
+            assert_eq!(bad, 0, "{layout}: switching to {r} left {bad} stale pixels");
+        }
+    }
 }
 
 fn switching(h: &Headless) {

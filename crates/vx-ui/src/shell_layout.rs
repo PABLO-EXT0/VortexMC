@@ -507,7 +507,7 @@ mod headless {
     use std::rc::Rc;
 
     thread_local! {
-        pub static WINDOW: Rc<MinimalSoftwareWindow> = MinimalSoftwareWindow::new(RepaintBufferType::NewBuffer);
+        pub static WINDOW: Rc<MinimalSoftwareWindow> = MinimalSoftwareWindow::new(RepaintBufferType::ReusedBuffer);
     }
 
     pub struct P;
@@ -524,6 +524,10 @@ pub struct Headless {
     win: AppWindow,
     w: u32,
     h: u32,
+    /// One buffer for every frame, like the real window's: after the first frame only the dirty regions are drawn, so a
+    /// stale repaint (a widget that does not invalidate itself) shows up as a difference from `show_full`.
+    buf: std::cell::RefCell<Vec<slint::platform::software_renderer::PremultipliedRgbaColor>>,
+    full: std::cell::Cell<bool>,
 }
 
 impl Headless {
@@ -535,7 +539,22 @@ impl Headless {
         INSTANT.with(|i| i.set(true));
         let win = AppWindow::new().map_err(|e| e.to_string())?;
         win.window().set_size(slint::PhysicalSize::new(w, h));
-        Ok(Headless { win, w, h })
+        Ok(Headless {
+            win,
+            w,
+            h,
+            buf: Default::default(),
+            full: Default::default(),
+        })
+    }
+
+    /// Like `show`, but the whole window is drawn (a size change invalidates everything): the reference for what the
+    /// partial redraw of `show` must equal.
+    pub fn show_full(&self, ui: &Value, route: &str) -> Pixels {
+        self.full.set(true);
+        let p = self.show(ui, route);
+        self.full.set(false);
+        p
     }
 
     /// Switch to `ui` (the look, the layout, the rail) on the route and draw it.
@@ -553,8 +572,12 @@ impl Headless {
         );
         paint_chrome_sized(&self.win, &t, ui, self.w as usize, self.h as usize);
         let (w, h) = (self.w as usize, self.h as usize);
-        let mut buf = vec![PremultipliedRgbaColor::default(); w * h];
+        let mut buf = self.buf.borrow_mut();
+        buf.resize(w * h, PremultipliedRgbaColor::default());
         headless::WINDOW.with(|mw| {
+            if self.full.get() {
+                mw.set_size(slint::PhysicalSize::new(self.w + 1, self.h));
+            }
             mw.set_size(slint::PhysicalSize::new(self.w, self.h));
             slint::platform::update_timers_and_animations();
             mw.request_redraw();
@@ -562,7 +585,6 @@ impl Headless {
                 r.render(&mut buf, w);
             });
             tracing::debug!("headless draw: {drew}");
-            eprintln!("headless draw: {drew}");
         });
         let mut out = Pixels::new(w, h);
         for (i, p) in buf.iter().enumerate() {

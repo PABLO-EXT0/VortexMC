@@ -925,6 +925,53 @@ pub fn run(host: NativeHost) -> Result<(), String> {
         );
     }
 
+    // development: VORTEXMC_UI_CLICKS="x,y;x,y" (logical px) moves, presses and releases the left button at each point, one event
+    // every 150 ms (like a real mouse, with the loop running between them) after VORTEXMC_UI_CLICKS_MS (default 3000): the
+    // Slint-level input path of the real window, with no desktop input
+    let click_timer = Timer::default();
+    if let Ok(list) = std::env::var("VORTEXMC_UI_CLICKS") {
+        let pts: Vec<(f32, f32)> = list
+            .split(';')
+            .filter_map(|p| {
+                let (x, y) = p.split_once(',')?;
+                Some((x.trim().parse().ok()?, y.trim().parse().ok()?))
+            })
+            .collect();
+        let after: u64 = std::env::var("VORTEXMC_UI_CLICKS_MS")
+            .ok()
+            .and_then(|v| v.parse().ok())
+            .unwrap_or(3000);
+        let w = win.as_weak();
+        let t0 = std::time::Instant::now();
+        let step = std::cell::Cell::new(0usize);
+        click_timer.start(TimerMode::Repeated, Duration::from_millis(150), move || {
+            if (t0.elapsed().as_millis() as u64) < after {
+                return;
+            }
+            let n = step.get();
+            step.set(n + 1);
+            let Some((x, y)) = pts.get(n / 4).copied() else {
+                return;
+            };
+            let Some(w) = w.upgrade() else { return };
+            use slint::platform::{PointerEventButton as B, WindowEvent as E};
+            let position = slint::LogicalPosition::new(x, y);
+            let win = w.window();
+            match n % 4 {
+                0 => win.dispatch_event(E::PointerMoved { position }),
+                1 => win.dispatch_event(E::PointerPressed {
+                    position,
+                    button: B::Left,
+                }),
+                2 => win.dispatch_event(E::PointerReleased {
+                    position,
+                    button: B::Left,
+                }),
+                _ => {}
+            }
+        });
+    }
+
     // development: VORTEXMC_UI_TOUR="home,discover,..." with VORTEXMC_UI_TOUR_DIR visits each hash and writes <dir>/<n>-<hash>.ppm
     let tour_timer = Timer::default();
     if let (Ok(tour), Ok(dir)) = (

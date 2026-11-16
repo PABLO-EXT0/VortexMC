@@ -6,11 +6,12 @@
 import { Theme, Skin } from "theme.slint";
 import { Bodies } from "bodies.slint";
 import { TextEdit } from "std-widgets.slint";
-import { WrapText, Btn, Badge, Chip, Banner, ProgressBar, Check, Field, TabsRow, TabInfo, EmptyCard, Icon, Skeleton, DialogFrame, ToastView } from "kit.slint";
+import { WrapText, AnchoredPopup, Btn, Badge, Chip, Banner, ProgressBar, Check, Field, TabsRow, TabInfo, EmptyCard, Icon, Skeleton, DialogFrame, ToastView } from "kit.slint";
 
 export struct U6Tag { kind: string, text: string }
 // kind: primary | secondary | ghost | danger | danger-quiet; icon-only when label is empty
 export struct U6Act { id: string, label: string, icon: string, kind: string, enabled: bool, busy: bool, progress: float, a11y: string }
+export struct U6ActRow { items: [U6Act] }
 export struct U6Notice { kind: string, title: string, body: string, act-id: string, act-label: string }
 export struct U6Card { key: string, title: string, meta: string, summary: string, tags: [U6Tag], age: string, icon: image, has-icon: bool, glyph: string, acts: [U6Act], incompatible: bool, prefetch: string, x: length, y: length, w: length, h: length }
 // kind: row | header | note. `toggle`: "" | "on" | "off". Headers and notes use title only.
@@ -41,6 +42,9 @@ export global U6Data {
     in property <string> target-name;
     in property <string> target-sub;
     in property <[U6Act]> filters;
+    // the same, split into rows that fit the page width (Rust: `u6view::wrap`), so nothing runs off the edge
+    in property <[U6ActRow]> filter-rows;
+    in property <[U6ActRow]> kind-rows;
     in property <[U6Tag]> chips; // removable: text; kind is the filter key
     in property <[U6Notice]> notices;
     in property <string> note;
@@ -76,6 +80,11 @@ export global U6Data {
     in property <string> dlg-close-label: "Close";
     // option picker (the select menus: target, Minecraft, loader, category, sort)
     in property <bool> pick-open;
+    // the trigger's window rectangle, written by the click that opens the picker (AnchoredPopup)
+    in-out property <length> pick-ax;
+    in-out property <length> pick-ay;
+    in-out property <length> pick-aw;
+    in-out property <length> pick-ah;
     in property <string> pick-title;
     in property <[U6Act]> pick-options;
     // the latest toast
@@ -271,14 +280,15 @@ component U6DialogView inherits Rectangle {
     }
 }
 
-component U6PickView inherits Rectangle {
-    background: Theme.overlay;
-    TouchArea { clicked => { U6Data.act("pick", "close", ""); } }
+component U6PickView inherits AnchoredPopup {
+    ax: U6Data.pick-ax;
+    ay: U6Data.pick-ay;
+    aw: U6Data.pick-aw;
+    ah: U6Data.pick-ah;
+    pw: clamp(U6Data.pick-aw, 260px, 420px);
+    ph: min(self.height - 24px, 56px + U6Data.pick-options.length * 36px);
+    dismissed => { U6Data.act("pick", "close", ""); }
     Rectangle {
-        width: 360px;
-        height: min(parent.height - Theme.space-6 * 2, 56px + U6Data.pick-options.length * 36px);
-        x: (parent.width - self.width) / 2;
-        y: (parent.height - self.height) / 2;
         background: Theme.surface-1;
         border-radius: Theme.radius;
         border-width: 1px;
@@ -347,18 +357,17 @@ export component U6Host inherits Rectangle {
                 VerticalLayout { alignment: center; Text { text: U6Data.target-eyebrow; color: Theme.text-3; font-size: Theme.fs-xs; } Text { text: U6Data.target-name; color: Theme.text-1; font-weight: 600; overflow: elide; } Text { text: U6Data.target-sub; color: Theme.text-3; font-size: Theme.fs-xs; overflow: elide; } }
                 Icon { name: "chevron-down"; y: (parent.height - self.height) / 2; }
             }
-            TouchArea { mouse-cursor: pointer; clicked => { U6Data.act("target", "open", ""); } }
+            TouchArea { mouse-cursor: pointer; clicked => { U6Data.pick-ax = self.absolute-position.x; U6Data.pick-ay = self.absolute-position.y; U6Data.pick-aw = self.width; U6Data.pick-ah = self.height; U6Data.act("target", "open", ""); } }
         }
         if U6Data.field-show: HorizontalLayout {
             spacing: Theme.space-2;
             Field { label: U6Data.field-label; placeholder: U6Data.field-placeholder; icon: "search"; clearable: true; text <=> U6Data.field-text; edited(t) => { U6Data.act("field", "edit", t); } committed(t) => { U6Data.act("field", "commit", t); } }
             if U6Data.field-action != "": Btn { label: U6Data.field-action; variant: "primary"; clicked => { U6Data.act("field", "commit", U6Data.field-text); } }
         }
-        if U6Data.filters.length > 0 || U6Data.kind-chips.length > 0: HorizontalLayout {
+        if U6Data.filters.length > 0 || U6Data.kind-chips.length > 0: VerticalLayout {
             spacing: Theme.space-2;
-            alignment: start;
-            for a in U6Data.filters: ActBtn { a: a; clicked => { U6Data.act("filter", a.id, ""); } }
-            for k in U6Data.kind-chips: Chip { label: k.label; pressed: k.id == U6Data.kind-pressed; clicked => { U6Data.act("kind", k.id, ""); } }
+            for r in U6Data.filter-rows: HorizontalLayout { spacing: Theme.space-2; alignment: start; for a in r.items: ActBtn { a: a; clicked => { U6Data.pick-ax = self.absolute-position.x; U6Data.pick-ay = self.absolute-position.y; U6Data.pick-aw = self.width; U6Data.pick-ah = self.height; U6Data.act("filter", a.id, ""); } } }
+            for r in U6Data.kind-rows: HorizontalLayout { spacing: Theme.space-2; alignment: start; for k in r.items: Chip { label: k.label; pressed: k.id == U6Data.kind-pressed; clicked => { U6Data.act("kind", k.id, ""); } } }
         }
         if U6Data.chips.length > 0: HorizontalLayout { spacing: Theme.space-2; alignment: start; for c in U6Data.chips: Chip { label: c.text; removable: true; removed => { U6Data.act("chip", c.kind, ""); } } }
         for n in U6Data.notices: VerticalLayout {
@@ -401,6 +410,7 @@ export component U6Host inherits Rectangle {
               }
             Flickable {
                 content-height: max(U6Data.cards-total, U6Data.rows-total) + (U6Data.more-label != "" ? 56px : 0px);
+                init => { U6Data.scrolled(-self.content-y, self.height, self.width); } // a width that never changes is never reported by `changed`
                 changed content-y => { U6Data.scrolled(-self.content-y, self.height, self.width); }
                 changed height => { U6Data.scrolled(-self.content-y, self.height, self.width); }
                 changed width => { U6Data.scrolled(-self.content-y, self.height, self.width); }

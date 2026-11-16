@@ -7,7 +7,7 @@ use crate::imgcache::{fit, shrink, ImageCache, Pixels, DEFAULT_BUDGET};
 use crate::kit::vlist::window_for;
 pub use crate::pages::snap::*;
 use crate::shell::ui::{
-    AppWindow, TabInfo, U6Act, U6Block, U6Card, U6Data, U6Notice, U6Row, U6Tag,
+    AppWindow, TabInfo, U6Act, U6ActRow, U6Block, U6Card, U6Data, U6Notice, U6Row, U6Tag,
 };
 use slint::{
     ComponentHandle, Image, ModelRc, Rgba8Pixel, SharedPixelBuffer, SharedString, VecModel,
@@ -28,6 +28,42 @@ fn act_slint(a: &ActSpec) -> U6Act {
         progress: a.progress,
         a11y: a.a11y.as_str().into(),
     }
+}
+
+/// A button's width before it is laid out: the label at ~7 px a character (small text), the icon and the padding.
+fn est_width(a: &ActSpec) -> f32 {
+    a.label.chars().count() as f32 * 7.0 + 28.0 + if a.icon.is_empty() { 0.0 } else { 22.0 }
+}
+
+/// Rows of buttons that fit `width` (greedy, 8 px gaps); a button wider than the row gets a row of its own. Unknown width (0): one row.
+pub fn wrap(acts: &[ActSpec], width: f32) -> Vec<Vec<&ActSpec>> {
+    let mut rows: Vec<Vec<&ActSpec>> = vec![];
+    let mut used = 0.0;
+    for a in acts {
+        let w = est_width(a);
+        match rows.last_mut() {
+            Some(r) if width <= 0.0 || used + 8.0 + w <= width => {
+                r.push(a);
+                used += 8.0 + w;
+            }
+            _ => {
+                rows.push(vec![a]);
+                used = w;
+            }
+        }
+    }
+    rows
+}
+
+fn act_rows(acts: &[ActSpec], width: f32) -> ModelRc<U6ActRow> {
+    model(
+        wrap(acts, width)
+            .into_iter()
+            .map(|r| U6ActRow {
+                items: model(r.into_iter().map(act_slint).collect()),
+            })
+            .collect(),
+    )
 }
 
 /// Pictures: decoded off the UI thread into the bounded cache.
@@ -235,6 +271,7 @@ pub fn apply(
         d.set_target_sub(s.as_str().into());
     }
     d.set_filters(model(snap.filters.iter().map(act_slint).collect()));
+    d.set_filter_rows(act_rows(&snap.filters, w));
     d.set_chips(tags(&snap.chips));
     d.set_notices(model(
         snap.notices
@@ -253,6 +290,7 @@ pub fn apply(
     d.set_meter(snap.meter.as_ref().map_or(-1.0, |m| m.0));
     d.set_meter_text(snap.meter.as_ref().map_or("", |m| m.1.as_str()).into());
     d.set_kind_chips(model(snap.kind_chips.iter().map(act_slint).collect()));
+    d.set_kind_rows(act_rows(&snap.kind_chips, w));
     d.set_kind_pressed(snap.kind_pressed.as_str().into());
     d.set_state(snap.state.as_str().into());
     d.set_state_icon(snap.state_icon.as_str().into());
@@ -338,4 +376,33 @@ pub fn apply_buttons(win: &AppWindow, f: &dyn crate::pages::dialogs::Form) {
             })
             .collect(),
     ));
+}
+
+#[cfg(test)]
+mod wrap_tests {
+    use super::*;
+
+    fn acts(labels: &[&str]) -> Vec<ActSpec> {
+        labels.iter().map(|l| ActSpec::new("x", l, "")).collect()
+    }
+
+    #[test]
+    fn buttons_wrap_instead_of_running_off_the_page() {
+        let a = acts(&[
+            "Minecraft: Any version",
+            "Loader: Any loader",
+            "Category: All categories",
+            "Source: All",
+            "Sort by: Relevance",
+            "Show incompatible results",
+        ]);
+        assert_eq!(wrap(&a, 0.0).len(), 1, "unknown width: one row");
+        let rows = wrap(&a, 760.0);
+        assert!(rows.len() > 1 && rows.iter().map(Vec::len).sum::<usize>() == a.len());
+        assert_eq!(
+            wrap(&acts(&["a very long label indeed"]), 50.0).len(),
+            1,
+            "too wide still shown"
+        );
+    }
 }
