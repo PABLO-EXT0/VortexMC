@@ -339,7 +339,7 @@ pub fn paint_chrome_sized(win: &AppWindow, t: &Theme, ui: &Value, w: usize, h: u
     g.set_brand_in_bar(ch.brand_in_bar);
     g.set_brand_in_rail(ch.brand_in_rail);
     g.set_title_in_bar(ch.title_in_bar);
-    g.set_title(title.into());
+    g.set_title(title.clone().into());
     // topbar.js: a page under another one shows the parent as a link and a chevron before its own title
     let parent = crate::routes::by_id(&route)
         .and_then(|r| r.parent)
@@ -370,6 +370,10 @@ pub fn paint_chrome_sized(win: &AppWindow, t: &Theme, ui: &Value, w: usize, h: u
             .history
             .as_ref()
             .map_or((false, false), |h| (h.can_back(), h.can_forward()))
+    });
+    STATE.with(|s| {
+        let s = s.borrow();
+        crate::layout_xmcl::paint(win, ch.layout == "xmcllayout", &route, &title, &s.instances);
     });
     g.set_history_on(ch.layout == "critlayout");
     g.set_can_back(can_back);
@@ -498,6 +502,25 @@ pub fn paint_chrome_sized(win: &AppWindow, t: &Theme, ui: &Value, w: usize, h: u
 
 /// Navigation from a rail or tab click: `route id` -> the route's path.
 pub fn install(win: &AppWindow, go: impl Fn(String) + 'static) {
+    let go = std::rc::Rc::new(go);
+    let rail_go = go.clone();
+    win.global::<crate::shell::ui::XM>().on_rail(move |a| {
+        match a.as_str() {
+            "back" => {
+                if let Some(h) = history_target(-1) {
+                    rail_go(h);
+                }
+            }
+            "add" => crate::pages_u5::bar_act("new-instance"),
+            a => {
+                if let Some(h) = crate::layout_xmcl::href(a) {
+                    rail_go(h);
+                }
+            }
+        }
+    });
+    win.global::<crate::shell::ui::XM>()
+        .on_bar(|id| crate::pages_u5::bar_act(id.as_str()));
     win.global::<LayoutTheme>().on_navigate(move |id| {
         let href = if id == "skins" {
             crate::layout_pages::skins_href(

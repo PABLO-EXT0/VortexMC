@@ -301,6 +301,27 @@ impl Ctl {
 }
 
 impl Ctl {
+    /// XMCL's Help menu (xmcllayout/index.js `helpItems`).
+    fn xmcl_help(&mut self) {
+        use crate::prism_bars::Do;
+        let t = crate::i18n::t;
+        let rows = [
+            (t("shortcuts.keyboard_shortcuts"), "circle-help", Do::Shortcuts),
+            (t("xmcllayout.view_logs"), "scroll-text", Do::Go("#/settings?section=about".into())),
+            (t("xmcllayout.whats_new"), "bell", Do::Go("#/?focus=updates".into())),
+            (t("xmcllayout.about_layout"), "info", Do::About),
+        ];
+        let items = rows
+            .into_iter()
+            .map(|(label, icon, what)| {
+                let mut it = crate::kit::menu::Item::new("m", &label);
+                it.icon = icon.to_string();
+                (crate::kit::menu::Entry::Item(it), Some(what))
+            })
+            .collect();
+        self.menu_dialog(&t("xmcllayout.help"), items, |c, d| c.run_bar(d));
+    }
+
     /// A click on Prism's toolbar, menu bar or news bar (prism_bars).
     pub(crate) fn on_bar(&mut self, id: &str) {
         use crate::prism_bars as pb;
@@ -309,6 +330,9 @@ impl Ctl {
             "search" => return self.open_palette(),
             "notify" => return self.notify_dialog(),
             "tasks" => return self.tasks_dialog(),
+            "account" => return crate::shell::go("#/accounts"),
+            "new-instance" => return self.open_new_instance(),
+            "help" => return self.xmcl_help(),
             "rail" => {
                 let compact = self.ui_config()["nav_compact"].as_bool().unwrap_or(false);
                 return self.commit_ui(json!({ "nav_compact": !compact }));
@@ -367,26 +391,22 @@ impl Ctl {
             Do::AddInstance => self.open_new_instance(),
             Do::Shortcuts => self.shortcuts_dialog(),
             Do::News => self.news_dialog(),
-            Do::About => self.open_dialog(
-                &crate::i18n::t("prismlayout.about_layout"),
-                "modal",
-                &[
-                    "prismlayout.credit_1",
-                    "prismlayout.credit_2",
-                    "prismlayout.credit_3",
-                ]
-                .iter()
-                .map(|k| crate::i18n::t(k))
-                .collect::<Vec<_>>()
-                .join("\n\n"),
-                vec![],
-                vec![super::dialogs::plain(
-                    "close",
-                    &crate::i18n::t("common.close"),
-                )],
-                |c, _| c.dialog_close(),
-                None,
-            ),
+            Do::About => {
+                let layout = crate::layouts::layout_of(self.core.theme.lock().unwrap().ui());
+                let layout = if layout == "xmcllayout" { layout } else { "prismlayout" };
+                self.open_dialog(
+                    &crate::i18n::t(&format!("{layout}.about_layout")),
+                    "modal",
+                    &crate::layout_dialogs::about_layout(layout).join("\n\n"),
+                    vec![],
+                    vec![super::dialogs::plain(
+                        "close",
+                        &crate::i18n::t("common.close"),
+                    )],
+                    |c, _| c.dialog_close(),
+                    None,
+                )
+            }
             Do::Undo => match self.toast_undo.take() {
                 Some(u) => u(self),
                 None => self.toast_info(&crate::i18n::t("prismlayout.nothing_to_undo")),

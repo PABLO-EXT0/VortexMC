@@ -4,6 +4,9 @@
 
 import { LayoutChrome, LayoutTheme } from "layouts.slint";
 export { LayoutTheme }
+import { XM, XInst, XMeta, XRow, XmclHome } from "layout_xmcl.slint";
+import { XmclInstance } from "layout_xmcl_instance.slint";
+export { XM, XInst, XMeta, XRow }
 import { Theme, Skin } from "theme.slint";
 import { Bodies, PTile, PRow } from "bodies.slint";
 import { Gallery, GalleryData } from "gallery.slint";
@@ -204,8 +207,10 @@ export component AppWindow inherits Window {
                     height: parent.height - self.y;
                     if root.u6-visible: U6Host { }
                     if IData.page == "instances": InstancesPage { }   // U5
-                    if IData.page == "instance": InstancePage { }
+                    if IData.page == "instance" && !Skin.xmcl: InstancePage { }
+                    if IData.page == "instance" && Skin.xmcl: XmclInstance { }
                     if IData.page == "settings" || IData.page == "security" || IData.page == "design" || IData.page == "themelab": U7Page { }   // U7
+                    if U4.route == "home" && Skin.xmcl: XmclHome { width: parent.width; height: parent.height; }
                     pages-u4 := PagesU4 { width: parent.width; height: parent.height; }
                 }
             }

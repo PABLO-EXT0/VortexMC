@@ -3127,7 +3127,7 @@ impl Ctl {
         }
     }
 
-    fn export_dialog(&mut self) {
+    pub(crate) fn export_dialog(&mut self) {
         let Some(p) = &self.page else { return };
         let (id, name) = (p.id.clone(), p.name());
         let tx = u5::export::texts(&name);

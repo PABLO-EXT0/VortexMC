@@ -387,7 +387,7 @@ export global U4 {
     callback wz-name-submit();
 }
 
-component Card inherits Rectangle {
+export component Card inherits Rectangle {
     in property <bool> quiet: false;
     background: Theme.surface-1.with-alpha(quiet ? 0.5 : 0.85);
     border-radius: Skin.card-r;
@@ -396,19 +396,19 @@ component Card inherits Rectangle {
     animate background { duration: Theme.dur-3; }
 }
 
-component H3 inherits Text {
+export component H3 inherits Text {
     color: Theme.text-1;
     font-size: Theme.fs-lg;
     font-weight: 600;
     font-family: Theme.font-display;
 }
 
-component Dim inherits WrapText {
+export component Dim inherits WrapText {
     ink: Theme.text-2;
 }
 
 // the face of a player: the skin's head drawn pixel-crisp, or the lettered tile
-component Face inherits Rectangle {
+export component Face inherits Rectangle {
     in property <image> face;
     in property <bool> on;
     in property <string> letter;
@@ -793,7 +793,7 @@ component LeatherDock inherits VerticalLayout {
 }
 
 // webview home.css .home-under: the changelog and the stats; the stats are a 2 x 2 grid of tiles (.stat-grid)
-component HomeLog inherits Card {
+export component HomeLog inherits Card {
     accessible-role: groupbox;
     accessible-label: U4.log-title;
     VerticalLayout {
@@ -836,7 +836,7 @@ component StatTile inherits Rectangle {
     }
 }
 
-component HomeStats inherits Card {
+export component HomeStats inherits Card {
     accessible-role: groupbox;
     accessible-label: U4.stats-title;
     VerticalLayout {
@@ -850,6 +850,136 @@ component HomeStats inherits Card {
             if r + 1 < U4.stats.length: StatTile { x: (parent.width + Theme.space-2) / 2; width: (parent.width - Theme.space-2) / 2; s: U4.stats[r + 1]; }
         }
     }
+}
+
+export component HomeLaunch inherits VerticalLayout {
+        spacing: Theme.space-2;
+        HorizontalLayout {
+            alignment: center;
+            spacing: 2px;
+            Btn {
+                label: U4.launch-phase == "preparing" ? U4.launch-step : U4.launch-phase == "running" ? U4.stop-label : U4.launch-label;
+                icon: U4.launch-phase == "running" ? "square" : "play";
+                variant: U4.launch-phase == "running" ? "danger" : "primary";
+                size: "lg";
+                progress: U4.launch-phase == "preparing" ? U4.launch-fill : -1;
+                width: 220px;
+                clicked => { if U4.launch-phase == "running" || U4.launch-phase == "preparing" { U4.home-stop(); } else { U4.home-launch(); } }
+            }
+            Rectangle {
+                width: 240px;
+                height: Theme.control-h-lg;
+                background: Theme.surface-2;
+                border-radius: Theme.radius-sm;
+                accessible-role: button;
+                accessible-label: U4.launch-menu-label + " " + U4.launch-name;
+                HorizontalLayout {
+                    padding-left: Theme.space-3;
+                    padding-right: Theme.space-3;
+                    spacing: Theme.space-2;
+                    VerticalLayout {
+                        alignment: center;
+                        HorizontalLayout { spacing: Theme.space-2; Text { text: U4.launch-name; color: Theme.text-1; font-weight: 600; overflow: elide; } if U4.launch-horizon: Badge { text: "Horizon"; kind: "accent"; } }
+                        Text { text: U4.launch-sub; color: Theme.text-3; font-size: Theme.fs-xs; overflow: elide; }
+                    }
+                    Icon { name: "chevron-down"; y: (parent.height - self.height) / 2; tint: Theme.text-2; }
+                }
+                TouchArea { mouse-cursor: pointer; clicked => { U4.home-pick-toggle(); } }
+            }
+        }
+        if U4.panel-kind == "preparing": HorizontalLayout {
+            alignment: center;
+            spacing: Theme.space-4;
+            for s in U4.steps: Text { text: (s.state == "done" ? "\u{2713} " : s.state == "active" ? "\u{25CF} " : "\u{25CB} ") + s.label; color: s.state == "todo" ? Theme.text-3 : Theme.text-1; font-size: Theme.fs-sm; }
+        }
+        if U4.panel-kind == "running": HorizontalLayout {
+            alignment: center;
+            spacing: Theme.space-3;
+            Rectangle { width: 8px; height: 8px; border-radius: 4px; background: Theme.ok; y: (parent.height - self.height) / 2; }
+            Text { text: U4.launch-state-label; color: Theme.text-1; font-weight: 600; vertical-alignment: center; }
+            Text { text: U4.run-time; color: Theme.text-2; vertical-alignment: center; }
+            Btn { label: U4.console-label; icon: "terminal"; size: "sm"; variant: "ghost"; clicked => { U4.home-console(); } }
+        }
+        if U4.panel-kind == "failed": HorizontalLayout {
+            alignment: center;
+            spacing: Theme.space-3;
+            Icon { name: "triangle-alert"; tint: Theme.danger; y: (parent.height - self.height) / 2; }
+            Text { text: U4.fail-text; color: Theme.text-1; wrap: word-wrap; max-width: 420px; vertical-alignment: center; accessible-role: text; }
+            Btn { label: U4.repair-label; icon: "wrench"; size: "sm"; variant: "primary"; clicked => { U4.home-repair(); } }
+            Btn { label: U4.console-label; size: "sm"; variant: "ghost"; clicked => { U4.home-console(); } }
+            Btn { icon: "x"; icon-only: true; size: "sm"; variant: "ghost"; a11y: U4.dismiss-label; clicked => { U4.home-dismiss(); } }
+        }
+        HorizontalLayout {
+            alignment: center;
+            spacing: Theme.space-2;
+            accessible-role: groupbox;
+            accessible-label: U4.quick-label;
+            for q[i] in U4.quick-tiles: Rectangle {
+                height: 36px;
+                width: 140px;
+                background: Theme.surface-2.with-alpha(0.7);
+                border-radius: Theme.radius-sm;
+                accessible-role: button;
+                accessible-label: q.title;
+                HorizontalLayout { padding-left: Theme.space-2; padding-right: Theme.space-2; spacing: Theme.space-2; alignment: start;
+                    Rectangle { width: 24px; height: 24px; y: (parent.height - self.height) / 2; border-radius: 6px; background: Theme.accent-soft; Text { text: q.letter; color: Theme.accent-text; font-weight: 600; horizontal-alignment: center; vertical-alignment: center; } }
+                    Text { text: q.title; color: Theme.text-1; overflow: elide; vertical-alignment: center; font-size: Theme.fs-sm; }
+                }
+                TouchArea { mouse-cursor: pointer; clicked => { U4.quick-tile(i); } }
+            }
+            Rectangle {
+                height: 36px;
+                width: 150px;
+                border-radius: Theme.radius-sm;
+                border-width: 1px;
+                border-color: Theme.border;
+                accessible-role: button;
+                accessible-label: U4.add-instance-label;
+                HorizontalLayout { padding-left: Theme.space-2; spacing: Theme.space-2; alignment: center; Icon { name: "plus"; size: 16px; y: (parent.height - self.height) / 2; tint: Theme.text-2; } Text { text: U4.add-instance-label; color: Theme.text-2; vertical-alignment: center; font-size: Theme.fs-sm; } }
+                TouchArea { mouse-cursor: pointer; clicked => { U4.quick-add(); } }
+            }
+        }
+}
+
+export component HomeServersCard inherits Card {
+        accessible-role: groupbox;
+        accessible-label: U4.servers-title;
+        VerticalLayout {
+            padding: Theme.space-4;
+            spacing: Theme.space-3;
+            HorizontalLayout {
+                spacing: Theme.space-3;
+                VerticalLayout { horizontal-stretch: 1; H3 { text: U4.servers-title; } Dim { text: U4.servers-sub; font-size: Theme.fs-sm; } }
+                Btn { label: U4.servers-refresh; icon: "refresh-cw"; size: "sm"; disabled: U4.servers-busy || U4.servers.length == 0; clicked => { U4.servers-refresh-clicked(); } y: 0px; }
+                Btn { label: U4.servers-add; icon: "plus"; size: "sm"; clicked => { U4.servers-add-clicked(); } y: 0px; }
+            }
+            if U4.servers-loading: Skeleton { height: 56px; }
+            if !U4.servers-loading && U4.servers.length == 0: VerticalLayout {
+                spacing: 4px;
+                Icon { name: "server"; size: 24px; tint: Theme.text-3; x: (parent.width - self.width) / 2; }
+                Text { text: U4.servers-empty-title; color: Theme.text-1; font-weight: 600; horizontal-alignment: center; }
+                Dim { text: U4.servers-empty-body; horizontal-alignment: center; }
+            }
+            for s[i] in U4.servers: Rectangle {
+                height: 64px;
+                background: Theme.surface-2.with-alpha(0.6);
+                border-radius: Theme.radius-sm;
+                accessible-role: groupbox;
+                accessible-label: s.title;
+                HorizontalLayout {
+                    padding: Theme.space-3;
+                    spacing: Theme.space-3;
+                    Face { face: s.face; on: s.has-face; letter: s.letter; size: 40px; y: (parent.height - self.height) / 2; }
+                    VerticalLayout {
+                        alignment: center;
+                        HorizontalLayout { spacing: Theme.space-2; Text { text: s.title; color: Theme.text-1; font-weight: 600; overflow: elide; horizontal-stretch: 1; } Text { text: s.text; color: s.state == "online" ? Theme.ok : Theme.text-3; font-size: Theme.fs-sm; } }
+                        HorizontalLayout { spacing: Theme.space-2; if s.level > 0: SignalBars { level: s.level; label: s.sub; } Text { text: s.sub; color: Theme.text-3; font-size: Theme.fs-xs; overflow: elide; } }
+                    }
+                    Btn { label: "Join"; icon: "play"; size: "sm"; variant: "primary"; disabled: !s.flag; a11y: s.id; clicked => { U4.server-join(i); } y: (parent.height - self.height) / 2; }
+                    Btn { icon: "trash-2"; icon-only: true; size: "sm"; variant: "ghost"; a11y: U4.t-remove + " " + s.title; clicked => { U4.server-remove(i); } y: (parent.height - self.height) / 2; }
+                }
+            }
+        }
 }
 
 component HomeMain inherits VerticalLayout {
@@ -903,94 +1033,7 @@ component HomeMain inherits VerticalLayout {
                             Btn { label: U4.new-instance-label; icon: "plus"; variant: "primary"; size: "lg"; clicked => { U4.first-new(); } }
                             Btn { label: U4.import-label; icon: "package"; size: "lg"; clicked => { U4.first-import(); } }
                         }
-                        if U4.home-has-instance: VerticalLayout {
-                            spacing: Theme.space-2;
-                            HorizontalLayout {
-                                alignment: center;
-                                spacing: 2px;
-                                Btn {
-                                    label: U4.launch-phase == "preparing" ? U4.launch-step : U4.launch-phase == "running" ? U4.stop-label : U4.launch-label;
-                                    icon: U4.launch-phase == "running" ? "square" : "play";
-                                    variant: U4.launch-phase == "running" ? "danger" : "primary";
-                                    size: "lg";
-                                    progress: U4.launch-phase == "preparing" ? U4.launch-fill : -1;
-                                    width: 220px;
-                                    clicked => { if U4.launch-phase == "running" || U4.launch-phase == "preparing" { U4.home-stop(); } else { U4.home-launch(); } }
-                                }
-                                Rectangle {
-                                    width: 240px;
-                                    height: Theme.control-h-lg;
-                                    background: Theme.surface-2;
-                                    border-radius: Theme.radius-sm;
-                                    accessible-role: button;
-                                    accessible-label: U4.launch-menu-label + " " + U4.launch-name;
-                                    HorizontalLayout {
-                                        padding-left: Theme.space-3;
-                                        padding-right: Theme.space-3;
-                                        spacing: Theme.space-2;
-                                        VerticalLayout {
-                                            alignment: center;
-                                            HorizontalLayout { spacing: Theme.space-2; Text { text: U4.launch-name; color: Theme.text-1; font-weight: 600; overflow: elide; } if U4.launch-horizon: Badge { text: "Horizon"; kind: "accent"; } }
-                                            Text { text: U4.launch-sub; color: Theme.text-3; font-size: Theme.fs-xs; overflow: elide; }
-                                        }
-                                        Icon { name: "chevron-down"; y: (parent.height - self.height) / 2; tint: Theme.text-2; }
-                                    }
-                                    TouchArea { mouse-cursor: pointer; clicked => { U4.home-pick-toggle(); } }
-                                }
-                            }
-                            if U4.panel-kind == "preparing": HorizontalLayout {
-                                alignment: center;
-                                spacing: Theme.space-4;
-                                for s in U4.steps: Text { text: (s.state == "done" ? "\u{2713} " : s.state == "active" ? "\u{25CF} " : "\u{25CB} ") + s.label; color: s.state == "todo" ? Theme.text-3 : Theme.text-1; font-size: Theme.fs-sm; }
-                            }
-                            if U4.panel-kind == "running": HorizontalLayout {
-                                alignment: center;
-                                spacing: Theme.space-3;
-                                Rectangle { width: 8px; height: 8px; border-radius: 4px; background: Theme.ok; y: (parent.height - self.height) / 2; }
-                                Text { text: U4.launch-state-label; color: Theme.text-1; font-weight: 600; vertical-alignment: center; }
-                                Text { text: U4.run-time; color: Theme.text-2; vertical-alignment: center; }
-                                Btn { label: U4.console-label; icon: "terminal"; size: "sm"; variant: "ghost"; clicked => { U4.home-console(); } }
-                            }
-                            if U4.panel-kind == "failed": HorizontalLayout {
-                                alignment: center;
-                                spacing: Theme.space-3;
-                                Icon { name: "triangle-alert"; tint: Theme.danger; y: (parent.height - self.height) / 2; }
-                                Text { text: U4.fail-text; color: Theme.text-1; wrap: word-wrap; max-width: 420px; vertical-alignment: center; accessible-role: text; }
-                                Btn { label: U4.repair-label; icon: "wrench"; size: "sm"; variant: "primary"; clicked => { U4.home-repair(); } }
-                                Btn { label: U4.console-label; size: "sm"; variant: "ghost"; clicked => { U4.home-console(); } }
-                                Btn { icon: "x"; icon-only: true; size: "sm"; variant: "ghost"; a11y: U4.dismiss-label; clicked => { U4.home-dismiss(); } }
-                            }
-                            HorizontalLayout {
-                                alignment: center;
-                                spacing: Theme.space-2;
-                                accessible-role: groupbox;
-                                accessible-label: U4.quick-label;
-                                for q[i] in U4.quick-tiles: Rectangle {
-                                    height: 36px;
-                                    width: 140px;
-                                    background: Theme.surface-2.with-alpha(0.7);
-                                    border-radius: Theme.radius-sm;
-                                    accessible-role: button;
-                                    accessible-label: q.title;
-                                    HorizontalLayout { padding-left: Theme.space-2; padding-right: Theme.space-2; spacing: Theme.space-2; alignment: start;
-                                        Rectangle { width: 24px; height: 24px; y: (parent.height - self.height) / 2; border-radius: 6px; background: Theme.accent-soft; Text { text: q.letter; color: Theme.accent-text; font-weight: 600; horizontal-alignment: center; vertical-alignment: center; } }
-                                        Text { text: q.title; color: Theme.text-1; overflow: elide; vertical-alignment: center; font-size: Theme.fs-sm; }
-                                    }
-                                    TouchArea { mouse-cursor: pointer; clicked => { U4.quick-tile(i); } }
-                                }
-                                Rectangle {
-                                    height: 36px;
-                                    width: 150px;
-                                    border-radius: Theme.radius-sm;
-                                    border-width: 1px;
-                                    border-color: Theme.border;
-                                    accessible-role: button;
-                                    accessible-label: U4.add-instance-label;
-                                    HorizontalLayout { padding-left: Theme.space-2; spacing: Theme.space-2; alignment: center; Icon { name: "plus"; size: 16px; y: (parent.height - self.height) / 2; tint: Theme.text-2; } Text { text: U4.add-instance-label; color: Theme.text-2; vertical-alignment: center; font-size: Theme.fs-sm; } }
-                                    TouchArea { mouse-cursor: pointer; clicked => { U4.quick-add(); } }
-                                }
-                            }
-                        }
+                        if U4.home-has-instance: HomeLaunch { }
                     }
                 }
                 if root.under-wide: HorizontalLayout {
@@ -1003,156 +1046,122 @@ component HomeMain inherits VerticalLayout {
                     HomeLog { }
                     HomeStats { }
                 }
-                Card {
-                    accessible-role: groupbox;
-                    accessible-label: U4.servers-title;
-                    VerticalLayout {
-                        padding: Theme.space-4;
-                        spacing: Theme.space-3;
-                        HorizontalLayout {
-                            spacing: Theme.space-3;
-                            VerticalLayout { horizontal-stretch: 1; H3 { text: U4.servers-title; } Dim { text: U4.servers-sub; font-size: Theme.fs-sm; } }
-                            Btn { label: U4.servers-refresh; icon: "refresh-cw"; size: "sm"; disabled: U4.servers-busy || U4.servers.length == 0; clicked => { U4.servers-refresh-clicked(); } y: 0px; }
-                            Btn { label: U4.servers-add; icon: "plus"; size: "sm"; clicked => { U4.servers-add-clicked(); } y: 0px; }
-                        }
-                        if U4.servers-loading: Skeleton { height: 56px; }
-                        if !U4.servers-loading && U4.servers.length == 0: VerticalLayout {
-                            spacing: 4px;
-                            Icon { name: "server"; size: 24px; tint: Theme.text-3; x: (parent.width - self.width) / 2; }
-                            Text { text: U4.servers-empty-title; color: Theme.text-1; font-weight: 600; horizontal-alignment: center; }
-                            Dim { text: U4.servers-empty-body; horizontal-alignment: center; }
-                        }
-                        for s[i] in U4.servers: Rectangle {
-                            height: 64px;
-                            background: Theme.surface-2.with-alpha(0.6);
-                            border-radius: Theme.radius-sm;
-                            accessible-role: groupbox;
-                            accessible-label: s.title;
-                            HorizontalLayout {
-                                padding: Theme.space-3;
-                                spacing: Theme.space-3;
-                                Face { face: s.face; on: s.has-face; letter: s.letter; size: 40px; y: (parent.height - self.height) / 2; }
-                                VerticalLayout {
-                                    alignment: center;
-                                    HorizontalLayout { spacing: Theme.space-2; Text { text: s.title; color: Theme.text-1; font-weight: 600; overflow: elide; horizontal-stretch: 1; } Text { text: s.text; color: s.state == "online" ? Theme.ok : Theme.text-3; font-size: Theme.fs-sm; } }
-                                    HorizontalLayout { spacing: Theme.space-2; if s.level > 0: SignalBars { level: s.level; label: s.sub; } Text { text: s.sub; color: Theme.text-3; font-size: Theme.fs-xs; overflow: elide; } }
-                                }
-                                Btn { label: "Join"; icon: "play"; size: "sm"; variant: "primary"; disabled: !s.flag; a11y: s.id; clicked => { U4.server-join(i); } y: (parent.height - self.height) / 2; }
-                                Btn { icon: "trash-2"; icon-only: true; size: "sm"; variant: "ghost"; a11y: U4.t-remove + " " + s.title; clicked => { U4.server-remove(i); } y: (parent.height - self.height) / 2; }
-                            }
-                        }
-                    }
+                HomeServersCard { }
+}
+
+export component HomeAccountCard inherits Card {
+        accessible-role: groupbox;
+        accessible-label: U4.account-title;
+        VerticalLayout {
+            padding: Theme.space-3;
+            spacing: Theme.space-2;
+            if !U4.account-has: Rectangle {
+                height: 44px;
+                HorizontalLayout { spacing: Theme.space-3; Rectangle { width: 36px; height: 36px; y: (parent.height - self.height) / 2; border-radius: 8px; background: Theme.accent-soft; Icon { name: "plus"; tint: Theme.accent-text; x: (parent.width - self.width) / 2; y: (parent.height - self.height) / 2; } }
+                    VerticalLayout { alignment: center; Text { text: U4.account-add-title; color: Theme.text-1; font-weight: 600; } Text { text: U4.account-add-text; color: Theme.text-3; font-size: Theme.fs-sm; } } }
+                TouchArea { mouse-cursor: pointer; clicked => { U4.account-manage-clicked(); } }
+            }
+            if U4.account-has: Rectangle {
+                height: 52px;
+                HorizontalLayout { spacing: Theme.space-3;
+                    Face { face: U4.account-face; on: U4.account-face-on; letter: U4.account-letter; size: 40px; y: (parent.height - self.height) / 2; }
+                    VerticalLayout { horizontal-stretch: 1; alignment: center; Text { text: U4.account-name; color: Theme.text-1; font-weight: 600; overflow: elide; } Text { text: U4.account-kind; color: Theme.text-3; font-size: Theme.fs-sm; } }
+                    Icon { name: "chevron-down"; y: (parent.height - self.height) / 2; tint: Theme.text-2; } }
+                accessible-role: button;
+                accessible-label: U4.account-name;
+                accessible-expanded: U4.account-open;
+                TouchArea { mouse-cursor: pointer; clicked => { U4.account-toggle(); } }
+            }
+            if U4.account-has && U4.account-open: VerticalLayout {
+                spacing: 2px;
+                for a[i] in U4.account-others: Rectangle {
+                    height: 36px;
+                    accessible-role: button;
+                    accessible-label: a.title;
+                    HorizontalLayout { padding-left: Theme.space-2; spacing: Theme.space-2; Face { face: a.face; on: a.has-face; letter: a.letter; size: 24px; y: (parent.height - self.height) / 2; } Text { text: a.title; color: Theme.text-1; overflow: elide; vertical-alignment: center; horizontal-stretch: 1; } Text { text: a.sub; color: Theme.text-3; vertical-alignment: center; font-size: Theme.fs-sm; } }
+                    TouchArea { mouse-cursor: pointer; clicked => { U4.account-pick(i); } }
                 }
+                Rectangle { height: 36px; accessible-role: button; accessible-label: U4.account-manage;
+                    HorizontalLayout { padding-left: Theme.space-2; spacing: Theme.space-2; Icon { name: "plus"; size: 16px; y: (parent.height - self.height) / 2; tint: Theme.text-2; } Text { text: U4.account-manage; color: Theme.text-2; vertical-alignment: center; } }
+                    TouchArea { mouse-cursor: pointer; clicked => { U4.account-manage-clicked(); } } }
+            }
+        }
+}
+export component HomeNowCard inherits Card {
+        accessible-role: groupbox;
+        accessible-label: U4.now-title;
+        VerticalLayout {
+            padding: Theme.space-4;
+            spacing: Theme.space-2;
+            H3 { text: U4.now-title; }
+            if U4.now-rows.length == 0: VerticalLayout { spacing: 2px; Icon { name: "circle-check"; size: 24px; tint: Theme.ok; x: (parent.width - self.width) / 2; } Text { text: U4.now-empty-title; color: Theme.text-1; font-weight: 600; horizontal-alignment: center; } Dim { text: U4.now-empty-body; horizontal-alignment: center; font-size: Theme.fs-sm; } }
+            for r[i] in U4.now-rows: VerticalLayout {
+                spacing: 4px;
+                HorizontalLayout { spacing: Theme.space-2;
+                    Icon { name: r.flag ? "play" : "download"; tint: Theme.accent-text; y: (parent.height - self.height) / 2; }
+                    VerticalLayout { horizontal-stretch: 1; Text { text: r.title; color: Theme.text-1; font-weight: 600; overflow: elide; } Text { text: r.sub; color: Theme.text-3; font-size: Theme.fs-sm; overflow: elide; } }
+                    if r.flag: Btn { label: r.text; size: "sm"; clicked => { U4.now-stop(i); } y: (parent.height - self.height) / 2; } }
+                if !r.flag: ProgressBar { value: r.progress; label: r.title; }
+            }
+        }
+}
+export component HomeInstCard inherits Card {
+        accessible-role: groupbox;
+        accessible-label: U4.inst-title;
+        VerticalLayout {
+            padding: Theme.space-4;
+            spacing: Theme.space-2;
+            HorizontalLayout { H3 { text: U4.inst-title + "  " + U4.inst-count; horizontal-stretch: 1; } Btn { icon: "plus"; icon-only: true; size: "sm"; variant: "ghost"; a11y: U4.new-instance-label; clicked => { U4.inst-new(); } } }
+            if U4.inst-rows.length == 0: Dim { text: U4.inst-none; }
+            for r[i] in U4.inst-rows: Rectangle {
+                height: 52px;
+                accessible-role: groupbox;
+                accessible-label: r.title;
+                HorizontalLayout { spacing: Theme.space-2;
+                    Rectangle { width: 28px; height: 28px; y: (parent.height - self.height) / 2; border-radius: 6px; background: Theme.accent-soft; Text { text: r.letter; color: Theme.accent-text; font-weight: 600; horizontal-alignment: center; vertical-alignment: center; } }
+                    VerticalLayout { horizontal-stretch: 1; alignment: center; Text { text: r.title; color: Theme.text-1; font-weight: 600; overflow: elide; } Text { text: r.sub; color: Theme.text-3; font-size: Theme.fs-xs; overflow: elide; } }
+                    Badge { text: r.text; kind: r.state; dot: r.flag; y: (parent.height - self.height) / 2; }
+                    Btn { icon: "ellipsis"; icon-only: true; size: "sm"; variant: "ghost"; a11y: r.id; clicked => { U4.inst-more(i); } y: (parent.height - self.height) / 2; }
+                    Btn { icon: "play"; icon-only: true; size: "sm"; a11y: r.title; clicked => { U4.inst-play(i); } y: (parent.height - self.height) / 2; }
+                }
+                TouchArea { width: parent.width - 120px; mouse-cursor: pointer; clicked => { U4.inst-open(i); } }
+            }
+            if U4.inst-all != "": HorizontalLayout { alignment: start; Btn { label: U4.inst-all; size: "sm"; variant: "ghost"; clicked => { U4.inst-all-clicked(); } } }
+        }
+}
+export component HomeHzCard inherits Card {
+        accessible-role: groupbox;
+        accessible-label: U4.hz-title;
+        VerticalLayout {
+            padding: Theme.space-4;
+            spacing: Theme.space-2;
+            HorizontalLayout { H3 { text: U4.hz-title; horizontal-stretch: 1; } Text { text: U4.hz-sub; color: Theme.text-3; font-size: Theme.fs-xs; vertical-alignment: center; } }
+            if U4.hz-state == "loading": Skeleton { height: 48px; }
+            if U4.hz-state == "text": Dim { text: U4.hz-text; }
+            if U4.hz-state == "error": Banner { kind: "danger"; title: U4.hz-error-title; body: U4.hz-error-body; }
+            if U4.hz-state == "error": HorizontalLayout { alignment: start; Btn { label: U4.try-again; icon: "refresh-cw"; size: "sm"; clicked => { U4.hz-retry(); } } }
+            if U4.hz-state == "ready": HorizontalLayout { spacing: Theme.space-2; alignment: start; if U4.hz-badge != "": Badge { text: U4.hz-badge; kind: U4.hz-badge-kind; dot: true; } if U4.hz-update-badge != "": Badge { text: U4.hz-update-badge; kind: "accent"; } }
+            if U4.hz-state == "ready" && U4.hz-line != "": Dim { text: U4.hz-line; }
+            if U4.hz-state == "ready" && U4.hz-line2 != "": Dim { text: U4.hz-line2; }
+            if U4.hz-state == "ready" || U4.hz-state == "text": HorizontalLayout { spacing: Theme.space-2; alignment: start;
+                if U4.hz-link != "": Btn { label: U4.hz-link; icon: U4.hz-state == "text" ? "zap" : ""; variant: U4.hz-state == "text" ? "primary" : "secondary"; clicked => { U4.hz-open(); } }
+                if U4.hz-check != "": Btn { label: U4.hz-check; icon: "refresh-cw"; variant: "ghost"; clicked => { U4.hz-check-clicked(); } } }
+        }
+}
+export component HomeCommCard inherits Card {
+        accessible-role: groupbox;
+        accessible-label: U4.community-title;
+        VerticalLayout { padding: Theme.space-4; spacing: Theme.space-2; H3 { text: U4.community-title; } HorizontalLayout { alignment: start; Btn { label: U4.community-host; icon: "external-link"; size: "sm"; clicked => { U4.community-open(); } } } }
 }
 
 component HomeSide inherits VerticalLayout {
                 spacing: Theme.space-3;
                 alignment: start;
-                Card {
-                    accessible-role: groupbox;
-                    accessible-label: U4.account-title;
-                    VerticalLayout {
-                        padding: Theme.space-3;
-                        spacing: Theme.space-2;
-                        if !U4.account-has: Rectangle {
-                            height: 44px;
-                            HorizontalLayout { spacing: Theme.space-3; Rectangle { width: 36px; height: 36px; y: (parent.height - self.height) / 2; border-radius: 8px; background: Theme.accent-soft; Icon { name: "plus"; tint: Theme.accent-text; x: (parent.width - self.width) / 2; y: (parent.height - self.height) / 2; } }
-                                VerticalLayout { alignment: center; Text { text: U4.account-add-title; color: Theme.text-1; font-weight: 600; } Text { text: U4.account-add-text; color: Theme.text-3; font-size: Theme.fs-sm; } } }
-                            TouchArea { mouse-cursor: pointer; clicked => { U4.account-manage-clicked(); } }
-                        }
-                        if U4.account-has: Rectangle {
-                            height: 52px;
-                            HorizontalLayout { spacing: Theme.space-3;
-                                Face { face: U4.account-face; on: U4.account-face-on; letter: U4.account-letter; size: 40px; y: (parent.height - self.height) / 2; }
-                                VerticalLayout { horizontal-stretch: 1; alignment: center; Text { text: U4.account-name; color: Theme.text-1; font-weight: 600; overflow: elide; } Text { text: U4.account-kind; color: Theme.text-3; font-size: Theme.fs-sm; } }
-                                Icon { name: "chevron-down"; y: (parent.height - self.height) / 2; tint: Theme.text-2; } }
-                            accessible-role: button;
-                            accessible-label: U4.account-name;
-                            accessible-expanded: U4.account-open;
-                            TouchArea { mouse-cursor: pointer; clicked => { U4.account-toggle(); } }
-                        }
-                        if U4.account-has && U4.account-open: VerticalLayout {
-                            spacing: 2px;
-                            for a[i] in U4.account-others: Rectangle {
-                                height: 36px;
-                                accessible-role: button;
-                                accessible-label: a.title;
-                                HorizontalLayout { padding-left: Theme.space-2; spacing: Theme.space-2; Face { face: a.face; on: a.has-face; letter: a.letter; size: 24px; y: (parent.height - self.height) / 2; } Text { text: a.title; color: Theme.text-1; overflow: elide; vertical-alignment: center; horizontal-stretch: 1; } Text { text: a.sub; color: Theme.text-3; vertical-alignment: center; font-size: Theme.fs-sm; } }
-                                TouchArea { mouse-cursor: pointer; clicked => { U4.account-pick(i); } }
-                            }
-                            Rectangle { height: 36px; accessible-role: button; accessible-label: U4.account-manage;
-                                HorizontalLayout { padding-left: Theme.space-2; spacing: Theme.space-2; Icon { name: "plus"; size: 16px; y: (parent.height - self.height) / 2; tint: Theme.text-2; } Text { text: U4.account-manage; color: Theme.text-2; vertical-alignment: center; } }
-                                TouchArea { mouse-cursor: pointer; clicked => { U4.account-manage-clicked(); } } }
-                        }
-                    }
-                }
-                // home.css: .home-now is hidden while nothing runs
-                if U4.now-rows.length > 0: Card {
-                    accessible-role: groupbox;
-                    accessible-label: U4.now-title;
-                    VerticalLayout {
-                        padding: Theme.space-4;
-                        spacing: Theme.space-2;
-                        H3 { text: U4.now-title; }
-                        if U4.now-rows.length == 0: VerticalLayout { spacing: 2px; Icon { name: "circle-check"; size: 24px; tint: Theme.ok; x: (parent.width - self.width) / 2; } Text { text: U4.now-empty-title; color: Theme.text-1; font-weight: 600; horizontal-alignment: center; } Dim { text: U4.now-empty-body; horizontal-alignment: center; font-size: Theme.fs-sm; } }
-                        for r[i] in U4.now-rows: VerticalLayout {
-                            spacing: 4px;
-                            HorizontalLayout { spacing: Theme.space-2;
-                                Icon { name: r.flag ? "play" : "download"; tint: Theme.accent-text; y: (parent.height - self.height) / 2; }
-                                VerticalLayout { horizontal-stretch: 1; Text { text: r.title; color: Theme.text-1; font-weight: 600; overflow: elide; } Text { text: r.sub; color: Theme.text-3; font-size: Theme.fs-sm; overflow: elide; } }
-                                if r.flag: Btn { label: r.text; size: "sm"; clicked => { U4.now-stop(i); } y: (parent.height - self.height) / 2; } }
-                            if !r.flag: ProgressBar { value: r.progress; label: r.title; }
-                        }
-                    }
-                }
-                Card {
-                    accessible-role: groupbox;
-                    accessible-label: U4.inst-title;
-                    VerticalLayout {
-                        padding: Theme.space-4;
-                        spacing: Theme.space-2;
-                        HorizontalLayout { H3 { text: U4.inst-title + "  " + U4.inst-count; horizontal-stretch: 1; } Btn { icon: "plus"; icon-only: true; size: "sm"; variant: "ghost"; a11y: U4.new-instance-label; clicked => { U4.inst-new(); } } }
-                        if U4.inst-rows.length == 0: Dim { text: U4.inst-none; }
-                        for r[i] in U4.inst-rows: Rectangle {
-                            height: 52px;
-                            accessible-role: groupbox;
-                            accessible-label: r.title;
-                            HorizontalLayout { spacing: Theme.space-2;
-                                Rectangle { width: 28px; height: 28px; y: (parent.height - self.height) / 2; border-radius: 6px; background: Theme.accent-soft; Text { text: r.letter; color: Theme.accent-text; font-weight: 600; horizontal-alignment: center; vertical-alignment: center; } }
-                                VerticalLayout { horizontal-stretch: 1; alignment: center; Text { text: r.title; color: Theme.text-1; font-weight: 600; overflow: elide; } Text { text: r.sub; color: Theme.text-3; font-size: Theme.fs-xs; overflow: elide; } }
-                                Badge { text: r.text; kind: r.state; dot: r.flag; y: (parent.height - self.height) / 2; }
-                                Btn { icon: "ellipsis"; icon-only: true; size: "sm"; variant: "ghost"; a11y: r.id; clicked => { U4.inst-more(i); } y: (parent.height - self.height) / 2; }
-                                Btn { icon: "play"; icon-only: true; size: "sm"; a11y: r.title; clicked => { U4.inst-play(i); } y: (parent.height - self.height) / 2; }
-                            }
-                            TouchArea { width: parent.width - 120px; mouse-cursor: pointer; clicked => { U4.inst-open(i); } }
-                        }
-                        if U4.inst-all != "": HorizontalLayout { alignment: start; Btn { label: U4.inst-all; size: "sm"; variant: "ghost"; clicked => { U4.inst-all-clicked(); } } }
-                    }
-                }
-                Card {
-                    accessible-role: groupbox;
-                    accessible-label: U4.hz-title;
-                    VerticalLayout {
-                        padding: Theme.space-4;
-                        spacing: Theme.space-2;
-                        HorizontalLayout { H3 { text: U4.hz-title; horizontal-stretch: 1; } Text { text: U4.hz-sub; color: Theme.text-3; font-size: Theme.fs-xs; vertical-alignment: center; } }
-                        if U4.hz-state == "loading": Skeleton { height: 48px; }
-                        if U4.hz-state == "text": Dim { text: U4.hz-text; }
-                        if U4.hz-state == "error": Banner { kind: "danger"; title: U4.hz-error-title; body: U4.hz-error-body; }
-                        if U4.hz-state == "error": HorizontalLayout { alignment: start; Btn { label: U4.try-again; icon: "refresh-cw"; size: "sm"; clicked => { U4.hz-retry(); } } }
-                        if U4.hz-state == "ready": HorizontalLayout { spacing: Theme.space-2; alignment: start; if U4.hz-badge != "": Badge { text: U4.hz-badge; kind: U4.hz-badge-kind; dot: true; } if U4.hz-update-badge != "": Badge { text: U4.hz-update-badge; kind: "accent"; } }
-                        if U4.hz-state == "ready" && U4.hz-line != "": Dim { text: U4.hz-line; }
-                        if U4.hz-state == "ready" && U4.hz-line2 != "": Dim { text: U4.hz-line2; }
-                        if U4.hz-state == "ready" || U4.hz-state == "text": HorizontalLayout { spacing: Theme.space-2; alignment: start;
-                            if U4.hz-link != "": Btn { label: U4.hz-link; icon: U4.hz-state == "text" ? "zap" : ""; variant: U4.hz-state == "text" ? "primary" : "secondary"; clicked => { U4.hz-open(); } }
-                            if U4.hz-check != "": Btn { label: U4.hz-check; icon: "refresh-cw"; variant: "ghost"; clicked => { U4.hz-check-clicked(); } } }
-                    }
-                }
-                if U4.community-host != "": Card {
-                    accessible-role: groupbox;
-                    accessible-label: U4.community-title;
-                    VerticalLayout { padding: Theme.space-4; spacing: Theme.space-2; H3 { text: U4.community-title; } HorizontalLayout { alignment: start; Btn { label: U4.community-host; icon: "external-link"; size: "sm"; clicked => { U4.community-open(); } } } }
-                }
+                HomeAccountCard { }
+                if U4.now-rows.length > 0: HomeNowCard { }
+                HomeInstCard { }
+                HomeHzCard { }
+                if U4.community-host != "": HomeCommCard { }
 }
 
 component HomePage inherits Page {
@@ -1162,7 +1171,7 @@ component HomePage inherits Page {
         Rectangle { height: 360px; }
         LeatherDock { }
     }
-    if Skin.look != "leatherlayout": HorizontalLayout { alignment: center; VerticalLayout {
+    if Skin.look != "leatherlayout" && !Skin.xmcl: HorizontalLayout { alignment: center; VerticalLayout {
         width: root.cw;
         spacing: Theme.space-4;
         if U4.banner-title != "": Banner { kind: "info"; title: U4.banner-title; body: U4.banner-body; }

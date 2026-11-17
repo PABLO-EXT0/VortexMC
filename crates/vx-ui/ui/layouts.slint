@@ -1,6 +1,7 @@
 import { Skin } from "theme.slint";
 import { Bodies, BItem } from "bodies.slint";
 import { Icon } from "kit.slint";
+import { XmclRail, XmclBar } from "layout_xmcl.slint";
 // The chrome of every layout (U3): title bar excepted (shell.slint), the rail, the top bar or tab strip and the status
 // line, as ONE component whose geometry and colours come from the `LayoutTheme` global. Rust fills the global from the
 // token table (src/shell_layout.rs, src/layouts.rs `chrome`), so switching layout, theme, rail width or glass is a batch
@@ -459,12 +460,14 @@ export component LayoutChrome inherits Rectangle {
         height: root.height - LayoutTheme.top-h - root.foot-h - root.news-h;
         @children
     }
-    if LayoutTheme.top-h > 0px: Bar {
+    if LayoutTheme.top-h > 0px && Skin.xmcl: XmclBar { x: root.bar-x; y: 0px; width: root.width - root.bar-x; height: LayoutTheme.top-h; panel: LayoutTheme.bar-fill; chip-name: LayoutTheme.chip-name; chip-face: LayoutTheme.chip-face; }
+    if LayoutTheme.top-h > 0px && !Skin.xmcl: Bar {
         x: root.bar-x;
         y: 0px;
         width: root.width - root.bar-x;
     }
-    if LayoutTheme.rail && LayoutTheme.rail-w > 0px: Rail {
+    if LayoutTheme.rail && LayoutTheme.rail-w > 0px && Skin.xmcl: XmclRail { x: 0px; y: 0px; width: root.rw; height: root.height; panel: LayoutTheme.rail-fill; rule: LayoutTheme.border; }
+    if LayoutTheme.rail && LayoutTheme.rail-w > 0px && !Skin.xmcl: Rail {
         x: 0px;
         y: root.rail-y;
         width: root.rw;

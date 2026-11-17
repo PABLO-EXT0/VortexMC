@@ -67,6 +67,12 @@ thread_local! {
     static CTL: RefCell<Option<Rc<RefCell<Ctl>>>> = const { RefCell::new(None) };
 }
 
+/// A click on a layout's bar button (XMCL's system bar uses the same ids as Prism's toolbar).
+pub fn bar_act(id: &str) {
+    let id = id.to_string();
+    with_ctl(|c| c.on_bar(&id));
+}
+
 pub(crate) fn with_ctl<R>(f: impl FnOnce(&mut Ctl) -> R) -> Option<R> {
     let c = CTL.with(|c| c.borrow().clone())?;
     let mut b = c.try_borrow_mut().ok()?;

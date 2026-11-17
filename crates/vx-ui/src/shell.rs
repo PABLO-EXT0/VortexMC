@@ -294,8 +294,8 @@ impl Shell {
     /// when what the rail shows changed (`layout_pages::rail_signature`).
     fn refresh_rail(&mut self) {
         crate::shell_layout::set_accounts(&self.core.store.get().accounts);
-        let crit = crate::layouts::layout_of(self.core.theme.lock().unwrap().ui()) == "critlayout";
-        if !crit {
+        let layout = crate::layouts::layout_of(self.core.theme.lock().unwrap().ui());
+        if layout != "critlayout" && layout != "xmcllayout" {
             return;
         }
         self.core.bridge.spawn("list_instances", vec![], |r| {

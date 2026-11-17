@@ -1,0 +1,229 @@
+// XMCL's instance page (xmcllayout/instance.js + css): a 40 px title with the Version / Loader / Time played / Last played strip and
+// the header buttons; on Overview the content card at the lower left and the Launch pill (with its gear) at the lower right; on
+// the other tabs VortexMC's tabs as the "Instance settings" menu down the left. The tab bodies are the ones InstancePage draws.
+
+import { Theme, Skin } from "theme.slint";
+import { Icon, Btn, EmptyCard, TabInfo, StatusChip } from "kit.slint";
+import { XM, XMeta, XRow } from "layout_xmcl.slint";
+import { IData, Panel, OverviewMain, DetailsCard, ModsTab, WorldsTab, ShotsTabHost, ConsoleTabHost, HealthTab, SheetTab } from "instances.slint";
+
+component HeadBtn inherits Rectangle {
+    in property <string> icon;
+    in property <string> label;
+    callback clicked;
+    width: 40px;
+    height: 40px;
+    border-radius: Theme.radius;
+    background: area.has-hover ? Theme.text-1.with-alpha(0.08) : transparent;
+    accessible-role: button;
+    accessible-label: root.label;
+    accessible-action-default => { root.clicked(); }
+    Icon { name: root.icon; size: 24px; tint: Theme.text-1; x: 8px; y: 8px; }
+    area := TouchArea { mouse-cursor: pointer; clicked => { root.clicked(); } }
+}
+
+component MetaItem inherits HorizontalLayout {
+    in property <XMeta> m;
+    in property <bool> first: false;
+    spacing: Theme.space-3;
+    padding-left: root.first ? Theme.space-2 : Theme.space-4;
+    padding-right: Theme.space-4;
+    Icon { name: root.m.icon; size: 22px; tint: Theme.text-2; y: (parent.height - self.height) / 2; }
+    VerticalLayout {
+        alignment: center;
+        Text { text: root.m.label.to-uppercase(); color: Theme.text-2; font-size: 11px; font-weight: 700; }
+        Text { text: root.m.value; color: Theme.text-1; font-size: Theme.fs-md; }
+    }
+}
+
+component LaunchPill inherits Rectangle {
+    width: 220px + 56px;
+    height: 64px;
+    Rectangle {
+        width: 220px;
+        border-radius: 32px;
+        background: IData.play-enabled ? (play.has-hover ? Theme.accent.brighter(0.15) : Theme.accent) : Theme.surface-3;
+        accessible-role: button;
+        accessible-label: IData.play-label;
+        accessible-action-default => { IData.act("plate", "", "play"); }
+        HorizontalLayout {
+            alignment: center;
+            spacing: Theme.space-2;
+            Icon { name: IData.play-icon; size: 20px; tint: Theme.on-accent; y: (parent.height - self.height) / 2; }
+            Text { text: IData.play-label; color: Theme.on-accent; font-size: Theme.fs-lg; font-weight: 600; vertical-alignment: center; }
+        }
+        play := TouchArea { mouse-cursor: pointer; clicked => { if IData.play-enabled { IData.act("plate", "", "play"); } } }
+    }
+    Rectangle {
+        x: 220px - 32px;
+        width: 56px + 32px;
+        background: transparent;
+    }
+    Rectangle {
+        x: 220px;
+        width: 56px;
+        height: 64px;
+        border-radius: 28px;
+        background: gear.has-hover ? Theme.surface-3 : Theme.surface-2;
+        accessible-role: button;
+        accessible-label: XM.menu-title;
+        accessible-action-default => { IData.tab-chose("settings"); }
+        Icon { name: "settings"; size: 24px; tint: Theme.text-1; x: 16px; y: 20px; }
+        gear := TouchArea { mouse-cursor: pointer; clicked => { IData.tab-chose("settings"); } }
+    }
+}
+
+// the left menu of every tab but Overview (css `.inst-tabs` as a card)
+component SettingsMenu inherits Rectangle {
+    width: 224px;
+    height: col.preferred-height + Theme.space-3 * 2;
+    border-radius: Skin.card-r;
+    border-width: 1px;
+    border-color: Skin.rule;
+    background: Theme.surface-1;
+    col := VerticalLayout {
+        padding: Theme.space-3;
+        spacing: Theme.space-1;
+        accessible-role: tab-list;
+        accessible-label: IData.tabs-label;
+        Text { text: XM.menu-title.to-uppercase(); color: Theme.text-2; font-size: 11px; font-weight: 700; }
+        Text { text: IData.name; color: Theme.text-1; font-size: Theme.fs-md; font-weight: 700; overflow: elide; }
+        for t in IData.tabs: Rectangle {
+            height: 36px;
+            border-radius: Theme.radius;
+            background: t.id == IData.tab ? Theme.accent-soft : (a.has-hover ? Theme.text-1.with-alpha(0.08) : transparent);
+            accessible-role: tab;
+            accessible-label: t.text;
+            accessible-checkable: true;
+            accessible-checked: t.id == IData.tab;
+            accessible-action-default => { IData.tab-chose(t.id); }
+            if t.id == IData.tab: Rectangle { x: 0px; width: 3px; border-radius: 1.5px; background: Theme.accent; }
+            HorizontalLayout {
+                padding-left: Theme.space-3;
+                padding-right: Theme.space-3;
+                spacing: Theme.space-2;
+                Text { text: t.text; color: t.id == IData.tab ? Theme.accent-text : Theme.text-1; font-size: Theme.fs-sm; font-weight: 700; vertical-alignment: center; horizontal-stretch: 1; overflow: elide; }
+                if t.count > 0: Text { text: t.count; color: Theme.text-2; font-size: Theme.fs-xs; vertical-alignment: center; }
+            }
+            a := TouchArea { mouse-cursor: pointer; clicked => { IData.tab-chose(t.id); } }
+        }
+        Rectangle { height: 1px; background: Skin.rule; }
+        Text { text: XM.menu-foot; color: Theme.text-2; font-size: Theme.fs-sm; horizontal-alignment: center; }
+    }
+}
+
+// XMCL's content card: the screenshot banner, then what the instance holds
+component ContentCard inherits Rectangle {
+    height: lay.preferred-height;
+    border-radius: Skin.card-r;
+    border-width: 1px;
+    border-color: Skin.rule;
+    background: Theme.surface-1;
+    clip: true;
+    lay := VerticalLayout {
+        padding: Theme.space-3;
+        spacing: Theme.space-1;
+        Text { text: XM.content-title; color: Theme.text-1; font-size: Theme.fs-sm; font-weight: 500; accessible-role: AccessibleRole.text; }
+        Rectangle { height: 2px; width: 40px; background: Theme.warn; }
+        for r in XM.content-rows: Rectangle {
+            height: 36px;
+            border-radius: Theme.radius-sm;
+            background: ra.has-hover ? Theme.text-1.with-alpha(0.08) : transparent;
+            accessible-role: button;
+            accessible-label: r.text;
+            accessible-action-default => { if r.link != "" { IData.open-link(r.link); } else { IData.tab-chose(r.tab); } }
+            HorizontalLayout {
+                padding-left: Theme.space-2;
+                padding-right: Theme.space-2;
+                spacing: Theme.space-3;
+                Icon { name: r.icon; size: 18px; tint: Theme.text-1; y: (parent.height - self.height) / 2; }
+                Text { text: r.text; color: Theme.text-2; font-size: Theme.fs-sm; vertical-alignment: center; horizontal-stretch: 1; overflow: elide; }
+                Text { text: XM.install-label; color: ra.has-hover ? Theme.accent-text : transparent; font-size: Theme.fs-sm; vertical-alignment: center; }
+                Icon { name: "download"; size: 18px; tint: Theme.text-1; y: (parent.height - self.height) / 2; }
+            }
+            ra := TouchArea { mouse-cursor: pointer; clicked => { if r.link != "" { IData.open-link(r.link); } else { IData.tab-chose(r.tab); } } }
+        }
+    }
+}
+
+export component XmclInstance inherits Rectangle {
+    background: transparent;
+    changed width => { IData.resized("instance", self.width); }
+    init => { IData.resized("instance", self.width); }
+    property <bool> overview: IData.tab == "overview";
+    if IData.not-found-title != "": VerticalLayout {
+        alignment: center;
+        padding: Skin.page-pad + Theme.space-6;
+        EmptyCard { icon: "box"; title: IData.not-found-title; body: IData.not-found-body; danger: true; }
+        HorizontalLayout { alignment: center; Btn { label: IData.not-found-link; variant: "primary"; clicked => { IData.open-link("#/instances"); } } }
+    }
+    if IData.not-found-title == "": VerticalLayout {
+        padding: Skin.page-pad;
+        spacing: Theme.space-4;
+        // the plate: big title, strip, header buttons
+        HorizontalLayout {
+            spacing: Theme.space-4;
+            VerticalLayout {
+                horizontal-stretch: 1;
+                spacing: Theme.space-3;
+                Text { text: IData.name; color: Theme.text-1; font-size: 40px; font-weight: 400; overflow: elide; accessible-role: AccessibleRole.text; }
+                HorizontalLayout {
+                    alignment: start;
+                    for m[i] in XM.meta: Rectangle {
+                        width: mi.preferred-width;
+                        if i > 0: Rectangle { x: 0px; width: 1px; background: Skin.rule; }
+                        mi := MetaItem { m: m; first: i == 0; }
+                    }
+                }
+                HorizontalLayout {
+                    alignment: start;
+                    spacing: Theme.space-2;
+                    padding-left: Theme.space-2;
+                    StatusChip { text: IData.status-label; kind: IData.status-kind; dot: true; }
+                    if IData.clock != "": Text { text: IData.clock; color: Theme.text-2; vertical-alignment: center; }
+                }
+            }
+            VerticalLayout {
+                alignment: start;
+                HorizontalLayout {
+                    spacing: Theme.space-2;
+                    HeadBtn { icon: "image"; label: XM.shots-label; clicked => { IData.tab-chose("screenshots"); } }
+                    HeadBtn { icon: "scroll-text"; label: XM.log-label; clicked => { IData.tab-chose("console"); } }
+                    HeadBtn { icon: "folder"; label: XM.folder-label; clicked => { IData.act("plate", "", "folder"); } }
+                    HeadBtn { icon: "upload"; label: XM.share-label; clicked => { IData.act("plate", "", "export"); } }
+                    more := HeadBtn { icon: "ellipsis"; label: IData.more-label; clicked => { IData.anchor(more.absolute-position.x, more.absolute-position.y, more.width, more.height); IData.act("plate", "", "menu"); } }
+                }
+                if !root.overview: HorizontalLayout { alignment: end; padding-top: Theme.space-3; LaunchPill { } }
+            }
+        }
+        HorizontalLayout {
+            spacing: Theme.space-5;
+            vertical-stretch: 1;
+            if !root.overview: VerticalLayout { alignment: start; SettingsMenu { } }
+            Rectangle {
+                horizontal-stretch: 1;
+                if IData.tab == "overview": Flickable {
+                    property <bool> split: self.width >= 820px;
+                    content-height: max(mainc.preferred-height, asidec.preferred-height) + Theme.space-4 + card.height + Theme.space-6 + 64px + Theme.space-6;
+                    mainc := OverviewMain { x: 0; y: 0; width: parent.split ? parent.width - 312px - Theme.space-4 : parent.width; }
+                    asidec := VerticalLayout {
+                        x: parent.split ? parent.width - 312px : 0px;
+                        y: parent.split ? 0px : mainc.preferred-height + Theme.space-4;
+                        width: parent.split ? 312px : parent.width;
+                        alignment: start;
+                        DetailsCard { }
+                    }
+                    card := ContentCard { x: 0; y: max(mainc.preferred-height, asidec.y + asidec.preferred-height) + Theme.space-4; width: min(450px, parent.width); }
+                }
+                if IData.tab == "mods": ModsTab { }
+                if IData.tab == "worlds": WorldsTab { }
+                if IData.tab == "screenshots": Panel { ShotsTabHost { } }
+                if IData.tab == "console": Panel { ConsoleTabHost { } }
+                if IData.tab == "health": HealthTab { }
+                if IData.tab == "settings": SheetTab { groups: IData.settings-groups; scope: "settings"; max-w: 864px; }
+                if IData.tab == "appearance": SheetTab { groups: IData.appearance-groups; scope: "appearance"; }
+            }
+        }
+    }
+    if IData.not-found-title == "" && root.overview: LaunchPill { x: parent.width - self.width - Theme.space-6; y: parent.height - self.height - Theme.space-6; }
+}

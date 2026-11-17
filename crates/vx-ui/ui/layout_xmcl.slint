@@ -1,0 +1,342 @@
+// XMCL's own page bodies and chrome (R1-F2): the 80 px rail with the account face and instance initials, the 30 px system bar, and
+// (below) Home and the instance page. Everything is read from `XM` (src/layout_xmcl.rs fills it) and `Skin`/`Theme`; only built
+// while Skin.xmcl is on, so the other layouts allocate none of it.
+
+import { Theme, Skin } from "theme.slint";
+import { Icon, Btn, Banner } from "kit.slint";
+import { U4, Card, H3, Dim, HomeLaunch, HomeLog, HomeStats, HomeAccountCard, HomeNowCard, HomeInstCard, HomeHzCard, HomeCommCard, HomeServersCard } from "pages_u4.slint";
+
+export struct XMeta { icon: string, label: string, value: string }
+export struct XRow { icon: string, text: string, tab: string, link: string }
+export struct XInst { id: string, name: string, initials: string, mc: string, loader: string, selected: bool }
+
+export global XM {
+    // rail: which fixed item is current (home | store | horizon | instances | settings | "")
+    in property <string> sel;
+    in property <[XInst]> insts;
+    in property <image> face;
+    in property <bool> face-on;
+    in property <string> back-label;
+    in property <string> home-label;
+    in property <string> store-label;
+    in property <string> horizon-label;
+    in property <string> all-label;
+    in property <string> add-label;
+    in property <string> settings-label;
+    in property <string> instances-label;
+    // system bar
+    in property <string> search-label;
+    in property <string> tasks-label;
+    in property <string> help-label;
+    in property <string> bell-label;
+    in property <int> running;
+    in property <string> running-text;
+    // Home's section titles and the "more from VortexMC" tabs
+    in property <string> news-title;
+    in property <string> current-title;
+    in property <[string]> more-tabs;
+    in-out property <int> more: 0;
+    in property <string> edit-skin-label;
+    // the instance page
+    in property <[XMeta]> meta;
+    in property <string> menu-title;
+    in property <string> menu-foot;
+    in property <string> content-title;
+    in property <string> install-label;
+    in property <[XRow]> content-rows;
+    in property <string> shots-label;
+    in property <string> log-label;
+    in property <string> folder-label;
+    in property <string> share-label;
+    in property <string> settings-label2;
+    // plate | tab:<id> actions of the header buttons
+    callback head(string);
+    in property <string> more-label;
+    // actions: back | home | store | horizon | instances | settings | add | inst:<id>
+    callback rail(string);
+    // search | tasks | help | notify | account
+    callback bar(string);
+}
+
+component RailItem inherits Rectangle {
+    in property <bool> on;
+    in property <string> label;
+    callback clicked;
+    width: 48px;
+    height: 48px;
+    border-radius: Theme.radius-lg;
+    background: root.on ? Theme.accent : (area.has-hover ? Theme.text-1.with-alpha(0.08) : transparent);
+    accessible-role: button;
+    accessible-label: root.label;
+    accessible-action-default => { root.clicked(); }
+    // XMCL's indicator: a short bar at the rail's edge beside the selected item
+    if root.on: Rectangle { x: -11px; y: parent.height * 0.15; width: 4px; height: parent.height * 0.7; border-radius: 2px; background: Theme.text-1; }
+    @children
+    area := TouchArea { mouse-cursor: pointer; clicked => { root.clicked(); } }
+}
+
+export component XmclRail inherits Rectangle {
+    in property <color> panel;
+    in property <color> rule;
+    background: root.panel;
+    clip: true;
+    Rectangle { x: parent.width - 1px; width: 1px; background: root.rule; }
+    Flickable {
+        y: Theme.space-1 + 30px;
+        height: parent.height - self.y - Theme.space-3;
+        content-height: col.preferred-height;
+        col := VerticalLayout {
+            width: root.width;
+            spacing: Theme.space-2;
+            alignment: start;
+            padding-left: (root.width - 48px) / 2;
+            padding-right: (root.width - 48px) / 2;
+            accessible-role: tab-list;
+            accessible-label: XM.instances-label;
+            RailItem { label: XM.back-label; clicked => { XM.rail("back"); } Icon { name: "arrow-left"; size: 24px; tint: Theme.text-1; x: 12px; y: 12px; } }
+            RailItem {
+                on: XM.sel == "home";
+                label: XM.home-label;
+                clicked => { XM.rail("home"); }
+                if XM.face-on: Rectangle { x: 8px; y: 8px; width: 32px; height: 32px; border-radius: 16px; clip: true; Image { source: XM.face; width: 32px; height: 32px; image-rendering: pixelated; image-fit: fill; } }
+                if !XM.face-on: Icon { name: "user"; size: 24px; tint: XM.sel == "home" ? Theme.on-accent : Theme.text-1; x: 12px; y: 12px; }
+            }
+            RailItem { on: XM.sel == "store"; label: XM.store-label; clicked => { XM.rail("store"); } Icon { name: "package"; size: 24px; tint: XM.sel == "store" ? Theme.on-accent : Theme.text-1; x: 12px; y: 12px; } }
+            RailItem { on: XM.sel == "horizon"; label: XM.horizon-label; clicked => { XM.rail("horizon"); } Icon { name: "zap"; size: 24px; tint: XM.sel == "horizon" ? Theme.on-accent : Theme.text-1; x: 12px; y: 12px; } }
+            Rectangle { height: 2px; background: root.rule; }
+            for it in XM.insts: RailItem {
+                label: it.name + "  " + it.mc;
+                clicked => { XM.rail("inst:" + it.id); }
+                Rectangle {
+                    x: 4px;
+                    y: 4px;
+                    width: 40px;
+                    height: 40px;
+                    border-radius: 20px;
+                    background: Theme.surface-3;
+                    border-width: it.selected ? 2px : 0px;
+                    border-color: Theme.accent;
+                    Text { text: it.initials; color: Theme.text-1; font-size: Theme.fs-sm; font-weight: 700; horizontal-alignment: center; vertical-alignment: center; }
+                }
+            }
+            RailItem { on: XM.sel == "instances"; label: XM.all-label; clicked => { XM.rail("instances"); } Icon { name: "layout-grid"; size: 24px; tint: XM.sel == "instances" ? Theme.on-accent : Theme.text-1; x: 12px; y: 12px; } }
+            RailItem { label: XM.add-label; clicked => { XM.rail("add"); } Icon { name: "plus"; size: 24px; tint: Theme.text-1; x: 12px; y: 12px; } }
+        }
+    }
+    // the settings gear sits at the foot, under a rule
+    Rectangle { x: (parent.width - 48px) / 2; y: parent.height - 48px - Theme.space-3 - 2px - Theme.space-2; width: 48px; height: 2px; background: root.rule; }
+    RailItem {
+        x: (parent.width - self.width) / 2;
+        y: parent.height - self.height - Theme.space-3;
+        on: XM.sel == "settings";
+        label: XM.settings-label;
+        clicked => { XM.rail("settings"); }
+        Icon { name: "settings"; size: 24px; tint: XM.sel == "settings" ? Theme.on-accent : Theme.text-1; x: 12px; y: 12px; }
+    }
+}
+
+component SysBtn inherits Rectangle {
+    in property <string> icon;
+    in property <string> text;
+    in property <string> label;
+    callback clicked;
+    height: 26px;
+    width: row.preferred-width + Theme.space-2 * 2;
+    border-radius: Theme.radius-sm;
+    background: area.has-hover ? Theme.text-1.with-alpha(0.08) : transparent;
+    accessible-role: button;
+    accessible-label: root.label;
+    accessible-action-default => { root.clicked(); }
+    row := HorizontalLayout {
+        padding-left: Theme.space-2;
+        padding-right: Theme.space-2;
+        spacing: Theme.space-2;
+        Icon { name: root.icon; size: 20px; tint: Theme.text-2; y: (parent.height - self.height) / 2; }
+        if root.text != "": Text { text: root.text; color: Theme.text-1; font-size: Theme.fs-sm; font-weight: 500; vertical-alignment: center; }
+    }
+    area := TouchArea { mouse-cursor: pointer; clicked => { root.clicked(); } }
+}
+
+export component XmclBar inherits Rectangle {
+    in property <color> panel;
+    in property <string> chip-name;
+    in property <image> chip-face;
+    background: root.panel;
+    HorizontalLayout {
+        padding-left: Theme.space-3;
+        padding-right: Theme.space-3;
+        spacing: Theme.space-3;
+        alignment: end;
+        SysBtn { y: 2px; icon: "search"; label: XM.search-label; clicked => { XM.bar("search"); } }
+        SysBtn { y: 2px; icon: "list-checks"; label: XM.tasks-label; text: XM.running > 0 ? XM.running-text : ""; clicked => { XM.bar("tasks"); } }
+        SysBtn { y: 2px; icon: "circle-help"; label: XM.help-label; text: XM.help-label; clicked => { XM.bar("help"); } }
+        SysBtn { y: 2px; icon: "bell"; label: XM.bell-label; clicked => { XM.bar("notify"); } }
+        SysBtn { y: 2px; icon: "user"; label: root.chip-name; text: root.chip-name; clicked => { XM.bar("account"); } }
+    }
+}
+
+// ---- Home (xmcllayout/home.js + entry.js): the player on the left; News and the current instance on the right, VortexMC's other pieces as tabs
+component SectionTitle inherits HorizontalLayout {
+    in property <string> text;
+    in property <string> icon;
+    in property <bool> icon-right: false;
+    spacing: Theme.space-3;
+    if !root.icon-right: Icon { name: root.icon; size: 24px; tint: Theme.accent; y: (parent.height - self.height) / 2; }
+    Text { text: root.text; color: Theme.text-1; font-size: Theme.fs-xl; font-weight: 700; font-family: Theme.font-display; vertical-alignment: center; horizontal-stretch: 1; horizontal-alignment: root.icon-right ? right : left; accessible-role: AccessibleRole.text; }
+    if root.icon-right: Icon { name: root.icon; size: 24px; tint: Theme.accent; y: (parent.height - self.height) / 2; }
+}
+
+component MoreTab inherits Rectangle {
+    in property <string> text;
+    in property <bool> on;
+    callback clicked;
+    width: t.preferred-width + Theme.space-4 * 2;
+    height: 36px;
+    accessible-role: tab;
+    accessible-label: root.text;
+    accessible-checkable: true;
+    accessible-checked: root.on;
+    accessible-action-default => { root.clicked(); }
+    t := Text { x: Theme.space-4; text: root.text; color: root.on ? Theme.accent-text : Theme.text-2; font-weight: root.on ? 700 : 500; font-size: Theme.fs-md; vertical-alignment: center; height: parent.height; }
+    Rectangle { y: parent.height - 2px; height: 2px; background: root.on ? Theme.accent : (area.has-hover ? Skin.rule : transparent); }
+    area := TouchArea { mouse-cursor: pointer; clicked => { root.clicked(); } }
+}
+
+export component XmclHome inherits Rectangle {
+    clip: true;
+    property <bool> wide: root.width >= 860px;
+    property <[string]> tabs: [U4.inst-title, U4.servers-title, U4.now-title, U4.stats-title, U4.hz-title];
+    f := Flickable {
+        content-height: max(root.height, inner.preferred-height);
+        content-width: root.width;
+        inner := Rectangle {
+            width: root.width;
+            height: max(root.height, side.preferred-height, main.preferred-height);
+            // the left column: account card, then the figure's scene card
+            side := VerticalLayout {
+                x: 0px;
+                width: root.wide ? 280px : root.width;
+                padding: Theme.space-3;
+                spacing: Theme.space-3;
+                alignment: start;
+                HomeAccountCard { }
+                Rectangle {
+                    height: 326px;
+                    border-radius: Skin.card-r;
+                    border-width: 1px;
+                    border-color: Skin.rule;
+                    background: Theme.surface-1;
+                    clip: true;
+                    VerticalLayout {
+                        padding: Theme.space-3;
+                        spacing: Theme.space-2;
+                        HorizontalLayout {
+                            alignment: center;
+                            Rectangle {
+                                height: 32px;
+                                width: pill.preferred-width + Theme.space-4 * 2;
+                                border-radius: 16px;
+                                background: Theme.surface-2;
+                                accessible-role: button;
+                                accessible-label: XM.edit-skin-label;
+                                accessible-action-default => { U4.account-manage-clicked(); }
+                                pill := HorizontalLayout {
+                                    padding-left: Theme.space-4;
+                                    padding-right: Theme.space-4;
+                                    spacing: Theme.space-2;
+                                    Text { text: U4.account-name; color: Theme.text-1; font-size: Theme.fs-sm; font-weight: 500; vertical-alignment: center; }
+                                    Icon { name: "pencil"; size: 16px; tint: Theme.text-2; y: (parent.height - self.height) / 2; }
+                                }
+                                TouchArea { mouse-cursor: pointer; clicked => { U4.account-manage-clicked(); } }
+                            }
+                        }
+                        Rectangle {
+                            vertical-stretch: 1;
+                            accessible-role: image;
+                            accessible-label: U4.home-figure-label;
+                            if U4.home-figure-on: Image { source: U4.home-figure; width: parent.width; height: parent.height; image-fit: contain; }
+                            if U4.home-figure-on: TouchArea {
+                                moved => { U4.figure-move(self.mouse-x / 1px, self.mouse-y / 1px); }
+                                pointer-event(e) => {
+                                    if e.kind == PointerEventKind.down && e.button == PointerEventButton.left { U4.figure-down(self.mouse-x / 1px, self.mouse-y / 1px); }
+                                    if e.kind == PointerEventKind.up { U4.figure-up(); }
+                                }
+                                clicked => { U4.figure-click(); }
+                                double-clicked => { U4.figure-double(); }
+                            }
+                        }
+                    }
+                }
+            }
+            Rectangle { x: 280px - 1px; width: root.wide ? 1px : 0px; height: parent.height; background: Skin.rule; }
+            main := VerticalLayout {
+                x: root.wide ? 280px : 0px;
+                y: root.wide ? 0px : side.preferred-height;
+                width: root.width - self.x;
+                padding-left: Theme.space-6;
+                padding-right: Theme.space-6;
+                padding-top: Theme.space-5;
+                padding-bottom: Theme.space-6;
+                spacing: Theme.space-5;
+                alignment: start;
+                if U4.banner-title != "": Banner { kind: "info"; title: U4.banner-title; body: U4.banner-body; }
+                if U4.banner-title != "": HorizontalLayout { alignment: start; Btn { label: U4.banner-action; size: "sm"; clicked => { U4.banner-open(); } } }
+                VerticalLayout {
+                    spacing: Theme.space-4;
+                    SectionTitle { icon: "scroll-text"; text: XM.news-title; icon-right: true; }
+                    HomeLog { }
+                }
+                VerticalLayout {
+                    spacing: Theme.space-4;
+                    SectionTitle { icon: "layout-grid"; text: XM.current-title; }
+                    if U4.home-has-instance: VerticalLayout {
+                        spacing: Theme.space-1;
+                        Text { text: U4.home-eyebrow.to-uppercase(); color: Theme.text-2; font-size: Theme.fs-xs; font-weight: 700; horizontal-alignment: center; }
+                        Text { text: U4.home-title; color: Theme.text-1; font-size: Theme.fs-xl; font-weight: 700; font-family: Theme.font-display; horizontal-alignment: center; overflow: elide; accessible-role: text; }
+                        Text { text: U4.home-meta; color: Theme.text-2; font-size: Theme.fs-sm; horizontal-alignment: center; overflow: elide; }
+                        Rectangle { height: Theme.space-2; }
+                        HomeLaunch { }
+                    }
+                    if !U4.home-has-instance: VerticalLayout {
+                        spacing: Theme.space-3;
+                        Icon { name: "layout-grid"; size: 48px; tint: Theme.text-2; x: (parent.width - self.width) / 2; }
+                        Text { text: U4.first-title; color: Theme.text-1; font-size: Theme.fs-xl; font-weight: 700; horizontal-alignment: center; accessible-role: text; }
+                        Text { text: U4.first-body; color: Theme.text-2; font-size: Theme.fs-sm; horizontal-alignment: center; wrap: word-wrap; }
+                        HorizontalLayout {
+                            alignment: center;
+                            spacing: Theme.space-3;
+                            Btn { label: U4.new-instance-label; icon: "plus"; variant: "primary"; size: "lg"; clicked => { U4.first-new(); } }
+                            Btn { label: U4.import-label; icon: "package"; size: "lg"; clicked => { U4.first-import(); } }
+                        }
+                    }
+                }
+                VerticalLayout {
+                    spacing: Theme.space-3;
+                    HorizontalLayout {
+                        spacing: Theme.space-1;
+                        alignment: start;
+                        accessible-role: tab-list;
+                        accessible-label: XM.more-label;
+                        for tx[i] in root.tabs: MoreTab { text: tx; on: XM.more == i; clicked => { XM.more = i; } }
+                        if U4.community-host != "": MoreTab { text: U4.community-title; on: XM.more == 5; clicked => { XM.more = 5; } }
+                    }
+                    if XM.more == 0: HomeInstCard { }
+                    if XM.more == 1: HomeServersCard { }
+                    if XM.more == 2: HomeNowCard { }
+                    if XM.more == 2 && U4.now-rows.length == 0: Card {
+                        VerticalLayout {
+                            padding: Theme.space-5;
+                            spacing: Theme.space-1;
+                            Icon { name: "circle-check"; size: 24px; tint: Theme.ok; x: (parent.width - self.width) / 2; }
+                            Text { text: U4.now-empty-title; color: Theme.text-1; font-weight: 600; horizontal-alignment: center; }
+                            Dim { text: U4.now-empty-body; horizontal-alignment: center; font-size: Theme.fs-sm; }
+                        }
+                    }
+                    if XM.more == 3: HomeStats { }
+                    if XM.more == 4: HomeHzCard { }
+                    if XM.more == 5: HomeCommCard { }
+                }
+            }
+        }
+    }
+}

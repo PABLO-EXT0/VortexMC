@@ -302,7 +302,7 @@ component SelectBox inherits Rectangle {
     }
 }
 
-component Panel inherits Rectangle {
+export component Panel inherits Rectangle {
     background: Theme.surface-1;
     border-radius: Skin.card-r;
     border-width: 1px;
@@ -1078,7 +1078,7 @@ export component CardList inherits VerticalLayout {
     }
 }
 
-component OverviewMain inherits VerticalLayout {
+export component OverviewMain inherits VerticalLayout {
     spacing: Theme.space-4;
     if IData.steps.length > 0: Panel {
         height: lay.preferred-height + Theme.space-4 * 2;
@@ -1122,7 +1122,7 @@ component OverviewMain inherits VerticalLayout {
 }
 
 // .kv-wide: label (text-1, medium) and value (text-2) in 2fr / 3fr columns, a hairline above every row but the first.
-component DetailsCard inherits Section {
+export component DetailsCard inherits Section {
     VerticalLayout {
         spacing: 0px;
         Text { text: IData.details-title; color: Theme.text-1; font-family: Theme.font-display; font-size: Theme.fs-lg; font-weight: 600; accessible-role: text; }
@@ -1208,7 +1208,7 @@ component AsideCard inherits Panel {
 }
 
 // .inst-split for the Content tab: card and side column from 820 px, stacked below that.
-component ModsTab inherits Rectangle {
+export component ModsTab inherits Rectangle {
     property <bool> split: root.width >= 820px;
     if root.split: ModsCard { x: 0px; y: 0px; width: root.width - 312px - Theme.space-4; height: root.height; }
     if root.split: Flickable {
@@ -1249,7 +1249,7 @@ component BackupList inherits VerticalLayout {
 }
 
 // .worlds-split: from 960 px the worlds take 3 parts and the backups 2, behind a hairline.
-component WorldsTab inherits Flickable {
+export component WorldsTab inherits Flickable {
     property <bool> split: root.width >= 960px;
     content-height: col.preferred-height + Theme.space-4;
     col := VerticalLayout {
@@ -1415,7 +1415,7 @@ component RepairCard inherits Panel {
     }
 }
 
-component HealthTab inherits Flickable {
+export component HealthTab inherits Flickable {
     property <bool> split: root.width >= 820px;
     content-height: max(hm.preferred-height, hside.preferred-height) + Theme.space-4;
     hm := HealthMain { x: 0px; y: 0px; width: root.split || IData.repair-title == "" ? (IData.repair-title == "" ? root.width : root.width - 312px - Theme.space-4) : root.width; }
@@ -1430,7 +1430,7 @@ component HealthTab inherits Flickable {
 }
 
 // .inst-sheet: one card per section, a heading, then label / control rows under hairlines.
-component SheetTab inherits Flickable {
+export component SheetTab inherits Flickable {
     in property <[IGroup]> groups;
     in property <string> scope;
     in property <length> max-w: 100000px;
@@ -1448,8 +1448,8 @@ component SheetTab inherits Flickable {
     }
 }
 
-component ShotsTabHost inherits Rectangle { ShotsTab { x: Theme.space-4; y: Theme.space-4; width: parent.width - Theme.space-4 * 2; height: parent.height - Theme.space-4 * 2; } }
-component ConsoleTabHost inherits Rectangle { ConsoleTab { x: Theme.space-4; y: Theme.space-4; width: parent.width - Theme.space-4 * 2; height: parent.height - Theme.space-4 * 2; } }
+export component ShotsTabHost inherits Rectangle { ShotsTab { x: Theme.space-4; y: Theme.space-4; width: parent.width - Theme.space-4 * 2; height: parent.height - Theme.space-4 * 2; } }
+export component ConsoleTabHost inherits Rectangle { ConsoleTab { x: Theme.space-4; y: Theme.space-4; width: parent.width - Theme.space-4 * 2; height: parent.height - Theme.space-4 * 2; } }
 
 
 export component InstancePage inherits Rectangle {

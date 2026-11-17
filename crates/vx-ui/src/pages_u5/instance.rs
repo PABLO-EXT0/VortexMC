@@ -353,6 +353,10 @@ impl Ctl {
             tab: ss(t.shots.1),
             loading: ld,
         });
+        let xm_tiles: Vec<(String, String)> = tiles
+            .iter()
+            .map(|x| (x.tab.to_string(), x.value.to_string()))
+            .collect();
         d.set_tiles(model(tiles));
         let st = self.core.store.get();
         let hc = overview::health_card(st.health.get(&p.id));
@@ -363,6 +367,10 @@ impl Ctl {
         d.set_health_button(ss(&hc.button));
         let (title, rows) = overview::details(&p.instance, super::now_s() as i64, super::offset());
         d.set_details_title(ss(&title));
+        if w.global::<crate::shell::ui::Skin>().get_xmcl() {
+            let last = rows.last().map(|r| r.1.clone()).unwrap_or_default();
+            crate::layout_xmcl::instance(&w, &p.instance, &last, &xm_tiles);
+        }
         d.set_details(model(
             rows.into_iter()
                 .map(|(l, v)| IKV {
@@ -476,6 +484,15 @@ impl Ctl {
                 self.play(&id);
             }
             ("plate", "menu") => self.open_plate_menu(),
+            ("plate", "folder" | "export") => {
+                let Some(p) = &self.page else { return };
+                if action == "export" {
+                    self.export_dialog();
+                } else {
+                    let call = crate::u5::card::open_instance_folder(&p.id.clone());
+                    self.fire(call);
+                }
+            }
             ("overview", "console") => self.on_tab("console"),
             _ => self.on_tab_act(scope, key, action),
         }
