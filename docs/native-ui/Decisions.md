@@ -328,3 +328,7 @@ binary `target/fastrel/vortexmc`, which `cargo xtask uishot` now uses by default
 (30 min wall with the queue) against 18m22s to 24m22s for fat-LTO `--release`; after touching one `.slint` file fastrel rebuilds in 7m36s (vx-ui's Slint compile dominates, so the
 gain is smaller than for Rust-only edits). Run speed was not isolated (a whole `uishot instances`, including the web shot and xtask, took 271 s). `--release` stays for shipping and `uiram`.
 `uiram` still defaults to target/release. Debug was not measured; the orchestrator says it is unusably slow for the software renderer.
+
+**29. Prism Settings, second slice.** The page list of Settings takes Prism's look under `Skin.prism` (32 px square rows, 24 px icons, the current row filled with the highlight, 15 px bold page title); tile labels sit 9 px under the picture. Still not 1:1 and not
+done: the reference's centred dialog with OK / Cancel / Help, and Prism's own General, Language, Minecraft, Java and Accounts pages (they need new U7 field models, not a restyle); Edit Instance's missing pages and list icons; Discover, Horizon,
+Accounts and the New Instance dialog were not compared with their references. No platform limit applies to any of these.
