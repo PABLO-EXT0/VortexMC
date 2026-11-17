@@ -19,25 +19,42 @@ fn rect(e: &ElementHandle) -> R {
     let (p, s) = (e.absolute_position(), e.size());
     let ty = e.type_name().map(|t| t.to_string()).unwrap_or_default();
     let id = e.id().map(|t| t.to_string()).unwrap_or_default();
-    let label = e.accessible_label().map(|t| t.to_string()).unwrap_or_default();
+    let label = e
+        .accessible_label()
+        .map(|t| t.to_string())
+        .unwrap_or_default();
     R {
         x: p.x,
         y: p.y,
         w: s.width,
         h: s.height,
-        name: format!("{ty}[{id}]{}", if label.is_empty() { String::new() } else { format!(" \"{}\"", label.chars().take(40).collect::<String>()) }),
+        name: format!(
+            "{ty}[{id}]{}",
+            if label.is_empty() {
+                String::new()
+            } else {
+                format!(" \"{}\"", label.chars().take(40).collect::<String>())
+            }
+        ),
     }
 }
 
 /// Findings for the current frame: "<element> x1..x2 leaves <window|card> x1..x2".
 pub fn check(win: &AppWindow) -> Vec<String> {
     let ww = win.window().size().width as f32 / win.window().scale_factor();
-    let all = ElementQuery::from_root(win).match_predicate(|_| true).find_all();
+    let all = ElementQuery::from_root(win)
+        .match_predicate(|_| true)
+        .find_all();
     let mut out = Vec::new();
     // the compositor may have clamped the window: then the run did not test the width it claims
-    if let Some(want) = std::env::var("VORTEXMC_UI_CHECK_W").ok().and_then(|v| v.parse::<f32>().ok()) {
+    if let Some(want) = std::env::var("VORTEXMC_UI_CHECK_W")
+        .ok()
+        .and_then(|v| v.parse::<f32>().ok())
+    {
         if (ww - want).abs() > 1.0 {
-            out.push(format!("window is {ww:.0} logical wide, wanted {want:.0} x 0..0 window size"));
+            out.push(format!(
+                "window is {ww:.0} logical wide, wanted {want:.0} x 0..0 window size"
+            ));
         }
     }
     for e in &all {
@@ -46,7 +63,13 @@ pub fn check(win: &AppWindow) -> Vec<String> {
             continue;
         }
         if r.x + r.w > ww + EPS || r.x < -EPS {
-            out.push(format!("{} x {:.0}..{:.0} leaves the window (0..{:.0})", r.name, r.x, r.x + r.w, ww));
+            out.push(format!(
+                "{} x {:.0}..{:.0} leaves the window (0..{:.0})",
+                r.name,
+                r.x,
+                r.x + r.w,
+                ww
+            ));
         }
         let is_card = e.type_name().is_some_and(|t| t == "Card")
             || e.bases().is_some_and(|mut b| b.any(|t| t == "Card"));
@@ -55,8 +78,21 @@ pub fn check(win: &AppWindow) -> Vec<String> {
         }
         e.visit_descendants(|d| {
             let c = rect(&d);
-            if c.w > 0.0 && c.h > 0.0 && c.y + c.h > r.y && c.y < r.y + r.h && (c.x + c.w > r.x + r.w + EPS || c.x < r.x - EPS) {
-                out.push(format!("{} x {:.0}..{:.0} leaves {} {:.0}..{:.0}", c.name, c.x, c.x + c.w, r.name, r.x, r.x + r.w));
+            if c.w > 0.0
+                && c.h > 0.0
+                && c.y + c.h > r.y
+                && c.y < r.y + r.h
+                && (c.x + c.w > r.x + r.w + EPS || c.x < r.x - EPS)
+            {
+                out.push(format!(
+                    "{} x {:.0}..{:.0} leaves {} {:.0}..{:.0}",
+                    c.name,
+                    c.x,
+                    c.x + c.w,
+                    r.name,
+                    r.x,
+                    r.x + r.w
+                ));
             }
             ControlFlow::<()>::Continue(())
         });
@@ -65,9 +101,20 @@ pub fn check(win: &AppWindow) -> Vec<String> {
     let mut best: std::collections::BTreeMap<String, String> = Default::default();
     for l in out {
         let key = l.split(" x ").nth(1).unwrap_or(&l).to_string();
-        let plain = l.starts_with(|c: char| "[RFTHVPI".contains(c)) && !l.contains("[Btn") && !l.contains("TabsRow") ;
+        let plain = l.starts_with(|c: char| "[RFTHVPI".contains(c))
+            && !l.contains("[Btn")
+            && !l.contains("TabsRow");
         let e = best.entry(key).or_insert_with(|| l.clone());
-        if !plain && (e.starts_with("Rectangle") || e.starts_with("Focus") || e.starts_with("Touch") || e.starts_with("Ring") || e.starts_with("Horiz") || e.starts_with("Vert") || e.starts_with("Path") || e.starts_with("[]")) {
+        if !plain
+            && (e.starts_with("Rectangle")
+                || e.starts_with("Focus")
+                || e.starts_with("Touch")
+                || e.starts_with("Ring")
+                || e.starts_with("Horiz")
+                || e.starts_with("Vert")
+                || e.starts_with("Path")
+                || e.starts_with("[]"))
+        {
             *e = l;
         }
     }

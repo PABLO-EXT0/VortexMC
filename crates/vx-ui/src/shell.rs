@@ -1042,7 +1042,11 @@ pub fn run(host: NativeHost) -> Result<(), String> {
                         #[cfg(feature = "uicheck")]
                         if let Ok(f) = std::env::var("VORTEXMC_UI_CHECK") {
                             use std::io::Write;
-                            if let Ok(mut f) = std::fs::OpenOptions::new().create(true).append(true).open(f) {
+                            if let Ok(mut f) = std::fs::OpenOptions::new()
+                                .create(true)
+                                .append(true)
+                                .open(f)
+                            {
                                 for l in crate::uicheck::check(&w) {
                                     let _ = writeln!(f, "{}\t{l}", hashes[i - 1]);
                                 }

@@ -301,8 +301,16 @@ fn opt<'a>(a: &[&'a str], k: &str) -> Option<&'a str> {
 /// window or its Card sideways is listed and the run fails. `--quick` = widths 900,1100 at scales 1.0,1.5.
 fn check(root: &Path, a: &[&str]) -> Result<(), String> {
     let quick = a.contains(&"--quick");
-    let widths: &[u32] = if quick { &[900, 1100] } else { &[900, 1000, 1100, 1400, 1920] };
-    let scales: &[&str] = if quick { &["1.0", "1.5"] } else { &["1.0", "1.25", "1.5", "2.0"] };
+    let widths: &[u32] = if quick {
+        &[900, 1100]
+    } else {
+        &[900, 1000, 1100, 1400, 1920]
+    };
+    let scales: &[&str] = if quick {
+        &["1.0", "1.5"]
+    } else {
+        &["1.0", "1.25", "1.5", "2.0"]
+    };
     let mut pages: Vec<String> = PAGES.iter().map(|p| p.to_string()).collect();
     pages.extend(SECTIONS.iter().map(|t| format!("settings-{t}")));
     pages.extend(TABS.iter().map(|t| format!("instance-{t}")));
@@ -319,10 +327,21 @@ fn check(root: &Path, a: &[&str]) -> Result<(), String> {
             std::env::set_var("SLINT_SCALE_FACTOR", sc);
             std::env::set_var("VORTEXMC_UI_CHECK_W", w.to_string());
             let k: f32 = sc.parse().unwrap_or(1.0);
-            let (pw, ph) = ((w as f32 * k) as u32, ((w * 3 / 4).max(600) as f32 * k) as u32);
+            let (pw, ph) = (
+                (w as f32 * k) as u32,
+                ((w * 3 / 4).max(600) as f32 * k) as u32,
+            );
             let refs: Vec<&str> = pages.iter().map(|s| s.as_str()).collect();
-            
-            native(root, a, &refs, "vortex", (pw, ph), &std::env::temp_dir().join("vx-uicheck-shots"), &|p| format!("{p}.png"))?;
+
+            native(
+                root,
+                a,
+                &refs,
+                "vortex",
+                (pw, ph),
+                &std::env::temp_dir().join("vx-uicheck-shots"),
+                &|p| format!("{p}.png"),
+            )?;
             let txt = std::fs::read_to_string(&file).unwrap_or_default();
             let n = txt.lines().count();
             println!("{w} logical @{sc}: {n} findings");
@@ -334,7 +353,11 @@ fn check(root: &Path, a: &[&str]) -> Result<(), String> {
     }
     std::env::remove_var("VORTEXMC_UI_CHECK");
     std::env::remove_var("SLINT_SCALE_FACTOR");
-    if bad > 0 { Err(format!("{bad} layout findings")) } else { Ok(()) }
+    if bad > 0 {
+        Err(format!("{bad} layout findings"))
+    } else {
+        Ok(())
+    }
 }
 
 fn go(root: &Path, a: &[&str]) -> Result<(), String> {
