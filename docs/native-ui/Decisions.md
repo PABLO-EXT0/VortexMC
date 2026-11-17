@@ -292,3 +292,13 @@ On XWayland (the app ran there when `WAYLAND_DISPLAY` is not in its environment)
 - Not done / deviations: row actions are always visible (webview shows them on hover); screenshot ticks are always visible; the Health/Appearance tabs' dev data is the seeded fake jars, so the findings differ from the mock. Instance cards are not virtualised (200 cards cost RAM, see u5_pages test). Injected `VORTEXMC_UI_CLICKS` presses do not trigger page buttons in this headless setup (rail works): new dev hook `VORTEXMC_UI_ACT="scope,key,action,x,y,w,h"` presses a control as the page would.
 - Build note: opt-level 1 `vx-ui` blows the 11 GB cap (OOM, exit 143); use `--config profile.dev.package.vx-ui.opt-level=0` and `-j 1` for tests.
 - Ledger rows not marked verified.
+
+
+## R1-D Horizon
+- The Horizon pages draw as **cards**: `RowSpec.card` (1 head, 2 rest) groups rows, `U6CardRowView` paints border/fill per row so the window can cut a card anywhere. Card rows get content-based heights (`RowSpec::height_at`, text lines estimated at 0.56 em per glyph, buttons wrapped by `u6view::wrap`); plain list rows (Packs, Trash) keep the fixed 76 px.
+- Root cause of the broken page: every build-log line was a 76 px list row, and all rows had one fixed height whatever they held. The build log is now ONE row: a monospace, selectable (Ctrl+C), scrolling 280 px box pinned to the newest line (`.native-log`), last 2000 lines. Text selection in a log box survives page scrolls: `apply_with` leaves the row models alone when a scroll lands on the same window.
+- `.inst-split`: `RowSpec.col` 1/2 puts the side card (What Horizon supports) beside the builds from 820 px page width, 312 px wide; narrower it stacks. Horizon pages are a centred 1100 px column.
+- The web's tab strip sits under the plate, so Runtime / Dedicated server tabs are a `tabs` row inside the page (`row.tab`); the page heading is gone on the runtime page (the web has none).
+- Deviations: no clipboard (still no crate), so the log is copied by selecting and Ctrl+C, not a button; the log box is always open (web: collapsed `details` until a build runs); acts of card rows with two or more labelled buttons sit under the text; mods page has no web side-by-side yet (the mock instance page did not load in headless Chromium; states checked in `tests/u8.rs` dumps: failed, ready, building).
+- Mods page shot: `cargo xtask uishot 'horizon?instance=seed-10'` (the seed shelf has the Native Horizon instance).
+- Ledger rows left unverified.

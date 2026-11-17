@@ -4,7 +4,7 @@
 
 use super::{bo, fail, st, tr, tw};
 use crate::pages::port::{Api, Ask, Block, Button, ButtonKind, Ui};
-use crate::pages::snap::{ActSpec, RowSpec, Snap};
+use crate::pages::snap::{card, ActSpec, RowSpec, Snap};
 use serde_json::{json, Value};
 use std::collections::BTreeMap;
 
@@ -195,7 +195,7 @@ impl Server {
         if !self.ready {
             let mut r = RowSpec::row("server-first", &tr("horizon_server.dedicated_server"));
             r.sub = tr("horizon_server.prepare_horizon_s_resources_first");
-            sn.rows.push(r);
+            sn.rows.extend(card(vec![r]));
             return;
         }
         if !self.available() {
@@ -209,7 +209,7 @@ impl Server {
                 &tr("horizon_server.set_up_server"),
                 "primary",
             )];
-            sn.rows.push(r);
+            sn.rows.extend(card(vec![r]));
             return;
         }
         let up = self.running();
@@ -236,13 +236,12 @@ impl Server {
                 .a11y(&tr("horizon_server.refresh")),
         ];
         head.title = String::new();
-        sn.rows.push(head);
-        let skip = self.logs.len().saturating_sub(200);
-        for (i, line) in self.logs.iter().enumerate().skip(skip) {
-            let mut r = RowSpec::row(&format!("log-{i}"), "");
-            r.mono = line.clone();
-            sn.rows.push(r);
+        let mut rows = vec![head];
+        if !self.logs.is_empty() {
+            let skip = self.logs.len().saturating_sub(super::prepare::LOG_KEEP);
+            rows.push(RowSpec::log(&self.logs[skip..]));
         }
+        sn.rows.extend(card(rows));
         sn.field = Some((
             tr("horizon_server.console_command"),
             tr("horizon_server.console_command_for_example_list"),
@@ -369,7 +368,8 @@ mod tests {
             ("ok".to_string(), "Running · 19.9 TPS".to_string())
         );
         assert_eq!(sn.rows[0].acts[0].id, "stop");
-        assert_eq!(sn.rows[1].mono, "[Server] Done");
+        assert_eq!(sn.rows[1].kind, "log");
+        assert_eq!(sn.rows[1].mono, "[Server] Done\n[Server] 1 player");
         assert!(sn.field.is_some());
         assert!(!s.command(&api, &ui, "   "), "a blank line is ignored");
         assert!(api.calls("horizon_server_command").is_empty());

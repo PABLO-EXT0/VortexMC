@@ -7,7 +7,7 @@ use slint::ComponentHandle;
 use std::sync::mpsc::channel;
 use vx_ui::pages::dialogs::AskForm;
 use vx_ui::pages::hz::{channel as hzc, config, mods, prepare, runtime, sets, trust};
-use vx_ui::pages::snap::Snap;
+use vx_ui::pages::snap::{card, RowSpec, Snap};
 use vx_ui::shell_layout::Headless;
 use vx_ui::u6view::{self, Icons};
 
@@ -75,7 +75,7 @@ fn horizon_pages_and_the_trust_dialog_draw_and_stay_small() {
     let info =
         json!({"features": {"microsoft_login": true}, "configured": {"microsoft_client_id": true}});
     let sn = runtime::snap(&rt, &info, &json!({"accounts": []}), &Default::default());
-    u6view::apply(win, &sn, 0.0, 860.0, 600.0, &mut icons);
+    u6view::apply(win, &sn, 0.0, 828.0, 600.0, &mut icons);
     let page = h.show(&look(), "horizon");
     assert_ne!(
         page.data, blank.data,
@@ -87,14 +87,14 @@ fn horizon_pages_and_the_trust_dialog_draw_and_stay_small() {
     let inst =
         json!({"id": "i1", "name": "Modded", "type": "horizon", "horizon_channel": "native"});
     let mut rows = vec![];
-    let card = hzc::Card {
+    let chan = hzc::Card {
         instance: inst.clone(),
         builds: Some(
             json!({"channel": "native", "value": "", "newest": "Built on Nightly 2026-11-03", "options": []}),
         ),
         ..hzc::Card::default()
     };
-    rows.extend(card.rows());
+    rows.extend(card(chan.rows()));
     let many: Vec<Value> = (0..300)
         .map(|i| {
             mod_row(
@@ -108,19 +108,24 @@ fn horizon_pages_and_the_trust_dialog_draw_and_stay_small() {
     let panel = prepare::Panel {
         view: json!({"mods": many, "status": {"state": "not_built"}, "prerequisites": null, "profile": "performance", "base_title": "Nightly 2026-11-03", "building": false,
             "estimate": {"minutes_low": 20, "minutes_high": 30, "bytes": 6u64 << 30, "free_bytes": 92u64 << 30}, "java_mods": [], "history": []}),
+        log: (0..150)
+            .map(|i| format!("   Compiling crate_{i} v0.{i}.0 (/src/horizon/crates/crate_{i})"))
+            .collect(),
         ..prepare::Panel::default()
     };
-    let (notes, prow) = prepare::rows(&panel, None);
-    rows.extend(prow);
+    let (notes, prow) = prepare::rows(&panel, Some((Some(0.4), "Compiling the game".into())));
+    rows.extend(card(prow));
     let m = mods::Mods {
         view: Some(panel.view.clone()),
         ..mods::Mods::default()
     };
-    rows.extend(m.rows());
-    rows.extend(sets::rows(&json!({"sets": [{"id": "plain", "name": "Vanilla", "active": false, "built": true, "builtin": true, "count": 0}]})));
-    rows.extend(config::rows(&[
+    let mut mc = vec![RowSpec::header("Mods"), RowSpec::note("Java note.")];
+    mc.extend(m.rows());
+    rows.extend(card(mc));
+    rows.extend(card(sets::rows(&json!({"sets": [{"id": "plain", "name": "Vanilla", "active": false, "built": true, "builtin": true, "count": 0}]}))));
+    rows.extend(card(config::rows(&[
         json!({"file": "lumen_hud.toml", "size": 2048, "editable": true}),
-    ]));
+    ])));
     let sn = Snap {
         page: "horizon".into(),
         heading: "Modded".into(),
@@ -131,7 +136,7 @@ fn horizon_pages_and_the_trust_dialog_draw_and_stay_small() {
         ..Snap::default()
     };
     let total_rows = sn.rows.len();
-    u6view::apply(win, &sn, 0.0, 860.0, 600.0, &mut icons);
+    u6view::apply(win, &sn, 0.0, 828.0, 600.0, &mut icons);
     let d = win.global::<vx_ui::shell::ui::U6Data>();
     let shown = slint::Model::row_count(&d.get_rows());
     assert!(
@@ -141,6 +146,38 @@ fn horizon_pages_and_the_trust_dialog_draw_and_stay_small() {
     let page2 = h.show(&look(), "horizon");
     assert_ne!(page2.data, page.data);
     dump("native-instance", &page2);
+
+    // a failed build: the banner, the retry buttons and the log of what went wrong; and a ready one
+    for (name, status) in [
+        (
+            "native-failed",
+            json!({"state": "failed", "error": "error[E0432]: unresolved import `lumen::hud`"}),
+        ),
+        (
+            "native-ready",
+            json!({"state": "up_to_date", "version": "0.2.41", "base": "Nightly 2026-11-03", "profile": "performance", "seconds": 600, "first": true, "foreign": [], "left_out": []}),
+        ),
+    ] {
+        let mut view = panel.view.clone();
+        view["status"] = status;
+        let p2 = prepare::Panel {
+            view,
+            log: panel.log.clone(),
+            ..prepare::Panel::default()
+        };
+        let (n2, r2) = prepare::rows(&p2, None);
+        let sn2 = Snap {
+            page: "horizon".into(),
+            heading: "Modded".into(),
+            state: "ready".into(),
+            notices: n2,
+            rows: card(r2),
+            ..Snap::default()
+        };
+        u6view::apply(win, &sn2, 0.0, 828.0, 600.0, &mut icons);
+        dump(name, &h.show(&look(), "horizon"));
+    }
+    let _ = RowSpec::default();
 
     // the trust dialog through the real form: the build button sleeps until the box is ticked
     let review = json!({"review_id": "r", "fingerprint": "f", "sentence": "This compiles and runs code from these mods on your computer.", "commit": "a1b2c3d", "base": "Nightly 2026-11-03",

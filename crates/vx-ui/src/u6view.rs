@@ -4,7 +4,6 @@
 //! looked up while drawing, so RSS follows what is on screen, not the length of the result list.
 
 use crate::imgcache::{fit, shrink, ImageCache, Pixels, DEFAULT_BUDGET};
-use crate::kit::vlist::window_for;
 pub use crate::pages::snap::*;
 use crate::shell::ui::{
     AppWindow, TabInfo, U6Act, U6ActRow, U6Block, U6Card, U6Data, U6Notice, U6Row, U6Tag,
@@ -128,6 +127,8 @@ pub struct Window {
     pub rows_total: f32,
     /// Picture keys wanted but not in the cache yet.
     pub missing: Vec<String>,
+    /// First and last row and card drawn, and the page width (row heights follow it).
+    pub range: [usize; 5],
 }
 
 /// The slice of the lists at `scroll` in a `w` x `h` view.
@@ -174,21 +175,20 @@ pub fn window(snap: &Snap, scroll: f32, w: f32, h: f32, icons: &mut Icons) -> Wi
             });
         }
     }
-    // variable-height rows: offsets, binary search
-    let mut tops = Vec::with_capacity(snap.rows.len() + 1);
-    let mut y = 0.0;
-    tops.push(0.0);
-    for r in &snap.rows {
-        y += r.height();
-        tops.push(y);
-    }
-    let (rf, rl) = if snap.rows.is_empty() {
-        (0, 0)
-    } else {
-        window_for(&tops, (scroll - 300.0).max(0.0), scroll + h + 300.0)
-    };
+    // variable-height rows; a split page (Horizon) has columns, so its rows are not sorted by y
+    let btn_rows = |a: &[ActSpec], w: f32| wrap(a, w).len();
+    let pos = positions(&snap.rows);
+    let (lay, y) = layout(&snap.rows, w, &btn_rows);
+    let (lo, hi) = ((scroll - 300.0).max(0.0), scroll + h + 300.0);
+    let shown: Vec<usize> = (0..snap.rows.len())
+        .filter(|&i| lay[i].y + lay[i].h >= lo && lay[i].y <= hi)
+        .collect();
+    let (rf, rl) = (
+        shown.first().copied().unwrap_or(0),
+        shown.last().map_or(0, |l| l + 1),
+    );
     let mut rows = vec![];
-    for i in rf..rl {
+    for &i in &shown {
         let r = &snap.rows[i];
         let pic = (!r.thumb.is_empty()).then(|| match icons.cache.get(&r.thumb) {
             Some(crate::imgcache::Entry::Ready(p)) => Some(to_image(p)),
@@ -215,8 +215,32 @@ pub fn window(snap: &Snap, scroll: f32, w: f32, h: f32, icons: &mut Icons) -> Wi
             has_thumb: pic.is_some(),
             thumb: pic.unwrap_or_default(),
             rank: r.rank.as_str().into(),
-            y: tops[i],
-            h: r.height(),
+            tabs: model(
+                r.tabs
+                    .iter()
+                    .map(|(id, text, n)| TabInfo {
+                        id: id.as_str().into(),
+                        text: text.as_str().into(),
+                        disabled: false,
+                        count: *n as i32,
+                        alert: false,
+                    })
+                    .collect(),
+            ),
+            progress: r.progress.unwrap_or(-1.0),
+            card: match (r.card, pos[i].first, pos[i].last) {
+                (0, ..) => 0,
+                (_, true, true) => 4,
+                (_, true, false) => 1,
+                (_, false, true) => 3,
+                _ => 2,
+            },
+            below: acts_below(r, pos[i].first, lay[i].w - 2.0 * CARD_PAD),
+            act_rows: act_rows(&r.acts, lay[i].w - 2.0 * CARD_PAD),
+            x: lay[i].x,
+            w: lay[i].w,
+            y: lay[i].y,
+            h: lay[i].h,
         });
     }
     Window {
@@ -225,6 +249,7 @@ pub fn window(snap: &Snap, scroll: f32, w: f32, h: f32, icons: &mut Icons) -> Wi
         rows,
         rows_total: y,
         missing,
+        range: [rf, rl, first, last, w.round() as usize],
     }
 }
 
@@ -237,8 +262,25 @@ pub fn apply(
     h: f32,
     icons: &mut Icons,
 ) -> Vec<String> {
+    apply_with(win, snap, scroll, w, h, icons, &mut [usize::MAX; 5], false)
+}
+
+/// `apply`, leaving the row and card models alone when `reuse` and the window is the one in `range` (a scroll inside it).
+#[allow(clippy::too_many_arguments)]
+pub fn apply_with(
+    win: &AppWindow,
+    snap: &Snap,
+    scroll: f32,
+    w: f32,
+    h: f32,
+    icons: &mut Icons,
+    range: &mut [usize; 5],
+    reuse: bool,
+) -> Vec<String> {
     let d = win.global::<U6Data>();
     let win_ = window(snap, scroll, w, h, icons);
+    let same = reuse && *range == win_.range;
+    *range = win_.range;
     d.set_page(snap.page.as_str().into());
     d.set_heading(snap.heading.as_str().into());
     d.set_subheading(snap.subheading.as_str().into());
@@ -309,9 +351,11 @@ pub fn apply(
     d.set_state_title(snap.state_title.as_str().into());
     d.set_state_body(snap.state_body.as_str().into());
     d.set_state_retry(snap.state_retry.as_str().into());
-    d.set_cards(model(win_.cards));
+    if !same {
+        d.set_cards(model(win_.cards));
+        d.set_rows(model(win_.rows));
+    }
     d.set_cards_total(win_.cards_total);
-    d.set_rows(model(win_.rows));
     d.set_rows_total(win_.rows_total);
     d.set_more_label(snap.more_label.as_str().into());
     d.set_selected_text(snap.selected_text.as_str().into());

@@ -16,7 +16,7 @@ export struct U6Notice { kind: string, title: string, body: string, act-id: stri
 export struct U6Card { key: string, title: string, meta: string, summary: string, tags: [U6Tag], age: string, icon: image, has-icon: bool, glyph: string, acts: [U6Act], incompatible: bool, prefetch: string, x: length, y: length, w: length, h: length }
 // kind: row | header | note. `toggle`: "" | "on" | "off". Headers and notes use title only.
 export struct U6Row { id: string, kind: string, title: string, sub: string, desc: string, mono: string, badges: [U6Tag], acts: [U6Act], toggle: string, toggle-label: string, selectable: bool, selected: bool,
-    thumb: image, has-thumb: bool, rank: string, y: length, h: length }
+    thumb: image, has-thumb: bool, rank: string, tabs: [TabInfo], progress: float, card: int, below: bool, act-rows: [U6ActRow], x: length, w: length, y: length, h: length }
 // A dialog body block: kind text | dim | warn | banner-info | banner-warning | banner-danger | banner-success | check | select | type | item | kv
 export struct U6Block { kind: string, title: string, text: string, checked: bool, enabled: bool, id: string, initial: string, value: float }
 
@@ -203,6 +203,7 @@ component U6RowView inherits Rectangle {
     accessible-role: AccessibleRole.list-item;
     accessible-label: root.r.title + (root.r.sub != "" ? ". " + root.r.sub : "");
     if root.r.kind == "header": Text { x: Theme.space-2; text: root.r.title; color: Theme.text-1; font-weight: 600; vertical-alignment: center; }
+    if root.r.kind == "tabs": TabsRow { y: 6px; tabs: root.r.tabs; current: root.r.rank; label: "Sections"; chose(id) => { root.act("tab", id); } }
     if root.r.kind == "note": Text { x: Theme.space-2; text: root.r.title; color: Theme.text-3; wrap: word-wrap; vertical-alignment: center; width: parent.width - Theme.space-4; }
     if root.r.kind == "row" && root.r.rank != "": FocusScope {
         // Alt+Up / Alt+Down move the pack in the order, same as the arrow buttons
@@ -229,6 +230,138 @@ component U6RowView inherits Rectangle {
             if root.r.sub != "": Text { text: root.r.sub; color: Theme.text-3; font-size: Theme.fs-sm; overflow: elide; }
         }
         HorizontalLayout { spacing: Theme.space-2; alignment: end; for a in root.r.acts: ActBtn { a: a; y: (parent.height - self.height) / 2; clicked => { root.act(a.id, root.r.id); } } }
+    }
+}
+
+// A row of a Horizon card (`.card` of horizon.js / horizon_native.css): the card's border and fill are drawn per row so the card
+// can be cut anywhere by the window; `card` 1 first, 2 middle, 3 last, 4 only.
+component U6CardRowView inherits Rectangle {
+    in property <U6Row> r;
+    callback act(string, string);
+    property <bool> first: root.r.card == 1 || root.r.card == 4;
+    property <bool> last: root.r.card == 3 || root.r.card == 4;
+    property <length> rad: Theme.radius;
+    property <bool> small: root.r.w < 400px; // the side column
+    property <bool> plate: root.r.id == "plate";
+    property <bool> tick: root.r.toggle != "" && root.r.title == ""; // buttons, then a tick box with its hint
+    Rectangle {
+        background: Theme.border;
+        border-top-left-radius: root.first ? root.rad : 0px;
+        border-top-right-radius: root.first ? root.rad : 0px;
+        border-bottom-left-radius: root.last ? root.rad : 0px;
+        border-bottom-right-radius: root.last ? root.rad : 0px;
+    }
+    Rectangle {
+        x: 1px;
+        y: root.first ? 1px : 0px;
+        width: parent.width - 2px;
+        height: parent.height - (root.first ? 1px : 0px) - (root.last ? 1px : 0px);
+        background: Theme.surface-1;
+        border-top-left-radius: root.first ? root.rad - 1px : 0px;
+        border-top-right-radius: root.first ? root.rad - 1px : 0px;
+        border-bottom-left-radius: root.last ? root.rad - 1px : 0px;
+        border-bottom-right-radius: root.last ? root.rad - 1px : 0px;
+    }
+    // the build log: one selectable (Ctrl+C), scrolling box, pinned to the newest line
+    if root.r.kind == "log": Rectangle {
+        x: 16px;
+        y: 12px;
+        width: parent.width - 32px;
+        height: parent.height - 12px - (root.last ? 16px : 0px);
+        background: Theme.surface-2;
+        border-radius: Theme.radius-sm;
+        border-width: 1px;
+        border-color: Theme.border;
+        clip: true;
+        accessible-role: AccessibleRole.text;
+        accessible-label: root.r.mono;
+        logflick := Flickable {
+            x: 0px;
+            y: 0px;
+            width: parent.width;
+            height: parent.height;
+            content-height: max(logtext.preferred-height + 16px, self.height);
+            content-width: self.width;
+            property <length> end: self.height - self.content-height;
+            init => { self.content-y = self.end; }
+            changed content-height => { self.content-y = self.end; }
+            logtext := TextInput {
+                x: 8px;
+                y: 8px;
+                width: parent.content-width - 16px;
+                text: root.r.mono;
+                read-only: true;
+                color: Theme.text-2;
+                font-family: "monospace";
+                font-size: Theme.fs-xs;
+                wrap: word-wrap;
+                selection-background-color: Theme.accent-soft-strong;
+                selection-foreground-color: Theme.text-1;
+            }
+        }
+    }
+    if root.r.kind != "log": VerticalLayout {
+        padding-left: 16px;
+        padding-right: 16px;
+        padding-top: root.first ? 16px : 12px;
+        padding-bottom: root.last ? 16px : 0px;
+        spacing: 0px;
+        if root.r.kind == "header": HorizontalLayout {
+            spacing: Theme.space-2;
+            Text { text: root.r.title; color: Theme.text-1; font-size: Theme.fs-md; font-weight: 600; vertical-alignment: center; }
+            Rectangle { horizontal-stretch: 1; }
+            for a in root.r.acts: ActBtn { a: a; y: -4px; clicked => { root.act(a.id, root.r.id); } }
+        }
+        if root.r.kind == "note": WrapText { text: root.r.title; ink: Theme.text-2; font-size: root.small ? Theme.fs-sm : Theme.fs-md; }
+        if root.r.kind == "track": HorizontalLayout {
+            padding-top: 4px;
+            height: 28px;
+            for b[i] in root.r.badges: HorizontalLayout {
+                horizontal-stretch: 1;
+                spacing: Theme.space-2;
+                Rectangle {
+                    width: 24px;
+                    height: 24px;
+                    border-radius: 12px;
+                    border-width: 2px;
+                    border-color: b.kind == "done" ? Theme.accent : b.kind == "now" ? Theme.accent-text : Theme.text-3;
+                    background: b.kind == "done" ? Theme.accent : transparent;
+                    if b.kind == "done": Icon { name: "check"; size: 14px; tint: Theme.on-accent; x: 3px; y: 3px; }
+                }
+                Text { text: b.text; color: b.kind == "todo" ? Theme.text-3 : Theme.text-1; font-size: Theme.fs-sm; vertical-alignment: center; overflow: elide; }
+                if i < root.r.badges.length - 1: Rectangle { horizontal-stretch: 1; min-width: 12px; VerticalLayout { alignment: center; Rectangle { height: 2px; background: b.kind == "done" ? Theme.accent : Theme.border; } } }
+            }
+        }
+        if root.r.kind == "row": VerticalLayout {
+            spacing: 0px;
+            HorizontalLayout {
+                spacing: Theme.space-2;
+                if root.r.selectable: Check { checked: root.r.selected; label: root.r.toggle-label; toggled(on) => { root.act("select", root.r.id + (on ? "|1" : "|0")); } }
+                if root.r.toggle != "" && !root.tick: Check { checked: root.r.toggle == "on"; label: root.r.toggle-label; toggled(on) => { root.act("toggle", root.r.id + (on ? "|1" : "|0")); } }
+                if root.r.has-thumb: Image { source: root.r.thumb; width: 32px; height: 32px; image-fit: contain; }
+                VerticalLayout {
+                    horizontal-stretch: 1;
+                    alignment: start;
+                    if !root.tick: HorizontalLayout {
+                        spacing: 8px;
+                        alignment: start;
+                        Text { text: root.r.title; color: Theme.text-1; font-family: root.plate ? Theme.font-display : Theme.font-sans; font-size: root.plate ? Theme.fs-xl : root.first ? Theme.fs-lg : Theme.fs-md; font-weight: root.plate ? 700 : 600; vertical-alignment: center; overflow: elide; }
+                        Tags { tags: root.r.badges; }
+                    }
+                    if root.r.mono != "": WrapText { text: root.r.mono; ink: Theme.text-3; font-family: "monospace"; font-size: Theme.fs-xs; }
+                    if root.r.desc != "": WrapText { text: root.r.desc; ink: Theme.text-2; font-size: Theme.fs-sm; }
+                    if root.r.sub != "" && !root.tick: WrapText { text: root.r.sub; ink: Theme.text-2; font-size: root.small ? Theme.fs-sm : Theme.fs-md; }
+                }
+                if !root.r.below: HorizontalLayout { spacing: Theme.space-2; alignment: end; for a in root.r.acts: ActBtn { a: a; y: 0px; clicked => { root.act(a.id, root.r.id); } } }
+            }
+            if root.r.below: VerticalLayout {
+                padding-top: 8px;
+                spacing: 8px;
+                for row in root.r.act-rows: HorizontalLayout { spacing: Theme.space-2; alignment: start; for a in row.items: ActBtn { a: a; clicked => { root.act(a.id, root.r.id); } } }
+            }
+            if root.tick: VerticalLayout { padding-top: 8px; Check { checked: root.r.toggle == "on"; label: root.r.toggle-label; hint: root.r.sub; toggled(on) => { root.act("toggle", root.r.id + (on ? "|1" : "|0")); } } }
+            if root.r.progress >= 0: VerticalLayout { padding-top: 6px; ProgressBar { value: root.r.progress; } }
+        }
     }
 }
 
@@ -354,6 +487,9 @@ export component U6Host inherits Rectangle {
     property <bool> wide: root.width - Theme.space-5 * 2 >= 880px;
     VerticalLayout {
         padding: Theme.space-5;
+        // the Horizon pages are a 1100 px column, centred (the web page width cap)
+        padding-left: U6Data.page == "horizon" ? max(Theme.space-5, (parent.width - 1100px) / 2) : Theme.space-5;
+        padding-right: U6Data.page == "horizon" ? max(Theme.space-5, (parent.width - 1100px) / 2) : Theme.space-5;
         spacing: Theme.space-3;
         if U6Data.back-label != "": Rectangle {
             height: 44px;
@@ -534,7 +670,14 @@ export component U6Host inherits Rectangle {
                     changed height => { U6Data.scrolled(-self.content-y, self.height, self.width); }
                     changed width => { U6Data.scrolled(-self.content-y, self.height, self.width); }
                     for c[i] in U6Data.cards: U6CardView { c: c; cursor: Skin.prism && i == browse-fs.cur; x: c.x; y: c.y; width: c.w; height: c.h; act(id, key) => { U6Data.act("card." + id, key, ""); } }
-                    for r in U6Data.rows: U6RowView { r: r; x: 0; y: r.y; width: parent.width; height: r.h; act(id, key) => { U6Data.act("row." + id, key, ""); } }
+                    for r in U6Data.rows: Rectangle {
+                        x: r.x;
+                        y: r.y;
+                        width: r.w;
+                        height: r.h;
+                        if r.card == 0: U6RowView { r: r; width: parent.width; height: parent.height; act(id, key) => { U6Data.act("row." + id, key, ""); } }
+                        if r.card > 0: U6CardRowView { r: r; width: parent.width; height: parent.height; act(id, key) => { U6Data.act("row." + id, key, ""); } }
+                    }
                     if U6Data.more-label != "": Btn { x: (parent.width - self.width) / 2; y: max(U6Data.cards-total, U6Data.rows-total) + 8px; label: U6Data.more-label; clicked => { U6Data.act("more", "", ""); } }
                 }
                 }
