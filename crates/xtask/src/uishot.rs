@@ -17,6 +17,20 @@ const PAGES: [&str; 6] = [
     "settings",
 ];
 
+const SECTIONS: [&str; 11] = [
+    "appearance",
+    "layout",
+    "home",
+    "motion",
+    "launcher",
+    "java",
+    "downloads",
+    "storage",
+    "security",
+    "updates",
+    "about",
+];
+
 const TABS: [&str; 8] = [
     "overview",
     "mods",
@@ -33,6 +47,8 @@ fn route(p: &str) -> String {
         "/".into()
     } else if let Some(t) = p.strip_prefix("instance-") {
         format!("/instance?id=seed-1&tab={t}")
+    } else if let Some(t) = p.strip_prefix("settings-") {
+        format!("/settings?section={t}")
     } else if p == "instance" {
         "/instance?id=seed-1".into()
     } else if let Some(t) = p.strip_prefix("big-") {
@@ -280,6 +296,11 @@ fn go(root: &Path, a: &[&str]) -> Result<(), String> {
     let page = a.first().filter(|p| !p.starts_with("--")).copied().ok_or("usage: uishot <page|all> [--layout X] [--size WxH] [--native-only|--web-only] [--bin PATH]")?;
     let pages: Vec<&str> = if page == "all" {
         PAGES.to_vec()
+    } else if page == "settings-all" {
+        SECTIONS
+            .iter()
+            .map(|t| &*Box::leak(format!("settings-{t}").into_boxed_str()))
+            .collect()
     } else if page == "instance-all" {
         TABS.iter()
             .map(|t| &*Box::leak(format!("instance-{t}").into_boxed_str()))
@@ -376,9 +397,12 @@ fn native(
     std::fs::create_dir_all(&home)
         .and(std::fs::create_dir_all(&raw))
         .map_err(|e| e.to_string())?;
-    let cfg = serde_json::json!({"ui": {"theme": "dark", "layout": layout, "splash": false}, "window": {"width": w, "height": h}, "onboarding": {"state": "done", "step": "welcome", "skipped": true}});
+    let cfg = serde_json::json!({"version": 7, "ui": {"theme": "dark", "accent": "#f7a830", "preset_id": "ember", "layout": layout, "splash": false}, "window": {"width": w, "height": h}, "onboarding": {"state": "done", "step": "welcome", "skipped": true}});
     std::fs::write(home.join("config.json"), cfg.to_string()).map_err(|e| e.to_string())?;
     seed_instances(&home)?;
+    // the webview mock's player, so both builds show the same Accounts page
+    let acct = serde_json::json!({"accounts": [{"id": "seed-a", "type": "offline", "name": "Steve_Mock", "uuid": "0".repeat(32)}], "active": "seed-a"});
+    std::fs::write(home.join("accounts.json"), acct.to_string()).map_err(|e| e.to_string())?;
     let tour = pages.iter().map(|p| route(p)).collect::<Vec<_>>().join(",");
     let mut child = Command::new(&bin)
         .args(["--native", "--no-splash", "--home"])

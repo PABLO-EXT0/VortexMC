@@ -129,12 +129,10 @@ fn preset_rows(env: &Env) -> Vec<Fld> {
             .iter()
             .map(|a| (a.0.as_str(), a.1.clone(), a.2))
             .collect();
-        out.push(Fld::actions(
-            &format!("preset:{}", p.id),
-            &p.name,
-            &note,
-            &refs,
-        ));
+        let mut row = Fld::actions(&format!("preset:{}", p.id), &p.name, &note, &refs);
+        let (bg, surface, accent) = crate::audit::look_swatch(&Value::Object(presets::preset_values(p)));
+        row.swatch = vec![bg, surface, accent];
+        out.push(row);
         if !p.builtin {
             at += 1;
         }
@@ -1308,24 +1306,9 @@ fn about(env: &Env) -> Vec<Fld> {
     let info = &env.info;
     let mut out = vec![
         Fld::head(&tr("settings.about")),
-        Fld::actions(
-            "about-version",
-            &tr("common.version"),
-            s(info, "version"),
-            &[],
-        ),
-        Fld::actions(
-            "about-platform",
-            &tr("settings.platform"),
-            s(info, "platform"),
-            &[],
-        ),
-        Fld::actions(
-            "about-python",
-            &tr("settings.python"),
-            s(info, "python"),
-            &[],
-        ),
+        Fld::kv("about-version", &tr("common.version"), s(info, "version")),
+        Fld::kv("about-platform", &tr("settings.platform"), s(info, "platform")),
+        Fld::kv("about-python", &tr("settings.python"), s(info, "python")),
         Fld::button("open-design", &tr("settings.design_gallery"), "palette"),
         Fld::button("open-themelab", &tr("lab.title"), "palette"),
         Fld::head(&tr("settings.diagnostics")),

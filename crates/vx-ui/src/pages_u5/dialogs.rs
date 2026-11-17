@@ -280,6 +280,16 @@ impl Ctl {
     fn select_options(&self, scope: &str, key: &str) -> Option<Vec<(String, bool)>> {
         let w = self.ui()?;
         let d = w.global::<IData>();
+        if scope == "u7" {
+            let d = w.global::<crate::shell::ui::SData>();
+            return d.get_fields().iter().find(|f| f.key == key).map(|f| {
+                f.options
+                    .iter()
+                    .enumerate()
+                    .map(|(i, o)| (o.to_string(), i as i32 == f.current))
+                    .collect()
+            });
+        }
         let groups = if scope == "settings" {
             d.get_settings_groups()
         } else {

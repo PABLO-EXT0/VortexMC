@@ -436,6 +436,8 @@ component Page inherits Rectangle {
         inner := VerticalLayout {
             width: root.width;
             padding: Skin.page-pad;
+            padding-left: Skin.page-pad + max(0px, (root.width - Skin.page-pad * 2 - 1100px) / 2);
+            padding-right: Skin.page-pad + max(0px, (root.width - Skin.page-pad * 2 - 1100px) / 2);
             spacing: Theme.space-4;
             @children
         }
@@ -479,45 +481,117 @@ component AcctRowView inherits Rectangle {
     }
 }
 
+component PlateActs inherits HorizontalLayout {
+    spacing: Theme.space-2;
+    alignment: end;
+    if U4.plate.again: Btn { label: U4.t-sign-in-again; variant: "primary"; clicked => { U4.acct-again(U4.plate.id); } y: (parent.height - self.height) / 2; }
+    Btn { label: U4.t-skin; icon: "palette"; clicked => { U4.acct-skin(U4.plate.id); } y: (parent.height - self.height) / 2; }
+    if U4.plate.out: Btn { label: U4.t-sign-out; variant: "ghost"; clicked => { U4.acct-out(U4.plate.id); } y: (parent.height - self.height) / 2; }
+    Btn { label: U4.t-remove; variant: "ghost"; a11y: U4.t-remove + " " + U4.plate.name; clicked => { U4.acct-remove(U4.plate.id); } y: (parent.height - self.height) / 2; }
+}
+
+component PlateWho inherits VerticalLayout {
+    alignment: center;
+    spacing: Theme.space-2;
+    Text { text: U4.plate.name; color: Theme.text-1; font-size: Theme.fs-2xl; font-weight: 700; font-family: Theme.font-display; overflow: elide; accessible-role: text; }
+    MarkList { marks: U4.plate.marks; }
+}
+
+// the .card of accounts.css: a title (h3), prose, then the control, every gap space-3
+component AcctCard inherits Card {
+    in property <string> title;
+    in property <string> body;
+    in property <string> button;
+    in property <bool> primary;
+    in property <string> note;
+    callback pressed();
+    VerticalLayout {
+        padding: Theme.space-4;
+        spacing: Theme.space-5;
+        alignment: start;
+        Text { text: root.title; color: Theme.text-1; font-size: Theme.fs-md; font-weight: 600; wrap: word-wrap; accessible-role: text; }
+        if root.body != "": Dim { text: root.body; }
+        if root.button != "": HorizontalLayout { alignment: start; Btn { label: root.button; variant: root.primary ? "primary" : "secondary"; clicked => { root.pressed(); } } }
+        if root.note != "": HorizontalLayout { spacing: Theme.space-2; Icon { name: "lock"; tint: Theme.text-3; } Dim { text: root.note; font-size: Theme.fs-sm; } }
+    }
+}
+
+component MsCard inherits AcctCard {
+    quiet: U4.ms-kind != "ready";
+    title: U4.ms-title;
+    body: U4.ms-body;
+    button: U4.ms-kind == "ready" ? U4.ms-button : "";
+    primary: U4.ms-primary;
+    note: U4.ms-note;
+    pressed => { U4.ms-sign-in(); }
+}
+
+component ElyCard inherits AcctCard {
+    title: U4.ely-title;
+    body: U4.ely-body;
+    button: U4.ely-button;
+    primary: U4.ely-primary;
+    note: U4.ely-note;
+    pressed => { U4.ely-sign-in(); }
+}
+
+component OfflineCard inherits Card {
+    VerticalLayout {
+        padding: Theme.space-4;
+        spacing: Theme.space-5;
+        alignment: start;
+        Text { text: U4.offline-title; color: Theme.text-1; font-size: Theme.fs-md; font-weight: 600; accessible-role: text; }
+        Dim { text: U4.offline-body; }
+        HorizontalLayout {
+            spacing: Theme.space-2;
+            nm := Field { horizontal-stretch: 1; label: U4.offline-label; placeholder: U4.offline-label; text <=> U4.offline-name; committed(s) => { U4.offline-add-clicked(s); } }
+            Btn { label: U4.offline-add; clicked => { U4.offline-add-clicked(nm.text); } }
+        }
+    }
+}
+
 component AccountsPage inherits Page {
-    // the player in use is the page's subject
+    // the player in use is the page's subject (accounts.css: plate, then .acct-split)
+    property <length> avail: min(root.width - Skin.page-pad * 2, 1100px);
+    property <bool> wide: root.avail >= 760px;
     VerticalLayout {
         spacing: Theme.space-4;
+        alignment: start;
         if U4.has-plate: Card {
-            height: 144px;
             accessible-role: groupbox;
             accessible-label: U4.t-playing-as;
-            HorizontalLayout {
+            VerticalLayout {
                 padding: Theme.space-5;
-                spacing: Theme.space-5;
-                Face { face: U4.plate.face; on: U4.plate.has-face; letter: U4.plate.letter; size: 96px; y: (parent.height - self.height) / 2; }
-                VerticalLayout {
-                    horizontal-stretch: 1;
-                    alignment: center;
-                    spacing: Theme.space-2;
-                    Text { text: U4.plate.name; color: Theme.text-1; font-size: Theme.fs-2xl; font-weight: 700; font-family: Theme.font-display; overflow: elide; accessible-role: text; }
-                    MarkList { marks: U4.plate.marks; }
+                spacing: Theme.space-4;
+                if root.avail > 560px: HorizontalLayout {
+                    spacing: Theme.space-4;
+                    Face { face: U4.plate.face; on: U4.plate.has-face; letter: U4.plate.letter; size: 72px; y: (parent.height - self.height) / 2; }
+                    PlateWho { horizontal-stretch: 1; }
+                    PlateActs { }
                 }
-                HorizontalLayout {
-                    spacing: Theme.space-2;
-                    alignment: end;
-                    if U4.plate.again: Btn { label: U4.t-sign-in-again; variant: "primary"; clicked => { U4.acct-again(U4.plate.id); } y: (parent.height - self.height) / 2; }
-                    Btn { label: U4.t-skin; icon: "palette"; clicked => { U4.acct-skin(U4.plate.id); } y: (parent.height - self.height) / 2; }
-                    if U4.plate.out: Btn { label: U4.t-sign-out; variant: "ghost"; clicked => { U4.acct-out(U4.plate.id); } y: (parent.height - self.height) / 2; }
-                    Btn { label: U4.t-remove; variant: "ghost"; a11y: U4.t-remove + " " + U4.plate.name; clicked => { U4.acct-remove(U4.plate.id); } y: (parent.height - self.height) / 2; }
+                if root.avail <= 560px: HorizontalLayout {
+                    spacing: Theme.space-4;
+                    Face { face: U4.plate.face; on: U4.plate.has-face; letter: U4.plate.letter; size: 72px; y: (parent.height - self.height) / 2; }
+                    PlateWho { horizontal-stretch: 1; }
                 }
+                if root.avail <= 560px: PlateActs { alignment: start; }
             }
         }
         if !U4.has-plate: EmptyCard { icon: "user"; title: U4.empty-title; body: U4.empty-body; }
         if U4.plate-banner-title != "": Banner { kind: "warning"; title: U4.plate-banner-title; body: U4.plate-banner-body; }
-        HorizontalLayout {
+        // others waiting, beside the add-a-player cards (one column of 336 px when wide)
+        if U4.others.length > 0: HorizontalLayout {
             spacing: Theme.space-4;
             alignment: stretch;
-            if U4.others.length == 0: Rectangle { horizontal-stretch: 1; }
-            if U4.others.length > 0: VerticalLayout {
+            VerticalLayout {
                 horizontal-stretch: 1;
                 spacing: Theme.space-2;
-                Text { text: U4.others-title + "  " + U4.others.length; color: Theme.text-1; font-size: Theme.fs-lg; font-weight: 600; }
+                alignment: start;
+                HorizontalLayout {
+                    spacing: Theme.space-2;
+                    Text { text: U4.others-title; color: Theme.text-1; font-size: Theme.fs-lg; font-weight: 600; vertical-alignment: center; }
+                    Badge { text: "" + U4.others.length; y: (parent.height - self.height) / 2; }
+                }
                 for r[i] in U4.others: AcctRowView {
                     acct: r;
                     use => { U4.acct-use(r.id); }
@@ -527,46 +601,22 @@ component AccountsPage inherits Page {
                     skin => { U4.acct-skin(r.id); }
                 }
             }
-            VerticalLayout {
-                width: 340px;
-                spacing: Theme.space-3;
+            if root.wide: VerticalLayout {
+                width: 336px;
+                spacing: Theme.space-4;
                 alignment: start;
-                Card {
-                    quiet: U4.ms-kind != "ready";
-                    VerticalLayout {
-                        padding: Theme.space-4;
-                        spacing: Theme.space-2;
-                        H3 { text: U4.ms-title; wrap: word-wrap; }
-                        Dim { text: U4.ms-body; }
-                        if U4.ms-kind == "ready": Btn { label: U4.ms-button; variant: U4.ms-primary ? "primary" : "secondary"; clicked => { U4.ms-sign-in(); } }
-                        if U4.ms-note != "": HorizontalLayout { spacing: Theme.space-2; Icon { name: "lock"; tint: Theme.text-3; } Dim { text: U4.ms-note; font-size: Theme.fs-sm; } }
-                    }
-                }
-                Card {
-                    VerticalLayout {
-                        padding: Theme.space-4;
-                        spacing: Theme.space-2;
-                        H3 { text: U4.ely-title; }
-                        Dim { text: U4.ely-body; }
-                        Btn { label: U4.ely-button; variant: U4.ely-primary ? "primary" : "secondary"; clicked => { U4.ely-sign-in(); } }
-                        if U4.ely-note != "": HorizontalLayout { spacing: Theme.space-2; Icon { name: "lock"; tint: Theme.text-3; } Dim { text: U4.ely-note; font-size: Theme.fs-sm; } }
-                    }
-                }
-                Card {
-                    VerticalLayout {
-                        padding: Theme.space-4;
-                        spacing: Theme.space-2;
-                        H3 { text: U4.offline-title; }
-                        Dim { text: U4.offline-body; }
-                        HorizontalLayout {
-                            spacing: Theme.space-2;
-                            nm := Field { horizontal-stretch: 1; label: U4.offline-label; placeholder: U4.offline-label; text <=> U4.offline-name; committed(s) => { U4.offline-add-clicked(s); } }
-                            Btn { label: U4.offline-add; clicked => { U4.offline-add-clicked(nm.text); } }
-                        }
-                    }
-                }
+                MsCard { }
+                ElyCard { }
+                OfflineCard { }
             }
         }
+        if U4.others.length > 0 && !root.wide: VerticalLayout { spacing: Theme.space-4; MsCard { } ElyCard { } OfflineCard { } }
+        if U4.others.length == 0 && root.wide: VerticalLayout {
+            spacing: Theme.space-4;
+            HorizontalLayout { spacing: Theme.space-4; VerticalLayout { horizontal-stretch: 1; alignment: start; MsCard { } } VerticalLayout { horizontal-stretch: 1; alignment: start; ElyCard { } } }
+            OfflineCard { }
+        }
+        if U4.others.length == 0 && !root.wide: VerticalLayout { spacing: Theme.space-4; MsCard { } ElyCard { } OfflineCard { } }
     }
 }
 

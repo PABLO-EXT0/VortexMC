@@ -79,6 +79,12 @@ impl Fld {
     pub fn head(label: &str) -> Self {
         Self::new("head", "", label)
     }
+    /// A fact: a quiet name and its value in the mono face.
+    pub fn kv(key: &str, label: &str, value: &str) -> Self {
+        let mut f = Self::new("kv", key, label);
+        f.text = value.into();
+        f
+    }
     pub fn note(label: &str) -> Self {
         Self::new("note", "", label)
     }
@@ -103,10 +109,10 @@ impl Fld {
         f.current = f.ids.iter().position(|i| i == cur).map_or(-1, |i| i as i32);
         f
     }
-    /// A listbox of the JS (`select`): the same sheet row, one option per entry.
+    /// The JS `select`: a closed face, its options hang under it.
     pub fn select(key: &str, label: &str, hint: &str, opts: &[(&str, String)], cur: &str) -> Self {
         let mut f = Self::choice(key, label, hint, opts, cur);
-        f.kind = "radio";
+        f.kind = "select";
         f
     }
     pub fn slider(

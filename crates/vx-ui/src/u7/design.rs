@@ -327,13 +327,15 @@ pub fn tab(id: &str, tok: &dyn Fn(&str) -> String) -> Vec<Fld> {
                 &[("a", tr("gx.comfortable")), ("b", tr("gx.compact"))],
                 "a",
             ));
-            o.push(Fld::select(
+            let mut radio = Fld::select(
                 "gx-radio",
                 &tr("gx.radio"),
                 "",
                 &[("a", tr("gx.overview")), ("b", tr("gx.logs"))],
                 "a",
-            ));
+            );
+            radio.kind = "radio";
+            o.push(radio);
             o.extend(block("gx.sliders", Some("gx.sliders_note")));
             o.push(Fld::slider(
                 "gx-slider",

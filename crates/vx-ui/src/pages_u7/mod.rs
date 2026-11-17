@@ -4,13 +4,13 @@
 //! bridge plumbing, one extra field (`u7`).
 
 use crate::pages_u5::{act, model, now_s, offset, ss, with_ctl, Ctl, FieldEv};
-use crate::shell::ui::{IData, IField, SData, SHit, SNav, TabInfo};
+use crate::shell::ui::{IData, IField, IGroup, SData, SHit, SNav, TabInfo};
 use crate::theme_editor::ThemeEditor;
 use crate::u7::{
     self, design, lab, sections, security, settings, updates, Act, Call, Done, Ev, Fld,
 };
 use serde_json::{json, Map, Value};
-use slint::{Color, ComponentHandle};
+use slint::{Color, ComponentHandle, Model};
 
 #[derive(Clone, Copy, PartialEq, Debug)]
 pub(crate) enum Kind {
@@ -72,7 +72,72 @@ pub(crate) fn to_ifield(f: &Fld) -> IField {
         swatch: model(colors),
         flags: model(f.flags.clone()),
         icons: model(f.icons.iter().map(|i| ss(i)).collect()),
+        keys: model(f.ids.iter().map(|i| ss(i)).collect()),
+        variants: model(vec![]),
     }
+}
+
+/// The rows cut into cards: a `head` row opens a card, the rows before the first one share an untitled card.
+fn cards(rows: &[Fld]) -> Vec<IGroup> {
+    let mut out: Vec<(String, Vec<IField>)> = vec![];
+    let mut prev_button = false;
+    for f in rows {
+        if f.kind == "head" {
+            out.push((f.label.clone(), vec![]));
+            prev_button = false;
+        } else {
+            if out.is_empty() {
+                out.push((String::new(), vec![]));
+            }
+            let list = &mut out.last_mut().unwrap().1;
+            if f.kind == "button" {
+                // buttons that follow one another share a row (the JS puts them in one `.row`)
+                let variant = if f.danger {
+                    "danger-quiet"
+                } else if f.primary {
+                    "primary"
+                } else {
+                    "secondary"
+                };
+                if prev_button {
+                    let last = list.pop().unwrap();
+                    list.push(add_button(last, f, variant));
+                } else {
+                    let mut row = IField::default();
+                    row.kind = ss("buttons");
+                    row.key = ss(&f.key);
+                    row.enabled = true;
+                    list.push(add_button(row, f, variant));
+                }
+                prev_button = true;
+            } else {
+                list.push(to_ifield(f));
+                prev_button = false;
+            }
+        }
+    }
+    out.into_iter()
+        .map(|(t, f)| IGroup {
+            title: ss(&t),
+            fields: model(f),
+        })
+        .collect()
+}
+
+fn push_to<T: Clone + 'static>(m: slint::ModelRc<T>, v: T) -> slint::ModelRc<T> {
+    let mut all: Vec<T> = m.iter().collect();
+    all.push(v);
+    model(all)
+}
+
+/// One more button on a `buttons` row.
+fn add_button(mut row: IField, f: &Fld, variant: &str) -> IField {
+    row.options = push_to(row.options.clone(), ss(&f.label));
+    row.keys = push_to(row.keys.clone(), ss(&f.key));
+    row.icons = push_to(row.icons.clone(), ss(&f.icon));
+    row.variants = push_to(row.variants.clone(), ss(variant));
+    row.flags = push_to(row.flags.clone(), f.enabled);
+    row
 }
 
 fn hex_color(h: &str) -> Color {
@@ -551,10 +616,7 @@ impl Ctl {
                     line: ss(&h.line),
                 })
                 .collect();
-            let (mut all_head, mut all_rows) = (head, rows);
-            if p.kind == Kind::Settings {
-                all_rows.retain(|f| !(f.kind == "head" && f.label == title)); // the page header says it already
-            }
+            let (mut all_head, all_rows) = (head, rows);
             (
                 all_rows,
                 std::mem::take(&mut all_head),
@@ -586,8 +648,11 @@ impl Ctl {
         d.set_tab(ss(tab));
         d.set_tabs_label(ss(&u7::tr("design.gallery_sections")));
         d.set_preview(preview);
+        d.set_preview_label(ss(&u7::tr("settings.preview_label")));
+        d.set_preview_hint(ss(&u7::tr("settings.preview_hint")));
         d.set_head_fields(model(head.iter().map(to_ifield).collect()));
         d.set_fields(model(rows.iter().map(to_ifield).collect()));
+        d.set_groups(model(cards(&rows)));
         if let Some(p) = self.pg() {
             p.flds = rows;
             p.head = head;

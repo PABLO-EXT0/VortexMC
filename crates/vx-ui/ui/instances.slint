@@ -78,6 +78,8 @@ export struct IField {
     swatch: [color],  // U7: real colours of a `swatches` row
     flags: [bool],    // U7: per button of an `actions` row: enabled
     icons: [string],  // U7: per button of an `actions` row: icon ("" shows the label)
+    keys: [string],      // R1-E: per button of a `buttons` row: the field key it presses
+    variants: [string],  // R1-E: per button of a `buttons` row: Btn variant
 }
 
 export struct IGroup { title: string, fields: [IField] }
@@ -470,15 +472,39 @@ component FieldView inherits Rectangle {
     in property <string> scope;
     // .sheet-row: a hairline above, label 2fr and control 3fr
     in property <bool> sheet: false;
+    // the Settings row (.setting): a rule above every row after the first of a run
+    in property <bool> setting: false;
+    in property <length> ctl-w: 352px;
+    in property <string> prev: "head";
+    property <bool> rule: root.setting ? (root.f.kind != "head" && root.f.kind != "note" && root.f.kind != "button" && root.f.kind != "buttons" && root.f.kind != "kv" && root.f.kind != "banner" && root.prev != "head" && root.prev != "note" && root.prev != "banner" && root.prev != "button" && root.prev != "buttons" && root.prev != "kv")
+        : (root.sheet && root.f.kind != "head" && root.f.kind != "note" && root.f.kind != "button" && root.f.kind != "banner" && root.f.kind != "actions");
     height: self.preferred-height;
-    if root.sheet && root.f.kind != "head" && root.f.kind != "note" && root.f.kind != "button" && root.f.kind != "banner" && root.f.kind != "actions": Rectangle { x: 0px; y: 0px; width: parent.width; height: 1px; background: Skin.rule; }
+    // the gap above a Settings row (.card > * + *, .setting + .setting); a list row (actions) is flush, padded inside
+    property <length> gap: root.setting && root.f.kind != "head" && !(root.f.kind == "actions" && root.rule) ? (root.f.kind == "kv" && root.prev == "kv" ? Theme.space-2 : Theme.space-3) : 0px;
+    if root.rule: Rectangle { x: 0px; y: root.gap; width: parent.width; height: 1px; background: Skin.rule; }
     VerticalLayout {
-        padding-top: root.sheet ? Theme.space-3 : 0px;
-        padding-bottom: root.sheet ? Theme.space-3 : 0px;
+        padding-top: root.gap + (root.sheet || (root.setting && (root.rule || root.f.kind == "actions")) ? Theme.space-3 : 0px);
+        padding-bottom: root.sheet || (root.setting && root.f.kind == "actions") ? Theme.space-3 : 0px;
         spacing: Theme.space-2;
         if root.f.kind == "head": Title { text: root.f.label; }
         if root.f.kind == "note": Dim { text: root.f.label; }
         if root.f.kind == "banner": Banner { kind: root.f.hint; title: root.f.label; body: root.f.text; }
+        if root.f.kind == "buttons": HorizontalLayout {
+            alignment: start;
+            spacing: Theme.space-2;
+            for o[i] in root.f.options: Btn {
+                label: o;
+                icon: i < root.f.icons.length ? root.f.icons[i] : "";
+                variant: i < root.f.variants.length ? root.f.variants[i] : "secondary";
+                disabled: i < root.f.flags.length && !root.f.flags[i];
+                clicked => { IData.field-act(root.scope, root.f.keys[i]); }
+            }
+        }
+        if root.f.kind == "kv": HorizontalLayout {
+            spacing: Theme.space-4;
+            Text { text: root.f.label; color: Theme.text-2; font-size: Theme.fs-sm; width: 72px; vertical-alignment: center; }
+            Text { text: root.f.text; color: Theme.text-1; font-family: "monospace"; font-size: Theme.fs-sm; vertical-alignment: center; overflow: elide; horizontal-stretch: 1; }
+        }
         if root.f.kind == "button": HorizontalLayout {
             alignment: start;
             Btn {
@@ -491,6 +517,18 @@ component FieldView inherits Rectangle {
         }
         if root.f.kind == "actions": HorizontalLayout {
             spacing: Theme.space-3;
+            min-height: root.setting ? 40px : 0px;
+            if root.f.swatch.length == 3: Rectangle {
+                width: 32px;
+                height: 22px;
+                y: (parent.height - self.height) / 2;
+                border-radius: Theme.radius-sm;
+                background: root.f.swatch[0];
+                clip: true;
+                Rectangle { x: 0px; width: parent.width * 0.36; background: root.f.swatch[1]; }
+                Rectangle { x: parent.width - 16px; y: parent.height - 10px; width: 12px; height: 6px; border-radius: 3px; background: root.f.swatch[2]; }
+                Rectangle { border-radius: Theme.radius-sm; border-width: 1px; border-color: Theme.border.with-alpha(0.5); }
+            }
             VerticalLayout {
                 horizontal-stretch: 1;
                 alignment: center;
@@ -511,7 +549,7 @@ component FieldView inherits Rectangle {
                 }
             }
         }
-        if root.f.kind != "head" && root.f.kind != "note" && root.f.kind != "button" && root.f.kind != "banner" && root.f.kind != "actions": HorizontalLayout {
+        if root.f.kind != "head" && root.f.kind != "note" && root.f.kind != "button" && root.f.kind != "buttons" && root.f.kind != "kv" && root.f.kind != "banner" && root.f.kind != "actions": HorizontalLayout {
             spacing: Theme.space-4;
             VerticalLayout {
                 horizontal-stretch: root.sheet ? 2 : 1;
@@ -524,8 +562,8 @@ component FieldView inherits Rectangle {
             VerticalLayout {
                 alignment: center;
                 horizontal-stretch: root.sheet ? 3 : 0;
-                min-width: root.sheet ? 0px : 220px;
-                max-width: root.sheet ? 100000px : 320px;
+                min-width: root.setting ? root.ctl-w : root.sheet ? 0px : 220px;
+                max-width: root.setting ? root.ctl-w : root.sheet ? 100000px : 320px;
                 if root.f.kind == "select": sel := SelectFace {
                     text: root.f.current >= 0 && root.f.current < root.f.options.length ? root.f.options[root.f.current] : "";
                     label: root.f.label;
@@ -565,12 +603,17 @@ component FieldView inherits Rectangle {
                     label: root.f.label;
                     chose(i) => { IData.field-chose(root.scope, root.f.key, i); }
                 }
-                if root.f.kind == "slider": SliderBar {
-                    value: root.f.value;
-                    text: root.f.text;
-                    label: root.f.label;
-                    disabled: !root.f.enabled;
-                    committed(v) => { IData.field-slider(root.scope, root.f.key, v); }
+                if root.f.kind == "slider": HorizontalLayout {
+                    spacing: Theme.space-3;
+                    SliderBar {
+                        horizontal-stretch: 1;
+                        value: root.f.value;
+                        text: root.f.text;
+                        label: root.f.label;
+                        disabled: !root.f.enabled;
+                        committed(v) => { IData.field-slider(root.scope, root.f.key, v); }
+                    }
+                    Text { text: root.f.text; color: Theme.text-2; font-size: Theme.fs-sm; min-width: 36px; horizontal-alignment: right; vertical-alignment: center; }
                 }
                 if root.f.kind == "radio": VerticalLayout {
                     for o[i] in root.f.options: Check {
@@ -876,6 +919,33 @@ component TileGrid inherits VerticalLayout {
 
 component Section inherits Panel {
     VerticalLayout { padding: Theme.space-4; spacing: Theme.space-3; @children }
+}
+
+// Settings and its siblings: one card per titled group, rows as sheet rows (settings.css .card > .setting)
+export component CardList inherits VerticalLayout {
+    in property <[IGroup]> groups;
+    in property <string> scope;
+    // settings.css .setting: label 1fr, control a fixed column (22rem, 16rem under a 1000 px window), hairlines between rows
+    in property <bool> setting: false;
+    in property <bool> wide: true;
+    spacing: Theme.space-4;
+    alignment: start;
+    for g in root.groups: Section {
+        VerticalLayout {
+            spacing: root.setting ? 0px : Theme.space-1;
+            alignment: start;
+            if g.title != "" && root.setting: Text { text: g.title; color: Theme.text-1; font-family: Theme.font-display; font-size: Theme.fs-lg; font-weight: 600; accessible-role: text; }
+            if g.title != "" && !root.setting: Title { text: g.title; }
+            for f[i] in g.fields: FieldView {
+                f: f;
+                scope: root.scope;
+                setting: root.setting;
+                sheet: !root.setting && (g.title != "" || f.kind != "note");
+                ctl-w: root.wide ? 352px : 256px;
+                prev: i == 0 ? "head" : g.fields[i - 1].kind;
+            }
+        }
+    }
 }
 
 component OverviewMain inherits VerticalLayout {
