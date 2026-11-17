@@ -798,8 +798,46 @@ pub fn run(host: NativeHost) -> Result<(), String> {
     // window state for the shell: size, position, maximized/minimized (logical pixels)
     {
         let hp = host_parts.clone();
+        // X11/XWayland delivers a button press BEFORE the motion that put the pointer there, so Slint hit-tests the
+        // press at the previous position and the first click on anything is lost. Hold the press until the motion
+        // (or a short timeout) and replay it at the right place; Wayland orders its events and needs none of this.
+        let x11 = std::cell::OnceCell::new(); // the winit window may not exist yet here: ask on the first event
+        let fix = Rc::new(RefCell::new(PressFix::default()));
+        let weak = win.as_weak();
+        let press = Rc::new(move |at: Option<(f32, f32)>| {
+            if let (Some(w), Some((x, y))) = (weak.upgrade(), at) {
+                w.window().dispatch_event(slint::platform::WindowEvent::PointerPressed {
+                    position: slint::LogicalPosition::new(x, y),
+                    button: slint::platform::PointerEventButton::Left,
+                });
+            }
+        });
+        let weak = win.as_weak();
         win.window().on_winit_window_event(move |window, ev| {
             use winit::event::WindowEvent as W;
+            if *x11.get_or_init(|| window_is_x11(window)) {
+                match ev {
+                    W::CursorMoved { position, .. } => {
+                        let s = weak.upgrade().map_or(1.0, |w| w.window().scale_factor());
+                        let at = fix.borrow_mut().moved((position.x as f32 / s, position.y as f32 / s));
+                        press(at);
+                    }
+                    W::MouseInput { state, button: winit::event::MouseButton::Left, .. } => {
+                        if *state == winit::event::ElementState::Pressed {
+                            fix.borrow_mut().pressed();
+                            let (fix, press) = (fix.clone(), press.clone());
+                            slint::Timer::single_shot(Duration::from_millis(15), move || {
+                                let at = fix.borrow_mut().timeout();
+                                press(at);
+                            });
+                            return EventResult::PreventDefault;
+                        }
+                        let at = fix.borrow_mut().released();
+                        press(at);
+                    }
+                    _ => {}
+                }
+            }
             match ev {
                 W::Resized(size) => {
                     let (scale, max, min) = window
@@ -1019,4 +1057,79 @@ pub fn run(host: NativeHost) -> Result<(), String> {
     SHELL.with(|s| *s.borrow_mut() = None);
     on_exit();
     result
+}
+
+fn window_is_x11(win: &slint::Window) -> bool {
+    use winit::raw_window_handle::{HasWindowHandle, RawWindowHandle as R};
+    win.with_winit_window(|w| matches!(w.window_handle().map(|h| h.as_raw()), Ok(R::Xlib(_) | R::Xcb(_))))
+        .unwrap_or(false)
+}
+
+/// Orders X11's press-before-motion events (see the hook in `run`): each method says where to press now, if anywhere.
+#[derive(Default)]
+struct PressFix {
+    pos: (f32, f32),
+    pending: bool,
+    down: bool,
+}
+
+impl PressFix {
+    fn moved(&mut self, p: (f32, f32)) -> Option<(f32, f32)> {
+        self.pos = p;
+        self.release_held()
+    }
+    fn pressed(&mut self) {
+        self.pending = true;
+    }
+    fn timeout(&mut self) -> Option<(f32, f32)> {
+        self.release_held()
+    }
+    /// A release with no press seen (XWayland drops the first one after the pointer enters) gets its press made up.
+    fn released(&mut self) -> Option<(f32, f32)> {
+        let at = (self.pending || !self.down).then_some(self.pos);
+        self.pending = false;
+        self.down = false;
+        at
+    }
+    fn release_held(&mut self) -> Option<(f32, f32)> {
+        if !self.pending {
+            return None;
+        }
+        self.pending = false;
+        self.down = true;
+        Some(self.pos)
+    }
+}
+
+#[cfg(test)]
+mod press_fix_tests {
+    use super::PressFix;
+
+    #[test]
+    fn press_before_motion_lands_on_the_new_position() {
+        let mut f = PressFix::default();
+        f.moved((1.0, 1.0));
+        f.pressed();
+        assert_eq!(f.moved((9.0, 9.0)), Some((9.0, 9.0)));
+        assert_eq!(f.released(), None);
+    }
+
+    #[test]
+    fn press_without_motion_fires_on_timeout_or_release() {
+        let mut f = PressFix::default();
+        f.moved((2.0, 3.0));
+        f.pressed();
+        assert_eq!(f.timeout(), Some((2.0, 3.0)));
+        assert_eq!(f.timeout(), None);
+        assert_eq!(f.released(), None);
+        f.pressed();
+        assert_eq!(f.released(), Some((2.0, 3.0)));
+    }
+
+    #[test]
+    fn lone_release_gets_its_press() {
+        let mut f = PressFix::default();
+        f.moved((4.0, 4.0));
+        assert_eq!(f.released(), Some((4.0, 4.0)));
+    }
 }

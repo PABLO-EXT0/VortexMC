@@ -279,3 +279,7 @@ Idle Home RSS after 26: 67 MB (budget 120).
 - Loading is a grid of 8 skeleton cards (131 px) like `.sk-content`; old results dim while a fast search runs.
 - Kit `Field`: placeholder and floating label had no x, so Slint centred them; now x: 0.
 - Ledger rows not changed (no row marked verified).
+
+## Click-twice root cause (XWayland), fixed
+
+On XWayland (the app ran there when `WAYLAND_DISPLAY` is not in its environment) the X server delivers the button press **before** the motion that moved the pointer, and drops the first press after the pointer enters (only the release arrives). Captured with real uinput clicks on Hyprland: `MouseInput Pressed` then `CursorMoved`, so Slint hit-tested the press at the previous position (first click on a new target acts on the old one, second click at the same spot works). Native Wayland orders its events and is unaffected. Fix in `crates/vx-ui/src/shell.rs` (`PressFix`, installed in the winit event hook, X11 only): hold the press until the next motion or 15 ms, replay it at the new position; a release with no press gets its press made up. Verified: one real click each on rail items acts on the first press. Unit tests: `press_fix_tests`.
