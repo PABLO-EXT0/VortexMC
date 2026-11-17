@@ -87,15 +87,15 @@ component PrismTile inherits Rectangle {
     property <bool> on: t.key == Bodies.focus;
     width: Skin.tile-w;
     height: Skin.tile-h;
-    border-radius: Skin.card-r;
-    background: root.on ? Theme.accent : (area.has-hover ? Skin.rule : transparent);
+    // Prism highlights the label strip only (reference Home.png), the picture stays as it is
+    background: !root.on && area.has-hover ? Skin.rule.with-alpha(0.5) : transparent;
     accessible-role: AccessibleRole.list-item;
     accessible-label: root.t.name;
     accessible-item-selectable: true;
     accessible-item-selected: root.on;
     VerticalLayout {
-        padding: 6px;
-        spacing: 4px;
+        padding-top: 3px;
+        spacing: 6px;
         Rectangle {
             height: 40px;
             PSky { width: 40px; height: 40px; x: (parent.width - self.width) / 2; y: 0px; far: root.t.sky-far; near: root.t.sky-near; lx: root.t.sky-lx; ly: root.t.sky-ly; }
@@ -108,7 +108,11 @@ component PrismTile inherits Rectangle {
                 background: root.t.mark == "crashed" ? Theme.danger : Theme.accent-text;
             }
         }
-        Text { text: root.t.name; color: root.on ? Theme.on-accent : Theme.text-1; font-size: Theme.fs-sm; horizontal-alignment: center; overflow: elide; }
+        Rectangle {
+            height: 23px;
+            background: root.on ? Theme.accent : transparent;
+            Text { x: 2px; y: 0px; width: parent.width - 4px; height: parent.height; text: root.t.name; color: root.on ? Theme.on-accent : Theme.text-1; font-size: Theme.fs-sm; horizontal-alignment: center; vertical-alignment: center; overflow: elide; }
+        }
     }
     area := TouchArea {
         mouse-cursor: pointer;
