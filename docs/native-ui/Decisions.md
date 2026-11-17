@@ -322,3 +322,9 @@ instance skyline (`PSky`). Found while shooting: a Slint child with no x/y is ce
 every new child sets x and y. **Not done** (`disputed`, no row marked verified): Prism's own Settings pages (General, Language, ...), the Edit Instance
 pages Version, Resource packs, Shader packs, Notes, Servers, Modpack, Performance, list icons, the Launch/Export menus, the resource browser and New
 Instance table at 1600x900 and 900x600 (shots taken only at 1100x760), Discover, Horizon and Accounts bodies. Native-only Home keeps the default page inside the window.
+
+**28. `fastrel` profile.** `[profile.fastrel]` (release, no LTO, 16 codegen units, opt-level 2, incremental, no debug info) for iteration: `cb.sh build --profile fastrel -p vx-shell`,
+binary `target/fastrel/vortexmc`, which `cargo xtask uishot` now uses by default (`--bin` still overrides). Measured on the shared build lock: clean fastrel build 15m20s of compile
+(30 min wall with the queue) against 18m22s to 24m22s for fat-LTO `--release`; after touching one `.slint` file fastrel rebuilds in 7m36s (vx-ui's Slint compile dominates, so the
+gain is smaller than for Rust-only edits). Run speed was not isolated (a whole `uishot instances`, including the web shot and xtask, took 271 s). `--release` stays for shipping and `uiram`.
+`uiram` still defaults to target/release. Debug was not measured; the orchestrator says it is unusably slow for the software renderer.
