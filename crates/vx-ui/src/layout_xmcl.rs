@@ -175,6 +175,31 @@ fn t_count(key: &str, n: &str) -> String {
     crate::i18n::t_count(key, n.trim().parse().unwrap_or(0), &[])
 }
 
+thread_local! {
+    /// Finished rows the player cleared in the Task Manager; the tasks stay in the store (tasks.js `cleared`).
+    static CLEARED: std::cell::RefCell<std::collections::BTreeSet<String>> = const { std::cell::RefCell::new(std::collections::BTreeSet::new()) };
+}
+
+/// The Task Manager's rows: what has not been cleared, newest first.
+pub fn shown(all: &[crate::layout_dialogs::TaskRow]) -> Vec<crate::layout_dialogs::TaskRow> {
+    CLEARED.with(|c| crate::layout_dialogs::shown_tasks(all, &c.borrow()))
+}
+
+/// "Clear Finished Tasks".
+pub fn clear_finished_now(tasks: &[crate::kit::tasks::Task]) {
+    let rows: Vec<_> = tasks
+        .iter()
+        .map(|t| crate::layout_dialogs::TaskRow {
+            id: t.id.clone(),
+            running: t.running(),
+            finished: t.finished.is_some(),
+            started: t.started,
+            rate: None,
+        })
+        .collect();
+    CLEARED.with(|c| crate::layout_dialogs::clear_finished(&rows, &mut c.borrow_mut()));
+}
+
 /// A rail click -> the hash it opens (`None`: the caller does something else: back, add).
 pub fn href(action: &str) -> Option<String> {
     Some(match action {

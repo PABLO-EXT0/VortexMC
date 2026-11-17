@@ -677,6 +677,7 @@ impl Ctl {
         let cg = crate::layout_pages::create_game();
         let mut buttons = vec![];
         if xm {
+            buttons.push(plain(cg.header_action.0, &t(cg.header_action.1)));
             buttons.push(plain(cg.footer_action.0, &t(cg.footer_action.1)));
         }
         buttons.push(plain("cancel", &t("common.cancel")));

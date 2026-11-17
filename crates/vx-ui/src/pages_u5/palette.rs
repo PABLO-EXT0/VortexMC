@@ -479,28 +479,78 @@ impl Ctl {
     /// The downloads pill (components/downloads.js): what is running or recently ended.
     fn tasks_dialog(&mut self) {
         use crate::kit::tasks::{parse_tasks, row_view};
-        let all = parse_tasks(&self.core.store.get().tasks);
+        let xmcl = self
+            .ui()
+            .is_some_and(|w| w.global::<crate::shell::ui::Skin>().get_xmcl());
+        let mut all = parse_tasks(&self.core.store.get().tasks);
+        // XMCL's Task Manager (xmcllayout/tasks.js): the status line first, newest first, finished rows clearable
+        let mut head = String::new();
+        let mut clear = false;
+        if xmcl {
+            let rows: Vec<_> = all
+                .iter()
+                .map(|t| crate::layout_dialogs::TaskRow {
+                    id: t.id.clone(),
+                    running: t.running(),
+                    finished: t.finished.is_some(),
+                    started: t.started,
+                    rate: Some(row_view(t).rate).filter(|r| !r.is_empty()),
+                })
+                .collect();
+            let shown = crate::layout_xmcl::shown(&rows);
+            head = format!("{}\n\n", crate::layout_dialogs::status_line(&shown));
+            clear = crate::layout_dialogs::clear_visible(&shown);
+            let keep: Vec<String> = shown.into_iter().map(|r| r.id).collect();
+            all.retain(|t| keep.contains(&t.id));
+            all.sort_by(|a, b| b.started.total_cmp(&a.started));
+        }
         let body = if all.is_empty() {
-            crate::i18n::t("tasks.no_downloads")
+            format!("{head}{}", crate::i18n::t("tasks.no_downloads"))
         } else {
-            all.iter()
+            let list = all
+                .iter()
                 .map(|t| {
                     let v = row_view(t);
-                    format!("{}\n{}", v.name, v.step)
+                    let pct = if v.pct_visible {
+                        format!("  {:.0}%", v.pct)
+                    } else {
+                        String::new()
+                    };
+                    format!("{}{pct}\n{}", v.name, v.step)
                 })
                 .collect::<Vec<_>>()
-                .join("\n\n")
+                .join("\n\n");
+            format!("{head}{list}")
         };
+        let mut buttons = vec![];
+        if clear {
+            buttons.push(super::dialogs::plain(
+                "clear",
+                &crate::i18n::t("xmcllayout.clear_finished_tasks"),
+            ));
+        }
+        buttons.push(super::dialogs::plain(
+            "close",
+            &crate::i18n::t("common.close"),
+        ));
         self.open_dialog(
-            &crate::i18n::t("common.downloads"),
+            &crate::i18n::t(if xmcl {
+                "xmcllayout.task_manager"
+            } else {
+                "common.downloads"
+            }),
             "wide",
             &body,
             vec![],
-            vec![super::dialogs::plain(
-                "close",
-                &crate::i18n::t("common.close"),
-            )],
-            |c, _| c.dialog_close(),
+            buttons,
+            |c, id| {
+                if id == "clear" {
+                    crate::layout_xmcl::clear_finished_now(&parse_tasks(&c.core.store.get().tasks));
+                    c.tasks_dialog();
+                } else {
+                    c.dialog_close();
+                }
+            },
             None,
         );
     }
