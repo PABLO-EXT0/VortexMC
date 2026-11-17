@@ -37,6 +37,7 @@ export global XM {
     in property <[string]> more-tabs;
     in-out property <int> more: 0;
     in property <string> edit-skin-label;
+    in property <string> launch-label;
     // the instance page
     in property <[XMeta]> meta;
     in property <string> menu-title;
@@ -98,12 +99,12 @@ export component XmclRail inherits Rectangle {
                 on: XM.sel == "home";
                 label: XM.home-label;
                 clicked => { XM.rail("home"); }
-                if XM.face-on: Rectangle { x: 8px; y: 8px; width: 32px; height: 32px; border-radius: 16px; clip: true; Image { source: XM.face; width: 32px; height: 32px; image-rendering: pixelated; image-fit: fill; } }
-                if !XM.face-on: Icon { name: "user"; size: 24px; tint: XM.sel == "home" ? Theme.on-accent : Theme.text-1; x: 12px; y: 12px; }
+                if U4.account-face-on: Rectangle { x: 8px; y: 8px; width: 32px; height: 32px; border-radius: 16px; clip: true; Image { source: U4.account-face; width: 32px; height: 32px; image-rendering: pixelated; image-fit: fill; } }
+                if !U4.account-face-on: Icon { name: "user"; size: 24px; tint: XM.sel == "home" ? Theme.on-accent : Theme.text-1; x: 12px; y: 12px; }
             }
             RailItem { on: XM.sel == "store"; label: XM.store-label; clicked => { XM.rail("store"); } Icon { name: "package"; size: 24px; tint: XM.sel == "store" ? Theme.on-accent : Theme.text-1; x: 12px; y: 12px; } }
             RailItem { on: XM.sel == "horizon"; label: XM.horizon-label; clicked => { XM.rail("horizon"); } Icon { name: "zap"; size: 24px; tint: XM.sel == "horizon" ? Theme.on-accent : Theme.text-1; x: 12px; y: 12px; } }
-            Rectangle { height: 2px; background: root.rule; }
+            Rectangle { height: 18px; Rectangle { y: 8px; height: 2px; background: root.rule; } }
             for it in XM.insts: RailItem {
                 label: it.name + "  " + it.mc;
                 clicked => { XM.rail("inst:" + it.id); }
@@ -207,7 +208,7 @@ export component XmclHome inherits Rectangle {
     property <bool> wide: root.width >= 860px;
     property <[string]> tabs: [U4.inst-title, U4.servers-title, U4.now-title, U4.stats-title, U4.hz-title];
     f := Flickable {
-        content-height: max(root.height, inner.preferred-height);
+        content-height: inner.height;
         content-width: root.width;
         inner := Rectangle {
             width: root.width;

@@ -105,6 +105,7 @@ pub fn paint(win: &AppWindow, on: bool, route: &str, title: &str, instances: &[V
     g.set_tasks_label(t("xmcllayout.task_manager").into());
     g.set_help_label(t("xmcllayout.help").into());
     g.set_bell_label(t("notify.notifications").into());
+    g.set_launch_label(t("home_launch.launch").into());
     g.set_news_title(t("xmcllayout.news").into());
     g.set_current_title(t("xmcllayout.current_instance").into());
     g.set_more_label(t("xmcllayout.more_from_vortex").into());
@@ -137,7 +138,7 @@ pub fn instance(win: &AppWindow, inst: &Value, last_played: &str, tiles: &[(Stri
         "clock",
         "instance_overview.time_played",
         if played > 0.0 {
-            crate::pages::home::format_playtime(played)
+            crate::u5::card::format_playtime(played)
         } else {
             t("xmcllayout.never_played")
         },

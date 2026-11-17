@@ -41,7 +41,8 @@ component LaunchPill inherits Rectangle {
     height: 64px;
     Rectangle {
         width: 220px;
-        border-radius: 32px;
+        border-top-left-radius: 32px;
+        border-bottom-left-radius: 32px;
         background: IData.play-enabled ? (play.has-hover ? Theme.accent.brighter(0.15) : Theme.accent) : Theme.surface-3;
         accessible-role: button;
         accessible-label: IData.play-label;
@@ -50,24 +51,21 @@ component LaunchPill inherits Rectangle {
             alignment: center;
             spacing: Theme.space-2;
             Icon { name: IData.play-icon; size: 20px; tint: Theme.on-accent; y: (parent.height - self.height) / 2; }
-            Text { text: IData.play-label; color: Theme.on-accent; font-size: Theme.fs-lg; font-weight: 600; vertical-alignment: center; }
+            Text { text: IData.play-icon == "play" ? XM.launch-label : IData.play-label; color: Theme.on-accent; font-size: Theme.fs-lg; font-weight: 600; vertical-alignment: center; }
         }
         play := TouchArea { mouse-cursor: pointer; clicked => { if IData.play-enabled { IData.act("plate", "", "play"); } } }
     }
     Rectangle {
-        x: 220px - 32px;
-        width: 56px + 32px;
-        background: transparent;
-    }
-    Rectangle {
         x: 220px;
         width: 56px;
-        height: 64px;
-        border-radius: 28px;
+        border-top-right-radius: 32px;
+        border-bottom-right-radius: 32px;
+        border-width: 0px;
         background: gear.has-hover ? Theme.surface-3 : Theme.surface-2;
         accessible-role: button;
         accessible-label: XM.menu-title;
         accessible-action-default => { IData.tab-chose("settings"); }
+        Rectangle { width: 1px; background: Skin.rule; }
         Icon { name: "settings"; size: 24px; tint: Theme.text-1; x: 16px; y: 20px; }
         gear := TouchArea { mouse-cursor: pointer; clicked => { IData.tab-chose("settings"); } }
     }
