@@ -234,7 +234,7 @@ impl Ctl {
             let _ = &mut ui_state;
             return;
         }
-        let avail = (self.width - PAD * 2.0).max(CARD_MIN);
+        let avail = (self.width.min(1100.0) - PAD * 2.0).max(CARD_MIN);
         let cols = if l.ui.view == "list" {
             1
         } else {

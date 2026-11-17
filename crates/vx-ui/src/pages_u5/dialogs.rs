@@ -197,12 +197,19 @@ impl Ctl {
             h += if rows.is_empty() { 0.0 } else { 2.0 };
             match e {
                 Entry::Separator => {
-                    rows.push(MenuRow { kind: "sep".into(), ..blank() });
+                    rows.push(MenuRow {
+                        kind: "sep".into(),
+                        ..blank()
+                    });
                     map.push(None);
                     h += 9.0;
                 }
                 Entry::Group { label, .. } => {
-                    rows.push(MenuRow { kind: "group".into(), label: label.as_str().into(), ..blank() });
+                    rows.push(MenuRow {
+                        kind: "group".into(),
+                        label: label.as_str().into(),
+                        ..blank()
+                    });
                     map.push(None);
                     h += 26.0;
                 }
@@ -241,7 +248,10 @@ impl Ctl {
         d.set_pmenu_h(h + 2.0);
         d.set_pmenu_w(at.2.max(220.0));
         // a menu opened by a "..." button at the right edge lines up with that edge
-        d.set_pmenu_end(at.2 > 0.0 && at.0 + at.2 > w.window().size().width as f32 / w.window().scale_factor() - 260.0);
+        d.set_pmenu_end(
+            at.2 > 0.0
+                && at.0 + at.2 > w.window().size().width as f32 / w.window().scale_factor() - 260.0,
+        );
         d.set_pmenu_open(true);
     }
 
@@ -255,7 +265,9 @@ impl Ctl {
     }
 
     pub fn pmenu_chosen(&mut self, i: i32) {
-        let Some((map, mut run)) = self.pmenu.take() else { return };
+        let Some((map, mut run)) = self.pmenu.take() else {
+            return;
+        };
         let Some(Some(k)) = map.get(i.max(0) as usize).copied() else {
             self.pmenu = Some((map, run));
             return;
@@ -268,11 +280,21 @@ impl Ctl {
     fn select_options(&self, scope: &str, key: &str) -> Option<Vec<(String, bool)>> {
         let w = self.ui()?;
         let d = w.global::<IData>();
-        let groups = if scope == "settings" { d.get_settings_groups() } else { d.get_appearance_groups() };
+        let groups = if scope == "settings" {
+            d.get_settings_groups()
+        } else {
+            d.get_appearance_groups()
+        };
         for g in groups.iter() {
             for f in g.fields.iter() {
                 if f.key == key {
-                    return Some(f.options.iter().enumerate().map(|(i, o)| (o.to_string(), i as i32 == f.current)).collect());
+                    return Some(
+                        f.options
+                            .iter()
+                            .enumerate()
+                            .map(|(i, o)| (o.to_string(), i as i32 == f.current))
+                            .collect(),
+                    );
                 }
             }
         }
@@ -308,7 +330,9 @@ impl Ctl {
 
     /// A `select` field of a sheet: its options hang under the face.
     pub fn field_open(&mut self, scope: &str, key: &str, at: (f32, f32, f32, f32)) {
-        let Some(opts) = self.select_options(scope, key) else { return };
+        let Some(opts) = self.select_options(scope, key) else {
+            return;
+        };
         let items: Vec<(Entry, Option<i32>)> = opts
             .iter()
             .enumerate()
@@ -323,7 +347,9 @@ impl Ctl {
             })
             .collect();
         let (s, k) = (scope.to_string(), key.to_string());
-        self.popup_menu(key, at, items, move |c, i| c.on_field(&s, &k, FieldEv::Choose(i)));
+        self.popup_menu(key, at, items, move |c, i| {
+            c.on_field(&s, &k, FieldEv::Choose(i))
+        });
     }
 
     pub fn menu_dialog<T: Clone + 'static>(

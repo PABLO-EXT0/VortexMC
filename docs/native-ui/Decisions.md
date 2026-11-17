@@ -279,3 +279,13 @@ Idle Home RSS after 26: 67 MB (budget 120).
 - Loading is a grid of 8 skeleton cards (131 px) like `.sk-content`; old results dim while a fast search runs.
 - Kit `Field`: placeholder and floating label had no x, so Slint centred them; now x: 0.
 - Ledger rows not changed (no row marked verified).
+
+## R1-C Instances list and Instance page
+- Shots: `cargo xtask uishot instance-all|instances` (seeded home: the webview mock's `seed=many` shelf, 3 worlds, 7 screenshots, a 300-mod `big-*` instance). Checked at 1100x760, 1600x900, 900x600 against the webview; theme colours differ (harness config vs mock Ember preset), geometry matches.
+- Page column capped at 1100 px and centred (both pages); panel container rules ported: split at 820 px (side column 312), worlds split at 960, mod rows wrap marks under the name at <= 600 px (rows 64 or 104 px, variable-height virtual list), five stat tiles 5 / 3+2 / 2+2+1.
+- Plate: skyline (kit-free `Skyline` from `chrome_parts::skyline_shape`), name, state chip, "..." + Play; crumb "Instances > name" in the top bar for routes with a parent. Cards: skyline strip, grid 288 px min / 16 gap, list view 72 px rows.
+- "..." menus, card context menu and selects are one anchored popup (`IData.anchor` + `pmenu-*`, `Ctl::popup_menu`), used wherever a press has set an anchor; without an anchor the old dialog list remains. Sort (Instances, Screenshots) and Console level are selects like the webview.
+- Settings/Appearance are cards of sheet rows (label 2fr, control 3fr, hairlines); preset and font are selects. Window size is one row (two fields, "px by px"), not steppers; Import theme is still a path field (no file dialog yet).
+- Not done / deviations: row actions are always visible (webview shows them on hover); screenshot ticks are always visible; the Health/Appearance tabs' dev data is the seeded fake jars, so the findings differ from the mock. Instance cards are not virtualised (200 cards cost RAM, see u5_pages test). Injected `VORTEXMC_UI_CLICKS` presses do not trigger page buttons in this headless setup (rail works): new dev hook `VORTEXMC_UI_ACT="scope,key,action,x,y,w,h"` presses a control as the page would.
+- Build note: opt-level 1 `vx-ui` blows the 11 GB cap (OOM, exit 143); use `--config profile.dev.package.vx-ui.opt-level=0` and `-j 1` for tests.
+- Ledger rows not marked verified.

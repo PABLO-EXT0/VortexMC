@@ -309,8 +309,7 @@ component Panel inherits Rectangle {
 
 component Title inherits Text {
     color: Theme.text-1;
-    font-family: Theme.font-display;
-    font-size: Theme.fs-lg;
+    font-size: Theme.fs-md;
     font-weight: 600;
     accessible-role: text;
 }
@@ -550,7 +549,7 @@ component FieldView inherits Rectangle {
                     committed(v) => { IData.field-committed(root.scope, root.f.key, v); }
                 }
                 if root.f.kind == "switch": HorizontalLayout {
-                    alignment: end;
+                    alignment: root.sheet ? start : end;
                     Switch { checked: root.f.on; label: root.f.label; disabled: !root.f.enabled; toggled(on) => { IData.field-toggled(root.scope, root.f.key, on); } }
                 }
                 if root.f.kind == "table": SelList {
@@ -715,7 +714,10 @@ export component InstancesPage inherits Rectangle {
     changed width => { IData.resized("instances", self.width); }
     init => { IData.resized("instances", self.width); }
     VerticalLayout {
-        padding: Skin.page-pad;
+        padding-left: Skin.page-pad + max(0px, (root.width - 1100px) / 2);
+        padding-right: Skin.page-pad + max(0px, (root.width - 1100px) / 2);
+        padding-top: Skin.page-pad;
+        padding-bottom: Skin.page-pad;
         spacing: Theme.space-3;
         HorizontalLayout {
             spacing: Theme.space-3;
@@ -824,7 +826,7 @@ component ShotGrid inherits Rectangle {
                     if s.has-pic: Image { source: s.pic; width: parent.width; height: parent.height; image-fit: cover; }
                     if !s.has-pic: Text { text: s.name; color: Theme.text-3; font-size: Theme.fs-xs; horizontal-alignment: center; vertical-alignment: center; wrap: word-wrap; }
                     TouchArea { mouse-cursor: pointer; clicked => { IData.act("shots", s.id, "open"); } }
-                    Check { x: 6px; y: 6px; checked: s.picked; label: s.pick-label; toggled(on) => { IData.toggled("shots", s.id, on); } }
+                    Check { x: 6px; y: 6px; width: 20px; bare: true; checked: s.picked; label: s.pick-label; toggled(on) => { IData.toggled("shots", s.id, on); } }
                 }
             }
         }
@@ -931,8 +933,8 @@ component DetailsCard inherits Section {
                 padding-top: Theme.space-2;
                 padding-bottom: Theme.space-2;
                 spacing: Theme.space-4;
-                Text { text: d.label; color: Theme.text-1; font-size: Theme.fs-sm; font-weight: 500; horizontal-stretch: 2; overflow: elide; }
-                Text { text: d.value; color: Theme.text-2; font-size: Theme.fs-sm; horizontal-stretch: 3; overflow: elide; }
+                Text { text: d.label; color: Theme.text-1; font-size: Theme.fs-sm; font-weight: 500; width: (parent.width - Theme.space-4) * 0.4; overflow: elide; }
+                Text { text: d.value; color: Theme.text-2; font-size: Theme.fs-sm; horizontal-stretch: 1; overflow: elide; }
             }
         }
     }
@@ -1125,7 +1127,14 @@ component ConsoleTab inherits VerticalLayout {
         }
         Btn { label: IData.console-export; icon: "download"; size: "sm"; clicked => { IData.act("console", "", "export"); } }
     }
-    if IData.console-empty-title != "": EmptyCard { icon: "terminal"; title: IData.console-empty-title; body: IData.console-empty-body; flat: true; vertical-stretch: 1; }
+    if IData.console-empty-title != "": Rectangle {
+        vertical-stretch: 1;
+        background: Theme.bg;
+        border-radius: Theme.radius-sm;
+        border-width: 1px;
+        border-color: Skin.rule;
+        EmptyCard { x: 0px; y: 0px; width: parent.width; height: parent.height; icon: "terminal"; title: IData.console-empty-title; body: IData.console-empty-body; flat: true; }
+    }
     if IData.console-empty-title == "": ConsoleView { vertical-stretch: 1; }
 }
 
@@ -1249,7 +1258,10 @@ export component InstancePage inherits Rectangle {
     init => { IData.resized("instance", self.width); }
     if IData.not-found-title != "": VerticalLayout {
         alignment: center;
-        padding: Skin.page-pad;
+        padding-left: Skin.page-pad + max(0px, (root.width - 1100px) / 2);
+        padding-right: Skin.page-pad + max(0px, (root.width - 1100px) / 2);
+        padding-top: Skin.page-pad;
+        padding-bottom: Skin.page-pad;
         EmptyCard { icon: "box"; title: IData.not-found-title; body: IData.not-found-body; danger: true; }
         HorizontalLayout { alignment: center; Btn { label: IData.not-found-link; variant: "primary"; clicked => { IData.open-link("#/instances"); } } }
     }
@@ -1402,8 +1414,8 @@ export component U5Menu inherits Rectangle {
         align-end: IData.pmenu-end;
         dismissed => { IData.pmenu-closed(); }
         mv := MenuView {
-            width: parent.width;
-            height: parent.height;
+            width: IData.pmenu-w;
+            height: IData.pmenu-h;
             rows: IData.pmenu-rows;
             label: IData.pmenu-label;
             chosen(i) => { IData.pmenu-chosen(i); }

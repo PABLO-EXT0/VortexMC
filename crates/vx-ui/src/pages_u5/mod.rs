@@ -475,6 +475,27 @@ pub fn navigated(route_id: &str, query: &std::collections::BTreeMap<String, Stri
 
 fn wire(win: &AppWindow) {
     let d = win.global::<IData>();
+    // development: VORTEXMC_UI_ACT="scope,key,action,x,y,w,h" after VORTEXMC_UI_ACT_MS presses that control as the page would
+    // (the anchor first), for screenshots of what a click opens
+    if let Ok(v) = std::env::var("VORTEXMC_UI_ACT") {
+        let p: Vec<String> = v.split(',').map(str::to_string).collect();
+        let ms = std::env::var("VORTEXMC_UI_ACT_MS")
+            .ok()
+            .and_then(|m| m.parse().ok())
+            .unwrap_or(6000);
+        let t: &'static Timer = Box::leak(Box::new(Timer::default()));
+        t.start(
+            TimerMode::SingleShot,
+            Duration::from_millis(ms),
+            move || {
+                let f = |i: usize| p.get(i).and_then(|x| x.parse::<f32>().ok()).unwrap_or(0.0);
+                with_ctl(|c| {
+                    c.anchor = Some((f(3), f(4), f(5), f(6)));
+                    c.on_act(&p[0], &p[1], &p[2]);
+                });
+            },
+        );
+    }
     d.on_resized(|area, w| {
         with_ctl(|c| {
             c.width = w;

@@ -519,11 +519,11 @@ export component TabsRow inherits Rectangle {
     accessible-label: root.label;
     Rectangle { y: parent.height - 1px; height: 1px; background: Theme.border; }
     HorizontalLayout {
-        spacing: Theme.space-2;
+        spacing: Theme.space-1;
         alignment: start;
         for t in root.tabs: tab := Rectangle {
             property <bool> on: t.id == root.current;
-            width: lab.preferred-width + Theme.space-4 * 2 + (t.count > 0 ? 28px : 0px);
+            width: lab.preferred-width + Theme.space-3 * 2 + (t.count > 0 ? 28px : 0px);
             opacity: t.disabled ? 0.45 : 1;
             accessible-role: AccessibleRole.tab;
             accessible-label: t.text;

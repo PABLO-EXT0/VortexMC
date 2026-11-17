@@ -3,7 +3,7 @@
 
 use super::{act, field, model, ss, Ctl, FieldEv};
 use crate::i18n::t;
-use crate::shell::ui::{IAside, IBadge, IGroup, IData, IFilter, ILine, IRow, IShot, IShotRow};
+use crate::shell::ui::{IAside, IBadge, IData, IFilter, IGroup, ILine, IRow, IShot, IShotRow};
 use crate::u5::{
     self, backups, console, health, issues, modpack, mods, pics, repair, screenshots, servers,
     settings, worlds,
@@ -36,7 +36,10 @@ fn groups(fields: Vec<crate::shell::ui::IField>, break_every_head: bool) -> Vec<
         let kind = f.kind.to_string();
         if kind == "cardbreak" || (break_every_head && kind == "head" && !cur.is_empty()) {
             if !cur.is_empty() {
-                out.push(IGroup { title: ss(""), fields: model(std::mem::take(&mut cur)) });
+                out.push(IGroup {
+                    title: ss(""),
+                    fields: model(std::mem::take(&mut cur)),
+                });
             }
             if kind == "cardbreak" {
                 continue;
@@ -45,7 +48,10 @@ fn groups(fields: Vec<crate::shell::ui::IField>, break_every_head: bool) -> Vec<
         cur.push(f);
     }
     if !cur.is_empty() {
-        out.push(IGroup { title: ss(""), fields: model(cur) });
+        out.push(IGroup {
+            title: ss(""),
+            fields: model(cur),
+        });
     }
     out
 }
@@ -597,8 +603,12 @@ impl Ctl {
         // marks and the update button go under the name, which makes that row taller.
         let n = rows.len();
         let pad = f64::from(w.global::<crate::shell::ui::Skin>().get_page_pad());
-        let panel = f64::from(self.width) - pad * 2.0;
-        let inner = if panel >= 820.0 { panel - 312.0 - 16.0 } else { panel } - 32.0;
+        let panel = f64::from(self.width).min(1100.0) - pad * 2.0;
+        let inner = if panel >= 820.0 {
+            panel - 312.0 - 16.0
+        } else {
+            panel
+        } - 32.0;
         let wrapped = inner <= 600.0;
         let busy = p.mods.busy || running;
         let all: Vec<mods::Row> = rows
@@ -606,17 +616,28 @@ impl Ctl {
             .map(|m| mods::row(m, p.mods.updates.get(m["path"].as_str().unwrap_or(""))))
             .collect();
         let second = |r: &mods::Row| {
-            wrapped && (r.damaged.is_some() || r.problem.is_some() || r.dependency.is_some() || r.prov.is_some() || r.update.is_some())
+            wrapped
+                && (r.damaged.is_some()
+                    || r.problem.is_some()
+                    || r.dependency.is_some()
+                    || r.prov.is_some()
+                    || r.update.is_some())
         };
         let mut ys = Vec::with_capacity(n);
         let mut total = 0.0f32;
         for r in &all {
             ys.push(total);
-            total += if second(r) { mods::ROW_PX_WRAPPED } else { mods::ROW_PX };
+            total += if second(r) {
+                mods::ROW_PX_WRAPPED
+            } else {
+                mods::ROW_PX
+            };
         }
-        let top = (p.mods_scroll - 600.0) as f32;
-        let bottom = (p.mods_scroll + p.mods_view + 600.0) as f32;
-        let first = ys.partition_point(|y| *y + mods::ROW_PX_WRAPPED < top).min(n);
+        let top = p.mods_scroll - 600.0;
+        let bottom = p.mods_scroll + p.mods_view + 600.0;
+        let first = ys
+            .partition_point(|y| *y + mods::ROW_PX_WRAPPED < top)
+            .min(n);
         let last = ys.partition_point(|y| *y <= bottom).min(n);
         let mut out = vec![];
         let mut want = vec![];
@@ -631,7 +652,11 @@ impl Ctl {
             ir.icon = ss("puzzle");
             ir.y = ys[i];
             ir.wrap = second(r);
-            ir.h = if ir.wrap { mods::ROW_PX_WRAPPED } else { mods::ROW_PX };
+            ir.h = if ir.wrap {
+                mods::ROW_PX_WRAPPED
+            } else {
+                mods::ROW_PX
+            };
             if let Some(Some(dec)) = p.mod_pics.peek(&r.path) {
                 ir.pic = image_of(dec);
                 ir.has_pic = true;
@@ -658,7 +683,11 @@ impl Ctl {
             let mut sub_acts = vec![];
             if let Some(u) = &r.update {
                 let a = act("update", "refresh-cw", u, !busy, false);
-                if ir.wrap { sub_acts.push(a) } else { acts.push(a) }
+                if ir.wrap {
+                    sub_acts.push(a)
+                } else {
+                    acts.push(a)
+                }
             }
             if r.can_versions {
                 acts.push(act("versions", "layers", "", !busy, false));
@@ -673,7 +702,10 @@ impl Ctl {
         // the aside: loader, packs, modpack
         let lc = u5::loader::card(&p.instance);
         let pk = u5::content::packs();
-        let card = |title: &str, text: String, buttons: Vec<crate::shell::ui::IField>, inline: bool| IAside {
+        let card = |title: &str,
+                    text: String,
+                    buttons: Vec<crate::shell::ui::IField>,
+                    inline: bool| IAside {
             title: ss(title),
             text: ss(&text),
             buttons: model(buttons),
@@ -2305,7 +2337,8 @@ impl Ctl {
                         }
                     }
                     ir.wrap = true;
-                    ir.acts_sub = model(vec![act(ir.key.as_str(), r.icon, &r.button, !off_b, false)]);
+                    ir.acts_sub =
+                        model(vec![act(ir.key.as_str(), r.icon, &r.button, !off_b, false)]);
                     ir
                 })
                 .collect();
@@ -2852,7 +2885,8 @@ impl Ctl {
             b.hint = ss("danger");
             f.push(b);
         }
-        w.global::<IData>().set_appearance_groups(model(groups(f, true)));
+        w.global::<IData>()
+            .set_appearance_groups(model(groups(f, true)));
     }
 
     fn appearance_event(&mut self, key: &str, ev: FieldEv) {
