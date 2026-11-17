@@ -177,6 +177,7 @@ pub struct Discover {
     token: u64,
     cat_seq: u64,
     page: u32,
+    pending: bool,
 }
 
 fn inst_of(v: &Value) -> Inst {
@@ -285,6 +286,7 @@ impl Discover {
             token: 0,
             cat_seq: 0,
             page: 0,
+            pending: false,
         };
         if d.current().is_some() {
             d.pick_instance();
@@ -404,6 +406,7 @@ impl Discover {
     /// Start a search: the token that its answer must carry, and the `search_content` argument.
     pub fn begin(&mut self, reset: bool) -> (u64, Value) {
         self.token += 1;
+        self.pending = true;
         if reset {
             self.page = 0;
             self.has_more = false;
@@ -426,7 +429,8 @@ impl Discover {
 
     /// The search is slow: skeletons instead of the dimmed old results.
     pub fn show_skeleton(&mut self, token: u64) {
-        if token == self.token {
+        // a timer that fires after the answer landed must not undo it (that left Modpacks on skeletons for good)
+        if token == self.token && self.pending {
             self.dimmed = false;
             self.hits.clear();
             self.body = Body::Loading;
@@ -437,6 +441,7 @@ impl Discover {
         if token != self.token {
             return Applied::Ignored;
         }
+        self.pending = false;
         self.dimmed = false;
         let res = match res {
             Ok(r) => r,
@@ -933,6 +938,21 @@ mod tests {
             Applied::Cards { enter_from: 2 }
         );
         assert_eq!(d.hits.len(), 4);
+    }
+
+    #[test]
+    fn late_skeleton_timer_does_not_undo_the_answer() {
+        let a = api();
+        let mut mem = Memory::default();
+        let mut d = page(&a, &mut mem, Route::default(), None);
+        let (t, _) = d.begin(true);
+        let hit = json!({"source":"modrinth","id":"p","title":"T","kind":"modpack"});
+        d.apply(t, true, Ok(json!({"hits": [hit], "total": 1})));
+        d.show_skeleton(t);
+        assert!(matches!(d.body, Body::Cards) && d.hits.len() == 1);
+        let (t, _) = d.begin(true);
+        d.show_skeleton(t);
+        assert!(matches!(d.body, Body::Loading));
     }
 
     #[test]

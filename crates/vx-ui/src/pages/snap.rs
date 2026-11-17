@@ -1,7 +1,7 @@
 //! What a U6 page shows, as plain data (no window): the controllers build a `Snap` on a worker thread, `u6view` draws it.
 
-pub const CARD_H: f32 = 176.0;
-pub const CARD_MIN_W: f32 = 300.0;
+pub const CARD_H: f32 = 142.0;
+pub const CARD_MIN_W: f32 = 336.0;
 pub const GAP: f32 = 12.0;
 pub const ROW_H: f32 = 76.0;
 pub const HEADER_H: f32 = 36.0;
@@ -354,19 +354,13 @@ pub fn discover_snap(
                 }
             }
             if hit["manual"] != json!(true) {
+                // the "..." menu of the card: Versions, View online (discover/results.js `more`)
                 let title = s(hit, "title");
                 acts.push(
-                    ActSpec::new("versions", "", "secondary")
-                        .icon("layers")
+                    ActSpec::new("more", "", "ghost")
+                        .icon("ellipsis")
                         .a11y(&t_with("discover.more_for", &[("title", title)])),
                 );
-                if !s(hit, "page").is_empty() {
-                    acts.push(
-                        ActSpec::new("view_online", "", "secondary")
-                            .icon("external-link")
-                            .a11y(&t("discover.view_online")),
-                    );
-                }
             }
             sn.cards.push(CardSpec {
                 key: c.key,

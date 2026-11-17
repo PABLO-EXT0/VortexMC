@@ -394,13 +394,14 @@ export component Field inherits Rectangle {
             horizontal-stretch: 1;
             if root.float: Text {
                 text: root.label;
+                x: 0;
                 horizontal-alignment: left;
                 color: ti.has-focus ? Theme.accent-text : Theme.text-3;
                 font-size: (ti.has-focus || root.text != "") ? Theme.fs-xs : Theme.fs-md;
                 y: (ti.has-focus || root.text != "") ? 2px : (parent.height - self.height) / 2;
                 animate y, font-size { duration: Theme.dur-2; easing: ease-out; }
             }
-            if !root.float && root.text == "": Text { text: root.placeholder; horizontal-alignment: left; color: Theme.text-3; y: (parent.height - self.height) / 2; }
+            if !root.float && root.text == "": Text { text: root.placeholder; x: 0; horizontal-alignment: left; color: Theme.text-3; y: (parent.height - self.height) / 2; }
             ti := TextInput {
                 text <=> root.text;
                 enabled: !root.disabled;
