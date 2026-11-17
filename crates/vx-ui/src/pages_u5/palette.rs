@@ -306,9 +306,21 @@ impl Ctl {
         use crate::prism_bars::Do;
         let t = crate::i18n::t;
         let rows = [
-            (t("shortcuts.keyboard_shortcuts"), "circle-help", Do::Shortcuts),
-            (t("xmcllayout.view_logs"), "scroll-text", Do::Go("#/settings?section=about".into())),
-            (t("xmcllayout.whats_new"), "bell", Do::Go("#/?focus=updates".into())),
+            (
+                t("shortcuts.keyboard_shortcuts"),
+                "circle-help",
+                Do::Shortcuts,
+            ),
+            (
+                t("xmcllayout.view_logs"),
+                "scroll-text",
+                Do::Go("#/settings?section=about".into()),
+            ),
+            (
+                t("xmcllayout.whats_new"),
+                "bell",
+                Do::Go("#/?focus=updates".into()),
+            ),
             (t("xmcllayout.about_layout"), "info", Do::About),
         ];
         let items = rows
@@ -393,7 +405,11 @@ impl Ctl {
             Do::News => self.news_dialog(),
             Do::About => {
                 let layout = crate::layouts::layout_of(self.core.theme.lock().unwrap().ui());
-                let layout = if layout == "xmcllayout" { layout } else { "prismlayout" };
+                let layout = if layout == "xmcllayout" {
+                    layout
+                } else {
+                    "prismlayout"
+                };
                 self.open_dialog(
                     &crate::i18n::t(&format!("{layout}.about_layout")),
                     "modal",

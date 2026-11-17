@@ -40,7 +40,10 @@ pub fn initials(name: &str) -> String {
 }
 
 /// The rail's instances: most recently played first, six at most; the one on screen (`open`, by name) is always in it.
-pub fn rail(list: &[Value], open: Option<&str>) -> Vec<(String, String, String, String, String, bool)> {
+pub fn rail(
+    list: &[Value],
+    open: Option<&str>,
+) -> Vec<(String, String, String, String, String, bool)> {
     let s = |i: &Value, k: &str| i[k].as_str().unwrap_or("").to_string();
     let played = |i: &Value| i["last_played"].as_f64().unwrap_or(0.0);
     let mut sorted: Vec<&Value> = list.iter().collect();
@@ -131,7 +134,11 @@ pub fn instance(win: &AppWindow, inst: &Value, last_played: &str, tiles: &[(Stri
     let mut meta = vec![m("box", "common.version", version)];
     if !loader.is_empty() {
         let name = loader[..1].to_uppercase() + &loader[1..];
-        meta.push(m("puzzle", "common.mod_loader", format!("{name} {}", s("loader_version"))));
+        meta.push(m(
+            "puzzle",
+            "common.mod_loader",
+            format!("{name} {}", s("loader_version")),
+        ));
     }
     let played = inst["playtime_s"].as_f64().unwrap_or(0.0);
     meta.push(m(
@@ -143,9 +150,19 @@ pub fn instance(win: &AppWindow, inst: &Value, last_played: &str, tiles: &[(Stri
             t("xmcllayout.never_played")
         },
     ));
-    meta.push(m("rotate-ccw", "instance_overview.last_played", last_played.to_string()));
+    meta.push(m(
+        "rotate-ccw",
+        "instance_overview.last_played",
+        last_played.to_string(),
+    ));
     g.set_meta(ModelRc::new(VecModel::from(meta)));
-    let tile = |tab: &str| tiles.iter().find(|x| x.0 == tab).map(|x| x.1.clone()).unwrap_or_default();
+    let tile = |tab: &str| {
+        tiles
+            .iter()
+            .find(|x| x.0 == tab)
+            .map(|x| x.1.clone())
+            .unwrap_or_default()
+    };
     let id = crate::router::percent_encode(s("id"));
     let row = |icon: &str, text: String, tab: &str, link: String| XRow {
         icon: icon.into(),
@@ -155,11 +172,31 @@ pub fn instance(win: &AppWindow, inst: &Value, last_played: &str, tiles: &[(Stri
     };
     let mut rows = vec![];
     if !loader.is_empty() {
-        rows.push(row("puzzle", t_count("xmcllayout.mods_enabled", &tile("mods")), "mods", String::new()));
+        rows.push(row(
+            "puzzle",
+            t_count("xmcllayout.mods_enabled", &tile("mods")),
+            "mods",
+            String::new(),
+        ));
     }
-    rows.push(row("palette", t("xmcllayout.resource_packs"), "", format!("#/packs?id={id}")));
-    rows.push(row("layers", t("xmcllayout.shader_pack"), "", format!("#/packs?id={id}")));
-    rows.push(row("globe", t_count("xmcllayout.worlds_count", &tile("worlds")), "worlds", String::new()));
+    rows.push(row(
+        "palette",
+        t("xmcllayout.resource_packs"),
+        "",
+        format!("#/packs?id={id}"),
+    ));
+    rows.push(row(
+        "layers",
+        t("xmcllayout.shader_pack"),
+        "",
+        format!("#/packs?id={id}"),
+    ));
+    rows.push(row(
+        "globe",
+        t_count("xmcllayout.worlds_count", &tile("worlds")),
+        "worlds",
+        String::new(),
+    ));
     g.set_content_rows(ModelRc::new(VecModel::from(rows)));
     g.set_menu_title(t("xmcllayout.instance_settings").into());
     g.set_menu_foot(format!("Minecraft {}", s("mc_version")).into());
@@ -215,7 +252,9 @@ pub fn href(action: &str) -> Option<String> {
 fn urlencode(s: &str) -> String {
     s.bytes()
         .map(|b| match b {
-            b'A'..=b'Z' | b'a'..=b'z' | b'0'..=b'9' | b'-' | b'_' | b'.' | b'~' => (b as char).to_string(),
+            b'A'..=b'Z' | b'a'..=b'z' | b'0'..=b'9' | b'-' | b'_' | b'.' | b'~' => {
+                (b as char).to_string()
+            }
             _ => format!("%{b:02X}"),
         })
         .collect()

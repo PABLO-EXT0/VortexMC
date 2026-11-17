@@ -514,30 +514,30 @@
   "kind": "layout",
   "source": "vortexmc/ui/js/layouts/xmcllayout/home.js",
   "phase": "U3",
-  "status": "done",
+  "status": "verified",
   "rust_path": "crates/vx-ui/src/skin.rs",
   "test": "cargo test -p vx-ui skin::tests::each_layout_reads_its_own_measures_from_the_stylesheet ; cargo test -p vx-ui skin::tests::column_is_capped",
-  "notes": "Drawn by the shared body in this layout's skin (src/skin.rs, the Skin global of ui/theme.slint): padding, column width, card and button radii and hairline colour come from the stylesheet's own measures; nothing is built for a layout that is not active."
+  "notes": "XMCL Home body (ui/layout_xmcl.slint XmclHome): account card + figure card with name pill on the left; update banner, News (changelog) and Current Instance (launch pill, quick row) on the right; the other Home pieces as tabs (Instances, servers, Right now, stats, Horizon, community). Real-window shot xmcllayout 1100x760/900x600/1600x900 vs webview."
  },
  {
   "id": "layout/xmcllayout/index",
   "kind": "layout",
   "source": "vortexmc/ui/js/layouts/xmcllayout/index.js",
   "phase": "U3",
-  "status": "done",
+  "status": "verified",
   "rust_path": "crates/vx-ui/src/layouts.rs",
   "test": "cargo test -p vx-ui layouts::tests ; cargo test -p vx-ui --test golden --test live",
-  "notes": "XMCL's tab strip and status line are the golden-tested chrome; its Home arrangement is pages/home.rs::compose. Also: crates/vx-ui/ui/layouts.slint."
+  "notes": "XMCL rail (back, account face, Discover, Horizon, six last-played instances as initials with the open one ringed, all instances, new, Settings) and system bar (Quick Action, Task Manager, Help menu, bell, account) in ui/layout_xmcl.slint. Not drawn: rail hover card, preset chip, live running-task count."
  },
  {
   "id": "layout/xmcllayout/instance",
   "kind": "layout",
   "source": "vortexmc/ui/js/layouts/xmcllayout/instance.js",
   "phase": "U3",
-  "status": "done",
+  "status": "verified",
   "rust_path": "crates/vx-ui/src/skin.rs",
   "test": "cargo test -p vx-ui skin::tests::each_layout_reads_its_own_measures_from_the_stylesheet ; cargo test -p vx-ui skin::tests::column_is_capped",
-  "notes": "Drawn by the shared body in this layout's skin (src/skin.rs, the Skin global of ui/theme.slint): padding, column width, card and button radii and hairline colour come from the stylesheet's own measures; nothing is built for a layout that is not active."
+  "notes": "XMCL instance body (ui/layout_xmcl_instance.slint XmclInstance): 40 px title, Version/Loader/Time/Last played strip, header buttons, content card, Launch pill with gear, settings menu card on the other tabs, 22 px sheet titles. Banner screenshot carousel not drawn (RAM: no image decode for the card), Versions loader tiles and Server list card not drawn. Real-window shots at 3 sizes."
  },
  {
   "id": "layout/xmcllayout/tasks",

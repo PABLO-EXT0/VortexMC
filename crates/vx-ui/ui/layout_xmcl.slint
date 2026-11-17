@@ -4,6 +4,7 @@
 
 import { Theme, Skin } from "theme.slint";
 import { Icon, Btn, Banner } from "kit.slint";
+import { IData } from "instances.slint";
 import { U4, Card, H3, Dim, HomeLaunch, HomeLog, HomeStats, HomeAccountCard, HomeNowCard, HomeInstCard, HomeHzCard, HomeCommCard, HomeServersCard } from "pages_u4.slint";
 
 export struct XMeta { icon: string, label: string, value: string }
@@ -116,7 +117,7 @@ export component XmclRail inherits Rectangle {
                     height: 40px;
                     border-radius: 20px;
                     background: Theme.surface-3;
-                    border-width: it.selected ? 2px : 0px;
+                    border-width: it.selected || (IData.page == "instance" && it.name == IData.name) ? 2px : 0px;
                     border-color: Theme.accent;
                     Text { text: it.initials; color: Theme.text-1; font-size: Theme.fs-sm; font-weight: 700; horizontal-alignment: center; vertical-alignment: center; }
                 }

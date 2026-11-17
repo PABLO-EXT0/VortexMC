@@ -310,3 +310,18 @@ On XWayland (the app ran there when `WAYLAND_DISPLAY` is not in its environment)
 - Deviations: no clipboard (still no crate), so the log is copied by selecting and Ctrl+C, not a button; the log box is always open (web: collapsed `details` until a build runs); acts of card rows with two or more labelled buttons sit under the text; mods page has no web side-by-side yet (the mock instance page did not load in headless Chromium; states checked in `tests/u8.rs` dumps: failed, ready, building).
 - Mods page shot: `cargo xtask uishot 'horizon?instance=seed-10'` (the seed shelf has the Native Horizon instance).
 - Ledger rows left unverified.
+
+## 2026-11-17, R1-F2 (XMCL page bodies)
+
+**1. XMCL has its own Home, instance page, rail and system bar, in their own files.** `ui/layout_xmcl.slint` (global `XM`, `XmclRail`,
+`XmclBar`, `XmclHome`), `ui/layout_xmcl_instance.slint` (`XmclInstance`), `src/layout_xmcl.rs` (rail instances, selection, labels, strip,
+Task Manager cleared set). `shell.slint` picks them with `Skin.xmcl` (`if` blocks, so no other layout allocates them) and `layouts.slint`
+swaps `Rail`/`Bar` for them. Home reuses the default cards (`HomeLog`, `HomeInstCard`, ...), which `pages_u4.slint` now exports after a
+mechanical split of `HomeSide`/`HomeMain`; the instance page reuses the tab bodies (`instances.slint` exports them). Other XMCL pages
+(Discover, Instances, Horizon, Accounts, Settings) are the shared bodies in XMCL's skin, as in the webview (the CSS only restyles them).
+**2. Icons are the Lucide sprite, not Material Icons ligatures** (Slint's text path has no ligature substitution we rely on): same
+positions, different glyph shapes (store = package, tasks = list-checks, share = upload). Accepted.
+**3. Not drawn, for RAM or cost:** the instance banner carousel of screenshots, the Versions loader tiles and Server list card on the
+General tab, the rail hover card (name + versions; accessible labels exist), the preset chip, the running-task count beside the Task
+Manager button, Resource packs/Shader rows' counts (they link to Packs). Task Manager and Create Game are the generic dialog with
+XMCL's title, status line, Clear Finished Tasks and both import buttons (in the footer), not the 32 px frosted shape with tabs.

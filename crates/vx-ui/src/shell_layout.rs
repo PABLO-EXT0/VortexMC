@@ -504,8 +504,8 @@ pub fn paint_chrome_sized(win: &AppWindow, t: &Theme, ui: &Value, w: usize, h: u
 pub fn install(win: &AppWindow, go: impl Fn(String) + 'static) {
     let go = std::rc::Rc::new(go);
     let rail_go = go.clone();
-    win.global::<crate::shell::ui::XM>().on_rail(move |a| {
-        match a.as_str() {
+    win.global::<crate::shell::ui::XM>()
+        .on_rail(move |a| match a.as_str() {
             "back" => {
                 if let Some(h) = history_target(-1) {
                     rail_go(h);
@@ -517,8 +517,7 @@ pub fn install(win: &AppWindow, go: impl Fn(String) + 'static) {
                     rail_go(h);
                 }
             }
-        }
-    });
+        });
     win.global::<crate::shell::ui::XM>()
         .on_bar(|id| crate::pages_u5::bar_act(id.as_str()));
     win.global::<LayoutTheme>().on_navigate(move |id| {
