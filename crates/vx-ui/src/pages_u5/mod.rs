@@ -6,6 +6,7 @@ mod dialogs;
 mod instance;
 mod instances;
 mod palette;
+mod prism_main;
 mod tabs;
 pub(crate) mod tiles;
 
@@ -532,6 +533,10 @@ fn wire(win: &AppWindow) {
     b.on_bar_act(|id| {
         let id = id.to_string();
         with_ctl(|c| c.on_bar(&id));
+    });
+    win.global::<crate::shell::ui::PrismData>().on_act(|id| {
+        let id = id.to_string();
+        with_ctl(|c| c.on_prism_act(&id));
     });
     b.on_tile_act(|action, key| {
         let (action, key) = (action.to_string(), key.to_string());

@@ -459,10 +459,10 @@ fn native(
 ) -> Result<(), String> {
     let bin = opt(a, "--bin")
         .map(PathBuf::from)
-        .unwrap_or_else(|| root.join("target/release/vortexmc"));
+        .unwrap_or_else(|| root.join("target/fastrel/vortexmc"));
     if !bin.exists() {
         return Err(format!(
-            "{} missing (cargo build --release -p vx-shell)",
+            "{} missing (cargo build --profile fastrel -p vx-shell)",
             bin.display()
         ));
     }

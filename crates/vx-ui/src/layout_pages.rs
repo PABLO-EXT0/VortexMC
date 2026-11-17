@@ -454,7 +454,7 @@ pub struct ModalSpec {
 pub fn modal_spec(layout: &str, route_id: &str) -> Option<ModalSpec> {
     if layout == "prismlayout" {
         // Prism shows every page but its instance view as a window with a title strip and Close (chrome.js hostbar)
-        if matches!(route_id, "" | "home" | "instances" | "instance") {
+        if matches!(route_id, "" | "instances" | "instance") {
             return None;
         }
         let r = crate::routes::ROUTES.iter().find(|r| r.id == route_id)?;

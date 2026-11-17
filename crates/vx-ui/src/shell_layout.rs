@@ -672,7 +672,13 @@ fn paint_skin(
         });
         g.set_modal_title(crate::i18n::t(m.title_key).into());
         g.set_modal_sub(m.sub_key.map(crate::i18n::t).unwrap_or_default().into());
-        g.set_modal_close_label(crate::i18n::t("common.close").into());
+        // Prism's Settings, Accounts and Edit Instance windows have their own Close buttons: no Close in the strip
+        let own = k.prism && matches!(route, "settings" | "accounts" | "instance");
+        g.set_modal_close_label(if own {
+            "".into()
+        } else {
+            crate::i18n::t("common.close").into()
+        });
     }
     if k.prism {
         // Prism's toolbar (or menu bar) and news bar; rebuilt only when this look is on
@@ -695,6 +701,8 @@ fn paint_skin(
                 .collect::<Vec<_>>(),
         )));
         b.set_news_line(crate::prism_bars::news_line(&win.get_version()).into());
+        win.global::<crate::shell::ui::PrismData>()
+            .set_win_close(crate::i18n::t("common.close").into());
         b.set_news_more(crate::i18n::t("prismlayout.more_news").into());
     }
     g.set_win_h(win_size.1);

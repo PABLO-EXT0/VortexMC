@@ -31,3 +31,14 @@ vx-ui = { path = "crates/vx-ui", default-features = false }
 lto = "fat"
 codegen-units = 1
 strip = true
+
+# Fast iteration build (xtask uishot, headless render tests): `cargo build --profile fastrel -p vx-shell`, binary in target/fastrel/.
+# Real --release stays for shipping and the final RAM measurement.
+[profile.fastrel]
+inherits = "release"
+lto = false
+codegen-units = 16
+opt-level = 2
+incremental = true
+debug = 0
+strip = false
