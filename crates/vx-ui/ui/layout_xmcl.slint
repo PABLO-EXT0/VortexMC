@@ -84,7 +84,8 @@ export component XmclRail inherits Rectangle {
     Rectangle { x: parent.width - 1px; width: 1px; background: root.rule; }
     Flickable {
         y: Theme.space-1 + 30px;
-        height: parent.height - self.y - Theme.space-3;
+        // the gear and its rule keep the foot
+        height: parent.height - self.y - (48px + Theme.space-3 + 2px + Theme.space-2 * 2);
         content-height: col.preferred-height;
         col := VerticalLayout {
             width: root.width;
@@ -168,7 +169,16 @@ export component XmclBar inherits Rectangle {
         padding-right: Theme.space-3;
         spacing: Theme.space-3;
         alignment: end;
-        SysBtn { y: 2px; icon: "search"; label: XM.search-label; clicked => { XM.bar("search"); } }
+        SysBtn { y: 2px; icon: "search"; label: XM.search-label; text: root.width >= 1300px ? XM.search-label : ""; clicked => { XM.bar("search"); } }
+        if root.width >= 1300px: Rectangle {
+            y: 5px;
+            width: kb.preferred-width + 12px;
+            height: 20px;
+            border-radius: 4px;
+            border-width: 1px;
+            border-color: Skin.rule;
+            kb := Text { x: 6px; text: "Ctrl+Shift+C"; color: Theme.text-2; font-size: Theme.fs-xs; vertical-alignment: center; height: parent.height; }
+        }
         SysBtn { y: 2px; icon: "list-checks"; label: XM.tasks-label; text: XM.running > 0 ? XM.running-text : ""; clicked => { XM.bar("tasks"); } }
         SysBtn { y: 2px; icon: "circle-help"; label: XM.help-label; text: XM.help-label; clicked => { XM.bar("help"); } }
         SysBtn { y: 2px; icon: "bell"; label: XM.bell-label; clicked => { XM.bar("notify"); } }
@@ -182,9 +192,8 @@ component SectionTitle inherits HorizontalLayout {
     in property <string> icon;
     in property <bool> icon-right: false;
     spacing: Theme.space-3;
-    if !root.icon-right: Icon { name: root.icon; size: 24px; tint: Theme.accent; y: (parent.height - self.height) / 2; }
+    Icon { name: root.icon; size: 24px; tint: Theme.accent; y: (parent.height - self.height) / 2; }
     Text { text: root.text; color: Theme.text-1; font-size: Theme.fs-xl; font-weight: 700; font-family: Theme.font-display; vertical-alignment: center; horizontal-stretch: 1; horizontal-alignment: root.icon-right ? right : left; accessible-role: AccessibleRole.text; }
-    if root.icon-right: Icon { name: root.icon; size: 24px; tint: Theme.accent; y: (parent.height - self.height) / 2; }
 }
 
 component MoreTab inherits Rectangle {
@@ -205,7 +214,8 @@ component MoreTab inherits Rectangle {
 
 export component XmclHome inherits Rectangle {
     clip: true;
-    property <bool> wide: root.width >= 860px;
+    // the stylesheet breaks at a 860 px window; the page is the window minus the 80 px rail
+    property <bool> wide: root.width + 80px >= 860px;
     property <[string]> tabs: [U4.inst-title, U4.servers-title, U4.now-title, U4.stats-title, U4.hz-title];
     f := Flickable {
         content-height: inner.height;

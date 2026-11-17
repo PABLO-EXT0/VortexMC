@@ -1438,10 +1438,17 @@ export component SheetTab inherits Flickable {
     col := VerticalLayout {
         width: min(root.width, root.max-w);
         spacing: Theme.space-4;
-        for g in root.groups: Section {
+        for g[gi] in root.groups: Section {
             VerticalLayout {
                 spacing: Theme.space-1;
-                if g.title != "": Title { text: g.title; }
+                if g.title != "" && !Skin.xmcl: Title { text: g.title; }
+                // XMCL: a 28 px accent icon and a 22 px title over every card
+                if g.title != "" && Skin.xmcl: HorizontalLayout {
+                    spacing: Theme.space-3;
+                    padding-bottom: Theme.space-2;
+                    Icon { name: gi == 0 ? "settings" : gi == 1 ? "cpu" : "sliders-horizontal"; size: 28px; tint: Theme.accent; y: (parent.height - self.height) / 2; }
+                    Text { text: g.title; color: Theme.text-1; font-size: 22px; font-weight: 400; vertical-alignment: center; accessible-role: AccessibleRole.text; }
+                }
                 for f in g.fields: FieldView { f: f; scope: root.scope; sheet: true; }
             }
         }

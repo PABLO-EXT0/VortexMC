@@ -257,6 +257,12 @@ impl Ctl {
         d.set_status_label(ss(&plate.status.label));
         d.set_clock(ss(plate.clock.as_deref().unwrap_or("")));
         d.set_more_label(ss(&plate.more_label));
+        if w.global::<crate::shell::ui::Skin>().get_xmcl() {
+            // the title strip is on every tab; Overview fills the counts when its tiles load
+            let (_, rows) = overview::details(&p.instance, super::now_s() as i64, super::offset());
+            let last = rows.last().map(|r| r.1.clone()).unwrap_or_default();
+            crate::layout_xmcl::instance(&w, &p.instance, &last, &[]);
+        }
         let inst = Inst::from_value(&p.instance);
         let state = play::game_state(gstate, &inst);
         let pv = play::play_view(
