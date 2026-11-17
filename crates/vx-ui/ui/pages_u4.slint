@@ -391,7 +391,7 @@ export component Card inherits Rectangle {
     in property <bool> quiet: false;
     background: Theme.surface-1.with-alpha(quiet ? 0.5 : 0.85);
     border-radius: Skin.card-r;
-    border-width: 1px;
+    border-width: 1phx;
     border-color: Skin.rule;
     animate background { duration: Theme.dur-3; }
 }
@@ -811,7 +811,7 @@ export component HomeLog inherits Card {
             if !n.extra || U4.log-open: WrapText { text: "\u{2022} " + n.text; ink: Theme.text-2; }
         }
         if U4.log-collapsible: HorizontalLayout { alignment: start; Btn { label: U4.log-toggle; size: "sm"; variant: "ghost"; clicked => { U4.log-toggle-clicked(); } } }
-        Rectangle { height: 1px; background: Theme.border; }
+        Rectangle { height: 1phx; background: Theme.border; }
         HorizontalLayout { spacing: Theme.space-2; Icon { name: "lightbulb"; tint: Theme.accent-text; y: 2px; } Dim { text: U4.tip; font-size: Theme.fs-sm; } }
     }
 }
@@ -821,7 +821,7 @@ component StatTile inherits Rectangle {
     horizontal-stretch: 1;
     height: 76px;
     background: Theme.surface-2.with-alpha(0.6);
-    border-width: 1px;
+    border-width: 1phx;
     border-color: Theme.border;
     border-radius: Theme.radius-sm;
     VerticalLayout {
@@ -863,11 +863,18 @@ export component HomeLaunch inherits VerticalLayout {
                 variant: U4.launch-phase == "running" ? "danger" : "primary";
                 size: "lg";
                 progress: U4.launch-phase == "preparing" ? U4.launch-fill : -1;
-                width: 220px;
+                preferred-width: 220px;
+                min-width: 120px;
+                horizontal-stretch: 1;
+                max-width: 220px;
                 clicked => { if U4.launch-phase == "running" || U4.launch-phase == "preparing" { U4.home-stop(); } else { U4.home-launch(); } }
             }
             Rectangle {
-                width: 240px;
+                preferred-width: 240px;
+                min-width: 96px;
+                horizontal-stretch: 1;
+                max-width: 240px;
+                clip: true;
                 height: Theme.control-h-lg;
                 background: Theme.surface-2;
                 border-radius: Theme.radius-sm;
@@ -879,7 +886,7 @@ export component HomeLaunch inherits VerticalLayout {
                     spacing: Theme.space-2;
                     VerticalLayout {
                         alignment: center;
-                        HorizontalLayout { spacing: Theme.space-2; Text { text: U4.launch-name; color: Theme.text-1; font-weight: 600; overflow: elide; } if U4.launch-horizon: Badge { text: "Horizon"; kind: "accent"; } }
+                        HorizontalLayout { spacing: Theme.space-2; Text { text: U4.launch-name; color: Theme.text-1; font-weight: 600; overflow: elide; horizontal-stretch: 1; } if U4.launch-horizon: Badge { text: "Horizon"; kind: "accent"; horizontal-stretch: 0; } }
                         Text { text: U4.launch-sub; color: Theme.text-3; font-size: Theme.fs-xs; overflow: elide; }
                     }
                     Icon { name: "chevron-down"; y: (parent.height - self.height) / 2; tint: Theme.text-2; }
@@ -916,7 +923,11 @@ export component HomeLaunch inherits VerticalLayout {
             accessible-label: U4.quick-label;
             for q[i] in U4.quick-tiles: Rectangle {
                 height: 36px;
-                width: 140px;
+                preferred-width: 140px;
+                min-width: 56px;
+                max-width: 140px;
+                horizontal-stretch: 1;
+                clip: true;
                 background: Theme.surface-2.with-alpha(0.7);
                 border-radius: Theme.radius-sm;
                 accessible-role: button;
@@ -929,13 +940,17 @@ export component HomeLaunch inherits VerticalLayout {
             }
             Rectangle {
                 height: 36px;
-                width: 150px;
+                preferred-width: 150px;
+                min-width: 36px;
+                max-width: 150px;
+                horizontal-stretch: 1;
+                clip: true;
                 border-radius: Theme.radius-sm;
-                border-width: 1px;
+                border-width: 1phx;
                 border-color: Theme.border;
                 accessible-role: button;
                 accessible-label: U4.add-instance-label;
-                HorizontalLayout { padding-left: Theme.space-2; spacing: Theme.space-2; alignment: center; Icon { name: "plus"; size: 16px; y: (parent.height - self.height) / 2; tint: Theme.text-2; } Text { text: U4.add-instance-label; color: Theme.text-2; vertical-alignment: center; font-size: Theme.fs-sm; } }
+                HorizontalLayout { padding-left: Theme.space-2; padding-right: Theme.space-2; spacing: Theme.space-2; alignment: center; Icon { name: "plus"; size: 16px; y: (parent.height - self.height) / 2; tint: Theme.text-2; } Text { text: U4.add-instance-label; color: Theme.text-2; vertical-alignment: center; font-size: Theme.fs-sm; overflow: elide; horizontal-stretch: 1; } }
                 TouchArea { mouse-cursor: pointer; clicked => { U4.quick-add(); } }
             }
         }
@@ -1001,7 +1016,7 @@ component HomeMain inherits VerticalLayout {
                             alignment: start;
                             Text { text: U4.home-eyebrow; color: Theme.accent-text; font-size: Theme.fs-xs; font-weight: 600; }
                             Text { text: U4.home-title; color: Theme.text-1; font-size: Theme.fs-xl; font-weight: 600; font-family: Theme.font-display; overflow: elide; accessible-role: text; }
-                            Text { text: U4.home-meta; color: Theme.text-2; font-size: Theme.fs-sm; overflow: elide; }
+                            WrapText { text: U4.home-meta; ink: Theme.text-2; font-size: Theme.fs-sm; }
                             if U4.home-health != "": HorizontalLayout { alignment: start; Badge { text: U4.home-health; kind: U4.home-health-kind; dot: true; } }
                         }
                         if !U4.home-has-instance: VerticalLayout {
@@ -1289,7 +1304,7 @@ component Wizard inherits Rectangle {
     height: wz.preferred-height;
     background: Theme.surface-1;
     border-radius: Theme.radius-lg;
-    border-width: 1px;
+    border-width: 1phx;
     border-color: Theme.border;
     accessible-role: groupbox;
     accessible-label: U4.wz-label;
@@ -1308,7 +1323,7 @@ component Wizard inherits Rectangle {
             }
             Btn { label: U4.wz-skip; size: "sm"; variant: "ghost"; clicked => { U4.wz-skip-clicked(); } }
         }
-        Rectangle { height: 1px; background: Theme.border; }
+        Rectangle { height: 1phx; background: Theme.border; }
         Rectangle {
             min-height: 330px;
             VerticalLayout {
@@ -1348,8 +1363,8 @@ component Wizard inherits Rectangle {
                     HorizontalLayout {
                         spacing: Theme.space-2;
                         alignment: start;
-                        Rectangle { width: 32px; height: 32px; border-radius: Theme.radius-sm; background: Theme.accent; border-width: 1px; border-color: Theme.border; }
-                        Rectangle { width: 100px; height: 32px; border-radius: Theme.radius-sm; border-width: 1px; border-color: Theme.border; Text { text: U4.wz-accent-hex; color: Theme.text-1; font-family: "monospace"; font-size: Theme.fs-sm; horizontal-alignment: center; vertical-alignment: center; } }
+                        Rectangle { width: 32px; height: 32px; border-radius: Theme.radius-sm; background: Theme.accent; border-width: 1phx; border-color: Theme.border; }
+                        Rectangle { width: 100px; height: 32px; border-radius: Theme.radius-sm; border-width: 1phx; border-color: Theme.border; Text { text: U4.wz-accent-hex; color: Theme.text-1; font-family: "monospace"; font-size: Theme.fs-sm; horizontal-alignment: center; vertical-alignment: center; } }
                         for c[i] in U4.wz-accents: Rectangle { width: 24px; height: 24px; y: (parent.height - self.height) / 2; border-radius: 12px; background: i < U4.wz-accent-colors.length ? U4.wz-accent-colors[i] : Theme.accent; border-width: i == U4.wz-accent ? 2px : 1px; border-color: i == U4.wz-accent ? Theme.text-1 : Theme.border; accessible-role: radio-button; accessible-label: c; accessible-checked: i == U4.wz-accent; TouchArea { mouse-cursor: pointer; clicked => { U4.wz-accent-chose(i); } } }
                     }
                 }
@@ -1386,7 +1401,7 @@ component Wizard inherits Rectangle {
                 if U4.wz-step == "done": VerticalLayout { spacing: Theme.space-3; for r in U4.wz-rows: HorizontalLayout { spacing: Theme.space-3; Text { text: r.k; color: Theme.text-3; width: 120px; } Text { text: r.v; color: Theme.text-1; overflow: elide; horizontal-stretch: 1; } } }
             }
         }
-        Rectangle { height: 1px; background: Theme.border; }
+        Rectangle { height: 1phx; background: Theme.border; }
         HorizontalLayout {
             padding: Theme.space-4;
             spacing: Theme.space-2;
@@ -1414,7 +1429,7 @@ export component PagesU4 inherits Rectangle {
             height: min(parent.height / 2 - 20px, U4.launch-menu.length * 32px + 16px);
             background: Theme.surface-1;
             border-radius: Theme.radius;
-            border-width: 1px;
+            border-width: 1phx;
             border-color: Theme.border;
             accessible-role: list;
             accessible-label: U4.launch-menu-label;

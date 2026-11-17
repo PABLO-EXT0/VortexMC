@@ -311,6 +311,35 @@ On XWayland (the app ran there when `WAYLAND_DISPLAY` is not in its environment)
 - Mods page shot: `cargo xtask uishot 'horizon?instance=seed-10'` (the seed shelf has the Native Horizon instance).
 - Ledger rows left unverified.
 
+## 2026-11-17, R1-A2: overflow sweep
+
+1. **Home hero rows** (owner shot at 926 px): the Launch button and the instance picker are now flexible (preferred 220/240, shrink to 120/96, clipped, name elides, the "Horizon" badge never shrinks); quick chips shrink to 56 px and elide; the "Add an instance" chip elides. The hero subtitle wraps (`WrapText`) instead of eliding mid-word.
+2. **Overflow rule**: no fixed-width child in a row inside a card; give it `preferred-width` + `min-width` + `max-width` + `horizontal-stretch`, `clip: true` on chips, and `overflow: elide` on its text. Enforced by the check below, not by convention.
+3. **Check**: `cargo xtask uishot check [--quick]` runs a binary built with `SLINT_EMIT_DEBUG_INFO=1 cargo build -p vx-shell --bin vortexmc --features uicheck` on the headless weston at widths 900/1000/1100/1400/1920 (logical) x scales 1.0/1.25/1.5/2.0 (`SLINT_SCALE_FACTOR`), over every page, settings section and instance tab. After each page it walks every element (`i-slint-backend-testing` ElementHandle, dev feature only, not in release) and fails if one leaves the window or its enclosing `Card` sideways, or if the compositor clamped the window. Not covered: text clipped with no ellipsis inside a box that is itself in bounds, and vertical overflow (pages scroll).
+4. **Style**: `border-width: 1phx` in shared files (Chrome draws a 1px CSS border as one device pixel at 1.5x; Slint rounded 1px up to 2); Btn pressed layer 0.14 as in tokens.css; focus ring 2px at offset 2px like the webview; stacked-translucent `Elev` shadow under dialogs and popovers (no blur in the software renderer).
+5. **Not done**: card shadow-1 (cards are translucent, a layer under them would show through; the shadow is 1px at 0.3 alpha, nearly invisible on dark), Btn press scale 0.96, card hover lift. Layout files (`layouts.slint`, `bodies.slint`, `u6.slint`) keep `1px`.
+## 2026-11-17, R1-F1 Prism bodies
+
+**27. Prism page bodies (first slice).** Built as own files (`ui/layout_prism.slint`, `src/pages_u5/prism_main.rs`): the Instances window is the tile view with the
+instance bar at its right (Launch, Kill, Edit, Change Group, Folder, Delete work; Export, Copy, Create Shortcut are drawn disabled, the arrows on Launch
+and Export only repeat the row), the status line (selected instance / total playtime, search, bell, downloads), Home as a host window with title strip and
+Close, Settings and Accounts hosted with their own Close at the bottom right, Edit Instance with Prism's page order (Minecraft Log, Mods, Worlds,
+Screenshots, Settings, then VortexMC: Overview, Health, Appearance), its title strip and Launch / Kill / Close foot. Tiles and the bar draw the
+instance skyline (`PSky`). Found while shooting: a Slint child with no x/y is centred in its parent, which put the strip and tile rows in the wrong place;
+every new child sets x and y. **Not done** (`disputed`, no row marked verified): Prism's own Settings pages (General, Language, ...), the Edit Instance
+pages Version, Resource packs, Shader packs, Notes, Servers, Modpack, Performance, list icons, the Launch/Export menus, the resource browser and New
+Instance table at 1600x900 and 900x600 (shots taken only at 1100x760), Discover, Horizon and Accounts bodies. Native-only Home keeps the default page inside the window.
+
+**28. `fastrel` profile.** `[profile.fastrel]` (release, no LTO, 16 codegen units, opt-level 2, incremental, no debug info) for iteration: `cb.sh build --profile fastrel -p vx-shell`,
+binary `target/fastrel/vortexmc`, which `cargo xtask uishot` now uses by default (`--bin` still overrides). Measured on the shared build lock: clean fastrel build 15m20s of compile
+(30 min wall with the queue) against 18m22s to 24m22s for fat-LTO `--release`; after touching one `.slint` file fastrel rebuilds in 7m36s (vx-ui's Slint compile dominates, so the
+gain is smaller than for Rust-only edits). Run speed was not isolated (a whole `uishot instances`, including the web shot and xtask, took 271 s). `--release` stays for shipping and `uiram`.
+`uiram` still defaults to target/release. Debug was not measured; the orchestrator says it is unusably slow for the software renderer.
+
+**29. Prism Settings, second slice.** The page list of Settings takes Prism's look under `Skin.prism` (32 px square rows, 24 px icons, the current row filled with the highlight, 15 px bold page title); tile labels sit 9 px under the picture. Still not 1:1 and not
+done: the reference's centred dialog with OK / Cancel / Help, and Prism's own General, Language, Minecraft, Java and Accounts pages (they need new U7 field models, not a restyle); Edit Instance's missing pages and list icons; Discover, Horizon,
+Accounts and the New Instance dialog were not compared with their references. No platform limit applies to any of these.
+
 ## 2026-11-17, R1-F2 (XMCL page bodies)
 
 **1. XMCL has its own Home, instance page, rail and system bar, in their own files.** `ui/layout_xmcl.slint` (global `XM`, `XmclRail`,

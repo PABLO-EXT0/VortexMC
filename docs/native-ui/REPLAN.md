@@ -84,3 +84,11 @@ webview in `shots/web/`.
 
 ## R2 prompt
 Do R2 above. Own the full sweep, the regressions list, real-input QA, HiDPI, soak, RAM, and the housekeeping fix.
+
+## Layout fidelity gate (owner requirement, added 2026-11-17)
+Each layout (Prism, XMCL, Crit, Leather) must be a **1:1 replica** of its reference. Reference screenshots and specs are in
+`/mnt/storage/VortexMC/GITCLONE/VortexMC/docs/layouts/{prism,xmcl,Crit,Leather}/` (Reference/*.png, FIDELITY.md, PLAN.md,
+ASSETS.md). Before a layout session reports, it compares its native shots (`cargo xtask uishot <page> --layout X`) with
+those reference PNGs and the layout's FIDELITY.md, fixes every difference (spacing, sizes, colours, icons, fonts, states),
+and lists any remaining difference in its report. The orchestrator re-checks each layout against the references before the
+next step starts.

@@ -5,6 +5,7 @@
 
 import { Theme, Skin } from "theme.slint";
 import { PrismTiles, SideTabs, SelList, Bodies } from "bodies.slint";
+import { PrismMain, PrismWinTitle, PrismWinButtons } from "layout_prism.slint";
 import { WrapText, MenuRow, MenuView, AnchoredPopup, SelectFace, ToastView, Btn, Chip, Badge, Banner, Icon, Field, Check, Switch, TabsRow, TabInfo, Segmented, SliderBar, ProgressBar, StatusChip, EmptyCard, SignalBars, DialogFrame, Sfx } from "kit.slint";
 
 export struct IAct { id: string, icon: string, label: string, enabled: bool, danger: bool }
@@ -305,7 +306,7 @@ component SelectBox inherits Rectangle {
 export component Panel inherits Rectangle {
     background: Theme.surface-1;
     border-radius: Skin.card-r;
-    border-width: 1px;
+    border-width: 1phx;
     border-color: Skin.rule;
 }
 
@@ -452,7 +453,7 @@ component RowList inherits Rectangle {
             y: r.y;
             height: r.h;
             width: root.width;
-            if Skin.prism && Bodies.row-scope == root.scope && Bodies.row-cursor == r.key: Rectangle { border-width: 1px; border-color: Theme.accent; border-radius: Theme.radius-sm; }
+            if Skin.prism && Bodies.row-scope == root.scope && Bodies.row-cursor == r.key: Rectangle { border-width: 1phx; border-color: Theme.accent; border-radius: Theme.radius-sm; }
             RowView { it: r; scope: root.scope; width: parent.width; }
         }
     }
@@ -505,7 +506,7 @@ component FieldView inherits Rectangle {
             height: 52px;
             border-radius: Theme.radius;
             background: Theme.surface-2;
-            border-width: 1px;
+            border-width: 1phx;
             border-color: Theme.border;
             HorizontalLayout {
                 padding: Theme.space-3;
@@ -524,7 +525,7 @@ component FieldView inherits Rectangle {
             spacing: Theme.space-3;
             if root.f.hint != "": Text { text: root.f.hint; color: Theme.text-2; font-size: Theme.fs-sm; width: 56px; vertical-alignment: center; }
             Text { text: root.f.label; color: Theme.text-1; font-family: "monospace"; font-size: Theme.fs-sm; width: 150px; vertical-alignment: center; overflow: elide; }
-            if root.f.swatch.length > 0: Rectangle { width: 32px; height: 14px; y: (parent.height - self.height) / 2; border-radius: 7px; background: root.f.swatch[0]; border-width: 1px; border-color: Theme.border; }
+            if root.f.swatch.length > 0: Rectangle { width: 32px; height: 14px; y: (parent.height - self.height) / 2; border-radius: 7px; background: root.f.swatch[0]; border-width: 1phx; border-color: Theme.border; }
             Text { text: root.f.text; color: Theme.text-1; font-family: "monospace"; font-size: Theme.fs-sm; vertical-alignment: center; overflow: elide; horizontal-stretch: 1; }
         }
         if root.f.kind == "tiles": GridLayout {
@@ -533,7 +534,7 @@ component FieldView inherits Rectangle {
                 row: floor(i / 4);
                 col: mod(i, 4);
                 spacing: Theme.space-1;
-                Rectangle { height: 44px; border-radius: Theme.radius-sm; background: i < root.f.swatch.length ? root.f.swatch[i] : Theme.surface-2; border-width: 1px; border-color: Theme.border; }
+                Rectangle { height: 44px; border-radius: Theme.radius-sm; background: i < root.f.swatch.length ? root.f.swatch[i] : Theme.surface-2; border-width: 1phx; border-color: Theme.border; }
                 Text { text: o; color: Theme.text-1; font-family: "monospace"; font-size: Theme.fs-xs; overflow: elide; }
                 if i < root.f.variants.length && root.f.variants[i] != "": Text { text: root.f.variants[i]; color: Theme.text-2; font-family: "monospace"; font-size: Theme.fs-xs; }
             }
@@ -565,7 +566,7 @@ component FieldView inherits Rectangle {
                     col: mod(i, 2);
                     min-height: 104px;
                     border-radius: Theme.radius;
-                    border-width: 1px;
+                    border-width: 1phx;
                     border-color: i == root.f.current ? Theme.accent-text : Theme.border;
                     background: i == root.f.current ? Theme.accent.with-alpha(0.12) : cta.has-hover ? Theme.text-1.with-alpha(0.05) : transparent;
                     accessible-role: radio-button;
@@ -657,7 +658,7 @@ component FieldView inherits Rectangle {
                 clip: true;
                 Rectangle { x: 0px; width: parent.width * 0.36; background: root.f.swatch[1]; }
                 Rectangle { x: parent.width - 16px; y: parent.height - 10px; width: 12px; height: 6px; border-radius: 3px; background: root.f.swatch[2]; }
-                Rectangle { border-radius: Theme.radius-sm; border-width: 1px; border-color: Theme.border.with-alpha(0.5); }
+                Rectangle { border-radius: Theme.radius-sm; border-width: 1phx; border-color: Theme.border.with-alpha(0.5); }
             }
             VerticalLayout {
                 horizontal-stretch: 1;
@@ -805,7 +806,7 @@ component InstanceCardView inherits Rectangle {
     in property <bool> list: false;
     border-radius: Skin.card-r;
     background: Theme.surface-1;
-    border-width: 1px;
+    border-width: 1phx;
     border-color: Skin.rule;
     clip: true;
     accessible-role: AccessibleRole.groupbox;
@@ -886,7 +887,8 @@ export component InstancesPage inherits Rectangle {
     background: transparent;
     changed width => { IData.resized("instances", self.width); }
     init => { IData.resized("instances", self.width); }
-    VerticalLayout {
+    if Skin.prism && !IData.empty && !IData.no-match: PrismMain { }
+    if !(Skin.prism && !IData.empty && !IData.no-match): VerticalLayout {
         padding-left: Skin.page-pad + max(0px, (root.width - 1100px) / 2);
         padding-right: Skin.page-pad + max(0px, (root.width - 1100px) / 2);
         padding-top: Skin.page-pad;
@@ -1013,7 +1015,7 @@ component Tile inherits Rectangle {
     height: col.preferred-height;
     border-radius: Skin.card-r;
     background: Theme.surface-1;
-    border-width: 1px;
+    border-width: 1phx;
     border-color: Skin.rule;
     accessible-role: button;
     accessible-label: root.t.label + ": " + root.t.value;
@@ -1331,7 +1333,7 @@ component ConsoleTab inherits VerticalLayout {
         vertical-stretch: 1;
         background: Theme.bg;
         border-radius: Theme.radius-sm;
-        border-width: 1px;
+        border-width: 1phx;
         border-color: Skin.rule;
         EmptyCard { x: 0px; y: 0px; width: parent.width; height: parent.height; icon: "terminal"; title: IData.console-empty-title; body: IData.console-empty-body; flat: true; }
     }
@@ -1346,7 +1348,7 @@ component FindingView inherits Rectangle {
     height: flay.preferred-height;
     background: root.sev == "bad" ? Theme.danger-soft : root.sev == "warn" ? Theme.warn-soft : Theme.info-soft;
     border-radius: Theme.radius-sm;
-    border-width: 1px;
+    border-width: 1phx;
     border-color: root.ink.with-alpha(0.4);
     accessible-role: groupbox;
     accessible-label: root.it.title + " " + root.it.sub;
@@ -1473,10 +1475,11 @@ export component InstancePage inherits Rectangle {
         HorizontalLayout { alignment: center; Btn { label: IData.not-found-link; variant: "primary"; clicked => { IData.open-link("#/instances"); } } }
     }
     if IData.not-found-title == "": VerticalLayout {
-        padding: Skin.page-pad;
-        spacing: Theme.space-4;
+        padding: Skin.prism ? 0px : Skin.page-pad;
+        spacing: Skin.prism ? 6px : Theme.space-4;
+        if Skin.prism: PrismWinTitle { }
         // .inst-plate: the skyline across the top, name / what it is / state bottom left, the "..." and Play bottom right
-        Panel {
+        if !Skin.prism: Panel {
             height: plate-lay.preferred-height;
             clip: true;
             Skyline {
@@ -1530,12 +1533,14 @@ export component InstancePage inherits Rectangle {
             height: tb.height + 2px;
             border-radius: Theme.radius;
             background: Theme.surface-1;
-            border-width: 1px;
+            border-width: 1phx;
             border-color: Skin.rule;
             tb := TabsRow { x: Theme.space-2; width: parent.width - Theme.space-2 * 2; y: 0px; tabs: IData.tabs; current: IData.tab; label: IData.tabs-label; chose(id) => { IData.tab-chose(id); } }
         }
         HorizontalLayout {
           spacing: Skin.page-pad;
+          padding-left: Skin.prism ? 12px : 0px;
+          padding-right: Skin.prism ? 12px : 0px;
           vertical-stretch: 1;
           if Skin.prism: SideTabs { tabs: IData.tabs; current: IData.tab; label: IData.tabs-label; chose(id) => { IData.tab-chose(id); } }
           Rectangle {
@@ -1550,6 +1555,7 @@ export component InstancePage inherits Rectangle {
             if IData.tab == "appearance": SheetTab { groups: IData.appearance-groups; scope: "appearance"; }
           }
         }
+        if Skin.prism: PrismWinButtons { }
     }
 }
 

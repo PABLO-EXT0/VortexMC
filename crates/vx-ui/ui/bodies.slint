@@ -6,7 +6,7 @@ import { Theme, Skin } from "theme.slint";
 import { Icon, TabInfo, Ring, PaletteLine } from "kit.slint";
 
 export struct BItem { id: string, label: string, icon: string, menu: bool }
-export struct PTile { key: string, name: string, glyph: string, mark: string }
+export struct PTile { key: string, name: string, glyph: string, mark: string, sky-far: string, sky-near: string, sky-lx: int, sky-ly: int }
 export struct PRow { header: string, has-header: bool, group: string, collapsed: bool, y: length, tiles: [PTile] }
 
 export global Bodies {
@@ -65,24 +65,40 @@ export global Bodies {
     callback global-key(string, bool, bool, bool) -> bool;
 }
 
+// Prism's instance picture: the skyline on an accent-tinted square (skyline.js, prismlayout.css .sky).
+export component PSky inherits Rectangle {
+    in property <string> far;
+    in property <string> near;
+    in property <int> lx;
+    in property <int> ly;
+    in property <color> light: Theme.accent-text;
+    property <float> k: max(self.width / 480px, self.height / 72px);
+    border-radius: Theme.radius-sm;
+    background: Theme.surface-1.mix(Theme.accent, 0.3);
+    clip: true;
+    Path { width: 480px * root.k; height: 72px * root.k; x: (root.width - self.width) / 2; y: root.height - self.height; viewbox-width: 480; viewbox-height: 72; commands: root.far; fill: Theme.surface-3.mix(Theme.text-3, 0.8); }
+    Path { width: 480px * root.k; height: 72px * root.k; x: (root.width - self.width) / 2; y: root.height - self.height; viewbox-width: 480; viewbox-height: 72; commands: root.near; fill: Theme.surface-1; }
+    Rectangle { x: (root.width - 480px * root.k) / 2 + root.lx * 1px * root.k; y: root.height - 72px * root.k + root.ly * 1px * root.k; width: 4px * root.k; height: 4px * root.k; background: root.light; }
+}
+
 component PrismTile inherits Rectangle {
     in property <PTile> t;
     callback picked();
     property <bool> on: t.key == Bodies.focus;
     width: Skin.tile-w;
     height: Skin.tile-h;
-    border-radius: Skin.card-r;
-    background: root.on ? Theme.accent : (area.has-hover ? Skin.rule : transparent);
+    // Prism highlights the label strip only (reference Home.png), the picture stays as it is
+    background: !root.on && area.has-hover ? Skin.rule.with-alpha(0.5) : transparent;
     accessible-role: AccessibleRole.list-item;
     accessible-label: root.t.name;
     accessible-item-selectable: true;
     accessible-item-selected: root.on;
     VerticalLayout {
-        padding: 6px;
-        spacing: 4px;
+        padding-top: 3px;
+        spacing: 9px;
         Rectangle {
             height: 40px;
-            Icon { name: root.t.glyph != "" ? root.t.glyph : "box"; size: 36px; tint: root.on ? Theme.on-accent : Theme.accent-text; x: (parent.width - self.width) / 2; y: (parent.height - self.height) / 2; }
+            PSky { width: 40px; height: 40px; x: (parent.width - self.width) / 2; y: 0px; far: root.t.sky-far; near: root.t.sky-near; lx: root.t.sky-lx; ly: root.t.sky-ly; }
             if root.t.mark != "": Rectangle {
                 x: parent.width / 2 + 10px;
                 y: 2px;
@@ -92,7 +108,11 @@ component PrismTile inherits Rectangle {
                 background: root.t.mark == "crashed" ? Theme.danger : Theme.accent-text;
             }
         }
-        Text { text: root.t.name; color: root.on ? Theme.on-accent : Theme.text-1; font-size: Theme.fs-sm; horizontal-alignment: center; overflow: elide; }
+        Rectangle {
+            height: 23px;
+            background: root.on ? Theme.accent : transparent;
+            Text { x: 2px; y: 0px; width: parent.width - 4px; height: parent.height; text: root.t.name; color: root.on ? Theme.on-accent : Theme.text-1; font-size: Theme.fs-sm; horizontal-alignment: center; vertical-alignment: center; overflow: elide; }
+        }
     }
     area := TouchArea {
         mouse-cursor: pointer;
@@ -113,8 +133,13 @@ export component PrismTiles inherits Rectangle {
         content-height: Bodies.total;
         content-width: root.width;
         for r in Bodies.rows: Rectangle {
+            x: 0px;
             y: r.y;
+            width: root.width;
+            height: r.has-header ? Skin.group-h : Skin.tile-h;
             if r.has-header: Rectangle {
+                x: 0px;
+                y: 0px;
                 width: root.width;
                 height: Skin.group-h;
                 accessible-role: AccessibleRole.button;
@@ -129,7 +154,7 @@ export component PrismTiles inherits Rectangle {
                 }
                 TouchArea { mouse-cursor: pointer; clicked => { Bodies.tile-act("toggle", r.group); } }
             }
-            for t[j] in r.tiles: PrismTile { x: j * (Skin.tile-w + Skin.tile-gap); t: t; picked => { fs.focus(); } }
+            for t[j] in r.tiles: PrismTile { x: j * (Skin.tile-w + Skin.tile-gap); y: 0px; t: t; picked => { fs.focus(); } }
         }
     }
     if Bodies.rows.length == 0: Text { text: Bodies.empty-text; color: Theme.text-3; }

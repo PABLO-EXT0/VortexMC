@@ -16,6 +16,7 @@ native = ["dep:vx-ui", "vx-ui/gui"]
 # The webview window (tao + wry). Off for tooling (xtask), for headless tests, and for the native-only build
 # (`--no-default-features --features native`: no webview library at all).
 gui = ["dep:tao", "dep:wry"]
+uicheck = ["native", "vx-ui/uicheck"]
 
 [dependencies]
 vx-core.workspace = true

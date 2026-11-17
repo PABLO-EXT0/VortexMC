@@ -69,4 +69,6 @@ pub mod u6view;
 pub mod u7;
 #[cfg(feature = "gui")]
 pub mod ui_u4;
+#[cfg(feature = "uicheck")]
+pub mod uicheck;
 pub mod whatsnew;
