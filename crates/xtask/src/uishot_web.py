@@ -13,7 +13,8 @@ with sync_playwright() as p:
     pg = b.new_page(viewport={"width": int(w), "height": int(h)})
     for nr in routes:
         name, r = nr.split("=", 1)
-        pg.goto(f"http://127.0.0.1:{srv.server_port}/index.html?mock=1&seed=many&layout={layout}&splash=0#{r}")
+        extra = f"&firstrun=1&step={name.split('-', 1)[1]}" if name.startswith("onboarding-") else ""
+        pg.goto(f"http://127.0.0.1:{srv.server_port}/index.html?mock=1&seed=many&layout={layout}&splash=0{extra}#{r}")
         pg.wait_for_timeout(2500)
         pg.screenshot(path=os.path.join(out, f"{name}-{tag}.png"))
     b.close()

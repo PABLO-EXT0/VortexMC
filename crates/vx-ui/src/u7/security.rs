@@ -165,10 +165,7 @@ pub fn rows(st: &State, now: i64, offset: i64) -> Vec<Fld> {
         "sec-tokens",
         &tr("security_data.stored_sign_ins"),
         &if stats["microsoft_login"].as_bool().unwrap_or(false) {
-            tw(
-                "security_data.tokens_stored",
-                &[("count", &tokens.to_string())],
-            )
+            crate::i18n::t_count("security_data.tokens_stored", tokens, &[])
         } else {
             tr("security_data.microsoft_sign_in_is_off_so")
         },
@@ -180,6 +177,11 @@ pub fn rows(st: &State, now: i64, offset: i64) -> Vec<Fld> {
         &tr("security_data.a_zip_with_logs_and_system"),
         &[("export", tr("security_data.export_diagnostics"), true)],
     ));
+    // these rows say what their button does in words, not with an icon
+    let n_rows = out.len();
+    for f in out[n_rows - 3..].iter_mut() {
+        f.icons = vec![String::new(); f.ids.len()];
+    }
     out.push(Fld::head(&tr("security_audit.audit_log")));
     out.push(Fld::note(&tr(
         "security_audit.kept_on_this_computer_only_with",

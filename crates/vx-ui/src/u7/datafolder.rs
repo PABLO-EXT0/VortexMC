@@ -15,7 +15,7 @@ pub fn rows(view: Option<&Result<Value, String>>, busy: bool) -> Vec<Fld> {
         )),
         Some(Ok(v)) => {
             let default = b(v, "is_default");
-            out.push(Fld::actions(
+            let mut tile = Fld::actions(
                 "folder-current",
                 &tr(if default {
                     "datafolder.current_folder_default"
@@ -24,7 +24,10 @@ pub fn rows(view: Option<&Result<Value, String>>, busy: bool) -> Vec<Fld> {
                 }),
                 s(v, "path"),
                 &[],
-            ));
+            );
+            tile.kind = "tile";
+            tile.icon = "folder".into();
+            out.push(tile);
             if b(v, "locked") {
                 out.push(Fld::banner(
                     "info",

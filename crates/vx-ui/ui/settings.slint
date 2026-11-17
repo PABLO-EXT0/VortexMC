@@ -22,6 +22,9 @@ export global SData {
     in property <string> no-hits;
     in property <[IField]> fields;
     in property <[IGroup]> groups;
+    in property <[IGroup]> groups-l;
+    in property <[IGroup]> groups-r;
+    in property <[IGroup]> groups-b;
     in property <[IField]> head-fields;
     in property <bool> has-tabs;
     in property <[TabInfo]> tabs;
@@ -124,12 +127,9 @@ export component U7Page inherits Rectangle {
                     for n[i] in SData.nav: VerticalLayout {
                         spacing: 2px;
                         padding-top: n.group != "" && i > 0 ? Theme.space-3 : 0px;
-                        if n.group != "": Text {
-                            text: n.group;
-                            color: Theme.text-3;
-                            font-size: Theme.fs-xs;
-                            horizontal-alignment: left;
+                        if n.group != "": HorizontalLayout {
                             padding-left: Theme.space-3;
+                            Text { text: n.group; color: Theme.text-3; font-size: Theme.fs-xs; horizontal-alignment: left; }
                         }
                         NavButton { n: n; }
                     }
@@ -147,11 +147,17 @@ export component U7Page inherits Rectangle {
                 if SData.hint != "": Text { text: SData.hint; color: Theme.text-2; wrap: word-wrap; }
             }
             if SData.head-fields.length > 0: FormList { fields: SData.head-fields; scope: "u7h"; }
-            if SData.has-tabs: TabsRow {
-                tabs: SData.tabs;
-                current: SData.tab;
-                label: SData.tabs-label;
-                chose(id) => { SData.tab-chose(id); }
+            if SData.has-tabs: Flickable {
+                height: Theme.control-h + 2px;
+                content-width: max(tr.preferred-width, self.width);
+                tr := TabsRow {
+                    x: 0px;
+                    width: max(self.preferred-width, parent.width);
+                    tabs: SData.tabs;
+                    current: SData.tab;
+                    label: SData.tabs-label;
+                    chose(id) => { SData.tab-chose(id); }
+                }
             }
             if SData.searching: Flickable {
                 vertical-stretch: 1;
@@ -189,6 +195,17 @@ export component U7Page inherits Rectangle {
                         Text { text: SData.preview-hint; color: Theme.text-2; font-size: Theme.fs-xs; wrap: word-wrap; }
                     }
                     CardList { groups: SData.groups; scope: "u7"; setting: true; wide: root.width > 770px; }
+                    if SData.groups-l.length > 0 && root.width > 860px: HorizontalLayout {
+                        spacing: Skin.page-pad;
+                        CardList { horizontal-stretch: 1; preferred-width: 0px; groups: SData.groups-l; scope: "u7"; setting: true; wide: false; }
+                        CardList { width: 336px; groups: SData.groups-r; scope: "u7"; setting: true; wide: false; }
+                    }
+                    if SData.groups-l.length > 0 && root.width <= 860px: VerticalLayout {
+                        spacing: Theme.space-4;
+                        CardList { groups: SData.groups-l; scope: "u7"; setting: true; wide: false; }
+                        CardList { groups: SData.groups-r; scope: "u7"; setting: true; wide: false; }
+                    }
+                    CardList { groups: SData.groups-b; scope: "u7"; setting: true; wide: root.width > 770px; }
                     // Slint Royalty-free licence 2.0 section 2(a): the AboutSlint widget on the About screen (docs/native-ui/Decisions.md 19).
                     if SData.tab == "about" && SData.has-search: AboutSlint { height: 140px; }
                 }

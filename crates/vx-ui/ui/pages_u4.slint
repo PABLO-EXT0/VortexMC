@@ -338,6 +338,9 @@ export global U4 {
     in property <[ChoiceRow]> wz-themes;
     in property <int> wz-theme;
     in property <[string]> wz-accents;
+    in property <[color]> wz-colors;          // R1-E: bg, surface, accent of each theme card
+    in property <[color]> wz-accent-colors;   // R1-E: the accent circles
+    in property <string> wz-accent-hex;
     in property <int> wz-accent;
     in property <string> wz-accent-label;
     in property <string> wz-folder-path;
@@ -1273,14 +1276,15 @@ component ServerDialog inherits DialogFrame {
 }
 
 component Wizard inherits Rectangle {
-    width: 640px;
+    width: 720px;
+    height: wz.preferred-height;
     background: Theme.surface-1;
     border-radius: Theme.radius-lg;
     border-width: 1px;
     border-color: Theme.border;
     accessible-role: groupbox;
     accessible-label: U4.wz-label;
-    VerticalLayout {
+    wz := VerticalLayout {
         HorizontalLayout {
             padding: Theme.space-4;
             spacing: Theme.space-3;
@@ -1302,14 +1306,43 @@ component Wizard inherits Rectangle {
                 padding: Theme.space-5;
                 spacing: Theme.space-4;
                 alignment: start;
-                Text { text: U4.wz-title; color: Theme.text-1; font-size: Theme.fs-xl; font-weight: 700; font-family: Theme.font-display; wrap: word-wrap; accessible-role: text; }
+                Text { text: U4.wz-title; color: Theme.text-1; font-size: Theme.fs-2xl; font-weight: 600; font-family: Theme.font-display; wrap: word-wrap; accessible-role: text; }
                 Dim { text: U4.wz-text; }
                 if U4.wz-step == "welcome": VerticalLayout { spacing: Theme.space-3; for p in U4.wz-points: HorizontalLayout { spacing: Theme.space-3; Rectangle { width: 36px; height: 36px; border-radius: 8px; background: Theme.accent-soft; Icon { name: p.icon; tint: Theme.accent-text; x: (parent.width - self.width) / 2; y: (parent.height - self.height) / 2; } } VerticalLayout { horizontal-stretch: 1; Text { text: p.title; color: Theme.text-1; font-weight: 600; } Dim { text: p.text; } } } }
                 if U4.wz-step == "look": VerticalLayout {
                     spacing: Theme.space-3;
-                    Rectangle { height: 2 * 48px + 8px; for t[i] in U4.wz-themes: Rectangle { x: mod(i, 3) * 200px; y: floor(i / 3) * 56px; width: 192px; height: 48px; border-radius: Theme.radius-sm; background: Theme.surface-2; border-width: i == U4.wz-theme ? 2px : 1px; border-color: i == U4.wz-theme ? Theme.accent : Theme.border; accessible-role: radio-button; accessible-label: t.title; accessible-checked: i == U4.wz-theme; Text { text: t.title; color: Theme.text-1; font-weight: 500; horizontal-alignment: center; vertical-alignment: center; } TouchArea { mouse-cursor: pointer; clicked => { U4.wz-theme-chose(i); } } } }
+                    GridLayout {
+                        spacing: Theme.space-3;
+                        for t[i] in U4.wz-themes: Rectangle {
+                            row: floor(i / 4);
+                            col: mod(i, 4);
+                            height: 100px;
+                            border-radius: Theme.radius;
+                            border-width: i == U4.wz-theme ? 2px : 1px;
+                            border-color: i == U4.wz-theme ? Theme.accent : Theme.border;
+                            accessible-role: radio-button;
+                            accessible-label: t.title;
+                            accessible-checked: i == U4.wz-theme;
+                            Rectangle {
+                                x: 8px; y: 8px; width: parent.width - 16px; height: 60px; border-radius: Theme.radius-sm; clip: true;
+                                background: 3 * i < U4.wz-colors.length ? U4.wz-colors[3 * i] : Theme.bg;
+                                Rectangle { x: 4px; y: 4px; width: parent.width * 0.26; height: parent.height - 8px; border-radius: 3px; background: 3 * i + 1 < U4.wz-colors.length ? U4.wz-colors[3 * i + 1] : Theme.surface-2;
+                                    Rectangle { x: 4px; y: 4px; width: parent.width * 0.8; height: 5px; border-radius: 3px; background: 3 * i + 2 < U4.wz-colors.length ? U4.wz-colors[3 * i + 2] : Theme.accent; } }
+                                Rectangle { x: parent.width * 0.26 + 8px; y: 4px; width: parent.width * 0.74 - 12px; height: (parent.height - 12px) / 2; border-radius: 3px; background: 3 * i + 1 < U4.wz-colors.length ? U4.wz-colors[3 * i + 1] : Theme.surface-2; }
+                                Rectangle { x: parent.width * 0.26 + 8px; y: 8px + (parent.height - 12px) / 2; width: parent.width * 0.74 - 12px; height: (parent.height - 12px) / 2; border-radius: 3px; background: 3 * i + 1 < U4.wz-colors.length ? U4.wz-colors[3 * i + 1] : Theme.surface-2; }
+                            }
+                            Text { x: 12px; y: 74px; width: parent.width - 24px; text: t.title; color: Theme.text-1; font-size: Theme.fs-sm; font-weight: 500; overflow: elide; }
+                            TouchArea { mouse-cursor: pointer; clicked => { U4.wz-theme-chose(i); } }
+                        }
+                    }
                     Text { text: U4.wz-accent-label; color: Theme.text-2; font-size: Theme.fs-sm; }
-                    HorizontalLayout { spacing: Theme.space-2; alignment: start; for c[i] in U4.wz-accents: Rectangle { width: 28px; height: 28px; border-radius: 14px; background: c == "" ? Theme.accent : (c == "#f7a830" ? #f7a830 : c == "#7c8cff" ? #7c8cff : c == "#c58bff" ? #c58bff : c == "#ff7eb6" ? #ff7eb6 : c == "#ff6b6b" ? #ff6b6b : c == "#ffc552" ? #ffc552 : c == "#7fd18a" ? #7fd18a : #4fd0d8); border-width: i == U4.wz-accent ? 3px : 0px; border-color: Theme.text-1; accessible-role: radio-button; accessible-label: c; accessible-checked: i == U4.wz-accent; TouchArea { mouse-cursor: pointer; clicked => { U4.wz-accent-chose(i); } } } }
+                    HorizontalLayout {
+                        spacing: Theme.space-2;
+                        alignment: start;
+                        Rectangle { width: 32px; height: 32px; border-radius: Theme.radius-sm; background: Theme.accent; border-width: 1px; border-color: Theme.border; }
+                        Rectangle { width: 100px; height: 32px; border-radius: Theme.radius-sm; border-width: 1px; border-color: Theme.border; Text { text: U4.wz-accent-hex; color: Theme.text-1; font-family: "monospace"; font-size: Theme.fs-sm; horizontal-alignment: center; vertical-alignment: center; } }
+                        for c[i] in U4.wz-accents: Rectangle { width: 24px; height: 24px; y: (parent.height - self.height) / 2; border-radius: 12px; background: i < U4.wz-accent-colors.length ? U4.wz-accent-colors[i] : Theme.accent; border-width: i == U4.wz-accent ? 2px : 1px; border-color: i == U4.wz-accent ? Theme.text-1 : Theme.border; accessible-role: radio-button; accessible-label: c; accessible-checked: i == U4.wz-accent; TouchArea { mouse-cursor: pointer; clicked => { U4.wz-accent-chose(i); } } }
+                    }
                 }
                 if U4.wz-step == "folder": VerticalLayout {
                     spacing: Theme.space-3;

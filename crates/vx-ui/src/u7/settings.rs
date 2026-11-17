@@ -1079,10 +1079,6 @@ fn kind_label(key: &str) -> Option<String> {
         .then(|| tr(&format!("storage_usage.kind_{key}")))
 }
 
-fn share(size: f64, of: f64) -> String {
-    crate::kit::format::format_percent(if of > 0.0 { size / of } else { 0.0 })
-}
-
 /// summary(r): "Total ... · free ... of ..."
 pub fn usage_summary(r: &Value) -> String {
     let exact = b(r, "exact");
@@ -1102,6 +1098,46 @@ pub fn usage_summary(r: &Value) -> String {
     parts.join(" · ")
 }
 
+/// One row of the disk-usage lists: icon, name, detail, size and a bar for the share of the biggest.
+fn usage_row(
+    key: &str,
+    title: &str,
+    detail: &str,
+    size: &str,
+    share: f64,
+    icon: &str,
+    open: bool,
+) -> Fld {
+    let acts: Vec<(&str, String, bool)> = if open {
+        vec![("open", tr("storage_usage.open"), true)]
+    } else {
+        vec![]
+    };
+    let mut f = Fld::actions(key, title, detail, &acts);
+    f.kind = "usage";
+    f.text = size.into();
+    f.value = share as f32;
+    f.icon = icon.into();
+    f.icons = vec![String::new(); acts.len()];
+    f
+}
+
+fn usage_icon(key: &str) -> &'static str {
+    match key {
+        "worlds" => "globe",
+        "instances" => "box",
+        "runtimes" => "cpu",
+        "shared" => "package",
+        "horizon" => "zap",
+        "backups" => "layers",
+        "cache" => "hard-drive",
+        "tmp" => "download",
+        "logs" => "list",
+        "trash" | "world_trash" => "trash-2",
+        _ => "folder",
+    }
+}
+
 fn usage_report(r: &Value, env: &Env) -> Vec<Fld> {
     let mut out = vec![
         Fld::note(&usage_summary(r)),
@@ -1115,22 +1151,15 @@ fn usage_report(r: &Value, env: &Env) -> Vec<Fld> {
         .collect();
     folders.sort_by(|a, b2| n(b2, "size").total_cmp(&n(a, "size")));
     for c in folders {
-        let sub = tw(
-            "storage_usage.share_of",
-            &[
-                ("name", &kind_label(s(c, "key")).unwrap_or_default()),
-                ("percent", &share(n(c, "size"), biggest)),
-            ],
-        );
-        out.push(Fld::actions(
+        let size = n(c, "size");
+        out.push(usage_row(
             "usage-kind",
-            &format!(
-                "{}  {}",
-                kind_label(s(c, "key")).unwrap_or_default(),
-                format_bytes(n(c, "size"), b(c, "exact"))
-            ),
-            &sub,
-            &[],
+            &kind_label(s(c, "key")).unwrap_or_default(),
+            "",
+            &format_bytes(size, b(c, "exact")),
+            if biggest > 0.0 { size / biggest } else { 0.0 },
+            usage_icon(s(c, "key")),
+            false,
         ));
     }
     out.push(Fld::head(&tr("storage_usage.biggest_worlds")));
@@ -1153,33 +1182,22 @@ fn usage_report(r: &Value, env: &Env) -> Vec<Fld> {
         } else {
             tr("storage_usage.never_played")
         };
-        let sub = format!(
-            "{} · {played} · {}",
-            s(w, "instance_name"),
-            tw(
-                "storage_usage.share_of",
-                &[
-                    ("name", s(w, "title")),
-                    ("percent", &share(n(w, "size"), wmax))
-                ]
-            )
-        );
-        out.push(Fld::actions(
+        out.push(usage_row(
             &format!("usage-world:{}", s(w, "instance_id")),
-            &format!(
-                "{}  {}",
-                s(w, "title"),
-                format_bytes(n(w, "size"), b(w, "exact"))
-            ),
-            &sub,
-            &[("open", tr("storage_usage.open"), true)],
+            s(w, "title"),
+            &format!("{} · {played}", s(w, "instance_name")),
+            &format_bytes(n(w, "size"), b(w, "exact")),
+            if wmax > 0.0 { n(w, "size") / wmax } else { 0.0 },
+            "globe",
+            true,
         ));
     }
     let more = n(r, "more_worlds");
     if more > 0.0 {
-        out.push(Fld::note(&tw(
+        out.push(Fld::note(&crate::i18n::t_count(
             "storage_usage.more_worlds",
-            &[("count", &(more as i64).to_string())],
+            more as i64,
+            &[],
         )));
     }
     out.push(Fld::head(&tr("storage_usage.by_instance")));
@@ -1189,32 +1207,18 @@ fn usage_report(r: &Value, env: &Env) -> Vec<Fld> {
     }
     let imax = insts.first().map_or(0.0, |i| n(i, "size"));
     for i in &insts {
-        let sub = format!(
-            "{} · {}",
-            tw(
-                "storage_usage.instance_detail",
-                &[
-                    ("count", &(n(i, "world_count") as i64).to_string()),
-                    ("worlds", &format_bytes(n(i, "worlds_size"), true))
-                ]
-            ),
-            tw(
-                "storage_usage.share_of",
-                &[
-                    ("name", s(i, "name")),
-                    ("percent", &share(n(i, "size"), imax))
-                ]
-            )
-        );
-        out.push(Fld::actions(
+        out.push(usage_row(
             &format!("usage-instance:{}", s(i, "id")),
-            &format!(
-                "{}  {}",
-                s(i, "name"),
-                format_bytes(n(i, "size"), b(i, "exact"))
+            s(i, "name"),
+            &crate::i18n::t_count(
+                "storage_usage.instance_detail",
+                n(i, "world_count") as i64,
+                &[("worlds", &format_bytes(n(i, "worlds_size"), true))],
             ),
-            &sub,
-            &[("open", tr("storage_usage.open"), true)],
+            &format_bytes(n(i, "size"), b(i, "exact")),
+            if imax > 0.0 { n(i, "size") / imax } else { 0.0 },
+            "box",
+            true,
         ));
     }
     let date =

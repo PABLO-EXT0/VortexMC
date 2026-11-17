@@ -90,6 +90,31 @@ fn cards(rows: &[Fld]) -> Vec<IGroup> {
                 out.push((String::new(), vec![]));
             }
             let list = &mut out.last_mut().unwrap().1;
+            if f.kind == "token" && f.hint.is_empty() && !f.key.starts_with("lab-") {
+                // the Design gallery shows its colours as tiles, four to a row
+                let ratio = f.text.split('\u{b7}').nth(1).unwrap_or("").trim();
+                let last_is_tiles = list.last().is_some_and(|l| l.kind.as_str() == "tiles");
+                let mut row = if last_is_tiles {
+                    list.pop().unwrap()
+                } else {
+                    IField {
+                        kind: ss("tiles"),
+                        key: ss(&f.key),
+                        enabled: true,
+                        ..Default::default()
+                    }
+                };
+                row.options = push_to(row.options.clone(), ss(&f.label));
+                row.variants = push_to(row.variants.clone(), ss(ratio));
+                let c = f
+                    .swatch
+                    .first()
+                    .map_or(slint::Color::from_argb_u8(0, 0, 0, 0), |h| hex_color(h));
+                row.swatch = push_to(row.swatch.clone(), c);
+                list.push(row);
+                prev_button = false;
+                continue;
+            }
             if f.kind == "button" {
                 // buttons that follow one another share a row (the JS puts them in one `.row`)
                 let variant = if f.danger {
@@ -119,6 +144,7 @@ fn cards(rows: &[Fld]) -> Vec<IGroup> {
         }
     }
     out.into_iter()
+        .filter(|(t, f)| !f.is_empty() || t.is_empty()) // a title with nothing under it (a card whose rows moved elsewhere) is dropped
         .map(|(t, f)| IGroup {
             title: ss(&t),
             fields: model(f),
@@ -220,6 +246,13 @@ impl Ctl {
             let d = w.global::<SData>();
             d.set_fields(model(vec![]));
             d.set_head_fields(model(vec![]));
+            // nothing of a closed page stays held: rows, cards and the token swatches go with it
+            d.set_groups(model(vec![]));
+            d.set_groups_l(model(vec![]));
+            d.set_groups_r(model(vec![]));
+            d.set_groups_b(model(vec![]));
+            d.set_nav(model(vec![]));
+            d.set_hits(model(vec![]));
         }
     }
 
@@ -654,7 +687,36 @@ impl Ctl {
         d.set_preview_hint(ss(&u7::tr("settings.preview_hint")));
         d.set_head_fields(model(head.iter().map(to_ifield).collect()));
         d.set_fields(model(rows.iter().map(to_ifield).collect()));
-        d.set_groups(model(cards(&rows)));
+        let all = cards(&rows);
+        let security = self.u7.as_ref().is_some_and(|p| p.kind == Kind::Security);
+        let (top, left, right, bottom) = if security {
+            // security.css: the verdict across the top, protections beside privacy and your data, the audit log under both
+            let (mut top, mut left, mut right, mut bottom) = (vec![], vec![], vec![], vec![]);
+            let (prot, privacy, data) = (
+                u7::tr("security.protections"),
+                u7::tr("security.privacy"),
+                u7::tr("security_data.your_data"),
+            );
+            for g in all {
+                let t = g.title.to_string();
+                if t.is_empty() {
+                    top.push(g);
+                } else if t == prot {
+                    left.push(g);
+                } else if t == privacy || t == data {
+                    right.push(g);
+                } else {
+                    bottom.push(g);
+                }
+            }
+            (top, left, right, bottom)
+        } else {
+            (all, vec![], vec![], vec![])
+        };
+        d.set_groups(model(top));
+        d.set_groups_l(model(left));
+        d.set_groups_r(model(right));
+        d.set_groups_b(model(bottom));
         if let Some(p) = self.pg() {
             p.flds = rows;
             p.head = head;
@@ -1542,7 +1604,7 @@ mod card_tests {
             Fld::head("Two"),
         ];
         let g = cards(&rows);
-        assert_eq!(g.len(), 3);
+        assert_eq!(g.len(), 2, "a title with no rows is dropped");
         assert_eq!(g[0].title.as_str(), "");
         assert_eq!(g[1].title.as_str(), "One");
         assert_eq!(g[1].fields.row_count(), 2);
@@ -1550,6 +1612,5 @@ mod card_tests {
         assert_eq!(buttons.kind.as_str(), "buttons");
         assert_eq!(buttons.options.row_count(), 2);
         assert_eq!(buttons.keys.row_data(1).unwrap().as_str(), "b2");
-        assert_eq!(g[2].fields.row_count(), 0);
     }
 }

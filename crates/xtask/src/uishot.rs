@@ -31,6 +31,10 @@ const SECTIONS: [&str; 11] = [
     "about",
 ];
 
+const ONBOARDING: [&str; 7] = [
+    "welcome", "look", "folder", "profile", "import", "instance", "done",
+];
+
 const TABS: [&str; 8] = [
     "overview",
     "mods",
@@ -43,7 +47,7 @@ const TABS: [&str; 8] = [
 ];
 
 fn route(p: &str) -> String {
-    if p == "home" {
+    if p == "home" || p.starts_with("onboarding-") {
         "/".into()
     } else if let Some(t) = p.strip_prefix("instance-") {
         format!("/instance?id=seed-1&tab={t}")
@@ -301,6 +305,11 @@ fn go(root: &Path, a: &[&str]) -> Result<(), String> {
             .iter()
             .map(|t| &*Box::leak(format!("settings-{t}").into_boxed_str()))
             .collect()
+    } else if page == "onboarding-all" {
+        ONBOARDING
+            .iter()
+            .map(|t| &*Box::leak(format!("onboarding-{t}").into_boxed_str()))
+            .collect()
     } else if page == "instance-all" {
         TABS.iter()
             .map(|t| &*Box::leak(format!("instance-{t}").into_boxed_str()))
@@ -321,15 +330,17 @@ fn go(root: &Path, a: &[&str]) -> Result<(), String> {
     }
     let name = |p: &str| format!("{p}-{tag}.png");
     if !a.contains(&"--web-only") {
-        native(
-            root,
-            a,
-            &pages,
-            layout,
-            (w, h),
-            &shots.join("native"),
-            &name,
-        )?;
+        // the first-run step is part of the config, so each onboarding step is its own launch
+        let (steps, rest): (Vec<&str>, Vec<&str>) =
+            pages.iter().partition(|p| p.starts_with("onboarding-"));
+        if !rest.is_empty() {
+            native(root, a, &rest, layout, (w, h), &shots.join("native"), &name)?;
+        }
+        for p in steps {
+            std::env::set_var("UISHOT_STEP", p.trim_start_matches("onboarding-"));
+            native(root, a, &[p], layout, (w, h), &shots.join("native"), &name)?;
+        }
+        std::env::remove_var("UISHOT_STEP");
     }
     if !a.contains(&"--native-only") {
         web(root, &pages, layout, (w, h), &shots.join("web"), &tag)?;
@@ -398,6 +409,10 @@ fn native(
         .and(std::fs::create_dir_all(&raw))
         .map_err(|e| e.to_string())?;
     let cfg = serde_json::json!({"version": 7, "ui": {"theme": "dark", "accent": "#f7a830", "preset_id": "ember", "layout": layout, "splash": false}, "window": {"width": w, "height": h}, "onboarding": {"state": "done", "step": "welcome", "skipped": true}});
+    let mut cfg = cfg;
+    if let Ok(step) = std::env::var("UISHOT_STEP") {
+        cfg["onboarding"] = serde_json::json!({"state": "running", "step": step, "skipped": false});
+    }
     std::fs::write(home.join("config.json"), cfg.to_string()).map_err(|e| e.to_string())?;
     seed_instances(&home)?;
     // the webview mock's player, so both builds show the same Accounts page

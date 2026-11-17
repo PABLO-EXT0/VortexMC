@@ -2905,7 +2905,7 @@ pub fn onboarding(ob: Option<Value>) {
         let u = win.global::<U4>();
         set_dialog_texts(&u);
         u.set_wz_label(w.dialog_label().into());
-        u.set_wz_setup(t("wizard_index.setup").into());
+        u.set_wz_setup(t("wizard_index.setup").to_uppercase().into());
         u.set_wz_skip(t("wizard_index.skip_setup").into());
         u.set_wz_back(t("wizard_index.back").into());
         s.wizard = Some(w);
@@ -3044,6 +3044,24 @@ fn wizard_draw(s: &mut State) {
                     .collect::<Vec<_>>(),
             )));
             u.set_wz_theme(s.wz_theme as i32);
+            let accent = wz::ACCENTS
+                .get(s.wz_accent)
+                .map_or("#f7a830".to_string(), |c| c.to_string());
+            let hex = |h: &str| {
+                let v = u32::from_str_radix(h.trim_start_matches('#'), 16).unwrap_or(0x808080);
+                slint::Color::from_rgb_u8((v >> 16) as u8, (v >> 8) as u8, v as u8)
+            };
+            let mut cols = vec![];
+            for (id, _) in wz::theme_cards() {
+                let look = serde_json::json!({"theme": id, "accent": accent, "colors": {}});
+                let (bg, surface, ac) = crate::audit::look_swatch(&look);
+                cols.extend([hex(&bg), hex(&surface), hex(&ac)]);
+            }
+            u.set_wz_colors(ModelRc::new(VecModel::from(cols)));
+            u.set_wz_accent_colors(ModelRc::new(VecModel::from(
+                wz::ACCENTS.iter().map(|c| hex(c)).collect::<Vec<_>>(),
+            )));
+            u.set_wz_accent_hex(accent.clone().into());
             u.set_wz_accents(strs(wz::ACCENTS.iter().map(|c| c.to_string()).collect()));
             u.set_wz_accent(s.wz_accent as i32);
             u.set_wz_accent_label(t("wizard_look.accent_color").into());

@@ -97,12 +97,7 @@ pub fn rows(lab: &Lab, ui: &Value, tok: &dyn Fn(&str) -> String) -> Vec<Fld> {
         .flat_map(|(g, k, names)| names.iter().map(move |nm| (*g, *nm, *k)))
     {
         let _ = group;
-        out.push(Fld::actions(
-            "lab-token",
-            &format!("{}  {key}", tr(i18n)),
-            &tok(key),
-            &[],
-        ));
+        out.push(Fld::token("lab-token", &tr(i18n), key, &tok(key)));
     }
     out
 }

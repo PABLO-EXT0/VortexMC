@@ -187,7 +187,7 @@ pub fn foundations(tok: &dyn Fn(&str) -> String) -> Vec<Fld> {
         "--border",
         "--border-strong",
     ] {
-        out.push(Fld::actions("gx-token", t, &tok(t), &[]));
+        out.push(Fld::token("gx-token", "", t, &tok(t)));
     }
     out.push(Fld::head(&tr("design_foundations.ink_on_surface")));
     for t in [
@@ -201,17 +201,17 @@ pub fn foundations(tok: &dyn Fn(&str) -> String) -> Vec<Fld> {
         "--status-info",
     ] {
         let v = tok(t);
-        out.push(Fld::actions(
+        out.push(Fld::token(
             "gx-token",
+            "",
             t,
             &format!("{v} · {}", ratio_text(&v, &surface)),
-            &[],
         ));
     }
     out.push(Fld::head(&tr("design_foundations.accent_ramp")));
     for n in [50, 100, 200, 300, 400, 500, 600, 700, 800, 900] {
         let t = format!("--accent-{n}");
-        out.push(Fld::actions("gx-token", &t, &tok(&t), &[]));
+        out.push(Fld::token("gx-token", "", &t, &tok(&t)));
     }
     out.extend(block("design_foundations.type", Some("gx.type_note")));
     for (cls, spec, key) in [
@@ -546,7 +546,7 @@ mod tests {
         crate::i18n::set_locale("en");
         let rows = foundations(&tok);
         let r = rows.iter().find(|f| f.label == "--text-1").unwrap();
-        assert!(r.hint.ends_with(":1"), "{}", r.hint);
+        assert!(r.text.ends_with(":1"), "{}", r.text);
     }
 
     #[test]
