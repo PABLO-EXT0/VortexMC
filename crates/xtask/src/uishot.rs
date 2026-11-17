@@ -482,9 +482,14 @@ fn native(
     let mut cfg = cfg;
     // UISHOT_LOOK=1: what picking the layout does (layouts::pick): its look, nav and density replace the ember default
     if std::env::var("UISHOT_LOOK").is_ok() {
-        let reg: serde_json::Value = serde_json::from_str(include_str!("../../vx-ui/data/layout_registry.json")).map_err(|e| e.to_string())?;
+        let reg: serde_json::Value =
+            serde_json::from_str(include_str!("../../vx-ui/data/layout_registry.json"))
+                .map_err(|e| e.to_string())?;
         let e = &reg["entries"];
-        let entry = e.get(layout).cloned().or_else(|| e.as_array().and_then(|a| a.iter().find(|x| x["id"] == layout).cloned()));
+        let entry = e.get(layout).cloned().or_else(|| {
+            e.as_array()
+                .and_then(|a| a.iter().find(|x| x["id"] == layout).cloned())
+        });
         if let (Some(entry), Some(ui)) = (entry, cfg["ui"].as_object_mut()) {
             for (k, v) in entry["look"].as_object().cloned().unwrap_or_default() {
                 ui.insert(k, v);

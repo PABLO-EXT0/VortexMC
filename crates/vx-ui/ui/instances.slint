@@ -312,8 +312,9 @@ export component Panel inherits Rectangle {
 
 component Title inherits Text {
     color: Theme.text-1;
-    font-size: Theme.fs-md;
-    font-weight: 600;
+    // XMCL's card titles are 22 px regular (InstanceSettings.png)
+    font-size: Skin.xmcl ? 22px : Theme.fs-md;
+    font-weight: Skin.xmcl ? 400 : 600;
     accessible-role: text;
 }
 
