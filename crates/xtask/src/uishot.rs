@@ -296,7 +296,54 @@ fn opt<'a>(a: &[&'a str], k: &str) -> Option<&'a str> {
         .copied()
 }
 
+/// `uishot check [--bin PATH]`: every page, settings section and instance tab at 900/1000/1100/1400/1920 wide and scale
+/// 1.0/1.25/1.5/2.0, in a binary built with `--features uicheck` and `SLINT_EMIT_DEBUG_INFO=1`; any element that leaves the
+/// window or its Card sideways is listed and the run fails. `--quick` = widths 900,1100 at scales 1.0,1.5.
+fn check(root: &Path, a: &[&str]) -> Result<(), String> {
+    let quick = a.contains(&"--quick");
+    let widths: &[u32] = if quick { &[900, 1100] } else { &[900, 1000, 1100, 1400, 1920] };
+    let scales: &[&str] = if quick { &["1.0", "1.5"] } else { &["1.0", "1.25", "1.5", "2.0"] };
+    let mut pages: Vec<String> = PAGES.iter().map(|p| p.to_string()).collect();
+    pages.extend(SECTIONS.iter().map(|t| format!("settings-{t}")));
+    pages.extend(TABS.iter().map(|t| format!("instance-{t}")));
+    let _ = std::fs::create_dir_all(std::env::temp_dir().join("vx-uicheck-shots"));
+    if std::env::var("UISHOT_MS").is_err() {
+        std::env::set_var("UISHOT_MS", "1500");
+    }
+    let mut bad = 0;
+    let file = std::env::temp_dir().join(format!("vx-uicheck-{}.tsv", std::process::id()));
+    for &w in widths {
+        for &sc in scales {
+            let _ = std::fs::remove_file(&file);
+            std::env::set_var("VORTEXMC_UI_CHECK", &file);
+            std::env::set_var("SLINT_SCALE_FACTOR", sc);
+            std::env::set_var("VORTEXMC_UI_CHECK_W", w.to_string());
+            let k: f32 = sc.parse().unwrap_or(1.0);
+            let (pw, ph) = ((w as f32 * k) as u32, ((w * 3 / 4).max(600) as f32 * k) as u32);
+            let refs: Vec<&str> = pages.iter().map(|s| s.as_str()).collect();
+            
+            native(root, a, &refs, "vortex", (pw, ph), &std::env::temp_dir().join("vx-uicheck-shots"), &|p| format!("{p}.png"))?;
+            let txt = std::fs::read_to_string(&file).unwrap_or_default();
+            let n = txt.lines().count();
+            println!("{w} logical @{sc}: {n} findings");
+            for l in txt.lines() {
+                println!("  {l}");
+            }
+            bad += n;
+        }
+    }
+    std::env::remove_var("VORTEXMC_UI_CHECK");
+    std::env::remove_var("SLINT_SCALE_FACTOR");
+    if bad > 0 { Err(format!("{bad} layout findings")) } else { Ok(()) }
+}
+
 fn go(root: &Path, a: &[&str]) -> Result<(), String> {
+    if a.first() == Some(&"check") {
+        return check(root, a);
+    }
+    if let Some(s) = opt(a, "--scale") {
+        std::env::set_var("SLINT_SCALE_FACTOR", s);
+    }
     let page = a.first().filter(|p| !p.starts_with("--")).copied().ok_or("usage: uishot <page|all> [--layout X] [--size WxH] [--native-only|--web-only] [--bin PATH]")?;
     let pages: Vec<&str> = if page == "all" {
         PAGES.to_vec()

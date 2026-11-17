@@ -110,11 +110,11 @@ export component Ring inherits Rectangle {
     in property <length> r: Theme.radius-sm;
     in property <length> w;
     in property <length> h;
-    x: -3px;
-    y: -3px;
-    width: root.w + 6px;
-    height: root.h + 6px;
-    border-radius: root.r + 2px;
+    x: -4px;
+    y: -4px;
+    width: root.w + 8px;
+    height: root.h + 8px;
+    border-radius: root.r + 3px;
     border-width: root.on ? Theme.focus-width : 0px;
     border-color: Theme.focus;
     background: transparent;
@@ -141,7 +141,7 @@ export component Btn inherits Rectangle {
     min-width: root.icon-only ? self.height : bl.preferred-width;
     border-radius: Skin.btn-r;
     background: root.bg;
-    border-width: 1px;
+    border-width: 1phx;
     border-color: root.variant == "secondary" ? Theme.border : root.variant == "danger-quiet" ? Theme.danger : transparent;
     opacity: root.disabled ? 0.45 : 1;
     accessible-role: button;
@@ -158,7 +158,7 @@ export component Btn inherits Rectangle {
     Rectangle { // state layer: hover and pressed tint with the ink colour
         background: root.ink;
         border-radius: parent.border-radius;
-        opacity: !root.live ? 0 : (area.pressed || root.force == "active") ? 0.16 : (area.has-hover || root.force == "hover") ? 0.08 : 0;
+        opacity: !root.live ? 0 : (area.pressed || root.force == "active") ? 0.14 : (area.has-hover || root.force == "hover") ? 0.08 : 0;
         animate opacity { duration: Theme.dur-2; }
     }
     bl := HorizontalLayout {
@@ -201,7 +201,7 @@ export component ToggleBtn inherits Rectangle {
     height: Theme.control-h;
     border-radius: Theme.radius-sm;
     background: root.pressed ? Theme.accent-soft : Theme.surface-2;
-    border-width: 1px;
+    border-width: 1phx;
     border-color: root.pressed ? Theme.accent : Theme.border;
     accessible-role: checkbox;
     accessible-label: root.label;
@@ -262,7 +262,7 @@ export component Chip inherits Rectangle {
     min-width: cl.preferred-width;
     border-radius: Theme.control-h-sm / 2;
     background: root.pressed ? Theme.accent-soft : Theme.surface-2;
-    border-width: 1px;
+    border-width: 1phx;
     border-color: root.pressed ? Theme.accent : Theme.border;
     accessible-role: AccessibleRole.button;
     accessible-label: root.label;
@@ -292,7 +292,7 @@ export component Banner inherits Rectangle {
     property <color> ink: root.kind == "success" ? Theme.ok : root.kind == "warning" ? Theme.warn : root.kind == "danger" ? Theme.danger : root.kind == "offline" ? Theme.warn : Theme.info;
     background: root.kind == "success" ? Theme.ok-soft : root.kind == "warning" || root.kind == "offline" ? Theme.warn-soft : root.kind == "danger" ? Theme.danger-soft : Theme.info-soft;
     border-radius: Theme.radius-sm;
-    border-width: 1px;
+    border-width: 1phx;
     border-color: root.ink.with-alpha(0.4);
     accessible-role: groupbox;
     accessible-label: root.title + " " + root.body;
@@ -384,7 +384,7 @@ export component Field inherits Rectangle {
     height: Theme.control-h;
     border-radius: Theme.radius-sm;
     background: Theme.surface-1;
-    border-width: 1px;
+    border-width: 1phx;
     border-color: root.invalid ? Theme.danger : ti.has-focus ? Theme.accent : Theme.border;
     opacity: root.disabled ? 0.45 : 1;
     HorizontalLayout {
@@ -450,7 +450,7 @@ export component Stepper inherits Rectangle {
     height: Theme.control-h;
     border-radius: Theme.radius-sm;
     background: Theme.surface-1;
-    border-width: 1px;
+    border-width: 1phx;
     border-color: root.invalid ? Theme.danger : Theme.border;
     HorizontalLayout {
         padding: 2px;
@@ -517,7 +517,7 @@ export component TabsRow inherits Rectangle {
     height: Theme.control-h + 2px;
     accessible-role: tab-list;
     accessible-label: root.label;
-    Rectangle { y: parent.height - 1px; height: 1px; background: Theme.border; }
+    Rectangle { y: parent.height - 1px; height: 1phx; background: Theme.border; }
     HorizontalLayout {
         spacing: Theme.space-1;
         alignment: start;
@@ -565,7 +565,7 @@ export component Segmented inherits Rectangle {
     height: Theme.control-h;
     border-radius: Theme.radius-sm;
     background: Theme.surface-1;
-    border-width: 1px;
+    border-width: 1phx;
     border-color: Theme.border;
     accessible-role: groupbox;
     accessible-label: root.label;
@@ -613,7 +613,7 @@ export component Check inherits Rectangle {
             height: 18px;
             y: 1px;
             border-radius: root.radio ? 9px : 5px;
-            border-width: 1px;
+            border-width: 1phx;
             border-color: (root.checked || root.indeterminate) ? Theme.accent : Theme.border;
             background: (root.checked || root.indeterminate) && !root.radio ? Theme.accent : Theme.surface-1;
             if root.checked && !root.radio: Icon { name: "check"; size: 14px; tint: Theme.on-accent; x: 1px; y: 1px; }
@@ -645,7 +645,7 @@ export component Radio inherits Rectangle {
     HorizontalLayout {
         spacing: Theme.space-2;
         Rectangle {
-            width: 18px; height: 18px; y: 1px; border-radius: 9px; border-width: 1px;
+            width: 18px; height: 18px; y: 1px; border-radius: 9px; border-width: 1phx;
             border-color: root.checked ? Theme.accent : Theme.border;
             background: Theme.surface-1;
             if root.checked: Rectangle { width: 8px; height: 8px; border-radius: 4px; background: Theme.accent; }
@@ -754,7 +754,7 @@ export component MenuView inherits Rectangle {
     min-width: 200px;
     background: Theme.surface-2;
     border-radius: Theme.radius;
-    border-width: 1px;
+    border-width: 1phx;
     border-color: Theme.border;
     accessible-role: list;
     accessible-label: root.label;
@@ -771,7 +771,7 @@ export component MenuView inherits Rectangle {
         if root.rows.length == 0: Text { text: root.empty-text; color: Theme.text-3; }
         for r[i] in root.rows: Rectangle {
             height: r.kind == "sep" ? 9px : r.kind == "group" ? 26px : r.meta != "" ? 44px : 32px;
-            if r.kind == "sep": Rectangle { y: 4px; height: 1px; background: Theme.border; }
+            if r.kind == "sep": Rectangle { y: 4px; height: 1phx; background: Theme.border; }
             if r.kind == "group": Text { text: r.label; color: Theme.text-3; font-size: Theme.fs-xs; font-weight: 600; x: 8px; vertical-alignment: bottom; }
             if r.kind == "item": Rectangle {
                 border-radius: Theme.radius-sm;
@@ -840,7 +840,7 @@ export component SelectFace inherits Rectangle {
     height: Theme.control-h;
     border-radius: Theme.radius-sm;
     background: Theme.surface-1;
-    border-width: 1px;
+    border-width: 1phx;
     border-color: root.invalid ? Theme.danger : (root.expanded || fs.has-focus) ? Theme.accent : Theme.border;
     opacity: root.disabled ? 0.45 : 1;
     accessible-role: combobox;
@@ -867,14 +867,30 @@ export component SelectFace inherits Rectangle {
 }
 
 // A small panel that floats next to a trigger (not a list of commands).
+// tokens.css --shadow-3/4 without a blur (the software renderer has none): stacked translucent rounded rects under an opaque
+// surface. Put it first in the surface; `r` is the surface's corner radius. Not used on translucent cards (it would show through).
+export component Elev inherits Rectangle {
+    in property <length> r: Theme.radius;
+    in property <float> k: 1;
+    for L[i] in [{s: 14px, a: 0.05, o: 10px}, {s: 9px, a: 0.07, o: 6px}, {s: 5px, a: 0.09, o: 3px}, {s: 2px, a: 0.12, o: 1px}]: Rectangle {
+        x: -L.s;
+        y: L.o - L.s;
+        width: parent.width + L.s * 2;
+        height: parent.height + L.s * 2;
+        border-radius: root.r + L.s;
+        background: #000000.with-alpha(L.a * root.k);
+    }
+}
+
 export component Popover inherits Rectangle {
     in property <string> label;
     background: Theme.surface-2;
     border-radius: Theme.radius;
-    border-width: 1px;
+    border-width: 1phx;
     border-color: Theme.border;
     accessible-role: groupbox;
     accessible-label: root.label;
+    Elev { width: parent.width; height: parent.height; r: Theme.radius; k: 1; }
     VerticalLayout { padding: Theme.space-3; @children }
 }
 
@@ -887,10 +903,11 @@ export component DialogFrame inherits Rectangle {
     width: root.shape == "wide" ? 640px : root.shape == "drawer" ? 420px : root.shape == "sheet" ? 640px : 460px;
     background: Theme.surface-1;
     border-radius: root.shape == "drawer" ? 0px : Skin.prism ? Skin.card-r : Theme.radius-lg;
-    border-width: 1px;
+    border-width: 1phx;
     border-color: Theme.border;
     accessible-role: groupbox;
     accessible-label: root.title;
+    if root.shape != "drawer": Elev { width: parent.width; height: parent.height; r: Theme.radius-lg; k: 1.4; }
     VerticalLayout {
         padding: Theme.space-5;
         spacing: Theme.space-4;
@@ -929,7 +946,7 @@ export component ToastView inherits Rectangle {
     height: 52px;
     background: Theme.surface-2;
     border-radius: Theme.radius;
-    border-width: 1px;
+    border-width: 1phx;
     border-color: Theme.border;
     clip: true;
     accessible-role: groupbox;
@@ -956,7 +973,7 @@ export component TooltipView inherits Rectangle {
     in property <string> text;
     background: Theme.surface-3;
     border-radius: Theme.radius-sm;
-    border-width: 1px;
+    border-width: 1phx;
     border-color: Theme.border;
     accessible-role: AccessibleRole.text;
     accessible-label: root.text;
@@ -1006,7 +1023,7 @@ export component StatTile inherits Rectangle {
     in property <bool> down;
     background: Theme.surface-1;
     border-radius: Theme.radius;
-    border-width: 1px;
+    border-width: 1phx;
     border-color: Theme.border;
     width: 200px;
     height: 104px;
@@ -1121,7 +1138,7 @@ export component TaskPill inherits Rectangle {
     height: Theme.control-h-sm;
     border-radius: Theme.radius-sm;
     background: Theme.surface-2;
-    border-width: 1px;
+    border-width: 1phx;
     border-color: root.mode == "failed" ? Theme.danger : Theme.border;
     accessible-role: button;
     accessible-label: root.aria;
@@ -1194,7 +1211,7 @@ export component PaletteView inherits Rectangle {
     width: 560px;
     background: Theme.surface-1;
     border-radius: Theme.radius-lg;
-    border-width: 1px;
+    border-width: 1phx;
     border-color: Theme.border;
     accessible-role: groupbox;
     accessible-label: "Command palette";
@@ -1331,7 +1348,7 @@ export component ColorPickerView inherits Rectangle {
         }
         HorizontalLayout {
             spacing: Theme.space-2;
-            Rectangle { width: Theme.control-h; height: Theme.control-h; border-radius: Theme.radius-sm; background: root.pick; border-width: 1px; border-color: Theme.border; }
+            Rectangle { width: Theme.control-h; height: Theme.control-h; border-radius: Theme.radius-sm; background: root.pick; border-width: 1phx; border-color: Theme.border; }
             Field {
                 label: "Hex code";
                 text <=> root.hex;
@@ -1351,7 +1368,7 @@ export component ColorPickerView inherits Rectangle {
                 height: 22px;
                 border-radius: 11px;
                 background: c.color;
-                border-width: 1px;
+                border-width: 1phx;
                 border-color: Theme.border;
                 accessible-role: button;
                 accessible-label: c.hex;

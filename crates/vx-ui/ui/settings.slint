@@ -44,7 +44,7 @@ component LookPreview inherits Rectangle {
     height: 148px;
     border-radius: Theme.radius;
     background: Theme.bg;
-    border-width: 1px;
+    border-width: 1phx;
     border-color: Theme.border;
     clip: true;
     accessible-role: image;
@@ -52,7 +52,7 @@ component LookPreview inherits Rectangle {
     Rectangle {
         x: 0px; y: 0px; width: parent.width * 0.22; height: parent.height;
         background: Theme.surface-1;
-        Rectangle { x: parent.width - 1px; width: 1px; background: Theme.border; }
+        Rectangle { x: parent.width - 1px; width: 1phx; background: Theme.border; }
         Rectangle { x: 8px; y: 8px; width: 16px; height: 16px; border-radius: Theme.radius-sm; background: Theme.accent; }
         Rectangle { x: 8px; y: 32px; width: parent.width - 16px; height: 8px; border-radius: 4px; background: Theme.accent.with-alpha(0.55); }
         Rectangle { x: 8px; y: 48px; width: parent.width - 16px; height: 8px; border-radius: 4px; background: Theme.surface-3; }
@@ -64,14 +64,14 @@ component LookPreview inherits Rectangle {
         Rectangle { x: parent.width - 22px; y: 5px; width: 14px; height: 14px; border-radius: 7px; background: Theme.surface-3; }
         Rectangle {
             x: 8px; y: 26px; width: parent.width - 16px; height: parent.height - 34px;
-            background: Theme.surface-1; border-radius: Theme.radius; border-width: 1px; border-color: Theme.border;
+            background: Theme.surface-1; border-radius: Theme.radius; border-width: 1phx; border-color: Theme.border;
             Rectangle { x: 12px; y: 12px; width: (parent.width - 24px) * 0.46; height: 8px; border-radius: 4px; background: Theme.text-1.with-alpha(0.9); }
             Rectangle { x: 12px; y: 28px; width: (parent.width - 24px) * 0.8; height: 6px; border-radius: 3px; background: Theme.text-3.with-alpha(0.6); }
             Rectangle { x: 12px; y: 42px; width: (parent.width - 24px) * 0.58; height: 6px; border-radius: 3px; background: Theme.text-3.with-alpha(0.6); }
             Rectangle { x: 12px; y: parent.height - 28px; width: 36px; height: 16px; border-radius: Theme.radius-sm; background: Theme.accent; }
-            Rectangle { x: 54px; y: parent.height - 28px; width: 36px; height: 16px; border-radius: Theme.radius-sm; border-width: 1px; border-color: Theme.border; }
+            Rectangle { x: 54px; y: parent.height - 28px; width: 36px; height: 16px; border-radius: Theme.radius-sm; border-width: 1phx; border-color: Theme.border; }
             Rectangle { x: 96px; y: parent.height - 26px; width: 22px; height: 12px; border-radius: 6px; background: Theme.accent; }
-            Rectangle { x: 124px; y: parent.height - 26px; width: 26px; height: 12px; border-radius: 6px; background: Theme.accent-soft-strong; border-width: 1px; border-color: Theme.accent; }
+            Rectangle { x: 124px; y: parent.height - 26px; width: 26px; height: 12px; border-radius: 6px; background: Theme.accent-soft-strong; border-width: 1phx; border-color: Theme.accent; }
         }
     }
 }

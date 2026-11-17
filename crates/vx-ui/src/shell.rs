@@ -1039,6 +1039,15 @@ pub fn run(host: NativeHost) -> Result<(), String> {
                 step.set(i + 1);
                 if i > 0 {
                     if let Some(w) = w.upgrade() {
+                        #[cfg(feature = "uicheck")]
+                        if let Ok(f) = std::env::var("VORTEXMC_UI_CHECK") {
+                            use std::io::Write;
+                            if let Ok(mut f) = std::fs::OpenOptions::new().create(true).append(true).open(f) {
+                                for l in crate::uicheck::check(&w) {
+                                    let _ = writeln!(f, "{}\t{l}", hashes[i - 1]);
+                                }
+                            }
+                        }
                         if let Ok(buf) = w.window().take_snapshot() {
                             let mut out =
                                 format!("P6\n{} {}\n255\n", buf.width(), buf.height()).into_bytes();

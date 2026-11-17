@@ -60,6 +60,8 @@ pub mod theme_editor;
 pub mod tile_view;
 pub mod tokens;
 pub mod u5;
+#[cfg(feature = "uicheck")]
+pub mod uicheck;
 #[cfg(feature = "gui")]
 pub mod u6host;
 #[cfg(feature = "gui")]
