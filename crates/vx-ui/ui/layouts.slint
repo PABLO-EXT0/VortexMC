@@ -1,6 +1,7 @@
 import { Skin } from "theme.slint";
 import { Bodies, BItem } from "bodies.slint";
 import { Icon } from "kit.slint";
+import { PrismStatus } from "layout_prism.slint";
 // The chrome of every layout (U3): title bar excepted (shell.slint), the rail, the top bar or tab strip and the status
 // line, as ONE component whose geometry and colours come from the `LayoutTheme` global. Rust fills the global from the
 // token table (src/shell_layout.rs, src/layouts.rs `chrome`), so switching layout, theme, rail width or glass is a batch
@@ -456,7 +457,7 @@ export component LayoutChrome inherits Rectangle {
         x: root.rw;
         y: LayoutTheme.top-h;
         width: root.width - root.rw;
-        height: root.height - LayoutTheme.top-h - root.foot-h - root.news-h;
+        height: root.height - LayoutTheme.top-h - root.foot-h;
         @children
     }
     if LayoutTheme.top-h > 0px: Bar {
@@ -472,7 +473,7 @@ export component LayoutChrome inherits Rectangle {
     }
     if root.news-h > 0px: Panel {
         x: 0px;
-        y: root.height - root.foot-h - root.news-h;
+        y: root.height - root.foot-h;
         width: root.width;
         height: root.news-h;
         edge-top: true;
@@ -498,9 +499,10 @@ export component LayoutChrome inherits Rectangle {
     }
     if root.foot-h > 0px: Panel {
         x: LayoutTheme.bar-full ? 0px : root.rw;
-        y: root.height - root.foot-h;
+        y: root.height - root.foot-h + root.news-h;
         width: root.width - self.x;
-        height: root.foot-h;
+        height: root.foot-h - root.news-h;
         edge-top: true;
+        if Skin.prism: PrismStatus { }
     }
 }

@@ -39,7 +39,8 @@ impl Ctl {
             })
             .unwrap_or_default();
         let m = Metrics {
-            width: (self.width - sk.get_page_pad() * 2.0).max(0.0),
+            // the tile view sits 4 px inside the window, and the instance bar (130 px) at its right
+            width: (self.width - sk.get_page_pad() * 2.0 - 8.0 - 130.0).max(0.0),
             pad: 0.0,
             tile_w: sk.get_tile_w(),
             tile_h: sk.get_tile_h(),
@@ -88,6 +89,10 @@ impl Ctl {
         {
             v.sel = None;
         }
+        // Prism opens with the most recent instance picked (main.js)
+        if v.sel.is_none() {
+            v.sel = cards.first().map(|c| c.key.to_string());
+        }
         v.names = cards
             .iter()
             .map(|c| (c.key.to_string(), c.name.to_string()))
@@ -112,6 +117,7 @@ impl Ctl {
             .and_then(|s| v.layout.tiles.iter().find(|t| &t.id == s))
             .map_or(0.0, |t| t.top);
         b.set_focus_y(top);
+        self.paint_prism_main();
     }
 
     fn select_tile(&mut self, id: Option<String>) {
@@ -127,7 +133,7 @@ impl Ctl {
             "select" => self.select_tile(Some(key.to_string())),
             "open" => {
                 self.select_tile(Some(key.to_string()));
-                self.navigate(&crate::u5::card::instance_hash(key, None));
+                self.navigate(&crate::u5::card::instance_hash(key, Some("console")));
             }
             "menu" => self.open_card_menu_pub(key),
             "toggle" => {
@@ -206,7 +212,9 @@ impl Ctl {
         match act {
             Act::Select(to) => self.select_tile(Some(to)),
             Act::Refresh => self.mount_instances(),
-            Act::Activate | Act::Edit => self.navigate(&crate::u5::card::instance_hash(&id, None)),
+            Act::Activate | Act::Edit => {
+                self.navigate(&crate::u5::card::instance_hash(&id, Some("console")))
+            }
             Act::Rename => {
                 let cur = name_of(&id);
                 self.rename_dialog(&id, &cur);

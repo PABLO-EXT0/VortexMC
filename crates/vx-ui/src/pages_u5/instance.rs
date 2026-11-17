@@ -286,6 +286,7 @@ impl Ctl {
                 alert: id == "health" && alert,
             })
             .collect();
+        let tabs = self.prism_tabs(&w, tabs, &plate.name, &plate.sub, self.running(id));
         d.set_tabs(model(tabs));
         d.set_tabs_label(ss(&crate::i18n::t("instance.sections")));
         d.set_tab(ss(p.tab));

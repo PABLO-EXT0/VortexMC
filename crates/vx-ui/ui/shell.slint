@@ -6,6 +6,8 @@ import { LayoutChrome, LayoutTheme } from "layouts.slint";
 export { LayoutTheme }
 import { Theme, Skin } from "theme.slint";
 import { Bodies, PTile, PRow } from "bodies.slint";
+import { PrismData, PAct } from "layout_prism.slint";
+export { PrismData, PAct }
 import { Gallery, GalleryData } from "gallery.slint";
 import { U6Host, U6Data, U6Tag, U6Act, U6ActRow, U6Notice, U6Card, U6Row, U6Block } from "u6.slint";
 import { Sfx, Icon, IconSet, PaletteView, MenuRow, TabInfo, PaletteLine, Swatch, VRow } from "kit.slint";
@@ -173,7 +175,34 @@ export component AppWindow inherits Window {
                 border-width: Skin.modal && !Skin.modal-full ? 1px : 0px;
                 border-color: Theme.border;
                 clip: Skin.modal;
-                if Skin.modal: Rectangle {
+                if Skin.modal-full: Rectangle {
+                    x: 0px;
+                    y: 0px;
+                    height: 36px;
+                    background: Theme.surface-1;
+                    Rectangle { y: parent.height - 1px; height: 1px; background: Theme.border; }
+                    HorizontalLayout {
+                        padding-left: 12px;
+                        padding-right: 12px;
+                        spacing: 12px;
+                        Text { text: Skin.modal-title; color: Theme.text-1; font-size: 15px; font-weight: 700; vertical-alignment: center; horizontal-stretch: 1; overflow: elide; accessible-role: text; }
+                        if Skin.modal-close-label != "": Rectangle {
+                            width: 78px;
+                            height: 24px;
+                            y: (parent.height - self.height) / 2;
+                            border-radius: Theme.radius-sm;
+                            border-width: 1px;
+                            border-color: Theme.border;
+                            background: closeBtn.has-hover ? Theme.surface-3 : Theme.surface-2;
+                            accessible-role: button;
+                            accessible-label: Skin.modal-close-label;
+                            accessible-action-default => { Skin.modal-close(); }
+                            Text { text: Skin.modal-close-label; color: Theme.text-1; horizontal-alignment: center; vertical-alignment: center; }
+                            closeBtn := TouchArea { mouse-cursor: pointer; clicked => { Skin.modal-close(); } }
+                        }
+                    }
+                }
+                if Skin.modal && !Skin.modal-full: Rectangle {
                     height: 64px;
                     HorizontalLayout {
                         padding-left: 24px;
@@ -200,7 +229,7 @@ export component AppWindow inherits Window {
                     }
                 }
                 Rectangle {
-                    y: Skin.modal ? 64px : 0px;
+                    y: Skin.modal-full ? 36px : Skin.modal ? 64px : 0px;
                     height: parent.height - self.y;
                     if root.u6-visible: U6Host { }
                     if IData.page == "instances": InstancesPage { }   // U5

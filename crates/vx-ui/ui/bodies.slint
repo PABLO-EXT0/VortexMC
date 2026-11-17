@@ -113,8 +113,13 @@ export component PrismTiles inherits Rectangle {
         content-height: Bodies.total;
         content-width: root.width;
         for r in Bodies.rows: Rectangle {
+            x: 0px;
             y: r.y;
+            width: root.width;
+            height: r.has-header ? Skin.group-h : Skin.tile-h;
             if r.has-header: Rectangle {
+                x: 0px;
+                y: 0px;
                 width: root.width;
                 height: Skin.group-h;
                 accessible-role: AccessibleRole.button;
@@ -129,7 +134,7 @@ export component PrismTiles inherits Rectangle {
                 }
                 TouchArea { mouse-cursor: pointer; clicked => { Bodies.tile-act("toggle", r.group); } }
             }
-            for t[j] in r.tiles: PrismTile { x: j * (Skin.tile-w + Skin.tile-gap); t: t; picked => { fs.focus(); } }
+            for t[j] in r.tiles: PrismTile { x: j * (Skin.tile-w + Skin.tile-gap); y: 0px; t: t; picked => { fs.focus(); } }
         }
     }
     if Bodies.rows.length == 0: Text { text: Bodies.empty-text; color: Theme.text-3; }
