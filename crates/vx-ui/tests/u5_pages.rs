@@ -85,7 +85,8 @@ fn instances_and_instance_pages_draw_and_free() {
     let inst = json!({"id": "big", "name": "Big Pack", "mc_version": "1.21", "loader": "fabric", "loader_version": "0.15", "memory_mb": 6144, "type": "java"});
     t::instance(inst.clone(), "mods", Some(mods(300)), 876.0);
     assert_eq!(d().get_page(), "instance");
-    assert_eq!(d().get_mod_total(), 300.0 * 64.0);
+    // rows with marks are two lines in a list of 600 px or less (mods.css container query): 64 or 104 px each
+    assert!((300.0 * 64.0..=300.0 * 104.0).contains(&d().get_mod_total()));
     let first = d().get_mod_rows().row_count();
     assert!(first > 0 && first < 40, "window of {first} rows");
     assert_eq!(
@@ -101,7 +102,7 @@ fn instances_and_instance_pages_draw_and_free() {
         assert!(d().get_mod_rows().row_count() < 40);
         peak = peak.max(rss_kb());
     }
-    t::scroll_mods(299.0 * 64.0 - 500.0, 560.0);
+    t::scroll_mods(d().get_mod_total() - 500.0, 560.0);
     let last = d()
         .get_mod_rows()
         .row_data(d().get_mod_rows().row_count() - 1)

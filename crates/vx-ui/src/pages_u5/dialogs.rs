@@ -3,11 +3,11 @@
 
 use super::{act, field, model, ss, Ctl, FieldEv};
 use crate::i18n::t;
-use crate::kit::menu::Entry;
+use crate::kit::menu::{Entry, Item};
 use crate::shell::ui::{IAct, IData, IField};
 use crate::u5::{self, new_instance as ni, removal};
 use serde_json::Value;
-use slint::ComponentHandle;
+use slint::{ComponentHandle, Model};
 
 pub(crate) type ActFn = Box<dyn FnMut(&mut Ctl, &str)>;
 pub(crate) type CloseFn = Box<dyn FnOnce(&mut Ctl)>;
@@ -167,12 +167,201 @@ impl Ctl {
     }
 
     /// A menu as a list of buttons (the popover of the kit is placed by `float`; this keeps one dialog layer).
+    /// menu.js popover: the entries hang next to the control that opened them; choosing one closes it and runs `pick`.
+    pub fn popup_menu<T: Clone + 'static>(
+        &mut self,
+        label: &str,
+        at: (f32, f32, f32, f32),
+        items: Vec<(Entry, Option<T>)>,
+        pick: impl FnMut(&mut Ctl, T) + 'static,
+    ) {
+        use crate::shell::ui::MenuRow;
+        let Some(w) = self.ui() else { return };
+        let blank = || MenuRow {
+            kind: "".into(),
+            label: "".into(),
+            meta: "".into(),
+            icon: "".into(),
+            hint: "".into(),
+            badge: "".into(),
+            mark: false,
+            checked: false,
+            current: false,
+            disabled: false,
+            danger: false,
+            more: false,
+        };
+        let (mut rows, mut map, mut values) = (vec![], vec![], vec![]);
+        let mut h = 12.0f32;
+        for (e, v) in items {
+            h += if rows.is_empty() { 0.0 } else { 2.0 };
+            match e {
+                Entry::Separator => {
+                    rows.push(MenuRow {
+                        kind: "sep".into(),
+                        ..blank()
+                    });
+                    map.push(None);
+                    h += 9.0;
+                }
+                Entry::Group { label, .. } => {
+                    rows.push(MenuRow {
+                        kind: "group".into(),
+                        label: label.as_str().into(),
+                        ..blank()
+                    });
+                    map.push(None);
+                    h += 26.0;
+                }
+                Entry::Item(it) => {
+                    h += if it.meta.is_empty() { 32.0 } else { 44.0 };
+                    rows.push(MenuRow {
+                        kind: "item".into(),
+                        label: it.label.as_str().into(),
+                        meta: it.meta.as_str().into(),
+                        icon: it.icon.as_str().into(),
+                        checked: it.checked == Some(true) || it.selected,
+                        mark: it.checked.is_some() || it.selected,
+                        disabled: it.disabled,
+                        danger: it.danger,
+                        ..blank()
+                    });
+                    match v {
+                        Some(v) if !it.disabled => {
+                            map.push(Some(values.len()));
+                            values.push(v);
+                        }
+                        _ => map.push(None),
+                    }
+                }
+            }
+        }
+        let mut pick = pick;
+        self.pmenu = Some((map, Box::new(move |c, i| pick(c, values[i].clone()))));
+        let d = w.global::<IData>();
+        d.set_pmenu_label(ss(label));
+        d.set_pmenu_rows(model(rows));
+        d.set_pmenu_ax(at.0);
+        d.set_pmenu_ay(at.1);
+        d.set_pmenu_aw(at.2);
+        d.set_pmenu_ah(at.3);
+        d.set_pmenu_h(h + 2.0);
+        d.set_pmenu_w(at.2.max(220.0));
+        // a menu opened by a "..." button at the right edge lines up with that edge
+        d.set_pmenu_end(
+            at.2 > 0.0
+                && at.0 + at.2 > w.window().size().width as f32 / w.window().scale_factor() - 260.0,
+        );
+        d.set_pmenu_open(true);
+    }
+
+    pub fn pmenu_close(&mut self) {
+        self.pmenu = None;
+        if let Some(w) = self.ui() {
+            let d = w.global::<IData>();
+            d.set_pmenu_open(false);
+            d.set_pmenu_rows(model(vec![]));
+        }
+    }
+
+    pub fn pmenu_chosen(&mut self, i: i32) {
+        let Some((map, mut run)) = self.pmenu.take() else {
+            return;
+        };
+        let Some(Some(k)) = map.get(i.max(0) as usize).copied() else {
+            self.pmenu = Some((map, run));
+            return;
+        };
+        self.pmenu_close();
+        run(self, k);
+    }
+
+    /// The options of a `select` field as the sheet shows them: (label, is the current one).
+    fn select_options(&self, scope: &str, key: &str) -> Option<Vec<(String, bool)>> {
+        let w = self.ui()?;
+        let d = w.global::<IData>();
+        let groups = if scope == "settings" {
+            d.get_settings_groups()
+        } else {
+            d.get_appearance_groups()
+        };
+        for g in groups.iter() {
+            for f in g.fields.iter() {
+                if f.key == key {
+                    return Some(
+                        f.options
+                            .iter()
+                            .enumerate()
+                            .map(|(i, o)| (o.to_string(), i as i32 == f.current))
+                            .collect(),
+                    );
+                }
+            }
+        }
+        None
+    }
+
+    /// A closed select of a page (Sort, Level): its options hang under it; choosing one acts like the old segmented choice.
+    pub fn select_open(&mut self, scope: &str, at: (f32, f32, f32, f32)) {
+        let Some(w) = self.ui() else { return };
+        let d = w.global::<IData>();
+        let (opts, cur) = match scope {
+            "sort" => (d.get_sort_options(), d.get_sort_index()),
+            "shots-sort" => (d.get_shots_sorts(), d.get_shots_sort()),
+            "console-level" => (d.get_console_levels(), d.get_console_level()),
+            _ => return,
+        };
+        let items: Vec<(Entry, Option<i32>)> = opts
+            .iter()
+            .enumerate()
+            .map(|(i, label)| {
+                (
+                    Entry::Item(Item {
+                        selected: i as i32 == cur,
+                        ..Item::new(&i.to_string(), &label)
+                    }),
+                    Some(i as i32),
+                )
+            })
+            .collect();
+        let s = scope.to_string();
+        self.popup_menu(scope, at, items, move |c, i| c.on_choose(&s, i));
+    }
+
+    /// A `select` field of a sheet: its options hang under the face.
+    pub fn field_open(&mut self, scope: &str, key: &str, at: (f32, f32, f32, f32)) {
+        let Some(opts) = self.select_options(scope, key) else {
+            return;
+        };
+        let items: Vec<(Entry, Option<i32>)> = opts
+            .iter()
+            .enumerate()
+            .map(|(i, (label, on))| {
+                (
+                    Entry::Item(Item {
+                        selected: *on,
+                        ..Item::new(&i.to_string(), label)
+                    }),
+                    Some(i as i32),
+                )
+            })
+            .collect();
+        let (s, k) = (scope.to_string(), key.to_string());
+        self.popup_menu(key, at, items, move |c, i| {
+            c.on_field(&s, &k, FieldEv::Choose(i))
+        });
+    }
+
     pub fn menu_dialog<T: Clone + 'static>(
         &mut self,
         title: &str,
         items: Vec<(Entry, Option<T>)>,
         pick: impl FnMut(&mut Ctl, T) + 'static,
     ) {
+        if let Some(at) = self.anchor.take() {
+            self.popup_menu(title, at, items, pick);
+            return;
+        }
         let mut buttons = vec![];
         let mut values: Vec<T> = vec![];
         for (e, v) in items {

@@ -29,6 +29,8 @@ pub(crate) type WaitFn = Box<dyn FnOnce(&mut Ctl, Waited)>;
 type Subs = Vec<crate::store::Unsubscribe<crate::store::AppState>>;
 type Pending = HashMap<u64, (u64, bool, Then)>;
 
+pub(crate) type PMenu = (Vec<Option<usize>>, Box<dyn FnMut(&mut Ctl, usize)>);
+
 pub(crate) struct Ctl {
     pub win: Weak<AppWindow>,
     pub core: Arc<Core>,
@@ -44,6 +46,10 @@ pub(crate) struct Ctl {
     pub page: Option<instance::Page>,
     pub feed: u5::console::Feed,
     pub dlg: Option<dialogs::Dlg>,
+    /// The window rectangle of the control that was just pressed (x, y, w, h): where a floating menu hangs.
+    pub anchor: Option<(f32, f32, f32, f32)>,
+    /// The floating menu: row -> value index (None for rows that do nothing), and what choosing a value does.
+    pub pmenu: Option<PMenu>,
     pub toast_timer: Timer,
     pub toast_undo: Option<UndoFn>,
     pub waits: Vec<(String, WaitFn)>,
@@ -370,6 +376,8 @@ pub fn install(win: &AppWindow, core: Arc<Core>, data_dir: PathBuf) {
         page: None,
         feed: Default::default(),
         dlg: None,
+        anchor: None,
+        pmenu: None,
         toast_timer: Timer::default(),
         toast_undo: None,
         waits: vec![],
@@ -467,6 +475,27 @@ pub fn navigated(route_id: &str, query: &std::collections::BTreeMap<String, Stri
 
 fn wire(win: &AppWindow) {
     let d = win.global::<IData>();
+    // development: VORTEXMC_UI_ACT="scope,key,action,x,y,w,h" after VORTEXMC_UI_ACT_MS presses that control as the page would
+    // (the anchor first), for screenshots of what a click opens
+    if let Ok(v) = std::env::var("VORTEXMC_UI_ACT") {
+        let p: Vec<String> = v.split(',').map(str::to_string).collect();
+        let ms = std::env::var("VORTEXMC_UI_ACT_MS")
+            .ok()
+            .and_then(|m| m.parse().ok())
+            .unwrap_or(6000);
+        let t: &'static Timer = Box::leak(Box::new(Timer::default()));
+        t.start(
+            TimerMode::SingleShot,
+            Duration::from_millis(ms),
+            move || {
+                let f = |i: usize| p.get(i).and_then(|x| x.parse::<f32>().ok()).unwrap_or(0.0);
+                with_ctl(|c| {
+                    c.anchor = Some((f(3), f(4), f(5), f(6)));
+                    c.on_act(&p[0], &p[1], &p[2]);
+                });
+            },
+        );
+    }
     d.on_resized(|area, w| {
         with_ctl(|c| {
             c.width = w;
@@ -563,6 +592,23 @@ fn wire(win: &AppWindow) {
     d.on_field_act(|scope, key| {
         let (s, k) = (scope.to_string(), key.to_string());
         with_ctl(|c| c.on_field(&s, &k, FieldEv::Press));
+    });
+    d.on_anchor(|x, y, w, h| {
+        with_ctl(|c| c.anchor = Some((x, y, w, h)));
+    });
+    d.on_pmenu_chosen(|i| {
+        with_ctl(|c| c.pmenu_chosen(i));
+    });
+    d.on_pmenu_closed(|| {
+        with_ctl(|c| c.pmenu_close());
+    });
+    d.on_field_open(|scope, key, x, y, w, h| {
+        let (s, k) = (scope.to_string(), key.to_string());
+        with_ctl(|c| c.field_open(&s, &k, (x, y, w, h)));
+    });
+    d.on_select_open(|scope, x, y, w, h| {
+        let s = scope.to_string();
+        with_ctl(|c| c.select_open(&s, (x, y, w, h)));
     });
     d.on_dialog_act(|id| {
         let id = id.to_string();
