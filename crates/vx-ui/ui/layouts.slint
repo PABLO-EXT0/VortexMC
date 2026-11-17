@@ -280,7 +280,7 @@ component Panel inherits Rectangle {
     @children
     if root.edge-right: Rectangle { x: parent.width - 1px; width: 1px; background: LayoutTheme.border; }
     if root.edge-bottom: Rectangle { y: parent.height - 1px; height: 1px; background: LayoutTheme.border; }
-    if root.edge-top: Rectangle { height: 1px; background: LayoutTheme.border; }
+    if root.edge-top: Rectangle { x: 0px; y: 0px; width: parent.width; height: 1px; background: LayoutTheme.border; }
 }
 
 component Brand inherits HorizontalLayout {

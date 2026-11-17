@@ -1532,6 +1532,8 @@ export component InstancePage inherits Rectangle {
         }
         HorizontalLayout {
           spacing: Skin.page-pad;
+          padding-left: Skin.prism ? 12px : 0px;
+          padding-right: Skin.prism ? 12px : 0px;
           vertical-stretch: 1;
           if Skin.prism: SideTabs { tabs: IData.tabs; current: IData.tab; label: IData.tabs-label; chose(id) => { IData.tab-chose(id); } }
           Rectangle {

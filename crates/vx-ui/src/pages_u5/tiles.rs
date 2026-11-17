@@ -71,6 +71,10 @@ impl Ctl {
                             key: c.key.clone(),
                             name: c.name.clone(),
                             glyph: c.glyph.clone(),
+                            sky_far: c.sky_far.clone(),
+                            sky_near: c.sky_near.clone(),
+                            sky_lx: c.sky_lx,
+                            sky_ly: c.sky_ly,
                             mark: ss(match c.status_kind.as_str() {
                                 "danger" => "crashed",
                                 "warning" => "attention",

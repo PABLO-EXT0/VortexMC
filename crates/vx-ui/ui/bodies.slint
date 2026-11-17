@@ -6,7 +6,7 @@ import { Theme, Skin } from "theme.slint";
 import { Icon, TabInfo, Ring, PaletteLine } from "kit.slint";
 
 export struct BItem { id: string, label: string, icon: string, menu: bool }
-export struct PTile { key: string, name: string, glyph: string, mark: string }
+export struct PTile { key: string, name: string, glyph: string, mark: string, sky-far: string, sky-near: string, sky-lx: int, sky-ly: int }
 export struct PRow { header: string, has-header: bool, group: string, collapsed: bool, y: length, tiles: [PTile] }
 
 export global Bodies {
@@ -65,6 +65,22 @@ export global Bodies {
     callback global-key(string, bool, bool, bool) -> bool;
 }
 
+// Prism's instance picture: the skyline on an accent-tinted square (skyline.js, prismlayout.css .sky).
+export component PSky inherits Rectangle {
+    in property <string> far;
+    in property <string> near;
+    in property <int> lx;
+    in property <int> ly;
+    in property <color> light: Theme.accent-text;
+    property <float> k: max(self.width / 480px, self.height / 72px);
+    border-radius: Theme.radius-sm;
+    background: Theme.surface-1.mix(Theme.accent, 0.3);
+    clip: true;
+    Path { width: 480px * root.k; height: 72px * root.k; x: (root.width - self.width) / 2; y: root.height - self.height; viewbox-width: 480; viewbox-height: 72; commands: root.far; fill: Theme.surface-3.mix(Theme.text-3, 0.8); }
+    Path { width: 480px * root.k; height: 72px * root.k; x: (root.width - self.width) / 2; y: root.height - self.height; viewbox-width: 480; viewbox-height: 72; commands: root.near; fill: Theme.surface-1; }
+    Rectangle { x: (root.width - 480px * root.k) / 2 + root.lx * 1px * root.k; y: root.height - 72px * root.k + root.ly * 1px * root.k; width: 4px * root.k; height: 4px * root.k; background: root.light; }
+}
+
 component PrismTile inherits Rectangle {
     in property <PTile> t;
     callback picked();
@@ -82,7 +98,7 @@ component PrismTile inherits Rectangle {
         spacing: 4px;
         Rectangle {
             height: 40px;
-            Icon { name: root.t.glyph != "" ? root.t.glyph : "box"; size: 36px; tint: root.on ? Theme.on-accent : Theme.accent-text; x: (parent.width - self.width) / 2; y: (parent.height - self.height) / 2; }
+            PSky { width: 40px; height: 40px; x: (parent.width - self.width) / 2; y: 0px; far: root.t.sky-far; near: root.t.sky-near; lx: root.t.sky-lx; ly: root.t.sky-ly; }
             if root.t.mark != "": Rectangle {
                 x: parent.width / 2 + 10px;
                 y: 2px;

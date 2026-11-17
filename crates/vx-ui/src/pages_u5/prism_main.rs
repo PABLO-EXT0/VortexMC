@@ -66,6 +66,11 @@ impl Ctl {
         let run = self.running(id);
         d.set_has_sel(true);
         d.set_name(ss(i["name"].as_str().unwrap_or("")));
+        let sky = crate::chrome_parts::skyline_shape(id);
+        d.set_sky_far(ss(&sky.far));
+        d.set_sky_near(ss(&sky.near));
+        d.set_sky_lx(sky.light.0);
+        d.set_sky_ly(sky.light.1);
         d.set_status_left(ss(&crate::kit::play::instance_label(&crate::kit::play::Inst::from_value(i))));
         d.set_acts(model(vec![
             act("launch", &t("prismlayout.launch"), "play", true, !run),

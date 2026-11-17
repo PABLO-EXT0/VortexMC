@@ -697,6 +697,7 @@ fn paint_skin(
                 .collect::<Vec<_>>(),
         )));
         b.set_news_line(crate::prism_bars::news_line(&win.get_version()).into());
+        win.global::<crate::shell::ui::PrismData>().set_win_close(crate::i18n::t("common.close").into());
         b.set_news_more(crate::i18n::t("prismlayout.more_news").into());
     }
     g.set_win_h(win_size.1);

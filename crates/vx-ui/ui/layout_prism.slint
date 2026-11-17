@@ -3,7 +3,7 @@
 
 import { Theme, Skin } from "theme.slint";
 import { Icon } from "kit.slint";
-import { Bodies, PrismTiles } from "bodies.slint";
+import { Bodies, PrismTiles, PSky } from "bodies.slint";
 
 export struct PAct { id: string, label: string, icon: string, arrow: bool, enabled: bool, gap: bool }
 
@@ -11,6 +11,10 @@ export global PrismData {
     in property <bool> has-sel;
     in property <string> name;
     in property <string> glyph;
+    in property <string> sky-far;
+    in property <string> sky-near;
+    in property <int> sky-lx;
+    in property <int> sky-ly;
     in property <[PAct]> acts;
     in property <string> status-left;
     in property <string> status-right;
@@ -67,8 +71,7 @@ component InstBar inherits Rectangle {
                 y: 12px;
                 x: (parent.width - self.width) / 2;
                 border-radius: Theme.radius-sm;
-                background: Theme.accent.with-alpha(0.3);
-                Icon { name: PrismData.glyph != "" ? PrismData.glyph : "box"; size: 44px; tint: Theme.accent-text; x: (parent.width - self.width) / 2; y: (parent.height - self.height) / 2; }
+                PSky { x: 0px; y: 0px; width: parent.width; height: parent.height; far: PrismData.sky-far; near: PrismData.sky-near; lx: PrismData.sky-lx; ly: PrismData.sky-ly; }
             }
         }
         Text { text: PrismData.name; color: Theme.text-1; horizontal-alignment: center; wrap: word-wrap; }
@@ -132,6 +135,8 @@ component WinButton inherits Rectangle {
 // Edit Instance: the instance's version line at the left, Launch, Kill and Close at the right.
 export component PrismWinButtons inherits HorizontalLayout {
     height: 32px;
+    padding-left: 12px;
+    padding-right: 12px;
     spacing: 6px;
     alignment: end;
     Text { text: PrismData.win-sub; color: Theme.text-2; vertical-alignment: center; overflow: elide; horizontal-stretch: 1; }
