@@ -270,8 +270,20 @@ pub fn apply(
         d.set_target_name(n.as_str().into());
         d.set_target_sub(s.as_str().into());
     }
-    d.set_filters(model(snap.filters.iter().map(act_slint).collect()));
-    d.set_filter_rows(act_rows(&snap.filters, w));
+    // Discover: Sort stands beside the Filters toggle (discover.css `.disc-context-end`), not among the filters
+    let (sort, rest): (Vec<_>, Vec<_>) = snap.filters.iter().cloned().partition(|a| a.id == "sort");
+    d.set_sort_label(
+        sort.first()
+            .map_or("", |a| {
+                a.label.split_once(": ").map_or(a.label.as_str(), |x| x.1)
+            })
+            .into(),
+    );
+    d.set_filters_label(crate::i18n::t("discover.filters").into());
+    d.set_dimmed(snap.dimmed);
+    d.set_filter_count(snap.chips.len() as i32);
+    d.set_filters(model(rest.iter().map(act_slint).collect()));
+    d.set_filter_rows(act_rows(&rest, w));
     d.set_chips(tags(&snap.chips));
     d.set_notices(model(
         snap.notices

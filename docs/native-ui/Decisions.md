@@ -271,3 +271,11 @@ Idle Home RSS after 26: 67 MB (budget 120).
 **4. Home**: hero text left aligned (webview `.scene-head`), first-run shows New instance and Import modpack only (the Discover button was a native addition; Discover is in the rail), hero height scales with the window (`Skin.win-h`), page column capped at 1100 and centred, changelog and stats stack when the main column is under 560 px, stats are 2 x 2 tiles, the side column drops under the hero below 860 px page width, "Right now" is hidden while nothing runs (home.css).
 
 **5. Not done in R1-A**: toasts, dialog host, splash, palette visuals were not compared; backdrop glow (webview mock uses an Ember preset, the headless native uses its own config, so colours differ in the side-by-side); ledger rows left unverified (no real-window shot of each).
+## R1-B Discover
+- Modpacks "skeletons forever": the 260 ms skeleton timer (`show_skeleton`) fired after a fast answer had already been applied and reset the body to Loading (token unchanged). Fix: `Discover.pending`; the timer acts only while the search is unanswered. Snapshots of the controller are now posted while it is locked so two threads cannot reorder them. Test: `late_skeleton_timer_does_not_undo_the_answer`. A bad icon already ends as `Entry::Failed` and never blocks a list.
+- Layout follows discover.js: search (44 px) -> tabs -> context row (target tile | Filters toggle | Sort) -> chips -> notices -> count -> grid. Page width >= 880 px puts the filters in a 240 px column beside the results (the web container query); narrower, the Filters button opens a bordered wrapped panel.
+- Filters stay buttons that open the anchored option popup (web uses labelled selects): deviation, same choices.
+- Cards: 142 px high, 336 px min width, name/meta left and Install + "..." at the top right, 2-line summary, source badge and age on the last line. "..." opens the popup with Versions / View online (web `menuButton`) instead of two icon buttons.
+- Loading is a grid of 8 skeleton cards (131 px) like `.sk-content`; old results dim while a fast search runs.
+- Kit `Field`: placeholder and floating label had no x, so Slint centred them; now x: 0.
+- Ledger rows not changed (no row marked verified).

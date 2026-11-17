@@ -3,6 +3,7 @@
 //! events. `SlintUi` is the `Ui` seam: a flow that asks a question blocks its worker until the dialog is answered.
 
 use crate::bridge::ApiError;
+use crate::i18n::t_with;
 use crate::pages::dialogs::{AskForm, Form, ReviewDialog, WizardCmd, WizardForm};
 use crate::pages::discover::{self, Applied, Discover, InstallClick, Memory, Mount, Route};
 use crate::pages::import::Wizard;
@@ -460,6 +461,11 @@ impl Host {
             return;
         }
         let (me, id) = (self.clone(), id.to_string());
+        if let Some(key) = p.which.strip_prefix("more:") {
+            let key = key.to_string();
+            std::thread::spawn(move || me.card_action(&id, &key));
+            return;
+        }
         let ctl = self.discover_ctl();
         let Some((d, _)) = ctl else { return };
         {
@@ -645,8 +651,11 @@ impl Host {
         };
         let gen = self.st.lock().unwrap().gen;
         let tasks = self.tasks.clone();
-        let sn = discover_snap(&d.lock().unwrap(), now(), 0, &|id| tasks.progress(id));
+        // posted while the controller is locked, so two threads' snapshots reach the UI in the order they were made
+        let g = d.lock().unwrap();
+        let sn = discover_snap(&g, now(), 0, &|id| tasks.progress(id));
         self.set_snap(gen, sn);
+        drop(g);
     }
 
     /// One search: the token keeps a slow answer from replacing a newer one; the skeleton appears only if it is slow.
@@ -749,6 +758,20 @@ impl Host {
             ("card.hover", arg2) => {
                 let (key, on) = arg2.split_once('|').unwrap_or((arg2, "0"));
                 self.hover(key, on == "1");
+            }
+            ("card.more", key) => {
+                let Some((hit, _, _)) = self.hit_by_key(key) else {
+                    return;
+                };
+                let d = d.lock().unwrap();
+                let opts = d
+                    .more_menu(&hit)
+                    .into_iter()
+                    .map(|(id, l)| (id.to_string(), l, false))
+                    .collect();
+                let title = t_with("discover.more_for", &[("title", s(&hit, "title"))]);
+                drop(d);
+                self.open_pick(win, &format!("more:{key}"), title, opts);
             }
             (a, key) if a.starts_with("card.") => {
                 let action = a["card.".len()..].to_string();

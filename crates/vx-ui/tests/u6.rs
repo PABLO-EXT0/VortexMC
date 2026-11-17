@@ -148,7 +148,7 @@ fn views_draw_window_long_lists_and_keep_pictures_bounded() {
     u6view::apply(win, &sn, 40_000.0, 860.0, 520.0, &mut icons);
     let c = d.get_cards().row_data(0).unwrap();
     assert!(c.title.starts_with("Project ") && c.title != "Project 0");
-    assert!(d.get_cards().row_count() <= 12);
+    assert!(d.get_cards().row_count() <= 20);
     let rss_discover = rss_kb();
 
     // Packs: variable rows, headers and notes
