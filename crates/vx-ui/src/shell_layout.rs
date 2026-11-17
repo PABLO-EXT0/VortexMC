@@ -288,7 +288,12 @@ pub fn paint_chrome(win: &AppWindow, t: &Theme) {
 }
 
 pub fn paint_chrome_sized(win: &AppWindow, t: &Theme, ui: &Value, w: usize, h: usize) {
-    let ch: Chrome = layouts::chrome(ui, t);
+    let mut ch: Chrome = layouts::chrome(ui, t);
+    // shell.css: a window of 1000 px or less forces the compact rail
+    if ch.layout == "vortex" && ch.rail && w <= 1000 {
+        ch.rail_w = 64.0;
+        ch.labels = false;
+    }
     let g = win.global::<LayoutTheme>();
     let (route, title, switched) = STATE.with(|s| {
         let mut s = s.borrow_mut();
@@ -362,7 +367,22 @@ pub fn paint_chrome_sized(win: &AppWindow, t: &Theme, ui: &Value, w: usize, h: u
     g.set_arrow_back(icon("chevron-left", &text2));
     g.set_arrow_forward(icon("chevron-right", &text2));
     let chip = STATE.with(|s| s.borrow().chip.clone());
-    g.set_chip_on(ch.layout == "critlayout" || ch.layout == "leatherlayout");
+    let tools = ch.layout == "vortex";
+    g.set_tools_on(tools);
+    g.set_chip_on(tools || ch.layout == "critlayout" || ch.layout == "leatherlayout");
+    g.set_search_label(crate::i18n::t("palette.search_pages_instances_and_actions").into());
+    g.set_bell_label(crate::i18n::t("notify.notifications").into());
+    g.set_tasks_label(crate::i18n::t("common.downloads").into());
+    g.set_rail_label(
+        crate::i18n::t(if ch.labels {
+            "shell.collapse_the_rail"
+        } else {
+            "shell.expand_the_rail"
+        })
+        .into(),
+    );
+    g.set_rail_arrow(icon("chevron-left", &text2));
+    g.set_version(win.get_version());
     g.set_chip_label(format!("{}: {}", crate::i18n::t("accountmenu.account"), chip.1).into());
     g.set_chip_type(chip.0.into());
     g.set_chip_name(chip.1.into());
@@ -665,6 +685,7 @@ fn paint_skin(
         b.set_news_line(crate::prism_bars::news_line(&win.get_version()).into());
         b.set_news_more(crate::i18n::t("prismlayout.more_news").into());
     }
+    g.set_win_h(win_size.1);
     g.set_look(k.look.into());
     g.set_page_pad(if edge {
         0.0

@@ -259,3 +259,15 @@ no remembered window size or dragging for Prism windows; the "?" shortcut does n
 left to the focused control); Keyboard shortcuts opens from the palette. Ctrl+Z undoes the last delete even in a text field, but only
 while an Undo toast exists.
 Idle Home RSS after 26: 67 MB (budget 120).
+
+## 2026-11-17, R1-A (shell chrome and Home)
+
+**1. "Every button needs two clicks": not reproduced, no code change.** Real `vortexmc --native` on Hyprland (Wayland and XWayland), real uinput pointer on a headless Hyprland output (the owner's screens untouched): single clicks act on the first press with a warm-up move, no pre-move, 8 ms to 350 ms hold, a 300-event motion flood, entering from outside, unfocused window, Home and Discover pages. Only failures: a click with no pointer motion into a window just mapped under a static cursor (the compositor has not sent `enter`), and (earlier note) the first click after a bar layer-shell popup grab. Both are compositor-side. Slint's winit adapter flushes the coalesced move before every press. Open: the owner's gaming mouse and touchpad were not replayed; if it persists, capture `RUST_LOG=winit=debug` from the owner's session.
+
+**2. Default look's top bar tools are native now**: search (opens the palette), account chip (one line), bell and downloads (text dialogs from the store's notifications and tasks, not popovers), plus rail foot (version, collapse toggle) and the active slit. No line under the bar at rest. Preset chip (theme swatch menu) and the wide search pill are not done.
+
+**3. The rail goes compact at a window width of 1000 px or less** (shell.css media query), done in `paint_chrome_sized`, not in the stored config.
+
+**4. Home**: hero text left aligned (webview `.scene-head`), first-run shows New instance and Import modpack only (the Discover button was a native addition; Discover is in the rail), hero height scales with the window (`Skin.win-h`), page column capped at 1100 and centred, changelog and stats stack when the main column is under 560 px, stats are 2 x 2 tiles, the side column drops under the hero below 860 px page width, "Right now" is hidden while nothing runs (home.css).
+
+**5. Not done in R1-A**: toasts, dialog host, splash, palette visuals were not compared; backdrop glow (webview mock uses an Ember preset, the headless native uses its own config, so colours differ in the side-by-side); ledger rows left unverified (no real-window shot of each).

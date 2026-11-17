@@ -304,9 +304,16 @@ impl Ctl {
     /// A click on Prism's toolbar, menu bar or news bar (prism_bars).
     pub(crate) fn on_bar(&mut self, id: &str) {
         use crate::prism_bars as pb;
-        if id == "news" {
-            self.news_dialog();
-            return;
+        match id {
+            "news" => return self.news_dialog(),
+            "search" => return self.open_palette(),
+            "notify" => return self.notify_dialog(),
+            "tasks" => return self.tasks_dialog(),
+            "rail" => {
+                let compact = self.ui_config()["nav_compact"].as_bool().unwrap_or(false);
+                return self.commit_ui(json!({ "nav_compact": !compact }));
+            }
+            _ => {}
         }
         if let Some(d) = pb::act(id) {
             self.run_bar(d);
@@ -410,6 +417,74 @@ impl Ctl {
     }
 
     /// Prism's News dialog: VortexMC's news is its release notes (index.js `newsDialog`).
+    /// The bell (components/notify.js): the backend's list as text; each row's own action is a button of the dialog.
+    fn notify_dialog(&mut self) {
+        use crate::kit::notify::row;
+        let items = self.core.store.get().notifications["items"]
+            .as_array()
+            .cloned()
+            .unwrap_or_default();
+        let (now, off) = (super::now_s() as i64, super::offset());
+        let rows: Vec<_> = items.iter().take(30).map(|n| row(n, now, off)).collect();
+        let body = if rows.is_empty() {
+            crate::i18n::t("notify.you_are_all_caught_up")
+        } else {
+            rows.iter()
+                .map(|r| {
+                    format!(
+                        "{}{}\n{}  {}",
+                        if r.unread { "\u{25CF} " } else { "" },
+                        r.title,
+                        r.body,
+                        r.meta
+                    )
+                })
+                .collect::<Vec<_>>()
+                .join("\n\n")
+        };
+        self.open_dialog(
+            &crate::i18n::t("notify.notifications"),
+            "wide",
+            &body,
+            vec![],
+            vec![super::dialogs::plain(
+                "close",
+                &crate::i18n::t("common.close"),
+            )],
+            |c, _| c.dialog_close(),
+            None,
+        );
+    }
+
+    /// The downloads pill (components/downloads.js): what is running or recently ended.
+    fn tasks_dialog(&mut self) {
+        use crate::kit::tasks::{parse_tasks, row_view};
+        let all = parse_tasks(&self.core.store.get().tasks);
+        let body = if all.is_empty() {
+            crate::i18n::t("tasks.no_downloads")
+        } else {
+            all.iter()
+                .map(|t| {
+                    let v = row_view(t);
+                    format!("{}\n{}", v.name, v.step)
+                })
+                .collect::<Vec<_>>()
+                .join("\n\n")
+        };
+        self.open_dialog(
+            &crate::i18n::t("common.downloads"),
+            "wide",
+            &body,
+            vec![],
+            vec![super::dialogs::plain(
+                "close",
+                &crate::i18n::t("common.close"),
+            )],
+            |c, _| c.dialog_close(),
+            None,
+        );
+    }
+
     fn news_dialog(&mut self) {
         let version = self
             .ui()

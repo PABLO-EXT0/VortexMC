@@ -45,6 +45,7 @@ export component WrapText inherits Rectangle {
     in property <length> font-size: Theme.fs-md;
     in property <int> font-weight: 400;
     in property <TextHorizontalAlignment> horizontal-alignment: left;
+    in property <string> font-family: Theme.font-sans;
     // reading t.width makes the height follow the width (a Text's own height-for-width is not tracked by its parent)
     property <length> h: max(t.preferred-height, t.width * 0);
     min-height: root.h;
@@ -61,6 +62,7 @@ export component WrapText inherits Rectangle {
         color: root.ink;
         font-size: root.font-size;
         font-weight: root.font-weight;
+        font-family: root.font-family;
         horizontal-alignment: root.horizontal-alignment;
         wrap: word-wrap;
     }

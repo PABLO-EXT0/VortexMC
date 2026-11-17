@@ -57,6 +57,8 @@ export global Theme {
 // The layout's page-body measures (src/skin.rs): Crit's 28 px padding and 980 px column, Prism's square 12 px windows, XMCL's
 // rounded rows. Rust writes them when the layout (or the page: Crit's Home is edge to edge) changes.
 export global Skin {
+    // the window's height: Home's hero scales with it (hero.css)
+    in property <length> win-h: 760px;
     in property <string> look: "vortexlayout";
     in property <length> page-pad: 24px;
     in property <length> col-max: 0px;
