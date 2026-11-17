@@ -52,6 +52,12 @@ pub fn set_route(route_id: &str, title: &str) {
     });
 }
 
+/// A page that names itself (an instance's name) replaces the route's title in the bar, now and on every later paint.
+pub fn set_title(win: &AppWindow, title: &str) {
+    STATE.with(|s| s.borrow_mut().title = title.into());
+    win.global::<LayoutTheme>().set_title(title.into());
+}
+
 /// The instances Crit's rail lists (re-drawn only when what it shows changed: `layout_pages::rail_signature`).
 pub fn set_instances(list: Vec<Value>) -> bool {
     STATE.with(|s| {
@@ -334,6 +340,12 @@ pub fn paint_chrome_sized(win: &AppWindow, t: &Theme, ui: &Value, w: usize, h: u
     g.set_brand_in_rail(ch.brand_in_rail);
     g.set_title_in_bar(ch.title_in_bar);
     g.set_title(title.into());
+    // topbar.js: a page under another one shows the parent as a link and a chevron before its own title
+    let parent = crate::routes::by_id(&route)
+        .and_then(|r| r.parent)
+        .and_then(crate::routes::by_id);
+    g.set_crumb(parent.map(|p| p.label()).unwrap_or_default().into());
+    g.set_crumb_route(parent.map_or("", |p| p.id).into());
     g.set_nav_label(crate::i18n::t("shell.main_nav").into());
     g.set_brand_name(crate::i18n::t("shell.app_name").into());
     let mut all = ch.items.clone();

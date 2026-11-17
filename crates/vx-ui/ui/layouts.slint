@@ -31,6 +31,8 @@ export global LayoutTheme {
     // Crit's rail lists the instances under the pages (the current one selected); empty in the other layouts.
     in property <[NavEntry]> rail-instances;
     in property <string> title;
+    in property <string> crumb;
+    in property <string> crumb-route;
     in property <string> brand-name: "VortexMC";
     in property <string> nav-label: "Main navigation";
     in property <string> instances-label: "Instances";
@@ -311,6 +313,17 @@ component Bar inherits Panel {
             y: (parent.height - self.height) / 2;
             ArrowButton { label: LayoutTheme.back-label; enabled: LayoutTheme.can-back; glyph: LayoutTheme.arrow-back; clicked => { LayoutTheme.history-step(-1); } }
             ArrowButton { label: LayoutTheme.forward-label; enabled: LayoutTheme.can-forward; glyph: LayoutTheme.arrow-forward; clicked => { LayoutTheme.history-step(1); } }
+        }
+        if LayoutTheme.title-in-bar && LayoutTheme.crumb != "": HorizontalLayout {
+            spacing: 4px;
+            Rectangle {
+                width: cl.preferred-width;
+                accessible-role: button;
+                accessible-label: LayoutTheme.crumb;
+                cl := Text { x: 0px; y: 0px; height: parent.height; text: LayoutTheme.crumb; color: ca.has-hover ? LayoutTheme.text-1 : LayoutTheme.text-2; vertical-alignment: center; }
+                ca := TouchArea { mouse-cursor: pointer; clicked => { LayoutTheme.navigate(LayoutTheme.crumb-route); } }
+            }
+            Icon { name: "chevron-right"; size: 16px; tint: LayoutTheme.text-3; y: (parent.height - self.height) / 2; }
         }
         if LayoutTheme.title-in-bar: Text {
             text: LayoutTheme.title;

@@ -243,9 +243,16 @@ impl Ctl {
             .unwrap_or("");
         let tasks = parse_tasks(&st.tasks);
         let plate = header::plate(&p.instance, gstate, started, worst, &tasks, super::now_s());
+        let sky = crate::chrome_parts::skyline_shape(id);
+        d.set_sky_far(ss(&sky.far));
+        d.set_sky_near(ss(&sky.near));
+        d.set_sky_lx(sky.light.0);
+        d.set_sky_ly(sky.light.1);
+        crate::shell_layout::set_title(&w, &plate.page_title);
         d.set_name(ss(&plate.name));
         d.set_subtitle(ss(&plate.sub));
         d.set_channel(ss(plate.channel.as_deref().unwrap_or("")));
+        d.set_status_id(ss(plate.status.id));
         d.set_status_kind(ss(plate.status.kind));
         d.set_status_label(ss(&plate.status.label));
         d.set_clock(ss(plate.clock.as_deref().unwrap_or("")));
@@ -454,6 +461,12 @@ impl Ctl {
     }
 
     pub fn on_act(&mut self, scope: &str, key: &str, action: &str) {
+        self.act_inner(scope, key, action);
+        // an anchor belongs to the press that set it: a later menu from the keyboard must not use it
+        self.anchor = None;
+    }
+
+    fn act_inner(&mut self, scope: &str, key: &str, action: &str) {
         if self.on_instances_act(scope, key, action) {
             return;
         }

@@ -597,6 +597,8 @@ export component Check inherits Rectangle {
     in property <string> label;
     in property <string> hint;
     in property <bool> radio: false;
+    // a list row's tick: the label is only its accessible name
+    in property <bool> bare: false;
     callback toggled(bool);
     opacity: root.disabled ? 0.45 : 1;
     accessible-role: AccessibleRole.checkbox;
@@ -618,7 +620,7 @@ export component Check inherits Rectangle {
             if root.indeterminate && !root.checked: Rectangle { width: 10px; height: 2px; background: Theme.on-accent; }
             if root.radio && root.checked: Rectangle { width: 8px; height: 8px; border-radius: 4px; background: Theme.accent; }
         }
-        VerticalLayout {
+        if !root.bare: VerticalLayout {
             WrapText { text: root.label; ink: Theme.text-1; }
             if root.hint != "": WrapText { text: root.hint; ink: Theme.text-3; font-size: Theme.fs-sm; }
         }
@@ -806,6 +808,7 @@ export component MenuView inherits Rectangle {
             }
         }
     }
+    public function focus-menu() { fs.focus(); }
     fs := FocusScope {
         key-pressed(e) => {
             if e.text == Key.DownArrow { root.key("ArrowDown"); return accept; }
@@ -1045,12 +1048,15 @@ export component EmptyCard inherits Rectangle {
         padding: Theme.space-6;
         spacing: Theme.space-2;
         alignment: center;
-        if root.icon != "": Rectangle {
-            width: 48px;
-            height: 48px;
-            border-radius: 24px;
-            background: root.danger ? Theme.danger-soft : Theme.accent-soft;
-            Icon { name: root.icon; size: 24px; tint: root.danger ? Theme.danger : Theme.accent-text; x: 12px; y: 12px; }
+        if root.icon != "": HorizontalLayout {
+            alignment: center;
+            Rectangle {
+                width: 48px;
+                height: 48px;
+                border-radius: 24px;
+                background: root.danger ? Theme.danger-soft : Theme.accent-soft;
+                Icon { name: root.icon; size: 24px; tint: root.danger ? Theme.danger : Theme.accent-text; x: 12px; y: 12px; }
+            }
         }
         WrapText { text: root.title; ink: Theme.text-1; font-size: Theme.fs-lg; font-weight: 600; horizontal-alignment: center; }
         WrapText { text: root.body; ink: Theme.text-2; horizontal-alignment: center; }

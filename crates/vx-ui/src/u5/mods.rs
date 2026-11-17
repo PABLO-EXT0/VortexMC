@@ -11,6 +11,8 @@ pub const FILTER_FROM: usize = 8;
 pub const SEARCH_MS: u64 = 200;
 /// First guess for a row's height; each row is measured once shown.
 pub const ROW_PX: f32 = 64.0;
+/// A row whose marks sit on a second line (mods.css container query, a list of 600 px or less).
+pub const ROW_PX_WRAPPED: f32 = 104.0;
 
 pub fn list_mods(id: &str) -> Call {
     call("list_mods", vec![id.into()])

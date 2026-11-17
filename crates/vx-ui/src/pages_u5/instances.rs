@@ -14,8 +14,8 @@ pub(crate) struct List {
     pub ui: instances::State,
 }
 
-pub(crate) const CARD_MIN: f32 = 300.0;
-pub(crate) const GAP: f32 = 12.0;
+pub(crate) const CARD_MIN: f32 = 288.0;
+pub(crate) const GAP: f32 = 16.0;
 pub(crate) const PAD: f32 = 24.0;
 
 impl Ctl {
@@ -202,6 +202,7 @@ impl Ctl {
                         .map(|s| s.0)
                         .unwrap_or_default(),
                 );
+                let sky = crate::chrome_parts::skyline_shape(id);
                 ICard {
                     key: ss(id),
                     name: ss(&inst.name),
@@ -209,6 +210,11 @@ impl Ctl {
                     mark: ss(&card::type_mark(i)),
                     status_kind: ss(status.kind),
                     status_label: ss(&status.label),
+                    status_id: ss(status.id),
+                    sky_far: ss(&sky.far),
+                    sky_near: ss(&sky.near),
+                    sky_lx: sky.light.0,
+                    sky_ly: sky.light.1,
                     meta: ss(&card::meta_line(i, &status, now)),
                     progress: status.progress.map_or(-1.0, |p| p as f32),
                     play_label: ss(&pv.label),
@@ -236,6 +242,7 @@ impl Ctl {
         };
         let cw = (avail - GAP * (cols as f32 - 1.0)) / cols as f32;
         d.set_card_width(cw);
+        d.set_card_height(if l.ui.view == "list" { 72.0 } else { 176.0 });
         let rows: Vec<ICardRow> = cards
             .chunks(cols)
             .map(|c| ICardRow {

@@ -3,7 +3,7 @@
 
 use super::{act, field, model, ss, Ctl, FieldEv};
 use crate::i18n::t;
-use crate::shell::ui::{IBadge, IData, IFilter, ILine, IRow, IShot, IShotRow};
+use crate::shell::ui::{IAside, IBadge, IGroup, IData, IFilter, ILine, IRow, IShot, IShotRow};
 use crate::u5::{
     self, backups, console, health, issues, modpack, mods, pics, repair, screenshots, servers,
     settings, worlds,
@@ -26,6 +26,28 @@ fn row() -> IRow {
         progress: -1.0,
         ..Default::default()
     }
+}
+
+/// A sheet's fields as cards: a `cardbreak` field starts the next card; headings inside a card are its sections.
+fn groups(fields: Vec<crate::shell::ui::IField>, break_every_head: bool) -> Vec<IGroup> {
+    let mut out: Vec<IGroup> = vec![];
+    let mut cur: Vec<crate::shell::ui::IField> = vec![];
+    for f in fields {
+        let kind = f.kind.to_string();
+        if kind == "cardbreak" || (break_every_head && kind == "head" && !cur.is_empty()) {
+            if !cur.is_empty() {
+                out.push(IGroup { title: ss(""), fields: model(std::mem::take(&mut cur)) });
+            }
+            if kind == "cardbreak" {
+                continue;
+            }
+        }
+        cur.push(f);
+    }
+    if !cur.is_empty() {
+        out.push(IGroup { title: ss(""), fields: model(cur) });
+    }
+    out
 }
 
 fn badge(kind: &str, text: &str) -> IBadge {
@@ -571,16 +593,35 @@ impl Ctl {
             d.set_mods_empty_title(ss(&nt));
             d.set_mods_empty_body(ss(&nb));
         }
-        // the window: only rows near the view are widgets (the 300-mod budget)
+        // the window: only rows near the view are widgets (the 300-mod budget). mods.css: in a list of 600 px or less the
+        // marks and the update button go under the name, which makes that row taller.
         let n = rows.len();
-        let rowh = mods::ROW_PX;
-        let first = (((p.mods_scroll - 600.0) / rowh).floor().max(0.0) as usize).min(n);
-        let last = (((p.mods_scroll + p.mods_view + 600.0) / rowh).ceil() as usize).min(n);
+        let pad = f64::from(w.global::<crate::shell::ui::Skin>().get_page_pad());
+        let panel = f64::from(self.width) - pad * 2.0;
+        let inner = if panel >= 820.0 { panel - 312.0 - 16.0 } else { panel } - 32.0;
+        let wrapped = inner <= 600.0;
         let busy = p.mods.busy || running;
+        let all: Vec<mods::Row> = rows
+            .iter()
+            .map(|m| mods::row(m, p.mods.updates.get(m["path"].as_str().unwrap_or(""))))
+            .collect();
+        let second = |r: &mods::Row| {
+            wrapped && (r.damaged.is_some() || r.problem.is_some() || r.dependency.is_some() || r.prov.is_some() || r.update.is_some())
+        };
+        let mut ys = Vec::with_capacity(n);
+        let mut total = 0.0f32;
+        for r in &all {
+            ys.push(total);
+            total += if second(r) { mods::ROW_PX_WRAPPED } else { mods::ROW_PX };
+        }
+        let top = (p.mods_scroll - 600.0) as f32;
+        let bottom = (p.mods_scroll + p.mods_view + 600.0) as f32;
+        let first = ys.partition_point(|y| *y + mods::ROW_PX_WRAPPED < top).min(n);
+        let last = ys.partition_point(|y| *y <= bottom).min(n);
         let mut out = vec![];
         let mut want = vec![];
-        for (i, m) in rows.iter().enumerate().take(last).skip(first) {
-            let r = mods::row(m, p.mods.updates.get(m["path"].as_str().unwrap_or("")));
+        for i in first..last {
+            let (m, r) = (&rows[i], &all[i]);
             let mut ir = row();
             ir.key = ss(&r.path);
             ir.title = ss(&r.title);
@@ -588,8 +629,9 @@ impl Ctl {
             ir.toggle = i32::from(r.enabled);
             ir.dim = !r.enabled;
             ir.icon = ss("puzzle");
-            ir.y = i as f32 * rowh;
-            ir.h = rowh;
+            ir.y = ys[i];
+            ir.wrap = second(r);
+            ir.h = if ir.wrap { mods::ROW_PX_WRAPPED } else { mods::ROW_PX };
             if let Some(Some(dec)) = p.mod_pics.peek(&r.path) {
                 ir.pic = image_of(dec);
                 ir.has_pic = true;
@@ -613,30 +655,34 @@ impl Ctl {
             }
             ir.badges = model(badges);
             let mut acts = vec![];
+            let mut sub_acts = vec![];
             if let Some(u) = &r.update {
-                acts.push(act("update", "refresh-cw", u, !busy, false));
+                let a = act("update", "refresh-cw", u, !busy, false);
+                if ir.wrap { sub_acts.push(a) } else { acts.push(a) }
             }
             if r.can_versions {
                 acts.push(act("versions", "layers", "", !busy, false));
             }
             acts.push(act("remove", "trash-2", "", !busy, false));
             ir.acts = model(acts);
+            ir.acts_sub = model(sub_acts);
             out.push(ir);
         }
         d.set_mod_rows(model(out));
-        d.set_mod_total(n as f32 * rowh);
+        d.set_mod_total(total);
         // the aside: loader, packs, modpack
         let lc = u5::loader::card(&p.instance);
         let pk = u5::content::packs();
-        let mut aside = vec![field("head", "", &lc.title), field("note", "", &lc.line)];
+        let card = |title: &str, text: String, buttons: Vec<crate::shell::ui::IField>, inline: bool| IAside {
+            title: ss(title),
+            text: ss(&text),
+            buttons: model(buttons),
+            inline,
+        };
         let mut b = field("button", "loader", &lc.button);
         b.enabled = !running;
-        aside.push(b);
-        aside.push(field("head", "", &pk.title));
-        aside.push(field("note", "", &pk.text));
-        let mut b = field("button", "packs", &pk.open);
-        b.icon = ss("image");
-        aside.push(b);
+        let mut pb = field("button", "packs", &pk.open);
+        pb.icon = ss("image");
         let mc = modpack::card(
             p.modpack.as_ref(),
             p.modpack_update.as_ref(),
@@ -644,29 +690,32 @@ impl Ctl {
             p.busy,
             running,
         );
-        aside.push(field("head", "", &mc.title));
-        aside.push(field("note", "", &mc.sub));
+        let mut mb = vec![];
         if let Some(u) = &mc.update_button {
             let mut b = field("button", "modpack-update", u);
             b.primary = true;
-            aside.push(b);
+            mb.push(b);
         }
         if let Some((l, off)) = &mc.check_button {
             let mut b = field("button", "modpack-check", l);
             b.enabled = !off;
-            aside.push(b);
+            mb.push(b);
         }
         if let Some(l) = &mc.browse {
-            aside.push(field("button", "modpack-browse", l));
+            mb.push(field("button", "modpack-browse", l));
         }
-        if let Some(n) = &mc.from_file_note {
-            aside.push(field("note", "", n));
+        let mut eb = field("button", "export", &mc.export);
+        eb.icon = ss("upload");
+        mb.push(eb);
+        let mut text = mc.sub.clone();
+        for n in [&mc.from_file_note, &mc.stop_note].into_iter().flatten() {
+            text = format!("{text}\n{n}");
         }
-        if let Some(n) = &mc.stop_note {
-            aside.push(field("note", "", n));
-        }
-        aside.push(field("button", "export", &mc.export));
-        d.set_aside_fields(model(aside));
+        d.set_aside_cards(model(vec![
+            card(&lc.title, lc.line.clone(), vec![b], true),
+            card(&pk.title, pk.text.clone(), vec![pb], true),
+            card(&mc.title, text, mb, false),
+        ]));
         let _ = loader;
         let id = p.id.clone();
         // ask for the pictures of the rows that came into the window
@@ -1060,13 +1109,9 @@ impl Ctl {
         d.set_worlds_title(ss(&title));
         d.set_worlds_sub(ss(&sub));
         let (et, eb) = worlds::empty();
-        d.set_worlds_empty(ss(
-            &if p.worlds.worlds.as_ref().is_some_and(Vec::is_empty) {
-                format!("{et}. {eb}")
-            } else {
-                String::new()
-            },
-        ));
+        let none = p.worlds.worlds.as_ref().is_some_and(Vec::is_empty);
+        d.set_worlds_empty_title(ss(if none { &et } else { "" }));
+        d.set_worlds_empty(ss(if none { &eb } else { "" }));
         let (now, off) = (super::now_s() as i64, super::offset());
         let rows = p.worlds.rows(running, now, off);
         d.set_world_rows(model(
@@ -1154,10 +1199,8 @@ impl Ctl {
         let bl = backups::build(&p.worlds.backups, running, p.horizon, off);
         d.set_backups_title(ss(&bl.heading));
         d.set_backups_note(ss(&bl.note));
-        d.set_backups_empty(ss(&bl
-            .empty
-            .map(|e| format!("{}. {}", e.0, e.1))
-            .unwrap_or_default()));
+        d.set_backups_empty_title(ss(bl.empty.as_ref().map_or("", |e| e.0.as_str())));
+        d.set_backups_empty(ss(bl.empty.as_ref().map_or("", |e| e.1.as_str())));
         let mut brows = vec![];
         for day in &bl.days {
             let mut h = row();
@@ -2261,7 +2304,8 @@ impl Ctl {
                             ir.badges = model(vec![badge(k, &l)]);
                         }
                     }
-                    ir.acts = model(vec![act(ir.key.as_str(), r.icon, &r.button, !off_b, false)]);
+                    ir.wrap = true;
+                    ir.acts_sub = model(vec![act(ir.key.as_str(), r.icon, &r.button, !off_b, false)]);
                     ir
                 })
                 .collect();
@@ -2392,14 +2436,19 @@ impl Ctl {
                     }
                     "window" => {
                         let (wl, by, hl) = settings::window_unit_labels();
-                        f.push(field("note", "", &r.label));
-                        f.push(num("width", &wl, &r.hint, &p.instance["width"]));
-                        f.push(field("note", "", &by));
-                        f.push(num("height", &hl, "", &p.instance["height"]));
+                        let _ = (&wl, &hl);
+                        let w = num("width", &r.label, &r.hint, &p.instance["width"]);
+                        let h = num("height", &r.label, "", &p.instance["height"]);
+                        let mut x = field("pair", "window", &r.label);
+                        x.hint = ss(&r.hint);
+                        x.text = w.text.clone();
+                        x.placeholder = w.placeholder.clone();
+                        x.options = model(vec![h.text.clone(), ss(&by), ss("px")]);
+                        f.push(x);
                     }
                     "preset" => {
                         let (opts, bound) = settings::preset_options(&ui, &p.id);
-                        let mut x = field("radio", "preset", &r.label);
+                        let mut x = field("select", "preset", &r.label);
                         x.hint = ss(&r.hint);
                         x.current = opts.iter().position(|o| o.0 == bound).unwrap_or(0) as i32;
                         x.options = model(opts.iter().map(|o| ss(&o.1)).collect());
@@ -2425,6 +2474,7 @@ impl Ctl {
         }
         if !p.horizon {
             let (title, sub) = u5::performance::head();
+            f.push(field("cardbreak", "", ""));
             f.push(field("head", "", &title));
             f.push(field("note", "", &sub));
             if let Some(v) = &p.perf {
@@ -2477,12 +2527,13 @@ impl Ctl {
             }
         }
         let (dt, dtext, dact) = settings::danger();
+        f.push(field("cardbreak", "", ""));
         f.push(field("head", "", &dt));
         f.push(field("note", "", &dtext));
         let mut b = field("button", "delete", &dact);
         b.danger = true;
         f.push(b);
-        d.set_settings_fields(model(f));
+        d.set_settings_groups(model(groups(f, false)));
     }
 
     fn setting_event(&mut self, key: &str, ev: FieldEv) {
@@ -2745,7 +2796,7 @@ impl Ctl {
             r.hint = ss(&tx.rounded_hint);
             r.on = v["radius"].as_i64().unwrap_or(12) > 0;
             f.push(r);
-            let mut font = field("radio", "font", &tx.font);
+            let mut font = field("select", "font", &tx.font);
             font.hint = ss(&tx.font_hint);
             font.options = model(crate::presets::FONTS.iter().map(|x| ss(x)).collect());
             font.current = crate::presets::FONTS
@@ -2772,7 +2823,7 @@ impl Ctl {
             f.push(path);
         } else if !on {
             let (opts, bound) = settings::preset_options(&ui, &p.id);
-            let mut x = field("radio", "preset", &t("appearance.instance_preset"));
+            let mut x = field("select", "preset", &t("appearance.instance_preset"));
             x.hint = ss(&t("appearance.instance_preset_hint"));
             x.current = opts.iter().position(|o| o.0 == bound).unwrap_or(0) as i32;
             x.options = model(opts.iter().map(|o| ss(&o.1)).collect());
@@ -2801,7 +2852,7 @@ impl Ctl {
             b.hint = ss("danger");
             f.push(b);
         }
-        w.global::<IData>().set_appearance_fields(model(f));
+        w.global::<IData>().set_appearance_groups(model(groups(f, true)));
     }
 
     fn appearance_event(&mut self, key: &str, ev: FieldEv) {

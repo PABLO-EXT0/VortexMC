@@ -10,7 +10,7 @@ import { Gallery, GalleryData } from "gallery.slint";
 import { U6Host, U6Data, U6Tag, U6Act, U6ActRow, U6Notice, U6Card, U6Row, U6Block } from "u6.slint";
 import { Sfx, Icon, IconSet, PaletteView, MenuRow, TabInfo, PaletteLine, Swatch, VRow } from "kit.slint";
 import { U7Page, SData, SNav, SHit } from "settings.slint";
-import { IData, InstancesPage, InstancePage, U5Dialog, U5Toast, IAct, IBadge, IRow, ICard, ICardRow, IFilter, ITile, IKV, IShot, IShotRow, IStep, ILine, IField } from "instances.slint";
+import { IData, InstancesPage, InstancePage, U5Dialog, U5Toast, U5Menu, IGroup, IAside, IAct, IBadge, IRow, ICard, ICardRow, IFilter, ITile, IKV, IShot, IShotRow, IStep, ILine, IField } from "instances.slint";
 import { PagesU4, U4, MarkRow, AcctRow, CardRow, StatRow, StepRow, KV, NoteRow, ChoiceRow, RowMenu } from "pages_u4.slint";
 import "../assets/fonts/inter-latin-wght-normal.ttf";
 import "../assets/fonts/onest-latin-wght-normal.ttf";
@@ -23,7 +23,7 @@ import "../assets/fonts/material-icons.ttf";
 
 export { SData, SNav, SHit }
 export { U6Data, U6Tag, U6Act, U6ActRow, U6Notice, U6Card, U6Row, U6Block }
-export { IData, IAct, IBadge, IRow, ICard, ICardRow, IFilter, ITile, IKV, IShot, IShotRow, IStep, ILine, IField }
+export { IData, IGroup, IAside, IAct, IBadge, IRow, ICard, ICardRow, IFilter, ITile, IKV, IShot, IShotRow, IStep, ILine, IField }
 export { Bodies, PTile, PRow }
 export { Theme, Skin, GalleryData, IconSet, Sfx, MenuRow, TabInfo, PaletteLine, Swatch, VRow, U4, MarkRow, AcctRow, CardRow, StatRow, StepRow, KV, NoteRow, ChoiceRow, RowMenu }
 
@@ -272,6 +272,7 @@ export component AppWindow inherits Window {
     }
 
     U5Dialog { }
+    U5Menu { }
     U5Toast { }
 
     // resize grips for a frameless window: the right and bottom edges and the corner (titlebar.js)

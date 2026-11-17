@@ -5,7 +5,7 @@
 
 import { Theme, Skin } from "theme.slint";
 import { PrismTiles, SideTabs, SelList, Bodies } from "bodies.slint";
-import { ToastView, Btn, Chip, Badge, Banner, Icon, Field, Check, Switch, TabsRow, TabInfo, Segmented, SliderBar, ProgressBar, StatusChip, EmptyCard, SignalBars, DialogFrame, Sfx } from "kit.slint";
+import { WrapText, MenuRow, MenuView, AnchoredPopup, SelectFace, ToastView, Btn, Chip, Badge, Banner, Icon, Field, Check, Switch, TabsRow, TabInfo, Segmented, SliderBar, ProgressBar, StatusChip, EmptyCard, SignalBars, DialogFrame, Sfx } from "kit.slint";
 
 export struct IAct { id: string, icon: string, label: string, enabled: bool, danger: bool }
 export struct IBadge { kind: string, text: string }
@@ -19,6 +19,8 @@ export struct IRow {
     has-pic: bool,
     badges: [IBadge],
     acts: [IAct],
+    acts-sub: [IAct],  // wrapped rows: the labelled buttons that go under the name with the badges
+    wrap: bool,        // a second line (css container query: marks go under the name in a narrow list)
     toggle: int,   // -1 none, 0 off, 1 on
     pick: int,     // -1 none, 0 unchecked, 1 checked
     dim: bool,
@@ -34,6 +36,11 @@ export struct ICard {
     mark: string,
     status-kind: string,
     status-label: string,
+    status-id: string,
+    sky-far: string,
+    sky-near: string,
+    sky-lx: int,
+    sky-ly: int,
     meta: string,
     progress: float,
     play-label: string,
@@ -73,6 +80,9 @@ export struct IField {
     icons: [string],  // U7: per button of an `actions` row: icon ("" shows the label)
 }
 
+export struct IGroup { title: string, fields: [IField] }
+export struct IAside { title: string, text: string, buttons: [IField], inline: bool }
+
 export global IData {
     in-out property <string> page: "";   // "" | instances | instance
     // ---- instances page
@@ -97,7 +107,7 @@ export global IData {
     in property <string> filter-label;
     in property <[ICardRow]> card-rows;
     in property <length> card-width;
-    in property <length> card-height: 132px;
+    in property <length> card-height: 176px;
     // ---- instance page
     in property <string> not-found-title;
     in property <string> not-found-body;
@@ -110,6 +120,11 @@ export global IData {
     in property <string> status-label;
     in property <string> clock;
     in property <image> plate-pic;
+    in property <string> status-id;
+    in property <string> sky-far;
+    in property <string> sky-near;
+    in property <int> sky-lx;
+    in property <int> sky-ly;
     in property <string> play-label;
     in property <string> play-icon;
     in property <bool> play-primary;
@@ -153,10 +168,12 @@ export global IData {
     in property <string> mods-filter-label;
     in property <string> mods-empty-title;
     in property <string> mods-empty-body;
-    in property <[IField]> aside-fields;
+    in property <[IAside]> aside-cards;
     in property <string> worlds-title;
     in property <string> worlds-sub;
     in property <string> worlds-empty;
+    in property <string> worlds-empty-title;
+    in property <string> backups-empty-title;
     in property <string> worlds-selected;
     in property <[IAct]> worlds-bar;
     in property <string> worlds-progress;
@@ -209,8 +226,8 @@ export global IData {
     in property <string> repair-sub;
     in property <string> repair-progress;
     in property <float> repair-bar: -1;
-    in property <[IField]> settings-fields;
-    in property <[IField]> appearance-fields;
+    in property <[IGroup]> settings-groups;
+    in property <[IGroup]> appearance-groups;
     // ---- dialog (one generic form dialog: asks, confirms, risks, server, loader, export, new instance)
     in property <bool> dialog-open;
     in property <string> dialog-title;
@@ -241,6 +258,22 @@ export global IData {
     callback dialog-act(string);
     callback dialog-closed();
     callback open-link(string);
+    // ---- the floating menu (the "..." buttons, a card's context menu, a select): anchored to the control that opened it
+    in-out property <bool> pmenu-open;
+    in property <[MenuRow]> pmenu-rows;
+    in property <string> pmenu-label;
+    in property <length> pmenu-ax;
+    in property <length> pmenu-ay;
+    in property <length> pmenu-aw;
+    in property <length> pmenu-ah;
+    in property <length> pmenu-w: 220px;
+    in property <length> pmenu-h: 200px;
+    in property <bool> pmenu-end;
+    callback anchor(length, length, length, length);   // window rectangle of the control that was just pressed
+    callback pmenu-chosen(int);
+    callback pmenu-closed();
+    callback field-open(string, string, length, length, length, length);
+    callback select-open(string, length, length, length, length);   // scope, window rectangle of the closed select
     // ---- toast (kind info | success | warning | error)
     in property <bool> toast-open;
     in property <string> toast-kind: "info";
@@ -248,6 +281,23 @@ export global IData {
     in property <string> toast-undo;
     callback toast-dismissed();
     callback toast-undone();
+}
+
+// A closed select (controls.js select): shows the chosen option; its list hangs under it as the floating menu.
+component SelectBox inherits Rectangle {
+    in property <[string]> options;
+    in property <int> current;
+    in property <string> label;
+    in property <string> scope;
+    in property <length> w: 180px;
+    width: root.w;
+    height: Theme.control-h;
+    sf := SelectFace {
+        width: parent.width;
+        text: root.current >= 0 && root.current < root.options.length ? root.options[root.current] : "";
+        label: root.label;
+        open(kb) => { IData.select-open(root.scope, sf.absolute-position.x, sf.absolute-position.y, sf.width, sf.height); }
+    }
 }
 
 component Panel inherits Rectangle {
@@ -265,9 +315,8 @@ component Title inherits Text {
     accessible-role: text;
 }
 
-component Dim inherits Text {
-    color: Theme.text-2;
-    wrap: word-wrap;
+component Dim inherits WrapText {
+    ink: Theme.text-2;
 }
 
 component ActRow inherits HorizontalLayout {
@@ -276,7 +325,7 @@ component ActRow inherits HorizontalLayout {
     in property <string> key;
     spacing: Theme.space-2;
     alignment: end;
-    for a in root.acts: Btn {
+    for a in root.acts: ab := Btn {
         label: a.icon != "" && a.label == "" ? "" : a.label;
         a11y: a.label;
         icon: a.icon;
@@ -284,31 +333,47 @@ component ActRow inherits HorizontalLayout {
         size: "sm";
         variant: a.danger ? "danger-quiet" : "secondary";
         disabled: !a.enabled;
-        clicked => { IData.act(root.scope, root.key, a.id); }
+        clicked => { IData.anchor(ab.absolute-position.x, ab.absolute-position.y, ab.width, ab.height); IData.act(root.scope, root.key, a.id); }
     }
 }
 
-// One row of a list: leading toggle or checkbox, picture or icon, title and sub line, badges, action buttons.
+// The badges of a row; a quiet "all good" mark is only a green tick.
+component RowMarks inherits HorizontalLayout {
+    in property <IRow> it;
+    spacing: Theme.space-2;
+    for b in root.it.badges: HorizontalLayout {
+        if b.kind == "ok" && b.text == "✓": Icon { name: "circle-check"; size: 16px; tint: Theme.ok; y: (parent.height - self.height) / 2; }
+        if !(b.kind == "ok" && b.text == "✓"): VerticalLayout { alignment: center; Badge { text: b.text; kind: b.kind; } }
+    }
+}
+
+// One row of a list (.list-row): flat, a hairline under it. Line one: leading toggle or checkbox, picture or icon, title and
+// sub line, badges, action buttons. A wrapped row puts the badges and labelled buttons on a second line under the name.
 component RowView inherits Rectangle {
     in property <IRow> it;
     in property <string> scope;
-    height: root.it.h;
+    // a row of a short list takes the height its text needs; a virtual list gives every row the height Rust chose
+    in property <bool> grow: false;
+    property <length> pic: root.scope == "mods" ? 24px : 32px;
+    property <length> lead: (root.it.pick >= 0 ? 36px : 0px) + (root.it.toggle >= 0 ? 52px : 0px) + (root.it.has-pic || root.it.icon != "" ? root.pic + Theme.space-3 : 0px);
+    height: root.grow ? rowlay.preferred-height : root.it.h;
     accessible-role: AccessibleRole.list-item;
     accessible-label: root.it.title;
-    Rectangle {
-        x: 0;
-        y: 2px;
-        width: parent.width;
-        height: parent.height - 4px;
-        border-radius: Theme.radius-sm;
-        background: Theme.surface-1;
+    Rectangle { y: parent.height - 1px; height: 1px; background: Skin.rule; }
+    rowlay := VerticalLayout {
+        padding-left: Theme.space-2;
+        padding-right: Theme.space-2;
+        padding-top: Theme.space-3;
+        padding-bottom: Theme.space-3;
+        spacing: Theme.space-3;
+        alignment: center;
         opacity: root.it.dim ? 0.6 : 1;
         HorizontalLayout {
-            padding-left: Theme.space-3;
-            padding-right: Theme.space-3;
             spacing: Theme.space-3;
             if root.it.pick >= 0: Check {
                 checked: root.it.pick == 1;
+                bare: true;
+                width: 24px;
                 label: root.it.title;
                 y: (parent.height - self.height) / 2;
                 toggled(on) => { IData.toggled(root.scope + ".pick", root.it.key, on); }
@@ -321,40 +386,43 @@ component RowView inherits Rectangle {
             }
             if root.it.has-pic: Image {
                 source: root.it.pic;
-                width: 40px;
-                height: 40px;
+                width: root.pic;
+                height: root.pic;
                 y: (parent.height - self.height) / 2;
                 image-fit: cover;
             }
             if !root.it.has-pic && root.it.icon != "": Rectangle {
-                width: 40px;
-                height: 40px;
+                width: root.pic;
+                height: root.pic;
                 y: (parent.height - self.height) / 2;
                 border-radius: Theme.radius-sm;
                 background: Theme.surface-2;
-                Icon { name: root.it.icon; size: 20px; tint: Theme.text-2; x: (parent.width - self.width) / 2; y: (parent.height - self.height) / 2; }
+                Icon { name: root.it.icon; size: root.pic * 0.6; tint: Theme.text-2; x: (parent.width - self.width) / 2; y: (parent.height - self.height) / 2; }
             }
             VerticalLayout {
                 horizontal-stretch: 1;
                 alignment: center;
-                spacing: 2px;
-                Text { text: root.it.title; color: Theme.text-1; overflow: elide; }
-                if root.it.sub != "": Text { text: root.it.sub; color: Theme.text-3; font-size: Theme.fs-xs; overflow: elide; }
-                if root.it.extra != "": Text { text: root.it.extra; color: Theme.text-2; font-size: Theme.fs-xs; overflow: elide; }
+                if !root.grow: Text { text: root.it.title; color: root.it.dim ? Theme.text-2 : Theme.text-1; font-weight: 500; overflow: elide; }
+                if !root.grow && root.it.sub != "": Text { text: root.it.sub; color: Theme.text-2; font-size: Theme.fs-xs; overflow: elide; }
+                if !root.grow && root.it.extra != "": Text { text: root.it.extra; color: Theme.text-2; font-size: Theme.fs-xs; overflow: elide; }
+                if root.grow: WrapText { text: root.it.title; ink: root.it.dim ? Theme.text-2 : Theme.text-1; font-weight: 500; }
+                if root.grow && root.it.sub != "": WrapText { text: root.it.sub; ink: Theme.text-2; font-size: Theme.fs-sm; }
+                if root.grow && root.it.extra != "": WrapText { text: root.it.extra; ink: Theme.text-2; font-size: Theme.fs-xs; }
                 if root.it.progress >= 0: ProgressBar { value: root.it.progress; }
             }
             if root.it.signal >= 0: SignalBars { level: root.it.signal; label: root.it.title; y: (parent.height - self.height) / 2; }
-            VerticalLayout {
-                alignment: center;
-                HorizontalLayout {
-                    spacing: Theme.space-2;
-                    for b in root.it.badges: Badge { text: b.text; kind: b.kind; }
-                }
-            }
+            if !root.it.wrap: RowMarks { it: root.it; }
             VerticalLayout {
                 alignment: center;
                 ActRow { acts: root.it.acts; scope: root.scope; key: root.it.key; }
             }
+        }
+        if root.it.wrap: HorizontalLayout {
+            padding-left: root.lead;
+            spacing: Theme.space-2;
+            alignment: start;
+            RowMarks { it: root.it; }
+            ActRow { acts: root.it.acts-sub; scope: root.scope; key: root.it.key; alignment: start; }
         }
     }
 }
@@ -395,14 +463,19 @@ component StaticRows inherits VerticalLayout {
     in property <[IRow]> rows;
     in property <string> scope;
     spacing: 0px;
-    for r in root.rows: RowView { it: r; scope: root.scope; }
+    for r in root.rows: RowView { it: r; scope: root.scope; grow: true; }
 }
 
 component FieldView inherits Rectangle {
     in property <IField> f;
     in property <string> scope;
+    // .sheet-row: a hairline above, label 2fr and control 3fr
+    in property <bool> sheet: false;
     height: self.preferred-height;
+    if root.sheet && root.f.kind != "head" && root.f.kind != "note" && root.f.kind != "button" && root.f.kind != "banner" && root.f.kind != "actions": Rectangle { x: 0px; y: 0px; width: parent.width; height: 1px; background: Skin.rule; }
     VerticalLayout {
+        padding-top: root.sheet ? Theme.space-3 : 0px;
+        padding-bottom: root.sheet ? Theme.space-3 : 0px;
         spacing: Theme.space-2;
         if root.f.kind == "head": Title { text: root.f.label; }
         if root.f.kind == "note": Dim { text: root.f.label; }
@@ -442,16 +515,31 @@ component FieldView inherits Rectangle {
         if root.f.kind != "head" && root.f.kind != "note" && root.f.kind != "button" && root.f.kind != "banner" && root.f.kind != "actions": HorizontalLayout {
             spacing: Theme.space-4;
             VerticalLayout {
-                horizontal-stretch: 1;
+                horizontal-stretch: root.sheet ? 2 : 1;
                 alignment: center;
-                Text { text: root.f.label; color: Theme.text-1; wrap: word-wrap; }
-                if root.f.hint != "": Text { text: root.f.hint; color: Theme.text-3; font-size: Theme.fs-xs; wrap: word-wrap; }
-                if root.f.error != "": Text { text: root.f.error; color: Theme.danger; font-size: Theme.fs-xs; wrap: word-wrap; }
+                spacing: Theme.space-1;
+                WrapText { text: root.f.label; ink: Theme.text-1; }
+                if root.f.hint != "": WrapText { text: root.f.hint; ink: Theme.text-2; font-size: Theme.fs-sm; }
+                if root.f.error != "": WrapText { text: root.f.error; ink: Theme.danger; font-size: Theme.fs-xs; }
             }
             VerticalLayout {
                 alignment: center;
-                min-width: 220px;
-                max-width: 320px;
+                horizontal-stretch: root.sheet ? 3 : 0;
+                min-width: root.sheet ? 0px : 220px;
+                max-width: root.sheet ? 100000px : 320px;
+                if root.f.kind == "select": sel := SelectFace {
+                    text: root.f.current >= 0 && root.f.current < root.f.options.length ? root.f.options[root.f.current] : "";
+                    label: root.f.label;
+                    open(kb) => { IData.field-open(root.scope, root.f.key, sel.absolute-position.x, sel.absolute-position.y, sel.width, sel.height); }
+                }
+                if root.f.kind == "pair": HorizontalLayout {
+                    spacing: Theme.space-2;
+                    Field { text: root.f.text; placeholder: root.f.placeholder; label: root.f.label; edited(v) => { IData.field-edited(root.scope, "width", v); } committed(v) => { IData.field-committed(root.scope, "width", v); } }
+                    Text { text: root.f.options.length > 2 ? root.f.options[2] : ""; color: Theme.text-2; vertical-alignment: center; }
+                    Text { text: root.f.options.length > 1 ? root.f.options[1] : ""; color: Theme.text-2; vertical-alignment: center; }
+                    Field { text: root.f.options.length > 0 ? root.f.options[0] : ""; placeholder: root.f.placeholder; label: root.f.label; edited(v) => { IData.field-edited(root.scope, "height", v); } committed(v) => { IData.field-committed(root.scope, "height", v); } }
+                    Text { text: root.f.options.length > 2 ? root.f.options[2] : ""; color: Theme.text-2; vertical-alignment: center; }
+                }
                 if root.f.kind == "text" || root.f.kind == "number": Field {
                     text: root.f.text;
                     placeholder: root.f.placeholder;
@@ -523,67 +611,116 @@ export component FormList inherits VerticalLayout {
 
 // ---------------------------------------------------------------- Instances page
 
+// skyline.js: two ridges of blocks and one small light; a slice crop (xMidYMax) keeps the blocks square at every size.
+component Skyline inherits Rectangle {
+    in property <string> far;
+    in property <string> near;
+    in property <int> lx;
+    in property <int> ly;
+    in property <color> light: Theme.text-3;
+    property <float> k: max(self.width / 480px, self.height / 72px);
+    background: Theme.surface-2;
+    clip: true;
+    Path { width: 480px * root.k; height: 72px * root.k; x: (root.width - self.width) / 2; y: root.height - self.height; viewbox-width: 480; viewbox-height: 72; commands: root.far; fill: Theme.surface-3.mix(Theme.text-3, 0.8); }
+    Path { width: 480px * root.k; height: 72px * root.k; x: (root.width - self.width) / 2; y: root.height - self.height; viewbox-width: 480; viewbox-height: 72; commands: root.near; fill: Theme.surface-1; }
+    Rectangle { x: (root.width - 480px * root.k) / 2 + root.lx * 1px * root.k; y: root.height - 72px * root.k + root.ly * 1px * root.k; width: 4px * root.k; height: 4px * root.k; background: root.light; }
+}
+
+// instances.css .instance-card: the skyline across the top (a column on the left in the list view), the name and what it
+// is, the state chips and hours, and Play bottom right. The "..." waits for the card.
 component InstanceCardView inherits Rectangle {
     in property <ICard> c;
+    in property <bool> list: false;
     border-radius: Skin.card-r;
     background: Theme.surface-1;
     border-width: 1px;
-    border-color: c.status-kind == "ok" && c.status-label != "" ? Skin.rule : Skin.rule;
+    border-color: Skin.rule;
+    clip: true;
     accessible-role: AccessibleRole.groupbox;
     accessible-label: root.c.name;
-    TouchArea {
+    property <color> light: root.c.status-id == "running" || root.c.status-id == "preparing" ? Theme.accent : root.c.status-id == "crashed" || root.c.status-id == "repair" ? Theme.danger : root.c.status-id == "issues" ? Theme.warn : Theme.text-3;
+    Skyline {
+        x: 0px;
+        y: 0px;
+        width: root.list ? 96px : parent.width;
+        height: root.list ? parent.height : 60px;
+        far: root.c.sky-far;
+        near: root.c.sky-near;
+        lx: root.c.sky-lx;
+        ly: root.c.sky-ly;
+        light: root.light;
+        opacity: root.c.status-id == "preparing" ? 0.7 : 1;
+    }
+    ta := TouchArea {
         mouse-cursor: pointer;
         clicked => { IData.act("card", root.c.key, "open"); }
         pointer-event(e) => {
-            if e.kind == PointerEventKind.down && e.button == PointerEventButton.right { IData.act("card", root.c.key, "menu"); }
+            if e.kind == PointerEventKind.down && e.button == PointerEventButton.right { IData.anchor(self.absolute-position.x + self.mouse-x, self.absolute-position.y + self.mouse-y, 0px, 0px); IData.act("card", root.c.key, "menu"); }
         }
     }
-    VerticalLayout {
-        padding: Theme.space-4;
-        spacing: Theme.space-2;
-        HorizontalLayout {
-            spacing: Theme.space-2;
-            if root.c.glyph != "": Icon { name: root.c.glyph; size: 18px; tint: Theme.accent-text; y: (parent.height - self.height) / 2; }
-            VerticalLayout {
-                horizontal-stretch: 1;
-                Text { text: root.c.name; color: Theme.text-1; font-weight: 600; font-size: Theme.fs-lg; overflow: elide; }
-                Text { text: root.c.sub; color: Theme.text-3; font-size: Theme.fs-xs; overflow: elide; }
-            }
-            Btn { icon: "ellipsis"; icon-only: true; variant: "ghost"; size: "sm"; a11y: root.c.name; clicked => { IData.act("card", root.c.key, "menu"); } }
-        }
-        Rectangle { vertical-stretch: 1; }
-        HorizontalLayout {
-            spacing: Theme.space-2;
-            alignment: space-between;
+    Rectangle { background: Theme.text-1; opacity: ta.has-hover ? 0.05 : 0; border-radius: root.border-radius; }
+    HorizontalLayout {
+        x: root.list ? 96px : 0px;
+        y: root.list ? 0px : 60px;
+        width: parent.width - self.x;
+        height: parent.height - self.y;
+        padding-left: Theme.space-4;
+        padding-right: Theme.space-3;
+        padding-top: root.list ? Theme.space-2 : Theme.space-3;
+        padding-bottom: root.list ? Theme.space-2 : Theme.space-3;
+        spacing: Theme.space-3;
+        VerticalLayout {
+            horizontal-stretch: 1;
+            spacing: Theme.space-1;
+            alignment: root.list ? center : start;
             HorizontalLayout {
                 spacing: Theme.space-2;
-                StatusChip { text: root.c.status-label; kind: root.c.status-kind; dot: root.c.status-kind != "ok" || root.c.status-label != ""; y: (parent.height - self.height) / 2; }
-                Badge { text: root.c.mark; y: (parent.height - self.height) / 2; }
-                Text { text: root.c.meta; color: Theme.text-3; font-size: Theme.fs-xs; vertical-alignment: center; overflow: elide; }
+                if root.c.glyph != "": Icon { name: root.c.glyph; size: 16px; tint: Theme.accent-text; y: (parent.height - self.height) / 2; }
+                Text { text: root.c.name; color: ta.has-hover ? Theme.accent-text : Theme.text-1; font-weight: 600; overflow: elide; horizontal-stretch: 1; vertical-alignment: center; }
+                if !root.list: VerticalLayout { alignment: start; cm := Btn { icon: "ellipsis"; icon-only: true; variant: "ghost"; size: "sm"; a11y: root.c.name; opacity: ta.has-hover ? 1 : 0; clicked => { IData.anchor(cm.absolute-position.x, cm.absolute-position.y, cm.width, cm.height); IData.act("card", root.c.key, "menu"); } } }
             }
+            Text { text: root.c.sub; color: Theme.text-2; font-size: Theme.fs-sm; overflow: elide; }
+            if !root.list: Rectangle { vertical-stretch: 1; }
+            if !root.list: HorizontalLayout {
+                spacing: Theme.space-2;
+                alignment: start;
+                StatusChip { text: root.c.status-label; kind: root.c.status-kind; dot: root.c.status-kind != "ok" || root.c.status-label != ""; }
+                Badge { text: root.c.mark; }
+            }
+            if !root.list: Text { text: root.c.meta; color: Theme.text-2; font-size: Theme.fs-xs; overflow: elide; }
+        }
+        if root.list: VerticalLayout {
+            alignment: center;
+            spacing: Theme.space-1;
+            HorizontalLayout { spacing: Theme.space-2; alignment: end; StatusChip { text: root.c.status-label; kind: root.c.status-kind; dot: root.c.status-kind != "ok" || root.c.status-label != ""; } Badge { text: root.c.mark; } }
+            Text { text: root.c.meta; color: Theme.text-2; font-size: Theme.fs-xs; horizontal-alignment: right; overflow: elide; }
+        }
+        VerticalLayout {
+            alignment: root.list ? center : end;
             Btn {
                 label: root.c.play-label;
                 icon: root.c.play-icon;
                 variant: root.c.play-primary ? "primary" : "secondary";
-                size: "sm";
                 disabled: !root.c.play-enabled;
+                min-width: 112px;
                 clicked => { IData.act("card", root.c.key, "play"); }
             }
         }
-        if root.c.progress >= 0: ProgressBar { value: root.c.progress; }
     }
+    if root.c.progress >= 0: ProgressBar { y: parent.height - 4px; width: parent.width; value: root.c.progress; }
 }
 
 export component InstancesPage inherits Rectangle {
     background: transparent;
     changed width => { IData.resized("instances", self.width); }
+    init => { IData.resized("instances", self.width); }
     VerticalLayout {
         padding: Skin.page-pad;
         spacing: Theme.space-3;
         HorizontalLayout {
             spacing: Theme.space-3;
             Text { text: IData.count; color: Theme.text-2; vertical-alignment: center; horizontal-stretch: 1; accessible-role: text; }
-            if IData.many: Segmented { options: IData.sort-options; current: IData.sort-index; label: "Sort"; chose(i) => { IData.choose("sort", i); } }
+            if IData.many: SelectBox { options: IData.sort-options; current: IData.sort-index; label: "Sort"; scope: "sort"; w: 180px; }
             if IData.many: Segmented { options: IData.view-options; current: IData.view-index; label: "View"; chose(i) => { IData.choose("view", i); } }
             Btn { label: IData.import-label; icon: "upload"; clicked => { IData.act("page", "", "import"); } }
             Btn { label: IData.new-label; icon: "plus"; variant: "primary"; clicked => { IData.act("page", "", "new"); } }
@@ -614,14 +751,14 @@ export component InstancesPage inherits Rectangle {
         if !IData.empty && !IData.no-match && Skin.prism && IData.view-index == 0: PrismTiles { vertical-stretch: 1; label: IData.count; }
         if !IData.empty && !IData.no-match && !(Skin.prism && IData.view-index == 0): Flickable {
             vertical-stretch: 1;
-            content-height: IData.card-rows.length * (IData.card-height + Theme.space-3);
+            content-height: IData.card-rows.length * (IData.card-height + (IData.view-index == 1 ? Theme.space-2 : Theme.space-4));
             VerticalLayout {
-                spacing: Theme.space-3;
+                spacing: IData.view-index == 1 ? Theme.space-2 : Theme.space-4;
                 for row in IData.card-rows: HorizontalLayout {
-                    spacing: Theme.space-3;
+                    spacing: Theme.space-4;
                     alignment: start;
                     height: IData.card-height;
-                    for c in row.cards: InstanceCardView { c: c; width: IData.card-width; height: IData.card-height; }
+                    for c in row.cards: InstanceCardView { c: c; list: IData.view-index == 1; width: IData.card-width; height: IData.card-height; }
                 }
             }
         }
@@ -695,82 +832,135 @@ component ShotGrid inherits Rectangle {
     }
 }
 
+// stat.js statTile: name and icon on top, the number big underneath; leads to the tab that owns it.
 component Tile inherits Rectangle {
     in property <ITile> t;
+    height: col.preferred-height;
     border-radius: Skin.card-r;
     background: Theme.surface-1;
     border-width: 1px;
     border-color: Skin.rule;
     accessible-role: button;
     accessible-label: root.t.label + ": " + root.t.value;
+    ta := TouchArea { mouse-cursor: pointer; clicked => { IData.tab-chose(root.t.tab); } }
+    Rectangle { border-radius: parent.border-radius; background: Theme.text-1; opacity: ta.has-hover ? 0.06 : 0; }
+    col := VerticalLayout {
+        padding: Theme.space-4;
+        spacing: Theme.space-1;
+        HorizontalLayout {
+            spacing: Theme.space-2;
+            Text { text: root.t.label; color: Theme.text-2; font-size: Theme.fs-sm; vertical-alignment: center; horizontal-stretch: 1; overflow: elide; }
+            Icon { name: root.t.icon; size: 16px; tint: Theme.text-3; }
+        }
+        Text { text: root.t.loading ? "…" : root.t.value; color: Theme.text-1; font-family: Theme.font-display; font-size: Theme.fs-2xl; font-weight: 600; }
+    }
+}
+
+// .inst-tiles: exactly five tiles are one row, else three over two, else two, two and one; other counts fill rows of equal tiles.
+component TileGrid inherits VerticalLayout {
+    property <int> n: IData.tiles.length;
+    property <int> per: n == 5 ? (root.width > 707px ? 5 : root.width > 419px ? 3 : 2) : max(1, ((root.width + Theme.space-3) / (144px + Theme.space-3)));
+    spacing: Theme.space-3;
+    for r in (n + per - 1) / per: HorizontalLayout {
+        property <int> cnt: min(per, n - r * per);
+        spacing: Theme.space-3;
+        alignment: start;
+        for i in cnt: Tile {
+            t: IData.tiles[r * per + i];
+            width: (root.width - Theme.space-3 * ((n == 5 ? cnt : per) - 1)) / (n == 5 ? cnt : per);
+        }
+    }
+}
+
+component Section inherits Panel {
+    VerticalLayout { padding: Theme.space-4; spacing: Theme.space-3; @children }
+}
+
+component OverviewMain inherits VerticalLayout {
+    spacing: Theme.space-4;
+    if IData.steps.length > 0: Panel {
+        height: lay.preferred-height + Theme.space-4 * 2;
+        lay := VerticalLayout {
+            padding: Theme.space-4;
+            spacing: Theme.space-2;
+            for s in IData.steps: HorizontalLayout {
+                spacing: Theme.space-2;
+                Rectangle { width: 10px; height: 10px; y: 4px; border-radius: 5px; background: s.state == "done" ? Theme.ok : s.state == "active" ? Theme.accent : Theme.surface-3; }
+                Text { text: s.text; color: s.state == "todo" ? Theme.text-3 : Theme.text-1; }
+            }
+        }
+    }
+    if IData.now-text != "": Panel {
+        height: 52px;
+        HorizontalLayout {
+            padding: Theme.space-4;
+            spacing: Theme.space-3;
+            Text { text: IData.now-text; color: Theme.text-1; vertical-alignment: center; horizontal-stretch: 1; }
+            Btn { label: IData.now-link; icon: "terminal"; size: "sm"; variant: "ghost"; clicked => { IData.act("overview", "", "console"); } }
+        }
+    }
+    TileGrid { }
+    Panel {
+        height: hl.preferred-height;
+        hl := HorizontalLayout {
+            padding: Theme.space-4;
+            spacing: Theme.space-3;
+            Rectangle {
+                width: 44px;
+                height: 44px;
+                y: (parent.height - self.height) / 2;
+                border-radius: Theme.radius-sm;
+                background: IData.health-kind == "red" ? Theme.danger-soft : IData.health-kind == "amber" ? Theme.warn-soft : IData.health-kind == "blue" ? Theme.info-soft : Theme.ok-soft;
+                Icon { name: IData.health-icon; size: 20px; tint: IData.health-kind == "red" ? Theme.danger : IData.health-kind == "amber" ? Theme.warn : IData.health-kind == "blue" ? Theme.info : Theme.ok; x: (parent.width - self.width) / 2; y: (parent.height - self.height) / 2; }
+            }
+            VerticalLayout { horizontal-stretch: 1; alignment: center; spacing: 2px; Text { text: IData.health-title; color: Theme.text-1; font-weight: 600; overflow: elide; } Text { text: IData.health-sub; color: Theme.text-2; font-size: Theme.fs-sm; overflow: elide; } }
+            VerticalLayout { alignment: center; Btn { label: IData.health-button; size: "sm"; variant: IData.health-kind == "" || IData.health-kind == "ok" ? "ghost" : "secondary"; clicked => { IData.tab-chose("health"); } } }
+        }
+    }
+}
+
+// .kv-wide: label (text-1, medium) and value (text-2) in 2fr / 3fr columns, a hairline above every row but the first.
+component DetailsCard inherits Section {
+    VerticalLayout {
+        spacing: 0px;
+        Text { text: IData.details-title; color: Theme.text-1; font-family: Theme.font-display; font-size: Theme.fs-lg; font-weight: 600; accessible-role: text; }
+        Rectangle { height: Theme.space-2; }
+        for d[i] in IData.details: VerticalLayout {
+            if i > 0: Rectangle { height: 1px; background: Skin.rule; }
+            HorizontalLayout {
+                padding-top: Theme.space-2;
+                padding-bottom: Theme.space-2;
+                spacing: Theme.space-4;
+                Text { text: d.label; color: Theme.text-1; font-size: Theme.fs-sm; font-weight: 500; horizontal-stretch: 2; overflow: elide; }
+                Text { text: d.value; color: Theme.text-2; font-size: Theme.fs-sm; horizontal-stretch: 3; overflow: elide; }
+            }
+        }
+    }
+}
+
+// .inst-split: from 820 px of panel width the page is a main column and a 312 px side column.
+component OverviewTab inherits Flickable {
+    property <bool> split: root.width >= 820px;
+    content-height: max(mainc.preferred-height, asidec.preferred-height) + Theme.space-4;
+    mainc := OverviewMain { x: 0; y: 0; width: root.split ? root.width - 312px - Theme.space-4 : root.width; }
+    asidec := VerticalLayout {
+        x: root.split ? root.width - 312px : 0px;
+        y: root.split ? 0px : mainc.preferred-height + Theme.space-4;
+        width: root.split ? 312px : root.width;
+        spacing: Theme.space-4;
+        alignment: start;
+        DetailsCard { }
+    }
+}
+
+// .mods-card: head, tools and the virtual list inside one card.
+component ModsCard inherits Panel {
     VerticalLayout {
         padding: Theme.space-4;
-        spacing: Theme.space-2;
-        HorizontalLayout { spacing: Theme.space-2; Icon { name: root.t.icon; tint: Theme.text-3; } Text { text: root.t.label; color: Theme.text-3; font-size: Theme.fs-sm; } }
-        Text { text: root.t.loading ? "…" : root.t.value; color: Theme.text-1; font-size: Theme.fs-xl; font-weight: 700; }
-    }
-    TouchArea { mouse-cursor: pointer; clicked => { IData.tab-chose(root.t.tab); } }
-}
-
-component OverviewTab inherits Flickable {
-    content-height: col.preferred-height;
-    col := VerticalLayout {
-        spacing: Theme.space-4;
-        if IData.steps.length > 0: Panel {
-            height: lay.preferred-height + Theme.space-4 * 2;
-            lay := VerticalLayout {
-                padding: Theme.space-4;
-                spacing: Theme.space-2;
-                for s in IData.steps: HorizontalLayout {
-                    spacing: Theme.space-2;
-                    Rectangle { width: 10px; height: 10px; y: 4px; border-radius: 5px; background: s.state == "done" ? Theme.ok : s.state == "active" ? Theme.accent : Theme.surface-3; }
-                    Text { text: s.text; color: s.state == "todo" ? Theme.text-3 : Theme.text-1; }
-                }
-            }
-        }
-        if IData.now-text != "": Panel {
-            height: 52px;
-            HorizontalLayout {
-                padding: Theme.space-4;
-                spacing: Theme.space-3;
-                Text { text: IData.now-text; color: Theme.text-1; vertical-alignment: center; horizontal-stretch: 1; }
-                Btn { label: IData.now-link; icon: "terminal"; size: "sm"; variant: "ghost"; clicked => { IData.act("overview", "", "console"); } }
-            }
-        }
-        HorizontalLayout {
-            spacing: Theme.space-3;
-            for t in IData.tiles: Tile { t: t; height: 84px; horizontal-stretch: 1; }
-        }
-        Panel {
-            height: 72px;
-            HorizontalLayout {
-                padding: Theme.space-4;
-                spacing: Theme.space-3;
-                Icon { name: IData.health-icon; size: 24px; tint: IData.health-kind == "red" ? Theme.danger : IData.health-kind == "amber" ? Theme.warn : IData.health-kind == "blue" ? Theme.info : Theme.ok; y: (parent.height - self.height) / 2; }
-                VerticalLayout { horizontal-stretch: 1; alignment: center; Text { text: IData.health-title; color: Theme.text-1; font-weight: 600; } Text { text: IData.health-sub; color: Theme.text-3; font-size: Theme.fs-sm; } }
-                Btn { label: IData.health-button; size: "sm"; clicked => { IData.tab-chose("health"); } }
-            }
-        }
-        Panel {
-            height: dl.preferred-height + Theme.space-4 * 2;
-            dl := VerticalLayout {
-                padding: Theme.space-4;
-                spacing: Theme.space-2;
-                Title { text: IData.details-title; }
-                for d in IData.details: HorizontalLayout { Text { text: d.label; color: Theme.text-3; width: 160px; } Text { text: d.value; color: Theme.text-1; horizontal-stretch: 1; } }
-            }
-        }
-    }
-}
-
-component ModsTab inherits HorizontalLayout {
-    spacing: Theme.space-4;
-    VerticalLayout {
-        horizontal-stretch: 1;
         spacing: Theme.space-3;
         HorizontalLayout {
             spacing: Theme.space-3;
-            VerticalLayout { horizontal-stretch: 1; Title { text: IData.mods-title; } Text { text: IData.mods-sub; color: Theme.text-3; } }
+            VerticalLayout { horizontal-stretch: 1; alignment: center; Title { text: IData.mods-title; } Text { text: IData.mods-sub; color: Theme.text-2; font-size: Theme.fs-sm; overflow: elide; } }
             if IData.mods-update-all != "": Btn { label: IData.mods-update-all; icon: "download"; variant: "primary"; disabled: IData.mods-busy; clicked => { IData.act("mods", "", "update-all"); } }
             if IData.mods-update-all == "": Btn { label: IData.mods-check; icon: "refresh-cw"; disabled: !IData.mods-check-enabled; clicked => { IData.act("mods", "", "check"); } }
             Btn { label: IData.mods-add; icon: "compass"; clicked => { IData.act("mods", "", "add"); } }
@@ -789,10 +979,50 @@ component ModsTab inherits HorizontalLayout {
         if IData.mod-rows.length == 0: EmptyCard { icon: "puzzle"; title: IData.mods-empty-title; body: IData.mods-empty-body; flat: true; vertical-stretch: 1; }
         if IData.mod-rows.length > 0: RowList { rows: IData.mod-rows; total: IData.mod-total; scope: "mods"; label: IData.mods-title; vertical-stretch: 1; }
     }
-    Flickable {
-        width: 300px;
+}
+
+// .inst-loader / .inst-packs / the modpack card: a heading, a line, and the button beside it or under it.
+component AsideCard inherits Panel {
+    in property <IAside> a;
+    height: lay.preferred-height;
+    lay := VerticalLayout {
+        padding: Theme.space-4;
+        spacing: Theme.space-3;
+        if root.a.inline: HorizontalLayout {
+            spacing: Theme.space-3;
+            VerticalLayout { horizontal-stretch: 1; alignment: start; spacing: Theme.space-1; Title { text: root.a.title; } Dim { text: root.a.text; font-size: Theme.fs-sm; } }
+            VerticalLayout { alignment: start; for b in root.a.buttons: Btn { label: b.label; icon: b.icon; disabled: !b.enabled; clicked => { IData.field-act("aside", b.key); } } }
+        }
+        if !root.a.inline: VerticalLayout {
+            spacing: Theme.space-1;
+            Title { text: root.a.title; }
+            Dim { text: root.a.text; font-size: Theme.fs-sm; }
+        }
+        if !root.a.inline: VerticalLayout {
+            spacing: Theme.space-2;
+            for b in root.a.buttons: HorizontalLayout { alignment: start; Btn { label: b.label; icon: b.icon; disabled: !b.enabled; variant: b.primary ? "primary" : "secondary"; clicked => { IData.field-act("aside", b.key); } } }
+        }
+    }
+}
+
+// .inst-split for the Content tab: card and side column from 820 px, stacked below that.
+component ModsTab inherits Rectangle {
+    property <bool> split: root.width >= 820px;
+    if root.split: ModsCard { x: 0px; y: 0px; width: root.width - 312px - Theme.space-4; height: root.height; }
+    if root.split: Flickable {
+        x: root.width - 312px;
+        width: 312px;
+        height: root.height;
         content-height: aside.preferred-height;
-        aside := FormList { fields: IData.aside-fields; scope: "aside"; }
+        aside := VerticalLayout { spacing: Theme.space-4; alignment: start; for a in IData.aside-cards: AsideCard { a: a; } }
+    }
+    if !root.split: Flickable {
+        content-height: stack.preferred-height;
+        stack := VerticalLayout {
+            spacing: Theme.space-4;
+            ModsCard { height: max(360px, root.height - 8px); }
+            for a in IData.aside-cards: AsideCard { a: a; }
+        }
     }
 }
 
@@ -800,15 +1030,33 @@ component Card inherits Panel {
     VerticalLayout { padding: Theme.space-4; spacing: Theme.space-3; @children }
 }
 
+component WorldList inherits VerticalLayout {
+    if IData.worlds-empty-title != "": EmptyCard { icon: "globe"; title: IData.worlds-empty-title; body: IData.worlds-empty; flat: true; }
+    StaticRows { rows: IData.world-rows; scope: "worlds"; }
+}
+
+component BackupList inherits VerticalLayout {
+    spacing: Theme.space-3;
+    HorizontalLayout {
+        spacing: Theme.space-3;
+        Text { text: IData.backups-title; color: Theme.text-1; font-weight: 600; vertical-alignment: center; accessible-role: text; }
+        Text { text: IData.backups-note; color: Theme.text-2; font-size: Theme.fs-xs; vertical-alignment: center; horizontal-alignment: right; horizontal-stretch: 1; overflow: elide; }
+    }
+    if IData.backups-empty-title != "": EmptyCard { icon: "hard-drive"; title: IData.backups-empty-title; body: IData.backups-empty; flat: true; }
+    StaticRows { rows: IData.backup-rows; scope: "backups"; }
+}
+
+// .worlds-split: from 960 px the worlds take 3 parts and the backups 2, behind a hairline.
 component WorldsTab inherits Flickable {
-    content-height: col.preferred-height;
+    property <bool> split: root.width >= 960px;
+    content-height: col.preferred-height + Theme.space-4;
     col := VerticalLayout {
         spacing: Theme.space-4;
         Card {
             HorizontalLayout {
                 spacing: Theme.space-3;
-                VerticalLayout { horizontal-stretch: 1; Title { text: IData.worlds-title; } Dim { text: IData.worlds-sub; } }
-                ActRow { acts: IData.worlds-head-acts; scope: "worlds-head"; key: ""; }
+                VerticalLayout { horizontal-stretch: 1; alignment: start; Title { text: IData.worlds-title; } Dim { text: IData.worlds-sub; font-size: Theme.fs-sm; } }
+                VerticalLayout { alignment: start; ActRow { acts: IData.worlds-head-acts; scope: "worlds-head"; key: ""; } }
             }
             if IData.worlds-progress != "": ProgressBar { value: -1; label: IData.worlds-progress; }
             if IData.worlds-selected != "": HorizontalLayout {
@@ -816,20 +1064,23 @@ component WorldsTab inherits Flickable {
                 Text { text: IData.worlds-selected; color: Theme.text-1; vertical-alignment: center; accessible-role: text; }
                 ActRow { acts: IData.worlds-bar; scope: "worlds-bar"; key: ""; horizontal-stretch: 1; }
             }
-            if IData.world-rows.length == 0: Dim { text: IData.worlds-empty; }
-            StaticRows { rows: IData.world-rows; scope: "worlds"; }
-        }
-        Card {
-            Title { text: IData.backups-title; }
-            if IData.backups-note != "": Dim { text: IData.backups-note; }
-            if IData.backup-rows.length == 0: Dim { text: IData.backups-empty; }
-            StaticRows { rows: IData.backup-rows; scope: "backups"; }
+            if root.split: HorizontalLayout {
+                spacing: Theme.space-5;
+                WorldList { horizontal-stretch: 3; alignment: start; }
+                Rectangle { width: 1px; background: Skin.rule; }
+                BackupList { horizontal-stretch: 2; alignment: start; }
+            }
+            if !root.split: VerticalLayout {
+                spacing: Theme.space-4;
+                WorldList { alignment: start; }
+                BackupList { alignment: start; }
+            }
         }
         Card {
             HorizontalLayout {
                 spacing: Theme.space-3;
-                VerticalLayout { horizontal-stretch: 1; Title { text: IData.servers-title; } Dim { text: IData.servers-note; } }
-                ActRow { acts: IData.servers-head-acts; scope: "servers-head"; key: ""; }
+                VerticalLayout { horizontal-stretch: 1; alignment: start; Title { text: IData.servers-title; } Dim { text: IData.servers-note; font-size: Theme.fs-sm; } }
+                VerticalLayout { alignment: start; ActRow { acts: IData.servers-head-acts; scope: "servers-head"; key: ""; } }
             }
             if IData.server-rows.length == 0: Dim { text: IData.servers-empty; }
             StaticRows { rows: IData.server-rows; scope: "servers"; }
@@ -848,7 +1099,7 @@ component ShotsTab inherits VerticalLayout {
         spacing: Theme.space-3;
         Field { placeholder: IData.shots-search-label; label: IData.shots-search-label; icon: "search"; clearable: true; horizontal-stretch: 1; edited(v) => { IData.text-edited("shots", v); } }
         Segmented { options: IData.shots-ranges; current: IData.shots-range; label: "When"; chose(i) => { IData.choose("shots-range", i); } }
-        Segmented { options: IData.shots-sorts; current: IData.shots-sort; label: "Sort"; chose(i) => { IData.choose("shots-sort", i); } }
+        SelectBox { options: IData.shots-sorts; current: IData.shots-sort; label: "Sort"; scope: "shots-sort"; w: 180px; }
     }
     if IData.shots-selected != "": HorizontalLayout {
         spacing: Theme.space-3;
@@ -866,7 +1117,7 @@ component ConsoleTab inherits VerticalLayout {
     HorizontalLayout {
         spacing: Theme.space-3;
         Field { placeholder: IData.console-search-label; label: IData.console-search-label; icon: "search"; clearable: true; horizontal-stretch: 1; edited(v) => { IData.text-edited("console", v); } committed(v) => { IData.act("console", "", "find-next"); } }
-        Segmented { options: IData.console-levels; current: IData.console-level; label: "Level"; chose(i) => { IData.choose("console-level", i); } }
+        SelectBox { options: IData.console-levels; current: IData.console-level; label: "Level"; scope: "console-level"; w: 180px; }
         HorizontalLayout {
             spacing: Theme.space-2;
             Switch { checked: IData.console-follow; label: IData.console-follow-label; y: (parent.height - self.height) / 2; toggled(on) => { IData.toggled("console", "follow", on); } }
@@ -878,49 +1129,113 @@ component ConsoleTab inherits VerticalLayout {
     if IData.console-empty-title == "": ConsoleView { vertical-stretch: 1; }
 }
 
-component HealthTab inherits Flickable {
-    content-height: col.preferred-height;
-    col := HorizontalLayout {
-        spacing: Theme.space-4;
-        VerticalLayout {
-            horizontal-stretch: 2;
+// instance/issues.js finding(): a banner tinted by severity: title, detail, the mods involved, the mark, then the fixes.
+component FindingView inherits Rectangle {
+    in property <IRow> it;
+    property <string> sev: root.it.badges.length > 0 ? root.it.badges[0].kind : "info";
+    property <color> ink: root.sev == "bad" ? Theme.danger : root.sev == "warn" ? Theme.warn : Theme.info;
+    height: flay.preferred-height;
+    background: root.sev == "bad" ? Theme.danger-soft : root.sev == "warn" ? Theme.warn-soft : Theme.info-soft;
+    border-radius: Theme.radius-sm;
+    border-width: 1px;
+    border-color: root.ink.with-alpha(0.4);
+    accessible-role: groupbox;
+    accessible-label: root.it.title + " " + root.it.sub;
+    flay := VerticalLayout {
+        padding: Theme.space-3;
+        spacing: Theme.space-2;
+        HorizontalLayout {
             spacing: Theme.space-3;
-            HorizontalLayout {
-                spacing: Theme.space-3;
-                VerticalLayout { horizontal-stretch: 1; Title { text: IData.health-head-title; } Dim { text: IData.health-head-sub; } }
-                ActRow { acts: IData.health-head-acts; scope: "health-head"; key: ""; }
+            Icon { name: root.it.icon; tint: root.ink; y: 0px; }
+            VerticalLayout {
+                horizontal-stretch: 1;
+                spacing: 2px;
+                WrapText { text: root.it.title; ink: Theme.text-1; font-weight: 600; }
+                WrapText { text: root.it.sub; ink: Theme.text-2; }
+                if root.it.extra != "": WrapText { text: root.it.extra; ink: Theme.text-2; font-size: Theme.fs-xs; }
             }
-            if IData.health-banner != "": Banner { kind: "info"; body: IData.health-banner; }
-            if IData.health-empty-title != "": Panel {
-                height: 72px;
-                HorizontalLayout {
-                    padding: Theme.space-4;
-                    spacing: Theme.space-3;
-                    Icon { name: "shield-check"; size: 24px; tint: Theme.ok; y: (parent.height - self.height) / 2; }
-                    VerticalLayout { alignment: center; Text { text: IData.health-empty-title; color: Theme.text-1; font-weight: 600; } Text { text: IData.health-empty-body; color: Theme.text-3; font-size: Theme.fs-sm; wrap: word-wrap; } }
-                }
-            }
-            StaticRows { rows: IData.finding-rows; scope: "findings"; }
         }
-        VerticalLayout {
-            horizontal-stretch: 1;
-            spacing: Theme.space-3;
-            if IData.repair-title != "": Title { text: IData.repair-title; }
-            if IData.repair-title != "": Dim { text: IData.repair-sub; }
-            StaticRows { rows: IData.repair-rows; scope: "repair"; }
-            if IData.repair-bar >= -0.5: ProgressBar { value: IData.repair-bar; }
-            if IData.repair-progress != "": Dim { text: IData.repair-progress; }
+        HorizontalLayout {
+            padding-left: 28px;
+            spacing: Theme.space-2;
+            alignment: start;
+            for b in root.it.badges: VerticalLayout { alignment: center; Badge { text: b.text; kind: b.kind; } }
+            ActRow { acts: root.it.acts; scope: "findings"; key: root.it.key; alignment: start; }
         }
     }
 }
 
+component HealthMain inherits Panel {
+    height: hl.preferred-height;
+    hl := VerticalLayout {
+        padding: Theme.space-4;
+        spacing: Theme.space-3;
+        HorizontalLayout {
+            spacing: Theme.space-3;
+            VerticalLayout { horizontal-stretch: 1; alignment: start; Title { text: IData.health-head-title; } Dim { text: IData.health-head-sub; font-size: Theme.fs-sm; } }
+            VerticalLayout { alignment: start; ActRow { acts: IData.health-head-acts; scope: "health-head"; key: ""; } }
+        }
+        if IData.health-banner != "": Banner { kind: "info"; body: IData.health-banner; }
+        if IData.health-empty-title != "": Rectangle {
+            height: el.preferred-height;
+            border-radius: Theme.radius;
+            background: Theme.ok-soft;
+            el := HorizontalLayout {
+                padding: Theme.space-3;
+                spacing: Theme.space-3;
+                Icon { name: "shield-check"; size: 24px; tint: Theme.ok; y: 0px; }
+                VerticalLayout { horizontal-stretch: 1; spacing: 2px; WrapText { text: IData.health-empty-title; ink: Theme.text-1; font-weight: 600; } WrapText { text: IData.health-empty-body; ink: Theme.text-2; } }
+            }
+        }
+        for r in IData.finding-rows: VerticalLayout {
+            if r.key == "toggle-ignored": HorizontalLayout { alignment: start; ActRow { acts: r.acts; scope: "findings"; key: r.key; alignment: start; } }
+            if r.key != "toggle-ignored": FindingView { it: r; }
+        }
+    }
+}
+
+component RepairCard inherits Panel {
+    height: rl.preferred-height;
+    rl := VerticalLayout {
+        padding: Theme.space-4;
+        spacing: Theme.space-3;
+        VerticalLayout { spacing: Theme.space-1; Title { text: IData.repair-title; } Dim { text: IData.repair-sub; font-size: Theme.fs-sm; } }
+        StaticRows { rows: IData.repair-rows; scope: "repair"; }
+        if IData.repair-bar >= -0.5: ProgressBar { value: IData.repair-bar; }
+        if IData.repair-progress != "": Dim { text: IData.repair-progress; font-size: Theme.fs-sm; }
+    }
+}
+
+component HealthTab inherits Flickable {
+    property <bool> split: root.width >= 820px;
+    content-height: max(hm.preferred-height, hside.preferred-height) + Theme.space-4;
+    hm := HealthMain { x: 0px; y: 0px; width: root.split || IData.repair-title == "" ? (IData.repair-title == "" ? root.width : root.width - 312px - Theme.space-4) : root.width; }
+    hside := VerticalLayout {
+        visible: IData.repair-title != "";
+        x: root.split ? root.width - 312px : 0px;
+        y: root.split ? 0px : hm.preferred-height + Theme.space-4;
+        width: root.split ? 312px : root.width;
+        alignment: start;
+        RepairCard { }
+    }
+}
+
+// .inst-sheet: one card per section, a heading, then label / control rows under hairlines.
 component SheetTab inherits Flickable {
-    in property <[IField]> fields;
+    in property <[IGroup]> groups;
     in property <string> scope;
-    content-height: sheet.preferred-height + Theme.space-6;
-    sheet := Panel {
-        height: lay.preferred-height + Theme.space-5 * 2;
-        lay := FormList { padding: Theme.space-5; fields: root.fields; scope: root.scope; }
+    in property <length> max-w: 100000px;
+    content-height: col.preferred-height + Theme.space-6;
+    col := VerticalLayout {
+        width: min(root.width, root.max-w);
+        spacing: Theme.space-4;
+        for g in root.groups: Section {
+            VerticalLayout {
+                spacing: Theme.space-1;
+                if g.title != "": Title { text: g.title; }
+                for f in g.fields: FieldView { f: f; scope: root.scope; sheet: true; }
+            }
+        }
     }
 }
 
@@ -931,6 +1246,7 @@ component ConsoleTabHost inherits Rectangle { ConsoleTab { x: Theme.space-4; y: 
 export component InstancePage inherits Rectangle {
     background: transparent;
     changed width => { IData.resized("instance", self.width); }
+    init => { IData.resized("instance", self.width); }
     if IData.not-found-title != "": VerticalLayout {
         alignment: center;
         padding: Skin.page-pad;
@@ -940,39 +1256,65 @@ export component InstancePage inherits Rectangle {
     if IData.not-found-title == "": VerticalLayout {
         padding: Skin.page-pad;
         spacing: Theme.space-4;
+        // .inst-plate: the skyline across the top, name / what it is / state bottom left, the "..." and Play bottom right
         Panel {
-            height: 92px;
-            HorizontalLayout {
-                padding: Theme.space-4;
+            height: plate-lay.preferred-height;
+            clip: true;
+            Skyline {
+                x: 0px;
+                y: 0px;
+                width: parent.width;
+                height: 92px;
+                far: IData.sky-far;
+                near: IData.sky-near;
+                lx: IData.sky-lx;
+                ly: IData.sky-ly;
+                light: IData.status-id == "running" || IData.status-id == "preparing" ? Theme.accent : IData.status-id == "crashed" || IData.status-id == "repair" ? Theme.danger : IData.status-id == "issues" ? Theme.warn : Theme.text-3;
+            }
+            plate-lay := HorizontalLayout {
+                padding-left: Theme.space-5;
+                padding-right: Theme.space-5;
+                padding-top: 60px;
+                padding-bottom: Theme.space-4;
                 spacing: Theme.space-4;
                 VerticalLayout {
                     horizontal-stretch: 1;
-                    alignment: center;
-                    spacing: 4px;
+                    alignment: end;
+                    spacing: Theme.space-1;
                     HorizontalLayout {
                         spacing: Theme.space-2;
                         alignment: start;
-                        Text { text: IData.name; color: Theme.text-1; font-family: Theme.font-display; font-size: Theme.fs-xl; font-weight: 700; accessible-role: text; overflow: elide; }
+                        Text { text: IData.name; color: Theme.text-1; font-family: Theme.font-display; font-size: Theme.fs-2xl; font-weight: 600; accessible-role: text; overflow: elide; vertical-alignment: center; }
                         if IData.channel != "": Badge { text: IData.channel; kind: "accent"; y: (parent.height - self.height) / 2; }
                     }
-                    Text { text: IData.subtitle; color: Theme.text-3; overflow: elide; }
+                    Text { text: IData.subtitle; color: Theme.text-2; font-size: Theme.fs-sm; overflow: elide; }
                     HorizontalLayout {
                         spacing: Theme.space-2;
                         alignment: start;
+                        padding-top: Theme.space-1;
                         StatusChip { text: IData.status-label; kind: IData.status-kind; dot: true; }
                         if IData.clock != "": Text { text: IData.clock; color: Theme.text-2; vertical-alignment: center; }
                     }
                 }
-                HorizontalLayout {
-                    spacing: Theme.space-2;
+                VerticalLayout {
                     alignment: end;
-                    y: (parent.height - self.preferred-height) / 2;
-                    Btn { icon: "ellipsis"; icon-only: true; a11y: IData.more-label; clicked => { IData.act("plate", "", "menu"); } }
-                    Btn { label: IData.play-label; icon: IData.play-icon; variant: IData.play-primary ? "primary" : "secondary"; disabled: !IData.play-enabled; clicked => { IData.act("plate", "", "play"); } }
+                    HorizontalLayout {
+                        spacing: Theme.space-2;
+                        more := Btn { icon: "ellipsis"; icon-only: true; a11y: IData.more-label; clicked => { IData.anchor(more.absolute-position.x, more.absolute-position.y, more.width, more.height); IData.act("plate", "", "menu"); } }
+                        Btn { label: IData.play-label; icon: IData.play-icon; variant: IData.play-primary ? "primary" : "secondary"; disabled: !IData.play-enabled; min-width: 160px; clicked => { IData.act("plate", "", "play"); } }
+                    }
                 }
             }
         }
-        if !Skin.prism: TabsRow { tabs: IData.tabs; current: IData.tab; label: IData.tabs-label; chose(id) => { IData.tab-chose(id); } }
+        if !Skin.prism: Rectangle {
+            // .inst-tabs: the tab bar sits in a bordered, raised box
+            height: tb.height + 2px;
+            border-radius: Theme.radius;
+            background: Theme.surface-1;
+            border-width: 1px;
+            border-color: Skin.rule;
+            tb := TabsRow { x: Theme.space-2; width: parent.width - Theme.space-2 * 2; y: 0px; tabs: IData.tabs; current: IData.tab; label: IData.tabs-label; chose(id) => { IData.tab-chose(id); } }
+        }
         HorizontalLayout {
           spacing: Skin.page-pad;
           vertical-stretch: 1;
@@ -985,8 +1327,8 @@ export component InstancePage inherits Rectangle {
             if IData.tab == "screenshots": Panel { ShotsTabHost { } }
             if IData.tab == "console": Panel { ConsoleTabHost { } }
             if IData.tab == "health": HealthTab { }
-            if IData.tab == "settings": SheetTab { fields: IData.settings-fields; scope: "settings"; }
-            if IData.tab == "appearance": SheetTab { fields: IData.appearance-fields; scope: "appearance"; }
+            if IData.tab == "settings": SheetTab { groups: IData.settings-groups; scope: "settings"; max-w: 864px; }
+            if IData.tab == "appearance": SheetTab { groups: IData.appearance-groups; scope: "appearance"; }
           }
         }
     }
@@ -1042,5 +1384,31 @@ export component U5Toast inherits Rectangle {
         undo-label: IData.toast-undo;
         dismissed => { IData.toast-dismissed(); }
         undone => { IData.toast-undone(); }
+    }
+}
+
+
+// A floating menu next to the control that opened it (menu.js popover): flips above when there is no room, clamps to the window.
+export component U5Menu inherits Rectangle {
+    if IData.pmenu-open: AnchoredPopup {
+        width: parent.width;
+        height: parent.height;
+        ax: IData.pmenu-ax;
+        ay: IData.pmenu-ay;
+        aw: IData.pmenu-aw;
+        ah: IData.pmenu-ah;
+        pw: IData.pmenu-w;
+        ph: IData.pmenu-h;
+        align-end: IData.pmenu-end;
+        dismissed => { IData.pmenu-closed(); }
+        mv := MenuView {
+            width: parent.width;
+            height: parent.height;
+            rows: IData.pmenu-rows;
+            label: IData.pmenu-label;
+            chosen(i) => { IData.pmenu-chosen(i); }
+            key(k) => { if k == "Escape" || k == "Tab" { IData.pmenu-closed(); } }
+            init => { self.focus-menu(); }
+        }
     }
 }
