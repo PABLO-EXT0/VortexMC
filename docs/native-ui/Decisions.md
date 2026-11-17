@@ -310,3 +310,15 @@ On XWayland (the app ran there when `WAYLAND_DISPLAY` is not in its environment)
 - Deviations: no clipboard (still no crate), so the log is copied by selecting and Ctrl+C, not a button; the log box is always open (web: collapsed `details` until a build runs); acts of card rows with two or more labelled buttons sit under the text; mods page has no web side-by-side yet (the mock instance page did not load in headless Chromium; states checked in `tests/u8.rs` dumps: failed, ready, building).
 - Mods page shot: `cargo xtask uishot 'horizon?instance=seed-10'` (the seed shelf has the Native Horizon instance).
 - Ledger rows left unverified.
+
+## 2026-11-17, R1-F1 Prism bodies
+
+**27. Prism page bodies (first slice).** Built as own files (`ui/layout_prism.slint`, `src/pages_u5/prism_main.rs`): the Instances window is the tile view with the
+instance bar at its right (Launch, Kill, Edit, Change Group, Folder, Delete work; Export, Copy, Create Shortcut are drawn disabled, the arrows on Launch
+and Export only repeat the row), the status line (selected instance / total playtime, search, bell, downloads), Home as a host window with title strip and
+Close, Settings and Accounts hosted with their own Close at the bottom right, Edit Instance with Prism's page order (Minecraft Log, Mods, Worlds,
+Screenshots, Settings, then VortexMC: Overview, Health, Appearance), its title strip and Launch / Kill / Close foot. Tiles and the bar draw the
+instance skyline (`PSky`). Found while shooting: a Slint child with no x/y is centred in its parent, which put the strip and tile rows in the wrong place;
+every new child sets x and y. **Not done** (`disputed`, no row marked verified): Prism's own Settings pages (General, Language, ...), the Edit Instance
+pages Version, Resource packs, Shader packs, Notes, Servers, Modpack, Performance, list icons, the Launch/Export menus, the resource browser and New
+Instance table at 1600x900 and 900x600 (shots taken only at 1100x760), Discover, Horizon and Accounts bodies. Native-only Home keeps the default page inside the window.

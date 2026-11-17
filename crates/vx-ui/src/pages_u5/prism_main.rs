@@ -34,9 +34,18 @@ pub(crate) fn playtime(seconds: f64) -> String {
     let s = seconds.max(0.0) as u64;
     let (h, m) = (s / 3600, s % 3600 / 60);
     if h > 0 {
-        t_with("prismlayout.playtime_h_min", &[("hours", &h.to_string()), ("minutes", &m.to_string())])
+        t_with(
+            "prismlayout.playtime_h_min",
+            &[("hours", &h.to_string()), ("minutes", &m.to_string())],
+        )
     } else if m > 0 {
-        t_with("prismlayout.playtime_min_s", &[("minutes", &m.to_string()), ("seconds", &(s % 60).to_string())])
+        t_with(
+            "prismlayout.playtime_min_s",
+            &[
+                ("minutes", &m.to_string()),
+                ("seconds", &(s % 60).to_string()),
+            ],
+        )
     } else {
         t_with("prismlayout.playtime_s", &[("seconds", &s.to_string())])
     }
@@ -54,9 +63,15 @@ impl Ctl {
                 .and_then(|l| l.list.iter().find(|i| i["id"] == id.as_str()))
         });
         let total: f64 = self.list.as_ref().map_or(0.0, |l| {
-            l.list.iter().map(|i| i["playtime_s"].as_f64().unwrap_or(0.0)).sum()
+            l.list
+                .iter()
+                .map(|i| i["playtime_s"].as_f64().unwrap_or(0.0))
+                .sum()
         });
-        d.set_status_right(ss(&t_with("prismlayout.total_playtime", &[("time", &playtime(total))])));
+        d.set_status_right(ss(&t_with(
+            "prismlayout.total_playtime",
+            &[("time", &playtime(total))],
+        )));
         let Some(i) = inst else {
             d.set_has_sel(false);
             d.set_status_left(ss(&t("prismlayout.no_instance_selected")));
@@ -71,18 +86,32 @@ impl Ctl {
         d.set_sky_near(ss(&sky.near));
         d.set_sky_lx(sky.light.0);
         d.set_sky_ly(sky.light.1);
-        d.set_status_left(ss(&crate::kit::play::instance_label(&crate::kit::play::Inst::from_value(i))));
+        d.set_status_left(ss(&crate::kit::play::instance_label(
+            &crate::kit::play::Inst::from_value(i),
+        )));
         d.set_acts(model(vec![
             act("launch", &t("prismlayout.launch"), "play", true, !run),
             act("kill", &t("prismlayout.kill"), "square", false, run),
             gap(),
             act("edit", &t("prismlayout.edit"), "settings", false, true),
-            act("group", &t("prismlayout.change_group"), "layers", false, true),
+            act(
+                "group",
+                &t("prismlayout.change_group"),
+                "layers",
+                false,
+                true,
+            ),
             act("folder", &t("prismlayout.folder"), "folder", false, true),
             act("export", &t("prismlayout.export"), "upload", true, false),
             act("copy", &t("prismlayout.copy"), "copy", false, false),
             act("delete", &t("common.delete"), "trash-2", false, true),
-            act("shortcut", &t("prismlayout.create_shortcut"), "external-link", false, false),
+            act(
+                "shortcut",
+                &t("prismlayout.create_shortcut"),
+                "external-link",
+                false,
+                false,
+            ),
         ]));
     }
 
@@ -91,7 +120,9 @@ impl Ctl {
         if what.starts_with("win-") {
             return self.on_prism_window(what);
         }
-        let Some(id) = self.tiles.as_ref().and_then(|v| v.sel.clone()) else { return };
+        let Some(id) = self.tiles.as_ref().and_then(|v| v.sel.clone()) else {
+            return;
+        };
         let name = self
             .list
             .as_ref()
@@ -100,7 +131,9 @@ impl Ctl {
             .unwrap_or("")
             .to_string();
         match what {
-            "launch" if !self.running(&id) => self.fire(crate::kit::calls::launch_instance(&id, false, None)),
+            "launch" if !self.running(&id) => {
+                self.fire(crate::kit::calls::launch_instance(&id, false, None))
+            }
             "kill" if self.running(&id) => self.fire(crate::kit::calls::stop_instance(&id)),
             "edit" => self.navigate(&crate::u5::card::instance_hash(&id, Some("console"))),
             "group" => self.group_dialog(&id),
@@ -126,7 +159,10 @@ impl Ctl {
             return tabs;
         }
         let d = w.global::<PrismData>();
-        d.set_win_title(ss(&t_with("prismlayout.edit_instance_title", &[("name", name)])));
+        d.set_win_title(ss(&t_with(
+            "prismlayout.edit_instance_title",
+            &[("name", name)],
+        )));
         d.set_win_sub(ss(sub));
         d.set_status_left(ss(sub));
         d.set_status_right(ss(""));
@@ -166,9 +202,13 @@ impl Ctl {
 
     /// The Edit Instance window's own buttons.
     pub(crate) fn on_prism_window(&mut self, what: &str) {
-        let Some(id) = self.page.as_ref().map(|p| p.id.clone()) else { return };
+        let Some(id) = self.page.as_ref().map(|p| p.id.clone()) else {
+            return;
+        };
         match what {
-            "win-launch" if !self.running(&id) => self.fire(crate::kit::calls::launch_instance(&id, false, None)),
+            "win-launch" if !self.running(&id) => {
+                self.fire(crate::kit::calls::launch_instance(&id, false, None))
+            }
             "win-kill" if self.running(&id) => self.fire(crate::kit::calls::stop_instance(&id)),
             "win-close" => self.navigate("#/instances"),
             _ => {}
