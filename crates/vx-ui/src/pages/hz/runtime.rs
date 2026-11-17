@@ -6,7 +6,7 @@ use super::gate::{gate_case, Gate};
 use super::{al, bo, fail, st, tr, tw};
 use crate::kit::ui::BannerKind;
 use crate::pages::port::{Api, ToastKind, Ui};
-use crate::pages::snap::{ActSpec, NoticeSpec, RowSpec, Snap};
+use crate::pages::snap::{card, ActSpec, NoticeSpec, RowSpec, Snap};
 use serde_json::{json, Value};
 use std::collections::BTreeMap;
 
@@ -237,12 +237,6 @@ pub fn notices(
 pub fn snap(rt: &Runtime, info: &Value, accounts: &Value, tasks: &BTreeMap<String, Value>) -> Snap {
     let mut sn = Snap {
         page: "horizon".into(),
-        heading: tr("common.horizon"),
-        tab: rt.tab.clone(),
-        tabs: vec![
-            ("runtime".into(), tr("horizon.tab_runtime"), 0),
-            ("server".into(), tr("horizon_server.dedicated_server"), 0),
-        ],
         state: "ready".into(),
         ..Snap::default()
     };
@@ -254,31 +248,35 @@ pub fn snap(rt: &Runtime, info: &Value, accounts: &Value, tasks: &BTreeMap<Strin
     let owner = bo(status, "owner");
     let gate = (!owner).then(|| gate_case(info, accounts));
     sn.notices = notices(status, tasks, gate.as_ref());
-    sn.toolbar = plate_acts(status, running(tasks));
-    // the plate: title, one line, and the track
-    let mut rows = vec![
-        RowSpec::header(&tr(if fresh {
+    // the plate: title and one line (acts at the right), then the track; a card of its own
+    let mut plate = RowSpec::row(
+        "plate",
+        &tr(if fresh {
             "horizon.set_up_horizon"
         } else {
             "horizon.horizon_is_ready"
-        })),
-        RowSpec::note(&tr("horizon.a_community_rewrite_of_minecraft_java")),
-    ];
-    for (i, step) in track(status).into_iter().enumerate() {
-        let mut r = RowSpec::row(&format!("step-{i}"), &step.label);
-        r.badges = match step.state {
-            // the track's dots carry no words in the JS (a check mark, a ring); the marks stand in for them
-            "done" => vec![("ok".into(), "✓".into())],
-            "now" => vec![("accent".into(), "•".into())],
-            _ => vec![],
-        };
-        rows.push(r);
-    }
+        }),
+    );
+    plate.sub = tr("horizon.a_community_rewrite_of_minecraft_java");
+    plate.acts = plate_acts(status, running(tasks));
+    let steps = track(status)
+        .into_iter()
+        .map(|s| (s.state.to_string(), s.label))
+        .collect();
+    let mut rows = card(vec![plate, RowSpec::track(steps)]);
+    // under the plate, like the web page: the sections
+    rows.push(RowSpec::tabs(
+        vec![
+            ("runtime".into(), tr("horizon.tab_runtime"), 0),
+            ("server".into(), tr("horizon_server.dedicated_server"), 0),
+        ],
+        &rt.tab,
+    ));
     if rt.tab == "runtime" {
-        rows.push(RowSpec::header(&tr("horizon.installed_builds")));
         let builds = al(status, "builds");
+        let mut c = vec![RowSpec::header(&tr("horizon.installed_builds"))];
         if builds.is_empty() {
-            rows.push(RowSpec::note(&tr(
+            c.push(RowSpec::note(&tr(
                 "horizon.installs_the_current_signed_nightly_and",
             )));
         }
@@ -320,17 +318,24 @@ pub fn snap(rt: &Runtime, info: &Value, accounts: &Value, tasks: &BTreeMap<Strin
             r.acts = vec![ActSpec::new("remove", "", "ghost")
                 .icon("trash-2")
                 .a11y(&tw("common.remove_name_2", &[("name", st(b, "title"))]))];
-            rows.push(r);
+            c.push(r);
         }
-        rows.push(RowSpec::note(&tr(
+        c = card(c);
+        c.push(RowSpec::note(&tr(
             "horizon.game_files_come_straight_from_mojang",
         )));
-        rows.push(RowSpec::header(&tr("horizon.what_horizon_supports")));
+        // `.inst-split`: the builds in the main column, what Horizon supports beside them from 820 px up
+        c.iter_mut().for_each(|r| r.col = 1);
+        rows.extend(c);
+        let mut l = vec![RowSpec::header(&tr("horizon.what_horizon_supports"))];
         for (term, text) in limits(info) {
             let mut r = RowSpec::row(&format!("limit-{term}"), &term);
             r.sub = text;
-            rows.push(r);
+            l.push(r);
         }
+        l = card(l);
+        l.iter_mut().for_each(|r| r.col = 2);
+        rows.extend(l);
     }
     sn.rows = rows;
     sn
@@ -524,7 +529,18 @@ mod tests {
             vec![(String::new(), "Not prepared".to_string())]
         );
         assert_eq!(builds[0].acts[0].a11y, "Remove Nightly 2026-11-04");
-        assert_eq!(sn.tabs.len(), 2);
+        assert_eq!(
+            sn.rows
+                .iter()
+                .find(|r| r.kind == "tabs")
+                .map(|r| r.tabs.len()),
+            Some(2)
+        );
+        assert_eq!(
+            sn.rows.iter().filter(|r| r.col == 2).count(),
+            4,
+            "the limits sit in the side column"
+        );
         let server = Runtime {
             tab: "server".into(),
             ..rt.clone()

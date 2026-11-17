@@ -6,6 +6,8 @@ pub const GAP: f32 = 12.0;
 pub const ROW_H: f32 = 76.0;
 pub const HEADER_H: f32 = 36.0;
 pub const NOTE_H: f32 = 44.0;
+/// The tab row of a Horizon page: the 38 px strip with 6 px above and 24 below.
+pub const TABS_H: f32 = 68.0;
 
 #[derive(Debug, Clone, Default, PartialEq)]
 pub struct ActSpec {
@@ -77,6 +79,14 @@ pub struct RowSpec {
     /// A picture key the host resolves (a data URL or a path), or empty.
     pub thumb: String,
     pub rank: String,
+    /// 0 = a plain list row; 1 = first row of a card (the Horizon pages); 2 = a later row of the same card.
+    pub card: u8,
+    /// 0 = the page's full width; 1 = main column and 2 = side column of a split (`.inst-split`, side at 820 px and up).
+    pub col: u8,
+    /// `tabs` rows: (id, label, count); `rank` is the chosen id.
+    pub tabs: Vec<(String, String, u32)>,
+    /// A progress bar under the text (0..1).
+    pub progress: Option<f32>,
 }
 
 impl RowSpec {
@@ -106,8 +116,150 @@ impl RowSpec {
         match self.kind.as_str() {
             "header" => HEADER_H,
             "note" => NOTE_H,
+            "tabs" => TABS_H,
             _ => ROW_H,
         }
+    }
+    /// The build log: all lines in one selectable, scrolling box (`.native-log`).
+    pub fn log(lines: &[String]) -> Self {
+        Self {
+            kind: "log".into(),
+            mono: lines.join("\n"),
+            ..Self::default()
+        }
+    }
+    /// A tab strip inside the page (the web puts it under the plate); choosing one sends `row.tab` with the id.
+    pub fn tabs(tabs: Vec<(String, String, u32)>, current: &str) -> Self {
+        Self {
+            kind: "tabs".into(),
+            tabs,
+            rank: current.into(),
+            ..Self::default()
+        }
+    }
+    /// Setup track: `badges` are (done | now | todo, label).
+    pub fn track(steps: Vec<(String, String)>) -> Self {
+        Self {
+            kind: "track".into(),
+            badges: steps,
+            ..Self::default()
+        }
+    }
+}
+
+/// Group `rows` into one card: the first row starts it (and is its head), the rest belong to it.
+pub fn card(mut rows: Vec<RowSpec>) -> Vec<RowSpec> {
+    for (i, r) in rows.iter_mut().enumerate() {
+        r.card = if i == 0 { 1 } else { 2 };
+    }
+    rows
+}
+
+/// Where a card row sits: in its card, and (log lines) in its run of log lines.
+#[derive(Clone, Copy, Default)]
+pub struct Pos {
+    pub first: bool,
+    pub last: bool,
+}
+
+/// Positions of every row, plus the gap that follows a card's last row.
+pub fn positions(rows: &[RowSpec]) -> Vec<Pos> {
+    (0..rows.len())
+        .map(|i| {
+            let r = &rows[i];
+            let next = rows.get(i + 1);
+            Pos {
+                first: r.card == 1,
+                last: r.card != 0 && next.is_none_or(|n| n.card != 2),
+            }
+        })
+        .collect()
+}
+
+pub const CARD_PAD: f32 = 16.0;
+pub const CARD_GAP: f32 = 12.0;
+pub const LOG_H: f32 = 16.0;
+pub const LOG_BOX: f32 = 280.0;
+pub const BTN_H: f32 = 28.0;
+
+/// Lines `text` takes in `width` px at `px` font size (average glyph 0.56 em; a long word may break early).
+pub fn text_lines(text: &str, width: f32, px: f32) -> f32 {
+    if text.is_empty() {
+        return 0.0;
+    }
+    let per = (width / (px * 0.56)).floor().max(8.0) as usize;
+    text.split('\n')
+        .map(|l| l.chars().count().div_ceil(per).max(1))
+        .sum::<usize>() as f32
+}
+
+/// Whether the row's buttons sit on their own lines under the text (more than one with words).
+pub fn acts_below(r: &RowSpec, first: bool, iw: f32) -> bool {
+    let words = r.acts.iter().filter(|a| !a.label.is_empty()).count();
+    r.card != 0
+        && r.kind == "row"
+        && words > 1
+        && (!first || r.acts.iter().map(|a| est_act(a) + 8.0).sum::<f32>() > iw * 0.5)
+}
+
+fn est_act(a: &ActSpec) -> f32 {
+    a.label.chars().count() as f32 * 7.0 + 28.0 + if a.icon.is_empty() { 0.0 } else { 22.0 }
+}
+
+impl RowSpec {
+    /// Height at page width `w` of a card row; `first`/`last` say where it sits in its card; `btn_rows(acts, width)` is how
+    /// many lines the buttons wrap to. Plain rows keep the fixed list height.
+    pub fn height_at(&self, w: f32, pos: Pos, btn_rows: &dyn Fn(&[ActSpec], f32) -> usize) -> f32 {
+        let (first, last) = (pos.first, pos.last);
+        if self.card == 0 {
+            return self.height();
+        }
+        let iw = (w - 2.0 * CARD_PAD).max(80.0);
+        // the side column's text is the small size, the rest of the page body size
+        let px = if self.col == 2 { 13.0 } else { 14.0 };
+        let content = match self.kind.as_str() {
+            // the box scrolls inside: at most LOG_BOX tall
+            "log" => (LOG_H * (self.mono.matches('\n').count() as f32 + 1.0) + 16.0).min(LOG_BOX),
+            "header" => 20.0,
+            "note" => 18.0 * text_lines(&self.title, iw, px),
+            "track" => 28.0,
+            _ => {
+                let below = acts_below(self, first, iw);
+                let side = if below {
+                    0.0
+                } else {
+                    self.acts.iter().map(|a| est_act(a) + 8.0).sum::<f32>()
+                };
+                let tw = (iw - side).max(80.0);
+                // buttons with a tick box and its hint under them (the "try again" rows) have no title line
+                let tick = !self.toggle.is_empty() && self.title.is_empty();
+                let mut h = if tick {
+                    0.0
+                } else if self.id == "plate" {
+                    30.0
+                } else if first {
+                    26.0
+                } else {
+                    20.0
+                };
+                h += 16.0 * text_lines(&self.mono, tw, 12.0);
+                h += 18.0 * text_lines(&self.desc, tw, px);
+                if tick {
+                    h += 22.0 + 16.0 * text_lines(&self.sub, iw - 30.0, 13.0);
+                } else {
+                    h += 18.0 * text_lines(&self.sub, tw, px);
+                }
+                if below {
+                    h += 8.0 + btn_rows(&self.acts, iw) as f32 * (BTN_H + 8.0) - 8.0
+                        + if tick { 8.0 } else { 0.0 };
+                }
+                if self.progress.is_some() {
+                    h += 14.0;
+                }
+                h.max(if self.acts.is_empty() { 0.0 } else { BTN_H })
+            }
+        };
+        content + if first { CARD_PAD } else { CARD_GAP } + if last { CARD_PAD } else { 0.0 }
     }
 }
 
@@ -958,6 +1110,65 @@ mod tests {
     use crate::pages::port::testkit::*;
     use std::sync::Arc;
 
+    fn rows3() -> Vec<RowSpec> {
+        let mut main = card(vec![RowSpec::header("Builds"), RowSpec::note("one note")]);
+        main.iter_mut().for_each(|r| r.col = 1);
+        let mut side = card(vec![RowSpec::header("Limits"), RowSpec::row("a", "A")]);
+        side.iter_mut().for_each(|r| r.col = 2);
+        [vec![RowSpec::note("top")], main, side].concat()
+    }
+
+    #[test]
+    fn a_split_puts_the_side_card_beside_the_main_one_only_when_wide() {
+        let none = |_: &[ActSpec], _: f32| 1usize;
+        let rows = rows3();
+        let (wide, _) = layout(&rows, 1000.0, &none);
+        assert_eq!(wide[1].y, wide[3].y, "both columns start together");
+        assert_eq!(wide[3].x, 1000.0 - SIDE_W);
+        assert!(wide[1].w + SPLIT_GAP + wide[3].w <= 1000.0);
+        let (narrow, total) = layout(&rows, 700.0, &none);
+        assert!(narrow[3].y > narrow[2].y, "stacked");
+        assert_eq!(narrow[3].x, 0.0);
+        assert!(total >= narrow[4].y + narrow[4].h);
+    }
+
+    #[test]
+    fn card_rows_follow_their_content_and_the_log_box_is_capped() {
+        let none = |_: &[ActSpec], _: f32| 1usize;
+        let p = Pos {
+            first: false,
+            last: true,
+        };
+        let mut note = RowSpec::note(&"word ".repeat(80));
+        note.card = 2;
+        let one = RowSpec::note("short");
+        let mut one = one;
+        one.card = 2;
+        assert!(note.height_at(500.0, p, &none) > one.height_at(500.0, p, &none) + 30.0);
+        let lines: Vec<String> = (0..5000).map(|i| format!("line {i}")).collect();
+        let mut log = RowSpec::log(&lines);
+        log.card = 2;
+        assert_eq!(
+            log.height_at(500.0, p, &none),
+            LOG_BOX + CARD_GAP + CARD_PAD
+        );
+        // plain list rows keep the fixed height
+        assert_eq!(RowSpec::row("x", "t").height_at(500.0, p, &none), ROW_H);
+    }
+
+    #[test]
+    fn two_labelled_buttons_go_under_the_text_of_a_card_row() {
+        let mut r = RowSpec::row("profile", "Profile");
+        r.card = 2;
+        r.acts = vec![
+            ActSpec::new("a", "Performance", ""),
+            ActSpec::new("b", "Dev", ""),
+        ];
+        assert!(acts_below(&r, false, 600.0));
+        r.acts.truncate(1);
+        assert!(!acts_below(&r, false, 600.0));
+    }
+
     #[test]
     fn discover_snapshot_has_cards_filters_and_actions() {
         crate::i18n::set_locale("en");
@@ -1073,4 +1284,52 @@ mod tests {
                     .enabled
         );
     }
+}
+
+/// Where a row is drawn.
+#[derive(Clone, Copy, Debug, PartialEq)]
+pub struct Lay {
+    pub x: f32,
+    pub w: f32,
+    pub y: f32,
+    pub h: f32,
+}
+
+pub const SPLIT_MIN: f32 = 820.0;
+pub const SIDE_W: f32 = 312.0;
+pub const SPLIT_GAP: f32 = 16.0;
+
+/// Rows top to bottom in a page `w` wide; a split puts the side column beside the main one when `w` allows, else it stacks.
+/// Returns each row's place and the total height.
+pub fn layout(
+    rows: &[RowSpec],
+    w: f32,
+    btn_rows: &dyn Fn(&[ActSpec], f32) -> usize,
+) -> (Vec<Lay>, f32) {
+    let wide = w >= SPLIT_MIN;
+    let pos = positions(rows);
+    let (mut my, mut sy, mut top) = (0.0f32, 0.0f32, None::<f32>);
+    let mut out = Vec::with_capacity(rows.len());
+    for (r, p) in rows.iter().zip(&pos) {
+        let col = if wide { r.col } else { 0 };
+        if col == 0 {
+            if top.take().is_some() {
+                my = my.max(sy);
+            }
+        } else if top.is_none() {
+            top = Some(my);
+            sy = my;
+        }
+        let (x, cw) = match col {
+            1 => (0.0, w - SIDE_W - SPLIT_GAP),
+            2 => (w - SIDE_W, SIDE_W),
+            _ => (0.0, w),
+        };
+        let h = r.height_at(cw, *p, btn_rows);
+        let slot = h + if p.last { CARD_GAP } else { 0.0 };
+        let y = if col == 2 { &mut sy } else { &mut my };
+        out.push(Lay { x, w: cw, y: *y, h });
+        *y += slot;
+    }
+    (out, my.max(sy))
 }

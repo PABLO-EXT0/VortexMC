@@ -18,11 +18,33 @@ const PAGES: [&str; 6] = [
 ];
 
 fn route(p: &str) -> String {
-    if p == "home" {
-        "/".into()
-    } else {
-        format!("/{p}")
+    match p {
+        "home" => "/".into(),
+        // a Native Horizon instance (the webview mock has it as seed-10; the native run gets the same one on disk)
+        "horizon-native" => "/horizon?instance=seed-10".into(),
+        _ => format!("/{p}"),
     }
+}
+
+/// The same page in the webview (its Horizon instance page is the instance's content tab).
+fn web_route(p: &str) -> String {
+    match p {
+        "horizon-native" => "/instance?id=seed-10&tab=content".into(),
+        _ => route(p),
+    }
+}
+
+/// The instance the native run needs for the pages that name one.
+fn seed(home: &Path, pages: &[&str]) -> Result<(), String> {
+    if !pages.contains(&"horizon-native") {
+        return Ok(());
+    }
+    let dir = home.join("instances/seed-10");
+    std::fs::create_dir_all(dir.join("game")).map_err(|e| e.to_string())?;
+    let data = serde_json::json!({"id": "seed-10", "name": "Horizon Native", "type": "horizon", "mc_version": "26.3", "created": 1.77e9,
+        "last_played": null, "playtime_s": 0, "sessions": 0, "longest_session_s": 0, "memory_mb": 2048, "width": 0, "height": 0,
+        "java_path": "", "jvm_args": "", "loader": "", "loader_version": "", "horizon_build": "", "horizon_channel": "native", "horizon_auto_update": false});
+    std::fs::write(dir.join("instance.json"), data.to_string()).map_err(|e| e.to_string())
 }
 
 pub fn run(root: &Path, args: &[&str]) -> ExitCode {
@@ -140,6 +162,7 @@ fn native(
         .map_err(|e| e.to_string())?;
     let cfg = serde_json::json!({"ui": {"theme": "dark", "layout": layout, "splash": false}, "window": {"width": w, "height": h}, "onboarding": {"state": "done", "step": "welcome", "skipped": true}});
     std::fs::write(home.join("config.json"), cfg.to_string()).map_err(|e| e.to_string())?;
+    seed(&home, pages)?;
     let tour = pages.iter().map(|p| route(p)).collect::<Vec<_>>().join(",");
     let mut child = Command::new(&bin)
         .args(["--native", "--no-splash", "--home"])
@@ -185,6 +208,6 @@ fn web(
         .arg(h.to_string())
         .arg(layout)
         .arg(tag);
-    c.args(pages.iter().map(|p| route(p)));
+    c.args(pages.iter().map(|p| format!("{p}={}", web_route(p))));
     run_ok(&mut c)
 }

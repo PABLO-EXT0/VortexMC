@@ -349,6 +349,9 @@ impl Panel {
 }
 
 /// The panel as rows. `progress`: the running build's 0..1 share and message, when there is one.
+/// How many log lines the page keeps (the tail); the box draws only the ones in view.
+pub const LOG_KEEP: usize = 2000;
+
 pub fn rows(p: &Panel, progress: Option<(Option<f64>, String)>) -> (Vec<NoticeSpec>, Vec<RowSpec>) {
     let v = p.view();
     let mut notices = vec![];
@@ -425,17 +428,14 @@ pub fn rows(p: &Panel, progress: Option<(Option<f64>, String)>) -> (Vec<NoticeSp
             .push(ActSpec::new("cancel", &tr("common.cancel"), "secondary"));
         if let Some(s) = share {
             r.sub = format!("{}%", (s * 100.0).round() as i64);
+            r.progress = Some(s as f32);
         }
         rows.push(r);
     }
     if !p.log.is_empty() {
         rows.push(RowSpec::header(&tr("horizon_native.build_log")));
-        let skip = p.log.len().saturating_sub(120);
-        for (i, l) in p.log.iter().enumerate().skip(skip) {
-            let mut r = RowSpec::row(&format!("log-{i}"), "");
-            r.mono = l.clone();
-            rows.push(r);
-        }
+        let skip = p.log.len().saturating_sub(LOG_KEEP);
+        rows.push(RowSpec::log(&p.log[skip..]));
     }
     (notices, rows)
 }

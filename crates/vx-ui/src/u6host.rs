@@ -60,6 +60,8 @@ struct UiState {
     w: f32,
     h: f32,
     last_render_scroll: f32,
+    /// The rows/cards window last handed to the view: a scroll that lands on the same one leaves the models alone (a log box keeps its selection).
+    range: [usize; 5],
     icons: Icons,
     loading: HashSet<String>,
     form: Option<Box<dyn Form>>,
@@ -145,6 +147,7 @@ impl Host {
                 w: 900.0,
                 h: 500.0,
                 last_render_scroll: 0.0,
+                range: [usize::MAX; 5],
                 icons: Icons::default(),
                 loading: HashSet::new(),
                 form: None,
@@ -176,6 +179,10 @@ impl Host {
     }
 
     fn render(self: &Arc<Self>, win: &AppWindow) {
+        self.render_with(win, false);
+    }
+
+    fn render_with(self: &Arc<Self>, win: &AppWindow, reuse: bool) {
         let missing = {
             let mut st = self.st.lock().unwrap();
             let UiState {
@@ -184,9 +191,10 @@ impl Host {
                 w,
                 h,
                 icons,
+                range,
                 ..
             } = &mut *st;
-            let m = u6view::apply(win, snap, *scroll, *w, *h, icons);
+            let m = u6view::apply_with(win, snap, *scroll, *w, *h, icons, range, reuse);
             st.last_render_scroll = st.scroll;
             m
         };
@@ -224,7 +232,7 @@ impl Host {
         };
         if again {
             if let Some(w) = self.win.upgrade() {
-                self.render(&w);
+                self.render_with(&w, true);
             }
         }
     }
