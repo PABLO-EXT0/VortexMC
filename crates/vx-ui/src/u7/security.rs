@@ -131,13 +131,19 @@ pub fn rows(st: &State, now: i64, offset: i64) -> Vec<Fld> {
     ));
     out.push(Fld::head(&tr("security.protections")));
     for i in status["items"].as_array().into_iter().flatten() {
-        let (label, _) = state_label(s(i, "state"));
-        out.push(Fld::actions(
-            "sec-item",
-            &format!("{}  [{label}]", s(i, "label")),
-            s(i, "detail"),
-            &[],
-        ));
+        let (label, kind) = state_label(s(i, "state"));
+        let mut f = Fld::actions("sec-item", s(i, "label"), s(i, "detail"), &[]);
+        f.kind = "prot";
+        f.text = label;
+        f.placeholder = kind.into();
+        f.icon = match kind {
+            "ok" => "shield-check",
+            "warn" => "triangle-alert",
+            "bad" => "circle-x",
+            _ => "info",
+        }
+        .into();
+        out.push(f);
     }
     out.push(Fld::head(&tr("security.privacy")));
     for p in status["privacy"].as_array().into_iter().flatten() {

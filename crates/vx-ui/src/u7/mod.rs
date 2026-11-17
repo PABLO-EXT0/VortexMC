@@ -60,6 +60,8 @@ pub struct Fld {
     pub flags: Vec<bool>,
     /// Per button of an `actions` row: an icon (the label then only names it for screen readers).
     pub icons: Vec<String>,
+    /// Per option of a `cards` row: its description.
+    pub descs: Vec<String>,
     pub min: f64,
     pub max: f64,
     pub step: f64,

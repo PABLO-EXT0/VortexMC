@@ -189,7 +189,15 @@ pub fn search(pages: &[(&'static str, String, Vec<Fld>)], text: &str) -> Vec<Hit
         for (i, f) in rows.iter().enumerate() {
             let findable = matches!(
                 f.kind,
-                "head" | "switch" | "choice" | "slider" | "text" | "number" | "radio" | "select" | "swatches"
+                "head"
+                    | "switch"
+                    | "choice"
+                    | "slider"
+                    | "text"
+                    | "number"
+                    | "radio"
+                    | "select"
+                    | "swatches"
             );
             if !findable || f.label.is_empty() {
                 continue;

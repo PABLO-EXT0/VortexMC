@@ -130,7 +130,8 @@ fn preset_rows(env: &Env) -> Vec<Fld> {
             .map(|a| (a.0.as_str(), a.1.clone(), a.2))
             .collect();
         let mut row = Fld::actions(&format!("preset:{}", p.id), &p.name, &note, &refs);
-        let (bg, surface, accent) = crate::audit::look_swatch(&Value::Object(presets::preset_values(p)));
+        let (bg, surface, accent) =
+            crate::audit::look_swatch(&Value::Object(presets::preset_values(p)));
         row.swatch = vec![bg, surface, accent];
         out.push(row);
         if !p.builtin {
@@ -175,7 +176,31 @@ fn theme_cards(env: &Env) -> Fld {
         opts.push(("custom".into(), tr("settings_theme.imported")));
     }
     let refs: Vec<(&str, String)> = opts.iter().map(|o| (o.0.as_str(), o.1.clone())).collect();
-    Fld::select("theme-card", &tr("settings.theme"), "", &refs, &active)
+    let mut f = Fld::select("theme-card", &tr("settings.theme"), "", &refs, &active);
+    f.kind = "themes";
+    // each card is a small window in that theme's own colours (bg, surface, accent)
+    let accent = s(ui, "accent");
+    for (id, _) in &opts {
+        let look = if let Some(r) = ui["themes"]
+            .as_array()
+            .into_iter()
+            .flatten()
+            .find(|r| s(r, "id") == id)
+        {
+            let mut v = r["values"].clone();
+            if v.get("theme").is_none() {
+                v["theme"] = json!("dark");
+            }
+            v
+        } else if id == "custom" {
+            ui.clone()
+        } else {
+            json!({"theme": id, "accent": accent, "colors": {}})
+        };
+        let (bg, surface, ac) = crate::audit::look_swatch(&look);
+        f.swatch.extend([bg, surface, ac]);
+    }
+    f
 }
 
 fn saved_theme(ui: &Value) -> Option<&Value> {
@@ -342,7 +367,7 @@ fn appearance(env: &Env) -> Vec<Fld> {
     ));
     out.push(Fld::swatches(
         "accent-swatch",
-        &tr("settings_theme.accent_color"),
+        "",
         &presets::ACCENTS,
         s(ui, "accent"),
     ));
@@ -433,13 +458,17 @@ fn layout(env: &Env) -> Vec<Fld> {
             .iter()
             .map(|e| (e.id.as_str(), e.name.clone()))
             .collect();
-        out.push(Fld::select(
+        let mut f = Fld::select(
             "layout",
             &tr("settings_layout.app_layout"),
             &tr("settings_layout.app_layout_hint"),
             &opts,
             crate::layouts::layout_of(ui),
-        ));
+        );
+        f.kind = "cards";
+        f.icons = entries.iter().map(|e| e.icon.clone()).collect();
+        f.descs = entries.iter().map(|e| tr(&e.hint_key)).collect();
+        out.push(f);
     }
     let nav = s(ui, "nav");
     out.push(Fld::choice(
@@ -483,7 +512,7 @@ fn layout(env: &Env) -> Vec<Fld> {
         let is_hidden = hidden.contains(&r.id);
         let locked = LOCKED.contains(&r.id);
         let lab = |k: &str| tw(k, &[("label", &label)]);
-        out.push(Fld::actions(
+        let mut row = Fld::actions(
             &format!("tab:{}", r.id),
             &label,
             &if locked {
@@ -508,7 +537,12 @@ fn layout(env: &Env) -> Vec<Fld> {
                     !locked,
                 ),
             ],
-        ));
+        );
+        // a compact list row: the tab's own icon, icon buttons for up, down and show/hide
+        row.on = true;
+        row.icon = r.icon.unwrap_or("").to_string();
+        row.icons[2] = if is_hidden { "eye-off" } else { "eye" }.into();
+        out.push(row);
     }
     out.push(Fld::choice(
         "density",
@@ -1307,7 +1341,11 @@ fn about(env: &Env) -> Vec<Fld> {
     let mut out = vec![
         Fld::head(&tr("settings.about")),
         Fld::kv("about-version", &tr("common.version"), s(info, "version")),
-        Fld::kv("about-platform", &tr("settings.platform"), s(info, "platform")),
+        Fld::kv(
+            "about-platform",
+            &tr("settings.platform"),
+            s(info, "platform"),
+        ),
         Fld::kv("about-python", &tr("settings.python"), s(info, "python")),
         Fld::button("open-design", &tr("settings.design_gallery"), "palette"),
         Fld::button("open-themelab", &tr("lab.title"), "palette"),

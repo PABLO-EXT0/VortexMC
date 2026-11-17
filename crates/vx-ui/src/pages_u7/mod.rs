@@ -73,7 +73,7 @@ pub(crate) fn to_ifield(f: &Fld) -> IField {
         flags: model(f.flags.clone()),
         icons: model(f.icons.iter().map(|i| ss(i)).collect()),
         keys: model(f.ids.iter().map(|i| ss(i)).collect()),
-        variants: model(vec![]),
+        variants: model(f.descs.iter().map(|i| ss(i)).collect()),
     }
 }
 
@@ -103,10 +103,12 @@ fn cards(rows: &[Fld]) -> Vec<IGroup> {
                     let last = list.pop().unwrap();
                     list.push(add_button(last, f, variant));
                 } else {
-                    let mut row = IField::default();
-                    row.kind = ss("buttons");
-                    row.key = ss(&f.key);
-                    row.enabled = true;
+                    let row = IField {
+                        kind: ss("buttons"),
+                        key: ss(&f.key),
+                        enabled: true,
+                        ..Default::default()
+                    };
                     list.push(add_button(row, f, variant));
                 }
                 prev_button = true;
@@ -1522,5 +1524,32 @@ pub mod testing {
             p.sec.status = Some(Ok(status));
             p.sec.audit = Some(Ok(audit));
         });
+    }
+}
+
+#[cfg(test)]
+mod card_tests {
+    use super::*;
+
+    #[test]
+    fn heads_open_cards_and_neighbouring_buttons_share_a_row() {
+        let rows = vec![
+            Fld::switch("a", "A", "", false, true),
+            Fld::head("One"),
+            Fld::button("b1", "B1", ""),
+            Fld::button("b2", "B2", ""),
+            Fld::kv("k", "K", "v"),
+            Fld::head("Two"),
+        ];
+        let g = cards(&rows);
+        assert_eq!(g.len(), 3);
+        assert_eq!(g[0].title.as_str(), "");
+        assert_eq!(g[1].title.as_str(), "One");
+        assert_eq!(g[1].fields.row_count(), 2);
+        let buttons = g[1].fields.row_data(0).unwrap();
+        assert_eq!(buttons.kind.as_str(), "buttons");
+        assert_eq!(buttons.options.row_count(), 2);
+        assert_eq!(buttons.keys.row_data(1).unwrap().as_str(), "b2");
+        assert_eq!(g[2].fields.row_count(), 0);
     }
 }

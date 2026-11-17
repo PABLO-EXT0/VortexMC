@@ -476,19 +476,95 @@ component FieldView inherits Rectangle {
     in property <bool> setting: false;
     in property <length> ctl-w: 352px;
     in property <string> prev: "head";
-    property <bool> rule: root.setting ? (root.f.kind != "head" && root.f.kind != "note" && root.f.kind != "button" && root.f.kind != "buttons" && root.f.kind != "kv" && root.f.kind != "banner" && root.prev != "head" && root.prev != "note" && root.prev != "banner" && root.prev != "button" && root.prev != "buttons" && root.prev != "kv")
+    property <bool> rule: root.setting ? (!(root.f.kind == "actions" && root.f.on) && root.f.kind != "head" && root.f.kind != "note" && root.f.kind != "button" && root.f.kind != "buttons" && root.f.kind != "kv" && root.f.kind != "swatches" && root.f.kind != "banner" && root.prev != "head" && root.prev != "note" && root.prev != "banner" && root.prev != "button" && root.prev != "buttons" && root.prev != "kv")
         : (root.sheet && root.f.kind != "head" && root.f.kind != "note" && root.f.kind != "button" && root.f.kind != "banner" && root.f.kind != "actions");
+    property <bool> tight: root.f.kind == "actions" && root.f.on;
     height: self.preferred-height;
     // the gap above a Settings row (.card > * + *, .setting + .setting); a list row (actions) is flush, padded inside
-    property <length> gap: root.setting && root.f.kind != "head" && !(root.f.kind == "actions" && root.rule) ? (root.f.kind == "kv" && root.prev == "kv" ? Theme.space-2 : Theme.space-3) : 0px;
+    property <length> gap: root.setting && root.f.kind != "head" && !(root.f.kind == "actions" && root.rule) ? ((root.f.kind == "kv" && root.prev == "kv") || root.tight ? Theme.space-1 : Theme.space-3) : 0px;
     if root.rule: Rectangle { x: 0px; y: root.gap; width: parent.width; height: 1px; background: Skin.rule; }
     VerticalLayout {
-        padding-top: root.gap + (root.sheet || (root.setting && (root.rule || root.f.kind == "actions")) ? Theme.space-3 : 0px);
-        padding-bottom: root.sheet || (root.setting && root.f.kind == "actions") ? Theme.space-3 : 0px;
+        padding-top: root.gap + (root.sheet || (root.setting && (root.rule || (root.f.kind == "actions" && !root.tight))) ? Theme.space-3 : 0px);
+        padding-bottom: root.sheet || (root.setting && root.f.kind == "actions" && !root.tight) ? Theme.space-3 : 0px;
         spacing: Theme.space-2;
         if root.f.kind == "head": Title { text: root.f.label; }
         if root.f.kind == "note": Dim { text: root.f.label; }
         if root.f.kind == "banner": Banner { kind: root.f.hint; title: root.f.label; body: root.f.text; }
+        if root.f.kind == "prot": HorizontalLayout {
+            spacing: Theme.space-3;
+            Icon { name: root.f.icon; size: 20px; tint: root.f.placeholder == "ok" ? Theme.ok : root.f.placeholder == "warn" ? Theme.warn : root.f.placeholder == "bad" ? Theme.danger : Theme.text-3; y: 2px; }
+            VerticalLayout {
+                horizontal-stretch: 1;
+                spacing: Theme.space-1;
+                WrapText { text: root.f.label; ink: Theme.text-1; }
+                WrapText { text: root.f.hint; ink: Theme.text-2; font-size: Theme.fs-sm; }
+            }
+            VerticalLayout { alignment: start; Badge { text: root.f.text; kind: root.f.placeholder; dot: true; } }
+        }
+        if root.f.kind == "cards": VerticalLayout {
+            spacing: Theme.space-2;
+            WrapText { text: root.f.label; ink: Theme.text-1; font-weight: 500; }
+            if root.f.hint != "": WrapText { text: root.f.hint; ink: Theme.text-2; font-size: Theme.fs-sm; }
+            GridLayout {
+                spacing: Theme.space-3;
+                for o[i] in root.f.options: Rectangle {
+                    row: floor(i / 2);
+                    col: mod(i, 2);
+                    min-height: 104px;
+                    border-radius: Theme.radius;
+                    border-width: 1px;
+                    border-color: i == root.f.current ? Theme.accent-text : Theme.border;
+                    background: i == root.f.current ? Theme.accent.with-alpha(0.12) : cta.has-hover ? Theme.text-1.with-alpha(0.05) : transparent;
+                    accessible-role: radio-button;
+                    accessible-label: o;
+                    accessible-checkable: true;
+                    accessible-checked: i == root.f.current;
+                    accessible-action-default => { IData.field-chose(root.scope, root.f.key, i); }
+                    cta := TouchArea { mouse-cursor: pointer; clicked => { IData.field-chose(root.scope, root.f.key, i); } }
+                    VerticalLayout {
+                        padding: Theme.space-3;
+                        spacing: Theme.space-1;
+                        alignment: start;
+                        HorizontalLayout {
+                            spacing: Theme.space-2;
+                            if i < root.f.icons.length && root.f.icons[i] != "": Icon { name: root.f.icons[i]; size: 16px; tint: Theme.text-1; y: 2px; }
+                            Text { text: o; color: Theme.text-1; font-weight: 500; vertical-alignment: center; overflow: elide; }
+                        }
+                        WrapText { text: i < root.f.variants.length ? root.f.variants[i] : ""; ink: Theme.text-2; font-size: Theme.fs-sm; }
+                    }
+                }
+            }
+        }
+        if root.f.kind == "themes": GridLayout {
+            spacing: Theme.space-3;
+            for o[i] in root.f.options: Rectangle {
+                row: floor(i / (root.ctl-w > 300px ? 4 : 3));
+                col: mod(i, (root.ctl-w > 300px ? 4 : 3));
+                height: 100px;
+                border-radius: Theme.radius;
+                border-width: i == root.f.current ? 2px : 1px;
+                border-color: i == root.f.current ? Theme.accent-text : Theme.border;
+                accessible-role: radio-button;
+                accessible-label: o;
+                accessible-checkable: true;
+                accessible-checked: i == root.f.current;
+                accessible-action-default => { IData.field-chose(root.scope, root.f.key, i); }
+                ta := TouchArea { mouse-cursor: pointer; clicked => { IData.field-chose(root.scope, root.f.key, i); } }
+                Rectangle { background: Theme.text-1.with-alpha(ta.has-hover ? 0.06 : 0); border-radius: Theme.radius; }
+                Rectangle {
+                    x: 8px; y: 8px; width: parent.width - 16px; height: 60px;
+                    border-radius: Theme.radius-sm;
+                    background: 3 * i < root.f.swatch.length ? root.f.swatch[3 * i] : Theme.bg;
+                    clip: true;
+                    Rectangle { x: 4px; y: 4px; width: parent.width * 0.26; height: parent.height - 8px; border-radius: 3px; background: 3 * i + 1 < root.f.swatch.length ? root.f.swatch[3 * i + 1] : Theme.surface-2;
+                        Rectangle { x: 4px; y: 4px; width: parent.width * 0.8; height: 5px; border-radius: 3px; background: 3 * i + 2 < root.f.swatch.length ? root.f.swatch[3 * i + 2] : Theme.accent; }
+                    }
+                    Rectangle { x: parent.width * 0.26 + 8px; y: 4px; width: parent.width * 0.74 - 12px; height: (parent.height - 12px) / 2; border-radius: 3px; background: 3 * i + 1 < root.f.swatch.length ? root.f.swatch[3 * i + 1] : Theme.surface-2; }
+                    Rectangle { x: parent.width * 0.26 + 8px; y: 8px + (parent.height - 12px) / 2; width: parent.width * 0.74 - 12px; height: (parent.height - 12px) / 2; border-radius: 3px; background: 3 * i + 1 < root.f.swatch.length ? root.f.swatch[3 * i + 1] : Theme.surface-2; }
+                }
+                Text { x: 12px; y: 74px; width: parent.width - 24px; text: o; color: Theme.text-1; font-size: Theme.fs-sm; font-weight: 500; overflow: elide; }
+            }
+        }
         if root.f.kind == "buttons": HorizontalLayout {
             alignment: start;
             spacing: Theme.space-2;
@@ -517,7 +593,8 @@ component FieldView inherits Rectangle {
         }
         if root.f.kind == "actions": HorizontalLayout {
             spacing: Theme.space-3;
-            min-height: root.setting ? 40px : 0px;
+            min-height: root.setting && !root.tight ? 40px : 0px;
+            if root.tight && root.f.icon != "": Icon { name: root.f.icon; size: 16px; tint: Theme.text-2; y: (parent.height - self.height) / 2; }
             if root.f.swatch.length == 3: Rectangle {
                 width: 32px;
                 height: 22px;
@@ -549,7 +626,7 @@ component FieldView inherits Rectangle {
                 }
             }
         }
-        if root.f.kind != "head" && root.f.kind != "note" && root.f.kind != "button" && root.f.kind != "buttons" && root.f.kind != "kv" && root.f.kind != "banner" && root.f.kind != "actions": HorizontalLayout {
+        if root.f.kind != "head" && root.f.kind != "note" && root.f.kind != "button" && root.f.kind != "buttons" && root.f.kind != "kv" && root.f.kind != "themes" && root.f.kind != "cards" && root.f.kind != "prot" && root.f.kind != "banner" && root.f.kind != "actions": HorizontalLayout {
             spacing: Theme.space-4;
             VerticalLayout {
                 horizontal-stretch: root.sheet ? 2 : 1;
@@ -625,12 +702,12 @@ component FieldView inherits Rectangle {
                     }
                 }
                 if root.f.kind == "swatches": HorizontalLayout {
-                    spacing: 6px;
-                    alignment: end;
+                    spacing: Theme.space-2;
+                    alignment: start;
                     for o[i] in root.f.options: Rectangle {
-                        width: 22px;
-                        height: 22px;
-                        border-radius: 11px;
+                        width: 24px;
+                        height: 24px;
+                        border-radius: 12px;
                         background: i < root.f.swatch.length ? root.f.swatch[i] : o == "" ? Theme.surface-3 : #808080;
                         border-width: i == root.f.current ? 2px : 1px;
                         border-color: i == root.f.current ? Theme.focus : Theme.border;

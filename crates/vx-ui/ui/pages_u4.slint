@@ -623,6 +623,7 @@ component AccountsPage inherits Page {
 // ---------------------------------------------------------------- skin
 
 component SkinPage inherits Page {
+    property <length> half: (min(root.width - Skin.page-pad * 2, 1100px) - Theme.space-4) / 2;
     if U4.skin-state == "empty": VerticalLayout {
         EmptyCard { icon: "user"; title: U4.empty-title; body: U4.empty-body; danger: U4.confirm-danger; }
         Btn { label: U4.all-accounts; variant: "primary"; clicked => { U4.acct-skin(""); } }
@@ -632,8 +633,9 @@ component SkinPage inherits Page {
         HorizontalLayout {
             spacing: Theme.space-4;
             Card {
-                width: 360px;
-                height: 460px;
+                horizontal-stretch: 1;
+                preferred-width: root.half;
+                height: 396px;
                 clip: true;
                 accessible-role: image;
                 accessible-label: U4.skin-figure-label;
@@ -662,6 +664,7 @@ component SkinPage inherits Page {
             }
             VerticalLayout {
                 horizontal-stretch: 1;
+                preferred-width: root.half;
                 spacing: Theme.space-3;
                 alignment: start;
                 if U4.skin-stale-title != "": Banner { kind: "warning"; title: U4.skin-stale-title; body: U4.skin-stale-body; }

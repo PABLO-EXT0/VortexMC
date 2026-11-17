@@ -806,10 +806,11 @@ pub fn run(host: NativeHost) -> Result<(), String> {
         let weak = win.as_weak();
         let press = Rc::new(move |at: Option<(f32, f32)>| {
             if let (Some(w), Some((x, y))) = (weak.upgrade(), at) {
-                w.window().dispatch_event(slint::platform::WindowEvent::PointerPressed {
-                    position: slint::LogicalPosition::new(x, y),
-                    button: slint::platform::PointerEventButton::Left,
-                });
+                w.window()
+                    .dispatch_event(slint::platform::WindowEvent::PointerPressed {
+                        position: slint::LogicalPosition::new(x, y),
+                        button: slint::platform::PointerEventButton::Left,
+                    });
             }
         });
         let weak = win.as_weak();
@@ -819,10 +820,16 @@ pub fn run(host: NativeHost) -> Result<(), String> {
                 match ev {
                     W::CursorMoved { position, .. } => {
                         let s = weak.upgrade().map_or(1.0, |w| w.window().scale_factor());
-                        let at = fix.borrow_mut().moved((position.x as f32 / s, position.y as f32 / s));
+                        let at = fix
+                            .borrow_mut()
+                            .moved((position.x as f32 / s, position.y as f32 / s));
                         press(at);
                     }
-                    W::MouseInput { state, button: winit::event::MouseButton::Left, .. } => {
+                    W::MouseInput {
+                        state,
+                        button: winit::event::MouseButton::Left,
+                        ..
+                    } => {
                         if *state == winit::event::ElementState::Pressed {
                             fix.borrow_mut().pressed();
                             let (fix, press) = (fix.clone(), press.clone());
@@ -1061,8 +1068,13 @@ pub fn run(host: NativeHost) -> Result<(), String> {
 
 fn window_is_x11(win: &slint::Window) -> bool {
     use winit::raw_window_handle::{HasWindowHandle, RawWindowHandle as R};
-    win.with_winit_window(|w| matches!(w.window_handle().map(|h| h.as_raw()), Ok(R::Xlib(_) | R::Xcb(_))))
-        .unwrap_or(false)
+    win.with_winit_window(|w| {
+        matches!(
+            w.window_handle().map(|h| h.as_raw()),
+            Ok(R::Xlib(_) | R::Xcb(_))
+        )
+    })
+    .unwrap_or(false)
 }
 
 /// Orders X11's press-before-motion events (see the hook in `run`): each method says where to press now, if anywhere.
