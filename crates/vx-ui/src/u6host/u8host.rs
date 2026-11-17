@@ -228,7 +228,7 @@ impl Host {
                 }
                 let mut sn = runtime::snap(&g.rt, &info, &st.accounts, &tasks);
                 if g.rt.tab == "server" {
-                    sn.rows.clear();
+                    sn.rows.retain(|r| r.col == 0); // the plate and the tabs stay; the builds go
                     g.server.fill(&mut sn);
                 } else if crate::layouts::layout_of(st.ui()) == "leatherlayout" {
                     self.leather_mods(&mut sn);
@@ -287,7 +287,7 @@ impl Host {
         let mut load = false;
         match ctl {
             Hz::Runtime(c) => match (area, id) {
-                ("tab", t) => {
+                ("tab" | "row.tab", t) => {
                     let ready = {
                         let mut g = c.lock().unwrap();
                         g.rt.tab = t.to_string();
@@ -297,12 +297,14 @@ impl Host {
                     (self.go)(&format!("#/horizon?tab={t}"));
                     load = true;
                 }
-                ("toolbar", "update") => {
+                ("toolbar" | "row.update", "update" | "plate") => {
                     let status = c.lock().unwrap().rt.status.clone().unwrap_or(Value::Null);
                     runtime::update(api.as_ref(), ui.as_ref(), &status);
                 }
-                ("toolbar", "prepare") => runtime::prepare_again(api.as_ref(), ui.as_ref()),
-                ("toolbar", "instances") => (self.go)("#/instances"),
+                ("toolbar", "prepare") | ("row.prepare", _) => {
+                    runtime::prepare_again(api.as_ref(), ui.as_ref())
+                }
+                ("toolbar", "instances") | ("row.instances", _) => (self.go)("#/instances"),
                 // sign-in lives on the Accounts page; the gate sends the player there with the one thing that opens Horizon
                 ("notice", "gate") => (self.go)("#/accounts"),
                 ("row.remove", bid) => load = runtime::remove_build(api.as_ref(), ui.as_ref(), bid),
@@ -728,7 +730,7 @@ fn mods_snap(
     tasks: &BTreeMap<String, Value>,
     t: &dyn Tasks,
 ) -> crate::pages::snap::Snap {
-    use crate::pages::snap::{NoticeSpec, RowSpec, Snap};
+    use crate::pages::snap::{card, NoticeSpec, RowSpec, Snap};
     let mut sn = Snap {
         page: "horizon".into(),
         heading: s(&g.instance, "name").to_string(),
@@ -736,13 +738,13 @@ fn mods_snap(
         state: "ready".into(),
         ..Snap::default()
     };
-    sn.rows.extend(g.card.rows());
+    sn.rows.extend(card(g.card.rows()));
     if g.card.nightly() {
         let (title, body, action) = mods::nightly_note(&g.instance);
         let mut r = RowSpec::row("nightly-note", &title);
         r.sub = body;
         r.acts = vec![crate::pages::snap::ActSpec::new("convert", &action, "primary").icon("copy")];
-        sn.rows.push(r);
+        sn.rows.extend(card(vec![r]));
         return sn;
     }
     sn.toolbar = mods::header_acts();
@@ -758,7 +760,8 @@ fn mods_snap(
     });
     let (n, rows) = prepare::rows(&panel, progress);
     sn.notices.extend(n);
-    sn.rows.extend(rows);
+    sn.rows.extend(card(rows));
+    let mut mods_card = vec![RowSpec::header(&crate::i18n::t("common.mods"))];
     if let Some(v) = &g.mods.view {
         let bar = updates::bar(v);
         let mut r = RowSpec::row("updates-bar", &bar.ready.clone().unwrap_or_default());
@@ -772,7 +775,7 @@ fn mods_snap(
                     .icon("download"),
             );
         }
-        sn.rows.push(r);
+        mods_card.push(r);
         if let Some((id, label)) = bar.undo {
             let mut u = RowSpec::row(&id, &label);
             u.acts.push(
@@ -783,21 +786,18 @@ fn mods_snap(
                 )
                 .icon("rotate-ccw"),
             );
-            sn.rows.push(u);
+            mods_card.push(u);
         }
     }
-    sn.rows
-        .push(RowSpec::header(&crate::i18n::t("common.mods")));
-    sn.rows
-        .push(RowSpec::note(&crate::i18n::t("horizon_native.java_note")));
+    mods_card.push(RowSpec::note(&crate::i18n::t("horizon_native.java_note")));
     sn.notices.extend(g.mods.notices());
-    sn.rows.extend(g.mods.rows());
-    sn.rows
-        .push(RowSpec::note(&crate::i18n::t("horizon_native.drop_hint")));
+    mods_card.extend(g.mods.rows());
+    mods_card.push(RowSpec::note(&crate::i18n::t("horizon_native.drop_hint")));
+    sn.rows.extend(card(mods_card));
     if let Some(v) = &g.sets {
-        sn.rows.extend(sets::rows(v));
+        sn.rows.extend(card(sets::rows(v)));
     }
-    sn.rows.extend(config::rows(&g.configs));
+    sn.rows.extend(card(config::rows(&g.configs)));
     if let Some(e) = &g.mods.error {
         sn.notices.push(NoticeSpec {
             kind: "danger".into(),

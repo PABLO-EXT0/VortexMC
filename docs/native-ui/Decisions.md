@@ -299,3 +299,12 @@ On XWayland (the app ran there when `WAYLAND_DISPLAY` is not in its environment)
 - Accounts: 72 px plate, 2-column MS/Ely.by cards when the page is >= 760 px (others list + 336 px column when there are other players), narrow plate wraps its buttons.
 - Deviations kept: no file dialog yet, so Import preset/theme and Background are path fields (the webview has a Choose image drop zone); Storage keeps its simpler Setup/Disk usage rows (no usage bars, data-folder tile); Security is one column (web: protections beside privacy and data); the Tint hue and strength sliders are two rows (web: one row); body text line height is Slint's (about 17 px against 21 px in the web), so multi-line cards are a little shorter.
 - Not done in R1-E: Onboarding wizard, Design gallery and Theme Lab were not compared, ledger rows not marked verified.
+
+## R1-D Horizon
+- The Horizon pages draw as **cards**: `RowSpec.card` (1 head, 2 rest) groups rows, `U6CardRowView` paints border/fill per row so the window can cut a card anywhere. Card rows get content-based heights (`RowSpec::height_at`, text lines estimated at 0.56 em per glyph, buttons wrapped by `u6view::wrap`); plain list rows (Packs, Trash) keep the fixed 76 px.
+- Root cause of the broken page: every build-log line was a 76 px list row, and all rows had one fixed height whatever they held. The build log is now ONE row: a monospace, selectable (Ctrl+C), scrolling 280 px box pinned to the newest line (`.native-log`), last 2000 lines. Text selection in a log box survives page scrolls: `apply_with` leaves the row models alone when a scroll lands on the same window.
+- `.inst-split`: `RowSpec.col` 1/2 puts the side card (What Horizon supports) beside the builds from 820 px page width, 312 px wide; narrower it stacks. Horizon pages are a centred 1100 px column.
+- The web's tab strip sits under the plate, so Runtime / Dedicated server tabs are a `tabs` row inside the page (`row.tab`); the page heading is gone on the runtime page (the web has none).
+- Deviations: no clipboard (still no crate), so the log is copied by selecting and Ctrl+C, not a button; the log box is always open (web: collapsed `details` until a build runs); acts of card rows with two or more labelled buttons sit under the text; mods page has no web side-by-side yet (the mock instance page did not load in headless Chromium; states checked in `tests/u8.rs` dumps: failed, ready, building).
+- Mods page shot: `cargo xtask uishot 'horizon?instance=seed-10'` (the seed shelf has the Native Horizon instance).
+- Ledger rows left unverified.
