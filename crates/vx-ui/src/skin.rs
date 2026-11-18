@@ -87,7 +87,7 @@ pub fn skin(layout: &str, t: &Theme) -> Skin {
                 + 2.0 * px("--pl-gap", 6.0),
             tile_gap: px("--pl-tile-gap", 5.0),
             group_h: px("--pl-group-h", 24.0),
-            side_w: px("--pl-sidelist-w", 132.0),
+            side_w: px("--pl-sidelist-w", 132.0).max(150.0),
             row_h: px("--pl-sidelist-row-h", 32.0),
             ..base
         },

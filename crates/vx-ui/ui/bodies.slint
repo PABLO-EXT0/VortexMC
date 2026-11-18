@@ -33,6 +33,18 @@ export global Bodies {
         return t;
     }
 
+    // the icon of an Edit Instance page in Prism's list (instance.js paneDefs)
+    public pure function page-icon(id: string) -> string {
+        if id == "console" { return "scroll-text"; }
+        if id == "mods" { return "puzzle"; }
+        if id == "worlds" { return "globe"; }
+        if id == "screenshots" { return "image"; }
+        if id == "settings" { return "settings"; }
+        if id == "overview" { return "activity"; }
+        if id == "health" { return "shield-check"; }
+        if id == "appearance" { return "palette"; }
+        return "box";
+    }
     in property <[PRow]> rows;
     in property <length> total;
     in property <string> focus;
@@ -200,7 +212,9 @@ export component SideTabs inherits Rectangle {
             HorizontalLayout {
                 padding-left: 8px;
                 padding-right: 8px;
-                Text { text: t.text; color: row.on ? Theme.on-accent : Theme.text-1; vertical-alignment: center; overflow: elide; horizontal-stretch: 1; }
+                spacing: 6px;
+                if t.id != "": Icon { name: Bodies.page-icon(t.id); size: 20px; tint: row.on ? Theme.on-accent : Theme.accent-text; y: (parent.height - self.height) / 2; }
+                Text { text: t.text; color: row.on ? Theme.on-accent : t.id == "" ? Theme.text-3 : Theme.text-1; font-size: t.id == "" ? Theme.fs-xs : Theme.fs-md; vertical-alignment: center; overflow: elide; horizontal-stretch: 1; }
                 if t.count > 0: Text { text: t.count; color: t.alert ? Theme.danger : Theme.text-3; font-size: Theme.fs-xs; vertical-alignment: center; }
             }
             ta := TouchArea { enabled: !t.disabled; mouse-cursor: pointer; clicked => { fs.focus(); root.chose(t.id); } }
