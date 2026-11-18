@@ -15,6 +15,7 @@ export global SData {
     in property <string> hint;
     in property <[SNav]> nav;
     in property <string> nav-label: "Sections";
+    in property <string> menu-title;
     in property <bool> has-search;
     in property <string> search-label;
     in property <bool> searching;
@@ -108,34 +109,45 @@ export component U7Page inherits Rectangle {
         padding-right: Skin.page-pad + (Skin.xmcl ? 0px : max(0px, (root.width - Skin.page-pad * 2 - 1100px) / 2));
         spacing: Skin.page-pad;
         if SData.nav.length > 0: VerticalLayout {
-            width: Skin.prism ? 150px : Skin.xmcl ? 196px : 168px;
-            padding: Skin.xmcl ? Theme.space-2 : 0px;
-            spacing: Theme.space-3;
-            // XMCL: the menu is a card (Settingsmenu.png)
-            if Skin.xmcl: Rectangle { height: 0px; }
+            width: Skin.prism ? 150px : Skin.xmcl ? 212px : 168px;
             alignment: start;
-            if SData.has-search: Field {
-                placeholder: SData.search-label;
-                label: SData.search-label;
-                icon: "search";
-                clearable: true;
-                edited(v) => { SData.search-edited(v); }
-            }
-            Flickable {
-                vertical-stretch: 1;
-                content-height: navcol.preferred-height;
-                navcol := VerticalLayout {
-                    spacing: 2px;
-                    accessible-role: list;
-                    accessible-label: SData.nav-label;
-                    for n[i] in SData.nav: VerticalLayout {
-                        spacing: 2px;
-                        padding-top: n.group != "" && i > 0 ? Theme.space-3 : 0px;
-                        if n.group != "": HorizontalLayout {
-                            padding-left: Theme.space-3;
-                            Text { text: n.group; color: Theme.text-3; font-size: Theme.fs-xs; horizontal-alignment: left; }
+            // XMCL: the menu is a card under a "GLOBAL SETTING" overline (Settingsmenu.png)
+            Rectangle {
+                height: Skin.xmcl ? min(navbox.preferred-height, root.height - Skin.page-pad * 2) : root.height - Skin.page-pad * 2;
+                border-radius: Skin.xmcl ? 12px : 0px;
+                border-width: Skin.xmcl ? 1px : 0px;
+                border-color: Skin.rule;
+                background: Skin.xmcl ? Theme.surface-1 : transparent;
+                navbox := VerticalLayout {
+                    padding: Skin.xmcl ? Theme.space-2 : 0px;
+                    spacing: Theme.space-3;
+                    alignment: start;
+                    if Skin.xmcl: Text { text: SData.menu-title.to-uppercase(); color: Theme.text-1; font-size: 12px; font-weight: 700; letter-spacing: 0.3px; height: 40px; x: Theme.space-3; vertical-alignment: center; accessible-role: text; }
+                    if SData.has-search && !Skin.xmcl: Field {
+                        placeholder: SData.search-label;
+                        label: SData.search-label;
+                        icon: "search";
+                        clearable: true;
+                        edited(v) => { SData.search-edited(v); }
+                    }
+                    Flickable {
+                        vertical-stretch: 1;
+                        preferred-height: navcol.preferred-height;
+                        content-height: navcol.preferred-height;
+                        navcol := VerticalLayout {
+                            spacing: 2px;
+                            accessible-role: list;
+                            accessible-label: SData.nav-label;
+                            for n[i] in SData.nav: VerticalLayout {
+                                spacing: 2px;
+                                padding-top: n.group != "" && i > 0 ? Theme.space-3 : 0px;
+                                if n.group != "": HorizontalLayout {
+                                    padding-left: Theme.space-3;
+                                    Text { text: n.group; color: Theme.text-3; font-size: Theme.fs-xs; horizontal-alignment: left; }
+                                }
+                                NavButton { n: n; }
+                            }
                         }
-                        NavButton { n: n; }
                     }
                 }
             }
@@ -147,7 +159,12 @@ export component U7Page inherits Rectangle {
             spacing: Theme.space-3;
             if SData.title != "": VerticalLayout {
                 spacing: 2px;
-                Text { text: SData.title; color: Theme.text-1; font-family: Skin.prism ? Theme.font-sans : Theme.font-display; font-size: Skin.prism ? 15px : Skin.xmcl ? 24px : Theme.fs-xl; font-weight: Skin.xmcl ? 500 : 700; accessible-role: text; }
+                HorizontalLayout {
+                    spacing: Theme.space-3;
+                    // XMCL's page title carries the menu entry's glyph in green
+                    if Skin.xmcl: HorizontalLayout { for n in SData.nav: HorizontalLayout { if n.on: Icon { name: n.icon; size: 28px; tint: Theme.accent; y: (parent.height - self.height) / 2; } } }
+                    Text { text: SData.title; color: Theme.text-1; font-family: Skin.prism ? Theme.font-sans : Theme.font-display; font-size: Skin.prism ? 15px : Skin.xmcl ? 24px : Theme.fs-xl; font-weight: Skin.xmcl ? 500 : 700; accessible-role: text; }
+                }
                 if SData.hint != "": Text { text: SData.hint; color: Theme.text-2; wrap: word-wrap; }
             }
             if SData.head-fields.length > 0: FormList { fields: SData.head-fields; scope: "u7h"; }

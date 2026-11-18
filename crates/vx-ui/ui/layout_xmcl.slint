@@ -43,6 +43,15 @@ export global XM {
         if n == "terminal" { return "\u{e048}"; }
         if n == "x" { return "\u{e5cd}"; }
         if n == "square" { return "\u{e047}"; }
+        if n == "flame" { return "\u{e80e}"; }
+        if n == "refresh" { return "\u{e5d5}"; }
+        if n == "arrow-right" { return "\u{e5c8}"; }
+        if n == "chevron-left" { return "\u{e5cb}"; }
+        if n == "chevron-right" { return "\u{e5cc}"; }
+        if n == "chevron-up" { return "\u{e316}"; }
+        if n == "tag" { return "\u{e54e}"; }
+        if n == "gallery" { return "\u{e3b6}"; }
+        if n == "wrench" { return "\u{e869}"; }
         return "";
     }
     // rail: which fixed item is current (home | store | horizon | instances | settings | "")
@@ -84,6 +93,17 @@ export global XM {
     in property <string> folder-label;
     in property <string> share-label;
     in property <string> settings-label2;
+    // ModpackMarket (Discover)
+    in property <string> d-source;
+    in property <string> d-sort;
+    in property <string> d-versions;
+    in property <string> d-loaders;
+    in property <string> d-category;
+    in property <string> d-trending;
+    in property <string> d-latest;
+    in property <string> d-browse;
+    in property <string> d-more;
+    in property <string> d-less;
     // plate | tab:<id> actions of the header buttons
     callback head(string);
     in property <string> more-label;

@@ -72,8 +72,16 @@ pub fn rail(
         .collect()
 }
 
+static ON: std::sync::atomic::AtomicBool = std::sync::atomic::AtomicBool::new(false);
+
+/// Whether XMCL is the layout on screen (Discover loads its two extra rows only then).
+pub fn on() -> bool {
+    ON.load(std::sync::atomic::Ordering::Relaxed)
+}
+
 /// Fill (xmcl) or empty (any other layout) the `XM` global.
 pub fn paint(win: &AppWindow, on: bool, route: &str, title: &str, instances: &[Value]) {
+    ON.store(on, std::sync::atomic::Ordering::Relaxed);
     let g = win.global::<XM>();
     if !on {
         if g.get_insts().row_count() > 0 {
@@ -113,6 +121,17 @@ pub fn paint(win: &AppWindow, on: bool, route: &str, title: &str, instances: &[V
     g.set_current_title(t("xmcllayout.current_instance").into());
     g.set_more_label(t("xmcllayout.more_from_vortex").into());
     g.set_edit_skin_label(t("common.skin").into());
+    // ModpackMarket (Discover)
+    g.set_d_source(t("xmcllayout.market_source").into());
+    g.set_d_sort(t("discover_filters.sort_by").into());
+    g.set_d_versions(t("xmcllayout.market_game_versions").into());
+    g.set_d_loaders(t("xmcllayout.market_mod_loaders").into());
+    g.set_d_category(t("discover_filters.category").into());
+    g.set_d_trending(t("xmcllayout.market_trending").into());
+    g.set_d_latest(t("xmcllayout.market_latest").into());
+    g.set_d_browse(t("packs.browse").into());
+    g.set_d_more(t("xmcllayout.market_more").into());
+    g.set_d_less(t("xmcllayout.market_less").into());
 }
 
 /// The instance page's strip, content rows and labels (instance.js `meta`, `contentCard`). `tiles` are the Overview tiles as

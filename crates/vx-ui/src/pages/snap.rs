@@ -46,6 +46,23 @@ impl ActSpec {
     }
 }
 
+/// What XMCL's Discover draws beyond the shared results: the filter state, the categories and the two top rows.
+#[derive(Debug, Clone, Default, PartialEq)]
+pub struct XdSpec {
+    pub source: String,
+    pub curseforge: bool,
+    pub loader: String,
+    pub loaders_on: bool,
+    pub sort_label: String,
+    pub mc_label: String,
+    pub category: String,
+    /// (slug, name)
+    pub cats: Vec<(String, String)>,
+    pub trend: Vec<CardSpec>,
+    pub latest: Vec<CardSpec>,
+    pub latest_mc: String,
+}
+
 #[derive(Debug, Clone, Default, PartialEq)]
 pub struct CardSpec {
     pub key: String,
@@ -276,6 +293,8 @@ pub struct NoticeSpec {
 /// Everything a page shows except the windowed list contents.
 #[derive(Debug, Clone, Default, PartialEq)]
 pub struct Snap {
+    /// XMCL's ModpackMarket panel (left filters, Trending, Latest Minecraft Version); None under every other layout.
+    pub xd: Option<XdSpec>,
     pub page: String,
     pub heading: String,
     pub subheading: String,
@@ -478,64 +497,96 @@ pub fn discover_snap(
     }
     if matches!(d.body, Body::Cards | Body::Empty { .. }) {
         for hit in &d.hits {
-            let c = d.card(hit, now, offset);
-            let mut acts = vec![];
-            match d.main_action(hit, progress) {
-                MainAction::OpenOnCurseforge => acts.push(
-                    ActSpec::new("open_page", &t("discover.open_on_curseforge"), "secondary")
-                        .icon("external-link"),
-                ),
-                MainAction::Installing { progress } => {
-                    let mut a = ActSpec::new("installing", &t("discover.installing"), "secondary");
-                    a.busy = true;
-                    a.progress = progress.map_or(-1.0, |p| p as f32);
-                    acts.push(a);
-                }
-                MainAction::Installed => acts.push(
-                    ActSpec::new("installed", &t("common.installed"), "ghost")
-                        .icon("check")
-                        .off(),
-                ),
-                MainAction::Install { disabled, label } => {
-                    let mut a =
-                        ActSpec::new("install", &t("common.install"), "secondary").a11y(&label);
-                    if let Some(why) = disabled {
-                        a = a.off().a11y(&format!("{label}. {why}"));
-                    }
-                    acts.push(a);
-                }
-            }
-            if hit["manual"] != json!(true) {
-                // the "..." menu of the card: Versions, View online (discover/results.js `more`)
-                let title = s(hit, "title");
-                acts.push(
-                    ActSpec::new("more", "", "ghost")
-                        .icon("ellipsis")
-                        .a11y(&t_with("discover.more_for", &[("title", title)])),
-                );
-            }
-            sn.cards.push(CardSpec {
-                key: c.key,
-                title: c.title,
-                meta: c.meta,
-                summary: c.summary,
-                tags: tags_of(&c.tags),
-                age: c.age,
-                icon_url: if super::content::icon_cacheable(&c.icon_url) {
-                    c.icon_url
-                } else {
-                    String::new()
-                },
-                incompatible: c.incompatible,
-                acts,
-                prefetch: c.prefetch.unwrap_or_default(),
-            });
+            sn.cards.push(card_spec(d, hit, now, offset, progress));
         }
+    }
+    if d.xmcl {
+        let any = |v: &str, empty: String| if v.is_empty() { empty } else { v.to_string() };
+        sn.xd = Some(XdSpec {
+            source: u.sources.clone(),
+            curseforge: d.curseforge,
+            loader: u.loader.clone(),
+            loaders_on: fv.uses_loader && !fv.locked,
+            sort_label: super::discover::sorts()
+                .into_iter()
+                .find(|x| x.0 == u.sort)
+                .map_or(String::new(), |x| x.1),
+            mc_label: any(&u.mc, t("discover_filters.any_version")),
+            category: u.category.clone(),
+            cats: d.categories.clone(),
+            trend: d
+                .trend
+                .iter()
+                .map(|h| card_spec(d, h, now, offset, progress))
+                .collect(),
+            latest: d
+                .latest
+                .iter()
+                .map(|h| card_spec(d, h, now, offset, progress))
+                .collect(),
+            latest_mc: d.releases.first().cloned().unwrap_or_default(),
+        });
     }
     if d.has_more {
         sn.more_label = t("discover.load_more");
     }
     sn
+}
+
+/// One hit as a card: its picture, texts and the main action's button.
+fn card_spec(d: &Discover, hit: &Value, now: i64, offset: i64, progress: &dyn Fn(&str) -> Option<f64>) -> CardSpec {
+    let c = d.card(hit, now, offset);
+    let mut acts = vec![];
+    match d.main_action(hit, progress) {
+        MainAction::OpenOnCurseforge => acts.push(
+            ActSpec::new("open_page", &t("discover.open_on_curseforge"), "secondary")
+                .icon("external-link"),
+        ),
+        MainAction::Installing { progress } => {
+            let mut a = ActSpec::new("installing", &t("discover.installing"), "secondary");
+            a.busy = true;
+            a.progress = progress.map_or(-1.0, |p| p as f32);
+            acts.push(a);
+        }
+        MainAction::Installed => acts.push(
+            ActSpec::new("installed", &t("common.installed"), "ghost")
+                .icon("check")
+                .off(),
+        ),
+        MainAction::Install { disabled, label } => {
+            let mut a =
+                ActSpec::new("install", &t("common.install"), "secondary").a11y(&label);
+            if let Some(why) = disabled {
+                a = a.off().a11y(&format!("{label}. {why}"));
+            }
+            acts.push(a);
+        }
+    }
+    if hit["manual"] != json!(true) {
+        // the "..." menu of the card: Versions, View online (discover/results.js `more`)
+        let title = s(hit, "title");
+        acts.push(
+            ActSpec::new("more", "", "ghost")
+                .icon("ellipsis")
+                .a11y(&t_with("discover.more_for", &[("title", title)])),
+        );
+    }
+    CardSpec {
+        key: c.key,
+        title: c.title,
+        meta: c.meta,
+        summary: c.summary,
+        tags: tags_of(&c.tags),
+        age: c.age,
+        icon_url: if super::content::icon_cacheable(&c.icon_url) {
+            c.icon_url
+        } else {
+            String::new()
+        },
+        incompatible: c.incompatible,
+        acts,
+        prefetch: c.prefetch.unwrap_or_default(),
+    }
 }
 
 /// The option lists the filter and target buttons open: (id, label, current).

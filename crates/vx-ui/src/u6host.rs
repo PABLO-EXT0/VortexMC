@@ -705,6 +705,28 @@ impl Host {
         if applied != Applied::Ignored {
             self.snapshot_discover();
         }
+        if reset {
+            self.load_extras(&d);
+        }
+    }
+
+    /// XMCL's Trending and Latest Minecraft Version rows: two more searches, only under that layout and only when the kind,
+    /// source or release changed.
+    fn load_extras(self: &Arc<Self>, d: &Arc<Mutex<Discover>>) {
+        let req = {
+            let mut g = d.lock().unwrap();
+            g.xmcl = crate::layout_xmcl::on();
+            g.extras_request()
+        };
+        let Some((key, trend, latest)) = req else {
+            return;
+        };
+        let api = self.api.clone();
+        let t2 = std::thread::spawn(move || api.call("search_content", vec![latest]).ok());
+        let trend = self.api.call("search_content", vec![trend]).ok();
+        let latest = t2.join().ok().flatten();
+        d.lock().unwrap().apply_extras(key, trend, latest);
+        self.snapshot_discover();
     }
 
     fn discover_event(self: &Arc<Self>, win: &AppWindow, area: &str, id: &str, arg: &str) {
@@ -741,6 +763,24 @@ impl Host {
             ("target", _) => {
                 let (title, opts) = discover_options(&d.lock().unwrap(), "target");
                 self.open_pick(win, "target", title, opts);
+            }
+            // XMCL's tiles set a filter directly (the same value the picker would): the same value again clears it
+            ("set", which) => {
+                {
+                    let mut g = d.lock().unwrap();
+                    let v = arg.to_string();
+                    let u = &mut g.ui;
+                    let flip = |cur: &mut String, v: String, off: &str| {
+                        *cur = if *cur == v { off.to_string() } else { v };
+                    };
+                    match which {
+                        "sources" => flip(&mut u.sources, v, "all"),
+                        "loader" => flip(&mut u.loader, v, ""),
+                        "category" => flip(&mut u.category, v, ""),
+                        _ => return,
+                    }
+                }
+                std::thread::spawn(move || me.search(true));
             }
             ("filter", "incompat") => {
                 {
