@@ -786,15 +786,15 @@ fn paint_skin(
     }
     g.set_win_h(win_size.1);
     g.set_look(k.look.into());
-    g.set_page_pad(if edge {
-        0.0
-    } else if modal.as_ref().is_some_and(|m| m.size == "pdialog") {
-        0.0
-    } else if modal.as_ref().is_some_and(|m| m.size != "host") {
-        20.0
-    } else {
-        k.page_pad as f32
-    });
+    g.set_page_pad(
+        if edge || modal.as_ref().is_some_and(|m| m.size == "pdialog") {
+            0.0
+        } else if modal.as_ref().is_some_and(|m| m.size != "host") {
+            20.0
+        } else {
+            k.page_pad as f32
+        },
+    );
     g.set_col_max(if edge || modal.is_some() {
         0.0
     } else {
