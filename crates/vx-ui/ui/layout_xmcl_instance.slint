@@ -4,7 +4,7 @@
 
 import { Theme, Skin } from "theme.slint";
 import { Icon, Btn, EmptyCard, TabInfo, StatusChip } from "kit.slint";
-import { XM, XMeta, XRow } from "layout_xmcl.slint";
+import { XM, XMeta, XRow, MI } from "layout_xmcl.slint";
 import { IData, Panel, OverviewMain, DetailsCard, ModsTab, WorldsTab, ShotsTabHost, ConsoleTabHost, HealthTab, SheetTab } from "instances.slint";
 
 component HeadBtn inherits Rectangle {
@@ -18,7 +18,7 @@ component HeadBtn inherits Rectangle {
     accessible-role: button;
     accessible-label: root.label;
     accessible-action-default => { root.clicked(); }
-    Icon { name: root.icon; size: 24px; tint: Theme.text-1; x: 8px; y: 8px; }
+    MI { name: root.icon; size: 24px; tint: Theme.text-1; x: 8px; y: 8px; }
     area := TouchArea { mouse-cursor: pointer; clicked => { root.clicked(); } }
 }
 
@@ -28,7 +28,7 @@ component MetaItem inherits HorizontalLayout {
     spacing: Theme.space-3;
     padding-left: root.first ? Theme.space-2 : Theme.space-4;
     padding-right: Theme.space-4;
-    Icon { name: root.m.icon; size: 22px; tint: Theme.text-2; y: (parent.height - self.height) / 2; }
+    MI { name: root.m.icon; size: 22px; tint: Theme.text-2; y: (parent.height - self.height) / 2; }
     VerticalLayout {
         alignment: center;
         Text { text: root.m.label.to-uppercase(); color: Theme.text-2; font-size: 11px; font-weight: 700; }
@@ -49,7 +49,7 @@ component LaunchPill inherits Rectangle {
         padding-right: 64px;
         spacing: Theme.space-2;
         alignment: center;
-        Icon { name: IData.play-icon; size: 22px; tint: #ffffff; y: (parent.height - self.height) / 2; }
+        MI { name: IData.play-icon; size: 22px; tint: #ffffff; y: (parent.height - self.height) / 2; }
         Text { text: IData.play-icon == "play" ? XM.launch-label : IData.play-label; color: #ffffff; font-size: 18px; font-weight: 500; vertical-alignment: center; }
     }
     play := TouchArea { width: parent.width - 64px; mouse-cursor: pointer; clicked => { if IData.play-enabled { IData.act("plate", "", "play"); } } }
@@ -64,7 +64,7 @@ component LaunchPill inherits Rectangle {
         accessible-role: button;
         accessible-label: XM.menu-title;
         accessible-action-default => { IData.tab-chose("settings"); }
-        Icon { name: "settings"; size: 24px; tint: #ffffff; x: 12px; y: 12px; }
+        MI { name: "settings"; size: 24px; tint: #ffffff; x: 12px; y: 12px; }
         TouchArea { mouse-cursor: pointer; clicked => { IData.tab-chose("settings"); } }
     }
 }
@@ -132,10 +132,10 @@ component ContentCard inherits Rectangle {
                 padding-left: Theme.space-2;
                 padding-right: Theme.space-2;
                 spacing: Theme.space-3;
-                Icon { name: r.icon; size: 18px; tint: Theme.text-1; y: (parent.height - self.height) / 2; }
+                MI { name: r.icon; size: 18px; tint: Theme.text-1; y: (parent.height - self.height) / 2; }
                 Text { text: r.text; color: Theme.text-2; font-size: Theme.fs-sm; vertical-alignment: center; horizontal-stretch: 1; overflow: elide; }
                 Text { text: XM.install-label; color: ra.has-hover ? Theme.accent-text : transparent; font-size: Theme.fs-sm; vertical-alignment: center; }
-                Icon { name: "download"; size: 18px; tint: Theme.text-1; y: (parent.height - self.height) / 2; }
+                MI { name: "download"; size: 18px; tint: Theme.text-1; y: (parent.height - self.height) / 2; }
             }
             ra := TouchArea { mouse-cursor: pointer; clicked => { if r.link != "" { IData.open-link(r.link); } else { IData.tab-chose(r.tab); } } }
         }
