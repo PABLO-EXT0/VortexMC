@@ -478,12 +478,12 @@ component FieldView inherits Rectangle {
     in property <bool> setting: false;
     in property <length> ctl-w: 352px;
     in property <string> prev: "head";
-    property <bool> rule: root.setting ? (!(root.f.kind == "actions" && root.f.on) && root.f.kind != "head" && root.f.kind != "note" && root.f.kind != "button" && root.f.kind != "buttons" && root.f.kind != "kv" && root.f.kind != "swatches" && root.f.kind != "banner" && root.prev != "head" && root.prev != "note" && root.prev != "banner" && root.prev != "button" && root.prev != "buttons" && root.prev != "kv")
+    property <bool> rule: root.setting ? (!Skin.prism && !(root.f.kind == "actions" && root.f.on) && root.f.kind != "head" && root.f.kind != "note" && root.f.kind != "button" && root.f.kind != "buttons" && root.f.kind != "kv" && root.f.kind != "swatches" && root.f.kind != "banner" && root.prev != "head" && root.prev != "note" && root.prev != "banner" && root.prev != "button" && root.prev != "buttons" && root.prev != "kv")
         : (root.sheet && root.f.kind != "head" && root.f.kind != "note" && root.f.kind != "button" && root.f.kind != "banner" && root.f.kind != "actions");
     property <bool> tight: (root.f.kind == "actions" && root.f.on) || root.f.kind == "token" || root.f.kind == "tiles";
     height: self.preferred-height;
     // the gap above a Settings row (.card > * + *, .setting + .setting); a list row (actions) is flush, padded inside
-    property <length> gap: root.setting && root.f.kind != "head" && !((root.f.kind == "actions" || root.f.kind == "token") && root.rule) ? ((root.f.kind == "kv" && root.prev == "kv") || root.tight ? Theme.space-1 : Theme.space-3) : 0px;
+    property <length> gap: root.setting && root.f.kind != "head" && !((root.f.kind == "actions" || root.f.kind == "token") && root.rule) ? ((root.f.kind == "kv" && root.prev == "kv") || root.tight ? Theme.space-1 : Skin.prism ? 4px : Theme.space-3) : 0px;
     if root.rule: Rectangle { x: 0px; y: root.gap; width: parent.width; height: 1px; background: Skin.rule; }
     VerticalLayout {
         padding-top: root.gap + (root.sheet || (root.setting && (root.rule || (root.f.kind == "actions" && !root.tight))) ? (root.f.kind == "token" ? Theme.space-2 : Theme.space-3) : 0px);
@@ -681,7 +681,18 @@ component FieldView inherits Rectangle {
                 }
             }
         }
-        if root.f.kind != "head" && root.f.kind != "note" && root.f.kind != "button" && root.f.kind != "buttons" && root.f.kind != "kv" && root.f.kind != "themes" && root.f.kind != "cards" && root.f.kind != "prot" && root.f.kind != "tile" && root.f.kind != "usage" && root.f.kind != "token" && root.f.kind != "tiles" && root.f.kind != "banner" && root.f.kind != "actions": HorizontalLayout {
+        // Prism's check boxes and radio groups (Settings.png): the box, then its text; a radio group's title above its choices
+        if Skin.prism && root.setting && root.f.kind == "switch": Check { checked: root.f.on; label: root.f.label; disabled: !root.f.enabled; toggled(on) => { IData.field-toggled(root.scope, root.f.key, on); } }
+        if Skin.prism && root.setting && root.f.kind == "radio": VerticalLayout {
+            spacing: 6px;
+            WrapText { text: root.f.label; ink: Theme.text-1; }
+            for o[i] in root.f.options: HorizontalLayout {
+                padding-left: 8px;
+                Check { checked: i == root.f.current; radio: true; label: o; disabled: !root.f.enabled; toggled(on) => { IData.field-chose(root.scope, root.f.key, i); } }
+            }
+            if root.f.hint != "": WrapText { text: root.f.hint; ink: Theme.text-2; font-size: Theme.fs-sm; }
+        }
+        if !(Skin.prism && root.setting && (root.f.kind == "switch" || root.f.kind == "radio")) && root.f.kind != "head" && root.f.kind != "note" && root.f.kind != "button" && root.f.kind != "buttons" && root.f.kind != "kv" && root.f.kind != "themes" && root.f.kind != "cards" && root.f.kind != "prot" && root.f.kind != "tile" && root.f.kind != "usage" && root.f.kind != "token" && root.f.kind != "tiles" && root.f.kind != "banner" && root.f.kind != "actions": HorizontalLayout {
             spacing: Theme.space-4;
             // XMCL (Settingsmenu.png): a green glyph before the title, which is medium weight
             if Skin.xmcl && root.setting && root.f.icon != "": Icon { name: root.f.icon; size: 16px; tint: Theme.accent; y: (parent.height - self.height) / 2 - (root.f.hint != "" ? 9px : 0px); }
@@ -711,14 +722,20 @@ component FieldView inherits Rectangle {
                     Field { text: root.f.options.length > 0 ? root.f.options[0] : ""; placeholder: root.f.placeholder; label: root.f.label; edited(v) => { IData.field-edited(root.scope, "height", v); } committed(v) => { IData.field-committed(root.scope, "height", v); } }
                     Text { text: root.f.options.length > 2 ? root.f.options[2] : ""; color: Theme.text-2; vertical-alignment: center; }
                 }
-                if root.f.kind == "text" || root.f.kind == "number": Field {
-                    text: root.f.text;
-                    placeholder: root.f.placeholder;
-                    label: root.f.label;
-                    invalid: root.f.error != "";
-                    disabled: !root.f.enabled;
-                    edited(v) => { IData.field-edited(root.scope, root.f.key, v); }
-                    committed(v) => { IData.field-committed(root.scope, root.f.key, v); }
+                if root.f.kind == "text" || root.f.kind == "number": HorizontalLayout {
+                    spacing: 6px;
+                    Field {
+                        horizontal-stretch: 1;
+                        text: root.f.text;
+                        placeholder: root.f.placeholder;
+                        label: root.f.label;
+                        invalid: root.f.error != "";
+                        disabled: !root.f.enabled;
+                        edited(v) => { IData.field-edited(root.scope, root.f.key, v); }
+                        committed(v) => { IData.field-committed(root.scope, root.f.key, v); }
+                    }
+                    // Prism's Browse button beside a folder row
+                    if root.f.icon == "browse" && root.f.options.length > 0: Btn { label: root.f.options[0]; size: "sm"; disabled: root.f.flags.length == 0 || !root.f.flags[0]; }
                 }
                 if root.f.kind == "switch": HorizontalLayout {
                     alignment: root.sheet ? start : end;
@@ -1065,11 +1082,15 @@ export component CardList inherits VerticalLayout {
     in property <bool> wide: true;
     spacing: Theme.space-4;
     alignment: start;
-    for g in root.groups: Section {
+    for g in root.groups: VerticalLayout {
+      spacing: 4px;
+      // Prism's group box: the title sits above the box in plain text
+      if g.title != "" && root.setting && Skin.prism: Text { text: g.title; color: Theme.text-1; accessible-role: text; }
+      Section {
         VerticalLayout {
             spacing: root.setting ? 0px : Theme.space-1;
             alignment: start;
-            if g.title != "" && root.setting: Text { text: g.title; color: Theme.text-1; font-family: Theme.font-display; font-size: Theme.fs-lg; font-weight: 600; accessible-role: text; }
+            if g.title != "" && root.setting && !Skin.prism: Text { text: g.title; color: Theme.text-1; font-family: Theme.font-display; font-size: Theme.fs-lg; font-weight: 600; accessible-role: text; }
             if g.title != "" && !root.setting: Title { text: g.title; }
             for f[i] in g.fields: FieldView {
                 f: f;
@@ -1080,6 +1101,7 @@ export component CardList inherits VerticalLayout {
                 prev: i == 0 ? "head" : g.fields[i - 1].kind;
             }
         }
+      }
     }
 }
 

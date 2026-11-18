@@ -1365,6 +1365,9 @@ fn about(env: &Env) -> Vec<Fld> {
 
 /// The sheet of one subpage.
 pub fn build(id: &str, env: &Env) -> Vec<Fld> {
+    if let Some(rows) = super::prismset::build(id, env) {
+        return rows;
+    }
     match id {
         "appearance" => appearance(env),
         "layout" => layout(env),
@@ -1595,6 +1598,9 @@ fn tail<'a>(key: &'a str, prefix: &str) -> Option<&'a str> {
 
 /// What a field event does. `key` is the field's key; `Ev::Choose` carries the id of the option or button.
 pub fn on_event(section: &str, key: &str, ev: &Ev, env: &Env, fld: Option<&Fld>) -> Vec<Act> {
+    if let Some(acts) = super::prismset::on_event(key, ev, env) {
+        return acts;
+    }
     let u = env.u();
     // rows with buttons
     if let Ev::Choose(id) = ev {
@@ -2094,6 +2100,7 @@ pub fn page_calls() -> Vec<Call> {
 pub fn load_calls(section: &str) -> Vec<Call> {
     match section {
         "java" => vec![call("list_java", vec![])],
+        "p-general" => vec![call("get_paths", vec![])],
         "storage" => [
             "list_trash",
             "list_world_trash",

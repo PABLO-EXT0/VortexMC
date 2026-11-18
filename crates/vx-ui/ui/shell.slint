@@ -15,7 +15,7 @@ export { PrismData, PAct }
 import { Gallery, GalleryData } from "gallery.slint";
 import { U6Host, U6Data, U6Tag, U6Act, U6ActRow, U6Notice, U6Card, U6Row, U6Block } from "u6.slint";
 import { Sfx, Icon, IconSet, PaletteView, MenuRow, TabInfo, PaletteLine, Swatch, VRow } from "kit.slint";
-import { U7Page, SData, SNav, SHit } from "settings.slint";
+import { U7Page, PrismAccounts, SData, SNav, SHit } from "settings.slint";
 import { IData, InstancesPage, InstancePage, U5Dialog, U5Toast, U5Menu, IGroup, IAside, IAct, IBadge, IRow, ICard, ICardRow, IFilter, ITile, IKV, IShot, IShotRow, IStep, ILine, IField } from "instances.slint";
 import { PagesU4, U4, MarkRow, AcctRow, CardRow, StatRow, StepRow, KV, NoteRow, ChoiceRow, RowMenu } from "pages_u4.slint";
 import "../assets/fonts/inter-latin-wght-normal.ttf";
@@ -175,7 +175,7 @@ export component AppWindow inherits Window {
                 x: Skin.modal ? (parent.width - self.width) / 2 : (Skin.centred ? (parent.width - self.width) / 2 : 0px);
                 y: Skin.modal ? (parent.height - self.height) / 2 : 0px;
                 background: Skin.modal ? Theme.surface-1 : transparent;
-                border-radius: Skin.modal && !Skin.modal-full ? 22px : 0px;
+                border-radius: Skin.modal && !Skin.modal-full && !Skin.modal-prism ? 22px : 0px;
                 border-width: Skin.modal && !Skin.modal-full ? 1px : 0px;
                 border-color: Theme.border;
                 clip: Skin.modal;
@@ -206,7 +206,7 @@ export component AppWindow inherits Window {
                         }
                     }
                 }
-                if Skin.modal && !Skin.modal-full: Rectangle {
+                if Skin.modal && !Skin.modal-full && !Skin.modal-prism: Rectangle {
                     height: 64px;
                     HorizontalLayout {
                         padding-left: 24px;
@@ -254,15 +254,49 @@ export component AppWindow inherits Window {
                         wclose := TouchArea { mouse-cursor: pointer; clicked => { Skin.modal-close(); } }
                     }
                 }
+                // the page list runs down the whole dialog, the foot included
+                if Skin.modal-prism: Rectangle { x: 0px; y: 0px; width: 118px; height: parent.height; background: Theme.bg; }
+                // Prism's Settings dialog foot: OK, Cancel, Help (changes are saved as they are made, so OK and Cancel only close)
+                if Skin.modal-prism: Rectangle {
+                    x: 0px;
+                    y: parent.height - 40px;
+                    width: parent.width;
+                    height: 40px;
+                    HorizontalLayout {
+                        padding-right: 8px;
+                        spacing: 8px;
+                        alignment: end;
+                        for b[i] in [PrismData.ok-label, PrismData.cancel-label, PrismData.help-label]: Rectangle {
+                            y: 8px;
+                            width: 78px;
+                            height: 24px;
+                            border-radius: Theme.radius-sm;
+                            border-width: 1px;
+                            border-color: Theme.border;
+                            background: fb.has-hover ? Theme.surface-3 : Theme.surface-2;
+                            accessible-role: button;
+                            accessible-label: b;
+                            accessible-action-default => { if i == 2 { PrismData.act("settings-help"); } else { Skin.modal-close(); } }
+                            HorizontalLayout {
+                                alignment: center;
+                                spacing: 4px;
+                                Icon { name: i == 0 ? "check" : i == 1 ? "x" : "circle-help"; size: 14px; tint: i == 1 ? Theme.danger : i == 0 ? Theme.ok : Theme.info; y: (parent.height - self.height) / 2; }
+                                Text { text: b; color: Theme.text-1; vertical-alignment: center; }
+                            }
+                            fb := TouchArea { mouse-cursor: pointer; clicked => { if i == 2 { PrismData.act("settings-help"); } else { Skin.modal-close(); } } }
+                        }
+                    }
+                }
                 Rectangle {
-                    y: Skin.modal-full ? 36px : Skin.modal ? 64px : 0px;
-                    height: parent.height - self.y - (Skin.modal-full && Skin.modal-close-label == "" ? 36px : 0px);
+                    y: Skin.modal-full ? 36px : Skin.modal-prism ? 0px : Skin.modal ? 64px : 0px;
+                    height: parent.height - self.y - (Skin.modal-full && Skin.modal-close-label == "" ? 36px : 0px) - (Skin.modal-prism ? 40px : 0px);
                     if root.u6-visible && Skin.xmcl && U6Data.page == "discover" && U6Data.xd-on: XmclDiscover { }
                     if root.u6-visible: U6Host { }
                     if IData.page == "instances": InstancesPage { }   // U5
                     if IData.page == "instance" && !Skin.xmcl: InstancePage { }
                     if IData.page == "instance" && Skin.xmcl: XmclInstance { }
                     if IData.page == "settings" || IData.page == "security" || IData.page == "design" || IData.page == "themelab": U7Page { }   // U7
+                    if U4.route == "accounts" && Skin.prism: PrismAccounts { width: parent.width; height: parent.height; }
                     if U4.route == "home" && Skin.xmcl: XmclHome { width: parent.width; height: parent.height; }
                     pages-u4 := PagesU4 { width: parent.width; height: parent.height; }
                 }

@@ -184,7 +184,7 @@ mod tests {
         let p = of("prismlayout");
         assert_eq!(
             (p.page_pad, p.tile_w, p.tile_gap, p.group_h, p.side_w, p.row_h),
-            (12.0, 100.0, 5.0, 24.0, 132.0, 32.0)
+            (12.0, 100.0, 5.0, 24.0, 150.0, 32.0)
         );
         assert!(p.prism && p.tile_h > 60.0);
         let x = of("xmcllayout");

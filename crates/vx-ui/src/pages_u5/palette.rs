@@ -397,7 +397,7 @@ impl Ctl {
         self.menu_dialog(&title, items, |c, d| c.run_bar(d));
     }
 
-    fn run_bar(&mut self, d: crate::prism_bars::Do) {
+    pub(crate) fn run_bar(&mut self, d: crate::prism_bars::Do) {
         use crate::prism_bars::Do;
         match d {
             Do::Go(h) => crate::shell::go(&h),

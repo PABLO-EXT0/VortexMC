@@ -544,6 +544,11 @@ fn wire(win: &AppWindow) {
         let id = id.to_string();
         with_ctl(|c| c.on_prism_act(&id));
     });
+    win.global::<crate::shell::ui::PrismData>()
+        .on_menu(|id, x, y, w, h| {
+            let id = id.to_string();
+            with_ctl(|c| c.prism_menu(&id, (x, y, w, h)));
+        });
     b.on_tile_act(|action, key| {
         let (action, key) = (action.to_string(), key.to_string());
         with_ctl(|c| c.on_tile_act(&action, &key));

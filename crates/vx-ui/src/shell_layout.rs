@@ -385,7 +385,12 @@ pub fn paint_chrome_sized(win: &AppWindow, t: &Theme, ui: &Value, w: usize, h: u
     let chip = STATE.with(|s| s.borrow().chip.clone());
     let tools = ch.layout == "vortex";
     g.set_tools_on(tools);
-    g.set_chip_on(tools || ch.layout == "critlayout" || ch.layout == "leatherlayout");
+    g.set_chip_on(
+        tools
+            || ch.layout == "critlayout"
+            || ch.layout == "leatherlayout"
+            || ch.layout == "prismlayout",
+    );
     g.set_search_label(crate::i18n::t("palette.search_pages_instances_and_actions").into());
     g.set_bell_label(crate::i18n::t("notify.notifications").into());
     g.set_tasks_label(crate::i18n::t("common.downloads").into());
@@ -676,11 +681,14 @@ fn paint_skin(
     g.set_modal(modal.is_some());
     g.set_modal_wide(modal.as_ref().is_some_and(|m| m.size == "wide"));
     g.set_modal_full(modal.as_ref().is_some_and(|m| m.size == "host"));
+    g.set_modal_prism(modal.as_ref().is_some_and(|m| m.size == "pdialog"));
     if let Some(m) = &modal {
         let (mw, mh): (f32, f32) = if m.size == "wide" {
             (1240.0, win_size.1 - 48.0)
         } else if m.size == "host" {
             (win_size.0, win_size.1)
+        } else if m.size == "pdialog" {
+            (636.0, 690.0)
         } else if m.size == "settings" {
             (880.0, 640.0)
         } else {
@@ -689,13 +697,16 @@ fn paint_skin(
         g.set_modal_w(mw.min(win_size.0 - if m.size == "wide" { 48.0 } else { 32.0 }));
         g.set_modal_h(if m.size == "wide" {
             mh
+        } else if m.size == "pdialog" {
+            // the area under the toolbar and above the news and status bars, with a margin
+            mh.min(win_size.1 - 130.0)
         } else {
             mh.min(win_size.1 - 64.0)
         });
         g.set_modal_title(crate::i18n::t(m.title_key).into());
         g.set_modal_sub(m.sub_key.map(crate::i18n::t).unwrap_or_default().into());
         // Prism's Settings, Accounts and Edit Instance windows have their own Close buttons: no Close in the strip
-        let own = k.prism && matches!(route, "settings" | "accounts" | "instance");
+        let own = k.prism && matches!(route, "instance");
         g.set_modal_close_label(if own {
             "".into()
         } else {
@@ -723,19 +734,67 @@ fn paint_skin(
                 .collect::<Vec<_>>(),
         )));
         b.set_news_line(crate::prism_bars::news_line(&win.get_version()).into());
-        win.global::<crate::shell::ui::PrismData>()
-            .set_win_close(crate::i18n::t("common.close").into());
+        let pd = win.global::<crate::shell::ui::PrismData>();
+        pd.set_win_close(crate::i18n::t("common.close").into());
+        pd.set_ok_label(crate::i18n::t("prismlayout.ok").into());
+        pd.set_cancel_label(crate::i18n::t("common.cancel").into());
+        pd.set_help_label(crate::i18n::t("prismlayout.help").into());
+        let sd = win.global::<crate::shell::ui::SData>();
+        let pl: Vec<slint::SharedString> = [
+            "add_microsoft",
+            "add_offline",
+            "refresh",
+            "remove",
+            "set_default",
+            "no_default",
+            "manage_skins",
+            "move_up",
+            "move_down",
+            "add_elyby",
+            "sign_in_again",
+            "sign_out",
+            "col_default",
+            "col_username",
+            "col_type",
+            "col_status",
+            "status_ready",
+            "status_expired",
+            "status_offline",
+            "no_accounts",
+            "offline_title",
+            "offline_text",
+            "ok",
+        ]
+        .iter()
+        .map(|k| crate::i18n::t(&format!("prismlayout.{k}")).into())
+        .chain([
+            crate::i18n::t("common.cancel").into(),
+            crate::i18n::t("prismlayout.accounts_note").into(),
+        ])
+        .collect();
+        sd.set_pl(ModelRc::new(VecModel::from(pl)));
+        if route == "accounts" {
+            // the Accounts route is outside the Settings page (SData is not filled there): its page list and title
+            sd.set_nav(ModelRc::new(VecModel::from(crate::pages_u7::prism_nav(
+                "accounts",
+                &crate::u7::sections::groups(),
+            ))));
+            sd.set_nav_label(crate::i18n::t("settings.sections").into());
+            sd.set_title(crate::i18n::t("routes.accounts").into());
+        }
         b.set_news_more(crate::i18n::t("prismlayout.more_news").into());
     }
     g.set_win_h(win_size.1);
     g.set_look(k.look.into());
-    g.set_page_pad(if edge {
-        0.0
-    } else if modal.as_ref().is_some_and(|m| m.size != "host") {
-        20.0
-    } else {
-        k.page_pad as f32
-    });
+    g.set_page_pad(
+        if edge || modal.as_ref().is_some_and(|m| m.size == "pdialog") {
+            0.0
+        } else if modal.as_ref().is_some_and(|m| m.size != "host") {
+            20.0
+        } else {
+            k.page_pad as f32
+        },
+    );
     g.set_col_max(if edge || modal.is_some() {
         0.0
     } else {

@@ -1417,7 +1417,7 @@ component Wizard inherits Rectangle {
 export component PagesU4 inherits Rectangle {
     in property <bool> show-pages: U4.route == "home" || U4.route == "accounts" || U4.route == "skin";
     if U4.route == "home": HomePage { width: parent.width; height: parent.height; }
-    if U4.route == "accounts": AccountsPage { width: parent.width; height: parent.height; }
+    if U4.route == "accounts" && !Skin.prism: AccountsPage { width: parent.width; height: parent.height; }
     if U4.route == "skin": SkinPage { width: parent.width; height: parent.height; }
     // the launch menu: instance switch, launch profile, start straight into a world or server; arrows move, Enter chooses, Esc closes
     if U4.launch-menu-open && U4.route == "home": Rectangle {
