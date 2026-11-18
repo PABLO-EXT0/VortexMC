@@ -164,6 +164,7 @@ component Tile inherits Rectangle {
     accessible-label: root.c.title + ". " + root.c.meta;
     accessible-action-default => { XdAct.first(root.c); }
     Rectangle {
+        y: 0px;
         height: parent.height - 64px;
         background: Theme.surface-3;
         if root.c.has-icon: Image { source: root.c.icon; width: min(parent.width, parent.height) - 24px; height: self.width; x: (parent.width - self.width) / 2; y: (parent.height - self.height) / 2; image-fit: contain; }
@@ -309,6 +310,7 @@ export component XmclDiscover inherits Rectangle {
                         accessible-role: AccessibleRole.list;
                         accessible-label: XM.d-trending;
                         Rectangle {
+                            x: 0px;
                             width: parent.hw;
                             background: Theme.surface-3;
                             if U6Data.xd-trend[root.at].has-icon: Image { source: U6Data.xd-trend[root.at].icon; width: 220px; height: 220px; x: (parent.width - self.width) / 2; y: 36px; image-fit: contain; }

@@ -118,6 +118,8 @@ pub fn paint(win: &AppWindow, on: bool, route: &str, title: &str, instances: &[V
     g.set_bell_label(t("notify.notifications").into());
     g.set_launch_label(t("home_launch.launch").into());
     g.set_news_title(t("xmcllayout.news").into());
+    g.set_read_more(t("xmcllayout.read_more").into());
+    g.set_feedback_label(t("xmcllayout.feedback").into());
     g.set_current_title(t("xmcllayout.current_instance").into());
     g.set_more_label(t("xmcllayout.more_from_vortex").into());
     g.set_edit_skin_label(t("common.skin").into());
