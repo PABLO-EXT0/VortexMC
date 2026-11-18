@@ -7,6 +7,7 @@ pub mod datafolder;
 pub mod design;
 pub mod health;
 pub mod lab;
+pub mod prismset;
 pub mod sections;
 pub mod security;
 pub mod settings;

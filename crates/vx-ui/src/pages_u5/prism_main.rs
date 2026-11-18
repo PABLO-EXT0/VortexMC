@@ -102,7 +102,7 @@ impl Ctl {
                 true,
             ),
             act("folder", &t("prismlayout.folder"), "folder", false, true),
-            act("export", &t("prismlayout.export"), "upload", true, false),
+            act("export", &t("prismlayout.export"), "upload", true, true),
             act("copy", &t("prismlayout.copy"), "copy", false, false),
             act("delete", &t("common.delete"), "trash-2", false, true),
             act(
@@ -113,6 +113,146 @@ impl Ctl {
                 false,
             ),
         ]));
+    }
+
+    /// The menus of the Launch and Export rows (main.js): Prism's entries, VortexMC's safe mode after a separator; what VortexMC
+    /// cannot do is drawn disabled.
+    pub(crate) fn prism_menu(&mut self, what: &str, at: (f32, f32, f32, f32)) {
+        use crate::kit::menu::{Entry, Item};
+        if what == "account" {
+            return self.prism_account_menu(at);
+        }
+        let Some(id) = self.tiles.as_ref().and_then(|v| v.sel.clone()) else {
+            return;
+        };
+        #[derive(Clone)]
+        enum M {
+            Launch,
+            As(String),
+            Safe,
+            Export,
+        }
+        let item = |label: &str, icon: &str, off: bool| {
+            let mut it = Item::new("m", label);
+            it.icon = icon.into();
+            it.disabled = off;
+            Entry::Item(it)
+        };
+        let items: Vec<(Entry, Option<M>)> = match what {
+            "launch" => {
+                let mut v = vec![
+                    (
+                        item(&t("prismlayout.launch"), "play", self.running(&id)),
+                        Some(M::Launch),
+                    ),
+                    (item(&t("prismlayout.launch_offline"), "play", true), None),
+                    (item(&t("prismlayout.launch_demo"), "play", true), None),
+                ];
+                let a = self.core.store.get().accounts.clone();
+                let list = a["accounts"].as_array().cloned().unwrap_or_default();
+                if !list.is_empty() {
+                    v.push((
+                        Entry::Group {
+                            label: t("prismlayout.launch_as"),
+                            badge: String::new(),
+                        },
+                        None,
+                    ));
+                    for x in &list {
+                        let name = x["name"].as_str().unwrap_or("");
+                        let aid = x["id"].as_str().unwrap_or("").to_string();
+                        v.push((item(name, "user", false), Some(M::As(aid))));
+                    }
+                }
+                v.push((Entry::Separator, None));
+                v.push((
+                    item(&t("common.start_in_safe_mode"), "shield-check", false),
+                    Some(M::Safe),
+                ));
+                v
+            }
+            "export" => vec![
+                (
+                    item(&t("prismlayout.export_mrpack"), "upload", false),
+                    Some(M::Export),
+                ),
+                (item(&t("prismlayout.export_prism"), "upload", true), None),
+                (
+                    item(&t("prismlayout.export_curseforge"), "upload", true),
+                    None,
+                ),
+            ],
+            _ => return,
+        };
+        self.popup_menu(&t("prismlayout.launch"), at, items, move |c, m| match m {
+            M::Launch => c.fire(crate::kit::calls::launch_instance(&id, false, None)),
+            M::Safe => c.fire(crate::u5::health::launch_safe_mode(&id)),
+            // the export dialog lives on the instance's own page (its Export button)
+            M::Export => c.navigate(&crate::u5::card::instance_hash(&id, Some("overview"))),
+            M::As(aid) => {
+                let id = id.clone();
+                c.run(
+                    crate::layout_calls::set_active_account(&aid),
+                    move |c, r| match r {
+                        Ok(a) => {
+                            c.core.store.set(|s| crate::store::AppState {
+                                accounts: a.clone(),
+                                ..s.clone()
+                            });
+                            c.fire(crate::kit::calls::launch_instance(&id, false, None));
+                        }
+                        Err(e) => c.toast_error(&e.message),
+                    },
+                )
+            }
+        });
+    }
+
+    /// The account button's menu (index.js accountMenu): the accounts with Ctrl+1..9, No Default Account (VortexMC always has
+    /// an active account, so it is drawn disabled), Manage Accounts, Manage Skins.
+    fn prism_account_menu(&mut self, at: (f32, f32, f32, f32)) {
+        use crate::kit::menu::{Entry, Item};
+        use crate::prism_bars::Do;
+        let a = self.core.store.get().accounts.clone();
+        let active = a["active"].as_str().unwrap_or("").to_string();
+        let list: Vec<(String, String, bool)> = a["accounts"]
+            .as_array()
+            .map(|l| {
+                l.iter()
+                    .map(|x| {
+                        let aid = x["id"].as_str().unwrap_or("").to_string();
+                        let on = aid == active;
+                        (aid, x["name"].as_str().unwrap_or("").to_string(), on)
+                    })
+                    .collect()
+            })
+            .unwrap_or_default();
+        let mut items: Vec<(Entry, Option<Do>)> = vec![];
+        let entries = crate::prism_bars::menu("accounts", &list);
+        let n = entries.len();
+        for (i, e) in entries.into_iter().enumerate() {
+            // No Default Account sits before Manage Accounts
+            if i + 2 == n {
+                let mut it = Item::new(
+                    "m",
+                    &format!(
+                        "{} {}",
+                        t("prismlayout.no_default"),
+                        t("accountmenu.account").trim_end_matches(':')
+                    ),
+                );
+                it.icon = "user".into();
+                it.hint = "Ctrl+0".into();
+                it.disabled = true;
+                items.push((Entry::Item(it), None));
+            }
+            let mut it = Item::new("m", &e.label);
+            it.icon = e.icon.into();
+            it.hint = e.hint.into();
+            it.selected = matches!(&e.what, Do::Account(id) if *id == active);
+            items.push((Entry::Item(it), Some(e.what)));
+        }
+        self.popup_menu(&t("routes.accounts"), at, items, |c, d| c.run_bar(d));
     }
 
     /// A row of the instance bar.
@@ -202,6 +342,11 @@ impl Ctl {
 
     /// The Edit Instance window's own buttons.
     pub(crate) fn on_prism_window(&mut self, what: &str) {
+        // the Settings dialog's Help button
+        if what == "settings-help" {
+            self.navigate("#/settings?section=about");
+            return;
+        }
         let Some(id) = self.page.as_ref().map(|p| p.id.clone()) else {
             return;
         };

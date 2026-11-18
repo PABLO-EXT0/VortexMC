@@ -152,6 +152,35 @@ fn cards(rows: &[Fld]) -> Vec<IGroup> {
         .collect()
 }
 
+/// Prism's page list, then VortexMC's sections under their own heading.
+pub(crate) fn prism_nav(cur: &str, groups: &[sections::Group]) -> Vec<SNav> {
+    let mut nav: Vec<SNav> = u7::prismset::PAGES
+        .iter()
+        .map(|(id, label, icon)| SNav {
+            id: ss(id),
+            label: ss(&u7::tr(label)),
+            icon: ss(icon),
+            group: ss(""),
+            on: *id == cur,
+        })
+        .collect();
+    let heading = u7::tr("prismlayout.vortex_group");
+    let mut first = true;
+    for d in groups.iter().flat_map(|g| g.items.iter()) {
+        if u7::prismset::VORTEX.contains(&d.id) {
+            nav.push(SNav {
+                id: ss(d.id),
+                label: ss(&d.label),
+                icon: ss(d.icon),
+                group: ss(if first { heading.as_str() } else { "" }),
+                on: d.id == cur,
+            });
+            first = false;
+        }
+    }
+    nav
+}
+
 fn push_to<T: Clone + 'static>(m: slint::ModelRc<T>, v: T) -> slint::ModelRc<T> {
     let mut all: Vec<T> = m.iter().collect();
     all.push(v);
@@ -266,6 +295,23 @@ impl Ctl {
         let st = self.core.store.get();
         let ui = st.ui().clone();
         let section = match kind {
+            Kind::Settings
+                if self
+                    .ui()
+                    .is_some_and(|w| w.global::<crate::shell::ui::Skin>().get_prism())
+                    && !query.contains_key("focus")
+                    && query.get("section").is_none_or(|v| {
+                        u7::prismset::pick(v).is_some() || sections::ids().contains(&v.as_str())
+                    }) =>
+            {
+                let want = query
+                    .get("section")
+                    .map(String::as_str)
+                    .unwrap_or("p-general");
+                u7::prismset::pick(want)
+                    .or_else(|| sections::ids().into_iter().find(|i| *i == want))
+                    .unwrap_or("p-general")
+            }
             Kind::Settings => sections::pick(
                 query.get("focus").map(String::as_str),
                 query.get("section").map(String::as_str),
@@ -522,6 +568,7 @@ impl Ctl {
         self.sync_env();
         let Some(w) = self.ui() else { return };
         let crit = w.global::<crate::shell::ui::Skin>().get_crit();
+        let prism = w.global::<crate::shell::ui::Skin>().get_prism();
         let (rows, head, title, hint, nav, tabs, tab, has_search, searching, hits, preview) = {
             let t = tok(self);
             let Some(p) = self.u7.as_ref() else { return };
@@ -578,6 +625,16 @@ impl Ctl {
                             .flat_map(|m| settings::build(m, &p.env))
                             .collect()
                     }
+                }
+                Kind::Settings if prism => {
+                    let groups = sections::groups();
+                    nav = prism_nav(p.section, &groups);
+                    title = nav
+                        .iter()
+                        .find(|x| x.on)
+                        .map(|x| x.label.to_string())
+                        .unwrap_or_default();
+                    settings::build(p.section, &p.env)
                 }
                 Kind::Settings => {
                     let groups = sections::groups();
@@ -726,6 +783,19 @@ impl Ctl {
     // ---- events from the sheet ----
 
     pub fn u7_nav(&mut self, id: &str) {
+        let prism = self
+            .ui()
+            .is_some_and(|w| w.global::<crate::shell::ui::Skin>().get_prism());
+        // Prism's Accounts page is a route of its own (the table); leaving it, or entering it, changes the route
+        if prism && (id == "accounts" || self.u7.is_none()) {
+            let h = if id == "accounts" {
+                "#/accounts".to_string()
+            } else {
+                format!("#/settings?section={id}")
+            };
+            self.navigate(&h);
+            return;
+        }
         let crit = self
             .ui()
             .is_some_and(|w| w.global::<crate::shell::ui::Skin>().get_crit());
@@ -738,7 +808,10 @@ impl Ctl {
             } else {
                 id
             };
-            if let Some(s) = sections::ids().into_iter().find(|s| *s == target) {
+            let found = u7::prismset::pick(target)
+                .filter(|_| prism)
+                .or_else(|| sections::ids().into_iter().find(|s| *s == target));
+            if let Some(s) = found {
                 p.section = s;
                 p.search.clear();
                 p.hits.clear();

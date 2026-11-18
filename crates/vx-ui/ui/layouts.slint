@@ -2,7 +2,7 @@ import { Skin } from "theme.slint";
 import { Bodies, BItem } from "bodies.slint";
 import { Icon } from "kit.slint";
 import { XmclRail, XmclBar } from "layout_xmcl.slint";
-import { PrismStatus } from "layout_prism.slint";
+import { PrismStatus, PrismData } from "layout_prism.slint";
 // The chrome of every layout (U3): title bar excepted (shell.slint), the rail, the top bar or tab strip and the status
 // line, as ONE component whose geometry and colours come from the `LayoutTheme` global. Rust fills the global from the
 // token table (src/shell_layout.rs, src/layouts.rs `chrome`), so switching layout, theme, rail width or glass is a batch
@@ -143,15 +143,15 @@ component BarButton inherits Rectangle {
 // The account chip (header.js `accountChip`).
 component AccountChip inherits Rectangle {
     // the default look: one line, the name only (account menu button)
-    property <bool> one-line: LayoutTheme.tools-on;
-    width: root.one-line ? 168px : 200px;
+    property <bool> one-line: LayoutTheme.tools-on || Skin.prism;
+    width: Skin.prism ? 130px : root.one-line ? 168px : 200px;
     height: LayoutTheme.top-h - 16px;
     border-radius: LayoutTheme.radius;
     background: area.has-hover ? LayoutTheme.surface-3 : transparent;
     animate background { duration: LayoutTheme.dur-2; }
     accessible-role: button;
     accessible-label: LayoutTheme.chip-label;
-    accessible-action-default => { LayoutTheme.navigate("accounts"); }
+    accessible-action-default => { if Skin.prism { PrismData.menu("account", area.absolute-position.x, area.absolute-position.y, area.width, area.height); } else { LayoutTheme.navigate("accounts"); } }
     HorizontalLayout {
         padding-left: 8px;
         padding-right: 8px;
@@ -165,7 +165,7 @@ component AccountChip inherits Rectangle {
         }
         if root.one-line: Icon { name: "chevron-down"; size: 16px; tint: LayoutTheme.text-3; y: (parent.height - self.height) / 2; }
     }
-    area := TouchArea { mouse-cursor: pointer; clicked => { LayoutTheme.navigate("accounts"); } }
+    area := TouchArea { mouse-cursor: pointer; clicked => { if Skin.prism { PrismData.menu("account", self.absolute-position.x, self.absolute-position.y, self.width, self.height); } else { LayoutTheme.navigate("accounts"); } } }
 }
 
 // One of Crit's header arrows.

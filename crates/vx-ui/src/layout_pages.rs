@@ -458,8 +458,10 @@ pub fn modal_spec(layout: &str, route_id: &str) -> Option<ModalSpec> {
             return None;
         }
         let r = crate::routes::ROUTES.iter().find(|r| r.id == route_id)?;
+        // Settings and Accounts are Prism's centred dialog (Settings.png) over the dimmed main window
+        let dialog = matches!(route_id, "settings" | "accounts");
         return Some(ModalSpec {
-            size: "host",
+            size: if dialog { "pdialog" } else { "host" },
             icon: "",
             title_key: r.label_key,
             sub_key: None,
@@ -1135,7 +1137,10 @@ mod tests {
             Some("critlayout.accounts_sub")
         );
         assert!(modal_spec("vortex", "settings").is_none());
-        assert_eq!(modal_spec("prismlayout", "settings").unwrap().size, "host");
+        assert_eq!(
+            modal_spec("prismlayout", "settings").unwrap().size,
+            "pdialog"
+        );
         assert!(modal_spec("prismlayout", "instances").is_none());
         assert!(modal_spec("prismlayout", "instance").is_none());
         assert!(modal_spec("critlayout", "home").is_none());
