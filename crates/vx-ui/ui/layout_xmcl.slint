@@ -12,6 +12,39 @@ export struct XRow { icon: string, text: string, tab: string, link: string }
 export struct XInst { id: string, name: string, initials: string, mc: string, loader: string, selected: bool }
 
 export global XM {
+    public pure function g(n: string) -> string {
+        if n == "arrow-left" { return "\u{e5c4}"; }
+        if n == "package" { return "\u{e8d1}"; }
+        if n == "zap" { return "\u{ea0b}"; }
+        if n == "user" { return "\u{e7fd}"; }
+        if n == "layout-grid" { return "\u{e5c3}"; }
+        if n == "plus" { return "\u{e145}"; }
+        if n == "settings" { return "\u{e8b8}"; }
+        if n == "search" { return "\u{e8b6}"; }
+        if n == "list-checks" { return "\u{e85d}"; }
+        if n == "circle-help" { return "\u{e887}"; }
+        if n == "bell" { return "\u{e7f4}"; }
+        if n == "scroll-text" { return "\u{ef42}"; }
+        if n == "image" { return "\u{e3b0}"; }
+        if n == "folder" { return "\u{e2c7}"; }
+        if n == "upload" { return "\u{e80d}"; }
+        if n == "ellipsis" { return "\u{e5d3}"; }
+        if n == "puzzle" { return "\u{e87b}"; }
+        if n == "palette" { return "\u{e40a}"; }
+        if n == "layers" { return "\u{e53b}"; }
+        if n == "globe" { return "\u{e55b}"; }
+        if n == "download" { return "\u{e2c4}"; }
+        if n == "clock" { return "\u{e8b5}"; }
+        if n == "box" { return "\u{e892}"; }
+        if n == "rotate-ccw" { return "\u{e923}"; }
+        if n == "pencil" { return "\u{e3c9}"; }
+        if n == "play" { return "\u{e037}"; }
+        if n == "chevron-down" { return "\u{e313}"; }
+        if n == "terminal" { return "\u{e048}"; }
+        if n == "x" { return "\u{e5cd}"; }
+        if n == "square" { return "\u{e047}"; }
+        return "";
+    }
     // rail: which fixed item is current (home | store | horizon | instances | settings | "")
     in property <string> sel;
     in property <[XInst]> insts;
@@ -60,6 +93,23 @@ export global XM {
     callback bar(string);
 }
 
+
+// a Material Icons glyph (the font XMCL draws with, bundled as material-icons.ttf), named by its Lucide twin
+export component MI inherits Text {
+    in property <string> name;
+    in property <length> size: 24px;
+    in property <color> tint: Theme.text-1;
+    text: XM.g(root.name);
+    font-family: "Material Icons";
+    font-size: root.size;
+    color: root.tint;
+    width: root.size;
+    height: root.size;
+    horizontal-alignment: center;
+    vertical-alignment: center;
+    accessible-role: AccessibleRole.none;
+}
+
 component RailItem inherits Rectangle {
     in property <bool> on;
     in property <string> label;
@@ -96,16 +146,16 @@ export component XmclRail inherits Rectangle {
             padding-right: (root.width - 48px) / 2;
             accessible-role: tab-list;
             accessible-label: XM.instances-label;
-            RailItem { label: XM.back-label; clicked => { XM.rail("back"); } Icon { name: "arrow-left"; size: 24px; tint: Theme.text-1; x: 12px; y: 12px; } }
+            RailItem { label: XM.back-label; clicked => { XM.rail("back"); } MI { name: "arrow-left"; size: 24px; tint: Theme.text-1; x: 12px; y: 12px; } }
             RailItem {
                 on: XM.sel == "home";
                 label: XM.home-label;
                 clicked => { XM.rail("home"); }
                 if U4.account-face-on: Rectangle { x: 8px; y: 8px; width: 32px; height: 32px; border-radius: 16px; clip: true; Image { source: U4.account-face; width: 32px; height: 32px; image-rendering: pixelated; image-fit: fill; } }
-                if !U4.account-face-on: Icon { name: "user"; size: 24px; tint: XM.sel == "home" ? Theme.on-accent : Theme.text-1; x: 12px; y: 12px; }
+                if !U4.account-face-on: MI { name: "user"; size: 24px; tint: XM.sel == "home" ? Theme.on-accent : Theme.text-1; x: 12px; y: 12px; }
             }
-            RailItem { on: XM.sel == "store"; label: XM.store-label; clicked => { XM.rail("store"); } Icon { name: "package"; size: 24px; tint: XM.sel == "store" ? Theme.on-accent : Theme.text-1; x: 12px; y: 12px; } }
-            RailItem { on: XM.sel == "horizon"; label: XM.horizon-label; clicked => { XM.rail("horizon"); } Icon { name: "zap"; size: 24px; tint: XM.sel == "horizon" ? Theme.on-accent : Theme.text-1; x: 12px; y: 12px; } }
+            RailItem { on: XM.sel == "store"; label: XM.store-label; clicked => { XM.rail("store"); } MI { name: "package"; size: 24px; tint: XM.sel == "store" ? Theme.on-accent : Theme.text-1; x: 12px; y: 12px; } }
+            RailItem { on: XM.sel == "horizon"; label: XM.horizon-label; clicked => { XM.rail("horizon"); } MI { name: "zap"; size: 24px; tint: XM.sel == "horizon" ? Theme.on-accent : Theme.text-1; x: 12px; y: 12px; } }
             Rectangle { height: 18px; Rectangle { y: 8px; height: 2px; background: root.rule; } }
             for it in XM.insts: RailItem {
                 label: it.name + "  " + it.mc;
@@ -122,8 +172,8 @@ export component XmclRail inherits Rectangle {
                     Text { text: it.initials; color: Theme.text-1; font-size: Theme.fs-sm; font-weight: 700; horizontal-alignment: center; vertical-alignment: center; }
                 }
             }
-            RailItem { on: XM.sel == "instances"; label: XM.all-label; clicked => { XM.rail("instances"); } Icon { name: "layout-grid"; size: 24px; tint: XM.sel == "instances" ? Theme.on-accent : Theme.text-1; x: 12px; y: 12px; } }
-            RailItem { label: XM.add-label; clicked => { XM.rail("add"); } Icon { name: "plus"; size: 24px; tint: Theme.text-1; x: 12px; y: 12px; } }
+            RailItem { on: XM.sel == "instances"; label: XM.all-label; clicked => { XM.rail("instances"); } MI { name: "layout-grid"; size: 24px; tint: XM.sel == "instances" ? Theme.on-accent : Theme.text-1; x: 12px; y: 12px; } }
+            RailItem { label: XM.add-label; clicked => { XM.rail("add"); } MI { name: "plus"; size: 24px; tint: Theme.text-1; x: 12px; y: 12px; } }
         }
     }
     // the settings gear sits at the foot, under a rule
@@ -134,7 +184,7 @@ export component XmclRail inherits Rectangle {
         on: XM.sel == "settings";
         label: XM.settings-label;
         clicked => { XM.rail("settings"); }
-        Icon { name: "settings"; size: 24px; tint: XM.sel == "settings" ? Theme.on-accent : Theme.text-1; x: 12px; y: 12px; }
+        MI { name: "settings"; size: 24px; tint: XM.sel == "settings" ? Theme.on-accent : Theme.text-1; x: 12px; y: 12px; }
     }
 }
 
@@ -154,7 +204,7 @@ component SysBtn inherits Rectangle {
         padding-left: Theme.space-2;
         padding-right: Theme.space-2;
         spacing: Theme.space-2;
-        Icon { name: root.icon; size: 20px; tint: Theme.text-2; y: (parent.height - self.height) / 2; }
+        MI { name: root.icon; size: 20px; tint: Theme.text-1; y: (parent.height - self.height) / 2; }
         if root.text != "": Text { text: root.text; color: Theme.text-1; font-size: Theme.fs-md; font-weight: 500; vertical-alignment: center; }
     }
     area := TouchArea { mouse-cursor: pointer; clicked => { root.clicked(); } }
@@ -193,7 +243,7 @@ component SectionTitle inherits HorizontalLayout {
     in property <string> icon;
     in property <bool> icon-right: false;
     spacing: Theme.space-3;
-    Icon { name: root.icon; size: 24px; tint: Theme.accent; y: (parent.height - self.height) / 2; }
+    MI { name: root.icon; size: 24px; tint: Theme.accent; y: (parent.height - self.height) / 2; }
     Text { text: root.text; color: Theme.text-1; font-size: Theme.fs-xl; font-weight: 700; font-family: Theme.font-display; vertical-alignment: center; horizontal-stretch: 1; horizontal-alignment: root.icon-right ? right : left; accessible-role: AccessibleRole.text; }
 }
 
@@ -291,7 +341,7 @@ export component XmclHome inherits Rectangle {
                     }
                     if !U4.home-has-instance: VerticalLayout {
                         spacing: Theme.space-3;
-                        Icon { name: "layout-grid"; size: 48px; tint: Theme.text-2; x: (parent.width - self.width) / 2; }
+                        MI { name: "layout-grid"; size: 48px; tint: Theme.text-2; x: (parent.width - self.width) / 2; }
                         Text { text: U4.first-title; color: Theme.text-1; font-size: Theme.fs-xl; font-weight: 700; horizontal-alignment: center; accessible-role: text; }
                         Text { text: U4.first-body; color: Theme.text-2; font-size: Theme.fs-sm; horizontal-alignment: center; wrap: word-wrap; }
                         HorizontalLayout {
@@ -319,7 +369,7 @@ export component XmclHome inherits Rectangle {
                         VerticalLayout {
                             padding: Theme.space-5;
                             spacing: Theme.space-1;
-                            Icon { name: "circle-check"; size: 24px; tint: Theme.ok; x: (parent.width - self.width) / 2; }
+                            MI { name: "circle-check"; size: 24px; tint: Theme.ok; x: (parent.width - self.width) / 2; }
                             Text { text: U4.now-empty-title; color: Theme.text-1; font-weight: 600; horizontal-alignment: center; }
                             Dim { text: U4.now-empty-body; horizontal-alignment: center; font-size: Theme.fs-sm; }
                         }
