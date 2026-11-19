@@ -233,7 +233,7 @@ component NavItem inherits Rectangle {
         }
     }
     // the slit of light on the rail's edge that marks the current page (shell.css .nav-glide::before)
-    if root.entry.selected && !root.horizontal && LayoutTheme.tools-on: Rectangle {
+    if root.entry.selected && !root.horizontal && (LayoutTheme.tools-on || LayoutTheme.history-on): Rectangle {
         x: -12px;
         y: 8px;
         width: 3px;
@@ -306,16 +306,10 @@ component Bar inherits Panel {
     edge-bottom: !LayoutTheme.tools-on;
     accessible-role: groupbox;
     HorizontalLayout {
-        padding-left: 16px;
-        padding-right: 16px;
+        padding-left: LayoutTheme.history-on ? 28px : 16px;
+        padding-right: LayoutTheme.history-on ? 28px : 16px;
         spacing: 12px;
         if LayoutTheme.brand-in-bar: Brand { wordmark: LayoutTheme.layout == "leatherlayout"; }
-        if LayoutTheme.history-on: HorizontalLayout {
-            spacing: 2px;
-            y: (parent.height - self.height) / 2;
-            ArrowButton { label: LayoutTheme.back-label; enabled: LayoutTheme.can-back; glyph: LayoutTheme.arrow-back; clicked => { LayoutTheme.history-step(-1); } }
-            ArrowButton { label: LayoutTheme.forward-label; enabled: LayoutTheme.can-forward; glyph: LayoutTheme.arrow-forward; clicked => { LayoutTheme.history-step(1); } }
-        }
         if LayoutTheme.title-in-bar && LayoutTheme.crumb != "": HorizontalLayout {
             spacing: 4px;
             Rectangle {
@@ -332,11 +326,19 @@ component Bar inherits Panel {
             color: LayoutTheme.text-1;
             font-family: LayoutTheme.font-display;
             font-weight: 700;
-            font-size: LayoutTheme.fs-xl;
+            font-size: LayoutTheme.history-on ? 17px : LayoutTheme.fs-xl;
             vertical-alignment: center;
-            horizontal-stretch: 1;
+            horizontal-stretch: LayoutTheme.history-on ? 0 : 1;
             overflow: elide;
             accessible-role: text;
+        }
+        if LayoutTheme.history-on: HorizontalLayout {
+            horizontal-stretch: 1;
+            alignment: start;
+            spacing: 2px;
+            y: (parent.height - self.height) / 2;
+            ArrowButton { label: LayoutTheme.back-label; enabled: LayoutTheme.can-back; glyph: LayoutTheme.arrow-back; clicked => { LayoutTheme.history-step(-1); } }
+            ArrowButton { label: LayoutTheme.forward-label; enabled: LayoutTheme.can-forward; glyph: LayoutTheme.arrow-forward; clicked => { LayoutTheme.history-step(1); } }
         }
         if Skin.prism: HorizontalLayout {
             spacing: 2px;
@@ -406,6 +408,7 @@ component Rail inherits Panel {
             }
         }
         Rectangle { vertical-stretch: 1; }
+        if LayoutTheme.history-on: Rectangle { height: 1px; background: LayoutTheme.border; }
         for it in LayoutTheme.foot: NavItem {
             entry: it;
             show-label: LayoutTheme.labels;

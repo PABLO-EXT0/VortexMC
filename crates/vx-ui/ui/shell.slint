@@ -7,6 +7,8 @@ export { LayoutTheme }
 import { XM, XInst, XMeta, XRow, XmclHome } from "layout_xmcl.slint";
 import { XmclInstance } from "layout_xmcl_instance.slint";
 import { XmclDiscover } from "layout_xmcl_discover.slint";
+import { CritData, CritBack, CritInstances, CritHome, CritAccounts, CritSettings } from "layout_crit.slint";
+export { CritData }
 export { XM, XInst, XMeta, XRow }
 import { Theme, Skin } from "theme.slint";
 import { Bodies, PTile, PRow } from "bodies.slint";
@@ -163,6 +165,8 @@ export component AppWindow inherits Window {
                     horizontal-alignment: center;
                 }
             }
+            // Crit's pattern (or the Home artwork) behind every page
+            if CritData.on: CritBack { home: U4.route == "home" && IData.page == ""; }
             // Crit's modal routes dim the page and frame Settings and Accounts
             if Skin.modal && !Skin.modal-full: Rectangle {
                 background: Theme.bg.with-alpha(0.78);
@@ -170,8 +174,8 @@ export component AppWindow inherits Window {
             }
             // the page column: Crit and Leather cap it at 980 px (Leather centres it), the rest use the whole width
             Rectangle {
-                width: Skin.modal-full ? parent.width : Skin.modal ? Skin.modal-w : (Skin.col-max > 0px ? min(parent.width, Skin.col-max + Skin.page-pad * 2) : parent.width);
-                height: Skin.modal-full ? parent.height : Skin.modal ? Skin.modal-h : parent.height;
+                width: Skin.modal-full ? parent.width : Skin.modal && CritData.on && CritData.frame == "accounts" ? min(CritData.acct-view == 0 ? 580px : 560px, parent.width - 32px) : Skin.modal ? Skin.modal-w : (Skin.col-max > 0px ? min(parent.width, Skin.col-max + Skin.page-pad * 2) : parent.width);
+                height: Skin.modal-full ? parent.height : Skin.modal && CritData.on && CritData.frame == "accounts" ? min(CritData.frame-h, parent.height - 32px) : Skin.modal ? Skin.modal-h : parent.height;
                 x: Skin.modal ? (parent.width - self.width) / 2 : (Skin.centred ? (parent.width - self.width) / 2 : 0px);
                 y: Skin.modal ? (parent.height - self.height) / 2 : 0px;
                 background: Skin.modal ? Theme.surface-1 : transparent;
@@ -206,7 +210,7 @@ export component AppWindow inherits Window {
                         }
                     }
                 }
-                if Skin.modal && !Skin.modal-full && !Skin.modal-prism: Rectangle {
+                if Skin.modal && !Skin.modal-full && !Skin.modal-prism && !(CritData.on && CritData.frame != ""): Rectangle {
                     height: 64px;
                     HorizontalLayout {
                         padding-left: 24px;
@@ -288,17 +292,21 @@ export component AppWindow inherits Window {
                     }
                 }
                 Rectangle {
-                    y: Skin.modal-full ? 36px : Skin.modal-prism ? 0px : Skin.modal ? 64px : 0px;
+                    y: Skin.modal-full ? 36px : Skin.modal-prism ? 0px : Skin.modal && !(CritData.on && CritData.frame != "") ? 64px : 0px;
                     height: parent.height - self.y - (Skin.modal-full && Skin.modal-close-label == "" ? 36px : 0px) - (Skin.modal-prism ? 40px : 0px);
                     if root.u6-visible && Skin.xmcl && U6Data.page == "discover" && U6Data.xd-on: XmclDiscover { }
+                    if CritData.on && CritData.frame == "accounts" && U4.route == "accounts": CritAccounts { width: parent.width; height: parent.height; }
                     if root.u6-visible: U6Host { }
-                    if IData.page == "instances": InstancesPage { }   // U5
+                    if IData.page == "instances" && !CritData.on: InstancesPage { }   // U5
+                    if IData.page == "instances" && CritData.on: CritInstances { }
                     if IData.page == "instance" && !Skin.xmcl: InstancePage { }
                     if IData.page == "instance" && Skin.xmcl: XmclInstance { }
-                    if IData.page == "settings" || IData.page == "security" || IData.page == "design" || IData.page == "themelab": U7Page { }   // U7
+                    if (IData.page == "settings" && !(CritData.on && CritData.frame == "settings")) || IData.page == "security" || IData.page == "design" || IData.page == "themelab": U7Page { }   // U7
+                    if CritData.on && CritData.frame == "settings" && IData.page == "settings": CritSettings { width: parent.width; height: parent.height; }
                     if U4.route == "accounts" && Skin.prism: PrismAccounts { width: parent.width; height: parent.height; }
                     if U4.route == "home" && Skin.xmcl: XmclHome { width: parent.width; height: parent.height; }
-                    pages-u4 := PagesU4 { width: parent.width; height: parent.height; }
+                    if U4.route == "home" && CritData.on: CritHome { width: parent.width; height: parent.height; }
+                    pages-u4 := PagesU4 { width: parent.width; height: parent.height; home-custom: CritData.on; }
                 }
             }
             Text {

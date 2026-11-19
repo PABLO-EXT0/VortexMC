@@ -679,6 +679,7 @@ pub fn run(host: NativeHost) -> Result<(), String> {
             crate::shell_layout::paint_chrome(&s.win, &s.core.theme.lock().unwrap());
         });
     });
+    crate::layout_crit::install(&win);
     crate::u6host::install_into_shell(&win, &core, icons);
     let order_store = core.store.clone();
     let router = Router::new(

@@ -51,6 +51,10 @@ export struct ICard {
     glyph: string,
     pic: image,
     has-pic: bool,
+    // Crit's card and row lines (layout_crit.rs)
+    crit-sub: string,
+    crit-meta: string,
+    played: string,
 }
 export struct ICardRow { cards: [ICard] }
 export struct IFilter { id: string, label: string, on: bool }

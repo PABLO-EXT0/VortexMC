@@ -66,7 +66,7 @@ pub fn skin(layout: &str, t: &Theme) -> Skin {
                 },
                 page_pad: px("--cr-pad", 28.0),
                 col_max: px("--cr-col", 980.0),
-                centred: leather,
+                centred: true,
                 card_r: px("--cr-card-r", 14.0),
                 btn_r: px("--cr-btn-r", if leather { 8.0 } else { 10.0 }),
                 rule: "--cr-soft",
@@ -178,7 +178,7 @@ mod tests {
             (c.page_pad, c.col_max, c.card_r, c.btn_r),
             (28.0, 980.0, 14.0, 10.0)
         );
-        assert!(c.crit && !c.prism && !c.centred);
+        assert!(c.crit && !c.prism && c.centred);
         let l = of("leatherlayout");
         assert_eq!((l.btn_r, l.centred, l.crit), (8.0, true, true));
         let p = of("prismlayout");

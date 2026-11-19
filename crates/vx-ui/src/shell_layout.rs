@@ -374,6 +374,14 @@ pub fn paint_chrome_sized(win: &AppWindow, t: &Theme, ui: &Value, w: usize, h: u
     STATE.with(|s| {
         let s = s.borrow();
         crate::layout_xmcl::paint(win, ch.layout == "xmcllayout", &route, &title, &s.instances);
+        crate::layout_crit::paint(
+            win,
+            ch.layout == "critlayout",
+            &route,
+            &s.instances,
+            s.pick.as_deref(),
+            &s.chip.1,
+        );
     });
     g.set_history_on(ch.layout == "critlayout");
     g.set_can_back(can_back);

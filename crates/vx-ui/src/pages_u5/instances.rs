@@ -225,6 +225,9 @@ impl Ctl {
                         .as_str()
                         .filter(|s| !s.is_empty() && *s != "custom")
                         .unwrap_or("")),
+                    crit_sub: ss(&crate::layout_crit::card_sub(i)),
+                    crit_meta: ss(&crate::layout_crit::row_meta(i)),
+                    played: ss(&crate::layout_crit::played(i)),
                     ..Default::default()
                 }
             })
@@ -232,6 +235,32 @@ impl Ctl {
         if w.global::<crate::shell::ui::Skin>().get_prism() && l.ui.view != "list" {
             self.render_tiles(&cards);
             let _ = &mut ui_state;
+            return;
+        }
+        if crate::layout_crit::on() {
+            // Crit: a 980 px column, two cards when 718 px fit, a dashed create card after the last one
+            let avail = (self.width - 56.0).clamp(CARD_MIN, 980.0);
+            let list = l.ui.view == "list";
+            let cols = if list || avail < 718.0 { 1 } else { 2 };
+            let cw = (avail - 14.0 * (cols as f32 - 1.0)) / cols as f32;
+            let mut cards = cards;
+            if !list {
+                cards.push(ICard {
+                    key: ss(crate::layout_crit::CREATE_KEY),
+                    ..Default::default()
+                });
+                w.global::<crate::shell::ui::CritData>()
+                    .set_dash(crate::layout_crit::dashed(cw, 150.0));
+            }
+            d.set_card_width(cw);
+            d.set_card_height(if list { 72.0 } else { 174.0 });
+            let rows: Vec<ICardRow> = cards
+                .chunks(cols)
+                .map(|c| ICardRow {
+                    cards: model(c.to_vec()),
+                })
+                .collect();
+            d.set_card_rows(model(rows));
             return;
         }
         let avail = (self.width.min(1100.0) - PAD * 2.0).max(CARD_MIN);
@@ -280,6 +309,35 @@ impl Ctl {
             }
             ("card", "menu") => {
                 self.open_card_menu(key);
+                true
+            }
+            // Crit's card buttons and row icons (ui/layout_crit.slint)
+            ("card", "mods") => {
+                self.navigate(&card::instance_hash(key, Some("mods")));
+                true
+            }
+            ("card", "shots") => {
+                self.navigate(&card::instance_hash(key, Some("screenshots")));
+                true
+            }
+            ("card", "console") => {
+                self.navigate(&card::instance_hash(key, Some("console")));
+                true
+            }
+            ("card", "folder") | ("card", "delete") => {
+                let Some(i) = self
+                    .list
+                    .as_ref()
+                    .and_then(|l| l.list.iter().find(|i| i["id"] == key).cloned())
+                else {
+                    return true;
+                };
+                let a = if action == "folder" {
+                    card::Action::OpenFolder
+                } else {
+                    card::Action::Delete
+                };
+                self.card_action(key, &i, a);
                 true
             }
             _ => false,

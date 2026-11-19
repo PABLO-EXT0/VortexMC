@@ -32,6 +32,7 @@ pub mod layout_calls;
 pub mod layout_dialogs;
 pub mod layout_pages;
 #[cfg(feature = "gui")]
+pub mod layout_crit;
 pub mod layout_xmcl;
 pub mod layouts;
 pub mod motion;
