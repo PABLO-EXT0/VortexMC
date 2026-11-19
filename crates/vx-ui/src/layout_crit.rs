@@ -184,6 +184,8 @@ pub fn paint(
     g.set_settings_title(t("common.settings").into());
     g.set_skins_title(t("skinlib.skins").into());
     g.set_skins_sub(t("critlayout.skins_sub").into());
+    g.set_arm_slim(t("skinlib.slim_arms").into());
+    g.set_arm_classic(t("skinlib.classic_arms").into());
     g.set_skins_source(t("skinlib.source").into());
     g.set_skins_view(t("skinlib.view").into());
     g.set_clear_label(t("critlayout.clear").into());

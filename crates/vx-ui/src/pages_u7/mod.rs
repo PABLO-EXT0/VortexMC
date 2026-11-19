@@ -344,10 +344,21 @@ impl Ctl {
                     .or_else(|| sections::ids().into_iter().find(|i| *i == want))
                     .unwrap_or("p-general")
             }
-            Kind::Settings => sections::pick(
-                query.get("focus").map(String::as_str),
-                query.get("section").map(String::as_str),
-            ),
+            Kind::Settings => {
+                // Crit opens on General (the launcher section), not on the first section of the shared list
+                let crit = self
+                    .ui()
+                    .is_some_and(|w| w.global::<crate::shell::ui::Skin>().get_crit());
+                let sec = query.get("section").map(String::as_str);
+                sections::pick(
+                    query.get("focus").map(String::as_str),
+                    if crit && sec.is_none() {
+                        Some("launcher")
+                    } else {
+                        sec
+                    },
+                )
+            }
             Kind::Design => design::pick(query.get("tab").map(String::as_str)),
             _ => "",
         };

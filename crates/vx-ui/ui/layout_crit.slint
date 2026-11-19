@@ -68,6 +68,8 @@ export global CritData {
     in property <string> skins-source;
     in property <string> skins-view;
     in property <string> default-skin;
+    in property <string> arm-slim;
+    in property <string> arm-classic;
     callback pick(string);
 }
 
@@ -205,8 +207,9 @@ component CritCard inherits Rectangle {
         VerticalLayout {
             horizontal-stretch: 1;
             alignment: center;
-            Text { text: root.c.name; color: Theme.text-1; font-size: 19px; font-weight: 800; overflow: elide; }
-            Text { text: root.c.crit-sub; color: Theme.text-2; font-size: 13px; overflow: elide; }
+            Text { text: root.c.name; color: Theme.text-1; font-size: 19px; font-weight: 800; height: 27px; vertical-alignment: center; overflow: elide; }
+            Rectangle { height: 3px; }
+            Text { text: root.c.crit-sub; color: Theme.text-2; font-size: 13px; height: 21px; vertical-alignment: center; overflow: elide; }
             HorizontalLayout {
                 spacing: 6px;
                 alignment: start;
@@ -284,13 +287,14 @@ component CritRow inherits Rectangle {
         VerticalLayout {
             horizontal-stretch: 1;
             alignment: center;
-            spacing: 2px;
-            Text { text: root.c.name; color: Theme.text-1; font-size: 15px; font-weight: 600; overflow: elide; }
+            spacing: 0px;
+            Text { text: root.c.name; color: Theme.text-1; font-size: 15px; font-weight: 600; height: 22px; vertical-alignment: center; overflow: elide; }
             HorizontalLayout {
                 spacing: 8px;
                 alignment: start;
+                height: 22px;
                 Text { text: root.c.crit-meta; color: Theme.text-2; font-size: 12.5px; vertical-alignment: center; }
-                CDot { y: 0px; kind: root.c.status-kind; }
+                VerticalLayout { alignment: center; CDot { kind: root.c.status-kind; } }
                 Text { text: root.c.status-label; color: Theme.text-2; font-size: 12.5px; vertical-alignment: center; }
                 if root.c.played != "": Text { text: root.c.played; color: Theme.text-2; font-size: 12.5px; vertical-alignment: center; }
             }
@@ -359,8 +363,8 @@ export component CritInstances inherits Rectangle {
                 VerticalLayout {
                     horizontal-stretch: 1;
                     spacing: 4px;
-                    Text { text: CritData.title-instances; color: Theme.text-1; font-size: 22px; font-weight: 700; height: 30px; vertical-alignment: center; accessible-role: text; }
-                    Text { text: CritData.sub-instances; color: Theme.text-2; font-size: 14px; overflow: elide; }
+                    Text { text: CritData.title-instances; color: Theme.text-1; font-size: 22px; font-weight: 700; height: 31px; vertical-alignment: center; accessible-role: text; }
+                    Text { text: CritData.sub-instances; color: Theme.text-2; font-size: 14px; height: 22px; vertical-alignment: center; overflow: elide; }
                 }
                 HorizontalLayout {
                     spacing: 8px;

@@ -116,7 +116,7 @@ export component CritSkins inherits Rectangle {
                             double-clicked => { U4.figure-double(); }
                         }
                     }
-                    Text { x: 0px; y: 360px; width: parent.width; height: 24px; text: U4.has-plate ? U4.plate.name : ""; color: Theme.text-1; font-size: 16px; font-weight: 700; horizontal-alignment: center; vertical-alignment: center; overflow: elide; }
+                    Text { x: 0px; y: 360px; width: parent.width; height: 24px; text: CritData.account-name; color: Theme.text-1; font-size: 16px; font-weight: 700; horizontal-alignment: center; vertical-alignment: center; overflow: elide; }
                     if !U4.skin-managed: Rectangle {
                         x: (parent.width - self.width) / 2;
                         y: 396px;
@@ -124,7 +124,7 @@ export component CritSkins inherits Rectangle {
                         height: 24px;
                         border-radius: 12px;
                         background: Theme.surface-3;
-                        arms := Text { x: 14px; y: 0px; height: parent.height; text: U4.skin-arms[U4.skin-arms-current]; color: Theme.text-2; font-size: 12px; vertical-alignment: center; }
+                        arms := Text { x: 14px; y: 0px; height: parent.height; text: U4.skin-arms-current == 1 ? CritData.arm-slim : CritData.arm-classic; color: Theme.text-2; font-size: 12px; vertical-alignment: center; }
                     }
                 }
                 // the library
@@ -174,7 +174,7 @@ export component CritSkins inherits Rectangle {
                                 Icon { name: "search"; size: 16px; tint: Theme.text-3; y: (parent.height - self.height) / 2; }
                                 Rectangle {
                                     horizontal-stretch: 1;
-                                    if U4.lib-search == "": Text { text: U4.lib-search-placeholder; color: Theme.text-3; font-size: 14px; vertical-alignment: center; overflow: elide; }
+                                    if U4.lib-search == "": Text { x: 0px; y: 0px; width: parent.width; height: parent.height; text: U4.lib-search-placeholder; color: Theme.text-3; font-size: 14px; horizontal-alignment: left; vertical-alignment: center; overflow: elide; }
                                     si := TextInput {
                                         x: 0px;
                                         y: (parent.height - self.height) / 2;

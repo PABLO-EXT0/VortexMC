@@ -144,7 +144,7 @@ component BarButton inherits Rectangle {
 component AccountChip inherits Rectangle {
     // the default look: one line, the name only (account menu button)
     property <bool> one-line: LayoutTheme.tools-on || Skin.prism;
-    width: Skin.prism ? 130px : root.one-line ? 168px : 200px;
+    width: Skin.prism ? 130px : LayoutTheme.history-on ? crow.preferred-width : root.one-line ? 168px : 200px;
     height: LayoutTheme.top-h - 16px;
     border-radius: LayoutTheme.radius;
     background: area.has-hover ? LayoutTheme.surface-3 : transparent;
@@ -152,15 +152,25 @@ component AccountChip inherits Rectangle {
     accessible-role: button;
     accessible-label: LayoutTheme.chip-label;
     accessible-action-default => { if Skin.prism { PrismData.menu("account", area.absolute-position.x, area.absolute-position.y, area.width, area.height); } else { LayoutTheme.navigate("accounts"); } }
-    HorizontalLayout {
-        padding-left: 8px;
-        padding-right: 8px;
-        spacing: 8px;
-        Image { source: LayoutTheme.chip-face; width: 20px; height: 20px; y: (parent.height - self.height) / 2; colorize: LayoutTheme.text-2; }
+    crow := HorizontalLayout {
+        padding-left: LayoutTheme.history-on ? 0px : 8px;
+        padding-right: LayoutTheme.history-on ? 0px : 8px;
+        spacing: LayoutTheme.history-on ? 10px : 8px;
+        if !LayoutTheme.history-on: Image { source: LayoutTheme.chip-face; width: 20px; height: 20px; y: (parent.height - self.height) / 2; colorize: LayoutTheme.text-2; }
+        if LayoutTheme.history-on: VerticalLayout {
+            alignment: center;
+            Rectangle {
+                width: 26px;
+                height: 26px;
+                border-radius: 7px;
+                background: LayoutTheme.surface-3;
+                Image { source: LayoutTheme.chip-face; width: 16px; height: 16px; x: (parent.width - self.width) / 2; y: (parent.height - self.height) / 2; colorize: LayoutTheme.text-3; }
+            }
+        }
         VerticalLayout {
             alignment: center;
             horizontal-stretch: 1;
-            if !root.one-line: Text { text: LayoutTheme.chip-type; font-size: 11px; color: LayoutTheme.text-3; overflow: elide; }
+            if !root.one-line: Text { text: LayoutTheme.chip-type; font-size: LayoutTheme.history-on ? 10px : 11px; font-weight: LayoutTheme.history-on ? 700 : 400; letter-spacing: LayoutTheme.history-on ? 0.5px : 0px; color: LayoutTheme.text-3; overflow: elide; }
             Text { text: LayoutTheme.chip-name; font-size: LayoutTheme.fs-sm; color: LayoutTheme.text-1; font-weight: root.one-line ? 500 : 600; overflow: elide; }
         }
         if root.one-line: Icon { name: "chevron-down"; size: 16px; tint: LayoutTheme.text-3; y: (parent.height - self.height) / 2; }
@@ -234,10 +244,10 @@ component NavItem inherits Rectangle {
     }
     // the slit of light on the rail's edge that marks the current page (shell.css .nav-glide::before)
     if root.entry.selected && !root.horizontal && (LayoutTheme.tools-on || LayoutTheme.history-on): Rectangle {
-        x: -12px;
-        y: 8px;
+        x: LayoutTheme.history-on ? 0px : -12px;
+        y: LayoutTheme.history-on ? (parent.height - 20px) / 2 : 8px;
         width: 3px;
-        height: parent.height - 16px;
+        height: LayoutTheme.history-on ? 20px : parent.height - 16px;
         border-radius: 2px;
         background: LayoutTheme.accent;
     }
@@ -286,9 +296,10 @@ component Panel inherits Rectangle {
 
 component Brand inherits HorizontalLayout {
     in property <bool> wordmark: true;
+    in property <length> mark: 22px;
     spacing: 8px;
     alignment: start;
-    Image { source: LayoutTheme.brand-mark; width: 22px; height: 22px; y: (parent.height - self.height) / 2; colorize: LayoutTheme.accent; }
+    Image { source: LayoutTheme.brand-mark; width: root.mark; height: root.mark; y: (parent.height - self.height) / 2; colorize: LayoutTheme.accent; }
     if root.wordmark: Text {
         text: LayoutTheme.brand-name;
         color: LayoutTheme.text-1;
@@ -310,7 +321,7 @@ component Bar inherits Panel {
         padding-right: LayoutTheme.history-on ? 28px : 16px;
         spacing: 12px;
         if LayoutTheme.brand-in-bar: Brand { wordmark: LayoutTheme.layout == "leatherlayout"; }
-        if LayoutTheme.title-in-bar && LayoutTheme.crumb != "": HorizontalLayout {
+        if LayoutTheme.title-in-bar && LayoutTheme.crumb != "" && !LayoutTheme.history-on: HorizontalLayout {
             spacing: 4px;
             Rectangle {
                 width: cl.preferred-width;
@@ -337,8 +348,8 @@ component Bar inherits Panel {
             alignment: start;
             spacing: 2px;
             y: (parent.height - self.height) / 2;
-            ArrowButton { label: LayoutTheme.back-label; enabled: LayoutTheme.can-back; glyph: LayoutTheme.arrow-back; clicked => { LayoutTheme.history-step(-1); } }
-            ArrowButton { label: LayoutTheme.forward-label; enabled: LayoutTheme.can-forward; glyph: LayoutTheme.arrow-forward; clicked => { LayoutTheme.history-step(1); } }
+            VerticalLayout { alignment: center; ArrowButton { label: LayoutTheme.back-label; enabled: LayoutTheme.can-back; glyph: LayoutTheme.arrow-back; clicked => { LayoutTheme.history-step(-1); } } }
+            VerticalLayout { alignment: center; ArrowButton { label: LayoutTheme.forward-label; enabled: LayoutTheme.can-forward; glyph: LayoutTheme.arrow-forward; clicked => { LayoutTheme.history-step(1); } } }
         }
         if Skin.prism: HorizontalLayout {
             spacing: 2px;
@@ -379,11 +390,12 @@ component Rail inherits Panel {
         padding: 12px;
         spacing: 4px;
         if LayoutTheme.brand-in-rail: Rectangle {
-            height: LayoutTheme.top-h - 24px;
+            height: LayoutTheme.history-on ? 62px : LayoutTheme.top-h - 24px;
             HorizontalLayout {
                 alignment: LayoutTheme.labels ? start : center;
                 padding-left: LayoutTheme.labels ? 8px : 0px;
-                Brand { wordmark: LayoutTheme.labels; }
+                padding-top: LayoutTheme.history-on ? 7px : 0px;
+                Brand { wordmark: LayoutTheme.labels; mark: LayoutTheme.history-on ? 34px : 22px; }
             }
         }
         VerticalLayout {
@@ -456,14 +468,6 @@ export component LayoutChrome inherits Rectangle {
         source: LayoutTheme.backdrop;
         image-fit: fill;
     }
-    // the page
-    Rectangle {
-        x: root.rw;
-        y: LayoutTheme.top-h;
-        width: root.width - root.rw;
-        height: root.height - LayoutTheme.top-h - root.foot-h;
-        @children
-    }
     if LayoutTheme.top-h > 0px && Skin.xmcl: XmclBar { x: root.bar-x; y: 0px; width: root.width - root.bar-x; height: LayoutTheme.top-h; panel: LayoutTheme.bar-fill; chip-name: LayoutTheme.chip-name; chip-face: LayoutTheme.chip-face; }
     if LayoutTheme.top-h > 0px && !Skin.xmcl: Bar {
         x: root.bar-x;
@@ -510,5 +514,14 @@ export component LayoutChrome inherits Rectangle {
         height: root.foot-h - root.news-h;
         edge-top: true;
         if Skin.prism: PrismStatus { }
+    }
+    // the page comes last, so a framed modal (Crit) draws over the rail and the bar as well
+    // the page
+    Rectangle {
+        x: root.rw;
+        y: LayoutTheme.top-h;
+        width: root.width - root.rw;
+        height: root.height - LayoutTheme.top-h - root.foot-h;
+        @children
     }
 }

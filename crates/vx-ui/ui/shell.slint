@@ -171,6 +171,10 @@ export component AppWindow inherits Window {
             if CritData.on: CritBack { home: U4.route == "home" && IData.page == ""; }
             // Crit's modal routes dim the page and frame Settings and Accounts
             if Skin.modal && !Skin.modal-full: Rectangle {
+                x: CritData.on ? -(LayoutTheme.rail ? LayoutTheme.rail-w : 0px) : 0px;
+                y: CritData.on ? -LayoutTheme.top-h : 0px;
+                width: CritData.on ? root.width : parent.width;
+                height: CritData.on ? root.height : parent.height;
                 background: Theme.bg.with-alpha(0.78);
                 TouchArea { clicked => { Skin.modal-close(); } }
             }
@@ -178,8 +182,8 @@ export component AppWindow inherits Window {
             Rectangle {
                 width: Skin.modal-full ? parent.width : Skin.modal && CritData.on && CritData.frame == "accounts" ? min(CritData.acct-view == 0 ? 580px : 560px, parent.width - 32px) : Skin.modal ? Skin.modal-w : (Skin.col-max > 0px ? min(parent.width, Skin.col-max + Skin.page-pad * 2) : parent.width);
                 height: Skin.modal-full ? parent.height : Skin.modal && CritData.on && CritData.frame == "accounts" ? min(CritData.frame-h, parent.height - 32px) : Skin.modal ? Skin.modal-h : parent.height;
-                x: Skin.modal ? (parent.width - self.width) / 2 : (Skin.centred ? (parent.width - self.width) / 2 : 0px);
-                y: Skin.modal ? (parent.height - self.height) / 2 : 0px;
+                x: Skin.modal ? (CritData.on ? (parent.width - (LayoutTheme.rail ? LayoutTheme.rail-w : 0px)) / 2 - self.width / 2 : (parent.width - self.width) / 2) : (Skin.centred ? (parent.width - self.width) / 2 : 0px);
+                y: Skin.modal ? (CritData.on ? (parent.height - LayoutTheme.top-h) / 2 - self.height / 2 : (parent.height - self.height) / 2) : 0px;
                 background: Skin.modal ? Theme.surface-1 : transparent;
                 border-radius: Skin.modal && !Skin.modal-full && !Skin.modal-prism ? 22px : 0px;
                 border-width: Skin.modal && !Skin.modal-full ? 1px : 0px;
