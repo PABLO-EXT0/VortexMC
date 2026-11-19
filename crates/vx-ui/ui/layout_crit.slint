@@ -61,6 +61,11 @@ export global CritData {
     in property <string> remove-label;
     in property <string> close-label;
     in property <string> settings-title;
+    in property <string> skins-title;
+    in property <string> skins-sub;
+    in property <string> skins-source;
+    in property <string> skins-view;
+    in property <string> default-skin;
     callback pick(string);
 }
 
@@ -96,7 +101,7 @@ export component CritBack inherits Rectangle {
 // ---- the kit --------------------------------------------------------------------------------------------------------
 
 // Crit's button: 40 px, radius 10, panel fill; `primary` is the accent; `quiet` is the faint fill of a card's bar.
-component CBtn inherits Rectangle {
+export component CBtn inherits Rectangle {
     in property <string> label;
     in property <string> icon;
     in property <bool> primary: false;

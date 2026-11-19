@@ -1,0 +1,243 @@
+// Crit's Skins page (SkinsCarousel.png, CapesCarousel.png): the player card on the left, the shared library on the right
+// (Skins / Capes tabs, My skins or catalog, tag search, five-column cards with Apply and a star). Reads the U4 skin data.
+
+import { Theme, Skin } from "theme.slint";
+import { Icon, WrapText, EmptyCard } from "kit.slint";
+import { U4 } from "pages_u4.slint";
+import { CritData, CBtn } from "layout_crit.slint";
+
+component Seg inherits Rectangle {
+    in property <[string]> options;
+    in property <int> current;
+    in property <[string]> icons;
+    in property <length> item-w: 34px;
+    in property <bool> labels: true;
+    in property <string> label;
+    callback chose(int);
+    height: 40px;
+    width: self.labels ? 2px * 3 + self.n * self.item-w : 6px + self.n * self.item-w;
+    property <int> n: root.options.length;
+    border-radius: 11px;
+    background: Theme.surface-2;
+    border-width: 1px;
+    border-color: Theme.border;
+    accessible-role: groupbox;
+    accessible-label: root.label;
+    HorizontalLayout {
+        padding: 3px;
+        spacing: 2px;
+        for o[i] in root.options: Rectangle {
+            border-radius: 8px;
+            background: i == root.current ? Theme.accent : transparent;
+            accessible-role: radio-button;
+            accessible-label: o;
+            accessible-checkable: true;
+            accessible-checked: i == root.current;
+            accessible-action-default => { root.chose(i); }
+            if root.labels: Text { text: o; color: i == root.current ? Theme.on-accent : Theme.text-2; font-size: 14px; font-weight: 600; horizontal-alignment: center; vertical-alignment: center; }
+            if !root.labels: Icon { name: root.icons[i]; size: 16px; tint: i == root.current ? Theme.on-accent : Theme.text-2; x: (parent.width - self.width) / 2; y: (parent.height - self.height) / 2; }
+            TouchArea { mouse-cursor: pointer; clicked => { root.chose(i); } }
+        }
+    }
+}
+
+export component CritSkins inherits Rectangle {
+    background: transparent;
+    property <length> colw: min(root.width - 56px, 980px);
+    property <length> right-w: root.colw - 240px - 18px;
+    property <length> card-w: (root.right-w - 4 * 14px) / 5;
+    Flickable {
+        x: (root.width - root.colw) / 2;
+        y: 0px;
+        width: root.colw;
+        height: root.height;
+        content-height: col.preferred-height;
+        col := VerticalLayout {
+            x: 0px;
+            y: 0px;
+            width: parent.width;
+            padding-top: 28px;
+            padding-bottom: 28px;
+            spacing: 22px;
+            HorizontalLayout {
+                spacing: 12px;
+                VerticalLayout {
+                    horizontal-stretch: 1;
+                    spacing: 4px;
+                    Text { text: CritData.skins-title; color: Theme.text-1; font-size: 22px; font-weight: 700; height: 30px; vertical-alignment: center; accessible-role: text; }
+                    Text { text: CritData.skins-sub; color: Theme.text-2; font-size: 14px; overflow: elide; }
+                }
+                if U4.lib-provider-on: VerticalLayout { alignment: start; Seg { options: U4.lib-sources; current: U4.lib-source; label: CritData.skins-source; item-w: 88px; chose(i) => { U4.lib-source-chose(i); } } }
+            }
+            if U4.skin-state == "empty": VerticalLayout {
+                spacing: 12px;
+                EmptyCard { icon: "user"; title: U4.empty-title; body: U4.empty-body; }
+                HorizontalLayout { alignment: start; CBtn { label: U4.all-accounts; primary: true; clicked => { U4.acct-skin(""); } } }
+            }
+            if U4.skin-state == "ready": HorizontalLayout {
+                spacing: 18px;
+                alignment: start;
+                // the player
+                Rectangle {
+                    width: 240px;
+                    height: 438px;
+                    border-radius: 14px;
+                    background: Theme.surface-1.with-alpha(0.82);
+                    border-width: 1px;
+                    border-color: Theme.border;
+                    accessible-role: groupbox;
+                    accessible-label: U4.skin-figure-label;
+                    Rectangle {
+                        x: 18px;
+                        y: 18px;
+                        width: parent.width - 36px;
+                        height: 330px;
+                        border-radius: 12px;
+                        background: Theme.surface-2.with-alpha(0.6);
+                        clip: true;
+                        if U4.skin-figure-on: Image {
+                            source: U4.skin-figure;
+                            width: parent.width;
+                            height: parent.height;
+                            image-fit: contain;
+                            changed width => { U4.figure-size(self.width / 1px, self.height / 1px); }
+                            changed height => { U4.figure-size(self.width / 1px, self.height / 1px); }
+                            init => { U4.figure-size(self.width / 1px, self.height / 1px); }
+                        }
+                        if !U4.skin-figure-on: Text { text: CritData.default-skin; color: Theme.text-3; horizontal-alignment: center; vertical-alignment: center; }
+                        TouchArea {
+                            mouse-cursor: grab;
+                            pointer-event(e) => {
+                                if e.kind == PointerEventKind.down && e.button == PointerEventButton.left { U4.figure-down(self.mouse-x / 1px, self.mouse-y / 1px); }
+                                if e.kind == PointerEventKind.up { U4.figure-up(); }
+                            }
+                            moved => { U4.figure-move(self.mouse-x / 1px, self.mouse-y / 1px); }
+                            clicked => { U4.figure-click(); }
+                            double-clicked => { U4.figure-double(); }
+                        }
+                    }
+                    Text { x: 0px; y: 360px; width: parent.width; height: 24px; text: U4.has-plate ? U4.plate.name : ""; color: Theme.text-1; font-size: 16px; font-weight: 700; horizontal-alignment: center; vertical-alignment: center; overflow: elide; }
+                    if !U4.skin-managed: Rectangle {
+                        x: (parent.width - self.width) / 2;
+                        y: 396px;
+                        width: arms.preferred-width + 28px;
+                        height: 24px;
+                        border-radius: 12px;
+                        background: Theme.surface-3;
+                        arms := Text { x: 14px; y: 0px; height: parent.height; text: U4.skin-arms[U4.skin-arms-current]; color: Theme.text-2; font-size: 12px; vertical-alignment: center; }
+                    }
+                }
+                // the library
+                VerticalLayout {
+                    width: root.right-w;
+                    spacing: 18px;
+                    alignment: start;
+                    if U4.lib-on: Rectangle {
+                        height: 44px;
+                        border-radius: 14px;
+                        background: Theme.surface-1.with-alpha(0.82);
+                        border-width: 1px;
+                        border-color: Theme.border;
+                        HorizontalLayout {
+                            padding: 4px;
+                            spacing: 4px;
+                            for o[i] in U4.lib-tabs: Rectangle {
+                                border-radius: 10px;
+                                background: i == U4.lib-tab ? Theme.accent : transparent;
+                                accessible-role: tab;
+                                accessible-label: o;
+                                accessible-action-default => { U4.lib-tab-chose(i); }
+                                HorizontalLayout {
+                                    alignment: center;
+                                    spacing: 8px;
+                                    Icon { name: i == 0 ? "shirt" : "flag"; size: 16px; tint: i == U4.lib-tab ? Theme.on-accent : Theme.text-2; y: (parent.height - self.height) / 2; }
+                                    Text { text: o; color: i == U4.lib-tab ? Theme.on-accent : Theme.text-2; font-size: 14px; font-weight: 700; vertical-alignment: center; }
+                                }
+                                TouchArea { mouse-cursor: pointer; clicked => { U4.lib-tab-chose(i); } }
+                            }
+                        }
+                    }
+                    if U4.lib-on && U4.lib-controls-on: HorizontalLayout {
+                        spacing: 12px;
+                        Seg { options: U4.lib-views; current: U4.lib-view; icons: ["shirt", "layout-grid"]; labels: false; label: CritData.skins-view; chose(i) => { U4.lib-view-chose(i); } }
+                        Rectangle {
+                            horizontal-stretch: 1;
+                            height: 40px;
+                            border-radius: 10px;
+                            background: Theme.surface-2.with-alpha(0.6);
+                            border-width: 1px;
+                            border-color: Theme.border;
+                            HorizontalLayout {
+                                padding-left: 14px;
+                                padding-right: 14px;
+                                spacing: 10px;
+                                Icon { name: "search"; size: 16px; tint: Theme.text-3; y: (parent.height - self.height) / 2; }
+                                Rectangle {
+                                    horizontal-stretch: 1;
+                                    if U4.lib-search == "": Text { text: U4.lib-search-placeholder; color: Theme.text-3; font-size: 14px; vertical-alignment: center; overflow: elide; }
+                                    si := TextInput {
+                                        x: 0px;
+                                        y: (parent.height - self.height) / 2;
+                                        width: parent.width;
+                                        text <=> U4.lib-search;
+                                        color: Theme.text-1;
+                                        font-size: 14px;
+                                        accessible-label: U4.lib-search-placeholder;
+                                        edited => { U4.lib-search-edited(self.text); }
+                                    }
+                                }
+                            }
+                        }
+                    }
+                    if U4.lib-error != "": Text { text: U4.lib-error; color: Theme.danger; wrap: word-wrap; }
+                    Rectangle {
+                        height: ceil(U4.lib-cards.length / 5) * 294px;
+                        for c[i] in U4.lib-cards: Rectangle {
+                            x: mod(i, 5) * (root.card-w + 14px);
+                            y: floor(i / 5) * 294px;
+                            width: root.card-w;
+                            height: 280px;
+                            border-radius: 12px;
+                            background: Theme.surface-1.with-alpha(0.82);
+                            border-width: c.flag ? 2px : 1px;
+                            border-color: c.flag ? Theme.accent : Theme.border;
+                            accessible-role: groupbox;
+                            accessible-label: c.title;
+                            Rectangle {
+                                x: 10px;
+                                y: 10px;
+                                width: parent.width - 20px;
+                                height: 150px;
+                                border-radius: 10px;
+                                background: Theme.surface-2.with-alpha(0.6);
+                                clip: true;
+                                if c.has-face: Image { source: c.face; image-rendering: pixelated; image-fit: contain; width: parent.width; height: parent.height; }
+                                if !c.has-face: Icon { name: "image"; size: 20px; tint: Theme.text-3; x: (parent.width - self.width) / 2; y: (parent.height - self.height) / 2; }
+                            }
+                            Text { x: 8px; y: 168px; width: parent.width - 16px; height: 20px; text: c.title; color: Theme.text-1; font-size: 12.5px; font-weight: 700; horizontal-alignment: center; vertical-alignment: center; overflow: elide; }
+                            Text { x: 8px; y: 192px; width: parent.width - 16px; height: 32px; text: c.sub; color: Theme.text-3; font-size: 10.5px; horizontal-alignment: center; wrap: word-wrap; overflow: elide; }
+                            HorizontalLayout {
+                                x: 10px;
+                                y: 236px;
+                                width: parent.width - 20px;
+                                height: 32px;
+                                spacing: 6px;
+                                CBtn { label: c.text; icon: c.flag2 ? "" : "check"; primary: true; disabled: c.flag2; h: 32px; pad: 8px; r: 8px; fs: 12px; fw: 700; horizontal-stretch: 1; clicked => { U4.lib-card-use(i); } }
+                                if c.state != "": Rectangle {
+                                    width: 28px;
+                                    accessible-role: button;
+                                    accessible-label: c.state;
+                                    accessible-action-default => { U4.lib-card-side(i); }
+                                    Icon { name: c.state; size: 18px; tint: #e5b800; x: (parent.width - self.width) / 2; y: (parent.height - self.height) / 2; }
+                                    TouchArea { mouse-cursor: pointer; clicked => { U4.lib-card-side(i); } }
+                                }
+                            }
+                        }
+                    }
+                    if U4.lib-note != "": Text { text: U4.lib-note; color: Theme.text-2; wrap: word-wrap; }
+                    if U4.lib-more: HorizontalLayout { alignment: center; CBtn { label: U4.lib-more-label; clicked => { U4.lib-more-clicked(); } } }
+                }
+            }
+        }
+    }
+}

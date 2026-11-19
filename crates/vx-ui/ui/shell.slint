@@ -8,6 +8,7 @@ import { XM, XInst, XMeta, XRow, XmclHome } from "layout_xmcl.slint";
 import { XmclInstance } from "layout_xmcl_instance.slint";
 import { XmclDiscover } from "layout_xmcl_discover.slint";
 import { CritData, CritBack, CritInstances, CritHome, CritAccounts, CritSettings } from "layout_crit.slint";
+import { CritSkins } from "layout_crit_skins.slint";
 export { CritData }
 export { XM, XInst, XMeta, XRow }
 import { Theme, Skin } from "theme.slint";
@@ -305,6 +306,7 @@ export component AppWindow inherits Window {
                     if CritData.on && CritData.frame == "settings" && IData.page == "settings": CritSettings { width: parent.width; height: parent.height; }
                     if U4.route == "accounts" && Skin.prism: PrismAccounts { width: parent.width; height: parent.height; }
                     if U4.route == "home" && Skin.xmcl: XmclHome { width: parent.width; height: parent.height; }
+                    if U4.route == "skin" && CritData.on: CritSkins { width: parent.width; height: parent.height; }
                     if U4.route == "home" && CritData.on: CritHome { width: parent.width; height: parent.height; }
                     pages-u4 := PagesU4 { width: parent.width; height: parent.height; home-custom: CritData.on; }
                 }

@@ -1420,7 +1420,7 @@ export component PagesU4 inherits Rectangle {
     in property <bool> home-custom: false;
     if U4.route == "home" && !root.home-custom: HomePage { width: parent.width; height: parent.height; }
     if U4.route == "accounts" && !Skin.prism && !root.home-custom: AccountsPage { width: parent.width; height: parent.height; }
-    if U4.route == "skin": SkinPage { width: parent.width; height: parent.height; }
+    if U4.route == "skin" && !root.home-custom: SkinPage { width: parent.width; height: parent.height; }
     // the launch menu: instance switch, launch profile, start straight into a world or server; arrows move, Enter chooses, Esc closes
     if U4.launch-menu-open && U4.route == "home": Rectangle {
         TouchArea { clicked => { U4.launch-menu-close(); } }
