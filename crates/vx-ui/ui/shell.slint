@@ -7,6 +7,9 @@ export { LayoutTheme }
 import { XM, XInst, XMeta, XRow, XmclHome } from "layout_xmcl.slint";
 import { XmclInstance } from "layout_xmcl_instance.slint";
 import { XmclDiscover } from "layout_xmcl_discover.slint";
+import { LeatherHome } from "layout_leather_home.slint";
+import { LeatherInstances, LeatherDiscover, LeatherAccounts, LeatherData } from "layout_leather_pages.slint";
+export { LeatherData }
 export { XM, XInst, XMeta, XRow }
 import { Theme, Skin } from "theme.slint";
 import { Bodies, PTile, PRow } from "bodies.slint";
@@ -207,6 +210,9 @@ export component AppWindow inherits Window {
                     }
                 }
                 if Skin.modal && !Skin.modal-full && !Skin.modal-prism: Rectangle {
+                    x: 0px;
+                    y: 0px;
+                    width: parent.width;
                     height: 64px;
                     HorizontalLayout {
                         padding-left: 24px;
@@ -291,13 +297,17 @@ export component AppWindow inherits Window {
                     y: Skin.modal-full ? 36px : Skin.modal-prism ? 0px : Skin.modal ? 64px : 0px;
                     height: parent.height - self.y - (Skin.modal-full && Skin.modal-close-label == "" ? 36px : 0px) - (Skin.modal-prism ? 40px : 0px);
                     if root.u6-visible && Skin.xmcl && U6Data.page == "discover" && U6Data.xd-on: XmclDiscover { }
-                    if root.u6-visible: U6Host { }
-                    if IData.page == "instances": InstancesPage { }   // U5
+                    if root.u6-visible && Skin.leather && U6Data.page == "discover": LeatherDiscover { width: parent.width; height: parent.height; }
+                    if U4.route == "accounts" && Skin.leather: LeatherAccounts { width: parent.width; height: parent.height; }
+                    if root.u6-visible && !(Skin.leather && U6Data.page == "discover"): U6Host { }
+                    if IData.page == "instances" && !Skin.leather: InstancesPage { }   // U5
+                    if IData.page == "instances" && Skin.leather: LeatherInstances { width: parent.width; height: parent.height; }
                     if IData.page == "instance" && !Skin.xmcl: InstancePage { }
                     if IData.page == "instance" && Skin.xmcl: XmclInstance { }
                     if IData.page == "settings" || IData.page == "security" || IData.page == "design" || IData.page == "themelab": U7Page { }   // U7
                     if U4.route == "accounts" && Skin.prism: PrismAccounts { width: parent.width; height: parent.height; }
                     if U4.route == "home" && Skin.xmcl: XmclHome { width: parent.width; height: parent.height; }
+                    if U4.route == "home" && Skin.leather: LeatherHome { width: parent.width; height: parent.height; }
                     pages-u4 := PagesU4 { width: parent.width; height: parent.height; }
                 }
             }

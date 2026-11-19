@@ -180,6 +180,8 @@ pub struct Discover {
     pending: bool,
     /// XMCL's market: the layout wants the Trending and Latest Minecraft Version rows (two more searches).
     pub xmcl: bool,
+    /// Leather draws the source switch from `sn.xd.source` too.
+    pub leather: bool,
     pub trend: Vec<Value>,
     pub latest: Vec<Value>,
     extras_key: String,
@@ -295,6 +297,7 @@ impl Discover {
             token: 0,
             cat_seq: 0,
             xmcl: false,
+            leather: false,
             trend: vec![],
             latest: vec![],
             extras_key: String::new(),

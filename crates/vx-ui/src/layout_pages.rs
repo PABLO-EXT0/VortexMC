@@ -488,6 +488,14 @@ pub fn modal_spec(layout: &str, route_id: &str) -> Option<ModalSpec> {
             sub_key: None,
             from: "instances",
         }),
+        // Leather draws Accounts itself over Home (ui/layout_leather_pages.slint): no frame from the shell
+        "accounts" if layout == "leatherlayout" => Some(ModalSpec {
+            size: "leather",
+            icon: "user",
+            title_key: "routes.accounts",
+            sub_key: None,
+            from: "accounts",
+        }),
         "accounts" => Some(ModalSpec {
             size: "md",
             icon: "user",

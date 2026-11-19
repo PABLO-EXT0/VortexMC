@@ -500,7 +500,7 @@ pub fn discover_snap(
             sn.cards.push(card_spec(d, hit, now, offset, progress));
         }
     }
-    if d.xmcl {
+    if d.xmcl || d.leather {
         let any = |v: &str, empty: String| if v.is_empty() { empty } else { v.to_string() };
         sn.xd = Some(XdSpec {
             source: u.sources.clone(),

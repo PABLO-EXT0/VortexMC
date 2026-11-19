@@ -174,6 +174,10 @@ pub fn pick(id: &str) -> Map<String, Value> {
     patch.insert("layout".into(), json!(e.id));
     patch.insert("nav".into(), json!(e.nav));
     patch.insert("density".into(), json!(e.density));
+    // Leather's Instances page is a list (Reference/Instances.png); the player can switch to the grid afterwards
+    if e.id == "leatherlayout" {
+        patch.insert("instances_view".into(), json!("list"));
+    }
     patch
 }
 
@@ -258,12 +262,16 @@ pub fn leather_items() -> (Vec<NavItem>, Vec<NavItem>) {
             ni(
                 "addons",
                 "critlayout.addons",
-                "sliders-horizontal",
+                "sliders-vertical",
                 &["discover", "horizon-project"],
             ),
-            ni("servers", "critlayout.servers", "users", &["servers"]),
+            ni(
+                "servers",
+                "critlayout.servers",
+                "users",
+                &["servers", "horizon"],
+            ),
             ni("skins", "skinlib.skins", "shirt", &["skin"]),
-            ni("horizon", "common.horizon", "zap", &["horizon"]),
         ],
         vec![ni(
             "settings",

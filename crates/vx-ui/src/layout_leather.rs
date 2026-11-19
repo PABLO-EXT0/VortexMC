@@ -1,0 +1,50 @@
+//! Leather's own page text (docs/layouts/Leather): the strings the bodies in `ui/layout_leather_pages.slint` draw, set when
+//! the layout is on (so no other layout holds them). A few labels have no key in the locale file (it is shared with the
+//! webview, which checks that every key is used there): they are English only.
+
+use crate::i18n::t;
+use crate::shell::ui::{AppWindow, LeatherData};
+use slint::ComponentHandle;
+
+pub fn paint(win: &AppWindow, on: bool) {
+    crate::skin::set_leather_on(on);
+    if !on {
+        return;
+    }
+    let d = win.global::<LeatherData>();
+    d.set_inst_title(t("common.instances").into());
+    d.set_inst_sub(t("critlayout.instances_sub").into());
+    d.set_new_label(t("critlayout.new").into());
+    d.set_grid_label(t("instances.view_grid").into());
+    d.set_list_label(t("instances.view_list").into());
+    d.set_add_title(t("critlayout.addons").into());
+    d.set_add_sub("Browse Modrinth for mods, resource packs, modpacks and shaders.".into());
+    d.set_search_label(t("critlayout.search").into());
+    d.set_install_label(t("common.install").into());
+    d.set_deps_label("With dependencies".into());
+    d.set_acc_title(t("routes.accounts").into());
+    d.set_acc_sub(t("critlayout.accounts_sub").into());
+    d.set_add_label(t("critlayout.add").into());
+    d.set_add_acc_title(t("critlayout.add_account").into());
+    d.set_add_acc_sub(t("critlayout.add_account_sub").into());
+    d.set_ely_sub(t("critlayout.ely_sub").into());
+    d.set_ms_sub(t("critlayout.ms_sub").into());
+    d.set_offline_sub(t("critlayout.offline_sub").into());
+    d.set_offline_label(t("common.offline").into());
+    d.set_close_label(t("common.close").into());
+    d.set_row_labels(slint::ModelRc::new(slint::VecModel::from(
+        [
+            "Add to desktop".to_string(),
+            t("critlayout.view_screenshots"),
+            t("critlayout.view_addons"),
+            t("critlayout.open_console"),
+            t("critlayout.open_game_folder"),
+            t("critlayout.delete_instance"),
+        ]
+        .into_iter()
+        .map(slint::SharedString::from)
+        .collect::<Vec<_>>(),
+    )));
+    d.set_remove_label(t("common.remove").into());
+    d.set_active_label(t("accounts.active").into());
+}

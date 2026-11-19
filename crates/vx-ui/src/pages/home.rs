@@ -327,6 +327,8 @@ pub struct LaunchRow {
     pub checked: bool,
     pub disabled: bool,
     pub horizon_badge: bool,
+    /// The instance's Minecraft version (Leather's launch menu shows it at the right).
+    pub ver: String,
     pub action: Option<LaunchAction>,
 }
 
@@ -340,6 +342,7 @@ fn row(label: &str) -> LaunchRow {
         checked: false,
         disabled: false,
         horizon_badge: false,
+        ver: String::new(),
         action: None,
     }
 }
@@ -389,6 +392,7 @@ pub fn launch_menu(
             radio: true,
             checked: i["id"].as_str() == Some(cur_id),
             horizon_badge: i["type"] == "horizon",
+            ver: inst.mc_version.clone(),
             action: Some(LaunchAction::Pick(inst.id.clone())),
             ..row("")
         });
