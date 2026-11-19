@@ -17,6 +17,21 @@ pub fn on() -> bool {
     ON.load(Ordering::Relaxed)
 }
 
+/// Which of Crit's five loader buttons (Vanilla, Fabric, Forge, NeoForge, Horizon) a form shows as chosen; -1 for a loader the row has no
+/// button for (Quilt).
+pub fn new_loader(horizon: bool, loader: &str) -> i32 {
+    if horizon {
+        return 4;
+    }
+    match loader {
+        "" => 0,
+        "fabric" => 1,
+        "forge" => 2,
+        "neoforge" => 3,
+        _ => -1,
+    }
+}
+
 /// The create card's marker key in `IData.card_rows`.
 pub const CREATE_KEY: &str = "__create";
 
@@ -181,6 +196,25 @@ pub fn paint(
         }
         .into(),
     );
+    g.set_new_title(t("common.new_instance").into());
+    g.set_loaders(slint::ModelRc::new(slint::VecModel::from(
+        [
+            t("instance_card.vanilla"),
+            t("common.fabric"),
+            t("loaderpicker.forge"),
+            t("loaderpicker.neoforge"),
+            t("common.horizon"),
+        ]
+        .map(slint::SharedString::from)
+        .to_vec(),
+    )));
+    g.set_name_label(t("common.name").into());
+    g.set_loader_label(t("common.mod_loader").into());
+    g.set_version_label(t("common.minecraft_version").into());
+    g.set_snapshots_label(t("gx.show_snapshots").into());
+    g.set_create_button(t("critlayout.create_instance").into());
+    g.set_client_title(t("critlayout.use_crit_client").into());
+    g.set_client_sub(t("critlayout.crit_client_sub").into());
     g.set_settings_title(t("common.settings").into());
     g.set_skins_title(t("skinlib.skins").into());
     g.set_skins_sub(t("critlayout.skins_sub").into());
@@ -223,5 +257,6 @@ mod tests {
         assert_eq!(card_sub(&i), "Fabric 26.2");
         assert_eq!(row_meta(&i), "26.2 · Fabric 0.20.1");
         assert_eq!(played(&i), "");
+        assert_eq!((new_loader(false, "forge"), new_loader(true, ""), new_loader(false, "quilt")), (2, 4, -1));
     }
 }

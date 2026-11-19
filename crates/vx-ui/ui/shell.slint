@@ -7,7 +7,7 @@ export { LayoutTheme }
 import { XM, XInst, XMeta, XRow, XmclHome } from "layout_xmcl.slint";
 import { XmclInstance } from "layout_xmcl_instance.slint";
 import { XmclDiscover } from "layout_xmcl_discover.slint";
-import { CritData, CritBack, CritInstances, CritHome, CritAccounts, CritSettings } from "layout_crit.slint";
+import { CritData, CritBack, CritInstances, CritHome, CritAccounts, CritSettings, CritNew } from "layout_crit.slint";
 import { CritSkins } from "layout_crit_skins.slint";
 import { CritInstance } from "layout_crit_instance.slint";
 export { CritData }
@@ -305,6 +305,7 @@ export component AppWindow inherits Window {
                     if root.u6-visible: U6Host { }
                     if IData.page == "instances" && !CritData.on: InstancesPage { }   // U5
                     if IData.page == "instances" && CritData.on: CritInstances { }
+                    if CritData.new-open: CritNew { width: parent.width; height: parent.height; }
                     if IData.page == "instance" && !Skin.xmcl && !CritData.on: InstancePage { }
                     if IData.page == "instance" && CritData.on: CritInstance { }
                     if IData.page == "instance" && Skin.xmcl: XmclInstance { }
@@ -379,7 +380,7 @@ export component AppWindow inherits Window {
         width: parent.width;
     }
 
-    U5Dialog { }
+    if !CritData.new-open: U5Dialog { }
     U5Menu { }
     U5Toast { }
 
