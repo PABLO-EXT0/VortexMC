@@ -51,6 +51,38 @@ fn tok(c: &Ctl) -> impl Fn(&str) -> String + '_ {
     }
 }
 
+/// XMCL draws a green glyph before every Settings row's title: by what the row is about (key or label), the gear otherwise.
+fn xmcl_icon(f: &Fld) -> String {
+    let k = format!("{} {}", f.key, f.label).to_lowercase();
+    let has = |w: &[&str]| w.iter().any(|x| k.contains(x));
+    match f.kind {
+        "switch" | "select" | "text" | "number" | "slider" | "choice" | "radio" => {}
+        _ => return String::new(),
+    }
+    if has(&["language", "locale"]) {
+        "globe"
+    } else if has(&["folder", "directory", "path", "storage", "location"]) {
+        "folder"
+    } else if has(&["memory", "java", "gpu", "ram", "cpu", "thread"]) {
+        "cpu"
+    } else if has(&["theme", "color", "colour", "font", "look", "accent", "contrast"]) {
+        "palette"
+    } else if has(&["download", "mirror", "bandwidth"]) {
+        "download"
+    } else if has(&["notif", "sound", "toast"]) {
+        "bell"
+    } else if has(&["update", "refresh", "sync"]) {
+        "refresh-cw"
+    } else if has(&["screen", "window", "display", "tray", "motion", "zoom"]) {
+        "monitor"
+    } else if has(&["cache", "backup", "disk"]) {
+        "hard-drive"
+    } else {
+        "settings"
+    }
+    .into()
+}
+
 pub(crate) fn to_ifield(f: &Fld) -> IField {
     let colors: Vec<Color> = f.swatch.iter().map(|h| hex_color(h)).collect();
     IField {
@@ -68,7 +100,7 @@ pub(crate) fn to_ifield(f: &Fld) -> IField {
         error: ss(&f.error),
         danger: f.danger,
         primary: f.primary,
-        icon: ss(&f.icon),
+        icon: ss(&if f.icon.is_empty() && crate::layout_xmcl::on() { xmcl_icon(f) } else { f.icon.clone() }),
         swatch: model(colors),
         flags: model(f.flags.clone()),
         icons: model(f.icons.iter().map(|i| ss(i)).collect()),
@@ -744,6 +776,7 @@ impl Ctl {
         d.set_hint(ss(&hint));
         d.set_nav(model(nav));
         d.set_nav_label(ss(&u7::tr("settings.sections")));
+        d.set_menu_title(ss(&u7::tr("xmcllayout.global_setting")));
         d.set_has_search(has_search);
         d.set_search_label(ss(&u7::tr("settings.search")));
         d.set_searching(searching);

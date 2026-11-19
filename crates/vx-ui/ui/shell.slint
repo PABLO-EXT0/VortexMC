@@ -6,6 +6,7 @@ import { LayoutChrome, LayoutTheme } from "layouts.slint";
 export { LayoutTheme }
 import { XM, XInst, XMeta, XRow, XmclHome } from "layout_xmcl.slint";
 import { XmclInstance } from "layout_xmcl_instance.slint";
+import { XmclDiscover } from "layout_xmcl_discover.slint";
 export { XM, XInst, XMeta, XRow }
 import { Theme, Skin } from "theme.slint";
 import { Bodies, PTile, PRow } from "bodies.slint";
@@ -289,6 +290,7 @@ export component AppWindow inherits Window {
                 Rectangle {
                     y: Skin.modal-full ? 36px : Skin.modal-prism ? 0px : Skin.modal ? 64px : 0px;
                     height: parent.height - self.y - (Skin.modal-full && Skin.modal-close-label == "" ? 36px : 0px) - (Skin.modal-prism ? 40px : 0px);
+                    if root.u6-visible && Skin.xmcl && U6Data.page == "discover" && U6Data.xd-on: XmclDiscover { }
                     if root.u6-visible: U6Host { }
                     if IData.page == "instances": InstancesPage { }   // U5
                     if IData.page == "instance" && !Skin.xmcl: InstancePage { }

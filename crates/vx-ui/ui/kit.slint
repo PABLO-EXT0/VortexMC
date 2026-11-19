@@ -662,10 +662,11 @@ export component Switch inherits Rectangle {
     in property <bool> disabled: false;
     in property <string> label;
     callback toggled(bool);
-    width: 40px;
-    height: 22px;
-    border-radius: 11px;
-    background: root.checked ? Theme.accent : Theme.surface-3;
+    // XMCL's switch is the Material 3 one: a 52 x 32 pill, a lilac thumb that grows when on
+    width: Skin.xmcl ? 52px : 40px;
+    height: Skin.xmcl ? 32px : 22px;
+    border-radius: self.height / 2;
+    background: root.checked ? (Skin.xmcl ? Theme.accent.darker(0.35) : Theme.accent) : (Skin.xmcl ? #6b6b6b : Theme.surface-3);
     opacity: root.disabled ? 0.45 : 1;
     animate background { duration: Theme.dur-2; }
     accessible-role: switch;
@@ -674,17 +675,18 @@ export component Switch inherits Rectangle {
     accessible-checked: root.checked;
     accessible-action-default => { if !root.disabled { root.checked = !root.checked; root.toggled(root.checked); } }
     Rectangle {
-        y: 3px;
-        x: root.checked ? parent.width - self.width - 3px : 3px;
-        width: 16px;
-        height: 16px;
-        border-radius: 8px;
-        background: root.checked ? Theme.on-accent : Theme.text-2;
+        property <length> d: Skin.xmcl ? (root.checked ? 24px : 16px) : 16px;
+        y: (parent.height - self.height) / 2;
+        x: root.checked ? parent.width - self.width - (parent.height - self.height) / 2 : (parent.height - self.height) / 2;
+        width: self.d;
+        height: self.d;
+        border-radius: self.d / 2;
+        background: Skin.xmcl ? #d0bcff : root.checked ? Theme.on-accent : Theme.text-2;
         animate x { duration: Theme.dur-2; easing: ease-out; }
     }
     TouchArea { enabled: !root.disabled; mouse-cursor: pointer; clicked => { root.checked = !root.checked; Sfx.cue(root.checked ? "toggle-on" : "toggle-off"); root.toggled(root.checked); } }
     fs := FocusScope { enabled: !root.disabled; key-pressed(e) => { if e.text == " " || e.text == Key.Return { root.checked = !root.checked; root.toggled(root.checked); return accept; } reject } }
-    Ring { w: parent.width; h: parent.height; on: fs.has-focus; r: 11px; }
+    Ring { w: parent.width; h: parent.height; on: fs.has-focus; r: root.height / 2; }
 }
 
 export component SliderBar inherits Rectangle {

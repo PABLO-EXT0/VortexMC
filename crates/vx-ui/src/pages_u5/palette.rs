@@ -345,6 +345,8 @@ impl Ctl {
             "account" => return crate::shell::go("#/accounts"),
             "new-instance" => return self.open_new_instance(),
             "help" => return self.xmcl_help(),
+            // Feedback: the About page holds the logs and the diagnostics to send
+            "feedback" => return crate::shell::go("#/settings?section=about"),
             "rail" => {
                 let compact = self.ui_config()["nav_compact"].as_bool().unwrap_or(false);
                 return self.commit_ui(json!({ "nav_compact": !compact }));

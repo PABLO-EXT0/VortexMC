@@ -120,7 +120,45 @@ fn glyph(title: &str) -> SharedString {
         .into()
 }
 
+/// One card with its picture looked up (a miss is queued in `missing`) and its box `(x, y, w, h)`.
+fn card_of(
+    spec: &CardSpec,
+    icons: &mut Icons,
+    missing: &mut Vec<String>,
+    (x, y, w, h): (f32, f32, f32, f32),
+) -> U6Card {
+    let pic = (!spec.icon_url.is_empty()).then(|| match icons.cache.get(&spec.icon_url) {
+        Some(crate::imgcache::Entry::Ready(p)) => Some(to_image(p)),
+        Some(crate::imgcache::Entry::Failed) => None,
+        None => {
+            missing.push(spec.icon_url.clone());
+            None
+        }
+    });
+    let pic = pic.flatten();
+    U6Card {
+        key: spec.key.as_str().into(),
+        title: spec.title.as_str().into(),
+        meta: spec.meta.as_str().into(),
+        summary: spec.summary.as_str().into(),
+        tags: tags(&spec.tags),
+        age: spec.age.as_str().into(),
+        has_icon: pic.is_some(),
+        icon: pic.unwrap_or_default(),
+        glyph: glyph(&spec.title),
+        acts: model(spec.acts.iter().map(act_slint).collect()),
+        incompatible: spec.incompatible,
+        prefetch: spec.prefetch.as_str().into(),
+        x,
+        y,
+        w,
+        h,
+    }
+}
+
 pub struct Window {
+    pub trend: Vec<U6Card>,
+    pub latest: Vec<U6Card>,
     pub cards: Vec<U6Card>,
     pub cards_total: f32,
     pub rows: Vec<U6Row>,
@@ -146,35 +184,22 @@ pub fn window(snap: &Snap, scroll: f32, w: f32, h: f32, icons: &mut Icons) -> Wi
             let Some(spec) = snap.cards.get(gr * cols + c) else {
                 break;
             };
-            let pic = (!spec.icon_url.is_empty()).then(|| match icons.cache.get(&spec.icon_url) {
-                Some(crate::imgcache::Entry::Ready(p)) => Some(to_image(p)),
-                Some(crate::imgcache::Entry::Failed) => None,
-                None => {
-                    missing.push(spec.icon_url.clone());
-                    None
-                }
-            });
-            let pic = pic.flatten();
-            cards.push(U6Card {
-                key: spec.key.as_str().into(),
-                title: spec.title.as_str().into(),
-                meta: spec.meta.as_str().into(),
-                summary: spec.summary.as_str().into(),
-                tags: tags(&spec.tags),
-                age: spec.age.as_str().into(),
-                has_icon: pic.is_some(),
-                icon: pic.unwrap_or_default(),
-                glyph: glyph(&spec.title),
-                acts: model(spec.acts.iter().map(act_slint).collect()),
-                incompatible: spec.incompatible,
-                prefetch: spec.prefetch.as_str().into(),
-                x: c as f32 * (cw + GAP),
-                y: gr as f32 * step,
-                w: cw,
-                h: CARD_H,
-            });
+            cards.push(card_of(
+                spec,
+                icons,
+                &mut missing,
+                (c as f32 * (cw + GAP), gr as f32 * step, cw, CARD_H),
+            ));
         }
     }
+    let (trend, latest) = snap.xd.as_ref().map_or((vec![], vec![]), |x| {
+        let mut one = |v: &[CardSpec]| {
+            v.iter()
+                .map(|c| card_of(c, icons, &mut missing, (0.0, 0.0, 0.0, 0.0)))
+                .collect::<Vec<_>>()
+        };
+        (one(&x.trend), one(&x.latest))
+    });
     // variable-height rows; a split page (Horizon) has columns, so its rows are not sorted by y
     let btn_rows = |a: &[ActSpec], w: f32| wrap(a, w).len();
     let pos = positions(&snap.rows);
@@ -244,6 +269,8 @@ pub fn window(snap: &Snap, scroll: f32, w: f32, h: f32, icons: &mut Icons) -> Wi
         });
     }
     Window {
+        trend,
+        latest,
         cards,
         cards_total: grid_rows as f32 * step,
         rows,
@@ -351,6 +378,30 @@ pub fn apply_with(
     d.set_state_title(snap.state_title.as_str().into());
     d.set_state_body(snap.state_body.as_str().into());
     d.set_state_retry(snap.state_retry.as_str().into());
+    d.set_xd_on(snap.xd.is_some());
+    if let Some(x) = &snap.xd {
+        d.set_xd_source(x.source.as_str().into());
+        d.set_xd_cf(x.curseforge);
+        d.set_xd_loader(x.loader.as_str().into());
+        d.set_xd_loaders_on(x.loaders_on);
+        d.set_xd_sort_label(x.sort_label.as_str().into());
+        d.set_xd_mc_label(x.mc_label.as_str().into());
+        d.set_xd_category(x.category.as_str().into());
+        d.set_xd_latest_mc(x.latest_mc.as_str().into());
+        d.set_xd_cats(model(
+            x.cats
+                .iter()
+                .map(|(slug, name)| {
+                    let mut a = ActSpec::new(slug, name, if *slug == x.category { "on" } else { "" });
+                    a.enabled = true;
+                    act_slint(&a)
+                })
+                .collect(),
+        ));
+    }
+    // small (nine and eight cards) and holding pictures that may have just arrived: always rebuilt
+    d.set_xd_trend(model(win_.trend));
+    d.set_xd_latest(model(win_.latest));
     if !same {
         d.set_cards(model(win_.cards));
         d.set_rows(model(win_.rows));

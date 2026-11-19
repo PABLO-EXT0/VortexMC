@@ -73,6 +73,19 @@ export global U6Data {
     in property <string> selected-text;
     in property <[U6Act]> selection-acts;
     in property <string> drop-hint;
+    // XMCL's ModpackMarket (ui/layout_xmcl_discover.slint): filter state, the categories and the Trending / Latest rows
+    in property <bool> xd-on;
+    in property <string> xd-source;
+    in property <bool> xd-cf;
+    in property <string> xd-loader;
+    in property <bool> xd-loaders-on;
+    in property <string> xd-sort-label;
+    in property <string> xd-mc-label;
+    in property <string> xd-category;
+    in property <string> xd-latest-mc;
+    in property <[U6Act]> xd-cats;
+    in property <[U6Card]> xd-trend;
+    in property <[U6Card]> xd-latest;
     // dialog
     in property <bool> dlg-open;
     in property <string> dlg-title;
@@ -123,7 +136,7 @@ component Tags inherits HorizontalLayout {
 }
 
 // contentcard.js
-component U6CardView inherits Rectangle {
+export component U6CardView inherits Rectangle {
     in property <U6Card> c;
     in property <bool> cursor: false;
     callback act(string, string);
@@ -485,7 +498,7 @@ export component U6Host inherits Rectangle {
     background: transparent;
     // discover.css container query: filters beside the results from 880 px of page width
     property <bool> wide: root.width - Theme.space-5 * 2 >= 880px;
-    VerticalLayout {
+    if !(Skin.xmcl && U6Data.page == "discover" && U6Data.xd-on): VerticalLayout {
         padding: Theme.space-5;
         // the Horizon pages are a 1100 px column, centred (the web page width cap)
         padding-left: U6Data.page == "horizon" ? max(Theme.space-5, (parent.width - 1100px) / 2) : Theme.space-5;

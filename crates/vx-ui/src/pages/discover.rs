@@ -178,7 +178,16 @@ pub struct Discover {
     cat_seq: u64,
     page: u32,
     pending: bool,
+    /// XMCL's market: the layout wants the Trending and Latest Minecraft Version rows (two more searches).
+    pub xmcl: bool,
+    pub trend: Vec<Value>,
+    pub latest: Vec<Value>,
+    extras_key: String,
 }
+
+/// How many projects each of XMCL's two rows shows.
+pub const TREND_N: usize = 9;
+pub const LATEST_N: usize = 8;
 
 fn inst_of(v: &Value) -> Inst {
     Inst::from_value(v)
@@ -285,6 +294,10 @@ impl Discover {
             busy: HashMap::new(),
             token: 0,
             cat_seq: 0,
+            xmcl: false,
+            trend: vec![],
+            latest: vec![],
+            extras_key: String::new(),
             page: 0,
             pending: false,
         };
@@ -425,6 +438,39 @@ impl Discover {
                 "loader": self.ui.loader, "category": self.ui.category, "sort": self.ui.sort, "page": self.page,
                 "show_incompatible": self.ui.incompat}),
         )
+    }
+
+    /// The two searches behind XMCL's Trending (top by downloads) and Latest Minecraft Version (newest for the latest release)
+    /// rows, when the kind, source or release list changed since they were loaded.
+    pub fn extras_request(&mut self) -> Option<(String, Value, Value)> {
+        if !self.xmcl {
+            return None;
+        }
+        let latest = self.releases.first().cloned().unwrap_or_default();
+        let key = format!("{}|{}|{}", self.ui.kind, self.ui.sources, latest);
+        if key == self.extras_key {
+            return None;
+        }
+        let sources = if self.ui.sources == "all" {
+            json!(["modrinth", "curseforge"])
+        } else {
+            json!([self.ui.sources])
+        };
+        let req = |mc: &str, sort: &str| {
+            json!({"query": "", "kind": self.ui.kind, "sources": sources, "mc_version": mc, "loader": "",
+                "category": "", "sort": sort, "page": 0, "show_incompatible": true})
+        };
+        Some((key, req("", "downloads"), req(&latest, "newest")))
+    }
+
+    pub fn apply_extras(&mut self, key: String, trend: Option<Value>, latest: Option<Value>) {
+        let hits = |r: Option<Value>, n: usize| {
+            r.map(|v| arr(&v, "hits").iter().take(n).cloned().collect::<Vec<_>>())
+                .unwrap_or_default()
+        };
+        self.trend = hits(trend, TREND_N);
+        self.latest = hits(latest, LATEST_N);
+        self.extras_key = key;
     }
 
     /// The search is slow: skeletons instead of the dimmed old results.
