@@ -9,6 +9,7 @@ import { XmclInstance } from "layout_xmcl_instance.slint";
 import { XmclDiscover } from "layout_xmcl_discover.slint";
 import { CritData, CritBack, CritInstances, CritHome, CritAccounts, CritSettings } from "layout_crit.slint";
 import { CritSkins } from "layout_crit_skins.slint";
+import { CritInstance } from "layout_crit_instance.slint";
 export { CritData }
 export { XM, XInst, XMeta, XRow }
 import { Theme, Skin } from "theme.slint";
@@ -300,7 +301,8 @@ export component AppWindow inherits Window {
                     if root.u6-visible: U6Host { }
                     if IData.page == "instances" && !CritData.on: InstancesPage { }   // U5
                     if IData.page == "instances" && CritData.on: CritInstances { }
-                    if IData.page == "instance" && !Skin.xmcl: InstancePage { }
+                    if IData.page == "instance" && !Skin.xmcl && !CritData.on: InstancePage { }
+                    if IData.page == "instance" && CritData.on: CritInstance { }
                     if IData.page == "instance" && Skin.xmcl: XmclInstance { }
                     if (IData.page == "settings" && !(CritData.on && CritData.frame == "settings")) || IData.page == "security" || IData.page == "design" || IData.page == "themelab": U7Page { }   // U7
                     if CritData.on && CritData.frame == "settings" && IData.page == "settings": CritSettings { width: parent.width; height: parent.height; }

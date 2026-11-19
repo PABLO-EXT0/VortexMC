@@ -176,7 +176,7 @@ pub fn paint(
     g.set_changelog(t("critlayout.changelog").into());
     g.set_frame(
         match route {
-            "accounts" | "settings" => route,
+            "accounts" | "settings" | "instance" => route,
             _ => "",
         }
         .into(),
@@ -186,6 +186,8 @@ pub fn paint(
     g.set_skins_sub(t("critlayout.skins_sub").into());
     g.set_skins_source(t("skinlib.source").into());
     g.set_skins_view(t("skinlib.view").into());
+    g.set_clear_label(t("critlayout.clear").into());
+    g.set_copy_label(t("critlayout.copy").into());
     g.set_accounts_title(t("routes.accounts").into());
     g.set_accounts_sub(t("critlayout.accounts_sub").into());
     g.set_add_label(t("critlayout.add").into());
