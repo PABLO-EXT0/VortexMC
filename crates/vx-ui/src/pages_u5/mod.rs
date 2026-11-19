@@ -503,6 +503,23 @@ fn wire(win: &AppWindow) {
             },
         );
     }
+    // development: VORTEXMC_UI_PRISM_MENU="id,x,y,w,h" after VORTEXMC_UI_ACT_MS opens that Prism menu (launch, export, account)
+    if let Ok(v) = std::env::var("VORTEXMC_UI_PRISM_MENU") {
+        let p: Vec<String> = v.split(',').map(str::to_string).collect();
+        let ms = std::env::var("VORTEXMC_UI_ACT_MS")
+            .ok()
+            .and_then(|m| m.parse().ok())
+            .unwrap_or(6000);
+        let t: &'static Timer = Box::leak(Box::new(Timer::default()));
+        t.start(
+            TimerMode::SingleShot,
+            Duration::from_millis(ms),
+            move || {
+                let f = |i: usize| p.get(i).and_then(|x| x.parse::<f32>().ok()).unwrap_or(0.0);
+                with_ctl(|c| c.prism_menu(&p[0], (f(1), f(2), f(3), f(4))));
+            },
+        );
+    }
     d.on_resized(|area, w| {
         with_ctl(|c| {
             c.width = w;

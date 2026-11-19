@@ -197,12 +197,19 @@ pub(crate) fn prism_nav(cur: &str, groups: &[sections::Group]) -> Vec<SNav> {
         })
         .collect();
     let heading = u7::tr("prismlayout.vortex_group");
+    // a VortexMC section named like a Prism page says whose it is
+    let prism_names: Vec<String> = nav.iter().map(|n| n.label.to_string()).collect();
     let mut first = true;
     for d in groups.iter().flat_map(|g| g.items.iter()) {
         if u7::prismset::VORTEX.contains(&d.id) {
+            let label = if prism_names.contains(&d.label) {
+                u7::tw("prismlayout.vortex_named", &[("name", &d.label)])
+            } else {
+                d.label.clone()
+            };
             nav.push(SNav {
                 id: ss(d.id),
-                label: ss(&d.label),
+                label: ss(&label),
                 icon: ss(d.icon),
                 group: ss(if first { heading.as_str() } else { "" }),
                 on: d.id == cur,
@@ -312,7 +319,16 @@ impl Ctl {
             d.set_groups_l(model(vec![]));
             d.set_groups_r(model(vec![]));
             d.set_groups_b(model(vec![]));
-            d.set_nav(model(vec![]));
+            // Prism's Accounts page is the only page that follows Settings in the same dialog: it keeps the page list
+            let prism = w.global::<crate::shell::ui::Skin>().get_prism();
+            d.set_nav(model(if prism {
+                prism_nav("accounts", &sections::groups())
+            } else {
+                vec![]
+            }));
+            if prism {
+                d.set_title(ss(&u7::tr("routes.accounts")));
+            }
             d.set_hits(model(vec![]));
         }
     }
@@ -586,7 +602,7 @@ impl Ctl {
                     progress.or(if p.env.update.busy { Some(None) } else { None });
             }
             if done > p.java_done && p.java_done != usize::MAX {
-                reload_java = p.java_done != 0 || p.section == "java";
+                reload_java = p.java_done != 0 || p.section == "java" || p.section == "p-java";
                 p.java_done = done;
             }
         }
