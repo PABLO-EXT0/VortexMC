@@ -258,12 +258,16 @@ pub fn leather_items() -> (Vec<NavItem>, Vec<NavItem>) {
             ni(
                 "addons",
                 "critlayout.addons",
-                "sliders-horizontal",
+                "sliders-vertical",
                 &["discover", "horizon-project"],
             ),
-            ni("servers", "critlayout.servers", "users", &["servers"]),
+            ni(
+                "servers",
+                "critlayout.servers",
+                "users",
+                &["servers", "horizon"],
+            ),
             ni("skins", "skinlib.skins", "shirt", &["skin"]),
-            ni("horizon", "common.horizon", "zap", &["horizon"]),
         ],
         vec![ni(
             "settings",

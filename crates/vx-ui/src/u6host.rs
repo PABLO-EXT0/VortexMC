@@ -713,11 +713,16 @@ impl Host {
     /// XMCL's Trending and Latest Minecraft Version rows: two more searches, only under that layout and only when the kind,
     /// source or release changed.
     fn load_extras(self: &Arc<Self>, d: &Arc<Mutex<Discover>>) {
-        let req = {
+        let (req, flipped) = {
             let mut g = d.lock().unwrap();
             g.xmcl = crate::layout_xmcl::on();
-            g.extras_request()
+            let flipped = g.leather != crate::skin::leather_on();
+            g.leather = crate::skin::leather_on();
+            (g.extras_request(), flipped)
         };
+        if flipped {
+            self.snapshot_discover();
+        }
         let Some((key, trend, latest)) = req else {
             return;
         };

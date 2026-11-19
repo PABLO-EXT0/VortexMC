@@ -1,0 +1,602 @@
+// Leather's page bodies (docs/layouts/Leather/Reference): Instances as list rows, Addons (the Discover page) with the instance
+// picker, kind select, source switch and 3-across cards, and the Accounts modal with its "Add account" chooser over Home.
+// Each is drawn only while Skin.leather is on (shell.slint `if`), so no other layout allocates them. The text comes from
+// LeatherData (src/layout_leather.rs); every click leaves through the callbacks the shared bodies already use
+// (IData.act, U6Data.act, U4.*).
+
+import { Theme, Skin } from "theme.slint";
+import { Icon, Field, EmptyCard, Banner, Btn } from "kit.slint";
+import { IData, ICard, InstanceCardView } from "instances.slint";
+import { U6Data, U6Card } from "u6.slint";
+import { U4, AcctRow } from "pages_u4.slint";
+import { LeatherHome } from "layout_leather_home.slint";
+
+export global LeatherData {
+    in property <string> inst-title;
+    in property <string> inst-sub;
+    in property <string> new-label;
+    in property <string> grid-label;
+    in property <string> list-label;
+    in property <[string]> row-labels;
+    in property <string> add-title;
+    in property <string> add-sub;
+    in property <string> search-label;
+    in property <string> install-label;
+    in property <string> deps-label;
+    in property <string> acc-title;
+    in property <string> acc-sub;
+    in property <string> add-label;
+    in property <string> add-acc-title;
+    in property <string> add-acc-sub;
+    in property <string> ely-sub;
+    in property <string> ms-sub;
+    in property <string> offline-sub;
+    in property <string> offline-label;
+    in property <string> close-label;
+    in property <string> remove-label;
+    in property <string> active-label;
+}
+
+// the page column: 980 px, centred, 28 px beside it
+component LeatherPage inherits Rectangle {
+    in property <length> colw: min(root.width - 56px, 980px);
+    in property <length> colx: (root.width - self.colw) / 2;
+}
+
+// a white button (accent fill, dark text)
+component LeatherBtn inherits Rectangle {
+    in property <string> label;
+    in property <string> icon;
+    in property <length> h: 40px;
+    in property <length> fs: 14px;
+    in property <bool> outlined: false;
+    in property <bool> disabled: false;
+    callback clicked();
+    height: root.h;
+    border-radius: 8px;
+    width: lay.preferred-width;
+    background: root.outlined ? (ta.has-hover && !root.disabled ? Theme.surface-3 : Theme.surface-1) : (ta.has-hover && !root.disabled ? Theme.accent.mix(Theme.text-1, 0.6) : Theme.accent);
+    border-width: root.outlined ? 1px : 0px;
+    border-color: Theme.border;
+    opacity: root.disabled ? 0.45 : 1;
+    accessible-role: button;
+    accessible-label: root.label;
+    accessible-enabled: !root.disabled;
+    accessible-action-default => { if !root.disabled { root.clicked(); } }
+    lay := HorizontalLayout {
+        padding-left: 14px;
+        padding-right: 14px;
+        spacing: 7px;
+        alignment: center;
+        if root.icon != "": Icon { name: root.icon; size: root.fs + 1px; tint: root.outlined ? Theme.text-1 : Theme.on-accent; y: (parent.height - self.height) / 2; }
+        Text { text: root.label; color: root.outlined ? Theme.text-1 : Theme.on-accent; font-size: root.fs; font-weight: 700; vertical-alignment: center; }
+    }
+    ta := TouchArea { enabled: !root.disabled; mouse-cursor: pointer; clicked => { root.clicked(); } }
+}
+
+component LeatherIconBtn inherits Rectangle {
+    in property <string> icon;
+    in property <string> label;
+    in property <bool> disabled: false;
+    callback clicked();
+    width: 32px;
+    height: 32px;
+    border-radius: 8px;
+    background: ta.has-hover && !root.disabled ? Theme.surface-3 : Theme.surface-1;
+    border-width: 1px;
+    border-color: Theme.border;
+    opacity: root.disabled ? 0.45 : 1;
+    accessible-role: button;
+    accessible-label: root.label;
+    accessible-enabled: !root.disabled;
+    accessible-action-default => { if !root.disabled { root.clicked(); } }
+    Icon { name: root.icon; size: 16px; tint: Theme.text-1; x: (parent.width - self.width) / 2; y: (parent.height - self.height) / 2; }
+    ta := TouchArea { enabled: !root.disabled; mouse-cursor: pointer; clicked => { root.clicked(); } }
+}
+
+component LeatherTitle inherits VerticalLayout {
+    in property <string> title;
+    in property <string> sub;
+    spacing: 4px;
+    Text { text: root.title; color: Theme.text-1; font-size: 22px; font-weight: 700; accessible-role: text; }
+    Text { text: root.sub; color: Theme.text-2; font-size: 14px; overflow: elide; accessible-role: text; }
+}
+
+// ------------------------------------------------------------------------------------------------ Instances
+
+component LeatherRow inherits Rectangle {
+    in property <ICard> c;
+    height: 72px;
+    border-radius: 10px;
+    background: Theme.surface-1;
+    border-width: 1px;
+    border-color: root.c.cur || open.has-hover ? Theme.text-3.with-alpha(0.7) : Theme.border;
+    accessible-role: AccessibleRole.groupbox;
+    accessible-label: root.c.name;
+    open := TouchArea { mouse-cursor: pointer; clicked => { IData.act("card", root.c.key, "open"); } }
+    Rectangle {
+        x: 16px; y: 14px; width: 42px; height: 42px;
+        border-radius: 8px;
+        background: root.c.cur ? Theme.surface-3 : Theme.surface-2;
+        Icon { name: root.c.glyph != "" ? root.c.glyph : "box"; size: 22px; tint: Theme.text-1; x: (parent.width - self.width) / 2; y: (parent.height - self.height) / 2; }
+    }
+    Text { x: 72px; y: 14px; width: parent.width - 72px - acts.preferred-width - 32px; height: 22px; text: root.c.name; color: Theme.text-1; font-size: 15px; font-weight: 600; overflow: elide; vertical-alignment: center; accessible-role: text; }
+    HorizontalLayout {
+        x: 72px; y: 38px; height: 20px; width: parent.width - 72px - acts.preferred-width - 32px;
+        spacing: 6px;
+        alignment: start;
+        Text { text: root.c.ver; color: Theme.text-2; font-size: 13px; vertical-alignment: center; overflow: elide; }
+        Rectangle { width: 5px; height: 5px; y: (parent.height - self.height) / 2; border-radius: 3px; background: root.c.status-kind == "danger" ? Theme.danger : root.c.status-kind == "warn" ? Theme.warn : root.c.status-kind == "accent" ? Theme.accent : Theme.text-3; }
+        Text { text: root.c.status-label; color: root.c.status-kind == "danger" ? Theme.danger : Theme.text-2; font-size: 13px; vertical-alignment: center; }
+    }
+    acts := HorizontalLayout {
+        x: parent.width - self.preferred-width - 16px;
+        y: 0px;
+        height: parent.height;
+        spacing: 8px;
+        padding-top: 18px;
+        padding-bottom: 19px;
+        Rectangle {
+            property <bool> on: root.c.play-enabled;
+            height: 35px;
+            y: (parent.height - self.height) / 2;
+            width: pl.preferred-width;
+            border-radius: 8px;
+            background: root.c.play-primary ? (pt.has-hover ? Theme.accent.mix(Theme.text-1, 0.6) : Theme.accent) : (pt.has-hover ? Theme.surface-3 : Theme.surface-2);
+            border-width: root.c.play-primary ? 0px : 1px;
+            border-color: Theme.border;
+            opacity: self.on ? 1 : 0.5;
+            accessible-role: button;
+            accessible-label: root.c.play-label;
+            accessible-action-default => { IData.act("card", root.c.key, "play"); }
+            pl := HorizontalLayout {
+                padding-left: 12px;
+                padding-right: 14px;
+                spacing: 6px;
+                Icon { name: root.c.play-icon; size: 14px; tint: root.c.play-primary ? Theme.on-accent : Theme.text-1; y: (parent.height - self.height) / 2; }
+                Text { text: root.c.play-label; color: root.c.play-primary ? Theme.on-accent : Theme.text-1; font-size: 13px; font-weight: 700; vertical-alignment: center; }
+            }
+            pt := TouchArea { enabled: root.c.play-enabled; mouse-cursor: pointer; clicked => { IData.act("card", root.c.key, "play"); } }
+        }
+        for ic[i] in ["monitor", "image", "list", "terminal", "folder-open", "trash-2"]: LeatherIconBtn {
+            y: (parent.height - self.height) / 2;
+            icon: ic;
+            label: i < LeatherData.row-labels.length ? LeatherData.row-labels[i] : "";
+            disabled: i == 0;
+            clicked => { IData.act("card", root.c.key, i == 1 ? "shots" : i == 2 ? "addons" : i == 3 ? "console" : i == 4 ? "folder" : "delete"); }
+        }
+    }
+}
+
+export component LeatherInstances inherits LeatherPage {
+    changed width => { IData.resized("instances", self.width); }
+    init => { IData.resized("instances", self.width); }
+    VerticalLayout {
+        x: root.colx;
+        width: root.colw;
+        padding-top: 24px;
+        padding-bottom: 24px;
+        spacing: 20px;
+        HorizontalLayout {
+            height: 58px;
+            spacing: 12px;
+            LeatherTitle { title: LeatherData.inst-title; sub: LeatherData.inst-sub; horizontal-stretch: 1; }
+            VerticalLayout {
+                alignment: start;
+                HorizontalLayout {
+                    spacing: 12px;
+                    LeatherIconBtn { y: 4px; width: 40px; height: 40px; icon: "upload"; label: IData.import-label; clicked => { IData.act("page", "", "import"); } }
+                    Rectangle {
+                        width: 86px;
+                        height: 40px;
+                        border-radius: 8px;
+                        border-width: 1px;
+                        border-color: Theme.border;
+                        background: Theme.surface-1;
+                        for ic[i] in ["layout-grid", "list"]: Rectangle {
+                            x: 4px + i * 40px;
+                            y: 4px;
+                            width: 36px;
+                            height: 30px;
+                            border-radius: 6px;
+                            background: IData.view-index == i ? Theme.accent : (vt.has-hover ? Theme.surface-3 : transparent);
+                            accessible-role: button;
+                            accessible-label: i == 0 ? LeatherData.grid-label : LeatherData.list-label;
+                            accessible-checkable: true;
+                            accessible-checked: IData.view-index == i;
+                            accessible-action-default => { IData.choose("view", i); }
+                            Icon { name: ic; size: 16px; tint: IData.view-index == i ? Theme.on-accent : Theme.text-2; x: (parent.width - self.width) / 2; y: (parent.height - self.height) / 2; }
+                            vt := TouchArea { mouse-cursor: pointer; clicked => { IData.choose("view", i); } }
+                        }
+                    }
+                    LeatherBtn { label: LeatherData.new-label; icon: "plus"; clicked => { IData.act("page", "", "new"); } }
+                }
+            }
+        }
+        if IData.notice-title != "": Banner { kind: "warning"; title: IData.notice-title; body: IData.notice-body; }
+        if IData.empty: EmptyCard { icon: "box"; title: IData.empty-title; body: IData.empty-body; }
+        if !IData.empty: Flickable {
+            vertical-stretch: 1;
+            content-height: IData.card-rows.length * (IData.view-index == 1 ? 82px : IData.card-height + 16px);
+            VerticalLayout {
+                spacing: IData.view-index == 1 ? 10px : 16px;
+                for row in IData.card-rows: HorizontalLayout {
+                    spacing: 16px;
+                    alignment: start;
+                    height: IData.view-index == 1 ? 72px : IData.card-height;
+                    for c in row.cards: Rectangle {
+                        width: IData.view-index == 1 ? root.colw : IData.card-width;
+                        if IData.view-index == 1: LeatherRow { c: c; width: parent.width; }
+                        if IData.view-index == 0: InstanceCardView { c: c; list: false; width: parent.width; height: IData.card-height; }
+                    }
+                }
+            }
+        }
+    }
+}
+
+// ------------------------------------------------------------------------------------------------ Addons
+
+component LeatherCard inherits Rectangle {
+    in property <U6Card> c;
+    callback act(string, string);
+    background: Theme.surface-1;
+    border-radius: 10px;
+    border-width: 1px;
+    border-color: hv.has-hover ? Theme.text-3.with-alpha(0.7) : Theme.border;
+    opacity: root.c.incompatible ? 0.8 : 1;
+    accessible-role: AccessibleRole.list-item;
+    accessible-label: root.c.title + ". " + root.c.meta + ". " + root.c.summary;
+    hv := TouchArea {
+        mouse-cursor: pointer;
+        clicked => { root.act("open", root.c.key); }
+        changed has-hover => { root.act("hover", root.c.key + (self.has-hover ? "|1" : "|0")); }
+    }
+    Rectangle {
+        x: 14px; y: 14px; width: 44px; height: 44px;
+        border-radius: 8px;
+        background: Theme.surface-2;
+        clip: true;
+        if root.c.has-icon: Image { source: root.c.icon; width: parent.width; height: parent.height; image-fit: cover; }
+        if !root.c.has-icon: Text { text: root.c.glyph; color: Theme.text-3; font-weight: 700; horizontal-alignment: center; vertical-alignment: center; }
+    }
+    Text { x: 70px; y: 17px; width: parent.width - 84px; height: 22px; text: root.c.title; color: Theme.text-1; font-size: 15px; font-weight: 600; overflow: elide; vertical-alignment: center; }
+    Text { x: 70px; y: 38px; width: parent.width - 84px; height: 18px; text: root.c.meta; color: Theme.text-3; font-size: 12px; overflow: elide; vertical-alignment: center; }
+    Text { x: 14px; y: 69px; width: parent.width - 28px; height: 40px; text: root.c.summary; color: Theme.text-2; font-size: 13px; wrap: word-wrap; overflow: elide; }
+    HorizontalLayout {
+        x: 14px; y: 116px; height: 18px;
+        spacing: 6px;
+        alignment: start;
+        Icon { name: "download"; size: 13px; tint: Theme.text-3; y: (parent.height - self.height) / 2; }
+        Text { text: root.c.age; color: Theme.text-3; font-size: 12px; vertical-alignment: center; }
+    }
+    if root.c.acts.length > 0: HorizontalLayout {
+        x: 14px; y: 157px; height: 34px;
+        spacing: 8px;
+        alignment: start;
+        LeatherBtn {
+            h: 34px; fs: 13px;
+            label: root.c.acts[0].label != "" ? root.c.acts[0].label : LeatherData.install-label;
+            icon: root.c.acts[0].id == "install" ? "plus" : root.c.acts[0].icon;
+            disabled: !root.c.acts[0].enabled;
+            clicked => { U6Data.pick-ax = self.absolute-position.x; U6Data.pick-ay = self.absolute-position.y; U6Data.pick-aw = self.width; U6Data.pick-ah = self.height; root.act(root.c.acts[0].id, root.c.key); }
+        }
+        // Install already resolves the mod's dependencies (services/content.py), so this runs the same action
+        if root.c.acts[0].id == "install": LeatherBtn {
+            h: 34px; fs: 13px; outlined: true;
+            label: LeatherData.deps-label;
+            icon: "layers";
+            disabled: !root.c.acts[0].enabled;
+            clicked => { U6Data.pick-ax = self.absolute-position.x; U6Data.pick-ay = self.absolute-position.y; U6Data.pick-aw = self.width; U6Data.pick-ah = self.height; root.act(root.c.acts[0].id, root.c.key); }
+        }
+    }
+}
+
+export component LeatherDiscover inherits LeatherPage {
+    property <bool> kind-open: false;
+    VerticalLayout {
+        x: root.colx;
+        width: root.colw;
+        padding-top: 24px;
+        padding-bottom: 12px;
+        spacing: 16px;
+        LeatherTitle { height: 58px; title: LeatherData.add-title; sub: LeatherData.add-sub; }
+        // the instance picker, the kind select and the source switch
+        Rectangle {
+            height: 50px;
+            if U6Data.target-show: Rectangle {
+                x: 0px;
+                width: min(max(tgn.preferred-width, tgs.preferred-width) + 112px, parent.width - 470px);
+                height: 50px;
+                accessible-role: button;
+                accessible-label: U6Data.target-eyebrow + ": " + U6Data.target-name;
+                Rectangle { x: 4px; y: 1px; width: 48px; height: 48px; border-radius: 10px; background: Theme.surface-2; Icon { name: "scroll-text"; size: 26px; tint: Theme.text-1; x: (parent.width - self.width) / 2; y: (parent.height - self.height) / 2; } }
+                tgn := Text { x: 64px; y: 4px; width: parent.width - 100px; height: 24px; text: U6Data.target-name; color: Theme.text-1; font-size: 17px; font-weight: 700; overflow: elide; vertical-alignment: center; }
+                tgs := Text { x: 64px; y: 28px; width: parent.width - 100px; height: 18px; text: U6Data.target-sub; color: Theme.text-2; font-size: 13px; overflow: elide; vertical-alignment: center; }
+                Icon { name: "chevron-down"; size: 16px; tint: Theme.text-2; x: parent.width - 28px; y: 12px; }
+                TouchArea { mouse-cursor: pointer; clicked => { U6Data.pick-ax = self.absolute-position.x; U6Data.pick-ay = self.absolute-position.y; U6Data.pick-aw = self.width; U6Data.pick-ah = self.height; U6Data.act("target", "open", ""); } }
+            }
+            // kind select
+            Rectangle {
+                x: parent.width - 240px - 11px - 200px;
+                y: 4px;
+                width: 200px;
+                height: 42px;
+                border-radius: 10px;
+                border-width: 1px;
+                border-color: Theme.border;
+                background: ks.has-hover ? Theme.surface-3 : Theme.surface-1;
+                accessible-role: button;
+                accessible-label: U6Data.tabs-label;
+                Icon { name: "puzzle"; size: 16px; tint: Theme.text-1; x: 14px; y: (parent.height - self.height) / 2; }
+                for t in U6Data.tabs: Text { visible: t.id == U6Data.tab; x: 40px; y: 0px; height: parent.height; text: t.text; color: Theme.text-1; font-size: 14px; vertical-alignment: center; }
+                Icon { name: "chevron-down"; size: 16px; tint: Theme.text-2; x: parent.width - 30px; y: (parent.height - self.height) / 2; }
+                ks := TouchArea { mouse-cursor: pointer; clicked => { root.kind-open = !root.kind-open; } }
+            }
+            // source switch: Modrinth | CurseForge
+            Rectangle {
+                x: parent.width - 240px;
+                y: 4px;
+                width: 240px;
+                height: 42px;
+                border-radius: 21px;
+                border-width: 1px;
+                border-color: Theme.border;
+                background: Theme.surface-1;
+                for s[i] in ["modrinth", "curseforge"]: Rectangle {
+                    x: 4px + i * 116px;
+                    y: 4px;
+                    width: 112px;
+                    height: 32px;
+                    border-radius: 16px;
+                    property <bool> on: U6Data.xd-source == s || (i == 0 && U6Data.xd-source == "all");
+                    background: self.on ? Theme.surface-3 : transparent;
+                    opacity: i == 1 && !U6Data.xd-cf ? 0.5 : 1;
+                    accessible-role: button;
+                    accessible-label: i == 0 ? "Modrinth" : "CurseForge";
+                    accessible-checkable: true;
+                    accessible-checked: self.on;
+                    accessible-action-default => { U6Data.act("set", "sources", s); }
+                    Icon { name: i == 0 ? "layers" : "flame"; size: 14px; tint: parent.on ? Theme.text-1 : Theme.text-2; x: 14px; y: (parent.height - self.height) / 2; }
+                    Text { x: 36px; y: 0px; height: parent.height; text: i == 0 ? "Modrinth" : "CurseForge"; color: parent.on ? Theme.text-1 : Theme.text-2; font-size: 13px; font-weight: 700; vertical-alignment: center; }
+                    TouchArea { mouse-cursor: pointer; clicked => { U6Data.act("set", "sources", s); } }
+                }
+            }
+        }
+        // search
+        Rectangle {
+            height: 42px;
+            Field {
+                x: 0px; y: 0px;
+                width: parent.width - 114px;
+                height: 42px;
+                label: U6Data.field-label;
+                placeholder: U6Data.field-placeholder;
+                icon: "search";
+                clearable: true;
+                text <=> U6Data.field-text;
+                edited(t) => { U6Data.act("field", "edit", t); }
+                committed(t) => { U6Data.act("field", "commit", t); }
+            }
+            LeatherBtn { x: parent.width - self.width; y: 1px; h: 40px; label: LeatherData.search-label; icon: "search"; clicked => { U6Data.act("field", "commit", U6Data.field-text); } }
+        }
+        for n in U6Data.notices: Banner { kind: n.kind; title: n.title; body: n.body; }
+        body := Rectangle {
+            vertical-stretch: 1;
+            min-height: 120px;
+            clip: true;
+            if U6Data.state == "loading": Rectangle {
+                for i in 6: Rectangle {
+                    property <int> cols: max(1, min(3, floor((body.width + 12px) / 312px)));
+                    width: (body.width - 12px * (cols - 1)) / cols;
+                    height: 206px;
+                    x: mod(i, cols) * (self.width + 12px);
+                    y: floor(i / cols) * 218px;
+                    background: Theme.surface-1;
+                    border-radius: 10px;
+                    border-width: 1px;
+                    border-color: Theme.border;
+                }
+            }
+            if U6Data.state == "empty" || U6Data.state == "error": EmptyCard { icon: U6Data.state-icon; title: U6Data.state-title; body: U6Data.state-body; danger: U6Data.state == "error"; }
+            if U6Data.state == "error" && U6Data.state-retry != "": Btn { y: parent.height / 2 + 60px; x: (parent.width - self.width) / 2; label: U6Data.state-retry; variant: "primary"; clicked => { U6Data.act("retry", "", ""); } }
+            if U6Data.state == "ready": Flickable {
+                opacity: U6Data.dimmed ? 0.55 : 1;
+                content-height: U6Data.cards-total + (U6Data.more-label != "" ? 56px : 0px);
+                init => { U6Data.scrolled(-self.content-y, self.height, self.width); }
+                changed content-y => { U6Data.scrolled(-self.content-y, self.height, self.width); }
+                changed height => { U6Data.scrolled(-self.content-y, self.height, self.width); }
+                changed width => { U6Data.scrolled(-self.content-y, self.height, self.width); }
+                for c in U6Data.cards: LeatherCard { c: c; x: c.x; y: c.y; width: c.w; height: c.h; act(id, key) => { U6Data.act("card." + id, key, ""); } }
+                if U6Data.more-label != "": LeatherBtn { x: (parent.width - self.width) / 2; y: U6Data.cards-total + 8px; outlined: true; label: U6Data.more-label; clicked => { U6Data.act("more", "", ""); } }
+            }
+        }
+    }
+    // the kind menu (under the select, above the cards)
+    if root.kind-open: Rectangle {
+        TouchArea { clicked => { root.kind-open = false; } }
+        Rectangle {
+            x: root.colx + root.colw - 240px - 11px - 200px;
+            y: 24px + 58px + 16px + 4px + 46px;
+            width: 200px;
+            height: U6Data.tabs.length * 36px + 12px;
+            border-radius: 10px;
+            border-width: 1px;
+            border-color: Theme.border;
+            background: Theme.surface-1;
+            accessible-role: list;
+            VerticalLayout {
+                padding: 6px;
+                for t in U6Data.tabs: Rectangle {
+                    height: 36px;
+                    border-radius: 6px;
+                    background: kt.has-hover ? Theme.surface-3 : (t.id == U6Data.tab ? Theme.surface-2 : transparent);
+                    accessible-role: AccessibleRole.list-item;
+                    accessible-label: t.text;
+                    Text { x: 12px; y: 0px; height: parent.height; text: t.text; color: Theme.text-1; font-size: 14px; vertical-alignment: center; }
+                    kt := TouchArea { mouse-cursor: pointer; clicked => { root.kind-open = false; U6Data.act("tab", t.id, ""); } }
+                }
+            }
+        }
+    }
+}
+
+// ------------------------------------------------------------------------------------------------ Accounts
+
+component LeatherAcctRow inherits Rectangle {
+    in property <AcctRow> a;
+    in property <bool> active;
+    height: 63px;
+    border-radius: 10px;
+    border-width: 1px;
+    border-color: root.active || rt.has-hover ? Theme.text-3.with-alpha(0.7) : Theme.border;
+    background: Theme.surface-1;
+    accessible-role: AccessibleRole.list-item;
+    accessible-label: root.a.name + ". " + root.a.kind;
+    rt := TouchArea { mouse-cursor: pointer; clicked => { if !root.active { U4.acct-use(root.a.id); } } }
+    Rectangle {
+        x: 16px; y: 12px; width: 38px; height: 38px;
+        border-radius: 8px;
+        background: Theme.surface-3;
+        clip: true;
+        if root.a.has-face: Image { source: root.a.face; width: parent.width; height: parent.height; image-fit: cover; image-rendering: pixelated; }
+        if !root.a.has-face: Icon { name: "user"; size: 20px; tint: Theme.text-2; x: (parent.width - self.width) / 2; y: (parent.height - self.height) / 2; }
+    }
+    Text { x: 68px; y: 11px; width: parent.width - 68px - 70px; height: 20px; text: root.a.name; color: Theme.text-1; font-size: 15px; font-weight: 600; overflow: elide; vertical-alignment: center; }
+    HorizontalLayout {
+        x: 68px; y: 32px; height: 18px; width: parent.width - 68px - 70px;
+        spacing: 5px;
+        alignment: start;
+        Icon { name: "user"; size: 12px; tint: Theme.text-3; y: (parent.height - self.height) / 2; }
+        Text { text: root.a.kind; color: Theme.text-2; font-size: 13px; vertical-alignment: center; overflow: elide; }
+        if root.active: Text { text: "\u{2022} " + LeatherData.active-label; color: Theme.text-3; font-size: 13px; vertical-alignment: center; }
+    }
+    LeatherIconBtn { x: parent.width - 16px - 32px; y: 15px; icon: "trash-2"; label: LeatherData.remove-label; clicked => { U4.acct-remove(root.a.id); } }
+}
+
+component LeatherModal inherits Rectangle {
+    in property <string> title;
+    in property <string> sub;
+    in property <length> w: 578px;
+    in property <length> pad: 28px;
+    callback close();
+    width: root.w;
+    height: col.preferred-height;
+    background: Theme.surface-1;
+    border-radius: 16px;
+    border-width: 1px;
+    border-color: Theme.border;
+    TouchArea { }
+    Rectangle {
+        x: parent.width - 20px - 22px;
+        y: 18px;
+        width: 28px;
+        height: 28px;
+        border-radius: 14px;
+        background: cx.has-hover ? Theme.surface-3 : transparent;
+        accessible-role: button;
+        accessible-label: LeatherData.close-label;
+        accessible-action-default => { root.close(); }
+        Icon { name: "x"; size: 18px; tint: Theme.text-2; x: (parent.width - self.width) / 2; y: (parent.height - self.height) / 2; }
+        cx := TouchArea { mouse-cursor: pointer; clicked => { root.close(); } }
+    }
+    col := VerticalLayout {
+        padding: root.pad;
+        padding-top: 28px;
+        spacing: 20px;
+        @children
+    }
+}
+
+component LeatherChoice inherits Rectangle {
+    in property <string> icon;
+    in property <string> title;
+    in property <string> sub;
+    in property <bool> ms: false;
+    callback chose();
+    height: 70px;
+    border-radius: 10px;
+    border-width: 1px;
+    border-color: ta.has-hover ? Theme.text-3.with-alpha(0.7) : Theme.border;
+    background: Theme.surface-1;
+    accessible-role: button;
+    accessible-label: root.title + ". " + root.sub;
+    accessible-action-default => { root.chose(); }
+    Rectangle {
+        x: 16px; y: 15px; width: 40px; height: 40px;
+        border-radius: 8px;
+        background: Theme.surface-3;
+        if !root.ms: Icon { name: root.icon; size: 20px; tint: Theme.text-1; x: (parent.width - self.width) / 2; y: (parent.height - self.height) / 2; }
+        if root.ms: Rectangle {
+            x: 10px; y: 10px; width: 20px; height: 20px;
+            Rectangle { x: 0px; y: 0px; width: 9px; height: 9px; background: #f25022; }
+            Rectangle { x: 11px; y: 0px; width: 9px; height: 9px; background: #7fba00; }
+            Rectangle { x: 0px; y: 11px; width: 9px; height: 9px; background: #00a4ef; }
+            Rectangle { x: 11px; y: 11px; width: 9px; height: 9px; background: #ffb900; }
+        }
+    }
+    Text { x: 71px; y: 14px; width: parent.width - 71px - 40px; height: 22px; text: root.title; color: Theme.text-1; font-size: 15px; font-weight: 600; vertical-alignment: center; }
+    Text { x: 71px; y: 36px; width: parent.width - 71px - 40px; height: 20px; text: root.sub; color: Theme.text-2; font-size: 13px; vertical-alignment: center; overflow: elide; }
+    Icon { name: "chevron-right"; size: 16px; tint: Theme.text-2; x: parent.width - 32px; y: (parent.height - self.height) / 2; }
+    ta := TouchArea { mouse-cursor: pointer; clicked => { root.chose(); } }
+}
+
+// Accounts opens over Home (the chip is in the bar): the picture dimmed, the list modal, and from Add the chooser
+export component LeatherAccounts inherits Rectangle {
+    property <string> view: "list";
+    LeatherHome { width: parent.width; height: parent.height; }
+    Rectangle { background: #000000b4; TouchArea { clicked => { Skin.modal-close(); } } }
+    if root.view == "list": LeatherModal {
+        x: (parent.width - self.width) / 2;
+        y: (parent.height - self.height) / 2;
+        close => { Skin.modal-close(); }
+        HorizontalLayout {
+            spacing: 24px;
+            VerticalLayout {
+                horizontal-stretch: 1;
+                spacing: 8px;
+                Text { text: LeatherData.acc-title; color: Theme.text-1; font-size: 22px; font-weight: 700; accessible-role: text; }
+                Text { text: LeatherData.acc-sub; color: Theme.text-2; font-size: 14px; wrap: word-wrap; accessible-role: text; }
+            }
+            VerticalLayout { alignment: start; padding-right: 44px; padding-top: 4px; LeatherBtn { label: LeatherData.add-label; icon: "plus"; clicked => { root.view = "add"; } } }
+        }
+        VerticalLayout {
+            spacing: 10px;
+            if U4.has-plate: LeatherAcctRow { a: U4.plate; active: true; }
+            for a in U4.others: LeatherAcctRow { a: a; active: false; }
+        }
+    }
+    if root.view == "add": LeatherModal {
+        w: 560px;
+        x: (parent.width - self.width) / 2;
+        y: (parent.height - self.height) / 2;
+        close => { root.view = "list"; Skin.modal-close(); }
+        VerticalLayout {
+            spacing: 8px;
+            Text { text: LeatherData.add-acc-title; color: Theme.text-1; font-size: 19px; font-weight: 700; accessible-role: text; }
+            Text { text: LeatherData.add-acc-sub; color: Theme.text-2; font-size: 14px; accessible-role: text; }
+        }
+        VerticalLayout {
+            spacing: 10px;
+            LeatherChoice { icon: "user"; title: "Ely.by"; sub: LeatherData.ely-sub; chose => { root.view = "list"; U4.ely-sign-in(); } }
+            LeatherChoice { ms: true; title: "Microsoft"; sub: LeatherData.ms-sub; chose => { root.view = "list"; U4.ms-sign-in(); } }
+            LeatherChoice { icon: "user"; title: LeatherData.offline-label; sub: LeatherData.offline-sub; chose => { root.view = "offline"; } }
+        }
+    }
+    if root.view == "offline": LeatherModal {
+        w: 560px;
+        x: (parent.width - self.width) / 2;
+        y: (parent.height - self.height) / 2;
+        close => { root.view = "list"; Skin.modal-close(); }
+        VerticalLayout {
+            spacing: 8px;
+            Text { text: LeatherData.offline-label; color: Theme.text-1; font-size: 19px; font-weight: 700; accessible-role: text; }
+            Text { text: LeatherData.offline-sub; color: Theme.text-2; font-size: 14px; accessible-role: text; }
+        }
+        HorizontalLayout {
+            spacing: 12px;
+            Field { label: U4.offline-label; placeholder: U4.offline-label; text <=> U4.offline-name; horizontal-stretch: 1; committed(t) => { U4.offline-add-clicked(t); root.view = "list"; } }
+            LeatherBtn { label: U4.offline-add; clicked => { U4.offline-add-clicked(U4.offline-name); root.view = "list"; } }
+        }
+    }
+}

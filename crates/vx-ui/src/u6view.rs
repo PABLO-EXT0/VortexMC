@@ -136,13 +136,26 @@ fn card_of(
         }
     });
     let pic = pic.flatten();
+    // Leather's card: "by author" on its own line, the download count (number only) under the summary
+    let (meta, age) = if crate::skin::leather_on() {
+        let mut p = spec.meta.split(" \u{b7} ");
+        let by = p.next().unwrap_or("").to_string();
+        let n = p
+            .next()
+            .and_then(|x| x.split_whitespace().next())
+            .unwrap_or("")
+            .to_string();
+        (by, n)
+    } else {
+        (spec.meta.clone(), spec.age.clone())
+    };
     U6Card {
         key: spec.key.as_str().into(),
         title: spec.title.as_str().into(),
-        meta: spec.meta.as_str().into(),
+        meta: meta.as_str().into(),
         summary: spec.summary.as_str().into(),
         tags: tags(&spec.tags),
-        age: spec.age.as_str().into(),
+        age: age.as_str().into(),
         has_icon: pic.is_some(),
         icon: pic.unwrap_or_default(),
         glyph: glyph(&spec.title),
@@ -172,10 +185,17 @@ pub struct Window {
 /// The slice of the lists at `scroll` in a `w` x `h` view.
 pub fn window(snap: &Snap, scroll: f32, w: f32, h: f32, icons: &mut Icons) -> Window {
     let mut missing = vec![];
-    let cols = columns(w);
+    // Leather: cards 3 across (2 below 640 px) and 206 px high (Reference/Addons.png)
+    let leather = crate::skin::leather_on();
+    let cols = if leather {
+        ((w + GAP) / (300.0 + GAP)).floor().clamp(1.0, 3.0) as usize
+    } else {
+        columns(w)
+    };
     let cw = ((w - GAP * (cols as f32 - 1.0)) / cols as f32).max(100.0);
     let grid_rows = snap.cards.len().div_ceil(cols);
-    let step = CARD_H + GAP;
+    let card_h = if leather { 206.0 } else { CARD_H };
+    let step = card_h + GAP;
     let first = ((scroll / step).floor() as usize).saturating_sub(OVERSCAN_ROWS);
     let last = (((scroll + h) / step).ceil() as usize + OVERSCAN_ROWS).min(grid_rows);
     let mut cards = vec![];
@@ -188,7 +208,7 @@ pub fn window(snap: &Snap, scroll: f32, w: f32, h: f32, icons: &mut Icons) -> Wi
                 spec,
                 icons,
                 &mut missing,
-                (c as f32 * (cw + GAP), gr as f32 * step, cw, CARD_H),
+                (c as f32 * (cw + GAP), gr as f32 * step, cw, card_h),
             ));
         }
     }

@@ -203,7 +203,24 @@ impl Ctl {
                         .unwrap_or_default(),
                 );
                 let sky = crate::chrome_parts::skyline_shape(id);
+                // Leather's row: "26.2 · Fabric 0.20.1" and the outline on the current instance
+                let loader = if i["type"] == "horizon" {
+                    crate::i18n::t("common.horizon")
+                } else if inst.loader.is_empty() {
+                    String::new()
+                } else {
+                    format!("{} {}", play::loader_name(&inst.loader), inst.loader_version)
+                        .trim()
+                        .to_string()
+                };
                 ICard {
+                    ver: ss(&[inst.mc_version.clone(), loader]
+                        .into_iter()
+                        .filter(|p| !p.is_empty())
+                        .collect::<Vec<_>>()
+                        .join(" \u{b7} ")),
+                    cur: crate::layout_pages::current_of(&l.list, None)
+                        .is_some_and(|c| c["id"] == i["id"]),
                     key: ss(id),
                     name: ss(&inst.name),
                     sub: ss(&card::sub_line(i, instances::twin(&l.list, i))),
@@ -234,7 +251,12 @@ impl Ctl {
             let _ = &mut ui_state;
             return;
         }
-        let avail = (self.width.min(1100.0) - PAD * 2.0).max(CARD_MIN);
+        let leather = crate::layouts::layout_of(st.ui()) == "leatherlayout";
+        let avail = if leather {
+            (self.width.min(980.0 + PAD * 2.0) - PAD * 2.0).max(CARD_MIN)
+        } else {
+            (self.width.min(1100.0) - PAD * 2.0).max(CARD_MIN)
+        };
         let cols = if l.ui.view == "list" {
             1
         } else {
@@ -280,6 +302,33 @@ impl Ctl {
             }
             ("card", "menu") => {
                 self.open_card_menu(key);
+                true
+            }
+            // Leather's row buttons (screenshots, view addons, console, folder, delete)
+            ("card", "shots") => {
+                self.navigate(&card::instance_hash(key, Some("screenshots")));
+                true
+            }
+            ("card", "addons") => {
+                self.navigate(&card::instance_hash(key, Some("mods")));
+                true
+            }
+            ("card", "console") => {
+                self.navigate(&card::instance_hash(key, Some("console")));
+                true
+            }
+            ("card", "folder") => {
+                self.fire(card::open_instance_folder(key));
+                true
+            }
+            ("card", "delete") => {
+                let found = self
+                    .list
+                    .as_ref()
+                    .and_then(|l| l.list.iter().find(|i| i["id"] == key).cloned());
+                if let Some(i) = found {
+                    self.delete_instance_flow(key, i["name"].as_str().unwrap_or(""));
+                }
                 true
             }
             _ => false,

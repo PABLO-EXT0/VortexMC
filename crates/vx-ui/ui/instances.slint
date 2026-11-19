@@ -51,6 +51,9 @@ export struct ICard {
     glyph: string,
     pic: image,
     has-pic: bool,
+    // Leather's row: version and loader line, and the current instance
+    ver: string,
+    cur: bool,
 }
 export struct ICardRow { cards: [ICard] }
 export struct IFilter { id: string, label: string, on: bool }
@@ -821,7 +824,7 @@ component Skyline inherits Rectangle {
 
 // instances.css .instance-card: the skyline across the top (a column on the left in the list view), the name and what it
 // is, the state chips and hours, and Play bottom right. The "..." waits for the card.
-component InstanceCardView inherits Rectangle {
+export component InstanceCardView inherits Rectangle {
     in property <ICard> c;
     in property <bool> list: false;
     border-radius: Skin.card-r;
@@ -1504,7 +1507,7 @@ export component InstancePage inherits Rectangle {
         spacing: Skin.prism ? 6px : Theme.space-4;
         if Skin.prism: PrismWinTitle { }
         // .inst-plate: the skyline across the top, name / what it is / state bottom left, the "..." and Play bottom right
-        if !Skin.prism: Panel {
+        if !Skin.prism && !Skin.leather: Panel {
             height: plate-lay.preferred-height;
             clip: true;
             Skyline {

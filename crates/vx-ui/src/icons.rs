@@ -166,7 +166,7 @@ mod tests {
 
     #[test]
     fn sprite_has_every_icon_the_router_and_titlebar_use() {
-        assert_eq!(names().len(), 88);
+        assert_eq!(names().len(), 89);
         for n in [
             "house", "box", "zap", "compass", "user", "settings", "trash-2", "minus", "x",
             "square", "copy",
