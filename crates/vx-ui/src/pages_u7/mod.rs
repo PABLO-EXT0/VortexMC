@@ -65,7 +65,9 @@ fn xmcl_icon(f: &Fld) -> String {
         "folder"
     } else if has(&["memory", "java", "gpu", "ram", "cpu", "thread"]) {
         "cpu"
-    } else if has(&["theme", "color", "colour", "font", "look", "accent", "contrast"]) {
+    } else if has(&[
+        "theme", "color", "colour", "font", "look", "accent", "contrast",
+    ]) {
         "palette"
     } else if has(&["download", "mirror", "bandwidth"]) {
         "download"
@@ -100,7 +102,11 @@ pub(crate) fn to_ifield(f: &Fld) -> IField {
         error: ss(&f.error),
         danger: f.danger,
         primary: f.primary,
-        icon: ss(&if f.icon.is_empty() && crate::layout_xmcl::on() { xmcl_icon(f) } else { f.icon.clone() }),
+        icon: ss(&if f.icon.is_empty() && crate::layout_xmcl::on() {
+            xmcl_icon(f)
+        } else {
+            f.icon.clone()
+        }),
         swatch: model(colors),
         flags: model(f.flags.clone()),
         icons: model(f.icons.iter().map(|i| ss(i)).collect()),
