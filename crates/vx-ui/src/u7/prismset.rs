@@ -10,18 +10,20 @@ use serde_json::{json, Value};
 pub const PAGES: [(&str, &str, &str); 6] = [
     ("p-general", "prismlayout.tab_general", "settings"),
     ("p-language", "prismlayout.language", "globe"),
-    ("appearance", "prismlayout.appearance", "palette"),
+    ("p-appearance", "prismlayout.appearance", "palette"),
     ("p-minecraft", "prismlayout.minecraft", "box"),
-    ("java", "prismlayout.tab_java", "cpu"),
+    ("p-java", "prismlayout.tab_java", "cpu"),
     ("accounts", "routes.accounts", "user"),
 ];
 
-/// The sections VortexMC adds under its own heading (its Look and Java are Prism's Appearance and Java above).
-pub const VORTEX: [&str; 9] = [
+/// The sections VortexMC adds under its own heading; one named like a Prism page says whose it is (gpages "vortex_named").
+pub const VORTEX: [&str; 11] = [
+    "appearance",
     "layout",
     "home",
     "motion",
     "launcher",
+    "java",
     "downloads",
     "storage",
     "security",
@@ -177,7 +179,7 @@ pub fn language(_env: &Env) -> Vec<Fld> {
         true,
     );
     f.hint = p("language_note");
-    vec![Fld::head(&p("language")), f]
+    vec![Fld::head(""), f]
 }
 
 pub fn minecraft(env: &Env) -> Vec<Fld> {
@@ -217,8 +219,75 @@ pub fn minecraft(env: &Env) -> Vec<Fld> {
     out
 }
 
+/// The Theme list of the Appearance page: Prism's own look, VortexMC's themes, the saved ones.
+pub fn appearance(env: &Env) -> Vec<Fld> {
+    let cards = super::settings::theme_cards(env);
+    let look = crate::layouts::entry("prismlayout").look;
+    let ui = &env.ui;
+    let prism_on = look["theme_id"] == ui["theme_id"]
+        && look["colors"] == ui["colors"]
+        && look["theme_id"].is_string();
+    let mut opts: Vec<(&str, String)> = vec![("prism", p("theme_prism"))];
+    for (id, label) in cards.ids.iter().zip(&cards.options) {
+        opts.push((id.as_str(), label.clone()));
+    }
+    let active = cards
+        .ids
+        .get(cards.current.max(0) as usize)
+        .map_or("", |s| s.as_str());
+    let cur = if prism_on { "prism" } else { active };
+    let mut icons = Fld::select(
+        "na-icons",
+        &p("icons_label"),
+        "",
+        &[("lucide", p("icons_lucide"))],
+        "lucide",
+    );
+    icons.enabled = false;
+    let mut out = vec![
+        Fld::head(&p("theming")),
+        Fld::select("theme-card", &p("theme_label"), "", &opts, cur),
+        Fld::button("pl-open-themes", &p("open_folder"), "folder"),
+        icons,
+        Fld::text("na-cat", &p("cat_pack"), "", "", "").with_enabled(false),
+        Fld::note(&p("more_looks_note")),
+        Fld::head(&p("settings_box")),
+        Fld::text("na-font", &p("console_font"), "", "", "").with_enabled(false),
+        off("enable_cat"),
+        Fld::head(&p("preview")),
+    ];
+    for k in [
+        "preview_info",
+        "preview_warn",
+        "preview_error",
+        "preview_debug",
+    ] {
+        out.push(Fld::note(&p(k)));
+    }
+    out
+}
+
+/// Prism's Java page: the installations, then what Prism's General tab holds, drawn disabled.
+pub fn java(env: &Env) -> Vec<Fld> {
+    let mut out = super::settings::java_rows(env);
+    out.push(Fld::head(&p("java_installation")));
+    out.push(off("auto_detect_java"));
+    out.push(Fld::text("na-jexe", &p("java_executable"), "", "", "").with_enabled(false));
+    out.push(off("auto_download_java"));
+    out.push(off("skip_java_checks"));
+    out.push(Fld::head(&p("memory")));
+    out.push(Fld::text("na-jmin", &p("min_memory"), "", "", "").with_enabled(false));
+    out.push(Fld::text("na-jmax", &p("max_memory"), "", "", "").with_enabled(false));
+    out.push(Fld::head(&p("java_arguments")));
+    out.push(Fld::text("na-jargs", "", "", "", "").with_enabled(false));
+    out.push(Fld::note(&p("java_per_instance_note")));
+    out
+}
+
 pub fn build(id: &str, env: &Env) -> Option<Vec<Fld>> {
     Some(match id {
+        "p-appearance" => appearance(env),
+        "p-java" => java(env),
         "p-general" => general(env),
         "p-language" => language(env),
         "p-minecraft" => minecraft(env),
@@ -230,6 +299,18 @@ pub fn build(id: &str, env: &Env) -> Option<Vec<Fld>> {
 pub fn on_event(key: &str, ev: &Ev, env: &Env) -> Option<Vec<Act>> {
     let ui = |pairs: Value| vec![Act::Ui(pairs.as_object().cloned().unwrap_or_default())];
     Some(match (key, ev) {
+        ("theme-card", Ev::Choose(id)) if id == "prism" => {
+            let mut look = crate::layouts::entry("prismlayout")
+                .look
+                .as_object()
+                .cloned()
+                .unwrap_or_default();
+            look.insert("preset_id".into(), json!(""));
+            vec![Act::Ui(look), Act::Redraw]
+        }
+        ("pl-open-themes", Ev::Press) => {
+            vec![Act::Run(super::call("open_folder", vec![json!("themes")]))]
+        }
         ("pl-sort", Ev::Choose(v)) => ui(json!({"instances_sort": v})),
         ("pl-menubar", Ev::Toggle(on)) => ui(json!({"prismlayout":
             crate::layout_pages::prism::saved(&env.ui, json!({"menubar": on}))})),
