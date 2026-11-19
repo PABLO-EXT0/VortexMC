@@ -366,3 +366,24 @@ Prism's General, Language, Minecraft, Java pages; Discover, Horizon, the New Ins
 ## 2026-11-18, R1-F2 pages pass
 Rail, bar, instance header and content card now draw Material Icons glyphs (the bundled TTF, by code point, `MI` in `ui/layout_xmcl.slint`), so they are the reference's filled shapes. Settings is left-aligned and full width under XMCL (nav 196 px, 24 px title); dialogs are 800 px wide with a 32 px radius. Shots at 1573x902 against Home / InstancecTopMenu / InstanceSettings / Settingsmenu / ModpackMarket.
 **Remaining differences (not 1:1):** Discover has VortexMC's tabs, filter buttons and result grid, not ModpackMarket's Trending carousel, Latest Minecraft Version row, source tiles or category cards (no backend data for the carousel); Settings has VortexMC's eleven sections with a search field and no card around the menu or "GLOBAL SETTING" overline, and its rows are not XMCL's (green icons, switches); Home News is the changelog card; Create Game and Task Manager are the generic dialog (no loader tiles, Author / Description, kind chips, rings, Network tab, header mark); no Feedback, window buttons, AI-agent / Multiplayer items, Halo, friends panel, pictures on rail instances; Overview keeps VortexMC's tiles and the content card is not pinned bottom-left, no banner. Instances, Horizon and Accounts have no XMCL reference (VortexMC pages in XMCL's frame).
+
+## 2026-11-19, R1-F3 (Crit page bodies)
+
+**1. Crit has its own bodies, in their own files.** `ui/layout_crit.slint` (global `CritData`, `CritBack`, `CBtn`, `CritInstances`, `CritHome`, `CritAccounts`, `CritSettings`),
+`ui/layout_crit_skins.slint` (`CritSkins`), `ui/layout_crit_instance.slint` (`CritInstance`), `src/layout_crit.rs` (labels, the pattern and artwork images, the cards'
+lines). `shell.slint` picks them with `CritData.on` (set only for `critlayout`, so Leather keeps the shared bodies, which another session is replacing), as
+lazy `if` blocks: nothing is allocated for another layout. The Home artwork (`home-bg.webp`, 5.7 MB decoded) is decoded only while Home is open and dropped when
+the route changes; the pattern is the SVG tile of the webview, drawn once and tiled by Slint (`horizontal-tiling` / `vertical-tiling`), tinted with `text-2` at 11 %.
+**2. The column is centred** (the reference shots are: `Instances` 980 px wide at x = 237 in a 1373 px window), so `skin.rs` now sets `centred` for Crit as for Leather.
+**3. Instances.** Grid cards 174 px (tile 58, 19 px name, status dot, check badge on the current instance, Play / Mods / Screenshots / "..."), list rows 72 px
+(tile 42, Launch and six 32 px icon buttons), dashed "Create instance" card (an SVG outline, since Slint has no dashed border). A card click makes the instance the
+current one through the rail's own pick. "Add to desktop" is drawn disabled (no bridge call). Mods and Screenshots open the instance's modal on that tab.
+**4. Home** follows the reference geometry, not the webview CSS: a 1100 px container centred, the card 68.5 % of it (754 px at 1373), the player in the rest, the 390 x 72 Launch bar 28 px
+from the bottom. The Changelog card shows VortexMC's own changelog notes. Not drawn: the Instance tab, the quick row, the other Home cards (the owner's decision in FIDELITY.md).
+**5. Accounts and Settings draw their own modal frame** (no 64 px strip): Accounts is a 580 px card sized to its rows with Add and a close button, the Add account chooser (Ely.by,
+Microsoft, Offline) and the offline name form are views of the same frame (the reference shows the chooser as a second modal); the Skin button of the rows is not drawn (Skins
+is on the rail). Settings is 880 x 640 with the page list on the left and the page on the right, reading the same `SData` as the shared Settings.
+**6. Instance modals** (`CritInstance`): tile, "Name · Page", status line, Clear and Copy (drawn disabled: the native console has no clear or copy call), close, then the
+shared tab body (console, screenshots, mods, worlds, health, settings, appearance). Tabs and plate are not drawn.
+**Not done in this slice:** Create instance and Import as in-page views (they are still the generic dialogs), Settings page grouping and Themes thumbnails, Skin import modal and
+"New skin" card, Capes carousel checks, Servers, the Addons modal's version view, width sweeps (900 x 600) of every page.
