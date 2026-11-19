@@ -153,7 +153,7 @@ fn preset_rows(env: &Env) -> Vec<Fld> {
     out
 }
 
-fn theme_cards(env: &Env) -> Fld {
+pub(super) fn theme_cards(env: &Env) -> Fld {
     let ui = env.u();
     let active = presets::active_theme_id(ui);
     let mut opts: Vec<(String, String)> = presets::BASES
@@ -919,7 +919,7 @@ fn launcher(env: &Env) -> Vec<Fld> {
 
 // ---- Java and Downloads -------------------------------------------------------------------------------------------------
 
-fn java(env: &Env) -> Vec<Fld> {
+pub(super) fn java_rows(env: &Env) -> Vec<Fld> {
     let mut out = vec![
         Fld::head(&tr("settings_java.java")),
         Fld::note(&tr("settings_java.each_minecraft_version_asks_for_one")),
@@ -1374,7 +1374,7 @@ pub fn build(id: &str, env: &Env) -> Vec<Fld> {
         "home" => home(env),
         "motion" => motion(env),
         "launcher" => launcher(env),
-        "java" => java(env),
+        "java" => java_rows(env),
         "downloads" => downloads(env),
         "storage" => storage(env),
         "security" => security_link(),
@@ -2099,7 +2099,7 @@ pub fn page_calls() -> Vec<Call> {
 /// The calls one subpage makes when it is shown.
 pub fn load_calls(section: &str) -> Vec<Call> {
     match section {
-        "java" => vec![call("list_java", vec![])],
+        "java" | "p-java" => vec![call("list_java", vec![])],
         "p-general" => vec![call("get_paths", vec![])],
         "storage" => [
             "list_trash",

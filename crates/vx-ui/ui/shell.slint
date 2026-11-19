@@ -186,8 +186,8 @@ export component AppWindow inherits Window {
                 y: Skin.modal ? (CritData.on ? (parent.height - LayoutTheme.top-h) / 2 - self.height / 2 : (parent.height - self.height) / 2) : 0px;
                 background: Skin.modal ? Theme.surface-1 : transparent;
                 border-radius: Skin.modal && !Skin.modal-full && !Skin.modal-prism ? 22px : 0px;
-                border-width: Skin.modal && !Skin.modal-full ? 1px : 0px;
-                border-color: Theme.border;
+                border-width: Skin.modal-prism ? 2px : Skin.modal && !Skin.modal-full ? 1px : 0px;
+                border-color: Skin.modal-prism ? Theme.accent-text : Theme.border;
                 clip: Skin.modal;
                 if Skin.modal-full: Rectangle {
                     x: 0px;

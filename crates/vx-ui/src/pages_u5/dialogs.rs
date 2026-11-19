@@ -220,6 +220,7 @@ impl Ctl {
                         label: it.label.as_str().into(),
                         meta: it.meta.as_str().into(),
                         icon: it.icon.as_str().into(),
+                        hint: it.hint.as_str().into(),
                         checked: it.checked == Some(true) || it.selected,
                         mark: it.checked.is_some() || it.selected,
                         disabled: it.disabled,
