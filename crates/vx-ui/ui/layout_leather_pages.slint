@@ -294,19 +294,22 @@ component LeatherCard inherits Rectangle {
 
 export component LeatherDiscover inherits LeatherPage {
     property <bool> kind-open: false;
+    // below 760 px the select and the source switch shrink so the picker keeps its name
+    property <length> ksw: root.colw < 760px ? 150px : 200px;
+    property <length> ssw: root.colw < 760px ? 208px : 240px;
     VerticalLayout {
         x: root.colx;
         width: root.colw;
         padding-top: 24px;
         padding-bottom: 12px;
-        spacing: 16px;
-        LeatherTitle { height: 58px; title: LeatherData.add-title; sub: LeatherData.add-sub; }
+        spacing: 12px;
+        LeatherTitle { height: 70px; title: LeatherData.add-title; sub: LeatherData.add-sub; }
         // the instance picker, the kind select and the source switch
         Rectangle {
             height: 50px;
             if U6Data.target-show: Rectangle {
                 x: 0px;
-                width: min(max(tgn.preferred-width, tgs.preferred-width) + 112px, parent.width - 470px);
+                width: min(max(tgn.preferred-width, tgs.preferred-width) + 112px, parent.width - root.ksw - root.ssw - 30px);
                 height: 50px;
                 accessible-role: button;
                 accessible-label: U6Data.target-eyebrow + ": " + U6Data.target-name;
@@ -318,9 +321,9 @@ export component LeatherDiscover inherits LeatherPage {
             }
             // kind select
             Rectangle {
-                x: parent.width - 240px - 11px - 200px;
+                x: parent.width - root.ssw - 11px - root.ksw;
                 y: 4px;
-                width: 200px;
+                width: root.ksw;
                 height: 42px;
                 border-radius: 10px;
                 border-width: 1px;
@@ -335,18 +338,18 @@ export component LeatherDiscover inherits LeatherPage {
             }
             // source switch: Modrinth | CurseForge
             Rectangle {
-                x: parent.width - 240px;
+                x: parent.width - root.ssw;
                 y: 4px;
-                width: 240px;
+                width: root.ssw;
                 height: 42px;
                 border-radius: 21px;
                 border-width: 1px;
                 border-color: Theme.border;
                 background: Theme.surface-1;
                 for s[i] in ["modrinth", "curseforge"]: Rectangle {
-                    x: 4px + i * 116px;
+                    x: 4px + i * (root.ssw - 8px) / 2;
                     y: 4px;
-                    width: 112px;
+                    width: (root.ssw - 8px) / 2;
                     height: 32px;
                     border-radius: 16px;
                     property <bool> on: U6Data.xd-source == s || (i == 0 && U6Data.xd-source == "all");
@@ -365,7 +368,7 @@ export component LeatherDiscover inherits LeatherPage {
         }
         // search
         Rectangle {
-            height: 42px;
+            height: 48px;
             Field {
                 x: 0px; y: 0px;
                 width: parent.width - 114px;
@@ -416,9 +419,9 @@ export component LeatherDiscover inherits LeatherPage {
     if root.kind-open: Rectangle {
         TouchArea { clicked => { root.kind-open = false; } }
         Rectangle {
-            x: root.colx + root.colw - 240px - 11px - 200px;
+            x: root.colx + root.colw - root.ssw - 11px - root.ksw;
             y: 24px + 58px + 16px + 4px + 46px;
-            width: 200px;
+            width: root.ksw;
             height: U6Data.tabs.length * 36px + 12px;
             border-radius: 10px;
             border-width: 1px;

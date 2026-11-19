@@ -174,6 +174,10 @@ pub fn pick(id: &str) -> Map<String, Value> {
     patch.insert("layout".into(), json!(e.id));
     patch.insert("nav".into(), json!(e.nav));
     patch.insert("density".into(), json!(e.density));
+    // Leather's Instances page is a list (Reference/Instances.png); the player can switch to the grid afterwards
+    if e.id == "leatherlayout" {
+        patch.insert("instances_view".into(), json!("list"));
+    }
     patch
 }
 

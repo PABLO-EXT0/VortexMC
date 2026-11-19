@@ -412,7 +412,8 @@ pub fn apply_with(
             x.cats
                 .iter()
                 .map(|(slug, name)| {
-                    let mut a = ActSpec::new(slug, name, if *slug == x.category { "on" } else { "" });
+                    let mut a =
+                        ActSpec::new(slug, name, if *slug == x.category { "on" } else { "" });
                     a.enabled = true;
                     act_slint(&a)
                 })

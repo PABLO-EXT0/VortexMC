@@ -133,15 +133,7 @@ impl State {
             q: String::new(),
             filter: "all".into(),
             sort: g("instances_sort", "recent"),
-            // Leather's Instances page is a list (Reference/Instances.png)
-            view: g(
-                "instances_view",
-                if crate::layouts::layout_of(ui) == "leatherlayout" {
-                    "list"
-                } else {
-                    "grid"
-                },
-            ),
+            view: g("instances_view", "grid"),
         }
     }
     pub fn shown(

@@ -1832,9 +1832,7 @@ fn select_current(s: &mut State) {
         );
         u.set_launch_name(inst.name.into());
         u.set_launch_sub(play::instance_label(&Inst::from_value(i)).into());
-        u.set_launch_dock(
-            crate::layout_pages::dock_sub(i, &play::loader_name).into(),
-        );
+        u.set_launch_dock(crate::layout_pages::dock_sub(i, &play::loader_name).into());
         u.set_launch_horizon(i["type"] == "horizon");
         let id = s_of(i, "id").to_string();
         // health summary badge
@@ -2516,7 +2514,7 @@ pub(crate) fn home_pick_toggle() {
 fn menu_row(r: &hm::LaunchRow) -> crate::shell::ui::RowMenu {
     crate::shell::ui::RowMenu {
         meta: ss(&r.ver),
-        inst: r.radio && r.group.is_none() && r.ver != "" ,
+        inst: r.radio && r.group.is_none() && !r.ver.is_empty(),
         horizon: r.horizon_badge,
         label: ss(r.group.clone().unwrap_or_else(|| r.label.clone())),
         icon: ss(r.icon.unwrap_or("")),

@@ -104,6 +104,7 @@ impl Ctl {
         let Some(l) = self.list.as_ref() else { return };
         let st = self.core.store.get();
         let (games, health) = (&st.games, &st.health);
+        let view: String = l.ui.view.clone();
         let running = |i: &Value| {
             play::is_active(&play::game_state(
                 games
@@ -118,7 +119,7 @@ impl Ctl {
             q: l.ui.q.clone(),
             filter: cur.clone(),
             sort: l.ui.sort.clone(),
-            view: l.ui.view.clone(),
+            view: view.clone(),
         };
         let shown = ui_state.shown(&l.list, health, &running);
         let d = w.global::<IData>();
@@ -135,7 +136,7 @@ impl Ctl {
             ss(&crate::i18n::t("instances.view_grid")),
             ss(&crate::i18n::t("instances.view_list")),
         ]));
-        d.set_view_index(i32::from(l.ui.view == "list"));
+        d.set_view_index(i32::from(view == "list"));
         d.set_chips_visible(!instances::chips_hidden(&chips));
         d.set_chips(model(
             chips
@@ -209,9 +210,13 @@ impl Ctl {
                 } else if inst.loader.is_empty() {
                     String::new()
                 } else {
-                    format!("{} {}", play::loader_name(&inst.loader), inst.loader_version)
-                        .trim()
-                        .to_string()
+                    format!(
+                        "{} {}",
+                        play::loader_name(&inst.loader),
+                        inst.loader_version
+                    )
+                    .trim()
+                    .to_string()
                 };
                 ICard {
                     ver: ss(&[inst.mc_version.clone(), loader]
@@ -246,7 +251,7 @@ impl Ctl {
                 }
             })
             .collect();
-        if w.global::<crate::shell::ui::Skin>().get_prism() && l.ui.view != "list" {
+        if w.global::<crate::shell::ui::Skin>().get_prism() && view != "list" {
             self.render_tiles(&cards);
             let _ = &mut ui_state;
             return;
@@ -257,14 +262,14 @@ impl Ctl {
         } else {
             (self.width.min(1100.0) - PAD * 2.0).max(CARD_MIN)
         };
-        let cols = if l.ui.view == "list" {
+        let cols = if view == "list" {
             1
         } else {
             (((avail + GAP) / (CARD_MIN + GAP)).floor() as usize).max(1)
         };
         let cw = (avail - GAP * (cols as f32 - 1.0)) / cols as f32;
         d.set_card_width(cw);
-        d.set_card_height(if l.ui.view == "list" { 72.0 } else { 176.0 });
+        d.set_card_height(if view == "list" { 72.0 } else { 176.0 });
         let rows: Vec<ICardRow> = cards
             .chunks(cols)
             .map(|c| ICardRow {
