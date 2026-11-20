@@ -1215,7 +1215,7 @@ component ModsCard inherits Panel {
 }
 
 // .inst-loader / .inst-packs / the modpack card: a heading, a line, and the button beside it or under it.
-component AsideCard inherits Panel {
+export component AsideCard inherits Panel {
     in property <IAside> a;
     height: lay.preferred-height;
     lay := VerticalLayout {
@@ -1279,7 +1279,7 @@ component BackupList inherits VerticalLayout {
     StaticRows { rows: IData.backup-rows; scope: "backups"; }
 }
 
-component ServersCard inherits Card {
+export component ServersCard inherits Card {
             HorizontalLayout {
                 spacing: Theme.space-3;
                 VerticalLayout { horizontal-stretch: 1; alignment: start; Title { text: IData.servers-title; } Dim { text: IData.servers-note; font-size: Theme.fs-sm; } }

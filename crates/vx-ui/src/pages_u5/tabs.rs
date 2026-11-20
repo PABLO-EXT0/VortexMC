@@ -1411,6 +1411,50 @@ impl Ctl {
         });
     }
 
+    /// XMCL's content-card banner: the newest screenshots' thumbnails (the Screenshots tab's cache and decoder), up to four.
+    pub(super) fn xm_banner(&mut self) {
+        use crate::shell::ui::{Skin, XShot, XM};
+        let Some(w) = self.ui() else { return };
+        if !w.global::<Skin>().get_xmcl() {
+            return;
+        }
+        let Some(p) = self.page.as_ref() else { return };
+        let mut shown = p.shots.shown(super::now_s());
+        shown.truncate(4);
+        let (mut out, mut want) = (vec![], vec![]);
+        for s in &shown {
+            let id = s["id"].as_str().unwrap_or("");
+            match p.tiles.peek(id) {
+                Some(Some(dec)) => out.push(XShot {
+                    pic: image_of(dec),
+                    ok: true,
+                }),
+                Some(None) => {}
+                None => want.push((
+                    id.to_string(),
+                    s["name"].as_str().unwrap_or("").to_string(),
+                    s["thumb"] == true,
+                )),
+            }
+        }
+        w.global::<XM>().set_banner(model(out));
+        let (token, dd, id) = (self.token, self.data_dir.clone(), p.id.clone());
+        for (sid, name, has_thumb) in want {
+            if let Some(path) = pics::shot_path(&dd, &id, &name) {
+                let upload = (!has_thumb).then(|| (id.clone(), sid.clone()));
+                if let Some(p) = self.page.as_mut() {
+                    p.tiles.put(&sid, None);
+                }
+                queue(Job {
+                    kind: Kind::Shot { upload },
+                    key: sid,
+                    path,
+                    token,
+                });
+            }
+        }
+    }
+
     pub fn render_shots(&mut self) {
         let Some(w) = self.ui() else { return };
         let Some(p) = self.page.as_ref() else { return };
@@ -2511,6 +2555,24 @@ impl Ctl {
                 }
             }
         }
+        if w.global::<crate::shell::ui::Skin>().get_xmcl() {
+            // XMCL's Versions card: what the instance runs, and the loader picker behind one button
+            let loader = p.instance["loader"].as_str().unwrap_or("");
+            f.push(field("cardbreak", "", ""));
+            f.push(field("head", "", &t("xmcllayout.versions")));
+            let mut mc = field("kv", "", &t("prismlayout.minecraft"));
+            mc.text = ss(p.instance["mc_version"].as_str().unwrap_or(""));
+            f.push(mc);
+            if !loader.is_empty() {
+                let mut lv = field("kv", "", &crate::kit::play::loader_name(loader));
+                lv.text = ss(p.instance["loader_version"].as_str().unwrap_or(""));
+                f.push(lv);
+            }
+            let mut b = field("button", "loader", &t("prismlayout.change_version"));
+            b.icon = ss("layers");
+            b.enabled = !running;
+            f.push(b);
+        }
         if !p.horizon {
             let (title, sub) = u5::performance::head();
             f.push(field("cardbreak", "", ""));
@@ -2652,6 +2714,7 @@ impl Ctl {
                 }
             }
             ("fast", FieldEv::Press) => self.fast_dialog(),
+            ("loader", FieldEv::Press) => self.pick_loader_dialog(),
             ("delete", FieldEv::Press) => {
                 let name = self.page.as_ref().map(|p| p.name()).unwrap_or_default();
                 self.delete_instance_flow(&id, &name);
