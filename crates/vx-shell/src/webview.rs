@@ -99,6 +99,7 @@ pub fn run(
                 return ExitCode::from(1);
             }
         };
+    let _in_runtime = rt.enter(); // the housekeeping thread joins this runtime (downloads and update check need its reactor)
     *app.content.shots_token.lock().unwrap() = server.token.clone();
     if dev && std::env::var("VORTEXMC_DEV_HEADLESS").as_deref() == Ok("1") {
         app.housekeeping();

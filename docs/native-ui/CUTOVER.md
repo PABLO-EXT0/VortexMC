@@ -26,8 +26,9 @@ are in. The registration step with Slint is the owner's.
 
 ### 4. Known defects the cutover would ship
 
-- `housekeeping` (interrupted downloads, staging sweep) panics at start with "there is no reactor running" in both shells
-  (the thread is spawned outside the runtime; backend crate, not touched). Bridge calls in the native window now enter the runtime
+- (fixed) `housekeeping` (interrupted downloads, staging sweep) panicked with "there is no reactor running": `webview.rs` now
+  enters the runtime like `native.rs`, and `tests/app_api.rs::housekeeping_runs_inside_the_runtime_without_panicking` joins the
+  thread. Bridge calls in the native window now enter the runtime
   (fixed in U10: release notes and other fetches crashed the same way).
 - The real window has not been driven by a person: no screen reader pass, no 30-minute page tour, no HiDPI 150% or Windows run
   (the gates in U9 are headless and in-process).
@@ -49,3 +50,24 @@ are in. The registration step with Slint is the owner's.
    `build-ui` task; update README, CHANGELOG, `packaging/README.md` and the docs in one reviewed commit.
 2. `cargo xtask licenses`, `cargo xtask package --native` on Windows and Linux, `cargo xtask uiram` on both.
 3. A person drives the window once: screen reader, keyboard only, DPI 150%, a 30-minute tour with `uiram --soak-minutes 30`.
+
+## The installer step (`cargo xtask package --native`), read, not run
+
+Never run in a release build yet (release builds wait for the 23:00-07:00 window). Read through `crates/xtask/src/package.rs`,
+`packaging/windows/vortexmc.iss`, `packaging/linux/build_appimage.sh`; `cargo check -p xtask` is the only check done.
+
+**Inputs**: python3 (`packaging/sync_whatsnew.py`, from CHANGELOG.md); a clean `Cargo.lock` (`--locked`); the release build
+`cargo build --release --locked -p vx-shell --bin vortexmc --no-default-features --features native` (no node, no `build_ui.mjs`);
+optional `VORTEX_CF_API_KEY` (baked in) and `VORTEX_SIGN_COMMAND`; `vortexmc/ui/assets/vortexmc.{png,ico}`, `THIRD_PARTY_LICENSES/`,
+`LICENSE`; `tar`; on Windows Inno Setup 6 (`ISCC`); on Linux `appimagetool` (else the AppImage is skipped with a message).
+**Outputs** under `dist/`: `VortexMC/` (exe, `assets/` with the two icons, licences; no `ui/`), `VortexMC-<ver>-linux-x64-portable.tar.gz`
+or `-windows-x64-portable.zip`, `VortexMC-<ver>-setup.exe` (Windows, `/DNative`: no WebView2 bootstrapper or check) or
+`VortexMC-<ver>-x86_64.AppImage`. The fonts, icons sprite and pages are compiled in, so nothing else is read at run time.
+
+**Fixed by reading**: the Windows tray icon was looked up in `ui_dir()/assets`, which a native package does not have (it falls
+back to a compile-time source path), so the tray would have had no icon; `App::build` now prefers `assets/` beside the exe.
+
+**Untested**: the whole step end to end (no release build, no `ISCC`, no `appimagetool` run); the AppImage on a machine without
+GTK/WebKit; the Windows installer, tray icon and `SetupIconFile` (it still points at `vortexmc\ui\assets`, so it breaks when
+`vortexmc/ui` is deleted at cutover: copy the icons to `packaging/` first); signing; a Windows native build at all (the Windows
+tray change is `cfg(windows)` and was not compiled here).
