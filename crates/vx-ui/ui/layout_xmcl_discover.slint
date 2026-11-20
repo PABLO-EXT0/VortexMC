@@ -53,8 +53,8 @@ component Select inherits Rectangle {
     HorizontalLayout {
         padding-left: 16px;
         padding-right: 12px;
-        Text { text: root.text; color: Theme.text-1; font-size: Theme.fs-md; vertical-alignment: center; overflow: elide; horizontal-stretch: 1; }
-        MI { name: "chevron-down"; size: 20px; tint: Theme.text-2; y: (parent.height - self.height) / 2; }
+        Text { text: root.text; color: Theme.text-1; font-size: 16px; vertical-alignment: center; overflow: elide; horizontal-stretch: 1; }
+        MI { name: "caret-down"; size: 24px; tint: Theme.text-1; y: (parent.height - self.height) / 2; }
     }
     TouchArea {
         mouse-cursor: pointer;
@@ -190,7 +190,7 @@ export component XmclDiscover inherits Rectangle {
     background: Theme.bg;
     property <length> lw: root.width >= 1000px ? 352px : 260px;
     property <length> pad: root.width >= 1000px ? 40px : 20px;
-    property <length> iw: root.width - root.lw - root.pad * 2;
+    property <length> iw: root.width - root.lw - root.pad * 2 - 6px;
     // the rows of Trending and Latest stand in until a query or a filter asks for results
     property <bool> home: U6Data.field-text == "" && U6Data.chips.length == 0 && U6Data.xd-trend.length > 0;
     property <int> cur: 0;
@@ -213,7 +213,8 @@ export component XmclDiscover inherits Rectangle {
             fcol := VerticalLayout {
                 width: parent.width;
                 padding: 16px;
-                padding-top: 24px;
+                padding-right: 22px;
+                padding-top: 34px;
                 padding-bottom: 24px;
                 spacing: 16px;
                 alignment: start;
@@ -266,7 +267,7 @@ export component XmclDiscover inherits Rectangle {
         x: root.lw;
         width: root.width - root.lw;
         padding-left: root.pad;
-        padding-right: root.pad;
+        padding-right: root.pad + 6px;
         padding-top: 20px;
         spacing: 12px;
         Field {
@@ -323,7 +324,6 @@ export component XmclDiscover inherits Rectangle {
                                 width: 32px;
                                 height: 32px;
                                 border-radius: 16px;
-                                background: #00000066;
                                 accessible-role: button;
                                 accessible-label: "<";
                                 accessible-action-default => { root.cur = mod(root.at - 1 + root.n, root.n); }
@@ -336,7 +336,6 @@ export component XmclDiscover inherits Rectangle {
                                 width: 32px;
                                 height: 32px;
                                 border-radius: 16px;
-                                background: #00000066;
                                 accessible-role: button;
                                 accessible-label: ">";
                                 accessible-action-default => { root.cur = mod(root.at + 1, root.n); }
@@ -413,11 +412,11 @@ export component XmclDiscover inherits Rectangle {
                         for i in root.n: Rectangle {
                             width: 24px;
                             height: 24px;
-                            border-radius: 12px;
-                            background: i == root.at ? Theme.text-2 : Theme.surface-3;
                             accessible-role: button;
                             accessible-label: (i + 1) + " / " + root.n;
                             accessible-action-default => { root.cur = i; }
+                            if i == root.at: Rectangle { x: -4px; y: -4px; width: 32px; height: 32px; border-radius: 16px; background: Theme.surface-3; }
+                            Rectangle { x: 4px; y: 4px; width: 16px; height: 16px; border-radius: 8px; background: i == root.at ? Theme.text-2 : Theme.surface-3; }
                             TouchArea { mouse-cursor: pointer; clicked => { root.cur = i; } }
                         }
                     }

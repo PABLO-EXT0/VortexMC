@@ -1033,6 +1033,7 @@ component HomeMain inherits VerticalLayout {
 }
 
 export component HomeAccountCard inherits Card {
+        in property <length> row-h: 52px;
         accessible-role: groupbox;
         accessible-label: U4.account-title;
         VerticalLayout {
@@ -1045,9 +1046,9 @@ export component HomeAccountCard inherits Card {
                 TouchArea { mouse-cursor: pointer; clicked => { U4.account-manage-clicked(); } }
             }
             if U4.account-has: Rectangle {
-                height: 52px;
+                height: root.row-h;
                 HorizontalLayout { spacing: Theme.space-3;
-                    Face { face: U4.account-face; on: U4.account-face-on; letter: U4.account-letter; size: 40px; y: (parent.height - self.height) / 2; }
+                    Face { face: U4.account-face; on: U4.account-face-on; letter: U4.account-letter; size: min(40px, root.row-h); y: (parent.height - self.height) / 2; }
                     VerticalLayout { horizontal-stretch: 1; alignment: center; Text { text: U4.account-name; color: Theme.text-1; font-weight: 600; overflow: elide; } Text { text: U4.account-kind; color: Theme.text-3; font-size: Theme.fs-sm; } }
                     Icon { name: "chevron-down"; y: (parent.height - self.height) / 2; tint: Theme.text-2; } }
                 accessible-role: button;
