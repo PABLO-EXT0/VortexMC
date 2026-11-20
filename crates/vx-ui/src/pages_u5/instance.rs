@@ -444,6 +444,7 @@ impl Ctl {
         if let Some(p) = self.page.as_mut() {
             p.furthest = furthest;
         }
+        self.xm_banner();
     }
 
     /// Tiles count what other tabs show; a count that fails simply stops being a number.
@@ -470,6 +471,12 @@ impl Ctl {
             c.set_count(1, r.map(|v| v.as_array().map_or(0, Vec::len)))
         });
         self.run(screenshots::list_screenshots(&id), |c, r| {
+            // XMCL's banner shows the newest ones: keep the list the count came from
+            if let (Ok(Value::Array(a)), Some(p)) = (&r, c.page.as_mut()) {
+                if p.shots.shots.is_none() {
+                    p.shots.loaded(a.clone(), "");
+                }
+            }
             c.set_count(2, r.map(|v| v.as_array().map_or(0, Vec::len)))
         });
     }

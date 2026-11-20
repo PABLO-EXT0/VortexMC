@@ -223,6 +223,8 @@ pub fn instance(win: &AppWindow, inst: &Value, last_played: &str, tiles: &[(Stri
     g.set_menu_foot(format!("Minecraft {}", s("mc_version")).into());
     g.set_content_title(t("instance.content").into());
     g.set_install_label(t("common.install").into());
+    g.set_prev_label(t("common.previous").into());
+    g.set_next_label(t("common.next").into());
     g.set_shots_label(t("instance_screenshots.screenshots").into());
     g.set_log_label(t("instance_console.console").into());
     g.set_folder_label(t("instance.open_folder").into());

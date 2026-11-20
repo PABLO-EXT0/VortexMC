@@ -7,6 +7,7 @@ import { Icon, Btn, Banner } from "kit.slint";
 import { IData } from "instances.slint";
 import { U4, Card, H3, Dim, HomeLaunch, HomeStats, HomeAccountCard, HomeNowCard, HomeInstCard, HomeHzCard, HomeCommCard, HomeServersCard } from "pages_u4.slint";
 
+export struct XShot { pic: image, ok: bool }
 export struct XMeta { icon: string, label: string, value: string }
 export struct XRow { icon: string, text: string, tab: string, link: string }
 export struct XInst { id: string, name: string, initials: string, mc: string, loader: string, selected: bool }
@@ -88,6 +89,9 @@ export global XM {
     in property <[XMeta]> meta;
     in property <string> menu-title;
     in property <string> menu-foot;
+    in property <[XShot]> banner;
+    in property <string> prev-label;
+    in property <string> next-label;
     in property <string> content-title;
     in property <string> install-label;
     in property <[XRow]> content-rows;

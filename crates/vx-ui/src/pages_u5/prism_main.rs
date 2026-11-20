@@ -298,6 +298,28 @@ impl Ctl {
         sub: &str,
         running: bool,
     ) -> Vec<crate::shell::ui::TabInfo> {
+        if w.global::<crate::shell::ui::Skin>().get_xmcl() {
+            // XMCL's "Instance settings" menu: General, Modpack, Launch server, Appearance, then VortexMC's other tabs
+            let horizon = self.page.as_ref().is_some_and(|p| p.horizon);
+            let named = |id: &str, text: String| crate::shell::ui::TabInfo {
+                id: ss(id),
+                text: ss(&text),
+                disabled: false,
+                count: 0,
+                alert: false,
+            };
+            let mut out = vec![named("settings", t("xmcllayout.general"))];
+            if !horizon {
+                out.push(named("modpack", t("prismlayout.modpack")));
+                out.push(named("servers", t("xmcllayout.launch_server")));
+            }
+            let mut rest = tabs;
+            if let Some(i) = rest.iter().position(|x| x.id == "appearance") {
+                out.push(rest.remove(i));
+            }
+            out.extend(rest.into_iter().filter(|x| x.id != "settings"));
+            return out;
+        }
         if !w.global::<crate::shell::ui::Skin>().get_prism() {
             return tabs;
         }
