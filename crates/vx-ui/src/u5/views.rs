@@ -24,6 +24,34 @@ pub const TABS: [&str; 8] = [
     "appearance",
 ];
 
+/// The pages of Prism's Edit Instance window, top to bottom (prismlayout/instance.js paneDefs, then VortexMC's). Servers,
+/// Modpack and Performance are not on a Horizon instance.
+pub const PRISM_TABS: [&str; 15] = [
+    "console",
+    "version",
+    "mods",
+    "resourcepacks",
+    "shaderpacks",
+    "notes",
+    "worlds",
+    "servers",
+    "screenshots",
+    "settings",
+    "overview",
+    "health",
+    "modpack",
+    "performance",
+    "appearance",
+];
+
+/// A tab id the page can open: VortexMC's own or one of Prism's extra pages.
+pub fn known_tab(id: &str) -> Option<&'static str> {
+    TABS.iter()
+        .chain(PRISM_TABS.iter())
+        .find(|x| **x == id)
+        .copied()
+}
+
 /// Tab id and label. Horizon calls the second tab "Mods" and the rest follow the same list.
 pub fn tab_defs(horizon: bool) -> Vec<(&'static str, String)> {
     vec![
@@ -49,7 +77,7 @@ pub fn tab_defs(horizon: bool) -> Vec<(&'static str, String)> {
 pub fn start_tab(focus: Option<&str>, tab: Option<&str>) -> &'static str {
     let wanted = focus
         .and_then(focus_tab)
-        .or_else(|| tab.and_then(|t| TABS.iter().find(|x| **x == t).copied()));
+        .or_else(|| tab.and_then(known_tab));
     wanted.unwrap_or("overview")
 }
 
