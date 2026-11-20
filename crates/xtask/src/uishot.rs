@@ -497,6 +497,9 @@ fn native(
             ui.remove("preset_id");
             ui.insert("nav".into(), entry["nav"].clone());
             ui.insert("density".into(), entry["density"].clone());
+            if layout == "leatherlayout" {
+                ui.insert("instances_view".into(), "list".into());
+            }
         }
     }
     if let Ok(step) = std::env::var("UISHOT_STEP") {

@@ -500,7 +500,7 @@ pub fn discover_snap(
             sn.cards.push(card_spec(d, hit, now, offset, progress));
         }
     }
-    if d.xmcl {
+    if d.xmcl || d.leather {
         let any = |v: &str, empty: String| if v.is_empty() { empty } else { v.to_string() };
         sn.xd = Some(XdSpec {
             source: u.sources.clone(),
@@ -534,7 +534,13 @@ pub fn discover_snap(
 }
 
 /// One hit as a card: its picture, texts and the main action's button.
-fn card_spec(d: &Discover, hit: &Value, now: i64, offset: i64, progress: &dyn Fn(&str) -> Option<f64>) -> CardSpec {
+fn card_spec(
+    d: &Discover,
+    hit: &Value,
+    now: i64,
+    offset: i64,
+    progress: &dyn Fn(&str) -> Option<f64>,
+) -> CardSpec {
     let c = d.card(hit, now, offset);
     let mut acts = vec![];
     match d.main_action(hit, progress) {
@@ -554,8 +560,7 @@ fn card_spec(d: &Discover, hit: &Value, now: i64, offset: i64, progress: &dyn Fn
                 .off(),
         ),
         MainAction::Install { disabled, label } => {
-            let mut a =
-                ActSpec::new("install", &t("common.install"), "secondary").a11y(&label);
+            let mut a = ActSpec::new("install", &t("common.install"), "secondary").a11y(&label);
             if let Some(why) = disabled {
                 a = a.off().a11y(&format!("{label}. {why}"));
             }

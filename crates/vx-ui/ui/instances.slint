@@ -5,7 +5,7 @@
 
 import { Theme, Skin } from "theme.slint";
 import { PrismTiles, SideTabs, SelList, Bodies } from "bodies.slint";
-import { PrismMain, PrismWinTitle, PrismWinButtons } from "layout_prism.slint";
+import { PrismMain, PrismWinTitle, PrismWinButtons, PrismTablePage, PrismNotes } from "layout_prism.slint";
 import { WrapText, MenuRow, MenuView, AnchoredPopup, SelectFace, ToastView, Btn, Chip, Badge, Banner, Icon, Field, Check, Switch, TabsRow, TabInfo, Segmented, SliderBar, ProgressBar, StatusChip, EmptyCard, SignalBars, DialogFrame, Sfx } from "kit.slint";
 
 export struct IAct { id: string, icon: string, label: string, enabled: bool, danger: bool }
@@ -55,6 +55,9 @@ export struct ICard {
     crit-sub: string,
     crit-meta: string,
     played: string,
+    // Leather's row: version and loader line, and the current instance
+    ver: string,
+    cur: bool,
 }
 export struct ICardRow { cards: [ICard] }
 export struct IFilter { id: string, label: string, on: bool }
@@ -234,6 +237,7 @@ export global IData {
     in property <string> repair-progress;
     in property <float> repair-bar: -1;
     in property <[IGroup]> settings-groups;
+    in property <[IGroup]> perf-groups;
     in property <[IGroup]> appearance-groups;
     // ---- dialog (one generic form dialog: asks, confirms, risks, server, loader, export, new instance)
     in property <bool> dialog-open;
@@ -825,7 +829,7 @@ component Skyline inherits Rectangle {
 
 // instances.css .instance-card: the skyline across the top (a column on the left in the list view), the name and what it
 // is, the state chips and hours, and Play bottom right. The "..." waits for the card.
-component InstanceCardView inherits Rectangle {
+export component InstanceCardView inherits Rectangle {
     in property <ICard> c;
     in property <bool> list: false;
     border-radius: Skin.card-r;
@@ -1279,6 +1283,17 @@ component BackupList inherits VerticalLayout {
     StaticRows { rows: IData.backup-rows; scope: "backups"; }
 }
 
+component ServersCard inherits Card {
+            HorizontalLayout {
+                spacing: Theme.space-3;
+                VerticalLayout { horizontal-stretch: 1; alignment: start; Title { text: IData.servers-title; } Dim { text: IData.servers-note; font-size: Theme.fs-sm; } }
+                VerticalLayout { alignment: start; ActRow { acts: IData.servers-head-acts; scope: "servers-head"; key: ""; } }
+            }
+            if IData.server-rows.length == 0: Dim { text: IData.servers-empty; }
+            StaticRows { rows: IData.server-rows; scope: "servers"; }
+            if IData.servers-locked != "": Dim { text: IData.servers-locked; }
+}
+
 // .worlds-split: from 960 px the worlds take 3 parts and the backups 2, behind a hairline.
 export component WorldsTab inherits Flickable {
     property <bool> split: root.width >= 960px;
@@ -1309,16 +1324,7 @@ export component WorldsTab inherits Flickable {
                 BackupList { alignment: start; }
             }
         }
-        Card {
-            HorizontalLayout {
-                spacing: Theme.space-3;
-                VerticalLayout { horizontal-stretch: 1; alignment: start; Title { text: IData.servers-title; } Dim { text: IData.servers-note; font-size: Theme.fs-sm; } }
-                VerticalLayout { alignment: start; ActRow { acts: IData.servers-head-acts; scope: "servers-head"; key: ""; } }
-            }
-            if IData.server-rows.length == 0: Dim { text: IData.servers-empty; }
-            StaticRows { rows: IData.server-rows; scope: "servers"; }
-            if IData.servers-locked != "": Dim { text: IData.servers-locked; }
-        }
+        ServersCard { }
     }
 }
 
@@ -1508,7 +1514,7 @@ export component InstancePage inherits Rectangle {
         spacing: Skin.prism ? 6px : Theme.space-4;
         if Skin.prism: PrismWinTitle { }
         // .inst-plate: the skyline across the top, name / what it is / state bottom left, the "..." and Play bottom right
-        if !Skin.prism: Panel {
+        if !Skin.prism && !Skin.leather: Panel {
             height: plate-lay.preferred-height;
             clip: true;
             Skyline {
@@ -1582,6 +1588,12 @@ export component InstancePage inherits Rectangle {
             if IData.tab == "health": HealthTab { }
             if IData.tab == "settings": SheetTab { groups: IData.settings-groups; scope: "settings"; max-w: 864px; }
             if IData.tab == "appearance": SheetTab { groups: IData.appearance-groups; scope: "appearance"; }
+            // Prism's own pages (prismlayout/instance.js paneDefs)
+            if IData.tab == "version" || IData.tab == "resourcepacks" || IData.tab == "shaderpacks": PrismTablePage { }
+            if IData.tab == "notes": PrismNotes { }
+            if IData.tab == "servers": Flickable { content-height: sv.preferred-height + Theme.space-4; sv := VerticalLayout { width: parent.width; ServersCard { } } }
+            if IData.tab == "modpack": Flickable { content-height: mp.preferred-height + Theme.space-4; mp := VerticalLayout { width: parent.width; for a[ai] in IData.aside-cards: VerticalLayout { if ai == 2: AsideCard { a: a; } } } }
+            if IData.tab == "performance": SheetTab { groups: IData.perf-groups; scope: "settings"; max-w: 864px; }
           }
         }
         if Skin.prism: PrismWinButtons { }

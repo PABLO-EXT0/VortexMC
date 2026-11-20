@@ -10,12 +10,15 @@ import { XmclDiscover } from "layout_xmcl_discover.slint";
 import { CritData, CritBack, CritInstances, CritHome, CritAccounts, CritSettings, CritNew } from "layout_crit.slint";
 import { CritSkins } from "layout_crit_skins.slint";
 import { CritInstance } from "layout_crit_instance.slint";
+import { LeatherHome } from "layout_leather_home.slint";
+import { LeatherInstances, LeatherDiscover, LeatherAccounts, LeatherData } from "layout_leather_pages.slint";
 export { CritData }
+export { LeatherData }
 export { XM, XInst, XMeta, XRow }
 import { Theme, Skin } from "theme.slint";
 import { Bodies, PTile, PRow } from "bodies.slint";
-import { PrismData, PAct } from "layout_prism.slint";
-export { PrismData, PAct }
+import { PrismData, PAct, PTRow, PTCol } from "layout_prism.slint";
+export { PrismData, PAct, PTRow, PTCol }
 import { Gallery, GalleryData } from "gallery.slint";
 import { U6Host, U6Data, U6Tag, U6Act, U6ActRow, U6Notice, U6Card, U6Row, U6Block } from "u6.slint";
 import { Sfx, Icon, IconSet, PaletteView, MenuRow, TabInfo, PaletteLine, Swatch, VRow } from "kit.slint";
@@ -217,6 +220,9 @@ export component AppWindow inherits Window {
                     }
                 }
                 if Skin.modal && !Skin.modal-full && !Skin.modal-prism && !(CritData.on && CritData.frame != ""): Rectangle {
+                    x: 0px;
+                    y: 0px;
+                    width: parent.width;
                     height: 64px;
                     HorizontalLayout {
                         padding-left: 24px;
@@ -302,8 +308,11 @@ export component AppWindow inherits Window {
                     height: parent.height - self.y - (Skin.modal-full && Skin.modal-close-label == "" ? 36px : 0px) - (Skin.modal-prism ? 40px : 0px);
                     if root.u6-visible && Skin.xmcl && U6Data.page == "discover" && U6Data.xd-on: XmclDiscover { }
                     if CritData.on && CritData.frame == "accounts" && U4.route == "accounts": CritAccounts { width: parent.width; height: parent.height; }
-                    if root.u6-visible: U6Host { }
-                    if IData.page == "instances" && !CritData.on: InstancesPage { }   // U5
+                    if root.u6-visible && Skin.leather && U6Data.page == "discover": LeatherDiscover { width: parent.width; height: parent.height; }
+                    if U4.route == "accounts" && Skin.leather: LeatherAccounts { width: parent.width; height: parent.height; }
+                    if root.u6-visible && !(Skin.leather && U6Data.page == "discover"): U6Host { }
+                    if IData.page == "instances" && !Skin.leather && !CritData.on: InstancesPage { }   // U5
+                    if IData.page == "instances" && Skin.leather: LeatherInstances { width: parent.width; height: parent.height; }
                     if IData.page == "instances" && CritData.on: CritInstances { }
                     if CritData.new-open: CritNew { width: parent.width; height: parent.height; }
                     if IData.page == "instance" && !Skin.xmcl && !CritData.on: InstancePage { }
@@ -315,6 +324,7 @@ export component AppWindow inherits Window {
                     if U4.route == "home" && Skin.xmcl: XmclHome { width: parent.width; height: parent.height; }
                     if U4.route == "skin" && CritData.on: CritSkins { width: parent.width; height: parent.height; }
                     if U4.route == "home" && CritData.on: CritHome { width: parent.width; height: parent.height; }
+                    if U4.route == "home" && Skin.leather: LeatherHome { width: parent.width; height: parent.height; }
                     pages-u4 := PagesU4 { width: parent.width; height: parent.height; home-custom: CritData.on; }
                 }
             }

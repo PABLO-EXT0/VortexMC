@@ -56,6 +56,7 @@ pub(crate) struct Page {
     pub repair_task: Option<String>,
     // settings
     pub perf: Option<Value>,
+    pub prism: super::prism_tabs::PrismTab,
     pub busy: bool,
     pub appearance_error: String,
 }
@@ -113,6 +114,7 @@ impl Page {
             repair_text: String::new(),
             repair_task: None,
             perf: None,
+            prism: Default::default(),
             busy: false,
             appearance_error: String::new(),
         }
@@ -198,7 +200,7 @@ impl Ctl {
     }
 
     pub fn on_tab(&mut self, id: &str) {
-        let Some(tab) = views::TABS.iter().find(|t| **t == id).copied() else {
+        let Some(tab) = views::known_tab(id) else {
             return;
         };
         self.open_tab(tab);
@@ -305,6 +307,10 @@ impl Ctl {
             "health" => self.render_health(),
             "settings" => self.render_settings(),
             "appearance" => self.render_appearance(),
+            "version" | "resourcepacks" | "shaderpacks" | "notes" => self.render_prism_tab(),
+            "servers" => self.render_worlds(),
+            "modpack" => self.render_mods(),
+            "performance" => self.render_settings(),
             _ => {}
         }
     }

@@ -104,6 +104,7 @@ impl Ctl {
         let Some(l) = self.list.as_ref() else { return };
         let st = self.core.store.get();
         let (games, health) = (&st.games, &st.health);
+        let view: String = l.ui.view.clone();
         let running = |i: &Value| {
             play::is_active(&play::game_state(
                 games
@@ -118,7 +119,7 @@ impl Ctl {
             q: l.ui.q.clone(),
             filter: cur.clone(),
             sort: l.ui.sort.clone(),
-            view: l.ui.view.clone(),
+            view: view.clone(),
         };
         let shown = ui_state.shown(&l.list, health, &running);
         let d = w.global::<IData>();
@@ -135,7 +136,7 @@ impl Ctl {
             ss(&crate::i18n::t("instances.view_grid")),
             ss(&crate::i18n::t("instances.view_list")),
         ]));
-        d.set_view_index(i32::from(l.ui.view == "list"));
+        d.set_view_index(i32::from(view == "list"));
         d.set_chips_visible(!instances::chips_hidden(&chips));
         d.set_chips(model(
             chips
@@ -203,7 +204,28 @@ impl Ctl {
                         .unwrap_or_default(),
                 );
                 let sky = crate::chrome_parts::skyline_shape(id);
+                // Leather's row: "26.2 · Fabric 0.20.1" and the outline on the current instance
+                let loader = if i["type"] == "horizon" {
+                    crate::i18n::t("common.horizon")
+                } else if inst.loader.is_empty() {
+                    String::new()
+                } else {
+                    format!(
+                        "{} {}",
+                        play::loader_name(&inst.loader),
+                        inst.loader_version
+                    )
+                    .trim()
+                    .to_string()
+                };
                 ICard {
+                    ver: ss(&[inst.mc_version.clone(), loader]
+                        .into_iter()
+                        .filter(|p| !p.is_empty())
+                        .collect::<Vec<_>>()
+                        .join(" \u{b7} ")),
+                    cur: crate::layout_pages::current_of(&l.list, None)
+                        .is_some_and(|c| c["id"] == i["id"]),
                     key: ss(id),
                     name: ss(&inst.name),
                     sub: ss(&card::sub_line(i, instances::twin(&l.list, i))),
@@ -232,7 +254,7 @@ impl Ctl {
                 }
             })
             .collect();
-        if w.global::<crate::shell::ui::Skin>().get_prism() && l.ui.view != "list" {
+        if w.global::<crate::shell::ui::Skin>().get_prism() && view != "list" {
             self.render_tiles(&cards);
             let _ = &mut ui_state;
             return;
@@ -240,7 +262,7 @@ impl Ctl {
         if crate::layout_crit::on() {
             // Crit: a 980 px column, two cards when 718 px fit, a dashed create card after the last one
             let avail = (self.width - 56.0).clamp(CARD_MIN, 980.0);
-            let list = l.ui.view == "list";
+            let list = view == "list";
             let cols = if list || avail < 718.0 { 1 } else { 2 };
             let cw = (avail - 14.0 * (cols as f32 - 1.0)) / cols as f32;
             let mut cards = cards;
@@ -263,15 +285,20 @@ impl Ctl {
             d.set_card_rows(model(rows));
             return;
         }
-        let avail = (self.width.min(1100.0) - PAD * 2.0).max(CARD_MIN);
-        let cols = if l.ui.view == "list" {
+        let leather = crate::layouts::layout_of(st.ui()) == "leatherlayout";
+        let avail = if leather {
+            (self.width.min(980.0 + PAD * 2.0) - PAD * 2.0).max(CARD_MIN)
+        } else {
+            (self.width.min(1100.0) - PAD * 2.0).max(CARD_MIN)
+        };
+        let cols = if view == "list" {
             1
         } else {
             (((avail + GAP) / (CARD_MIN + GAP)).floor() as usize).max(1)
         };
         let cw = (avail - GAP * (cols as f32 - 1.0)) / cols as f32;
         d.set_card_width(cw);
-        d.set_card_height(if l.ui.view == "list" { 72.0 } else { 176.0 });
+        d.set_card_height(if view == "list" { 72.0 } else { 176.0 });
         let rows: Vec<ICardRow> = cards
             .chunks(cols)
             .map(|c| ICardRow {
@@ -311,33 +338,35 @@ impl Ctl {
                 self.open_card_menu(key);
                 true
             }
-            // Crit's card buttons and row icons (ui/layout_crit.slint)
             ("card", "mods") => {
                 self.navigate(&card::instance_hash(key, Some("mods")));
                 true
             }
+            // Leather's row buttons (screenshots, view addons, console, folder, delete)
             ("card", "shots") => {
                 self.navigate(&card::instance_hash(key, Some("screenshots")));
+                true
+            }
+            ("card", "addons") => {
+                self.navigate(&card::instance_hash(key, Some("mods")));
                 true
             }
             ("card", "console") => {
                 self.navigate(&card::instance_hash(key, Some("console")));
                 true
             }
-            ("card", "folder") | ("card", "delete") => {
-                let Some(i) = self
+            ("card", "folder") => {
+                self.fire(card::open_instance_folder(key));
+                true
+            }
+            ("card", "delete") => {
+                let found = self
                     .list
                     .as_ref()
-                    .and_then(|l| l.list.iter().find(|i| i["id"] == key).cloned())
-                else {
-                    return true;
-                };
-                let a = if action == "folder" {
-                    card::Action::OpenFolder
-                } else {
-                    card::Action::Delete
-                };
-                self.card_action(key, &i, a);
+                    .and_then(|l| l.list.iter().find(|i| i["id"] == key).cloned());
+                if let Some(i) = found {
+                    self.delete_instance_flow(key, i["name"].as_str().unwrap_or(""));
+                }
                 true
             }
             _ => false,

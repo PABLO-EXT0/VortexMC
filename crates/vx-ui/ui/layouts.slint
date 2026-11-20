@@ -3,18 +3,15 @@ import { Bodies, BItem } from "bodies.slint";
 import { Icon } from "kit.slint";
 import { XmclRail, XmclBar } from "layout_xmcl.slint";
 import { PrismStatus, PrismData } from "layout_prism.slint";
+import { LeatherBar, LeatherRail } from "layout_leather_chrome.slint";
+import { NavEntry } from "nav_entry.slint";
 // The chrome of every layout (U3): title bar excepted (shell.slint), the rail, the top bar or tab strip and the status
 // line, as ONE component whose geometry and colours come from the `LayoutTheme` global. Rust fills the global from the
 // token table (src/shell_layout.rs, src/layouts.rs `chrome`), so switching layout, theme, rail width or glass is a batch
 // of property writes: no recompile and no page rebuild. Glass panels draw a slice of the pre-blurred backdrop texture
 // (src/glass.rs) under their tint, with a sheen that follows the pointer.
 
-export struct NavEntry {
-    id: string,
-    label: string,
-    icon: image,
-    selected: bool,
-}
+export { NavEntry }
 
 export global LayoutTheme {
     in property <string> layout: "vortex";
@@ -469,13 +466,38 @@ export component LayoutChrome inherits Rectangle {
         image-fit: fill;
     }
     if LayoutTheme.top-h > 0px && Skin.xmcl: XmclBar { x: root.bar-x; y: 0px; width: root.width - root.bar-x; height: LayoutTheme.top-h; panel: LayoutTheme.bar-fill; chip-name: LayoutTheme.chip-name; chip-face: LayoutTheme.chip-face; }
-    if LayoutTheme.top-h > 0px && !Skin.xmcl: Bar {
+    if LayoutTheme.top-h > 0px && Skin.leather: LeatherBar {
+        x: root.bar-x;
+        y: 0px;
+        width: root.width - root.bar-x;
+        height: LayoutTheme.top-h;
+        panel: LayoutTheme.bar-fill;
+        mark: LayoutTheme.brand-mark;
+        brand: LayoutTheme.brand-name.to-uppercase();
+        tag: "Leather Client";
+        chip-name: LayoutTheme.chip-name;
+        chip-label: LayoutTheme.chip-label;
+        chip-face: LayoutTheme.chip-face;
+        chip-clicked => { LayoutTheme.navigate("accounts"); }
+    }
+    if LayoutTheme.top-h > 0px && !Skin.xmcl && !Skin.leather: Bar {
         x: root.bar-x;
         y: 0px;
         width: root.width - root.bar-x;
     }
     if LayoutTheme.rail && LayoutTheme.rail-w > 0px && Skin.xmcl: XmclRail { x: 0px; y: 0px; width: root.rw; height: root.height; panel: LayoutTheme.rail-fill; rule: LayoutTheme.border; }
-    if LayoutTheme.rail && LayoutTheme.rail-w > 0px && !Skin.xmcl: Rail {
+    if LayoutTheme.rail && LayoutTheme.rail-w > 0px && Skin.leather: LeatherRail {
+        x: 0px;
+        y: root.rail-y;
+        width: root.rw;
+        height: root.height - root.rail-y;
+        panel: LayoutTheme.rail-fill;
+        items: LayoutTheme.items;
+        foot: LayoutTheme.foot;
+        nav-label: LayoutTheme.nav-label;
+        navigate(id) => { LayoutTheme.navigate(id); }
+    }
+    if LayoutTheme.rail && LayoutTheme.rail-w > 0px && !Skin.xmcl && !Skin.leather: Rail {
         x: 0px;
         y: root.rail-y;
         width: root.rw;

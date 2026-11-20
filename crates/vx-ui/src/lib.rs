@@ -30,6 +30,8 @@ pub mod imgcache;
 pub mod kit;
 pub mod layout_calls;
 pub mod layout_dialogs;
+#[cfg(feature = "gui")]
+pub mod layout_leather;
 pub mod layout_pages;
 #[cfg(feature = "gui")]
 pub mod layout_crit;

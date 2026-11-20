@@ -103,6 +103,17 @@ pub fn skin(layout: &str, t: &Theme) -> Skin {
     }
 }
 
+static LEATHER_ON: std::sync::atomic::AtomicBool = std::sync::atomic::AtomicBool::new(false);
+
+/// Whether Leather is the layout on screen (the Discover cards are laid out 3 across at Leather's size only then).
+pub fn leather_on() -> bool {
+    LEATHER_ON.load(std::sync::atomic::Ordering::Relaxed)
+}
+
+pub fn set_leather_on(on: bool) {
+    LEATHER_ON.store(on, std::sync::atomic::Ordering::Relaxed);
+}
+
 /// How many tiles of `tile_w` with `gap` between fit in `avail` (at least one).
 pub fn tile_cols(avail: f64, tile_w: f64, gap: f64) -> usize {
     (((avail + gap) / (tile_w + gap)).floor() as usize).max(1)

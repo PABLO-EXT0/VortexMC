@@ -1,0 +1,110 @@
+// Leather's bar and rail (docs/layouts/Leather/Reference/Home.png): a 48 px bar across the window with the mark, the wordmark,
+// the "Leather Client" tag and the account chip; under it a 208 px rail, items 46 px high on a 54 px pitch, Settings pinned
+// at the foot. Drawn only when Skin.leather is on (layouts.slint `if`), so no other layout allocates it.
+
+import { Theme } from "theme.slint";
+import { Icon } from "kit.slint";
+import { NavEntry } from "nav_entry.slint";
+
+export component LeatherBar inherits Rectangle {
+    in property <color> panel;
+    in property <image> mark;
+    in property <string> brand;
+    in property <string> tag;
+    in property <string> chip-name;
+    in property <string> chip-label;
+    in property <image> chip-face;
+    callback chip-clicked();
+    background: root.panel;
+    clip: true;
+    accessible-role: groupbox;
+    Rectangle { y: parent.height - 1px; height: 1px; background: Theme.border.mix(Theme.bg, 0.5); }
+    Image { x: 17px; y: (parent.height - self.height) / 2; width: 28px; height: 28px; source: root.mark; colorize: Theme.text-1; }
+    wm := Text {
+        x: 56px;
+        y: 0px;
+        height: parent.height;
+        text: root.brand;
+        color: Theme.text-1;
+        font-size: 15px;
+        font-weight: 800;
+        letter-spacing: 1.35px;
+        vertical-alignment: center;
+        accessible-role: text;
+    }
+    Rectangle {
+        x: wm.x + wm.preferred-width + 11px;
+        y: (parent.height - self.height) / 2;
+        width: tg.preferred-width + 16px;
+        height: 19px;
+        border-radius: 10px;
+        border-width: 1px;
+        border-color: Theme.text-2.with-alpha(0.7);
+        background: Theme.bg;
+        tg := Text { x: 8px; y: 0px; height: parent.height; text: root.tag; color: Theme.text-1; font-size: 11px; font-weight: 700; vertical-alignment: center; }
+    }
+    // the account chip: 36 px high, boxed, face, bold name, chevron
+    Rectangle {
+        width: max(140px, nm.preferred-width + 90px);
+        height: 36px;
+        x: parent.width - self.width - 12px;
+        y: (parent.height - self.height) / 2;
+        border-radius: 8px;
+        border-width: 1px;
+        border-color: Theme.border;
+        background: ca.has-hover ? Theme.surface-3 : Theme.surface-2;
+        accessible-role: button;
+        accessible-label: root.chip-label;
+        accessible-action-default => { root.chip-clicked(); }
+        Rectangle {
+            x: 8px; y: 5px; width: 24px; height: 24px;
+            border-radius: 6px;
+            background: Theme.surface-3.mix(Theme.bg, 0.4);
+            Image { source: root.chip-face; width: 16px; height: 16px; x: 4px; y: 4px; colorize: Theme.text-2; }
+        }
+        nm := Text { x: 42px; y: 0px; height: parent.height; text: root.chip-name; color: Theme.text-1; font-size: 14px; font-weight: 700; vertical-alignment: center; overflow: elide; width: parent.width - 42px - 34px; }
+        Icon { name: "chevron-down"; size: 16px; tint: Theme.text-2; x: parent.width - 28px; y: (parent.height - self.height) / 2; }
+        ca := TouchArea { mouse-cursor: pointer; clicked => { root.chip-clicked(); } }
+    }
+}
+
+component LeatherItem inherits Rectangle {
+    in property <string> label;
+    in property <image> icon;
+    in property <bool> selected;
+    callback clicked();
+    height: 46px;
+    border-radius: 10px;
+    background: root.selected ? Theme.surface-3 : (area.has-hover ? Theme.surface-2 : transparent);
+    accessible-role: tab;
+    accessible-label: root.label;
+    accessible-checkable: true;
+    accessible-checked: root.selected;
+    accessible-action-default => { root.clicked(); }
+    Image { x: 14px; y: (parent.height - self.height) / 2; width: 24px; height: 24px; source: root.icon; colorize: root.selected ? Theme.text-1 : Theme.text-2; }
+    Text { x: 52px; y: 0px; height: parent.height; width: parent.width - 60px; text: root.label; color: root.selected ? Theme.text-1 : Theme.text-2; font-size: 15px; font-weight: 600; vertical-alignment: center; overflow: elide; }
+    area := TouchArea { mouse-cursor: pointer; clicked => { root.clicked(); } }
+}
+
+export component LeatherRail inherits Rectangle {
+    in property <color> panel;
+    in property <[NavEntry]> items;
+    in property <[NavEntry]> foot;
+    in property <string> nav-label;
+    callback navigate(string);
+    background: root.panel;
+    clip: true;
+    Rectangle { x: parent.width - 1px; width: 1px; background: Theme.border.mix(Theme.bg, 0.5); }
+    VerticalLayout {
+        padding-left: 12px;
+        padding-right: 13px;
+        padding-top: 24px;
+        padding-bottom: 24px;
+        spacing: 8px;
+        accessible-role: tab-list;
+        accessible-label: root.nav-label;
+        for it in root.items: LeatherItem { label: it.label; icon: it.icon; selected: it.selected; clicked => { root.navigate(it.id); } }
+        Rectangle { vertical-stretch: 1; }
+        for it in root.foot: LeatherItem { label: it.label; icon: it.icon; selected: it.selected; clicked => { root.navigate(it.id); } }
+    }
+}

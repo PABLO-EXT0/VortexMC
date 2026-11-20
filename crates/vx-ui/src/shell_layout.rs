@@ -683,9 +683,10 @@ fn paint_skin(
     win_size: (f32, f32),
 ) {
     let k = crate::skin::skin(layout, t);
-    let edge = matches!(layout, "critlayout" | "leatherlayout") && route == "home";
+    let edge = (matches!(layout, "critlayout" | "leatherlayout") && route == "home")
+        || (layout == "leatherlayout" && route == "accounts");
     let g = win.global::<crate::shell::ui::Skin>();
-    let modal = crate::layout_pages::modal_spec(layout, route);
+    let modal = crate::layout_pages::modal_spec(layout, route).filter(|m| m.size != "leather");
     g.set_modal(modal.is_some());
     g.set_modal_wide(modal.as_ref().is_some_and(|m| m.size == "wide"));
     g.set_modal_full(modal.as_ref().is_some_and(|m| m.size == "host"));
@@ -819,6 +820,8 @@ fn paint_skin(
     g.set_prism(k.prism);
     g.set_crit(k.crit);
     g.set_xmcl(k.xmcl);
+    g.set_leather(k.look == "leatherlayout");
+    crate::layout_leather::paint(win, k.look == "leatherlayout");
     g.set_tile_w(k.tile_w as f32);
     g.set_tile_h(k.tile_h as f32);
     g.set_tile_gap(k.tile_gap as f32);
