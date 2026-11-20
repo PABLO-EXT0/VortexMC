@@ -434,3 +434,16 @@ Left different (reasons):
 - Backdrop is a plain dim, not the reference's posterised blur (PLAN.md Q6).
 - `cargo test -p vx-ui` still fails `u9::clickable_elements_have_a_role_and_a_name` on two XMCL areas (`layout_xmcl_discover.slint:135,378`),
   not Leather's; the rest of the suite passes. `cargo xtask uiledger check` passes; fmt and clippy -D warnings clean (before the last two slint-only edits).
+
+## 2026-11-21, Crit verification pass (shots at 1373x853, `UISHOT_LOOK=1 xtask uishot <page> --layout critlayout --native-only`)
+Shots in `docs/native-ui/shots/native/*-critlayout-1373x853.png` (git-ignored), compared against `docs/layouts/Crit/Reference/*.png`.
+**Fixed:** (1) Addons was VortexMC's Discover body; it now uses the Leather Addons body (instance picker, kind select, source switch, Search, 3-column cards with Install and With dependencies; same page in both references) without its title; Crit shares `leather_on` and `LeatherData` for it (`layout_leather::paint(win, leather, crit)`). (2) The rail's instance list scrolls (Flickable): with 8 instances the account and Settings icons were pushed off the bottom. (3) the Home repair button has a role and a name (u9 test).
+**Checks:** fmt, clippy -D warnings (vx-ui, vx-shell), `cargo xtask uiledger check` pass; `cargo test -p vx-ui`: 783 lib tests and all integration tests pass except `u9::clickable_elements_have_a_role_and_a_name` on `layout_xmcl_discover.slint:135,378` (XMCL's, not touched here). A plain `fastrel` test build of vx-ui is OOM-killed at the 7 GB hard cap; tests were built with `CARGO_PROFILE_FASTREL_OPT_LEVEL=0 CARGO_PROFILE_FASTREL_CODEGEN_UNITS=256 -j 1`.
+**Still different from the reference (true limits or not built):**
+- The Horizon rail item (lightning) and the VortexMC brand mark stay (VortexMC feature, owner decision PLAN.md Q5); the rail shows the instances' cube glyph, not each instance's own picture/glyph.
+- Accounts, Settings and instance modals draw over the empty pattern, not over the page behind (no backdrop of the previous page).
+- Settings has VortexMC's eight pages and its own General body (Launcher/Java sections), not Crit's four pages with Main installation, memory sliders and Java path.
+- Console modal keeps VortexMC's search, level filter, Follow and Export row and the empty-state card; the log is not monospace. The "View addons" modal is the Content tab (toggles, Check again, Add mods, loader and modpack cards), not Crit's Mods / Resource packs / Shaders list with open-link and change-version buttons; the change-version view is not built.
+- Servers: the rail's Servers icon opens Horizon's page; Crit's Servers page (title, New, dashed empty card) is not drawn.
+- Not shot (need a click path or a dialog the shot tool cannot open): New instance, Import, Add account chooser, Skin import, Capes, Themes, grid menu, Launch menu. The Instances list view and the grid-with-create-card refs were compared only in the default grid; the "Create instance" dashed card sits under the grid.
+- Home: the Changelog card shows VortexMC's notes; Crit's accent-ringed current-instance icon on the rail is a cube here.
