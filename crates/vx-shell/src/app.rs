@@ -44,7 +44,11 @@ impl App {
         };
         #[cfg(windows)]
         let tray: Arc<dyn Tray> = Arc::new(crate::tray_win::WinTray::new(
-            crate::ui_dir().join("assets").join("vortexmc.ico"),
+            // the native package ships `assets/` beside the executable and no `ui/`
+            Some(vx_core::context::project_root().join("assets"))
+                .filter(|d| d.join("vortexmc.ico").is_file())
+                .unwrap_or_else(|| crate::ui_dir().join("assets"))
+                .join("vortexmc.ico"),
             "VortexMC",
         ));
         #[cfg(not(windows))]
@@ -403,7 +407,7 @@ impl App {
     }
 
     /// After the window is up, never blocking it (Python's `_housekeeping`): interrupted downloads, staging sweep.
-    pub fn housekeeping(&self) {
+    pub fn housekeeping(&self) -> Option<std::thread::JoinHandle<()>> {
         self.presence.start();
         let downloads = self.net.downloads.clone();
         let sessions = self.accounts.sessions.clone();
@@ -421,7 +425,7 @@ impl App {
                 content.world_clock.start();
                 home.auto_check(&ctx); // at most every 6 hours, and only with "check for updates" on
             })
-            .ok();
+            .ok()
     }
 
     /// The launcher is closing (Python's `AppServices.stop`, the parts that exist so far).
