@@ -172,13 +172,19 @@ export component AppWindow inherits Window {
             }
             // Crit's pattern (or the Home artwork) behind every page
             if CritData.on: CritBack { home: U4.route == "home" && IData.page == ""; }
+            // the Instances page: its own route, and (once only) the window Prism's Settings dialog floats over
+            if (IData.page == "instances" && !Skin.leather && !CritData.on) || (Skin.modal-prism && IData.page != "instance"): InstancesPage {
+                x: Skin.modal ? 0px : (Skin.centred ? (parent.width - self.width) / 2 : 0px);
+                width: Skin.modal ? parent.width : (Skin.col-max > 0px ? min(parent.width, Skin.col-max + Skin.page-pad * 2) : parent.width);
+                height: parent.height;
+            }
             // Crit's modal routes dim the page and frame Settings and Accounts
             if Skin.modal && !Skin.modal-full: Rectangle {
                 x: CritData.on ? -(LayoutTheme.rail ? LayoutTheme.rail-w : 0px) : 0px;
                 y: CritData.on ? -LayoutTheme.top-h : 0px;
                 width: CritData.on ? root.width : parent.width;
                 height: CritData.on ? root.height : parent.height;
-                background: Theme.bg.with-alpha(0.78);
+                background: Theme.bg.with-alpha(Skin.modal-prism ? 0.6 : 0.78);
                 TouchArea { clicked => { Skin.modal-close(); } }
             }
             // the page column: Crit and Leather cap it at 980 px (Leather centres it), the rest use the whole width
@@ -311,7 +317,6 @@ export component AppWindow inherits Window {
                     if root.u6-visible && Skin.leather && U6Data.page == "discover": LeatherDiscover { width: parent.width; height: parent.height; }
                     if U4.route == "accounts" && Skin.leather: LeatherAccounts { width: parent.width; height: parent.height; }
                     if root.u6-visible && !(Skin.leather && U6Data.page == "discover"): U6Host { }
-                    if IData.page == "instances" && !Skin.leather && !CritData.on: InstancesPage { }   // U5
                     if IData.page == "instances" && Skin.leather: LeatherInstances { width: parent.width; height: parent.height; }
                     if IData.page == "instances" && CritData.on: CritInstances { }
                     if CritData.new-open: CritNew { width: parent.width; height: parent.height; }

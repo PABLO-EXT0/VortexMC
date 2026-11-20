@@ -3534,6 +3534,19 @@ fn install_icons(win: &AppWindow) {
         };
         img(crate::icons::svg(&name, px, "#000000"))
     });
+    icons.on_coloured(|n: SharedString| crate::icons::has_prism_colour(&n));
+    icons.on_icon_colour(|name: SharedString, size: f32| {
+        img(crate::icons::prism_svg(
+            &name,
+            if size <= 18.0 {
+                16
+            } else if size <= 22.0 {
+                20
+            } else {
+                24
+            },
+        ))
+    });
     icons.on_block(|key: SharedString, size: f32| {
         img(crate::icons::block_svg(&key, size.max(8.0) as u32))
     });

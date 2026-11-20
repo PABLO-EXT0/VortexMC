@@ -23,6 +23,8 @@ pub(crate) enum Kind {
 pub(crate) struct Page {
     pub kind: Kind,
     pub section: &'static str,
+    /// Prism's page tabs (Java: general | installs; Minecraft: general): the one on show, "" for the page's first.
+    pub ptab: &'static str,
     pub env: settings::Env,
     pub sec: security::State,
     pub look: design::Look,
@@ -409,6 +411,7 @@ impl Ctl {
             dirty: false,
             java_done: 0,
             editor_rows: vec![],
+            ptab: "",
         });
         if let Some(w) = self.ui() {
             w.global::<IData>().set_page(ss(route));
@@ -699,7 +702,17 @@ impl Ctl {
                         .find(|x| x.on)
                         .map(|x| x.label.to_string())
                         .unwrap_or_default();
-                    settings::build(p.section, &p.env)
+                    for (id, key, live) in u7::prismset::tabs(p.section) {
+                        tabs.push(TabInfo {
+                            id: ss(id),
+                            text: ss(&u7::tr(key)),
+                            disabled: !live,
+                            count: 0,
+                            alert: false,
+                        });
+                    }
+                    u7::prismset::build_tab(p.section, p.ptab, &p.env)
+                        .unwrap_or_else(|| settings::build(p.section, &p.env))
                 }
                 Kind::Settings => {
                     let groups = sections::groups();
@@ -781,7 +794,10 @@ impl Ctl {
                 hint,
                 nav,
                 tabs,
-                p.section,
+                match u7::prismset::tab_now(p.section, p.ptab) {
+                    t if prism && p.kind == Kind::Settings && !t.is_empty() => t,
+                    _ => p.section,
+                },
                 p.kind == Kind::Settings,
                 searching,
                 hits,
@@ -879,6 +895,7 @@ impl Ctl {
                 .or_else(|| sections::ids().into_iter().find(|s| *s == target));
             if let Some(s) = found {
                 p.section = s;
+                p.ptab = "";
                 p.search.clear();
                 p.hits.clear();
                 self.load_section(s);
@@ -894,7 +911,11 @@ impl Ctl {
 
     pub fn u7_tab(&mut self, id: &str) {
         if let Some(p) = self.pg() {
-            p.section = design::pick(Some(id));
+            if p.kind == Kind::Settings {
+                p.ptab = u7::prismset::tab_pick(id);
+            } else {
+                p.section = design::pick(Some(id));
+            }
         }
         self.render_u7();
     }

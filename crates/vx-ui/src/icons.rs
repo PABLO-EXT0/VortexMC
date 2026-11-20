@@ -72,6 +72,49 @@ pub fn svg(name: &str, size: u32, color: &str) -> Option<String> {
     ))
 }
 
+/// Prism's colour-coded look of an icon (own palette, no Prism art): (stroke colour, filled).
+fn prism_colour(name: &str) -> Option<(&'static str, bool)> {
+    Some(match name {
+        "play" | "check" | "plus" | "zap" => ("#3fb950", false),
+        "square" | "x" | "trash-2" => ("#e5534b", name == "square"),
+        "settings" | "download" | "circle-help" | "refresh-cw" | "globe" | "info" | "monitor" => (
+            "#4aa3e8",
+            matches!(
+                name,
+                "settings" | "circle-help" | "globe" | "info" | "monitor"
+            ),
+        ),
+        "pencil" | "flag" | "sun" | "bell" => ("#f0a030", name != "pencil"),
+        "folder" | "hard-drive" => ("#e0b050", true),
+        "box" | "layers" | "house" => ("#c0804a", true),
+        "copy" | "upload" | "shield-check" | "heart" => {
+            ("#58b86a", name != "copy" && name != "upload")
+        }
+        "user" | "compass" | "cpu" | "wrench" | "scroll-text" | "palette" | "external-link"
+        | "rotate-ccw" | "search" => ("#b79bef", matches!(name, "user" | "palette" | "cpu")),
+        _ => return None,
+    })
+}
+
+pub fn has_prism_colour(name: &str) -> bool {
+    prism_colour(name).is_some()
+}
+
+/// The icon in Prism's colours (stroke plus a soft fill for solid shapes); None for names without a colour.
+pub fn prism_svg(name: &str, size: u32) -> Option<String> {
+    let (c, fill) = prism_colour(name)?;
+    let svg = svg(name, size, c)?;
+    Some(if fill {
+        svg.replacen(
+            "fill=\"none\"",
+            &format!("fill=\"{c}\" fill-opacity=\"0.3\""),
+            1,
+        )
+    } else {
+        svg
+    })
+}
+
 pub use crate::block_art::{ART, PALETTE};
 
 /// The twelve block keys, in the order `block_icons.js` lists them (`BLOCK_KEYS`).

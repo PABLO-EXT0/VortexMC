@@ -8,6 +8,8 @@ import { Theme, Skin } from "theme.slint";
 export global IconSet {
     // Lucide sprite glyph, block icon, project glyph and the progress ring are drawn by Rust (icons.rs) as SVG.
     pure callback icon(string, length) -> image;
+    pure callback icon-colour(string, length) -> image;
+    pure callback coloured(string) -> bool;
     pure callback block(string, length) -> image;
     pure callback glyph(string, length) -> image;
     pure callback ring(float, length) -> image;
@@ -74,8 +76,10 @@ export component Icon inherits Image {
     in property <color> tint: Theme.text-1;
     width: root.size;
     height: root.size;
-    source: IconSet.icon(root.name, root.size);
-    colorize: root.tint;
+    in property <bool> plain: false;   // a disabled entry stays one colour
+    property <bool> colour: Skin.prism && !root.plain && IconSet.coloured(root.name);
+    source: root.colour ? IconSet.icon-colour(root.name, root.size) : IconSet.icon(root.name, root.size);
+    colorize: root.colour ? transparent : root.tint;
     accessible-role: AccessibleRole.none;
 }
 
@@ -904,17 +908,17 @@ export component DialogFrame inherits Rectangle {
     callback closed;
     width: root.shape == "wide" ? (Skin.xmcl ? 800px : 640px) : root.shape == "drawer" ? 420px : root.shape == "sheet" ? 640px : 460px;
     background: Theme.surface-1;
-    border-radius: root.shape == "drawer" ? 0px : Skin.prism ? Skin.card-r : Skin.xmcl ? 32px : Theme.radius-lg;
-    border-width: 1phx;
-    border-color: Theme.border;
+    border-radius: root.shape == "drawer" || Skin.prism ? 0px : Skin.xmcl ? 32px : Theme.radius-lg;
+    border-width: Skin.prism ? 2px : 1phx;
+    border-color: Skin.prism ? Theme.accent-text : Theme.border;
     accessible-role: groupbox;
     accessible-label: root.title;
-    if root.shape != "drawer": Elev { width: parent.width; height: parent.height; r: Theme.radius-lg; k: 1.4; }
+    if root.shape != "drawer" && !Skin.prism: Elev { width: parent.width; height: parent.height; r: Theme.radius-lg; k: 1.4; }
     VerticalLayout {
         padding: Theme.space-5;
         spacing: Theme.space-4;
         HorizontalLayout {
-            Text { text: root.title; color: Theme.text-1; font-size: Theme.fs-lg; font-weight: 600; font-family: Theme.font-display; vertical-alignment: center; horizontal-stretch: 1; }
+            Text { text: root.title; color: Theme.text-1; font-size: Skin.prism ? 15px : Theme.fs-lg; font-weight: Skin.prism ? 700 : 600; font-family: Skin.prism ? Theme.font-sans : Theme.font-display; vertical-alignment: center; horizontal-stretch: 1; }
             Rectangle {
                 width: Theme.control-h-sm;
                 height: Theme.control-h-sm;
@@ -1576,5 +1580,49 @@ export component VList inherits Rectangle {
                 }
             }
         }
+    }
+}
+
+// Prism's scroll bar (Fusion style): 14 px wide, a step button at each end, a draggable thumb. Sits beside a Flickable:
+// `offset` is how far it is scrolled (-viewport-y), `scroll-to(v)` asks the owner to scroll there.
+export component PScrollbar inherits Rectangle {
+    in property <length> content;
+    in property <length> offset;
+    callback scroll-to(length);
+    width: 14px;
+    visible: root.content > root.height + 1px;
+    background: Theme.surface-1;
+    property <length> range: max(1px, root.content - root.height);
+    property <length> track: max(1px, root.height - 28px);
+    property <length> thumb: max(24px, root.track * min(1, root.height / max(1px, root.content)));
+    property <length> grab: 0px;
+    Rectangle {
+        y: 14px + (root.track - root.thumb) * clamp(root.offset / root.range, 0, 1);
+        height: root.thumb;
+        x: 1px;
+        width: parent.width - 2px;
+        border-radius: 2px;
+        background: tp.pressed || tp.has-hover ? Theme.border : Theme.surface-3;
+        tp := TouchArea {
+            changed pressed => { if self.pressed { root.grab = self.mouse-y; } }
+            moved => {
+                root.scroll-to(clamp(root.range * ((parent.y + self.mouse-y - root.grab - 14px) / max(1px, root.track - root.thumb)), 0px, root.range));
+            }
+        }
+    }
+    for up[i] in [true, false]: Rectangle {
+        y: up ? 0px : parent.height - 14px;
+        height: 14px;
+        background: ba.has-hover ? Theme.surface-3 : Theme.surface-2;
+        accessible-role: button;
+        accessible-label: up ? "Scroll up" : "Scroll down";
+        accessible-action-default => { root.scroll-to(clamp(root.offset + (up ? -48px : 48px), 0px, root.range)); }
+        Path {
+            x: 3px; y: 4px; width: 8px; height: 6px;
+            viewbox-width: 8; viewbox-height: 6;
+            commands: up ? "M 0 6 L 4 0 L 8 6 Z" : "M 0 0 L 8 0 L 4 6 Z";
+            fill: Theme.text-2;
+        }
+        ba := TouchArea { clicked => { root.scroll-to(clamp(root.offset + (up ? -48px : 48px), 0px, root.range)); } }
     }
 }
