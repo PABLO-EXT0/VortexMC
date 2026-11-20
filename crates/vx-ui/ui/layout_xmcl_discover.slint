@@ -225,6 +225,7 @@ export component XmclDiscover inherits Rectangle {
                     SrcTile { id: "modrinth"; label: "Modrinth"; icon: "layers"; }
                     SrcTile { id: "curseforge"; label: "CurseForge"; icon: "zap"; disabled: !U6Data.xd-cf; }
                 }
+                Rectangle { height: 4px; }
                 Overline { text: XM.d-sort.to-uppercase(); }
                 Select { which: "sort"; text: U6Data.xd-sort-label; }
                 Overline { text: XM.d-versions.to-uppercase(); }

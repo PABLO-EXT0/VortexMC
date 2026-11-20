@@ -79,13 +79,13 @@ component SettingsMenu inherits Rectangle {
     background: Theme.surface-1;
     col := VerticalLayout {
         padding: Theme.space-3;
-        spacing: Theme.space-1;
+        spacing: 5px;
         accessible-role: tab-list;
         accessible-label: IData.tabs-label;
-        Text { text: XM.menu-title.to-uppercase(); color: Theme.text-2; font-size: 11px; font-weight: 700; }
-        Text { text: IData.name; color: Theme.text-1; font-size: Theme.fs-md; font-weight: 700; overflow: elide; }
+        HorizontalLayout { padding-left: 11px; Text { text: XM.menu-title.to-uppercase(); color: Theme.text-2; font-size: 11px; font-weight: 700; } }
+        HorizontalLayout { padding-left: 11px; Text { text: IData.name; color: Theme.text-1; font-size: Theme.fs-md; font-weight: 700; overflow: elide; } }
         for t in IData.tabs: Rectangle {
-            height: 36px;
+            height: 40px;
             border-radius: Theme.radius;
             background: t.id == IData.tab ? Theme.accent-soft : (a.has-hover ? Theme.text-1.with-alpha(0.08) : transparent);
             accessible-role: tab;
@@ -185,10 +185,11 @@ export component XmclInstance inherits Rectangle {
             spacing: Theme.space-4;
             VerticalLayout {
                 horizontal-stretch: 1;
-                spacing: root.overview ? 28px : Theme.space-3;
+                spacing: Theme.space-3;
                 Text { text: IData.name; color: Theme.text-1; font-size: root.overview ? 40px : 22px; font-weight: 400; overflow: elide; accessible-role: AccessibleRole.text; }
                 HorizontalLayout {
                     alignment: start;
+                    padding-top: root.overview ? 20px : 0px;
                     for m[i] in XM.meta: Rectangle {
                         width: mi.preferred-width;
                         if i > 0: Rectangle { x: 0px; width: 1px; background: Skin.rule; }
