@@ -2,7 +2,7 @@
 // the "Leather Client" tag and the account chip; under it a 208 px rail, items 46 px high on a 54 px pitch, Settings pinned
 // at the foot. Drawn only when Skin.leather is on (layouts.slint `if`), so no other layout allocates it.
 
-import { Theme } from "theme.slint";
+import { Theme, Skin } from "theme.slint";
 import { Icon } from "kit.slint";
 import { NavEntry } from "nav_entry.slint";
 
@@ -14,8 +14,9 @@ export component LeatherBar inherits Rectangle {
     in property <string> chip-name;
     in property <string> chip-label;
     in property <image> chip-face;
+    in property <bool> dim;
     callback chip-clicked();
-    background: root.panel;
+    background: Theme.bg.mix(root.panel, 0.1);
     clip: true;
     accessible-role: groupbox;
     Rectangle { y: parent.height - 1px; height: 1px; background: Theme.border.mix(Theme.bg, 0.5); }
@@ -52,7 +53,7 @@ export component LeatherBar inherits Rectangle {
         border-radius: 8px;
         border-width: 1px;
         border-color: Theme.border;
-        background: ca.has-hover ? Theme.surface-3 : Theme.surface-2;
+        background: ca.has-hover ? Theme.surface-3 : Theme.surface-1;
         accessible-role: button;
         accessible-label: root.chip-label;
         accessible-action-default => { root.chip-clicked(); }
@@ -66,6 +67,7 @@ export component LeatherBar inherits Rectangle {
         Icon { name: "chevron-down"; size: 16px; tint: Theme.text-2; x: parent.width - 28px; y: (parent.height - self.height) / 2; }
         ca := TouchArea { mouse-cursor: pointer; clicked => { root.chip-clicked(); } }
     }
+    if root.dim: Rectangle { background: #000000b4; TouchArea { accessible-role: none; clicked => { Skin.modal-close(); } } }
 }
 
 component LeatherItem inherits Rectangle {
@@ -91,8 +93,9 @@ export component LeatherRail inherits Rectangle {
     in property <[NavEntry]> items;
     in property <[NavEntry]> foot;
     in property <string> nav-label;
+    in property <bool> dim;
     callback navigate(string);
-    background: root.panel;
+    background: Theme.bg.mix(root.panel, 0.1);
     clip: true;
     Rectangle { x: parent.width - 1px; width: 1px; background: Theme.border.mix(Theme.bg, 0.5); }
     VerticalLayout {
@@ -107,4 +110,5 @@ export component LeatherRail inherits Rectangle {
         Rectangle { vertical-stretch: 1; }
         for it in root.foot: LeatherItem { label: it.label; icon: it.icon; selected: it.selected; clicked => { root.navigate(it.id); } }
     }
+    if root.dim: Rectangle { background: #000000b4; TouchArea { accessible-role: none; clicked => { Skin.modal-close(); } } }
 }

@@ -421,3 +421,16 @@ Data comes from the existing bridge, no new backend: Trending = `search_content`
 **1. Banner:** the Overview content card starts with the instance's newest screenshots (up to four, the Screenshots tab's thumbnail cache and decoder, arrows when more than one); the list comes from the Overview's screenshot count call. The card is pinned bottom-left (below the tiles when they are taller). Shot: `docs/native-ui/shots/native/instance-overview-xmcllayout-1573x902.png`.
 **2. Instance settings menu** is XMCL's: General, Modpack, Launch server (the Servers view), Appearance, then VortexMC's other tabs (Overview, Content, Worlds, Screenshots, Console, Health) so nothing is unreachable. **3. Versions card** on General: Minecraft and loader versions plus a Change button (the existing loader dialog).
 **Remaining differences (not 1:1):** the Versions card has no loader tile row or per-row version selects with refresh; no Authentication / Java-detection cards as XMCL draws them; Settings still has VortexMC's eleven sections; no AI-agent / Multiplayer rail items, friends panel or Halo (no backend); window buttons are the compositor's; Create Game / Task Manager unchanged from R1-F2; Overview keeps VortexMC's tiles and Details card. Not shot against every reference PNG (Home, Settings, Discover shots exist in `shots/native/` but were not re-compared this pass).
+## R1-F4b Leather verification (Instances rows, Add account chooser)
+Shots at 1514x900 with `UISHOT_LOOK=1 cargo xtask uishot <page> --layout leatherlayout --size 1514x900 --native-only` (chooser and Launch menu
+via `VORTEXMC_UI_CLICKS`, see the note in `shots/README.md`) against `docs/layouts/Leather/Reference/*.png`. Fixed: chooser and Accounts modal
+metrics (row 68 px, gap 12, title/sub spacing, close X, 15 px sub text, 26 px top pad), modals centred on the window not the content area, bar and
+rail dimmed under the Accounts modal, filled play glyph on row Launch buttons, bar/rail/chip/title colours and spacing, Addons title gap.
+Left different (reasons):
+- Addons card description line height: Slint `Text` has no line-height, so 2-line descriptions sit 4 px tighter than the web 19 px leading.
+- "Add to desktop" row icon is drawn disabled (dimmed): no backend for it in any layout.
+- Instances toolbar has an extra Import icon (VortexMC feature the reference's Crit has inside New); Home menu has the launch-profile and
+  start-into sections (VortexMC features); mock data names/counts differ; brand reads VORTEXMC (owner decision in PLAN.md Q5).
+- Backdrop is a plain dim, not the reference's posterised blur (PLAN.md Q6).
+- `cargo test -p vx-ui` still fails `u9::clickable_elements_have_a_role_and_a_name` on two XMCL areas (`layout_xmcl_discover.slint:135,378`),
+  not Leather's; the rest of the suite passes. `cargo xtask uiledger check` passes; fmt and clippy -D warnings clean (before the last two slint-only edits).

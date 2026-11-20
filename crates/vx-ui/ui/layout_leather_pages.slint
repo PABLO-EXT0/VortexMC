@@ -97,7 +97,9 @@ component LeatherIconBtn inherits Rectangle {
 component LeatherTitle inherits VerticalLayout {
     in property <string> title;
     in property <string> sub;
-    spacing: 4px;
+    spacing: 8px;
+    padding-top: 2px;
+    alignment: start;
     Text { text: root.title; color: Theme.text-1; font-size: 22px; font-weight: 700; accessible-role: text; }
     Text { text: root.sub; color: Theme.text-2; font-size: 14px; overflow: elide; accessible-role: text; }
 }
@@ -153,7 +155,16 @@ component LeatherRow inherits Rectangle {
                 padding-left: 12px;
                 padding-right: 14px;
                 spacing: 6px;
-                Icon { name: root.c.play-icon; size: 14px; tint: root.c.play-primary ? Theme.on-accent : Theme.text-1; y: (parent.height - self.height) / 2; }
+                if root.c.play-icon != "play": Icon { name: root.c.play-icon; size: 14px; tint: root.c.play-primary ? Theme.on-accent : Theme.text-1; y: (parent.height - self.height) / 2; }
+                if root.c.play-icon == "play": Path {
+                    width: 11px; height: 13px; y: (parent.height - self.height) / 2;
+                    viewbox-width: 11; viewbox-height: 13;
+                    commands: "M 1.5 1.5 L 9.5 6.5 L 1.5 11.5 Z";
+                    fill: root.c.play-primary ? Theme.on-accent : Theme.text-1;
+                    stroke: root.c.play-primary ? Theme.on-accent : Theme.text-1;
+                    stroke-width: 1.6px;
+                    stroke-line-join: round;
+                }
                 Text { text: root.c.play-label; color: root.c.play-primary ? Theme.on-accent : Theme.text-1; font-size: 13px; font-weight: 700; vertical-alignment: center; }
             }
             pt := TouchArea { enabled: root.c.play-enabled; mouse-cursor: pointer; clicked => { IData.act("card", root.c.key, "play"); } }
@@ -417,7 +428,7 @@ export component LeatherDiscover inherits LeatherPage {
     }
     // the kind menu (under the select, above the cards)
     if root.kind-open: Rectangle {
-        TouchArea { clicked => { root.kind-open = false; } }
+        TouchArea { accessible-role: none; clicked => { root.kind-open = false; } }
         Rectangle {
             x: root.colx + root.colw - root.ssw - 11px - root.ksw;
             y: 24px + 58px + 16px + 4px + 46px;
@@ -491,8 +502,8 @@ component LeatherModal inherits Rectangle {
     border-color: Theme.border;
     TouchArea { }
     Rectangle {
-        x: parent.width - 20px - 22px;
-        y: 18px;
+        x: parent.width - 45px;
+        y: 17px;
         width: 28px;
         height: 28px;
         border-radius: 14px;
@@ -505,8 +516,9 @@ component LeatherModal inherits Rectangle {
     }
     col := VerticalLayout {
         padding: root.pad;
-        padding-top: 28px;
-        spacing: 20px;
+        padding-bottom: 25px;
+        padding-top: 26px;
+        spacing: 19px;
         @children
     }
 }
@@ -517,7 +529,7 @@ component LeatherChoice inherits Rectangle {
     in property <string> sub;
     in property <bool> ms: false;
     callback chose();
-    height: 70px;
+    height: 68px;
     border-radius: 10px;
     border-width: 1px;
     border-color: ta.has-hover ? Theme.text-3.with-alpha(0.7) : Theme.border;
@@ -526,7 +538,7 @@ component LeatherChoice inherits Rectangle {
     accessible-label: root.title + ". " + root.sub;
     accessible-action-default => { root.chose(); }
     Rectangle {
-        x: 16px; y: 15px; width: 40px; height: 40px;
+        x: 16px; y: 14px; width: 40px; height: 40px;
         border-radius: 8px;
         background: Theme.surface-3;
         if !root.ms: Icon { name: root.icon; size: 20px; tint: Theme.text-1; x: (parent.width - self.width) / 2; y: (parent.height - self.height) / 2; }
@@ -538,8 +550,8 @@ component LeatherChoice inherits Rectangle {
             Rectangle { x: 11px; y: 11px; width: 9px; height: 9px; background: #ffb900; }
         }
     }
-    Text { x: 71px; y: 14px; width: parent.width - 71px - 40px; height: 22px; text: root.title; color: Theme.text-1; font-size: 15px; font-weight: 600; vertical-alignment: center; }
-    Text { x: 71px; y: 36px; width: parent.width - 71px - 40px; height: 20px; text: root.sub; color: Theme.text-2; font-size: 13px; vertical-alignment: center; overflow: elide; }
+    Text { x: 71px; y: 13px; width: parent.width - 71px - 40px; height: 22px; text: root.title; color: Theme.text-1; font-size: 15px; font-weight: 600; vertical-alignment: center; }
+    Text { x: 71px; y: 34px; width: parent.width - 71px - 40px; height: 20px; text: root.sub; color: Theme.text-2; font-size: 13px; vertical-alignment: center; overflow: elide; }
     Icon { name: "chevron-right"; size: 16px; tint: Theme.text-2; x: parent.width - 32px; y: (parent.height - self.height) / 2; }
     ta := TouchArea { mouse-cursor: pointer; clicked => { root.chose(); } }
 }
@@ -550,8 +562,9 @@ export component LeatherAccounts inherits Rectangle {
     LeatherHome { width: parent.width; height: parent.height; }
     Rectangle { background: #000000b4; TouchArea { clicked => { Skin.modal-close(); } } }
     if root.view == "list": LeatherModal {
-        x: (parent.width - self.width) / 2;
-        y: (parent.height - self.height) / 2;
+        // centred on the window, not on the area under the bar and beside the rail (Reference/AddAccount*.png)
+        x: (parent.width - self.width) / 2 - 104px;
+        y: (parent.height - self.height) / 2 - 24px;
         close => { Skin.modal-close(); }
         HorizontalLayout {
             spacing: 24px;
@@ -559,9 +572,9 @@ export component LeatherAccounts inherits Rectangle {
                 horizontal-stretch: 1;
                 spacing: 8px;
                 Text { text: LeatherData.acc-title; color: Theme.text-1; font-size: 22px; font-weight: 700; accessible-role: text; }
-                Text { text: LeatherData.acc-sub; color: Theme.text-2; font-size: 14px; wrap: word-wrap; accessible-role: text; }
+                Text { text: LeatherData.acc-sub; color: Theme.text-2; font-size: 15px; wrap: word-wrap; accessible-role: text; }
             }
-            VerticalLayout { alignment: start; padding-right: 44px; padding-top: 4px; LeatherBtn { label: LeatherData.add-label; icon: "plus"; clicked => { root.view = "add"; } } }
+            VerticalLayout { alignment: start; padding-right: 44px; padding-top: 0px; LeatherBtn { label: LeatherData.add-label; icon: "plus"; clicked => { root.view = "add"; } } }
         }
         VerticalLayout {
             spacing: 10px;
@@ -571,16 +584,17 @@ export component LeatherAccounts inherits Rectangle {
     }
     if root.view == "add": LeatherModal {
         w: 560px;
-        x: (parent.width - self.width) / 2;
-        y: (parent.height - self.height) / 2;
+        // centred on the window, not on the area under the bar and beside the rail (Reference/AddAccount*.png)
+        x: (parent.width - self.width) / 2 - 104px;
+        y: (parent.height - self.height) / 2 - 24px;
         close => { root.view = "list"; Skin.modal-close(); }
         VerticalLayout {
-            spacing: 8px;
+            spacing: 6px;
             Text { text: LeatherData.add-acc-title; color: Theme.text-1; font-size: 19px; font-weight: 700; accessible-role: text; }
             Text { text: LeatherData.add-acc-sub; color: Theme.text-2; font-size: 14px; accessible-role: text; }
         }
         VerticalLayout {
-            spacing: 10px;
+            spacing: 12px;
             LeatherChoice { icon: "user"; title: "Ely.by"; sub: LeatherData.ely-sub; chose => { root.view = "list"; U4.ely-sign-in(); } }
             LeatherChoice { ms: true; title: "Microsoft"; sub: LeatherData.ms-sub; chose => { root.view = "list"; U4.ms-sign-in(); } }
             LeatherChoice { icon: "user"; title: LeatherData.offline-label; sub: LeatherData.offline-sub; chose => { root.view = "offline"; } }
@@ -588,8 +602,9 @@ export component LeatherAccounts inherits Rectangle {
     }
     if root.view == "offline": LeatherModal {
         w: 560px;
-        x: (parent.width - self.width) / 2;
-        y: (parent.height - self.height) / 2;
+        // centred on the window, not on the area under the bar and beside the rail (Reference/AddAccount*.png)
+        x: (parent.width - self.width) / 2 - 104px;
+        y: (parent.height - self.height) / 2 - 24px;
         close => { root.view = "list"; Skin.modal-close(); }
         VerticalLayout {
             spacing: 8px;

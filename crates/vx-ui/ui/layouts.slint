@@ -5,6 +5,7 @@ import { XmclRail, XmclBar } from "layout_xmcl.slint";
 import { PrismStatus, PrismData } from "layout_prism.slint";
 import { LeatherBar, LeatherRail } from "layout_leather_chrome.slint";
 import { NavEntry } from "nav_entry.slint";
+import { U4 } from "pages_u4.slint";
 // The chrome of every layout (U3): title bar excepted (shell.slint), the rail, the top bar or tab strip and the status
 // line, as ONE component whose geometry and colours come from the `LayoutTheme` global. Rust fills the global from the
 // token table (src/shell_layout.rs, src/layouts.rs `chrome`), so switching layout, theme, rail width or glass is a batch
@@ -479,6 +480,7 @@ export component LayoutChrome inherits Rectangle {
         chip-label: LayoutTheme.chip-label;
         chip-face: LayoutTheme.chip-face;
         chip-clicked => { LayoutTheme.navigate("accounts"); }
+        dim: U4.route == "accounts";
     }
     if LayoutTheme.top-h > 0px && !Skin.xmcl && !Skin.leather: Bar {
         x: root.bar-x;
@@ -495,6 +497,7 @@ export component LayoutChrome inherits Rectangle {
         items: LayoutTheme.items;
         foot: LayoutTheme.foot;
         nav-label: LayoutTheme.nav-label;
+        dim: U4.route == "accounts";
         navigate(id) => { LayoutTheme.navigate(id); }
     }
     if LayoutTheme.rail && LayoutTheme.rail-w > 0px && !Skin.xmcl && !Skin.leather: Rail {
