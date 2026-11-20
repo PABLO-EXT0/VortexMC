@@ -189,7 +189,7 @@ export component XmclInstance inherits Rectangle {
                 Text { text: IData.name; color: Theme.text-1; font-size: root.overview ? 40px : 22px; font-weight: 400; overflow: elide; accessible-role: AccessibleRole.text; }
                 HorizontalLayout {
                     alignment: start;
-                    padding-top: root.overview ? 20px : 0px;
+                    padding-top: root.overview ? 4px : 0px;
                     for m[i] in XM.meta: Rectangle {
                         width: mi.preferred-width;
                         if i > 0: Rectangle { x: 0px; width: 1px; background: Skin.rule; }

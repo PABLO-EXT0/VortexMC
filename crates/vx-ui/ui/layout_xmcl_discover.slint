@@ -130,6 +130,9 @@ component FilterCard inherits Rectangle {
         spacing: 10px;
         Rectangle {
             height: 24px;
+            accessible-role: root.foldable ? AccessibleRole.button : AccessibleRole.none;
+            accessible-label: root.title;
+            accessible-action-default => { if root.foldable { root.open = !root.open; } }
             Overline { x: 0px; text: root.title.to-uppercase(); height: parent.height; vertical-alignment: center; }
             if root.foldable: MI { x: parent.width - self.width; name: root.open ? "chevron-up" : "chevron-down"; size: 24px; tint: Theme.text-1; }
             if root.foldable: TouchArea { mouse-cursor: pointer; clicked => { root.open = !root.open; } }
@@ -373,6 +376,9 @@ export component XmclDiscover inherits Rectangle {
                                         border-width: idx == root.at ? 2px : 0px;
                                         border-color: Theme.accent;
                                         visible: idx < root.n;
+                                        accessible-role: button;
+                                        accessible-label: U6Data.xd-trend[min(idx, root.n - 1)].title;
+                                        accessible-action-default => { root.cur = idx; }
                                         if idx < root.n && U6Data.xd-trend[idx].has-icon: Image { source: U6Data.xd-trend[idx].icon; width: 72px; height: 72px; x: (parent.width - self.width) / 2; y: 12px; image-fit: contain; }
                                         if idx < root.n && !U6Data.xd-trend[idx].has-icon: Text { text: U6Data.xd-trend[idx].glyph; color: Theme.text-3; font-size: 36px; font-weight: 700; horizontal-alignment: center; vertical-alignment: center; }
                                         if idx < root.n: TouchArea { mouse-cursor: pointer; clicked => { root.cur = idx; } }
