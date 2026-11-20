@@ -407,17 +407,22 @@ component Rail inherits Panel {
             }
         }
         if LayoutTheme.rail-instances.length > 0: Rectangle { height: 1px; background: LayoutTheme.border; }
-        if LayoutTheme.rail-instances.length > 0: VerticalLayout {
-            spacing: 4px;
-            accessible-role: list;
-            accessible-label: LayoutTheme.instances-label;
-            for it in LayoutTheme.rail-instances: NavItem {
-                entry: it;
-                show-label: LayoutTheme.labels;
-                clicked => { LayoutTheme.pick-instance(it.id); }
+        // scrolls when the instances do not fit, so the foot (account, settings) always stays on screen; empty, it is the spacer
+        Flickable {
+            vertical-stretch: 1;
+            content-height: il.preferred-height;
+            il := VerticalLayout {
+                width: parent.width;
+                spacing: 4px;
+                accessible-role: list;
+                accessible-label: LayoutTheme.instances-label;
+                for it in LayoutTheme.rail-instances: NavItem {
+                    entry: it;
+                    show-label: LayoutTheme.labels;
+                    clicked => { LayoutTheme.pick-instance(it.id); }
+                }
             }
         }
-        Rectangle { vertical-stretch: 1; }
         if LayoutTheme.history-on: Rectangle { height: 1px; background: LayoutTheme.border; }
         for it in LayoutTheme.foot: NavItem {
             entry: it;

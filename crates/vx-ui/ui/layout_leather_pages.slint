@@ -314,7 +314,7 @@ export component LeatherDiscover inherits LeatherPage {
         padding-top: 24px;
         padding-bottom: 12px;
         spacing: 12px;
-        LeatherTitle { height: 70px; title: LeatherData.add-title; sub: LeatherData.add-sub; }
+        if LeatherData.add-title != "": LeatherTitle { height: 70px; title: LeatherData.add-title; sub: LeatherData.add-sub; }
         // the instance picker, the kind select and the source switch
         Rectangle {
             height: 50px;
