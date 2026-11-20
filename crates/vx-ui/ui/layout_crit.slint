@@ -620,7 +620,7 @@ export component CritHome inherits Rectangle {
             spacing: 8px;
             Icon { name: "triangle-alert"; tint: Theme.danger; y: (parent.height - self.height) / 2; }
             Text { text: U4.fail-text; color: Theme.text-1; overflow: elide; vertical-alignment: center; horizontal-stretch: 1; accessible-role: text; }
-            VerticalLayout { alignment: center; Rectangle { width: rt.preferred-width + 20px; height: 26px; border-radius: 8px; background: Theme.accent; rt := Text { x: 10px; y: 0px; height: parent.height; text: U4.repair-label; color: Theme.on-accent; font-size: 12px; font-weight: 600; vertical-alignment: center; } TouchArea { mouse-cursor: pointer; clicked => { U4.home-repair(); } } } }
+            VerticalLayout { alignment: center; Rectangle { width: rt.preferred-width + 20px; height: 26px; border-radius: 8px; background: Theme.accent; accessible-role: button; accessible-label: U4.repair-label; rt := Text { x: 10px; y: 0px; height: parent.height; text: U4.repair-label; color: Theme.on-accent; font-size: 12px; font-weight: 600; vertical-alignment: center; } TouchArea { mouse-cursor: pointer; clicked => { U4.home-repair(); } } } }
             VerticalLayout { alignment: center; Rectangle { width: 26px; height: 26px; border-radius: 13px; accessible-role: button; accessible-label: U4.dismiss-label; Icon { name: "x"; size: 16px; tint: Theme.text-2; x: (parent.width - self.width) / 2; y: (parent.height - self.height) / 2; } TouchArea { mouse-cursor: pointer; clicked => { U4.home-dismiss(); } } } }
         }
     }

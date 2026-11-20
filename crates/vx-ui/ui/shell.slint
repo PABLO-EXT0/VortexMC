@@ -314,9 +314,9 @@ export component AppWindow inherits Window {
                     height: parent.height - self.y - (Skin.modal-full && Skin.modal-close-label == "" ? 36px : 0px) - (Skin.modal-prism ? 40px : 0px);
                     if root.u6-visible && Skin.xmcl && U6Data.page == "discover" && U6Data.xd-on: XmclDiscover { }
                     if CritData.on && CritData.frame == "accounts" && U4.route == "accounts": CritAccounts { width: parent.width; height: parent.height; }
-                    if root.u6-visible && Skin.leather && U6Data.page == "discover": LeatherDiscover { width: parent.width; height: parent.height; }
+                    if root.u6-visible && (Skin.leather || CritData.on) && U6Data.page == "discover": LeatherDiscover { width: parent.width; height: parent.height; }
                     if U4.route == "accounts" && Skin.leather: LeatherAccounts { width: parent.width; height: parent.height; }
-                    if root.u6-visible && !(Skin.leather && U6Data.page == "discover"): U6Host { }
+                    if root.u6-visible && !((Skin.leather || CritData.on) && U6Data.page == "discover"): U6Host { }
                     if IData.page == "instances" && Skin.leather: LeatherInstances { width: parent.width; height: parent.height; }
                     if IData.page == "instances" && CritData.on: CritInstances { }
                     if CritData.new-open: CritNew { width: parent.width; height: parent.height; }

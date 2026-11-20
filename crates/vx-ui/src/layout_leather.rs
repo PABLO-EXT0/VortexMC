@@ -6,7 +6,10 @@ use crate::i18n::t;
 use crate::shell::ui::{AppWindow, LeatherData};
 use slint::ComponentHandle;
 
-pub fn paint(win: &AppWindow, on: bool) {
+// Crit draws the same Addons body as Leather (Reference/Addons.png is the same page), so it shares the flag and the strings,
+// without the page title (the bar already says "Addons").
+pub fn paint(win: &AppWindow, leather: bool, crit: bool) {
+    let on = leather || crit;
     crate::skin::set_leather_on(on);
     if !on {
         return;
@@ -17,8 +20,16 @@ pub fn paint(win: &AppWindow, on: bool) {
     d.set_new_label(t("critlayout.new").into());
     d.set_grid_label(t("instances.view_grid").into());
     d.set_list_label(t("instances.view_list").into());
-    d.set_add_title(t("critlayout.addons").into());
-    d.set_add_sub("Browse Modrinth for mods, resource packs, modpacks and shaders.".into());
+    d.set_add_title(if crit {
+        "".into()
+    } else {
+        t("critlayout.addons").into()
+    });
+    d.set_add_sub(if crit {
+        "".into()
+    } else {
+        "Browse Modrinth for mods, resource packs, modpacks and shaders.".into()
+    });
     d.set_search_label(t("critlayout.search").into());
     d.set_install_label(t("common.install").into());
     d.set_deps_label("With dependencies".into());
