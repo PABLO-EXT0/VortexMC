@@ -29,12 +29,12 @@ pub mod icons;
 pub mod imgcache;
 pub mod kit;
 pub mod layout_calls;
+#[cfg(feature = "gui")]
+pub mod layout_crit;
 pub mod layout_dialogs;
 #[cfg(feature = "gui")]
 pub mod layout_leather;
 pub mod layout_pages;
-#[cfg(feature = "gui")]
-pub mod layout_crit;
 pub mod layout_xmcl;
 pub mod layouts;
 pub mod motion;

@@ -67,9 +67,13 @@ pub fn row_meta(i: &Value) -> String {
     } else if s(i, "loader").is_empty() {
         t("instance_card.vanilla")
     } else {
-        format!("{} {}", play::loader_name(s(i, "loader")), s(i, "loader_version"))
-            .trim()
-            .to_string()
+        format!(
+            "{} {}",
+            play::loader_name(s(i, "loader")),
+            s(i, "loader_version")
+        )
+        .trim()
+        .to_string()
     };
     format!("{} · {}", s(i, "mc_version"), what)
 }
@@ -257,6 +261,13 @@ mod tests {
         assert_eq!(card_sub(&i), "Fabric 26.2");
         assert_eq!(row_meta(&i), "26.2 · Fabric 0.20.1");
         assert_eq!(played(&i), "");
-        assert_eq!((new_loader(false, "forge"), new_loader(true, ""), new_loader(false, "quilt")), (2, 4, -1));
+        assert_eq!(
+            (
+                new_loader(false, "forge"),
+                new_loader(true, ""),
+                new_loader(false, "quilt")
+            ),
+            (2, 4, -1)
+        );
     }
 }

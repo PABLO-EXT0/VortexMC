@@ -413,7 +413,14 @@ pub fn paint_chrome_sized(win: &AppWindow, t: &Theme, ui: &Value, w: usize, h: u
     g.set_rail_arrow(icon("chevron-left", &text2));
     g.set_version(win.get_version());
     g.set_chip_label(format!("{}: {}", crate::i18n::t("accountmenu.account"), chip.1).into());
-    g.set_chip_type(if ch.layout == "critlayout" { chip.0.to_uppercase() } else { chip.0 }.into());
+    g.set_chip_type(
+        if ch.layout == "critlayout" {
+            chip.0.to_uppercase()
+        } else {
+            chip.0
+        }
+        .into(),
+    );
     g.set_chip_name(chip.1.into());
     g.set_chip_face(icon("user", &text2));
     g.set_instances_label(crate::i18n::t("common.instances").into());

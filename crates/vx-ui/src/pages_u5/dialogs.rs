@@ -941,7 +941,8 @@ impl Ctl {
         let loader = crate::layout_crit::new_loader(form.ty == ni::Type::Horizon, &form.loader);
         drop(s);
         if let Some(w) = self.ui() {
-            w.global::<crate::shell::ui::CritData>().set_new_loader(loader);
+            w.global::<crate::shell::ui::CritData>()
+                .set_new_loader(loader);
         }
         self.dialog_fields(fields);
         let mut buttons = vec![];
