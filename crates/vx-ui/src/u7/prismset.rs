@@ -174,7 +174,7 @@ pub fn language(_env: &Env) -> Vec<Fld> {
     let mut f = radios(
         "pl-language",
         &p("language"),
-        &[("en", "English".to_string())],
+        &[("en", format!("English    100% {}", p("col_progress")))],
         "en",
         true,
     );
@@ -267,27 +267,70 @@ pub fn appearance(env: &Env) -> Vec<Fld> {
     out
 }
 
-/// Prism's Java page: the installations, then what Prism's General tab holds, drawn disabled.
-pub fn java(env: &Env) -> Vec<Fld> {
-    let mut out = super::settings::java_rows(env);
-    out.push(Fld::head(&p("java_installation")));
-    out.push(off("auto_detect_java"));
-    out.push(Fld::text("na-jexe", &p("java_executable"), "", "", "").with_enabled(false));
-    out.push(off("auto_download_java"));
-    out.push(off("skip_java_checks"));
-    out.push(Fld::head(&p("memory")));
-    out.push(Fld::text("na-jmin", &p("min_memory"), "", "", "").with_enabled(false));
-    out.push(Fld::text("na-jmax", &p("max_memory"), "", "", "").with_enabled(false));
-    out.push(Fld::head(&p("java_arguments")));
-    out.push(Fld::text("na-jargs", "", "", "", "").with_enabled(false));
-    out.push(Fld::note(&p("java_per_instance_note")));
-    out
+/// Prism's page tabs: (id, label key, usable). Java opens on its installations as the webview does.
+pub fn tabs(page: &str) -> Vec<(&'static str, &'static str, bool)> {
+    match page {
+        "p-java" => vec![
+            ("general", "prismlayout.tab_general", true),
+            ("installs", "prismlayout.tab_installations", true),
+        ],
+        "p-minecraft" => vec![
+            ("general", "prismlayout.tab_general", true),
+            ("tweaks", "prismlayout.tab_tweaks", false),
+            ("commands", "prismlayout.tab_commands", false),
+            ("env", "prismlayout.tab_env", false),
+        ],
+        _ => vec![],
+    }
+}
+
+pub fn tab_pick(id: &str) -> &'static str {
+    ["general", "installs"]
+        .into_iter()
+        .find(|t| *t == id)
+        .unwrap_or("")
+}
+
+/// The tab on show for `page` ("" when the page has none).
+pub fn tab_now(page: &str, chosen: &str) -> &'static str {
+    match page {
+        "p-java" => match tab_pick(chosen) {
+            "" => "installs",
+            t => t,
+        },
+        "p-minecraft" => "general",
+        _ => "",
+    }
+}
+
+/// Prism's Java page. Installations: VortexMC's installed Javas. General: what Prism's General tab holds, drawn disabled.
+pub fn java(env: &Env, tab: &str) -> Vec<Fld> {
+    if tab == "installs" {
+        return super::settings::java_rows(env);
+    }
+    vec![
+        Fld::head(&p("java_installation")),
+        off("auto_detect_java"),
+        Fld::text("na-jexe", &p("java_executable"), "", "", "").with_enabled(false),
+        off("auto_download_java"),
+        off("skip_java_checks"),
+        Fld::head(&p("memory")),
+        Fld::text("na-jmin", &p("min_memory"), "", "", "").with_enabled(false),
+        Fld::text("na-jmax", &p("max_memory"), "", "", "").with_enabled(false),
+        Fld::head(&p("java_arguments")),
+        Fld::text("na-jargs", "", "", "", "").with_enabled(false),
+        Fld::note(&p("java_per_instance_note")),
+    ]
 }
 
 pub fn build(id: &str, env: &Env) -> Option<Vec<Fld>> {
+    build_tab(id, "", env)
+}
+
+pub fn build_tab(id: &str, tab: &str, env: &Env) -> Option<Vec<Fld>> {
     Some(match id {
         "p-appearance" => appearance(env),
-        "p-java" => java(env),
+        "p-java" => java(env, tab_now(id, tab)),
         "p-general" => general(env),
         "p-language" => language(env),
         "p-minecraft" => minecraft(env),

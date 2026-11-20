@@ -3,7 +3,7 @@
 // here is the same widget as in the instance settings.
 
 import { Theme, Skin } from "theme.slint";
-import { Btn, Field, Icon, TabsRow, TabInfo, WrapText } from "kit.slint";
+import { Btn, Field, Icon, TabsRow, TabInfo, WrapText, PScrollbar } from "kit.slint";
 import { IData, FormList, CardList, IField, IGroup } from "instances.slint";
 import { AboutSlint } from "std-widgets.slint";
 import { U4, AcctRow } from "pages_u4.slint";
@@ -216,8 +216,17 @@ export component U7Page inherits Rectangle {
                     }
                 }
             }
-            if !SData.searching: Flickable {
-                vertical-stretch: 1;
+            if !SData.searching: Rectangle {
+              vertical-stretch: 1;
+              if Skin.prism: PScrollbar {
+                x: parent.width - self.width;
+                height: parent.height;
+                content: sf.content-height;
+                offset: -sf.viewport-y;
+                scroll-to(v) => { sf.viewport-y = -v; }
+              }
+              sf := Flickable {
+                width: Skin.prism ? parent.width - 14px : parent.width;
                 content-height: sheet.preferred-height + Theme.space-6;
                 sheet := VerticalLayout {
                     padding: Skin.prism ? 8px : 0px;
@@ -243,6 +252,7 @@ export component U7Page inherits Rectangle {
                     // Slint Royalty-free licence 2.0 section 2(a): the AboutSlint widget on the About screen (docs/native-ui/Decisions.md 19).
                     if SData.tab == "about" && SData.has-search: AboutSlint { height: 140px; }
                 }
+              }
             }
         }
     }
