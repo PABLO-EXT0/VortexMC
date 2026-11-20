@@ -265,7 +265,11 @@ impl Ctl {
 
     /// The side list of Prism's instance window: Up/Down/Home/End move, none wraps (`keys::tab_list`).
     fn tab_key(&mut self, key: &str) {
-        let tabs = crate::u5::views::TABS;
+        let horizon = self.page.as_ref().is_some_and(|p| p.horizon);
+        let tabs: Vec<&str> = crate::u5::views::PRISM_TABS
+            .into_iter()
+            .filter(|t| !(horizon && matches!(*t, "servers" | "modpack" | "performance")))
+            .collect();
         let cur = self.page.as_ref().map(|p| p.tab).unwrap_or("overview");
         let at = tabs.iter().position(|t| *t == cur).unwrap_or(0);
         if let Some(to) = crate::layout_pages::keys::tab_list(key, at, tabs.len()) {

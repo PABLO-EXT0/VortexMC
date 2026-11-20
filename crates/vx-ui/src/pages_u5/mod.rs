@@ -7,6 +7,7 @@ mod instance;
 mod instances;
 mod palette;
 mod prism_main;
+mod prism_tabs;
 mod tabs;
 pub(crate) mod tiles;
 
@@ -561,6 +562,23 @@ fn wire(win: &AppWindow) {
         let id = id.to_string();
         with_ctl(|c| c.on_prism_act(&id));
     });
+    {
+        let pd = win.global::<crate::shell::ui::PrismData>();
+        pd.on_t_pick(|i| {
+            with_ctl(|c| c.prism_pick(i));
+        });
+        pd.on_t_check(|i, on| {
+            with_ctl(|c| c.prism_check(i, on));
+        });
+        pd.on_t_search_edit(|q| {
+            let q = q.to_string();
+            with_ctl(|c| c.prism_search(&q));
+        });
+        pd.on_notes_edit(|q| {
+            let q = q.to_string();
+            with_ctl(|c| c.prism_notes(&q));
+        });
+    }
     win.global::<crate::shell::ui::PrismData>()
         .on_menu(|id, x, y, w, h| {
             let id = id.to_string();

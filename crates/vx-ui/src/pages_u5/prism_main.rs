@@ -7,7 +7,7 @@ use crate::shell::ui::{PAct, PrismData};
 use serde_json::Value;
 use slint::ComponentHandle;
 
-fn act(id: &str, label: &str, icon: &str, arrow: bool, enabled: bool) -> PAct {
+pub(super) fn act(id: &str, label: &str, icon: &str, arrow: bool, enabled: bool) -> PAct {
     PAct {
         id: ss(id),
         label: ss(label),
@@ -18,7 +18,7 @@ fn act(id: &str, label: &str, icon: &str, arrow: bool, enabled: bool) -> PAct {
     }
 }
 
-fn gap() -> PAct {
+pub(super) fn gap() -> PAct {
     PAct {
         id: ss(""),
         label: ss(""),
@@ -260,6 +260,9 @@ impl Ctl {
         if what.starts_with("win-") {
             return self.on_prism_window(what);
         }
+        if let Some(id) = what.strip_prefix("t:") {
+            return self.prism_tab_act(id);
+        }
         let Some(id) = self.tiles.as_ref().and_then(|v| v.sel.clone()) else {
             return;
         };
@@ -324,15 +327,31 @@ impl Ctl {
             count: 0,
             alert: false,
         };
+        // Prism's own pages have no native tab to rename: they are made here
+        let own = |id: &str, text: String| crate::shell::ui::TabInfo {
+            id: ss(id),
+            text: ss(&text),
+            disabled: false,
+            count: 0,
+            alert: false,
+        };
+        let horizon = self.page.as_ref().is_some_and(|p| p.horizon);
         [
             named("console", t("prismlayout.minecraft_log")),
+            Some(own("version", t("prismlayout.version"))),
             named("mods", t("common.mods")),
+            Some(own("resourcepacks", t("packs.resource_packs"))),
+            Some(own("shaderpacks", t("packs.shader_packs"))),
+            Some(own("notes", t("prismlayout.notes"))),
             named("worlds", t("instance.worlds")),
+            (!horizon).then(|| own("servers", t("prismlayout.servers"))),
             named("screenshots", t("instance_screenshots.screenshots")),
             named("settings", t("common.settings")),
             Some(head),
             by("overview"),
             by("health"),
+            (!horizon).then(|| own("modpack", t("prismlayout.modpack"))),
+            (!horizon).then(|| own("performance", t("prismlayout.performance"))),
             by("appearance"),
         ]
         .into_iter()

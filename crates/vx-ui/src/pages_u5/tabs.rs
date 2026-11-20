@@ -133,7 +133,7 @@ fn queue(job: Job) {
 }
 
 impl Ctl {
-    fn page_id(&self) -> String {
+    pub(super) fn page_id(&self) -> String {
         self.page.as_ref().map(|p| p.id.clone()).unwrap_or_default()
     }
 
@@ -183,7 +183,13 @@ impl Ctl {
                 self.load_health(true);
                 self.load_verify();
             }
-            "settings" => self.load_perf(),
+            "settings" | "performance" => self.load_perf(),
+            "version" | "resourcepacks" | "shaderpacks" | "notes" => self.load_prism_tab(tab),
+            "servers" => self.load_worlds(),
+            "modpack" => {
+                self.load_mods();
+                self.load_modpack();
+            }
             _ => {}
         }
     }
@@ -415,7 +421,7 @@ impl Ctl {
         });
     }
 
-    fn pick_loader_dialog(&mut self) {
+    pub(super) fn pick_loader_dialog(&mut self) {
         let Some(p) = &self.page else { return };
         let picker = std::rc::Rc::new(std::cell::RefCell::new((
             u5::loader::Picker::new(&p.instance),
@@ -2566,7 +2572,12 @@ impl Ctl {
         let mut b = field("button", "delete", &dact);
         b.danger = true;
         f.push(b);
-        d.set_settings_groups(model(groups(f, false)));
+        let mut g = groups(f, false);
+        // Prism has Performance as a page of its own: the second card
+        if w.global::<crate::shell::ui::Skin>().get_prism() && !p.horizon && g.len() > 2 {
+            d.set_perf_groups(model(vec![g.remove(1)]));
+        }
+        d.set_settings_groups(model(g));
     }
 
     fn setting_event(&mut self, key: &str, ev: FieldEv) {
