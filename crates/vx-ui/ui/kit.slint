@@ -1604,7 +1604,7 @@ export component PScrollbar inherits Rectangle {
         border-radius: 2px;
         background: tp.pressed || tp.has-hover ? Theme.border : Theme.surface-3;
         tp := TouchArea {
-            pressed => { root.grab = self.mouse-y; }
+            changed pressed => { if self.pressed { root.grab = self.mouse-y; } }
             moved => {
                 root.scroll-to(clamp(root.range * ((parent.y + self.mouse-y - root.grab - 14px) / max(1px, root.track - root.thumb)), 0px, root.range));
             }
