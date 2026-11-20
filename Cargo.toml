@@ -42,3 +42,7 @@ opt-level = 2
 incremental = true
 debug = 0
 strip = false
+
+# The Slint-generated vx-ui crate is one huge compile (10 GB, ~10 min at opt 2); opt 1 trades some render speed for a faster, lighter build.
+[profile.fastrel.package.vx-ui]
+opt-level = 1
