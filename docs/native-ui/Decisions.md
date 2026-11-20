@@ -434,3 +434,13 @@ Left different (reasons):
 - Backdrop is a plain dim, not the reference's posterised blur (PLAN.md Q6).
 - `cargo test -p vx-ui` still fails `u9::clickable_elements_have_a_role_and_a_name` on two XMCL areas (`layout_xmcl_discover.slint:135,378`),
   not Leather's; the rest of the suite passes. `cargo xtask uiledger check` passes; fmt and clippy -D warnings clean (before the last two slint-only edits).
+
+## X3: XMCL fidelity pass (Home, Settings, Discover, Instance) against docs/layouts/xmcl/reference
+True limits left, everything else was matched in `layout_xmcl*.slint`, `settings.slint`:
+- Window minimise/maximise/close are not in the XMCL system bar: VortexMC's own title bar draws them.
+- No "hub" rail icon, AI-agent or Multiplayer rail entries, Feedback is kept; no friends panel under the player card.
+- Discover keeps VortexMC's Mods/Modpacks/Shaders/Resource/Data tabs; no FTB source, no Mod loaders card, no per-category glyphs (the data has none); the "Latest Minecraft Version" mark is a green tag glyph, not the grass-block picture.
+- Search field border and placeholder text come from the shared Field and the backend string.
+- Settings pages keep VortexMC's cards and group labels in the menu (11 sections need them); the page hint line is hidden in this layout.
+- Instance settings menu rows carry no glyphs (the tab model has no icon field); the Content card has no Updates tab.
+- Home content is data-dependent (release-note text, instances); the reference's empty state cannot be shot with seeded data.
