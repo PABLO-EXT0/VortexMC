@@ -562,8 +562,9 @@ export component LeatherAccounts inherits Rectangle {
     LeatherHome { width: parent.width; height: parent.height; }
     Rectangle { background: #000000b4; TouchArea { clicked => { Skin.modal-close(); } } }
     if root.view == "list": LeatherModal {
-        x: (parent.width - self.width) / 2;
-        y: (parent.height - self.height) / 2;
+        // centred on the window, not on the area under the bar and beside the rail (Reference/AddAccount*.png)
+        x: (parent.width - self.width) / 2 - 104px;
+        y: (parent.height - self.height) / 2 - 24px;
         close => { Skin.modal-close(); }
         HorizontalLayout {
             spacing: 24px;
@@ -583,8 +584,9 @@ export component LeatherAccounts inherits Rectangle {
     }
     if root.view == "add": LeatherModal {
         w: 560px;
-        x: (parent.width - self.width) / 2;
-        y: (parent.height - self.height) / 2;
+        // centred on the window, not on the area under the bar and beside the rail (Reference/AddAccount*.png)
+        x: (parent.width - self.width) / 2 - 104px;
+        y: (parent.height - self.height) / 2 - 24px;
         close => { root.view = "list"; Skin.modal-close(); }
         VerticalLayout {
             spacing: 6px;
@@ -600,8 +602,9 @@ export component LeatherAccounts inherits Rectangle {
     }
     if root.view == "offline": LeatherModal {
         w: 560px;
-        x: (parent.width - self.width) / 2;
-        y: (parent.height - self.height) / 2;
+        // centred on the window, not on the area under the bar and beside the rail (Reference/AddAccount*.png)
+        x: (parent.width - self.width) / 2 - 104px;
+        y: (parent.height - self.height) / 2 - 24px;
         close => { root.view = "list"; Skin.modal-close(); }
         VerticalLayout {
             spacing: 8px;
