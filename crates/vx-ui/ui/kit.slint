@@ -1614,6 +1614,9 @@ export component PScrollbar inherits Rectangle {
         y: up ? 0px : parent.height - 14px;
         height: 14px;
         background: ba.has-hover ? Theme.surface-3 : Theme.surface-2;
+        accessible-role: button;
+        accessible-label: up ? "Scroll up" : "Scroll down";
+        accessible-action-default => { root.scroll-to(clamp(root.offset + (up ? -48px : 48px), 0px, root.range)); }
         Path {
             x: 3px; y: 4px; width: 8px; height: 6px;
             viewbox-width: 8; viewbox-height: 6;
