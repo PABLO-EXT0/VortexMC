@@ -130,12 +130,9 @@ component FilterCard inherits Rectangle {
         spacing: 10px;
         Rectangle {
             height: 24px;
-            accessible-role: root.foldable ? AccessibleRole.button : AccessibleRole.none;
-            accessible-label: root.title;
-            accessible-action-default => { if root.foldable { root.open = !root.open; } }
             Overline { x: 0px; text: root.title.to-uppercase(); height: parent.height; vertical-alignment: center; }
             if root.foldable: MI { x: parent.width - self.width; name: root.open ? "chevron-up" : "chevron-down"; size: 24px; tint: Theme.text-1; }
-            if root.foldable: TouchArea { mouse-cursor: pointer; clicked => { root.open = !root.open; } }
+            if root.foldable: Rectangle { accessible-role: button; accessible-label: root.title; accessible-action-default => { root.open = !root.open; } TouchArea { mouse-cursor: pointer; clicked => { root.open = !root.open; } } }
         }
         @children
     }
