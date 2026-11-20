@@ -77,13 +77,19 @@ fn prism_colour(name: &str) -> Option<(&'static str, bool)> {
     Some(match name {
         "play" | "check" | "plus" | "zap" => ("#3fb950", false),
         "square" | "x" | "trash-2" => ("#e5534b", name == "square"),
-        "settings" | "download" | "circle-help" | "refresh-cw" | "globe" | "info" | "monitor" => {
-            ("#4aa3e8", matches!(name, "settings" | "circle-help" | "globe" | "info" | "monitor"))
-        }
+        "settings" | "download" | "circle-help" | "refresh-cw" | "globe" | "info" | "monitor" => (
+            "#4aa3e8",
+            matches!(
+                name,
+                "settings" | "circle-help" | "globe" | "info" | "monitor"
+            ),
+        ),
         "pencil" | "flag" | "sun" | "bell" => ("#f0a030", name != "pencil"),
         "folder" | "hard-drive" => ("#e0b050", true),
         "box" | "layers" | "house" => ("#c0804a", true),
-        "copy" | "upload" | "shield-check" | "heart" => ("#58b86a", name != "copy" && name != "upload"),
+        "copy" | "upload" | "shield-check" | "heart" => {
+            ("#58b86a", name != "copy" && name != "upload")
+        }
         "user" | "compass" | "cpu" | "wrench" | "scroll-text" | "palette" | "external-link"
         | "rotate-ccw" | "search" => ("#b79bef", matches!(name, "user" | "palette" | "cpu")),
         _ => return None,
@@ -99,7 +105,11 @@ pub fn prism_svg(name: &str, size: u32) -> Option<String> {
     let (c, fill) = prism_colour(name)?;
     let svg = svg(name, size, c)?;
     Some(if fill {
-        svg.replacen("fill=\"none\"", &format!("fill=\"{c}\" fill-opacity=\"0.3\""), 1)
+        svg.replacen(
+            "fill=\"none\"",
+            &format!("fill=\"{c}\" fill-opacity=\"0.3\""),
+            1,
+        )
     } else {
         svg
     })

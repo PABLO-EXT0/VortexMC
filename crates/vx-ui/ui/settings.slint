@@ -222,8 +222,8 @@ export component U7Page inherits Rectangle {
                 x: parent.width - self.width;
                 height: parent.height;
                 content: sf.content-height;
-                offset: -sf.viewport-y;
-                scroll-to(v) => { sf.viewport-y = -v; }
+                offset: -sf.content-y;
+                scroll-to(v) => { sf.content-y = -v; }
               }
               sf := Flickable {
                 width: Skin.prism ? parent.width - 14px : parent.width;

@@ -530,4 +530,17 @@ export component LayoutChrome inherits Rectangle {
         edge-top: true;
         if Skin.prism: PrismStatus { }
     }
+    // Prism's modal dialogs dim the whole window: the toolbar and the news and status bars too
+    if Skin.modal-prism: Rectangle {
+        y: 0px;
+        height: LayoutTheme.top-h;
+        background: LayoutTheme.bg.with-alpha(0.6);
+        TouchArea { }
+    }
+    if Skin.modal-prism: Rectangle {
+        y: root.height - root.foot-h;
+        height: root.foot-h;
+        background: LayoutTheme.bg.with-alpha(0.6);
+        TouchArea { }
+    }
 }

@@ -350,7 +350,10 @@ impl Ctl {
     /// Prism draws its Settings and Accounts dialogs over the instances window: load that window behind them
     /// (the real page, dimmed by the shell), and leave the page id as the route had it.
     fn prism_backdrop(&mut self, page: &str) {
-        if self.ui().is_some_and(|w| w.global::<crate::shell::ui::Skin>().get_prism()) {
+        if self
+            .ui()
+            .is_some_and(|w| w.global::<crate::shell::ui::Skin>().get_prism())
+        {
             self.mount_instances();
             if let Some(w) = self.ui() {
                 w.global::<IData>().set_page(ss(page));
@@ -381,7 +384,16 @@ pub fn install(win: &AppWindow, core: Arc<Core>, data_dir: PathBuf) {
     });
     d.on_coloured(|n: SharedString| crate::icons::has_prism_colour(&n));
     d.on_icon_colour(|name: SharedString, size: f32| {
-        svg_image(crate::icons::prism_svg(&name, if size <= 18.0 { 16 } else if size <= 22.0 { 20 } else { 24 }))
+        svg_image(crate::icons::prism_svg(
+            &name,
+            if size <= 18.0 {
+                16
+            } else if size <= 22.0 {
+                20
+            } else {
+                24
+            },
+        ))
     });
     d.on_block(|key: SharedString, size: f32| {
         svg_image(crate::icons::block_svg(&key, size.max(8.0) as u32))
