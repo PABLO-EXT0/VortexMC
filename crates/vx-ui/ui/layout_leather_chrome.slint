@@ -15,7 +15,7 @@ export component LeatherBar inherits Rectangle {
     in property <string> chip-label;
     in property <image> chip-face;
     callback chip-clicked();
-    background: root.panel;
+    background: Theme.bg.mix(root.panel, 0.1);
     clip: true;
     accessible-role: groupbox;
     Rectangle { y: parent.height - 1px; height: 1px; background: Theme.border.mix(Theme.bg, 0.5); }
@@ -52,7 +52,7 @@ export component LeatherBar inherits Rectangle {
         border-radius: 8px;
         border-width: 1px;
         border-color: Theme.border;
-        background: ca.has-hover ? Theme.surface-3 : Theme.surface-2;
+        background: ca.has-hover ? Theme.surface-3 : Theme.surface-1;
         accessible-role: button;
         accessible-label: root.chip-label;
         accessible-action-default => { root.chip-clicked(); }
@@ -92,7 +92,7 @@ export component LeatherRail inherits Rectangle {
     in property <[NavEntry]> foot;
     in property <string> nav-label;
     callback navigate(string);
-    background: root.panel;
+    background: Theme.bg.mix(root.panel, 0.1);
     clip: true;
     Rectangle { x: parent.width - 1px; width: 1px; background: Theme.border.mix(Theme.bg, 0.5); }
     VerticalLayout {
