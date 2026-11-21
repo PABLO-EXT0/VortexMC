@@ -600,7 +600,7 @@ export component CritHome inherits Rectangle {
                 }
                 for n in U4.log-notes: VerticalLayout {
                     spacing: 6px;
-                    if n.head != "": Text { text: n.head; color: Theme.text-1; font-size: 20px; font-weight: 700; overflow: elide; }
+                    if n.head != "": Text { text: n.head; color: Theme.text-1; font-size: 18px; font-weight: 700; overflow: elide; }
                     if n.head != "": Rectangle { height: 1px; background: Skin.rule; }
                     if !n.extra || U4.log-open: WrapText { text: n.text; ink: Theme.text-2; font-size: 13px; }
                 }
