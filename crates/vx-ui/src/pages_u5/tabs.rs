@@ -326,7 +326,7 @@ impl Ctl {
     }
 
     /// A task that changes mods: progress is on the page, the list reloads when it is done.
-    fn mods_task(&mut self, task: &str, done: impl FnOnce(&mut Ctl) + 'static) {
+    pub(super) fn mods_task(&mut self, task: &str, done: impl FnOnce(&mut Ctl) + 'static) {
         if let Some(p) = self.page.as_mut() {
             p.mods.busy = true;
         }
@@ -389,12 +389,20 @@ impl Ctl {
                 }
             }),
             "update" => self.mod_update(vec![key.into()], Some(title)),
-            "versions" => self.toast_info(
-                &m["title"]
-                    .as_str()
-                    .map(|t| mods::updating_toast(t).replace("Updating", "Versions of"))
-                    .unwrap_or_default(),
-            ),
+            "open" => {
+                let url = project_url(&m);
+                if !url.is_empty() {
+                    self.run(
+                        crate::u5::call("open_content_page", vec![json!(url)]),
+                        |c, r| {
+                            if let Err(e) = r {
+                                c.toast_error(&e.message);
+                            }
+                        },
+                    );
+                }
+            }
+            "versions" => self.versions_open(&m),
             _ => {}
         }
     }
@@ -639,6 +647,7 @@ impl Ctl {
         } - 32.0;
         let wrapped = inner <= 600.0 && !crate::skin::prism_on(); // Prism: one 25 px table row
         let busy = p.mods.busy || running;
+        let crit = crate::layout_crit::on() && crate::layout_leather::addons_view("instance");
         let all: Vec<mods::Row> = rows
             .iter()
             .map(|m| mods::row(m, p.mods.updates.get(m["path"].as_str().unwrap_or(""))))
@@ -727,6 +736,24 @@ impl Ctl {
             acts.push(act("remove", "trash-2", "", !busy, false));
             ir.acts = model(acts);
             ir.acts_sub = model(sub_acts);
+            // Crit's View addons (ViewAddonbutton.png): name and version, the file, then "open the page" and "change version"
+            if crit {
+                let url = project_url(m);
+                ir.toggle = -1;
+                ir.dim = false;
+                ir.badges = model(vec![]);
+                ir.sub = ss(m["file"].as_str().unwrap_or(""));
+                ir.extra = ss(m["version"].as_str().unwrap_or(""));
+                let mut a = vec![];
+                if !url.is_empty() {
+                    a.push(act("open", "external-link", "", true, false));
+                }
+                if r.can_versions {
+                    a.push(act("versions", "arrow-up-down", "", !busy, false));
+                }
+                ir.acts = model(a);
+                ir.acts_sub = model(vec![]);
+            }
             out.push(ir);
         }
         d.set_mod_rows(model(out));
@@ -3433,6 +3460,7 @@ impl Ctl {
                 }
                 a => self.mod_action(key, a),
             },
+            "versions" => self.versions_act(key, action),
             "worlds" => self.world_pick(key, action),
             "worlds-head" => match action {
                 "backup-instance" => self.world_run(
@@ -3779,5 +3807,19 @@ impl Ctl {
             None => {}
         }
         self.render_console();
+    }
+}
+
+/// The page of a tracked mod on the site it came from (`addons_modal.js` URLS); empty when it is not tracked.
+fn project_url(m: &Value) -> String {
+    let id = m["project_id"].as_str().unwrap_or("");
+    if !m["tracked"].as_bool().unwrap_or(false) || id.is_empty() {
+        return String::new();
+    }
+    let id = crate::router::percent_encode(id);
+    match m["source"].as_str().unwrap_or("") {
+        "modrinth" => format!("https://modrinth.com/project/{id}"),
+        "curseforge" => format!("https://www.curseforge.com/projects/{id}"),
+        _ => String::new(),
     }
 }

@@ -8,7 +8,7 @@ import { XM, XInst, XMeta, XRow, XShot, XmclHome } from "layout_xmcl.slint";
 import { XmclInstance } from "layout_xmcl_instance.slint";
 import { XmclDiscover } from "layout_xmcl_discover.slint";
 import { PrismDiscover } from "layout_prism_browse.slint";
-import { CritData, CritBack, CritInstances, CritHome, CritAccounts, CritSettings, CritNew } from "layout_crit.slint";
+import { CritData, CritBack, CritInstances, CritHome, CritServers, CritAccounts, CritSettings, CritNew } from "layout_crit.slint";
 import { CritSkins } from "layout_crit_skins.slint";
 import { CritInstance } from "layout_crit_instance.slint";
 import { LeatherHome } from "layout_leather_home.slint";
@@ -174,7 +174,7 @@ export component AppWindow inherits Window {
                 }
             }
             // Crit's pattern (or the Home artwork) behind every page
-            if CritData.on: CritBack { home: U4.route == "home" && IData.page == ""; }
+            if CritData.on: CritBack { home: (U4.route == "home" && IData.page == "") || (Skin.modal && CritData.behind == "home"); }
             // the Instances page: its own route, and (once only) the window Prism's Settings dialog floats over
             if (IData.page == "instances" && !Skin.leather && !CritData.on) || (Skin.modal-prism && IData.page != "instance"): InstancesPage {
                 x: Skin.modal ? 0px : (Skin.centred ? (parent.width - self.width) / 2 : 0px);
@@ -184,13 +184,18 @@ export component AppWindow inherits Window {
             // Leather's modals float over the page they opened from (the Instances list behind an instance, Home behind Settings)
             if Skin.leather && Skin.modal && IData.page == "instance": LeatherInstances { width: parent.width; height: parent.height; }
             if Skin.leather && Skin.modal && IData.page != "instance": LeatherHome { width: parent.width; height: parent.height; }
+            // Crit's modals float over the page they opened from (Settings.png: Servers behind it; ViewAddonbutton.png: Instances)
+            if CritData.on && Skin.modal && CritData.behind == "home": CritHome { width: parent.width; height: parent.height; }
+            if CritData.on && Skin.modal && CritData.behind == "instances": CritInstances { width: parent.width; height: parent.height; }
+            if CritData.on && Skin.modal && CritData.behind == "servers": CritServers { width: parent.width; height: parent.height; }
+            if CritData.on && Skin.modal && CritData.behind == "skin": CritSkins { width: parent.width; height: parent.height; }
             // Crit's modal routes dim the page and frame Settings and Accounts
             if Skin.modal && !Skin.modal-full: Rectangle {
                 x: CritData.on ? -(LayoutTheme.rail ? LayoutTheme.rail-w : 0px) : 0px;
                 y: CritData.on ? -LayoutTheme.top-h : 0px;
                 width: CritData.on ? root.width : parent.width;
                 height: CritData.on ? root.height : parent.height;
-                background: Theme.bg.with-alpha(Skin.modal-prism ? 0.82 : 0.78);
+                background: Theme.bg.with-alpha(Skin.modal-prism ? 0.82 : CritData.on ? 0.88 : 0.78);
                 TouchArea { clicked => { Skin.modal-close(); } }
             }
             // the page column: Crit and Leather cap it at 980 px (Leather centres it), the rest use the whole width
@@ -199,7 +204,7 @@ export component AppWindow inherits Window {
                 height: Skin.modal-full ? parent.height : Skin.modal && CritData.on && CritData.frame == "accounts" ? min(CritData.frame-h, parent.height - 32px) : Skin.modal ? Skin.modal-h : parent.height;
                 x: Skin.modal ? (CritData.on || Skin.leather ? (parent.width - (LayoutTheme.rail ? LayoutTheme.rail-w : 0px)) / 2 - self.width / 2 : (parent.width - self.width) / 2) : (Skin.centred ? (parent.width - self.width) / 2 : 0px);
                 y: Skin.modal ? (CritData.on || Skin.leather ? (parent.height - LayoutTheme.top-h) / 2 - self.height / 2 : (parent.height - self.height) / 2) : 0px;
-                visible: !(Skin.leather && LeatherData.addons-view && IData.tab == "mods");
+                visible: !((Skin.leather || CritData.on) && LeatherData.addons-view && IData.tab == "mods");
                 background: Skin.modal ? Theme.surface-1 : transparent;
                 border-radius: Skin.modal && !Skin.modal-full && !Skin.modal-prism ? 22px : 0px;
                 border-width: Skin.modal-prism ? 2px : Skin.modal && !Skin.modal-full ? 1px : 0px;
@@ -335,15 +340,16 @@ export component AppWindow inherits Window {
                     if CritData.on && CritData.frame == "settings" && IData.page == "settings": CritSettings { width: parent.width; height: parent.height; }
                     if U4.route == "accounts" && Skin.prism: PrismAccounts { width: parent.width; height: parent.height; }
                     if U4.route == "home" && Skin.xmcl: XmclHome { width: parent.width; height: parent.height; }
+                    if U4.route == "servers" && CritData.on: CritServers { width: parent.width; height: parent.height; }
                     if U4.route == "skin" && CritData.on: CritSkins { width: parent.width; height: parent.height; }
                     if U4.route == "home" && CritData.on && !CritData.new-open: CritHome { width: parent.width; height: parent.height; }
                     if U4.route == "home" && Skin.leather: LeatherHome { width: parent.width; height: parent.height; }
                     pages-u4 := PagesU4 { width: parent.width; height: parent.height; home-custom: CritData.on; }
                 }
             }
-            if Skin.leather && LeatherData.addons-view && IData.page == "instance" && IData.tab == "mods": LeatherViewAddons {
+            if (Skin.leather || CritData.on) && LeatherData.addons-view && IData.page == "instance" && IData.tab == "mods": LeatherViewAddons {
                 width: min(700px, parent.width - 32px);
-                height: min(656px, parent.height - 48px);
+                height: CritData.on ? min(656px, root.height - 196px) : min(656px, parent.height - 48px);
                 x: (parent.width - (LayoutTheme.rail ? LayoutTheme.rail-w : 0px)) / 2 - self.width / 2;
                 y: (parent.height - LayoutTheme.top-h) / 2 - self.height / 2;
             }

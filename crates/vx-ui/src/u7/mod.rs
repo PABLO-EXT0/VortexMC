@@ -291,6 +291,8 @@ pub enum Act {
     /// Read the file at this path, then `settings::file_loaded`.
     File(settings::FileKind, String),
     ThemeName(String),
+    /// Crit's Main installation: this instance becomes the current one.
+    Main(String),
     /// `export_theme`: shows the saved path under the button.
     ExportTheme(Call),
     /// Picking a layout saves its look, then the window is rebuilt (the JS reloaded the page).
@@ -324,6 +326,8 @@ pub enum Act {
 #[derive(Clone, Debug)]
 pub enum Done {
     Reload,
+    /// An instance setting was saved: keep it in the rail's copy of the instance, then redraw.
+    Instance(String, Value),
     Toast(String),
     Nothing,
     /// `adopt` the answer as the new config.

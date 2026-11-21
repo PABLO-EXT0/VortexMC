@@ -387,7 +387,7 @@ fn the_shell_renders_everywhere_matches_every_golden_and_navigates_and_the_soak_
             h.window()
                 .global::<LayoutTheme>()
                 .invoke_navigate(item.id.clone().into());
-            let want = vx_ui::layouts::href_for(&item.id);
+            let want = vx_ui::layouts::href_for_in(layout, &item.id);
             assert_eq!(
                 *hashes.borrow(),
                 vec![want.clone()],

@@ -342,6 +342,10 @@ impl Shell {
             nav.route.map_or("", |r| r.id),
             nav.location.query.get("id").map(String::as_str),
         );
+        // `view=addons` opens the View addons dialog of Crit and Leather (the row button's shot hook)
+        if nav.location.query.get("view").map(String::as_str) == Some("addons") {
+            crate::layout_leather::set_addons_view(true);
+        }
         crate::u6host::route_changed(nav.route.map_or("", |r| r.id), &nav.location.query);
         crate::ui_u4::navigated(nav.route.map_or("", |r| r.id), &nav.location.query);
         let q = nav

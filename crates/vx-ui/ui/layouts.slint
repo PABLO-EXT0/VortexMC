@@ -344,7 +344,7 @@ component Bar inherits Panel {
         if LayoutTheme.history-on: HorizontalLayout {
             horizontal-stretch: 1;
             alignment: start;
-            spacing: 2px;
+            spacing: 15px;
             y: (parent.height - self.height) / 2;
             VerticalLayout { alignment: center; ArrowButton { label: LayoutTheme.back-label; enabled: LayoutTheme.can-back; glyph: LayoutTheme.arrow-back; clicked => { LayoutTheme.history-step(-1); } } }
             VerticalLayout { alignment: center; ArrowButton { label: LayoutTheme.forward-label; enabled: LayoutTheme.can-forward; glyph: LayoutTheme.arrow-forward; clicked => { LayoutTheme.history-step(1); } } }

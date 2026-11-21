@@ -123,6 +123,7 @@ impl Page {
 
 impl Ctl {
     pub fn mount_instance(&mut self, query: &BTreeMap<String, String>) {
+        self.versions_close();
         let id = query.get("id").cloned().unwrap_or_default();
         let (focus, tab) = (query.get("focus").cloned(), query.get("tab").cloned());
         if let Some(w) = self.ui() {
@@ -252,7 +253,13 @@ impl Ctl {
         d.set_sky_ly(sky.light.1);
         crate::shell_layout::set_title(&w, &plate.page_title);
         d.set_name(ss(&plate.name));
-        d.set_subtitle(ss(&plate.sub));
+        // Crit's View addons dialog names the version line "26.2 · Fabric 0.20.1"
+        let sub = if crate::layout_crit::on() {
+            crate::layout_crit::row_meta(&p.instance)
+        } else {
+            plate.sub.clone()
+        };
+        d.set_subtitle(ss(&sub));
         d.set_channel(ss(plate.channel.as_deref().unwrap_or("")));
         d.set_status_id(ss(plate.status.id));
         d.set_status_kind(ss(plate.status.kind));

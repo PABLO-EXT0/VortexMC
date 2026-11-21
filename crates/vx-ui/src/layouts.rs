@@ -209,6 +209,15 @@ pub fn href_for(id: &str) -> String {
     }
 }
 
+/// `href_for` in a layout: Crit has a Servers page of its own (critlayout/servers.js), Leather's Servers is Horizon's page.
+pub fn href_for_in(layout: &str, id: &str) -> String {
+    if layout == "critlayout" && id == "servers" {
+        "#/servers".into()
+    } else {
+        href_for(id)
+    }
+}
+
 fn ni(id: &str, key: &str, icon: &str, pages: &[&str]) -> NavItem {
     NavItem {
         id: id.into(),
