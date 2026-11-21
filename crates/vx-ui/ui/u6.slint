@@ -519,6 +519,8 @@ export component U6Host inherits Rectangle {
     property <bool> wide: root.width - Theme.space-5 * 2 >= 880px;
     if !(Skin.xmcl && U6Data.page == "discover" && U6Data.xd-on): VerticalLayout {
         padding: Skin.prism ? 8px : Theme.space-5;
+        // the default look scrolls to the window's bottom edge
+        padding-bottom: !(Skin.prism || Skin.xmcl || Skin.crit || Skin.leather) ? 0px : Skin.prism ? 8px : Theme.space-5;
         // the Horizon pages are a 1100 px column, centred (the web page width cap)
         padding-left: Skin.prism ? 8px : U6Data.page == "horizon" ? max(Theme.space-5, (parent.width - 1100px) / 2) : Theme.space-5;
         padding-right: Skin.prism ? 8px : U6Data.page == "horizon" ? max(Theme.space-5, (parent.width - 1100px) / 2) : Theme.space-5;
@@ -702,7 +704,7 @@ export component U6Host inherits Rectangle {
                   }
                 Flickable {
                     opacity: U6Data.dimmed ? 0.55 : 1;
-                    content-height: max(U6Data.cards-total, U6Data.rows-total) + (U6Data.more-label != "" ? 56px : 0px);
+                    content-height: max(U6Data.cards-total, U6Data.rows-total) + (U6Data.more-label != "" ? 56px : 0px) + (!(Skin.prism || Skin.xmcl || Skin.crit || Skin.leather) ? Theme.space-5 : 0px);
                     init => { U6Data.scrolled(-self.content-y, self.height, self.width); } // a width that never changes is never reported by `changed`
                     changed content-y => { U6Data.scrolled(-self.content-y, self.height, self.width); }
                     changed height => { U6Data.scrolled(-self.content-y, self.height, self.width); }

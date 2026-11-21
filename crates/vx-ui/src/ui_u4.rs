@@ -3636,6 +3636,7 @@ fn wire(u: &U4<'_>) {
     u.on_account_toggle(account_toggle);
     u.on_account_pick(account_pick);
     u.on_account_manage_clicked(account_manage);
+    u.on_nametag_clicked(|| navigate("#/skin"));
     u.on_now_stop(now_stop);
     u.on_inst_open(inst_open);
     u.on_inst_play(inst_play);

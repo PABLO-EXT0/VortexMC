@@ -221,7 +221,7 @@ fn num(ui: &Value, k: &str) -> Option<f64> {
             .or_else(|| v.as_str().and_then(|s| s.parse().ok()))
     })
 }
-fn theme_of(ui: &Value) -> &str {
+pub(crate) fn theme_of(ui: &Value) -> &str {
     ui["theme"]
         .as_str()
         .filter(|s| !s.is_empty())

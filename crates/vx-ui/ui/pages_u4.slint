@@ -311,6 +311,7 @@ export global U4 {
     callback account-toggle();
     callback account-pick(int);
     callback account-manage-clicked();
+    callback nametag-clicked();
     callback now-stop(int);
     callback inst-open(int);
     callback inst-play(int);
@@ -827,17 +828,21 @@ export component HomeLaunch inherits VerticalLayout {
         spacing: Theme.space-2;
         HorizontalLayout {
             alignment: center;
-            spacing: 2px;
+            spacing: 0px;
             Btn {
                 label: U4.launch-phase == "preparing" ? U4.launch-step : U4.launch-phase == "running" ? U4.stop-label : U4.launch-label;
                 icon: U4.launch-phase == "running" ? "square" : "play";
                 variant: U4.launch-phase == "running" ? "danger" : "primary";
-                size: "lg";
+                size: "xl";
+                border-top-right-radius: 0px;
+                border-bottom-right-radius: 0px;
+                border-top-left-radius: Theme.radius-lg;
+                border-bottom-left-radius: Theme.radius-lg;
                 progress: U4.launch-phase == "preparing" ? U4.launch-fill : -1;
-                preferred-width: 220px;
+                preferred-width: 200px;
                 min-width: 120px;
                 horizontal-stretch: 1;
-                max-width: 220px;
+                max-width: 200px;
                 clicked => { if U4.launch-phase == "running" || U4.launch-phase == "preparing" { U4.home-stop(); } else { U4.home-launch(); } }
             }
             Rectangle {
@@ -846,9 +851,14 @@ export component HomeLaunch inherits VerticalLayout {
                 horizontal-stretch: 1;
                 max-width: 240px;
                 clip: true;
-                height: Theme.control-h-lg;
+                height: 60px;
                 background: Theme.surface-2;
-                border-radius: Theme.radius-sm;
+                border-top-left-radius: 0px;
+                border-bottom-left-radius: 0px;
+                border-top-right-radius: Theme.radius-lg;
+                border-bottom-right-radius: Theme.radius-lg;
+                border-width: 1phx;
+                border-color: Theme.border;
                 accessible-role: button;
                 accessible-label: U4.launch-menu-label + " " + U4.launch-name;
                 HorizontalLayout {
@@ -980,12 +990,14 @@ component HomeMain inherits VerticalLayout {
                     VerticalLayout {
                         padding: Theme.space-5;
                         spacing: Theme.space-3;
-                        alignment: center;
+                        alignment: U4.home-has-instance ? stretch : center;
                         // webview .scene-head: top left, left aligned, 34ch wide
                         if U4.home-has-instance: VerticalLayout {
                             spacing: 2px;
                             alignment: start;
-                            Text { text: U4.home-eyebrow; color: Theme.accent-text; font-size: Theme.fs-xs; font-weight: 600; }
+                            // hero.css: 34ch wide once the hero is wide enough to put the player beside it
+                            max-width: parent.width > 600px ? 280px : parent.width;
+                            Text { text: U4.home-eyebrow.to-uppercase(); color: Theme.text-2; font-size: Theme.fs-xs; font-weight: 600; letter-spacing: 0.6px; }
                             Text { text: U4.home-title; color: Theme.text-1; font-size: Theme.fs-xl; font-weight: 600; font-family: Theme.font-display; overflow: elide; accessible-role: text; }
                             WrapText { text: U4.home-meta; ink: Theme.text-2; font-size: Theme.fs-sm; }
                             if U4.home-health != "": HorizontalLayout { alignment: start; Badge { text: U4.home-health; kind: U4.home-health-kind; dot: true; } }
@@ -1002,7 +1014,30 @@ component HomeMain inherits VerticalLayout {
                             min-height: 200px;
                             accessible-role: image;
                             accessible-label: U4.home-figure-label;
-                            Image { source: U4.home-figure; width: parent.width; height: parent.height; image-fit: contain; }
+                            Image { source: U4.home-figure; y: parent.height * 0.14; width: parent.width; height: parent.height * 0.86; image-fit: contain; }
+            // hero.css .scene-tag: the player's name above the head, a pencil that opens the skin page
+            if U4.account-has: Rectangle {
+                x: (parent.width - self.width) / 2;
+                y: parent.height * 0.2 - 46px;
+                width: ntl.preferred-width;
+                height: 32px;
+                border-radius: 16px;
+                border-width: 1phx;
+                border-color: Theme.border;
+                background: Theme.surface-1;
+                accessible-role: button;
+                accessible-label: U4.account-name;
+                accessible-action-default => { U4.nametag-clicked(); }
+                ntl := HorizontalLayout {
+                    padding-left: Theme.space-3;
+                    padding-right: Theme.space-1;
+                    spacing: Theme.space-1;
+                    Text { text: U4.account-name; color: Theme.text-1; font-size: Theme.fs-sm; font-weight: 500; vertical-alignment: center; }
+                    Icon { name: "pencil"; size: 14px; tint: Theme.text-2; y: (parent.height - self.height) / 2; }
+                    Rectangle { width: 4px; }
+                }
+                TouchArea { mouse-cursor: pointer; clicked => { U4.nametag-clicked(); } }
+            }
                             TouchArea {
                                 moved => { U4.figure-move(self.mouse-x / 1px, self.mouse-y / 1px); }
                                 pointer-event(e) => {
