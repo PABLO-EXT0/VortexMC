@@ -193,9 +193,12 @@ impl Ctl {
             more: false,
         };
         let (mut rows, mut map, mut values) = (vec![], vec![], vec![]);
-        let mut h = 12.0f32;
+        // Prism's menus are tight (Folders_Tab.png): 25 px rows, no gaps, as wide as the longest entry
+        let pr = crate::skin::prism_on();
+        let mut h = if pr { 4.0f32 } else { 12.0f32 };
+        let mut wide = 0.0f32;
         for (e, v) in items {
-            h += if rows.is_empty() { 0.0 } else { 2.0 };
+            h += if rows.is_empty() || pr { 0.0 } else { 2.0 };
             match e {
                 Entry::Separator => {
                     rows.push(MenuRow {
@@ -203,7 +206,7 @@ impl Ctl {
                         ..blank()
                     });
                     map.push(None);
-                    h += 9.0;
+                    h += if pr { 5.0 } else { 9.0 };
                 }
                 Entry::Group { label, .. } => {
                     rows.push(MenuRow {
@@ -212,10 +215,23 @@ impl Ctl {
                         ..blank()
                     });
                     map.push(None);
-                    h += 26.0;
+                    h += if pr { 22.0 } else { 26.0 };
                 }
                 Entry::Item(it) => {
-                    h += if it.meta.is_empty() { 32.0 } else { 44.0 };
+                    h += if it.meta.is_empty() {
+                        if pr {
+                            25.0
+                        } else {
+                            32.0
+                        }
+                    } else {
+                        44.0
+                    };
+                    wide = wide.max(
+                        it.label.chars().count() as f32 * 6.6
+                            + it.hint.chars().count() as f32 * 6.0
+                            + 52.0,
+                    );
                     rows.push(MenuRow {
                         kind: "item".into(),
                         label: it.label.as_str().into(),
@@ -248,7 +264,11 @@ impl Ctl {
         d.set_pmenu_aw(at.2);
         d.set_pmenu_ah(at.3);
         d.set_pmenu_h(h + 2.0);
-        d.set_pmenu_w(at.2.max(220.0));
+        d.set_pmenu_w(if pr {
+            at.2.max(wide.max(120.0))
+        } else {
+            at.2.max(220.0)
+        });
         // a menu opened by a "..." button at the right edge lines up with that edge
         d.set_pmenu_end(
             at.2 > 0.0

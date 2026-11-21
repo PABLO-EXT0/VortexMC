@@ -724,7 +724,7 @@ component FieldView inherits Rectangle {
         // Prism's check boxes and radio groups (Settings.png): the box, then its text; a radio group's title above its choices
         if Skin.prism && root.setting && root.f.kind == "switch": Check { checked: root.f.on; label: root.f.label; disabled: !root.f.enabled; toggled(on) => { IData.field-toggled(root.scope, root.f.key, on); } }
         if Skin.prism && root.setting && root.f.kind == "radio": VerticalLayout {
-            spacing: 6px;
+            spacing: 12px;
             WrapText { text: root.f.label; ink: Theme.text-1; }
             for o[i] in root.f.options: HorizontalLayout {
                 padding-left: 8px;
@@ -1825,7 +1825,7 @@ export component InstancePage inherits Rectangle {
             horizontal-stretch: 1;
             if IData.tab == "overview" && !Skin.prism: OverviewTab { }
             if IData.tab == "overview" && Skin.prism: PrismOverview { }
-            if IData.tab == "mods": ModsTab { }
+            if IData.tab == "mods" && !Skin.prism: ModsTab { }
             if IData.tab == "worlds" && !Skin.prism: WorldsTab { }
             if IData.tab == "screenshots" && !Skin.prism: Panel { ShotsTabHost { } }
             if IData.tab == "console" && !Skin.prism: Panel { ConsoleTabHost { } }
@@ -1835,7 +1835,7 @@ export component InstancePage inherits Rectangle {
             if IData.tab == "settings": SheetTab { groups: IData.settings-groups; scope: "settings"; max-w: Skin.prism ? 100000px : 864px; }
             if IData.tab == "appearance": SheetTab { groups: IData.appearance-groups; scope: "appearance"; }
             // Prism's own pages (prismlayout/instance.js paneDefs)
-            if IData.tab == "version" || IData.tab == "resourcepacks" || IData.tab == "shaderpacks" || (Skin.prism && (IData.tab == "worlds" || IData.tab == "servers")): PrismTablePage { }
+            if IData.tab == "version" || (Skin.prism && IData.tab == "mods") || IData.tab == "resourcepacks" || IData.tab == "shaderpacks" || (Skin.prism && (IData.tab == "worlds" || IData.tab == "servers")): PrismTablePage { }
             if IData.tab == "notes": PrismNotes { }
             if IData.tab == "servers" && !Skin.prism: Flickable { content-height: sv.preferred-height + Theme.space-4; sv := VerticalLayout { width: parent.width; ServersCard { } } }
             if IData.tab == "modpack": Flickable { content-height: mp.preferred-height + Theme.space-4; mp := VerticalLayout { width: parent.width; for a[ai] in IData.aside-cards: VerticalLayout { if ai == 2: AsideCard { a: a; } } } }

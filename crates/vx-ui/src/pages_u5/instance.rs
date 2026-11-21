@@ -300,6 +300,7 @@ impl Ctl {
         d.set_tab(ss(p.tab));
         match p.tab {
             "overview" => self.render_overview(),
+            "mods" if crate::skin::prism_on() => self.render_prism_tab(),
             "mods" => self.render_mods(),
             "worlds" | "servers" if crate::skin::prism_on() => self.render_prism_tab(),
             "worlds" => self.render_worlds(),

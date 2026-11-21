@@ -387,7 +387,7 @@ export component Field inherits Rectangle {
     callback committed(string);
     height: Theme.control-h;
     border-radius: Theme.radius-sm;
-    background: Theme.surface-1;
+    background: Skin.prism ? Theme.bg : Theme.surface-1;
     border-width: 1phx;
     border-color: root.invalid ? Theme.danger : ti.has-focus ? Theme.accent : Theme.border;
     opacity: root.disabled ? 0.45 : 1;
@@ -453,7 +453,7 @@ export component Stepper inherits Rectangle {
     callback key(string);
     height: Theme.control-h;
     border-radius: Theme.radius-sm;
-    background: Theme.surface-1;
+    background: Skin.prism ? Theme.bg : Theme.surface-1;
     border-width: 1phx;
     border-color: root.invalid ? Theme.danger : Theme.border;
     HorizontalLayout {
@@ -612,17 +612,18 @@ export component Check inherits Rectangle {
     accessible-action-default => { if !root.disabled { root.checked = !root.checked; root.toggled(root.checked); } }
     HorizontalLayout {
         spacing: Theme.space-2;
+        // Prism (Settings.png): a dark box with a pale tick, a dark disc with a grey dot; the accent only on the row
         Rectangle {
-            width: Skin.prism ? 16px : 18px;
-            height: Skin.prism ? 16px : 18px;
-            y: 1px;
-            border-radius: root.radio ? 9px : Skin.prism ? 0px : 5px;
-            border-width: 1phx;
-            border-color: (root.checked || root.indeterminate) ? Theme.accent : Theme.border;
-            background: (root.checked || root.indeterminate) && !root.radio ? Theme.accent : Theme.surface-1;
-            if root.checked && !root.radio: Icon { name: "check"; size: 14px; tint: Theme.on-accent; x: 1px; y: 1px; }
-            if root.indeterminate && !root.checked: Rectangle { width: 10px; height: 2px; background: Theme.on-accent; }
-            if root.radio && root.checked: Rectangle { width: 8px; height: 8px; border-radius: 4px; background: Theme.accent; }
+            width: Skin.prism ? 13px : 18px;
+            height: Skin.prism ? 13px : 18px;
+            y: Skin.prism ? 2px : 1px;
+            border-radius: root.radio ? self.height / 2 : Skin.prism ? 0px : 5px;
+            border-width: Skin.prism && root.radio ? 0phx : 1phx;
+            border-color: Skin.prism ? Theme.border : (root.checked || root.indeterminate) ? Theme.accent : Theme.border;
+            background: Skin.prism ? Theme.bg : (root.checked || root.indeterminate) && !root.radio ? Theme.accent : Theme.surface-1;
+            if root.checked && !root.radio: Icon { name: "check"; plain: true; size: Skin.prism ? 11px : 14px; tint: Skin.prism ? Theme.text-1 : Theme.on-accent; x: 1px; y: 1px; }
+            if root.indeterminate && !root.checked: Rectangle { width: 10px; height: 2px; background: Skin.prism ? Theme.text-1 : Theme.on-accent; }
+            if root.radio && root.checked: Rectangle { width: Skin.prism ? 5px : 8px; height: Skin.prism ? 5px : 8px; border-radius: self.height / 2; background: Skin.prism ? Theme.text-2 : Theme.accent; }
         }
         if !root.bare: VerticalLayout {
             WrapText { text: root.label; ink: Theme.text-1; }
@@ -668,12 +669,12 @@ export component Switch inherits Rectangle {
     callback toggled(bool);
     // XMCL's switch is the Material 3 one: a 52 x 32 pill, a lilac thumb that grows when on
     // Prism has no switches: a square tick box (kit.js checkbox)
-    width: Skin.prism ? 16px : Skin.xmcl ? 52px : 40px;
-    height: Skin.prism ? 16px : Skin.xmcl ? 32px : 22px;
+    width: Skin.prism ? 13px : Skin.xmcl ? 52px : 40px;
+    height: Skin.prism ? 13px : Skin.xmcl ? 32px : 22px;
     border-radius: Skin.prism ? 0px : self.height / 2;
     border-width: Skin.prism ? 1phx : 0phx;
-    border-color: root.checked ? Theme.accent : Theme.border;
-    background: Skin.prism ? (root.checked ? Theme.accent : Theme.surface-1) : root.checked ? (Skin.xmcl ? Theme.accent.darker(0.35) : Theme.accent) : (Skin.xmcl ? #6b6b6b : Theme.surface-3);
+    border-color: Skin.prism ? Theme.border : root.checked ? Theme.accent : Theme.border;
+    background: Skin.prism ? Theme.bg : root.checked ? (Skin.xmcl ? Theme.accent.darker(0.35) : Theme.accent) : (Skin.xmcl ? #6b6b6b : Theme.surface-3);
     opacity: root.disabled ? 0.45 : 1;
     animate background { duration: Theme.dur-2; }
     accessible-role: switch;
@@ -681,7 +682,7 @@ export component Switch inherits Rectangle {
     accessible-checkable: true;
     accessible-checked: root.checked;
     accessible-action-default => { if !root.disabled { root.checked = !root.checked; root.toggled(root.checked); } }
-    if Skin.prism && root.checked: Icon { name: "check"; size: 12px; tint: Theme.on-accent; x: 1px; y: 1px; }
+    if Skin.prism && root.checked: Icon { name: "check"; plain: true; size: 11px; tint: Theme.text-1; x: 1px; y: 1px; }
     if !Skin.prism: Rectangle {
         property <length> d: Skin.xmcl ? (root.checked ? 24px : 16px) : 16px;
         y: (parent.height - self.height) / 2;
@@ -761,16 +762,16 @@ export component MenuView inherits Rectangle {
     callback chosen(int);
     callback key(string);
     callback typed(string);
-    min-width: 200px;
+    min-width: Skin.prism ? 120px : 200px;
     background: Theme.surface-2;
-    border-radius: Theme.radius;
+    border-radius: Skin.prism ? 0px : Theme.radius;
     border-width: 1phx;
     border-color: Theme.border;
     accessible-role: list;
     accessible-label: root.label;
     VerticalLayout {
-        padding: 6px;
-        spacing: 2px;
+        padding: Skin.prism ? 2px : 6px;
+        spacing: Skin.prism ? 0px : 2px;
         if root.searchable: Field {
             icon: "search";
             placeholder: root.search-placeholder;
@@ -780,11 +781,11 @@ export component MenuView inherits Rectangle {
         }
         if root.rows.length == 0: Text { text: root.empty-text; color: Theme.text-3; }
         for r[i] in root.rows: Rectangle {
-            height: r.kind == "sep" ? 9px : r.kind == "group" ? 26px : r.meta != "" ? 44px : 32px;
-            if r.kind == "sep": Rectangle { y: 4px; height: 1phx; background: Theme.border; }
+            height: r.kind == "sep" ? (Skin.prism ? 5px : 9px) : r.kind == "group" ? (Skin.prism ? 22px : 26px) : r.meta != "" ? 44px : Skin.prism ? 25px : 32px;
+            if r.kind == "sep": Rectangle { y: Skin.prism ? 2px : 4px; height: 1phx; background: Theme.border; }
             if r.kind == "group": Text { text: r.label; color: Theme.text-3; font-size: Theme.fs-xs; font-weight: 600; x: 8px; vertical-alignment: bottom; }
             if r.kind == "item": Rectangle {
-                border-radius: Theme.radius-sm;
+                border-radius: Skin.prism ? 0px : Theme.radius-sm;
                 background: r.current ? (r.danger ? Theme.danger-soft : Theme.accent-soft) : transparent;
                 animate background { duration: Theme.dur-1; }
                 opacity: r.disabled ? 0.45 : 1;
