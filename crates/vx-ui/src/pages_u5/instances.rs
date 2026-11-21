@@ -453,6 +453,17 @@ impl Ctl {
     }
 
     fn open_card_menu(&mut self, id: &str) {
+        if crate::skin::prism_on() {
+            // Prism's own right-click menu; the clicked tile is the selected one
+            if self
+                .tiles
+                .as_ref()
+                .is_some_and(|v| v.sel.as_deref() == Some(id))
+            {
+                let at = self.anchor.unwrap_or((0.0, 0.0, 0.0, 0.0));
+                return self.prism_menu("ctx", at);
+            }
+        }
         let Some(l) = self.list.as_ref() else { return };
         let Some(i) = l.list.iter().find(|i| i["id"] == id).cloned() else {
             return;

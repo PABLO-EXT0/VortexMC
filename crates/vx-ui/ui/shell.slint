@@ -190,7 +190,7 @@ export component AppWindow inherits Window {
                 y: CritData.on ? -LayoutTheme.top-h : 0px;
                 width: CritData.on ? root.width : parent.width;
                 height: CritData.on ? root.height : parent.height;
-                background: Theme.bg.with-alpha(Skin.modal-prism ? 0.6 : 0.78);
+                background: Theme.bg.with-alpha(Skin.modal-prism ? 0.82 : 0.78);
                 TouchArea { clicked => { Skin.modal-close(); } }
             }
             // the page column: Crit and Leather cap it at 980 px (Leather centres it), the rest use the whole width

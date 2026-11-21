@@ -75,6 +75,30 @@ pub fn bar_act(id: &str) {
     with_ctl(|c| c.on_bar(&id));
 }
 
+/// Screenshot tour (`menu:<id>`): a toolbar or instance-bar menu as the real click opens it, anchored where its button is.
+pub fn bar_menu(what: &str) {
+    let (id, rect) = match what {
+        "folders" => ("folders", (152.0, 0.0, 90.0, 38.0)),
+        "help" => ("help", (360.0, 0.0, 70.0, 38.0)),
+        "account" => ("account", (940.0, 0.0, 140.0, 38.0)),
+        "launch" => ("launch", (975.0, 192.0, 120.0, 24.0)),
+        "export" => ("export", (975.0, 324.0, 120.0, 24.0)),
+        _ => ("ctx", (60.0, 130.0, 0.0, 0.0)),
+    };
+    with_ctl(|c| {
+        c.anchor = Some(rect);
+        match id {
+            "launch" | "export" | "account" => c.prism_menu(id, rect),
+            "ctx" => {
+                if let Some(k) = c.tiles.as_ref().and_then(|v| v.sel.clone()) {
+                    c.open_card_menu_pub(&k);
+                }
+            }
+            _ => c.on_bar(id),
+        }
+    });
+}
+
 pub(crate) fn with_ctl<R>(f: impl FnOnce(&mut Ctl) -> R) -> Option<R> {
     let c = CTL.with(|c| c.borrow().clone())?;
     let mut b = c.try_borrow_mut().ok()?;

@@ -93,7 +93,7 @@ impl Ctl {
             act("launch", &t("prismlayout.launch"), "play", true, !run),
             act("kill", &t("prismlayout.kill"), "square", false, run),
             gap(),
-            act("edit", &t("prismlayout.edit"), "settings", false, true),
+            act("edit", &t("prismlayout.edit_dots"), "settings", false, true),
             act(
                 "group",
                 &t("prismlayout.change_group"),
@@ -131,6 +131,9 @@ impl Ctl {
             As(String),
             Safe,
             Export,
+            Bar(&'static str),
+            Rename,
+            Icon,
         }
         let item = |label: &str, icon: &str, off: bool| {
             let mut it = Item::new("m", label);
@@ -182,9 +185,94 @@ impl Ctl {
                     None,
                 ),
             ],
+            // the right-click menu of an instance (Right_click_instance.png): the instance bar's rows, with their shortcuts
+            "ctx" => {
+                let name = self
+                    .list
+                    .as_ref()
+                    .and_then(|l| l.list.iter().find(|i| i["id"] == id.as_str()))
+                    .and_then(|i| i["name"].as_str())
+                    .unwrap_or("")
+                    .to_string();
+                let running = self.running(&id);
+                let with_hint = |label: &str, icon: &str, off: bool, hint: &str| {
+                    let mut it = Item::new("m", label);
+                    it.icon = icon.into();
+                    it.disabled = off;
+                    it.hint = hint.into();
+                    Entry::Item(it)
+                };
+                vec![
+                    (with_hint(&name, "", true, ""), None),
+                    (
+                        with_hint(&t("prismlayout.rename"), "pencil", false, ""),
+                        Some(M::Rename),
+                    ),
+                    (
+                        with_hint(&t("prismlayout.change_icon"), "image", false, ""),
+                        Some(M::Icon),
+                    ),
+                    (Entry::Separator, None),
+                    (
+                        with_hint(&t("prismlayout.launch"), "play", running, ""),
+                        Some(M::Launch),
+                    ),
+                    (
+                        with_hint(&t("prismlayout.kill"), "square", !running, "Ctrl+K"),
+                        Some(M::Bar("kill")),
+                    ),
+                    (
+                        with_hint(&t("prismlayout.edit"), "settings", false, "Ctrl+I"),
+                        Some(M::Bar("edit")),
+                    ),
+                    (
+                        with_hint(
+                            &t("prismlayout.change_group_dots"),
+                            "layers",
+                            false,
+                            "Ctrl+G",
+                        ),
+                        Some(M::Bar("group")),
+                    ),
+                    (
+                        with_hint(&t("prismlayout.folder"), "folder", false, ""),
+                        Some(M::Bar("folder")),
+                    ),
+                    (
+                        with_hint(&t("prismlayout.export_dots"), "upload", false, ""),
+                        Some(M::Export),
+                    ),
+                    (
+                        with_hint(&t("prismlayout.copy_dots"), "copy", true, "Ctrl+D"),
+                        None,
+                    ),
+                    (
+                        with_hint(
+                            &t("common.delete"),
+                            "trash-2",
+                            false,
+                            &t("prismlayout.key_backspace"),
+                        ),
+                        Some(M::Bar("delete")),
+                    ),
+                    (
+                        with_hint(&t("prismlayout.create_shortcut"), "external-link", true, ""),
+                        None,
+                    ),
+                ]
+            }
             _ => return,
         };
+        let inst = self
+            .list
+            .as_ref()
+            .and_then(|l| l.list.iter().find(|i| i["id"] == id.as_str()))
+            .cloned()
+            .unwrap_or_default();
         self.popup_menu(&t("prismlayout.launch"), at, items, move |c, m| match m {
+            M::Bar(w) => c.on_prism_act(w),
+            M::Rename => c.rename_dialog(&id, inst["name"].as_str().unwrap_or("")),
+            M::Icon => c.icon_dialog(&id, inst["icon"].as_str().unwrap_or("")),
             M::Launch => c.fire(crate::kit::calls::launch_instance(&id, false, None)),
             M::Safe => c.fire(crate::u5::health::launch_safe_mode(&id)),
             // the export dialog lives on the instance's own page (its Export button)

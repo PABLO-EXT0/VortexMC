@@ -134,6 +134,7 @@ impl RowSpec {
             "header" => HEADER_H,
             "note" => NOTE_H,
             "tabs" => TABS_H,
+            _ if crate::skin::prism_on() => 25.0, // a Prism table row
             _ => ROW_H,
         }
     }
@@ -195,6 +196,21 @@ pub fn positions(rows: &[RowSpec]) -> Vec<Pos> {
 
 pub const CARD_PAD: f32 = 16.0;
 pub const CARD_GAP: f32 = 12.0;
+/// Prism's tighter cards (u6.slint mirrors these numbers).
+pub fn card_pad() -> f32 {
+    if crate::skin::prism_on() {
+        8.0
+    } else {
+        CARD_PAD
+    }
+}
+pub fn card_gap() -> f32 {
+    if crate::skin::prism_on() {
+        6.0
+    } else {
+        CARD_GAP
+    }
+}
 pub const LOG_H: f32 = 16.0;
 pub const LOG_BOX: f32 = 280.0;
 pub const BTN_H: f32 = 28.0;
@@ -231,14 +247,16 @@ impl RowSpec {
         if self.card == 0 {
             return self.height();
         }
-        let iw = (w - 2.0 * CARD_PAD).max(80.0);
+        let iw = (w - 2.0 * card_pad()).max(80.0);
         // the side column's text is the small size, the rest of the page body size
-        let px = if self.col == 2 { 13.0 } else { 14.0 };
+        let prism = crate::skin::prism_on();
+        let px = if prism || self.col == 2 { 13.0 } else { 14.0 };
+        let k = if prism { 0.88 } else { 1.0 }; // Prism's lines are shorter
         let content = match self.kind.as_str() {
             // the box scrolls inside: at most LOG_BOX tall
             "log" => (LOG_H * (self.mono.matches('\n').count() as f32 + 1.0) + 16.0).min(LOG_BOX),
             "header" => 20.0,
-            "note" => 18.0 * text_lines(&self.title, iw, px),
+            "note" => 18.0 * k * text_lines(&self.title, iw, px),
             "track" => 28.0,
             _ => {
                 let below = acts_below(self, first, iw);
@@ -253,18 +271,18 @@ impl RowSpec {
                 let mut h = if tick {
                     0.0
                 } else if self.id == "plate" {
-                    30.0
+                    30.0 * k
                 } else if first {
-                    26.0
+                    26.0 * k
                 } else {
-                    20.0
+                    20.0 * k
                 };
                 h += 16.0 * text_lines(&self.mono, tw, 12.0);
-                h += 18.0 * text_lines(&self.desc, tw, px);
+                h += 18.0 * k * text_lines(&self.desc, tw, px);
                 if tick {
                     h += 22.0 + 16.0 * text_lines(&self.sub, iw - 30.0, 13.0);
                 } else {
-                    h += 18.0 * text_lines(&self.sub, tw, px);
+                    h += 18.0 * k * text_lines(&self.sub, tw, px);
                 }
                 if below {
                     h += 8.0 + btn_rows(&self.acts, iw) as f32 * (BTN_H + 8.0) - 8.0
@@ -276,7 +294,7 @@ impl RowSpec {
                 h.max(if self.acts.is_empty() { 0.0 } else { BTN_H })
             }
         };
-        content + if first { CARD_PAD } else { CARD_GAP } + if last { CARD_PAD } else { 0.0 }
+        content + if first { card_pad() } else { card_gap() } + if last { card_pad() } else { 0.0 }
     }
 }
 
@@ -1382,7 +1400,7 @@ pub fn layout(
             _ => (0.0, w),
         };
         let h = r.height_at(cw, *p, btn_rows);
-        let slot = h + if p.last { CARD_GAP } else { 0.0 };
+        let slot = h + if p.last { card_gap() } else { 0.0 };
         let y = if col == 2 { &mut sy } else { &mut my };
         out.push(Lay { x, w: cw, y: *y, h });
         *y += slot;

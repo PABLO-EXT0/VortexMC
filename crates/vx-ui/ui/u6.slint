@@ -212,7 +212,9 @@ component U6RowView inherits Rectangle {
     in property <U6Row> r;
     callback act(string, string);
     background: root.r.kind == "row" ? Theme.surface-1 : transparent;
-    border-radius: Theme.radius-sm;
+    border-radius: Skin.prism ? 0px : Theme.radius-sm;
+    border-width: Skin.prism && root.r.kind == "row" ? 1px : 0px;
+    border-color: Theme.border;
     accessible-role: AccessibleRole.list-item;
     accessible-label: root.r.title + (root.r.sub != "" ? ". " + root.r.sub : "");
     if root.r.kind == "header": Text { x: Theme.space-2; text: root.r.title; color: Theme.text-1; font-weight: 600; vertical-alignment: center; }
@@ -226,7 +228,21 @@ component U6RowView inherits Rectangle {
             reject
         }
     }
-    if root.r.kind == "row": HorizontalLayout {
+    if root.r.kind == "row" && Skin.prism: HorizontalLayout {
+        // Prism's table row: one 25 px line, title then the detail in the muted ink, the buttons at the end
+        padding-left: 6px;
+        padding-right: 4px;
+        spacing: 6px;
+        if root.r.selectable: Check { checked: root.r.selected; label: root.r.toggle-label; toggled(on) => { root.act("select", root.r.id + (on ? "|1" : "|0")); } }
+        if root.r.rank != "": Text { text: root.r.rank; color: Theme.text-3; font-size: Theme.fs-sm; vertical-alignment: center; min-width: 16px; }
+        if root.r.toggle != "": Check { checked: root.r.toggle == "on"; label: root.r.toggle-label; toggled(on) => { root.act("toggle", root.r.id + (on ? "|1" : "|0")); } }
+        if root.r.has-thumb: Image { source: root.r.thumb; width: 18px; height: 18px; image-fit: contain; y: (parent.height - self.height) / 2; }
+        Text { text: root.r.title; color: Theme.text-1; font-size: Theme.fs-sm; vertical-alignment: center; overflow: elide; }
+        Tags { tags: root.r.badges; }
+        Text { text: root.r.mono != "" ? root.r.mono : root.r.desc != "" ? root.r.desc : root.r.sub; color: Theme.text-3; font-size: Theme.fs-sm; vertical-alignment: center; overflow: elide; horizontal-stretch: 1; }
+        HorizontalLayout { spacing: 4px; alignment: end; for a in root.r.acts: ActBtn { a: a; y: (parent.height - self.height) / 2; clicked => { root.act(a.id, root.r.id); } } }
+    }
+    if root.r.kind == "row" && !Skin.prism: HorizontalLayout {
         padding: Theme.space-3;
         spacing: Theme.space-3;
         if root.r.selectable: Check { checked: root.r.selected; label: root.r.toggle-label; toggled(on) => { root.act("select", root.r.id + (on ? "|1" : "|0")); } }
@@ -253,7 +269,10 @@ component U6CardRowView inherits Rectangle {
     callback act(string, string);
     property <bool> first: root.r.card == 1 || root.r.card == 4;
     property <bool> last: root.r.card == 3 || root.r.card == 4;
-    property <length> rad: Theme.radius;
+    property <length> rad: Skin.prism ? 0px : Theme.radius;
+    property <length> pad: Skin.prism ? 8px : 16px;
+    property <length> pgap: Skin.prism ? 6px : 12px;
+    property <length> fs: Skin.prism ? Theme.fs-sm : Theme.fs-md;
     property <bool> small: root.r.w < 400px; // the side column
     property <bool> plate: root.r.id == "plate";
     property <bool> tick: root.r.toggle != "" && root.r.title == ""; // buttons, then a tick box with its hint
@@ -277,12 +296,12 @@ component U6CardRowView inherits Rectangle {
     }
     // the build log: one selectable (Ctrl+C), scrolling box, pinned to the newest line
     if root.r.kind == "log": Rectangle {
-        x: 16px;
-        y: 12px;
-        width: parent.width - 32px;
-        height: parent.height - 12px - (root.last ? 16px : 0px);
+        x: root.pad;
+        y: root.pgap;
+        width: parent.width - 2 * root.pad;
+        height: parent.height - root.pgap - (root.last ? root.pad : 0px);
         background: Theme.surface-2;
-        border-radius: Theme.radius-sm;
+        border-radius: Skin.prism ? 0px : Theme.radius-sm;
         border-width: 1px;
         border-color: Theme.border;
         clip: true;
@@ -314,18 +333,18 @@ component U6CardRowView inherits Rectangle {
         }
     }
     if root.r.kind != "log": VerticalLayout {
-        padding-left: 16px;
-        padding-right: 16px;
-        padding-top: root.first ? 16px : 12px;
-        padding-bottom: root.last ? 16px : 0px;
+        padding-left: root.pad;
+        padding-right: root.pad;
+        padding-top: root.first ? root.pad : root.pgap;
+        padding-bottom: root.last ? root.pad : 0px;
         spacing: 0px;
         if root.r.kind == "header": HorizontalLayout {
             spacing: Theme.space-2;
-            Text { text: root.r.title; color: Theme.text-1; font-size: Theme.fs-md; font-weight: 600; vertical-alignment: center; }
+            Text { text: root.r.title; color: Theme.text-1; font-size: root.fs; font-weight: 600; vertical-alignment: center; }
             Rectangle { horizontal-stretch: 1; }
             for a in root.r.acts: ActBtn { a: a; y: -4px; clicked => { root.act(a.id, root.r.id); } }
         }
-        if root.r.kind == "note": WrapText { text: root.r.title; ink: Theme.text-2; font-size: root.small ? Theme.fs-sm : Theme.fs-md; }
+        if root.r.kind == "note": WrapText { text: root.r.title; ink: Theme.text-2; font-size: root.small ? Theme.fs-sm : root.fs; }
         if root.r.kind == "track": HorizontalLayout {
             padding-top: 4px;
             height: 28px;
@@ -358,12 +377,12 @@ component U6CardRowView inherits Rectangle {
                     if !root.tick: HorizontalLayout {
                         spacing: 8px;
                         alignment: start;
-                        Text { text: root.r.title; color: Theme.text-1; font-family: root.plate ? Theme.font-display : Theme.font-sans; font-size: root.plate ? Theme.fs-xl : root.first ? Theme.fs-lg : Theme.fs-md; font-weight: root.plate ? 700 : 600; vertical-alignment: center; overflow: elide; }
+                        Text { text: root.r.title; color: Theme.text-1; font-family: root.plate && !Skin.prism ? Theme.font-display : Theme.font-sans; font-size: root.plate ? (Skin.prism ? Theme.fs-lg : Theme.fs-xl) : root.first && !Skin.prism ? Theme.fs-lg : root.fs; font-weight: root.plate ? 700 : 600; vertical-alignment: center; overflow: elide; }
                         Tags { tags: root.r.badges; }
                     }
                     if root.r.mono != "": WrapText { text: root.r.mono; ink: Theme.text-3; font-family: "monospace"; font-size: Theme.fs-xs; }
                     if root.r.desc != "": WrapText { text: root.r.desc; ink: Theme.text-2; font-size: Theme.fs-sm; }
-                    if root.r.sub != "" && !root.tick: WrapText { text: root.r.sub; ink: Theme.text-2; font-size: root.small ? Theme.fs-sm : Theme.fs-md; }
+                    if root.r.sub != "" && !root.tick: WrapText { text: root.r.sub; ink: Theme.text-2; font-size: root.small ? Theme.fs-sm : root.fs; }
                 }
                 if !root.r.below: HorizontalLayout { spacing: Theme.space-2; alignment: end; for a in root.r.acts: ActBtn { a: a; y: 0px; clicked => { root.act(a.id, root.r.id); } } }
             }
@@ -499,25 +518,29 @@ export component U6Host inherits Rectangle {
     // discover.css container query: filters beside the results from 880 px of page width
     property <bool> wide: root.width - Theme.space-5 * 2 >= 880px;
     if !(Skin.xmcl && U6Data.page == "discover" && U6Data.xd-on): VerticalLayout {
-        padding: Theme.space-5;
+        padding: Skin.prism ? 8px : Theme.space-5;
         // the Horizon pages are a 1100 px column, centred (the web page width cap)
-        padding-left: U6Data.page == "horizon" ? max(Theme.space-5, (parent.width - 1100px) / 2) : Theme.space-5;
-        padding-right: U6Data.page == "horizon" ? max(Theme.space-5, (parent.width - 1100px) / 2) : Theme.space-5;
-        spacing: Theme.space-3;
+        padding-left: Skin.prism ? 8px : U6Data.page == "horizon" ? max(Theme.space-5, (parent.width - 1100px) / 2) : Theme.space-5;
+        padding-right: Skin.prism ? 8px : U6Data.page == "horizon" ? max(Theme.space-5, (parent.width - 1100px) / 2) : Theme.space-5;
+        spacing: Skin.prism ? 6px : Theme.space-3;
         if U6Data.back-label != "": Rectangle {
-            height: 44px;
+            height: Skin.prism ? 30px : 44px;
             background: Theme.surface-1;
-            border-radius: Theme.radius;
+            border-radius: Skin.prism ? 0px : Theme.radius;
+            border-width: Skin.prism ? 1px : 0px;
+            border-color: Theme.border;
             accessible-role: button;
             accessible-label: U6Data.back-label;
             HorizontalLayout { padding: Theme.space-3; spacing: Theme.space-3; Icon { name: "arrow-left"; y: (parent.height - self.height) / 2; } VerticalLayout { alignment: center; Text { text: U6Data.heading; color: Theme.text-1; font-weight: 600; } Text { text: U6Data.back-sub; color: Theme.text-3; font-size: Theme.fs-sm; } } }
             TouchArea { mouse-cursor: pointer; clicked => { U6Data.act("nav", "back", ""); } }
         }
         if U6Data.back-label == "" && (U6Data.heading != "" || U6Data.toolbar.length > 0): HorizontalLayout {
+            // a short heading never takes a spare-height share (it used to open a gap under it)
+            max-height: U6Data.subheading.character-count > 90 ? 1000px : (Skin.prism ? 22px : 32px) + (U6Data.subheading != "" ? (Skin.prism ? 18px : 22px) : 0px);
             spacing: Theme.space-3;
             VerticalLayout {
                 horizontal-stretch: 1;
-                Text { text: U6Data.heading; color: Theme.text-1; font-family: Theme.font-display; font-size: Theme.fs-xl; font-weight: 700; accessible-role: AccessibleRole.text; }
+                Text { text: U6Data.heading; color: Theme.text-1; font-family: Skin.prism ? Theme.font-sans : Theme.font-display; font-size: Skin.prism ? 15px : Theme.fs-xl; font-weight: 700; accessible-role: AccessibleRole.text; }
                 if U6Data.subheading != "": WrapText { text: U6Data.subheading; ink: Theme.text-2; }
             }
             HorizontalLayout { spacing: Theme.space-2; alignment: end; for a in U6Data.toolbar: ActBtn { a: a; y: 0; clicked => { U6Data.act("toolbar", a.id, ""); } } }
@@ -555,6 +578,8 @@ export component U6Host inherits Rectangle {
             for r in U6Data.kind-rows: HorizontalLayout { spacing: Theme.space-2; alignment: start; for k in r.items: Chip { label: k.label; pressed: k.id == U6Data.kind-pressed; clicked => { U6Data.act("kind", k.id, ""); } } }
         }
         HorizontalLayout {
+            // the body takes the spare height, not the heading above it
+            vertical-stretch: 1;
             spacing: Theme.space-5;
             // wide pages: the filters stand beside the results (`.disc-filters` at min-width 880)
             if wide && U6Data.page == "discover": VerticalLayout {
