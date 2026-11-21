@@ -1917,6 +1917,7 @@ impl Ctl {
         d.set_console_follow(p.console.follow);
         d.set_console_follow_label(ss(&console::follow_label()));
         d.set_console_export(ss(&t("common.export")));
+        d.set_console_copy_text(ss(&p.console.text(lines)));
         match p.console.empty(lines) {
             Some((_, title, body)) => {
                 d.set_console_empty_title(ss(&title));
@@ -3542,6 +3543,13 @@ impl Ctl {
             }
             "console" => match action {
                 "find-next" => self.console_find(1),
+                "clear" => {
+                    let lines = self.feed.lines(&id).to_vec();
+                    if let Some(p) = self.page.as_mut() {
+                        p.console.clear(&lines);
+                    }
+                    self.render_instance();
+                }
                 "export" => self.run_global(console::export_console(&id), |c, r| match r {
                     Ok(path) => c.toast_ok(&console::saved_toast(path.as_str().unwrap_or(""))),
                     Err(e) => c.toast_error(&e.message),

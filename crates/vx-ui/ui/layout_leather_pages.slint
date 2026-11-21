@@ -10,6 +10,7 @@ import { IData, ICard, InstanceCardView } from "instances.slint";
 import { U6Data, U6Card } from "u6.slint";
 import { U4, AcctRow } from "pages_u4.slint";
 import { LeatherHome } from "layout_leather_home.slint";
+import { CritData } from "layout_crit.slint";
 
 export global LeatherData {
     in property <string> inst-title;
@@ -364,15 +365,15 @@ export component LeatherDiscover inherits LeatherPage {
                     height: 32px;
                     border-radius: 16px;
                     property <bool> on: U6Data.xd-source == s || (i == 0 && U6Data.xd-source == "all");
-                    background: self.on ? Theme.surface-3 : transparent;
+                    background: self.on ? (CritData.on ? Theme.accent-soft : Theme.surface-3) : transparent;
                     opacity: i == 1 && !U6Data.xd-cf ? 0.5 : 1;
                     accessible-role: button;
                     accessible-label: i == 0 ? "Modrinth" : "CurseForge";
                     accessible-checkable: true;
                     accessible-checked: self.on;
                     accessible-action-default => { U6Data.act("set", "sources", s); }
-                    Icon { name: i == 0 ? "layers" : "flame"; size: 14px; tint: parent.on ? Theme.text-1 : Theme.text-2; x: 14px; y: (parent.height - self.height) / 2; }
-                    Text { x: 36px; y: 0px; height: parent.height; text: i == 0 ? "Modrinth" : "CurseForge"; color: parent.on ? Theme.text-1 : Theme.text-2; font-size: 13px; font-weight: 700; vertical-alignment: center; }
+                    Icon { name: i == 0 ? "layers" : "flame"; size: 14px; tint: parent.on ? (CritData.on ? Theme.accent-text : Theme.text-1) : Theme.text-2; x: 14px; y: (parent.height - self.height) / 2; }
+                    Text { x: 36px; y: 0px; height: parent.height; text: i == 0 ? "Modrinth" : "CurseForge"; color: parent.on ? (CritData.on ? Theme.accent-text : Theme.text-1) : Theme.text-2; font-size: 13px; font-weight: 700; vertical-alignment: center; }
                     TouchArea { mouse-cursor: pointer; clicked => { U6Data.act("set", "sources", s); } }
                 }
             }

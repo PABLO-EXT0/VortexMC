@@ -223,6 +223,7 @@ export global IData {
     in property <bool> console-follow;
     in property <string> console-follow-label;
     in property <string> console-export;
+    in property <string> console-copy-text;
     in property <string> console-crash-title;
     in property <string> console-crash-body;
     in property <string> console-crash-action;
@@ -486,6 +487,8 @@ component FieldView inherits Rectangle {
     in property <bool> sheet: false;
     // the Settings row (.setting): a rule above every row after the first of a run
     in property <bool> setting: false;
+    // Crit's settings sheet (Settings.png): label above a full-width control, hint under it
+    property <bool> stack: Skin.crit && root.setting && (root.f.kind == "select" || root.f.kind == "text" || root.f.kind == "number" || root.f.kind == "slider" || root.f.kind == "pair" || root.f.kind == "choice");
     in property <length> ctl-w: 352px;
     in property <string> prev: "head";
     property <bool> rule: root.setting ? (!Skin.prism && !(root.f.kind == "actions" && root.f.on) && root.f.kind != "head" && root.f.kind != "note" && root.f.kind != "button" && root.f.kind != "buttons" && root.f.kind != "kv" && root.f.kind != "swatches" && root.f.kind != "banner" && root.prev != "head" && root.prev != "note" && root.prev != "banner" && root.prev != "button" && root.prev != "buttons" && root.prev != "kv")
@@ -714,11 +717,13 @@ component FieldView inherits Rectangle {
             if root.f.hint != "": WrapText { text: root.f.hint; ink: Theme.text-2; font-size: Theme.fs-sm; }
         }
         if !(Skin.prism && root.setting && (root.f.kind == "switch" || root.f.kind == "radio")) && root.f.kind != "head" && root.f.kind != "note" && root.f.kind != "button" && root.f.kind != "buttons" && root.f.kind != "kv" && root.f.kind != "themes" && root.f.kind != "cards" && root.f.kind != "grid" && root.f.kind != "prot" && root.f.kind != "tile" && root.f.kind != "usage" && root.f.kind != "token" && root.f.kind != "tiles" && root.f.kind != "banner" && root.f.kind != "actions": HorizontalLayout {
-            spacing: Theme.space-4;
+            spacing: root.stack ? 0px : Theme.space-4;
             // XMCL (Settingsmenu.png): a green glyph before the title, which is medium weight
             if Skin.xmcl && root.setting && root.f.icon != "": Icon { name: root.f.icon; size: 16px; tint: Theme.accent; y: (parent.height - self.height) / 2 - (root.f.hint != "" ? 9px : 0px); }
             VerticalLayout {
                 horizontal-stretch: root.sheet ? 2 : 1;
+                visible: !root.stack;
+                max-width: root.stack ? 0px : 100000px;
                 alignment: center;
                 spacing: Theme.space-1;
                 WrapText { text: root.f.label; ink: Theme.text-1; font-weight: Skin.xmcl && root.setting ? 500 : 400; }
@@ -728,8 +733,10 @@ component FieldView inherits Rectangle {
             VerticalLayout {
                 alignment: center;
                 horizontal-stretch: root.sheet ? 3 : 0;
-                min-width: root.setting ? root.ctl-w : root.sheet ? 0px : 220px;
-                max-width: root.setting ? root.ctl-w : root.sheet ? 100000px : 320px;
+                spacing: root.stack ? 6px : 0px;
+                min-width: root.stack ? 0px : root.setting ? root.ctl-w : root.sheet ? 0px : 220px;
+                max-width: root.stack ? 100000px : root.setting ? root.ctl-w : root.sheet ? 100000px : 320px;
+                if root.stack: Text { text: root.f.label; color: Theme.text-2; font-size: 13px; wrap: word-wrap; }
                 if root.f.kind == "select": sel := SelectFace {
                     text: root.f.current >= 0 && root.f.current < root.f.options.length ? root.f.options[root.f.current] : "";
                     label: root.f.label;
@@ -811,6 +818,7 @@ component FieldView inherits Rectangle {
                         TouchArea { mouse-cursor: pointer; clicked => { IData.field-chose(root.scope, root.f.key, i); } }
                     }
                 }
+                if root.stack && root.f.hint != "": Text { text: root.f.hint; color: Theme.text-3; font-size: 13px; wrap: word-wrap; }
             }
         }
     }

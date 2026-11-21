@@ -16,6 +16,7 @@ export global CritData {
     in property <image> art;
     in property <image> dash;
     in property <string> current-id;
+    in property <string> log-date;
     in property <string> launch-sub;
     in property <string> launch-label;
     in property <image> launch-face;
@@ -595,7 +596,7 @@ export component CritHome inherits Rectangle {
                         }
                     }
                     Rectangle { horizontal-stretch: 1; }
-                    Text { text: U4.log-date; color: Theme.text-3; font-size: 13px; vertical-alignment: center; }
+                    Text { text: CritData.log-date != "" ? CritData.log-date : U4.log-date; color: Theme.text-3; font-size: 13px; vertical-alignment: center; }
                 }
                 for n in U4.log-notes: VerticalLayout {
                     spacing: 6px;
@@ -942,8 +943,10 @@ component CritInput inherits Rectangle {
             if root.text == "" && !ti.has-focus: Text { x: 0px; y: 0px; width: parent.width; height: parent.height; text: root.placeholder; color: Theme.text-3; font-size: 14px; vertical-alignment: center; overflow: elide; }
             ti := TextInput {
                 x: 0px;
-                y: (parent.height - self.height) / 2;
+                y: 0px;
                 width: parent.width;
+                height: parent.height;
+                vertical-alignment: center;
                 text: root.text;
                 color: Theme.text-1;
                 font-size: 14px;
@@ -994,10 +997,10 @@ export component CritNew inherits Rectangle {
                     padding: 18px;
                     spacing: 14px;
                     VerticalLayout {
-                        spacing: 6px;
+                        spacing: 0px;
                         Text { text: CritData.name-label; color: Theme.text-2; font-size: 13px; }
                         for f in IData.dialog-fields: VerticalLayout {
-                            if f.key == "name": CritInput { text: f.text; placeholder: f.placeholder; label: CritData.name-label; edited(v) => { IData.field-edited("dialog", "name", v); } }
+                            if f.key == "name": VerticalLayout { padding-top: 6px; CritInput { text: f.text; placeholder: f.placeholder; label: CritData.name-label; edited(v) => { IData.field-edited("dialog", "name", v); } } }
                         }
                     }
                     Rectangle {
@@ -1057,17 +1060,21 @@ export component CritNew inherits Rectangle {
                         }
                     }
                     if CritData.new-loader != 4: VerticalLayout {
-                        spacing: 6px;
+                        spacing: 0px;
                         Text { text: CritData.version-label; color: Theme.text-2; font-size: 13px; }
                         for f in IData.dialog-fields: VerticalLayout {
-                            if f.key == "version": CritInput { text: f.text; placeholder: f.placeholder; label: CritData.version-label; chevron: true; height: 43px; edited(v) => { IData.field-edited("dialog", "version", v); } }
-                            if f.key == "version" && f.error != "": Text { text: f.error; color: Theme.danger; font-size: 12px; wrap: word-wrap; }
+                            if f.key == "version": VerticalLayout {
+                                padding-top: 6px;
+                                spacing: 4px;
+                                CritInput { text: f.text; placeholder: f.placeholder; label: CritData.version-label; chevron: true; height: 43px; edited(v) => { IData.field-edited("dialog", "version", v); } }
+                                if f.error != "": Text { text: f.error; color: Theme.danger; font-size: 12px; wrap: word-wrap; }
+                            }
                         }
                         for f in IData.dialog-fields: HorizontalLayout {
                             if f.key == "kind": HorizontalLayout {
                                 spacing: 10px;
                                 alignment: start;
-                                padding-top: 2px;
+                                padding-top: 10px;
                                 Rectangle {
                                     width: 20px;
                                     height: 20px;
@@ -1087,12 +1094,14 @@ export component CritNew inherits Rectangle {
                             }
                         }
                     }
+                    VerticalLayout {
                     for n in IData.dialog-fields: VerticalLayout {
                         if n.kind == "note" && n.label != "": Text { text: n.label; color: Theme.text-3; font-size: 12px; wrap: word-wrap; }
                     }
                     Rectangle { height: 4px; }
                     for b in IData.dialog-buttons: VerticalLayout {
                         if b.id == "create": CBtn { label: CritData.create-button; icon: "check"; primary: true; h: 44px; fs: 15px; fw: 650; disabled: !b.enabled; clicked => { IData.dialog-act("create"); } }
+                    }
                     }
                 }
             }

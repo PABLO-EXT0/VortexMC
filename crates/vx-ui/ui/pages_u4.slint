@@ -138,6 +138,8 @@ export global U4 {
     in property <int> lib-tab;
     in property <[string]> lib-views;
     in property <int> lib-view;
+    in property <[string]> lib-orders;
+    in property <int> lib-order;
     in property <[string]> lib-sources;
     in property <int> lib-source;
     in property <bool> lib-provider-on;
@@ -168,6 +170,7 @@ export global U4 {
     callback figure-size(float, float);
     callback lib-tab-chose(int);
     callback lib-view-chose(int);
+    callback lib-order-chose(int);
     callback lib-source-chose(int);
     callback lib-search-edited(string);
     callback lib-card-use(int);

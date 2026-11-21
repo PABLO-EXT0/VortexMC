@@ -1438,6 +1438,13 @@ fn draw_library(s: &mut State) {
     u.set_lib_tab(if lib.tab == sk::Tab::Capes { 1 } else { 0 });
     u.set_lib_views(strs(vec![t("skinlib.my_skins"), t("skinlib.catalog")]));
     u.set_lib_view(if lib.view == sk::View::Catalog { 1 } else { 0 });
+    u.set_lib_orders(strs(sk::ORDERS.iter().map(|o| t(o.1)).collect()));
+    u.set_lib_order(
+        sk::ORDERS
+            .iter()
+            .position(|o| o.0 == lib.order)
+            .unwrap_or(0) as i32,
+    );
     u.set_lib_sources(strs(vec!["LabyMod".into(), t("skinlib.critical")]));
     u.set_lib_source(if lib.source == "critical" { 1 } else { 0 });
     u.set_lib_provider_on(lib.provider_visible());
@@ -1768,6 +1775,8 @@ fn draw_home_static(s: &mut State) {
         u.set_log_toggle(hm::show_toggle_label(s.home.log_open).into());
         u.set_log_version(format!("v{ver}").into());
         u.set_log_date(date.clone().into());
+        w.global::<crate::shell::ui::CritData>()
+            .set_log_date(crate::layout_crit::nice_date(date).into());
     }
     u.set_tip(crate::whatsnew::tip_of_the_day(now_secs() as u64 * 1000).into());
     let tiles = hm::stat_tiles(s.home.stats.as_ref());
@@ -3591,6 +3600,14 @@ fn wire(u: &U4<'_>) {
     u.on_lib_view_chose(lib_view_chose);
     u.on_lib_source_chose(lib_source_chose);
     u.on_lib_search_edited(|q| lib_search_edited(q.to_string()));
+    u.on_lib_order_chose(|i| {
+        with(|s| {
+            if let Some(o) = sk::ORDERS.get(i as usize) {
+                s.lib.order = o.0.into();
+                lib_load(s, true);
+            }
+        });
+    });
     u.on_lib_card_use(lib_card_use);
     u.on_lib_card_side(lib_card_side);
     u.on_lib_more_clicked(lib_more);

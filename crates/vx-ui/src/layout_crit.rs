@@ -271,3 +271,26 @@ mod tests {
         );
     }
 }
+
+/// Crit's changelog date: "2026-11-04" as "Nov 4, 2026" (anything that is not that shape stays as it is).
+pub fn nice_date(iso: &str) -> String {
+    const M: [&str; 12] = [
+        "Jan", "Feb", "Mar", "Apr", "May", "Jun", "Jul", "Aug", "Sep", "Oct", "Nov", "Dec",
+    ];
+    let p: Vec<&str> = iso.split('-').collect();
+    match (p.as_slice(), p.get(1).and_then(|m| m.parse::<usize>().ok())) {
+        ([y, _, d], Some(m)) if (1..=12).contains(&m) && d.parse::<u32>().is_ok() => {
+            format!("{} {}, {}", M[m - 1], d.parse::<u32>().unwrap_or(0), y)
+        }
+        _ => iso.to_string(),
+    }
+}
+
+#[cfg(test)]
+mod date_tests {
+    #[test]
+    fn dates_read_like_the_reference() {
+        assert_eq!(super::nice_date("2026-11-04"), "Nov 4, 2026");
+        assert_eq!(super::nice_date("soon"), "soon");
+    }
+}

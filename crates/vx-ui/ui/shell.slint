@@ -332,7 +332,7 @@ export component AppWindow inherits Window {
                     if U4.route == "accounts" && Skin.prism: PrismAccounts { width: parent.width; height: parent.height; }
                     if U4.route == "home" && Skin.xmcl: XmclHome { width: parent.width; height: parent.height; }
                     if U4.route == "skin" && CritData.on: CritSkins { width: parent.width; height: parent.height; }
-                    if U4.route == "home" && CritData.on: CritHome { width: parent.width; height: parent.height; }
+                    if U4.route == "home" && CritData.on && !CritData.new-open: CritHome { width: parent.width; height: parent.height; }
                     if U4.route == "home" && Skin.leather: LeatherHome { width: parent.width; height: parent.height; }
                     pages-u4 := PagesU4 { width: parent.width; height: parent.height; home-custom: CritData.on; }
                 }

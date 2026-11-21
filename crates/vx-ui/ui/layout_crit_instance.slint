@@ -12,6 +12,8 @@ export component CritInstance inherits Rectangle {
     init => { IData.resized("instance", self.width); }
     // the title's page word: the label of the current tab
     property <string> tab-word: "";
+    // Copy: the visible log lines go through a hidden text input, the one clipboard path Slint has
+    copy-src := TextInput { visible: false; width: 0px; height: 0px; read-only: true; text: IData.console-copy-text; }
     VerticalLayout {
         x: 0px;
         y: 0px;
@@ -47,8 +49,8 @@ export component CritInstance inherits Rectangle {
             }
             if IData.tab == "console": HorizontalLayout {
                 spacing: 8px;
-                VerticalLayout { alignment: center; CBtn { label: CritData.clear-label; icon: "trash-2"; h: 34px; pad: 12px; r: 9px; fs: 13px; disabled: true; } }
-                VerticalLayout { alignment: center; CBtn { label: CritData.copy-label; icon: "copy"; h: 34px; pad: 12px; r: 9px; fs: 13px; disabled: true; } }
+                VerticalLayout { alignment: center; CBtn { label: CritData.clear-label; icon: "trash-2"; h: 34px; pad: 12px; r: 9px; fs: 13px; clicked => { IData.act("console", "", "clear"); } } }
+                VerticalLayout { alignment: center; CBtn { label: CritData.copy-label; icon: "copy"; h: 34px; pad: 12px; r: 9px; fs: 13px; clicked => { copy-src.select-all(); copy-src.copy(); } } }
             }
             VerticalLayout {
                 alignment: start;
