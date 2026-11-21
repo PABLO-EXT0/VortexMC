@@ -516,13 +516,40 @@ impl Ctl {
                 })
                 .collect();
             let shown = crate::layout_xmcl::shown(&rows);
-            head = format!("{}\n\n", crate::layout_dialogs::status_line(&shown));
+            head = crate::layout_dialogs::status_line(&shown);
             clear = crate::layout_dialogs::clear_visible(&shown);
             let keep: Vec<String> = shown.into_iter().map(|r| r.id).collect();
             all.retain(|t| keep.contains(&t.id));
             all.sort_by(|a, b| b.started.total_cmp(&a.started));
         }
-        let body = if all.is_empty() {
+        let cards: Vec<crate::shell::ui::ITaskCard> = if xmcl {
+            all.iter()
+                .map(|t| {
+                    let v = row_view(t);
+                    crate::shell::ui::ITaskCard {
+                        kind: v.state.to_uppercase().into(),
+                        name: v.name.clone().into(),
+                        step: format!("{} {}", v.step, v.rate).trim().into(),
+                        pct_text: if t.finished.is_some() {
+                            v.step.clone().into()
+                        } else {
+                            format!("{:.0}%", v.pct).into()
+                        },
+                        value: v.bar.map_or(-1.0, |b| b as f32),
+                        done: t.finished.is_some(),
+                    }
+                })
+                .collect()
+        } else {
+            vec![]
+        };
+        let body = if xmcl {
+            if all.is_empty() {
+                crate::i18n::t("tasks.no_downloads")
+            } else {
+                String::new()
+            }
+        } else if all.is_empty() {
             format!("{head}{}", crate::i18n::t("tasks.no_downloads"))
         } else {
             let list = all
@@ -540,6 +567,7 @@ impl Ctl {
                 .join("\n\n");
             format!("{head}{list}")
         };
+        let subtitle = head.clone();
         let mut buttons = vec![];
         if clear {
             buttons.push(super::dialogs::plain(
@@ -571,6 +599,12 @@ impl Ctl {
             },
             None,
         );
+        if let Some(w) = self.ui() {
+            let d = w.global::<IData>();
+            d.set_dialog_subtitle(ss(&subtitle));
+            d.set_dialog_tab(ss(&crate::i18n::t("xmcllayout.tasks")));
+            d.set_dialog_tasks(model(cards));
+        }
     }
 
     fn news_dialog(&mut self) {
