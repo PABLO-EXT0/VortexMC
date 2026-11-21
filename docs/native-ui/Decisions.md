@@ -16,3 +16,6 @@
 
 ## Orchestrator, 2026-11-21 20:40
 - Owner: sessions rebuilt for single tweaks (e.g. X4 moved one icon). Broker now refuses the same build/check/clippy/test command for a worktree within 45 min of its last success ("TOO SOON", exit 4; `CB_FORCE=1` after asking the orchestrator). Sessions told: batch every remaining difference into one build; if 1-2 tiny tweaks remain, log them as residual and merge. Backup `cb.sh.bak2`. Already-queued builds left in place.
+
+## Orchestrator, 2026-11-22 00:30
+- Owner: VM is off, take over. `cb.sh` back to full speed: 24 jobs, no MemoryHigh cap, up to 2 builds at once (first starts with 10 GB available, second with 11 GB; the box has 23 GB total so the second only runs when memory really allows). Broker rules stay: FIFO, duplicate refusal, NOT NEEDED, 45 min TOO SOON. Backup `cb.sh.bak3`. Builds already running keep their old limits. XMCL X4 merged as 268d909.
