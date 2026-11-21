@@ -1383,7 +1383,7 @@ component Wizard inherits Rectangle {
 
 // The page outlet: what the content area shows for the routes of U4, and the dialogs over it.
 export component PagesU4 inherits Rectangle {
-    in property <bool> show-pages: U4.route == "home" || U4.route == "accounts" || U4.route == "skin";
+    in property <bool> show-pages: U4.route == "home" || U4.route == "accounts" || U4.route == "skin" || U4.route == "servers";
     // a layout that draws its own Home, Accounts and Skins (Crit)
     in property <bool> home-custom: false;
     if U4.route == "home" && !root.home-custom: HomePage { width: parent.width; height: parent.height; }

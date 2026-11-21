@@ -69,6 +69,28 @@ pub fn set_instances(list: Vec<Value>) -> bool {
     })
 }
 
+/// The rail's instances and Home's pick (Crit's General page edits the current one).
+pub fn instances() -> Vec<Value> {
+    STATE.with(|s| s.borrow().instances.clone())
+}
+
+pub fn pick() -> Option<String> {
+    STATE.with(|s| s.borrow().pick.clone())
+}
+
+/// An instance setting saved elsewhere: keep the copy the rail and Crit's General page read in step.
+pub fn patch_instance(id: &str, patch: &Value) {
+    STATE.with(|s| {
+        let mut s = s.borrow_mut();
+        let Some(i) = s.instances.iter_mut().find(|i| i["id"] == id) else {
+            return;
+        };
+        for (k, v) in patch.as_object().into_iter().flatten() {
+            i[k] = v.clone();
+        }
+    });
+}
+
 /// A page change: the header's history takes the hash (`layout_pages::History`); returns nothing, `paint_chrome` reads it.
 pub fn visited(hash: &str) {
     STATE.with(|s| {
@@ -381,6 +403,7 @@ pub fn paint_chrome_sized(win: &AppWindow, t: &Theme, ui: &Value, w: usize, h: u
             &s.instances,
             s.pick.as_deref(),
             &s.chip.1,
+            crate::layout_pages::behind_key(s.behind.get()),
         );
     });
     g.set_history_on(ch.layout == "critlayout");
@@ -546,7 +569,7 @@ pub fn install(win: &AppWindow, go: impl Fn(String) + 'static) {
                 STATE.with(|s| s.borrow().active_profile.clone()).as_deref(),
             )
         } else {
-            layouts::href_for(&id)
+            layouts::href_for_in(&STATE.with(|s| s.borrow().layout.clone()), &id)
         };
         go(href)
     });
@@ -698,14 +721,17 @@ fn paint_skin(
         crate::layout_leather::set_addons_view(false);
     }
     win.global::<crate::shell::ui::LeatherData>()
-        .set_addons_view(layout == "leatherlayout" && crate::layout_leather::addons_view(route));
+        .set_addons_view(
+            matches!(layout, "leatherlayout" | "critlayout")
+                && crate::layout_leather::addons_view(route),
+        );
     g.set_modal(modal.is_some());
     g.set_modal_wide(modal.as_ref().is_some_and(|m| m.size == "wide"));
     g.set_modal_full(modal.as_ref().is_some_and(|m| m.size == "host"));
     g.set_modal_prism(modal.as_ref().is_some_and(|m| m.size == "pdialog"));
     if let Some(m) = &modal {
         let (mw, mh): (f32, f32) = if m.size == "wide" {
-            (1240.0, win_size.1 - 48.0)
+            (1240.0f32.max(win_size.0 - 48.0), win_size.1 - 48.0)
         } else if m.size == "host" {
             (win_size.0, win_size.1)
         } else if m.size == "pdialog" {

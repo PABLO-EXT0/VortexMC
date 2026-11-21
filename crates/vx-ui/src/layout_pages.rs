@@ -533,6 +533,19 @@ impl Behind {
     }
 }
 
+/// Which page a Crit modal is drawn over: the part of the behind hash `CritData.behind` switches on.
+pub fn behind_key(hash: &str) -> &'static str {
+    let path = hash.trim_start_matches('#').split('?').next().unwrap_or("");
+    match crate::routes::find(path).map(|r| r.id) {
+        Some("home") => "home",
+        Some("instances") => "instances",
+        Some("skin") => "skin",
+        Some("servers") => "servers",
+        Some("discover") => "discover",
+        _ => "other",
+    }
+}
+
 /// Old settings section ids (links from Home, notifications, the search) and the Crit page that holds them now
 /// (settings_groups.js `ALIAS`).
 pub fn settings_alias(section: &str) -> &str {

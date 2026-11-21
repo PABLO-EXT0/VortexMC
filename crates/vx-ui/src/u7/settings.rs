@@ -62,6 +62,11 @@ pub struct Env {
     pub now: i64,
     pub offset: i64,
     pub busy: bool,
+    /// Crit's General page edits the main installation (the instance Play launches): the rail's instances, Home's pick and
+    /// the memory the machine has.
+    pub instances: Vec<Value>,
+    pub pick: Option<String>,
+    pub system_mb: u64,
 }
 
 impl Env {
@@ -919,6 +924,133 @@ fn launcher(env: &Env) -> Vec<Fld> {
     out
 }
 
+// ---- Crit's General page (Settings.png) -----------------------------------------------------------------------------------
+
+/// The keys of the rows `crit_general` returns, in order (the Slint page lays them out by position).
+pub const CRIT_GENERAL_KEYS: [&str; 7] = [
+    "cg-main", "cg-mem", "cg-init", "cg-java", "cg-args", "cg-w", "cg-h",
+];
+
+/// Main installation, memory, Java path and arguments, game window: all of them are the main installation's own settings
+/// (VortexMC keeps no launcher-wide copy), saved with `update_instance`.
+pub fn crit_general(env: &Env) -> Vec<Fld> {
+    let main = crate::layout_pages::current_of(&env.instances, env.pick.as_deref());
+    let id = main.map_or("", |i| s(i, "id"));
+    let opts: Vec<(&str, String)> = env
+        .instances
+        .iter()
+        .map(|i| (s(i, "id"), s(i, "name").to_string()))
+        .collect();
+    let has = |k: &str| main.is_some_and(|i| !i[k].is_null());
+    let horizon = main.is_some_and(|i| s(i, "type") == "horizon");
+    let mem = main.map_or(0.0, |i| n(i, "memory_mb")).max(512.0);
+    let max = (env.system_mb as f64).max(mem).max(2048.0);
+    let step = crate::u5::settings::MEMORY_STEP;
+    let mem_f = Fld::slider(
+        "cg-mem",
+        &tr("critlayout.max_memory"),
+        "512 MB",
+        (512.0, max, step),
+        mem,
+        &format!("{} MB", mem as i64),
+        main.is_some() && !horizon,
+    );
+    let auto = tr("critlayout.auto");
+    let init = Fld::slider(
+        "cg-init",
+        &tr("critlayout.initial_memory"),
+        &auto,
+        (512.0, max, step),
+        512.0,
+        &auto,
+        false,
+    );
+    let none_java = matches!(&env.java, Some(Ok(l)) if l.is_empty());
+    let java = Fld::text(
+        "cg-java",
+        &tr("critlayout.java_path"),
+        &tr(if none_java {
+            "critlayout.no_java_found"
+        } else {
+            "critlayout.java_path_hint"
+        }),
+        main.map_or("", |i| s(i, "java_path")),
+        &tr("critlayout.java_path_placeholder"),
+    )
+    .with_enabled(main.is_some() && !horizon);
+    let args = Fld::text(
+        "cg-args",
+        &tr("critlayout.java_args"),
+        &tr("critlayout.java_args_hint"),
+        main.map_or("", |i| s(i, "jvm_args")),
+        "-XX:+UseG1GC -XX:MaxGCPauseMillis=50",
+    )
+    .with_enabled(main.is_some() && !horizon);
+    let dim = |key: &str, label: &str, k: &str| {
+        let v = main.map_or(0.0, |i| n(i, k));
+        Fld::text(
+            key,
+            label,
+            "",
+            &if has(k) && v > 0.0 {
+                (v as i64).to_string()
+            } else {
+                String::new()
+            },
+            &tr("critlayout.default"),
+        )
+        .with_enabled(main.is_some())
+    };
+    let mut sel = Fld::select(
+        "cg-main",
+        &tr("critlayout.main_installation"),
+        &tr("critlayout.main_installation_hint"),
+        &opts,
+        id,
+    );
+    sel.enabled = !opts.is_empty();
+    vec![
+        sel,
+        mem_f,
+        init,
+        java,
+        args,
+        dim("cg-w", &tr("instance_settings.window_width"), "width"),
+        dim("cg-h", &tr("instance_settings.window_height"), "height"),
+    ]
+}
+
+/// What a Crit General row changed: the id of the instance it belongs to and the `update_instance` patch.
+fn crit_general_event(env: &Env, key: &str, ev: &Ev) -> Option<Vec<Act>> {
+    let id = crate::layout_pages::current_of(&env.instances, env.pick.as_deref())
+        .map(|i| s(i, "id").to_string())?;
+    let save = |patch: Value| {
+        vec![Act::RunThen(
+            call("update_instance", vec![json!(id), patch.clone()]),
+            Done::Instance(id.clone(), patch),
+        )]
+    };
+    Some(match (key, ev) {
+        ("cg-mem", Ev::Slide(v)) => save(json!({"memory_mb": v.round()})),
+        ("cg-java", Ev::Text(v)) => save(json!({"java_path": v})),
+        ("cg-args", Ev::Text(v)) => save(json!({"jvm_args": v})),
+        ("cg-w" | "cg-h", Ev::Text(v)) => {
+            let n = v
+                .trim()
+                .parse::<f64>()
+                .unwrap_or(0.0)
+                .clamp(0.0, crate::u5::settings::WINDOW_MAX);
+            let mut m = Map::new();
+            m.insert(
+                if key == "cg-w" { "width" } else { "height" }.into(),
+                json!(n.round()),
+            );
+            save(Value::Object(m))
+        }
+        _ => return None,
+    })
+}
+
 // ---- Java and Downloads -------------------------------------------------------------------------------------------------
 
 pub(super) fn java_rows(env: &Env) -> Vec<Fld> {
@@ -1651,6 +1783,12 @@ fn tail<'a>(key: &'a str, prefix: &str) -> Option<&'a str> {
 pub fn on_event(section: &str, key: &str, ev: &Ev, env: &Env, fld: Option<&Fld>) -> Vec<Act> {
     if let Some(acts) = super::prismset::on_event(key, ev, env) {
         return acts;
+    }
+    if key.starts_with("cg-") {
+        if let (Ev::Choose(id), "cg-main") = (ev, key) {
+            return vec![Act::Main(id.clone())];
+        }
+        return crit_general_event(env, key, ev).unwrap_or_default();
     }
     let u = env.u();
     // rows with buttons

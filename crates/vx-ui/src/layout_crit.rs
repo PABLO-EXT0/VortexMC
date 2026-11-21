@@ -90,8 +90,12 @@ pub fn played(i: &Value) -> String {
 
 /// The dashed outline of the create card, drawn black (the page tints it).
 pub fn dashed(w: f32, h: f32) -> Image {
+    dashed_r(w, h, 11.0)
+}
+
+pub fn dashed_r(w: f32, h: f32, r: f32) -> Image {
     let svg = format!(
-        "<svg xmlns='http://www.w3.org/2000/svg' width='{w}' height='{h}' viewBox='0 0 {w} {h}'><rect x='0.5' y='0.5' width='{}' height='{}' rx='11' fill='none' stroke='#000' stroke-width='1' stroke-dasharray='5 4'/></svg>",
+        "<svg xmlns='http://www.w3.org/2000/svg' width='{w}' height='{h}' viewBox='0 0 {w} {h}'><rect x='0.5' y='0.5' width='{}' height='{}' rx='{r}' fill='none' stroke='#000' stroke-width='1' stroke-dasharray='5 4'/></svg>",
         w - 1.0,
         h - 1.0
     );
@@ -129,6 +133,7 @@ pub fn paint(
     instances: &[Value],
     pick: Option<&str>,
     account: &str,
+    behind: &str,
 ) {
     ON.store(on, Ordering::Relaxed);
     let g = win.global::<CritData>();
@@ -140,7 +145,8 @@ pub fn paint(
         return;
     }
     // the artwork only while Home is open (a 1600 x 900 picture is 5.7 MB decoded)
-    if route == "home" {
+    let modal = matches!(route, "accounts" | "settings" | "instance");
+    if route == "home" || (modal && behind == "home") {
         if g.get_art().size().width == 0 {
             g.set_art(art());
         }
@@ -193,6 +199,31 @@ pub fn paint(
     g.set_desktop_label(t("critlayout.not_available").into());
     g.set_launch_label(t("home_launch.launch").to_uppercase().into());
     g.set_changelog(t("critlayout.changelog").into());
+    g.set_open_page_label(
+        t("critlayout.open_project_page")
+            .replace("{title}", "")
+            .trim()
+            .into(),
+    );
+    g.set_versions_label(
+        t("instance_mods_row.change_version_of_title")
+            .replace("{title}", "")
+            .trim()
+            .into(),
+    );
+    g.set_game_window(t("critlayout.game_window").into());
+    g.set_game_window_hint(t("critlayout.game_window_hint").into());
+    g.set_servers_title(t("critlayout.servers").into());
+    g.set_servers_sub(t("critlayout.servers_sub").into());
+    g.set_servers_empty(t("critlayout.no_servers").into());
+    if route == "servers" {
+        if g.get_servers_dash().size().width == 0 {
+            g.set_servers_dash(dashed_r(980.0, 150.0, 16.0));
+        }
+    } else if g.get_servers_dash().size().width > 0 {
+        g.set_servers_dash(Image::default());
+    }
+    g.set_behind(behind.into());
     g.set_frame(
         match route {
             "accounts" | "settings" | "instance" => route,

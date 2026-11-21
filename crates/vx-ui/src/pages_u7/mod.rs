@@ -293,6 +293,9 @@ impl Ctl {
             info: st.info.clone().unwrap_or(json!({})),
             now: now_s() as i64,
             offset: offset(),
+            instances: crate::shell_layout::instances(),
+            pick: crate::shell_layout::pick(),
+            system_mb: vx_core::osutil::total_memory_mb().unwrap_or(0),
             ..Default::default()
         }
     }
@@ -306,6 +309,9 @@ impl Ctl {
             p.env.info = base.info;
             p.env.now = base.now;
             p.env.offset = base.offset;
+            p.env.instances = base.instances;
+            p.env.pick = base.pick;
+            p.env.system_mb = base.system_mb;
         }
     }
 
@@ -688,10 +694,14 @@ impl Ctl {
                     if members.is_empty() {
                         settings::build(p.section, &p.env)
                     } else {
-                        members
-                            .iter()
-                            .flat_map(|m| settings::build(m, &p.env))
-                            .collect()
+                        // General starts with the main installation's own settings (Settings.png), drawn by CritSettings
+                        let mut v = if cur == "general" {
+                            settings::crit_general(&p.env)
+                        } else {
+                            vec![]
+                        };
+                        v.extend(members.iter().flat_map(|m| settings::build(m, &p.env)));
+                        v
                     }
                 }
                 Kind::Settings if prism => {
@@ -826,7 +836,9 @@ impl Ctl {
         d.set_preview_hint(ss(&u7::tr("settings.preview_hint")));
         d.set_head_fields(model(head.iter().map(to_ifield).collect()));
         d.set_fields(model(rows.iter().map(to_ifield).collect()));
-        let all = cards(&rows);
+        // the leading Crit General rows are laid out by CritSettings itself, not as cards
+        let own = rows.iter().take_while(|f| f.key.starts_with("cg-")).count();
+        let all = cards(&rows[own..]);
         let security = self.u7.as_ref().is_some_and(|p| p.kind == Kind::Security);
         let (top, left, right, bottom) = if security {
             // security.css: the verdict across the top, protections beside privacy and your data, the audit log under both
@@ -1053,6 +1065,14 @@ impl Ctl {
             Act::Reload => self.reload_page(),
             Act::Redraw => self.render_u7(),
             Act::File(kind, path) => self.read_file(kind, path),
+            Act::Main(id) => {
+                if let Some(w) = self.ui() {
+                    w.global::<crate::shell::ui::LayoutTheme>()
+                        .invoke_pick_instance(id.as_str().into());
+                }
+                self.sync_env();
+                self.render_u7();
+            }
             Act::ThemeName(v) => {
                 if let Some(p) = self.pg() {
                     p.env.theme_name = v;
@@ -1256,9 +1276,18 @@ impl Ctl {
     fn run_then(&mut self, call: Call, done: Done) {
         let core = self.core.clone();
         self.run(call, move |c, r| match r {
-            Err(e) => c.toast_error(&e.message),
+            Err(e) => {
+                c.toast_error(&e.message);
+                if matches!(done, Done::Instance(..)) {
+                    c.render_u7();
+                }
+            }
             Ok(v) => match done {
                 Done::Reload => c.reload_page(),
+                Done::Instance(id, patch) => {
+                    crate::shell_layout::patch_instance(&id, &patch);
+                    c.render_u7();
+                }
                 Done::Nothing => {
                     if let Some(name) = v["name"].as_str() {
                         c.toast_ok(&u7::tw("appearance.exported_file", &[("name", name)]));
