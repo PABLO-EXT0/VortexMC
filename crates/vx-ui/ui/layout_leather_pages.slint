@@ -6,7 +6,7 @@
 
 import { Theme, Skin } from "theme.slint";
 import { Icon, Field, EmptyCard, Banner, Btn } from "kit.slint";
-import { IData, ICard, InstanceCardView } from "instances.slint";
+import { IData, ICard, InstanceCardView, RowList } from "instances.slint";
 import { U6Data, U6Card } from "u6.slint";
 import { U4, AcctRow } from "pages_u4.slint";
 import { LeatherHome } from "layout_leather_home.slint";
@@ -35,6 +35,14 @@ export global LeatherData {
     in property <string> close-label;
     in property <string> remove-label;
     in property <string> active-label;
+    in property <string> launch-label;
+    in property <string> account-word;
+    in property <string> addons-suffix;
+    in property <string> filter-label;
+    in property <string> packs-label;
+    in property <string> shaders-label;
+    // set from src/shell_layout.rs while the row's "view addons" button's instance route is on screen
+    in-out property <bool> addons-view: false;
 }
 
 // the page column: 980 px, centred, 28 px beside it
@@ -82,7 +90,7 @@ component LeatherIconBtn inherits Rectangle {
     width: 32px;
     height: 32px;
     border-radius: 8px;
-    background: ta.has-hover && !root.disabled ? Theme.surface-3 : Theme.surface-1;
+    background: ta.has-hover && !root.disabled ? Theme.surface-3 : Theme.surface-2;
     border-width: 1px;
     border-color: Theme.border;
     opacity: root.disabled ? 0.45 : 1;
@@ -165,7 +173,7 @@ component LeatherRow inherits Rectangle {
                     stroke-width: 1.6px;
                     stroke-line-join: round;
                 }
-                Text { text: root.c.play-label; color: root.c.play-primary ? Theme.on-accent : Theme.text-1; font-size: 13px; font-weight: 700; vertical-alignment: center; }
+                Text { text: root.c.play-icon == "play" ? LeatherData.launch-label : root.c.play-label; color: root.c.play-primary ? Theme.on-accent : Theme.text-1; font-size: 13px; font-weight: 700; vertical-alignment: center; }
             }
             pt := TouchArea { enabled: root.c.play-enabled; mouse-cursor: pointer; clicked => { IData.act("card", root.c.key, "play"); } }
         }
@@ -365,7 +373,7 @@ export component LeatherDiscover inherits LeatherPage {
                     border-radius: 16px;
                     property <bool> on: U6Data.xd-source == s || (i == 0 && U6Data.xd-source == "all");
                     background: self.on ? Theme.surface-3 : transparent;
-                    opacity: i == 1 && !U6Data.xd-cf ? 0.5 : 1;
+                    opacity: i == 1 && !U6Data.xd-cf ? 0.8 : 1;
                     accessible-role: button;
                     accessible-label: i == 0 ? "Modrinth" : "CurseForge";
                     accessible-checkable: true;
@@ -386,7 +394,6 @@ export component LeatherDiscover inherits LeatherPage {
                 height: 42px;
                 label: U6Data.field-label;
                 placeholder: U6Data.field-placeholder;
-                icon: "search";
                 clearable: true;
                 text <=> U6Data.field-text;
                 edited(t) => { U6Data.act("field", "edit", t); }
@@ -460,7 +467,7 @@ export component LeatherDiscover inherits LeatherPage {
 component LeatherAcctRow inherits Rectangle {
     in property <AcctRow> a;
     in property <bool> active;
-    height: 63px;
+    height: 64px;
     border-radius: 10px;
     border-width: 1px;
     border-color: root.active || rt.has-hover ? Theme.text-3.with-alpha(0.7) : Theme.border;
@@ -471,7 +478,7 @@ component LeatherAcctRow inherits Rectangle {
     Rectangle {
         x: 16px; y: 12px; width: 38px; height: 38px;
         border-radius: 8px;
-        background: Theme.surface-3;
+        background: Theme.surface-3.mix(Theme.text-1, 0.93);
         clip: true;
         if root.a.has-face: Image { source: root.a.face; width: parent.width; height: parent.height; image-fit: cover; image-rendering: pixelated; }
         if !root.a.has-face: Icon { name: "user"; size: 20px; tint: Theme.text-2; x: (parent.width - self.width) / 2; y: (parent.height - self.height) / 2; }
@@ -482,8 +489,7 @@ component LeatherAcctRow inherits Rectangle {
         spacing: 5px;
         alignment: start;
         Icon { name: "user"; size: 12px; tint: Theme.text-3; y: (parent.height - self.height) / 2; }
-        Text { text: root.a.kind; color: Theme.text-2; font-size: 13px; vertical-alignment: center; overflow: elide; }
-        if root.active: Text { text: "\u{2022} " + LeatherData.active-label; color: Theme.text-3; font-size: 13px; vertical-alignment: center; }
+        Text { text: root.a.kind + " " + LeatherData.account-word; color: Theme.text-2; font-size: 13px; vertical-alignment: center; overflow: elide; }
     }
     LeatherIconBtn { x: parent.width - 16px - 32px; y: 15px; icon: "trash-2"; label: LeatherData.remove-label; clicked => { U4.acct-remove(root.a.id); } }
 }
@@ -492,7 +498,8 @@ component LeatherModal inherits Rectangle {
     in property <string> title;
     in property <string> sub;
     in property <length> w: 578px;
-    in property <length> pad: 28px;
+    in property <length> top: 26px;
+    in property <length> pad: 24px;
     callback close();
     width: root.w;
     height: col.preferred-height;
@@ -517,7 +524,7 @@ component LeatherModal inherits Rectangle {
     col := VerticalLayout {
         padding: root.pad;
         padding-bottom: 25px;
-        padding-top: 26px;
+        padding-top: root.top;
         spacing: 19px;
         @children
     }
@@ -540,7 +547,7 @@ component LeatherChoice inherits Rectangle {
     Rectangle {
         x: 16px; y: 14px; width: 40px; height: 40px;
         border-radius: 8px;
-        background: Theme.surface-3;
+        background: Theme.surface-3.mix(Theme.text-1, 0.93);
         if !root.ms: Icon { name: root.icon; size: 20px; tint: Theme.text-1; x: (parent.width - self.width) / 2; y: (parent.height - self.height) / 2; }
         if root.ms: Rectangle {
             x: 10px; y: 10px; width: 20px; height: 20px;
@@ -562,6 +569,7 @@ export component LeatherAccounts inherits Rectangle {
     LeatherHome { width: parent.width; height: parent.height; }
     Rectangle { background: #000000b4; TouchArea { clicked => { Skin.modal-close(); } } }
     if root.view == "list": LeatherModal {
+        top: 28px;
         // centred on the window, not on the area under the bar and beside the rail (Reference/AddAccount*.png)
         x: (parent.width - self.width) / 2 - 104px;
         y: (parent.height - self.height) / 2 - 24px;
@@ -574,7 +582,7 @@ export component LeatherAccounts inherits Rectangle {
                 Text { text: LeatherData.acc-title; color: Theme.text-1; font-size: 22px; font-weight: 700; accessible-role: text; }
                 Text { text: LeatherData.acc-sub; color: Theme.text-2; font-size: 15px; wrap: word-wrap; accessible-role: text; }
             }
-            VerticalLayout { alignment: start; padding-right: 44px; padding-top: 0px; LeatherBtn { label: LeatherData.add-label; icon: "plus"; clicked => { root.view = "add"; } } }
+            VerticalLayout { alignment: start; padding-right: 44px; padding-top: 0px; LeatherBtn { h: 41px; label: LeatherData.add-label; icon: "plus"; clicked => { root.view = "add"; } } }
         }
         VerticalLayout {
             spacing: 10px;
@@ -617,4 +625,57 @@ export component LeatherAccounts inherits Rectangle {
             LeatherBtn { label: U4.offline-add; clicked => { U4.offline-add-clicked(U4.offline-name); root.view = "list"; } }
         }
     }
+}
+
+// ------------------------------------------------------------------------------------------------ View addons
+// Reference/InstanesViewAddons.png: the row's "view addons" button opens this 700 px dialog over the Instances list: the
+// instance icon, "<name> · View addons", the version line, Mods / Resource packs / Shaders, Filter, the count and the list.
+export component LeatherViewAddons inherits Rectangle {
+    background: Theme.surface-1;
+    border-radius: 16px;
+    border-width: 1px;
+    border-color: Theme.border;
+    clip: true;
+    TouchArea { }
+    Rectangle { x: 25px; y: 25px; width: 58px; height: 58px; border-radius: 12px; background: Theme.surface-3; Icon { name: "box"; size: 28px; tint: Theme.text-1; x: (parent.width - self.width) / 2; y: (parent.height - self.height) / 2; } }
+    Text { x: 97px; y: 31px; width: parent.width - 97px - 60px; height: 26px; text: IData.name + " \u{b7} " + LeatherData.addons-suffix; color: Theme.text-1; font-size: 20px; font-weight: 700; overflow: elide; vertical-alignment: center; accessible-role: text; }
+    Text { x: 97px; y: 58px; width: parent.width - 97px - 60px; height: 20px; text: IData.subtitle; color: Theme.text-2; font-size: 13px; overflow: elide; vertical-alignment: center; accessible-role: text; }
+    Rectangle {
+        x: parent.width - 49px; y: 18px; width: 28px; height: 28px; border-radius: 14px;
+        background: cx.has-hover ? Theme.surface-3 : transparent;
+        accessible-role: button;
+        accessible-label: LeatherData.close-label;
+        accessible-action-default => { LeatherData.addons-view = false; Skin.modal-close(); }
+        Icon { name: "x"; size: 18px; tint: Theme.text-2; x: (parent.width - self.width) / 2; y: (parent.height - self.height) / 2; }
+        cx := TouchArea { mouse-cursor: pointer; clicked => { LeatherData.addons-view = false; Skin.modal-close(); } }
+    }
+    Rectangle {
+        x: 25px; y: 99px; width: 482px; height: 44px;
+        border-radius: 10px; border-width: 1px; border-color: Theme.border; background: Theme.surface-2.mix(Theme.bg, 0.6);
+        for k[i] in ["puzzle", "image", "sun"]: Rectangle {
+            x: 3px + i * 159px; y: 3px; width: 158px; height: 36px;
+            border-radius: 8px;
+            background: i == 0 ? Theme.accent : (kt.has-hover ? Theme.surface-3 : transparent);
+            accessible-role: button;
+            accessible-label: i == 0 ? IData.mods-title : i == 1 ? LeatherData.packs-label : LeatherData.shaders-label;
+            accessible-action-default => { if i > 0 { IData.field-act("aside", "packs"); } }
+            HorizontalLayout {
+                alignment: center;
+                spacing: 8px;
+                Icon { name: k; size: 15px; tint: i == 0 ? Theme.on-accent : Theme.text-2; y: (parent.height - self.height) / 2; }
+                Text { text: i == 0 ? IData.mods-title : i == 1 ? LeatherData.packs-label : LeatherData.shaders-label; color: i == 0 ? Theme.on-accent : Theme.text-2; font-size: 15px; font-weight: 600; vertical-alignment: center; }
+            }
+            kt := TouchArea { mouse-cursor: pointer; clicked => { if i > 0 { IData.field-act("aside", "packs"); } } }
+        }
+    }
+    Field {
+        x: 517px; y: 100px; width: 158px; height: 42px;
+        label: LeatherData.filter-label;
+        placeholder: LeatherData.filter-label;
+        icon: "search";
+        edited(v) => { IData.text-edited("mods", v); }
+    }
+    if IData.mod-rows.length > 0: Text { x: 25px; y: 154px; height: 20px; text: IData.mods-sub; color: Theme.text-3; font-size: 13px; vertical-alignment: center; accessible-role: text; }
+    if IData.mod-rows.length > 0: RowList { x: 25px; y: 181px; width: parent.width - 50px; height: parent.height - 181px - 25px; rows: IData.mod-rows; total: IData.mod-total; scope: "mods"; label: IData.mods-title; }
+    if IData.mod-rows.length == 0: Text { x: 25px; y: 190px; width: parent.width - 50px; text: IData.mods-empty-title; color: Theme.text-2; font-size: 14px; accessible-role: text; }
 }

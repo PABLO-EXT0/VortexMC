@@ -12,7 +12,7 @@ import { CritData, CritBack, CritInstances, CritHome, CritAccounts, CritSettings
 import { CritSkins } from "layout_crit_skins.slint";
 import { CritInstance } from "layout_crit_instance.slint";
 import { LeatherHome } from "layout_leather_home.slint";
-import { LeatherInstances, LeatherDiscover, LeatherAccounts, LeatherData } from "layout_leather_pages.slint";
+import { LeatherInstances, LeatherDiscover, LeatherAccounts, LeatherViewAddons, LeatherData } from "layout_leather_pages.slint";
 export { CritData }
 export { LeatherData }
 export { XM, XInst, XMeta, XRow, XShot }
@@ -181,6 +181,9 @@ export component AppWindow inherits Window {
                 width: Skin.modal ? parent.width : (Skin.col-max > 0px ? min(parent.width, Skin.col-max + Skin.page-pad * 2) : parent.width);
                 height: parent.height;
             }
+            // Leather's modals float over the page they opened from (the Instances list behind an instance, Home behind Settings)
+            if Skin.leather && Skin.modal && IData.page == "instance": LeatherInstances { width: parent.width; height: parent.height; }
+            if Skin.leather && Skin.modal && IData.page != "instance": LeatherHome { width: parent.width; height: parent.height; }
             // Crit's modal routes dim the page and frame Settings and Accounts
             if Skin.modal && !Skin.modal-full: Rectangle {
                 x: CritData.on ? -(LayoutTheme.rail ? LayoutTheme.rail-w : 0px) : 0px;
@@ -194,8 +197,9 @@ export component AppWindow inherits Window {
             Rectangle {
                 width: Skin.modal-full ? parent.width : Skin.modal && CritData.on && CritData.frame == "accounts" ? min(CritData.acct-view == 0 ? 580px : 560px, parent.width - 32px) : Skin.modal ? Skin.modal-w : (Skin.col-max > 0px ? min(parent.width, Skin.col-max + Skin.page-pad * 2) : parent.width);
                 height: Skin.modal-full ? parent.height : Skin.modal && CritData.on && CritData.frame == "accounts" ? min(CritData.frame-h, parent.height - 32px) : Skin.modal ? Skin.modal-h : parent.height;
-                x: Skin.modal ? (CritData.on ? (parent.width - (LayoutTheme.rail ? LayoutTheme.rail-w : 0px)) / 2 - self.width / 2 : (parent.width - self.width) / 2) : (Skin.centred ? (parent.width - self.width) / 2 : 0px);
-                y: Skin.modal ? (CritData.on ? (parent.height - LayoutTheme.top-h) / 2 - self.height / 2 : (parent.height - self.height) / 2) : 0px;
+                x: Skin.modal ? (CritData.on || Skin.leather ? (parent.width - (LayoutTheme.rail ? LayoutTheme.rail-w : 0px)) / 2 - self.width / 2 : (parent.width - self.width) / 2) : (Skin.centred ? (parent.width - self.width) / 2 : 0px);
+                y: Skin.modal ? (CritData.on || Skin.leather ? (parent.height - LayoutTheme.top-h) / 2 - self.height / 2 : (parent.height - self.height) / 2) : 0px;
+                visible: !(Skin.leather && LeatherData.addons-view && IData.tab == "mods");
                 background: Skin.modal ? Theme.surface-1 : transparent;
                 border-radius: Skin.modal && !Skin.modal-full && !Skin.modal-prism ? 22px : 0px;
                 border-width: Skin.modal-prism ? 2px : Skin.modal && !Skin.modal-full ? 1px : 0px;
@@ -336,6 +340,12 @@ export component AppWindow inherits Window {
                     if U4.route == "home" && Skin.leather: LeatherHome { width: parent.width; height: parent.height; }
                     pages-u4 := PagesU4 { width: parent.width; height: parent.height; home-custom: CritData.on; }
                 }
+            }
+            if Skin.leather && LeatherData.addons-view && IData.page == "instance" && IData.tab == "mods": LeatherViewAddons {
+                width: min(700px, parent.width - 32px);
+                height: min(656px, parent.height - 48px);
+                x: (parent.width - (LayoutTheme.rail ? LayoutTheme.rail-w : 0px)) / 2 - self.width / 2;
+                y: (parent.height - LayoutTheme.top-h) / 2 - self.height / 2;
             }
             Text {
                 visible: !root.u6-visible && !pages-u4.show-pages && IData.page == "";

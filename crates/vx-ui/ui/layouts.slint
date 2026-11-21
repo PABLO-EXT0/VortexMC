@@ -485,7 +485,7 @@ export component LayoutChrome inherits Rectangle {
         chip-label: LayoutTheme.chip-label;
         chip-face: LayoutTheme.chip-face;
         chip-clicked => { LayoutTheme.navigate("accounts"); }
-        dim: U4.route == "accounts";
+        dim: U4.route == "accounts" || Skin.modal;
     }
     if LayoutTheme.top-h > 0px && !Skin.xmcl && !Skin.leather: Bar {
         x: root.bar-x;
@@ -502,7 +502,7 @@ export component LayoutChrome inherits Rectangle {
         items: LayoutTheme.items;
         foot: LayoutTheme.foot;
         nav-label: LayoutTheme.nav-label;
-        dim: U4.route == "accounts";
+        dim: U4.route == "accounts" || Skin.modal;
         navigate(id) => { LayoutTheme.navigate(id); }
     }
     if LayoutTheme.rail && LayoutTheme.rail-w > 0px && !Skin.xmcl && !Skin.leather: Rail {

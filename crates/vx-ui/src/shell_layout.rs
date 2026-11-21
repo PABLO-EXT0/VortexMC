@@ -694,6 +694,11 @@ fn paint_skin(
         || (layout == "leatherlayout" && route == "accounts");
     let g = win.global::<crate::shell::ui::Skin>();
     let modal = crate::layout_pages::modal_spec(layout, route).filter(|m| m.size != "leather");
+    if route != "instance" {
+        crate::layout_leather::set_addons_view(false);
+    }
+    win.global::<crate::shell::ui::LeatherData>()
+        .set_addons_view(layout == "leatherlayout" && crate::layout_leather::addons_view(route));
     g.set_modal(modal.is_some());
     g.set_modal_wide(modal.as_ref().is_some_and(|m| m.size == "wide"));
     g.set_modal_full(modal.as_ref().is_some_and(|m| m.size == "host"));
