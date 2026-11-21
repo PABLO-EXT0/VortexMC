@@ -58,4 +58,22 @@ pub fn paint(win: &AppWindow, leather: bool, crit: bool) {
     )));
     d.set_remove_label(t("common.remove").into());
     d.set_active_label(t("accounts.active").into());
+    d.set_launch_label(t("home_launch.launch").into());
+    d.set_account_word("account".into());
+    d.set_addons_suffix(t("critlayout.view_addons").into());
+    d.set_filter_label(t("critlayout.filter").into());
+    d.set_packs_label(t("critlayout.resource_packs").into());
+    d.set_shaders_label(t("critlayout.shaders").into());
+}
+
+static ADDONS_VIEW: std::sync::atomic::AtomicBool = std::sync::atomic::AtomicBool::new(false);
+
+/// The Instances row's "view addons" button opens Reference/InstanesViewAddons.png's dialog (layout_leather_pages.slint
+/// `LeatherViewAddons`) on the instance route instead of the wide instance modal; any other route clears it.
+pub fn set_addons_view(on: bool) {
+    ADDONS_VIEW.store(on, std::sync::atomic::Ordering::Relaxed);
+}
+
+pub fn addons_view(route: &str) -> bool {
+    route == "instance" && ADDONS_VIEW.load(std::sync::atomic::Ordering::Relaxed)
 }

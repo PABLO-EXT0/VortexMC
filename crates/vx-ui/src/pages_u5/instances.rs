@@ -348,6 +348,7 @@ impl Ctl {
                 true
             }
             ("card", "addons") => {
+                crate::layout_leather::set_addons_view(crate::skin::leather_on());
                 self.navigate(&card::instance_hash(key, Some("mods")));
                 true
             }

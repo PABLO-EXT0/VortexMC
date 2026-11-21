@@ -442,7 +442,7 @@ component RowView inherits Rectangle {
 }
 
 // vlist.js: only the rows near the view are elements (`rows` is the window src/u5 computed); `total` spans the scrollbar.
-component RowList inherits Rectangle {
+export component RowList inherits Rectangle {
     in property <[IRow]> rows;
     in property <length> total;
     in property <string> scope;
@@ -733,7 +733,7 @@ component FieldView inherits Rectangle {
                 horizontal-stretch: root.stack ? 1 : root.sheet ? 3 : 0;
                 spacing: root.stack ? 6px : 0px;
                 min-width: root.stack ? 0px : root.setting ? root.ctl-w : root.sheet ? 0px : 220px;
-                max-width: root.stack ? 100000px : root.setting ? root.ctl-w : root.sheet ? 100000px : 320px;
+                max-width: root.stack ? 100000px : root.setting ? root.ctl-w : root.sheet ? 100000px : root.f.kind == "choice" && root.f.options.length > 4 ? 440px : 320px;
                 if root.stack: WrapText { text: root.f.label; ink: Theme.text-2; font-size: 13px; }
                 if root.f.kind == "select": sel := SelectFace {
                     text: root.f.current >= 0 && root.f.current < root.f.options.length ? root.f.options[root.f.current] : "";

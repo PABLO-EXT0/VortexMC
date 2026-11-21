@@ -16,7 +16,7 @@ export component LeatherBar inherits Rectangle {
     in property <image> chip-face;
     in property <bool> dim;
     callback chip-clicked();
-    background: Theme.bg.mix(root.panel, 0.1);
+    background: Theme.bg.mix(root.panel, 0.8);
     clip: true;
     accessible-role: groupbox;
     Rectangle { y: parent.height - 1px; height: 1px; background: Theme.border.mix(Theme.bg, 0.5); }
@@ -95,7 +95,7 @@ export component LeatherRail inherits Rectangle {
     in property <string> nav-label;
     in property <bool> dim;
     callback navigate(string);
-    background: Theme.bg.mix(root.panel, 0.1);
+    background: Theme.bg.mix(root.panel, 0.8);
     clip: true;
     Rectangle { x: parent.width - 1px; width: 1px; background: Theme.border.mix(Theme.bg, 0.5); }
     VerticalLayout {
