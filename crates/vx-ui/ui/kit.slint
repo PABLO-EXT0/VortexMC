@@ -909,6 +909,8 @@ export component DialogFrame inherits Rectangle {
     in property <string> title;
     in property <string> shape: "modal";
     in property <string> close-label: "Close";
+    in property <string> mark; // XMCL: the tonal tile before the title (a Lucide name)
+    in property <string> subtitle; // XMCL: the line under the title (Task Manager's status)
     callback closed;
     width: root.shape == "wide" ? (Skin.xmcl ? 800px : 640px) : root.shape == "drawer" ? 420px : root.shape == "sheet" ? 640px : 460px;
     background: Theme.surface-1;
@@ -922,7 +924,21 @@ export component DialogFrame inherits Rectangle {
         padding: Theme.space-5;
         spacing: Theme.space-4;
         HorizontalLayout {
-            Text { text: root.title; color: Theme.text-1; font-size: Skin.prism ? 15px : Theme.fs-lg; font-weight: Skin.prism ? 700 : 600; font-family: Skin.prism ? Theme.font-sans : Theme.font-display; vertical-alignment: center; horizontal-stretch: 1; }
+            spacing: Theme.space-3;
+            if Skin.xmcl && root.mark != "": Rectangle {
+                width: 40px;
+                height: 40px;
+                y: 0px;
+                border-radius: 12px;
+                background: Theme.accent.with-alpha(0.16);
+                Icon { name: root.mark; size: 20px; tint: Theme.accent-text; x: (parent.width - self.width) / 2; y: (parent.height - self.height) / 2; }
+            }
+            VerticalLayout {
+                horizontal-stretch: 1;
+                alignment: center;
+                Text { text: root.title; color: Theme.text-1; font-size: Skin.prism ? 15px : Skin.xmcl ? 16px : Theme.fs-lg; font-weight: Skin.prism ? 700 : Skin.xmcl ? 500 : 600; font-family: Skin.prism ? Theme.font-sans : Theme.font-display; vertical-alignment: center; }
+                if Skin.xmcl && root.subtitle != "": Text { text: root.subtitle; color: Theme.text-2; font-size: Theme.fs-sm; overflow: elide; }
+            }
             Rectangle {
                 width: Theme.control-h-sm;
                 height: Theme.control-h-sm;
@@ -932,6 +948,7 @@ export component DialogFrame inherits Rectangle {
                 TouchArea { mouse-cursor: pointer; clicked => { root.closed(); } }
             }
         }
+        if Skin.xmcl: Rectangle { height: 1phx; background: Theme.border; }
         @children
     }
 }

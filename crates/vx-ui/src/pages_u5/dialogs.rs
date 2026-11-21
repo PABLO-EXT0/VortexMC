@@ -50,6 +50,17 @@ impl Ctl {
         d.set_dialog_title(ss(title));
         d.set_dialog_shape(ss(shape));
         d.set_dialog_prism_new(false);
+        // XMCL's header tile: a wrench for the Task Manager, a plus for Create Game, an info mark elsewhere
+        let mark = if title == t("xmcllayout.task_manager") {
+            "wrench"
+        } else if title == t(crate::layout_pages::create_game().title_key) {
+            "plus"
+        } else {
+            "info"
+        };
+        d.set_dialog_mark(ss(mark));
+        d.set_dialog_subtitle(ss(""));
+        d.set_dialog_tasks(model(Vec::<crate::shell::ui::ITaskCard>::new()));
         d.set_dialog_body(ss(body));
         d.set_dialog_close_label(ss(&t("common.close")));
         d.set_dialog_fields(model(fields.clone()));

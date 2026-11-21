@@ -9,6 +9,7 @@ import { PrismMain, PrismWinTitle, PrismWinButtons, PrismTablePage, PrismNotes }
 import { WrapText, MenuRow, MenuView, AnchoredPopup, SelectFace, ToastView, Btn, Chip, Badge, Banner, Icon, Field, Check, Switch, TabsRow, TabInfo, Segmented, SliderBar, ProgressBar, StatusChip, EmptyCard, SignalBars, DialogFrame, Sfx } from "kit.slint";
 
 export struct IAct { id: string, icon: string, label: string, enabled: bool, danger: bool }
+export struct ITaskCard { kind: string, name: string, step: string, pct-text: string, value: float, done: bool }
 export struct IBadge { kind: string, text: string }
 export struct IRow {
     key: string,
@@ -250,6 +251,9 @@ export global IData {
     in property <[IField]> dialog-fields;
     in property <[IAct]> dialog-buttons;
     in property <string> dialog-close-label: "Close";
+    in property <string> dialog-mark;
+    in property <string> dialog-subtitle;
+    in property <[ITaskCard]> dialog-tasks;
     in property <image> dialog-pic;
     in property <bool> dialog-has-pic;
     in property <float> dialog-progress: -1;
@@ -1650,8 +1654,43 @@ export component U5Dialog inherits Rectangle {
                 title: IData.dialog-title;
                 shape: IData.dialog-shape;
                 close-label: IData.dialog-close-label;
+                mark: IData.dialog-mark;
+                subtitle: IData.dialog-subtitle;
                 closed => { IData.dialog-closed(); }
                 if IData.dialog-body != "": Dim { text: IData.dialog-body; }
+                if Skin.xmcl && IData.dialog-tasks.length > 0: Flickable {
+                    height: min(tl.preferred-height, 420px);
+                    content-height: tl.preferred-height;
+                    tl := VerticalLayout {
+                        spacing: Theme.space-2;
+                        for k in IData.dialog-tasks: Rectangle {
+                            height: 76px;
+                            border-radius: 16px;
+                            background: Theme.surface-2;
+                            HorizontalLayout {
+                                padding: Theme.space-3;
+                                spacing: Theme.space-3;
+                                Rectangle { width: 44px; border-radius: 10px; background: Theme.surface-3; Icon { name: k.done ? "circle-check" : "download"; tint: Theme.accent-text; x: (parent.width - self.width) / 2; y: (parent.height - self.height) / 2; } }
+                                VerticalLayout {
+                                    horizontal-stretch: 1;
+                                    alignment: center;
+                                    spacing: 4px;
+                                    HorizontalLayout {
+                                        spacing: Theme.space-2;
+                                        alignment: start;
+                                        Rectangle { height: 18px; width: kt.preferred-width + 12px; border-radius: 4px; background: Theme.accent.with-alpha(0.18); kt := Text { text: k.kind; color: Theme.accent-text; font-size: 11px; font-weight: 700; x: 6px; vertical-alignment: center; } }
+                                        Text { text: k.name; color: Theme.text-1; font-weight: 600; overflow: elide; vertical-alignment: center; }
+                                    }
+                                    Text { text: k.step; color: Theme.text-2; font-size: Theme.fs-sm; overflow: elide; }
+                                    if !k.done && k.value >= 0: ProgressBar { value: k.value; label: k.name; }
+                                }
+                                if k.done: Rectangle { width: 92px; height: 28px; y: (parent.height - self.height) / 2; border-radius: 8px; background: Theme.accent.with-alpha(0.16); Text { text: k.pct-text; color: Theme.accent-text; font-size: Theme.fs-sm; font-weight: 600; horizontal-alignment: center; vertical-alignment: center; } }
+                                if !k.done: Text { text: k.pct-text; color: Theme.accent-text; font-size: Theme.fs-sm; font-weight: 600; vertical-alignment: center; }
+                            }
+                        }
+                    }
+                }
+                if Skin.xmcl: Rectangle { height: 1phx; background: Theme.border; }
                 if IData.dialog-has-pic: Image { source: IData.dialog-pic; height: 360px; image-fit: contain; }
                 Flickable {
                     height: min(form.preferred-height, 420px);
@@ -1665,7 +1704,7 @@ export component U5Dialog inherits Rectangle {
                     alignment: end;
                     for b in IData.dialog-buttons: Btn {
                         label: b.label;
-                        variant: b.danger ? "danger" : b.icon == "primary" ? "primary" : "secondary";
+                        variant: b.danger ? "danger" : b.icon == "primary" ? "primary" : Skin.xmcl ? "ghost" : "secondary";
                         disabled: !b.enabled;
                         clicked => { IData.dialog-act(b.id); }
                     }
