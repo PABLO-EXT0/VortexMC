@@ -19,3 +19,6 @@
 
 ## Orchestrator, 2026-11-22 00:30
 - Owner: VM is off, take over. `cb.sh` back to full speed: 24 jobs, no MemoryHigh cap, up to 2 builds at once (first starts with 10 GB available, second with 11 GB; the box has 23 GB total so the second only runs when memory really allows). Broker rules stay: FIFO, duplicate refusal, NOT NEEDED, 45 min TOO SOON. Backup `cb.sh.bak3`. Builds already running keep their old limits. XMCL X4 merged as 268d909.
+
+## Orchestrator, 2026-11-22 01:00
+- X4 reported the shared tree had `claude/youthful-franklin-37930f` checked out (switched at 00:55, by an unknown session; the tree held only 4 untracked old shots, no conflicts). Re-checked out `claude/vortexmc-native-ui-port-840932` at 268d909 (X4 merge). Risk: any session that merged between 00:55 and now may have committed onto the wrong branch; checking below.
