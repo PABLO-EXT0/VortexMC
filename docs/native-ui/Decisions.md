@@ -10,3 +10,6 @@
 
 ## Orchestrator, 2026-11-21 16:05
 - VM is open (about 7 GB free). `cb.sh`: new cargo starts with 6 GB available and runs under MemoryHigh=7G, 4 jobs, one slot. Expect slower vx-ui compiles (an earlier 5 GB cap took hours, 7 GB should be milder; revisit if a build exceeds ~40 min).
+
+## Orchestrator, 2026-11-21 19:15
+- Owner asked me to run the build queue. `cb.sh` is now a broker: strict FIFO tickets in `/tmp/claude-1000/queue`, one build at a time (4 jobs, 6 GB free to start, MemoryHigh 7G), duplicate (same worktree + same args) refused with exit 3, and build/check/clippy/test skipped as "NOT NEEDED" when no .rs/.slint/.toml/Cargo.lock changed since the last successful identical run (stamps in `/tmp/claude-1000/stamp`, `CB_FORCE=1` overrides). `qstat.sh` shows the queue. Old waiters started under the previous script are left to run (a repeat is a cargo no-op). Backup: `cb.sh.bak`. All four working sessions informed.
