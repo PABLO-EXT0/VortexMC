@@ -84,8 +84,8 @@ component LookPreview inherits Rectangle {
 
 component NavButton inherits Rectangle {
     in property <SNav> n;
-    min-height: Skin.prism ? 32px : 28px;
-    preferred-height: max(Skin.prism ? 32px : 28px, nl.preferred-height);
+    min-height: Skin.prism ? 32px : Skin.xmcl ? 40px : 28px;
+    preferred-height: max(Skin.prism ? 32px : Skin.xmcl ? 40px : 28px, nl.preferred-height);
     border-radius: Skin.prism ? 0px : Theme.radius-sm;
     // Prism's page list: the current row is filled with the highlight (reference Settings.png)
     background: root.n.on ? (Skin.prism ? Theme.accent : Theme.accent.with-alpha(Skin.xmcl ? 0.2 : 0.14)) : ta.has-hover ? Theme.text-1.with-alpha(0.06) : transparent;
@@ -96,20 +96,20 @@ component NavButton inherits Rectangle {
     accessible-action-default => { SData.nav-chose(root.n.id); }
     ta := TouchArea { mouse-cursor: pointer; clicked => { SData.nav-chose(root.n.id); } }
     nl := HorizontalLayout {
-        padding-left: Skin.prism ? 4px : Theme.space-3;
+        padding-left: Skin.prism ? 4px : Skin.xmcl ? 6px : Theme.space-3;
         padding-right: Theme.space-3;
         padding-top: Theme.space-1;
         padding-bottom: Theme.space-1;
-        spacing: Skin.prism ? 6px : Theme.space-2;
-        Icon { name: root.n.icon; size: Skin.prism ? 24px : 16px; tint: root.n.on ? (Skin.prism ? Theme.on-accent : Theme.accent-text) : Skin.prism ? Theme.accent-text : Theme.text-2; y: (parent.height - self.height) / 2; }
-        WrapText { text: root.n.label; ink: root.n.on ? (Skin.prism ? Theme.on-accent : Skin.xmcl ? Theme.accent-text : Theme.text-1) : Skin.prism ? Theme.text-1 : Theme.text-2; font-size: Skin.prism ? 12px : Theme.fs-sm; font-weight: Skin.xmcl ? 700 : root.n.on ? 500 : 400; horizontal-stretch: 1; }
+        spacing: Skin.prism ? 6px : Skin.xmcl ? 30px : Theme.space-2;
+        VerticalLayout { alignment: center; Icon { name: root.n.icon; size: Skin.prism || Skin.xmcl ? 24px : 16px; tint: root.n.on ? (Skin.prism ? Theme.on-accent : Theme.accent-text) : Skin.prism ? Theme.accent-text : Theme.text-2; } }
+        VerticalLayout { alignment: center; horizontal-stretch: 1; WrapText { text: root.n.label; ink: root.n.on ? (Skin.prism ? Theme.on-accent : Skin.xmcl ? Theme.accent-text : Theme.text-1) : Skin.prism ? Theme.text-1 : Theme.text-2; font-size: Skin.prism || Skin.xmcl ? 12px : Theme.fs-sm; font-weight: Skin.xmcl ? 700 : root.n.on ? 500 : 400; } }
     }
 }
 
 component NavList inherits Flickable {
     content-height: navcol.preferred-height;
     navcol := VerticalLayout {
-        spacing: 2px;
+        spacing: Skin.xmcl ? 4px : 2px;
         accessible-role: list;
         accessible-label: SData.nav-label;
         for n[i] in SData.nav: VerticalLayout {
@@ -130,11 +130,11 @@ export component U7Page inherits Rectangle {
     if Skin.prism: Rectangle { x: 0px; y: 0px; width: 118px; height: parent.height; background: Theme.bg; }
     HorizontalLayout {
         padding: Skin.page-pad;
-        padding-left: Skin.page-pad + (Skin.xmcl ? 0px : max(0px, (root.width - Skin.page-pad * 2 - 1100px) / 2));
+        padding-left: Skin.page-pad - (Skin.xmcl ? 7px : 0px) + (Skin.xmcl ? 0px : max(0px, (root.width - Skin.page-pad * 2 - 1100px) / 2));
         padding-right: Skin.page-pad + (Skin.xmcl ? 0px : max(0px, (root.width - Skin.page-pad * 2 - 1100px) / 2));
         spacing: Skin.page-pad;
         if SData.nav.length > 0: VerticalLayout {
-            width: Skin.prism ? 118px : Skin.xmcl ? 212px : 168px;
+            width: Skin.prism ? 118px : Skin.xmcl ? 195px : 168px;
             alignment: start;
             // XMCL: the menu is a card under a "GLOBAL SETTING" overline (Settingsmenu.png)
             Rectangle {
@@ -147,7 +147,7 @@ export component U7Page inherits Rectangle {
                     padding: Skin.xmcl ? Theme.space-2 : 0px;
                     spacing: Theme.space-3;
                     alignment: start;
-                    if Skin.xmcl: Text { text: SData.menu-title.to-uppercase(); color: Theme.text-1; font-size: 12px; font-weight: 700; letter-spacing: 0.3px; height: 40px; x: Theme.space-3; vertical-alignment: center; accessible-role: text; }
+                    if Skin.xmcl: HorizontalLayout { padding-left: Theme.space-3 + 4px; Text { text: SData.menu-title.to-uppercase(); color: Theme.text-1; font-size: 12px; font-weight: 700; letter-spacing: 0.3px; height: 40px; vertical-alignment: center; accessible-role: text; } }
                     if SData.has-search && !Skin.xmcl && !Skin.prism: Field {
                         placeholder: SData.search-label;
                         label: SData.search-label;
@@ -171,13 +171,15 @@ export component U7Page inherits Rectangle {
             }
             if SData.title != "" && !Skin.prism: VerticalLayout {
                 spacing: 2px;
+                padding-top: Skin.xmcl ? 13px : 0px;
+                padding-bottom: Skin.xmcl ? 18px : 0px;
                 HorizontalLayout {
                     spacing: Theme.space-3;
                     // XMCL's page title carries the menu entry's glyph in green
-                    if Skin.xmcl: HorizontalLayout { for n in SData.nav: HorizontalLayout { if n.on: Icon { name: n.icon; size: 28px; tint: Theme.accent; y: (parent.height - self.height) / 2; } } }
-                    Text { text: SData.title; color: Theme.text-1; font-family: Skin.prism ? Theme.font-sans : Theme.font-display; font-size: Skin.prism ? 15px : Skin.xmcl ? 24px : Theme.fs-xl; font-weight: Skin.xmcl ? 500 : 700; accessible-role: text; }
+                    if Skin.xmcl: HorizontalLayout { for n in SData.nav: HorizontalLayout { if n.on: Icon { name: n.icon; size: 26px; tint: Theme.accent; y: (parent.height - self.height) / 2; } } }
+                    Text { text: SData.title; color: Theme.text-1; font-family: Skin.prism ? Theme.font-sans : Theme.font-display; font-size: Skin.prism ? 15px : Skin.xmcl ? 20px : Theme.fs-xl; font-weight: 700; accessible-role: text; }
                 }
-                if SData.hint != "": Text { text: SData.hint; color: Theme.text-2; wrap: word-wrap; }
+                if SData.hint != "" && !Skin.xmcl: Text { text: SData.hint; color: Theme.text-2; wrap: word-wrap; }
             }
             if SData.head-fields.length > 0: FormList { fields: SData.head-fields; scope: "u7h"; }
             if SData.has-tabs: Flickable {

@@ -45,13 +45,13 @@ component LaunchPill inherits Rectangle {
     accessible-label: IData.play-label;
     accessible-action-default => { IData.act("plate", "", "play"); }
     HorizontalLayout {
-        padding-left: Theme.space-4;
+        padding-left: 56px;
         padding-right: 64px;
-        spacing: Theme.space-2;
         alignment: center;
-        MI { name: IData.play-icon; size: 22px; tint: #ffffff; y: (parent.height - self.height) / 2; }
         Text { text: IData.play-icon == "play" ? XM.launch-label : IData.play-label; color: #ffffff; font-size: 18px; font-weight: 500; vertical-alignment: center; }
     }
+    // the mark: a lighter circle inside the pill's left end
+    Rectangle { x: 8px; y: 8px; width: parent.height - 16px; height: self.width; border-radius: self.width / 2; background: #ffffff30; MI { name: IData.play-icon; size: 24px; tint: #ffffff; x: (parent.width - self.width) / 2; y: (parent.height - self.height) / 2; } }
     play := TouchArea { width: parent.width - 64px; mouse-cursor: pointer; clicked => { if IData.play-enabled { IData.act("plate", "", "play"); } } }
     // the gear: a darker circle inside the pill's right end
     Rectangle {
@@ -79,13 +79,13 @@ component SettingsMenu inherits Rectangle {
     background: Theme.surface-1;
     col := VerticalLayout {
         padding: Theme.space-3;
-        spacing: Theme.space-1;
+        spacing: 5px;
         accessible-role: tab-list;
         accessible-label: IData.tabs-label;
-        Text { text: XM.menu-title.to-uppercase(); color: Theme.text-2; font-size: 11px; font-weight: 700; }
-        Text { text: IData.name; color: Theme.text-1; font-size: Theme.fs-md; font-weight: 700; overflow: elide; }
+        HorizontalLayout { padding-left: 11px; Text { text: XM.menu-title.to-uppercase(); color: Theme.text-2; font-size: 11px; font-weight: 700; } }
+        HorizontalLayout { padding-left: 11px; Text { text: IData.name; color: Theme.text-1; font-size: Theme.fs-md; font-weight: 700; overflow: elide; } }
         for t in IData.tabs: Rectangle {
-            height: 36px;
+            height: 40px;
             border-radius: Theme.radius;
             background: t.id == IData.tab ? Theme.accent-soft : (a.has-hover ? Theme.text-1.with-alpha(0.08) : transparent);
             accessible-role: tab;
@@ -124,14 +124,14 @@ component ContentCard inherits Rectangle {
             clip: true;
             Image { width: parent.width; height: parent.height; image-fit: cover; source: XM.banner[min(root.at, XM.banner.length - 1)].pic; }
             if XM.banner.length > 1: Rectangle {
-                x: 4px; y: (parent.height - 32px) / 2; width: 32px; height: 32px; border-radius: 16px; background: #00000066;
+                x: 4px; y: (parent.height - 32px) / 2; width: 32px; height: 32px; border-radius: 16px;
                 accessible-role: button; accessible-label: XM.prev-label;
                 accessible-action-default => { root.at = mod(root.at + XM.banner.length - 1, XM.banner.length); }
                 MI { name: "chevron-left"; size: 22px; tint: #ffffff; x: 5px; y: 5px; }
                 TouchArea { mouse-cursor: pointer; clicked => { root.at = mod(root.at + XM.banner.length - 1, XM.banner.length); } }
             }
             if XM.banner.length > 1: Rectangle {
-                x: parent.width - 36px; y: (parent.height - 32px) / 2; width: 32px; height: 32px; border-radius: 16px; background: #00000066;
+                x: parent.width - 36px; y: (parent.height - 32px) / 2; width: 32px; height: 32px; border-radius: 16px;
                 accessible-role: button; accessible-label: XM.next-label;
                 accessible-action-default => { root.at = mod(root.at + 1, XM.banner.length); }
                 MI { name: "chevron-right"; size: 22px; tint: #ffffff; x: 5px; y: 5px; }
@@ -189,6 +189,7 @@ export component XmclInstance inherits Rectangle {
                 Text { text: IData.name; color: Theme.text-1; font-size: root.overview ? 40px : 22px; font-weight: 400; overflow: elide; accessible-role: AccessibleRole.text; }
                 HorizontalLayout {
                     alignment: start;
+                    padding-top: root.overview ? 4px : 0px;
                     for m[i] in XM.meta: Rectangle {
                         width: mi.preferred-width;
                         if i > 0: Rectangle { x: 0px; width: 1px; background: Skin.rule; }
