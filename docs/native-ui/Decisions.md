@@ -4,3 +4,6 @@
 
 ## Orchestrator, 2026-11-21 15:20
 - Owner said new builds must slow down because the VM starts in 10 min. `cb.sh`: 8 jobs, one slot, a new cargo starts only when 10 GB RAM is available (waits otherwise). Builds already running are left alone. Reverts the "unlimited" setting until the owner says otherwise.
+
+## Orchestrator, 2026-11-21 15:50
+- Owner starting the VM: `cb.sh` tightened to 4 jobs, a new cargo starts only with 12 GB RAM available. Running builds untouched. Sessions told (queued) to batch edits and build once per pass.
