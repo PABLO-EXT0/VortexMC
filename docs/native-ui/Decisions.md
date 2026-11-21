@@ -13,3 +13,6 @@
 
 ## Orchestrator, 2026-11-21 19:15
 - Owner asked me to run the build queue. `cb.sh` is now a broker: strict FIFO tickets in `/tmp/claude-1000/queue`, one build at a time (4 jobs, 6 GB free to start, MemoryHigh 7G), duplicate (same worktree + same args) refused with exit 3, and build/check/clippy/test skipped as "NOT NEEDED" when no .rs/.slint/.toml/Cargo.lock changed since the last successful identical run (stamps in `/tmp/claude-1000/stamp`, `CB_FORCE=1` overrides). `qstat.sh` shows the queue. Old waiters started under the previous script are left to run (a repeat is a cargo no-op). Backup: `cb.sh.bak`. All four working sessions informed.
+
+## Orchestrator, 2026-11-21 20:40
+- Owner: sessions rebuilt for single tweaks (e.g. X4 moved one icon). Broker now refuses the same build/check/clippy/test command for a worktree within 45 min of its last success ("TOO SOON", exit 4; `CB_FORCE=1` after asking the orchestrator). Sessions told: batch every remaining difference into one build; if 1-2 tiny tweaks remain, log them as residual and merge. Backup `cb.sh.bak2`. Already-queued builds left in place.
