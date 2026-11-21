@@ -22,6 +22,9 @@ export global PrismData {
     in property <string> t-info;
     in property <string> t-search;
     in property <string> t-label;
+    // the words of the log, Settings and Screenshots pages (one list so Rust sets them once): keep, wrap, color, copy, upload,
+    // clear, export, find, bottom, open-global, general, java, tweaks, commands, env, vortex
+    in property <[string]> words;
     in-out property <string> notes;
     callback t-pick(int);
     callback t-check(int, bool);
@@ -153,7 +156,7 @@ export component PrismWinTitle inherits Rectangle {
     Text { x: 12px; y: 0px; width: parent.width - 24px; height: parent.height; text: PrismData.win-title; color: Theme.text-1; font-size: 15px; font-weight: 700; vertical-alignment: center; overflow: elide; accessible-role: text; }
 }
 
-component WinButton inherits Rectangle {
+export component WinButton inherits Rectangle {
     in property <string> text;
     in property <bool> on: true;
     callback clicked;
@@ -230,6 +233,16 @@ component PTable inherits Rectangle {
     if PrismData.t-rows.length == 0: Text { x: 8px; y: 32px; width: parent.width - 16px; text: PrismData.t-empty; color: Theme.text-2; wrap: word-wrap; }
 }
 
+// The toolbar at the right of a page: the rows of `t-acts`.
+export component PrismToolbar inherits Flickable {
+    width: 172px;
+    content-height: acts.preferred-height;
+    acts := VerticalLayout {
+        alignment: start;
+        for a in PrismData.t-acts: PRow { a: a; }
+    }
+}
+
 // A page of Edit Instance with a table: title, the table with the search box and the status line under it, the toolbar at the
 // right (ExternalResourcesPage, kit.js actionPage).
 export component PrismTablePage inherits VerticalLayout {
@@ -252,14 +265,7 @@ export component PrismTablePage inherits VerticalLayout {
             if PrismData.t-search != "": Field { placeholder: PrismData.t-search; label: PrismData.t-search; icon: "search"; clearable: true; edited(v) => { PrismData.t-search-edit(v); } }
             if PrismData.t-status != "": Text { text: PrismData.t-status; color: Theme.text-2; accessible-role: text; }
         }
-        Flickable {
-            width: 172px;
-            content-height: acts.preferred-height;
-            acts := VerticalLayout {
-                alignment: start;
-                for a in PrismData.t-acts: PRow { a: a; }
-            }
-        }
+        PrismToolbar { }
     }
 }
 
