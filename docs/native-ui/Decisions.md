@@ -469,3 +469,4 @@ True limits left, everything else was matched in `layout_xmcl*.slint`, `settings
 - Settings pages keep VortexMC's cards and group labels in the menu (11 sections need them); the page hint line is hidden in this layout.
 - Instance settings menu rows carry no glyphs (the tab model has no icon field); the Content card has no Updates tab.
 - Home content is data-dependent (release-note text, instances); the reference's empty state cannot be shot with seeded data.
+- 2026-11-21 ~00:30 Orchestrator: sessions C2 (Crit), P4 (Prism) and X3 (XMCL) ended turns with differences left ("not worth a rebuild", Horizon restyle skipped). Started C3 (Crit incl. the u9 a11y test failure at layout_crit.slint:623), P5 (Prism Horizon + all remaining), L3 (Leather full comparison) with briefs that forbid skipping differences. X3's XMCL work (Home, Settings, Discover, Instance Overview match; limits logged) is accepted for now and gets a final gate comparison later.
