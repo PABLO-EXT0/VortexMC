@@ -44,6 +44,8 @@ pub struct Env {
     pub integ: Option<Value>,
     pub java: Option<Result<Vec<Value>, String>>,
     pub java_major: u32,
+    /// Prism's Java list: the id of the row under the cursor.
+    pub java_sel: String,
     pub trash: Option<Value>,
     pub wtrash: Option<Value>,
     pub usage: Option<Result<Value, String>>,
@@ -920,6 +922,11 @@ fn launcher(env: &Env) -> Vec<Fld> {
 // ---- Java and Downloads -------------------------------------------------------------------------------------------------
 
 pub(super) fn java_rows(env: &Env) -> Vec<Fld> {
+    java_rows_as(env, false)
+}
+
+/// `table`: Prism's list (Version, Architecture, Path) instead of one row per Java.
+pub(super) fn java_rows_as(env: &Env, table: bool) -> Vec<Fld> {
     let mut out = vec![
         Fld::head(&tr("settings_java.java")),
         Fld::note(&tr("settings_java.each_minecraft_version_asks_for_one")),
@@ -927,8 +934,52 @@ pub(super) fn java_rows(env: &Env) -> Vec<Fld> {
     match &env.java {
         None => out.push(Fld::note("...")),
         Some(Err(e)) => out.push(Fld::banner("danger", "", e)),
-        Some(Ok(list)) if list.is_empty() => {
+        Some(Ok(list)) if list.is_empty() && !table => {
             out.push(Fld::note(&tr("settings_java.no_java_found_the_right_one")))
+        }
+        Some(Ok(list)) if table => {
+            let rows = list
+                .iter()
+                .map(|j| {
+                    let vendor = if s(j, "vendor").is_empty() {
+                        String::new()
+                    } else {
+                        format!(" ({})", s(j, "vendor"))
+                    };
+                    (
+                        s(j, "id").to_string(),
+                        vec![
+                            format!("{}{vendor}", s(j, "version")),
+                            s(j, "arch").to_string(),
+                            s(j, "path").to_string(),
+                        ],
+                    )
+                })
+                .collect();
+            out.push(Fld::grid(
+                "java-grid",
+                &tr("settings_java.java"),
+                &[
+                    (&tr("prismlayout.col_version"), 0),
+                    (&tr("prismlayout.col_arch"), 92),
+                    (&tr("prismlayout.col_path"), 250),
+                ],
+                rows,
+                &env.java_sel,
+                150,
+            ));
+            let sel = list.iter().find(|j| s(j, "id") == env.java_sel);
+            let managed = sel.is_some_and(|j| b(j, "managed"));
+            out.push(Fld::actions(
+                &if managed {
+                    format!("java:{}", env.java_sel)
+                } else {
+                    "java-none".into()
+                },
+                "",
+                "",
+                &[("remove", tr("common.remove"), managed)],
+            ));
         }
         Some(Ok(list)) => {
             for j in list {
@@ -1859,6 +1910,7 @@ pub fn on_event(section: &str, key: &str, ev: &Ev, env: &Env, fld: Option<&Fld>)
             Ev::Toggle(on),
         ) => cfg("launcher", &[(key, json!(on))], true),
         // ---- java, downloads
+        (_, "java-grid", Ev::Choose(v)) => vec![Act::JavaPick(v.clone())],
         (_, "java-major", Ev::Choose(v)) => vec![Act::JavaMajor(v.parse().unwrap_or(MAJORS[0]))],
         (_, "java-install", Ev::Press) => vec![Act::Run(call(
             "install_java",

@@ -101,6 +101,30 @@ impl Fld {
         }
         f
     }
+    /// Prism's multi-column list at the full width of the sheet: `cols` are (header, width in px; the first column stretches),
+    /// every row has an id, `cur` the id of the cursor row, `height` the list's height in px.
+    pub fn grid(
+        key: &str,
+        label: &str,
+        cols: &[(&str, u32)],
+        rows: Vec<(String, Vec<String>)>,
+        cur: &str,
+        height: u32,
+    ) -> Self {
+        let mut f = Self::new("grid", key, label);
+        f.descs = cols.iter().map(|c| c.0.to_string()).collect();
+        f.icons = cols.iter().map(|c| c.1.to_string()).collect();
+        f.current = rows
+            .iter()
+            .position(|r| r.0 == cur)
+            .map_or(-1, |i| i as i32);
+        f.value = height as f32;
+        for (id, cells) in rows {
+            f.ids.push(id);
+            f.options.extend(cells);
+        }
+        f
+    }
     pub fn note(label: &str) -> Self {
         Self::new("note", "", label)
     }
@@ -278,6 +302,7 @@ pub enum Act {
     KeepSource(Call),
     Sound(&'static str, f64),
     JavaMajor(u32),
+    JavaPick(String),
     Onboarding,
     LabLook(String),
     LabPage(String),

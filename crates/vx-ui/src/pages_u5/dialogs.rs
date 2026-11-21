@@ -49,6 +49,7 @@ impl Ctl {
         let d = w.global::<IData>();
         d.set_dialog_title(ss(title));
         d.set_dialog_shape(ss(shape));
+        d.set_dialog_prism_new(false);
         d.set_dialog_body(ss(body));
         d.set_dialog_close_label(ss(&t("common.close")));
         d.set_dialog_fields(model(fields.clone()));
@@ -696,6 +697,22 @@ impl Ctl {
             move |c, id| {
                 if id == "create" {
                     c.new_create(&f2);
+                } else if id == "refresh" {
+                    c.new_load(&f2);
+                } else if id == "more-new" {
+                    // VortexMC's own form (Fast, Horizon, memory) in the plain dialog
+                    if let Some(w) = c.ui() {
+                        w.global::<IData>().set_dialog_prism_new(false);
+                    }
+                    c.new_draw(&f2);
+                } else if id == "packs" {
+                    c.dialog_close();
+                    c.navigate("#/discover");
+                } else if id == "import-zip" {
+                    c.dialog_close();
+                    if let Some(open) = super::IMPORT.get() {
+                        open(crate::u5::instances::ImportKind::InstanceZip);
+                    }
                 } else {
                     c.dialog_close();
                     if id == "import-modpack" || id == "import-launcher" {
@@ -711,7 +728,13 @@ impl Ctl {
             },
             Some(Box::new(move |c, key, ev| c.new_field(&f3, key, ev))),
         );
+        self.new_prism_open();
         self.new_draw(&form);
+        self.new_load(&form);
+    }
+
+    /// (Re)load Mojang's version list into the form.
+    fn new_load(&mut self, form: &Shared) {
         let f = form.clone();
         self.run(ni::list_versions(), move |c, r| match r {
             Ok(v) => {
@@ -731,6 +754,84 @@ impl Ctl {
                 c.new_draw(&f);
             }
         });
+    }
+
+    /// Prism's own Add Instance window (layout_prism_new.slint) stands in for the form dialog under the Prism layout.
+    fn new_prism_open(&mut self) {
+        use crate::shell::ui::{PNew, PSrc, Skin};
+        let Some(w) = self.ui() else { return };
+        if !w.global::<Skin>().get_prism() || w.global::<Skin>().get_xmcl() {
+            return;
+        }
+        let sh = |v: Vec<String>| model(v.iter().map(|x| ss(x)).collect());
+        let p = |k: &str| t(&format!("prismlayout.{k}"));
+        let src = |id: &str, label: String, icon: &str, on: bool| PSrc {
+            id: ss(id),
+            label: ss(&label),
+            icon: ss(icon),
+            on,
+        };
+        let g = w.global::<PNew>();
+        g.set_page(ss("custom"));
+        g.set_srcs(model(vec![
+            src("custom", p("custom"), "box", true),
+            src("import", p("import"), "folder", true),
+            src("atl", "ATLauncher".into(), "package", false),
+            src("curseforge", p("curseforge"), "flame", true),
+            src("ftb", "FTB".into(), "package", false),
+            src("ftbl", "FTB Legacy".into(), "package", false),
+            src("ftba", "FTB App Import".into(), "package", false),
+            src("modrinth", p("modrinth"), "package", true),
+            src("technic", "Technic".into(), "package", false),
+            src("sep", p("vortex_group"), "", true),
+            src("more", p("more"), "layers", true),
+        ]));
+        g.set_title(ss(&p("custom")));
+        g.set_name_label(ss(&p("name_label")));
+        g.set_group_label(ss(&p("group_label")));
+        g.set_no_group(ss(&p("no_group")));
+        g.set_filter(ss(&p("filter")));
+        g.set_filters(sh([
+            "releases",
+            "snapshots",
+            "betas",
+            "alphas",
+            "experiments",
+        ]
+        .iter()
+        .map(|k| p(&format!("filter_{k}")))
+        .collect()));
+        g.set_refresh(ss(&p("refresh")));
+        g.set_search(ss(&p("search")));
+        g.set_loader_title(ss(&t("common.mod_loader")));
+        g.set_loaders(sh(vec![
+            t("loaderpicker.none"),
+            t("loaderpicker.neoforge"),
+            t("loaderpicker.forge"),
+            t("common.fabric"),
+            t("loaderpicker.quilt"),
+            p("liteloader"),
+        ]));
+        g.set_loader_map(model(vec![0, 4, 3, 1, 2, -1]));
+        g.set_ok(ss(&p("ok")));
+        g.set_cancel(ss(&t("common.cancel")));
+        g.set_help(ss(&p("help")));
+        g.set_open(ss(&p("open")));
+        g.set_packs_text(ss(&p("packs_text")));
+        g.set_texts(sh(vec![
+            p("import_label"),
+            p("import_modpack"),
+            p("import_zip"),
+            p("import_types"),
+            p("import_type_cf"),
+            p("import_type_mr"),
+            p("import_type_zip"),
+            p("more_new_text"),
+            p("more_new"),
+            p("more_launchers_text"),
+            t("instances.import_from_launcher"),
+        ]));
+        w.global::<IData>().set_dialog_prism_new(true);
     }
 }
 
@@ -815,7 +916,14 @@ impl Ctl {
         }
         let mut name = field("text", "name", &t("common.name"));
         name.text = ss(&form.name);
-        name.placeholder = ss(&form.name_placeholder());
+        // Prism's Name box suggests the chosen version
+        let prism_new = self
+            .ui()
+            .is_some_and(|w| w.global::<IData>().get_dialog_prism_new());
+        name.placeholder = match (&form.picked, prism_new) {
+            (Some(v), true) => ss(v),
+            _ => ss(&form.name_placeholder()),
+        };
         fields.push(name);
         let mut ty = field("choice", "type", &t("instances_new.type"));
         ty.options = model(vec![
@@ -868,27 +976,84 @@ impl Ctl {
             } else {
                 ""
             });
-            // Prism's New Instance window picks the version from a table (addinstance.js); the other layouts type it
-            if self
+            // Prism's Add Instance window picks the version from a table: id, release date, type
+            let prism = self
                 .ui()
-                .is_some_and(|w| w.global::<crate::shell::ui::Skin>().get_prism())
-            {
+                .is_some_and(|w| w.global::<IData>().get_dialog_prism_new());
+            if prism {
                 if let Some(v) = &s.versions {
-                    let ids: Vec<String> = form
-                        .version_rows(v)
-                        .iter()
-                        .map(|r| r["id"].as_str().unwrap_or("").to_string())
-                        .collect();
+                    let rows = form.version_rows(v);
                     ver.kind = ss("table");
-                    ver.current = ids
+                    ver.current = rows
                         .iter()
-                        .position(|i| Some(i.as_str()) == form.picked.as_deref())
+                        .position(|r| r["id"].as_str() == form.picked.as_deref())
                         .map_or(-1, |i| i as i32);
-                    ver.options = model(ids.iter().map(|i| ss(i)).collect());
+                    let date = |r: &Value| {
+                        // "2026-09-15T..." -> "9/15/26"
+                        let d = r["released"].as_str().unwrap_or("");
+                        let n =
+                            |a: usize, b: usize| d.get(a..b).and_then(|x| x.parse::<u32>().ok());
+                        match (n(5, 7), n(8, 10), n(2, 4)) {
+                            (Some(m), Some(dd), Some(y)) => format!("{m}/{dd}/{y:02}"),
+                            _ => String::new(),
+                        }
+                    };
+                    ver.options = model(
+                        rows.iter()
+                            .flat_map(|r| {
+                                [
+                                    r["id"].as_str().unwrap_or("").to_string(),
+                                    date(r),
+                                    r["type"].as_str().unwrap_or("").to_string(),
+                                ]
+                            })
+                            .map(|x| ss(&x))
+                            .collect(),
+                    );
+                    ver.variants = model(vec![
+                        ss(&t("prismlayout.version")),
+                        ss(&t("prismlayout.col_released")),
+                        ss(&t("prismlayout.col_type")),
+                    ]);
+                    ver.icons = model(vec![ss("0"), ss("72"), ss("62")]);
                 }
             }
             fields.push(ver);
-            if !form.loader.is_empty() {
+            if prism {
+                let mut q = field("text", "vsearch", &t("prismlayout.search"));
+                q.text = ss(&form.search);
+                fields.push(q);
+            }
+            if !form.loader.is_empty() && prism {
+                let mut b = field("table", "builds", &t("prismlayout.loader_version"));
+                b.options = model(
+                    s.builds
+                        .iter()
+                        .flat_map(|x| {
+                            [
+                                x["version"].as_str().unwrap_or("").to_string(),
+                                crate::kit::play::build_label(
+                                    "",
+                                    x["recommended"] == true,
+                                    x["stable"] != false,
+                                ),
+                            ]
+                        })
+                        .map(|x| ss(&x))
+                        .collect(),
+                );
+                b.current = s
+                    .builds
+                    .iter()
+                    .position(|x| x["version"].as_str() == Some(form.build.as_str()))
+                    .map_or(-1, |i| i as i32);
+                b.variants = model(vec![
+                    ss(&t("prismlayout.version")),
+                    ss(&t("prismlayout.col_note")),
+                ]);
+                b.icons = model(vec![ss("0"), ss("110")]);
+                fields.push(b);
+            } else if !form.loader.is_empty() {
                 let mut b = field("text", "build", &t("common.mod_loader"));
                 b.text = ss(&form.build);
                 fields.push(b);
@@ -1019,6 +1184,12 @@ impl Ctl {
                     s.form.picked = id;
                 }
                 ("build", FieldEv::Edit(v)) => s.form.build = v,
+                ("builds", FieldEv::Choose(i)) => {
+                    if let Some(v) = s.builds.get(i as usize).and_then(|b| b["version"].as_str()) {
+                        s.form.build = v.to_string();
+                    }
+                }
+                ("vsearch", FieldEv::Edit(v) | FieldEv::Commit(v)) => s.form.search = v,
                 ("memory", FieldEv::Slide(x)) => {
                     s.form.memory_mb = ((1.0 + x * 15.0) * 2.0).round() / 2.0 * 1024.0
                 }
@@ -1036,6 +1207,9 @@ impl Ctl {
         let reload = matches!(key, "type" | "loader" | "kind");
         if key == "version" {
             self.new_pick_builds(f);
+        }
+        if key == "vsearch" {
+            self.new_pick_version(f);
         }
         if reload {
             // a new kind, loader or type: the loader's supported versions are needed first

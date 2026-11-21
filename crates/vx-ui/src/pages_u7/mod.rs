@@ -1109,6 +1109,12 @@ impl Ctl {
                 }
                 self.render_u7();
             }
+            Act::JavaPick(id) => {
+                if let Some(p) = self.pg() {
+                    p.env.java_sel = id;
+                }
+                self.render_u7();
+            }
             Act::Onboarding => self.run(u7_call("restart_onboarding", vec![]), |c, r| match r {
                 Ok(v) => crate::ui_u4::onboarding(Some(v)),
                 Err(e) => c.toast_error(&e.message),

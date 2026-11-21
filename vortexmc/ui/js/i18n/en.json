@@ -2726,6 +2726,8 @@
  "prismlayout.folders": "Folders",
  "prismlayout.folders_tip": "Open one of the folders shared between instances.",
  "prismlayout.settings_tip": "Change settings.",
+ "prismlayout.import": "Import",
+ "prismlayout.packs_text": "Modpacks are searched and installed on the Discover page.",
  "prismlayout.help": "Help",
  "prismlayout.update": "Update",
  "prismlayout.update_tip": "Check for a new version of VortexMC.",

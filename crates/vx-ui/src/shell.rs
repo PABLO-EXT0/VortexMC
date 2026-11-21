@@ -1063,7 +1063,12 @@ pub fn run(host: NativeHost) -> Result<(), String> {
                     }
                 }
                 if i < hashes.len() {
-                    go(&hashes[i]);
+                    // "act:new-instance" presses a bar action (a dialog to shoot), anything else is a route
+                    if let Some(a) = hashes[i].strip_prefix("act:") {
+                        crate::pages_u5::bar_act(a);
+                    } else {
+                        go(&hashes[i]);
+                    }
                 } else {
                     let _ = slint::quit_event_loop();
                 }

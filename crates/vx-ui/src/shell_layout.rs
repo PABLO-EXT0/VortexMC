@@ -829,6 +829,7 @@ fn paint_skin(
     g.set_xmcl(k.xmcl);
     g.set_leather(k.look == "leatherlayout");
     crate::layout_leather::paint(win, k.look == "leatherlayout");
+    crate::skin::set_prism_on(k.look == "prismlayout");
     g.set_tile_w(k.tile_w as f32);
     g.set_tile_h(k.tile_h as f32);
     g.set_tile_gap(k.tile_gap as f32);

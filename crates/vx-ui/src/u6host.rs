@@ -716,8 +716,10 @@ impl Host {
         let (req, flipped) = {
             let mut g = d.lock().unwrap();
             g.xmcl = crate::layout_xmcl::on();
-            let flipped = g.leather != crate::skin::leather_on();
-            g.leather = crate::skin::leather_on();
+            // the cards are laid out differently under Leather and under Prism
+            let style = crate::skin::leather_on() || crate::skin::prism_on();
+            let flipped = g.leather != style;
+            g.leather = style;
             (g.extras_request(), flipped)
         };
         if flipped {
