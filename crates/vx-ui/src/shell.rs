@@ -134,7 +134,11 @@ pub(crate) fn paint(win: &AppWindow, t: &TokenTheme) {
     g.set_titlebar_h(len(t, "--titlebar-h", 32.0));
     g.set_window_btn_w(len(t, "--window-btn-w", 44.0));
     g.set_fs_xs(len(t, "--fs-xs", 12.0));
-    g.set_radius(len(t, "--radius", 12.0));
+    g.set_radius(if crate::skin::prism_on() {
+        0.0
+    } else {
+        len(t, "--radius", 12.0)
+    });
     g.set_space_2(len(t, "--space-2", 8.0));
     g.set_space_3(len(t, "--space-3", 12.0));
     g.set_space_4(len(t, "--space-4", 16.0));
@@ -151,8 +155,16 @@ pub(crate) fn paint(win: &AppWindow, t: &TokenTheme) {
     g.set_danger_soft(color(t, "--status-danger-soft", d));
     g.set_accent_soft(color(t, "--accent-soft", d));
     g.set_overlay(color(t, "--overlay", d));
-    g.set_radius_sm(len(t, "--radius-sm", 8.0));
-    g.set_radius_lg(len(t, "--radius-lg", 16.0));
+    g.set_radius_sm(if crate::skin::prism_on() {
+        0.0
+    } else {
+        len(t, "--radius-sm", 8.0)
+    });
+    g.set_radius_lg(if crate::skin::prism_on() {
+        0.0
+    } else {
+        len(t, "--radius-lg", 16.0)
+    });
     g.set_space_1(len(t, "--space-1", 4.0));
     g.set_space_5(len(t, "--space-5", 20.0));
     g.set_space_6(len(t, "--space-6", 24.0));
@@ -1066,6 +1078,8 @@ pub fn run(host: NativeHost) -> Result<(), String> {
                     // "act:new-instance" presses a bar action (a dialog to shoot), anything else is a route
                     if let Some(a) = hashes[i].strip_prefix("act:") {
                         crate::pages_u5::bar_act(a);
+                    } else if let Some(m) = hashes[i].strip_prefix("menu:") {
+                        crate::pages_u5::bar_menu(m);
                     } else {
                         go(&hashes[i]);
                     }

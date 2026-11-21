@@ -367,7 +367,9 @@ component RowView inherits Rectangle {
     in property <string> scope;
     // a row of a short list takes the height its text needs; a virtual list gives every row the height Rust chose
     in property <bool> grow: false;
-    property <length> pic: root.scope == "mods" ? 24px : 32px;
+    // Prism's table row: one line (title, then the sub line in the muted ink), compact, a checkbox for the toggle
+    property <bool> flat: Skin.prism && !root.grow && root.it.h <= 30px;
+    property <length> pic: root.flat ? 18px : root.scope == "mods" ? 24px : 32px;
     property <length> lead: (root.it.pick >= 0 ? 36px : 0px) + (root.it.toggle >= 0 ? 52px : 0px) + (root.it.has-pic || root.it.icon != "" ? root.pic + Theme.space-3 : 0px);
     height: root.grow ? rowlay.preferred-height : root.it.h;
     accessible-role: AccessibleRole.list-item;
@@ -376,13 +378,13 @@ component RowView inherits Rectangle {
     rowlay := VerticalLayout {
         padding-left: Theme.space-2;
         padding-right: Theme.space-2;
-        padding-top: Theme.space-3;
-        padding-bottom: Theme.space-3;
+        padding-top: root.flat ? 0px : Theme.space-3;
+        padding-bottom: root.flat ? 0px : Theme.space-3;
         spacing: Theme.space-3;
         alignment: center;
         opacity: root.it.dim ? 0.6 : 1;
         HorizontalLayout {
-            spacing: Theme.space-3;
+            spacing: Skin.prism ? 6px : Theme.space-3;
             if root.it.pick >= 0: Check {
                 checked: root.it.pick == 1;
                 bare: true;
@@ -391,7 +393,15 @@ component RowView inherits Rectangle {
                 y: (parent.height - self.height) / 2;
                 toggled(on) => { IData.toggled(root.scope + ".pick", root.it.key, on); }
             }
-            if root.it.toggle >= 0: Switch {
+            if root.it.toggle >= 0 && Skin.prism: Check {
+                checked: root.it.toggle == 1;
+                bare: true;
+                width: 20px;
+                label: root.it.title;
+                y: (parent.height - self.height) / 2;
+                toggled(on) => { IData.toggled(root.scope, root.it.key, on); }
+            }
+            if root.it.toggle >= 0 && !Skin.prism: Switch {
                 checked: root.it.toggle == 1;
                 label: root.it.title;
                 y: (parent.height - self.height) / 2;
@@ -412,7 +422,13 @@ component RowView inherits Rectangle {
                 background: Theme.surface-2;
                 Icon { name: root.it.icon; size: root.pic * 0.6; tint: Theme.text-2; x: (parent.width - self.width) / 2; y: (parent.height - self.height) / 2; }
             }
-            VerticalLayout {
+            if root.flat: HorizontalLayout {
+                horizontal-stretch: 1;
+                spacing: 10px;
+                Text { text: root.it.title; color: root.it.dim ? Theme.text-2 : Theme.text-1; font-size: Theme.fs-sm; vertical-alignment: center; overflow: elide; }
+                Text { text: root.it.sub; color: Theme.text-3; font-size: Theme.fs-sm; vertical-alignment: center; overflow: elide; horizontal-stretch: 1; }
+            }
+            if !root.flat: VerticalLayout {
                 horizontal-stretch: 1;
                 alignment: center;
                 if !root.grow: Text { text: root.it.title; color: root.it.dim ? Theme.text-2 : Theme.text-1; font-weight: 500; overflow: elide; }

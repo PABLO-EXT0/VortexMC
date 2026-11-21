@@ -57,6 +57,10 @@ fn route(p: &str) -> String {
         format!("/settings?section={t}")
     } else if p == "instance" {
         "/instance?id=seed-1".into()
+    } else if let Some(m) = p.strip_prefix("menu-") {
+        format!("menu:{m}") // a toolbar or instance-bar menu, open over the page before it (`instances,menu-folders`)
+    } else if let Some(t) = p.strip_prefix("hz-") {
+        format!("/instance?id=seed-9&tab={t}") // the Horizon Nightly instance
     } else if let Some(t) = p.strip_prefix("big-") {
         format!("/instance?id=seed-11&tab={t}")
     } else {
@@ -387,7 +391,10 @@ fn go(root: &Path, a: &[&str]) -> Result<(), String> {
             .map(|t| &*Box::leak(format!("instance-{t}").into_boxed_str()))
             .collect()
     } else {
-        vec![page]
+        // `instances,act-new-instance`: a tour in order, so a dialog opens over the page before it
+        page.split(',')
+            .map(|t| &*Box::leak(t.to_string().into_boxed_str()))
+            .collect()
     };
     let layout = opt(a, "--layout").unwrap_or("vortex");
     let size = opt(a, "--size").unwrap_or("1100x760");

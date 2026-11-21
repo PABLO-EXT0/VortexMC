@@ -231,8 +231,8 @@ export component Badge inherits Rectangle {
     in property <bool> dot: false;
     in property <bool> live: false;
     property <color> ink: root.kind == "ok" ? Theme.ok : root.kind == "warn" ? Theme.warn : root.kind == "bad" ? Theme.danger : root.kind == "info" ? Theme.info : root.kind == "accent" ? Theme.accent-text : Theme.text-2;
-    height: 22px;
-    border-radius: 11px;
+    height: Skin.prism ? 18px : 22px;
+    border-radius: Skin.prism ? 0px : 11px;
     background: root.kind == "ok" ? Theme.ok-soft : root.kind == "warn" ? Theme.warn-soft : root.kind == "bad" ? Theme.danger-soft : root.kind == "info" ? Theme.info-soft : root.kind == "accent" ? Theme.accent-soft : Theme.surface-3;
     accessible-role: AccessibleRole.text;
     accessible-label: root.text;
@@ -264,7 +264,7 @@ export component Chip inherits Rectangle {
     callback removed;
     height: Theme.control-h-sm;
     min-width: cl.preferred-width;
-    border-radius: Theme.control-h-sm / 2;
+    border-radius: Skin.prism ? 0px : Theme.control-h-sm / 2;
     background: root.pressed ? Theme.accent-soft : Theme.surface-2;
     border-width: 1phx;
     border-color: root.pressed ? Theme.accent : Theme.border;
@@ -295,7 +295,7 @@ export component Banner inherits Rectangle {
     callback dismissed;
     property <color> ink: root.kind == "success" ? Theme.ok : root.kind == "warning" ? Theme.warn : root.kind == "danger" ? Theme.danger : root.kind == "offline" ? Theme.warn : Theme.info;
     background: root.kind == "success" ? Theme.ok-soft : root.kind == "warning" || root.kind == "offline" ? Theme.warn-soft : root.kind == "danger" ? Theme.danger-soft : Theme.info-soft;
-    border-radius: Theme.radius-sm;
+    border-radius: Skin.prism ? 0px : Theme.radius-sm;
     border-width: 1phx;
     border-color: root.ink.with-alpha(0.4);
     accessible-role: groupbox;
@@ -613,10 +613,10 @@ export component Check inherits Rectangle {
     HorizontalLayout {
         spacing: Theme.space-2;
         Rectangle {
-            width: 18px;
-            height: 18px;
+            width: Skin.prism ? 16px : 18px;
+            height: Skin.prism ? 16px : 18px;
             y: 1px;
-            border-radius: root.radio ? 9px : 5px;
+            border-radius: root.radio ? 9px : Skin.prism ? 0px : 5px;
             border-width: 1phx;
             border-color: (root.checked || root.indeterminate) ? Theme.accent : Theme.border;
             background: (root.checked || root.indeterminate) && !root.radio ? Theme.accent : Theme.surface-1;
@@ -667,10 +667,13 @@ export component Switch inherits Rectangle {
     in property <string> label;
     callback toggled(bool);
     // XMCL's switch is the Material 3 one: a 52 x 32 pill, a lilac thumb that grows when on
-    width: Skin.xmcl ? 52px : 40px;
-    height: Skin.xmcl ? 32px : 22px;
-    border-radius: self.height / 2;
-    background: root.checked ? (Skin.xmcl ? Theme.accent.darker(0.35) : Theme.accent) : (Skin.xmcl ? #6b6b6b : Theme.surface-3);
+    // Prism has no switches: a square tick box (kit.js checkbox)
+    width: Skin.prism ? 16px : Skin.xmcl ? 52px : 40px;
+    height: Skin.prism ? 16px : Skin.xmcl ? 32px : 22px;
+    border-radius: Skin.prism ? 0px : self.height / 2;
+    border-width: Skin.prism ? 1phx : 0phx;
+    border-color: root.checked ? Theme.accent : Theme.border;
+    background: Skin.prism ? (root.checked ? Theme.accent : Theme.surface-1) : root.checked ? (Skin.xmcl ? Theme.accent.darker(0.35) : Theme.accent) : (Skin.xmcl ? #6b6b6b : Theme.surface-3);
     opacity: root.disabled ? 0.45 : 1;
     animate background { duration: Theme.dur-2; }
     accessible-role: switch;
@@ -678,7 +681,8 @@ export component Switch inherits Rectangle {
     accessible-checkable: true;
     accessible-checked: root.checked;
     accessible-action-default => { if !root.disabled { root.checked = !root.checked; root.toggled(root.checked); } }
-    Rectangle {
+    if Skin.prism && root.checked: Icon { name: "check"; size: 12px; tint: Theme.on-accent; x: 1px; y: 1px; }
+    if !Skin.prism: Rectangle {
         property <length> d: Skin.xmcl ? (root.checked ? 24px : 16px) : 16px;
         y: (parent.height - self.height) / 2;
         x: root.checked ? parent.width - self.width - (parent.height - self.height) / 2 : (parent.height - self.height) / 2;

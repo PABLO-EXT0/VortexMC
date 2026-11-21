@@ -830,6 +830,13 @@ fn paint_skin(
     g.set_leather(k.look == "leatherlayout");
     crate::layout_leather::paint(win, k.look == "leatherlayout", k.look == "critlayout");
     crate::skin::set_prism_on(k.look == "prismlayout");
+    if k.prism {
+        // Prism draws square: every shared card, field and chip reads these three
+        let th = win.global::<crate::shell::ui::Theme>();
+        th.set_radius(0.0);
+        th.set_radius_sm(0.0);
+        th.set_radius_lg(0.0);
+    }
     g.set_tile_w(k.tile_w as f32);
     g.set_tile_h(k.tile_h as f32);
     g.set_tile_gap(k.tile_gap as f32);

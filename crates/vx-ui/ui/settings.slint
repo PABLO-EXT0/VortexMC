@@ -84,8 +84,8 @@ component LookPreview inherits Rectangle {
 
 component NavButton inherits Rectangle {
     in property <SNav> n;
-    min-height: Skin.prism ? 32px : Skin.xmcl ? 40px : 28px;
-    preferred-height: max(Skin.prism ? 32px : Skin.xmcl ? 40px : 28px, nl.preferred-height);
+    min-height: Skin.prism ? 28px : Skin.xmcl ? 40px : 28px;
+    preferred-height: max(Skin.prism ? 28px : Skin.xmcl ? 40px : 28px, nl.preferred-height);
     border-radius: Skin.prism ? 0px : Theme.radius-sm;
     // Prism's page list: the current row is filled with the highlight (reference Settings.png)
     background: root.n.on ? (Skin.prism ? Theme.accent : Theme.accent.with-alpha(Skin.xmcl ? 0.2 : 0.14)) : ta.has-hover ? Theme.text-1.with-alpha(0.06) : transparent;
@@ -98,10 +98,10 @@ component NavButton inherits Rectangle {
     nl := HorizontalLayout {
         padding-left: Skin.prism ? 4px : Skin.xmcl ? 6px : Theme.space-3;
         padding-right: Theme.space-3;
-        padding-top: Theme.space-1;
-        padding-bottom: Theme.space-1;
+        padding-top: Skin.prism ? 1px : Theme.space-1;
+        padding-bottom: Skin.prism ? 1px : Theme.space-1;
         spacing: Skin.prism ? 6px : Skin.xmcl ? 30px : Theme.space-2;
-        VerticalLayout { alignment: center; Icon { name: root.n.icon; size: Skin.prism || Skin.xmcl ? 24px : 16px; tint: root.n.on ? (Skin.prism ? Theme.on-accent : Theme.accent-text) : Skin.prism ? Theme.accent-text : Theme.text-2; } }
+        VerticalLayout { alignment: center; Icon { name: root.n.icon; size: Skin.xmcl ? 24px : Skin.prism ? 20px : 16px; tint: root.n.on ? (Skin.prism ? Theme.on-accent : Theme.accent-text) : Skin.prism ? Theme.accent-text : Theme.text-2; } }
         VerticalLayout { alignment: center; horizontal-stretch: 1; WrapText { text: root.n.label; ink: root.n.on ? (Skin.prism ? Theme.on-accent : Skin.xmcl ? Theme.accent-text : Theme.text-1) : Skin.prism ? Theme.text-1 : Theme.text-2; font-size: Skin.prism || Skin.xmcl ? 12px : Theme.fs-sm; font-weight: Skin.xmcl ? 700 : root.n.on ? 500 : 400; } }
     }
 }

@@ -615,7 +615,7 @@ impl Ctl {
         } else {
             panel
         } - 32.0;
-        let wrapped = inner <= 600.0;
+        let wrapped = inner <= 600.0 && !crate::skin::prism_on(); // Prism: one 25 px table row
         let busy = p.mods.busy || running;
         let all: Vec<mods::Row> = rows
             .iter()
@@ -635,6 +635,8 @@ impl Ctl {
             ys.push(total);
             total += if second(r) {
                 mods::ROW_PX_WRAPPED
+            } else if crate::skin::prism_on() {
+                25.0
             } else {
                 mods::ROW_PX
             };
@@ -660,6 +662,8 @@ impl Ctl {
             ir.wrap = second(r);
             ir.h = if ir.wrap {
                 mods::ROW_PX_WRAPPED
+            } else if crate::skin::prism_on() {
+                25.0
             } else {
                 mods::ROW_PX
             };
