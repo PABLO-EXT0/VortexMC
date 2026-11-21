@@ -602,6 +602,7 @@ impl Ctl {
         if let Some(w) = self.ui() {
             let d = w.global::<IData>();
             d.set_dialog_subtitle(ss(&subtitle));
+            d.set_dialog_tab(ss(&crate::i18n::t("xmcllayout.tasks")));
             d.set_dialog_tasks(model(cards));
         }
     }

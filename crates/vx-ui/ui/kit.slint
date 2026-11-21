@@ -911,7 +911,9 @@ export component DialogFrame inherits Rectangle {
     in property <string> close-label: "Close";
     in property <string> mark; // XMCL: the tonal tile before the title (a Lucide name)
     in property <string> subtitle; // XMCL: the line under the title (Task Manager's status)
+    in property <string> head-label; // XMCL: Create Game's "Import from other launcher" pill, right of the title
     callback closed;
+    callback head-act;
     width: root.shape == "wide" ? (Skin.xmcl ? 800px : 640px) : root.shape == "drawer" ? 420px : root.shape == "sheet" ? 640px : 460px;
     background: Theme.surface-1;
     border-radius: root.shape == "drawer" || Skin.prism ? 0px : Skin.xmcl ? 32px : Theme.radius-lg;
@@ -938,6 +940,17 @@ export component DialogFrame inherits Rectangle {
                 alignment: center;
                 Text { text: root.title; color: Theme.text-1; font-size: Skin.prism ? 15px : Skin.xmcl ? 16px : Theme.fs-lg; font-weight: Skin.prism ? 700 : Skin.xmcl ? 500 : 600; font-family: Skin.prism ? Theme.font-sans : Theme.font-display; vertical-alignment: center; }
                 if Skin.xmcl && root.subtitle != "": Text { text: root.subtitle; color: Theme.text-2; font-size: Theme.fs-sm; overflow: elide; }
+            }
+            if Skin.xmcl && root.head-label != "": Rectangle {
+                height: 32px;
+                y: 4px;
+                width: hl.preferred-width + 32px;
+                border-radius: 16px;
+                background: Theme.accent.with-alpha(0.16);
+                accessible-role: button;
+                accessible-label: root.head-label;
+                hl := Text { text: root.head-label; color: Theme.accent-text; font-size: Theme.fs-sm; font-weight: 500; x: 16px; vertical-alignment: center; }
+                TouchArea { mouse-cursor: pointer; clicked => { root.head-act(); } }
             }
             Rectangle {
                 width: Theme.control-h-sm;

@@ -60,6 +60,7 @@ impl Ctl {
         };
         d.set_dialog_mark(ss(mark));
         d.set_dialog_subtitle(ss(""));
+        d.set_dialog_head(ss(""));
         d.set_dialog_tasks(model(Vec::<crate::shell::ui::ITaskCard>::new()));
         d.set_dialog_body(ss(body));
         d.set_dialog_close_label(ss(&t("common.close")));
@@ -923,7 +924,9 @@ impl Ctl {
             .is_some_and(|w| w.global::<crate::shell::ui::Skin>().get_xmcl())
         {
             let cg = crate::layout_pages::create_game();
-            fields.push(field("button", cg.header_action.0, &t(cg.header_action.1)));
+            if let Some(w) = self.ui() {
+                w.global::<IData>().set_dialog_head(ss(&t(cg.header_action.1)));
+            }
         }
         let mut name = field("text", "name", &t("common.name"));
         name.text = ss(&form.name);
