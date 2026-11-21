@@ -301,6 +301,7 @@ impl Ctl {
         match p.tab {
             "overview" => self.render_overview(),
             "mods" => self.render_mods(),
+            "worlds" | "servers" if crate::skin::prism_on() => self.render_prism_tab(),
             "worlds" => self.render_worlds(),
             "screenshots" => self.render_shots(),
             "console" => self.render_console(),
@@ -445,6 +446,7 @@ impl Ctl {
             p.furthest = furthest;
         }
         self.xm_banner();
+        self.render_prism_extras();
     }
 
     /// Tiles count what other tabs show; a count that fails simply stops being a number.

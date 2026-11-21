@@ -56,6 +56,18 @@ fn groups(fields: Vec<crate::shell::ui::IField>, break_every_head: bool) -> Vec<
     out
 }
 
+/// Prism's group box takes its title from the group's first heading.
+pub(super) fn prism_titles(g: &mut [IGroup]) {
+    for gr in g {
+        use slint::Model;
+        let fl: Vec<_> = gr.fields.iter().collect();
+        if fl.first().is_some_and(|x| x.kind == "head") {
+            gr.title = fl[0].label.clone();
+            gr.fields = model(fl[1..].to_vec());
+        }
+    }
+}
+
 fn badge(kind: &str, text: &str) -> IBadge {
     IBadge {
         kind: ss(kind),
@@ -176,7 +188,12 @@ impl Ctl {
                 self.load_mods();
                 self.load_modpack();
             }
-            "worlds" => self.load_worlds(),
+            "worlds" => {
+                if let Some(p) = self.page.as_mut() {
+                    p.prism.sel = None;
+                }
+                self.load_worlds()
+            }
             "screenshots" => self.load_shots(),
             "console" => self.start_console(),
             "health" => {
@@ -185,7 +202,12 @@ impl Ctl {
             }
             "settings" | "performance" => self.load_perf(),
             "version" | "resourcepacks" | "shaderpacks" | "notes" => self.load_prism_tab(tab),
-            "servers" => self.load_worlds(),
+            "servers" => {
+                if let Some(p) = self.page.as_mut() {
+                    p.prism.sel = None;
+                }
+                self.load_worlds()
+            }
             "modpack" => {
                 self.load_mods();
                 self.load_modpack();
@@ -831,7 +853,7 @@ impl Ctl {
     }
 
     /// The task runner of the worlds card (backup → progress → reload).
-    fn world_run(&mut self, call: u5::Call, done_msg: String) {
+    pub(super) fn world_run(&mut self, call: u5::Call, done_msg: String) {
         if self.page.as_ref().is_none_or(|p| p.working) {
             return;
         }
@@ -870,7 +892,7 @@ impl Ctl {
         self.load_worlds_only();
     }
 
-    fn load_worlds_only(&mut self) {
+    pub(super) fn load_worlds_only(&mut self) {
         let id = self.page_id();
         self.run(worlds::list_worlds(&id), |c, r| {
             if let (Ok(v), Some(p)) = (r, c.page.as_mut()) {
@@ -881,7 +903,7 @@ impl Ctl {
         });
     }
 
-    fn world_pick(&mut self, key: &str, action: &str) {
+    pub(super) fn world_pick(&mut self, key: &str, action: &str) {
         let id = self.page_id();
         let Some(w) = self
             .page
@@ -927,7 +949,7 @@ impl Ctl {
     }
 
     /// removeWorld(s): the world trash, with Undo; a question only when the trash would go over its limit.
-    fn trash_worlds(&mut self, folders: Vec<String>) {
+    pub(super) fn trash_worlds(&mut self, folders: Vec<String>) {
         let id = self.page_id();
         let f2 = folders.clone();
         let infos_call = u5::removal::world_delete_info(&id, &folders[0]);
@@ -1050,7 +1072,7 @@ impl Ctl {
         });
     }
 
-    fn server_dialog(&mut self, existing: Option<Value>) {
+    pub(super) fn server_dialog(&mut self, existing: Option<Value>) {
         let id = self.page_id();
         let d = servers::dialog(existing.is_some());
         let mut name = field("text", "name", &d.name_label);
@@ -1116,7 +1138,7 @@ impl Ctl {
         );
     }
 
-    fn ping(&mut self, indices: Option<Vec<i64>>) {
+    pub(super) fn ping(&mut self, indices: Option<Vec<i64>>) {
         let Some(p) = self.page.as_mut() else { return };
         if p.checking_servers || p.servers.as_ref().is_none_or(Vec::is_empty) {
             return;
@@ -1522,10 +1544,12 @@ impl Ctl {
             }
             screenshots::Body::Grid => d.set_shots_empty_title(ss("")),
         }
-        let cols = screenshots::columns_for((self.width - 96.0).max(220.0));
+        // Prism: the grid sits beside the 172 px toolbar, inside the 162 px page list
+        let gw = self.width - if crate::skin::prism_on() { 374.0 } else { 96.0 };
+        let cols = screenshots::columns_for(gw.max(220.0));
         d.set_shot_columns(cols as i32);
         let layout = screenshots::layout_rows(&shown, cols, &p.shots.sort, off);
-        let tile_w = ((self.width - 96.0 - 12.0 * (cols as f32 - 1.0)) / cols as f32).max(100.0);
+        let tile_w = ((gw - 12.0 * (cols as f32 - 1.0)) / cols as f32).max(100.0);
         let tile_h = tile_w * 9.0 / 16.0;
         // windowed rows: day headings 36 px, tile rows tile_h + 12
         let mut y = 0.0;
@@ -1613,6 +1637,7 @@ impl Ctl {
                 });
             }
         }
+        self.render_prism_extras();
     }
 
     /// The viewer (components/lightbox.js): Prev / Next / Save as / Delete over one big picture. Keys, zoom and pan are the
@@ -1681,7 +1706,7 @@ impl Ctl {
     }
 
     /// lightbox "Set as wallpaper": the picture is re-encoded off the UI thread, then `set_background` adopts the config.
-    fn shot_wallpaper(&mut self, shot: &str) {
+    pub(super) fn shot_wallpaper(&mut self, shot: &str) {
         let name = self
             .page
             .as_ref()
@@ -1961,6 +1986,7 @@ impl Ctl {
             }
             None => d.set_console_crash_title(ss("")),
         }
+        self.render_prism_extras();
     }
 
     // ================================================================ Health + repair
@@ -2513,7 +2539,11 @@ impl Ctl {
             x.placeholder = ss(&t("common.default"));
             x
         };
+        let prism = crate::skin::prism_on();
         for sh in &sheets {
+            if prism && !f.is_empty() {
+                f.push(field("cardbreak", "", ""));
+            }
             f.push(field("head", "", &sh.title));
             for r in &sh.rows {
                 match r.key {
@@ -2641,10 +2671,14 @@ impl Ctl {
         f.push(b);
         let mut g = groups(f, false);
         // Prism has Performance as a page of its own: the second card
-        if w.global::<crate::shell::ui::Skin>().get_prism() && !p.horizon && g.len() > 2 {
-            d.set_perf_groups(model(vec![g.remove(1)]));
+        if prism {
+            prism_titles(&mut g);
+            if !p.horizon && g.len() > 3 {
+                d.set_perf_groups(model(vec![g.remove(2)]));
+            }
         }
         d.set_settings_groups(model(g));
+        self.render_prism_extras();
     }
 
     fn setting_event(&mut self, key: &str, ev: FieldEv) {
@@ -2964,8 +2998,11 @@ impl Ctl {
             b.hint = ss("danger");
             f.push(b);
         }
-        w.global::<IData>()
-            .set_appearance_groups(model(groups(f, true)));
+        let mut g = groups(f, true);
+        if crate::skin::prism_on() {
+            prism_titles(&mut g);
+        }
+        w.global::<IData>().set_appearance_groups(model(g));
     }
 
     fn appearance_event(&mut self, key: &str, ev: FieldEv) {

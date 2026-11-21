@@ -4,7 +4,7 @@
 
 use super::prism_main::{act, gap};
 use super::{model, ss, Ctl};
-use crate::i18n::{t, t_with};
+use crate::i18n::{t, t_count, t_with};
 use crate::layout_calls::Kind;
 use crate::shell::ui::{PAct, PTCol, PTRow, PrismData};
 use serde_json::{json, Value};
@@ -341,6 +341,178 @@ impl Ctl {
                     ),
                 ];
             }
+            "worlds" => {
+                title = t("instance.worlds");
+                cols = vec![
+                    col(&t("common.name"), 0.3),
+                    col(&t("prismlayout.col_game_mode"), 0.2),
+                    col(&t("prismlayout.col_last_played"), 0.2),
+                    col(&t("prismlayout.col_size"), 0.15),
+                    col(&t("prismlayout.col_info"), 0.15),
+                ];
+                let (now, off) = (super::now_s() as i64, super::offset());
+                let list = p.worlds.worlds.clone().unwrap_or_default();
+                for w in &list {
+                    let mode = [
+                        w["mode"].as_str().unwrap_or("").to_string(),
+                        if w["hardcore"] == true {
+                            t("prismlayout.hardcore")
+                        } else {
+                            String::new()
+                        },
+                    ];
+                    let played = w["last_played"].as_i64().map_or(String::new(), |lp| {
+                        crate::kit::format::format_when(lp, now, off, false)
+                    });
+                    let size = w["size"].as_f64().map_or(String::new(), |b| {
+                        crate::kit::format::format_bytes(b, w["size_exact"] != false)
+                    });
+                    rows.push(trow(
+                        &[
+                            crate::kit::world_row::world_title(w),
+                            mode.iter()
+                                .filter(|x| !x.is_empty())
+                                .cloned()
+                                .collect::<Vec<_>>()
+                                .join(", "),
+                            played,
+                            size,
+                            w["version"].as_str().unwrap_or("").into(),
+                        ],
+                        -1,
+                    ));
+                }
+                status = t_count("prismlayout.world_count", list.len() as i64, &[]);
+                empty = t("prismlayout.no_worlds");
+                let one = sel.is_some_and(|i| i < list.len());
+                let free = !running && !p.working;
+                let na = |id: &str, label: &str, icon: &str| act(id, &t(label), icon, false, false);
+                acts = vec![
+                    na("t:w-add", "prismlayout.add", "plus"),
+                    na("t:w-join", "prismlayout.join", "play"),
+                    na("t:w-rename", "prismlayout.rename", "pencil"),
+                    na("t:w-copy", "prismlayout.copy", "copy"),
+                    act(
+                        "t:w-delete",
+                        &t("common.delete"),
+                        "trash-2",
+                        false,
+                        one && free,
+                    ),
+                    na("t:w-seed", "prismlayout.copy_seed", "copy"),
+                    act(
+                        "t:w-refresh",
+                        &t("prismlayout.refresh"),
+                        "refresh-cw",
+                        false,
+                        true,
+                    ),
+                    act(
+                        "t:w-folder",
+                        &t("prismlayout.view_folder"),
+                        "folder",
+                        false,
+                        one,
+                    ),
+                    na("t:w-icon", "prismlayout.reset_icon", "image"),
+                    na("t:w-tools", "prismlayout.tools", "wrench"),
+                    na("t:w-data", "prismlayout.data_packs", "package"),
+                    gap(),
+                    act(
+                        "t:w-back",
+                        &t("prismlayout.back_up_world"),
+                        "hard-drive",
+                        false,
+                        one && free,
+                    ),
+                    act(
+                        "t:w-backinst",
+                        &t("instance_worlds.back_up_instance"),
+                        "hard-drive",
+                        false,
+                        free && !p.horizon,
+                    ),
+                    act(
+                        "t:w-backups",
+                        &t("instance_worlds.open_backups_folder"),
+                        "folder",
+                        false,
+                        true,
+                    ),
+                ];
+            }
+            "servers" => {
+                title = t("prismlayout.servers");
+                cols = vec![
+                    col(&t("common.name"), 0.25),
+                    col(&t("prismlayout.col_address"), 0.25),
+                    col(&t("prismlayout.col_version"), 0.2),
+                    col(&t("prismlayout.col_players"), 0.15),
+                    col(&t("prismlayout.col_ping"), 0.15),
+                ];
+                let list = p.servers.clone().unwrap_or_default();
+                for sv in &list {
+                    let r = sv["index"].as_i64().and_then(|i| p.server_results.get(&i));
+                    let (ver, players, ping) = match r {
+                        Some(r) if r["ok"] == true => (
+                            r["version"].as_str().unwrap_or("").to_string(),
+                            if r["online"].is_null() {
+                                String::new()
+                            } else {
+                                format!("{} / {}", r["online"], r["max"])
+                            },
+                            t_with(
+                                "prismlayout.ping_ms",
+                                &[("ms", &r["latency_ms"].to_string())],
+                            ),
+                        ),
+                        Some(_) => (String::new(), String::new(), t("prismlayout.ping_failed")),
+                        None if p.checking_servers => {
+                            (String::new(), String::new(), t("prismlayout.pinging"))
+                        }
+                        None => Default::default(),
+                    };
+                    rows.push(trow(
+                        &[
+                            crate::u5::servers::display_name(sv),
+                            sv["address"].as_str().unwrap_or("").into(),
+                            ver,
+                            players,
+                            ping,
+                        ],
+                        -1,
+                    ));
+                }
+                empty = t("prismlayout.no_servers");
+                let one = sel.is_some_and(|i| i < list.len());
+                let na = |id: &str, label: &str, icon: &str| act(id, &t(label), icon, false, false);
+                acts = vec![
+                    act("t:s-add", &t("prismlayout.add"), "plus", false, !running),
+                    act(
+                        "t:s-edit",
+                        &t("prismlayout.edit"),
+                        "pencil",
+                        false,
+                        one && !running,
+                    ),
+                    act(
+                        "t:s-remove",
+                        &t("prismlayout.remove"),
+                        "trash-2",
+                        false,
+                        one && !running,
+                    ),
+                    na("t:s-join", "prismlayout.join", "play"),
+                    gap(),
+                    act(
+                        "t:s-ping",
+                        &t("prismlayout.refresh"),
+                        "refresh-cw",
+                        false,
+                        !p.checking_servers && !list.is_empty(),
+                    ),
+                ];
+            }
             "notes" => {
                 title = t("prismlayout.notes");
                 let ui = self.ui_config();
@@ -367,6 +539,88 @@ impl Ctl {
         d.set_t_empty(ss(&empty));
         if let Some(p) = self.page.as_mut() {
             p.prism.sel = sel;
+        }
+    }
+
+    /// The words and title of the pages Prism draws from `IData` (Minecraft Log, Screenshots, Settings), and the
+    /// Screenshots toolbar.
+    pub(crate) fn render_prism_extras(&mut self) {
+        if !crate::skin::prism_on() {
+            return;
+        }
+        let Some(w) = self.ui() else { return };
+        let Some(p) = self.page.as_ref() else { return };
+        let d = w.global::<PrismData>();
+        let word = |k: &str| ss(&t(&format!("prismlayout.{k}")));
+        d.set_words(model(
+            [
+                "keep_updating",
+                "wrap_lines",
+                "color_lines",
+                "copy",
+                "upload",
+                "clear",
+                "export_log",
+                "find",
+                "bottom",
+                "open_global_settings",
+                "tab_general",
+                "tab_java",
+                "tab_tweaks",
+                "tab_commands",
+                "tab_env",
+                "vortex_group",
+            ]
+            .iter()
+            .map(|k| {
+                if *k == "export_log" {
+                    ss(&t("common.export"))
+                } else {
+                    word(k)
+                }
+            })
+            .collect(),
+        ));
+        let title = match p.tab {
+            "console" => t("prismlayout.minecraft_log"),
+            "screenshots" => t("instance_screenshots.screenshots"),
+            "overview" => t("instance.overview"),
+            _ => return,
+        };
+        d.set_page_title(ss(&title));
+        if p.tab == "screenshots" {
+            let n = p.shots.picked.len();
+            let na = |id: &str, label: &str, icon: &str| act(id, &t(label), icon, false, false);
+            d.set_t_acts(model(vec![
+                na("t:sh-upload", "prismlayout.upload", "upload"),
+                act("t:sh-del", &t("common.delete"), "trash-2", false, n > 0),
+                na("t:sh-rename", "prismlayout.rename", "pencil"),
+                act(
+                    "t:sh-folder",
+                    &t("prismlayout.view_folder"),
+                    "folder",
+                    false,
+                    true,
+                ),
+                na("t:sh-copyimg", "prismlayout.copy_image", "copy"),
+                na("t:sh-copyfiles", "prismlayout.copy_files", "copy"),
+                gap(),
+                act(
+                    "t:sh-view",
+                    &t("prismlayout.view_shot"),
+                    "image",
+                    false,
+                    n == 1,
+                ),
+                act("t:sh-export", &t("common.export"), "upload", false, n > 0),
+                act(
+                    "t:sh-wall",
+                    &t("prismlayout.use_as_background"),
+                    "image",
+                    false,
+                    n == 1,
+                ),
+            ]));
         }
     }
 
@@ -435,6 +689,18 @@ impl Ctl {
         });
     }
 
+    /// The folder of the world the cursor is on.
+    fn prism_world(&self) -> Option<String> {
+        let p = self.page.as_ref()?;
+        let w = p.worlds.worlds.as_ref()?.get(p.prism.sel?)?;
+        w["folder"].as_str().map(String::from)
+    }
+
+    fn prism_server(&self) -> Option<Value> {
+        let p = self.page.as_ref()?;
+        p.servers.as_ref()?.get(p.prism.sel?).cloned()
+    }
+
     /// A toolbar button of one of these pages (`t:` ids of `render_prism_tab`).
     pub(crate) fn prism_tab_act(&mut self, what: &str) {
         let id = self.page_id();
@@ -481,6 +747,53 @@ impl Ctl {
                     );
                 });
             }
+            "sh-folder" => self.fire(crate::u5::screenshots::open_screenshots_folder(&id)),
+            "sh-del" | "sh-export" | "sh-view" | "sh-wall" => {
+                let picked: Vec<String> = self
+                    .page
+                    .as_ref()
+                    .map(|p| p.shots.picked.iter().cloned().collect())
+                    .unwrap_or_default();
+                match (what, picked.first()) {
+                    ("sh-del", _) => self.on_tab_act("shots-bar", "", "delete"),
+                    ("sh-export", _) => self.on_tab_act("shots-bar", "", "export"),
+                    ("sh-view", Some(k)) => self.on_tab_act("shots", k, "open"),
+                    ("sh-wall", Some(k)) => self.shot_wallpaper(k),
+                    _ => {}
+                }
+            }
+            "w-refresh" => self.load_worlds_only(),
+            "w-folder" => {
+                if let Some(f) = self.prism_world() {
+                    self.fire(crate::u5::worlds::open_world_folder(&id, &f));
+                }
+            }
+            "w-delete" => {
+                if let Some(f) = self.prism_world() {
+                    self.trash_worlds(vec![f]);
+                }
+            }
+            "w-back" => {
+                if let Some(f) = self.prism_world() {
+                    self.world_pick(&f, "backup");
+                }
+            }
+            "w-backinst" => self.world_run(
+                crate::u5::worlds::backup_instance(&id),
+                crate::u5::worlds::instance_backed_up_toast(),
+            ),
+            "w-backups" => self.fire(crate::u5::worlds::open_backups_folder(&id)),
+            "s-add" => self.server_dialog(None),
+            "s-edit" => {
+                let sv = self.prism_server();
+                self.server_dialog(sv);
+            }
+            "s-remove" => {
+                if let Some(i) = self.prism_server().and_then(|sv| sv["index"].as_i64()) {
+                    self.on_tab_act("servers", &i.to_string(), "remove");
+                }
+            }
+            "s-ping" => self.ping(None),
             "download" => self.navigate(&crate::u5::content::packs_hash(&id)),
             "enable" => self.prism_set_on(true),
             "disable" => self.prism_set_on(false),

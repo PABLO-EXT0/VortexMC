@@ -5,7 +5,7 @@
 
 import { Theme, Skin } from "theme.slint";
 import { PrismTiles, SideTabs, SelList, Bodies } from "bodies.slint";
-import { PrismMain, PrismWinTitle, PrismWinButtons, PrismTablePage, PrismNotes } from "layout_prism.slint";
+import { PrismMain, PrismWinTitle, PrismWinButtons, PrismTablePage, PrismNotes, PrismToolbar, PrismData, WinButton } from "layout_prism.slint";
 import { WrapText, MenuRow, MenuView, AnchoredPopup, SelectFace, ToastView, Btn, Chip, Badge, Banner, Icon, Field, Check, Switch, TabsRow, TabInfo, Segmented, SliderBar, ProgressBar, StatusChip, EmptyCard, SignalBars, DialogFrame, Sfx } from "kit.slint";
 
 export struct IAct { id: string, icon: string, label: string, enabled: bool, danger: bool }
@@ -315,7 +315,7 @@ component SelectBox inherits Rectangle {
 }
 
 export component Panel inherits Rectangle {
-    background: Theme.surface-1;
+    background: Skin.prism ? transparent : Theme.surface-1;
     border-radius: Skin.card-r;
     border-width: 1phx;
     border-color: Skin.rule;
@@ -1055,6 +1055,7 @@ component ShotGrid inherits Rectangle {
             HorizontalLayout {
                 spacing: Theme.space-3;
                 alignment: start;
+                padding-bottom: r.day != "" ? 0px : 12px;
                 for s in r.tiles: Rectangle {
                     width: (root.width - Theme.space-3 * (IData.shot-columns - 1)) / IData.shot-columns;
                     border-radius: Theme.radius-sm;
@@ -1503,6 +1504,84 @@ export component HealthTab inherits Flickable {
 }
 
 // .inst-sheet: one card per section, a heading, then label / control rows under hairlines.
+// Qt's group box as Prism draws it: a thin frame with the title cut into the top edge.
+component PGroup inherits Rectangle {
+    in property <string> title;
+    border-width: 1px;
+    border-color: Theme.border;
+    VerticalLayout { padding: 8px; padding-top: 16px; padding-bottom: 6px; @children }
+    if root.title != "": Rectangle {
+        x: 8px;
+        y: -9px;
+        width: ttl.preferred-width + 8px;
+        height: 18px;
+        background: Theme.bg;
+        ttl := Text { x: 4px; width: parent.width - 4px; height: parent.height; text: root.title; color: Theme.text-1; vertical-alignment: center; accessible-role: text; }
+    }
+}
+
+// Prism's tab bar (QTabBar): the selected tab is joined to the page, the others sit lower; a disabled tab is dim.
+component PTabs inherits Rectangle {
+    in property <[string]> labels;
+    in property <[bool]> enabled;
+    in-out property <int> current: 0;
+    height: 26px;
+    Rectangle { y: parent.height - 1px; height: 1px; background: Theme.border; }
+    HorizontalLayout {
+        alignment: start;
+        spacing: 1px;
+        for l[i] in root.labels: Rectangle {
+            width: tt.preferred-width + 24px;
+            property <bool> on: i == root.current;
+            y: self.on ? 0px : 3px;
+            height: parent.height - self.y;
+            background: self.on ? Theme.surface-2 : Theme.surface-1;
+            border-width: 1px;
+            border-color: Theme.border;
+            opacity: root.enabled[i] ? 1 : 0.45;
+            accessible-role: tab;
+            accessible-label: l;
+            accessible-enabled: root.enabled[i];
+            accessible-action-default => { if root.enabled[i] { root.current = i; } }
+            tt := Text { x: 12px; height: parent.height; text: l; color: Theme.text-1; vertical-alignment: center; }
+            TouchArea { mouse-cursor: root.enabled[i] ? pointer : default; clicked => { if root.enabled[i] { root.current = i; } } }
+        }
+    }
+}
+
+// Prism's Settings page: General, Java and a VortexMC tab (what Prism has no place for) over group boxes; Performance is
+// the same boxes without the tabs.
+component PrismSheet inherits VerticalLayout {
+    in property <[IGroup]> groups;
+    in property <string> scope;
+    in property <bool> tabbed;
+    property <int> ptab: 0;
+    function tab-of(gi: int) -> int { return gi == 0 ? 0 : (gi == 1 && root.groups.length > 2) ? 1 : 5; }
+    spacing: 0px;
+    if root.tabbed: Text { height: 18px; text: PrismData.words[9]; color: Theme.accent-text; accessible-role: text; }
+    if root.tabbed: Rectangle { height: 8px; }
+    if root.tabbed: PTabs {
+        labels: [PrismData.words[10], PrismData.words[11], PrismData.words[12], PrismData.words[13], PrismData.words[14], PrismData.words[15]];
+        enabled: [true, root.groups.length > 2, false, false, false, true];
+        current <=> root.ptab;
+    }
+    Rectangle {
+        border-width: root.tabbed ? 1px : 0px;
+        border-color: Theme.border;
+        VerticalLayout {
+            padding: root.tabbed ? 12px : 0px;
+            padding-top: 14px;
+            spacing: 16px;
+            for g[gi] in root.groups: VerticalLayout {
+                if !root.tabbed || root.tab-of(gi) == root.ptab: PGroup {
+                    title: g.title;
+                    VerticalLayout { for f in g.fields: FieldView { f: f; scope: root.scope; sheet: true; } }
+                }
+            }
+        }
+    }
+}
+
 export component SheetTab inherits Flickable {
     in property <[IGroup]> groups;
     in property <string> scope;
@@ -1511,20 +1590,148 @@ export component SheetTab inherits Flickable {
     col := VerticalLayout {
         width: min(root.width, root.max-w);
         spacing: Theme.space-4;
-        for g[gi] in root.groups: Section {
-            VerticalLayout {
-                spacing: Theme.space-1;
-                if g.title != "" && !Skin.xmcl: Title { text: g.title; }
-                // XMCL: a 28 px accent icon and a 22 px title over every card
-                if g.title != "" && Skin.xmcl: HorizontalLayout {
-                    spacing: Theme.space-3;
-                    padding-bottom: Theme.space-2;
-                    Icon { name: gi == 0 ? "settings" : gi == 1 ? "cpu" : "sliders-horizontal"; size: 28px; tint: Theme.accent; y: (parent.height - self.height) / 2; }
-                    Text { text: g.title; color: Theme.text-1; font-size: 22px; font-weight: 400; vertical-alignment: center; accessible-role: AccessibleRole.text; }
+        if Skin.prism: PrismSheet { groups: root.groups; scope: root.scope; tabbed: IData.tab == "settings"; }
+        if !Skin.prism: VerticalLayout {
+            spacing: Theme.space-4;
+            for g[gi] in root.groups: Section {
+                VerticalLayout {
+                    spacing: Theme.space-1;
+                    if g.title != "" && !Skin.xmcl: Title { text: g.title; }
+                    // XMCL: a 28 px accent icon and a 22 px title over every card
+                    if g.title != "" && Skin.xmcl: HorizontalLayout {
+                        spacing: Theme.space-3;
+                        padding-bottom: Theme.space-2;
+                        Icon { name: gi == 0 ? "settings" : gi == 1 ? "cpu" : "sliders-horizontal"; size: 28px; tint: Theme.accent; y: (parent.height - self.height) / 2; }
+                        Text { text: g.title; color: Theme.text-1; font-size: 22px; font-weight: 400; vertical-alignment: center; accessible-role: AccessibleRole.text; }
+                    }
+                    for f in g.fields: FieldView { f: f; scope: root.scope; sheet: true; }
                 }
-                for f in g.fields: FieldView { f: f; scope: root.scope; sheet: true; }
             }
         }
+    }
+}
+
+// Overview under Prism: group boxes of label / value lines (Prism has no such page; the look is its own).
+component PrismOverview inherits Flickable {
+    content-height: col.preferred-height + 16px;
+    col := VerticalLayout {
+        padding-top: 8px;
+        spacing: 16px;
+        Text { text: PrismData.page-title; color: Theme.text-1; font-size: 15px; font-weight: 700; accessible-role: text; }
+        if IData.steps.length > 0: PGroup {
+            VerticalLayout { for s in IData.steps: Text { text: s.text; color: s.state == "todo" ? Theme.text-3 : Theme.text-1; height: 22px; vertical-alignment: center; } }
+        }
+        if IData.now-text != "": PGroup {
+            HorizontalLayout {
+                spacing: 8px;
+                Text { text: IData.now-text; color: Theme.text-1; vertical-alignment: center; horizontal-stretch: 1; }
+                WinButton { text: IData.now-link; width: 120px; clicked => { IData.act("overview", "", "console"); } }
+            }
+        }
+        PGroup {
+            VerticalLayout {
+                for t in IData.tiles: Rectangle {
+                    height: 25px;
+                    accessible-role: button;
+                    accessible-label: t.label + ": " + t.value;
+                    HorizontalLayout {
+                        spacing: 8px;
+                        Text { text: t.label; color: Theme.text-1; width: 160px; vertical-alignment: center; }
+                        Text { text: t.loading ? "…" : t.value; color: Theme.text-2; horizontal-stretch: 1; vertical-alignment: center; overflow: elide; }
+                    }
+                    TouchArea { mouse-cursor: pointer; clicked => { IData.tab-chose(t.tab); } }
+                }
+            }
+        }
+        PGroup {
+            title: IData.details-title;
+            VerticalLayout {
+                for d in IData.details: HorizontalLayout {
+                    height: 25px;
+                    spacing: 8px;
+                    Text { text: d.label; color: Theme.text-1; width: 160px; vertical-alignment: center; }
+                    Text { text: d.value; color: Theme.text-2; horizontal-stretch: 1; vertical-alignment: center; overflow: elide; }
+                }
+            }
+        }
+        PGroup {
+            title: IData.health-title;
+            HorizontalLayout {
+                spacing: 8px;
+                Icon { name: IData.health-icon; size: 16px; tint: IData.health-kind == "red" ? Theme.danger : IData.health-kind == "amber" ? Theme.warn : IData.health-kind == "blue" ? Theme.info : Theme.ok; y: (parent.height - self.height) / 2; }
+                Text { text: IData.health-sub; color: Theme.text-2; vertical-alignment: center; horizontal-stretch: 1; overflow: elide; }
+                WinButton { text: IData.health-button; width: 120px; y: (parent.height - self.height) / 2; clicked => { IData.tab-chose("health"); } }
+            }
+        }
+    }
+}
+
+// Prism's Minecraft Log page (logpage.js): Keep updating / Wrap lines / Color lines and Copy, Upload, Clear (and VortexMC's
+// Export) over the square log, then the search box with Find and Bottom.
+component PrismLogPage inherits VerticalLayout {
+    spacing: 6px;
+    Text { text: PrismData.page-title; color: Theme.text-1; font-size: 15px; font-weight: 700; accessible-role: text; }
+    if IData.console-crash-title != "": Banner { kind: "warning"; title: IData.console-crash-title; body: IData.console-crash-body; }
+    if IData.console-crash-title != "": HorizontalLayout { alignment: start; Btn { label: IData.console-crash-action; icon: "shield-check"; size: "sm"; clicked => { IData.act("console", "", "safe-mode"); } } }
+    HorizontalLayout {
+        spacing: 12px;
+        height: 25px;
+        Check { checked: IData.console-follow; label: PrismData.words[0]; toggled(on) => { IData.toggled("console", "follow", on); } }
+        Check { checked: true; disabled: true; label: PrismData.words[1]; }
+        Check { checked: true; disabled: true; label: PrismData.words[2]; }
+        Rectangle { horizontal-stretch: 1; }
+        WinButton { text: PrismData.words[3]; y: (parent.height - self.height) / 2; clicked => { copy-src.select-all(); copy-src.copy(); } }
+        WinButton { text: PrismData.words[4]; on: false; y: (parent.height - self.height) / 2; }
+        WinButton { text: PrismData.words[5]; y: (parent.height - self.height) / 2; clicked => { IData.act("console", "", "clear"); } }
+        WinButton { text: PrismData.words[6]; y: (parent.height - self.height) / 2; clicked => { IData.act("console", "", "export"); } }
+    }
+    Rectangle {
+        vertical-stretch: 1;
+        background: Theme.bg;
+        border-width: 1px;
+        border-color: Theme.border;
+        clip: true;
+        copy-src := TextInput { visible: false; width: 0px; height: 0px; read-only: true; text: IData.console-copy-text; }
+        if IData.console-empty-title != "": EmptyCard { x: 0px; y: 0px; width: parent.width; height: parent.height; icon: "terminal"; title: IData.console-empty-title; body: IData.console-empty-body; flat: true; }
+        if IData.console-empty-title == "": ConsoleView { x: 0px; y: 0px; width: parent.width; height: parent.height; }
+    }
+    HorizontalLayout {
+        spacing: 6px;
+        Field { placeholder: IData.console-search-label; label: IData.console-search-label; icon: "search"; clearable: true; horizontal-stretch: 1; edited(v) => { IData.text-edited("console", v); } committed(v) => { IData.act("console", "", "find-next"); } }
+        SelectBox { options: IData.console-levels; current: IData.console-level; label: "Level"; scope: "console-level"; w: 140px; }
+        WinButton { text: PrismData.words[7]; y: (parent.height - self.height) / 2; clicked => { IData.act("console", "", "find-next"); } }
+        WinButton { text: PrismData.words[8]; y: (parent.height - self.height) / 2; clicked => { IData.toggled("console", "follow", true); } }
+    }
+}
+
+// Prism's Screenshots page (saves.js): the icon grid at the left with its toolbar at the right, the count under it.
+component PrismShotsPage inherits VerticalLayout {
+    spacing: 6px;
+    Text { text: PrismData.page-title; color: Theme.text-1; font-size: 15px; font-weight: 700; accessible-role: text; }
+    HorizontalLayout {
+        spacing: 8px;
+        vertical-stretch: 1;
+        VerticalLayout {
+            horizontal-stretch: 1;
+            spacing: 6px;
+            Rectangle {
+                vertical-stretch: 1;
+                background: Theme.bg;
+                border-width: 1px;
+                border-color: Theme.border;
+                clip: true;
+                if IData.shots-empty-title != "": Text { x: 8px; y: 8px; text: IData.shots-empty-title; color: Theme.text-2; }
+                if IData.shots-empty-title == "": ShotGrid { x: 4px; y: 4px; width: parent.width - 8px; height: parent.height - 8px; }
+            }
+            HorizontalLayout {
+                spacing: 6px;
+                Field { placeholder: IData.shots-search-label; label: IData.shots-search-label; icon: "search"; clearable: true; horizontal-stretch: 1; edited(v) => { IData.text-edited("shots", v); } }
+                Segmented { options: IData.shots-ranges; current: IData.shots-range; label: "When"; chose(i) => { IData.choose("shots-range", i); } }
+                SelectBox { options: IData.shots-sorts; current: IData.shots-sort; label: "Sort"; scope: "shots-sort"; w: 150px; }
+            }
+            Text { text: IData.shots-count; color: Theme.text-2; accessible-role: text; }
+        }
+        PrismToolbar { }
     }
 }
 
@@ -1616,20 +1823,23 @@ export component InstancePage inherits Rectangle {
           if Skin.prism: SideTabs { tabs: IData.tabs; current: IData.tab; label: IData.tabs-label; chose(id) => { IData.tab-chose(id); } }
           Rectangle {
             horizontal-stretch: 1;
-            if IData.tab == "overview": OverviewTab { }
+            if IData.tab == "overview" && !Skin.prism: OverviewTab { }
+            if IData.tab == "overview" && Skin.prism: PrismOverview { }
             if IData.tab == "mods": ModsTab { }
-            if IData.tab == "worlds": WorldsTab { }
-            if IData.tab == "screenshots": Panel { ShotsTabHost { } }
-            if IData.tab == "console": Panel { ConsoleTabHost { } }
+            if IData.tab == "worlds" && !Skin.prism: WorldsTab { }
+            if IData.tab == "screenshots" && !Skin.prism: Panel { ShotsTabHost { } }
+            if IData.tab == "console" && !Skin.prism: Panel { ConsoleTabHost { } }
+            if IData.tab == "screenshots" && Skin.prism: PrismShotsPage { }
+            if IData.tab == "console" && Skin.prism: PrismLogPage { }
             if IData.tab == "health": HealthTab { }
-            if IData.tab == "settings": SheetTab { groups: IData.settings-groups; scope: "settings"; max-w: 864px; }
+            if IData.tab == "settings": SheetTab { groups: IData.settings-groups; scope: "settings"; max-w: Skin.prism ? 100000px : 864px; }
             if IData.tab == "appearance": SheetTab { groups: IData.appearance-groups; scope: "appearance"; }
             // Prism's own pages (prismlayout/instance.js paneDefs)
-            if IData.tab == "version" || IData.tab == "resourcepacks" || IData.tab == "shaderpacks": PrismTablePage { }
+            if IData.tab == "version" || IData.tab == "resourcepacks" || IData.tab == "shaderpacks" || (Skin.prism && (IData.tab == "worlds" || IData.tab == "servers")): PrismTablePage { }
             if IData.tab == "notes": PrismNotes { }
-            if IData.tab == "servers": Flickable { content-height: sv.preferred-height + Theme.space-4; sv := VerticalLayout { width: parent.width; ServersCard { } } }
+            if IData.tab == "servers" && !Skin.prism: Flickable { content-height: sv.preferred-height + Theme.space-4; sv := VerticalLayout { width: parent.width; ServersCard { } } }
             if IData.tab == "modpack": Flickable { content-height: mp.preferred-height + Theme.space-4; mp := VerticalLayout { width: parent.width; for a[ai] in IData.aside-cards: VerticalLayout { if ai == 2: AsideCard { a: a; } } } }
-            if IData.tab == "performance": SheetTab { groups: IData.perf-groups; scope: "settings"; max-w: 864px; }
+            if IData.tab == "performance": SheetTab { groups: IData.perf-groups; scope: "settings"; max-w: Skin.prism ? 100000px : 864px; }
           }
         }
         if Skin.prism: PrismWinButtons { }
