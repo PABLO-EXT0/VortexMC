@@ -925,7 +925,8 @@ impl Ctl {
         {
             let cg = crate::layout_pages::create_game();
             if let Some(w) = self.ui() {
-                w.global::<IData>().set_dialog_head(ss(&t(cg.header_action.1)));
+                w.global::<IData>()
+                    .set_dialog_head(ss(&t(cg.header_action.1)));
             }
         }
         let mut name = field("text", "name", &t("common.name"));
