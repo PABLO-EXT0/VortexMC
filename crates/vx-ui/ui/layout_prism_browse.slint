@@ -1,0 +1,177 @@
+// Discover under Prism, drawn as Prism's resource browser (Modrinth_modpacks.png): the title, the kind tabs, "Filter options" and
+// the search box over a list of results (icon, name, one line of text) with the selected one's description beside it, Sort at
+// the foot and the result's own actions at the right. Rust lays the cards out as one column of 58 px rows (`u6view::window`).
+
+import { Theme, Skin } from "theme.slint";
+import { Icon } from "kit.slint";
+import { U6Data, U6Act } from "u6.slint";
+
+component BBtn inherits Rectangle {
+    in property <string> text;
+    in property <string> icon;
+    in property <bool> on: true;
+    in property <bool> pressed: false;
+    callback clicked;
+    height: 24px;
+    min-width: 78px;
+    border-radius: 2px;
+    border-width: 1px;
+    border-color: root.pressed ? Theme.accent : Theme.border;
+    background: root.pressed ? Theme.surface-3 : ba.has-hover && root.on ? Theme.surface-3 : Theme.surface-2;
+    opacity: root.on ? 1 : 0.45;
+    accessible-role: AccessibleRole.button;
+    accessible-label: root.text;
+    accessible-enabled: root.on;
+    accessible-action-default => { if root.on { root.clicked(); } }
+    HorizontalLayout {
+        alignment: center;
+        spacing: 4px;
+        padding-left: 8px;
+        padding-right: 8px;
+        if root.icon != "": Icon { name: root.icon; size: 14px; y: (parent.height - self.height) / 2; }
+        Text { text: root.text; color: Theme.text-1; vertical-alignment: center; overflow: elide; }
+    }
+    ba := TouchArea { mouse-cursor: root.on ? pointer : default; clicked => { if root.on { root.clicked(); } } }
+}
+
+export component PrismDiscover inherits Rectangle {
+    background: Theme.surface-1;
+    // the result whose description is shown ("" = the first)
+    property <string> sel;
+    property <string> cur: root.sel != "" ? root.sel : (U6Data.cards.length > 0 ? U6Data.cards[0].key : "");
+    VerticalLayout {
+        padding: 12px;
+        padding-top: 8px;
+        spacing: 8px;
+        Text { text: U6Data.heading; color: Theme.text-1; font-size: 15px; font-weight: 700; accessible-role: AccessibleRole.text; height: 22px; vertical-alignment: center; }
+        HorizontalLayout {
+            height: 26px;
+            spacing: 4px;
+            alignment: start;
+            for t in U6Data.tabs: BBtn { text: t.text; pressed: t.id == U6Data.tab; min-width: 60px; clicked => { U6Data.act("tab", t.id, ""); } }
+        }
+        HorizontalLayout {
+            height: 26px;
+            spacing: 6px;
+            if U6Data.filters.length > 0: BBtn { text: U6Data.filters-label; pressed: U6Data.filters-open; clicked => { U6Data.filters-open = !U6Data.filters-open; } }
+            Rectangle {
+                horizontal-stretch: 1;
+                background: Theme.bg;
+                border-width: 1px;
+                border-color: ti.has-focus ? Theme.accent : Theme.border;
+                if U6Data.field-text == "" && !ti.has-focus: Text { x: 6px; width: parent.width - 12px; height: parent.height; text: U6Data.field-placeholder; color: Theme.text-3; vertical-alignment: center; overflow: elide; }
+                ti := TextInput {
+                    x: 6px;
+                    y: (parent.height - self.height) / 2;
+                    width: parent.width - 12px;
+                    text: U6Data.field-text;
+                    color: Theme.text-1;
+                    single-line: true;
+                    accessible-label: U6Data.field-label;
+                    edited => { U6Data.field-text = self.text; U6Data.act("field", "edit", self.text); }
+                    accepted => { U6Data.act("field", "commit", self.text); }
+                }
+            }
+        }
+        if U6Data.filters-open && U6Data.filters.length > 0: Rectangle {
+            height: fl.preferred-height;
+            fl := HorizontalLayout {
+                spacing: 6px;
+                alignment: start;
+                for a in U6Data.filters: BBtn { text: a.label; icon: a.icon; on: a.enabled; clicked => { U6Data.pick-ax = self.absolute-position.x; U6Data.pick-ay = self.absolute-position.y; U6Data.pick-aw = self.width; U6Data.pick-ah = self.height; U6Data.act("filter", a.id, ""); } }
+            }
+        }
+        for n in U6Data.notices: Text { text: n.title != "" ? n.title + ": " + n.body : n.body; color: n.kind == "danger" ? Theme.danger : Theme.text-2; wrap: word-wrap; }
+        HorizontalLayout {
+            vertical-stretch: 1;
+            spacing: 8px;
+            // the results
+            list := Rectangle {
+                horizontal-stretch: 3;
+                background: Theme.bg;
+                border-width: 1px;
+                border-color: Theme.border;
+                clip: true;
+                accessible-role: AccessibleRole.list;
+                accessible-label: U6Data.heading;
+                if U6Data.state == "loading": Text { x: 8px; y: 8px; text: "…"; color: Theme.text-2; }
+                if U6Data.state == "empty" || U6Data.state == "error": VerticalLayout {
+                    padding: 12px;
+                    spacing: 6px;
+                    alignment: start;
+                    Text { text: U6Data.state-title; color: Theme.text-1; font-weight: 700; wrap: word-wrap; }
+                    Text { text: U6Data.state-body; color: Theme.text-2; wrap: word-wrap; }
+                    if U6Data.state == "error" && U6Data.state-retry != "": HorizontalLayout { alignment: start; BBtn { text: U6Data.state-retry; clicked => { U6Data.act("retry", "", ""); } } }
+                }
+                if U6Data.state == "ready": lv := Flickable {
+                    content-height: U6Data.cards-total + (U6Data.more-label != "" ? 32px : 0px);
+                    init => { U6Data.scrolled(-self.content-y, self.height, self.width); }
+                    changed content-y => { U6Data.scrolled(-self.content-y, self.height, self.width); }
+                    changed height => { U6Data.scrolled(-self.content-y, self.height, self.width); }
+                    changed width => { U6Data.scrolled(-self.content-y, self.height, self.width); }
+                    for c in U6Data.cards: Rectangle {
+                        x: c.x;
+                        y: c.y;
+                        width: c.w;
+                        height: c.h;
+                        background: c.key == root.cur ? Theme.accent : (ra.has-hover ? Theme.surface-2 : transparent);
+                        accessible-role: AccessibleRole.list-item;
+                        accessible-label: c.title + ". " + c.summary;
+                        accessible-item-selectable: true;
+                        accessible-item-selected: c.key == root.cur;
+                        accessible-action-default => { root.sel = c.key; }
+                        Rectangle {
+                            x: 4px;
+                            y: 5px;
+                            width: 48px;
+                            height: 48px;
+                            border-radius: 24px;
+                            background: Theme.surface-2;
+                            clip: true;
+                            if c.has-icon: Image { width: parent.width; height: parent.height; source: c.icon; image-fit: cover; }
+                            if !c.has-icon: Text { text: c.glyph; color: Theme.text-1; font-size: 16px; font-weight: 700; horizontal-alignment: center; vertical-alignment: center; }
+                        }
+                        Text { x: 60px; y: 8px; width: parent.width - 66px; height: 20px; text: c.title; color: c.key == root.cur ? Theme.on-accent : Theme.text-1; font-size: 14px; overflow: elide; vertical-alignment: center; }
+                        Text { x: 60px; y: 30px; width: parent.width - 66px; height: 18px; text: c.summary; color: c.key == root.cur ? Theme.on-accent : Theme.text-2; overflow: elide; vertical-alignment: center; }
+                        ra := TouchArea { mouse-cursor: pointer; clicked => { root.sel = c.key; } }
+                    }
+                    if U6Data.more-label != "": BBtn { x: (parent.width - self.width) / 2; y: U6Data.cards-total + 4px; text: U6Data.more-label; clicked => { U6Data.act("more", "", ""); } }
+                }
+            }
+            // the description of the chosen result
+            Rectangle {
+                horizontal-stretch: 2;
+                background: Theme.bg;
+                border-width: 1px;
+                border-color: Theme.border;
+                clip: true;
+                for c in U6Data.cards: VerticalLayout {
+                    visible: c.key == root.cur;
+                    padding: 8px;
+                    spacing: 6px;
+                    alignment: start;
+                    if c.key == root.cur: Text { text: c.title; color: Theme.text-1; font-size: 15px; font-weight: 700; wrap: word-wrap; }
+                    if c.key == root.cur: Text { text: c.meta; color: Theme.text-2; wrap: word-wrap; }
+                    if c.key == root.cur: Text { text: c.summary; color: Theme.text-1; wrap: word-wrap; }
+                    if c.key == root.cur: HorizontalLayout {
+                        spacing: 6px;
+                        alignment: start;
+                        for t in c.tags: Text { text: t.text; color: Theme.text-2; }
+                    }
+                    if c.key == root.cur: HorizontalLayout {
+                        spacing: 6px;
+                        alignment: start;
+                        for a in c.acts: BBtn { text: a.label; icon: a.icon; on: a.enabled; clicked => { U6Data.act("card." + c.key, a.id, ""); } }
+                    }
+                }
+            }
+        }
+        // Sort at the left, how many results at the right
+        HorizontalLayout {
+            height: 24px;
+            spacing: 8px;
+            if U6Data.sort-label != "": BBtn { text: U6Data.sort-label; icon: "chevron-down"; clicked => { U6Data.pick-ax = self.absolute-position.x; U6Data.pick-ay = self.absolute-position.y; U6Data.pick-aw = self.width; U6Data.pick-ah = self.height; U6Data.act("filter", "sort", ""); } }
+            Text { text: U6Data.count-text; color: Theme.text-2; vertical-alignment: center; overflow: elide; horizontal-stretch: 1; horizontal-alignment: right; }
+        }
+    }
+}

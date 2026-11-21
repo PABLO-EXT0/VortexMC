@@ -171,15 +171,15 @@ pub fn general(env: &Env) -> Vec<Fld> {
 }
 
 pub fn language(_env: &Env) -> Vec<Fld> {
-    let mut f = radios(
+    let g = Fld::grid(
         "pl-language",
         &p("language"),
-        &[("en", format!("English    100% {}", p("col_progress")))],
+        &[(&p("language"), 0), (&p("col_progress"), 90)],
+        vec![("en".into(), vec!["English".into(), "100%".into()])],
         "en",
-        true,
+        200,
     );
-    f.hint = p("language_note");
-    vec![Fld::head(""), f]
+    vec![Fld::head(""), g, Fld::note(&p("language_note"))]
 }
 
 pub fn minecraft(env: &Env) -> Vec<Fld> {
@@ -306,7 +306,7 @@ pub fn tab_now(page: &str, chosen: &str) -> &'static str {
 /// Prism's Java page. Installations: VortexMC's installed Javas. General: what Prism's General tab holds, drawn disabled.
 pub fn java(env: &Env, tab: &str) -> Vec<Fld> {
     if tab == "installs" {
-        return super::settings::java_rows(env);
+        return super::settings::java_rows_as(env, true);
     }
     vec![
         Fld::head(&p("java_installation")),

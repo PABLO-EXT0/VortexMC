@@ -7,6 +7,7 @@ export { LayoutTheme }
 import { XM, XInst, XMeta, XRow, XShot, XmclHome } from "layout_xmcl.slint";
 import { XmclInstance } from "layout_xmcl_instance.slint";
 import { XmclDiscover } from "layout_xmcl_discover.slint";
+import { PrismDiscover } from "layout_prism_browse.slint";
 import { CritData, CritBack, CritInstances, CritHome, CritAccounts, CritSettings, CritNew } from "layout_crit.slint";
 import { CritSkins } from "layout_crit_skins.slint";
 import { CritInstance } from "layout_crit_instance.slint";
@@ -18,7 +19,9 @@ export { XM, XInst, XMeta, XRow, XShot }
 import { Theme, Skin } from "theme.slint";
 import { Bodies, PTile, PRow } from "bodies.slint";
 import { PrismData, PAct, PTRow, PTCol } from "layout_prism.slint";
+import { PNew, PSrc, PrismNewDialog } from "layout_prism_new.slint";
 export { PrismData, PAct, PTRow, PTCol }
+export { PNew, PSrc }
 import { Gallery, GalleryData } from "gallery.slint";
 import { U6Host, U6Data, U6Tag, U6Act, U6ActRow, U6Notice, U6Card, U6Row, U6Block } from "u6.slint";
 import { Sfx, Icon, IconSet, PaletteView, MenuRow, TabInfo, PaletteLine, Swatch, VRow } from "kit.slint";
@@ -316,7 +319,8 @@ export component AppWindow inherits Window {
                     if CritData.on && CritData.frame == "accounts" && U4.route == "accounts": CritAccounts { width: parent.width; height: parent.height; }
                     if root.u6-visible && (Skin.leather || CritData.on) && U6Data.page == "discover": LeatherDiscover { width: parent.width; height: parent.height; }
                     if U4.route == "accounts" && Skin.leather: LeatherAccounts { width: parent.width; height: parent.height; }
-                    if root.u6-visible && !((Skin.leather || CritData.on) && U6Data.page == "discover"): U6Host { }
+                    if root.u6-visible && Skin.prism && U6Data.page == "discover": PrismDiscover { width: parent.width; height: parent.height; }
+                    if root.u6-visible && !((Skin.leather || CritData.on) && U6Data.page == "discover") && !(Skin.prism && U6Data.page == "discover"): U6Host { }
                     if IData.page == "instances" && Skin.leather: LeatherInstances { width: parent.width; height: parent.height; }
                     if IData.page == "instances" && CritData.on: CritInstances { }
                     if CritData.new-open: CritNew { width: parent.width; height: parent.height; }
@@ -395,7 +399,12 @@ export component AppWindow inherits Window {
         width: parent.width;
     }
 
-    if !CritData.new-open: U5Dialog { }
+    if !CritData.new-open && !(IData.dialog-prism-new && IData.dialog-open): U5Dialog { }
+    if IData.dialog-prism-new && IData.dialog-open: Rectangle {
+        background: Theme.overlay;
+        TouchArea { }
+        PrismNewDialog { x: (parent.width - self.width) / 2; y: (parent.height - self.height) / 2; }
+    }
     U5Menu { }
     U5Toast { }
 

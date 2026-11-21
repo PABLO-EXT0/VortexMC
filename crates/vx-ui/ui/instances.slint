@@ -243,6 +243,8 @@ export global IData {
     in property <bool> dialog-open;
     in property <string> dialog-title;
     in property <string> dialog-shape: "modal";
+    // Prism's own Add Instance window (layout_prism_new.slint) draws the dialog
+    in property <bool> dialog-prism-new: false;
     in property <string> dialog-body;
     in property <[IField]> dialog-fields;
     in property <[IAct]> dialog-buttons;
@@ -564,6 +566,17 @@ component FieldView inherits Rectangle {
             }
             if root.f.options.length > 0: VerticalLayout { alignment: center; Btn { label: root.f.options[0]; size: "sm"; clicked => { IData.field-chose(root.scope, root.f.key, 0); } } }
         }
+        // Prism's multi-column list (Java installations, Language): full width, `variants` the headers, `icons` the column widths (px)
+        if root.f.kind == "grid": SelList {
+            options: root.f.options;
+            current: root.f.current;
+            label: root.f.label;
+            cols: root.f.variants;
+            colw: root.f.icons;
+            height: min(300px, max(120px, root.f.value * 1px));
+            chose(i) => { IData.field-chose(root.scope, root.f.key, i); }
+            key(k, c, s, a) => { Bodies.key("list:" + root.scope + ":" + root.f.key, k, c, s, a); }
+        }
         if root.f.kind == "cards": VerticalLayout {
             spacing: Theme.space-2;
             WrapText { text: root.f.label; ink: Theme.text-1; font-weight: 500; }
@@ -700,7 +713,7 @@ component FieldView inherits Rectangle {
             }
             if root.f.hint != "": WrapText { text: root.f.hint; ink: Theme.text-2; font-size: Theme.fs-sm; }
         }
-        if !(Skin.prism && root.setting && (root.f.kind == "switch" || root.f.kind == "radio")) && root.f.kind != "head" && root.f.kind != "note" && root.f.kind != "button" && root.f.kind != "buttons" && root.f.kind != "kv" && root.f.kind != "themes" && root.f.kind != "cards" && root.f.kind != "prot" && root.f.kind != "tile" && root.f.kind != "usage" && root.f.kind != "token" && root.f.kind != "tiles" && root.f.kind != "banner" && root.f.kind != "actions": HorizontalLayout {
+        if !(Skin.prism && root.setting && (root.f.kind == "switch" || root.f.kind == "radio")) && root.f.kind != "head" && root.f.kind != "note" && root.f.kind != "button" && root.f.kind != "buttons" && root.f.kind != "kv" && root.f.kind != "themes" && root.f.kind != "cards" && root.f.kind != "grid" && root.f.kind != "prot" && root.f.kind != "tile" && root.f.kind != "usage" && root.f.kind != "token" && root.f.kind != "tiles" && root.f.kind != "banner" && root.f.kind != "actions": HorizontalLayout {
             spacing: Theme.space-4;
             // XMCL (Settingsmenu.png): a green glyph before the title, which is medium weight
             if Skin.xmcl && root.setting && root.f.icon != "": Icon { name: root.f.icon; size: 16px; tint: Theme.accent; y: (parent.height - self.height) / 2 - (root.f.hint != "" ? 9px : 0px); }

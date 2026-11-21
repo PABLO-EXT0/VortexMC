@@ -66,6 +66,8 @@ pub struct Form {
     pub fast_mods: BTreeSet<String>,
     /// Minecraft versions the loader supports (`None` while loading).
     pub games: Option<BTreeSet<String>>,
+    /// Prism's Search box under the version table.
+    pub search: String,
 }
 
 impl Default for Form {
@@ -83,6 +85,7 @@ impl Default for Form {
             fast_tune: true,
             fast_mods: BTreeSet::new(),
             games: None,
+            search: String::new(),
         }
     }
 }
@@ -108,6 +111,10 @@ impl Form {
                 a.iter()
                     .filter(|v| {
                         in_kind(s(v, "type"), &self.kind)
+                            && (self.search.trim().is_empty()
+                                || s(v, "id")
+                                    .to_lowercase()
+                                    .contains(&self.search.trim().to_lowercase()))
                             && (self.loader.is_empty()
                                 || self.games.as_ref().is_some_and(|g| g.contains(s(v, "id"))))
                     })

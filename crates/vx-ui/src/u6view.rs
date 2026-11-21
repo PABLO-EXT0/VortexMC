@@ -187,15 +187,26 @@ pub fn window(snap: &Snap, scroll: f32, w: f32, h: f32, icons: &mut Icons) -> Wi
     let mut missing = vec![];
     // Leather: cards 3 across (2 below 640 px) and 206 px high (Reference/Addons.png)
     let leather = crate::skin::leather_on();
-    let cols = if leather {
+    // Prism: one column of 58 px rows (the resource browser's list)
+    let prism = crate::skin::prism_on();
+    let cols = if prism {
+        1
+    } else if leather {
         ((w + GAP) / (300.0 + GAP)).floor().clamp(1.0, 3.0) as usize
     } else {
         columns(w)
     };
     let cw = ((w - GAP * (cols as f32 - 1.0)) / cols as f32).max(100.0);
+    let gap = if prism { 0.0 } else { GAP };
     let grid_rows = snap.cards.len().div_ceil(cols);
-    let card_h = if leather { 206.0 } else { CARD_H };
-    let step = card_h + GAP;
+    let card_h = if prism {
+        58.0
+    } else if leather {
+        206.0
+    } else {
+        CARD_H
+    };
+    let step = card_h + gap;
     let first = ((scroll / step).floor() as usize).saturating_sub(OVERSCAN_ROWS);
     let last = (((scroll + h) / step).ceil() as usize + OVERSCAN_ROWS).min(grid_rows);
     let mut cards = vec![];

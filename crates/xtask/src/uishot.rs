@@ -49,6 +49,8 @@ const TABS: [&str; 8] = [
 fn route(p: &str) -> String {
     if p == "home" || p.starts_with("onboarding-") {
         "/".into()
+    } else if let Some(a) = p.strip_prefix("act-") {
+        format!("act:{a}") // a bar action (a dialog): `act-new-instance`, with --native-only
     } else if let Some(t) = p.strip_prefix("instance-") {
         format!("/instance?id=seed-1&tab={t}")
     } else if let Some(t) = p.strip_prefix("settings-") {

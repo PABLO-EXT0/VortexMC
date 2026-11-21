@@ -244,6 +244,11 @@ export component SelList inherits Rectangle {
     in property <int> current: -1;
     in property <string> label: "List";
     in property <length> row-h: Skin.prism ? 25px : 32px;
+    // a table: `cols` are the header labels, `colw` the width in px of every column but the first ("" or "0" stretches), `options`
+    // holds the cells row by row; `marks` (row index) draws a star before the first cell
+    in property <[string]> cols;
+    in property <[string]> colw;
+    in property <int> marks: -1;
     callback chose(int);
     callback key(string, bool, bool, bool);
     height: 220px;
@@ -253,22 +258,58 @@ export component SelList inherits Rectangle {
     clip: true;
     accessible-role: AccessibleRole.list;
     accessible-label: root.label;
+    property <int> n: max(1, root.cols.length);
+    property <int> count: floor(root.options.length / root.n);
+    property <length> head-h: root.cols.length > 1 ? (root.row-h < 25px ? 18px : 24px) : 0px;
     // virtualized: only the rows in view exist (the integer model is the number of slots, not of options)
     property <int> first: Math.max(0, Math.floor(-lv.content-y / root.row-h));
+    if root.cols.length > 1: Rectangle {
+        y: 0px;
+        height: root.head-h;
+        background: Theme.surface-2;
+        for c[k] in root.cols: Rectangle {
+            x: root.cell-x(k);
+            width: root.cell-w(k);
+            Text { x: 4px; width: parent.width - 8px; height: parent.height; text: c; color: Theme.text-1; vertical-alignment: center; overflow: elide; }
+        }
+    }
+    pure function fixed-w(k: int) -> length {
+        if k >= root.cols.length { return 0px; }
+        return root.colw.length > k ? root.colw[k].to-float() * 1px : 60px;
+    }
+    pure function cell-w(k: int) -> length {
+        if k == 0 { return root.width - 16px - root.fixed-w(1) - root.fixed-w(2) - root.fixed-w(3); }
+        return root.fixed-w(k);
+    }
+    pure function cell-x(k: int) -> length {
+        if k == 0 { return 0px; }
+        if k == 1 { return root.cell-w(0); }
+        if k == 2 { return root.cell-w(0) + root.cell-w(1); }
+        return root.cell-w(0) + root.cell-w(1) + root.cell-w(2);
+    }
     lv := Flickable {
-        content-height: root.options.length * root.row-h;
+        y: root.head-h;
+        height: parent.height - root.head-h;
+        content-height: root.count * root.row-h;
         for k in Math.ceil(root.height / root.row-h) + 2: Rectangle {
             property <int> i: root.first + k;
-            visible: self.i < root.options.length;
+            visible: self.i < root.count;
             y: self.i * root.row-h;
             height: root.row-h;
             width: lv.width;
             background: self.i == root.current ? Theme.accent : (ta.has-hover ? Skin.rule : transparent);
             accessible-role: AccessibleRole.list-item;
-            accessible-label: root.options[self.i];
+            accessible-label: self.visible ? root.options[self.i * root.n] : "";
             accessible-item-selectable: true;
             accessible-item-selected: self.i == root.current;
-            Text { text: self.visible ? root.options[parent.i] : ""; x: 8px; width: parent.width - 16px; color: parent.i == root.current ? Theme.on-accent : Theme.text-1; vertical-alignment: center; overflow: elide; }
+            if root.cols.length <= 1: Text { text: self.visible ? root.options[parent.i] : ""; x: 8px; width: parent.width - 16px; color: parent.i == root.current ? Theme.on-accent : Theme.text-1; vertical-alignment: center; overflow: elide; }
+            for c[kk] in root.cols: Rectangle {
+                property <int> ri: parent.i;
+                x: root.cell-x(kk);
+                width: root.cell-w(kk);
+                if kk == 0 && self.ri == root.marks: Icon { name: "star"; size: 14px; tint: #e8b922; x: 3px; y: (parent.height - self.height) / 2; }
+                Text { x: kk == 0 && root.marks >= 0 ? 22px : 4px; width: parent.width - (kk == 0 && root.marks >= 0 ? 26px : 8px); height: parent.height; text: parent.ri < root.count ? root.options[parent.ri * root.n + kk] : ""; color: parent.ri == root.current ? Theme.on-accent : Theme.text-1; vertical-alignment: center; overflow: elide; }
+            }
             ta := TouchArea { enabled: parent.visible; mouse-cursor: pointer; clicked => { fs.focus(); root.chose(parent.i); } }
         }
     }
@@ -277,7 +318,7 @@ export component SelList inherits Rectangle {
     changed cur => {
         if root.cur >= 0 {
             if root.cur * root.row-h < -lv.content-y { lv.content-y = -root.cur * root.row-h; }
-            else if (root.cur + 1) * root.row-h > -lv.content-y + root.height { lv.content-y = -((root.cur + 1) * root.row-h - root.height); }
+            else if (root.cur + 1) * root.row-h > -lv.content-y + root.height - root.head-h { lv.content-y = -((root.cur + 1) * root.row-h - root.height); }
         }
     }
     fs := FocusScope {
