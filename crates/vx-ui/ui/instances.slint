@@ -1522,11 +1522,10 @@ export component SheetTab inherits Flickable {
                 spacing: Theme.space-1;
                 if g.title != "" && !Skin.xmcl: Title { text: g.title; }
                 // XMCL: a 28 px accent icon and a 22 px title over every card
-                if g.title != "" && Skin.xmcl: HorizontalLayout {
-                    spacing: Theme.space-3;
-                    padding-bottom: Theme.space-2;
-                    Rectangle { width: 28px; height: 28px; Icon { name: gi == 0 ? "settings" : gi == 1 ? "cpu" : "sliders-horizontal"; size: 28px; tint: Theme.accent; } }
-                    Text { text: g.title; color: Theme.text-1; font-size: 22px; font-weight: 400; vertical-alignment: center; accessible-role: AccessibleRole.text; }
+                if g.title != "" && Skin.xmcl: Rectangle {
+                    height: 40px;
+                    Icon { x: 0px; y: 6px; name: gi == 0 ? "settings" : gi == 1 ? "cpu" : "sliders-horizontal"; size: 28px; tint: Theme.accent; }
+                    Text { x: 40px; width: parent.width - 40px; height: parent.height; text: g.title; color: Theme.text-1; font-size: 22px; font-weight: 400; vertical-alignment: center; accessible-role: AccessibleRole.text; }
                 }
                 for f in g.fields: FieldView { f: f; scope: root.scope; sheet: true; }
             }
