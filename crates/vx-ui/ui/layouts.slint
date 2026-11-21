@@ -152,7 +152,7 @@ component AccountChip inherits Rectangle {
     accessible-action-default => { if Skin.prism { PrismData.menu("account", area.absolute-position.x, area.absolute-position.y, area.width, area.height); } else { LayoutTheme.navigate("accounts"); } }
     crow := HorizontalLayout {
         padding-left: LayoutTheme.history-on ? 0px : 8px;
-        padding-right: LayoutTheme.history-on ? 0px : 8px;
+        padding-right: LayoutTheme.history-on ? 12px : 8px;
         spacing: LayoutTheme.history-on ? 10px : 8px;
         if !LayoutTheme.history-on: Image { source: LayoutTheme.chip-face; width: 20px; height: 20px; y: (parent.height - self.height) / 2; colorize: LayoutTheme.text-2; }
         if LayoutTheme.history-on: VerticalLayout {
@@ -208,10 +208,12 @@ component NavItem inherits Rectangle {
     in property <NavEntry> entry;
     in property <bool> show-label: true;
     in property <bool> horizontal: false;
+    // Crit's instances in the rail: the current one wears a ring instead of the page marker (Home.png)
+    in property <bool> ring: false;
     callback clicked;
     height: LayoutTheme.item-h;
     border-radius: LayoutTheme.radius / 2;
-    background: root.entry.selected ? LayoutTheme.accent-soft : (area.has-hover ? LayoutTheme.surface-3 : transparent);
+    background: root.entry.selected && !root.ring ? LayoutTheme.accent-soft : (area.has-hover ? LayoutTheme.surface-3 : transparent);
     animate background { duration: LayoutTheme.dur-3; easing: cubic-bezier(0.2, 0, 0, 1); }
     accessible-role: tab;
     accessible-label: root.entry.label;
@@ -228,7 +230,7 @@ component NavItem inherits Rectangle {
             width: 20px;
             height: 20px;
             y: (parent.height - self.height) / 2;
-            colorize: root.entry.selected ? LayoutTheme.accent-text : LayoutTheme.text-2;
+            colorize: root.entry.selected ? (root.ring ? LayoutTheme.accent : LayoutTheme.accent-text) : LayoutTheme.text-2;
         }
         if root.show-label: Text {
             text: root.entry.label;
@@ -241,7 +243,16 @@ component NavItem inherits Rectangle {
         }
     }
     // the slit of light on the rail's edge that marks the current page (shell.css .nav-glide::before)
-    if root.entry.selected && !root.horizontal && (LayoutTheme.tools-on || LayoutTheme.history-on): Rectangle {
+    if root.ring && root.entry.selected: Rectangle {
+        x: (parent.width - self.width) / 2;
+        y: (parent.height - self.height) / 2;
+        width: 42px;
+        height: 42px;
+        border-radius: 12px;
+        border-width: 2px;
+        border-color: LayoutTheme.accent;
+    }
+    if root.entry.selected && !root.horizontal && !root.ring && (LayoutTheme.tools-on || LayoutTheme.history-on): Rectangle {
         x: LayoutTheme.history-on ? 0px : -12px;
         y: LayoutTheme.history-on ? (parent.height - 20px) / 2 : 8px;
         width: 3px;
@@ -418,6 +429,7 @@ component Rail inherits Panel {
                 accessible-label: LayoutTheme.instances-label;
                 for it in LayoutTheme.rail-instances: NavItem {
                     entry: it;
+                    ring: LayoutTheme.history-on;
                     show-label: LayoutTheme.labels;
                     clicked => { LayoutTheme.pick-instance(it.id); }
                 }

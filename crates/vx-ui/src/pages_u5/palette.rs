@@ -344,6 +344,17 @@ impl Ctl {
             "tasks" => return self.tasks_dialog(),
             "account" => return crate::shell::go("#/accounts"),
             "new-instance" => return self.open_new_instance(),
+            // screenshot tour: the change-version view of the first mod that came from a site
+            "versions" => {
+                let m = self
+                    .page
+                    .as_ref()
+                    .and_then(|p| p.mods.mods().iter().find(|m| m["tracked"] == true).cloned());
+                if let Some(m) = m {
+                    self.versions_open(&m);
+                }
+                return;
+            }
             "help" => return self.xmcl_help(),
             // Feedback: the About page holds the logs and the diagnostics to send
             "feedback" => return crate::shell::go("#/settings?section=about"),

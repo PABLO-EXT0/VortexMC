@@ -284,6 +284,51 @@ open(d + '/level.dat', 'wb').write(gzip.compress(root))
     ] {
         std::fs::write(mods.join(format!("{n}.jar")), b"PK").map_err(|e| e.to_string())?;
     }
+    // two mods that came from Modrinth: View addons shows their open-page and change-version buttons
+    std::fs::write(
+        home.join("instances/seed-1/content.json"),
+        serde_json::json!({"version": 1, "files": {
+            "mods/lumen-1.4.0.jar": {"source": "modrinth", "project_id": "lumen", "version_id": "v151", "title": "", "role": "primary"},
+            "mods/pathfinder-2.1.0.jar": {"source": "modrinth", "project_id": "pathfinder", "version_id": "p210", "title": "", "role": "primary"}
+        }})
+        .to_string(),
+    )
+    .map_err(|e| e.to_string())?;
+    // the builds the change-version view lists (VORTEXMC_UI_FIXTURE_VERSIONS): installed, compatible, wrong game, wrong loader
+    let b = |id: &str, name: &str, ok: bool, mcs: &[&str], date: &str| {
+        serde_json::json!({"id": id, "name": name, "compatible": ok, "mc_versions": mcs, "downloadable": true,
+            "file": {"name": format!("lumen-{name}.jar")}, "date": format!("{date}T10:00:00Z")})
+    };
+    std::fs::write(
+        home.join("versions.json"),
+        serde_json::json!([
+            b(
+                "v151",
+                "15.1-Universal",
+                true,
+                &["1.21.11", "1.21.10"],
+                "2026-10-11"
+            ),
+            b(
+                "v150",
+                "15.0.1-Universal",
+                true,
+                &["1.21.10", "1.21.11"],
+                "2026-06-21"
+            ),
+            b(
+                "v149",
+                "15.0-Universal",
+                true,
+                &["1.21.10", "1.21.11"],
+                "2026-06-20"
+            ),
+            b("v1428", "14.28-Universal", false, &["1.21"], "2026-04-05"),
+            b("v1427", "14.28-Quilt", false, &["1.21.11"], "2026-04-02")
+        ])
+        .to_string(),
+    )
+    .map_err(|e| e.to_string())?;
     Ok(())
 }
 
@@ -513,6 +558,14 @@ fn native(
             }
         }
     }
+    // UISHOT_ACCENT=#efebef: the accent the player picked (Crit's references use a light one on most pages)
+    if let (Ok(a), Some(ui)) = (std::env::var("UISHOT_ACCENT"), cfg["ui"].as_object_mut()) {
+        ui.insert("accent".into(), a.into());
+    }
+    // UISHOT_VIEW=list: the Instances page as rows
+    if let (Ok(v), Some(ui)) = (std::env::var("UISHOT_VIEW"), cfg["ui"].as_object_mut()) {
+        ui.insert("instances_view".into(), v.into());
+    }
     if let Ok(step) = std::env::var("UISHOT_STEP") {
         cfg["onboarding"] = serde_json::json!({"state": "running", "step": step, "skipped": false});
     }
@@ -529,6 +582,7 @@ fn native(
         .env_remove("DISPLAY")
         .env("VORTEXMC_UI_TOUR", &tour)
         .env("VORTEXMC_UI_TOUR_DIR", &raw)
+        .env("VORTEXMC_UI_FIXTURE_VERSIONS", home.join("versions.json"))
         .env(
             "VORTEXMC_UI_TOUR_MS",
             std::env::var("UISHOT_MS").unwrap_or_else(|_| "4000".into()),

@@ -244,7 +244,7 @@ pub fn paint(
         .to_vec(),
     )));
     g.set_name_label(t("common.name").into());
-    g.set_loader_label(t("common.mod_loader").into());
+    g.set_loader_label(t("discover_filters.loader").into());
     g.set_version_label(t("common.minecraft_version").into());
     g.set_snapshots_label(t("gx.show_snapshots").into());
     g.set_create_button(t("critlayout.create_instance").into());
@@ -257,6 +257,10 @@ pub fn paint(
     g.set_arm_classic(t("skinlib.classic_arms").into());
     g.set_skins_source(t("skinlib.source").into());
     g.set_skins_view(t("skinlib.view").into());
+    g.set_launch_row(t("home_launch.launch").into());
+    g.set_run_not(t("critlayout.not_running").into());
+    g.set_run_on(t("common.running").into());
+    g.set_run_prep(t("play.preparing").into());
     g.set_clear_label(t("critlayout.clear").into());
     g.set_copy_label(t("critlayout.copy").into());
     g.set_accounts_title(t("routes.accounts").into());

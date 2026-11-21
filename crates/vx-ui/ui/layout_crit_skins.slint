@@ -48,7 +48,7 @@ export component CritSkins inherits Rectangle {
     property <length> card-w: (root.right-w - 4 * 14px) / 5;
     // the page's scrollbar (Skins.png): it takes 14 px, so the centred column sits 7 px left of centre while the page scrolls
     if fl.content-height > fl.height: Rectangle {
-        x: root.width - 9px;
+        x: root.width - 7px;
         width: 5px;
         border-radius: 3px;
         background: Theme.text-3.with-alpha(0.35);
@@ -76,7 +76,7 @@ export component CritSkins inherits Rectangle {
                     Text { text: CritData.skins-title; color: Theme.text-1; font-size: 22px; font-weight: 700; height: 31px; vertical-alignment: center; accessible-role: text; }
                     Text { text: CritData.skins-sub; color: Theme.text-2; font-size: 14px; height: 22px; vertical-alignment: center; overflow: elide; }
                 }
-                if U4.lib-provider-on: VerticalLayout { alignment: start; Seg { options: U4.lib-sources; current: U4.lib-source; label: CritData.skins-source; item-w: 88px; chose(i) => { U4.lib-source-chose(i); } } }
+                if U4.lib-provider-on: VerticalLayout { alignment: start; Seg { options: U4.lib-sources; current: U4.lib-source; label: CritData.skins-source; item-w: 91px; chose(i) => { U4.lib-source-chose(i); } } }
             }
             if U4.skin-state == "empty": VerticalLayout {
                 spacing: 12px;
@@ -148,8 +148,8 @@ export component CritSkins inherits Rectangle {
                         border-width: 1px;
                         border-color: Theme.border;
                         HorizontalLayout {
-                            padding: 4px;
-                            spacing: 4px;
+                            padding: 3px;
+                            spacing: 0px;
                             for o[i] in U4.lib-tabs: Rectangle {
                                 border-radius: 10px;
                                 background: i == U4.lib-tab ? Theme.accent : transparent;
@@ -168,7 +168,7 @@ export component CritSkins inherits Rectangle {
                     }
                     if U4.lib-on && U4.lib-controls-on: HorizontalLayout {
                         spacing: 12px;
-                        Seg { options: U4.lib-views; current: U4.lib-view; icons: ["shirt", "layout-grid"]; labels: false; label: CritData.skins-view; chose(i) => { U4.lib-view-chose(i); } }
+                        Seg { options: U4.lib-views; current: U4.lib-view; icons: ["shirt", "layout-grid"]; labels: false; item-w: 48px; label: CritData.skins-view; chose(i) => { U4.lib-view-chose(i); } }
                         Rectangle {
                             horizontal-stretch: 1;
                             height: 40px;

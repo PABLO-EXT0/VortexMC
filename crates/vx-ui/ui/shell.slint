@@ -200,8 +200,8 @@ export component AppWindow inherits Window {
             }
             // the page column: Crit and Leather cap it at 980 px (Leather centres it), the rest use the whole width
             Rectangle {
-                width: Skin.modal-full ? parent.width : Skin.modal && CritData.on && CritData.frame == "accounts" ? min(CritData.acct-view == 0 ? 580px : 560px, parent.width - 32px) : Skin.modal ? Skin.modal-w : (Skin.col-max > 0px ? min(parent.width, Skin.col-max + Skin.page-pad * 2) : parent.width);
-                height: Skin.modal-full ? parent.height : Skin.modal && CritData.on && CritData.frame == "accounts" ? min(CritData.frame-h, parent.height - 32px) : Skin.modal ? Skin.modal-h : parent.height;
+                width: Skin.modal-full ? parent.width : Skin.modal && CritData.on && IData.page == "instance" && IData.tab == "screenshots" ? min(700px, parent.width - 32px) : Skin.modal && CritData.on && CritData.frame == "accounts" ? min(CritData.acct-view == 0 ? 580px : 560px, parent.width - 32px) : Skin.modal ? Skin.modal-w : (Skin.col-max > 0px && !CritData.on ? min(parent.width, Skin.col-max + Skin.page-pad * 2) : parent.width);
+                height: Skin.modal-full ? parent.height : Skin.modal && CritData.on && IData.page == "instance" && IData.tab == "screenshots" ? min(560px, parent.height - 64px) : Skin.modal && CritData.on && CritData.frame == "accounts" ? min(CritData.frame-h, parent.height - 32px) : Skin.modal ? Skin.modal-h : parent.height;
                 x: Skin.modal ? (CritData.on || Skin.leather ? (parent.width - (LayoutTheme.rail ? LayoutTheme.rail-w : 0px)) / 2 - self.width / 2 : (parent.width - self.width) / 2) : (Skin.centred ? (parent.width - self.width) / 2 : 0px);
                 y: Skin.modal ? (CritData.on || Skin.leather ? (parent.height - LayoutTheme.top-h) / 2 - self.height / 2 : (parent.height - self.height) / 2) : 0px;
                 visible: !((Skin.leather || CritData.on) && LeatherData.addons-view && IData.tab == "mods");
