@@ -314,11 +314,15 @@ component LeatherCard inherits Rectangle {
 
 export component LeatherDiscover inherits LeatherPage {
     property <bool> kind-open: false;
+    // the card list's scroll state, for Crit's page scrollbar
+    property <length> dy;
+    property <length> dh;
+    property <length> dvh;
     // below 760 px the select and the source switch shrink so the picker keeps its name
     property <length> ksw: root.colw < 760px ? 150px : 200px;
     property <length> ssw: root.colw < 760px ? 208px : 240px;
     VerticalLayout {
-        x: root.colx;
+        x: root.colx - (CritData.on && root.dh > root.dvh && root.dvh > 0px ? 7px : 0px);
         width: root.colw;
         padding-top: 24px;
         padding-bottom: 12px;
@@ -425,14 +429,24 @@ export component LeatherDiscover inherits LeatherPage {
             if U6Data.state == "ready": Flickable {
                 opacity: U6Data.dimmed ? 0.55 : 1;
                 content-height: U6Data.cards-total + (U6Data.more-label != "" ? 56px : 0px);
-                init => { U6Data.scrolled(-self.content-y, self.height, self.width); }
-                changed content-y => { U6Data.scrolled(-self.content-y, self.height, self.width); }
-                changed height => { U6Data.scrolled(-self.content-y, self.height, self.width); }
+                init => { root.dvh = self.height; root.dh = self.content-height; root.dy = -self.content-y; U6Data.scrolled(-self.content-y, self.height, self.width); }
+                changed content-y => { root.dy = -self.content-y; U6Data.scrolled(-self.content-y, self.height, self.width); }
+                changed height => { root.dvh = self.height; U6Data.scrolled(-self.content-y, self.height, self.width); }
+                changed content-height => { root.dh = self.content-height; }
                 changed width => { U6Data.scrolled(-self.content-y, self.height, self.width); }
                 for c in U6Data.cards: LeatherCard { c: c; x: c.x; y: c.y; width: c.w; height: c.h; act(id, key) => { U6Data.act("card." + id, key, ""); } }
                 if U6Data.more-label != "": LeatherBtn { x: (parent.width - self.width) / 2; y: U6Data.cards-total + 8px; outlined: true; label: U6Data.more-label; clicked => { U6Data.act("more", "", ""); } }
             }
         }
+    }
+    // Crit's page scrollbar sits at the window's edge (Addons.png)
+    if CritData.on && U6Data.state == "ready" && root.dh > root.dvh && root.dvh > 0px: Rectangle {
+        x: root.width - 7px;
+        width: 5px;
+        border-radius: 3px;
+        background: Theme.text-3.with-alpha(0.35);
+        height: max(30px, root.height * root.dvh / root.dh);
+        y: 4px + (root.height - self.height - 8px) * (root.dy / max(1px, root.dh - root.dvh));
     }
     // the kind menu (under the select, above the cards)
     if root.kind-open: Rectangle {

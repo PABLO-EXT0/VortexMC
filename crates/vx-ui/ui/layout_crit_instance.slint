@@ -12,6 +12,7 @@ export component CritInstance inherits Rectangle {
     init => { IData.resized("instance", self.width); }
     // the title's page word: the label of the current tab
     property <string> tab-word: "";
+    property <bool> small: IData.tab == "screenshots";
     // Copy: the visible log lines go through a hidden text input, the one clipboard path Slint has
     copy-src := TextInput { visible: false; width: 0px; height: 0px; read-only: true; text: IData.console-copy-text; }
     VerticalLayout {
@@ -19,14 +20,15 @@ export component CritInstance inherits Rectangle {
         y: 0px;
         width: parent.width;
         height: parent.height;
+        // Screenshots is a small dialog with the title alone (modals.js `openScreenshots`: no face, no sub line)
         HorizontalLayout {
-            height: 94px;
-            padding-left: 24px;
-            padding-right: 20px;
-            padding-top: 20px;
-            padding-bottom: 14px;
+            height: root.small ? 64px : 91px;
+            padding-left: root.small ? 24px : 21px;
+            padding-right: 13px;
+            padding-top: root.small ? 0px : 21px;
+            padding-bottom: root.small ? 0px : 12px;
             spacing: 14px;
-            Rectangle {
+            if !root.small: Rectangle {
                 width: 58px;
                 border-radius: 14px;
                 background: Theme.surface-3;
@@ -42,10 +44,14 @@ export component CritInstance inherits Rectangle {
                 horizontal-stretch: 1;
                 alignment: center;
                 spacing: 2px;
-                for t in IData.tabs: VerticalLayout {
-                    if t.id == IData.tab: Text { text: IData.name + " \u{00B7} " + t.text; color: Theme.text-1; font-size: 18px; font-weight: 700; overflow: elide; accessible-role: text; }
+                // one layout for the tab loop: its empty branches would each add a gap
+                VerticalLayout {
+                    spacing: 0px;
+                    for t in IData.tabs: VerticalLayout {
+                        if t.id == IData.tab: Text { text: IData.name + " \u{00B7} " + t.text; color: Theme.text-1; font-size: 18px; font-weight: 700; overflow: elide; accessible-role: text; }
+                    }
                 }
-                Text { text: IData.status-label; color: Theme.text-2; font-size: 13px; overflow: elide; }
+                if !root.small: Text { text: IData.tab == "console" ? (IData.status-id == "running" ? CritData.run-on : IData.status-id == "preparing" ? CritData.run-prep : CritData.run-not) : IData.status-label; color: Theme.text-2; font-size: 13px; overflow: elide; }
             }
             if IData.tab == "console": HorizontalLayout {
                 spacing: 8px;
@@ -56,20 +62,26 @@ export component CritInstance inherits Rectangle {
                 alignment: start;
                 Rectangle {
                     width: 36px;
-                    height: 36px;
-                    border-radius: 18px;
-                    background: xa.has-hover ? Theme.surface-3 : transparent;
-                    accessible-role: button;
-                    accessible-label: CritData.close-label;
-                    accessible-action-default => { Skin.modal-close(); }
-                    Icon { name: "x"; size: 20px; tint: Theme.text-2; x: (parent.width - self.width) / 2; y: (parent.height - self.height) / 2; }
-                    xa := TouchArea { mouse-cursor: pointer; clicked => { Skin.modal-close(); } }
+                    height: root.small ? 52px : 22px;
+                    Rectangle {
+                        x: 0px;
+                        y: root.small ? 7px : -7px;
+                        width: 36px;
+                        height: 36px;
+                        border-radius: 18px;
+                        background: xa.has-hover ? Theme.surface-3 : transparent;
+                        accessible-role: button;
+                        accessible-label: CritData.close-label;
+                        accessible-action-default => { Skin.modal-close(); }
+                        Icon { name: "x"; size: 20px; tint: Theme.text-2; x: (parent.width - self.width) / 2; y: (parent.height - self.height) / 2; }
+                        xa := TouchArea { mouse-cursor: pointer; clicked => { Skin.modal-close(); } }
+                    }
                 }
             }
         }
         Rectangle {
             vertical-stretch: 1;
-            if IData.tab == "console": ConsoleTabHost { x: 0px; y: 0px; width: parent.width; height: parent.height; }
+            if IData.tab == "console": ConsoleTabHost { x: 5px; y: 0px; width: parent.width - 10px; height: parent.height - 6px; }
             if IData.tab == "screenshots": ShotsTabHost { x: 0px; y: 0px; width: parent.width; height: parent.height; }
             if IData.tab == "mods": ModsTab { x: 0px; y: 0px; width: parent.width; height: parent.height; }
             if IData.tab == "worlds": WorldsTab { x: 0px; y: 0px; width: parent.width; height: parent.height; }

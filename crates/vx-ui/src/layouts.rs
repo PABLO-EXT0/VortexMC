@@ -346,7 +346,7 @@ pub fn chrome(ui: &Value, theme: &Theme) -> Chrome {
                 foot,
                 bar_full: false,
                 rail_fill: "--surface-1",
-                bar_fill: "--surface-1",
+                bar_fill: "--bg",
                 brand_in_bar: false,
                 brand_in_rail: true,
                 title_in_bar: true,

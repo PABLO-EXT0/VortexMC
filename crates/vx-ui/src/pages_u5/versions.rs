@@ -110,6 +110,20 @@ impl Ctl {
             })
         });
         self.versions_render();
+        // dev hook (xtask uishot): the builds come from a JSON file, so the view can be shot offline
+        if let Some(list) = std::env::var("VORTEXMC_UI_FIXTURE_VERSIONS")
+            .ok()
+            .and_then(|f| std::fs::read_to_string(f).ok())
+            .and_then(|j| serde_json::from_str::<Value>(&j).ok())
+        {
+            VER.with(|v| {
+                if let Some(v) = v.borrow_mut().as_mut() {
+                    v.all = Some(list.as_array().cloned().unwrap_or_default());
+                }
+            });
+            self.versions_render();
+            return;
+        }
         let call = crate::layout_calls::list_content_versions(
             &source,
             &project,

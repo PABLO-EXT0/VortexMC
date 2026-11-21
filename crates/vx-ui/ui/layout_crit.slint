@@ -9,6 +9,7 @@ import { IData, ICard, CardList, FormList, FieldView } from "instances.slint";
 import { SData } from "settings.slint";
 import { U4, Face, AcctRow } from "pages_u4.slint";
 import { LayoutTheme } from "layouts.slint";
+import "../assets/crit/DejaVuSansMono.ttf";
 
 export global CritData {
     in property <bool> on: false;
@@ -85,6 +86,10 @@ export global CritData {
     in property <string> client-title;
     in property <string> client-sub;
     out property <bool> new-open: self.on && IData.dialog-open && IData.dialog-shape == "wide" && IData.dialog-title == self.new-title;
+    in property <string> launch-row;
+    in property <string> run-not;
+    in property <string> run-on;
+    in property <string> run-prep;
     in property <string> clear-label;
     in property <string> copy-label;
     in property <string> skins-title;
@@ -242,7 +247,7 @@ component CritCard inherits Rectangle {
                     height: 14px;
                     width: stat.preferred-width + 12px;
                     CDot { x: 0px; y: 4px; kind: root.c.status-kind; }
-                    stat := Text { x: 12px; y: 0px; height: parent.height; text: root.c.status-label + (root.c.played != "" ? " \u{00B7} " + root.c.played : ""); color: Theme.text-3; font-size: 10px; font-weight: 600; vertical-alignment: center; }
+                    stat := Text { x: 12px; y: 0px; height: parent.height; text: root.c.status-label; color: Theme.text-3; font-size: 10px; font-weight: 600; vertical-alignment: center; }
                 }
             }
         }
@@ -320,7 +325,6 @@ component CritRow inherits Rectangle {
                 Text { text: root.c.crit-meta; color: Theme.text-2; font-size: 12.5px; vertical-alignment: center; }
                 VerticalLayout { alignment: center; CDot { kind: root.c.status-kind; } }
                 Text { text: root.c.status-label; color: Theme.text-2; font-size: 12.5px; vertical-alignment: center; }
-                if root.c.played != "": Text { text: root.c.played; color: Theme.text-2; font-size: 12.5px; vertical-alignment: center; }
             }
         }
         HorizontalLayout {
@@ -328,7 +332,7 @@ component CritRow inherits Rectangle {
             alignment: end;
             VerticalLayout {
                 alignment: center;
-                CBtn { label: root.c.play-label; icon: root.c.play-icon; primary: true; disabled: !root.c.play-enabled; h: 34px; pad: 11px; r: 9px; fs: 13px; fw: 600; clicked => { IData.act("card", root.c.key, "play"); } }
+                CBtn { label: root.c.play-primary ? CritData.launch-row : root.c.play-label; icon: root.c.play-icon; primary: true; disabled: !root.c.play-enabled; h: 34px; pad: 11px; r: 9px; fs: 13px; fw: 600; clicked => { IData.act("card", root.c.key, "play"); } }
             }
             for ic[i] in ["monitor", "image", "list", "terminal", "folder-open", "trash-2"]: VerticalLayout {
                 width: 32px;
@@ -371,7 +375,7 @@ export component CritInstances inherits Rectangle {
     property <bool> list: IData.view-index == 1;
     // the page's scrollbar (Skins.png): it takes 14 px, so the centred column sits 7 px left of centre while the page scrolls
     if fl.content-height > fl.height: Rectangle {
-        x: root.width - 9px;
+        x: root.width - 7px;
         width: 5px;
         border-radius: 3px;
         background: Theme.text-3.with-alpha(0.35);
@@ -444,6 +448,17 @@ export component CritInstances inherits Rectangle {
                     for c in row.cards: Rectangle {
                         width: IData.card-width;
                         if c.key == "__create": CritCreateCard { x: 0px; y: 0px; width: parent.width; height: 150px; }
+                        // the current card's glow (the software renderer has no shadows: faint rings)
+                        if c.key == CritData.current-id && !root.list: Rectangle {
+                            for i in [1, 2, 3, 4, 5, 6, 7, 8]: Rectangle {
+                                x: -i * 5px;
+                                y: -i * 5px;
+                                width: parent.width + i * 10px;
+                                height: parent.height + i * 10px;
+                                border-radius: 11px + i * 5px;
+                                background: Theme.accent.with-alpha(0.02);
+                            }
+                        }
                         if c.key != "__create" && !root.list: CritCard { x: 0px; y: 0px; width: parent.width; height: parent.height; c: c; }
                         if c.key != "__create" && root.list: CritRow { x: 0px; y: 0px; width: parent.width; height: parent.height; c: c; }
                     }
@@ -585,9 +600,9 @@ export component CritVersions inherits Rectangle {
                 Text { x: 12px; y: 36px; height: 18px; width: parent.width - 24px - 110px; text: r.sub; color: Theme.text-3; font-size: 12px; vertical-alignment: center; overflow: elide; }
                 for a in r.acts: Rectangle {
                     x: parent.width - 104px - 12px;
-                    y: (parent.height - 38px) / 2;
+                    y: (parent.height - 34px) / 2;
                     width: 104px;
-                    height: 38px;
+                    height: 34px;
                     border-radius: 8px;
                     border-width: 1px;
                     border-color: Theme.border;
@@ -612,7 +627,7 @@ export component CritServers inherits Rectangle {
     property <length> colw: min(root.width - 56px, 980px);
     // the page's scrollbar (Skins.png): it takes 14 px, so the centred column sits 7 px left of centre while the page scrolls
     if fl.content-height > fl.height: Rectangle {
-        x: root.width - 9px;
+        x: root.width - 7px;
         width: 5px;
         border-radius: 3px;
         background: Theme.text-3.with-alpha(0.35);
@@ -668,7 +683,7 @@ component CritLaunch inherits Rectangle {
     play := Rectangle {
         x: 0px;
         y: 0px;
-        width: parent.width * 0.75;
+        width: parent.width - 91px;
         height: parent.height;
         accessible-role: button;
         accessible-label: root.label;
@@ -694,18 +709,17 @@ component CritLaunch inherits Rectangle {
             width: parent.width;
             text: CritData.launch-sub;
             color: Theme.on-accent;
-            opacity: 0.85;
             font-size: 11px;
-            font-weight: 650;
+            font-weight: 800;
             horizontal-alignment: center;
             overflow: elide;
         }
         pa := TouchArea { mouse-cursor: pointer; clicked => { if U4.launch-phase == "running" || U4.launch-phase == "preparing" { U4.home-stop(); } else { U4.home-launch(); } } }
     }
     pick := Rectangle {
-        x: parent.width * 0.75;
+        x: parent.width - 91px;
         y: 0px;
-        width: parent.width * 0.25;
+        width: 91px;
         height: parent.height;
         accessible-role: button;
         accessible-label: U4.launch-menu-label + " " + U4.launch-name;
@@ -759,11 +773,11 @@ export component CritHome inherits Rectangle {
         if U4.home-has-instance: Rectangle {
             x: (parent.width - self.width) / 2;
             y: 122px;
-            width: tag.preferred-width + 24px;
+            width: tag.preferred-width + 14px;
             height: 26px;
-            border-radius: 4px;
-            background: Theme.bg.with-alpha(0.6);
-            tag := Text { x: 12px; y: 0px; height: parent.height; text: CritData.account-name; color: Theme.text-1; font-family: "monospace"; font-size: 15px; vertical-alignment: center; }
+            border-radius: 2px;
+            background: #000000a0;
+            tag := Text { x: 7px; y: 0px; height: parent.height; text: CritData.account-name; color: Theme.text-1; font-family: "DejaVu Sans Mono"; font-size: 16px; vertical-alignment: center; }
         }
         TouchArea {
             moved => { U4.figure-move(self.mouse-x / 1px, self.mouse-y / 1px); }
@@ -817,11 +831,12 @@ export component CritHome inherits Rectangle {
                     Rectangle { horizontal-stretch: 1; }
                     Text { text: CritData.log-date != "" ? CritData.log-date : U4.log-date; color: Theme.text-3; font-size: 13px; vertical-alignment: center; }
                 }
+                Rectangle { height: 6px; }
                 for n in U4.log-notes: VerticalLayout {
-                    spacing: 6px;
+                    spacing: 8px;
                     if n.head != "": Text { text: n.head; color: Theme.text-1; font-size: 18px; font-weight: 700; overflow: elide; }
                     if n.head != "": Rectangle { height: 1px; background: Skin.rule; }
-                    if !n.extra || U4.log-open: WrapText { text: n.text; ink: Theme.text-2; font-size: 13px; }
+                    if !n.extra || U4.log-open: WrapText { text: n.text; ink: Theme.text-1.with-alpha(0.82); font-size: 13px; }
                 }
             }
         }
@@ -914,9 +929,9 @@ component CritAcctRow inherits Rectangle {
     accessible-role: groupbox;
     accessible-label: root.a.name;
     HorizontalLayout {
-        padding-left: 14px;
-        padding-right: 14px;
-        spacing: 12px;
+        padding-left: 17px;
+        padding-right: 17px;
+        spacing: 14px;
         VerticalLayout { width: 38px; alignment: center; Face { face: root.a.face; on: root.a.has-face; letter: root.a.letter; size: 38px; } }
         VerticalLayout {
             horizontal-stretch: 1;
@@ -936,7 +951,7 @@ component CritAcctRow inherits Rectangle {
             if root.a.again: VerticalLayout { alignment: center; CBtn { label: CritData.again-label; h: 30px; pad: 10px; r: 8px; fs: 12px; clicked => { U4.acct-again(root.a.id); } } }
             if !root.active: VerticalLayout { alignment: center; CBtn { label: CritData.use-label; h: 30px; pad: 10px; r: 8px; fs: 12px; clicked => { U4.acct-use(root.a.id); } } }
             if root.a.out: VerticalLayout { alignment: center; CBtn { label: CritData.out-label; h: 30px; pad: 10px; r: 8px; fs: 12px; clicked => { U4.acct-out(root.a.id); } } }
-            VerticalLayout { alignment: center; CBtn { icon: "trash-2"; h: 32px; width: 32px; r: 9px; a11y: CritData.remove-label + " " + root.a.name; clicked => { U4.acct-remove(root.a.id); } } }
+            VerticalLayout { alignment: center; CBtn { icon: "trash-2"; h: 30px; width: 30px; r: 8px; a11y: CritData.remove-label + " " + root.a.name; clicked => { U4.acct-remove(root.a.id); } } }
         }
     }
 }
@@ -999,7 +1014,7 @@ export component CritAccounts inherits Rectangle {
         padding-right: CritData.acct-view == 0 ? 28px : 24px;
         padding-top: CritData.acct-view == 0 ? 26px : 24px;
         padding-bottom: CritData.acct-view == 0 ? 28px : 25px;
-        spacing: CritData.acct-view == 0 ? 18px : 21px;
+        spacing: CritData.acct-view == 0 ? 20px : 21px;
         if CritData.acct-view == 0: HorizontalLayout {
             spacing: 16px;
             VerticalLayout {
@@ -1009,7 +1024,7 @@ export component CritAccounts inherits Rectangle {
                 WrapText { text: CritData.accounts-sub; ink: Theme.text-2; font-size: 14px; }
             }
             VerticalLayout { alignment: start; padding-top: 1px; CBtn { label: CritData.add-label; icon: "plus"; primary: true; fw: 600; clicked => { CritData.acct-view = 1; } } }
-            Rectangle { width: 36px; CritClose { x: 0px; y: -12px; } }
+            Rectangle { width: 28px; CritClose { x: 7px; y: -12px; } }
         }
         if CritData.acct-view == 0 && U4.plate-banner-title != "": Banner { kind: "warning"; title: U4.plate-banner-title; body: U4.plate-banner-body; }
         if CritData.acct-view == 0: VerticalLayout {
@@ -1152,7 +1167,7 @@ export component CritSettings inherits Rectangle {
                     padding-left: 10px;
                     spacing: 10px;
                     Icon { name: "settings"; size: 22px; tint: Theme.accent; y: (parent.height - self.height) / 2; }
-                    Text { text: CritData.settings-title; color: Theme.text-1; font-size: 18px; font-weight: 700; vertical-alignment: center; accessible-role: text; }
+                    Text { text: CritData.settings-title; color: Theme.text-1; font-size: 16.5px; font-weight: 700; vertical-alignment: center; accessible-role: text; }
                 }
                 Rectangle { height: 7px; }
                 for n in SData.nav: Rectangle {
@@ -1181,7 +1196,7 @@ export component CritSettings inherits Rectangle {
         y: 0px;
         width: parent.width - 216px;
         height: parent.height;
-        Flickable {
+        sfl := Flickable {
             x: 0px;
             y: 0px;
             width: parent.width;
@@ -1210,6 +1225,14 @@ export component CritSettings inherits Rectangle {
                     CardList { groups: SData.groups-b; scope: "u7"; setting: true; wide: true; }
                 }
             }
+        }
+        if sfl.content-height > sfl.height: Rectangle {
+            x: parent.width - 13px;
+            width: 5px;
+            border-radius: 3px;
+            background: Theme.text-3.with-alpha(0.35);
+            height: max(30px, parent.height * sfl.height / sfl.content-height);
+            y: 4px + (parent.height - self.height - 8px) * (-sfl.content-y / max(1px, sfl.content-height - sfl.height));
         }
         Rectangle { x: parent.width - 50px; y: 13px; width: 36px; height: 36px; CritClose { x: 0px; y: 0px; } }
     }
