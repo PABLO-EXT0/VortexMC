@@ -721,22 +721,20 @@ component FieldView inherits Rectangle {
             // XMCL (Settingsmenu.png): a green glyph before the title, which is medium weight
             if Skin.xmcl && root.setting && root.f.icon != "": Icon { name: root.f.icon; size: 16px; tint: Theme.accent; y: (parent.height - self.height) / 2 - (root.f.hint != "" ? 9px : 0px); }
             VerticalLayout {
-                horizontal-stretch: root.sheet ? 2 : 1;
-                visible: !root.stack;
-                max-width: root.stack ? 0px : 100000px;
+                horizontal-stretch: root.stack ? 0 : root.sheet ? 2 : 1;
                 alignment: center;
                 spacing: Theme.space-1;
-                WrapText { text: root.f.label; ink: Theme.text-1; font-weight: Skin.xmcl && root.setting ? 500 : 400; }
-                if root.f.hint != "": WrapText { text: root.f.hint; ink: Theme.text-2; font-size: Theme.fs-sm; }
-                if root.f.error != "": WrapText { text: root.f.error; ink: Theme.danger; font-size: Theme.fs-xs; }
+                if !root.stack: WrapText { text: root.f.label; ink: Theme.text-1; font-weight: Skin.xmcl && root.setting ? 500 : 400; }
+                if !root.stack && root.f.hint != "": WrapText { text: root.f.hint; ink: Theme.text-2; font-size: Theme.fs-sm; }
+                if !root.stack && root.f.error != "": WrapText { text: root.f.error; ink: Theme.danger; font-size: Theme.fs-xs; }
             }
             VerticalLayout {
                 alignment: center;
-                horizontal-stretch: root.sheet ? 3 : 0;
+                horizontal-stretch: root.stack ? 1 : root.sheet ? 3 : 0;
                 spacing: root.stack ? 6px : 0px;
                 min-width: root.stack ? 0px : root.setting ? root.ctl-w : root.sheet ? 0px : 220px;
                 max-width: root.stack ? 100000px : root.setting ? root.ctl-w : root.sheet ? 100000px : 320px;
-                if root.stack: Text { text: root.f.label; color: Theme.text-2; font-size: 13px; wrap: word-wrap; }
+                if root.stack: WrapText { text: root.f.label; ink: Theme.text-2; font-size: 13px; }
                 if root.f.kind == "select": sel := SelectFace {
                     text: root.f.current >= 0 && root.f.current < root.f.options.length ? root.f.options[root.f.current] : "";
                     label: root.f.label;
@@ -818,7 +816,8 @@ component FieldView inherits Rectangle {
                         TouchArea { mouse-cursor: pointer; clicked => { IData.field-chose(root.scope, root.f.key, i); } }
                     }
                 }
-                if root.stack && root.f.hint != "": Text { text: root.f.hint; color: Theme.text-3; font-size: 13px; wrap: word-wrap; }
+                if root.stack && root.f.hint != "": WrapText { text: root.f.hint; ink: Theme.text-3; font-size: 13px; }
+                if root.stack && root.f.error != "": WrapText { text: root.f.error; ink: Theme.danger; font-size: Theme.fs-xs; }
             }
         }
     }

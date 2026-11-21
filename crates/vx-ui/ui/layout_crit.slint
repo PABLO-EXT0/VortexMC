@@ -1098,7 +1098,7 @@ export component CritNew inherits Rectangle {
                     for n in IData.dialog-fields: VerticalLayout {
                         if n.kind == "note" && n.label != "": Text { text: n.label; color: Theme.text-3; font-size: 12px; wrap: word-wrap; }
                     }
-                    Rectangle { height: 4px; }
+                    Rectangle { height: 22px; }
                     for b in IData.dialog-buttons: VerticalLayout {
                         if b.id == "create": CBtn { label: CritData.create-button; icon: "check"; primary: true; h: 44px; fs: 15px; fw: 650; disabled: !b.enabled; clicked => { IData.dialog-act("create"); } }
                     }
