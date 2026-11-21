@@ -7,3 +7,6 @@
 
 ## Orchestrator, 2026-11-21 15:50
 - Owner starting the VM: `cb.sh` tightened to 4 jobs, a new cargo starts only with 12 GB RAM available. Running builds untouched. Sessions told (queued) to batch edits and build once per pass.
+
+## Orchestrator, 2026-11-21 16:05
+- VM is open (about 7 GB free). `cb.sh`: new cargo starts with 6 GB available and runs under MemoryHigh=7G, 4 jobs, one slot. Expect slower vx-ui compiles (an earlier 5 GB cap took hours, 7 GB should be milder; revisit if a build exceeds ~40 min).
