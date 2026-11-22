@@ -6,7 +6,7 @@
 use crate::imgcache::{fit, shrink, ImageCache, Pixels, DEFAULT_BUDGET};
 pub use crate::pages::snap::*;
 use crate::shell::ui::{
-    AppWindow, TabInfo, U6Act, U6ActRow, U6Block, U6Card, U6Data, U6Notice, U6Row, U6Tag,
+    AppWindow, TabInfo, U6Act, U6ActRow, U6Block, U6Card, U6Data, U6Filt, U6Notice, U6Row, U6Tag,
 };
 use slint::{
     ComponentHandle, Image, ModelRc, Rgba8Pixel, SharedPixelBuffer, SharedString, VecModel,
@@ -384,6 +384,32 @@ pub fn apply_with(
     d.set_filter_count(snap.chips.len() as i32);
     d.set_filters(model(rest.iter().map(act_slint).collect()));
     d.set_filter_rows(act_rows(&rest, w));
+    d.set_filt_title(crate::i18n::t("discover.filters").into());
+    d.set_filt_panel(model(
+        rest.iter()
+            .map(|a| {
+                // "Minecraft: 26.3" is a select (heading, value); the incompatible switch carries its state as a tick
+                let toggle = a.id == "incompat";
+                let (heading, value) = if toggle {
+                    (a.label.trim_start_matches("✓ ").to_string(), String::new())
+                } else {
+                    a.label
+                        .split_once(": ")
+                        .map_or((a.label.clone(), String::new()), |(h, v)| {
+                            (h.into(), v.into())
+                        })
+                };
+                U6Filt {
+                    id: a.id.as_str().into(),
+                    kind: if toggle { "toggle" } else { "select" }.into(),
+                    heading: heading.into(),
+                    value: value.into(),
+                    on: a.label.starts_with("✓ "),
+                    enabled: a.enabled,
+                }
+            })
+            .collect(),
+    ));
     d.set_chips(tags(&snap.chips));
     d.set_notices(model(
         snap.notices
@@ -470,6 +496,8 @@ pub fn apply_form(win: &AppWindow, form: Option<&dyn crate::pages::dialogs::Form
                 id: b.id.as_str().into(),
                 initial: b.initial.as_str().into(),
                 value: b.value,
+                note: b.note.as_str().into(),
+                btn: b.btn.as_str().into(),
             })
             .collect(),
     ));

@@ -13,7 +13,7 @@ use std::sync::{Arc, Mutex};
 
 #[derive(Debug, Clone, PartialEq, Default)]
 pub struct Blk {
-    /// text | dim | warn | mono | heading | kv | banner-<kind> | item | check | input | type | select | link | progress
+    /// text | dim | warn | mono | heading | kv | banner-<kind> | item | check | input | type | select | link | progress | version
     pub kind: &'static str,
     pub title: String,
     pub text: String,
@@ -23,6 +23,9 @@ pub struct Blk {
     pub value: f32,
     /// The current value of an input.
     pub initial: String,
+    /// `version` rows: the line under the facts (why it cannot be installed, or what is checked), and the button's label.
+    pub note: String,
+    pub btn: String,
 }
 
 impl Blk {
@@ -41,6 +44,11 @@ impl Blk {
     }
     pub fn initial(mut self, v: &str) -> Self {
         self.initial = v.into();
+        self
+    }
+    pub fn note(mut self, note: &str, btn: &str) -> Self {
+        self.note = note.into();
+        self.btn = btn.into();
         self
     }
     pub fn checked(mut self, on: bool) -> Self {
