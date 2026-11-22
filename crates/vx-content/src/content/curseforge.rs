@@ -224,10 +224,12 @@ pub struct CurseForge {
 impl CurseForge {
     /// `key` is a readiness check: Ok when the proxy URL is set, else not_configured. Nothing from it is sent.
     pub fn new(cache: Arc<ApiCache>, key: KeyFn, base: &str) -> Self {
-        Self {
-            http: WebApi::new("CurseForge", base, cache, None),
-            key,
-        }
+        // The proxy answers 429 with Retry-After: 60 when one IP is too busy: wait for it (5 s if it names none) and
+        // retry once; a second 429 surfaces as "CurseForge is rate limiting requests". Never a retry loop.
+        let mut http = WebApi::new("CurseForge", base, cache, None);
+        http.retry_after_cap = 60.0;
+        http.retry_after_default = Some(5.0);
+        Self { http, key }
     }
 
     /// A missing key is reported before any request goes out.

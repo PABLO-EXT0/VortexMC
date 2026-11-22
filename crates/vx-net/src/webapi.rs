@@ -21,6 +21,10 @@ pub struct WebApi {
     http: reqwest::Client,
     pause_until: Mutex<Option<Instant>>,
     etags: Mutex<Vec<(String, String)>>,
+    /// After a 429 the request is retried once if the server asks for at most this many seconds (Retry-After).
+    pub retry_after_cap: f64,
+    /// Seconds to wait after a 429 that carries no Retry-After; None = do not retry such a 429.
+    pub retry_after_default: Option<f64>,
 }
 
 enum Answer {
@@ -58,6 +62,8 @@ impl WebApi {
             http: client_rt(4),
             pause_until: Mutex::new(None),
             etags: Mutex::new(Vec::new()),
+            retry_after_cap: MAX_WAIT,
+            retry_after_default: None,
         }
     }
 
@@ -219,8 +225,11 @@ impl WebApi {
                 *self.pause_until.lock().unwrap() =
                     Some(Instant::now() + Duration::from_secs_f64(reset.max(0.0)));
             }
-            let wait = num("retry-after");
-            if r.status().as_u16() == 429 && attempt == 0 && wait.is_some_and(|w| w <= MAX_WAIT) {
+            let wait = num("retry-after").or(self.retry_after_default);
+            if r.status().as_u16() == 429
+                && attempt == 0
+                && wait.is_some_and(|w| w <= self.retry_after_cap)
+            {
                 std::thread::sleep(Duration::from_secs_f64(wait.unwrap().max(0.0)));
                 continue;
             }

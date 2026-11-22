@@ -28,6 +28,15 @@ export default {
     }
     if (!env.CF_API_KEY) return json(500, { error: "proxy is not configured" });
 
+    // Per-IP rate limit (binding RATE_LIMITER in wrangler.toml). It runs before the cache lookup, so cached answers count too.
+    const ip = request.headers.get("CF-Connecting-IP") || "unknown";
+    const { success } = await env.RATE_LIMITER.limit({ key: ip });
+    if (!success) {
+      const resp = json(429, { error: "rate limited" });
+      resp.headers.set("retry-after", "60");
+      return resp;
+    }
+
     let body;
     if (method === "POST") {
       body = await request.text();
