@@ -327,6 +327,19 @@ impl Host {
                         .server
                         .run(api.as_ref(), ui.as_ref(), "horizon_server_stop")
                 }
+                ("row.restart", _) => {
+                    c.lock()
+                        .unwrap()
+                        .server
+                        .restart(api.as_ref(), ui.as_ref(), self.tasks.as_ref())
+                }
+                ("row.delete-server", _) => {
+                    load = c.lock().unwrap().server.delete(
+                        api.as_ref(),
+                        ui.as_ref(),
+                        self.tasks.as_ref(),
+                    )
+                }
                 ("row.refresh", _) => load = true,
                 // Leather's list of Horizon instances under the page (leatherlayout/horizon.js)
                 ("row.hzmods", iid) => (self.go)(&format!(

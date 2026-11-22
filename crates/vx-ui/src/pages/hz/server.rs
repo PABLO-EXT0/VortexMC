@@ -3,7 +3,7 @@
 //! a console command line.
 
 use super::{bo, fail, st, tr, tw};
-use crate::pages::port::{Api, Ask, Block, Button, ButtonKind, Ui};
+use crate::pages::port::{confirm, Api, Ask, Block, Button, ButtonKind, Tasks, Ui};
 use crate::pages::snap::{card, ActSpec, RowSpec, Snap};
 use serde_json::{json, Value};
 use std::collections::BTreeMap;
@@ -53,6 +53,16 @@ pub struct Server {
     pub status: Option<Value>,
     pub logs: Vec<String>,
     pub setup: Setup,
+    /// `<data>/horizon/server` (the backend's `HorizonServer.folder`), read once from `get_paths`.
+    pub folder: Option<std::path::PathBuf>,
+}
+
+/// `key = "value"` or `key = 25565` anywhere in a server.toml; None when absent. Tolerant on purpose: the file is upstream's.
+fn toml_val(text: &str, key: &str) -> Option<String> {
+    text.lines().find_map(|l| {
+        let (k, v) = l.split_once('=')?;
+        (k.trim() == key).then(|| v.trim().trim_matches('"').to_string())
+    })
 }
 
 impl Server {
@@ -67,6 +77,13 @@ impl Server {
     pub fn draw(&mut self, api: &dyn Api, ui: &dyn Ui) {
         if !self.ready {
             return;
+        }
+        if self.folder.is_none() {
+            self.folder = api.call("get_paths", vec![]).ok().and_then(|p| {
+                p["data"]
+                    .as_str()
+                    .map(|d| std::path::Path::new(d).join("horizon").join("server"))
+            });
         }
         match api.call("horizon_server_status", vec![]) {
             Ok(s) => self.status = Some(s),
@@ -104,6 +121,85 @@ impl Server {
                 })
                 .unwrap_or_default();
         }
+    }
+
+    /// Stop (when running), then Start again; each is a task, so wait for it. A failure is a toast.
+    pub fn restart(&self, api: &dyn Api, ui: &dyn Ui, tasks: &dyn Tasks) {
+        for call in ["horizon_server_stop", "horizon_server_start"] {
+            let id = match api.call(call, vec![]) {
+                Ok(v) => v.as_str().unwrap_or_default().to_string(),
+                Err(e) => return fail(ui, &e),
+            };
+            let end = tasks.wait(&id);
+            if end.state == "error" {
+                ui.toast(
+                    crate::pages::port::ToastKind::Error,
+                    &end.error
+                        .unwrap_or_else(|| tr("horizon_server.restart_failed")),
+                );
+                return;
+            }
+        }
+    }
+
+    /// Delete the dedicated server: confirm, stop it if it runs, remove its folder (world, settings, logs).
+    /// The backend has no delete call (nor does the webview), so this is the filesystem removal of `HorizonServer.folder`.
+    /// true: removed, the page reloads.
+    pub fn delete(&mut self, api: &dyn Api, ui: &dyn Ui, tasks: &dyn Tasks) -> bool {
+        let Some(folder) = self.folder.clone() else {
+            return false;
+        };
+        // never remove anything but the server folder itself
+        if folder.file_name().is_none_or(|n| n != "server")
+            || folder
+                .parent()
+                .and_then(|p| p.file_name())
+                .is_none_or(|n| n != "horizon")
+        {
+            return false;
+        }
+        let body = tw(
+            "horizon_server.delete_body",
+            &[("folder", &folder.to_string_lossy())],
+        );
+        if !confirm(
+            ui,
+            &tr("horizon_server.delete_title"),
+            &body,
+            &tr("horizon_server.delete_confirm"),
+            true,
+        ) {
+            return false;
+        }
+        if self.running() {
+            match api.call("horizon_server_stop", vec![]) {
+                Ok(v) => {
+                    tasks.wait(v.as_str().unwrap_or_default());
+                }
+                Err(e) => {
+                    fail(ui, &e);
+                    return false;
+                }
+            }
+        }
+        match std::fs::remove_dir_all(&folder) {
+            Ok(()) => {}
+            Err(e) if e.kind() == std::io::ErrorKind::NotFound => {}
+            Err(e) => {
+                ui.toast(
+                    crate::pages::port::ToastKind::Error,
+                    &format!("{}: {e}", folder.display()),
+                );
+                return false;
+            }
+        }
+        ui.toast(
+            crate::pages::port::ToastKind::Success,
+            &tr("horizon_server.deleted"),
+        );
+        self.status = None;
+        self.logs.clear();
+        true
     }
 
     /// The setup button.
@@ -190,6 +286,23 @@ impl Server {
         true
     }
 
+    /// "World: x · Port: n" from server.toml, then the folder; empty parts are left out.
+    fn info(&self) -> String {
+        let Some(f) = &self.folder else {
+            return String::new();
+        };
+        let toml = std::fs::read_to_string(f.join("server.toml")).unwrap_or_default();
+        let mut parts = vec![];
+        if let Some(w) = toml_val(&toml, "world") {
+            parts.push(tw("horizon_server.info_world", &[("world", &w)]));
+        }
+        if let Some(p) = toml_val(&toml, "port") {
+            parts.push(tw("horizon_server.info_port", &[("port", &p)]));
+        }
+        parts.push(f.to_string_lossy().into_owned());
+        parts.join(" · ")
+    }
+
     /// The Server tab's rows and buttons.
     pub fn fill(&self, sn: &mut Snap) {
         if !self.ready {
@@ -225,17 +338,32 @@ impl Server {
         };
         let mut head = RowSpec::row("server-state", &label);
         head.badges = vec![(if up { "ok".into() } else { String::new() }, label.clone())];
-        head.acts = vec![
-            if up {
-                ActSpec::new("stop", &tr("common.stop"), "secondary").icon("square")
-            } else {
-                ActSpec::new("start", &tr("horizon_server.start"), "primary").icon("play")
-            },
+        head.acts = vec![if up {
+            ActSpec::new("stop", &tr("common.stop"), "secondary").icon("square")
+        } else {
+            ActSpec::new("start", &tr("horizon_server.start"), "primary").icon("play")
+        }];
+        if up {
+            head.acts.push(
+                ActSpec::new("restart", &tr("horizon_server.restart"), "secondary")
+                    .icon("refresh-cw"),
+            );
+        }
+        head.acts.push(
             ActSpec::new("refresh", "", "ghost")
                 .icon("refresh-cw")
                 .a11y(&tr("horizon_server.refresh")),
-        ];
-        head.title = String::new();
+        );
+        head.acts.push(
+            ActSpec::new(
+                "delete-server",
+                &tr("horizon_server.delete_title"),
+                "danger-quiet",
+            )
+            .icon("trash-2"),
+        );
+        head.title = tr("horizon_server.dedicated_server");
+        head.sub = self.info();
         let mut rows = vec![head];
         if !self.logs.is_empty() {
             let skip = self.logs.len().saturating_sub(super::prepare::LOG_KEEP);
@@ -411,5 +539,53 @@ mod tests {
         .into();
         assert_eq!(finished_server_tasks(&tasks), 1);
         assert_eq!(clamp_port(0), 1);
+    }
+
+    #[test]
+    fn delete_confirms_stops_a_running_server_and_removes_only_the_server_folder() {
+        crate::i18n::set_locale("en");
+        let tmp = std::env::temp_dir().join(format!("vx-hz-del-{}", std::process::id()));
+        let folder = tmp.join("horizon").join("server");
+        std::fs::create_dir_all(&folder).unwrap();
+        std::fs::write(
+            folder.join("server.toml"),
+            "world = \"My World\"\nport = 25570\n",
+        )
+        .unwrap();
+        let api = FakeApi::new();
+        api.ok("get_paths", json!({"data": tmp.to_string_lossy()}));
+        api.ok(
+            "horizon_server_status",
+            json!({"available": true, "configured": true, "phase": "running"}),
+        );
+        api.ok("horizon_server_logs", json!([]));
+        api.ok("horizon_server_stop", json!("t1"));
+        let ui = FakeUi::default();
+        let tasks = FakeTasks::done();
+        let mut s = Server::new(true);
+        s.draw(&api, &ui);
+        let mut sn = Snap::default();
+        s.fill(&mut sn);
+        assert!(
+            sn.rows[0].sub.starts_with("World My World · Port 25570 · "),
+            "{}",
+            sn.rows[0].sub
+        );
+        assert!(sn.rows[0].acts.iter().any(|a| a.id == "restart"));
+        assert!(sn.rows[0].acts.iter().any(|a| a.id == "delete-server"));
+        // cancelled: nothing happens
+        assert!(!s.delete(&api, &ui, &tasks));
+        assert!(folder.is_dir() && api.calls("horizon_server_stop").is_empty());
+        ui.answers
+            .lock()
+            .unwrap()
+            .push_back(crate::pages::port::Reply {
+                button: Some("confirm".into()),
+                ..Default::default()
+            });
+        assert!(s.delete(&api, &ui, &tasks));
+        assert_eq!(api.calls("horizon_server_stop").len(), 1);
+        assert!(!folder.exists() && tmp.join("horizon").is_dir());
+        let _ = std::fs::remove_dir_all(&tmp);
     }
 }
