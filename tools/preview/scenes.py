@@ -7,7 +7,7 @@ from gen import blank, CACHE
 W, H = (int(v) for v in os.environ.get("PREVIEW_SIZE", "1100x760").split("x"))
 
 LIST = {
-    "vortex": ["home", "discover", "instances", "accounts"],
+    "vortex": ["home", "discover", "instances", "accounts", "settings"],
 }
 
 def icon(n):
@@ -134,10 +134,40 @@ def accounts(layout):
         "IData": {"page": ""},
     }
 
-PAGES = {"home": home, "discover": discover, "instances": instances, "accounts": accounts}
+def field(kind, label, **kw):
+    return blank("IField", key=label.lower().replace(" ", "_"), kind=kind, label=label, enabled=True, **kw)
+
+SETTINGS_NAV = [("appearance", "Appearance", "palette", "Look"), ("layout", "Layout", "layout-grid", "Look"), ("home", "Home", "house", "Look"),
+                ("launcher", "Launcher", "rocket", "Game"), ("java", "Java", "coffee", "Game"), ("downloads", "Downloads", "download", "Game"),
+                ("storage", "Storage", "hard-drive", "System"), ("security", "Security", "shield-check", "System"), ("about", "About", "info", "System")]
+
+def settings(layout, section="launcher"):
+    nav = [blank("SNav", id=i, label=l, icon=ic, group=g, on=i == section) for i, l, ic, g in SETTINGS_NAV]
+    return {
+        "IData": {"page": "settings"},
+        "U4": {"route": "settings"},
+        "SData": {
+            "title": "Launcher", "hint": "How the game starts and what the launcher does while it runs.", "nav": nav, "has-search": True,
+            "search-label": "Search settings", "menu-title": "Global settings",
+            "groups": [
+                blank("IGroup", title="Game window", fields=[
+                    field("switch", "Start fullscreen", hint="Open the game covering the whole screen.", on=False),
+                    field("number", "Window width", value=1280, hint="In pixels."),
+                    field("switch", "Close the launcher when the game starts", on=True),
+                ]),
+                blank("IGroup", title="Memory", fields=[
+                    field("slider", "Memory for the game", value=0.4, hint="4 GB of 16 GB"),
+                    field("choice", "Garbage collector", options=["Automatic", "G1", "ZGC"], current=0),
+                    field("button", "Check Java installs", icon="refresh-cw"),
+                ]),
+            ],
+        },
+    }
+
+PAGES = {"settings": settings, "home": home, "discover": discover, "instances": instances, "accounts": accounts}
 
 def scene(layout, page):
-    titles = {"home": "Home", "discover": "Discover", "instances": "Instances", "accounts": "Accounts"}
+    titles = {"home": "Home", "discover": "Discover", "instances": "Instances", "accounts": "Accounts", "settings": "Settings"}
     d = LAYOUTS.get(layout, vortex)(page, titles.get(page, page.capitalize()))
     if page in PAGES:
         merge(d, PAGES[page](layout))
