@@ -324,12 +324,12 @@ export component AppWindow inherits Window {
                 Rectangle {
                     y: Skin.modal-full ? 36px : Skin.modal-prism ? 0px : Skin.modal && !(CritData.on && CritData.frame != "") ? 64px : 0px;
                     height: parent.height - self.y - (Skin.modal-full && Skin.modal-close-label == "" ? 36px : 0px) - (Skin.modal-prism ? 40px : 0px);
-                    if root.u6-visible && Skin.xmcl && U6Data.page == "discover" && U6Data.xd-on: XmclDiscover { }
+                    if root.u6-visible && Skin.xmcl && U6Data.page == "discover": XmclDiscover { }
                     if CritData.on && CritData.frame == "accounts" && U4.route == "accounts": CritAccounts { width: parent.width; height: parent.height; }
                     if root.u6-visible && (Skin.leather || CritData.on) && U6Data.page == "discover": LeatherDiscover { width: parent.width; height: parent.height; }
                     if U4.route == "accounts" && Skin.leather: LeatherAccounts { width: parent.width; height: parent.height; }
                     if root.u6-visible && Skin.prism && U6Data.page == "discover": PrismDiscover { width: parent.width; height: parent.height; }
-                    if root.u6-visible && !((Skin.leather || CritData.on) && U6Data.page == "discover") && !(Skin.prism && U6Data.page == "discover"): U6Host { }
+                    if root.u6-visible && !((Skin.leather || CritData.on) && U6Data.page == "discover") && !(Skin.prism && U6Data.page == "discover") && !(Skin.xmcl && U6Data.page == "discover"): U6Host { }
                     if IData.page == "instances" && Skin.leather: LeatherInstances { width: parent.width; height: parent.height; }
                     if IData.page == "instances" && CritData.on: CritInstances { }
                     if CritData.new-open: CritNew { width: parent.width; height: parent.height; }

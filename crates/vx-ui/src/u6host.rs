@@ -247,7 +247,13 @@ impl Host {
             let px = if let Some(id) = key.strip_prefix("pack:") {
                 me.pack_picture(id)
             } else {
-                (me.icon_src)(&key).and_then(|p| u6view::decode_file(&p))
+                // a failed fetch is cached as "no picture" until eviction: one more try rides out a burst of parallel downloads
+                (0..2).find_map(|n| {
+                    if n > 0 {
+                        std::thread::sleep(std::time::Duration::from_millis(900));
+                    }
+                    (me.icon_src)(&key).and_then(|p| u6view::decode_file(&p))
+                })
             };
             let gen;
             {
@@ -1587,6 +1593,18 @@ impl Host {
 
     // ---- the import wizard ----
 
+    /// "Import modpack" / "Import instance .zip": pick the file, then the same review and install as the wizard's.
+    pub fn import_file(self: &Arc<Self>, modpack: bool) {
+        let (api, ui, tasks) = (self.api.clone(), self.ui_seam(), self.tasks.clone());
+        std::thread::spawn(move || {
+            if modpack {
+                crate::pages::modpacks::import_from_file(api.as_ref(), ui.as_ref(), tasks.as_ref());
+            } else {
+                crate::pages::modpacks::import_instance_zip(api.as_ref(), ui.as_ref(), tasks.as_ref());
+            }
+        });
+    }
+
     /// Instances > Import, or a layout's Import page that picked a source already.
     pub fn open_import(self: &Arc<Self>, source: Option<Value>) {
         let me = self.clone();
@@ -1850,6 +1868,19 @@ pub fn open_import(source: Option<Value>) {
     }
 }
 
+/// What the page's Import menu and Create Game's import buttons open (`pages_u5::IMPORT`).
+fn open_import_kind(kind: crate::u5::instances::ImportKind) {
+    use crate::u5::instances::ImportKind;
+    match kind {
+        ImportKind::Launcher => open_import(None),
+        ImportKind::InstanceZip | ImportKind::Modpack => {
+            if let Some(h) = HOST.with(|h| h.borrow().clone()) {
+                h.import_file(kind == ImportKind::Modpack);
+            }
+        }
+    }
+}
+
 /// Wire the U6 pages into the shell window: the bridge, the task store, navigation, the session and the trash events.
 pub fn install_into_shell(
     win: &AppWindow,
@@ -1876,6 +1907,7 @@ pub fn install_into_shell(
         icons.unwrap_or_else(|| Arc::new(|_: &str| None)),
         remember,
     );
+    let _ = crate::pages_u5::IMPORT.set(open_import_kind);
     let h = host.clone();
     host.subs
         .lock()
