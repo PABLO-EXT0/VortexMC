@@ -112,6 +112,25 @@ fn tags(v: &[(String, String)]) -> ModelRc<U6Tag> {
     )
 }
 
+/// A pictureless row's tile colour: one of eight, picked from its title so a name keeps its colour.
+pub(crate) fn tile_tint(title: &str) -> slint::Color {
+    const C: [(u8, u8, u8); 8] = [
+        (240, 176, 64),
+        (92, 168, 240),
+        (96, 196, 120),
+        (180, 140, 240),
+        (232, 104, 104),
+        (64, 184, 168),
+        (232, 132, 76),
+        (216, 104, 160),
+    ];
+    let h = title
+        .bytes()
+        .fold(7usize, |h, b| h.wrapping_mul(31).wrapping_add(b as usize));
+    let (r, g, b) = C[h % C.len()];
+    slint::Color::from_rgb_u8(r, g, b)
+}
+
 fn glyph(title: &str) -> SharedString {
     title
         .chars()
@@ -271,6 +290,8 @@ pub fn window(snap: &Snap, scroll: f32, w: f32, h: f32, icons: &mut Icons) -> Wi
             has_thumb: pic.is_some(),
             thumb: pic.unwrap_or_default(),
             letter: r.letter.as_str().into(),
+            glyph: r.glyph.as_str().into(),
+            tint: tile_tint(&r.title),
             rank: r.rank.as_str().into(),
             tabs: model(
                 r.tabs

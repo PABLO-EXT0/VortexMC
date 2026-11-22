@@ -484,11 +484,14 @@ def hz_mods(layout):
     rows += card_of([plate, prog])
     mods = [hrow("hdr", "Mods", kind="header")]
     for i, (name, kind) in enumerate(MODS[:6]):
-        mods.append(hrow(f"m{i}.hmod", name, sub=f"Registry \u00b7 Author{i} \u00b7 {4 + i} KB", thumb=mod_icon(i), **{"has-thumb": True},
+        pic = i % 3 != 1  # the others show a tinted letter (no icon in the registry) and one a shader glyph
+        tint = ["#f0b040", "#5ca8f0", "#60c478", "#b48cf0", "#e86868", "#40b8a8"][i]
+        mods.append(hrow(f"m{i}.hmod", name, sub=f"Registry \u00b7 Author{i} \u00b7 {4 + i} KB", **({"thumb": mod_icon(i), "has-thumb": True} if pic else {}),
+                         letter=name[0], tint=tint, glyph="sun" if i == 4 else "",
                          toggle="on" if i != 2 else "off", **{"toggle-label": f"Turn on {name}"}, badges=[badge("ok", "Signed")] if i % 2 == 0 else [badge("", "Unsigned")],
                          acts=[act("details", "", "info", "ghost"), act("reveal", "", "folder", "ghost"), act("remove", "Delete", "trash-2", "ghost")]))
     rows += card_of(mods)
-    d = _hz_page(layout, rows, "Survival Horizon", "Horizon", [act("browse", "Browse mods", "search", "secondary"), act("add", "Add mod", "plus", "primary")])
+    d = _hz_page(layout, rows, "Survival Horizon", "Horizon", [act("add", "Add mods", "plus", "primary"), act("export", "Export as .hpack", "package", "secondary")])
     d["U6Data"]["page"] = "horizon"
     return d
 

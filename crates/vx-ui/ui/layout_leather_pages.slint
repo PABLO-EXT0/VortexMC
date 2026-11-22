@@ -702,6 +702,8 @@ export component LeatherViewAddons inherits Rectangle {
     if IData.mod-rows.length > 0 && !IData.versions-on: CritAddonRows { x: 25px; y: 181px; width: parent.width - 50px; height: parent.height - 181px - 25px; }
     if LeatherData.addons-tab == 0 && !IData.versions-on: HorizontalLayout {
         x: 25px; y: 146px; width: parent.width - 50px; height: 30px; spacing: 8px; alignment: end;
+        if IData.mods-add != "": CBtn { label: IData.mods-add; icon: "plus"; primary: true; h: 30px; r: 8px; fs: 12px; fw: 700; clicked => { IData.act("mods", "", "add"); } }
+        if IData.mods-add-more != "": CBtn { label: IData.mods-add-more; icon: "upload"; quiet: true; h: 30px; r: 8px; fs: 12px; fw: 600; clicked => { IData.act("mods", "", "hz-files"); } }
         if IData.mods-update-all != "": CBtn { label: IData.mods-update-all; icon: "download"; primary: true; h: 30px; r: 8px; fs: 12px; fw: 700; disabled: IData.mods-busy; clicked => { IData.act("mods", "", "update-all"); } }
         if IData.mods-check != "": CBtn { label: IData.mods-check; icon: "refresh-cw"; quiet: true; h: 30px; r: 8px; fs: 12px; fw: 600; disabled: IData.mods-busy || !IData.mods-check-enabled; clicked => { IData.act("mods", "", "check"); } }
     }

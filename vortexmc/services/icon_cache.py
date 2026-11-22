@@ -16,7 +16,7 @@ import httpx
 from ..core.security import host_in
 from .net import USER_AGENT
 
-HOSTS = ("cdn.modrinth.com", "forgecdn.net")      # forgecdn.net covers media.forgecdn.net and its subdomains
+HOSTS = ("cdn.modrinth.com", "forgecdn.net", "horizon-rust.github.io")      # forgecdn.net covers media.forgecdn.net and its subdomains
 TYPES = {"image/png": ".png", "image/jpeg": ".jpg", "image/webp": ".webp", "image/gif": ".gif"}
 MAX_BYTES = 1024 ** 2
 KEEP_SECONDS = 7 * 24 * 3600

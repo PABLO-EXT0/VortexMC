@@ -522,7 +522,8 @@ export component CritAddonRows inherits Rectangle {
                     background: Theme.surface-3.with-alpha(0.6);
                     clip: true;
                     if r.has-pic: Image { x: 0px; y: 0px; width: parent.width; height: parent.height; source: r.pic; }
-                    if !r.has-pic: Icon { name: r.icon != "" ? r.icon : "puzzle"; size: 22px; tint: Theme.text-2; x: (parent.width - self.width) / 2; y: (parent.height - self.height) / 2; }
+                    if !r.has-pic && r.letter != "": Rectangle { background: r.tint; width: parent.width; height: parent.height; Text { text: r.letter; color: #101418; font-size: 20px; font-weight: 700; horizontal-alignment: center; vertical-alignment: center; } }
+                    if !r.has-pic && r.letter == "": Icon { name: r.icon != "" ? r.icon : "puzzle"; size: 22px; tint: Theme.text-2; x: (parent.width - self.width) / 2; y: (parent.height - self.height) / 2; }
                 }
                 property <length> reserve: r.acts.length * 40px + 22px;
                 chips := HorizontalLayout {
