@@ -142,8 +142,10 @@ pub(crate) fn paint(win: &AppWindow, t: &TokenTheme) {
     g.set_space_2(len(t, "--space-2", 8.0));
     g.set_space_3(len(t, "--space-3", 12.0));
     g.set_space_4(len(t, "--space-4", 16.0));
-    g.set_fs_sm(len(t, "--fs-sm", 13.0));
-    g.set_fs_md(len(t, "--fs-md", 14.0));
+    // Prism's Qt text is about 12 px (Home.png: "Create Shortcut" is 88 px wide; Onest at 13 px gives 95)
+    let qt = if crate::skin::prism_on() { 1.0 } else { 0.0 };
+    g.set_fs_sm(len(t, "--fs-sm", 13.0) - qt);
+    g.set_fs_md(len(t, "--fs-md", 14.0) - qt);
     g.set_fs_xl(len(t, "--fs-xl", 20.0));
     g.set_fs_2xl(len(t, "--fs-2xl", 28.0));
     g.set_ok(color(t, "--status-success", d));

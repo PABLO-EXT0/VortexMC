@@ -104,6 +104,34 @@ impl Ctl {
             .collect()
     }
 
+    /// The mod rows the table shows, narrowed by the search box (resources.js `draw`).
+    fn mod_rows(&self) -> Vec<Value> {
+        let Some(p) = self.page.as_ref() else {
+            return vec![];
+        };
+        let q = p.prism.query.to_lowercase();
+        p.mods
+            .mods()
+            .iter()
+            .filter(|r| {
+                q.is_empty()
+                    || format!(
+                        "{} {}",
+                        r["title"].as_str().unwrap_or(""),
+                        r["file"].as_str().unwrap_or("")
+                    )
+                    .to_lowercase()
+                    .contains(&q)
+            })
+            .cloned()
+            .collect()
+    }
+
+    fn prism_mod(&self) -> Option<Value> {
+        let i = self.page.as_ref()?.prism.sel?;
+        self.mod_rows().get(i).cloned()
+    }
+
     pub(crate) fn render_prism_tab(&mut self) {
         let Some(w) = self.ui() else { return };
         let Some(p) = self.page.as_ref() else { return };
@@ -211,6 +239,127 @@ impl Ctl {
                     na("t:all", "prismlayout.download_all", "download"),
                 ];
             }
+            "mods" => {
+                title = t("common.mods");
+                cols = vec![
+                    col(&t("prismlayout.col_enable"), 0.12),
+                    col(&t("common.name"), 0.38),
+                    col(&t("prismlayout.version"), 0.18),
+                    col(&t("prismlayout.col_provider"), 0.2),
+                    col(&t("prismlayout.col_size"), 0.12),
+                ];
+                let list = self.mod_rows();
+                for r in &list {
+                    let name = r["title"].as_str().or(r["file"].as_str()).unwrap_or("");
+                    let prov = r["prov"]["source_name"]
+                        .as_str()
+                        .filter(|s| !s.is_empty())
+                        .map(String::from)
+                        .unwrap_or_else(|| match r["source"].as_str() {
+                            None | Some("") | Some("manual") => t("prismlayout.provider_none"),
+                            Some(s) => s.to_string(),
+                        });
+                    let mut ver: String = r["version"].as_str().unwrap_or("").into();
+                    if let Some(u) = p.mods.updates.get(r["path"].as_str().unwrap_or("")) {
+                        ver += &format!(
+                            " {}",
+                            t_with(
+                                "prismlayout.update_to",
+                                &[("version", u["version"].as_str().unwrap_or(""))]
+                            )
+                        );
+                    }
+                    rows.push(trow(
+                        &[
+                            String::new(),
+                            name.into(),
+                            ver,
+                            prov,
+                            size(r["size"].as_f64().unwrap_or(0.0)),
+                        ],
+                        i32::from(r["enabled"] == true),
+                    ));
+                }
+                let all = p.mods.mods();
+                status = t_with(
+                    "prismlayout.installed_enabled",
+                    &[
+                        ("installed", &all.len().to_string()),
+                        (
+                            "enabled",
+                            &all.iter()
+                                .filter(|r| r["enabled"] == true)
+                                .count()
+                                .to_string(),
+                        ),
+                    ],
+                );
+                let busy = running || p.mods.busy;
+                if busy {
+                    status = t("prismlayout.working");
+                }
+                search = t("prismlayout.search");
+                empty = t("prismlayout.no_mods");
+                let cur = sel.and_then(|i| list.get(i));
+                let some = cur.is_some() && !busy;
+                let enabled = cur.is_some_and(|r| r["enabled"] == true);
+                let na = |id: &str, label: &str, icon: &str| act(id, &t(label), icon, false, false);
+                acts = vec![
+                    act(
+                        "t:download",
+                        &t("prismlayout.download_mods"),
+                        "download",
+                        false,
+                        !busy && !p.instance["loader"].as_str().unwrap_or("").is_empty(),
+                    ),
+                    act(
+                        "t:update",
+                        &t("prismlayout.check_updates"),
+                        "refresh-cw",
+                        false,
+                        !busy,
+                    ),
+                    na("t:change", "prismlayout.change_version", "layers"),
+                    na("t:lock", "prismlayout.lock_updates", "lock"),
+                    na("t:unlock", "prismlayout.unlock_updates", "lock"),
+                    na("t:add", "prismlayout.add_file", "plus"),
+                    gap(),
+                    act("t:remove", &t("prismlayout.remove"), "trash-2", false, some),
+                    act(
+                        "t:enable",
+                        &t("prismlayout.enable"),
+                        "check",
+                        false,
+                        some && !enabled,
+                    ),
+                    act(
+                        "t:disable",
+                        &t("prismlayout.disable"),
+                        "square",
+                        false,
+                        some && enabled,
+                    ),
+                    gap(),
+                    na("t:home", "prismlayout.view_homepage", "external-link"),
+                    na("t:export", "prismlayout.export_list", "upload"),
+                    act(
+                        "t:folder",
+                        &t("prismlayout.view_folder"),
+                        "folder",
+                        false,
+                        true,
+                    ),
+                    na("t:configs", "prismlayout.view_configs", "folder"),
+                    gap(),
+                    act(
+                        "t:undo",
+                        &t("prismlayout.undo_last"),
+                        "rotate-ccw",
+                        false,
+                        !busy && crate::u5::mods::undo_offer(&p.mods).is_some(),
+                    ),
+                ];
+            }
             "resourcepacks" | "shaderpacks" => {
                 let k = kind_of(tab).unwrap_or(Kind::Resource);
                 let shader = k == Kind::Shader;
@@ -238,6 +387,7 @@ impl Ctl {
                     let name = r["title"].as_str().or(r["file"].as_str()).unwrap_or("");
                     let prov = r["prov"]["source_name"]
                         .as_str()
+                        .filter(|s| !s.is_empty())
                         .map(String::from)
                         .unwrap_or_else(|| match r["source"].as_str() {
                             None | Some("") | Some("manual") => t("prismlayout.provider_none"),
@@ -655,6 +805,12 @@ impl Ctl {
     /// `setOn` of resources.js: the call, then the list again.
     fn prism_set_on(&mut self, on: bool) {
         let id = self.page_id();
+        if self.page.as_ref().is_some_and(|p| p.tab == "mods") {
+            if let Some(m) = self.prism_mod() {
+                self.on_tab_toggled("mods", m["path"].as_str().unwrap_or(""), on);
+            }
+            return;
+        }
         let Some((k, r)) = self.prism_selected() else {
             // a shader pack: "No shader" with nothing picked
             if on {
@@ -794,6 +950,14 @@ impl Ctl {
                 }
             }
             "s-ping" => self.ping(None),
+            "download" if tab == "mods" => self.on_tab_act("mods", "", "add"),
+            "update" if tab == "mods" => self.on_tab_act("mods", "", "check"),
+            "undo" => self.on_tab_act("mods", "", "undo"),
+            "remove" if tab == "mods" => {
+                if let Some(m) = self.prism_mod() {
+                    self.on_tab_act("mods", m["path"].as_str().unwrap_or(""), "remove");
+                }
+            }
             "download" => self.navigate(&crate::u5::content::packs_hash(&id)),
             "enable" => self.prism_set_on(true),
             "disable" => self.prism_set_on(false),

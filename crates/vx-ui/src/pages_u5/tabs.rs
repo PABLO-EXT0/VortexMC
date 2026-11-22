@@ -185,6 +185,9 @@ impl Ctl {
         match tab {
             "overview" => self.load_overview(),
             "mods" => {
+                if let Some(p) = self.page.as_mut() {
+                    p.prism.sel = None;
+                }
                 self.load_mods();
                 self.load_modpack();
             }
