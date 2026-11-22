@@ -266,7 +266,18 @@ def prism_instances(layout):
                       "status-left": names[0], "status-right": "Total playtime: 126 h"},
     }
 
-PAGES = {"prism_instances": prism_instances, "addons": addons_dialog, "settings": settings, "home": home, "discover": discover, "instances": instances, "accounts": accounts}
+def crit_new(layout):
+    d = instances(layout)
+    d["IData"].update({"dialog-open": True, "dialog-shape": "wide", "dialog-title": "New instance",
+                       "dialog-fields": [field("text", "Name", placeholder="My instance", text=""), field("choice", "Version", options=["1.21.4", "1.21.3", "1.20.1"], current=0),
+                                         field("switch", "Show snapshots", on=False)],
+                       "dialog-buttons": [blank("IAct", id="create", label="Create", icon="plus", enabled=True)]})
+    d["CritData"] = {"on": True, "new-title": "New instance", "name-label": "Name", "client-title": "Client mode", "client-sub": "Vanilla, no mod loader",
+                     "loader-label": "Loader", "loaders": ["Vanilla", "Fabric", "Quilt", "Forge", "NeoForge"], "new-loader": 1, "version-label": "Minecraft version",
+                     "snapshots-label": "Show snapshots", "create-button": "Create instance", "back-label": "Back"}
+    return d
+
+PAGES = {"crit_new": crit_new, "prism_instances": prism_instances, "addons": addons_dialog, "settings": settings, "home": home, "discover": discover, "instances": instances, "accounts": accounts}
 
 # Theme colours by name (PREVIEW_THEME / the 4th argument). The default (dark) is the Slint default, nothing is set.
 THEMES = {
