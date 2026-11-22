@@ -279,6 +279,14 @@ impl RowSpec {
                 } else {
                     20.0 * k
                 };
+                // 3 px between the title and each text line under it (u6.slint spacing)
+                if !tick {
+                    h += 3.0
+                        * [&self.mono, &self.desc, &self.sub]
+                            .iter()
+                            .filter(|t| !t.is_empty())
+                            .count() as f32;
+                }
                 h += 16.0 * text_lines(&self.mono, tw, 12.0);
                 h += 18.0 * k * text_lines(&self.desc, tw, px);
                 if tick {
