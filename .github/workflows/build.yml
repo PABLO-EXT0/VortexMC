@@ -7,8 +7,9 @@
 # update.json, update.json.sig) to VortexMC-releases in one step, then tags this repo.
 # A push to main without a version bump builds nothing. "Run workflow" builds without releasing.
 #
-# Secrets: RELEASES_TOKEN (write access to VortexMC-releases), CURSEFORGE_API_KEY, and UPDATE_SIGNING_KEY in the
-# "release" environment (contents of ~/secrets/vortexmc-update.key).
+# Secrets: RELEASES_TOKEN (write access to VortexMC-releases) and UPDATE_SIGNING_KEY in the
+# "release" environment (contents of ~/secrets/vortexmc-update.key). Repository variable CURSEFORGE_PROXY_URL = your
+# Cloudflare Worker URL (proxy/README.md); the CurseForge key lives only in that Worker.
 name: Build
 
 on:
@@ -109,7 +110,7 @@ jobs:
         run: choco install innosetup -y --no-progress
       - name: Build
         env:
-          VORTEX_CF_API_KEY: ${{ secrets.CURSEFORGE_API_KEY }}
+          VORTEX_CF_PROXY_URL: ${{ vars.CURSEFORGE_PROXY_URL }}
         run: cargo xtask package --native
       - uses: actions/upload-artifact@v4
         with:
@@ -140,7 +141,7 @@ jobs:
       - name: Build
         env:
           APPIMAGE_EXTRACT_AND_RUN: "1"
-          VORTEX_CF_API_KEY: ${{ secrets.CURSEFORGE_API_KEY }}
+          VORTEX_CF_PROXY_URL: ${{ vars.CURSEFORGE_PROXY_URL }}
         run: cargo xtask package --native
       - run: du -sh dist/VortexMC dist/*.AppImage dist/*.tar.gz
       - uses: actions/upload-artifact@v4

@@ -1,5 +1,5 @@
-//! services/curseforge.py: CurseForge API v1 (api.curseforge.com). Needs an API key, sent as `x-api-key`, never to the
-//! UI. `modLoaderType` is only honoured together with `gameVersion`. A file's `downloadUrl` is null when its author
+//! services/curseforge.py: CurseForge API v1, reached through our own Cloudflare Worker proxy (proxy/), which holds the
+//! API key and adds `x-api-key`: this client never has or sends a key. `modLoaderType` is only honoured together with `gameVersion`. A file's `downloadUrl` is null when its author
 //! disallows distribution through third-party apps: we then never guess a CDN link.
 
 use super::source::Source;
@@ -12,6 +12,7 @@ use vx_core::{VxError, VxResult};
 use vx_net::apicache::ApiCache;
 use vx_net::webapi::WebApi;
 
+/// The upstream API the proxy forwards to (documentation only; the client talks to the proxy base URL).
 pub const API: &str = "https://api.curseforge.com/v1";
 pub const GAME_ID: i64 = 432;
 pub const SEARCH_TTL: f64 = 600.0;
@@ -221,15 +222,10 @@ pub struct CurseForge {
 }
 
 impl CurseForge {
-    /// `key` returns the API key or fails with not_configured.
+    /// `key` is a readiness check: Ok when the proxy URL is set, else not_configured. Nothing from it is sent.
     pub fn new(cache: Arc<ApiCache>, key: KeyFn, base: &str) -> Self {
-        let k = key.clone();
-        let headers: vx_net::webapi::Headers = Arc::new(move || {
-            k().map(|v| vec![("x-api-key".to_string(), v)])
-                .unwrap_or_default()
-        });
         Self {
-            http: WebApi::new("CurseForge", base, cache, Some(headers)),
+            http: WebApi::new("CurseForge", base, cache, None),
             key,
         }
     }

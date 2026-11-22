@@ -32,7 +32,7 @@ Automatic, from `.github/workflows/build.yml`:
 3. It refuses, before building, a version that is not newer than the latest release or has no CHANGELOG section. A push
    without a version bump builds nothing; "Run workflow" builds without releasing (test builds).
 
-Repository setup, once: secrets `RELEASES_TOKEN` (write access to `VortexMC-releases`) and `CURSEFORGE_API_KEY`;
+Repository setup, once: secrets `RELEASES_TOKEN` (write access to `VortexMC-releases`) and the repository variable `CURSEFORGE_PROXY_URL` (the Worker URL, see `proxy/README.md`);
 an environment named `release` (Settings > Environments) with the secret `UPDATE_SIGNING_KEY` = the contents of
 `~/secrets/vortexmc-update.key`. Add yourself as a required reviewer there to approve each release with one click.
 Do not push `v*` tags by hand: the workflow makes them.
@@ -53,7 +53,7 @@ then upload the files from `dist/` to a release tagged `v<version>`.
 `dist/VortexMC/` is `VortexMC` (`VortexMC.exe`), `assets/` (the two icons), `LICENSE` and `THIRD_PARTY_LICENSES/`. The window
 is Slint (software renderer); its pages, fonts and styles are compiled into the executable. The release profile (`Cargo.toml`)
 uses fat LTO, one codegen unit and stripped symbols.
-`VORTEX_CF_API_KEY` (CI's secret) is baked into the executable as the CurseForge key; unset, CurseForge search says "not configured".
+`VORTEX_CF_PROXY_URL` (CI's variable `CURSEFORGE_PROXY_URL`) is baked into the executable as the CurseForge proxy URL; unset, CurseForge search says "not configured". The launcher holds no CurseForge key.
 
 - **Windows**: `VortexMC-<v>-setup.exe` (Inno Setup, per-user, `packaging/windows/vortexmc.iss`) and `-windows-x64-portable.zip`.
   No WebView2. The installer keeps the AppId and the per-user folder of the Python-era releases, so it upgrades them in place

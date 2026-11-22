@@ -201,22 +201,22 @@ impl ContentServices {
         }));
         let c = ctx.clone();
         let key: Arc<dyn Fn() -> vx_core::VxResult<String> + Send + Sync> = Arc::new(move || {
-            c.secrets
-                .get("curseforge_api_key")
-                .filter(|k| !k.is_empty())
-                .ok_or_else(|| {
-                    vx_core::VxError::not_configured(
-                        "CurseForge is not configured. Set VORTEX_CF_API_KEY (see the README).",
-                    )
-                    .with_details(json!({"secret": "curseforge_api_key"}))
-                })
+            c.secrets.curseforge_proxy().ok_or_else(|| {
+                vx_core::VxError::not_configured(
+                    "CurseForge is not configured. Set CURSEFORGE_PROXY_URL to your CurseForge proxy (see proxy/README.md).",
+                )
+                .with_details(json!({"secret": "curseforge_proxy_url"}))
+            })
         });
         let c = ctx.clone();
-        let cf_key: Arc<dyn Fn() -> Option<String> + Send + Sync> = Arc::new(move || {
-            c.secrets
-                .get("curseforge_api_key")
-                .filter(|k| !k.is_empty())
-        });
+        let cf_key: Arc<dyn Fn() -> Option<String> + Send + Sync> =
+            Arc::new(move || c.secrets.curseforge_proxy());
+        let cf_base = format!(
+            "{}/v1",
+            ctx.secrets
+                .curseforge_proxy()
+                .unwrap_or_else(|| vx_core::release_info::CURSEFORGE_PROXY_PLACEHOLDER.to_string())
+        );
         let (a2, a3) = (active.clone(), active.clone());
         let _ = a3;
         let sites = Arc::new(Sites {
@@ -224,11 +224,7 @@ impl ContentServices {
                 net.api_cache.clone(),
                 crate::content::modrinth::API,
             )),
-            curseforge: Arc::new(CurseForge::new(
-                net.api_cache.clone(),
-                key,
-                crate::content::curseforge::API,
-            )),
+            curseforge: Arc::new(CurseForge::new(net.api_cache.clone(), key, &cf_base)),
         });
         let mut content = Content::new(
             paths.clone(),

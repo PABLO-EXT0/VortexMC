@@ -46,3 +46,5 @@ node_modules/
 /target/
 spikes/**/target/
 tools/preview/.cache/
+.dev.vars
+.wrangler/

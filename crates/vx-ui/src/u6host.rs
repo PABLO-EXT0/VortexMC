@@ -696,7 +696,7 @@ impl Host {
             .get()
             .info
             .as_ref()
-            .is_some_and(|i| i["configured"]["curseforge_api_key"] == json!(true))
+            .is_some_and(|i| i["configured"]["curseforge_proxy_url"] == json!(true))
     }
 
     fn reload_categories(self: &Arc<Self>) {

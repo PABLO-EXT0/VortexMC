@@ -67,13 +67,13 @@ pub fn package(root: &Path, app_only: bool) -> Result<(), String> {
             "native",
         ])
         .current_dir(root);
-    // CI's secret name; the build bakes it in as release_info::CURSEFORGE_API_KEY. Never printed.
-    match std::env::var("VORTEX_CF_API_KEY") {
-        Ok(k) if !k.trim().is_empty() => {
-            build.env("VORTEX_BUILD_CF_API_KEY", k.trim());
-            println!("CurseForge key: included from VORTEX_CF_API_KEY.");
+    // The CurseForge proxy (proxy/) URL; the build bakes it in as release_info::CURSEFORGE_PROXY_URL. Not a secret.
+    match std::env::var("VORTEX_CF_PROXY_URL") {
+        Ok(u) if !u.trim().is_empty() => {
+            build.env("VORTEX_BUILD_CF_PROXY_URL", u.trim());
+            println!("CurseForge proxy: included from VORTEX_CF_PROXY_URL.");
         }
-        _ => println!("VORTEX_CF_API_KEY is not set: this build has no CurseForge key (CurseForge search shows 'not configured')."),
+        _ => println!("VORTEX_CF_PROXY_URL is not set: this build has no CurseForge proxy (CurseForge search shows 'not configured')."),
     }
     run(&mut build)?;
 
