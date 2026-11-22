@@ -8,7 +8,7 @@ W, H = (int(v) for v in os.environ.get("PREVIEW_SIZE", "1100x760").split("x"))
 
 LIST = {
     "prism": ["instances"],
-    "crit": ["home", "instances", "addons", "new"],
+    "crit": ["home", "instances", "addons", "new", "discover"],
     "vortex": ["home", "discover", "instances", "accounts", "settings"],
 }
 
