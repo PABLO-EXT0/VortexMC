@@ -33,7 +33,7 @@ export component LeatherBar inherits Rectangle {
         vertical-alignment: center;
         accessible-role: text;
     }
-    Rectangle {
+    if root.tag != "": Rectangle {
         x: wm.x + wm.preferred-width + 11px;
         y: (parent.height - self.height) / 2;
         width: tg.preferred-width + 16px;
