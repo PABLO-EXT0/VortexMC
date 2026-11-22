@@ -483,7 +483,7 @@ export component RowList inherits Rectangle {
     accessible-role: AccessibleRole.list;
     accessible-label: root.label;
     // Prism's list widget (kit.js list): arrows, Home/End, PageUp/PageDown, Shift ranges, Ctrl+A, Enter, ContextMenu / Shift+F10
-    rfs := FocusScope {
+    rfs := FocusScope { focus-on-click: false;
         key-pressed(e) => {
             if !Skin.prism || Bodies.key-name(e.text) == "" { return reject; }
             Bodies.key("rows:" + root.scope, Bodies.key-name(e.text), e.modifiers.control || e.modifiers.meta, e.modifiers.shift, e.modifiers.alt);
@@ -747,11 +747,53 @@ export component FieldView inherits Rectangle {
             WrapText { text: root.f.label; ink: Theme.text-1; }
             for o[i] in root.f.options: HorizontalLayout {
                 padding-left: 8px;
-                Check { checked: i == root.f.current; radio: true; label: o; disabled: !root.f.enabled; toggled(on) => { IData.field-chose(root.scope, root.f.key, i); } }
+                Check { checked: i == root.f.current; radio: true; label: o + (i < root.f.variants.length && root.f.variants[i] != "" ? " — " + root.f.variants[i] : ""); disabled: !root.f.enabled; toggled(on) => { IData.field-chose(root.scope, root.f.key, i); } }
             }
             if root.f.hint != "": WrapText { text: root.f.hint; ink: Theme.text-2; font-size: Theme.fs-sm; }
         }
-        if !(Skin.prism && root.setting && (root.f.kind == "switch" || root.f.kind == "radio")) && root.f.kind != "head" && root.f.kind != "note" && root.f.kind != "button" && root.f.kind != "buttons" && root.f.kind != "kv" && root.f.kind != "themes" && root.f.kind != "cards" && root.f.kind != "grid" && root.f.kind != "prot" && root.f.kind != "tile" && root.f.kind != "usage" && root.f.kind != "token" && root.f.kind != "tiles" && root.f.kind != "banner" && root.f.kind != "actions": HorizontalLayout {
+        // the default look: a radio group with descriptions is a stack of option cards (title, one-line description)
+        if root.f.kind == "radio" && root.f.variants.length > 0 && !(Skin.prism && root.setting): VerticalLayout {
+            spacing: Theme.space-2;
+            WrapText { text: root.f.label; ink: Theme.text-1; font-weight: 600; }
+            if root.f.hint != "": WrapText { text: root.f.hint; ink: Theme.text-3; font-size: Theme.fs-sm; }
+            for o[i] in root.f.options: Rectangle {
+                property <bool> sel: i == root.f.current;
+                height: oc.preferred-height + Theme.space-3 * 2;
+                border-radius: Theme.radius;
+                border-width: sel ? 2px : 1px;
+                border-color: sel ? Theme.accent : oa.has-hover && root.f.enabled ? Theme.text-3 : Theme.border;
+                background: sel ? Theme.accent-soft : oa.has-hover && root.f.enabled ? Theme.surface-3 : Theme.surface-2;
+                opacity: root.f.enabled ? 1 : 0.5;
+                accessible-role: AccessibleRole.checkbox;
+                accessible-label: o + ". " + (i < root.f.variants.length ? root.f.variants[i] : "");
+                accessible-checkable: true;
+                accessible-checked: sel;
+                accessible-action-default => { if root.f.enabled { IData.field-chose(root.scope, root.f.key, i); } }
+                oc := HorizontalLayout {
+                    padding: Theme.space-3;
+                    padding-left: Theme.space-4;
+                    spacing: Theme.space-3;
+                    Rectangle {
+                        width: 20px;
+                        height: 20px;
+                        y: (parent.height - self.height) / 2;
+                        border-radius: 10px;
+                        border-width: 2px;
+                        border-color: sel ? Theme.accent : Theme.text-3;
+                        if sel: Rectangle { width: 10px; height: 10px; border-radius: 5px; background: Theme.accent; }
+                    }
+                    VerticalLayout {
+                        horizontal-stretch: 1;
+                        alignment: center;
+                        spacing: 2px;
+                        Text { text: o; color: Theme.text-1; font-weight: 600; overflow: elide; }
+                        if i < root.f.variants.length && root.f.variants[i] != "": WrapText { text: root.f.variants[i]; ink: Theme.text-2; font-size: Theme.fs-sm; }
+                    }
+                }
+                oa := TouchArea { enabled: root.f.enabled; mouse-cursor: pointer; clicked => { IData.field-chose(root.scope, root.f.key, i); } }
+            }
+        }
+        if !(Skin.prism && root.setting && (root.f.kind == "switch" || root.f.kind == "radio")) && !(root.f.kind == "radio" && root.f.variants.length > 0) && root.f.kind != "head" && root.f.kind != "note" && root.f.kind != "button" && root.f.kind != "buttons" && root.f.kind != "kv" && root.f.kind != "themes" && root.f.kind != "cards" && root.f.kind != "grid" && root.f.kind != "prot" && root.f.kind != "tile" && root.f.kind != "usage" && root.f.kind != "token" && root.f.kind != "tiles" && root.f.kind != "banner" && root.f.kind != "actions": HorizontalLayout {
             spacing: root.stack ? 0px : Theme.space-4;
             // XMCL (Settingsmenu.png): a green glyph before the title, which is medium weight
             if Skin.xmcl && root.setting && root.f.icon != "": Icon { name: root.f.icon; size: 16px; tint: Theme.accent; y: (parent.height - self.height) / 2 - (root.f.hint != "" ? 9px : 0px); }
@@ -1065,7 +1107,7 @@ component ConsoleView inherits Rectangle {
 component ShotGrid inherits Rectangle {
     clip: true;
     // Prism's screenshots grid keys (misc.js): Delete, Ctrl+A, Ctrl+C, Enter; the other layouts leave the keys alone
-    FocusScope {
+    FocusScope { focus-on-click: false;
         key-pressed(e) => {
             if !Skin.prism || Bodies.key-name(e.text) == "" { return reject; }
             Bodies.key("shots", Bodies.key-name(e.text), e.modifiers.control || e.modifiers.meta, e.modifiers.shift, e.modifiers.alt);

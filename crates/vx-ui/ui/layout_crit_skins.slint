@@ -45,6 +45,9 @@ export component CritSkins inherits Rectangle {
     background: transparent;
     property <length> colw: min(root.width - 56px, 980px);
     property <length> right-w: root.colw - 240px - 18px;
+    property <bool> capes: U4.lib-tab == 1;
+    property <length> ch: root.capes ? 220px : 280px;
+    property <bool> mine: U4.lib-tab == 0 && U4.lib-view == 0 && U4.lib-controls-on;
     property <length> card-w: (root.right-w - 4 * 14px) / 5;
     // the page's scrollbar (Skins.png): it takes 14 px, so the centred column sits 7 px left of centre while the page scrolls
     if fl.content-height > fl.height: Rectangle {
@@ -219,38 +222,39 @@ export component CritSkins inherits Rectangle {
                     }
                     if U4.lib-error != "": Text { text: U4.lib-error; color: Theme.danger; wrap: word-wrap; }
                     Rectangle {
-                        height: ceil(U4.lib-cards.length / 5) * 294px;
+                        // cape cards (CapesCarousel.png) have no second line: 220 px tall, a 34 px button, a 234 px pitch
+                        height: U4.lib-cards.length == 0 && root.mine ? 198px : ceil((U4.lib-cards.length + (root.mine ? 1 : 0)) / 5) * (root.ch + 14px);
                         for c[i] in U4.lib-cards: Rectangle {
                             x: mod(i, 5) * (root.card-w + 14px);
-                            y: floor(i / 5) * 294px;
+                            y: floor(i / 5) * (root.ch + 14px);
                             width: root.card-w;
-                            height: 280px;
+                            height: root.ch;
                             border-radius: 12px;
                             background: Theme.surface-1.with-alpha(0.82);
-                            border-width: c.flag ? 2px : 1px;
-                            border-color: c.flag ? Theme.accent : Theme.border;
+                            border-width: c.flag && !root.capes ? 2px : 1px;
+                            border-color: c.flag && !root.capes ? Theme.accent : Theme.border;
                             accessible-role: groupbox;
                             accessible-label: c.title;
                             Rectangle {
                                 x: 10px;
                                 y: 10px;
                                 width: parent.width - 20px;
-                                height: 150px;
+                                height: root.capes ? 130px : 150px;
                                 border-radius: 10px;
                                 background: Theme.surface-2.with-alpha(0.6);
                                 clip: true;
                                 if c.has-face: Image { source: c.face; image-rendering: pixelated; image-fit: contain; width: parent.width; height: parent.height; }
-                                if !c.has-face: Icon { name: "image"; size: 20px; tint: Theme.text-3; x: (parent.width - self.width) / 2; y: (parent.height - self.height) / 2; }
+                                if !c.has-face: Icon { name: root.capes ? "x" : "image"; size: root.capes ? 28px : 20px; tint: Theme.text-3; x: (parent.width - self.width) / 2; y: (parent.height - self.height) / 2; }
                             }
-                            Text { x: 8px; y: 168px; width: parent.width - 16px; height: 20px; text: c.title; color: Theme.text-1; font-size: 12.5px; font-weight: 700; horizontal-alignment: center; vertical-alignment: center; overflow: elide; }
-                            Text { x: 8px; y: 192px; width: parent.width - 16px; height: 32px; text: c.sub; color: Theme.text-3; font-size: 10.5px; horizontal-alignment: center; wrap: word-wrap; overflow: elide; }
+                            Text { x: 8px; y: root.capes ? 147px : 168px; width: parent.width - 16px; height: 20px; text: c.title; color: Theme.text-1; font-size: root.capes ? 13px : 12.5px; font-weight: 700; horizontal-alignment: center; vertical-alignment: center; overflow: elide; }
+                            if !root.capes: Text { x: 8px; y: 192px; width: parent.width - 16px; height: 32px; text: c.sub; color: Theme.text-3; font-size: 10.5px; horizontal-alignment: center; wrap: word-wrap; overflow: elide; }
                             HorizontalLayout {
                                 x: 10px;
-                                y: 236px;
+                                y: root.capes ? 175px : 236px;
                                 width: parent.width - 20px;
-                                height: 32px;
+                                height: root.capes ? 34px : 32px;
                                 spacing: 6px;
-                                CBtn { label: c.text; icon: c.flag2 ? "" : "check"; primary: true; disabled: c.flag2; h: 32px; pad: 8px; r: 8px; fs: 12px; fw: 700; horizontal-stretch: 1; clicked => { U4.lib-card-use(i); } }
+                                CBtn { label: c.text; icon: "check"; primary: true; disabled: c.flag2; h: root.capes ? 34px : 32px; pad: 8px; r: 8px; fs: root.capes ? 13px : 12px; fw: 700; horizontal-stretch: 1; clicked => { U4.lib-card-use(i); } }
                                 if c.state != "": Rectangle {
                                     width: 28px;
                                     accessible-role: button;
@@ -260,6 +264,22 @@ export component CritSkins inherits Rectangle {
                                     TouchArea { mouse-cursor: pointer; clicked => { U4.lib-card-side(i); } }
                                 }
                             }
+                        }
+                        // My skins ends in the dashed "New skin" card (skinlib.js newSkin)
+                        if root.mine: Rectangle {
+                            x: mod(U4.lib-cards.length, 5) * (root.card-w + 14px);
+                            y: floor(U4.lib-cards.length / 5) * (root.ch + 14px);
+                            width: root.card-w;
+                            height: U4.lib-cards.length == 0 ? 198px : root.ch;
+                            border-radius: 12px;
+                            background: Theme.surface-1.with-alpha(0.5);
+                            accessible-role: button;
+                            accessible-label: CritData.new-skin-label;
+                            accessible-action-default => { U4.lib-new-skin(); }
+                            Image { x: 0px; y: 0px; width: parent.width; height: parent.height; source: CritData.new-skin-dash; colorize: Theme.border; }
+                            Icon { name: "plus"; size: 24px; tint: Theme.text-2; x: (parent.width - self.width) / 2; y: 76px; }
+                            Text { x: 0px; y: parent.height - 32px; width: parent.width; height: 20px; text: CritData.new-skin-label; color: Theme.text-2; font-size: 13px; font-weight: 700; horizontal-alignment: center; vertical-alignment: center; }
+                            TouchArea { mouse-cursor: pointer; clicked => { U4.lib-new-skin(); } }
                         }
                     }
                     if U4.lib-note != "": Text { text: U4.lib-note; color: Theme.text-2; wrap: word-wrap; }

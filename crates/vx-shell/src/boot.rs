@@ -178,7 +178,7 @@ pub struct Cli {
     pub debug: bool,
     pub home: Option<String>,
     pub no_splash: bool,
-    /// Open the native (Slint) window instead of the webview.
+    /// Accepted and ignored: the native window is the only window (old shortcuts pass it).
     pub native: bool,
     pub link: Option<String>,
 }
@@ -196,7 +196,7 @@ pub fn parse_args(argv: &[String]) -> Result<Cli, (i32, String)> {
         match a.as_str() {
             "-h" | "--help" => {
                 return Err((0, format!(
-                    "{USAGE}\n\n{} {}\n\npositional arguments:\n  link         a vortexmc:// link (reserved for deep links: for now it only skips the splash)\n\noptions:\n  -h, --help   show this help message and exit\n  --debug      enable the webview inspector\n  --home PATH  data directory (default: per-OS location)\n  --no-splash  skip the start-up splash screen\n  --native     open the native window (no webview)",
+                    "{USAGE}\n\n{} {}\n\npositional arguments:\n  link         a vortexmc:// link (reserved for deep links: for now it only skips the splash)\n\noptions:\n  -h, --help   show this help message and exit\n  --debug      verbose logging\n  --home PATH  data directory (default: per-OS location)\n  --no-splash  skip the start-up splash screen\n  --native     accepted, ignored (the native window is the default)",
                     vx_core::release_info::APP_NAME, vx_core::release_info::VERSION
                 )))
             }

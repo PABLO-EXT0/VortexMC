@@ -12,11 +12,11 @@ Everything here is a script you run; nothing signs, uploads or publishes by itse
    If the private key is lost or leaked, ship a new launcher with a new public key by hand: old builds cannot learn it.
 2. **Discord** (optional): at <https://discord.com/developers/applications> create an application, copy its *Application ID*
    into `VORTEX_DISCORD_CLIENT_ID` (`.env` or `config.local.json` key `discord_client_id`). Under *Rich Presence > Art Assets*
-   upload `vortexmc/ui/assets/vortexmc.png` with the key `vortexmc`. The ID is public, but yours to register.
+   upload `packaging/icons/vortexmc.png` with the key `vortexmc`. The ID is public, but yours to register.
 3. **Identity**: `UPDATE_REPO` also names the project in the User-Agent the sites see, so set it before any public build.
-4. Tools: Rust (see `rust-version` in `Cargo.toml`), Node 22 (the UI bundle), Python 3 (`sync_whatsnew.py`, and the oracle the
-   tests compare against). Linux: `libwebkit2gtk-4.1-dev libgtk-3-dev libsoup-3.0-dev libjavascriptcoregtk-4.1-dev libxdo-dev`,
-   and `appimagetool` on PATH for the AppImage. Windows: Inno Setup 6 for the installer.
+4. Tools: Rust (see `rust-version` in `Cargo.toml`), Python 3 (`sync_whatsnew.py`, and the oracle the tests compare against).
+   Linux: `libxkbcommon-dev libfontconfig1-dev libwayland-dev libx11-dev libxcb1-dev` (see `.github/workflows/build.yml`), and
+   `appimagetool` on PATH for the AppImage. Windows: Inno Setup 6 for the installer. No Node, no WebKitGTK, no WebView2.
 
 ## Each release
 
@@ -40,7 +40,7 @@ Do not push `v*` tags by hand: the workflow makes them.
 By hand (no CI), from the repository root:
 
 ```bash
-cargo xtask package                       # dist/VortexMC/, the portable archive, and the installer or AppImage if the tools exist
+cargo xtask package                       # dist/VortexMC/, the portable archive, and the installer or AppImage if the tools exist (`--native` is accepted and ignored)
 cargo xtask package --app-only            # just dist/VortexMC/
 cargo run -p vx-home --bin vx-release-notes > notes.md
 cargo run -p vx-home --bin vx-make-update -- manifest --key ~/secrets/vortexmc-update.key --version 1.2.3 --dist dist --notes notes.md
@@ -50,19 +50,17 @@ then upload the files from `dist/` to a release tagged `v<version>`.
 
 ## What a build contains
 
-`dist/VortexMC/` is `VortexMC` (`VortexMC.exe`), `ui/` (the UI files, found beside the executable), `LICENSE` and
-`THIRD_PARTY_LICENSES/`. The release profile (`Cargo.toml`) uses fat LTO, one codegen unit and stripped symbols. The UI is
-shipped beside the executable, not embedded, so `ui/` is the same folder the source tree has (`vortexmc/ui`).
+`dist/VortexMC/` is `VortexMC` (`VortexMC.exe`), `assets/` (the two icons), `LICENSE` and `THIRD_PARTY_LICENSES/`. The window
+is Slint (software renderer); its pages, fonts and styles are compiled into the executable. The release profile (`Cargo.toml`)
+uses fat LTO, one codegen unit and stripped symbols.
 `VORTEX_CF_API_KEY` (CI's secret) is baked into the executable as the CurseForge key; unset, CurseForge search says "not configured".
 
 - **Windows**: `VortexMC-<v>-setup.exe` (Inno Setup, per-user, `packaging/windows/vortexmc.iss`) and `-windows-x64-portable.zip`.
-  The window is WebView2. The installer checks for the runtime (Microsoft's documented registry check) and runs the
-  Evergreen Bootstrapper when it is missing; download it to `packaging/windows/MicrosoftEdgeWebview2Setup.exe` first (CI does).
-  The executable is a GUI program (no console window).
-- **Linux**: `VortexMC-<v>-x86_64.AppImage` and `-linux-x64-portable.tar.gz`. The window is the system's GTK 3 and
-  WebKitGTK 4.1, linked directly (wry), so nothing of them is bundled and there is no `rth_system_gtk` hook any more;
-  `install.sh` installs the system libraries. `packaging/linux/vortexmc.desktop` is the menu entry.
-- **Icons**: `vortexmc/ui/assets/vortexmc.ico` and `.png` are committed and used by the installer, the tray, the window and the
+  No WebView2. The installer keeps the AppId and the per-user folder of the Python-era releases, so it upgrades them in place
+  (its `[InstallDelete]` section removes the old PyInstaller files). The executable is a GUI program (no console window).
+- **Linux**: `VortexMC-<v>-x86_64.AppImage` and `-linux-x64-portable.tar.gz`. The window talks to Wayland or X11 and
+  the system fonts directly, so the AppImage needs no GTK or WebKit. `packaging/linux/vortexmc.desktop` is the menu entry.
+- **Icons**: `packaging/icons/vortexmc.ico` and `.png` are committed and used by the installer, the tray, the window and the
   AppImage; regenerate them from `tools/icon_source.png` with `python tools/make_icon.py` (dev tool, needs Pillow). The `.exe`
   file itself carries no embedded icon: shortcuts get it from the installer (`IconFilename`).
 

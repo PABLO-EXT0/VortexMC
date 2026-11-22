@@ -8,12 +8,12 @@ import { XM, XInst, XMeta, XRow, XShot, XmclHome } from "layout_xmcl.slint";
 import { XmclInstance } from "layout_xmcl_instance.slint";
 import { XmclDiscover } from "layout_xmcl_discover.slint";
 import { PrismDiscover } from "layout_prism_browse.slint";
-import { CritData, CritBack, CritInstances, CritHome, CritServers, CritAccounts, CritSettings, CritNew } from "layout_crit.slint";
+import { CritData, CritImpGroup, CritImpRow, CritImport, CritBack, CritInstances, CritHome, CritServers, CritAccounts, CritSettings, CritNew } from "layout_crit.slint";
 import { CritSkins } from "layout_crit_skins.slint";
 import { CritInstance } from "layout_crit_instance.slint";
 import { LeatherHome } from "layout_leather_home.slint";
 import { LeatherInstances, LeatherDiscover, LeatherAccounts, LeatherViewAddons, LeatherData } from "layout_leather_pages.slint";
-export { CritData }
+export { CritData, CritImpGroup, CritImpRow }
 export { LeatherData }
 export { XM, XInst, XMeta, XRow, XShot }
 import { Theme, Skin } from "theme.slint";
@@ -23,7 +23,7 @@ import { PNew, PSrc, PrismNewDialog } from "layout_prism_new.slint";
 export { PrismData, PAct, PTRow, PTCol }
 export { PNew, PSrc }
 import { Gallery, GalleryData } from "gallery.slint";
-import { U6Host, U6Data, U6Tag, U6Act, U6ActRow, U6Notice, U6Card, U6Row, U6Block } from "u6.slint";
+import { U6Host, U6PickView, U6Data, U6Tag, U6Act, U6ActRow, U6Notice, U6Card, U6Row, U6Block } from "u6.slint";
 import { Sfx, Icon, IconSet, TextFocus, PaletteView, MenuRow, TabInfo, PaletteLine, Swatch, VRow } from "kit.slint";
 import { U7Page, PrismAccounts, SData, SNav, SHit } from "settings.slint";
 import { IData, InstancesPage, InstancePage, U5Dialog, U5Toast, U5Menu, IGroup, IAside, IAct, IBadge, IRow, ICard, ICardRow, IFilter, ITile, IKV, IShot, IShotRow, IStep, ILine, IField } from "instances.slint";
@@ -350,6 +350,7 @@ export component AppWindow inherits Window {
                     if U4.route == "accounts" && Skin.prism: PrismAccounts { width: parent.width; height: parent.height; }
                     if U4.route == "home" && Skin.xmcl: XmclHome { width: parent.width; height: parent.height; }
                     if U4.route == "servers" && CritData.on: CritServers { width: parent.width; height: parent.height; }
+                    if CritData.import-open: CritImport { width: parent.width; height: parent.height; }
                     if U4.route == "skin" && CritData.on: CritSkins { width: parent.width; height: parent.height; }
                     if U4.route == "home" && CritData.on && !CritData.new-open: CritHome { width: parent.width; height: parent.height; }
                     if U4.route == "home" && Skin.leather: LeatherHome { width: parent.width; height: parent.height; }
@@ -428,6 +429,8 @@ export component AppWindow inherits Window {
         TouchArea { }
         PrismNewDialog { x: (parent.width - self.width) / 2; y: (parent.height - self.height) / 2; }
     }
+    // the picker of Discover and Packs (instance, filters, sort): on the window layer so Crit and Leather, whose pages are not U6Host, show it too
+    if U6Data.pick-open: U6PickView { }
     U5Menu { }
     U5Toast { }
     }

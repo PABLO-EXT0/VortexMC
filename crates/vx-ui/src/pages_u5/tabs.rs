@@ -2661,13 +2661,14 @@ impl Ctl {
                 let pr = u5::performance::presets(v);
                 let mut r = field("radio", "perf-preset", &pr.head);
                 r.hint = ss(&pr.note);
-                r.options = model(
+                // titles in `options`, their one-line descriptions in `variants` (the option cards of the default look)
+                r.options = model(pr.options.iter().map(|o| ss(&o.title)).collect());
+                r.variants = model(
                     pr.options
                         .iter()
                         .map(|o| {
                             ss(&format!(
-                                "{} — {}{}",
-                                o.title,
+                                "{}{}",
                                 o.hint,
                                 o.fits
                                     .as_ref()

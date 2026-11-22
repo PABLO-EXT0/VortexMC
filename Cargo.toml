@@ -3,7 +3,7 @@ resolver = "2"
 members = ["crates/*"]
 
 [workspace.package]
-version = "1.1.0"
+version = "1.2.0"
 edition = "2021"
 license = "MIT"
 rust-version = "1.80"
@@ -31,6 +31,11 @@ vx-ui = { path = "crates/vx-ui", default-features = false }
 lto = "fat"
 codegen-units = 1
 strip = true
+
+# The Slint-generated UI is most of the binary's code (60 MB of text, 25 MB resident at idle); size-optimised it is a lot smaller.
+# Slint's own renderer crates keep opt-level 3.
+[profile.release.package.vx-ui]
+opt-level = "s"
 
 # Fast iteration build (xtask uishot, headless render tests): `cargo build --profile fastrel -p vx-shell`, binary in target/fastrel/.
 # Real --release stays for shipping and the final RAM measurement.

@@ -428,7 +428,12 @@ impl Shell {
                 if let Some(v) = state.info.as_ref().and_then(|i| i["version"].as_str()) {
                     self.win.set_version(format!("v{v}").into());
                 }
-                let first = session::start_route(&cfg, ROUTES, "").unwrap_or_default();
+                let mut first = session::start_route(&cfg, ROUTES, "").unwrap_or_default();
+                // Prism's main window is the instance list: Home is a page of the "VortexMC" menu there ("#/home")
+                if cfg["ui"]["layout"] == "prismlayout" && matches!(first.as_str(), "" | "#" | "#/")
+                {
+                    first = "#/instances".into();
+                }
                 let nav = self.router.start(&first);
                 self.navigated(&nav);
                 self.apply_scale(None);
@@ -1091,6 +1096,16 @@ pub fn run(host: NativeHost) -> Result<(), String> {
                     // "act:new-instance" presses a bar action (a dialog to shoot), anything else is a route
                     if let Some(a) = hashes[i].strip_prefix("act:") {
                         crate::pages_u5::bar_act(a);
+                    } else if let Some(m) = hashes[i].strip_prefix("ui:") {
+                        // `ui:capes` / `ui:mine`: the skin page's library tab and view (shots only)
+                        match m {
+                            "capes" => crate::ui_u4::lib_tab_chose(1),
+                            "mine" => {
+                                crate::ui_u4::lib_tab_chose(0);
+                                crate::ui_u4::lib_view_chose(0);
+                            }
+                            _ => {}
+                        }
                     } else if let Some(m) = hashes[i].strip_prefix("menu:") {
                         crate::pages_u5::bar_menu(m);
                     } else {

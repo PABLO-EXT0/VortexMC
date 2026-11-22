@@ -49,6 +49,8 @@ const TABS: [&str; 8] = [
 fn route(p: &str) -> String {
     if p == "home" || p.starts_with("onboarding-") {
         "/".into()
+    } else if let Some(a) = p.strip_prefix("ui-") {
+        format!("ui:{a}") // a page state: `ui-capes`, `ui-mine` (skin page)
     } else if let Some(a) = p.strip_prefix("act-") {
         format!("act:{a}") // a bar action (a dialog): `act-new-instance`, with --native-only
     } else if p == "instance-addons" {

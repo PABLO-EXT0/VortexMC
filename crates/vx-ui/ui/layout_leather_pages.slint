@@ -5,7 +5,7 @@
 // (IData.act, U6Data.act, U4.*).
 
 import { Theme, Skin } from "theme.slint";
-import { Icon, Field, EmptyCard, Banner, Btn } from "kit.slint";
+import { Icon, Field, EmptyCard, Banner, Btn, AnchoredPopup } from "kit.slint";
 import { IData, ICard, InstanceCardView, RowList } from "instances.slint";
 import { U6Data, U6Card } from "u6.slint";
 import { U4, AcctRow } from "pages_u4.slint";
@@ -314,6 +314,8 @@ component LeatherCard inherits Rectangle {
 
 export component LeatherDiscover inherits LeatherPage {
     property <bool> kind-open: false;
+    property <length> kx;
+    property <length> ky;
     // the card list's scroll state, for Crit's page scrollbar
     property <length> dy;
     property <length> dh;
@@ -358,7 +360,7 @@ export component LeatherDiscover inherits LeatherPage {
                 Icon { name: "puzzle"; size: 16px; tint: Theme.text-1; x: 14px; y: (parent.height - self.height) / 2; }
                 for t in U6Data.tabs: Text { visible: t.id == U6Data.tab; x: 40px; y: 0px; height: parent.height; text: t.text; color: Theme.text-1; font-size: 14px; vertical-alignment: center; }
                 Icon { name: "chevron-down"; size: 16px; tint: Theme.text-2; x: parent.width - 30px; y: (parent.height - self.height) / 2; }
-                ks := TouchArea { mouse-cursor: pointer; clicked => { root.kind-open = !root.kind-open; } }
+                ks := TouchArea { mouse-cursor: pointer; clicked => { root.kx = self.absolute-position.x; root.ky = self.absolute-position.y; root.kind-open = !root.kind-open; } }
             }
             // source switch: Modrinth | CurseForge
             Rectangle {
@@ -449,13 +451,15 @@ export component LeatherDiscover inherits LeatherPage {
         y: 4px + (root.height - self.height - 8px) * (root.dy / max(1px, root.dh - root.dvh));
     }
     // the kind menu (under the select, above the cards)
-    if root.kind-open: Rectangle {
-        TouchArea { accessible-role: none; clicked => { root.kind-open = false; } }
+    if root.kind-open: AnchoredPopup {
+        ax: root.kx;
+        ay: root.ky;
+        aw: root.ksw;
+        ah: 42px;
+        pw: root.ksw;
+        ph: U6Data.tabs.length * 36px + 12px;
+        dismissed => { root.kind-open = false; }
         Rectangle {
-            x: root.colx + root.colw - root.ssw - 11px - root.ksw;
-            y: 24px + 58px + 16px + 4px + 46px;
-            width: root.ksw;
-            height: U6Data.tabs.length * 36px + 12px;
             border-radius: 10px;
             border-width: 1px;
             border-color: Theme.border;

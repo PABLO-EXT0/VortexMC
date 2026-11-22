@@ -29,8 +29,6 @@ pub struct App {
     pub taskbar: Arc<Taskbar>,
     /// Run after every settings change (Python's `AppServices.apply_config`).
     pub config_hooks: Arc<Mutex<Vec<Hook>>>,
-    /// Extra routes for the UI server (screenshots, icons, mod icons), filled as their services are built.
-    pub sources: crate::uiserver::Sources,
     /// The window-taskbar backend on Windows/macOS, attached to the window once it exists.
     pub window_taskbar: Option<Arc<WindowTaskbar>>,
 }
@@ -249,20 +247,6 @@ impl App {
                 },
             ))
         };
-        let icons = net.icons.clone();
-        let shots_content = content.clone();
-        let icons_content = content.clone();
-        let sources = crate::uiserver::Sources {
-            media_dir: Some(ctx.paths.backgrounds_dir()),
-            icons: Some(Arc::new(move |u: &str| icons.get(u))),
-            shots: Some(Arc::new(move |iid: &str, file: &str| {
-                shots_content.screenshots.served(iid, file)
-            })),
-            modicons: Some(Arc::new(move |iid: &str, file: &str| {
-                icons_content.mod_icons.served(iid, file)
-            })),
-            ..Default::default()
-        };
         let mut app = App {
             ctx,
             audit,
@@ -281,7 +265,6 @@ impl App {
             tray,
             taskbar,
             config_hooks: Arc::default(),
-            sources,
             window_taskbar,
         };
         let mut reg = Registry::new();
