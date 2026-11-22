@@ -51,6 +51,8 @@ export global U4 {
     in property <string> t-sign-out;
     in property <string> t-remove;
     in property <string> t-use;
+    // the page body moved: Rust holds the skin figure's frames back while the page scrolls (one render thread)
+    callback scroll-pulse();
     callback acct-use(string);
     callback acct-again(string);
     callback acct-out(string);
@@ -441,6 +443,7 @@ component Page inherits Rectangle {
     // a scrolling page body with the app's page padding
     clip: true;
     f := Flickable {
+        changed viewport-y => { U4.scroll-pulse(); }
         content-height: inner.preferred-height + Skin.page-pad * 2;
         content-width: root.width;
         inner := VerticalLayout {

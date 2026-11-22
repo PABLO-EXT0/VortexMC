@@ -89,6 +89,8 @@ struct State {
     /// The Home hero's last requested render size: the callback can fire before the figure exists, so the figure takes it on creation.
     home_px: (f64, f64),
     fig_timer: Timer,
+    /// The last time the page body scrolled: the figure draws no frame for SCROLL_HOLD after it.
+    scroll_at: Option<Instant>,
     cursor: crate::hero_extra::OutsideCursor,
     cursor_timer: Timer,
     cursor_busy: bool,
@@ -225,6 +227,7 @@ pub fn install(win: &AppWindow, core: Arc<Core>, go: impl Fn(String) + 'static) 
         fig: None,
         home_px: (0.0, 0.0),
         fig_timer: Timer::default(),
+        scroll_at: None,
         cursor: Default::default(),
         cursor_timer: Timer::default(),
         cursor_busy: false,
@@ -1113,6 +1116,8 @@ fn start_skin_figure(s: &mut State) {
     paint_figure(s, true);
 }
 
+const SCROLL_HOLD: Duration = Duration::from_millis(150);
+
 fn paint_figure(s: &mut State, force: bool) {
     let now = ms_now(s);
     if !force
@@ -1122,6 +1127,9 @@ fn paint_figure(s: &mut State, force: bool) {
         })
     {
         return; // hero/activity.js: a hidden or minimised window stops the figure
+    }
+    if !force && s.scroll_at.is_some_and(|t| t.elapsed() < SCROLL_HOLD) {
+        return; // a 20 ms figure frame in the middle of a wheel scroll is a dropped scroll frame
     }
     let Some(f) = s.fig.as_mut() else { return };
     if !force && !f.tick(now) {
@@ -3603,6 +3611,7 @@ fn install_icons(win: &AppWindow) {
 }
 
 fn wire(u: &U4<'_>) {
+    u.on_scroll_pulse(|| with(|s| s.scroll_at = Some(Instant::now())));
     u.on_acct_use(|id| acct_use(id.to_string()));
     u.on_acct_again(|id| acct_again(id.to_string()));
     u.on_acct_out(|id| acct_out(id.to_string()));
