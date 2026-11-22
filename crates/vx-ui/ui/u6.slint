@@ -217,9 +217,11 @@ component U6RowView inherits Rectangle {
     border-color: Theme.border;
     accessible-role: AccessibleRole.list-item;
     accessible-label: root.r.title + (root.r.sub != "" ? ". " + root.r.sub : "");
+    // a note under a card lines up with the card's own text (card padding), not 8 px left of it
+    property <length> ind: Skin.prism ? Theme.space-2 : 16px;
     if root.r.kind == "header": Text { x: Theme.space-2; text: root.r.title; color: Theme.text-1; font-weight: 600; vertical-alignment: center; }
     if root.r.kind == "tabs": TabsRow { y: 6px; tabs: root.r.tabs; current: root.r.rank; label: "Sections"; chose(id) => { root.act("tab", id); } }
-    if root.r.kind == "note": Text { x: Theme.space-2; text: root.r.title; color: Theme.text-3; wrap: word-wrap; vertical-alignment: center; width: parent.width - Theme.space-4; }
+    if root.r.kind == "note": Text { x: root.ind; text: root.r.title; color: Theme.text-3; wrap: word-wrap; vertical-alignment: center; width: parent.width - 2 * root.ind; }
     if root.r.kind == "row" && root.r.rank != "": FocusScope {
         // Alt+Up / Alt+Down move the pack in the order, same as the arrow buttons
         key-pressed(e) => {
