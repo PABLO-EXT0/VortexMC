@@ -7,11 +7,11 @@ from gen import blank, CACHE
 W, H = (int(v) for v in os.environ.get("PREVIEW_SIZE", "1100x760").split("x"))
 
 LIST = {  # * = chrome and layout are right but some page text/data is still a placeholder (add it to scenes.py)
-    "vortex": ["home", "discover", "instances", "accounts", "settings"],
-    "crit": ["instances", "addons", "new", "discover", "home*", "accounts*", "settings*"],
-    "leather": ["instances", "discover", "home*", "accounts*", "settings*"],
-    "xmcl": ["home", "discover", "instances*", "accounts*", "settings*"],
-    "prism": ["instances", "discover*", "settings*", "accounts*"],
+    "vortex": ["home", "discover", "instances", "accounts", "settings", "horizon", "horizon_server", "horizon_mods", "icon"],
+    "crit": ["horizon", "horizon_server", "horizon_mods", "icon", "instances", "addons", "new", "discover", "home*", "accounts*", "settings*"],
+    "leather": ["addons", "horizon", "horizon_server", "horizon_mods", "icon", "instances", "discover", "home*", "accounts*", "settings*"],
+    "xmcl": ["horizon", "horizon_server", "horizon_mods", "icon", "home", "discover", "instances*", "accounts*", "settings*"],
+    "prism": ["horizon", "horizon_server", "horizon_mods", "icon", "instances", "discover*", "settings*", "accounts*"],
 }
 
 def icon(n):
@@ -224,9 +224,24 @@ def settings(layout, section="launcher"):
         },
     }
 
+# ---- the one mock data set every scene draws from -------------------------------------------------------------------
+MODS = [("Sodium", "Rendering"), ("Iris Shaders", "Shaders"), ("Lithium", "Game logic"), ("Fabric API", "Library"), ("Mod Menu", "Config"),
+        ("Cloth Config", "Library"), ("Create", "Tech"), ("JourneyMap", "Map")]
+_HUES = ["#e8a33d", "#4aa3e8", "#58b86a", "#b79bef", "#e5534b", "#4aa89a", "#c9784a", "#7a8a99"]
+
+def mod_icon(i):
+    """A mod's picture is a network/jar image in the app; here a flat tile with its initial (an SVG, so no PNG tooling)."""
+    d = os.path.join(CACHE, "mock")
+    os.makedirs(d, exist_ok=True)
+    p = os.path.join(d, f"mod{i}.svg")
+    if not os.path.exists(p):
+        open(p, "w").write(f'<svg xmlns="http://www.w3.org/2000/svg" width="64" height="64"><rect width="64" height="64" rx="12" fill="{_HUES[i % 8]}"/>'
+                           f'<text x="32" y="44" font-size="34" font-family="sans-serif" font-weight="700" text-anchor="middle" fill="#fff">{MODS[i % 8][0][0]}</text></svg>')
+    return p
+
 def _mod_rows(n=8):
     mods = ["Sodium", "Iris Shaders", "Lithium", "Fabric API", "Mod Menu", "Cloth Config", "Create", "JourneyMap"]
-    return [blank("IRow", key=f"m{i}", title=m, sub=f"{m.lower().replace(' ', '-')}-1.{i}.0.jar", extra=f"1.{i}.0", toggle=1, pick=-1, signal=-1, progress=-1,
+    return [blank("IRow", key=f"m{i}", title=m, pic=mod_icon(i), has_pic=True, sub=f"{m.lower().replace(' ', '-')}-1.{i}.0.jar", extra=f"1.{i}.0", toggle=1, pick=-1, signal=-1, progress=-1,
                   acts=[blank("IAct", id="page", icon="external-link", label="Open page", enabled=True), blank("IAct", id="version", icon="refresh-cw", label="Change version", enabled=True)],
                   y=i * 66, h=66) for i, m in enumerate(mods[:n])]
 
@@ -300,7 +315,154 @@ def xmcl_discover(layout):
     d["XM"] = {**XM_LABELS, "sel": "store"}
     return d
 
-PAGES = {"xmcl_home": xmcl_home, "xmcl_discover": xmcl_discover, "crit_new": crit_new, "prism_instances": prism_instances, "addons": addons_dialog, "settings": settings, "home": home, "discover": discover, "instances": instances, "accounts": accounts}
+# ---- U6 page rows (Horizon): a port of pages/snap.rs RowSpec::height_at + layout, so rows get their x/w/y/h like Rust gives them ----
+def _lines(text, width, px):
+    if not text:
+        return 0
+    per = max(8, int(width // (px * 0.56)))
+    return sum(max(1, -(-len(l) // per)) for l in text.split("\n"))
+
+def hrow(id="", title="", kind="row", **kw):
+    r = blank("U6Row", id=id, kind=kind, title=title, card=0, progress=-1)
+    r.update({k.replace("_", "-"): v for k, v in kw.items()})
+    r["_col"] = kw.get("col", 0)
+    return r
+
+def badge(kind, text):
+    return blank("U6Tag", kind=kind, text=text)
+
+def act(id, label="", icon="", kind="", **kw):
+    return blank("U6Act", id=id, label=label, icon=icon, kind=kind, enabled=True, progress=-1, **kw)
+
+def card_of(rows, col=0):
+    for i, r in enumerate(rows):
+        r["card"] = 1 if i == 0 else 2
+        r["_col"] = col
+    return rows
+
+def layout_rows(rows, w):
+    wide = w >= 820
+    SIDE_W, GAP = 300, 12
+    my = sy = 0.0
+    top = None
+    out = []
+    for i, r in enumerate(rows):
+        nxt = rows[i + 1] if i + 1 < len(rows) else None
+        first, last = r["card"] == 1, r["card"] != 0 and (nxt is None or nxt["card"] != 2)
+        col = r["_col"] if wide else 0
+        if col == 0:
+            if top is not None:
+                my = max(my, sy); top = None
+        elif top is None:
+            top = my; sy = my
+        x, cw = {1: (0, w - SIDE_W - GAP), 2: (w - SIDE_W, SIDE_W)}.get(col, (0, w))
+        iw = max(80, cw - 32)
+        k = r["kind"]
+        if r["card"] == 0:
+            h = {"header": 36, "note": 44, "tabs": 68}.get(k, 76)
+        else:
+            if k == "log": c = min(280, 16 * (r["mono"].count("\n") + 1) + 16)
+            elif k == "header": c = 20
+            elif k == "note": c = 18 * _lines(r["title"], iw, 14)
+            elif k == "track": c = 28
+            else:
+                acts = r["acts"]
+                side = sum(len(a["label"]) * 7 + 28 + (22 if a["icon"] else 0) + 8 for a in acts)
+                words = sum(1 for a in acts if a["label"])
+                below = words > 1 and (not first or side > iw * 0.5)
+                tw = max(80, iw - (0 if below else side))
+                c = (30 if r["id"] == "plate" else 26 if first else 20) + 16 * _lines(r["mono"], tw, 12) + 18 * _lines(r["desc"], tw, 14) + 18 * _lines(r["sub"], tw, 14)
+                if below: c += 8 + (28 + 8) - 8
+                if r["progress"] >= 0: c += 14
+                c = max(c, 28 if acts else 0)
+            h = c + (16 if first else 12) + (16 if last else 0)
+        y = sy if col == 2 else my
+        r.update({"x": x, "w": cw, "y": y, "h": h})
+        if col == 2: sy += h + (GAP if last else 0)
+        else: my += h + (GAP if last else 0)
+    for r in rows: r.pop("_col", None)
+    return rows, max(my, sy)
+
+def _hz_page(layout, rows, heading="", sub="", toolbar=None, notices=None, tab=""):
+    pad = 32 if layout != "prism" else 16
+    rail = {"vortex": 224, "crit": 80, "leather": 208, "xmcl": 80}.get(layout, 0)
+    w = min(1100, W - rail - pad * 2)
+    rows, total = layout_rows(rows, w)
+    d = {"u6-visible": True, "U6Data": {"page": "horizon", "heading": heading, "subheading": sub, "state": "ready", "rows": rows, "rows-total": total,
+                                         "toolbar": toolbar or [], "notices": notices or []}, "IData": {"page": ""}}
+    return d
+
+def hz_runtime(layout, tab="runtime"):
+    steps = [("done", "Install"), ("done", "Sign in"), ("now", "Prepare"), ("todo", "Play")]
+    plate = hrow("plate", "Set up Horizon", sub="A community rewrite of Minecraft: Java Edition, in Rust.",
+                 acts=[act("setup", "Set up", "zap", "primary"), act("update", "Check for update", "refresh-cw", "secondary")])
+    track = hrow("track", kind="track", badges=[badge(k, l) for k, l in steps])
+    rows = card_of([plate, track])
+    rows.append(hrow("tabs", kind="tabs", rank=tab, tabs=[blank("TabInfo", id="runtime", text="Runtime", count=0), blank("TabInfo", id="server", text="Dedicated server", count=0)]))
+    if tab == "runtime":
+        b = [hrow("hdr", "Installed builds", kind="header")]
+        for i, (t, pre) in enumerate([("Nightly 2026-11-03", True), ("Nightly 2026-10-27", False)]):
+            b.append(hrow(f"b{i}", t, sub="Horizon a1b2c3d \u00b7 Minecraft 26.3 \u00b7 launch api 4",
+                          badges=([badge("accent", "Newest")] if i == 0 else []) + [badge("ok" if pre else "", "Prepared" if pre else "Not prepared")],
+                          acts=[act("remove", "", "trash-2", "ghost", a11y="Remove")]))
+        rows += card_of(b, col=1)
+        rows.append(dict(hrow("n", "Game files come straight from Mojang; nothing is bundled.", kind="note", card=0), _col=1))
+        lim = [hrow("lh", "What Horizon supports", kind="header")] + [hrow(f"l{i}", t, sub=s_) for i, (t, s_) in enumerate(
+            [("Mods", "Horizon-native mods only."), ("Servers", "Online play needs a signed-in account."), ("Shaders", "Horizon shader packs.")])]
+        rows += card_of(lim, col=2)
+        for r in rows[-1:]: pass
+    else:
+        head = hrow("server-state", "Dedicated server", sub="Minecraft 26.3 \u00b7 port 25565 \u00b7 4 players max", badges=[badge("ok", "Running, 20 TPS")],
+                    acts=[act("stop", "Stop", "square", "secondary"), act("restart", "Restart", "refresh-cw", "secondary"), act("refresh", "", "refresh-cw", "ghost"),
+                          act("delete-server", "Delete server", "trash-2", "danger-quiet")])
+        log = hrow("log", kind="log", mono="\n".join(f"[12:0{i}:1{i}] [Server thread/INFO]: " + m for i, m in enumerate(
+            ["Starting minecraft server version 26.3", "Loading properties", "Preparing level \"world\"", "Done (3.214s)! For help, type \"help\""])))
+        rows += card_of([head, log])
+    d = _hz_page(layout, rows, "Horizon", "", [], [])
+    return d
+
+def hz_server(layout):
+    return hz_runtime(layout, "server")
+
+def hz_mods(layout):
+    rows = []
+    plate = hrow("channel", "Survival Horizon", sub="Horizon native \u00b7 Minecraft 26.3", badges=[badge("accent", "Nightly 2026-11-03")], acts=[act("build", "Build", "hammer", "primary")])
+    prog = hrow("progress", "Preparing the game", sub="Step 3 of 4: compiling mods", progress=0.55)
+    rows += card_of([plate, prog])
+    mods = [hrow("hdr", "Mods", kind="header")]
+    for i, (name, kind) in enumerate(MODS[:6]):
+        mods.append(hrow(f"m{i}.hmod", name, sub=f"Registry \u00b7 Author{i} \u00b7 {4 + i} KB", thumb=mod_icon(i), **{"has-thumb": True},
+                         toggle="on" if i != 2 else "off", **{"toggle-label": f"Turn on {name}"}, badges=[badge("ok", "Signed")] if i % 2 == 0 else [badge("", "Unsigned")],
+                         acts=[act("details", "", "info", "ghost"), act("reveal", "", "folder", "ghost"), act("remove", "Delete", "trash-2", "ghost")]))
+    rows += card_of(mods)
+    d = _hz_page(layout, rows, "Survival Horizon", "Horizon", [act("browse", "Browse mods", "search", "secondary"), act("add", "Add mod", "plus", "primary")])
+    d["U6Data"]["page"] = "horizon"
+    return d
+
+def icon_dialog(layout):
+    d = instances(layout)
+    keys = ["grass", "stone", "diamond", "creeper", "chest", "furnace", "sword", "pickaxe", "heart", "star", "flame", "zap"]
+    d["IData"].update({"dialog-open": True, "dialog-shape": "modal", "dialog-title": "Change icon",
+                       "dialog-fields": [field("radio", "Icons", options=[k.title() for k in keys], current=2)],
+                       "dialog-buttons": [blank("IAct", id="cancel", label="Cancel", enabled=True)]})
+    return d
+
+def leather_horizon(layout):
+    d = hz_runtime(layout)
+    rows = d["U6Data"]["rows"]
+    extra = [hrow("hdr2", "Horizon mods", kind="header"), hrow("hzmods-note", "Mods and native builds of your Horizon instances.", kind="note")]
+    for i, n in enumerate(["Survival Horizon", "Horizon Nightly"]):
+        extra.append(hrow(f"hz{i}", n, sub="26.3", acts=[act("hzmods", "Mods and native build", "package"), act("hzbrowse", "Browse mods", "search")]))
+    y = d["U6Data"]["rows-total"]
+    for r in extra:
+        r.pop("_col", None)
+        r.update({"x": 0, "w": rows[0]["w"], "y": y, "h": {"header": 36, "note": 44}.get(r["kind"], 76)}); y += r["h"]
+    d["U6Data"]["rows"] = rows + extra
+    d["U6Data"]["rows-total"] = y
+    return d
+
+PAGES = {"horizon": hz_runtime, "horizon_server": hz_server, "horizon_mods": hz_mods, "icon": icon_dialog, "leather_horizon": leather_horizon,
+         "xmcl_home": xmcl_home, "xmcl_discover": xmcl_discover, "crit_new": crit_new, "prism_instances": prism_instances, "addons": addons_dialog, "settings": settings, "home": home, "discover": discover, "instances": instances, "accounts": accounts}
 
 # Theme colours by name (PREVIEW_THEME / the 4th argument). The default (dark) is the Slint default, nothing is set.
 THEMES = {
@@ -321,7 +483,7 @@ def theme_overrides(name):
 
 def scene(layout, page):
     titles = {"home": "Home", "discover": "Discover", "instances": "Instances", "accounts": "Accounts", "settings": "Settings"}
-    d = LAYOUTS.get(layout, vortex)(page, titles.get(page, page.capitalize()))
+    d = LAYOUTS.get(layout, vortex)(page, titles.get(page, page.replace("_", " ").capitalize()))
     fn = PAGES.get(layout + "_" + page) or PAGES.get(page)
     if fn:
         merge(d, fn(layout))
