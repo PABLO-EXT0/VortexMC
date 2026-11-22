@@ -225,6 +225,11 @@ export component ToggleBtn inherits Rectangle {
     Ring { w: parent.width; h: parent.height; on: fs.has-focus; }
 }
 
+// true while a text field has the keyboard (the shell's `?` shortcut must leave typing alone)
+export global TextFocus {
+    in-out property <bool> on;
+}
+
 export component Badge inherits Rectangle {
     in property <string> text;
     in property <string> kind: ""; // ok | warn | bad | info | accent
@@ -232,6 +237,7 @@ export component Badge inherits Rectangle {
     in property <bool> live: false;
     property <color> ink: root.kind == "ok" ? Theme.ok : root.kind == "warn" ? Theme.warn : root.kind == "bad" ? Theme.danger : root.kind == "info" ? Theme.info : root.kind == "accent" ? Theme.accent-text : Theme.text-2;
     height: Skin.prism ? 18px : 22px;
+    max-width: 170px;
     border-radius: Skin.prism ? 0px : 11px;
     background: root.kind == "ok" ? Theme.ok-soft : root.kind == "warn" ? Theme.warn-soft : root.kind == "bad" ? Theme.danger-soft : root.kind == "info" ? Theme.info-soft : root.kind == "accent" ? Theme.accent-soft : Theme.surface-3;
     accessible-role: AccessibleRole.text;
@@ -252,7 +258,7 @@ export component Badge inherits Rectangle {
             animate pulse { duration: 900ms; iteration-count: -1; easing: ease-in-out; }
             init => { self.pulse = root.live ? 0 : 1; }
         }
-        Text { text: root.text; color: root.ink; font-size: Theme.fs-xs; font-weight: 600; vertical-alignment: center; }
+        Text { text: root.text; color: root.ink; font-size: Theme.fs-xs; font-weight: 600; vertical-alignment: center; overflow: elide; }
     }
 }
 
@@ -422,6 +428,7 @@ export component Field inherits Rectangle {
                 accessible-label: root.label != "" ? root.label : root.placeholder;
                 edited => { root.edited(self.text); }
                 accepted => { root.committed(self.text); }
+                changed has-focus => { TextFocus.on = self.has-focus; }
                 key-pressed(e) => {
                     if e.text == Key.Escape && root.clearable && root.text != "" { root.text = ""; root.edited(""); return accept; }
                     reject
@@ -928,6 +935,8 @@ export component DialogFrame inherits Rectangle {
     accessible-role: groupbox;
     accessible-label: root.title;
     if root.shape != "drawer" && !Skin.prism: Elev { width: parent.width; height: parent.height; r: Theme.radius-lg; k: 1.4; }
+    // a dialog takes the keyboard when it opens: Tab starts inside it, not on the page behind
+    FocusScope { width: 0px; height: 0px; init => { self.focus(); } }
     VerticalLayout {
         padding: Theme.space-5;
         spacing: Theme.space-4;

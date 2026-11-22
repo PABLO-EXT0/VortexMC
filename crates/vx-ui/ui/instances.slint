@@ -446,6 +446,7 @@ component RowView inherits Rectangle {
             }
             if !root.flat: VerticalLayout {
                 horizontal-stretch: 1;
+                min-width: root.it.wrap ? 0px : 140px; // the badges give way first: a name never shrinks to "quiet-c..."
                 alignment: center;
                 if !root.grow: Text { text: root.it.title; color: root.it.dim ? Theme.text-2 : Theme.text-1; font-weight: 500; overflow: elide; }
                 if !root.grow && root.it.sub != "": Text { text: root.it.sub; color: Theme.text-2; font-size: Theme.fs-xs; overflow: elide; }
@@ -980,8 +981,8 @@ export component InstancesPage inherits Rectangle {
         spacing: Theme.space-3;
         HorizontalLayout {
             spacing: Theme.space-3;
-            Text { text: IData.count; color: Theme.text-2; vertical-alignment: center; horizontal-stretch: 1; accessible-role: text; }
-            if IData.many: SelectBox { options: IData.sort-options; current: IData.sort-index; label: "Sort"; scope: "sort"; w: 180px; }
+            Text { text: IData.count; color: Theme.text-2; vertical-alignment: center; horizontal-stretch: 1; min-width: 0px; overflow: elide; accessible-role: text; }
+            if IData.many: SelectBox { options: IData.sort-options; current: IData.sort-index; label: "Sort"; scope: "sort"; w: root.width < 760px ? 140px : 180px; }
             if IData.many: Segmented { options: IData.view-options; icons: ["layout-grid", "list"]; current: IData.view-index; label: "View"; chose(i) => { IData.choose("view", i); } }
             Btn { label: IData.import-label; icon: "upload"; clicked => { IData.act("page", "", "import"); } }
             Btn { label: IData.new-label; icon: "plus"; variant: "primary"; clicked => { IData.act("page", "", "new"); } }
@@ -1839,7 +1840,15 @@ export component InstancePage inherits Rectangle {
             background: Theme.surface-1;
             border-width: 1phx;
             border-color: Skin.rule;
-            tb := TabsRow { x: Theme.space-2; width: parent.width - Theme.space-2 * 2; y: 0px; tabs: IData.tabs; current: IData.tab; label: IData.tabs-label; chose(id) => { IData.tab-chose(id); } }
+            // a window too narrow for every tab: the strip scrolls sideways (drag, shift + wheel) instead of cutting the last tabs
+            tbf := Flickable {
+                x: Theme.space-2;
+                y: 0px;
+                width: parent.width - Theme.space-2 * 2;
+                height: tb.height;
+                viewport-width: max(tb.preferred-width, self.width);
+                tb := TabsRow { x: 0px; y: 0px; width: max(self.preferred-width, parent.width); tabs: IData.tabs; current: IData.tab; label: IData.tabs-label; chose(id) => { IData.tab-chose(id); } }
+            }
         }
         HorizontalLayout {
           spacing: Skin.page-pad;

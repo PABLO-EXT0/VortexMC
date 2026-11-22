@@ -882,7 +882,14 @@ pub fn run(host: NativeHost) -> Result<(), String> {
                         maximized: max,
                         minimized: min,
                     });
-                    let _ = with_shell(|s| s.apply_scale(Some(scale as f32)));
+                    let (lw, lh) = (l.width as usize, l.height as usize);
+                    let _ = with_shell(|s| {
+                        s.apply_scale(Some(scale as f32));
+                        // the compact rail, the modal sizes and the bars follow the window, not only the next page change
+                        let t = s.core.theme.lock().unwrap();
+                        let ui = t.ui().clone();
+                        crate::shell_layout::paint_chrome_sized(&s.win, &t, &ui, lw, lh);
+                    });
                 }
                 W::Moved(pos) => {
                     let scale = window

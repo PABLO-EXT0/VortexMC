@@ -320,7 +320,7 @@ export component LeatherDiscover inherits LeatherPage {
     property <length> dvh;
     // below 760 px the select and the source switch shrink so the picker keeps its name
     property <length> ksw: root.colw < 760px ? 150px : 200px;
-    property <length> ssw: root.colw < 760px ? 208px : 240px;
+    property <length> ssw: root.colw < 760px ? 228px : 240px; // 228: "CurseForge" fits its half
     VerticalLayout {
         x: root.colx - (CritData.on && root.dh > root.dvh && root.dvh > 0px ? 7px : 0px);
         width: root.colw;
