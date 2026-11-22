@@ -120,6 +120,13 @@ pub fn row(m: &Value) -> RowSpec {
     r.desc = note.to_string();
     r.badges = badges;
     r.thumb = st(m, "icon").to_string();
+    if r.thumb.is_empty() {
+        r.letter = st(m, "name")
+            .chars()
+            .next()
+            .map(|c| c.to_uppercase().to_string())
+            .unwrap_or_else(|| "?".into());
+    }
     if bo(m, "toggle") {
         r.toggle = if bo(m, "enabled") { "on" } else { "off" }.into();
         r.toggle_label = tw("horizon_native.turn_on", &[("name", st(m, "name"))]);

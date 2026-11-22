@@ -95,6 +95,8 @@ pub struct RowSpec {
     pub selected: bool,
     /// A picture key the host resolves (a data URL or a path), or empty.
     pub thumb: String,
+    /// The one-letter tile drawn when a row has no picture (a native Horizon mod or shader), or empty.
+    pub letter: String,
     pub rank: String,
     /// 0 = a plain list row; 1 = first row of a card (the Horizon pages); 2 = a later row of the same card.
     pub card: u8,

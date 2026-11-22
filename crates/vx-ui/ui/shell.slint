@@ -23,7 +23,7 @@ import { PNew, PSrc, PrismNewDialog } from "layout_prism_new.slint";
 export { PrismData, PAct, PTRow, PTCol }
 export { PNew, PSrc }
 import { Gallery, GalleryData } from "gallery.slint";
-import { U6Host, U6Data, U6Tag, U6Act, U6ActRow, U6Notice, U6Card, U6Row, U6Block } from "u6.slint";
+import { U6Host, U6PickView, U6Data, U6Tag, U6Act, U6ActRow, U6Notice, U6Card, U6Row, U6Block } from "u6.slint";
 import { Sfx, Icon, IconSet, PaletteView, MenuRow, TabInfo, PaletteLine, Swatch, VRow } from "kit.slint";
 import { U7Page, PrismAccounts, SData, SNav, SHit } from "settings.slint";
 import { IData, InstancesPage, InstancePage, U5Dialog, U5Toast, U5Menu, IGroup, IAside, IAct, IBadge, IRow, ICard, ICardRow, IFilter, ITile, IKV, IShot, IShotRow, IStep, ILine, IField } from "instances.slint";
@@ -421,6 +421,8 @@ export component AppWindow inherits Window {
         TouchArea { }
         PrismNewDialog { x: (parent.width - self.width) / 2; y: (parent.height - self.height) / 2; }
     }
+    // the picker of Discover and Packs (instance, filters, sort): on the window layer so Crit and Leather, whose pages are not U6Host, show it too
+    if U6Data.pick-open: U6PickView { }
     U5Menu { }
     U5Toast { }
 
