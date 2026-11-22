@@ -6,7 +6,9 @@ const INK_BASE = 100;   // px, the ink's own width in forms.css
 
 function measure(host, target) {
   const a = host.getBoundingClientRect(), b = target.getBoundingClientRect();
-  return { x: b.left - a.left + host.scrollLeft - host.clientLeft, y: b.top - a.top + host.scrollTop - host.clientTop, w: b.width, h: b.height };
+  // Rects come back in screen px, but the pill lives in the page's zoomed (--ui-scale) px: divide the zoom back out.
+  const k = host.offsetWidth ? a.width / host.offsetWidth : 1;
+  return { x: (b.left - a.left) / k + host.scrollLeft - host.clientLeft, y: (b.top - a.top) / k + host.scrollTop - host.clientTop, w: b.width / k, h: b.height / k };
 }
 
 // kind: 'tile' (segmented) | 'ink' (tabs) | 'pill' (nav, moves on both axes). current(): the chosen element or null.
