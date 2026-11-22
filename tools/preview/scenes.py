@@ -8,7 +8,7 @@ W, H = (int(v) for v in os.environ.get("PREVIEW_SIZE", "1100x760").split("x"))
 
 LIST = {  # * = chrome and layout are right but some page text/data is still a placeholder (add it to scenes.py)
     "vortex": ["home", "discover", "instances", "accounts", "settings", "horizon", "horizon_server", "horizon_mods", "icon"],
-    "crit": ["horizon", "horizon_server", "horizon_mods", "icon", "instances", "addons", "new", "discover", "home*", "accounts*", "settings*"],
+    "crit": ["new_horizon", "horizon", "horizon_server", "horizon_mods", "icon", "instances", "addons", "new", "discover", "home*", "accounts*", "settings*"],
     "leather": ["addons", "horizon", "horizon_server", "horizon_mods", "icon", "instances", "discover", "home*", "accounts*", "settings*"],
     "xmcl": ["horizon", "horizon_server", "horizon_mods", "icon", "home", "discover", "instances*", "accounts*", "settings*"],
     "prism": ["horizon", "horizon_server", "horizon_mods", "icon", "instances", "discover*", "settings*", "accounts*"],
@@ -57,7 +57,7 @@ def _chrome(layout, page, title, items, foot, **lt):
          "Skin": {"win-h": H}}
     return d
 
-CRIT_PAGES = {"home": "home", "instances": "instances", "instance": "instances", "discover": "addons", "skin": "skins", "servers": "servers",
+CRIT_PAGES = {"new_horizon": "instances", "new": "instances", "home": "home", "instances": "instances", "instance": "instances", "discover": "addons", "skin": "skins", "servers": "servers",
               "horizon": "horizon", "accounts": "accounts", "settings": "settings"}
 
 def crit_rail(page):
@@ -76,7 +76,7 @@ def crit(page, title):
 
 def leather(page, title):
     cur = {"home": "home", "instances": "instances", "instance": "instances", "discover": "addons", "servers": "servers", "horizon": "servers", "skin": "skins"}.get(page, page)
-    top = [("home", "Play", "play"), ("instances", "Instances", "layers"), ("addons", "Addons", "sliders-vertical"), ("servers", "Servers", "users"), ("skins", "Skins", "shirt")]
+    top = [("home", "Play", "play"), ("instances", "Instances", "layers"), ("addons", "Addons", "sliders-vertical"), ("servers", "Servers", "users"), ("horizon", "Horizon", "zap"), ("skins", "Skins", "shirt")]
     d = _chrome("leatherlayout", page, title, lambda p: [(i, l, ic, i == cur) for i, l, ic in top], lambda p: [("settings", "Settings", "settings", cur == "settings")],
                 **{"rail": True, "rail-w": 208, "top-h": 48, "item-h": 46, "labels": True, "bar-full": True, "brand-in-rail": False, "brand-in-bar": True, "title-in-bar": False})
     merge(d["Skin"], {"look": "leatherlayout", "page-pad": 28, "col-max": 980, "centred": True, "card-r": 14, "btn-r": 8, "crit": True, "leather": True})
@@ -357,6 +357,14 @@ def crit_new(layout):
                      "snapshots-label": "Show snapshots", "create-button": "Create instance", "back-label": "Back"}
     return d
 
+def crit_new_horizon(layout):
+    d = crit_new(layout)
+    d["IData"]["dialog-fields"] = [field("text", "Name", placeholder="Horizon", text=""),
+                                   field("choice", "Channel", options=["Nightly", "Native"], current=0),
+                                   field("note", "", label="The channel cannot be changed later. You can convert to a new instance instead.")]
+    d["CritData"].update({"loaders": ["Vanilla", "Fabric", "Forge", "NeoForge", "Horizon"], "new-loader": 4})
+    return d
+
 XM_LABELS = {"back-label": "Back", "home-label": "Home", "store-label": "Discover", "horizon-label": "Horizon", "all-label": "All", "add-label": "Add",
              "settings-label": "Settings", "instances-label": "Instances", "search-label": "Search", "tasks-label": "Downloads", "help-label": "Help",
              "bell-label": "Notifications", "news-title": "News", "read-more": "Read more", "current-title": "Current", "edit-skin-label": "Edit skin",
@@ -524,7 +532,7 @@ def leather_horizon(layout):
     d["U6Data"]["rows-total"] = y
     return d
 
-PAGES = {"horizon": hz_runtime, "horizon_server": hz_server, "horizon_mods": hz_mods, "icon": icon_dialog, "leather_horizon": leather_horizon,
+PAGES = {"crit_new_horizon": crit_new_horizon, "horizon": hz_runtime, "horizon_server": hz_server, "horizon_mods": hz_mods, "icon": icon_dialog, "leather_horizon": leather_horizon,
          "xmcl_home": xmcl_home, "xmcl_discover": xmcl_discover, "crit_new": crit_new, "prism_instances": prism_instances, "addons": addons_dialog, "settings": settings, "home": home, "discover": discover, "instances": instances, "accounts": accounts}
 
 PAGES = {"horizon": horizon, "xmcl_home": xmcl_home, "xmcl_discover": xmcl_discover, "crit_new": crit_new, "prism_instances": prism_instances, "addons": addons_dialog, "settings": settings, "home": home, "discover": discover, "instances": instances, "accounts": accounts}

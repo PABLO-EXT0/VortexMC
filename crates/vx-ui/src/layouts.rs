@@ -209,9 +209,9 @@ pub fn href_for(id: &str) -> String {
     }
 }
 
-/// `href_for` in a layout: Crit has a Servers page of its own (critlayout/servers.js), Leather's Servers is Horizon's page.
+/// `href_for` in a layout: Crit and Leather have a Servers page of their own; Horizon is its own rail item.
 pub fn href_for_in(layout: &str, id: &str) -> String {
-    if layout == "critlayout" && id == "servers" {
+    if matches!(layout, "critlayout" | "leatherlayout") && id == "servers" {
         "#/servers".into()
     } else {
         href_for(id)
@@ -274,12 +274,8 @@ pub fn leather_items() -> (Vec<NavItem>, Vec<NavItem>) {
                 "sliders-vertical",
                 &["discover", "horizon-project"],
             ),
-            ni(
-                "servers",
-                "critlayout.servers",
-                "users",
-                &["servers", "horizon"],
-            ),
+            ni("servers", "critlayout.servers", "users", &["servers"]),
+            ni("horizon", "common.horizon", "zap", &["horizon"]),
             ni("skins", "skinlib.skins", "shirt", &["skin"]),
         ],
         vec![ni(

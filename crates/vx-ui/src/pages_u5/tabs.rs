@@ -1900,11 +1900,13 @@ impl Ctl {
         f.keys = model(
             keys.iter()
                 .map(|k| {
-                    ss(if crate::kit::instance_icon::GLYPHS.iter().any(|g| g.0 == *k) {
-                        ""
-                    } else {
-                        k
-                    })
+                    ss(
+                        if crate::kit::instance_icon::GLYPHS.iter().any(|g| g.0 == *k) {
+                            ""
+                        } else {
+                            k
+                        },
+                    )
                 })
                 .collect(),
         );
@@ -3942,11 +3944,7 @@ impl Ctl {
             .and_then(|v| v[if shader { "shader" } else { "resource" }].as_array())
             .map_or((0, 0), |a| (a.len(), a.iter().filter(|r| on(r)).count()));
         let d = w.global::<IData>();
-        d.set_mods_title(ss(&t(if shader {
-            "critlayout.shaders"
-        } else {
-            "critlayout.resource_packs"
-        })));
+        // the dialog's tab labels are fixed: mods-title stays "Mods"
         d.set_mods_sub(ss(&crate::i18n::t_with(
             "prismlayout.installed_enabled",
             &[
