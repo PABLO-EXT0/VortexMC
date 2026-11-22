@@ -1,0 +1,42 @@
+#!/bin/bash
+# Live preview of the native UI in slint-viewer (no cargo). See docs/native-ui/LIVE_PREVIEW.md.
+#   tools/preview.sh --list
+#   tools/preview.sh <layout> <page> [WxH] [theme]        live window on the Hyprland display, reloads when a .slint changes
+#   tools/preview.sh --shot <layout> <page> [WxH] [theme] [out.png]   offscreen PNG (no display, no lock), then exit
+# layout: vortex prism xmcl crit leather      theme: dark (default) | light
+set -e
+D="$(cd "$(dirname "$0")" && pwd)"
+export PATH="$HOME/.local/bin:$HOME/.cargo/bin:$PATH"
+command -v slint-viewer >/dev/null || { echo "slint-viewer not found (cargo install slint-viewer --version 1.18.1 --locked --no-default-features --features backend-winit,backend-winit-wayland,backend-winit-x11,renderer-software)"; exit 2; }
+if [ "$1" = "--list" ]; then python3 -c "
+import sys; sys.path.insert(0,'$D/preview'); import scenes
+for l,ps in scenes.LIST.items(): print(l.ljust(8), ' '.join(ps))"; exit 0; fi
+SHOT=; [ "$1" = "--shot" ] && { SHOT=1; shift; }
+L=$1; P=$2; S=${3:-1100x760}; T=${4:-dark}; OUT=$5
+[ -n "$L" ] && [ -n "$P" ] || { sed -n 2,6p "$0"; exit 1; }
+export PREVIEW_THEME=$T PREVIEW_SIZE=$S
+J=$(python3 "$D/preview/gen.py" data "$L" "$P")
+APP="$D/preview/.cache/ui/shell.slint"
+ARGS=(--component AppWindow --load-data "$J" --style fluent)
+if [ -n "$SHOT" ]; then
+  exec slint-viewer "$APP" "${ARGS[@]}" --screenshot "${OUT:-/tmp/preview-$L-$P.png}" --size "$S"
+fi
+W=${S%x*}; H=${S#*x}
+export WAYLAND_DISPLAY=${WAYLAND_DISPLAY:-wayland-1}
+# keep the derived kit.slint (icons) in step with ui/kit.slint while the viewer runs
+( while sleep 1; do python3 "$D/preview/gen.py" tree 2>/dev/null; done ) & KEEP=$!
+trap 'kill $KEEP 2>/dev/null' EXIT
+# the lock is held for the viewer's whole life; the window is floated and sized as soon as it maps
+flock /tmp/claude-1000/display.lock bash -c '
+  slint-viewer "$0" "${@:3}" --auto-reload &
+  V=$!
+  for i in $(seq 1 100); do
+    a=$(hyprctl clients -j | python3 -c "import json,sys;c=[w for w in json.load(sys.stdin) if w[\"pid\"]==$V];print(c[0][\"address\"] if c else \"\")")
+    if [ -n "$a" ]; then
+      hyprctl dispatch "hl.dsp.window.float({action=\"enable\", window=\"address:$a\"})" >/dev/null
+      hyprctl dispatch "hl.dsp.window.resize({x=$1,y=$2,exact=true,window=\"address:$a\"})" >/dev/null
+      hyprctl dispatch "hl.dsp.window.center({window=\"address:$a\"})" >/dev/null
+      break
+    fi; sleep 0.1
+  done
+  wait $V' "$APP" "$W" "$H" "${ARGS[@]}"
