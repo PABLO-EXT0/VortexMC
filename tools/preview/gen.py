@@ -78,12 +78,12 @@ def tree():
                 if os.path.islink(dst):
                     os.remove(dst)
                 open(dst, "w").write(new)
-        else:
-            tgt = os.path.join(UI, f)
-            if not (os.path.islink(dst) and os.readlink(dst) == tgt):
-                if os.path.lexists(dst):
-                    os.remove(dst)
-                os.symlink(tgt, dst)
+        else:  # real copies, not symlinks: the viewer's file watcher misses a change made through a symlink
+            new = open(os.path.join(UI, f), encoding="utf-8").read()
+            if os.path.islink(dst):
+                os.remove(dst)
+            if not os.path.exists(dst) or open(dst, encoding="utf-8").read() != new:
+                open(dst, "w", encoding="utf-8").write(new)
     for f in os.listdir(os.path.join(CACHE, "ui")):
         if f not in want:
             os.remove(os.path.join(CACHE, "ui", f))
@@ -197,6 +197,33 @@ def fill_value(structs, t, label, depth):
     return None  # bool/colour/length/image: keep the Slint default
 
 
+_SCHEMA = []
+
+
+def blank(sname, **kw):
+    """One complete row of struct `sname` (every field present, empty), with `kw` set. Field names use `_` for `-`."""
+    if not _SCHEMA:
+        _SCHEMA.append(schema())
+    structs = _SCHEMA[0][0]
+
+    def z(t):
+        if t == "string": return ""
+        if t == "bool": return False
+        if t in ("int", "float", "length", "duration", "angle", "percent"): return 0
+        if t == "image": return os.path.join(CACHE, "icons", "_blank.svg")
+        if t in ("color", "brush"): return "#00000000"
+        if t.startswith("["): return []
+        if t in structs: return {k: z(v) for k, v in structs[t].items()}
+        return 0
+    row = {k: z(t) for k, t in structs[sname].items()}
+    for k, v in kw.items():
+        k = k.replace("_", "-")
+        if k not in row:
+            raise KeyError(f"{sname} has no field {k}")
+        row[k] = v
+    return row
+
+
 def autofill():
     structs, globs = schema()
     data = {}
@@ -226,6 +253,8 @@ def data(layout, page):
     sys.path.insert(0, HERE)
     import scenes
     d, globs = autofill()
+    if not os.environ.get("PREVIEW_FILL"):  # placeholders for every unset text/list: noisy, so opt-in (see LIVE_PREVIEW.md)
+        d = {}
     merge(d, scenes.scene(layout, page))
     for g in list(d):  # a stale override must not break the whole load
         if g in globs:
