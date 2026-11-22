@@ -1048,9 +1048,9 @@ component HomeMain inherits VerticalLayout {
                             WrapText { text: U4.first-title; ink: Theme.text-1; font-size: Theme.fs-xl; font-weight: 600; font-family: Theme.font-display; }
                             WrapText { text: U4.first-body; ink: Theme.text-2; font-size: Theme.fs-sm; }
                         }
-                        if !U4.home-figure-on: Rectangle { vertical-stretch: 1; }
+                        if !U4.home-figure-on: Rectangle { vertical-stretch: 100; }
                         if U4.home-figure-on: Rectangle {
-                            vertical-stretch: 1;
+                            vertical-stretch: 100; // the player takes the room: the title group and the Launch row stay their own height
                             min-height: 220px;
                             accessible-role: image;
                             accessible-label: U4.home-figure-label;

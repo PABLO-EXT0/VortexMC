@@ -420,6 +420,10 @@ export component XmclHome inherits Rectangle {
                             accessible-role: image;
                             accessible-label: U4.home-figure-label;
                             if U4.home-figure-on: Image { source: U4.home-figure; width: parent.width; height: parent.height; image-fit: contain; }
+                            // the render follows the card (it was left at the last page's size: a small player)
+                            changed width => { U4.figure-size(self.width / 1px, self.height / 1px); }
+                            changed height => { U4.figure-size(self.width / 1px, self.height / 1px); }
+                            init => { U4.figure-size(self.width / 1px, self.height / 1px); }
                             if U4.home-figure-on: TouchArea {
                                 moved => { U4.figure-move(self.mouse-x / 1px, self.mouse-y / 1px); }
                                 pointer-event(e) => {
