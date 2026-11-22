@@ -8,7 +8,7 @@ W, H = (int(v) for v in os.environ.get("PREVIEW_SIZE", "1100x760").split("x"))
 
 LIST = {  # * = chrome and layout are right but some page text/data is still a placeholder (add it to scenes.py)
     "vortex": ["home", "discover", "discover-target", "discover-more", "discover-versions", "instances", "accounts", "settings", "horizon", "horizon_server", "horizon_mods", "icon"],
-    "crit": ["u6dialog", "instances", "addons", "new", "discover", "horizon", "horizon_rows", "horizon_server", "horizon_mods", "icon", "home*", "accounts*", "settings*"],
+    "crit": ["u6dialog", "u6trust", "instances", "addons", "new", "discover", "horizon", "horizon_rows", "horizon_server", "horizon_mods", "icon", "home*", "accounts*", "settings*"],
     "leather": ["u6dialog", "instances", "addons", "discover", "horizon", "horizon_rows", "horizon_server", "horizon_mods", "icon", "home*", "accounts*", "settings*"],
     "xmcl": ["home", "discover", "horizon", "horizon_server", "horizon_mods", "icon", "instances*", "accounts*", "settings*"],
     "prism": ["u6dialog", "instances", "horizon", "horizon_server", "horizon_mods", "icon", "discover*", "settings*", "accounts*"],
@@ -171,6 +171,19 @@ def discover_more(layout):
     d = discover(layout)
     d["U6Data"].update({"pick-open": True, "pick-end": True, "pick-title": "More for Sodium", "pick-ax": 764, "pick-ay": 362, "pick-aw": 90, "pick-ah": 28,
         "pick-options": [_opt("versions", "Versions", icon="layers"), _opt("view_online", "View online", icon="external-link")]})
+    return d
+
+def u6_trust(layout):
+    """The Horizon 'Build these mods?' dialog: a long list, the required tick pinned above the buttons."""
+    d = instances(layout)
+    blocks = [blank("U6Block", kind="banner-warning", title="Unsigned", text="These mods are not signed.")]
+    for i in range(9):
+        blocks += [blank("U6Block", kind="text", text="mod%d 1.0.0 · Unsigned" % i), blank("U6Block", kind="dim", text="Added from a file on this computer"),
+                   blank("U6Block", kind="mono", text="1e5d1c75d05230172820b5bc016d7d3ac792adf473de7dbfb84394d8b795a633")]
+    blocks.append(blank("U6Block", kind="check", id="accept", title="I trust these mods and want to build them", enabled=True))
+    merge(d, {"U6Data": {"dlg-open": True, "dlg-title": "Build these mods?", "dlg-content-h": 1400, "dlg-shape": "modal", "dlg-close-label": "Close",
+                         "dlg-blocks": blocks,
+                         "dlg-buttons": [blank("U6Act", id="cancel", label="Cancel", kind="secondary", enabled=True), blank("U6Act", id="confirm", label="I trust these mods: build", kind="danger", enabled=False)]}})
     return d
 
 def discover_versions(layout):
@@ -534,7 +547,7 @@ def u6_dialog(layout):
     return d
 
 PAGES = {"leather_servers": leather_servers, "horizon": hz_runtime, "horizon_rows": horizon_rows, "horizon_server": hz_server, "horizon_mods": hz_mods, "icon": icon_dialog, "leather_horizon": leather_horizon,
-         "u6dialog": u6_dialog, "xmcl_home": xmcl_home, "xmcl_discover": xmcl_discover, "crit_new": crit_new, "prism_instances": prism_instances, "addons": addons_dialog,
+         "u6dialog": u6_dialog, "u6trust": u6_trust, "xmcl_home": xmcl_home, "xmcl_discover": xmcl_discover, "crit_new": crit_new, "prism_instances": prism_instances, "addons": addons_dialog,
          "settings": settings, "home": home, "discover": discover, "instances": instances, "accounts": accounts,
          "discover-target": discover_target, "discover-more": discover_more, "discover-versions": discover_versions}
 
@@ -558,7 +571,7 @@ def theme_overrides(name):
 
 def scene(layout, page):
     titles = {"home": "Home", "discover": "Discover", "instances": "Instances", "accounts": "Accounts", "settings": "Settings", "discover-target": "Discover", "discover-more": "Discover", "discover-versions": "Discover", "icon": "Instances", "horizon": "Horizon"}
-    base = {"u6dialog": "instances", "horizon_rows": "horizon"}.get(page, page)
+    base = {"u6trust": "instances", "u6dialog": "instances", "horizon_rows": "horizon"}.get(page, page)
     d = LAYOUTS.get(layout, vortex)(base, titles.get(base, base.replace("_", " ").capitalize()))
     fn = PAGES.get(layout + "_" + page) or PAGES.get(page)
     if fn:

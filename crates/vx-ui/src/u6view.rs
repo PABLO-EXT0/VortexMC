@@ -515,6 +515,7 @@ pub fn apply_form(win: &AppWindow, form: Option<&dyn crate::pages::dialogs::Form
     let word = String::new();
     d.set_dlg_title(f.title().into());
     d.set_dlg_shape(f.shape().into());
+    d.set_dlg_content_h(content_height(&f.blocks()));
     d.set_dlg_blocks(model(
         f.blocks()
             .iter()
@@ -641,4 +642,23 @@ mod wrap_tests {
             "too wide still shown"
         );
     }
+}
+
+/// A generous height for a dialog body (px): wrapped lines are counted at a narrow guess, so the list can scroll to its
+/// end; a little too tall only leaves blank room at the bottom.
+fn content_height(blocks: &[crate::pages::dialogs::Blk]) -> f32 {
+    let lines = |t: &str, per: usize| t.split('\n').map(|l| l.chars().count().div_ceil(per).max(1)).sum::<usize>() as f32;
+    blocks
+        .iter()
+        .map(|b| {
+            12.0 + match b.kind {
+                "text" | "dim" | "warn" => 21.0 * lines(&b.text, 44),
+                "mono" => 19.0 * lines(&b.text, 36),
+                "banner-info" | "banner-success" | "banner-warning" | "banner-danger" => 32.0 + 21.0 * lines(&b.text, 40),
+                "area" => 350.0,
+                "version" => 120.0,
+                _ => 64.0 + 21.0 * lines(&b.text, 44),
+            }
+        })
+        .sum()
 }

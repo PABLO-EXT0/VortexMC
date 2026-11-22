@@ -96,6 +96,8 @@ export global U6Data {
     in property <string> dlg-title;
     in property <string> dlg-shape: "modal";
     in property <[U6Block]> dlg-blocks;
+    // the dialog body's height, estimated in Rust: wrapped text reports too small a height to a Flickable, which then cuts the list short
+    in property <length> dlg-content-h;
     in property <[U6Act]> dlg-buttons;
     in property <[string]> dlg-options;
     in-out property <int> dlg-selected;
@@ -440,10 +442,13 @@ export component U6DialogView inherits Rectangle {
         dlgflick := Flickable {
             content-width: self.width;
             // wrapped text can be taller than the layout's guess: a little slack so the last line is reachable
-            content-height: body.preferred-height + 24px;
-            height: min(body.preferred-height, root.height - 260px);
+            content-height: max(body.preferred-height, U6Data.dlg-content-h) + 24px;
+            preferred-height: min(max(body.preferred-height, U6Data.dlg-content-h) + 24px, root.height - 260px);
+            min-height: 80px;
+            vertical-stretch: 1;
             body := VerticalLayout {
                 width: dlgflick.width;
+                alignment: start; // an over-estimate of the height leaves room at the end, it does not spread the rows
                 spacing: Theme.space-3;
                 for b in U6Data.dlg-blocks: VerticalLayout {
                     if b.kind == "text": WrapText { text: b.text; ink: Theme.text-1; }
@@ -529,8 +534,12 @@ export component U6DialogView inherits Rectangle {
             }
         }
         // the consent tick is pinned above the buttons so it is never scrolled out of reach
-        for b in U6Data.dlg-blocks: VerticalLayout {
-            if b.kind == "check" && b.id == "accept": Check { checked: b.checked; disabled: !b.enabled; label: b.title; hint: b.text; toggled(on) => { U6Data.act("dialog.check", b.id, on ? "1" : "0"); } }
+        // one child: a layout spaces its children, and an empty one per block would stack up gaps
+        VerticalLayout {
+            spacing: 0px;
+            for b in U6Data.dlg-blocks: VerticalLayout {
+                if b.kind == "check" && b.id == "accept": Check { checked: b.checked; disabled: !b.enabled; label: b.title; hint: b.text; toggled(on) => { U6Data.act("dialog.check", b.id, on ? "1" : "0"); } }
+            }
         }
         HorizontalLayout {
             alignment: end;
