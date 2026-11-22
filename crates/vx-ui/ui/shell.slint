@@ -24,7 +24,7 @@ export { PrismData, PAct, PTRow, PTCol }
 export { PNew, PSrc }
 import { Gallery, GalleryData } from "gallery.slint";
 import { U6Host, U6PickView, U6Data, U6Tag, U6Act, U6ActRow, U6Notice, U6Card, U6Row, U6Block } from "u6.slint";
-import { Sfx, Icon, IconSet, PaletteView, MenuRow, TabInfo, PaletteLine, Swatch, VRow } from "kit.slint";
+import { Sfx, Icon, IconSet, TextFocus, PaletteView, MenuRow, TabInfo, PaletteLine, Swatch, VRow } from "kit.slint";
 import { U7Page, PrismAccounts, SData, SNav, SHit } from "settings.slint";
 import { IData, InstancesPage, InstancePage, U5Dialog, U5Toast, U5Menu, IGroup, IAside, IAct, IBadge, IRow, ICard, ICardRow, IFilter, ITile, IKV, IShot, IShotRow, IStep, ILine, IField } from "instances.slint";
 import { PagesU4, U4, MarkRow, AcctRow, CardRow, StatRow, StepRow, KV, NoteRow, ChoiceRow, RowMenu } from "pages_u4.slint";
@@ -41,7 +41,7 @@ export { SData, SNav, SHit }
 export { U6Data, U6Tag, U6Act, U6ActRow, U6Notice, U6Card, U6Row, U6Block }
 export { IData, IGroup, IAside, IAct, IBadge, IRow, ICard, ICardRow, IFilter, ITile, IKV, IShot, IShotRow, IStep, ILine, IField }
 export { Bodies, PTile, PRow }
-export { Theme, Skin, GalleryData, IconSet, Sfx, MenuRow, TabInfo, PaletteLine, Swatch, VRow, U4, MarkRow, AcctRow, CardRow, StatRow, StepRow, KV, NoteRow, ChoiceRow, RowMenu }
+export { Theme, Skin, GalleryData, IconSet, TextFocus, Sfx, MenuRow, TabInfo, PaletteLine, Swatch, VRow, U4, MarkRow, AcctRow, CardRow, StatRow, StepRow, KV, NoteRow, ChoiceRow, RowMenu }
 
 component WindowButton inherits Rectangle {
     in property <image> glyph;
@@ -108,8 +108,17 @@ export component AppWindow inherits Window {
     default-font-family: Theme.font-sans;
     default-font-size: Theme.fs-md;
 
-    FocusScope {
+    // every overlay below (palette, dialogs, menus) is inside this scope, so the keys reach it wherever the focus is
+    property <bool> overlay-open: Bodies.palette-open || IData.dialog-open || U4.dialog != "" || Skin.modal;
+    changed overlay-open => { if !self.overlay-open { shell-fs.focus(); } }
+    shell-fs := FocusScope {
+      init => { self.focus(); }
       capture-key-pressed(e) => {
+        if e.text == Key.Escape && !Bodies.palette-open {
+            if IData.dialog-open { IData.dialog-closed(); return accept; }
+            if U4.dialog != "" && U4.dialog != "wizard" { U4.dialog-close(); return accept; }
+            if Skin.modal { Skin.modal-close(); return accept; }
+        }
         if Bodies.key-name(e.text) != "" && Bodies.global-key(Bodies.key-name(e.text), e.modifiers.control || e.modifiers.meta, e.modifiers.shift, e.modifiers.alt) { return accept; }
         reject
       }
@@ -334,7 +343,7 @@ export component AppWindow inherits Window {
                     if IData.page == "instances" && CritData.on: CritInstances { }
                     if CritData.new-open: CritNew { width: parent.width; height: parent.height; }
                     if IData.page == "instance" && !Skin.xmcl && !CritData.on: InstancePage { }
-                    if IData.page == "instance" && CritData.on: CritInstance { }
+                    if IData.page == "instance" && CritData.on && !CritData.new-open: CritInstance { }   // New instance over an instance modal: one modal at a time
                     if IData.page == "instance" && Skin.xmcl: XmclInstance { }
                     if (IData.page == "settings" && !(CritData.on && CritData.frame == "settings")) || IData.page == "security" || IData.page == "design" || IData.page == "themelab": U7Page { }   // U7
                     if CritData.on && CritData.frame == "settings" && IData.page == "settings": CritSettings { width: parent.width; height: parent.height; }
@@ -364,8 +373,6 @@ export component AppWindow inherits Window {
             }
           }
         }
-    }
-
     }
 
     // the command palette (components/palette.js): dims the window, the list floats near the top
@@ -426,6 +433,7 @@ export component AppWindow inherits Window {
     if U6Data.pick-open: U6PickView { }
     U5Menu { }
     U5Toast { }
+    }
 
     // resize grips for a frameless window: the right and bottom edges and the corner (titlebar.js)
     if root.frameless: Rectangle {

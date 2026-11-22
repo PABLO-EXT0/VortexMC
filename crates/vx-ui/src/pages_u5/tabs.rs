@@ -3743,24 +3743,32 @@ impl Ctl {
 
     pub fn on_tab_scrolled(&mut self, list: &str, top: f32, view: f32) {
         let Some(p) = self.page.as_mut() else { return };
+        // the offset is kept only when the window is drawn again: wheel steps of ~50 px each stay under the threshold
+        // and, compared with the previous event, never reached it (the list went blank past the 600 px margin)
         let changed = match list {
             "mods" => {
                 let c = (p.mods_scroll - top).abs() > 80.0 || (p.mods_view - view).abs() > 1.0;
-                p.mods_scroll = top;
-                p.mods_view = view;
+                if c {
+                    p.mods_scroll = top;
+                    p.mods_view = view;
+                }
                 c
             }
             "shots" => {
                 let c = (p.shots_scroll - top).abs() > 80.0 || (p.shots_view - view).abs() > 1.0;
-                p.shots_scroll = top;
-                p.shots_view = view;
+                if c {
+                    p.shots_scroll = top;
+                    p.shots_view = view;
+                }
                 c
             }
             "console" => {
                 let c =
                     (p.console_scroll - top).abs() > 100.0 || (p.console_view - view).abs() > 1.0;
-                p.console_scroll = top;
-                p.console_view = view;
+                if c {
+                    p.console_scroll = top;
+                    p.console_view = view;
+                }
                 c
             }
             _ => false,
