@@ -1,7 +1,7 @@
 """Builds the VortexMC app icon files from tools/icon_source.png (the orange swirl) and writes the .ico / .png files.
 
 Run: python tools/make_icon.py        (needs Pillow; dev tool only, the app never imports it)
-Outputs: vortexmc/ui/assets/vortexmc.ico (tray, Windows exe, installer), vortexmc.png (AppImage, Discord art asset upload).
+Outputs: packaging/icons/vortexmc.ico (tray, Windows exe, installer), vortexmc.png (AppImage, Discord art asset upload).
 The in-app mark (vortexmc/ui/assets/mark.svg, the same swirl as a one-colour shape) comes from tools/trace_mark.py.
 """
 from __future__ import annotations
@@ -11,7 +11,7 @@ from pathlib import Path
 from PIL import Image, ImageDraw
 
 HERE = Path(__file__).resolve().parent
-OUT = HERE.parent / "vortexmc" / "ui" / "assets"
+OUT = HERE.parent / "packaging" / "icons"
 SOURCE = HERE / "icon_source.png"
 SIZE = 1024
 

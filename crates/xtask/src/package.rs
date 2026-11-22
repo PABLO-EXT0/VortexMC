@@ -86,7 +86,7 @@ pub fn package(root: &Path, app_only: bool) -> Result<(), String> {
     for icon in ["vortexmc.png", "vortexmc.ico"] {
         std::fs::create_dir_all(app.join("assets")).map_err(|e| e.to_string())?;
         std::fs::copy(
-            root.join("vortexmc/ui/assets").join(icon),
+            root.join("packaging/icons").join(icon),
             app.join("assets").join(icon),
         )
         .map_err(|e| format!("{icon}: {e}"))?;
