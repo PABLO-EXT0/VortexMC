@@ -32,10 +32,10 @@ lto = "fat"
 codegen-units = 1
 strip = true
 
-# The Slint-generated UI is most of the binary's code (60 MB of text, 25 MB resident at idle); size-optimised it is a lot smaller.
-# Slint's own renderer crates keep opt-level 3.
+# vx-ui holds the Slint-generated item tree and bindings (run on every scrolled frame) and the skin figure rasteriser: not size-optimised.
+# (opt-level "s" was tried for RAM; it slows those paths. Slint's renderer crates keep opt-level 3.)
 [profile.release.package.vx-ui]
-opt-level = "s"
+opt-level = 2
 
 # Fast iteration build (xtask uishot, headless render tests): `cargo build --profile fastrel -p vx-shell`, binary in target/fastrel/.
 # Real --release stays for shipping and the final RAM measurement.

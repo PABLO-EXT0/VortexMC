@@ -391,6 +391,7 @@ export component XmclHome inherits Rectangle {
     property <bool> wide: root.width + 80px >= 860px;
     property <[string]> tabs: [U4.inst-title, U4.servers-title, U4.now-title, U4.stats-title, U4.hz-title];
     f := Flickable {
+        changed viewport-y => { U4.scroll-pulse(); }
         content-height: inner.height;
         content-width: root.width;
         inner := Rectangle {

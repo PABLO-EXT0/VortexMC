@@ -59,6 +59,7 @@ export component CritSkins inherits Rectangle {
         y: 4px + (root.height - self.height - 8px) * (-fl.content-y / max(1px, fl.content-height - fl.height));
     }
     fl := Flickable {
+        changed viewport-y => { U4.scroll-pulse(); }
         x: (root.width - root.colw) / 2 - (col.preferred-height > root.height ? 7px : 0px);
         y: 0px;
         width: root.colw;
