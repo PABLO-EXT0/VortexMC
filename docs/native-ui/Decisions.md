@@ -32,3 +32,7 @@
 
 ## Orchestrator, 2026-11-22 10:45
 - Owner left the machine to me. Queue showed 8 waiting and no compile because c6's `xtask uishot` (it only runs the app) held the single build slot. `cb.sh`: `xtask` and `run` commands now use their own slot 2 (start when 8 GB is available, no FIFO), builds keep slot 1 (FIFO, one at a time, 24 jobs, no cap). Parallel compiles stay off: two vx-ui builds on 23 GB RAM caused systemd-oomd kills (B1, ram-fix). Backup `cb.sh.bak5`.
+
+## Orchestrator, 2026-11-22 11:30
+- Owner order: kill the whole build queue and stop building for UI work, use a live preview. Done: queue and all cargo/rustc killed; `cb.sh` refuses build/test/clippy/check/xtask (exit 5) unless `CB_OWNER_OK=1` (orchestrator only; flag file /tmp/claude-1000/nobuild-hard, backup `cb.sh.bak6`). Installing `slint-viewer` 1.18.1 (software renderer) with `cargo install` (log /tmp/claude-1000/viewer-install.log). Started session `lp-live-preview` to build tools/preview.sh + docs/native-ui/LIVE_PREVIEW.md. All working sessions told to commit on their own branch, not merge, and send me READY; I merge them and run ONE integration build/test.
+- Risk: preview cannot run Rust callbacks or live data; Rust-side changes (B5 server delete, B3 version install wiring, R3 cutover, ram-fix) are only verified by the integration build.
