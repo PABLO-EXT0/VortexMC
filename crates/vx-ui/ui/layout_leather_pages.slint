@@ -658,6 +658,8 @@ export component LeatherViewAddons inherits Rectangle {
     border-width: 1px;
     border-color: Theme.border;
     clip: true;
+    // under 800 px the Filter box takes its own line under the tabs
+    property <length> dy: root.width < 800px ? 52px : 0px;
     TouchArea { }
     Rectangle { x: 25px; y: 25px; width: 58px; height: 58px; border-radius: 12px; background: Theme.surface-3; Icon { name: "box"; size: 28px; tint: Theme.text-1; x: (parent.width - self.width) / 2; y: (parent.height - self.height) / 2; } }
     Text { x: 97px; y: 31px; width: parent.width - 97px - 60px; height: 26px; text: IData.name + " \u{b7} " + LeatherData.addons-suffix; color: Theme.text-1; font-size: 20px; font-weight: 700; overflow: elide; vertical-alignment: center; accessible-role: text; }
@@ -673,10 +675,10 @@ export component LeatherViewAddons inherits Rectangle {
     }
     if IData.versions-on: CritVersions { x: 25px; y: 99px; width: parent.width - 50px; height: parent.height - 99px - 25px; }
     if !IData.versions-on: Rectangle {
-        x: 25px; y: 99px; width: 482px; height: 44px;
+        x: 25px; y: 99px; width: 540px; height: 44px;
         border-radius: 10px; border-width: 1px; border-color: Theme.border; background: Theme.surface-2.mix(Theme.bg, 0.6);
         for k[i] in ["puzzle", "image", "sun"]: Rectangle {
-            x: 3px + i * 159px; y: 3px; width: 158px; height: 36px;
+            x: 4px + i * 178px; y: 4px; width: 176px; height: 36px;
             border-radius: 8px;
             background: i == LeatherData.addons-tab ? (CritData.on ? Theme.text-1 : Theme.accent) : (kt.has-hover ? Theme.surface-3 : transparent);
             accessible-role: button;
@@ -684,7 +686,7 @@ export component LeatherViewAddons inherits Rectangle {
             accessible-action-default => { IData.field-act("addons", i == 0 ? "0" : i == 1 ? "1" : "2"); }
             HorizontalLayout {
                 alignment: center;
-                spacing: 8px;
+                spacing: 10px;
                 Icon { name: k; size: 15px; tint: i == LeatherData.addons-tab ? (CritData.on ? Theme.bg : Theme.on-accent) : Theme.text-2; y: (parent.height - self.height) / 2; }
                 Text { text: (i == 0 ? IData.mods-title : i == 1 ? LeatherData.packs-label : LeatherData.shaders-label) + (LeatherData.addons-counts.length > i && LeatherData.addons-counts[i] != "" ? "  " + LeatherData.addons-counts[i] : ""); color: i == LeatherData.addons-tab ? (CritData.on ? Theme.bg : Theme.on-accent) : Theme.text-2; font-size: 14px; font-weight: 600; vertical-alignment: center; }
             }
@@ -692,18 +694,18 @@ export component LeatherViewAddons inherits Rectangle {
         }
     }
     if !IData.versions-on: Field {
-        x: 517px; y: 100px; width: min(158px, max(80px, parent.width - 517px - 25px)); height: 42px;
+        x: root.width < 800px ? 25px : 577px; y: root.width < 800px ? 152px : 100px; width: root.width < 800px ? parent.width - 50px : max(80px, parent.width - 577px - 25px); height: 42px;
         label: LeatherData.filter-label;
         placeholder: LeatherData.filter-label;
         icon: "search";
         edited(v) => { IData.text-edited("mods", v); }
     }
-    if IData.mod-rows.length > 0 && !IData.versions-on: Text { x: 25px; y: 154px; height: 20px; text: IData.mods-sub; color: Theme.text-3; font-size: 13px; vertical-alignment: center; accessible-role: text; }
-    if IData.mod-rows.length > 0 && !IData.versions-on: CritAddonRows { x: 25px; y: 181px; width: parent.width - 50px; height: parent.height - 181px - 25px; }
+    if IData.mod-rows.length > 0 && !IData.versions-on: Text { x: 25px; y: 154px + root.dy; height: 20px; text: IData.mods-sub; color: Theme.text-3; font-size: 13px; vertical-alignment: center; accessible-role: text; }
+    if IData.mod-rows.length > 0 && !IData.versions-on: CritAddonRows { x: 25px; y: 181px + root.dy; width: parent.width - 50px; height: parent.height - 181px - root.dy - 25px; }
     if LeatherData.addons-tab == 0 && !IData.versions-on: HorizontalLayout {
-        x: 25px; y: 146px; width: parent.width - 50px; height: 30px; spacing: 8px; alignment: end;
+        x: 25px; y: 146px + root.dy; width: parent.width - 50px; height: 30px; spacing: 8px; alignment: end;
         if IData.mods-update-all != "": CBtn { label: IData.mods-update-all; icon: "download"; primary: true; h: 30px; r: 8px; fs: 12px; fw: 700; disabled: IData.mods-busy; clicked => { IData.act("mods", "", "update-all"); } }
         if IData.mods-check != "": CBtn { label: IData.mods-check; icon: "refresh-cw"; quiet: true; h: 30px; r: 8px; fs: 12px; fw: 600; disabled: IData.mods-busy || !IData.mods-check-enabled; clicked => { IData.act("mods", "", "check"); } }
     }
-    if IData.mod-rows.length == 0 && !IData.versions-on: Text { x: 25px; y: 190px; width: parent.width - 50px; text: IData.mods-empty-title; color: Theme.text-2; font-size: 14px; accessible-role: text; }
+    if IData.mod-rows.length == 0 && !IData.versions-on: Text { x: 25px; y: 190px + root.dy; width: parent.width - 50px; text: IData.mods-empty-title; color: Theme.text-2; font-size: 14px; accessible-role: text; }
 }

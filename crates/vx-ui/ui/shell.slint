@@ -359,7 +359,7 @@ export component AppWindow inherits Window {
                 }
             }
             if (Skin.leather || CritData.on) && LeatherData.addons-view && IData.page == "instance" && IData.tab == "mods": LeatherViewAddons {
-                width: min(700px, parent.width - 32px);
+                width: min(840px, parent.width - 32px);
                 height: CritData.on ? min(656px, root.height - 196px) : min(656px, parent.height - 48px);
                 x: (parent.width - (LayoutTheme.rail ? LayoutTheme.rail-w : 0px)) / 2 - self.width / 2;
                 y: (parent.height - LayoutTheme.top-h) / 2 - self.height / 2;
