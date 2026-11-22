@@ -130,3 +130,13 @@ fn startup_marks_are_kept_as_named_numbers_only_and_the_last_twenty() {
             .unwrap();
     assert!(rows.len() == 20 && rows[19]["first_paint"] == 24.0);
 }
+
+#[test]
+fn housekeeping_runs_inside_the_runtime_without_panicking() {
+    let (_d, app) = app();
+    let rt = tokio::runtime::Runtime::new().unwrap();
+    let _in_runtime = rt.enter(); // what both shells do before calling it
+    let done = app.housekeeping().expect("thread spawned").join();
+    assert!(done.is_ok(), "housekeeping thread panicked");
+    app.stop();
+}

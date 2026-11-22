@@ -9,16 +9,33 @@ license.workspace = true
 default = ["gui"]
 # The Slint window. Off for headless logic tests.
 gui = ["dep:slint", "dep:slint-build"]
+# dev only: `cargo xtask uicheck` (element geometry walk; needs SLINT_EMIT_DEBUG_INFO=1)
+uicheck = ["gui", "dep:i-slint-backend-testing"]
 
 [dependencies]
+# NFKD for the palette's accent folding (already in the lock through Slint)
+icu_normalizer = "2"
 vx-core.workspace = true
+# U5: a mod's own picture is read from its jar (`jar_icon`), the one place that knows how
+vx-content.workspace = true
+# U5: pictures (mod icons, screenshots) are decoded at display size on a worker thread
+image = { version = "0.25", default-features = false, features = ["png", "jpeg", "gif", "webp"] }
+base64 = "0.22"
 serde.workspace = true
 serde_json.workspace = true
+# skins and capes are PNG bytes from the backend (base64); decoded here, never by the toolkit (already in the lockfile via Slint)
+png = "0.18"
 tracing.workspace = true
 slint = { version = "1", optional = true, default-features = false, features = ["std", "compat-1-2", "backend-winit-wayland", "backend-winit-x11", "renderer-software", "accessibility", "unstable-winit-030"] }
+
+i-slint-backend-testing = { version = "=1.18.1", optional = true }
+
+[target.'cfg(unix)'.dependencies]
+libc = "0.2"
 
 [build-dependencies]
 slint-build = { version = "1", optional = true }
 
 [dev-dependencies]
 tempfile = "3"
+zip = { version = "2", default-features = false, features = ["deflate"] }

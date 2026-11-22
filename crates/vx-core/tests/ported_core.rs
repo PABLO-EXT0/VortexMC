@@ -708,20 +708,20 @@ fn secrets_in(dir: &Path, env: &[(&str, &str)]) -> vx_core::secrets::Secrets {
 #[test]
 fn precedence_env_then_dotenv_then_json() {
     let d = tempfile::tempdir().unwrap();
-    std::fs::write(d.path().join(".env"), "VORTEX_CF_API_KEY=from-dotenv\n").unwrap();
+    std::fs::write(d.path().join(".env"), "CURSEFORGE_PROXY_URL=from-dotenv\n").unwrap();
     std::fs::write(
         d.path().join("config.local.json"),
-        r#"{"curseforge_api_key": "from-json", "discord_client_id": " j "}"#,
+        r#"{"curseforge_proxy_url": "from-json", "discord_client_id": " j "}"#,
     )
     .unwrap();
     assert_eq!(
-        secrets_in(d.path(), &[("VORTEX_CF_API_KEY", "from-env")])
-            .get("curseforge_api_key")
+        secrets_in(d.path(), &[("CURSEFORGE_PROXY_URL", "from-env")])
+            .get("curseforge_proxy_url")
             .unwrap(),
         "from-env"
     );
     assert_eq!(
-        secrets_in(d.path(), &[]).get("curseforge_api_key").unwrap(),
+        secrets_in(d.path(), &[]).get("curseforge_proxy_url").unwrap(),
         "from-dotenv"
     );
     assert_eq!(
@@ -733,7 +733,7 @@ fn precedence_env_then_dotenv_then_json() {
 #[test]
 fn blank_values_are_unset_and_status_has_no_values() {
     let d = tempfile::tempdir().unwrap();
-    let s = secrets_in(d.path(), &[("VORTEX_CF_API_KEY", "  ")]);
+    let s = secrets_in(d.path(), &[("CURSEFORGE_PROXY_URL", "  ")]);
     let st = s.status();
     assert!(st.as_object().unwrap().values().all(Value::is_boolean));
 }

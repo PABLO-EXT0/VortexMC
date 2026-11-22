@@ -18,6 +18,13 @@ pub struct Core {
     pub tooltips: Mutex<Tooltips>,
     pub dialogs: Mutex<Dialogs>,
     pub announcer: Mutex<Announcer>,
+    /// Session looks over the saved one; only `auto-tint` lives here (auto_tint.js).
+    layers: Mutex<crate::presets::Layers>,
+    /// the `?id=` of the instance or packs page on screen, for the `instance` tint source.
+    instance_on_screen: Mutex<Option<String>>,
+    /// Newest refresh wins (`asked` of auto_tint.js).
+    tint_asked: std::sync::atomic::AtomicU64,
+    repaint: Mutex<Option<Arc<dyn Fn() + Send + Sync>>>,
 }
 
 impl Core {
@@ -30,6 +37,10 @@ impl Core {
             tooltips: Mutex::new(Tooltips::default()),
             dialogs: Mutex::new(Dialogs::default()),
             announcer: Mutex::new(Announcer::default()),
+            layers: Mutex::new(Default::default()),
+            instance_on_screen: Mutex::new(None),
+            tint_asked: Default::default(),
+            repaint: Mutex::new(None),
         })
     }
 
@@ -77,7 +88,7 @@ impl Core {
             (j(i), j(c), j(t), j(a))
         });
         let (info, config, tasks, accounts) = (info?, config?, tasks?, accounts?);
-        self.theme.lock().unwrap().apply(&config["ui"]);
+        self.apply_ui(&config["ui"]);
         let tasks: std::collections::BTreeMap<String, Value> = tasks
             .as_array()
             .map(|l| {
@@ -116,12 +127,117 @@ impl Core {
     }
 
     /// Replace `config` after a settings change (what `store.set({config})` did) and repaint the theme.
-    pub fn adopt_config(&self, config: Value) {
-        self.theme.lock().unwrap().apply(&config["ui"]);
+    pub fn adopt_config(self: &Arc<Self>, config: Value) {
+        self.apply_ui(&config["ui"]);
         self.store.set(|s| AppState {
             config: Some(config.clone()),
             ..s.clone()
         });
+        self.refresh_auto_tint();
+    }
+
+    /// The saved look with the session layers over it.
+    fn apply_ui(&self, ui: &Value) {
+        let eff = self.layers.lock().unwrap().effective(ui);
+        self.theme.lock().unwrap().apply(&eff);
+    }
+
+    /// auto_tint.js `initAutoTint`: the tint follows the skin, the instance on screen or the background when
+    /// `ui.tint_auto` says so. `repaint` runs (on any thread) after the layer changed the theme.
+    pub fn start_auto_tint(self: &Arc<Self>, repaint: impl Fn() + Send + Sync + 'static) {
+        *self.repaint.lock().unwrap() = Some(Arc::new(repaint));
+        let me = Arc::downgrade(self); // the store lives inside Core: no cycle
+        let _ = self.store.select(
+            |s| {
+                (
+                    s.ui()["tint_auto"].as_str().map(String::from),
+                    s.ui()["bg_image"].as_str().map(String::from),
+                    s.accounts["active"].as_str().map(String::from),
+                )
+            },
+            move |_| {
+                if let Some(me) = me.upgrade() {
+                    me.refresh_auto_tint()
+                }
+            },
+        );
+        self.refresh_auto_tint();
+    }
+
+    /// The `hashchange` listener: only the `instance` source cares.
+    pub fn route_changed(self: &Arc<Self>, route: &str, id: Option<&str>) {
+        let id = id
+            .filter(|_| matches!(route, "instance" | "packs"))
+            .map(String::from);
+        *self.instance_on_screen.lock().unwrap() = id;
+        if self.store.get().ui()["tint_auto"] == "instance" {
+            self.refresh_auto_tint();
+        }
+    }
+
+    /// `refreshAutoTint`: ask the source for a hue (a bridge call off the UI thread), then set or clear the layer.
+    pub fn refresh_auto_tint(self: &Arc<Self>) {
+        use crate::autotint::{instance_accent, refresh_auto_tint, Sources};
+        let asked = self
+            .tint_asked
+            .fetch_add(1, std::sync::atomic::Ordering::SeqCst)
+            + 1;
+        let st = self.store.get();
+        let ui = st.ui().clone();
+        let finish = {
+            let me = self.clone();
+            let ui = ui.clone();
+            move |src: Sources| {
+                if me.tint_asked.load(std::sync::atomic::Ordering::SeqCst) != asked {
+                    return; // a newer ask is in flight
+                }
+                let layer = refresh_auto_tint(&ui, &src);
+                let mut l = me.layers.lock().unwrap();
+                if l.of("auto-tint") == layer.as_ref() {
+                    return;
+                }
+                l.set("auto-tint", layer);
+                drop(l);
+                me.apply_ui(&ui);
+                if let Some(f) = me.repaint.lock().unwrap().clone() {
+                    f();
+                }
+            }
+        };
+        match ui["tint_auto"].as_str().unwrap_or("off") {
+            "skin" => match st.accounts["active"].as_str().filter(|a| !a.is_empty()) {
+                Some(active) => {
+                    self.bridge
+                        .spawn("get_account_skin", vec![json!(active)], move |r| {
+                            let skin = r
+                                .ok()
+                                .and_then(|v| v["data"].as_str().map(String::from))
+                                .and_then(|d| crate::skin_viewer::decode_png_b64(&d))
+                                .and_then(|t| crate::autotint::accent_from_pixels(&t.data));
+                            finish(Sources {
+                                skin,
+                                ..Default::default()
+                            });
+                        })
+                }
+                None => finish(Sources::default()),
+            },
+            "instance" => {
+                let id = self.instance_on_screen.lock().unwrap().clone();
+                match id {
+                    Some(id) => self
+                        .bridge
+                        .spawn("get_instance", vec![json!(id)], move |r| {
+                            finish(Sources {
+                                instance: r.ok().map(|i| instance_accent(&i)),
+                                ..Default::default()
+                            })
+                        }),
+                    None => finish(Sources::default()),
+                }
+            }
+            _ => finish(Sources::default()),
+        }
     }
 }
 
@@ -243,5 +359,94 @@ mod tests {
             c.theme.lock().unwrap().color("--bg").unwrap().to_hex(),
             "#000000"
         );
+    }
+
+    fn red_png_b64() -> String {
+        use base64::Engine;
+        let mut out = Vec::new();
+        {
+            let mut e = png::Encoder::new(&mut out, 4, 4);
+            e.set_color(png::ColorType::Rgba);
+            e.set_depth(png::BitDepth::Eight);
+            let mut w = e.write_header().unwrap();
+            w.write_image_data(&[220, 40, 40, 255].repeat(16)).unwrap();
+        }
+        base64::engine::general_purpose::STANDARD.encode(out)
+    }
+
+    fn tint_core(
+        ui: Value,
+        route: Option<(&str, &str)>,
+    ) -> (Arc<Core>, mpsc::Receiver<()>, Arc<Mutex<Vec<String>>>) {
+        let seen = Arc::new(Mutex::new(Vec::new()));
+        let s2 = seen.clone();
+        let png = red_png_b64();
+        let (c, _) = core(move |n, a| {
+            s2.lock().unwrap().push(n.to_string());
+            match n {
+                "get_account_skin" => ok(json!({"data": png})),
+                "get_instance" => ok(json!({"id": a[0], "loader": "fabric"})),
+                _ => backend(n, a),
+            }
+        });
+        c.store.set(|s| AppState {
+            config: Some(json!({ "ui": ui })),
+            accounts: json!({"accounts": [], "active": "a"}),
+            ..s.clone()
+        });
+        if let Some((r, id)) = route {
+            *c.instance_on_screen.lock().unwrap() = (r == "instance").then(|| id.to_string());
+        }
+        let (tx, rx) = mpsc::channel();
+        c.start_auto_tint(move || {
+            let _ = tx.send(());
+        });
+        (c, rx, seen)
+    }
+
+    #[test]
+    fn the_skin_tints_the_look_and_going_off_puts_it_back() {
+        let (c, rx, seen) = tint_core(
+            json!({"theme": "dark", "tint_auto": "skin", "tint_strength": 0}),
+            None,
+        );
+        rx.recv_timeout(std::time::Duration::from_secs(5)).unwrap();
+        assert!(seen
+            .lock()
+            .unwrap()
+            .contains(&"get_account_skin".to_string()));
+        assert!(c.layers.lock().unwrap().has("auto-tint"));
+        let hue = c.layers.lock().unwrap().of("auto-tint").unwrap()["tint_hue"]
+            .as_i64()
+            .unwrap();
+        assert!(
+            (0..40).contains(&hue) || hue > 340,
+            "a red skin gives a red hue, got {hue}"
+        );
+        // the strength has a floor so a source with no strength set still shows
+        assert_eq!(
+            c.layers.lock().unwrap().of("auto-tint").unwrap()["tint_strength"],
+            30
+        );
+        c.adopt_config(json!({"ui": {"theme": "dark", "tint_auto": "off"}}));
+        rx.recv_timeout(std::time::Duration::from_secs(5)).unwrap();
+        assert!(!c.layers.lock().unwrap().has("auto-tint"));
+    }
+
+    #[test]
+    fn the_instance_on_screen_tints_the_look() {
+        let (c, rx, seen) = tint_core(
+            json!({"theme": "dark", "tint_auto": "instance"}),
+            Some(("instance", "i1")),
+        );
+        // the first refresh ran before the route was known only in tests; ask again as the router would
+        c.route_changed("instance", Some("i1"));
+        rx.recv_timeout(std::time::Duration::from_secs(5)).unwrap();
+        assert!(seen.lock().unwrap().contains(&"get_instance".to_string()));
+        assert!(c.layers.lock().unwrap().has("auto-tint"));
+        // leaving the instance page clears it
+        c.route_changed("home", None);
+        rx.recv_timeout(std::time::Duration::from_secs(5)).unwrap();
+        assert!(!c.layers.lock().unwrap().has("auto-tint"));
     }
 }

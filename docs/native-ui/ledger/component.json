@@ -4,239 +4,239 @@
   "kind": "component",
   "source": "vortexmc/ui/js/pages/accounts/dev.js",
   "phase": "U4",
-  "status": "todo",
+  "status": "n/a",
   "rust_path": null,
   "test": null,
-  "notes": ""
+  "notes": "mock mode only (?mock=1): the native app has no mock backend; the states it walks are covered by tests against the scripted backend"
  },
  {
   "id": "component/pages/accounts/elyby.js",
   "kind": "component",
   "source": "vortexmc/ui/js/pages/accounts/elyby.js",
   "phase": "U4",
-  "status": "todo",
-  "rust_path": null,
-  "test": null,
-  "notes": ""
+  "status": "verified",
+  "rust_path": "crates/vx-ui/src/pages/accounts.rs",
+  "test": "cargo test -p vx-ui pages::accounts::tests; cargo test -p vx-ui --test u4",
+  "notes": "panel and storage note [window: ui/pages_u4.slint, src/ui_u4.rs]"
  },
  {
   "id": "component/pages/accounts/microsoft.js",
   "kind": "component",
   "source": "vortexmc/ui/js/pages/accounts/microsoft.js",
   "phase": "U4",
-  "status": "todo",
-  "rust_path": null,
-  "test": null,
-  "notes": ""
+  "status": "verified",
+  "rust_path": "crates/vx-ui/src/pages/accounts.rs",
+  "test": "cargo test -p vx-ui pages::accounts::tests; cargo test -p vx-ui --test u4",
+  "notes": "four states: coming later, not configured, ready (primary/secondary), storage note [window: ui/pages_u4.slint, src/ui_u4.rs]"
  },
  {
   "id": "component/pages/accounts/rows.js",
   "kind": "component",
   "source": "vortexmc/ui/js/pages/accounts/rows.js",
   "phase": "U4",
-  "status": "todo",
-  "rust_path": null,
-  "test": null,
-  "notes": ""
+  "status": "verified",
+  "rust_path": "crates/vx-ui/src/pages/accounts.rs",
+  "test": "cargo test -p vx-ui pages::accounts::tests; cargo test -p vx-ui --test u4",
+  "notes": "badges, sign in again/out gates, remove and sign-out confirmations, the calls [window: ui/pages_u4.slint, src/ui_u4.rs]"
  },
  {
   "id": "component/pages/design/accounts.js",
   "kind": "component",
   "source": "vortexmc/ui/js/pages/design/accounts.js",
   "phase": "U7",
-  "status": "todo",
-  "rust_path": null,
-  "test": null,
-  "notes": ""
+  "status": "done",
+  "rust_path": "crates/vx-ui/src/u7/design.rs",
+  "test": "cargo test -p vx-ui u7::design; cargo test -p vx-ui --test u7_pages",
+  "notes": "the gallery is a sheet of the same inventory (tokens read live with contrast numbers, every block title and note, sample controls in each state); the pixel gallery of the widgets is U2's gallery.slint (Decisions.md: Design page)"
  },
  {
   "id": "component/pages/design/alive.js",
   "kind": "component",
   "source": "vortexmc/ui/js/pages/design/alive.js",
   "phase": "U7",
-  "status": "todo",
-  "rust_path": null,
-  "test": null,
-  "notes": ""
+  "status": "done",
+  "rust_path": "crates/vx-ui/src/u7/design.rs",
+  "test": "cargo test -p vx-ui u7::design; cargo test -p vx-ui --test u7_pages",
+  "notes": "the gallery is a sheet of the same inventory (tokens read live with contrast numbers, every block title and note, sample controls in each state); the pixel gallery of the widgets is U2's gallery.slint (Decisions.md: Design page)"
  },
  {
   "id": "component/pages/design/alive_more.js",
   "kind": "component",
   "source": "vortexmc/ui/js/pages/design/alive_more.js",
   "phase": "U7",
-  "status": "todo",
-  "rust_path": null,
-  "test": null,
-  "notes": ""
+  "status": "done",
+  "rust_path": "crates/vx-ui/src/u7/design.rs",
+  "test": "cargo test -p vx-ui u7::design; cargo test -p vx-ui --test u7_pages",
+  "notes": "the gallery is a sheet of the same inventory (tokens read live with contrast numbers, every block title and note, sample controls in each state); the pixel gallery of the widgets is U2's gallery.slint (Decisions.md: Design page)"
  },
  {
   "id": "component/pages/design/choices.js",
   "kind": "component",
   "source": "vortexmc/ui/js/pages/design/choices.js",
   "phase": "U7",
-  "status": "todo",
-  "rust_path": null,
-  "test": null,
-  "notes": ""
+  "status": "done",
+  "rust_path": "crates/vx-ui/src/u7/design.rs",
+  "test": "cargo test -p vx-ui u7::design; cargo test -p vx-ui --test u7_pages",
+  "notes": "the gallery is a sheet of the same inventory (tokens read live with contrast numbers, every block title and note, sample controls in each state); the pixel gallery of the widgets is U2's gallery.slint (Decisions.md: Design page)"
  },
  {
   "id": "component/pages/design/content.js",
   "kind": "component",
   "source": "vortexmc/ui/js/pages/design/content.js",
   "phase": "U7",
-  "status": "todo",
-  "rust_path": null,
-  "test": null,
-  "notes": ""
+  "status": "done",
+  "rust_path": "crates/vx-ui/src/u7/design.rs",
+  "test": "cargo test -p vx-ui u7::design; cargo test -p vx-ui --test u7_pages",
+  "notes": "the gallery is a sheet of the same inventory (tokens read live with contrast numbers, every block title and note, sample controls in each state); the pixel gallery of the widgets is U2's gallery.slint (Decisions.md: Design page)"
  },
  {
   "id": "component/pages/design/contrast.js",
   "kind": "component",
   "source": "vortexmc/ui/js/pages/design/contrast.js",
   "phase": "U7",
-  "status": "todo",
-  "rust_path": null,
-  "test": null,
-  "notes": ""
+  "status": "done",
+  "rust_path": "crates/vx-ui/src/u7/design.rs",
+  "test": "cargo test -p vx-ui u7::design; cargo test -p vx-ui --test u7_pages",
+  "notes": "the gallery is a sheet of the same inventory (tokens read live with contrast numbers, every block title and note, sample controls in each state); the pixel gallery of the widgets is U2's gallery.slint (Decisions.md: Design page)"
  },
  {
   "id": "component/pages/design/controls.js",
   "kind": "component",
   "source": "vortexmc/ui/js/pages/design/controls.js",
   "phase": "U7",
-  "status": "todo",
-  "rust_path": null,
-  "test": null,
-  "notes": ""
+  "status": "done",
+  "rust_path": "crates/vx-ui/src/u7/design.rs",
+  "test": "cargo test -p vx-ui u7::design; cargo test -p vx-ui --test u7_pages",
+  "notes": "the gallery is a sheet of the same inventory (tokens read live with contrast numbers, every block title and note, sample controls in each state); the pixel gallery of the widgets is U2's gallery.slint (Decisions.md: Design page)"
  },
  {
   "id": "component/pages/design/data.js",
   "kind": "component",
   "source": "vortexmc/ui/js/pages/design/data.js",
   "phase": "U7",
-  "status": "todo",
-  "rust_path": null,
-  "test": null,
-  "notes": ""
+  "status": "done",
+  "rust_path": "crates/vx-ui/src/u7/design.rs",
+  "test": "cargo test -p vx-ui u7::design; cargo test -p vx-ui --test u7_pages",
+  "notes": "the gallery is a sheet of the same inventory (tokens read live with contrast numbers, every block title and note, sample controls in each state); the pixel gallery of the widgets is U2's gallery.slint (Decisions.md: Design page)"
  },
  {
   "id": "component/pages/design/feedback.js",
   "kind": "component",
   "source": "vortexmc/ui/js/pages/design/feedback.js",
   "phase": "U7",
-  "status": "todo",
-  "rust_path": null,
-  "test": null,
-  "notes": ""
+  "status": "done",
+  "rust_path": "crates/vx-ui/src/u7/design.rs",
+  "test": "cargo test -p vx-ui u7::design; cargo test -p vx-ui --test u7_pages",
+  "notes": "the gallery is a sheet of the same inventory (tokens read live with contrast numbers, every block title and note, sample controls in each state); the pixel gallery of the widgets is U2's gallery.slint (Decisions.md: Design page)"
  },
  {
   "id": "component/pages/design/fields.js",
   "kind": "component",
   "source": "vortexmc/ui/js/pages/design/fields.js",
   "phase": "U7",
-  "status": "todo",
-  "rust_path": null,
-  "test": null,
-  "notes": ""
+  "status": "done",
+  "rust_path": "crates/vx-ui/src/u7/design.rs",
+  "test": "cargo test -p vx-ui u7::design; cargo test -p vx-ui --test u7_pages",
+  "notes": "the gallery is a sheet of the same inventory (tokens read live with contrast numbers, every block title and note, sample controls in each state); the pixel gallery of the widgets is U2's gallery.slint (Decisions.md: Design page)"
  },
  {
   "id": "component/pages/design/foundations.js",
   "kind": "component",
   "source": "vortexmc/ui/js/pages/design/foundations.js",
   "phase": "U7",
-  "status": "todo",
-  "rust_path": null,
-  "test": null,
-  "notes": ""
+  "status": "done",
+  "rust_path": "crates/vx-ui/src/u7/design.rs",
+  "test": "cargo test -p vx-ui u7::design; cargo test -p vx-ui --test u7_pages",
+  "notes": "the gallery is a sheet of the same inventory (tokens read live with contrast numbers, every block title and note, sample controls in each state); the pixel gallery of the widgets is U2's gallery.slint (Decisions.md: Design page)"
  },
  {
   "id": "component/pages/design/home.js",
   "kind": "component",
   "source": "vortexmc/ui/js/pages/design/home.js",
   "phase": "U7",
-  "status": "todo",
-  "rust_path": null,
-  "test": null,
-  "notes": ""
+  "status": "done",
+  "rust_path": "crates/vx-ui/src/u7/design.rs",
+  "test": "cargo test -p vx-ui u7::design; cargo test -p vx-ui --test u7_pages",
+  "notes": "the gallery is a sheet of the same inventory (tokens read live with contrast numbers, every block title and note, sample controls in each state); the pixel gallery of the widgets is U2's gallery.slint (Decisions.md: Design page)"
  },
  {
   "id": "component/pages/design/instances.js",
   "kind": "component",
   "source": "vortexmc/ui/js/pages/design/instances.js",
   "phase": "U7",
-  "status": "todo",
-  "rust_path": null,
-  "test": null,
-  "notes": ""
+  "status": "done",
+  "rust_path": "crates/vx-ui/src/u7/design.rs",
+  "test": "cargo test -p vx-ui u7::design; cargo test -p vx-ui --test u7_pages",
+  "notes": "the gallery is a sheet of the same inventory (tokens read live with contrast numbers, every block title and note, sample controls in each state); the pixel gallery of the widgets is U2's gallery.slint (Decisions.md: Design page)"
  },
  {
   "id": "component/pages/design/kit.js",
   "kind": "component",
   "source": "vortexmc/ui/js/pages/design/kit.js",
   "phase": "U7",
-  "status": "todo",
-  "rust_path": null,
-  "test": null,
-  "notes": ""
+  "status": "done",
+  "rust_path": "crates/vx-ui/src/u7/design.rs",
+  "test": "cargo test -p vx-ui u7::design; cargo test -p vx-ui --test u7_pages",
+  "notes": "the gallery is a sheet of the same inventory (tokens read live with contrast numbers, every block title and note, sample controls in each state); the pixel gallery of the widgets is U2's gallery.slint (Decisions.md: Design page)"
  },
  {
   "id": "component/pages/design/menus.js",
   "kind": "component",
   "source": "vortexmc/ui/js/pages/design/menus.js",
   "phase": "U7",
-  "status": "todo",
-  "rust_path": null,
-  "test": null,
-  "notes": ""
+  "status": "done",
+  "rust_path": "crates/vx-ui/src/u7/design.rs",
+  "test": "cargo test -p vx-ui u7::design; cargo test -p vx-ui --test u7_pages",
+  "notes": "the gallery is a sheet of the same inventory (tokens read live with contrast numbers, every block title and note, sample controls in each state); the pixel gallery of the widgets is U2's gallery.slint (Decisions.md: Design page)"
  },
  {
   "id": "component/pages/design/motion.js",
   "kind": "component",
   "source": "vortexmc/ui/js/pages/design/motion.js",
   "phase": "U7",
-  "status": "todo",
-  "rust_path": null,
-  "test": null,
-  "notes": ""
+  "status": "done",
+  "rust_path": "crates/vx-ui/src/u7/design.rs",
+  "test": "cargo test -p vx-ui u7::design; cargo test -p vx-ui --test u7_pages",
+  "notes": "the gallery is a sheet of the same inventory (tokens read live with contrast numbers, every block title and note, sample controls in each state); the pixel gallery of the widgets is U2's gallery.slint (Decisions.md: Design page)"
  },
  {
   "id": "component/pages/design/overlays.js",
   "kind": "component",
   "source": "vortexmc/ui/js/pages/design/overlays.js",
   "phase": "U7",
-  "status": "todo",
-  "rust_path": null,
-  "test": null,
-  "notes": ""
+  "status": "done",
+  "rust_path": "crates/vx-ui/src/u7/design.rs",
+  "test": "cargo test -p vx-ui u7::design; cargo test -p vx-ui --test u7_pages",
+  "notes": "the gallery is a sheet of the same inventory (tokens read live with contrast numbers, every block title and note, sample controls in each state); the pixel gallery of the widgets is U2's gallery.slint (Decisions.md: Design page)"
  },
  {
   "id": "component/pages/design/shell.js",
   "kind": "component",
   "source": "vortexmc/ui/js/pages/design/shell.js",
   "phase": "U7",
-  "status": "todo",
-  "rust_path": null,
-  "test": null,
-  "notes": ""
+  "status": "done",
+  "rust_path": "crates/vx-ui/src/u7/design.rs",
+  "test": "cargo test -p vx-ui u7::design; cargo test -p vx-ui --test u7_pages",
+  "notes": "the gallery is a sheet of the same inventory (tokens read live with contrast numbers, every block title and note, sample controls in each state); the pixel gallery of the widgets is U2's gallery.slint (Decisions.md: Design page)"
  },
  {
   "id": "component/pages/design/system.js",
   "kind": "component",
   "source": "vortexmc/ui/js/pages/design/system.js",
   "phase": "U7",
-  "status": "todo",
-  "rust_path": null,
-  "test": null,
-  "notes": ""
+  "status": "done",
+  "rust_path": "crates/vx-ui/src/u7/design.rs",
+  "test": "cargo test -p vx-ui u7::design; cargo test -p vx-ui --test u7_pages",
+  "notes": "the gallery is a sheet of the same inventory (tokens read live with contrast numbers, every block title and note, sample controls in each state); the pixel gallery of the widgets is U2's gallery.slint (Decisions.md: Design page)"
  },
  {
   "id": "component/pages/discover/filters.js",
   "kind": "component",
   "source": "vortexmc/ui/js/pages/discover/filters.js",
   "phase": "U6",
-  "status": "todo",
-  "rust_path": null,
-  "test": null,
+  "status": "done",
+  "rust_path": "crates/vx-ui/src/pages/discover.rs",
+  "test": "pages::discover::tests::chips_hide_what_the_target_locks",
   "notes": ""
  },
  {
@@ -244,19 +244,19 @@
   "kind": "component",
   "source": "vortexmc/ui/js/pages/discover/horizon.js",
   "phase": "U6",
-  "status": "todo",
-  "rust_path": null,
-  "test": null,
-  "notes": ""
+  "status": "done",
+  "rust_path": "crates/vx-ui/src/pages/hz/discover.rs",
+  "test": "cargo test -p vx-ui pages::hz::discover",
+  "notes": "Horizon Discover (registry search, native-mod view, consent) belongs to U8 (Opus: trust and consent flows). U6 hands over: Discover::mount returns Mount::Horizon and the host navigates to the instance. Needs a human to re-phase to U8."
  },
  {
   "id": "component/pages/discover/install.js",
   "kind": "component",
   "source": "vortexmc/ui/js/pages/discover/install.js",
   "phase": "U6",
-  "status": "todo",
-  "rust_path": null,
-  "test": null,
+  "status": "done",
+  "rust_path": "crates/vx-ui/src/pages/install.rs",
+  "test": "pages::install::tests::one_click_stays_one_click",
   "notes": ""
  },
  {
@@ -264,9 +264,9 @@
   "kind": "component",
   "source": "vortexmc/ui/js/pages/discover/results.js",
   "phase": "U6",
-  "status": "todo",
-  "rust_path": null,
-  "test": null,
+  "status": "done",
+  "rust_path": "crates/vx-ui/src/pages/discover.rs",
+  "test": "pages::discover::tests::action_slot_follows_the_javascript",
   "notes": ""
  },
  {
@@ -274,9 +274,9 @@
   "kind": "component",
   "source": "vortexmc/ui/js/pages/discover/target.js",
   "phase": "U6",
-  "status": "todo",
-  "rust_path": null,
-  "test": null,
+  "status": "done",
+  "rust_path": "crates/vx-ui/src/pages/discover.rs",
+  "test": "pages::discover::tests::target_view_and_prefetch_spec",
   "notes": ""
  },
  {
@@ -284,9 +284,9 @@
   "kind": "component",
   "source": "vortexmc/ui/js/pages/discover/versions.js",
   "phase": "U6",
-  "status": "todo",
-  "rust_path": null,
-  "test": null,
+  "status": "done",
+  "rust_path": "crates/vx-ui/src/pages/install.rs",
+  "test": "pages::install::tests::version_rows_and_filters",
   "notes": ""
  },
  {
@@ -294,189 +294,189 @@
   "kind": "component",
   "source": "vortexmc/ui/js/pages/home/actions.js",
   "phase": "U4",
-  "status": "todo",
-  "rust_path": null,
-  "test": null,
-  "notes": ""
+  "status": "done",
+  "rust_path": "crates/vx-ui/src/pages/home.rs",
+  "test": "cargo test -p vx-ui pages::home::tests; cargo test -p vx-ui --test u4",
+  "notes": "quick_actions() and the three tiles' targets are tested; the Slint Home has no tile row (the layout shows New instance / Discover through the hero and the side cards) [window: ui/pages_u4.slint, src/ui_u4.rs]"
  },
  {
   "id": "component/pages/home/compose.js",
   "kind": "component",
   "source": "vortexmc/ui/js/pages/home/compose.js",
   "phase": "U4",
-  "status": "todo",
-  "rust_path": null,
-  "test": null,
-  "notes": ""
+  "status": "done",
+  "rust_path": "crates/vx-ui/src/pages/home.rs",
+  "test": "cargo test -p vx-ui pages::home::tests; cargo test -p vx-ui --test u4",
+  "notes": "ACCEPTED DEVIATION. Owner rule 2026-11-16 (Decisions.md): best for low RAM, customisation features (themes, layouts, presets, glass, fonts, per-instance looks) kept. Reason: Home draws one arrangement for all five layouts (zero extra RAM); every layout keeps its own chrome, and each layout's own Home/Horizon body is a layout/* ledger row of the layout sessions. Was: MISSING: one Slint arrangement per layout (Prism, XMCL, Crit, Leather) for the pieces compose() already orders; needs the layouts' page chrome decisions of U3 Decisions.md 8 [window: ui/pages_u4.slint, src/ui_u4.rs]"
  },
  {
   "id": "component/pages/home/horizon.js",
   "kind": "component",
   "source": "vortexmc/ui/js/pages/home/horizon.js",
   "phase": "U4",
-  "status": "todo",
-  "rust_path": null,
-  "test": null,
-  "notes": ""
+  "status": "verified",
+  "rust_path": "crates/vx-ui/src/pages/home.rs",
+  "test": "cargo test -p vx-ui pages::home::tests; cargo test -p vx-ui --test u4",
+  "notes": "all card states, Check for update [window: ui/pages_u4.slint, src/ui_u4.rs]"
  },
  {
   "id": "component/pages/home/info.js",
   "kind": "component",
   "source": "vortexmc/ui/js/pages/home/info.js",
   "phase": "U4",
-  "status": "todo",
-  "rust_path": null,
-  "test": null,
-  "notes": ""
+  "status": "verified",
+  "rust_path": "crates/vx-ui/src/pages/home.rs",
+  "test": "cargo test -p vx-ui pages::home::tests; cargo test -p vx-ui --test u4",
+  "notes": "bundled and GitHub notes, show all/less, tip, stat tiles (counting-up animation is not ported) [window: ui/pages_u4.slint, src/ui_u4.rs]"
  },
  {
   "id": "component/pages/home/launch.js",
   "kind": "component",
   "source": "vortexmc/ui/js/pages/home/launch.js",
   "phase": "U4",
-  "status": "todo",
-  "rust_path": null,
-  "test": null,
-  "notes": ""
+  "status": "done",
+  "rust_path": "crates/vx-ui/src/pages/home.rs",
+  "test": "cargo test -p vx-ui pages::home::tests; cargo test -p vx-ui --test u4",
+  "notes": "menu rows, quick play lists, safe mode, launch arguments; the menu is a list popup without arrow-key navigation (shortcut rows stay todo) [window: ui/pages_u4.slint, src/ui_u4.rs]"
  },
  {
   "id": "component/pages/home/plain.js",
   "kind": "component",
   "source": "vortexmc/ui/js/pages/home/plain.js",
   "phase": "U4",
-  "status": "todo",
-  "rust_path": null,
-  "test": null,
-  "notes": ""
+  "status": "done",
+  "rust_path": "crates/vx-ui/src/pages/home.rs",
+  "test": "cargo test -p vx-ui pages::home::tests; cargo test -p vx-ui --test u4",
+  "notes": "plain_hero() tested; the Slint hero shows the same text and Launch control with or without the figure (no separate plain card) [window: ui/pages_u4.slint, src/ui_u4.rs]"
  },
  {
   "id": "component/pages/home/quick.js",
   "kind": "component",
   "source": "vortexmc/ui/js/pages/home/quick.js",
   "phase": "U4",
-  "status": "todo",
-  "rust_path": null,
-  "test": null,
-  "notes": ""
+  "status": "verified",
+  "rust_path": "crates/vx-ui/src/pages/home.rs",
+  "test": "cargo test -p vx-ui pages::home::tests; cargo test -p vx-ui --test u4",
+  "notes": "recent instances and the quick row [window: ui/pages_u4.slint, src/ui_u4.rs]"
  },
  {
   "id": "component/pages/home/quickplay.js",
   "kind": "component",
   "source": "vortexmc/ui/js/pages/home/quickplay.js",
   "phase": "U4",
-  "status": "todo",
-  "rust_path": null,
-  "test": null,
-  "notes": ""
+  "status": "verified",
+  "rust_path": "crates/vx-ui/src/pages/home.rs",
+  "test": "cargo test -p vx-ui pages::home::tests; cargo test -p vx-ui --test u4",
+  "notes": "quick_play_ok versions table [window: ui/pages_u4.slint, src/ui_u4.rs]"
  },
  {
   "id": "component/pages/home/scene.js",
   "kind": "component",
   "source": "vortexmc/ui/js/pages/home/scene.js",
   "phase": "U4",
-  "status": "todo",
-  "rust_path": null,
-  "test": null,
-  "notes": ""
+  "status": "done",
+  "rust_path": "crates/vx-ui/src/pages/home.rs",
+  "test": "cargo test -p vx-ui pages::home::tests; cargo test -p vx-ui --test u4",
+  "notes": "hero: figure, launch split, status panel, quick row, instance pick; no particles/ambient dimming, the saved pick is not persisted between runs [window: ui/pages_u4.slint, src/ui_u4.rs]"
  },
  {
   "id": "component/pages/home/scene_data.js",
   "kind": "component",
   "source": "vortexmc/ui/js/pages/home/scene_data.js",
   "phase": "U4",
-  "status": "todo",
-  "rust_path": null,
-  "test": null,
-  "notes": ""
+  "status": "done",
+  "rust_path": "crates/vx-ui/src/pages/home.rs",
+  "test": "cargo test -p vx-ui pages::home::tests; cargo test -p vx-ui --test u4",
+  "notes": "scene look (accent, particles, tint) and the skin the figure starts with [window: ui/pages_u4.slint, src/ui_u4.rs]"
  },
  {
   "id": "component/pages/home/servers.js",
   "kind": "component",
   "source": "vortexmc/ui/js/pages/home/servers.js",
   "phase": "U4",
-  "status": "todo",
-  "rust_path": null,
-  "test": null,
-  "notes": ""
+  "status": "verified",
+  "rust_path": "crates/vx-ui/src/pages/home.rs",
+  "test": "cargo test -p vx-ui pages::home::tests; cargo test -p vx-ui --test u4",
+  "notes": "ping on open (not within 2 min), add/remove dialogs, join with the quick argument, text-only names and MOTDs, favicon check [window: ui/pages_u4.slint, src/ui_u4.rs]"
  },
  {
   "id": "component/pages/home/side.js",
   "kind": "component",
   "source": "vortexmc/ui/js/pages/home/side.js",
   "phase": "U4",
-  "status": "todo",
-  "rust_path": null,
-  "test": null,
-  "notes": ""
+  "status": "verified",
+  "rust_path": "crates/vx-ui/src/pages/home.rs",
+  "test": "cargo test -p vx-ui pages::home::tests; cargo test -p vx-ui --test u4",
+  "notes": "account card, instance rows and chips, row actions, community card [window: ui/pages_u4.slint, src/ui_u4.rs]"
  },
  {
   "id": "component/pages/home/status.js",
   "kind": "component",
   "source": "vortexmc/ui/js/pages/home/status.js",
   "phase": "U4",
-  "status": "todo",
-  "rust_path": null,
-  "test": null,
-  "notes": ""
+  "status": "verified",
+  "rust_path": "crates/vx-ui/src/pages/home.rs",
+  "test": "cargo test -p vx-ui pages::home::tests; cargo test -p vx-ui --test u4",
+  "notes": "'Right now' rows from games and tasks [window: ui/pages_u4.slint, src/ui_u4.rs]"
  },
  {
   "id": "component/pages/home/status_panel.js",
   "kind": "component",
   "source": "vortexmc/ui/js/pages/home/status_panel.js",
   "phase": "U4",
-  "status": "todo",
-  "rust_path": null,
-  "test": null,
-  "notes": ""
+  "status": "verified",
+  "rust_path": "crates/vx-ui/src/pages/home.rs",
+  "test": "cargo test -p vx-ui pages::home::tests; cargo test -p vx-ui --test u4",
+  "notes": "preparing steps never go backwards, running clock, failure with Repair/Dismiss [window: ui/pages_u4.slint, src/ui_u4.rs]"
  },
  {
   "id": "component/pages/home/update.js",
   "kind": "component",
   "source": "vortexmc/ui/js/pages/home/update.js",
   "phase": "U4",
-  "status": "todo",
-  "rust_path": null,
-  "test": null,
-  "notes": ""
+  "status": "verified",
+  "rust_path": "crates/vx-ui/src/pages/home.rs",
+  "test": "cargo test -p vx-ui pages::home::tests; cargo test -p vx-ui --test u4",
+  "notes": "banner from get_integrations, no network call [window: ui/pages_u4.slint, src/ui_u4.rs]"
  },
  {
   "id": "component/pages/horizon/gate.js",
   "kind": "component",
   "source": "vortexmc/ui/js/pages/horizon/gate.js",
   "phase": "U8",
-  "status": "todo",
-  "rust_path": null,
-  "test": null,
-  "notes": ""
+  "status": "done",
+  "rust_path": "crates/vx-ui/src/pages/hz/gate.rs",
+  "test": "cargo test -p vx-ui pages::hz::gate",
+  "notes": "ACCEPTED DEVIATION. Owner rule 2026-11-16 (Decisions.md): best for low RAM, customisation features (themes, layouts, presets, glass, fonts, per-instance looks) kept. Reason: the gate's one action opens the Accounts page, one click from the sign-in; nothing is lost. Was: the five gate cases, their words and the one action each are done and tested; the action opens the Accounts page (#/accounts) instead of the sign-in dialog itself, because that dialog (U4's login flow) is not reachable from the U6 page host"
  },
  {
   "id": "component/pages/horizon/server.js",
   "kind": "component",
   "source": "vortexmc/ui/js/pages/horizon/server.js",
   "phase": "U8",
-  "status": "todo",
-  "rust_path": null,
-  "test": null,
-  "notes": ""
+  "status": "done",
+  "rust_path": "crates/vx-ui/src/pages/hz/server.rs",
+  "test": "cargo test -p vx-ui pages::hz::server",
+  "notes": "headless flow over the Api/Tasks/Ui seams with the exact bridge names and wording; drawn by u6host/u8host.rs through the U6 views"
  },
  {
   "id": "component/pages/instance/appearance.js",
   "kind": "component",
   "source": "vortexmc/ui/js/pages/instance/appearance.js",
   "phase": "U5",
-  "status": "todo",
-  "rust_path": null,
-  "test": null,
-  "notes": ""
+  "status": "done",
+  "rust_path": "crates/vx-ui/src/u5/appearance.rs",
+  "test": "cargo test -p vx-ui u5::appearance::tests::look_files_are_checked_before_they_reach_the_backend; cargo test -p vx-ui --test u5_pages",
+  "notes": "Built after the owner's rule (Decisions.md 20): import look file and wallpaper through path boxes; the per-instance look keeps every feature."
  },
  {
   "id": "component/pages/instance/backups.js",
   "kind": "component",
   "source": "vortexmc/ui/js/pages/instance/backups.js",
   "phase": "U5",
-  "status": "todo",
-  "rust_path": null,
-  "test": null,
+  "status": "done",
+  "rust_path": "crates/vx-ui/src/u5/backups.rs",
+  "test": "cargo test -p vx-ui u5::backups; cargo test -p vx-ui --test u5_pages",
   "notes": ""
  },
  {
@@ -484,19 +484,19 @@
   "kind": "component",
   "source": "vortexmc/ui/js/pages/instance/console.js",
   "phase": "U5",
-  "status": "todo",
-  "rust_path": null,
-  "test": null,
-  "notes": ""
+  "status": "done",
+  "rust_path": "crates/vx-ui/src/u5/console.rs",
+  "test": "cargo test -p vx-ui u5::console; cargo test -p vx-ui --test u5_pages",
+  "notes": "bounded buffer (5000 lines), virtual list of 20 px lines, level filter, search, follow, export, crash banner with Safe mode"
  },
  {
   "id": "component/pages/instance/content.js",
   "kind": "component",
   "source": "vortexmc/ui/js/pages/instance/content.js",
   "phase": "U5",
-  "status": "todo",
-  "rust_path": null,
-  "test": null,
+  "status": "done",
+  "rust_path": "crates/vx-ui/src/u5/content.rs",
+  "test": "cargo test -p vx-ui u5::content; cargo test -p vx-ui --test u5_pages",
   "notes": ""
  },
  {
@@ -504,9 +504,9 @@
   "kind": "component",
   "source": "vortexmc/ui/js/pages/instance/export.js",
   "phase": "U5",
-  "status": "todo",
-  "rust_path": null,
-  "test": null,
+  "status": "done",
+  "rust_path": "crates/vx-ui/src/u5/export.rs",
+  "test": "cargo test -p vx-ui u5::export; cargo test -p vx-ui --test u5_pages",
   "notes": ""
  },
  {
@@ -514,9 +514,9 @@
   "kind": "component",
   "source": "vortexmc/ui/js/pages/instance/fastmods.js",
   "phase": "U5",
-  "status": "todo",
-  "rust_path": null,
-  "test": null,
+  "status": "done",
+  "rust_path": "crates/vx-ui/src/u5/fastmods.rs",
+  "test": "cargo test -p vx-ui u5::fastmods; cargo test -p vx-ui --test u5_pages",
   "notes": ""
  },
  {
@@ -524,9 +524,9 @@
   "kind": "component",
   "source": "vortexmc/ui/js/pages/instance/header.js",
   "phase": "U5",
-  "status": "todo",
-  "rust_path": null,
-  "test": null,
+  "status": "done",
+  "rust_path": "crates/vx-ui/src/u5/header.rs",
+  "test": "cargo test -p vx-ui u5::header; cargo test -p vx-ui --test u5_pages",
   "notes": ""
  },
  {
@@ -534,109 +534,109 @@
   "kind": "component",
   "source": "vortexmc/ui/js/pages/instance/horizon.js",
   "phase": "U8",
-  "status": "todo",
-  "rust_path": null,
-  "test": null,
-  "notes": ""
+  "status": "done",
+  "rust_path": "crates/vx-ui/src/pages/hz/channel.rs",
+  "test": "cargo test -p vx-ui pages::hz::channel",
+  "notes": "headless flow over the Api/Tasks/Ui seams with the exact bridge names and wording; drawn by u6host/u8host.rs through the U6 views"
  },
  {
   "id": "component/pages/instance/horizon_config.js",
   "kind": "component",
   "source": "vortexmc/ui/js/pages/instance/horizon_config.js",
   "phase": "U8",
-  "status": "todo",
-  "rust_path": null,
-  "test": null,
-  "notes": ""
+  "status": "done",
+  "rust_path": "crates/vx-ui/src/pages/hz/config.rs",
+  "test": "cargo test -p vx-ui pages::hz::config",
+  "notes": "headless flow over the Api/Tasks/Ui seams with the exact bridge names and wording; drawn by u6host/u8host.rs through the U6 views"
  },
  {
   "id": "component/pages/instance/horizon_convert.js",
   "kind": "component",
   "source": "vortexmc/ui/js/pages/instance/horizon_convert.js",
   "phase": "U8",
-  "status": "todo",
-  "rust_path": null,
-  "test": null,
-  "notes": ""
+  "status": "done",
+  "rust_path": "crates/vx-ui/src/pages/hz/channel.rs",
+  "test": "cargo test -p vx-ui pages::hz::channel",
+  "notes": "headless flow over the Api/Tasks/Ui seams with the exact bridge names and wording; drawn by u6host/u8host.rs through the U6 views"
  },
  {
   "id": "component/pages/instance/horizon_mods.js",
   "kind": "component",
   "source": "vortexmc/ui/js/pages/instance/horizon_mods.js",
   "phase": "U8",
-  "status": "todo",
-  "rust_path": null,
-  "test": null,
-  "notes": ""
+  "status": "done",
+  "rust_path": "crates/vx-ui/src/pages/hz/mods.rs",
+  "test": "cargo test -p vx-ui pages::hz::mods",
+  "notes": "ACCEPTED DEVIATION. Owner rule 2026-11-16 (Decisions.md): best for low RAM, customisation features (themes, layouts, presets, glass, fonts, per-instance looks) kept. Reason: Add file/Add folder (path box) do what the drop did; OS file-drop would need a native window event layer. Was: the tab (sections, rows, on/off, details, delete with Undo, Add file, Add folder, export, java banner, nightly note) and the dropped-file flow (add_dropped: refused files never reach the backend) are done and tested; dropping files onto the card needs OS file-drop events in the native window (ADR 'not tried'); Add file does the same"
  },
  {
   "id": "component/pages/instance/horizon_pack.js",
   "kind": "component",
   "source": "vortexmc/ui/js/pages/instance/horizon_pack.js",
   "phase": "U8",
-  "status": "todo",
-  "rust_path": null,
-  "test": null,
-  "notes": ""
+  "status": "done",
+  "rust_path": "crates/vx-ui/src/pages/hz/pack.rs",
+  "test": "cargo test -p vx-ui pages::hz::pack",
+  "notes": "headless flow over the Api/Tasks/Ui seams with the exact bridge names and wording; drawn by u6host/u8host.rs through the U6 views"
  },
  {
   "id": "component/pages/instance/horizon_prepare.js",
   "kind": "component",
   "source": "vortexmc/ui/js/pages/instance/horizon_prepare.js",
   "phase": "U8",
-  "status": "todo",
-  "rust_path": null,
-  "test": null,
-  "notes": ""
+  "status": "done",
+  "rust_path": "crates/vx-ui/src/pages/hz/prepare.rs",
+  "test": "cargo test -p vx-ui pages::hz::prepare",
+  "notes": "ACCEPTED DEVIATION. Owner rule 2026-11-16 (Decisions.md): best for low RAM, customisation features (themes, layouts, presets, glass, fonts, per-instance looks) kept. Reason: 'Copy command' shows the command in a selectable message; a clipboard crate is not worth the RAM for one string. Was: state, profile, estimate, every build button with its exact options, the trust gate, progress, cancel, log, base check, keep-this-group and the prerequisites banner are done and tested; 'Copy command' shows the command in a message (the native window has no clipboard call)"
  },
  {
   "id": "component/pages/instance/horizon_row.js",
   "kind": "component",
   "source": "vortexmc/ui/js/pages/instance/horizon_row.js",
   "phase": "U8",
-  "status": "todo",
-  "rust_path": null,
-  "test": null,
-  "notes": ""
+  "status": "done",
+  "rust_path": "crates/vx-ui/src/pages/hz/mods.rs",
+  "test": "cargo test -p vx-ui pages::hz::mods",
+  "notes": "headless flow over the Api/Tasks/Ui seams with the exact bridge names and wording; drawn by u6host/u8host.rs through the U6 views"
  },
  {
   "id": "component/pages/instance/horizon_sets.js",
   "kind": "component",
   "source": "vortexmc/ui/js/pages/instance/horizon_sets.js",
   "phase": "U8",
-  "status": "todo",
-  "rust_path": null,
-  "test": null,
-  "notes": ""
+  "status": "done",
+  "rust_path": "crates/vx-ui/src/pages/hz/sets.rs",
+  "test": "cargo test -p vx-ui pages::hz::sets",
+  "notes": "headless flow over the Api/Tasks/Ui seams with the exact bridge names and wording; drawn by u6host/u8host.rs through the U6 views"
  },
  {
   "id": "component/pages/instance/horizon_trust.js",
   "kind": "component",
   "source": "vortexmc/ui/js/pages/instance/horizon_trust.js",
   "phase": "U8",
-  "status": "todo",
-  "rust_path": null,
-  "test": null,
-  "notes": ""
+  "status": "done",
+  "rust_path": "crates/vx-ui/src/pages/hz/trust.rs",
+  "test": "cargo test -p vx-ui pages::hz::trust",
+  "notes": "headless flow over the Api/Tasks/Ui seams with the exact bridge names and wording; drawn by u6host/u8host.rs through the U6 views"
  },
  {
   "id": "component/pages/instance/horizon_updates.js",
   "kind": "component",
   "source": "vortexmc/ui/js/pages/instance/horizon_updates.js",
   "phase": "U8",
-  "status": "todo",
-  "rust_path": null,
-  "test": null,
-  "notes": ""
+  "status": "done",
+  "rust_path": "crates/vx-ui/src/pages/hz/updates.rs",
+  "test": "cargo test -p vx-ui pages::hz::updates",
+  "notes": "headless flow over the Api/Tasks/Ui seams with the exact bridge names and wording; drawn by u6host/u8host.rs through the U6 views"
  },
  {
   "id": "component/pages/instance/issues.js",
   "kind": "component",
   "source": "vortexmc/ui/js/pages/instance/issues.js",
   "phase": "U5",
-  "status": "todo",
-  "rust_path": null,
-  "test": null,
+  "status": "done",
+  "rust_path": "crates/vx-ui/src/u5/issues.rs",
+  "test": "cargo test -p vx-ui u5::issues; cargo test -p vx-ui --test u5_pages",
   "notes": ""
  },
  {
@@ -644,9 +644,9 @@
   "kind": "component",
   "source": "vortexmc/ui/js/pages/instance/loader.js",
   "phase": "U5",
-  "status": "todo",
-  "rust_path": null,
-  "test": null,
+  "status": "done",
+  "rust_path": "crates/vx-ui/src/u5/loader.rs",
+  "test": "cargo test -p vx-ui u5::loader; cargo test -p vx-ui --test u5_pages",
   "notes": ""
  },
  {
@@ -654,9 +654,9 @@
   "kind": "component",
   "source": "vortexmc/ui/js/pages/instance/modpack.js",
   "phase": "U5",
-  "status": "todo",
-  "rust_path": null,
-  "test": null,
+  "status": "done",
+  "rust_path": "crates/vx-ui/src/u5/modpack.rs",
+  "test": "cargo test -p vx-ui u5::modpack; cargo test -p vx-ui --test u5_pages",
   "notes": ""
  },
  {
@@ -664,39 +664,39 @@
   "kind": "component",
   "source": "vortexmc/ui/js/pages/instance/mods.js",
   "phase": "U5",
-  "status": "todo",
-  "rust_path": null,
-  "test": null,
-  "notes": ""
+  "status": "done",
+  "rust_path": "crates/vx-ui/src/u5/mods.rs",
+  "test": "cargo test -p vx-ui u5::mods; cargo test -p vx-ui --test u5_pages",
+  "notes": "ACCEPTED DEVIATION. Owner rule 2026-11-16 (Decisions.md): best for low RAM, customisation features (themes, layouts, presets, glass, fonts, per-instance looks) kept. Reason: Change version on a mod: not a customisation feature and its dialog (discover/versions.js) would add a second page-sized view; the mod row's other actions, updates and the call are done and tested. Reachable until built: remove and add the wanted version from Discover. Was: DISPUTED (needs a human or another phase): Change version opens discover/versions.js (U6), which does not exist yet; every other action of the mod manager is done and tested."
  },
  {
   "id": "component/pages/instance/mods_row.js",
   "kind": "component",
   "source": "vortexmc/ui/js/pages/instance/mods_row.js",
   "phase": "U5",
-  "status": "todo",
-  "rust_path": null,
-  "test": null,
-  "notes": ""
+  "status": "done",
+  "rust_path": "crates/vx-ui/src/u5/mods.rs",
+  "test": "cargo test -p vx-ui u5::mods; cargo test -p vx-ui --test u5_pages",
+  "notes": "row text, badges and provenance in u5/mods.rs; the jar picture is read by vx_content::mods::icons::jar_icon and decoded at 64 px (u5/pics.rs)"
  },
  {
   "id": "component/pages/instance/overview.js",
   "kind": "component",
   "source": "vortexmc/ui/js/pages/instance/overview.js",
   "phase": "U5",
-  "status": "todo",
-  "rust_path": null,
-  "test": null,
-  "notes": ""
+  "status": "done",
+  "rust_path": "crates/vx-ui/src/u5/overview.rs",
+  "test": "cargo test -p vx-ui u5::overview; cargo test -p vx-ui --test u5_pages",
+  "notes": "tiles, health card, details; the now panel's three states are modelled here (home/status_panel.js is U4)"
  },
  {
   "id": "component/pages/instance/performance.js",
   "kind": "component",
   "source": "vortexmc/ui/js/pages/instance/performance.js",
   "phase": "U5",
-  "status": "todo",
-  "rust_path": null,
-  "test": null,
+  "status": "done",
+  "rust_path": "crates/vx-ui/src/u5/performance.rs",
+  "test": "cargo test -p vx-ui u5::performance; cargo test -p vx-ui --test u5_pages",
   "notes": ""
  },
  {
@@ -704,9 +704,9 @@
   "kind": "component",
   "source": "vortexmc/ui/js/pages/instance/repair.js",
   "phase": "U5",
-  "status": "todo",
-  "rust_path": null,
-  "test": null,
+  "status": "done",
+  "rust_path": "crates/vx-ui/src/u5/repair.rs",
+  "test": "cargo test -p vx-ui u5::repair; cargo test -p vx-ui --test u5_pages",
   "notes": ""
  },
  {
@@ -714,19 +714,19 @@
   "kind": "component",
   "source": "vortexmc/ui/js/pages/instance/screenshots.js",
   "phase": "U5",
-  "status": "todo",
-  "rust_path": null,
-  "test": null,
-  "notes": ""
+  "status": "done",
+  "rust_path": "crates/vx-ui/src/u5/screenshots.rs",
+  "test": "cargo test -p vx-ui u5::screenshots::tests::a_screenshot_becomes_a_small_jpeg_wallpaper; cargo test -p vx-ui --test u5_pages",
+  "notes": "Built after the owner's rule (Decisions.md 20): Set as wallpaper built. Accepted: no viewer zoom/pan (a zoomable view needs the full-size decode, many MB) and no Copy image (no clipboard crate); Save as and the folder do the same jobs."
  },
  {
   "id": "component/pages/instance/servers.js",
   "kind": "component",
   "source": "vortexmc/ui/js/pages/instance/servers.js",
   "phase": "U5",
-  "status": "todo",
-  "rust_path": null,
-  "test": null,
+  "status": "done",
+  "rust_path": "crates/vx-ui/src/u5/servers.rs",
+  "test": "cargo test -p vx-ui u5::servers; cargo test -p vx-ui --test u5_pages",
   "notes": ""
  },
  {
@@ -734,9 +734,9 @@
   "kind": "component",
   "source": "vortexmc/ui/js/pages/instance/settings.js",
   "phase": "U5",
-  "status": "todo",
-  "rust_path": null,
-  "test": null,
+  "status": "done",
+  "rust_path": "crates/vx-ui/src/u5/settings.rs",
+  "test": "cargo test -p vx-ui u5::settings; cargo test -p vx-ui --test u5_pages",
   "notes": ""
  },
  {
@@ -744,9 +744,9 @@
   "kind": "component",
   "source": "vortexmc/ui/js/pages/instance/shots_data.js",
   "phase": "U5",
-  "status": "todo",
-  "rust_path": null,
-  "test": null,
+  "status": "done",
+  "rust_path": "crates/vx-ui/src/u5/screenshots.rs",
+  "test": "cargo test -p vx-ui u5::screenshots; cargo test -p vx-ui --test u5_pages",
   "notes": ""
  },
  {
@@ -754,19 +754,19 @@
   "kind": "component",
   "source": "vortexmc/ui/js/pages/instance/shots_thumbs.js",
   "phase": "U5",
-  "status": "todo",
-  "rust_path": null,
-  "test": null,
-  "notes": ""
+  "status": "done",
+  "rust_path": "crates/vx-ui/src/u5/screenshots.rs",
+  "test": "cargo test -p vx-ui u5::screenshots; cargo test -p vx-ui --test u5_pages",
+  "notes": "thumbnails: two jobs at a time, skipped when the tile scrolled away, bounded cache (u5/screenshots.rs ThumbQueue, TileCache); decode and the JPEG copy for put_screenshot_thumb in u5/pics.rs"
  },
  {
   "id": "component/pages/instance/views.js",
   "kind": "component",
   "source": "vortexmc/ui/js/pages/instance/views.js",
   "phase": "U5",
-  "status": "todo",
-  "rust_path": null,
-  "test": null,
+  "status": "done",
+  "rust_path": "crates/vx-ui/src/u5/views.rs",
+  "test": "cargo test -p vx-ui u5::views; cargo test -p vx-ui --test u5_pages",
   "notes": ""
  },
  {
@@ -774,29 +774,29 @@
   "kind": "component",
   "source": "vortexmc/ui/js/pages/instance/worlds.js",
   "phase": "U5",
-  "status": "todo",
-  "rust_path": null,
-  "test": null,
-  "notes": ""
+  "status": "done",
+  "rust_path": "crates/vx-ui/src/u5/worlds.rs",
+  "test": "cargo test -p vx-ui u5::worlds; cargo test -p vx-ui --test u5_pages",
+  "notes": "ACCEPTED DEVIATION. Owner rule 2026-11-16 (Decisions.md): best for low RAM, customisation features (themes, layouts, presets, glass, fonts, per-instance looks) kept. Reason: Copy to / Move to need the Transfer sheet plus OS drag events; not a customisation feature and the sheet is a dialog-sized view. Backup, restore, export, open folder and delete are done; the transfer model (pages/transfer.rs) is tested. Was: DISPUTED (needs a human or another phase): Copy to / Move to and the drop shelf need the Transfer sheet (components/transfer_sheet.js, U6) and OS drag events; neither exists in the native tree (U6 has not merged). Everything else of the card is done and tested."
  },
  {
   "id": "component/pages/instance/worlds_tools.js",
   "kind": "component",
   "source": "vortexmc/ui/js/pages/instance/worlds_tools.js",
   "phase": "U5",
-  "status": "todo",
-  "rust_path": null,
-  "test": null,
-  "notes": ""
+  "status": "done",
+  "rust_path": "crates/vx-ui/src/u5/worlds.rs",
+  "test": "cargo test -p vx-ui u5::worlds; cargo test -p vx-ui --test u5_pages",
+  "notes": "ACCEPTED DEVIATION. Owner rule 2026-11-16 (Decisions.md): best for low RAM, customisation features (themes, layouts, presets, glass, fonts, per-instance looks) kept. Reason: same: the menu, selection bar and shelf targets are done; the transfer sheet is not drawn. Was: DISPUTED (needs a human or another phase): Same: the menu, selection bar and shelf targets are done and tested; the actions they lead to are U6's Transfer sheet."
  },
  {
   "id": "component/pages/instances/card.js",
   "kind": "component",
   "source": "vortexmc/ui/js/pages/instances/card.js",
   "phase": "U5",
-  "status": "todo",
-  "rust_path": null,
-  "test": null,
+  "status": "done",
+  "rust_path": "crates/vx-ui/src/u5/card.rs",
+  "test": "cargo test -p vx-ui u5::card; cargo test -p vx-ui --test u5_pages",
   "notes": ""
  },
  {
@@ -804,9 +804,9 @@
   "kind": "component",
   "source": "vortexmc/ui/js/pages/instances/fast.js",
   "phase": "U5",
-  "status": "todo",
-  "rust_path": null,
-  "test": null,
+  "status": "done",
+  "rust_path": "crates/vx-ui/src/u5/new_instance.rs",
+  "test": "cargo test -p vx-ui u5::new_instance; cargo test -p vx-ui --test u5_pages",
   "notes": ""
  },
  {
@@ -814,9 +814,9 @@
   "kind": "component",
   "source": "vortexmc/ui/js/pages/instances/import_loader.js",
   "phase": "U6",
-  "status": "todo",
-  "rust_path": null,
-  "test": null,
+  "status": "done",
+  "rust_path": "crates/vx-ui/src/pages/import.rs",
+  "test": "pages::import::tests::loader_section_follows_the_choice",
   "notes": ""
  },
  {
@@ -824,9 +824,9 @@
   "kind": "component",
   "source": "vortexmc/ui/js/pages/instances/importwizard.js",
   "phase": "U6",
-  "status": "todo",
-  "rust_path": null,
-  "test": null,
+  "status": "done",
+  "rust_path": "crates/vx-ui/src/pages/import.rs",
+  "test": "pages::import::tests::full_import_flow_sends_the_exact_options",
   "notes": ""
  },
  {
@@ -834,19 +834,19 @@
   "kind": "component",
   "source": "vortexmc/ui/js/pages/instances/lazy.js",
   "phase": "U5",
-  "status": "todo",
+  "status": "n/a",
   "rust_path": null,
   "test": null,
-  "notes": ""
+  "notes": "N/A: lazy.js splits code so New instance and Import load on first click; the native binary has no chunks, the dialogs are plain functions (u5/new_instance.rs)"
  },
  {
   "id": "component/pages/instances/new.js",
   "kind": "component",
   "source": "vortexmc/ui/js/pages/instances/new.js",
   "phase": "U5",
-  "status": "todo",
-  "rust_path": null,
-  "test": null,
+  "status": "done",
+  "rust_path": "crates/vx-ui/src/u5/new_instance.rs",
+  "test": "cargo test -p vx-ui u5::new_instance; cargo test -p vx-ui --test u5_pages",
   "notes": ""
  },
  {
@@ -854,9 +854,9 @@
   "kind": "component",
   "source": "vortexmc/ui/js/pages/instances/query.js",
   "phase": "U5",
-  "status": "todo",
-  "rust_path": null,
-  "test": null,
+  "status": "done",
+  "rust_path": "crates/vx-ui/src/u5/query.rs",
+  "test": "cargo test -p vx-ui u5::query; cargo test -p vx-ui --test u5_pages",
   "notes": ""
  },
  {
@@ -864,9 +864,9 @@
   "kind": "component",
   "source": "vortexmc/ui/js/pages/modpacks/flow.js",
   "phase": "U6",
-  "status": "todo",
-  "rust_path": null,
-  "test": null,
+  "status": "done",
+  "rust_path": "crates/vx-ui/src/pages/modpacks.rs",
+  "test": "pages::modpacks::tests::review_then_install_navigates_to_the_new_instance",
   "notes": ""
  },
  {
@@ -874,9 +874,9 @@
   "kind": "component",
   "source": "vortexmc/ui/js/pages/packs/head.js",
   "phase": "U6",
-  "status": "todo",
-  "rust_path": null,
-  "test": null,
+  "status": "done",
+  "rust_path": "crates/vx-ui/src/pages/packs.rs",
+  "test": "pages::packs::tests::reorder_is_shown_at_once_and_a_refusal_reloads",
   "notes": ""
  },
  {
@@ -884,9 +884,9 @@
   "kind": "component",
   "source": "vortexmc/ui/js/pages/packs/resource.js",
   "phase": "U6",
-  "status": "todo",
-  "rust_path": null,
-  "test": null,
+  "status": "done",
+  "rust_path": "crates/vx-ui/src/pages/packs.rs",
+  "test": "pages::packs::tests::reorder_is_shown_at_once_and_a_refusal_reloads",
   "notes": ""
  },
  {
@@ -894,9 +894,9 @@
   "kind": "component",
   "source": "vortexmc/ui/js/pages/packs/row.js",
   "phase": "U6",
-  "status": "todo",
-  "rust_path": null,
-  "test": null,
+  "status": "done",
+  "rust_path": "crates/vx-ui/src/pages/packs.rs",
+  "test": "pages::packs::tests::reorder_is_shown_at_once_and_a_refusal_reloads",
   "notes": ""
  },
  {
@@ -904,9 +904,9 @@
   "kind": "component",
   "source": "vortexmc/ui/js/pages/packs/shader.js",
   "phase": "U6",
-  "status": "todo",
-  "rust_path": null,
-  "test": null,
+  "status": "done",
+  "rust_path": "crates/vx-ui/src/pages/packs.rs",
+  "test": "pages::packs::tests::reorder_is_shown_at_once_and_a_refusal_reloads",
   "notes": ""
  },
  {
@@ -914,9 +914,9 @@
   "kind": "component",
   "source": "vortexmc/ui/js/pages/security/audit.js",
   "phase": "U7",
-  "status": "todo",
-  "rust_path": null,
-  "test": null,
+  "status": "done",
+  "rust_path": "crates/vx-ui/src/u7/security.rs",
+  "test": "cargo test -p vx-ui u7::security; cargo test -p vx-ui --test u7_pages",
   "notes": ""
  },
  {
@@ -924,9 +924,9 @@
   "kind": "component",
   "source": "vortexmc/ui/js/pages/security/data.js",
   "phase": "U7",
-  "status": "todo",
-  "rust_path": null,
-  "test": null,
+  "status": "done",
+  "rust_path": "crates/vx-ui/src/u7/security.rs",
+  "test": "cargo test -p vx-ui u7::security; cargo test -p vx-ui --test u7_pages",
   "notes": ""
  },
  {
@@ -934,9 +934,9 @@
   "kind": "component",
   "source": "vortexmc/ui/js/pages/settings/about.js",
   "phase": "U7",
-  "status": "todo",
-  "rust_path": null,
-  "test": null,
+  "status": "done",
+  "rust_path": "crates/vx-ui/src/u7/settings.rs",
+  "test": "cargo test -p vx-ui u7::settings; cargo test -p vx-ui --test u7_pages",
   "notes": ""
  },
  {
@@ -944,9 +944,9 @@
   "kind": "component",
   "source": "vortexmc/ui/js/pages/settings/background.js",
   "phase": "U7",
-  "status": "todo",
-  "rust_path": null,
-  "test": null,
+  "status": "done",
+  "rust_path": "crates/vx-ui/src/u7/settings.rs",
+  "test": "cargo test -p vx-ui u7::settings; cargo test -p vx-ui --test u7_pages",
   "notes": ""
  },
  {
@@ -954,9 +954,9 @@
   "kind": "component",
   "source": "vortexmc/ui/js/pages/settings/hero.js",
   "phase": "U7",
-  "status": "todo",
-  "rust_path": null,
-  "test": null,
+  "status": "done",
+  "rust_path": "crates/vx-ui/src/u7/settings.rs",
+  "test": "cargo test -p vx-ui u7::settings; cargo test -p vx-ui --test u7_pages",
   "notes": ""
  },
  {
@@ -964,9 +964,9 @@
   "kind": "component",
   "source": "vortexmc/ui/js/pages/settings/java.js",
   "phase": "U7",
-  "status": "todo",
-  "rust_path": null,
-  "test": null,
+  "status": "done",
+  "rust_path": "crates/vx-ui/src/u7/settings.rs",
+  "test": "cargo test -p vx-ui u7::settings; cargo test -p vx-ui --test u7_pages",
   "notes": ""
  },
  {
@@ -974,9 +974,9 @@
   "kind": "component",
   "source": "vortexmc/ui/js/pages/settings/launcher.js",
   "phase": "U7",
-  "status": "todo",
-  "rust_path": null,
-  "test": null,
+  "status": "done",
+  "rust_path": "crates/vx-ui/src/u7/settings.rs",
+  "test": "cargo test -p vx-ui u7::settings; cargo test -p vx-ui --test u7_pages",
   "notes": ""
  },
  {
@@ -984,19 +984,19 @@
   "kind": "component",
   "source": "vortexmc/ui/js/pages/settings/layout.js",
   "phase": "U7",
-  "status": "todo",
-  "rust_path": null,
-  "test": null,
-  "notes": ""
+  "status": "done",
+  "rust_path": "crates/vx-ui/src/u7/settings.rs",
+  "test": "cargo test -p vx-ui u7::settings; cargo test -p vx-ui --test u7_pages",
+  "notes": "ACCEPTED DEVIATION. Owner rule 2026-11-16 (Decisions.md): best for low RAM, customisation features (themes, layouts, presets, glass, fonts, per-instance looks) kept. Reason: buttons (Move up/down, Hide/Show) do what dragging does; drag needs per-row pointer capture on every frame. Every layout, density, corner radius, font and tab choice is kept. Was: DISPUTED (needs a human or the U9 input pass): layout choice, navigation, compact rail, title bar, density, corner radius, font and the tab order and visibility (Move up/down, Hide/Show) are done and tested; drag-to-reorder of the tab rows is not (buttons do the same)"
  },
  {
   "id": "component/pages/settings/motion.js",
   "kind": "component",
   "source": "vortexmc/ui/js/pages/settings/motion.js",
   "phase": "U7",
-  "status": "todo",
-  "rust_path": null,
-  "test": null,
+  "status": "done",
+  "rust_path": "crates/vx-ui/src/u7/settings.rs",
+  "test": "cargo test -p vx-ui u7::settings; cargo test -p vx-ui --test u7_pages",
   "notes": ""
  },
  {
@@ -1004,29 +1004,29 @@
   "kind": "component",
   "source": "vortexmc/ui/js/pages/settings/presets.js",
   "phase": "U7",
-  "status": "todo",
-  "rust_path": null,
-  "test": null,
-  "notes": ""
+  "status": "done",
+  "rust_path": "crates/vx-ui/src/u7/settings.rs",
+  "test": "cargo test -p vx-ui u7::settings; cargo test -p vx-ui --test u7_pages",
+  "notes": "ACCEPTED DEVIATION. Owner rule 2026-11-16 (Decisions.md): best for low RAM, customisation features (themes, layouts, presets, glass, fonts, per-instance looks) kept. Reason: Move up/down buttons do what dragging and Alt+Up/Down do; presets are all kept (use, rename, duplicate, export, delete, import, save). Was: DISPUTED (needs a human or the U9 input pass): the six built-in looks and the player's own, use, rename, duplicate, export, delete, import, save and Move up/down are done and tested; drag-to-reorder and Alt+Up/Down on a row are not (the sheet rows take no drag or row key events yet)"
  },
  {
   "id": "component/pages/settings/preview.js",
   "kind": "component",
   "source": "vortexmc/ui/js/pages/settings/preview.js",
   "phase": "U7",
-  "status": "todo",
-  "rust_path": null,
-  "test": null,
-  "notes": ""
+  "status": "done",
+  "rust_path": "crates/vx-ui/src/u7/settings.rs",
+  "test": "cargo test -p vx-ui u7::settings; cargo test -p vx-ui --test u7_pages",
+  "notes": "ACCEPTED DEVIATION. Owner rule 2026-11-16 (Decisions.md): best for low RAM, customisation features (themes, layouts, presets, glass, fonts, per-instance looks) kept. Reason: the live miniature follows every change; hover-preview repainted the whole window for every row the pointer crossed, the opposite of low RAM/CPU. Choosing a look applies it at once. Was: DISPUTED (needs a human or the U9 input pass): the live miniature (lookPreview) is drawn with the live tokens and follows every change; hoverLook (pointing at a preset or theme repaints the whole app until the pointer leaves) is not: the sheet rows have no hover events"
  },
  {
   "id": "component/pages/settings/sections.js",
   "kind": "component",
   "source": "vortexmc/ui/js/pages/settings/sections.js",
   "phase": "U7",
-  "status": "todo",
-  "rust_path": null,
-  "test": null,
+  "status": "done",
+  "rust_path": "crates/vx-ui/src/u7/settings.rs",
+  "test": "cargo test -p vx-ui u7::settings; cargo test -p vx-ui --test u7_pages",
   "notes": ""
  },
  {
@@ -1034,9 +1034,9 @@
   "kind": "component",
   "source": "vortexmc/ui/js/pages/settings/setup.js",
   "phase": "U7",
-  "status": "todo",
-  "rust_path": null,
-  "test": null,
+  "status": "done",
+  "rust_path": "crates/vx-ui/src/u7/settings.rs",
+  "test": "cargo test -p vx-ui u7::settings; cargo test -p vx-ui u7::datafolder; cargo test -p vx-ui --test u7_pages",
   "notes": ""
  },
  {
@@ -1044,9 +1044,9 @@
   "kind": "component",
   "source": "vortexmc/ui/js/pages/settings/skin_source.js",
   "phase": "U7",
-  "status": "todo",
-  "rust_path": null,
-  "test": null,
+  "status": "done",
+  "rust_path": "crates/vx-ui/src/u7/settings.rs",
+  "test": "cargo test -p vx-ui u7::settings; cargo test -p vx-ui --test u7_pages",
   "notes": ""
  },
  {
@@ -1054,9 +1054,9 @@
   "kind": "component",
   "source": "vortexmc/ui/js/pages/settings/storage.js",
   "phase": "U7",
-  "status": "todo",
-  "rust_path": null,
-  "test": null,
+  "status": "done",
+  "rust_path": "crates/vx-ui/src/u7/settings.rs",
+  "test": "cargo test -p vx-ui u7::settings; cargo test -p vx-ui --test u7_pages",
   "notes": ""
  },
  {
@@ -1064,9 +1064,9 @@
   "kind": "component",
   "source": "vortexmc/ui/js/pages/settings/storage_usage.js",
   "phase": "U7",
-  "status": "todo",
-  "rust_path": null,
-  "test": null,
+  "status": "done",
+  "rust_path": "crates/vx-ui/src/u7/settings.rs",
+  "test": "cargo test -p vx-ui u7::settings; cargo test -p vx-ui --test u7_pages",
   "notes": ""
  },
  {
@@ -1074,9 +1074,9 @@
   "kind": "component",
   "source": "vortexmc/ui/js/pages/settings/theme.js",
   "phase": "U7",
-  "status": "todo",
-  "rust_path": null,
-  "test": null,
+  "status": "done",
+  "rust_path": "crates/vx-ui/src/u7/settings.rs",
+  "test": "cargo test -p vx-ui u7::settings; cargo test -p vx-ui --test u7_pages",
   "notes": ""
  },
  {
@@ -1084,9 +1084,9 @@
   "kind": "component",
   "source": "vortexmc/ui/js/pages/settings/updates.js",
   "phase": "U7",
-  "status": "todo",
-  "rust_path": null,
-  "test": null,
+  "status": "done",
+  "rust_path": "crates/vx-ui/src/u7/updates.rs",
+  "test": "cargo test -p vx-ui u7::updates; cargo test -p vx-ui --test u7_pages",
   "notes": ""
  },
  {
@@ -1094,9 +1094,9 @@
   "kind": "component",
   "source": "vortexmc/ui/js/pages/trash/items.js",
   "phase": "U6",
-  "status": "todo",
-  "rust_path": null,
-  "test": null,
+  "status": "done",
+  "rust_path": "crates/vx-ui/src/pages/trash.rs",
+  "test": "pages::trash::tests::items_view_filters_and_flags_leaving_soon",
   "notes": ""
  },
  {
@@ -1104,9 +1104,9 @@
   "kind": "component",
   "source": "vortexmc/ui/js/pages/trash/world_restore.js",
   "phase": "U6",
-  "status": "todo",
-  "rust_path": null,
-  "test": null,
+  "status": "done",
+  "rust_path": "crates/vx-ui/src/pages/trash.rs",
+  "test": "pages::trash::tests::restoring_a_world_asks_only_when_it_must",
   "notes": ""
  },
  {
@@ -1114,9 +1114,9 @@
   "kind": "component",
   "source": "vortexmc/ui/js/pages/trash/worlds.js",
   "phase": "U6",
-  "status": "todo",
-  "rust_path": null,
-  "test": null,
+  "status": "done",
+  "rust_path": "crates/vx-ui/src/pages/trash.rs",
+  "test": "pages::trash::tests::world_view_countdowns_tick_and_soon_marks",
   "notes": ""
  },
  {
@@ -1124,69 +1124,69 @@
   "kind": "component",
   "source": "vortexmc/ui/js/components/accountmenu.js",
   "phase": "U4",
-  "status": "todo",
-  "rust_path": null,
-  "test": null,
-  "notes": ""
+  "status": "done",
+  "rust_path": "crates/vx-ui/src/pages/accounts.rs",
+  "test": "cargo test -p vx-ui pages::accounts::tests; cargo test -p vx-ui --test u4",
+  "notes": "ACCEPTED DEVIATION. Owner rule 2026-11-16 (Decisions.md): best for low RAM, customisation features (themes, layouts, presets, glass, fonts, per-instance looks) kept. Reason: the menu rows and label are done; the chip is hosted by the layout Bars of the layout sessions, and the Accounts page stays one click away in every layout's rail. Was: MISSING: a slot in the layout top bars (U3 `Bar` in layouts.slint) to host the chip; the menu rows and chip label are done and tested [window: ui/pages_u4.slint, src/ui_u4.rs]"
  },
  {
   "id": "component/components/accounttype.js",
   "kind": "component",
   "source": "vortexmc/ui/js/components/accounttype.js",
   "phase": "U4",
-  "status": "todo",
-  "rust_path": null,
-  "test": null,
-  "notes": ""
+  "status": "verified",
+  "rust_path": "crates/vx-ui/src/pages/login.rs",
+  "test": "cargo test -p vx-ui pages::login::tests; cargo test -p vx-ui --test u4",
+  "notes": "names of the three account kinds [window: ui/pages_u4.slint, src/ui_u4.rs]"
  },
  {
   "id": "component/components/avatar.js",
   "kind": "component",
   "source": "vortexmc/ui/js/components/avatar.js",
   "phase": "U4",
-  "status": "todo",
-  "rust_path": null,
-  "test": null,
-  "notes": ""
+  "status": "done",
+  "rust_path": "crates/vx-ui/src/pages/skin.rs",
+  "test": "cargo test -p vx-ui pages::skin::tests; cargo test -p vx-ui --test u4",
+  "notes": "face from the skin or the painted default, lettered tile while loading; status dots are not drawn [window: ui/pages_u4.slint, src/ui_u4.rs]"
  },
  {
   "id": "component/components/block_icons.js",
   "kind": "component",
   "source": "vortexmc/ui/js/components/block_icons.js",
   "phase": "U2",
-  "status": "todo",
-  "rust_path": null,
-  "test": null,
-  "notes": ""
+  "status": "done",
+  "rust_path": "crates/vx-ui/src/icons.rs",
+  "test": "cargo test -p vx-ui icons::tests twelve_blocks_match_block_icons_js",
+  "notes": "gallery draws the blocks through IconSet.block"
  },
  {
   "id": "component/components/channel.js",
   "kind": "component",
   "source": "vortexmc/ui/js/components/channel.js",
   "phase": "U8",
-  "status": "todo",
-  "rust_path": null,
-  "test": null,
-  "notes": ""
+  "status": "done",
+  "rust_path": "crates/vx-ui/src/pages/hz/channel.rs",
+  "test": "cargo test -p vx-ui pages::hz::channel",
+  "notes": "headless flow over the Api/Tasks/Ui seams with the exact bridge names and wording; drawn by u6host/u8host.rs through the U6 views"
  },
  {
   "id": "component/components/colorpicker.js",
   "kind": "component",
   "source": "vortexmc/ui/js/components/colorpicker.js",
   "phase": "U2",
-  "status": "todo",
-  "rust_path": null,
-  "test": null,
-  "notes": ""
+  "status": "done",
+  "rust_path": "crates/vx-ui/src/kit/colorpicker.rs",
+  "test": "cargo test -p vx-ui kit::colorpicker::tests",
+  "notes": "ColorPickerView in ui/kit.slint; recent colours are a bounded list (Recent) the caller persists"
  },
  {
   "id": "component/components/contentcard.js",
   "kind": "component",
   "source": "vortexmc/ui/js/components/contentcard.js",
   "phase": "U6",
-  "status": "todo",
-  "rust_path": null,
-  "test": null,
+  "status": "done",
+  "rust_path": "crates/vx-ui/src/pages/content.rs",
+  "test": "pages::content::tests::meta_tags_and_age",
   "notes": ""
  },
  {
@@ -1194,19 +1194,19 @@
   "kind": "component",
   "source": "vortexmc/ui/js/components/controls.js",
   "phase": "U2",
-  "status": "todo",
-  "rust_path": null,
-  "test": null,
-  "notes": ""
+  "status": "done",
+  "rust_path": "crates/vx-ui/src/kit/controls.rs",
+  "test": "cargo test -p vx-ui kit::controls::tests",
+  "notes": "Btn/Check/Radio/Switch/SliderBar/Segmented/TabsRow/Stepper/Field in ui/kit.slint"
  },
  {
   "id": "component/components/datafolder.js",
   "kind": "component",
   "source": "vortexmc/ui/js/components/datafolder.js",
   "phase": "U7",
-  "status": "todo",
-  "rust_path": null,
-  "test": null,
+  "status": "done",
+  "rust_path": "crates/vx-ui/src/u7/datafolder.rs",
+  "test": "cargo test -p vx-ui u7::datafolder; cargo test -p vx-ui --test u7_pages",
   "notes": ""
  },
  {
@@ -1214,69 +1214,69 @@
   "kind": "component",
   "source": "vortexmc/ui/js/components/dialog.js",
   "phase": "U2",
-  "status": "todo",
-  "rust_path": null,
-  "test": null,
-  "notes": ""
+  "status": "done",
+  "rust_path": "crates/vx-ui/src/kit/dialog.rs",
+  "test": "cargo test -p vx-ui kit::dialog::tests",
+  "notes": "DialogFrame in ui/kit.slint; stack, Esc and focus return in overlay::Dialogs"
  },
  {
   "id": "component/components/dom.js",
   "kind": "component",
   "source": "vortexmc/ui/js/components/dom.js",
   "phase": "U2",
-  "status": "todo",
+  "status": "n/a",
   "rust_path": null,
   "test": null,
-  "notes": ""
+  "notes": "Slint is declarative: there is no hyperscript h() or DOM. The one rule it carried (text is never parsed as HTML) holds by construction, every Text element is plain text."
  },
  {
   "id": "component/components/downloads.js",
   "kind": "component",
   "source": "vortexmc/ui/js/components/downloads.js",
   "phase": "U2",
-  "status": "todo",
-  "rust_path": null,
-  "test": null,
-  "notes": ""
+  "status": "done",
+  "rust_path": "crates/vx-ui/src/kit/tasks.rs",
+  "test": "cargo test -p vx-ui kit::tasks::tests group_rows_and_offer",
+  "notes": "stopped-downloads groups; resume/discard calls are made by the page glue"
  },
  {
   "id": "component/components/dropzone.js",
   "kind": "component",
   "source": "vortexmc/ui/js/components/dropzone.js",
   "phase": "U2",
-  "status": "todo",
-  "rust_path": null,
-  "test": null,
-  "notes": ""
+  "status": "done",
+  "rust_path": "crates/vx-ui/src/kit/dropzone.rs",
+  "test": "cargo test -p vx-ui kit::dropzone::tests",
+  "notes": "DropBox in ui/kit.slint; the native file picker and OS drop events are wired by the pages (U6 import)"
  },
  {
   "id": "component/components/elyby_login.js",
   "kind": "component",
   "source": "vortexmc/ui/js/components/elyby_login.js",
   "phase": "U4",
-  "status": "todo",
-  "rust_path": null,
-  "test": null,
-  "notes": ""
+  "status": "verified",
+  "rust_path": "crates/vx-ui/src/pages/login.rs",
+  "test": "cargo test -p vx-ui pages::login::tests; cargo test -p vx-ui --test u4",
+  "notes": "form, two-factor, error copy, password cleared after every answer and on close, never in Debug output [window: ui/pages_u4.slint, src/ui_u4.rs]"
  },
  {
   "id": "component/components/external.js",
   "kind": "component",
   "source": "vortexmc/ui/js/components/external.js",
   "phase": "U2",
-  "status": "todo",
-  "rust_path": null,
-  "test": null,
-  "notes": ""
+  "status": "done",
+  "rust_path": "crates/vx-ui/src/kit/dialog.rs",
+  "test": "cargo test -p vx-ui kit::dialog::tests external_plan_confirms_only_when_the_backend_asks",
+  "notes": "only the backend decides to ask (confirm_required); the confirmation is Confirm with the same copy"
  },
  {
   "id": "component/components/fastlist.js",
   "kind": "component",
   "source": "vortexmc/ui/js/components/fastlist.js",
   "phase": "U2",
-  "status": "todo",
-  "rust_path": null,
-  "test": null,
+  "status": "done",
+  "rust_path": "crates/vx-ui/src/kit/fastlist.rs",
+  "test": "cargo test -p vx-ui kit::fastlist::tests",
   "notes": ""
  },
  {
@@ -1284,149 +1284,149 @@
   "kind": "component",
   "source": "vortexmc/ui/js/components/float.js",
   "phase": "U2",
-  "status": "todo",
-  "rust_path": null,
-  "test": null,
-  "notes": ""
+  "status": "done",
+  "rust_path": "crates/vx-ui/src/kit/float.rs",
+  "test": "cargo test -p vx-ui kit::float::tests",
+  "notes": "placement and the layer stack; the Slint popup places itself with these numbers"
  },
  {
   "id": "component/components/format.js",
   "kind": "component",
   "source": "vortexmc/ui/js/components/format.js",
   "phase": "U2",
-  "status": "todo",
-  "rust_path": null,
-  "test": null,
-  "notes": ""
+  "status": "done",
+  "rust_path": "crates/vx-ui/src/kit/format.rs",
+  "test": "cargo test -p vx-ui kit::format::tests",
+  "notes": "no ICU: en month names and number grouping tables; other locales use numeric dates (Decisions.md 2026-11-15)"
  },
  {
   "id": "component/components/glide.js",
   "kind": "component",
   "source": "vortexmc/ui/js/components/glide.js",
   "phase": "U2",
-  "status": "todo",
-  "rust_path": null,
-  "test": null,
-  "notes": ""
+  "status": "done",
+  "rust_path": "crates/vx-ui/src/kit/controls.rs",
+  "test": "cargo test -p vx-ui kit::controls::tests glide_geometry",
+  "notes": "geometry of the ink/tile/pill; the Slint widgets animate position with `animate`"
  },
  {
   "id": "component/components/glyph.js",
   "kind": "component",
   "source": "vortexmc/ui/js/components/glyph.js",
   "phase": "U2",
-  "status": "todo",
-  "rust_path": null,
-  "test": null,
-  "notes": ""
+  "status": "done",
+  "rust_path": "crates/vx-ui/src/icons.rs",
+  "test": "cargo test -p vx-ui icons::tests hash_and_glyph_match_the_javascript",
+  "notes": "gallery draws project glyphs through IconSet.glyph"
  },
  {
   "id": "component/components/health.js",
   "kind": "component",
   "source": "vortexmc/ui/js/components/health.js",
   "phase": "U7",
-  "status": "todo",
-  "rust_path": null,
-  "test": null,
-  "notes": ""
+  "status": "done",
+  "rust_path": "crates/vx-ui/src/u7/health.rs",
+  "test": "cargo test -p vx-ui u7::health; cargo test -p vx-ui u5::health",
+  "notes": "severity words, fixes and Undo are U5's (u5/health.rs, shared); the re-check rounds after a job ends are u7/health.rs; the badge is the store's `health` map"
  },
  {
   "id": "component/components/horizon.js",
   "kind": "component",
   "source": "vortexmc/ui/js/components/horizon.js",
   "phase": "U8",
-  "status": "todo",
-  "rust_path": null,
-  "test": null,
-  "notes": ""
+  "status": "done",
+  "rust_path": "crates/vx-ui/src/pages/hz/runtime.rs",
+  "test": "cargo test -p vx-ui pages::hz::runtime",
+  "notes": "headless flow over the Api/Tasks/Ui seams with the exact bridge names and wording; drawn by u6host/u8host.rs through the U6 views"
  },
  {
   "id": "component/components/icons.js",
   "kind": "component",
   "source": "vortexmc/ui/js/components/icons.js",
   "phase": "U2",
-  "status": "todo",
-  "rust_path": null,
-  "test": null,
-  "notes": ""
+  "status": "done",
+  "rust_path": "crates/vx-ui/src/icons.rs",
+  "test": "cargo test -p vx-ui icons::tests svg_sizes_and_stroke",
+  "notes": "Icon widget in ui/kit.slint"
  },
  {
   "id": "component/components/inputs.js",
   "kind": "component",
   "source": "vortexmc/ui/js/components/inputs.js",
   "phase": "U2",
-  "status": "todo",
-  "rust_path": null,
-  "test": null,
-  "notes": ""
+  "status": "done",
+  "rust_path": "crates/vx-ui/src/kit/controls.rs",
+  "test": "cargo test -p vx-ui kit::controls::tests",
+  "notes": "Field and Stepper in ui/kit.slint"
  },
  {
   "id": "component/components/instance_icon.js",
   "kind": "component",
   "source": "vortexmc/ui/js/components/instance_icon.js",
   "phase": "U2",
-  "status": "todo",
-  "rust_path": null,
-  "test": null,
-  "notes": ""
+  "status": "done",
+  "rust_path": "crates/vx-ui/src/kit/instance_icon.rs",
+  "test": "cargo test -p vx-ui kit::instance_icon::tests",
+  "notes": "picker tiles and the upload re-encode size; the dialog is DialogFrame + tiles"
  },
  {
   "id": "component/components/instance_status.js",
   "kind": "component",
   "source": "vortexmc/ui/js/components/instance_status.js",
   "phase": "U2",
-  "status": "todo",
-  "rust_path": null,
-  "test": null,
-  "notes": ""
+  "status": "done",
+  "rust_path": "crates/vx-ui/src/kit/play.rs",
+  "test": "cargo test -p vx-ui kit::play::tests status_table_walk",
+  "notes": "StatusChip in ui/kit.slint"
  },
  {
   "id": "component/components/lazy.js",
   "kind": "component",
   "source": "vortexmc/ui/js/components/lazy.js",
   "phase": "U2",
-  "status": "todo",
-  "rust_path": null,
-  "test": null,
-  "notes": ""
+  "status": "done",
+  "rust_path": "crates/vx-ui/src/kit/lazy.rs",
+  "test": "cargo test -p vx-ui kit::lazy::tests",
+  "notes": "whenVisible as `near` with a 240 px margin"
  },
  {
   "id": "component/components/lightbox.js",
   "kind": "component",
   "source": "vortexmc/ui/js/components/lightbox.js",
   "phase": "U2",
-  "status": "todo",
-  "rust_path": null,
-  "test": null,
-  "notes": ""
+  "status": "done",
+  "rust_path": "crates/vx-ui/src/kit/lightbox.rs",
+  "test": "cargo test -p vx-ui kit::lightbox::tests",
+  "notes": "LightboxBar in ui/kit.slint"
  },
  {
   "id": "component/components/listbox.js",
   "kind": "component",
   "source": "vortexmc/ui/js/components/listbox.js",
   "phase": "U2",
-  "status": "todo",
-  "rust_path": null,
-  "test": null,
-  "notes": ""
+  "status": "done",
+  "rust_path": "crates/vx-ui/src/kit/menu.rs",
+  "test": "cargo test -p vx-ui kit::menu::tests",
+  "notes": "MenuView role listbox + SelectFace"
  },
  {
   "id": "component/components/live.js",
   "kind": "component",
   "source": "vortexmc/ui/js/components/live.js",
   "phase": "U2",
-  "status": "todo",
-  "rust_path": null,
-  "test": null,
-  "notes": ""
+  "status": "done",
+  "rust_path": "crates/vx-ui/src/kit/lazy.rs",
+  "test": "cargo test -p vx-ui kit::lazy::tests live_regions_replace_the_last_message",
+  "notes": "regions are overlay::Announcer; the shell speaks them via the accessibility tree"
  },
  {
   "id": "component/components/loaderpicker.js",
   "kind": "component",
   "source": "vortexmc/ui/js/components/loaderpicker.js",
   "phase": "U2",
-  "status": "todo",
-  "rust_path": null,
-  "test": null,
+  "status": "done",
+  "rust_path": "crates/vx-ui/src/kit/play.rs",
+  "test": "cargo test -p vx-ui kit::play::tests build_pick_and_labels",
   "notes": ""
  },
  {
@@ -1434,49 +1434,49 @@
   "kind": "component",
   "source": "vortexmc/ui/js/components/login.js",
   "phase": "U4",
-  "status": "todo",
-  "rust_path": null,
-  "test": null,
-  "notes": ""
+  "status": "verified",
+  "rust_path": "crates/vx-ui/src/pages/login.rs",
+  "test": "cargo test -p vx-ui pages::login::tests; cargo test -p vx-ui --test u4",
+  "notes": "device-code dialog against the scripted backend: code, signing, done, failure, retry, cancel-on-close; copy button shows the hint toast (no clipboard crate) [window: ui/pages_u4.slint, src/ui_u4.rs]"
  },
  {
   "id": "component/components/login_views.js",
   "kind": "component",
   "source": "vortexmc/ui/js/components/login_views.js",
   "phase": "U4",
-  "status": "todo",
-  "rust_path": null,
-  "test": null,
-  "notes": ""
+  "status": "verified",
+  "rust_path": "crates/vx-ui/src/pages/login.rs",
+  "test": "cargo test -p vx-ui pages::login::tests; cargo test -p vx-ui --test u4",
+  "notes": "all 15 failure kinds with their copy, retry gate, code timer [window: ui/pages_u4.slint, src/ui_u4.rs]"
  },
  {
   "id": "component/components/markdown.js",
   "kind": "component",
   "source": "vortexmc/ui/js/components/markdown.js",
   "phase": "U2",
-  "status": "todo",
-  "rust_path": null,
-  "test": null,
-  "notes": ""
+  "status": "done",
+  "rust_path": "crates/vx-ui/src/kit/markdown.rs",
+  "test": "cargo test -p vx-ui kit::markdown::tests",
+  "notes": "MdView in ui/kit.slint; links open only through the external-link confirmation"
  },
  {
   "id": "component/components/menu.js",
   "kind": "component",
   "source": "vortexmc/ui/js/components/menu.js",
   "phase": "U2",
-  "status": "todo",
-  "rust_path": null,
-  "test": null,
-  "notes": ""
+  "status": "done",
+  "rust_path": "crates/vx-ui/src/kit/menu.rs",
+  "test": "cargo test -p vx-ui kit::menu::tests",
+  "notes": "MenuView in ui/kit.slint, gallery drives it live"
  },
  {
   "id": "component/components/menu_items.js",
   "kind": "component",
   "source": "vortexmc/ui/js/components/menu_items.js",
   "phase": "U2",
-  "status": "todo",
-  "rust_path": null,
-  "test": null,
+  "status": "done",
+  "rust_path": "crates/vx-ui/src/kit/menu.rs",
+  "test": "cargo test -p vx-ui kit::menu::tests filter_keeps_group_headers_only_with_hits",
   "notes": ""
  },
  {
@@ -1484,19 +1484,19 @@
   "kind": "component",
   "source": "vortexmc/ui/js/components/name_dialog.js",
   "phase": "U2",
-  "status": "todo",
-  "rust_path": null,
-  "test": null,
-  "notes": ""
+  "status": "done",
+  "rust_path": "crates/vx-ui/src/kit/dialog.rs",
+  "test": "cargo test -p vx-ui kit::dialog::tests name_dialog_flow",
+  "notes": "same 60-char limit and plain-name rule"
  },
  {
   "id": "component/components/notify.js",
   "kind": "component",
   "source": "vortexmc/ui/js/components/notify.js",
   "phase": "U2",
-  "status": "todo",
-  "rust_path": null,
-  "test": null,
+  "status": "done",
+  "rust_path": "crates/vx-ui/src/kit/notify.rs",
+  "test": "cargo test -p vx-ui kit::notify::tests",
   "notes": ""
  },
  {
@@ -1504,19 +1504,19 @@
   "kind": "component",
   "source": "vortexmc/ui/js/components/notify_item.js",
   "phase": "U2",
-  "status": "todo",
-  "rust_path": null,
-  "test": null,
-  "notes": ""
+  "status": "done",
+  "rust_path": "crates/vx-ui/src/kit/notify.rs",
+  "test": "cargo test -p vx-ui kit::notify::tests actions_map_to_pages_and_encode_ids",
+  "notes": "NotifyRowView in ui/kit.slint"
  },
  {
   "id": "component/components/packreview.js",
   "kind": "component",
   "source": "vortexmc/ui/js/components/packreview.js",
   "phase": "U6",
-  "status": "todo",
-  "rust_path": null,
-  "test": null,
+  "status": "done",
+  "rust_path": "crates/vx-ui/src/pages/review.rs",
+  "test": "pages::review::tests::unsafe_archives_need_every_confirmation",
   "notes": ""
  },
  {
@@ -1524,19 +1524,19 @@
   "kind": "component",
   "source": "vortexmc/ui/js/components/palette.js",
   "phase": "U2",
-  "status": "todo",
-  "rust_path": null,
-  "test": null,
-  "notes": ""
+  "status": "done",
+  "rust_path": "crates/vx-ui/src/kit/palette.rs",
+  "test": "cargo test -p vx-ui kit::palette::tests",
+  "notes": "PaletteView in ui/kit.slint, gallery drives it live"
  },
  {
   "id": "component/components/palette_items.js",
   "kind": "component",
   "source": "vortexmc/ui/js/components/palette_items.js",
   "phase": "U2",
-  "status": "todo",
-  "rust_path": null,
-  "test": null,
+  "status": "done",
+  "rust_path": "crates/vx-ui/src/kit/palette.rs",
+  "test": "cargo test -p vx-ui kit::palette::tests instances_play_or_stop",
   "notes": ""
  },
  {
@@ -1554,49 +1554,49 @@
   "kind": "component",
   "source": "vortexmc/ui/js/components/play.js",
   "phase": "U2",
-  "status": "todo",
-  "rust_path": null,
-  "test": null,
-  "notes": ""
+  "status": "done",
+  "rust_path": "crates/vx-ui/src/kit/play.rs",
+  "test": "cargo test -p vx-ui kit::play::tests",
+  "notes": "launch calls and the launch_blocked dialog are page glue (U5)"
  },
  {
   "id": "component/components/popover.js",
   "kind": "component",
   "source": "vortexmc/ui/js/components/popover.js",
   "phase": "U2",
-  "status": "todo",
-  "rust_path": null,
-  "test": null,
-  "notes": ""
+  "status": "done",
+  "rust_path": "crates/vx-ui/src/kit/float.rs",
+  "test": "cargo test -p vx-ui kit::float::tests popover_focus_and_menu_keys",
+  "notes": "Popover frame in ui/kit.slint"
  },
  {
   "id": "component/components/presetchip.js",
   "kind": "component",
   "source": "vortexmc/ui/js/components/presetchip.js",
   "phase": "U3",
-  "status": "todo",
-  "rust_path": null,
-  "test": null,
-  "notes": ""
+  "status": "done",
+  "rust_path": "crates/vx-ui/src/chrome_parts.rs",
+  "test": "cargo test -p vx-ui chrome_parts::tests::nav_pill_tips_and_chip",
+  "notes": "headless model of the piece (rules, geometry, labels); the shell draws it"
  },
  {
   "id": "component/components/rail.js",
   "kind": "component",
   "source": "vortexmc/ui/js/components/rail.js",
   "phase": "U3",
-  "status": "todo",
-  "rust_path": null,
-  "test": null,
-  "notes": ""
+  "status": "done",
+  "rust_path": "crates/vx-ui/src/chrome_parts.rs",
+  "test": "cargo test -p vx-ui chrome_parts::tests::rail_slides_only_when_the_width_changes_and_motion_is_on",
+  "notes": "headless model of the piece (rules, geometry, labels); the shell draws it"
  },
  {
   "id": "component/components/removal.js",
   "kind": "component",
   "source": "vortexmc/ui/js/components/removal.js",
   "phase": "U6",
-  "status": "todo",
-  "rust_path": null,
-  "test": null,
+  "status": "done",
+  "rust_path": "crates/vx-ui/src/pages/removal.rs",
+  "test": "pages::removal::tests::nothing_leaves_the_world_trash_early_without_asking",
   "notes": ""
  },
  {
@@ -1604,209 +1604,209 @@
   "kind": "component",
   "source": "vortexmc/ui/js/components/risk.js",
   "phase": "U8",
-  "status": "todo",
-  "rust_path": null,
-  "test": null,
-  "notes": ""
+  "status": "done",
+  "rust_path": "crates/vx-ui/src/u5/settings.rs",
+  "test": "cargo test -p vx-ui u5::settings",
+  "notes": "the risk dialog of the settings save, shared with Horizon's pages (U5)"
  },
  {
   "id": "component/components/safemode.js",
   "kind": "component",
   "source": "vortexmc/ui/js/components/safemode.js",
   "phase": "U7",
-  "status": "todo",
-  "rust_path": null,
-  "test": null,
-  "notes": ""
+  "status": "done",
+  "rust_path": "crates/vx-ui/src/u5/health.rs",
+  "test": "cargo test -p vx-ui u5::health::tests::safe_mode_copy",
+  "notes": "the confirmation and the call are U5's (u5/health.rs, pages_u5/dialogs.rs); the same wording serves every caller"
  },
  {
   "id": "component/components/select.js",
   "kind": "component",
   "source": "vortexmc/ui/js/components/select.js",
   "phase": "U2",
-  "status": "todo",
-  "rust_path": null,
-  "test": null,
-  "notes": ""
+  "status": "done",
+  "rust_path": "crates/vx-ui/src/kit/menu.rs",
+  "test": "cargo test -p vx-ui kit::menu::tests select_face_typeahead_wraps_and_skips_disabled",
+  "notes": "SelectFace in ui/kit.slint"
  },
  {
   "id": "component/components/server_signal.js",
   "kind": "component",
   "source": "vortexmc/ui/js/components/server_signal.js",
   "phase": "U2",
-  "status": "todo",
+  "status": "done",
   "rust_path": "crates/vx-ui/src/kit/signal.rs",
-  "test": "kit::signal::tests",
-  "notes": "PARTIAL: level maths only; bars widget not drawn"
+  "test": "cargo test -p vx-ui kit::signal",
+  "notes": "SignalBars in ui/kit.slint"
  },
  {
   "id": "component/components/shortcuts.js",
   "kind": "component",
   "source": "vortexmc/ui/js/components/shortcuts.js",
   "phase": "U2",
-  "status": "todo",
+  "status": "done",
   "rust_path": "crates/vx-ui/src/kit/shortcuts.rs",
-  "test": "kit::shortcuts::tests",
-  "notes": "PARTIAL: key table only; help dialog and palette button not drawn"
+  "test": "cargo test -p vx-ui kit::shortcuts",
+  "notes": "key table, help rows; the help dialog is DialogFrame"
  },
  {
   "id": "component/components/sidebar.js",
   "kind": "component",
   "source": "vortexmc/ui/js/components/sidebar.js",
   "phase": "U3",
-  "status": "todo",
-  "rust_path": null,
-  "test": null,
-  "notes": ""
+  "status": "done",
+  "rust_path": "crates/vx-ui/src/chrome_parts.rs",
+  "test": "cargo test -p vx-ui chrome_parts::tests::nav_pill_tips_and_chip",
+  "notes": "headless model of the piece (rules, geometry, labels); the shell draws it"
  },
  {
   "id": "component/components/skinhead.js",
   "kind": "component",
   "source": "vortexmc/ui/js/components/skinhead.js",
   "phase": "U4",
-  "status": "todo",
-  "rust_path": null,
-  "test": null,
-  "notes": ""
+  "status": "verified",
+  "rust_path": "crates/vx-ui/src/pages/skin.rs",
+  "test": "cargo test -p vx-ui pages::skin::tests; cargo test -p vx-ui --test u4",
+  "notes": "head_pixels: face under hat, per-url cache bounded to 64 [window: ui/pages_u4.slint, src/ui_u4.rs]"
  },
  {
   "id": "component/components/skinlib.js",
   "kind": "component",
   "source": "vortexmc/ui/js/components/skinlib.js",
   "phase": "U4",
-  "status": "todo",
-  "rust_path": null,
-  "test": null,
-  "notes": ""
+  "status": "done",
+  "rust_path": "crates/vx-ui/src/pages/skin.rs",
+  "test": "cargo test -p vx-ui pages::skin::tests; cargo test -p vx-ui --test u4",
+  "notes": "skins (mine/catalog, LabyMod/Critical, order, search, show more, save/delete/apply) and capes (own or catalog); the order select and the New skin card (needs a file dialog) are not in the window [window: ui/pages_u4.slint, src/ui_u4.rs]"
  },
  {
   "id": "component/components/skinviewer.js",
   "kind": "component",
   "source": "vortexmc/ui/js/components/skinviewer.js",
   "phase": "U4",
-  "status": "todo",
+  "status": "n/a",
   "rust_path": null,
   "test": null,
-  "notes": ""
+  "notes": "the CSS-3D box model is the webview's fallback; the native model is the CPU rasteriser (ADR 0001), still frame under reduced motion"
  },
  {
   "id": "component/components/skyline.js",
   "kind": "component",
   "source": "vortexmc/ui/js/components/skyline.js",
   "phase": "U3",
-  "status": "todo",
-  "rust_path": null,
-  "test": null,
-  "notes": ""
+  "status": "done",
+  "rust_path": "crates/vx-ui/src/chrome_parts.rs",
+  "test": "cargo test -p vx-ui chrome_parts::tests::skyline_is_stable_per_id_and_differs_between_ids",
+  "notes": "headless model of the piece (rules, geometry, labels); the shell draws it"
  },
  {
   "id": "component/components/stat.js",
   "kind": "component",
   "source": "vortexmc/ui/js/components/stat.js",
   "phase": "U2",
-  "status": "todo",
-  "rust_path": null,
-  "test": null,
-  "notes": ""
+  "status": "done",
+  "rust_path": "crates/vx-ui/src/kit/stat.rs",
+  "test": "cargo test -p vx-ui kit::stat::tests",
+  "notes": "Odometer/StatTile in ui/kit.slint"
  },
  {
   "id": "component/components/states.js",
   "kind": "component",
   "source": "vortexmc/ui/js/components/states.js",
   "phase": "U2",
-  "status": "todo",
-  "rust_path": null,
-  "test": null,
-  "notes": ""
+  "status": "done",
+  "rust_path": "crates/vx-ui/src/kit/states.rs",
+  "test": "cargo test -p vx-ui kit::states::tests",
+  "notes": "EmptyCard, Banner, Skeleton in ui/kit.slint"
  },
  {
   "id": "component/components/task_row.js",
   "kind": "component",
   "source": "vortexmc/ui/js/components/task_row.js",
   "phase": "U2",
-  "status": "todo",
-  "rust_path": null,
-  "test": null,
-  "notes": ""
+  "status": "done",
+  "rust_path": "crates/vx-ui/src/kit/tasks.rs",
+  "test": "cargo test -p vx-ui kit::tasks::tests row_buttons_follow_state_and_rate",
+  "notes": "announcements at 25/50/75 % in Speaker"
  },
  {
   "id": "component/components/tasks.js",
   "kind": "component",
   "source": "vortexmc/ui/js/components/tasks.js",
   "phase": "U2",
-  "status": "todo",
-  "rust_path": null,
-  "test": null,
-  "notes": ""
+  "status": "done",
+  "rust_path": "crates/vx-ui/src/kit/tasks.rs",
+  "test": "cargo test -p vx-ui kit::tasks::tests",
+  "notes": "TaskPill and TaskRowView in ui/kit.slint"
  },
  {
   "id": "component/components/theme_editor.js",
   "kind": "component",
   "source": "vortexmc/ui/js/components/theme_editor.js",
   "phase": "U3",
-  "status": "todo",
-  "rust_path": null,
-  "test": null,
-  "notes": ""
+  "status": "done",
+  "rust_path": "crates/vx-ui/src/u7/lab.rs",
+  "test": "cargo test -p vx-ui u7::lab; cargo test -p vx-ui --test u7_pages",
+  "notes": "the editor is a dialog over the page (the JS panel sat beside the UI): every change previews on the whole window, Save / Save as new / Reset, closing puts the look back; Decisions.md"
  },
  {
   "id": "component/components/theme_editor_fields.js",
   "kind": "component",
   "source": "vortexmc/ui/js/components/theme_editor_fields.js",
   "phase": "U3",
-  "status": "todo",
-  "rust_path": null,
-  "test": null,
-  "notes": ""
+  "status": "done",
+  "rust_path": "crates/vx-ui/src/u7/lab.rs",
+  "test": "cargo test -p vx-ui u7::lab; cargo test -p vx-ui --test u7_pages",
+  "notes": "the editor is a dialog over the page (the JS panel sat beside the UI): every change previews on the whole window, Save / Save as new / Reset, closing puts the look back; Decisions.md"
  },
  {
   "id": "component/components/titlebar.js",
   "kind": "component",
   "source": "vortexmc/ui/js/components/titlebar.js",
   "phase": "U3",
-  "status": "todo",
-  "rust_path": null,
-  "test": null,
-  "notes": ""
+  "status": "done",
+  "rust_path": "crates/vx-ui/src/chrome_parts.rs",
+  "test": "cargo test -p vx-ui chrome_parts::tests::grips_clamp_and_send_one_call_at_a_time",
+  "notes": "headless model of the piece (rules, geometry, labels); the shell draws it"
  },
  {
   "id": "component/components/toast.js",
   "kind": "component",
   "source": "vortexmc/ui/js/components/toast.js",
   "phase": "U2",
-  "status": "todo",
-  "rust_path": null,
-  "test": null,
-  "notes": ""
+  "status": "done",
+  "rust_path": "crates/vx-ui/src/overlay.rs",
+  "test": "cargo test -p vx-ui overlay::tests toasts_repeat_cap_and_expire",
+  "notes": "ToastView in ui/kit.slint"
  },
  {
   "id": "component/components/tooltip.js",
   "kind": "component",
   "source": "vortexmc/ui/js/components/tooltip.js",
   "phase": "U2",
-  "status": "todo",
-  "rust_path": null,
-  "test": null,
-  "notes": ""
+  "status": "done",
+  "rust_path": "crates/vx-ui/src/overlay.rs",
+  "test": "cargo test -p vx-ui overlay::tests tooltips_wait_then_warm",
+  "notes": "TooltipView in ui/kit.slint"
  },
  {
   "id": "component/components/topbar.js",
   "kind": "component",
   "source": "vortexmc/ui/js/components/topbar.js",
   "phase": "U3",
-  "status": "todo",
-  "rust_path": null,
-  "test": null,
-  "notes": ""
+  "status": "done",
+  "rust_path": "crates/vx-ui/src/chrome_parts.rs",
+  "test": "cargo test -p vx-ui chrome_parts::tests::topbar_crumb_and_hairline",
+  "notes": "headless model of the piece (rules, geometry, labels); the shell draws it"
  },
  {
   "id": "component/components/transfer_sheet.js",
   "kind": "component",
   "source": "vortexmc/ui/js/components/transfer_sheet.js",
   "phase": "U6",
-  "status": "todo",
-  "rust_path": null,
-  "test": null,
+  "status": "done",
+  "rust_path": "crates/vx-ui/src/pages/transfer.rs",
+  "test": "pages::transfer::tests::running_a_transfer_sends_the_exact_options_and_offers_undo",
   "notes": ""
  },
  {
@@ -1814,9 +1814,9 @@
   "kind": "component",
   "source": "vortexmc/ui/js/components/transfer_view.js",
   "phase": "U6",
-  "status": "todo",
-  "rust_path": null,
-  "test": null,
+  "status": "done",
+  "rust_path": "crates/vx-ui/src/pages/transfer.rs",
+  "test": "pages::transfer::tests::running_a_transfer_sends_the_exact_options_and_offers_undo",
   "notes": ""
  },
  {
@@ -1824,19 +1824,19 @@
   "kind": "component",
   "source": "vortexmc/ui/js/components/ui.js",
   "phase": "U2",
-  "status": "todo",
-  "rust_path": null,
-  "test": null,
-  "notes": ""
+  "status": "done",
+  "rust_path": "crates/vx-ui/src/kit/ui.rs",
+  "test": "cargo test -p vx-ui kit::ui::tests",
+  "notes": "Btn, ToggleBtn, Badge, Chip, Banner, ProgressBar, ProgressRing in ui/kit.slint"
  },
  {
   "id": "component/components/updates.js",
   "kind": "component",
   "source": "vortexmc/ui/js/components/updates.js",
   "phase": "U6",
-  "status": "todo",
-  "rust_path": null,
-  "test": null,
+  "status": "done",
+  "rust_path": "crates/vx-ui/src/pages/updates.rs",
+  "test": "pages::updates::tests::told_once_per_version",
   "notes": ""
  },
  {
@@ -1844,19 +1844,19 @@
   "kind": "component",
   "source": "vortexmc/ui/js/components/vlist.js",
   "phase": "U2",
-  "status": "todo",
+  "status": "done",
   "rust_path": "crates/vx-ui/src/kit/vlist.rs",
-  "test": "kit::vlist::tests",
-  "notes": "PARTIAL: window maths and height cache only; no widget, no focus-keeping"
+  "test": "cargo test -p vx-ui kit::vlist",
+  "notes": "VList in ui/kit.slint renders only the window of rows"
  },
  {
   "id": "component/components/waittask.js",
   "kind": "component",
   "source": "vortexmc/ui/js/components/waittask.js",
   "phase": "U2",
-  "status": "todo",
-  "rust_path": null,
-  "test": null,
+  "status": "done",
+  "rust_path": "crates/vx-ui/src/kit/tasks.rs",
+  "test": "cargo test -p vx-ui kit::tasks::tests wait_task_resolves_on_final_state_only",
   "notes": ""
  },
  {
@@ -1864,90 +1864,90 @@
   "kind": "component",
   "source": "vortexmc/ui/js/components/wizard/done.js",
   "phase": "U4",
-  "status": "todo",
-  "rust_path": null,
-  "test": null,
-  "notes": ""
+  "status": "verified",
+  "rust_path": "crates/vx-ui/src/pages/wizard.rs",
+  "test": "cargo test -p vx-ui pages::wizard::tests; cargo test -p vx-ui --test u4",
+  "notes": "summary rows, Open Home / Open <instance> [window: ui/pages_u4.slint, src/ui_u4.rs]"
  },
  {
   "id": "component/components/wizard/folder.js",
   "kind": "component",
   "source": "vortexmc/ui/js/components/wizard/folder.js",
   "phase": "U4",
-  "status": "todo",
-  "rust_path": null,
-  "test": null,
-  "notes": ""
+  "status": "done",
+  "rust_path": "crates/vx-ui/src/pages/wizard.rs",
+  "test": "cargo test -p vx-ui pages::wizard::tests; cargo test -p vx-ui --test u4",
+  "notes": "path, choose, open, default, restart-now footer; the shared data-folder panel of Settings is U7's [window: ui/pages_u4.slint, src/ui_u4.rs]"
  },
  {
   "id": "component/components/wizard/importstep.js",
   "kind": "component",
   "source": "vortexmc/ui/js/components/wizard/importstep.js",
   "phase": "U4",
-  "status": "todo",
-  "rust_path": null,
-  "test": null,
-  "notes": ""
+  "status": "done",
+  "rust_path": "crates/vx-ui/src/pages/wizard.rs",
+  "test": "cargo test -p vx-ui pages::wizard::tests; cargo test -p vx-ui --test u4",
+  "notes": "found/nothing/failed states; Import opens the instances import (U6's wizard) [window: ui/pages_u4.slint, src/ui_u4.rs]"
  },
  {
   "id": "component/components/wizard/index.js",
   "kind": "component",
   "source": "vortexmc/ui/js/components/wizard/index.js",
   "phase": "U4",
-  "status": "todo",
-  "rust_path": null,
-  "test": null,
-  "notes": ""
+  "status": "verified",
+  "rust_path": "crates/vx-ui/src/pages/wizard.rs",
+  "test": "cargo test -p vx-ui pages::wizard::tests; cargo test -p vx-ui --test u4",
+  "notes": "resume, save after every move, back, skip (also Esc), finish, dots [window: ui/pages_u4.slint, src/ui_u4.rs]"
  },
  {
   "id": "component/components/wizard/instance.js",
   "kind": "component",
   "source": "vortexmc/ui/js/components/wizard/instance.js",
   "phase": "U4",
-  "status": "todo",
-  "rust_path": null,
-  "test": null,
-  "notes": ""
+  "status": "verified",
+  "rust_path": "crates/vx-ui/src/pages/wizard.rs",
+  "test": "cargo test -p vx-ui pages::wizard::tests; cargo test -p vx-ui --test u4",
+  "notes": "version pick, four kinds, created/failed/done states [window: ui/pages_u4.slint, src/ui_u4.rs]"
  },
  {
   "id": "component/components/wizard/look.js",
   "kind": "component",
   "source": "vortexmc/ui/js/components/wizard/look.js",
   "phase": "U4",
-  "status": "todo",
-  "rust_path": null,
-  "test": null,
-  "notes": ""
+  "status": "done",
+  "rust_path": "crates/vx-ui/src/pages/wizard.rs",
+  "test": "cargo test -p vx-ui pages::wizard::tests; cargo test -p vx-ui --test u4",
+  "notes": "six base themes and eight accents commit the same patch as Settings; the free colour picker is U7's [window: ui/pages_u4.slint, src/ui_u4.rs]"
  },
  {
   "id": "component/components/wizard/profile.js",
   "kind": "component",
   "source": "vortexmc/ui/js/components/wizard/profile.js",
   "phase": "U4",
-  "status": "todo",
-  "rust_path": null,
-  "test": null,
-  "notes": ""
+  "status": "verified",
+  "rust_path": "crates/vx-ui/src/pages/wizard.rs",
+  "test": "cargo test -p vx-ui pages::wizard::tests; cargo test -p vx-ui --test u4",
+  "notes": "name rule, existing profile, error copy [window: ui/pages_u4.slint, src/ui_u4.rs]"
  },
  {
   "id": "component/components/wizard/welcome.js",
   "kind": "component",
   "source": "vortexmc/ui/js/components/wizard/welcome.js",
   "phase": "U4",
-  "status": "todo",
-  "rust_path": null,
-  "test": null,
-  "notes": ""
+  "status": "verified",
+  "rust_path": "crates/vx-ui/src/pages/wizard.rs",
+  "test": "cargo test -p vx-ui pages::wizard::tests; cargo test -p vx-ui --test u4",
+  "notes": "points and Get started [window: ui/pages_u4.slint, src/ui_u4.rs]"
  },
  {
   "id": "component/components/world_row.js",
   "kind": "component",
   "source": "vortexmc/ui/js/components/world_row.js",
   "phase": "U2",
-  "status": "todo",
-  "rust_path": null,
-  "test": null,
-  "notes": ""
+  "status": "done",
+  "rust_path": "crates/vx-ui/src/kit/world_row.rs",
+  "test": "cargo test -p vx-ui kit::world_row::tests",
+  "notes": "WorldRowView in ui/kit.slint"
  },
  {
   "id": "component/core/api.js",
@@ -1974,39 +1974,39 @@
   "kind": "component",
   "source": "vortexmc/ui/js/auto_tint.js",
   "phase": "U3",
-  "status": "todo",
-  "rust_path": null,
-  "test": null,
-  "notes": ""
+  "status": "verified",
+  "rust_path": "crates/vx-ui/src/autotint.rs",
+  "test": "cargo test -p vx-ui autotint::tests",
+  "notes": "accent extraction and the tint layer equal the JS; the host decodes the skin/background and calls refresh_auto_tint (bridge calls get_account_skin and get_instance are the host's)"
  },
  {
   "id": "component/core/color_core.js",
   "kind": "component",
   "source": "vortexmc/ui/js/color_core.js",
   "phase": "U3",
-  "status": "todo",
-  "rust_path": null,
-  "test": null,
-  "notes": ""
+  "status": "verified",
+  "rust_path": "crates/vx-ui/src/colorcore.rs",
+  "test": "cargo test -p vx-ui colorcore::tests",
+  "notes": "palette, tint, accentFill, glassLook, cssVars equal the JS (Node-made fixtures)"
  },
  {
   "id": "component/core/console_feed.js",
   "kind": "component",
   "source": "vortexmc/ui/js/console_feed.js",
   "phase": "U5",
-  "status": "todo",
-  "rust_path": null,
-  "test": null,
-  "notes": ""
+  "status": "done",
+  "rust_path": "crates/vx-ui/src/u5/console.rs",
+  "test": "cargo test -p vx-ui u5::console; cargo test -p vx-ui --test u5_pages",
+  "notes": "feed and merge by seq, replay after a hole, restart detection; no timers inside, the page's 1 s pass resyncs"
  },
  {
   "id": "component/core/console_store.js",
   "kind": "component",
   "source": "vortexmc/ui/js/console_store.js",
   "phase": "U5",
-  "status": "todo",
-  "rust_path": null,
-  "test": null,
+  "status": "done",
+  "rust_path": "crates/vx-ui/src/u5/console.rs",
+  "test": "cargo test -p vx-ui u5::console; cargo test -p vx-ui --test u5_pages",
   "notes": ""
  },
  {
@@ -2014,10 +2014,10 @@
   "kind": "component",
   "source": "vortexmc/ui/js/glass_sheen.js",
   "phase": "U3",
-  "status": "todo",
-  "rust_path": null,
-  "test": null,
-  "notes": ""
+  "status": "done",
+  "rust_path": "crates/vx-ui/src/glass.rs",
+  "test": "cargo test -p vx-ui glass::tests::sheen_is_off_unless_allowed_and_follows_the_outer_surface ; cargo test -p vx-ui --test live",
+  "notes": "Sheen state and the allowed() rule; the light follows the pointer over the rail and bars (ui/layouts.slint Panel). Cards and dialogs get it when U2/U4 pages use the same Panel."
  },
  {
   "id": "component/core/i18n.js",
@@ -2034,20 +2034,20 @@
   "kind": "component",
   "source": "vortexmc/ui/js/layouts.js",
   "phase": "U3",
-  "status": "todo",
-  "rust_path": null,
-  "test": null,
-  "notes": ""
+  "status": "verified",
+  "rust_path": "crates/vx-ui/src/layouts.rs",
+  "test": "cargo test -p vx-ui layouts::tests",
+  "notes": "layoutOf, entries, pick"
  },
  {
   "id": "component/core/motion.js",
   "kind": "component",
   "source": "vortexmc/ui/js/motion.js",
   "phase": "U3",
-  "status": "todo",
-  "rust_path": null,
-  "test": null,
-  "notes": ""
+  "status": "done",
+  "rust_path": "crates/vx-ui/src/motion.rs",
+  "test": "cargo test -p vx-ui motion::tests",
+  "notes": "see motion/js/motion"
  },
  {
   "id": "component/core/preboot.js",
@@ -2074,20 +2074,20 @@
   "kind": "component",
   "source": "vortexmc/ui/js/preset_engine.js",
   "phase": "U3",
-  "status": "todo",
-  "rust_path": null,
-  "test": null,
-  "notes": ""
+  "status": "verified",
+  "rust_path": "crates/vx-ui/src/presets.rs",
+  "test": "cargo test -p vx-ui presets::tests",
+  "notes": "see preset/engine"
  },
  {
   "id": "component/core/presets.js",
   "kind": "component",
   "source": "vortexmc/ui/js/presets.js",
   "phase": "U3",
-  "status": "todo",
-  "rust_path": null,
-  "test": null,
-  "notes": ""
+  "status": "verified",
+  "rust_path": "crates/vx-ui/src/presets.rs",
+  "test": "cargo test -p vx-ui presets::tests",
+  "notes": "THEME_KEYS, PRESET_KEYS, LOOK_DEFAULTS, BASES, PRESETS, ACCENTS, FONTS, activeThemeId"
  },
  {
   "id": "component/core/router.js",
@@ -2124,10 +2124,10 @@
   "kind": "component",
   "source": "vortexmc/ui/js/sound.js",
   "phase": "U2",
-  "status": "todo",
-  "rust_path": null,
-  "test": null,
-  "notes": ""
+  "status": "done",
+  "rust_path": "crates/vx-ui/src/kit/sound.rs",
+  "test": "cargo test -p vx-ui kit::sound::tests",
+  "notes": "synth, gate, volume, click gap, WAV and system player; see sound/engine"
  },
  {
   "id": "component/core/startup.js",
@@ -2154,20 +2154,20 @@
   "kind": "component",
   "source": "vortexmc/ui/js/theme.js",
   "phase": "U3",
-  "status": "todo",
-  "rust_path": null,
-  "test": null,
-  "notes": ""
+  "status": "done",
+  "rust_path": "crates/vx-ui/src/appearance.rs",
+  "test": "cargo test -p vx-ui appearance::tests ; cargo test -p vx-ui presets::tests::per_instance_binding_and_layers",
+  "notes": "preview/commit (200 ms merged save)/adopt, session layers; the 220 ms crossfade of a look change is a colour animation on the chrome (ui/layouts.slint, off under reduced motion). Page bodies built by later phases must animate their own colours the same way."
  },
  {
   "id": "component/core/theme_audit.js",
   "kind": "component",
   "source": "vortexmc/ui/js/theme_audit.js",
   "phase": "U3",
-  "status": "todo",
-  "rust_path": null,
-  "test": null,
-  "notes": ""
+  "status": "verified",
+  "rust_path": "crates/vx-ui/src/audit.rs",
+  "test": "cargo test -p vx-ui audit::tests",
+  "notes": "audit_look failures equal the JS for 16 looks; every shipped theme passes its own guard"
  },
  {
   "id": "component/core/whatsnew.js",
@@ -2184,9 +2184,9 @@
   "kind": "component",
   "source": "vortexmc/ui/js/alive/flags.js",
   "phase": "U3",
-  "status": "todo",
-  "rust_path": null,
-  "test": null,
+  "status": "verified",
+  "rust_path": "crates/vx-ui/src/motion.rs",
+  "test": "cargo test -p vx-ui motion::tests::alive_flags_let_lite_and_reduced_win",
   "notes": ""
  },
  {
@@ -2194,170 +2194,170 @@
   "kind": "component",
   "source": "vortexmc/ui/js/alive/index.js",
   "phase": "U3",
-  "status": "todo",
-  "rust_path": null,
-  "test": null,
-  "notes": ""
+  "status": "done",
+  "rust_path": "crates/vx-ui/src/chrome_parts.rs",
+  "test": "cargo test -p vx-ui chrome_parts::tests::alive_switch_and_rail_redraw_rule",
+  "notes": "headless model of the piece (rules, geometry, labels); the shell draws it"
  },
  {
   "id": "component/hero/accent.js",
   "kind": "component",
   "source": "vortexmc/ui/js/hero/accent.js",
   "phase": "U4",
-  "status": "todo",
-  "rust_path": null,
-  "test": null,
-  "notes": ""
+  "status": "verified",
+  "rust_path": "crates/vx-ui/src/autotint.rs",
+  "test": "cargo test -p vx-ui pages::home::tests; cargo test -p vx-ui --test u4",
+  "notes": "accent_from_pixels is U3's autotint.rs (tested against the JS) [window: ui/pages_u4.slint, src/ui_u4.rs]"
  },
  {
   "id": "component/hero/activity.js",
   "kind": "component",
   "source": "vortexmc/ui/js/hero/activity.js",
   "phase": "U4",
-  "status": "todo",
-  "rust_path": null,
-  "test": null,
-  "notes": ""
+  "status": "done",
+  "rust_path": "crates/vx-ui/src/hero_extra.rs",
+  "test": "cargo test -p vx-ui hero_extra::tests::cursor_maths",
+  "notes": "Built after the owner's rule (Decisions.md 20): the figure's frame timer skips painting while the window is hidden or minimised (hero_extra::window_activity feeding Activity); Slint exposes no focus event, so an unfocused window keeps its figure, which is also the JS 'seen' rule."
  },
  {
   "id": "component/hero/gestures.js",
   "kind": "component",
   "source": "vortexmc/ui/js/hero/gestures.js",
   "phase": "U4",
-  "status": "todo",
-  "rust_path": null,
-  "test": null,
-  "notes": ""
+  "status": "verified",
+  "rust_path": "crates/vx-ui/src/skin_viewer.rs",
+  "test": "cargo test -p vx-ui skin_viewer::tests; cargo test -p vx-ui --test u4",
+  "notes": "wave, held pose, click/double-click timing; Enter waves, arrows turn [window: ui/pages_u4.slint, src/ui_u4.rs]"
  },
  {
   "id": "component/hero/look.js",
   "kind": "component",
   "source": "vortexmc/ui/js/hero/look.js",
   "phase": "U4",
-  "status": "todo",
-  "rust_path": null,
-  "test": null,
-  "notes": ""
+  "status": "verified",
+  "rust_path": "crates/vx-ui/src/skin_viewer.rs",
+  "test": "cargo test -p vx-ui skin_viewer::tests; cargo test -p vx-ui --test u4",
+  "notes": "look target, springs, settle [window: ui/pages_u4.slint, src/ui_u4.rs]"
  },
  {
   "id": "component/hero/model_pool.js",
   "kind": "component",
   "source": "vortexmc/ui/js/hero/model_pool.js",
   "phase": "U4",
-  "status": "todo",
+  "status": "n/a",
   "rust_path": null,
   "test": null,
-  "notes": ""
+  "notes": "no GL contexts to pool: the figure is a plain struct whose buffers are freed when its page closes"
  },
  {
   "id": "component/hero/outside_cursor.js",
   "kind": "component",
   "source": "vortexmc/ui/js/hero/outside_cursor.js",
   "phase": "U4",
-  "status": "todo",
-  "rust_path": null,
-  "test": null,
-  "notes": ""
+  "status": "done",
+  "rust_path": "crates/vx-ui/src/hero_extra.rs",
+  "test": "cargo test -p vx-ui hero_extra::tests::outside_cursor_needs_the_setting_and_the_backend; cargo test -p vx-ui hero_extra::tests::cursor_maths",
+  "notes": "Built after the owner's rule (Decisions.md 20): OutsideCursor (left/back/on) and the timer in ui_u4::start_cursor_watch; the figure's box is taken as the window's middle (shortcut noted in code)."
  },
  {
   "id": "component/hero/picture_io.js",
   "kind": "component",
   "source": "vortexmc/ui/js/hero/picture_io.js",
   "phase": "U4",
-  "status": "todo",
-  "rust_path": null,
-  "test": null,
-  "notes": ""
+  "status": "verified",
+  "rust_path": "crates/vx-ui/src/pages/skin.rs",
+  "test": "cargo test -p vx-ui pages::skin::tests; cargo test -p vx-ui --test u4",
+  "notes": "PNG magic, size, 256 KB, 64x64/64x32 [window: ui/pages_u4.slint, src/ui_u4.rs]"
  },
  {
   "id": "component/hero/prefs.js",
   "kind": "component",
   "source": "vortexmc/ui/js/hero/prefs.js",
   "phase": "U4",
-  "status": "todo",
-  "rust_path": null,
-  "test": null,
-  "notes": ""
+  "status": "verified",
+  "rust_path": "crates/vx-ui/src/pages/home.rs",
+  "test": "cargo test -p vx-ui pages::home::tests; cargo test -p vx-ui --test u4",
+  "notes": "Lite and reduced motion in one place [window: ui/pages_u4.slint, src/ui_u4.rs]"
  },
  {
   "id": "component/hero/scene.js",
   "kind": "component",
   "source": "vortexmc/ui/js/hero/scene.js",
   "phase": "U4",
-  "status": "todo",
-  "rust_path": null,
-  "test": null,
-  "notes": ""
+  "status": "verified",
+  "rust_path": "crates/vx-ui/src/pages/home.rs",
+  "test": "cargo test -p vx-ui pages::home::tests; cargo test -p vx-ui --test u4",
+  "notes": "tint, particle kind, scene key, accent (autotint.rs) [window: ui/pages_u4.slint, src/ui_u4.rs]"
  },
  {
   "id": "component/hero/skin_default.js",
   "kind": "component",
   "source": "vortexmc/ui/js/hero/skin_default.js",
   "phase": "U4",
-  "status": "todo",
-  "rust_path": null,
-  "test": null,
-  "notes": ""
+  "status": "done",
+  "rust_path": "crates/vx-ui/src/pages/skin.rs",
+  "test": "cargo test -p vx-ui pages::skin::tests; cargo test -p vx-ui --test u4",
+  "notes": "painted default skin: deterministic per name, accent on collar and cuffs; not compared pixel by pixel with the JS output [window: ui/pages_u4.slint, src/ui_u4.rs]"
  },
  {
   "id": "component/hero/skin_flat.js",
   "kind": "component",
   "source": "vortexmc/ui/js/hero/skin_flat.js",
   "phase": "U4",
-  "status": "todo",
-  "rust_path": null,
-  "test": null,
-  "notes": ""
+  "status": "verified",
+  "rust_path": "crates/vx-ui/src/pages/skin.rs",
+  "test": "cargo test -p vx-ui pages::skin::tests; cargo test -p vx-ui --test u4",
+  "notes": "front figure 16x32 incl. second layer and legacy mirror [window: ui/pages_u4.slint, src/ui_u4.rs]"
  },
  {
   "id": "component/hero/skin_model.js",
   "kind": "component",
   "source": "vortexmc/ui/js/hero/skin_model.js",
   "phase": "U4",
-  "status": "todo",
-  "rust_path": null,
-  "test": null,
-  "notes": ""
+  "status": "done",
+  "rust_path": "crates/vx-ui/src/skin_viewer.rs",
+  "test": "cargo test -p vx-ui skin_viewer::tests; cargo test -p vx-ui --test u4",
+  "notes": "pose, walk, look, drag inertia, wave, held pose, adaptive resolution tiers; frame rate and tiers are timing-based and untested on real hardware [window: ui/pages_u4.slint, src/ui_u4.rs]"
  },
  {
   "id": "component/hero/skin_preview.js",
   "kind": "component",
   "source": "vortexmc/ui/js/hero/skin_preview.js",
   "phase": "U4",
-  "status": "todo",
-  "rust_path": null,
-  "test": null,
-  "notes": ""
+  "status": "done",
+  "rust_path": "crates/vx-ui/src/skin_viewer.rs",
+  "test": "cargo test -p vx-ui skin_viewer::tests; cargo test -p vx-ui --test u4",
+  "notes": "figure on the skin page: drag, keys, drop is not wired (no file-drop hook yet) [window: ui/pages_u4.slint, src/ui_u4.rs]"
  },
  {
   "id": "component/hero/soft_raster.js",
   "kind": "component",
   "source": "vortexmc/ui/js/hero/soft_raster.js",
   "phase": "U4",
-  "status": "todo",
-  "rust_path": null,
-  "test": null,
-  "notes": ""
+  "status": "done",
+  "rust_path": "crates/vx-ui/src/skin_viewer.rs",
+  "test": "cargo test -p vx-ui skin_viewer::tests; cargo test -p vx-ui --test u4",
+  "notes": "same maths as the JS rasteriser; no JS pixel vectors [window: ui/pages_u4.slint, src/ui_u4.rs]"
  },
  {
   "id": "component/hero/sound.js",
   "kind": "component",
   "source": "vortexmc/ui/js/hero/sound.js",
   "phase": "U4",
-  "status": "todo",
-  "rust_path": null,
-  "test": null,
-  "notes": ""
+  "status": "done",
+  "rust_path": "crates/vx-ui/src/pages/home.rs",
+  "test": "cargo test -p vx-ui pages::home::tests; cargo test -p vx-ui --test u4",
+  "notes": "ready, error and launch cues go through the Sfx global of the sound engine (it applies ui.sound, volume and Lite); the cue calls are asserted in the e2e test, not the audio [window: ui/pages_u4.slint, src/ui_u4.rs]"
  },
  {
   "id": "component/hero/stage.js",
   "kind": "component",
   "source": "vortexmc/ui/js/hero/stage.js",
   "phase": "U4",
-  "status": "todo",
-  "rust_path": null,
-  "test": null,
-  "notes": ""
+  "status": "done",
+  "rust_path": "crates/vx-ui/src/hero_extra.rs",
+  "test": "cargo test -p vx-ui hero_extra::tests::skin_choice_follows_the_source_and_falls_back_when_a_file_is_gone",
+  "notes": "Built after the owner's rule (Decisions.md 20): skin_source flat/custom with skin_file, cape_file, skin_variant and flat_file now choose the Home figure (ui_u4::start_home_figure); a missing file falls back to the account's skin. A flat cutout is one still picture decoded at display size, without the lean toward the cursor (no per-frame cost)."
  },
  {
   "id": "component/splash/splash.js",

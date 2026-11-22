@@ -9,11 +9,13 @@ pub const MS_CLIENT_ID: &str = "00000000402b5328";
 pub const MS_REDIRECT_URI: &str = "https://login.live.com/oauth20_desktop.srf";
 pub const MS_SCOPE: &str = "service::user.auth.xboxlive.com::MBI_SSL offline_access";
 pub const DISCORD_CLIENT_ID: &str = "1567595329434427412";
-/// The CurseForge key is not public: a release build bakes it from `VORTEX_BUILD_CF_API_KEY` (Python's
-/// packaging/build.py writes `_build_keys.py` the same way). A development build reads VORTEX_CF_API_KEY at run time.
-pub const CURSEFORGE_API_KEY: &str = match option_env!("VORTEX_BUILD_CF_API_KEY") {
-    Some(k) => k,
-    None => "",
+/// CurseForge is reached only through our own Cloudflare Worker proxy (proxy/), which holds the API key; the launcher
+/// never has one. A release build bakes the Worker URL from `VORTEX_BUILD_CF_PROXY_URL`; override it at run time with
+/// `CURSEFORGE_PROXY_URL`. The default is the project Worker; the placeholder (never the default) would keep CurseForge off (see `Secrets::curseforge_proxy`).
+pub const CURSEFORGE_PROXY_PLACEHOLDER: &str = "https://cf-proxy.example.workers.dev";
+pub const CURSEFORGE_PROXY_URL: &str = match option_env!("VORTEX_BUILD_CF_PROXY_URL") {
+    Some(u) => u,
+    None => "https://cf-proxy.vortexmc.workers.dev",
 };
 
 /// The public home of the project: Modrinth, CurseForge and Mojang see it in the User-Agent.

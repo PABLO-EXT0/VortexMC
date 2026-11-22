@@ -1,0 +1,422 @@
+// Phase U7: Settings, Security, the Design gallery and Theme Lab. Drawing only: every row is an `IField` made by src/u7
+// and handed over through the SData global by src/pages_u7; the rows draw with U5's FormList (scope "u7"), so a control
+// here is the same widget as in the instance settings.
+
+import { Theme, Skin } from "theme.slint";
+import { Btn, Field, Icon, TabsRow, TabInfo, WrapText, PScrollbar } from "kit.slint";
+import { IData, FormList, CardList, IField, IGroup } from "instances.slint";
+import { AboutSlint } from "std-widgets.slint";
+import { U4, AcctRow } from "pages_u4.slint";
+
+export struct SNav { id: string, label: string, icon: string, group: string, on: bool }
+export struct SHit { title: string, line: string }
+
+export global SData {
+    in property <string> title;
+    in property <string> hint;
+    in property <[SNav]> nav;
+    in property <string> nav-label: "Sections";
+    in property <string> menu-title;
+    in property <bool> has-search;
+    in property <string> search-label;
+    in property <bool> searching;
+    in property <[SHit]> hits;
+    in property <string> no-hits;
+    in property <[IField]> fields;
+    in property <[IGroup]> groups;
+    in property <[IGroup]> groups-l;
+    in property <[IGroup]> groups-r;
+    in property <[IGroup]> groups-b;
+    in property <[IField]> head-fields;
+    in property <bool> has-tabs;
+    in property <[TabInfo]> tabs;
+    in property <string> tab;
+    in property <string> tabs-label: "Sections";
+    in property <bool> preview;
+    in property <string> preview-label: "Preview";
+    in property <string> preview-hint;
+    // Prism's Accounts page text, by index: Add Microsoft, Add Offline, Refresh, Remove, Set Default, No Default, Manage Skins, Move Up,
+    // Move Down, Add Ely.by, Sign In Again, Sign Out, Default, Username, Type, Status, Ready, Sign in again, Offline, no accounts,
+    // offline title, offline text, OK, Cancel, note, Help
+    in property <[string]> pl;
+    callback nav-chose(string);
+    callback search-edited(string);
+    callback hit-chose(int);
+    callback tab-chose(string);
+}
+
+component LookPreview inherits Rectangle {
+    // the miniature window of settings/preview.js (.lp-win), drawn with the live tokens
+    height: 148px;
+    border-radius: Theme.radius;
+    background: Theme.bg;
+    border-width: 1phx;
+    border-color: Theme.border;
+    clip: true;
+    accessible-role: image;
+    accessible-label: SData.preview-label;
+    Rectangle {
+        x: 0px; y: 0px; width: parent.width * 0.22; height: parent.height;
+        background: Theme.surface-1;
+        Rectangle { x: parent.width - 1px; width: 1phx; background: Theme.border; }
+        Rectangle { x: 8px; y: 8px; width: 16px; height: 16px; border-radius: Theme.radius-sm; background: Theme.accent; }
+        Rectangle { x: 8px; y: 32px; width: parent.width - 16px; height: 8px; border-radius: 4px; background: Theme.accent.with-alpha(0.55); }
+        Rectangle { x: 8px; y: 48px; width: parent.width - 16px; height: 8px; border-radius: 4px; background: Theme.surface-3; }
+        Rectangle { x: 8px; y: 64px; width: parent.width - 16px; height: 8px; border-radius: 4px; background: Theme.surface-3; }
+    }
+    Rectangle {
+        x: parent.width * 0.22; y: 0px; width: parent.width * 0.78; height: parent.height;
+        Rectangle { x: 8px; y: 8px; width: parent.width * 0.28 - 8px; height: 8px; border-radius: 4px; background: Theme.text-2; }
+        Rectangle { x: parent.width - 22px; y: 5px; width: 14px; height: 14px; border-radius: 7px; background: Theme.surface-3; }
+        Rectangle {
+            x: 8px; y: 26px; width: parent.width - 16px; height: parent.height - 34px;
+            background: Theme.surface-1; border-radius: Theme.radius; border-width: 1phx; border-color: Theme.border;
+            Rectangle { x: 12px; y: 12px; width: (parent.width - 24px) * 0.46; height: 8px; border-radius: 4px; background: Theme.text-1.with-alpha(0.9); }
+            Rectangle { x: 12px; y: 28px; width: (parent.width - 24px) * 0.8; height: 6px; border-radius: 3px; background: Theme.text-3.with-alpha(0.6); }
+            Rectangle { x: 12px; y: 42px; width: (parent.width - 24px) * 0.58; height: 6px; border-radius: 3px; background: Theme.text-3.with-alpha(0.6); }
+            Rectangle { x: 12px; y: parent.height - 28px; width: 36px; height: 16px; border-radius: Theme.radius-sm; background: Theme.accent; }
+            Rectangle { x: 54px; y: parent.height - 28px; width: 36px; height: 16px; border-radius: Theme.radius-sm; border-width: 1phx; border-color: Theme.border; }
+            Rectangle { x: 96px; y: parent.height - 26px; width: 22px; height: 12px; border-radius: 6px; background: Theme.accent; }
+            Rectangle { x: 124px; y: parent.height - 26px; width: 26px; height: 12px; border-radius: 6px; background: Theme.accent-soft-strong; border-width: 1phx; border-color: Theme.accent; }
+        }
+    }
+}
+
+component NavButton inherits Rectangle {
+    in property <SNav> n;
+    min-height: Skin.prism ? 28px : Skin.xmcl ? 40px : 28px;
+    preferred-height: max(Skin.prism ? 28px : Skin.xmcl ? 40px : 28px, nl.preferred-height);
+    border-radius: Skin.prism ? 0px : Theme.radius-sm;
+    // Prism's page list: the current row is filled with the highlight (reference Settings.png)
+    background: root.n.on ? (Skin.prism ? Theme.accent : Theme.accent.with-alpha(Skin.xmcl ? 0.2 : 0.14)) : ta.has-hover ? Theme.text-1.with-alpha(0.06) : transparent;
+    accessible-role: button;
+    accessible-label: root.n.label;
+    accessible-checkable: true;
+    accessible-checked: root.n.on;
+    accessible-action-default => { SData.nav-chose(root.n.id); }
+    ta := TouchArea { mouse-cursor: pointer; clicked => { SData.nav-chose(root.n.id); } }
+    nl := HorizontalLayout {
+        padding-left: Skin.prism ? 4px : Skin.xmcl ? 6px : Theme.space-3;
+        padding-right: Theme.space-3;
+        padding-top: Skin.prism ? 1px : Theme.space-1;
+        padding-bottom: Skin.prism ? 1px : Theme.space-1;
+        spacing: Skin.prism ? 6px : Skin.xmcl ? 30px : Theme.space-2;
+        VerticalLayout { alignment: center; Icon { name: root.n.icon; size: Skin.xmcl ? 24px : Skin.prism ? 20px : 16px; tint: root.n.on ? (Skin.prism ? Theme.on-accent : Theme.accent-text) : Skin.prism ? Theme.accent-text : Theme.text-2; } }
+        VerticalLayout { alignment: center; horizontal-stretch: 1; WrapText { text: root.n.label; ink: root.n.on ? (Skin.prism ? Theme.on-accent : Skin.xmcl ? Theme.accent-text : Theme.text-1) : Skin.prism ? Theme.text-1 : Theme.text-2; font-size: Skin.prism || Skin.xmcl ? 12px : Theme.fs-sm; font-weight: Skin.xmcl ? 700 : root.n.on ? 500 : 400; } }
+    }
+}
+
+component NavList inherits Flickable {
+    content-height: navcol.preferred-height;
+    navcol := VerticalLayout {
+        spacing: Skin.xmcl ? 4px : 2px;
+        accessible-role: list;
+        accessible-label: SData.nav-label;
+        for n[i] in SData.nav: VerticalLayout {
+            spacing: 2px;
+            padding-top: n.group != "" && i > 0 ? Theme.space-3 : 0px;
+            if n.group != "": HorizontalLayout {
+                padding-left: Theme.space-3;
+                Text { text: n.group; color: Theme.text-3; font-size: Theme.fs-xs; horizontal-alignment: left; }
+            }
+            NavButton { n: n; }
+        }
+    }
+}
+
+export component U7Page inherits Rectangle {
+    background: transparent;
+    // the default look scrolls to the window's bottom edge (the webview's .view pads inside its scroller)
+    property <bool> plain: !(Skin.prism || Skin.xmcl || Skin.crit || Skin.leather);
+    // Prism's page list sits on the darker window colour (Settings.png)
+    if Skin.prism: Rectangle { x: 0px; y: 0px; width: 118px; height: parent.height; background: Theme.bg; }
+    HorizontalLayout {
+        padding: Skin.page-pad;
+        padding-bottom: root.plain ? 0px : Skin.page-pad;
+        padding-left: Skin.page-pad - (Skin.xmcl ? 7px : 0px) + (Skin.xmcl ? 0px : max(0px, (root.width - Skin.page-pad * 2 - 1100px) / 2));
+        padding-right: Skin.page-pad + (Skin.xmcl ? 0px : max(0px, (root.width - Skin.page-pad * 2 - 1100px) / 2));
+        spacing: Skin.page-pad;
+        if SData.nav.length > 0: VerticalLayout {
+            width: Skin.prism ? 118px : Skin.xmcl ? 195px : 168px;
+            alignment: start;
+            // XMCL: the menu is a card under a "GLOBAL SETTING" overline (Settingsmenu.png)
+            Rectangle {
+                height: Skin.xmcl ? min(navbox.preferred-height, root.height - Skin.page-pad * 2) : root.height - Skin.page-pad * (root.plain ? 1 : 2);
+                border-radius: Skin.xmcl ? 12px : 0px;
+                border-width: Skin.xmcl ? 1px : 0px;
+                border-color: Skin.rule;
+                background: Skin.xmcl ? Theme.surface-1 : transparent;
+                navbox := VerticalLayout {
+                    padding: Skin.xmcl ? Theme.space-2 : 0px;
+                    spacing: Theme.space-3;
+                    alignment: start;
+                    if Skin.xmcl: HorizontalLayout { padding-left: Theme.space-3 + 4px; Text { text: SData.menu-title.to-uppercase(); color: Theme.text-1; font-size: 12px; font-weight: 700; letter-spacing: 0.3px; height: 40px; vertical-alignment: center; accessible-role: text; } }
+                    if SData.has-search && !Skin.xmcl && !Skin.prism: Field {
+                        placeholder: SData.search-label;
+                        label: SData.search-label;
+                        icon: "search";
+                        clearable: true;
+                        edited(v) => { SData.search-edited(v); }
+                    }
+                    NavList { vertical-stretch: 1; preferred-height: self.content-height; }
+                }
+            }
+        }
+        VerticalLayout {
+            horizontal-stretch: 1;
+            max-width: Skin.xmcl ? 100000px : SData.nav.length > 0 ? 768px : 1100px;
+            alignment: start;
+            spacing: Skin.prism ? 0px : Theme.space-3;
+            if SData.title != "" && Skin.prism: Rectangle {
+                height: 33px;
+                Rectangle { y: parent.height - 1px; height: 1px; background: Theme.border; }
+                Text { x: 12px; y: 0px; height: parent.height; text: SData.title; color: Theme.text-1; font-size: 15px; font-weight: 700; vertical-alignment: center; accessible-role: text; }
+            }
+            if SData.title != "" && !Skin.prism: VerticalLayout {
+                spacing: 2px;
+                padding-top: Skin.xmcl ? 13px : 0px;
+                padding-bottom: Skin.xmcl ? 18px : 0px;
+                HorizontalLayout {
+                    spacing: Theme.space-3;
+                    // XMCL's page title carries the menu entry's glyph in green
+                    if Skin.xmcl: HorizontalLayout { for n in SData.nav: HorizontalLayout { if n.on: Icon { name: n.icon; size: 26px; tint: Theme.accent; y: (parent.height - self.height) / 2; } } }
+                    Text { text: SData.title; color: Theme.text-1; font-family: Skin.prism ? Theme.font-sans : Theme.font-display; font-size: Skin.prism ? 15px : Skin.xmcl ? 20px : Theme.fs-xl; font-weight: 700; accessible-role: text; }
+                }
+                if SData.hint != "" && !Skin.xmcl: Text { text: SData.hint; color: Theme.text-2; wrap: word-wrap; }
+            }
+            if SData.head-fields.length > 0: FormList { fields: SData.head-fields; scope: "u7h"; }
+            if SData.has-tabs: Flickable {
+                height: Theme.control-h + 2px;
+                content-width: max(tr.preferred-width, self.width);
+                tr := TabsRow {
+                    x: 0px;
+                    width: max(self.preferred-width, parent.width);
+                    tabs: SData.tabs;
+                    current: SData.tab;
+                    label: SData.tabs-label;
+                    chose(id) => { SData.tab-chose(id); }
+                }
+            }
+            if SData.searching: Flickable {
+                vertical-stretch: 1;
+                content-height: hitcol.preferred-height;
+                hitcol := VerticalLayout {
+                    spacing: Theme.space-2;
+                    if SData.hits.length == 0: Text { text: SData.no-hits; color: Theme.text-2; wrap: word-wrap; accessible-role: text; }
+                    for h[i] in SData.hits: Rectangle {
+                        height: 52px;
+                        border-radius: Theme.radius-sm;
+                        background: hta.has-hover ? Theme.surface-2 : Theme.surface-1;
+                        accessible-role: button;
+                        accessible-label: h.title + " " + h.line;
+                        accessible-action-default => { SData.hit-chose(i); }
+                        hta := TouchArea { mouse-cursor: pointer; clicked => { SData.hit-chose(i); } }
+                        VerticalLayout {
+                            padding-left: Theme.space-3;
+                            padding-right: Theme.space-3;
+                            alignment: center;
+                            Text { text: h.title; color: Theme.text-1; overflow: elide; }
+                            Text { text: h.line; color: Theme.text-3; font-size: Theme.fs-xs; overflow: elide; }
+                        }
+                    }
+                }
+            }
+            if !SData.searching: Rectangle {
+              vertical-stretch: 1;
+              if Skin.prism: PScrollbar {
+                x: parent.width - self.width;
+                height: parent.height;
+                content: sf.content-height;
+                offset: -sf.content-y;
+                scroll-to(v) => { sf.content-y = -v; }
+              }
+              sf := Flickable {
+                width: Skin.prism ? parent.width - 14px : parent.width;
+                content-height: sheet.preferred-height + Theme.space-6 + (root.plain ? Skin.page-pad : 0px);
+                sheet := VerticalLayout {
+                    padding: Skin.prism ? 8px : 0px;
+                    spacing: Theme.space-3;
+                    alignment: start;
+                    if SData.preview: VerticalLayout {
+                        spacing: Theme.space-2;
+                        HorizontalLayout { alignment: start; LookPreview { preferred-width: 512px; max-width: 512px; } }
+                        Text { text: SData.preview-hint; color: Theme.text-2; font-size: Theme.fs-xs; wrap: word-wrap; }
+                    }
+                    CardList { groups: SData.groups; scope: "u7"; setting: true; wide: root.width > 770px; }
+                    if SData.groups-l.length > 0 && root.width > 860px: HorizontalLayout {
+                        spacing: Skin.page-pad;
+                        CardList { horizontal-stretch: 1; preferred-width: 0px; groups: SData.groups-l; scope: "u7"; setting: true; wide: false; }
+                        CardList { width: 336px; groups: SData.groups-r; scope: "u7"; setting: true; wide: false; }
+                    }
+                    if SData.groups-l.length > 0 && root.width <= 860px: VerticalLayout {
+                        spacing: Theme.space-4;
+                        CardList { groups: SData.groups-l; scope: "u7"; setting: true; wide: false; }
+                        CardList { groups: SData.groups-r; scope: "u7"; setting: true; wide: false; }
+                    }
+                    CardList { groups: SData.groups-b; scope: "u7"; setting: true; wide: root.width > 770px; }
+                    // Slint Royalty-free licence 2.0 section 2(a): the AboutSlint widget on the About screen (docs/native-ui/Decisions.md 19).
+                    if SData.tab == "about" && SData.has-search: AboutSlint { height: 140px; }
+                }
+              }
+            }
+        }
+    }
+}
+
+// ---- Prism's Accounts page (gpages.js accountsPage): the table and its action column; it reads the U4 accounts the Accounts route fills.
+component PAcctBtn inherits Rectangle {
+    in property <string> text;
+    in property <string> icon;
+    in property <bool> on: true;
+    callback clicked;
+    height: 25px;
+    border-radius: Theme.radius-sm;
+    background: ba.has-hover && root.on ? Theme.surface-3 : transparent;
+    opacity: root.on ? 1 : 0.45;
+    accessible-role: button;
+    accessible-label: root.text;
+    accessible-enabled: root.on;
+    accessible-action-default => { if root.on { root.clicked(); } }
+    HorizontalLayout {
+        padding-left: 4px;
+        spacing: 4px;
+        Icon { name: root.icon; size: 16px; tint: Theme.accent-text; y: (parent.height - self.height) / 2; }
+        Text { text: root.text; color: Theme.text-1; vertical-alignment: center; overflow: elide; horizontal-stretch: 1; }
+    }
+    ba := TouchArea { mouse-cursor: root.on ? pointer : default; clicked => { if root.on { root.clicked(); } } }
+}
+
+component PAcctRow inherits Rectangle {
+    in property <AcctRow> a;
+    in property <bool> default;
+    in property <bool> sel;
+    callback chose;
+    callback activated;
+    height: 24px;
+    background: root.sel ? Theme.accent : ta.has-hover ? Theme.text-1.with-alpha(0.06) : transparent;
+    accessible-role: list-item;
+    accessible-label: root.a.name;
+    accessible-checkable: true;
+    accessible-checked: root.sel;
+    accessible-action-default => { root.chose(); }
+    HorizontalLayout {
+        padding-left: 4px;
+        Rectangle { width: 52px; if root.default: Icon { name: "check"; size: 16px; tint: root.sel ? Theme.on-accent : Theme.text-1; x: 4px; y: (parent.height - self.height) / 2; } }
+        Text { width: 150px; text: root.a.name; color: root.sel ? Theme.on-accent : Theme.text-1; vertical-alignment: center; overflow: elide; }
+        Text { width: 80px; text: root.a.kind; color: root.sel ? Theme.on-accent : Theme.text-1; vertical-alignment: center; overflow: elide; }
+        Text { horizontal-stretch: 1; text: root.a.again ? SData.pl[17] : root.a.out ? SData.pl[16] : SData.pl[18]; color: root.sel ? Theme.on-accent : Theme.text-1; vertical-alignment: center; overflow: elide; }
+    }
+    ta := TouchArea {
+        mouse-cursor: pointer;
+        clicked => { root.chose(); }
+        double-clicked => { root.activated(); }
+    }
+}
+
+export component PrismAccounts inherits Rectangle {
+    property <string> sel;
+    property <string> eff: root.sel != "" ? root.sel : U4.has-plate ? U4.plate.id : "";
+    property <bool> offline-open;
+    property <AcctRow> cur: U4.has-plate && U4.plate.id == root.eff ? U4.plate : root.pick;
+    property <AcctRow> pick: { id: "", name: "", kind: "", marks: [], has-face: false, letter: "", again: false, out: false };
+    property <bool> has-sel: root.eff != "";
+    background: transparent;
+    HorizontalLayout {
+        padding: 0px;
+        spacing: 0px;
+        VerticalLayout {
+            width: 118px;
+            padding-top: 0px;
+            NavList { vertical-stretch: 1; }
+        }
+        VerticalLayout {
+            horizontal-stretch: 1;
+            padding-left: 0px;
+            Rectangle {
+                height: 33px;
+                Text { x: 12px; y: 0px; height: parent.height; text: SData.title; color: Theme.text-1; font-size: 15px; font-weight: 700; vertical-alignment: center; accessible-role: text; }
+            }
+            HorizontalLayout {
+                padding: 8px;
+                spacing: 8px;
+                vertical-stretch: 1;
+                VerticalLayout {
+                    horizontal-stretch: 1;
+                    spacing: 6px;
+                    Rectangle {
+                        vertical-stretch: 1;
+                        background: Theme.bg;
+                        border-width: 1px;
+                        border-color: Theme.border;
+                        VerticalLayout {
+                            padding: 1px;
+                            alignment: start;
+                            Rectangle {
+                                height: 24px;
+                                background: Theme.surface-2;
+                                HorizontalLayout {
+                                    padding-left: 4px;
+                                    Text { width: 52px; text: SData.pl[12]; color: Theme.text-1; vertical-alignment: center; }
+                                    Text { width: 150px; text: SData.pl[13]; color: Theme.text-1; vertical-alignment: center; }
+                                    Text { width: 80px; text: SData.pl[14]; color: Theme.text-1; vertical-alignment: center; }
+                                    Text { horizontal-stretch: 1; text: SData.pl[15]; color: Theme.text-1; vertical-alignment: center; }
+                                }
+                            }
+                            if U4.has-plate: PAcctRow { a: U4.plate; default: true; sel: root.eff == U4.plate.id; chose => { root.sel = U4.plate.id; } activated => { U4.acct-use(U4.plate.id); } }
+                            for a in U4.others: PAcctRow { a: a; sel: root.eff == a.id; chose => { root.sel = a.id; root.pick = a; } activated => { U4.acct-use(a.id); } }
+                            if !U4.has-plate && U4.others.length == 0: Text { text: SData.pl[19]; color: Theme.text-2; horizontal-alignment: center; height: 40px; vertical-alignment: center; }
+                        }
+                    }
+                    Text { text: SData.pl[24]; color: Theme.text-2; font-size: Theme.fs-xs; wrap: word-wrap; }
+                }
+                VerticalLayout {
+                    width: 116px;
+                    spacing: 2px;
+                    alignment: start;
+                    PAcctBtn { text: SData.pl[0]; icon: "plus"; on: U4.ms-kind == "ready"; clicked => { U4.ms-sign-in(); } }
+                    PAcctBtn { text: SData.pl[1]; icon: "plus"; clicked => { root.offline-open = true; } }
+                    PAcctBtn { text: SData.pl[2]; icon: "refresh-cw"; on: false; }
+                    PAcctBtn { text: SData.pl[3]; icon: "trash-2"; on: root.has-sel; clicked => { U4.acct-remove(root.eff); } }
+                    Rectangle { height: 7px; }
+                    PAcctBtn { text: SData.pl[4]; icon: "check"; on: root.has-sel && !(U4.has-plate && U4.plate.id == root.eff); clicked => { U4.acct-use(root.eff); } }
+                    PAcctBtn { text: SData.pl[5]; icon: "square"; on: false; }
+                    PAcctBtn { text: SData.pl[6]; icon: "palette"; on: root.has-sel; clicked => { U4.acct-skin(root.eff); } }
+                    Rectangle { height: 7px; }
+                    PAcctBtn { text: SData.pl[7]; icon: "chevron-up"; on: false; }
+                    PAcctBtn { text: SData.pl[8]; icon: "chevron-down"; on: false; }
+                    Rectangle { height: 7px; }
+                    PAcctBtn { text: SData.pl[9]; icon: "plus"; clicked => { U4.ely-sign-in(); } }
+                    PAcctBtn { text: SData.pl[10]; icon: "refresh-cw"; on: root.has-sel && root.cur.again; clicked => { U4.acct-again(root.eff); } }
+                    PAcctBtn { text: SData.pl[11]; icon: "external-link"; on: root.has-sel && root.cur.out; clicked => { U4.acct-out(root.eff); } }
+                }
+            }
+        }
+    }
+    // Prism's "Choose Offline Name"
+    if root.offline-open: Rectangle {
+        background: Theme.bg.with-alpha(0.6);
+        TouchArea { }
+        Rectangle {
+            width: 300px;
+            height: 150px;
+            x: (parent.width - self.width) / 2;
+            y: (parent.height - self.height) / 2 - 40px;
+            background: Theme.surface-1;
+            border-width: 1px;
+            border-color: Theme.border;
+            VerticalLayout {
+                padding: 10px;
+                spacing: 8px;
+                Text { text: SData.pl[20]; color: Theme.text-1; font-weight: 700; }
+                Text { text: SData.pl[21]; color: Theme.text-2; wrap: word-wrap; }
+                Field { placeholder: SData.pl[13]; label: SData.pl[13]; text <=> U4.offline-name; }
+                HorizontalLayout {
+                    spacing: 6px;
+                    alignment: end;
+                    Btn { label: SData.pl[22]; variant: "primary"; disabled: U4.offline-name == ""; clicked => { U4.offline-add-clicked(U4.offline-name); root.offline-open = false; } }
+                    Btn { label: SData.pl[23]; clicked => { root.offline-open = false; } }
+                }
+            }
+        }
+    }
+}

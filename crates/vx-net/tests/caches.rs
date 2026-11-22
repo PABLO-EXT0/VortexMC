@@ -313,6 +313,37 @@ fn webapi_errors_and_stale_answers() {
 }
 
 #[test]
+fn a_429_is_retried_once_when_the_client_allows_it_and_never_looped() {
+    let s = server!();
+    let t = tempfile::tempdir().unwrap();
+    let mut api = vx_net::webapi::WebApi::new(
+        "CurseForge",
+        &format!("{}/v1", s.base),
+        Arc::new(ApiCache::new(t.path().join("c.sqlite"))),
+        None,
+    );
+    s.file("/v1/a", b"{\"v\": 1}");
+    s.faults("/v1/a", json!([429]));
+    // default client: a 429 without Retry-After is not retried
+    assert!(api
+        .get("a", None, 0.0)
+        .unwrap_err()
+        .message
+        .contains("rate limiting"));
+    // proxy-style client: wait (0 s here) and retry once
+    api.retry_after_default = Some(0.0);
+    s.faults("/v1/a", json!([429]));
+    assert_eq!(api.get("a", None, 0.0).unwrap().0["v"], 1);
+    // a second 429 is an error, not a loop
+    s.faults("/v1/a", json!([429, 429]));
+    assert!(api
+        .get("a", None, 0.0)
+        .unwrap_err()
+        .message
+        .contains("rate limiting"));
+}
+
+#[test]
 fn old_api_cache_databases_get_the_etag_column() {
     let t = tempfile::tempdir().unwrap();
     let db = t.path().join("old.sqlite");

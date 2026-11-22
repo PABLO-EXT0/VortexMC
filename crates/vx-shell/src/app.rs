@@ -29,8 +29,6 @@ pub struct App {
     pub taskbar: Arc<Taskbar>,
     /// Run after every settings change (Python's `AppServices.apply_config`).
     pub config_hooks: Arc<Mutex<Vec<Hook>>>,
-    /// Extra routes for the UI server (screenshots, icons, mod icons), filled as their services are built.
-    pub sources: crate::uiserver::Sources,
     /// The window-taskbar backend on Windows/macOS, attached to the window once it exists.
     pub window_taskbar: Option<Arc<WindowTaskbar>>,
 }
@@ -44,7 +42,11 @@ impl App {
         };
         #[cfg(windows)]
         let tray: Arc<dyn Tray> = Arc::new(crate::tray_win::WinTray::new(
-            crate::ui_dir().join("assets").join("vortexmc.ico"),
+            // the native package ships `assets/` beside the executable and no `ui/`
+            Some(vx_core::context::project_root().join("assets"))
+                .filter(|d| d.join("vortexmc.ico").is_file())
+                .unwrap_or_else(|| crate::ui_dir().join("assets"))
+                .join("vortexmc.ico"),
             "VortexMC",
         ));
         #[cfg(not(windows))]
@@ -245,20 +247,6 @@ impl App {
                 },
             ))
         };
-        let icons = net.icons.clone();
-        let shots_content = content.clone();
-        let icons_content = content.clone();
-        let sources = crate::uiserver::Sources {
-            media_dir: Some(ctx.paths.backgrounds_dir()),
-            icons: Some(Arc::new(move |u: &str| icons.get(u))),
-            shots: Some(Arc::new(move |iid: &str, file: &str| {
-                shots_content.screenshots.served(iid, file)
-            })),
-            modicons: Some(Arc::new(move |iid: &str, file: &str| {
-                icons_content.mod_icons.served(iid, file)
-            })),
-            ..Default::default()
-        };
         let mut app = App {
             ctx,
             audit,
@@ -277,7 +265,6 @@ impl App {
             tray,
             taskbar,
             config_hooks: Arc::default(),
-            sources,
             window_taskbar,
         };
         let mut reg = Registry::new();
@@ -403,22 +390,25 @@ impl App {
     }
 
     /// After the window is up, never blocking it (Python's `_housekeeping`): interrupted downloads, staging sweep.
-    pub fn housekeeping(&self) {
+    pub fn housekeeping(&self) -> Option<std::thread::JoinHandle<()>> {
         self.presence.start();
         let downloads = self.net.downloads.clone();
         let sessions = self.accounts.sessions.clone();
         let content = self.content.clone();
         let (home, ctx) = (self.home.clone(), self.ctx.clone());
+        // the thread works inside the caller's runtime when there is one (the downloads and the update check need its reactor)
+        let runtime = tokio::runtime::Handle::try_current().ok();
         std::thread::Builder::new()
             .name("housekeeping".into())
             .spawn(move || {
+                let _in_runtime = runtime.as_ref().map(|h| h.enter());
                 downloads.startup(vx_net::center::AUTO_DELAY);
                 sessions.renew_due(); // tokens that are due; an outage changes nothing
                 content.maintain();
                 content.world_clock.start();
                 home.auto_check(&ctx); // at most every 6 hours, and only with "check for updates" on
             })
-            .ok();
+            .ok()
     }
 
     /// The launcher is closing (Python's `AppServices.stop`, the parts that exist so far).

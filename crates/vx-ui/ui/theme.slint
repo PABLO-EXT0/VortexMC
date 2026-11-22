@@ -1,0 +1,93 @@
+// The Theme global: every colour, length and the fonts, filled from the token table (src/theme.rs).
+
+export global Theme {
+    in property <color> bg: #081116;
+    in property <color> surface-1: #0f1920;
+    in property <color> surface-2: #172229;
+    in property <color> surface-3: #202d34;
+    in property <color> border: #2c3941;
+    in property <color> text-1: #e8eef1;
+    in property <color> text-2: #b1bcc4;
+    in property <color> text-3: #93a1a9;
+    in property <color> accent: #f7a830;
+    in property <color> on-accent: #081116;
+    in property <color> danger: #fd736f;
+    in property <color> focus: #f1c47d;
+    in property <color> accent-text: #f1c47d;
+    in property <color> accent-soft-strong: #f7a8304d;
+    in property <color> on-danger: #081116;
+    in property <length> radius: 12px;
+    in property <length> space-2: 8px;
+    in property <length> space-3: 12px;
+    in property <length> space-4: 16px;
+    in property <length> titlebar-h: 32px;
+    in property <length> window-btn-w: 44px;
+    in property <length> fs-xs: 12px;
+    in property <length> fs-sm: 13px;
+    in property <length> fs-md: 14px;
+    in property <length> fs-xl: 20px;
+    in property <length> fs-2xl: 28px;
+    in property <string> font-sans: "Onest Variable";
+    in property <string> font-display: "Bricolage Grotesque Variable";
+    in property <duration> dur-2: 150ms;
+    in property <duration> dur-3: 220ms;
+    in property <duration> dur-4: 360ms;
+    in property <color> ok: #5ec27e;
+    in property <color> warn: #f0b84f;
+    in property <color> info: #6aaef2;
+    in property <color> ok-soft: #5ec27e26;
+    in property <color> warn-soft: #f0b84f26;
+    in property <color> info-soft: #6aaef226;
+    in property <color> danger-soft: #fd736f26;
+    in property <color> accent-soft: #f7a83026;
+    in property <color> overlay: #000000a6;
+    in property <length> radius-sm: 8px;
+    in property <length> radius-lg: 16px;
+    in property <length> space-1: 4px;
+    in property <length> space-5: 20px;
+    in property <length> space-6: 24px;
+    in property <length> fs-lg: 16px;
+    in property <length> control-h: 36px;
+    in property <length> control-h-sm: 28px;
+    in property <length> control-h-lg: 44px;
+    in property <length> focus-width: 2px;
+    in property <duration> dur-1: 90ms;
+}
+
+// The layout's page-body measures (src/skin.rs): Crit's 28 px padding and 980 px column, Prism's square 12 px windows, XMCL's
+// rounded rows. Rust writes them when the layout (or the page: Crit's Home is edge to edge) changes.
+export global Skin {
+    // the window's height: Home's hero scales with it (hero.css)
+    in property <length> win-h: 760px;
+    in property <string> look: "vortexlayout";
+    in property <length> page-pad: 24px;
+    in property <length> col-max: 0px;
+    in property <bool> centred: false;
+    in property <length> card-r: 12px;
+    in property <length> btn-r: 8px;
+    in property <color> rule: #2c3941;
+    in property <bool> prism: false;
+    in property <bool> crit: false;
+    in property <bool> xmcl: false;
+    in property <bool> leather: false;
+    in property <length> tile-w: 100px;
+    in property <length> tile-h: 77px;
+    in property <length> tile-gap: 5px;
+    in property <length> group-h: 24px;
+    in property <length> side-w: 150px;
+    in property <length> row-h: 32px;
+    // Crit's framed modal (Settings and Accounts open over the page, critlayout/modalroutes.js)
+    in property <bool> modal: false;
+    // Prism's host window: the page fills the area under a title strip, square, no dimming
+    in property <bool> modal-full: false;
+    // Prism's centred dialog (Settings, Accounts): square, 636 px wide, OK / Cancel / Help under the page
+    in property <bool> modal-prism: false;
+    // an instance's modal: its name and version line are the title
+    in property <bool> modal-wide: false;
+    in property <length> modal-w: 880px;
+    in property <length> modal-h: 640px;
+    in property <string> modal-title;
+    in property <string> modal-sub;
+    in property <string> modal-close-label: "Close";
+    callback modal-close();
+}

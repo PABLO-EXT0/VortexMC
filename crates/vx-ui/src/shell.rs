@@ -22,7 +22,7 @@ use std::rc::Rc;
 use std::sync::Arc;
 use std::time::Duration;
 
-mod ui {
+pub mod ui {
     slint::include_modules!();
 }
 use ui::{AppWindow, Theme as SlintTheme};
@@ -66,6 +66,18 @@ fn with_shell<R>(f: impl FnOnce(&mut Shell) -> R) -> Option<R> {
         .map(|s| f(&mut s.borrow_mut()))
 }
 
+/// Navigate from a page (U5): deferred to the event loop, so a page can ask while it holds its own state.
+pub fn go(hash: &str) {
+    let h = hash.to_string();
+    let _ = slint::invoke_from_event_loop(move || {
+        with_shell(|s| {
+            if let Some(n) = s.router.go(&crate::shell_layout::landing(&h)) {
+                s.navigated(&n);
+            }
+        });
+    });
+}
+
 fn color(t: &TokenTheme, name: &str, fallback: slint::Color) -> slint::Color {
     t.color(name)
         .map(|c| {
@@ -101,7 +113,7 @@ fn first_family(stack: &str) -> String {
 }
 
 /// Write the token table into the Slint `Theme` global: a theme switch is this one batch of properties.
-fn paint(win: &AppWindow, t: &TokenTheme) {
+pub(crate) fn paint(win: &AppWindow, t: &TokenTheme) {
     let g = win.global::<SlintTheme>();
     let d = slint::Color::from_rgb_u8(0, 0, 0);
     g.set_bg(color(t, "--bg", d));
@@ -122,14 +134,47 @@ fn paint(win: &AppWindow, t: &TokenTheme) {
     g.set_titlebar_h(len(t, "--titlebar-h", 32.0));
     g.set_window_btn_w(len(t, "--window-btn-w", 44.0));
     g.set_fs_xs(len(t, "--fs-xs", 12.0));
-    g.set_radius(len(t, "--radius", 12.0));
+    g.set_radius(if crate::skin::prism_on() {
+        0.0
+    } else {
+        len(t, "--radius", 12.0)
+    });
     g.set_space_2(len(t, "--space-2", 8.0));
     g.set_space_3(len(t, "--space-3", 12.0));
     g.set_space_4(len(t, "--space-4", 16.0));
-    g.set_fs_sm(len(t, "--fs-sm", 13.0));
-    g.set_fs_md(len(t, "--fs-md", 14.0));
+    // Prism's Qt text is about 12 px (Home.png: "Create Shortcut" is 88 px wide; Onest at 13 px gives 95)
+    let qt = if crate::skin::prism_on() { 1.0 } else { 0.0 };
+    g.set_fs_sm(len(t, "--fs-sm", 13.0) - qt);
+    g.set_fs_md(len(t, "--fs-md", 14.0) - qt);
     g.set_fs_xl(len(t, "--fs-xl", 20.0));
     g.set_fs_2xl(len(t, "--fs-2xl", 28.0));
+    g.set_ok(color(t, "--status-success", d));
+    g.set_warn(color(t, "--status-warning", d));
+    g.set_info(color(t, "--status-info", d));
+    g.set_ok_soft(color(t, "--status-success-soft", d));
+    g.set_warn_soft(color(t, "--status-warning-soft", d));
+    g.set_info_soft(color(t, "--status-info-soft", d));
+    g.set_danger_soft(color(t, "--status-danger-soft", d));
+    g.set_accent_soft(color(t, "--accent-soft", d));
+    g.set_overlay(color(t, "--overlay", d));
+    g.set_radius_sm(if crate::skin::prism_on() {
+        0.0
+    } else {
+        len(t, "--radius-sm", 8.0)
+    });
+    g.set_radius_lg(if crate::skin::prism_on() {
+        0.0
+    } else {
+        len(t, "--radius-lg", 16.0)
+    });
+    g.set_space_1(len(t, "--space-1", 4.0));
+    g.set_space_5(len(t, "--space-5", 20.0));
+    g.set_space_6(len(t, "--space-6", 24.0));
+    g.set_fs_lg(len(t, "--fs-lg", 16.0));
+    g.set_control_h(len(t, "--control-h", 36.0));
+    g.set_control_h_sm(len(t, "--control-h-sm", 28.0));
+    g.set_control_h_lg(len(t, "--control-h-lg", 44.0));
+    g.set_focus_width(len(t, "--focus-width", 2.0));
     g.set_font_sans(first_family(&t.text("--font-sans").unwrap_or_default()).into());
     g.set_font_display(first_family(&t.text("--font-display").unwrap_or_default()).into());
     // reduced motion zeroes every duration (--motion-scale: 0)
@@ -145,10 +190,12 @@ fn paint(win: &AppWindow, t: &TokenTheme) {
         };
         (v * scale) as i64
     };
+    g.set_dur_1(ms("--dur-1", 90.0));
     g.set_dur_2(ms("--dur-2", 150.0));
     g.set_dur_3(ms("--dur-3", 220.0));
     g.set_dur_4(ms("--dur-4", 360.0));
     win.set_spin(scale > 0.0);
+    crate::shell_layout::paint_chrome(win, t); // U3: rail, bars, glass
 }
 
 fn svg_image(svg: Option<String>) -> Image {
@@ -257,14 +304,68 @@ impl Shell {
         self.core.bridge.spawn("report_startup", vec![v], |_| {});
     }
 
+    /// Crit's rail lists the instances and Skins opens for the active profile: refreshed on every page change, redrawn only
+    /// when what the rail shows changed (`layout_pages::rail_signature`).
+    fn refresh_rail(&mut self) {
+        crate::shell_layout::set_accounts(&self.core.store.get().accounts);
+        let layout = crate::layouts::layout_of(self.core.theme.lock().unwrap().ui());
+        if layout != "critlayout" && layout != "xmcllayout" {
+            return;
+        }
+        self.core.bridge.spawn("list_instances", vec![], |r| {
+            let list = r
+                .ok()
+                .and_then(|v| v["instances"].as_array().cloned())
+                .unwrap_or_default();
+            let _ = slint::invoke_from_event_loop(move || {
+                with_shell(|s| {
+                    if crate::shell_layout::set_instances(list) {
+                        crate::shell_layout::paint_chrome(&s.win, &s.core.theme.lock().unwrap());
+                    }
+                });
+            });
+        });
+    }
+
     fn navigated(&mut self, nav: &Navigation) {
         self.session.navigated(self.now());
-        self.win.set_page_title(
-            nav.route
-                .map(|r| r.label())
-                .unwrap_or_else(|| t("states.page_not_found"))
-                .into(),
+        let layout = crate::layouts::layout_of(self.core.theme.lock().unwrap().ui());
+        let title = nav
+            .route
+            .map(|r| {
+                // Crit and Leather name Discover "Addons" and Skin "Skins" (layout_pages::page_label_key)
+                crate::layout_pages::page_label_key(layout, r.id)
+                    .map(t)
+                    .unwrap_or_else(|| r.label())
+            })
+            .unwrap_or_else(|| t("states.page_not_found"));
+        crate::shell_layout::set_route(nav.route.map_or("", |r| r.id), &title);
+        self.core.route_changed(
+            nav.route.map_or("", |r| r.id),
+            nav.location.query.get("id").map(String::as_str),
         );
+        // `view=addons` opens the View addons dialog of Crit and Leather (the row button's shot hook)
+        if nav.location.query.get("view").map(String::as_str) == Some("addons") {
+            crate::layout_leather::set_addons_view(true);
+        }
+        crate::u6host::route_changed(nav.route.map_or("", |r| r.id), &nav.location.query);
+        crate::ui_u4::navigated(nav.route.map_or("", |r| r.id), &nav.location.query);
+        let q = nav
+            .location
+            .query
+            .iter()
+            .map(|(k, v)| format!("{k}={}", crate::router::percent_encode(v)))
+            .collect::<Vec<_>>()
+            .join("&");
+        crate::shell_layout::visited(&if q.is_empty() {
+            format!("#{}", nav.location.path)
+        } else {
+            format!("#{}?{q}", nav.location.path)
+        });
+        self.refresh_rail();
+        crate::shell_layout::paint_chrome(&self.win, &self.core.theme.lock().unwrap());
+        self.win.set_page_title(title.into());
+        crate::pages_u5::navigated(nav.route.map_or("", |r| r.id), &nav.location.query); // the Instances and Instance pages
         self.arm();
     }
 
@@ -306,10 +407,35 @@ impl Shell {
                 let ui_scale = state.ui()["ui_scale"].as_f64().unwrap_or(100.0) / 100.0;
                 self.ui_scale = ui_scale;
                 paint(&self.win, &self.core.theme.lock().unwrap());
+                {
+                    // the tint layer changes the theme off the UI thread: repaint on it
+                    let w = self.win.as_weak();
+                    self.core.start_auto_tint(move || {
+                        let w = w.clone();
+                        let _ = slint::invoke_from_event_loop(move || {
+                            if let (Some(win), Some(core)) =
+                                (w.upgrade(), with_shell(|s| s.core.clone()))
+                            {
+                                paint(&win, &core.theme.lock().unwrap());
+                                crate::shell_layout::paint_chrome(
+                                    &win,
+                                    &core.theme.lock().unwrap(),
+                                );
+                            }
+                        });
+                    });
+                }
                 if let Some(v) = state.info.as_ref().and_then(|i| i["version"].as_str()) {
                     self.win.set_version(format!("v{v}").into());
                 }
                 let first = session::start_route(&cfg, ROUTES, "").unwrap_or_default();
+                // Prism's main window is the instance list (a saved last page such as Home or an instance window would
+                // open blank or a hero): Prism always starts there
+                let first = if cfg["ui"]["layout"] == "prismlayout" {
+                    "#/instances".to_string()
+                } else {
+                    first
+                };
                 let nav = self.router.start(&first);
                 self.navigated(&nav);
                 self.apply_scale(None);
@@ -334,6 +460,7 @@ impl Shell {
 
     /// The first run wizard is U4's; until then its answer is kept for it.
     fn onboarding(&mut self, ob: Option<Value>) {
+        crate::ui_u4::onboarding(ob.clone());
         self.onboarding = ob;
     }
 
@@ -425,6 +552,27 @@ fn placement_apply(win: &AppWindow, p: &Placement) {
 }
 
 /// Open the window and run until quit. Returns when the event loop ends (the process then exits).
+/// Navigate to a hash (a page asked for it: a card, a back link, a finished install).
+pub fn go_to(hash: &str) {
+    with_shell(|s| {
+        if let Some(n) = s.router.go(&crate::shell_layout::landing(hash)) {
+            s.navigated(&n);
+        }
+    });
+}
+
+/// Discover reports what it wants remembered between visits.
+pub fn remember_discover(v: &Value) {
+    with_shell(|s| {
+        let now = s.now();
+        s.session.remember(now, |p| {
+            p.tab = v["tab"].as_str().unwrap_or("").into();
+            p.query = v["query"].as_str().unwrap_or("").into();
+            p.filters = v["filters"].as_object().cloned().unwrap_or_default();
+        });
+    });
+}
+
 pub fn run(host: NativeHost) -> Result<(), String> {
     slint::BackendSelector::new()
         .backend_name("winit".into())
@@ -445,16 +593,30 @@ pub fn run(host: NativeHost) -> Result<(), String> {
         on_event,
         on_close_request,
         on_ready,
+        icons,
         on_exit,
         single,
     } = host;
     let core = Core::new(bridge.clone());
     let subs = core.subscribe_events();
+    // the bar's account chip and the Skins link follow the active account at once, not at the next page change
+    let _accounts_sub = core.store.select(
+        |s| s.accounts.clone(),
+        |_| {
+            let _ = slint::invoke_from_event_loop(|| {
+                with_shell(|s| {
+                    crate::shell_layout::set_accounts(&s.core.store.get().accounts);
+                    crate::shell_layout::paint_chrome(&s.win, &s.core.theme.lock().unwrap());
+                });
+            });
+        },
+    );
     {
         let mut th = core.theme.lock().unwrap();
         th.apply(&ui);
     }
 
+    crate::shell_layout::set_backgrounds_dir(data_dir.join("backgrounds"));
     let win = AppWindow::new().map_err(|e| format!("could not open its window: {e}"))?;
     win.set_frameless(frameless);
     win.set_app_name(t("shell.app_name").into());
@@ -493,13 +655,57 @@ pub fn run(host: NativeHost) -> Result<(), String> {
             START_CAP_MS,
         )
     });
+    crate::ui_u4::install(&win, core.clone(), |hash| {
+        with_shell(|s| {
+            if let Some(n) = s.router.go(&crate::shell_layout::landing(&hash)) {
+                s.navigated(&n);
+            }
+        });
+    });
     win.set_font_test(std::env::var("VORTEXMC_UI_FONTTEST").is_ok());
+    crate::pages_u5::install(&win, core.clone(), data_dir.clone());
+    {
+        let st = core.store.clone();
+        crate::gallery::install_sound(&win, move || st.get().ui().clone());
+    }
+    if crate::gallery::wanted() {
+        crate::gallery::install(&win);
+        win.set_gallery_visible(true);
+        if let Some(y) = std::env::var("VORTEXMC_UI_GALLERY_SCROLL")
+            .ok()
+            .and_then(|v| v.parse::<f32>().ok())
+        {
+            win.set_gallery_scroll(y);
+        }
+    }
     if splash {
         win.set_splash_visible(true);
         win.set_status(tracker.status().into());
     }
 
     let weak = win.as_weak();
+    crate::shell_layout::install(&win, |hash| {
+        with_shell(|s| {
+            if let Some(n) = s.router.go(&crate::shell_layout::landing(&hash)) {
+                s.navigated(&n);
+            }
+        });
+    });
+    crate::shell_layout::install_history(&win, |hash| {
+        with_shell(|s| {
+            if let Some(n) = s.router.go(&crate::shell_layout::landing(&hash)) {
+                s.navigated(&n);
+            }
+        });
+    });
+    crate::shell_layout::install_pick(&win, |id| {
+        with_shell(|s| {
+            crate::ui_u4::pick_instance(&id);
+            crate::shell_layout::paint_chrome(&s.win, &s.core.theme.lock().unwrap());
+        });
+    });
+    crate::layout_crit::install(&win);
+    crate::u6host::install_into_shell(&win, &core, icons);
     let order_store = core.store.clone();
     let router = Router::new(
         Box::new(|_| None), // page bodies arrive in U4 and later
@@ -618,8 +824,53 @@ pub fn run(host: NativeHost) -> Result<(), String> {
     // window state for the shell: size, position, maximized/minimized (logical pixels)
     {
         let hp = host_parts.clone();
+        // X11/XWayland delivers a button press BEFORE the motion that put the pointer there, so Slint hit-tests the
+        // press at the previous position and the first click on anything is lost. Hold the press until the motion
+        // (or a short timeout) and replay it at the right place; Wayland orders its events and needs none of this.
+        let x11 = std::cell::OnceCell::new(); // the winit window may not exist yet here: ask on the first event
+        let fix = Rc::new(RefCell::new(PressFix::default()));
+        let weak = win.as_weak();
+        let press = Rc::new(move |at: Option<(f32, f32)>| {
+            if let (Some(w), Some((x, y))) = (weak.upgrade(), at) {
+                w.window()
+                    .dispatch_event(slint::platform::WindowEvent::PointerPressed {
+                        position: slint::LogicalPosition::new(x, y),
+                        button: slint::platform::PointerEventButton::Left,
+                    });
+            }
+        });
+        let weak = win.as_weak();
         win.window().on_winit_window_event(move |window, ev| {
             use winit::event::WindowEvent as W;
+            if *x11.get_or_init(|| window_is_x11(window)) {
+                match ev {
+                    W::CursorMoved { position, .. } => {
+                        let s = weak.upgrade().map_or(1.0, |w| w.window().scale_factor());
+                        let at = fix
+                            .borrow_mut()
+                            .moved((position.x as f32 / s, position.y as f32 / s));
+                        press(at);
+                    }
+                    W::MouseInput {
+                        state,
+                        button: winit::event::MouseButton::Left,
+                        ..
+                    } => {
+                        if *state == winit::event::ElementState::Pressed {
+                            fix.borrow_mut().pressed();
+                            let (fix, press) = (fix.clone(), press.clone());
+                            slint::Timer::single_shot(Duration::from_millis(15), move || {
+                                let at = fix.borrow_mut().timeout();
+                                press(at);
+                            });
+                            return EventResult::PreventDefault;
+                        }
+                        let at = fix.borrow_mut().released();
+                        press(at);
+                    }
+                    _ => {}
+                }
+            }
             match ev {
                 W::Resized(size) => {
                     let (scale, max, min) = window
@@ -638,7 +889,14 @@ pub fn run(host: NativeHost) -> Result<(), String> {
                         maximized: max,
                         minimized: min,
                     });
-                    let _ = with_shell(|s| s.apply_scale(Some(scale as f32)));
+                    let (lw, lh) = (l.width as usize, l.height as usize);
+                    let _ = with_shell(|s| {
+                        s.apply_scale(Some(scale as f32));
+                        // the compact rail, the modal sizes and the bars follow the window, not only the next page change
+                        let t = s.core.theme.lock().unwrap();
+                        let ui = t.ui().clone();
+                        crate::shell_layout::paint_chrome_sized(&s.win, &t, &ui, lw, lh);
+                    });
                 }
                 W::Moved(pos) => {
                     let scale = window
@@ -745,6 +1003,123 @@ pub fn run(host: NativeHost) -> Result<(), String> {
         );
     }
 
+    // development: VORTEXMC_UI_CLICKS="x,y;x,y" (logical px) moves, presses and releases the left button at each point, one event
+    // every 150 ms (like a real mouse, with the loop running between them) after VORTEXMC_UI_CLICKS_MS (default 3000): the
+    // Slint-level input path of the real window, with no desktop input
+    let click_timer = Timer::default();
+    if let Ok(list) = std::env::var("VORTEXMC_UI_CLICKS") {
+        let pts: Vec<(f32, f32)> = list
+            .split(';')
+            .filter_map(|p| {
+                let (x, y) = p.split_once(',')?;
+                Some((x.trim().parse().ok()?, y.trim().parse().ok()?))
+            })
+            .collect();
+        let after: u64 = std::env::var("VORTEXMC_UI_CLICKS_MS")
+            .ok()
+            .and_then(|v| v.parse().ok())
+            .unwrap_or(3000);
+        let w = win.as_weak();
+        let t0 = std::time::Instant::now();
+        let step = std::cell::Cell::new(0usize);
+        click_timer.start(TimerMode::Repeated, Duration::from_millis(150), move || {
+            if (t0.elapsed().as_millis() as u64) < after {
+                return;
+            }
+            let n = step.get();
+            step.set(n + 1);
+            let Some((x, y)) = pts.get(n / 4).copied() else {
+                return;
+            };
+            let Some(w) = w.upgrade() else { return };
+            use slint::platform::{PointerEventButton as B, WindowEvent as E};
+            let position = slint::LogicalPosition::new(x, y);
+            let win = w.window();
+            match n % 4 {
+                0 => win.dispatch_event(E::PointerMoved { position }),
+                1 => win.dispatch_event(E::PointerPressed {
+                    position,
+                    button: B::Left,
+                }),
+                2 => win.dispatch_event(E::PointerReleased {
+                    position,
+                    button: B::Left,
+                }),
+                _ => {}
+            }
+        });
+    }
+
+    // development: VORTEXMC_UI_TOUR="home,discover,..." with VORTEXMC_UI_TOUR_DIR visits each hash and writes <dir>/<n>-<hash>.ppm
+    let tour_timer = Timer::default();
+    if let (Ok(tour), Ok(dir)) = (
+        std::env::var("VORTEXMC_UI_TOUR"),
+        std::env::var("VORTEXMC_UI_TOUR_DIR"),
+    ) {
+        let hashes: Vec<String> = tour.split(',').map(|h| h.trim().to_string()).collect();
+        let w = win.as_weak();
+        let step = std::cell::Cell::new(0usize);
+        tour_timer.start(
+            TimerMode::Repeated,
+            Duration::from_millis(
+                std::env::var("VORTEXMC_UI_TOUR_MS")
+                    .ok()
+                    .and_then(|v| v.parse().ok())
+                    .unwrap_or(3500),
+            ),
+            move || {
+                let i = step.get();
+                step.set(i + 1);
+                if i > 0 {
+                    if let Some(w) = w.upgrade() {
+                        #[cfg(feature = "uicheck")]
+                        if let Ok(f) = std::env::var("VORTEXMC_UI_CHECK") {
+                            use std::io::Write;
+                            if let Ok(mut f) = std::fs::OpenOptions::new()
+                                .create(true)
+                                .append(true)
+                                .open(f)
+                            {
+                                for l in crate::uicheck::check(&w) {
+                                    let _ = writeln!(f, "{}\t{l}", hashes[i - 1]);
+                                }
+                            }
+                        }
+                        if let Ok(buf) = w.window().take_snapshot() {
+                            let mut out =
+                                format!("P6\n{} {}\n255\n", buf.width(), buf.height()).into_bytes();
+                            out.extend(buf.as_bytes().chunks(4).flat_map(|p| [p[0], p[1], p[2]]));
+                            let name = hashes[i - 1].replace(['/', '#'], "_");
+                            let _ = std::fs::write(format!("{dir}/{:02}-{name}.ppm", i - 1), out);
+                        }
+                    }
+                }
+                if i < hashes.len() {
+                    // "act:new-instance" presses a bar action (a dialog to shoot), anything else is a route
+                    if let Some(a) = hashes[i].strip_prefix("act:") {
+                        crate::pages_u5::bar_act(a);
+                    } else if let Some(m) = hashes[i].strip_prefix("ui:") {
+                        // `ui:capes` / `ui:mine`: the skin page's library tab and view (shots only)
+                        match m {
+                            "capes" => crate::ui_u4::lib_tab_chose(1),
+                            "mine" => {
+                                crate::ui_u4::lib_tab_chose(0);
+                                crate::ui_u4::lib_view_chose(0);
+                            }
+                            _ => {}
+                        }
+                    } else if let Some(m) = hashes[i].strip_prefix("menu:") {
+                        crate::pages_u5::bar_menu(m);
+                    } else {
+                        go(&hashes[i]);
+                    }
+                } else {
+                    let _ = slint::quit_event_loop();
+                }
+            },
+        );
+    }
+
     let result = slint::run_event_loop_until_quit().map_err(|e| e.to_string());
     for s in subs {
         s.unsubscribe();
@@ -752,4 +1127,84 @@ pub fn run(host: NativeHost) -> Result<(), String> {
     SHELL.with(|s| *s.borrow_mut() = None);
     on_exit();
     result
+}
+
+fn window_is_x11(win: &slint::Window) -> bool {
+    use winit::raw_window_handle::{HasWindowHandle, RawWindowHandle as R};
+    win.with_winit_window(|w| {
+        matches!(
+            w.window_handle().map(|h| h.as_raw()),
+            Ok(R::Xlib(_) | R::Xcb(_))
+        )
+    })
+    .unwrap_or(false)
+}
+
+/// Orders X11's press-before-motion events (see the hook in `run`): each method says where to press now, if anywhere.
+#[derive(Default)]
+struct PressFix {
+    pos: (f32, f32),
+    pending: bool,
+    down: bool,
+}
+
+impl PressFix {
+    fn moved(&mut self, p: (f32, f32)) -> Option<(f32, f32)> {
+        self.pos = p;
+        self.release_held()
+    }
+    fn pressed(&mut self) {
+        self.pending = true;
+    }
+    fn timeout(&mut self) -> Option<(f32, f32)> {
+        self.release_held()
+    }
+    /// A release with no press seen (XWayland drops the first one after the pointer enters) gets its press made up.
+    fn released(&mut self) -> Option<(f32, f32)> {
+        let at = (self.pending || !self.down).then_some(self.pos);
+        self.pending = false;
+        self.down = false;
+        at
+    }
+    fn release_held(&mut self) -> Option<(f32, f32)> {
+        if !self.pending {
+            return None;
+        }
+        self.pending = false;
+        self.down = true;
+        Some(self.pos)
+    }
+}
+
+#[cfg(test)]
+mod press_fix_tests {
+    use super::PressFix;
+
+    #[test]
+    fn press_before_motion_lands_on_the_new_position() {
+        let mut f = PressFix::default();
+        f.moved((1.0, 1.0));
+        f.pressed();
+        assert_eq!(f.moved((9.0, 9.0)), Some((9.0, 9.0)));
+        assert_eq!(f.released(), None);
+    }
+
+    #[test]
+    fn press_without_motion_fires_on_timeout_or_release() {
+        let mut f = PressFix::default();
+        f.moved((2.0, 3.0));
+        f.pressed();
+        assert_eq!(f.timeout(), Some((2.0, 3.0)));
+        assert_eq!(f.timeout(), None);
+        assert_eq!(f.released(), None);
+        f.pressed();
+        assert_eq!(f.released(), Some((2.0, 3.0)));
+    }
+
+    #[test]
+    fn lone_release_gets_its_press() {
+        let mut f = PressFix::default();
+        f.moved((4.0, 4.0));
+        assert_eq!(f.released(), Some((4.0, 4.0)));
+    }
 }

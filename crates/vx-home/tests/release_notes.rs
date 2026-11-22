@@ -164,6 +164,23 @@ fn gets_the_notes_for_exactly_that_version() {
 }
 
 #[test]
+fn latest_is_the_highest_version_whatever_the_feed_order() {
+    let d = tempfile::tempdir().unwrap();
+    let site = serving(
+        200,
+        feed(&[
+            entry("v1.0.7", BODY_107, "2026-11-08"),
+            entry("v1.0.10", BODY_108, "2026-11-12"),
+            entry("v1.0.8", BODY_108, "2026-11-11"),
+        ]),
+    );
+    let n = notes(d.path(), &site, &clock(), true, REPO);
+    assert_eq!(n.get("latest").unwrap()["version"], "1.0.10");
+    let off = notes(d.path(), &serving(404, vec![]), &clock(), false, REPO);
+    assert!(off.get("latest").is_none());
+}
+
+#[test]
 fn a_good_answer_is_reused_then_refreshed() {
     let d = tempfile::tempdir().unwrap();
     let (site, c) = (serving(200, default_feed()), clock());

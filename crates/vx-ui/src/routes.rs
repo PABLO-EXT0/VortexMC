@@ -79,6 +79,11 @@ pub static ROUTES: &[Route] = &[
         nav: false,
         ..r("/skin", "skin", "common.skin")
     },
+    // Crit's Servers page (critlayout/servers.js): a route of its own, not a rail tab of other layouts
+    Route {
+        nav: false,
+        ..r("/servers", "servers", "critlayout.servers")
+    },
     Route {
         parent: Some("settings"),
         nav: false,
@@ -152,7 +157,7 @@ mod tests {
 
     #[test]
     fn table_matches_routes_js() {
-        assert_eq!(ROUTES.len(), 14);
+        assert_eq!(ROUTES.len(), 15);
         assert_eq!(find("/home").unwrap().id, "home");
         assert_eq!(find("/").unwrap().label(), "Home");
         assert_eq!(by_id("instance").unwrap().parent, Some("instances"));

@@ -26,9 +26,9 @@ pub const SECRETS: &[(&str, &str, &str)] = &[
         "Microsoft sign-in scope",
     ),
     (
-        "curseforge_api_key",
-        "VORTEX_CF_API_KEY",
-        "CurseForge API key",
+        "curseforge_proxy_url",
+        "CURSEFORGE_PROXY_URL",
+        "CurseForge proxy URL",
     ),
     (
         "discord_client_id",
@@ -239,7 +239,7 @@ impl Secrets {
             "microsoft_client_id" => ri::MS_CLIENT_ID,
             "microsoft_redirect_uri" => ri::MS_REDIRECT_URI,
             "microsoft_scope" => ri::MS_SCOPE,
-            "curseforge_api_key" => ri::CURSEFORGE_API_KEY,
+            "curseforge_proxy_url" => ri::CURSEFORGE_PROXY_URL,
             "discord_client_id" => ri::DISCORD_CLIENT_ID,
             _ => "",
         };
@@ -334,11 +334,22 @@ impl Secrets {
     }
 
     /// Booleans only: values never leave the backend.
+    /// The CurseForge proxy base URL (no trailing slash), or None while it is unset or still the placeholder.
+    pub fn curseforge_proxy(&self) -> Option<String> {
+        let u = self.get("curseforge_proxy_url")?;
+        let u = u.trim().trim_end_matches('/');
+        (!u.is_empty() && u != ri::CURSEFORGE_PROXY_PLACEHOLDER).then(|| u.to_string())
+    }
+
     pub fn status(&self) -> Value {
         let mut out = Map::new();
         for (name, _, _) in SECRETS {
             out.insert(name.to_string(), Value::Bool(self.get(name).is_some()));
         }
+        out.insert(
+            "curseforge_proxy_url".into(),
+            Value::Bool(self.curseforge_proxy().is_some()),
+        );
         out.insert(
             "microsoft_client_id".into(),
             Value::Bool(self.microsoft().is_ok()),

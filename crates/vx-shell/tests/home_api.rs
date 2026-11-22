@@ -427,12 +427,12 @@ fn every_method_returns_envelope() {
 
 #[test]
 fn app_info_has_no_secret_values() {
-    std::env::set_var("VORTEX_CF_API_KEY", "super-secret-value");
+    std::env::set_var("CURSEFORGE_PROXY_URL", "https://super-secret-value.example.org");
     let t = t();
     let info = t.call("app_info", vec![])["data"].clone();
-    assert_eq!(info["configured"]["curseforge_api_key"], true);
+    assert_eq!(info["configured"]["curseforge_proxy_url"], true);
     assert!(!info.to_string().contains("super-secret-value"));
-    std::env::remove_var("VORTEX_CF_API_KEY");
+    std::env::remove_var("CURSEFORGE_PROXY_URL");
 }
 
 #[test]

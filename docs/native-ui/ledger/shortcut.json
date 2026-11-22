@@ -4,9 +4,9 @@
   "kind": "shortcut",
   "source": "vortexmc/ui/js/components/shortcuts.js:10",
   "phase": "U2",
-  "status": "todo",
-  "rust_path": null,
-  "test": null,
+  "status": "done",
+  "rust_path": "crates/vx-ui/src/kit/shortcuts.rs",
+  "test": "cargo test -p vx-ui kit::shortcuts::tests table",
   "notes": "Ctrl+K"
  },
  {
@@ -14,9 +14,9 @@
   "kind": "shortcut",
   "source": "vortexmc/ui/js/components/shortcuts.js:11",
   "phase": "U2",
-  "status": "todo",
-  "rust_path": null,
-  "test": null,
+  "status": "done",
+  "rust_path": "crates/vx-ui/src/kit/shortcuts.rs",
+  "test": "cargo test -p vx-ui kit::shortcuts::tests table",
   "notes": "Ctrl+,"
  },
  {
@@ -24,9 +24,9 @@
   "kind": "shortcut",
   "source": "vortexmc/ui/js/components/shortcuts.js:12",
   "phase": "U2",
-  "status": "todo",
-  "rust_path": null,
-  "test": null,
+  "status": "done",
+  "rust_path": "crates/vx-ui/src/kit/shortcuts.rs",
+  "test": "cargo test -p vx-ui kit::shortcuts::tests table",
   "notes": "Ctrl+Z"
  },
  {
@@ -34,9 +34,9 @@
   "kind": "shortcut",
   "source": "vortexmc/ui/js/components/shortcuts.js:13",
   "phase": "U2",
-  "status": "todo",
-  "rust_path": null,
-  "test": null,
+  "status": "done",
+  "rust_path": "crates/vx-ui/src/kit/shortcuts.rs",
+  "test": "cargo test -p vx-ui kit::shortcuts::tests table",
   "notes": "Alt+1-9"
  },
  {
@@ -44,9 +44,9 @@
   "kind": "shortcut",
   "source": "vortexmc/ui/js/components/shortcuts.js:14",
   "phase": "U2",
-  "status": "todo",
-  "rust_path": null,
-  "test": null,
+  "status": "done",
+  "rust_path": "crates/vx-ui/src/kit/shortcuts.rs",
+  "test": "cargo test -p vx-ui kit::shortcuts::tests table",
   "notes": "Ctrl+Alt+Left or Right"
  },
  {
@@ -54,9 +54,9 @@
   "kind": "shortcut",
   "source": "vortexmc/ui/js/components/shortcuts.js:15",
   "phase": "U2",
-  "status": "todo",
-  "rust_path": null,
-  "test": null,
+  "status": "done",
+  "rust_path": "crates/vx-ui/src/kit/shortcuts.rs",
+  "test": "cargo test -p vx-ui kit::shortcuts::tests table",
   "notes": "?"
  },
  {
@@ -64,9 +64,9 @@
   "kind": "shortcut",
   "source": "vortexmc/ui/js/components/shortcuts.js:16",
   "phase": "U2",
-  "status": "todo",
-  "rust_path": null,
-  "test": null,
+  "status": "done",
+  "rust_path": "crates/vx-ui/src/overlay.rs",
+  "test": "cargo test -p vx-ui overlay::tests dialogs_stack_escape_and_focus_return",
   "notes": "Esc"
  },
  {
@@ -74,9 +74,9 @@
   "kind": "shortcut",
   "source": "vortexmc/ui/js/components/shortcuts.js:17",
   "phase": "U2",
-  "status": "todo",
-  "rust_path": null,
-  "test": null,
+  "status": "done",
+  "rust_path": "crates/vx-ui/src/kit/dialog.rs",
+  "test": "cargo test -p vx-ui kit::dialog::tests tab_is_trapped_both_ways",
   "notes": "Tab"
  },
  {
@@ -84,9 +84,9 @@
   "kind": "shortcut",
   "source": "vortexmc/ui/js/app.js:85",
   "phase": "U2",
-  "status": "todo",
-  "rust_path": null,
-  "test": null,
+  "status": "done",
+  "rust_path": "crates/vx-ui/src/kit/states.rs",
+  "test": "cargo test -p vx-ui kit::states::tests not_found_names_the_path",
   "notes": ""
  },
  {
@@ -94,9 +94,9 @@
   "kind": "shortcut",
   "source": "vortexmc/ui/js/components/colorpicker.js:77",
   "phase": "U2",
-  "status": "todo",
-  "rust_path": null,
-  "test": null,
+  "status": "done",
+  "rust_path": "crates/vx-ui/src/kit/colorpicker.rs",
+  "test": "cargo test -p vx-ui kit::colorpicker::tests field_keys_step_small_and_big_and_enter_commits",
   "notes": ""
  },
  {
@@ -104,9 +104,9 @@
   "kind": "shortcut",
   "source": "vortexmc/ui/js/components/controls.js:150",
   "phase": "U2",
-  "status": "todo",
-  "rust_path": null,
-  "test": null,
+  "status": "done",
+  "rust_path": "crates/vx-ui/src/kit/controls.rs",
+  "test": "cargo test -p vx-ui kit::controls::tests tabs_arrows_wrap_skip_disabled_home_end",
   "notes": ""
  },
  {
@@ -114,9 +114,9 @@
   "kind": "shortcut",
   "source": "vortexmc/ui/js/components/controls.js:150",
   "phase": "U2",
-  "status": "todo",
-  "rust_path": null,
-  "test": null,
+  "status": "done",
+  "rust_path": "crates/vx-ui/src/kit/controls.rs",
+  "test": "cargo test -p vx-ui kit::controls::tests tabs_arrows_wrap_skip_disabled_home_end",
   "notes": ""
  },
  {
@@ -124,9 +124,9 @@
   "kind": "shortcut",
   "source": "vortexmc/ui/js/components/dropzone.js:38",
   "phase": "U2",
-  "status": "todo",
-  "rust_path": null,
-  "test": null,
+  "status": "done",
+  "rust_path": "crates/vx-ui/src/kit/dropzone.rs",
+  "test": "cargo test -p vx-ui kit::dropzone::tests disabled_ignores_everything_and_drag_states_reset",
   "notes": ""
  },
  {
@@ -134,9 +134,9 @@
   "kind": "shortcut",
   "source": "vortexmc/ui/js/components/dropzone.js:38",
   "phase": "U2",
-  "status": "todo",
-  "rust_path": null,
-  "test": null,
+  "status": "done",
+  "rust_path": "crates/vx-ui/src/kit/dropzone.rs",
+  "test": "cargo test -p vx-ui kit::dropzone::tests disabled_ignores_everything_and_drag_states_reset",
   "notes": ""
  },
  {
@@ -144,39 +144,39 @@
   "kind": "shortcut",
   "source": "vortexmc/ui/js/components/elyby_login.js:16",
   "phase": "U4",
-  "status": "todo",
-  "rust_path": null,
-  "test": null,
-  "notes": ""
+  "status": "verified",
+  "rust_path": "crates/vx-ui/src/pages/login.rs",
+  "test": "cargo test -p vx-ui pages::login::tests; cargo test -p vx-ui --test u4",
+  "notes": "error kind table (not a key) [window: ui/pages_u4.slint, src/ui_u4.rs]"
  },
  {
   "id": "shortcut/key/elyby_login/network",
   "kind": "shortcut",
   "source": "vortexmc/ui/js/components/elyby_login.js:16",
   "phase": "U4",
-  "status": "todo",
-  "rust_path": null,
-  "test": null,
-  "notes": ""
+  "status": "verified",
+  "rust_path": "crates/vx-ui/src/pages/login.rs",
+  "test": "cargo test -p vx-ui pages::login::tests; cargo test -p vx-ui --test u4",
+  "notes": "error kind table (not a key) [window: ui/pages_u4.slint, src/ui_u4.rs]"
  },
  {
   "id": "shortcut/key/elyby_login/keychain",
   "kind": "shortcut",
   "source": "vortexmc/ui/js/components/elyby_login.js:16",
   "phase": "U4",
-  "status": "todo",
-  "rust_path": null,
-  "test": null,
-  "notes": ""
+  "status": "verified",
+  "rust_path": "crates/vx-ui/src/pages/login.rs",
+  "test": "cargo test -p vx-ui pages::login::tests; cargo test -p vx-ui --test u4",
+  "notes": "error kind table (not a key) [window: ui/pages_u4.slint, src/ui_u4.rs]"
  },
  {
   "id": "shortcut/key/inputs/Escape",
   "kind": "shortcut",
   "source": "vortexmc/ui/js/components/inputs.js:17",
   "phase": "U2",
-  "status": "todo",
-  "rust_path": null,
-  "test": null,
+  "status": "done",
+  "rust_path": "crates/vx-ui/src/kit/controls.rs",
+  "test": "cargo test -p vx-ui kit::controls::tests text_input_escape_clears_first",
   "notes": ""
  },
  {
@@ -184,9 +184,9 @@
   "kind": "shortcut",
   "source": "vortexmc/ui/js/components/inputs.js:61",
   "phase": "U2",
-  "status": "todo",
-  "rust_path": null,
-  "test": null,
+  "status": "done",
+  "rust_path": "crates/vx-ui/src/kit/controls.rs",
+  "test": "cargo test -p vx-ui kit::controls::tests stepper_button_keyboard_activation_steps_once_without_repeat",
   "notes": ""
  },
  {
@@ -194,9 +194,9 @@
   "kind": "shortcut",
   "source": "vortexmc/ui/js/components/inputs.js:61",
   "phase": "U2",
-  "status": "todo",
-  "rust_path": null,
-  "test": null,
+  "status": "done",
+  "rust_path": "crates/vx-ui/src/kit/controls.rs",
+  "test": "cargo test -p vx-ui kit::controls::tests stepper_button_keyboard_activation_steps_once_without_repeat",
   "notes": ""
  },
  {
@@ -204,9 +204,9 @@
   "kind": "shortcut",
   "source": "vortexmc/ui/js/components/inputs.js:68",
   "phase": "U2",
-  "status": "todo",
-  "rust_path": null,
-  "test": null,
+  "status": "done",
+  "rust_path": "crates/vx-ui/src/kit/controls.rs",
+  "test": "cargo test -p vx-ui kit::controls::tests stepper_keys",
   "notes": ""
  },
  {
@@ -214,9 +214,9 @@
   "kind": "shortcut",
   "source": "vortexmc/ui/js/components/inputs.js:69",
   "phase": "U2",
-  "status": "todo",
-  "rust_path": null,
-  "test": null,
+  "status": "done",
+  "rust_path": "crates/vx-ui/src/kit/controls.rs",
+  "test": "cargo test -p vx-ui kit::controls::tests stepper_keys",
   "notes": ""
  },
  {
@@ -224,9 +224,9 @@
   "kind": "shortcut",
   "source": "vortexmc/ui/js/components/instance_icon.js:27",
   "phase": "U2",
-  "status": "todo",
-  "rust_path": null,
-  "test": null,
+  "status": "done",
+  "rust_path": "crates/vx-ui/src/kit/instance_icon.rs",
+  "test": "cargo test -p vx-ui kit::instance_icon::tests use_picture_button_only_with_an_upload",
   "notes": ""
  },
  {
@@ -234,9 +234,9 @@
   "kind": "shortcut",
   "source": "vortexmc/ui/js/components/listbox.js:41",
   "phase": "U2",
-  "status": "todo",
-  "rust_path": null,
-  "test": null,
+  "status": "done",
+  "rust_path": "crates/vx-ui/src/kit/menu.rs",
+  "test": "cargo test -p vx-ui kit::menu::tests arrows_wrap_and_skip_disabled",
   "notes": ""
  },
  {
@@ -244,9 +244,9 @@
   "kind": "shortcut",
   "source": "vortexmc/ui/js/components/listbox.js:41",
   "phase": "U2",
-  "status": "todo",
-  "rust_path": null,
-  "test": null,
+  "status": "done",
+  "rust_path": "crates/vx-ui/src/kit/menu.rs",
+  "test": "cargo test -p vx-ui kit::menu::tests arrows_wrap_and_skip_disabled",
   "notes": ""
  },
  {
@@ -254,49 +254,49 @@
   "kind": "shortcut",
   "source": "vortexmc/ui/js/components/login.js:13",
   "phase": "U4",
-  "status": "todo",
-  "rust_path": null,
-  "test": null,
-  "notes": ""
+  "status": "verified",
+  "rust_path": "crates/vx-ui/src/pages/login.rs",
+  "test": "cargo test -p vx-ui pages::login::tests; cargo test -p vx-ui --test u4",
+  "notes": "error kind table (not a key) [window: ui/pages_u4.slint, src/ui_u4.rs]"
  },
  {
   "id": "shortcut/key/login/network",
   "kind": "shortcut",
   "source": "vortexmc/ui/js/components/login.js:13",
   "phase": "U4",
-  "status": "todo",
-  "rust_path": null,
-  "test": null,
-  "notes": ""
+  "status": "verified",
+  "rust_path": "crates/vx-ui/src/pages/login.rs",
+  "test": "cargo test -p vx-ui pages::login::tests; cargo test -p vx-ui --test u4",
+  "notes": "error kind table (not a key) [window: ui/pages_u4.slint, src/ui_u4.rs]"
  },
  {
   "id": "shortcut/key/login/not_configured",
   "kind": "shortcut",
   "source": "vortexmc/ui/js/components/login.js:14",
   "phase": "U4",
-  "status": "todo",
-  "rust_path": null,
-  "test": null,
-  "notes": ""
+  "status": "verified",
+  "rust_path": "crates/vx-ui/src/pages/login.rs",
+  "test": "cargo test -p vx-ui pages::login::tests; cargo test -p vx-ui --test u4",
+  "notes": "error kind table (not a key) [window: ui/pages_u4.slint, src/ui_u4.rs]"
  },
  {
   "id": "shortcut/key/login/keychain",
   "kind": "shortcut",
   "source": "vortexmc/ui/js/components/login.js:14",
   "phase": "U4",
-  "status": "todo",
-  "rust_path": null,
-  "test": null,
-  "notes": ""
+  "status": "verified",
+  "rust_path": "crates/vx-ui/src/pages/login.rs",
+  "test": "cargo test -p vx-ui pages::login::tests; cargo test -p vx-ui --test u4",
+  "notes": "error kind table (not a key) [window: ui/pages_u4.slint, src/ui_u4.rs]"
  },
  {
   "id": "shortcut/key/menu/ArrowDown",
   "kind": "shortcut",
   "source": "vortexmc/ui/js/components/menu.js:175",
   "phase": "U2",
-  "status": "todo",
-  "rust_path": null,
-  "test": null,
+  "status": "done",
+  "rust_path": "crates/vx-ui/src/kit/menu.rs",
+  "test": "cargo test -p vx-ui kit::menu::tests select_face_typeahead_wraps_and_skips_disabled",
   "notes": ""
  },
  {
@@ -304,9 +304,9 @@
   "kind": "shortcut",
   "source": "vortexmc/ui/js/components/menu.js:175",
   "phase": "U2",
-  "status": "todo",
-  "rust_path": null,
-  "test": null,
+  "status": "done",
+  "rust_path": "crates/vx-ui/src/kit/menu.rs",
+  "test": "cargo test -p vx-ui kit::menu::tests select_face_typeahead_wraps_and_skips_disabled",
   "notes": ""
  },
  {
@@ -314,9 +314,9 @@
   "kind": "shortcut",
   "source": "vortexmc/ui/js/components/menu.js:185",
   "phase": "U2",
-  "status": "todo",
-  "rust_path": null,
-  "test": null,
+  "status": "done",
+  "rust_path": "crates/vx-ui/src/kit/menu.rs",
+  "test": "cargo test -p vx-ui kit::menu::tests context_keys",
   "notes": ""
  },
  {
@@ -324,9 +324,9 @@
   "kind": "shortcut",
   "source": "vortexmc/ui/js/components/menu.js:185",
   "phase": "U2",
-  "status": "todo",
-  "rust_path": null,
-  "test": null,
+  "status": "done",
+  "rust_path": "crates/vx-ui/src/kit/menu.rs",
+  "test": "cargo test -p vx-ui kit::menu::tests context_keys",
   "notes": ""
  },
  {
@@ -334,9 +334,9 @@
   "kind": "shortcut",
   "source": "vortexmc/ui/js/components/name_dialog.js:22",
   "phase": "U2",
-  "status": "todo",
-  "rust_path": null,
-  "test": null,
+  "status": "done",
+  "rust_path": "crates/vx-ui/src/kit/dialog.rs",
+  "test": "cargo test -p vx-ui kit::dialog::tests name_dialog_flow",
   "notes": ""
  },
  {
@@ -344,29 +344,29 @@
   "kind": "shortcut",
   "source": "vortexmc/ui/js/components/packreview.js:73",
   "phase": "U6",
-  "status": "todo",
+  "status": "n/a",
   "rust_path": null,
   "test": null,
-  "notes": ""
+  "notes": "Not a shortcut: a problem or error code literal that the ledger generator matched as a key name."
  },
  {
   "id": "shortcut/key/packreview/note",
   "kind": "shortcut",
   "source": "vortexmc/ui/js/components/packreview.js:73",
   "phase": "U6",
-  "status": "todo",
+  "status": "n/a",
   "rust_path": null,
   "test": null,
-  "notes": ""
+  "notes": "Not a shortcut: a problem or error code literal that the ledger generator matched as a key name."
  },
  {
   "id": "shortcut/key/palette/Home",
   "kind": "shortcut",
   "source": "vortexmc/ui/js/components/palette.js:101",
   "phase": "U2",
-  "status": "todo",
-  "rust_path": null,
-  "test": null,
+  "status": "done",
+  "rust_path": "crates/vx-ui/src/kit/palette.rs",
+  "test": "cargo test -p vx-ui kit::palette::tests typing_ranks_and_keys_wrap",
   "notes": ""
  },
  {
@@ -374,9 +374,9 @@
   "kind": "shortcut",
   "source": "vortexmc/ui/js/components/palette.js:102",
   "phase": "U2",
-  "status": "todo",
-  "rust_path": null,
-  "test": null,
+  "status": "done",
+  "rust_path": "crates/vx-ui/src/kit/palette.rs",
+  "test": "cargo test -p vx-ui kit::palette::tests typing_ranks_and_keys_wrap",
   "notes": ""
  },
  {
@@ -384,9 +384,9 @@
   "kind": "shortcut",
   "source": "vortexmc/ui/js/components/palette.js:103",
   "phase": "U2",
-  "status": "todo",
-  "rust_path": null,
-  "test": null,
+  "status": "done",
+  "rust_path": "crates/vx-ui/src/kit/palette.rs",
+  "test": "cargo test -p vx-ui kit::palette::tests enter_runs_and_remembers_but_quit_is_not_remembered",
   "notes": ""
  },
  {
@@ -394,9 +394,9 @@
   "kind": "shortcut",
   "source": "vortexmc/ui/js/components/play.js:38",
   "phase": "U2",
-  "status": "todo",
-  "rust_path": null,
-  "test": null,
+  "status": "done",
+  "rust_path": "crates/vx-ui/src/kit/play.rs",
+  "test": "cargo test -p vx-ui kit::play::tests launch_failures_route",
   "notes": ""
  },
  {
@@ -404,9 +404,9 @@
   "kind": "shortcut",
   "source": "vortexmc/ui/js/components/play.js:45",
   "phase": "U2",
-  "status": "todo",
-  "rust_path": null,
-  "test": null,
+  "status": "done",
+  "rust_path": "crates/vx-ui/src/kit/play.rs",
+  "test": "cargo test -p vx-ui kit::play::tests launch_failures_route",
   "notes": ""
  },
  {
@@ -414,9 +414,9 @@
   "kind": "shortcut",
   "source": "vortexmc/ui/js/components/popover.js:5",
   "phase": "U2",
-  "status": "todo",
-  "rust_path": null,
-  "test": null,
+  "status": "done",
+  "rust_path": "crates/vx-ui/src/kit/float.rs",
+  "test": "cargo test -p vx-ui kit::float::tests escape_closes_top_only",
   "notes": ""
  },
  {
@@ -424,9 +424,9 @@
   "kind": "shortcut",
   "source": "vortexmc/ui/js/components/popover.js:16",
   "phase": "U2",
-  "status": "todo",
-  "rust_path": null,
-  "test": null,
+  "status": "done",
+  "rust_path": "crates/vx-ui/src/kit/float.rs",
+  "test": "cargo test -p vx-ui kit::float::tests popover_focus_and_menu_keys",
   "notes": ""
  },
  {
@@ -434,9 +434,9 @@
   "kind": "shortcut",
   "source": "vortexmc/ui/js/components/select.js:56",
   "phase": "U2",
-  "status": "todo",
-  "rust_path": null,
-  "test": null,
+  "status": "done",
+  "rust_path": "crates/vx-ui/src/kit/menu.rs",
+  "test": "cargo test -p vx-ui kit::menu::tests select_face_typeahead_wraps_and_skips_disabled",
   "notes": ""
  },
  {
@@ -444,9 +444,9 @@
   "kind": "shortcut",
   "source": "vortexmc/ui/js/components/select.js:56",
   "phase": "U2",
-  "status": "todo",
-  "rust_path": null,
-  "test": null,
+  "status": "done",
+  "rust_path": "crates/vx-ui/src/kit/menu.rs",
+  "test": "cargo test -p vx-ui kit::menu::tests select_face_typeahead_wraps_and_skips_disabled",
   "notes": ""
  },
  {
@@ -454,9 +454,9 @@
   "kind": "shortcut",
   "source": "vortexmc/ui/js/components/select.js:56",
   "phase": "U2",
-  "status": "todo",
-  "rust_path": null,
-  "test": null,
+  "status": "done",
+  "rust_path": "crates/vx-ui/src/kit/menu.rs",
+  "test": "cargo test -p vx-ui kit::menu::tests select_face_typeahead_wraps_and_skips_disabled",
   "notes": ""
  },
  {
@@ -464,9 +464,9 @@
   "kind": "shortcut",
   "source": "vortexmc/ui/js/components/select.js:56",
   "phase": "U2",
-  "status": "todo",
-  "rust_path": null,
-  "test": null,
+  "status": "done",
+  "rust_path": "crates/vx-ui/src/kit/menu.rs",
+  "test": "cargo test -p vx-ui kit::menu::tests select_face_typeahead_wraps_and_skips_disabled",
   "notes": ""
  },
  {
@@ -474,9 +474,9 @@
   "kind": "shortcut",
   "source": "vortexmc/ui/js/components/shortcuts.js:36",
   "phase": "U2",
-  "status": "todo",
-  "rust_path": null,
-  "test": null,
+  "status": "done",
+  "rust_path": "crates/vx-ui/src/kit/shortcuts.rs",
+  "test": "cargo test -p vx-ui kit::shortcuts::tests table",
   "notes": ""
  },
  {
@@ -484,9 +484,9 @@
   "kind": "shortcut",
   "source": "vortexmc/ui/js/components/shortcuts.js:36",
   "phase": "U2",
-  "status": "todo",
-  "rust_path": null,
-  "test": null,
+  "status": "done",
+  "rust_path": "crates/vx-ui/src/kit/shortcuts.rs",
+  "test": "cargo test -p vx-ui kit::shortcuts::tests table",
   "notes": ""
  },
  {
@@ -494,9 +494,9 @@
   "kind": "shortcut",
   "source": "vortexmc/ui/js/components/shortcuts.js:38",
   "phase": "U2",
-  "status": "todo",
-  "rust_path": null,
-  "test": null,
+  "status": "done",
+  "rust_path": "crates/vx-ui/src/kit/shortcuts.rs",
+  "test": "cargo test -p vx-ui kit::shortcuts::tests table",
   "notes": ""
  },
  {
@@ -504,9 +504,9 @@
   "kind": "shortcut",
   "source": "vortexmc/ui/js/components/shortcuts.js:40",
   "phase": "U2",
-  "status": "todo",
-  "rust_path": null,
-  "test": null,
+  "status": "done",
+  "rust_path": "crates/vx-ui/src/kit/shortcuts.rs",
+  "test": "cargo test -p vx-ui kit::shortcuts::tests table",
   "notes": ""
  },
  {
@@ -514,9 +514,9 @@
   "kind": "shortcut",
   "source": "vortexmc/ui/js/components/states.js:39",
   "phase": "U2",
-  "status": "todo",
-  "rust_path": null,
-  "test": null,
+  "status": "done",
+  "rust_path": "crates/vx-ui/src/kit/states.rs",
+  "test": "cargo test -p vx-ui kit::states::tests offline_and_network_are_the_offline_banner",
   "notes": ""
  },
  {
@@ -524,9 +524,9 @@
   "kind": "shortcut",
   "source": "vortexmc/ui/js/components/states.js:39",
   "phase": "U2",
-  "status": "todo",
-  "rust_path": null,
-  "test": null,
+  "status": "done",
+  "rust_path": "crates/vx-ui/src/kit/states.rs",
+  "test": "cargo test -p vx-ui kit::states::tests offline_and_network_are_the_offline_banner",
   "notes": ""
  },
  {
@@ -534,19 +534,19 @@
   "kind": "shortcut",
   "source": "vortexmc/ui/js/components/theme_editor.js:121",
   "phase": "U3",
-  "status": "todo",
-  "rust_path": null,
-  "test": null,
-  "notes": ""
+  "status": "done",
+  "rust_path": "crates/vx-ui/src/pages_u7/mod.rs",
+  "test": "cargo test -p vx-ui --test u7_pages (closing the editor dialog restores the look)",
+  "notes": "Escape closes the dialog; the on-close hook puts the saved look back"
  },
  {
   "id": "shortcut/key/tooltip/Escape",
   "kind": "shortcut",
   "source": "vortexmc/ui/js/components/tooltip.js:49",
   "phase": "U2",
-  "status": "todo",
-  "rust_path": null,
-  "test": null,
+  "status": "done",
+  "rust_path": "crates/vx-ui/src/overlay.rs",
+  "test": "cargo test -p vx-ui overlay::tests tooltips_wait_then_warm",
   "notes": ""
  },
  {
@@ -554,509 +554,509 @@
   "kind": "shortcut",
   "source": "vortexmc/ui/js/hero/stage.js:120",
   "phase": "U4",
-  "status": "todo",
-  "rust_path": null,
-  "test": null,
-  "notes": ""
+  "status": "verified",
+  "rust_path": "crates/vx-ui/src/skin_viewer.rs",
+  "test": "cargo test -p vx-ui skin_viewer::tests; cargo test -p vx-ui --test u4",
+  "notes": "Enter on the figure waves (e2e: figure_key) [window: ui/pages_u4.slint, src/ui_u4.rs]"
  },
  {
   "id": "shortcut/key/kit/ArrowRight",
   "kind": "shortcut",
   "source": "vortexmc/ui/js/layouts/critlayout/kit.js:55",
   "phase": "U3",
-  "status": "todo",
-  "rust_path": null,
-  "test": null,
-  "notes": ""
+  "status": "done",
+  "rust_path": "crates/vx-ui/src/layout_pages.rs",
+  "test": "cargo test -p vx-ui layout_pages::tests::segmented_wraps_both_ways",
+  "notes": "Left/Right in Crit's segmented control (the kit's Segmented control; wrap-around in keys::seg_step)."
  },
  {
   "id": "shortcut/key/rail/skins",
   "kind": "shortcut",
   "source": "vortexmc/ui/js/layouts/critlayout/rail.js:37",
   "phase": "U3",
-  "status": "todo",
-  "rust_path": null,
-  "test": null,
-  "notes": ""
+  "status": "done",
+  "rust_path": "crates/vx-ui/src/layout_pages.rs",
+  "test": "cargo test -p vx-ui layout_pages::tests::skins_opens_for_the_active_profile",
+  "notes": "(the 'skins' in rail.js is the Skins item's data-key, not a key press) Skins opens for the active profile."
  },
  {
   "id": "shortcut/key/addinstance/ArrowDown",
   "kind": "shortcut",
   "source": "vortexmc/ui/js/layouts/prismlayout/addinstance.js:35",
   "phase": "U3",
-  "status": "todo",
-  "rust_path": null,
-  "test": null,
-  "notes": ""
+  "status": "done",
+  "rust_path": "crates/vx-ui/src/pages_u5/tiles.rs",
+  "test": "cargo test -p vx-ui layout_pages::tests::tab_list_and_pick_list_stop_at_the_ends",
+  "notes": "The New Instance version table runs keys::list_key."
  },
  {
   "id": "shortcut/key/addinstance/ArrowUp",
   "kind": "shortcut",
   "source": "vortexmc/ui/js/layouts/prismlayout/addinstance.js:35",
   "phase": "U3",
-  "status": "todo",
-  "rust_path": null,
-  "test": null,
-  "notes": ""
+  "status": "done",
+  "rust_path": "crates/vx-ui/src/pages_u5/tiles.rs",
+  "test": "cargo test -p vx-ui layout_pages::tests::tab_list_and_pick_list_stop_at_the_ends",
+  "notes": "The New Instance version table runs keys::list_key."
  },
  {
   "id": "shortcut/key/browse/Enter",
   "kind": "shortcut",
   "source": "vortexmc/ui/js/layouts/prismlayout/browse.js:99",
   "phase": "U3",
-  "status": "todo",
-  "rust_path": null,
-  "test": null,
-  "notes": ""
+  "status": "done",
+  "rust_path": "crates/vx-ui/ui/u6.slint",
+  "test": "cargo test -p vx-ui layout_pages::tests::list_keys",
+  "notes": "Enter on the Discover cursor card runs its first action (Prism)."
  },
  {
   "id": "shortcut/key/gpages/Enter",
   "kind": "shortcut",
   "source": "vortexmc/ui/js/layouts/prismlayout/gpages.js:198",
   "phase": "U3",
-  "status": "todo",
-  "rust_path": null,
-  "test": null,
-  "notes": ""
+  "status": "done",
+  "rust_path": "crates/vx-ui/src/pages_u5/dialogs.rs",
+  "test": "cargo test -p vx-ui layout_pages::tests::find_and_shot_keys",
+  "notes": "Enter in a dialog field presses its primary button (Dlg.primary, Field committed)."
  },
  {
   "id": "shortcut/key/instance/ArrowDown",
   "kind": "shortcut",
   "source": "vortexmc/ui/js/layouts/prismlayout/instance.js:102",
   "phase": "U3",
-  "status": "todo",
-  "rust_path": null,
-  "test": null,
-  "notes": ""
+  "status": "done",
+  "rust_path": "crates/vx-ui/src/pages_u5/tiles.rs",
+  "test": "cargo test -p vx-ui layout_pages::tests",
+  "notes": "Prism's side list (SideTabs) runs keys::tab_list."
  },
  {
   "id": "shortcut/key/instance/ArrowUp",
   "kind": "shortcut",
   "source": "vortexmc/ui/js/layouts/prismlayout/instance.js:102",
   "phase": "U3",
-  "status": "todo",
-  "rust_path": null,
-  "test": null,
-  "notes": ""
+  "status": "done",
+  "rust_path": "crates/vx-ui/src/pages_u5/tiles.rs",
+  "test": "cargo test -p vx-ui layout_pages::tests",
+  "notes": "Prism's side list (SideTabs) runs keys::tab_list."
  },
  {
   "id": "shortcut/key/instance/Home",
   "kind": "shortcut",
   "source": "vortexmc/ui/js/layouts/prismlayout/instance.js:102",
   "phase": "U3",
-  "status": "todo",
-  "rust_path": null,
-  "test": null,
-  "notes": ""
+  "status": "done",
+  "rust_path": "crates/vx-ui/src/pages_u5/tiles.rs",
+  "test": "cargo test -p vx-ui layout_pages::tests",
+  "notes": "Prism's side list (SideTabs) runs keys::tab_list."
  },
  {
   "id": "shortcut/key/instance/End",
   "kind": "shortcut",
   "source": "vortexmc/ui/js/layouts/prismlayout/instance.js:102",
   "phase": "U3",
-  "status": "todo",
-  "rust_path": null,
-  "test": null,
-  "notes": ""
+  "status": "done",
+  "rust_path": "crates/vx-ui/src/pages_u5/tiles.rs",
+  "test": "cargo test -p vx-ui layout_pages::tests",
+  "notes": "Prism's side list (SideTabs) runs keys::tab_list."
  },
  {
   "id": "shortcut/key/kit/Enter",
   "kind": "shortcut",
   "source": "vortexmc/ui/js/layouts/prismlayout/kit.js:68",
   "phase": "U3",
-  "status": "todo",
-  "rust_path": null,
-  "test": null,
-  "notes": ""
+  "status": "done",
+  "rust_path": "crates/vx-ui/src/pages_u5/tiles.rs",
+  "test": "cargo test -p vx-ui layout_pages::tests::list_keys",
+  "notes": "RowList: Enter runs the cursor row's first action (keys::list_key Activate)."
  },
  {
   "id": "shortcut/key/kit/ContextMenu",
   "kind": "shortcut",
   "source": "vortexmc/ui/js/layouts/prismlayout/kit.js:70",
   "phase": "U3",
-  "status": "todo",
-  "rust_path": null,
-  "test": null,
-  "notes": ""
+  "status": "done",
+  "rust_path": "crates/vx-ui/src/pages_u5/tiles.rs",
+  "test": "cargo test -p vx-ui layout_pages::tests::menu_keys_are_context_menu_and_shift_f10",
+  "notes": "RowList: the menu key lists the cursor row's actions."
  },
  {
   "id": "shortcut/key/kit/F10",
   "kind": "shortcut",
   "source": "vortexmc/ui/js/layouts/prismlayout/kit.js:70",
   "phase": "U3",
-  "status": "todo",
-  "rust_path": null,
-  "test": null,
-  "notes": ""
+  "status": "done",
+  "rust_path": "crates/vx-ui/src/pages_u5/tiles.rs",
+  "test": "cargo test -p vx-ui layout_pages::tests::menu_keys_are_context_menu_and_shift_f10",
+  "notes": "RowList: Shift+F10 lists the cursor row's actions."
  },
  {
   "id": "shortcut/key/logpage/Enter",
   "kind": "shortcut",
   "source": "vortexmc/ui/js/layouts/prismlayout/logpage.js:52",
   "phase": "U3",
-  "status": "todo",
-  "rust_path": null,
-  "test": null,
-  "notes": ""
+  "status": "done",
+  "rust_path": "crates/vx-ui/src/pages_u5/tabs.rs",
+  "test": "cargo test -p vx-ui u5::console::find_tests::find_steps_and_wraps",
+  "notes": "Under Prism the console search is a find box: Enter steps to the next hit (wraps, highlighted, shown in the middle), a toast says when there is none."
  },
  {
   "id": "shortcut/key/logpage/F3",
   "kind": "shortcut",
   "source": "vortexmc/ui/js/layouts/prismlayout/logpage.js:76",
   "phase": "U3",
-  "status": "todo",
-  "rust_path": null,
-  "test": null,
-  "notes": ""
+  "status": "done",
+  "rust_path": "crates/vx-ui/src/pages_u5/palette.rs",
+  "test": "cargo test -p vx-ui u5::console::find_tests::find_steps_and_wraps",
+  "notes": "F3 and Shift+F3 step through the console's hits (Prism, console tab)."
  },
  {
   "id": "shortcut/key/main/ArrowLeft",
   "kind": "shortcut",
   "source": "vortexmc/ui/js/layouts/prismlayout/main.js:237",
   "phase": "U3",
-  "status": "todo",
-  "rust_path": null,
-  "test": null,
-  "notes": ""
+  "status": "done",
+  "rust_path": "crates/vx-ui/src/tile_view.rs",
+  "test": "cargo test -p vx-ui tile_view::tests",
+  "notes": "Prism's tile view (PrismTiles, tile_view::on_key) runs the key table."
  },
  {
   "id": "shortcut/key/main/ArrowRight",
   "kind": "shortcut",
   "source": "vortexmc/ui/js/layouts/prismlayout/main.js:237",
   "phase": "U3",
-  "status": "todo",
-  "rust_path": null,
-  "test": null,
-  "notes": ""
+  "status": "done",
+  "rust_path": "crates/vx-ui/src/tile_view.rs",
+  "test": "cargo test -p vx-ui tile_view::tests",
+  "notes": "Prism's tile view (PrismTiles, tile_view::on_key) runs the key table."
  },
  {
   "id": "shortcut/key/main/Home",
   "kind": "shortcut",
   "source": "vortexmc/ui/js/layouts/prismlayout/main.js:238",
   "phase": "U3",
-  "status": "todo",
-  "rust_path": null,
-  "test": null,
-  "notes": ""
+  "status": "done",
+  "rust_path": "crates/vx-ui/src/tile_view.rs",
+  "test": "cargo test -p vx-ui tile_view::tests",
+  "notes": "Prism's tile view (PrismTiles, tile_view::on_key) runs the key table."
  },
  {
   "id": "shortcut/key/main/End",
   "kind": "shortcut",
   "source": "vortexmc/ui/js/layouts/prismlayout/main.js:238",
   "phase": "U3",
-  "status": "todo",
-  "rust_path": null,
-  "test": null,
-  "notes": ""
+  "status": "done",
+  "rust_path": "crates/vx-ui/src/tile_view.rs",
+  "test": "cargo test -p vx-ui tile_view::tests",
+  "notes": "Prism's tile view (PrismTiles, tile_view::on_key) runs the key table."
  },
  {
   "id": "shortcut/key/main/ArrowDown",
   "kind": "shortcut",
   "source": "vortexmc/ui/js/layouts/prismlayout/main.js:240",
   "phase": "U3",
-  "status": "todo",
-  "rust_path": null,
-  "test": null,
-  "notes": ""
+  "status": "done",
+  "rust_path": "crates/vx-ui/src/tile_view.rs",
+  "test": "cargo test -p vx-ui tile_view::tests",
+  "notes": "Prism's tile view (PrismTiles, tile_view::on_key) runs the key table."
  },
  {
   "id": "shortcut/key/main/F5",
   "kind": "shortcut",
   "source": "vortexmc/ui/js/layouts/prismlayout/main.js:251",
   "phase": "U3",
-  "status": "todo",
-  "rust_path": null,
-  "test": null,
-  "notes": ""
+  "status": "done",
+  "rust_path": "crates/vx-ui/src/tile_view.rs",
+  "test": "cargo test -p vx-ui tile_view::tests",
+  "notes": "Prism's tile view (PrismTiles, tile_view::on_key) runs the key table."
  },
  {
   "id": "shortcut/key/main/Enter",
   "kind": "shortcut",
   "source": "vortexmc/ui/js/layouts/prismlayout/main.js:253",
   "phase": "U3",
-  "status": "todo",
-  "rust_path": null,
-  "test": null,
-  "notes": ""
+  "status": "done",
+  "rust_path": "crates/vx-ui/src/tile_view.rs",
+  "test": "cargo test -p vx-ui tile_view::tests",
+  "notes": "Prism's tile view (PrismTiles, tile_view::on_key) runs the key table."
  },
  {
   "id": "shortcut/key/main/F2",
   "kind": "shortcut",
   "source": "vortexmc/ui/js/layouts/prismlayout/main.js:254",
   "phase": "U3",
-  "status": "todo",
-  "rust_path": null,
-  "test": null,
-  "notes": ""
+  "status": "done",
+  "rust_path": "crates/vx-ui/src/tile_view.rs",
+  "test": "cargo test -p vx-ui tile_view::tests",
+  "notes": "Prism's tile view (PrismTiles, tile_view::on_key) runs the key table."
  },
  {
   "id": "shortcut/key/main/Delete",
   "kind": "shortcut",
   "source": "vortexmc/ui/js/layouts/prismlayout/main.js:255",
   "phase": "U3",
-  "status": "todo",
-  "rust_path": null,
-  "test": null,
-  "notes": ""
+  "status": "done",
+  "rust_path": "crates/vx-ui/src/tile_view.rs",
+  "test": "cargo test -p vx-ui tile_view::tests",
+  "notes": "Prism's tile view (PrismTiles, tile_view::on_key) runs the key table."
  },
  {
   "id": "shortcut/key/main/Backspace",
   "kind": "shortcut",
   "source": "vortexmc/ui/js/layouts/prismlayout/main.js:255",
   "phase": "U3",
-  "status": "todo",
-  "rust_path": null,
-  "test": null,
-  "notes": ""
+  "status": "done",
+  "rust_path": "crates/vx-ui/src/tile_view.rs",
+  "test": "cargo test -p vx-ui tile_view::tests",
+  "notes": "Prism's tile view (PrismTiles, tile_view::on_key) runs the key table."
  },
  {
   "id": "shortcut/key/main/ContextMenu",
   "kind": "shortcut",
   "source": "vortexmc/ui/js/layouts/prismlayout/main.js:256",
   "phase": "U3",
-  "status": "todo",
-  "rust_path": null,
-  "test": null,
-  "notes": ""
+  "status": "done",
+  "rust_path": "crates/vx-ui/src/tile_view.rs",
+  "test": "cargo test -p vx-ui tile_view::tests",
+  "notes": "Prism's tile view (PrismTiles, tile_view::on_key) runs the key table."
  },
  {
   "id": "shortcut/key/main/F10",
   "kind": "shortcut",
   "source": "vortexmc/ui/js/layouts/prismlayout/main.js:256",
   "phase": "U3",
-  "status": "todo",
-  "rust_path": null,
-  "test": null,
-  "notes": ""
+  "status": "done",
+  "rust_path": "crates/vx-ui/src/tile_view.rs",
+  "test": "cargo test -p vx-ui tile_view::tests",
+  "notes": "Prism's tile view (PrismTiles, tile_view::on_key) runs the key table."
  },
  {
   "id": "shortcut/key/main/p",
   "kind": "shortcut",
   "source": "vortexmc/ui/js/layouts/prismlayout/main.js:276",
   "phase": "U3",
-  "status": "todo",
-  "rust_path": null,
-  "test": null,
-  "notes": ""
+  "status": "done",
+  "rust_path": "crates/vx-ui/src/pages_u5/palette.rs",
+  "test": "cargo test -p vx-ui kit::palette",
+  "notes": "Ctrl+Shift+P opens the command palette hosted in the window (pages_u5/palette.rs, Bodies.palette-*); Ctrl+K opens it in the other layouts, with the rest of the global key table."
  },
  {
   "id": "shortcut/key/main/k",
   "kind": "shortcut",
   "source": "vortexmc/ui/js/layouts/prismlayout/main.js:279",
   "phase": "U3",
-  "status": "todo",
-  "rust_path": null,
-  "test": null,
-  "notes": ""
+  "status": "done",
+  "rust_path": "crates/vx-ui/src/tile_view.rs",
+  "test": "cargo test -p vx-ui tile_view::tests",
+  "notes": "Prism's tile view (PrismTiles, tile_view::on_key) runs the key table."
  },
  {
   "id": "shortcut/key/main/i",
   "kind": "shortcut",
   "source": "vortexmc/ui/js/layouts/prismlayout/main.js:280",
   "phase": "U3",
-  "status": "todo",
-  "rust_path": null,
-  "test": null,
-  "notes": ""
+  "status": "done",
+  "rust_path": "crates/vx-ui/src/tile_view.rs",
+  "test": "cargo test -p vx-ui tile_view::tests",
+  "notes": "Prism's tile view (PrismTiles, tile_view::on_key) runs the key table."
  },
  {
   "id": "shortcut/key/main/g",
   "kind": "shortcut",
   "source": "vortexmc/ui/js/layouts/prismlayout/main.js:281",
   "phase": "U3",
-  "status": "todo",
-  "rust_path": null,
-  "test": null,
-  "notes": ""
+  "status": "done",
+  "rust_path": "crates/vx-ui/src/tile_view.rs",
+  "test": "cargo test -p vx-ui tile_view::tests",
+  "notes": "Prism's tile view (PrismTiles, tile_view::on_key) runs the key table."
  },
  {
   "id": "shortcut/key/misc/Delete",
   "kind": "shortcut",
   "source": "vortexmc/ui/js/layouts/prismlayout/misc.js:138",
   "phase": "U3",
-  "status": "todo",
-  "rust_path": null,
-  "test": null,
-  "notes": ""
+  "status": "done",
+  "rust_path": "crates/vx-ui/src/pages_u5/tiles.rs",
+  "test": "cargo test -p vx-ui layout_pages::tests",
+  "notes": "Prism's screenshots grid runs keys::shot_key (Ctrl+A picks all; Ctrl+C copy stays on Export: no image clipboard)."
  },
  {
   "id": "shortcut/key/misc/Enter",
   "kind": "shortcut",
   "source": "vortexmc/ui/js/layouts/prismlayout/misc.js:141",
   "phase": "U3",
-  "status": "todo",
-  "rust_path": null,
-  "test": null,
-  "notes": ""
+  "status": "done",
+  "rust_path": "crates/vx-ui/src/pages_u5/tiles.rs",
+  "test": "cargo test -p vx-ui layout_pages::tests",
+  "notes": "Prism's screenshots grid runs keys::shot_key (Ctrl+A picks all; Ctrl+C copy stays on Export: no image clipboard)."
  },
  {
   "id": "shortcut/key/state/Enter",
   "kind": "shortcut",
   "source": "vortexmc/ui/js/layouts/prismlayout/state.js:47",
   "phase": "U3",
-  "status": "todo",
-  "rust_path": null,
-  "test": null,
-  "notes": ""
+  "status": "done",
+  "rust_path": "crates/vx-ui/src/pages_u5/dialogs.rs",
+  "test": "cargo test -p vx-ui layout_pages::tests",
+  "notes": "Enter in the Change Group dialog's field presses its primary button (Dlg.primary)."
  },
  {
   "id": "shortcut/key/install/manual_download",
   "kind": "shortcut",
   "source": "vortexmc/ui/js/pages/discover/install.js:60",
   "phase": "U6",
-  "status": "todo",
+  "status": "n/a",
   "rust_path": null,
   "test": null,
-  "notes": ""
+  "notes": "Not a shortcut: a problem or error code literal that the ledger generator matched as a key name."
  },
  {
   "id": "shortcut/key/discover/skipped",
   "kind": "shortcut",
   "source": "vortexmc/ui/js/pages/discover.js:94",
   "phase": "U6",
-  "status": "todo",
+  "status": "n/a",
   "rust_path": null,
   "test": null,
-  "notes": ""
+  "notes": "Not a shortcut: a problem or error code literal that the ledger generator matched as a key name."
  },
  {
   "id": "shortcut/key/discover/offline",
   "kind": "shortcut",
   "source": "vortexmc/ui/js/pages/discover.js:123",
   "phase": "U6",
-  "status": "todo",
+  "status": "n/a",
   "rust_path": null,
   "test": null,
-  "notes": ""
+  "notes": "Not a shortcut: a problem or error code literal that the ledger generator matched as a key name."
  },
  {
   "id": "shortcut/key/discover/network",
   "kind": "shortcut",
   "source": "vortexmc/ui/js/pages/discover.js:123",
   "phase": "U6",
-  "status": "todo",
+  "status": "n/a",
   "rust_path": null,
   "test": null,
-  "notes": ""
+  "notes": "Not a shortcut: a problem or error code literal that the ledger generator matched as a key name."
  },
  {
   "id": "shortcut/key/launch/ArrowDown",
   "kind": "shortcut",
   "source": "vortexmc/ui/js/pages/home/launch.js:66",
   "phase": "U4",
-  "status": "todo",
-  "rust_path": null,
-  "test": null,
-  "notes": ""
+  "status": "verified",
+  "rust_path": "crates/vx-ui/src/pages/home.rs",
+  "test": "cargo test -p vx-ui pages::home::tests; cargo test -p vx-ui --test u4",
+  "notes": "ArrowDown/ArrowUp move over the choosable rows (headings and disabled rows skipped, wrapping), Enter chooses, Esc closes; e2e: launch_menu_key [window: ui/pages_u4.slint, src/ui_u4.rs]"
  },
  {
   "id": "shortcut/key/launch/ArrowUp",
   "kind": "shortcut",
   "source": "vortexmc/ui/js/pages/home/launch.js:66",
   "phase": "U4",
-  "status": "todo",
-  "rust_path": null,
-  "test": null,
-  "notes": ""
+  "status": "verified",
+  "rust_path": "crates/vx-ui/src/pages/home.rs",
+  "test": "cargo test -p vx-ui pages::home::tests; cargo test -p vx-ui --test u4",
+  "notes": "ArrowDown/ArrowUp move over the choosable rows (headings and disabled rows skipped, wrapping), Enter chooses, Esc closes; e2e: launch_menu_key [window: ui/pages_u4.slint, src/ui_u4.rs]"
  },
  {
   "id": "shortcut/key/servers/Enter",
   "kind": "shortcut",
   "source": "vortexmc/ui/js/pages/home/servers.js:33",
   "phase": "U4",
-  "status": "todo",
-  "rust_path": null,
-  "test": null,
-  "notes": ""
+  "status": "done",
+  "rust_path": "crates/vx-ui/src/pages/home.rs",
+  "test": "cargo test -p vx-ui pages::home::tests; cargo test -p vx-ui --test u4",
+  "notes": "Enter in the add-server fields saves (Field committed) [window: ui/pages_u4.slint, src/ui_u4.rs]"
  },
  {
   "id": "shortcut/key/horizon_sets/Enter",
   "kind": "shortcut",
   "source": "vortexmc/ui/js/pages/instance/horizon_sets.js:17",
   "phase": "U8",
-  "status": "todo",
-  "rust_path": null,
-  "test": null,
-  "notes": ""
+  "status": "done",
+  "rust_path": "crates/vx-ui/src/pages/hz/sets.rs",
+  "test": "cargo test -p vx-ui pages::hz::sets",
+  "notes": "Enter in the set-name box saves (the dialog's input commits); an empty name keeps the dialog open, as the JS did"
  },
  {
   "id": "shortcut/key/issues/Enter",
   "kind": "shortcut",
   "source": "vortexmc/ui/js/pages/instance/issues.js:27",
   "phase": "U5",
-  "status": "todo",
-  "rust_path": null,
-  "test": null,
-  "notes": ""
+  "status": "done",
+  "rust_path": "crates/vx-ui/src/pages_u5/dialogs.rs",
+  "test": "cargo test -p vx-ui --test u5_pages",
+  "notes": "Enter in a dialog's text field presses its primary button (ignore reason, server, rename)"
  },
  {
   "id": "shortcut/key/resource/ArrowUp",
   "kind": "shortcut",
   "source": "vortexmc/ui/js/pages/packs/resource.js:55",
   "phase": "U6",
-  "status": "todo",
-  "rust_path": null,
-  "test": null,
-  "notes": ""
+  "status": "done",
+  "rust_path": "crates/vx-ui/ui/u6.slint",
+  "test": "pages::packs::tests::reorder_is_shown_at_once_and_a_refusal_reloads",
+  "notes": "Alt+Up / Alt+Down on a row (FocusScope in U6RowView) and the arrow buttons end in Packs::move_order + reorder"
  },
  {
   "id": "shortcut/key/resource/ArrowDown",
   "kind": "shortcut",
   "source": "vortexmc/ui/js/pages/packs/resource.js:55",
   "phase": "U6",
-  "status": "todo",
-  "rust_path": null,
-  "test": null,
-  "notes": ""
+  "status": "done",
+  "rust_path": "crates/vx-ui/ui/u6.slint",
+  "test": "pages::packs::tests::reorder_is_shown_at_once_and_a_refusal_reloads",
+  "notes": "Alt+Up / Alt+Down on a row (FocusScope in U6RowView) and the arrow buttons end in Packs::move_order + reorder"
  },
  {
   "id": "shortcut/key/shader/Enter",
   "kind": "shortcut",
   "source": "vortexmc/ui/js/pages/packs/shader.js:38",
   "phase": "U6",
-  "status": "todo",
-  "rust_path": null,
-  "test": null,
-  "notes": ""
+  "status": "done",
+  "rust_path": "crates/vx-ui/ui/u6.slint",
+  "test": "pages::packs::tests::shader_rows_active_first_presets_and_adding_files",
+  "notes": "Enter in the preset name field commits (save_preset_named)"
  },
  {
   "id": "shortcut/key/presets/ArrowUp",
   "kind": "shortcut",
   "source": "vortexmc/ui/js/pages/settings/presets.js:35",
   "phase": "U7",
-  "status": "todo",
-  "rust_path": null,
-  "test": null,
-  "notes": ""
+  "status": "done",
+  "rust_path": "crates/vx-ui/src/u7/settings.rs",
+  "test": "cargo test -p vx-ui u7::settings",
+  "notes": "ACCEPTED DEVIATION. Owner rule 2026-11-16 (Decisions.md): best for low RAM, customisation features (themes, layouts, presets, glass, fonts, per-instance looks) kept. Reason: the Move up / Move down buttons of the same row do it; keyboard users reach them by Tab. Was: DISPUTED (needs a human or the U9 input pass): Alt+Up / Alt+Down on a user preset moves it: the Move up / Move down buttons of the same row do it; the key needs a focused row with key events in the sheet (U9 keyboard pass)"
  },
  {
   "id": "shortcut/key/world_restore/world_trash_no_instance",
   "kind": "shortcut",
   "source": "vortexmc/ui/js/pages/trash/world_restore.js:43",
   "phase": "U6",
-  "status": "todo",
+  "status": "n/a",
   "rust_path": null,
   "test": null,
-  "notes": ""
+  "notes": "Not a shortcut: a problem or error code literal that the ledger generator matched as a key name."
  },
  {
   "id": "shortcut/key/world_restore/world_conflict",
   "kind": "shortcut",
   "source": "vortexmc/ui/js/pages/trash/world_restore.js:46",
   "phase": "U6",
-  "status": "todo",
+  "status": "n/a",
   "rust_path": null,
   "test": null,
-  "notes": ""
+  "notes": "Not a shortcut: a problem or error code literal that the ledger generator matched as a key name."
  },
  {
   "id": "shortcut/key/world_restore/Enter",
   "kind": "shortcut",
   "source": "vortexmc/ui/js/pages/trash/world_restore.js:66",
   "phase": "U6",
-  "status": "todo",
-  "rust_path": null,
-  "test": null,
-  "notes": ""
+  "status": "done",
+  "rust_path": "crates/vx-ui/ui/u6.slint",
+  "test": "pages::dialogs::tests::the_typed_word_wakes_the_confirm_button_and_a_stray_press_does_nothing",
+  "notes": "Enter in the typed-confirmation field presses the confirm button, which stays asleep until the word matches"
  }
 ]

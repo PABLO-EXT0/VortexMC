@@ -1,6 +1,6 @@
 [package]
 name = "vx-shell"
-description = "VortexMC shell: window, localhost UI server, pywebview-compatible bridge shim, tray, taskbar"
+description = "VortexMC shell: window, Slint window host, bridge dispatch, tray, taskbar"
 version.workspace = true
 edition.workspace = true
 license.workspace = true
@@ -8,14 +8,12 @@ license.workspace = true
 [[bin]]
 name = "vortexmc"
 path = "src/main.rs"
-required-features = ["gui"]
 
 [features]
-default = ["gui", "native"]
-# `vortexmc --native`: the Slint window instead of the webview (crates/vx-ui). The webview stays the default until U10.
+default = ["native"]
+# The Slint window (crates/vx-ui). Tooling (xtask) and headless tests build vx-shell without it.
 native = ["dep:vx-ui", "vx-ui/gui"]
-# The window (tao + wry). Off for tooling (xtask) and for headless tests of the bridge and the UI server.
-gui = ["dep:tao", "dep:wry"]
+uicheck = ["native", "vx-ui/uicheck"]
 
 [dependencies]
 vx-core.workspace = true
@@ -31,17 +29,10 @@ serde.workspace = true
 serde_json.workspace = true
 tracing.workspace = true
 tokio.workspace = true
-axum = { version = "0.8", default-features = false, features = ["http1", "tokio", "query"] }
-percent-encoding = "2"
-futures-core = "0.3"
-futures-util = { version = "0.3", default-features = false }
-rand = "0.8"
 base64 = "0.22"
 regex = "1"
 uuid = { version = "1", features = ["v4"] }
 time = "0.3"
-tao = { version = "0.34", optional = true }
-wry = { version = "0.53", optional = true }
 
 [dev-dependencies]
 tempfile = "3"

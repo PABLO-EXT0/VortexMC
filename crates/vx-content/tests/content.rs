@@ -251,7 +251,7 @@ fn search_merges_dedupes_and_sends_the_right_params() {
         ),
         ("6", "432", "1.21.1", "4", "alp")
     );
-    assert_eq!(ch["x-api-key"], "secret-key");
+    assert!(ch["x-api-key"].is_null(), "the client never sends an API key");
 }
 
 #[test]
@@ -888,7 +888,7 @@ fn curseforge_plan_install_dependency_types_manual_only_and_keys() {
         .seen()
         .iter()
         .filter(|(q, _)| q.starts_with("/v1/"))
-        .all(|(_, hd)| hd["x-api-key"] == "secret-key"));
+        .all(|(_, hd)| hd["x-api-key"].is_null()));
     // files without a download url are manual only, and never guessed
     let w2 = world!();
     let locked = CfFile {

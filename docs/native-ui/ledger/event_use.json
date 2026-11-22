@@ -24,69 +24,69 @@
   "kind": "event_use",
   "source": "vortexmc/ui/js/components/downloads.js:62",
   "phase": "U2",
-  "status": "todo",
-  "rust_path": null,
-  "test": null,
-  "notes": ""
+  "status": "done",
+  "rust_path": "crates/vx-ui/src/kit/calls.rs",
+  "test": "cargo test -p vx-ui kit::calls::tests event_names_and_the_game_payload",
+  "notes": "event name and payload"
  },
  {
   "id": "event_use/health@health",
   "kind": "event_use",
   "source": "vortexmc/ui/js/components/health.js:44",
   "phase": "U7",
-  "status": "todo",
-  "rust_path": null,
-  "test": null,
-  "notes": ""
+  "status": "done",
+  "rust_path": "crates/vx-ui/src/u7/health.rs",
+  "test": "cargo test -p vx-ui u7::health; cargo test -p vx-ui --test u5_pages",
+  "notes": "`health` keeps store.health current (pages_u5::events); `task` drives the re-check rounds (pages_u7::init)"
  },
  {
   "id": "event_use/task@health",
   "kind": "event_use",
   "source": "vortexmc/ui/js/components/health.js:45",
   "phase": "U7",
-  "status": "todo",
-  "rust_path": null,
-  "test": null,
-  "notes": ""
+  "status": "done",
+  "rust_path": "crates/vx-ui/src/u7/health.rs",
+  "test": "cargo test -p vx-ui u7::health; cargo test -p vx-ui --test u5_pages",
+  "notes": "`health` keeps store.health current (pages_u5::events); `task` drives the re-check rounds (pages_u7::init)"
  },
  {
   "id": "event_use/login@login",
   "kind": "event_use",
   "source": "vortexmc/ui/js/components/login.js:82",
   "phase": "U4",
-  "status": "todo",
-  "rust_path": null,
-  "test": null,
-  "notes": ""
+  "status": "verified",
+  "rust_path": "crates/vx-ui/src/pages/login.rs",
+  "test": "cargo test -p vx-ui pages::login::tests; cargo test -p vx-ui --test u4",
+  "notes": "login events drive the dialog; events of another task are ignored [window: ui/pages_u4.slint, src/ui_u4.rs]"
  },
  {
   "id": "event_use/notifications@notify",
   "kind": "event_use",
   "source": "vortexmc/ui/js/components/notify.js:64",
   "phase": "U2",
-  "status": "todo",
-  "rust_path": null,
-  "test": null,
-  "notes": ""
+  "status": "done",
+  "rust_path": "crates/vx-ui/src/kit/calls.rs",
+  "test": "cargo test -p vx-ui kit::calls::tests event_names_and_the_game_payload",
+  "notes": "event name and payload"
  },
  {
   "id": "event_use/game@play",
   "kind": "event_use",
   "source": "vortexmc/ui/js/components/play.js:25",
   "phase": "U2",
-  "status": "todo",
-  "rust_path": null,
-  "test": null,
-  "notes": ""
+  "status": "done",
+  "rust_path": "crates/vx-ui/src/kit/calls.rs",
+  "test": "cargo test -p vx-ui kit::calls::tests event_names_and_the_game_payload",
+  "notes": "event name and payload"
  },
  {
   "id": "event_use/update@updates",
   "kind": "event_use",
   "source": "vortexmc/ui/js/components/updates.js:8",
   "phase": "U6",
-  "status": "todo",
-  "rust_path": null,
-  "test": null,
+  "status": "done",
+  "rust_path": "crates/vx-ui/src/pages/updates.rs",
+  "test": "pages::updates::tests::told_once_per_version",
   "notes": ""
  },
  {
@@ -94,69 +94,69 @@
   "kind": "event_use",
   "source": "vortexmc/ui/js/console_store.js:13",
   "phase": "U5",
-  "status": "todo",
-  "rust_path": null,
-  "test": null,
-  "notes": ""
+  "status": "done",
+  "rust_path": "crates/vx-ui/src/u5/console.rs; crates/vx-ui/src/pages_u5/mod.rs",
+  "test": "cargo test -p vx-ui u5::console",
+  "notes": "the `console` and `game` events feed the buffer and keep the store's games current"
  },
  {
   "id": "event_use/game@console_store",
   "kind": "event_use",
   "source": "vortexmc/ui/js/console_store.js:14",
   "phase": "U5",
-  "status": "todo",
-  "rust_path": null,
-  "test": null,
-  "notes": ""
+  "status": "done",
+  "rust_path": "crates/vx-ui/src/u5/console.rs; crates/vx-ui/src/pages_u5/mod.rs",
+  "test": "cargo test -p vx-ui u5::console",
+  "notes": "the `console` and `game` events feed the buffer and keep the store's games current"
  },
  {
   "id": "event_use/game@rail",
   "kind": "event_use",
   "source": "vortexmc/ui/js/layouts/critlayout/rail.js:72",
   "phase": "U3",
-  "status": "todo",
-  "rust_path": null,
-  "test": null,
-  "notes": ""
+  "status": "done",
+  "rust_path": "crates/vx-ui/src/chrome_parts.rs",
+  "test": "cargo test -p vx-ui chrome_parts::tests::alive_switch_and_rail_redraw_rule",
+  "notes": "rail redraw rule: game events always, task events when the task is done (chrome_parts::rail_redraws_on_*)"
  },
  {
   "id": "event_use/task@rail",
   "kind": "event_use",
   "source": "vortexmc/ui/js/layouts/critlayout/rail.js:73",
   "phase": "U3",
-  "status": "todo",
-  "rust_path": null,
-  "test": null,
-  "notes": ""
+  "status": "done",
+  "rust_path": "crates/vx-ui/src/chrome_parts.rs",
+  "test": "cargo test -p vx-ui chrome_parts::tests::alive_switch_and_rail_redraw_rule",
+  "notes": "rail redraw rule: game events always, task events when the task is done (chrome_parts::rail_redraws_on_*)"
  },
  {
   "id": "event_use/game@index",
   "kind": "event_use",
   "source": "vortexmc/ui/js/layouts/xmcllayout/index.js:116",
   "phase": "U3",
-  "status": "todo",
-  "rust_path": null,
-  "test": null,
-  "notes": ""
+  "status": "done",
+  "rust_path": "crates/vx-ui/src/chrome_parts.rs",
+  "test": "cargo test -p vx-ui chrome_parts::tests::alive_switch_and_rail_redraw_rule",
+  "notes": "rail redraw rule: game events always, task events when the task is done (chrome_parts::rail_redraws_on_*)"
  },
  {
   "id": "event_use/task@index",
   "kind": "event_use",
   "source": "vortexmc/ui/js/layouts/xmcllayout/index.js:117",
   "phase": "U3",
-  "status": "todo",
-  "rust_path": null,
-  "test": null,
-  "notes": ""
+  "status": "done",
+  "rust_path": "crates/vx-ui/src/chrome_parts.rs",
+  "test": "cargo test -p vx-ui chrome_parts::tests::alive_switch_and_rail_redraw_rule",
+  "notes": "rail redraw rule: game events always, task events when the task is done (chrome_parts::rail_redraws_on_*)"
  },
  {
   "id": "event_use/accounts@security",
   "kind": "event_use",
   "source": "vortexmc/ui/js/pages/security.js:46",
   "phase": "U7",
-  "status": "todo",
-  "rust_path": null,
-  "test": null,
+  "status": "done",
+  "rust_path": "crates/vx-ui/src/pages_u7/mod.rs",
+  "test": "cargo test -p vx-ui --test u7_pages (backend events reach the sheet)",
   "notes": ""
  },
  {
@@ -164,9 +164,9 @@
   "kind": "event_use",
   "source": "vortexmc/ui/js/pages/settings/launcher.js:60",
   "phase": "U7",
-  "status": "todo",
-  "rust_path": null,
-  "test": null,
+  "status": "done",
+  "rust_path": "crates/vx-ui/src/pages_u7/mod.rs",
+  "test": "cargo test -p vx-ui --test u7_pages (backend events reach the sheet)",
   "notes": ""
  },
  {
@@ -174,9 +174,9 @@
   "kind": "event_use",
   "source": "vortexmc/ui/js/pages/settings/storage.js:28",
   "phase": "U7",
-  "status": "todo",
-  "rust_path": null,
-  "test": null,
+  "status": "done",
+  "rust_path": "crates/vx-ui/src/pages_u7/mod.rs",
+  "test": "cargo test -p vx-ui --test u7_pages (backend events reach the sheet)",
   "notes": ""
  },
  {
@@ -184,9 +184,9 @@
   "kind": "event_use",
   "source": "vortexmc/ui/js/pages/settings/storage.js:50",
   "phase": "U7",
-  "status": "todo",
-  "rust_path": null,
-  "test": null,
+  "status": "done",
+  "rust_path": "crates/vx-ui/src/pages_u7/mod.rs",
+  "test": "cargo test -p vx-ui --test u7_pages (backend events reach the sheet)",
   "notes": ""
  },
  {
@@ -194,9 +194,9 @@
   "kind": "event_use",
   "source": "vortexmc/ui/js/pages/settings/updates.js:79",
   "phase": "U7",
-  "status": "todo",
-  "rust_path": null,
-  "test": null,
+  "status": "done",
+  "rust_path": "crates/vx-ui/src/pages_u7/mod.rs",
+  "test": "cargo test -p vx-ui --test u7_pages (backend events reach the sheet)",
   "notes": ""
  },
  {
@@ -204,9 +204,9 @@
   "kind": "event_use",
   "source": "vortexmc/ui/js/pages/settings/updates.js:80",
   "phase": "U7",
-  "status": "todo",
-  "rust_path": null,
-  "test": null,
+  "status": "done",
+  "rust_path": "crates/vx-ui/src/pages_u7/mod.rs",
+  "test": "cargo test -p vx-ui --test u7_pages (backend events reach the sheet)",
   "notes": ""
  },
  {
@@ -214,9 +214,9 @@
   "kind": "event_use",
   "source": "vortexmc/ui/js/pages/trash/items.js:87",
   "phase": "U6",
-  "status": "todo",
-  "rust_path": null,
-  "test": null,
+  "status": "done",
+  "rust_path": "crates/vx-ui/src/pages/trash.rs",
+  "test": "pages::trash::tests::trash_events_reload_the_lists",
   "notes": ""
  },
  {
@@ -224,9 +224,9 @@
   "kind": "event_use",
   "source": "vortexmc/ui/js/pages/trash/worlds.js:124",
   "phase": "U6",
-  "status": "todo",
-  "rust_path": null,
-  "test": null,
+  "status": "done",
+  "rust_path": "crates/vx-ui/src/pages/trash.rs",
+  "test": "pages::trash::tests::trash_events_reload_the_lists",
   "notes": ""
  }
 ]

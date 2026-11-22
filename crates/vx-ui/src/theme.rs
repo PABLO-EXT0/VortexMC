@@ -179,8 +179,8 @@ fn parse_sheets() -> Parsed {
                 for (name, value) in declarations(body) {
                     names.insert(name.clone());
                     // a list of selectors: every part that targets <html> counts
-                    for part in selector.split(',') {
-                        if let Some((attrs, spec)) = root_selector(part) {
+                    for part in expand_selector(selector) {
+                        if let Some((attrs, spec)) = root_selector(&part) {
                             order += 1;
                             decls.push(Decl {
                                 name: name.clone(),
@@ -204,6 +204,27 @@ fn parse_sheets() -> Parsed {
         }
     }
     Parsed { decls, names }
+}
+
+/// A selector list split at top-level commas, with `html:is(A, B)rest` expanded to `htmlArest`, `htmlBrest`
+/// (`html:is([data-layout="critlayout"], [data-layout="leatherlayout"])`).
+fn expand_selector(selector: &str) -> Vec<String> {
+    let mut out = vec![];
+    for part in split_top(selector, ',') {
+        let part = part.trim();
+        if let Some(rest) = part.strip_prefix("html:is(") {
+            if let Some(close) = matching_paren(part, "html:is".len()) {
+                let inner = &rest[..close - "html:is(".len()];
+                let tail = &part[close + 1..];
+                for alt in split_top(inner, ',') {
+                    out.push(format!("html{}{}", alt.trim(), tail));
+                }
+                continue;
+            }
+        }
+        out.push(part.to_string());
+    }
+    out
 }
 
 fn strip_inner_blocks(s: &str) -> String {
@@ -256,6 +277,8 @@ pub struct Theme {
     attrs: BTreeMap<String, String>,
     /// Inline custom properties (highest priority): `--radius`, `--ui-scale`, ...
     inline: BTreeMap<String, String>,
+    /// The `config.ui` last given to `apply` (the layout chrome reads tab order and hidden tabs from it).
+    ui: Value,
 }
 
 impl Theme {
@@ -263,6 +286,10 @@ impl Theme {
         let mut t = Theme::default();
         t.apply(&serde_json::json!({"theme": "dark"}));
         t
+    }
+
+    pub fn ui(&self) -> &Value {
+        &self.ui
     }
 
     pub fn attr(&self, k: &str) -> Option<&str> {
@@ -279,6 +306,7 @@ impl Theme {
 
     /// preboot.js `apply(ui)` for what U1 owns: `ui` is `config.ui`. The colour pipeline (tint, glass colours) is U3.
     pub fn apply(&mut self, ui: &Value) {
+        self.ui = ui.clone();
         let text = |k: &str| ui[k].as_str().filter(|s| !s.is_empty()).map(String::from);
         if let Some(v) = text("theme") {
             self.set_attr("theme", &v);
@@ -342,6 +370,29 @@ impl Theme {
         if let Some(v) = num("ui_scale") {
             self.set_inline("--ui-scale", &fmt(fit_scale(v / 100.0, None)));
         }
+        self.apply_look(ui);
+    }
+
+    /// The colour pipeline of preboot.js `apply()` (color_core.js `cssVars`): the palette after tint, warmth, border
+    /// strength and colour overrides, the accent fill, the backdrop tones and the glass numbers, as inline variables;
+    /// plus `data-surface` and `data-glass`. Variables a look no longer needs are cleared.
+    pub fn apply_look(&mut self, ui: &Value) {
+        use crate::colorcore as cc;
+        let surface = cc::surface_of(ui);
+        self.set_attr("surface", surface);
+        let glass = surface != "solid" && self.attr("transparency") != Some("reduced");
+        self.set_attr("glass", if glass { "on" } else { "off" });
+        for name in cc::managed() {
+            self.inline.remove(&name);
+        }
+        for (k, v) in cc::css_vars(ui, None) {
+            self.inline.insert(k, v);
+        }
+    }
+
+    /// Variables the colour pipeline owns (tests and the glass textures read them).
+    pub fn inline_vars(&self) -> &BTreeMap<String, String> {
+        &self.inline
     }
 
     /// The winning declaration text for `name` (highest specificity, then latest), before `var()` substitution.
@@ -580,10 +631,15 @@ fn eval_color(t: &str) -> Option<Rgba> {
             };
             let stop = |s: &str| -> Option<(Rgba, Option<f64>)> {
                 let parts = split_space(s.trim());
-                let last_pct = parts
-                    .last()
-                    .and_then(|p| p.strip_suffix('%'))
-                    .and_then(|p| p.parse::<f64>().ok());
+                // `75%`, or `calc(var(--glass-a1) * 100%)` once the variables are substituted
+                let last_pct = parts.last().and_then(|p| match p.strip_suffix('%') {
+                    Some(n) => n.parse::<f64>().ok(),
+                    None if p.starts_with("calc(") => match eval_quantity(p) {
+                        Some((v, Unit::Pct)) => Some(v),
+                        _ => None,
+                    },
+                    None => None,
+                });
                 let color_text = if last_pct.is_some() {
                     parts[..parts.len() - 1].join(" ")
                 } else {
@@ -831,6 +887,9 @@ mod tests {
             "#808080"
         );
         assert!(eval_color("color-mix(in lab, red, blue)").is_none());
+        // a percentage computed with calc() (the glass fills)
+        let a = eval_color("color-mix(in srgb, #ffffff calc(0.5 * 100%), transparent)").unwrap();
+        assert!((a.a - 0.5).abs() < 1e-9 && a.r == 1.0);
     }
 
     #[test]

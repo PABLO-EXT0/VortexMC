@@ -1,6 +1,5 @@
-//! `vortexmc --native`: the same backend, window controller, tray hooks, window state and housekeeping as the
-//! webview shell, with the Slint window of `vx-ui` instead of tao + wry. The bridge is called in-process (no
-//! localhost UI server, no pywebview shim): `dispatch::dispatch` on plain threads, events straight from the bus.
+//! The window: backend, window controller, tray hooks, window state and housekeeping around the Slint window of `vx-ui`.
+//! The bridge is called in-process (no localhost server): `dispatch::dispatch` on plain threads, events straight from the bus.
 
 use crate::app::App;
 use crate::boot::{self, Cli, MIN_SIZE};
@@ -99,7 +98,13 @@ pub fn run(
         && !vx_core::bridge::truthy(&ui["reduced_motion"]);
 
     let reg = app.registry.clone();
-    let call: CallFn = Arc::new(move |m, a| dispatch::dispatch(&reg, m, a));
+    // The webview shell runs each call inside the runtime (`spawn_blocking`); here calls arrive on plain threads, so each enters the
+    // runtime first: handlers that fetch (release notes, registries, updates) need its reactor ("there is no reactor running").
+    let rt_handle = rt.handle().clone();
+    let call: CallFn = Arc::new(move |m, a| {
+        let _in_runtime = rt_handle.enter();
+        dispatch::dispatch(&reg, m, a)
+    });
     let methods: Vec<String> = app.registry.names().into_iter().map(String::from).collect();
     let bridge = Bridge::new(call, Arc::new(ctx.bus.clone()), methods);
 
@@ -157,12 +162,14 @@ pub fn run(
         quit
     });
     let ready_app = app.clone();
+    let ready_rt = rt.handle().clone();
     let on_ready = Box::new(move || {
         ready_app.taskbar.start();
         crate::dialogs::install(&ready_app); // the pickers exist only now that there is a window
         for h in ready_app.config_hooks.lock().unwrap().iter() {
             h(); // tray and Discord presence follow their settings at once
         }
+        let _in_runtime = ready_rt.enter(); // the housekeeping thread joins this runtime
         ready_app.housekeeping();
     });
     let (exit_app, exit_state) = (app.clone(), state);
@@ -190,6 +197,12 @@ pub fn run(
         on_event,
         on_close_request,
         on_ready,
+        icons: Some({
+            let cache = Arc::new(vx_net::icon_cache::IconCache::new(
+                ctx.paths.cache_dir().join("icons"),
+            ));
+            Arc::new(move |url: &str| cache.get(url).map(|(path, _)| path))
+        }),
         on_exit,
         single,
     };

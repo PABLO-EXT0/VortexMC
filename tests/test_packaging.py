@@ -79,9 +79,9 @@ def test_manifest_needs_files_and_a_valid_key(tmp_path):
 
 
 def test_build_files_exist_and_use_no_shell():
-    for rel in ("packaging/build.py", "packaging/entry.py", "packaging/make_update.py", "packaging/windows/vortexmc.iss",
+    for rel in ("packaging/make_update.py", "packaging/windows/vortexmc.iss",
                 "packaging/linux/build_appimage.sh", "packaging/linux/vortexmc.desktop", "packaging/README.md",
-                "vortexmc/ui/assets/vortexmc.ico", "vortexmc/ui/assets/vortexmc.png"):
+                "packaging/icons/vortexmc.ico", "packaging/icons/vortexmc.png"):
         assert (ROOT / rel).is_file(), rel
     for py in (ROOT / "packaging").glob("*.py"):
         text = py.read_text(encoding="utf-8")

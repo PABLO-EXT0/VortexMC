@@ -1,0 +1,1574 @@
+// Crit layout's page bodies (docs/layouts/Crit/Reference): the faint glyph pattern and the Home artwork behind every page,
+// Instances (grid and list), and Home. Measures come from css/layouts/critlayout/pages.css and the reference shots.
+// Nothing here is built while another layout is active (`if` blocks in shell.slint); Rust fills `CritData`
+// (src/layout_crit.rs).
+
+import { Theme, Skin } from "theme.slint";
+import { Icon, WrapText, Field, Banner, SliderBar } from "kit.slint";
+import { IData, ICard, CardList, FormList, FieldView } from "instances.slint";
+import { SData } from "settings.slint";
+import { U4, Face, AcctRow } from "pages_u4.slint";
+import { LayoutTheme } from "layouts.slint";
+import { U6Data } from "u6.slint";
+import "../assets/crit/DejaVuSansMono.ttf";
+
+export struct CritImpRow { id: string, name: string, line: string, enabled: bool }
+export struct CritImpGroup { title: string, rows: [CritImpRow] }
+
+export global CritData {
+    in property <bool> on: false;
+    // the Import page (Importinstance.png): the wizard's source list drawn in place of its dialog
+    in property <bool> import-open: false;
+    in property <string> imp-state: "loading";
+    in property <[CritImpGroup]> imp-groups;
+    in property <string> import-title;
+    in property <string> import-sub;
+    in property <string> folder-label;
+    in property <string> rescan-label;
+    in property <string> file-title;
+    in property <string> pack-label;
+    in property <string> zip-label;
+    in property <string> imp-empty;
+    in property <string> new-skin-label;
+    in property <image> new-skin-dash;
+    // the pattern tile (260 px, drawn black; tinted here) and the Home artwork (only loaded while Home is open)
+    in property <image> pattern;
+    in property <image> art;
+    in property <image> dash;
+    in property <string> current-id;
+    in property <string> log-date;
+    in property <string> launch-sub;
+    in property <string> launch-label;
+    in property <image> launch-face;
+    in property <string> launch-glyph;
+    in property <string> title-instances;
+    in property <string> sub-instances;
+    in property <string> create-label;
+    in property <string> import-label;
+    in property <string> new-label;
+    in property <string> mods-label;
+    in property <string> shots-label;
+    in property <string> view-grid;
+    in property <string> view-list;
+    in property <string> view-addons;
+    in property <string> open-console;
+    in property <string> open-folder;
+    in property <string> delete-label;
+    in property <string> desktop-label;
+    in property <string> changelog;
+    in property <string> account-name;
+    // the framed modals Crit draws itself ("" | accounts | settings): the shell sizes the frame from these
+    in property <string> frame;
+    // the page the modal draws over (home | instances | skin | other): Crit's modal routes dim the previous page
+    in property <string> behind;
+    in property <image> servers-dash;
+    in property <string> servers-title;
+    in property <string> servers-sub;
+    in property <string> servers-empty;
+    in property <string> game-window;
+    in property <string> open-page-label;
+    in property <string> versions-label;
+    in property <string> game-window-hint;
+    in-out property <length> frame-h: 220px;
+    in-out property <int> acct-view: 0;
+    in property <string> accounts-title;
+    in property <string> accounts-sub;
+    in property <string> add-label;
+    in property <string> add-account;
+    in property <string> add-account-sub;
+    in property <string> ely-name;
+    in property <string> ely-sub;
+    in property <string> ms-name;
+    in property <string> ms-sub;
+    in property <string> offline-name;
+    in property <string> offline-sub;
+    in property <string> back-label;
+    in property <string> add-profile;
+    in property <string> player-name;
+    in property <string> offline-hint;
+    in property <string> use-label;
+    in property <string> again-label;
+    in property <string> out-label;
+    in property <string> remove-label;
+    in property <string> close-label;
+    in property <string> settings-title;
+    // New instance (Createinstance.png): the generic dialog's fields drawn as Crit's in-page view
+    in property <string> new-title;
+    in property <[string]> loaders;
+    in property <int> new-loader: 0;
+    in property <string> name-label;
+    in property <string> loader-label;
+    in property <string> version-label;
+    in property <string> snapshots-label;
+    in property <string> create-button;
+    out property <bool> new-open: self.on && IData.dialog-open && IData.dialog-shape == "wide" && IData.dialog-title == self.new-title;
+    in property <string> launch-row;
+    in property <string> run-not;
+    in property <string> run-on;
+    in property <string> run-prep;
+    in property <string> clear-label;
+    in property <string> copy-label;
+    in property <string> skins-title;
+    in property <string> skins-sub;
+    in property <string> skins-source;
+    in property <string> skins-view;
+    in property <string> default-skin;
+    in property <string> arm-slim;
+    in property <string> arm-classic;
+    callback pick(string);
+}
+
+// ---- the page background -------------------------------------------------------------------------------------------
+
+export component CritBack inherits Rectangle {
+    in property <bool> home;
+    clip: true;
+    if !root.home: Image {
+        x: 0px;
+        y: 0px;
+        width: root.width;
+        height: root.height;
+        source: CritData.pattern;
+        horizontal-tiling: repeat;
+        vertical-tiling: repeat;
+        colorize: Theme.text-2;
+        opacity: 0.11;
+    }
+    if root.home: Image {
+        x: 0px;
+        y: 0px;
+        width: root.width;
+        height: root.height;
+        source: CritData.art;
+        image-fit: cover;
+    }
+    if root.home: Rectangle {
+        background: @linear-gradient(180deg, Theme.bg 0%, Theme.bg.with-alpha(0.55) 18%, Theme.bg.with-alpha(0.25) 38%, Theme.bg.with-alpha(0.55) 72%, Theme.bg 100%);
+    }
+}
+
+// ---- the kit --------------------------------------------------------------------------------------------------------
+
+// Crit's button: 40 px, radius 10, panel fill; `primary` is the accent; `quiet` is the faint fill of a card's bar.
+export component CBtn inherits Rectangle {
+    in property <string> label;
+    in property <string> icon;
+    in property <bool> primary: false;
+    in property <bool> quiet: false;
+    in property <bool> danger: false;
+    in property <bool> disabled: false;
+    in property <bool> on: false;
+    in property <length> h: 40px;
+    in property <length> pad: 16px;
+    in property <length> r: 10px;
+    in property <length> fs: 14px;
+    in property <int> fw: 500;
+    in property <length> isize: 16px;
+    in property <string> a11y: root.label;
+    callback clicked;
+    height: root.h;
+    min-width: root.label == "" ? root.h : row.preferred-width;
+    preferred-width: root.label == "" ? root.h : row.preferred-width;
+    border-radius: root.r;
+    border-width: 1px;
+    property <color> ink: root.primary ? Theme.on-accent : root.danger ? Theme.danger : Theme.text-1;
+    background: root.primary ? Theme.accent : root.on ? Theme.accent : root.quiet ? Theme.text-1.with-alpha(0.055) : Theme.surface-2;
+    border-color: root.primary || root.on ? Theme.accent : root.quiet ? Skin.rule : Theme.border;
+    opacity: root.disabled ? 0.45 : 1;
+    accessible-role: button;
+    accessible-label: root.a11y;
+    accessible-enabled: !root.disabled;
+    accessible-action-default => { if !root.disabled { root.clicked(); } }
+    Rectangle { background: root.ink; border-radius: root.r; opacity: root.disabled ? 0 : area.pressed ? 0.14 : area.has-hover ? 0.08 : 0; }
+    row := HorizontalLayout {
+        padding-left: root.label == "" ? 0px : root.pad;
+        padding-right: root.label == "" ? 0px : root.pad;
+        spacing: 7px;
+        alignment: center;
+        if root.icon != "": Icon { name: root.icon; size: root.isize; tint: root.on ? Theme.on-accent : root.ink; y: (parent.height - self.height) / 2; }
+        if root.label != "": Text { text: root.label; color: root.on ? Theme.on-accent : root.ink; font-size: root.fs; font-weight: root.fw; vertical-alignment: center; }
+    }
+    area := TouchArea { enabled: !root.disabled; mouse-cursor: root.disabled ? default : pointer; clicked => { root.clicked(); } }
+}
+
+component CDot inherits Rectangle {
+    in property <string> kind;
+    width: 6px;
+    height: 6px;
+    border-radius: 3px;
+    background: root.kind == "bad" ? Theme.danger : root.kind == "warn" ? Theme.warn : root.kind == "info" ? Theme.accent : Theme.ok;
+}
+
+// ---- Instances --------------------------------------------------------------------------------------------------------
+
+component CritTile inherits Rectangle {
+    in property <ICard> c;
+    in property <length> size: 58px;
+    in property <bool> current: false;
+    width: root.size;
+    height: root.size;
+    border-radius: 11px;
+    background: root.current && root.size < 50px ? Theme.accent-soft : Theme.surface-3;
+    clip: true;
+    if root.c.has-pic: Image { source: root.c.pic; width: parent.width; height: parent.height; image-fit: cover; }
+    if !root.c.has-pic: Icon {
+        name: root.c.glyph != "" ? root.c.glyph : "box";
+        size: root.size * 0.5;
+        tint: root.current && root.size < 50px ? Theme.accent : Theme.text-1;
+        x: (parent.width - self.width) / 2;
+        y: (parent.height - self.height) / 2;
+    }
+}
+
+component CritCard inherits Rectangle {
+    in property <ICard> c;
+    property <bool> cur: root.c.key == CritData.current-id;
+    border-radius: 11px;
+    background: Theme.surface-1.with-alpha(0.82);
+    border-width: 1px;
+    border-color: root.cur ? Theme.accent.with-alpha(0.78) : Theme.border;
+    clip: true;
+    accessible-role: groupbox;
+    accessible-label: root.c.name;
+    ta := TouchArea {
+        mouse-cursor: pointer;
+        clicked => { CritData.pick(root.c.key); }
+        pointer-event(e) => {
+            if e.kind == PointerEventKind.down && e.button == PointerEventButton.right { IData.anchor(self.absolute-position.x + self.mouse-x, self.absolute-position.y + self.mouse-y, 0px, 0px); IData.act("card", root.c.key, "menu"); }
+        }
+    }
+    HorizontalLayout {
+        x: 0px;
+        y: 0px;
+        width: parent.width;
+        height: parent.height - 60px;
+        padding-left: 22px;
+        padding-right: 64px;
+        padding-top: 22px;
+        padding-bottom: 19px;
+        spacing: 14px;
+        alignment: start;
+        VerticalLayout { width: 58px; alignment: center; CritTile { c: root.c; current: root.cur; } }
+        VerticalLayout {
+            horizontal-stretch: 1;
+            alignment: center;
+            Text { text: root.c.name; color: Theme.text-1; font-size: 19px; font-weight: 800; height: 27px; vertical-alignment: center; overflow: elide; }
+            Rectangle { height: 3px; }
+            Text { text: root.c.crit-sub; color: Theme.text-2; font-size: 13px; height: 21px; vertical-alignment: center; overflow: elide; }
+            HorizontalLayout {
+                spacing: 6px;
+                alignment: start;
+                padding-top: 7px;
+                statrow := Rectangle {
+                    height: 14px;
+                    width: stat.preferred-width + 12px;
+                    CDot { x: 0px; y: 4px; kind: root.c.status-kind; }
+                    stat := Text { x: 12px; y: 0px; height: parent.height; text: root.c.status-label; color: Theme.text-3; font-size: 10px; font-weight: 600; vertical-alignment: center; }
+                }
+            }
+        }
+    }
+    if root.cur: Rectangle {
+        x: parent.width - 34px - 11px;
+        y: 11px;
+        width: 34px;
+        height: 34px;
+        border-radius: 17px;
+        background: Theme.accent;
+        Icon { name: "check"; size: 20px; tint: Theme.on-accent; x: (parent.width - self.width) / 2; y: (parent.height - self.height) / 2; }
+    }
+    Rectangle {
+        x: 0px;
+        y: parent.height - 60px;
+        width: parent.width;
+        height: 60px;
+        background: Theme.bg.with-alpha(0.5);
+        Rectangle { y: 0px; height: 1px; background: Skin.rule; }
+        HorizontalLayout {
+            padding-left: 13px;
+            padding-right: 13px;
+            padding-top: 11px;
+            padding-bottom: 11px;
+            spacing: 8px;
+            CBtn { label: root.c.play-label; icon: root.c.play-icon; primary: root.c.play-primary; quiet: !root.c.play-primary; danger: !root.c.play-primary; disabled: !root.c.play-enabled; h: 38px; pad: 16px; r: 8px; fs: 12px; fw: 700; clicked => { IData.act("card", root.c.key, "play"); } }
+            CBtn { label: CritData.mods-label; icon: "puzzle"; quiet: true; h: 38px; r: 8px; fs: 12px; fw: 700; horizontal-stretch: 1; clicked => { IData.act("card", root.c.key, "addons"); } }
+            CBtn { label: CritData.shots-label; icon: "image"; quiet: true; h: 38px; r: 8px; fs: 12px; fw: 700; horizontal-stretch: 1; clicked => { IData.act("card", root.c.key, "shots"); } }
+            more := CBtn {
+                icon: "ellipsis-vertical";
+                quiet: true;
+                h: 38px;
+                r: 8px;
+                width: 42px;
+                a11y: root.c.name;
+                clicked => { IData.anchor(more.absolute-position.x, more.absolute-position.y, more.width, more.height); IData.act("card", root.c.key, "menu"); }
+            }
+        }
+    }
+}
+
+component CritRow inherits Rectangle {
+    in property <ICard> c;
+    property <bool> cur: root.c.key == CritData.current-id;
+    border-radius: 14px;
+    background: Theme.surface-1;
+    border-width: 1px;
+    border-color: root.cur ? Theme.accent.with-alpha(0.35) : Theme.border;
+    accessible-role: groupbox;
+    accessible-label: root.c.name;
+    TouchArea {
+        mouse-cursor: pointer;
+        clicked => { CritData.pick(root.c.key); }
+        pointer-event(e) => {
+            if e.kind == PointerEventKind.down && e.button == PointerEventButton.right { IData.anchor(self.absolute-position.x + self.mouse-x, self.absolute-position.y + self.mouse-y, 0px, 0px); IData.act("card", root.c.key, "menu"); }
+        }
+    }
+    HorizontalLayout {
+        padding-left: 16px;
+        padding-right: 16px;
+        padding-top: 14px;
+        padding-bottom: 14px;
+        spacing: 14px;
+        VerticalLayout { width: 42px; alignment: center; CritTile { c: root.c; size: 42px; current: root.cur; } }
+        VerticalLayout {
+            horizontal-stretch: 1;
+            alignment: center;
+            spacing: 0px;
+            Text { text: root.c.name; color: Theme.text-1; font-size: 15px; font-weight: 600; height: 22px; vertical-alignment: center; overflow: elide; }
+            HorizontalLayout {
+                spacing: 8px;
+                alignment: start;
+                height: 22px;
+                Text { text: root.c.crit-meta; color: Theme.text-2; font-size: 12.5px; vertical-alignment: center; }
+                VerticalLayout { alignment: center; CDot { kind: root.c.status-kind; } }
+                Text { text: root.c.status-label; color: Theme.text-2; font-size: 12.5px; vertical-alignment: center; }
+            }
+        }
+        HorizontalLayout {
+            spacing: 8px;
+            alignment: end;
+            VerticalLayout {
+                alignment: center;
+                CBtn { label: root.c.play-primary ? CritData.launch-row : root.c.play-label; icon: root.c.play-icon; primary: true; disabled: !root.c.play-enabled; h: 34px; pad: 11px; r: 9px; fs: 13px; fw: 600; clicked => { IData.act("card", root.c.key, "play"); } }
+            }
+            for ic[i] in ["monitor", "image", "list", "terminal", "folder-open", "trash-2"]: VerticalLayout {
+                width: 32px;
+                alignment: center;
+                CBtn {
+                    icon: ic;
+                    h: 32px;
+                    r: 9px;
+                    width: 32px;
+                    disabled: i == 0;
+                    a11y: i == 0 ? CritData.desktop-label : i == 1 ? CritData.shots-label : i == 2 ? CritData.view-addons : i == 3 ? CritData.open-console : i == 4 ? CritData.open-folder : CritData.delete-label;
+                    clicked => { IData.act("card", root.c.key, i == 1 ? "shots" : i == 2 ? "addons" : i == 3 ? "console" : i == 4 ? "folder" : "delete"); }
+                }
+            }
+        }
+    }
+}
+
+component CritCreateCard inherits Rectangle {
+    border-radius: 11px;
+    background: Theme.surface-1.with-alpha(0.4);
+    accessible-role: button;
+    accessible-label: CritData.create-label;
+    accessible-action-default => { IData.act("page", "", "new"); }
+    Image { x: 0px; y: 0px; width: parent.width; height: parent.height; source: CritData.dash; colorize: area.has-hover ? Theme.accent.with-alpha(0.55) : Theme.border; }
+    VerticalLayout {
+        alignment: center;
+        spacing: 11px;
+        Icon { name: "plus"; size: 34px; tint: area.has-hover ? Theme.text-1 : Theme.text-2; x: (parent.width - self.width) / 2; }
+        Text { text: CritData.create-label; color: area.has-hover ? Theme.text-1 : Theme.text-2; font-size: 13px; font-weight: 800; letter-spacing: 0.8px; horizontal-alignment: center; }
+    }
+    area := TouchArea { mouse-cursor: pointer; clicked => { IData.act("page", "", "new"); } }
+}
+
+export component CritInstances inherits Rectangle {
+    background: transparent;
+    changed width => { IData.resized("instances", self.width); }
+    init => { IData.resized("instances", self.width); }
+    property <length> colw: min(root.width - 56px, 980px);
+    property <bool> list: IData.view-index == 1;
+    // the page's scrollbar (Skins.png): it takes 14 px, so the centred column sits 7 px left of centre while the page scrolls
+    if fl.content-height > fl.height: Rectangle {
+        x: root.width - 7px;
+        width: 5px;
+        border-radius: 3px;
+        background: Theme.text-3.with-alpha(0.35);
+        height: max(30px, root.height * root.height / fl.content-height);
+        y: 4px + (root.height - self.height - 8px) * (-fl.content-y / max(1px, fl.content-height - fl.height));
+    }
+    fl := Flickable {
+        x: (root.width - root.colw) / 2 - (col.preferred-height > root.height ? 7px : 0px);
+        y: 0px;
+        width: root.colw;
+        height: root.height;
+        content-height: col.preferred-height;
+        col := VerticalLayout {
+            x: 0px;
+            y: 0px;
+            width: parent.width;
+            padding-top: 28px;
+            padding-bottom: 28px;
+            spacing: 22px;
+            HorizontalLayout {
+                spacing: 12px;
+                VerticalLayout {
+                    horizontal-stretch: 1;
+                    spacing: 4px;
+                    Text { text: CritData.title-instances; color: Theme.text-1; font-size: 22px; font-weight: 700; height: 31px; vertical-alignment: center; accessible-role: text; }
+                    Text { text: CritData.sub-instances; color: Theme.text-2; font-size: 14px; height: 22px; vertical-alignment: center; overflow: elide; }
+                }
+                HorizontalLayout {
+                    spacing: 8px;
+                    alignment: end;
+                    VerticalLayout {
+                        alignment: start;
+                        Rectangle {
+                            width: 84px;
+                            height: 40px;
+                            border-radius: 11px;
+                            background: Theme.surface-2;
+                            border-width: 1px;
+                            border-color: Theme.border;
+                            accessible-role: groupbox;
+                            accessible-label: "View";
+                            HorizontalLayout {
+                                padding: 3px;
+                                spacing: 2px;
+                                for ic[i] in ["layout-grid", "list"]: Rectangle {
+                                    width: 34px;
+                                    border-radius: 8px;
+                                    background: (i == 1) == root.list ? Theme.accent : transparent;
+                                    accessible-role: radio-button;
+                                    accessible-label: i == 0 ? CritData.view-grid : CritData.view-list;
+                                    accessible-checkable: true;
+                                    accessible-checked: (i == 1) == root.list;
+                                    accessible-action-default => { IData.choose("view", i); }
+                                    Icon { name: ic; size: 16px; tint: (i == 1) == root.list ? Theme.on-accent : Theme.text-2; x: (parent.width - self.width) / 2; y: (parent.height - self.height) / 2; }
+                                    TouchArea { mouse-cursor: pointer; clicked => { IData.choose("view", i); } }
+                                }
+                            }
+                        }
+                    }
+                    VerticalLayout { alignment: start; CBtn { label: CritData.import-label; icon: "download"; clicked => { IData.act("page", "", "import"); } } }
+                    VerticalLayout { alignment: start; CBtn { label: CritData.new-label; icon: "plus"; primary: true; fw: 600; clicked => { IData.act("page", "", "new"); } } }
+                }
+            }
+            VerticalLayout {
+                spacing: root.list ? 10px : 14px;
+                for row in IData.card-rows: HorizontalLayout {
+                    spacing: 14px;
+                    alignment: start;
+                    height: row.cards.length > 0 && row.cards[0].key == "__create" ? 150px : IData.card-height;
+                    for c in row.cards: Rectangle {
+                        width: IData.card-width;
+                        if c.key == "__create": CritCreateCard { x: 0px; y: 0px; width: parent.width; height: 150px; }
+                        // the current card's glow (the software renderer has no shadows: faint rings)
+                        if c.key == CritData.current-id && !root.list: Rectangle {
+                            for i in [1, 2, 3, 4, 5, 6, 7, 8]: Rectangle {
+                                x: -i * 5px;
+                                y: -i * 5px;
+                                width: parent.width + i * 10px;
+                                height: parent.height + i * 10px;
+                                border-radius: 11px + i * 5px;
+                                background: Theme.accent.with-alpha(0.02);
+                            }
+                        }
+                        if c.key != "__create" && !root.list: CritCard { x: 0px; y: 0px; width: parent.width; height: parent.height; c: c; }
+                        if c.key != "__create" && root.list: CritRow { x: 0px; y: 0px; width: parent.width; height: parent.height; c: c; }
+                    }
+                }
+            }
+        }
+    }
+}
+
+// ---- Home -------------------------------------------------------------------------------------------------------------
+
+// ---- View addons rows (ViewAddonbutton.png): a card per mod, name and version, the file, "open page" and "change version" ----
+
+export component CritAddonRows inherits Rectangle {
+    clip: true;
+    accessible-role: list;
+    accessible-label: IData.mods-title;
+    Flickable {
+        width: root.width;
+        height: root.height;
+        content-height: IData.mod-total;
+        init => { IData.scrolled("mods", -self.content-y, self.height); }
+        changed content-y => { IData.scrolled("mods", -self.content-y, root.height); }
+        changed height => { IData.scrolled("mods", -self.content-y, root.height); }
+        for r in IData.mod-rows: Rectangle {
+            x: 0px;
+            y: r.y;
+            height: r.h;
+            width: root.width - 14px;
+            Rectangle {
+                x: 0px;
+                y: 0px;
+                width: parent.width;
+                height: parent.height - 8px;
+                border-radius: 10px;
+                background: Theme.surface-2.with-alpha(0.55);
+                border-width: 1px;
+                border-color: Theme.border.with-alpha(0.5);
+                Rectangle {
+                    x: 12px;
+                    y: (parent.height - 40px) / 2;
+                    width: 40px;
+                    height: 40px;
+                    border-radius: 8px;
+                    background: Theme.surface-3.with-alpha(0.6);
+                    clip: true;
+                    if r.has-pic: Image { x: 0px; y: 0px; width: parent.width; height: parent.height; source: r.pic; }
+                    if !r.has-pic && r.letter != "": Rectangle { background: r.tint; width: parent.width; height: parent.height; Text { text: r.letter; color: #101418; font-size: 20px; font-weight: 700; horizontal-alignment: center; vertical-alignment: center; } }
+                    if !r.has-pic && r.letter == "": Icon { name: r.icon != "" ? r.icon : "puzzle"; size: 22px; tint: Theme.text-2; x: (parent.width - self.width) / 2; y: (parent.height - self.height) / 2; }
+                }
+                property <length> reserve: r.acts.length * 40px + 22px;
+                chips := HorizontalLayout {
+                    spacing: 6px;
+                    height: 22px;
+                    y: 9px;
+                    x: parent.width - parent.reserve - self.preferred-width;
+                    for b in r.badges: Rectangle {
+                        width: bt.preferred-width + 18px;
+                        height: 22px;
+                        border-radius: 11px;
+                        background: b.kind == "ok" ? Theme.ok-soft : b.kind == "warn" ? Theme.warn-soft : b.kind == "bad" ? Theme.danger-soft : b.kind == "info" ? Theme.info-soft : b.kind == "accent" ? Theme.accent-soft : Theme.surface-3;
+                        accessible-role: text;
+                        accessible-label: b.text;
+                        bt := Text { x: 9px; height: 22px; text: b.text; vertical-alignment: center; font-size: 11px; font-weight: 600; color: b.kind == "ok" ? Theme.ok : b.kind == "warn" ? Theme.warn : b.kind == "bad" ? Theme.danger : b.kind == "info" ? Theme.info : b.kind == "accent" ? Theme.accent-text : Theme.text-2; }
+                    }
+                }
+                nm := Text { x: 64px; y: 9px; height: 22px; width: min(self.preferred-width, parent.width - 64px - parent.reserve - chips.preferred-width - 8px - 60px); text: r.title; color: Theme.text-1; font-size: 15px; font-weight: 700; vertical-alignment: center; overflow: elide; accessible-role: text; }
+                if r.extra != "": Text { x: 64px + nm.width + 8px; y: 9px; height: 22px; width: max(0px, min(self.preferred-width, parent.width - self.x - parent.reserve - chips.preferred-width - 8px)); text: r.extra; color: Theme.text-3; font-size: 13px; vertical-alignment: center; overflow: elide; }
+                Text { x: 64px; y: 32px; height: 18px; width: parent.width - 64px - parent.reserve; text: r.sub; color: Theme.text-3; font-size: 12px; vertical-alignment: center; overflow: elide; }
+                for a[i] in r.acts: Rectangle {
+                    x: parent.width - 14px - (r.acts.length - i) * 40px + 6px;
+                    y: (parent.height - 34px) / 2;
+                    width: 34px;
+                    height: 34px;
+                    border-radius: 8px;
+                    border-width: 1px;
+                    border-color: Theme.border;
+                    background: ab.has-hover ? Theme.surface-3 : Theme.surface-2;
+                    opacity: a.enabled ? 1 : 0.45;
+                    accessible-role: button;
+                    accessible-label: a.label != "" ? a.label : a.id == "open" ? CritData.open-page-label : CritData.versions-label;
+                    accessible-enabled: a.enabled;
+                    accessible-action-default => { IData.act("mods", r.key, a.id); }
+                    Icon { name: a.icon; size: 16px; tint: Theme.text-1; x: (parent.width - self.width) / 2; y: (parent.height - self.height) / 2; }
+                    ab := TouchArea { enabled: a.enabled; mouse-cursor: pointer; clicked => { IData.act("mods", r.key, a.id); } }
+                }
+            }
+        }
+    }
+}
+
+// ---- View addons, change version (ViewAddonChangeVersion.png) -------------------------------------------------------------
+
+export component CritVersions inherits Rectangle {
+    Rectangle {
+        x: 0px;
+        y: 0px;
+        width: 36px;
+        height: 36px;
+        border-radius: 8px;
+        border-width: 1px;
+        border-color: Theme.border;
+        background: bb.has-hover ? Theme.surface-3 : Theme.surface-2;
+        accessible-role: button;
+        accessible-label: IData.versions-back;
+        accessible-action-default => { IData.act("versions", "", "back"); }
+        Icon { name: "chevron-left"; size: 16px; tint: Theme.text-1; x: (parent.width - self.width) / 2; y: (parent.height - self.height) / 2; }
+        bb := TouchArea { mouse-cursor: pointer; clicked => { IData.act("versions", "", "back"); } }
+    }
+    vt := Text { x: 46px; y: 0px; height: 36px; width: min(self.preferred-width, root.width - 46px - 200px); text: IData.versions-title; color: Theme.text-1; font-size: 15px; font-weight: 700; vertical-alignment: center; overflow: elide; accessible-role: text; }
+    Text { x: 46px + vt.width + 12px; y: 0px; height: 36px; width: root.width - self.x; text: IData.versions-sub; color: Theme.text-3; font-size: 13px; vertical-alignment: center; overflow: elide; }
+    nt := Text { x: 0px; y: 46px; height: 20px; text: IData.versions-note; color: Theme.text-3; font-size: 13px; vertical-alignment: center; accessible-role: text; }
+    if IData.versions-link != "": Rectangle {
+        x: nt.width + 6px;
+        y: 46px;
+        height: 20px;
+        width: lk.preferred-width + 8px;
+        accessible-role: button;
+        accessible-label: IData.versions-link;
+        accessible-action-default => { IData.act("versions", "", "toggle"); }
+        Text { x: 0px; y: 0px; height: parent.height; text: "\u{b7} "; color: Theme.text-3; font-size: 13px; vertical-alignment: center; }
+        lk := Text { x: 12px; y: 0px; height: parent.height; text: IData.versions-link; color: Theme.text-1; font-size: 13px; vertical-alignment: center; }
+        TouchArea { mouse-cursor: pointer; clicked => { IData.act("versions", "", "toggle"); } }
+    }
+    Rectangle {
+        x: 0px;
+        y: 80px;
+        width: parent.width;
+        height: parent.height - 80px;
+        clip: true;
+        accessible-role: list;
+        Flickable {
+            content-height: IData.versions-total;
+            for r in IData.versions-rows: Rectangle {
+                x: 0px;
+                y: r.y;
+                height: r.h;
+                width: root.width - 14px;
+                border-radius: 10px;
+                background: r.dim ? Theme.surface-2.with-alpha(0.3) : Theme.surface-2.with-alpha(0.55);
+                border-width: r.pick == 1 ? 2px : 1px;
+                border-color: r.pick == 1 ? Theme.text-1 : Theme.border.with-alpha(0.5);
+                opacity: r.dim ? 0.8 : 1;
+                nm := Text { x: 12px; y: 9px; height: 22px; text: r.title; color: Theme.text-1; font-size: 15px; font-weight: 700; vertical-alignment: center; }
+                HorizontalLayout {
+                    x: 12px + nm.width + 10px;
+                    y: 10px;
+                    height: 20px;
+                    spacing: 8px;
+                    alignment: start;
+                    for b in r.badges: Rectangle {
+                        height: 20px;
+                        width: bt.preferred-width + 16px;
+                        border-radius: 10px;
+                        background: b.kind == "bad" ? Theme.danger-soft : b.kind == "warn" ? Theme.warn-soft : Theme.surface-3;
+                        bt := Text { x: 8px; y: 0px; height: parent.height; text: b.text; color: b.kind == "bad" ? Theme.danger : b.kind == "warn" ? Theme.warn : Theme.text-1; font-size: 12px; vertical-alignment: center; }
+                    }
+                }
+                Text { x: 12px; y: 36px; height: 18px; width: parent.width - 24px - 110px; text: r.sub; color: Theme.text-3; font-size: 12px; vertical-alignment: center; overflow: elide; }
+                for a in r.acts: Rectangle {
+                    x: parent.width - 104px - 12px;
+                    y: (parent.height - 34px) / 2;
+                    width: 104px;
+                    height: 34px;
+                    border-radius: 8px;
+                    border-width: 1px;
+                    border-color: Theme.border;
+                    background: sw.has-hover && a.enabled ? Theme.surface-3 : Theme.surface-2;
+                    opacity: a.enabled ? 1 : 0.6;
+                    accessible-role: button;
+                    accessible-label: a.label;
+                    accessible-enabled: a.enabled;
+                    accessible-action-default => { IData.act("versions", r.key, a.id); }
+                    Text { text: a.label; color: Theme.text-1; font-size: 14px; font-weight: 600; horizontal-alignment: center; vertical-alignment: center; }
+                    sw := TouchArea { enabled: a.enabled; mouse-cursor: pointer; clicked => { IData.act("versions", r.key, a.id); } }
+                }
+            }
+        }
+    }
+}
+
+// ---- Servers (Servers.png): title, New, and a dashed empty card ---------------------------------------------------------
+
+export component CritServers inherits Rectangle {
+    background: transparent;
+    property <length> colw: min(root.width - 56px, 980px);
+    // the page's scrollbar (Skins.png): it takes 14 px, so the centred column sits 7 px left of centre while the page scrolls
+    if fl.content-height > fl.height: Rectangle {
+        x: root.width - 7px;
+        width: 5px;
+        border-radius: 3px;
+        background: Theme.text-3.with-alpha(0.35);
+        height: max(30px, root.height * root.height / fl.content-height);
+        y: 4px + (root.height - self.height - 8px) * (-fl.content-y / max(1px, fl.content-height - fl.height));
+    }
+    fl := Flickable {
+        x: (root.width - root.colw) / 2 - (col.preferred-height > root.height ? 7px : 0px);
+        y: 0px;
+        width: root.colw;
+        height: root.height;
+        content-height: col.preferred-height;
+        col := VerticalLayout {
+            x: 0px;
+            y: 0px;
+            width: parent.width;
+            padding-top: 27px;
+            padding-bottom: 28px;
+            spacing: 22px;
+            HorizontalLayout {
+                spacing: 12px;
+                VerticalLayout {
+                    horizontal-stretch: 1;
+                    spacing: 4px;
+                    Text { text: CritData.servers-title; color: Theme.text-1; font-size: 22px; font-weight: 700; height: 31px; vertical-alignment: center; accessible-role: text; }
+                    Text { text: CritData.servers-sub; color: Theme.text-2; font-size: 14px; height: 22px; vertical-alignment: center; overflow: elide; }
+                }
+                VerticalLayout { alignment: start; CBtn { label: CritData.new-label; icon: "plus"; primary: true; fw: 600; clicked => { LayoutTheme.navigate("horizon"); } } }
+            }
+            Rectangle {
+                height: 150px;
+                border-radius: 16px;
+                background: Theme.surface-1.with-alpha(0.4);
+                Image { x: 0px; y: 0px; width: parent.width; height: parent.height; source: CritData.servers-dash; colorize: Theme.border; }
+                Icon { name: "server"; size: 32px; tint: Theme.text-2; x: (parent.width - self.width) / 2; y: 45px; }
+                Text { x: 0px; y: 81px; width: parent.width; height: 20px; text: CritData.servers-empty; color: Theme.text-2; font-size: 14px; horizontal-alignment: center; vertical-alignment: center; accessible-role: text; }
+            }
+        }
+    }
+}
+
+// ---- Import (Importinstance.png): the instances other launchers already have, a row each ---------------------------------
+
+export component CritImport inherits Rectangle {
+    background: Theme.bg;
+    property <length> colw: min(root.width - 56px, 980px);
+    CritBack { home: false; }
+    if fl.content-height > fl.height: Rectangle {
+        x: root.width - 7px;
+        width: 5px;
+        border-radius: 3px;
+        background: Theme.text-3.with-alpha(0.35);
+        height: max(30px, root.height * root.height / fl.content-height);
+        y: 4px + (root.height - self.height - 8px) * (-fl.content-y / max(1px, fl.content-height - fl.height));
+    }
+    fl := Flickable {
+        x: (root.width - root.colw) / 2 - (col.preferred-height > root.height ? 7px : 0px);
+        y: 0px;
+        width: root.colw;
+        height: root.height;
+        content-height: col.preferred-height;
+        col := VerticalLayout {
+            x: 0px;
+            y: 0px;
+            width: parent.width;
+            padding-top: 27px;
+            padding-bottom: 28px;
+            spacing: 20px;
+            HorizontalLayout {
+                spacing: 8px;
+                VerticalLayout {
+                    horizontal-stretch: 1;
+                    spacing: 4px;
+                    Text { text: CritData.import-title; color: Theme.text-1; font-size: 22px; font-weight: 700; height: 31px; vertical-alignment: center; accessible-role: text; }
+                    Text { text: CritData.import-sub; color: Theme.text-2; font-size: 14px; height: 22px; vertical-alignment: center; overflow: elide; }
+                }
+                VerticalLayout { alignment: start; CBtn { label: CritData.folder-label; icon: "folder-open"; clicked => { U6Data.act("dialog", "folder", ""); } } }
+                VerticalLayout { alignment: start; CBtn { label: CritData.rescan-label; icon: "refresh-cw"; clicked => { U6Data.act("dialog", "again", ""); } } }
+            }
+            if CritData.imp-state == "loading": Rectangle { height: 72px; border-radius: 14px; background: Theme.surface-1.with-alpha(0.5); }
+            if CritData.imp-state == "empty": Rectangle {
+                height: 120px;
+                border-radius: 16px;
+                background: Theme.surface-1.with-alpha(0.4);
+                border-width: 1px;
+                border-color: Theme.border;
+                Icon { name: "folder-open"; size: 28px; tint: Theme.text-2; x: (parent.width - self.width) / 2; y: 28px; }
+                Text { x: 0px; y: 70px; width: parent.width; height: 20px; text: CritData.imp-empty; color: Theme.text-2; font-size: 14px; horizontal-alignment: center; vertical-alignment: center; accessible-role: text; }
+            }
+            for g in CritData.imp-groups: VerticalLayout {
+                spacing: 11px;
+                HorizontalLayout {
+                    spacing: 8px;
+                    padding-left: 1px;
+                    height: 20px;
+                    Icon { name: "gem"; size: 14px; tint: Theme.text-2; y: (parent.height - self.height) / 2; }
+                    Text { text: g.title; color: Theme.text-2; font-size: 12px; font-weight: 700; letter-spacing: 1.2px; vertical-alignment: center; accessible-role: text; }
+                }
+                for r in g.rows: Rectangle {
+                    height: 72px;
+                    border-radius: 14px;
+                    background: Theme.surface-1.with-alpha(0.82);
+                    border-width: 1px;
+                    border-color: Theme.border;
+                    opacity: r.enabled ? 1 : 0.55;
+                    accessible-role: button;
+                    accessible-label: r.name + ", " + r.line;
+                    accessible-enabled: r.enabled;
+                    accessible-action-default => { if r.enabled { U6Data.act("dialog.link", r.id, ""); } }
+                    Rectangle { background: Theme.text-1; border-radius: 14px; opacity: ra.has-hover && r.enabled ? 0.05 : 0; }
+                    Rectangle { x: 17px; y: 15px; width: 42px; height: 42px; border-radius: 10px; background: Theme.surface-2; Icon { name: "box"; size: 20px; tint: Theme.text-2; x: (parent.width - self.width) / 2; y: (parent.height - self.height) / 2; } }
+                    Text { x: 72px; y: 12px; width: parent.width - 130px; height: 22px; text: r.name; color: Theme.text-1; font-size: 15px; font-weight: 600; vertical-alignment: center; overflow: elide; }
+                    Text { x: 72px; y: 35px; width: parent.width - 130px; height: 18px; text: r.line; color: Theme.text-3; font-size: 12px; vertical-alignment: center; overflow: elide; }
+                    if r.enabled: Icon { name: "chevron-right"; size: 16px; tint: Theme.text-3; x: parent.width - 36px; y: (parent.height - self.height) / 2; }
+                    ra := TouchArea { enabled: r.enabled; mouse-cursor: pointer; clicked => { U6Data.act("dialog.link", r.id, ""); } }
+                }
+            }
+            // what Crit has no page for: a modpack file or an instance zip
+            VerticalLayout {
+                spacing: 11px;
+                HorizontalLayout {
+                    spacing: 8px;
+                    padding-left: 1px;
+                    height: 20px;
+                    Icon { name: "package"; size: 14px; tint: Theme.text-2; y: (parent.height - self.height) / 2; }
+                    Text { text: CritData.file-title.to-uppercase(); color: Theme.text-2; font-size: 12px; font-weight: 700; letter-spacing: 1.2px; vertical-alignment: center; accessible-role: text; }
+                }
+                HorizontalLayout {
+                    spacing: 8px;
+                    alignment: start;
+                    CBtn { label: CritData.pack-label; icon: "package"; clicked => { U6Data.act("dialog", "pack", ""); } }
+                    CBtn { label: CritData.zip-label; icon: "upload"; clicked => { U6Data.act("dialog", "zip", ""); } }
+                }
+            }
+        }
+    }
+}
+
+component CritLaunch inherits Rectangle {
+    property <string> label: U4.launch-phase == "preparing" ? U4.launch-step : U4.launch-phase == "running" ? U4.stop-label : CritData.launch-label;
+    height: 72px;
+    border-radius: Skin.card-r;
+    background: Theme.accent;
+    border-width: 1px;
+    border-color: Theme.text-1.with-alpha(0.12);
+    clip: true;
+    accessible-role: groupbox;
+    accessible-label: root.label;
+    Rectangle { x: 0px; width: parent.width * clamp(U4.launch-fill, 0, 1); background: Theme.on-accent.with-alpha(0.25); visible: U4.launch-phase == "preparing"; }
+    play := Rectangle {
+        x: 0px;
+        y: 0px;
+        width: parent.width - 91px;
+        height: parent.height;
+        accessible-role: button;
+        accessible-label: root.label;
+        accessible-action-default => { if U4.launch-phase == "running" || U4.launch-phase == "preparing" { U4.home-stop(); } else { U4.home-launch(); } }
+        Rectangle { background: Theme.on-accent; opacity: pa.has-hover ? 0.06 : 0; }
+        Text {
+            x: 0px;
+            y: 0px;
+            width: parent.width;
+            height: parent.height - 14px;
+            text: root.label;
+            color: Theme.on-accent;
+            font-size: 30px;
+            font-weight: 900;
+            letter-spacing: 3px;
+            horizontal-alignment: center;
+            vertical-alignment: center;
+            overflow: elide;
+        }
+        Text {
+            x: 0px;
+            y: parent.height - 27px;
+            width: parent.width;
+            text: CritData.launch-sub;
+            color: Theme.on-accent;
+            font-size: 11px;
+            font-weight: 800;
+            horizontal-alignment: center;
+            overflow: elide;
+        }
+        pa := TouchArea { mouse-cursor: pointer; clicked => { if U4.launch-phase == "running" || U4.launch-phase == "preparing" { U4.home-stop(); } else { U4.home-launch(); } } }
+    }
+    pick := Rectangle {
+        x: parent.width - 91px;
+        y: 0px;
+        width: 91px;
+        height: parent.height;
+        accessible-role: button;
+        accessible-label: U4.launch-menu-label + " " + U4.launch-name;
+        accessible-expanded: U4.launch-menu-open;
+        accessible-action-default => { U4.home-pick-toggle(); }
+        Rectangle { background: Theme.on-accent; opacity: ka.has-hover ? 0.06 : 0; }
+        Rectangle { x: 0px; width: 1px; background: Theme.on-accent.with-alpha(0.6); }
+        HorizontalLayout {
+            alignment: center;
+            spacing: 4px;
+            VerticalLayout {
+                alignment: center;
+                Rectangle {
+                    width: 30px;
+                    height: 30px;
+                    border-radius: 7px;
+                    clip: true;
+                    if CritData.launch-face.width > 0: Image { source: CritData.launch-face; width: 30px; height: 30px; image-fit: cover; }
+                    if CritData.launch-face.width == 0: Icon { name: CritData.launch-glyph != "" ? CritData.launch-glyph : "box"; size: 30px; tint: Theme.on-accent; }
+                }
+            }
+            VerticalLayout { alignment: center; Icon { name: U4.launch-menu-open ? "chevron-down" : "chevron-up"; size: 20px; tint: Theme.on-accent; opacity: 0.85; } }
+        }
+        ka := TouchArea { mouse-cursor: pointer; clicked => { U4.home-pick-toggle(); } }
+    }
+}
+
+export component CritHome inherits Rectangle {
+    property <length> cw: min(root.width, 1100px);
+    property <length> pad: root.width < 1156px ? 28px : 0px;
+    property <length> card-w: min(760px, (root.cw - root.pad * 2) * 0.685);
+    // the player's column: left of the card
+    if U4.home-figure-on: Rectangle {
+        x: (root.width - root.cw) / 2 + root.pad;
+        y: 0px;
+        width: max(0px, root.width - (root.width - root.cw) / 2 - root.pad - root.card-w - 20px - self.x);
+        height: root.height - 124px;
+        accessible-role: image;
+        accessible-label: U4.home-figure-label;
+        Image {
+            x: 0px;
+            y: 80px;
+            width: parent.width;
+            height: parent.height - 28px;
+            source: U4.home-figure;
+            image-fit: contain;
+            changed width => { U4.figure-size(self.width / 1px, self.height / 1px); }
+            changed height => { U4.figure-size(self.width / 1px, self.height / 1px); }
+            init => { U4.figure-size(self.width / 1px, self.height / 1px); }
+        }
+        if U4.home-has-instance: Rectangle {
+            x: (parent.width - self.width) / 2;
+            y: 122px;
+            width: tag.preferred-width + 14px;
+            height: 26px;
+            border-radius: 2px;
+            background: #000000a0;
+            tag := Text { x: 7px; y: 0px; height: parent.height; text: CritData.account-name; color: Theme.text-1; font-family: "DejaVu Sans Mono"; font-size: 16px; vertical-alignment: center; }
+        }
+        TouchArea {
+            moved => { U4.figure-move(self.mouse-x / 1px, self.mouse-y / 1px); }
+            pointer-event(e) => {
+                if e.kind == PointerEventKind.down && e.button == PointerEventButton.left { U4.figure-down(self.mouse-x / 1px, self.mouse-y / 1px); }
+                if e.kind == PointerEventKind.up { U4.figure-up(); }
+            }
+            clicked => { U4.figure-click(); }
+            double-clicked => { U4.figure-double(); }
+        }
+    }
+    // the changelog card
+    Rectangle {
+        x: root.width - (root.width - root.cw) / 2 - root.pad - root.card-w;
+        y: 28px;
+        width: root.card-w;
+        height: root.height - 28px - 124px;
+        border-radius: Skin.card-r;
+        background: Theme.surface-1.with-alpha(0.78);
+        border-width: 1px;
+        border-color: Theme.border;
+        clip: true;
+        accessible-role: groupbox;
+        accessible-label: CritData.changelog;
+        Flickable {
+            x: 0px;
+            y: 0px;
+            width: parent.width;
+            height: parent.height;
+            content-height: log.preferred-height;
+            log := VerticalLayout {
+                x: 0px;
+                y: 0px;
+                width: parent.width;
+                padding: 22px;
+                spacing: 14px;
+                HorizontalLayout {
+                    spacing: 12px;
+                    Icon { name: "list"; size: 16px; tint: Theme.text-1; y: (parent.height - self.height) / 2; }
+                    Text { text: CritData.changelog; color: Theme.text-1; font-size: 16px; font-weight: 700; vertical-alignment: center; }
+                    VerticalLayout {
+                        alignment: center;
+                        Rectangle {
+                            height: 22px;
+                            width: ver.preferred-width + 18px;
+                            border-radius: 11px;
+                            background: Theme.accent-soft;
+                            ver := Text { x: 9px; y: 0px; height: parent.height; text: U4.log-version; color: Theme.accent-text; font-size: 12px; font-weight: 600; vertical-alignment: center; }
+                        }
+                    }
+                    Rectangle { horizontal-stretch: 1; }
+                    Text { text: CritData.log-date != "" ? CritData.log-date : U4.log-date; color: Theme.text-3; font-size: 13px; vertical-alignment: center; }
+                }
+                Rectangle { height: 6px; }
+                for n in U4.log-notes: VerticalLayout {
+                    spacing: 8px;
+                    if n.head != "": Text { text: n.head; color: Theme.text-1; font-size: 18px; font-weight: 700; overflow: elide; }
+                    if n.head != "": Rectangle { height: 1px; background: Skin.rule; }
+                    if !n.extra || U4.log-open: WrapText { text: n.text; ink: Theme.text-1.with-alpha(0.82); font-size: 13px; }
+                }
+            }
+        }
+    }
+    // the status line over the bar (preparing steps, running, crashed)
+    if U4.panel-kind == "failed": Rectangle {
+        x: (parent.width - self.width) / 2;
+        y: parent.height - 28px - 72px - 12px - 36px;
+        width: min(parent.width - 56px, 560px);
+        height: 36px;
+        border-radius: 10px;
+        background: Theme.bg.with-alpha(0.8);
+        HorizontalLayout {
+            padding-left: 12px;
+            padding-right: 8px;
+            spacing: 8px;
+            Icon { name: "triangle-alert"; tint: Theme.danger; y: (parent.height - self.height) / 2; }
+            Text { text: U4.fail-text; color: Theme.text-1; overflow: elide; vertical-alignment: center; horizontal-stretch: 1; accessible-role: text; }
+            VerticalLayout { alignment: center; Rectangle { width: rt.preferred-width + 20px; height: 26px; border-radius: 8px; background: Theme.accent; accessible-role: button; accessible-label: U4.repair-label; rt := Text { x: 10px; y: 0px; height: parent.height; text: U4.repair-label; color: Theme.on-accent; font-size: 12px; font-weight: 600; vertical-alignment: center; } TouchArea { mouse-cursor: pointer; clicked => { U4.home-repair(); } } } }
+            VerticalLayout { alignment: center; Rectangle { width: 26px; height: 26px; border-radius: 13px; accessible-role: button; accessible-label: U4.dismiss-label; Icon { name: "x"; size: 16px; tint: Theme.text-2; x: (parent.width - self.width) / 2; y: (parent.height - self.height) / 2; } TouchArea { mouse-cursor: pointer; clicked => { U4.home-dismiss(); } } } }
+        }
+    }
+    if U4.panel-kind == "running": Rectangle {
+        x: (parent.width - self.width) / 2;
+        y: parent.height - 28px - 72px - 12px - 24px;
+        width: 360px;
+        height: 24px;
+        HorizontalLayout {
+            alignment: center;
+            spacing: 8px;
+            VerticalLayout { alignment: center; Rectangle { width: 8px; height: 8px; border-radius: 4px; background: Theme.ok; } }
+            Text { text: U4.launch-state-label; color: Theme.text-1; font-weight: 600; vertical-alignment: center; }
+            Text { text: U4.run-time; color: Theme.text-2; vertical-alignment: center; }
+        }
+    }
+    // the launch bar's green glow (the software renderer has no shadows: seven faint rings)
+    if U4.home-has-instance: Rectangle {
+        x: (parent.width - self.width) / 2;
+        y: parent.height - 28px - 72px;
+        width: min(390px, parent.width - 56px);
+        height: 72px;
+        for i in [1, 2, 3, 4, 5, 6, 7]: Rectangle {
+            x: -i * 3px;
+            y: -i * 3px;
+            width: parent.width + i * 6px;
+            height: parent.height + i * 6px;
+            border-radius: Skin.card-r + i * 3px;
+            background: Theme.accent.with-alpha(0.04);
+        }
+    }
+    if U4.home-has-instance: CritLaunch { width: min(390px, parent.width - 56px); x: (parent.width - self.width) / 2; y: parent.height - 28px - 72px; }
+    if !U4.home-has-instance: VerticalLayout {
+        x: (parent.width - self.width) / 2;
+        y: parent.height - 28px - 72px - 40px;
+        width: 420px;
+        alignment: end;
+        spacing: 8px;
+        Text { text: U4.first-title; color: Theme.text-1; font-size: 20px; font-weight: 700; horizontal-alignment: center; }
+        HorizontalLayout {
+            alignment: center;
+            spacing: 8px;
+            CBtn { label: U4.new-instance-label; icon: "plus"; primary: true; fw: 600; clicked => { U4.first-new(); } }
+            CBtn { label: U4.import-label; icon: "download"; clicked => { U4.first-import(); } }
+        }
+    }
+}
+
+// ---- Accounts modal (AddAccout.png, AddAccount2.png) ------------------------------------------------------------------
+
+component CritClose inherits Rectangle {
+    width: 36px;
+    height: 36px;
+    border-radius: 18px;
+    background: ca.has-hover ? Theme.surface-3 : transparent;
+    accessible-role: button;
+    accessible-label: CritData.close-label;
+    accessible-action-default => { Skin.modal-close(); }
+    Icon { name: "x"; size: 20px; tint: Theme.text-2; x: (parent.width - self.width) / 2; y: (parent.height - self.height) / 2; }
+    ca := TouchArea { mouse-cursor: pointer; clicked => { Skin.modal-close(); } }
+}
+
+component CritAcctRow inherits Rectangle {
+    in property <AcctRow> a;
+    in property <bool> active;
+    height: 64px;
+    border-radius: 12px;
+    background: root.active ? Theme.surface-2 : Theme.surface-1;
+    border-width: 1px;
+    border-color: root.active ? Theme.border : Theme.border;
+    accessible-role: groupbox;
+    accessible-label: root.a.name;
+    HorizontalLayout {
+        padding-left: 17px;
+        padding-right: 17px;
+        spacing: 14px;
+        VerticalLayout { width: 38px; alignment: center; Face { face: root.a.face; on: root.a.has-face; letter: root.a.letter; size: 38px; } }
+        VerticalLayout {
+            horizontal-stretch: 1;
+            alignment: center;
+            spacing: 2px;
+            Text { text: root.a.name; color: Theme.text-1; font-size: 14px; font-weight: 650; overflow: elide; }
+            HorizontalLayout {
+                spacing: 4px;
+                alignment: start;
+                Icon { name: "user"; size: 16px; tint: Theme.text-2; y: (parent.height - self.height) / 2; }
+                Text { text: root.a.kind; color: Theme.text-2; font-size: 12px; vertical-alignment: center; }
+            }
+        }
+        HorizontalLayout {
+            spacing: 6px;
+            alignment: end;
+            if root.a.again: VerticalLayout { alignment: center; CBtn { label: CritData.again-label; h: 30px; pad: 10px; r: 8px; fs: 12px; clicked => { U4.acct-again(root.a.id); } } }
+            if !root.active: VerticalLayout { alignment: center; CBtn { label: CritData.use-label; h: 30px; pad: 10px; r: 8px; fs: 12px; clicked => { U4.acct-use(root.a.id); } } }
+            if root.a.out: VerticalLayout { alignment: center; CBtn { label: CritData.out-label; h: 30px; pad: 10px; r: 8px; fs: 12px; clicked => { U4.acct-out(root.a.id); } } }
+            VerticalLayout { alignment: center; CBtn { icon: "trash-2"; h: 30px; width: 30px; r: 8px; a11y: CritData.remove-label + " " + root.a.name; clicked => { U4.acct-remove(root.a.id); } } }
+        }
+    }
+}
+
+component CritOpt inherits Rectangle {
+    in property <string> name;
+    in property <string> text;
+    in property <string> icon;
+    in property <bool> ms: false;
+    in property <bool> disabled: false;
+    callback clicked;
+    height: 70px;
+    border-radius: 12px;
+    background: Theme.surface-1;
+    border-width: 1px;
+    border-color: !root.disabled && oa.has-hover ? Theme.text-3 : Theme.border;
+    opacity: root.disabled ? 0.55 : 1;
+    accessible-role: button;
+    accessible-label: root.name;
+    accessible-enabled: !root.disabled;
+    accessible-action-default => { if !root.disabled { root.clicked(); } }
+    HorizontalLayout {
+        padding-left: 16px;
+        padding-right: 16px;
+        spacing: 14px;
+        VerticalLayout {
+            width: 40px;
+            alignment: center;
+            Rectangle {
+                height: 40px;
+                border-radius: 10px;
+                background: Theme.surface-3;
+                if !root.ms: Icon { name: root.icon; size: 20px; tint: Theme.text-1; x: (parent.width - self.width) / 2; y: (parent.height - self.height) / 2; }
+                if root.ms: Rectangle { x: 10px; y: 10px; width: 9px; height: 9px; background: Theme.text-1; }
+                if root.ms: Rectangle { x: 21px; y: 10px; width: 9px; height: 9px; background: Theme.text-1; }
+                if root.ms: Rectangle { x: 10px; y: 21px; width: 9px; height: 9px; background: Theme.text-1; }
+                if root.ms: Rectangle { x: 21px; y: 21px; width: 9px; height: 9px; background: Theme.text-1; }
+            }
+        }
+        VerticalLayout {
+            horizontal-stretch: 1;
+            alignment: center;
+            Text { text: root.name; color: Theme.text-1; font-size: 14px; font-weight: 650; }
+            Text { text: root.text; color: Theme.text-2; font-size: 13px; overflow: elide; }
+        }
+        if !root.disabled: VerticalLayout { alignment: center; Icon { name: "chevron-right"; size: 16px; tint: Theme.text-3; } }
+    }
+    oa := TouchArea { enabled: !root.disabled; mouse-cursor: root.disabled ? default : pointer; clicked => { root.clicked(); } }
+}
+
+export component CritAccounts inherits Rectangle {
+    property <length> ph: col.preferred-height;
+    changed ph => { CritData.frame-h = self.ph; }
+    init => { CritData.acct-view = 0; CritData.frame-h = self.ph; }
+    col := VerticalLayout {
+        x: 0px;
+        y: 0px;
+        width: parent.width;
+        padding-left: CritData.acct-view == 0 ? 28px : 24px;
+        padding-right: CritData.acct-view == 0 ? 28px : 24px;
+        padding-top: CritData.acct-view == 0 ? 26px : 24px;
+        padding-bottom: CritData.acct-view == 0 ? 28px : 25px;
+        spacing: CritData.acct-view == 0 ? 20px : 21px;
+        if CritData.acct-view == 0: HorizontalLayout {
+            spacing: 16px;
+            VerticalLayout {
+                horizontal-stretch: 1;
+                spacing: 4px;
+                Text { text: CritData.accounts-title; color: Theme.text-1; font-size: 22px; font-weight: 700; height: 30px; vertical-alignment: center; accessible-role: text; }
+                WrapText { text: CritData.accounts-sub; ink: Theme.text-2; font-size: 14px; }
+            }
+            VerticalLayout { alignment: start; padding-top: 1px; CBtn { label: CritData.add-label; icon: "plus"; primary: true; fw: 600; clicked => { CritData.acct-view = 1; } } }
+            Rectangle { width: 28px; CritClose { x: 7px; y: -12px; } }
+        }
+        if CritData.acct-view == 0 && U4.plate-banner-title != "": Banner { kind: "warning"; title: U4.plate-banner-title; body: U4.plate-banner-body; }
+        if CritData.acct-view == 0: VerticalLayout {
+            spacing: 10px;
+            if U4.has-plate: CritAcctRow { a: U4.plate; active: true; }
+            for r in U4.others: CritAcctRow { a: r; active: false; }
+            if !U4.has-plate && U4.others.length == 0: Text { text: U4.empty-body; color: Theme.text-2; wrap: word-wrap; }
+        }
+        if CritData.acct-view != 0: HorizontalLayout {
+            spacing: 12px;
+            VerticalLayout {
+                horizontal-stretch: 1;
+                spacing: 4px;
+                Text { text: CritData.add-account; color: Theme.text-1; font-size: 18px; font-weight: 700; height: 26px; vertical-alignment: center; accessible-role: text; }
+                Text { text: CritData.acct-view == 2 ? CritData.offline-sub : CritData.add-account-sub; color: Theme.text-2; font-size: 14px; overflow: elide; }
+            }
+            Rectangle {
+                width: 36px;
+                Rectangle {
+                    x: 0px;
+                    y: -8px;
+                    width: 36px;
+                    height: 36px;
+                    border-radius: 18px;
+                    background: xa.has-hover ? Theme.surface-3 : transparent;
+                    accessible-role: button;
+                    accessible-label: CritData.close-label;
+                    accessible-action-default => { CritData.acct-view = 0; }
+                    Icon { name: "x"; size: 20px; tint: Theme.text-2; x: (parent.width - self.width) / 2; y: (parent.height - self.height) / 2; }
+                    xa := TouchArea { mouse-cursor: pointer; clicked => { CritData.acct-view = 0; } }
+                }
+            }
+        }
+        if CritData.acct-view == 1: VerticalLayout {
+            spacing: 10px;
+            CritOpt { name: CritData.ely-name; text: CritData.ely-sub; icon: "user"; clicked => { U4.ely-sign-in(); } }
+            CritOpt { name: CritData.ms-name; text: U4.ms-kind == "ready" ? CritData.ms-sub : U4.ms-body; ms: true; disabled: U4.ms-kind != "ready"; clicked => { U4.ms-sign-in(); } }
+            CritOpt { name: CritData.offline-name; text: CritData.offline-sub; icon: "user"; clicked => { CritData.acct-view = 2; } }
+        }
+        if CritData.acct-view == 2: VerticalLayout {
+            spacing: 10px;
+            Field { label: CritData.player-name; placeholder: CritData.player-name; text <=> U4.offline-name; committed(v) => { U4.offline-add-clicked(v); } }
+            Text { text: CritData.offline-hint; color: Theme.text-2; font-size: 13px; wrap: word-wrap; }
+            HorizontalLayout {
+                spacing: 8px;
+                alignment: end;
+                CBtn { label: CritData.back-label; icon: "arrow-left"; clicked => { CritData.acct-view = 1; } }
+                CBtn { label: CritData.add-profile; primary: true; fw: 600; clicked => { U4.offline-add-clicked(U4.offline-name); } }
+            }
+        }
+    }
+}
+
+// ---- Settings modal (Settings.png): the page list on the left, the page on the right ----------------------------------------
+
+// one memory slider of the General page: the name and the value (accent) on a line, the track, the low end under it
+component CritMem inherits VerticalLayout {
+    in property <string> label;
+    in property <string> shown;
+    in property <string> low;
+    in property <float> value;
+    in property <bool> live: true;
+    callback committed(float);
+    spacing: 5px;
+    HorizontalLayout {
+        spacing: 8px;
+        alignment: start;
+        Text { text: root.label; color: Theme.text-2; font-size: 13px; vertical-alignment: center; overflow: elide; }
+        Text { text: root.shown; color: Theme.accent; font-size: 13px; font-weight: 700; vertical-alignment: center; }
+    }
+    SliderBar { flat: true; value: root.value; disabled: !root.live; label: root.label; text: root.shown; committed(v) => { root.committed(v); } }
+    Text { text: root.low; color: Theme.text-3; font-size: 12px; }
+}
+
+component CritCardBox inherits Rectangle {
+    in property <length> gap: 14px;
+    background: Theme.surface-2.with-alpha(0.35);
+    border-radius: 14px;
+    border-width: 1px;
+    border-color: Theme.border;
+    height: box.preferred-height;
+    box := VerticalLayout {
+        padding: 18px;
+        spacing: root.gap;
+        @children
+    }
+}
+
+// General (Settings.png): Main installation, the memory pair with the Java path and arguments, Game window
+component CritGeneral inherits VerticalLayout {
+    spacing: 16px;
+    CritCardBox { FieldView { f: SData.fields[0]; scope: "u7"; setting: true; flush: true; ctl-h: 43px; } }
+    CritCardBox {
+        gap: 20px;
+        HorizontalLayout {
+            spacing: 13px;
+            CritMem { horizontal-stretch: 1; min-width: 0px; preferred-width: 0px; label: SData.fields[1].label; shown: SData.fields[1].text; low: SData.fields[1].hint; value: SData.fields[1].value; live: SData.fields[1].enabled; committed(v) => { IData.field-slider("u7", "cg-mem", v); } }
+            CritMem { label: SData.fields[2].label; shown: SData.fields[2].text; low: SData.fields[2].hint; value: 0.5; live: false; horizontal-stretch: 1; min-width: 0px; preferred-width: 0px; }
+        }
+        FieldView { f: SData.fields[3]; scope: "u7"; setting: true; flush: true; ctl-h: 43px; }
+        FieldView { f: SData.fields[4]; scope: "u7"; setting: true; flush: true; ctl-h: 43px; }
+    }
+    CritCardBox {
+        gap: 4px;
+        Text { text: CritData.game-window; color: Theme.text-1; font-size: 14px; font-weight: 650; }
+        Text { text: CritData.game-window-hint; color: Theme.text-2; font-size: 13px; wrap: word-wrap; }
+        HorizontalLayout {
+            spacing: 14px;
+            FieldView { f: SData.fields[5]; scope: "u7"; setting: true; flush: true; ctl-h: 43px; }
+            FieldView { f: SData.fields[6]; scope: "u7"; setting: true; flush: true; ctl-h: 43px; }
+        }
+    }
+}
+
+export component CritSettings inherits Rectangle {
+    Rectangle {
+        x: 0px;
+        y: 0px;
+        width: 216px;
+        height: parent.height;
+        background: Theme.surface-2.with-alpha(0.5);
+        Rectangle { x: parent.width - 1px; width: 1px; background: Skin.rule; }
+        Flickable {
+            x: 0px;
+            y: 0px;
+            width: parent.width;
+            height: parent.height;
+            content-height: navcol.preferred-height;
+            navcol := VerticalLayout {
+                x: 0px;
+                y: 0px;
+                width: parent.width;
+                padding: 12px;
+                padding-top: 22px;
+                spacing: 4px;
+                accessible-role: list;
+                accessible-label: SData.nav-label;
+                HorizontalLayout {
+                    height: 26px;
+                    padding-left: 10px;
+                    spacing: 10px;
+                    Icon { name: "settings"; size: 22px; tint: Theme.accent; y: (parent.height - self.height) / 2; }
+                    Text { text: CritData.settings-title; color: Theme.text-1; font-size: 16.5px; font-weight: 700; vertical-alignment: center; accessible-role: text; }
+                }
+                Rectangle { height: 7px; }
+                for n in SData.nav: Rectangle {
+                    height: 40px;
+                    border-radius: 10px;
+                    background: n.on ? Theme.accent-soft : na.has-hover ? Theme.text-1.with-alpha(0.06) : transparent;
+                    accessible-role: button;
+                    accessible-label: n.label;
+                    accessible-checkable: true;
+                    accessible-checked: n.on;
+                    accessible-action-default => { SData.nav-chose(n.id); }
+                    if n.on: Rectangle { x: 0px; y: 10px; width: 3px; height: 20px; border-radius: 2px; background: Theme.accent; }
+                    HorizontalLayout {
+                        padding-left: 14px;
+                        spacing: 12px;
+                        Icon { name: n.icon; size: 18px; tint: n.on ? Theme.accent : Theme.text-2; y: (parent.height - self.height) / 2; }
+                        Text { text: n.label; color: n.on ? Theme.text-1 : Theme.text-2; font-size: 14px; font-weight: 500; vertical-alignment: center; overflow: elide; }
+                    }
+                    na := TouchArea { mouse-cursor: pointer; clicked => { SData.nav-chose(n.id); } }
+                }
+            }
+        }
+    }
+    Rectangle {
+        x: 216px;
+        y: 0px;
+        width: parent.width - 216px;
+        height: parent.height;
+        sfl := Flickable {
+            x: 0px;
+            y: 0px;
+            width: parent.width;
+            height: parent.height;
+            content-height: sheet.preferred-height;
+            sheet := VerticalLayout {
+                x: 0px;
+                y: 0px;
+                width: parent.width;
+                padding-left: 29px;
+                padding-right: 43px;
+                padding-top: 27px;
+                padding-bottom: 28px;
+                spacing: 23px;
+                VerticalLayout {
+                    spacing: 6px;
+                    Text { text: SData.title; color: Theme.text-1; font-size: 22px; font-weight: 700; height: 30px; vertical-alignment: center; overflow: elide; accessible-role: text; }
+                    if SData.hint != "": Text { text: SData.hint; color: Theme.text-2; font-size: 14px; wrap: word-wrap; }
+                }
+                if SData.head-fields.length > 0: FormList { fields: SData.head-fields; scope: "u7h"; }
+                if SData.fields.length >= 7 && SData.fields[0].key == "cg-main": CritGeneral { }
+                VerticalLayout {
+                    spacing: 14px;
+                    alignment: start;
+                    CardList { groups: SData.groups; scope: "u7"; setting: true; wide: true; }
+                    CardList { groups: SData.groups-b; scope: "u7"; setting: true; wide: true; }
+                }
+            }
+        }
+        if sfl.content-height > sfl.height: Rectangle {
+            x: parent.width - 13px;
+            width: 5px;
+            border-radius: 3px;
+            background: Theme.text-3.with-alpha(0.35);
+            height: max(30px, parent.height * sfl.height / sfl.content-height);
+            y: 4px + (parent.height - self.height - 8px) * (-sfl.content-y / max(1px, sfl.content-height - sfl.height));
+        }
+        Rectangle { x: parent.width - 50px; y: 13px; width: 36px; height: 36px; CritClose { x: 0px; y: 0px; } }
+    }
+}
+
+// ---- New instance ------------------------------------------------------------------------------------------------------
+
+component CritInput inherits Rectangle {
+    in property <string> text;
+    in property <string> placeholder;
+    in property <string> label;
+    in property <bool> chevron: false;
+    callback edited(string);
+    callback chevron-clicked();
+    height: 40px;
+    border-radius: 10px;
+    background: Theme.surface-2;
+    border-width: 1px;
+    border-color: ti.has-focus ? Theme.focus : Theme.border;
+    HorizontalLayout {
+        padding-left: 12px;
+        padding-right: 12px;
+        spacing: 8px;
+        Rectangle {
+            horizontal-stretch: 1;
+            if root.text == "" && !ti.has-focus: Text { x: 0px; y: 0px; width: parent.width; height: parent.height; text: root.placeholder; color: Theme.text-3; font-size: 14px; vertical-alignment: center; overflow: elide; }
+            ti := TextInput {
+                x: 0px;
+                y: 0px;
+                width: parent.width;
+                height: parent.height;
+                vertical-alignment: center;
+                text: root.text;
+                color: Theme.text-1;
+                font-size: 14px;
+                single-line: true;
+                accessible-label: root.label;
+                edited => { root.edited(self.text); }
+            }
+        }
+        if root.chevron: Rectangle {
+            width: 28px;
+            Icon { name: "chevron-down"; size: 16px; tint: Theme.text-2; x: (parent.width - self.width) / 2; y: (parent.height - self.height) / 2; }
+            TouchArea { mouse-cursor: pointer; clicked => { root.chevron-clicked(); } }
+        }
+    }
+}
+
+export component CritNew inherits Rectangle {
+    background: Theme.bg;
+    property <length> cw: min(root.width - 56px, 500px);
+    CritBack { home: false; }
+    Flickable {
+        x: (root.width - root.cw) / 2;
+        y: 0px;
+        width: root.cw;
+        height: root.height;
+        content-height: max(root.height, col.preferred-height + 56px);
+        col := VerticalLayout {
+            x: 0px;
+            y: max(28px, (root.height - self.preferred-height) / 2);
+            width: parent.width;
+            spacing: 18px;
+            HorizontalLayout {
+                spacing: 10px;
+                padding-left: 6px;
+                Rectangle {
+                    width: 20px;
+                    accessible-role: button;
+                    accessible-label: CritData.back-label;
+                    accessible-action-default => { IData.dialog-closed(); }
+                    Icon { name: "chevron-left"; size: 18px; tint: Theme.text-2; x: (parent.width - self.width) / 2; y: (parent.height - self.height) / 2; }
+                    TouchArea { mouse-cursor: pointer; clicked => { IData.dialog-closed(); } }
+                }
+                Text { text: CritData.new-title; color: Theme.text-1; font-size: 20px; font-weight: 700; height: 30px; vertical-alignment: center; accessible-role: text; }
+            }
+            Rectangle {
+                border-radius: 14px;
+                background: Theme.surface-1.with-alpha(0.85);
+                border-width: 1px;
+                border-color: Theme.border;
+                height: card.preferred-height;
+                card := VerticalLayout {
+                    padding: 18px;
+                    spacing: 14px;
+                    VerticalLayout {
+                        spacing: 0px;
+                        Text { text: CritData.name-label; color: Theme.text-2; font-size: 13px; }
+                        for f in IData.dialog-fields: VerticalLayout {
+                            if f.key == "name": VerticalLayout { padding-top: 6px; CritInput { text: f.text; placeholder: f.placeholder; label: CritData.name-label; edited(v) => { IData.field-edited("dialog", "name", v); } } }
+                        }
+                    }
+                    VerticalLayout {
+                        spacing: 6px;
+                        Text { text: CritData.loader-label; color: Theme.text-2; font-size: 13px; }
+                        Rectangle {
+                            height: 44px;
+                            border-radius: 11px;
+                            background: Theme.surface-2.with-alpha(0.7);
+                            border-width: 1px;
+                            border-color: Theme.border;
+                            accessible-role: groupbox;
+                            accessible-label: CritData.loader-label;
+                            HorizontalLayout {
+                                padding: 3px;
+                                spacing: 2px;
+                                for o[i] in CritData.loaders: Rectangle {
+                                    border-radius: 9px;
+                                    background: i == CritData.new-loader ? Theme.accent : transparent;
+                                    accessible-role: radio-button;
+                                    accessible-label: o;
+                                    accessible-checkable: true;
+                                    accessible-checked: i == CritData.new-loader;
+                                    Text { text: o; color: i == CritData.new-loader ? Theme.on-accent : Theme.text-2; font-size: 14px; font-weight: 650; horizontal-alignment: center; vertical-alignment: center; }
+                                    TouchArea {
+                                        mouse-cursor: pointer;
+                                        clicked => {
+                                            IData.field-chose("dialog", "type", i == 4 ? 2 : 0);
+                                            if i < 4 { IData.field-chose("dialog", "loader", i == 0 ? 0 : i == 1 ? 1 : i == 2 ? 3 : 4); }
+                                        }
+                                    }
+                                }
+                            }
+                        }
+                    }
+                    // Horizon: the build channel (Nightly or Native), fixed once the instance exists (channel.fixed note below)
+                    if CritData.new-loader == 4: VerticalLayout {
+                        spacing: 6px;
+                        for f in IData.dialog-fields: VerticalLayout {
+                            spacing: 6px;
+                            if f.key == "channel": Text { text: f.label; color: Theme.text-2; font-size: 13px; }
+                            if f.key == "channel": Rectangle {
+                                height: 44px;
+                                border-radius: 11px;
+                                background: Theme.surface-2.with-alpha(0.7);
+                                border-width: 1px;
+                                border-color: Theme.border;
+                                accessible-role: groupbox;
+                                accessible-label: f.label;
+                                HorizontalLayout {
+                                    padding: 3px;
+                                    spacing: 2px;
+                                    for o[i] in f.options: Rectangle {
+                                        border-radius: 9px;
+                                        background: i == f.current ? Theme.accent : transparent;
+                                        accessible-role: radio-button;
+                                        accessible-label: o;
+                                        accessible-checkable: true;
+                                        accessible-checked: i == f.current;
+                                        accessible-action-default => { IData.field-chose("dialog", "channel", i); }
+                                        Text { text: o; color: i == f.current ? Theme.on-accent : Theme.text-2; font-size: 14px; font-weight: 650; horizontal-alignment: center; vertical-alignment: center; }
+                                        TouchArea { mouse-cursor: pointer; clicked => { IData.field-chose("dialog", "channel", i); } }
+                                    }
+                                }
+                            }
+                        }
+                    }
+                    if CritData.new-loader != 4: VerticalLayout {
+                        spacing: 0px;
+                        Text { text: CritData.version-label; color: Theme.text-2; font-size: 13px; }
+                        for f in IData.dialog-fields: VerticalLayout {
+                            if f.key == "version": VerticalLayout {
+                                padding-top: 6px;
+                                spacing: 4px;
+                                vin := CritInput { text: f.text; placeholder: f.placeholder; label: CritData.version-label; chevron: true; height: 43px; edited(v) => { IData.field-edited("dialog", "version", v); } chevron-clicked => { IData.field-open("dialog", "version", vin.absolute-position.x, vin.absolute-position.y, vin.width, vin.height); } }
+                                if f.error != "": Text { text: f.error; color: Theme.danger; font-size: 12px; wrap: word-wrap; }
+                            }
+                        }
+                        for f in IData.dialog-fields: HorizontalLayout {
+                            if f.key == "kind": HorizontalLayout {
+                                spacing: 10px;
+                                alignment: start;
+                                padding-top: 10px;
+                                Rectangle {
+                                    width: 20px;
+                                    height: 20px;
+                                    border-radius: 5px;
+                                    border-width: 1px;
+                                    border-color: f.current != 0 ? Theme.accent : Theme.border;
+                                    background: f.current != 0 ? Theme.accent : Theme.surface-2;
+                                    accessible-role: checkbox;
+                                    accessible-label: CritData.snapshots-label;
+                                    accessible-checkable: true;
+                                    accessible-checked: f.current != 0;
+                                    accessible-action-default => { IData.field-chose("dialog", "kind", f.current != 0 ? 0 : 1); }
+                                    if f.current != 0: Icon { name: "check"; size: 14px; tint: Theme.on-accent; x: (parent.width - self.width) / 2; y: (parent.height - self.height) / 2; }
+                                    TouchArea { mouse-cursor: pointer; clicked => { IData.field-chose("dialog", "kind", f.current != 0 ? 0 : 1); } }
+                                }
+                                Text { text: CritData.snapshots-label; color: Theme.text-2; font-size: 13px; vertical-alignment: center; }
+                            }
+                        }
+                    }
+                    VerticalLayout {
+                    for n in IData.dialog-fields: VerticalLayout {
+                        if n.kind == "note" && n.label != "": Text { text: n.label; color: Theme.text-3; font-size: 12px; wrap: word-wrap; }
+                    }
+                    Rectangle { height: 22px; }
+                    for b in IData.dialog-buttons: VerticalLayout {
+                        if b.id == "create": CBtn { label: CritData.create-button; icon: "check"; primary: true; h: 44px; fs: 15px; fw: 650; disabled: !b.enabled; clicked => { IData.dialog-act("create"); } }
+                    }
+                    }
+                }
+            }
+        }
+    }
+}

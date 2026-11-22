@@ -1,0 +1,415 @@
+// The gallery dev screen (U2): every kit component in all its states on one scrolling page. Reach it with
+// `vortexmc --native` and VORTEXMC_UI_GALLERY=1 (or the `--gallery` flag). The live widgets (menu, palette, colour picker,
+// stepper, tabs, toasts, lightbox) are driven by the headless kit logic through GalleryData; the rest are static states.
+
+import { Theme } from "theme.slint";
+import { Btn, ToggleBtn, Badge, Chip, Banner, ProgressBar, ProgressRing, Skeleton, Field, Stepper, TabsRow, Segmented, Check, Switch,
+    SliderBar, MenuView, SelectFace, Popover, DialogFrame, DialogActions, ToastView, TooltipView, StatTile, EmptyCard, TaskRowView,
+    TaskPill, NotifyRowView, PaletteView, ColorPickerView, DropBox, WorldRowView, SignalBars, Radio, MdView, LightboxBar, StatusChip,
+    PageHeader, Icon, VList, VRow, MenuRow, TabInfo, MdLine, PaletteLine, IconSet, Swatch } from "kit.slint";
+
+export global GalleryData {
+    in property <[MenuRow]> menu-rows;
+    in property <[MenuRow]> select-rows;
+    in property <bool> select-open: false;
+    in property <string> select-text;
+    in-out property <string> menu-query;
+    in property <[PaletteLine]> palette-lines;
+    in-out property <string> palette-query;
+    in property <string> palette-status;
+    in property <[TabInfo]> tabs;
+    in property <string> tab-current;
+    in property <string> stepper-text: "4";
+    in property <bool> stepper-minus-disabled: false;
+    in property <bool> stepper-plus-disabled: false;
+    in property <bool> stepper-invalid: false;
+    in property <string> picker-hex;
+    in property <color> picker-hue-color: #ff0000;
+    in property <color> picker-color: #f7a830;
+    in property <float> picker-sat: 1;
+    in property <float> picker-val: 1;
+    in property <float> picker-hue: 0;
+    in property <bool> picker-hex-invalid: false;
+    in property <[Swatch]> picker-recent;
+    in property <[string]> odo-chars;
+    in property <string> odo-spoken;
+    in property <string> toast-message: "Saved";
+    in property <string> note;
+    in property <[VRow]> vlist-rows;
+    in property <length> vlist-total;
+    in property <string> vlist-note;
+    callback vlist-scrolled(length, length);
+    callback menu-hover(int);
+    callback menu-chosen(int);
+    callback menu-key(string);
+    callback menu-typed(string);
+    callback select-open-changed(bool);
+    callback palette-typed(string);
+    callback palette-key(string);
+    callback palette-hover(int);
+    callback palette-chosen(int);
+    callback tab-chose(string);
+    callback tab-key(string, string);
+    callback stepper-typed(string);
+    callback stepper-committed();
+    callback stepper-pressed(int);
+    callback stepper-released();
+    callback stepper-key(string);
+    callback picker-pointer(length, length, length, length, bool);
+    callback picker-released();
+    callback picker-key(string, bool);
+    callback picker-key-up(string);
+    callback picker-hue-moved(float);
+    callback picker-hue-done();
+    callback picker-hex-edited(string);
+    callback picker-hex-committed();
+    callback picker-recent-picked(int);
+    callback bump-odometer();
+}
+
+component Section inherits VerticalLayout {
+    in property <string> title;
+    spacing: Theme.space-3;
+    Text { text: root.title; color: Theme.accent-text; font-family: Theme.font-display; font-size: Theme.fs-lg; font-weight: 700; accessible-role: text; }
+    @children
+}
+
+component Cell inherits VerticalLayout {
+    in property <string> caption;
+    spacing: 4px;
+    alignment: start;
+    @children
+    Text { text: root.caption; color: Theme.text-3; font-size: Theme.fs-xs; }
+}
+
+export component Gallery inherits Rectangle {
+    background: Theme.bg;
+    in property <string> heading: "Component gallery";
+    in property <length> scroll: 0px;
+    Flickable {
+        content-height: content.preferred-height;
+        content-y: -root.scroll;
+        content := VerticalLayout {
+            padding: Theme.space-6;
+            spacing: Theme.space-6;
+            alignment: start;
+            Text { text: root.heading; color: Theme.text-1; font-family: Theme.font-display; font-size: Theme.fs-2xl; font-weight: 700; accessible-role: text; }
+
+            Section {
+                title: "Buttons: variants x states";
+                for v in ["secondary", "primary", "ghost", "danger", "danger-quiet"]: HorizontalLayout {
+                    spacing: Theme.space-3;
+                    alignment: start;
+                    Btn { variant: v; label: "Default"; icon: "plus"; }
+                    Btn { variant: v; label: "Hover"; force: "hover"; }
+                    Btn { variant: v; label: "Pressed"; force: "active"; }
+                    Btn { variant: v; label: "Focus"; force: "focus"; }
+                    Btn { variant: v; label: "Disabled"; disabled: true; }
+                    Btn { variant: v; label: "Busy"; busy: true; }
+                    Btn { variant: v; label: "Progress"; progress: 0.45; }
+                    Btn { variant: v; label: "Done"; success: true; }
+                }
+                HorizontalLayout {
+                    spacing: Theme.space-3;
+                    alignment: start;
+                    Btn { size: "sm"; label: "Small"; }
+                    Btn { size: "md"; label: "Medium"; }
+                    Btn { size: "lg"; label: "Large"; variant: "primary"; }
+                    Btn { icon: "settings"; icon-only: true; a11y: "Settings"; variant: "ghost"; }
+                    ToggleBtn { label: "Toggle off"; icon: "star"; }
+                    ToggleBtn { label: "Toggle on"; icon: "star"; pressed: true; }
+                    Btn { label: "Split"; variant: "primary"; icon: "play"; }
+                    Btn { icon: "chevron-down"; icon-only: true; variant: "primary"; a11y: "More options"; }
+                }
+            }
+
+            Section {
+                title: "Badges, chips, banners";
+                HorizontalLayout {
+                    spacing: Theme.space-2;
+                    alignment: start;
+                    Badge { text: "Neutral"; }
+                    Badge { text: "Installed"; kind: "ok"; }
+                    Badge { text: "Update"; kind: "warn"; }
+                    Badge { text: "Failed"; kind: "bad"; }
+                    Badge { text: "Info"; kind: "info"; }
+                    Badge { text: "Accent"; kind: "accent"; }
+                    Badge { text: "Running"; kind: "ok"; live: true; }
+                    Badge { text: "Dot"; kind: "warn"; dot: true; }
+                    Chip { label: "Filter"; }
+                    Chip { label: "Pressed"; pressed: true; }
+                    Chip { label: "Fabric"; removable: true; }
+                    StatusChip { text: "Needs repair"; kind: "bad"; dot: true; }
+                }
+                Banner { width: 520px; kind: "info"; title: "Information"; body: "A neutral note about something."; }
+                Banner { width: 520px; kind: "success"; title: "Done"; body: "That worked."; }
+                Banner { width: 520px; kind: "warning"; title: "Careful"; body: "This may take a while."; dismissable: true; }
+                Banner { width: 520px; kind: "danger"; title: "That did not load"; body: "The server did not answer."; }
+                Banner { width: 520px; kind: "offline"; title: "You are offline"; body: "Showing what was saved."; }
+            }
+
+            Section {
+                title: "Progress and skeletons";
+                HorizontalLayout {
+                    spacing: Theme.space-4;
+                    VerticalLayout { spacing: 8px; width: 360px; ProgressBar { value: 0.6; } ProgressBar { value: -1; } ProgressBar { value: 1; } }
+                    ProgressRing { value: 0.35; } ProgressRing { value: -1; } ProgressRing { value: 1; size: 24px; }
+                }
+                VerticalLayout { spacing: 8px; width: 360px; Skeleton { } Skeleton { } Skeleton { short: true; } }
+            }
+
+            Section {
+                title: "Inputs";
+                HorizontalLayout {
+                    spacing: Theme.space-4;
+                    Field { placeholder: "Search"; icon: "search"; clearable: true; text: "fabric"; width: 220px; }
+                    Field { label: "Floating label"; float: true; width: 220px; }
+                    Field { label: "Invalid"; placeholder: "Invalid"; invalid: true; text: "bad"; width: 180px; }
+                    Field { label: "Disabled"; placeholder: "Disabled"; disabled: true; width: 160px; }
+                }
+                HorizontalLayout {
+                    spacing: Theme.space-4;
+                    alignment: start;
+                    Stepper {
+                        width: 170px;
+                        label: "Memory";
+                        unit: "MB";
+                        text: GalleryData.stepper-text;
+                        minus-disabled: GalleryData.stepper-minus-disabled;
+                        plus-disabled: GalleryData.stepper-plus-disabled;
+                        invalid: GalleryData.stepper-invalid;
+                        typed(t) => { GalleryData.stepper-typed(t); }
+                        committed => { GalleryData.stepper-committed(); }
+                        pressed(d) => { GalleryData.stepper-pressed(d); }
+                        released => { GalleryData.stepper-released(); }
+                        key(k) => { GalleryData.stepper-key(k); }
+                    }
+                    Stepper { width: 150px; text: "1"; minus-disabled: true; label: "At minimum"; }
+                    Stepper { width: 150px; text: "12x"; invalid: true; label: "Invalid"; }
+                    VerticalLayout { width: 220px; alignment: center; SliderBar { value: 0.4; label: "Volume"; text: "40%"; } }
+                    VerticalLayout { width: 160px; alignment: center; SliderBar { value: 0.8; disabled: true; label: "Disabled"; } }
+                }
+                HorizontalLayout {
+                    spacing: Theme.space-4;
+                    alignment: start;
+                    SelectFace { width: 200px; text: "Fabric 0.15"; label: "Loader"; }
+                    SelectFace { width: 200px; text: "Choose a version"; placeholder: true; expanded: true; label: "Version"; }
+                    SelectFace { width: 200px; text: "Disabled"; disabled: true; label: "Disabled"; }
+                    SelectFace { width: 200px; text: "Invalid"; invalid: true; label: "Invalid"; }
+                }
+                HorizontalLayout {
+                    spacing: Theme.space-5;
+                    alignment: start;
+                    Check { label: "Unchecked"; }
+                    Check { label: "Checked"; checked: true; }
+                    Check { label: "Some of them"; indeterminate: true; }
+                    Check { label: "With a hint"; hint: "Explains the option"; checked: true; }
+                    Check { label: "Disabled"; disabled: true; }
+                    Radio { label: "Radio off"; }
+                    Radio { label: "Radio on"; checked: true; }
+                    Switch { label: "Off"; }
+                    Switch { label: "On"; checked: true; }
+                    Switch { label: "Disabled"; disabled: true; }
+                }
+                HorizontalLayout { alignment: start; spacing: Theme.space-4; Segmented { width: 320px; options: ["Light", "Dark", "Auto"]; current: 1; label: "Theme"; } }
+                TabsRow {
+                    tabs: GalleryData.tabs;
+                    current: GalleryData.tab-current;
+                    chose(id) => { GalleryData.tab-chose(id); }
+                    key(k, id) => { GalleryData.tab-key(k, id); }
+                }
+            }
+
+            Section {
+                title: "Menus, selects, popovers, dialogs";
+                HorizontalLayout {
+                    spacing: Theme.space-5;
+                    alignment: start;
+                    Cell {
+                        caption: "Menu (arrows, Home, End, typeahead, Right/Left submenus)";
+                        MenuView {
+                            width: 280px;
+                            rows: GalleryData.menu-rows;
+                            label: "Actions";
+                            query <=> GalleryData.menu-query;
+                            hover(i) => { GalleryData.menu-hover(i); }
+                            chosen(i) => { GalleryData.menu-chosen(i); }
+                            key(k) => { GalleryData.menu-key(k); }
+                            typed(t) => { GalleryData.menu-typed(t); }
+                        }
+                    }
+                    Cell {
+                        caption: "Select (listbox)";
+                        SelectFace {
+                            width: 220px;
+                            text: GalleryData.select-text;
+                            label: "Loader";
+                            expanded: GalleryData.select-open;
+                            open(k) => { GalleryData.select-open-changed(!GalleryData.select-open); }
+                        }
+                        if GalleryData.select-open: MenuView { width: 220px; rows: GalleryData.select-rows; role: "listbox"; label: "Loader"; hover(i) => { GalleryData.menu-hover(i); } chosen(i) => { GalleryData.select-open-changed(false); } }
+                    }
+                    Cell {
+                        caption: "Popover";
+                        Popover {
+                            width: 220px;
+                            label: "Details";
+                            VerticalLayout { spacing: 4px; Text { text: "A panel next to its trigger"; color: Theme.text-1; } Text { text: "Esc or a press outside closes it."; color: Theme.text-3; font-size: Theme.fs-sm; wrap: word-wrap; } }
+                        }
+                    }
+                    Cell { caption: "Tooltip"; TooltipView { text: "Open the data folder"; } }
+                }
+                HorizontalLayout {
+                    spacing: Theme.space-5;
+                    alignment: start;
+                    DialogFrame {
+                        title: "Delete this world?";
+                        Text { text: "It goes to the trash and can be restored for 30 days."; color: Theme.text-2; wrap: word-wrap; }
+                        DialogActions { Btn { label: "Cancel"; } Btn { label: "Delete"; variant: "danger"; } }
+                    }
+                    DialogFrame {
+                        title: "Name your preset";
+                        Field { label: "Name"; text: "My preset"; }
+                        Text { text: "Use a plain name."; color: Theme.danger; font-size: Theme.fs-sm; }
+                        DialogActions { Btn { label: "Cancel"; } Btn { label: "Save"; variant: "primary"; } }
+                    }
+                }
+                HorizontalLayout {
+                    spacing: Theme.space-3;
+                    alignment: start;
+                    ToastView { kind: "info"; message: "Saved"; left: 0.8; }
+                    ToastView { kind: "success"; message: "Pack installed"; left: 0.5; times: 3; }
+                    ToastView { kind: "warning"; message: "Low memory"; left: 0.3; }
+                    ToastView { kind: "error"; message: "Download failed"; left: 0.9; }
+                    ToastView { kind: "info"; message: "World deleted"; undo-label: "Undo"; left: 1; }
+                }
+            }
+
+            Section {
+                title: "Stats and states";
+                HorizontalLayout {
+                    spacing: Theme.space-4;
+                    alignment: start;
+                    StatTile { label: "Playtime"; icon: "clock"; chars: GalleryData.odo-chars; spoken: GalleryData.odo-spoken; delta-icon: "trending-up"; delta-text: "+12 this week"; up: true; }
+                    StatTile { label: "Crashes"; icon: "bug"; chars: ["3"]; spoken: "3"; delta-icon: "trending-down"; delta-text: "-1"; down: true; }
+                    StatTile { label: "Loading"; loading: true; }
+                    Btn { label: "Roll the digits"; clicked => { GalleryData.bump-odometer(); } }
+                }
+                HorizontalLayout {
+                    spacing: Theme.space-4;
+                    EmptyCard { width: 300px; icon: "download"; title: "No downloads"; body: "Installs and updates you start show up here."; }
+                    EmptyCard { width: 300px; icon: "triangle-alert"; title: "Something went wrong"; body: "The server did not answer. Code: offline"; danger: true; Btn { label: "Try again"; icon: "refresh-cw"; } }
+                    EmptyCard { width: 260px; icon: "bell"; title: "You are all caught up"; body: "Nothing new."; flat: true; }
+                }
+            }
+
+            Section {
+                title: "Downloads, notifications, palette";
+                HorizontalLayout {
+                    spacing: Theme.space-3;
+                    alignment: start;
+                    TaskPill { mode: "idle"; icon: "download"; aria: "Downloads"; }
+                    TaskPill { mode: "running"; value: 0.42; text: "42%"; aria: "2 downloads running"; }
+                    TaskPill { mode: "failed"; icon: "triangle-alert"; text: "1"; aria: "1 failed"; }
+                    TaskPill { mode: "stopped"; icon: "pause"; text: "3"; aria: "3 stopped"; }
+                }
+                VerticalLayout {
+                    width: 480px;
+                    spacing: 4px;
+                    TaskRowView { icon: "download"; name: "Fabulously Optimized"; step: "3/40 files"; rate: "1.2 MB/s · 12s left"; value: 0.42; show-pct: true; pct-text: "42%"; pause: true; cancel: true; pause-label: "Pause"; cancel-label: "Cancel"; }
+                    TaskRowView { icon: "circle-check"; name: "Sodium"; step: "Finished"; value: 1; dismiss: true; dismiss-label: "Dismiss"; }
+                    TaskRowView { icon: "circle-x"; name: "Iris"; step: "Disk full"; failed: true; bar-visible: false; dismiss: true; dismiss-label: "Dismiss"; }
+                }
+                VerticalLayout {
+                    width: 480px;
+                    NotifyRowView { icon: "sparkles"; title: "VortexMC 1.2 is available"; body: "Faster start-up."; meta: "5 min. ago"; unread: true; action-label: "View"; mark-label: "Mark as read"; dismiss-label: "Dismiss"; }
+                    NotifyRowView { icon: "bug"; title: "Pack crashed"; body: "Analyze to see why."; meta: "2 days ago"; action-label: "Analyze"; dismiss-label: "Dismiss"; }
+                }
+                PaletteView {
+                    placeholder: "Search pages, instances and actions";
+                    lines: GalleryData.palette-lines;
+                    query <=> GalleryData.palette-query;
+                    status: GalleryData.palette-status;
+                    empty-text: "Nothing matches";
+                    typed(t) => { GalleryData.palette-typed(t); }
+                    key(k) => { GalleryData.palette-key(k); }
+                    hover(i) => { GalleryData.palette-hover(i); }
+                    chosen(i) => { GalleryData.palette-chosen(i); }
+                }
+            }
+
+            Section {
+                title: "Colour picker, dropzone, rows";
+                HorizontalLayout {
+                    spacing: Theme.space-5;
+                    alignment: start;
+                    ColorPickerView {
+                        hex <=> GalleryData.picker-hex;
+                        hue-color: GalleryData.picker-hue-color;
+                        pick: GalleryData.picker-color;
+                        sat: GalleryData.picker-sat;
+                        val: GalleryData.picker-val;
+                        hue: GalleryData.picker-hue;
+                        hex-invalid: GalleryData.picker-hex-invalid;
+                        recent: GalleryData.picker-recent;
+                        field-pointer(x, y, w, h, c) => { GalleryData.picker-pointer(x, y, w, h, c); }
+                        field-released => { GalleryData.picker-released(); }
+                        field-key(k, s) => { GalleryData.picker-key(k, s); }
+                        field-key-up(k) => { GalleryData.picker-key-up(k); }
+                        hue-moved(h) => { GalleryData.picker-hue-moved(h); }
+                        hue-done => { GalleryData.picker-hue-done(); }
+                        hex-edited(t) => { GalleryData.picker-hex-edited(t); }
+                        hex-committed => { GalleryData.picker-hex-committed(); }
+                        recent-picked(i) => { GalleryData.picker-recent-picked(i); }
+                    }
+                    VerticalLayout {
+                        spacing: Theme.space-2;
+                        width: 300px;
+                        DropBox { title: "Drop a file here"; hint: "or press Enter to choose"; }
+                        DropBox { state: "over"; title: "Drop a file here"; hint: "Release to add"; }
+                        DropBox { state: "reject"; title: "Drop a file here"; hint: "This kind is not accepted"; }
+                        DropBox { state: "busy"; title: "Drop a file here"; hint: "Checking the file"; }
+                        DropBox { state: "done"; title: "Drop a file here"; hint: "Added"; }
+                        DropBox { state: "error"; title: "Drop a file here"; hint: "a.txt is not a file this accepts"; }
+                    }
+                    VerticalLayout {
+                        spacing: Theme.space-2;
+                        width: 420px;
+                        WorldRowView { title: "Survival world"; meta: "Survival · Minecraft 1.21 · 5 MB · played today, 12:55"; flags: ["Needs its mods"]; }
+                        WorldRowView { title: "Old creative"; meta: "Creative · Minecraft 1.8 · 12 MB"; flags: ["Newer than target"]; }
+                        HorizontalLayout { spacing: 8px; alignment: start; SignalBars { level: 4; label: "Excellent"; } SignalBars { level: 3; label: "Good"; } SignalBars { level: 2; label: "Fair"; } SignalBars { level: 1; label: "Poor"; } SignalBars { level: 0; label: "Offline"; } }
+                        MdView { lines: [{ kind: "heading", text: "Release notes" }, { kind: "item", text: "Faster launch" }, { kind: "para", text: "Bold, italic and code stay plain text; only https links open, after a confirmation." }]; }
+                    }
+                }
+            }
+
+            Section {
+                title: "Play button, status, icons";
+                HorizontalLayout {
+                    spacing: Theme.space-3;
+                    alignment: start;
+                    Btn { label: "Play"; icon: "play"; variant: "primary"; }
+                    Btn { label: "Preparing"; icon: "square"; progress: 0.5; }
+                    Btn { label: "Stop"; icon: "square"; }
+                    StatusChip { text: "Ready"; }
+                    StatusChip { text: "Running"; kind: "ok"; live: true; }
+                    StatusChip { text: "Issues"; kind: "warn"; dot: true; }
+                    StatusChip { text: "Crashed"; kind: "bad"; dot: true; }
+                    StatusChip { text: "Updating"; kind: "info"; dot: true; }
+                }
+                HorizontalLayout {
+                    spacing: Theme.space-3;
+                    alignment: start;
+                    for n in ["box", "puzzle", "layers", "wrench", "zap", "download", "upload", "folder", "trash-2", "search", "settings", "bell", "star", "heart", "globe", "shield-check"]: Icon { name: n; size: 24px; }
+                    for k in ["workbench", "chest", "furnace", "grass", "anvil", "lantern"]: Image { source: IconSet.block(k, 28px); width: 28px; height: 28px; }
+                    for g in ["sodium", "iris", "lithium"]: Image { source: IconSet.glyph(g, 28px); width: 28px; height: 28px; colorize: Theme.text-2; }
+                }
+                Cell {
+                    caption: GalleryData.vlist-note;
+                    VList { width: 420px; height: 260px; total: GalleryData.vlist-total; rows: GalleryData.vlist-rows; label: "5000 rows"; scrolled(o, h) => { GalleryData.vlist-scrolled(o, h); } }
+                }
+                LightboxBar { height: 160px; width: 560px; name: "2026-03-12_13.05.00.png"; meta: "Mar 12, 2026 · 1920 x 1080 · 2 MB"; count: "2 of 14"; }
+            }
+        }
+    }
+}

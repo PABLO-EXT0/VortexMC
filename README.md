@@ -18,7 +18,7 @@ A modern, fast, secure Minecraft launcher for Windows and Linux, vibecoded for y
 ## Features
 
 ### Launcher
-- Desktop app with a Python backend and a fast HTML/CSS/JS interface
+- Native desktop app written in Rust (Slint window, no browser engine): small, quick to start, low memory
 - Create instances for any Minecraft version, with live console output and one-click launch
 - Automatic Java detection and download for each Minecraft version
 - Parallel, resumable downloads with hash verification and a shared asset and library cache
@@ -89,8 +89,7 @@ macOS is not officially supported yet.
 
 **Requirements**
 - You do not need to install Java. VortexMC downloads the right one for each Minecraft version.
-- Windows: the Microsoft Edge WebView2 runtime (already present on current Windows 10 and 11).
-- Linux: GTK and WebKitGTK for the app window. On Debian and Ubuntu that is usually `python3-gi` and `gir1.2-webkit2-4.1`; package names vary by distribution.
+- Nothing else. The window is native (no browser engine, no WebView2, no GTK or WebKit): Windows 10/11, or Linux with Wayland or X11 and the usual system fonts.
 
 ## Getting started
 
@@ -114,6 +113,10 @@ Issues and pull requests are welcome, Reach out in discord for more information.
 ## License
 
 MIT, see [LICENSE](LICENSE). Third-party notices: [THIRD_PARTY_LICENSES](THIRD_PARTY_LICENSES/README.md).
+
+The native window is drawn with [Slint](https://slint.dev), used under the Slint Royalty-free Desktop, Mobile and Web Applications License 2.0 (attribution: the AboutSlint widget in Settings > About, and the badge below). Rationale: [docs/native-ui/Decisions.md](docs/native-ui/Decisions.md).
+
+[![Made with Slint](https://raw.githubusercontent.com/slint-ui/slint/master/logo/MadeWithSlint-logo-whitebg.png)](https://slint.dev)
 
 ## Credits
 

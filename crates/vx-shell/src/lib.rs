@@ -1,4 +1,4 @@
-//! VortexMC shell: the window, the localhost UI server and the pywebview-compatible bridge. See
+//! VortexMC shell: the native window host and the bridge dispatch. See
 //! docs/rust-rewrite/adr/0001-shell.md.
 
 pub mod app;
@@ -11,10 +11,8 @@ pub mod home;
 #[cfg(feature = "native")]
 pub mod native;
 pub mod presence;
-pub mod shim;
 pub mod taskbar;
 pub mod tray_win;
-pub mod uiserver;
 pub mod window_ctl;
 pub mod window_state;
 

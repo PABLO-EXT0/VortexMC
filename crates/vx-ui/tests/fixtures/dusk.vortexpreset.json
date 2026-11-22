@@ -1,0 +1,25 @@
+{
+  "format": "vortexmc-preset",
+  "version": 1,
+  "name": "\u00dcn\u00efcode Dusk",
+  "values": {
+    "theme": "glass-dark",
+    "accent": "#c58bff",
+    "colors": {
+      "bg": "#101010",
+      "text-dim": "#b4b4b4"
+    },
+    "tint_hue": 300,
+    "tint_strength": 40,
+    "glass_blur": 20,
+    "glass_opacity": -1,
+    "glass_sat": 180,
+    "hero": true,
+    "sound": true,
+    "sound_volume": 55,
+    "tint_auto": "skin",
+    "skin_variant": "slim",
+    "ui_scale": 110,
+    "warmth": -10
+  }
+}

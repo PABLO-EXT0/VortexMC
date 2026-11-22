@@ -40,9 +40,6 @@ impl AppContext {
         config.load();
         let bus = EventBus::new();
         let secrets = Secrets::new(vec![root.clone(), paths.root.clone()]);
-        if let Some(k) = secrets.get("curseforge_api_key") {
-            crate::security::register_secret(&k);
-        }
         Ok(Arc::new(Self {
             tasks: TaskManager::new(bus.clone()),
             paths,

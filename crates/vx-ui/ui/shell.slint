@@ -2,6 +2,32 @@
 // content area where pages go (U4+). Every colour, length and the font comes from the Theme global, which Rust fills
 // from the token table (src/theme.rs), so a theme switch is a property batch and nothing recompiles.
 
+import { LayoutChrome, LayoutTheme } from "layouts.slint";
+export { LayoutTheme }
+import { XM, XInst, XMeta, XRow, XShot, XmclHome } from "layout_xmcl.slint";
+import { XmclInstance } from "layout_xmcl_instance.slint";
+import { XmclDiscover } from "layout_xmcl_discover.slint";
+import { PrismDiscover } from "layout_prism_browse.slint";
+import { CritData, CritImpGroup, CritImpRow, CritImport, CritBack, CritInstances, CritHome, CritServers, CritAccounts, CritSettings, CritNew } from "layout_crit.slint";
+import { CritSkins } from "layout_crit_skins.slint";
+import { CritInstance } from "layout_crit_instance.slint";
+import { LeatherHome } from "layout_leather_home.slint";
+import { LeatherInstances, LeatherDiscover, LeatherAccounts, LeatherViewAddons, LeatherData } from "layout_leather_pages.slint";
+export { CritData, CritImpGroup, CritImpRow }
+export { LeatherData }
+export { XM, XInst, XMeta, XRow, XShot }
+import { Theme, Skin } from "theme.slint";
+import { Bodies, PTile, PRow } from "bodies.slint";
+import { PrismData, PAct, PTRow, PTCol } from "layout_prism.slint";
+import { PNew, PSrc, PrismNewDialog } from "layout_prism_new.slint";
+export { PrismData, PAct, PTRow, PTCol }
+export { PNew, PSrc }
+import { Gallery, GalleryData } from "gallery.slint";
+import { U6Host, U6PickView, U6DialogView, U6Data, U6Tag, U6Act, U6ActRow, U6Notice, U6Card, U6Row, U6Block } from "u6.slint";
+import { Sfx, Icon, IconSet, TextFocus, PaletteView, MenuRow, TabInfo, PaletteLine, Swatch, VRow } from "kit.slint";
+import { U7Page, PrismAccounts, SData, SNav, SHit } from "settings.slint";
+import { IData, InstancesPage, InstancePage, U5Dialog, U5Toast, U5Menu, IGroup, IAside, IAct, IBadge, IRow, ICard, ICardRow, IFilter, ITile, IKV, IShot, IShotRow, IStep, ILine, IField } from "instances.slint";
+import { PagesU4, U4, MarkRow, AcctRow, CardRow, StatRow, StepRow, KV, NoteRow, ChoiceRow, RowMenu } from "pages_u4.slint";
 import "../assets/fonts/inter-latin-wght-normal.ttf";
 import "../assets/fonts/onest-latin-wght-normal.ttf";
 import "../assets/fonts/bricolage-grotesque-latin-wght-normal.ttf";
@@ -11,39 +37,11 @@ import "../assets/fonts/roboto-500.ttf";
 import "../assets/fonts/roboto-700.ttf";
 import "../assets/fonts/material-icons.ttf";
 
-export global Theme {
-    in property <color> bg: #081116;
-    in property <color> surface-1: #0f1920;
-    in property <color> surface-2: #172229;
-    in property <color> surface-3: #202d34;
-    in property <color> border: #2c3941;
-    in property <color> text-1: #e8eef1;
-    in property <color> text-2: #b1bcc4;
-    in property <color> text-3: #93a1a9;
-    in property <color> accent: #f7a830;
-    in property <color> on-accent: #081116;
-    in property <color> danger: #fd736f;
-    in property <color> focus: #f1c47d;
-    in property <color> accent-text: #f1c47d;
-    in property <color> accent-soft-strong: #f7a8304d;
-    in property <color> on-danger: #081116;
-    in property <length> radius: 12px;
-    in property <length> space-2: 8px;
-    in property <length> space-3: 12px;
-    in property <length> space-4: 16px;
-    in property <length> titlebar-h: 32px;
-    in property <length> window-btn-w: 44px;
-    in property <length> fs-xs: 12px;
-    in property <length> fs-sm: 13px;
-    in property <length> fs-md: 14px;
-    in property <length> fs-xl: 20px;
-    in property <length> fs-2xl: 28px;
-    in property <string> font-sans: "Onest Variable";
-    in property <string> font-display: "Bricolage Grotesque Variable";
-    in property <duration> dur-2: 150ms;
-    in property <duration> dur-3: 220ms;
-    in property <duration> dur-4: 360ms;
-}
+export { SData, SNav, SHit }
+export { U6Data, U6Tag, U6Act, U6ActRow, U6Notice, U6Card, U6Row, U6Block }
+export { IData, IGroup, IAside, IAct, IBadge, IRow, ICard, ICardRow, IFilter, ITile, IKV, IShot, IShotRow, IStep, ILine, IField }
+export { Bodies, PTile, PRow }
+export { Theme, Skin, GalleryData, IconSet, TextFocus, Sfx, MenuRow, TabInfo, PaletteLine, Swatch, VRow, U4, MarkRow, AcctRow, CardRow, StatRow, StepRow, KV, NoteRow, ChoiceRow, RowMenu }
 
 component WindowButton inherits Rectangle {
     in property <image> glyph;
@@ -88,6 +86,9 @@ export component AppWindow inherits Window {
     in property <image> ring-top;
     in property <image> ring-right;
     in property <bool> font-test: false;
+    in property <bool> gallery-visible: false;
+    in property <bool> u6-visible: false;
+    in property <length> gallery-scroll: 0px;
     in property <bool> splash-visible: false;
     in property <bool> splash-leaving: false;
     in property <bool> spin: true;
@@ -107,6 +108,21 @@ export component AppWindow inherits Window {
     default-font-family: Theme.font-sans;
     default-font-size: Theme.fs-md;
 
+    // every overlay below (palette, dialogs, menus) is inside this scope, so the keys reach it wherever the focus is
+    property <bool> overlay-open: Bodies.palette-open || IData.dialog-open || U4.dialog != "" || Skin.modal;
+    changed overlay-open => { if !self.overlay-open { shell-fs.focus(); } }
+    shell-fs := FocusScope {
+      init => { self.focus(); }
+      capture-key-pressed(e) => {
+        if e.text == Key.Escape && !Bodies.palette-open {
+            if U6Data.dlg-open { U6Data.act("dialog", "close", ""); return accept; }
+            if IData.dialog-open { IData.dialog-closed(); return accept; }
+            if U4.dialog != "" && U4.dialog != "wizard" { U4.dialog-close(); return accept; }
+            if Skin.modal { Skin.modal-close(); return accept; }
+        }
+        if Bodies.key-name(e.text) != "" && Bodies.global-key(Bodies.key-name(e.text), e.modifiers.control || e.modifiers.meta, e.modifiers.shift, e.modifiers.alt) { return accept; }
+        reject
+      }
     VerticalLayout {
         if root.frameless: Rectangle {
             height: Theme.titlebar-h;
@@ -136,10 +152,12 @@ export component AppWindow inherits Window {
                 }
             }
         }
-        Rectangle {
-            vertical-stretch: 1;
-            background: Theme.bg;
+        LayoutChrome {
+          vertical-stretch: 1;
+          Rectangle {
+            background: LayoutTheme.backdrop-on ? transparent : Theme.bg;
             VerticalLayout {
+                visible: !root.u6-visible && !pages-u4.show-pages && IData.page == "";
                 alignment: center;
                 spacing: Theme.space-3;
                 Text {
@@ -165,13 +183,217 @@ export component AppWindow inherits Window {
                     horizontal-alignment: center;
                 }
             }
+            // Crit's pattern (or the Home artwork) behind every page
+            if CritData.on: CritBack { home: (U4.route == "home" && IData.page == "") || (Skin.modal && CritData.behind == "home"); }
+            // the Instances page: its own route, and (once only) the window Prism's Settings dialog floats over
+            if (IData.page == "instances" && !Skin.leather && !CritData.on) || (Skin.modal-prism && IData.page != "instance"): InstancesPage {
+                x: Skin.modal ? 0px : (Skin.centred ? (parent.width - self.width) / 2 : 0px);
+                width: Skin.modal ? parent.width : (Skin.col-max > 0px ? min(parent.width, Skin.col-max + Skin.page-pad * 2) : parent.width);
+                height: parent.height;
+            }
+            // Leather's modals float over the page they opened from (the Instances list behind an instance, Home behind Settings)
+            if Skin.leather && Skin.modal && IData.page == "instance": LeatherInstances { width: parent.width; height: parent.height; }
+            if Skin.leather && Skin.modal && IData.page != "instance": LeatherHome { width: parent.width; height: parent.height; }
+            // Crit's modals float over the page they opened from (Settings.png: Servers behind it; ViewAddonbutton.png: Instances)
+            if CritData.on && Skin.modal && CritData.behind == "home": CritHome { width: parent.width; height: parent.height; }
+            if CritData.on && Skin.modal && CritData.behind == "instances": CritInstances { width: parent.width; height: parent.height; }
+            if CritData.on && Skin.modal && CritData.behind == "servers": CritServers { width: parent.width; height: parent.height; }
+            if CritData.on && Skin.modal && CritData.behind == "skin": CritSkins { width: parent.width; height: parent.height; }
+            // Crit's modal routes dim the page and frame Settings and Accounts
+            if Skin.modal && !Skin.modal-full: Rectangle {
+                x: CritData.on ? -(LayoutTheme.rail ? LayoutTheme.rail-w : 0px) : 0px;
+                y: CritData.on ? -LayoutTheme.top-h : 0px;
+                width: CritData.on ? root.width : parent.width;
+                height: CritData.on ? root.height : parent.height;
+                background: Theme.bg.with-alpha(Skin.modal-prism ? 0.82 : CritData.on ? 0.88 : 0.78);
+                TouchArea { clicked => { Skin.modal-close(); } }
+            }
+            // the page column: Crit and Leather cap it at 980 px (Leather centres it), the rest use the whole width
+            Rectangle {
+                width: Skin.modal-full ? parent.width : Skin.modal && CritData.on && IData.page == "instance" && IData.tab == "screenshots" ? min(700px, parent.width - 32px) : Skin.modal && CritData.on && CritData.frame == "accounts" ? min(CritData.acct-view == 0 ? 580px : 560px, parent.width - 32px) : Skin.modal ? Skin.modal-w : (Skin.col-max > 0px && !CritData.on ? min(parent.width, Skin.col-max + Skin.page-pad * 2) : parent.width);
+                height: Skin.modal-full ? parent.height : Skin.modal && CritData.on && IData.page == "instance" && IData.tab == "screenshots" ? min(560px, parent.height - 64px) : Skin.modal && CritData.on && CritData.frame == "accounts" ? min(CritData.frame-h, parent.height - 32px) : Skin.modal ? Skin.modal-h : parent.height;
+                x: Skin.modal ? (CritData.on || Skin.leather ? (parent.width - (LayoutTheme.rail ? LayoutTheme.rail-w : 0px)) / 2 - self.width / 2 : (parent.width - self.width) / 2) : (Skin.centred ? (parent.width - self.width) / 2 : 0px);
+                y: Skin.modal ? (CritData.on || Skin.leather ? (parent.height - LayoutTheme.top-h) / 2 - self.height / 2 : (parent.height - self.height) / 2) : 0px;
+                visible: !((Skin.leather || CritData.on) && LeatherData.addons-view && IData.tab == "mods");
+                background: Skin.modal ? Theme.surface-1 : transparent;
+                border-radius: Skin.modal && !Skin.modal-full && !Skin.modal-prism ? 22px : 0px;
+                border-width: Skin.modal-prism ? 2px : Skin.modal && !Skin.modal-full ? 1px : 0px;
+                border-color: Skin.modal-prism ? Theme.accent-text : Theme.border;
+                clip: Skin.modal;
+                if Skin.modal-full: Rectangle {
+                    x: 0px;
+                    y: 0px;
+                    height: 36px;
+                    background: Theme.surface-1;
+                    Rectangle { y: parent.height - 1px; height: 1px; background: Theme.border; }
+                    HorizontalLayout {
+                        padding-left: 12px;
+                        padding-right: 12px;
+                        spacing: 12px;
+                        Text { text: Skin.modal-title; color: Theme.text-1; font-size: 15px; font-weight: 700; vertical-alignment: center; horizontal-stretch: 1; overflow: elide; accessible-role: text; }
+                        if Skin.modal-close-label != "": Rectangle {
+                            width: 78px;
+                            height: 24px;
+                            y: (parent.height - self.height) / 2;
+                            border-radius: Theme.radius-sm;
+                            border-width: 1px;
+                            border-color: Theme.border;
+                            background: closeBtn.has-hover ? Theme.surface-3 : Theme.surface-2;
+                            accessible-role: button;
+                            accessible-label: Skin.modal-close-label;
+                            accessible-action-default => { Skin.modal-close(); }
+                            Text { text: Skin.modal-close-label; color: Theme.text-1; horizontal-alignment: center; vertical-alignment: center; }
+                            closeBtn := TouchArea { mouse-cursor: pointer; clicked => { Skin.modal-close(); } }
+                        }
+                    }
+                }
+                if Skin.modal && !Skin.modal-full && !Skin.modal-prism && !(CritData.on && CritData.frame != ""): Rectangle {
+                    x: 0px;
+                    y: 0px;
+                    width: parent.width;
+                    height: 64px;
+                    HorizontalLayout {
+                        padding-left: 24px;
+                        padding-right: 12px;
+                        spacing: 12px;
+                        VerticalLayout {
+                            horizontal-stretch: 1;
+                            alignment: center;
+                            Text { text: Skin.modal-wide ? IData.name : Skin.modal-title; color: Theme.text-1; font-size: 18px; font-weight: 650; overflow: elide; accessible-role: text; }
+                            if (Skin.modal-wide ? IData.subtitle : Skin.modal-sub) != "": Text { text: Skin.modal-wide ? IData.subtitle : Skin.modal-sub; color: Theme.text-2; font-size: Theme.fs-sm; overflow: elide; }
+                        }
+                        Rectangle {
+                            width: 36px;
+                            height: 36px;
+                            y: (parent.height - self.height) / 2;
+                            border-radius: 18px;
+                            background: closeArea.has-hover ? Theme.surface-3 : transparent;
+                            accessible-role: button;
+                            accessible-label: Skin.modal-close-label;
+                            accessible-action-default => { Skin.modal-close(); }
+                            Icon { name: "x"; size: 20px; tint: Theme.text-2; x: (parent.width - self.width) / 2; y: (parent.height - self.height) / 2; }
+                            closeArea := TouchArea { mouse-cursor: pointer; clicked => { Skin.modal-close(); } }
+                        }
+                    }
+                }
+                // Prism's Settings and Accounts windows end with their own Close, bottom right
+                if Skin.modal-full && Skin.modal-close-label == "": Rectangle {
+                    x: 0px;
+                    y: parent.height - 36px;
+                    width: parent.width;
+                    height: 36px;
+                    Rectangle {
+                        x: parent.width - self.width - 12px;
+                        y: 6px;
+                        width: 78px;
+                        height: 24px;
+                        border-radius: Theme.radius-sm;
+                        border-width: 1px;
+                        border-color: Theme.border;
+                        background: wclose.has-hover ? Theme.surface-3 : Theme.surface-2;
+                        accessible-role: button;
+                        accessible-label: PrismData.win-close;
+                        accessible-action-default => { Skin.modal-close(); }
+                        Text { x: 0px; y: 0px; width: parent.width; height: parent.height; text: PrismData.win-close; color: Theme.text-1; horizontal-alignment: center; vertical-alignment: center; }
+                        wclose := TouchArea { mouse-cursor: pointer; clicked => { Skin.modal-close(); } }
+                    }
+                }
+                // the page list runs down the whole dialog, the foot included
+                if Skin.modal-prism: Rectangle { x: 0px; y: 0px; width: 118px; height: parent.height; background: Theme.bg; }
+                // Prism's Settings dialog foot: OK, Cancel, Help (changes are saved as they are made, so OK and Cancel only close)
+                if Skin.modal-prism: Rectangle {
+                    x: 0px;
+                    y: parent.height - 40px;
+                    width: parent.width;
+                    height: 40px;
+                    HorizontalLayout {
+                        padding-right: 8px;
+                        spacing: 8px;
+                        alignment: end;
+                        for b[i] in [PrismData.ok-label, PrismData.cancel-label, PrismData.help-label]: Rectangle {
+                            y: 8px;
+                            width: 78px;
+                            height: 24px;
+                            border-radius: Theme.radius-sm;
+                            border-width: 1px;
+                            border-color: Theme.border;
+                            background: fb.has-hover ? Theme.surface-3 : Theme.surface-2;
+                            accessible-role: button;
+                            accessible-label: b;
+                            accessible-action-default => { if i == 2 { PrismData.act("settings-help"); } else { Skin.modal-close(); } }
+                            HorizontalLayout {
+                                alignment: center;
+                                spacing: 4px;
+                                Icon { name: i == 0 ? "check" : i == 1 ? "x" : "circle-help"; size: 14px; tint: i == 1 ? Theme.danger : i == 0 ? Theme.ok : Theme.info; y: (parent.height - self.height) / 2; }
+                                Text { text: b; color: Theme.text-1; vertical-alignment: center; }
+                            }
+                            fb := TouchArea { mouse-cursor: pointer; clicked => { if i == 2 { PrismData.act("settings-help"); } else { Skin.modal-close(); } } }
+                        }
+                    }
+                }
+                Rectangle {
+                    y: Skin.modal-full ? 36px : Skin.modal-prism ? 0px : Skin.modal && !(CritData.on && CritData.frame != "") ? 64px : 0px;
+                    height: parent.height - self.y - (Skin.modal-full && Skin.modal-close-label == "" ? 36px : 0px) - (Skin.modal-prism ? 40px : 0px);
+                    if root.u6-visible && Skin.xmcl && U6Data.page == "discover": XmclDiscover { }
+                    if CritData.on && CritData.frame == "accounts" && U4.route == "accounts": CritAccounts { width: parent.width; height: parent.height; }
+                    if root.u6-visible && (Skin.leather || CritData.on) && U6Data.page == "discover": LeatherDiscover { width: parent.width; height: parent.height; }
+                    if U4.route == "accounts" && Skin.leather: LeatherAccounts { width: parent.width; height: parent.height; }
+                    if root.u6-visible && Skin.prism && U6Data.page == "discover": PrismDiscover { width: parent.width; height: parent.height; }
+                    if root.u6-visible && !((Skin.leather || CritData.on) && U6Data.page == "discover") && !(Skin.prism && U6Data.page == "discover") && !(Skin.xmcl && U6Data.page == "discover"): U6Host { }
+                    if IData.page == "instances" && Skin.leather: LeatherInstances { width: parent.width; height: parent.height; }
+                    if IData.page == "instances" && CritData.on: CritInstances { }
+                    if CritData.new-open: CritNew { width: parent.width; height: parent.height; }
+                    if IData.page == "instance" && !Skin.xmcl && !CritData.on: InstancePage { }
+                    if IData.page == "instance" && CritData.on && !CritData.new-open: CritInstance { }   // New instance over an instance modal: one modal at a time
+                    if IData.page == "instance" && Skin.xmcl: XmclInstance { }
+                    if (IData.page == "settings" && !(CritData.on && CritData.frame == "settings")) || IData.page == "security" || IData.page == "design" || IData.page == "themelab": U7Page { }   // U7
+                    if CritData.on && CritData.frame == "settings" && IData.page == "settings": CritSettings { width: parent.width; height: parent.height; }
+                    if U4.route == "accounts" && Skin.prism: PrismAccounts { width: parent.width; height: parent.height; }
+                    if U4.route == "home" && Skin.xmcl: XmclHome { width: parent.width; height: parent.height; }
+                    if U4.route == "servers" && CritData.on: CritServers { width: parent.width; height: parent.height; }
+                    if CritData.import-open: CritImport { width: parent.width; height: parent.height; }
+                    if U4.route == "skin" && CritData.on: CritSkins { width: parent.width; height: parent.height; }
+                    if U4.route == "home" && CritData.on && !CritData.new-open: CritHome { width: parent.width; height: parent.height; }
+                    if U4.route == "home" && Skin.leather: LeatherHome { width: parent.width; height: parent.height; }
+                    pages-u4 := PagesU4 { width: parent.width; height: parent.height; home-custom: CritData.on; }
+                }
+            }
+            if (Skin.leather || CritData.on) && LeatherData.addons-view && IData.page == "instance" && IData.tab == "mods": LeatherViewAddons {
+                width: min(840px, parent.width - 32px);
+                height: CritData.on ? min(656px, root.height - 196px) : min(656px, parent.height - 48px);
+                x: (parent.width - (LayoutTheme.rail ? LayoutTheme.rail-w : 0px)) / 2 - self.width / 2;
+                y: (parent.height - LayoutTheme.top-h) / 2 - self.height / 2;
+            }
             Text {
+                visible: !root.u6-visible && !pages-u4.show-pages && IData.page == "";
                 x: parent.width - self.width - Theme.space-4;
                 y: parent.height - self.height - Theme.space-3;
                 text: root.version;
                 color: Theme.text-3;
                 font-size: Theme.fs-sm;
             }
+          }
+        }
+    }
+
+    // the command palette (components/palette.js): dims the window, the list floats near the top
+    if Bodies.palette-open: Rectangle {
+        background: Theme.bg.with-alpha(0.6);
+        accessible-role: button;
+        accessible-label: Skin.modal-close-label;
+        TouchArea { clicked => { Bodies.palette-key("Escape"); } }
+        PaletteView {
+            x: (parent.width - self.width) / 2;
+            y: 72px;
+            lines: Bodies.palette-lines;
+            query <=> Bodies.palette-query;
+            status: Bodies.palette-status;
+            empty-text: Bodies.palette-empty;
+            placeholder: Bodies.palette-placeholder;
+            typed(t) => { Bodies.palette-typed(t); }
+            key(k) => { Bodies.palette-key(k); }
+            hover(i) => { Bodies.palette-hover(i); }
+            chosen(i) => { Bodies.palette-chosen(i); }
         }
     }
 
@@ -192,6 +414,28 @@ export component AppWindow inherits Window {
                 }
             }
         }
+    }
+
+    // the widget kit gallery (U2): VORTEXMC_UI_GALLERY=1
+    if root.gallery-visible: Gallery {
+        scroll: root.gallery-scroll;
+        y: root.frameless ? Theme.titlebar-h : 0px;
+        height: parent.height - self.y;
+        width: parent.width;
+    }
+
+    if !CritData.new-open && !(IData.dialog-prism-new && IData.dialog-open): U5Dialog { }
+    if IData.dialog-prism-new && IData.dialog-open: Rectangle {
+        background: Theme.overlay;
+        TouchArea { }
+        PrismNewDialog { x: (parent.width - self.width) / 2; y: (parent.height - self.height) / 2; }
+    }
+    // the picker of Discover and Packs (instance, filters, sort): on the window layer so Crit and Leather, whose pages are not U6Host, show it too
+    if U6Data.pick-open: U6PickView { }
+    // the U6 forms (Import wizard, confirmations, Change version) from any page: Instances, Crit and Prism are not U6Host pages
+    if U6Data.dlg-open: U6DialogView { }
+    U5Menu { }
+    U5Toast { }
     }
 
     // resize grips for a frameless window: the right and bottom edges and the corner (titlebar.js)

@@ -4,619 +4,619 @@
   "kind": "motion",
   "source": "vortexmc/ui/js/motion/animate.js",
   "phase": "U3",
-  "status": "todo",
-  "rust_path": null,
-  "test": null,
-  "notes": ""
+  "status": "done",
+  "rust_path": "crates/vx-ui/src/motion.rs",
+  "test": "cargo test -p vx-ui motion::tests::keyframes_come_from_the_css",
+  "notes": "ACCEPTED DEVIATION. Owner rule 2026-11-16 (Decisions.md): best for low RAM, customisation features (themes, layouts, presets, glass, fonts, per-instance looks) kept. Reason: Slint animates declaratively; keyframes and easings are parsed from the CSS as data, so every curve and duration is the same. Nothing the player can customise is lost. Was: DISPUTED (design): animate()/sharedTransition()/reveal() drive the Web Animations API on DOM nodes; Slint animates declaratively. The keyframes are parsed from the CSS as data (Keyframes::at) and tokens() gives durations and easings, so a widget samples the same curve; there is no element-level driver to port."
  },
  {
   "id": "motion/js/flip",
   "kind": "motion",
   "source": "vortexmc/ui/js/motion/flip.js",
   "phase": "U3",
-  "status": "todo",
-  "rust_path": null,
-  "test": null,
-  "notes": ""
+  "status": "done",
+  "rust_path": "crates/vx-ui/src/motion.rs",
+  "test": "cargo test -p vx-ui motion::tests::time_tween_and_flip",
+  "notes": "flip_deltas and added_keys ported; moving list items animate through Slint `animate x/y` in the list widgets (U2/U5), keyed by these deltas"
  },
  {
   "id": "motion/js/loading",
   "kind": "motion",
   "source": "vortexmc/ui/js/motion/loading.js",
   "phase": "U3",
-  "status": "todo",
-  "rust_path": null,
-  "test": null,
-  "notes": ""
+  "status": "verified",
+  "rust_path": "crates/vx-ui/src/motion.rs",
+  "test": "cargo test -p vx-ui motion::tests::a_fast_load_shows_nothing_and_a_slow_one_shows_for_long_enough",
+  "notes": "120 ms delay, 300 ms minimum; time is injected"
  },
  {
   "id": "motion/js/math",
   "kind": "motion",
   "source": "vortexmc/ui/js/motion/math.js",
   "phase": "U3",
-  "status": "todo",
-  "rust_path": null,
-  "test": null,
-  "notes": ""
+  "status": "verified",
+  "rust_path": "crates/vx-ui/src/motion.rs",
+  "test": "cargo test -p vx-ui motion::tests::bezier_endpoints_and_monotonic ; cargo test -p vx-ui motion::tests::linear_parses_like_css ; cargo test -p vx-ui motion::tests::time_tween_and_flip",
+  "notes": "bezier, linear(), toMs, tweenAt, flip deltas"
  },
  {
   "id": "motion/js/page",
   "kind": "motion",
   "source": "vortexmc/ui/js/motion/page.js",
   "phase": "U3",
-  "status": "todo",
-  "rust_path": null,
-  "test": null,
-  "notes": ""
+  "status": "done",
+  "rust_path": "crates/vx-ui/src/motion.rs",
+  "test": "cargo test -p vx-ui motion::tests::alive_flags_let_lite_and_reduced_win",
+  "notes": "ACCEPTED DEVIATION. Owner rule 2026-11-16 (Decisions.md 20): best for low RAM, customisation features (themes, layouts, presets, glass, fonts, per-instance looks) kept. Was: DISPUTED (RAM): the leaving page's ghost keeps the old page's pixels alive during the exit (a window-sized copy, 3-8 MB) and pages are swapped at once; the axis, axis-in/axis-out/page-dim keyframes and router::axis_of are ported. Low RAM wins."
  },
  {
   "id": "motion/js/pointer",
   "kind": "motion",
   "source": "vortexmc/ui/js/motion/pointer.js",
   "phase": "U3",
-  "status": "todo",
-  "rust_path": null,
-  "test": null,
-  "notes": ""
+  "status": "done",
+  "rust_path": "crates/vx-ui/src/motion.rs",
+  "test": "cargo test -p vx-ui motion::tests::alive_flags_let_lite_and_reduced_win",
+  "notes": "ACCEPTED DEVIATION. Owner rule 2026-11-16 (Decisions.md 20): best for low RAM, customisation features (themes, layouts, presets, glass, fonts, per-instance looks) kept. Was: DISPUTED (RAM, ADR): tilt (perspective, glare) has no Slint equivalent and magnetic pull/sheen would run a 60 Hz animation timer on every hover; decorative, so not drawn. motion::alive_flags still says when they may run; the glass sheen on the rail and bars is drawn."
  },
  {
   "id": "motion/js/spring",
   "kind": "motion",
   "source": "vortexmc/ui/js/motion/spring.js",
   "phase": "U3",
-  "status": "todo",
-  "rust_path": null,
-  "test": null,
-  "notes": ""
+  "status": "verified",
+  "rust_path": "crates/vx-ui/src/motion.rs",
+  "test": "cargo test -p vx-ui motion::tests::the_spring_is_the_one_in_motion_css ; cargo test -p vx-ui motion::tests::stepping_the_spring_converges_without_exploding",
+  "notes": "the 33-point curve printed in tokens.css equals spring_curve(); stepSpring converges"
  },
  {
   "id": "motion/js/tokens",
   "kind": "motion",
   "source": "vortexmc/ui/js/motion/tokens.js",
   "phase": "U3",
-  "status": "todo",
-  "rust_path": null,
-  "test": null,
-  "notes": ""
+  "status": "verified",
+  "rust_path": "crates/vx-ui/src/motion.rs",
+  "test": "cargo test -p vx-ui motion::tests::reduced_motion_zeroes_every_duration_and_lite_halves_them",
+  "notes": "tokens(): --dur-1..4, --stagger and the easings from the theme, x motion scale (reduced 0, Lite 0.5, OS wish wins)"
  },
  {
   "id": "motion/js/tween",
   "kind": "motion",
   "source": "vortexmc/ui/js/motion/tween.js",
   "phase": "U3",
-  "status": "todo",
-  "rust_path": null,
-  "test": null,
-  "notes": ""
+  "status": "done",
+  "rust_path": "crates/vx-ui/src/motion.rs",
+  "test": "cargo test -p vx-ui motion::tests::time_tween_and_flip",
+  "notes": "tweenAt ported; the number label that tweens is a kit widget that calls it (U2/U4)"
  },
  {
   "id": "motion/js/motion",
   "kind": "motion",
   "source": "vortexmc/ui/js/motion.js",
   "phase": "U3",
-  "status": "todo",
-  "rust_path": null,
-  "test": null,
-  "notes": ""
+  "status": "done",
+  "rust_path": "crates/vx-ui/src/motion.rs",
+  "test": "cargo test -p vx-ui motion::tests",
+  "notes": "public surface: tokens, springs, math, loading gate, alive flags; swapContent/pulse are Slint `animate` blocks"
  },
  {
   "id": "motion/keyframes/login-turn",
   "kind": "motion",
   "source": "vortexmc/ui/css/accounts.css:74",
   "phase": "U3",
-  "status": "todo",
-  "rust_path": null,
-  "test": null,
-  "notes": ""
+  "status": "verified",
+  "rust_path": "crates/vx-ui/src/motion.rs",
+  "test": "cargo test -p vx-ui motion::tests::every_keyframe_of_the_ledger_is_parsed ; cargo test -p vx-ui motion::tests::keyframes_come_from_the_css",
+  "notes": "parsed from the stylesheet as data (opacity, translate, scale, rotate, skew; var()/calc() resolved); Keyframes::at(p) is the pose; durations and easings come from tokens()"
  },
  {
   "id": "motion/keyframes/login-pop",
   "kind": "motion",
   "source": "vortexmc/ui/css/accounts.css:77",
   "phase": "U3",
-  "status": "todo",
-  "rust_path": null,
-  "test": null,
-  "notes": ""
+  "status": "verified",
+  "rust_path": "crates/vx-ui/src/motion.rs",
+  "test": "cargo test -p vx-ui motion::tests::every_keyframe_of_the_ledger_is_parsed ; cargo test -p vx-ui motion::tests::keyframes_come_from_the_css",
+  "notes": "parsed from the stylesheet as data (opacity, translate, scale, rotate, skew; var()/calc() resolved); Keyframes::at(p) is the pose; durations and easings come from tokens()"
  },
  {
   "id": "motion/keyframes/light-breathe",
   "kind": "motion",
   "source": "vortexmc/ui/css/instances.css:10",
   "phase": "U3",
-  "status": "todo",
-  "rust_path": null,
-  "test": null,
-  "notes": ""
+  "status": "verified",
+  "rust_path": "crates/vx-ui/src/motion.rs",
+  "test": "cargo test -p vx-ui motion::tests::every_keyframe_of_the_ledger_is_parsed ; cargo test -p vx-ui motion::tests::keyframes_come_from_the_css",
+  "notes": "parsed from the stylesheet as data (opacity, translate, scale, rotate, skew; var()/calc() resolved); Keyframes::at(p) is the pose; durations and easings come from tokens()"
  },
  {
   "id": "motion/keyframes/cr-turn",
   "kind": "motion",
   "source": "vortexmc/ui/css/layouts/critlayout.css:71",
   "phase": "U3",
-  "status": "todo",
-  "rust_path": null,
-  "test": null,
-  "notes": ""
+  "status": "verified",
+  "rust_path": "crates/vx-ui/src/motion.rs",
+  "test": "cargo test -p vx-ui motion::tests::every_keyframe_of_the_ledger_is_parsed ; cargo test -p vx-ui motion::tests::keyframes_come_from_the_css",
+  "notes": "parsed from the stylesheet as data (opacity, translate, scale, rotate, skew; var()/calc() resolved); Keyframes::at(p) is the pose; durations and easings come from tokens()"
  },
  {
   "id": "motion/keyframes/rise-in",
   "kind": "motion",
   "source": "vortexmc/ui/css/motion.css:9",
   "phase": "U3",
-  "status": "todo",
-  "rust_path": null,
-  "test": null,
-  "notes": ""
+  "status": "verified",
+  "rust_path": "crates/vx-ui/src/motion.rs",
+  "test": "cargo test -p vx-ui motion::tests::every_keyframe_of_the_ledger_is_parsed ; cargo test -p vx-ui motion::tests::keyframes_come_from_the_css",
+  "notes": "parsed from the stylesheet as data (opacity, translate, scale, rotate, skew; var()/calc() resolved); Keyframes::at(p) is the pose; durations and easings come from tokens()"
  },
  {
   "id": "motion/keyframes/pop-in",
   "kind": "motion",
   "source": "vortexmc/ui/css/motion.css:10",
   "phase": "U3",
-  "status": "todo",
-  "rust_path": null,
-  "test": null,
-  "notes": ""
+  "status": "verified",
+  "rust_path": "crates/vx-ui/src/motion.rs",
+  "test": "cargo test -p vx-ui motion::tests::every_keyframe_of_the_ledger_is_parsed ; cargo test -p vx-ui motion::tests::keyframes_come_from_the_css",
+  "notes": "parsed from the stylesheet as data (opacity, translate, scale, rotate, skew; var()/calc() resolved); Keyframes::at(p) is the pose; durations and easings come from tokens()"
  },
  {
   "id": "motion/keyframes/pop-out",
   "kind": "motion",
   "source": "vortexmc/ui/css/motion.css:11",
   "phase": "U3",
-  "status": "todo",
-  "rust_path": null,
-  "test": null,
-  "notes": ""
+  "status": "verified",
+  "rust_path": "crates/vx-ui/src/motion.rs",
+  "test": "cargo test -p vx-ui motion::tests::every_keyframe_of_the_ledger_is_parsed ; cargo test -p vx-ui motion::tests::keyframes_come_from_the_css",
+  "notes": "parsed from the stylesheet as data (opacity, translate, scale, rotate, skew; var()/calc() resolved); Keyframes::at(p) is the pose; durations and easings come from tokens()"
  },
  {
   "id": "motion/keyframes/toast-in",
   "kind": "motion",
   "source": "vortexmc/ui/css/motion.css:12",
   "phase": "U3",
-  "status": "todo",
-  "rust_path": null,
-  "test": null,
-  "notes": ""
+  "status": "verified",
+  "rust_path": "crates/vx-ui/src/motion.rs",
+  "test": "cargo test -p vx-ui motion::tests::every_keyframe_of_the_ledger_is_parsed ; cargo test -p vx-ui motion::tests::keyframes_come_from_the_css",
+  "notes": "parsed from the stylesheet as data (opacity, translate, scale, rotate, skew; var()/calc() resolved); Keyframes::at(p) is the pose; durations and easings come from tokens()"
  },
  {
   "id": "motion/keyframes/toast-out",
   "kind": "motion",
   "source": "vortexmc/ui/css/motion.css:13",
   "phase": "U3",
-  "status": "todo",
-  "rust_path": null,
-  "test": null,
-  "notes": ""
+  "status": "verified",
+  "rust_path": "crates/vx-ui/src/motion.rs",
+  "test": "cargo test -p vx-ui motion::tests::every_keyframe_of_the_ledger_is_parsed ; cargo test -p vx-ui motion::tests::keyframes_come_from_the_css",
+  "notes": "parsed from the stylesheet as data (opacity, translate, scale, rotate, skew; var()/calc() resolved); Keyframes::at(p) is the pose; durations and easings come from tokens()"
  },
  {
   "id": "motion/keyframes/fade-in",
   "kind": "motion",
   "source": "vortexmc/ui/css/motion.css:14",
   "phase": "U3",
-  "status": "todo",
-  "rust_path": null,
-  "test": null,
-  "notes": ""
+  "status": "verified",
+  "rust_path": "crates/vx-ui/src/motion.rs",
+  "test": "cargo test -p vx-ui motion::tests::every_keyframe_of_the_ledger_is_parsed ; cargo test -p vx-ui motion::tests::keyframes_come_from_the_css",
+  "notes": "parsed from the stylesheet as data (opacity, translate, scale, rotate, skew; var()/calc() resolved); Keyframes::at(p) is the pose; durations and easings come from tokens()"
  },
  {
   "id": "motion/keyframes/fade-out",
   "kind": "motion",
   "source": "vortexmc/ui/css/motion.css:15",
   "phase": "U3",
-  "status": "todo",
-  "rust_path": null,
-  "test": null,
-  "notes": ""
+  "status": "verified",
+  "rust_path": "crates/vx-ui/src/motion.rs",
+  "test": "cargo test -p vx-ui motion::tests::every_keyframe_of_the_ledger_is_parsed ; cargo test -p vx-ui motion::tests::keyframes_come_from_the_css",
+  "notes": "parsed from the stylesheet as data (opacity, translate, scale, rotate, skew; var()/calc() resolved); Keyframes::at(p) is the pose; durations and easings come from tokens()"
  },
  {
   "id": "motion/keyframes/leave-out",
   "kind": "motion",
   "source": "vortexmc/ui/css/motion.css:16",
   "phase": "U3",
-  "status": "todo",
-  "rust_path": null,
-  "test": null,
-  "notes": ""
+  "status": "verified",
+  "rust_path": "crates/vx-ui/src/motion.rs",
+  "test": "cargo test -p vx-ui motion::tests::every_keyframe_of_the_ledger_is_parsed ; cargo test -p vx-ui motion::tests::keyframes_come_from_the_css",
+  "notes": "parsed from the stylesheet as data (opacity, translate, scale, rotate, skew; var()/calc() resolved); Keyframes::at(p) is the pose; durations and easings come from tokens()"
  },
  {
   "id": "motion/keyframes/slide-fwd",
   "kind": "motion",
   "source": "vortexmc/ui/css/motion.css:17",
   "phase": "U3",
-  "status": "todo",
-  "rust_path": null,
-  "test": null,
-  "notes": ""
+  "status": "verified",
+  "rust_path": "crates/vx-ui/src/motion.rs",
+  "test": "cargo test -p vx-ui motion::tests::every_keyframe_of_the_ledger_is_parsed ; cargo test -p vx-ui motion::tests::keyframes_come_from_the_css",
+  "notes": "parsed from the stylesheet as data (opacity, translate, scale, rotate, skew; var()/calc() resolved); Keyframes::at(p) is the pose; durations and easings come from tokens()"
  },
  {
   "id": "motion/keyframes/slide-back",
   "kind": "motion",
   "source": "vortexmc/ui/css/motion.css:18",
   "phase": "U3",
-  "status": "todo",
-  "rust_path": null,
-  "test": null,
-  "notes": ""
+  "status": "verified",
+  "rust_path": "crates/vx-ui/src/motion.rs",
+  "test": "cargo test -p vx-ui motion::tests::every_keyframe_of_the_ledger_is_parsed ; cargo test -p vx-ui motion::tests::keyframes_come_from_the_css",
+  "notes": "parsed from the stylesheet as data (opacity, translate, scale, rotate, skew; var()/calc() resolved); Keyframes::at(p) is the pose; durations and easings come from tokens()"
  },
  {
   "id": "motion/keyframes/swap-in",
   "kind": "motion",
   "source": "vortexmc/ui/css/motion.css:19",
   "phase": "U3",
-  "status": "todo",
-  "rust_path": null,
-  "test": null,
-  "notes": ""
+  "status": "verified",
+  "rust_path": "crates/vx-ui/src/motion.rs",
+  "test": "cargo test -p vx-ui motion::tests::every_keyframe_of_the_ledger_is_parsed ; cargo test -p vx-ui motion::tests::keyframes_come_from_the_css",
+  "notes": "parsed from the stylesheet as data (opacity, translate, scale, rotate, skew; var()/calc() resolved); Keyframes::at(p) is the pose; durations and easings come from tokens()"
  },
  {
   "id": "motion/keyframes/tip-in",
   "kind": "motion",
   "source": "vortexmc/ui/css/motion.css:20",
   "phase": "U3",
-  "status": "todo",
-  "rust_path": null,
-  "test": null,
-  "notes": ""
+  "status": "verified",
+  "rust_path": "crates/vx-ui/src/motion.rs",
+  "test": "cargo test -p vx-ui motion::tests::every_keyframe_of_the_ledger_is_parsed ; cargo test -p vx-ui motion::tests::keyframes_come_from_the_css",
+  "notes": "parsed from the stylesheet as data (opacity, translate, scale, rotate, skew; var()/calc() resolved); Keyframes::at(p) is the pose; durations and easings come from tokens()"
  },
  {
   "id": "motion/keyframes/page-dim",
   "kind": "motion",
   "source": "vortexmc/ui/css/motion.css:21",
   "phase": "U3",
-  "status": "todo",
-  "rust_path": null,
-  "test": null,
-  "notes": ""
+  "status": "verified",
+  "rust_path": "crates/vx-ui/src/motion.rs",
+  "test": "cargo test -p vx-ui motion::tests::every_keyframe_of_the_ledger_is_parsed ; cargo test -p vx-ui motion::tests::keyframes_come_from_the_css",
+  "notes": "parsed from the stylesheet as data (opacity, translate, scale, rotate, skew; var()/calc() resolved); Keyframes::at(p) is the pose; durations and easings come from tokens()"
  },
  {
   "id": "motion/keyframes/axis-in",
   "kind": "motion",
   "source": "vortexmc/ui/css/motion.css:23",
   "phase": "U3",
-  "status": "todo",
-  "rust_path": null,
-  "test": null,
-  "notes": ""
+  "status": "verified",
+  "rust_path": "crates/vx-ui/src/motion.rs",
+  "test": "cargo test -p vx-ui motion::tests::every_keyframe_of_the_ledger_is_parsed ; cargo test -p vx-ui motion::tests::keyframes_come_from_the_css",
+  "notes": "parsed from the stylesheet as data (opacity, translate, scale, rotate, skew; var()/calc() resolved); Keyframes::at(p) is the pose; durations and easings come from tokens()"
  },
  {
   "id": "motion/keyframes/axis-out",
   "kind": "motion",
   "source": "vortexmc/ui/css/motion.css:24",
   "phase": "U3",
-  "status": "todo",
-  "rust_path": null,
-  "test": null,
-  "notes": ""
+  "status": "verified",
+  "rust_path": "crates/vx-ui/src/motion.rs",
+  "test": "cargo test -p vx-ui motion::tests::every_keyframe_of_the_ledger_is_parsed ; cargo test -p vx-ui motion::tests::keyframes_come_from_the_css",
+  "notes": "parsed from the stylesheet as data (opacity, translate, scale, rotate, skew; var()/calc() resolved); Keyframes::at(p) is the pose; durations and easings come from tokens()"
  },
  {
   "id": "motion/keyframes/nudge",
   "kind": "motion",
   "source": "vortexmc/ui/css/motion.css:25",
   "phase": "U3",
-  "status": "todo",
-  "rust_path": null,
-  "test": null,
-  "notes": ""
+  "status": "verified",
+  "rust_path": "crates/vx-ui/src/motion.rs",
+  "test": "cargo test -p vx-ui motion::tests::every_keyframe_of_the_ledger_is_parsed ; cargo test -p vx-ui motion::tests::keyframes_come_from_the_css",
+  "notes": "parsed from the stylesheet as data (opacity, translate, scale, rotate, skew; var()/calc() resolved); Keyframes::at(p) is the pose; durations and easings come from tokens()"
  },
  {
   "id": "motion/keyframes/shimmer",
   "kind": "motion",
   "source": "vortexmc/ui/css/motion.css:26",
   "phase": "U3",
-  "status": "todo",
-  "rust_path": null,
-  "test": null,
-  "notes": ""
+  "status": "verified",
+  "rust_path": "crates/vx-ui/src/motion.rs",
+  "test": "cargo test -p vx-ui motion::tests::every_keyframe_of_the_ledger_is_parsed ; cargo test -p vx-ui motion::tests::keyframes_come_from_the_css",
+  "notes": "parsed from the stylesheet as data (opacity, translate, scale, rotate, skew; var()/calc() resolved); Keyframes::at(p) is the pose; durations and easings come from tokens()"
  },
  {
   "id": "motion/keyframes/sweep",
   "kind": "motion",
   "source": "vortexmc/ui/css/motion.css:27",
   "phase": "U3",
-  "status": "todo",
-  "rust_path": null,
-  "test": null,
-  "notes": ""
+  "status": "verified",
+  "rust_path": "crates/vx-ui/src/motion.rs",
+  "test": "cargo test -p vx-ui motion::tests::every_keyframe_of_the_ledger_is_parsed ; cargo test -p vx-ui motion::tests::keyframes_come_from_the_css",
+  "notes": "parsed from the stylesheet as data (opacity, translate, scale, rotate, skew; var()/calc() resolved); Keyframes::at(p) is the pose; durations and easings come from tokens()"
  },
  {
   "id": "motion/keyframes/busy",
   "kind": "motion",
   "source": "vortexmc/ui/css/motion.css:28",
   "phase": "U3",
-  "status": "todo",
-  "rust_path": null,
-  "test": null,
-  "notes": ""
+  "status": "verified",
+  "rust_path": "crates/vx-ui/src/motion.rs",
+  "test": "cargo test -p vx-ui motion::tests::every_keyframe_of_the_ledger_is_parsed ; cargo test -p vx-ui motion::tests::keyframes_come_from_the_css",
+  "notes": "parsed from the stylesheet as data (opacity, translate, scale, rotate, skew; var()/calc() resolved); Keyframes::at(p) is the pose; durations and easings come from tokens()"
  },
  {
   "id": "motion/keyframes/breathe",
   "kind": "motion",
   "source": "vortexmc/ui/css/motion.css:29",
   "phase": "U3",
-  "status": "todo",
-  "rust_path": null,
-  "test": null,
-  "notes": ""
+  "status": "verified",
+  "rust_path": "crates/vx-ui/src/motion.rs",
+  "test": "cargo test -p vx-ui motion::tests::every_keyframe_of_the_ledger_is_parsed ; cargo test -p vx-ui motion::tests::keyframes_come_from_the_css",
+  "notes": "parsed from the stylesheet as data (opacity, translate, scale, rotate, skew; var()/calc() resolved); Keyframes::at(p) is the pose; durations and easings come from tokens()"
  },
  {
   "id": "motion/keyframes/spin",
   "kind": "motion",
   "source": "vortexmc/ui/css/motion.css:30",
   "phase": "U3",
-  "status": "todo",
-  "rust_path": null,
-  "test": null,
-  "notes": ""
+  "status": "verified",
+  "rust_path": "crates/vx-ui/src/motion.rs",
+  "test": "cargo test -p vx-ui motion::tests::every_keyframe_of_the_ledger_is_parsed ; cargo test -p vx-ui motion::tests::keyframes_come_from_the_css",
+  "notes": "parsed from the stylesheet as data (opacity, translate, scale, rotate, skew; var()/calc() resolved); Keyframes::at(p) is the pose; durations and easings come from tokens()"
  },
  {
   "id": "motion/keyframes/menu-in",
   "kind": "motion",
   "source": "vortexmc/ui/css/motion.css:33",
   "phase": "U3",
-  "status": "todo",
-  "rust_path": null,
-  "test": null,
-  "notes": ""
+  "status": "verified",
+  "rust_path": "crates/vx-ui/src/motion.rs",
+  "test": "cargo test -p vx-ui motion::tests::every_keyframe_of_the_ledger_is_parsed ; cargo test -p vx-ui motion::tests::keyframes_come_from_the_css",
+  "notes": "parsed from the stylesheet as data (opacity, translate, scale, rotate, skew; var()/calc() resolved); Keyframes::at(p) is the pose; durations and easings come from tokens()"
  },
  {
   "id": "motion/keyframes/menu-out",
   "kind": "motion",
   "source": "vortexmc/ui/css/motion.css:34",
   "phase": "U3",
-  "status": "todo",
-  "rust_path": null,
-  "test": null,
-  "notes": ""
+  "status": "verified",
+  "rust_path": "crates/vx-ui/src/motion.rs",
+  "test": "cargo test -p vx-ui motion::tests::every_keyframe_of_the_ledger_is_parsed ; cargo test -p vx-ui motion::tests::keyframes_come_from_the_css",
+  "notes": "parsed from the stylesheet as data (opacity, translate, scale, rotate, skew; var()/calc() resolved); Keyframes::at(p) is the pose; durations and easings come from tokens()"
  },
  {
   "id": "motion/keyframes/item-in",
   "kind": "motion",
   "source": "vortexmc/ui/css/motion.css:35",
   "phase": "U3",
-  "status": "todo",
-  "rust_path": null,
-  "test": null,
-  "notes": ""
+  "status": "verified",
+  "rust_path": "crates/vx-ui/src/motion.rs",
+  "test": "cargo test -p vx-ui motion::tests::every_keyframe_of_the_ledger_is_parsed ; cargo test -p vx-ui motion::tests::keyframes_come_from_the_css",
+  "notes": "parsed from the stylesheet as data (opacity, translate, scale, rotate, skew; var()/calc() resolved); Keyframes::at(p) is the pose; durations and easings come from tokens()"
  },
  {
   "id": "motion/keyframes/dlg-in",
   "kind": "motion",
   "source": "vortexmc/ui/css/motion.css:36",
   "phase": "U3",
-  "status": "todo",
-  "rust_path": null,
-  "test": null,
-  "notes": ""
+  "status": "verified",
+  "rust_path": "crates/vx-ui/src/motion.rs",
+  "test": "cargo test -p vx-ui motion::tests::every_keyframe_of_the_ledger_is_parsed ; cargo test -p vx-ui motion::tests::keyframes_come_from_the_css",
+  "notes": "parsed from the stylesheet as data (opacity, translate, scale, rotate, skew; var()/calc() resolved); Keyframes::at(p) is the pose; durations and easings come from tokens()"
  },
  {
   "id": "motion/keyframes/dlg-out",
   "kind": "motion",
   "source": "vortexmc/ui/css/motion.css:37",
   "phase": "U3",
-  "status": "todo",
-  "rust_path": null,
-  "test": null,
-  "notes": ""
+  "status": "verified",
+  "rust_path": "crates/vx-ui/src/motion.rs",
+  "test": "cargo test -p vx-ui motion::tests::every_keyframe_of_the_ledger_is_parsed ; cargo test -p vx-ui motion::tests::keyframes_come_from_the_css",
+  "notes": "parsed from the stylesheet as data (opacity, translate, scale, rotate, skew; var()/calc() resolved); Keyframes::at(p) is the pose; durations and easings come from tokens()"
  },
  {
   "id": "motion/keyframes/drawer-in",
   "kind": "motion",
   "source": "vortexmc/ui/css/motion.css:38",
   "phase": "U3",
-  "status": "todo",
-  "rust_path": null,
-  "test": null,
-  "notes": ""
+  "status": "verified",
+  "rust_path": "crates/vx-ui/src/motion.rs",
+  "test": "cargo test -p vx-ui motion::tests::every_keyframe_of_the_ledger_is_parsed ; cargo test -p vx-ui motion::tests::keyframes_come_from_the_css",
+  "notes": "parsed from the stylesheet as data (opacity, translate, scale, rotate, skew; var()/calc() resolved); Keyframes::at(p) is the pose; durations and easings come from tokens()"
  },
  {
   "id": "motion/keyframes/drawer-out",
   "kind": "motion",
   "source": "vortexmc/ui/css/motion.css:39",
   "phase": "U3",
-  "status": "todo",
-  "rust_path": null,
-  "test": null,
-  "notes": ""
+  "status": "verified",
+  "rust_path": "crates/vx-ui/src/motion.rs",
+  "test": "cargo test -p vx-ui motion::tests::every_keyframe_of_the_ledger_is_parsed ; cargo test -p vx-ui motion::tests::keyframes_come_from_the_css",
+  "notes": "parsed from the stylesheet as data (opacity, translate, scale, rotate, skew; var()/calc() resolved); Keyframes::at(p) is the pose; durations and easings come from tokens()"
  },
  {
   "id": "motion/keyframes/sheet-in",
   "kind": "motion",
   "source": "vortexmc/ui/css/motion.css:40",
   "phase": "U3",
-  "status": "todo",
-  "rust_path": null,
-  "test": null,
-  "notes": ""
+  "status": "verified",
+  "rust_path": "crates/vx-ui/src/motion.rs",
+  "test": "cargo test -p vx-ui motion::tests::every_keyframe_of_the_ledger_is_parsed ; cargo test -p vx-ui motion::tests::keyframes_come_from_the_css",
+  "notes": "parsed from the stylesheet as data (opacity, translate, scale, rotate, skew; var()/calc() resolved); Keyframes::at(p) is the pose; durations and easings come from tokens()"
  },
  {
   "id": "motion/keyframes/sheet-out",
   "kind": "motion",
   "source": "vortexmc/ui/css/motion.css:41",
   "phase": "U3",
-  "status": "todo",
-  "rust_path": null,
-  "test": null,
-  "notes": ""
+  "status": "verified",
+  "rust_path": "crates/vx-ui/src/motion.rs",
+  "test": "cargo test -p vx-ui motion::tests::every_keyframe_of_the_ledger_is_parsed ; cargo test -p vx-ui motion::tests::keyframes_come_from_the_css",
+  "notes": "parsed from the stylesheet as data (opacity, translate, scale, rotate, skew; var()/calc() resolved); Keyframes::at(p) is the pose; durations and easings come from tokens()"
  },
  {
   "id": "motion/keyframes/life",
   "kind": "motion",
   "source": "vortexmc/ui/css/motion.css:42",
   "phase": "U3",
-  "status": "todo",
-  "rust_path": null,
-  "test": null,
-  "notes": ""
+  "status": "verified",
+  "rust_path": "crates/vx-ui/src/motion.rs",
+  "test": "cargo test -p vx-ui motion::tests::every_keyframe_of_the_ledger_is_parsed ; cargo test -p vx-ui motion::tests::keyframes_come_from_the_css",
+  "notes": "parsed from the stylesheet as data (opacity, translate, scale, rotate, skew; var()/calc() resolved); Keyframes::at(p) is the pose; durations and easings come from tokens()"
  },
  {
   "id": "motion/keyframes/tip-pop",
   "kind": "motion",
   "source": "vortexmc/ui/css/motion.css:43",
   "phase": "U3",
-  "status": "todo",
-  "rust_path": null,
-  "test": null,
-  "notes": ""
+  "status": "verified",
+  "rust_path": "crates/vx-ui/src/motion.rs",
+  "test": "cargo test -p vx-ui motion::tests::every_keyframe_of_the_ledger_is_parsed ; cargo test -p vx-ui motion::tests::keyframes_come_from_the_css",
+  "notes": "parsed from the stylesheet as data (opacity, translate, scale, rotate, skew; var()/calc() resolved); Keyframes::at(p) is the pose; durations and easings come from tokens()"
  },
  {
   "id": "motion/keyframes/panel-fwd",
   "kind": "motion",
   "source": "vortexmc/ui/css/motion.css:44",
   "phase": "U3",
-  "status": "todo",
-  "rust_path": null,
-  "test": null,
-  "notes": ""
+  "status": "verified",
+  "rust_path": "crates/vx-ui/src/motion.rs",
+  "test": "cargo test -p vx-ui motion::tests::every_keyframe_of_the_ledger_is_parsed ; cargo test -p vx-ui motion::tests::keyframes_come_from_the_css",
+  "notes": "parsed from the stylesheet as data (opacity, translate, scale, rotate, skew; var()/calc() resolved); Keyframes::at(p) is the pose; durations and easings come from tokens()"
  },
  {
   "id": "motion/keyframes/sheen-sweep",
   "kind": "motion",
   "source": "vortexmc/ui/css/motion.css:46",
   "phase": "U3",
-  "status": "todo",
-  "rust_path": null,
-  "test": null,
-  "notes": ""
+  "status": "verified",
+  "rust_path": "crates/vx-ui/src/motion.rs",
+  "test": "cargo test -p vx-ui motion::tests::every_keyframe_of_the_ledger_is_parsed ; cargo test -p vx-ui motion::tests::keyframes_come_from_the_css",
+  "notes": "parsed from the stylesheet as data (opacity, translate, scale, rotate, skew; var()/calc() resolved); Keyframes::at(p) is the pose; durations and easings come from tokens()"
  },
  {
   "id": "motion/keyframes/icon-turn",
   "kind": "motion",
   "source": "vortexmc/ui/css/motion.css:47",
   "phase": "U3",
-  "status": "todo",
-  "rust_path": null,
-  "test": null,
-  "notes": ""
+  "status": "verified",
+  "rust_path": "crates/vx-ui/src/motion.rs",
+  "test": "cargo test -p vx-ui motion::tests::every_keyframe_of_the_ledger_is_parsed ; cargo test -p vx-ui motion::tests::keyframes_come_from_the_css",
+  "notes": "parsed from the stylesheet as data (opacity, translate, scale, rotate, skew; var()/calc() resolved); Keyframes::at(p) is the pose; durations and easings come from tokens()"
  },
  {
   "id": "motion/keyframes/icon-settle",
   "kind": "motion",
   "source": "vortexmc/ui/css/motion.css:48",
   "phase": "U3",
-  "status": "todo",
-  "rust_path": null,
-  "test": null,
-  "notes": ""
+  "status": "verified",
+  "rust_path": "crates/vx-ui/src/motion.rs",
+  "test": "cargo test -p vx-ui motion::tests::every_keyframe_of_the_ledger_is_parsed ; cargo test -p vx-ui motion::tests::keyframes_come_from_the_css",
+  "notes": "parsed from the stylesheet as data (opacity, translate, scale, rotate, skew; var()/calc() resolved); Keyframes::at(p) is the pose; durations and easings come from tokens()"
  },
  {
   "id": "motion/keyframes/icon-pop",
   "kind": "motion",
   "source": "vortexmc/ui/css/motion.css:49",
   "phase": "U3",
-  "status": "todo",
-  "rust_path": null,
-  "test": null,
-  "notes": ""
+  "status": "verified",
+  "rust_path": "crates/vx-ui/src/motion.rs",
+  "test": "cargo test -p vx-ui motion::tests::every_keyframe_of_the_ledger_is_parsed ; cargo test -p vx-ui motion::tests::keyframes_come_from_the_css",
+  "notes": "parsed from the stylesheet as data (opacity, translate, scale, rotate, skew; var()/calc() resolved); Keyframes::at(p) is the pose; durations and easings come from tokens()"
  },
  {
   "id": "motion/keyframes/glow-breathe",
   "kind": "motion",
   "source": "vortexmc/ui/css/motion.css:50",
   "phase": "U3",
-  "status": "todo",
-  "rust_path": null,
-  "test": null,
-  "notes": ""
+  "status": "verified",
+  "rust_path": "crates/vx-ui/src/motion.rs",
+  "test": "cargo test -p vx-ui motion::tests::every_keyframe_of_the_ledger_is_parsed ; cargo test -p vx-ui motion::tests::keyframes_come_from_the_css",
+  "notes": "parsed from the stylesheet as data (opacity, translate, scale, rotate, skew; var()/calc() resolved); Keyframes::at(p) is the pose; durations and easings come from tokens()"
  },
  {
   "id": "motion/keyframes/panel-back",
   "kind": "motion",
   "source": "vortexmc/ui/css/motion.css:51",
   "phase": "U3",
-  "status": "todo",
-  "rust_path": null,
-  "test": null,
-  "notes": ""
+  "status": "verified",
+  "rust_path": "crates/vx-ui/src/motion.rs",
+  "test": "cargo test -p vx-ui motion::tests::every_keyframe_of_the_ledger_is_parsed ; cargo test -p vx-ui motion::tests::keyframes_come_from_the_css",
+  "notes": "parsed from the stylesheet as data (opacity, translate, scale, rotate, skew; var()/calc() resolved); Keyframes::at(p) is the pose; durations and easings come from tokens()"
  },
  {
   "id": "motion/keyframes/slide-fwd-move",
   "kind": "motion",
   "source": "vortexmc/ui/css/motion.css:71",
   "phase": "U3",
-  "status": "todo",
-  "rust_path": null,
-  "test": null,
-  "notes": ""
+  "status": "verified",
+  "rust_path": "crates/vx-ui/src/motion.rs",
+  "test": "cargo test -p vx-ui motion::tests::every_keyframe_of_the_ledger_is_parsed ; cargo test -p vx-ui motion::tests::keyframes_come_from_the_css",
+  "notes": "parsed from the stylesheet as data (opacity, translate, scale, rotate, skew; var()/calc() resolved); Keyframes::at(p) is the pose; durations and easings come from tokens()"
  },
  {
   "id": "motion/keyframes/slide-back-move",
   "kind": "motion",
   "source": "vortexmc/ui/css/motion.css:72",
   "phase": "U3",
-  "status": "todo",
-  "rust_path": null,
-  "test": null,
-  "notes": ""
+  "status": "verified",
+  "rust_path": "crates/vx-ui/src/motion.rs",
+  "test": "cargo test -p vx-ui motion::tests::every_keyframe_of_the_ledger_is_parsed ; cargo test -p vx-ui motion::tests::keyframes_come_from_the_css",
+  "notes": "parsed from the stylesheet as data (opacity, translate, scale, rotate, skew; var()/calc() resolved); Keyframes::at(p) is the pose; durations and easings come from tokens()"
  },
  {
   "id": "motion/keyframes/bell-pop",
   "kind": "motion",
   "source": "vortexmc/ui/css/notify.css:11",
   "phase": "U3",
-  "status": "todo",
-  "rust_path": null,
-  "test": null,
-  "notes": ""
+  "status": "verified",
+  "rust_path": "crates/vx-ui/src/motion.rs",
+  "test": "cargo test -p vx-ui motion::tests::every_keyframe_of_the_ledger_is_parsed ; cargo test -p vx-ui motion::tests::keyframes_come_from_the_css",
+  "notes": "parsed from the stylesheet as data (opacity, translate, scale, rotate, skew; var()/calc() resolved); Keyframes::at(p) is the pose; durations and easings come from tokens()"
  },
  {
   "id": "motion/keyframes/set-found",
   "kind": "motion",
   "source": "vortexmc/ui/css/settings.css:28",
   "phase": "U3",
-  "status": "todo",
-  "rust_path": null,
-  "test": null,
-  "notes": ""
+  "status": "verified",
+  "rust_path": "crates/vx-ui/src/motion.rs",
+  "test": "cargo test -p vx-ui motion::tests::every_keyframe_of_the_ledger_is_parsed ; cargo test -p vx-ui motion::tests::keyframes_come_from_the_css",
+  "notes": "parsed from the stylesheet as data (opacity, translate, scale, rotate, skew; var()/calc() resolved); Keyframes::at(p) is the pose; durations and easings come from tokens()"
  },
  {
   "id": "motion/keyframes/splash-spin",
   "kind": "motion",
   "source": "vortexmc/ui/css/splash.css:21",
   "phase": "U3",
-  "status": "todo",
-  "rust_path": null,
-  "test": null,
-  "notes": ""
+  "status": "verified",
+  "rust_path": "crates/vx-ui/src/motion.rs",
+  "test": "cargo test -p vx-ui motion::tests::every_keyframe_of_the_ledger_is_parsed ; cargo test -p vx-ui motion::tests::keyframes_come_from_the_css",
+  "notes": "parsed from the stylesheet as data (opacity, translate, scale, rotate, skew; var()/calc() resolved); Keyframes::at(p) is the pose; durations and easings come from tokens()"
  },
  {
   "id": "motion/keyframes/splash-pop",
   "kind": "motion",
   "source": "vortexmc/ui/css/splash.css:38",
   "phase": "U3",
-  "status": "todo",
-  "rust_path": null,
-  "test": null,
-  "notes": ""
+  "status": "verified",
+  "rust_path": "crates/vx-ui/src/motion.rs",
+  "test": "cargo test -p vx-ui motion::tests::every_keyframe_of_the_ledger_is_parsed ; cargo test -p vx-ui motion::tests::keyframes_come_from_the_css",
+  "notes": "parsed from the stylesheet as data (opacity, translate, scale, rotate, skew; var()/calc() resolved); Keyframes::at(p) is the pose; durations and easings come from tokens()"
  },
  {
   "id": "motion/keyframes/splash-logo",
   "kind": "motion",
   "source": "vortexmc/ui/css/splash.css:39",
   "phase": "U3",
-  "status": "todo",
-  "rust_path": null,
-  "test": null,
-  "notes": ""
+  "status": "verified",
+  "rust_path": "crates/vx-ui/src/motion.rs",
+  "test": "cargo test -p vx-ui motion::tests::every_keyframe_of_the_ledger_is_parsed ; cargo test -p vx-ui motion::tests::keyframes_come_from_the_css",
+  "notes": "parsed from the stylesheet as data (opacity, translate, scale, rotate, skew; var()/calc() resolved); Keyframes::at(p) is the pose; durations and easings come from tokens()"
  },
  {
   "id": "motion/keyframes/splash-rise",
   "kind": "motion",
   "source": "vortexmc/ui/css/splash.css:40",
   "phase": "U3",
-  "status": "todo",
-  "rust_path": null,
-  "test": null,
-  "notes": ""
+  "status": "verified",
+  "rust_path": "crates/vx-ui/src/motion.rs",
+  "test": "cargo test -p vx-ui motion::tests::every_keyframe_of_the_ledger_is_parsed ; cargo test -p vx-ui motion::tests::keyframes_come_from_the_css",
+  "notes": "parsed from the stylesheet as data (opacity, translate, scale, rotate, skew; var()/calc() resolved); Keyframes::at(p) is the pose; durations and easings come from tokens()"
  },
  {
   "id": "motion/keyframes/splash-glow",
   "kind": "motion",
   "source": "vortexmc/ui/css/splash.css:41",
   "phase": "U3",
-  "status": "todo",
-  "rust_path": null,
-  "test": null,
-  "notes": ""
+  "status": "verified",
+  "rust_path": "crates/vx-ui/src/motion.rs",
+  "test": "cargo test -p vx-ui motion::tests::every_keyframe_of_the_ledger_is_parsed ; cargo test -p vx-ui motion::tests::keyframes_come_from_the_css",
+  "notes": "parsed from the stylesheet as data (opacity, translate, scale, rotate, skew; var()/calc() resolved); Keyframes::at(p) is the pose; durations and easings come from tokens()"
  }
 ]
