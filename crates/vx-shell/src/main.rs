@@ -14,7 +14,33 @@ use vx_shell::{dispatch, uiserver};
 #[cfg(feature = "gui")]
 mod webview;
 
+/// glibc keeps one malloc arena per thread (up to 8 x cores) and never hands freed pages back: two arenas and a trim after startup
+/// cut the idle resident set of the native UI by several MB. No-op elsewhere.
+#[cfg(all(target_os = "linux", target_env = "gnu"))]
+fn tame_malloc() {
+    extern "C" {
+        fn mallopt(param: i32, value: i32) -> i32;
+        fn malloc_trim(pad: usize) -> i32;
+    }
+    // SAFETY: plain glibc calls with no pointers; M_ARENA_MAX is -8.
+    unsafe {
+        mallopt(-8, 2);
+    }
+    std::thread::spawn(|| {
+        for secs in [4, 20, 60] {
+            std::thread::sleep(std::time::Duration::from_secs(secs));
+            // SAFETY: as above.
+            unsafe {
+                malloc_trim(0);
+            }
+        }
+    });
+}
+#[cfg(not(all(target_os = "linux", target_env = "gnu")))]
+fn tame_malloc() {}
+
 fn main() -> ExitCode {
+    tame_malloc();
     let started = std::time::Instant::now();
     let argv: Vec<String> = std::env::args().collect();
     let cli = match boot::parse_args(&argv) {
@@ -50,6 +76,7 @@ fn main() -> ExitCode {
     };
     tracing::info!(target: "vortexmc", "{APP_NAME} {} starting", vx_core::release_info::VERSION);
     let rt = tokio::runtime::Builder::new_multi_thread()
+        .worker_threads(4) // the default is one per core (24 here), each with its own malloc arena and stack
         .enable_all()
         .thread_name("vx-worker")
         .build()

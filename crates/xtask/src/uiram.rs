@@ -57,6 +57,27 @@ pub fn run(
     // the splash is on for 1.4 s and the first 30 s load what Home reads (release notes, pictures); the baseline is after that
     std::thread::sleep(Duration::from_secs(secs.max(45)));
     let idle = rss_kb(pid);
+    // what the number is made of: file-backed (code, libraries) against anonymous (heap); a default build also maps WebKit/GTK
+    // and, through them, the GPU driver (about 40 MB), which the native-only build never loads
+    let roll = std::fs::read_to_string(format!("/proc/{pid}/smaps_rollup")).unwrap_or_default();
+    let kb = |k: &str| {
+        roll.lines()
+            .find(|l| l.starts_with(k))
+            .and_then(|l| l.split_whitespace().nth(1))
+            .unwrap_or("?")
+            .to_string()
+    };
+    println!(
+        "uiram: Rss {} kB, Pss {} kB, Anonymous {} kB (rest is file-backed)",
+        kb("Rss:"),
+        kb("Pss:"),
+        kb("Anonymous:")
+    );
+    if std::fs::read_to_string(format!("/proc/{pid}/maps"))
+        .is_ok_and(|m| m.contains("libwebkit2gtk"))
+    {
+        println!("uiram: WARNING the binary links the webview (default features); measure the shipping build: cargo build -p vx-shell --release --no-default-features --features native");
+    }
     let mut samples = vec![];
     if soak_minutes > 0 {
         let end = Instant::now() + Duration::from_secs(soak_minutes * 60);
