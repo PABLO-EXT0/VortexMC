@@ -104,6 +104,25 @@ pub fn visited(hash: &str) {
     });
 }
 
+/// Prism has no Home (its main window is the instance list): Home's hash opens the instances instead.
+pub fn prism_landing(hash: &str) -> String {
+    let path = hash.trim_start_matches('#').split('?').next().unwrap_or("");
+    if matches!(path, "" | "/" | "/home") {
+        "#/instances".into()
+    } else {
+        hash.into()
+    }
+}
+
+/// `prism_landing` when the Prism layout is on, the hash as it is otherwise.
+pub fn landing(hash: &str) -> String {
+    if STATE.with(|s| s.borrow().layout == "prismlayout") {
+        prism_landing(hash)
+    } else {
+        hash.into()
+    }
+}
+
 /// Where closing a Crit modal goes: the last page that was not one.
 pub fn behind() -> String {
     STATE.with(|s| {
