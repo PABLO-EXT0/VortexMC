@@ -721,7 +721,9 @@ pub fn is_clean_click(dx: f64, dy: f64, held_ms: f64) -> bool {
 // ---- skin_model.js ------------------------------------------------------------------------------------------------
 
 const FAST_MS: f64 = 1000.0 / 60.0;
-const IDLE_MS: f64 = 1000.0 / 30.0;
+const IDLE_MS: f64 = 1000.0 / 10.0;
+/// After the last interaction the figure keeps a slow (10 fps) idle animation for this long, then draws nothing until woken.
+const IDLE_TAIL_MS: f64 = 3000.0;
 const BUSY_FOR_MS: f64 = 3000.0;
 const WALK_SPEED: f64 = 0.0032;
 const SWING: f64 = 0.5;
@@ -917,10 +919,25 @@ impl Figure {
         (&self.buf.px, self.buf.w, self.buf.h)
     }
 
+    /// Something is still moving (a drag, the inertia after it, the head following the pointer, a wave, the pose change).
+    fn in_motion(&self) -> bool {
+        self.drag.is_some()
+            || self.spin.abs() > 1e-5
+            || !look_settled(&self.look)
+            || self.wave > 0.0
+            || (if self.held { 1.0 } else { 0.0 } - self.pose_amount).abs() > 0.01
+    }
+
+    /// Nothing moves and the idle tail is over: the owner can stop its timer until the next `wake`.
+    pub fn asleep(&self, now: f64) -> bool {
+        !self.in_motion() && now >= self.busy_until + IDLE_TAIL_MS
+    }
+
     pub fn wants_frame(&self, now: f64) -> bool {
         self.active
+            && !self.asleep(now)
             && now - self.last
-                >= (if now < self.busy_until {
+                >= (if now < self.busy_until || self.in_motion() {
                     FAST_MS
                 } else {
                     IDLE_MS
@@ -1266,6 +1283,18 @@ mod tests {
         assert!(f.wants_frame(400.0));
         f.dispose();
         assert_eq!(f.buffer_bytes(), 0, "closing the viewer frees the buffers");
+    }
+
+    #[test]
+    fn figure_sleeps_after_the_idle_tail_and_wakes_on_interaction() {
+        let mut f = Figure::new(200.0, 300.0, 1.0, skin(64), false, "", None, -0.6, 0.78, 0.0);
+        f.wake(0.0, 0.0);
+        assert!(f.wants_frame(100.0), "slow idle motion right after creation");
+        assert!(!f.asleep(IDLE_TAIL_MS - 1.0));
+        assert!(f.asleep(IDLE_TAIL_MS + 1.0));
+        assert!(!f.wants_frame(IDLE_TAIL_MS + 500.0), "no frames once asleep");
+        f.do_wave(10_000.0);
+        assert!(!f.asleep(10_001.0), "a wave wakes it");
     }
 
     #[test]

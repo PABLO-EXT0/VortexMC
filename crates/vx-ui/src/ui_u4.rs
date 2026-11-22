@@ -1081,6 +1081,7 @@ fn draw_skin(s: &mut State) {
     if let (Some(f), Some(tex)) = (s.fig.as_mut(), tex) {
         f.set_skin(now, tex, slim);
     }
+    wake_fig(s);
     draw_library(s);
 }
 
@@ -1097,6 +1098,7 @@ fn start_skin_figure(s: &mut State) {
     let accent = accent_hex(s);
     let (w_, h_) = (360.0, 460.0);
     let mut f = Figure::new(w_, h_, 1.0, tex, slim, &accent, None, -0.6, 0.78, 0.0);
+    f.wake(ms_now(s), 0.0);
     if let Some(cape) = None::<Texture> {
         f.set_cape(0.0, Some(cape));
     }
@@ -1109,11 +1111,22 @@ fn start_skin_figure(s: &mut State) {
         paint_figure(s, true);
         return;
     }
+    start_fig_timer(s);
+    paint_figure(s, true);
+}
+
+/// The figure draws only while something moves; this restarts its timer after an interaction (see `Figure::asleep`).
+fn start_fig_timer(s: &mut State) {
     s.fig_timer
         .start(TimerMode::Repeated, Duration::from_millis(16), || {
             with(|s| paint_figure(s, false));
         });
-    paint_figure(s, true);
+}
+
+fn wake_fig(s: &mut State) {
+    if s.fig.is_some() && !s.fig_timer.running() {
+        start_fig_timer(s);
+    }
 }
 
 const SCROLL_HOLD: Duration = Duration::from_millis(150);
@@ -1133,12 +1146,18 @@ fn paint_figure(s: &mut State, force: bool) {
     }
     let Some(f) = s.fig.as_mut() else { return };
     if !force && !f.tick(now) {
+        if f.asleep(now) {
+            s.fig_timer.stop();
+        }
         return;
     }
     let t0 = Instant::now();
     let (px, w, h) = f.render(now);
     let img = rgba_image(px, w, h);
     f.measure(t0.elapsed().as_secs_f64() * 1000.0);
+    if f.asleep(now) {
+        s.fig_timer.stop(); // the last frame is on screen: no timer, no CPU, until the next interaction
+    }
     let Some(win) = s.win.upgrade() else { return };
     let u = win.global::<U4>();
     if s.route == "skin" {
@@ -1269,6 +1288,7 @@ pub(crate) fn figure_down(x: f32, y: f32) {
         if let Some(f) = s.fig.as_mut() {
             f.drag_start(now, x as f64, y as f64);
         }
+        wake_fig(s);
     });
 }
 pub(crate) fn figure_move(x: f32, y: f32) {
@@ -1283,6 +1303,7 @@ pub(crate) fn figure_move(x: f32, y: f32) {
                 look_target(x as f64, y as f64, (0.0, 0.0, 360.0, 460.0), (360.0, 460.0));
             f.look_at(now, yaw, pitch);
         }
+        wake_fig(s);
     });
 }
 pub(crate) fn figure_up() {
@@ -1292,6 +1313,7 @@ pub(crate) fn figure_up() {
         if let Some(f) = s.fig.as_mut() {
             f.drag_end(now);
         }
+        wake_fig(s);
     });
 }
 pub(crate) fn figure_click() {
@@ -1300,6 +1322,7 @@ pub(crate) fn figure_click() {
         if let Some(f) = s.fig.as_mut() {
             f.do_wave(now);
         }
+        wake_fig(s);
     });
 }
 pub(crate) fn figure_double() {
@@ -1308,6 +1331,7 @@ pub(crate) fn figure_double() {
         if let Some(f) = s.fig.as_mut() {
             f.toggle_pose(now);
         }
+        wake_fig(s);
     });
 }
 pub(crate) fn figure_key(key: String) {
@@ -1321,6 +1345,7 @@ pub(crate) fn figure_key(key: String) {
                 if let Some(f) = s.fig.as_mut() {
                     f.do_wave(now); // Enter waves (stage.js)
                 }
+                wake_fig(s);
                 return;
             }
             _ => return,
@@ -1328,6 +1353,7 @@ pub(crate) fn figure_key(key: String) {
         if let Some(f) = s.fig.as_mut() {
             f.turn(now, d);
         }
+        wake_fig(s);
     });
 }
 pub(crate) fn figure_size(w: f32, h: f32) {
@@ -1338,7 +1364,9 @@ pub(crate) fn figure_size(w: f32, h: f32) {
         let now = ms_now(s);
         if let Some(f) = s.fig.as_mut() {
             f.resize(now, w as f64, h as f64);
+            f.wake(now, 0.0);
         }
+        wake_fig(s);
     });
 }
 
@@ -2192,6 +2220,7 @@ fn start_home_figure(s: &mut State) {
         0.0,
     );
     let mut f = f;
+    f.wake(s.started.elapsed().as_secs_f64() * 1000.0, 0.0); // a few seconds of slow idle motion, then it sleeps
     if s.home_px.0 > 1.0 && s.home_px.1 > 1.0 {
         let now = s.started.elapsed().as_secs_f64() * 1000.0;
         f.resize(now, s.home_px.0, s.home_px.1);
@@ -2214,6 +2243,7 @@ fn start_home_figure(s: &mut State) {
                     ) {
                         let now = s.started.elapsed().as_secs_f64() * 1000.0;
                         f.set_skin(now, tex, false);
+                        wake_fig(s);
                     }
                 },
             );
@@ -2223,10 +2253,7 @@ fn start_home_figure(s: &mut State) {
         paint_figure(s, true); // reduced motion: one still frame
         return;
     }
-    s.fig_timer
-        .start(TimerMode::Repeated, Duration::from_millis(16), || {
-            with(|s| paint_figure(s, false));
-        });
+    start_fig_timer(s);
     paint_figure(s, true);
 }
 
@@ -2308,6 +2335,7 @@ fn cursor_tick(s: &mut State) {
             if let Some(f) = s.fig.as_mut() {
                 f.look_at(now, yaw, pitch);
             }
+            wake_fig(s);
         }
     });
 }
