@@ -17,6 +17,9 @@ Agents without a screen to look at should use `--watch` or `--shot` and Read the
 `/tmp/claude-1000/display.lock` only for the second it takes to float and size it. Close it when done (Ctrl-C).
 Needs `slint-viewer` 1.18.1 (`~/.local/bin`; install line printed by the script if missing).
 
+Layouts: `vortex` (default), `crit`, `leather`, `xmcl`, `prism`. Themes: `dark` (default), `light`, `prism` (Prism's grey/blue); more go in `THEMES` in `scenes.py`.
+Pages today: `tools/preview.sh --list` (a `*` page has the right layout chrome and the shared component but some of its text/data is still a placeholder: a layout without its own scene for a page uses the default layout's scene under its own chrome). `crit addons` is the View addons dialog. Not covered yet: Horizon (incl. dedicated server tab), instance tabs, Skins, Discover per-mod menu / versions modal, Create Game and News (XMCL), Import, Prism edit-instance pages. Add them in `scenes.py`; the doc above says how.
+
 ## What it runs
 
 The real `shell.slint` `AppWindow`, so every page, layout shell and modal is the production component. The data comes from
