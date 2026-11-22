@@ -23,6 +23,9 @@ pub(crate) struct PrismTab {
     pub addons_tab: u8,
     /// the dialog asked once for the pack lists (its tab counts)
     pub packs_tried: bool,
+    /// Crit/Leather View addons of a Horizon instance: `horizon_native_view` (its mods)
+    pub hz: Option<Value>,
+    pub hz_tried: bool,
 }
 
 fn kind_of(tab: &str) -> Option<Kind> {

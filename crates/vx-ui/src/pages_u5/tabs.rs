@@ -593,14 +593,14 @@ impl Ctl {
         let running = self.page.as_ref().is_some_and(|p| self.running(&p.id));
         let Some(p) = self.page.as_mut() else { return };
         let d = w.global::<IData>();
-        if p.horizon {
+        let crit_view = (crate::layout_crit::on() || crate::skin::leather_on())
+            && crate::layout_leather::addons_view("instance");
+        if p.horizon && !crit_view {
             d.set_mods_title(ss(&t("common.mods")));
             d.set_mods_sub(ss(&t("hmods.project")));
             d.set_mod_rows(model(vec![]));
             return;
         }
-        let crit_view = (crate::layout_crit::on() || crate::skin::leather_on())
-            && crate::layout_leather::addons_view("instance");
         if !crit_view {
             p.prism.addons_tab = 0;
         } else if p.prism.view.is_none() && !p.prism.packs_tried {
@@ -617,6 +617,14 @@ impl Ctl {
         }
         w.global::<crate::shell::ui::LeatherData>()
             .set_addons_tab(i32::from(p.prism.addons_tab));
+        if p.horizon && p.prism.addons_tab == 0 {
+            // a Horizon instance keeps its mods in the dialog too (horizon_native_view)
+            if p.prism.hz.is_none() && !p.prism.hz_tried {
+                p.prism.hz_tried = true;
+                self.crit_load_horizon();
+            }
+            return self.render_crit_horizon(running);
+        }
         let counts = {
             let n = |k: &str| {
                 p.prism
@@ -3516,6 +3524,9 @@ impl Ctl {
         if scope == "mods" && self.crit_packs() {
             return self.crit_pack_act(key, action);
         }
+        if scope == "mods" && self.crit_hz() {
+            return self.crit_hz_act(key, action);
+        }
         let id = self.page_id();
         match scope {
             "mods" => match action {
@@ -3814,6 +3825,150 @@ impl Ctl {
                 }
             },
         );
+    }
+
+    fn crit_hz(&self) -> bool {
+        self.page.as_ref().is_some_and(|p| {
+            p.horizon
+                && p.prism.addons_tab == 0
+                && (crate::layout_crit::on() || crate::skin::leather_on())
+                && crate::layout_leather::addons_view("instance")
+        })
+    }
+
+    fn crit_load_horizon(&mut self) {
+        let id = self.page_id();
+        self.run(
+            crate::u5::call("horizon_native_view", vec![json!(id)]),
+            |c, r| {
+                match r {
+                    Ok(v) => {
+                        if let Some(p) = c.page.as_mut() {
+                            p.prism.hz = Some(v);
+                        }
+                    }
+                    Err(e) => c.toast_error(&e.message),
+                }
+                c.render_mods();
+            },
+        );
+    }
+
+    fn crit_hz_act(&mut self, key: &str, action: &str) {
+        let id = self.page_id();
+        let on = self
+            .page
+            .as_ref()
+            .and_then(|p| p.prism.hz.as_ref())
+            .and_then(|v| v["mods"].as_array())
+            .and_then(|a| a.iter().find(|m| m["file"] == key))
+            .is_some_and(|m| m["enabled"] == true);
+        let call = match action {
+            "toggle" => crate::u5::call(
+                "horizon_native_toggle",
+                vec![json!(id), json!(key), json!(!on)],
+            ),
+            "remove" => crate::u5::call("horizon_native_remove", vec![json!(id), json!(key)]),
+            "reveal" => crate::u5::call("horizon_reveal_mod", vec![json!(id), json!(key)]),
+            _ => return,
+        };
+        self.run(call, |c, r| {
+            if let Err(e) = r {
+                c.toast_error(&e.message);
+            }
+            c.crit_load_horizon();
+        });
+    }
+
+    /// The Mods tab of a Horizon instance in the View addons dialog: one row per mod from `horizon_native_view`.
+    fn render_crit_horizon(&mut self, running: bool) {
+        let Some(w) = self.ui() else { return };
+        let Some(p) = self.page.as_mut() else { return };
+        let d = w.global::<IData>();
+        let all: Vec<Value> = p
+            .prism
+            .hz
+            .as_ref()
+            .and_then(|v| v["mods"].as_array())
+            .cloned()
+            .unwrap_or_default();
+        let q = p.mods.filter.trim().to_lowercase();
+        let list: Vec<&Value> = all
+            .iter()
+            .filter(|m| {
+                q.is_empty()
+                    || format!(
+                        "{} {}",
+                        m["name"].as_str().unwrap_or(""),
+                        m["file"].as_str().unwrap_or("")
+                    )
+                    .to_lowercase()
+                    .contains(&q)
+            })
+            .collect();
+        w.global::<crate::shell::ui::LeatherData>()
+            .set_addons_tab(0);
+        w.global::<crate::shell::ui::LeatherData>()
+            .set_addons_counts(model(vec![ss(&all.len().to_string())]));
+        d.set_mods_title(ss(&t("common.mods")));
+        d.set_mods_sub(ss(&crate::i18n::t_count(
+            "common.mods",
+            list.len() as i64,
+            &[],
+        )));
+        d.set_mods_empty_title(ss(&t("horizon_native.empty_title")));
+        d.set_mods_empty_body(ss(&t("horizon_native.empty_body")));
+        d.set_mods_banner(ss(""));
+        d.set_mods_update_all(ss(""));
+        d.set_mods_check(ss(""));
+        d.set_mod_chips(model(vec![]));
+        d.set_mods_filter_visible(true);
+        let h = mods::ROW_PX;
+        let top = p.mods_scroll - 600.0;
+        let bottom = p.mods_scroll + p.mods_view + 600.0;
+        let first = ((top / h).floor().max(0.0) as usize).min(list.len());
+        let last = ((bottom / h).ceil().max(0.0) as usize).min(list.len());
+        let mut out = vec![];
+        for (i, m) in list.iter().enumerate().take(last).skip(first) {
+            let spec = crate::pages::hz::mods::row(m);
+            let mut ir = row();
+            ir.key = ss(m["file"].as_str().unwrap_or(""));
+            ir.title = ss(m["name"].as_str().unwrap_or(""));
+            ir.extra = ss(m["version"].as_str().unwrap_or(""));
+            ir.sub = ss(&spec.sub);
+            ir.icon = ss("puzzle");
+            ir.toggle = -1;
+            ir.y = i as f32 * h;
+            ir.h = h;
+            ir.badges = model(spec.badges.iter().map(|(k, x)| badge(k, x)).collect());
+            let mut acts = vec![];
+            if m["toggle"] == true {
+                let on = m["enabled"] == true;
+                acts.push(act(
+                    "toggle",
+                    if on { "eye" } else { "eye-off" },
+                    &t(if on {
+                        "packs.turn_off"
+                    } else {
+                        "packs.turn_on"
+                    }),
+                    !running,
+                    false,
+                ));
+            }
+            acts.push(act("reveal", "folder", "", true, false));
+            acts.push(act(
+                "remove",
+                "trash-2",
+                &t("common.remove"),
+                !running,
+                false,
+            ));
+            ir.acts = model(acts);
+            out.push(ir);
+        }
+        d.set_mod_rows(model(out));
+        d.set_mod_total(list.len() as f32 * h);
     }
 
     fn crit_packs(&self) -> bool {
