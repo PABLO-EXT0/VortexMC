@@ -322,7 +322,7 @@ component NewsCarousel inherits Rectangle {
             Text { text: "\u{2022}"; color: Theme.text-3; font-size: 12px; }
             Text { text: U4.log-date; color: Theme.text-2; font-size: 12px; horizontal-stretch: 1; }
         }
-        if root.n > 0: Text { text: U4.log-notes[root.at].text; color: Theme.text-1; font-size: 22px; font-weight: 700; wrap: word-wrap; max-height: 84px; overflow: elide; accessible-role: AccessibleRole.text; }
+        if root.n > 0: Text { text: U4.log-notes[root.at].text; color: Theme.text-1; font-size: root.width < 640px ? 17px : 22px; font-weight: 700; wrap: word-wrap; height: 84px; vertical-alignment: top; overflow: elide; accessible-role: AccessibleRole.text; }
         Text { text: U4.log-title; color: Theme.text-2; font-size: Theme.fs-md; wrap: word-wrap; }
         HorizontalLayout {
             alignment: start;

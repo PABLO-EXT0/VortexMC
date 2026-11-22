@@ -4,7 +4,7 @@
 
 import { Theme, Skin } from "theme.slint";
 import { Icon } from "kit.slint";
-import { IData, ModsTab, WorldsTab, ShotsTabHost, ConsoleTabHost, HealthTab, SheetTab } from "instances.slint";
+import { IData, OverviewTab, ModsTab, WorldsTab, ShotsTabHost, ConsoleTabHost, HealthTab, SheetTab } from "instances.slint";
 import { CritData, CBtn } from "layout_crit.slint";
 
 export component CritInstance inherits Rectangle {
@@ -81,13 +81,14 @@ export component CritInstance inherits Rectangle {
         }
         Rectangle {
             vertical-stretch: 1;
+            if IData.tab == "overview": OverviewTab { x: 0px; y: 0px; width: parent.width; height: parent.height; }
             if IData.tab == "console": ConsoleTabHost { x: 5px; y: 0px; width: parent.width - 10px; height: parent.height - 6px; }
             if IData.tab == "screenshots": ShotsTabHost { x: 0px; y: 0px; width: parent.width; height: parent.height; }
             if IData.tab == "mods": ModsTab { x: 0px; y: 0px; width: parent.width; height: parent.height; }
             if IData.tab == "worlds": WorldsTab { x: 0px; y: 0px; width: parent.width; height: parent.height; }
             if IData.tab == "health": HealthTab { x: 0px; y: 0px; width: parent.width; height: parent.height; }
             if IData.tab == "appearance": SheetTab { x: 0px; y: 0px; width: parent.width; height: parent.height; groups: IData.appearance-groups; scope: "appearance"; }
-            if IData.tab != "console" && IData.tab != "screenshots" && IData.tab != "mods" && IData.tab != "worlds" && IData.tab != "health" && IData.tab != "appearance": SheetTab { x: 0px; y: 0px; width: parent.width; height: parent.height; groups: IData.settings-groups; scope: "settings"; max-w: 864px; }
+            if IData.tab != "overview" && IData.tab != "console" && IData.tab != "screenshots" && IData.tab != "mods" && IData.tab != "worlds" && IData.tab != "health" && IData.tab != "appearance": SheetTab { x: 0px; y: 0px; width: parent.width; height: parent.height; groups: IData.settings-groups; scope: "settings"; max-w: 864px; }
         }
     }
 }

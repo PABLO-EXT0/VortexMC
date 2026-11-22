@@ -685,7 +685,7 @@ export component LeatherViewAddons inherits Rectangle {
         }
     }
     if !(IData.versions-on && CritData.on): Field {
-        x: 517px; y: 100px; width: 158px; height: 42px;
+        x: 517px; y: 100px; width: min(158px, max(80px, parent.width - 517px - 25px)); height: 42px;
         label: LeatherData.filter-label;
         placeholder: LeatherData.filter-label;
         icon: "search";

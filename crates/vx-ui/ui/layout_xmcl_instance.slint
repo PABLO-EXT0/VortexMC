@@ -191,7 +191,9 @@ export component XmclInstance inherits Rectangle {
                     alignment: start;
                     padding-top: root.overview ? 4px : 0px;
                     for m[i] in XM.meta: Rectangle {
-                        width: mi.preferred-width;
+                        // narrow window: only the first two items, so the header buttons and the Launch pill stay inside
+                        visible: i < 2 || root.width >= 960px;
+                        width: i < 2 || root.width >= 960px ? mi.preferred-width : 0px;
                         if i > 0: Rectangle { x: 0px; width: 1px; background: Skin.rule; }
                         mi := MetaItem { m: m; first: i == 0; }
                     }

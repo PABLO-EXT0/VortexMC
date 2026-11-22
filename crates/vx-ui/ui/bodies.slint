@@ -200,12 +200,17 @@ export component SideTabs inherits Rectangle {
     in property <string> label: "Pages";
     callback chose(string);
     width: Skin.side-w;
+    min-height: 0px;
+    clip: true;
     background: Theme.bg;
     border-width: 1px;
     border-color: Skin.rule;
     accessible-role: AccessibleRole.tab-list;
     accessible-label: root.label;
-    VerticalLayout {
+    Flickable {
+        viewport-height: sl.preferred-height;
+        sl := VerticalLayout {
+        width: parent.width;
         alignment: start;
         for t in root.tabs: row := Rectangle {
             property <bool> on: t.id == root.current;
@@ -226,6 +231,7 @@ export component SideTabs inherits Rectangle {
             }
             ta := TouchArea { enabled: !t.disabled; mouse-cursor: pointer; clicked => { fs.focus(); root.chose(t.id); } }
         }
+    }
     }
     fs := FocusScope {
         key-pressed(e) => {

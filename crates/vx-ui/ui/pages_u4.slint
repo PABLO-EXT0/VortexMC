@@ -801,7 +801,7 @@ component StatTile inherits Rectangle {
         spacing: 2px;
         HorizontalLayout {
             Text { text: root.s.label; color: Theme.text-2; font-size: Theme.fs-sm; horizontal-stretch: 1; overflow: elide; }
-            Icon { name: root.s.icon; size: 16px; tint: Theme.text-3; }
+            if root.width >= 150px: Icon { name: root.s.icon; size: 16px; tint: Theme.text-3; }
         }
         if root.s.loading: Skeleton { width: 40px; height: 22px; }
         if !root.s.loading: Text { text: root.s.value; color: Theme.text-1; font-weight: 700; font-size: Theme.fs-xl; font-family: Theme.font-display; }

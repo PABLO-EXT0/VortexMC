@@ -548,7 +548,7 @@ export component FieldView inherits Rectangle {
                 WrapText { text: root.f.label; ink: Theme.text-1; }
                 WrapText { text: root.f.hint; ink: Theme.text-2; font-size: Theme.fs-sm; }
             }
-            VerticalLayout { alignment: start; Badge { text: root.f.text; kind: root.f.placeholder; dot: true; } }
+            VerticalLayout { alignment: start; horizontal-stretch: 0; HorizontalLayout { alignment: start; Badge { text: root.f.text; kind: root.f.placeholder; dot: true; horizontal-stretch: 0; } } }
         }
         if root.f.kind == "tile": Rectangle {
             height: 52px;
@@ -766,8 +766,8 @@ export component FieldView inherits Rectangle {
                 alignment: center;
                 horizontal-stretch: root.stack ? 1 : root.sheet ? 3 : 0;
                 spacing: root.stack ? 9px : 0px;
-                min-width: root.stack ? 0px : root.setting ? root.ctl-w : root.sheet ? 0px : 220px;
-                max-width: root.stack ? 100000px : root.setting ? root.ctl-w : root.sheet ? 100000px : root.f.kind == "choice" && root.f.options.length > 4 ? 440px : 320px;
+                min-width: root.stack ? 0px : root.f.kind == "switch" ? 52px : root.setting ? root.ctl-w : root.sheet ? 0px : 220px;
+                max-width: root.stack ? 100000px : root.f.kind == "switch" ? 80px : root.setting ? root.ctl-w : root.sheet ? 100000px : root.f.kind == "choice" && root.f.options.length > 4 ? 440px : 320px;
                 if root.stack: WrapText { text: root.f.label; ink: Theme.text-2; font-size: 13px; }
                 if root.f.kind == "select": sel := SelectFace {
                     height: root.ctl-h;
@@ -1240,7 +1240,7 @@ export component DetailsCard inherits Section {
 }
 
 // .inst-split: from 820 px of panel width the page is a main column and a 312 px side column.
-component OverviewTab inherits Flickable {
+export component OverviewTab inherits Flickable {
     property <bool> split: root.width >= 820px;
     content-height: max(mainc.preferred-height, asidec.preferred-height) + Theme.space-4;
     mainc := OverviewMain { x: 0; y: 0; width: root.split ? root.width - 312px - Theme.space-4 : root.width; }
