@@ -6,7 +6,7 @@
 use crate::imgcache::{fit, shrink, ImageCache, Pixels, DEFAULT_BUDGET};
 pub use crate::pages::snap::*;
 use crate::shell::ui::{
-    AppWindow, TabInfo, U6Act, U6ActRow, U6Block, U6Card, U6Data, U6Notice, U6Row, U6Tag,
+    AppWindow, TabInfo, U6Act, U6ActRow, U6Block, U6Card, U6Data, U6Filt, U6Notice, U6Row, U6Tag,
 };
 use slint::{
     ComponentHandle, Image, ModelRc, Rgba8Pixel, SharedPixelBuffer, SharedString, VecModel,
@@ -385,6 +385,32 @@ pub fn apply_with(
     d.set_filter_count(snap.chips.len() as i32);
     d.set_filters(model(rest.iter().map(act_slint).collect()));
     d.set_filter_rows(act_rows(&rest, w));
+    d.set_filt_title(crate::i18n::t("discover.filters").into());
+    d.set_filt_panel(model(
+        rest.iter()
+            .map(|a| {
+                // "Minecraft: 26.3" is a select (heading, value); the incompatible switch carries its state as a tick
+                let toggle = a.id == "incompat";
+                let (heading, value) = if toggle {
+                    (a.label.trim_start_matches("✓ ").to_string(), String::new())
+                } else {
+                    a.label
+                        .split_once(": ")
+                        .map_or((a.label.clone(), String::new()), |(h, v)| {
+                            (h.into(), v.into())
+                        })
+                };
+                U6Filt {
+                    id: a.id.as_str().into(),
+                    kind: if toggle { "toggle" } else { "select" }.into(),
+                    heading: heading.into(),
+                    value: value.into(),
+                    on: a.label.starts_with("✓ "),
+                    enabled: a.enabled,
+                }
+            })
+            .collect(),
+    ));
     d.set_chips(tags(&snap.chips));
     d.set_notices(model(
         snap.notices
@@ -454,8 +480,16 @@ pub fn apply_form(win: &AppWindow, form: Option<&dyn crate::pages::dialogs::Form
     let d = win.global::<U6Data>();
     let Some(f) = form else {
         d.set_dlg_open(false);
+        import_page(win, None);
         return;
     };
+    let page = if crate::layout_crit::on() {
+        f.import_page()
+    } else {
+        None
+    };
+    let paged = page.is_some();
+    import_page(win, page);
     let word = String::new();
     d.set_dlg_title(f.title().into());
     d.set_dlg_shape(f.shape().into());
@@ -471,6 +505,8 @@ pub fn apply_form(win: &AppWindow, form: Option<&dyn crate::pages::dialogs::Form
                 id: b.id.as_str().into(),
                 initial: b.initial.as_str().into(),
                 value: b.value,
+                note: b.note.as_str().into(),
+                btn: b.btn.as_str().into(),
             })
             .collect(),
     ));
@@ -495,7 +531,45 @@ pub fn apply_form(win: &AppWindow, form: Option<&dyn crate::pages::dialogs::Form
     d.set_dlg_selected(f.selected() as i32);
     d.set_dlg_word(word.into());
     d.set_dlg_close_label(crate::i18n::t("common.close").into());
-    d.set_dlg_open(true);
+    d.set_dlg_open(!paged);
+}
+
+/// Crit's Import page (`CritData.import-open`) in place of the wizard's first screen; `None` hands the screen back to the dialog.
+fn import_page(win: &AppWindow, page: Option<crate::pages::dialogs::ImportPage>) {
+    use crate::shell::ui::{CritData, CritImpGroup, CritImpRow, LayoutTheme};
+    let g = win.global::<CritData>();
+    g.set_import_open(page.is_some());
+    win.global::<LayoutTheme>()
+        .set_title_over(if page.is_some() {
+            crate::i18n::t("instances.import").into()
+        } else {
+            SharedString::default()
+        });
+    let Some(p) = page else { return };
+    g.set_imp_state(p.state.into());
+    g.set_imp_groups(model(
+        p.groups
+            .iter()
+            .map(|gr| CritImpGroup {
+                title: crate::i18n::t("critlayout.found.other")
+                    .replace("{launcher}", &gr.launcher)
+                    .replace("{count}", &gr.rows.len().to_string())
+                    .to_uppercase()
+                    .into(),
+                rows: model(
+                    gr.rows
+                        .iter()
+                        .map(|r| CritImpRow {
+                            id: r.id.as_str().into(),
+                            name: r.name.as_str().into(),
+                            line: r.line.as_str().into(),
+                            enabled: !r.disabled,
+                        })
+                        .collect(),
+                ),
+            })
+            .collect(),
+    ));
 }
 
 /// Only the buttons of the open dialog (typing must not rebuild the fields).

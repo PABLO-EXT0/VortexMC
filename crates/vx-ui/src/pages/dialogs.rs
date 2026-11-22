@@ -13,7 +13,7 @@ use std::sync::{Arc, Mutex};
 
 #[derive(Debug, Clone, PartialEq, Default)]
 pub struct Blk {
-    /// text | dim | warn | mono | heading | kv | banner-<kind> | item | check | input | type | select | link | progress
+    /// text | dim | warn | mono | heading | kv | banner-<kind> | item | check | input | type | select | link | progress | version
     pub kind: &'static str,
     pub title: String,
     pub text: String,
@@ -23,6 +23,9 @@ pub struct Blk {
     pub value: f32,
     /// The current value of an input.
     pub initial: String,
+    /// `version` rows: the line under the facts (why it cannot be installed, or what is checked), and the button's label.
+    pub note: String,
+    pub btn: String,
 }
 
 impl Blk {
@@ -41,6 +44,11 @@ impl Blk {
     }
     pub fn initial(mut self, v: &str) -> Self {
         self.initial = v.into();
+        self
+    }
+    pub fn note(mut self, note: &str, btn: &str) -> Self {
+        self.note = note.into();
+        self.btn = btn.into();
         self
     }
     pub fn checked(mut self, on: bool) -> Self {
@@ -105,6 +113,17 @@ pub trait Form: Send {
     fn press(&mut self, id: &str) -> bool;
     /// The X, Esc, or the dialog was replaced without an answer.
     fn dismissed(&mut self);
+    /// The wizard's source list, drawn as Crit's Import page instead of a dialog.
+    fn import_page(&self) -> Option<ImportPage> {
+        None
+    }
+}
+
+/// What Crit's Import page shows: still looking, nothing found, or the launchers' instances.
+#[derive(Debug, Clone, PartialEq)]
+pub struct ImportPage {
+    pub state: &'static str,
+    pub groups: Vec<super::import::Group>,
 }
 
 // ---- Ask ----
@@ -509,6 +528,7 @@ pub enum WizardCmd {
     Pick(String),
     PickFolder,
     FromZip,
+    FromPack,
     Continue,
     Back,
     Install,
@@ -522,6 +542,7 @@ pub struct WizardForm {
     tx: Sender<WizardCmd>,
     /// What was last drawn: shown (buttons asleep) while the worker holds the wizard on a backend call, so the UI never waits.
     shown: Mutex<(Vec<Blk>, Vec<Act>)>,
+    page: Mutex<Option<ImportPage>>,
 }
 
 impl WizardForm {
@@ -530,6 +551,7 @@ impl WizardForm {
             w,
             tx,
             shown: Mutex::new((vec![], vec![])),
+            page: Mutex::new(None),
         }
     }
 }
@@ -590,6 +612,28 @@ impl Form for WizardForm {
     }
     fn dismissed(&mut self) {
         let _ = self.tx.send(WizardCmd::Done);
+    }
+    fn import_page(&self) -> Option<ImportPage> {
+        let Ok(w) = self.w.try_lock() else {
+            return self.page.lock().unwrap().clone(); // the worker holds the wizard: what was last drawn
+        };
+        let page = match &w.screen {
+            Screen::Loading => Some(ImportPage {
+                state: "loading",
+                groups: vec![],
+            }),
+            Screen::NoSources { .. } => Some(ImportPage {
+                state: "empty",
+                groups: vec![],
+            }),
+            Screen::Sources(g) => Some(ImportPage {
+                state: "ready",
+                groups: g.clone(),
+            }),
+            _ => None,
+        };
+        *self.page.lock().unwrap() = page.clone();
+        page
     }
 }
 
@@ -778,6 +822,7 @@ impl WizardForm {
         let cmd = match id {
             "folder" => WizardCmd::PickFolder,
             "zip" => WizardCmd::FromZip,
+            "pack" => WizardCmd::FromPack,
             "continue" => WizardCmd::Continue,
             "back" => WizardCmd::Back,
             "install" => {
@@ -793,7 +838,10 @@ impl WizardForm {
             "done" => WizardCmd::Done,
             _ => return false,
         };
-        let close = matches!(cmd, WizardCmd::Done | WizardCmd::FromZip);
+        let close = matches!(
+            cmd,
+            WizardCmd::Done | WizardCmd::FromZip | WizardCmd::FromPack
+        );
         let _ = self.tx.send(cmd);
         close
     }

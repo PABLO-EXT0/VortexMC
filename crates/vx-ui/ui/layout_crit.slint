@@ -9,10 +9,28 @@ import { IData, ICard, CardList, FormList, FieldView } from "instances.slint";
 import { SData } from "settings.slint";
 import { U4, Face, AcctRow } from "pages_u4.slint";
 import { LayoutTheme } from "layouts.slint";
+import { U6Data } from "u6.slint";
 import "../assets/crit/DejaVuSansMono.ttf";
+
+export struct CritImpRow { id: string, name: string, line: string, enabled: bool }
+export struct CritImpGroup { title: string, rows: [CritImpRow] }
 
 export global CritData {
     in property <bool> on: false;
+    // the Import page (Importinstance.png): the wizard's source list drawn in place of its dialog
+    in property <bool> import-open: false;
+    in property <string> imp-state: "loading";
+    in property <[CritImpGroup]> imp-groups;
+    in property <string> import-title;
+    in property <string> import-sub;
+    in property <string> folder-label;
+    in property <string> rescan-label;
+    in property <string> file-title;
+    in property <string> pack-label;
+    in property <string> zip-label;
+    in property <string> imp-empty;
+    in property <string> new-skin-label;
+    in property <image> new-skin-dash;
     // the pattern tile (260 px, drawn black; tinted here) and the Home artwork (only loaded while Home is open)
     in property <image> pattern;
     in property <image> art;
@@ -664,6 +682,103 @@ export component CritServers inherits Rectangle {
                 Image { x: 0px; y: 0px; width: parent.width; height: parent.height; source: CritData.servers-dash; colorize: Theme.border; }
                 Icon { name: "server"; size: 32px; tint: Theme.text-2; x: (parent.width - self.width) / 2; y: 45px; }
                 Text { x: 0px; y: 81px; width: parent.width; height: 20px; text: CritData.servers-empty; color: Theme.text-2; font-size: 14px; horizontal-alignment: center; vertical-alignment: center; accessible-role: text; }
+            }
+        }
+    }
+}
+
+// ---- Import (Importinstance.png): the instances other launchers already have, a row each ---------------------------------
+
+export component CritImport inherits Rectangle {
+    background: Theme.bg;
+    property <length> colw: min(root.width - 56px, 980px);
+    CritBack { home: false; }
+    if fl.content-height > fl.height: Rectangle {
+        x: root.width - 7px;
+        width: 5px;
+        border-radius: 3px;
+        background: Theme.text-3.with-alpha(0.35);
+        height: max(30px, root.height * root.height / fl.content-height);
+        y: 4px + (root.height - self.height - 8px) * (-fl.content-y / max(1px, fl.content-height - fl.height));
+    }
+    fl := Flickable {
+        x: (root.width - root.colw) / 2 - (col.preferred-height > root.height ? 7px : 0px);
+        y: 0px;
+        width: root.colw;
+        height: root.height;
+        content-height: col.preferred-height;
+        col := VerticalLayout {
+            x: 0px;
+            y: 0px;
+            width: parent.width;
+            padding-top: 27px;
+            padding-bottom: 28px;
+            spacing: 20px;
+            HorizontalLayout {
+                spacing: 8px;
+                VerticalLayout {
+                    horizontal-stretch: 1;
+                    spacing: 4px;
+                    Text { text: CritData.import-title; color: Theme.text-1; font-size: 22px; font-weight: 700; height: 31px; vertical-alignment: center; accessible-role: text; }
+                    Text { text: CritData.import-sub; color: Theme.text-2; font-size: 14px; height: 22px; vertical-alignment: center; overflow: elide; }
+                }
+                VerticalLayout { alignment: start; CBtn { label: CritData.folder-label; icon: "folder-open"; clicked => { U6Data.act("dialog", "folder", ""); } } }
+                VerticalLayout { alignment: start; CBtn { label: CritData.rescan-label; icon: "refresh-cw"; clicked => { U6Data.act("dialog", "again", ""); } } }
+            }
+            if CritData.imp-state == "loading": Rectangle { height: 72px; border-radius: 14px; background: Theme.surface-1.with-alpha(0.5); }
+            if CritData.imp-state == "empty": Rectangle {
+                height: 120px;
+                border-radius: 16px;
+                background: Theme.surface-1.with-alpha(0.4);
+                border-width: 1px;
+                border-color: Theme.border;
+                Icon { name: "folder-open"; size: 28px; tint: Theme.text-2; x: (parent.width - self.width) / 2; y: 28px; }
+                Text { x: 0px; y: 70px; width: parent.width; height: 20px; text: CritData.imp-empty; color: Theme.text-2; font-size: 14px; horizontal-alignment: center; vertical-alignment: center; accessible-role: text; }
+            }
+            for g in CritData.imp-groups: VerticalLayout {
+                spacing: 11px;
+                HorizontalLayout {
+                    spacing: 8px;
+                    padding-left: 1px;
+                    height: 20px;
+                    Icon { name: "gem"; size: 14px; tint: Theme.text-2; y: (parent.height - self.height) / 2; }
+                    Text { text: g.title; color: Theme.text-2; font-size: 12px; font-weight: 700; letter-spacing: 1.2px; vertical-alignment: center; accessible-role: text; }
+                }
+                for r in g.rows: Rectangle {
+                    height: 72px;
+                    border-radius: 14px;
+                    background: Theme.surface-1.with-alpha(0.82);
+                    border-width: 1px;
+                    border-color: Theme.border;
+                    opacity: r.enabled ? 1 : 0.55;
+                    accessible-role: button;
+                    accessible-label: r.name + ", " + r.line;
+                    accessible-enabled: r.enabled;
+                    accessible-action-default => { if r.enabled { U6Data.act("dialog.link", r.id, ""); } }
+                    Rectangle { background: Theme.text-1; border-radius: 14px; opacity: ra.has-hover && r.enabled ? 0.05 : 0; }
+                    Rectangle { x: 17px; y: 15px; width: 42px; height: 42px; border-radius: 10px; background: Theme.surface-2; Icon { name: "box"; size: 20px; tint: Theme.text-2; x: (parent.width - self.width) / 2; y: (parent.height - self.height) / 2; } }
+                    Text { x: 72px; y: 12px; width: parent.width - 130px; height: 22px; text: r.name; color: Theme.text-1; font-size: 15px; font-weight: 600; vertical-alignment: center; overflow: elide; }
+                    Text { x: 72px; y: 35px; width: parent.width - 130px; height: 18px; text: r.line; color: Theme.text-3; font-size: 12px; vertical-alignment: center; overflow: elide; }
+                    if r.enabled: Icon { name: "chevron-right"; size: 16px; tint: Theme.text-3; x: parent.width - 36px; y: (parent.height - self.height) / 2; }
+                    ra := TouchArea { enabled: r.enabled; mouse-cursor: pointer; clicked => { U6Data.act("dialog.link", r.id, ""); } }
+                }
+            }
+            // what Crit has no page for: a modpack file or an instance zip
+            VerticalLayout {
+                spacing: 11px;
+                HorizontalLayout {
+                    spacing: 8px;
+                    padding-left: 1px;
+                    height: 20px;
+                    Icon { name: "package"; size: 14px; tint: Theme.text-2; y: (parent.height - self.height) / 2; }
+                    Text { text: CritData.file-title.to-uppercase(); color: Theme.text-2; font-size: 12px; font-weight: 700; letter-spacing: 1.2px; vertical-alignment: center; accessible-role: text; }
+                }
+                HorizontalLayout {
+                    spacing: 8px;
+                    alignment: start;
+                    CBtn { label: CritData.pack-label; icon: "package"; clicked => { U6Data.act("dialog", "pack", ""); } }
+                    CBtn { label: CritData.zip-label; icon: "upload"; clicked => { U6Data.act("dialog", "zip", ""); } }
+                }
             }
         }
     }

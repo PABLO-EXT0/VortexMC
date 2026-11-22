@@ -26,9 +26,7 @@
  "test_closing_keeps_downloads_resumable": {
   "rust": "crates/vx-core/tests/ported_core.rs::shutdown_pauses_cancellable_tasks"
  },
- "test_the_ui_server_only_answers_its_own_address": {
-  "rust": "crates/vx-shell/tests/shell.rs::ui_server_serves_modules_and_blocks_traversal_and_foreign_hosts"
- },
+ "test_the_ui_server_only_answers_its_own_address": {"na": "the localhost UI server is gone: the native window calls the bridge in-process (cutover)"},
  "test_console_export_is_redacted": {
   "rust": "crates/vx-game/tests/launch.rs::a_vanilla_instance_launches_end_to_end"
  },

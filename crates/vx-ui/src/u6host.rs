@@ -449,18 +449,36 @@ impl Host {
         });
         let d = win.global::<U6Data>();
         d.set_pick_title(title.into());
+        // the install-target rows read "name · loader · Minecraft x": the first part is the title, the rest the second line
+        let target = which == "target";
+        let menu = which.starts_with("more:");
+        let has_sub = target && options.iter().any(|o| o.1.contains(" · "));
+        d.set_pick_end(menu);
+        d.set_pick_row_h(if has_sub { 52.0 } else { 40.0 });
         d.set_pick_options(slint::ModelRc::new(slint::VecModel::from(
             options
                 .into_iter()
-                .map(|(id, label, on)| crate::shell::ui::U6Act {
+                .map(|(id, label, on)| {
+                    let (label, sub) = match label.split_once(" · ") {
+                        Some((a, b)) if target => (a.to_string(), b.to_string()),
+                        _ => (label, String::new()),
+                    };
+                    let icon = match id.as_str() {
+                        "versions" if menu => "layers",
+                        "view_online" if menu => "external-link",
+                        _ => "",
+                    };
+                    (id, label, sub, icon, on)
+                })
+                .map(|(id, label, sub, icon, on)| crate::shell::ui::U6Act {
                     id: id.into(),
                     label: label.into(),
-                    icon: "".into(),
+                    icon: icon.into(),
                     kind: if on { "on" } else { "" }.into(),
                     enabled: true,
                     busy: false,
                     progress: -1.0,
-                    a11y: "".into(),
+                    a11y: sub.into(),
                 })
                 .collect::<Vec<_>>(),
         )));
@@ -540,6 +558,7 @@ impl Host {
         route_id: &str,
         query: &std::collections::BTreeMap<String, String>,
     ) {
+        let mut dropped = false;
         let gen = {
             let mut st = self.st.lock().unwrap();
             st.gen += 1;
@@ -547,6 +566,13 @@ impl Host {
             st.last_render_scroll = 0.0;
             st.icons.cache.clear(); // leaving a page frees its pictures
             st.loading.clear();
+            // Crit's Import page is no modal: leaving the route closes it
+            if st.form.as_ref().is_some_and(|f| f.import_page().is_some()) {
+                if let Some(mut f) = st.form.take() {
+                    f.dismissed();
+                }
+                dropped = true;
+            }
             let old = std::mem::replace(&mut st.page, PageCtl::None);
             match old {
                 PageCtl::Discover { d, .. } => {
@@ -563,6 +589,9 @@ impl Host {
         let empty =
             !["discover", "packs", "trash", "horizon", "horizon-project"].contains(&id.as_str());
         self.post(move |me, win| {
+            if dropped {
+                u6view::apply_form(win, None);
+            }
             win.global::<U6Data>().set_field_text("".into());
             if empty {
                 u6view::apply(win, &Snap::default(), 0.0, 0.0, 0.0, &mut Icons::default());
@@ -1653,6 +1682,18 @@ impl Host {
                         });
                         break;
                     }
+                    WizardCmd::FromPack => {
+                        w.lock().unwrap().close(api.as_ref());
+                        let (api2, ui2, tasks) = (me.api.clone(), ui.clone(), me.tasks.clone());
+                        std::thread::spawn(move || {
+                            crate::pages::modpacks::import_from_file(
+                                api2.as_ref(),
+                                ui2.as_ref(),
+                                tasks.as_ref(),
+                            )
+                        });
+                        break;
+                    }
                     WizardCmd::Continue => w.lock().unwrap().to_review(),
                     WizardCmd::Back => {
                         let on_review = matches!(
@@ -1786,7 +1827,7 @@ impl Form for VersionsForm {
         self.title.clone()
     }
     fn shape(&self) -> &'static str {
-        "drawer"
+        "wide"
     }
     fn blocks(&self) -> Vec<crate::pages::dialogs::Blk> {
         use crate::pages::dialogs::Blk;
@@ -1798,34 +1839,45 @@ impl Form for VersionsForm {
                 &crate::i18n::t_with("discover_versions.for_target", &[("target", &self.target)]),
             ));
         }
+        let (beta, alpha) = (
+            crate::i18n::t("discover_versions.beta"),
+            crate::i18n::t("discover_versions.alpha"),
+        );
         for r in &self.rows {
-            let mut line = vec![r.sub.clone()];
-            if let Some(h) = &r.hash {
-                line.push(match h {
-                    crate::pages::install::Hash::Checked { label, .. }
-                    | crate::pages::install::Hash::Missing { label, .. } => label.clone(),
-                });
-            }
-            if !r.channel.is_empty() {
-                line.push(r.channel.clone());
-            }
-            if !r.note.is_empty() {
-                line.push(r.note.clone());
-            }
-            if !r.downloadable {
-                line.push(crate::i18n::t("discover_versions.manual_download"));
-            }
-            let mut b = Blk::new(
-                "link",
-                &format!("{}  —  {}", r.title, r.action),
-                &line
-                    .into_iter()
-                    .filter(|x| !x.is_empty())
-                    .collect::<Vec<_>>()
-                    .join(" · "),
-            )
-            .id(&r.id);
-            b.enabled = r.downloadable && r.disabled.is_empty();
+            let installable = r.downloadable && r.disabled.is_empty();
+            // what the row says under its facts: the check that runs on install, or why it cannot be installed
+            let note = if installable {
+                match &r.hash {
+                    Some(
+                        crate::pages::install::Hash::Checked { label, .. }
+                        | crate::pages::install::Hash::Missing { label, .. },
+                    ) => format!(
+                        "{} · {label}",
+                        crate::i18n::t("discover_versions.filter_fits")
+                    ),
+                    None => crate::i18n::t("discover_versions.filter_fits"),
+                }
+            } else if !r.downloadable {
+                crate::i18n::t("discover_versions.manual_download")
+            } else {
+                r.disabled.clone()
+            };
+            let kind = if r.channel.is_empty() {
+                0.0
+            } else if r.channel == beta {
+                1.0
+            } else if r.channel == alpha {
+                2.0
+            } else {
+                1.0
+            };
+            let mut b = Blk::new("version", &r.title, &r.sub)
+                .id(&r.id)
+                .note(&note, &r.action)
+                .checked(installable);
+            b.initial = r.channel.clone();
+            b.value = kind;
+            b.enabled = installable;
             out.push(b);
         }
         out

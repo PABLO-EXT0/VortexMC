@@ -41,9 +41,7 @@
  "test_window_bg_prefers_custom_color": {
   "rust": "crates/vx-shell/tests/appearance_api.rs::window_bg_prefers_custom_color"
  },
- "test_media_route_serves_only_generated_names": {
-  "rust": "crates/vx-shell/tests/shell.rs::ui_server_serves_modules_and_blocks_traversal_and_foreign_hosts"
- },
+ "test_media_route_serves_only_generated_names": {"na": "the localhost UI server is gone: the native window calls the bridge in-process (cutover)"},
  "test_tab_ordering_and_theme_matching": {
   "na": "pure JS over ui/js/routes.js and presets.js run in node; imports no backend, so it keeps running unchanged against any backend (phase 11 harness)"
  },

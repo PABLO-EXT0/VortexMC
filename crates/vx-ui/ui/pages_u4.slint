@@ -175,6 +175,7 @@ export global U4 {
     callback lib-search-edited(string);
     callback lib-card-use(int);
     callback lib-card-side(int);
+    callback lib-new-skin();
     callback lib-more-clicked();
     callback lib-retry-clicked();
     // ---- home
@@ -599,7 +600,18 @@ component AccountsPage inherits Page {
                 HorizontalLayout {
                     spacing: Theme.space-2;
                     Text { text: U4.others-title; color: Theme.text-1; font-size: Theme.fs-lg; font-weight: 600; vertical-alignment: center; }
-                    Badge { text: "" + U4.others.length; y: (parent.height - self.height) / 2; }
+                    // a small round count badge (it used to stretch to the full row)
+                    Rectangle {
+                        y: (parent.height - self.height) / 2;
+                        width: max(24px, cn.preferred-width + Theme.space-3);
+                        height: 24px;
+                        border-radius: 12px;
+                        background: Theme.accent-soft;
+                        accessible-role: AccessibleRole.text;
+                        accessible-label: "" + U4.others.length;
+                        cn := Text { text: "" + U4.others.length; color: Theme.accent-text; font-size: Theme.fs-sm; font-weight: 700; horizontal-alignment: center; vertical-alignment: center; }
+                    }
+                    Rectangle { horizontal-stretch: 1; }
                 }
                 for r[i] in U4.others: AcctRowView {
                     acct: r;
@@ -839,17 +851,17 @@ export component HomeLaunch inherits VerticalLayout {
                 border-top-left-radius: Theme.radius-lg;
                 border-bottom-left-radius: Theme.radius-lg;
                 progress: U4.launch-phase == "preparing" ? U4.launch-fill : -1;
-                preferred-width: 200px;
+                preferred-width: 260px;
                 min-width: 120px;
                 horizontal-stretch: 1;
-                max-width: 200px;
+                max-width: 280px;
                 clicked => { if U4.launch-phase == "running" || U4.launch-phase == "preparing" { U4.home-stop(); } else { U4.home-launch(); } }
             }
             Rectangle {
-                preferred-width: 240px;
+                preferred-width: 300px;
                 min-width: 96px;
                 horizontal-stretch: 1;
-                max-width: 240px;
+                max-width: 320px;
                 clip: true;
                 height: 60px;
                 background: Theme.surface-2;
@@ -985,7 +997,7 @@ component HomeMain inherits VerticalLayout {
                 alignment: start;
                 Card {
                     // the hero: the player in the middle, the name above the Launch control, the quick row under it
-                    height: clamp(360px, Skin.win-h * 0.63, 600px);
+                    height: clamp(420px, Skin.win-h * 0.72, 760px);
                     clip: true;
                     VerticalLayout {
                         padding: Theme.space-5;
@@ -1015,6 +1027,10 @@ component HomeMain inherits VerticalLayout {
                             accessible-role: image;
                             accessible-label: U4.home-figure-label;
                             Image { source: U4.home-figure; y: parent.height * 0.14; width: parent.width; height: parent.height * 0.86; image-fit: contain; }
+                            // the render follows the room the hero gives it (a bigger window, a bigger player)
+                            changed width => { U4.figure-size(min(self.width, 720px) / 1px, min(self.height * 0.86, 640px) / 1px); }
+                            changed height => { U4.figure-size(min(self.width, 720px) / 1px, min(self.height * 0.86, 640px) / 1px); }
+                            init => { U4.figure-size(min(self.width, 720px) / 1px, min(self.height * 0.86, 640px) / 1px); }
             // hero.css .scene-tag: the player's name above the head, a pencil that opens the skin page
             if U4.account-has: Rectangle {
                 x: (parent.width - self.width) / 2;
