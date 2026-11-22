@@ -9,10 +9,6 @@ use vx_core::context::AppContext;
 use vx_core::release_info::APP_NAME;
 use vx_shell::app::App;
 use vx_shell::boot;
-use vx_shell::{dispatch, uiserver};
-
-#[cfg(feature = "gui")]
-mod webview;
 
 /// glibc keeps one malloc arena per thread (up to 8 x cores) and never hands freed pages back: two arenas and a trim after startup
 /// cut the idle resident set of the native UI by several MB. No-op elsewhere.
@@ -64,15 +60,12 @@ fn main() -> ExitCode {
             return ExitCode::from(1);
         }
     };
+    // `--native` is still accepted (old shortcuts), the native window is the only window now.
     #[cfg(feature = "native")]
-    let single = if cli.native {
-        match vx_shell::native::claim(&ctx, &cli) {
-            vx_shell::native::Claim::Second => return ExitCode::SUCCESS,
-            vx_shell::native::Claim::First(l) => Some(l),
-            vx_shell::native::Claim::Unprotected => None,
-        }
-    } else {
-        None
+    let single = match vx_shell::native::claim(&ctx, &cli) {
+        vx_shell::native::Claim::Second => return ExitCode::SUCCESS,
+        vx_shell::native::Claim::First(l) => Some(l),
+        vx_shell::native::Claim::Unprotected => None,
     };
     tracing::info!(target: "vortexmc", "{APP_NAME} {} starting", vx_core::release_info::VERSION);
     let rt = tokio::runtime::Builder::new_multi_thread()
@@ -81,48 +74,15 @@ fn main() -> ExitCode {
         .thread_name("vx-worker")
         .build()
         .expect("tokio runtime");
-    let mut app = App::build(ctx.clone());
-    let dev = std::env::var("VORTEXMC_DEV_HTTP_BRIDGE").as_deref() == Ok("1");
-    let mut dev_events = None;
-    if dev {
-        // development / browser tests only: the bridge over HTTP for a plain browser (uiserver::DevBridge)
-        let (tx, _) = tokio::sync::broadcast::channel::<String>(256);
-        let reg = app.registry.clone();
-        let sub_tx = tx.clone();
-        dev_events = Some(ctx.bus.subscribe(
-            move |name, data| {
-                let _ = sub_tx.send(vx_core::pyjson::dumps(
-                    &serde_json::json!([name, data]),
-                    vx_core::pyjson::Style::Compact,
-                ));
-            },
-            None,
-        ));
-        app.sources.dev_bridge = Some(uiserver::DevBridge {
-            methods: app.registry.names(),
-            call: Arc::new(move |m, a| dispatch::dispatch(&reg, &m, a)),
-            events: tx,
-        });
-        tracing::warn!(target: "vortexmc", "Development HTTP bridge is ON (VORTEXMC_DEV_HTTP_BRIDGE=1)");
-    }
-    let app = Arc::new(app);
+    let app = Arc::new(App::build(ctx.clone()));
     #[cfg(feature = "native")]
-    if cli.native {
-        return vx_shell::native::run(&cli, ctx, app, rt, started, single);
+    {
+        vx_shell::native::run(&cli, ctx, app, rt, started, single)
     }
     #[cfg(not(feature = "native"))]
-    if cli.native {
-        eprintln!("{APP_NAME} was built without the native window.");
-        return ExitCode::from(1);
-    }
-    #[cfg(feature = "gui")]
     {
-        webview::run(&cli, ctx, app, rt, dev, dev_events)
-    }
-    #[cfg(not(feature = "gui"))]
-    {
-        let _ = (dev_events, started);
-        eprintln!("{APP_NAME} was built without the webview window; start it with --native.");
+        let _ = (ctx, app, rt, started);
+        eprintln!("{APP_NAME} was built without its window (the `native` feature).");
         ExitCode::from(1)
     }
 }

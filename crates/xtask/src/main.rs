@@ -1,4 +1,4 @@
-//! `cargo xtask build-ui [--stamp]`, `cargo xtask package [--app-only]`, `cargo xtask licenses`, `cargo xtask ledger check [--upto PHASE]`, `cargo xtask ledger report`,
+//! `cargo xtask package [--app-only]`, `cargo xtask licenses`, `cargo xtask ledger check [--upto PHASE]`, `cargo xtask ledger report`,
 //! `cargo xtask ledger mark --status S [--rust-path P] [--test T] ID...`.
 
 mod licenses;
@@ -19,20 +19,7 @@ fn main() -> ExitCode {
     let dir = root().join("docs/rust-rewrite/ledger");
     let words: Vec<&str> = args.iter().map(String::as_str).collect();
     match words.as_slice() {
-        ["build-ui", rest @ ..] => {
-            // the UI bundle (tools/build_ui.mjs, the port of tools/build_ui.py): `--stamp` prints the sources' hash
-            let status = std::process::Command::new("node")
-                .arg(root().join("tools/build_ui.mjs"))
-                .args(rest)
-                .current_dir(root())
-                .status();
-            match status {
-                Ok(s) if s.success() => ExitCode::SUCCESS,
-                Ok(_) => ExitCode::FAILURE,
-                Err(e) => fail(&format!("could not run node: {e}")),
-            }
-        }
-        ["package", rest @ ..] => finish(package::package(&root(), rest.contains(&"--app-only"), rest.contains(&"--native"))),
+        ["package", rest @ ..] => finish(package::package(&root(), rest.contains(&"--app-only"))),
         ["licenses"] => finish(licenses::collect(&root())),
         ["ledger", "report", ..] => match vx_ledger::load(&dir) {
             Ok(l) => {
@@ -145,7 +132,7 @@ fn main() -> ExitCode {
             let num = |name: &str, d: u64| flag(rest, name).and_then(|v| v.parse().ok()).unwrap_or(d);
             uiram::run(&root(), flag(rest, "--bin"), num("--secs", 12), num("--budget-mb", 120), num("--soak-minutes", 0))
         }
-        _ => fail("usage: cargo xtask build-ui, package [--app-only] [--native], uiram, licenses, or ledger (check [--upto PHASE] | report | mark --status S [--rust-path P] [--test T] [--notes TEXT] ID...)"),
+        _ => fail("usage: cargo xtask package [--app-only] [--native: ignored], uiram, licenses, or ledger (check [--upto PHASE] | report | mark --status S [--rust-path P] [--test T] [--notes TEXT] ID...)"),
     }
 }
 
