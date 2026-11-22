@@ -3643,7 +3643,9 @@ fn install_icons(win: &AppWindow) {
 }
 
 fn wire(u: &U4<'_>) {
-    u.on_scroll_pulse(|| with(|s| s.scroll_at = Some(Instant::now())));
+    u.on_scroll_pulse(|| {
+        with(|s| s.scroll_at = Some(Instant::now()));
+    });
     u.on_acct_use(|id| acct_use(id.to_string()));
     u.on_acct_again(|id| acct_again(id.to_string()));
     u.on_acct_out(|id| acct_out(id.to_string()));
