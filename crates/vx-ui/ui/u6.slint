@@ -367,7 +367,7 @@ component U6CardRowView inherits Rectangle {
                     border-width: 2px;
                     border-color: b.kind == "done" ? Theme.accent : b.kind == "now" ? Theme.accent-text : Theme.text-3;
                     background: b.kind == "done" ? Theme.accent : transparent;
-                    if b.kind == "done": Icon { name: "check"; size: 14px; tint: Theme.on-accent; x: 3px; y: 3px; }
+                    if b.kind == "done": Icon { name: "check"; size: 14px; tint: Theme.on-accent; x: (parent.width - self.width) / 2; y: (parent.height - self.height) / 2; }
                 }
                 Text { text: b.text; color: b.kind == "todo" ? Theme.text-3 : Theme.text-1; font-size: Theme.fs-sm; vertical-alignment: center; overflow: elide; }
                 if i < root.r.badges.length - 1: Rectangle { horizontal-stretch: 1; min-width: 12px; VerticalLayout { alignment: center; Rectangle { height: 2px; background: b.kind == "done" ? Theme.accent : Theme.border; } } }

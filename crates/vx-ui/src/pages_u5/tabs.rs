@@ -1841,6 +1841,28 @@ impl Ctl {
                 .map(|k| ss(&crate::kit::instance_icon::key_name(k)))
                 .collect(),
         );
+        // the picker grid draws each choice: a Lucide sprite name in `icons`, or a pixel block's key in `keys`
+        f.icons = model(
+            keys.iter()
+                .map(|k| {
+                    ss(crate::kit::instance_icon::GLYPHS
+                        .iter()
+                        .find(|g| g.0 == *k)
+                        .map_or("", |g| g.1))
+                })
+                .collect(),
+        );
+        f.keys = model(
+            keys.iter()
+                .map(|k| {
+                    ss(if crate::kit::instance_icon::GLYPHS.iter().any(|g| g.0 == *k) {
+                        ""
+                    } else {
+                        k
+                    })
+                })
+                .collect(),
+        );
         f.current = keys
             .iter()
             .position(|k| *k == current)

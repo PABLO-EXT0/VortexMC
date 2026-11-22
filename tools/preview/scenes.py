@@ -7,7 +7,7 @@ from gen import blank, CACHE
 W, H = (int(v) for v in os.environ.get("PREVIEW_SIZE", "1100x760").split("x"))
 
 LIST = {  # * = chrome and layout are right but some page text/data is still a placeholder (add it to scenes.py)
-    "vortex": ["home", "discover", "discover-target", "discover-more", "discover-versions", "instances", "accounts", "settings"],
+    "vortex": ["home", "discover", "discover-target", "discover-more", "discover-versions", "icon", "horizon", "instances", "accounts", "settings"],
     "crit": ["instances", "addons", "new", "discover", "home*", "accounts*", "settings*"],
     "leather": ["instances", "discover", "home*", "accounts*", "settings*"],
     "xmcl": ["home", "discover", "instances*", "accounts*", "settings*"],
@@ -339,7 +339,24 @@ def xmcl_discover(layout):
     d["XM"] = {**XM_LABELS, "sel": "store"}
     return d
 
-PAGES = {"xmcl_home": xmcl_home, "xmcl_discover": xmcl_discover, "crit_new": crit_new, "prism_instances": prism_instances, "addons": addons_dialog, "settings": settings, "home": home, "discover": discover, "instances": instances, "accounts": accounts, "discover-target": discover_target, "discover-more": discover_more, "discover-versions": discover_versions}
+def icon_dialog(layout):
+    d = instances(layout)
+    names = ["Cube", "Shirt", "Cloth", "Scroll", "Flame", "Hammer", "Circle", "Triangle", "Star", "Hexagon", "Diamond", "Heart", "Cat", "Ghost", "Bolt", "Gem",
+             "Workbench", "Enchanting desk", "Chest", "Furnace", "Grass block"]
+    sprites = ["box", "shirt", "layers", "scroll-text", "flame", "hammer", "circle", "triangle", "star", "hexagon", "diamond", "heart", "cat", "ghost", "zap", "gem"]
+    f = blank("IField", key="icon", kind="radio", label="Icons", enabled=True, current=0, options=names,
+              icons=sprites + [""] * 5, keys=[""] * 16 + ["workbench", "enchanting", "chest", "furnace", "grass"])
+    d.setdefault("IData", {}).update({"dialog-open": True, "dialog-title": "Change icon", "dialog-shape": "modal", "dialog-fields": [f],
+        "dialog-buttons": [blank("IAct", id="cancel", label="Cancel", enabled=True)], "dialog-close-label": "Close"})
+    return d
+
+def horizon(layout):
+    badges = [blank("U6Tag", kind=k, text=t) for k, t in [("done", "Player"), ("done", "Install"), ("done", "Prepare"), ("now", "Play")]]
+    row = blank("U6Row", id="track", kind="track", card=1, badges=badges, x=0, y=0, w=W - 224 - 48, h=44)
+    return {"u6-visible": True, "U6Data": {"page": "horizon", "heading": "Horizon", "subheading": "Native Minecraft in Rust", "state": "ready",
+                                           "rows": [row], "rows-total": 44}}
+
+PAGES = {"xmcl_home": xmcl_home, "xmcl_discover": xmcl_discover, "crit_new": crit_new, "prism_instances": prism_instances, "addons": addons_dialog, "settings": settings, "home": home, "discover": discover, "instances": instances, "accounts": accounts, "discover-target": discover_target, "discover-more": discover_more, "discover-versions": discover_versions, "icon": icon_dialog, "horizon": horizon}
 
 # Theme colours by name (PREVIEW_THEME / the 4th argument). The default (dark) is the Slint default, nothing is set.
 THEMES = {
@@ -359,7 +376,7 @@ def theme_overrides(name):
     return {"Theme": th, "LayoutTheme": lt, "Skin": {"rule": t["rule"]}}
 
 def scene(layout, page):
-    titles = {"home": "Home", "discover": "Discover", "instances": "Instances", "accounts": "Accounts", "settings": "Settings", "discover-target": "Discover", "discover-more": "Discover", "discover-versions": "Discover"}
+    titles = {"home": "Home", "discover": "Discover", "instances": "Instances", "accounts": "Accounts", "settings": "Settings", "discover-target": "Discover", "discover-more": "Discover", "discover-versions": "Discover", "icon": "Instances", "horizon": "Horizon"}
     d = LAYOUTS.get(layout, vortex)(page, titles.get(page, page.capitalize()))
     fn = PAGES.get(layout + "_" + page) or PAGES.get(page)
     if fn:
