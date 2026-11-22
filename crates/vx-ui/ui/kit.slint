@@ -98,11 +98,14 @@ export component AnchoredPopup inherits Rectangle {
     in property <bool> align-end: false;
     callback dismissed;
     property <length> edge: 8px;
-    property <bool> above: root.ay + root.ah + root.gap + root.ph > root.height - root.edge && root.ay - root.gap - root.ph >= root.edge;
+    // the trigger's rectangle is in window coordinates; the layer may sit under a top bar or beside a rail, so shift it to local ones
+    property <length> lx: root.ax - root.absolute-position.x;
+    property <length> ly: root.ay - root.absolute-position.y;
+    property <bool> above: root.ly + root.ah + root.gap + root.ph > root.height - root.edge && root.ly - root.gap - root.ph >= root.edge;
     TouchArea { accessible-role: button; accessible-label: "Close"; clicked => { root.dismissed(); } }
     Rectangle {
-        x: clamp(root.align-end ? root.ax + root.aw - root.pw : root.ax, root.edge, max(root.edge, root.width - root.pw - root.edge));
-        y: root.above ? root.ay - root.gap - root.ph : clamp(root.ay + root.ah + root.gap, root.edge, max(root.edge, root.height - root.ph - root.edge));
+        x: clamp(root.align-end ? root.lx + root.aw - root.pw : root.lx, root.edge, max(root.edge, root.width - root.pw - root.edge));
+        y: root.above ? root.ly - root.gap - root.ph : clamp(root.ly + root.ah + root.gap, root.edge, max(root.edge, root.height - root.ph - root.edge));
         width: root.pw;
         height: root.ph;
         @children
@@ -186,7 +189,7 @@ export component Btn inherits Rectangle {
         mouse-cursor: root.live ? pointer : default;
         clicked => { Sfx.cue("click"); root.clicked(); }
     }
-    fs := FocusScope {
+    fs := FocusScope { focus-on-click: false;
         enabled: root.live;
         key-pressed(e) => {
             if e.text == Key.Return || e.text == " " { root.clicked(); return accept; }
@@ -221,7 +224,7 @@ export component ToggleBtn inherits Rectangle {
         Text { text: root.label; color: root.pressed ? Theme.accent-text : Theme.text-1; font-weight: 500; vertical-alignment: center; }
     }
     TouchArea { mouse-cursor: pointer; clicked => { root.pressed = !root.pressed; root.toggled(root.pressed); } }
-    fs := FocusScope { key-pressed(e) => { if e.text == Key.Return || e.text == " " { root.pressed = !root.pressed; root.toggled(root.pressed); return accept; } reject } }
+    fs := FocusScope { focus-on-click: false; key-pressed(e) => { if e.text == Key.Return || e.text == " " { root.pressed = !root.pressed; root.toggled(root.pressed); return accept; } reject } }
     Ring { w: parent.width; h: parent.height; on: fs.has-focus; }
 }
 
@@ -545,7 +548,7 @@ export component TabsRow inherits Rectangle {
             }
             Rectangle { y: parent.height - 2px; height: 2px; background: parent.on ? Theme.accent : transparent; animate background { duration: Theme.dur-2; } }
             TouchArea { enabled: !t.disabled; mouse-cursor: pointer; clicked => { Sfx.cue("click"); root.chose(t.id); } }
-            fs := FocusScope {
+            fs := FocusScope { focus-on-click: false;
                 enabled: !t.disabled;
                 key-pressed(e) => {
                     if e.text == Key.RightArrow { root.key("ArrowRight", t.id); return accept; }
@@ -634,7 +637,7 @@ export component Check inherits Rectangle {
         }
     }
     TouchArea { enabled: !root.disabled; mouse-cursor: pointer; clicked => { root.checked = !root.checked; Sfx.cue(root.checked ? "toggle-on" : "toggle-off"); root.toggled(root.checked); } }
-    fs := FocusScope { enabled: !root.disabled; key-pressed(e) => { if e.text == " " { root.checked = !root.checked; root.toggled(root.checked); return accept; } reject } }
+    fs := FocusScope { focus-on-click: false; enabled: !root.disabled; key-pressed(e) => { if e.text == " " { root.checked = !root.checked; root.toggled(root.checked); return accept; } reject } }
     Ring { w: parent.width; h: parent.height; on: fs.has-focus; r: 6px; }
 }
 
@@ -661,7 +664,7 @@ export component Radio inherits Rectangle {
         WrapText { text: root.label; ink: Theme.text-1; }
     }
     TouchArea { enabled: !root.disabled; mouse-cursor: pointer; clicked => { root.chose(); } }
-    fs := FocusScope { enabled: !root.disabled; key-pressed(e) => { if e.text == " " { root.chose(); return accept; } reject } }
+    fs := FocusScope { focus-on-click: false; enabled: !root.disabled; key-pressed(e) => { if e.text == " " { root.chose(); return accept; } reject } }
     Ring { w: parent.width; h: parent.height; on: fs.has-focus; r: 9px; }
 }
 
@@ -697,7 +700,7 @@ export component Switch inherits Rectangle {
         animate x { duration: Theme.dur-2; easing: ease-out; }
     }
     TouchArea { enabled: !root.disabled; mouse-cursor: pointer; clicked => { root.checked = !root.checked; Sfx.cue(root.checked ? "toggle-on" : "toggle-off"); root.toggled(root.checked); } }
-    fs := FocusScope { enabled: !root.disabled; key-pressed(e) => { if e.text == " " || e.text == Key.Return { root.checked = !root.checked; root.toggled(root.checked); return accept; } reject } }
+    fs := FocusScope { focus-on-click: false; enabled: !root.disabled; key-pressed(e) => { if e.text == " " || e.text == Key.Return { root.checked = !root.checked; root.toggled(root.checked); return accept; } reject } }
     Ring { w: parent.width; h: parent.height; on: fs.has-focus; r: root.height / 2; }
 }
 
@@ -739,7 +742,7 @@ export component SliderBar inherits Rectangle {
         moved => { if self.pressed { root.value = clamp(self.mouse-x / self.width, 0, 1); root.moved(root.value); } }
         clicked => { root.value = clamp(self.mouse-x / self.width, 0, 1); root.moved(root.value); }
     }
-    fs := FocusScope {
+    fs := FocusScope { focus-on-click: false;
         enabled: !root.disabled;
         key-pressed(e) => {
             if e.text == Key.RightArrow || e.text == Key.UpArrow { root.key("ArrowRight"); return accept; }
@@ -825,7 +828,7 @@ export component MenuView inherits Rectangle {
         }
     }
     public function focus-menu() { fs.focus(); }
-    fs := FocusScope {
+    fs := FocusScope { focus-on-click: false;
         key-pressed(e) => {
             if e.text == Key.DownArrow { root.key("ArrowDown"); return accept; }
             if e.text == Key.UpArrow { root.key("ArrowUp"); return accept; }
@@ -873,7 +876,7 @@ export component SelectFace inherits Rectangle {
         Icon { name: "chevron-down"; tint: Theme.text-3; y: (parent.height - self.height) / 2; }
     }
     TouchArea { enabled: !root.disabled; mouse-cursor: pointer; clicked => { root.open(false); } }
-    fs := FocusScope {
+    fs := FocusScope { focus-on-click: false;
         enabled: !root.disabled;
         key-pressed(e) => {
             if e.text == Key.DownArrow || e.text == Key.UpArrow || e.text == Key.Return || e.text == " " { root.open(true); return accept; }
@@ -1298,7 +1301,7 @@ export component PaletteView inherits Rectangle {
         }
         Text { text: root.status; color: Theme.text-3; font-size: Theme.fs-xs; accessible-role: AccessibleRole.text; }
     }
-    fs := FocusScope {
+    fs := FocusScope { focus-on-click: false;
         key-pressed(e) => {
             if e.text == Key.DownArrow { root.key("ArrowDown"); return accept; }
             if e.text == Key.UpArrow { root.key("ArrowUp"); return accept; }
@@ -1363,7 +1366,7 @@ export component ColorPickerView inherits Rectangle {
                 moved => { if self.pressed { root.field-pointer(self.mouse-x, self.mouse-y, self.width, self.height, false); } }
                 clicked => { root.field-pointer(self.mouse-x, self.mouse-y, self.width, self.height, true); }
             }
-            fs := FocusScope {
+            fs := FocusScope { focus-on-click: false;
                 key-pressed(e) => {
                     if e.text == Key.LeftArrow { root.field-key("ArrowLeft", e.modifiers.shift); return accept; }
                     if e.text == Key.RightArrow { root.field-key("ArrowRight", e.modifiers.shift); return accept; }
@@ -1450,7 +1453,7 @@ export component DropBox inherits Rectangle {
         WrapText { text: root.hint; ink: root.state == "error" ? Theme.danger : Theme.text-3; font-size: Theme.fs-sm; horizontal-alignment: center; }
     }
     TouchArea { enabled: !root.disabled; mouse-cursor: pointer; clicked => { root.activated(); } }
-    fs := FocusScope { enabled: !root.disabled; key-pressed(e) => { if e.text == Key.Return || e.text == " " { root.activated(); return accept; } reject } }
+    fs := FocusScope { focus-on-click: false; enabled: !root.disabled; key-pressed(e) => { if e.text == Key.Return || e.text == " " { root.activated(); return accept; } reject } }
     Ring { w: parent.width; h: parent.height; on: fs.has-focus; r: Theme.radius; }
 }
 

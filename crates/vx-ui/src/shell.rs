@@ -428,7 +428,12 @@ impl Shell {
                 if let Some(v) = state.info.as_ref().and_then(|i| i["version"].as_str()) {
                     self.win.set_version(format!("v{v}").into());
                 }
-                let first = session::start_route(&cfg, ROUTES, "").unwrap_or_default();
+                let mut first = session::start_route(&cfg, ROUTES, "").unwrap_or_default();
+                // Prism's main window is the instance list: Home is a page of the "VortexMC" menu there ("#/home")
+                if cfg["ui"]["layout"] == "prismlayout" && matches!(first.as_str(), "" | "#" | "#/")
+                {
+                    first = "#/instances".into();
+                }
                 let nav = self.router.start(&first);
                 self.navigated(&nav);
                 self.apply_scale(None);

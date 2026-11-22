@@ -270,6 +270,7 @@ pub fn window(snap: &Snap, scroll: f32, w: f32, h: f32, icons: &mut Icons) -> Wi
             selected: r.selected,
             has_thumb: pic.is_some(),
             thumb: pic.unwrap_or_default(),
+            letter: r.letter.as_str().into(),
             rank: r.rank.as_str().into(),
             tabs: model(
                 r.tabs

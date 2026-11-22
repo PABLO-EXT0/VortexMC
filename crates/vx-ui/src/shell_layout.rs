@@ -106,7 +106,14 @@ pub fn visited(hash: &str) {
 
 /// Where closing a Crit modal goes: the last page that was not one.
 pub fn behind() -> String {
-    STATE.with(|s| s.borrow().behind.get().to_string())
+    STATE.with(|s| {
+        let s = s.borrow();
+        // Prism has no Home window to fall back to: closing a page of the "VortexMC" menu shows the instance list
+        match s.behind.get() {
+            "#/" | "" if s.layout == "prismlayout" => "#/instances".into(),
+            b => b.to_string(),
+        }
+    })
 }
 
 /// The hash a header arrow goes to (`-1` back, `1` forward).
