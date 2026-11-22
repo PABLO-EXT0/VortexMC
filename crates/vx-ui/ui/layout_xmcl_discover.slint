@@ -99,7 +99,7 @@ component LoaderItem inherits Rectangle {
     in property <string> label;
     in property <string> icon;
     height: 36px;
-    border-radius: 6px;
+    border-radius: 12px;
     background: U6Data.xd-loader == root.id ? Theme.accent-soft : (area.has-hover ? Theme.text-1.with-alpha(0.06) : transparent);
     accessible-role: button;
     accessible-label: root.label;
@@ -143,7 +143,7 @@ component CatItem inherits Rectangle {
     in property <string> label;
     in property <bool> on;
     height: 32px;
-    border-radius: 6px;
+    border-radius: 12px;
     background: root.on ? Theme.accent-soft : (area.has-hover ? Theme.text-1.with-alpha(0.06) : transparent);
     accessible-role: button;
     accessible-label: root.label;

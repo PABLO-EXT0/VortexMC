@@ -224,7 +224,7 @@ component SysBtn inherits Rectangle {
     callback clicked;
     height: 26px;
     width: row.preferred-width + Theme.space-2 * 2;
-    border-radius: Theme.radius-sm;
+    border-radius: 13px;
     background: area.has-hover ? Theme.text-1.with-alpha(0.08) : transparent;
     accessible-role: button;
     accessible-label: root.label;
@@ -309,7 +309,7 @@ component NewsCarousel inherits Rectangle {
         width: parent.width * 0.54;
         background: @linear-gradient(135deg, #1b0a3a 0%, #07021a 100%);
         MI { name: "scroll-text"; size: 96px; tint: Theme.accent; x: (parent.width - self.width) / 2; y: (parent.height - self.height) / 2 - 12px; }
-        Text { y: parent.height - 44px; width: parent.width; text: U4.log-version; color: #ffffffb0; font-size: Theme.fs-md; font-weight: 700; horizontal-alignment: center; }
+        Text { y: parent.height - 76px; width: parent.width; text: U4.log-version; color: #ffffffb0; font-size: Theme.fs-md; font-weight: 700; horizontal-alignment: center; }
     }
     VerticalLayout {
         x: parent.width * 0.577;
@@ -362,18 +362,19 @@ component NewsCarousel inherits Rectangle {
         MI { name: "chevron-right"; size: 24px; tint: Theme.text-1; x: 4px; y: 4px; }
         TouchArea { mouse-cursor: pointer; clicked => { root.cur = mod(root.at + 1, root.n); } }
     }
+    // the dots sit under the picture panel only, so they never run over the text on the right
     HorizontalLayout {
-        y: parent.height - 33px;
+        y: parent.height - 32px;
         height: 16px;
         x: 0px;
-        width: parent.width;
+        width: parent.width * 0.54;
         alignment: center;
-        spacing: 36px;
+        spacing: 20px;
         for i in root.n: Rectangle {
-            width: 12px;
-            height: 12px;
-            border-radius: 6px;
-            background: i == root.at ? Theme.text-2 : #000000a0;
+            width: 10px;
+            height: 10px;
+            border-radius: 5px;
+            background: i == root.at ? #ffffffd0 : #ffffff40;
             accessible-role: button;
             accessible-label: (i + 1) + " / " + root.n;
             accessible-action-default => { root.cur = i; }

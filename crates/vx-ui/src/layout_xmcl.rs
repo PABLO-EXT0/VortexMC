@@ -192,7 +192,10 @@ pub fn instance(win: &AppWindow, inst: &Value, last_played: &str, tiles: &[(Stri
         link: link.into(),
     };
     let mut rows = vec![];
-    if !loader.is_empty() {
+    // a Horizon instance has no loader, but its Mods tab (the Horizon mods page) is the same way in
+    if inst["type"] == "horizon" {
+        rows.push(row("puzzle", t("common.mods"), "mods", String::new()));
+    } else if !loader.is_empty() {
         rows.push(row(
             "puzzle",
             t_count("xmcllayout.mods_enabled", &tile("mods")),

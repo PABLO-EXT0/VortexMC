@@ -60,8 +60,8 @@ impl Ctl {
             alt,
             shift,
         };
-        // a text field has focus: Ctrl+Z and "?" stay with it (typing is not known here: letters without Ctrl are left alone)
-        let typing = !ctrl && !alt;
+        // a text field has focus: Ctrl+Z and "?" stay with it (`TextFocus` is set by the kit's text field)
+        let typing = w.global::<crate::shell::ui::TextFocus>().get_on();
         let Some(a) = shortcuts::resolve(k, typing, dialog_open, can_undo) else {
             return false;
         };

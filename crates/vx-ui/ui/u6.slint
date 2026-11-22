@@ -378,7 +378,8 @@ component U6CardRowView inherits Rectangle {
             HorizontalLayout {
                 spacing: Theme.space-2;
                 if root.r.selectable: Check { checked: root.r.selected; label: root.r.toggle-label; toggled(on) => { root.act("select", root.r.id + (on ? "|1" : "|0")); } }
-                if root.r.toggle != "" && !root.tick: Check { bare: true; checked: root.r.toggle == "on"; label: root.r.toggle-label; toggled(on) => { root.act("toggle", root.r.id + (on ? "|1" : "|0")); } }
+                // a tick box beside text and buttons: all three share one centre line (the buttons are the tallest)
+                if root.r.toggle != "" && !root.tick: VerticalLayout { alignment: center; Check { bare: true; checked: root.r.toggle == "on"; label: root.r.toggle-label; toggled(on) => { root.act("toggle", root.r.id + (on ? "|1" : "|0")); } } }
                 if root.r.has-thumb: Image { source: root.r.thumb; width: 32px; height: 32px; image-fit: contain; }
                 // no picture: the first letter on a tile (horizon_row.js `native-icon`)
                 if !root.r.has-thumb && root.r.letter != "": Rectangle {
@@ -390,7 +391,8 @@ component U6CardRowView inherits Rectangle {
                 }
                 VerticalLayout {
                     horizontal-stretch: 1;
-                    alignment: start;
+                    alignment: root.r.toggle != "" && !root.tick ? center : start;
+                    spacing: 3px; // title, then its lines (snap.rs height_at adds the same)
                     if !root.tick: HorizontalLayout {
                         spacing: 8px;
                         alignment: start;
