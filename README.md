@@ -18,7 +18,7 @@ A modern, fast, secure Minecraft launcher for Windows and Linux, vibecoded for y
 ## Features
 
 ### Launcher
-- Desktop app with a Python backend and a fast HTML/CSS/JS interface
+- Native desktop app written in Rust (Slint window, no browser engine): small, quick to start, low memory
 - Create instances for any Minecraft version, with live console output and one-click launch
 - Automatic Java detection and download for each Minecraft version
 - Parallel, resumable downloads with hash verification and a shared asset and library cache
