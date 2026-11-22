@@ -86,6 +86,8 @@ struct State {
     skin: Option<SkinPage>,
     own: Option<Texture>,
     fig: Option<Figure>,
+    /// The Home hero's last requested render size: the callback can fire before the figure exists, so the figure takes it on creation.
+    home_px: (f64, f64),
     fig_timer: Timer,
     cursor: crate::hero_extra::OutsideCursor,
     cursor_timer: Timer,
@@ -221,6 +223,7 @@ pub fn install(win: &AppWindow, core: Arc<Core>, go: impl Fn(String) + 'static) 
         skin: None,
         own: None,
         fig: None,
+        home_px: (0.0, 0.0),
         fig_timer: Timer::default(),
         cursor: Default::default(),
         cursor_timer: Timer::default(),
@@ -1321,6 +1324,9 @@ pub(crate) fn figure_key(key: String) {
 }
 pub(crate) fn figure_size(w: f32, h: f32) {
     with(|s| {
+        if s.route == "home" {
+            s.home_px = (w as f64, h as f64);
+        }
         let now = ms_now(s);
         if let Some(f) = s.fig.as_mut() {
             f.resize(now, w as f64, h as f64);
@@ -2174,9 +2180,14 @@ fn start_home_figure(s: &mut State) {
         &accent,
         cape,
         -0.6,
-        0.8,
+        0.9, // fills 95% of the render height (the cap): the render itself is sized to the hero
         0.0,
     );
+    let mut f = f;
+    if s.home_px.0 > 1.0 && s.home_px.1 > 1.0 {
+        let now = s.started.elapsed().as_secs_f64() * 1000.0;
+        f.resize(now, s.home_px.0, s.home_px.1);
+    }
     s.fig = Some(f);
     u.set_home_figure_on(true);
     start_cursor_watch(s, &ui);
