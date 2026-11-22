@@ -7,21 +7,11 @@ from gen import blank, CACHE
 W, H = (int(v) for v in os.environ.get("PREVIEW_SIZE", "1100x760").split("x"))
 
 LIST = {  # * = chrome and layout are right but some page text/data is still a placeholder (add it to scenes.py)
-    "vortex": ["home", "discover", "instances", "accounts", "settings", "horizon", "horizon_server", "horizon_mods", "icon"],
-    "crit": ["horizon", "horizon_server", "horizon_mods", "icon", "instances", "addons", "new", "discover", "home*", "accounts*", "settings*"],
-    "leather": ["addons", "horizon", "horizon_server", "horizon_mods", "icon", "instances", "discover", "home*", "accounts*", "settings*"],
-    "xmcl": ["horizon", "horizon_server", "horizon_mods", "icon", "home", "discover", "instances*", "accounts*", "settings*"],
-    "prism": ["horizon", "horizon_server", "horizon_mods", "icon", "instances", "discover*", "settings*", "accounts*"],
-
-    "vortex": ["home", "discover", "instances", "accounts", "settings"],
-    "crit": ["instances", "addons", "new", "discover", "horizon", "home*", "accounts*", "settings*"],
-    "leather": ["instances", "discover", "horizon", "home*", "accounts*", "settings*"],
-
-    "vortex": ["home", "discover", "discover-target", "discover-more", "discover-versions", "icon", "horizon", "instances", "accounts", "settings"],
-    "crit": ["instances", "addons", "new", "discover", "home*", "accounts*", "settings*"],
-    "leather": ["instances", "discover", "home*", "accounts*", "settings*"],
-    "xmcl": ["home", "discover", "instances*", "accounts*", "settings*"],
-    "prism": ["instances", "discover*", "settings*", "accounts*"],
+    "vortex": ["home", "discover", "discover-target", "discover-more", "discover-versions", "instances", "accounts", "settings", "horizon", "horizon_server", "horizon_mods", "icon"],
+    "crit": ["u6dialog", "instances", "addons", "new", "discover", "horizon", "horizon_rows", "horizon_server", "horizon_mods", "icon", "home*", "accounts*", "settings*"],
+    "leather": ["u6dialog", "instances", "addons", "discover", "horizon", "horizon_rows", "horizon_server", "horizon_mods", "icon", "home*", "accounts*", "settings*"],
+    "xmcl": ["home", "discover", "horizon", "horizon_server", "horizon_mods", "icon", "instances*", "accounts*", "settings*"],
+    "prism": ["u6dialog", "instances", "horizon", "horizon_server", "horizon_mods", "icon", "discover*", "settings*", "accounts*"],
 }
 
 def icon(n):
@@ -308,7 +298,7 @@ def addons_page(layout):
     d = discover(layout)
     return d
 
-def horizon(layout):
+def horizon_rows(layout):
     """Horizon mods list: card rows, a picture tile (the _blank tile stands for a real icon) and the letter fallback."""
     mods = [("chop", "Minisign verified", True), ("customhud", "Registry-reviewed", False), ("freecam_plus", "Unsigned", False), ("jei", "Minisign verified", True)]
     rows, y = [blank("U6Row", id="head", kind="header", title="Native mod", card=1, x=0, y=0, w=W - 280, h=44)], 44
@@ -524,29 +514,19 @@ def leather_horizon(layout):
     d["U6Data"]["rows-total"] = y
     return d
 
-PAGES = {"horizon": hz_runtime, "horizon_server": hz_server, "horizon_mods": hz_mods, "icon": icon_dialog, "leather_horizon": leather_horizon,
-         "xmcl_home": xmcl_home, "xmcl_discover": xmcl_discover, "crit_new": crit_new, "prism_instances": prism_instances, "addons": addons_dialog, "settings": settings, "home": home, "discover": discover, "instances": instances, "accounts": accounts}
-
-PAGES = {"horizon": horizon, "xmcl_home": xmcl_home, "xmcl_discover": xmcl_discover, "crit_new": crit_new, "prism_instances": prism_instances, "addons": addons_dialog, "settings": settings, "home": home, "discover": discover, "instances": instances, "accounts": accounts}
-
-def icon_dialog(layout):
+def u6_dialog(layout):
+    """A U6 form (the Import wizard) over the Instances page: it must draw on the window layer in every layout."""
     d = instances(layout)
-    names = ["Cube", "Shirt", "Cloth", "Scroll", "Flame", "Hammer", "Circle", "Triangle", "Star", "Hexagon", "Diamond", "Heart", "Cat", "Ghost", "Bolt", "Gem",
-             "Workbench", "Enchanting desk", "Chest", "Furnace", "Grass block"]
-    sprites = ["box", "shirt", "layers", "scroll-text", "flame", "hammer", "circle", "triangle", "star", "hexagon", "diamond", "heart", "cat", "ghost", "zap", "gem"]
-    f = blank("IField", key="icon", kind="radio", label="Icons", enabled=True, current=0, options=names,
-              icons=sprites + [""] * 5, keys=[""] * 16 + ["workbench", "enchanting", "chest", "furnace", "grass"])
-    d.setdefault("IData", {}).update({"dialog-open": True, "dialog-title": "Change icon", "dialog-shape": "modal", "dialog-fields": [f],
-        "dialog-buttons": [blank("IAct", id="cancel", label="Cancel", enabled=True)], "dialog-close-label": "Close"})
+    merge(d, {"U6Data": {"dlg-open": True, "dlg-title": "Import", "dlg-shape": "form", "dlg-close-label": "Cancel",
+                         "dlg-blocks": [blank("U6Block", kind="text", text="Pick a launcher to import instances from.")],
+                         "dlg-buttons": [blank("U6Act", id="cancel", label="Cancel", kind="secondary", enabled=True)]}})
     return d
 
-def horizon(layout):
-    badges = [blank("U6Tag", kind=k, text=t) for k, t in [("done", "Player"), ("done", "Install"), ("done", "Prepare"), ("now", "Play")]]
-    row = blank("U6Row", id="track", kind="track", card=1, badges=badges, x=0, y=0, w=W - 224 - 48, h=44)
-    return {"u6-visible": True, "U6Data": {"page": "horizon", "heading": "Horizon", "subheading": "Native Minecraft in Rust", "state": "ready",
-                                           "rows": [row], "rows-total": 44}}
+PAGES = {"horizon": hz_runtime, "horizon_rows": horizon_rows, "horizon_server": hz_server, "horizon_mods": hz_mods, "icon": icon_dialog, "leather_horizon": leather_horizon,
+         "u6dialog": u6_dialog, "xmcl_home": xmcl_home, "xmcl_discover": xmcl_discover, "crit_new": crit_new, "prism_instances": prism_instances, "addons": addons_dialog,
+         "settings": settings, "home": home, "discover": discover, "instances": instances, "accounts": accounts,
+         "discover-target": discover_target, "discover-more": discover_more, "discover-versions": discover_versions}
 
-PAGES = {"xmcl_home": xmcl_home, "xmcl_discover": xmcl_discover, "crit_new": crit_new, "prism_instances": prism_instances, "addons": addons_dialog, "settings": settings, "home": home, "discover": discover, "instances": instances, "accounts": accounts, "discover-target": discover_target, "discover-more": discover_more, "discover-versions": discover_versions, "icon": icon_dialog, "horizon": horizon}
 
 # Theme colours by name (PREVIEW_THEME / the 4th argument). The default (dark) is the Slint default, nothing is set.
 THEMES = {
@@ -566,11 +546,9 @@ def theme_overrides(name):
     return {"Theme": th, "LayoutTheme": lt, "Skin": {"rule": t["rule"]}}
 
 def scene(layout, page):
-    titles = {"home": "Home", "discover": "Discover", "instances": "Instances", "accounts": "Accounts", "settings": "Settings"}
-    d = LAYOUTS.get(layout, vortex)(page, titles.get(page, page.replace("_", " ").capitalize()))
-
     titles = {"home": "Home", "discover": "Discover", "instances": "Instances", "accounts": "Accounts", "settings": "Settings", "discover-target": "Discover", "discover-more": "Discover", "discover-versions": "Discover", "icon": "Instances", "horizon": "Horizon"}
-    d = LAYOUTS.get(layout, vortex)(page, titles.get(page, page.capitalize()))
+    base = {"u6dialog": "instances", "horizon_rows": "horizon"}.get(page, page)
+    d = LAYOUTS.get(layout, vortex)(base, titles.get(base, base.replace("_", " ").capitalize()))
     fn = PAGES.get(layout + "_" + page) or PAGES.get(page)
     if fn:
         merge(d, fn(layout))

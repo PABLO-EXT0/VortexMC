@@ -1378,6 +1378,7 @@ component CritInput inherits Rectangle {
     in property <string> label;
     in property <bool> chevron: false;
     callback edited(string);
+    callback chevron-clicked();
     height: 40px;
     border-radius: 10px;
     background: Theme.surface-2;
@@ -1404,7 +1405,11 @@ component CritInput inherits Rectangle {
                 edited => { root.edited(self.text); }
             }
         }
-        if root.chevron: VerticalLayout { alignment: center; Icon { name: "chevron-down"; size: 16px; tint: Theme.text-2; } }
+        if root.chevron: Rectangle {
+            width: 28px;
+            Icon { name: "chevron-down"; size: 16px; tint: Theme.text-2; x: (parent.width - self.width) / 2; y: (parent.height - self.height) / 2; }
+            TouchArea { mouse-cursor: pointer; clicked => { root.chevron-clicked(); } }
+        }
     }
 }
 
@@ -1492,7 +1497,7 @@ export component CritNew inherits Rectangle {
                             if f.key == "version": VerticalLayout {
                                 padding-top: 6px;
                                 spacing: 4px;
-                                CritInput { text: f.text; placeholder: f.placeholder; label: CritData.version-label; chevron: true; height: 43px; edited(v) => { IData.field-edited("dialog", "version", v); } }
+                                vin := CritInput { text: f.text; placeholder: f.placeholder; label: CritData.version-label; chevron: true; height: 43px; edited(v) => { IData.field-edited("dialog", "version", v); } chevron-clicked => { IData.field-open("dialog", "version", vin.absolute-position.x, vin.absolute-position.y, vin.width, vin.height); } }
                                 if f.error != "": Text { text: f.error; color: Theme.danger; font-size: 12px; wrap: word-wrap; }
                             }
                         }

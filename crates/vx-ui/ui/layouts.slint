@@ -10,7 +10,7 @@ import { U4 } from "pages_u4.slint";
 // line, as ONE component whose geometry and colours come from the `LayoutTheme` global. Rust fills the global from the
 // token table (src/shell_layout.rs, src/layouts.rs `chrome`), so switching layout, theme, rail width or glass is a batch
 // of property writes: no recompile and no page rebuild. Glass panels draw a slice of the pre-blurred backdrop texture
-// (src/glass.rs) under their tint, with a sheen that follows the pointer.
+// (src/glass.rs) under their tint. The pointer sheen is removed for now.
 
 export { NavEntry }
 
@@ -367,14 +367,6 @@ component Panel inherits Rectangle {
         source-clip-height: root.height / 1px / LayoutTheme.tex-scale;
     }
     if LayoutTheme.glass-on: Rectangle { background: LayoutTheme.glass-tint; }
-    if LayoutTheme.sheen-on && hover.has-hover: Rectangle {
-        x: hover.mouse-x - 90px;
-        y: hover.mouse-y - 90px;
-        width: 180px;
-        height: 180px;
-        border-radius: 90px;
-        background: @radial-gradient(circle, LayoutTheme.sheen 0%, #ffffff00 100%);
-    }
     hover := TouchArea { mouse-cursor: default; }
     @children
     if root.edge-right: Rectangle { x: parent.width - 1px; width: 1px; background: LayoutTheme.border; }

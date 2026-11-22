@@ -324,6 +324,22 @@ impl Ctl {
                     .collect()
             });
         }
+        if scope == "dialog" {
+            // the open dialog's own select fields (New instance: the Minecraft version)
+            return self
+                .dlg
+                .as_ref()?
+                .fields
+                .iter()
+                .find(|f| f.key == key)
+                .map(|f| {
+                    f.options
+                        .iter()
+                        .enumerate()
+                        .map(|(i, o)| (o.to_string(), i as i32 == f.current))
+                        .collect()
+                });
+        }
         let groups = if scope == "settings" {
             d.get_settings_groups()
         } else {
@@ -1051,6 +1067,23 @@ impl Ctl {
                         ss(&t("prismlayout.col_type")),
                     ]);
                     ver.icons = model(vec![ss("0"), ss("72"), ss("62")]);
+                }
+            }
+            if !prism {
+                // a list under the field (Crit's chevron, the other looks' select): the versions the kind and loader allow
+                if let Some(v) = &s.versions {
+                    let rows = form.version_rows(v);
+                    ver.kind = ss("select");
+                    ver.current = rows
+                        .iter()
+                        .position(|r| r["id"].as_str() == form.picked.as_deref())
+                        .map_or(-1, |i| i as i32);
+                    ver.options = model(
+                        rows.iter()
+                            .take(300)
+                            .map(|r| ss(r["id"].as_str().unwrap_or("")))
+                            .collect::<Vec<_>>(),
+                    );
                 }
             }
             fields.push(ver);

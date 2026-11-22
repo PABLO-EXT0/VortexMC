@@ -416,7 +416,7 @@ component U6CardRowView inherits Rectangle {
     }
 }
 
-component U6DialogView inherits Rectangle {
+export component U6DialogView inherits Rectangle {
     background: Theme.overlay;
     accessible-role: groupbox;
     accessible-label: U6Data.dlg-title;
@@ -867,7 +867,6 @@ export component U6Host inherits Rectangle {
             }
         }
     }
-    if U6Data.dlg-open: U6DialogView { }
     if U6Data.toast-open: ToastView {
         x: parent.width - self.width - Theme.space-5;
         y: parent.height - self.height - Theme.space-5;
