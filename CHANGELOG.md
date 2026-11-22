@@ -4,6 +4,13 @@ All notable changes are listed here. Versions follow [Semantic Versioning](https
 
 ## [Unreleased]
 
+## [1.2.0] - 2026-11-22
+
+### Changed
+- A new native window. VortexMC no longer runs inside a web browser engine: the whole interface is drawn natively, so it starts faster and idles at about 70 MB of memory instead of about 800 MB. The WebView2 runtime (Windows) and WebKitGTK (Linux) are no longer needed.
+- Every app layout and theme is carried over: Crit, Prism, XMCL, Leather and the others, with your colours, accent, density and navigation.
+- Your instances, worlds, accounts and settings are untouched; the installer upgrades the previous version in place.
+
 ## [1.1.0] - 2026-11-13
 
 ### Added
