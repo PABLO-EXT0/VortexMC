@@ -1600,7 +1600,11 @@ impl Host {
             if modpack {
                 crate::pages::modpacks::import_from_file(api.as_ref(), ui.as_ref(), tasks.as_ref());
             } else {
-                crate::pages::modpacks::import_instance_zip(api.as_ref(), ui.as_ref(), tasks.as_ref());
+                crate::pages::modpacks::import_instance_zip(
+                    api.as_ref(),
+                    ui.as_ref(),
+                    tasks.as_ref(),
+                );
             }
         });
     }
