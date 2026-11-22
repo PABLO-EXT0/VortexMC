@@ -476,7 +476,7 @@ impl Host {
         d.set_pick_title(title.into());
         // the install-target rows read "name · loader · Minecraft x": the first part is the title, the rest the second line
         let target = which == "target";
-        let menu = which.starts_with("more:");
+        let menu = which.starts_with("more:") || which == "hzadd";
         let has_sub = target && options.iter().any(|o| o.1.contains(" · "));
         d.set_pick_end(menu);
         d.set_pick_row_h(if has_sub { 52.0 } else { 40.0 });
@@ -518,6 +518,10 @@ impl Host {
             return;
         }
         let (me, id) = (self.clone(), id.to_string());
+        if p.which == "hzadd" {
+            std::thread::spawn(move || me.hz_event("toolbar", &id, ""));
+            return;
+        }
         if let Some(key) = p.which.strip_prefix("more:") {
             let key = key.to_string();
             std::thread::spawn(move || me.card_action(&id, &key));

@@ -120,13 +120,15 @@ pub fn row(m: &Value) -> RowSpec {
     r.desc = note.to_string();
     r.badges = badges;
     r.thumb = st(m, "icon").to_string();
-    if r.thumb.is_empty() {
-        r.letter = st(m, "name")
-            .chars()
-            .next()
-            .map(|c| c.to_uppercase().to_string())
-            .unwrap_or_else(|| "?".into());
+    if st(m, "kind") == "shader" {
+        r.glyph = "sun".into();
     }
+    // always set: it shows while the picture loads and when the fetch fails
+    r.letter = st(m, "name")
+        .chars()
+        .next()
+        .map(|c| c.to_uppercase().to_string())
+        .unwrap_or_else(|| "?".into());
     if bo(m, "toggle") {
         r.toggle = if bo(m, "enabled") { "on" } else { "off" }.into();
         r.toggle_label = tw("horizon_native.turn_on", &[("name", st(m, "name"))]);
@@ -459,11 +461,18 @@ pub fn add_dropped(
 /// The tab's header buttons: browse, add file, add folder, export. (`browse` links to Discover for this instance.)
 pub fn header_acts() -> Vec<ActSpec> {
     vec![
-        ActSpec::new("browse", &tr("horizon_native.browse"), "secondary").icon("compass"),
-        ActSpec::new("add-file", &tr("horizon_native.add_file"), "secondary").icon("upload"),
-        ActSpec::new("add-folder", &tr("horizon_native.add_folder"), "secondary")
-            .icon("folder-open"),
+        // one clear primary button; its menu holds Browse Horizon mods, Add file and Add folder (`add_menu`)
+        ActSpec::new("add", &tr("instance_mods.add_mods"), "primary").icon("plus"),
         ActSpec::new("export", &tr("hmods.export_pack"), "secondary").icon("package"),
+    ]
+}
+
+/// The Add mods button's menu: (id, label) of the toolbar actions it stands for.
+pub fn add_menu() -> Vec<(String, String)> {
+    vec![
+        ("browse".into(), tr("horizon_native.browse")),
+        ("add-file".into(), tr("horizon_native.add_file")),
+        ("add-folder".into(), tr("horizon_native.add_folder")),
     ]
 }
 
@@ -780,12 +789,7 @@ mod tests {
                 .iter()
                 .map(|a| a.label.as_str())
                 .collect::<Vec<_>>(),
-            [
-                "Browse Horizon mods",
-                "Add file",
-                "Add folder",
-                "Export as .hpack"
-            ]
+            ["Add mods", "Export as .hpack"]
         );
     }
 

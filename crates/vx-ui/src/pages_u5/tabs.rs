@@ -647,6 +647,7 @@ impl Ctl {
         d.set_mods_banner(ss(hd.running_banner.as_deref().unwrap_or("")));
         d.set_mods_update_all(ss(hd.update_all.as_deref().unwrap_or("")));
         d.set_mods_check(ss(&hd.check_label));
+        d.set_mods_add_more(ss(""));
         d.set_mods_check_enabled(hd.check_enabled);
         d.set_mods_add(ss(&hd.add_label));
         d.set_mods_busy(p.mods.busy || running);
@@ -3870,6 +3871,19 @@ impl Ctl {
             ),
             "remove" => crate::u5::call("horizon_native_remove", vec![json!(id), json!(key)]),
             "reveal" => crate::u5::call("horizon_reveal_mod", vec![json!(id), json!(key)]),
+            // the dialog's Add mods: Discover for this instance; the second button: the Horizon mods page (Add file, Add folder)
+            "add" => {
+                return self.navigate(&format!(
+                    "#/discover?instance={}",
+                    crate::router::percent_encode(&id)
+                ))
+            }
+            "hz-files" => {
+                return self.navigate(&format!(
+                    "#/horizon?instance={}",
+                    crate::router::percent_encode(&id)
+                ))
+            }
             _ => return,
         };
         self.run(call, |c, r| {
@@ -3921,6 +3935,8 @@ impl Ctl {
         d.set_mods_banner(ss(""));
         d.set_mods_update_all(ss(""));
         d.set_mods_check(ss(""));
+        d.set_mods_add(ss(&t("instance_mods.add_mods")));
+        d.set_mods_add_more(ss(&t("horizon_native.add_file")));
         d.set_mod_chips(model(vec![]));
         d.set_mods_filter_visible(true);
         let h = mods::ROW_PX;
@@ -3936,7 +3952,15 @@ impl Ctl {
             ir.title = ss(m["name"].as_str().unwrap_or(""));
             ir.extra = ss(m["version"].as_str().unwrap_or(""));
             ir.sub = ss(&spec.sub);
-            ir.icon = ss("puzzle");
+            ir.icon = ss(if spec.glyph.is_empty() {
+                "puzzle"
+            } else {
+                &spec.glyph
+            });
+            if spec.glyph.is_empty() {
+                ir.letter = ss(&spec.letter);
+                ir.tint = crate::u6view::tile_tint(&spec.title);
+            }
             ir.toggle = -1;
             ir.y = i as f32 * h;
             ir.h = h;

@@ -285,6 +285,17 @@ impl Host {
         let ui = self.ui_seam();
         let api = self.api.clone();
         let mut load = false;
+        // the Add mods button opens its menu (on the UI thread: the pick popup is anchored by the click)
+        if area == "toolbar" && id == "add" && matches!(ctl, Hz::Mods(_)) {
+            self.post(|me, win| {
+                let opts = mods::add_menu()
+                    .into_iter()
+                    .map(|(i, l)| (i, l, false))
+                    .collect();
+                me.open_pick(win, "hzadd", crate::i18n::t("instance_mods.add_mods"), opts);
+            });
+            return;
+        }
         match ctl {
             Hz::Runtime(c) => match (area, id) {
                 ("tab" | "row.tab", t) => {

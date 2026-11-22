@@ -17,6 +17,8 @@ export struct IRow {
     sub: string,
     extra: string,
     icon: string,
+    letter: string, // a pictureless Horizon mod: its first letter on a tile of `tint`
+    tint: color,
     pic: image,
     has-pic: bool,
     badges: [IBadge],
@@ -181,6 +183,8 @@ export global IData {
     in property <string> mods-last-undo;
     in property <string> mods-update-all;
     in property <string> mods-check;
+    // Horizon instances: the View addons dialog's Add mods button (empty = hidden) and its second button
+    in property <string> mods-add-more;
     in property <bool> mods-check-enabled;
     in property <string> mods-add;
     in property <bool> mods-busy;

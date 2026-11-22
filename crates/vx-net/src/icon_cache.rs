@@ -7,7 +7,8 @@ use std::path::{Path, PathBuf};
 use std::time::Duration;
 use vx_core::security::host_in;
 
-pub const HOSTS: &[&str] = &["cdn.modrinth.com", "forgecdn.net"];
+// horizon-rust.github.io: the Horizon registry's mod and shader icons (the webview showed them straight from there under its CSP)
+pub const HOSTS: &[&str] = &["cdn.modrinth.com", "forgecdn.net", "horizon-rust.github.io"];
 pub const TYPES: &[(&str, &str)] = &[
     ("image/png", ".png"),
     ("image/jpeg", ".jpg"),

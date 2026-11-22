@@ -16,7 +16,7 @@ export struct U6Notice { kind: string, title: string, body: string, act-id: stri
 export struct U6Card { key: string, title: string, meta: string, summary: string, tags: [U6Tag], age: string, icon: image, has-icon: bool, glyph: string, acts: [U6Act], incompatible: bool, prefetch: string, x: length, y: length, w: length, h: length }
 // kind: row | header | note. `toggle`: "" | "on" | "off". Headers and notes use title only.
 export struct U6Row { id: string, kind: string, title: string, sub: string, desc: string, mono: string, badges: [U6Tag], acts: [U6Act], toggle: string, toggle-label: string, selectable: bool, selected: bool,
-    thumb: image, has-thumb: bool, letter: string, rank: string, tabs: [TabInfo], progress: float, card: int, below: bool, act-rows: [U6ActRow], x: length, w: length, y: length, h: length }
+    thumb: image, has-thumb: bool, letter: string, glyph: string, tint: color, rank: string, tabs: [TabInfo], progress: float, card: int, below: bool, act-rows: [U6ActRow], x: length, w: length, y: length, h: length }
 // A dialog body block: kind text | dim | warn | banner-info | banner-warning | banner-danger | banner-success | check | select | type | item | kv
 export struct U6Block { kind: string, title: string, text: string, checked: bool, enabled: bool, id: string, initial: string, value: float, note: string, btn: string }
 // a Discover filter in the panel: select (heading, current value) or toggle (heading, on)
@@ -216,6 +216,21 @@ export component U6CardView inherits Rectangle {
 }
 
 // one list row (packs, trash, worlds): grip/rank/toggle/thumb, title, lines, badges, actions
+// A row's picture: the real one, else a tile in the row's own colour with its icon glyph (shader packs) or first letter
+component RowIcon inherits Rectangle {
+    in property <U6Row> r;
+    in property <length> size: 32px;
+    width: root.size;
+    height: root.size;
+    if root.r.has-thumb: Image { source: root.r.thumb; width: root.size; height: root.size; image-fit: contain; }
+    if !root.r.has-thumb: Rectangle {
+        border-radius: Theme.radius-sm;
+        background: root.r.tint;
+        if root.r.glyph != "": Icon { name: root.r.glyph; size: root.size * 0.58; tint: #101418; x: (parent.width - self.width) / 2; y: (parent.height - self.height) / 2; }
+        if root.r.glyph == "": Text { text: root.r.letter; color: #101418; font-size: root.size * 0.5; font-weight: 700; horizontal-alignment: center; vertical-alignment: center; }
+    }
+}
+
 component U6RowView inherits Rectangle {
     in property <U6Row> r;
     callback act(string, string);
@@ -246,7 +261,7 @@ component U6RowView inherits Rectangle {
         if root.r.selectable: Check { checked: root.r.selected; label: root.r.toggle-label; toggled(on) => { root.act("select", root.r.id + (on ? "|1" : "|0")); } }
         if root.r.rank != "": Text { text: root.r.rank; color: Theme.text-3; font-size: Theme.fs-sm; vertical-alignment: center; min-width: 16px; }
         if root.r.toggle != "": Check { checked: root.r.toggle == "on"; label: root.r.toggle-label; toggled(on) => { root.act("toggle", root.r.id + (on ? "|1" : "|0")); } }
-        if root.r.has-thumb: Image { source: root.r.thumb; width: 18px; height: 18px; image-fit: contain; y: (parent.height - self.height) / 2; }
+        if root.r.has-thumb || root.r.letter != "" || root.r.glyph != "": RowIcon { r: root.r; size: 18px; y: (parent.height - self.height) / 2; }
         Text { text: root.r.title; color: Theme.text-1; font-size: Theme.fs-sm; vertical-alignment: center; overflow: elide; }
         Tags { tags: root.r.badges; }
         Text { text: root.r.mono != "" ? root.r.mono : root.r.desc != "" ? root.r.desc : root.r.sub; color: Theme.text-3; font-size: Theme.fs-sm; vertical-alignment: center; overflow: elide; horizontal-stretch: 1; }
@@ -258,7 +273,7 @@ component U6RowView inherits Rectangle {
         if root.r.selectable: Check { checked: root.r.selected; label: root.r.toggle-label; toggled(on) => { root.act("select", root.r.id + (on ? "|1" : "|0")); } }
         if root.r.rank != "": Text { text: root.r.rank; color: Theme.text-3; vertical-alignment: center; min-width: 20px; }
         if root.r.toggle != "": Check { checked: root.r.toggle == "on"; label: root.r.toggle-label; toggled(on) => { root.act("toggle", root.r.id + (on ? "|1" : "|0")); } }
-        if root.r.has-thumb: Image { source: root.r.thumb; width: 44px; height: 44px; image-fit: contain; y: (parent.height - self.height) / 2; }
+        if root.r.has-thumb || root.r.letter != "" || root.r.glyph != "": RowIcon { r: root.r; size: 44px; y: (parent.height - self.height) / 2; }
         VerticalLayout {
             alignment: center;
             spacing: 2px;
@@ -381,15 +396,7 @@ component U6CardRowView inherits Rectangle {
                 if root.r.selectable: Check { checked: root.r.selected; label: root.r.toggle-label; toggled(on) => { root.act("select", root.r.id + (on ? "|1" : "|0")); } }
                 // a tick box beside text and buttons: all three share one centre line (the buttons are the tallest)
                 if root.r.toggle != "" && !root.tick: VerticalLayout { alignment: center; Check { bare: true; checked: root.r.toggle == "on"; label: root.r.toggle-label; toggled(on) => { root.act("toggle", root.r.id + (on ? "|1" : "|0")); } } }
-                if root.r.has-thumb: Image { source: root.r.thumb; width: 32px; height: 32px; image-fit: contain; }
-                // no picture: the first letter on a tile (horizon_row.js `native-icon`)
-                if !root.r.has-thumb && root.r.letter != "": Rectangle {
-                    width: 32px;
-                    height: 32px;
-                    border-radius: Theme.radius-sm;
-                    background: Theme.surface-3;
-                    Text { text: root.r.letter; color: Theme.text-2; font-weight: 700; horizontal-alignment: center; vertical-alignment: center; }
-                }
+                if root.r.has-thumb || root.r.letter != "" || root.r.glyph != "": RowIcon { r: root.r; size: 32px; y: root.tick ? 0px : (parent.height - self.height) / 2; }
                 VerticalLayout {
                     horizontal-stretch: 1;
                     alignment: root.r.toggle != "" && !root.tick ? center : start;
@@ -673,7 +680,14 @@ export component U6Host inherits Rectangle {
                 Text { text: U6Data.heading; color: Theme.text-1; font-family: Skin.prism ? Theme.font-sans : Theme.font-display; font-size: Skin.prism ? 15px : Theme.fs-xl; font-weight: 700; accessible-role: AccessibleRole.text; }
                 if U6Data.subheading != "": WrapText { text: U6Data.subheading; ink: Theme.text-2; }
             }
-            HorizontalLayout { spacing: Theme.space-2; alignment: end; for a in U6Data.toolbar: ActBtn { a: a; y: 0; clicked => { U6Data.act("toolbar", a.id, ""); } } }
+            HorizontalLayout { spacing: Theme.space-2; alignment: end; for a in U6Data.toolbar: ActBtn { a: a; y: 0; clicked => {
+                // a menu button (Add mods) opens its menu under itself
+                U6Data.pick-ax = self.absolute-position.x;
+                U6Data.pick-ay = self.absolute-position.y;
+                U6Data.pick-aw = self.width;
+                U6Data.pick-ah = self.height;
+                U6Data.act("toolbar", a.id, "");
+            } } }
         }
         if U6Data.note != "": Banner { kind: "info"; body: U6Data.note; }
         // Discover (discover.js): the search is the page, then the content tabs
