@@ -327,8 +327,10 @@ impl ReleaseNotes {
     }
 
     /// The published notes for exactly this version, or None (the page then shows its bundled text). Never fails.
+    /// `"latest"` answers the newest published release instead (Home's changelog card and the News carousel).
     pub fn get(&self, version: &str) -> Option<Value> {
-        if parse_version(version).is_none() || !(self.enabled)() {
+        let latest = version == "latest";
+        if (!latest && parse_version(version).is_none()) || !(self.enabled)() {
             return None;
         }
         let repo = (self.identity)().0.trim().to_string();
@@ -345,8 +347,16 @@ impl ReleaseNotes {
             }
             data
         };
-        data.entries
-            .get(version)
+        let entry = if latest {
+            data.entries
+                .iter()
+                .filter_map(|(v, e)| Some((parse_version(v)?, e)))
+                .max_by(|a, b| a.0.cmp(&b.0))
+                .map(|(_, e)| e)
+        } else {
+            data.entries.get(version)
+        };
+        entry
             .filter(|e| e["sections"].as_array().is_some_and(|s| !s.is_empty()))
             .cloned()
     }

@@ -1710,8 +1710,8 @@ fn open_home(s: &mut State) {
         s.home.stats = r.ok();
         draw_home_static(s);
     });
-    let ver = version.clone();
-    call(s, "get_release_notes", vec![json!(ver)], |s, r| {
+    // the newest published release (GitHub releases feed, 6 h cache, null when offline: the bundled entry stays)
+    call(s, "get_release_notes", vec![json!("latest")], |s, r| {
         if let Some(n) = r.ok().as_ref().and_then(hm::release_notes) {
             s.home.notes = Some(n);
             draw_home_static(s);
