@@ -1025,7 +1025,7 @@ component HomeMain inherits VerticalLayout {
                 alignment: start;
                 Card {
                     // the hero: the player in the middle, the name above the Launch control, the quick row under it
-                    height: clamp(440px, Skin.win-h * 0.84, 1300px);
+                    height: clamp(440px, Skin.win-h - 110px, 1300px);
                     clip: true;
                     VerticalLayout {
                         padding: clamp(Theme.space-4, Skin.win-h * 0.028, 32px);
@@ -1054,11 +1054,11 @@ component HomeMain inherits VerticalLayout {
                             min-height: 220px;
                             accessible-role: image;
                             accessible-label: U4.home-figure-label;
-                            Image { source: U4.home-figure; y: 36px; width: parent.width; height: parent.height - 36px; image-fit: contain; }
+                            Image { source: U4.home-figure; y: 30px; width: parent.width; height: parent.height - 30px; image-fit: contain; }
                             // the render follows the room the hero gives it (a bigger window, a bigger player)
-                            changed width => { U4.figure-size(min(self.width, 1100px) / 1px, max(self.height - 36px, 100px) / 1px); }
-                            changed height => { U4.figure-size(min(self.width, 1100px) / 1px, max(self.height - 36px, 100px) / 1px); }
-                            init => { U4.figure-size(min(self.width, 1100px) / 1px, max(self.height - 36px, 100px) / 1px); }
+                            changed width => { U4.figure-size(min(self.width, 1100px) / 1px, max(self.height - 30px, 100px) / 1px); }
+                            changed height => { U4.figure-size(min(self.width, 1100px) / 1px, max(self.height - 30px, 100px) / 1px); }
+                            init => { U4.figure-size(min(self.width, 1100px) / 1px, max(self.height - 30px, 100px) / 1px); }
             // hero.css .scene-tag: the player's name above the head, a pencil that opens the skin page
             if U4.account-has: Rectangle {
                 x: (parent.width - self.width) / 2;

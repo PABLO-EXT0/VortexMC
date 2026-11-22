@@ -824,7 +824,7 @@ impl Figure {
             css_h: height,
             dpr,
             tier: Tier::Normal,
-            fit: (zoom * 1.06).clamp(0.5, 1.3),
+            fit: (zoom * 1.06).clamp(0.5, 0.95), // above ~0.95 the head and feet leave the bitmap and are cut flat
             lift_px: -lift,
             rim: rim_of(accent),
             yaw: start_yaw,
