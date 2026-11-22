@@ -20,7 +20,5 @@
  "test_boot_query_shape": {
   "rust": "crates/vx-shell/tests/shell.rs::boot_query_and_window_bg_match_python"
  },
- "test_ui_server_serves_modules_and_blocks_traversal": {
-  "rust": "crates/vx-shell/tests/shell.rs::ui_server_serves_modules_and_blocks_traversal_and_foreign_hosts"
- }
+ "test_ui_server_serves_modules_and_blocks_traversal": {"na": "the localhost UI server is gone: the native window calls the bridge in-process (cutover)"}
 }
