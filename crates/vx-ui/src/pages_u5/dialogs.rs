@@ -920,10 +920,9 @@ impl Ctl {
                 move |c, r| {
                     if let Ok(v) = r {
                         let mut s = f2.borrow_mut();
-                        s.builds = v
-                            .as_array()
-                            .cloned()
-                            .unwrap_or_else(|| v["versions"].as_array().cloned().unwrap_or_default());
+                        s.builds = v.as_array().cloned().unwrap_or_else(|| {
+                            v["versions"].as_array().cloned().unwrap_or_default()
+                        });
                         s.form.build = crate::kit::play::pick_build(&s.builds, "")
                             .and_then(|b| b["version"].as_str())
                             .unwrap_or("")
@@ -1341,10 +1340,9 @@ impl Ctl {
                 move |c, r| {
                     if let Ok(v) = r {
                         let mut s = f2.borrow_mut();
-                        s.builds = v
-                            .as_array()
-                            .cloned()
-                            .unwrap_or_else(|| v["versions"].as_array().cloned().unwrap_or_default());
+                        s.builds = v.as_array().cloned().unwrap_or_else(|| {
+                            v["versions"].as_array().cloned().unwrap_or_default()
+                        });
                         s.form.build = crate::kit::play::pick_build(&s.builds, "")
                             .and_then(|b| b["version"].as_str())
                             .unwrap_or("")
