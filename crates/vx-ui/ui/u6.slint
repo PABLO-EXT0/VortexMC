@@ -16,7 +16,7 @@ export struct U6Notice { kind: string, title: string, body: string, act-id: stri
 export struct U6Card { key: string, title: string, meta: string, summary: string, tags: [U6Tag], age: string, icon: image, has-icon: bool, glyph: string, acts: [U6Act], incompatible: bool, prefetch: string, x: length, y: length, w: length, h: length }
 // kind: row | header | note. `toggle`: "" | "on" | "off". Headers and notes use title only.
 export struct U6Row { id: string, kind: string, title: string, sub: string, desc: string, mono: string, badges: [U6Tag], acts: [U6Act], toggle: string, toggle-label: string, selectable: bool, selected: bool,
-    thumb: image, has-thumb: bool, rank: string, tabs: [TabInfo], progress: float, card: int, below: bool, act-rows: [U6ActRow], x: length, w: length, y: length, h: length }
+    thumb: image, has-thumb: bool, letter: string, rank: string, tabs: [TabInfo], progress: float, card: int, below: bool, act-rows: [U6ActRow], x: length, w: length, y: length, h: length }
 // A dialog body block: kind text | dim | warn | banner-info | banner-warning | banner-danger | banner-success | check | select | type | item | kv
 export struct U6Block { kind: string, title: string, text: string, checked: bool, enabled: bool, id: string, initial: string, value: float }
 
@@ -220,7 +220,7 @@ component U6RowView inherits Rectangle {
     if root.r.kind == "header": Text { x: Theme.space-2; text: root.r.title; color: Theme.text-1; font-weight: 600; vertical-alignment: center; }
     if root.r.kind == "tabs": TabsRow { y: 6px; tabs: root.r.tabs; current: root.r.rank; label: "Sections"; chose(id) => { root.act("tab", id); } }
     if root.r.kind == "note": Text { x: Theme.space-2; text: root.r.title; color: Theme.text-3; wrap: word-wrap; vertical-alignment: center; width: parent.width - Theme.space-4; }
-    if root.r.kind == "row" && root.r.rank != "": FocusScope {
+    if root.r.kind == "row" && root.r.rank != "": FocusScope { focus-on-click: false;
         // Alt+Up / Alt+Down move the pack in the order, same as the arrow buttons
         key-pressed(e) => {
             if e.modifiers.alt && e.text == Key.UpArrow { root.act("up", root.r.id); return accept; }
@@ -369,8 +369,16 @@ component U6CardRowView inherits Rectangle {
             HorizontalLayout {
                 spacing: Theme.space-2;
                 if root.r.selectable: Check { checked: root.r.selected; label: root.r.toggle-label; toggled(on) => { root.act("select", root.r.id + (on ? "|1" : "|0")); } }
-                if root.r.toggle != "" && !root.tick: Check { checked: root.r.toggle == "on"; label: root.r.toggle-label; toggled(on) => { root.act("toggle", root.r.id + (on ? "|1" : "|0")); } }
+                if root.r.toggle != "" && !root.tick: Check { bare: true; checked: root.r.toggle == "on"; label: root.r.toggle-label; toggled(on) => { root.act("toggle", root.r.id + (on ? "|1" : "|0")); } }
                 if root.r.has-thumb: Image { source: root.r.thumb; width: 32px; height: 32px; image-fit: contain; }
+                // no picture: the first letter on a tile (horizon_row.js `native-icon`)
+                if !root.r.has-thumb && root.r.letter != "": Rectangle {
+                    width: 32px;
+                    height: 32px;
+                    border-radius: Theme.radius-sm;
+                    background: Theme.surface-3;
+                    Text { text: root.r.letter; color: Theme.text-2; font-weight: 700; horizontal-alignment: center; vertical-alignment: center; }
+                }
                 VerticalLayout {
                     horizontal-stretch: 1;
                     alignment: start;
@@ -476,7 +484,7 @@ component U6DialogView inherits Rectangle {
     }
 }
 
-component U6PickView inherits AnchoredPopup {
+export component U6PickView inherits AnchoredPopup {
     ax: U6Data.pick-ax;
     ay: U6Data.pick-ay;
     aw: U6Data.pick-aw;
@@ -726,7 +734,6 @@ export component U6Host inherits Rectangle {
             }
         }
     }
-    if U6Data.pick-open: U6PickView { }
     if U6Data.dlg-open: U6DialogView { }
     if U6Data.toast-open: ToastView {
         x: parent.width - self.width - Theme.space-5;

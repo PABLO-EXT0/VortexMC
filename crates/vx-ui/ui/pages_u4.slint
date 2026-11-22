@@ -667,7 +667,7 @@ component SkinPage inherits Page {
                     clicked => { U4.figure-click(); }
                     double-clicked => { U4.figure-double(); }
                 }
-                FocusScope {
+                FocusScope { focus-on-click: false;
                     key-pressed(e) => { U4.figure-key(e.text); accept }
                 }
             }
@@ -1438,7 +1438,7 @@ export component PagesU4 inherits Rectangle {
             border-color: Theme.border;
             accessible-role: list;
             accessible-label: U4.launch-menu-label;
-            fs := FocusScope {
+            fs := FocusScope { focus-on-click: false;
                 init => { self.focus(); }
                 key-pressed(e) => { U4.launch-menu-key(e.text); accept }
             }
