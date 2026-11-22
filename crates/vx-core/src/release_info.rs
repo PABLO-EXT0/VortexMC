@@ -11,11 +11,11 @@ pub const MS_SCOPE: &str = "service::user.auth.xboxlive.com::MBI_SSL offline_acc
 pub const DISCORD_CLIENT_ID: &str = "1567595329434427412";
 /// CurseForge is reached only through our own Cloudflare Worker proxy (proxy/), which holds the API key; the launcher
 /// never has one. A release build bakes the Worker URL from `VORTEX_BUILD_CF_PROXY_URL`; override it at run time with
-/// `CURSEFORGE_PROXY_URL`. Until a real URL is set the placeholder keeps CurseForge off (see `Secrets::curseforge_proxy`).
+/// `CURSEFORGE_PROXY_URL`. The default is the project Worker; the placeholder (never the default) would keep CurseForge off (see `Secrets::curseforge_proxy`).
 pub const CURSEFORGE_PROXY_PLACEHOLDER: &str = "https://cf-proxy.example.workers.dev";
 pub const CURSEFORGE_PROXY_URL: &str = match option_env!("VORTEX_BUILD_CF_PROXY_URL") {
     Some(u) => u,
-    None => CURSEFORGE_PROXY_PLACEHOLDER,
+    None => "https://cf-proxy.vortexmc.workers.dev",
 };
 
 /// The public home of the project: Modrinth, CurseForge and Mojang see it in the User-Agent.
