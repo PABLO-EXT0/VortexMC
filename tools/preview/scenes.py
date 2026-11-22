@@ -6,10 +6,12 @@ from gen import blank, CACHE
 
 W, H = (int(v) for v in os.environ.get("PREVIEW_SIZE", "1100x760").split("x"))
 
-LIST = {
-    "prism": ["instances"],
-    "crit": ["home", "instances", "addons", "new"],
+LIST = {  # * = chrome and layout are right but some page text/data is still a placeholder (add it to scenes.py)
     "vortex": ["home", "discover", "instances", "accounts", "settings"],
+    "crit": ["instances", "addons", "new", "discover", "home*", "accounts*", "settings*"],
+    "leather": ["instances", "discover", "home*", "accounts*", "settings*"],
+    "xmcl": ["home", "discover", "instances*", "accounts*", "settings*"],
+    "prism": ["instances", "discover*", "settings*", "accounts*"],
 }
 
 def icon(n):
@@ -266,7 +268,39 @@ def prism_instances(layout):
                       "status-left": names[0], "status-right": "Total playtime: 126 h"},
     }
 
-PAGES = {"prism_instances": prism_instances, "addons": addons_dialog, "settings": settings, "home": home, "discover": discover, "instances": instances, "accounts": accounts}
+def crit_new(layout):
+    d = instances(layout)
+    d["IData"].update({"dialog-open": True, "dialog-shape": "wide", "dialog-title": "New instance",
+                       "dialog-fields": [field("text", "Name", placeholder="My instance", text=""), field("choice", "Version", options=["1.21.4", "1.21.3", "1.20.1"], current=0),
+                                         field("switch", "Show snapshots", on=False)],
+                       "dialog-buttons": [blank("IAct", id="create", label="Create", icon="plus", enabled=True)]})
+    d["CritData"] = {"on": True, "new-title": "New instance", "name-label": "Name", "client-title": "Client mode", "client-sub": "Vanilla, no mod loader",
+                     "loader-label": "Loader", "loaders": ["Vanilla", "Fabric", "Quilt", "Forge", "NeoForge"], "new-loader": 1, "version-label": "Minecraft version",
+                     "snapshots-label": "Show snapshots", "create-button": "Create instance", "back-label": "Back"}
+    return d
+
+XM_LABELS = {"back-label": "Back", "home-label": "Home", "store-label": "Discover", "horizon-label": "Horizon", "all-label": "All", "add-label": "Add",
+             "settings-label": "Settings", "instances-label": "Instances", "search-label": "Search", "tasks-label": "Downloads", "help-label": "Help",
+             "bell-label": "Notifications", "news-title": "News", "read-more": "Read more", "current-title": "Current", "edit-skin-label": "Edit skin",
+             "launch-label": "Launch", "d-source": "Source", "d-sort": "Sort", "d-versions": "Versions", "d-loaders": "Loaders", "d-category": "Category",
+             "d-trending": "Trending", "d-latest": "Latest", "d-browse": "Browse", "d-more": "More", "d-less": "Less", "more-tabs": ["Instances", "Servers", "Right now", "Stats", "Horizon"]}
+
+def xmcl_home(layout):
+    d = home(layout)
+    d["XM"] = {**XM_LABELS, "sel": "home", "insts": [blank("XInst", id=f"i{i}", name=t, initials=t[:2].upper(), mc="1.21.4", loader="Fabric", selected=i == 0) for i, (t, _, _) in enumerate(INSTS[:4])]}
+    d["U4"].update({"route": "home", "log-title": "Changelog", "log-version": "v1.2.0", "log-date": "2026-11-22", "stats-title": "Stats", "servers-title": "Servers",
+                    "hz-title": "Horizon", "hz-sub": "Native Minecraft in Rust", "community-title": "Community"})
+    return d
+
+def xmcl_discover(layout):
+    d = discover(layout)
+    c = d["U6Data"]["cards"]
+    d["U6Data"].update({"xd-on": True, "xd-source": "modrinth", "xd-cats": [blank("U6Act", id=k, label=k.title(), kind="ghost", enabled=True) for k in ["adventure", "tech", "magic", "vanilla+"]],
+                        "xd-trend": [dict(x, x=0, y=0, w=0, h=0) for x in c[:5]], "xd-latest": [dict(x, x=0, y=0, w=0, h=0) for x in c[4:9]]})
+    d["XM"] = {**XM_LABELS, "sel": "store"}
+    return d
+
+PAGES = {"xmcl_home": xmcl_home, "xmcl_discover": xmcl_discover, "crit_new": crit_new, "prism_instances": prism_instances, "addons": addons_dialog, "settings": settings, "home": home, "discover": discover, "instances": instances, "accounts": accounts}
 
 # Theme colours by name (PREVIEW_THEME / the 4th argument). The default (dark) is the Slint default, nothing is set.
 THEMES = {
