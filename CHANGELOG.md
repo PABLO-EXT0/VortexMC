@@ -4,6 +4,12 @@ All notable changes are listed here. Versions follow [Semantic Versioning](https
 
 ## [Unreleased]
 
+## [1.1.1] - 2026-11-22
+
+### Fixed
+- Fixed scaling issue on windows
+- More optimized RAM usage [ Rust rewrite coming soon]
+
 ## [1.1.0] - 2026-11-13
 
 ### Added
