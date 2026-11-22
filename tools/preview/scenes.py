@@ -12,6 +12,12 @@ LIST = {  # * = chrome and layout are right but some page text/data is still a p
     "leather": ["addons", "horizon", "horizon_server", "horizon_mods", "icon", "instances", "discover", "home*", "accounts*", "settings*"],
     "xmcl": ["horizon", "horizon_server", "horizon_mods", "icon", "home", "discover", "instances*", "accounts*", "settings*"],
     "prism": ["horizon", "horizon_server", "horizon_mods", "icon", "instances", "discover*", "settings*", "accounts*"],
+
+    "vortex": ["home", "discover", "instances", "accounts", "settings"],
+    "crit": ["instances", "addons", "new", "discover", "horizon", "home*", "accounts*", "settings*"],
+    "leather": ["instances", "discover", "horizon", "home*", "accounts*", "settings*"],
+    "xmcl": ["home", "discover", "instances*", "accounts*", "settings*"],
+    "prism": ["instances", "discover*", "settings*", "accounts*"],
 }
 
 def icon(n):
@@ -258,6 +264,19 @@ def addons_page(layout):
     d = discover(layout)
     return d
 
+def horizon(layout):
+    """Horizon mods list: card rows, a picture tile (the _blank tile stands for a real icon) and the letter fallback."""
+    mods = [("chop", "Minisign verified", True), ("customhud", "Registry-reviewed", False), ("freecam_plus", "Unsigned", False), ("jei", "Minisign verified", True)]
+    rows, y = [blank("U6Row", id="head", kind="header", title="Native mod", card=1, x=0, y=0, w=W - 280, h=44)], 44
+    for i, (n, sig, pic) in enumerate(mods):
+        rows.append(blank("U6Row", id=n, kind="row", title=n, sub="Horizon registry \u00b7 51.7 kB", badges=[blank("U6Tag", kind="ok", text=sig)],
+                          toggle="on", toggle_label="Turn on " + n, has_thumb=pic, letter="" if pic else n[0].upper(),
+                          acts=[blank("U6Act", id="details", label="", icon="info", kind="ghost", enabled=True, a11y="Details"),
+                                blank("U6Act", id="remove", label="Delete", icon="trash-2", kind="ghost", enabled=True)],
+                          card=3 if i == len(mods) - 1 else 2, x=0, y=y, w=W - 280, h=64))
+        y += 64
+    return {"u6-visible": True, "U6Data": {"page": "horizon", "heading": "Horizon", "state": "ready", "rows": rows, "rows-total": y}}
+
 FAR = "M0 72 L0 44 L60 30 L140 46 L220 28 L300 44 L380 32 L480 40 L480 72 Z"  # PSky takes SVG path commands, not colours
 NEAR = "M0 72 L0 56 L90 50 L200 58 L320 48 L480 56 L480 72 Z"
 SKY = [(FAR, NEAR)] * 5
@@ -463,6 +482,8 @@ def leather_horizon(layout):
 
 PAGES = {"horizon": hz_runtime, "horizon_server": hz_server, "horizon_mods": hz_mods, "icon": icon_dialog, "leather_horizon": leather_horizon,
          "xmcl_home": xmcl_home, "xmcl_discover": xmcl_discover, "crit_new": crit_new, "prism_instances": prism_instances, "addons": addons_dialog, "settings": settings, "home": home, "discover": discover, "instances": instances, "accounts": accounts}
+
+PAGES = {"horizon": horizon, "xmcl_home": xmcl_home, "xmcl_discover": xmcl_discover, "crit_new": crit_new, "prism_instances": prism_instances, "addons": addons_dialog, "settings": settings, "home": home, "discover": discover, "instances": instances, "accounts": accounts}
 
 # Theme colours by name (PREVIEW_THEME / the 4th argument). The default (dark) is the Slint default, nothing is set.
 THEMES = {

@@ -128,7 +128,6 @@ pub fn menu(id: &str, accounts: &[(String, String, bool)]) -> Vec<Entry> {
             e(t("prismlayout.about_layout"), "info", Do::About),
         ],
         "vortex" => vec![
-            e(t("routes.home"), "house", Do::Go("#/home".into())),
             e(t("common.discover"), "compass", Do::Go("#/discover".into())),
             e(t("common.horizon"), "zap", Do::Go("#/horizon".into())),
             e(t("common.trash"), "trash-2", Do::Go("#/trash".into())),

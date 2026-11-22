@@ -71,7 +71,7 @@ pub fn go(hash: &str) {
     let h = hash.to_string();
     let _ = slint::invoke_from_event_loop(move || {
         with_shell(|s| {
-            if let Some(n) = s.router.go(&h) {
+            if let Some(n) = s.router.go(&crate::shell_layout::landing(&h)) {
                 s.navigated(&n);
             }
         });
@@ -553,7 +553,7 @@ fn placement_apply(win: &AppWindow, p: &Placement) {
 /// Navigate to a hash (a page asked for it: a card, a back link, a finished install).
 pub fn go_to(hash: &str) {
     with_shell(|s| {
-        if let Some(n) = s.router.go(hash) {
+        if let Some(n) = s.router.go(&crate::shell_layout::landing(hash)) {
             s.navigated(&n);
         }
     });
@@ -655,7 +655,7 @@ pub fn run(host: NativeHost) -> Result<(), String> {
     });
     crate::ui_u4::install(&win, core.clone(), |hash| {
         with_shell(|s| {
-            if let Some(n) = s.router.go(&hash) {
+            if let Some(n) = s.router.go(&crate::shell_layout::landing(&hash)) {
                 s.navigated(&n);
             }
         });
@@ -684,14 +684,14 @@ pub fn run(host: NativeHost) -> Result<(), String> {
     let weak = win.as_weak();
     crate::shell_layout::install(&win, |hash| {
         with_shell(|s| {
-            if let Some(n) = s.router.go(&hash) {
+            if let Some(n) = s.router.go(&crate::shell_layout::landing(&hash)) {
                 s.navigated(&n);
             }
         });
     });
     crate::shell_layout::install_history(&win, |hash| {
         with_shell(|s| {
-            if let Some(n) = s.router.go(&hash) {
+            if let Some(n) = s.router.go(&crate::shell_layout::landing(&hash)) {
                 s.navigated(&n);
             }
         });
