@@ -954,10 +954,15 @@ component Skyline inherits Rectangle {
     in property <string> near;
     in property <int> lx;
     in property <int> ly;
+    in property <bool> side: false; // list view: the column on the card's left
     in property <color> light: Theme.text-3;
     property <float> k: max(self.width / 480px, self.height / 72px);
     background: Theme.surface-2;
     clip: true;
+    // clip does not follow the card's rounded corners in the software renderer: round the matching corners here
+    border-top-left-radius: Skin.card-r;
+    border-top-right-radius: root.side ? 0px : Skin.card-r;
+    border-bottom-left-radius: root.side ? Skin.card-r : 0px;
     Path { width: 480px * root.k; height: 72px * root.k; x: (root.width - self.width) / 2; y: root.height - self.height; viewbox-width: 480; viewbox-height: 72; commands: root.far; fill: Theme.surface-3.mix(Theme.text-3, 0.8); }
     Path { width: 480px * root.k; height: 72px * root.k; x: (root.width - self.width) / 2; y: root.height - self.height; viewbox-width: 480; viewbox-height: 72; commands: root.near; fill: Theme.surface-1; }
     Rectangle { x: (root.width - 480px * root.k) / 2 + root.lx * 1px * root.k; y: root.height - 72px * root.k + root.ly * 1px * root.k; width: 4px * root.k; height: 4px * root.k; background: root.light; }
@@ -981,6 +986,7 @@ export component InstanceCardView inherits Rectangle {
         y: 0px;
         width: root.list ? 96px : parent.width;
         height: root.list ? parent.height : 60px;
+        side: root.list;
         far: root.c.sky-far;
         near: root.c.sky-near;
         lx: root.c.sky-lx;

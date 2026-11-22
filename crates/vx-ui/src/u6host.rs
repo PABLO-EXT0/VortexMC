@@ -23,6 +23,28 @@ use std::sync::{Arc, Mutex};
 mod u8host;
 
 pub type Go = Arc<dyn Fn(&str) + Send + Sync>;
+const PIC_SLOTS: usize = 6;
+static PIC_BUSY: (Mutex<usize>, std::sync::Condvar) = (Mutex::new(0), std::sync::Condvar::new());
+
+/// One of `PIC_SLOTS` concurrent picture fetches; released on drop.
+struct PicSlot;
+impl PicSlot {
+    fn take() -> Self {
+        let mut n = PIC_BUSY.0.lock().unwrap();
+        while *n >= PIC_SLOTS {
+            n = PIC_BUSY.1.wait(n).unwrap();
+        }
+        *n += 1;
+        PicSlot
+    }
+}
+impl Drop for PicSlot {
+    fn drop(&mut self) {
+        *PIC_BUSY.0.lock().unwrap() -= 1;
+        PIC_BUSY.1.notify_one();
+    }
+}
+
 /// The backend's cached picture for an https URL (`vx_net::icon_cache`): a file path, fetched at most once.
 pub type IconSource = Arc<dyn Fn(&str) -> Option<PathBuf> + Send + Sync>;
 /// Tells the session what Discover wants remembered (`session.remember`).
@@ -247,6 +269,9 @@ impl Host {
             let px = if let Some(id) = key.strip_prefix("pack:") {
                 me.pack_picture(id)
             } else {
+                // Discover asks for ~40 pictures at once (grid, Trending, Latest); all of them racing one 8 s timeout made
+                // the later ones fail and stay blank: at most PIC_SLOTS fetch at a time
+                let _slot = PicSlot::take();
                 // a failed fetch is cached as "no picture" until eviction: one more try rides out a burst of parallel downloads
                 (0..2).find_map(|n| {
                     if n > 0 {
@@ -714,6 +739,10 @@ impl Host {
         {
             let g = d.lock().unwrap();
             (self.remember)(g.remembered());
+        }
+        if reset {
+            // pictures that failed once (a timeout in the first burst) get another try with the new results
+            self.st.lock().unwrap().icons.cache.forget_failed();
         }
         self.snapshot_discover();
         if reset {
