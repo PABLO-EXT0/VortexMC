@@ -89,8 +89,7 @@ macOS is not officially supported yet.
 
 **Requirements**
 - You do not need to install Java. VortexMC downloads the right one for each Minecraft version.
-- Windows: the Microsoft Edge WebView2 runtime (already present on current Windows 10 and 11).
-- Linux: GTK and WebKitGTK for the app window. On Debian and Ubuntu that is usually `python3-gi` and `gir1.2-webkit2-4.1`; package names vary by distribution.
+- Nothing else. The window is native (no browser engine, no WebView2, no GTK or WebKit): Windows 10/11, or Linux with Wayland or X11 and the usual system fonts.
 
 ## Getting started
 

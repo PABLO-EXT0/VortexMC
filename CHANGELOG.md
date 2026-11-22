@@ -1,6 +1,6 @@
 # Changelog
 
-All notable changes are listed here. Versions follow [Semantic Versioning](https://semver.org). The version lives only in `vortexmc/__init__.py`.
+All notable changes are listed here. Versions follow [Semantic Versioning](https://semver.org). The version lives in `Cargo.toml` (`[workspace.package]`) and `vortexmc/__init__.py`.
 
 ## [Unreleased]
 

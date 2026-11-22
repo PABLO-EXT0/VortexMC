@@ -11,13 +11,6 @@ from vortexmc.core.context import AppContext  # noqa: E402
 
 import os  # noqa: E402
 
-if os.environ.get("VX_BACKEND") == "rust":
-    # Browser tests serve the UI through UIServer; with VX_BACKEND=rust they get the Rust binary instead (tests/rustbackend.py).
-    import rustbackend  # noqa: E402
-    import vortexmc.core.uiserver as _uiserver  # noqa: E402
-    _uiserver.UIServer = rustbackend.RustUIServer
-
-
 @pytest.fixture(autouse=True)
 def clean_env(monkeypatch):
     for var in ("VORTEXMC_HOME", "VORTEX_MS_CLIENT_ID", "VORTEX_MS_REDIRECT_URI", "VORTEX_MS_SCOPE", "VORTEX_CF_API_KEY", "VORTEX_DISCORD_CLIENT_ID"):

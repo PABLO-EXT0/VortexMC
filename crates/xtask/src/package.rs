@@ -1,5 +1,5 @@
 //! `cargo xtask package [--app-only]`: the release build (replaces packaging/build.py). Stages `dist/VortexMC/` (the
-//! executable, `ui/` beside it, the licenses), then, where this machine can: the portable archive, the Windows installer
+//! executable, `assets/` with the icons, the licenses), then, where this machine can: the portable archive, the Windows installer
 //! (Inno Setup) or the Linux AppImage. Nothing here signs or uploads anything.
 
 use std::path::{Path, PathBuf};
@@ -38,25 +38,19 @@ fn exe_names() -> (&'static str, &'static str) {
     }
 }
 
-/// `native`: the native-UI build (`--no-default-features --features native`): no webview library, no `ui/` folder, no JS bundle,
-/// no WebView2 in the installer. The window icons travel as `assets/`.
-pub fn package(root: &Path, app_only: bool, native: bool) -> Result<(), String> {
+/// The native-UI build: no `ui/` folder, no JS bundle, no WebView2 in the installer. The window icons travel as `assets/`.
+pub fn package(root: &Path, app_only: bool) -> Result<(), String> {
     let version = vx_core::release_info::VERSION;
     let dist = root.join("dist");
     let app = dist.join("VortexMC");
     let cargo = std::env::var("CARGO").unwrap_or("cargo".into());
 
-    // The Home card's bundled notes come from CHANGELOG.md; the UI bundle from its sources.
+    // The Home card's bundled notes come from CHANGELOG.md.
     let py = std::env::var("VX_PYTHON")
         .unwrap_or(if cfg!(windows) { "python" } else { "python3" }.into());
     run(Command::new(py)
         .arg("packaging/sync_whatsnew.py")
         .current_dir(root))?;
-    if !native {
-        run(Command::new("node")
-            .arg("tools/build_ui.mjs")
-            .current_dir(root))?;
-    }
 
     let mut build = Command::new(&cargo);
     build
@@ -68,11 +62,11 @@ pub fn package(root: &Path, app_only: bool, native: bool) -> Result<(), String> 
             "vx-shell",
             "--bin",
             "vortexmc",
+            "--no-default-features",
+            "--features",
+            "native",
         ])
         .current_dir(root);
-    if native {
-        build.args(["--no-default-features", "--features", "native"]);
-    }
     // CI's secret name; the build bakes it in as release_info::CURSEFORGE_API_KEY. Never printed.
     match std::env::var("VORTEX_CF_API_KEY") {
         Ok(k) if !k.trim().is_empty() => {
@@ -88,18 +82,14 @@ pub fn package(root: &Path, app_only: bool, native: bool) -> Result<(), String> 
     std::fs::create_dir_all(&app).map_err(|e| e.to_string())?;
     std::fs::copy(root.join("target/release").join(built), app.join(shipped))
         .map_err(|e| format!("release build missing: {e}"))?;
-    if native {
-        // the window and tray icons; the pages, scripts and styles are compiled into the executable
-        for icon in ["vortexmc.png", "vortexmc.ico"] {
-            std::fs::create_dir_all(app.join("assets")).map_err(|e| e.to_string())?;
-            std::fs::copy(
-                root.join("vortexmc/ui/assets").join(icon),
-                app.join("assets").join(icon),
-            )
-            .map_err(|e| format!("{icon}: {e}"))?;
-        }
-    } else {
-        copy_tree(&root.join("vortexmc/ui"), &app.join("ui"))?;
+    // the window and tray icons; the pages, scripts and styles are compiled into the executable
+    for icon in ["vortexmc.png", "vortexmc.ico"] {
+        std::fs::create_dir_all(app.join("assets")).map_err(|e| e.to_string())?;
+        std::fs::copy(
+            root.join("vortexmc/ui/assets").join(icon),
+            app.join("assets").join(icon),
+        )
+        .map_err(|e| format!("{icon}: {e}"))?;
     }
     copy_tree(
         &root.join("THIRD_PARTY_LICENSES"),
@@ -110,7 +100,7 @@ pub fn package(root: &Path, app_only: bool, native: bool) -> Result<(), String> 
 
     if !app_only {
         made.push(archive(&dist, version)?);
-        if let Some(extra) = installer(root, &dist, version, native)? {
+        if let Some(extra) = installer(root, &dist, version)? {
             made.push(extra);
         }
     }
@@ -144,7 +134,6 @@ fn installer(
     root: &Path,
     dist: &Path,
     version: &str,
-    native: bool,
 ) -> Result<Option<PathBuf>, String> {
     if cfg!(windows) {
         let known = [
@@ -164,9 +153,6 @@ fn installer(
         let mut cmd = Command::new(iscc);
         if !sign.is_empty() {
             cmd.arg("/DSign").arg(format!("/Ssigntool={sign}"));
-        }
-        if native {
-            cmd.arg("/DNative");
         }
         cmd.arg(format!("/DAppVersion={version}"))
             .arg(format!("/DRoot={}", root.display()));
