@@ -923,7 +923,7 @@ impl Ctl {
                         s.builds = v
                             .as_array()
                             .cloned()
-                            .unwrap_or_else(|| v["builds"].as_array().cloned().unwrap_or_default());
+                            .unwrap_or_else(|| v["versions"].as_array().cloned().unwrap_or_default());
                         s.form.build = crate::kit::play::pick_build(&s.builds, "")
                             .and_then(|b| b["version"].as_str())
                             .unwrap_or("")
@@ -1122,8 +1122,22 @@ impl Ctl {
                 b.icons = model(vec![ss("0"), ss("110")]);
                 fields.push(b);
             } else if !form.loader.is_empty() {
-                let mut b = field("text", "build", &t("common.mod_loader"));
+                // the loader's builds (the latest recommended one is preselected): a list under the field
+                let mut b = field("select", "build", &t("prismlayout.loader_version"));
                 b.text = ss(&form.build);
+                b.options = model(
+                    s.builds
+                        .iter()
+                        .take(200)
+                        .map(|x| ss(x["version"].as_str().unwrap_or("")))
+                        .collect::<Vec<_>>(),
+                );
+                b.current = s
+                    .builds
+                    .iter()
+                    .take(200)
+                    .position(|x| x["version"].as_str() == Some(form.build.as_str()))
+                    .map_or(-1, |i| i as i32);
                 fields.push(b);
             }
             if form.ty == ni::Type::Vanilla {
@@ -1252,6 +1266,11 @@ impl Ctl {
                     s.form.picked = id;
                 }
                 ("build", FieldEv::Edit(v)) => s.form.build = v,
+                ("build", FieldEv::Choose(i)) => {
+                    if let Some(v) = s.builds.get(i as usize).and_then(|b| b["version"].as_str()) {
+                        s.form.build = v.to_string();
+                    }
+                }
                 ("builds", FieldEv::Choose(i)) => {
                     if let Some(v) = s.builds.get(i as usize).and_then(|b| b["version"].as_str()) {
                         s.form.build = v.to_string();
@@ -1325,7 +1344,7 @@ impl Ctl {
                         s.builds = v
                             .as_array()
                             .cloned()
-                            .unwrap_or_else(|| v["builds"].as_array().cloned().unwrap_or_default());
+                            .unwrap_or_else(|| v["versions"].as_array().cloned().unwrap_or_default());
                         s.form.build = crate::kit::play::pick_build(&s.builds, "")
                             .and_then(|b| b["version"].as_str())
                             .unwrap_or("")
