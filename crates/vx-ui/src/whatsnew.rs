@@ -92,7 +92,7 @@ pub static TIPS: &[Tip] = &[
     Tip::Key("whatsnew.dropping_a_mod_in_by_hand"),
 ];
 
-fn parts(v: &str) -> [u64; 3] {
+pub(crate) fn parts(v: &str) -> [u64; 3] {
     let core = v.split(['-', '+']).next().unwrap_or("");
     let mut out = [0; 3];
     for (i, n) in core.split('.').take(3).enumerate() {

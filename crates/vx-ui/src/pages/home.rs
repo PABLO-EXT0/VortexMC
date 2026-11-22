@@ -1103,8 +1103,35 @@ pub fn show_toggle_label(open: bool) -> String {
     })
 }
 
+/// `ui/changelog.json` (generated from CHANGELOG.md by CI, plain English): the compiled table in whatsnew.rs stops at 1.0.7.
+const CHANGELOG_JSON: &str = include_str!("../../../../vortexmc/ui/changelog.json");
+
+/// The generated entry for this version, else the newest one not newer than it (None: older than all of them, whatsnew.rs has those).
+fn json_changelog(version: &str) -> Option<NotesData> {
+    let list: Vec<Value> = serde_json::from_str(CHANGELOG_JSON).ok()?;
+    let ver = |e: &Value| crate::whatsnew::parts(e["version"].as_str().unwrap_or(""));
+    let want = crate::whatsnew::parts(version);
+    let e = list
+        .iter()
+        .find(|e| ver(e) == want)
+        .or_else(|| list.iter().find(|e| ver(e) < want))?;
+    let items: Vec<String> = e["items"]
+        .as_array()?
+        .iter()
+        .filter_map(|i| i.as_str().map(String::from))
+        .collect();
+    Some((
+        e["version"].as_str()?.into(),
+        e["date"].as_str().unwrap_or("").into(),
+        vec![(String::new(), items)],
+    ))
+}
+
 /// The release notes the card shows at once: the bundled entry for this version.
 pub fn bundled_changelog(version: &str) -> NotesData {
+    if let Some(n) = json_changelog(version) {
+        return n;
+    }
     let e = crate::whatsnew::changelog_for(version);
     (
         e.version.into(),
@@ -1869,6 +1896,13 @@ mod tests {
             (newest.newest.is_some(), newest.badge.unwrap().1),
             (true, "warn")
         );
+    }
+
+    #[test]
+    fn the_generated_changelog_covers_releases_after_1_0_7() {
+        assert_eq!(bundled_changelog("1.2.0").0, "1.2.0");
+        assert_eq!(bundled_changelog("1.1.5").0, "1.1.0"); // newest not newer
+        assert_eq!(bundled_changelog("1.0.7").0, "1.0.7"); // older than the json: the compiled table
     }
 
     #[test]
