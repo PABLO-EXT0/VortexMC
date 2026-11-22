@@ -552,6 +552,7 @@ impl Host {
         route_id: &str,
         query: &std::collections::BTreeMap<String, String>,
     ) {
+        let mut dropped = false;
         let gen = {
             let mut st = self.st.lock().unwrap();
             st.gen += 1;
@@ -559,6 +560,13 @@ impl Host {
             st.last_render_scroll = 0.0;
             st.icons.cache.clear(); // leaving a page frees its pictures
             st.loading.clear();
+            // Crit's Import page is no modal: leaving the route closes it
+            if st.form.as_ref().is_some_and(|f| f.import_page().is_some()) {
+                if let Some(mut f) = st.form.take() {
+                    f.dismissed();
+                }
+                dropped = true;
+            }
             let old = std::mem::replace(&mut st.page, PageCtl::None);
             match old {
                 PageCtl::Discover { d, .. } => {
@@ -575,6 +583,9 @@ impl Host {
         let empty =
             !["discover", "packs", "trash", "horizon", "horizon-project"].contains(&id.as_str());
         self.post(move |me, win| {
+            if dropped {
+                u6view::apply_form(win, None);
+            }
             win.global::<U6Data>().set_field_text("".into());
             if empty {
                 u6view::apply(win, &Snap::default(), 0.0, 0.0, 0.0, &mut Icons::default());
@@ -1642,6 +1653,18 @@ impl Host {
                         let (api2, ui2, tasks) = (me.api.clone(), ui.clone(), me.tasks.clone());
                         std::thread::spawn(move || {
                             crate::pages::modpacks::import_instance_zip(
+                                api2.as_ref(),
+                                ui2.as_ref(),
+                                tasks.as_ref(),
+                            )
+                        });
+                        break;
+                    }
+                    WizardCmd::FromPack => {
+                        w.lock().unwrap().close(api.as_ref());
+                        let (api2, ui2, tasks) = (me.api.clone(), ui.clone(), me.tasks.clone());
+                        std::thread::spawn(move || {
+                            crate::pages::modpacks::import_from_file(
                                 api2.as_ref(),
                                 ui2.as_ref(),
                                 tasks.as_ref(),

@@ -480,8 +480,16 @@ pub fn apply_form(win: &AppWindow, form: Option<&dyn crate::pages::dialogs::Form
     let d = win.global::<U6Data>();
     let Some(f) = form else {
         d.set_dlg_open(false);
+        import_page(win, None);
         return;
     };
+    let page = if crate::layout_crit::on() {
+        f.import_page()
+    } else {
+        None
+    };
+    let paged = page.is_some();
+    import_page(win, page);
     let word = String::new();
     d.set_dlg_title(f.title().into());
     d.set_dlg_shape(f.shape().into());
@@ -523,7 +531,45 @@ pub fn apply_form(win: &AppWindow, form: Option<&dyn crate::pages::dialogs::Form
     d.set_dlg_selected(f.selected() as i32);
     d.set_dlg_word(word.into());
     d.set_dlg_close_label(crate::i18n::t("common.close").into());
-    d.set_dlg_open(true);
+    d.set_dlg_open(!paged);
+}
+
+/// Crit's Import page (`CritData.import-open`) in place of the wizard's first screen; `None` hands the screen back to the dialog.
+fn import_page(win: &AppWindow, page: Option<crate::pages::dialogs::ImportPage>) {
+    use crate::shell::ui::{CritData, CritImpGroup, CritImpRow, LayoutTheme};
+    let g = win.global::<CritData>();
+    g.set_import_open(page.is_some());
+    win.global::<LayoutTheme>()
+        .set_title_over(if page.is_some() {
+            crate::i18n::t("instances.import").into()
+        } else {
+            SharedString::default()
+        });
+    let Some(p) = page else { return };
+    g.set_imp_state(p.state.into());
+    g.set_imp_groups(model(
+        p.groups
+            .iter()
+            .map(|gr| CritImpGroup {
+                title: crate::i18n::t("critlayout.found.other")
+                    .replace("{launcher}", &gr.launcher)
+                    .replace("{count}", &gr.rows.len().to_string())
+                    .to_uppercase()
+                    .into(),
+                rows: model(
+                    gr.rows
+                        .iter()
+                        .map(|r| CritImpRow {
+                            id: r.id.as_str().into(),
+                            name: r.name.as_str().into(),
+                            line: r.line.as_str().into(),
+                            enabled: !r.disabled,
+                        })
+                        .collect(),
+                ),
+            })
+            .collect(),
+    ));
 }
 
 /// Only the buttons of the open dialog (typing must not rebuild the fields).
