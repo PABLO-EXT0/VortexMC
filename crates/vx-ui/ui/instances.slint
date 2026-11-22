@@ -1103,8 +1103,9 @@ export component InstancesPage inherits Rectangle {
             EmptyCard { icon: "search"; title: IData.empty-title; body: IData.empty-body; }
             HorizontalLayout { alignment: center; Btn { label: IData.clear-label; clicked => { IData.act("page", "", "clear"); } } }
         }
-        if !IData.empty && !IData.no-match && Skin.prism && IData.view-index == 0: PrismTiles { vertical-stretch: 1; label: IData.count; }
-        if !IData.empty && !IData.no-match && !(Skin.prism && IData.view-index == 0): Flickable {
+        // Prism has one view (tiles); a saved "list" view of another layout must not blank it
+        if !IData.empty && !IData.no-match && Skin.prism: PrismTiles { vertical-stretch: 1; label: IData.count; }
+        if !IData.empty && !IData.no-match && !Skin.prism: Flickable {
             vertical-stretch: 1;
             content-height: IData.card-rows.length * (IData.card-height + (IData.view-index == 1 ? Theme.space-2 : Theme.space-4)) + (!(Skin.prism || Skin.xmcl || Skin.crit || Skin.leather) ? Skin.page-pad : 0px);
             VerticalLayout {
