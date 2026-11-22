@@ -599,12 +599,36 @@ impl Ctl {
             d.set_mod_rows(model(vec![]));
             return;
         }
-        let crit_view = crate::layout_crit::on() && crate::layout_leather::addons_view("instance");
+        let crit_view = (crate::layout_crit::on() || crate::skin::leather_on())
+            && crate::layout_leather::addons_view("instance");
         if !crit_view {
             p.prism.addons_tab = 0;
+        } else if p.prism.view.is_none() && !p.prism.packs_tried {
+            // both pack lists come in one call: the tab counts need them before a pack tab is opened
+            p.prism.packs_tried = true;
+            let id = p.id.clone();
+            self.run(PackKind::Resource.list(&id), |c, r| {
+                if let (Ok(v), Some(p)) = (r, c.page.as_mut()) {
+                    p.prism.view = Some(v);
+                }
+                c.render_mods();
+            });
+            return self.render_mods();
         }
         w.global::<crate::shell::ui::LeatherData>()
             .set_addons_tab(i32::from(p.prism.addons_tab));
+        let counts = {
+            let n = |k: &str| {
+                p.prism
+                    .view
+                    .as_ref()
+                    .and_then(|v| v[k].as_array())
+                    .map_or(String::new(), |a| a.len().to_string())
+            };
+            [p.mods.mods().len().to_string(), n("resource"), n("shader")]
+        };
+        w.global::<crate::shell::ui::LeatherData>()
+            .set_addons_counts(model(counts.iter().map(|c| ss(c)).collect()));
         if p.prism.addons_tab > 0 {
             return self.render_crit_packs(running);
         }
@@ -668,7 +692,8 @@ impl Ctl {
         } - 32.0;
         let wrapped = inner <= 600.0 && !crate::skin::prism_on(); // Prism: one 25 px table row
         let busy = p.mods.busy || running;
-        let crit = crate::layout_crit::on() && crate::layout_leather::addons_view("instance");
+        let crit = (crate::layout_crit::on() || crate::skin::leather_on())
+            && crate::layout_leather::addons_view("instance");
         let all: Vec<mods::Row> = rows
             .iter()
             .map(|m| mods::row(m, p.mods.updates.get(m["path"].as_str().unwrap_or(""))))
@@ -762,10 +787,12 @@ impl Ctl {
                 let url = project_url(m);
                 ir.toggle = -1;
                 ir.dim = false;
-                ir.badges = model(vec![]);
                 ir.sub = ss(m["file"].as_str().unwrap_or(""));
                 ir.extra = ss(m["version"].as_str().unwrap_or(""));
                 let mut a = vec![];
+                if let Some(u) = &r.update {
+                    a.push(act("update", "refresh-cw", u, !busy, false));
+                }
                 if !url.is_empty() {
                     a.push(act("open", "external-link", "", true, false));
                 }
@@ -3781,7 +3808,6 @@ impl Ctl {
     pub(super) fn crit_addons_tab(&mut self, n: u8) {
         let Some(p) = self.page.as_mut() else { return };
         p.prism.addons_tab = n.min(2);
-        p.prism.view = None;
         p.mods_scroll = 0.0;
         if n == 0 {
             return self.render_mods();
