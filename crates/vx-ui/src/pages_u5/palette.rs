@@ -390,8 +390,12 @@ impl Ctl {
             // Feedback: the About page holds the logs and the diagnostics to send
             "feedback" => return crate::shell::go("#/settings?section=about"),
             "rail" => {
-                let compact = self.ui_config()["nav_compact"].as_bool().unwrap_or(false);
-                return self.commit_ui(json!({ "nav_compact": !compact }));
+                let mut ui = self.ui_config();
+                let compact = ui["nav_compact"].as_bool().unwrap_or(false);
+                ui["nav_compact"] = json!(!compact);
+                self.commit_ui(json!({ "nav_compact": !compact }));
+                // the saved value alone does not move the rail: apply it to the tokens and paint the chrome now
+                return self.repaint(&ui);
             }
             _ => {}
         }
