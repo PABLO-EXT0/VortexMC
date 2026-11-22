@@ -6,7 +6,7 @@
 import { Theme, Skin } from "theme.slint";
 import { PrismTiles, SideTabs, SelList, Bodies } from "bodies.slint";
 import { PrismMain, PrismWinTitle, PrismWinButtons, PrismTablePage, PrismNotes, PrismToolbar, PrismData, WinButton } from "layout_prism.slint";
-import { WrapText, MenuRow, MenuView, AnchoredPopup, SelectFace, ToastView, Btn, Chip, Badge, Banner, Icon, Field, Check, Switch, TabsRow, TabInfo, Segmented, SliderBar, ProgressBar, StatusChip, EmptyCard, SignalBars, DialogFrame, Sfx } from "kit.slint";
+import { WrapText, MenuRow, MenuView, AnchoredPopup, SelectFace, ToastView, Btn, Chip, Badge, Banner, Icon, Field, Check, Switch, TabsRow, TabInfo, Segmented, SliderBar, ProgressBar, StatusChip, EmptyCard, SignalBars, DialogFrame, Sfx, IconSet } from "kit.slint";
 
 export struct IAct { id: string, icon: string, label: string, enabled: bool, danger: bool }
 export struct ITaskCard { kind: string, name: string, step: string, pct-text: string, value: float, done: bool }
@@ -751,6 +751,43 @@ export component FieldView inherits Rectangle {
             }
             if root.f.hint != "": WrapText { text: root.f.hint; ink: Theme.text-2; font-size: Theme.fs-sm; }
         }
+        // an icon picker (the Change icon dialog): each choice drawn in a grid, a ring on the current one, the name as a caption
+        if root.f.kind == "radio" && root.f.keys.length > 0: ip := VerticalLayout {
+            spacing: Theme.space-3;
+            property <int> cols: 7;
+            property <length> gap: 8px;
+            property <length> cell: min(60px, (self.width - self.gap * (self.cols - 1)) / self.cols);
+            property <int> hov: -1;
+            property <int> shown: self.hov >= 0 ? self.hov : root.f.current;
+            Rectangle {
+                min-height: ceil(root.f.options.length / 7) * (ip.cell + ip.gap);
+                preferred-height: ceil(root.f.options.length / 7) * (ip.cell + ip.gap);
+                for o[i] in root.f.options: Rectangle {
+                    property <bool> sel: i == root.f.current;
+                    x: mod(i, ip.cols) * (ip.cell + ip.gap);
+                    y: floor(i / ip.cols) * (ip.cell + ip.gap);
+                    width: ip.cell;
+                    height: ip.cell;
+                    border-radius: Theme.radius-sm;
+                    border-width: sel ? 2px : 1px;
+                    border-color: sel ? Theme.accent : pa.has-hover ? Theme.text-3 : Theme.border;
+                    background: sel ? Theme.accent-soft : pa.has-hover ? Theme.surface-3 : Theme.surface-2;
+                    accessible-role: AccessibleRole.checkbox;
+                    accessible-label: o;
+                    accessible-checkable: true;
+                    accessible-checked: sel;
+                    accessible-action-default => { IData.field-chose(root.scope, root.f.key, i); }
+                    if i < root.f.keys.length && root.f.keys[i] != "": Image { source: IconSet.block(root.f.keys[i], 32px); width: 32px; height: 32px; x: (parent.width - self.width) / 2; y: (parent.height - self.height) / 2; }
+                    if i < root.f.icons.length && root.f.icons[i] != "" && (i >= root.f.keys.length || root.f.keys[i] == ""): Icon { name: root.f.icons[i]; size: 24px; tint: sel ? Theme.accent-text : Theme.text-1; x: (parent.width - self.width) / 2; y: (parent.height - self.height) / 2; }
+                    pa := TouchArea {
+                        mouse-cursor: pointer;
+                        clicked => { IData.field-chose(root.scope, root.f.key, i); }
+                        changed has-hover => { if self.has-hover { ip.hov = i; } else if ip.hov == i { ip.hov = -1; } }
+                    }
+                }
+            }
+            Text { text: ip.shown >= 0 && ip.shown < root.f.options.length ? root.f.options[ip.shown] : ""; color: Theme.text-2; horizontal-alignment: center; height: 20px; }
+        }
         // the default look: a radio group with descriptions is a stack of option cards (title, one-line description)
         if root.f.kind == "radio" && root.f.variants.length > 0 && !(Skin.prism && root.setting): VerticalLayout {
             spacing: Theme.space-2;
@@ -793,7 +830,7 @@ export component FieldView inherits Rectangle {
                 oa := TouchArea { enabled: root.f.enabled; mouse-cursor: pointer; clicked => { IData.field-chose(root.scope, root.f.key, i); } }
             }
         }
-        if !(Skin.prism && root.setting && (root.f.kind == "switch" || root.f.kind == "radio")) && !(root.f.kind == "radio" && root.f.variants.length > 0) && root.f.kind != "head" && root.f.kind != "note" && root.f.kind != "button" && root.f.kind != "buttons" && root.f.kind != "kv" && root.f.kind != "themes" && root.f.kind != "cards" && root.f.kind != "grid" && root.f.kind != "prot" && root.f.kind != "tile" && root.f.kind != "usage" && root.f.kind != "token" && root.f.kind != "tiles" && root.f.kind != "banner" && root.f.kind != "actions": HorizontalLayout {
+        if !(Skin.prism && root.setting && (root.f.kind == "switch" || root.f.kind == "radio")) && !(root.f.kind == "radio" && (root.f.variants.length > 0 || root.f.keys.length > 0)) && root.f.kind != "head" && root.f.kind != "note" && root.f.kind != "button" && root.f.kind != "buttons" && root.f.kind != "kv" && root.f.kind != "themes" && root.f.kind != "cards" && root.f.kind != "grid" && root.f.kind != "prot" && root.f.kind != "tile" && root.f.kind != "usage" && root.f.kind != "token" && root.f.kind != "tiles" && root.f.kind != "banner" && root.f.kind != "actions": HorizontalLayout {
             spacing: root.stack ? 0px : Theme.space-4;
             // XMCL (Settingsmenu.png): a green glyph before the title, which is medium weight
             if Skin.xmcl && root.setting && root.f.icon != "": Icon { name: root.f.icon; size: 16px; tint: Theme.accent; y: (parent.height - self.height) / 2 - (root.f.hint != "" ? 9px : 0px); }

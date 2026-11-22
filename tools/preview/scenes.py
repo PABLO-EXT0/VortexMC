@@ -16,6 +16,10 @@ LIST = {  # * = chrome and layout are right but some page text/data is still a p
     "vortex": ["home", "discover", "instances", "accounts", "settings"],
     "crit": ["instances", "addons", "new", "discover", "horizon", "home*", "accounts*", "settings*"],
     "leather": ["instances", "discover", "horizon", "home*", "accounts*", "settings*"],
+
+    "vortex": ["home", "discover", "discover-target", "discover-more", "discover-versions", "icon", "horizon", "instances", "accounts", "settings"],
+    "crit": ["instances", "addons", "new", "discover", "home*", "accounts*", "settings*"],
+    "leather": ["instances", "discover", "home*", "accounts*", "settings*"],
     "xmcl": ["home", "discover", "instances*", "accounts*", "settings*"],
     "prism": ["instances", "discover*", "settings*", "accounts*"],
 }
@@ -129,6 +133,9 @@ def discover(layout):
              ("Fabric API", "Core library", "mod"), ("Xaero's Minimap", "Minimap", "mod"), ("JourneyMap", "Map", "mod"),
              ("Create", "Mechanical contraptions", "mod"), ("Mod Menu", "Config screen", "mod"), ("Cloth Config", "Library", "mod")]
     area_w = W - 224 - 48  # rail and page padding
+    wide = area_w >= 880
+    if wide:
+        area_w -= 260 + 20  # the filter column and its gap
     cols = max(1, int((area_w + 12) // (300 + 12)))
     cw = (area_w - 12 * (cols - 1)) / cols
     pos = cards_grid(len(names), cols, cw)
@@ -150,8 +157,44 @@ def discover(layout):
             "tab": "mods", "tabs": [{"id": k, "text": t, "disabled": False, "count": 0, "alert": False} for k, t in
                                    [("mods", "Mods"), ("modpacks", "Modpacks"), ("shaders", "Shaders"), ("resourcepacks", "Resource packs")]],
             "filter-rows": [], "kind-rows": [],
+            "filt-title": "Filters", "filter-count": 1,
+            "filt-panel": [blank("U6Filt", id="mc", kind="select", heading="MINECRAFT", value="1.21.4", on=False, enabled=True),
+                           blank("U6Filt", id="loader", kind="select", heading="LOADER", value="Any loader", on=False, enabled=True),
+                           blank("U6Filt", id="category", kind="select", heading="CATEGORY", value="All categories", on=False, enabled=True),
+                           blank("U6Filt", id="sources", kind="select", heading="SOURCE", value="All", on=False, enabled=True),
+                           blank("U6Filt", id="incompat", kind="toggle", heading="Show incompatible results", value="", on=True, enabled=True)],
+            "filters": [blank("U6Act", id="mc", label="x", enabled=True)],
         },
     }
+
+def _opt(i, label, on=False, icon="", sub=""):
+    return blank("U6Act", id=i, label=label, icon=icon, kind="on" if on else "", enabled=True, a11y=sub)
+
+def discover_target(layout):
+    d = discover(layout)
+    d["U6Data"].update({"pick-open": True, "pick-title": "Install to", "pick-ax": 524, "pick-ay": 248, "pick-aw": 626, "pick-ah": 60, "pick-row-h": 52,
+        "pick-options": [_opt("", "No instance (browse only)"), _opt("a", "Survival 1.21", True, sub="Minecraft 1.21.4 · Fabric"),
+                         _opt("b", "Create: Above and Beyond", sub="Minecraft 1.20.1 · Forge"), _opt("c", "Vanilla", sub="Minecraft 1.21.4")]})
+    return d
+
+def discover_more(layout):
+    d = discover(layout)
+    d["U6Data"].update({"pick-open": True, "pick-end": True, "pick-title": "More for Sodium", "pick-ax": 764, "pick-ay": 362, "pick-aw": 90, "pick-ah": 28,
+        "pick-options": [_opt("versions", "Versions", icon="layers"), _opt("view_online", "View online", icon="external-link")]})
+    return d
+
+def discover_versions(layout):
+    d = discover(layout)
+    def v(i, title, text, note, btn, en, ch="", val=0):
+        return blank("U6Block", kind="version", id=i, title=title, text=text, note=note, btn=btn, enabled=en, initial=ch, value=val)
+    d["U6Data"].update({"dlg-open": True, "dlg-title": "Sodium: versions", "dlg-shape": "wide", "dlg-close-label": "Close",
+        "dlg-blocks": [blank("U6Block", kind="dim", text="For Survival 1.21 (Fabric 0.16.9 · Minecraft 1.21.4)"),
+            v("1", "Sodium 0.6.1 for Fabric", "Minecraft 1.21.4 · fabric · Nov 20, 2026", "Fits this instance · Hash-checked on install", "Install", True),
+            v("2", "Sodium 0.6.0-beta.2", "Minecraft 1.21.4 · fabric · Nov 3, 2026", "Fits this instance · Hash-checked on install", "Install", True, "Beta", 1),
+            v("3", "Sodium 0.5.11", "Minecraft 1.21.1 · fabric · Oct 10, 2026", "Not listed for Survival 1.21 (Fabric 0.16.9 · Minecraft 1.21.4)", "Install", False),
+            v("4", "Sodium 0.4.0-alpha", "Minecraft 1.20 · fabric, quilt · Jun 1, 2026", "Not listed for Survival 1.21 (Fabric 0.16.9 · Minecraft 1.21.4)", "Install", False, "Alpha", 2)],
+        "dlg-buttons": [blank("U6Act", id="close", label="Close", enabled=True)]})
+    return d
 
 INSTS = [("Survival 1.21", "Minecraft 1.21.4 \u00b7 Fabric", "ready"), ("Create: Above and Beyond", "Minecraft 1.20.1 \u00b7 Forge", "ready"),
          ("Vanilla", "Minecraft 1.21.4", "ready"), ("All the Mods 9", "Minecraft 1.20.1 \u00b7 NeoForge", "ready"),
@@ -485,6 +528,25 @@ PAGES = {"horizon": hz_runtime, "horizon_server": hz_server, "horizon_mods": hz_
 
 PAGES = {"horizon": horizon, "xmcl_home": xmcl_home, "xmcl_discover": xmcl_discover, "crit_new": crit_new, "prism_instances": prism_instances, "addons": addons_dialog, "settings": settings, "home": home, "discover": discover, "instances": instances, "accounts": accounts}
 
+def icon_dialog(layout):
+    d = instances(layout)
+    names = ["Cube", "Shirt", "Cloth", "Scroll", "Flame", "Hammer", "Circle", "Triangle", "Star", "Hexagon", "Diamond", "Heart", "Cat", "Ghost", "Bolt", "Gem",
+             "Workbench", "Enchanting desk", "Chest", "Furnace", "Grass block"]
+    sprites = ["box", "shirt", "layers", "scroll-text", "flame", "hammer", "circle", "triangle", "star", "hexagon", "diamond", "heart", "cat", "ghost", "zap", "gem"]
+    f = blank("IField", key="icon", kind="radio", label="Icons", enabled=True, current=0, options=names,
+              icons=sprites + [""] * 5, keys=[""] * 16 + ["workbench", "enchanting", "chest", "furnace", "grass"])
+    d.setdefault("IData", {}).update({"dialog-open": True, "dialog-title": "Change icon", "dialog-shape": "modal", "dialog-fields": [f],
+        "dialog-buttons": [blank("IAct", id="cancel", label="Cancel", enabled=True)], "dialog-close-label": "Close"})
+    return d
+
+def horizon(layout):
+    badges = [blank("U6Tag", kind=k, text=t) for k, t in [("done", "Player"), ("done", "Install"), ("done", "Prepare"), ("now", "Play")]]
+    row = blank("U6Row", id="track", kind="track", card=1, badges=badges, x=0, y=0, w=W - 224 - 48, h=44)
+    return {"u6-visible": True, "U6Data": {"page": "horizon", "heading": "Horizon", "subheading": "Native Minecraft in Rust", "state": "ready",
+                                           "rows": [row], "rows-total": 44}}
+
+PAGES = {"xmcl_home": xmcl_home, "xmcl_discover": xmcl_discover, "crit_new": crit_new, "prism_instances": prism_instances, "addons": addons_dialog, "settings": settings, "home": home, "discover": discover, "instances": instances, "accounts": accounts, "discover-target": discover_target, "discover-more": discover_more, "discover-versions": discover_versions, "icon": icon_dialog, "horizon": horizon}
+
 # Theme colours by name (PREVIEW_THEME / the 4th argument). The default (dark) is the Slint default, nothing is set.
 THEMES = {
     "light": dict(bg="#f4f6f8", surface_1="#ffffff", surface_2="#eef1f4", surface_3="#e2e6ea", border="#d3d9df", text_1="#131c24", text_2="#3d4852",
@@ -505,6 +567,9 @@ def theme_overrides(name):
 def scene(layout, page):
     titles = {"home": "Home", "discover": "Discover", "instances": "Instances", "accounts": "Accounts", "settings": "Settings"}
     d = LAYOUTS.get(layout, vortex)(page, titles.get(page, page.replace("_", " ").capitalize()))
+
+    titles = {"home": "Home", "discover": "Discover", "instances": "Instances", "accounts": "Accounts", "settings": "Settings", "discover-target": "Discover", "discover-more": "Discover", "discover-versions": "Discover", "icon": "Instances", "horizon": "Horizon"}
+    d = LAYOUTS.get(layout, vortex)(page, titles.get(page, page.capitalize()))
     fn = PAGES.get(layout + "_" + page) or PAGES.get(page)
     if fn:
         merge(d, fn(layout))

@@ -367,7 +367,7 @@ component U6CardRowView inherits Rectangle {
                     border-width: 2px;
                     border-color: b.kind == "done" ? Theme.accent : b.kind == "now" ? Theme.accent-text : Theme.text-3;
                     background: b.kind == "done" ? Theme.accent : transparent;
-                    if b.kind == "done": Icon { name: "check"; size: 14px; tint: Theme.on-accent; x: 3px; y: 3px; }
+                    if b.kind == "done": Icon { name: "check"; size: 14px; tint: Theme.on-accent; x: (parent.width - self.width) / 2; y: (parent.height - self.height) / 2; }
                 }
                 Text { text: b.text; color: b.kind == "todo" ? Theme.text-3 : Theme.text-1; font-size: Theme.fs-sm; vertical-alignment: center; overflow: elide; }
                 if i < root.r.badges.length - 1: Rectangle { horizontal-stretch: 1; min-width: 12px; VerticalLayout { alignment: center; Rectangle { height: 2px; background: b.kind == "done" ? Theme.accent : Theme.border; } } }
@@ -756,7 +756,7 @@ export component U6Host inherits Rectangle {
                             spacing: Theme.space-3;
                             Rectangle { width: 36px; height: 36px; y: (parent.height - self.height) / 2; border-radius: Theme.radius-sm; background: Theme.accent-soft; Icon { name: "box"; size: 20px; tint: Theme.accent-text; x: (parent.width - self.width) / 2; y: (parent.height - self.height) / 2; } }
                             VerticalLayout { alignment: center; horizontal-stretch: 1; spacing: 1px; Text { text: U6Data.target-eyebrow.to-uppercase(); color: Theme.text-3; font-size: Theme.fs-xs; font-weight: 600; letter-spacing: 0.4px; overflow: elide; } Text { text: U6Data.target-name + (U6Data.target-sub != "" ? "  ·  " + U6Data.target-sub : ""); color: Theme.text-1; font-weight: 600; overflow: elide; } }
-                            Icon { name: "chevron-down"; size: 16px; tint: Theme.text-2; y: (parent.height - self.height) / 2; }
+                            VerticalLayout { alignment: center; Icon { name: "chevron-down"; size: 16px; tint: Theme.text-2; } }
                         }
                         tgt := TouchArea { mouse-cursor: pointer; clicked => { U6Data.pick-ax = self.absolute-position.x; U6Data.pick-ay = self.absolute-position.y; U6Data.pick-aw = self.width; U6Data.pick-ah = self.height; U6Data.act("target", "open", ""); } }
                     }
