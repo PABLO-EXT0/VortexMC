@@ -208,7 +208,7 @@ export component SideTabs inherits Rectangle {
     accessible-role: AccessibleRole.tab-list;
     accessible-label: root.label;
     Flickable {
-        viewport-height: sl.preferred-height;
+        content-height: sl.preferred-height;
         sl := VerticalLayout {
         width: parent.width;
         alignment: start;
