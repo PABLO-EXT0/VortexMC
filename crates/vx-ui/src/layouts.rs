@@ -431,7 +431,7 @@ pub fn chrome(ui: &Value, theme: &Theme) -> Chrome {
                 labels: !top && !compact,
                 top_h: px("--topbar-h", 56.0),
                 status_h: 0.0,
-                item_h: 40.0,
+                item_h: 39.0,
                 items: tabs,
                 foot: vec![],
                 bar_full: false,

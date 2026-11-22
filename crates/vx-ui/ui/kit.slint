@@ -141,7 +141,7 @@ export component Btn inherits Rectangle {
     property <color> bg: root.variant == "primary" ? Theme.accent : root.variant == "danger" ? Theme.danger : root.variant == "secondary" ? Theme.surface-2 : transparent;
     property <color> ink: root.variant == "primary" ? Theme.on-accent : root.variant == "danger" ? Theme.on-danger : root.variant == "danger-quiet" ? Theme.danger : Theme.text-1;
     property <bool> live: !root.disabled && !root.busy && root.progress < 0;
-    height: root.size == "sm" ? Theme.control-h-sm : root.size == "lg" ? Theme.control-h-lg : Theme.control-h;
+    height: root.size == "sm" ? Theme.control-h-sm : root.size == "xl" ? 60px : root.size == "lg" ? Theme.control-h-lg : Theme.control-h;
     min-width: root.icon-only ? self.height : bl.preferred-width;
     border-radius: Skin.btn-r;
     background: root.bg;
@@ -176,8 +176,8 @@ export component Btn inherits Rectangle {
         if root.label != "" && !root.icon-only: Text {
             text: root.label;
             color: root.ink;
-            font-size: root.size == "sm" ? Theme.fs-sm : root.size == "lg" ? Theme.fs-lg : Theme.fs-md;
-            font-weight: 500;
+            font-size: root.size == "sm" ? Theme.fs-sm : root.size == "xl" ? Theme.fs-xl : root.size == "lg" ? Theme.fs-lg : Theme.fs-md;
+            font-weight: root.size == "xl" ? 600 : 500;
             vertical-alignment: center;
         }
     }
@@ -563,6 +563,8 @@ export component TabsRow inherits Rectangle {
 // Segmented radio group: a raised tile on the chosen option.
 export component Segmented inherits Rectangle {
     in property <[string]> options;
+    // an icon per option instead of its text (the text stays the accessible name)
+    in property <[string]> icons;
     in-out property <int> current: 0;
     in property <string> label: "Options";
     callback chose(int);
@@ -587,7 +589,8 @@ export component Segmented inherits Rectangle {
             HorizontalLayout {
                 padding-left: Theme.space-3;
                 padding-right: Theme.space-3;
-                Text { text: o; color: i == root.current ? Theme.text-1 : Theme.text-2; font-weight: 500; horizontal-alignment: center; vertical-alignment: center; }
+                if root.icons.length <= i: Text { text: o; color: i == root.current ? Theme.text-1 : Theme.text-2; font-weight: 500; horizontal-alignment: center; vertical-alignment: center; }
+                if root.icons.length > i: Icon { name: root.icons[i]; size: 18px; tint: i == root.current ? Theme.text-1 : Theme.text-2; y: (parent.height - self.height) / 2; }
             }
             TouchArea { mouse-cursor: pointer; clicked => { Sfx.cue("click"); root.current = i; root.chose(i); } }
         }

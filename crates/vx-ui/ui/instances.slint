@@ -941,7 +941,7 @@ export component InstanceCardView inherits Rectangle {
             if !root.list: HorizontalLayout {
                 spacing: Theme.space-2;
                 alignment: start;
-                StatusChip { text: root.c.status-label; kind: root.c.status-kind; dot: root.c.status-kind != "ok" || root.c.status-label != ""; }
+                StatusChip { text: root.c.status-label; kind: root.c.status-kind; dot: root.c.status-id != "ready"; }
                 Badge { text: root.c.mark; }
             }
             if !root.list: Text { text: root.c.meta; color: Theme.text-2; font-size: Theme.fs-xs; overflow: elide; }
@@ -949,7 +949,7 @@ export component InstanceCardView inherits Rectangle {
         if root.list: VerticalLayout {
             alignment: center;
             spacing: Theme.space-1;
-            HorizontalLayout { spacing: Theme.space-2; alignment: end; StatusChip { text: root.c.status-label; kind: root.c.status-kind; dot: root.c.status-kind != "ok" || root.c.status-label != ""; } Badge { text: root.c.mark; } }
+            HorizontalLayout { spacing: Theme.space-2; alignment: end; StatusChip { text: root.c.status-label; kind: root.c.status-kind; dot: root.c.status-id != "ready"; } Badge { text: root.c.mark; } }
             Text { text: root.c.meta; color: Theme.text-2; font-size: Theme.fs-xs; horizontal-alignment: right; overflow: elide; }
         }
         VerticalLayout {
@@ -976,13 +976,13 @@ export component InstancesPage inherits Rectangle {
         padding-left: Skin.page-pad + max(0px, (root.width - 1100px) / 2);
         padding-right: Skin.page-pad + max(0px, (root.width - 1100px) / 2);
         padding-top: Skin.page-pad;
-        padding-bottom: Skin.page-pad;
+        padding-bottom: !(Skin.prism || Skin.xmcl || Skin.crit || Skin.leather) ? 0px : Skin.page-pad;
         spacing: Theme.space-3;
         HorizontalLayout {
             spacing: Theme.space-3;
             Text { text: IData.count; color: Theme.text-2; vertical-alignment: center; horizontal-stretch: 1; accessible-role: text; }
             if IData.many: SelectBox { options: IData.sort-options; current: IData.sort-index; label: "Sort"; scope: "sort"; w: 180px; }
-            if IData.many: Segmented { options: IData.view-options; current: IData.view-index; label: "View"; chose(i) => { IData.choose("view", i); } }
+            if IData.many: Segmented { options: IData.view-options; icons: ["layout-grid", "list"]; current: IData.view-index; label: "View"; chose(i) => { IData.choose("view", i); } }
             Btn { label: IData.import-label; icon: "upload"; clicked => { IData.act("page", "", "import"); } }
             Btn { label: IData.new-label; icon: "plus"; variant: "primary"; clicked => { IData.act("page", "", "new"); } }
         }
@@ -994,7 +994,10 @@ export component InstancesPage inherits Rectangle {
                 label: IData.search-label;
                 icon: "search";
                 clearable: true;
-                horizontal-stretch: 1;
+                horizontal-stretch: 0;
+                preferred-width: 288px;
+                min-width: 200px;
+                max-width: 288px;
                 edited(v) => { IData.text-edited("search", v); }
             }
             if IData.chips-visible: HorizontalLayout {
@@ -1003,6 +1006,7 @@ export component InstancesPage inherits Rectangle {
                 accessible-label: IData.filter-label;
                 for c in IData.chips: Chip { label: c.label; pressed: c.on; clicked => { IData.chip("filter", c.id); } }
             }
+            Rectangle { horizontal-stretch: 1; }
         }
         if IData.empty: EmptyCard { icon: "box"; title: IData.empty-title; body: IData.empty-body; }
         if IData.no-match: VerticalLayout {
@@ -1012,7 +1016,7 @@ export component InstancesPage inherits Rectangle {
         if !IData.empty && !IData.no-match && Skin.prism && IData.view-index == 0: PrismTiles { vertical-stretch: 1; label: IData.count; }
         if !IData.empty && !IData.no-match && !(Skin.prism && IData.view-index == 0): Flickable {
             vertical-stretch: 1;
-            content-height: IData.card-rows.length * (IData.card-height + (IData.view-index == 1 ? Theme.space-2 : Theme.space-4));
+            content-height: IData.card-rows.length * (IData.card-height + (IData.view-index == 1 ? Theme.space-2 : Theme.space-4)) + (!(Skin.prism || Skin.xmcl || Skin.crit || Skin.leather) ? Skin.page-pad : 0px);
             VerticalLayout {
                 spacing: IData.view-index == 1 ? Theme.space-2 : Theme.space-4;
                 for row in IData.card-rows: HorizontalLayout {

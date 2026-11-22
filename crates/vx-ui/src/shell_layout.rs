@@ -444,8 +444,30 @@ pub fn paint_chrome_sized(win: &AppWindow, t: &Theme, ui: &Value, w: usize, h: u
         }
         .into(),
     );
+    let chip_name = chip.1.clone();
     g.set_chip_name(chip.1.into());
     g.set_chip_face(icon("user", &text2));
+    g.set_chip_initial(
+        chip_name
+            .trim()
+            .chars()
+            .next()
+            .map(|c| c.to_uppercase().to_string())
+            .unwrap_or_default()
+            .into(),
+    );
+    // presetchip.js: the current look's name, and a swatch painted in its colours
+    let pid = ui["preset_id"].as_str().unwrap_or("");
+    g.set_preset_name(
+        crate::presets::find_preset(ui, pid, &|k| crate::i18n::t(k))
+            .map(|r| r.name)
+            .unwrap_or_default()
+            .into(),
+    );
+    g.set_search_hint(crate::i18n::t("shell.search").into());
+    g.set_preset_label(crate::i18n::t("appearance.presets").into());
+    g.set_swatch_bg(color(t, "--bg", d));
+    g.set_swatch_surface(color(t, "--surface-2", d));
     g.set_instances_label(crate::i18n::t("common.instances").into());
     g.set_rail_instances(ModelRc::new(VecModel::from(
         rail_inst
@@ -495,7 +517,10 @@ pub fn paint_chrome_sized(win: &AppWindow, t: &Theme, ui: &Value, w: usize, h: u
     sync_wallpaper(ui);
     g.set_glass_on(glass_on);
     let has_picture = STATE.with(|s| s.borrow().wallpaper.is_some());
-    let backdrop_on = glass_on || has_picture;
+    // backdrop.css draws the three accent glows behind every solid look too (not AMOLED or high contrast): the default layout shows them
+    let glow = ch.layout == "vortex"
+        && !matches!(crate::colorcore::theme_of(ui), "amoled" | "high-contrast");
+    let backdrop_on = glass_on || has_picture || glow;
     g.set_backdrop_on(backdrop_on);
     if glass_on {
         g.set_glass_tint(color(
@@ -563,6 +588,9 @@ pub fn install(win: &AppWindow, go: impl Fn(String) + 'static) {
         });
     win.global::<crate::shell::ui::XM>()
         .on_bar(|id| crate::pages_u5::bar_act(id.as_str()));
+    win.global::<LayoutTheme>().on_preset_menu(|x, y, w, h| {
+        crate::pages_u5::with_ctl(|c| c.preset_menu((x, y, w, h)));
+    });
     win.global::<LayoutTheme>().on_navigate(move |id| {
         let href = if id == "skins" {
             crate::layout_pages::skins_href(

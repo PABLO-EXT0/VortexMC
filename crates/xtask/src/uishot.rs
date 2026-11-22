@@ -449,7 +449,11 @@ fn go(root: &Path, a: &[&str]) -> Result<(), String> {
         .split_once('x')
         .and_then(|(w, h)| Some((w.parse::<u32>().ok()?, h.parse::<u32>().ok()?)))
         .ok_or("--size WxH")?;
-    let tag = format!("{layout}-{size}");
+    // UISHOT_THEME=light: both builds in that theme, files named ...-light
+    let tag = match std::env::var("UISHOT_THEME") {
+        Ok(t) if t != "dark" => format!("{layout}-{size}-{t}"),
+        _ => format!("{layout}-{size}"),
+    };
     let shots = root.join("docs/native-ui/shots");
     for d in ["native", "web", "side"] {
         std::fs::create_dir_all(shots.join(d)).map_err(|e| e.to_string())?;
@@ -534,7 +538,7 @@ fn native(
     std::fs::create_dir_all(&home)
         .and(std::fs::create_dir_all(&raw))
         .map_err(|e| e.to_string())?;
-    let cfg = serde_json::json!({"version": 7, "ui": {"theme": "dark", "accent": "#f7a830", "preset_id": "ember", "layout": layout, "splash": false}, "window": {"width": w, "height": h}, "onboarding": {"state": "done", "step": "welcome", "skipped": true}});
+    let cfg = serde_json::json!({"version": 7, "ui": {"theme": std::env::var("UISHOT_THEME").unwrap_or_else(|_| "dark".into()), "accent": "#f7a830", "preset_id": "ember", "layout": layout, "splash": false}, "window": {"width": w, "height": h}, "onboarding": {"state": "done", "step": "welcome", "skipped": true}});
     let mut cfg = cfg;
     // UISHOT_LOOK=1: what picking the layout does (layouts::pick): its look, nav and density replace the ember default
     if std::env::var("UISHOT_LOOK").is_ok() {

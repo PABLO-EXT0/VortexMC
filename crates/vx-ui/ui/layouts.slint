@@ -86,11 +86,19 @@ export global LayoutTheme {
     in property <bool> chip-on: false;
     in property <string> chip-type;
     in property <string> chip-name;
+    in property <string> chip-initial;
+    // the default top bar's look switcher: the current look's name, and the click that opens its menu (anchor x, y, w, h)
+    in property <string> preset-name;
+    in property <string> preset-label;
+    in property <color> swatch-bg;
+    in property <color> swatch-surface;
+    callback preset-menu(length, length, length, length);
     in property <string> chip-label;
     in property <image> chip-face;
     // The default look's top bar tools (topbar.js, palette button, account menu, bell, downloads) and the rail's foot
     in property <bool> tools-on: false;
     in property <string> search-label: "Search";
+    in property <string> search-hint: "Search or run a command";
     in property <string> bell-label: "Notifications";
     in property <string> tasks-label: "Downloads";
     in property <string> rail-label: "Collapse the rail";
@@ -138,11 +146,73 @@ component BarButton inherits Rectangle {
     area := TouchArea { mouse-cursor: pointer; clicked => { Bodies.bar-act(root.b.id); } }
 }
 
+// The search pill of a window wider than 1100 px (shell.css .search-pill): the palette's door, with its shortcut.
+component SearchPill inherits Rectangle {
+    width: 340px;
+    height: 36px;
+    border-radius: 18px;
+    background: sp.has-hover ? LayoutTheme.surface-3 : LayoutTheme.surface-1;
+    border-width: 1px;
+    border-color: LayoutTheme.border;
+    accessible-role: button;
+    accessible-label: LayoutTheme.search-label;
+    accessible-action-default => { Bodies.bar-act("search"); }
+    HorizontalLayout {
+        padding-left: 12px;
+        padding-right: 8px;
+        spacing: 8px;
+        Icon { name: "search"; size: 16px; tint: LayoutTheme.text-2; y: (parent.height - self.height) / 2; }
+        Text { text: LayoutTheme.search-hint; color: LayoutTheme.text-2; font-size: LayoutTheme.fs-sm; vertical-alignment: center; horizontal-stretch: 1; overflow: elide; }
+        Rectangle {
+            width: 50px;
+            height: 22px;
+            y: (parent.height - self.height) / 2;
+            border-radius: 6px;
+            border-width: 1px;
+            border-color: LayoutTheme.border;
+            Text { text: "Ctrl K"; color: LayoutTheme.text-3; font-size: 11px; horizontal-alignment: center; vertical-alignment: center; }
+        }
+    }
+    sp := TouchArea { mouse-cursor: pointer; clicked => { Bodies.bar-act("search"); } }
+}
+
+// The top bar's look switcher (presetchip.js): a 32x22 swatch of the current look, its name from 1101 px up, a caret; opens the presets menu.
+component PresetChip inherits Rectangle {
+    in property <bool> wide: false;
+    property <bool> named: LayoutTheme.preset-name != "" && root.wide;
+    width: prow.preferred-width;
+    height: 36px;
+    border-radius: LayoutTheme.radius / 2;
+    background: parea.has-hover ? LayoutTheme.surface-3 : transparent;
+    accessible-role: button;
+    accessible-label: LayoutTheme.preset-label;
+    accessible-action-default => { LayoutTheme.preset-menu(parea.absolute-position.x, parea.absolute-position.y, parea.width, parea.height); }
+    prow := HorizontalLayout {
+        padding-left: 8px;
+        padding-right: 8px;
+        spacing: 8px;
+        Rectangle {
+            width: 32px;
+            height: 22px;
+            y: (parent.height - self.height) / 2;
+            border-radius: 6px;
+            background: LayoutTheme.swatch-bg;
+            clip: true;
+            Rectangle { x: 0px; width: parent.width * 0.36; background: LayoutTheme.swatch-surface; }
+            Rectangle { x: parent.width - 16px; y: parent.height - 10px; width: 12px; height: 6px; border-radius: 3px; background: LayoutTheme.accent; }
+            Rectangle { border-radius: 6px; border-width: 1px; border-color: LayoutTheme.border; }
+        }
+        if root.named: Text { text: LayoutTheme.preset-name; color: LayoutTheme.text-1; font-size: LayoutTheme.fs-md; font-weight: 500; vertical-alignment: center; overflow: elide; max-width: 150px; }
+        Icon { name: "chevron-down"; size: 16px; tint: LayoutTheme.text-3; y: (parent.height - self.height) / 2; }
+    }
+    parea := TouchArea { mouse-cursor: pointer; clicked => { LayoutTheme.preset-menu(self.absolute-position.x, self.absolute-position.y, self.width, self.height); } }
+}
+
 // The account chip (header.js `accountChip`).
 component AccountChip inherits Rectangle {
     // the default look: one line, the name only (account menu button)
     property <bool> one-line: LayoutTheme.tools-on || Skin.prism;
-    width: Skin.prism ? 150px : LayoutTheme.history-on ? crow.preferred-width : root.one-line ? 168px : 200px;
+    width: Skin.prism ? 150px : LayoutTheme.history-on || LayoutTheme.tools-on ? crow.preferred-width : root.one-line ? 168px : 200px;
     height: LayoutTheme.top-h - 16px;
     border-radius: LayoutTheme.radius;
     background: area.has-hover ? LayoutTheme.surface-3 : transparent;
@@ -154,7 +224,15 @@ component AccountChip inherits Rectangle {
         padding-left: LayoutTheme.history-on ? 0px : 8px;
         padding-right: LayoutTheme.history-on ? 12px : 8px;
         spacing: LayoutTheme.history-on ? 10px : 8px;
-        if !LayoutTheme.history-on: Image { source: LayoutTheme.chip-face; width: 20px; height: 20px; y: (parent.height - self.height) / 2; colorize: LayoutTheme.text-2; }
+        if LayoutTheme.tools-on && !Skin.prism: Rectangle {
+            width: 22px;
+            height: 22px;
+            y: (parent.height - self.height) / 2;
+            border-radius: 5px;
+            background: LayoutTheme.accent;
+            Text { text: LayoutTheme.chip-initial; color: LayoutTheme.bg; font-size: 12px; font-weight: 700; horizontal-alignment: center; vertical-alignment: center; }
+        }
+        if !LayoutTheme.history-on && !(LayoutTheme.tools-on && !Skin.prism): Image { source: LayoutTheme.chip-face; width: 20px; height: 20px; y: (parent.height - self.height) / 2; colorize: LayoutTheme.text-2; }
         if LayoutTheme.history-on: VerticalLayout {
             alignment: center;
             Rectangle {
@@ -171,7 +249,7 @@ component AccountChip inherits Rectangle {
             if !root.one-line: Text { text: LayoutTheme.chip-type; font-size: LayoutTheme.history-on ? 10px : 11px; font-weight: LayoutTheme.history-on ? 700 : 400; letter-spacing: LayoutTheme.history-on ? 0.5px : 0px; color: LayoutTheme.text-3; overflow: elide; }
             Text { text: LayoutTheme.chip-name; font-size: LayoutTheme.fs-sm; color: LayoutTheme.text-1; font-weight: root.one-line ? 500 : 600; overflow: elide; }
         }
-        if root.one-line: Icon { name: "chevron-down"; size: 16px; tint: LayoutTheme.text-3; y: (parent.height - self.height) / 2; }
+        if root.one-line && !(LayoutTheme.tools-on && !Skin.prism): Icon { name: "chevron-down"; size: 16px; tint: LayoutTheme.text-3; y: (parent.height - self.height) / 2; }
     }
     area := TouchArea { mouse-cursor: pointer; clicked => { if Skin.prism { PrismData.menu("account", self.absolute-position.x, self.absolute-position.y, self.width, self.height); } else { LayoutTheme.navigate("accounts"); } } }
 }
@@ -306,29 +384,29 @@ component Panel inherits Rectangle {
 component Brand inherits HorizontalLayout {
     in property <bool> wordmark: true;
     in property <length> mark: 22px;
-    spacing: 8px;
+    spacing: LayoutTheme.tools-on ? 12px : 8px;
     alignment: start;
     Image { source: LayoutTheme.brand-mark; width: root.mark; height: root.mark; y: (parent.height - self.height) / 2; colorize: LayoutTheme.accent; }
     if root.wordmark: Text {
         text: LayoutTheme.brand-name;
         color: LayoutTheme.text-1;
         font-family: LayoutTheme.font-display;
-        font-weight: 700;
-        font-size: LayoutTheme.fs-md;
+        font-weight: LayoutTheme.tools-on ? 600 : 700;
+        font-size: LayoutTheme.tools-on ? 16px : LayoutTheme.fs-md;
         vertical-alignment: center;
     }
 }
 
 component Bar inherits Panel {
-    panel-fill: LayoutTheme.bar-fill;
+    panel-fill: LayoutTheme.tools-on && LayoutTheme.backdrop-on ? transparent : LayoutTheme.bar-fill;
     height: LayoutTheme.top-h;
     // the default look draws no line under the bar at rest (shell.css .topbar::after)
     edge-bottom: !LayoutTheme.tools-on;
     accessible-role: groupbox;
     HorizontalLayout {
-        padding-left: LayoutTheme.history-on ? 28px : 16px;
-        padding-right: LayoutTheme.history-on ? 28px : 16px;
-        spacing: 12px;
+        padding-left: LayoutTheme.history-on ? 28px : LayoutTheme.tools-on ? 24px : 16px;
+        padding-right: LayoutTheme.history-on ? 28px : LayoutTheme.tools-on ? 24px : 16px;
+        spacing: LayoutTheme.tools-on ? 4px : 12px;
         if LayoutTheme.brand-in-bar: Brand { wordmark: LayoutTheme.layout == "leatherlayout"; }
         if LayoutTheme.title-in-bar && LayoutTheme.crumb != "" && !LayoutTheme.history-on: HorizontalLayout {
             spacing: 4px;
@@ -345,8 +423,8 @@ component Bar inherits Panel {
             text: LayoutTheme.title;
             color: LayoutTheme.text-1;
             font-family: LayoutTheme.font-display;
-            font-weight: 700;
-            font-size: LayoutTheme.history-on ? 17px : LayoutTheme.fs-xl;
+            font-weight: LayoutTheme.tools-on ? 600 : 700;
+            font-size: LayoutTheme.history-on ? 17px : LayoutTheme.tools-on ? 16px : LayoutTheme.fs-xl;
             vertical-alignment: center;
             horizontal-stretch: LayoutTheme.history-on ? 0 : 1;
             overflow: elide;
@@ -385,7 +463,11 @@ component Bar inherits Panel {
                 clicked => { LayoutTheme.navigate(it.id); }
             }
         }
-        if LayoutTheme.tools-on: ToolButton { y: (parent.height - self.height) / 2; icon: "search"; label: LayoutTheme.search-label; outlined: true; clicked => { Bodies.bar-act("search"); } }
+        if LayoutTheme.tools-on && root.width + (LayoutTheme.rail ? LayoutTheme.rail-w : 0px) > 1100px: SearchPill { y: (parent.height - self.height) / 2; }
+        if LayoutTheme.tools-on && root.width + (LayoutTheme.rail ? LayoutTheme.rail-w : 0px) <= 1100px: ToolButton { y: (parent.height - self.height) / 2; icon: "search"; label: LayoutTheme.search-label; outlined: true; clicked => { Bodies.bar-act("search"); } }
+        if LayoutTheme.tools-on: Rectangle { width: 16px; }
+        if LayoutTheme.tools-on: PresetChip { y: (parent.height - self.height) / 2; wide: root.width + (LayoutTheme.rail ? LayoutTheme.rail-w : 0px) > 1100px; }
+        if LayoutTheme.tools-on: Rectangle { width: 16px; }
         if LayoutTheme.chip-on: AccountChip { y: (parent.height - self.height) / 2; }
         if LayoutTheme.tools-on: ToolButton { y: (parent.height - self.height) / 2; icon: "bell"; label: LayoutTheme.bell-label; clicked => { Bodies.bar-act("notify"); } }
         if LayoutTheme.tools-on: ToolButton { y: (parent.height - self.height) / 2; icon: "download"; label: LayoutTheme.tasks-label; outlined: true; round: false; clicked => { Bodies.bar-act("tasks"); } }
@@ -397,18 +479,19 @@ component Rail inherits Panel {
     edge-right: true;
     VerticalLayout {
         padding: 12px;
-        spacing: 4px;
+        padding-top: LayoutTheme.tools-on ? 0px : 12px;
+        spacing: LayoutTheme.tools-on ? 16px : 4px;
         if LayoutTheme.brand-in-rail: Rectangle {
-            height: LayoutTheme.history-on ? 62px : LayoutTheme.top-h - 24px;
+            height: LayoutTheme.history-on ? 62px : LayoutTheme.tools-on ? LayoutTheme.top-h : LayoutTheme.top-h - 24px;
             HorizontalLayout {
                 alignment: LayoutTheme.labels ? start : center;
-                padding-left: LayoutTheme.labels ? 8px : 0px;
+                padding-left: LayoutTheme.labels ? (LayoutTheme.tools-on ? 6px : 8px) : 0px;
                 padding-top: LayoutTheme.history-on ? 7px : 0px;
-                Brand { wordmark: LayoutTheme.labels; mark: LayoutTheme.history-on ? 34px : 22px; }
+                Brand { wordmark: LayoutTheme.labels; mark: LayoutTheme.history-on ? 34px : LayoutTheme.tools-on ? 28px : 22px; }
             }
         }
         VerticalLayout {
-            spacing: 4px;
+            spacing: LayoutTheme.tools-on ? 2px : 4px;
             accessible-role: tab-list;
             accessible-label: LayoutTheme.nav-label;
             for it in LayoutTheme.items: NavItem {
@@ -418,8 +501,9 @@ component Rail inherits Panel {
             }
         }
         if LayoutTheme.rail-instances.length > 0: Rectangle { height: 1px; background: LayoutTheme.border; }
-        // scrolls when the instances do not fit, so the foot (account, settings) always stays on screen; empty, it is the spacer
-        Flickable {
+        if LayoutTheme.rail-instances.length == 0: Rectangle { vertical-stretch: 1; }
+        // scrolls when the instances do not fit, so the foot (account, settings) always stays on screen
+        if LayoutTheme.rail-instances.length > 0: Flickable {
             vertical-stretch: 1;
             content-height: il.preferred-height;
             il := VerticalLayout {

@@ -11,10 +11,11 @@ threading.Thread(target=srv.serve_forever, daemon=True).start()
 with sync_playwright() as p:
     b = p.chromium.launch()
     pg = b.new_page(viewport={"width": int(w), "height": int(h)})
+    theme = f"&theme={os.environ['UISHOT_THEME']}" if os.environ.get("UISHOT_THEME") else ""
     for nr in routes:
         name, r = nr.split("=", 1)
         extra = f"&firstrun=1&step={name.split('-', 1)[1]}" if name.startswith("onboarding-") else ""
-        pg.goto(f"http://127.0.0.1:{srv.server_port}/index.html?mock=1&seed=many&layout={layout}&splash=0{extra}#{r}")
+        pg.goto(f"http://127.0.0.1:{srv.server_port}/index.html?mock=1&seed=many&layout={layout}&splash=0{extra}{theme}#{r}")
         pg.wait_for_timeout(2500)
         pg.screenshot(path=os.path.join(out, f"{name}-{tag}.png"))
     b.close()

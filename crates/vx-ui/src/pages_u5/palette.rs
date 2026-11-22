@@ -95,6 +95,37 @@ impl Ctl {
         }
     }
 
+    /// The top bar's look switcher (presetchip.js items): every preset as a radio with Alt+1..9, then Manage presets.
+    pub(crate) fn preset_menu(&mut self, at: (f32, f32, f32, f32)) {
+        use crate::kit::menu::{Entry, Item};
+        let ui = self.ui_config();
+        let cur = ui["preset_id"].as_str().unwrap_or("").to_string();
+        let mut items: Vec<(Entry, Option<String>)> = crate::presets::all_presets(&ui, &tre)
+            .into_iter()
+            .enumerate()
+            .map(|(i, p)| {
+                let mut it = Item::new("m", &p.name);
+                it.radio = true;
+                it.checked = Some(p.id == cur);
+                if i < 9 {
+                    it.hint = format!("Alt+{}", i + 1);
+                }
+                (Entry::Item(it), Some(p.id))
+            })
+            .collect();
+        items.push((Entry::Separator, None));
+        let mut m = Item::new("m", &tre("appearance.manage_presets"));
+        m.icon = "sliders-horizontal".into();
+        items.push((Entry::Item(m), Some(String::new())));
+        self.popup_menu(&tre("appearance.presets"), at, items, |c, id| {
+            if id.is_empty() {
+                crate::shell::go(crate::chrome_parts::MANAGE_PRESETS);
+            } else {
+                c.apply_preset_id(&id);
+            }
+        });
+    }
+
     fn apply_preset_id(&mut self, id: &str) {
         let before = self.ui_config();
         let mut after = before.clone();
