@@ -1636,6 +1636,30 @@ pub(crate) fn lib_card_side(i: i32) {
         }
     });
 }
+/// "New skin": a picked PNG is saved to My skins under the file's name (skinlib.js `newSkin`).
+pub(crate) fn lib_new_skin() {
+    with(|s| {
+        use base64::Engine;
+        let Some(path) = pick_png() else { return };
+        let Ok(bytes) = std::fs::read(&path) else {
+            toast(s, crate::overlay::Kind::Error, &t("skin.file_unreadable"));
+            return;
+        };
+        let tex = match sk::check_skin_file(&bytes) {
+            Ok(t) => t,
+            Err(e) => {
+                toast(s, crate::overlay::Kind::Error, &e);
+                return;
+            }
+        };
+        let name = path
+            .file_name()
+            .map_or(String::new(), |n| n.to_string_lossy().into());
+        let b64 = base64::engine::general_purpose::STANDARD.encode(&bytes);
+        let c = Library::new_skin_call(&name, &b64, &tex);
+        skin_call(s, c, |s, _| lib_load(s, true));
+    });
+}
 pub(crate) fn lib_more() {
     with(|s| lib_load(s, false));
 }
@@ -3610,6 +3634,7 @@ fn wire(u: &U4<'_>) {
     });
     u.on_lib_card_use(lib_card_use);
     u.on_lib_card_side(lib_card_side);
+    u.on_lib_new_skin(lib_new_skin);
     u.on_lib_more_clicked(lib_more);
     u.on_lib_retry_clicked(lib_retry);
     u.on_home_launch(home_launch);

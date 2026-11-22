@@ -31,6 +31,7 @@ export global LayoutTheme {
     // Crit's rail lists the instances under the pages (the current one selected); empty in the other layouts.
     in property <[NavEntry]> rail-instances;
     in property <string> title;
+    in property <string> title-over;   // a view that names itself in place of the route (Crit's Import page)
     in property <string> crumb;
     in property <string> crumb-route;
     in property <string> brand-name: "VortexMC";
@@ -420,7 +421,7 @@ component Bar inherits Panel {
             Icon { name: "chevron-right"; size: 16px; tint: LayoutTheme.text-3; y: (parent.height - self.height) / 2; }
         }
         if LayoutTheme.title-in-bar: Text {
-            text: LayoutTheme.title;
+            text: LayoutTheme.title-over != "" ? LayoutTheme.title-over : LayoutTheme.title;
             color: LayoutTheme.text-1;
             font-family: LayoutTheme.font-display;
             font-weight: LayoutTheme.tools-on ? 600 : 700;
