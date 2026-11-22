@@ -291,15 +291,16 @@ def mod_icon(i):
 def _mod_rows(n=8):
     mods = ["Sodium", "Iris Shaders", "Lithium", "Fabric API", "Mod Menu", "Cloth Config", "Create", "JourneyMap"]
     return [blank("IRow", key=f"m{i}", title=m, pic=mod_icon(i), has_pic=True, sub=f"{m.lower().replace(' ', '-')}-1.{i}.0.jar", extra=f"1.{i}.0", toggle=1, pick=-1, signal=-1, progress=-1,
-                  acts=[blank("IAct", id="page", icon="external-link", label="Open page", enabled=True), blank("IAct", id="version", icon="refresh-cw", label="Change version", enabled=True)],
+                  badges=([blank("IBadge", kind="accent", text="Update available")] if i in (1, 4) else []) + ([blank("IBadge", kind="", text="Not from Modrinth or CurseForge")] if i == 2 else []),
+                  acts=([blank("IAct", id="update", icon="refresh-cw", label="Update", enabled=True)] if i in (1, 4) else []) + [blank("IAct", id="open", icon="external-link", label="Open page", enabled=True), blank("IAct", id="versions", icon="arrow-up-down", label="Change version", enabled=True)],
                   y=i * 66, h=66) for i, m in enumerate(mods[:n])]
 
 def addons_dialog(layout):
     d = instances(layout)
     d["IData"].update({"page": "instance", "tab": "mods", "name": "Survival 1.21", "subtitle": "Minecraft 1.21.4 \u00b7 Fabric 0.16.9",
-                       "mods-title": "Mods", "mods-sub": "8 mods", "mod-rows": _mod_rows(), "mod-total": 8 * 66})
+                       "mods-title": "Mods", "mods-sub": "8 mods", "mods-update-all": "Update all (2)", "mods-check": "Check for updates", "mods-check-enabled": True, "mod-rows": _mod_rows(), "mod-total": 8 * 66})
     d["Skin"] = {"modal": True, "modal-wide": True, "modal-w": W - 48, "modal-h": H - 48, "modal-close-label": "Close"}
-    d["LeatherData"] = {"addons-view": True, "addons-suffix": "View addons", "filter-label": "Filter", "packs-label": "Resource packs", "shaders-label": "Shaders", "close-label": "Close"}
+    d["LeatherData"] = {"addons-view": True, "addons-suffix": "View addons", "filter-label": "Filter", "packs-label": "Resource packs", "shaders-label": "Shaders", "close-label": "Close", "addons-counts": ["8", "22", "7"]}
     d["CritData"] = {"behind": "instances"}
     return d
 

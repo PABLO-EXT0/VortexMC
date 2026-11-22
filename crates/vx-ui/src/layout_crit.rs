@@ -264,8 +264,6 @@ pub fn paint(
     g.set_version_label(t("common.minecraft_version").into());
     g.set_snapshots_label(t("gx.show_snapshots").into());
     g.set_create_button(t("critlayout.create_instance").into());
-    g.set_client_title(t("critlayout.use_crit_client").into());
-    g.set_client_sub(t("critlayout.crit_client_sub").into());
     g.set_settings_title(t("common.settings").into());
     g.set_skins_title(t("skinlib.skins").into());
     g.set_skins_sub(t("critlayout.skins_sub").into());

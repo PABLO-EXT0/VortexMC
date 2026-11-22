@@ -3,6 +3,7 @@
 
 use super::{act, field, model, ss, Ctl, FieldEv};
 use crate::i18n::t;
+use crate::layout_calls::Kind as PackKind;
 use crate::shell::ui::{IAside, IBadge, IData, IFilter, IGroup, ILine, IRow, IShot, IShotRow};
 use crate::u5::{
     self, backups, console, health, issues, modpack, mods, pics, repair, screenshots, servers,
@@ -598,6 +599,39 @@ impl Ctl {
             d.set_mod_rows(model(vec![]));
             return;
         }
+        let crit_view = (crate::layout_crit::on() || crate::skin::leather_on())
+            && crate::layout_leather::addons_view("instance");
+        if !crit_view {
+            p.prism.addons_tab = 0;
+        } else if p.prism.view.is_none() && !p.prism.packs_tried {
+            // both pack lists come in one call: the tab counts need them before a pack tab is opened
+            p.prism.packs_tried = true;
+            let id = p.id.clone();
+            self.run(PackKind::Resource.list(&id), |c, r| {
+                if let (Ok(v), Some(p)) = (r, c.page.as_mut()) {
+                    p.prism.view = Some(v);
+                }
+                c.render_mods();
+            });
+            return self.render_mods();
+        }
+        w.global::<crate::shell::ui::LeatherData>()
+            .set_addons_tab(i32::from(p.prism.addons_tab));
+        let counts = {
+            let n = |k: &str| {
+                p.prism
+                    .view
+                    .as_ref()
+                    .and_then(|v| v[k].as_array())
+                    .map_or(String::new(), |a| a.len().to_string())
+            };
+            [p.mods.mods().len().to_string(), n("resource"), n("shader")]
+        };
+        w.global::<crate::shell::ui::LeatherData>()
+            .set_addons_counts(model(counts.iter().map(|c| ss(c)).collect()));
+        if p.prism.addons_tab > 0 {
+            return self.render_crit_packs(running);
+        }
         let loader = p.instance["loader"].as_str().unwrap_or("").to_string();
         let hd = mods::head(&p.mods, running);
         d.set_mods_title(ss(&hd.title));
@@ -631,6 +665,14 @@ impl Ctl {
         let (et, eb) = mods::empty_list();
         let (nt, nb) = mods::no_match();
         let rows: Vec<Value> = p.mods.rows().into_iter().cloned().collect();
+        if crit_view && !p.mods.filter.trim().is_empty() {
+            // the header counts what the list shows
+            d.set_mods_sub(ss(&crate::i18n::t_count(
+                "common.mods",
+                rows.len() as i64,
+                &[],
+            )));
+        }
         if p.mods.data.is_some() && p.mods.mods().is_empty() {
             d.set_mods_empty_title(ss(&et));
             d.set_mods_empty_body(ss(&eb));
@@ -650,7 +692,8 @@ impl Ctl {
         } - 32.0;
         let wrapped = inner <= 600.0 && !crate::skin::prism_on(); // Prism: one 25 px table row
         let busy = p.mods.busy || running;
-        let crit = crate::layout_crit::on() && crate::layout_leather::addons_view("instance");
+        let crit = (crate::layout_crit::on() || crate::skin::leather_on())
+            && crate::layout_leather::addons_view("instance");
         let all: Vec<mods::Row> = rows
             .iter()
             .map(|m| mods::row(m, p.mods.updates.get(m["path"].as_str().unwrap_or(""))))
@@ -744,10 +787,12 @@ impl Ctl {
                 let url = project_url(m);
                 ir.toggle = -1;
                 ir.dim = false;
-                ir.badges = model(vec![]);
                 ir.sub = ss(m["file"].as_str().unwrap_or(""));
                 ir.extra = ss(m["version"].as_str().unwrap_or(""));
                 let mut a = vec![];
+                if let Some(u) = &r.update {
+                    a.push(act("update", "refresh-cw", u, !busy, false));
+                }
                 if !url.is_empty() {
                     a.push(act("open", "external-link", "", true, false));
                 }
@@ -3238,6 +3283,9 @@ impl Ctl {
             "settings" => self.setting_event(key, ev),
             "appearance" => self.appearance_event(key, ev),
             "aside" => self.aside_event(key, ev),
+            "addons" if matches!(ev, FieldEv::Press) => {
+                self.crit_addons_tab(key.parse().unwrap_or(0))
+            }
             _ => {}
         }
     }
@@ -3463,6 +3511,9 @@ impl Ctl {
     }
 
     pub fn on_tab_act(&mut self, scope: &str, key: &str, action: &str) {
+        if scope == "mods" && self.crit_packs() {
+            return self.crit_pack_act(key, action);
+        }
         let id = self.page_id();
         match scope {
             "mods" => match action {
@@ -3761,6 +3812,194 @@ impl Ctl {
                 }
             },
         );
+    }
+
+    fn crit_packs(&self) -> bool {
+        self.page.as_ref().is_some_and(|p| p.prism.addons_tab > 0)
+    }
+
+    fn crit_kind(&self) -> PackKind {
+        if self.page.as_ref().is_some_and(|p| p.prism.addons_tab == 2) {
+            PackKind::Shader
+        } else {
+            PackKind::Resource
+        }
+    }
+
+    /// Crit's View addons: the same dialog for Mods, Resource packs and Shaders (the tab bar of the dialog).
+    pub(super) fn crit_addons_tab(&mut self, n: u8) {
+        let Some(p) = self.page.as_mut() else { return };
+        p.prism.addons_tab = n.min(2);
+        p.mods_scroll = 0.0;
+        if n == 0 {
+            return self.render_mods();
+        }
+        self.crit_load_packs();
+    }
+
+    fn crit_load_packs(&mut self) {
+        let id = self.page_id();
+        let k = self.crit_kind();
+        if let Some(p) = self.page.as_mut() {
+            p.prism.busy = true;
+        }
+        self.run(k.list(&id), |c, r| {
+            match r {
+                Ok(v) => {
+                    if let Some(p) = c.page.as_mut() {
+                        p.prism.view = Some(v);
+                    }
+                }
+                Err(e) => c.toast_error(&e.message),
+            }
+            if let Some(p) = c.page.as_mut() {
+                p.prism.busy = false;
+            }
+            c.render_mods();
+        });
+        self.render_mods();
+    }
+
+    fn crit_pack_rows(&self) -> Vec<Value> {
+        let Some(p) = self.page.as_ref() else {
+            return vec![];
+        };
+        let key = if p.prism.addons_tab == 2 {
+            "shader"
+        } else {
+            "resource"
+        };
+        let q = p.mods.filter.trim().to_lowercase();
+        p.prism
+            .view
+            .as_ref()
+            .and_then(|v| v[key].as_array())
+            .map(|a| {
+                a.iter()
+                    .filter(|r| {
+                        q.is_empty()
+                            || format!(
+                                "{} {}",
+                                r["title"].as_str().unwrap_or(""),
+                                r["file"].as_str().unwrap_or("")
+                            )
+                            .to_lowercase()
+                            .contains(&q)
+                    })
+                    .cloned()
+                    .collect()
+            })
+            .unwrap_or_default()
+    }
+
+    fn crit_pack_act(&mut self, key: &str, action: &str) {
+        let id = self.page_id();
+        let k = self.crit_kind();
+        let Some(r) = self.crit_pack_rows().into_iter().find(|r| r["id"] == key) else {
+            return;
+        };
+        let call = match action {
+            "toggle" => {
+                let on = if k == PackKind::Shader {
+                    r["active"] == true
+                } else {
+                    r["enabled"] == true
+                };
+                k.set_enabled(&id, key, !on)
+            }
+            "remove" => k.remove(&id, key),
+            _ => return,
+        };
+        if let Some(p) = self.page.as_mut() {
+            p.prism.busy = true;
+        }
+        self.render_mods();
+        self.run(call, |c, r| {
+            if let Err(e) = r {
+                c.toast_error(&e.message);
+            }
+            c.crit_load_packs();
+        });
+    }
+
+    /// The pack tabs of Crit's View addons dialog: one row per pack in the mods rows' shape (windowed like them).
+    fn render_crit_packs(&mut self, running: bool) {
+        let Some(w) = self.ui() else { return };
+        let list = self.crit_pack_rows();
+        let Some(p) = self.page.as_mut() else { return };
+        let shader = p.prism.addons_tab == 2;
+        let on = |r: &Value| {
+            if shader {
+                r["active"] == true
+            } else {
+                r["enabled"] == true
+            }
+        };
+        let (all, enabled) = p
+            .prism
+            .view
+            .as_ref()
+            .and_then(|v| v[if shader { "shader" } else { "resource" }].as_array())
+            .map_or((0, 0), |a| (a.len(), a.iter().filter(|r| on(r)).count()));
+        let d = w.global::<IData>();
+        d.set_mods_title(ss(&t(if shader {
+            "critlayout.shaders"
+        } else {
+            "critlayout.resource_packs"
+        })));
+        d.set_mods_sub(ss(&crate::i18n::t_with(
+            "prismlayout.installed_enabled",
+            &[
+                ("installed", &all.to_string()),
+                ("enabled", &enabled.to_string()),
+            ],
+        )));
+        d.set_mods_empty_title(ss(&t(if shader {
+            "prismlayout.no_shaders"
+        } else {
+            "prismlayout.no_resourcepacks"
+        })));
+        d.set_mods_empty_body(ss(""));
+        d.set_mods_banner(ss(""));
+        d.set_mod_chips(model(vec![]));
+        d.set_mods_filter_visible(true);
+        let busy = running || p.prism.busy;
+        let h = mods::ROW_PX;
+        let top = p.mods_scroll - 600.0;
+        let bottom = p.mods_scroll + p.mods_view + 600.0;
+        let first = ((top / h).floor().max(0.0) as usize).min(list.len());
+        let last = (((bottom / h).ceil().max(0.0)) as usize).min(list.len());
+        let mut out = vec![];
+        for (i, r) in list.iter().enumerate().take(last).skip(first) {
+            let mut ir = row();
+            ir.key = ss(r["id"].as_str().unwrap_or(""));
+            ir.title = ss(r["title"].as_str().or(r["file"].as_str()).unwrap_or(""));
+            ir.extra = ss(r["version"].as_str().unwrap_or(""));
+            ir.sub = ss(r["file"].as_str().unwrap_or(""));
+            ir.icon = ss(if shader { "sun" } else { "image" });
+            ir.toggle = -1;
+            ir.dim = false;
+            ir.y = i as f32 * h;
+            ir.h = h;
+            let is_on = on(r);
+            ir.acts = model(vec![
+                act(
+                    "toggle",
+                    if is_on { "eye" } else { "eye-off" },
+                    &t(if is_on {
+                        "packs.turn_off"
+                    } else {
+                        "packs.turn_on"
+                    }),
+                    !busy,
+                    false,
+                ),
+                act("remove", "trash-2", &t("common.remove"), !busy, false),
+            ]);
+            out.push(ir);
+        }
+        d.set_mod_rows(model(out));
+        d.set_mod_total(list.len() as f32 * h);
     }
 
     pub fn on_tab_scrolled(&mut self, list: &str, top: f32, view: f32) {

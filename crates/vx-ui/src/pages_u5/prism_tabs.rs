@@ -19,6 +19,10 @@ pub(crate) struct PrismTab {
     pub sel: Option<usize>,
     pub query: String,
     pub busy: bool,
+    /// Crit's View addons dialog: 0 Mods, 1 Resource packs, 2 Shaders
+    pub addons_tab: u8,
+    /// the dialog asked once for the pack lists (its tab counts)
+    pub packs_tried: bool,
 }
 
 fn kind_of(tab: &str) -> Option<Kind> {

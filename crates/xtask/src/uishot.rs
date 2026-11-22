@@ -55,6 +55,8 @@ fn route(p: &str) -> String {
         format!("act:{a}") // a bar action (a dialog): `act-new-instance`, with --native-only
     } else if p == "instance-addons" {
         "/instance?id=seed-1&tab=mods&view=addons".into() // the View addons dialog (Crit, Leather)
+    } else if p == "big-addons" {
+        "/instance?id=seed-11&tab=mods&view=addons".into() // 300 mods in the View addons dialog
     } else if let Some(t) = p.strip_prefix("instance-") {
         format!("/instance?id=seed-1&tab={t}")
     } else if let Some(t) = p.strip_prefix("settings-") {

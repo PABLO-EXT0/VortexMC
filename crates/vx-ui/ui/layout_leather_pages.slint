@@ -10,7 +10,7 @@ import { IData, ICard, InstanceCardView, RowList } from "instances.slint";
 import { U6Data, U6Card } from "u6.slint";
 import { U4, AcctRow } from "pages_u4.slint";
 import { LeatherHome } from "layout_leather_home.slint";
-import { CritData, CritAddonRows, CritVersions } from "layout_crit.slint";
+import { CritData, CritAddonRows, CritVersions, CBtn } from "layout_crit.slint";
 
 export global LeatherData {
     in property <string> inst-title;
@@ -44,6 +44,9 @@ export global LeatherData {
     in property <string> shaders-label;
     // set from src/shell_layout.rs while the row's "view addons" button's instance route is on screen
     in-out property <bool> addons-view: false;
+    // Crit: the open tab of that dialog (0 Mods, 1 Resource packs, 2 Shaders), set from pages_u5/tabs.rs
+    in-out property <int> addons-tab: 0;
+    in property <[string]> addons-counts;
 }
 
 // the page column: 980 px, centred, 28 px beside it
@@ -668,35 +671,39 @@ export component LeatherViewAddons inherits Rectangle {
         Icon { name: "x"; size: 18px; tint: Theme.text-2; x: (parent.width - self.width) / 2; y: (parent.height - self.height) / 2; }
         cx := TouchArea { mouse-cursor: pointer; clicked => { LeatherData.addons-view = false; Skin.modal-close(); } }
     }
-    if IData.versions-on && CritData.on: CritVersions { x: 25px; y: 99px; width: parent.width - 50px; height: parent.height - 99px - 25px; }
-    if !(IData.versions-on && CritData.on): Rectangle {
+    if IData.versions-on: CritVersions { x: 25px; y: 99px; width: parent.width - 50px; height: parent.height - 99px - 25px; }
+    if !IData.versions-on: Rectangle {
         x: 25px; y: 99px; width: 482px; height: 44px;
         border-radius: 10px; border-width: 1px; border-color: Theme.border; background: Theme.surface-2.mix(Theme.bg, 0.6);
         for k[i] in ["puzzle", "image", "sun"]: Rectangle {
             x: 3px + i * 159px; y: 3px; width: 158px; height: 36px;
             border-radius: 8px;
-            background: i == 0 ? (CritData.on ? Theme.text-1 : Theme.accent) : (kt.has-hover ? Theme.surface-3 : transparent);
+            background: i == LeatherData.addons-tab ? (CritData.on ? Theme.text-1 : Theme.accent) : (kt.has-hover ? Theme.surface-3 : transparent);
             accessible-role: button;
             accessible-label: i == 0 ? IData.mods-title : i == 1 ? LeatherData.packs-label : LeatherData.shaders-label;
-            accessible-action-default => { if i > 0 { IData.field-act("aside", "packs"); } }
+            accessible-action-default => { IData.field-act("addons", i == 0 ? "0" : i == 1 ? "1" : "2"); }
             HorizontalLayout {
                 alignment: center;
                 spacing: 8px;
-                Icon { name: k; size: 15px; tint: i == 0 ? (CritData.on ? Theme.bg : Theme.on-accent) : Theme.text-2; y: (parent.height - self.height) / 2; }
-                Text { text: i == 0 ? IData.mods-title : i == 1 ? LeatherData.packs-label : LeatherData.shaders-label; color: i == 0 ? (CritData.on ? Theme.bg : Theme.on-accent) : Theme.text-2; font-size: 15px; font-weight: 600; vertical-alignment: center; }
+                Icon { name: k; size: 15px; tint: i == LeatherData.addons-tab ? (CritData.on ? Theme.bg : Theme.on-accent) : Theme.text-2; y: (parent.height - self.height) / 2; }
+                Text { text: (i == 0 ? IData.mods-title : i == 1 ? LeatherData.packs-label : LeatherData.shaders-label) + (LeatherData.addons-counts.length > i && LeatherData.addons-counts[i] != "" ? "  " + LeatherData.addons-counts[i] : ""); color: i == LeatherData.addons-tab ? (CritData.on ? Theme.bg : Theme.on-accent) : Theme.text-2; font-size: 14px; font-weight: 600; vertical-alignment: center; }
             }
-            kt := TouchArea { mouse-cursor: pointer; clicked => { if i > 0 { IData.field-act("aside", "packs"); } } }
+            kt := TouchArea { mouse-cursor: pointer; clicked => { IData.field-act("addons", i == 0 ? "0" : i == 1 ? "1" : "2"); } }
         }
     }
-    if !(IData.versions-on && CritData.on): Field {
+    if !IData.versions-on: Field {
         x: 517px; y: 100px; width: min(158px, max(80px, parent.width - 517px - 25px)); height: 42px;
         label: LeatherData.filter-label;
         placeholder: LeatherData.filter-label;
         icon: "search";
         edited(v) => { IData.text-edited("mods", v); }
     }
-    if IData.mod-rows.length > 0 && !(IData.versions-on && CritData.on): Text { x: 25px; y: 154px; height: 20px; text: IData.mods-sub; color: Theme.text-3; font-size: 13px; vertical-alignment: center; accessible-role: text; }
-    if IData.mod-rows.length > 0 && CritData.on && !IData.versions-on: CritAddonRows { x: 25px; y: 181px; width: parent.width - 50px; height: parent.height - 181px - 25px; }
-    if IData.mod-rows.length > 0 && !CritData.on: RowList { x: 25px; y: 181px; width: parent.width - 50px; height: parent.height - 181px - 25px; rows: IData.mod-rows; total: IData.mod-total; scope: "mods"; label: IData.mods-title; }
-    if IData.mod-rows.length == 0 && !(IData.versions-on && CritData.on): Text { x: 25px; y: 190px; width: parent.width - 50px; text: IData.mods-empty-title; color: Theme.text-2; font-size: 14px; accessible-role: text; }
+    if IData.mod-rows.length > 0 && !IData.versions-on: Text { x: 25px; y: 154px; height: 20px; text: IData.mods-sub; color: Theme.text-3; font-size: 13px; vertical-alignment: center; accessible-role: text; }
+    if IData.mod-rows.length > 0 && !IData.versions-on: CritAddonRows { x: 25px; y: 181px; width: parent.width - 50px; height: parent.height - 181px - 25px; }
+    if LeatherData.addons-tab == 0 && !IData.versions-on: HorizontalLayout {
+        x: 25px; y: 146px; width: parent.width - 50px; height: 30px; spacing: 8px; alignment: end;
+        if IData.mods-update-all != "": CBtn { label: IData.mods-update-all; icon: "download"; primary: true; h: 30px; r: 8px; fs: 12px; fw: 700; disabled: IData.mods-busy; clicked => { IData.act("mods", "", "update-all"); } }
+        if IData.mods-check != "": CBtn { label: IData.mods-check; icon: "refresh-cw"; quiet: true; h: 30px; r: 8px; fs: 12px; fw: 600; disabled: IData.mods-busy || !IData.mods-check-enabled; clicked => { IData.act("mods", "", "check"); } }
+    }
+    if IData.mod-rows.length == 0 && !IData.versions-on: Text { x: 25px; y: 190px; width: parent.width - 50px; text: IData.mods-empty-title; color: Theme.text-2; font-size: 14px; accessible-role: text; }
 }
