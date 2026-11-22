@@ -1888,7 +1888,7 @@ export component InstancePage inherits Rectangle {
                 y: 0px;
                 width: parent.width - Theme.space-2 * 2;
                 height: tb.height;
-                viewport-width: max(tb.preferred-width, self.width);
+                content-width: max(tb.preferred-width, self.width);
                 tb := TabsRow { x: 0px; y: 0px; width: max(self.preferred-width, parent.width); tabs: IData.tabs; current: IData.tab; label: IData.tabs-label; chose(id) => { IData.tab-chose(id); } }
             }
         }
