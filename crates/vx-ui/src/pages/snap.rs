@@ -51,6 +51,8 @@ impl ActSpec {
 pub struct XdSpec {
     pub source: String,
     pub curseforge: bool,
+    /// "CurseForge is not configured" while the build has no API key, else "".
+    pub cf_note: String,
     pub loader: String,
     pub loaders_on: bool,
     pub sort_label: String,
@@ -533,6 +535,11 @@ pub fn discover_snap(
         sn.xd = Some(XdSpec {
             source: u.sources.clone(),
             curseforge: d.curseforge,
+            cf_note: fv
+                .curseforge_missing
+                .as_ref()
+                .map(|m| m.0.clone())
+                .unwrap_or_default(),
             loader: u.loader.clone(),
             loaders_on: fv.uses_loader && !fv.locked,
             sort_label: super::discover::sorts()

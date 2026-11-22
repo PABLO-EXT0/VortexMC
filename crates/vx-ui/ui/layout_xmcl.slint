@@ -145,7 +145,7 @@ component RailItem inherits Rectangle {
     callback clicked;
     width: 48px;
     height: 48px;
-    border-radius: Theme.radius-lg;
+    border-radius: 16px;
     background: root.on ? Theme.accent : (area.has-hover ? Theme.text-1.with-alpha(0.08) : transparent);
     accessible-role: button;
     accessible-label: root.label;
@@ -307,7 +307,9 @@ component NewsCarousel inherits Rectangle {
     Rectangle {
         x: 0px;
         width: parent.width * 0.54;
-        background: @linear-gradient(135deg, #1b0a3a 0%, #07021a 100%);
+        border-top-left-radius: 20px; // clip does not follow the card's rounded corners (software renderer)
+        border-bottom-left-radius: 20px;
+        background: #12061f; // solid: a gradient fill ignores the corner radii in the software renderer
         MI { name: "scroll-text"; size: 96px; tint: Theme.accent; x: (parent.width - self.width) / 2; y: (parent.height - self.height) / 2 - 12px; }
         Text { y: parent.height - 76px; width: parent.width; text: U4.log-version; color: #ffffffb0; font-size: Theme.fs-md; font-weight: 700; horizontal-alignment: center; }
     }

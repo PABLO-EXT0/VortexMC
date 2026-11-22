@@ -150,6 +150,13 @@ impl ImageCache {
         }
     }
 
+    /// Drop the "no picture" entries so the next draw asks for them again (a new search, after a burst of timeouts).
+    pub fn forget_failed(&mut self) {
+        self.map.retain(|_, e| !matches!(e, Entry::Failed));
+        let map = &self.map;
+        self.order.retain(|k| map.contains_key(k));
+    }
+
     /// Leaving a page frees its pictures.
     pub fn clear(&mut self) {
         self.map.clear();

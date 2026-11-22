@@ -915,13 +915,22 @@ fn paint_skin(
     g.set_leather(k.look == "leatherlayout");
     crate::layout_leather::paint(win, k.look == "leatherlayout", k.look == "critlayout");
     crate::skin::set_prism_on(k.look == "prismlayout");
-    if k.prism {
-        // Prism draws square: every shared card, field and chip reads these three
-        let th = win.global::<crate::shell::ui::Theme>();
-        th.set_radius(0.0);
-        th.set_radius_sm(0.0);
-        th.set_radius_lg(0.0);
-    }
+    // Prism draws square, XMCL (Vuetify) rounder than the theme: every shared card, field and chip reads these three
+    let th = win.global::<crate::shell::ui::Theme>();
+    let (r, sm, lg) = if k.prism {
+        (0.0, 0.0, 0.0)
+    } else if k.xmcl {
+        (14.0, 10.0, 24.0)
+    } else {
+        (
+            len(t, "--radius", 12.0),
+            len(t, "--radius-sm", 8.0),
+            len(t, "--radius-lg", 16.0),
+        )
+    };
+    th.set_radius(r);
+    th.set_radius_sm(sm);
+    th.set_radius_lg(lg);
     g.set_tile_w(k.tile_w as f32);
     g.set_tile_h(k.tile_h as f32);
     g.set_tile_gap(k.tile_gap as f32);

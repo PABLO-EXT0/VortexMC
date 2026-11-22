@@ -46,7 +46,7 @@ component Select inherits Rectangle {
     in property <string> text;
     in property <string> which;
     height: 40px;
-    border-radius: 8px;
+    border-radius: 12px;
     background: Theme.surface-2;
     accessible-role: button;
     accessible-label: root.text;
@@ -75,7 +75,7 @@ component SrcTile inherits Rectangle {
     in property <bool> disabled: false;
     width: 98px;
     height: 74px;
-    border-radius: 8px;
+    border-radius: 12px;
     background: area.has-hover && !root.disabled ? Theme.surface-3 : Theme.surface-2;
     border-width: 2px;
     border-color: U6Data.xd-source == root.id ? Theme.accent : transparent;
@@ -163,10 +163,13 @@ component Tile inherits Rectangle {
     accessible-role: button;
     accessible-label: root.c.title + ". " + root.c.meta;
     accessible-action-default => { XdAct.first(root.c); }
+    // the software renderer clips children to the box, not to its rounded corners: the picture is its own rounded plate, and a
+    // square cover hides the plate's lower corners (the tile's own background keeps the bottom corners round)
+    Rectangle { y: 0px; height: parent.height - 48px; border-radius: 16px; background: Theme.surface-3; }
+    Rectangle { y: parent.height - 64px; height: 48px; background: Theme.surface-1; }
     Rectangle {
         y: 0px;
         height: parent.height - 64px;
-        background: Theme.surface-3;
         if root.c.has-icon: Image { source: root.c.icon; width: min(parent.width, parent.height) - 24px; height: self.width; x: (parent.width - self.width) / 2; y: (parent.height - self.height) / 2; image-fit: contain; }
         if !root.c.has-icon: Text { text: root.c.glyph; color: Theme.text-3; font-size: 48px; font-weight: 700; horizontal-alignment: center; vertical-alignment: center; }
         Rectangle { y: parent.height - 40px; height: 40px; background: @linear-gradient(180deg, #00000000 0%, #000000a0 100%); }
@@ -225,6 +228,8 @@ export component XmclDiscover inherits Rectangle {
                     SrcTile { id: "modrinth"; label: "Modrinth"; icon: "layers"; }
                     SrcTile { id: "curseforge"; label: "CurseForge"; icon: "zap"; disabled: !U6Data.xd-cf; }
                 }
+                // why CurseForge is dimmed: a build without VORTEX_CF_API_KEY has no key
+                if !U6Data.xd-cf && U6Data.xd-cf-note != "": Text { text: U6Data.xd-cf-note; color: Theme.text-3; font-size: 11px; wrap: word-wrap; }
                 Rectangle { height: 4px; }
                 Overline { text: XM.d-sort.to-uppercase(); }
                 Select { which: "sort"; text: U6Data.xd-sort-label; }
@@ -274,7 +279,7 @@ export component XmclDiscover inherits Rectangle {
         Field {
             width: min(768px, root.iw);
             height: 48px;
-            border-radius: 8px;
+            border-radius: 14px;
             label: U6Data.field-label;
             placeholder: U6Data.field-placeholder;
             icon: "search";
@@ -314,10 +319,15 @@ export component XmclDiscover inherits Rectangle {
                         Rectangle {
                             x: 0px;
                             width: parent.hw;
+                            // clip does not follow the card's rounded corners (software renderer): round this panel's own
+                            border-top-left-radius: 16px;
+                            border-bottom-left-radius: 16px;
                             background: Theme.surface-3;
                             if U6Data.xd-trend[root.at].has-icon: Image { source: U6Data.xd-trend[root.at].icon; width: 220px; height: 220px; x: (parent.width - self.width) / 2; y: 36px; image-fit: contain; }
                             if !U6Data.xd-trend[root.at].has-icon: Text { text: U6Data.xd-trend[root.at].glyph; y: 36px; width: parent.width; height: 220px; color: Theme.text-3; font-size: 120px; font-weight: 700; horizontal-alignment: center; vertical-alignment: center; }
-                            Rectangle { y: parent.height * 0.4; height: parent.height * 0.6; background: @linear-gradient(180deg, #00000000 0%, #000000d8 100%); }
+                            // a gradient fill ignores corner radii: it stops 16 px short and a rounded solid strip of its last colour ends it
+                            Rectangle { y: parent.height * 0.4; height: parent.height * 0.6 - 16px; background: @linear-gradient(180deg, #00000000 0%, #000000d8 100%); }
+                            Rectangle { y: parent.height - 16px; height: 16px; border-bottom-left-radius: 16px; background: #000000d8; }
                             Pill { x: parent.width - self.width - 16px; y: 16px; icon: "gallery"; text: (root.at + 1) + " / " + root.n; }
                             Rectangle {
                                 x: 12px;
@@ -367,7 +377,7 @@ export component XmclDiscover inherits Rectangle {
                                     for k in 2: Rectangle {
                                         property <int> idx: floor(root.at / 4) * 4 + r * 2 + k;
                                         height: 96px;
-                                        border-radius: 8px;
+                                        border-radius: 12px;
                                         background: Theme.surface-3;
                                         clip: true;
                                         border-width: idx == root.at ? 2px : 0px;
@@ -392,7 +402,7 @@ export component XmclDiscover inherits Rectangle {
                                 Rectangle { horizontal-stretch: 1; }
                                 Rectangle {
                                     width: bt.preferred-width + 24px;
-                                    border-radius: 6px;
+                                    border-radius: 10px;
                                     background: ba.has-hover ? Theme.accent-soft : transparent;
                                     accessible-role: button;
                                     accessible-label: XM.d-browse;

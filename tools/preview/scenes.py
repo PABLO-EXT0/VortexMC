@@ -89,6 +89,7 @@ def xmcl(page, title):
     d = _chrome("xmcllayout", page, title, lambda p: [(i, l, ic, i == cur) for i, l, ic in top], lambda p: [("settings", "Settings", "settings", cur == "settings")],
                 **{"rail": True, "rail-w": 80, "top-h": 30, "item-h": 48, "labels": False, "bar-full": False, "brand-in-rail": False, "brand-in-bar": False, "title-in-bar": False})
     merge(d["Skin"], {"look": "xmcllayout", "card-r": 16, "btn-r": 12, "xmcl": True})
+    d["Theme"] = {"radius": 14, "radius-sm": 10, "radius-lg": 24}  # shell_layout.rs paint_skin
     return d
 
 def prism(page, title):
@@ -527,7 +528,7 @@ def leather_horizon(layout):
 PAGES = {"horizon": hz_runtime, "horizon_server": hz_server, "horizon_mods": hz_mods, "icon": icon_dialog, "leather_horizon": leather_horizon,
          "xmcl_home": xmcl_home, "xmcl_discover": xmcl_discover, "crit_new": crit_new, "prism_instances": prism_instances, "addons": addons_dialog, "settings": settings, "home": home, "discover": discover, "instances": instances, "accounts": accounts}
 
-PAGES = {"horizon": horizon, "xmcl_home": xmcl_home, "xmcl_discover": xmcl_discover, "crit_new": crit_new, "prism_instances": prism_instances, "addons": addons_dialog, "settings": settings, "home": home, "discover": discover, "instances": instances, "accounts": accounts}
+PAGES.update({"xmcl_home": xmcl_home, "xmcl_discover": xmcl_discover, "crit_new": crit_new, "prism_instances": prism_instances, "addons": addons_dialog, "settings": settings, "home": home, "discover": discover, "instances": instances, "accounts": accounts})
 
 def icon_dialog(layout):
     d = instances(layout)
@@ -546,7 +547,7 @@ def horizon(layout):
     return {"u6-visible": True, "U6Data": {"page": "horizon", "heading": "Horizon", "subheading": "Native Minecraft in Rust", "state": "ready",
                                            "rows": [row], "rows-total": 44}}
 
-PAGES = {"xmcl_home": xmcl_home, "xmcl_discover": xmcl_discover, "crit_new": crit_new, "prism_instances": prism_instances, "addons": addons_dialog, "settings": settings, "home": home, "discover": discover, "instances": instances, "accounts": accounts, "discover-target": discover_target, "discover-more": discover_more, "discover-versions": discover_versions, "icon": icon_dialog, "horizon": horizon}
+PAGES.update({"xmcl_home": xmcl_home, "xmcl_discover": xmcl_discover, "crit_new": crit_new, "prism_instances": prism_instances, "addons": addons_dialog, "settings": settings, "home": home, "discover": discover, "instances": instances, "accounts": accounts, "discover-target": discover_target, "discover-more": discover_more, "discover-versions": discover_versions, "icon": icon_dialog})
 
 # Theme colours by name (PREVIEW_THEME / the 4th argument). The default (dark) is the Slint default, nothing is set.
 THEMES = {

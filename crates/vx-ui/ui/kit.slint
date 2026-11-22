@@ -938,7 +938,7 @@ export component DialogFrame inherits Rectangle {
     border-color: Skin.prism ? Theme.accent-text : Theme.border;
     accessible-role: groupbox;
     accessible-label: root.title;
-    if root.shape != "drawer" && !Skin.prism: Elev { width: parent.width; height: parent.height; r: Theme.radius-lg; k: 1.4; }
+    if root.shape != "drawer" && !Skin.prism: Elev { width: parent.width; height: parent.height; r: Skin.xmcl ? 32px : Theme.radius-lg; k: 1.4; }
     // a dialog takes the keyboard when it opens: Tab starts inside it, not on the page behind
     FocusScope { width: 0px; height: 0px; init => { self.focus(); } }
     VerticalLayout {

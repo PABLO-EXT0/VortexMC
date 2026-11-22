@@ -440,6 +440,7 @@ pub fn apply_with(
     if let Some(x) = &snap.xd {
         d.set_xd_source(x.source.as_str().into());
         d.set_xd_cf(x.curseforge);
+        d.set_xd_cf_note(x.cf_note.as_str().into());
         d.set_xd_loader(x.loader.as_str().into());
         d.set_xd_loaders_on(x.loaders_on);
         d.set_xd_sort_label(x.sort_label.as_str().into());
