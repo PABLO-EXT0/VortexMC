@@ -7,7 +7,7 @@ from gen import blank, CACHE
 W, H = (int(v) for v in os.environ.get("PREVIEW_SIZE", "1100x760").split("x"))
 
 LIST = {
-    "vortex": ["home", "discover"],
+    "vortex": ["home", "discover", "instances", "accounts"],
 }
 
 def icon(n):
@@ -92,10 +92,52 @@ def discover(layout):
         },
     }
 
-PAGES = {"home": home, "discover": discover}
+INSTS = [("Survival 1.21", "Minecraft 1.21.4 \u00b7 Fabric", "ready"), ("Create: Above and Beyond", "Minecraft 1.20.1 \u00b7 Forge", "ready"),
+         ("Vanilla", "Minecraft 1.21.4", "ready"), ("All the Mods 9", "Minecraft 1.20.1 \u00b7 NeoForge", "ready"),
+         ("Horizon Nightly", "Minecraft 1.21.5 \u00b7 Fabric", "running"), ("Skyblock", "Minecraft 1.19.2 \u00b7 Quilt", "ready"),
+         ("Hardcore", "Minecraft 1.21.4", "ready")]
+
+def inst_card(i, t, sub, st):
+    return blank("ICard", key=f"seed-{i}", name=t, sub=sub, mark=t[0], status_kind="ok" if st == "ready" else "info",
+                 status_label="Ready" if st == "ready" else "Running", meta="3 mods \u00b7 2 worlds", played="Played 2 days ago",
+                 play_label="Play" if st == "ready" else "Stop", play_icon="play" if st == "ready" else "square", play_primary=st == "ready",
+                 play_enabled=True, glyph=t[0], crit_sub=sub, crit_meta="Played 2 days ago", ver=sub, cur=i == 0)
+
+def instances(layout):
+    cols = max(1, int((W - 224 - 48 + 16) // (260 + 16)))
+    cw = (W - 224 - 48 - 16 * (cols - 1)) / cols
+    cards = [inst_card(i, *x) for i, x in enumerate(INSTS)]
+    rows = [{"cards": cards[i:i + cols]} for i in range(0, len(cards), cols)]
+    return {
+        "IData": {
+            "page": "instances", "count": f"{len(cards)} instances", "many": True, "empty": False, "no-match": False,
+            "sort-options": ["Last played", "Name", "Minecraft version"], "sort-index": 0, "view-options": ["Grid", "List"], "view-index": 0,
+            "search-label": "Search instances", "import-label": "Import", "new-label": "New instance", "filter-label": "Filter",
+            "chips": [blank("IFilter", id=k, label=l, on=k == "all") for k, l in [("all", "All"), ("fabric", "Fabric"), ("forge", "Forge"), ("vanilla", "Vanilla")]],
+            "chips-visible": True, "card-rows": rows, "card-width": cw, "card-height": 176,
+        },
+        "U4": {"route": "instances"},
+    }
+
+def accounts(layout):
+    marks = lambda *k: [blank("MarkRow", label=l, kind=kd, dot=False) for l, kd in k]
+    return {
+        "U4": {
+            "route": "accounts", "page-title": "Accounts", "has-plate": True,
+            "plate": blank("AcctRow", id="a1", name="Steve", kind="microsoft", letter="S", marks=marks(("Microsoft", "info"), ("Active", "ok"))),
+            "others-title": "Other accounts", "others": [blank("AcctRow", id="a2", name="Alex_Offline", kind="offline", letter="A", marks=marks(("Offline", "secondary")))],
+            "ms-kind": "ready", "ms-title": "Microsoft", "ms-body": "Sign in with your Minecraft account to play online and use your skin.", "ms-button": "Sign in with Microsoft", "ms-primary": True,
+            "ely-title": "Ely.by", "ely-body": "Use an Ely.by account.", "ely-button": "Sign in with Ely.by",
+            "offline-title": "Offline", "offline-body": "Play without signing in.", "offline-label": "Player name", "offline-add": "Add offline account",
+            "t-playing-as": "Playing as", "t-skin": "Skin", "t-sign-out": "Sign out", "t-remove": "Remove", "t-use": "Use",
+        },
+        "IData": {"page": ""},
+    }
+
+PAGES = {"home": home, "discover": discover, "instances": instances, "accounts": accounts}
 
 def scene(layout, page):
-    titles = {"home": "Home", "discover": "Discover"}
+    titles = {"home": "Home", "discover": "Discover", "instances": "Instances", "accounts": "Accounts"}
     d = LAYOUTS.get(layout, vortex)(page, titles.get(page, page.capitalize()))
     if page in PAGES:
         merge(d, PAGES[page](layout))
