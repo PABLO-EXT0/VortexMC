@@ -130,11 +130,7 @@ fn archive(dist: &Path, version: &str) -> Result<PathBuf, String> {
     Ok(out)
 }
 
-fn installer(
-    root: &Path,
-    dist: &Path,
-    version: &str,
-) -> Result<Option<PathBuf>, String> {
+fn installer(root: &Path, dist: &Path, version: &str) -> Result<Option<PathBuf>, String> {
     if cfg!(windows) {
         let known = [
             r"C:\Program Files (x86)\Inno Setup 6\ISCC.exe",
