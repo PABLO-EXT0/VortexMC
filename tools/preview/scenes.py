@@ -7,7 +7,7 @@ from gen import blank, CACHE
 W, H = (int(v) for v in os.environ.get("PREVIEW_SIZE", "1100x760").split("x"))
 
 LIST = {
-    "vortex": ["home", "discover"],
+    "vortex": ["home", "discover", "discover-target", "discover-more", "discover-versions"],
 }
 
 def icon(n):
@@ -68,6 +68,9 @@ def discover(layout):
              ("Fabric API", "Core library", "mod"), ("Xaero's Minimap", "Minimap", "mod"), ("JourneyMap", "Map", "mod"),
              ("Create", "Mechanical contraptions", "mod"), ("Mod Menu", "Config screen", "mod"), ("Cloth Config", "Library", "mod")]
     area_w = W - 224 - 48  # rail and page padding
+    wide = area_w >= 880
+    if wide:
+        area_w -= 260 + 20  # the filter column and its gap
     cols = max(1, int((area_w + 12) // (300 + 12)))
     cw = (area_w - 12 * (cols - 1)) / cols
     pos = cards_grid(len(names), cols, cw)
@@ -89,13 +92,49 @@ def discover(layout):
             "tab": "mods", "tabs": [{"id": k, "text": t, "disabled": False, "count": 0, "alert": False} for k, t in
                                    [("mods", "Mods"), ("modpacks", "Modpacks"), ("shaders", "Shaders"), ("resourcepacks", "Resource packs")]],
             "filter-rows": [], "kind-rows": [],
+            "filt-title": "Filters", "filter-count": 1,
+            "filt-panel": [blank("U6Filt", id="mc", kind="select", heading="MINECRAFT", value="1.21.4", on=False, enabled=True),
+                           blank("U6Filt", id="loader", kind="select", heading="LOADER", value="Any loader", on=False, enabled=True),
+                           blank("U6Filt", id="category", kind="select", heading="CATEGORY", value="All categories", on=False, enabled=True),
+                           blank("U6Filt", id="sources", kind="select", heading="SOURCE", value="All", on=False, enabled=True),
+                           blank("U6Filt", id="incompat", kind="toggle", heading="Show incompatible results", value="", on=True, enabled=True)],
+            "filters": [blank("U6Act", id="mc", label="x", enabled=True)],
         },
     }
 
-PAGES = {"home": home, "discover": discover}
+def _opt(i, label, on=False, icon="", sub=""):
+    return blank("U6Act", id=i, label=label, icon=icon, kind="on" if on else "", enabled=True, a11y=sub)
+
+def discover_target(layout):
+    d = discover(layout)
+    d["U6Data"].update({"pick-open": True, "pick-title": "Install to", "pick-ax": 524, "pick-ay": 248, "pick-aw": 626, "pick-ah": 60, "pick-row-h": 52,
+        "pick-options": [_opt("", "No instance (browse only)"), _opt("a", "Survival 1.21", True, sub="Minecraft 1.21.4 · Fabric"),
+                         _opt("b", "Create: Above and Beyond", sub="Minecraft 1.20.1 · Forge"), _opt("c", "Vanilla", sub="Minecraft 1.21.4")]})
+    return d
+
+def discover_more(layout):
+    d = discover(layout)
+    d["U6Data"].update({"pick-open": True, "pick-end": True, "pick-title": "More for Sodium", "pick-ax": 764, "pick-ay": 362, "pick-aw": 90, "pick-ah": 28,
+        "pick-options": [_opt("versions", "Versions", icon="layers"), _opt("view_online", "View online", icon="external-link")]})
+    return d
+
+def discover_versions(layout):
+    d = discover(layout)
+    def v(i, title, text, note, btn, en, ch="", val=0):
+        return blank("U6Block", kind="version", id=i, title=title, text=text, note=note, btn=btn, enabled=en, initial=ch, value=val)
+    d["U6Data"].update({"dlg-open": True, "dlg-title": "Sodium: versions", "dlg-shape": "wide", "dlg-close-label": "Close",
+        "dlg-blocks": [blank("U6Block", kind="dim", text="For Survival 1.21 (Fabric 0.16.9 · Minecraft 1.21.4)"),
+            v("1", "Sodium 0.6.1 for Fabric", "Minecraft 1.21.4 · fabric · Nov 20, 2026", "Fits this instance · Hash-checked on install", "Install", True),
+            v("2", "Sodium 0.6.0-beta.2", "Minecraft 1.21.4 · fabric · Nov 3, 2026", "Fits this instance · Hash-checked on install", "Install", True, "Beta", 1),
+            v("3", "Sodium 0.5.11", "Minecraft 1.21.1 · fabric · Oct 10, 2026", "Not listed for Survival 1.21 (Fabric 0.16.9 · Minecraft 1.21.4)", "Install", False),
+            v("4", "Sodium 0.4.0-alpha", "Minecraft 1.20 · fabric, quilt · Jun 1, 2026", "Not listed for Survival 1.21 (Fabric 0.16.9 · Minecraft 1.21.4)", "Install", False, "Alpha", 2)],
+        "dlg-buttons": [blank("U6Act", id="close", label="Close", enabled=True)]})
+    return d
+
+PAGES = {"home": home, "discover": discover, "discover-target": discover_target, "discover-more": discover_more, "discover-versions": discover_versions}
 
 def scene(layout, page):
-    titles = {"home": "Home", "discover": "Discover"}
+    titles = {"home": "Home", "discover": "Discover", "discover-target": "Discover", "discover-more": "Discover", "discover-versions": "Discover"}
     d = LAYOUTS.get(layout, vortex)(page, titles.get(page, page.capitalize()))
     if page in PAGES:
         merge(d, PAGES[page](layout))
