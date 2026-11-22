@@ -322,6 +322,8 @@ pub fn navigated(route: &str, query: &std::collections::BTreeMap<String, String>
             "accounts" => open_accounts(s),
             "skin" => open_skin(s),
             "home" => open_home(s),
+            // the Servers page (outside Crit) shows the same list: load and ping it on entry
+            "servers" => servers_load(s),
             _ => {}
         }
     });
@@ -2356,7 +2358,9 @@ fn servers_load(s: &mut State) {
         draw_servers(s);
         let rows = s.home.servers.clone().unwrap_or_default();
         let last = s.home.last_ping.map(|t| t.elapsed().as_millis() as u64);
-        if hm::should_ping(&rows, last.map(|_| 0).and(None), 0) && s.route == "home" {
+        if hm::should_ping(&rows, last.map(|_| 0).and(None), 0)
+            && matches!(s.route.as_str(), "home" | "servers")
+        {
             servers_ping(s);
         }
     });
@@ -2377,7 +2381,7 @@ fn servers_ping(s: &mut State) {
             }
             Err(e) => toast(s, crate::overlay::Kind::Error, &e.message),
         }
-        if s.route == "home" {
+        if matches!(s.route.as_str(), "home" | "servers") {
             draw_servers(s);
         }
     });
