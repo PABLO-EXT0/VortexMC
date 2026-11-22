@@ -29,3 +29,6 @@
 
 ## Orchestrator, 2026-11-22 09:55
 - B1's fastrel build was killed by systemd-oomd (exit 137) with two builds running at once on a 23 GB box. `cb.sh` back to ONE build at a time (rank <= 1, one slot; still 24 jobs, no cap). Backup `cb.sh.bak4`. Sessions told to resubmit after an exit 137; a failed build leaves no stamp so TOO SOON does not apply.
+
+## Orchestrator, 2026-11-22 10:45
+- Owner left the machine to me. Queue showed 8 waiting and no compile because c6's `xtask uishot` (it only runs the app) held the single build slot. `cb.sh`: `xtask` and `run` commands now use their own slot 2 (start when 8 GB is available, no FIFO), builds keep slot 1 (FIFO, one at a time, 24 jobs, no cap). Parallel compiles stay off: two vx-ui builds on 23 GB RAM caused systemd-oomd kills (B1, ram-fix). Backup `cb.sh.bak5`.
