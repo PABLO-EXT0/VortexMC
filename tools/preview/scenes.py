@@ -7,6 +7,7 @@ from gen import blank, CACHE
 W, H = (int(v) for v in os.environ.get("PREVIEW_SIZE", "1100x760").split("x"))
 
 LIST = {
+    "crit": ["home", "instances", "addons", "new"],
     "vortex": ["home", "discover", "instances", "accounts", "settings"],
 }
 
@@ -37,7 +38,58 @@ def vortex(page, title):
         "Skin": {"win-h": H},
     }
 
-LAYOUTS = {"vortex": vortex}
+def _chrome(layout, page, title, items, foot, **lt):
+    d = {"LayoutTheme": {"layout": layout, "items": nav(*[(i, l, ic, sel) for i, l, ic, sel in items(page)]),
+                         "foot": nav(*[(i, l, ic, sel) for i, l, ic, sel in foot(page)]), "rail-instances": [], "title": title, "crumb": "", "version": "1.2.0", **lt},
+         "Skin": {"win-h": H}}
+    return d
+
+CRIT_PAGES = {"home": "home", "instances": "instances", "instance": "instances", "discover": "addons", "skin": "skins", "servers": "servers",
+              "horizon": "horizon", "accounts": "accounts", "settings": "settings"}
+
+def crit_rail(page):
+    cur = CRIT_PAGES.get(page, page)
+    top = [("home", "Home", "house"), ("instances", "Instances", "box"), ("addons", "Addons", "puzzle"), ("skins", "Skins", "shirt"),
+           ("servers", "Servers", "server"), ("horizon", "Horizon", "zap")]
+    return [(i, l, ic, i == cur) for i, l, ic in top], [("accounts", "Accounts", "user", cur == "accounts"), ("settings", "Settings", "settings", cur == "settings")]
+
+def crit(page, title):
+    t, f = crit_rail(page)
+    d = _chrome("critlayout", page, title, lambda p: t, lambda p: f, **{"rail": True, "rail-w": 80, "top-h": 62, "item-h": 46, "labels": False,
+                "bar-full": False, "brand-in-rail": True, "brand-in-bar": False, "title-in-bar": True, "brand-name": "VortexMC"})
+    merge(d["Skin"], {"look": "critlayout", "page-pad": 28, "col-max": 980, "centred": True, "card-r": 14, "btn-r": 10, "crit": True, "rule": "#2a3840"})
+    d["CritData"] = {"on": True, "behind": ""}
+    return d
+
+def leather(page, title):
+    cur = {"home": "home", "instances": "instances", "instance": "instances", "discover": "addons", "servers": "servers", "horizon": "servers", "skin": "skins"}.get(page, page)
+    top = [("home", "Play", "play"), ("instances", "Instances", "layers"), ("addons", "Addons", "sliders-vertical"), ("servers", "Servers", "users"), ("skins", "Skins", "shirt")]
+    d = _chrome("leatherlayout", page, title, lambda p: [(i, l, ic, i == cur) for i, l, ic in top], lambda p: [("settings", "Settings", "settings", cur == "settings")],
+                **{"rail": True, "rail-w": 208, "top-h": 48, "item-h": 46, "labels": True, "bar-full": True, "brand-in-rail": False, "brand-in-bar": True, "title-in-bar": False})
+    merge(d["Skin"], {"look": "leatherlayout", "page-pad": 28, "col-max": 980, "centred": True, "card-r": 14, "btn-r": 8, "crit": True, "leather": True})
+    d["CritData"] = {"on": False}
+    return d
+
+def xmcl(page, title):
+    cur = {"home": "home", "instances": "instances", "instance": "instances", "discover": "discover", "skin": "skins", "settings": "settings"}.get(page, page)
+    top = [("home", "Home", "house"), ("instances", "Instances", "box"), ("discover", "Discover", "compass"), ("skins", "Skins", "shirt")]
+    d = _chrome("xmcllayout", page, title, lambda p: [(i, l, ic, i == cur) for i, l, ic in top], lambda p: [("settings", "Settings", "settings", cur == "settings")],
+                **{"rail": True, "rail-w": 80, "top-h": 30, "item-h": 48, "labels": False, "bar-full": False, "brand-in-rail": False, "brand-in-bar": False, "title-in-bar": False})
+    merge(d["Skin"], {"look": "xmcllayout", "card-r": 16, "btn-r": 12, "xmcl": True})
+    return d
+
+def prism(page, title):
+    d = _chrome("prismlayout", page, title, lambda p: [], lambda p: [],
+                **{"rail": False, "rail-w": 0, "top-h": 38, "status-h": 52, "item-h": 30, "labels": True, "bar-full": True, "title-in-bar": False})
+    merge(d["Skin"], {"look": "prismlayout", "page-pad": 12, "card-r": 4, "btn-r": 4, "prism": True, "tile-w": 100, "tile-h": 77, "tile-gap": 5, "group-h": 24, "side-w": 150, "row-h": 32})
+    d["Theme"] = {"radius": 0, "radius-sm": 0, "radius-lg": 0}
+    d["Bodies"] = {"bar-items": [blank("BItem", id=i, label=l, icon=ic, menu=m) for i, l, ic, m in
+                                 [("add", "Add Instance", "plus", False), ("folders", "Folders", "folder", True), ("settings", "Settings", "settings", False),
+                                  ("help", "Help", "circle-help", True), ("update", "Update", "download", False), ("vortex", "VortexMC", "layers", True)]],
+                   "news-line": "News: VortexMC 1.2.0 released"}
+    return d
+
+LAYOUTS = {"vortex": vortex, "crit": crit, "leather": leather, "xmcl": xmcl, "prism": prism}
 
 # ------------------------------------------------------------------ pages
 def home(layout):
@@ -104,8 +156,13 @@ def inst_card(i, t, sub, st):
                  play_enabled=True, glyph=t[0], crit_sub=sub, crit_meta="Played 2 days ago", ver=sub, cur=i == 0)
 
 def instances(layout):
-    cols = max(1, int((W - 224 - 48 + 16) // (260 + 16)))
-    cw = (W - 224 - 48 - 16 * (cols - 1)) / cols
+    rail = {"vortex": 224, "crit": 80, "leather": 208, "xmcl": 80}.get(layout, 0)
+    area = W - rail - 48
+    if layout in ("crit", "leather"):
+        area = min(area, 980 - 0)
+    gap = 16 if layout == "vortex" else 15
+    cols = max(1, int((area + gap) // (250 + gap)))
+    cw = (area - gap * (cols - 1)) / cols
     cards = [inst_card(i, *x) for i, x in enumerate(INSTS)]
     rows = [{"cards": cards[i:i + cols]} for i in range(0, len(cards), cols)]
     return {
@@ -164,7 +221,26 @@ def settings(layout, section="launcher"):
         },
     }
 
-PAGES = {"settings": settings, "home": home, "discover": discover, "instances": instances, "accounts": accounts}
+def _mod_rows(n=8):
+    mods = ["Sodium", "Iris Shaders", "Lithium", "Fabric API", "Mod Menu", "Cloth Config", "Create", "JourneyMap"]
+    return [blank("IRow", key=f"m{i}", title=m, sub=f"{m.lower().replace(' ', '-')}-1.{i}.0.jar", extra=f"1.{i}.0", toggle=1, pick=-1, signal=-1, progress=-1,
+                  acts=[blank("IAct", id="page", icon="external-link", label="Open page", enabled=True), blank("IAct", id="version", icon="refresh-cw", label="Change version", enabled=True)],
+                  y=i * 66, h=66) for i, m in enumerate(mods[:n])]
+
+def addons_dialog(layout):
+    d = instances(layout)
+    d["IData"].update({"page": "instance", "tab": "mods", "name": "Survival 1.21", "subtitle": "Minecraft 1.21.4 \u00b7 Fabric 0.16.9",
+                       "mods-title": "Mods", "mods-sub": "8 mods", "mod-rows": _mod_rows(), "mod-total": 8 * 66})
+    d["Skin"] = {"modal": True, "modal-wide": True, "modal-w": W - 48, "modal-h": H - 48, "modal-close-label": "Close"}
+    d["LeatherData"] = {"addons-view": True, "addons-suffix": "View addons", "filter-label": "Filter", "packs-label": "Resource packs", "shaders-label": "Shaders", "close-label": "Close"}
+    d["CritData"] = {"behind": "instances"}
+    return d
+
+def addons_page(layout):
+    d = discover(layout)
+    return d
+
+PAGES = {"addons": addons_dialog, "settings": settings, "home": home, "discover": discover, "instances": instances, "accounts": accounts}
 
 def scene(layout, page):
     titles = {"home": "Home", "discover": "Discover", "instances": "Instances", "accounts": "Accounts", "settings": "Settings"}
