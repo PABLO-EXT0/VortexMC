@@ -2180,7 +2180,7 @@ fn start_home_figure(s: &mut State) {
         &accent,
         cape,
         -0.6,
-        0.9, // fills 95% of the render height (the cap): the render itself is sized to the hero
+        1.1, // the model keeps ~25% margin inside its bitmap (measured 285 of 396 px at fit 0.95): fit 1.17 shows ~0.89 of it
         0.0,
     );
     let mut f = f;

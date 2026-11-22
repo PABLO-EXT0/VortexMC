@@ -803,20 +803,23 @@ export component HomeLog inherits Card {
 component StatTile inherits Rectangle {
     in property <StatRow> s;
     horizontal-stretch: 1;
-    height: 76px;
+    height: 100px;
     background: Theme.surface-2.with-alpha(0.6);
     border-width: 1phx;
     border-color: Theme.border;
     border-radius: Theme.radius-sm;
     VerticalLayout {
-        padding: Theme.space-3;
-        spacing: 2px;
+        padding: Theme.space-4;
+        spacing: 6px;
+        alignment: space-between;
         HorizontalLayout {
-            Text { text: root.s.label; color: Theme.text-2; font-size: Theme.fs-sm; horizontal-stretch: 1; overflow: elide; }
-            if root.width >= 150px: Icon { name: root.s.icon; size: 16px; tint: Theme.text-3; }
+            spacing: Theme.space-2;
+            // the label wraps (never "Mods install..."); the icon only where there is room
+            Text { text: root.s.label; color: Theme.text-2; font-size: Theme.fs-sm; horizontal-stretch: 1; wrap: word-wrap; vertical-alignment: top; }
+            if root.width >= 190px: Icon { name: root.s.icon; size: 18px; tint: Theme.text-3; }
         }
-        if root.s.loading: Skeleton { width: 40px; height: 22px; }
-        if !root.s.loading: Text { text: root.s.value; color: Theme.text-1; font-weight: 700; font-size: Theme.fs-xl; font-family: Theme.font-display; }
+        if root.s.loading: Skeleton { width: 48px; height: 26px; }
+        if !root.s.loading: Text { text: root.s.value; color: Theme.text-1; font-weight: 700; font-size: Theme.fs-xl * 1.35; font-family: Theme.font-display; overflow: elide; }
     }
 }
 
@@ -825,21 +828,21 @@ export component HomeStats inherits Card {
     accessible-label: U4.stats-title;
     VerticalLayout {
         padding: Theme.space-4;
-        spacing: Theme.space-2;
+        spacing: Theme.space-3;
         alignment: start;
         H3 { text: U4.stats-title; }
         for r in [0, 2]: Rectangle {
-            height: 76px;
-            if r < U4.stats.length: StatTile { x: 0px; width: (parent.width - Theme.space-2) / 2; s: U4.stats[r]; }
-            if r + 1 < U4.stats.length: StatTile { x: (parent.width + Theme.space-2) / 2; width: (parent.width - Theme.space-2) / 2; s: U4.stats[r + 1]; }
+            height: 100px;
+            if r < U4.stats.length: StatTile { x: 0px; width: (parent.width - Theme.space-3) / 2; s: U4.stats[r]; }
+            if r + 1 < U4.stats.length: StatTile { x: (parent.width + Theme.space-3) / 2; width: (parent.width - Theme.space-3) / 2; s: U4.stats[r + 1]; }
         }
     }
 }
 
 export component HomeLaunch inherits VerticalLayout {
         // the Launch row grows and shrinks with the window (height from the window height, widths from the hero's width)
-        property <length> bh: clamp(52px, Skin.win-h * 0.08, 80px);
-        property <length> bw: clamp(200px, root.width * 0.3, 380px);
+        property <length> bh: clamp(54px, Skin.win-h * 0.085, 104px);
+        property <length> bw: clamp(220px, root.width * 0.36, 480px);
         spacing: clamp(Theme.space-2, Skin.win-h * 0.012, 14px);
         HorizontalLayout {
             alignment: center;
@@ -1001,7 +1004,7 @@ component HomeMain inherits VerticalLayout {
                 alignment: start;
                 Card {
                     // the hero: the player in the middle, the name above the Launch control, the quick row under it
-                    height: clamp(440px, Skin.win-h * 0.76, 880px);
+                    height: clamp(440px, Skin.win-h * 0.84, 1300px);
                     clip: true;
                     VerticalLayout {
                         padding: clamp(Theme.space-4, Skin.win-h * 0.028, 32px);
@@ -1010,11 +1013,11 @@ component HomeMain inherits VerticalLayout {
                         // webview .scene-head: top left, left aligned, 34ch wide
                         if U4.home-has-instance: hd := VerticalLayout {
                             // title group centred above the player; its type grows with the window
-                            property <float> k: clamp(Skin.win-h / 760px, 1.0, 1.6);
+                            property <float> k: clamp(Skin.win-h / 700px, 1.0, 1.9);
                             spacing: 2px * hd.k;
                             alignment: start;
                             Text { text: U4.home-eyebrow.to-uppercase(); color: Theme.text-2; font-size: Theme.fs-xs * hd.k; font-weight: 600; letter-spacing: 0.6px; horizontal-alignment: center; }
-                            Text { text: U4.home-title; color: Theme.text-1; font-size: Theme.fs-xl * hd.k * 1.1; font-weight: 600; font-family: Theme.font-display; overflow: elide; horizontal-alignment: center; accessible-role: text; }
+                            Text { text: U4.home-title; color: Theme.text-1; font-size: Theme.fs-xl * hd.k * 1.3; font-weight: 600; font-family: Theme.font-display; overflow: elide; horizontal-alignment: center; accessible-role: text; }
                             WrapText { text: U4.home-meta; ink: Theme.text-2; font-size: Theme.fs-sm * hd.k; horizontal-alignment: center; }
                             if U4.home-health != "": HorizontalLayout { alignment: center; Badge { text: U4.home-health; kind: U4.home-health-kind; dot: true; } }
                         }
@@ -1030,15 +1033,15 @@ component HomeMain inherits VerticalLayout {
                             min-height: 220px;
                             accessible-role: image;
                             accessible-label: U4.home-figure-label;
-                            Image { source: U4.home-figure; y: parent.height * 0.12; width: parent.width; height: parent.height * 0.88; image-fit: contain; }
+                            Image { source: U4.home-figure; y: 36px; width: parent.width; height: parent.height - 36px; image-fit: contain; }
                             // the render follows the room the hero gives it (a bigger window, a bigger player)
-                            changed width => { U4.figure-size(min(self.width, 1100px) / 1px, min(self.height * 0.88, 1000px) / 1px); }
-                            changed height => { U4.figure-size(min(self.width, 1100px) / 1px, min(self.height * 0.88, 1000px) / 1px); }
-                            init => { U4.figure-size(min(self.width, 1100px) / 1px, min(self.height * 0.88, 1000px) / 1px); }
+                            changed width => { U4.figure-size(min(self.width, 1100px) / 1px, max(self.height - 36px, 100px) / 1px); }
+                            changed height => { U4.figure-size(min(self.width, 1100px) / 1px, max(self.height - 36px, 100px) / 1px); }
+                            init => { U4.figure-size(min(self.width, 1100px) / 1px, max(self.height - 36px, 100px) / 1px); }
             // hero.css .scene-tag: the player's name above the head, a pencil that opens the skin page
             if U4.account-has: Rectangle {
                 x: (parent.width - self.width) / 2;
-                y: max(0px, parent.height * 0.19 - 40px);
+                y: 0px;
                 width: ntl.preferred-width;
                 height: 32px;
                 border-radius: 16px;
