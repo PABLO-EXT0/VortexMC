@@ -658,10 +658,10 @@ impl Ctl {
             .ui()
             .map(|w| w.get_version().to_string())
             .unwrap_or_default();
-        let e = crate::whatsnew::changelog_for(&version);
-        let mut body = format!("{}\n{}\n", crate::prism_bars::news_line(&version), e.date);
-        for k in e.items {
-            body.push_str(&format!("\n- {}", crate::i18n::t(k)));
+        let (_, date, secs) = crate::pages::home::bundled_changelog(&version);
+        let mut body = format!("{}\n{}\n", crate::prism_bars::news_line(&version), date);
+        for text in secs.iter().flat_map(|(_, items)| items) {
+            body.push_str(&format!("\n- {text}"));
         }
         self.open_dialog(
             &crate::i18n::t("prismlayout.news"),
