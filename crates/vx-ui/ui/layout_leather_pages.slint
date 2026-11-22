@@ -44,6 +44,8 @@ export global LeatherData {
     in property <string> shaders-label;
     // set from src/shell_layout.rs while the row's "view addons" button's instance route is on screen
     in-out property <bool> addons-view: false;
+    // Crit: the open tab of that dialog (0 Mods, 1 Resource packs, 2 Shaders), set from pages_u5/tabs.rs
+    in-out property <int> addons-tab: 0;
 }
 
 // the page column: 980 px, centred, 28 px beside it
@@ -671,17 +673,17 @@ export component LeatherViewAddons inherits Rectangle {
         for k[i] in ["puzzle", "image", "sun"]: Rectangle {
             x: 3px + i * 159px; y: 3px; width: 158px; height: 36px;
             border-radius: 8px;
-            background: i == 0 ? (CritData.on ? Theme.text-1 : Theme.accent) : (kt.has-hover ? Theme.surface-3 : transparent);
+            background: i == LeatherData.addons-tab ? (CritData.on ? Theme.text-1 : Theme.accent) : (kt.has-hover ? Theme.surface-3 : transparent);
             accessible-role: button;
             accessible-label: i == 0 ? IData.mods-title : i == 1 ? LeatherData.packs-label : LeatherData.shaders-label;
-            accessible-action-default => { if i > 0 { IData.field-act("aside", "packs"); } }
+            accessible-action-default => { if CritData.on { IData.field-act("addons", i == 0 ? "0" : i == 1 ? "1" : "2"); } else if i > 0 { IData.field-act("aside", "packs"); } }
             HorizontalLayout {
                 alignment: center;
                 spacing: 8px;
-                Icon { name: k; size: 15px; tint: i == 0 ? (CritData.on ? Theme.bg : Theme.on-accent) : Theme.text-2; y: (parent.height - self.height) / 2; }
-                Text { text: i == 0 ? IData.mods-title : i == 1 ? LeatherData.packs-label : LeatherData.shaders-label; color: i == 0 ? (CritData.on ? Theme.bg : Theme.on-accent) : Theme.text-2; font-size: 15px; font-weight: 600; vertical-alignment: center; }
+                Icon { name: k; size: 15px; tint: i == LeatherData.addons-tab ? (CritData.on ? Theme.bg : Theme.on-accent) : Theme.text-2; y: (parent.height - self.height) / 2; }
+                Text { text: i == 0 ? IData.mods-title : i == 1 ? LeatherData.packs-label : LeatherData.shaders-label; color: i == LeatherData.addons-tab ? (CritData.on ? Theme.bg : Theme.on-accent) : Theme.text-2; font-size: 15px; font-weight: 600; vertical-alignment: center; }
             }
-            kt := TouchArea { mouse-cursor: pointer; clicked => { if i > 0 { IData.field-act("aside", "packs"); } } }
+            kt := TouchArea { mouse-cursor: pointer; clicked => { if CritData.on { IData.field-act("addons", i == 0 ? "0" : i == 1 ? "1" : "2"); } else if i > 0 { IData.field-act("aside", "packs"); } } }
         }
     }
     if !(IData.versions-on && CritData.on): Field {
