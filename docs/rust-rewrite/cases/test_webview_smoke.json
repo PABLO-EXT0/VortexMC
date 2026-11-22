@@ -1,5 +1,0 @@
-{
- "test_the_page_reaches_the_backend_in_a_real_webview": {
-  "rust": "crates/vx-shell/tests/webview_smoke.rs::the_page_reaches_the_backend_in_a_real_webview"
- }
-}

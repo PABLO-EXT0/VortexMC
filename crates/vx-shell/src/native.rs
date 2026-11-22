@@ -1,6 +1,5 @@
-//! `vortexmc --native`: the same backend, window controller, tray hooks, window state and housekeeping as the
-//! webview shell, with the Slint window of `vx-ui` instead of tao + wry. The bridge is called in-process (no
-//! localhost UI server, no pywebview shim): `dispatch::dispatch` on plain threads, events straight from the bus.
+//! The window: backend, window controller, tray hooks, window state and housekeeping around the Slint window of `vx-ui`.
+//! The bridge is called in-process (no localhost server): `dispatch::dispatch` on plain threads, events straight from the bus.
 
 use crate::app::App;
 use crate::boot::{self, Cli, MIN_SIZE};

@@ -106,7 +106,7 @@ export component LeatherHome inherits Rectangle {
             accessible-role: list;
             accessible-label: U4.launch-menu-label;
             TouchArea { }
-            FocusScope {
+            FocusScope { focus-on-click: false;
                 init => { self.focus(); }
                 key-pressed(e) => { U4.launch-menu-key(e.text); accept }
             }

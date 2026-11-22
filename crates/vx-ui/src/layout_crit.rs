@@ -187,6 +187,15 @@ pub fn paint(
     g.set_sub_instances(t("critlayout.instances_sub").into());
     g.set_create_label(t("critlayout.create_instance").to_uppercase().into());
     g.set_import_label(t("instances.import").into());
+    g.set_import_title(t("instances.import").into());
+    g.set_import_sub(t("critlayout.import_sub").into());
+    g.set_folder_label(t("critlayout.use_custom_folder").into());
+    g.set_rescan_label(t("critlayout.rescan").into());
+    g.set_file_title(t("critlayout.from_a_file").into());
+    g.set_pack_label(t("instances.import_modpack").into());
+    g.set_zip_label(t("instances.import_instance_zip").into());
+    g.set_imp_empty(t("import.nothing_found").into());
+    g.set_new_skin_label(t("skinlib.new_skin").into());
     g.set_new_label(t("critlayout.new").into());
     g.set_mods_label(t("common.mods").into());
     g.set_shots_label(t("instance_screenshots.screenshots").into());
@@ -222,6 +231,13 @@ pub fn paint(
         }
     } else if g.get_servers_dash().size().width > 0 {
         g.set_servers_dash(Image::default());
+    }
+    if route == "skin" {
+        if g.get_new_skin_dash().size().width == 0 {
+            g.set_new_skin_dash(dashed_r(133.0, 198.0, 12.0));
+        }
+    } else if g.get_new_skin_dash().size().width > 0 {
+        g.set_new_skin_dash(Image::default());
     }
     g.set_behind(behind.into());
     g.set_frame(

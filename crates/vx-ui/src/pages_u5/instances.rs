@@ -316,7 +316,12 @@ impl Ctl {
                 true
             }
             ("page", "import") => {
-                self.open_import_menu();
+                if crate::layout_crit::on() {
+                    // Crit's Import is a page of its own, not a menu (critlayout/import.js)
+                    crate::u6host::open_import(None);
+                } else {
+                    self.open_import_menu();
+                }
                 true
             }
             ("page", "clear") => {
