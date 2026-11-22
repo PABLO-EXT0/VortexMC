@@ -360,6 +360,14 @@ def xmcl_home(layout):
                     "hz-title": "Horizon", "hz-sub": "Native Minecraft in Rust", "community-title": "Community"})
     return d
 
+def leather_servers(layout):
+    d = instances(layout)
+    d["U4"] = {"route": "servers", "servers-title": "Your servers", "servers-sub": "Servers you add here; nothing is sent until you join.",
+               "servers-refresh": "Refresh", "servers-add": "Add server", "servers-empty-title": "No servers yet", "servers-empty-body": "Add a server you play on.",
+               "servers": [blank("CardRow", id=f"s{i}", title=t, sub=sub, text=tx, state="online", letter=t[0], flag=True, level=4 - i) for i, (t, sub, tx) in enumerate(
+                   [("Hypixel", "mc.hypixel.net \u00b7 1.21", "41,203 online"), ("Local test", "localhost:25565", "2 online"), ("Realm", "play.example.org", "Offline")])]}
+    return d
+
 def xmcl_discover(layout):
     d = discover(layout)
     c = d["U6Data"]["cards"]
@@ -525,7 +533,7 @@ def u6_dialog(layout):
                          "dlg-buttons": [blank("U6Act", id="cancel", label="Cancel", kind="secondary", enabled=True)]}})
     return d
 
-PAGES = {"horizon": hz_runtime, "horizon_rows": horizon_rows, "horizon_server": hz_server, "horizon_mods": hz_mods, "icon": icon_dialog, "leather_horizon": leather_horizon,
+PAGES = {"leather_servers": leather_servers, "horizon": hz_runtime, "horizon_rows": horizon_rows, "horizon_server": hz_server, "horizon_mods": hz_mods, "icon": icon_dialog, "leather_horizon": leather_horizon,
          "u6dialog": u6_dialog, "xmcl_home": xmcl_home, "xmcl_discover": xmcl_discover, "crit_new": crit_new, "prism_instances": prism_instances, "addons": addons_dialog,
          "settings": settings, "home": home, "discover": discover, "instances": instances, "accounts": accounts,
          "discover-target": discover_target, "discover-more": discover_more, "discover-versions": discover_versions}

@@ -994,6 +994,24 @@ export component HomeServersCard inherits Card {
         }
 }
 
+// The Servers route outside Crit (Crit draws its own): the servers card of Home as a page, in the 980 px column.
+component ServersPage inherits Rectangle {
+    property <length> colw: min(root.width - 56px, 980px);
+    Flickable {
+        x: (root.width - root.colw) / 2;
+        y: 0px;
+        width: root.colw;
+        height: root.height;
+        content-height: col.preferred-height;
+        col := VerticalLayout {
+            padding-top: 24px;
+            padding-bottom: 24px;
+            alignment: start;
+            HomeServersCard { }
+        }
+    }
+}
+
 component HomeMain inherits VerticalLayout {
     // set by the page (a layout cannot branch on its own width)
     in property <bool> under-wide: true;
@@ -1443,6 +1461,7 @@ export component PagesU4 inherits Rectangle {
     in property <bool> home-custom: false;
     if U4.route == "home" && !root.home-custom: HomePage { width: parent.width; height: parent.height; }
     if U4.route == "accounts" && !Skin.prism && !Skin.leather && !root.home-custom: AccountsPage { width: parent.width; height: parent.height; }
+    if U4.route == "servers" && !root.home-custom: ServersPage { width: parent.width; height: parent.height; }
     if U4.route == "skin" && !root.home-custom: SkinPage { width: parent.width; height: parent.height; }
     // the launch menu: instance switch, launch profile, start straight into a world or server; arrows move, Enter chooses, Esc closes
     if U4.launch-menu-open && U4.route == "home" && !Skin.leather: Rectangle {
