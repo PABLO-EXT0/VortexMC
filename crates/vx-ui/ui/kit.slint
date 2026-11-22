@@ -146,7 +146,8 @@ export component Btn inherits Rectangle {
     property <bool> live: !root.disabled && !root.busy && root.progress < 0;
     height: root.size == "sm" ? Theme.control-h-sm : root.size == "xl" ? 60px : root.size == "lg" ? Theme.control-h-lg : Theme.control-h;
     min-width: root.icon-only ? self.height : bl.preferred-width;
-    border-radius: Skin.btn-r;
+    // XMCL (Vuetify): buttons and their hover, pressed and focus layers are pills
+    border-radius: Skin.xmcl ? self.height / 2 : Skin.btn-r;
     background: root.bg;
     border-width: 1phx;
     border-color: root.variant == "secondary" ? Theme.border : root.variant == "danger-quiet" ? Theme.danger : transparent;
@@ -196,7 +197,7 @@ export component Btn inherits Rectangle {
             reject
         }
     }
-    Ring { w: parent.width; h: parent.height; on: fs.has-focus || root.force == "focus"; }
+    Ring { w: parent.width; h: parent.height; on: fs.has-focus || root.force == "focus"; r: Skin.xmcl ? root.height / 2 : Theme.radius-sm; }
 }
 
 // A button that stays on or off (aria-pressed).
