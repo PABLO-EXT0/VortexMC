@@ -146,6 +146,8 @@ def schema():
                     d += 1
                 elif ch == "}":
                     d -= 1
+                    if d == 0:
+                        flat += ";"
                 elif d == 0:
                     flat += ch
             props = {}

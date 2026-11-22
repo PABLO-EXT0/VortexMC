@@ -17,6 +17,9 @@ Agents without a screen to look at should use `--watch` or `--shot` and Read the
 `/tmp/claude-1000/display.lock` only for the second it takes to float and size it. Close it when done (Ctrl-C).
 Needs `slint-viewer` 1.18.1 (`~/.local/bin`; install line printed by the script if missing).
 
+Layouts: `vortex` (default), `crit`, `leather`, `xmcl`, `prism`. Themes: `dark` (default), `light`, `prism` (Prism's grey/blue); more go in `THEMES` in `scenes.py`.
+Pages today: see `tools/preview.sh --list` (a page that a layout has no scene for falls back to its chrome plus whatever the default scene sets).
+
 ## What it runs
 
 The real `shell.slint` `AppWindow`, so every page, layout shell and modal is the production component. The data comes from

@@ -7,6 +7,7 @@ from gen import blank, CACHE
 W, H = (int(v) for v in os.environ.get("PREVIEW_SIZE", "1100x760").split("x"))
 
 LIST = {
+    "prism": ["instances"],
     "crit": ["home", "instances", "addons", "new"],
     "vortex": ["home", "discover", "instances", "accounts", "settings"],
 }
@@ -240,11 +241,55 @@ def addons_page(layout):
     d = discover(layout)
     return d
 
-PAGES = {"addons": addons_dialog, "settings": settings, "home": home, "discover": discover, "instances": instances, "accounts": accounts}
+FAR = "M0 72 L0 44 L60 30 L140 46 L220 28 L300 44 L380 32 L480 40 L480 72 Z"  # PSky takes SVG path commands, not colours
+NEAR = "M0 72 L0 56 L90 50 L200 58 L320 48 L480 56 L480 72 Z"
+SKY = [(FAR, NEAR)] * 5
+
+def prism_instances(layout):
+    cols = max(1, int((W - 8 + 5) // (100 + 5)))
+    names = [t for t, _, _ in INSTS] * 2
+    tiles = [blank("PTile", key=f"seed-{i}", name=n, glyph=n[0], mark=n[0], sky_far=SKY[i % 5][0], sky_near=SKY[i % 5][1], sky_lx=20 + i * 7 % 50, sky_ly=30)
+             for i, n in enumerate(names)]
+    rows = [blank("PRow", header="Ungrouped", has_header=True, group="", y=0, tiles=[])]
+    y = 24
+    for i in range(0, len(tiles), cols):
+        rows.append(blank("PRow", y=y, tiles=tiles[i:i + cols])); y += 77 + 5
+    return {
+        "IData": {"page": "instances", "empty": False, "no-match": False, "many": True, "count": f"{len(tiles)} instances", "view-index": 0},
+        "U4": {"route": "instances"},
+        "Bodies": {"rows": rows, "total": y, "focus": "seed-0", "row-scope": "tiles", "empty-text": "Instances"},
+        "PrismData": {"has-sel": True, "name": names[0], "glyph": "S", "sky-far": SKY[0][0], "sky-near": SKY[0][1], "sky-lx": 20, "sky-ly": 30,
+                      "acts": [blank("PAct", id=i, label=l, icon=ic, arrow=a, enabled=True, gap=False) for i, l, ic, a in
+                               [("launch", "Launch", "play", True), ("kill", "Kill", "square", False), ("edit", "Edit", "pencil", False),
+                                ("group", "Change Group", "folder", False), ("folder", "Folder", "folder", False), ("export", "Export", "upload", True),
+                                ("copy", "Copy", "copy", False), ("delete", "Delete", "trash-2", False)]],
+                      "status-left": names[0], "status-right": "Total playtime: 126 h"},
+    }
+
+PAGES = {"prism_instances": prism_instances, "addons": addons_dialog, "settings": settings, "home": home, "discover": discover, "instances": instances, "accounts": accounts}
+
+# Theme colours by name (PREVIEW_THEME / the 4th argument). The default (dark) is the Slint default, nothing is set.
+THEMES = {
+    "light": dict(bg="#f4f6f8", surface_1="#ffffff", surface_2="#eef1f4", surface_3="#e2e6ea", border="#d3d9df", text_1="#131c24", text_2="#3d4852",
+                  text_3="#5f6b76", accent="#d98a0b", on_accent="#ffffff", accent_text="#8f5400", rule="#d3d9df", focus="#b87408"),
+    "prism": dict(bg="#242424", surface_1="#323232", surface_2="#3b3b3b", surface_3="#474747", border="#575757", text_1="#ffffff", text_2="#cfcfcf",
+                  text_3="#9a9a9a", accent="#2773a3", on_accent="#ffffff", accent_text="#4aa3e8", rule="#414141", focus="#4aa3e8"),
+}
+
+def theme_overrides(name):
+    t = THEMES.get(name)
+    if not t:
+        return {}
+    th = {k.replace("_", "-"): v for k, v in t.items() if k != "rule"}
+    lt = {k.replace("_", "-"): v for k, v in t.items() if k in ("bg", "surface_1", "surface_3", "border", "text_1", "text_2", "text_3", "accent", "accent_text")}
+    lt["rail-fill"] = lt["bar-fill"] = t["surface_1"] if name == "prism" else t["surface_1"]
+    return {"Theme": th, "LayoutTheme": lt, "Skin": {"rule": t["rule"]}}
 
 def scene(layout, page):
     titles = {"home": "Home", "discover": "Discover", "instances": "Instances", "accounts": "Accounts", "settings": "Settings"}
     d = LAYOUTS.get(layout, vortex)(page, titles.get(page, page.capitalize()))
-    if page in PAGES:
-        merge(d, PAGES[page](layout))
+    fn = PAGES.get(layout + "_" + page) or PAGES.get(page)
+    if fn:
+        merge(d, fn(layout))
+    merge(d, theme_overrides(os.environ.get("PREVIEW_THEME", "dark")))
     return d
