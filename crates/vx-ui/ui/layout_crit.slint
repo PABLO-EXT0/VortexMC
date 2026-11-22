@@ -493,7 +493,10 @@ export component CritAddonRows inherits Rectangle {
     accessible-role: list;
     accessible-label: IData.mods-title;
     Flickable {
+        width: root.width;
+        height: root.height;
         content-height: IData.mod-total;
+        init => { IData.scrolled("mods", -self.content-y, self.height); }
         changed content-y => { IData.scrolled("mods", -self.content-y, root.height); }
         changed height => { IData.scrolled("mods", -self.content-y, root.height); }
         for r in IData.mod-rows: Rectangle {
