@@ -26,3 +26,6 @@
 ## Orchestrator, 2026-11-22 05:50
 - All of P7 (bf76006), R2 (d748272), C5 (65e5fd2), R2b real-window sweep (d40e11d) merged; queue empty. P7 reported its post-merge `cargo test -p vx-ui` was OOM-killed twice (VM was on), so I am running the head verification myself: `cargo test --profile fastrel -p vx-ui` and `cargo build --release -p vx-shell` (for `uiram`), logs in /tmp/claude-1000/head-test.log and head-release.log.
 - Planned next sessions (could not start them from this turn, needs a normal turn): R2c (HiDPI 150%, keyboard-only, long lists, Prism Home chips, mod-name truncation, XMCL settings scroll, Crit double modal) and C6 (Crit Import page, Capes/My-skins states, P7/C5 larger residuals).
+
+## Orchestrator, 2026-11-22 09:55
+- B1's fastrel build was killed by systemd-oomd (exit 137) with two builds running at once on a 23 GB box. `cb.sh` back to ONE build at a time (rank <= 1, one slot; still 24 jobs, no cap). Backup `cb.sh.bak4`. Sessions told to resubmit after an exit 137; a failed build leaves no stamp so TOO SOON does not apply.
