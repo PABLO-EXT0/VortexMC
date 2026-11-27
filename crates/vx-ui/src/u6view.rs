@@ -12,6 +12,7 @@ use crate::shell::ui::{
 use slint::{
     ComponentHandle, Image, ModelRc, Rgba8Pixel, SharedPixelBuffer, SharedString, VecModel,
 };
+use std::cell::RefCell;
 use std::collections::HashMap;
 
 pub const OVERSCAN_ROWS: usize = 1;
@@ -70,15 +71,18 @@ fn act_rows(acts: &[ActSpec], width: f32) -> ModelRc<U6ActRow> {
 /// Pictures: decoded off the UI thread into the bounded cache.
 pub struct Icons {
     pub cache: ImageCache,
+}
+
+thread_local! {
     /// The pictures on screen: one `Image` per key, so an unchanged row compares equal and its pixels are copied once.
-    shown: HashMap<String, Image>,
+    /// Kept on the UI thread: an `Image` cannot sit in the host's shared state.
+    static SHOWN: RefCell<HashMap<String, Image>> = RefCell::default();
 }
 
 impl Default for Icons {
     fn default() -> Self {
         Self {
             cache: ImageCache::new(DEFAULT_BUDGET),
-            shown: HashMap::new(),
         }
     }
 }
@@ -109,8 +113,8 @@ fn picture(
     key: &str,
     missing: &mut Vec<String>,
 ) -> Option<Image> {
-    if let Some(i) = icons.shown.get(key) {
-        return Some(i.clone());
+    if let Some(i) = SHOWN.with_borrow(|s| s.get(key).cloned()) {
+        return Some(i);
     }
     let made = match icons.cache.get(key) {
         Some(Entry::Ready(p)) => old.get(key).cloned().unwrap_or_else(|| to_image(p)),
@@ -120,7 +124,7 @@ fn picture(
             return None;
         }
     };
-    icons.shown.insert(key.into(), made.clone());
+    SHOWN.with_borrow_mut(|s| s.insert(key.into(), made.clone()));
     Some(made)
 }
 
@@ -267,7 +271,7 @@ pub struct Window {
 /// The slice of the lists at `scroll` in a `w` x `h` view.
 pub fn window(snap: &Snap, scroll: f32, w: f32, h: f32, icons: &mut Icons) -> Window {
     let mut missing = vec![];
-    let old = std::mem::take(&mut icons.shown);
+    let old = SHOWN.take();
     // Leather: cards 3 across (2 below 640 px) and 206 px high (Reference/Addons.png)
     let leather = crate::skin::leather_on();
     // Prism: one column of 58 px rows (the resource browser's list)
