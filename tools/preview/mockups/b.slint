@@ -1,0 +1,143 @@
+// Direction B "Dock": icon rail with pinned instances, square icon tiles, a detail panel.
+import { P, T, D, Ico, Button, IconBtn, Data } from "common.slint";
+import { Art, I } from "art.slint";
+
+global B {
+    out property <color> bg: #17191d;
+    out property <color> rail: #0f1013;
+    out property <color> s1: #212429;
+    out property <color> s2: #2c3037;
+    out property <color> line: #ffffff12;
+    out property <color> t1: #f1f2f4;
+    out property <color> t2: #9ea4ae;
+}
+global Pick { out property <[int]> icon: [4, 3, 2, 7, 10, 6, 11]; }
+
+component Frame inherits Rectangle {
+    in property <int> sel;
+    in property <string> title;
+    Rectangle { x: 0px; width: 72px; height: parent.height; background: B.rail; }
+    Rectangle { x: 18px; y: 14px; width: 36px; height: 36px; border-radius: 10px; background: P.accent; D { text: "V"; s: 23px; color: P.on-accent; horizontal-alignment: center; } }
+    for ic[i] in [I.house, I.layers, I.compass, I.shirt, I.user]: Rectangle {
+        x: 14px; y: 72px + i * 50px; width: 44px; height: 44px; border-radius: 12px; background: i == root.sel ? B.s1 : transparent;
+        Ico { x: 12px; y: 12px; s: 20px; source: ic; tint: i == root.sel ? P.accent : B.t2; }
+        if i == root.sel: Rectangle { x: -14px; y: 10px; width: 4px; height: 24px; border-radius: 2px; background: P.accent; }
+    }
+    Rectangle { x: 22px; y: 330px; width: 28px; height: 2px; background: B.line; }
+    for k[i] in [4, 3, 7, 10]: Image { x: 14px; y: 346px + i * 54px; source: Art.ic-s[k]; }
+    Rectangle { x: 14px; y: 562px; width: 44px; height: 44px; border-radius: 11px; border-width: 1px; border-color: #ffffff2a; Ico { x: 13px; y: 13px; s: 18px; source: I.plus; tint: B.t2; } }
+    Ico { x: 26px; y: parent.height - 46px; s: 20px; source: I.settings; tint: B.t2; }
+    D { x: 96px; y: 12px; width: 220px; height: 36px; text: root.title; s: 22px; color: B.t1; }
+    Rectangle { x: 440px; y: 12px; width: 400px; height: 36px; border-radius: 10px; background: B.rail; Ico { x: 12px; y: 10px; s: 16px; source: I.search; tint: B.t2; } T { x: 38px; width: 250px; text: "Search instances, mods, actions"; s: 13px; color: B.t2; } T { x: 340px; width: 48px; text: "Ctrl K"; s: 11px; color: B.t2; horizontal-alignment: right; } }
+    IconBtn { x: parent.width - 54px; y: 10px; icon: I.download; fg: B.t2; background: B.s1; }
+    Rectangle { x: 72px; y: 60px; width: parent.width - 72px; height: 1px; background: B.line; }
+}
+
+component Row inherits Rectangle {
+    in property <int> k;
+    in property <bool> hot;
+    width: 860px; height: 64px; border-radius: 12px; background: root.hot ? B.s2 : B.s1;
+    Image { x: 10px; y: 4px; source: Art.ic-m[Pick.icon[root.k]]; }
+    T { x: 80px; y: 11px; width: 400px; height: 22px; text: Data.names[root.k]; s: 15px; w: 600; color: B.t1; }
+    T { x: 80px; y: 33px; width: 500px; height: 20px; text: Data.subs[root.k] + "  ·  " + Data.played[root.k]; s: 12px; color: B.t2; }
+    Button { x: 716px; y: 14px; height: 36px; width: 92px; label: "Play"; has-icon: true; icon: I.play; background: root.hot ? P.accent : B.s2; fg: root.hot ? P.on-accent : B.t1; }
+    IconBtn { x: 814px; y: 14px; s: 36px; icon: I.ellipsis; fg: B.t2; }
+}
+
+component Home inherits Rectangle {
+    Image { x: 96px; y: 80px; source: Art.b-jump; }
+    Image { x: 740px; y: 96px; source: Art.player-s; }
+    T { x: 124px; y: 106px; width: 200px; height: 18px; text: "JUMP BACK IN"; s: 11px; w: 700; color: P.accent; }
+    D { x: 122px; y: 130px; width: 400px; height: 48px; text: "Survival 1.21"; s: 38px; color: white; }
+    T { x: 124px; y: 180px; width: 400px; height: 20px; text: "Minecraft 1.21.4 · Fabric 0.16.9 · 42 mods"; s: 13px; color: #ffffffc0; }
+    Button { x: 124px; y: 218px; height: 44px; width: 148px; label: "Play"; has-icon: true; icon: I.play; fs: 16px; }
+    T { x: 96px; y: 296px; width: 300px; height: 26px; text: "Recently played"; s: 15px; w: 700; color: B.t1; }
+    Row { x: 96px; y: 330px; k: 1; hot: true; }
+    Row { x: 96px; y: 402px; k: 3; }
+    Row { x: 96px; y: 474px; k: 4; }
+    T { x: 96px; y: 552px; width: 300px; height: 26px; text: "Library"; s: 15px; w: 700; color: B.t1; }
+    T { x: 836px; y: 552px; width: 120px; height: 26px; text: "Show all 7"; s: 12px; w: 600; color: P.accent; horizontal-alignment: right; }
+    for k[i] in [0, 1, 2, 3, 4, 5]: Rectangle {
+        x: 96px + i * 146px; y: 586px; width: 130px; height: 188px;
+        Image { x: 1px; y: 0px; source: Art.ic-xxl[Pick.icon[k]]; }
+        T { x: 0px; y: 136px; width: 130px; height: 22px; text: Data.names[k]; s: 13px; w: 600; color: B.t1; }
+        T { x: 0px; y: 156px; width: 130px; height: 18px; text: Data.subs[k]; s: 11px; color: B.t2; }
+    }
+    Rectangle { x: 980px; y: 61px; width: 300px; height: parent.height - 61px; background: #131418; }
+    Rectangle { x: 1000px; y: 80px; width: 260px; height: 64px; border-radius: 12px; background: B.s1;
+        Rectangle { x: 12px; y: 12px; width: 40px; height: 40px; border-radius: 8px; background: #c98a5e; T { text: "S"; w: 700; color: #3a2417; horizontal-alignment: center; } }
+        T { x: 64px; y: 12px; width: 150px; height: 20px; text: "Steve"; w: 600; color: B.t1; }
+        T { x: 64px; y: 32px; width: 150px; height: 18px; text: "Microsoft account"; s: 12px; color: B.t2; }
+        Ico { x: 228px; y: 24px; s: 16px; source: I.chevron-down; tint: B.t2; }
+    }
+    T { x: 1000px; y: 164px; width: 200px; height: 22px; text: "Activity"; s: 13px; w: 700; color: B.t1; }
+    Rectangle { x: 1000px; y: 192px; width: 260px; height: 92px; border-radius: 12px; background: B.s1;
+        T { x: 14px; y: 12px; width: 190px; height: 20px; text: "Updating All the Mods 9"; s: 13px; w: 600; color: B.t1; }
+        T { x: 14px; y: 34px; width: 230px; height: 18px; text: "Downloading 36 of 52 mods"; s: 12px; color: B.t2; }
+        Rectangle { x: 14px; y: 66px; width: 232px; height: 6px; border-radius: 3px; background: B.s2; Rectangle { x: 0px; width: 160px; height: 6px; border-radius: 3px; background: P.accent; } }
+    }
+    T { x: 1000px; y: 308px; width: 200px; height: 22px; text: "News"; s: 13px; w: 700; color: B.t1; }
+    Image { x: 1002px; y: 336px; source: Art.b-news; }
+    T { x: 1000px; y: 464px; width: 260px; height: 20px; text: "Horizon builds are faster"; s: 13px; w: 600; color: B.t1; }
+    T { x: 1000px; y: 486px; width: 260px; height: 18px; text: "Native builds now reuse earlier work."; s: 12px; color: B.t2; }
+}
+
+component Instances inherits Rectangle {
+    for c[i] in ["All 7", "Fabric", "Forge", "Vanilla"]: Rectangle { x: 96px + i * 82px; y: 80px; width: 74px; height: 32px; border-radius: 8px; background: i == 0 ? B.s2 : transparent; border-width: 1px; border-color: B.line; T { text: c; s: 13px; w: 600; color: i == 0 ? B.t1 : B.t2; horizontal-alignment: center; } }
+    Button { x: 638px; y: 78px; height: 36px; label: "Import"; has-icon: true; icon: I.upload; background: B.s1; fg: B.t1; }
+    Button { x: 932px - self.width; y: 78px; height: 36px; label: "New instance"; has-icon: true; icon: I.plus; }
+    for n[i] in Data.names: Rectangle {
+        x: 96px + mod(i, 4) * 213px; y: 132px + floor(i / 4) * 232px; width: 197px; height: 216px; border-radius: 16px;
+        background: i == 0 ? B.s2 : B.s1; border-width: i == 0 ? 2px : 0px; border-color: P.accent;
+        Image { x: 34px; y: 18px; source: Art.ic-xxl[Pick.icon[i]]; }
+        T { x: 12px; y: 158px; width: 173px; height: 22px; text: n; w: 600; color: B.t1; horizontal-alignment: center; }
+        T { x: 12px; y: 180px; width: 173px; height: 20px; text: Data.subs[i]; s: 12px; color: B.t2; horizontal-alignment: center; }
+        if i == 0: Rectangle { x: 134px; y: 118px; width: 44px; height: 44px; border-radius: 22px; background: P.accent; border-width: 3px; border-color: B.s2; Ico { x: 14px; y: 13px; s: 18px; source: I.play; tint: P.on-accent; } }
+        if i == 4: Rectangle { x: 14px; y: 14px; width: 12px; height: 12px; border-radius: 6px; background: #55d68a; }
+    }
+    Rectangle { x: 956px; y: 61px; width: 324px; height: parent.height - 61px; background: #131418; }
+    Image { x: 972px; y: 77px; source: Art.b-banner[0]; }
+    Image { x: 984px; y: 190px; source: Art.ic-m[4]; }
+    D { x: 972px; y: 258px; width: 292px; height: 30px; text: "Survival 1.21"; s: 22px; color: B.t1; }
+    T { x: 972px; y: 290px; width: 292px; height: 20px; text: "Minecraft 1.21.4 · Fabric 0.16.9"; s: 13px; color: B.t2; }
+    Button { x: 972px; y: 324px; height: 48px; width: 292px; label: "Play"; has-icon: true; icon: I.play; fs: 17px; }
+    for s[i] in [{k: "Mods", v: "42"}, {k: "Worlds", v: "2"}, {k: "Play time", v: "126 h"}, {k: "Last played", v: "Today"}]: Rectangle {
+        x: 972px + mod(i, 2) * 150px; y: 388px + floor(i / 2) * 70px; width: 142px; height: 62px; border-radius: 12px; background: B.s1;
+        T { x: 14px; y: 9px; width: 120px; height: 18px; text: s.k; s: 11px; color: B.t2; }
+        T { x: 14px; y: 28px; width: 120px; height: 24px; text: s.v; s: 18px; w: 700; color: B.t1; }
+    }
+    for a[i] in [{n: "Mods and content", i: I.puzzle}, {n: "Screenshots", i: I.image}, {n: "Open folder", i: I.folder}, {n: "Change icon", i: I.pencil}]: Rectangle {
+        x: 972px; y: 540px + i * 46px; width: 292px; height: 40px; border-radius: 10px; background: i == 3 ? B.s1 : transparent;
+        Ico { x: 12px; y: 12px; s: 16px; source: a.i; tint: B.t2; }
+        T { x: 40px; width: 220px; text: a.n; s: 13px; w: 600; color: B.t1; }
+        Ico { x: 264px; y: 12px; s: 16px; source: I.chevron-right; tint: B.t2; }
+    }
+}
+
+component IconDialog inherits Rectangle {
+    background: #000000a8;
+    Rectangle {
+        x: (parent.width - self.width) / 2; y: (parent.height - self.height) / 2; width: 528px; height: 368px; border-radius: 18px; background: B.s1; border-width: 1px; border-color: #ffffff24;
+        D { x: 24px; y: 18px; width: 300px; height: 30px; text: "Change icon"; s: 21px; color: B.t1; }
+        T { x: 24px; y: 48px; width: 300px; height: 20px; text: "Survival 1.21"; s: 13px; color: B.t2; }
+        IconBtn { x: 476px; y: 18px; s: 32px; icon: I.x; fg: B.t2; background: B.s2; }
+        for n[i] in Data.icon-names: Rectangle {
+            x: 18px + mod(i, 6) * 82px; y: 82px + floor(i / 6) * 106px; width: 82px; height: 98px; border-radius: 12px;
+            background: i == 4 ? B.s2 : transparent; border-width: i == 4 ? 2px : 0px; border-color: P.accent;
+            Image { x: 13px; y: 12px; source: Art.ic-m[i]; }
+            T { x: 2px; y: 72px; width: 78px; height: 18px; text: n; s: 11px; w: i == 4 ? 700 : 400; color: i == 4 ? B.t1 : B.t2; horizontal-alignment: center; }
+        }
+        Rectangle { y: 302px; height: 1px; width: 100%; background: B.line; }
+        Button { x: 508px - save.width - self.width - 8px; y: 314px; height: 38px; label: "Cancel"; background: B.s2; fg: B.t1; }
+        save := Button { x: 508px - self.width; y: 314px; height: 38px; label: "Save"; }
+    }
+}
+
+export component DirectionB inherits Rectangle {
+    in property <string> page;
+    background: B.bg;
+    if root.page == "home": Home { }
+    if root.page != "home": Instances { }
+    Frame { width: parent.width; height: parent.height; sel: root.page == "home" ? 0 : 1; title: root.page == "home" ? "Home" : "Instances"; }
+    if root.page == "icon": IconDialog { }
+}
