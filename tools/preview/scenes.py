@@ -33,7 +33,7 @@ def merge(a, b):
 # ------------------------------------------------------------------ layouts
 def vortex(page, title):
     pages = [("home", "Home", "house"), ("instances", "Instances", "box"), ("discover", "Discover", "compass"),
-             ("horizon", "Horizon", "zap"), ("skin", "Skins", "shirt"), ("accounts", "Accounts", "user")]
+             ("horizon", "Horizon", "zap"), ("skin", "Skin", "shirt"), ("accounts", "Accounts", "user")]
     return {
         "LayoutTheme": {
             "layout": "vortex", "rail": False, "rail-w": 0, "top-h": 64, "labels": True, "bar-full": False, "brand-in-rail": False,
@@ -139,8 +139,10 @@ def vortex_home():
         p = os.path.join(out, f"block-{key}.png")
         art.pixels(blocks, key).resize((96, 96), 0).save(p)
         return p
-    player = os.path.join(out, "player.png")
-    art.player(240).save(player)
+    import figure   # the app's renderer, in the box ui/pages_u4.slint PlayerTile gives it
+    side = max(96, min(right * 0.34, 190))
+    accent = "#f7a830"  # the cinema themes' accent
+    player = figure.home(out, side, (top - 16) * 0.5 - 24, accent)
     tiles = [blank("HomeTile", title=t, sub=s, has_pic=True, pic=block(k)) for t, s, k in
              [("Create: Above and Beyond", "Yesterday", "furnace"), ("All the Mods 9", "3 days ago", "ore"),
               ("Horizon Nightly", "Running now", "lantern"), ("Skyblock", "2 weeks ago", "grass")]]
@@ -149,7 +151,7 @@ def vortex_home():
         "home-news-art": bake("news", "hardcore", round(right), round(mh - top - 16), 0.0, 0.94, 0.55),
         "home-eyebrow": "Continue playing", "home-title": "Survival 1.21", "home-meta": "Minecraft 1.21.4 · Fabric 0.16.9 · played today",
         "greeting": "Hello, Steve", "account-kind": "Microsoft account", "skin-label": "Change skin", "switch-label": "Switch instance",
-        "home-figure-on": True, "home-figure": player,
+        "home-figure-on": True, "home-figure": player, "launch-label": "Launch",
         "week-title": "Played this week", "week-total": "11 h", "week-bars": [0.35, 0.6, 0.2, 0.8, 0.5, 1.0, 0.7],
         "mods-title": "Mods installed", "mods-count": "214", "mods-line": "3 updates ready", "mods-ok": True, "mods-button": "Update all",
         "recent-title": "Recent", "recent-all": "All 7 →", "recent": tiles,
@@ -261,6 +263,8 @@ def inst_card(i, t, sub, st):
 def instances(layout):
     rail = {"vortex": 0, "crit": 80, "leather": 208, "xmcl": 80}.get(layout, 0)
     area = W - rail - 48
+    if layout == "vortex":
+        area = min(W, 1100) - 48  # pages_u5/instances.rs
     if layout in ("crit", "leather"):
         area = min(area, 980 - 0)
     gap = 16 if layout == "vortex" else 15

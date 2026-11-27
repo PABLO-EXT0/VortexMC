@@ -6171,6 +6171,7 @@ dependencies = [
  "tracing",
  "vx-content",
  "vx-core",
+ "vx-ui",
  "zip",
 ]
 

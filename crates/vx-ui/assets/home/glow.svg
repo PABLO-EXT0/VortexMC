@@ -1,0 +1,12 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="200" height="300" viewBox="0 0 200 300" preserveAspectRatio="none">
+  <!-- the soft light behind the Home figure, so a dark skin stands out; the window tints it with the accent -->
+  <defs>
+    <radialGradient id="g">
+      <stop offset="0" stop-color="#fff" stop-opacity="0.55"/>
+      <stop offset="0.35" stop-color="#fff" stop-opacity="0.38"/>
+      <stop offset="0.7" stop-color="#fff" stop-opacity="0.12"/>
+      <stop offset="1" stop-color="#fff" stop-opacity="0"/>
+    </radialGradient>
+  </defs>
+  <ellipse cx="100" cy="150" rx="100" ry="150" fill="url(#g)"/>
+</svg>

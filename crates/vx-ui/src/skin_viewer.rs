@@ -888,6 +888,16 @@ impl Figure {
         );
     }
 
+    /// The window's scale factor changed (another monitor, the UI scale): true when the picture must be drawn again.
+    pub fn set_dpr(&mut self, dpr: f64) -> bool {
+        if (dpr - self.dpr).abs() < 1e-4 {
+            return false;
+        }
+        self.dpr = dpr;
+        self.resize_buffer();
+        true
+    }
+
     pub fn size(&self) -> (usize, usize) {
         (self.buf.w, self.buf.h)
     }
@@ -1180,6 +1190,21 @@ mod tests {
 
     fn covered(b: &Buffer) -> usize {
         b.px.chunks_exact(4).filter(|p| p[3] == 255).count()
+    }
+
+    /// The picture has the screen's pixels: made at the window's scale, redrawn when it changes, capped by the tier.
+    #[test]
+    fn the_picture_follows_the_window_scale() {
+        let tex = Texture::from_rgba(vec![0; 64 * 64 * 4], 64, 64);
+        let mut f = Figure::new(200.0, 400.0, 1.5, tex, false, "", None, 0.0, 0.85, 0.0);
+        assert_eq!(f.size(), (300, 600));
+        assert!(!f.set_dpr(1.5));
+        assert!(f.set_dpr(1.25));
+        assert_eq!(f.size(), (250, 500));
+        f.resize(0.0, 100.0, 200.0);
+        assert_eq!(f.size(), (125, 250));
+        assert!(f.set_dpr(3.0));
+        assert_eq!(f.size(), (150, 300), "normal tier stops at 1.5");
     }
 
     #[test]

@@ -1224,25 +1224,28 @@ component HeroTile inherits Tile {
                 Text { text: U4.home-meta; color: #ffffffd0; wrap: word-wrap; }
                 if U4.home-health != "": HorizontalLayout { alignment: start; Badge { text: U4.home-health; kind: U4.home-health-kind; dot: true; } }
             }
+            // the instance switcher belongs to Play: smaller, centred on it, 8px apart
             VerticalLayout {
                 alignment: end;
                 horizontal-stretch: 0;
-                Btn { icon: "chevron-down"; icon-only: true; size: "xl"; border-radius: 30px; a11y: U4.switch-label + " " + U4.launch-name; clicked => { U4.home-pick-toggle(); } }
-            }
-            VerticalLayout {
-                alignment: end;
-                horizontal-stretch: 0;
-                Btn {
-                    label: U4.launch-phase == "preparing" ? U4.launch-step : U4.launch-phase == "running" ? U4.stop-label : U4.launch-label;
-                    icon: U4.launch-phase == "running" ? "square" : "play";
-                    variant: U4.launch-phase == "running" ? "danger" : "primary";
-                    size: "xl";
-                    border-radius: 30px;
-                    min-width: root.narrow ? 124px : 150px;
-                    max-width: root.narrow ? 180px : 280px;
-                    clip: true;
-                    progress: U4.launch-phase == "preparing" ? U4.launch-fill : -1;
-                    clicked => { if U4.launch-phase == "running" || U4.launch-phase == "preparing" { U4.home-stop(); } else { U4.home-launch(); } }
+                HorizontalLayout {
+                    spacing: Theme.space-2;
+                    VerticalLayout {
+                        alignment: center;
+                        Btn { icon: "chevron-down"; icon-only: true; height: 44px; border-radius: 22px; a11y: U4.switch-label + " " + U4.launch-name; clicked => { U4.home-pick-toggle(); } }
+                    }
+                    Btn {
+                        label: U4.launch-phase == "preparing" ? U4.launch-step : U4.launch-phase == "running" ? U4.stop-label : U4.launch-label;
+                        icon: U4.launch-phase == "running" ? "square" : "play";
+                        variant: U4.launch-phase == "running" ? "danger" : "primary";
+                        size: "xl";
+                        border-radius: 30px;
+                        min-width: root.narrow ? 124px : 150px;
+                        max-width: root.narrow ? 180px : 280px;
+                        clip: true;
+                        progress: U4.launch-phase == "preparing" ? U4.launch-fill : -1;
+                        clicked => { if U4.launch-phase == "running" || U4.launch-phase == "preparing" { U4.home-stop(); } else { U4.home-launch(); } }
+                    }
                 }
             }
         }
@@ -1251,6 +1254,8 @@ component HeroTile inherits Tile {
 
 component PlayerTile inherits Tile {
     property <length> side: clamp(self.width * 0.34, 96px, 190px);
+    // the light behind the figure (VortexMC only; Prism shows this page without it)
+    if !Skin.prism && U4.account-has && U4.home-figure-on: Image { source: @image-url("../assets/home/glow.svg"); colorize: Theme.accent; image-fit: fill; x: parent.width - root.side - 12px; y: 12px; width: root.side; height: parent.height - 24px; }
     if U4.account-has && U4.home-figure-on: HomeFigure { x: parent.width - self.width - 12px; y: 12px; width: root.side; height: parent.height - 24px; }
     if U4.account-has && !U4.home-figure-on: Face { x: parent.width - self.width - 28px; y: (parent.height - self.height) / 2; size: min(root.side, 96px); face: U4.account-face; on: U4.account-face-on; letter: U4.account-letter; }
     VerticalLayout {
@@ -1277,19 +1282,22 @@ component WeekTile inherits Tile {
     accessible-label: U4.week-label;
     Text { x: 20px; y: 18px; width: parent.width - 40px; text: U4.week-title; color: Theme.on-accent; font-size: Theme.fs-xs; font-weight: 700; overflow: elide; }
     Heading { x: 20px; y: 38px; width: parent.width - 40px; text: U4.week-total; color: Theme.on-accent; font-size: 36px; }
-    property <length> room: max(self.height - 118px, 20px);
+    property <length> room: max(self.height - 116px, 20px);
     for h[i] in U4.week-bars: Rectangle {
         property <length> slot: (root.width - 40px) / 7;
         x: 20px + i * slot;
         width: slot - 6px;
         height: max(root.room * h, 4px);
-        y: root.height - 18px - self.height;
+        y: root.height - 16px - self.height;
         border-radius: min(6px, self.height / 2);
         background: Theme.on-accent.with-alpha(i == 6 ? 1.0 : 0.38);
     }
 }
 
 component ModsTile inherits Tile {
+    accessible-role: button;
+    accessible-label: U4.mods-title + ": " + U4.mods-count;
+    accessible-action-default => { U4.mods-open(); }
     TouchArea { mouse-cursor: pointer; clicked => { U4.mods-open(); } }
     VerticalLayout {
         padding: 20px;
@@ -1305,8 +1313,8 @@ component ModsTile inherits Tile {
 }
 
 component RecentTile inherits Tile {
-    property <int> shown: min(U4.recent.length, max(1, floor((self.width - 32px) / 124px)));
-    property <length> cell: (self.width - 44px - 12px * (max(self.shown, 1) - 1)) / max(self.shown, 1);
+    property <int> shown: min(U4.recent.length, max(1, floor((self.width - 36px) / 124px)));
+    property <length> cell: (self.width - 48px - 12px * (max(self.shown, 1) - 1)) / max(self.shown, 1);
     property <length> cell-h: self.height - 76px;
     property <length> pic: clamp(self.cell-h - 58px, 32px, min(96px, self.cell - 24px));
     Heading { x: 24px; y: 16px; width: parent.width - 200px; height: 30px; text: U4.recent-title; font-size: 20px; vertical-alignment: center; accessible-role: text; }
@@ -1330,7 +1338,7 @@ component RecentTile inherits Tile {
     }
     for t[i] in U4.recent: Rectangle {
         visible: i < root.shown;
-        x: 22px + i * (root.cell + 12px);
+        x: 24px + i * (root.cell + 12px);
         y: 56px;
         width: root.cell;
         height: root.cell-h;
@@ -1371,7 +1379,7 @@ component NewsTile inherits Tile {
     accessible-label: U4.news-title;
     Image { source: U4.home-news-art; width: parent.width; height: parent.height; image-fit: fill; }
     VerticalLayout {
-        padding: 22px;
+        padding: 24px;
         padding-top: 16px;
         padding-bottom: 16px;
         spacing: 4px;

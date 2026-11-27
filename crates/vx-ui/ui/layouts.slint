@@ -92,8 +92,6 @@ export global LayoutTheme {
     // the VortexMC top bar's look switcher: the current look's name, and the click that opens its menu (anchor x, y, w, h)
     in property <string> preset-name;
     in property <string> preset-label;
-    in property <color> swatch-bg;
-    in property <color> swatch-surface;
     callback preset-menu(length, length, length, length);
     in property <string> chip-label;
     in property <image> chip-face;
@@ -145,7 +143,10 @@ component BarButton inherits Rectangle {
 
 // The search pill of a wide window: the palette's door, with its shortcut.
 component SearchPill inherits Rectangle {
-    width: 220px;
+    // gives way when a long account name needs the room (at 1240 wide the bar ran off the window)
+    min-width: 160px;
+    preferred-width: 220px;
+    max-width: 220px;
     height: 36px;
     border-radius: 18px;
     background: sp.has-hover ? LayoutTheme.surface-3 : LayoutTheme.surface-1;
@@ -174,11 +175,11 @@ component SearchPill inherits Rectangle {
     sp := TouchArea { mouse-cursor: pointer; clicked => { Bodies.bar-act("search"); } }
 }
 
-// The top bar's look switcher (presetchip.js): a 32x22 swatch of the current look and a caret; opens the presets menu.
+// The top bar's look switcher (presetchip.js): a palette icon and a caret; opens the presets menu.
 component PresetChip inherits Rectangle {
     width: prow.preferred-width;
     height: 36px;
-    border-radius: LayoutTheme.radius / 2;
+    border-radius: 18px;
     background: parea.has-hover ? LayoutTheme.surface-3 : transparent;
     animate background { duration: LayoutTheme.dur-2; }
     accessible-role: button;
@@ -187,18 +188,8 @@ component PresetChip inherits Rectangle {
     prow := HorizontalLayout {
         padding-left: 8px;
         padding-right: 8px;
-        spacing: 8px;
-        Rectangle {
-            width: 32px;
-            height: 22px;
-            y: (parent.height - self.height) / 2;
-            border-radius: 6px;
-            background: LayoutTheme.swatch-bg;
-            clip: true;
-            Rectangle { x: 0px; width: parent.width * 0.36; background: LayoutTheme.swatch-surface; }
-            Rectangle { x: parent.width - 16px; y: parent.height - 10px; width: 12px; height: 6px; border-radius: 3px; background: LayoutTheme.accent; }
-            Rectangle { border-radius: 6px; border-width: 1px; border-color: LayoutTheme.border; }
-        }
+        spacing: 4px;
+        Icon { name: "palette"; size: 20px; tint: LayoutTheme.text-2; y: (parent.height - self.height) / 2; }
         Icon { name: "chevron-down"; size: 16px; tint: LayoutTheme.text-3; y: (parent.height - self.height) / 2; }
     }
     parea := TouchArea { mouse-cursor: pointer; clicked => { LayoutTheme.preset-menu(self.absolute-position.x, self.absolute-position.y, self.width, self.height); } }

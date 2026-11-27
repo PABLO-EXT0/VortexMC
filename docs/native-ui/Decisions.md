@@ -768,3 +768,43 @@ Check state at wrap-up (unverified): the first clippy run failed on `Image` held
   build did not progress within the 4 GB cap set while the owner's VM runs. The new tests and the golden screenshot tests
   have never run. No real window, no app build.
 - **Tools:** nothing installed or downloaded.
+
+## 2026-11-27 Redesign stage 1b: layout check and UX audit (`claude/redesign-stage1b-b1e3d8`)
+- **Layout check:** `crates/vx-ui/tests/layout.rs`, part of `cargo test`. Walks every element
+  (`i-slint-backend-testing`) of a page at 900-1920 wide (including both sides of the top bar's breakpoints) at scale
+  1.0, 1.25 and 1.5. Reports content (named text and controls, labelled pictures) that leaves the window, leaves its
+  tile or control, is squashed, or overlaps other content, and required items that are missing. Allowed layering is
+  written out (`LAYERS`, `Page::allow`); unlabelled artwork is not content. Stages add a page with one `PAGES` entry
+  and its backend answers. Home (with the top bar) is the only page so far.
+- **Not seen by it:** text cut without an ellipsis inside a box that is in place; unnamed controls; whether a button is
+  well placed (that is the audit's job). Slint issue 13250 (wrong rectangles under `transform-scale` / rotation): the
+  test refuses `transform-scale` in `ui/`; rotation is used only by spinners. Window scale factors are not affected.
+- **Build:** `vx-ui` dev-depends on itself with feature `uicheck`, and `build.rs` keeps element names under that
+  feature, so test and clippy builds carry them and release builds do not.
+- **Audit** (VectorLab `ux-audit`, `spacing`, `page-patterns`; Home is pattern 4, Dashboard). Fixed: the look switcher
+  drew a dark swatch on the dark bar and read as an empty box (now a palette icon and caret like the other tools); the
+  instance switcher beside Play is 44 px, centred on Play, 8 px from it (was 60 px, 12 px); the news tile's and Recent's
+  left edges are on the tiles' 24 px line; the week bars and the Mods button end on the same 16 px line; the preview's
+  Instances grid used the wrong width and showed a cut fourth card (preview only, the app was right).
+- **Left for the owner** (taste or a later stage): hero text sits at 28 px, the tiles below at 24 px (as in mockup C);
+  icon buttons have no tooltips (the app has no tooltip part); the news date is faint; Instances: a running Horizon
+  card's Stop button touches its badge at about 250 px card width, and the search field and filter chips are not centred
+  on one line (`instances.slint` is shared with Leather and XMCL).
+- **Player figure** (owner asked): the Home and Skins figures are drawn at the window's scale (monitor times UI scale),
+  and again when it changes; they were always drawn at 1.0 and stretched. The tier caps are unchanged (normal 1.5, high
+  1.25-2.0, low 1.0), so at 150% a frame has up to 2.25 times the pixels while it moves; a sleeping figure still has no
+  timer, and slow machines still step down.
+- **Glow:** `assets/home/glow.svg`, one soft ellipse tinted with the accent behind the Home figure, dark and light.
+  The VortexMC Home only (Prism shows the same page without it).
+- **Preview:** the figure in preview shots is the app's renderer built with plain `rustc` (`tools/preview/figure.py`);
+  `PREVIEW_SKIN=<png>` wears another skin.
+- **Found by the first runs, fixed:** with a 16-character account name the top bar ran off a 1240 px window (the search
+  pill now shrinks to 160 px); the "Mods installed" tile was clickable without a role or name (stage 1); `u9.rs` wanted
+  more than 300 golden regions, but the top-bar layout has no rail regions: 264 now, none differing.
+- **Labels:** the app says "Launch" and "Skin" where the approved preview showed "Play" and "Skins" (mock data). The app
+  is unchanged and the preview now says what the app says; whether to rename them is the owner's choice.
+- **Checked:** workspace tests under a memory cap (`CARGO_INCREMENTAL=0`, `vx-ui` without debug symbols, `-j 1`): full
+  run 1731 passed and the 3 above failed; after the fixes every integration test passed (929, `--test '*'`; unit tests
+  not rerun, their code did not change). fmt, `check_cases.py`, `uiledger check` pass. `clippy --workspace
+  --all-targets -D warnings` passed before the three fixes (a `.slint` change and test lines since). No app build, no
+  real window; shots are preview renders.

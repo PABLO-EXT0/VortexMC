@@ -463,7 +463,7 @@ pub fn paint_chrome_sized(win: &AppWindow, t: &Theme, ui: &Value, w: usize, h: u
             .unwrap_or_default()
             .into(),
     );
-    // presetchip.js: the current look's name, and a swatch painted in its colours
+    // presetchip.js: the current look's name
     let pid = ui["preset_id"].as_str().unwrap_or("");
     g.set_preset_name(
         crate::presets::find_preset(ui, pid, &|k| crate::i18n::t(k))
@@ -473,8 +473,6 @@ pub fn paint_chrome_sized(win: &AppWindow, t: &Theme, ui: &Value, w: usize, h: u
     );
     g.set_search_hint(crate::i18n::t("shell.search").into());
     g.set_preset_label(crate::i18n::t("appearance.presets").into());
-    g.set_swatch_bg(color(t, "--bg", d));
-    g.set_swatch_surface(color(t, "--surface-2", d));
     g.set_instances_label(crate::i18n::t("common.instances").into());
     g.set_rail_instances(ModelRc::new(VecModel::from(
         rail_inst
@@ -655,8 +653,10 @@ mod headless {
 /// One thread for the life of the process (a Slint rule), in a process with no window-system backend.
 pub struct Headless {
     win: AppWindow,
+    /// logical size
     w: u32,
     h: u32,
+    scale: f32,
     /// One buffer for every frame, like the real window's: after the first frame only the dirty regions are drawn, so a
     /// stale repaint (a widget that does not invalidate itself) shows up as a difference from `show_full`.
     buf: std::cell::RefCell<Vec<slint::platform::software_renderer::PremultipliedRgbaColor>>,
@@ -676,9 +676,19 @@ impl Headless {
             win,
             w,
             h,
+            scale: 1.0,
             buf: Default::default(),
             full: Default::default(),
         })
+    }
+
+    /// Another logical window size and display scale (tests/layout.rs); the next `show` lays out at them.
+    pub fn resize(&mut self, w: u32, h: u32, scale: f32) {
+        use slint::platform::WindowEvent::ScaleFactorChanged;
+        (self.w, self.h, self.scale) = (w, h, scale);
+        self.win.window().dispatch_event(ScaleFactorChanged {
+            scale_factor: scale,
+        });
     }
 
     /// Like `show`, but the whole window is drawn (a size change invalidates everything): the reference for what the
@@ -704,14 +714,16 @@ impl Headless {
                 .unwrap_or_default(),
         );
         paint_chrome_sized(&self.win, &t, ui, self.w as usize, self.h as usize);
-        let (w, h) = (self.w as usize, self.h as usize);
+        let phys = |v: u32| (v as f32 * self.scale).round() as u32;
+        let (pw, ph) = (phys(self.w), phys(self.h));
+        let (w, h) = (pw as usize, ph as usize);
         let mut buf = self.buf.borrow_mut();
         buf.resize(w * h, PremultipliedRgbaColor::default());
         headless::WINDOW.with(|mw| {
             if self.full.get() {
-                mw.set_size(slint::PhysicalSize::new(self.w + 1, self.h));
+                mw.set_size(slint::PhysicalSize::new(pw + 1, ph));
             }
-            mw.set_size(slint::PhysicalSize::new(self.w, self.h));
+            mw.set_size(slint::PhysicalSize::new(pw, ph));
             slint::platform::update_timers_and_animations();
             mw.request_redraw();
             let drew = mw.draw_if_needed(|r| {

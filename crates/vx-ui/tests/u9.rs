@@ -405,7 +405,8 @@ fn the_shell_renders_everywhere_matches_every_golden_and_navigates_and_the_soak_
     )
     .unwrap();
     assert!(renders >= 5 * 6 * 10, "rendered only {renders}");
-    assert!(compared > 300, "compared only {compared} regions");
+    // 264: the VortexMC layout is a top bar only since the redesign, so it has no rail region
+    assert!(compared >= 264, "compared only {compared} regions");
     assert!(
         failures.is_empty(),
         "{} regions off:\n{}",

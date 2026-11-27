@@ -195,6 +195,7 @@ pub(crate) fn paint(win: &AppWindow, t: &TokenTheme) {
         let size = win.window().size();
         apply_zoom(win.window(), t, os, size);
     }
+    crate::ui_u4::figure_rescale(); // the CPU-drawn player is made in screen pixels
     crate::shell_layout::paint_chrome(win, t); // U3: rail, bars, glass
 }
 
@@ -905,6 +906,7 @@ pub fn run(host: NativeHost) -> Result<(), String> {
                         if let Some(os) = os_scale(window) {
                             apply_zoom(window, &t, os, physical);
                         }
+                        crate::ui_u4::figure_rescale();
                         // in the zoomed units the pages are laid out in
                         let z = physical.to_logical(window.scale_factor());
                         let (lw, lh) = (z.width as usize, z.height as usize);

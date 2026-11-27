@@ -95,6 +95,8 @@ struct State {
     fig: Option<Figure>,
     /// The Home hero's last requested render size: the callback can fire before the figure exists, so the figure takes it on creation.
     home_px: (f64, f64),
+    /// The same for the Skins page figure.
+    skin_px: (f64, f64),
     fig_timer: Timer,
     /// The last time the page body scrolled: the figure draws no frame for SCROLL_HOLD after it.
     scroll_at: Option<Instant>,
@@ -236,6 +238,7 @@ pub fn install(win: &AppWindow, core: Arc<Core>, go: impl Fn(String) + 'static) 
         own: None,
         fig: None,
         home_px: (0.0, 0.0),
+        skin_px: (0.0, 0.0),
         fig_timer: Timer::default(),
         scroll_at: None,
         cursor: Default::default(),
@@ -1097,8 +1100,13 @@ fn start_skin_figure(s: &mut State) {
     let reduced = s.core.theme.lock().unwrap().attr("motion") == Some("reduced");
     let slim = p.variant == "slim";
     let accent = accent_hex(s);
-    let (w_, h_) = (360.0, 460.0);
-    let mut f = Figure::new(w_, h_, 1.0, tex, slim, &accent, None, -0.6, 0.78, 0.0);
+    let (w_, h_) = if s.skin_px.0 > 1.0 && s.skin_px.1 > 1.0 {
+        s.skin_px
+    } else {
+        (360.0, 460.0)
+    };
+    let dpr = window_scale(s);
+    let mut f = Figure::new(w_, h_, dpr, tex, slim, &accent, None, -0.6, 0.78, 0.0);
     f.wake(ms_now(s), 0.0);
     if let Some(cape) = None::<Texture> {
         f.set_cape(0.0, Some(cape));
@@ -1132,6 +1140,28 @@ fn wake_fig(s: &mut State) {
 
 const SCROLL_HOLD: Duration = Duration::from_millis(150);
 
+/// Pixels per logical pixel of the window: the monitor's scale times the UI scale.
+fn window_scale(s: &State) -> f64 {
+    s.win
+        .upgrade()
+        .map_or(1.0, |w| f64::from(w.window().scale_factor()))
+}
+
+/// The window's scale may have changed: a figure (asleep or still) is drawn again at it.
+pub fn figure_rescale() {
+    let Some(c) = CTL.with(|c| c.borrow().clone()) else {
+        return;
+    };
+    // painting from inside a page action: that figure takes the scale at its next frame (`paint_figure`)
+    let Ok(mut s) = c.try_borrow_mut() else {
+        return;
+    };
+    let dpr = window_scale(&s);
+    if s.fig.as_mut().is_some_and(|f| f.set_dpr(dpr)) {
+        paint_figure(&mut s, true);
+    }
+}
+
 fn paint_figure(s: &mut State, force: bool) {
     let now = ms_now(s);
     if !force
@@ -1145,7 +1175,9 @@ fn paint_figure(s: &mut State, force: bool) {
     if !force && s.scroll_at.is_some_and(|t| t.elapsed() < SCROLL_HOLD) {
         return; // a 20 ms figure frame in the middle of a wheel scroll is a dropped scroll frame
     }
+    let dpr = window_scale(s);
     let Some(f) = s.fig.as_mut() else { return };
+    f.set_dpr(dpr);
     if f.drawing() {
         return; // the frame in flight shows first; the timer asks again
     }
@@ -1397,6 +1429,8 @@ pub(crate) fn figure_size(w: f32, h: f32) {
     with(|s| {
         if s.route == "home" {
             s.home_px = (w as f64, h as f64);
+        } else if s.route == "skin" {
+            s.skin_px = (w as f64, h as f64);
         }
         let now = ms_now(s);
         if let Some(f) = s.fig.as_mut() {
@@ -2478,7 +2512,8 @@ fn start_home_figure(s: &mut State) {
     };
     let choice = crate::hero_extra::skin_choice(&ui, &|n| file(n).is_some());
     if let crate::hero_extra::SkinChoice::Flat(n) = &choice {
-        if let Some(img) = file(n).and_then(|p| flat_picture(&p, 300, 260)) {
+        let px = |v: f64| (v * window_scale(s)).round() as u32;
+        if let Some(img) = file(n).and_then(|p| flat_picture(&p, px(300.0), px(260.0))) {
             u.set_home_figure(img);
             u.set_home_figure_on(true);
             s.fig = None;
@@ -2507,7 +2542,7 @@ fn start_home_figure(s: &mut State) {
     let f = Figure::new(
         300.0,
         260.0,
-        1.0,
+        window_scale(s),
         own.unwrap_or(tex),
         slim,
         &accent,
@@ -2554,7 +2589,7 @@ fn start_home_figure(s: &mut State) {
     paint_figure(s, true);
 }
 
-/// A picture decoded at display size (a stored cutout can be 2048 px; the window shows 300).
+/// A picture decoded at display size (a stored cutout can be 2048 px; the window shows 300 logical).
 fn flat_picture(path: &std::path::Path, w: u32, h: u32) -> Option<Image> {
     let img = image::open(path).ok()?.thumbnail(w, h).to_rgba8();
     Some(rgba_image(
