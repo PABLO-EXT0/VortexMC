@@ -672,3 +672,21 @@ Cause of the old v1.0.7 card: `bundled_changelog` read the compiled table in `wh
 - Removed the finished worktrees (`git worktree remove`, no force, branches kept). Two had only untracked `docs/native-ui/` copies: saved to `/home/pablo/VortexMC-old-worktree-leftovers/` first. Kept two with real uncommitted changes (`sidebar-scaling-issue-df3438`, `sonnet-phase-review-gate-1dc177`) and `/mnt/storage/vortexmc-ui-test`.
 - The build cache (`target/`) moved from the shared tree to this one. Python 1.1.0 backup: `/home/pablo/VortexMC-python-1.1.0-backup.tar.gz`, branch `python-legacy`, tag `python-1.1.0`.
 - Archived the finished sessions (the sidebar-scaling one is pinned, so the app refused).
+
+## 2026-11-27 UI rework started (Stage B), before 1.2.0 ships (NOT BUILT; checked in the live preview)
+Owner asked to start now. Branch `claude/ui-polish-1-3-ca3612`: no version bump, not merged into the final branch or `main`.
+- **Working defaults until the owner decides:** software renderer kept; Prism, XMCL, Crit, Leather stay 1:1 (motion and
+  performance only); visual overhaul applies to the VortexMC layout. Style directions Ember, Graphite (recommended) and
+  Aurora are preview themes only (`STYLE_SHEET.md`).
+- **Phase 1:** `SCORE_SHEET.md`, from code reading and preview; every timing is unmeasured.
+- **Phase 2:** `ui/motion.slint` (`Appear`, `StateLayer`, `Spinner`). Entrances are gated by `Motion.enter`, set true only
+  by `shell.rs` `run`, because a one-frame render (preview shot, headless golden test) would otherwise catch a fade at 0.
+  Easings are written in `motion.slint` (Slint cannot expose an `easing` property). Durations stay `Theme.dur-*`.
+  Shared components animate in every layout (motion only).
+- **Not done on purpose:** exit transitions (needs delayed removal in Rust or kept-alive elements); entrances on list
+  items (models are rebuilt, they would replay); `Elev` darkening fix and the layout defects (phase 4).
+- **Checked:** `slint-viewer --check`; 21 layout/page shots pixel-identical to `ad71b57` with `Motion.enter` off; page,
+  dialog, popup, toast and palette entrances seen mid-way and settled on a headless weston.
+- **Unverified:** the one Rust change (`shell.rs`) not compiled; no clippy/tests; hover, press, tab and spinner motion not
+  seen moving; frame cost of the fades; real window.
+- **Tools:** nothing installed or downloaded (used the installed `slint-viewer`, `weston`, ImageMagick).
