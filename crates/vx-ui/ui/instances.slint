@@ -978,6 +978,16 @@ component Skyline inherits Rectangle {
 
 // instances.css .instance-card: the skyline across the top (a column on the left in the list view), the name and what it
 // is, the state chips and hours, and Play bottom right. The "..." waits for the card.
+component CardPlay inherits Btn {
+    in property <ICard> c;
+    label: root.c.play-label;
+    icon: root.c.play-icon;
+    variant: root.c.play-primary ? "primary" : "secondary";
+    disabled: !root.c.play-enabled;
+    min-width: 112px;
+    clicked => { IData.act("card", root.c.key, "play"); }
+}
+
 export component InstanceCardView inherits Rectangle {
     in property <ICard> c;
     in property <bool> list: false;
@@ -1032,13 +1042,14 @@ export component InstanceCardView inherits Rectangle {
             }
             Text { text: root.c.sub; color: Theme.text-2; font-size: Theme.fs-sm; overflow: elide; }
             if !root.list: Rectangle { vertical-stretch: 1; }
+            // the grid's Play button floats over the bottom right, so the name keeps the card's width
             if !root.list: HorizontalLayout {
                 spacing: Theme.space-2;
                 alignment: start;
                 StatusChip { text: root.c.status-label; kind: root.c.status-kind; dot: root.c.status-id != "ready"; }
                 Badge { text: root.c.mark; }
             }
-            if !root.list: Text { text: root.c.meta; color: Theme.text-2; font-size: Theme.fs-xs; overflow: elide; }
+            if !root.list: HorizontalLayout { padding-right: 120px; Text { text: root.c.meta; color: Theme.text-2; font-size: Theme.fs-xs; overflow: elide; } }
         }
         if root.list: VerticalLayout {
             alignment: center;
@@ -1046,18 +1057,9 @@ export component InstanceCardView inherits Rectangle {
             HorizontalLayout { spacing: Theme.space-2; alignment: end; StatusChip { text: root.c.status-label; kind: root.c.status-kind; dot: root.c.status-id != "ready"; } Badge { text: root.c.mark; } }
             Text { text: root.c.meta; color: Theme.text-2; font-size: Theme.fs-xs; horizontal-alignment: right; overflow: elide; }
         }
-        VerticalLayout {
-            alignment: root.list ? center : end;
-            Btn {
-                label: root.c.play-label;
-                icon: root.c.play-icon;
-                variant: root.c.play-primary ? "primary" : "secondary";
-                disabled: !root.c.play-enabled;
-                min-width: 112px;
-                clicked => { IData.act("card", root.c.key, "play"); }
-            }
-        }
+        if root.list: VerticalLayout { alignment: center; CardPlay { c: root.c; } }
     }
+    if !root.list: CardPlay { c: root.c; width: max(112px, self.preferred-width); height: self.preferred-height; x: parent.width - self.width - Theme.space-3; y: parent.height - self.height - Theme.space-3; }
     if root.c.progress >= 0: ProgressBar { y: parent.height - 4px; width: parent.width; value: root.c.progress; }
 }
 
