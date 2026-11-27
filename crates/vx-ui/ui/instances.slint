@@ -1059,7 +1059,7 @@ export component InstanceCardView inherits Rectangle {
         }
         if root.list: VerticalLayout { alignment: center; CardPlay { c: root.c; } }
     }
-    if !root.list: CardPlay { c: root.c; width: max(112px, self.preferred-width); height: self.preferred-height; x: parent.width - self.width - Theme.space-3; y: parent.height - self.height - Theme.space-3; }
+    if !root.list: CardPlay { c: root.c; width: max(112px, self.preferred-width); x: parent.width - self.width - Theme.space-3; y: parent.height - self.height - Theme.space-3; }
     if root.c.progress >= 0: ProgressBar { y: parent.height - 4px; width: parent.width; value: root.c.progress; }
 }
 
