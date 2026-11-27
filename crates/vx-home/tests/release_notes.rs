@@ -291,6 +291,27 @@ fn a_saved_copy_for_another_repo_or_a_damaged_file_is_not_trusted() {
     );
 }
 
+#[test]
+fn saved_notes_outlive_the_feed_and_an_app_update_refetches() {
+    let d = tempfile::tempdir().unwrap();
+    let (site, c) = (serving(200, default_feed()), clock());
+    let n = notes(d.path(), &site, &c, true, REPO);
+    assert!(n.get("1.0.7").is_some());
+    // 1.0.7 drops out of the feed: its saved notes still serve
+    let body = feed(&[entry("v1.0.9", BODY_108, "2026-11-20")]);
+    site.set(Box::new(move |_| Ok((200, String::new(), body.clone()))));
+    *c.lock().unwrap() += FRESH + 1.0;
+    assert!(n.get("1.0.7").is_some() && n.get("1.0.9").is_some() && site.hits().len() == 2);
+    // a copy saved by another app version is asked again at once, and kept if that fails
+    let file = d.path().join("release_notes.json");
+    let mut saved: serde_json::Value =
+        serde_json::from_str(&std::fs::read_to_string(&file).unwrap()).unwrap();
+    saved["app"] = json!("0.0.1");
+    std::fs::write(&file, saved.to_string()).unwrap();
+    site.set(Box::new(|_| Ok((503, String::new(), vec![]))));
+    assert!(n.get("1.0.9").is_some() && site.hits().len() == 3);
+}
+
 // --- packaging/release_notes.py: the CI release reads the current version's CHANGELOG section ---
 const LOG: &str = "# Changelog\n\n## [Unreleased]\n\n## [1.0.10] - 2026-12-01\n### Fixed\n- Ten.\n\n## [1.0.1] - 2026-11-06\n### Changed\n- One.\n\n## [1.0.0] - 2026-11-06\n";
 

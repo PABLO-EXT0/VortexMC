@@ -4,7 +4,7 @@
 
 import { Appear } from "motion.slint";
 import { Theme, Skin } from "theme.slint";
-import { WrapText, Btn, Badge, Banner, Field, Icon, EmptyCard, ProgressBar, ProgressRing, Skeleton, Segmented, DialogFrame, DialogActions, StatTile, SignalBars, Chip } from "kit.slint";
+import { WrapText, Btn, Badge, Banner, Field, Icon, EmptyCard, ProgressBar, ProgressRing, Skeleton, Segmented, DialogFrame, DialogActions, StatTile, SignalBars, Chip, IconSet } from "kit.slint";
 
 export struct MarkRow { label: string, kind: string, dot: bool }
 export struct AcctRow { id: string, name: string, kind: string, marks: [MarkRow], face: image, has-face: bool, letter: string, again: bool, out: bool }
@@ -14,6 +14,8 @@ export struct StatRow { label: string, value: string, icon: string, loading: boo
 export struct StepRow { label: string, state: string }
 export struct KV { k: string, v: string }
 export struct NoteRow { head: string, text: string, extra: bool }
+// one "Recent" tile of Home: its picture is the instance's upload, a pixel block, or a glyph
+export struct HomeTile { title: string, sub: string, pic: image, has-pic: bool, block: string, glyph: string }
 export struct ChoiceRow { id: string, icon: string, title: string, text: string }
 export struct RowMenu { label: string, icon: string, group: bool, checked: bool, disabled: bool, meta: string, inst: bool, horizon: bool }
 
@@ -292,6 +294,29 @@ export global U4 {
     in property <string> server-hint;
     in property <string> server-error;
     in property <string> server-save;
+    // ---- the Home mosaic
+    in property <image> home-hero-art;
+    in property <image> home-news-art;
+    in property <string> greeting;
+    in property <string> switch-label;
+    in property <string> skin-label;
+    in property <string> week-title;
+    in property <string> week-total;
+    in property <string> week-label;
+    in property <[float]> week-bars;
+    in property <string> mods-title;
+    in property <string> mods-count;
+    in property <string> mods-line;
+    in property <bool> mods-ok;
+    in property <string> mods-button;
+    in property <string> recent-title;
+    in property <string> recent-all;
+    in property <[HomeTile]> recent;
+    in property <string> news-title;
+    callback home-art-size(int, float, float);    // slot (0 hero, 1 news), logical width and height
+    callback mods-action();
+    callback mods-open();
+    callback home-recent(int);
     callback home-launch();
     callback home-stop();
     callback home-pick-toggle();
@@ -782,30 +807,7 @@ component SkinPage inherits Page {
 
 // ---------------------------------------------------------------- home
 
-// webview home.css .home-under: the changelog and the stats; the stats are a 2 x 2 grid of tiles (.stat-grid)
-export component HomeLog inherits Card {
-    accessible-role: groupbox;
-    accessible-label: U4.log-title;
-    VerticalLayout {
-        padding: Theme.space-4;
-        spacing: Theme.space-2;
-        HorizontalLayout {
-            spacing: Theme.space-3;
-            H3 { text: U4.log-title; horizontal-stretch: 1; }
-            Text { text: U4.log-date; color: Theme.text-3; vertical-alignment: center; }
-            Badge { text: U4.log-version; kind: "accent"; }
-        }
-        for n in U4.log-notes: VerticalLayout {
-            spacing: 2px;
-            if n.head != "": Text { text: n.head; color: Theme.text-2; font-weight: 700; font-size: Theme.fs-sm; }
-            if !n.extra || U4.log-open: WrapText { text: "\u{2022} " + n.text; ink: Theme.text-2; }
-        }
-        if U4.log-collapsible: HorizontalLayout { alignment: start; Btn { label: U4.log-toggle; size: "sm"; variant: "ghost"; clicked => { U4.log-toggle-clicked(); } } }
-        Rectangle { height: 1phx; background: Theme.border; }
-        HorizontalLayout { spacing: Theme.space-2; Icon { name: "lightbulb"; tint: Theme.accent-text; y: 2px; } Dim { text: U4.tip; font-size: Theme.fs-sm; } }
-    }
-}
-
+// webview home.css .home-under: the stats are a 2 x 2 grid of tiles (.stat-grid)
 component StatTile inherits Rectangle {
     in property <StatRow> s;
     horizontal-stretch: 1;
@@ -1023,102 +1025,6 @@ component ServersPage inherits Rectangle {
     }
 }
 
-component HomeMain inherits VerticalLayout {
-    // set by the page (a layout cannot branch on its own width)
-    in property <bool> under-wide: true;
-                spacing: Theme.space-4;
-                alignment: start;
-                Card {
-                    // the hero: the player in the middle, the name above the Launch control, the quick row under it
-                    height: clamp(440px, Skin.win-h - 110px, 1300px);
-                    clip: true;
-                    VerticalLayout {
-                        padding: clamp(Theme.space-4, Skin.win-h * 0.028, 32px);
-                        spacing: clamp(Theme.space-2, Skin.win-h * 0.016, 20px);
-                        alignment: U4.home-has-instance ? stretch : center;
-                        // webview .scene-head: top left, left aligned, 34ch wide
-                        if U4.home-has-instance: hd := VerticalLayout {
-                            // title group centred above the player; its type grows with the window
-                            property <float> k: clamp(Skin.win-h / 700px, 1.0, 1.9);
-                            spacing: 2px * hd.k;
-                            alignment: start;
-                            Text { text: U4.home-eyebrow.to-uppercase(); color: Theme.text-2; font-size: Theme.fs-xs * hd.k; font-weight: 600; letter-spacing: 0.6px; horizontal-alignment: center; }
-                            Text { text: U4.home-title; color: Theme.text-1; font-size: Theme.fs-xl * hd.k * 1.3; font-weight: 600; font-family: Theme.font-display; overflow: elide; horizontal-alignment: center; accessible-role: text; }
-                            WrapText { text: U4.home-meta; ink: Theme.text-2; font-size: Theme.fs-sm * hd.k; horizontal-alignment: center; }
-                            if U4.home-health != "": HorizontalLayout { alignment: center; Badge { text: U4.home-health; kind: U4.home-health-kind; dot: true; } }
-                        }
-                        if !U4.home-has-instance: VerticalLayout {
-                            spacing: 2px;
-                            alignment: start;
-                            WrapText { text: U4.first-title; ink: Theme.text-1; font-size: Theme.fs-xl; font-weight: 600; font-family: Theme.font-display; }
-                            WrapText { text: U4.first-body; ink: Theme.text-2; font-size: Theme.fs-sm; }
-                        }
-                        if !U4.home-figure-on: Rectangle { vertical-stretch: 100; }
-                        if U4.home-figure-on: Rectangle {
-                            vertical-stretch: 100; // the player takes the room: the title group and the Launch row stay their own height
-                            min-height: 220px;
-                            accessible-role: image;
-                            accessible-label: U4.home-figure-label;
-                            Image { source: U4.home-figure; y: 30px; width: parent.width; height: parent.height - 30px; image-fit: contain; }
-                            // the render follows the room the hero gives it (a bigger window, a bigger player)
-                            changed width => { U4.figure-size(min(self.width, 1100px) / 1px, max(self.height - 30px, 100px) / 1px); }
-                            changed height => { U4.figure-size(min(self.width, 1100px) / 1px, max(self.height - 30px, 100px) / 1px); }
-                            init => { U4.figure-size(min(self.width, 1100px) / 1px, max(self.height - 30px, 100px) / 1px); }
-            // hero.css .scene-tag: the player's name above the head, a pencil that opens the skin page
-            if U4.account-has: Rectangle {
-                x: (parent.width - self.width) / 2;
-                y: 0px;
-                width: ntl.preferred-width;
-                height: 32px;
-                border-radius: 16px;
-                border-width: 1phx;
-                border-color: Theme.border;
-                background: Theme.surface-1;
-                accessible-role: button;
-                accessible-label: U4.account-name;
-                accessible-action-default => { U4.nametag-clicked(); }
-                ntl := HorizontalLayout {
-                    padding-left: Theme.space-3;
-                    padding-right: Theme.space-1;
-                    spacing: Theme.space-1;
-                    Text { text: U4.account-name; color: Theme.text-1; font-size: Theme.fs-sm; font-weight: 500; vertical-alignment: center; }
-                    Icon { name: "pencil"; size: 14px; tint: Theme.text-2; y: (parent.height - self.height) / 2; }
-                    Rectangle { width: 4px; }
-                }
-                TouchArea { mouse-cursor: pointer; clicked => { U4.nametag-clicked(); } }
-            }
-                            TouchArea {
-                                moved => { U4.figure-move(self.mouse-x / 1px, self.mouse-y / 1px); }
-                                pointer-event(e) => {
-                                    if e.kind == PointerEventKind.down && e.button == PointerEventButton.left { U4.figure-down(self.mouse-x / 1px, self.mouse-y / 1px); }
-                                    if e.kind == PointerEventKind.up { U4.figure-up(); }
-                                }
-                                clicked => { U4.figure-click(); }
-                                double-clicked => { U4.figure-double(); }
-                            }
-                        }
-                        if !U4.home-has-instance: HorizontalLayout {
-                            alignment: center;
-                            spacing: Theme.space-3;
-                            Btn { label: U4.new-instance-label; icon: "plus"; variant: "primary"; size: "lg"; clicked => { U4.first-new(); } }
-                            Btn { label: U4.import-label; icon: "package"; size: "lg"; clicked => { U4.first-import(); } }
-                        }
-                        if U4.home-has-instance: HomeLaunch { }
-                    }
-                }
-                if root.under-wide: HorizontalLayout {
-                    spacing: Theme.space-4;
-                    HomeLog { horizontal-stretch: 3; }
-                    HomeStats { horizontal-stretch: 2; min-width: 260px; }
-                }
-                if !root.under-wide: VerticalLayout {
-                    spacing: Theme.space-4;
-                    HomeLog { }
-                    HomeStats { }
-                }
-                HomeServersCard { }
-}
-
 export component HomeAccountCard inherits Card {
         in property <length> row-h: 52px;
         accessible-role: groupbox;
@@ -1225,37 +1131,314 @@ export component HomeCommCard inherits Card {
         VerticalLayout { padding: Theme.space-4; spacing: Theme.space-2; H3 { text: U4.community-title; } HorizontalLayout { alignment: start; Btn { label: U4.community-host; icon: "external-link"; size: "sm"; clicked => { U4.community-open(); } } } }
 }
 
-component HomeSide inherits VerticalLayout {
-                spacing: Theme.space-3;
-                alignment: start;
-                HomeAccountCard { }
-                if U4.now-rows.length > 0: HomeNowCard { }
-                HomeInstCard { }
-                HomeHzCard { }
-                if U4.community-host != "": HomeCommCard { }
+// ---- the VortexMC Home: a mosaic of tiles (the redesign's mockup C). The pictures behind the hero and the news come
+// from Rust at the tile's own size, corners and scrim baked in (the software renderer rounds neither).
+component Tile inherits Rectangle {
+    border-radius: 28px;
+    background: Theme.surface-1;
 }
 
-component HomePage inherits Page {
-    // --content-max: the page column is capped and centred
-    property <length> cw: min(root.width - Skin.page-pad * 2, 1100px);
-    if !Skin.leather && !Skin.xmcl: HorizontalLayout { alignment: center; VerticalLayout {
-        width: root.cw;
-        spacing: Theme.space-4;
-        if U4.banner-title != "": Banner { kind: "info"; title: U4.banner-title; body: U4.banner-body; }
-        if U4.banner-title != "": HorizontalLayout { alignment: start; Btn { label: U4.banner-action; size: "sm"; clicked => { U4.banner-open(); } } }
-        // home.css .home-grid: main and the player's things side by side; a narrow window stacks them
-        if root.width >= 860px: HorizontalLayout {
-            spacing: Theme.space-4;
-            HomeMain { horizontal-stretch: 1; width: root.cw - 336px; under-wide: root.cw - 336px >= 560px; }
-            HomeSide { width: 320px; }
+component Heading inherits Text {
+    color: Theme.text-1;
+    font-family: Theme.font-display;
+    font-weight: 700;
+    overflow: elide;
+}
+
+// the player in the account tile; drag turns it
+component HomeFigure inherits Rectangle {
+    accessible-role: image;
+    accessible-label: U4.home-figure-label;
+    Image { source: U4.home-figure; width: parent.width; height: parent.height; image-fit: contain; }
+    changed width => { U4.figure-size(max(self.width, 60px) / 1px, max(self.height, 60px) / 1px); }
+    changed height => { U4.figure-size(max(self.width, 60px) / 1px, max(self.height, 60px) / 1px); }
+    init => { U4.figure-size(max(self.width, 60px) / 1px, max(self.height, 60px) / 1px); }
+    TouchArea {
+        moved => { U4.figure-move(self.mouse-x / 1px, self.mouse-y / 1px); }
+        pointer-event(e) => {
+            if e.kind == PointerEventKind.down && e.button == PointerEventButton.left { U4.figure-down(self.mouse-x / 1px, self.mouse-y / 1px); }
+            if e.kind == PointerEventKind.up { U4.figure-up(); }
         }
-        if root.width < 860px: VerticalLayout {
-            spacing: Theme.space-4;
-            HomeMain { width: root.cw; under-wide: true; }
-            HomeSide { width: root.cw; }
+        clicked => { U4.figure-click(); }
+        double-clicked => { U4.figure-double(); }
+    }
+}
+
+component HeroTile inherits Tile {
+    property <bool> narrow: self.width < 600px;
+    changed width => { U4.home-art-size(0, self.width / 1px, self.height / 1px); }
+    changed height => { U4.home-art-size(0, self.width / 1px, self.height / 1px); }
+    init => { U4.home-art-size(0, self.width / 1px, self.height / 1px); }
+    Image { source: U4.home-hero-art; width: parent.width; height: parent.height; image-fit: fill; }
+    VerticalLayout {
+        padding: 28px;
+        spacing: Theme.space-3;
+        alignment: end;
+        if !U4.home-has-instance: VerticalLayout {
+            spacing: Theme.space-2;
+            Heading { text: U4.first-title; color: white; font-size: 28px; wrap: word-wrap; }
+            WrapText { text: U4.first-body; ink: #ffffffd0; }
+            HorizontalLayout {
+                alignment: start;
+                spacing: Theme.space-3;
+                Btn { label: U4.new-instance-label; icon: "plus"; variant: "primary"; size: "lg"; clicked => { U4.first-new(); } }
+                Btn { label: U4.import-label; icon: "package"; size: "lg"; clicked => { U4.first-import(); } }
+            }
         }
-        if U4.notice-title != "": Banner { kind: "warning"; title: U4.notice-title; body: U4.notice-body; }
-    } }
+        if U4.panel-kind == "preparing": HorizontalLayout {
+            alignment: start;
+            spacing: Theme.space-3;
+            for s in U4.steps: Text { text: (s.state == "done" ? "\u{2713} " : s.state == "active" ? "\u{25CF} " : "\u{25CB} ") + s.label; color: s.state == "todo" ? #ffffff90 : white; font-size: Theme.fs-sm; overflow: elide; }
+        }
+        if U4.panel-kind == "running": HorizontalLayout {
+            alignment: start;
+            spacing: Theme.space-3;
+            Rectangle { width: 8px; height: 8px; border-radius: 4px; background: Theme.ok; y: (parent.height - self.height) / 2; }
+            Text { text: U4.launch-state-label; color: white; font-weight: 600; vertical-alignment: center; }
+            Text { text: U4.run-time; color: #ffffffd0; vertical-alignment: center; }
+            Btn { label: U4.console-label; icon: "terminal"; size: "sm"; clicked => { U4.home-console(); } }
+        }
+        if U4.panel-kind == "failed": VerticalLayout {
+            spacing: Theme.space-2;
+            HorizontalLayout {
+                spacing: Theme.space-2;
+                Icon { name: "triangle-alert"; tint: Theme.danger; y: (parent.height - self.height) / 2; }
+                Text { text: U4.fail-text; color: white; wrap: word-wrap; horizontal-stretch: 1; accessible-role: text; }
+            }
+            HorizontalLayout {
+                alignment: start;
+                spacing: Theme.space-2;
+                Btn { label: U4.repair-label; icon: "wrench"; size: "sm"; variant: "primary"; clicked => { U4.home-repair(); } }
+                Btn { label: U4.console-label; size: "sm"; clicked => { U4.home-console(); } }
+                Btn { icon: "x"; icon-only: true; size: "sm"; a11y: U4.dismiss-label; clicked => { U4.home-dismiss(); } }
+            }
+        }
+        if U4.home-has-instance: HorizontalLayout {
+            spacing: Theme.space-3;
+            VerticalLayout {
+                horizontal-stretch: 1;
+                alignment: end;
+                spacing: 4px;
+                Text { text: U4.home-eyebrow.to-uppercase(); color: Theme.accent; font-size: Theme.fs-xs; font-weight: 700; overflow: elide; }
+                Heading { text: U4.home-title; color: white; font-size: root.narrow ? 26px : 38px; accessible-role: text; }
+                Text { text: U4.home-meta; color: #ffffffd0; wrap: word-wrap; }
+                if U4.home-health != "": HorizontalLayout { alignment: start; Badge { text: U4.home-health; kind: U4.home-health-kind; dot: true; } }
+            }
+            VerticalLayout {
+                alignment: end;
+                horizontal-stretch: 0;
+                Btn { icon: "chevron-down"; icon-only: true; size: "xl"; border-radius: 30px; a11y: U4.switch-label + " " + U4.launch-name; clicked => { U4.home-pick-toggle(); } }
+            }
+            VerticalLayout {
+                alignment: end;
+                horizontal-stretch: 0;
+                Btn {
+                    label: U4.launch-phase == "preparing" ? U4.launch-step : U4.launch-phase == "running" ? U4.stop-label : U4.launch-label;
+                    icon: U4.launch-phase == "running" ? "square" : "play";
+                    variant: U4.launch-phase == "running" ? "danger" : "primary";
+                    size: "xl";
+                    border-radius: 30px;
+                    min-width: root.narrow ? 124px : 150px;
+                    max-width: root.narrow ? 180px : 280px;
+                    clip: true;
+                    progress: U4.launch-phase == "preparing" ? U4.launch-fill : -1;
+                    clicked => { if U4.launch-phase == "running" || U4.launch-phase == "preparing" { U4.home-stop(); } else { U4.home-launch(); } }
+                }
+            }
+        }
+    }
+}
+
+component PlayerTile inherits Tile {
+    property <length> side: clamp(self.width * 0.34, 96px, 190px);
+    if U4.account-has && U4.home-figure-on: HomeFigure { x: parent.width - self.width - 12px; y: 12px; width: root.side; height: parent.height - 24px; }
+    if U4.account-has && !U4.home-figure-on: Face { x: parent.width - self.width - 28px; y: (parent.height - self.height) / 2; size: min(root.side, 96px); face: U4.account-face; on: U4.account-face-on; letter: U4.account-letter; }
+    VerticalLayout {
+        x: 0px;
+        width: U4.account-has ? parent.width - root.side - 16px : parent.width;
+        padding: 24px;
+        padding-right: 0px;
+        spacing: 4px;
+        Heading { text: U4.account-has ? U4.greeting : U4.account-add-title; font-size: root.width < 360px ? 20px : 28px; accessible-role: text; }
+        Text { text: U4.account-has ? U4.account-kind : U4.account-add-text; color: Theme.text-2; font-size: Theme.fs-sm; wrap: word-wrap; }
+        Rectangle { vertical-stretch: 1; }
+        HorizontalLayout {
+            alignment: start;
+            if U4.account-has: Btn { label: U4.skin-label; icon: "shirt"; border-radius: 20px; clicked => { U4.nametag-clicked(); } }
+            if !U4.account-has: Btn { label: U4.account-add-title; icon: "plus"; variant: "primary"; border-radius: 20px; clicked => { U4.account-manage-clicked(); } }
+        }
+    }
+}
+
+// this week's play time: one bar a day, today last and darkest
+component WeekTile inherits Tile {
+    background: Theme.accent;
+    accessible-role: groupbox;
+    accessible-label: U4.week-label;
+    Text { x: 20px; y: 18px; width: parent.width - 40px; text: U4.week-title; color: Theme.on-accent; font-size: Theme.fs-xs; font-weight: 700; overflow: elide; }
+    Heading { x: 20px; y: 38px; width: parent.width - 40px; text: U4.week-total; color: Theme.on-accent; font-size: 36px; }
+    property <length> room: max(self.height - 118px, 20px);
+    for h[i] in U4.week-bars: Rectangle {
+        property <length> slot: (root.width - 40px) / 7;
+        x: 20px + i * slot;
+        width: slot - 6px;
+        height: max(root.room * h, 4px);
+        y: root.height - 18px - self.height;
+        border-radius: min(6px, self.height / 2);
+        background: Theme.on-accent.with-alpha(i == 6 ? 1.0 : 0.38);
+    }
+}
+
+component ModsTile inherits Tile {
+    TouchArea { mouse-cursor: pointer; clicked => { U4.mods-open(); } }
+    VerticalLayout {
+        padding: 20px;
+        padding-top: 18px;
+        padding-bottom: 16px;
+        spacing: 4px;
+        Text { text: U4.mods-title; color: Theme.text-2; font-size: Theme.fs-xs; font-weight: 700; overflow: elide; }
+        Heading { text: U4.mods-count; font-size: 36px; }
+        Text { text: U4.mods-line; color: U4.mods-ok ? Theme.ok : Theme.text-2; font-size: Theme.fs-sm; wrap: word-wrap; }
+        Rectangle { vertical-stretch: 1; }
+        if U4.mods-button != "": Btn { label: U4.mods-button; border-radius: 20px; clip: true; clicked => { U4.mods-action(); } }
+    }
+}
+
+component RecentTile inherits Tile {
+    property <int> shown: min(U4.recent.length, max(1, floor((self.width - 32px) / 124px)));
+    property <length> cell: (self.width - 44px - 12px * (max(self.shown, 1) - 1)) / max(self.shown, 1);
+    property <length> cell-h: self.height - 76px;
+    property <length> pic: clamp(self.cell-h - 58px, 32px, min(96px, self.cell - 24px));
+    Heading { x: 24px; y: 16px; width: parent.width - 200px; height: 30px; text: U4.recent-title; font-size: 20px; vertical-alignment: center; accessible-role: text; }
+    all := Rectangle {
+        x: parent.width - self.width - 16px;
+        y: 14px;
+        width: al.preferred-width + 24px;
+        height: 32px;
+        border-radius: 16px;
+        background: aa.has-hover ? Theme.surface-3 : transparent;
+        accessible-role: button;
+        accessible-label: U4.recent-all;
+        accessible-action-default => { U4.inst-all-clicked(); }
+        al := Text { width: parent.width; height: parent.height; text: U4.recent-all; color: Theme.accent-text; font-size: Theme.fs-sm; font-weight: 600; horizontal-alignment: center; vertical-alignment: center; }
+        aa := TouchArea { mouse-cursor: pointer; clicked => { U4.inst-all-clicked(); } }
+    }
+    if U4.recent.length == 0: HorizontalLayout {
+        x: 24px; y: 56px; width: parent.width - 48px; height: parent.height - 72px;
+        alignment: center;
+        VerticalLayout { alignment: center; Btn { label: U4.new-instance-label; icon: "plus"; border-radius: 20px; clicked => { U4.inst-new(); } } }
+    }
+    for t[i] in U4.recent: Rectangle {
+        visible: i < root.shown;
+        x: 22px + i * (root.cell + 12px);
+        y: 56px;
+        width: root.cell;
+        height: root.cell-h;
+        border-radius: 20px;
+        background: ta.has-hover ? Theme.surface-3 : Theme.surface-2;
+        accessible-role: button;
+        accessible-label: t.title + ", " + t.sub;
+        accessible-action-default => { U4.home-recent(i); }
+        VerticalLayout {
+            padding: 8px;
+            spacing: 4px;
+            alignment: center;
+            HorizontalLayout {
+                alignment: center;
+                Rectangle {
+                    width: root.pic;
+                    height: root.pic;
+                    background: t.has-pic || t.block != "" ? transparent : Theme.accent-soft;
+                    border-radius: 16px;
+                    if t.has-pic: Image { source: t.pic; width: parent.width; height: parent.height; image-fit: cover; image-rendering: pixelated; }
+                    if !t.has-pic && t.block != "": Image { source: IconSet.block(t.block, root.pic); width: parent.width; height: parent.height; image-rendering: pixelated; }
+                    if !t.has-pic && t.block == "": Icon { name: t.glyph; size: root.pic * 0.5; tint: Theme.accent-text; x: (parent.width - self.width) / 2; y: (parent.height - self.height) / 2; }
+                }
+            }
+            Text { text: t.title; color: Theme.text-1; font-size: Theme.fs-sm; font-weight: 600; horizontal-alignment: center; overflow: elide; }
+            Text { text: t.sub; color: Theme.text-2; font-size: Theme.fs-xs; horizontal-alignment: center; overflow: elide; }
+        }
+        ta := TouchArea { enabled: i < root.shown; mouse-cursor: pointer; clicked => { U4.home-recent(i); } }
+    }
+}
+
+// the release notes of the installed version
+component NewsTile inherits Tile {
+    changed width => { U4.home-art-size(1, self.width / 1px, self.height / 1px); }
+    changed height => { U4.home-art-size(1, self.width / 1px, self.height / 1px); }
+    init => { U4.home-art-size(1, self.width / 1px, self.height / 1px); }
+    accessible-role: groupbox;
+    accessible-label: U4.news-title;
+    Image { source: U4.home-news-art; width: parent.width; height: parent.height; image-fit: fill; }
+    VerticalLayout {
+        padding: 22px;
+        padding-top: 16px;
+        padding-bottom: 16px;
+        spacing: 4px;
+        HorizontalLayout {
+            spacing: Theme.space-2;
+            Heading { text: U4.news-title; color: white; font-size: 18px; horizontal-stretch: 1; accessible-role: text; }
+            Text { text: U4.log-date; color: #ffffffb0; font-size: Theme.fs-xs; vertical-alignment: center; }
+        }
+        nf := Flickable {
+            vertical-stretch: 1;
+            content-height: nl.preferred-height;
+            nl := VerticalLayout {
+                width: nf.width;
+                alignment: start;
+                spacing: 4px;
+                for n in U4.log-notes: VerticalLayout {
+                    spacing: 2px;
+                    if n.head != "": Text { text: n.head; color: white; font-weight: 700; font-size: Theme.fs-sm; }
+                    WrapText { text: "\u{2022} " + n.text; ink: #ffffffd8; font-size: Theme.fs-sm; }
+                }
+            }
+        }
+    }
+}
+
+component HomePage inherits Rectangle {
+    enter := Appear { time: Theme.dur-2; }
+    opacity: enter.t;
+    clip: true;
+    property <length> gap: 16px;
+    property <length> cw: min(root.width - 48px, 1500px);
+    property <length> mh: clamp(root.height - 24px, 600px, 940px);
+    property <length> right: max(root.cw * 0.357, 300px);
+    property <length> left: root.cw - root.right - root.gap;
+    property <length> top: root.mh * 0.636;
+    property <length> low: root.mh - root.top - root.gap;
+    property <length> who: (root.top - root.gap) * 0.5;
+    if !Skin.leather && !Skin.xmcl: Flickable {
+        changed viewport-y => { U4.scroll-pulse(); }
+        content-height: inner.preferred-height;
+        content-width: root.width;
+        inner := VerticalLayout {
+            width: root.width;
+            padding-top: 8px;
+            padding-bottom: 24px;
+            padding-left: (root.width - root.cw) / 2;
+            padding-right: (root.width - root.cw) / 2;
+            spacing: root.gap;
+            alignment: start;
+            if U4.banner-title != "": Banner { kind: "info"; title: U4.banner-title; body: U4.banner-body; }
+            if U4.banner-title != "": HorizontalLayout { alignment: start; Btn { label: U4.banner-action; size: "sm"; clicked => { U4.banner-open(); } } }
+            if U4.notice-title != "": Banner { kind: "warning"; title: U4.notice-title; body: U4.notice-body; }
+            Rectangle {
+                height: root.mh;
+                HeroTile { x: 0px; y: 0px; width: root.left; height: root.top; }
+                PlayerTile { x: root.left + root.gap; y: 0px; width: root.right; height: root.who; }
+                WeekTile { x: root.left + root.gap; y: root.who + root.gap; width: (root.right - root.gap) / 2; height: root.top - root.who - root.gap; }
+                ModsTile { x: root.left + root.gap + (root.right + root.gap) / 2; y: root.who + root.gap; width: (root.right - root.gap) / 2; height: root.top - root.who - root.gap; }
+                RecentTile { x: 0px; y: root.top + root.gap; width: root.left; height: root.low; }
+                NewsTile { x: root.left + root.gap; y: root.top + root.gap; width: root.right; height: root.low; }
+            }
+            // under the mosaic: what has no tile of its own yet
+            if U4.now-rows.length > 0: HomeNowCard { }
+            HomeServersCard { }
+            if U4.community-host != "": HomeCommCard { }
+        }
+    }
 }
 
 // ---------------------------------------------------------------- dialogs and the wizard

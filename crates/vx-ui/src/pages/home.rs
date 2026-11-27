@@ -1333,6 +1333,122 @@ impl Activity {
 /// The saved instance pick of the hero (localStorage `vx.hero.instance` in the webview; the same key in config here).
 pub const PICK_KEY: &str = "vx.hero.instance";
 
+// ---- the mosaic: this week's play time, the mods tile ------------------------------------------------------------
+
+/// Seconds played on each of the last 7 local days (today last), from `[ended, seconds]` sessions. A session over
+/// midnight counts on both days. `offset` is the local zone's offset from UTC at a moment.
+pub fn week_play(log: &[(i64, i64)], now: i64, offset: &dyn Fn(i64) -> i64) -> [i64; 7] {
+    let today = (now + offset(now)).div_euclid(86400);
+    let mut days = [0; 7];
+    for &(ended, secs) in log {
+        let end = ended + offset(ended);
+        let start = end - secs.max(0);
+        for (i, day) in days.iter_mut().enumerate() {
+            let from = (today - 6 + i as i64) * 86400;
+            *day += (end.min(from + 86400) - start.max(from)).max(0);
+        }
+    }
+    days
+}
+
+/// The `recent_play` of a `get_home_stats` answer.
+pub fn recent_play(stats: Option<&Value>) -> Vec<(i64, i64)> {
+    stats
+        .and_then(|s| serde_json::from_value(s["recent_play"].clone()).ok())
+        .unwrap_or_default()
+}
+
+/// "12 min", "2.5 h", "11 h".
+pub fn week_total(seconds: i64) -> String {
+    let locale = crate::i18n::locale();
+    if seconds < 3600 {
+        return t_with(
+            "home.minutes_short",
+            &[("minutes", &(seconds.max(0) / 60).to_string())],
+        );
+    }
+    let hours = seconds as f64 / 3600.0;
+    let text = crate::kit::format::number_in(&locale, hours, usize::from(hours < 10.0));
+    t_with("home.hours_short", &[("hours", &text)])
+}
+
+/// Each day as a share of the busiest one.
+pub fn week_bars(days: &[i64; 7]) -> Vec<f32> {
+    let max = days.iter().copied().max().unwrap_or(0).max(1);
+    days.iter().map(|d| *d as f32 / max as f32).collect()
+}
+
+/// What is known about the shown instance's mods.
+#[derive(Debug, Clone, Default, PartialEq)]
+pub struct Mods {
+    pub count: Option<usize>,
+    /// None while checking.
+    pub updates: Option<Result<usize, ()>>,
+    /// The running "update all" task.
+    pub task: Option<String>,
+}
+
+#[derive(Debug, Clone, PartialEq)]
+pub enum ModsAction {
+    None,
+    Open,
+    UpdateAll,
+}
+
+pub struct ModsTile {
+    pub count: String,
+    pub line: String,
+    pub ok: bool,
+    pub button: String,
+    pub action: ModsAction,
+}
+
+/// The "Mods installed" tile. Horizon mods are never updated from here (that can need a rebuild): the button opens them.
+pub fn mods_tile(instance: Option<&Value>, mods: &Mods) -> ModsTile {
+    let tile = |count: String, line: String, ok: bool, button: String, action| ModsTile {
+        count,
+        line,
+        ok,
+        button,
+        action,
+    };
+    let none = ModsAction::None;
+    let Some(i) = instance else {
+        return tile("0".into(), String::new(), false, String::new(), none);
+    };
+    let horizon = i["type"] == "horizon";
+    if !horizon && matches!(i["loader"].as_str().unwrap_or(""), "" | "vanilla") {
+        return tile(
+            "0".into(),
+            t("home.no_mod_loader"),
+            false,
+            String::new(),
+            none,
+        );
+    }
+    let count = mods.count.map_or("\u{2026}".into(), |c| c.to_string());
+    if mods.task.is_some() {
+        return tile(count, t("home.updating"), false, String::new(), none);
+    }
+    let open = || (t("home.open_mods"), ModsAction::Open);
+    let (line, ok, (button, action)) = match (mods.count, &mods.updates) {
+        (Some(0), _) => (String::new(), false, open()),
+        (_, None) => (t("home.checking_updates"), false, open()),
+        (_, Some(Err(()))) => (t("home.update_check_failed"), false, open()),
+        (_, Some(Ok(0))) => (t("home.up_to_date"), false, open()),
+        (_, Some(Ok(n))) => (
+            crate::i18n::t_count("home.updates_ready", *n as i64, &[]),
+            true,
+            if horizon {
+                open()
+            } else {
+                (t("home.update_all"), ModsAction::UpdateAll)
+            },
+        ),
+    };
+    tile(count, line, ok, button, action)
+}
+
 #[cfg(test)]
 mod tests {
     use super::*;
@@ -2018,5 +2134,50 @@ mod tests {
         assert!(!a.seen());
         assert_eq!(quick_actions().len(), 3);
         assert_eq!(mark_letter("alpha"), "A");
+    }
+
+    #[test]
+    fn the_week_splits_sessions_at_local_midnight() {
+        let day = 86400;
+        let now = 100 * day + 3600; // 01:00 on day 100, UTC
+        let utc = |_| 0;
+        // 23:00-01:00 over midnight, a session 6 days ago, one a week ago (outside)
+        let log = [(now, 7200), (94 * day + 100, 100), (93 * day + 100, 100)];
+        assert_eq!(week_play(&log, now, &utc), [100, 0, 0, 0, 0, 3600, 3600]);
+        // two hours east the same session lies inside today
+        assert_eq!(week_play(&[(now, 7200)], now, &|_| 7200)[6], 7200);
+        assert_eq!(week_bars(&[0, 0, 0, 0, 0, 50, 100])[5..], [0.5, 1.0]);
+        assert_eq!(week_bars(&[0; 7]), vec![0.0; 7]);
+        assert_eq!(week_total(125), "2 min");
+        assert_eq!(week_total(9000), "2.5 h");
+        assert_eq!(week_total(39600), "11 h");
+        assert_eq!(
+            recent_play(Some(&json!({"recent_play": [[5, 6]]}))),
+            [(5, 6)]
+        );
+        assert!(recent_play(Some(&json!({}))).is_empty());
+    }
+
+    #[test]
+    fn the_mods_tile_offers_update_all_only_for_java_mods_with_updates() {
+        let fabric = json!({"loader": "fabric"});
+        let mut m = Mods::default();
+        assert_eq!(mods_tile(Some(&fabric), &m).count, "\u{2026}");
+        m.count = Some(214);
+        m.updates = Some(Ok(3));
+        let t = mods_tile(Some(&fabric), &m);
+        assert_eq!(
+            (t.count.as_str(), t.line.as_str(), t.action),
+            ("214", "3 updates ready", ModsAction::UpdateAll)
+        );
+        let hz = json!({"type": "horizon"});
+        assert_eq!(mods_tile(Some(&hz), &m).action, ModsAction::Open);
+        m.updates = Some(Ok(0));
+        assert_eq!(mods_tile(Some(&fabric), &m).action, ModsAction::Open);
+        m.task = Some("t".into());
+        assert_eq!(mods_tile(Some(&fabric), &m).action, ModsAction::None);
+        let vanilla = json!({"loader": null});
+        assert_eq!(mods_tile(Some(&vanilla), &m).action, ModsAction::None);
+        assert_eq!(mods_tile(None, &m).count, "0");
     }
 }

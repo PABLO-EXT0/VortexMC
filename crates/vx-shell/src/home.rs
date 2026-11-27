@@ -153,9 +153,11 @@ pub fn register(reg: &mut Registry, app: &App) {
     );
     reg.add("get_home_stats", move |_| {
         let (found, _) = instances.list();
-        Ok(vx_home::home_media::home_stats(&found, &|i| {
+        let mut stats = vx_home::home_media::home_stats(&found, &|i| {
             store.read(i["id"].as_str()?).ok().map(|m| m.len() as i64)
-        }))
+        });
+        stats["recent_play"] = json!(instances.recent_play());
+        Ok(stats)
     });
     let _ = ctx;
     let (home, presence, taskbar, tray) = (

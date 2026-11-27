@@ -6,6 +6,7 @@
 use crate::bridge::ApiError;
 use crate::core::Core;
 use crate::i18n::t;
+use crate::kit::format::format_when;
 use crate::kit::play::{self, Inst};
 use crate::pages::accounts as acc;
 use crate::pages::home as hm;
@@ -13,7 +14,7 @@ use crate::pages::login::{self, ElyForm, ElyOutcome, MsLogin, View as MsView};
 use crate::pages::skin::{self as sk, Library, SkinPage};
 use crate::pages::wizard as wz;
 use crate::shell::ui::{
-    AcctRow, AppWindow, CardRow, ChoiceRow, MarkRow, NoteRow, StatRow, StepRow, KV, U4,
+    AcctRow, AppWindow, CardRow, ChoiceRow, HomeTile, MarkRow, NoteRow, StatRow, StepRow, KV, U4,
 };
 use crate::skin_viewer::{look_target, Figure, Texture};
 use serde_json::{json, Value};
@@ -64,6 +65,12 @@ struct HomeState {
     account_open: bool,
     horizon: Option<Result<Value, ApiError>>,
     newer: Option<Value>,
+    mods: hm::Mods,
+    recent: Vec<Value>,
+    /// The Home tiles' logical sizes (hero, news) and what each picture was last baked for.
+    art_size: [(f32, f32); 2],
+    art: [Option<(&'static str, u32, u32)>; 2],
+    running: Vec<String>,
 }
 
 struct State {
@@ -239,24 +246,7 @@ pub fn install(win: &AppWindow, core: Arc<Core>, go: impl Fn(String) + 'static) 
         lib: Library::default(),
         lib_thumbs: HashMap::new(),
         capes_catalog: None,
-        home: HomeState {
-            instances: vec![],
-            broken: vec![],
-            current: None,
-            quick: None,
-            panel: None,
-            menu: vec![],
-            servers: None,
-            results: Default::default(),
-            pinging: false,
-            last_ping: None,
-            stats: None,
-            notes: None,
-            log_open: false,
-            account_open: false,
-            horizon: None,
-            newer: None,
-        },
+        home: empty_home(),
         clock: Timer::default(),
         wizard: None,
         wz_theme: 0,
@@ -367,6 +357,7 @@ fn leave(s: &mut State) {
             s.home = HomeState {
                 current: s.home.current.clone(),
                 log_open: false,
+                art_size: s.home.art_size,
                 ..empty_home()
             };
             if let Some(w) = s.win.upgrade() {
@@ -397,6 +388,11 @@ fn empty_home() -> HomeState {
         account_open: false,
         horizon: None,
         newer: None,
+        mods: Default::default(),
+        recent: vec![],
+        art_size: [(0.0, 0.0); 2],
+        art: [None; 2],
+        running: vec![],
     }
 }
 
@@ -1761,6 +1757,7 @@ fn open_home(s: &mut State) {
     let version = s_of(&info, "version").to_string();
     s.home.notes = Some(hm::bundled_changelog(&version));
     draw_home_static(s);
+    draw_art(s);
     call(s, "list_instances", vec![], |s, r| {
         if s.route != "home" {
             return;
@@ -1781,12 +1778,12 @@ fn open_home(s: &mut State) {
         s.home.current = cur;
         select_current(s);
     });
-    call(s, "get_home_stats", vec![], |s, r| {
-        s.home.stats = r.ok();
-        draw_home_static(s);
-    });
-    // the newest published release (GitHub releases feed, 6 h cache, null when offline: the bundled entry stays)
-    call(s, "get_release_notes", vec![json!("latest")], |s, r| {
+    load_stats(s);
+    // GitHub releases feed, 6 h cache, null when offline: the bundled entry stays. The VortexMC Home shows the notes of
+    // exactly the installed version; the other layouts' changelog cards show the newest release.
+    let own = crate::layouts::layout_of(s.core.store.get().ui()) == "vortex" && !version.is_empty();
+    let want = if own { version } else { "latest".into() };
+    call(s, "get_release_notes", vec![json!(want)], |s, r| {
         if let Some(n) = r.ok().as_ref().and_then(hm::release_notes) {
             s.home.notes = Some(n);
             draw_home_static(s);
@@ -1816,7 +1813,19 @@ fn open_home(s: &mut State) {
     start_home_figure(s);
 }
 
+fn load_stats(s: &mut State) {
+    call(s, "get_home_stats", vec![], |s, r| {
+        s.home.stats = r.ok();
+        draw_home_static(s);
+    });
+}
+
 fn home_static_texts(u: &U4<'_>) {
+    u.set_switch_label(t("home.switch_instance").into());
+    u.set_skin_label(t("home.change_skin").into());
+    u.set_week_title(t("home.played_this_week").into());
+    u.set_mods_title(t("home_info.mods_installed").into());
+    u.set_recent_title(t("home.recent").into());
     u.set_launch_label(t("home_launch.launch").into());
     u.set_stop_label(t("common.stop").into());
     u.set_launch_menu_label(t("home_launch.instance").into());
@@ -1885,7 +1894,20 @@ fn draw_home_static(s: &mut State) {
         w.global::<crate::shell::ui::CritData>()
             .set_log_date(crate::layout_crit::nice_date(date).into());
     }
-    u.set_tip(crate::whatsnew::tip_of_the_day(now_secs() as u64 * 1000).into());
+    if let Some((ver, ..)) = &s.home.notes {
+        u.set_news_title(crate::i18n::t_with("home.whats_new", &[("version", ver)]).into());
+    }
+    let now = now_secs();
+    let week = hm::week_play(
+        &hm::recent_play(s.home.stats.as_ref()),
+        now,
+        &crate::u5::pics::local_offset,
+    );
+    let total = hm::week_total(week.iter().sum());
+    u.set_week_label(crate::i18n::t_with("home.week_chart", &[("total", &total)]).into());
+    u.set_week_total(total.into());
+    u.set_week_bars(ModelRc::new(VecModel::from(hm::week_bars(&week))));
+    u.set_tip(crate::whatsnew::tip_of_the_day(now as u64 * 1000).into());
     let tiles = hm::stat_tiles(s.home.stats.as_ref());
     u.set_stats(ModelRc::new(VecModel::from(
         tiles
@@ -1987,9 +2009,214 @@ fn select_current(s: &mut State) {
             })
             .collect::<Vec<_>>(),
     )));
+    load_mods(s);
+    draw_recent(s);
+    draw_art(s);
     draw_instances(s);
     draw_home_live(s);
     draw_servers(s);
+}
+
+/// The "Mods installed" tile of the shown instance: the count, then the update check.
+fn load_mods(s: &mut State) {
+    s.home.mods = Default::default();
+    draw_mods(s);
+    let Some(i) = current_instance(s) else { return };
+    // a vanilla instance has no mods to ask about
+    if hm::mods_tile(Some(&i), &s.home.mods).count == "0" {
+        return;
+    }
+    let id = s_of(&i, "id").to_string();
+    let horizon = i["type"] == "horizon";
+    let (list, check) = if horizon {
+        ("horizon_mods", "horizon_check_updates")
+    } else {
+        ("list_mods", "check_mod_updates")
+    };
+    let want = id.clone();
+    call(s, list, vec![json!(id)], move |s, r| {
+        if s.route != "home" || s.home.current.as_deref() != Some(&want) {
+            return;
+        }
+        s.home.mods.count = r.ok().and_then(|v| {
+            let list = if horizon { &v } else { &v["mods"] };
+            list.as_array().map(Vec::len)
+        });
+        draw_mods(s);
+        if s.home.mods.count.unwrap_or(0) == 0 {
+            return;
+        }
+        let id = want.clone();
+        call(s, check, vec![json!(id)], move |s, r| {
+            if s.route != "home" || s.home.current.as_deref() != Some(&want) {
+                return;
+            }
+            let found = r.ok().and_then(|v| v["updates"].as_array().map(Vec::len));
+            s.home.mods.updates = Some(found.ok_or(()));
+            draw_mods(s);
+        });
+    });
+}
+
+fn draw_mods(s: &mut State) {
+    let Some(w) = s.win.upgrade() else { return };
+    let u = w.global::<U4>();
+    let m = hm::mods_tile(current_instance(s).as_ref(), &s.home.mods);
+    u.set_mods_count(m.count.into());
+    u.set_mods_line(m.line.into());
+    u.set_mods_ok(m.ok);
+    u.set_mods_button(m.button.into());
+}
+
+fn mods_open() {
+    with(|s| {
+        if let Some(id) = &s.home.current {
+            navigate(&format!("{}&tab=mods", hm::instance_href(id, None)));
+        }
+    });
+}
+
+fn mods_action() {
+    let open = with(|s| {
+        let action = hm::mods_tile(current_instance(s).as_ref(), &s.home.mods).action;
+        let Some(id) = s.home.current.clone() else {
+            return false;
+        };
+        if action != hm::ModsAction::UpdateAll {
+            return action == hm::ModsAction::Open;
+        }
+        // an empty path list updates everything
+        let c = crate::u5::mods::update_mods(&id, &[]);
+        // no task yet, but a second click must not start a second update
+        s.home.mods.task = Some(String::new());
+        draw_mods(s);
+        call(s, c.name, c.args, move |s, r| {
+            if s.home.current.as_deref() != Some(&id) {
+                return;
+            }
+            match r {
+                Ok(task) => s.home.mods.task = Some(s_of(&task, "id").to_string()),
+                Err(e) => {
+                    toast(s, crate::overlay::Kind::Error, &e.message);
+                    s.home.mods.task = None;
+                }
+            }
+            draw_mods(s);
+        });
+        false
+    });
+    if open == Some(true) {
+        mods_open();
+    }
+}
+
+/// "Recent": the instances played last, the shown one aside.
+fn draw_recent(s: &mut State) {
+    let Some(w) = s.win.upgrade() else { return };
+    let u = w.global::<U4>();
+    let rest: Vec<Value> = s
+        .home
+        .instances
+        .iter()
+        .filter(|i| Some(s_of(i, "id")) != s.home.current.as_deref())
+        .cloned()
+        .collect();
+    s.home.recent = hm::recent_instances(&rest, 4);
+    let now = now_secs();
+    let st = s.core.store.get();
+    let tiles: Vec<HomeTile> = s
+        .home
+        .recent
+        .iter()
+        .map(|i| {
+            use crate::kit::instance_icon::{face, Face};
+            let data = s_of(i, "icon_data").split_once(',').map_or("", |(_, d)| d);
+            let (mut pic, mut block, mut glyph) = (None, String::new(), "box");
+            match face(s_of(i, "icon"), !data.is_empty()) {
+                Face::Custom => {
+                    pic = decode_b64_png(data).map(|t| rgba_image(&t.data, t.w, t.h));
+                }
+                Face::Block(k) => block = k,
+                Face::Glyph(g) => glyph = g,
+            }
+            let running = st
+                .games
+                .get(s_of(i, "id"))
+                .is_some_and(|g| g["state"] == "running");
+            let sub = if running {
+                t("home.running_now")
+            } else {
+                let last = i["last_played"].as_f64().unwrap_or(0.0) as i64;
+                format_when(last, now, crate::u5::pics::local_offset(now), false)
+            };
+            HomeTile {
+                title: ss(s_of(i, "name")),
+                sub: ss(sub),
+                has_pic: pic.is_some(),
+                pic: pic.unwrap_or_default(),
+                block: ss(block),
+                glyph: ss(glyph),
+            }
+        })
+        .collect();
+    u.set_recent(ModelRc::new(VecModel::from(tiles)));
+    u.set_recent_all(
+        crate::i18n::t_with(
+            "home.all_count",
+            &[("count", &s.home.instances.len().to_string())],
+        )
+        .into(),
+    );
+}
+
+fn home_recent(i: i32) {
+    with(|s| {
+        if let Some(x) = s.home.recent.get(i as usize) {
+            navigate(&hm::instance_href(s_of(x, "id"), None));
+        }
+    });
+}
+
+/// Bake the hero's and the news tile's pictures at their size, when the size or the scene changed.
+fn draw_art(s: &mut State) {
+    use crate::home_art as art;
+    let Some(w) = s.win.upgrade() else { return };
+    let u = w.global::<U4>();
+    let scale = w.window().scale_factor();
+    let hero = current_instance(s).map_or("vanilla", |i| hm::scene_key(&i));
+    for (slot, name, scrim) in [(0, hero, art::HERO), (1, "news", art::NEWS)] {
+        let (lw, lh) = s.home.art_size[slot];
+        // steps of 16 px: dragging the window's edge does not bake on every pixel
+        let step = |v: f32| ((v * scale / 16.0).round() * 16.0) as u32;
+        let key = (name, step(lw), step(lh));
+        if key.1 == 0 || key.2 == 0 || (s.home.art[slot] == Some(key)) {
+            continue;
+        }
+        let radius = 28.0 * scale * key.1 as f32 / (lw * scale);
+        let Some(img) = art::bake(name, key.1, key.2, radius, scrim) else {
+            continue;
+        };
+        let (iw, ih) = img.dimensions();
+        let img = rgba_image(img.as_raw(), iw as usize, ih as usize);
+        s.home.art[slot] = Some(key);
+        if slot == 0 {
+            u.set_home_hero_art(img);
+        } else {
+            u.set_home_news_art(img);
+        }
+    }
+}
+
+fn home_art_size(slot: i32, w: f32, h: f32) {
+    // reported while the page is being built: bake after it
+    let _ = slint::invoke_from_event_loop(move || {
+        with(|s| {
+            if let Some(size) = s.home.art_size.get_mut(slot as usize) {
+                *size = (w, h);
+                draw_art(s);
+            }
+        });
+    });
 }
 
 fn tasks_of(s: &State) -> (Vec<crate::kit::tasks::Task>, Vec<hm::LaunchTask>) {
@@ -2101,6 +2328,34 @@ fn draw_home_live(s: &mut State) {
             .collect::<Vec<_>>(),
     )));
     draw_instances(s);
+    // an "update all" that ended: count and check again
+    let ended = s
+        .home
+        .mods
+        .task
+        .as_ref()
+        .is_some_and(|id| st.tasks.get(id).is_some_and(|t| t["state"] != "running"));
+    let mut running: Vec<String> = st
+        .games
+        .iter()
+        .filter(|(_, g)| g["state"] == "running")
+        .map(|(id, _)| id.clone())
+        .collect();
+    running.sort();
+    // a game that started or stopped: the tiles that name it, and the play time it added
+    let games = running != s.home.running;
+    let stopped = s.home.running.iter().any(|id| !running.contains(id));
+    drop(st);
+    if ended {
+        load_mods(s);
+    }
+    if games {
+        s.home.running = running;
+        draw_recent(s);
+    }
+    if stopped {
+        load_stats(s);
+    }
 }
 
 fn draw_instances(s: &mut State) {
@@ -2184,6 +2439,7 @@ fn draw_account_card(s: &mut State) {
             let u = w.global::<U4>();
             u.set_account_has(true);
             u.set_account_name(name.clone().into());
+            u.set_greeting(crate::i18n::t_with("home.hello", &[("name", &name)]).into());
             u.set_account_kind(kind.into());
             u.set_account_letter(sk::tile_letter(&name).into());
             u.set_account_face(face);
@@ -3745,6 +4001,10 @@ fn wire(u: &U4<'_>) {
     u.on_home_repair(home_repair);
     u.on_home_dismiss(home_dismiss);
     u.on_banner_open(banner_open);
+    u.on_home_art_size(home_art_size);
+    u.on_mods_action(mods_action);
+    u.on_mods_open(mods_open);
+    u.on_home_recent(home_recent);
     u.on_log_toggle_clicked(log_toggle);
     u.on_server_join(server_join);
     u.on_server_remove(server_remove);

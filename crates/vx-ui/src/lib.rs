@@ -23,6 +23,7 @@ pub mod fonts;
 pub mod gallery;
 pub mod glass;
 pub mod hero_extra;
+pub mod home_art;
 pub mod host;
 pub mod i18n;
 pub mod icons;

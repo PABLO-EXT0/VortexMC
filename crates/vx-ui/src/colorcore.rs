@@ -22,14 +22,21 @@ pub const STATUS: [&str; 4] = [
 ];
 const INK: &str = "#081116";
 
-/// Graphite (docs/native-ui/STYLE_SHEET.md): the VortexMC layout's dark neutrals, in `FLOOR` order.
-const GRAPHITE: [&str; 8] = [
-    "#0b0c0e", "#131518", "#1b1e22", "#272b31", "#23272d", "#eceef1", "#b3b9c2", "#8b929c",
+/// The VortexMC layout's own neutrals (the redesign's mockup A), in `FLOOR` order.
+const CINEMA_DARK: [&str; 8] = [
+    "#0c0f15", "#171b24", "#222836", "#2d3446", "#272c37", "#f3f5f9", "#a6afc2", "#8a93a8",
+];
+const CINEMA_LIGHT: [&str; 8] = [
+    "#f1f3f8", "#ffffff", "#e6e9f1", "#dadfea", "#d3d8e4", "#121826", "#46506a", "#57627a",
 ];
 
-/// The native look of the VortexMC layout's dark theme. Every other look keeps the webview's colours.
-pub(crate) fn graphite(ui: &Value) -> bool {
-    theme_of(ui) == "dark" && ui["layout"] == "vortex"
+/// The native look of the VortexMC layout's dark and light themes. Every other look keeps the webview's colours.
+fn cinema(ui: &Value) -> Option<[&'static str; 8]> {
+    match (theme_of(ui), ui["layout"] == "vortex") {
+        ("dark", true) => Some(CINEMA_DARK),
+        ("light", true) => Some(CINEMA_LIGHT),
+        _ => None,
+    }
 }
 
 pub const THEMES: [&str; 6] = [
@@ -350,9 +357,9 @@ pub fn palette(ui: &Value) -> Pal {
         .into_iter()
         .map(|(k, v)| (k.to_string(), v.to_string()))
         .collect());
-    if graphite(ui) {
+    if let Some(own) = cinema(ui) {
         // under the user's own colours, border strength and tint, which still apply on top
-        for (k, v) in FLOOR.iter().zip(GRAPHITE) {
+        for (k, v) in FLOOR.iter().zip(own) {
             out.set(k, v.to_string());
         }
     }
@@ -630,16 +637,16 @@ mod tests {
     }
 
     #[test]
-    fn graphite_is_the_vortex_layouts_dark_look_only() {
-        let vortex = json!({"theme": "dark", "layout": "vortex"});
-        assert_eq!(palette(&vortex).get("bg"), "#0b0c0e");
-        assert!(css_vars(&vortex, None).contains(&("--bg".into(), "#0b0c0e".into())));
-        for other in [
-            json!({"theme": "dark", "layout": "prismlayout"}),
-            json!({"theme": "amoled", "layout": "vortex"}),
-        ] {
-            assert_ne!(palette(&other).get("bg"), "#0b0c0e", "{other}");
+    fn cinema_colours_are_the_vortex_layouts_dark_and_light_looks_only() {
+        for (theme, bg) in [("dark", "#0c0f15"), ("light", "#f1f3f8")] {
+            let vortex = json!({"theme": theme, "layout": "vortex"});
+            assert_eq!(palette(&vortex).get("bg"), bg);
+            assert!(css_vars(&vortex, None).contains(&("--bg".into(), bg.into())));
+            let other = json!({"theme": theme, "layout": "prismlayout"});
+            assert_ne!(palette(&other).get("bg"), bg);
         }
+        let amoled = json!({"theme": "amoled", "layout": "vortex"});
+        assert_eq!(palette(&amoled).get("bg"), "#000000");
         let own = json!({"theme": "dark", "layout": "vortex", "colors": {"bg": "#101010"}});
         assert_eq!(palette(&own).get("bg"), "#101010");
     }

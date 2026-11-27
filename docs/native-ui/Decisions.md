@@ -738,3 +738,33 @@ Check state at wrap-up (unverified): the first clippy run failed on `Image` held
   `test_perf_feel`, `test_prefetch`, `test_security_center`, `test_trust_features`; each row's notes say what is
   missing). Closing them means porting those tests (rewrite backlog, outside the redesign); rows were not re-marked.
 - **Tools:** nothing installed or downloaded.
+
+## 2026-11-27 Redesign stage 1: look, top bar, Home (`claude/redesign-stage1-d95181`)
+- **Colours:** the VortexMC layout's dark and light are mockup A's (`colorcore.rs` `CINEMA_*`, replacing Graphite and its
+  tighter corners). Amoled, glass, high-contrast and the other four layouts keep theirs; custom colours, tint and accent
+  still apply on top.
+- **Top bar:** VortexMC always draws one top bar (`layouts.slint` `VortexBar`). The saved "sidebar / top" and compact-rail
+  settings, and the palette's "collapse the rail" entry, now do nothing in this layout: remove them in stage 5. The look
+  switcher and the bell stay (the mockup has neither; both were reachable from the old bar). Skins became a bar item. A
+  saved tab order or hidden tab is respected. The bar shows no page title or parent crumb: the parent stays selected.
+- **Horizon in the bar:** the current code has no availability check (it shows unless hidden in Settings); unchanged.
+- **Home:** mockup C's tiles. Kept under the mosaic because nothing replaces them yet: the servers card (until stage 3),
+  the downloads/running card while something runs, the community link. Gone from this layout: the instances list (now
+  "Recent"), the stats tiles, the tip of the day, the Horizon card (it is in the bar). Mod count and updates are the shown
+  instance's. "Update all" updates Java mods; a Horizon instance's button only opens its mods (an update can need a
+  rebuild). "Recent" opens the instance; the hero's round button still switches which one Play starts.
+- **Tile pictures:** six voxel scenes (`tools/preview/home_art.py`, 424 KB of JPEG), cropped, scrimmed and rounded at the
+  tile's size by `home_art.rs`.
+- **Play time:** `instances/playtime.json` holds `[ended, seconds]` of finished games for 15 days; the chart buckets them
+  by local day. Old totals are not back-filled; a running game counts when it ends. On Windows the local offset is not
+  read (`u5::pics::local_offset`, as for screenshot dates), so days break at UTC midnight there.
+- **News:** the VortexMC Home asks for the installed version's notes (other layouts keep "latest"). The saved copy now
+  keeps releases that dropped out of the feed and is refetched at once after an app update. "Check for updates" off still
+  means no request: bundled notes.
+- **Checked:** fmt, `clippy --workspace --all-targets -D warnings`, `check_cases.py`, `uiledger check` pass. Preview shots
+  (`shots/redesign-stage1/`, slint-viewer with mock data, block pictures and figure drawn by Pillow); 30 Prism, XMCL,
+  Crit and Leather shots (dark and light) pixel-identical to stage 0.
+- **NOT checked:** `cargo test --workspace` did not finish. The run was stopped twice for RAM: compiling the `vx-ui` test
+  build did not progress within the 4 GB cap set while the owner's VM runs. The new tests and the golden screenshot tests
+  have never run. No real window, no app build.
+- **Tools:** nothing installed or downloaded.

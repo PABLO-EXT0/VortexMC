@@ -291,6 +291,39 @@ fn route_item(r: &Route) -> NavItem {
     ni(r.id, r.label_key, r.icon.unwrap_or("circle"), &[r.id])
 }
 
+pub const VORTEX_BAR_H: f64 = 64.0;
+
+/// The VortexMC top bar: the pages in the redesign's order unless the player saved their own (`ordered`), Skins before
+/// Accounts, Settings as the foot icon. A page below one of these keeps it selected.
+fn vortex_items(mut tabs: Vec<NavItem>, ordered: bool) -> (Vec<NavItem>, Vec<NavItem>) {
+    const ORDER: [&str; 6] = [
+        "home",
+        "instances",
+        "discover",
+        "horizon",
+        "accounts",
+        "settings",
+    ];
+    if !ordered {
+        tabs.sort_by_key(|t| ORDER.iter().position(|o| *o == t.id));
+    }
+    if let Some(skin) = routes::by_id("skin") {
+        let at = tabs.iter().position(|t| t.id == "accounts");
+        let mut item = route_item(skin);
+        item.icon = "shirt".into();
+        tabs.insert(at.unwrap_or(tabs.len()), item);
+    }
+    for tab in &mut tabs {
+        tab.pages.extend(
+            routes::ROUTES
+                .iter()
+                .filter(|r| r.parent == Some(tab.id.as_str()) && r.id != "skin")
+                .map(|r| r.id.to_string()),
+        );
+    }
+    tabs.into_iter().partition(|t| t.id != "settings")
+}
+
 /// What the Slint `LayoutChrome` draws, in logical pixels.
 #[derive(Clone, Debug, PartialEq)]
 pub struct Chrome {
@@ -412,30 +445,25 @@ pub fn chrome(ui: &Value, theme: &Theme) -> Chrome {
             title_in_bar: false,
         },
         _ => {
-            let top = theme.attr("nav") == Some("top");
-            let compact = theme.attr("rail") == Some("compact");
+            // the redesign's one top bar (the saved sidebar / top choice no longer moves it)
+            let ordered = ui["tabs_order"].as_array().is_some_and(|o| !o.is_empty());
+            let (items, foot) = vortex_items(tabs, ordered);
             Chrome {
                 layout,
-                rail: !top,
-                rail_w: if top {
-                    0.0
-                } else if compact {
-                    px("--rail-w-compact", 64.0)
-                } else {
-                    px("--sidebar-w", 224.0)
-                },
-                labels: !top && !compact,
-                top_h: px("--topbar-h", 56.0),
+                rail: false,
+                rail_w: 0.0,
+                labels: true,
+                top_h: VORTEX_BAR_H,
                 status_h: 0.0,
-                item_h: 39.0,
-                items: tabs,
-                foot: vec![],
+                item_h: 36.0,
+                items,
+                foot,
                 bar_full: false,
                 rail_fill: "--surface-1",
                 bar_fill: "--bg",
-                brand_in_bar: false,
-                brand_in_rail: !top,
-                title_in_bar: true,
+                brand_in_bar: true,
+                brand_in_rail: false,
+                title_in_bar: false,
             }
         }
     }
@@ -568,20 +596,30 @@ mod tests {
     #[test]
     fn every_layout_has_its_own_chrome_from_the_stylesheet_numbers() {
         let v = chrome_for(json!({"theme": "dark", "layout": "vortex", "nav": "sidebar"}));
+        // one top bar whatever the saved nav choice says
+        assert_eq!((v.rail, v.rail_w, v.top_h), (false, 0.0, 64.0));
+        let ids = |l: &[NavItem]| l.iter().map(|i| i.id.clone()).collect::<Vec<_>>();
         assert_eq!(
-            (v.rail, v.rail_w, v.top_h, v.labels),
-            (true, 224.0, 56.0, true)
+            ids(&v.items),
+            [
+                "home",
+                "instances",
+                "discover",
+                "horizon",
+                "skin",
+                "accounts"
+            ]
         );
+        assert_eq!(ids(&v.foot), ["settings"]);
         assert_eq!(
-            v.items.len(),
-            routes::ROUTES.iter().filter(|r| r.nav).count()
+            selected(&v.items, &v.foot, "instance").unwrap().id,
+            "instances"
         );
-        let vc = chrome_for(
-            json!({"theme": "dark", "layout": "vortex", "nav": "sidebar", "nav_compact": true}),
-        );
-        assert_eq!((vc.rail_w, vc.labels), (64.0, false));
-        let vt = chrome_for(json!({"theme": "dark", "layout": "vortex", "nav": "top"}));
-        assert_eq!((vt.rail, vt.rail_w), (false, 0.0));
+        assert_eq!(selected(&v.items, &v.foot, "trash").unwrap().id, "settings");
+        let hidden =
+            chrome_for(json!({"theme": "dark", "layout": "vortex", "tabs_hidden": ["horizon"]}));
+        assert!(!ids(&hidden.items).contains(&"horizon".to_string()));
+        assert_eq!(selected(&v.items, &v.foot, "skin").unwrap().id, "skin");
         let c = chrome_for(json!({"theme": "dark", "layout": "critlayout"}));
         assert_eq!(
             (c.rail_w, c.top_h, c.labels, c.items.len(), c.foot.len()),

@@ -357,7 +357,7 @@ fn stats_add_up_and_survive_a_bad_instance() {
     let t = t();
     assert_eq!(
         t.call("get_home_stats", vec![])["data"],
-        json!({"playtime_s": 0, "instances": 0, "launches": 0, "mods": 0})
+        json!({"playtime_s": 0, "instances": 0, "launches": 0, "mods": 0, "recent_play": []})
     );
 }
 

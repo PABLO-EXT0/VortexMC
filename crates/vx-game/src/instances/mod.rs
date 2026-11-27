@@ -129,6 +129,11 @@ pub struct CreateSpec<'a> {
     pub fast: bool,
 }
 
+/// A file beside the instance folders (the list skips files), so it moves with them.
+const PLAY_LOG: &str = "playtime.json";
+/// A week of chart plus slack for time zones and long sessions.
+const PLAY_LOG_DAYS: i64 = 15;
+
 pub struct Instances {
     pub root: PathBuf,
     lock: Mutex<()>,
@@ -324,11 +329,32 @@ impl Instances {
             d["playtime_s"] = json!(n(&d["playtime_s"]) + seconds as i64);
             d["sessions"] = json!(n(&d["sessions"]) + 1);
             d["longest_session_s"] = json!(n(&d["longest_session_s"]).max(seconds as i64));
-            self.write(id, &d)
+            self.write(id, &d)?;
+            self.log_session(vx_core::now() as i64, seconds as i64)
         })();
         if let Err(e) = r {
             tracing::warn!("Could not record playtime: {}", e.message);
         }
+    }
+
+    /// The finished games of the last days as `[ended, seconds]` pairs (Home's weekly chart). Kept only on this
+    /// computer, counted from when the log was added.
+    pub fn recent_play(&self) -> Vec<(i64, i64)> {
+        std::fs::read(self.root.join(PLAY_LOG))
+            .ok()
+            .and_then(|b| serde_json::from_slice(&b).ok())
+            .unwrap_or_default()
+    }
+
+    fn log_session(&self, ended: i64, seconds: i64) -> VxResult<()> {
+        if seconds <= 0 {
+            return Ok(());
+        }
+        let mut log = self.recent_play();
+        log.retain(|(at, _)| *at > ended - PLAY_LOG_DAYS * 86400);
+        log.push((ended, seconds));
+        write_json(&self.root.join(PLAY_LOG), &json!(log), false)?;
+        Ok(())
     }
 
     pub fn delete(&self, id: &str) -> VxResult<()> {

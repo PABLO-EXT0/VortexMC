@@ -342,12 +342,7 @@ pub fn paint_chrome(win: &AppWindow, t: &Theme) {
 }
 
 pub fn paint_chrome_sized(win: &AppWindow, t: &Theme, ui: &Value, w: usize, h: usize) {
-    let mut ch: Chrome = layouts::chrome(ui, t);
-    // shell.css: a window of 1000 px or less forces the compact rail
-    if ch.layout == "vortex" && ch.rail && w <= 1000 {
-        ch.rail_w = 64.0;
-        ch.labels = false;
-    }
+    let ch: Chrome = layouts::chrome(ui, t);
     let g = win.global::<LayoutTheme>();
     let (route, title, switched) = STATE.with(|s| {
         let mut s = s.borrow_mut();
@@ -440,27 +435,13 @@ pub fn paint_chrome_sized(win: &AppWindow, t: &Theme, ui: &Value, w: usize, h: u
     g.set_arrow_back(icon("chevron-left", &text2));
     g.set_arrow_forward(icon("chevron-right", &text2));
     let chip = STATE.with(|s| s.borrow().chip.clone());
-    let tools = ch.layout == "vortex";
-    g.set_tools_on(tools);
-    g.set_chip_on(
-        tools
-            || ch.layout == "critlayout"
-            || ch.layout == "leatherlayout"
-            || ch.layout == "prismlayout",
-    );
+    g.set_chip_on(matches!(
+        ch.layout,
+        "critlayout" | "leatherlayout" | "prismlayout"
+    ));
     g.set_search_label(crate::i18n::t("palette.search_pages_instances_and_actions").into());
     g.set_bell_label(crate::i18n::t("notify.notifications").into());
     g.set_tasks_label(crate::i18n::t("common.downloads").into());
-    g.set_rail_label(
-        crate::i18n::t(if ch.labels {
-            "shell.collapse_the_rail"
-        } else {
-            "shell.expand_the_rail"
-        })
-        .into(),
-    );
-    g.set_rail_arrow(icon("chevron-left", &text2));
-    g.set_version(win.get_version());
     g.set_chip_label(format!("{}: {}", crate::i18n::t("accountmenu.account"), chip.1).into());
     g.set_chip_type(
         if ch.layout == "critlayout" {
@@ -520,6 +501,7 @@ pub fn paint_chrome_sized(win: &AppWindow, t: &Theme, ui: &Value, w: usize, h: u
     g.set_surface_1(color(t, "--surface-1", d));
     g.set_rail_fill(color(t, ch.rail_fill, d));
     g.set_bar_fill(color(t, ch.bar_fill, d));
+    g.set_surface_2(color(t, "--surface-2", d));
     g.set_surface_3(color(t, "--surface-3", d));
     g.set_border(color(t, "--border", d));
     g.set_text_1(color(t, "--text-1", d));

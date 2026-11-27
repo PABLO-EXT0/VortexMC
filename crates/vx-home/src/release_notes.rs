@@ -11,6 +11,7 @@ use crate::updater::REPO;
 use serde_json::{json, Map, Value};
 use std::path::{Path, PathBuf};
 use std::sync::Mutex;
+use vx_core::release_info::VERSION;
 
 pub const FEED: &str = "https://github.com/{repo}/releases.atom";
 pub const MAX_FEED: usize = 512 * 1024;
@@ -374,13 +375,15 @@ impl ReleaseNotes {
         else {
             return empty;
         };
+        // saved by another app version: stale at once (this version's notes may be new), still there when offline
+        let same_app = v["app"] == VERSION;
         match (
             v["repo"].as_str(),
             v["entries"].as_object(),
             v["fetched_at"].as_f64(),
         ) {
             (Some(r), Some(e), Some(f)) if r == repo => Data {
-                fetched_at: f,
+                fetched_at: if same_app { f } else { 0.0 },
                 ok: v["ok"] == json!(true),
                 entries: e.clone(),
             },
@@ -395,11 +398,16 @@ impl ReleaseNotes {
             .map_err(|e| e.message)
             .and_then(|b| parse_feed(&b));
         let data = match fetched {
-            Ok(entries) => Data {
-                fetched_at: (self.now)(),
-                ok: true,
-                entries,
-            },
+            Ok(fetched) => {
+                // the feed lists only the newest releases: an older installed version keeps its saved notes
+                let mut entries = old.entries;
+                entries.extend(fetched);
+                Data {
+                    fetched_at: (self.now)(),
+                    ok: true,
+                    entries,
+                }
+            }
             Err(e) => {
                 // offline, rate limited, no release yet: keep what we had and try again later
                 tracing::info!("Release notes not refreshed: {e}");
@@ -410,7 +418,7 @@ impl ReleaseNotes {
                 }
             }
         };
-        let doc = json!({"repo": repo, "fetched_at": data.fetched_at, "ok": data.ok, "entries": data.entries});
+        let doc = json!({"app": VERSION, "repo": repo, "fetched_at": data.fetched_at, "ok": data.ok, "entries": data.entries});
         let save = || -> std::io::Result<()> {
             if let Some(p) = self.file.parent() {
                 std::fs::create_dir_all(p)?;

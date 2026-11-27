@@ -359,13 +359,7 @@ impl Theme {
             self.set_inline("--glass-i", &fmt(v));
         }
         if let Some(v) = num("radius") {
-            // Graphite's tighter corners: the default 12 draws as 8, and the setting still scales them
-            let k = if crate::colorcore::graphite(ui) {
-                2.0 / 3.0
-            } else {
-                1.0
-            };
-            self.set_inline("--radius", &format!("{}px", fmt(v * k)));
+            self.set_inline("--radius", &format!("{}px", fmt(v)));
         }
         if let Some(v) = num("bg_blur") {
             self.set_inline("--bg-blur", &format!("{}px", fmt(v)));

@@ -192,6 +192,23 @@ fn rename_changes_the_display_name_only_and_settings_are_validated() {
 }
 
 #[test]
+fn the_play_log_keeps_recent_sessions_only() {
+    let d = tempfile::tempdir().unwrap();
+    let s = Instances::new(d.path());
+    let id = make(&s, "Log")["id"].as_str().unwrap().to_string();
+    assert!(s.recent_play().is_empty()); // counted from when the log was added: old totals are not invented
+    std::fs::write(d.path().join("playtime.json"), "[[1000, 50]]").unwrap();
+    s.record_play(&id, 90.0);
+    s.record_play(&id, 0.4);
+    let log = s.recent_play();
+    assert_eq!(log.iter().map(|(_, secs)| *secs).collect::<Vec<_>>(), [90]);
+    assert_eq!(s.list().1, Vec::<String>::new()); // the log file is not a broken instance
+    std::fs::write(d.path().join("playtime.json"), "{broken").unwrap();
+    s.record_play(&id, 10.0);
+    assert_eq!(s.recent_play().len(), 1);
+}
+
+#[test]
 fn create_list_and_play_stats() {
     let d = tempfile::tempdir().unwrap();
     let s = Instances::new(d.path());

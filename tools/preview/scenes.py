@@ -2,7 +2,9 @@
 A scene is {Global: {prop: value}} (plus bare keys for AppWindow's own properties). `blank(Struct, **fields)` builds a full row.
 Windowed lists (Discover cards, rows) carry their own x/y/w/h in the app (Rust lays them out): the helpers here do the same."""
 import os
-from gen import blank, CACHE
+import sys
+from gen import blank, CACHE, ROOT
+sys.path.insert(0, os.path.join(os.path.dirname(os.path.abspath(__file__)), "mockups"))
 
 W, H = (int(v) for v in os.environ.get("PREVIEW_SIZE", "1100x760").split("x"))
 
@@ -31,12 +33,14 @@ def merge(a, b):
 # ------------------------------------------------------------------ layouts
 def vortex(page, title):
     pages = [("home", "Home", "house"), ("instances", "Instances", "box"), ("discover", "Discover", "compass"),
-             ("skin", "Skins", "shirt"), ("accounts", "Accounts", "user")]
+             ("horizon", "Horizon", "zap"), ("skin", "Skins", "shirt"), ("accounts", "Accounts", "user")]
     return {
         "LayoutTheme": {
+            "layout": "vortex", "rail": False, "rail-w": 0, "top-h": 64, "labels": True, "bar-full": False, "brand-in-rail": False,
+            "brand-in-bar": True, "title-in-bar": False, "brand-name": "VortexMC", "brand-mark": os.path.join(ROOT, "vortexmc", "ui", "assets", "mark.svg"), "search-hint": "Search", "chip-name": "Steve", "chip-initial": "S",
             "items": nav(*[(i, l, ic, i == page) for i, l, ic in pages]),
             "foot": nav(("settings", "Settings", "settings", page == "settings")),
-            "rail-instances": [], "title": title, "crumb": "", "version": "1.2.0",
+            "rail-instances": [], "title": title, "crumb": "",
         },
         "Skin": {"win-h": H},
     }
@@ -114,6 +118,50 @@ def home(layout):
         },
         "IData": {"page": ""},
     }
+
+def vortex_home():
+    """The VortexMC mosaic. The app bakes the tile pictures in Rust (src/home_art.rs); here Pillow does the same at the
+    mosaic's sizes (ui/pages_u4.slint HomePage) so the shot looks like the app."""
+    import art
+    out = os.path.join(CACHE, "home")
+    os.makedirs(out, exist_ok=True)
+    cw = min(W - 48, 1500)
+    mh = max(600, min(H - 64 - 24, 940))
+    right = max(cw * 0.357, 300)
+    top = mh * 0.636
+    def bake(name, kind, w, h, start, bottom, top_a=0.0):
+        p = os.path.join(out, f"{name}-{w}x{h}.png")
+        im = art.scrim(art.scene(kind, w, h, art.SEEDS[kind], 0.5), "y", "#0c0f15", [(0, top_a), (max(start, 0.01), top_a), (1, bottom)])
+        art.rounded(im, 28).save(p)
+        return p
+    blocks = art.load_art()
+    def block(key):
+        p = os.path.join(out, f"block-{key}.png")
+        art.pixels(blocks, key).resize((96, 96), 0).save(p)
+        return p
+    player = os.path.join(out, "player.png")
+    art.player(240).save(player)
+    tiles = [blank("HomeTile", title=t, sub=s, has_pic=True, pic=block(k)) for t, s, k in
+             [("Create: Above and Beyond", "Yesterday", "furnace"), ("All the Mods 9", "3 days ago", "ore"),
+              ("Horizon Nightly", "Running now", "lantern"), ("Skyblock", "2 weeks ago", "grass")]]
+    return {"U4": {
+        "home-hero-art": bake("hero", "survival", round(cw - right - 16), round(top), 0.4, 0.92),
+        "home-news-art": bake("news", "hardcore", round(right), round(mh - top - 16), 0.0, 0.94, 0.55),
+        "home-eyebrow": "Continue playing", "home-title": "Survival 1.21", "home-meta": "Minecraft 1.21.4 · Fabric 0.16.9 · played today",
+        "greeting": "Hello, Steve", "account-kind": "Microsoft account", "skin-label": "Change skin", "switch-label": "Switch instance",
+        "home-figure-on": True, "home-figure": player,
+        "week-title": "Played this week", "week-total": "11 h", "week-bars": [0.35, 0.6, 0.2, 0.8, 0.5, 1.0, 0.7],
+        "mods-title": "Mods installed", "mods-count": "214", "mods-line": "3 updates ready", "mods-ok": True, "mods-button": "Update all",
+        "recent-title": "Recent", "recent-all": "All 7 →", "recent": tiles,
+        "news-title": "What's new in 1.2.0", "log-date": "2026-11-27",
+        "log-notes": [blank("NoteRow", text=t) for t in
+                      ["A new native window: it starts faster and idles at about 70 MB of memory.",
+                       "Every app layout and theme is carried over, with your colours and accent.",
+                       "Your instances, worlds, accounts and settings are untouched."]],
+        "servers-title": "Your servers", "servers-sub": "Servers you add here. Nothing is looked up until you do.",
+        "servers-add": "Add server", "servers-refresh": "Refresh", "servers-empty-title": "No servers yet",
+        "servers-empty-body": "Add a server you play on.",
+    }}
 
 def cards_grid(n, cols, cw, ch=142, gap=12):
     return [(c * (cw + gap), r * (ch + gap), cw, ch) for r in range((n + cols - 1) // cols) for c in range(cols) if r * cols + c < n]
@@ -211,7 +259,7 @@ def inst_card(i, t, sub, st):
                  play_enabled=True, glyph=t[0], crit_sub=sub, crit_meta="Played 2 days ago", ver=sub, cur=i == 0)
 
 def instances(layout):
-    rail = {"vortex": 224, "crit": 80, "leather": 208, "xmcl": 80}.get(layout, 0)
+    rail = {"vortex": 0, "crit": 80, "leather": 208, "xmcl": 80}.get(layout, 0)
     area = W - rail - 48
     if layout in ("crit", "leather"):
         area = min(area, 980 - 0)
@@ -464,7 +512,7 @@ def layout_rows(rows, w):
 
 def _hz_page(layout, rows, heading="", sub="", toolbar=None, notices=None, tab=""):
     pad = 32 if layout != "prism" else 16
-    rail = {"vortex": 224, "crit": 80, "leather": 208, "xmcl": 80}.get(layout, 0)
+    rail = {"vortex": 0, "crit": 80, "leather": 208, "xmcl": 80}.get(layout, 0)
     w = min(1100, W - rail - pad * 2)
     rows, total = layout_rows(rows, w)
     d = {"u6-visible": True, "U6Data": {"page": "horizon", "heading": heading, "subheading": sub, "state": "ready", "rows": rows, "rows-total": total,
@@ -563,9 +611,11 @@ THEMES = {
                   text_3="#5f6b76", accent="#d98a0b", on_accent="#ffffff", accent_text="#8f5400", rule="#d3d9df", focus="#b87408"),
     "prism": dict(bg="#242424", surface_1="#323232", surface_2="#3b3b3b", surface_3="#474747", border="#575757", text_1="#ffffff", text_2="#cfcfcf",
                   text_3="#9a9a9a", accent="#2773a3", on_accent="#ffffff", accent_text="#4aa3e8", rule="#414141", focus="#4aa3e8"),
-    # the VortexMC layout's "dark" (colorcore.rs GRAPHITE; the accent stays the user's, here the default)
-    "graphite": dict(bg="#0b0c0e", surface_1="#131518", surface_2="#1b1e22", surface_3="#272b31", border="#23272d", text_1="#eceef1", text_2="#b3b9c2",
-                  text_3="#8b929c", rule="#23272d", radius=8, radius_sm=5, radius_lg=12),
+    # the VortexMC layout's dark and light (colorcore.rs CINEMA_*; the accent stays the user's, here the default)
+    "cinema": dict(bg="#0c0f15", surface_1="#171b24", surface_2="#222836", surface_3="#2d3446", border="#272c37", text_1="#f3f5f9", text_2="#a6afc2",
+                  text_3="#8a93a8", rule="#272c37"),
+    "cinema-light": dict(bg="#f1f3f8", surface_1="#ffffff", surface_2="#e6e9f1", surface_3="#dadfea", border="#d3d8e4", text_1="#121826", text_2="#46506a",
+                  text_3="#57627a", rule="#d3d8e4", ok="#0c6944", accent="#f7a830", on_accent="#17120a", accent_text="#8f5400", accent_soft="#f7a8302e"),
 }
 
 def theme_overrides(name):
@@ -573,8 +623,8 @@ def theme_overrides(name):
     if not t:
         return {}
     th = {k.replace("_", "-"): v for k, v in t.items() if k != "rule"}
-    lt = {k.replace("_", "-"): v for k, v in t.items() if k in ("bg", "surface_1", "surface_3", "border", "text_1", "text_2", "text_3", "accent", "accent_text", "accent_soft", "radius")}
-    lt["rail-fill"] = lt["bar-fill"] = t["surface_1"] if name == "prism" else t["surface_1"]
+    lt = {k.replace("_", "-"): v for k, v in t.items() if k in ("bg", "surface_1", "surface_2", "surface_3", "border", "text_1", "text_2", "text_3", "accent", "accent_text", "accent_soft", "radius")}
+    lt["rail-fill"] = lt["bar-fill"] = t["bg" if name.startswith("cinema") else "surface_1"]
     skin = {"rule": t["rule"]}
     if "radius" in t:
         skin.update({"card-r": t["radius"], "btn-r": t["radius_sm"]})
@@ -587,6 +637,10 @@ def scene(layout, page):
     fn = PAGES.get(layout + "_" + page) or PAGES.get(page)
     if fn:
         merge(d, fn(layout))
+    if layout == "vortex" and page == "home":
+        merge(d, vortex_home())
     theme = os.environ.get("PREVIEW_THEME", "dark")
-    merge(d, theme_overrides("graphite" if theme == "dark" and layout == "vortex" else theme))
+    if layout == "vortex":
+        theme = {"dark": "cinema", "light": "cinema-light"}.get(theme, theme)
+    merge(d, theme_overrides(theme))
     return d
