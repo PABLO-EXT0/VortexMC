@@ -382,7 +382,7 @@ export component Skeleton inherits Rectangle {
     property <float> glow: 0;
     opacity: 0.55 + root.glow * 0.45;
     animate glow { duration: 1100ms; iteration-count: -1; easing: ease-in-out; }
-    init => { self.glow = 1; }
+    init => { if Theme.dur-4 > 0ms { self.glow = 1; } } // still under reduced motion
     accessible-role: AccessibleRole.none;
 }
 
