@@ -641,7 +641,8 @@ export component Check inherits Rectangle {
             y: Skin.prism ? 2px : 1px;
             border-radius: root.radio ? self.height / 2 : Skin.prism ? 0px : 5px;
             border-width: Skin.prism && root.radio ? 0phx : 1phx;
-            border-color: Skin.prism ? Theme.border : (root.checked || root.indeterminate) ? Theme.accent : Theme.border;
+            // an empty box of the VortexMC layout needs a rim that can be seen on a card (WCAG 3:1)
+            border-color: Skin.prism ? Theme.border : (root.checked || root.indeterminate) ? Theme.accent : Skin.xmcl || Skin.crit || Skin.leather ? Theme.border : Theme.text-3;
             background: Skin.prism ? Theme.bg : (root.checked || root.indeterminate) && !root.radio ? Theme.accent : Theme.surface-1;
             if root.checked && !root.radio: Icon { name: "check"; plain: true; size: Skin.prism ? 11px : 14px; tint: Skin.prism ? Theme.text-1 : Theme.on-accent; x: 1px; y: 1px; }
             if root.indeterminate && !root.checked: Rectangle { width: 10px; height: 2px; background: Skin.prism ? Theme.text-1 : Theme.on-accent; }

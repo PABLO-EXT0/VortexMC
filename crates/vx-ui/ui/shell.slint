@@ -388,6 +388,7 @@ export component AppWindow inherits Window {
         PaletteView {
             x: (parent.width - self.width) / 2;
             y: 72px - (1 - self.shown) * 8px;
+            height: min(self.preferred-height, parent.height - 96px); // as tall as its lines, not the window
             lines: Bodies.palette-lines;
             query <=> Bodies.palette-query;
             status: Bodies.palette-status;

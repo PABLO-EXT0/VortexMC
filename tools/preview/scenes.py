@@ -254,7 +254,8 @@ SETTINGS_NAV = [("appearance", "Appearance", "palette", "Look"), ("layout", "Lay
                 ("storage", "Storage", "hard-drive", "System"), ("security", "Security", "shield-check", "System"), ("about", "About", "info", "System")]
 
 def settings(layout, section="launcher"):
-    nav = [blank("SNav", id=i, label=l, icon=ic, group=g, on=i == section) for i, l, ic, g in SETTINGS_NAV]
+    # the app heads each group once (pages_u7)
+    nav = [blank("SNav", id=i, label=l, icon=ic, group=g if n == 0 or SETTINGS_NAV[n - 1][3] != g else "", on=i == section) for n, (i, l, ic, g) in enumerate(SETTINGS_NAV)]
     return {
         "IData": {"page": "settings"},
         "U4": {"route": "settings"},
