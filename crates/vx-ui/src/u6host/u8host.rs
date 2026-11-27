@@ -39,6 +39,26 @@ pub(super) enum Hz {
     Mods(Arc<Mutex<ModsCtl>>),
 }
 
+impl ModsCtl {
+    /// Ask for everything the page shows.
+    fn load(&mut self, a: &dyn Api, ui: &dyn Ui) {
+        let id = s(&self.instance, "id").to_string();
+        self.card.load(a, ui, false);
+        if !self.card.nightly() {
+            let _ = self.mods.load(a, &id);
+            self.panel.view = self.mods.view.clone().unwrap_or(Value::Null);
+            self.panel.read_log(a, &id);
+            self.sets = sets::load(a, ui, &id);
+            self.configs = config::list(a, ui, &id).unwrap_or_default();
+        }
+    }
+
+    /// How many mods the instance holds; None until the list has arrived.
+    pub(super) fn mod_count(&self) -> Option<usize> {
+        self.mods.view.as_ref().map(|v| arr(v, "mods").len())
+    }
+}
+
 fn tasks_of(h: &Host) -> BTreeMap<String, Value> {
     h.store.get().tasks.clone()
 }
@@ -252,24 +272,7 @@ impl Host {
             Hz::Mods(c) => {
                 let mut g = c.lock().unwrap();
                 if load {
-                    let id = s(&g.instance, "id").to_string();
-                    let (a, ui2) = (self.api.as_ref(), ui.as_ref());
-                    let ModsCtl {
-                        card,
-                        mods,
-                        panel,
-                        sets: sv,
-                        configs,
-                        ..
-                    } = &mut *g;
-                    card.load(a, ui2, false);
-                    if !card.nightly() {
-                        let _ = mods.load(a, &id);
-                        panel.view = mods.view.clone().unwrap_or(Value::Null);
-                        panel.read_log(a, &id);
-                        *sv = sets::load(a, ui2, &id);
-                        *configs = config::list(a, ui2, &id).unwrap_or_default();
-                    }
+                    g.load(self.api.as_ref(), ui.as_ref());
                 }
                 mods_snap(&g, &tasks, self.tasks.as_ref())
             }
@@ -751,6 +754,28 @@ fn now_ms() -> u64 {
     std::time::SystemTime::now()
         .duration_since(std::time::UNIX_EPOCH)
         .map_or(0, |d| d.as_millis() as u64)
+}
+
+/// A Horizon instance's mods page as it first loads (`u6host::draw_embedded`).
+pub(super) fn mods_snap_of(
+    api: &dyn Api,
+    ui: &dyn Ui,
+    tasks: &dyn Tasks,
+    id: &str,
+) -> crate::pages::snap::Snap {
+    let call = crate::u5::loader::get_instance(id);
+    let inst = api.call(call.name, call.args).expect("instance");
+    let mut g = ModsCtl {
+        card: channel::Card::new(inst.clone()),
+        instance: inst,
+        mods: mods::Mods::default(),
+        panel: prepare::Panel::default(),
+        sets: None,
+        configs: vec![],
+        task: None,
+    };
+    g.load(api, ui);
+    mods_snap(&g, &BTreeMap::new(), tasks)
 }
 
 /// The Horizon instance's page: the channel card, and for Native the build panel, updates, mods, sets and configs.

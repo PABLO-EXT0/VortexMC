@@ -36,6 +36,7 @@ def icon_files():
 def patched_kit(names):
     src = open(os.path.join(UI, "kit.slint"), encoding="utf-8").read()
     chain = "\n".join(f'        if n == "{n}" {{ return @image-url("../icons/{n}.svg"); }}' for n in names)
+    tiles = "\n".join(f'        if k == "{n[:-4]}" {{ return @image-url("../assets/blocks/{n}"); }}' for n in sorted(os.listdir(os.path.join(UI, "..", "assets", "blocks"))))
     stub = f"""export global IconSet {{
     // PREVIEW STUB (tools/preview/gen.py): the real one is Rust (icons.rs). Same callbacks, drawn from the sprite.
     pure callback icon(string, length) -> image;
@@ -50,7 +51,10 @@ def patched_kit(names):
     }}
     icon-colour(n, s) => {{ return self.icon(n, s); }}
     coloured(n) => {{ return false; }}
-    block(k, s) => {{ return @image-url("../icons/_blank.svg"); }}
+    block(k, s) => {{
+{tiles}
+        return @image-url("../icons/_blank.svg");
+    }}
     glyph(k, s) => {{ return @image-url("../icons/_blank.svg"); }}
     ring(p, s) => {{ return @image-url("../icons/_blank.svg"); }}
 }}"""

@@ -203,9 +203,7 @@ pub fn install(win: &AppWindow) {
     icons.on_icon(|name: SharedString, size: f32| {
         svg_image(crate::icons::svg(&name, nearest(size), "#000000"))
     });
-    icons.on_block(|key: SharedString, size: f32| {
-        svg_image(crate::icons::block_svg(&key, size.max(8.0) as u32))
-    });
+    icons.on_block(|key: SharedString, size: f32| crate::icons::block_image(&key, size));
     icons.on_glyph(|id: SharedString, _: f32| {
         svg_image(Some(crate::icons::glyph_svg(&id, "#000000")))
     });

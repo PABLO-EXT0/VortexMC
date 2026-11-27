@@ -783,6 +783,28 @@ fn resource_packs_shaders_and_datapacks_go_to_the_right_folders() {
     )
     .unwrap();
     assert!(save.join("datapacks/dp.zip").is_file());
+    // the Content tab lists them by world; only a listed pack has a path to remove
+    let iid = w.instance["id"].as_str().unwrap();
+    std::fs::create_dir_all(save.join("datapacks/folder pack")).unwrap();
+    std::fs::write(save.join("datapacks/folder pack/pack.mcmeta"), b"{}").unwrap();
+    std::fs::create_dir_all(save.join("datapacks/not a pack")).unwrap();
+    let listed = w.content.store.datapacks(iid).unwrap();
+    let names: Vec<_> = listed.iter().map(|p| (&p["world"], &p["file"])).collect();
+    assert_eq!(
+        names,
+        [
+            (&json!("My World"), &json!("dp.zip")),
+            (&json!("My World"), &json!("folder pack"))
+        ]
+    );
+    assert!(w.content.store.datapack(iid, "My World", "dp.zip").is_ok());
+    for (world, file) in [
+        ("My World", ".."),
+        ("..", "dp.zip"),
+        ("My World", "not a pack"),
+    ] {
+        assert!(w.content.store.datapack(iid, world, file).is_err());
+    }
 }
 
 #[test]

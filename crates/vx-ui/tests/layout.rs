@@ -28,9 +28,11 @@ use vx_ui::pages::hz::project;
 use vx_ui::pages::install;
 use vx_ui::pages::port::{Api, Ask, Reply, ToastKind, Ui};
 use vx_ui::pages::snap::{discover_options, discover_snap, Snap};
+use vx_ui::pages_u5;
 use vx_ui::shell::ui::{AppWindow, U6Act, U6Data};
 use vx_ui::shell_layout::Headless;
 use vx_ui::store::AppState;
+use vx_ui::u6host;
 use vx_ui::u6view::{self, Icons};
 use vx_ui::ui_u4::{self, testing};
 
@@ -148,13 +150,46 @@ const PAGES: &[Page] = &[
         )
     },
     state("modpacks", &["Modpacks create a new instance"], &[]),
-    state("horizon", &["Horizon mods", "Details"], &["Horizon"]),
+    state("horizon", &["Horizon mods", "Install"], &["Horizon"]),
     state("target", &["Mods"], &[]),
     state("dialog-install-to", &["Close"], &[]),
     state("dialog-refused-version", &["Cancel", "Add anyway"], &[]),
     state("dialog-refused-loader", &["Close"], &[]),
     state("dialog-rebuild", &["Close", "Open instance"], &[]),
+    inst("overview", &["Open Health"]),
+    inst("mods", &["Mods 40", "Data packs 2"]),
+    inst("horizon", &["Mods 3", "Add mods"]),
+    inst("resourcepacks", &["Resource packs 2"]),
+    inst("shaderpacks", &["Shaders 1"]),
+    inst("datapacks", &["Data packs 2", "Add data packs"]),
+    inst("worlds", &["Worlds", "Screenshots", "Servers"]),
+    inst("screenshots", &["Screenshots"]),
+    inst("servers", &["Servers"]),
+    inst("console", &["Console"]),
+    inst("health", &["Health 1"]),
+    inst("settings", &["Appearance"]),
+    inst("appearance", &["Appearance"]),
+    inst("dialog-icon", &["Grass block", "Cancel", "Use this icon"]),
 ];
+
+/// The instance page's groups; `must` adds what the tab itself has to show at every size.
+const fn inst(name: &'static str, must: &'static [&'static str]) -> Page {
+    Page {
+        route: "instance",
+        state: name,
+        must,
+        tall: &[
+            "Overview",
+            "Content",
+            "Saves",
+            "Diagnostics",
+            "Settings",
+            "More actions",
+        ],
+        boxes: &["VortexBar"],
+        allow: &[PLACEHOLDER],
+    }
+}
 
 /// Logical window sizes: the smallest supported, both sides of the top bar's two breakpoints (1060, 1240), and large.
 const SIZES: &[(u32, u32)] = &[
@@ -182,6 +217,8 @@ const BOXES: &[&str] = &[
     "FilterPanel",
     "U6CardView",
     "Field",
+    "Hero",
+    "SubTabs",
 ];
 /// What floats over the page: content inside one may cover content outside it.
 const LAYERS: &[&str] = &["Scrim", "DialogFrame", "PopupWindow", "AnchoredPopup"];
@@ -387,9 +424,20 @@ const LONG: &str = "Create: Above and Beyond, the Very Long Edition With Extra E
 /// The scripted backend, as the pages' `Api`.
 struct Scripted;
 impl Api for Scripted {
-    fn call(&self, name: &str, _: Vec<Value>) -> Result<Value, ApiError> {
-        Ok(answer(name)["data"].clone())
+    fn call(&self, name: &str, args: Vec<Value>) -> Result<Value, ApiError> {
+        Ok(answer_for(name, &args)["data"].clone())
     }
+}
+
+/// `answer`, and the one call whose answer depends on what is asked for.
+fn answer_for(name: &str, args: &[Value]) -> Value {
+    if name != "get_instance" {
+        return answer(name);
+    }
+    let list = answer("list_instances")["data"]["instances"].clone();
+    let want = args.first().cloned().unwrap_or_default();
+    let found = list.as_array().unwrap().iter().find(|i| i["id"] == want);
+    json!({"ok": true, "data": found})
 }
 
 /// Keeps the dialog a flow asks with, and closes it.
@@ -407,6 +455,37 @@ impl Ui for Asked {
     }
     fn navigate(&self, _: &str) {}
     fn open_page(&self, _: &str) {}
+}
+
+/// Put the instance page into `state`: the real controller loads it over the scripted backend; packs and Horizon mods
+/// are drawn by the U6 host's own snapshot code.
+fn stage_instance(win: &AppWindow, state: &str, w: u32, h: u32) {
+    u6view::apply_form(win, None);
+    u6view::apply(win, &Snap::default(), 0.0, 0.0, 0.0, &mut Icons::default());
+    win.global::<U6Data>().set_embedded(false);
+    pages_u5::testing::close_dialog();
+    let id = if state == "horizon" { "hz" } else { "i0" };
+    let tab = match state {
+        "horizon" => "mods",
+        "dialog-icon" => "overview",
+        t => t,
+    };
+    pages_u5::testing::open(id, tab, w as f32);
+    if matches!(state, "horizon" | "resourcepacks" | "shaderpacks") {
+        u6host::draw_embedded(
+            win,
+            Arc::new(Scripted),
+            Arc::new(Asked::default()),
+            tab,
+            id,
+            // the results area: the window less the page's padding, and what is left under the header and tabs
+            w as f32 - 48.0,
+            h as f32 - 360.0,
+        );
+    }
+    if state == "dialog-icon" {
+        pages_u5::testing::icon_dialog(id);
+    }
 }
 
 /// Put Discover into `state` the way the app does: the real controller and flows over the scripted backend, drawn
@@ -528,7 +607,40 @@ fn answer(name: &str) -> Value {
         "get_release_notes" => {
             return json!({"ok": false, "error": {"code": "network", "message": "offline"}})
         }
-        "list_mods" => json!({"mods": vec![json!({}); 1214]}),
+        "list_mods" => {
+            let mods: Vec<Value> = (0..40)
+                .map(|i| {
+                    json!({"path": format!("mods/m{i}.jar"), "file": format!("{LONG}-{i}.jar"), "name": format!("{LONG} {i}"),
+                        "version": "21.4.111-beta+neoforge", "enabled": i % 3 != 0, "level": if i % 5 == 0 { "red" } else { "" }})
+                })
+                .collect();
+            json!({"mods": mods})
+        }
+        "packs_view" => {
+            let pack = |id: &str| json!({"id": id, "title": format!("{LONG} {id}"), "file": format!("{LONG}.zip"), "enabled": true, "version": "1", "size": 10, "tracked": false, "source": "manual", "prov": {"state": "manual"}, "icon": false, "active": false, "description": LONG});
+            json!({"resource": [pack("a"), pack("b")], "shader": [pack("s")], "history": [], "presets": [], "previous": "", "active": "", "active_listed": true, "type": "java", "mc_version": "1.21.4", "format": 46, "engine": {"state": "ready", "engine": "iris", "offer": ""}})
+        }
+        "list_datapacks" => json!([
+            {"world": LONG, "file": format!("{LONG}.zip"), "size": 4_200_000},
+            {"world": "Skylands", "file": "tweaks", "size": 0}
+        ]),
+        "horizon_native_view" => {
+            let mods: Vec<Value> = (0..3)
+                .map(|i| {
+                    json!({"file": format!("m{i}.hnmod"), "name": format!("{LONG} {i}"), "kind": "native", "author": "Horizon", "size": 4096, "source": "registry", "signature": "minisign", "toggle": true, "enabled": true})
+                })
+                .collect();
+            json!({"mods": mods, "java_mods": [], "status": {"state": "needed"}, "prerequisites": {}})
+        }
+        "list_worlds" => {
+            json!([{"folder": "w1", "name": LONG, "size": 128_000_000, "last_played": 1_700_000_000, "game_mode": "survival", "hardcore": true}])
+        }
+        "list_servers" => {
+            json!([{"index": 0, "name": LONG, "address": "a-very-long-server-address.example.net:25566"}])
+        }
+        "check_health" => {
+            json!({"findings": [{"id": "f1", "title": LONG, "detail": LONG, "severity": "amber", "fixes": []}], "ignored": [], "summary": {"worst": "amber", "amber": 1}})
+        }
         "check_mod_updates" => json!({"updates": vec![json!({}); 137]}),
         "list_home_servers" => json!([]),
         "get_integrations" | "horizon_status" => json!({}),
@@ -551,7 +663,7 @@ fn pages_have_nothing_overlapping_cut_off_or_outside_the_window() {
     }
     let accounts = json!({"accounts": [{"id": "ms1", "type": "microsoft", "name": "WWWWWWWWWWWWWWWW", "owner": true}], "active": "ms1"});
     let bridge = Bridge::new(
-        Arc::new(|n, _| answer(n)),
+        Arc::new(|n, a| answer_for(n, &a)),
         Arc::new(EventBus::new()),
         vec![],
     );
@@ -566,6 +678,8 @@ fn pages_have_nothing_overlapping_cut_off_or_outside_the_window() {
     let mut h = Headless::new(1280, 800).unwrap();
     ui_u4::install(h.window(), core.clone(), |_| {});
     testing::sync_calls(true);
+    let data = tempfile::tempdir().unwrap();
+    pages_u5::testing::install_on(h.window(), core.clone(), data.path().into());
     vx_ui::shell_layout::set_accounts(&accounts);
 
     let mut bad = Vec::new();
@@ -580,13 +694,20 @@ fn pages_have_nothing_overlapping_cut_off_or_outside_the_window() {
                 &mut Icons::default(),
             );
         }
-        testing::navigate(page.route, &[]);
+        if page.route != "instance" {
+            pages_u5::testing::leave();
+            testing::navigate(page.route, &[]);
+        } else {
+            testing::navigate(page.route, &[("id", "i0")]);
+        }
         for &(w, hh) in SIZES {
             for &scale in SCALES {
                 h.resize(w, hh, scale);
                 // twice: `changed` handlers run after the first frame
                 h.show(&ui, page.route);
-                if !page.state.is_empty() {
+                if page.route == "instance" {
+                    stage_instance(h.window(), page.state, w, hh);
+                } else if !page.state.is_empty() {
                     stage(h.window(), page.state, w, hh);
                 }
                 h.show(&ui, page.route);

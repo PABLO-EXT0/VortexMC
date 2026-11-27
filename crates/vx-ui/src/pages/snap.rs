@@ -654,14 +654,26 @@ fn card_spec(
             if let Some(why) = disabled {
                 a = a.off().a11y(&format!("{label}. {why}"));
             }
+            if d.unified {
+                a.kind = "primary".into();
+                a = a.icon("download");
+            }
             acts.push(a);
         }
+    }
+    if hit["manual"] != json!(true) {
+        // the "..." menu of the card: Versions (Details for Horizon), View online (discover/results.js `more`)
+        let title = s(hit, "title");
+        acts.push(
+            ActSpec::new("more", "", "ghost")
+                .icon("ellipsis")
+                .a11y(&t_with("discover.more_for", &[("title", title)])),
+        );
     }
     if from_horizon {
         // Horizon's own card (official, signed, version, licence), with this page's buttons
         let browse = d.browse().cloned().unwrap_or(Value::Null);
         let mut card = super::hz::discover::Page::new(browse, "").card(hit, now);
-        acts.push(ActSpec::new("details", &t("hmods.details"), "ghost"));
         card.key = c.key;
         card.incompatible = c.incompatible;
         card.tags.extend(
@@ -672,15 +684,6 @@ fn card_spec(
         );
         card.acts = acts;
         return card;
-    }
-    if hit["manual"] != json!(true) {
-        // the "..." menu of the card: Versions, View online (discover/results.js `more`)
-        let title = s(hit, "title");
-        acts.push(
-            ActSpec::new("more", "", "ghost")
-                .icon("ellipsis")
-                .a11y(&t_with("discover.more_for", &[("title", title)])),
-        );
     }
     CardSpec {
         key: c.key,

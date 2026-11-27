@@ -735,7 +735,12 @@ impl Ctl {
         // marks and the update button go under the name, which makes that row taller.
         let n = rows.len();
         let pad = f64::from(w.global::<crate::shell::ui::Skin>().get_page_pad());
-        let panel = f64::from(self.width).min(1100.0) - pad * 2.0;
+        // the grouped page runs the window's width on the top bar's 24 px line; the others cap at 1100
+        let panel = if p.grouped {
+            f64::from(self.width) - 48.0
+        } else {
+            f64::from(self.width).min(1100.0) - pad * 2.0
+        };
         let inner = if panel >= 820.0 {
             panel - 312.0 - 16.0
         } else {
@@ -901,11 +906,15 @@ impl Ctl {
         for n in [&mc.from_file_note, &mc.stop_note].into_iter().flatten() {
             text = format!("{text}\n{n}");
         }
-        d.set_aside_cards(model(vec![
+        let mut aside = vec![
             card(&lc.title, lc.line.clone(), vec![b], true),
-            card(&pk.title, pk.text.clone(), vec![pb], true),
             card(&mc.title, text, mb, false),
-        ]));
+        ];
+        // the grouped page has the packs as sub-tabs of their own
+        if !p.grouped {
+            aside.insert(1, card(&pk.title, pk.text.clone(), vec![pb], true));
+        }
+        d.set_aside_cards(model(aside));
         let _ = loader;
         let id = p.id.clone();
         // ask for the pictures of the rows that came into the window
@@ -923,6 +932,123 @@ impl Ctl {
                     token,
                 });
             }
+        }
+    }
+
+    // ================================================================ Data packs (the grouped page)
+
+    pub(super) fn load_datapacks(&mut self) {
+        let id = self.page_id();
+        let call = u5::call("list_datapacks", vec![id.as_str().into()]);
+        self.run(call, |c, r| {
+            match r {
+                Ok(v) => {
+                    let list = v.as_array().cloned().unwrap_or_default();
+                    let n = list.len();
+                    if let Some(p) = c.page.as_mut() {
+                        p.datapacks = Some(list);
+                    }
+                    c.set_content_counts(&[("datapacks", n)]);
+                }
+                Err(e) => c.toast_error(&e.message),
+            }
+            if c.page.as_ref().is_some_and(|p| p.tab == "datapacks") {
+                c.render_instance();
+            }
+        });
+    }
+
+    pub(super) fn render_datapacks(&mut self) {
+        let Some(w) = self.ui() else { return };
+        let running = self.page.as_ref().is_some_and(|p| self.running(&p.id));
+        let Some(p) = self.page.as_ref() else { return };
+        let d = w.global::<IData>();
+        d.set_packs_title(ss(&t("discover_filters.data_packs")));
+        d.set_packs_sub(ss(&t(if running {
+            "datapacks.stop_game"
+        } else {
+            "datapacks.sub"
+        })));
+        d.set_packs_add(ss(&t("datapacks.add")));
+        let list = p.datapacks.as_deref();
+        let empty = list.is_some_and(<[Value]>::is_empty);
+        d.set_packs_empty_title(ss(&if empty {
+            t("datapacks.empty_title")
+        } else {
+            String::new()
+        }));
+        d.set_packs_empty(ss(&t("datapacks.empty_body")));
+        let mut rows = vec![];
+        let mut world = None;
+        for x in list.unwrap_or_default() {
+            let (of, file) = (
+                x["world"].as_str().unwrap_or(""),
+                x["file"].as_str().unwrap_or(""),
+            );
+            if world != Some(of) {
+                world = Some(of);
+                let mut h = row();
+                h.title = ss(of);
+                h.h = 32.0;
+                rows.push(h);
+            }
+            let mut ir = row();
+            // a world and a file name never hold a slash
+            ir.key = ss(&format!("{of}/{file}"));
+            ir.title = ss(file);
+            ir.sub = ss(&match x["size"].as_f64().filter(|s| *s > 0.0) {
+                Some(s) => crate::kit::format::format_bytes(s, true),
+                None => t("datapacks.folder"),
+            });
+            ir.icon = ss("package");
+            ir.h = 56.0;
+            ir.acts = model(vec![act("remove", "trash-2", "", !running, false)]);
+            rows.push(ir);
+        }
+        d.set_pack_rows(model(rows));
+    }
+
+    fn datapacks_act(&mut self, key: &str, action: &str) {
+        let id = self.page_id();
+        match action {
+            "add" => self.navigate(&format!(
+                "#/discover?instance={}&kind=datapack",
+                crate::pages::discover::enc(&id)
+            )),
+            "remove" => {
+                let Some((world, file)) = key.split_once('/') else {
+                    return;
+                };
+                let name = file.to_string();
+                let call = u5::call(
+                    "remove_datapack",
+                    vec![id.as_str().into(), world.into(), file.into()],
+                );
+                self.run(call, move |c, r| match r {
+                    Err(e) => c.toast_error(&e.message),
+                    Ok(gone) => {
+                        let tid = gone["id"].as_str().unwrap_or("").to_string();
+                        c.toast(
+                            "info",
+                            &crate::i18n::t_with("datapacks.removed", &[("name", &name)]),
+                            Some((
+                                t("common.undo"),
+                                Box::new(move |c: &mut Ctl| {
+                                    let call = screenshots::restore_trash(&tid);
+                                    c.run(call, |c, r| {
+                                        if let Err(e) = r {
+                                            c.toast_error(&e.message);
+                                        }
+                                        c.load_datapacks();
+                                    });
+                                }),
+                            )),
+                        );
+                        c.load_datapacks();
+                    }
+                });
+            }
+            _ => {}
         }
     }
 
@@ -1933,7 +2059,73 @@ impl Ctl {
         }
     }
 
+    /// The VortexMC layout's "Change icon": a grid of the icon tiles beside a preview; nothing changes until "Use".
+    fn icon_grid_dialog(&mut self, id: &str, current: &str) {
+        let inst = self
+            .page
+            .as_ref()
+            .filter(|p| p.id == id)
+            .map(|p| p.instance.clone())
+            .or_else(|| {
+                let l = self.list.as_ref()?;
+                l.list.iter().find(|i| i["id"] == id).cloned()
+            })
+            .unwrap_or_default();
+        let keys = crate::icons::block_keys();
+        let mut f = field("iconpick", "icon", inst["name"].as_str().unwrap_or(""));
+        f.hint = ss(&crate::kit::play::instance_label(
+            &crate::kit::play::Inst::from_value(&inst),
+        ));
+        f.options = model(
+            keys.iter()
+                .map(|k| ss(&crate::kit::instance_icon::key_name(k)))
+                .collect(),
+        );
+        f.keys = model(keys.iter().map(|k| ss(k)).collect());
+        f.current = keys
+            .iter()
+            .position(|k| *k == current)
+            .map_or(-1, |i| i as i32);
+        let buttons = |chosen: bool| {
+            vec![
+                super::dialogs::plain("cancel", &t("common.cancel")),
+                super::dialogs::primary("use", &t("instance_icon.use_this_icon"), chosen),
+            ]
+        };
+        let picked = std::rc::Rc::new(std::cell::Cell::new(f.current));
+        let (seen, idc, ks) = (picked.clone(), id.to_string(), keys.clone());
+        self.open_dialog(
+            &t("instance_icon.change_icon"),
+            "icons",
+            &t("instance_icon.shown_where"),
+            vec![f.clone()],
+            buttons(f.current >= 0),
+            move |c, a| {
+                let key = ks.get(seen.get().max(0) as usize).copied();
+                c.dialog_close();
+                if let (true, Some(k)) = (a == "use", key) {
+                    let (m, k) = crate::kit::instance_icon::set_call(k);
+                    c.run(u5::call(m, vec![json!(idc), json!(k)]), |c, r| match r {
+                        Ok(_) => c.reload_page_data(),
+                        Err(e) => c.toast_error(&e.message),
+                    });
+                }
+            },
+            Some(Box::new(move |c, _, ev| {
+                if let FieldEv::Choose(i) = ev {
+                    picked.set(i);
+                    f.current = i;
+                    c.dialog_fields(vec![f.clone()]);
+                    c.dialog_buttons(buttons(true));
+                }
+            })),
+        );
+    }
+
     pub fn icon_dialog(&mut self, id: &str, current: &str) {
+        if crate::u6host::unified() {
+            return self.icon_grid_dialog(id, current);
+        }
         let (glyphs, blocks) = crate::kit::instance_icon::picker_keys();
         let keys: Vec<&'static str> = glyphs.into_iter().chain(blocks).collect();
         let mut f = field("radio", "icon", &t("instance_icon.icons"));
@@ -3577,6 +3769,9 @@ impl Ctl {
     }
 
     pub fn on_tab_act(&mut self, scope: &str, key: &str, action: &str) {
+        if scope == "datapacks" {
+            return self.datapacks_act(key, action);
+        }
         if scope == "mods" && self.crit_packs() {
             return self.crit_pack_act(key, action);
         }

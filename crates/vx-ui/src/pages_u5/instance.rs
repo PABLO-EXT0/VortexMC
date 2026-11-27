@@ -5,6 +5,9 @@ use crate::kit::play::{self, Inst};
 use crate::kit::tasks::parse_tasks;
 use crate::models::put;
 use crate::shell::ui::{IData, IStep, ITile, TabInfo, IKV};
+
+/// The height of the grouped page's header picture (`vortex_instance.slint` draws the same).
+const CINEMA_BANNER: u32 = 148;
 use crate::u5::{self, header, mods, overview, pics, screenshots, views, worlds};
 use serde_json::Value;
 use slint::ComponentHandle;
@@ -60,6 +63,15 @@ pub(crate) struct Page {
     pub prism: super::prism_tabs::PrismTab,
     pub busy: bool,
     pub appearance_error: String,
+    // the VortexMC layout's grouped page
+    pub grouped: bool,
+    /// Content sub-tabs: mods, resource packs, shaders, data packs; None until known.
+    pub content: [Option<usize>; 4],
+    pub datapacks: Option<Vec<Value>>,
+    /// The tab on screen is drawn by the U6 host (packs, a Horizon instance's mods).
+    pub embedded: bool,
+    /// The header picture on screen: (loader, width in pixels).
+    pub banner: (String, u32),
 }
 
 impl Page {
@@ -118,6 +130,11 @@ impl Page {
             prism: Default::default(),
             busy: false,
             appearance_error: String::new(),
+            grouped: false,
+            content: [None; 4],
+            datapacks: None,
+            embedded: false,
+            banner: Default::default(),
         }
     }
 }
@@ -130,6 +147,7 @@ impl Ctl {
         if let Some(w) = self.ui() {
             let d = w.global::<IData>();
             d.set_page(ss("instance"));
+            d.set_grouped(crate::u6host::unified());
             d.set_not_found_title(ss(""));
             d.set_loading(true);
         }
@@ -148,6 +166,10 @@ impl Ctl {
             Ok(inst) => {
                 let mut p = Page::new(inst);
                 p.tab = views::start_tab(focus.as_deref(), tab.as_deref());
+                p.grouped = crate::u6host::unified();
+                if p.grouped {
+                    p.tab = views::grouped_tab(p.tab, p.horizon);
+                }
                 let (tab, name) = (p.tab, p.name());
                 c.page = Some(p);
                 if let Some(w) = c.ui() {
@@ -155,6 +177,9 @@ impl Ctl {
                 }
                 let _ = (idc, name);
                 c.open_tab(tab);
+                if c.page.as_ref().is_some_and(|p| p.grouped) {
+                    c.load_content_counts();
+                }
                 c.load_health(false);
                 c.render_instance();
                 c.start_page_clock();
@@ -220,7 +245,7 @@ impl Ctl {
     pub fn open_tab(&mut self, tab: &'static str) {
         // A Horizon instance's Mods tab (channel card, build panel, trust gate, sets, updates, configs) is the Horizon page for
         // this instance (phase U8, `u6host::u8host`): one place for everything Horizon, reached from the same tab.
-        if tab == "mods" && self.page.as_ref().is_some_and(|p| p.horizon) {
+        if tab == "mods" && self.page.as_ref().is_some_and(|p| p.horizon && !p.grouped) {
             let id = self.page.as_ref().map(|p| p.id.clone()).unwrap_or_default();
             crate::shell::go(&format!(
                 "#/horizon?instance={}",
@@ -230,6 +255,33 @@ impl Ctl {
         }
         let Some(p) = self.page.as_mut() else { return };
         p.tab = tab;
+        if p.grouped {
+            let (id, horizon) = (p.id.clone(), p.horizon);
+            let embed = match tab {
+                "resourcepacks" => Some(("packs", "resource")),
+                "shaderpacks" => Some(("packs", "shader")),
+                "mods" if horizon => Some(("horizon", "")),
+                _ => None,
+            };
+            let was = std::mem::replace(&mut p.embedded, embed.is_some());
+            if let Some((route, kind)) = embed {
+                let q: &[(&str, &str)] = if route == "packs" {
+                    &[("id", &id), ("tab", kind)]
+                } else {
+                    &[("instance", &id)]
+                };
+                crate::u6host::embed(Some((route, q)));
+                return;
+            }
+            if was {
+                crate::u6host::embed(None);
+            }
+            if tab == "datapacks" {
+                self.load_datapacks();
+                return;
+            }
+        }
+        let Some(p) = self.page.as_mut() else { return };
         let build = p.built.show(tab);
         // tabs are built the first time they open and keep their state while hidden
         if build {
@@ -244,6 +296,14 @@ impl Ctl {
         let Some(tab) = self.page.as_ref().map(|p| p.tab) else {
             return;
         };
+        if self.page.as_ref().is_some_and(|p| p.grouped) {
+            match tab {
+                "datapacks" => return self.render_datapacks(),
+                "resourcepacks" | "shaderpacks" => return,
+                "mods" if self.page.as_ref().is_some_and(|p| p.horizon) => return,
+                _ => {}
+            }
+        }
         match tab {
             "overview" => self.render_overview(),
             "mods" if crate::skin::prism_on() => self.render_prism_tab(),
@@ -339,6 +399,159 @@ impl Ctl {
         d.set_tabs(put(d.get_tabs(), tabs));
         d.set_tabs_label(ss(&crate::i18n::t("instance.sections")));
         d.set_tab(ss(p.tab));
+        d.set_grouped(p.grouped);
+        d.set_horizon(p.horizon);
+        if p.grouped {
+            self.render_cinema(count as i32, alert);
+        }
+    }
+
+    /// The VortexMC layout's header picture and icon, the five groups and the tabs of the group on screen.
+    fn render_cinema(&mut self, findings: i32, alert: bool) {
+        let Some(w) = self.ui() else { return };
+        let width = (self.width - 48.0).round().max(200.0) as u32;
+        let Some(p) = self.page.as_mut() else { return };
+        let d = w.global::<IData>();
+        let loader = if p.horizon {
+            "horizon".to_string()
+        } else {
+            p.instance["loader"].as_str().unwrap_or("").to_string()
+        };
+        if p.banner != (loader.clone(), width) {
+            p.banner = (loader.clone(), width);
+            if let Some(i) = crate::home_art::bake(
+                &loader,
+                width,
+                CINEMA_BANNER,
+                14.0,
+                crate::home_art::NEWS, // dark from the top: the name sits on it
+            ) {
+                d.set_banner(slint::Image::from_rgba8(slint::SharedPixelBuffer::<
+                    slint::Rgba8Pixel,
+                >::clone_from_slice(
+                    &i, i.width(), i.height()
+                )));
+            }
+        }
+        use crate::kit::instance_icon::{face, Face};
+        let data = p.instance["icon_data"]
+            .as_str()
+            .and_then(|s| s.split_once(','))
+            .map_or("", |(_, d)| d);
+        let (mut pic, mut block, mut glyph) = (None, String::new(), "");
+        match face(p.instance["icon"].as_str().unwrap_or(""), !data.is_empty()) {
+            Face::Custom => {
+                pic = crate::ui_u4::decode_b64_png(data)
+                    .map(|t| crate::ui_u4::rgba_image(&t.data, t.w, t.h));
+            }
+            Face::Block(k) => block = k,
+            Face::Glyph(g) => glyph = g,
+        }
+        d.set_icon_has_pic(pic.is_some());
+        d.set_icon_pic(pic.unwrap_or_default());
+        d.set_icon_block(ss(&block));
+        d.set_icon_glyph(ss(glyph));
+        let groups = views::groups(p.horizon);
+        let at = groups
+            .iter()
+            .position(|g| g.1.iter().any(|x| x.0 == p.tab))
+            .unwrap_or(0);
+        let info = |id: &str, text: &str, count: i32, alert: bool| TabInfo {
+            id: ss(id),
+            text: ss(text),
+            disabled: false,
+            count,
+            alert,
+        };
+        let top: Vec<TabInfo> = groups
+            .iter()
+            .map(|(text, tabs)| {
+                let health = tabs.iter().any(|x| x.0 == "health");
+                info(
+                    tabs[0].0,
+                    text,
+                    if health { findings } else { 0 },
+                    health && alert,
+                )
+            })
+            .collect();
+        d.set_group(ss(groups[at].1[0].0));
+        d.set_groups(put(d.get_groups(), top));
+        let mods = p.mods.data.is_some().then(|| p.mods.mods().len());
+        let subs: Vec<TabInfo> = groups[at]
+            .1
+            .iter()
+            .map(|(id, text)| {
+                let n = match *id {
+                    "mods" if !p.horizon => mods.or(p.content[0]),
+                    "mods" => p.content[0],
+                    "resourcepacks" => p.content[1],
+                    "shaderpacks" => p.content[2],
+                    "datapacks" => p.content[3],
+                    "health" => (findings > 0).then_some(findings as usize),
+                    _ => None,
+                };
+                info(
+                    id,
+                    text,
+                    n.map_or(-1, |n| n as i32),
+                    *id == "health" && alert,
+                )
+            })
+            .collect();
+        let subs = if subs.len() > 1 { subs } else { vec![] };
+        d.set_subs(put(d.get_subs(), subs));
+    }
+
+    pub(crate) fn set_content_counts(&mut self, counts: &[(&str, usize)]) {
+        let Some(p) = self.page.as_mut().filter(|p| p.grouped) else {
+            return;
+        };
+        let before = p.content;
+        for (tab, n) in counts {
+            let i = match *tab {
+                "mods" => 0,
+                "resourcepacks" => 1,
+                "shaderpacks" => 2,
+                _ => 3,
+            };
+            p.content[i] = Some(*n);
+            if i == 0 && p.horizon {
+                p.counts[0] = overview::Tile::Value(n.to_string());
+            }
+        }
+        if p.content != before {
+            self.render_plate();
+        }
+    }
+
+    /// Every count of the Content sub-tabs; a list that fails to load just has no number.
+    fn load_content_counts(&mut self) {
+        let Some(p) = self.page.as_ref() else { return };
+        let (id, horizon) = (p.id.clone(), p.horizon);
+        let len = |v: &Value| v.as_array().map_or(0, Vec::len);
+        let mods = if horizon {
+            u5::call("horizon_native_view", vec![id.as_str().into()])
+        } else {
+            mods::list_mods(&id)
+        };
+        self.run(mods, move |c, r| {
+            if let Ok(v) = r {
+                c.set_content_counts(&[("mods", len(&v["mods"]))]);
+            }
+        });
+        let packs = u5::call("packs_view", vec![id.as_str().into()]);
+        self.run(packs, move |c, r| {
+            if let Ok(v) = r {
+                c.set_content_counts(&[
+                    ("resourcepacks", len(&v["resource"])),
+                    ("shaderpacks", len(&v["shader"])),
+                ]);
+            }
+        });
+        if !horizon {
+            self.load_datapacks();
+        }
     }
 
     fn render_overview(&mut self) {
@@ -482,8 +695,11 @@ impl Ctl {
             p.instance["loader"].as_str().unwrap_or("").to_string(),
         );
         if p.horizon {
+            // the grouped page counts a Horizon instance's mods with the Content tabs
             if let Some(p) = self.page.as_mut() {
-                p.counts[0] = overview::Tile::Value("0".into());
+                if p.content[0].is_none() {
+                    p.counts[0] = overview::Tile::Value("0".into());
+                }
             }
         } else if loader.is_empty() {
             if let Some(p) = self.page.as_mut() {

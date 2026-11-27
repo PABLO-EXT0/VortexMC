@@ -92,6 +92,8 @@ struct UiState {
     gen: u64,
     /// Horizon Discover: the last keystroke's stamp (a search waits 180 ms for it to stay the latest).
     debounce_stamp: u64,
+    /// The page is drawn inside the instance page's Content tab: no heading or tabs of its own.
+    embedded: bool,
 }
 
 pub struct Host {
@@ -176,6 +178,7 @@ impl Host {
                 page: PageCtl::None,
                 gen: 0,
                 debounce_stamp: 0,
+                embedded: false,
             }),
         });
         let d = win.global::<U6Data>();
@@ -207,7 +210,37 @@ impl Host {
         });
     }
 
+    /// Mount `route_id` as part of the instance page (Content: packs, a Horizon instance's mods).
+    pub fn embed(
+        self: &Arc<Self>,
+        route_id: &str,
+        query: &std::collections::BTreeMap<String, String>,
+    ) {
+        self.on_route(route_id, query);
+        self.st.lock().unwrap().embedded = true;
+    }
+
+    /// The counts on the Content sub-tabs follow what the embedded page shows: (sub-tab, rows).
+    fn embedded_counts(&self) -> Vec<(&'static str, usize)> {
+        match &self.st.lock().unwrap().page {
+            PageCtl::Packs { p, .. } => p.view().map_or(vec![], |v| {
+                vec![
+                    ("resourcepacks", arr(&v, "resource").len()),
+                    ("shaderpacks", arr(&v, "shader").len()),
+                ]
+            }),
+            // a running flow holds the lock: the next draw reports it
+            PageCtl::Hz(u8host::Hz::Mods(c)) => c
+                .try_lock()
+                .ok()
+                .and_then(|g| g.mod_count())
+                .map_or(vec![], |n| vec![("mods", n)]),
+            _ => vec![],
+        }
+    }
+
     fn render(self: &Arc<Self>, win: &AppWindow) {
+        let embedded = self.st.lock().unwrap().embedded;
         let missing = {
             let mut st = self.st.lock().unwrap();
             let UiState {
@@ -218,10 +251,23 @@ impl Host {
                 icons,
                 ..
             } = &mut *st;
+            let inner;
+            let snap: &Snap = if embedded {
+                inner = embedded_snap(snap);
+                &inner
+            } else {
+                snap
+            };
             let m = u6view::apply(win, snap, *scroll, *w, *h, icons);
             st.last_render_scroll = st.scroll;
             m
         };
+        win.global::<U6Data>().set_embedded(embedded);
+        if embedded {
+            win.set_u6_visible(false);
+            let counts = self.embedded_counts();
+            crate::pages_u5::with_ctl(|c| c.set_content_counts(&counts));
+        }
         for key in missing {
             self.load_picture(key);
         }
@@ -600,6 +646,7 @@ impl Host {
         let gen = {
             let mut st = self.st.lock().unwrap();
             st.gen += 1;
+            st.embedded = false;
             st.scroll = 0.0;
             st.last_render_scroll = 0.0;
             st.icons.cache.clear(); // leaving a page frees its pictures
@@ -1866,7 +1913,7 @@ impl Host {
 }
 
 /// The VortexMC layout is on screen: Prism, XMCL, Crit and Leather keep their own Discover behaviour.
-fn unified() -> bool {
+pub(crate) fn unified() -> bool {
     !(crate::skin::prism_on()
         || crate::skin::leather_on()
         || crate::layout_xmcl::on()
@@ -2043,6 +2090,65 @@ thread_local! {
 pub fn route_changed(route_id: &str, query: &std::collections::BTreeMap<String, String>) {
     if let Some(h) = HOST.with(|h| h.borrow().clone()) {
         h.on_route(route_id, query);
+    }
+}
+
+/// A page inside the instance page shows no heading, way back or tabs of its own: the instance page has them.
+fn embedded_snap(snap: &Snap) -> Snap {
+    Snap {
+        heading: String::new(),
+        subheading: String::new(),
+        back_label: String::new(),
+        tabs: vec![],
+        ..snap.clone()
+    }
+}
+
+/// tests/layout.rs: the page inside the Content tab `tab`, from the controllers and view code the running app uses.
+#[doc(hidden)]
+pub fn draw_embedded(
+    win: &AppWindow,
+    api: Arc<dyn Api>,
+    ui: Arc<dyn Ui>,
+    tab: &str,
+    id: &str,
+    w: f32,
+    h: f32,
+) {
+    let tasks: Arc<dyn Tasks> = Arc::new(StoreTasks(crate::store::Store::new(
+        crate::store::AppState::default(),
+    )));
+    let snap = if tab == "mods" {
+        u8host::mods_snap_of(api.as_ref(), ui.as_ref(), tasks.as_ref(), id)
+    } else {
+        let kind = if tab == "shaderpacks" {
+            "shader"
+        } else {
+            "resource"
+        };
+        let Mounted::Page(p) = Packs::mount(api, ui, tasks, id, Some(kind)) else {
+            panic!("no packs page for {id}");
+        };
+        p.load().expect("packs");
+        packs_snap(&p, "", true)
+    };
+    u6view::apply(win, &embedded_snap(&snap), 0.0, w, h, &mut Icons::default());
+    win.global::<U6Data>().set_embedded(true);
+    win.set_u6_visible(false);
+}
+
+/// The instance page asks for (or drops) the page inside its Content tab.
+pub fn embed(page: Option<(&str, &[(&str, &str)])>) {
+    if let Some(h) = HOST.with(|h| h.borrow().clone()) {
+        match page {
+            Some((id, q)) => h.embed(
+                id,
+                &q.iter()
+                    .map(|(k, v)| (k.to_string(), v.to_string()))
+                    .collect(),
+            ),
+            None => h.on_route("instance", &Default::default()),
+        }
     }
 }
 

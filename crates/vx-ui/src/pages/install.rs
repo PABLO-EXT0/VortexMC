@@ -203,11 +203,18 @@ pub fn guard(ui: &dyn Ui, instance: &Value, hit: &Value) -> Option<bool> {
     refuse(ui, s(hit, "title"), &blocks, anyway).then_some(true)
 }
 
-/// "Cannot add X": true when "Add anyway" (only offered when `anyway`) was pressed.
+/// "Cannot add X", or "Add X anyway?" when "Add anyway" is offered; true when it was pressed.
 fn refuse(ui: &dyn Ui, title: &str, blocks: &[Block], anyway: bool) -> bool {
     let reply = ask(
         ui,
-        t_with("discover_install.cannot_add_title", &[("title", title)]),
+        t_with(
+            if anyway {
+                "discover_install.add_anyway_title"
+            } else {
+                "discover_install.cannot_add_title"
+            },
+            &[("title", title)],
+        ),
         blocks.to_vec(),
         anyway.then(|| (t("discover_install.add_anyway"), true)),
         vec![],

@@ -19,6 +19,8 @@ pub const METHODS: &[&str] = &[
     "list_instance_worlds",
     "open_content_page",
     "packs_view",
+    "list_datapacks",
+    "remove_datapack",
     "pack_thumbnail",
     "set_pack_enabled",
     "reorder_packs",
@@ -226,6 +228,22 @@ pub fn register(reg: &mut Registry, s: &Arc<ContentServices>) {
         "instance_id",
         64
     )?));
+    // data packs live in a world's folder (no Python counterpart)
+    add!("list_datapacks", |s, a| Ok(json!(s
+        .content
+        .store
+        .datapacks(&a.str_max(0, "instance_id", 64)?)?)));
+    add!("remove_datapack", |s, a| {
+        let iid = a.str_max(0, "instance_id", 64)?;
+        let (world, file) = (a.str_max(1, "world", 255)?, a.str_max(2, "file", 255)?);
+        if s.is_active(&iid) {
+            return Err(VxError::validation(
+                "Stop the game before removing data packs.",
+            ));
+        }
+        let path = s.content.store.datapack(&iid, &world, &file)?;
+        Ok(s.trash.put("file", &path, &file, &iid, None)?)
+    });
     add!("pack_thumbnail", |s, a| s.pack_scan.thumbnail(
         &a.str_max(0, "instance_id", 64)?,
         &json!(a.str_max(1, "pack", 275)?)

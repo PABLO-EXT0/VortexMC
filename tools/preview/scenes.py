@@ -10,7 +10,7 @@ W, H = (int(v) for v in os.environ.get("PREVIEW_SIZE", "1100x760").split("x"))
 
 LIST = {  # * = chrome and layout are right but some page text/data is still a placeholder (add it to scenes.py)
     "vortex": ["home", "discover", "discover-target", "discover-more", "discover-versions", "discover-filters", "discover-horizon", "discover-install-to",
-               "discover-refused", "discover-refused-loader", "discover-horizon-alert", "instances", "accounts", "settings", "horizon", "horizon_server", "horizon_mods", "icon"],
+               "discover-refused", "discover-refused-loader", "discover-horizon-alert", "instances", "accounts", "settings", "horizon", "horizon_server", "horizon_mods", "icon"] + ["instance-" + p for p in "overview mods horizon resourcepacks shaderpacks datapacks datapacks-empty worlds screenshots servers console health settings appearance icon".split()],
     "crit": ["u6dialog", "u6trust", "instances", "addons", "new", "discover", "horizon", "horizon_rows", "horizon_server", "horizon_mods", "icon", "home*", "accounts*", "settings*"],
     "leather": ["u6dialog", "instances", "addons", "discover", "horizon", "horizon_rows", "horizon_server", "horizon_mods", "icon", "home*", "accounts*", "settings*"],
     "xmcl": ["home", "discover", "horizon", "horizon_server", "horizon_mods", "icon", "instances*", "accounts*", "settings*"],
@@ -252,7 +252,6 @@ def discover_horizon(layout):
               "sort-label": "Most downloaded", "filt-panel": [sel("hz_kind", "Content type", "All"), sel("category", "Category", "All categories")]})
     for n, c in enumerate(u["cards"]):
         c["tags"] = [blank("U6Tag", kind="", text="Official"), blank("U6Tag", kind="", text="Signed"), blank("U6Tag", kind="", text="2.0.%d" % n)]
-        c["acts"] = [blank("U6Act", id="install", label="Install", icon="", kind="primary", enabled=True), blank("U6Act", id="details", label="Details", kind="ghost", enabled=True)]
     return d
 
 def discover_install_to(layout):
@@ -670,13 +669,216 @@ def u6_dialog(layout):
                          "dlg-buttons": [blank("U6Act", id="cancel", label="Cancel", kind="secondary", enabled=True)]}})
     return d
 
+# ------------------------------------------------------------------ the VortexMC instance page (stage 3)
+INST_TABS = [("overview", "Overview", ["overview"]), ("mods", "Content", ["mods", "resourcepacks", "shaderpacks", "datapacks"]),
+             ("worlds", "Saves", ["worlds", "screenshots", "servers"]), ("console", "Diagnostics", ["console", "health"]), ("settings", "Settings", ["settings", "appearance"])]
+TAB_NAMES = {"overview": "Overview", "mods": "Mods", "resourcepacks": "Resource packs", "shaderpacks": "Shaders", "datapacks": "Data packs", "worlds": "Worlds",
+             "screenshots": "Screenshots", "servers": "Servers", "console": "Console", "health": "Health", "settings": "Settings", "appearance": "Appearance"}
+
+def _tab(i, t, count=-1, alert=False):
+    return blank("TabInfo", id=i, text=t, count=count, alert=alert)
+
+def _iact(i, label="", icon="", en=True, danger=False):
+    return blank("IAct", id=i, label=label, icon=icon, enabled=en, danger=danger)
+
+def _row(key, title, sub="", icon="", acts=(), badges=(), h=64, **kw):
+    kw = {"toggle": -1, "pick": -1, "signal": -1, "progress": -1, **kw}
+    return blank("IRow", key=key, title=title, sub=sub, icon=icon, acts=list(acts), badges=[blank("IBadge", kind=k, text=t) for k, t in badges], h=h, **kw)
+
+def _field(kind, label, **kw):
+    return blank("IField", key=label.lower(), kind=kind, label=label, enabled=True, **kw)
+
+def inst_page(tab, horizon=False):
+    import art
+    out = os.path.join(CACHE, "home")
+    os.makedirs(out, exist_ok=True)
+    scene_ = "horizon" if horizon else "survival"
+    bw, bh = W - 48, 112 if H - 64 < 620 else 148
+    banner = os.path.join(out, f"inst-{scene_}-{bw}x{bh}.png")
+    art.rounded(art.scrim(art.scene(scene_, bw, bh, art.SEEDS[scene_], 0.62), "y", "#0c0f15", [(0, 0.55), (0.01, 0.55), (1, 0.94)]), 14).save(banner)
+    group = next(g for g in INST_TABS if tab in g[2])
+    ids = [t for t in group[2] if not (horizon and t in ("datapacks", "servers"))]
+    counts = {"mods": 5 if horizon else 8, "resourcepacks": 3, "shaderpacks": 2, "datapacks": 3, "health": 2}
+    return {
+        "IData": {
+            "page": "instance", "grouped": True, "horizon": horizon, "tab": tab, "tabs-label": "Instance sections",
+            "name": "Horizon Native" if horizon else "Survival 1.21", "subtitle": "Horizon 26.3 · Native build" if horizon else "Minecraft 1.21.4 · Fabric 0.16.9",
+            "channel": "Native" if horizon else "", "status-kind": "ok", "status-id": "ready", "status-label": "Ready", "play-label": "Play", "play-icon": "play",
+            "play-primary": True, "play-enabled": True, "more-label": "More actions", "banner": banner, "icon-block": "lantern" if horizon else "grass",
+            "group": group[0], "groups": [_tab(i, t, 2 if t == "Diagnostics" else 0, t == "Diagnostics") for i, t, _ in INST_TABS],
+            "subs": [_tab(i, TAB_NAMES[i], counts.get(i, -1), i == "health") for i in ids] if len(ids) > 1 else [],
+        },
+        "U4": {"route": "instance"},
+    }
+
+def _wide():
+    return W - 48
+
+def i_overview(layout):
+    d = inst_page("overview")
+    d["IData"].update({
+        "tiles": [blank("ITile", label=l, value=v, icon=ic, tab=t) for l, v, ic, t in [("Time played", "126 h", "clock", "overview"), ("Sessions", "48", "play", "overview"),
+                  ("Mods", "8", "puzzle", "mods"), ("Worlds", "3", "globe", "worlds"), ("Screenshots", "27", "image", "screenshots")]],
+        "health-title": "2 things to look at", "health-sub": "A mod needs a newer Fabric API.", "health-kind": "amber", "health-icon": "triangle-alert", "health-button": "Open Health",
+        "details-title": "Details", "details": [blank("IKV", label=l, value=v) for l, v in [("Minecraft", "1.21.4"), ("Loader", "Fabric 0.16.9"), ("Java", "21 (bundled)"), ("Created", "12 June 2026"), ("Last played", "Today")]],
+    })
+    return d
+
+def _vx_mod_rows():
+    """As pages_u5 render_mods builds them: a labelled Update, icon-only Versions and Remove; a narrow list wraps marked rows."""
+    panel = W - 48
+    wrapped = (panel - 328 if panel >= 820 else panel) - 32 <= 600
+    rows, y = [], 0
+    for i, r in enumerate(_mod_rows()):
+        up = [_iact("update", "Update to 2.0", "refresh-cw")] if i in (1, 4) else []
+        wrap = wrapped and bool(r["badges"] or up)
+        r.update({"sub": f"1.{i}.0 · mod-{i}.jar", "extra": "", "wrap": wrap, "y": y, "h": 104 if wrap else 64,
+                  "acts": ([] if wrap else up) + [_iact("versions", icon="layers"), _iact("remove", icon="trash-2")], "acts-sub": up if wrap else []})
+        y += r["h"]
+        rows.append(r)
+    return rows
+
+def i_mods(layout):
+    d = inst_page("mods")
+    aside = lambda t, x, btns, inline: blank("IAside", title=t, text=x, buttons=[_field("button", b) for b in btns], inline=inline)
+    d["IData"].update({"mods-title": "Mods", "mods-sub": "8 mods · 8 on", "mods-update-all": "Update all (2)", "mods-check": "Check for updates", "mods-check-enabled": True,
+                       "mods-add": "Add mods", "mods-filter-visible": True, "mods-filter-label": "Filter mods",
+                       "mod-chips": [blank("IFilter", id=i, label=l, on=i == "all") for i, l in [("all", "All"), ("on", "On"), ("off", "Off")]],
+                       "mod-rows": _vx_mod_rows(), "mod-total": _vx_mod_rows()[-1]["y"] + _vx_mod_rows()[-1]["h"],
+                       "aside-cards": [aside("Mod loader", "Fabric 0.16.9", ["Change"], True), aside("Modpack", "Share this instance as a .mrpack or .zip.", ["Browse modpacks", "Export"], False)]})
+    return d
+
+def i_horizon(layout):
+    d = inst_page("mods", True)
+    rows = []
+    plate = hrow("channel", "Native build", sub="Horizon 26.3 · built from your 3 native mods", badges=[badge("warn", "Rebuild needed")], acts=[act("check", "Check for update", "refresh-cw", "secondary")])
+    version = hrow("build", "Version", sub="Nightly 2026-11-03", acts=[act("choose", "Change", "layers", "secondary")])
+    rows += card_of([plate, version])
+    rows += card_of([hrow("prep", "Rebuild the game", sub="Your native mods changed. Nothing is built until you press Rebuild.", acts=[act("prepare", "Rebuild", "hammer", "primary")])])
+    mods = [hrow("hdr", "Mods", kind="header")]
+    for i, (name, kind) in enumerate(MODS[:5]):
+        mods.append(hrow(f"m{i}.hmod", name, sub=f"Registry · Author{i} · {4 + i} KB", **{"thumb": mod_icon(i), "has-thumb": True}, toggle="on" if i != 2 else "off", **{"toggle-label": f"Turn on {name}"},
+                         badges=[badge("ok", "Signed") if i % 2 == 0 else badge("warn", "Unsigned")],
+                         acts=[act("details", "", "info", "ghost", a11y="Details"), act("reveal", "", "folder", "ghost", a11y="Show"), act("remove", "", "trash-2", "ghost", a11y="Delete")]))
+    rows += card_of(mods)
+    rows, total = layout_rows(rows, _wide())
+    d["U6Data"] = {"page": "horizon", "embedded": True, "state": "ready", "rows": rows, "rows-total": total,
+                   "toolbar": [act("add", "Add mods", "plus", "primary"), act("export", "Export as .hpack", "package", "secondary")]}
+    return d
+
+def _packs(tab, names):
+    d = inst_page(tab)
+    rows = [hrow(f"p{i}", n, sub=s, **{"has-thumb": False}, letter=n[0], tint="#8fd3ff", toggle="on", **{"toggle-label": "Turn on " + n},
+                 acts=[act("versions", "", "layers", "ghost", a11y="Versions"), act("remove", "", "trash-2", "ghost", a11y="Remove")]) for i, (n, s) in enumerate(names)]
+    rows, total = layout_rows(rows, _wide())
+    d["U6Data"] = {"page": "packs", "embedded": True, "state": "ready", "rows": rows, "rows-total": total, "field-show": True, "field-label": "Filter packs", "field-placeholder": "Filter packs",
+                   "toolbar": [act("browse", "Add from Discover", "compass", "primary"), act("add_file", "Add a file", "upload", "secondary")]}
+    return d
+
+def i_resourcepacks(layout):
+    return _packs("resourcepacks", [("Faithful 32x", "faithful-32x.zip · 18 MB"), ("Fresh Animations", "fresh-animations.zip · 2.1 MB"), ("Stay True", "stay-true.zip · 6.4 MB")])
+
+def i_shaderpacks(layout):
+    return _packs("shaderpacks", [("Complementary Reimagined", "complementary.zip · 1.2 MB"), ("BSL Shaders", "bsl.zip · 900 KB")])
+
+def i_datapacks(layout, empty=False):
+    d = inst_page("datapacks")
+    head = lambda t: _row("", t, h=32)
+    pk = lambda w, f, s: _row(f"{w}/{f}", f, s, "package", [_iact("remove", icon="trash-2")], h=56)
+    rows = [] if empty else [head("New World"), pk("New World", "terralith.zip", "4.2 MB"), pk("New World", "incendium.zip", "1.9 MB"), head("Skylands"), pk("Skylands", "vanilla-tweaks", "Folder")]
+    d["IData"].update({"packs-title": "Data packs", "packs-sub": "Data packs belong to a world. Changes apply the next time the world is opened.", "packs-add": "Add data packs", "pack-rows": rows,
+                       "packs-empty-title": "No data packs yet" if empty else "", "packs-empty": "Add one from Discover and choose the world it is for."})
+    return d
+
+def i_datapacks_empty(layout):
+    d = i_datapacks(layout, True)
+    d["IData"]["subs"][-1]["count"] = 0
+    return d
+
+def i_worlds(layout):
+    d = inst_page("worlds")
+    w = lambda n, s: _row(n, n, s, "globe", [_iact("backup", "Back up", "hard-drive"), _iact("more", icon="ellipsis")], pick=0)
+    d["IData"].update({"worlds-title": "Worlds", "worlds-sub": "The worlds of this instance and their backups.", "world-rows": [w("New World", "Survival · played today · 128 MB"), w("Skylands", "Creative · 3 days ago · 54 MB"), w("Hardcore run", "Hardcore · last week · 310 MB")],
+                       "worlds-head-acts": [_iact("backup-instance", "Back up instance", "hard-drive"), _iact("folder", icon="folder")], "backups-title": "Backups", "backups-note": "Kept on this computer",
+                       "backup-rows": [_row("", "26 November 2026", h=32), _row("b1", "New World", "128 MB · 18:04", "hard-drive", [_iact("restore", "Restore", "rotate-ccw"), _iact("delete", icon="trash-2")], [("info", "World")])]})
+    return d
+
+def i_screenshots(layout):
+    import art
+    d = inst_page("screenshots")
+    out = os.path.join(CACHE, "home")
+    pics = []
+    for i, k in enumerate(["survival", "create", "skyblock", "atm", "horizon", "vanilla"]):
+        p = os.path.join(out, f"shot-{k}.png")
+        art.scene(k, 320, 180, art.SEEDS[k], 0.5).save(p)
+        pics.append(p)
+    cols = max(1, int((W - 48 - 32) // 212))
+    tw = (W - 48 - 32 - 12 * (cols - 1)) / cols
+    tile = lambda i: blank("IShot", id=f"s{i}", name=f"2026-11-27_18.{10 + i}.png", pic=pics[i % 6], has_pic=True, label=f"Screenshot {i}", pick_label="Select")
+    rows = [blank("IShotRow", key="d", y=0, h=32, day="Today")] + [blank("IShotRow", key=f"r{r}", y=32 + r * (tw * 0.5625 + 12), h=tw * 0.5625, tiles=[tile(r * cols + c) for c in range(cols)]) for r in range(3)]
+    d["IData"].update({"shots-count": "27 screenshots", "shots-folder": "Open folder", "shots-search-label": "Search screenshots", "shots-ranges": ["All", "Today", "This week"], "shots-sorts": ["Newest", "Oldest"],
+                       "shot-rows": rows, "shot-total": 32 + 3 * (tw * 0.5625 + 12), "shot-columns": cols})
+    return d
+
+def i_servers(layout):
+    d = inst_page("servers")
+    s = lambda k, n, a, e: _row(k, n, a, "server", [_iact("check", icon="refresh-cw"), _iact("edit", icon="pencil"), _iact("remove", icon="trash-2")], [("ok", "42 ms")], h=76, extra=e)
+    d["IData"].update({"servers-title": "Servers", "servers-note": "Saved in this instance's multiplayer list.", "servers-head-acts": [_iact("check-all", "Check all", "refresh-cw"), _iact("add", "Add server", "plus")],
+                       "server-rows": [s("0", "Friends SMP", "play.example.net", "A Minecraft Server · 4 of 20"), s("1", "Creative plots", "plots.example.org:25566", "Plots · 12 of 100")]})
+    return d
+
+def i_console(layout):
+    d = inst_page("console")
+    lines = ["[18:04:11] [main/INFO]: Loading Minecraft 1.21.4 with Fabric Loader 0.16.9", "[18:04:12] [main/INFO]: Loading 8 mods", "[18:04:13] [Render thread/WARN]: Missing texture for modid:block", "[18:04:15] [Render thread/INFO]: Backend library: LWJGL 3.3.3"] * 4
+    d["IData"].update({"console-search-label": "Search the log", "console-levels": ["All lines", "Warnings", "Errors"], "console-follow": True, "console-follow-label": "Follow", "console-export": "Export",
+                       "console-lines": [blank("ILine", y=i * 20, text=t, level=1 if "WARN" in t else 0) for i, t in enumerate(lines)], "console-total": len(lines) * 20})
+    return d
+
+def i_health(layout):
+    d = inst_page("health")
+    f = lambda k, t, s, kind: _row(k, t, s, "triangle-alert", [_iact("fix:" + k, "Update Fabric API", "download"), _iact("ignore", "Ignore")], [(kind, "Warning" if kind == "warn" else "Problem")])
+    d["IData"].update({"health-head-title": "Health", "health-head-sub": "Checked a moment ago", "health-head-acts": [_iact("check", "Check again", "refresh-cw")],
+                       "finding-rows": [f("a", "Sodium needs a newer Fabric API", "Installed 0.110.0, needs 0.115.0 or later.", "warn"), f("b", "Two copies of Cloth Config", "Keep one of them.", "bad")],
+                       "repair-title": "Repair", "repair-sub": "Download damaged game files again.", "repair-rows": [_row("verify", "Verify files", "Compare every file with its checksum.", acts=[_iact("run", "Verify")])], "repair-bar": -1})
+    return d
+
+def i_settings(layout):
+    d = inst_page("settings")
+    d["IData"]["settings-groups"] = [blank("IGroup", title="Memory", fields=[_field("switch", "Use the launcher's memory setting", on=True), _field("number", "Maximum memory (MB)", text="4096")]),
+                                     blank("IGroup", title="Window", fields=[_field("number", "Width", text="854"), _field("number", "Height", text="480"), _field("switch", "Start full screen")])]
+    return d
+
+def i_appearance(layout):
+    d = inst_page("appearance")
+    d["IData"]["appearance-groups"] = [blank("IGroup", title="Icon and name", fields=[_field("button", "Change icon"), _field("button", "Rename")]),
+                                       blank("IGroup", title="Look", fields=[_field("switch", "Use a look of its own while this instance is open")])]
+    return d
+
+def i_icon(layout):
+    import art
+    d = i_overview(layout)
+    keys = art.KEYS
+    names = ["Workbench", "Enchanting desk", "Chest", "Furnace", "Grass block", "Dirt block", "Stone block", "Ore block", "Crate", "Bookshelf", "Lantern", "Anvil"]
+    d["IData"].update({"dialog-open": True, "dialog-shape": "icons", "dialog-title": "Change icon", "dialog-body": "Shown on the instance card, its page and Home.",
+                       "dialog-fields": [blank("IField", key="icon", kind="iconpick", label="Survival 1.21", hint="Minecraft 1.21.4 · Fabric", options=names, keys=keys, current=4, enabled=True)],
+                       "dialog-buttons": [_iact("cancel", "Cancel"), _iact("use", "Use this icon", "primary")]})
+    return d
+
+def discover_refused_anyway(layout):
+    return _dialog("Add Sodium anyway?", [blank("U6Block", kind="banner-warning", text="Not listed for Skyblock (Minecraft 1.19.2 · Quilt). It may not load.")],
+                   [("confirm", "Add anyway", "danger")], close="Cancel")
+
+INSTANCE_PAGES = {"instance-" + k: f for k, f in [("overview", i_overview), ("mods", i_mods), ("horizon", i_horizon), ("resourcepacks", i_resourcepacks), ("shaderpacks", i_shaderpacks),
+    ("datapacks", i_datapacks), ("datapacks-empty", i_datapacks_empty), ("worlds", i_worlds), ("screenshots", i_screenshots), ("servers", i_servers), ("console", i_console),
+    ("health", i_health), ("settings", i_settings), ("appearance", i_appearance), ("icon", i_icon)]}
+
 PAGES = {"leather_servers": leather_servers, "horizon": hz_runtime, "horizon_rows": horizon_rows, "horizon_server": hz_server, "horizon_mods": hz_mods, "icon": icon_dialog, "leather_horizon": leather_horizon,
          "u6dialog": u6_dialog, "u6trust": u6_trust, "xmcl_home": xmcl_home, "xmcl_discover": xmcl_discover, "crit_new": crit_new, "prism_instances": prism_instances, "addons": addons_dialog,
          "settings": settings, "home": home, "discover": discover, "instances": instances, "accounts": accounts,
          "discover-target": discover_target, "discover-more": discover_more, "discover-versions": discover_versions,
          "vortex_discover": discover_vortex, "discover-filters": discover_filters, "discover-horizon": discover_horizon,
-         "discover-install-to": discover_install_to, "discover-refused": discover_refused, "discover-refused-loader": discover_refused_loader,
-         "discover-horizon-alert": discover_horizon_alert}
+         "discover-install-to": discover_install_to, "discover-refused": discover_refused_anyway, "discover-refused-loader": discover_refused_loader,
+         "discover-horizon-alert": discover_horizon_alert, **INSTANCE_PAGES}
 
 
 # Theme colours by name (PREVIEW_THEME / the 4th argument). The default (dark) is the Slint default, nothing is set.
@@ -689,7 +891,7 @@ THEMES = {
     "cinema": dict(bg="#0c0f15", surface_1="#171b24", surface_2="#222836", surface_3="#2d3446", border="#272c37", text_1="#f3f5f9", text_2="#a6afc2",
                   text_3="#8a93a8", rule="#272c37"),
     "cinema-light": dict(bg="#f1f3f8", surface_1="#ffffff", surface_2="#e6e9f1", surface_3="#dadfea", border="#d3d8e4", text_1="#121826", text_2="#46506a",
-                  text_3="#57627a", rule="#d3d8e4", ok="#0c6944", accent="#f7a830", on_accent="#17120a", accent_text="#8f5400", accent_soft="#f7a8302e"),
+                  text_3="#57627a", rule="#d3d8e4", ok="#0c6944", warn="#6c5901", danger="#aa292e", info="#13618d", accent="#f7a830", on_accent="#17120a", accent_text="#8f5400", accent_soft="#f7a8302e"),
 }
 
 def theme_overrides(name):
@@ -706,7 +908,9 @@ def theme_overrides(name):
 
 def scene(layout, page):
     titles = {**{"discover-" + k: "Discover" for k in ("filters", "horizon", "install-to", "refused", "refused-loader", "horizon-alert")}, "home": "Home", "discover": "Discover", "instances": "Instances", "accounts": "Accounts", "settings": "Settings", "discover-target": "Discover", "discover-more": "Discover", "discover-versions": "Discover", "icon": "Instances", "horizon": "Horizon"}
-    base = {**{"discover-" + k: "discover" for k in ("filters", "horizon", "install-to", "refused", "refused-loader", "horizon-alert")}, "u6trust": "instances", "u6dialog": "instances", "horizon_rows": "horizon"}.get(page, page)
+    if page.startswith("instance-"):
+        titles[page] = "Instance"
+    base = {**({page: "instances"} if page.startswith("instance-") else {}), **{"discover-" + k: "discover" for k in ("filters", "horizon", "install-to", "refused", "refused-loader", "horizon-alert")}, "u6trust": "instances", "u6dialog": "instances", "horizon_rows": "horizon"}.get(page, page)
     d = LAYOUTS.get(layout, vortex)(base, titles.get(base, base.replace("_", " ").capitalize()))
     fn = PAGES.get(layout + "_" + page) or PAGES.get(page)
     if fn:

@@ -949,7 +949,9 @@ export component DialogFrame inherits Rectangle {
     out property <float> shown: arrive.t;
     arrive := Appear { }
     opacity: arrive.t;
-    width: root.shape == "wide" ? (Skin.xmcl ? 800px : 640px) : root.shape == "drawer" ? 420px : root.shape == "sheet" ? 640px : 460px;
+    // the VortexMC layout's dialogs: roomier, with a larger title and a round close button
+    property <bool> cinema: !(Skin.prism || Skin.xmcl || Skin.crit || Skin.leather);
+    width: root.shape == "icons" && root.cinema ? 680px : root.shape == "wide" ? (Skin.xmcl ? 800px : 640px) : root.shape == "drawer" ? 420px : root.shape == "sheet" ? 640px : 460px;
     background: Theme.surface-1;
     border-radius: root.shape == "drawer" || Skin.prism ? 0px : Skin.xmcl ? 32px : Theme.radius-lg;
     border-width: Skin.prism ? 2px : 1phx;
@@ -960,7 +962,7 @@ export component DialogFrame inherits Rectangle {
     // a dialog takes the keyboard when it opens: Tab starts inside it, not on the page behind
     FocusScope { width: 0px; height: 0px; init => { self.focus(); } }
     VerticalLayout {
-        padding: Theme.space-5;
+        padding: root.cinema ? 28px : Theme.space-5;
         spacing: Theme.space-4;
         HorizontalLayout {
             spacing: Theme.space-3;
@@ -976,7 +978,7 @@ export component DialogFrame inherits Rectangle {
                 horizontal-stretch: 1;
                 min-width: 0px; // a long title is cut with an ellipsis, it never widens the dialog
                 alignment: center;
-                Text { overflow: elide; text: root.title; color: Theme.text-1; font-size: Skin.prism ? 15px : Skin.xmcl ? 16px : Theme.fs-lg; font-weight: Skin.prism ? 700 : Skin.xmcl ? 500 : 600; font-family: Skin.prism ? Theme.font-sans : Theme.font-display; vertical-alignment: center; }
+                Text { overflow: elide; text: root.title; color: Theme.text-1; font-size: Skin.prism ? 15px : Skin.xmcl ? 16px : root.cinema ? 22px : Theme.fs-lg; font-weight: Skin.prism ? 700 : Skin.xmcl ? 500 : 600; font-family: Skin.prism ? Theme.font-sans : Theme.font-display; vertical-alignment: center; }
                 if Skin.xmcl && root.subtitle != "": Text { text: root.subtitle; color: Theme.text-2; font-size: Theme.fs-sm; overflow: elide; }
             }
             if Skin.xmcl && root.head-label != "": Rectangle {
@@ -993,6 +995,9 @@ export component DialogFrame inherits Rectangle {
             Rectangle {
                 width: Theme.control-h-sm;
                 height: Theme.control-h-sm;
+                y: root.cinema ? (parent.height - self.height) / 2 : 0px;
+                border-radius: root.cinema ? self.height / 2 : 0px;
+                background: root.cinema ? Theme.surface-2 : transparent;
                 accessible-role: button;
                 accessible-label: root.close-label;
                 Icon { name: "x"; x: (parent.width - self.width) / 2; y: (parent.height - self.height) / 2; tint: Theme.text-2; }

@@ -5,7 +5,7 @@ use serde_json::{json, Map, Value};
 use std::path::{Path, PathBuf};
 use std::sync::{Arc, Mutex};
 use vx_core::fsutil::{inside, read_json_backup, write_json};
-use vx_core::VxResult;
+use vx_core::{VxError, VxResult};
 use vx_game::instances::Instances;
 
 /// A turned-off mod keeps its name with this added; content.json always uses the plain name.
@@ -161,5 +161,52 @@ impl ContentStore {
             .unwrap_or_default();
         out.sort();
         Ok(out)
+    }
+
+    /// Every data pack of every world: a zip, or a folder with a `pack.mcmeta`. Links and hidden names are left alone.
+    pub fn datapacks(&self, id: &str) -> VxResult<Vec<Value>> {
+        let saves = self.instances.game_dir(id)?.join("saves");
+        let mut out = vec![];
+        for world in self.worlds(id)? {
+            let Ok(rd) = std::fs::read_dir(saves.join(&world).join("datapacks")) else {
+                continue;
+            };
+            let mut found: Vec<(String, u64)> = rd
+                .flatten()
+                .filter_map(|e| {
+                    let kind = e.file_type().ok()?;
+                    let name = e.file_name().into_string().ok()?;
+                    let zip = kind.is_file() && name.to_lowercase().ends_with(".zip");
+                    let folder = kind.is_dir() && e.path().join("pack.mcmeta").is_file();
+                    let size = if zip { e.metadata().ok()?.len() } else { 0 };
+                    (!name.starts_with('.') && (zip || folder)).then_some((name, size))
+                })
+                .collect();
+            found.sort_by_key(|(n, _)| n.to_lowercase());
+            out.extend(
+                found
+                    .into_iter()
+                    .map(|(file, size)| json!({"world": world, "file": file, "size": size})),
+            );
+        }
+        Ok(out)
+    }
+
+    /// The path of a data pack the list above holds; any other world or name is refused.
+    pub fn datapack(&self, id: &str, world: &str, file: &str) -> VxResult<std::path::PathBuf> {
+        if !self
+            .datapacks(id)?
+            .iter()
+            .any(|p| p["world"] == world && p["file"] == file)
+        {
+            return Err(VxError::not_found("That data pack is already gone"));
+        }
+        Ok(self
+            .instances
+            .game_dir(id)?
+            .join("saves")
+            .join(world)
+            .join("datapacks")
+            .join(file))
     }
 }

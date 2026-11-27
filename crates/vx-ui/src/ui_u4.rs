@@ -147,7 +147,7 @@ fn rgba_pixels(px: &[u8], w: usize, h: usize) -> Option<SharedPixelBuffer<Rgba8P
     b.make_mut_bytes().copy_from_slice(&px[..w * h * 4]);
     Some(b)
 }
-fn rgba_image(px: &[u8], w: usize, h: usize) -> Image {
+pub(crate) fn rgba_image(px: &[u8], w: usize, h: usize) -> Image {
     rgba_pixels(px, w, h).map_or_else(Image::default, Image::from_rgba8)
 }
 fn s_of<'a>(v: &'a Value, k: &str) -> &'a str {
@@ -3961,9 +3961,7 @@ fn install_icons(win: &AppWindow) {
             },
         ))
     });
-    icons.on_block(|key: SharedString, size: f32| {
-        img(crate::icons::block_svg(&key, size.max(8.0) as u32))
-    });
+    icons.on_block(|key: SharedString, size: f32| crate::icons::block_image(&key, size));
     icons.on_glyph(|id: SharedString, _: f32| img(Some(crate::icons::glyph_svg(&id, "#000000"))));
     icons.on_ring(|p: f32, size: f32| {
         let c = 2.0 * std::f32::consts::PI * 16.0;

@@ -28,6 +28,7 @@ import { U6Host, U6PickView, U6DialogView, U6Data, U6Tag, U6Act, U6ActRow, U6Not
 import { Sfx, Icon, IconSet, TextFocus, PaletteView, MenuRow, TabInfo, PaletteLine, Swatch, VRow } from "kit.slint";
 import { U7Page, PrismAccounts, SData, SNav, SHit } from "settings.slint";
 import { IData, InstancesPage, InstancePage, U5Dialog, U5Toast, U5Menu, IGroup, IAside, IAct, IBadge, IRow, ICard, ICardRow, IFilter, ITile, IKV, IShot, IShotRow, IStep, ILine, IField } from "instances.slint";
+import { VortexInstance } from "vortex_instance.slint";
 import { PagesU4, U4, MarkRow, AcctRow, CardRow, StatRow, StepRow, KV, NoteRow, ChoiceRow, RowMenu, HomeTile } from "pages_u4.slint";
 import "../assets/fonts/inter-latin-wght-normal.ttf";
 import "../assets/fonts/onest-latin-wght-normal.ttf";
@@ -345,7 +346,8 @@ export component AppWindow inherits Window {
                     if IData.page == "instances" && Skin.leather: LeatherInstances { width: parent.width; height: parent.height; }
                     if IData.page == "instances" && CritData.on: CritInstances { }
                     if CritData.new-open: CritNew { width: parent.width; height: parent.height; }
-                    if IData.page == "instance" && !Skin.xmcl && !CritData.on: InstancePage { }
+                    if IData.page == "instance" && !Skin.xmcl && !CritData.on && !IData.grouped: InstancePage { }
+                    if IData.page == "instance" && IData.grouped: VortexInstance { }
                     if IData.page == "instance" && CritData.on && !CritData.new-open: CritInstance { }   // New instance over an instance modal: one modal at a time
                     if IData.page == "instance" && Skin.xmcl: XmclInstance { }
                     if (IData.page == "settings" && !(CritData.on && CritData.frame == "settings")) || IData.page == "security" || IData.page == "design" || IData.page == "themelab": U7Page { }   // U7

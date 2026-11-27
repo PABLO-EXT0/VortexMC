@@ -147,6 +147,23 @@ export global IData {
     in property <string> tab: "overview";
     in property <[TabInfo]> tabs;
     in property <string> tabs-label;
+    // the VortexMC layout's grouped page (vortex_instance.slint): a group is named by its first tab
+    in property <bool> grouped;
+    in property <string> group;
+    in property <[TabInfo]> groups;
+    in property <[TabInfo]> subs; // count -1: none
+    in property <bool> horizon;
+    in property <image> banner;
+    in property <bool> icon-has-pic;
+    in property <image> icon-pic;
+    in property <string> icon-block;
+    in property <string> icon-glyph;
+    in property <string> packs-title;
+    in property <string> packs-sub;
+    in property <string> packs-add;
+    in property <string> packs-empty-title;
+    in property <string> packs-empty;
+    in property <[IRow]> pack-rows;
     // overview
     in property <[ITile]> tiles;
     in property <string> health-title;
@@ -510,7 +527,7 @@ export component RowList inherits Rectangle {
 }
 
 // Small lists inside a scrolling card: every row exists.
-component StaticRows inherits VerticalLayout {
+export component StaticRows inherits VerticalLayout {
     in property <[IRow]> rows;
     in property <string> scope;
     spacing: 0px;
@@ -795,6 +812,57 @@ export component FieldView inherits Rectangle {
             }
             Text { text: ip.shown >= 0 && ip.shown < root.f.options.length ? root.f.options[ip.shown] : ""; color: Theme.text-2; horizontal-alignment: center; height: 20px; }
         }
+        // "Change icon": a preview beside the grid of tiles (label: the instance, hint: what it plays, keys: the tiles)
+        if root.f.kind == "iconpick": pick := HorizontalLayout {
+            spacing: Theme.space-5;
+            property <int> at: max(0, root.f.current);
+            Rectangle {
+                width: 200px;
+                border-radius: Theme.radius;
+                background: Theme.surface-2;
+                VerticalLayout {
+                    padding: Theme.space-4;
+                    spacing: Theme.space-2;
+                    alignment: center;
+                    HorizontalLayout { alignment: center; Image { source: IconSet.block(root.f.keys[pick.at], 112px); width: 112px; height: 112px; accessible-role: image; accessible-label: root.f.options[pick.at]; } }
+                    Text { text: root.f.label; color: Theme.text-1; font-weight: 600; horizontal-alignment: center; overflow: elide; }
+                    if root.f.hint != "": Text { text: root.f.hint; color: Theme.text-3; font-size: Theme.fs-sm; horizontal-alignment: center; overflow: elide; }
+                }
+            }
+            grid := VerticalLayout {
+                spacing: Theme.space-3;
+                alignment: center;
+                Rectangle {
+                    property <length> cell: 84px;
+                    property <length> gap: 12px;
+                    width: self.cell * 4 + self.gap * 3;
+                    height: self.cell * 3 + self.gap * 2;
+                    for o[i] in root.f.options: tile := Rectangle {
+                        property <bool> sel: i == root.f.current;
+                        x: mod(i, 4) * (parent.cell + parent.gap);
+                        y: floor(i / 4) * (parent.cell + parent.gap);
+                        width: parent.cell;
+                        height: parent.cell;
+                        border-radius: 20px;
+                        border-width: 2px;
+                        border-color: self.sel ? Theme.accent : pt.has-hover || pf.has-focus ? Theme.text-3 : transparent;
+                        accessible-role: AccessibleRole.checkbox;
+                        accessible-label: o;
+                        accessible-checkable: true;
+                        accessible-checked: self.sel;
+                        accessible-action-default => { IData.field-chose(root.scope, root.f.key, i); }
+                        Image { source: IconSet.block(root.f.keys[i], 76px); width: 76px; height: 76px; x: 4px; y: 4px; }
+                        if tile.sel: Rectangle { x: parent.width - 18px; y: -4px; width: 22px; height: 22px; border-radius: 11px; background: Theme.accent; Icon { name: "check"; size: 14px; tint: Theme.on-accent; x: 4px; y: 4px; } }
+                        pt := TouchArea { mouse-cursor: pointer; clicked => { IData.field-chose(root.scope, root.f.key, i); } }
+                        pf := FocusScope {
+                            focus-on-click: false;
+                            key-pressed(e) => { if e.text == Key.Return || e.text == " " { IData.field-chose(root.scope, root.f.key, i); return accept; } reject }
+                        }
+                    }
+                }
+                Text { text: root.f.current >= 0 ? root.f.options[root.f.current] : ""; color: Theme.text-2; horizontal-alignment: center; height: 20px; }
+            }
+        }
         // the default look: a radio group with descriptions is a stack of option cards (title, one-line description)
         if root.f.kind == "radio" && root.f.variants.length > 0 && !(Skin.prism && root.setting): VerticalLayout {
             spacing: Theme.space-2;
@@ -838,7 +906,7 @@ export component FieldView inherits Rectangle {
                 oa := TouchArea { enabled: root.f.enabled; mouse-cursor: pointer; clicked => { IData.field-chose(root.scope, root.f.key, i); } }
             }
         }
-        if !(Skin.prism && root.setting && (root.f.kind == "switch" || root.f.kind == "radio")) && !(root.f.kind == "radio" && !(Skin.prism && root.setting) && (root.f.variants.length > 0 || (root.f.keys.length > 0 && root.f.icons.length > 0))) && root.f.kind != "head" && root.f.kind != "note" && root.f.kind != "button" && root.f.kind != "buttons" && root.f.kind != "kv" && root.f.kind != "themes" && root.f.kind != "cards" && root.f.kind != "grid" && root.f.kind != "prot" && root.f.kind != "tile" && root.f.kind != "usage" && root.f.kind != "token" && root.f.kind != "tiles" && root.f.kind != "banner" && root.f.kind != "actions": HorizontalLayout {
+        if !(Skin.prism && root.setting && (root.f.kind == "switch" || root.f.kind == "radio")) && !(root.f.kind == "radio" && !(Skin.prism && root.setting) && (root.f.variants.length > 0 || (root.f.keys.length > 0 && root.f.icons.length > 0))) && root.f.kind != "head" && root.f.kind != "note" && root.f.kind != "button" && root.f.kind != "buttons" && root.f.kind != "kv" && root.f.kind != "themes" && root.f.kind != "cards" && root.f.kind != "grid" && root.f.kind != "prot" && root.f.kind != "tile" && root.f.kind != "usage" && root.f.kind != "token" && root.f.kind != "tiles" && root.f.kind != "banner" && root.f.kind != "actions" && root.f.kind != "iconpick": HorizontalLayout {
             spacing: root.stack ? 0px : Theme.space-4;
             // XMCL (Settingsmenu.png): a green glyph before the title, which is medium weight
             if Skin.xmcl && root.setting && root.f.icon != "": Icon { name: root.f.icon; size: 16px; tint: Theme.accent; y: (parent.height - self.height) / 2 - (root.f.hint != "" ? 9px : 0px); }
@@ -1464,6 +1532,8 @@ export component ServersCard inherits Card {
 
 // .worlds-split: from 960 px the worlds take 3 parts and the backups 2, behind a hairline.
 export component WorldsTab inherits Flickable {
+    // the VortexMC page has the servers under a tab of their own
+    in property <bool> show-servers: true;
     property <bool> split: root.width >= 960px;
     content-height: col.preferred-height + Theme.space-4;
     col := VerticalLayout {
@@ -1492,7 +1562,7 @@ export component WorldsTab inherits Flickable {
                 BackupList { alignment: start; }
             }
         }
-        ServersCard { }
+        if root.show-servers: ServersCard { }
     }
 }
 
@@ -1530,7 +1600,10 @@ component ConsoleTab inherits VerticalLayout {
             Switch { checked: IData.console-follow; label: IData.console-follow-label; y: (parent.height - self.height) / 2; toggled(on) => { IData.toggled("console", "follow", on); } }
             Text { text: IData.console-follow-label; color: Theme.text-2; vertical-alignment: center; }
         }
-        Btn { label: IData.console-export; icon: "download"; size: "sm"; clicked => { IData.act("console", "", "export"); } }
+        VerticalLayout {
+            alignment: Skin.prism || Skin.xmcl || Skin.crit || Skin.leather ? start : center;
+            Btn { label: IData.console-export; icon: "download"; size: "sm"; clicked => { IData.act("console", "", "export"); } }
+        }
     }
     if IData.console-empty-title != "": Rectangle {
         vertical-stretch: 1;
@@ -1717,6 +1790,8 @@ export component SheetTab inherits Flickable {
     in property <[IGroup]> groups;
     in property <string> scope;
     in property <length> max-w: 100000px;
+    // the VortexMC page: every control in one fixed column, as on the Settings page
+    in property <bool> columns: false;
     content-height: col.preferred-height + Theme.space-6;
     col := VerticalLayout {
         width: min(root.width, root.max-w);
@@ -1734,7 +1809,7 @@ export component SheetTab inherits Flickable {
                         Icon { x: 0px; y: 6px; name: gi == 0 ? "settings" : gi == 1 ? "cpu" : "sliders-horizontal"; size: 28px; tint: Theme.accent; }
                         Text { x: 40px; width: parent.width - 40px; height: parent.height; text: g.title; color: Theme.text-1; font-size: 22px; font-weight: 400; vertical-alignment: center; accessible-role: AccessibleRole.text; }
                     }
-                    for f in g.fields: FieldView { f: f; scope: root.scope; sheet: true; }
+                    for f in g.fields: FieldView { f: f; scope: root.scope; sheet: true; setting: root.columns; ctl-w: root.width >= 900px ? 352px : 256px; }
                 }
             }
         }

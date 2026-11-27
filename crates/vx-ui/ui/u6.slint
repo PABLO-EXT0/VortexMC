@@ -25,6 +25,8 @@ export struct U6Filt { id: string, kind: string, heading: string, value: string,
 
 export global U6Data {
     in property <string> page; // "" | discover | packs | trash
+    // drawn inside the instance page: no page margins of its own
+    in property <bool> embedded;
     in property <string> heading;
     in property <string> subheading;
     in property <[U6Act]> toolbar;
@@ -239,6 +241,8 @@ component RowIcon inherits Rectangle {
 
 component U6RowView inherits Rectangle {
     in property <U6Row> r;
+    // the VortexMC layout names a row's tick box for screen readers only: the row's title says what it is
+    out property <bool> cinema: !(Skin.prism || Skin.xmcl || Skin.crit || Skin.leather);
     callback act(string, string);
     background: root.r.kind == "row" ? Theme.surface-1 : transparent;
     border-radius: Skin.prism ? 0px : Theme.radius-sm;
@@ -276,9 +280,9 @@ component U6RowView inherits Rectangle {
     if root.r.kind == "row" && !Skin.prism: HorizontalLayout {
         padding: Theme.space-3;
         spacing: Theme.space-3;
-        if root.r.selectable: Check { checked: root.r.selected; label: root.r.toggle-label; toggled(on) => { root.act("select", root.r.id + (on ? "|1" : "|0")); } }
+        if root.r.selectable: VerticalLayout { alignment: root.cinema ? center : start; Check { bare: root.cinema; checked: root.r.selected; label: root.r.toggle-label; toggled(on) => { root.act("select", root.r.id + (on ? "|1" : "|0")); } } }
         if root.r.rank != "": Text { text: root.r.rank; color: Theme.text-3; vertical-alignment: center; min-width: 20px; }
-        if root.r.toggle != "": Check { checked: root.r.toggle == "on"; label: root.r.toggle-label; toggled(on) => { root.act("toggle", root.r.id + (on ? "|1" : "|0")); } }
+        if root.r.toggle != "": VerticalLayout { alignment: root.cinema ? center : start; Check { bare: root.cinema; checked: root.r.toggle == "on"; label: root.r.toggle-label; toggled(on) => { root.act("toggle", root.r.id + (on ? "|1" : "|0")); } } }
         if root.r.has-thumb || root.r.letter != "" || root.r.glyph != "": RowIcon { r: root.r; size: 44px; y: (parent.height - self.height) / 2; }
         VerticalLayout {
             alignment: center;
@@ -639,7 +643,7 @@ component SortBtn inherits Rectangle {
 }
 
 // A row of pills, one pressed (the Cinema arrangement's segmented control). Left and Right move the choice.
-component Pills inherits Rectangle {
+export component Pills inherits Rectangle {
     in property <[TabInfo]> items;
     in property <string> current;
     in property <string> label;
@@ -748,13 +752,13 @@ export component U6Host inherits Rectangle {
     // a short window keeps its height for the results: the filter card waits behind a button
     property <bool> tall: root.height >= 620px;
     if !(Skin.xmcl && U6Data.page == "discover" && U6Data.xd-on): VerticalLayout {
-        padding: Skin.prism ? 8px : Theme.space-5;
+        padding: U6Data.embedded ? 0px : Skin.prism ? 8px : Theme.space-5;
         // the default look scrolls to the window's bottom edge
         padding-bottom: !(Skin.prism || Skin.xmcl || Skin.crit || Skin.leather) ? 0px : Skin.prism ? 8px : Theme.space-5;
         // the Horizon pages are a 1100 px column, centred (the web page width cap)
         // Discover shares Home's 24 px line with the top bar
-        padding-left: Skin.prism ? 8px : U6Data.page == "horizon" ? max(Theme.space-5, (parent.width - 1100px) / 2) : U6Data.page == "discover" ? 24px : Theme.space-5;
-        padding-right: Skin.prism ? 8px : U6Data.page == "horizon" ? max(Theme.space-5, (parent.width - 1100px) / 2) : U6Data.page == "discover" ? 24px : Theme.space-5;
+        padding-left: U6Data.embedded ? 0px : Skin.prism ? 8px : U6Data.page == "horizon" ? max(Theme.space-5, (parent.width - 1100px) / 2) : U6Data.page == "discover" ? 24px : Theme.space-5;
+        padding-right: U6Data.embedded ? 0px : Skin.prism ? 8px : U6Data.page == "horizon" ? max(Theme.space-5, (parent.width - 1100px) / 2) : U6Data.page == "discover" ? 24px : Theme.space-5;
         spacing: Skin.prism ? 6px : Theme.space-3;
         if U6Data.back-label != "": Rectangle {
             height: Skin.prism ? 30px : 44px;
@@ -957,7 +961,7 @@ export component U6Host inherits Rectangle {
                         y: r.y;
                         width: r.w;
                         height: r.h;
-                        if r.card == 0: U6RowView { r: r; width: parent.width; height: parent.height; act(id, key) => { U6Data.act("row." + id, key, ""); } }
+                        if r.card == 0: U6RowView { r: r; width: parent.width; height: parent.height - (self.cinema && r.kind == "row" ? Theme.space-2 : 0px); y: 0px; act(id, key) => { U6Data.act("row." + id, key, ""); } }
                         if r.card > 0: U6CardRowView { r: r; width: parent.width; height: parent.height; act(id, key) => { U6Data.act("row." + id, key, ""); } }
                     }
                     if U6Data.more-label != "": Btn { x: (parent.width - self.width) / 2; y: max(U6Data.cards-total, U6Data.rows-total) + 8px; label: U6Data.more-label; clicked => { U6Data.act("more", "", ""); } }

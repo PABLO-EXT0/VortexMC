@@ -1359,7 +1359,7 @@ component RecentTile inherits Tile {
                     background: t.has-pic || t.block != "" ? transparent : Theme.accent-soft;
                     border-radius: 16px;
                     if t.has-pic: Image { source: t.pic; width: parent.width; height: parent.height; image-fit: cover; image-rendering: pixelated; }
-                    if !t.has-pic && t.block != "": Image { source: IconSet.block(t.block, root.pic); width: parent.width; height: parent.height; image-rendering: pixelated; }
+                    if !t.has-pic && t.block != "": Image { source: IconSet.block(t.block, root.pic); width: parent.width; height: parent.height; image-rendering: Skin.prism || Skin.xmcl || Skin.crit || Skin.leather ? pixelated : smooth; }
                     if !t.has-pic && t.block == "": Icon { name: t.glyph; size: root.pic * 0.5; tint: Theme.accent-text; x: (parent.width - self.width) / 2; y: (parent.height - self.height) / 2; }
                 }
             }

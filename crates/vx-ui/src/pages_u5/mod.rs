@@ -68,6 +68,20 @@ thread_local! {
     static NEXT: std::cell::Cell<u64> = const { std::cell::Cell::new(0) };
     static WAITING: RefCell<Pending> = RefCell::new(HashMap::new());
     static CTL: RefCell<Option<Rc<RefCell<Ctl>>>> = const { RefCell::new(None) };
+    /// Tests without an event loop (`testing::open`): calls are made at once and their answers wait here.
+    static ANSWERS: RefCell<Option<Vec<(u64, Result<Value, ApiError>)>>> = const { RefCell::new(None) };
+}
+
+/// A call's answer reaches whoever waits for it, unless they asked from a page already left.
+fn answered(id: u64, r: Result<Value, ApiError>) {
+    let Some((tok, scoped, then)) = WAITING.with(|w| w.borrow_mut().remove(&id)) else {
+        return;
+    };
+    with_ctl(|c| {
+        if !scoped || c.token == tok {
+            then(c, r);
+        }
+    });
 }
 
 /// A click on a layout's bar button (XMCL's system bar uses the same ids as Prism's toolbar).
@@ -194,17 +208,17 @@ impl Ctl {
             v
         });
         WAITING.with(|w| w.borrow_mut().insert(id, (tok, scoped, Box::new(then))));
-        self.core.bridge.spawn(call.name, call.args, move |r| {
-            let _ = slint::invoke_from_event_loop(move || {
-                let Some((tok, scoped, then)) = WAITING.with(|w| w.borrow_mut().remove(&id)) else {
-                    return;
-                };
-                with_ctl(|c| {
-                    if !scoped || c.token == tok {
-                        then(c, r);
-                    }
-                });
+        if ANSWERS.with(|a| a.borrow().is_some()) {
+            let r = self.core.bridge.call(call.name, call.args);
+            ANSWERS.with(|a| {
+                a.borrow_mut()
+                    .iter_mut()
+                    .for_each(|v| v.push((id, r.clone())))
             });
+            return;
+        }
+        self.core.bridge.spawn(call.name, call.args, move |r| {
+            let _ = slint::invoke_from_event_loop(move || answered(id, r));
         });
     }
 
@@ -442,9 +456,7 @@ pub fn install(win: &AppWindow, core: Arc<Core>, data_dir: PathBuf) {
             },
         ))
     });
-    d.on_block(|key: SharedString, size: f32| {
-        svg_image(crate::icons::block_svg(&key, size.max(8.0) as u32))
-    });
+    d.on_block(|key: SharedString, size: f32| crate::icons::block_image(&key, size));
     d.on_glyph(|id: SharedString, _: f32| svg_image(Some(crate::icons::glyph_svg(&id, "#000000"))));
     d.on_ring(|p: f32, size: f32| {
         let c = 2.0 * std::f32::consts::PI * 16.0;
@@ -831,6 +843,29 @@ pub mod testing {
     /// Close the open dialog as the close button would.
     pub fn close_dialog() {
         with_ctl(|c| c.dialog_close());
+    }
+
+    /// Open the Instance page on `tab` through the controller itself, every call answered before this returns.
+    pub fn open(id: &str, tab: &str, width: f32) {
+        ANSWERS.with(|a| *a.borrow_mut() = Some(vec![]));
+        let query = [("id", id), ("tab", tab)]
+            .into_iter()
+            .map(|(k, v)| (k.to_string(), v.to_string()))
+            .collect();
+        with_ctl(|c| {
+            c.width = width;
+            c.mount("instance", &query);
+        });
+        loop {
+            let next = ANSWERS.with(|a| a.borrow_mut().as_mut().and_then(Vec::pop));
+            let Some((id, r)) = next else { break };
+            answered(id, r);
+        }
+        ANSWERS.with(|a| *a.borrow_mut() = None);
+    }
+
+    pub fn icon_dialog(id: &str) {
+        with_ctl(|c| c.icon_dialog(id, "grass"));
     }
 
     pub fn scroll_mods(top: f32, view: f32) {

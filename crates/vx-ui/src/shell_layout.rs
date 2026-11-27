@@ -114,10 +114,34 @@ pub fn prism_landing(hash: &str) -> String {
     }
 }
 
-/// `prism_landing` when the Prism layout is on, the hash as it is otherwise.
+/// The VortexMC layout manages an instance's content on its own page: the packs page and a Horizon instance's mods page
+/// are its Content tab there.
+pub fn unified_landing(hash: &str) -> String {
+    if let Some(rest) = hash.strip_prefix("#/horizon?instance=") {
+        if !rest.is_empty() {
+            return format!("#/instance?id={rest}&tab=mods");
+        }
+    }
+    if let Some(q) = hash.strip_prefix("#/packs?") {
+        let part = |k: &str| q.split('&').find_map(|p| p.strip_prefix(k));
+        if let Some(id) = part("id=") {
+            let tab = if part("tab=") == Some("shader") {
+                "shaderpacks"
+            } else {
+                "resourcepacks"
+            };
+            return format!("#/instance?id={id}&tab={tab}");
+        }
+    }
+    hash.into()
+}
+
+/// Where a link really goes in the layout on screen.
 pub fn landing(hash: &str) -> String {
     if STATE.with(|s| s.borrow().layout == "prismlayout") {
         prism_landing(hash)
+    } else if crate::u6host::unified() {
+        unified_landing(hash)
     } else {
         hash.into()
     }
@@ -931,4 +955,20 @@ fn paint_skin(
     g.set_group_h(k.group_h as f32);
     g.set_side_w(k.side_w as f32);
     g.set_row_h(k.row_h as f32);
+}
+
+#[cfg(test)]
+mod landing_tests {
+    #[test]
+    fn content_links_open_the_instance_page() {
+        let f = super::unified_landing;
+        assert_eq!(f("#/horizon?instance=a1"), "#/instance?id=a1&tab=mods");
+        assert_eq!(f("#/packs?id=a1"), "#/instance?id=a1&tab=resourcepacks");
+        assert_eq!(
+            f("#/packs?id=a1&tab=shader"),
+            "#/instance?id=a1&tab=shaderpacks"
+        );
+        assert_eq!(f("#/horizon"), "#/horizon");
+        assert_eq!(f("#/horizon?tab=server"), "#/horizon?tab=server");
+    }
 }

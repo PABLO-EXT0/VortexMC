@@ -140,6 +140,56 @@ pub fn block_svg(key: &str, size: u32) -> Option<String> {
     Some(s)
 }
 
+/// The VortexMC layout's tiles (`tools/preview/icon_art.py`).
+fn tile_png(key: &str) -> Option<&'static [u8]> {
+    macro_rules! tiles {
+        ($($k:literal),*) => {
+            match key {
+                $($k => Some(&include_bytes!(concat!("../assets/blocks/", $k, ".png"))[..]),)*
+                _ => None,
+            }
+        };
+    }
+    tiles!(
+        "workbench",
+        "enchanter",
+        "chest",
+        "furnace",
+        "grass",
+        "dirt",
+        "stone",
+        "ore",
+        "crate",
+        "bookshelf",
+        "lantern",
+        "anvil"
+    )
+}
+
+/// A tile at twice the size it is shown at (the software renderer shrinks it without smoothing).
+fn tile(key: &str, size: f32) -> Option<slint::Image> {
+    let src = image::load_from_memory(tile_png(key)?).ok()?.to_rgba8();
+    let side = ((size * 2.0) as u32).clamp(16, src.width());
+    let out = image::imageops::resize(&src, side, side, image::imageops::FilterType::Triangle);
+    Some(slint::Image::from_rgba8(slint::SharedPixelBuffer::<
+        slint::Rgba8Pixel,
+    >::clone_from_slice(
+        &out, side, side
+    )))
+}
+
+/// The picture of a block icon: the VortexMC layout's tile, else the pixel art.
+pub fn block_image(key: &str, size: f32) -> slint::Image {
+    if crate::u6host::unified() {
+        if let Some(i) = tile(key, size) {
+            return i;
+        }
+    }
+    block_svg(key, size.max(8.0) as u32)
+        .and_then(|s| slint::Image::load_from_svg_data(s.as_bytes()).ok())
+        .unwrap_or_default()
+}
+
 /// skyline.js `hash`: FNV-1a over the code points.
 pub fn hash(text: &str) -> u32 {
     let mut x: u32 = 2166136261;
@@ -240,6 +290,7 @@ mod tests {
     #[test]
     fn twelve_blocks_match_block_icons_js() {
         assert_eq!(block_keys().len(), 12);
+        assert!(block_keys().iter().all(|k| tile(k, 32.0).is_some()));
         assert_eq!(&block_keys()[..3], &["workbench", "enchanter", "chest"]);
         let s = block_svg("grass", 24).unwrap();
         assert!(

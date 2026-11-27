@@ -1006,7 +1006,12 @@ impl Discover {
 
     /// The "more" menu of a card: Versions, and View online when the hit has a page.
     pub fn more_menu(&self, hit: &Value) -> Vec<(&'static str, String)> {
-        let mut v = vec![("versions", t("discover.versions"))];
+        let first = if s(hit, "source") == "horizon" {
+            ("details", t("hmods.details"))
+        } else {
+            ("versions", t("discover.versions"))
+        };
+        let mut v = vec![first];
         if !s(hit, "page").is_empty() {
             v.push(("view_online", t("discover.view_online")));
         }

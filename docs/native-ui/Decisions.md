@@ -847,3 +847,36 @@ which keep their Discover (including the separate Horizon page of a Horizon inst
   tests with `VX_REQUIRE_ORACLE=1`: 1743 passed, 0 failed, 1 ignored. No app build, no real window, no live sites;
   shots (`shots/redesign-stage2/`) are preview renders with mock data.
 
+
+## 2026-11-27 Redesign stage 3: instance pages (`claude/redesign-stage3-5d7396`)
+Page pattern: Detail (header, tabs, body). VortexMC layout only (`IData.grouped`); Prism, XMCL, Crit and Leather keep
+their instance pages, and 28 preview shots of them (dark and light) are pixel-identical to stage 2.
+- **Page:** `ui/vortex_instance.slint`. A header picture (the loader's Home scene, scrimmed), icon tile, name, state,
+  "..." and Play; five groups as pills (Overview, Content, Saves, Diagnostics, Settings) and the group's tabs under them.
+  The tab bodies are the existing ones; old links (`?tab=worlds`, `focus=console`) still open the same tab.
+- **Content:** Mods, Resource packs, Shaders, Data packs, each with a count. Resource packs, shaders and a Horizon
+  instance's Mods tab are the existing Packs and Horizon pages drawn inside the tab (same controllers, same trust gate,
+  nothing builds by itself). The Packs and `#/horizon?instance=` addresses now open this page, so "Open instance" in the
+  Horizon alert lands on Content. The Mods tab's "Open packs" card is gone.
+- **Data packs:** new Rust bridge methods `list_datapacks` and `remove_datapack` (Python has neither). Listed by world;
+  zips and folders with a `pack.mcmeta`; removal goes to the trash with Undo and waits while the game runs. Adding goes to
+  Discover, which asks which world. No on/off switch and no "add a file" for data packs.
+- **Horizon:** no Data packs tab (the backend refuses Java content for Horizon) and no Servers tab (as before). The mods
+  tab shows what the Horizon instance page showed: version and channel, update, build and rebuild, mods, sets, configs.
+- **Change icon:** the twelve block tiles of the mockup (`assets/blocks`, `tools/preview/icon_art.py`) beside a preview;
+  nothing changes before "Use this icon". The tiles replace the flat pixel blocks everywhere in this layout. The sixteen
+  line glyphs are no longer offered here (an instance already using one keeps it).
+- **Dialogs:** in this layout the shared dialog frame has more padding, a larger title and a round close button.
+- **Discover (stage 2 findings):** Horizon cards are "Install" (with icon) and "..." (Details, View online), so the
+  download count fits; every card's Install is the primary button with the icon; the dialog that offers "Add anyway" is
+  titled "Add X anyway?", a refusal stays "Cannot add X".
+- **Audit** (VectorLab `ux-audit`, `spacing`, `page-patterns`, on preview renders). Fixed: header icon sat at the top
+  while the text sat at the bottom; the name and meta were faint on a bright sky; the state chip was unreadable on the
+  picture in the light theme; pack rows printed "Turn on <name>" beside the box and touched each other; tick boxes sat at
+  the top of their rows; the console's Export button was off the toolbar line; settings fields had a different width on
+  every row; mod rows used the old 1100 px cap to decide when to wrap.
+- **Checked so far (WIP, stopped at 23:28 for the owner's shutdown):** `cargo check -p vx-ui -p vx-content` passed
+  before the layout-check hooks and later small edits; `cargo fmt --check` and `check_cases.py` pass. **Not run:** the
+  layout check (its build was stopped unfinished), clippy, the workspace tests, `uiledger check`. No app build, no real
+  window; shots (`shots/redesign-stage3/`) are preview renders with mock data. After the first layout build failed on
+  one type error in a test hook, the fix has not been compiled.
