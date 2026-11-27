@@ -4,6 +4,7 @@
 
 use super::{model, ss, Ctl};
 use crate::layout_pages::{keys::Mods, keys::TypeAhead, prism};
+use crate::models::{equal, sync};
 use crate::shell::ui::{Bodies, IData, PRow, PTile, Skin};
 use crate::tile_view::{self, Act, Keys, Metrics};
 use slint::ComponentHandle;
@@ -103,7 +104,18 @@ impl Ctl {
             .collect();
         v.layout = lay.clone();
         let b = w.global::<Bodies>();
-        b.set_rows(model(rows));
+        b.set_rows(sync(
+            b.get_rows(),
+            rows,
+            |o, n| {
+                equal(&o.tiles, &n.tiles, |a, b| a == b)
+                    && PRow {
+                        tiles: o.tiles.clone(),
+                        ..n.clone()
+                    } == *o
+            },
+            |_, _| true,
+        ));
         b.set_total(lay.total);
         b.set_empty_text(ss(&crate::i18n::t("prismlayout.no_instances")));
         self.paint_selection();

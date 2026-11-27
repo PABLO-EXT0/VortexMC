@@ -3,6 +3,7 @@
 use super::{model, ss, Ctl, FieldEv};
 use crate::kit::play::{self, Inst};
 use crate::kit::tasks::parse_tasks;
+use crate::models::put;
 use crate::shell::ui::{IData, IStep, ITile, TabInfo, IKV};
 use crate::u5::{self, header, mods, overview, pics, screenshots, views, worlds};
 use serde_json::Value;
@@ -171,8 +172,16 @@ impl Ctl {
                 if weak.upgrade().is_some() {
                     super::with_ctl(|c| {
                         let running = c.page.as_ref().is_some_and(|p| c.running(&p.id));
-                        if running {
+                        // the clock is on the header. The console also moves on its own, Prism draws it inside its tab,
+                        // and XMCL's header counts come from the Overview tab: those draw the whole page.
+                        let whole = c.page.as_ref().is_some_and(|p| p.tab == "console")
+                            || crate::skin::prism_on()
+                            || c.ui()
+                                .is_some_and(|w| w.global::<crate::shell::ui::Skin>().get_xmcl());
+                        if running && whole {
                             c.render_instance();
+                        } else if running {
+                            c.render_plate();
                         }
                         c.poll_shots();
                     });
@@ -231,6 +240,31 @@ impl Ctl {
     }
 
     pub fn render_instance(&mut self) {
+        self.render_plate();
+        let Some(tab) = self.page.as_ref().map(|p| p.tab) else {
+            return;
+        };
+        match tab {
+            "overview" => self.render_overview(),
+            "mods" if crate::skin::prism_on() => self.render_prism_tab(),
+            "mods" => self.render_mods(),
+            "worlds" | "servers" if crate::skin::prism_on() => self.render_prism_tab(),
+            "worlds" => self.render_worlds(),
+            "screenshots" => self.render_shots(),
+            "console" => self.render_console(),
+            "health" => self.render_health(),
+            "settings" => self.render_settings(),
+            "appearance" => self.render_appearance(),
+            "version" | "resourcepacks" | "shaderpacks" | "notes" => self.render_prism_tab(),
+            "servers" => self.render_worlds(),
+            "modpack" => self.render_mods(),
+            "performance" => self.render_settings(),
+            _ => {}
+        }
+    }
+
+    /// The page's header and tab strip.
+    fn render_plate(&mut self) {
         let Some(w) = self.ui() else { return };
         let Some(p) = self.page.as_ref() else { return };
         let d = w.global::<IData>();
@@ -302,26 +336,9 @@ impl Ctl {
             })
             .collect();
         let tabs = self.prism_tabs(&w, tabs, &plate.name, &plate.sub, self.running(id));
-        d.set_tabs(model(tabs));
+        d.set_tabs(put(d.get_tabs(), tabs));
         d.set_tabs_label(ss(&crate::i18n::t("instance.sections")));
         d.set_tab(ss(p.tab));
-        match p.tab {
-            "overview" => self.render_overview(),
-            "mods" if crate::skin::prism_on() => self.render_prism_tab(),
-            "mods" => self.render_mods(),
-            "worlds" | "servers" if crate::skin::prism_on() => self.render_prism_tab(),
-            "worlds" => self.render_worlds(),
-            "screenshots" => self.render_shots(),
-            "console" => self.render_console(),
-            "health" => self.render_health(),
-            "settings" => self.render_settings(),
-            "appearance" => self.render_appearance(),
-            "version" | "resourcepacks" | "shaderpacks" | "notes" => self.render_prism_tab(),
-            "servers" => self.render_worlds(),
-            "modpack" => self.render_mods(),
-            "performance" => self.render_settings(),
-            _ => {}
-        }
     }
 
     fn render_overview(&mut self) {

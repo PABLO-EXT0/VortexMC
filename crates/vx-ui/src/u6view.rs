@@ -3,7 +3,8 @@
 //! rows in a grid and variable list rows by offsets), pictures are decoded at display size into a byte-bounded cache and
 //! looked up while drawing, so RSS follows what is on screen, not the length of the result list.
 
-use crate::imgcache::{fit, shrink, ImageCache, Pixels, DEFAULT_BUDGET};
+use crate::imgcache::{fit, shrink, Entry, ImageCache, Pixels, DEFAULT_BUDGET};
+use crate::models::{equal, put, sync};
 pub use crate::pages::snap::*;
 use crate::shell::ui::{
     AppWindow, TabInfo, U6Act, U6ActRow, U6Block, U6Card, U6Data, U6Filt, U6Notice, U6Row, U6Tag,
@@ -11,6 +12,7 @@ use crate::shell::ui::{
 use slint::{
     ComponentHandle, Image, ModelRc, Rgba8Pixel, SharedPixelBuffer, SharedString, VecModel,
 };
+use std::collections::HashMap;
 
 pub const OVERSCAN_ROWS: usize = 1;
 /// Pictures are decoded for a 48 px box at up to 2x scale.
@@ -68,12 +70,15 @@ fn act_rows(acts: &[ActSpec], width: f32) -> ModelRc<U6ActRow> {
 /// Pictures: decoded off the UI thread into the bounded cache.
 pub struct Icons {
     pub cache: ImageCache,
+    /// The pictures on screen: one `Image` per key, so an unchanged row compares equal and its pixels are copied once.
+    shown: HashMap<String, Image>,
 }
 
 impl Default for Icons {
     fn default() -> Self {
         Self {
             cache: ImageCache::new(DEFAULT_BUDGET),
+            shown: HashMap::new(),
         }
     }
 }
@@ -97,19 +102,84 @@ fn to_image(p: &Pixels) -> Image {
     ))
 }
 
+/// The picture for `key`: the one from the last draw (`old`), else made from the cache; a key not fetched yet is `missing`.
+fn picture(
+    icons: &mut Icons,
+    old: &HashMap<String, Image>,
+    key: &str,
+    missing: &mut Vec<String>,
+) -> Option<Image> {
+    if let Some(i) = icons.shown.get(key) {
+        return Some(i.clone());
+    }
+    let made = match icons.cache.get(key) {
+        Some(Entry::Ready(p)) => old.get(key).cloned().unwrap_or_else(|| to_image(p)),
+        Some(Entry::Failed) => return None,
+        None => {
+            missing.push(key.into());
+            return None;
+        }
+    };
+    icons.shown.insert(key.into(), made.clone());
+    Some(made)
+}
+
 fn model<T: Clone + 'static>(v: Vec<T>) -> ModelRc<T> {
     ModelRc::new(VecModel::from(v))
 }
 
+fn tag_list(v: &[(String, String)]) -> Vec<U6Tag> {
+    v.iter()
+        .map(|(k, t)| U6Tag {
+            kind: k.as_str().into(),
+            text: t.as_str().into(),
+        })
+        .collect()
+}
+
 fn tags(v: &[(String, String)]) -> ModelRc<U6Tag> {
-    model(
-        v.iter()
-            .map(|(k, t)| U6Tag {
-                kind: k.as_str().into(),
-                text: t.as_str().into(),
-            })
-            .collect(),
-    )
+    model(tag_list(v))
+}
+
+fn same_card(a: &U6Card, b: &U6Card) -> bool {
+    equal(&a.tags, &b.tags, |x, y| x == y)
+        && equal(&a.acts, &b.acts, |x, y| x == y)
+        && U6Card {
+            tags: a.tags.clone(),
+            acts: a.acts.clone(),
+            ..b.clone()
+        } == *a
+}
+
+fn same_act_row(a: &U6ActRow, b: &U6ActRow) -> bool {
+    equal(&a.items, &b.items, |x, y| x == y)
+}
+
+fn same_row(a: &U6Row, b: &U6Row) -> bool {
+    equal(&a.badges, &b.badges, |x, y| x == y)
+        && equal(&a.acts, &b.acts, |x, y| x == y)
+        && equal(&a.tabs, &b.tabs, |x, y| x == y)
+        && equal(&a.act_rows, &b.act_rows, same_act_row)
+        && U6Row {
+            badges: a.badges.clone(),
+            acts: a.acts.clone(),
+            tabs: a.tabs.clone(),
+            act_rows: a.act_rows.clone(),
+            ..b.clone()
+        } == *a
+}
+
+fn sync_cards(old: ModelRc<U6Card>, new: Vec<U6Card>) -> ModelRc<U6Card> {
+    sync(old, new, same_card, |a, b| a.key == b.key)
+}
+
+/// The kept button rows when they say the same thing.
+fn keep_rows(old: ModelRc<U6ActRow>, new: ModelRc<U6ActRow>) -> ModelRc<U6ActRow> {
+    if equal(&old, &new, same_act_row) {
+        old
+    } else {
+        new
+    }
 }
 
 /// A pictureless row's tile colour: one of eight, picked from its title so a name keeps its colour.
@@ -143,18 +213,13 @@ fn glyph(title: &str) -> SharedString {
 fn card_of(
     spec: &CardSpec,
     icons: &mut Icons,
+    old: &HashMap<String, Image>,
     missing: &mut Vec<String>,
     (x, y, w, h): (f32, f32, f32, f32),
 ) -> U6Card {
-    let pic = (!spec.icon_url.is_empty()).then(|| match icons.cache.get(&spec.icon_url) {
-        Some(crate::imgcache::Entry::Ready(p)) => Some(to_image(p)),
-        Some(crate::imgcache::Entry::Failed) => None,
-        None => {
-            missing.push(spec.icon_url.clone());
-            None
-        }
-    });
-    let pic = pic.flatten();
+    let pic = (!spec.icon_url.is_empty())
+        .then(|| picture(icons, old, &spec.icon_url, missing))
+        .flatten();
     // Leather's card: "by author" on its own line, the download count (number only) under the summary
     let (meta, age) = if crate::skin::leather_on() {
         let mut p = spec.meta.split(" \u{b7} ");
@@ -197,13 +262,12 @@ pub struct Window {
     pub rows_total: f32,
     /// Picture keys wanted but not in the cache yet.
     pub missing: Vec<String>,
-    /// First and last row and card drawn, and the page width (row heights follow it).
-    pub range: [usize; 5],
 }
 
 /// The slice of the lists at `scroll` in a `w` x `h` view.
 pub fn window(snap: &Snap, scroll: f32, w: f32, h: f32, icons: &mut Icons) -> Window {
     let mut missing = vec![];
+    let old = std::mem::take(&mut icons.shown);
     // Leather: cards 3 across (2 below 640 px) and 206 px high (Reference/Addons.png)
     let leather = crate::skin::leather_on();
     // Prism: one column of 58 px rows (the resource browser's list)
@@ -237,6 +301,7 @@ pub fn window(snap: &Snap, scroll: f32, w: f32, h: f32, icons: &mut Icons) -> Wi
             cards.push(card_of(
                 spec,
                 icons,
+                &old,
                 &mut missing,
                 (c as f32 * (cw + GAP), gr as f32 * step, cw, card_h),
             ));
@@ -245,7 +310,7 @@ pub fn window(snap: &Snap, scroll: f32, w: f32, h: f32, icons: &mut Icons) -> Wi
     let (trend, latest) = snap.xd.as_ref().map_or((vec![], vec![]), |x| {
         let mut one = |v: &[CardSpec]| {
             v.iter()
-                .map(|c| card_of(c, icons, &mut missing, (0.0, 0.0, 0.0, 0.0)))
+                .map(|c| card_of(c, icons, &old, &mut missing, (0.0, 0.0, 0.0, 0.0)))
                 .collect::<Vec<_>>()
         };
         (one(&x.trend), one(&x.latest))
@@ -258,22 +323,12 @@ pub fn window(snap: &Snap, scroll: f32, w: f32, h: f32, icons: &mut Icons) -> Wi
     let shown: Vec<usize> = (0..snap.rows.len())
         .filter(|&i| lay[i].y + lay[i].h >= lo && lay[i].y <= hi)
         .collect();
-    let (rf, rl) = (
-        shown.first().copied().unwrap_or(0),
-        shown.last().map_or(0, |l| l + 1),
-    );
     let mut rows = vec![];
     for &i in &shown {
         let r = &snap.rows[i];
-        let pic = (!r.thumb.is_empty()).then(|| match icons.cache.get(&r.thumb) {
-            Some(crate::imgcache::Entry::Ready(p)) => Some(to_image(p)),
-            Some(_) => None,
-            None => {
-                missing.push(r.thumb.clone());
-                None
-            }
-        });
-        let pic = pic.flatten();
+        let pic = (!r.thumb.is_empty())
+            .then(|| picture(icons, &old, &r.thumb, &mut missing))
+            .flatten();
         rows.push(U6Row {
             id: r.id.as_str().into(),
             kind: r.kind.as_str().into(),
@@ -329,11 +384,11 @@ pub fn window(snap: &Snap, scroll: f32, w: f32, h: f32, icons: &mut Icons) -> Wi
         rows,
         rows_total: y,
         missing,
-        range: [rf, rl, first, last, w.round() as usize],
     }
 }
 
-/// Write a snapshot and its window into the `U6Data` global.
+/// Write a snapshot and its window into the `U6Data` global. Models are updated in place (`models::sync`): a scroll or a
+/// picture arriving repaints only what it changed.
 pub fn apply(
     win: &AppWindow,
     snap: &Snap,
@@ -342,30 +397,17 @@ pub fn apply(
     h: f32,
     icons: &mut Icons,
 ) -> Vec<String> {
-    apply_with(win, snap, scroll, w, h, icons, &mut [usize::MAX; 5], false)
-}
-
-/// `apply`, leaving the row and card models alone when `reuse` and the window is the one in `range` (a scroll inside it).
-#[allow(clippy::too_many_arguments)]
-pub fn apply_with(
-    win: &AppWindow,
-    snap: &Snap,
-    scroll: f32,
-    w: f32,
-    h: f32,
-    icons: &mut Icons,
-    range: &mut [usize; 5],
-    reuse: bool,
-) -> Vec<String> {
     let d = win.global::<U6Data>();
     let win_ = window(snap, scroll, w, h, icons);
-    let same = reuse && *range == win_.range;
-    *range = win_.range;
     d.set_page(snap.page.as_str().into());
     d.set_heading(snap.heading.as_str().into());
     d.set_subheading(snap.subheading.as_str().into());
-    d.set_toolbar(model(snap.toolbar.iter().map(act_slint).collect()));
-    d.set_tabs(model(
+    d.set_toolbar(put(
+        d.get_toolbar(),
+        snap.toolbar.iter().map(act_slint).collect(),
+    ));
+    d.set_tabs(put(
+        d.get_tabs(),
         snap.tabs
             .iter()
             .map(|(id, text, n)| TabInfo {
@@ -404,10 +446,11 @@ pub fn apply_with(
     d.set_filters_label(crate::i18n::t("discover.filters").into());
     d.set_dimmed(snap.dimmed);
     d.set_filter_count(snap.chips.len() as i32);
-    d.set_filters(model(rest.iter().map(act_slint).collect()));
-    d.set_filter_rows(act_rows(&rest, w));
+    d.set_filters(put(d.get_filters(), rest.iter().map(act_slint).collect()));
+    d.set_filter_rows(keep_rows(d.get_filter_rows(), act_rows(&rest, w)));
     d.set_filt_title(crate::i18n::t("discover.filters").into());
-    d.set_filt_panel(model(
+    d.set_filt_panel(put(
+        d.get_filt_panel(),
         rest.iter()
             .map(|a| {
                 // "Minecraft: 26.3" is a select (heading, value); the incompatible switch carries its state as a tick
@@ -432,8 +475,9 @@ pub fn apply_with(
             })
             .collect(),
     ));
-    d.set_chips(tags(&snap.chips));
-    d.set_notices(model(
+    d.set_chips(put(d.get_chips(), tag_list(&snap.chips)));
+    d.set_notices(put(
+        d.get_notices(),
         snap.notices
             .iter()
             .map(|n| U6Notice {
@@ -449,8 +493,11 @@ pub fn apply_with(
     d.set_count_text(snap.count_text.as_str().into());
     d.set_meter(snap.meter.as_ref().map_or(-1.0, |m| m.0));
     d.set_meter_text(snap.meter.as_ref().map_or("", |m| m.1.as_str()).into());
-    d.set_kind_chips(model(snap.kind_chips.iter().map(act_slint).collect()));
-    d.set_kind_rows(act_rows(&snap.kind_chips, w));
+    d.set_kind_chips(put(
+        d.get_kind_chips(),
+        snap.kind_chips.iter().map(act_slint).collect(),
+    ));
+    d.set_kind_rows(keep_rows(d.get_kind_rows(), act_rows(&snap.kind_chips, w)));
     d.set_kind_pressed(snap.kind_pressed.as_str().into());
     d.set_state(snap.state.as_str().into());
     d.set_state_icon(snap.state_icon.as_str().into());
@@ -468,7 +515,8 @@ pub fn apply_with(
         d.set_xd_mc_label(x.mc_label.as_str().into());
         d.set_xd_category(x.category.as_str().into());
         d.set_xd_latest_mc(x.latest_mc.as_str().into());
-        d.set_xd_cats(model(
+        d.set_xd_cats(put(
+            d.get_xd_cats(),
             x.cats
                 .iter()
                 .map(|(slug, name)| {
@@ -480,18 +528,20 @@ pub fn apply_with(
                 .collect(),
         ));
     }
-    // small (nine and eight cards) and holding pictures that may have just arrived: always rebuilt
-    d.set_xd_trend(model(win_.trend));
-    d.set_xd_latest(model(win_.latest));
-    if !same {
-        d.set_cards(model(win_.cards));
-        d.set_rows(model(win_.rows));
-    }
+    d.set_xd_trend(sync_cards(d.get_xd_trend(), win_.trend));
+    d.set_xd_latest(sync_cards(d.get_xd_latest(), win_.latest));
+    d.set_cards(sync_cards(d.get_cards(), win_.cards));
+    d.set_rows(sync(d.get_rows(), win_.rows, same_row, |a, b| {
+        a.id == b.id && a.kind == b.kind
+    }));
     d.set_cards_total(win_.cards_total);
     d.set_rows_total(win_.rows_total);
     d.set_more_label(snap.more_label.as_str().into());
     d.set_selected_text(snap.selected_text.as_str().into());
-    d.set_selection_acts(model(snap.selection_acts.iter().map(act_slint).collect()));
+    d.set_selection_acts(put(
+        d.get_selection_acts(),
+        snap.selection_acts.iter().map(act_slint).collect(),
+    ));
     d.set_drop_hint(snap.drop_hint.as_str().into());
     win.set_u6_visible(!snap.page.is_empty());
     win_.missing
