@@ -445,7 +445,7 @@ def layout_rows(rows, w):
                 words = sum(1 for a in acts if a["label"])
                 below = words > 1 and (not first or side > iw * 0.5)
                 tw = max(80, iw - (0 if below else side))
-                c = (30 if r["id"] == "plate" else 26 if first else 20) + 16 * _lines(r["mono"], tw, 12) + 18 * _lines(r["desc"], tw, 14) + 18 * _lines(r["sub"], tw, 14)
+                c = (30 if r["id"] == "plate" else 26 if first else 22 if r["badges"] else 20) + 3 * sum(1 for t in ("mono", "desc", "sub") if r[t]) + 16 * _lines(r["mono"], tw, 12) + 18 * _lines(r["desc"], tw, 14) + 18 * _lines(r["sub"], tw, 14)
                 if below: c += 8 + (28 + 8) - 8
                 if r["progress"] >= 0: c += 14
                 c = max(c, 28 if acts else 0)
@@ -454,6 +454,10 @@ def layout_rows(rows, w):
         r.update({"x": x, "w": cw, "y": y, "h": h})
         if col == 2: sy += h + (GAP if last else 0)
         else: my += h + (GAP if last else 0)
+    # the card codes the app sends (u6view.rs): 1 first, 2 middle, 3 last, 4 only
+    ends = [n is None or n["card"] != 2 for n in rows[1:] + [None]]
+    for r, end in zip(rows, ends):
+        if r["card"]: r["card"] = (4 if end else 1) if r["card"] == 1 else (3 if end else 2)
     for r in rows: r.pop("_col", None)
     return rows, max(my, sy)
 

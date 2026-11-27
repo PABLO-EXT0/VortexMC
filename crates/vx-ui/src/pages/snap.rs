@@ -280,6 +280,8 @@ impl RowSpec {
                     30.0 * k
                 } else if first {
                     26.0 * k
+                } else if !prism && !self.badges.is_empty() {
+                    22.0 // a badge is taller than the title line
                 } else {
                     20.0 * k
                 };
