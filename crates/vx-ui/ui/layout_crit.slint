@@ -1408,6 +1408,9 @@ component CritInput inherits Rectangle {
         }
         if root.chevron: Rectangle {
             width: 28px;
+            accessible-role: button;
+            accessible-label: root.label;
+            accessible-action-default => { root.chevron-clicked(); }
             Icon { name: "chevron-down"; size: 16px; tint: Theme.text-2; x: (parent.width - self.width) / 2; y: (parent.height - self.height) / 2; }
             TouchArea { mouse-cursor: pointer; clicked => { root.chevron-clicked(); } }
         }

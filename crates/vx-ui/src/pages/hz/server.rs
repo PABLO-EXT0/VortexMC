@@ -404,6 +404,7 @@ mod tests {
     fn an_unconfigured_server_offers_setup_and_sends_the_form_as_written() {
         crate::i18n::set_locale("en");
         let api = FakeApi::new();
+        api.ok("get_paths", json!({"data": "/nonexistent"}));
         api.ok(
             "horizon_server_status",
             json!({"available": true, "configured": false, "phase": "stopped"}),
@@ -475,6 +476,7 @@ mod tests {
     fn a_running_server_shows_tps_polls_logs_and_takes_commands() {
         crate::i18n::set_locale("en");
         let api = FakeApi::new();
+        api.ok("get_paths", json!({"data": "/nonexistent"}));
         api.ok(
             "horizon_server_status",
             json!({"available": true, "configured": true, "phase": "running", "tps": 19.9}),
@@ -517,6 +519,7 @@ mod tests {
     fn a_stopped_server_offers_start_and_its_phase_in_words() {
         crate::i18n::set_locale("en");
         let api = FakeApi::new();
+        api.ok("get_paths", json!({"data": "/nonexistent"}));
         api.ok(
             "horizon_server_status",
             json!({"available": true, "configured": true, "phase": "stopped"}),

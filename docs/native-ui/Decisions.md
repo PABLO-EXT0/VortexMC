@@ -722,3 +722,19 @@ tokens is 8 against a tolerance of 14.
 - **Tools:** nothing installed or downloaded.
 
 Check state at wrap-up (unverified): the first clippy run failed on `Image` held in the host's shared state (50 `Send`/`Sync` errors); the fix (a UI-thread cache in `u6view.rs`) was not rechecked, the second clippy run was stopped before it finished, and the `vx-ui` tests were not run. The merging session runs the full checks.
+
+## 2026-11-27 Redesign stage 0: branches combined (`claude/redesign-base-752b3b`)
+- **Combined:** the final branch (`72cc8ed`), `claude/ui-revamp-7e3949` (mockups and earlier UI fixes), then
+  `claude/ui-fixes-1-3-305e37` (`4cf7573`). One conflict, in this file; both sections kept. Spec: `REDESIGN.md`.
+- **Test fixes:** the Horizon server tests answer the `get_paths` call the info line makes; the changelog test expects
+  1.1.1 (bundled since the merge of main) for 1.1.5; the Crit input's chevron got a role, name and default action (no
+  visual change); the plural test no longer picks a random key (some singulars carry no number, so it failed by chance).
+- **Changelog:** unchanged. `changelog.json` holds six hand-kept 1.2.0 items; `packaging/sync_whatsnew.py` (run by
+  `cargo xtask package`, and by any direct call, even `--help`) cuts it to four.
+- **Checks:** fmt, clippy -D warnings, workspace tests (1726 passed), `check_cases.py`, `uiledger check` pass.
+- **Still failing:** `ledger check --upto 8`, 13 problems, as on the final branch: `todo` rows for Python test files
+  whose cases were never all ported or matched (`test_accounts_instances`, `test_console_feed`, `test_elyby`,
+  `test_elyby_launch`, `test_local_skins`, `test_microsoft_flows`, `test_open_folder`, `test_owner_gate`, `test_perf`,
+  `test_perf_feel`, `test_prefetch`, `test_security_center`, `test_trust_features`; each row's notes say what is
+  missing). Closing them means porting those tests (rewrite backlog, outside the redesign); rows were not re-marked.
+- **Tools:** nothing installed or downloaded.

@@ -1901,7 +1901,7 @@ mod tests {
     #[test]
     fn the_generated_changelog_covers_releases_after_1_0_7() {
         assert_eq!(bundled_changelog("1.2.0").0, "1.2.0");
-        assert_eq!(bundled_changelog("1.1.5").0, "1.1.0"); // newest not newer
+        assert_eq!(bundled_changelog("1.1.5").0, "1.1.1"); // newest not newer
         assert_eq!(bundled_changelog("1.0.7").0, "1.0.7"); // older than the json: the compiled table
     }
 

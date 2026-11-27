@@ -296,10 +296,12 @@ mod tests {
         assert!(key, "en.json has plural keys");
         let (one, other) = ("1 ", "2 ");
         let probe = |k: &str, n| t_count(k, n, &[]);
+        // map order is random, and a few singulars are worded without the number
         let k = parse(file("en").unwrap())
-            .keys()
-            .find(|k| k.ends_with(".one"))
+            .iter()
+            .find(|(k, v)| k.ends_with(".one") && v.contains("{count}"))
             .unwrap()
+            .0
             .trim_end_matches(".one")
             .to_string();
         assert!(probe(&k, 1).starts_with(one) || probe(&k, 1).contains('1'));
