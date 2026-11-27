@@ -1,11 +1,13 @@
 # Style sheet, VortexMC layout (proposed, 1.3.0)
 
 Scope: the VortexMC layout only. Prism, XMCL, Crit and Leather stay 1:1 with `docs/layouts/` (motion and performance only).
-The colour directions below exist **only as preview themes** (`tools/preview/scenes.py`, `THEMES`); the app is unchanged
-until the owner picks one.
+**Chosen by the owner (2026-11-27): B Graphite.** Applied to the VortexMC layout's dark theme only
+(`colorcore.rs` `GRAPHITE`); the other themes and layouts are unchanged. The accent stays the user's setting (default
+`#f7a830`). Corner radius is the user's setting times 2/3 (default 12 draws as 8, small 5, large 12). The Ember and
+Aurora columns are the rejected options, kept for the record.
 
 ```bash
-tools/preview.sh --shot vortex home 1100x760 ember out.png     # dark | ember | graphite | aurora
+tools/preview.sh --shot vortex home 1100x760 dark out.png   # the vortex layout's "dark" preview is Graphite
 ```
 
 ## Colours
@@ -20,17 +22,17 @@ tools/preview.sh --shot vortex home 1100x760 ember out.png     # dark | ember | 
 | text-1 | #e8eef1 | #f4efea | #eceef1 | #eef0ff |
 | text-2 | #b1bcc4 | #c4bab1 | #b3b9c2 | #bcc1e0 |
 | text-3 | #93a1a9 | #9d9289 | #8b929c | #9298bd |
-| accent / on-accent | #f7a830 / #081116 | #ff9f43 / #1a0f05 | #f5b13d / #14100a | #8b7cff / #0c0e1a |
-| accent-text, focus | #f1c47d | #ffc285 | #f8cb7c | #b6adff |
-| radius sm / md / lg | 8 / 12 / 16 | 10 / 14 / 20 | 6 / 8 / 12 | 12 / 16 / 24 |
+| accent / on-accent | #f7a830 / #081116 | #ff9f43 / #1a0f05 | user's (#f7a830) | #8b7cff / #0c0e1a |
+| accent-text, focus | #f1c47d | #ffc285 | from the accent | #b6adff |
+| radius sm / md / lg | 8 / 12 / 18 | 10 / 14 / 20 | 5 / 8 / 12 | 12 / 16 / 24 |
 | lowest text contrast (text-3 on surface-3) | 5.3 | 4.7 | 4.5 | 4.6 |
 
 - **A Ember:** warm charcoal, orange-amber, soft corners. Closest to today's brand.
-- **B Graphite (recommended):** neutral near-black, quiet borders, tight corners; accent only on actions and selection.
+- **B Graphite (chosen):** neutral near-black, quiet borders, tight corners; accent only on actions and selection.
   Mod pictures and skins carry the colour.
 - **C Aurora:** indigo with violet accent, large corners. The most "new".
 
-Status colours (ok `#5ec27e`, warn `#f0b84f`, info `#6aaef2`, danger `#fd736f`) stay in all three.
+Status colours (ok `#52db9c`, warn `#ead956`, info `#6bc3f4`, danger `#fd736f`) are unchanged.
 Use: bg 60, surfaces 30, accent 10. One filled accent button per view region.
 
 ## Spacing, size
@@ -85,7 +87,7 @@ Rules: durations always from `Theme.dur-*` (reduced motion zeroes them); entranc
 no movement larger than 16 px; exits are instant.
 
 ## Shots (`docs/native-ui/shots/ui-polish/`)
-`before.jpg`; `directions-<page>.jpg` (current, Ember / Graphite, Aurora); `motion-frames.jpg` and
+`graphite.jpg` (applied); `before.jpg`; `directions-<page>.jpg` (current, Ember / Graphite, Aurora); `motion-frames.jpg` and
 `motion-toast-palette.jpg` (left mid-animation, right settled, durations stretched to 9 s; the first "early" page
 frame is black because the window was not mapped yet).
-The directions change colour and corner radius only: layout work is phase 4.
+Graphite changes colour and corner radius only: layout work is phase 4.

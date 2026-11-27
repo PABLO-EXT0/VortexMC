@@ -690,3 +690,11 @@ Owner asked to start now. Branch `claude/ui-polish-1-3-ca3612`: no version bump,
 - **Unverified:** the one Rust change (`shell.rs`) not compiled; no clippy/tests; hover, press, tab and spinner motion not
   seen moving; frame cost of the fades; real window.
 - **Tools:** nothing installed or downloaded (used the installed `slint-viewer`, `weston`, ImageMagick).
+
+## 2026-11-27 Graphite chosen for the VortexMC layout (NOT BUILT)
+Owner picked B Graphite. It is a native-only palette in `colorcore.rs` (`graphite(ui)`: theme `dark` and layout
+`vortex`), set under the user's custom colours, tint and border strength. The webview CSS is untouched, so the token
+ledger and JS colour fixtures (which carry no layout) keep their values. Accent stays the user's setting. Corner radius
+is the setting times 2/3. Ember and Aurora preview themes removed. Unverified: not compiled; the golden screenshot tests
+(`golden.rs`, `u9.rs`) compare vortex/dark against webview shots, and the largest channel difference computed from the
+tokens is 8 against a tolerance of 14.

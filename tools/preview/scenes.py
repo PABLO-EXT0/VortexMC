@@ -558,16 +558,9 @@ THEMES = {
                   text_3="#5f6b76", accent="#d98a0b", on_accent="#ffffff", accent_text="#8f5400", rule="#d3d9df", focus="#b87408"),
     "prism": dict(bg="#242424", surface_1="#323232", surface_2="#3b3b3b", surface_3="#474747", border="#575757", text_1="#ffffff", text_2="#cfcfcf",
                   text_3="#9a9a9a", accent="#2773a3", on_accent="#ffffff", accent_text="#4aa3e8", rule="#414141", focus="#4aa3e8"),
-    # proposed VortexMC directions (docs/native-ui/STYLE_SHEET.md): preview only, the app's tokens are unchanged
-    "ember": dict(bg="#100e0d", surface_1="#191614", surface_2="#231f1c", surface_3="#302a26", border="#2e2925", text_1="#f4efea", text_2="#c4bab1",
-                  text_3="#9d9289", accent="#ff9f43", on_accent="#1a0f05", accent_text="#ffc285", accent_soft="#ff9f4324", rule="#2e2925", focus="#ffc285",
-                  radius=14, radius_sm=10, radius_lg=20),
+    # the VortexMC layout's "dark" (colorcore.rs GRAPHITE; the accent stays the user's, here the default)
     "graphite": dict(bg="#0b0c0e", surface_1="#131518", surface_2="#1b1e22", surface_3="#272b31", border="#23272d", text_1="#eceef1", text_2="#b3b9c2",
-                  text_3="#8b929c", accent="#f5b13d", on_accent="#14100a", accent_text="#f8cb7c", accent_soft="#f5b13d1c", rule="#23272d", focus="#f8cb7c",
-                  radius=8, radius_sm=6, radius_lg=12),
-    "aurora": dict(bg="#0c0e1a", surface_1="#141728", surface_2="#1d2138", surface_3="#2a2f4d", border="#282d48", text_1="#eef0ff", text_2="#bcc1e0",
-                  text_3="#9298bd", accent="#8b7cff", on_accent="#0c0e1a", accent_text="#b6adff", accent_soft="#8b7cff2b", rule="#282d48", focus="#b6adff",
-                  radius=16, radius_sm=12, radius_lg=24),
+                  text_3="#8b929c", rule="#23272d", radius=8, radius_sm=5, radius_lg=12),
 }
 
 def theme_overrides(name):
@@ -589,5 +582,6 @@ def scene(layout, page):
     fn = PAGES.get(layout + "_" + page) or PAGES.get(page)
     if fn:
         merge(d, fn(layout))
-    merge(d, theme_overrides(os.environ.get("PREVIEW_THEME", "dark")))
+    theme = os.environ.get("PREVIEW_THEME", "dark")
+    merge(d, theme_overrides("graphite" if theme == "dark" and layout == "vortex" else theme))
     return d
