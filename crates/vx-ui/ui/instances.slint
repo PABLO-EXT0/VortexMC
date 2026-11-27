@@ -1113,15 +1113,20 @@ export component InstancesPage inherits Rectangle {
         }
         // Prism has one view (tiles); a saved "list" view of another layout must not blank it
         if !IData.empty && !IData.no-match && Skin.prism: PrismTiles { vertical-stretch: 1; label: IData.count; }
-        if !IData.empty && !IData.no-match && !Skin.prism: Flickable {
+        if !IData.empty && !IData.no-match && !Skin.prism: grid := Flickable {
             vertical-stretch: 1;
-            content-height: IData.card-rows.length * (IData.card-height + (IData.view-index == 1 ? Theme.space-2 : Theme.space-4)) + (!(Skin.prism || Skin.xmcl || Skin.crit || Skin.leather) ? Skin.page-pad : 0px);
-            VerticalLayout {
-                spacing: IData.view-index == 1 ? Theme.space-2 : Theme.space-4;
-                for row in IData.card-rows: HorizontalLayout {
+            property <length> pitch: IData.card-height + (IData.view-index == 1 ? Theme.space-2 : Theme.space-4);
+            content-height: IData.card-rows.length * self.pitch + (!(Skin.prism || Skin.xmcl || Skin.crit || Skin.leather) ? Skin.page-pad : 0px);
+            // only the rows within 200 px of the view have cards
+            for row[i] in IData.card-rows: Rectangle {
+                y: i * grid.pitch;
+                x: 0px;
+                width: grid.width;
+                height: IData.card-height;
+                property <length> top: self.y + grid.content-y;
+                if self.top < grid.height + 200px && self.top > -IData.card-height - 200px: HorizontalLayout {
                     spacing: Theme.space-4;
                     alignment: start;
-                    height: IData.card-height;
                     for c in row.cards: InstanceCardView { c: c; list: IData.view-index == 1; width: IData.card-width; height: IData.card-height; }
                 }
             }
