@@ -1287,12 +1287,29 @@ mod tests {
 
     #[test]
     fn figure_sleeps_after_the_idle_tail_and_wakes_on_interaction() {
-        let mut f = Figure::new(200.0, 300.0, 1.0, skin(64), false, "", None, -0.6, 0.78, 0.0);
+        let mut f = Figure::new(
+            200.0,
+            300.0,
+            1.0,
+            skin(64),
+            false,
+            "",
+            None,
+            -0.6,
+            0.78,
+            0.0,
+        );
         f.wake(0.0, 0.0);
-        assert!(f.wants_frame(100.0), "slow idle motion right after creation");
+        assert!(
+            f.wants_frame(100.0),
+            "slow idle motion right after creation"
+        );
         assert!(!f.asleep(IDLE_TAIL_MS - 1.0));
         assert!(f.asleep(IDLE_TAIL_MS + 1.0));
-        assert!(!f.wants_frame(IDLE_TAIL_MS + 500.0), "no frames once asleep");
+        assert!(
+            !f.wants_frame(IDLE_TAIL_MS + 500.0),
+            "no frames once asleep"
+        );
         f.do_wave(10_000.0);
         assert!(!f.asleep(10_001.0), "a wave wakes it");
     }

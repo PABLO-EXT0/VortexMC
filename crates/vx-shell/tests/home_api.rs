@@ -427,7 +427,10 @@ fn every_method_returns_envelope() {
 
 #[test]
 fn app_info_has_no_secret_values() {
-    std::env::set_var("CURSEFORGE_PROXY_URL", "https://super-secret-value.example.org");
+    std::env::set_var(
+        "CURSEFORGE_PROXY_URL",
+        "https://super-secret-value.example.org",
+    );
     let t = t();
     let info = t.call("app_info", vec![])["data"].clone();
     assert_eq!(info["configured"]["curseforge_proxy_url"], true);

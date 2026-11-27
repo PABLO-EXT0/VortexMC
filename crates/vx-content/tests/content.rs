@@ -251,7 +251,10 @@ fn search_merges_dedupes_and_sends_the_right_params() {
         ),
         ("6", "432", "1.21.1", "4", "alp")
     );
-    assert!(ch["x-api-key"].is_null(), "the client never sends an API key");
+    assert!(
+        ch["x-api-key"].is_null(),
+        "the client never sends an API key"
+    );
 }
 
 #[test]

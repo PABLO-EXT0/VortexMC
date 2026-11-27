@@ -721,7 +721,9 @@ fn precedence_env_then_dotenv_then_json() {
         "from-env"
     );
     assert_eq!(
-        secrets_in(d.path(), &[]).get("curseforge_proxy_url").unwrap(),
+        secrets_in(d.path(), &[])
+            .get("curseforge_proxy_url")
+            .unwrap(),
         "from-dotenv"
     );
     assert_eq!(
