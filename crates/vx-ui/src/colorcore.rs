@@ -22,6 +22,16 @@ pub const STATUS: [&str; 4] = [
 ];
 const INK: &str = "#081116";
 
+/// Graphite (docs/native-ui/STYLE_SHEET.md): the VortexMC layout's dark neutrals, in `FLOOR` order.
+const GRAPHITE: [&str; 8] = [
+    "#0b0c0e", "#131518", "#1b1e22", "#272b31", "#23272d", "#eceef1", "#b3b9c2", "#8b929c",
+];
+
+/// The native look of the VortexMC layout's dark theme. Every other look keeps the webview's colours.
+pub(crate) fn graphite(ui: &Value) -> bool {
+    theme_of(ui) == "dark" && ui["layout"] == "vortex"
+}
+
 pub const THEMES: [&str; 6] = [
     "dark",
     "light",
@@ -340,6 +350,12 @@ pub fn palette(ui: &Value) -> Pal {
         .into_iter()
         .map(|(k, v)| (k.to_string(), v.to_string()))
         .collect());
+    if graphite(ui) {
+        // under the user's own colours, border strength and tint, which still apply on top
+        for (k, v) in FLOOR.iter().zip(GRAPHITE) {
+            out.set(k, v.to_string());
+        }
+    }
     if let Some(colors) = ui["colors"].as_object() {
         for (k, v) in colors {
             if let Some(v) = v.as_str() {
@@ -611,6 +627,21 @@ mod tests {
 
     fn fixture() -> Value {
         serde_json::from_str(include_str!("../tests/fixtures/color_vectors.json")).unwrap()
+    }
+
+    #[test]
+    fn graphite_is_the_vortex_layouts_dark_look_only() {
+        let vortex = json!({"theme": "dark", "layout": "vortex"});
+        assert_eq!(palette(&vortex).get("bg"), "#0b0c0e");
+        assert!(css_vars(&vortex, None).contains(&("--bg".into(), "#0b0c0e".into())));
+        for other in [
+            json!({"theme": "dark", "layout": "prismlayout"}),
+            json!({"theme": "amoled", "layout": "vortex"}),
+        ] {
+            assert_ne!(palette(&other).get("bg"), "#0b0c0e", "{other}");
+        }
+        let own = json!({"theme": "dark", "layout": "vortex", "colors": {"bg": "#101010"}});
+        assert_eq!(palette(&own).get("bg"), "#101010");
     }
 
     #[test]

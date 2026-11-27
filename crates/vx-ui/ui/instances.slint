@@ -3,6 +3,7 @@
 // most of it: RowList (a virtual list of rows with badges and action buttons), FormList (label + hint + control sheet rows)
 // and ConsoleView (virtual, bounded). Colours, lengths and fonts come from the Theme global.
 
+import { Motion, Appear } from "motion.slint";
 import { Theme, Skin } from "theme.slint";
 import { PrismTiles, SideTabs, SelList, Bodies } from "bodies.slint";
 import { PrismMain, PrismWinTitle, PrismWinButtons, PrismTablePage, PrismNotes, PrismToolbar, PrismData, WinButton } from "layout_prism.slint";
@@ -633,6 +634,7 @@ export component FieldView inherits Rectangle {
                     border-width: 1phx;
                     border-color: i == root.f.current ? Theme.accent-text : Theme.border;
                     background: i == root.f.current ? Theme.accent.with-alpha(0.12) : cta.has-hover ? Theme.text-1.with-alpha(0.05) : transparent;
+                    animate background { duration: Theme.dur-1; }
                     accessible-role: radio-button;
                     accessible-label: o;
                     accessible-checkable: true;
@@ -776,6 +778,7 @@ export component FieldView inherits Rectangle {
                     border-width: sel ? 2px : 1px;
                     border-color: sel ? Theme.accent : pa.has-hover ? Theme.text-3 : Theme.border;
                     background: sel ? Theme.accent-soft : pa.has-hover ? Theme.surface-3 : Theme.surface-2;
+                    animate background { duration: Theme.dur-1; }
                     accessible-role: AccessibleRole.checkbox;
                     accessible-label: o;
                     accessible-checkable: true;
@@ -804,6 +807,7 @@ export component FieldView inherits Rectangle {
                 border-width: sel ? 2px : 1px;
                 border-color: sel ? Theme.accent : oa.has-hover && root.f.enabled ? Theme.text-3 : Theme.border;
                 background: sel ? Theme.accent-soft : oa.has-hover && root.f.enabled ? Theme.surface-3 : Theme.surface-2;
+                animate background { duration: Theme.dur-1; }
                 opacity: root.f.enabled ? 1 : 0.5;
                 accessible-role: AccessibleRole.checkbox;
                 accessible-label: o + ". " + (i < root.f.variants.length ? root.f.variants[i] : "");
@@ -974,6 +978,16 @@ component Skyline inherits Rectangle {
 
 // instances.css .instance-card: the skyline across the top (a column on the left in the list view), the name and what it
 // is, the state chips and hours, and Play bottom right. The "..." waits for the card.
+component CardPlay inherits Btn {
+    in property <ICard> c;
+    label: root.c.play-label;
+    icon: root.c.play-icon;
+    variant: root.c.play-primary ? "primary" : "secondary";
+    disabled: !root.c.play-enabled;
+    min-width: 112px;
+    clicked => { IData.act("card", root.c.key, "play"); }
+}
+
 export component InstanceCardView inherits Rectangle {
     in property <ICard> c;
     in property <bool> list: false;
@@ -1005,7 +1019,7 @@ export component InstanceCardView inherits Rectangle {
             if e.kind == PointerEventKind.down && e.button == PointerEventButton.right { IData.anchor(self.absolute-position.x + self.mouse-x, self.absolute-position.y + self.mouse-y, 0px, 0px); IData.act("card", root.c.key, "menu"); }
         }
     }
-    Rectangle { background: Theme.text-1; opacity: ta.has-hover ? 0.05 : 0; border-radius: root.border-radius; }
+    Rectangle { background: Theme.text-1; opacity: ta.pressed ? 0.11 : ta.has-hover ? 0.05 : 0; border-radius: root.border-radius; animate opacity { duration: ta.pressed ? 0ms : Theme.dur-2; } }
     HorizontalLayout {
         x: root.list ? 96px : 0px;
         y: root.list ? 0px : 60px;
@@ -1028,13 +1042,14 @@ export component InstanceCardView inherits Rectangle {
             }
             Text { text: root.c.sub; color: Theme.text-2; font-size: Theme.fs-sm; overflow: elide; }
             if !root.list: Rectangle { vertical-stretch: 1; }
+            // the grid's Play button floats over the bottom right, so the name keeps the card's width
             if !root.list: HorizontalLayout {
                 spacing: Theme.space-2;
                 alignment: start;
                 StatusChip { text: root.c.status-label; kind: root.c.status-kind; dot: root.c.status-id != "ready"; }
                 Badge { text: root.c.mark; }
             }
-            if !root.list: Text { text: root.c.meta; color: Theme.text-2; font-size: Theme.fs-xs; overflow: elide; }
+            if !root.list: HorizontalLayout { padding-right: 120px; Text { text: root.c.meta; color: Theme.text-2; font-size: Theme.fs-xs; overflow: elide; } }
         }
         if root.list: VerticalLayout {
             alignment: center;
@@ -1042,22 +1057,15 @@ export component InstanceCardView inherits Rectangle {
             HorizontalLayout { spacing: Theme.space-2; alignment: end; StatusChip { text: root.c.status-label; kind: root.c.status-kind; dot: root.c.status-id != "ready"; } Badge { text: root.c.mark; } }
             Text { text: root.c.meta; color: Theme.text-2; font-size: Theme.fs-xs; horizontal-alignment: right; overflow: elide; }
         }
-        VerticalLayout {
-            alignment: root.list ? center : end;
-            Btn {
-                label: root.c.play-label;
-                icon: root.c.play-icon;
-                variant: root.c.play-primary ? "primary" : "secondary";
-                disabled: !root.c.play-enabled;
-                min-width: 112px;
-                clicked => { IData.act("card", root.c.key, "play"); }
-            }
-        }
+        if root.list: VerticalLayout { alignment: center; CardPlay { c: root.c; } }
     }
+    if !root.list: CardPlay { c: root.c; width: max(112px, self.preferred-width); height: self.preferred-height; x: parent.width - self.width - Theme.space-3; y: parent.height - self.height - Theme.space-3; }
     if root.c.progress >= 0: ProgressBar { y: parent.height - 4px; width: parent.width; value: root.c.progress; }
 }
 
 export component InstancesPage inherits Rectangle {
+    enter := Appear { time: Theme.dur-2; }
+    opacity: enter.t;
     background: transparent;
     changed width => { IData.resized("instances", self.width); }
     init => { IData.resized("instances", self.width); }
@@ -1105,15 +1113,20 @@ export component InstancesPage inherits Rectangle {
         }
         // Prism has one view (tiles); a saved "list" view of another layout must not blank it
         if !IData.empty && !IData.no-match && Skin.prism: PrismTiles { vertical-stretch: 1; label: IData.count; }
-        if !IData.empty && !IData.no-match && !Skin.prism: Flickable {
+        if !IData.empty && !IData.no-match && !Skin.prism: grid := Flickable {
             vertical-stretch: 1;
-            content-height: IData.card-rows.length * (IData.card-height + (IData.view-index == 1 ? Theme.space-2 : Theme.space-4)) + (!(Skin.prism || Skin.xmcl || Skin.crit || Skin.leather) ? Skin.page-pad : 0px);
-            VerticalLayout {
-                spacing: IData.view-index == 1 ? Theme.space-2 : Theme.space-4;
-                for row in IData.card-rows: HorizontalLayout {
+            property <length> pitch: IData.card-height + (IData.view-index == 1 ? Theme.space-2 : Theme.space-4);
+            content-height: IData.card-rows.length * self.pitch + (!(Skin.prism || Skin.xmcl || Skin.crit || Skin.leather) ? Skin.page-pad : 0px);
+            // only the rows within 200 px of the view have cards
+            for row[i] in IData.card-rows: Rectangle {
+                y: i * grid.pitch;
+                x: 0px;
+                width: grid.width;
+                height: IData.card-height;
+                property <length> top: self.y + grid.content-y;
+                if self.top < grid.height + 200px && self.top > -IData.card-height - 200px: HorizontalLayout {
                     spacing: Theme.space-4;
                     alignment: start;
-                    height: IData.card-height;
                     for c in row.cards: InstanceCardView { c: c; list: IData.view-index == 1; width: IData.card-width; height: IData.card-height; }
                 }
             }
@@ -1203,7 +1216,7 @@ component Tile inherits Rectangle {
     accessible-role: button;
     accessible-label: root.t.label + ": " + root.t.value;
     ta := TouchArea { mouse-cursor: pointer; clicked => { IData.tab-chose(root.t.tab); } }
-    Rectangle { border-radius: parent.border-radius; background: Theme.text-1; opacity: ta.has-hover ? 0.06 : 0; }
+    Rectangle { border-radius: parent.border-radius; background: Theme.text-1; opacity: ta.pressed ? 0.12 : ta.has-hover ? 0.06 : 0; animate opacity { duration: ta.pressed ? 0ms : Theme.dur-2; } }
     col := VerticalLayout {
         padding: Theme.space-4;
         spacing: Theme.space-1;
@@ -1857,6 +1870,8 @@ export component ConsoleTabHost inherits Rectangle { ConsoleTab { x: Theme.space
 
 
 export component InstancePage inherits Rectangle {
+    enter := Appear { time: Theme.dur-2; }
+    opacity: enter.t;
     background: transparent;
     changed width => { IData.resized("instance", self.width); }
     init => { IData.resized("instance", self.width); }
@@ -1976,12 +1991,14 @@ export component InstancePage inherits Rectangle {
 export component U5Dialog inherits Rectangle {
     background: IData.dialog-open ? Theme.overlay : transparent;
     visible: IData.dialog-open;
+    animate background { duration: Motion.enter && IData.dialog-open ? Theme.dur-2 : 0ms; }
     TouchArea { }
     if IData.dialog-open: HorizontalLayout {
         alignment: center;
         VerticalLayout {
             alignment: center;
-            DialogFrame {
+            padding-top: (1 - df.shown) * 24px;
+            df := DialogFrame {
                 title: IData.dialog-title;
                 shape: IData.dialog-shape;
                 close-label: IData.dialog-close-label;
@@ -2070,7 +2087,7 @@ export component U5Toast inherits Rectangle {
     visible: IData.toast-open;
     if IData.toast-open: ToastView {
         x: (parent.width - self.width) / 2;
-        y: parent.height - self.height - Theme.space-6;
+        y: parent.height - self.height - Theme.space-6 + (1 - self.shown) * 16px;
         kind: IData.toast-kind;
         message: IData.toast-text;
         undo-label: IData.toast-undo;

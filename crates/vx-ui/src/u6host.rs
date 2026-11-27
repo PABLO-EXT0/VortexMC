@@ -82,8 +82,6 @@ struct UiState {
     w: f32,
     h: f32,
     last_render_scroll: f32,
-    /// The rows/cards window last handed to the view: a scroll that lands on the same one leaves the models alone (a log box keeps its selection).
-    range: [usize; 5],
     icons: Icons,
     loading: HashSet<String>,
     form: Option<Box<dyn Form>>,
@@ -169,7 +167,6 @@ impl Host {
                 w: 900.0,
                 h: 500.0,
                 last_render_scroll: 0.0,
-                range: [usize::MAX; 5],
                 icons: Icons::default(),
                 loading: HashSet::new(),
                 form: None,
@@ -183,7 +180,17 @@ impl Host {
         });
         let d = win.global::<U6Data>();
         let h = host.clone();
-        d.on_act(move |area, id, arg| Host::act(&h, area.as_str(), id.as_str(), arg.as_str()));
+        let weak = win.as_weak();
+        d.on_act(move |area, id, arg| {
+            Host::act(&h, area.as_str(), id.as_str(), arg.as_str());
+            // a row's tick box was pressed: new elements for that row, so it shows what the model says
+            if id == "toggle" || id == "select" {
+                if let Some(w) = weak.upgrade() {
+                    let key = arg.split('|').next().unwrap_or("");
+                    crate::models::renew(&w.global::<U6Data>().get_rows(), |r| r.id == key);
+                }
+            }
+        });
         let h = host.clone();
         d.on_scrolled(move |scroll, vh, vw| h.scrolled(scroll, vh, vw));
         host
@@ -201,10 +208,6 @@ impl Host {
     }
 
     fn render(self: &Arc<Self>, win: &AppWindow) {
-        self.render_with(win, false);
-    }
-
-    fn render_with(self: &Arc<Self>, win: &AppWindow, reuse: bool) {
         let missing = {
             let mut st = self.st.lock().unwrap();
             let UiState {
@@ -213,10 +216,9 @@ impl Host {
                 w,
                 h,
                 icons,
-                range,
                 ..
             } = &mut *st;
-            let m = u6view::apply_with(win, snap, *scroll, *w, *h, icons, range, reuse);
+            let m = u6view::apply(win, snap, *scroll, *w, *h, icons);
             st.last_render_scroll = st.scroll;
             m
         };
@@ -254,7 +256,7 @@ impl Host {
         };
         if again {
             if let Some(w) = self.win.upgrade() {
-                self.render_with(&w, true);
+                self.render(&w);
             }
         }
     }

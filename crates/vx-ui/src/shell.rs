@@ -25,7 +25,7 @@ use std::time::Duration;
 pub mod ui {
     slint::include_modules!();
 }
-use ui::{AppWindow, Theme as SlintTheme};
+use ui::{AppWindow, Motion, Theme as SlintTheme};
 
 const LEAVE_MS: u64 = 600;
 static MARK: &str = include_str!("../../../vortexmc/ui/assets/mark.svg");
@@ -177,11 +177,7 @@ pub(crate) fn paint(win: &AppWindow, t: &TokenTheme) {
     g.set_font_sans(first_family(&t.text("--font-sans").unwrap_or_default()).into());
     g.set_font_display(first_family(&t.text("--font-display").unwrap_or_default()).into());
     // reduced motion zeroes every duration (--motion-scale: 0)
-    let scale = if t.attr("motion") == Some("reduced") {
-        0.0
-    } else {
-        1.0
-    };
+    let scale = crate::motion::motion_scale(t, false); // Lite halves it
     let ms = |name: &str, fb: f64| -> i64 {
         let v = match t.token(name) {
             Some(theme::Css::Time(v)) => v,
@@ -631,6 +627,8 @@ pub fn run(host: NativeHost) -> Result<(), String> {
     crate::shell_layout::set_backgrounds_dir(data_dir.join("backgrounds"));
     let win = AppWindow::new().map_err(|e| format!("could not open its window: {e}"))?;
     win.set_frameless(frameless);
+    // entrances play in the real window only (ui/motion.slint)
+    win.global::<Motion>().set_enter(true);
     win.set_app_name(t("shell.app_name").into());
     win.set_window_title(t("shell.app_name").into());
     win.set_window_controls_label(t("shell.window_controls").into());

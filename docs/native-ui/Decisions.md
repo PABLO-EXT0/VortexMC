@@ -680,3 +680,29 @@ Cause of the old v1.0.7 card: `bundled_changelog` read the compiled table in `wh
 - **Rule:** an enlargement also stops where 600 tall would not fit (the 900x600 minimum grows with the zoom, e.g. 1366x768 at 125%), never below 100%.
 - **Checked:** `theme::` tests; Linux real window (debug build, empty temp home) at monitor scale 1/1.25/1.5 (`SLINT_SCALE_FACTOR`) with UI scale 100 and 130: the page fills the window, the highlight is on its row. Not checked: the slider changed live, a real monitor-scale change, anything on Windows.
 - **Left:** the skin figure bitmap is rendered at logical size, so it is softer above 100% (not a placement bug).
+
+## 2026-11-27 UI rework started (Stage B), before 1.2.0 ships (NOT BUILT; checked in the live preview)
+Owner asked to start now. Branch `claude/ui-polish-1-3-ca3612`: no version bump, not merged into the final branch or `main`.
+- **Working defaults until the owner decides:** software renderer kept; Prism, XMCL, Crit, Leather stay 1:1 (motion and
+  performance only); visual overhaul applies to the VortexMC layout. Style directions Ember, Graphite (recommended) and
+  Aurora are preview themes only (`STYLE_SHEET.md`).
+- **Phase 1:** `SCORE_SHEET.md`, from code reading and preview; every timing is unmeasured.
+- **Phase 2:** `ui/motion.slint` (`Appear`, `StateLayer`, `Spinner`). Entrances are gated by `Motion.enter`, set true only
+  by `shell.rs` `run`, because a one-frame render (preview shot, headless golden test) would otherwise catch a fade at 0.
+  Easings are written in `motion.slint` (Slint cannot expose an `easing` property). Durations stay `Theme.dur-*`.
+  Shared components animate in every layout (motion only).
+- **Not done on purpose:** exit transitions (needs delayed removal in Rust or kept-alive elements); entrances on list
+  items (models are rebuilt, they would replay); `Elev` darkening fix and the layout defects (phase 4).
+- **Checked:** `slint-viewer --check`; 21 layout/page shots pixel-identical to `ad71b57` with `Motion.enter` off; page,
+  dialog, popup, toast and palette entrances seen mid-way and settled on a headless weston.
+- **Unverified:** the one Rust change (`shell.rs`) not compiled; no clippy/tests; hover, press, tab and spinner motion not
+  seen moving; frame cost of the fades; real window.
+- **Tools:** nothing installed or downloaded (used the installed `slint-viewer`, `weston`, ImageMagick).
+
+## 2026-11-27 Graphite chosen for the VortexMC layout (NOT BUILT)
+Owner picked B Graphite. It is a native-only palette in `colorcore.rs` (`graphite(ui)`: theme `dark` and layout
+`vortex`), set under the user's custom colours, tint and border strength. The webview CSS is untouched, so the token
+ledger and JS colour fixtures (which carry no layout) keep their values. Accent stays the user's setting. Corner radius
+is the setting times 2/3. Ember and Aurora preview themes removed. Unverified: not compiled; the golden screenshot tests
+(`golden.rs`, `u9.rs`) compare vortex/dark against webview shots, and the largest channel difference computed from the
+tokens is 8 against a tolerance of 14.

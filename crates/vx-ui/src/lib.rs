@@ -37,6 +37,8 @@ pub mod layout_leather;
 pub mod layout_pages;
 pub mod layout_xmcl;
 pub mod layouts;
+#[cfg(feature = "gui")]
+pub mod models;
 pub mod motion;
 pub mod overlay;
 pub mod pages;

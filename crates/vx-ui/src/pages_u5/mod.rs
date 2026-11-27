@@ -150,6 +150,18 @@ pub(crate) fn field(kind: &str, key: &str, label: &str) -> IField {
 }
 
 impl Ctl {
+    /// A row's tick box or switch was pressed: new elements for that row, so it shows what the model says.
+    fn renew_rows(&self, key: &str) {
+        let Some(w) = self.ui() else { return };
+        let d = w.global::<IData>();
+        crate::models::renew(&d.get_mod_rows(), |r| r.key == key);
+        crate::models::renew(&d.get_shot_rows(), |r| {
+            slint::Model::iter(&r.tiles).any(|t| t.id == key)
+        });
+    }
+}
+
+impl Ctl {
     pub fn ui(&self) -> Option<AppWindow> {
         self.win.upgrade()
     }
@@ -660,7 +672,10 @@ fn wire(win: &AppWindow) {
     });
     d.on_toggled(|scope, key, on| {
         let (scope, key) = (scope.to_string(), key.to_string());
-        with_ctl(|c| c.on_toggled(&scope, &key, on));
+        with_ctl(|c| {
+            c.on_toggled(&scope, &key, on);
+            c.renew_rows(&key);
+        });
     });
     d.on_chip(|scope, id| {
         let (scope, id) = (scope.to_string(), id.to_string());

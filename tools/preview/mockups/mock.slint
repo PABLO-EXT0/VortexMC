@@ -1,0 +1,19 @@
+// Direction mockups, drawn by slint-viewer's software renderer: tools/preview.sh --mock <a|b|c> <home|instances|icon>
+import { P } from "common.slint";
+import { DirectionA } from "a.slint";
+import { DirectionB } from "b.slint";
+import { DirectionC } from "c.slint";
+import "../../../crates/vx-ui/assets/fonts/onest-latin-wght-normal.ttf";
+import "../../../crates/vx-ui/assets/fonts/bricolage-grotesque-latin-wght-normal.ttf";
+
+export component Mock inherits Window {
+    in property <string> dir: "a";
+    in property <string> page: "home";
+    in-out property <bool> light <=> P.light;
+    width: 1280px;
+    height: 800px;
+    default-font-family: "Onest Variable";
+    if root.dir == "a": DirectionA { page: root.page; }
+    if root.dir == "b": DirectionB { page: root.page; }
+    if root.dir == "c": DirectionC { page: root.page; }
+}

@@ -3,10 +3,11 @@
 use super::{model, ss, Ctl};
 use crate::kit::play::{self, Inst};
 use crate::kit::tasks::parse_tasks;
+use crate::models::{put, sync};
 use crate::shell::ui::{ICard, ICardRow, IData, IFilter};
 use crate::u5::{card, instances, query};
 use serde_json::Value;
-use slint::ComponentHandle;
+use slint::{ComponentHandle, Model, ModelRc};
 
 pub(crate) struct List {
     pub list: Vec<Value>,
@@ -17,6 +18,16 @@ pub(crate) struct List {
 pub(crate) const CARD_MIN: f32 = 288.0;
 pub(crate) const GAP: f32 = 16.0;
 pub(crate) const PAD: f32 = 24.0;
+
+/// Rows of cards updated card by card, so a running game's clock repaints one card.
+fn card_rows(old: ModelRc<ICardRow>, new: Vec<ICardRow>) -> ModelRc<ICardRow> {
+    sync(
+        old,
+        new,
+        |o, n| put(o.cards.clone(), n.cards.iter().collect()) == o.cards,
+        |_, _| true,
+    )
+}
 
 impl Ctl {
     pub fn mount_instances(&mut self) {
@@ -130,15 +141,22 @@ impl Ctl {
         d.set_new_label(ss(&instances::new_label()));
         d.set_filter_label(ss(&instances::filter_group_label()));
         let sorts = instances::sort_options();
-        d.set_sort_options(model(sorts.iter().map(|s| ss(&s.1)).collect()));
+        d.set_sort_options(put(
+            d.get_sort_options(),
+            sorts.iter().map(|s| ss(&s.1)).collect(),
+        ));
         d.set_sort_index(sorts.iter().position(|s| s.0 == l.ui.sort).unwrap_or(0) as i32);
-        d.set_view_options(model(vec![
-            ss(&crate::i18n::t("instances.view_grid")),
-            ss(&crate::i18n::t("instances.view_list")),
-        ]));
+        d.set_view_options(put(
+            d.get_view_options(),
+            vec![
+                ss(&crate::i18n::t("instances.view_grid")),
+                ss(&crate::i18n::t("instances.view_list")),
+            ],
+        ));
         d.set_view_index(i32::from(view == "list"));
         d.set_chips_visible(!instances::chips_hidden(&chips));
-        d.set_chips(model(
+        d.set_chips(put(
+            d.get_chips(),
             chips
                 .iter()
                 .map(|c| IFilter {
@@ -282,7 +300,7 @@ impl Ctl {
                     cards: model(c.to_vec()),
                 })
                 .collect();
-            d.set_card_rows(model(rows));
+            d.set_card_rows(card_rows(d.get_card_rows(), rows));
             return;
         }
         let leather = crate::layouts::layout_of(st.ui()) == "leatherlayout";
@@ -305,7 +323,7 @@ impl Ctl {
                 cards: model(c.to_vec()),
             })
             .collect();
-        d.set_card_rows(model(rows));
+        d.set_card_rows(card_rows(d.get_card_rows(), rows));
         let _ = &mut ui_state;
     }
 

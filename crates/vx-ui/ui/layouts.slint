@@ -118,6 +118,7 @@ component ToolButton inherits Rectangle {
     height: 36px;
     border-radius: root.round ? 18px : 8px;
     background: area.pressed ? LayoutTheme.surface-3 : (area.has-hover ? LayoutTheme.surface-3 : (root.outlined ? LayoutTheme.surface-1 : transparent));
+    animate background { duration: LayoutTheme.dur-2; }
     border-width: root.outlined ? 1px : 0px;
     border-color: LayoutTheme.border;
     accessible-role: button;
@@ -133,6 +134,7 @@ component BarButton inherits Rectangle {
     width: row.preferred-width + 12px;
     border-radius: Skin.btn-r;
     background: area.has-hover ? LayoutTheme.surface-3 : transparent;
+    animate background { duration: LayoutTheme.dur-2; }
     accessible-role: button;
     accessible-label: root.b.label;
     accessible-action-default => { Bodies.bar-act(root.b.id); }
@@ -153,6 +155,7 @@ component SearchPill inherits Rectangle {
     height: 36px;
     border-radius: 18px;
     background: sp.has-hover ? LayoutTheme.surface-3 : LayoutTheme.surface-1;
+    animate background { duration: LayoutTheme.dur-2; }
     border-width: 1px;
     border-color: LayoutTheme.border;
     accessible-role: button;
@@ -185,6 +188,7 @@ component PresetChip inherits Rectangle {
     height: 36px;
     border-radius: LayoutTheme.radius / 2;
     background: parea.has-hover ? LayoutTheme.surface-3 : transparent;
+    animate background { duration: LayoutTheme.dur-2; }
     accessible-role: button;
     accessible-label: LayoutTheme.preset-label;
     accessible-action-default => { LayoutTheme.preset-menu(parea.absolute-position.x, parea.absolute-position.y, parea.width, parea.height); }
@@ -265,6 +269,7 @@ component ArrowButton inherits Rectangle {
     height: 32px;
     border-radius: 16px;
     background: root.enabled && area.has-hover ? LayoutTheme.surface-3 : transparent;
+    animate background { duration: LayoutTheme.dur-2; }
     accessible-role: button;
     accessible-label: root.label;
     accessible-enabled: root.enabled;
@@ -528,6 +533,7 @@ component Rail inherits Panel {
                     width: 28px;
                     border-radius: 6px;
                     background: ra.has-hover ? LayoutTheme.surface-3 : transparent;
+                    animate background { duration: LayoutTheme.dur-2; }
                     accessible-role: button;
                     accessible-label: LayoutTheme.rail-label;
                     Image { source: LayoutTheme.rail-arrow; width: 16px; height: 16px; x: (parent.width - self.width) / 2; y: (parent.height - self.height) / 2; colorize: LayoutTheme.text-2; transform-rotation: LayoutTheme.labels ? 0deg : 180deg; }

@@ -1,0 +1,65 @@
+// Direction mockups (not the app): shared pieces. Rendered by the same software renderer the app ships with.
+export global P {
+    in-out property <bool> light: false;
+    in property <color> accent: #f7a830;
+    in property <color> on-accent: #17120a;
+    out property <color> ok: light ? #1f8a4c : #55d68a;
+}
+
+export component T inherits Text {
+    in property <length> s: 14px;
+    in property <int> w: 400;
+    font-family: "Onest Variable";
+    font-size: s;
+    font-weight: w;
+    vertical-alignment: center;
+    overflow: elide;
+}
+export component D inherits T { font-family: "Bricolage Grotesque Variable"; w: 700; }
+
+export component Ico inherits Image {
+    in property <length> s: 18px;
+    in property <color> tint: white;
+    width: s;
+    height: s;
+    colorize: tint;
+}
+
+// a filled or tinted button; the label sits centred with an optional icon
+export component Button inherits Rectangle {
+    in property <string> label;
+    in property <image> icon;
+    in property <bool> has-icon: false;
+    in property <color> fg: P.on-accent;
+    in property <length> fs: 14px;
+    background: P.accent;
+    border-radius: 10px;
+    height: 40px;
+    width: row.preferred-width;
+    row := HorizontalLayout {
+        alignment: center;
+        padding-left: 16px;
+        padding-right: 18px;
+        spacing: 8px;
+        if root.has-icon: VerticalLayout { alignment: center; Ico { source: root.icon; tint: root.fg; s: root.fs + 3px; } }
+        if root.label != "": T { text: root.label; color: root.fg; s: root.fs; w: 600; }
+    }
+}
+
+export component IconBtn inherits Rectangle {
+    in property <image> icon;
+    in property <color> fg: white;
+    in property <length> s: 40px;
+    width: s;
+    height: s;
+    border-radius: s / 2;
+    Ico { source: root.icon; tint: root.fg; s: root.s * 0.45; x: (parent.width - self.width) / 2; y: (parent.height - self.height) / 2; }
+}
+
+export global Data {
+    out property <[string]> names: ["Survival 1.21", "Create: Above and Beyond", "Vanilla", "All the Mods 9", "Horizon Nightly", "Skyblock", "Hardcore"];
+    out property <[string]> subs: ["1.21.4 · Fabric", "1.20.1 · Forge", "1.21.4 · Vanilla", "1.20.1 · NeoForge", "1.21.5 · Fabric", "1.19.2 · Quilt", "1.21.4 · Vanilla"];
+    out property <[string]> played: ["Played today", "Yesterday", "3 days ago", "Last week", "Running now", "2 weeks ago", "Last month"];
+    out property <[string]> mods: ["42 mods", "214 mods", "No mods", "389 mods", "31 mods", "76 mods", "No mods"];
+    out property <[string]> icon-names: ["Workbench", "Enchanter", "Chest", "Furnace", "Grass", "Dirt", "Stone", "Ore", "Crate", "Bookshelf", "Lantern", "Anvil"];
+}

@@ -130,13 +130,16 @@ fn strs(v: Vec<String>) -> ModelRc<SharedString> {
         v.into_iter().map(SharedString::from).collect::<Vec<_>>(),
     ))
 }
-fn rgba_image(px: &[u8], w: usize, h: usize) -> Image {
+fn rgba_pixels(px: &[u8], w: usize, h: usize) -> Option<SharedPixelBuffer<Rgba8Pixel>> {
     if px.is_empty() || w == 0 || h == 0 {
-        return Image::default();
+        return None;
     }
     let mut b = SharedPixelBuffer::<Rgba8Pixel>::new(w as u32, h as u32);
     b.make_mut_bytes().copy_from_slice(&px[..w * h * 4]);
-    Image::from_rgba8(b)
+    Some(b)
+}
+fn rgba_image(px: &[u8], w: usize, h: usize) -> Image {
+    rgba_pixels(px, w, h).map_or_else(Image::default, Image::from_rgba8)
 }
 fn s_of<'a>(v: &'a Value, k: &str) -> &'a str {
     v[k].as_str().unwrap_or("")
@@ -1147,19 +1150,55 @@ fn paint_figure(s: &mut State, force: bool) {
         return; // a 20 ms figure frame in the middle of a wheel scroll is a dropped scroll frame
     }
     let Some(f) = s.fig.as_mut() else { return };
+    if f.drawing() {
+        return; // the frame in flight shows first; the timer asks again
+    }
     if !force && !f.tick(now) {
         if f.asleep(now) {
             s.fig_timer.stop();
         }
         return;
     }
-    let t0 = Instant::now();
-    let (px, w, h) = f.render(now);
-    let img = rgba_image(px, w, h);
-    f.measure(t0.elapsed().as_secs_f64() * 1000.0);
+    // A forced frame (first, resized, still) draws here; animation frames draw on a worker so scrolling and clicks never
+    // wait for them. shortcut: a thread per frame; keep one worker if spawning ever shows in a profile.
+    let img = if force {
+        let t0 = Instant::now();
+        let (px, w, h) = f.render(now);
+        let img = rgba_image(px, w, h);
+        f.measure(t0.elapsed().as_secs_f64() * 1000.0);
+        Some(img)
+    } else {
+        let job = f.job(now);
+        std::thread::spawn(move || {
+            let t0 = Instant::now();
+            let buf = job.draw();
+            let ms = t0.elapsed().as_secs_f64() * 1000.0;
+            let px = rgba_pixels(&buf.px, buf.w, buf.h);
+            let _ = slint::invoke_from_event_loop(move || {
+                with(|s| {
+                    let Some(f) = s.fig.as_mut() else { return };
+                    if !f.give_back(buf) {
+                        return;
+                    }
+                    f.measure(ms);
+                    f.catch_up();
+                    if let Some(px) = px {
+                        show_figure(s, Image::from_rgba8(px));
+                    }
+                });
+            });
+        });
+        None
+    };
     if f.asleep(now) {
-        s.fig_timer.stop(); // the last frame is on screen: no timer, no CPU, until the next interaction
+        s.fig_timer.stop(); // the last frame is on its way: no timer, no CPU, until the next interaction
     }
+    if let Some(img) = img {
+        show_figure(s, img);
+    }
+}
+
+fn show_figure(s: &State, img: Image) {
     let Some(win) = s.win.upgrade() else { return };
     let u = win.global::<U4>();
     if s.route == "skin" {

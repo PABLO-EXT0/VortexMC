@@ -4,13 +4,14 @@
 use super::{act, field, model, ss, Ctl, FieldEv};
 use crate::i18n::t;
 use crate::layout_calls::Kind as PackKind;
+use crate::models::{equal, put, sync};
 use crate::shell::ui::{IAside, IBadge, IData, IFilter, IGroup, ILine, IRow, IShot, IShotRow};
 use crate::u5::{
     self, backups, console, health, issues, modpack, mods, pics, repair, screenshots, servers,
     settings, worlds,
 };
 use serde_json::{json, Value};
-use slint::{ComponentHandle, Image, Rgba8Pixel, SharedPixelBuffer};
+use slint::{ComponentHandle, Image, ModelRc, Rgba8Pixel, SharedPixelBuffer};
 use std::collections::BTreeMap;
 
 fn image_of(d: &pics::Decoded) -> Image {
@@ -143,6 +144,46 @@ fn queue(job: Job) {
             }
             RUNNING.fetch_sub(1, std::sync::atomic::Ordering::SeqCst);
         });
+}
+
+// A picture is made anew on every draw: for the same row it counts as unchanged (its other fields change with the file).
+fn mod_rows(old: ModelRc<IRow>, new: Vec<IRow>) -> ModelRc<IRow> {
+    sync(
+        old,
+        new,
+        |a, b| {
+            equal(&a.badges, &b.badges, |x, y| x == y)
+                && equal(&a.acts, &b.acts, |x, y| x == y)
+                && equal(&a.acts_sub, &b.acts_sub, |x, y| x == y)
+                && IRow {
+                    badges: a.badges.clone(),
+                    acts: a.acts.clone(),
+                    acts_sub: a.acts_sub.clone(),
+                    pic: a.pic.clone(),
+                    ..b.clone()
+                } == *a
+        },
+        |a, b| a.key == b.key,
+    )
+}
+
+fn shot_rows(old: ModelRc<IShotRow>, new: Vec<IShotRow>) -> ModelRc<IShotRow> {
+    sync(
+        old,
+        new,
+        |a, b| {
+            equal(&a.tiles, &b.tiles, |x, y| {
+                IShot {
+                    pic: x.pic.clone(),
+                    ..y.clone()
+                } == *x
+            }) && IShotRow {
+                tiles: a.tiles.clone(),
+                ..b.clone()
+            } == *a
+        },
+        |a, b| a.key == b.key && a.y == b.y,
+    )
 }
 
 impl Ctl {
@@ -598,7 +639,7 @@ impl Ctl {
         if p.horizon && !crit_view {
             d.set_mods_title(ss(&t("common.mods")));
             d.set_mods_sub(ss(&t("hmods.project")));
-            d.set_mod_rows(model(vec![]));
+            d.set_mod_rows(mod_rows(d.get_mod_rows(), vec![]));
             return;
         }
         if !crit_view {
@@ -661,7 +702,8 @@ impl Ctl {
         d.set_mods_filter_visible(p.mods.filter_visible());
         d.set_mods_filter_label(ss(&t("instance_mods.filter_mods")));
         let chips = p.mods.chips();
-        d.set_mod_chips(model(
+        d.set_mod_chips(put(
+            d.get_mod_chips(),
             chips
                 .iter()
                 .map(|c| IFilter {
@@ -813,7 +855,7 @@ impl Ctl {
             }
             out.push(ir);
         }
-        d.set_mod_rows(model(out));
+        d.set_mod_rows(mod_rows(d.get_mod_rows(), out));
         d.set_mod_total(total);
         // the aside: loader, packs, modpack
         let lc = u5::loader::card(&p.instance);
@@ -1580,7 +1622,8 @@ impl Ctl {
             .unwrap_or_default()));
         d.set_shots_folder(ss(&t("instance_screenshots.open_screenshots_folder")));
         d.set_shots_search_label(ss(&t("shots.search")));
-        d.set_shots_ranges(model(
+        d.set_shots_ranges(put(
+            d.get_shots_ranges(),
             screenshots::RANGES
                 .iter()
                 .map(|r| ss(&screenshots::range_label(r.0)))
@@ -1592,7 +1635,8 @@ impl Ctl {
                 .position(|r| r.0 == p.shots.range)
                 .unwrap_or(0) as i32,
         );
-        d.set_shots_sorts(model(
+        d.set_shots_sorts(put(
+            d.get_shots_sorts(),
             screenshots::SORTS
                 .iter()
                 .map(|s| ss(&screenshots::sort_label(s)))
@@ -1606,24 +1650,27 @@ impl Ctl {
         );
         let bar = screenshots::bar(p.shots.picked.len());
         d.set_shots_selected(ss(bar.as_ref().map_or("", |b| b.text.as_str())));
-        d.set_shots_bar(model(bar.map_or(vec![], |b| {
-            vec![
-                act("export", "download", &b.export, true, false),
-                act("delete", "trash-2", &b.delete, true, true),
-                act("clear", "", &b.clear, true, false),
-            ]
-        })));
+        d.set_shots_bar(put(
+            d.get_shots_bar(),
+            bar.map_or(vec![], |b| {
+                vec![
+                    act("export", "download", &b.export, true, false),
+                    act("delete", "trash-2", &b.delete, true, true),
+                    act("clear", "", &b.clear, true, false),
+                ]
+            }),
+        ));
         match screenshots::body(&p.shots, shown.len()) {
             screenshots::Body::Empty { title, body, .. }
             | screenshots::Body::NoMatch { title, body } => {
                 d.set_shots_empty_title(ss(&title));
                 d.set_shots_empty_body(ss(&body));
-                d.set_shot_rows(model(vec![]));
+                d.set_shot_rows(shot_rows(d.get_shot_rows(), vec![]));
                 return;
             }
             screenshots::Body::Loading => {
                 d.set_shots_empty_title(ss(""));
-                d.set_shot_rows(model(vec![]));
+                d.set_shot_rows(shot_rows(d.get_shot_rows(), vec![]));
                 return;
             }
             screenshots::Body::Grid => d.set_shots_empty_title(ss("")),
@@ -1701,7 +1748,7 @@ impl Ctl {
             }
             y += h;
         }
-        d.set_shot_rows(model(out));
+        d.set_shot_rows(shot_rows(d.get_shot_rows(), out));
         d.set_shot_total(y);
         let (token, dd, id) = (self.token, self.data_dir.clone(), p.id.clone());
         for (sid, name, has_thumb) in want {
@@ -2049,7 +2096,10 @@ impl Ctl {
         let lines = self.feed.lines(&p.id);
         let rows = p.console.rows(lines);
         d.set_console_search_label(ss(&console::search_label()));
-        d.set_console_levels(model(console::levels().iter().map(|l| ss(&l.1)).collect()));
+        d.set_console_levels(put(
+            d.get_console_levels(),
+            console::levels().iter().map(|l| ss(&l.1)).collect(),
+        ));
         d.set_console_level(i32::from(p.console.min_rank) - 1);
         d.set_console_follow(p.console.follow);
         d.set_console_follow_label(ss(&console::follow_label()));
@@ -2083,7 +2133,12 @@ impl Ctl {
                 hit: p.console.hit == Some(first + k),
             })
             .collect();
-        d.set_console_lines(model(out));
+        d.set_console_lines(sync(
+            d.get_console_lines(),
+            out,
+            |a, b| a == b,
+            |a, b| a.y == b.y,
+        ));
         d.set_console_total(total);
         let state = self.game_state(&p.id).unwrap_or_default();
         match console::crash_banner(p.instance["type"].as_str().unwrap_or(""), &state) {
@@ -3937,7 +3992,7 @@ impl Ctl {
         d.set_mods_check(ss(""));
         d.set_mods_add(ss(&t("instance_mods.add_mods")));
         d.set_mods_add_more(ss(&t("horizon_native.add_file")));
-        d.set_mod_chips(model(vec![]));
+        d.set_mod_chips(put(d.get_mod_chips(), vec![]));
         d.set_mods_filter_visible(true);
         let h = mods::ROW_PX;
         let top = p.mods_scroll - 600.0;
@@ -3991,7 +4046,7 @@ impl Ctl {
             ir.acts = model(acts);
             out.push(ir);
         }
-        d.set_mod_rows(model(out));
+        d.set_mod_rows(mod_rows(d.get_mod_rows(), out));
         d.set_mod_total(list.len() as f32 * h);
     }
 
@@ -4138,7 +4193,7 @@ impl Ctl {
         })));
         d.set_mods_empty_body(ss(""));
         d.set_mods_banner(ss(""));
-        d.set_mod_chips(model(vec![]));
+        d.set_mod_chips(put(d.get_mod_chips(), vec![]));
         d.set_mods_filter_visible(true);
         let busy = running || p.prism.busy;
         let h = mods::ROW_PX;
@@ -4175,7 +4230,7 @@ impl Ctl {
             ]);
             out.push(ir);
         }
-        d.set_mod_rows(model(out));
+        d.set_mod_rows(mod_rows(d.get_mod_rows(), out));
         d.set_mod_total(list.len() as f32 * h);
     }
 

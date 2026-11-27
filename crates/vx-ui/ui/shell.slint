@@ -2,6 +2,7 @@
 // content area where pages go (U4+). Every colour, length and the font comes from the Theme global, which Rust fills
 // from the token table (src/theme.rs), so a theme switch is a property batch and nothing recompiles.
 
+import { Motion, Appear } from "motion.slint";
 import { LayoutChrome, LayoutTheme } from "layouts.slint";
 export { LayoutTheme }
 import { XM, XInst, XMeta, XRow, XShot, XmclHome } from "layout_xmcl.slint";
@@ -37,6 +38,7 @@ import "../assets/fonts/roboto-500.ttf";
 import "../assets/fonts/roboto-700.ttf";
 import "../assets/fonts/material-icons.ttf";
 
+export { Motion }
 export { SData, SNav, SHit }
 export { U6Data, U6Tag, U6Act, U6ActRow, U6Notice, U6Card, U6Row, U6Block }
 export { IData, IGroup, IAside, IAct, IBadge, IRow, ICard, ICardRow, IFilter, ITile, IKV, IShot, IShotRow, IStep, ILine, IField }
@@ -378,13 +380,15 @@ export component AppWindow inherits Window {
 
     // the command palette (components/palette.js): dims the window, the list floats near the top
     if Bodies.palette-open: Rectangle {
-        background: Theme.bg.with-alpha(0.6);
+        scrim := Appear { time: Theme.dur-2; }
+        background: Theme.bg.with-alpha(0.6 * scrim.t);
         accessible-role: button;
         accessible-label: Skin.modal-close-label;
         TouchArea { clicked => { Bodies.palette-key("Escape"); } }
         PaletteView {
             x: (parent.width - self.width) / 2;
-            y: 72px;
+            y: 72px - (1 - self.shown) * 8px;
+            height: min(self.preferred-height, parent.height - 96px); // as tall as its lines, not the window
             lines: Bodies.palette-lines;
             query <=> Bodies.palette-query;
             status: Bodies.palette-status;

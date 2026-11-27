@@ -254,7 +254,8 @@ SETTINGS_NAV = [("appearance", "Appearance", "palette", "Look"), ("layout", "Lay
                 ("storage", "Storage", "hard-drive", "System"), ("security", "Security", "shield-check", "System"), ("about", "About", "info", "System")]
 
 def settings(layout, section="launcher"):
-    nav = [blank("SNav", id=i, label=l, icon=ic, group=g, on=i == section) for i, l, ic, g in SETTINGS_NAV]
+    # the app heads each group once (pages_u7)
+    nav = [blank("SNav", id=i, label=l, icon=ic, group=g if n == 0 or SETTINGS_NAV[n - 1][3] != g else "", on=i == section) for n, (i, l, ic, g) in enumerate(SETTINGS_NAV)]
     return {
         "IData": {"page": "settings"},
         "U4": {"route": "settings"},
@@ -445,7 +446,7 @@ def layout_rows(rows, w):
                 words = sum(1 for a in acts if a["label"])
                 below = words > 1 and (not first or side > iw * 0.5)
                 tw = max(80, iw - (0 if below else side))
-                c = (30 if r["id"] == "plate" else 26 if first else 20) + 16 * _lines(r["mono"], tw, 12) + 18 * _lines(r["desc"], tw, 14) + 18 * _lines(r["sub"], tw, 14)
+                c = (30 if r["id"] == "plate" else 26 if first else 22 if r["badges"] else 20) + 3 * sum(1 for t in ("mono", "desc", "sub") if r[t]) + 16 * _lines(r["mono"], tw, 12) + 18 * _lines(r["desc"], tw, 14) + 18 * _lines(r["sub"], tw, 14)
                 if below: c += 8 + (28 + 8) - 8
                 if r["progress"] >= 0: c += 14
                 c = max(c, 28 if acts else 0)
@@ -454,6 +455,10 @@ def layout_rows(rows, w):
         r.update({"x": x, "w": cw, "y": y, "h": h})
         if col == 2: sy += h + (GAP if last else 0)
         else: my += h + (GAP if last else 0)
+    # the card codes the app sends (u6view.rs): 1 first, 2 middle, 3 last, 4 only
+    ends = [n is None or n["card"] != 2 for n in rows[1:] + [None]]
+    for r, end in zip(rows, ends):
+        if r["card"]: r["card"] = (4 if end else 1) if r["card"] == 1 else (3 if end else 2)
     for r in rows: r.pop("_col", None)
     return rows, max(my, sy)
 
@@ -558,6 +563,9 @@ THEMES = {
                   text_3="#5f6b76", accent="#d98a0b", on_accent="#ffffff", accent_text="#8f5400", rule="#d3d9df", focus="#b87408"),
     "prism": dict(bg="#242424", surface_1="#323232", surface_2="#3b3b3b", surface_3="#474747", border="#575757", text_1="#ffffff", text_2="#cfcfcf",
                   text_3="#9a9a9a", accent="#2773a3", on_accent="#ffffff", accent_text="#4aa3e8", rule="#414141", focus="#4aa3e8"),
+    # the VortexMC layout's "dark" (colorcore.rs GRAPHITE; the accent stays the user's, here the default)
+    "graphite": dict(bg="#0b0c0e", surface_1="#131518", surface_2="#1b1e22", surface_3="#272b31", border="#23272d", text_1="#eceef1", text_2="#b3b9c2",
+                  text_3="#8b929c", rule="#23272d", radius=8, radius_sm=5, radius_lg=12),
 }
 
 def theme_overrides(name):
@@ -565,9 +573,12 @@ def theme_overrides(name):
     if not t:
         return {}
     th = {k.replace("_", "-"): v for k, v in t.items() if k != "rule"}
-    lt = {k.replace("_", "-"): v for k, v in t.items() if k in ("bg", "surface_1", "surface_3", "border", "text_1", "text_2", "text_3", "accent", "accent_text")}
+    lt = {k.replace("_", "-"): v for k, v in t.items() if k in ("bg", "surface_1", "surface_3", "border", "text_1", "text_2", "text_3", "accent", "accent_text", "accent_soft", "radius")}
     lt["rail-fill"] = lt["bar-fill"] = t["surface_1"] if name == "prism" else t["surface_1"]
-    return {"Theme": th, "LayoutTheme": lt, "Skin": {"rule": t["rule"]}}
+    skin = {"rule": t["rule"]}
+    if "radius" in t:
+        skin.update({"card-r": t["radius"], "btn-r": t["radius_sm"]})
+    return {"Theme": th, "LayoutTheme": lt, "Skin": skin}
 
 def scene(layout, page):
     titles = {"home": "Home", "discover": "Discover", "instances": "Instances", "accounts": "Accounts", "settings": "Settings", "discover-target": "Discover", "discover-more": "Discover", "discover-versions": "Discover", "icon": "Instances", "horizon": "Horizon"}
@@ -576,5 +587,6 @@ def scene(layout, page):
     fn = PAGES.get(layout + "_" + page) or PAGES.get(page)
     if fn:
         merge(d, fn(layout))
-    merge(d, theme_overrides(os.environ.get("PREVIEW_THEME", "dark")))
+    theme = os.environ.get("PREVIEW_THEME", "dark")
+    merge(d, theme_overrides("graphite" if theme == "dark" and layout == "vortex" else theme))
     return d

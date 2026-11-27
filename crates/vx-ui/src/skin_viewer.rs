@@ -768,7 +768,33 @@ fn wrap(a: f64) -> f64 {
     a.sin().atan2(a.cos())
 }
 
+/// One frame to draw away from the figure: its pose, a copy of its model (tens of KB) and its pixel buffer.
+pub struct Job {
+    buf: Buffer,
+    faces: Vec<Face>,
+    skin: Texture,
+    cape: Option<Texture>,
+    slim: bool,
+    pose: Pose,
+}
+
+impl Job {
+    pub fn draw(mut self) -> Buffer {
+        draw_frame(
+            &mut self.buf,
+            &self.faces,
+            &self.skin,
+            self.cape.as_ref(),
+            self.slim,
+            &self.pose,
+        );
+        self.buf
+    }
+}
+
 pub struct Figure {
+    /// A `Job` holds the pixel buffer.
+    out: bool,
     skin: Texture,
     cape: Option<Texture>,
     slim: bool,
@@ -816,6 +842,7 @@ impl Figure {
     ) -> Self {
         let faces = build_faces(&skin, slim, cape.as_ref());
         let mut f = Self {
+            out: false,
             skin,
             cape,
             slim,
@@ -851,6 +878,9 @@ impl Figure {
     }
 
     fn resize_buffer(&mut self) {
+        if self.out {
+            return; // sized when the frame comes back
+        }
         let r = render_scale(self.dpr, self.tier);
         self.buf.size(
             ((self.css_w * r).round() as usize).max(2),
@@ -917,6 +947,41 @@ impl Figure {
         );
         self.painted = true;
         (&self.buf.px, self.buf.w, self.buf.h)
+    }
+
+    /// A frame is being drawn elsewhere (`job`).
+    pub fn drawing(&self) -> bool {
+        self.out
+    }
+
+    /// The current pose as a frame to draw on another thread; the buffer is away until `give_back`.
+    pub fn job(&mut self, now: f64) -> Job {
+        let pose = self.pose(now);
+        self.out = true;
+        self.painted = true;
+        Job {
+            buf: std::mem::take(&mut self.buf),
+            faces: self.faces.clone(),
+            skin: self.skin.clone(),
+            cape: self.cape.clone(),
+            slim: self.slim,
+            pose,
+        }
+    }
+
+    /// The buffer of a drawn `job`. False when this figure has none out (it replaced the one that asked): drop the frame.
+    pub fn give_back(&mut self, buf: Buffer) -> bool {
+        if !self.out {
+            return false;
+        }
+        self.out = false;
+        self.buf = buf;
+        true
+    }
+
+    /// Apply a size asked for while the buffer was away (call after the frame was shown).
+    pub fn catch_up(&mut self) {
+        self.resize_buffer();
     }
 
     /// Something is still moving (a drag, the inertia after it, the head following the pointer, a wave, the pose change).
@@ -1090,6 +1155,7 @@ impl Figure {
     /// The viewer closed: the buffers go back to the allocator.
     pub fn dispose(&mut self) {
         self.active = false;
+        self.out = false;
         self.buf.free();
         self.faces = Vec::new();
     }
