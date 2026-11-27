@@ -634,6 +634,7 @@ export component FieldView inherits Rectangle {
                     border-width: 1phx;
                     border-color: i == root.f.current ? Theme.accent-text : Theme.border;
                     background: i == root.f.current ? Theme.accent.with-alpha(0.12) : cta.has-hover ? Theme.text-1.with-alpha(0.05) : transparent;
+                    animate background { duration: Theme.dur-1; }
                     accessible-role: radio-button;
                     accessible-label: o;
                     accessible-checkable: true;
@@ -777,6 +778,7 @@ export component FieldView inherits Rectangle {
                     border-width: sel ? 2px : 1px;
                     border-color: sel ? Theme.accent : pa.has-hover ? Theme.text-3 : Theme.border;
                     background: sel ? Theme.accent-soft : pa.has-hover ? Theme.surface-3 : Theme.surface-2;
+                    animate background { duration: Theme.dur-1; }
                     accessible-role: AccessibleRole.checkbox;
                     accessible-label: o;
                     accessible-checkable: true;
@@ -805,6 +807,7 @@ export component FieldView inherits Rectangle {
                 border-width: sel ? 2px : 1px;
                 border-color: sel ? Theme.accent : oa.has-hover && root.f.enabled ? Theme.text-3 : Theme.border;
                 background: sel ? Theme.accent-soft : oa.has-hover && root.f.enabled ? Theme.surface-3 : Theme.surface-2;
+                animate background { duration: Theme.dur-1; }
                 opacity: root.f.enabled ? 1 : 0.5;
                 accessible-role: AccessibleRole.checkbox;
                 accessible-label: o + ". " + (i < root.f.variants.length ? root.f.variants[i] : "");
@@ -1006,7 +1009,7 @@ export component InstanceCardView inherits Rectangle {
             if e.kind == PointerEventKind.down && e.button == PointerEventButton.right { IData.anchor(self.absolute-position.x + self.mouse-x, self.absolute-position.y + self.mouse-y, 0px, 0px); IData.act("card", root.c.key, "menu"); }
         }
     }
-    Rectangle { background: Theme.text-1; opacity: ta.has-hover ? 0.05 : 0; border-radius: root.border-radius; }
+    Rectangle { background: Theme.text-1; opacity: ta.pressed ? 0.11 : ta.has-hover ? 0.05 : 0; border-radius: root.border-radius; animate opacity { duration: ta.pressed ? 0ms : Theme.dur-2; } }
     HorizontalLayout {
         x: root.list ? 96px : 0px;
         y: root.list ? 0px : 60px;
@@ -1206,7 +1209,7 @@ component Tile inherits Rectangle {
     accessible-role: button;
     accessible-label: root.t.label + ": " + root.t.value;
     ta := TouchArea { mouse-cursor: pointer; clicked => { IData.tab-chose(root.t.tab); } }
-    Rectangle { border-radius: parent.border-radius; background: Theme.text-1; opacity: ta.has-hover ? 0.06 : 0; }
+    Rectangle { border-radius: parent.border-radius; background: Theme.text-1; opacity: ta.pressed ? 0.12 : ta.has-hover ? 0.06 : 0; animate opacity { duration: ta.pressed ? 0ms : Theme.dur-2; } }
     col := VerticalLayout {
         padding: Theme.space-4;
         spacing: Theme.space-1;

@@ -151,7 +151,8 @@ export component U6CardView inherits Rectangle {
     in property <U6Card> c;
     in property <bool> cursor: false;
     callback act(string, string);
-    background: Theme.surface-1;
+    background: hover.pressed ? Theme.surface-3 : hover.has-hover ? Theme.surface-2 : Theme.surface-1;
+    animate background { duration: hover.pressed ? 0ms : Theme.dur-2; }
     border-radius: Theme.radius;
     border-width: root.cursor ? 2px : 1px;
     border-color: root.cursor ? Theme.accent : Theme.border;
@@ -475,6 +476,7 @@ export component U6DialogView inherits Rectangle {
                         height: l.preferred-height + Theme.space-3 * 2;
                         border-radius: Theme.radius-sm;
                         background: lta.has-hover && b.enabled ? Theme.surface-3 : Theme.surface-2;
+                        animate background { duration: Theme.dur-1; }
                         opacity: b.enabled ? 1 : 0.5;
                         accessible-role: button;
                         accessible-label: b.title;
@@ -586,6 +588,7 @@ export component U6PickView inherits AnchoredPopup {
                     height: U6Data.pick-row-h;
                     border-radius: Theme.radius-sm;
                     background: ta.has-hover ? Theme.surface-3 : o.kind == "on" ? Theme.accent-soft : transparent;
+                    animate background { duration: Theme.dur-1; }
                     accessible-role: AccessibleRole.list-item;
                     accessible-label: o.label + (o.a11y != "" ? ". " + o.a11y : "");
                     HorizontalLayout {
@@ -617,6 +620,7 @@ component FilterPanel inherits VerticalLayout {
         if f.kind == "select": Rectangle {
             height: Theme.control-h;
             background: sa.has-hover && f.enabled ? Theme.surface-3 : Theme.surface-2;
+            animate background { duration: Theme.dur-1; }
             border-radius: Skin.btn-r;
             border-width: 1px;
             border-color: Theme.border;
@@ -636,6 +640,7 @@ component FilterPanel inherits VerticalLayout {
         if f.kind == "toggle": Rectangle {
             height: 44px;
             background: ta2.has-hover ? Theme.surface-3 : Theme.surface-2;
+            animate background { duration: Theme.dur-1; }
             border-radius: Skin.btn-r;
             border-width: 1px;
             border-color: f.on ? Theme.accent : Theme.border;
@@ -779,6 +784,7 @@ export component U6Host inherits Rectangle {
                         min-width: 200px;
                         height: 60px;
                         background: tgt.has-hover ? Theme.surface-2 : Theme.surface-1;
+                        animate background { duration: Theme.dur-1; }
                         border-radius: Theme.radius;
                         border-width: 1px;
                         border-color: Theme.border;
