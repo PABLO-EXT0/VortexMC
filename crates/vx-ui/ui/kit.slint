@@ -903,10 +903,14 @@ export component SelectFace inherits Rectangle {
 
 // A small panel that floats next to a trigger (not a list of commands).
 // tokens.css --shadow-3/4 without a blur (the software renderer has none): stacked translucent rounded rects under an opaque
-// surface. Put it first in the surface; `r` is the surface's corner radius. Not used on translucent cards (it would show through).
+// surface. Put it first in the surface; `r` is the surface's corner radius. Children paint over their parent, so the shadow
+// repaints the surface (`fill`, `edge`) on top of itself. Not used on translucent cards (it would show through).
 export component Elev inherits Rectangle {
     in property <length> r: Theme.radius;
     in property <float> k: 1;
+    in property <brush> fill: Theme.surface-1;
+    in property <length> edge-w: 1phx;
+    in property <brush> edge: Theme.border;
     for L[i] in [{s: 14px, a: 0.05, o: 10px}, {s: 9px, a: 0.07, o: 6px}, {s: 5px, a: 0.09, o: 3px}, {s: 2px, a: 0.12, o: 1px}]: Rectangle {
         x: -L.s;
         y: L.o - L.s;
@@ -915,6 +919,7 @@ export component Elev inherits Rectangle {
         border-radius: root.r + L.s;
         background: #000000.with-alpha(L.a * root.k);
     }
+    Rectangle { width: parent.width; height: parent.height; border-radius: root.r; background: root.fill; border-width: root.edge-w; border-color: root.edge; }
 }
 
 export component Popover inherits Rectangle {
@@ -925,7 +930,7 @@ export component Popover inherits Rectangle {
     border-color: Theme.border;
     accessible-role: groupbox;
     accessible-label: root.label;
-    Elev { width: parent.width; height: parent.height; r: Theme.radius; k: 1; }
+    Elev { width: parent.width; height: parent.height; r: Theme.radius; k: 1; fill: root.background; edge-w: root.border-width; edge: root.border-color; }
     VerticalLayout { padding: Theme.space-3; @children }
 }
 
@@ -950,7 +955,7 @@ export component DialogFrame inherits Rectangle {
     border-color: Skin.prism ? Theme.accent-text : Theme.border;
     accessible-role: groupbox;
     accessible-label: root.title;
-    if root.shape != "drawer" && !Skin.prism: Elev { width: parent.width; height: parent.height; r: Skin.xmcl ? 32px : Theme.radius-lg; k: 1.4; }
+    if root.shape != "drawer" && !Skin.prism: Elev { width: parent.width; height: parent.height; r: Skin.xmcl ? 32px : Theme.radius-lg; k: 1.4; fill: root.background; edge-w: root.border-width; edge: root.border-color; }
     // a dialog takes the keyboard when it opens: Tab starts inside it, not on the page behind
     FocusScope { width: 0px; height: 0px; init => { self.focus(); } }
     VerticalLayout {
