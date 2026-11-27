@@ -672,3 +672,11 @@ Cause of the old v1.0.7 card: `bundled_changelog` read the compiled table in `wh
 - Removed the finished worktrees (`git worktree remove`, no force, branches kept). Two had only untracked `docs/native-ui/` copies: saved to `/home/pablo/VortexMC-old-worktree-leftovers/` first. Kept two with real uncommitted changes (`sidebar-scaling-issue-df3438`, `sonnet-phase-review-gate-1dc177`) and `/mnt/storage/vortexmc-ui-test`.
 - The build cache (`target/`) moved from the shared tree to this one. Python 1.1.0 backup: `/home/pablo/VortexMC-python-1.1.0-backup.tar.gz`, branch `python-legacy`, tag `python-1.1.0`.
 - Archived the finished sessions (the sidebar-scaling one is pinned, so the app refused).
+
+## 2026-11-27 UI scaling before 1.2.0
+- **Owner's symptom** (photo, 2026-11-27: Windows, old web UI): the sidebar highlight sits above the selected "Settings" row. That pill was positioned from measured DOM rects (`glide.js`). The native rail has no measured pill: `NavItem`'s own background is the highlight, so it cannot drift. Preview at OS scale 100/125/150% (`SLINT_SCALE_FACTOR=1.25 tools/preview.sh --shot vortex settings ...`) lines up.
+- **Separate native bug, from the code:** the zoom (`ui_scale` x monitor scale) was read once at boot, so the slider did nothing until restart; at boot it changed Slint's scale factor without a new size (Slint does not re-lay out on `ScaleFactorChanged` alone); a monitor scale change dropped it; the resize path laid the chrome out in unzoomed pixels; a minimize (0x0) set it to 50%.
+- **Fix:** one `apply_zoom` in `shell.rs`, called from `paint` (every look change) and on resize: scale factor and `Resized` together. A monitor scale change repaints afterwards.
+- **Rule:** an enlargement also stops where 600 tall would not fit (the 900x600 minimum grows with the zoom, e.g. 1366x768 at 125%), never below 100%.
+- **Checked:** `theme::` tests; Linux real window (debug build, empty temp home) at monitor scale 1/1.25/1.5 (`SLINT_SCALE_FACTOR`) with UI scale 100 and 130: the page fills the window, the highlight is on its row. Not checked: the slider changed live, a real monitor-scale change, anything on Windows.
+- **Left:** the skin figure bitmap is rendered at logical size, so it is softer above 100% (not a placement bug).

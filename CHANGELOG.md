@@ -13,7 +13,8 @@ All notable changes are listed here. Versions follow [Semantic Versioning](https
 - Pointer effects are removed for now and will return in a future update.
 
 ### Fixed
-- Includes the Windows display scaling fix from 1.1.1.
+- Windows display scaling: the sidebar highlight now stays behind the selected page. The 1.1.1 fix is replaced by the new native window, where the highlight is part of the row itself.
+- Settings > Appearance > UI scale takes effect at once, keeps the page filling the window, and stays set when the window moves to a screen with another scale.
 
 ## [1.1.1] - 2026-11-22
 

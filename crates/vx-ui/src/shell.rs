@@ -52,7 +52,6 @@ struct Shell {
     marker: std::path::PathBuf,
     timer: Timer,
     leave_timer: Timer,
-    ui_scale: f64,
     onboarding: Option<Value>,
 }
 
@@ -195,6 +194,11 @@ pub(crate) fn paint(win: &AppWindow, t: &TokenTheme) {
     g.set_dur_3(ms("--dur-3", 220.0));
     g.set_dur_4(ms("--dur-4", 360.0));
     win.set_spin(scale > 0.0);
+    // every look change (the "UI scale" slider too) comes through here; no winit window (headless) = nothing to zoom
+    if let Some(os) = os_scale(win.window()) {
+        let size = win.window().size();
+        apply_zoom(win.window(), t, os, size);
+    }
     crate::shell_layout::paint_chrome(win, t); // U3: rail, bars, glass
 }
 
@@ -404,8 +408,6 @@ impl Shell {
             Ok(()) => {
                 let state = self.core.store.get();
                 let cfg = state.config.clone().unwrap_or(Value::Null);
-                let ui_scale = state.ui()["ui_scale"].as_f64().unwrap_or(100.0) / 100.0;
-                self.ui_scale = ui_scale;
                 paint(&self.win, &self.core.theme.lock().unwrap());
                 {
                     // the tint layer changes the theme off the UI thread: repaint on it
@@ -438,7 +440,6 @@ impl Shell {
                 };
                 let nav = self.router.start(&first);
                 self.navigated(&nav);
-                self.apply_scale(None);
                 self.step("home");
                 self.step("caches");
                 self.ready_at = Some(self.now());
@@ -462,26 +463,6 @@ impl Shell {
     fn onboarding(&mut self, ob: Option<Value>) {
         crate::ui_u4::onboarding(ob.clone());
         self.onboarding = ob;
-    }
-
-    /// `ui_scale` times the monitor's own scale (ADR 0001: one multiplier covers every length).
-    fn apply_scale(&mut self, os: Option<f32>) {
-        if (self.ui_scale - 1.0).abs() < 1e-9 {
-            return;
-        }
-        let os = os.unwrap_or_else(|| {
-            self.win
-                .window()
-                .with_winit_window(|w| w.scale_factor() as f32)
-                .unwrap_or(1.0)
-        });
-        let width = self.win.window().size().width as f64 / os as f64;
-        let s = theme::fit_scale(self.ui_scale, Some(width)) as f32;
-        self.win
-            .window()
-            .dispatch_event(slint::platform::WindowEvent::ScaleFactorChanged {
-                scale_factor: os * s,
-            });
     }
 
     fn quit(&mut self) {
@@ -538,6 +519,37 @@ impl Shell {
             .unwrap_or_else(|| "#b1bcc4".into());
         set_icons(&self.win, max, &color);
     }
+}
+
+/// The monitor's own scale (`SLINT_SCALE_FACTOR` wins, as in Slint's backend). `None` before the window exists.
+fn os_scale(w: &slint::Window) -> Option<f32> {
+    let winit = w.with_winit_window(|w| w.scale_factor() as f32)?;
+    let forced = std::env::var("SLINT_SCALE_FACTOR").ok();
+    Some(
+        forced
+            .and_then(|v| v.parse().ok())
+            .filter(|v| *v > 0.0)
+            .unwrap_or(winit),
+    )
+}
+
+/// `ui_scale` times the monitor's own scale (ADR 0001: one multiplier covers every length). Slint does not lay out
+/// again on a scale change, so the new logical size goes with it.
+fn apply_zoom(w: &slint::Window, t: &TokenTheme, os: f32, size: slint::PhysicalSize) {
+    if size.width == 0 || size.height == 0 {
+        return; // minimized
+    }
+    let wanted = t.px("--ui-scale").unwrap_or(1.0);
+    let factor = os * theme::zoom(wanted, os, size.width, size.height);
+    if (w.scale_factor() - factor).abs() < 1e-4 {
+        return;
+    }
+    w.dispatch_event(slint::platform::WindowEvent::ScaleFactorChanged {
+        scale_factor: factor,
+    });
+    w.dispatch_event(slint::platform::WindowEvent::Resized {
+        size: size.to_logical(factor),
+    });
 }
 
 fn placement_apply(win: &AppWindow, p: &Placement) {
@@ -744,7 +756,6 @@ pub fn run(host: NativeHost) -> Result<(), String> {
         marker: data_dir.join("ui_warm"),
         timer: Timer::default(),
         leave_timer: Timer::default(),
-        ui_scale: 1.0,
         onboarding: None,
     }));
     SHELL.with(|s| *s.borrow_mut() = Some(shell.clone()));
@@ -889,13 +900,24 @@ pub fn run(host: NativeHost) -> Result<(), String> {
                         maximized: max,
                         minimized: min,
                     });
-                    let (lw, lh) = (l.width as usize, l.height as usize);
                     let _ = with_shell(|s| {
-                        s.apply_scale(Some(scale as f32));
                         // the compact rail, the modal sizes and the bars follow the window, not only the next page change
                         let t = s.core.theme.lock().unwrap();
+                        let physical = slint::PhysicalSize::new(size.width, size.height);
+                        if let Some(os) = os_scale(window) {
+                            apply_zoom(window, &t, os, physical);
+                        }
+                        // in the zoomed units the pages are laid out in
+                        let z = physical.to_logical(window.scale_factor());
+                        let (lw, lh) = (z.width as usize, z.height as usize);
                         let ui = t.ui().clone();
                         crate::shell_layout::paint_chrome_sized(&s.win, &t, &ui, lw, lh);
+                    });
+                }
+                // Slint takes the new monitor scale after this handler and drops the zoom: put it back afterwards
+                W::ScaleFactorChanged { .. } => {
+                    slint::Timer::single_shot(Duration::ZERO, || {
+                        let _ = with_shell(|s| paint(&s.win, &s.core.theme.lock().unwrap()));
                     });
                 }
                 W::Moved(pos) => {

@@ -474,6 +474,13 @@ pub fn fit_scale(wanted: f64, window_width: Option<f64>) -> f64 {
         .max(0.5)
 }
 
+/// The zoom the native window uses for a wanted UI scale, on a window of `width`x`height` physical pixels: an
+/// enlargement stops where the 900x600 minimum would no longer fit (it scales with the zoom), never below 100%.
+pub fn zoom(wanted: f64, os: f32, width: u32, height: u32) -> f32 {
+    let room = f64::from(width).min(f64::from(height) * 1.5) / f64::from(os);
+    fit_scale(wanted, Some(room)).max(wanted.min(1.0)) as f32
+}
+
 fn truthy(v: &Value) -> bool {
     match v {
         Value::Bool(b) => *b,
@@ -851,6 +858,14 @@ mod tests {
         assert_eq!(t.px("--glass-i"), Some(0.5));
         assert_eq!(fit_scale(1.3, Some(900.0)), 1.0);
         assert_eq!(fit_scale(1.3, Some(300.0)), 0.5);
+    }
+
+    #[test]
+    fn zoom_keeps_the_minimum_window_inside_the_screen() {
+        assert_eq!(zoom(1.3, 1.5, 2400, 1500), 1.3); // room to spare
+        assert_eq!(zoom(1.3, 1.25, 1366, 700), 1.0); // a small laptop: no growth, and never below 100%
+        assert_eq!(zoom(1.3, 1.0, 990, 900), 1.1); // width caps it
+        assert_eq!(zoom(0.8, 1.5, 1000, 600), 0.8); // shrinking is always allowed
     }
 
     #[test]
