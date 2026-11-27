@@ -217,6 +217,16 @@ impl Form for AskForm {
                         .id(id)
                         .checked(self.ticked.contains(id)),
                 ),
+                Block::Choice {
+                    id,
+                    label,
+                    hint,
+                    enabled,
+                } => {
+                    let mut b = Blk::new("link", label, hint).id(id);
+                    b.enabled = *enabled;
+                    out.push(b)
+                }
                 Block::Mono { text } => out.push(Blk::new("mono", "", text)),
                 Block::Area { id, label, initial } => out.push(
                     Blk::new("area", label, "").id(id).initial(
@@ -307,6 +317,19 @@ impl Form for AskForm {
     }
     fn select(&mut self, i: usize) {
         self.selected = i;
+    }
+    fn link(&mut self, id: &str) {
+        let live = self
+            .ask
+            .blocks
+            .iter()
+            .any(|b| matches!(b, Block::Choice { id: k, enabled: true, .. } if k == id));
+        if live {
+            self.answer(Reply {
+                button: Some(id.into()),
+                ..Reply::default()
+            });
+        }
     }
     fn press(&mut self, id: &str) -> bool {
         if id == "cancel" {

@@ -18,25 +18,40 @@ use serde_json::{json, Value};
 use slint::ComponentHandle;
 use std::ops::ControlFlow;
 use std::sync::Arc;
+use std::sync::Mutex;
 use vx_core::events::EventBus;
-use vx_ui::bridge::Bridge;
+use vx_ui::bridge::{ApiError, Bridge};
 use vx_ui::core::Core;
+use vx_ui::pages::dialogs::AskForm;
+use vx_ui::pages::discover::{Discover, Memory, Mount, Route};
+use vx_ui::pages::hz::project;
+use vx_ui::pages::install;
+use vx_ui::pages::port::{Api, Ask, Reply, ToastKind, Ui};
+use vx_ui::pages::snap::{discover_options, discover_snap, Snap};
+use vx_ui::shell::ui::{AppWindow, U6Act, U6Data};
 use vx_ui::shell_layout::Headless;
 use vx_ui::store::AppState;
+use vx_ui::u6view::{self, Icons};
 use vx_ui::ui_u4::{self, testing};
 
 struct Page {
     route: &'static str,
+    /// "" is the route as it starts; anything else is a state `stage` puts it in (Discover's tabs and dialogs)
+    state: &'static str,
     /// accessible labels that must be on screen at every size
     must: &'static [&'static str],
+    /// labels that must be on screen in a window at least 700 high (shorter ones fold them away)
+    tall: &'static [&'static str],
     /// component names that must be found (so a rename cannot silently switch a rule off)
     boxes: &'static [&'static str],
     /// (part of one element's name, part of the other's, why they may overlap)
     allow: &'static [(&'static str, &'static str, &'static str)],
 }
 
-const PAGES: &[Page] = &[Page {
+const HOME: Page = Page {
     route: "home",
+    state: "",
+    tall: &[],
     // the top bar and the hero's actions
     must: &[
         "Home",
@@ -62,7 +77,84 @@ const PAGES: &[Page] = &[Page {
         "Btn",
     ],
     allow: &[],
-}];
+};
+
+const PLACEHOLDER: (&str, &str, &str) = (
+    "Text \"Search…\"",
+    "TextInput \"Search\"",
+    "an empty field shows its hint inside the input",
+);
+
+/// Discover (VortexMC layout): the search page and its filter card, and each dialog it asks with. A dialog's page needs
+/// only the dialog itself.
+const DISCOVER: Page = Page {
+    route: "discover",
+    state: "mods",
+    // the target picker and the filters sit above the results at every size, or behind "Filters" when short
+    must: &[
+        "Discover",
+        "Mods",
+        "Modpacks",
+        "Shaders",
+        "Resource packs",
+        "Data packs",
+        "Horizon mods",
+    ],
+    tall: &[
+        "Any loader",
+        "Fabric",
+        "Quilt",
+        "Forge",
+        "NeoForge",
+        "Horizon",
+        "Show incompatible results",
+    ],
+    // the filter card is folded away in short windows: "filters-open" asks for it
+    boxes: &["VortexBar", "Pills", "SortBtn", "U6CardView", "Field"],
+    allow: &[PLACEHOLDER],
+};
+
+const fn state(
+    name: &'static str,
+    must: &'static [&'static str],
+    tall: &'static [&'static str],
+) -> Page {
+    Page {
+        route: "discover",
+        state: name,
+        must,
+        tall,
+        boxes: &[],
+        allow: &[
+            PLACEHOLDER,
+            (
+                "TouchArea \"Close\"",
+                "Text",
+                "a menu's click-outside-to-close layer lies behind its rows",
+            ),
+        ],
+    }
+}
+
+const PAGES: &[Page] = &[
+    HOME,
+    DISCOVER,
+    Page {
+        boxes: &["Pills", "FilterPanel"],
+        ..state(
+            "filters-open",
+            &["Mods", "Horizon mods", "Fabric", "Horizon"],
+            &[],
+        )
+    },
+    state("modpacks", &["Modpacks create a new instance"], &[]),
+    state("horizon", &["Horizon mods", "Details"], &["Horizon"]),
+    state("target", &["Mods"], &[]),
+    state("dialog-install-to", &["Close"], &[]),
+    state("dialog-refused-version", &["Cancel", "Add anyway"], &[]),
+    state("dialog-refused-loader", &["Close"], &[]),
+    state("dialog-rebuild", &["Close", "Open instance"], &[]),
+];
 
 /// Logical window sizes: the smallest supported, both sides of the top bar's two breakpoints (1060, 1240), and large.
 const SIZES: &[(u32, u32)] = &[
@@ -85,9 +177,14 @@ const BOXES: &[&str] = &[
     "VTab",
     "SearchPill",
     "ProfileChip",
+    "Pills",
+    "SortBtn",
+    "FilterPanel",
+    "U6CardView",
+    "Field",
 ];
 /// What floats over the page: content inside one may cover content outside it.
-const LAYERS: &[&str] = &["Scrim", "DialogFrame", "PopupWindow"];
+const LAYERS: &[&str] = &["Scrim", "DialogFrame", "PopupWindow", "AnchoredPopup"];
 const EPS: f32 = 1.0;
 
 #[derive(Clone, Copy, Debug)]
@@ -287,6 +384,106 @@ fn walk(root: &impl ElementRoot) -> Vec<El> {
 
 const LONG: &str = "Create: Above and Beyond, the Very Long Edition With Extra Everything";
 
+/// The scripted backend, as the pages' `Api`.
+struct Scripted;
+impl Api for Scripted {
+    fn call(&self, name: &str, _: Vec<Value>) -> Result<Value, ApiError> {
+        Ok(answer(name)["data"].clone())
+    }
+}
+
+/// Keeps the dialog a flow asks with, and closes it.
+#[derive(Default)]
+struct Asked(Mutex<Option<Ask>>);
+impl Ui for Asked {
+    fn toast(&self, _: ToastKind, _: &str) {}
+    fn toast_action(&self, _: ToastKind, _: &str, _: &str, _: Box<dyn FnOnce() + Send>) {}
+    fn ask(&self, ask: Ask) -> Reply {
+        *self.0.lock().unwrap() = Some(ask);
+        Reply::default()
+    }
+    fn review(&self, _: &Value) -> Option<Value> {
+        None
+    }
+    fn navigate(&self, _: &str) {}
+    fn open_page(&self, _: &str) {}
+}
+
+/// Put Discover into `state` the way the app does: the real controller and flows over the scripted backend, drawn
+/// through the same view code as the running window.
+fn stage(win: &AppWindow, state: &str, w: u32, h: u32) {
+    let data = win.global::<U6Data>();
+    data.set_pick_open(false);
+    u6view::apply_form(win, None);
+    data.set_filters_open(state == "filters-open");
+    let mut memory = Memory::default();
+    let route = Route {
+        unified: true,
+        ..Route::default()
+    };
+    let Ok(Mount::Page(mut d)) = Discover::mount(&Scripted, &mut memory, &route, None, true) else {
+        panic!("Discover did not mount");
+    };
+    match state {
+        "modpacks" => d.set_kind("modpack"),
+        "horizon" => d.pick_target("hz"),
+        _ => {}
+    }
+    let (token, method, args) = d.begin_call(true);
+    let found = Scripted.call(method, args);
+    d.apply(token, true, found);
+    let sn = discover_snap(&d, 1_800_000_000, 0, &|_| None);
+    // the results area: the window less the page's padding, and what is left under the controls
+    u6view::apply(
+        win,
+        &sn,
+        0.0,
+        w as f32 - 48.0,
+        h as f32 - 200.0,
+        &mut Icons::default(),
+    );
+    data.set_field_text("".into());
+    if state == "target" {
+        let (title, options) = discover_options(&d, "target");
+        data.set_pick_title(title.into());
+        data.set_pick_ax(w as f32 - 460.0);
+        data.set_pick_ay(80.0);
+        data.set_pick_aw(440.0);
+        data.set_pick_ah(48.0);
+        data.set_pick_row_h(52.0);
+        let rows: Vec<U6Act> = options
+            .into_iter()
+            .map(|(id, label, _)| U6Act {
+                id: id.into(),
+                label: label.into(),
+                enabled: true,
+                ..Default::default()
+            })
+            .collect();
+        data.set_pick_options(slint::ModelRc::new(slint::VecModel::from(rows)));
+        data.set_pick_open(true);
+    }
+    let asked = Asked::default();
+    let hit = d.hits[1].clone(); // Fabric, Minecraft 1.20.1
+    let target = d.targets[0].clone(); // NeoForge
+    let mut older = hit.clone();
+    older["loaders"] = json!(["neoforge"]);
+    match state {
+        "dialog-install-to" => drop(install::choose_instance(&asked, &hit, &d.targets)),
+        "dialog-refused-version" => drop(install::guard(&asked, &target, &older)),
+        "dialog-refused-loader" => drop(install::guard(&asked, &target, &hit)),
+        "dialog-rebuild" => project::rebuild_alert(
+            &asked,
+            d.targets.last().unwrap(),
+            &json!({"kind": "native-mod", "title": LONG}),
+        ),
+        _ => return,
+    }
+    let ask = asked.0.lock().unwrap().take().expect("the flow asked");
+    let form = AskForm::new(ask, std::sync::mpsc::channel().0);
+    u6view::apply_form(win, Some(&form));
+}
+
 /// The scripted backend: enough for every tile to be full, with long names to stress the text.
 fn answer(name: &str) -> Value {
     let data = match name {
@@ -298,8 +495,33 @@ fn answer(name: &str) -> Value {
                         "last_played": 1_700_000_000 - i * 90_000, "playtime_s": 7300})
                 })
                 .collect();
+            let mut list: Vec<Value> = list;
+            list.push(json!({"id": "hz", "name": format!("{LONG} Horizon"), "type": "horizon", "horizon_channel": "native", "mc_version": "26.3"}));
             json!({"instances": list})
         }
+        "list_versions" => json!({"versions": [{"id": "1.21.4", "type": "release"}]}),
+        "search_content" => {
+            let hits: Vec<Value> = (0..12)
+                .map(|i| {
+                    json!({"source": "modrinth", "id": format!("p{i}"), "kind": "mod", "title": format!("{LONG} {i}"),
+                        "author": "An author with a rather long name", "downloads": 12_345_678, "updated": "2026-01-02T03:04:05Z",
+                        "summary": format!("{LONG}. {LONG}. {LONG}."), "loaders": [if i % 2 == 0 { "neoforge" } else { "fabric" }],
+                        "mc_versions": [if i % 3 == 0 { "1.21.4" } else { "1.20.1" }], "page": "https://modrinth.com/mod/x"})
+                })
+                .collect();
+            json!({"hits": hits, "total": 123_456, "has_more": true})
+        }
+        "horizon_registry_search" => {
+            let hits: Vec<Value> = (0..6)
+                .map(|i| {
+                    json!({"id": format!("h{i}"), "kind": "native-mod", "title": format!("{LONG} {i}"), "author": "Horizon",
+                        "summary": LONG, "version": "12.0.0-beta.4", "license": "Apache-2.0", "signed": i % 2 == 0, "official": true,
+                        "downloads": 8123, "permission": "Compiled into the game."})
+                })
+                .collect();
+            json!({"hits": hits, "categories": ["decoration"]})
+        }
+        "list_content_categories" => json!([{"slug": "t", "name": "Technology"}]),
         "get_home_stats" => {
             json!({"playtime_s": 7300, "instances": 7, "launches": 90, "mods": 1214})
         }
@@ -348,20 +570,35 @@ fn pages_have_nothing_overlapping_cut_off_or_outside_the_window() {
 
     let mut bad = Vec::new();
     for page in PAGES {
+        if page.state.is_empty() {
+            u6view::apply(
+                h.window(),
+                &Snap::default(),
+                0.0,
+                0.0,
+                0.0,
+                &mut Icons::default(),
+            );
+        }
         testing::navigate(page.route, &[]);
         for &(w, hh) in SIZES {
             for &scale in SCALES {
                 h.resize(w, hh, scale);
                 // twice: `changed` handlers run after the first frame
                 h.show(&ui, page.route);
+                if !page.state.is_empty() {
+                    stage(h.window(), page.state, w, hh);
+                }
+                h.show(&ui, page.route);
                 h.show(&ui, page.route);
                 assert_eq!(h.window().window().scale_factor(), scale);
                 let els = walk(h.window());
-                let at = format!("{} {w}x{hh} @{scale}", page.route);
+                let at = format!("{} {} {w}x{hh} @{scale}", page.route, page.state);
                 for b in page.boxes {
                     assert!(els.iter().any(|e| e.is(&[b])), "{at}: no {b} found");
                 }
-                for m in page.must {
+                let tall = if hh >= 700 { page.tall } else { &[] };
+                for m in page.must.iter().chain(tall) {
                     if !els
                         .iter()
                         .any(|e| e.content && e.name.contains(&format!(" \"{m}\" [")))

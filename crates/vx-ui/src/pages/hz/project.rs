@@ -2,7 +2,7 @@
 //! registry (all of it remote text, shown as text only), installing it, and the "mods are waiting for one prepare run" note.
 
 use super::{al, bo, fail, md_plain, st, tc, tr, tw};
-use crate::pages::port::{Api, Tasks, ToastKind, Ui};
+use crate::pages::port::{Api, Ask, Block, Button, ButtonKind, Tasks, ToastKind, Ui};
 use crate::pages::snap::{ActSpec, NoticeSpec, RowSpec, Snap};
 use serde_json::{json, Value};
 use std::sync::Mutex;
@@ -20,13 +20,14 @@ pub fn install_project(
     tasks: &dyn Tasks,
     instance: &Value,
     hit: &Value,
-) {
+) -> bool {
     let _one_at_a_time = QUEUE.lock().unwrap_or_else(|p| p.into_inner());
     let id = st(hit, "id").to_string();
-    let run = || -> Result<(), crate::bridge::ApiError> {
+    let run = || -> Result<bool, crate::bridge::ApiError> {
         if st(hit, "kind") == "modpack" {
-            super::pack::install_listed_pack(api, ui, tasks, instance, &id);
-            return Ok(());
+            return Ok(super::pack::install_listed_pack(
+                api, ui, tasks, instance, &id,
+            ));
         }
         let task = api.call(
             "horizon_registry_install",
@@ -34,17 +35,45 @@ pub fn install_project(
         )?;
         let end = tasks.wait(st(&task, "id"));
         match end.state.as_str() {
-            "done" => ui.toast(
-                ToastKind::Success,
-                &tw("horizon_native.added", &[("id", st(hit, "title"))]),
-            ),
+            "done" => {
+                ui.toast(
+                    ToastKind::Success,
+                    &tw("horizon_native.added", &[("id", st(hit, "title"))]),
+                );
+                return Ok(true);
+            }
             "error" => ui.toast(ToastKind::Error, end.error.as_deref().unwrap_or("")),
             _ => {}
         }
-        Ok(())
+        Ok(false)
     };
-    if let Err(e) = run() {
+    run().unwrap_or_else(|e| {
         ui.toast(ToastKind::Error, &e.message);
+        false
+    })
+}
+
+/// After a Horizon mod (or pack of mods) is added: where to rebuild. Nothing is ever built from here.
+pub fn rebuild_alert(ui: &dyn Ui, instance: &Value, hit: &Value) {
+    if !["native-mod", "mod", "modpack"].contains(&st(hit, "kind")) {
+        return;
+    }
+    let reply = ui.ask(Ask {
+        title: tw("hmods.rebuild_title", &[("title", st(hit, "title"))]),
+        blocks: vec![Block::Text {
+            text: tw("hmods.rebuild_body", &[("name", st(instance, "name"))]),
+            dim: false,
+            warn: false,
+        }],
+        buttons: vec![Button::new(
+            "open_instance",
+            tr("hmods.open_instance"),
+            ButtonKind::Primary,
+        )],
+        has_confirm: false,
+    });
+    if reply.pressed("open_instance") {
+        ui.navigate(&prepare_hash(st(instance, "id")));
     }
 }
 
@@ -328,12 +357,19 @@ impl Project {
     }
 
     /// The Install button: place the files, refresh the note, load the page again.
-    pub fn install(&mut self, api: &dyn Api, ui: &dyn Ui, tasks: &dyn Tasks) {
+    /// What was added to which instance (for the rebuild alert).
+    pub fn install(
+        &mut self,
+        api: &dyn Api,
+        ui: &dyn Ui,
+        tasks: &dyn Tasks,
+    ) -> Option<(Value, Value)> {
         let (Some(inst), Some(p)) = (self.instance.clone(), self.project.clone()) else {
-            return;
+            return None;
         };
-        install_project(api, ui, tasks, &inst, &p);
+        let added = install_project(api, ui, tasks, &inst, &p);
         *self = Project::load(api, st(&inst, "id"), &self.query_id.clone());
+        added.then_some((inst, p))
     }
 
     /// View online: the registry page, through the confirm-then-open flow.
@@ -478,6 +514,26 @@ mod tests {
             Project::load(&api, "i1", "x").error.as_deref(),
             Some("registry down")
         );
+    }
+
+    #[test]
+    fn the_rebuild_alert_names_the_instance_builds_nothing_and_skips_non_mods() {
+        crate::i18n::set_locale("en");
+        let ui = FakeUi::default();
+        let inst = instance("native");
+        rebuild_alert(&ui, &inst, &json!({"kind":"shader","title":"S"}));
+        assert!(ui.asked.lock().unwrap().is_empty());
+        rebuild_alert(&ui, &inst, &json!({"kind":"native-mod","title":"Lamp"}));
+        assert!(ui.hashes.lock().unwrap().is_empty());
+        ui.press("open_instance");
+        rebuild_alert(&ui, &inst, &json!({"kind":"mod","title":"Lamp"}));
+        let asked = ui.asked.lock().unwrap();
+        let Block::Text { text, .. } = &asked[0].blocks[0] else {
+            panic!()
+        };
+        assert!(text.contains("Instances") && text.contains("Content") && text.contains("Rebuild"));
+        assert!(text.contains(st(&inst, "name")));
+        assert_eq!(ui.hashes.lock().unwrap().len(), 1);
     }
 
     #[test]

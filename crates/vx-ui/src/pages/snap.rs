@@ -376,7 +376,7 @@ use super::packs::{Action, Packs, Tab};
 use super::port::s;
 use super::trash::{ItemsPanel, ItemsView, WorldsPanel, WorldsView};
 use crate::i18n::{t, t_with};
-use crate::kit::play::{instance_label, Inst};
+use crate::kit::play::{instance_label, loader_name, Inst};
 use serde_json::{json, Value};
 
 fn tags_of(v: &[super::content::Tag]) -> Vec<(String, String)> {
@@ -396,7 +396,8 @@ pub fn discover_snap(
         page: "discover".into(),
         ..Snap::default()
     };
-    sn.tabs = super::discover::kinds()
+    sn.tabs = d
+        .tabs()
         .into_iter()
         .map(|(id, l)| (id.to_string(), l, 0))
         .collect();
@@ -425,7 +426,28 @@ pub fn discover_snap(
         ),
         !fv.locked,
     )];
-    if fv.uses_loader {
+    let horizon = u.kind == "horizon";
+    if d.unified {
+        sn.heading = t("common.discover");
+        if matches!(u.kind.as_str(), "mod" | "modpack" | "horizon") {
+            let pill = |id: &str, label: String| ActSpec::new(id, &label, "");
+            sn.kind_chips = vec![pill("", t("discover_filters.any_loader"))];
+            sn.kind_chips.extend(
+                super::discover::LOADERS
+                    .iter()
+                    .map(|l| pill(l, loader_name(l))),
+            );
+            if !d.horizon.is_empty() {
+                sn.kind_chips.push(pill("horizon", t("common.horizon")));
+            }
+            sn.kind_pressed = if horizon {
+                "horizon".into()
+            } else {
+                u.loader.clone()
+            };
+        }
+    }
+    if fv.uses_loader && !d.unified {
         sn.filters.push(btn(
             "loader",
             format!(
@@ -462,15 +484,17 @@ pub fn discover_snap(
         ),
         true,
     ));
+    let sorts = sorts_of(&u.kind);
     sn.filters.push(btn(
         "sort",
         format!(
             "{}: {}",
             t("discover_filters.sort_by"),
-            super::discover::sorts()
-                .into_iter()
+            sorts
+                .iter()
                 .find(|x| x.0 == u.sort)
-                .map_or(String::new(), |x| x.1)
+                .or(sorts.first().filter(|_| horizon))
+                .map_or(String::new(), |x| x.1.clone())
         ),
         true,
     ));
@@ -483,6 +507,23 @@ pub fn discover_snap(
         ),
         true,
     ));
+    if horizon {
+        // Horizon's registry has no Minecraft version, source or "incompatible" filters, but it has types
+        sn.filters
+            .retain(|a| !["mc", "sources", "incompat"].contains(&a.id.as_str()));
+        let kind = super::hz::discover::kinds()
+            .into_iter()
+            .find(|x| x.0 == u.hz_kind)
+            .map_or(String::new(), |x| x.1);
+        sn.filters.insert(
+            0,
+            btn(
+                "hz_kind",
+                format!("{}: {kind}", t("discover_filters.content_type")),
+                true,
+            ),
+        );
+    }
     if !fv.lock_hint.is_empty() {
         sn.note = fv.lock_hint.clone();
     }
@@ -572,6 +613,15 @@ pub fn discover_snap(
     sn
 }
 
+/// Horizon's registry sorts differently from Modrinth and CurseForge.
+fn sorts_of(kind: &str) -> Vec<(&'static str, String)> {
+    if kind == "horizon" {
+        super::hz::discover::sorts()
+    } else {
+        super::discover::sorts()
+    }
+}
+
 /// One hit as a card: its picture, texts and the main action's button.
 fn card_spec(
     d: &Discover,
@@ -580,6 +630,7 @@ fn card_spec(
     offset: i64,
     progress: &dyn Fn(&str) -> Option<f64>,
 ) -> CardSpec {
+    let from_horizon = s(hit, "source") == "horizon";
     let c = d.card(hit, now, offset);
     let mut acts = vec![];
     match d.main_action(hit, progress) {
@@ -605,6 +656,22 @@ fn card_spec(
             }
             acts.push(a);
         }
+    }
+    if from_horizon {
+        // Horizon's own card (official, signed, version, licence), with this page's buttons
+        let browse = d.browse().cloned().unwrap_or(Value::Null);
+        let mut card = super::hz::discover::Page::new(browse, "").card(hit, now);
+        acts.push(ActSpec::new("details", &t("hmods.details"), "ghost"));
+        card.key = c.key;
+        card.incompatible = c.incompatible;
+        card.tags.extend(
+            c.tags
+                .iter()
+                .filter(|x| x.kind == "warn")
+                .map(|x| (x.kind.to_string(), x.text.clone())),
+        );
+        card.acts = acts;
+        return card;
     }
     if hit["manual"] != json!(true) {
         // the "..." menu of the card: Versions, View online (discover/results.js `more`)
@@ -685,6 +752,13 @@ pub fn discover_options(d: &Discover, which: &str) -> (String, Vec<(String, Stri
                 )
                 .collect(),
         ),
+        "hz_kind" => (
+            t("discover_filters.content_type"),
+            super::hz::discover::kinds()
+                .into_iter()
+                .map(|(id, l)| (id.to_string(), l, u.hz_kind == id))
+                .collect(),
+        ),
         "category" => {
             let mut v = vec![(
                 String::new(),
@@ -720,7 +794,7 @@ pub fn discover_options(d: &Discover, which: &str) -> (String, Vec<(String, Stri
         ),
         "sort" => (
             t("discover_filters.sort_by"),
-            super::discover::sorts()
+            sorts_of(&u.kind)
                 .into_iter()
                 .map(|(id, l)| (id.to_string(), l, u.sort == id))
                 .collect(),

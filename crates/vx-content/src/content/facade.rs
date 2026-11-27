@@ -324,6 +324,29 @@ impl Content {
         version_id: &str,
         world: &str,
     ) -> VxResult<Value> {
+        self.plan_with(
+            instance_id,
+            source,
+            project_id,
+            kind,
+            version_id,
+            world,
+            false,
+        )
+    }
+
+    /// `anyway`: see `PlanRequest`.
+    #[allow(clippy::too_many_arguments)]
+    pub fn plan_with(
+        &self,
+        instance_id: &str,
+        source: &str,
+        project_id: &str,
+        kind: &str,
+        version_id: &str,
+        world: &str,
+        anyway: bool,
+    ) -> VxResult<Value> {
         check_kind(&json!(kind))?;
         let (instance, folder) = self.target(instance_id, kind, world)?;
         self.client(source)?;
@@ -341,6 +364,7 @@ impl Content {
             version_id: &vid,
             kind,
             folder: &folder,
+            anyway,
             download_ok: &move |u| h(u),
         })
     }
@@ -358,11 +382,47 @@ impl Content {
         task: &Task,
         history: &str,
     ) -> VxResult<Value> {
+        self.install_with(
+            instance_id,
+            source,
+            project_id,
+            kind,
+            version_id,
+            world,
+            force,
+            task,
+            history,
+            false,
+        )
+    }
+
+    #[allow(clippy::too_many_arguments)]
+    pub fn install_with(
+        &self,
+        instance_id: &str,
+        source: &str,
+        project_id: &str,
+        kind: &str,
+        version_id: &str,
+        world: &str,
+        force: bool,
+        task: &Task,
+        history: &str,
+        anyway: bool,
+    ) -> VxResult<Value> {
         if (self.is_active)(instance_id) {
             return Err(VxError::validation("Stop the game first"));
         }
         task.update(Some(0.02), Some("Checking what to install"), None);
-        let plan = self.plan(instance_id, source, project_id, kind, version_id, world)?;
+        let plan = self.plan_with(
+            instance_id,
+            source,
+            project_id,
+            kind,
+            version_id,
+            world,
+            anyway,
+        )?;
         let problems = plan["problems"].as_array().unwrap();
         if let Some(b) = problems.iter().find(|p| p["level"] == "blocking") {
             return Err(VxError::validation(b["message"].as_str().unwrap_or(""))

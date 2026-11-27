@@ -36,6 +36,12 @@ pub fn describe_target(mc: &str, loaders: &[String]) -> String {
             .unwrap_or_default()
 }
 
+/// The build names its loaders and none of them is the instance's (a build that names none is not judged).
+fn other_loader(version: &Value, loaders: &[String]) -> bool {
+    let named = version["loaders"].as_array().is_some_and(|l| !l.is_empty());
+    named && !version_compatible(version, "", loaders)
+}
+
 pub struct PlanRequest<'a> {
     pub instance: &'a Value,
     pub source: &'a str,
@@ -43,6 +49,8 @@ pub struct PlanRequest<'a> {
     pub version_id: &'a str,
     pub kind: &'a str,
     pub folder: &'a str,
+    /// "Add anyway": take a build for another Minecraft version when none fits. Never one for another loader.
+    pub anyway: bool,
     pub download_ok: &'a dyn Fn(&str) -> bool,
 }
 
@@ -103,6 +111,7 @@ impl Planner {
                 mc,
                 &loaders,
                 &target,
+                r.anyway,
                 &mut problems,
             )?
             else {
@@ -191,6 +200,7 @@ impl Planner {
         mc: &str,
         loaders: &[String],
         target: &str,
+        anyway: bool,
         problems: &mut Vec<Value>,
     ) -> VxResult<Option<Value>> {
         let level = if role == "main" {
@@ -198,6 +208,7 @@ impl Planner {
         } else {
             "warning"
         };
+        let mut refused = false;
         let found = (|| -> VxResult<Option<Value>> {
             let mut ver: Option<Value> = None;
             if !vid.is_empty() {
@@ -207,7 +218,21 @@ impl Planner {
                         "That version belongs to another project",
                     ));
                 }
-                if !version_compatible(&v, mc, loaders) {
+                if other_loader(&v, loaders) {
+                    if role == "main" {
+                        problems.push(problem(
+                            "blocking",
+                            "wrong_loader",
+                            format!(
+                                "{} is made for another mod loader, not for {target}.",
+                                s(&v, "name")
+                            ),
+                            pid,
+                        ));
+                        refused = true;
+                        return Ok(None);
+                    } // a pinned dependency for another loader: look for one that fits
+                } else if !version_compatible(&v, mc, loaders) {
                     if role == "main" {
                         problems.push(problem(
                             "warning",
@@ -227,6 +252,20 @@ impl Planner {
             if ver.is_none() {
                 ver = pick_best(&client.versions(pid, mc, loaders)?, mc, loaders);
             }
+            if ver.is_none() && anyway {
+                ver = pick_best(&client.versions(pid, "", loaders)?, "", loaders);
+                if let Some(v) = &ver {
+                    problems.push(problem(
+                        "warning",
+                        "incompatible_version",
+                        format!(
+                            "{} is not listed for {target}. It may not load.",
+                            s(v, "name")
+                        ),
+                        pid,
+                    ));
+                }
+            }
             Ok(ver)
         })();
         let ver = match found {
@@ -234,6 +273,9 @@ impl Planner {
             Err(e) if e.code == "not_found" => None,
             Err(e) => return Err(e),
         };
+        if refused {
+            return Ok(None);
+        }
         let Some(ver) = ver else {
             let what = if role == "main" {
                 "This project has".to_string()

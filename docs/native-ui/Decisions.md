@@ -808,3 +808,42 @@ Check state at wrap-up (unverified): the first clippy run failed on `Image` held
   not rerun, their code did not change). fmt, `check_cases.py`, `uiledger check` pass. `clippy --workspace
   --all-targets -D warnings` passed before the three fixes (a `.slint` change and test lines since). No app build, no
   real window; shots are preview renders.
+
+## 2026-11-27 Redesign stage 2: Discover (`claude/redesign-stage2-b2ba21`)
+Page pattern: List / Index (cards). VortexMC layout only: `Route::unified` is off under Prism, XMCL, Crit and Leather,
+which keep their Discover (including the separate Horizon page of a Horizon instance).
+- **One page:** tabs Mods, Modpacks, Shaders, Resource packs, Data packs, Horizon mods; loader pills Any, Fabric, Quilt,
+  Forge, NeoForge, Horizon. The Horizon pill and the Horizon tab are the same view (its own type filter and sorts).
+  Horizon is offered when at least one Horizon instance exists ("where available, as now"): with none there is nothing
+  to install into. Without a Horizon target the registry is browsed through the first Horizon instance, and what it says
+  about "installed" or "cannot" is dropped.
+- **Filters are no longer locked to the target.** Picking an instance still presets version and loader; they can then be
+  changed. Card tags speak about the target ("Not for this version", "Cannot go here"), not about the filters.
+- **Install rules** (`pages::discover::verdict`): another loader, a loader-less instance for a mod, Java content into
+  Horizon, Horizon content elsewhere, a Nightly Horizon target: refused, no "Add anyway". Same loader but another
+  Minecraft version (also shaders, resource packs, data packs): refused with "Add anyway". Quilt takes Fabric builds,
+  as before. A refused Install button stays awake and says why when pressed.
+- **Backend:** the planner now blocks a build picked by id that names only other loaders (`wrong_loader`; it was a
+  warning). New optional last argument `anyway` on `plan_content_install` / `install_content`: when no build fits the
+  Minecraft version, take the newest one for the same loader, with the `incompatible_version` warning. Dependencies are
+  chosen the same way. Python has neither; without the argument the answers are unchanged except `wrong_loader`.
+- **No instance chosen:** a dialog lists every instance; ones that can never take the item are listed asleep with the
+  reason. The page's target is not changed by that choice.
+- **Horizon alert** after a mod, content mod or pack of mods: "Instances -> name -> Content, then Rebuild", with "Open
+  instance" (today the instance's Mods tab; Content is stage 3). Nothing builds from it; the trust gate is unchanged. It
+  is also shown for content mods, which may need no rebuild: the stage's rule says every Horizon mod.
+- **Modpacks:** a Modrinth or CurseForge pack still makes a new instance. A Horizon `.hpack` still goes into a Horizon
+  instance after its review, as before.
+- **Short windows** (page under 620 px, e.g. 900x600): the filter card waits behind a "Filters" button.
+- **Layout check:** Discover, its tabs, the target menu and the four dialogs are in `tests/layout.rs`, built from the
+  real controller and flows over the scripted backend.
+- **Audit** (VectorLab `ux-audit`, `spacing`, `page-patterns`, on preview renders). Fixed: the page sat on a 20 px line
+  under the 24 px top bar; the result count did not share the title's baseline; the filters pushed the results off a
+  900x600 window; refusal rows and dialogs had loose double padding; dialog list rows could not be reached by keyboard;
+  a refusal with no "Add anyway" gave no way forward. Found by the layout check: a long dialog title pushed the dialog's
+  close button out of the window (it now ends in an ellipsis, in every layout), so the install dialog's title no longer
+  carries the project's name. Not checked: the VectorLab skills are web-oriented (no 375 px, no `ch` widths here).
+- **Checked:** fmt, `clippy --workspace --all-targets -D warnings`, `check_cases.py`, `uiledger check` pass; workspace
+  tests with `VX_REQUIRE_ORACLE=1`: 1743 passed, 0 failed, 1 ignored. No app build, no real window, no live sites;
+  shots (`shots/redesign-stage2/`) are preview renders with mock data.
+

@@ -503,6 +503,26 @@ pub fn apply(
     ));
     d.set_kind_rows(keep_rows(d.get_kind_rows(), act_rows(&snap.kind_chips, w)));
     d.set_kind_pressed(snap.kind_pressed.as_str().into());
+    // Discover draws the same chips as one segmented row
+    let loaders = if snap.page == "discover" {
+        snap.kind_chips.as_slice()
+    } else {
+        &[]
+    };
+    d.set_loader_title(crate::i18n::t("discover_filters.loader").into());
+    d.set_loaders(put(
+        d.get_loaders(),
+        loaders
+            .iter()
+            .map(|a| TabInfo {
+                id: a.id.as_str().into(),
+                text: a.label.as_str().into(),
+                disabled: false,
+                count: 0,
+                alert: false,
+            })
+            .collect(),
+    ));
     d.set_state(snap.state.as_str().into());
     d.set_state_icon(snap.state_icon.as_str().into());
     d.set_state_title(snap.state_title.as_str().into());

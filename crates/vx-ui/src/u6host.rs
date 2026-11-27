@@ -540,10 +540,17 @@ impl Host {
                 "category" => g.ui.category = id.clone(),
                 "sources" => g.ui.sources = id.clone(),
                 "sort" => g.ui.sort = id.clone(),
+                "hz_kind" => g.ui.hz_kind = id.clone(),
                 _ => return,
             }
         }
-        std::thread::spawn(move || me.search(true));
+        let new_target = p.which == "target";
+        std::thread::spawn(move || {
+            if new_target {
+                me.reload_categories(); // picking a target can switch tabs
+            }
+            me.search(true)
+        });
     }
 
     fn discover_ctl(&self) -> Option<(Arc<Mutex<Discover>>, Arc<Mutex<u64>>)> {
@@ -661,6 +668,7 @@ impl Host {
             instance: q.get("instance").cloned(),
             kind: q.get("kind").cloned(),
             q: q.get("q").cloned(),
+            unified: unified(),
         };
         let (saved, cf) = (self.saved_session(), self.curseforge_configured());
         let m = {
@@ -709,6 +717,9 @@ impl Host {
         let Some((d, _)) = self.discover_ctl() else {
             return;
         };
+        if d.lock().unwrap().ui.kind == "horizon" {
+            return; // they come with its search answer
+        }
         let (tok, kind) = d.lock().unwrap().categories_request();
         let list = self
             .api
@@ -737,10 +748,11 @@ impl Host {
         let Some((d, _)) = self.discover_ctl() else {
             return;
         };
-        let (tok, req, inst) = {
+        let (tok, method, args, inst) = {
             let mut g = d.lock().unwrap();
-            let (tok, req) = g.begin(reset);
-            ((tok), req, if reset { g.installed_request() } else { None })
+            let (tok, method, args) = g.begin_call(reset);
+            let inst = if reset { g.installed_request() } else { None };
+            (tok, method, args, inst)
         };
         {
             let g = d.lock().unwrap();
@@ -766,7 +778,7 @@ impl Host {
             let api = api.clone();
             std::thread::spawn(move || api.call("list_installed_content", vec![json!(id)]).ok())
         });
-        let res = self.api.call("search_content", vec![req]);
+        let res = self.api.call(method, args);
         if let Some(h) = installed {
             let list = h.join().ok().flatten();
             d.lock().unwrap().apply_installed(list);
@@ -832,6 +844,14 @@ impl Host {
             }
             ("tab", kind) => {
                 d.lock().unwrap().set_kind(kind);
+                std::thread::spawn(move || {
+                    me.reload_categories();
+                    me.search(true);
+                });
+            }
+            // the loader pills of the VortexMC layout
+            ("kind", loader) => {
+                d.lock().unwrap().set_loader(loader);
                 std::thread::spawn(move || {
                     me.reload_categories();
                     me.search(true);
@@ -978,6 +998,10 @@ impl Host {
         match action {
             "install" => {
                 let click = d.lock().unwrap().click_install(&hit);
+                if d.lock().unwrap().unified {
+                    self.install_unified(&hit, ui);
+                    return;
+                }
                 if click == InstallClick::PickTarget {
                     self.post(|me, win| {
                         if let Some((d, _)) = me.discover_ctl() {
@@ -987,15 +1011,75 @@ impl Host {
                     });
                     return;
                 }
-                self.run_install(&hit, &inst, "", ui);
+                self.run_install(&hit, &inst, "", None, ui);
             }
+            "open" if s(&hit, "source") == "horizon" => self.card_action("details", key),
             "versions" | "open" => self.versions_dialog(&hit, &inst, ui),
             "view_online" | "open_page" => ui.open_page(s(&hit, "page")),
+            "details" => {
+                let browse = d.lock().unwrap().browse().cloned();
+                if let Some(i) = browse {
+                    (self.go)(
+                        &crate::pages::hz::discover::Page::new(i, "").details_hash(s(&hit, "id")),
+                    );
+                }
+            }
             _ => {}
         }
     }
 
-    fn run_install(self: &Arc<Self>, hit: &Value, inst: &Value, version: &str, ui: Arc<dyn Ui>) {
+    /// Install on the VortexMC layout: ask which instance when none is chosen, refuse what cannot go there, and say
+    /// where to rebuild after a Horizon mod.
+    fn install_unified(self: &Arc<Self>, hit: &Value, ui: Arc<dyn Ui>) {
+        use crate::pages::{hz::project, install};
+        let Some((d, _)) = self.discover_ctl() else {
+            return;
+        };
+        let (current, targets) = {
+            let g = d.lock().unwrap();
+            (g.current().cloned(), g.targets.clone())
+        };
+        let from_horizon = s(hit, "source") == "horizon";
+        if s(hit, "kind") == "modpack" && !from_horizon {
+            // it makes its own instance
+            return self.run_install(hit, &Value::Null, "", None, ui);
+        }
+        let Some(inst) = current.or_else(|| install::choose_instance(ui.as_ref(), hit, &targets))
+        else {
+            return;
+        };
+        let Some(anyway) = install::guard(ui.as_ref(), &inst, hit) else {
+            return;
+        };
+        if !from_horizon {
+            return self.run_install(hit, &inst, "", Some(anyway), ui);
+        }
+        d.lock().unwrap().begin_install(hit);
+        self.snapshot_discover();
+        let added = project::install_project(
+            self.api.as_ref(),
+            ui.as_ref(),
+            self.tasks.as_ref(),
+            &inst,
+            hit,
+        );
+        d.lock().unwrap().end_install(hit);
+        if added {
+            self.search(true); // the Installed badges
+            project::rebuild_alert(ui.as_ref(), &inst, hit);
+        } else {
+            self.snapshot_discover();
+        }
+    }
+
+    fn run_install(
+        self: &Arc<Self>,
+        hit: &Value,
+        inst: &Value,
+        version: &str,
+        anyway: Option<bool>,
+        ui: Arc<dyn Ui>,
+    ) {
         let Some((d, _)) = self.discover_ctl() else {
             return;
         };
@@ -1017,13 +1101,14 @@ impl Host {
                 &on_task,
             )
         } else {
-            crate::pages::install::install_flow(
+            crate::pages::install::install_flow_with(
                 self.api.as_ref(),
                 ui.as_ref(),
                 self.tasks.as_ref(),
                 inst,
                 hit,
                 version,
+                anyway,
                 &on_task,
             )
         };
@@ -1047,14 +1132,15 @@ impl Host {
             let (d, _) = self.discover_ctl().unwrap();
             let g = d.lock().unwrap();
             let pack = s(hit, "kind") == "modpack";
+            // the unified page judges builds against the instance, whatever the filters say
+            let (mc, loader) = match g.current().filter(|_| g.unified) {
+                Some(i) => (s(i, "mc_version").to_string(), s(i, "loader").to_string()),
+                None => (g.ui.mc.clone(), g.ui.loader.clone()),
+            };
             (
                 pack,
-                if pack { String::new() } else { g.ui.mc.clone() },
-                if pack {
-                    String::new()
-                } else {
-                    g.ui.loader.clone()
-                },
+                if pack { String::new() } else { mc },
+                if pack { String::new() } else { loader },
                 pack || g.can_install(hit),
             )
         };
@@ -1109,7 +1195,7 @@ impl Host {
                 self.show_form(Box::new(form));
                 if let Ok(Some(id)) = rx.recv() {
                     self.close_dialog();
-                    self.run_install(hit, inst, &id, ui);
+                    self.run_install(hit, inst, &id, None, ui);
                 }
             }
         }
@@ -1777,6 +1863,14 @@ impl Host {
             }
         });
     }
+}
+
+/// The VortexMC layout is on screen: Prism, XMCL, Crit and Leather keep their own Discover behaviour.
+fn unified() -> bool {
+    !(crate::skin::prism_on()
+        || crate::skin::leather_on()
+        || crate::layout_xmcl::on()
+        || crate::layout_crit::on())
 }
 
 fn error_snap(page: &str, e: &ApiError) -> Snap {

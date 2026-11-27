@@ -2,9 +2,11 @@
 //! decide, background install, result) and the versions drawer (every build of one project).
 
 use super::content::parse_iso;
+use super::discover::{verdict, Verdict};
 use super::port::*;
 use crate::i18n::{t, t_count, t_with};
 use crate::kit::format::{civil_from_unix, format_date_in};
+use crate::kit::play::{instance_label, Inst};
 use crate::kit::ui::BannerKind;
 use serde_json::{json, Value};
 
@@ -128,6 +130,91 @@ pub fn pick_world(
         .then(|| names[r.selected.min(names.len() - 1)].clone()))
 }
 
+/// Install with no instance chosen: which one? Instances that can never take it are listed asleep, with the reason.
+pub fn choose_instance(ui: &dyn Ui, hit: &Value, instances: &[Value]) -> Option<Value> {
+    let mut blocks: Vec<Block> = instances
+        .iter()
+        .map(|i| {
+            let label = instance_label(&Inst::from_value(i));
+            let (hint, enabled) = match verdict(i, &without_browse_facts(hit)) {
+                Verdict::Fits => (label, true),
+                Verdict::Mismatch(_) => (
+                    format!("{label} · {}", t("contentcard.not_for_this_version")),
+                    true,
+                ),
+                Verdict::Refused(why) => (format!("{label} · {why}"), false),
+            };
+            Block::Choice {
+                id: s(i, "id").into(),
+                label: s(i, "name").into(),
+                hint,
+                enabled,
+            }
+        })
+        .collect();
+    let note = |text: String| Block::Text {
+        text,
+        dim: true,
+        warn: false,
+    };
+    if blocks.is_empty() {
+        blocks.push(note(t("discover.create_an_instance_to_install_content")));
+    }
+    // the name is in the body: in the title a long one would cut off the question
+    blocks.insert(0, note(s(hit, "title").into()));
+    let r = ask(ui, t("discover_install.add_to_which"), blocks, None, vec![]);
+    let id = r.button?;
+    instances.iter().find(|i| s(i, "id") == id).cloned()
+}
+
+/// A Horizon result's "cannot" was answered for one instance; the backend checks again for the chosen one.
+fn without_browse_facts(hit: &Value) -> Value {
+    let mut h = hit.clone();
+    if let Some(o) = h.as_object_mut() {
+        o.remove("cannot");
+    }
+    h
+}
+
+/// The refusal gate in front of every install of the unified page. None: do not install. Some(true): the person chose
+/// "Add anyway" for another Minecraft version. Another loader never gets that button.
+pub fn guard(ui: &dyn Ui, instance: &Value, hit: &Value) -> Option<bool> {
+    let (why, anyway) = match verdict(instance, hit) {
+        Verdict::Fits => return Some(false),
+        Verdict::Mismatch(why) => (why, true),
+        Verdict::Refused(why) => (why, false),
+    };
+    let mut blocks = vec![Block::Banner {
+        kind: if anyway {
+            BannerKind::Warning
+        } else {
+            BannerKind::Danger
+        },
+        title: None,
+        body: why,
+    }];
+    if !anyway {
+        blocks.push(Block::Text {
+            text: t("discover_install.pick_another"),
+            dim: true,
+            warn: false,
+        });
+    }
+    refuse(ui, s(hit, "title"), &blocks, anyway).then_some(true)
+}
+
+/// "Cannot add X": true when "Add anyway" (only offered when `anyway`) was pressed.
+fn refuse(ui: &dyn Ui, title: &str, blocks: &[Block], anyway: bool) -> bool {
+    let reply = ask(
+        ui,
+        t_with("discover_install.cannot_add_title", &[("title", title)]),
+        blocks.to_vec(),
+        anyway.then(|| (t("discover_install.add_anyway"), true)),
+        vec![],
+    );
+    anyway && reply.pressed("confirm")
+}
+
 /// Returns true when something was installed. `on_task` hears the task id as soon as it exists (the card shows progress).
 pub fn install_flow(
     api: &dyn Api,
@@ -138,7 +225,22 @@ pub fn install_flow(
     version_id: &str,
     on_task: &dyn Fn(&str),
 ) -> bool {
-    match run_install(api, ui, tasks, instance, hit, version_id, on_task) {
+    install_flow_with(api, ui, tasks, instance, hit, version_id, None, on_task)
+}
+
+/// `anyway`: None is the classic flow; Some(false) offers "Add anyway" when no build fits; Some(true) was chosen.
+#[allow(clippy::too_many_arguments)]
+pub fn install_flow_with(
+    api: &dyn Api,
+    ui: &dyn Ui,
+    tasks: &dyn Tasks,
+    instance: &Value,
+    hit: &Value,
+    version_id: &str,
+    anyway: Option<bool>,
+    on_task: &dyn Fn(&str),
+) -> bool {
+    match run_install(api, ui, tasks, instance, hit, version_id, anyway, on_task) {
         Ok(done) => done,
         Err(e) => {
             ui.toast(ToastKind::Error, &e.message);
@@ -147,6 +249,7 @@ pub fn install_flow(
     }
 }
 
+#[allow(clippy::too_many_arguments)]
 fn run_install(
     api: &dyn Api,
     ui: &dyn Ui,
@@ -154,6 +257,7 @@ fn run_install(
     instance: &Value,
     hit: &Value,
     version_id: &str,
+    anyway: Option<bool>,
     on_task: &dyn Fn(&str),
 ) -> Result<bool, crate::bridge::ApiError> {
     let title = s(hit, "title");
@@ -172,7 +276,28 @@ fn run_install(
     ];
     let with =
         |extra: Vec<Value>| [base.clone(), vec![json!(version_id), json!(world)], extra].concat();
-    let plan = api.call("plan_content_install", with(vec![]))?;
+    let mut anyway = anyway;
+    let mut plan = api.call(
+        "plan_content_install",
+        with(match anyway {
+            Some(true) => vec![json!(true)],
+            _ => vec![],
+        }),
+    )?;
+    // the search said it fits, the builds say otherwise: refused too, unless "Add anyway"
+    if anyway == Some(false)
+        && version_id.is_empty()
+        && plan["ok"] != json!(true)
+        && arr(&plan, "problems")
+            .iter()
+            .any(|p| s(p, "code") == "no_version" && s(p, "level") == "blocking")
+    {
+        if !refuse(ui, title, &problem_blocks(arr(&plan, "problems")), true) {
+            return Ok(false);
+        }
+        anyway = Some(true);
+        plan = api.call("plan_content_install", with(vec![json!(true)]))?;
+    }
     let problems = arr(&plan, "problems");
     let items = arr(&plan, "items");
     let page = s(hit, "page");
@@ -211,7 +336,12 @@ fn run_install(
         return Ok(true);
     }
     let warned = !problems.is_empty();
-    if warned {
+    // "Add anyway" already answered for the version; anything else is still asked
+    let answered = anyway == Some(true)
+        && problems
+            .iter()
+            .all(|p| s(p, "code") == "incompatible_version");
+    if warned && !answered {
         let mut blocks = problem_blocks(problems);
         blocks.push(item_list(items));
         let r = ask(
@@ -225,7 +355,11 @@ fn run_install(
             return Ok(false);
         }
     }
-    let task = api.call("install_content", with(vec![json!(warned)]))?;
+    let mut tail = vec![json!(warned)];
+    if anyway == Some(true) {
+        tail.push(json!(true));
+    }
+    let task = api.call("install_content", with(tail))?;
     let id = s(&task, "id");
     on_task(id);
     if todo > 1 {
@@ -598,6 +732,135 @@ mod tests {
             ui.toast_texts().last().unwrap(),
             &t("discover_install.the_install_failed")
         );
+    }
+
+    fn java(id: &str, loader: &str, mc: &str) -> Value {
+        json!({"id":id,"name":id,"type":"java","mc_version":mc,"loader":loader})
+    }
+    fn modhit(loader: &str, mc: &str) -> Value {
+        json!({"source":"modrinth","id":"p1","title":"Sodium","kind":"mod","loaders":[loader],"mc_versions":[mc]})
+    }
+
+    #[test]
+    fn with_no_instance_the_dialog_lists_them_and_only_the_possible_ones_can_be_picked() {
+        let all = [
+            java("fab", "fabric", "1.21.1"),
+            java("old", "fabric", "1.20.1"),
+            java("frg", "forge", "1.21.1"),
+            json!({"id":"hz","name":"hz","type":"horizon","horizon_channel":"native"}),
+        ];
+        let ui = FakeUi::default();
+        ui.press("old");
+        let got = choose_instance(&ui, &modhit("fabric", "1.21.1"), &all).unwrap();
+        assert_eq!(got["id"], "old");
+        let asked = ui.asked.lock().unwrap();
+        let enabled: Vec<bool> = asked[0].blocks[1..]
+            .iter()
+            .map(|b| matches!(b, Block::Choice { enabled: true, .. }))
+            .collect();
+        assert_eq!(enabled, [true, true, false, false]);
+        assert!(!asked[0].has_confirm);
+        drop(asked);
+        // closed: nothing chosen
+        assert!(choose_instance(&ui, &modhit("fabric", "1.21.1"), &all).is_none());
+    }
+
+    #[test]
+    fn add_anyway_is_offered_for_a_version_and_never_for_a_loader() {
+        let fab = java("fab", "fabric", "1.21.1");
+        let ui = FakeUi::default();
+        assert_eq!(guard(&ui, &fab, &modhit("fabric", "1.21.1")), Some(false));
+        assert!(ui.asked.lock().unwrap().is_empty());
+        assert_eq!(
+            guard(&ui, &fab, &modhit("fabric", "1.19")),
+            None,
+            "cancelled"
+        );
+        ui.press("confirm");
+        assert_eq!(guard(&ui, &fab, &modhit("fabric", "1.19")), Some(true));
+        // even a forged "confirm" does not get a Forge mod into Fabric
+        ui.press("confirm");
+        assert_eq!(guard(&ui, &fab, &modhit("forge", "1.21.1")), None);
+        let horizon = json!({"source":"horizon","id":"h","kind":"native-mod","title":"H"});
+        ui.press("confirm");
+        assert_eq!(guard(&ui, &fab, &horizon), None);
+        let asked = ui.asked.lock().unwrap();
+        assert!(asked[0].has_confirm && asked[1].has_confirm);
+        assert!(!asked[2].has_confirm && asked[2].buttons.is_empty());
+        assert!(!asked[3].has_confirm && asked[3].buttons.is_empty());
+    }
+
+    #[test]
+    fn add_anyway_reaches_the_backend_and_is_not_asked_twice() {
+        let (api, ui, tasks) = (FakeApi::new(), FakeUi::default(), FakeTasks::done());
+        api.ok(
+            "plan_content_install",
+            plan(
+                true,
+                json!([item("add", "main")]),
+                json!([{"level":"warning","code":"incompatible_version","message":"Old."}]),
+            ),
+        );
+        api.ok("install_content", json!({"id":"t1"}));
+        let h = hit("mod");
+        assert!(install_flow_with(
+            &api,
+            &ui,
+            &tasks,
+            &inst(),
+            &h,
+            "",
+            Some(true),
+            &|_| {}
+        ));
+        assert!(ui.asked.lock().unwrap().is_empty());
+        assert_eq!(api.calls("plan_content_install")[0][6], json!(true));
+        assert_eq!(
+            api.calls("install_content")[0][6..],
+            [json!(true), json!(true)]
+        );
+    }
+
+    #[test]
+    fn a_search_that_was_wrong_about_the_version_is_refused_until_add_anyway() {
+        let (api, ui, tasks) = (FakeApi::new(), FakeUi::default(), FakeTasks::done());
+        api.ok(
+            "plan_content_install",
+            plan(
+                false,
+                json!([]),
+                json!([{"level":"blocking","code":"no_version","message":"No build."}]),
+            ),
+        );
+        let h = hit("mod");
+        assert!(!install_flow_with(
+            &api,
+            &ui,
+            &tasks,
+            &inst(),
+            &h,
+            "",
+            Some(false),
+            &|_| {}
+        ));
+        assert!(api.calls("install_content").is_empty());
+        assert_eq!(api.calls("plan_content_install").len(), 1);
+        // pressed: planned again with "anyway"; still nothing (another loader only), so it stays refused
+        ui.press("confirm");
+        assert!(!install_flow_with(
+            &api,
+            &ui,
+            &tasks,
+            &inst(),
+            &h,
+            "",
+            Some(false),
+            &|_| {}
+        ));
+        let calls = api.calls("plan_content_install");
+        assert_eq!(calls[2][6], json!(true));
+        assert!(api.calls("install_content").is_empty());
+        assert!(!ui.asked.lock().unwrap().last().unwrap().has_confirm);
     }
 
     #[test]

@@ -129,6 +129,13 @@ pub enum Block {
         hint: String,
         required: bool,
     },
+    /// A row that answers the dialog when pressed (`Reply::button` is its id).
+    Choice {
+        id: String,
+        label: String,
+        hint: String,
+        enabled: bool,
+    },
     /// Code, a hash or a path: monospace, selectable, plain text.
     Mono {
         text: String,

@@ -372,9 +372,14 @@ impl Host {
             },
             Hz::Project(c) => match (area, id) {
                 ("toolbar", "install") => {
-                    c.lock()
-                        .unwrap()
-                        .install(api.as_ref(), ui.as_ref(), self.tasks.as_ref())
+                    let added =
+                        c.lock()
+                            .unwrap()
+                            .install(api.as_ref(), ui.as_ref(), self.tasks.as_ref());
+                    if let Some((inst, hit)) = added.filter(|_| super::unified()) {
+                        // the page redraws once the alert is answered
+                        project::rebuild_alert(ui.as_ref(), &inst, &hit);
+                    }
                 }
                 ("toolbar", "online") => c.lock().unwrap().view_online(ui.as_ref()),
                 ("nav", "back") => {

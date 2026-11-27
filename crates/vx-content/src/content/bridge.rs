@@ -167,7 +167,9 @@ pub fn register(reg: &mut Registry, s: &Arc<ContentServices>) {
     }
     add!("plan_content_install", |s, a| {
         let (i, src, pid, kind, vid, world) = install_args(a)?;
-        s.content.plan(&i, &src, &pid, &kind, &vid, &world)
+        let anyway = a.get(6) == &json!(true);
+        s.content
+            .plan_with(&i, &src, &pid, &kind, &vid, &world, anyway)
     });
     let st = s.clone();
     reg.add("install_content", move |a: &Args| {
@@ -177,12 +179,13 @@ pub fn register(reg: &mut Registry, s: &Arc<ContentServices>) {
             .unwrap_or("")
             .to_string();
         let (s2, force) = (st.clone(), a.get(6) == &json!(true));
+        let anyway = a.get(7) == &json!(true);
         Ok(st
             .ctx
             .tasks
             .start(&format!("Adding to {name}"), true, move |t| {
                 s2.content
-                    .install(&i, &src, &pid, &kind, &vid, &world, force, t, "")
+                    .install_with(&i, &src, &pid, &kind, &vid, &world, force, t, "", anyway)
             })
             .to_value())
     });

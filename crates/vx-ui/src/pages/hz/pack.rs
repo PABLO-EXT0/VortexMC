@@ -7,19 +7,20 @@ use crate::pages::port::{Api, Ask, Block, Button, ButtonKind, Tasks, ToastKind, 
 use serde_json::{json, Value};
 
 /// `runPackReview`: the review dialog; cancelling discards the staged pack, confirming installs it.
+/// True when the pack was installed.
 pub fn run_pack_review(
     api: &dyn Api,
     ui: &dyn Ui,
     tasks: &dyn Tasks,
     instance: &Value,
     review: &Value,
-) {
+) -> bool {
     let handle = review["handle"].clone();
     if ui.review(review).is_none() {
         let _ = api.call("horizon_pack_discard", vec![handle]); // `.catch(() => {})`
-        return;
+        return false;
     }
-    let run = || -> Result<(), crate::bridge::ApiError> {
+    let run = || -> Result<bool, crate::bridge::ApiError> {
         let task = api.call(
             "horizon_pack_install",
             vec![json!(st(instance, "id")), handle, json!(true)],
@@ -35,15 +36,17 @@ pub fn run_pack_review(
                     "hmods.pack_done_prepare"
                 };
                 ui.toast(ToastKind::Success, &tc(key, n, &[]));
+                return Ok(true);
             }
             "error" => ui.toast(ToastKind::Error, end.error.as_deref().unwrap_or("")),
             _ => {}
         }
-        Ok(())
+        Ok(false)
     };
-    if let Err(e) = run() {
+    run().unwrap_or_else(|e| {
         ui.toast(ToastKind::Error, &e.message);
-    }
+        false
+    })
 }
 
 /// `installListedPack`: review a pack the registry lists, then the same review dialog.
@@ -53,23 +56,32 @@ pub fn install_listed_pack(
     tasks: &dyn Tasks,
     instance: &Value,
     project_id: &str,
-) {
-    let run = || -> Result<(), crate::bridge::ApiError> {
+) -> bool {
+    let run = || -> Result<bool, crate::bridge::ApiError> {
         let task = api.call(
             "horizon_pack_review",
             vec![json!(st(instance, "id")), json!(project_id)],
         )?;
         let end = tasks.wait(st(&task, "id"));
         match end.state.as_str() {
-            "done" => run_pack_review(api, ui, tasks, instance, &end.result.unwrap_or(Value::Null)),
+            "done" => {
+                return Ok(run_pack_review(
+                    api,
+                    ui,
+                    tasks,
+                    instance,
+                    &end.result.unwrap_or(Value::Null),
+                ))
+            }
             "error" => ui.toast(ToastKind::Error, end.error.as_deref().unwrap_or("")),
             _ => {}
         }
-        Ok(())
+        Ok(false)
     };
-    if let Err(e) = run() {
+    run().unwrap_or_else(|e| {
         ui.toast(ToastKind::Error, &e.message);
-    }
+        false
+    })
 }
 
 /// `exportPack`: the plan, the dialog (version, include settings), then the export. Returns true when a file was written.

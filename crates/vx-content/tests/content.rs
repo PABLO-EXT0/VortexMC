@@ -786,6 +786,38 @@ fn resource_packs_shaders_and_datapacks_go_to_the_right_folders() {
 }
 
 #[test]
+fn another_loaders_build_is_refused_and_anyway_only_forgives_the_minecraft_version() {
+    let w = world!();
+    let mut forge = mver("fg", "AAA", "9", &w.server.base);
+    forge.loaders = vec!["forge"];
+    w.server.file("/v2/version/fg", &j(forge.json()));
+    publish_alpha(&w, vec![]);
+    let iid = w.instance["id"].as_str().unwrap();
+    // picked by id: another loader is blocking, with or without "anyway"
+    for anyway in [false, true] {
+        let p = w
+            .content
+            .plan_with(iid, "modrinth", "AAA", "mod", "fg", "", anyway)
+            .unwrap();
+        assert_eq!(codes(&p), ["wrong_loader"]);
+        assert!(p["ok"] == false && p["items"].as_array().unwrap().is_empty());
+    }
+    // nothing for this Minecraft version: refused, until "anyway", which keeps the loader and says so
+    let mut old = mver("o1", "OLD", "1", &w.server.base);
+    old.mc = vec!["1.19"];
+    w.server
+        .file("/v2/project/OLD/version", &j(json!([old.json()])));
+    let p = plan(&w, "modrinth", "OLD", "mod", "").unwrap();
+    assert_eq!(codes(&p), ["no_version"]);
+    let p = w
+        .content
+        .plan_with(iid, "modrinth", "OLD", "mod", "", "", true)
+        .unwrap();
+    assert_eq!(codes(&p), ["incompatible_version"]);
+    assert!(p["ok"] == true && p["items"][0]["version_id"] == "o1");
+}
+
+#[test]
 fn instance_rules() {
     let w = world!();
     publish_alpha(&w, vec![]);

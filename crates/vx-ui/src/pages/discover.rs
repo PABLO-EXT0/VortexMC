@@ -4,12 +4,14 @@
 //! slot shows. Drawing, the debounce timer (180 ms) and the skeleton delay (260 ms) belong to the view.
 
 use super::content::{self, source_label};
+use super::hz::discover as hzd;
 use super::port::{arr, s, Api};
 use crate::bridge::ApiError;
 use crate::i18n::{t, t_count, t_with};
-use crate::kit::play::{instance_label, Inst};
+use crate::kit::play::{instance_label, loader_name, Inst};
 use serde_json::{json, Map, Value};
 use std::collections::HashMap;
+use vx_content::content::types::loader_pref;
 
 pub const DEBOUNCE_MS: u64 = 180;
 pub const SKELETON_DELAY_MS: u64 = 260;
@@ -38,6 +40,89 @@ pub fn sorts() -> Vec<(&'static str, String)> {
 pub fn is_kind(k: &str) -> bool {
     ["mod", "modpack", "shader", "resourcepack", "datapack"].contains(&k)
 }
+/// The loader pills of the VortexMC layout, besides "any" and Horizon.
+pub const LOADERS: [&str; 4] = ["fabric", "quilt", "forge", "neoforge"];
+
+fn is_horizon(instance: &Value) -> bool {
+    s(instance, "type") == "horizon"
+}
+
+/// Can this result go into this instance? The install rules of the VortexMC layout (a modpack from Modrinth or
+/// CurseForge makes its own instance and is not asked about here).
+#[derive(Debug, Clone, PartialEq)]
+pub enum Verdict {
+    Fits,
+    /// Right loader, not listed for this Minecraft version: refused unless the person says "Add anyway".
+    Mismatch(String),
+    /// Another loader (or nothing this instance can take): never installed.
+    Refused(String),
+}
+
+pub fn verdict(inst: &Value, hit: &Value) -> Verdict {
+    let name = [("name", s(inst, "name"))];
+    let refused = |key: &str| Verdict::Refused(t_with(key, &name));
+    if s(hit, "source") == "horizon" {
+        return if !is_horizon(inst) {
+            refused("discover.horizon_only_horizon")
+        } else if s(inst, "horizon_channel") != "native" {
+            Verdict::Refused(t("channel.registry_off"))
+        } else if !s(hit, "cannot").is_empty() {
+            Verdict::Refused(s(hit, "cannot").into())
+        } else {
+            Verdict::Fits
+        };
+    }
+    if is_horizon(inst) {
+        return refused("discover.horizon_takes_horizon");
+    }
+    let is_mod = s(hit, "kind") == "mod";
+    let pref = loader_pref(s(inst, "loader"));
+    let builds = arr(hit, "builds");
+    if is_mod {
+        if pref.is_empty() {
+            return refused("discover.name_has_no_loader");
+        }
+        let named: Vec<&str> = if builds.is_empty() {
+            arr(hit, "loaders")
+                .iter()
+                .filter_map(Value::as_str)
+                .collect()
+        } else {
+            builds.iter().filter_map(|b| b[1].as_str()).collect()
+        };
+        let named: Vec<&str> = named.into_iter().filter(|l| LOADERS.contains(l)).collect();
+        // a result that names no loader is left to the planner, which refuses another loader's build
+        if !named.is_empty() && !named.iter().any(|l| pref.contains(l)) {
+            return Verdict::Refused(t_with(
+                "discover.other_loader_than",
+                &[
+                    ("name", s(inst, "name")),
+                    ("loader", &loader_name(s(inst, "loader"))),
+                ],
+            ));
+        }
+    }
+    let mc = s(inst, "mc_version");
+    let versions = arr(hit, "mc_versions");
+    let fits = if !builds.is_empty() {
+        builds
+            .iter()
+            .any(|b| b[0] == mc && (!is_mod || b[1].as_str().is_none_or(|l| pref.contains(&l))))
+    } else {
+        versions.is_empty() || versions.iter().any(|v| v == mc)
+    };
+    if fits {
+        Verdict::Fits
+    } else {
+        Verdict::Mismatch(t_with(
+            "discover.not_listed_for",
+            &[
+                ("name", s(inst, "name")),
+                ("instanceLabel", &instance_label(&inst_of(inst))),
+            ],
+        ))
+    }
+}
 
 #[derive(Debug, Clone, PartialEq)]
 pub struct Filters {
@@ -51,6 +136,8 @@ pub struct Filters {
     pub category: String,
     pub sort: String,
     pub incompat: bool,
+    /// The Horizon tab's own "type" filter (`hz::discover::kinds`).
+    pub hz_kind: String,
 }
 
 impl Default for Filters {
@@ -65,6 +152,7 @@ impl Default for Filters {
             category: String::new(),
             sort: "relevance".into(),
             incompat: false,
+            hz_kind: String::new(),
         }
     }
 }
@@ -82,6 +170,8 @@ pub struct Route {
     pub instance: Option<String>,
     pub kind: Option<String>,
     pub q: Option<String>,
+    /// The VortexMC layout: one page for every instance and Horizon, with the install rules of `verdict`.
+    pub unified: bool,
 }
 
 pub enum Mount {
@@ -185,6 +275,10 @@ pub struct Discover {
     pub trend: Vec<Value>,
     pub latest: Vec<Value>,
     extras_key: String,
+    /// See `Route::unified`.
+    pub unified: bool,
+    /// The Horizon instances (empty: Horizon is not offered). Only filled when `unified`.
+    pub horizon: Vec<Value>,
 }
 
 /// How many projects each of XMCL's two rows shows.
@@ -209,7 +303,7 @@ impl Discover {
         let versions = api.call("list_versions", vec![json!(false)]).ok();
         let instances = instances?;
         let all = arr(&instances, "instances").to_vec();
-        if let Some(r) = route.instance.as_deref() {
+        if let Some(r) = route.instance.as_deref().filter(|_| !route.unified) {
             if let Some(h) = all
                 .iter()
                 .find(|i| s(i, "id") == r && s(i, "type") == "horizon")
@@ -220,15 +314,20 @@ impl Discover {
                 });
             }
         }
+        let horizon: Vec<Value> = if route.unified {
+            all.iter().filter(|i| is_horizon(i)).cloned().collect()
+        } else {
+            vec![]
+        };
         let targets: Vec<Value> = all
             .into_iter()
-            .filter(|i| s(i, "type") != "horizon")
+            .filter(|i| route.unified || !is_horizon(i))
             .collect();
         let ui = &mut memory.ui;
         if !memory.restored {
             memory.restored = true;
             if let Some(sv) = saved {
-                if let Some(tab) = sv["tab"].as_str().filter(|k| is_kind(k)) {
+                if let Some(tab) = sv["tab"].as_str().filter(|k| is_kind(k) || *k == "horizon") {
                     ui.kind = tab.into();
                 }
                 ui.query = sv["query"].as_str().unwrap_or("").into();
@@ -274,7 +373,8 @@ impl Discover {
         ui.instance = Some(match &wanted {
             Some(w) if targets.iter().any(|i| s(i, "id") == w) => w.clone(),
             _ if ui.instance.is_none() && route.instance.is_none() => targets
-                .first()
+                .iter()
+                .find(|i| !is_horizon(i))
                 .map(|i| s(i, "id").to_string())
                 .unwrap_or_default(),
             _ => String::new(),
@@ -301,11 +401,24 @@ impl Discover {
             trend: vec![],
             latest: vec![],
             extras_key: String::new(),
+            unified: route.unified,
+            horizon,
             page: 0,
             pending: false,
         };
+        if d.ui.kind == "horizon" && d.horizon.is_empty() {
+            d.ui.kind = "mod".into();
+        }
         if d.current().is_some() {
             d.pick_instance();
+        }
+        if route.instance.is_some() && d.current().is_some_and(is_horizon) {
+            // opened from a Horizon instance: its own tab, and the route's kind is a Horizon type
+            d.ui.kind = "horizon".into();
+            d.ui.category.clear();
+            if let Some(k) = &route.kind {
+                d.ui.hz_kind = hzd::Query::new(k).kind;
+            }
         }
         if d.ui.kind == "modpack" {
             d.ui.mc.clear();
@@ -326,7 +439,10 @@ impl Discover {
     }
     fn pick_instance(&mut self) {
         if let Some(i) = self.current().cloned() {
-            if self.ui.kind != "modpack" {
+            if is_horizon(&i) {
+                self.ui.mc.clear();
+                self.ui.loader.clear();
+            } else if self.ui.kind != "modpack" {
                 self.ui.mc = s(&i, "mc_version").into();
                 self.ui.loader = s(&i, "loader").into();
             }
@@ -350,7 +466,46 @@ impl Discover {
     }
     pub fn pick_target(&mut self, id: &str) {
         self.ui.instance = Some(id.into());
+        // a Horizon target shows Horizon's content, any other target leaves it
+        if self.unified {
+            match self.current().map(is_horizon) {
+                Some(true) if self.ui.kind != "horizon" => {
+                    self.ui.kind = "horizon".into();
+                    self.ui.category.clear();
+                }
+                Some(false) if self.ui.kind == "horizon" => {
+                    self.ui.kind = "mod".into();
+                    self.ui.category.clear();
+                }
+                _ => {}
+            }
+        }
         self.pick_instance();
+    }
+    /// A loader pill ("" is any, "horizon" is the Horizon tab).
+    pub fn set_loader(&mut self, loader: &str) {
+        if loader == "horizon" {
+            self.set_kind("horizon");
+        } else {
+            if self.ui.kind == "horizon" {
+                self.set_kind("mod");
+            }
+            self.ui.loader = loader.into();
+        }
+    }
+    /// The tabs: the five kinds, and Horizon mods when this page offers Horizon.
+    pub fn tabs(&self) -> Vec<(&'static str, String)> {
+        let mut v = kinds();
+        if !self.horizon.is_empty() {
+            v.push(("horizon", t("discover.horizon_mods")));
+        }
+        v
+    }
+    /// The Horizon instance the registry is asked about: the target if it is one, else the first.
+    pub fn browse(&self) -> Option<&Value> {
+        self.current()
+            .filter(|i| is_horizon(i))
+            .or_else(|| self.horizon.first())
     }
     /// A chip's remove button: back to the empty value.
     pub fn clear_filter(&mut self, key: &str) {
@@ -381,7 +536,8 @@ impl Discover {
     }
 
     pub fn apply_categories(&mut self, mine: u64, list: Option<Value>) -> bool {
-        if mine != self.cat_seq {
+        // Horizon's categories come with its search answer
+        if mine != self.cat_seq || self.ui.kind == "horizon" {
             return false;
         }
         self.categories = list
@@ -440,6 +596,30 @@ impl Discover {
             json!({"query": self.ui.query, "kind": self.ui.kind, "sources": sources, "mc_version": self.ui.mc,
                 "loader": self.ui.loader, "category": self.ui.category, "sort": self.ui.sort, "page": self.page,
                 "show_incompatible": self.ui.incompat}),
+        )
+    }
+
+    /// `begin` as the backend call: Horizon's registry for its tab, `search_content` for everything else.
+    pub fn begin_call(&mut self, reset: bool) -> (u64, &'static str, Vec<Value>) {
+        let (token, req) = self.begin(reset);
+        if self.ui.kind != "horizon" {
+            return (token, "search_content", vec![req]);
+        }
+        let sort = hzd::sorts()
+            .iter()
+            .find(|x| x.0 == self.ui.sort)
+            .map_or("downloads", |x| x.0);
+        let id = self.browse().map_or("", |i| s(i, "id"));
+        (
+            token,
+            "horizon_registry_search",
+            vec![
+                json!(id),
+                json!(self.ui.query),
+                json!(self.ui.hz_kind),
+                json!(self.ui.category),
+                json!(sort),
+            ],
         )
     }
 
@@ -514,7 +694,26 @@ impl Discover {
             }
         };
         let before = self.hits.len();
-        let new = arr(&res, "hits").to_vec();
+        let mut new = arr(&res, "hits").to_vec();
+        if self.ui.kind == "horizon" {
+            // what is installed or cannot be added was answered for the browsed instance only
+            let own = self.current().is_some_and(is_horizon);
+            for h in new.iter_mut().filter_map(Value::as_object_mut) {
+                h.insert("source".into(), json!("horizon"));
+                if !own {
+                    h.remove("installed");
+                    h.remove("cannot");
+                }
+            }
+            self.categories = arr(&res, "categories")
+                .iter()
+                .filter_map(Value::as_str)
+                .map(|c| (c.to_string(), c.to_string()))
+                .collect();
+            if !self.categories.iter().any(|c| c.0 == self.ui.category) {
+                self.ui.category.clear();
+            }
+        }
         if reset {
             self.hits = new;
         } else {
@@ -563,6 +762,9 @@ impl Discover {
     /// The instance whose installed content to ask for (None: browse only), clearing the old badges.
     pub fn installed_request(&mut self) -> Option<String> {
         self.installed.clear();
+        if self.current().is_some_and(is_horizon) {
+            return None; // the registry search says what a Horizon instance has
+        }
         self.ui.instance.clone().filter(|i| !i.is_empty())
     }
 
@@ -581,8 +783,20 @@ impl Discover {
 
     pub fn notices(&self) -> Vec<Notice> {
         let mut out = vec![];
-        if let Some(i) = self.current() {
-            if self.ui.kind == "mod" && s(i, "loader").is_empty() {
+        if self.ui.kind == "horizon" {
+            if self
+                .current()
+                .is_some_and(|i| is_horizon(i) && s(i, "horizon_channel") != "native")
+            {
+                out.push(Notice {
+                    kind: "info",
+                    title: Some(t("channel.mods_off_title")),
+                    body: t("channel.registry_off"),
+                    action: None,
+                });
+            }
+        } else if let Some(i) = self.current() {
+            if self.ui.kind == "mod" && s(i, "loader").is_empty() && !is_horizon(i) {
                 out.push(Notice {
                     kind: "info",
                     title: Some(t("discover.this_instance_has_no_mod_loader_2")),
@@ -628,6 +842,9 @@ impl Discover {
 
     /// What narrows the list now, each with a way out. Filters set by the target instance are not listed.
     pub fn chips(&self) -> Vec<Chip> {
+        if self.unified {
+            return vec![]; // every filter is on show
+        }
         let locked = self.current().is_some() && self.ui.kind != "modpack";
         let u = &self.ui;
         let mut out = vec![];
@@ -651,7 +868,7 @@ impl Discover {
     pub fn filter_view(&self) -> FilterView {
         let u = &self.ui;
         let inst = self.current();
-        let locked = inst.is_some() && u.kind != "modpack";
+        let locked = !self.unified && inst.is_some() && u.kind != "modpack";
         let uses_loader = u.kind == "mod" || u.kind == "modpack";
         let mut releases = self.releases.clone();
         if !u.mc.is_empty() && !releases.contains(&u.mc) {
@@ -682,6 +899,11 @@ impl Discover {
     // ---- results: the action slot of each card ----
 
     pub fn can_install(&self, hit: &Value) -> bool {
+        if self.unified {
+            return self
+                .current()
+                .is_some_and(|i| !matches!(verdict(i, hit), Verdict::Refused(_)));
+        }
         self.current().is_some_and(|i| {
             !(s(hit, "kind") == "mod" && s(i, "loader").is_empty()) && s(hit, "kind") != "modpack"
         })
@@ -717,10 +939,15 @@ impl Discover {
                 progress: task.as_deref().and_then(progress),
             };
         }
-        if self.installed.contains_key(&key) {
+        if self.installed.contains_key(&key) || hit["installed"] == json!(true) {
             return MainAction::Installed;
         }
-        let why = self.reason(hit);
+        // the unified page keeps Install awake and explains a refusal when it is pressed
+        let why = if self.unified {
+            String::new()
+        } else {
+            self.reason(hit)
+        };
         MainAction::Install {
             disabled: (!why.is_empty()).then_some(why),
             label: t_with("discover.install_title", &[("title", s(hit, "title"))]),
@@ -729,7 +956,8 @@ impl Discover {
 
     /// The Install button: with no target a modpack still installs (it makes its own instance), anything else asks where.
     pub fn click_install(&self, hit: &Value) -> InstallClick {
-        if s(hit, "kind") != "modpack" && self.current().is_none() {
+        let new_instance = s(hit, "kind") == "modpack" && s(hit, "source") != "horizon";
+        if !new_instance && self.current().is_none() {
             InstallClick::PickTarget
         } else {
             InstallClick::Install
@@ -749,7 +977,31 @@ impl Discover {
     pub fn card(&self, hit: &Value, now: i64, offset: i64) -> content::Card {
         let pre = json!({"kind": "discover", "ref": {"source": s(hit, "source"), "project_id": s(hit, "id"),
             "kind": s(hit, "kind"), "mc_version": self.ui.mc, "loader": self.ui.loader}});
-        content::card(hit, Some(pre), now, offset)
+        if !self.unified {
+            return content::card(hit, Some(pre), now, offset);
+        }
+        // the tags speak about the target instance, not about the search filters
+        let mut h = hit.clone();
+        if let Some(o) = h.as_object_mut() {
+            o.remove("compatible");
+        }
+        let fit = self
+            .current()
+            .filter(|_| s(hit, "kind") != "modpack")
+            .map(|i| verdict(i, hit));
+        if matches!(fit, Some(Verdict::Mismatch(_))) {
+            h["compatible"] = json!(false);
+        }
+        let mut c = content::card(&h, Some(pre), now, offset);
+        if matches!(fit, Some(Verdict::Refused(_))) {
+            c.incompatible = true;
+            c.tags.push(content::Tag {
+                text: t("discover.cannot_go_here"),
+                kind: "warn",
+                tip: String::new(),
+            });
+        }
+        c
     }
 
     /// The "more" menu of a card: Versions, and View online when the hit has a page.
@@ -897,7 +1149,7 @@ mod tests {
         let r = Route {
             instance: Some("h3".into()),
             kind: Some("shader".into()),
-            q: None,
+            ..Route::default()
         };
         assert!(matches!(
             Discover::mount(&a, &mut mem, &r, None, true).unwrap(),
@@ -914,6 +1166,7 @@ mod tests {
             instance: Some("".into()),
             kind: None,
             q: Some("x".repeat(150)),
+            ..Route::default()
         };
         let d = page(&a, &mut mem, r, Some(&saved));
         assert_eq!(d.ui.kind, "shader");
@@ -1117,6 +1370,175 @@ mod tests {
             d.click_install(&hit("p3", "modpack")),
             InstallClick::Install
         );
+    }
+
+    fn inst(loader: &str, kind: &str, channel: &str) -> Value {
+        json!({"id":"x","name":"X","type":kind,"mc_version":"1.21.1","loader":loader,"horizon_channel":channel})
+    }
+    fn hit(kind: &str, loaders: &[&str], mc: &[&str]) -> Value {
+        json!({"source":"modrinth","id":"p","kind":kind,"title":"T","loaders":loaders,"mc_versions":mc})
+    }
+
+    #[test]
+    fn another_loader_is_never_allowed_and_another_version_only_with_add_anyway() {
+        use Verdict::*;
+        let fabric = inst("fabric", "java", "");
+        let v = |i: &Value, h: &Value| match verdict(i, h) {
+            Fits => "fits",
+            Mismatch(_) => "anyway",
+            Refused(_) => "never",
+        };
+        let m = |l: &[&str], mc: &[&str]| hit("mod", l, mc);
+        assert_eq!(v(&fabric, &m(&["fabric"], &["1.21.1"])), "fits");
+        assert_eq!(v(&fabric, &m(&["fabric"], &["1.20.1"])), "anyway");
+        assert_eq!(v(&fabric, &m(&["forge", "neoforge"], &["1.21.1"])), "never");
+        assert_eq!(v(&fabric, &m(&["forge"], &["1.20.1"])), "never");
+        assert_eq!(
+            v(&inst("quilt", "java", ""), &m(&["fabric"], &["1.21.1"])),
+            "fits"
+        );
+        assert_eq!(v(&fabric, &m(&["quilt"], &["1.21.1"])), "never");
+        assert_eq!(
+            v(&inst("forge", "java", ""), &m(&["neoforge"], &["1.21.1"])),
+            "never"
+        );
+        assert_eq!(
+            v(&inst("", "java", ""), &m(&["fabric"], &["1.21.1"])),
+            "never"
+        );
+        // no loader named: left to the planner
+        assert_eq!(v(&fabric, &m(&[], &["1.21.1"])), "fits");
+        // CurseForge's exact (version, loader) pairs
+        let mut cf = m(&["fabric", "forge"], &["1.21.1", "1.20.1"]);
+        cf["builds"] = json!([["1.21.1", "forge"], ["1.20.1", "fabric"]]);
+        assert_eq!(v(&fabric, &cf), "anyway");
+        // shaders, resource packs and data packs do not care about the loader
+        for kind in ["shader", "resourcepack", "datapack"] {
+            assert_eq!(
+                v(
+                    &inst("", "java", ""),
+                    &hit(kind, &["datapack"], &["1.21.1"])
+                ),
+                "fits"
+            );
+            assert_eq!(v(&fabric, &hit(kind, &[], &["1.19"])), "anyway");
+        }
+        // Horizon and Java never mix, in either direction
+        let hz = inst("", "horizon", "native");
+        let native = json!({"source":"horizon","id":"h","kind":"native-mod","title":"H"});
+        assert_eq!(v(&hz, &native), "fits");
+        assert_eq!(v(&fabric, &native), "never");
+        assert_eq!(v(&inst("", "java", ""), &native), "never");
+        assert_eq!(v(&hz, &m(&["fabric"], &["1.21.1"])), "never");
+        assert_eq!(v(&hz, &hit("resourcepack", &[], &["1.21.1"])), "never");
+        assert_eq!(v(&inst("", "horizon", "nightly"), &native), "never");
+        let mut cannot = native.clone();
+        cannot["cannot"] = json!("Needs Horizon 0.3");
+        assert_eq!(verdict(&hz, &cannot), Refused("Needs Horizon 0.3".into()));
+    }
+
+    #[test]
+    fn the_unified_page_holds_every_instance_and_horizon() {
+        let a = api();
+        a.ok("horizon_registry_search", json!({"hits":[{"id":"lamp","kind":"mod","title":"Lamp","installed":true,"cannot":"no"}],"categories":["decor"]}));
+        let mut mem = Memory::default();
+        let route = Route {
+            unified: true,
+            ..Route::default()
+        };
+        let mut d = page(&a, &mut mem, route, None);
+        assert_eq!(d.targets.len(), 3);
+        assert_eq!(d.ui.instance.as_deref(), Some("a1"));
+        assert_eq!(d.tabs().last().unwrap().0, "horizon");
+        assert!(d.chips().is_empty() && !d.filter_view().locked);
+        // the Horizon pill, with a Fabric target: browsing works, nothing is "installed", installing is refused
+        d.set_loader("horizon");
+        assert_eq!(d.ui.kind, "horizon");
+        let (t, method, args) = d.begin_call(true);
+        assert_eq!(method, "horizon_registry_search");
+        assert_eq!(
+            args,
+            [
+                json!("h3"),
+                json!(""),
+                json!(""),
+                json!(""),
+                json!("downloads")
+            ]
+        );
+        d.apply(t, true, a.call(method, args));
+        let h = d.hits[0].clone();
+        assert_eq!(h["source"], "horizon");
+        assert!(h.get("installed").is_none() && h.get("cannot").is_none());
+        assert!(matches!(
+            verdict(d.current().unwrap(), &h),
+            Verdict::Refused(_)
+        ));
+        assert!(!d.can_install(&h));
+        // a Horizon target keeps what the registry said about it, and leaving it leaves the tab
+        d.pick_target("h3");
+        let (t, method, args) = d.begin_call(true);
+        d.apply(t, true, a.call(method, args));
+        assert_eq!(
+            d.main_action(&d.hits[0].clone(), |_| None),
+            MainAction::Installed
+        );
+        assert_eq!(d.installed_request(), None);
+        d.set_loader("forge");
+        assert_eq!((d.ui.kind.as_str(), d.ui.loader.as_str()), ("mod", "forge"));
+        d.set_kind("horizon");
+        d.pick_target("a1");
+        assert_eq!(
+            (d.ui.kind.as_str(), d.ui.loader.as_str()),
+            ("mod", "fabric")
+        );
+        // no instance: Install asks, for Horizon modpacks too, but a Java modpack makes its own
+        d.pick_target("");
+        assert_eq!(
+            d.click_install(&json!({"source":"horizon","kind":"modpack"})),
+            InstallClick::PickTarget
+        );
+        assert_eq!(
+            d.click_install(&json!({"source":"modrinth","kind":"modpack"})),
+            InstallClick::Install
+        );
+        assert_eq!(
+            d.click_install(&json!({"source":"modrinth","kind":"shader"})),
+            InstallClick::PickTarget
+        );
+    }
+
+    #[test]
+    fn a_horizon_instance_opens_its_tab_and_without_one_horizon_is_not_offered() {
+        let a = api();
+        let mut mem = Memory::default();
+        let route = Route {
+            unified: true,
+            instance: Some("h3".into()),
+            kind: Some("shader".into()),
+            ..Route::default()
+        };
+        let mut d = page(&a, &mut mem, route, None);
+        assert_eq!(
+            (d.ui.kind.as_str(), d.ui.hz_kind.as_str()),
+            ("horizon", "shader")
+        );
+        d.leave(&mut mem);
+        let a = FakeApi::new();
+        a.ok("list_versions", json!({"versions": []}));
+        a.ok("list_instances", json!({"instances":[{"id":"a1","name":"Alpha","type":"java","mc_version":"1.21.1","loader":"fabric"}]}));
+        // the remembered tab was Horizon, the last Horizon instance is gone
+        let d = page(
+            &a,
+            &mut mem,
+            Route {
+                unified: true,
+                ..Route::default()
+            },
+            None,
+        );
+        assert_eq!(d.ui.kind, "mod");
+        assert!(d.tabs().iter().all(|t| t.0 != "horizon"));
     }
 
     #[test]

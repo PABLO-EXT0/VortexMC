@@ -9,7 +9,8 @@ sys.path.insert(0, os.path.join(os.path.dirname(os.path.abspath(__file__)), "moc
 W, H = (int(v) for v in os.environ.get("PREVIEW_SIZE", "1100x760").split("x"))
 
 LIST = {  # * = chrome and layout are right but some page text/data is still a placeholder (add it to scenes.py)
-    "vortex": ["home", "discover", "discover-target", "discover-more", "discover-versions", "instances", "accounts", "settings", "horizon", "horizon_server", "horizon_mods", "icon"],
+    "vortex": ["home", "discover", "discover-target", "discover-more", "discover-versions", "discover-filters", "discover-horizon", "discover-install-to",
+               "discover-refused", "discover-refused-loader", "discover-horizon-alert", "instances", "accounts", "settings", "horizon", "horizon_server", "horizon_mods", "icon"],
     "crit": ["u6dialog", "u6trust", "instances", "addons", "new", "discover", "horizon", "horizon_rows", "horizon_server", "horizon_mods", "icon", "home*", "accounts*", "settings*"],
     "leather": ["u6dialog", "instances", "addons", "discover", "horizon", "horizon_rows", "horizon_server", "horizon_mods", "icon", "home*", "accounts*", "settings*"],
     "xmcl": ["home", "discover", "horizon", "horizon_server", "horizon_mods", "icon", "instances*", "accounts*", "settings*"],
@@ -207,11 +208,77 @@ def discover(layout):
         },
     }
 
+def discover_vortex(layout):
+    """The VortexMC layout's page (the Cinema arrangement): all kinds and loaders, full-width cards."""
+    d = discover(layout)
+    area_w = W - 48
+    cols = max(1, int((area_w + 12) // (336 + 12)))  # snap.rs CARD_MIN_W
+    cw = (area_w - 12 * (cols - 1)) / cols
+    u = d["U6Data"]
+    u["filters-label"] = "Filters"
+    for card, (x, y, w, h) in zip(u["cards"], cards_grid(len(u["cards"]), cols, cw)):
+        card.update(x=x, y=y, w=w, h=h)
+    u["cards-total"] = u["cards"][-1]["y"] + u["cards"][-1]["h"]
+    tab = lambda k, t: {"id": k, "text": t, "disabled": False, "count": 0, "alert": False}
+    sel = lambda i, h, v: blank("U6Filt", id=i, kind="select", heading=h, value=v, on=False, enabled=True)
+    u.update({"subheading": "", "tab": "mod", "target-eyebrow": "Install to", "loader-title": "Loader", "kind-pressed": "fabric", "count-text": "2,184 results", "sort-label": "Relevance",
+        "tabs": [tab(*x) for x in [("mod", "Mods"), ("modpack", "Modpacks"), ("shader", "Shaders"), ("resourcepack", "Resource packs"), ("datapack", "Data packs"), ("horizon", "Horizon mods")]],
+        "loaders": [tab(*x) for x in [("", "Any loader"), ("fabric", "Fabric"), ("quilt", "Quilt"), ("forge", "Forge"), ("neoforge", "NeoForge"), ("horizon", "Horizon")]],
+        "filt-panel": [sel("mc", "Minecraft", "1.21.4"), sel("category", "Category", "All categories"), sel("sources", "Source", "All"),
+                       blank("U6Filt", id="incompat", kind="toggle", heading="Show incompatible results", value="", on=False, enabled=True)]})
+    return d
+
+def _dialog(title, blocks, buttons, close="Close", h=0):
+    d = discover_vortex("vortex")
+    btn = lambda i, l, k: blank("U6Act", id=i, label=l, kind=k, enabled=True, a11y=l)
+    d["U6Data"].update({"dlg-open": True, "dlg-title": title, "dlg-shape": "modal", "dlg-close-label": "Close", "dlg-content-h": h,
+        "dlg-blocks": blocks, "dlg-buttons": [btn("cancel", close, "secondary")] + [btn(*b) for b in buttons]})
+    return d
+
+def discover_filters(layout):
+    d = discover_vortex(layout)
+    if int(os.environ.get("PREVIEW_SIZE", "1100x760").split("x")[1]) < 692:  # short window: the card behind "Filters"
+        d["U6Data"]["filters-open"] = True
+        return d
+    d["U6Data"].update({"pick-open": True, "pick-title": "Category", "pick-ax": 330, "pick-ay": 283, "pick-aw": 296, "pick-ah": 36, "pick-row-h": 40,
+        "pick-options": [_opt("", "All categories", True)] + [_opt(c, c) for c in ["Adventure", "Decoration", "Optimization", "Technology", "Utility"]]})
+    return d
+
+def discover_horizon(layout):
+    d = discover_vortex(layout)
+    u = d["U6Data"]
+    sel = lambda i, h, v: blank("U6Filt", id=i, kind="select", heading=h, value=v, on=False, enabled=True)
+    u.update({"tab": "horizon", "kind-pressed": "horizon", "target-name": "Horizon Native", "target-sub": "Horizon 26.3", "count-text": "9 results",
+              "sort-label": "Most downloaded", "filt-panel": [sel("hz_kind", "Content type", "All"), sel("category", "Category", "All categories")]})
+    for n, c in enumerate(u["cards"]):
+        c["tags"] = [blank("U6Tag", kind="", text="Official"), blank("U6Tag", kind="", text="Signed"), blank("U6Tag", kind="", text="2.0.%d" % n)]
+        c["acts"] = [blank("U6Act", id="install", label="Install", icon="", kind="primary", enabled=True), blank("U6Act", id="details", label="Details", kind="ghost", enabled=True)]
+    return d
+
+def discover_install_to(layout):
+    row = lambda i, t, h, en=True: blank("U6Block", kind="link", id=i, title=t, text=h, enabled=en)
+    return _dialog("Add to which instance?", [blank("U6Block", kind="dim", text="Sodium"), row("a", "Survival 1.21", "Minecraft 1.21.4 \u00b7 Fabric"),
+        row("b", "Skyblock", "Minecraft 1.19.2 \u00b7 Quilt \u00b7 Not for this version"),
+        row("c", "Create: Above and Beyond", "Minecraft 1.20.1 \u00b7 Forge \u00b7 This is made for another mod loader. Create: Above and Beyond runs Forge.", False),
+        row("d", "Horizon Native", "Horizon 26.3 \u00b7 Horizon Native is a Horizon instance. It only takes Horizon content.", False)], [], h=360)
+
+def discover_refused(layout):
+    return _dialog("Cannot add Sodium", [blank("U6Block", kind="banner-warning", text="Not listed for Skyblock (Minecraft 1.19.2 \u00b7 Quilt). It may not load.")],
+                   [("confirm", "Add anyway", "danger")], close="Cancel")
+
+def discover_refused_loader(layout):
+    return _dialog("Cannot add Lumen HUD", [blank("U6Block", kind="banner-danger", text="Survival 1.21 is not a Horizon instance. Horizon mods only go into Horizon instances."),
+                   blank("U6Block", kind="dim", text="To add it, choose an instance that fits under \u201cInstall to\u201d.")], [], h=110)
+
+def discover_horizon_alert(layout):
+    return _dialog("Lumen HUD added", [blank("U6Block", kind="text", text="To use it, go to Instances \u2192 Horizon Native \u2192 Content, then Rebuild. VortexMC never rebuilds on its own.")],
+                   [("open_instance", "Open instance", "primary")])
+
 def _opt(i, label, on=False, icon="", sub=""):
     return blank("U6Act", id=i, label=label, icon=icon, kind="on" if on else "", enabled=True, a11y=sub)
 
 def discover_target(layout):
-    d = discover(layout)
+    d = discover_vortex(layout) if layout == "vortex" else discover(layout)
     d["U6Data"].update({"pick-open": True, "pick-title": "Install to", "pick-ax": 524, "pick-ay": 248, "pick-aw": 626, "pick-ah": 60, "pick-row-h": 52,
         "pick-options": [_opt("", "No instance (browse only)"), _opt("a", "Survival 1.21", True, sub="Minecraft 1.21.4 · Fabric"),
                          _opt("b", "Create: Above and Beyond", sub="Minecraft 1.20.1 · Forge"), _opt("c", "Vanilla", sub="Minecraft 1.21.4")]})
@@ -606,7 +673,10 @@ def u6_dialog(layout):
 PAGES = {"leather_servers": leather_servers, "horizon": hz_runtime, "horizon_rows": horizon_rows, "horizon_server": hz_server, "horizon_mods": hz_mods, "icon": icon_dialog, "leather_horizon": leather_horizon,
          "u6dialog": u6_dialog, "u6trust": u6_trust, "xmcl_home": xmcl_home, "xmcl_discover": xmcl_discover, "crit_new": crit_new, "prism_instances": prism_instances, "addons": addons_dialog,
          "settings": settings, "home": home, "discover": discover, "instances": instances, "accounts": accounts,
-         "discover-target": discover_target, "discover-more": discover_more, "discover-versions": discover_versions}
+         "discover-target": discover_target, "discover-more": discover_more, "discover-versions": discover_versions,
+         "vortex_discover": discover_vortex, "discover-filters": discover_filters, "discover-horizon": discover_horizon,
+         "discover-install-to": discover_install_to, "discover-refused": discover_refused, "discover-refused-loader": discover_refused_loader,
+         "discover-horizon-alert": discover_horizon_alert}
 
 
 # Theme colours by name (PREVIEW_THEME / the 4th argument). The default (dark) is the Slint default, nothing is set.
@@ -635,8 +705,8 @@ def theme_overrides(name):
     return {"Theme": th, "LayoutTheme": lt, "Skin": skin}
 
 def scene(layout, page):
-    titles = {"home": "Home", "discover": "Discover", "instances": "Instances", "accounts": "Accounts", "settings": "Settings", "discover-target": "Discover", "discover-more": "Discover", "discover-versions": "Discover", "icon": "Instances", "horizon": "Horizon"}
-    base = {"u6trust": "instances", "u6dialog": "instances", "horizon_rows": "horizon"}.get(page, page)
+    titles = {**{"discover-" + k: "Discover" for k in ("filters", "horizon", "install-to", "refused", "refused-loader", "horizon-alert")}, "home": "Home", "discover": "Discover", "instances": "Instances", "accounts": "Accounts", "settings": "Settings", "discover-target": "Discover", "discover-more": "Discover", "discover-versions": "Discover", "icon": "Instances", "horizon": "Horizon"}
+    base = {**{"discover-" + k: "discover" for k in ("filters", "horizon", "install-to", "refused", "refused-loader", "horizon-alert")}, "u6trust": "instances", "u6dialog": "instances", "horizon_rows": "horizon"}.get(page, page)
     d = LAYOUTS.get(layout, vortex)(base, titles.get(base, base.replace("_", " ").capitalize()))
     fn = PAGES.get(layout + "_" + page) or PAGES.get(page)
     if fn:

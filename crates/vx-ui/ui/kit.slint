@@ -974,8 +974,9 @@ export component DialogFrame inherits Rectangle {
             }
             VerticalLayout {
                 horizontal-stretch: 1;
+                min-width: 0px; // a long title is cut with an ellipsis, it never widens the dialog
                 alignment: center;
-                Text { text: root.title; color: Theme.text-1; font-size: Skin.prism ? 15px : Skin.xmcl ? 16px : Theme.fs-lg; font-weight: Skin.prism ? 700 : Skin.xmcl ? 500 : 600; font-family: Skin.prism ? Theme.font-sans : Theme.font-display; vertical-alignment: center; }
+                Text { overflow: elide; text: root.title; color: Theme.text-1; font-size: Skin.prism ? 15px : Skin.xmcl ? 16px : Theme.fs-lg; font-weight: Skin.prism ? 700 : Skin.xmcl ? 500 : 600; font-family: Skin.prism ? Theme.font-sans : Theme.font-display; vertical-alignment: center; }
                 if Skin.xmcl && root.subtitle != "": Text { text: root.subtitle; color: Theme.text-2; font-size: Theme.fs-sm; overflow: elide; }
             }
             if Skin.xmcl && root.head-label != "": Rectangle {
