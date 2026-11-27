@@ -3,6 +3,7 @@
 // the headless Rust in src/kit/*, driven by the gallery and later by the pages. Colours, lengths and fonts come from the
 // Theme global. Accessible roles and names mirror the aria attributes of the JS.
 
+import { Motion, Appear, StateLayer, Spinner } from "motion.slint";
 import { Theme, Skin } from "theme.slint";
 
 export global IconSet {
@@ -105,9 +106,12 @@ export component AnchoredPopup inherits Rectangle {
     TouchArea { accessible-role: button; accessible-label: "Close"; clicked => { root.dismissed(); } }
     Rectangle {
         x: clamp(root.align-end ? root.lx + root.aw - root.pw : root.lx, root.edge, max(root.edge, root.width - root.pw - root.edge));
-        y: root.above ? root.ly - root.gap - root.ph : clamp(root.ly + root.ah + root.gap, root.edge, max(root.edge, root.height - root.ph - root.edge));
+        y: (1 - translate.t) * (root.above ? 6px : -6px) + (root.above ? root.ly - root.gap - root.ph : clamp(root.ly + root.ah + root.gap, root.edge, max(root.edge, root.height - root.ph - root.edge)));
         width: root.pw;
         height: root.ph;
+        // slides 6px out of its trigger while fading in
+        translate := Appear { time: Theme.dur-2; }
+        opacity: translate.t;
         @children
     }
 }
@@ -931,6 +935,10 @@ export component DialogFrame inherits Rectangle {
     in property <string> head-label; // XMCL: Create Game's "Import from other launcher" pill, right of the title
     callback closed;
     callback head-act;
+    // 0 -> 1 as the dialog arrives; whoever places it adds the rise
+    out property <float> shown: arrive.t;
+    arrive := Appear { }
+    opacity: arrive.t;
     width: root.shape == "wide" ? (Skin.xmcl ? 800px : 640px) : root.shape == "drawer" ? 420px : root.shape == "sheet" ? 640px : 460px;
     background: Theme.surface-1;
     border-radius: root.shape == "drawer" || Skin.prism ? 0px : Skin.xmcl ? 32px : Theme.radius-lg;
@@ -1000,6 +1008,9 @@ export component ToastView inherits Rectangle {
     in property <string> dismiss-label: "Dismiss";
     callback dismissed;
     callback undone;
+    out property <float> shown: arrive.t;
+    arrive := Appear { }
+    opacity: arrive.t;
     property <color> ink: root.kind == "success" ? Theme.ok : root.kind == "warning" ? Theme.warn : root.kind == "error" ? Theme.danger : Theme.info;
     width: 340px;
     height: 52px;
@@ -1267,6 +1278,9 @@ export component PaletteView inherits Rectangle {
     callback hover(int);
     callback chosen(int);
     init => { input.focus(); }
+    out property <float> shown: arrive.t;
+    arrive := Appear { time: Theme.dur-2; }
+    opacity: arrive.t;
     width: 560px;
     background: Theme.surface-1;
     border-radius: Theme.radius-lg;

@@ -25,7 +25,7 @@ use std::time::Duration;
 pub mod ui {
     slint::include_modules!();
 }
-use ui::{AppWindow, Theme as SlintTheme};
+use ui::{AppWindow, Motion, Theme as SlintTheme};
 
 const LEAVE_MS: u64 = 600;
 static MARK: &str = include_str!("../../../vortexmc/ui/assets/mark.svg");
@@ -619,6 +619,8 @@ pub fn run(host: NativeHost) -> Result<(), String> {
     crate::shell_layout::set_backgrounds_dir(data_dir.join("backgrounds"));
     let win = AppWindow::new().map_err(|e| format!("could not open its window: {e}"))?;
     win.set_frameless(frameless);
+    // entrances play in the real window only (ui/motion.slint)
+    win.global::<Motion>().set_enter(true);
     win.set_app_name(t("shell.app_name").into());
     win.set_window_title(t("shell.app_name").into());
     win.set_window_controls_label(t("shell.window_controls").into());

@@ -3,6 +3,7 @@
 // leaves through the one `act(area, id, arg)` callback, so the Rust side owns every decision. Lists are windowed in Rust:
 // only the rows near the view exist as elements (`rows`/`cards` carry their own y), `*-total` sizes the scrollbar.
 
+import { Motion, Appear } from "motion.slint";
 import { Theme, Skin } from "theme.slint";
 import { Bodies } from "bodies.slint";
 import { TextEdit } from "std-widgets.slint";
@@ -427,7 +428,8 @@ component U6CardRowView inherits Rectangle {
 }
 
 export component U6DialogView inherits Rectangle {
-    background: Theme.overlay;
+    scrim := Appear { time: Theme.dur-2; }
+    background: Theme.overlay.transparentize(1 - scrim.t);
     accessible-role: groupbox;
     accessible-label: U6Data.dlg-title;
     TouchArea { }
@@ -437,7 +439,7 @@ export component U6DialogView inherits Rectangle {
         close-label: U6Data.dlg-close-label;
         x: (parent.width - self.width) / 2;
         height: min(self.preferred-height, parent.height - Theme.space-4 * 2);
-        y: (parent.height - self.height) / 2;
+        y: (parent.height - self.height) / 2 + (1 - self.shown) * 12px;
         closed => { U6Data.act("dialog", "close", ""); }
         dlgflick := Flickable {
             content-width: self.width;
@@ -663,6 +665,8 @@ component FilterPanel inherits VerticalLayout {
 }
 
 export component U6Host inherits Rectangle {
+    enter := Appear { time: Theme.dur-2; }
+    opacity: enter.t;
     background: transparent;
     // discover.css container query: filters beside the results from 880 px of page width
     property <bool> wide: root.width - Theme.space-5 * 2 >= 880px;
@@ -898,7 +902,7 @@ export component U6Host inherits Rectangle {
     }
     if U6Data.toast-open: ToastView {
         x: parent.width - self.width - Theme.space-5;
-        y: parent.height - self.height - Theme.space-5;
+        y: parent.height - self.height - Theme.space-5 + (1 - self.shown) * 16px;
         kind: U6Data.toast-kind;
         message: U6Data.toast-message;
         undo-label: U6Data.toast-action;

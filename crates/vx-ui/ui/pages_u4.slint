@@ -2,6 +2,7 @@
 // (models and text prepared by src/pages/* through src/ui_u4.rs) and forwards events back as callbacks: no behaviour here.
 // Cards are the plain translucent fills of glass.css "repeated items"; pages animate their own colours (Decisions.md 6).
 
+import { Appear } from "motion.slint";
 import { Theme, Skin } from "theme.slint";
 import { WrapText, Btn, Badge, Banner, Field, Icon, EmptyCard, ProgressBar, ProgressRing, Skeleton, Segmented, DialogFrame, DialogActions, StatTile, SignalBars, Chip } from "kit.slint";
 
@@ -440,6 +441,8 @@ component MarkList inherits HorizontalLayout {
 }
 
 component Page inherits Rectangle {
+    enter := Appear { time: Theme.dur-2; }
+    opacity: enter.t;
     // a scrolling page body with the app's page padding
     clip: true;
     f := Flickable {
@@ -1002,6 +1005,8 @@ export component HomeServersCard inherits Card {
 
 // The Servers route outside Crit (Crit draws its own): the servers card of Home as a page, in the 980 px column.
 component ServersPage inherits Rectangle {
+    enter := Appear { time: Theme.dur-2; }
+    opacity: enter.t;
     property <length> colw: min(root.width - 56px, 980px);
     Flickable {
         x: (root.width - root.colw) / 2;
@@ -1473,6 +1478,8 @@ export component PagesU4 inherits Rectangle {
     if U4.launch-menu-open && U4.route == "home" && !Skin.leather: Rectangle {
         TouchArea { clicked => { U4.launch-menu-close(); } }
         Rectangle {
+            menu-in := Appear { time: Theme.dur-2; }
+            opacity: menu-in.t;
             x: (parent.width - self.width) / 2;
             y: parent.height / 2;
             width: 320px;
