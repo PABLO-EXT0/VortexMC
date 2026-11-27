@@ -48,3 +48,19 @@ Frame times per page, Discover scroll, dialog open and page switch with the new 
 
 ## Order of work (proposed)
 L1, L3, L2 (phase 3) → V1, V3, V4 → style direction and V2/V5 (phase 4) → M4, M5.
+
+## State after `claude/ui-fixes-1-3-305e37` (see `Decisions.md`; frame times and RAM still unmeasured)
+| # | State |
+|---|-------|
+| L1 | Done: Discover, U6 rows and bars, Instances, Prism tiles, instance mods, screenshots, console and tab strip update in place. Dialogs, settings sheets, worlds, servers and health still replace their lists. |
+| L2 | Done: animation frames are drawn on a worker thread; forced frames (first, resize, still) are not. |
+| L3 | Done: header only (Console tab, Prism and XMCL still redraw the page, now in place). |
+| L4 | Open (owner's renderer decision). |
+| L5 | Done: only rows within 200 px of the view have cards. |
+| L6 | Open: wallpaper and flat figure still decode on the UI thread, once per change. |
+| M4 | Done for Lite motion and the skeleton pulse. The OS reduced-motion setting is still not read. |
+| V1 | Fixed. |
+| V3 | Fixed: Play sits over the card's corner. |
+| V4 | Fixed (badge rows 22 px; the preview's row port was also stale). |
+| V7 | Fixed in `shell.slint`; seen only in the code, the preview has no palette scene. |
+| V2, V5, V6, M5 | Open (phase 4/5 of the plan). |

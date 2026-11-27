@@ -698,3 +698,19 @@ ledger and JS colour fixtures (which carry no layout) keep their values. Accent 
 is the setting times 2/3. Ember and Aurora preview themes removed. Unverified: not compiled; the golden screenshot tests
 (`golden.rs`, `u9.rs`) compare vortex/dark against webview shots, and the largest channel difference computed from the
 tokens is 8 against a tolerance of 14.
+
+## 2026-11-27 UI fixes: shadow, clipping, lag (branch `claude/ui-fixes-1-3-305e37`)
+- **Shadow (V1):** a Slint child paints over its parent, so `Elev` now repaints the surface above its shadow rects.
+- **Clipping:** a Horizon row with badges is 22 px tall in `height_at` (not 20). Instance cards give the name the whole
+  width; Play sits over the bottom right corner. This card is shared with Leather and XMCL's Instances grid.
+- **Lists (L1, L3):** `models.rs` `sync`/`put` write into the model on screen. A tick box or switch breaks its own binding
+  when pressed, so the pressed row is rebuilt (`renew`). Instance mod and screenshot pictures are made anew each draw and
+  count as unchanged for the same row.
+- **Skin figure (L2):** a `Job` takes the pixel buffer to a thread (a thread per frame, no second buffer).
+- **Instances grid (L5):** windowed in Slint. Smooth wheel scroll needs no code (Slint's `Flickable` already does it).
+- **Also:** Lite motion halves durations; the skeleton holds still under reduced motion; the command palette is as tall as
+  its lines; unticked boxes of the VortexMC layout have a visible rim (the other layouts unchanged).
+- **Not done:** wallpaper and flat-figure decoding off the UI thread (L6, once per change); V2/V5/V6 visual overhaul; M5.
+- **Tools:** nothing installed or downloaded.
+
+Check state at wrap-up (unverified): the first clippy run failed on `Image` held in the host's shared state (50 `Send`/`Sync` errors); the fix (a UI-thread cache in `u6view.rs`) was not rechecked, the second clippy run was stopped before it finished, and the `vx-ui` tests were not run. The merging session runs the full checks.
