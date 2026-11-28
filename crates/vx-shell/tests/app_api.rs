@@ -140,3 +140,32 @@ fn housekeeping_runs_inside_the_runtime_without_panicking() {
     assert!(done.is_ok(), "housekeeping thread panicked");
     app.stop();
 }
+
+/// test_accounts_instances.py::test_api_errors_are_envelopes
+#[test]
+fn bad_calls_come_back_as_error_envelopes() {
+    let t = tempfile::tempdir().unwrap();
+    std::env::set_var("VORTEX_MS_LOGIN", "0");
+    std::env::set_var("VORTEXMC_TOKEN_STORE", "memory");
+    let app = vx_shell::app::App::build(
+        vx_core::context::AppContext::create(Some(t.path().join("home"))).unwrap(),
+    );
+    for (method, args, code) in [
+        ("launch_instance", serde_json::json!(["nope"]), "not_found"),
+        ("get_instance", serde_json::json!(["../x"]), "validation"),
+        ("create_instance", serde_json::json!(["x"]), "validation"),
+        (
+            "add_offline_account",
+            serde_json::json!(["a"]),
+            "validation",
+        ),
+        ("remove_java", serde_json::json!(["../x"]), "validation"),
+        ("export_console", serde_json::json!(["nope"]), "not_found"),
+        ("install_java", serde_json::json!([7]), "validation"),
+    ] {
+        let r =
+            vx_shell::dispatch::dispatch(&app.registry, method, args.as_array().unwrap().clone());
+        assert_eq!(r["ok"], false, "{method}: {r}");
+        assert_eq!(r["error"]["code"], code, "{method}: {r}");
+    }
+}

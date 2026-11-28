@@ -1,0 +1,23 @@
+{
+ "test_png_checks": {
+  "rust": "crates/vx-game/tests/local_skins.rs::skin_pictures_are_checked"
+ },
+ "test_upload_view_variant_reset": {
+  "rust": "crates/vx-game/tests/local_skins.rs::upload_view_variant_reset"
+ },
+ "test_a_swapped_file_is_ignored": {
+  "rust": "crates/vx-game/tests/accounts.rs::local_skins_for_offline_profiles_and_saved_skins"
+ },
+ "test_router_sends_by_account_type": {
+  "rust": "crates/vx-game/tests/local_skins.rs::the_router_sends_by_account_type_and_forgets"
+ },
+ "test_api_wiring_offline_mode": {
+  "rust": [
+   "crates/vx-game/tests/accounts.rs::local_skins_for_offline_profiles_and_saved_skins",
+   "crates/vx-game/tests/local_skins.rs::the_router_sends_by_account_type_and_forgets"
+  ]
+ },
+ "test_an_offline_cape_is_stored_checked_shown_in_look_and_removed_with_the_profile": {
+  "rust": "crates/vx-game/tests/local_skins.rs::an_offline_cape_is_stored_checked_shown_and_removed_with_the_profile"
+ }
+}

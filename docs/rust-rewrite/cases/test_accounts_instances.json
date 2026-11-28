@@ -1,0 +1,29 @@
+{
+ "test_offline_uuid_matches_game": {
+  "rust": "crates/vx-game/tests/local_skins.rs::offline_uuid_matches_the_game_and_the_account_list_flow"
+ },
+ "test_accounts_flow": {
+  "rust": "crates/vx-game/tests/local_skins.rs::offline_uuid_matches_the_game_and_the_account_list_flow"
+ },
+ "test_corrupt_accounts_file_reads_empty": {
+  "rust": "crates/vx-game/tests/local_skins.rs::offline_uuid_matches_the_game_and_the_account_list_flow"
+ },
+ "test_instance_lifecycle": {
+  "rust": "crates/vx-game/tests/local_skins.rs::instance_lifecycle_update_checks_ids_and_unreadable_folders"
+ },
+ "test_update_validation": {
+  "rust": "crates/vx-game/tests/local_skins.rs::instance_lifecycle_update_checks_ids_and_unreadable_folders"
+ },
+ "test_ids_cannot_escape": {
+  "rust": "crates/vx-game/tests/local_skins.rs::instance_lifecycle_update_checks_ids_and_unreadable_folders"
+ },
+ "test_unreadable_instance_is_reported_not_fatal": {
+  "rust": "crates/vx-game/tests/local_skins.rs::instance_lifecycle_update_checks_ids_and_unreadable_folders"
+ },
+ "test_split_args": {
+  "rust": "crates/vx-game/tests/local_skins.rs::instance_lifecycle_update_checks_ids_and_unreadable_folders"
+ },
+ "test_api_errors_are_envelopes": {
+  "rust": "crates/vx-shell/tests/app_api.rs::bad_calls_come_back_as_error_envelopes"
+ }
+}

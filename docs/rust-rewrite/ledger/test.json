@@ -32,10 +32,10 @@
   "kind": "test",
   "source": "tests/test_accounts_instances.py",
   "phase": "4a",
-  "status": "todo",
-  "rust_path": "crates/vx-game/tests/accounts.rs",
-  "test": null,
-  "notes": "accounts part ported (offline accounts); the instance part is covered by tests/instances.rs (phase 5). Not yet matched case by case: the combined 'accounts + instances' cases (active account after removal, instance defaults in the same fixture)",
+  "status": "done",
+  "rust_path": "crates/vx-game/src/instances/mod.rs",
+  "test": "docs/rust-rewrite/cases/test_accounts_instances.json",
+  "notes": "every Python case is mapped to a Rust test, or n/a with a reason, in docs/rust-rewrite/cases/test_accounts_instances.json (tools/rust_ledger/check_cases.py)",
   "shape": {
    "functions": [
     "test_offline_uuid_matches_game",
@@ -1751,10 +1751,10 @@
   "kind": "test",
   "source": "tests/test_local_skins.py",
   "phase": "4a",
-  "status": "todo",
-  "rust_path": "crates/vx-game/tests/accounts.rs",
-  "test": null,
-  "notes": "local skins, checks, re-check on read, saved skins and the offline cape through the router ported; not matched one by one",
+  "status": "done",
+  "rust_path": "crates/vx-game/src/accounts/skins.rs",
+  "test": "docs/rust-rewrite/cases/test_local_skins.json",
+  "notes": "every Python case is mapped to a Rust test, or n/a with a reason, in docs/rust-rewrite/cases/test_local_skins.json (tools/rust_ledger/check_cases.py)",
   "shape": {
    "functions": [
     "test_png_checks",
