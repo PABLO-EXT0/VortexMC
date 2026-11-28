@@ -152,6 +152,10 @@ impl Ctl {
         let compact = ui["nav_compact"].as_bool().unwrap_or(false);
         let mut items = palette::page_items(crate::routes::ROUTES, &[]);
         items.extend(palette::action_items(dark, compact));
+        // the VortexMC layout has no rail to collapse
+        if crate::layouts::layout_of(&ui) == "vortex" {
+            items.retain(|i| i.id != "rail");
+        }
         let current = ui["preset"].as_str().unwrap_or("").to_string();
         let presets: Vec<(String, String)> = crate::presets::all_presets(&ui, &tre)
             .into_iter()

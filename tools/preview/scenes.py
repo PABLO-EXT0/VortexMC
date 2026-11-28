@@ -9,8 +9,8 @@ sys.path.insert(0, os.path.join(os.path.dirname(os.path.abspath(__file__)), "moc
 W, H = (int(v) for v in os.environ.get("PREVIEW_SIZE", "1100x760").split("x"))
 
 LIST = {  # * = chrome and layout are right but some page text/data is still a placeholder (add it to scenes.py)
-    "vortex": ["horizon-unreachable", "home", "discover", "discover-target", "discover-more", "discover-versions", "discover-filters", "discover-horizon", "discover-install-to",
-               "discover-refused", "discover-refused-loader", "discover-horizon-alert", "instances", "accounts", "settings", "horizon", "horizon_server", "horizon_mods", "icon"] + ["instance-" + p for p in "overview mods horizon resourcepacks shaderpacks datapacks datapacks-empty worlds screenshots servers console health settings appearance icon".split()],
+    "vortex": ["horizon-unreachable", "home", "discover", "discover-target", "discover-more", "discover-versions", "discover-filters", "discover-horizon", "discover-horizon-unavailable", "discover-install-to",
+               "discover-refused", "discover-refused-loader", "discover-horizon-alert", "instances", "instances_list", "accounts", "skin", "settings", "settings-layout", "confirm", "u6trust", "horizon", "horizon_server", "horizon_mods", "icon"] + ["instance-" + p for p in "overview mods horizon resourcepacks shaderpacks datapacks datapacks-empty worlds screenshots servers console health settings appearance icon".split()],
     "crit": ["u6dialog", "u6trust", "instances", "addons", "new", "discover", "horizon", "horizon_rows", "horizon_server", "horizon_mods", "icon", "home*", "accounts*", "settings*"],
     "leather": ["u6dialog", "instances", "addons", "discover", "horizon", "horizon_rows", "horizon_server", "horizon_mods", "icon", "home*", "accounts*", "settings*"],
     "xmcl": ["home", "discover", "horizon", "horizon_server", "horizon_mods", "icon", "instances*", "accounts*", "settings*"],
@@ -249,6 +249,13 @@ def discover_horizon(layout):
         c["tags"] = [blank("U6Tag", kind="", text="Official"), blank("U6Tag", kind="", text="Signed"), blank("U6Tag", kind="", text="2.0.%d" % n)]
     return d
 
+def discover_horizon_unavailable(layout):
+    d = discover_horizon(layout)
+    d["U6Data"].update({"state": "error", "cards": [], "cards-total": 0, "count-text": "", "state-icon": "wifi-off", "state-title": "Horizon's mod list is not available",
+        "state-body": "VortexMC could not get the list and has no saved copy yet. Installed mods keep working. Try again later. (Could not reach horizon-rust.github.io: server replied 404)",
+        "state-retry": "Try again"})
+    return d
+
 def discover_install_to(layout):
     row = lambda i, t, h, en=True: blank("U6Block", kind="link", id=i, title=t, text=h, enabled=en)
     return _dialog("Add to which instance?", [blank("U6Block", kind="dim", text="Sodium"), row("a", "Survival 1.21", "Minecraft 1.21.4 \u00b7 Fabric"),
@@ -328,7 +335,9 @@ def instances(layout):
         area = min(W, 1100) - 48  # pages_u5/instances.rs
     if layout in ("crit", "leather"):
         area = min(area, 980 - 0)
-    gap = 16 if layout == "vortex" else 15
+    if layout == "vortex":
+        return vortex_instances()
+    gap = 15
     cols = max(1, int((area + gap) // (250 + gap)))
     cw = (area - gap * (cols - 1)) / cols
     cards = [inst_card(i, *x) for i, x in enumerate(INSTS)]
@@ -343,6 +352,38 @@ def instances(layout):
         },
         "U4": {"route": "instances"},
     }
+
+def vortex_instances(view=0):
+    """pages_u5/instances.rs for the VortexMC layout: wider cards with the loader's picture and the instance's icon."""
+    import art
+    out = os.path.join(CACHE, "home")
+    os.makedirs(out, exist_ok=True)
+    avail = min(W, 1100) - 48
+    cols = 1 if view else max(1, int((avail + 16) // (300 + 16)))
+    cw = int((avail - 16 * (cols - 1)) / cols)
+    looks = [("fabric", "grass"), ("forge", "furnace"), ("vanilla", "chest"), ("neoforge", "ore"), ("horizon", "lantern"), ("quilt", "stone"), ("vanilla", "sword")]
+    cards = [inst_card(i, *x) for i, x in enumerate(INSTS)]
+    for i, (c, (loader, block)) in enumerate(zip(cards, looks)):
+        pic = os.path.join(out, f"card-{loader}-{cw}.png")
+        from PIL import Image, ImageOps  # the app's own pictures, cropped to cover as home_art.rs does
+        src = Image.open(os.path.join(os.path.dirname(os.path.abspath(__file__)), "..", "..", "crates", "vx-ui", "assets", "home", loader + ".jpg"))
+        art.rounded(ImageOps.fit(src.convert("RGB"), (cw, 148)), 14, (True, True, False, False)).save(pic)
+        c.update({"status-id": c["status-id"] or ("running" if c["play-icon"] == "square" else "ready"), "progress": -1, "art": pic, "block": block, "ver": c["sub"], "meta": "3 mods \u00b7 2 worlds \u00b7 played 2 days ago"})
+    if len(cards) > 1:
+        cards[1].update({"status-id": "issues", "status-kind": "warn", "status-label": "Needs attention"})
+    return {
+        "IData": {
+            "page": "instances", "list-title": "Instances", "count": f"{len(cards)} instances", "many": True, "empty": False, "no-match": False,
+            "sort-options": ["Last played", "Name", "Minecraft version"], "sort-index": 0, "view-options": ["Grid", "List"], "view-index": view,
+            "search-label": "Search instances", "import-label": "Import", "new-label": "New instance", "filter-label": "Filter", "more-label": "More actions",
+            "chips": [blank("IFilter", id=k, label=l, on=k == "all") for k, l in [("all", "All"), ("running", "Running"), ("fabric", "Fabric"), ("forge", "Forge"), ("vanilla", "Vanilla")]],
+            "chips-visible": True, "card-rows": [{"cards": cards[i:i + cols]} for i in range(0, len(cards), cols)], "card-width": cw, "card-height": 68 if view else 224,
+        },
+        "U4": {"route": "instances"},
+    }
+
+def instances_list(layout):
+    return vortex_instances(1)
 
 def accounts(layout):
     marks = lambda *k: [blank("MarkRow", label=l, kind=kd, dot=False) for l, kd in k]
@@ -366,7 +407,55 @@ SETTINGS_NAV = [("appearance", "Appearance", "palette", "Look"), ("layout", "Lay
                 ("launcher", "Launcher", "rocket", "Game"), ("java", "Java", "coffee", "Game"), ("downloads", "Downloads", "download", "Game"),
                 ("storage", "Storage", "hard-drive", "System"), ("security", "Security", "shield-check", "System"), ("about", "About", "info", "System")]
 
+def vortex_settings(section="launcher"):
+    """Settings as u7/sections.rs and u7/settings.rs build it for the VortexMC layout."""
+    groups = [("Look", [("appearance", "Appearance", "palette"), ("layout", "Interface", "layout-grid"), ("home", "Home", "house"), ("motion", "Motion & accessibility", "sparkles")]),
+              ("Game", [("launcher", "Launcher", "sliders-horizontal"), ("java", "Java", "cpu"), ("downloads", "Downloads", "download")]),
+              ("Your data", [("storage", "Storage", "hard-drive"), ("security", "Security & privacy", "shield-check")]),
+              ("VortexMC", [("updates", "Updates", "refresh-cw"), ("about", "About", "info")])]
+    nav = [blank("SNav", id=i, label=l, icon=ic, group=g if n == 0 else "", on=i == section) for g, items in groups for n, (i, l, ic) in enumerate(items)]
+    sw = lambda l, h="", on=True: field("switch", l, hint=h, on=on)
+    if section == "launcher":
+        title, hint = "Launcher", "Window behaviour and Discord."
+        cards = [("Launcher", [field("choice", "Start on", hint="Last page also brings back the instance, search and filters you had open.", options=["Last page", "Home"], current=0),
+                               sw("Prefetch", "Loads version and update information when you point at an instance or a result, so the page opens faster. Never downloads files."),
+                               sw("Minimize while playing", "Hides the launcher when the game opens and brings it back when you quit or it crashes.", False)]),
+                 ("Tray", [sw("Tray icon", "Adds an icon to the notification area with Open, Play and Quit."), sw("Keep running in the tray when closed", "The close button hides the window.", False)]),
+                 ("Discord", [sw("Discord Rich Presence (Off)", "Needs a Discord application ID. The README has the steps.", False),
+                              field("choice", "What it shows", hint="Never sent: your account name, server addresses or file paths.", options=["Minimal", "Instance"], current=0)])]
+    else:
+        title, hint = "Interface", "The layout, the tabs and the shape of the text."
+        tab = lambda t, ic, hide=True: field("actions", t, icon=ic, on=True, options=["Move up", "Move down", "Hide"], icons=["chevron-up", "chevron-down", "eye"], flags=[True, True, hide], keys=["up", "down", "hide"])
+        cards = [("Interface", [field("choice", "App layout", hint="Picking a layout also sets its navigation, density and colors. The app reloads.", options=["VortexMC", "Prism", "XMCL", "Crit", "Leather"], current=0),
+                                sw("Drawn title bar", "Replaces the system title bar with one that matches your theme.", False)]),
+                 ("Tabs", [field("note", "Drag to reorder, or use the arrows. Hidden tabs keep working by link.")] + [tab(t, ic) for t, ic in [("Home", "house"), ("Instances", "box"), ("Discover", "compass")]]),
+                 ("Text and shape", [field("choice", "Density", options=["Comfortable", "Compact"], current=0), field("slider", "Corner radius", value=0.5, text="12 px")])]
+    return {"IData": {"page": "settings"}, "U4": {"route": "settings"},
+            "SData": {"title": title, "hint": hint, "nav": nav, "has-search": True, "search-label": "Search settings", "menu-title": "Settings",
+                      "groups": [blank("IGroup", title=t, fields=f) for t, f in cards]}}
+
+def skin_page(layout):
+    import figure
+    out = os.path.join(CACHE, "home")
+    os.makedirs(out, exist_ok=True)
+    return {"IData": {"page": ""}, "U4": {
+        "route": "skin", "page-title": "Steve's skin", "skin-state": "ready", "skin-figure-on": True, "skin-figure": figure.home(out, 190, 340, "#f7a830"),
+        "skin-figure-label": "Skin", "skin-heading": "Skin", "skin-arms-label": "Arms", "skin-arms": ["Classic", "Slim"], "skin-arms-current": 0,
+        "skin-choose": "Choose a skin file", "skin-choose-on": True, "skin-reset": "Reset", "skin-reset-on": True, "skin-apply": "Apply", "skin-apply-on": False,
+        "skin-hint": "A 64×64 or 64×32 PNG.", "lib-on": True, "lib-title": "Library", "lib-tabs": ["Skins", "Capes"], "lib-tab": 0, "lib-views": ["Catalog", "My skins"],
+        "lib-controls-on": True, "lib-search-placeholder": "Search skins",
+        "lib-cards": [blank("CardRow", title=f"Skin {i + 1}", sub="Library", text="Use") for i in range(8)]}}
+
+def vortex_confirm(layout):
+    d = instances(layout)
+    merge(d, {"U6Data": {"dlg-open": True, "dlg-title": "Delete Survival 1.21?", "dlg-shape": "modal", "dlg-content-h": 200, "dlg-close-label": "Close",
+        "dlg-blocks": [blank("U6Block", kind="text", text="The instance and its worlds go to the trash. You can restore them for 14 days.")],
+        "dlg-buttons": [blank("U6Act", id="cancel", label="Cancel", kind="secondary", enabled=True), blank("U6Act", id="confirm", label="Delete instance", kind="danger", enabled=True)]}})
+    return d
+
 def settings(layout, section="launcher"):
+    if layout == "vortex":
+        return vortex_settings(section)
     # the app heads each group once (pages_u7)
     nav = [blank("SNav", id=i, label=l, icon=ic, group=g if n == 0 or SETTINGS_NAV[n - 1][3] != g else "", on=i == section) for n, (i, l, ic, g) in enumerate(SETTINGS_NAV)]
     return {
@@ -520,7 +609,7 @@ def badge(kind, text):
     return blank("U6Tag", kind=kind, text=text)
 
 def act(id, label="", icon="", kind="", **kw):
-    return blank("U6Act", id=id, label=label, icon=icon, kind=kind, enabled=True, progress=-1, **kw)
+    return blank("U6Act", **{"id": id, "label": label, "icon": icon, "kind": kind, "enabled": True, "progress": -1, **kw})
 
 def card_of(rows, col=0):
     for i, r in enumerate(rows):
@@ -558,13 +647,13 @@ def layout_rows(rows, w):
                 acts = r["acts"]
                 side = sum(len(a["label"]) * 7 + 28 + (22 if a["icon"] else 0) + 8 for a in acts)
                 words = sum(1 for a in acts if a["label"])
-                below = words > 1 and (not first or side > iw * 0.5)
-                tw = max(80, iw - (0 if below else side))
+                below = words > 1 and not r["segments"] and (not first or side > iw * 0.5)
+                tw = max(80, iw - (0 if below else side) - (20 if r["tile"] else 0))
                 c = (30 if r["id"] == "plate" else 26 if first else 22 if r["badges"] else 20) + 3 * sum(1 for t in ("mono", "desc", "sub") if r[t]) + 16 * _lines(r["mono"], tw, 12) + 18 * _lines(r["desc"], tw, 14) + 18 * _lines(r["sub"], tw, 14)
                 if below: c += 8 + (28 + 8) - 8
                 if r["progress"] >= 0: c += 14
                 c = max(c, 28 if acts else 0)
-            h = c + (16 if first else 12) + (16 if last else 0)
+            h = c + (16 if first else 12) + (16 if last else 0) + (20 if r["tile"] else 0)
         y = sy if col == 2 else my
         r.update({"x": x, "w": cw, "y": y, "h": h})
         if col == 2: sy += h + (GAP if last else 0)
@@ -658,7 +747,7 @@ def vortex_horizon(layout, tab="runtime", gone=False):
                 ("a", "Horizon Native", "Native · Minecraft 26.3 · Horizon a1b2c3d · 3 mods on · 1 update", [("warn", "Needs rebuild"), ("bad", "1 problem")], "These native mods cannot build together", "content"),
                 ("b", "Skyblock Rust", "Native · Minecraft 26.3 · Horizon a1b2c3d · 1 mod on", [("ok", "Up to date")], "", "open"),
                 ("c", "Daily Nightly", "Nightly · Minecraft 26.3 · Nightly 2026-11-03 · Mods off on Nightly", [("ok", "Prepared"), ("warn", "2 warnings")], "Low memory · 2 Java mod files in a Horizon instance", "open")]:
-                inst.append(hrow(key, name, desc=sub_, sub=desc, letter=name[0], tint={"a": "#f0b040", "b": "#5ca8f0", "c": "#60c478"}[key], badges=[badge(k, t) for k, t in bs],
+                inst.append(hrow(key, name, tile=True, desc=sub_, sub=desc, letter=name[0], tint={"a": "#f0b040", "b": "#5ca8f0", "c": "#60c478"}[key], badges=[badge(k, t) for k, t in bs],
                                  acts=[act(a, "Open Content" if a == "content" else "Open", "", "secondary")]))
         rows += card_of(inst, col=1)
         b = [hrow("bh", "Installed builds", kind="header")]
@@ -678,8 +767,8 @@ def vortex_horizon(layout, tab="runtime", gone=False):
             [("Multiplayer", "Horizon needs a signed-in Microsoft account that owns Minecraft."), ("Java mods", "Fabric, Quilt, Forge and NeoForge mods do not run on Horizon."), ("Horizon mods", "Native and content mods go on an instance's Content tab.")])]
         rows += card_of(lim, col=2)
     else:
-        head = hrow("server-state", "Running, 20 TPS", badges=[badge("ok", "Running, 20 TPS")],
-                    acts=[act("stop", "Stop", "square", "secondary"), act("restart", "Restart", "refresh-cw", "secondary"), act("refresh", "", "refresh-cw", "ghost", a11y="Refresh"), act("delete-server", "Delete server", "trash-2", "danger-quiet")])
+        head = hrow("server-state", "Dedicated server", sub="World My World · Port 25565 · /home/steve/VortexMC/horizon/server", badges=[badge("ok", "Running · 20 TPS")],
+                    acts=[act("stop", "Stop", "square", "secondary"), act("restart", "Restart", "" if VORTEX else "refresh-cw", "secondary"), act("refresh", "", "refresh-cw", "ghost", a11y="Refresh"), act("delete-server", "Delete server", "trash-2", "danger-quiet")])
         log = hrow(kind="log", mono="\n".join(f"[12:0{i}:1{i}] [Server thread/INFO]: " + m for i, m in enumerate(
             ["Starting minecraft server version 26.3", "Loading properties", 'Preparing level "world"', 'Done (3.214s)! For help, type "help"'])))
         rows += card_of([head, log])
@@ -751,7 +840,7 @@ def inst_page(tab, horizon=False):
         "IData": {
             "page": "instance", "grouped": True, "horizon": horizon, "tab": tab, "tabs-label": "Instance sections",
             "name": "Horizon Native" if horizon else "Survival 1.21", "subtitle": "Horizon 26.3 · Native build" if horizon else "Minecraft 1.21.4 · Fabric 0.16.9",
-            "channel": "Native" if horizon else "", "status-kind": "ok", "status-id": "ready", "status-label": "Ready", "play-label": "Play", "play-icon": "play",
+            "channel": "Native" if horizon else "", "status-kind": "warn" if horizon else "ok", "status-id": "issues" if horizon else "ready", "status-label": "Needs rebuild" if horizon else "Ready", "play-label": "Play", "play-icon": "play",
             "play-primary": True, "play-enabled": True, "more-label": "More actions", "banner": banner, "icon-block": "lantern" if horizon else "grass",
             "group": group[0], "groups": [_tab(i, t, 2 if t == "Diagnostics" else 0, t == "Diagnostics") for i, t, _ in INST_TABS],
             "subs": [_tab(i, TAB_NAMES[i], counts.get(i, -1), i == "health") for i in ids] if len(ids) > 1 else [],
@@ -799,10 +888,16 @@ def i_mods(layout):
 def i_horizon(layout):
     d = inst_page("mods", True)
     rows = []
-    plate = hrow("channel", "Native build", sub="Horizon 26.3 · built from your 3 native mods", badges=[badge("warn", "Rebuild needed")], acts=[act("check", "Check for update", "refresh-cw", "secondary")])
-    version = hrow("build", "Version", sub="Nightly 2026-11-03", acts=[act("choose", "Change", "layers", "secondary")])
-    rows += card_of([plate, version])
-    rows += card_of([hrow("prep", "Rebuild the game", sub="Your native mods changed. Nothing is built until you press Rebuild.", acts=[act("prepare", "Rebuild", "hammer", "primary")])])
+    # prepare.rs rows(): the state, the build profile, then channel.rs's card (build versions)
+    prep = hrow("prep-head", "Prepare modded game", sub="Built as Dev, and you picked Performance. Build again to use it.", badges=[badge("warn", "Needs rebuild")],
+                acts=[act("prepare", "Rebuild", "wrench", "primary"), act("base-check", "Check for new base version", "refresh-cw", "secondary")])
+    profile = hrow("prep-profile", "Build profile", sub="Performance: the everyday build for playing with mods.", segments=True,
+                   acts=[act(f"profile:{i.lower()}", i, "", "primary" if i == "Performance" else "secondary") for i in ("Performance", "Dev", "Release")])
+    rows += card_of([prep, profile])
+    rows += card_of([hrow("channel-head", "Horizon", badges=[badge("accent", "Native")]), hrow("h", "Build", kind="header"), hrow("n", "Native builds", kind="note"),
+                     hrow("build:", "Newest", sub="Newest is Horizon a1b2c3d", badges=[badge("accent", "Native"), badge("ok", "\u2713")], acts=[act("choose", "Build channel", "", "secondary", enabled=False)]),
+                     hrow("build:1", "Built on Nightly 2026-10-27", sub="native-9f8e7d6 · 9f8e7d6", badges=[badge("accent", "Native")], acts=[act("choose", "Build channel", "", "secondary")]),
+                     hrow("n2", "Pinned: it never updates by itself.", kind="note")])
     mods = [hrow("hdr", "Mods", kind="header")]
     for i, (name, kind) in enumerate(MODS[:5]):
         mods.append(hrow(f"m{i}.hmod", name, sub=f"Registry · Author{i} · {4 + i} KB", **{"thumb": mod_icon(i), "has-thumb": True}, toggle="on" if i != 2 else "off", **{"toggle-label": f"Turn on {name}"},
@@ -932,9 +1027,9 @@ INSTANCE_PAGES = {"instance-" + k: f for k, f in [("overview", i_overview), ("mo
 PAGES = {"vortex_horizon": vortex_horizon, "vortex_horizon_server": lambda l: vortex_horizon(l, "server"), "vortex_horizon-unreachable": lambda l: vortex_horizon(l, gone=True),
          "leather_servers": leather_servers, "horizon": hz_runtime, "horizon_rows": horizon_rows, "horizon_server": hz_server, "horizon_mods": hz_mods, "icon": icon_dialog, "leather_horizon": leather_horizon,
          "u6dialog": u6_dialog, "u6trust": u6_trust, "xmcl_home": xmcl_home, "xmcl_discover": xmcl_discover, "crit_new": crit_new, "prism_instances": prism_instances, "addons": addons_dialog,
-         "settings": settings, "home": home, "discover": discover, "instances": instances, "accounts": accounts,
+         "settings": settings, "settings-layout": lambda l: vortex_settings("layout"), "skin": skin_page, "confirm": vortex_confirm, "home": home, "discover": discover, "instances": instances, "instances_list": instances_list, "accounts": accounts,
          "discover-target": discover_target, "discover-more": discover_more, "discover-versions": discover_versions,
-         "vortex_discover": discover_vortex, "discover-filters": discover_filters, "discover-horizon": discover_horizon,
+         "vortex_discover": discover_vortex, "discover-filters": discover_filters, "discover-horizon": discover_horizon, "discover-horizon-unavailable": discover_horizon_unavailable,
          "discover-install-to": discover_install_to, "discover-refused": discover_refused_anyway, "discover-refused-loader": discover_refused_loader,
          "discover-horizon-alert": discover_horizon_alert, **INSTANCE_PAGES}
 
@@ -967,10 +1062,10 @@ def theme_overrides(name):
 def scene(layout, page):
     global VORTEX
     VORTEX = layout == "vortex"
-    titles = {**{"discover-" + k: "Discover" for k in ("filters", "horizon", "install-to", "refused", "refused-loader", "horizon-alert")}, "home": "Home", "discover": "Discover", "instances": "Instances", "accounts": "Accounts", "settings": "Settings", "discover-target": "Discover", "discover-more": "Discover", "discover-versions": "Discover", "icon": "Instances", "horizon": "Horizon", **({"horizon_server": "Horizon"} if layout == "vortex" else {}), "horizon-unreachable": "Horizon"}
+    titles = {**{"discover-" + k: "Discover" for k in ("filters", "horizon", "horizon-unavailable", "install-to", "refused", "refused-loader", "horizon-alert")}, "home": "Home", "discover": "Discover", "instances": "Instances", "accounts": "Accounts", "settings": "Settings", "discover-target": "Discover", "discover-more": "Discover", "discover-versions": "Discover", "icon": "Instances", "horizon": "Horizon", **({"horizon_server": "Horizon"} if layout == "vortex" else {}), "horizon-unreachable": "Horizon"}
     if page.startswith("instance-"):
         titles[page] = "Instance"
-    base = {**({page: "instances"} if page.startswith("instance-") else {}), **{"discover-" + k: "discover" for k in ("filters", "horizon", "install-to", "refused", "refused-loader", "horizon-alert")}, "u6trust": "instances", "u6dialog": "instances", "horizon_rows": "horizon", "horizon-unreachable": "horizon", **({"horizon_server": "horizon"} if layout == "vortex" else {})}.get(page, page)
+    base = {**({page: "instances"} if page.startswith("instance-") else {}), "instances_list": "instances", "settings-layout": "settings", "confirm": "instances", **{"discover-" + k: "discover" for k in ("filters", "horizon", "horizon-unavailable", "install-to", "refused", "refused-loader", "horizon-alert")}, "u6trust": "instances", "u6dialog": "instances", "horizon_rows": "horizon", "horizon-unreachable": "horizon", **({"horizon_server": "horizon"} if layout == "vortex" else {})}.get(page, page)
     d = LAYOUTS.get(layout, vortex)(base, titles.get(base, base.replace("_", " ").capitalize()))
     fn = PAGES.get(layout + "_" + page) or PAGES.get(page)
     if fn:

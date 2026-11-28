@@ -299,6 +299,12 @@ impl Host {
                 if load {
                     g.load(self.api.as_ref(), ui.as_ref());
                 }
+                // the instance header above says the same as this panel's badge
+                let id = s(&g.instance, "id").to_string();
+                let build = s(&g.panel.view["status"], "state").to_string();
+                self.post(move |_, _| {
+                    crate::pages_u5::with_ctl(|c| c.set_build_state(&id, &build));
+                });
                 mods_snap(&g, &tasks, self.tasks.as_ref())
             }
         };
@@ -884,7 +890,11 @@ fn mods_snap(
         state: "ready".into(),
         ..Snap::default()
     };
-    sn.rows.extend(card(g.card.rows()));
+    // the VortexMC layout leads with the game that has to be built; its channel and versions follow
+    let lead_with_build = crate::u6host::unified() && !g.card.nightly();
+    if !lead_with_build {
+        sn.rows.extend(card(g.card.rows()));
+    }
     if g.card.nightly() {
         let (title, body, action) = mods::nightly_note(&g.instance);
         let mut r = RowSpec::row("nightly-note", &title);
@@ -907,6 +917,9 @@ fn mods_snap(
     let (n, rows) = prepare::rows(&panel, progress);
     sn.notices.extend(n);
     sn.rows.extend(card(rows));
+    if lead_with_build {
+        sn.rows.extend(card(g.card.rows()));
+    }
     let mut mods_card = vec![RowSpec::header(&crate::i18n::t("common.mods"))];
     if crate::u6host::unified() {
         sn.toolbar = mods::quiet_acts(std::mem::take(&mut sn.toolbar));

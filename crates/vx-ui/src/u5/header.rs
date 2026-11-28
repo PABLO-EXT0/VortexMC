@@ -111,6 +111,18 @@ pub fn plate(
     }
 }
 
+/// A Horizon Native instance whose game is not built (or no longer matches its mods) is not "Ready": the header says what
+/// the build panel says. `build` is `horizon_native_view`'s `status.state`.
+pub fn with_build(status: &mut Status, build: &str) {
+    if status.id != "ready"
+        || !matches!(build, "needs_rebuild" | "not_built" | "failed" | "mismatch")
+    {
+        return;
+    }
+    let (label, kind) = crate::pages::hz::prepare::state_badge(build);
+    (status.id, status.kind, status.label) = ("issues", kind, label);
+}
+
 /// After the plate's own delete: go to the list (the undo goes back to the instance).
 pub fn after_delete_hash() -> &'static str {
     "#/instances"
@@ -149,6 +161,31 @@ mod tests {
             (after_delete_hash(), undo_hash("i")),
             ("#/instances", "#/instance?id=i".to_string())
         );
+    }
+
+    #[test]
+    fn the_header_says_what_the_build_says() {
+        crate::i18n::set_locale("en");
+        let inst = json!({"id":"h","name":"H","type":"horizon","mc_version":"1.21","horizon_channel":"native"});
+        let ready = plate(&inst, None, 0.0, "", &[], 0.0).status;
+        for (build, label) in [
+            ("needs_rebuild", "Needs rebuild"),
+            ("not_built", "Not built"),
+        ] {
+            let mut st = ready.clone();
+            with_build(&mut st, build);
+            assert_eq!((st.label.as_str(), st.kind), (label, "warn"));
+        }
+        for build in ["up_to_date", "plain", ""] {
+            let mut st = ready.clone();
+            with_build(&mut st, build);
+            assert_eq!(st, ready);
+        }
+        // a running game keeps saying so
+        let mut running = plate(&inst, Some("running"), 1.0, "", &[], 2.0).status;
+        let was = running.clone();
+        with_build(&mut running, "needs_rebuild");
+        assert_eq!(running, was);
     }
 
     #[test]

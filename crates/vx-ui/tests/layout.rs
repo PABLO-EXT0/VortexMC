@@ -166,7 +166,19 @@ const PAGES: &[Page] = &[
     hz("dialog-server-delete", &["Cancel"]),
     inst("overview", &["Open Health"]),
     inst("mods", &["Mods 40", "Data packs 2"]),
-    inst("horizon", &["Mods 3", "Add mods"]),
+    inst(
+        "horizon",
+        &[
+            "Mods 3",
+            "Add mods",
+            // the header and the build panel say the same, and the profile choice is in reach
+            "Needs rebuild",
+            "Rebuild",
+            "Performance",
+            "Dev",
+            "Release",
+        ],
+    ),
     inst("resourcepacks", &["Resource packs 2"]),
     inst("shaderpacks", &["Shaders 1"]),
     inst("datapacks", &["Data packs 2", "Add data packs"]),
@@ -178,7 +190,37 @@ const PAGES: &[Page] = &[
     inst("settings", &["Appearance"]),
     inst("appearance", &["Appearance"]),
     inst("dialog-icon", &["Grass block", "Cancel", "Use this icon"]),
+    plain(
+        "instances",
+        "grid",
+        &["Instances", "Import", "New instance"],
+    ),
+    plain(
+        "instances",
+        "list",
+        &["Instances", "Import", "New instance"],
+    ),
+    plain("accounts", "", &["Accounts"]),
+    plain("skin", "", &["Accounts"]),
+    plain("settings", "appearance", &["Appearance"]),
+    plain("settings", "layout", &["Interface"]),
+    plain("settings", "launcher", &["Launcher"]),
+    plain("settings", "java", &["Java"]),
+    plain("settings", "storage", &["Storage"]),
+    plain("settings", "about", &["About"]),
 ];
+
+/// The other pages: the real controller over the scripted backend, in the state it starts in.
+const fn plain(route: &'static str, state: &'static str, must: &'static [&'static str]) -> Page {
+    Page {
+        route,
+        state,
+        must,
+        tall: &[],
+        boxes: &["VortexBar"],
+        allow: &[PLACEHOLDER],
+    }
+}
 
 /// The Horizon page (VortexMC layout), its tabs and the dedicated server's two dialogs.
 const fn hz(name: &'static str, must: &'static [&'static str]) -> Page {
@@ -565,6 +607,22 @@ fn stage_horizon(win: &AppWindow, state: &str, w: u32, h: u32) {
     u6view::apply_form(win, Some(&form));
 }
 
+/// The Instances and Settings pages, drawn by their own controllers.
+fn stage_plain(win: &AppWindow, route: &str, state: &str, w: u32) {
+    u6view::apply_form(win, None);
+    u6view::apply(win, &Snap::default(), 0.0, 0.0, 0.0, &mut Icons::default());
+    match route {
+        "instances" => {
+            let list = answer("list_instances")["data"]["instances"].clone();
+            pages_u5::testing::instances(list.as_array().unwrap().clone(), w as f32);
+            win.global::<IData>()
+                .invoke_choose("view".into(), i32::from(state == "list"));
+        }
+        "settings" => vx_ui::pages_u7::testing::mount("settings", &[("section", state)]),
+        _ => {}
+    }
+}
+
 /// The grouped instance page's controller: groups and sub-tabs, counts, removing a data pack. Run from the layout
 /// check, which owns this process's only headless window.
 fn instance_wiring(win: &AppWindow) {
@@ -786,7 +844,8 @@ fn answer(name: &str) -> Value {
                     json!({"file": format!("m{i}.hnmod"), "name": format!("{LONG} {i}"), "kind": "native", "author": "Horizon", "size": 4096, "source": "registry", "signature": "minisign", "toggle": true, "enabled": true})
                 })
                 .collect();
-            json!({"mods": mods, "java_mods": [], "status": {"state": "needed"}, "prerequisites": {}})
+            json!({"mods": mods, "java_mods": [], "profile": "performance", "prerequisites": null,
+                "status": {"state": "needs_rebuild", "why": "profile", "built_profile": "dev"}})
         }
         "list_worlds" => {
             json!([{"folder": "w1", "name": LONG, "size": 128_000_000, "last_played": 1_700_000_000, "game_mode": "survival", "hardcore": true}])
@@ -878,6 +937,8 @@ fn pages_have_nothing_overlapping_cut_off_or_outside_the_window() {
                     stage_instance(h.window(), page.state, w, hh);
                 } else if page.route == "horizon" {
                     stage_horizon(h.window(), page.state, w, hh);
+                } else if matches!(page.route, "instances" | "accounts" | "skin" | "settings") {
+                    stage_plain(h.window(), page.route, page.state, w);
                 } else if !page.state.is_empty() {
                     stage(h.window(), page.state, w, hh);
                 }

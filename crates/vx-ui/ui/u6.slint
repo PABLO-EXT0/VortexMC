@@ -16,7 +16,7 @@ export struct U6ActRow { items: [U6Act] }
 export struct U6Notice { kind: string, title: string, body: string, act-id: string, act-label: string }
 export struct U6Card { key: string, title: string, meta: string, summary: string, tags: [U6Tag], age: string, icon: image, has-icon: bool, glyph: string, acts: [U6Act], incompatible: bool, prefetch: string, x: length, y: length, w: length, h: length }
 // kind: row | header | note. `toggle`: "" | "on" | "off". Headers and notes use title only.
-export struct U6Row { id: string, kind: string, title: string, sub: string, desc: string, mono: string, badges: [U6Tag], acts: [U6Act], toggle: string, toggle-label: string, selectable: bool, selected: bool,
+export struct U6Row { id: string, kind: string, title: string, sub: string, desc: string, mono: string, badges: [U6Tag], acts: [U6Act], toggle: string, toggle-label: string, selectable: bool, selected: bool, tile: bool, segments: bool,
     thumb: image, has-thumb: bool, letter: string, glyph: string, tint: color, rank: string, tabs: [TabInfo], progress: float, card: int, below: bool, act-rows: [U6ActRow], x: length, w: length, y: length, h: length }
 // A dialog body block: kind text | dim | warn | banner-info | banner-warning | banner-danger | banner-success | check | select | type | item | kv
 export struct U6Block { kind: string, title: string, text: string, checked: bool, enabled: bool, id: string, initial: string, value: float, note: string, btn: string }
@@ -337,6 +337,15 @@ component U6CardRowView inherits Rectangle {
         border-bottom-right-radius: root.last ? root.rad - 1px : 0px;
     }
     if root.mod && !root.first: Rectangle { x: root.pad; y: 0px; width: parent.width - 2 * root.pad; height: 1px; background: Skin.rule; }
+    // a Horizon instance on the VortexMC Overview: its own tile, inset in the card (snap.rs adds the same 2 x 10 px)
+    if root.r.tile: Rectangle {
+        x: root.pad - 8px;
+        y: root.first ? root.pad : root.pgap;
+        width: parent.width - 2 * self.x;
+        height: parent.height - self.y - (root.last ? root.pad : 0px);
+        background: Theme.surface-2;
+        border-radius: Theme.radius;
+    }
     // the build log: one selectable (Ctrl+C), scrolling box, pinned to the newest line
     if root.r.kind == "log": Rectangle {
         x: root.pad;
@@ -376,10 +385,10 @@ component U6CardRowView inherits Rectangle {
         }
     }
     if root.r.kind != "log": VerticalLayout {
-        padding-left: root.pad;
-        padding-right: root.pad;
-        padding-top: root.first ? root.pad : root.pgap;
-        padding-bottom: root.last ? root.pad : 0px;
+        padding-left: root.pad + (root.r.tile ? 4px : 0px);
+        padding-right: root.pad + (root.r.tile ? 4px : 0px);
+        padding-top: (root.first ? root.pad : root.pgap) + (root.r.tile ? 10px : 0px);
+        padding-bottom: (root.last ? root.pad : 0px) + (root.r.tile ? 10px : 0px);
         spacing: 0px;
         if root.r.kind == "header": HorizontalLayout {
             spacing: Theme.space-2;
@@ -430,7 +439,43 @@ component U6CardRowView inherits Rectangle {
                     if root.r.desc != "": WrapText { text: root.r.desc; ink: Theme.text-2; font-size: Theme.fs-sm; }
                     if root.r.sub != "" && !root.tick: WrapText { text: root.r.sub; ink: Theme.text-2; font-size: root.mod ? Theme.fs-xs : root.small ? Theme.fs-sm : root.fs; }
                 }
-                if !root.r.below: HorizontalLayout { spacing: Theme.space-2; alignment: end; for a in root.r.acts: ActBtn {
+                // one choice of several (the build profile): joined, the chosen one filled; pressing it only picks
+                if root.r.segments: VerticalLayout { alignment: start; HorizontalLayout { alignment: end; Rectangle {
+                    height: 28px;
+                    width: seg.preferred-width;
+                    border-radius: Theme.radius-sm;
+                    background: Theme.surface-2;
+                    accessible-role: groupbox;
+                    accessible-label: root.r.title;
+                    seg := HorizontalLayout {
+                        padding: 2px;
+                        spacing: 2px;
+                        for a in root.r.acts: Rectangle {
+                            property <bool> on: a.kind == "primary";
+                            property <bool> live: a.enabled;
+                            min-width: st.preferred-width + 2 * Theme.space-3;
+                            border-radius: Theme.radius-sm - 2px;
+                            background: self.on ? Theme.accent.with-alpha(0.18) : sta.has-hover && self.live ? Theme.surface-3 : transparent;
+                            border-width: self.on || sfs.has-focus ? 1px : 0px;
+                            border-color: Theme.accent;
+                            opacity: self.live ? 1 : 0.5;
+                            accessible-role: radio-button;
+                            accessible-label: a.label;
+                            accessible-enabled: self.live;
+                            accessible-checkable: true;
+                            accessible-checked: self.on;
+                            accessible-action-default => { if self.live { root.act(a.id, root.r.id); } }
+                            st := Text { text: a.label; color: parent.on ? Theme.accent-text : Theme.text-2; font-size: Theme.fs-sm; font-weight: parent.on ? 600 : 500; horizontal-alignment: center; vertical-alignment: center; width: parent.width; height: parent.height; }
+                            sta := TouchArea { enabled: parent.live; mouse-cursor: pointer; clicked => { root.act(a.id, root.r.id); } }
+                            sfs := FocusScope {
+                                focus-on-click: false;
+                                enabled: parent.live;
+                                key-pressed(e) => { if e.text == Key.Return || e.text == " " { root.act(a.id, root.r.id); return accept; } reject }
+                            }
+                        }
+                    }
+                } } }
+                if !root.r.below && !root.r.segments: HorizontalLayout { spacing: Theme.space-2; alignment: end; for a in root.r.acts: ActBtn {
                     a: a;
                     // square icon buttons, as on a Java mod; Delete keeps its name for screen readers only
                     label: root.mod && a.id == "remove" ? "" : a.label;
@@ -465,12 +510,15 @@ export component U6DialogView inherits Rectangle {
         height: min(self.preferred-height, parent.height - Theme.space-4 * 2);
         y: (parent.height - self.height) / 2 + (1 - self.shown) * 12px;
         closed => { U6Data.act("dialog", "close", ""); }
+        // the VortexMC dialog is as tall as its text: no estimate, so no empty band above the buttons
         dlgflick := Flickable {
+            property <bool> cinema: !(Skin.prism || Skin.xmcl || Skin.crit || Skin.leather);
+            property <length> tall: self.cinema ? body.preferred-height + 4px : max(body.preferred-height, U6Data.dlg-content-h) + 24px;
             content-width: self.width;
             // wrapped text can be taller than the layout's guess: a little slack so the last line is reachable
-            content-height: max(body.preferred-height, U6Data.dlg-content-h) + 24px;
-            preferred-height: min(max(body.preferred-height, U6Data.dlg-content-h) + 24px, root.height - 260px);
-            min-height: 80px;
+            content-height: self.tall;
+            preferred-height: min(self.tall, root.height - 260px);
+            min-height: self.cinema ? min(self.tall, 80px) : 80px;
             vertical-stretch: 1;
             body := VerticalLayout {
                 width: dlgflick.width;
@@ -570,21 +618,26 @@ export component U6DialogView inherits Rectangle {
         }
         // the consent tick is pinned above the buttons so it is never scrolled out of reach
         // one child: a layout spaces its children, and an empty one per block would stack up gaps
-        VerticalLayout {
-            spacing: 0px;
-            for b in U6Data.dlg-blocks: VerticalLayout {
-                if b.kind == "check" && b.id == "accept": Check { checked: b.checked; disabled: !b.enabled; label: b.title; hint: b.text; toggled(on) => { U6Data.act("dialog.check", b.id, on ? "1" : "0"); } }
+        foot := VerticalLayout {
+            // an empty tick list is still a child: with no tick the VortexMC buttons would sit two gaps down
+            property <bool> cinema: !(Skin.prism || Skin.xmcl || Skin.crit || Skin.leather);
+            spacing: self.cinema ? 0px : Theme.space-4;
+            VerticalLayout {
+                spacing: 0px;
+                for b in U6Data.dlg-blocks: VerticalLayout {
+                    if b.kind == "check" && b.id == "accept": VerticalLayout { padding-bottom: foot.cinema ? Theme.space-4 : 0px; Check { checked: b.checked; disabled: !b.enabled; label: b.title; hint: b.text; toggled(on) => { U6Data.act("dialog.check", b.id, on ? "1" : "0"); } } }
+                }
             }
-        }
-        HorizontalLayout {
-            alignment: end;
-            spacing: Theme.space-2;
-            for a in U6Data.dlg-buttons: Btn {
-                label: a.label;
-                icon: a.icon;
-                variant: a.kind == "" ? "secondary" : a.kind;
-                disabled: !a.enabled;
-                clicked => { U6Data.act("dialog", a.id, ""); }
+            HorizontalLayout {
+                alignment: end;
+                spacing: Theme.space-2;
+                for a in U6Data.dlg-buttons: Btn {
+                    label: a.label;
+                    icon: a.icon;
+                    variant: a.kind == "" ? "secondary" : a.kind;
+                    disabled: !a.enabled;
+                    clicked => { U6Data.act("dialog", a.id, ""); }
+                }
             }
         }
     }
@@ -780,8 +833,8 @@ export component U6Host inherits Rectangle {
         padding-bottom: root.card ? Theme.space-4 : !(Skin.prism || Skin.xmcl || Skin.crit || Skin.leather) ? 0px : Skin.prism ? 8px : Theme.space-5;
         // the Horizon pages are a 1100 px column, centred (the web page width cap)
         // Discover shares Home's 24 px line with the top bar
-        padding-left: root.card ? Theme.space-4 : root.hz ? 24px : U6Data.embedded ? 0px : Skin.prism ? 8px : U6Data.page == "horizon" ? max(Theme.space-5, (parent.width - 1100px) / 2) : U6Data.page == "discover" ? 24px : Theme.space-5;
-        padding-right: root.card ? Theme.space-4 : root.hz ? 24px : U6Data.embedded ? 0px : Skin.prism ? 8px : U6Data.page == "horizon" ? max(Theme.space-5, (parent.width - 1100px) / 2) : U6Data.page == "discover" ? 24px : Theme.space-5;
+        padding-left: root.card ? Theme.space-4 : root.hz ? 24px : U6Data.embedded ? 0px : Skin.prism ? 8px : U6Data.page == "horizon" ? max(Theme.space-5, (parent.width - 1100px) / 2) : U6Data.page == "discover" || !(Skin.prism || Skin.xmcl || Skin.crit || Skin.leather) ? 24px : Theme.space-5;
+        padding-right: root.card ? Theme.space-4 : root.hz ? 24px : U6Data.embedded ? 0px : Skin.prism ? 8px : U6Data.page == "horizon" ? max(Theme.space-5, (parent.width - 1100px) / 2) : U6Data.page == "discover" || !(Skin.prism || Skin.xmcl || Skin.crit || Skin.leather) ? 24px : Theme.space-5;
         spacing: Skin.prism ? 6px : Theme.space-3;
         if U6Data.back-label != "": Rectangle {
             height: Skin.prism ? 30px : 44px;
@@ -957,7 +1010,7 @@ export component U6Host inherits Rectangle {
                     body: U6Data.state-body;
                     danger: U6Data.state == "error";
                 }
-                if U6Data.state == "error" && U6Data.state-retry != "": Btn { y: parent.height / 2 + 60px; x: (parent.width - self.width) / 2; label: U6Data.state-retry; variant: "primary"; clicked => { U6Data.act("retry", "", ""); } }
+                if U6Data.state == "error" && U6Data.state-retry != "": Btn { y: parent.height / 2 + 60px; x: (parent.width - self.width) / 2; label: U6Data.state-retry; variant: "primary"; width: Skin.prism || Skin.xmcl || Skin.crit || Skin.leather ? parent.width : self.preferred-width; clicked => { U6Data.act("retry", "", ""); } }
                 // Prism's resource browser keys (browse.js): Up/Down walk the results (none past the ends), Enter runs the first action
                 if U6Data.state == "ready": browse-fs := FocusScope {
                   property <int> cur: -1;

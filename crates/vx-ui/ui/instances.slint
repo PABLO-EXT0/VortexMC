@@ -46,6 +46,12 @@ export struct ICard {
     sky-near: string,
     sky-lx: int,
     sky-ly: int,
+    // the VortexMC card: its loader's picture and the instance's icon (a picture, a block tile or a line glyph)
+    art: image,
+    icon-pic: image,
+    has-icon-pic: bool,
+    block: string,
+    icon-glyph: string,
     meta: string,
     progress: float,
     play-label: string,
@@ -101,6 +107,7 @@ export global IData {
     in-out property <string> page: "";   // "" | instances | instance
     // ---- instances page
     in property <string> count;
+    in property <string> list-title; // the VortexMC Instances page heading
     in property <bool> many;
     in property <bool> empty;
     in property <string> empty-title;
@@ -335,7 +342,7 @@ export global IData {
 }
 
 // A closed select (controls.js select): shows the chosen option; its list hangs under it as the floating menu.
-component SelectBox inherits Rectangle {
+export component SelectBox inherits Rectangle {
     in property <[string]> options;
     in property <int> current;
     in property <string> label;

@@ -681,14 +681,23 @@ impl Discover {
                 }
                 let offline = e.code == "offline" || e.code == "network";
                 self.hits.clear();
+                // Horizon's list has one source; with no saved copy say what that means, as the Horizon page does
+                let no_list = self.ui.kind == "horizon"
+                    && matches!(e.code.as_str(), "network" | "rate_limited");
                 self.body = Body::Failed {
                     offline,
-                    title: if offline {
+                    title: if no_list {
+                        t("discover.horizon_unavailable")
+                    } else if offline {
                         t("states.you_are_offline")
                     } else {
                         t("discover.search_failed")
                     },
-                    body: e.message,
+                    body: if no_list {
+                        t("discover.horizon_unavailable_body").replace("{error}", &e.message)
+                    } else {
+                        e.message
+                    },
                 };
                 return Applied::Failed;
             }
@@ -1273,6 +1282,15 @@ mod tests {
             panic!()
         };
         assert!(*offline && d.count_text().is_empty());
+        d.ui.kind = "horizon".into();
+        let (tk, _) = d.begin(true);
+        d.apply(tk, true, Err(err("network", "server replied 404")));
+        let Body::Failed { title, body, .. } = &d.body else {
+            panic!()
+        };
+        assert_eq!(title, "Horizon's mod list is not available");
+        assert!(body.contains("no saved copy") && body.contains("(server replied 404)"));
+        d.ui.kind = "mod".into();
         let (tk, _) = d.begin(true);
         d.ui.incompat = true;
         let res = json!({"hits":[],"has_more":false,"stale":true,"errors":[

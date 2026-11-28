@@ -30,6 +30,30 @@ fn scene(name: &str) -> &'static [u8] {
     }
 }
 
+/// Cuts the corners to `radius` pixels (the bottom pair only when `bottom`).
+fn round(img: &mut RgbaImage, radius: f32, bottom: bool) {
+    let (w, h) = img.dimensions();
+    let r = radius.clamp(0.0, w.min(h) as f32 / 2.0);
+    for (x, y, p) in img.enumerate_pixels_mut() {
+        // distance past the corner circle's centre, in both directions
+        let (fx, fy) = (x as f32 + 0.5, y as f32 + 0.5);
+        let dx = (r - fx).max(fx - (w as f32 - r)).max(0.0);
+        let low = if bottom { fy - (h as f32 - r) } else { 0.0 };
+        let dy = (r - fy).max(low).max(0.0);
+        if dx > 0.0 && dy > 0.0 {
+            let cover = (r - dx.hypot(dy) + 0.5).clamp(0.0, 1.0);
+            p.0[3] = (255.0 * cover) as u8;
+        }
+    }
+}
+
+/// An instance card's picture: the scene as it is, rounded at the top where the card is.
+pub fn card(name: &str, w: u32, h: u32, radius: f32) -> Option<RgbaImage> {
+    let mut img = bake(name, w, h, 0.0, (0.0, 0.0))?;
+    round(&mut img, radius, false);
+    Some(img)
+}
+
 /// The scene `name` at `w`x`h` pixels with `radius` pixel corners (straight RGBA).
 pub fn bake(name: &str, w: u32, h: u32, radius: f32, scrim: (f32, f32)) -> Option<RgbaImage> {
     let src = image::load_from_memory(scene(name)).ok()?.to_rgba8();
@@ -50,22 +74,14 @@ pub fn bake(name: &str, w: u32, h: u32, radius: f32, scrim: (f32, f32)) -> Optio
     .to_image();
     let mut out = imageops::resize(&cut, w, h, imageops::FilterType::Triangle);
     let top = if scrim == NEWS { NEWS_TOP } else { 0.0 };
-    let r = radius.clamp(0.0, w.min(h) as f32 / 2.0);
-    for (x, y, p) in out.enumerate_pixels_mut() {
+    for (_, y, p) in out.enumerate_pixels_mut() {
         let t = y as f32 / (h.max(2) - 1) as f32;
         let a = top + (scrim.1 - top) * ((t - scrim.0) / (1.0 - scrim.0)).clamp(0.0, 1.0);
         for (c, s) in p.0.iter_mut().zip(SCRIM) {
             *c = (*c as f32 + (s as f32 - *c as f32) * a) as u8;
         }
-        // distance past the corner circle's centre, in both directions
-        let (fx, fy) = (x as f32 + 0.5, y as f32 + 0.5);
-        let dx = (r - fx).max(fx - (w as f32 - r)).max(0.0);
-        let dy = (r - fy).max(fy - (h as f32 - r)).max(0.0);
-        if dx > 0.0 && dy > 0.0 {
-            let cover = (r - dx.hypot(dy) + 0.5).clamp(0.0, 1.0);
-            p.0[3] = (255.0 * cover) as u8;
-        }
     }
+    round(&mut out, radius, true);
     Some(out)
 }
 
@@ -88,6 +104,9 @@ mod tests {
         assert_eq!(img.get_pixel(0, 100).0[3], 255);
         let foot = img.get_pixel(150, 199).0;
         assert!(foot[..3].iter().all(|c| *c < 40), "{foot:?}");
+        let card = card("fabric", 300, 140, 14.0).unwrap();
+        assert_eq!(card.get_pixel(0, 0).0[3], 0);
+        assert_eq!(card.get_pixel(0, 139).0[3], 255);
         // a tall tile and an empty size still work
         assert_eq!(
             bake("news", 0, 900, 28.0, NEWS).unwrap().dimensions(),

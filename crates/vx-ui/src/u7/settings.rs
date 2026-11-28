@@ -90,6 +90,18 @@ fn sw(env: &Env, key: &str, label: &str, hint: &str, off: bool) -> Fld {
     Fld::switch(key, label, hint, b(env.u(), key), !(env.lite() || off))
 }
 
+/// The VortexMC layout splits long sheets into titled cards and has no sidebar settings (it always draws its top bar).
+fn vortex(env: &Env) -> bool {
+    crate::layouts::layout_of(env.u()) == "vortex"
+}
+
+/// A card title only the VortexMC layout has.
+fn card_head(env: &Env, out: &mut Vec<Fld>, key: &str) {
+    if vortex(env) {
+        out.push(Fld::head(&tr(key)));
+    }
+}
+
 fn px(v: f64, unit: &str) -> String {
     format!("{}{unit}", v as i64)
 }
@@ -478,23 +490,28 @@ fn layout(env: &Env) -> Vec<Fld> {
         out.push(f);
     }
     let nav = s(ui, "nav");
-    out.push(Fld::choice(
-        "nav",
-        &tr("settings_layout.navigation"),
-        "",
-        &[
-            ("sidebar", tr("settings_layout.sidebar")),
-            ("top", tr("settings_layout.top_tabs")),
-        ],
-        nav,
-    ));
-    out.push(Fld::switch(
-        "nav_compact",
-        &tr("settings_layout.compact_sidebar"),
-        &tr("settings_layout.compact_sidebar_hint"),
-        b(ui, "nav_compact"),
-        nav == "sidebar",
-    ));
+    let sidebar = [
+        Fld::choice(
+            "nav",
+            &tr("settings_layout.navigation"),
+            "",
+            &[
+                ("sidebar", tr("settings_layout.sidebar")),
+                ("top", tr("settings_layout.top_tabs")),
+            ],
+            nav,
+        ),
+        Fld::switch(
+            "nav_compact",
+            &tr("settings_layout.compact_sidebar"),
+            &tr("settings_layout.compact_sidebar_hint"),
+            b(ui, "nav_compact"),
+            nav == "sidebar",
+        ),
+    ];
+    if !vortex(env) {
+        out.extend(sidebar);
+    }
     out.push(Fld::switch(
         "title_bar",
         &tr("settings_layout.title_bar"),
@@ -502,11 +519,13 @@ fn layout(env: &Env) -> Vec<Fld> {
         b(ui, "title_bar"),
         true,
     ));
-    out.push(Fld::note(&format!(
-        "{} - {}",
-        tr("settings_layout.tabs"),
-        tr("settings_layout.drag_to_reorder_or_use_the")
-    )));
+    card_head(env, &mut out, "settings_layout.tabs");
+    let hint = tr("settings_layout.drag_to_reorder_or_use_the");
+    out.push(Fld::note(&if vortex(env) {
+        hint // the card is already titled "Tabs"
+    } else {
+        format!("{} - {hint}", tr("settings_layout.tabs"))
+    }));
     let routes = crate::routes::ordered_routes(crate::routes::ROUTES, ui);
     let hidden: Vec<&str> = ui["tabs_hidden"]
         .as_array()
@@ -551,6 +570,7 @@ fn layout(env: &Env) -> Vec<Fld> {
         row.icons[2] = if is_hidden { "eye-off" } else { "eye" }.into();
         out.push(row);
     }
+    card_head(env, &mut out, "settings_layout.card_style");
     out.push(Fld::choice(
         "density",
         &tr("settings_layout.density"),
@@ -734,6 +754,7 @@ fn home(env: &Env) -> Vec<Fld> {
             !off,
         ));
     }
+    card_head(env, &mut out, "settings_skin.card_community");
     out.push(Fld::text(
         "community_url",
         &tr("settings_skin.community_link"),
@@ -800,6 +821,7 @@ fn motion(env: &Env) -> Vec<Fld> {
         ui["pointer_effects"].as_bool().unwrap_or(true),
         !(lite || still_by_motion),
     ));
+    card_head(env, &mut out, "settings_hero.card_sounds");
     out.push(sw(
         env,
         "sound",
@@ -877,6 +899,7 @@ fn launcher(env: &Env) -> Vec<Fld> {
         b(l, "minimize_on_launch"),
         true,
     ));
+    card_head(env, &mut out, "settings_launcher.card_tray");
     out.push(Fld::switch(
         "tray",
         &tr("settings_launcher.tray_icon"),
@@ -895,6 +918,7 @@ fn launcher(env: &Env) -> Vec<Fld> {
         b(l, "close_to_tray"),
         tray_ok && b(l, "tray"),
     ));
+    card_head(env, &mut out, "settings_launcher.card_discord");
     let (label, _) = discord_state(s(d, "state"));
     let configured = b(d, "configured");
     out.push(Fld::switch(
@@ -1168,6 +1192,7 @@ pub(super) fn java_rows_as(env: &Env, table: bool) -> Vec<Fld> {
     } else {
         env.java_major
     };
+    card_head(env, &mut out, "settings_java.card_install");
     out.push(Fld::select(
         "java-major",
         &tr("settings_java.java_version"),
@@ -2342,6 +2367,19 @@ fn _unused(_: Map<String, Value>, _: Call) {}
 mod tests {
     use super::*;
 
+    #[test]
+    fn the_vortex_layout_has_cards_and_no_sidebar_settings() {
+        crate::i18n::set_locale("en");
+        let mut e = env();
+        let heads = |e: &Env| -> usize { layout(e).iter().filter(|f| f.kind == "head").count() };
+        let has = |e: &Env, key: &str| layout(e).iter().any(|f| f.key == key);
+        assert_eq!(heads(&e), 3);
+        assert!(!has(&e, "nav") && !has(&e, "nav_compact") && has(&e, "density"));
+        e.ui["layout"] = json!("xmcllayout");
+        assert_eq!(heads(&e), 1);
+        assert!(has(&e, "nav") && has(&e, "nav_compact"));
+    }
+
     pub fn env() -> Env {
         let mut ui = Value::Object(presets::look_defaults());
         for (k, v) in [
@@ -2417,8 +2455,18 @@ mod tests {
             })
             .expect("a set_config")
     }
+    /// The sidebar settings exist only outside the VortexMC layout.
+    fn sidebar_env() -> Env {
+        let mut e = env();
+        e.ui["layout"] = json!("xmcllayout");
+        e
+    }
     fn fire(sec: &str, key: &str, ev: Ev) -> Vec<Act> {
-        let e = env();
+        let e = if key.starts_with("nav") {
+            sidebar_env()
+        } else {
+            env()
+        };
         let rows = build(sec, &e);
         assert!(rows.iter().any(|f| f.key == key), "{sec}: no row {key}");
         on_event(sec, key, &ev, &e, rows.iter().find(|f| f.key == key))
@@ -2713,11 +2761,12 @@ mod tests {
         )
         .unwrap();
         let rows: Vec<Value> = serde_json::from_str(&text).unwrap();
-        let e = env();
-        let all: Vec<Fld> = crate::u7::sections::ids()
-            .iter()
-            .flat_map(|id| build(id, &e))
-            .collect();
+        let mut all: Vec<Fld> = vec![];
+        for e in [env(), sidebar_env()] {
+            for id in crate::u7::sections::ids() {
+                all.extend(build(id, &e));
+            }
+        }
         let keys: Vec<&str> = all.iter().map(|f| f.key.as_str()).collect();
         fn alias(c: &str) -> &str {
             match c {

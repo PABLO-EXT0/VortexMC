@@ -67,6 +67,7 @@ pub fn unreachable(error: &str) -> NoticeSpec {
 pub fn instance_row(e: &Entry, status: &Value) -> RowSpec {
     let i = &e.instance;
     let mut r = RowSpec::row(st(i, "id"), st(i, "name"));
+    r.tile = true;
     r.letter = st(i, "name")
         .chars()
         .next()

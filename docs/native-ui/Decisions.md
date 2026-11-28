@@ -938,3 +938,33 @@ their Horizon pages, and 88 preview shots of them (dark and light) are pixel-ide
   others were not rerun. The layout check covers the Horizon page, the unreachable message and the server's two
   dialogs; the trust dialog is not in it. No app build, no real window, no live download. Builds ran in a
   memory-capped `systemd-run` scope: uncapped test builds got the desktop app killed by `systemd-oomd`.
+
+## 2026-11-28 Redesign stage 5: Instances, Accounts, Skin, Settings, dialogs (`claude/redesign-stage5-9f7437`)
+Page patterns: Instances = List (cards), Accounts = List, Skin = Detail, Settings = Settings. VortexMC layout only; the 88
+preview shots of Prism, XMCL, Crit and Leather (dark and light) are pixel-identical to stage 4.
+- **Instances** (`ui/vortex_instances.slint`, a page of its own; the shared `instances.slint` page stays for Prism and
+  XMCL): title and count, one line of loader pills, search, sort and view (two lines under 900 px), cards with the loader's
+  scene, the instance's icon and a round Play or Stop. A "Ready" card has no chip; other states put one on the picture. The
+  "..." button is always visible. This fixes the Stop button touching the badge and the search and chips being off line.
+- **Accounts, Skin:** a page title, 24 px sides, the other accounts in a titled card; the Skin figure has Home's glow, the
+  library fills its card.
+- **Settings:** the four groups stay. Long pages are split into titled cards (Interface / Tabs / Text and shape, Launcher /
+  Tray / Discord, Skin on Home / Community, Java / Install Java, Motion / Sounds). The Navigation and Compact sidebar rows
+  and the palette's "collapse the rail" entry are gone from this layout only; the saved keys are untouched.
+- **Dialogs:** U6 dialogs are as tall as their text (the height estimate and the empty tick-box slot are no longer used
+  here). An error page's "Try again" is as wide as its words.
+- **Build profiles (owner's fix):** the stage 4 layout did not drop the selector; only the preview mock omitted it (it also
+  invented a "Rebuild the game" card). The app already drew a `prep-profile` row. It is now a joined Performance / Dev /
+  Release control with its note, in the card that has Rebuild and "Built as X, and you picked Y"; that card now comes
+  before the long channel and versions card. Picking only saves the choice; a build still goes through the trust dialog.
+  No other branch or worktree has a different version (checked every branch ahead of stage 4 and each worktree's
+  uncommitted changes).
+- **Server card:** "Running, 20 TPS" twice was preview data (the app titles the card "Dedicated server"). The two circling
+  arrows were real: Restart has no icon here now.
+- **Instance header:** a Horizon Native instance says what its build panel says (Needs rebuild, Not built, Build failed,
+  Cannot build) instead of Ready. Instance cards on the Instances page still say Ready.
+- **Overview rows:** each Horizon instance is its own inset tile.
+- **Discover:** Horizon mods with no saved list say so, with the reason. Sources unchanged.
+- **Unslop (polish mode):** nothing more to change. Suggested, not applied: Settings pages repeat their title as the first
+  card's title (Launcher, Interface, Java).
+- **UX audit:** fixed: an instance card could not be opened from the keyboard.

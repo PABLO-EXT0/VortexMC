@@ -72,6 +72,8 @@ pub(crate) struct Page {
     pub embedded: bool,
     /// The header picture on screen: (loader, width in pixels).
     pub banner: (String, u32),
+    /// A grouped Horizon instance's `status.state` of `horizon_native_view` ("" until known).
+    pub build_state: String,
 }
 
 impl Page {
@@ -135,6 +137,7 @@ impl Page {
             datapacks: None,
             embedded: false,
             banner: Default::default(),
+            build_state: String::new(),
         }
     }
 }
@@ -179,12 +182,37 @@ impl Ctl {
                 c.open_tab(tab);
                 if c.page.as_ref().is_some_and(|p| p.grouped) {
                     c.load_content_counts();
+                    c.load_build_state();
                 }
                 c.load_health(false);
                 c.render_instance();
                 c.start_page_clock();
             }
         });
+    }
+
+    /// What the header says about a Horizon instance's build; the Content tab's panel reports changes (`u6host`).
+    fn load_build_state(&mut self) {
+        let Some(p) = self.page.as_ref().filter(|p| p.horizon) else {
+            return;
+        };
+        let id = p.id.clone();
+        let view = u5::call("horizon_native_view", vec![id.clone().into()]);
+        self.run(view, move |c, r| {
+            if let Ok(v) = r {
+                c.set_build_state(&id, v["status"]["state"].as_str().unwrap_or(""));
+            }
+        });
+    }
+
+    pub(crate) fn set_build_state(&mut self, id: &str, state: &str) {
+        let Some(p) = self.page.as_mut().filter(|p| p.id == id && p.grouped) else {
+            return;
+        };
+        if p.build_state != state {
+            p.build_state = state.to_string();
+            self.render_plate();
+        }
     }
 
     /// The run clock and the console follow: a second tick while a game runs.
@@ -347,7 +375,8 @@ impl Ctl {
             .and_then(|h| h["worst"].as_str())
             .unwrap_or("");
         let tasks = parse_tasks(&st.tasks);
-        let plate = header::plate(&p.instance, gstate, started, worst, &tasks, super::now_s());
+        let mut plate = header::plate(&p.instance, gstate, started, worst, &tasks, super::now_s());
+        header::with_build(&mut plate.status, &p.build_state);
         let sky = crate::chrome_parts::skyline_shape(id);
         d.set_sky_far(ss(&sky.far));
         d.set_sky_near(ss(&sky.near));

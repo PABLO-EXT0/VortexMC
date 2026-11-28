@@ -344,10 +344,13 @@ impl Server {
             ActSpec::new("start", &tr("horizon_server.start"), "primary").icon("play")
         }];
         if up {
-            head.acts.push(
-                ActSpec::new("restart", &tr("horizon_server.restart"), "secondary")
-                    .icon("refresh-cw"),
-            );
+            let restart = ActSpec::new("restart", &tr("horizon_server.restart"), "secondary");
+            // the VortexMC card has one circling arrow: Refresh (Restart is named)
+            head.acts.push(if crate::u6host::unified() {
+                restart
+            } else {
+                restart.icon("refresh-cw")
+            });
         }
         head.acts.push(
             ActSpec::new("refresh", "", "ghost")

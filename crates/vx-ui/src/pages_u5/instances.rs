@@ -29,6 +29,73 @@ fn card_rows(old: ModelRc<ICardRow>, new: Vec<ICardRow>) -> ModelRc<ICardRow> {
     )
 }
 
+/// The VortexMC card: its narrowest width and the height of its picture.
+const CINEMA_MIN: f32 = 300.0;
+const CINEMA_PICTURE: u32 = 148;
+
+/// A card's picture and icon. Both are cached: the list redraws every second while a game runs, and a card whose images
+/// did not change keeps its element.
+fn cinema_art(
+    cache: &mut std::collections::HashMap<String, slint::Image>,
+    c: &mut ICard,
+    i: &Value,
+    width: f32,
+    scale: f32,
+    picture: bool,
+) {
+    use crate::kit::instance_icon::{face, Face};
+    let image = |i: &image::RgbaImage| {
+        slint::Image::from_rgba8(
+            slint::SharedPixelBuffer::<slint::Rgba8Pixel>::clone_from_slice(
+                i,
+                i.width(),
+                i.height(),
+            ),
+        )
+    };
+    // a resized window leaves sizes behind
+    if cache.len() > 64 {
+        cache.clear();
+    }
+    if picture {
+        let loader = if i["type"] == "horizon" {
+            "horizon"
+        } else {
+            i["loader"].as_str().unwrap_or("")
+        };
+        let (w, h) = (
+            (width * scale).round() as u32,
+            (CINEMA_PICTURE as f32 * scale).round() as u32,
+        );
+        let key = format!("art:{loader}:{w}x{h}");
+        if !cache.contains_key(&key) {
+            if let Some(i) = crate::home_art::card(loader, w, h, 14.0 * scale) {
+                cache.insert(key.clone(), image(&i));
+            }
+        }
+        c.art = cache.get(&key).cloned().unwrap_or_default();
+    }
+    let data = i["icon_data"]
+        .as_str()
+        .and_then(|s| s.split_once(','))
+        .map_or("", |(_, d)| d);
+    match face(i["icon"].as_str().unwrap_or(""), !data.is_empty()) {
+        Face::Custom => {
+            let key = format!("icon:{}:{}", c.key, data.len());
+            if !cache.contains_key(&key) {
+                if let Some(t) = crate::ui_u4::decode_b64_png(data) {
+                    cache.insert(key.clone(), crate::ui_u4::rgba_image(&t.data, t.w, t.h));
+                }
+            }
+            if let Some(p) = cache.get(&key) {
+                (c.icon_pic, c.has_icon_pic) = (p.clone(), true);
+            }
+        }
+        Face::Block(k) => c.block = ss(&k),
+        Face::Glyph(g) => c.icon_glyph = ss(g),
+    }
+}
+
 impl Ctl {
     pub fn mount_instances(&mut self) {
         let ui = self.ui_config();
@@ -134,6 +201,7 @@ impl Ctl {
         };
         let shown = ui_state.shown(&l.list, health, &running);
         let d = w.global::<IData>();
+        d.set_list_title(ss(&crate::i18n::t("common.instances")));
         d.set_count(ss(&instances::count_line(shown.len(), l.list.len())));
         d.set_many(instances::many(l.list.len()));
         d.set_search_label(ss(&instances::search_label()));
@@ -315,8 +383,25 @@ impl Ctl {
             (((avail + GAP) / (CARD_MIN + GAP)).floor() as usize).max(1)
         };
         let cw = (avail - GAP * (cols as f32 - 1.0)) / cols as f32;
+        let mut cards = cards;
+        let (mut cols, mut cw) = (cols, cw);
+        let mut height = if view == "list" { 72.0 } else { 176.0 };
+        if crate::u6host::unified() {
+            // the Cinema cards are wider, with their loader's picture and the instance's icon
+            if view != "list" {
+                cols = (((avail + GAP) / (CINEMA_MIN + GAP)).floor() as usize).max(1);
+                cw = (avail - GAP * (cols as f32 - 1.0)) / cols as f32;
+                height = CINEMA_PICTURE as f32 + 76.0;
+            } else {
+                height = 68.0;
+            }
+            let scale = w.window().scale_factor();
+            for (c, i) in cards.iter_mut().zip(&shown) {
+                cinema_art(&mut self.card_art, c, i, cw, scale, view != "list");
+            }
+        }
         d.set_card_width(cw);
-        d.set_card_height(if view == "list" { 72.0 } else { 176.0 });
+        d.set_card_height(height);
         let rows: Vec<ICardRow> = cards
             .chunks(cols)
             .map(|c| ICardRow {

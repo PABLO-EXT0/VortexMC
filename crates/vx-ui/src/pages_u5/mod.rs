@@ -42,6 +42,8 @@ pub(crate) struct Ctl {
     pub token: u64,
     pub width: f32,
     pub list: Option<instances::List>,
+    /// The VortexMC cards' pictures and custom icons, by what they were made from.
+    pub card_art: std::collections::HashMap<String, slint::Image>,
     /// Prism's tile view (only while the layout is Prism).
     pub tiles: Option<tiles::View>,
     /// The command palette, while open.
@@ -469,6 +471,7 @@ pub fn install(win: &AppWindow, core: Arc<Core>, data_dir: PathBuf) {
         token: 0,
         width: 1000.0,
         list: None,
+        card_art: Default::default(),
         tiles: None,
         palette: None,
         page: None,

@@ -372,6 +372,7 @@ pub fn rows(p: &Panel, progress: Option<(Option<f64>, String)>) -> (Vec<NoticeSp
     if v.profile_visible {
         let mut pr = RowSpec::row("prep-profile", &tr("horizon_native.profile_label"));
         pr.sub = v.profile_note.clone();
+        pr.segments = crate::u6host::unified();
         for prof in PROFILES {
             let mut a = ActSpec::new(
                 &format!("profile:{prof}"),

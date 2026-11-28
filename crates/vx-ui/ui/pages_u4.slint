@@ -470,6 +470,10 @@ component Page inherits Rectangle {
     opacity: enter.t;
     // a scrolling page body with the app's page padding
     clip: true;
+    // the VortexMC layout: a page title, on the same lines as its other pages (24 px sides)
+    out property <bool> cinema: !(Skin.prism || Skin.xmcl || Skin.crit || Skin.leather);
+    in property <string> title;
+    property <length> side: root.cinema ? 24px : Skin.page-pad;
     f := Flickable {
         changed viewport-y => { U4.scroll-pulse(); }
         content-height: inner.preferred-height + Skin.page-pad * 2;
@@ -477,9 +481,11 @@ component Page inherits Rectangle {
         inner := VerticalLayout {
             width: root.width;
             padding: Skin.page-pad;
-            padding-left: Skin.page-pad + max(0px, (root.width - Skin.page-pad * 2 - 1100px) / 2);
-            padding-right: Skin.page-pad + max(0px, (root.width - Skin.page-pad * 2 - 1100px) / 2);
+            padding-left: root.side + max(0px, (root.width - root.side * 2 - 1100px) / 2);
+            padding-right: root.side + max(0px, (root.width - root.side * 2 - 1100px) / 2);
             spacing: Theme.space-4;
+            alignment: root.cinema ? LayoutAlignment.start : LayoutAlignment.stretch;
+            if root.cinema && root.title != "": Text { text: root.title; color: Theme.text-1; font-family: Theme.font-display; font-size: 28px; font-weight: 700; accessible-role: text; }
             @children
         }
     }
@@ -494,8 +500,9 @@ component AcctRowView inherits Rectangle {
     callback out();
     callback remove();
     callback skin();
+    property <bool> cinema: !(Skin.prism || Skin.xmcl || Skin.crit || Skin.leather);
     height: 64px;
-    background: Theme.surface-1.with-alpha(0.6);
+    background: root.cinema ? Theme.surface-2 : Theme.surface-1.with-alpha(0.6);
     border-radius: Theme.radius-sm;
     accessible-role: groupbox;
     accessible-label: root.acct.name;
@@ -592,8 +599,9 @@ component OfflineCard inherits Card {
 }
 
 component AccountsPage inherits Page {
+    title: U4.page-title;
     // the player in use is the page's subject (accounts.css: plate, then .acct-split)
-    property <length> avail: min(root.width - Skin.page-pad * 2, 1100px);
+    property <length> avail: min(root.width - (root.cinema ? 24px : Skin.page-pad) * 2, 1100px);
     property <bool> wide: root.avail >= 760px;
     VerticalLayout {
         spacing: Theme.space-4;
@@ -624,8 +632,16 @@ component AccountsPage inherits Page {
         if U4.others.length > 0: HorizontalLayout {
             spacing: Theme.space-4;
             alignment: stretch;
-            VerticalLayout {
-                horizontal-stretch: 1;
+            Rectangle {
+              horizontal-stretch: 1;
+              // the VortexMC layout holds the other accounts in a titled card, as tall as its rows
+              if root.cinema: Card { x: 0px; y: 0px; width: parent.width; height: others.preferred-height; }
+              others := VerticalLayout {
+                x: 0px;
+                y: 0px;
+                width: parent.width;
+                height: self.preferred-height;
+                padding: root.cinema ? Theme.space-4 : 0px;
                 spacing: Theme.space-2;
                 alignment: start;
                 HorizontalLayout {
@@ -652,6 +668,9 @@ component AccountsPage inherits Page {
                     remove => { U4.acct-remove(r.id); }
                     skin => { U4.acct-skin(r.id); }
                 }
+              }
+              min-height: others.preferred-height;
+              preferred-height: others.preferred-height;
             }
             if root.wide: VerticalLayout {
                 width: 336px;
@@ -675,7 +694,8 @@ component AccountsPage inherits Page {
 // ---------------------------------------------------------------- skin
 
 component SkinPage inherits Page {
-    property <length> half: (min(root.width - Skin.page-pad * 2, 1100px) - Theme.space-4) / 2;
+    title: U4.page-title;
+    property <length> half: (min(root.width - (root.cinema ? 24px : Skin.page-pad) * 2, 1100px) - Theme.space-4) / 2;
     if U4.skin-state == "empty": VerticalLayout {
         EmptyCard { icon: "user"; title: U4.empty-title; body: U4.empty-body; danger: U4.confirm-danger; }
         Btn { label: U4.all-accounts; variant: "primary"; clicked => { U4.acct-skin(""); } }
@@ -691,6 +711,8 @@ component SkinPage inherits Page {
                 clip: true;
                 accessible-role: image;
                 accessible-label: U4.skin-figure-label;
+                // the same soft accent light as behind Home's figure
+                if root.cinema: Image { source: @image-url("../assets/home/glow.svg"); colorize: Theme.accent; width: min(parent.width, parent.height); height: parent.height; x: (parent.width - self.width) / 2; image-fit: contain; accessible-role: none; }
                 if U4.skin-figure-on: fig := Image {
                     source: U4.skin-figure;
                     width: parent.width;
@@ -760,6 +782,8 @@ component SkinPage inherits Page {
                     H3 { text: U4.lib-title; vertical-alignment: center; }
                     Segmented { options: U4.lib-tabs; current: U4.lib-tab; label: U4.lib-title; chose(i) => { U4.lib-tab-chose(i); } }
                     if U4.lib-provider-on: Segmented { options: U4.lib-sources; current: U4.lib-source; label: U4.lib-title; chose(i) => { U4.lib-source-chose(i); } }
+                    // the tabs stay as wide as their words
+                    if root.cinema: Rectangle { horizontal-stretch: 1; }
                 }
                 if U4.lib-controls-on: HorizontalLayout {
                     spacing: Theme.space-3;
@@ -770,11 +794,14 @@ component SkinPage inherits Page {
                 if U4.lib-error != "": HorizontalLayout { alignment: start; Btn { label: U4.lib-retry-label; icon: "refresh-cw"; size: "sm"; clicked => { U4.lib-retry-clicked(); } } }
                 // a bounded grid: the page is never longer than the cards the library holds (20 per page)
                 Rectangle {
-                    height: ceil(U4.lib-cards.length / 5) * 198px;
+                    // the VortexMC layout fills the card's width; the others keep five columns
+                    property <int> cols: root.cinema ? max(1, floor((self.width + 8px) / 156px)) : 5;
+                    property <length> cw: root.cinema ? (self.width - (self.cols - 1) * 8px) / self.cols : 148px;
+                    height: ceil(U4.lib-cards.length / self.cols) * 198px;
                     for c[i] in U4.lib-cards: Rectangle {
-                        x: mod(i, 5) * 156px;
-                        y: floor(i / 5) * 198px;
-                        width: 148px;
+                        x: mod(i, parent.cols) * (parent.cw + 8px);
+                        y: floor(i / parent.cols) * 198px;
+                        width: parent.cw;
                         height: 190px;
                         background: Theme.surface-2;
                         border-radius: Theme.radius-sm;

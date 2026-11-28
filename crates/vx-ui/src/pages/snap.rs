@@ -110,6 +110,10 @@ pub struct RowSpec {
     pub tabs: Vec<(String, String, u32)>,
     /// A progress bar under the text (0..1).
     pub progress: Option<f32>,
+    /// A row drawn as its own inset tile (the VortexMC Horizon Overview's instances).
+    pub tile: bool,
+    /// The buttons are one choice: a segmented control beside the text, the `primary` one chosen (VortexMC layout).
+    pub segments: bool,
 }
 
 impl RowSpec {
@@ -217,6 +221,7 @@ pub fn card_gap() -> f32 {
         CARD_GAP
     }
 }
+pub const TILE_PAD: f32 = 10.0;
 pub const LOG_H: f32 = 16.0;
 pub const LOG_BOX: f32 = 280.0;
 pub const BTN_H: f32 = 28.0;
@@ -236,6 +241,7 @@ pub fn text_lines(text: &str, width: f32, px: f32) -> f32 {
 pub fn acts_below(r: &RowSpec, first: bool, iw: f32) -> bool {
     let words = r.acts.iter().filter(|a| !a.label.is_empty()).count();
     r.card != 0
+        && !r.segments
         && r.kind == "row"
         && words > 1
         && (!first || r.acts.iter().map(|a| est_act(a) + 8.0).sum::<f32>() > iw * 0.5)
@@ -273,7 +279,7 @@ impl RowSpec {
                 } else {
                     self.acts.iter().map(|a| est_act(a) + 8.0).sum::<f32>()
                 };
-                let tw = (iw - side).max(80.0);
+                let tw = (iw - side - if self.tile { 2.0 * TILE_PAD } else { 0.0 }).max(80.0);
                 // buttons with a tick box and its hint under them (the "try again" rows) have no title line
                 let tick = !self.toggle.is_empty() && self.title.is_empty();
                 let mut h = if tick {
@@ -310,6 +316,8 @@ impl RowSpec {
                     h += 14.0;
                 }
                 h.max(if self.acts.is_empty() { 0.0 } else { BTN_H })
+                    // a Horizon instance on the VortexMC Overview is its own tile (u6.slint `inst`)
+                    + if self.tile { 2.0 * TILE_PAD } else { 0.0 }
             }
         };
         content + if first { card_pad() } else { card_gap() } + if last { card_pad() } else { 0.0 }

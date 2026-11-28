@@ -346,6 +346,8 @@ pub fn window(snap: &Snap, scroll: f32, w: f32, h: f32, icons: &mut Icons) -> Wi
             toggle_label: r.toggle_label.as_str().into(),
             selectable: r.selectable,
             selected: r.selected,
+            tile: r.tile,
+            segments: r.segments,
             has_thumb: pic.is_some(),
             thumb: pic.unwrap_or_default(),
             letter: r.letter.as_str().into(),
