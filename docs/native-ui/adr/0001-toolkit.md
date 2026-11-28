@@ -92,7 +92,7 @@ What the numbers do and do not say:
 - Software rendering means CPU cost rises with animated area. Glass panels, the hero and grain overlay are the
   expensive pieces; U3 measures them and the RAM and CPU gates in U9 include an idle-CPU limit.
 - Slint is GPL-3.0, commercial or the royalty-free desktop licence. **A human must confirm which licence VortexMC
-  uses before U1**; this ADR does not decide it. (The repo is MIT; the royalty-free licence requires attribution.)
+  uses before U1**; this ADR does not decide it. (The repo was MIT then, and is all rights reserved since 2026-11-28; the royalty-free licence requires attribution.)
 
 ## 5. Disputed deviations (a human accepts or rejects each)
 

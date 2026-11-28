@@ -2,7 +2,7 @@
 name = "vx-horizon"
 version.workspace = true
 edition.workspace = true
-license.workspace = true
+license-file.workspace = true
 
 [dependencies]
 vx-core.workspace = true

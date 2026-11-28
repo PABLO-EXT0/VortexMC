@@ -3,7 +3,7 @@ name = "vx-health"
 description = "VortexMC health: the compatibility rules and their findings (phase 7)"
 version.workspace = true
 edition.workspace = true
-license.workspace = true
+license-file.workspace = true
 
 [dependencies]
 vx-core.workspace = true

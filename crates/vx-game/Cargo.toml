@@ -3,7 +3,7 @@ name = "vx-game"
 description = "VortexMC game services: accounts and sign-in (phase 4a), versions, Java and launching (phase 4b)"
 version.workspace = true
 edition.workspace = true
-license.workspace = true
+license-file.workspace = true
 
 [dependencies]
 vx-core.workspace = true

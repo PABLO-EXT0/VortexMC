@@ -275,6 +275,19 @@ fn last(sh: &Shared) -> Value {
 }
 
 #[test]
+fn every_presence_state_has_the_one_vortexmc_button() {
+    let button = json!([{"label": "VortexMC", "url": "https://vortexmc.space"}]);
+    for detail in ["minimal", "full"] {
+        let (p, sh) = presence(json!({"discord_rpc": true, "discord_detail": detail}), CID);
+        for state in ["preparing", "running", "stopped"] {
+            p.on_game(&json!({"instance_id": "a", "state": state}));
+            p.step();
+            assert_eq!(last(&sh)["buttons"], button, "{detail} {state}");
+        }
+    }
+}
+
+#[test]
 fn presence_off_by_default_and_without_client_id() {
     let (p, sh) = presence(
         json!({"discord_rpc": false, "discord_detail": "minimal"}),

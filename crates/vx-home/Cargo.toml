@@ -3,7 +3,7 @@ name = "vx-home"
 description = "VortexMC launcher-level services: self-update (Ed25519), release notes, appearance and presets, onboarding, data folder"
 version.workspace = true
 edition.workspace = true
-license.workspace = true
+license-file.workspace = true
 
 [[bin]]
 name = "vx-make-update"

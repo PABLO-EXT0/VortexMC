@@ -3,7 +3,7 @@ name = "vx-core"
 description = "VortexMC core: errors and the bridge envelope, config, paths, fs, security, audit, tasks, events, logging"
 version.workspace = true
 edition.workspace = true
-license.workspace = true
+license-file.workspace = true
 
 [dependencies]
 serde.workspace = true

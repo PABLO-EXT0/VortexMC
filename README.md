@@ -112,7 +112,7 @@ Issues and pull requests are welcome, Reach out in discord for more information.
 
 ## License
 
-MIT, see [LICENSE](LICENSE). Third-party notices: [THIRD_PARTY_LICENSES](THIRD_PARTY_LICENSES/README.md).
+All rights reserved, see [LICENSE](LICENSE). Third-party notices: [THIRD_PARTY_LICENSES](THIRD_PARTY_LICENSES/README.md).
 
 The native window is drawn with [Slint](https://slint.dev), used under the Slint Royalty-free Desktop, Mobile and Web Applications License 2.0 (attribution: the AboutSlint widget in Settings > About, and the badge below). Rationale: [docs/native-ui/Decisions.md](docs/native-ui/Decisions.md).
 

@@ -3,7 +3,7 @@ name = "vx-content"
 description = "VortexMC content services: worlds, trash, backups, servers, screenshots (phase 5), mods and packs (phase 6)"
 version.workspace = true
 edition.workspace = true
-license.workspace = true
+license-file.workspace = true
 
 [dependencies]
 vx-core.workspace = true

@@ -3,7 +3,7 @@ name = "vx-ledger"
 description = "Feature Ledger loading, checking and reporting for the Rust rewrite parity gate"
 version.workspace = true
 edition.workspace = true
-license.workspace = true
+license-file.workspace = true
 
 [dependencies]
 serde.workspace = true

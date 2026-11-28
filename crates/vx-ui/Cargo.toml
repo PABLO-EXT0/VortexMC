@@ -3,7 +3,7 @@ name = "vx-ui"
 description = "VortexMC native UI core: bridge client, store, router, i18n, theme tokens, splash, window shell (Slint, software renderer)"
 version.workspace = true
 edition.workspace = true
-license.workspace = true
+license-file.workspace = true
 
 [features]
 default = ["gui"]

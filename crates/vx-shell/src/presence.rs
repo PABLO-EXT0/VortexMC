@@ -319,7 +319,9 @@ impl Inner {
             self.set_state("off", "");
             return None;
         }
-        let want = self.wanted(cfg["discord_detail"].as_str().unwrap_or("minimal"));
+        let mut want = self.wanted(cfg["discord_detail"].as_str().unwrap_or("minimal"));
+        // the one button, on every state
+        want["buttons"] = json!([{"label": "VortexMC", "url": "https://vortexmc.space"}]);
         let r = (|| -> Result<(), Unavailable> {
             let mut g = self.ipc.lock().unwrap();
             if g.is_none() {
