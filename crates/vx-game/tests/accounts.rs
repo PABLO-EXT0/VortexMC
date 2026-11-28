@@ -5,6 +5,7 @@ mod fake;
 
 use base64::Engine;
 use serde_json::{json, Map, Value};
+use std::sync::atomic::{AtomicBool, Ordering::SeqCst};
 use std::sync::Arc;
 use std::time::{Duration, Instant};
 use vx_core::testing::Oracle;
@@ -270,6 +271,12 @@ fn vault_put_get_delete_locked_and_memory_fallback() {
 
 // --- Microsoft against fakemsa ------------------------------------------------------------------------------------
 /// The tests below set process-wide environment variables (client id, scope, owner gate): one at a time.
+type MsRigParts = (
+    fake::Fake,
+    Arc<vx_core::context::AppContext>,
+    Arc<AccountServices>,
+    std::sync::MutexGuard<'static, ()>,
+);
 type MsRig = Option<(
     fake::Fake,
     Arc<vx_core::context::AppContext>,
@@ -1282,4 +1289,590 @@ fn the_vault_chunks_long_values_for_the_keychain() {
     );
     v.delete("a").unwrap();
     assert!(v.get("a").unwrap().is_none() && ring.0.lock().unwrap().is_empty());
+}
+
+// --- test_microsoft_flows.py and test_owner_gate.py: the cases not covered above ---------------------------------
+/// A keychain a test can lock or make refuse writes, deletes, or the pointer write only.
+#[derive(Default)]
+struct Moody {
+    ring: MemoryRing,
+    no_write: AtomicBool,
+    no_delete: AtomicBool,
+    no_pointer: AtomicBool,
+}
+
+#[derive(Clone, Default)]
+struct MoodyRing(Arc<Moody>);
+
+impl Ring for MoodyRing {
+    fn get_password(&self, s: &str, u: &str) -> Result<Option<String>, String> {
+        self.0.ring.get_password(s, u)
+    }
+    fn set_password(&self, s: &str, u: &str, v: &str) -> Result<(), String> {
+        if self.0.no_write.load(SeqCst) || (self.0.no_pointer.load(SeqCst) && u.ends_with(".n")) {
+            return Err("refused".into());
+        }
+        self.0.ring.set_password(s, u, v)
+    }
+    fn delete_password(&self, s: &str, u: &str) -> Result<(), String> {
+        if self.0.no_delete.load(SeqCst) {
+            return Err("refused".into());
+        }
+        self.0.ring.delete_password(s, u)
+    }
+}
+
+impl MoodyRing {
+    fn holds(&self, id: &str) -> bool {
+        let items = self.0.ring.0.lock().unwrap();
+        items.keys().any(|(_, u)| u.starts_with(id))
+    }
+}
+
+/// The Microsoft rig with a [`MoodyRing`] in place of the plain one.
+fn ms_moody(t: &std::path::Path) -> Option<(MsRigParts, MoodyRing)> {
+    let (f, c, first, g) = ms(t)?;
+    let ring = MoodyRing::default();
+    let ep = first.sessions.microsoft.as_ref().unwrap().auth.ep.clone();
+    let s = services(
+        &c,
+        Wiring {
+            endpoints: ep,
+            texture_hosts: vec!["127.0.0.1".into()],
+            ring: Some(Box::new(ring.clone())),
+            microsoft: true,
+            min_interval: 0.01,
+            tick: Duration::from_millis(10),
+            ..Default::default()
+        },
+    );
+    Some(((f, c, s, g), ring))
+}
+
+/// Sign in as a second person: the fake always answers with one profile, so the first row is renamed away from it.
+fn another_profile_next(s: &AccountServices, id: &str) {
+    let mut row = s.accounts.get(id).unwrap().as_object().unwrap().clone();
+    row.insert("uuid".into(), json!("b".repeat(32)));
+    row.insert("name".into(), json!("Other"));
+    s.accounts.update(id, &row).unwrap();
+}
+
+#[test]
+fn failures_name_their_state_and_save_nothing() {
+    let cases: [(Value, Option<(&str, u16)>, &str); 11] = [
+        (json!({"polls": ["authorization_declined"]}), None, "denied"),
+        (json!({"polls": ["expired_token"]}), None, "code_expired"),
+        (json!({"xerr": 2148916233u64}), None, "no_xbox"),
+        (json!({"xerr": 2148916235u64}), None, "region"),
+        (json!({"xerr": 2148916238u64}), None, "child"),
+        (json!({"xerr": 2148916227u64}), None, "banned"),
+        (json!({"app_approved": false}), None, "not_approved"),
+        (
+            json!({"owned": false, "has_profile": false}),
+            None,
+            "no_license",
+        ),
+        (json!({"has_profile": false}), None, "no_profile"),
+        (json!({}), Some(("/xbl", 429)), "rate_limited"),
+        (
+            json!({}),
+            Some(("/mc/entitlements/mcstore", 503)),
+            "offline",
+        ),
+    ];
+    for (change, status, kind) in cases {
+        let t = tempfile::tempdir().unwrap();
+        let Some((f, c, s, _g)) = ms(t.path()) else {
+            return;
+        };
+        f.set("polls", json!([]));
+        for (k, v) in change.as_object().unwrap() {
+            f.set(k, v.clone());
+        }
+        if let Some((path, code)) = status {
+            f.setitem("status", path, json!(code));
+        }
+        let (_, events) = login(&c, &s);
+        let last = events.last().unwrap();
+        assert_eq!(
+            (last["state"].clone(), last["kind"].clone()),
+            (json!("error"), json!(kind)),
+            "{last}"
+        );
+        assert!(s.accounts.list()["accounts"].as_array().unwrap().is_empty());
+    }
+}
+
+#[test]
+fn no_network_at_the_start_is_an_ordinary_error() {
+    let t = tempfile::tempdir().unwrap();
+    let Some((f, _c, s, _g)) = ms(t.path()) else {
+        return;
+    };
+    f.stop();
+    assert_eq!(s.sessions.start_login(None).unwrap_err().code, "network");
+}
+
+#[test]
+fn a_rate_limited_poll_keeps_waiting() {
+    let t = tempfile::tempdir().unwrap();
+    let Some((f, c, s, _g)) = ms(t.path()) else {
+        return;
+    };
+    f.set("polls", json!([]));
+    f.setitem("status", "/ms/token", json!(429));
+    let (task, _) = login(&c, &s);
+    assert_eq!(task.state(), "done", "{}", task.to_value());
+}
+
+#[test]
+fn a_non_owner_with_a_profile_is_saved_but_not_an_owner() {
+    let t = tempfile::tempdir().unwrap();
+    let Some((f, c, s, _g)) = ms(t.path()) else {
+        return;
+    };
+    f.set("owned", json!(false));
+    let (_, events) = login(&c, &s);
+    let last = events.last().unwrap();
+    assert_eq!(
+        (last["state"].clone(), last["owner"].clone()),
+        (json!("done"), json!(false))
+    );
+    assert_eq!(s.accounts.list()["accounts"][0]["owner"], false);
+}
+
+#[test]
+fn launcher_login_is_tried_first_with_login_with_xbox_as_fallback() {
+    let t = tempfile::tempdir().unwrap();
+    let Some((f, c, s, _g)) = ms(t.path()) else {
+        return;
+    };
+    login(&c, &s);
+    let paths = |f: &fake::Fake| -> Vec<String> {
+        f.get("requests")
+            .as_array()
+            .unwrap()
+            .iter()
+            .map(|r| r[1].as_str().unwrap().to_string())
+            .collect()
+    };
+    let first = paths(&f);
+    assert!(first.iter().any(|p| p == "/mc/launcher/login"));
+    assert!(!first
+        .iter()
+        .any(|p| p == "/mc/authentication/login_with_xbox"));
+    f.set("launcher_login", json!(false));
+    let m = s.sessions.microsoft.as_ref().unwrap();
+    let fresh = m.fresh(&active_id(&s), true).unwrap();
+    assert!(fresh["token"].as_str().unwrap().starts_with("MCTOKEN"));
+    assert!(paths(&f)[first.len()..]
+        .iter()
+        .any(|p| p == "/mc/authentication/login_with_xbox"));
+}
+
+#[test]
+fn two_accounts_and_sign_out_clears_the_keychain() {
+    let t = tempfile::tempdir().unwrap();
+    let Some(((f, c, s, _g), ring)) = ms_moody(t.path()) else {
+        return;
+    };
+    login(&c, &s);
+    let first = active_id(&s);
+    another_profile_next(&s, &first);
+    f.set("polls", json!([]));
+    login(&c, &s);
+    let second = active_id(&s);
+    assert_ne!(first, second);
+    assert!(ring.holds(&first) && ring.holds(&second));
+    s.sessions.sign_out(&first).unwrap();
+    assert!(!ring.holds(&first) && ring.holds(&second));
+    let row = s.accounts.get(&first).unwrap();
+    assert_eq!(
+        (row["needs_login"].clone(), row["owner"].clone()),
+        (json!(true), json!(false))
+    );
+    assert!(s.sessions.has_owner(), "the other one");
+    // a keychain that refuses to delete must not look like a sign-out
+    ring.0.no_delete.store(true, SeqCst);
+    assert_eq!(s.sessions.sign_out(&second).unwrap_err().code, "keychain");
+    assert_eq!(s.sessions.remove(&second).unwrap_err().code, "keychain");
+    assert_eq!(s.accounts.list()["accounts"].as_array().unwrap().len(), 2);
+    ring.0.no_delete.store(false, SeqCst);
+    s.sessions.remove(&second).unwrap();
+    assert!(!ring.holds(&second));
+}
+
+#[test]
+fn sign_in_again_is_for_that_account_only() {
+    let t = tempfile::tempdir().unwrap();
+    let Some((f, c, s, _g)) = ms(t.path()) else {
+        return;
+    };
+    login(&c, &s);
+    let id = active_id(&s);
+    let uuid = s.accounts.get(&id).unwrap()["uuid"].clone();
+    s.accounts.add_offline("Steve").unwrap();
+    let offline = s.accounts.list()["accounts"][1]["id"]
+        .as_str()
+        .unwrap()
+        .to_string();
+    s.accounts.set_active(&offline).unwrap();
+    s.sessions.sign_out(&id).unwrap();
+    let again = |s: &AccountServices| {
+        f.set("polls", json!([]));
+        let events = Arc::new(std::sync::Mutex::new(vec![]));
+        let e = events.clone();
+        let sub = c
+            .bus
+            .subscribe(move |_, d| e.lock().unwrap().push(d.clone()), Some("login"));
+        let started = s.sessions.start_login(Some(&id)).unwrap();
+        wait_task(&c, started["task_id"].as_str().unwrap());
+        sub.unsubscribe();
+        let last = events.lock().unwrap().last().unwrap().clone();
+        last
+    };
+    // the row now expects someone else than the profile the sign-in returns
+    let mut row = s.accounts.get(&id).unwrap().as_object().unwrap().clone();
+    row.insert("uuid".into(), json!("b".repeat(32)));
+    s.accounts.update(&id, &row).unwrap();
+    assert_eq!(again(&s)["kind"], "other_account");
+    assert_eq!(s.accounts.list()["accounts"].as_array().unwrap().len(), 2);
+    let m = s.sessions.microsoft.as_ref().unwrap();
+    assert!(m.vault.get(&id).unwrap().is_none());
+    row.insert("uuid".into(), uuid);
+    s.accounts.update(&id, &row).unwrap();
+    assert_eq!(again(&s)["state"], "done");
+    assert_eq!(
+        s.accounts.list()["active"],
+        json!(offline),
+        "who plays did not change"
+    );
+    assert_eq!(s.accounts.get(&id).unwrap()["needs_login"], false);
+}
+
+#[test]
+fn a_refused_or_cut_short_keychain_write_loses_nothing() {
+    let ring = MoodyRing::default();
+    let vault = TokenVault::new(Some(Box::new(ring.clone())), 2);
+    let secret = |v: &str| json!({"refresh_token": v}).as_object().unwrap().clone();
+    ring.0.no_write.store(true, SeqCst);
+    assert!(!vault.put("a", &secret("x")));
+    assert_eq!(vault.get("a").unwrap().unwrap(), secret("x"));
+    assert_eq!(vault.unsaved(), "refused");
+    ring.0.no_write.store(false, SeqCst);
+    assert!(vault.put("a", &secret("old")));
+    assert_eq!(vault.unsaved(), "");
+    // cut short before the pointer moves: another run still reads the old token
+    ring.0.no_pointer.store(true, SeqCst);
+    assert!(!vault.put("a", &secret("new")));
+    let next = TokenVault::new(Some(Box::new(ring.clone())), 2);
+    assert_eq!(next.get("a").unwrap().unwrap(), secret("old"));
+    assert!(TokenVault::new(None, 2).get("a").unwrap().is_none());
+}
+
+#[test]
+fn a_locked_keychain_is_not_signed_out() {
+    let t = tempfile::tempdir().unwrap();
+    let Some(((_f, c, s, _g), ring)) = ms_moody(t.path()) else {
+        return;
+    };
+    std::env::set_var("VORTEX_OWNER_GATE", "1");
+    login(&c, &s);
+    let id = active_id(&s);
+    let acc = s.accounts.get(&id).unwrap();
+    ring.0.ring.lock(true);
+    let m = s.sessions.microsoft.as_ref().unwrap();
+    assert_eq!(m.fresh(&id, false).unwrap_err().code, "keychain");
+    assert_ne!(s.accounts.get(&id).unwrap()["needs_login"], true);
+    assert_eq!(s.sessions.game_auth(&acc).unwrap()["online"], false);
+    assert!(!m.horizon_open());
+    ring.0.ring.lock(false);
+    assert_eq!(s.sessions.game_auth(&acc).unwrap()["online"], true);
+    std::env::remove_var("VORTEX_OWNER_GATE");
+}
+
+/// A server that answers every request with one body.
+fn answers(body: &'static str) -> String {
+    use std::io::{Read, Write};
+    let l = std::net::TcpListener::bind("127.0.0.1:0").unwrap();
+    let url = format!("http://{}", l.local_addr().unwrap());
+    std::thread::spawn(move || {
+        for mut c in l.incoming().flatten() {
+            let _ = c.read(&mut [0u8; 4096]);
+            let _ = write!(
+                c,
+                "HTTP/1.1 200 OK\r\nContent-Length: {}\r\nConnection: close\r\n\r\n{body}",
+                body.len()
+            );
+        }
+    });
+    url
+}
+
+#[test]
+fn an_untrusted_device_answer_is_not_believed() {
+    vx_net::hosts::allow_loopback_for_tests(true);
+    let auth = |base: String| {
+        let app = vx_core::secrets::MsApp {
+            client_id: "client".into(),
+            redirect_uri: "https://localhost/cb".into(),
+            scope: "XboxLive.signin offline_access".into(),
+        };
+        msa::MicrosoftAuth::new(
+            std::sync::Arc::new(move || Ok(app.clone())),
+            msa::Endpoints {
+                microsoft: base,
+                ..Default::default()
+            },
+        )
+    };
+    let device = auth(answers(
+        r#"{"device_code":"D","user_code":"ABCD-1234","verification_uri":"https://evil.example/link","expires_in":1000000000,"interval":1000000000}"#,
+    ))
+    .device_code()
+    .unwrap();
+    assert_eq!(device["verification_uri"], "https://www.microsoft.com/link");
+    assert_eq!(
+        (device["expires_in"].clone(), device["interval"].as_f64()),
+        (json!(1800), Some(60.0))
+    );
+    assert!(
+        auth(answers(r#"{"device_code":"D","user_code":"<img src=x>"}"#))
+            .device_code()
+            .is_err()
+    );
+}
+
+#[test]
+fn tokens_go_to_the_sign_in_hosts_only() {
+    let _g = MS_ENV.lock().unwrap_or_else(|e| e.into_inner());
+    vx_net::hosts::allow_loopback_for_tests(false);
+    for u in [
+        "https://login.microsoftonline.com.evil.io/x",
+        "http://api.minecraftservices.com/x",
+        "https://evil.io/x",
+        "https://api.minecraftservices.com:8443/x",
+        "https://u:p@api.minecraftservices.com/x",
+        "https://textures.minecraft.net/x",
+    ] {
+        assert_eq!(
+            vx_net::hosts::auth_url(u).unwrap_err().code,
+            "network",
+            "{u}"
+        );
+    }
+    let ep = msa::Endpoints::default();
+    for u in [&ep.microsoft, &ep.xbox, &ep.xsts, &ep.minecraft] {
+        assert_eq!(&vx_net::hosts::auth_url(u).unwrap(), u);
+    }
+    // a foreign endpoint is refused before anything is sent
+    let app = vx_core::secrets::MsApp {
+        client_id: "c".into(),
+        redirect_uri: "https://localhost/cb".into(),
+        scope: "XboxLive.signin offline_access".into(),
+    };
+    let auth = msa::MicrosoftAuth::new(
+        std::sync::Arc::new(move || Ok(app.clone())),
+        msa::Endpoints {
+            microsoft: "https://evil.io/oauth2".into(),
+            ..Default::default()
+        },
+    );
+    assert_eq!(auth.refresh("REFRESH").unwrap_err().code, "network");
+}
+
+#[test]
+fn defaults_sign_in_on_and_the_lock_wall_off() {
+    let _g = MS_ENV.lock().unwrap_or_else(|e| e.into_inner());
+    std::env::remove_var("VORTEX_MS_LOGIN");
+    std::env::remove_var("VORTEX_OWNER_GATE");
+    assert!(vx_core::config::microsoft_login_enabled());
+    assert!(!vx_core::config::owner_gate_enabled());
+    std::env::set_var("VORTEX_MS_LOGIN", "1");
+}
+
+/// The built-in app identity is public and equal to Python's release_info.py (test_microsoft_flows' "empty in the
+/// tree" case is stale: the maintainer filled the values in).
+#[test]
+fn the_built_in_app_identity_matches_python() {
+    use vx_core::release_info as ri;
+    let py =
+        std::fs::read_to_string(vx_core::testing::repo_root().join("vortexmc/release_info.py"))
+            .unwrap();
+    for (name, value) in [
+        ("MS_CLIENT_ID", ri::MS_CLIENT_ID),
+        ("MS_REDIRECT_URI", ri::MS_REDIRECT_URI),
+        ("MS_SCOPE", ri::MS_SCOPE),
+    ] {
+        assert!(py.contains(&format!("{name} = \"{value}\"")), "{name}");
+    }
+}
+
+#[test]
+fn a_revoked_sign_in_a_wrong_profile_and_due_tokens() {
+    let t = tempfile::tempdir().unwrap();
+    let Some((f, c, s, _g)) = ms(t.path()) else {
+        return;
+    };
+    std::env::set_var("VORTEX_OWNER_GATE", "1");
+    login(&c, &s);
+    let id = active_id(&s);
+    let m = s.sessions.microsoft.clone().unwrap();
+    let due = |at: f64| {
+        let mut secrets = m.vault.get(&id).unwrap().unwrap();
+        secrets.insert("expires_at".into(), json!(at));
+        m.vault.put(&id, &secrets);
+    };
+    // fresh tokens are left alone, due ones renew quietly
+    m.renew_due();
+    assert_eq!(f.get("refreshes"), json!(0));
+    due(vx_core::now() + 600.0);
+    m.renew_due();
+    assert_eq!(f.get("refreshes"), json!(1));
+    // a refused Minecraft token is renewed once for the gate
+    let token = m.vault.get(&id).unwrap().unwrap()["token"].clone();
+    f.add("revoked", token.clone());
+    let pass = m.owner_launch(Some(&id)).unwrap();
+    assert_ne!(pass.session.unwrap()["access_token"], token);
+    assert_eq!(f.get("refreshes"), json!(2));
+    // revoked sign-in: offline on the last answer, and it asks to sign in again
+    due(0.0);
+    f.set("refresh_error", json!("invalid_grant"));
+    let pass = m.owner_launch(Some(&id)).unwrap();
+    assert_eq!(pass.owner.unwrap()["id"], id);
+    assert!(
+        pass.session.is_none() && pass.offline.contains("expired"),
+        "{}",
+        pass.offline
+    );
+    assert_eq!(s.accounts.get(&id).unwrap()["needs_login"], true);
+    m.renew_due();
+    assert_eq!(s.accounts.get(&id).unwrap()["needs_login"], true);
+    // signed out: no longer passes
+    s.sessions.sign_out(&id).unwrap();
+    assert_eq!(
+        m.owner_launch(Some(&id)).unwrap_err().code,
+        "owner_required"
+    );
+    assert!(!m.horizon_open());
+    std::env::remove_var("VORTEX_OWNER_GATE");
+}
+
+#[test]
+fn an_offline_name_and_a_non_owner_play_behind_the_owner_without_its_session() {
+    let t = tempfile::tempdir().unwrap();
+    let Some((f, c, s, _g)) = ms(t.path()) else {
+        return;
+    };
+    std::env::set_var("VORTEX_OWNER_GATE", "1");
+    login(&c, &s);
+    let owner = active_id(&s);
+    let m = s.sessions.microsoft.clone().unwrap();
+    s.accounts.add_offline("Steve").unwrap();
+    let offline = s.accounts.list()["accounts"][1]["id"]
+        .as_str()
+        .unwrap()
+        .to_string();
+    let pass = m.owner_launch(Some(&offline)).unwrap();
+    assert!(pass.owner.is_some() && pass.session.is_none() && pass.offline.is_empty());
+    // a second sign-in that does not own the game never borrows the owner's session
+    another_profile_next(&s, &owner);
+    f.set("owned", json!(false));
+    f.set("polls", json!([]));
+    login(&c, &s);
+    let other = s.accounts.list()["accounts"]
+        .as_array()
+        .unwrap()
+        .iter()
+        .map(|a| a["id"].as_str().unwrap().to_string())
+        .find(|i| *i != owner && *i != offline)
+        .unwrap();
+    // only the owner's first token owns the game; the second sign-in is another profile that does not
+    let set_uuid = |id: &str, uuid: &str| {
+        let mut row = s.accounts.get(id).unwrap().as_object().unwrap().clone();
+        row.insert("uuid".into(), json!(uuid));
+        s.accounts.update(id, &row).unwrap();
+    };
+    set_uuid(&other, &"c".repeat(32));
+    set_uuid(&owner, "069a79f444e94726a5befca90e38aaf5");
+    f.set("owner_tokens", json!(["MCTOKEN1"]));
+    let pass = m.owner_launch(Some(&other)).unwrap();
+    assert_eq!(pass.owner.unwrap()["id"], owner);
+    assert!(
+        pass.session.is_none() && pass.offline.contains("does not own"),
+        "{}",
+        pass.offline
+    );
+    // a token that now belongs to another profile is refused
+    set_uuid(&owner, &"d".repeat(32));
+    let mut secrets = m.vault.get(&owner).unwrap().unwrap();
+    secrets.insert("owns".into(), json!(false));
+    m.vault.put(&owner, &secrets);
+    assert_eq!(
+        m.owner_launch(Some(&owner)).unwrap_err().code,
+        "owner_required"
+    );
+    assert_eq!(s.accounts.get(&owner).unwrap()["needs_login"], true);
+    std::env::remove_var("VORTEX_OWNER_GATE");
+}
+
+#[test]
+fn with_the_lock_wall_off_nothing_is_locked() {
+    let t = tempfile::tempdir().unwrap();
+    let Some((f, c, s, _g)) = ms(t.path()) else {
+        return;
+    };
+    std::env::remove_var("VORTEX_OWNER_GATE");
+    let m = s.sessions.microsoft.clone().unwrap();
+    // no account
+    assert!(m.horizon_open() && m.require_owner().is_ok());
+    let pass = m.owner_launch(None).unwrap();
+    assert!(pass.owner.is_none() && pass.session.is_none() && pass.offline.is_empty());
+    // a failed login
+    f.set("polls", json!(["authorization_declined"]));
+    assert_eq!(login(&c, &s).0.state(), "error");
+    assert!(m.horizon_open());
+    // an owner still gets a session; an expired one starts offline
+    f.set("polls", json!([]));
+    login(&c, &s);
+    let id = active_id(&s);
+    assert_eq!(
+        m.owner_launch(Some(&id)).unwrap().session.unwrap()["access_token"],
+        "MCTOKEN1"
+    );
+    expire(&s, &id);
+    f.set("refresh_error", json!("invalid_grant"));
+    let acc = s.accounts.get(&id).unwrap();
+    assert_eq!(
+        s.sessions
+            .game_auth(&acc)
+            .map(|a| a["online"].clone())
+            .unwrap_or(json!(false)),
+        false
+    );
+    // a non-owner and a signed-out account play offline
+    f.set("refresh_error", Value::Null);
+    f.set("owned", json!(false));
+    f.set("polls", json!([]));
+    login(&c, &s);
+    let pass = m.owner_launch(Some(&id)).unwrap();
+    assert!(
+        pass.owner.is_none() && pass.session.is_none() && pass.offline.contains("does not own")
+    );
+    s.sessions.sign_out(&id).unwrap();
+    assert!(m.owner_launch(Some(&id)).unwrap().session.is_none());
+}
+
+#[test]
+fn a_lost_connection_is_reported_and_the_wait_goes_on() {
+    let t = tempfile::tempdir().unwrap();
+    let Some((f, c, s, _g)) = ms(t.path()) else {
+        return;
+    };
+    f.set("polls", json!([]));
+    f.set("drop", json!(["/ms/token"]));
+    let (task, events) = login(&c, &s);
+    assert_eq!(task.state(), "done", "{}", task.to_value());
+    assert_eq!(events.first().unwrap()["state"], "retrying");
+    assert_eq!(events.last().unwrap()["state"], "done");
 }

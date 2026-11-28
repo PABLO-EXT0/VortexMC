@@ -1905,10 +1905,10 @@
   "kind": "test",
   "source": "tests/test_microsoft_flows.py",
   "phase": "4a",
-  "status": "todo",
-  "rust_path": "crates/vx-game/tests/accounts.rs",
-  "test": null,
-  "notes": "device flow and error kinds ported; the MBI_SSL route is covered only by the Python suite",
+  "status": "done",
+  "rust_path": "crates/vx-game/src/accounts",
+  "test": "docs/rust-rewrite/cases/test_microsoft_flows.json",
+  "notes": "every Python case is mapped to a Rust test, or n/a with a reason, in docs/rust-rewrite/cases/test_microsoft_flows.json (tools/rust_ledger/check_cases.py)",
   "shape": {
    "functions": [
     "test_failures_name_their_state_and_save_nothing",
@@ -2208,10 +2208,10 @@
   "kind": "test",
   "source": "tests/test_owner_gate.py",
   "phase": "4a",
-  "status": "todo",
-  "rust_path": "crates/vx-game/tests/accounts.rs",
-  "test": null,
-  "notes": "gate on/off, owner/no owner, offline reason ported; multi-account lending cases not ported",
+  "status": "done",
+  "rust_path": "crates/vx-game/src/accounts/sessions.rs",
+  "test": "docs/rust-rewrite/cases/test_owner_gate.json",
+  "notes": "every Python case is mapped to a Rust test, or n/a with a reason, in docs/rust-rewrite/cases/test_owner_gate.json (tools/rust_ledger/check_cases.py)",
   "shape": {
    "functions": [
     "test_refused_token_is_renewed_once_for_the_gate",
