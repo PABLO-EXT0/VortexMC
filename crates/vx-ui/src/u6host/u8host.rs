@@ -5,7 +5,8 @@
 
 use super::*;
 use crate::pages::hz::{
-    channel, config, discover as hzd, mods, pack, prepare, project, runtime, server, sets, updates,
+    self, channel, config, discover as hzd, mods, overview, pack, prepare, project, runtime,
+    server, sets, updates,
 };
 use std::collections::BTreeMap;
 
@@ -14,6 +15,11 @@ type Q = BTreeMap<String, String>;
 pub(super) struct RuntimeCtl {
     rt: runtime::Runtime,
     server: server::Server,
+    // the VortexMC layout's Overview: every Horizon instance, disk use (measured after the first draw) and why the
+    // download could not be reached
+    entries: Option<Vec<overview::Entry>>,
+    disk: Option<Value>,
+    unreachable: Option<String>,
 }
 
 pub(super) struct ModsCtl {
@@ -85,6 +91,9 @@ impl Host {
         let ctl = Arc::new(Mutex::new(RuntimeCtl {
             rt: runtime::Runtime::new(q.get("tab").map_or("runtime", String::as_str)),
             server: server::Server::default(),
+            entries: None,
+            disk: None,
+            unreachable: None,
         }));
         self.st.lock().unwrap().page = PageCtl::Hz(Hz::Runtime(ctl));
         self.refresh_hz(gen, true);
@@ -235,6 +244,15 @@ impl Host {
         let tasks = st.tasks.clone();
         let sn = match ctl {
             Hz::Runtime(c) => {
+                let unified = crate::u6host::unified();
+                let draw = |g: &RuntimeCtl| {
+                    let mut sn = runtime_view(g, unified, &info, &st.accounts, &tasks);
+                    if g.rt.tab != "server" && crate::layouts::layout_of(st.ui()) == "leatherlayout"
+                    {
+                        self.leather_mods(&mut sn);
+                    }
+                    sn
+                };
                 let mut g = c.lock().unwrap();
                 if load {
                     if let Err(e) = g.rt.load(self.api.as_ref()) {
@@ -246,14 +264,21 @@ impl Host {
                         g.server.draw(self.api.as_ref(), ui.as_ref());
                     }
                 }
-                let mut sn = runtime::snap(&g.rt, &info, &st.accounts, &tasks);
-                if g.rt.tab == "server" {
-                    sn.rows.retain(|r| r.col == 0); // the plate and the tabs stay; the builds go
-                    g.server.fill(&mut sn);
-                } else if crate::layouts::layout_of(st.ui()) == "leatherlayout" {
-                    self.leather_mods(&mut sn);
+                if load && unified && g.rt.tab != "server" {
+                    // reading the instances and measuring the disk take a while: neither holds the page's lock
+                    drop(g);
+                    let list = overview::gather(self.api.as_ref())
+                        .map_err(|e| hz::fail(ui.as_ref(), &e))
+                        .unwrap_or_default();
+                    g = c.lock().unwrap();
+                    g.entries = Some(list);
+                    self.set_snap(gen, draw(&g));
+                    drop(g);
+                    let disk = self.api.call("get_storage_usage", vec![]).ok();
+                    g = c.lock().unwrap();
+                    g.disk = disk;
                 }
-                sn
+                draw(&g)
             }
             Hz::Project(c) => c.lock().unwrap().snap(),
             Hz::Discover(c) => {
@@ -313,8 +338,31 @@ impl Host {
                 }
                 ("toolbar" | "row.update", "update" | "plate") => {
                     let status = c.lock().unwrap().rt.status.clone().unwrap_or(Value::Null);
-                    runtime::update(api.as_ref(), ui.as_ref(), &status);
+                    if crate::u6host::unified() {
+                        // a source that does not answer stays on the page, not in a passing toast
+                        let failed = runtime::try_update(api.as_ref(), ui.as_ref(), &status).err();
+                        c.lock().unwrap().unreachable = match failed {
+                            Some(e) if matches!(e.code.as_str(), "network" | "rate_limited") => {
+                                Some(e.message)
+                            }
+                            Some(e) => {
+                                hz::fail(ui.as_ref(), &e);
+                                None
+                            }
+                            None => None,
+                        };
+                    } else {
+                        runtime::update(api.as_ref(), ui.as_ref(), &status);
+                    }
                 }
+                ("row.open", iid) => (self.go)(&format!(
+                    "#/instance?id={}",
+                    crate::pages::discover::enc(iid)
+                )),
+                ("row.content", iid) => (self.go)(&format!(
+                    "#/instance?id={}&tab=mods",
+                    crate::pages::discover::enc(iid)
+                )),
                 ("toolbar", "prepare") | ("row.prepare", _) => {
                     runtime::prepare_again(api.as_ref(), ui.as_ref())
                 }
@@ -778,6 +826,50 @@ pub(super) fn mods_snap_of(
     mods_snap(&g, &BTreeMap::new(), tasks)
 }
 
+/// The runtime page's snapshot; the VortexMC layout (`unified`) arranges it as Overview and Dedicated server.
+fn runtime_view(
+    g: &RuntimeCtl,
+    unified: bool,
+    info: &Value,
+    accounts: &Value,
+    tasks: &BTreeMap<String, Value>,
+) -> crate::pages::snap::Snap {
+    let mut sn = runtime::snap(&g.rt, info, accounts, tasks);
+    if g.rt.tab == "server" {
+        sn.rows.retain(|r| r.col == 0); // the plate and the tabs stay; the builds go
+    }
+    if unified {
+        overview::arrange(&mut sn, &g.rt, g.entries.as_deref(), g.disk.as_ref());
+        sn.notices
+            .extend(g.unreachable.as_deref().map(overview::unreachable));
+    }
+    if g.rt.tab == "server" {
+        g.server.fill(&mut sn);
+    }
+    sn
+}
+
+/// tests/layout.rs: the VortexMC Horizon page on `tab`, from the controllers and view code the running app uses.
+pub(super) fn page_snap_of(
+    api: &dyn Api,
+    ui: &dyn Ui,
+    tab: &str,
+    unreachable: Option<&str>,
+) -> crate::pages::snap::Snap {
+    let mut g = RuntimeCtl {
+        rt: runtime::Runtime::new(tab),
+        server: server::Server::default(),
+        entries: overview::gather(api).ok(),
+        disk: api.call("get_storage_usage", vec![]).ok(),
+        unreachable: unreachable.map(String::from),
+    };
+    g.rt.load(api).expect("horizon_status");
+    g.server.ready = true;
+    g.server.draw(api, ui);
+    let accounts = json!({"accounts": []});
+    runtime_view(&g, true, &Value::Null, &accounts, &BTreeMap::new())
+}
+
 /// The Horizon instance's page: the channel card, and for Native the build panel, updates, mods, sets and configs.
 fn mods_snap(
     g: &ModsCtl,
@@ -816,6 +908,9 @@ fn mods_snap(
     sn.notices.extend(n);
     sn.rows.extend(card(rows));
     let mut mods_card = vec![RowSpec::header(&crate::i18n::t("common.mods"))];
+    if crate::u6host::unified() {
+        sn.toolbar = mods::quiet_acts(std::mem::take(&mut sn.toolbar));
+    }
     if let Some(v) = &g.mods.view {
         let bar = updates::bar(v);
         let mut r = RowSpec::row("updates-bar", &bar.ready.clone().unwrap_or_default());

@@ -2093,15 +2093,41 @@ pub fn route_changed(route_id: &str, query: &std::collections::BTreeMap<String, 
     }
 }
 
-/// A page inside the instance page shows no heading, way back or tabs of its own: the instance page has them.
+/// A page inside the instance page shows no heading, way back or tabs of its own: the instance page has them. The
+/// VortexMC packs page keeps its "Resource packs · 3" line as the heading of its card, like the Mods card.
 fn embedded_snap(snap: &Snap) -> Snap {
+    let (heading, subheading) = if unified() && snap.page == "packs" {
+        let (a, b) = snap
+            .subheading
+            .split_once(" · ")
+            .unwrap_or((&snap.subheading, ""));
+        (a.to_string(), b.to_string())
+    } else {
+        Default::default()
+    };
     Snap {
-        heading: String::new(),
-        subheading: String::new(),
+        heading,
+        subheading,
         back_label: String::new(),
         tabs: vec![],
         ..snap.clone()
     }
+}
+
+/// tests/layout.rs: the Horizon page on `tab` ("runtime" or "server"), with the unreachable-download message if given.
+#[doc(hidden)]
+pub fn draw_horizon(
+    win: &AppWindow,
+    api: Arc<dyn Api>,
+    ui: Arc<dyn Ui>,
+    tab: &str,
+    unreachable: Option<&str>,
+    w: f32,
+    h: f32,
+) {
+    let snap = u8host::page_snap_of(api.as_ref(), ui.as_ref(), tab, unreachable);
+    u6view::apply(win, &snap, 0.0, w, h, &mut Icons::default());
+    win.global::<U6Data>().set_embedded(false);
 }
 
 /// tests/layout.rs: the page inside the Content tab `tab`, from the controllers and view code the running app uses.

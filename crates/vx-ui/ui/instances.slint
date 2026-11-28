@@ -552,13 +552,15 @@ export component FieldView inherits Rectangle {
     property <bool> rule: root.setting ? (!Skin.prism && !(root.f.kind == "actions" && root.f.on) && root.f.kind != "head" && root.f.kind != "note" && root.f.kind != "button" && root.f.kind != "buttons" && root.f.kind != "kv" && root.f.kind != "swatches" && root.f.kind != "banner" && root.prev != "head" && root.prev != "note" && root.prev != "banner" && root.prev != "button" && root.prev != "buttons" && root.prev != "kv")
         : (root.sheet && root.f.kind != "head" && root.f.kind != "note" && root.f.kind != "button" && root.f.kind != "banner" && root.f.kind != "actions");
     property <bool> tight: (root.f.kind == "actions" && root.f.on) || root.f.kind == "token" || root.f.kind == "tiles";
+    // the VortexMC instance Settings: a sheet in columns; its rows sit close under their hairlines
+    property <bool> dense: root.sheet && root.setting;
     height: self.preferred-height;
     // the gap above a Settings row (.card > * + *, .setting + .setting); a list row (actions) is flush, padded inside
-    property <length> gap: root.flush ? 0px : root.setting && root.f.kind != "head" && !((root.f.kind == "actions" || root.f.kind == "token") && root.rule) ? ((root.f.kind == "kv" && root.prev == "kv") || root.tight ? Theme.space-1 : Skin.prism ? 4px : Theme.space-3) : 0px;
+    property <length> gap: root.flush || root.dense ? 0px : root.setting && root.f.kind != "head" && !((root.f.kind == "actions" || root.f.kind == "token") && root.rule) ? ((root.f.kind == "kv" && root.prev == "kv") || root.tight ? Theme.space-1 : Skin.prism ? 4px : Theme.space-3) : 0px;
     if root.rule: Rectangle { x: 0px; y: root.gap; width: parent.width; height: 1px; background: Skin.rule; }
     VerticalLayout {
-        padding-top: root.gap + (root.sheet || (root.setting && (root.rule || (root.f.kind == "actions" && !root.tight))) ? (root.f.kind == "token" ? Theme.space-2 : Theme.space-3) : 0px);
-        padding-bottom: root.sheet || (root.setting && root.f.kind == "actions" && !root.tight) ? Theme.space-3 : root.f.kind == "token" ? Theme.space-2 : 0px;
+        padding-top: root.dense ? 6px : root.gap + (root.sheet || (root.setting && (root.rule || (root.f.kind == "actions" && !root.tight))) ? (root.f.kind == "token" ? Theme.space-2 : Theme.space-3) : 0px);
+        padding-bottom: root.dense ? 6px : root.sheet || (root.setting && root.f.kind == "actions" && !root.tight) ? Theme.space-3 : root.f.kind == "token" ? Theme.space-2 : 0px;
         spacing: Theme.space-2;
         if root.f.kind == "head": Title { text: root.f.label; }
         if root.f.kind == "note": Dim { text: root.f.label; }
@@ -1266,7 +1268,7 @@ component ShotGrid inherits Rectangle {
                     if s.has-pic: Image { source: s.pic; width: parent.width; height: parent.height; image-fit: cover; }
                     if !s.has-pic: Text { text: s.name; color: Theme.text-3; font-size: Theme.fs-xs; horizontal-alignment: center; vertical-alignment: center; wrap: word-wrap; }
                     TouchArea { mouse-cursor: pointer; clicked => { IData.act("shots", s.id, "open"); } }
-                    Check { x: 6px; y: 6px; width: 20px; bare: true; checked: s.picked; label: s.pick-label; toggled(on) => { IData.toggled("shots", s.id, on); } }
+                    Check { x: 6px; y: 6px; width: 20px; bare: true; corner: true; checked: s.picked; label: s.pick-label; toggled(on) => { IData.toggled("shots", s.id, on); } }
                 }
             }
         }

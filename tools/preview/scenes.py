@@ -9,7 +9,7 @@ sys.path.insert(0, os.path.join(os.path.dirname(os.path.abspath(__file__)), "moc
 W, H = (int(v) for v in os.environ.get("PREVIEW_SIZE", "1100x760").split("x"))
 
 LIST = {  # * = chrome and layout are right but some page text/data is still a placeholder (add it to scenes.py)
-    "vortex": ["home", "discover", "discover-target", "discover-more", "discover-versions", "discover-filters", "discover-horizon", "discover-install-to",
+    "vortex": ["horizon-unreachable", "home", "discover", "discover-target", "discover-more", "discover-versions", "discover-filters", "discover-horizon", "discover-install-to",
                "discover-refused", "discover-refused-loader", "discover-horizon-alert", "instances", "accounts", "settings", "horizon", "horizon_server", "horizon_mods", "icon"] + ["instance-" + p for p in "overview mods horizon resourcepacks shaderpacks datapacks datapacks-empty worlds screenshots servers console health settings appearance icon".split()],
     "crit": ["u6dialog", "u6trust", "instances", "addons", "new", "discover", "horizon", "horizon_rows", "horizon_server", "horizon_mods", "icon", "home*", "accounts*", "settings*"],
     "leather": ["u6dialog", "instances", "addons", "discover", "horizon", "horizon_rows", "horizon_server", "horizon_mods", "icon", "home*", "accounts*", "settings*"],
@@ -150,7 +150,7 @@ def vortex_home():
         "home-figure-on": True, "home-figure": player, "launch-label": "Launch",
         "week-title": "Played this week", "week-total": "11 h", "week-bars": [0.35, 0.6, 0.2, 0.8, 0.5, 1.0, 0.7],
         "mods-title": "Mods installed", "mods-count": "214", "mods-line": "3 updates ready", "mods-ok": True, "mods-button": "Update all",
-        "recent-title": "Recent", "recent-all": "All 7 →", "recent": tiles,
+        "recent-title": "Recent", "recent-all": "All 7", "recent": tiles,
         "news-title": "What's new in 1.2.0", "log-date": "Nov 27, 2026",
         "log-notes": [blank("NoteRow", text=t) for t in
                       ["A new native window: it starts faster and idles at about 70 MB of memory.",
@@ -528,6 +528,7 @@ def card_of(rows, col=0):
         r["_col"] = col
     return rows
 
+VORTEX = True  # set by scene(): the header rule above is the VortexMC layout's
 def layout_rows(rows, w):
     wide = w >= 820
     SIDE_W, GAP = 300, 12
@@ -550,7 +551,7 @@ def layout_rows(rows, w):
             h = {"header": 36, "note": 44, "tabs": 68}.get(k, 76)
         else:
             if k == "log": c = min(280, 16 * (r["mono"].count("\n") + 1) + 16)
-            elif k == "header": c = 20
+            elif k == "header": c = 28 if r["acts"] and VORTEX else 20
             elif k == "note": c = 18 * _lines(r["title"], iw, 14)
             elif k == "track": c = 28
             else:
@@ -578,7 +579,7 @@ def layout_rows(rows, w):
 def _hz_page(layout, rows, heading="", sub="", toolbar=None, notices=None, tab=""):
     pad = 32 if layout != "prism" else 16
     rail = {"vortex": 0, "crit": 80, "leather": 208, "xmcl": 80}.get(layout, 0)
-    w = min(1100, W - rail - pad * 2)
+    w = W - 48 if layout == "vortex" else min(1100, W - rail - pad * 2)
     rows, total = layout_rows(rows, w)
     d = {"u6-visible": True, "U6Data": {"page": "horizon", "heading": heading, "subheading": sub, "state": "ready", "rows": rows, "rows-total": total,
                                          "toolbar": toolbar or [], "notices": notices or []}, "IData": {"page": ""}}
@@ -632,6 +633,58 @@ def hz_mods(layout):
     rows += card_of(mods)
     d = _hz_page(layout, rows, "Survival Horizon", "Horizon", [act("add", "Add mods", "plus", "primary"), act("export", "Export as .hpack", "package", "secondary")])
     d["U6Data"]["page"] = "horizon"
+    return d
+
+def vortex_horizon(layout, tab="runtime", gone=False):
+    ready = not gone
+    rows = []
+    tabs = [blank("TabInfo", id=i, text=t, count=0) for i, t in [("runtime", "Overview"), ("server", "Dedicated server")]]
+    notices = []
+    if gone:
+        notices = [blank("U6Notice", kind="warning", title="Horizon's download is not available",
+                         body="VortexMC could not get the current build. Builds already installed keep working. Try again later. (Could not reach api.github.com: server replied 404)")]
+    if tab == "runtime":
+        steps = [("done", "Microsoft account"), ("now" if gone else "done", "Install"), ("todo" if gone else "done", "Prepare"), ("todo" if gone else "now", "Play")]
+        acts = [act("update", "Install Horizon", "", "primary")] if gone else [act("update", "Check for a new build", "", "secondary"), act("prepare", "Prepare again", "", "ghost")]
+        plate = [hrow("plate", "Set up Horizon" if gone else "Horizon is ready", acts=acts), hrow(kind="track", badges=[badge(k, l) for k, l in steps])]
+        if ready:
+            plate.append(hrow(kind="note", title="The tools for Native builds are ready."))
+        rows += card_of(plate)
+        inst = [hrow("hdr", "Horizon instances", kind="header", acts=[act("instances", "Instances", "", "ghost")])]
+        if gone:
+            inst.append(hrow(kind="note", title="No Horizon instances yet. Make one on the Instances page."))
+        else:
+            for key, name, sub_, bs, desc, a in [
+                ("a", "Horizon Native", "Native · Minecraft 26.3 · Horizon a1b2c3d · 3 mods on · 1 update", [("warn", "Needs rebuild"), ("bad", "1 problem")], "These native mods cannot build together", "content"),
+                ("b", "Skyblock Rust", "Native · Minecraft 26.3 · Horizon a1b2c3d · 1 mod on", [("ok", "Up to date")], "", "open"),
+                ("c", "Daily Nightly", "Nightly · Minecraft 26.3 · Nightly 2026-11-03 · Mods off on Nightly", [("ok", "Prepared"), ("warn", "2 warnings")], "Low memory · 2 Java mod files in a Horizon instance", "open")]:
+                inst.append(hrow(key, name, desc=sub_, sub=desc, letter=name[0], tint={"a": "#f0b040", "b": "#5ca8f0", "c": "#60c478"}[key], badges=[badge(k, t) for k, t in bs],
+                                 acts=[act(a, "Open Content" if a == "content" else "Open", "", "secondary")]))
+        rows += card_of(inst, col=1)
+        b = [hrow("bh", "Installed builds", kind="header")]
+        if gone:
+            b.append(hrow(kind="note", title="Installs the current signed Nightly and prepares it."))
+        else:
+            for i, (t, pre) in enumerate([("Nightly 2026-11-03", True), ("Nightly 2026-10-27", False)]):
+                b.append(hrow(f"b{i}", t, sub="Horizon a1b2c3d · Minecraft 26.3 · Launch API 4",
+                              badges=([badge("accent", "Newest")] if i == 0 else []) + [badge("ok" if pre else "", "Prepared" if pre else "Not prepared")],
+                              acts=[act("remove", "", "trash-2", "ghost", a11y="Remove")]))
+        rows += card_of(b, col=1)
+        rows.append(dict(hrow("n", "Game files come straight from Mojang; nothing is bundled.", kind="note", card=0), _col=1))
+        disk = [hrow("dh", "Disk use", kind="header")] + [hrow(f"d{i}", t, sub=s_) for i, (t, s_) in enumerate(
+            [("Builds, tools and server", "0 B" if gone else "6.4 GB"), ("Horizon instances", "0 B" if gone else "1.2 GB"), ("Free on this disk", "39.0 GB")])]
+        rows += card_of(disk, col=2)
+        lim = [hrow("lh", "What Horizon supports", kind="header")] + [hrow(f"l{i}", t, sub=s_) for i, (t, s_) in enumerate(
+            [("Multiplayer", "Horizon needs a signed-in Microsoft account that owns Minecraft."), ("Java mods", "Fabric, Quilt, Forge and NeoForge mods do not run on Horizon."), ("Horizon mods", "Native and content mods go on an instance's Content tab.")])]
+        rows += card_of(lim, col=2)
+    else:
+        head = hrow("server-state", "Running, 20 TPS", badges=[badge("ok", "Running, 20 TPS")],
+                    acts=[act("stop", "Stop", "square", "secondary"), act("restart", "Restart", "refresh-cw", "secondary"), act("refresh", "", "refresh-cw", "ghost", a11y="Refresh"), act("delete-server", "Delete server", "trash-2", "danger-quiet")])
+        log = hrow(kind="log", mono="\n".join(f"[12:0{i}:1{i}] [Server thread/INFO]: " + m for i, m in enumerate(
+            ["Starting minecraft server version 26.3", "Loading properties", 'Preparing level "world"', 'Done (3.214s)! For help, type "help"'])))
+        rows += card_of([head, log])
+    d = _hz_page(layout, rows, "Horizon", "A community rewrite of Minecraft: Java Edition, in Rust.", [], notices)
+    d["U6Data"].update({"tabs": tabs, "tab": tab})
     return d
 
 def icon_dialog(layout):
@@ -688,7 +741,7 @@ def inst_page(tab, horizon=False):
     out = os.path.join(CACHE, "home")
     os.makedirs(out, exist_ok=True)
     scene_ = "horizon" if horizon else "survival"
-    bw, bh = W - 48, 112 if H - 64 < 620 else 148
+    bw, bh = W - 48, 88 if H - 64 < 560 else 112 if H - 64 < 620 else 148
     banner = os.path.join(out, f"inst-{scene_}-{bw}x{bh}.png")
     art.rounded(art.scrim(art.scene(scene_, bw, bh, art.SEEDS[scene_], 0.62), "y", "#0c0f15", [(0, 0.55), (0.01, 0.55), (1, 0.94)]), 14).save(banner)
     group = next(g for g in INST_TABS if tab in g[2])
@@ -754,20 +807,26 @@ def i_horizon(layout):
     for i, (name, kind) in enumerate(MODS[:5]):
         mods.append(hrow(f"m{i}.hmod", name, sub=f"Registry · Author{i} · {4 + i} KB", **{"thumb": mod_icon(i), "has-thumb": True}, toggle="on" if i != 2 else "off", **{"toggle-label": f"Turn on {name}"},
                          badges=[badge("ok", "Signed") if i % 2 == 0 else badge("warn", "Unsigned")],
-                         acts=[act("details", "", "info", "ghost", a11y="Details"), act("reveal", "", "folder", "ghost", a11y="Show"), act("remove", "", "trash-2", "ghost", a11y="Delete")]))
+                         acts=[act("details", "", "info", "ghost", a11y="Details"), act("reveal", "", "folder", "ghost", a11y="Show"), act("remove", "Delete", "trash-2", "ghost", a11y="Delete")]))
     rows += card_of(mods)
     rows, total = layout_rows(rows, _wide())
     d["U6Data"] = {"page": "horizon", "embedded": True, "state": "ready", "rows": rows, "rows-total": total,
-                   "toolbar": [act("add", "Add mods", "plus", "primary"), act("export", "Export as .hpack", "package", "secondary")]}
+                   "toolbar": [act("add", "Add mods", "compass", "secondary"), act("export", "Export as .hpack", "package", "secondary")]}
     return d
 
 def _packs(tab, names):
     d = inst_page(tab)
     rows = [hrow(f"p{i}", n, sub=s, **{"has-thumb": False}, letter=n[0], tint="#8fd3ff", toggle="on", **{"toggle-label": "Turn on " + n},
                  acts=[act("versions", "", "layers", "ghost", a11y="Versions"), act("remove", "", "trash-2", "ghost", a11y="Remove")]) for i, (n, s) in enumerate(names)]
-    rows, total = layout_rows(rows, _wide())
+    if tab == "shaderpacks":  # one shader at a time: the app has Use / Turn off buttons here, no switches (packs_snap)
+        for i, r in enumerate(rows):
+            r.update({"toggle": "", "acts": [act("off" if i == 0 else "use", "Turn off" if i == 0 else "Use", "", "secondary"), act("remove", "", "trash-2", "ghost", a11y="Remove")]})
+            if i == 0:
+                r["sub"] = "In use · " + r["sub"]
+    rows, total = layout_rows(rows, _wide() - 34)  # inside the card
     d["U6Data"] = {"page": "packs", "embedded": True, "state": "ready", "rows": rows, "rows-total": total, "field-show": True, "field-label": "Filter packs", "field-placeholder": "Filter packs",
-                   "toolbar": [act("browse", "Add from Discover", "compass", "primary"), act("add_file", "Add a file", "upload", "secondary")]}
+                   "heading": TAB_NAMES[tab], "subheading": f"{len(names)} packs" if tab == "shaderpacks" else f"{len(names)} packs · {len(names)} on",
+                   "toolbar": [act("add_file", "Add a file", "upload", "secondary"), act("browse", "Add from Discover", "compass", "secondary")]}
     return d
 
 def i_resourcepacks(layout):
@@ -831,9 +890,11 @@ def i_console(layout):
 
 def i_health(layout):
     d = inst_page("health")
-    f = lambda k, t, s, kind: _row(k, t, s, "triangle-alert", [_iact("fix:" + k, "Update Fabric API", "download"), _iact("ignore", "Ignore")], [(kind, "Warning" if kind == "warn" else "Problem")])
+    # each finding's button is its own fix (the app labels it from `fixes[i].label`)
+    f = lambda k, t, s, kind, fix, ic: _row(k, t, s, "triangle-alert", [_iact("fix:" + k, fix, ic), _iact("ignore", "Ignore")], [(kind, "Warning" if kind == "warn" else "Problem")])
     d["IData"].update({"health-head-title": "Health", "health-head-sub": "Checked a moment ago", "health-head-acts": [_iact("check", "Check again", "refresh-cw")],
-                       "finding-rows": [f("a", "Sodium needs a newer Fabric API", "Installed 0.110.0, needs 0.115.0 or later.", "warn"), f("b", "Two copies of Cloth Config", "Keep one of them.", "bad")],
+                       "finding-rows": [f("a", "Sodium needs a newer Fabric API", "Installed 0.110.0, needs 0.115.0 or later.", "warn", "Update Fabric API", "download"),
+                                        f("b", "Two copies of Cloth Config", "Keep one of them.", "bad", "Turn off cloth-config-15.jar", "eye-off")],
                        "repair-title": "Repair", "repair-sub": "Download damaged game files again.", "repair-rows": [_row("verify", "Verify files", "Compare every file with its checksum.", acts=[_iact("run", "Verify")])], "repair-bar": -1})
     return d
 
@@ -845,8 +906,9 @@ def i_settings(layout):
 
 def i_appearance(layout):
     d = inst_page("appearance")
-    d["IData"]["appearance-groups"] = [blank("IGroup", title="Icon and name", fields=[_field("button", "Change icon"), _field("button", "Rename")]),
-                                       blank("IGroup", title="Look", fields=[_field("switch", "Use a look of its own while this instance is open")])]
+    # as render_appearance builds it with no look of its own (Change icon and Rename live in the header's "..." menu)
+    d["IData"]["appearance-groups"] = [blank("IGroup", title="Appearance", fields=[_field("switch", "Custom look", hint="Give this instance a look of its own while its page is open."), _field("select", "Preset", options=["Same as the launcher"], current=0)]),
+                                       blank("IGroup", title="Share", fields=[_field("note", "Import a look somebody shared with you."), _field("text", "Import a look", placeholder="Path to a .vxlook file")])]
     return d
 
 def i_icon(layout):
@@ -867,7 +929,8 @@ INSTANCE_PAGES = {"instance-" + k: f for k, f in [("overview", i_overview), ("mo
     ("datapacks", i_datapacks), ("datapacks-empty", i_datapacks_empty), ("worlds", i_worlds), ("screenshots", i_screenshots), ("servers", i_servers), ("console", i_console),
     ("health", i_health), ("settings", i_settings), ("appearance", i_appearance), ("icon", i_icon)]}
 
-PAGES = {"leather_servers": leather_servers, "horizon": hz_runtime, "horizon_rows": horizon_rows, "horizon_server": hz_server, "horizon_mods": hz_mods, "icon": icon_dialog, "leather_horizon": leather_horizon,
+PAGES = {"vortex_horizon": vortex_horizon, "vortex_horizon_server": lambda l: vortex_horizon(l, "server"), "vortex_horizon-unreachable": lambda l: vortex_horizon(l, gone=True),
+         "leather_servers": leather_servers, "horizon": hz_runtime, "horizon_rows": horizon_rows, "horizon_server": hz_server, "horizon_mods": hz_mods, "icon": icon_dialog, "leather_horizon": leather_horizon,
          "u6dialog": u6_dialog, "u6trust": u6_trust, "xmcl_home": xmcl_home, "xmcl_discover": xmcl_discover, "crit_new": crit_new, "prism_instances": prism_instances, "addons": addons_dialog,
          "settings": settings, "home": home, "discover": discover, "instances": instances, "accounts": accounts,
          "discover-target": discover_target, "discover-more": discover_more, "discover-versions": discover_versions,
@@ -902,10 +965,12 @@ def theme_overrides(name):
     return {"Theme": th, "LayoutTheme": lt, "Skin": skin}
 
 def scene(layout, page):
-    titles = {**{"discover-" + k: "Discover" for k in ("filters", "horizon", "install-to", "refused", "refused-loader", "horizon-alert")}, "home": "Home", "discover": "Discover", "instances": "Instances", "accounts": "Accounts", "settings": "Settings", "discover-target": "Discover", "discover-more": "Discover", "discover-versions": "Discover", "icon": "Instances", "horizon": "Horizon"}
+    global VORTEX
+    VORTEX = layout == "vortex"
+    titles = {**{"discover-" + k: "Discover" for k in ("filters", "horizon", "install-to", "refused", "refused-loader", "horizon-alert")}, "home": "Home", "discover": "Discover", "instances": "Instances", "accounts": "Accounts", "settings": "Settings", "discover-target": "Discover", "discover-more": "Discover", "discover-versions": "Discover", "icon": "Instances", "horizon": "Horizon", **({"horizon_server": "Horizon"} if layout == "vortex" else {}), "horizon-unreachable": "Horizon"}
     if page.startswith("instance-"):
         titles[page] = "Instance"
-    base = {**({page: "instances"} if page.startswith("instance-") else {}), **{"discover-" + k: "discover" for k in ("filters", "horizon", "install-to", "refused", "refused-loader", "horizon-alert")}, "u6trust": "instances", "u6dialog": "instances", "horizon_rows": "horizon"}.get(page, page)
+    base = {**({page: "instances"} if page.startswith("instance-") else {}), **{"discover-" + k: "discover" for k in ("filters", "horizon", "install-to", "refused", "refused-loader", "horizon-alert")}, "u6trust": "instances", "u6dialog": "instances", "horizon_rows": "horizon", "horizon-unreachable": "horizon", **({"horizon_server": "horizon"} if layout == "vortex" else {})}.get(page, page)
     d = LAYOUTS.get(layout, vortex)(base, titles.get(base, base.replace("_", " ").capitalize()))
     fn = PAGES.get(layout + "_" + page) or PAGES.get(page)
     if fn:

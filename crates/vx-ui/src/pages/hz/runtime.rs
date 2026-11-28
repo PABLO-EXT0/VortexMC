@@ -113,27 +113,33 @@ pub fn plate_acts(status: &Value, busy: bool) -> Vec<ActSpec> {
     v
 }
 
-/// The update button: ask for the latest build; say so when it is already current, else install it.
+/// The update button, a failure as a toast.
 pub fn update(api: &dyn Api, ui: &dyn Ui, status: &Value) {
-    let fresh = st(status, "step") != "ready";
-    let run = || -> Result<(), crate::bridge::ApiError> {
-        let latest = api.call("horizon_check_update", vec![])?;
-        if bo(&latest, "installed") && !fresh {
-            ui.toast(
-                ToastKind::Success,
-                &tw(
-                    "horizon.title_is_the_current_build",
-                    &[("title", st(&latest, "title"))],
-                ),
-            );
-        } else {
-            api.call("horizon_install", vec![])?;
-        }
-        Ok(())
-    };
-    if let Err(e) = run() {
+    if let Err(e) = try_update(api, ui, status) {
         fail(ui, &e);
     }
+}
+
+/// Ask for the latest build; say so when it is already current, else install it.
+pub fn try_update(
+    api: &dyn Api,
+    ui: &dyn Ui,
+    status: &Value,
+) -> Result<(), crate::bridge::ApiError> {
+    let fresh = st(status, "step") != "ready";
+    let latest = api.call("horizon_check_update", vec![])?;
+    if bo(&latest, "installed") && !fresh {
+        ui.toast(
+            ToastKind::Success,
+            &tw(
+                "horizon.title_is_the_current_build",
+                &[("title", st(&latest, "title"))],
+            ),
+        );
+    } else {
+        api.call("horizon_install", vec![])?;
+    }
+    Ok(())
 }
 
 pub fn prepare_again(api: &dyn Api, ui: &dyn Ui) {

@@ -423,7 +423,7 @@ export component Field inherits Rectangle {
                 y: (ti.has-focus || root.text != "") ? 2px : (parent.height - self.height) / 2;
                 animate y, font-size { duration: Theme.dur-2; easing: ease-out; }
             }
-            if !root.float && root.text == "": Text { text: root.placeholder; x: 0; horizontal-alignment: left; color: Theme.text-3; y: (parent.height - self.height) / 2; }
+            if !root.float && root.text == "": Text { text: root.placeholder; x: 0; width: parent.width; overflow: elide; horizontal-alignment: left; color: Theme.text-3; y: (parent.height - self.height) / 2; }
             ti := TextInput {
                 text <=> root.text;
                 enabled: !root.disabled;
@@ -625,7 +625,11 @@ export component Check inherits Rectangle {
     in property <bool> radio: false;
     // a list row's tick: the label is only its accessible name
     in property <bool> bare: false;
+    // a tick laid over a picture stays in its corner instead of centring in its height
+    in property <bool> corner: false;
     callback toggled(bool);
+    // the VortexMC layout draws a larger box with the tick centred in it
+    property <bool> modern: !(Skin.prism || Skin.xmcl || Skin.crit || Skin.leather);
     opacity: root.disabled ? 0.45 : 1;
     accessible-role: AccessibleRole.checkbox;
     accessible-label: root.label;
@@ -636,16 +640,16 @@ export component Check inherits Rectangle {
         spacing: Theme.space-2;
         // Prism (Settings.png): a dark box with a pale tick, a dark disc with a grey dot; the accent only on the row
         Rectangle {
-            width: Skin.prism ? 13px : 18px;
-            height: Skin.prism ? 13px : 18px;
-            y: Skin.prism ? 2px : 1px;
-            border-radius: root.radio ? self.height / 2 : Skin.prism ? 0px : 5px;
-            border-width: Skin.prism && root.radio ? 0phx : 1phx;
+            width: Skin.prism ? 13px : root.modern && !root.radio ? 20px : 18px;
+            height: self.width;
+            y: Skin.prism ? 2px : root.modern && root.bare && !root.corner ? (parent.height - self.height) / 2 : root.modern && !root.radio ? 0px : 1px;
+            border-radius: root.radio ? self.height / 2 : Skin.prism ? 0px : root.modern ? 6px : 5px;
+            border-width: Skin.prism && root.radio ? 0phx : root.modern && !root.radio ? 1.5px : 1phx;
             // an empty box of the VortexMC layout needs a rim that can be seen on a card (WCAG 3:1)
             border-color: Skin.prism ? Theme.border : (root.checked || root.indeterminate) ? Theme.accent : Skin.xmcl || Skin.crit || Skin.leather ? Theme.border : Theme.text-3;
             background: Skin.prism ? Theme.bg : (root.checked || root.indeterminate) && !root.radio ? Theme.accent : Theme.surface-1;
-            if root.checked && !root.radio: Icon { name: "check"; plain: true; size: Skin.prism ? 11px : 14px; tint: Skin.prism ? Theme.text-1 : Theme.on-accent; x: 1px; y: 1px; }
-            if root.indeterminate && !root.checked: Rectangle { width: 10px; height: 2px; background: Skin.prism ? Theme.text-1 : Theme.on-accent; }
+            if root.checked && !root.radio: Icon { name: "check"; plain: true; size: Skin.prism ? 11px : 14px; tint: Skin.prism ? Theme.text-1 : Theme.on-accent; x: root.modern ? (parent.width - self.width) / 2 : 1px; y: root.modern ? (parent.height - self.height) / 2 : 1px; }
+            if root.indeterminate && !root.checked: Rectangle { width: 10px; height: 2px; x: (parent.width - self.width) / 2; y: (parent.height - self.height) / 2; background: Skin.prism ? Theme.text-1 : Theme.on-accent; }
             if root.radio && root.checked: Rectangle { width: Skin.prism ? 5px : 8px; height: Skin.prism ? 5px : 8px; border-radius: self.height / 2; background: Skin.prism ? Theme.text-2 : Theme.accent; }
         }
         if !root.bare: VerticalLayout {

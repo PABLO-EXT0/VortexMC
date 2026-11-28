@@ -293,6 +293,19 @@ fn route_item(r: &Route) -> NavItem {
 
 pub const VORTEX_BAR_H: f64 = 64.0;
 
+/// Horizon publishes builds for this computer (the Horizon page's own "supported").
+// shortcut: signing in is not asked here, so a player without a licence still reaches the page that says how to unlock it
+/// The same computers as `vx_horizon::release::asset_name`.
+pub fn horizon_available() -> bool {
+    cfg!(any(
+        all(
+            target_arch = "x86_64",
+            any(windows, target_os = "linux", target_os = "macos")
+        ),
+        all(target_arch = "aarch64", target_os = "macos")
+    ))
+}
+
 /// The VortexMC top bar: the pages in the redesign's order unless the player saved their own (`ordered`), Skins before
 /// Accounts, Settings as the foot icon. A page below one of these keeps it selected.
 fn vortex_items(mut tabs: Vec<NavItem>, ordered: bool) -> (Vec<NavItem>, Vec<NavItem>) {
@@ -304,6 +317,7 @@ fn vortex_items(mut tabs: Vec<NavItem>, ordered: bool) -> (Vec<NavItem>, Vec<Nav
         "accounts",
         "settings",
     ];
+    tabs.retain(|t| t.id != "horizon" || horizon_available());
     if !ordered {
         tabs.sort_by_key(|t| ORDER.iter().position(|o| *o == t.id));
     }

@@ -65,35 +65,38 @@ component OnPicture inherits Rectangle {
 
 component Hero inherits Rectangle {
     in property <bool> short;
-    height: root.short ? 112px : 148px;
+    // a 600 px high window (about 540 px under the top bar) keeps its height for the tab below
+    in property <bool> tiny;
+    height: root.tiny ? 88px : root.short ? 112px : 148px;
     border-radius: 14px;
     clip: true;
     Image { source: IData.banner; width: 100%; height: 100%; image-fit: cover; }
     HorizontalLayout {
-        padding: Theme.space-4;
+        padding: root.tiny ? Theme.space-2 : Theme.space-4;
         spacing: Theme.space-4;
         VerticalLayout {
             alignment: end;
             Rectangle {
-                width: 80px;
-                height: 80px;
+                property <length> s: root.tiny ? 64px : 80px;
+                width: self.s;
+                height: self.s;
                 border-radius: 18px;
                 background: IData.icon-block != "" && !IData.icon-has-pic ? transparent : #171b24;
                 clip: true;
                 if IData.icon-has-pic: Image { source: IData.icon-pic; width: 100%; height: 100%; image-fit: cover; image-rendering: pixelated; }
-                if !IData.icon-has-pic && IData.icon-block != "": Image { source: IconSet.block(IData.icon-block, 80px); width: 100%; height: 100%; }
-                if !IData.icon-has-pic && IData.icon-block == "": Icon { name: IData.icon-glyph == "" ? "box" : IData.icon-glyph; size: 40px; tint: #f3f5f9; x: 20px; y: 20px; }
+                if !IData.icon-has-pic && IData.icon-block != "": Image { source: IconSet.block(IData.icon-block, parent.s); width: 100%; height: 100%; }
+                if !IData.icon-has-pic && IData.icon-block == "": Icon { name: IData.icon-glyph == "" ? "box" : IData.icon-glyph; size: 40px; tint: #f3f5f9; x: (parent.width - self.width) / 2; y: (parent.height - self.height) / 2; }
             }
         }
         VerticalLayout {
             horizontal-stretch: 1;
             min-width: 0px;
             alignment: end;
-            spacing: Theme.space-1;
+            spacing: root.tiny ? 0px : Theme.space-1;
             HorizontalLayout {
                 spacing: Theme.space-2;
                 alignment: start;
-                Text { text: IData.name; color: #ffffff; font-family: Theme.font-display; font-size: 28px; font-weight: 700; overflow: elide; vertical-alignment: center; accessible-role: text; }
+                Text { text: IData.name; color: #ffffff; font-family: Theme.font-display; font-size: root.tiny ? 20px : 28px; font-weight: 700; overflow: elide; vertical-alignment: center; accessible-role: text; }
                 if IData.channel != "": OnPicture { text: IData.channel; kind: "accent"; y: (parent.height - self.height) / 2; }
             }
             Text { text: IData.subtitle; color: #d5dae6; font-size: Theme.fs-sm; overflow: elide; }
@@ -162,7 +165,7 @@ export component VortexInstance inherits Rectangle {
         padding-top: Theme.space-3;
         padding-bottom: Theme.space-4;
         spacing: Theme.space-3;
-        Hero { short: root.height < 620px; }
+        Hero { short: root.height < 620px; tiny: root.height < 560px; }
         HorizontalLayout {
             height: 40px;
             alignment: start;

@@ -1219,7 +1219,7 @@ component HeroTile inherits Tile {
                 horizontal-stretch: 1;
                 alignment: end;
                 spacing: 4px;
-                Text { text: U4.home-eyebrow.to-uppercase(); color: Theme.accent; font-size: Theme.fs-xs; font-weight: 700; overflow: elide; }
+                Text { text: U4.home-eyebrow; color: Theme.accent; font-size: Theme.fs-sm; font-weight: 700; overflow: elide; }
                 Heading { text: U4.home-title; color: white; font-size: root.narrow ? 26px : 38px; accessible-role: text; }
                 Text { text: U4.home-meta; color: #ffffffd0; wrap: word-wrap; }
                 if U4.home-health != "": HorizontalLayout { alignment: start; Badge { text: U4.home-health; kind: U4.home-health-kind; dot: true; } }
@@ -1321,14 +1321,15 @@ component RecentTile inherits Tile {
     all := Rectangle {
         x: parent.width - self.width - 16px;
         y: 14px;
-        width: al.preferred-width + 24px;
+        width: al.preferred-width + 46px;
         height: 32px;
         border-radius: 16px;
         background: aa.has-hover ? Theme.surface-3 : transparent;
         accessible-role: button;
         accessible-label: U4.recent-all;
         accessible-action-default => { U4.inst-all-clicked(); }
-        al := Text { width: parent.width; height: parent.height; text: U4.recent-all; color: Theme.accent-text; font-size: Theme.fs-sm; font-weight: 600; horizontal-alignment: center; vertical-alignment: center; }
+        al := Text { x: 12px; width: self.preferred-width; height: parent.height; text: U4.recent-all; color: Theme.accent-text; font-size: Theme.fs-sm; font-weight: 600; vertical-alignment: center; }
+        Icon { name: "arrow-right"; size: 16px; tint: Theme.accent-text; x: parent.width - self.width - 12px; y: (parent.height - self.height) / 2; }
         aa := TouchArea { mouse-cursor: pointer; clicked => { U4.inst-all-clicked(); } }
     }
     if U4.recent.length == 0: HorizontalLayout {

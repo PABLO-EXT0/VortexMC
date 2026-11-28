@@ -24,9 +24,9 @@ use vx_ui::bridge::{ApiError, Bridge};
 use vx_ui::core::Core;
 use vx_ui::pages::dialogs::AskForm;
 use vx_ui::pages::discover::{Discover, Memory, Mount, Route};
-use vx_ui::pages::hz::project;
+use vx_ui::pages::hz::{project, server};
 use vx_ui::pages::install;
-use vx_ui::pages::port::{Api, Ask, Reply, ToastKind, Ui};
+use vx_ui::pages::port::{Api, Ask, Reply, StoreTasks, ToastKind, Ui};
 use vx_ui::pages::snap::{discover_options, discover_snap, Snap};
 use vx_ui::pages_u5;
 use vx_ui::shell::ui::{AppWindow, IData, U6Act, U6Data};
@@ -156,6 +156,14 @@ const PAGES: &[Page] = &[
     state("dialog-refused-version", &["Cancel", "Add anyway"], &[]),
     state("dialog-refused-loader", &["Close"], &[]),
     state("dialog-rebuild", &["Close", "Open instance"], &[]),
+    hz(
+        "overview",
+        &["Overview", "Dedicated server", "Check for a new build"],
+    ),
+    hz("unreachable", &["Overview", "Dedicated server"]),
+    hz("server", &["Overview", "Dedicated server", "Stop"]),
+    hz("dialog-server-setup", &["Set up server"]),
+    hz("dialog-server-delete", &["Cancel"]),
     inst("overview", &["Open Health"]),
     inst("mods", &["Mods 40", "Data packs 2"]),
     inst("horizon", &["Mods 3", "Add mods"]),
@@ -171,6 +179,18 @@ const PAGES: &[Page] = &[
     inst("appearance", &["Appearance"]),
     inst("dialog-icon", &["Grass block", "Cancel", "Use this icon"]),
 ];
+
+/// The Horizon page (VortexMC layout), its tabs and the dedicated server's two dialogs.
+const fn hz(name: &'static str, must: &'static [&'static str]) -> Page {
+    Page {
+        route: "horizon",
+        state: name,
+        must,
+        tall: &[],
+        boxes: &[],
+        allow: &[PLACEHOLDER],
+    }
+}
 
 /// The instance page's groups; `must` adds what the tab itself has to show at every size.
 const fn inst(name: &'static str, must: &'static [&'static str]) -> Page {
@@ -493,13 +513,56 @@ fn stage_instance(win: &AppWindow, state: &str, w: u32, h: u32) {
             tab,
             id,
             // the results area: the window less the page's padding, and what is left under the header and tabs
-            w as f32 - 48.0,
+            // less the packs card's padding
+            w as f32 - if tab == "mods" { 48.0 } else { 82.0 },
             h as f32 - 360.0,
         );
     }
     if state == "dialog-icon" {
         pages_u5::testing::icon_dialog(id);
     }
+}
+
+/// Put the Horizon page into `state`: its snapshot code over the scripted backend; a dialog is the one its flow asks.
+fn stage_horizon(win: &AppWindow, state: &str, w: u32, h: u32) {
+    u6view::apply_form(win, None);
+    win.global::<U6Data>().set_pick_open(false);
+    let api = Arc::new(Scripted);
+    let tab = if state.contains("server") {
+        "server"
+    } else {
+        "runtime"
+    };
+    let gone =
+        (state == "unreachable").then_some("Could not reach api.github.com: server replied 404");
+    u6host::draw_horizon(
+        win,
+        api,
+        Arc::new(Asked::default()),
+        tab,
+        gone,
+        w as f32 - 48.0,
+        h as f32 - 220.0,
+    );
+    let asked = Asked::default();
+    let mut srv = server::Server::new(true);
+    match state {
+        "dialog-server-setup" => drop(srv.ask_setup(&asked)),
+        "dialog-server-delete" => {
+            srv.folder = Some(std::path::PathBuf::from(format!(
+                "/nowhere/{LONG}/horizon/server"
+            )));
+            let tasks = StoreTasks(vx_ui::store::Store::new(AppState::default()));
+            assert!(
+                !srv.delete(&Scripted, &asked, &tasks),
+                "nothing was confirmed"
+            );
+        }
+        _ => return,
+    }
+    let ask = asked.0.lock().unwrap().take().expect("the flow asked");
+    let form = AskForm::new(ask, std::sync::mpsc::channel().0);
+    u6view::apply_form(win, Some(&form));
 }
 
 /// The grouped instance page's controller: groups and sub-tabs, counts, removing a data pack. Run from the layout
@@ -736,7 +799,18 @@ fn answer(name: &str) -> Value {
         }
         "check_mod_updates" => json!({"updates": vec![json!({}); 137]}),
         "list_home_servers" => json!([]),
-        "get_integrations" | "horizon_status" => json!({}),
+        "get_integrations" => json!({}),
+        "horizon_status" => json!({"step": "ready", "owner": true, "supported": true, "builds": [
+            {"id": "n1", "title": LONG, "horizon": "a1b2c3d", "minecraft": "26.3", "launch_api": 4, "prepared": true},
+            {"id": "n2", "title": "Nightly 2026-10-27", "horizon": "", "minecraft": "26.3", "launch_api": 4, "prepared": false}]}),
+        "horizon_server_status" => {
+            json!({"available": true, "configured": true, "phase": "running", "tps": 20.0})
+        }
+        "horizon_server_logs" => json!([LONG, "Done"]),
+        "get_paths" => json!({"data": "/nowhere"}),
+        "get_storage_usage" => {
+            json!({"free": 39_000_000_000u64, "categories": [{"key": "horizon", "size": 6_400_000_000u64}], "instances": [{"id": "hz", "size": 1_200_000_000u64}]})
+        }
         _ => json!([]),
     };
     json!({"ok": true, "data": data})
@@ -802,6 +876,8 @@ fn pages_have_nothing_overlapping_cut_off_or_outside_the_window() {
                 h.show(&ui, page.route);
                 if page.route == "instance" {
                     stage_instance(h.window(), page.state, w, hh);
+                } else if page.route == "horizon" {
+                    stage_horizon(h.window(), page.state, w, hh);
                 } else if !page.state.is_empty() {
                     stage(h.window(), page.state, w, hh);
                 }

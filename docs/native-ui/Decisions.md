@@ -891,6 +891,8 @@ Damir Sokolovsky (@heydamir), CC BY 4.0.
 - **Changed:** "Not from Modrinth or CurseForge" is no longer cut off in a mod row; "Add data packs" has the same
   compass icon as the other buttons that open Discover; the news tile writes its date out ("Nov 27, 2026") instead of
   `2026-11-27`.
+- **Found by the layout check:** a field's long placeholder (Appearance's import path at 900x600) ran out of the
+  window; placeholders now end in an ellipsis in every layout.
 - **Preview data only:** Home's recent tiles show the new icon tiles the app draws; the "..." menu and versions scenes
   use the current Discover; the light themes set the ink on red buttons as the app does.
 - **Suggested, not applied (would change the approved look or shared code):** "Continue playing" in sentence case; an
@@ -898,3 +900,41 @@ Damir Sokolovsky (@heydamir), CC BY 4.0.
   `content_height`, stage 5); a shorter header on 600 px high windows; one toolbar style for Resource packs / Shaders
   and Mods / Data packs; the same row style and "Add mods" icon on Horizon's mods as on Java mods; Appearance's two
   buttons in one row.
+
+## 2026-11-28 Redesign stage 4: the Horizon page (`claude/redesign-stage4-14c399`)
+Page pattern: Dashboard with two tabs. VortexMC layout only (`u6host::unified()`); Prism, XMCL, Crit and Leather keep
+their Horizon pages, and 88 preview shots of them (dark and light) are pixel-identical to stage 3.
+- **Overview** (`pages/hz/overview.rs`, arranged over `runtime::snap`): setup card (buttons, track, whether the tools for
+  Native builds are there or what is missing), one row per Horizon instance (build state, the worse of the problem and
+  warning counts, channel, Minecraft, commit or Nightly, mods on, updates, the two worst findings, Open or Open
+  Content), installed builds, disk use (Horizon folder, Horizon instances, free; measured after the first draw) and
+  the limits. It calls `list_instances`, `horizon_native_view`, `check_health` and `get_storage_usage`: no download and
+  no build.
+- **Dedicated server:** the same server card and calls. The setup card shows on this tab only while no build is
+  prepared.
+- **Unreachable download:** a failed "Install" / "Check for a new build" with a network error stays on the page as a
+  warning ("Horizon's download is not available" with the reason) until the next attempt. Trusted sources are
+  unchanged. On 2026-11-28 `api.github.com/repos/horizon-rust/horizon` and its nightly release, `horizon-mods` and
+  `horizon-rust.github.io/horizon-mods/index.json` answered 404; the organisation itself answered 200.
+- **Top bar:** Horizon shows only on computers Horizon publishes builds for (`layouts::horizon_available`). Signing in
+  is not asked: the page is where a player without a licence learns how to unlock it.
+- **Switches:** an on/off row of the Content tabs is the same switch as a Java mod's (resource packs, Horizon mods). The
+  shader tab has no tick box in the app (Use / Turn off). Selection ticks stay check boxes, 20 px with the tick
+  centred. The build option with a hint ("isolate") and dialog confirmations stay check boxes.
+- **Content tabs:** resource packs and shaders are one card with heading, count and buttons, like Mods and Data packs. A
+  Horizon instance keeps "Add mods" and "Export" in the toolbar above its cards (always in reach), now the size of the
+  other tabs' buttons; "Add mods" is secondary with the compass icon: Rebuild is the only primary button. Its mod rows look like Java mod rows.
+- **Other approved fixes:** instance Settings and Appearance rows are tighter; "Continue playing" in sentence case; an
+  arrow icon after "All 7"; the instance header is 88 px under 560 px of page height.
+- **Preview data only:** "Update Fabric API" on "Two copies of Cloth Config" and Appearance's "Change icon" / "Rename"
+  buttons were mock data in `tools/preview/scenes.py`; the app labels each finding's button from its own fix and has no
+  such buttons there. Both scenes now mirror the app.
+- **Unslop (polish mode):** fixed pack rows' switch and picture off the text's centre line, and a section header's button
+  touching the row below. Suggested, not applied: the server card says "Running, 20 TPS" twice and has two refresh-like
+  icons; disk use values could stand at the right of their labels.
+- **Gates (2026-11-28):** `cargo fmt --check`, workspace clippy with `-D warnings`, `check_cases.py` and `uiledger
+  check` pass. Workspace tests with `VX_REQUIRE_ORACLE=1`: 1748 passed, 2 failed (a size string in a new test; the
+  layout check), 1 ignored; after the fixes the two failed targets (`vx-ui` lib and layout) were rerun and pass, the
+  others were not rerun. The layout check covers the Horizon page, the unreachable message and the server's two
+  dialogs; the trust dialog is not in it. No app build, no real window, no live download. Builds ran in a
+  memory-capped `systemd-run` scope: uncapped test builds got the desktop app killed by `systemd-oomd`.

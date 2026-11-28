@@ -467,6 +467,20 @@ pub fn header_acts() -> Vec<ActSpec> {
     ]
 }
 
+/// The VortexMC layout: Add mods wears the Discover compass, as on a Java instance, and is not primary, so Rebuild is
+/// the page's one primary button.
+pub fn quiet_acts(acts: Vec<ActSpec>) -> Vec<ActSpec> {
+    acts.into_iter()
+        .map(|mut a| {
+            if a.id == "add" {
+                a.kind = "secondary".into();
+                a.icon = "compass".into();
+            }
+            a
+        })
+        .collect()
+}
+
 /// The Add mods button's menu: (id, label) of the toolbar actions it stands for.
 pub fn add_menu() -> Vec<(String, String)> {
     vec![
@@ -817,5 +831,20 @@ mod tests {
         assert_eq!(t, "Nightly instances play unmodified Horizon");
         assert!(body.starts_with("Mods need a Native instance"));
         assert_eq!(action, "Convert to a new Native instance");
+    }
+
+    #[test]
+    fn in_the_vortex_layout_add_mods_is_not_primary() {
+        crate::i18n::set_locale("en");
+        let a = quiet_acts(header_acts());
+        assert_eq!(
+            a.iter()
+                .map(|a| (a.id.as_str(), a.kind.as_str(), a.icon.as_str()))
+                .collect::<Vec<_>>(),
+            [
+                ("add", "secondary", "compass"),
+                ("export", "secondary", "package")
+            ]
+        );
     }
 }

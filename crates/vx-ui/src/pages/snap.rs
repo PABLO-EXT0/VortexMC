@@ -261,6 +261,8 @@ impl RowSpec {
         let content = match self.kind.as_str() {
             // the box scrolls inside: at most LOG_BOX tall
             "log" => (LOG_H * (self.mono.matches('\n').count() as f32 + 1.0) + 16.0).min(LOG_BOX),
+            // the VortexMC layout gives a header with buttons the buttons' height, so they stay off the rows below
+            "header" if !self.acts.is_empty() && crate::u6host::unified() => BTN_H,
             "header" => 20.0,
             "note" => 18.0 * k * text_lines(&self.title, iw, px),
             "track" => 28.0,

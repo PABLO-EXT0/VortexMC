@@ -10,6 +10,7 @@ pub mod config;
 pub mod discover;
 pub mod gate;
 pub mod mods;
+pub mod overview;
 pub mod pack;
 pub mod prepare;
 pub mod project;
