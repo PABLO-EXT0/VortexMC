@@ -43,6 +43,44 @@ pub struct Sites {
     pub curseforge: Arc<CurseForge>,
 }
 
+/// game.py: what a hover over a search result or an instance asks for ahead of the click. Metadata only, through the
+/// same cached calls the page makes; quiet while a site has asked us to slow down.
+pub fn wire_prefetch(
+    prefetch: &vx_net::prefetch::Prefetcher,
+    updates: ModUpdates,
+    host_ok: fn(&str) -> bool,
+) {
+    let content = updates.content.clone();
+    let c = content.clone();
+    *prefetch.backing_off.lock().unwrap() = Some(Arc::new(move || {
+        c.clients
+            .values()
+            .any(|s| s.http().is_some_and(|h| h.is_backing_off()))
+    }));
+    *prefetch.runner.lock().unwrap() = Some(Arc::new(move |kind, r| {
+        let s = |k: &str| r.get(k).and_then(|v| v.as_str()).unwrap_or("");
+        if kind == "discover" {
+            let client = content.client(s("source"))?;
+            if client.http().is_some_and(|h| host_ok(&h.base)) {
+                content.versions(
+                    s("source"),
+                    s("project_id"),
+                    s("kind"),
+                    s("mc_version"),
+                    s("loader"),
+                    false,
+                )?;
+            }
+        } else {
+            let i = updates.mods.instances.get(s("id"))?;
+            if i["type"] != "horizon" && i["loader"].as_str().is_some_and(|l| !l.is_empty()) {
+                updates.check(s("id"), &["mod"])?;
+            }
+        }
+        Ok(())
+    }));
+}
+
 impl Lookups for Sites {
     fn titles(
         &self,
@@ -312,6 +350,14 @@ impl ContentServices {
         let mod_icons = ModIcons::new(paths.cache_dir().join("modicons"), move |id| {
             gd.game_dir(id)
         });
+        wire_prefetch(
+            &net.prefetch,
+            ModUpdates {
+                content: content.clone(),
+                mods: mods.clone(),
+            },
+            vx_net::hosts::url_allowed,
+        );
         Arc::new(Self {
             audit: audit.clone(),
             content,

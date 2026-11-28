@@ -6,6 +6,10 @@ use std::collections::HashMap;
 use vx_core::VxResult;
 
 pub trait Source: Send + Sync {
+    /// The web client behind it (prefetch asks it for its host and whether the site said to slow down).
+    fn http(&self) -> Option<&vx_net::webapi::WebApi> {
+        None
+    }
     /// (hits, total, stale)
     #[allow(clippy::too_many_arguments)]
     fn search(

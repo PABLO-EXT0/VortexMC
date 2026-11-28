@@ -297,6 +297,10 @@ impl CurseForge {
 }
 
 impl Source for CurseForge {
+    fn http(&self) -> Option<&vx_net::webapi::WebApi> {
+        Some(&self.http)
+    }
+
     fn search(
         &self,
         query: &str,

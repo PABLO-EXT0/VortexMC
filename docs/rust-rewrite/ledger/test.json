@@ -238,10 +238,10 @@
   "kind": "test",
   "source": "tests/test_build_rechecks.py",
   "phase": "13",
-  "status": "todo",
-  "rust_path": null,
-  "test": null,
-  "notes": "",
+  "status": "done",
+  "rust_path": "crates/vx-shell/src/app.rs",
+  "test": "docs/rust-rewrite/cases/test_build_rechecks.json",
+  "notes": "every Python case is mapped to a Rust test, or n/a with a reason, in docs/rust-rewrite/cases/test_build_rechecks.json (tools/rust_ledger/check_cases.py)",
   "shape": {
    "functions": [
     "test_a_finished_horizon_build_rechecks_the_instance",
@@ -2444,10 +2444,10 @@
   "kind": "test",
   "source": "tests/test_perf_feel.py",
   "phase": "7",
-  "status": "todo",
-  "rust_path": null,
-  "test": null,
-  "notes": "needs the prefetch service wired to content (warm-the-real-page): a timing test; phase 6 prefetch half is not ported",
+  "status": "done",
+  "rust_path": "crates/vx-content/src/services.rs",
+  "test": "docs/rust-rewrite/cases/test_perf_feel.json",
+  "notes": "every Python case is mapped to a Rust test, or n/a with a reason, in docs/rust-rewrite/cases/test_perf_feel.json (tools/rust_ledger/check_cases.py)",
   "shape": {
    "functions": [
     "test_prefetch_cuts_the_wait_for_a_discover_result_and_an_instance_page"
@@ -2459,10 +2459,10 @@
   "kind": "test",
   "source": "tests/test_prefetch.py",
   "phase": "6",
-  "status": "todo",
-  "rust_path": "crates/vx-net/tests/caches.rs",
-  "test": null,
-  "notes": "budget, concurrency, cancel, off/lite/backoff, bad requests, ETag revalidation, old cache db ported; warm-the-real-page and instance-update targets not ported",
+  "status": "done",
+  "rust_path": "crates/vx-net/src/prefetch.rs",
+  "test": "docs/rust-rewrite/cases/test_prefetch.json",
+  "notes": "every Python case is mapped to a Rust test, or n/a with a reason, in docs/rust-rewrite/cases/test_prefetch.json (tools/rust_ledger/check_cases.py)",
   "shape": {
    "functions": [
     "test_prefetch_warms_the_cache_the_real_page_then_uses",

@@ -1,0 +1,8 @@
+{
+ "test_a_finished_horizon_build_rechecks_the_instance": {
+  "rust": "crates/vx-shell/tests/horizon_native_build.rs::a_finished_build_rechecks_the_instance"
+ },
+ "test_game_services_wire_the_build_hook": {
+  "rust": "crates/vx-shell/tests/horizon_native_build.rs::a_finished_build_rechecks_the_instance"
+ }
+}

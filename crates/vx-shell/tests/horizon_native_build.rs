@@ -570,3 +570,34 @@ fn prepare_progress_lines() {
     .unwrap_err();
     assert!(e.message.contains("pin mismatch"));
 }
+
+/// test_build_rechecks.py: "The modded game needs preparing" clears without opening the instance page.
+#[cfg(unix)]
+#[test]
+fn a_finished_build_rechecks_the_instance() {
+    let _g = lock();
+    let h = hz!();
+    let iid = h.make("H");
+    h.add_mod(&iid, "zoom", json!({}));
+    let seen = std::sync::Arc::new(Mutex::new(Vec::<Value>::new()));
+    let (s2, want) = (seen.clone(), iid.clone());
+    h.app.ctx.bus.subscribe(
+        move |_, d| {
+            if d["instance_id"] == json!(want) {
+                s2.lock().unwrap().push(d.clone());
+            }
+        },
+        Some("health"),
+    );
+    assert_eq!(h.build(&iid).state(), "done");
+    for _ in 0..200 {
+        if !seen.lock().unwrap().is_empty() {
+            break;
+        }
+        std::thread::sleep(std::time::Duration::from_millis(25));
+    }
+    assert!(
+        !seen.lock().unwrap().is_empty(),
+        "the app re-checked after the build"
+    );
+}
