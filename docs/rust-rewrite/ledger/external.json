@@ -635,9 +635,9 @@
   "kind": "external",
   "source": "vortexmc/services/pack_engines.py:30",
   "phase": "13",
-  "status": "todo",
-  "rust_path": null,
-  "test": null,
+  "status": "done",
+  "rust_path": "crates/vx-content/src/packs/updates.rs",
+  "test": "crates/vx-shell/tests/packs_horizon.rs::resource_pack_and_hshader_go_where_the_docs_say",
   "notes": ""
  },
  {

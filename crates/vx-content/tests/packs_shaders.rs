@@ -588,6 +588,16 @@ fn drop_install_names_and_duplicates() {
         ),
         (json!("manual"), json!("manual"))
     );
+    let unnamed = p
+        .install
+        .add(
+            &p.iid,
+            "resourcepack",
+            &p.drop(&pack_zip(&[("n", "n")]), "d5.bin"),
+            "",
+        )
+        .unwrap();
+    assert_eq!(unnamed["id"], "resourcepacks/pack.zip");
     assert_eq!(
         p.install
             .add(

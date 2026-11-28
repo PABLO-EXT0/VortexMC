@@ -152,6 +152,12 @@ fn reads_each_loader_and_nested_ids() {
             && meta["depends"] == json!(["forge", "coolapi"])
     );
     assert_eq!(meta["needs"][0], json!({"id": "forge", "range": "*"}));
+    let n = d.path().join("n.jar");
+    let toml = FORGE.replace("forgey", "neoey").replace("mandatory=true", "type=\"required\"").replace("mandatory=false", "type=\"optional\"");
+    std::fs::write(&n, jar(&[("META-INF/neoforge.mods.toml", toml.into_bytes())])).unwrap();
+    let meta = &read_mod(&n)["variants"]["neoforge"];
+    assert_eq!(meta["id"], "neoey");
+    assert_eq!(meta["depends"], json!(["forge", "coolapi"]));
 }
 
 #[test]

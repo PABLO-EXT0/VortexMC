@@ -54,6 +54,8 @@ fn resource_pack_and_hshader_go_where_the_docs_say() {
     );
     assert_eq!(added["id"], "resourcepacks/Faithful.zip");
     assert!(game.join(added["id"].as_str().unwrap()).is_file());
+    let offer = ok(&h.app, "shader_engine_offer", json!([iid]));
+    assert_eq!(offer["optifine_url"], "https://optifine.net/downloads");
     let shader = ok(
         &h.app,
         "add_pack_dropped",

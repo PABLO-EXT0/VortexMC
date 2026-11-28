@@ -1050,9 +1050,9 @@
   "kind": "file_format",
   "source": "vortexmc/services/modmeta.py:140",
   "phase": "13",
-  "status": "todo",
-  "rust_path": null,
-  "test": null,
+  "status": "done",
+  "rust_path": "crates/vx-content/src/mods/meta.rs",
+  "test": "crates/vx-content/tests/mods.rs::reads_each_loader_and_nested_ids",
   "notes": ""
  },
  {
@@ -1060,9 +1060,9 @@
   "kind": "file_format",
   "source": "vortexmc/services/modmeta.py:140",
   "phase": "13",
-  "status": "todo",
-  "rust_path": null,
-  "test": null,
+  "status": "done",
+  "rust_path": "crates/vx-content/src/mods/meta.rs",
+  "test": "crates/vx-content/tests/mods.rs::reads_each_loader_and_nested_ids",
   "notes": ""
  },
  {
@@ -1070,9 +1070,9 @@
   "kind": "file_format",
   "source": "vortexmc/services/modmeta.py:99",
   "phase": "13",
-  "status": "todo",
-  "rust_path": null,
-  "test": null,
+  "status": "done",
+  "rust_path": "crates/vx-content/src/mods/meta.rs",
+  "test": "crates/vx-content/tests/mods.rs::reads_each_loader_and_nested_ids",
   "notes": ""
  },
  {
@@ -1080,9 +1080,9 @@
   "kind": "file_format",
   "source": "vortexmc/services/modmeta.py:135",
   "phase": "13",
-  "status": "todo",
-  "rust_path": null,
-  "test": null,
+  "status": "done",
+  "rust_path": "crates/vx-content/src/mods/meta.rs",
+  "test": "crates/vx-content/tests/mods.rs::reads_each_loader_and_nested_ids",
   "notes": ""
  },
  {
@@ -1222,9 +1222,9 @@
   "kind": "file_format",
   "source": "vortexmc/services/pack_engines.py:24",
   "phase": "13",
-  "status": "todo",
-  "rust_path": null,
-  "test": null,
+  "status": "done",
+  "rust_path": "crates/vx-content/src/packs/manager.rs",
+  "test": "crates/vx-content/tests/packs_shaders.rs::switching_with_iris_keeps_the_rest_of_its_file",
   "notes": ""
  },
  {
@@ -1232,9 +1232,9 @@
   "kind": "file_format",
   "source": "vortexmc/services/pack_engines.py:24",
   "phase": "13",
-  "status": "todo",
-  "rust_path": null,
-  "test": null,
+  "status": "done",
+  "rust_path": "crates/vx-content/src/packs/manager.rs",
+  "test": "crates/vx-shell/tests/packs_horizon.rs::the_pick_is_written_to_horizon_graphics_and_nothing_else_changes",
   "notes": ""
  },
  {
@@ -1242,9 +1242,9 @@
   "kind": "file_format",
   "source": "vortexmc/services/pack_engines.py:24",
   "phase": "13",
-  "status": "todo",
-  "rust_path": null,
-  "test": null,
+  "status": "done",
+  "rust_path": "crates/vx-content/src/packs/manager.rs",
+  "test": "crates/vx-content/tests/packs_shaders.rs::optifine_file_and_no_engine_refuses",
   "notes": ""
  },
  {
@@ -1252,9 +1252,9 @@
   "kind": "file_format",
   "source": "vortexmc/services/pack_engines.py:114",
   "phase": "13",
-  "status": "todo",
-  "rust_path": null,
-  "test": null,
+  "status": "done",
+  "rust_path": "crates/vx-content/src/packs/manager.rs",
+  "test": "crates/vx-content/tests/packs_shaders.rs::shader_update_carries_the_active_pack_settings_and_presets",
   "notes": ""
  },
  {
@@ -1262,9 +1262,9 @@
   "kind": "file_format",
   "source": "vortexmc/services/pack_formats.py:60",
   "phase": "13",
-  "status": "todo",
-  "rust_path": null,
-  "test": null,
+  "status": "done",
+  "rust_path": "crates/vx-content/src/packs/formats.rs",
+  "test": "crates/vx-content/tests/packs.rs::format_table_the_jars_own_number_and_the_warning",
   "notes": ""
  },
  {
@@ -1272,9 +1272,9 @@
   "kind": "file_format",
   "source": "vortexmc/services/pack_install.py:53",
   "phase": "13",
-  "status": "todo",
-  "rust_path": null,
-  "test": null,
+  "status": "done",
+  "rust_path": "crates/vx-content/src/packs/install.rs",
+  "test": "crates/vx-content/tests/packs_shaders.rs::drop_install_names_and_duplicates",
   "notes": ""
  },
  {
@@ -1282,9 +1282,9 @@
   "kind": "file_format",
   "source": "vortexmc/services/pack_install.py:45",
   "phase": "13",
-  "status": "todo",
-  "rust_path": null,
-  "test": null,
+  "status": "done",
+  "rust_path": "crates/vx-content/src/packs/install.rs",
+  "test": "crates/vx-content/tests/packs_shaders.rs::drop_install_names_and_duplicates",
   "notes": ""
  },
  {
@@ -1292,9 +1292,9 @@
   "kind": "file_format",
   "source": "vortexmc/services/pack_meta.py:22",
   "phase": "13",
-  "status": "todo",
-  "rust_path": null,
-  "test": null,
+  "status": "done",
+  "rust_path": "crates/vx-content/src/packs/meta.rs",
+  "test": "crates/vx-shell/tests/packs_horizon.rs::resource_pack_and_hshader_go_where_the_docs_say",
   "notes": ""
  },
  {
@@ -1302,9 +1302,9 @@
   "kind": "file_format",
   "source": "vortexmc/services/pack_presets.py:21",
   "phase": "13",
-  "status": "todo",
-  "rust_path": null,
-  "test": null,
+  "status": "done",
+  "rust_path": "crates/vx-content/src/packs/presets.rs",
+  "test": "crates/vx-content/tests/packs_shaders.rs::preset_apply_and_restore",
   "notes": ""
  },
  {
@@ -1312,9 +1312,9 @@
   "kind": "file_format",
   "source": "vortexmc/services/pack_presets.py:84",
   "phase": "13",
-  "status": "todo",
-  "rust_path": null,
-  "test": null,
+  "status": "done",
+  "rust_path": "crates/vx-content/src/packs/presets.rs",
+  "test": "crates/vx-content/tests/packs_shaders.rs::preset_needs_its_pack_and_a_tampered_one_is_ignored",
   "notes": ""
  },
  {
@@ -1322,9 +1322,9 @@
   "kind": "file_format",
   "source": "vortexmc/services/pack_scan.py:146",
   "phase": "13",
-  "status": "todo",
-  "rust_path": null,
-  "test": null,
+  "status": "done",
+  "rust_path": "crates/vx-content/src/packs/manager.rs",
+  "test": "crates/vx-content/tests/packs.rs::rows_warn_and_turning_on_tells_the_game_it_was_meant",
   "notes": ""
  },
  {
