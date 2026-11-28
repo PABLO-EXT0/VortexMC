@@ -554,10 +554,10 @@
   "kind": "test",
   "source": "tests/test_elyby.py",
   "phase": "4a",
-  "status": "todo",
-  "rust_path": "crates/vx-game/tests/accounts.rs",
-  "test": null,
-  "notes": "sign-in, 2FA, renew, expiry, launch auth and sign-out ported; the skin system part is now ported (ely_skins.rs); individual message cases of the Python file are not matched one by one",
+  "status": "done",
+  "rust_path": "crates/vx-game/src/accounts/elyby.rs",
+  "test": "docs/rust-rewrite/cases/test_elyby.json",
+  "notes": "every Python case is mapped to a Rust test, or n/a with a reason, in docs/rust-rewrite/cases/test_elyby.json (tools/rust_ledger/check_cases.py)",
   "shape": {
    "functions": [
     "test_only_ely_by_gets_a_password",

@@ -530,6 +530,7 @@ fn elyby_sign_in_two_factor_renew_and_launch() {
         &c,
         Wiring {
             ely_base: f.base(),
+            skin_system: f.base(), // never the real skin server
             ring: Some(Box::new(MemoryRing::default())),
             microsoft: false,
             ..Default::default()
