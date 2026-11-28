@@ -9,7 +9,7 @@ use std::sync::Arc;
 use vx_core::audit::AuditLog;
 use vx_core::config::microsoft_login_enabled;
 use vx_core::context::AppContext;
-use vx_core::security::{redact_text, safe_relative, CSP};
+use vx_core::security::{redact_text, safe_relative};
 use vx_core::{VxError, VxResult};
 use vx_game::accounts::sessions::AccountSessions;
 use vx_net::hosts::{url_allowed, ALLOWED_HOSTS};
@@ -35,14 +35,14 @@ impl SecurityCenter {
             && url_allowed("https://cdn.modrinth.com/x");
         let redacts = !redact_text("access_token=abcdef123456", &[]).contains("abcdef123456");
         let paths_ok = safe_relative("../x").is_err() && safe_relative("C:/x").is_err();
-        let csp_ok = CSP.contains("script-src 'self'") && !CSP.contains("unsafe-inline");
         let ok = |b: bool| if b { "ok" } else { "bad" };
         let items = vec![
             item("hashes", "Downloads are hash-checked", if p.staging_dir().exists() { "ok" } else { "warn" },
                 "Every file is downloaded into a staging folder, compared with the hash the site published, and only then moved into place. A mismatch deletes it."),
             item("hosts", "Trusted download sites only", ok(hosts_ok), &format!("Downloads must use HTTPS and come from one of {} sites ({} and others). Other addresses are refused.", ALLOWED_HOSTS.len(), ALLOWED_HOSTS.iter().take(6).copied().collect::<Vec<_>>().join(", "))),
             item("paths", "Archives and paths are checked", ok(paths_ok), "Modpacks, backups and imports are refused if they try to leave their folder, contain links, unpack to too much data or are compressed suspiciously well."),
-            item("csp", "The app page runs only its own code", ok(csp_ok), "A strict content security policy blocks inline and remote scripts, frames and forms. Text from the web is never inserted as HTML."),
+            // the id is kept from the web interface; the native one has no page or script engine to protect
+            item("csp", "No web page inside", "ok", "The interface is drawn by the app itself, with no web page and no script engine. Text from the web is only ever shown as text."),
             item("redaction", "Logs hide secrets", ok(redacts), "Tokens, keys, e-mail addresses and your user name inside file paths are masked in the launcher log and in anything you export."),
             self.keys(),
             self.updates(),

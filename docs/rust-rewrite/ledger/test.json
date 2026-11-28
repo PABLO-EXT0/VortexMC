@@ -2736,10 +2736,10 @@
   "kind": "test",
   "source": "tests/test_security_center.py",
   "phase": "7",
-  "status": "todo",
-  "rust_path": null,
-  "test": null,
-  "notes": "redaction, host and archive checks ported earlier; status, caches, tokens, diagnostics and the audit log ported now (vx-health/tests/security.rs); NOT ported: confirmation gates, external-URL confirmation and the UI-code no-eval check (phase 11)",
+  "status": "done",
+  "rust_path": "crates/vx-health/src/security_center.rs",
+  "test": "docs/rust-rewrite/cases/test_security_center.json",
+  "notes": "every Python case is mapped to a Rust test, or n/a with a reason, in docs/rust-rewrite/cases/test_security_center.json (tools/rust_ledger/check_cases.py)",
   "shape": {
    "functions": [
     "test_secrets_are_masked",

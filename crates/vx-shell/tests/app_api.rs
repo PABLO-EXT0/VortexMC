@@ -169,3 +169,96 @@ fn bad_calls_come_back_as_error_envelopes() {
         assert_eq!(r["error"]["code"], code, "{method}: {r}");
     }
 }
+
+/// test_security_center.py, the confirmation gates through the real bridge.
+#[cfg(target_os = "linux")]
+#[test]
+fn risky_settings_and_unknown_sites_ask_first_then_are_audited() {
+    use serde_json::{json, Value};
+    use std::os::unix::fs::PermissionsExt;
+    let t = tempfile::tempdir().unwrap();
+    std::env::set_var("VORTEX_MS_LOGIN", "0");
+    std::env::set_var("VORTEXMC_TOKEN_STORE", "memory");
+    // a fake opener: never a real browser
+    let bin = t.path().join("bin");
+    std::fs::create_dir(&bin).unwrap();
+    let log = bin.join("opened.txt");
+    let script = bin.join("xdg-open");
+    std::fs::write(
+        &script,
+        format!("#!/bin/sh\nprintf '%s\\n' \"$1\" >> {}\n", log.display()),
+    )
+    .unwrap();
+    std::fs::set_permissions(&script, std::fs::Permissions::from_mode(0o755)).unwrap();
+    let path = std::env::var("PATH").unwrap_or_default();
+    std::env::set_var("PATH", format!("{}:{path}", bin.display()));
+    let app = vx_shell::app::App::build(
+        vx_core::context::AppContext::create(Some(t.path().join("home"))).unwrap(),
+    );
+    let call = |m: &str, a: Value| {
+        vx_shell::dispatch::dispatch(&app.registry, m, a.as_array().unwrap().clone())
+    };
+    let made = call(
+        "create_instance",
+        json!([{"name": "R", "mc_version": "1.21.1"}]),
+    );
+    let id = made["data"]["id"].clone();
+    let r = call(
+        "update_instance",
+        json!([id, {"jvm_args": "-javaagent:x.jar"}]),
+    );
+    assert_eq!(r["error"]["code"], "confirm_required", "{r}");
+    assert_eq!(r["error"]["details"]["risks"][0]["level"], "red");
+    let r = call(
+        "update_instance",
+        json!([id, {"java_path": "/opt/java/bin/java"}]),
+    );
+    assert_eq!(r["error"]["code"], "confirm_required", "{r}");
+    let r = call(
+        "update_instance",
+        json!([id, {"jvm_args": "-javaagent:x.jar"}, true]),
+    );
+    assert_eq!(r["data"]["jvm_args"], "-javaagent:x.jar", "{r}");
+    for patch in [json!({"jvm_args": ""}), json!({"memory_mb": 2048})] {
+        assert_eq!(call("update_instance", json!([id, patch]))["ok"], true);
+    }
+    let opened = || std::fs::read_to_string(&log).unwrap_or_default();
+    let r = call("open_content_page", json!(["https://example.com/page"]));
+    assert_eq!(r["error"]["code"], "confirm_required", "{r}");
+    assert_eq!(r["error"]["details"]["host"], "example.com");
+    assert_eq!(opened(), "");
+    assert_eq!(
+        call("open_content_page", json!(["https://modrinth.com/mod/x"]))["ok"],
+        true
+    );
+    assert_eq!(
+        call(
+            "open_content_page",
+            json!(["https://example.com/page", true])
+        )["ok"],
+        true
+    );
+    assert_eq!(
+        call(
+            "open_content_page",
+            json!(["http://example.com/page", true])
+        )["ok"],
+        false
+    );
+    for _ in 0..200 {
+        if opened().lines().count() >= 2 {
+            break;
+        }
+        std::thread::sleep(std::time::Duration::from_millis(20));
+    }
+    std::env::set_var("PATH", path);
+    assert_eq!(
+        opened().lines().collect::<Vec<_>>(),
+        ["https://modrinth.com/mod/x", "https://example.com/page"]
+    );
+    let audit = call("list_audit_log", json!([]))["data"].to_string();
+    assert!(
+        audit.contains("jvm_args_change") && audit.contains("open_external_url"),
+        "{audit}"
+    );
+}

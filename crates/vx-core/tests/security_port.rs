@@ -137,3 +137,107 @@ fn a_pax_global_header_is_metadata_not_a_member() {
     );
     assert!(!d.path().join("out/pax_global_header").exists());
 }
+
+// --- test_security_center.py: redaction, outside addresses, the allowlist, archive limits ------------------------
+#[test]
+fn every_secret_shape_is_masked() {
+    use vx_core::security::{forget_secrets, redact_counted, redact_text, register_secret};
+    for (raw, secret) in [
+        ("access_token=abcdef1234567890abcdef", "abcdef1234567890abcdef"),
+        ("Authorization: Bearer abc.def.ghi-123456789", "abc.def.ghi-123456789"),
+        ("--accessToken eyJhbGciOiJIUzI1NiJ9.eyJzdWIiOiIxMjM0NTY3ODkwIn0.dBjftJeZ4CVPmB92K27uhbUJU1p1r_wW1gFWFOEjXk", "eyJhbGciOiJIUzI1NiJ9"),
+        ("mail me at someone@example.com", "someone@example.com"),
+        ("https://example.com/x?api_key=SECRETVALUE123456", "SECRETVALUE123456"),
+        ("client_secret: hunter2hunter2", "hunter2hunter2"),
+    ] {
+        let (out, n) = redact_counted(raw, &[]);
+        assert!(!out.contains(secret) && n >= 1, "{raw} -> {out}");
+    }
+    register_secret("my-very-private-value-42");
+    assert!(!redact_text("odd place: my-very-private-value-42!", &[]).contains("my-very-private"));
+    forget_secrets();
+    assert!(!redact_text("Setting user: Notch joined", &["Notch"]).contains("Notch"));
+    let paths = redact_text(
+        r"C:\Users\pablo\AppData\Roaming\x and /home/pablo/.local",
+        &[],
+    );
+    assert!(!paths.contains("pablo"), "{paths}");
+    let sha1 = "a".repeat(40);
+    let plain = redact_text(&format!("hash {sha1} for mod lumen-1.4.0.jar"), &[]);
+    assert!(plain.contains(&sha1) && plain.contains("lumen-1.4.0.jar"));
+}
+
+#[test]
+fn outside_addresses_and_download_lookalikes_are_refused() {
+    use vx_core::security::external_host;
+    for bad in [
+        "http://example.com/x",
+        "https://user:pw@example.com/",
+        "https://localhost/x",
+        "https://[::1]/",
+        "javascript:alert(1)",
+        "https://exa mple.com",
+        "https://127.0.0.1/x",
+        "file:///etc/passwd",
+        "https://xn--e1afmkfd.com/",
+        "",
+    ] {
+        assert_eq!(
+            external_host(bad).unwrap_err().code,
+            "validation",
+            "{bad:?}"
+        );
+    }
+    assert_eq!(
+        external_host("https://example.com/a?b=1").unwrap(),
+        "example.com"
+    );
+}
+
+#[test]
+fn hostile_member_names_and_archive_limits_are_refused() {
+    use std::io::Write;
+    use vx_core::security::{check_zip, open_zip, safe_join, ZipLimits};
+    let t = tempfile::tempdir().unwrap();
+    let make = |entries: &[(&str, Vec<u8>)]| {
+        let p = t.path().join("a.zip");
+        let mut w = zip::ZipWriter::new(std::fs::File::create(&p).unwrap());
+        for (name, body) in entries {
+            w.start_file(*name, zip::write::SimpleFileOptions::default())
+                .unwrap();
+            w.write_all(body).unwrap();
+        }
+        w.finish().unwrap();
+        open_zip(&p).unwrap()
+    };
+    for name in [
+        "../evil.txt",
+        "a/../../evil.txt",
+        "/abs/evil.txt",
+        "C:/evil.txt",
+        "a\\..\\..\\evil.txt",
+    ] {
+        let mut z = make(&[(name, b"x".to_vec())]);
+        assert!(check_zip(&mut z, &ZipLimits::default()).is_err(), "{name}");
+    }
+    let many: Vec<(String, Vec<u8>)> = (0..12).map(|i| (format!("f{i}.txt"), vec![b'x'])).collect();
+    let many: Vec<(&str, Vec<u8>)> = many.iter().map(|(n, b)| (n.as_str(), b.clone())).collect();
+    let lim = |f: fn(&mut ZipLimits)| {
+        let mut l = ZipLimits::default();
+        f(&mut l);
+        l
+    };
+    assert!(check_zip(&mut make(&many), &lim(|l| l.max_files = 10)).is_err());
+    let mut big = make(&[("big.bin", vec![0; 5000])]);
+    assert!(check_zip(&mut big, &lim(|l| l.max_total = 1000)).is_err());
+    assert!(check_zip(&mut big, &lim(|l| l.max_member = 1000)).is_err());
+    assert_eq!(
+        safe_join(t.path(), "mods/a.jar").unwrap(),
+        vx_core::security::resolve(t.path())
+            .join("mods")
+            .join("a.jar")
+    );
+    for bad in ["../x", "mods/../../x", "/etc/passwd"] {
+        assert!(safe_join(t.path(), bad).is_err(), "{bad}");
+    }
+}

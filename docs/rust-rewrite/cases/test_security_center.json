@@ -1,0 +1,65 @@
+{
+ "test_secrets_are_masked": {
+  "rust": "crates/vx-core/tests/security_port.rs::every_secret_shape_is_masked"
+ },
+ "test_registered_secret_and_extra_names_are_masked_anywhere": {
+  "rust": "crates/vx-core/tests/security_port.rs::every_secret_shape_is_masked"
+ },
+ "test_user_name_in_paths_is_masked": {
+  "rust": "crates/vx-core/tests/security_port.rs::every_secret_shape_is_masked"
+ },
+ "test_hashes_and_plain_text_survive": {
+  "rust": "crates/vx-core/tests/security_port.rs::every_secret_shape_is_masked"
+ },
+ "test_external_host_refuses": {
+  "rust": "crates/vx-core/tests/security_port.rs::outside_addresses_and_download_lookalikes_are_refused"
+ },
+ "test_external_host_accepts_plain_https": {
+  "rust": "crates/vx-core/tests/security_port.rs::outside_addresses_and_download_lookalikes_are_refused"
+ },
+ "test_download_allowlist_rejects_lookalikes": {
+  "rust": "crates/vx-net/tests/downloader.rs::host_lists_and_url_checks_match_python"
+ },
+ "test_csp_has_no_inline_or_remote_script_and_no_framing": {
+  "na": "the native app has no web page, UI server or script policy (it draws with Slint); this checks the removed web interface"
+ },
+ "test_ui_server_sends_the_security_headers": {
+  "na": "the native app has no web page, UI server or script policy (it draws with Slint); this checks the removed web interface"
+ },
+ "test_zip_slip_names_are_refused": {
+  "rust": "crates/vx-core/tests/security_port.rs::hostile_member_names_and_archive_limits_are_refused"
+ },
+ "test_symlink_member_is_refused": {
+  "rust": "crates/vx-core/tests/ported_core.rs::zip_with_a_link_is_refused"
+ },
+ "test_too_many_files_and_oversize_are_refused": {
+  "rust": "crates/vx-core/tests/security_port.rs::hostile_member_names_and_archive_limits_are_refused"
+ },
+ "test_safe_join_stays_inside": {
+  "rust": "crates/vx-core/tests/security_port.rs::hostile_member_names_and_archive_limits_are_refused"
+ },
+ "test_status_lists_every_protection_and_the_privacy_statement": {
+  "rust": "crates/vx-health/tests/security.rs::status_lists_every_protection_and_the_privacy_statement"
+ },
+ "test_clear_caches_keeps_instances_and_audits": {
+  "rust": "crates/vx-health/tests/security.rs::clear_caches_keeps_instances_and_audits_and_tokens_clear_with_sign_in_off"
+ },
+ "test_clear_tokens_works_with_sign_in_off": {
+  "rust": "crates/vx-health/tests/security.rs::clear_caches_keeps_instances_and_audits_and_tokens_clear_with_sign_in_off"
+ },
+ "test_diagnostics_preview_then_save_has_no_secrets": {
+  "rust": "crates/vx-health/tests/security.rs::diagnostics_preview_then_save_has_no_secrets_and_the_audit_log_lists_and_clears"
+ },
+ "test_audit_log_lists_and_clears": {
+  "rust": "crates/vx-health/tests/security.rs::diagnostics_preview_then_save_has_no_secrets_and_the_audit_log_lists_and_clears"
+ },
+ "test_risky_settings_need_confirmation_then_audit": {
+  "rust": "crates/vx-shell/tests/app_api.rs::risky_settings_and_unknown_sites_ask_first_then_are_audited"
+ },
+ "test_external_urls_need_confirmation": {
+  "rust": "crates/vx-shell/tests/app_api.rs::risky_settings_and_unknown_sites_ask_first_then_are_audited"
+ },
+ "test_ui_code_never_evals": {
+  "na": "the native app has no web page, UI server or script policy (it draws with Slint); this checks the removed web interface"
+ }
+}
