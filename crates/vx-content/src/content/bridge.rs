@@ -9,6 +9,9 @@ use vx_core::security::external_host;
 use vx_core::{VxError, VxResult};
 use vx_game::loaders::meta::{check_id, LOADERS};
 
+/// Registered for the native UI only: neither the Python app nor the web UI has them.
+pub const NATIVE_ONLY: &[&str] = &["list_datapacks", "remove_datapack"];
+
 pub const METHODS: &[&str] = &[
     "search_content",
     "list_content_categories",
@@ -242,7 +245,7 @@ pub fn register(reg: &mut Registry, s: &Arc<ContentServices>) {
             ));
         }
         let path = s.content.store.datapack(&iid, &world, &file)?;
-        Ok(s.trash.put("file", &path, &file, &iid, None)?)
+        s.trash.put("file", &path, &file, &iid, None)
     });
     add!("pack_thumbnail", |s, a| s.pack_scan.thumbnail(
         &a.str_max(0, "instance_id", 64)?,

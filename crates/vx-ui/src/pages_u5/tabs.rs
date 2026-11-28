@@ -965,19 +965,19 @@ impl Ctl {
         let d = w.global::<IData>();
         d.set_packs_title(ss(&t("discover_filters.data_packs")));
         d.set_packs_sub(ss(&t(if running {
-            "datapacks.stop_game"
+            "instance.datapacks_stop_game"
         } else {
-            "datapacks.sub"
+            "instance.datapacks_sub"
         })));
-        d.set_packs_add(ss(&t("datapacks.add")));
+        d.set_packs_add(ss(&t("instance.datapacks_add")));
         let list = p.datapacks.as_deref();
         let empty = list.is_some_and(<[Value]>::is_empty);
         d.set_packs_empty_title(ss(&if empty {
-            t("datapacks.empty_title")
+            t("instance.datapacks_empty_title")
         } else {
             String::new()
         }));
-        d.set_packs_empty(ss(&t("datapacks.empty_body")));
+        d.set_packs_empty(ss(&t("instance.datapacks_empty_body")));
         let mut rows = vec![];
         let mut world = None;
         for x in list.unwrap_or_default() {
@@ -998,7 +998,7 @@ impl Ctl {
             ir.title = ss(file);
             ir.sub = ss(&match x["size"].as_f64().filter(|s| *s > 0.0) {
                 Some(s) => crate::kit::format::format_bytes(s, true),
-                None => t("datapacks.folder"),
+                None => t("instance.datapacks_folder"),
             });
             ir.icon = ss("package");
             ir.h = 56.0;
@@ -1030,7 +1030,7 @@ impl Ctl {
                         let tid = gone["id"].as_str().unwrap_or("").to_string();
                         c.toast(
                             "info",
-                            &crate::i18n::t_with("datapacks.removed", &[("name", &name)]),
+                            &crate::i18n::t_with("instance.datapacks_removed", &[("name", &name)]),
                             Some((
                                 t("common.undo"),
                                 Box::new(move |c: &mut Ctl| {

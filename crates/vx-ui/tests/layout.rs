@@ -15,7 +15,7 @@
 
 use i_slint_backend_testing::{AccessibleRole, ElementHandle, ElementRoot};
 use serde_json::{json, Value};
-use slint::ComponentHandle;
+use slint::{ComponentHandle, Model};
 use std::ops::ControlFlow;
 use std::sync::Arc;
 use std::sync::Mutex;
@@ -29,7 +29,7 @@ use vx_ui::pages::install;
 use vx_ui::pages::port::{Api, Ask, Reply, ToastKind, Ui};
 use vx_ui::pages::snap::{discover_options, discover_snap, Snap};
 use vx_ui::pages_u5;
-use vx_ui::shell::ui::{AppWindow, U6Act, U6Data};
+use vx_ui::shell::ui::{AppWindow, IData, U6Act, U6Data};
 use vx_ui::shell_layout::Headless;
 use vx_ui::store::AppState;
 use vx_ui::u6host;
@@ -311,6 +311,16 @@ fn findings(els: &[El], win: (f32, f32), allow: &[(&str, &str, &str)]) -> Vec<St
             if layer(p) != layer(q) {
                 continue;
             }
+            // an empty field draws its hint inside the input, from the same corner
+            let hint = |t: &El, i: &El| {
+                t.name.starts_with("Text ")
+                    && i.name.starts_with("TextInput ")
+                    && (t.rect.x - i.rect.x).abs() < EPS
+                    && (t.rect.y - i.rect.y).abs() < EPS
+            };
+            if hint(p, q) || hint(q, p) {
+                continue;
+            }
             if allow.iter().any(|(x, y, _)| {
                 (p.name.contains(x) && q.name.contains(y))
                     || (p.name.contains(y) && q.name.contains(x))
@@ -429,8 +439,12 @@ impl Api for Scripted {
     }
 }
 
+/// Every call the pages made, for `instance_wiring`.
+static CALLS: Mutex<Vec<(String, Vec<Value>)>> = Mutex::new(Vec::new());
+
 /// `answer`, and the one call whose answer depends on what is asked for.
 fn answer_for(name: &str, args: &[Value]) -> Value {
+    CALLS.lock().unwrap().push((name.into(), args.to_vec()));
     if name != "get_instance" {
         return answer(name);
     }
@@ -486,6 +500,84 @@ fn stage_instance(win: &AppWindow, state: &str, w: u32, h: u32) {
     if state == "dialog-icon" {
         pages_u5::testing::icon_dialog(id);
     }
+}
+
+/// The grouped instance page's controller: groups and sub-tabs, counts, removing a data pack. Run from the layout
+/// check, which owns this process's only headless window.
+fn instance_wiring(win: &AppWindow) {
+    let d = win.global::<IData>();
+    let subs = || -> Vec<(String, i32)> {
+        d.get_subs()
+            .iter()
+            .map(|t| (t.id.to_string(), t.count))
+            .collect()
+    };
+    let want = |list: &[(&str, i32)]| -> Vec<(String, i32)> {
+        list.iter().map(|(i, n)| (i.to_string(), *n)).collect()
+    };
+
+    pages_u5::testing::open("i0", "overview", 1280.0);
+    assert!(d.get_grouped());
+    assert_eq!(
+        (d.get_tab(), d.get_group()),
+        ("overview".into(), "overview".into())
+    );
+    assert_eq!(d.get_groups().row_count(), 5);
+    assert!(subs().is_empty(), "a group of one tab has no sub-tabs");
+
+    pages_u5::testing::tab("datapacks");
+    assert_eq!(
+        (d.get_tab(), d.get_group()),
+        ("datapacks".into(), "mods".into())
+    );
+    let content = [
+        ("mods", 40),
+        ("resourcepacks", 2),
+        ("shaderpacks", 1),
+        ("datapacks", 2),
+    ];
+    assert_eq!(subs(), want(&content));
+    // a heading for each of the two worlds, a row for each of their packs
+    assert_eq!(d.get_pack_rows().row_count(), 4);
+    for tab in ["resourcepacks", "shaderpacks", "mods"] {
+        pages_u5::testing::tab(tab);
+        assert_eq!((d.get_tab(), d.get_group()), (tab.into(), "mods".into()));
+        assert_eq!(subs(), want(&content));
+    }
+    pages_u5::testing::tab("health");
+    assert_eq!(d.get_group(), "console");
+    assert_eq!(subs(), want(&[("console", -1), ("health", 1)]));
+
+    pages_u5::testing::tab("datapacks");
+    CALLS.lock().unwrap().clear();
+    pages_u5::testing::act("datapacks", "Skylands/tweaks", "remove");
+    let calls = CALLS.lock().unwrap().clone();
+    let at = calls
+        .iter()
+        .position(|c| c.0 == "remove_datapack")
+        .expect("remove_datapack was not called");
+    assert_eq!(
+        calls[at].1,
+        [json!("i0"), json!("Skylands"), json!("tweaks")]
+    );
+    assert!(
+        calls[at..].iter().any(|c| c.0 == "list_datapacks"),
+        "the list is read again after a removal"
+    );
+    assert!(d.get_toast_open() && !d.get_toast_undo().is_empty());
+    // the pages checked next must not have this toast over them
+    d.set_toast_open(false);
+
+    // Horizon: no data packs or servers, and no Mods tile on the Overview
+    pages_u5::testing::open("hz", "overview", 1280.0);
+    assert!(d.get_horizon());
+    assert!(d.get_tiles().iter().all(|t| t.tab != "mods"));
+    pages_u5::testing::tab("mods");
+    assert_eq!(
+        subs(),
+        want(&[("mods", 3), ("resourcepacks", 2), ("shaderpacks", 1)])
+    );
+    pages_u5::testing::leave();
 }
 
 /// Put Discover into `state` the way the app does: the real controller and flows over the scripted backend, drawn
@@ -620,6 +712,7 @@ fn answer(name: &str) -> Value {
             let pack = |id: &str| json!({"id": id, "title": format!("{LONG} {id}"), "file": format!("{LONG}.zip"), "enabled": true, "version": "1", "size": 10, "tracked": false, "source": "manual", "prov": {"state": "manual"}, "icon": false, "active": false, "description": LONG});
             json!({"resource": [pack("a"), pack("b")], "shader": [pack("s")], "history": [], "presets": [], "previous": "", "active": "", "active_listed": true, "type": "java", "mc_version": "1.21.4", "format": 46, "engine": {"state": "ready", "engine": "iris", "offer": ""}})
         }
+        "remove_datapack" => json!({"id": "t1"}),
         "list_datapacks" => json!([
             {"world": LONG, "file": format!("{LONG}.zip"), "size": 4_200_000},
             {"world": "Skylands", "file": "tweaks", "size": 0}
@@ -681,6 +774,8 @@ fn pages_have_nothing_overlapping_cut_off_or_outside_the_window() {
     let data = tempfile::tempdir().unwrap();
     pages_u5::testing::install_on(h.window(), core.clone(), data.path().into());
     vx_ui::shell_layout::set_accounts(&accounts);
+
+    instance_wiring(h.window());
 
     let mut bad = Vec::new();
     for page in PAGES {

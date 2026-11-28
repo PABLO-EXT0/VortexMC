@@ -875,8 +875,26 @@ their instance pages, and 28 preview shots of them (dark and light) are pixel-id
   picture in the light theme; pack rows printed "Turn on <name>" beside the box and touched each other; tick boxes sat at
   the top of their rows; the console's Export button was off the toolbar line; settings fields had a different width on
   every row; mod rows used the old 1100 px cap to decide when to wrap.
-- **Checked so far (WIP, stopped at 23:28 for the owner's shutdown):** `cargo check -p vx-ui -p vx-content` passed
-  before the layout-check hooks and later small edits; `cargo fmt --check` and `check_cases.py` pass. **Not run:** the
-  layout check (its build was stopped unfinished), clippy, the workspace tests, `uiledger check`. No app build, no real
-  window; shots (`shots/redesign-stage3/`) are preview renders with mock data. After the first layout build failed on
-  one type error in a test hook, the fix has not been compiled.
+- **Finishing pass (`claude/redesign-stage3b-d1efdf`, 2026-11-28):** clicking the tab on screen no longer reloads an
+  embedded page; one clippy lint; the data pack strings moved into the `instance.` keys; `list_datapacks` and
+  `remove_datapack` are named in `NATIVE_ONLY`, so the web UI's wiring tests do not expect them. New tests: the grouped page's tabs, counts and data pack removal (in the layout check), and removal through the bridge
+  (refused while the game runs, to the trash, Undo).
+- **Gates (2026-11-28):** `cargo fmt --check`, workspace clippy with `-D warnings`, `check_cases.py` and `uiledger
+  check` pass. Workspace tests with `VX_REQUIRE_ORACLE=1`: 1740 passed, 5 failed, 1 ignored; after the fixes the failed
+  targets (`vx-shell` shell and ui_wiring, `vx-ui` lib and layout) were rerun and pass, the others were not rerun. The
+  layout check passes with the instance pages. Preview shots of Prism, XMCL, Crit and Leather (88, dark and light) are
+  pixel-identical to stage 2. No app build, no real window.
+
+### Unslop polish pass (polish mode: the approved look wins)
+Screens: Home, top bar, Discover and its dialogs, the instance pages and their dialogs (preview renders). Unslop by
+Damir Sokolovsky (@heydamir), CC BY 4.0.
+- **Changed:** "Not from Modrinth or CurseForge" is no longer cut off in a mod row; "Add data packs" has the same
+  compass icon as the other buttons that open Discover; the news tile writes its date out ("Nov 27, 2026") instead of
+  `2026-11-27`.
+- **Preview data only:** Home's recent tiles show the new icon tiles the app draws; the "..." menu and versions scenes
+  use the current Discover; the light themes set the ink on red buttons as the app does.
+- **Suggested, not applied (would change the approved look or shared code):** "Continue playing" in sentence case; an
+  arrow icon for the typed "→" in "All 7 →"; short dialogs leave a gap above their buttons (the shared height estimate
+  `content_height`, stage 5); a shorter header on 600 px high windows; one toolbar style for Resource packs / Shaders
+  and Mods / Data packs; the same row style and "Add mods" icon on Horizon's mods as on Java mods; Appearance's two
+  buttons in one row.

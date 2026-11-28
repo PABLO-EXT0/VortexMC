@@ -39,9 +39,11 @@ fn read(p: &Path) -> String {
     std::fs::read_to_string(p).unwrap()
 }
 
+/// What the web UI has to call and mock: every registered method but the native UI's own.
 fn methods() -> BTreeSet<String> {
     vx_shell::registered_methods()
         .iter()
+        .filter(|s| !vx_content::content::bridge::NATIVE_ONLY.contains(s))
         .map(|s| s.to_string())
         .collect()
 }

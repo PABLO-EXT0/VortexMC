@@ -1924,7 +1924,13 @@ fn draw_home_static(s: &mut State) {
         u.set_log_open(s.home.log_open);
         u.set_log_toggle(hm::show_toggle_label(s.home.log_open).into());
         u.set_log_version(format!("v{ver}").into());
-        u.set_log_date(date.clone().into());
+        // the VortexMC news tile writes the date out, as its instance pages do
+        let shown = if crate::u6host::unified() {
+            crate::layout_crit::nice_date(date)
+        } else {
+            date.clone()
+        };
+        u.set_log_date(shown.into());
         w.global::<crate::shell::ui::CritData>()
             .set_log_date(crate::layout_crit::nice_date(date).into());
     }

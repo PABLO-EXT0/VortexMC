@@ -394,7 +394,8 @@ component RowMarks inherits HorizontalLayout {
     spacing: Theme.space-2;
     for b in root.it.badges: HorizontalLayout {
         if b.kind == "ok" && b.text == "✓": Icon { name: "circle-check"; size: 16px; tint: Theme.ok; y: (parent.height - self.height) / 2; }
-        if !(b.kind == "ok" && b.text == "✓"): VerticalLayout { alignment: center; Badge { text: b.text; kind: b.kind; } }
+        // the VortexMC rows are wide enough for "Not from Modrinth or CurseForge" in full
+        if !(b.kind == "ok" && b.text == "✓"): VerticalLayout { alignment: center; Badge { text: b.text; kind: b.kind; max-width: Skin.prism || Skin.xmcl || Skin.crit || Skin.leather ? 170px : 260px; } }
     }
 }
 

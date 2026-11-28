@@ -657,7 +657,7 @@ fn every_ui_call_is_a_ledger_method_and_every_registered_method_is_called() {
     );
     for m in vx_shell::registered_methods() {
         assert!(
-            used.contains(*m),
+            used.contains(*m) || vx_content::content::bridge::NATIVE_ONLY.contains(m),
             "{m} is registered but the UI never calls it"
         );
     }

@@ -133,7 +133,7 @@ component DataPacksTab inherits Flickable {
                     Text { text: IData.packs-title; color: Theme.text-1; font-family: Theme.font-display; font-size: Theme.fs-lg; font-weight: 600; accessible-role: text; }
                     Text { text: IData.packs-sub; color: Theme.text-2; font-size: Theme.fs-sm; wrap: word-wrap; }
                 }
-                VerticalLayout { alignment: center; Btn { label: IData.packs-add; icon: "download"; variant: "primary"; clicked => { IData.act("datapacks", "", "add"); } } }
+                VerticalLayout { alignment: center; Btn { label: IData.packs-add; icon: "compass"; variant: "primary"; clicked => { IData.act("datapacks", "", "add"); } } }
             }
             if IData.packs-empty-title != "": EmptyCard { icon: "package"; title: IData.packs-empty-title; body: IData.packs-empty; flat: true; }
             StaticRows { rows: IData.pack-rows; scope: "datapacks"; }

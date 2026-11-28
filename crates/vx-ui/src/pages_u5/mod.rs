@@ -847,15 +847,30 @@ pub mod testing {
 
     /// Open the Instance page on `tab` through the controller itself, every call answered before this returns.
     pub fn open(id: &str, tab: &str, width: f32) {
-        ANSWERS.with(|a| *a.borrow_mut() = Some(vec![]));
         let query = [("id", id), ("tab", tab)]
             .into_iter()
             .map(|(k, v)| (k.to_string(), v.to_string()))
             .collect();
-        with_ctl(|c| {
+        settle(|c| {
             c.width = width;
             c.mount("instance", &query);
         });
+    }
+
+    /// A click on a tab of the page on screen.
+    pub fn tab(id: &str) {
+        settle(|c| c.on_tab(id));
+    }
+
+    /// A press on a control inside a tab.
+    pub fn act(scope: &str, key: &str, action: &str) {
+        settle(|c| c.on_act(scope, key, action));
+    }
+
+    /// Do something on the page and answer every call it starts, and the calls those answers start.
+    fn settle(f: impl FnOnce(&mut Ctl)) {
+        ANSWERS.with(|a| *a.borrow_mut() = Some(vec![]));
+        with_ctl(f);
         loop {
             let next = ANSWERS.with(|a| a.borrow_mut().as_mut().and_then(Vec::pop));
             let Some((id, r)) = next else { break };

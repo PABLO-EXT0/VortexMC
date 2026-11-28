@@ -54,11 +54,43 @@ fn a_running_game_blocks_delete_instance_until_it_stops() {
             &vx_core::bridge::Args::new(vec![json!(id), json!(mode)]),
         ))
     };
+    // data packs: listed by world, kept while the game runs, removed to the trash and brought back by Undo
+    let world = launch.instances.game_dir(&id).unwrap().join("saves/W");
+    std::fs::create_dir_all(world.join("datapacks")).unwrap();
+    std::fs::write(world.join("level.dat"), b"x").unwrap();
+    let pack = world.join("datapacks/dp.zip");
+    std::fs::write(&pack, b"zip").unwrap();
+    let call = |name: &str, args: Vec<Value>| {
+        vx_core::envelope(reg.get(name).unwrap()(&vx_core::bridge::Args::new(args)))
+    };
+    let listed = call("list_datapacks", vec![json!(id)]);
+    assert_eq!(
+        listed["data"],
+        json!([{"world": "W", "file": "dp.zip", "size": 3}])
+    );
+    let remove = || {
+        call(
+            "remove_datapack",
+            vec![json!(id), json!("W"), json!("dp.zip")],
+        )
+    };
+    let kept = remove();
+    assert_eq!(
+        kept["error"]["message"],
+        "Stop the game before removing data packs."
+    );
+    assert!(pack.is_file());
     let blocked = delete("trash");
     assert_eq!(blocked["ok"], false);
     assert_eq!(blocked["error"]["message"], "Stop the game first");
     launch.launcher.stop(&id);
     assert!(session.wait_ended(Duration::from_secs(15)));
+    let gone = remove();
+    assert_eq!(gone["ok"], true, "{gone}");
+    assert!(!pack.exists());
+    let back = call("restore_trash", vec![gone["data"]["id"].clone()]);
+    assert_eq!(back["ok"], true, "{back}");
+    assert!(pack.is_file());
     let done: Value = delete("trash");
     assert_eq!(done["ok"], true, "{done}");
 }

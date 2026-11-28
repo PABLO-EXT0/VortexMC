@@ -135,16 +135,11 @@ def vortex_home():
         im = art.scrim(art.scene(kind, w, h, art.SEEDS[kind], 0.5), "y", "#0c0f15", [(0, top_a), (max(start, 0.01), top_a), (1, bottom)])
         art.rounded(im, 28).save(p)
         return p
-    blocks = art.load_art()
-    def block(key):
-        p = os.path.join(out, f"block-{key}.png")
-        art.pixels(blocks, key).resize((96, 96), 0).save(p)
-        return p
     import figure   # the app's renderer, in the box ui/pages_u4.slint PlayerTile gives it
     side = max(96, min(right * 0.34, 190))
     accent = "#f7a830"  # the cinema themes' accent
     player = figure.home(out, side, (top - 16) * 0.5 - 24, accent)
-    tiles = [blank("HomeTile", title=t, sub=s, has_pic=True, pic=block(k)) for t, s, k in
+    tiles = [blank("HomeTile", title=t, sub=s, block=k) for t, s, k in
              [("Create: Above and Beyond", "Yesterday", "furnace"), ("All the Mods 9", "3 days ago", "ore"),
               ("Horizon Nightly", "Running now", "lantern"), ("Skyblock", "2 weeks ago", "grass")]]
     return {"U4": {
@@ -156,7 +151,7 @@ def vortex_home():
         "week-title": "Played this week", "week-total": "11 h", "week-bars": [0.35, 0.6, 0.2, 0.8, 0.5, 1.0, 0.7],
         "mods-title": "Mods installed", "mods-count": "214", "mods-line": "3 updates ready", "mods-ok": True, "mods-button": "Update all",
         "recent-title": "Recent", "recent-all": "All 7 →", "recent": tiles,
-        "news-title": "What's new in 1.2.0", "log-date": "2026-11-27",
+        "news-title": "What's new in 1.2.0", "log-date": "Nov 27, 2026",
         "log-notes": [blank("NoteRow", text=t) for t in
                       ["A new native window: it starts faster and idles at about 70 MB of memory.",
                        "Every app layout and theme is carried over, with your colours and accent.",
@@ -284,7 +279,7 @@ def discover_target(layout):
     return d
 
 def discover_more(layout):
-    d = discover(layout)
+    d = discover_vortex(layout)
     d["U6Data"].update({"pick-open": True, "pick-end": True, "pick-title": "More for Sodium", "pick-ax": 764, "pick-ay": 362, "pick-aw": 90, "pick-ah": 28,
         "pick-options": [_opt("versions", "Versions", icon="layers"), _opt("view_online", "View online", icon="external-link")]})
     return d
@@ -303,7 +298,7 @@ def u6_trust(layout):
     return d
 
 def discover_versions(layout):
-    d = discover(layout)
+    d = discover_vortex(layout)
     def v(i, title, text, note, btn, en, ch="", val=0):
         return blank("U6Block", kind="version", id=i, title=title, text=text, note=note, btn=btn, enabled=en, initial=ch, value=val)
     d["U6Data"].update({"dlg-open": True, "dlg-title": "Sodium: versions", "dlg-shape": "wide", "dlg-close-label": "Close",
@@ -883,14 +878,14 @@ PAGES = {"leather_servers": leather_servers, "horizon": hz_runtime, "horizon_row
 
 # Theme colours by name (PREVIEW_THEME / the 4th argument). The default (dark) is the Slint default, nothing is set.
 THEMES = {
-    "light": dict(bg="#f4f6f8", surface_1="#ffffff", surface_2="#eef1f4", surface_3="#e2e6ea", border="#d3d9df", text_1="#131c24", text_2="#3d4852",
+    "light": dict(on_danger="#ffffff", bg="#f4f6f8", surface_1="#ffffff", surface_2="#eef1f4", surface_3="#e2e6ea", border="#d3d9df", text_1="#131c24", text_2="#3d4852",
                   text_3="#5f6b76", accent="#d98a0b", on_accent="#ffffff", accent_text="#8f5400", rule="#d3d9df", focus="#b87408"),
     "prism": dict(bg="#242424", surface_1="#323232", surface_2="#3b3b3b", surface_3="#474747", border="#575757", text_1="#ffffff", text_2="#cfcfcf",
                   text_3="#9a9a9a", accent="#2773a3", on_accent="#ffffff", accent_text="#4aa3e8", rule="#414141", focus="#4aa3e8"),
     # the VortexMC layout's dark and light (colorcore.rs CINEMA_*; the accent stays the user's, here the default)
     "cinema": dict(bg="#0c0f15", surface_1="#171b24", surface_2="#222836", surface_3="#2d3446", border="#272c37", text_1="#f3f5f9", text_2="#a6afc2",
                   text_3="#8a93a8", rule="#272c37"),
-    "cinema-light": dict(bg="#f1f3f8", surface_1="#ffffff", surface_2="#e6e9f1", surface_3="#dadfea", border="#d3d8e4", text_1="#121826", text_2="#46506a",
+    "cinema-light": dict(on_danger="#ffffff", bg="#f1f3f8", surface_1="#ffffff", surface_2="#e6e9f1", surface_3="#dadfea", border="#d3d8e4", text_1="#121826", text_2="#46506a",
                   text_3="#57627a", rule="#d3d8e4", ok="#0c6944", warn="#6c5901", danger="#aa292e", info="#13618d", accent="#f7a830", on_accent="#17120a", accent_text="#8f5400", accent_soft="#f7a8302e"),
 }
 

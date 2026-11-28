@@ -238,6 +238,14 @@ impl Ctl {
         let Some(tab) = views::known_tab(id) else {
             return;
         };
+        // opening the tab on screen again would load an embedded page from scratch and lose its place
+        if self
+            .page
+            .as_ref()
+            .is_some_and(|p| p.grouped && p.tab == tab)
+        {
+            return;
+        }
         self.open_tab(tab);
         self.render_instance();
     }
@@ -516,9 +524,6 @@ impl Ctl {
                 _ => 3,
             };
             p.content[i] = Some(*n);
-            if i == 0 && p.horizon {
-                p.counts[0] = overview::Tile::Value(n.to_string());
-            }
         }
         if p.content != before {
             self.render_plate();
@@ -695,11 +700,8 @@ impl Ctl {
             p.instance["loader"].as_str().unwrap_or("").to_string(),
         );
         if p.horizon {
-            // the grouped page counts a Horizon instance's mods with the Content tabs
             if let Some(p) = self.page.as_mut() {
-                if p.content[0].is_none() {
-                    p.counts[0] = overview::Tile::Value("0".into());
-                }
+                p.counts[0] = overview::Tile::Value("0".into());
             }
         } else if loader.is_empty() {
             if let Some(p) = self.page.as_mut() {
