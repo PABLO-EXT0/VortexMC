@@ -70,6 +70,10 @@ impl Fake {
     pub fn setitem(&self, attr: &str, key: &str, value: Value) {
         self.cmd(json!({"op": "setitem", "attr": attr, "key": key, "value": value}));
     }
+    /// Ely.by's skin becomes a picture of this size.
+    pub fn png(&self, w: u32, h: u32) {
+        self.cmd(json!({"op": "png", "w": w, "h": h}));
+    }
     /// The network goes away (Python's `msa.stop()`).
     pub fn stop(&self) {
         self.cmd(json!({"op": "stop"}));

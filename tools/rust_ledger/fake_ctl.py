@@ -46,6 +46,9 @@ for line in sys.stdin:
         getattr(fake, c["attr"])[c["key"]] = c["value"]
     elif op == "users":
         fake.users.update(c["value"])
+    elif op == "png":   # an Ely.by skin of a given size (bytes do not travel through JSON)
+        from fakeely import png
+        fake.skin = {"png": png(c["w"], c["h"]), "model": "default"}
     elif op == "stop":   # the network goes away; the fake's own exit-time stop() then has nothing left to close
         fake.stop()
         fake.httpd = type("Stopped", (), {"shutdown": lambda s: None, "server_close": lambda s: None})()

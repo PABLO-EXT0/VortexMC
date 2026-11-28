@@ -337,5 +337,8 @@ fn the_bridge_signs_in_asks_for_the_code_and_never_logs_the_password() {
     let id = res["data"]["accounts"][0]["id"].clone();
     let out = call("sign_out_account", vec![id.clone()]);
     assert_eq!(out["data"]["accounts"][0]["needs_login"], true, "{out}");
-    assert_eq!(call("remove_account", vec![id])["data"]["accounts"], json!([]));
+    assert_eq!(
+        call("remove_account", vec![id])["data"]["accounts"],
+        json!([])
+    );
 }

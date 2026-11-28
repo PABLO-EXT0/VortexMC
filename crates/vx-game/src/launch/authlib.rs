@@ -24,6 +24,9 @@ pub struct AuthlibInjector {
     pub dl: Arc<Downloader>,
     /// tests serve the jar from a local fake instead
     pub url: String,
+    /// the pin the jar is checked against; only tests change it, together with `url`
+    pub sha256: String,
+    pub size: u64,
 }
 
 impl AuthlibInjector {
@@ -32,14 +35,16 @@ impl AuthlibInjector {
             folder,
             dl,
             url: url(),
+            sha256: SHA256.into(),
+            size: SIZE,
         }
     }
 
     pub fn ensure(&self, task: Option<&Task>, span: (f64, f64)) -> VxResult<PathBuf> {
         let jar = self.folder.join(format!("authlib-injector-{VERSION}.jar"));
         let mut item = Item::new(&self.url, &jar);
-        item.size = Some(SIZE);
-        item.sha256 = Some(SHA256.to_string());
+        item.size = Some(self.size);
+        item.sha256 = Some(self.sha256.clone());
         self.dl.run(
             &[item],
             task,

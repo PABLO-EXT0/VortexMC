@@ -609,10 +609,10 @@
   "kind": "test",
   "source": "tests/test_elyby_launch.py",
   "phase": "4b",
-  "status": "todo",
-  "rust_path": null,
-  "test": null,
-  "notes": "skin copy, router and look ported (ely_skins.rs), agent option and 16-fixture matrix compared with Python; NOT ported: the test that starts a real JVM with the agent (needs a JDK) and the pinned-jar download (needs the GitHub release)",
+  "status": "done",
+  "rust_path": "crates/vx-game/src/accounts/ely_skins.rs",
+  "test": "docs/rust-rewrite/cases/test_elyby_launch.json",
+  "notes": "case map in docs/rust-rewrite/cases/test_elyby_launch.json; the launch cases use a fake Java that records its arguments (the Python cases start a real JVM; no JDK on the porting machine)",
   "shape": {
    "functions": [
     "test_refresh_keeps_a_checked_copy_and_the_arm_style",

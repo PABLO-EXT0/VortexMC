@@ -461,6 +461,9 @@ fn game_session_runs_a_process_and_records_play() {
     assert!(played.lock().unwrap().is_some());
 }
 
+#[cfg(unix)]
+#[path = "fake/mod.rs"]
+mod elyfake;
 #[path = "../../vx-net/tests/fake/mod.rs"]
 mod netfake;
 
@@ -1072,4 +1075,177 @@ fn the_health_gate_blocks_a_launch_until_confirmed_and_amber_passes() {
     let out = r.launcher.launch("abc", true, None).unwrap();
     assert_eq!(out["health"]["worst"], "red");
     wait_state(&r, &["stopped", "crashed"]);
+}
+
+// --- test_elyby_launch.py: an Ely.by account through the Launcher (the fake Java records what a JVM would get) -----
+#[cfg(unix)]
+const AGENT: &[u8] = b"a-stand-in-agent-jar";
+
+#[cfg(unix)]
+struct ElyRig {
+    r: Rig,
+    ely: elyfake::Fake,
+    launcher: std::sync::Arc<vx_game::launch::launcher::Launcher>,
+}
+
+#[cfg(unix)]
+fn ely_rig() -> Option<ElyRig> {
+    use sha2::Digest;
+    use std::sync::Arc;
+    let r = rig("echo \"$@\"\nexit 0\n", false)?;
+    let ely = elyfake::Fake::start("ely")?;
+    r.s.file("/agent.jar", AGENT);
+    let net = vx_net::Net::new(
+        &r.ctx,
+        Arc::new(vx_core::audit::AuditLog::new(r.ctx.paths.audit_file())),
+    );
+    let accounts = vx_game::accounts::AccountServices::new(
+        &r.ctx,
+        net.audit.clone(),
+        vx_game::accounts::Wiring {
+            microsoft: false,
+            ely_base: ely.base(),
+            skin_system: ely.base(),
+            ring: Some(Box::new(vx_game::accounts::vault::MemoryRing::default())),
+            ..Default::default()
+        },
+    );
+    let a = accounts
+        .sessions
+        .ely
+        .sign_in("steve@example.org", "hunter2", &Value::Null, None)
+        .unwrap();
+    accounts
+        .accounts
+        .set_active(a["id"].as_str().unwrap())
+        .unwrap();
+    let mut mojang =
+        vx_game::launch::mojang::Mojang::new(r.ctx.paths.clone(), net.downloader.clone(), None);
+    mojang.manifest_url = format!("{}/manifest.json", r.s.base);
+    mojang.resources_url = format!("{}/res", r.s.base);
+    let launcher = vx_game::launch::launcher::Launcher::new(
+        r.ctx.bus.clone(),
+        r.ctx.tasks.clone(),
+        r.instances.clone(),
+        accounts.accounts.clone(),
+        Arc::new(mojang),
+        Arc::new(vx_game::launch::java::JavaManager::new(
+            r.ctx.paths.clone(),
+            net.downloader.clone(),
+        )),
+        accounts.sessions.clone(),
+        None,
+    );
+    let mut injector = vx_game::launch::authlib::AuthlibInjector::new(
+        r.ctx.paths.root.join("authlib"),
+        net.downloader.clone(),
+    );
+    injector.url = format!("{}/agent.jar", r.s.base);
+    injector.sha256 = hex::encode(sha2::Sha256::digest(AGENT));
+    injector.size = AGENT.len() as u64;
+    assert!(launcher.injector.set(injector).is_ok());
+    Some(ElyRig { r, ely, launcher })
+}
+
+#[cfg(unix)]
+fn run(e: &ElyRig) -> (&'static str, Vec<String>, String) {
+    e.launcher.launch("abc", false, None).unwrap();
+    let end = std::time::Instant::now() + std::time::Duration::from_secs(30);
+    let state = loop {
+        let s = e.launcher.state("abc");
+        if s == "stopped" || s == "crashed" {
+            break s;
+        }
+        assert!(
+            std::time::Instant::now() < end,
+            "{:?}",
+            e.launcher.console("abc", 0)
+        );
+        std::thread::sleep(std::time::Duration::from_millis(30));
+    };
+    let argv = std::fs::read_to_string(&e.r.argv)
+        .unwrap_or_default()
+        .lines()
+        .map(String::from)
+        .collect();
+    let text = e
+        .launcher
+        .console("abc", 0)
+        .iter()
+        .map(|l| l["text"].as_str().unwrap_or("").to_string())
+        .collect::<Vec<_>>()
+        .join("\n");
+    (state, argv, text)
+}
+
+#[cfg(unix)]
+#[test]
+fn an_ely_by_account_starts_java_with_the_pinned_agent() {
+    let Some(e) = ely_rig() else { return };
+    let (state, argv, text) = run(&e);
+    assert_eq!(state, "stopped", "{text}");
+    let at = argv
+        .iter()
+        .position(|a| a.starts_with("-javaagent:"))
+        .unwrap();
+    assert!(argv[at].ends_with("=ely.by"));
+    assert!(
+        at < argv
+            .iter()
+            .position(|a| a.ends_with("client.main.Main"))
+            .unwrap()
+    );
+    let jar = &argv[at]["-javaagent:".len()..argv[at].len() - "=ely.by".len()];
+    assert_eq!(std::fs::read(jar).unwrap(), AGENT);
+    let after = |flag: &str| argv[argv.iter().position(|a| a == flag).unwrap() + 1].clone();
+    assert_eq!(after("--username"), "ElySteve");
+    assert_eq!(after("--uuid"), "e".repeat(32));
+    assert_eq!(after("--userType"), "mojang");
+    let token = after("--accessToken");
+    assert!(token.starts_with("ELYTOKEN"));
+    assert!(!text.contains(&token), "the console never shows the token");
+    assert!(text.contains("Signed in with Ely.by"), "{text}");
+}
+
+#[cfg(unix)]
+#[test]
+fn an_ely_by_outage_starts_the_game_without_the_agent_and_says_so() {
+    let Some(e) = ely_rig() else { return };
+    e.ely.setitem("status", "/auth/validate", json!(503));
+    let (state, argv, text) = run(&e);
+    assert_eq!(state, "stopped", "{text}");
+    assert!(!argv.iter().any(|a| a.starts_with("-javaagent:")));
+    assert!(argv.iter().any(|a| a == "--username"));
+    assert!(text.contains("Could not renew the sign-in"), "{text}");
+}
+
+#[cfg(unix)]
+#[test]
+fn a_tampered_agent_stops_the_launch() {
+    let Some(e) = ely_rig() else { return };
+    e.r.s.file("/agent.jar", b"a-stand-in-agent-jarx");
+    let (state, argv, _) = run(&e);
+    assert_eq!(state, "crashed");
+    assert!(argv.is_empty(), "Java never ran: {argv:?}");
+}
+
+#[cfg(unix)]
+#[test]
+fn the_agent_is_downloaded_once_and_checked_every_time() {
+    let Some(e) = ely_rig() else { return };
+    let inj = e.launcher.injector.get().unwrap();
+    let jar = inj.ensure(None, (0.0, 1.0)).unwrap();
+    assert_eq!(
+        jar.file_name().unwrap().to_str().unwrap(),
+        format!("authlib-injector-{}.jar", vx_game::launch::authlib::VERSION)
+    );
+    // same size, other bytes: caught by the hash and fetched again
+    std::fs::write(&jar, vec![b'x'; AGENT.len()]).unwrap();
+    inj.ensure(None, (0.0, 1.0)).unwrap();
+    assert_eq!(std::fs::read(&jar).unwrap(), AGENT);
+    let real = vx_game::launch::authlib::url();
+    assert!(real.starts_with("https://github.com/yushijinhun/authlib-injector/releases/download/"));
+    assert_eq!(vx_game::launch::authlib::SHA256.len(), 64);
+    assert!(real.contains(vx_game::launch::authlib::VERSION));
+    assert_eq!(vx_game::launch::authlib::API_ROOT, "ely.by");
 }

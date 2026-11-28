@@ -133,3 +133,64 @@ fn routing_and_look_and_the_skin_is_changed_on_ely_by_not_here() {
         json!({})
     );
 }
+
+#[test]
+fn offline_or_an_unusable_picture_or_a_foreign_host() {
+    let Some(r) = rig() else { return };
+    r.sk.refresh(&r.id).unwrap();
+    r.f.png(128, 128); // a skin size VortexMC does not draw
+    assert!(r.sk.refresh(&r.id).unwrap().is_none() && r.sk.path_for(&r.id).unwrap().is_none());
+    r.f.png(64, 64);
+    r.sk.refresh(&r.id).unwrap();
+    r.f.stop();
+    let p = r.sk.profile(&r.id).unwrap();
+    assert_eq!(p["stale"], true);
+    assert!(p["skin"].is_string());
+    assert!(
+        p["reason"].as_str().unwrap().contains("Could not reach"),
+        "{p}"
+    );
+    assert!(r.sk.head(&r.id).unwrap()["data"].is_string());
+    let mut elsewhere = ElySkins::new(
+        r.d.path().join("skins_ely"),
+        r.accounts.clone(),
+        Arc::new(|| {}),
+    );
+    elsewhere.skin_system = "https://evil.example".into();
+    assert_eq!(elsewhere.refresh(&r.id).unwrap_err().code, "network");
+}
+
+#[test]
+fn look_goes_to_ely_by_only_when_missing_or_old_and_survives_an_outage() {
+    let Some(r) = rig() else { return };
+    let local = Arc::new(LocalSkins {
+        folder: r.d.path().join("skins_local"),
+        accounts: r.accounts.clone(),
+        publish: Arc::new(|| {}),
+    });
+    let router = SkinRouter {
+        accounts: r.accounts.clone(),
+        local,
+        remote: None,
+        ely: Some(r.sk.clone()),
+    };
+    r.f.setitem("skin", "model", json!("slim"));
+    let asked = || r.f.get("requests").as_array().unwrap().len();
+    let acc = r.accounts.get(&r.id).unwrap();
+    assert_eq!(router.look_with(&acc, false), json!({}));
+    assert_eq!(asked(), 0, "a plain look never goes to the network");
+    let first = router.look_with(&acc, true);
+    assert_eq!(first["model"], "slim");
+    assert!(std::path::Path::new(first["skin"].as_str().unwrap()).is_file());
+    let n = asked();
+    router.look_with(&acc, true);
+    assert_eq!(asked(), n, "fresh enough: no second trip");
+    r.f.stop();
+    assert!(router.look_with(&acc, true)["skin"].is_string());
+    // offline profiles keep their own skins
+    r.accounts.add_offline("Steve_Test").unwrap();
+    let other = r.accounts.list()["accounts"][1].clone();
+    let oid = other["id"].as_str().unwrap();
+    assert_eq!(router.profile(oid).unwrap()["local"], true);
+    assert_eq!(router.look(&other), json!({}), "no custom skin yet");
+}
