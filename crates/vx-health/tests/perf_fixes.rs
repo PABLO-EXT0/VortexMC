@@ -118,6 +118,11 @@ fn recommendation_grows_with_mods_and_the_view_reads_the_preset() {
         .unwrap()
         .starts_with("-XX:+UnlockExperimentalVMOptions"));
     assert_eq!(p.apply_preset(&id, "none").unwrap()["preset"], "none");
+    let running = Perf::new(i.clone(), Arc::new(|_| true));
+    assert_eq!(
+        running.apply_preset(&id, "low").unwrap_err().code,
+        "validation"
+    );
     let h = i
         .create(CreateSpec {
             name: &json!("H"),

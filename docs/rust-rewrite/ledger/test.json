@@ -2413,10 +2413,10 @@
   "kind": "test",
   "source": "tests/test_perf.py",
   "phase": "7",
-  "status": "todo",
-  "rust_path": null,
-  "test": null,
-  "notes": "presets, detect/mix, recommendation, view and now Fast mode (catalog, install, refusals, hash mismatch) ported; NOT ported: Horizon/running refusals of Perf, the bridge-validation case (golden test covers the answers) and create_fast_instance end to end",
+  "status": "done",
+  "rust_path": "crates/vx-health/src/perf.rs",
+  "test": "docs/rust-rewrite/cases/test_perf.json",
+  "notes": "every Python case is mapped to a Rust test, or n/a with a reason, in docs/rust-rewrite/cases/test_perf.json (tools/rust_ledger/check_cases.py)",
   "shape": {
    "functions": [
     "test_presets_are_clean_arguments",

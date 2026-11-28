@@ -262,3 +262,63 @@ fn risky_settings_and_unknown_sites_ask_first_then_are_audited() {
         "{audit}"
     );
 }
+
+/// test_perf.py: the Fast mode and preset bridge methods. The version and loader lists come from their caches (written
+/// here) and an empty mod choice is passed, so nothing goes to the network.
+#[test]
+fn fast_instances_are_created_tuned_and_bad_requests_refused() {
+    use serde_json::{json, Value};
+    let t = tempfile::tempdir().unwrap();
+    std::env::set_var("VORTEX_MS_LOGIN", "0");
+    std::env::set_var("VORTEXMC_TOKEN_STORE", "memory");
+    let ctx = vx_core::context::AppContext::create(Some(t.path().join("home"))).unwrap();
+    let cache = ctx.paths.cache_dir();
+    std::fs::create_dir_all(cache.join("loaders")).unwrap();
+    std::fs::write(
+        cache.join("version_manifest_v2.json"),
+        json!({"latest": {}, "versions": [{"id": "1.21.1", "type": "release", "url": "https://piston-meta.mojang.com/x.json", "sha1": "a"}]}).to_string(),
+    )
+    .unwrap();
+    std::fs::write(
+        cache.join("loaders/fabric-1.21.1.json"),
+        json!({"at": vx_core::now(), "data": [{"version": "0.16.9", "stable": true, "recommended": true}]}).to_string(),
+    )
+    .unwrap();
+    let app = vx_shell::app::App::build(ctx);
+    let call = |m: &str, a: Value| {
+        vx_shell::dispatch::dispatch(&app.registry, m, a.as_array().unwrap().clone())
+    };
+    for (method, args) in [
+        ("install_fast_mods", json!(["nope", ["sodium"]])),
+        ("apply_jvm_preset", json!(["x", "turbo"])),
+        ("create_fast_instance", json!([{"mc_version": 5}])),
+        (
+            "create_fast_instance",
+            json!([{"mc_version": "1.21.1", "mods": ["evil"]}]),
+        ),
+        ("get_performance", json!([""])),
+    ] {
+        assert_eq!(call(method, args.clone())["ok"], false, "{method} {args}");
+    }
+    let made = |spec: Value| {
+        let r = call("create_fast_instance", json!([spec]));
+        assert_eq!(r["ok"], true, "{r}");
+        r["data"]["instance"].clone()
+    };
+    let inst = made(json!({"mc_version": "1.21.1", "name": "  ", "mods": []}));
+    assert_eq!(
+        (&inst["loader"], &inst["name"]),
+        (&json!("fabric"), &json!("1.21.1 Fast"))
+    );
+    assert_eq!(inst["memory_mb"].as_i64().unwrap() % 512, 0);
+    let preset = vx_health::perf::detect(inst["jvm_args"].as_str().unwrap())["preset"].clone();
+    assert!(
+        ["low", "balanced", "big"].iter().any(|p| preset == *p),
+        "{preset}"
+    );
+    let plain = made(json!({"mc_version": "1.21.1", "tune": false, "mods": []}));
+    assert_eq!(
+        (&plain["jvm_args"], &plain["memory_mb"]),
+        (&json!(""), &json!(4096))
+    );
+}
