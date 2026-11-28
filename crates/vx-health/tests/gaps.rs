@@ -392,3 +392,40 @@ fn reinstall_loader_replaces_the_profile_and_keeps_the_old_one_when_it_fails() {
         "validation"
     );
 }
+
+/// test_trust_features.py: the record on disk is not trusted, and small settings pass through.
+#[test]
+fn safe_mode_ignores_a_forged_record_and_keeps_small_memory() {
+    let d = tempfile::tempdir().unwrap();
+    let inst = Arc::new(vx_game::instances::Instances::new(d.path().join("i")));
+    let made = inst
+        .create(CreateSpec {
+            name: &json!("T"),
+            mc_version: "1.21.1",
+            memory_mb: &json!(8192),
+            kind: "vanilla",
+            loader: "fabric",
+            loader_version: "0.16.9",
+            channel: "nightly",
+            fast: false,
+        })
+        .unwrap();
+    let id = made["id"].as_str().unwrap().to_string();
+    let game = inst.game_dir(&id).unwrap();
+    std::fs::create_dir_all(game.join("mods")).unwrap();
+    std::fs::write(game.join("mods/x.jar"), "X").unwrap();
+    let outside = d.path().join("victim.txt");
+    std::fs::write(&outside, "keep").unwrap();
+    std::fs::write(
+        game.parent().unwrap().join("safe_mode.json"),
+        json!({"renamed": [["../../victim.txt", "../../victim.txt"], ["x.jar", "../x.jar"]]})
+            .to_string(),
+    )
+    .unwrap();
+    let sm = vx_health::safe_mode::SafeMode::new(inst, None);
+    sm.restore_mods(&id);
+    assert_eq!(std::fs::read_to_string(&outside).unwrap(), "keep");
+    assert!(game.join("mods/x.jar").is_file());
+    use vx_game::launch::launcher::SafeRun;
+    assert_eq!(sm.settings(&json!({"memory_mb": 2048}))["memory_mb"], 2048);
+}

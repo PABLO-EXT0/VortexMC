@@ -382,3 +382,103 @@ fn repair_reinstall_and_config_changes_recheck_the_instance() {
         );
     }
 }
+
+// --- test_trust_features.py: provenance and the verify report ------------------------------------------------------
+#[test]
+fn provenance_states_drift_and_verify_never_change_files() {
+    use sha1::{Digest, Sha1};
+    use vx_content::mods::provenance::Provenance;
+    let r = rig();
+    let made = r
+        .launch
+        .instances
+        .create(CreateSpec {
+            name: &json!("P"),
+            mc_version: "1.21.1",
+            memory_mb: &json!(4096),
+            kind: "vanilla",
+            loader: "fabric",
+            loader_version: "0.16.9",
+            channel: "nightly",
+            fast: false,
+        })
+        .unwrap();
+    let id = made["id"].as_str().unwrap();
+    let mods = r.launch.instances.game_dir(id).unwrap().join("mods");
+    std::fs::create_dir_all(&mods).unwrap();
+    let store = Arc::new(vx_content::content::store::ContentStore::new(
+        r.launch.instances.clone(),
+    ));
+    let record = |name: &str, body: &[u8], hashed: bool| {
+        std::fs::write(mods.join(name), body).unwrap();
+        let sha = hashed.then(|| hex::encode(Sha1::digest(body)));
+        let entry = json!({format!("mods/{name}"): {"source": "modrinth", "project_id": name, "title": name, "size": body.len(), "sha1": sha}});
+        store.record(id, entry.as_object().unwrap(), &[]).unwrap();
+    };
+    record("good.jar", b"good", true);
+    record("nohash.jar", b"nohash", false);
+    record("edited.jar", b"orig", true);
+    std::fs::write(mods.join("edited.jar"), b"EDIT!").unwrap();
+    record("swapped.jar", b"1234", true);
+    std::fs::write(mods.join("swapped.jar"), b"abcd").unwrap(); // same size: only the hash catches it
+    record("gone.jar", b"gone", true);
+    std::fs::remove_file(mods.join("gone.jar")).unwrap();
+    std::fs::write(mods.join("hand.jar"), b"hand").unwrap();
+    let pv = Arc::new(Provenance::new(r.launch.instances.clone(), store.clone()));
+    let want = [
+        ("good.jar", "verified"),
+        ("nohash.jar", "unverified"),
+        ("edited.jar", "modified"),
+        ("swapped.jar", "modified"),
+        ("gone.jar", "modified"),
+        ("hand.jar", "manual"),
+    ];
+    let paths: Vec<String> = want.iter().map(|w| format!("mods/{}", w.0)).collect();
+    let st = pv.states(id, &paths).unwrap();
+    for (name, state) in want {
+        assert_eq!(st[&format!("mods/{name}")]["state"], state, "{name}");
+    }
+    assert_eq!(st["mods/good.jar"]["source_name"], "Modrinth");
+    assert!(!st["mods/hand.jar"]["reason"].as_str().unwrap().is_empty());
+    // a disabled mod keeps its record, and a changed file is seen after the hash was cached
+    std::fs::rename(mods.join("good.jar"), mods.join("good.jar.disabled")).unwrap();
+    let one =
+        || pv.states(id, &["mods/good.jar".into()]).unwrap()["mods/good.jar"]["state"].clone();
+    assert_eq!(one(), "verified");
+    std::fs::write(mods.join("good.jar.disabled"), b"two!!").unwrap();
+    assert_eq!(one(), "modified");
+    // a forged path in the record is "modified", never followed
+    let forged = json!({"mods/../../../x.jar": {"source": "modrinth", "sha1": "a".repeat(40), "title": "x"}});
+    store.record(id, forged.as_object().unwrap(), &[]).unwrap();
+    let drift = pv.drift(id, None).unwrap();
+    assert_eq!(drift["checked"], 6);
+    assert_eq!(drift["modified_count"], 5, "{drift}");
+    // Verify reports the drift, keeps the report, audits, and touches nothing
+    let repair = Arc::new(vx_health::repair::Repair {
+        instances: r.launch.instances.clone(),
+        mojang: r.launch.mojang.clone(),
+        loaders: r.launch.loaders.clone(),
+        launcher: r.launch.launcher.clone(),
+    });
+    let v = vx_health::verify::Verifier {
+        instances: r.launch.instances.clone(),
+        repair,
+        provenance: pv,
+        audit: Some(r.audit.clone()),
+    };
+    let task = || vx_core::tasks::Task::detached("t", vx_core::events::EventBus::new());
+    let rep = v.run(id, &task()).unwrap();
+    assert_eq!(rep["ok"], false);
+    assert_eq!(rep["mods"]["modified_count"], 5);
+    v.run(id, &task()).unwrap();
+    assert_eq!(v.last(id).unwrap()["mods"]["modified_count"], 5);
+    assert_eq!(
+        r.audit
+            .tail(5)
+            .iter()
+            .filter(|e| e["action"] == "verify")
+            .count(),
+        2
+    );
+    assert_eq!(std::fs::read(mods.join("edited.jar")).unwrap(), b"EDIT!");
+}

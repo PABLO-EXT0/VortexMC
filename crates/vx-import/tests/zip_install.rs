@@ -258,3 +258,82 @@ fn bad_handles_are_refused() {
         .message
         .starts_with("Could not read that file"));
 }
+
+// --- test_trust_features.py: what the review says --------------------------------------------------------------
+#[test]
+fn cfg_files_layouts_and_what_the_review_shows() {
+    let cfg = vx_import::formats::parse_cfg("a=1\n# c\nb = two\n");
+    assert_eq!(
+        (cfg.len(), cfg["a"].as_str(), cfg["b"].as_str()),
+        (2, "1", "two")
+    );
+    let layout = |names: &[&str]| {
+        let names: Vec<String> = names.iter().map(|n| n.to_string()).collect();
+        vx_import::zipimport::find_layout(&names).unwrap().0
+    };
+    assert_eq!(
+        layout(&["minecraft/mods/a.jar", "instance.cfg"]),
+        "minecraft"
+    );
+    assert_eq!(layout(&["mods/a.jar", "options.txt"]), "");
+    let env = Env::new();
+    let pack = json!({"components": [{"uid": "net.minecraft", "version": "1.21.1"}, {"uid": "net.fabricmc.fabric-loader", "version": "0.16.9"}]}).to_string();
+    let (h, ..) = pick(
+        &env,
+        &raw_zip(&[
+            e("mmc-pack.json", pack.as_bytes()),
+            e("instance.cfg", b"name=Pack One\nOverrideJavaArgs=true\nJvmArgs=-Xss4M -javaagent:a.jar\nJavaPath=/evil/java\nPreLaunchCommand=run.sh\n"),
+            e("minecraft/mods/a.jar", b"A"),
+            e("minecraft/options.txt", b"fov:70"),
+        ]),
+    );
+    let r = env.zip.review(&h).unwrap();
+    assert_eq!(
+        (&r["kind"], &r["name"], &r["mc_version"], &r["loader"]),
+        (
+            &json!("instance"),
+            &json!("Pack One"),
+            &json!("1.21.1"),
+            &json!("fabric")
+        )
+    );
+    assert_eq!(
+        (&r["hosts"], &r["total_files"], &r["program_count"]),
+        (&json!([]), &json!(2), &json!(0))
+    );
+    assert!(r["total_bytes"].as_u64().unwrap() > 0);
+    assert!(r["jvm_args"].as_str().unwrap().contains("-javaagent:a.jar"));
+    assert!(r["args"]
+        .as_array()
+        .unwrap()
+        .iter()
+        .any(|a| a["level"] == "red"));
+    assert!(vx_core::bridge::truthy(&r["launch_commands"]));
+    // programs outside mods are listed
+    let (h, ..) = pick(
+        &env,
+        &raw_zip(&[
+            e("mods/a.jar", b"A"),
+            e("tools/setup.bat", b"x"),
+            e("libs/helper.jar", b"J"),
+            e("run.sh", b"x"),
+        ]),
+    );
+    let r = env.zip.review(&h).unwrap();
+    let mut programs: Vec<&str> = r["programs"]
+        .as_array()
+        .unwrap()
+        .iter()
+        .map(|p| p.as_str().unwrap())
+        .collect();
+    programs.sort();
+    assert_eq!(programs, ["libs/helper.jar", "run.sh", "tools/setup.bat"]);
+    assert_eq!(r["program_count"], 3);
+    // not a zip, and a handle nobody gave out
+    let (h, ..) = pick(&env, b"not a zip");
+    assert_eq!(env.zip.review(&h).unwrap_err().code, "validation");
+    assert_eq!(
+        env.zip.review("0000000000000000").unwrap_err().code,
+        "not_found"
+    );
+}
