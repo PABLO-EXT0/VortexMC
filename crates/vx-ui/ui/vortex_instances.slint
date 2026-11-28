@@ -131,7 +131,7 @@ component CinemaCard inherits Rectangle {
             Text { text: root.c.name; color: Theme.text-1; font-weight: 600; overflow: elide; }
             Text { text: root.c.ver; color: Theme.text-2; font-size: Theme.fs-sm; overflow: elide; }
         }
-        if !root.quiet: VerticalLayout { alignment: center; StatusChip { text: root.c.status-label; kind: root.c.status-kind; dot: true; } }
+        if !root.quiet: VerticalLayout { alignment: center; horizontal-stretch: 0; StatusChip { text: root.c.status-label; kind: root.c.status-kind; dot: true; } }
         if root.width > 560px: VerticalLayout { alignment: center; Text { text: root.c.meta; color: Theme.text-2; font-size: Theme.fs-xs; horizontal-alignment: right; } }
         VerticalLayout { alignment: center; MoreButton { c: root.c; variant: "ghost"; } }
         VerticalLayout { alignment: center; RoundPlay { c: root.c; } }

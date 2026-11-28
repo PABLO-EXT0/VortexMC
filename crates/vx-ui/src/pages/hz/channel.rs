@@ -296,6 +296,35 @@ impl Card {
         rows.push(buttons);
         rows
     }
+
+    /// `rows()` as the VortexMC layout draws it: one list of builds under the head, the one in use marked instead of offered.
+    pub fn grouped_rows(&self) -> Vec<RowSpec> {
+        let dropped = [
+            "channel.native_group",
+            "channel.nightly_group",
+            "channel.pinned",
+        ]
+        .map(tr);
+        let mut rows = self.rows();
+        rows.retain(|r| r.kind != "header" && !(r.kind == "note" && dropped.contains(&r.title)));
+        let current = self.builds.as_ref().map_or("", |v| st(v, "value"));
+        for r in &mut rows {
+            if r.id == "channel-head" {
+                if !self.nightly() {
+                    r.sub = tr("channel.pinned");
+                }
+            } else if let Some(value) = r.id.strip_prefix("build:") {
+                if value == current {
+                    r.badges = vec![("ok".into(), tr("appearance.in_use"))];
+                    r.acts.clear();
+                } else {
+                    r.badges.clear();
+                    r.acts[0].label = tr("packs.use");
+                }
+            }
+        }
+        rows
+    }
 }
 
 #[cfg(test)]
@@ -375,6 +404,38 @@ mod tests {
             },
             &ui,
         );
+    }
+
+    #[test]
+    fn the_grouped_card_marks_the_build_in_use_and_offers_the_others() {
+        crate::i18n::set_locale("en");
+        let api = FakeApi::new();
+        api.ok("horizon_instance_builds", builds_native());
+        api.ok("horizon_mods", json!(["lumen_hud"]));
+        let mut c = Card::new(native());
+        c.load(&api, &FakeUi::default(), false);
+        let rows = c.grouped_rows();
+        assert_eq!(
+            rows.iter().map(|r| r.id.as_str()).collect::<Vec<_>>(),
+            [
+                "channel-head",
+                "build:",
+                "build:native-a1b2c3d",
+                "",
+                "channel-buttons"
+            ]
+        );
+        assert_eq!(rows[0].sub, "Pinned. It changes only when you rebuild it.");
+        assert_eq!(rows[1].badges, [("ok".to_string(), "In use".to_string())]);
+        assert!(rows[1].acts.is_empty());
+        assert!(rows[2].badges.is_empty());
+        let a = &rows[2].acts[0];
+        assert_eq!(
+            (a.id.as_str(), a.label.as_str(), a.enabled),
+            ("choose", "Use", true)
+        );
+        assert_eq!(rows[3].title, "Mods here: lumen_hud");
+        assert_eq!(rows[4], c.rows().pop().unwrap(), "same buttons");
     }
 
     #[test]

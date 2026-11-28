@@ -892,8 +892,15 @@ fn mods_snap(
     };
     // the VortexMC layout leads with the game that has to be built; its channel and versions follow
     let lead_with_build = crate::u6host::unified() && !g.card.nightly();
+    let channel_rows = || {
+        if crate::u6host::unified() {
+            g.card.grouped_rows()
+        } else {
+            g.card.rows()
+        }
+    };
     if !lead_with_build {
-        sn.rows.extend(card(g.card.rows()));
+        sn.rows.extend(card(channel_rows()));
     }
     if g.card.nightly() {
         let (title, body, action) = mods::nightly_note(&g.instance);
@@ -918,7 +925,7 @@ fn mods_snap(
     sn.notices.extend(n);
     sn.rows.extend(card(rows));
     if lead_with_build {
-        sn.rows.extend(card(g.card.rows()));
+        sn.rows.extend(card(channel_rows()));
     }
     let mut mods_card = vec![RowSpec::header(&crate::i18n::t("common.mods"))];
     if crate::u6host::unified() {

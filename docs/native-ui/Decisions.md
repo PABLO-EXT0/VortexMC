@@ -1000,3 +1000,10 @@ preview shots of Prism, XMCL, Crit and Leather (dark and light) are pixel-identi
 - **RAM:** with the owner's VM running, `MemoryHigh=6500M` tripped the 1.1 GB low-memory guard during clippy;
   `MemoryHigh=5500M -p MemoryMax=7500M -p MemorySwapMax=11G`, `-j 1`, `CARGO_INCREMENTAL=0`, `vx-ui` without debug
   symbols passed. The `vx-ui` step is slow (about 20 minutes when swapping). Never run cargo uncapped.
+
+## 2026-11-29 Stage 6 checks done (`claude/night-stage6-f617c8`)
+- Both small fixes applied (see `decisions_redesign.md`). Screenshots: `shots/redesign-stage6/`.
+- **Passed:** fmt; workspace clippy `--all-targets --locked -D warnings`; `VX_REQUIRE_ORACLE=1` workspace tests
+  (1754 passed, 0 failed, 1 ignored, includes `tests/layout.rs`); `check_cases.py`; `uiledger check`; `licenses`.
+- **Still to do:** app build, `tools/real_window.sh` checks and the owner checklist. `ledger check --upto 8` was not run.
+  The Windows play-time chart uses UTC midnight (mention only).

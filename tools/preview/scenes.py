@@ -361,14 +361,14 @@ def vortex_instances(view=0):
     avail = min(W, 1100) - 48
     cols = 1 if view else max(1, int((avail + 16) // (300 + 16)))
     cw = int((avail - 16 * (cols - 1)) / cols)
-    looks = [("fabric", "grass"), ("forge", "furnace"), ("vanilla", "chest"), ("neoforge", "ore"), ("horizon", "lantern"), ("quilt", "stone"), ("vanilla", "sword")]
+    looks = [("fabric", "grass"), ("forge", "furnace"), ("vanilla", "chest"), ("neoforge", "ore"), ("horizon", "lantern"), ("quilt", "stone"), ("vanilla", "anvil")]
     cards = [inst_card(i, *x) for i, x in enumerate(INSTS)]
     for i, (c, (loader, block)) in enumerate(zip(cards, looks)):
         pic = os.path.join(out, f"card-{loader}-{cw}.png")
         from PIL import Image, ImageOps  # the app's own pictures, cropped to cover as home_art.rs does
         src = Image.open(os.path.join(os.path.dirname(os.path.abspath(__file__)), "..", "..", "crates", "vx-ui", "assets", "home", loader + ".jpg"))
         art.rounded(ImageOps.fit(src.convert("RGB"), (cw, 148)), 14, (True, True, False, False)).save(pic)
-        c.update({"status-id": c["status-id"] or ("running" if c["play-icon"] == "square" else "ready"), "progress": -1, "art": pic, "block": block, "ver": c["sub"], "meta": "3 mods \u00b7 2 worlds \u00b7 played 2 days ago"})
+        c.update({"status-id": c["status-id"] or ("running" if c["play-icon"] == "square" else "ready"), "progress": -1, "art": pic, "block": block, "ver": c["sub"], "meta": "1:05" if c["play-icon"] == "square" else "2.4 h played"})
     if len(cards) > 1:
         cards[1].update({"status-id": "issues", "status-kind": "warn", "status-label": "Needs attention"})
     return {
@@ -894,10 +894,13 @@ def i_horizon(layout):
     profile = hrow("prep-profile", "Build profile", sub="Performance: the everyday build for playing with mods.", segments=True,
                    acts=[act(f"profile:{i.lower()}", i, "", "primary" if i == "Performance" else "secondary") for i in ("Performance", "Dev", "Release")])
     rows += card_of([prep, profile])
-    rows += card_of([hrow("channel-head", "Horizon", badges=[badge("accent", "Native")]), hrow("h", "Build", kind="header"), hrow("n", "Native builds", kind="note"),
-                     hrow("build:", "Newest", sub="Newest is Horizon a1b2c3d", badges=[badge("accent", "Native"), badge("ok", "\u2713")], acts=[act("choose", "Build channel", "", "secondary", enabled=False)]),
-                     hrow("build:1", "Built on Nightly 2026-10-27", sub="native-9f8e7d6 · 9f8e7d6", badges=[badge("accent", "Native")], acts=[act("choose", "Build channel", "", "secondary")]),
-                     hrow("n2", "Pinned: it never updates by itself.", kind="note")])
+    # channel.rs grouped_rows()
+    rows += card_of([hrow("channel-head", "Horizon", sub="Pinned. It changes only when you rebuild it.", badges=[badge("accent", "Native")]),
+                     hrow("build:", "Newest installed", sub="Now Horizon a1b2c3d", badges=[badge("ok", "In use")]),
+                     hrow("build:1", "Built on Nightly 2026-10-27", sub="native-9f8e7d6 · 9f8e7d6", acts=[act("choose", "Use", "", "secondary")]),
+                     hrow("n2", "Mods here: lumen_hud, pocket_map", kind="note"),
+                     hrow("channel-buttons", "", acts=[act("setup", "Horizon setup", "", "secondary"), act("folder", "Open mods folder", "folder", "secondary"),
+                                                       act("convert", "Convert to a new Nightly instance", "copy", "secondary")])])
     mods = [hrow("hdr", "Mods", kind="header")]
     for i, (name, kind) in enumerate(MODS[:5]):
         mods.append(hrow(f"m{i}.hmod", name, sub=f"Registry · Author{i} · {4 + i} KB", **{"thumb": mod_icon(i), "has-thumb": True}, toggle="on" if i != 2 else "off", **{"toggle-label": f"Turn on {name}"},
