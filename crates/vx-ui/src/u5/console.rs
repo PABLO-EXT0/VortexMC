@@ -507,6 +507,24 @@ mod tests {
     }
 
     #[test]
+    fn lines_survive_the_page_closing() {
+        let mut f = Feed::default();
+        let fe = f.attach("i").unwrap();
+        f.replied(&fe, &many(1, 10));
+        assert!(f.detach("i"));
+        f.push("i", &many(11, 12)); // nothing is showing them: they still land
+        assert_eq!(f.lines("i").len(), 12);
+        let fe = f.attach("i").unwrap();
+        f.replied(&fe, &many(1, 20));
+        let seqs: Vec<i64> = f.lines("i").iter().map(|l| l.seq).collect();
+        assert_eq!(
+            seqs,
+            (1..=20).collect::<Vec<_>>(),
+            "no duplicates, nothing lost"
+        );
+    }
+
+    #[test]
     fn events_and_resync() {
         let mut f = Feed::default();
         let fe = f.attach("i").unwrap();

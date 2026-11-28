@@ -1,0 +1,26 @@
+{
+ "test_merge_rules": {
+  "rust": [
+   "crates/vx-ui/src/u5/console.rs::appends_in_order_and_flags_a_hole",
+   "crates/vx-ui/src/u5/console.rs::restart_clears_and_replay_does_not",
+   "crates/vx-ui/src/u5/console.rs::late_history_merges_by_seq_and_never_drops",
+   "crates/vx-ui/src/u5/console.rs::buffer_is_bounded",
+   "crates/vx-ui/src/u5/console.rs::keep_matches_the_js"
+  ]
+ },
+ "test_lines_survive_the_page_closing": {
+  "rust": "crates/vx-ui/src/u5/console.rs::lines_survive_the_page_closing"
+ },
+ "test_missed_lines_are_replayed": {
+  "rust": [
+   "crates/vx-ui/src/u5/console.rs::a_hole_triggers_a_full_refetch",
+   "crates/vx-ui/src/u5/console.rs::events_and_resync"
+  ]
+ },
+ "test_a_new_run_replaces_the_old_lines": {
+  "rust": [
+   "crates/vx-ui/src/u5/console.rs::feed_attach_sync_and_stale_replies",
+   "crates/vx-ui/src/u5/console.rs::events_and_resync"
+  ]
+ }
+}

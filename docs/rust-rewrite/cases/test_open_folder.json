@@ -1,0 +1,35 @@
+{
+ "test_instance_folder_opens_for_a_horizon_instance": {
+  "rust": "crates/vx-shell/tests/open_folders.rs::every_open_folder_button_hands_the_folder_to_the_players_file_manager"
+ },
+ "test_mod_row_folder_button_opens_the_mods_folder": {
+  "rust": "crates/vx-shell/tests/open_folders.rs::every_open_folder_button_hands_the_folder_to_the_players_file_manager"
+ },
+ "test_horizon_mods_folder_opens": {
+  "rust": "crates/vx-shell/tests/open_folders.rs::every_open_folder_button_hands_the_folder_to_the_players_file_manager"
+ },
+ "test_file_manager_gets_the_players_library_path_back": {
+  "rust": "crates/vx-core/tests/ported_core.rs::total_memory_and_desktop_env"
+ },
+ "test_running_from_source_keeps_the_library_path": {
+  "rust": "crates/vx-shell/tests/open_folders.rs::every_open_folder_button_hands_the_folder_to_the_players_file_manager"
+ },
+ "test_an_opener_that_fails_is_an_error_with_the_path": {
+  "rust": "crates/vx-shell/tests/open_folders.rs::every_open_folder_button_hands_the_folder_to_the_players_file_manager"
+ },
+ "test_no_opener_installed_is_an_error": {
+  "rust": "crates/vx-shell/tests/open_folders.rs::every_open_folder_button_hands_the_folder_to_the_players_file_manager"
+ },
+ "test_instance_folder_opens_for_a_java_instance": {
+  "rust": "crates/vx-shell/tests/open_folders.rs::every_open_folder_button_hands_the_folder_to_the_players_file_manager"
+ },
+ "test_screenshots_and_backups_folders_open": {
+  "rust": "crates/vx-shell/tests/open_folders.rs::every_open_folder_button_hands_the_folder_to_the_players_file_manager"
+ },
+ "test_world_folder_opens": {
+  "rust": "crates/vx-shell/tests/open_folders.rs::every_open_folder_button_hands_the_folder_to_the_players_file_manager"
+ },
+ "test_settings_data_folders_open": {
+  "rust": "crates/vx-shell/tests/open_folders.rs::every_open_folder_button_hands_the_folder_to_the_players_file_manager"
+ }
+}

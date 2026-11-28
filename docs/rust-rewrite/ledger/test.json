@@ -254,10 +254,10 @@
   "kind": "test",
   "source": "tests/test_console_feed.py",
   "phase": "4b",
-  "status": "todo",
-  "rust_path": "crates/vx-game/tests/launch.rs",
-  "test": null,
-  "notes": "console events and secret masking ported (game_session_runs_a_process_and_records_play); the UI-side feed cases stay for phase 11",
+  "status": "done",
+  "rust_path": "crates/vx-ui/src/u5/console.rs",
+  "test": "docs/rust-rewrite/cases/test_console_feed.json",
+  "notes": "every Python case is mapped to a Rust test, or n/a with a reason, in docs/rust-rewrite/cases/test_console_feed.json (tools/rust_ledger/check_cases.py)",
   "shape": {
    "functions": [
     "test_merge_rules",
@@ -2183,10 +2183,10 @@
   "kind": "test",
   "source": "tests/test_open_folder.py",
   "phase": "2",
-  "status": "todo",
-  "rust_path": "crates/vx-shell/tests/open_folder.rs",
-  "test": null,
-  "notes": "data folders, failing opener, no opener, desktop_env ported; instance/world/screenshot/backup folder buttons are bridge methods covered by golden validation only; Horizon folders are phase 9",
+  "status": "done",
+  "rust_path": "crates/vx-core/src/osutil.rs",
+  "test": "docs/rust-rewrite/cases/test_open_folder.json",
+  "notes": "every Python case is mapped to a Rust test, or n/a with a reason, in docs/rust-rewrite/cases/test_open_folder.json (tools/rust_ledger/check_cases.py)",
   "shape": {
    "functions": [
     "test_instance_folder_opens_for_a_horizon_instance",
