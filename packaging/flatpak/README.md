@@ -213,10 +213,10 @@ computer, so it is a subdomain that can be pointed at another host later.
 
 ### 3. The website page
 
-The local branch `flatpak` in `VortexMC-releases` has the page, the Flatpak questions in the FAQ, their styles and the
-sitemap entry. `site/flatpak.html` here is the same page and needs that branch's `style.css`. Merge and push the branch
-only after step 2, so the commands work: a push to `main` there is live. The Linux card on the home page does not link
-to the page yet.
+The local branch `flatpak` in `VortexMC-releases` has the page, the link on the home page's Linux card, the Flatpak
+questions in the FAQ, their styles and the sitemap entry. `site/flatpak.html` here is the same page and needs that
+branch's `style.css`. Merge and push the branch only after step 2, so the commands work: a push to `main` there is live.
+It contains the local branch `release-1.2.0`, so merging it also publishes the 1.2.0 text.
 
 ### Size against the limits
 
