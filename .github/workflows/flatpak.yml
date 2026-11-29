@@ -1,0 +1,50 @@
+# Builds the self-hosted Flatpak (packaging/flatpak/README.md) on GitHub's runner, for machines that cannot spare the
+# memory. Runs only on a push to the branch `flatpak-build`. No secrets: nothing is signed, published or released.
+name: Flatpak test build
+
+on:
+  push:
+    branches: [flatpak-build]
+
+concurrency:
+  group: flatpak-${{ github.ref }}
+  cancel-in-progress: true
+
+permissions:
+  contents: read
+
+jobs:
+  flatpak:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 300
+    steps:
+      - # free disk first, then swap: without swap the runner is shut down (exit 143) while compiling vx-ui
+        run: |
+          sudo rm -rf /usr/share/dotnet /usr/local/lib/android /opt/ghc /usr/local/.ghcup /opt/hostedtoolcache/CodeQL
+          sudo fallocate -l 8G /vx-swap && sudo chmod 600 /vx-swap && sudo mkswap /vx-swap && sudo swapon /vx-swap
+          free -h && df -h /
+      - uses: actions/checkout@v4
+      - name: Install Flatpak, the runtime, the SDK and the builder
+        run: |
+          sudo apt-get update && sudo apt-get install -y flatpak dbus
+          # Ubuntu 24.04 blocks the unprivileged user namespaces Flatpak's sandbox needs
+          sudo sysctl -w kernel.apparmor_restrict_unprivileged_userns=0
+          flatpak remote-add --user --if-not-exists flathub https://dl.flathub.org/repo/flathub.flatpakrepo
+          flatpak install --user --noninteractive flathub org.flatpak.Builder//stable \
+            org.freedesktop.Platform//26.08 org.freedesktop.Sdk//26.08 org.freedesktop.Sdk.Extension.rust-stable//26.08
+      - name: Build (full release settings)
+        # org.flatpak.Builder talks to the host's Flatpak over a session bus, which a runner does not have
+        run: dbus-run-session -- packaging/flatpak/build.sh
+      - name: Pack the repository
+        run: tar -C dist/flatpak -cf dist/flatpak/VortexMC-flatpak-repo.tar repo && ls -l dist/flatpak && df -h /
+      - uses: actions/upload-artifact@v4
+        with:
+          name: VortexMC-flatpak-bundle
+          path: dist/flatpak/*.flatpak
+          if-no-files-found: error
+          compression-level: 0
+      - uses: actions/upload-artifact@v4
+        with:
+          name: VortexMC-flatpak-repo
+          path: dist/flatpak/VortexMC-flatpak-repo.tar
+          if-no-files-found: error
