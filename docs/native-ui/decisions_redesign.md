@@ -102,3 +102,12 @@ One entry per decision: what, why, how to undo.
 12. **Left open:** the "Your data" card on Security is too short for its last hint. It predates this session and shows
     only as spilled text; fixing it meant another 40 minute build and test round. To fix: the height of an actions row
     with a wrapped hint in the 336 px column.
+
+## Coordinator, morning
+
+1. **A second app build was approved.** The first one could not create instances. Undo: nothing to undo.
+2. **Screenshots in `shots/redesign-stage6/` and `shots/final/` count as approved overnight; recheck them.**
+3. **Three cosmetic faults are left open** (Security "Your data" card too short, Home "What's new" cuts its last line, Ely.by
+   account without a skin shows an empty preview). Each needs another build. See `NEXT.md`.
+4. **The ledger spot check is partial:** 29 of the 91 newly closed rows were sampled and 3 had problems (fixed), so some of
+   the other 62 may too.
