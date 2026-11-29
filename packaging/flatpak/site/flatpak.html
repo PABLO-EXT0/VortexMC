@@ -9,60 +9,45 @@
 <meta name="theme-color" content="#060d12">
 <meta name="color-scheme" content="dark">
 <link rel="icon" type="image/svg+xml" href="img/icon.svg">
+<link rel="preload" href="fonts/bricolage-grotesque-latin-wght-normal.woff2" as="font" type="font/woff2" crossorigin>
+<link rel="preload" href="fonts/onest-latin-wght-normal.woff2" as="font" type="font/woff2" crossorigin>
 <link rel="stylesheet" href="style.css">
-<style>
-/* One plain reading column; everything else comes from the site's style.css. */
-body{background:var(--bg)}
-.doc{max-width:760px;margin:auto;padding:120px var(--pad) 72px;display:grid;gap:40px}
-.doc>div{display:grid;grid-template-columns:minmax(0,1fr);gap:12px}
-.doc h1{font-size:clamp(40px,6vw,72px)}
-.doc .cmd{margin:0}
-</style>
 </head>
 <body>
+<svg xmlns="http://www.w3.org/2000/svg" class="defs" aria-hidden="true"><symbol id="mark" viewBox="0 0 32 32"><path id="mark-path" d="M21.35 8.88L20.00 8.28L18.89 8.01L18.36 7.94L17.38 7.94L16.37 8.11L15.83 8.28L15.09 8.61L14.22 9.22L13.61 9.82L13.27 10.26L13.07 10.67L13.07 10.97L13.27 11.14L13.44 11.14L14.75 10.40L15.70 10.09L16.47 9.99L17.68 10.06L18.69 10.33L19.90 10.94L20.71 11.54L21.69 12.55L22.33 13.49L22.90 14.70L23.24 15.85L23.40 16.93L23.40 18.47L23.13 20.09L22.63 21.57L22.02 22.78L21.12 24.09L20.34 24.97L19.67 25.61L18.89 26.25L18.15 26.75L16.84 27.46L16.13 27.76L14.99 28.13L13.04 28.50L11.19 28.57L9.37 28.37L9.24 28.44L9.10 28.64L9.17 28.91L9.37 29.07L10.08 29.31L11.32 29.58L12.67 29.71L13.78 29.71L14.92 29.61L16.07 29.41L17.85 28.87L18.59 28.57L19.77 27.96L21.38 26.85L22.33 26.01L22.97 25.34L23.64 24.50L24.41 23.32L24.95 22.28L25.29 21.47L25.56 20.63L25.86 19.25L26.00 18.04L26.00 16.96L25.76 15.11L25.59 14.44L25.09 13.06L24.18 11.47L23.57 10.70L22.76 9.89L22.09 9.35ZM7.15 11.57L7.15 12.82L7.42 14.37L7.75 15.31L8.06 15.92L8.56 16.69L9.54 17.73L10.55 18.41L11.15 18.68L11.86 18.88L12.47 18.98L12.94 18.94L13.14 18.74L13.07 18.44L11.79 17.60L10.95 16.79L10.35 15.92L9.88 14.81L9.64 13.73L9.57 12.65L9.77 11.14L10.18 9.93L10.78 8.78L11.69 7.60L12.67 6.69L13.81 5.92L15.02 5.35L16.13 5.01L17.41 4.81L19.03 4.81L20.51 5.05L21.86 5.45L23.44 6.19L24.88 7.13L25.69 7.81L26.63 8.75L27.58 9.93L28.45 11.34L29.43 13.49L29.60 13.66L29.80 13.69L29.90 13.63L30.00 13.39L29.93 12.75L29.43 11.10L28.59 9.29L27.38 7.44L26.67 6.59L25.79 5.72L24.92 4.98L23.91 4.27L22.19 3.36L20.34 2.72L19.16 2.49L18.22 2.39L16.37 2.42L15.29 2.59L14.38 2.82L13.44 3.16L12.47 3.63L11.39 4.31L10.78 4.78L9.54 5.99L8.90 6.80L8.33 7.70L7.82 8.75L7.49 9.69L7.28 10.53ZM6.41 2.32L5.94 2.69L5.33 3.36L4.59 4.34L4.02 5.25L3.48 6.26L3.01 7.33L2.71 8.18L2.34 9.52L2.13 10.60L2.00 11.88L2.03 13.83L2.20 15.04L2.44 16.12L2.74 17.09L3.21 18.24L3.68 19.15L4.36 20.19L5.00 21.00L5.84 21.87L6.58 22.51L7.59 23.22L9.03 23.96L10.11 24.33L11.19 24.56L12.06 24.67L13.24 24.67L14.99 24.36L16.34 23.86L17.48 23.19L18.66 22.18L19.53 21.06L19.87 20.49L20.21 19.72L20.51 18.54L20.58 17.73L20.54 17.03L20.27 15.81L19.97 15.18L19.74 14.91L19.50 14.84L19.26 15.11L19.26 16.49L19.13 17.30L18.93 17.97L18.46 18.91L17.82 19.75L16.94 20.56L16.07 21.13L14.82 21.67L13.58 21.94L12.50 21.97L11.29 21.81L10.18 21.47L8.73 20.73L7.49 19.79L6.58 18.88L5.57 17.53L4.86 16.22L4.36 14.91L3.95 13.16L3.82 11.57L3.92 9.66L4.32 7.70L4.93 5.99L5.67 4.51L6.81 2.76L6.81 2.42L6.68 2.29Z"/></symbol></svg>
 <a class="skip" href="#main">Skip to content</a>
 <header class="bar solid">
   <nav aria-label="Main">
-    <a class="logo" href="./"><img src="img/icon.svg" alt="" width="30" height="30">VortexMC</a>
-    <div class="links">
-      <a href="./#install">All downloads</a>
+    <a class="logo" href="./"><svg aria-hidden="true"><use href="#mark"/></svg>VortexMC</a>
+    <div class="links" id="links">
+      <a href="./#features">Features</a>
+      <a href="./#install">Install</a>
+      <a href="./#faq">FAQ</a>
       <a href="https://discord.gg/PFhXETJvDB" target="_blank" rel="noopener">Discord</a>
+      <a href="https://github.com/PABLO-EXT0/VortexMC-releases">GitHub</a>
     </div>
+    <button type="button" id="menu" class="chip" aria-expanded="false" aria-controls="links">Menu</button>
   </nav>
 </header>
 
 <main id="main" class="doc">
   <div>
     <h1>VortexMC as a Flatpak</h1>
-    <p class="lead">For 64-bit Intel and AMD Linux. It comes from this project's own repository, not from Flathub, and updates through Flatpak.</p>
+    <p class="lead">For 64-bit Intel and AMD Linux, from VortexMC's own repository rather than Flathub. It is new: if something does not work, use the AppImage and tell us on Discord.</p>
+    <div class="btns"><a class="btn go" href="https://flatpak.vortexmc.space/space.vortexmc.VortexMC.flatpakref">Download the install file</a><a class="more" href="./#install">Other downloads</a></div>
   </div>
 
   <div>
     <h2>Install</h2>
-    <p>You need <a href="https://flatpak.org/setup/">Flatpak</a>. This adds the VortexMC repository and installs the launcher. The runtime it needs comes from Flathub.</p>
+    <p>With <a href="https://flatpak.org/setup/">Flatpak</a> set up, this adds the VortexMC repository and installs the launcher. The runtime it needs comes from Flathub.</p>
     <div class="cmd"><code>flatpak install --user https://flatpak.vortexmc.space/space.vortexmc.VortexMC.flatpakref</code><button type="button" class="chip">Copy</button></div>
-    <p>Then start it from your app menu, or with:</p>
+    <p>Start it from your app menu, or with:</p>
     <div class="cmd"><code>flatpak run space.vortexmc.VortexMC</code><button type="button" class="chip">Copy</button></div>
   </div>
 
   <div>
     <h2>Update</h2>
-    <p>GNOME Software and KDE Discover offer new versions on their own. In a terminal:</p>
     <div class="cmd"><code>flatpak update space.vortexmc.VortexMC</code><button type="button" class="chip">Copy</button></div>
-  </div>
-
-  <div>
-    <h2>What differs from the AppImage</h2>
-    <ul class="plain">
-      <li>It runs in a sandbox. Files you choose in a dialog are shared with it; the rest of your home folder is not.</li>
-      <li>It keeps its own data folder, so instances from an AppImage or portable copy do not appear by themselves.</li>
-      <li>It can use the network, your display, graphics and sound, your keyring for sign-ins, screen readers and Discord's local socket.</li>
-    </ul>
-    <p>To let it find Prism Launcher's instances for import, allow that folder, read-only:</p>
-    <div class="cmd"><code>flatpak override --user --filesystem=xdg-data/PrismLauncher:ro space.vortexmc.VortexMC</code><button type="button" class="chip">Copy</button></div>
-    <p>Building Horizon native mods needs a compiler. Install the SDK, then start VortexMC in developer mode, which also loosens the sandbox for that run:</p>
-    <div class="cmd"><code>flatpak install flathub org.freedesktop.Sdk//26.08</code><button type="button" class="chip">Copy</button></div>
-    <div class="cmd"><code>flatpak run --devel space.vortexmc.VortexMC</code><button type="button" class="chip">Copy</button></div>
   </div>
 
   <div>
@@ -70,13 +55,24 @@ body{background:var(--bg)}
     <p>Add <code>--delete-data</code> to delete its instances, worlds and settings as well.</p>
     <div class="cmd"><code>flatpak uninstall --user space.vortexmc.VortexMC</code><button type="button" class="chip">Copy</button></div>
   </div>
+
+  <div>
+    <h2>What is different</h2>
+    <p>The Flatpak runs in a sandbox with its own data folder. It can use the network, your display, graphics and sound, your keyring and Discord's local socket, but not your home folder.</p>
+    <a class="more" href="./#flatpak">Read the Flatpak questions</a>
+  </div>
 </main>
 
 <footer>
-  <div class="links"><a href="./">Home</a><a href="https://github.com/PABLO-EXT0/VortexMC-releases">GitHub releases</a></div>
-  <p>VortexMC is an independent project. It is not affiliated with, endorsed by or connected to Mojang AB, Microsoft or Minecraft. "Minecraft" is a trademark of Mojang.</p>
+  <div class="links"><a href="https://discord.gg/PFhXETJvDB" target="_blank" rel="noopener">Discord</a><a href="https://github.com/PABLO-EXT0/VortexMC-releases">GitHub releases</a></div>
+  <p>VortexMC is an independent project. It is not affiliated with, endorsed by or connected to Mojang AB, Microsoft or Minecraft. "Minecraft" is a trademark of Mojang. VortexMC never bundles Minecraft files: game files are downloaded from Mojang's official servers, and you must own Minecraft and accept the <a href="https://www.minecraft.net/eula">Minecraft EULA</a> to play online.</p>
+  <p>Thanks to Modrinth and CurseForge for their APIs, to the Horizon project, and to the authors of the open-source libraries, fonts and icons VortexMC uses. This page uses <a href="fonts/bricolage-grotesque-OFL.txt">Bricolage Grotesque</a> and <a href="fonts/onest-OFL.txt">Onest</a> (SIL Open Font License).</p>
 </footer>
 <script>
+const bar = document.querySelector('.bar'), menu = document.getElementById('menu');
+const open = on => { bar.classList.toggle('open', on); menu.setAttribute('aria-expanded', String(on)); };
+menu.addEventListener('click', () => open(!bar.classList.contains('open')));
+addEventListener('keydown', e => { if (e.key === 'Escape' && bar.classList.contains('open')) { open(false); menu.focus(); } });
 for (const box of document.querySelectorAll('.cmd')) {
   const code = box.querySelector('code'), button = box.querySelector('button');
   button.setAttribute('aria-label', 'Copy command: ' + code.textContent);

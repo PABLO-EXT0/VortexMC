@@ -213,8 +213,10 @@ computer, so it is a subdomain that can be pointed at another host later.
 
 ### 3. The website page
 
-Copy `packaging/flatpak/site/flatpak.html` to the root of `VortexMC-releases`, link it from the Linux card in
-`index.html`, add it to `sitemap.xml`. A push to `main` there is live. Do this after step 2, so the commands work.
+The local branch `flatpak` in `VortexMC-releases` has the page, the Flatpak questions in the FAQ, their styles and the
+sitemap entry. `site/flatpak.html` here is the same page and needs that branch's `style.css`. Merge and push the branch
+only after step 2, so the commands work: a push to `main` there is live. The Linux card on the home page does not link
+to the page yet.
 
 ### Size against the limits
 
