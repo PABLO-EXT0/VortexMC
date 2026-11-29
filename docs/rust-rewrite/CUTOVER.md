@@ -3,14 +3,14 @@
 **Verdict: NOT READY to remove the Python tree.** No ledger row is left to do, but rows are not `verified` (that needs CI,
 which needs a push), Windows has never run, and 522 Rust tests still use the Python app as their reference.
 
-Updated 2026-11-29 on top of the redesign (`claude/night-rewrite-ef0f98`). The first report was written 2026-11-14.
+Updated 2026-11-29 on top of the redesign, after the rebuild (`claude/night-rebuild-7dc64b`). The first report was written 2026-11-14.
 
 ## 1. Ledger
 
 | status | rows |
 |---|---|
 | todo | 0 (was 91: 53 doc, 22 test, 15 file format, 1 external) |
-| n/a | 12 (7 feature-list lines, 3 test files, 1 external, 1 platform), each with its reason in the row |
+| n/a | 11 (6 feature-list lines, 3 test files, 1 external, 1 platform), each with its reason in the row |
 | verified | 5 (unchanged) |
 | done | all others |
 
@@ -22,7 +22,11 @@ Updated 2026-11-29 on top of the redesign (`claude/night-rewrite-ef0f98`). The f
   real window.
 - Ely.by launch cases use a fake Java that records its arguments. Python started a real JVM; no JDK is installed here.
 - **`verified` was not set.** A row moves there when its test passes in CI. CI runs on a push, which was not allowed.
-  The 15% sample per kind is therefore still not done.
+  The 15% sample per kind that goes with `verified` is therefore still not done.
+- A sample of the rows closed on 2026-11-29 was reread before the rebuild: 29 of 91 (all `n/a` rows, the rest at random).
+  One `n/a` was wrong (loader icons in the New instance dialog were missing, now added), two skin-mod rows linked tests
+  that never launched anything (two launch tests added), one accessibility row has a thin test (no test asserts a focus
+  ring; one was seen in the window).
 
 ### Gaps the porting found (fixed)
 
@@ -107,59 +111,60 @@ the web UI), `test_imports` (earlier row, reason in the ledger) and `test_menu_i
 
 ## 8. Gates
 
-Linux, debug, 2026-11-29, with `VX_REQUIRE_ORACLE=1`:
+Linux, debug, 2026-11-29, with `VX_REQUIRE_ORACLE=1`.
 
 | gate | result |
 |---|---|
 | `cargo fmt --all -- --check` | pass |
 | `cargo clippy --workspace --all-targets --locked -- -D warnings` | pass |
-| `cargo test --workspace --locked --no-fail-fast` | 1823 passed, 1 failed, 3 ignored (118 suites) |
-| the failed test, fixed, `cargo test -p vx-ui --lib` rerun | 823 passed, 0 failed |
+| `cargo test --workspace --locked --no-fail-fast` | 1826 passed, 1 failed, 3 ignored (118 suites) |
+| the failed test (new that night, a mistake in the test), its suite rerun | 28 passed, 0 failed |
+| after the window fixes, `cargo test -p vx-ui --locked --no-fail-fast` | 841 passed, 0 failed (12 suites) |
 | `python tools/rust_ledger/check_cases.py` | pass |
 | `cargo xtask uiledger check` | pass |
-| `cargo xtask ledger check --upto 8` and `ledger check` | pass, both (rerun after the check learned the two native-only methods) |
-| `cargo xtask licenses` | pass |
+| `cargo xtask ledger check --upto 8` and `ledger check` | pass, both |
+| `cargo xtask licenses` | pass, no change |
+| `cargo build --profile fastrel -p vx-shell --no-default-features --features native --locked` | pass |
 
-The one failure was a new test that read XMCL's own glyph names as sprite names; only that test file changed for it. The
-full suite was not run a second time after that and the two-line ledger-check change; clippy and the UI library tests were.
-
-Final run after the four real-window fixes (they touch only `vx-ui`): clippy on the whole workspace passed,
-`cargo test -p vx-ui` 841 passed, 0 failed (12 suites), and fmt, the case maps, both ledger checks, the UI ledger check
-and licences passed.
-The two cutover checks (golden diff, upgrade) are ignored in the suite and were run by hand.
+The window fixes touch only `vx-ui`; after them fmt, workspace clippy, all `vx-ui` tests, the ledger checks, licences and
+the build ran again, not the full workspace suite. The two cutover checks (golden diff, upgrade) are ignored in the
+suite and were last run by hand before the rebuild.
 
 ## 9. Real window
 
-Build: `cargo build --profile fastrel -p vx-shell --no-default-features --features native --locked` at `753596f`.
-Driven on the desktop with real mouse input, on its own workspace, with a synthetic data folder (fake accounts, memory
-token store, Discord presence off). Screenshots: `docs/native-ui/shots/final/`. The log held no errors and one warning,
-the instance creation below.
+Driven on the desktop with real mouse and keyboard input, on its own workspace, with a synthetic data folder (fake
+accounts, memory token store, Discord presence off). Screenshots: `docs/native-ui/shots/final/rebuild/`. The app log
+held no warnings or errors.
 
-**Worked:** Home mosaic; Instances (grid, list, filters and counts); instance Overview, Content, Saves; data packs (list,
-remove, Undo, "Add data packs" opens Discover filtered to data packs); Discover with live Modrinth and CurseForge
-results; Horizon Overview and Dedicated server; build profile selector; "Build these mods?" (warnings, profile named,
-scrolls, tick wakes the build button, Cancel leaves the page intact); Horizon mod rows not clipped; the build card's
-button row without the empty band; Accounts; offline Skin page with the catalog; Settings Appearance and About; New
-instance dialog with its version menu above the dialog; Import menu; command palette; notifications; XMCL, Crit and Leather
-Home; Leather Servers; Crit Addons; Prism grid and News popup opening.
+**The four earlier fixes hold:** vanilla and Fabric instances are created with the chosen memory; memory and window size
+changes are saved; Prism shows its tiles with a saved list view; the Accounts heading and Prism's News popup are right.
 
-**Found broken, fixed in code afterwards, not in the built binary:**
+**Found in the rebuilt window and fixed (final binary, each seen working):**
 
-1. **Creating a Minecraft instance failed** ("Memory must be a whole number"): the sliders sent `4096.0`. Changing memory
-   or window size in settings used the same path. Fixed in `vx-ui/src/bridge.rs`.
-2. **Prism showed an empty instances page** when the saved view was "list". Fixed in `pages_u5/instances.rs`.
-3. **The Accounts heading read `accounts.accounts`.** Fixed in `ui_u4.rs`.
-4. **The Prism News popup showed 1.0.x notes** under the 1.2.0 heading. Fixed in `pages/home.rs`.
+1. A dialog text box lost the focus after one letter, so a new instance could not be named. Typing checked in all five
+   layouts. The audit log search had the same fault by code; fixed and tested, not seen (the synthetic folder had no
+   audit entries).
+2. Esc with a menu open over a dialog closed the dialog and left the menu on screen.
+3. Light theme: "Continue playing" was unreadable on the hero picture.
+4. At 900x600 the Instances view toggle was cut off.
 
-Each has a test. Rebuild before testing these four.
+**Also checked:** Home in dark, light, AMOLED, glass dark, glass light and high contrast (VortexMC layout); Home of all
+five layouts in dark, the other four also in light; Home, Instances and Settings at 900x600, 1100x700 and 1860x1000; UI
+scale 100, 125 and 130 % (130 is the app's maximum); display scale 150 % (`SLINT_SCALE_FACTOR`); New instance dialogs of
+all five layouts; version menus over a dialog; search in Instances, Discover (live results), Settings and the command
+palette; Tab focus ring on Instances.
 
-**Seen, not changed:** an Ely.by account with no skin copy shows an empty preview on the Skin page (the web page did the
-same); the last line of the "What's new" tile on the VortexMC Home is cut mid-height at 1280x800.
+**Seen, not changed:**
 
-**Not checked in a real window:** starting a game; a real Horizon build, install or server; Microsoft or Ely.by sign-in;
-installing anything from Discover; file pickers and drag and drop; downloads in progress; tray and taskbar; Discord
-presence (it is covered by tests; nothing was posted); updater; other window sizes and UI scales; light, AMOLED, glass
-and high-contrast themes; keyboard-only use; scrolling smoothness.
+- Security & privacy: the "Your data" card is too short for the Diagnostics hint, which spills past its edge (renders
+  the same without that night's changes).
+- An Ely.by account with no skin copy shows an empty Skin preview (the web page did the same).
+- The last line of the "What's new" tile on the VortexMC Home is cut mid-height, and long release notes end in "(Wind...".
+
+**Not checked:** starting a game; a real Horizon build, install or server; Microsoft or Ely.by sign-in; installing from
+Discover; file pickers and drag and drop; downloads in progress; tray and taskbar; Discord presence; updater; pages other
+than those named in other themes, sizes and scales; whole keyboard-only use; screen reader; scrolling smoothness; a long
+soak; Windows.
 
 ## Known differences
 
@@ -179,7 +184,6 @@ Nothing has been removed. The Python tree remains the shipped app. Rollback mean
 
 ## To reach cutover
 
-0. Rebuild with the four real-window fixes and check them.
 1. Push the branch and let CI run on Linux and Windows; mark passing rows `verified`; take the 15% sample.
 2. Windows 11: fresh install, upgrade over 1.1.1 (installer and updater), scaling, tray, taskbar.
 3. Upgrade test on a copy of a real data folder.

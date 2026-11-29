@@ -72,3 +72,33 @@ One entry per decision: what, why, how to undo.
 14. **The real-window run used your desktop** (workspace 5, then back to 2) with a virtual mouse that refuses to act unless
     the VortexMC window is active and the pointer is where it left it. Your windows were not touched; the app was closed.
 15. **Discover was opened with live Modrinth and CurseForge requests**; nothing was installed or downloaded into your files.
+
+## Rebuild and final checks (`claude/night-rebuild-7dc64b`)
+
+1. **Review of the previous work:** the four-fix diff and the non-test code in `3d86555..4caa51d` showed no defect. The
+   sliders' `4096.0` had one path to the backend (`Bridge::call`), so the one normalisation covers every UI call.
+2. **Ledger sample:** 29 of the 91 newly closed rows (all 8 `n/a`, the rest drawn with a fixed seed). One `n/a` was wrong:
+   "mod loader tiles show icons" was called a web spacing fix, and the native New instance dialog showed names only. Two
+   skin-mod rows linked tests that never launched anything. One accessibility row has a thin test (noted in the row).
+3. **Loader icons added** to the New instance dialog (`Segmented.labels`), the missing feature behind the wrong `n/a`.
+   Undo: remove `icons`/`labels` in `instances.slint` and set the ledger row back.
+4. **Two launch tests added** for "a skin mod wins" (vanilla and Horizon); ledger rows relinked. Undo: nothing needed.
+5. **UI scale 150 % is not a setting** (the app allows 80 to 130 %). It was checked as a display scale with
+   `SLINT_SCALE_FACTOR=1.5`, which changes only this process. Undo: nothing to undo.
+6. **Fixed: a dialog text box lost the focus after one letter** (the New instance name could not be typed). Every
+   keystroke rebuilt all rows; text rows are now updated in place (`put_fields`), also on the settings sheet, where the
+   audit log search had the same fault. Undo: set the models as before in `dialogs.rs` and `pages_u7/mod.rs`.
+7. **Fixed: Esc with a menu open over a dialog closed the dialog and left the menu on screen.** Esc now closes the menu
+   first. Undo: the `pmenu-open` line in `shell.slint`.
+8. **Fixed: "Continue playing" was dark brown on the dark hero picture in light themes**; it is lifted toward white
+   there only. Undo: `pages_u4.slint`.
+9. **Fixed: at 900 px wide the Instances view toggle ran off the window.** The filters take their own line below
+   980 px (was 900). Undo: `vortex_instances.slint`.
+10. **After the last fixes only the affected gates ran again** (fmt, workspace clippy, all `vx-ui` tests, ledger checks,
+    licences, build); the full workspace suite ran before them, and they touch only `vx-ui`. Undo: run the full suite.
+11. **The window check used workspace 5, then returned to 2**, with the same guarded virtual mouse as the earlier run.
+    It sent read-only requests to Modrinth, CurseForge, Mojang and Fabric (version lists, search). Nothing was
+    installed, launched, signed in to or posted. Two test instances were created in the synthetic folder only.
+12. **Left open:** the "Your data" card on Security is too short for its last hint. It predates this session and shows
+    only as spilled text; fixing it meant another 40 minute build and test round. To fix: the height of an actions row
+    with a wrapped hint in the 336 px column.

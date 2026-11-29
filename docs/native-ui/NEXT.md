@@ -3,25 +3,16 @@
 Read this first. History: `Decisions.md`, `decisions_redesign.md`. Cutover state: `../rust-rewrite/CUTOVER.md`.
 
 ## Where things are
-- Everything (redesign, rest of the Rust rewrite) is on branch **`claude/night-rewrite-ef0f98`**, worktree
-  `.claude/worktrees/redesign-stage2-b2ba21`. **Nothing is pushed, and `main` is untouched.**
+- Everything (redesign, rest of the Rust rewrite, final fixes) is on branch **`claude/night-rebuild-7dc64b`**, worktree
+  `.claude/worktrees/night-stage6-f617c8`. It contains `claude/night-rewrite-ef0f98`. **Nothing is pushed, and `main` is untouched.**
 - Version in the branch is **1.2.0**. The published release is 1.1.1 (Python).
 - Gates passed on Linux (numbers in `../rust-rewrite/CUTOVER.md` section 8). Windows and CI have never run.
 - Python backups: tag `python-1.1.0`, branch `python-legacy`, `/home/pablo/VortexMC-python-1.1.0-backup.tar.gz`.
 - Kept old worktrees with uncommitted changes: `sidebar-scaling-issue-df3438`, `sonnet-phase-review-gate-1dc177`.
   Do not remove.
 
-## Rebuild first
-The built binary is from `753596f`. The real-window check then found four bugs, fixed in later commits: **creating an
-instance fails** in that binary (also memory and window size changes), Prism with a saved list view is empty, the Accounts
-heading shows a raw key, and Prism's News popup shows old notes. Rebuild (about 35 minutes) before testing:
-
-```bash
-cd /mnt/storage/VortexMC/GITCLONE/VortexMC/.claude/worktrees/redesign-stage2-b2ba21 && CARGO_INCREMENTAL=0 CARGO_TARGET_DIR=/mnt/storage/VortexMC/GITCLONE/VortexMC/.claude/worktrees/vortexmc-native-ui-port-af066c/target systemd-run --user --scope --quiet -p MemoryHigh=14G -p MemoryMax=17G -p MemorySwapMax=8G -- cargo build --profile fastrel -p vx-shell --no-default-features --features native --locked -j 2
-```
-
 ## Test the build
-The binary (fast profile, built from this branch):
+The binary (fast profile, built 2026-11-29 from this branch's code, includes every fix):
 
 ```
 /mnt/storage/VortexMC/GITCLONE/VortexMC/.claude/worktrees/vortexmc-native-ui-port-af066c/target/fastrel/vortexmc
@@ -37,7 +28,15 @@ That copy still uses your system keychain, so a Microsoft account in it can refr
 `VORTEXMC_TOKEN_STORE=memory` in front to keep the keychain out. Running the binary without `--home` uses your real data
 folder (upgrade and downgrade passed only on a synthetic folder, so back it up first).
 
-What was and was not checked in a real window is in `../rust-rewrite/CUTOVER.md` section 9.
+What was and was not checked in a real window is in `../rust-rewrite/CUTOVER.md` section 9. In short, still unchecked:
+launching the game, sign-ins, installs from Discover, real Horizon builds, file pickers and drag and drop, tray,
+updater, screen reader, a long soak and all of Windows.
+
+To rebuild (about 21 minutes):
+
+```bash
+cd /mnt/storage/VortexMC/GITCLONE/VortexMC/.claude/worktrees/night-stage6-f617c8 && CARGO_INCREMENTAL=0 CARGO_TARGET_DIR=/mnt/storage/VortexMC/GITCLONE/VortexMC/.claude/worktrees/vortexmc-native-ui-port-af066c/target systemd-run --user --scope --quiet -p MemoryHigh=14G -p MemoryMax=17G -p MemorySwapMax=8G -- cargo build --profile fastrel -p vx-shell --no-default-features --features native --locked -j 2
+```
 
 ## Put it on `main`
 Do this only when you are ready for a release: **a version bump that reaches `main` builds and publishes to users**, and
@@ -50,7 +49,7 @@ this branch already carries the bump to 1.2.0.
    requests and only releases on a push to `main`.
 
    ```bash
-   git push -u origin claude/night-rewrite-ef0f98
+   git push -u origin claude/night-rebuild-7dc64b
    ```
 
 2. When CI and your Windows test are fine: set the 1.2.0 date in `CHANGELOG.md` and commit it on the branch.
@@ -61,7 +60,7 @@ this branch already carries the bump to 1.2.0.
    ```
 
    ```bash
-   git merge --ff-only claude/night-rewrite-ef0f98
+   git merge --ff-only claude/night-rebuild-7dc64b
    ```
 
 4. `git push`. This publishes 1.2.0. Secrets, the `release` environment and the CurseForge proxy are already set up.
@@ -79,6 +78,8 @@ this branch already carries the bump to 1.2.0.
 ## Smaller follow-ups
 - Ely.by account without a skin copy: the Skin page preview is empty.
 - VortexMC Home: the "What's new" tile cuts its last line at 1280x800.
+- Security & privacy: the "Your data" card is too short; the Diagnostics hint spills past its edge.
+- The build target folder is about 215 GB (99 GB free on the disk); prune stale caches in it when convenient.
 - The hover prefetch fix is new: watch that hovering in Discover feels right and that Lite mode keeps it off.
 - Rate limiting in `proxy/` is Cloudflare's approximate limiter; a Durable Object would be strict.
 - WebApi's 401/403 message says "Check the API key", misleading now that CurseForge goes through the proxy.
