@@ -496,6 +496,7 @@ fn fill(h: &hz::Hz, iid: &str) -> std::path::PathBuf {
     game
 }
 
+#[cfg(unix)]
 fn tree(p: &std::path::Path) -> Vec<String> {
     let mut out = vec![];
     for e in std::fs::read_dir(p).into_iter().flatten().flatten() {
