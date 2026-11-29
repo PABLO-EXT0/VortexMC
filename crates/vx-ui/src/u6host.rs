@@ -357,19 +357,7 @@ impl Host {
             .find_map(|k| arr(&view, k).iter().find(|x| s(x, "id") == id).cloned())?;
         let url = p.thumbnail(&pack)?;
         let bytes = base64_decode(url.split_once(',')?.1)?;
-        let dir = std::env::temp_dir().join("vortexmc-pics");
-        std::fs::create_dir_all(&dir).ok()?;
-        let file = dir.join(format!(
-            "{:x}.img",
-            bytes
-                .iter()
-                .fold(1469598103934665603u64, |h, b| (h ^ *b as u64)
-                    .wrapping_mul(1099511628211))
-        ));
-        std::fs::write(&file, &bytes).ok()?;
-        let px = u6view::decode_file(&file);
-        let _ = std::fs::remove_file(&file);
-        px
+        u6view::decode_bytes(&bytes)
     }
 
     // ---- toasts and dialogs (called from any thread) ----

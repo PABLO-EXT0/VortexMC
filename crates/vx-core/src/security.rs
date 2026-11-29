@@ -854,15 +854,23 @@ pub fn login_name() -> String {
             }
         }
     }
+    // getpwuid returns shared static memory: ask once (the OnceLock lets only one thread in) and keep the answer
     #[cfg(unix)]
-    unsafe {
-        let pw = libc::getpwuid(libc::geteuid());
-        if !pw.is_null() && !(*pw).pw_name.is_null() {
-            return std::ffi::CStr::from_ptr((*pw).pw_name)
-                .to_string_lossy()
-                .into_owned();
-        }
+    {
+        static PASSWD: std::sync::OnceLock<String> = std::sync::OnceLock::new();
+        return PASSWD
+            .get_or_init(|| unsafe {
+                let pw = libc::getpwuid(libc::geteuid());
+                if pw.is_null() || (*pw).pw_name.is_null() {
+                    return String::new();
+                }
+                std::ffi::CStr::from_ptr((*pw).pw_name)
+                    .to_string_lossy()
+                    .into_owned()
+            })
+            .clone();
     }
+    #[allow(unreachable_code)]
     String::new()
 }
 

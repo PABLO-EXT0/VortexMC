@@ -481,8 +481,24 @@ pub fn tempdir(prefix: &str) -> VxResult<PathBuf> {
         "{prefix}{}",
         &uuid::Uuid::new_v4().simple().to_string()[..8]
     ));
-    std::fs::create_dir_all(&p).map_err(|e| crate::fs_err(&e, &p))?;
+    // a new folder only this user can read, as Python's TemporaryDirectory makes it
+    let mut new = std::fs::DirBuilder::new();
+    #[cfg(unix)]
+    std::os::unix::fs::DirBuilderExt::mode(&mut new, 0o700);
+    new.create(&p).map_err(|e| crate::fs_err(&e, &p))?;
     Ok(p)
+}
+
+#[cfg(all(test, unix))]
+#[test]
+fn a_temp_folder_is_private_and_new() {
+    use std::os::unix::fs::PermissionsExt;
+    let d = tempdir("vx-private-").unwrap();
+    assert_eq!(
+        std::fs::metadata(&d).unwrap().permissions().mode() & 0o777,
+        0o700
+    );
+    std::fs::remove_dir(d).unwrap();
 }
 
 /// Is this file name one VortexMC reads as a Horizon mod?

@@ -89,8 +89,13 @@ impl Default for Icons {
 
 /// Decode a file at display size (never kept at full size).
 pub fn decode_file(path: &std::path::Path) -> Option<Pixels> {
+    decode_bytes(&std::fs::read(path).ok()?)
+}
+
+/// A picture already in memory (a pack's thumbnail): nothing is written to disk to read it.
+pub fn decode_bytes(bytes: &[u8]) -> Option<Pixels> {
     // the `image` crate sniffs the real format: a cached .png that holds webp or jpeg decodes instead of failing noisily
-    let buf = image::open(path).ok()?.to_rgba8();
+    let buf = image::load_from_memory(bytes).ok()?.to_rgba8();
     let src = Pixels {
         w: buf.width(),
         h: buf.height(),
