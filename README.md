@@ -78,7 +78,7 @@ A modern, fast, secure Minecraft launcher for Windows and Linux, vibecoded for y
 
 ## Install
 
-Download the latest build for your system from the [Releases](../../releases) page.
+Download the latest build for your system from the [https://github.com/PABLO-EXT0/VortexMC-releases/releases] page.
 
 | System | Download |
 |---|---|
