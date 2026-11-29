@@ -38,3 +38,37 @@ One entry per decision: what, why, how to undo.
 7. **Third-party notices regenerated** by `cargo xtask licenses`: 85 texts removed (none of those crates is in
    `Cargo.lock` any more; they came with the removed webview shell), 2 added. Committed so the shipped notices match
    what is linked. Undo: restore `THIRD_PARTY_LICENSES/rust/` from `821bcfb`.
+
+## Rest of the rewrite (`claude/night-rewrite-ef0f98`)
+
+1. **Ledger rows are `done` or `n/a`, none `verified`.** `verified` needs CI, which needs a push. Undo: nothing to undo.
+2. **Web-only test cases are `n/a`, each with its reason** (CSS and script lints, DOM wiring, WebGL canvas, HTML dialog
+   layer, UI server headers). Browser behaviour cases point at native unit and layout tests, which test the logic and not a
+   click. Seven old feature-list lines are `n/a` (superseded or web layout fixes). Undo: reopen rows in
+   `docs/rust-rewrite/ledger/` and the case maps.
+3. **Python's `test_built_in_client_id_is_empty_in_the_tree` is stale** (the app id was filled in on purpose; it fails on
+   Python too). The Rust test checks the built-in values equal Python's. Undo: change that test.
+4. **Fixed: hover prefetch did nothing** (the runner was never connected). It now asks Modrinth or CurseForge for metadata
+   on hover, as the Python app did, and stays off in Lite mode or with the setting off. Undo: remove `wire_prefetch`.
+5. **Fixed: the Security page claimed a web content security policy.** The `csp` item now says there is no web page. Undo:
+   restore the old strings in `security_center.rs`.
+6. **Fixed: stopping a game could signal a reused pid** (and group 0). The force step now skips a game that has already
+   been reaped, so child processes that outlive the game are no longer force-killed in that window. Undo: `gameproc.rs`.
+7. **Fixed, small:** one log line per failed call (it was two); pack thumbnails decoded in memory instead of through a
+   `/tmp` folder; mod unpack folders are mode 0700; `getpwuid` asked once; `tools/icons.txt` lists `sliders-vertical`.
+8. **Horizon card empty space fixed:** a row that is only buttons has no title line (`snap.rs`, `u6.slint`), in every
+   layout. Undo: revert commit `435a747`.
+9. **Test seams added:** the authlib-injector pin (hash, size) can be set by tests like its address already could; the fake
+   Microsoft server can drop one connection and name which tokens own the game. No setting or file reaches either.
+10. **The Python tree was not removed, not even on a branch.** It cannot pass the gates: 522 Rust tests use the Python app
+    as their reference and the UI crate builds assets from `vortexmc/ui`. See `docs/rust-rewrite/CUTOVER.md`.
+11. **The real-window check uses a synthetic data folder** (fake accounts, memory token store, Discord presence off), not
+    `tools/real_window.sh`, which copies your accounts file. Nothing of yours was opened and nothing was posted to Discord.
+12. **One build only, as asked, so the binary lacks four fixes** found by the real-window check (instance creation, Prism
+    list view, Accounts heading, Prism News). They are committed and tested; `NEXT.md` has the rebuild command. Undo:
+    nothing to undo.
+13. **Whole numbers are normalised in the UI bridge** (`4096.0` travels as `4096`), one fix for every slider, matching what
+    the web page sent. Undo: remove `whole_numbers` in `vx-ui/src/bridge.rs`.
+14. **The real-window run used your desktop** (workspace 5, then back to 2) with a virtual mouse that refuses to act unless
+    the VortexMC window is active and the pointer is where it left it. Your windows were not touched; the app was closed.
+15. **Discover was opened with live Modrinth and CurseForge requests**; nothing was installed or downloaded into your files.
