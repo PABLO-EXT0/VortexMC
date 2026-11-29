@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Live-preview generator. No cargo, no Rust. See docs/native-ui/LIVE_PREVIEW.md.
+"""Live-preview generator. No cargo, no Rust.
 
   gen.py tree                      refresh .cache/ui (symlinks to crates/vx-ui/ui + a kit.slint whose IconSet draws real icons)
   gen.py data <layout> <page>      write .cache/<layout>-<page>.json (autofilled mock data + scenes.py overrides), print its path

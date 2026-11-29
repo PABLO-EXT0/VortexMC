@@ -1,7 +1,6 @@
 #!/bin/bash
-# Live preview of the native UI in slint-viewer (no cargo). See docs/native-ui/LIVE_PREVIEW.md.
+# Live preview of the native UI in slint-viewer (no cargo).
 #   tools/preview.sh --list
-#   tools/preview.sh --mock <a|b|c> <home|instances|icon> [out.png] [light]   redesign direction mockups
 #   tools/preview.sh <layout> <page> [WxH] [theme]        live window on the Hyprland display, reloads when a .slint changes
 #   tools/preview.sh --watch <layout> <page> [WxH] [theme] [out.png]  offscreen PNG redrawn on every edit (no display)
 #   tools/preview.sh --shot <layout> <page> [WxH] [theme] [out.png]   offscreen PNG (no display, no lock), then exit
@@ -10,17 +9,12 @@ set -e
 D="$(cd "$(dirname "$0")" && pwd)"
 export PATH="$HOME/.local/bin:$HOME/.cargo/bin:$PATH"
 command -v slint-viewer >/dev/null || { echo "slint-viewer not found (cargo install slint-viewer --version 1.18.1 --locked --no-default-features --features backend-winit,backend-winit-wayland,backend-winit-x11,renderer-software)"; exit 2; }
-if [ "$1" = "--mock" ]; then   # direction mockups (docs/native-ui/directions): --mock <a|b|c> <home|instances|icon> [out.png] [light]
-  M="$D/preview/mockups"; [ -f "$D/preview/.cache/mock/a-hero.png" ] || { python3 "$D/preview/gen.py" tree; python3 "$M/art.py"; }
-  printf '{"dir":"%s","page":"%s","light":%s}' "$2" "$3" "$([ "$5" = light ] && echo true || echo false)" > "$D/preview/.cache/mock/data.json"
-  exec slint-viewer "$M/mock.slint" --component Mock --load-data "$D/preview/.cache/mock/data.json" --style fluent --screenshot "${4:-/tmp/mock-$2-$3.png}" --size 1280x800
-fi
 if [ "$1" = "--list" ]; then python3 -c "
 import sys; sys.path.insert(0,'$D/preview'); import scenes
 for l,ps in scenes.LIST.items(): print(l.ljust(8), ' '.join(ps))"; exit 0; fi
 SHOT=; WATCH=; [ "$1" = "--shot" ] && { SHOT=1; shift; }; [ "$1" = "--watch" ] && { WATCH=1; SHOT=1; shift; }
 L=$1; P=$2; S=${3:-1100x760}; T=${4:-dark}; OUT=$5
-[ -n "$L" ] && [ -n "$P" ] || { sed -n 2,7p "$0"; exit 1; }
+[ -n "$L" ] && [ -n "$P" ] || { sed -n 2,6p "$0"; exit 1; }
 export PREVIEW_THEME=$T PREVIEW_SIZE=$S
 J=$(python3 "$D/preview/gen.py" data "$L" "$P")
 APP="$D/preview/.cache/ui/shell.slint"
