@@ -21,6 +21,8 @@ finish-args:
   - --socket=pulseaudio
   # sign-in tokens in the desktop keyring (Secret Service)
   - --talk-name=org.freedesktop.secrets
+  # screen readers: the UI asks this name whether accessibility is on (the accessibility bus itself comes from Flatpak)
+  - --talk-name=org.a11y.Bus
   # Discord Rich Presence: only Discord's IPC socket (native Discord, and the Discord Flatpak)
   - --filesystem=xdg-run/discord-ipc-0
   - --filesystem=xdg-run/app/com.discordapp.Discord:create

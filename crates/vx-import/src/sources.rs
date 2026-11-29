@@ -120,7 +120,19 @@ pub fn system_candidates() -> Places {
         .or_else(|| std::env::var_os("USERPROFILE"))
         .map(PathBuf::from)
         .unwrap_or_default();
-    candidates(current_platform(), &home, &|k| std::env::var(k).ok())
+    let flatpak = vx_core::osutil::in_flatpak();
+    candidates(current_platform(), &home, &|k| {
+        host_env(flatpak, &|k| std::env::var(k).ok(), k)
+    })
+}
+
+/// Flatpak points `XDG_DATA_HOME` into the sandbox; other launchers keep their data where the host's points (default
+/// `~/.local/share`). They are only visible if the player allowed those folders (packaging/flatpak/README.md).
+pub fn host_env(flatpak: bool, env: &dyn Fn(&str) -> Option<String>, key: &str) -> Option<String> {
+    match key {
+        "XDG_DATA_HOME" if flatpak => env("HOST_XDG_DATA_HOME"),
+        _ => env(key),
+    }
 }
 
 fn base_places(platform: &str, home: &Path, env: &dyn Fn(&str) -> Option<String>) -> Places {

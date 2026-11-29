@@ -16,6 +16,8 @@ mkdir -p "$OUT/stage/src"
 (cd "$ROOT" && git ls-files -z --cached --others --exclude-standard -- . ':!graphify-out' \
   | tar --null -T - -cf -) | tar -xf - -C "$OUT/stage/src"
 cp "$HERE/$ID.yml" "$OUT/stage/"
+# JOBS=1 packaging/flatpak/build.sh when memory is short
+sed -i "s/ -j 2$/ -j ${JOBS:-2}/" "$OUT/stage/$ID.yml"
 sed -i "s/@VERSION@/$VERSION/; s/@DATE@/$DATE/" "$OUT/stage/src/packaging/flatpak/$ID.metainfo.xml"
 # no --quiet: it would also swallow the config lines cargo prints
 (cd "$OUT/stage/src" && cargo vendor --locked vendor >> .cargo/config.toml)

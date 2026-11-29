@@ -165,10 +165,11 @@ pub fn linux_gaps(ok: &dyn Fn(&[&str]) -> bool, os_release: &str) -> Option<Valu
                 "message": format!("Native mods need {} to build the game.{tail}", missing.join(", "))}))
 }
 
-/// The same missing tools inside the Flatpak: nothing the player installs on the system reaches the sandbox.
+/// The same missing tools inside the Flatpak, where system packages never reach the sandbox: `--devel` starts the app
+/// on the SDK, which has them. The SDK branch matches the manifest's `runtime-version`.
 pub fn flatpak_gaps(mut gaps: Value) -> Value {
-    gaps["command"] = json!("");
-    gaps["message"] = json!("Native mods cannot be built in the Flatpak version of VortexMC: its sandbox has no C compiler or development files. Use the AppImage or portable build for them.");
+    gaps["command"] = json!("flatpak run --devel space.vortexmc.VortexMC");
+    gaps["message"] = json!("Native mods need a C compiler, which the Flatpak runtime does not include. Install the SDK (flatpak install flathub org.freedesktop.Sdk//26.08), quit VortexMC, then start it with: flatpak run --devel space.vortexmc.VortexMC");
     gaps
 }
 

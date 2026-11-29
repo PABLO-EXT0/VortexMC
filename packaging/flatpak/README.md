@@ -27,7 +27,7 @@ packaging/flatpak/build.sh
 
 It stages the working tree's files (`git ls-files`, so uncommitted edits are included, ignored files are not) and every
 crate (`cargo vendor`) into `dist/flatpak/stage`, compiles them inside the SDK with no network (release profile, fat
-LTO, `-j 2`), and writes:
+LTO, `-j 2`; `JOBS=1` in front of the command uses less memory), and writes:
 
 - `dist/flatpak/repo` – an OSTree repository (every build adds a commit)
 - `dist/flatpak/VortexMC-<version>-x86_64.flatpak` – a single-file bundle
@@ -69,6 +69,7 @@ flatpak uninstall --user space.vortexmc.VortexMC
 | `--device=dri` | OpenGL and Vulkan | – |
 | `--socket=pulseaudio` | game sound and launcher cues | also allows recording |
 | `--talk-name=org.freedesktop.secrets` | sign-in tokens go to the desktop keyring | the whole unlocked keyring is reachable, not only VortexMC's items |
+| `--talk-name=org.a11y.Bus` | screen readers: the UI asks this name whether accessibility is on | may also switch accessibility on; the accessibility bus itself is Flatpak's filtered one |
 | `--filesystem=xdg-run/discord-ipc-0` | Discord Rich Presence (off unless turned on) | talks to Discord |
 | `--filesystem=xdg-run/app/com.discordapp.Discord:create` | the same, for the Discord Flatpak | talks to Discord |
 
@@ -81,8 +82,19 @@ Players who need more can add it themselves:
 flatpak override --user --filesystem=/path/to/folder space.vortexmc.VortexMC
 ```
 
-(a data folder on another drive, or importing from another launcher's folder such as `~/.local/share/PrismLauncher`
-with `:ro`). Controllers need `--device=all`.
+(a data folder on another drive). Controllers need `--device=all`.
+
+### Importing from other launchers
+
+Without extra access, pick the other launcher's folder (or an exported zip) in the import dialog. For the launcher to
+find installs on its own, allow their folders, read-only, only the ones you use:
+
+```bash
+flatpak override --user --filesystem=xdg-data/PrismLauncher:ro --filesystem=~/.var/app/org.prismlauncher.PrismLauncher:ro space.vortexmc.VortexMC
+```
+
+The same works for `~/.minecraft`, `xdg-data/PolyMC`, `xdg-data/multimc` and
+`~/.var/app/com.mojang.Minecraft`. The manifest grants none of them by default.
 
 ## How the app behaves differently in the sandbox
 
@@ -94,16 +106,23 @@ with `:ro`). Controllers need `--device=all`.
 - **Data folder**: `~/.var/app/space.vortexmc.VortexMC/data/vortexmc`. An existing `~/.local/share/vortexmc` is not
   seen and not touched. A folder the picker only lends (`/run/user/…/doc/…`) is refused as a data folder.
 - **Window**: the app ID matches the desktop file.
-- **Horizon native mods**: the runtime has no C compiler, so they cannot be built; the app says so.
-- **Import from other launchers**: automatic detection finds nothing without the override above. A picked zip works.
+- **Horizon native mods**: the runtime has no C compiler. They need the SDK and a developer start, and the app says so:
+
+  ```bash
+  flatpak install flathub org.freedesktop.Sdk//26.08
+  ```
+
+  ```bash
+  flatpak run --devel space.vortexmc.VortexMC
+  ```
+
+  `--devel` also loosens the sandbox (it allows debugging and profiling system calls) for that run. Build scripts are
+  third-party code either way.
+- **Import from other launchers**: automatic detection finds only folders you allowed (above). It looks in the host's
+  data folder, not the sandbox's.
 - **Drag and drop** of files from outside may give paths the sandbox cannot read.
 - **Wrappers** such as a host `gamemoderun` or MangoHud are not visible inside the sandbox.
 - **`vortexmc://` links**: not registered (the app only reserves them).
-- **Screen readers: do not work.** The UI toolkit asks `org.a11y.Bus` on the session bus, which the sandbox refuses;
-  adding `--talk-name=org.a11y.Bus` answers with a host socket path the sandbox cannot open (tried), so it is not
-  granted. The log shows one `zbus.proxy` warning at start for this. The blunt alternative (not tried),
-  `--filesystem=xdg-run/at-spi`, would expose the unfiltered accessibility bus; fixing it properly means pointing the
-  toolkit at `AT_SPI_BUS_ADDRESS`.
 - **Taskbar download progress** (Unity LauncherEntry) still names `vortexmc.desktop` and is not expected to show.
 - **Data folder pointer, instances and Java** all stay inside the app's own folder unless an override adds more.
 
