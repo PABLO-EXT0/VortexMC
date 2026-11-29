@@ -17,10 +17,7 @@ pub struct Oracle {
 
 /// The repository root (crates/<name>/.. /..).
 pub fn repo_root() -> PathBuf {
-    PathBuf::from(env!("CARGO_MANIFEST_DIR"))
-        .join("../..")
-        .canonicalize()
-        .unwrap()
+    crate::security::resolve(&PathBuf::from(env!("CARGO_MANIFEST_DIR")).join("../.."))
 }
 
 impl Oracle {

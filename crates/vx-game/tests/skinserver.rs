@@ -125,6 +125,26 @@ fn the_game_gets_the_registered_skin_model_and_cape() {
 }
 
 #[test]
+fn a_refused_post_is_answered_not_reset() {
+    let srv = OfflineSkinServer::default();
+    let root = srv.register(&"a".repeat(32), "Steve", "", "classic", "");
+    let root = root.unwrap();
+    let mut s = TcpStream::connect(root.strip_prefix("http://").unwrap()).unwrap();
+    let body = vec![b'x'; 64 * 1024];
+    let len = body.len();
+    write!(
+        s,
+        "POST /api/profiles/minecraft HTTP/1.0\r\nContent-Length: {len}\r\n\r\n"
+    )
+    .unwrap();
+    s.write_all(&body).unwrap();
+    s.shutdown(std::net::Shutdown::Write).unwrap();
+    let mut answer = String::new();
+    s.read_to_string(&mut answer).unwrap();
+    assert!(answer.starts_with("HTTP/1.0 501 "), "{answer}");
+}
+
+#[test]
 fn server_answers_equal_pythons() {
     let Some(mut py) = Oracle::start() else {
         return;

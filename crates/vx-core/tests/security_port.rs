@@ -233,9 +233,7 @@ fn hostile_member_names_and_archive_limits_are_refused() {
     assert!(check_zip(&mut big, &lim(|l| l.max_member = 1000)).is_err());
     assert_eq!(
         safe_join(t.path(), "mods/a.jar").unwrap(),
-        vx_core::security::resolve(t.path())
-            .join("mods")
-            .join("a.jar")
+        t.path().join("mods").join("a.jar")
     );
     for bad in ["../x", "mods/../../x", "/etc/passwd"] {
         assert!(safe_join(t.path(), bad).is_err(), "{bad}");
