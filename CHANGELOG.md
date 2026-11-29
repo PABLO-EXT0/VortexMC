@@ -4,8 +4,14 @@ All notable changes are listed here. Versions follow [Semantic Versioning](https
 
 ## [Unreleased]
 
+## [1.2.1] - 2026-11-29
+
 ### Changed
 - The start-up screen no longer has a minimum time: it leaves as soon as VortexMC is ready, with a shorter fade.
+
+### Added
+- VortexMC is also available as a Flatpak for Linux, from flatpak.vortexmc.space.
+- In the Flatpak, file dialogs open through your desktop, and updates come from Flatpak instead of the launcher.
 
 ## [1.2.0] - 2026-11-27
 
