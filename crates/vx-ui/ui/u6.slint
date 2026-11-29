@@ -19,7 +19,7 @@ export struct U6Card { key: string, title: string, meta: string, summary: string
 export struct U6Row { id: string, kind: string, title: string, sub: string, desc: string, mono: string, badges: [U6Tag], acts: [U6Act], toggle: string, toggle-label: string, selectable: bool, selected: bool, tile: bool, segments: bool,
     thumb: image, has-thumb: bool, letter: string, glyph: string, tint: color, rank: string, tabs: [TabInfo], progress: float, card: int, below: bool, act-rows: [U6ActRow], x: length, w: length, y: length, h: length }
 // A dialog body block: kind text | dim | warn | banner-info | banner-warning | banner-danger | banner-success | check | select | type | item | kv
-export struct U6Block { kind: string, title: string, text: string, checked: bool, enabled: bool, id: string, initial: string, value: float, note: string, btn: string }
+export struct U6Block { kind: string, title: string, text: string, checked: bool, enabled: bool, id: string, initial: string, value: float, note: string, btn: string, icon: image, has-icon: bool, letter: string, tint: color }
 // a Discover filter in the panel: select (heading, current value) or toggle (heading, on)
 export struct U6Filt { id: string, kind: string, heading: string, value: string, on: bool, enabled: bool }
 
@@ -535,14 +535,23 @@ export component U6DialogView inherits Rectangle {
                     if b.kind == "banner-success": Banner { kind: "success"; title: b.title; body: b.text; }
                     if b.kind == "banner-warning": Banner { kind: "warning"; title: b.title; body: b.text; }
                     if b.kind == "banner-danger": Banner { kind: "danger"; title: b.title; body: b.text; }
-                    if b.kind == "item": HorizontalLayout { spacing: Theme.space-3; Rectangle { width: 36px; height: 36px; background: Theme.surface-2; border-radius: Theme.radius-sm; } VerticalLayout { Text { text: b.title; color: Theme.text-1; overflow: elide; } Text { text: b.text; color: Theme.text-3; font-size: Theme.fs-sm; overflow: elide; } } }
+                    if b.kind == "item": HorizontalLayout { spacing: Theme.space-3; Rectangle {
+                        width: 36px; height: 36px; border-radius: Theme.radius-sm; background: b.has-icon ? transparent : b.tint;
+                        if b.has-icon: Image { source: b.icon; width: 100%; height: 100%; image-fit: contain; }
+                        if !b.has-icon: Text { text: b.letter; color: #101418; font-size: 18px; font-weight: 700; horizontal-alignment: center; vertical-alignment: center; }
+                    } VerticalLayout { Text { text: b.title; color: Theme.text-1; overflow: elide; } Text { text: b.text; color: Theme.text-3; font-size: Theme.fs-sm; overflow: elide; } } }
                     if b.kind == "check" && b.id != "accept": Check { checked: b.checked; disabled: !b.enabled; label: b.title; hint: b.text; toggled(on) => { U6Data.act("dialog.check", b.id, on ? "1" : "0"); } }
                     if b.kind == "area": VerticalLayout {
                         spacing: Theme.space-2;
                         Text { text: b.title; color: Theme.text-2; font-family: "monospace"; font-size: Theme.fs-xs; }
                         TextEdit { height: 320px; font-size: Theme.fs-sm; text: b.initial; accessible-label: b.title; edited(t) => { U6Data.act("dialog.text", b.id, t); } }
                     }
-                    if b.kind == "input": Field { label: b.title; placeholder: b.text; text: b.initial; edited(t) => { U6Data.act("dialog.text", b.id, t); } committed(t) => { U6Data.act("dialog.text", b.id, t); U6Data.act("dialog", "confirm", ""); } }
+                    // a Field draws no label of its own: it stands above the box
+                    if b.kind == "input": VerticalLayout {
+                        spacing: Theme.space-2;
+                        Text { text: b.title; color: Theme.text-2; accessible-role: none; } // the Field carries the name
+                        Field { label: b.title; placeholder: b.text; text: b.initial; edited(t) => { U6Data.act("dialog.text", b.id, t); } committed(t) => { U6Data.act("dialog.text", b.id, t); U6Data.act("dialog", "confirm", ""); } }
+                    }
                     if b.kind == "link": Rectangle {
                         // the VortexMC layout: rows hug their text, and an asleep row's reason stays readable
                         property <bool> cinema: !(Skin.prism || Skin.xmcl || Skin.crit || Skin.leather);

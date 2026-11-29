@@ -10,7 +10,7 @@ use crate::shell::ui::{
     AppWindow, TabInfo, U6Act, U6ActRow, U6Block, U6Card, U6Data, U6Filt, U6Notice, U6Row, U6Tag,
 };
 use slint::{
-    ComponentHandle, Image, ModelRc, Rgba8Pixel, SharedPixelBuffer, SharedString, VecModel,
+    ComponentHandle, Image, Model, ModelRc, Rgba8Pixel, SharedPixelBuffer, SharedString, VecModel,
 };
 use std::cell::RefCell;
 use std::collections::HashMap;
@@ -611,6 +611,9 @@ pub fn apply_form(win: &AppWindow, form: Option<&dyn crate::pages::dialogs::Form
                 value: b.value,
                 note: b.note.as_str().into(),
                 btn: b.btn.as_str().into(),
+                letter: glyph(&b.title),
+                tint: tile_tint(&b.title),
+                ..Default::default()
             })
             .collect(),
     ));
@@ -674,6 +677,33 @@ fn import_page(win: &AppWindow, page: Option<crate::pages::dialogs::ImportPage>)
             })
             .collect(),
     ));
+}
+
+/// The pictures of the open dialog's rows, from the cache; returns the links not fetched yet.
+pub fn dialog_pictures(
+    win: &AppWindow,
+    blocks: &[crate::pages::dialogs::Blk],
+    icons: &mut Icons,
+) -> Vec<String> {
+    let rows = win.global::<U6Data>().get_dlg_blocks();
+    let mut missing = vec![];
+    for (i, b) in blocks.iter().enumerate() {
+        if b.icon.is_empty() {
+            continue;
+        }
+        match icons.cache.get(&b.icon) {
+            Some(Entry::Ready(p)) => {
+                if let Some(mut row) = rows.row_data(i) {
+                    row.icon = to_image(p);
+                    row.has_icon = true;
+                    rows.set_row_data(i, row);
+                }
+            }
+            Some(Entry::Failed) => {}
+            None => missing.push(b.icon.clone()),
+        }
+    }
+    missing
 }
 
 /// Only the buttons of the open dialog (typing must not rebuild the fields).

@@ -10,7 +10,7 @@ W, H = (int(v) for v in os.environ.get("PREVIEW_SIZE", "1100x760").split("x"))
 
 LIST = {  # * = chrome and layout are right but some page text/data is still a placeholder (add it to scenes.py)
     "vortex": ["horizon-unreachable", "home", "discover", "discover-target", "discover-more", "discover-versions", "discover-filters", "discover-horizon", "discover-horizon-unavailable", "discover-install-to",
-               "discover-refused", "discover-refused-loader", "discover-horizon-alert", "instances", "instances_list", "accounts", "skin", "settings", "settings-layout", "settings-security", "accounts-ms", "accounts-ely", "confirm", "u6trust", "horizon", "horizon_server", "horizon_mods", "icon"] + ["instance-" + p for p in "overview mods horizon horizon-empty resourcepacks shaderpacks datapacks datapacks-empty worlds screenshots servers console health settings appearance icon".split()],
+               "discover-refused", "discover-refused-loader", "discover-horizon-alert", "instances", "instances-empty", "pack-review", "instances_list", "accounts", "skin", "settings", "settings-layout", "settings-security", "accounts-ms", "accounts-ely", "confirm", "u6trust", "horizon", "horizon_server", "horizon_mods", "icon"] + ["instance-" + p for p in "overview mods horizon horizon-empty resourcepacks shaderpacks datapacks datapacks-empty worlds screenshots servers console health settings appearance icon".split()],
     "crit": ["u6dialog", "u6trust", "instances", "addons", "new", "discover", "horizon", "horizon_rows", "horizon_server", "horizon_mods", "icon", "home*", "accounts*", "settings*"],
     "leather": ["u6dialog", "instances", "addons", "discover", "horizon", "horizon_rows", "horizon_server", "horizon_mods", "icon", "home*", "accounts*", "settings*"],
     "xmcl": ["home", "discover", "horizon", "horizon_server", "horizon_mods", "icon", "instances*", "accounts*", "settings*"],
@@ -827,6 +827,27 @@ def leather_horizon(layout):
     d["U6Data"]["rows-total"] = y
     return d
 
+def instances_empty(layout):
+    d = instances(layout)
+    d["IData"].update({"count": "0 instances", "many": False, "empty": True, "card-rows": [], "empty-title": "No instances yet",
+                       "empty-body": "Create one, pick a Minecraft version, and press Play. Game files download the first time you launch. Have a modpack file? Import it."})
+    return d
+
+def pack_review(layout):
+    """The import review of a CurseForge pack with files that cannot be fetched."""
+    d = instances_empty(layout)
+    b = lambda kind, **kw: blank("U6Block", kind=kind, enabled=True, **kw)
+    item = lambda t, **kw: b("item", title=t, text="Its author only allows downloads from the CurseForge website.", letter=t[0], tint="#5ca8f0", **kw)
+    blocks = [b("kv", title=k, text=v) for k, v in [("Pack", "RLCraft 2.9.3"), ("From", "CurseForge"), ("Minecraft", "1.12.2"), ("Contacts", "api.curseforge.com, edge.forgecdn.net")]]
+    blocks += [b("banner-info", title="3 mod files come inside the pack", text="They are not downloaded from Modrinth or CurseForge, so VortexMC cannot check them against a site."),
+               b("banner-warning", title="2 files cannot be installed automatically", text="They are left out. Download them yourself from their pages if the pack needs them."),
+               item("Scape and Run: Parasites", icon=os.path.join(ROOT, "packaging", "icons", "vortexmc.png"), has_icon=True), item("Realistic Terrain Generation"),
+               b("heading", text="Launch arguments"), b("dim", text="It does not change how the game starts."), b("input", id="name", title="Instance name", initial="RLCraft"),
+               b("check", id="ok_skipped", title="Install without the 2 files listed above", checked=True)]
+    merge(d, {"U6Data": {"dlg-open": True, "dlg-title": "Install RLCraft", "dlg-shape": "wide", "dlg-close-label": "Close", "dlg-content-h": 900, "dlg-blocks": blocks,
+                         "dlg-buttons": [blank("U6Act", id="cancel", label="Cancel", enabled=True), blank("U6Act", id="confirm", label="Install", kind="primary", enabled=True)]}})
+    return d
+
 def u6_dialog(layout):
     """A U6 form (the Import wizard) over the Instances page: it must draw on the window layer in every layout."""
     d = instances(layout)
@@ -1065,7 +1086,7 @@ INSTANCE_PAGES = {"instance-" + k: f for k, f in [("overview", i_overview), ("mo
 PAGES = {"vortex_horizon": vortex_horizon, "vortex_horizon_server": lambda l: vortex_horizon(l, "server"), "vortex_horizon-unreachable": lambda l: vortex_horizon(l, gone=True),
          "leather_servers": leather_servers, "horizon": hz_runtime, "horizon_rows": horizon_rows, "horizon_server": hz_server, "horizon_mods": hz_mods, "icon": icon_dialog, "leather_horizon": leather_horizon,
          "u6dialog": u6_dialog, "u6trust": u6_trust, "xmcl_home": xmcl_home, "xmcl_discover": xmcl_discover, "crit_new": crit_new, "prism_instances": prism_instances, "addons": addons_dialog,
-         "settings": settings, "settings-layout": lambda l: vortex_settings("layout"), "settings-security": security, "accounts-ms": account_dialog("ms"), "accounts-ely": account_dialog("ely"), "skin": skin_page, "confirm": vortex_confirm, "home": home, "discover": discover, "instances": instances, "instances_list": instances_list, "accounts": accounts,
+         "settings": settings, "settings-layout": lambda l: vortex_settings("layout"), "settings-security": security, "accounts-ms": account_dialog("ms"), "accounts-ely": account_dialog("ely"), "skin": skin_page, "confirm": vortex_confirm, "home": home, "discover": discover, "instances": instances, "instances_list": instances_list, "instances-empty": instances_empty, "pack-review": pack_review, "accounts": accounts,
          "discover-target": discover_target, "discover-more": discover_more, "discover-versions": discover_versions,
          "vortex_discover": discover_vortex, "discover-filters": discover_filters, "discover-horizon": discover_horizon, "discover-horizon-unavailable": discover_horizon_unavailable,
          "discover-install-to": discover_install_to, "discover-refused": discover_refused_anyway, "discover-refused-loader": discover_refused_loader,
@@ -1103,7 +1124,7 @@ def scene(layout, page):
     titles = {**{"discover-" + k: "Discover" for k in ("filters", "horizon", "horizon-unavailable", "install-to", "refused", "refused-loader", "horizon-alert")}, "home": "Home", "discover": "Discover", "instances": "Instances", "accounts": "Accounts", "settings": "Settings", "discover-target": "Discover", "discover-more": "Discover", "discover-versions": "Discover", "icon": "Instances", "horizon": "Horizon", **({"horizon_server": "Horizon"} if layout == "vortex" else {}), "horizon-unreachable": "Horizon"}
     if page.startswith("instance-"):
         titles[page] = "Instance"
-    base = {**({page: "instances"} if page.startswith("instance-") else {}), "instances_list": "instances", "settings-layout": "settings", "confirm": "instances", **{"discover-" + k: "discover" for k in ("filters", "horizon", "horizon-unavailable", "install-to", "refused", "refused-loader", "horizon-alert")}, "u6trust": "instances", "u6dialog": "instances", "horizon_rows": "horizon", "horizon-unreachable": "horizon", **({"horizon_server": "horizon"} if layout == "vortex" else {})}.get(page, page)
+    base = {**({page: "instances"} if page.startswith("instance-") else {}), "instances_list": "instances", "instances-empty": "instances", "pack-review": "instances", "settings-layout": "settings", "confirm": "instances", **{"discover-" + k: "discover" for k in ("filters", "horizon", "horizon-unavailable", "install-to", "refused", "refused-loader", "horizon-alert")}, "u6trust": "instances", "u6dialog": "instances", "horizon_rows": "horizon", "horizon-unreachable": "horizon", **({"horizon_server": "horizon"} if layout == "vortex" else {})}.get(page, page)
     d = LAYOUTS.get(layout, vortex)(base, titles.get(base, base.replace("_", " ").capitalize()))
     fn = PAGES.get(layout + "_" + page) or PAGES.get(page)
     if fn:

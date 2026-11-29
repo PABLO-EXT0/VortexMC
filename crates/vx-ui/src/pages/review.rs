@@ -38,6 +38,8 @@ pub struct Skipped {
     pub title: String,
     pub reason: String,
     pub page: Option<String>,
+    /// The project's picture link, empty when the site gave none.
+    pub icon: String,
 }
 
 #[derive(Debug, Clone, PartialEq)]
@@ -121,6 +123,18 @@ impl ReviewForm {
     }
     pub fn set_use_args(&mut self, on: bool) {
         self.use_args = on;
+    }
+
+    /// The state of the tick box `id`, for drawing it.
+    pub fn checked(&self, id: &str) -> bool {
+        match id {
+            "ok_skipped" => self.ok_skipped,
+            "ok_programs" => self.ok_programs,
+            "use_args" => self.use_args,
+            _ => id
+                .strip_prefix("opt:")
+                .is_some_and(|p| self.optional.contains(p)),
+        }
     }
 
     /// Whether the Install/Import button may be pressed.
@@ -313,6 +327,7 @@ impl ReviewForm {
                         title: s(x, "title").into(),
                         reason: s(x, "reason").into(),
                         page: Some(s(x, "page").to_string()).filter(|p| !p.is_empty()),
+                        icon: s(x, "icon").into(),
                     })
                     .collect(),
             )

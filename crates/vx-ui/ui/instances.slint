@@ -1159,9 +1159,10 @@ export component InstancesPage inherits Rectangle {
         padding-left: Skin.page-pad + max(0px, (root.width - 1100px) / 2);
         padding-right: Skin.page-pad + max(0px, (root.width - 1100px) / 2);
         padding-top: Skin.page-pad;
-        padding-bottom: !(Skin.prism || Skin.xmcl || Skin.crit || Skin.leather) ? 0px : Skin.page-pad;
+        padding-bottom: !(Skin.prism || Skin.xmcl || Skin.crit || Skin.leather) && !IData.empty && !IData.no-match ? 0px : Skin.page-pad;
         spacing: Theme.space-3;
         HorizontalLayout {
+            vertical-stretch: 0;
             spacing: Theme.space-3;
             Text { text: IData.count; color: Theme.text-2; vertical-alignment: center; horizontal-stretch: 1; min-width: 0px; overflow: elide; accessible-role: text; }
             if IData.many: SelectBox { options: IData.sort-options; current: IData.sort-index; label: "Sort"; scope: "sort"; w: root.width < 760px ? 140px : 180px; }
@@ -1196,6 +1197,7 @@ export component InstancesPage inherits Rectangle {
             EmptyCard { icon: "search"; title: IData.empty-title; body: IData.empty-body; }
             HorizontalLayout { alignment: center; Btn { label: IData.clear-label; clicked => { IData.act("page", "", "clear"); } } }
         }
+        if IData.empty || IData.no-match: Rectangle { vertical-stretch: 1; }
         // Prism has one view (tiles); a saved "list" view of another layout must not blank it
         if !IData.empty && !IData.no-match && Skin.prism: PrismTiles { vertical-stretch: 1; label: IData.count; }
         if !IData.empty && !IData.no-match && !Skin.prism: grid := Flickable {

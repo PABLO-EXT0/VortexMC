@@ -8,13 +8,19 @@ All notable changes are listed here. Versions follow [Semantic Versioning](https
 
 ### Changed
 - A new native window. VortexMC no longer runs inside a web browser engine: the whole interface is drawn natively, so it starts faster and idles at about 70 MB of memory instead of about 800 MB. The WebView2 runtime (Windows) and WebKitGTK (Linux) are no longer needed.
+- The VortexMC layout is redesigned: a top bar, new dark and light colours, a Home page of tiles, and new Discover, instance, Horizon, Instances, Accounts, Skin and Settings pages.
 - Every app layout and theme is carried over: Crit, Prism, XMCL, Leather and the others, with your colours, accent, density and navigation.
+- Discover is one page for mods, modpacks, shaders, resource packs, data packs and Horizon mods, and says why something cannot be installed.
+- Instance pages group their tabs, list and remove data packs, and offer twelve new block icons.
 - Your instances, worlds, accounts and settings are untouched; the installer upgrades the previous version in place.
 - Pointer effects are removed for now and will return in a future update.
 
 ### Fixed
 - Windows display scaling: the sidebar highlight now stays behind the selected page. The 1.1.1 fix is replaced by the new native window, where the highlight is part of the row itself.
 - Settings > Appearance > UI scale takes effect at once, keeps the page filling the window, and stays set when the window moves to a screen with another scale.
+- Importing a modpack: tick boxes show their tick and can be unticked, files that cannot be downloaded show their mod picture, and text boxes in dialogs have their label.
+- With no instances, the Instances page keeps its heading at the top.
+- Windows: the title bar shows the VortexMC icon.
 
 ## [1.1.1] - 2026-11-22
 

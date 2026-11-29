@@ -26,6 +26,8 @@ pub struct Blk {
     /// `version` rows: the line under the facts (why it cannot be installed, or what is checked), and the button's label.
     pub note: String,
     pub btn: String,
+    /// `item` rows: the picture's link (fetched through the icon cache), empty for a letter tile.
+    pub icon: String,
 }
 
 impl Blk {
@@ -417,7 +419,9 @@ pub fn review_blocks(form: &ReviewForm) -> Vec<Blk> {
     if let Some((sec, list)) = &v.skipped {
         out.extend(banner(&sec.banner));
         for x in list {
-            out.push(Blk::new("item", &x.title, &x.reason));
+            let mut b = Blk::new("item", &x.title, &x.reason);
+            b.icon = x.icon.clone();
+            out.push(b);
         }
         if let Some(m) = &sec.more {
             out.push(Blk::new("dim", "", m));
@@ -466,6 +470,9 @@ pub fn review_blocks(form: &ReviewForm) -> Vec<Blk> {
     }
     if let Some(l) = &v.ok_programs {
         out.push(Blk::new("check", l, "").id("ok_programs"));
+    }
+    for b in out.iter_mut().filter(|b| b.kind == "check") {
+        b.checked = form.checked(&b.id);
     }
     out
 }
@@ -1013,6 +1020,39 @@ mod tests {
             ids.contains(&"ok_skipped".to_string())
                 && ids.contains(&"opt:mods/lumen.jar".to_string())
         );
+    }
+
+    #[test]
+    fn a_ticked_review_box_is_drawn_ticked_and_gates_install() {
+        crate::i18n::set_locale("en");
+        let r = sample(
+            json!({"skipped":[{"title":"x","reason":"y","icon":"https://media.forgecdn.net/a.png"}],
+            "program_count":1,"programs":["a.sh"],"jvm_args":"-Xss1M"}),
+        );
+        let mut d = ReviewDialog::new(&r, channel().0);
+        assert!(d
+            .blocks()
+            .iter()
+            .any(|b| b.kind == "item" && b.icon.ends_with("a.png")));
+        for id in [
+            "ok_skipped",
+            "ok_programs",
+            "use_args",
+            "opt:mods/lumen.jar",
+        ] {
+            let ticked = |d: &ReviewDialog| d.blocks().iter().find(|b| b.id == id).unwrap().checked;
+            assert!(!ticked(&d), "{id} starts unticked");
+            d.check(id, true);
+            assert!(ticked(&d), "{id} is drawn ticked");
+            d.check(id, false);
+            assert!(!ticked(&d), "{id} unticks");
+        }
+        assert!(!d.buttons()[1].enabled);
+        d.check("ok_programs", true);
+        d.check("ok_skipped", true);
+        assert!(d.buttons()[1].enabled);
+        d.check("ok_skipped", false);
+        assert!(!d.buttons()[1].enabled);
     }
 
     #[test]

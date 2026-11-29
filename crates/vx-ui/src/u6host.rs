@@ -342,7 +342,10 @@ impl Host {
                 );
             }
             let _ = gen;
-            me.post(|me, w| me.render(w));
+            me.post(|me, w| {
+                me.render(w);
+                me.dialog_pictures(w);
+            });
         });
     }
 
@@ -421,6 +424,17 @@ impl Host {
         });
     }
 
+    fn dialog_pictures(self: &Arc<Self>, win: &AppWindow) {
+        let missing = {
+            let st = &mut *self.st.lock().unwrap();
+            let Some(f) = st.form.as_deref() else { return };
+            u6view::dialog_pictures(win, &f.blocks(), &mut st.icons)
+        };
+        for key in missing {
+            self.load_picture(key);
+        }
+    }
+
     fn refresh_form(self: &Arc<Self>, win: &AppWindow, blocks: bool) {
         let st = self.st.lock().unwrap();
         match st.form.as_deref() {
@@ -433,6 +447,10 @@ impl Host {
                 }
             }
             None => u6view::apply_form(win, None),
+        }
+        drop(st);
+        if blocks {
+            self.dialog_pictures(win);
         }
     }
 

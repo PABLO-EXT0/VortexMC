@@ -55,8 +55,8 @@ pub fn kind_of(path: &str) -> &'static str {
     }
 }
 
-fn skip(title: &str, code: &str, reason: &str, page: &str) -> Value {
-    json!({"title": title, "code": code, "reason": reason, "page": if page_host_ok(&json!(page)) { page } else { "" }})
+fn skip(title: &str, code: &str, reason: &str, page: &str, icon: &str) -> Value {
+    json!({"title": title, "code": code, "reason": reason, "page": if page_host_ok(&json!(page)) { page } else { "" }, "icon": icon})
 }
 
 #[allow(clippy::too_many_arguments)]
@@ -113,6 +113,7 @@ fn modrinth(pack: &Value, look: &dyn Lookups, host_ok: &HostOk) -> VxResult<Reso
                 &st,
                 "bad_host",
                 "Its download link is not on a trusted site.",
+                "",
                 "",
             ));
             continue;
@@ -194,12 +195,14 @@ fn curseforge(pack: &Value, look: &dyn Lookups, host_ok: &HostOk) -> VxResult<Re
             .filter(|p| !p.is_empty())
             .map(|p| format!("{}/files/{fid}", p.trim_end_matches('/')))
             .unwrap_or_default();
+        let icon = proj["icon"].as_str().unwrap_or("");
         let Some(got) = got.filter(|g| g["available"] == true) else {
             skipped.push(skip(
                 &title,
                 "missing",
                 "This file was removed from CurseForge.",
                 &page,
+                icon,
             ));
             continue;
         };
@@ -209,6 +212,7 @@ fn curseforge(pack: &Value, look: &dyn Lookups, host_ok: &HostOk) -> VxResult<Re
                 "unsupported",
                 "This kind of content is not installed from packs yet.",
                 &page,
+                icon,
             ));
             continue;
         };
@@ -218,6 +222,7 @@ fn curseforge(pack: &Value, look: &dyn Lookups, host_ok: &HostOk) -> VxResult<Re
                 "manual_download",
                 "Its author only allows downloads from the CurseForge website.",
                 &page,
+                icon,
             ));
             continue;
         };
@@ -225,7 +230,7 @@ fn curseforge(pack: &Value, look: &dyn Lookups, host_ok: &HostOk) -> VxResult<Re
             match safe_filename(&got["name"]).and_then(|n| game_path(&format!("{folder}/{n}"))) {
                 Ok(p) => p,
                 Err(e) => {
-                    skipped.push(skip(&title, "bad_file", &e.message, ""));
+                    skipped.push(skip(&title, "bad_file", &e.message, "", icon));
                     continue;
                 }
             };
@@ -235,6 +240,7 @@ fn curseforge(pack: &Value, look: &dyn Lookups, host_ok: &HostOk) -> VxResult<Re
                 "bad_host",
                 "Its download link is not on a trusted site.",
                 "",
+                icon,
             ));
             continue;
         }

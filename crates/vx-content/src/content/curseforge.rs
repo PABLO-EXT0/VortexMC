@@ -95,6 +95,15 @@ fn t(v: &Value) -> String {
     v.as_str().unwrap_or("").to_string()
 }
 
+/// A project's picture: the thumbnail of its `logo`, else the logo itself.
+fn icon_of(logo: &Value) -> String {
+    if vx_core::bridge::truthy(&logo["thumbnailUrl"]) {
+        t(&logo["thumbnailUrl"])
+    } else {
+        t(&logo["url"])
+    }
+}
+
 pub fn hit(m: &Value, kind: &str) -> Value {
     let logo = if m["logo"].is_object() {
         &m["logo"]
@@ -153,11 +162,7 @@ pub fn hit(m: &Value, kind: &str) -> Value {
         .collect();
     ldr.sort();
     ldr.dedup();
-    let icon = if vx_core::bridge::truthy(&logo["thumbnailUrl"]) {
-        t(&logo["thumbnailUrl"])
-    } else {
-        t(&logo["url"])
-    };
+    let icon = icon_of(logo);
     json!({"source": "curseforge", "id": if vx_core::bridge::truthy(&m["id"]) { crate::pystr(&m["id"]) } else { String::new() }, "slug": t(&m["slug"]), "kind": kind,
         "title": t(&m["name"]), "summary": t(&m["summary"]), "author": authors.iter().take(2).cloned().collect::<Vec<_>>().join(", "),
         "icon": icon, "downloads": m["downloadCount"].as_i64().unwrap_or(0), "categories": categories.into_iter().take(4).collect::<Vec<_>>(),
@@ -288,7 +293,7 @@ impl CurseForge {
                     } else {
                         &Value::Null
                     };
-                    out.insert(crate::pystr(&m["id"]), json!({"name": t(&m["name"]), "slug": t(&m["slug"]), "class_id": m["classId"], "page": t(&links["websiteUrl"])}));
+                    out.insert(crate::pystr(&m["id"]), json!({"name": t(&m["name"]), "slug": t(&m["slug"]), "class_id": m["classId"], "page": t(&links["websiteUrl"]), "icon": icon_of(&m["logo"])}));
                 }
             }
         }

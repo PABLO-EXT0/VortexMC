@@ -190,8 +190,10 @@ export component VortexInstances inherits Rectangle {
         padding-left: 24px + max(0px, (root.width - 1100px) / 2);
         padding-right: 24px + max(0px, (root.width - 1100px) / 2);
         padding-top: 20px;
+        padding-bottom: IData.empty || IData.no-match ? 24px : 0px;
         spacing: Theme.space-3;
         HorizontalLayout {
+            vertical-stretch: 0; // spare height belongs under the content, never in the header
             spacing: Theme.space-3;
             VerticalLayout { alignment: center; Text { text: IData.list-title; color: Theme.text-1; font-family: Theme.font-display; font-size: 28px; font-weight: 700; accessible-role: text; } }
             VerticalLayout {
@@ -220,6 +222,8 @@ export component VortexInstances inherits Rectangle {
             EmptyCard { icon: "search"; title: IData.empty-title; body: IData.empty-body; }
             HorizontalLayout { alignment: center; Btn { label: IData.clear-label; clicked => { IData.act("page", "", "clear"); } } }
         }
+        // the empty card stops at its own height; this takes the rest
+        if IData.empty || IData.no-match: Rectangle { vertical-stretch: 1; }
         if !IData.empty && !IData.no-match: grid := Flickable {
             vertical-stretch: 1;
             property <length> pitch: IData.card-height + (IData.view-index == 1 ? Theme.space-2 : Theme.space-4);
