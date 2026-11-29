@@ -27,9 +27,10 @@ packaging/flatpak/build.sh
 
 It stages the working tree's files (`git ls-files`, so uncommitted edits are included, ignored files are not) and every
 crate (`cargo vendor`) into `dist/flatpak/stage`, compiles them inside the SDK with no network (release profile, fat
-LTO, `-j 2`; `JOBS=1` in front of the command uses less memory), and writes:
+LTO, `-j 2`; `JOBS=1` in front of the command uses less memory; `LOWMEM=1` drops link-time optimisation for a quick test
+build that should not be published), and writes:
 
-- `dist/flatpak/repo` – an OSTree repository (every build adds a commit)
+- `dist/flatpak/repo` – an OSTree repository, branch `stable` (every build adds a commit)
 - `dist/flatpak/VortexMC-<version>-x86_64.flatpak` – a single-file bundle
 
 The locally built host binary is not used: it links against the host's newer glibc, which the runtime does not have.
@@ -128,84 +129,106 @@ The same works for `~/.minecraft`, `xdg-data/PolyMC`, `xdg-data/multimc` and
 
 ## Tested
 
-Built and tried on 2026-11-29 on CachyOS (Hyprland, NVIDIA + Intel), Flatpak 1.18.6. Bundle 23 MB, installed 98 MB.
-Runs used a throwaway data folder, Discord presence off, tokens in memory, and a headless Weston compositor.
+On 2026-11-29, CachyOS (Hyprland, NVIDIA + Intel), Flatpak 1.18.6, with throwaway data and a headless Weston.
 
-**Works (seen in the sandbox)**
+**The only bundle built so far** is from commit `673c1ea` (23 MB, 98 MB installed, branch `master`). The later changes
+(screen reader permission, launcher detection, Horizon message, `stable` branch) have **not** been built into a
+Flatpak: two full builds ran out of memory or were killed. Build once from the released commit and recheck.
 
-- The bundle installs; the launcher starts on Wayland and draws its first-run screen; about 81 MB resident.
-- A second start hands over to the running copy; `flatpak kill` leaves nothing running.
-- No missing libraries. GPU device nodes and the NVIDIA GL extension are present; the PulseAudio server answers;
-  an X11 display is there for the game.
-- The Secret Service answers a ping; the file chooser portal answers (version 4); other bus names are refused.
-- `xdg-open` hands a web page and a data-folder directory to the portal (a stand-in portal on a private bus).
-- Network to Adoptium; a Temurin 21 JRE downloaded into the data folder, hash checked, and `java -version` ran
-  (by a script in the sandbox, not through the launcher's own downloader).
-- No updater check was made (no updater state file). The separate "What's new" release notes are still fetched.
+Seen working in the sandbox, with that bundle:
 
-**Covered by unit tests only**: the updater being off and its settings card; the portal pickers (against a stand-in
-portal on a private bus); refusing a document-portal data folder; the Horizon message; the window's app ID.
+- Starts on Wayland and on X11-only (Xwayland), draws its first-run screen, about 81 MB resident; a second start hands
+  over to the running copy; no missing libraries.
+- GPU device nodes, NVIDIA GL extension, PulseAudio, an X11 display; other bus names are refused.
+- Screen readers, with `--talk-name=org.a11y.Bus` added at run time: a stand-in reader on a private bus read 92
+  interface objects, 72 of them named.
+- The launcher's own token vault stored, re-read and deleted a token in a private GNOME Keyring.
+- Discord presence: handshake and "In the launcher" activity against a stand-in socket (the app was pointed at a
+  throwaway runtime folder). With real Discord: not tried.
+- Saving through the document portal the way the launcher does (temporary file, then rename).
+- `xdg-open` hands web pages and data folders to the portal (stand-in portal).
+- A Temurin 21 JRE downloaded by a script into the data folder ran.
+- Under `--devel`: a C program using ALSA and udev compiled with the SDK and ran on the normal runtime.
+- Repository: `publish.sh --local-test`, `remote-add` from the `.flatpakrepo`, install, `flatpak update` to a second
+  published version, and a one-line install from the `.flatpakref` (unsigned, served on localhost).
 
-**Does not work**: building Horizon native mods; screen readers; the other points under "behaves differently".
+Unit tests only: updater off, portal pickers (stand-in portal), refusing a document-portal data folder, finding other
+launchers on the host side, the Horizon message, the window's app ID.
 
-**Not tested**: a real file dialog and the files it returns (including saving through the document portal); sign-in
-and storing tokens in the keyring; launching Minecraft (rendering, sound, input, Java through the launcher); running
-a downloaded Horizon build; Discord presence with Discord open (it must be running before the launcher for the native
-socket to appear); X11-only desktops; KDE/GNOME; controllers; importing from another launcher.
+**Not tested**: a signed repository (no key exists); a real file dialog; sign-in; launching Minecraft; a real Horizon
+mod build or downloaded Horizon build; KDE, GNOME and their software centres; controllers.
 
-## Publishing (nothing here has been done)
+When testing portals on a private D-Bus, give it its own `XDG_RUNTIME_DIR`: with the real one, the private document
+portal takes over `/run/user/<uid>/doc` and Flatpak apps stop starting until the real portal is back.
 
-Two ways. Both need a build per release; neither is automated.
+## Publishing (nothing has been done)
 
-### A. The bundle on the releases page
+The plan: a Flatpak repository of its own at `https://flatpak.vortexmc.space`, and a page on the website. Three steps
+need the owner's yes, in this order.
 
-Attach `VortexMC-<version>-x86_64.flatpak` to the GitHub release in `VortexMC-releases`. Players download it and run
-`flatpak install --user <file>`. GitHub allows release assets under 2 GiB each, far above this bundle. No automatic
-updates. The launcher's signed `update.json` ignores the file, and does not need to list it.
+### 1. Signing key (created once)
 
-Add a checksum next to it (`sha256sum`), or sign it as below.
+One RSA 4096 GPG key, used only to sign this repository, in its own keyring next to the update key, with a passphrase:
 
-### B. Your own repository on vortexmc.space (automatic updates)
+```bash
+install -d -m 700 ~/secrets/vortexmc-flatpak-gnupg
+```
 
-1. Create a GPG key used only for this (`gpg --quick-gen-key "VortexMC Flatpak" ed25519 sign never`), keep the private
-   key offline with a backup, never commit it. Losing it means every player has to remove and re-add the remote.
-2. Build, then sign the commit and the summary, and make deltas:
+```bash
+GNUPGHOME=~/secrets/vortexmc-flatpak-gnupg gpg --quick-gen-key "VortexMC Flatpak signing" rsa4096 sign never
+```
 
-   ```bash
-   flatpak build-sign dist/flatpak/repo --gpg-sign=KEYID
-   ```
+- **Private key**: only in that folder. Never in a repository, CI or the published folder.
+- **Public key**: embedded in `vortexmc.flatpakrepo` and the `.flatpakref` by `publish.sh`.
+- **Backup**: export it and keep the file and passphrase in a password manager or on an encrypted drive, together with
+  the revocation certificate GnuPG wrote in `openpgp-revocs.d/`:
 
-   ```bash
-   flatpak build-update-repo dist/flatpak/repo --gpg-sign=KEYID --generate-static-deltas --prune --prune-depth=2 --title=VortexMC
-   ```
+  ```bash
+  GNUPGHOME=~/secrets/vortexmc-flatpak-gnupg gpg --armor --export-secret-keys "VortexMC Flatpak signing" > ~/secrets/vortexmc-flatpak-key.asc
+  ```
 
-3. Serve the `repo` folder as static files over HTTPS, e.g. `https://vortexmc.space/flatpak/repo/`.
-4. Next to it, publish `vortexmc.flatpakrepo`:
+- **If it is lost**, every player has to remove the repository and add it again with a new key.
 
-   ```ini
-   [Flatpak Repo]
-   Title=VortexMC
-   Url=https://vortexmc.space/flatpak/repo/
-   Homepage=https://vortexmc.space
-   GPGKey=<output of: gpg --export KEYID | base64 -w0>
-   ```
+### 2. The repository (a new public GitHub repository and a DNS record)
 
-5. Players:
+Build from the released commit (with `packaging/flatpak` merged in), then:
 
-   ```bash
-   flatpak remote-add --user --if-not-exists vortexmc https://vortexmc.space/flatpak/vortexmc.flatpakrepo
-   ```
+```bash
+GNUPGHOME=~/secrets/vortexmc-flatpak-gnupg GPG_KEY="VortexMC Flatpak signing" packaging/flatpak/publish.sh
+```
 
-   ```bash
-   flatpak install --user vortexmc space.vortexmc.VortexMC
-   ```
+That writes `dist/flatpak/publish/`: `repo/`, `vortexmc.flatpakrepo`, `space.vortexmc.VortexMC.flatpakref`, `CNAME`,
+`.nojekyll`. Keep the folder between releases (and back it up): it holds the history that makes updates small.
 
-Keep `dist/flatpak/repo` between releases (back it up): the history is what makes small updates possible.
-To give hand-installed bundles updates too, pass `--repo-url=https://vortexmc.space/flatpak/repo/` and
-`--gpg-keys=public.gpg` to `flatpak build-bundle`.
+To host it: create the public repository `PABLO-EXT0/VortexMC-flatpak`, add a DNS record `flatpak` CNAME
+`pablo-ext0.github.io`, turn on Pages for its `main` branch with "Enforce HTTPS". Each release replaces the branch with
+a single commit, so git history never grows:
 
-**Size limits.** vortexmc.space is GitHub Pages (the `VortexMC-releases` repository): git refuses files over 100 MB,
-a published site may be at most 1 GB, and bandwidth has a soft limit of 100 GB a month. OSTree objects are small, but
-every release adds to the git history for good, so Pages runs out. Prefer object storage or a plain web server for the
-repository (a subdomain such as `flatpak.vortexmc.space`), and keep only the `.flatpakrepo` file on the site. Check the
-provider's current limits before choosing.
+```bash
+cd "$(mktemp -d)" && cp -a /path/to/VortexMC/dist/flatpak/publish/. . && git init -q -b main && git add -A && git commit -qm "VortexMC <version>" && git push -f git@github.com:PABLO-EXT0/VortexMC-flatpak.git main
+```
+
+This makes the launcher's binary public, as the release downloads already are. The address is stored on every player's
+computer, so it is a subdomain that can be pointed at another host later.
+
+### 3. The website page
+
+Copy `packaging/flatpak/site/flatpak.html` to the root of `VortexMC-releases`, link it from the Linux card in
+`index.html`, add it to `sitemap.xml`. A push to `main` there is live. Do this after step 2, so the commands work.
+
+### Size against the limits
+
+GitHub's documented limits (read 2026-11-29): a Pages site 1 GB, bandwidth 100 GB a month (soft), 10 builds an hour
+(soft), git warns above 50 MiB per file and refuses above 100 MiB. Pages is not for commercial software services.
+
+Measured: one release is 40 MB, the largest file 37 MB (the launcher itself). `publish.sh` keeps three releases, so
+expect roughly 150 to 200 MB (estimate), and it fails if a limit is passed (`check_size.sh`). A new install downloads
+about 40 MB, so 100 GB is roughly 2,500 installs or full updates a month. Past that, move the same folder to another
+static host or object storage and repoint the subdomain.
+
+### Without a repository
+
+The single-file bundle can be attached to the GitHub release (assets: under 2 GiB each). No updates. `build-bundle`
+accepts `--repo-url` and `--gpg-keys` once the repository exists, so that hand-installed copies update too.
+
+Check the scripts' refusals and the size check with `packaging/flatpak/test_publish.sh`.

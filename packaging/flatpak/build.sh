@@ -18,17 +18,21 @@ mkdir -p "$OUT/stage/src"
 cp "$HERE/$ID.yml" "$OUT/stage/"
 # JOBS=1 packaging/flatpak/build.sh when memory is short
 sed -i "s/ -j 2$/ -j ${JOBS:-2}/" "$OUT/stage/$ID.yml"
+# LOWMEM=1: no link-time optimisation, for test builds on a busy machine. Not for a bundle you publish.
+if [ "${LOWMEM:-}" = 1 ]; then
+  sed -i 's|^        CARGO_HOME: .*|&\n        CARGO_PROFILE_RELEASE_LTO: "false"\n        CARGO_PROFILE_RELEASE_CODEGEN_UNITS: "16"|' "$OUT/stage/$ID.yml"
+fi
 sed -i "s/@VERSION@/$VERSION/; s/@DATE@/$DATE/" "$OUT/stage/src/packaging/flatpak/$ID.metainfo.xml"
 # no --quiet: it would also swallow the config lines cargo prints
 (cd "$OUT/stage/src" && cargo vendor --locked vendor >> .cargo/config.toml)
 
 # --disable-rofiles-fuse: works without FUSE access. The build cache stays in dist/flatpak/state.
 flatpak run org.flatpak.Builder --user --force-clean --disable-rofiles-fuse \
-  --state-dir="$OUT/state" --repo="$OUT/repo" "$OUT/build" "$OUT/stage/$ID.yml"
+  --default-branch=stable --state-dir="$OUT/state" --repo="$OUT/repo" "$OUT/build" "$OUT/stage/$ID.yml"
 
 BUNDLE="$OUT/VortexMC-$VERSION-x86_64.flatpak"
 flatpak build-bundle --runtime-repo=https://dl.flathub.org/repo/flathub.flatpakrepo \
-  "$OUT/repo" "$BUNDLE" "$ID" master
+  "$OUT/repo" "$BUNDLE" "$ID" stable
 
 echo
 echo "Repository: $OUT/repo"

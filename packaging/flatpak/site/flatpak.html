@@ -1,0 +1,91 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>VortexMC Flatpak – install on Linux</title>
+<meta name="description" content="Install VortexMC on Linux as a Flatpak from the project's own repository, with updates through Flatpak.">
+<link rel="canonical" href="https://vortexmc.space/flatpak.html">
+<meta name="theme-color" content="#060d12">
+<meta name="color-scheme" content="dark">
+<link rel="icon" type="image/svg+xml" href="img/icon.svg">
+<link rel="stylesheet" href="style.css">
+<style>
+/* One plain reading column; everything else comes from the site's style.css. */
+body{background:var(--bg)}
+.doc{max-width:760px;margin:auto;padding:120px var(--pad) 72px;display:grid;gap:40px}
+.doc>div{display:grid;grid-template-columns:minmax(0,1fr);gap:12px}
+.doc h1{font-size:clamp(40px,6vw,72px)}
+.doc .cmd{margin:0}
+</style>
+</head>
+<body>
+<a class="skip" href="#main">Skip to content</a>
+<header class="bar solid">
+  <nav aria-label="Main">
+    <a class="logo" href="./"><img src="img/icon.svg" alt="" width="30" height="30">VortexMC</a>
+    <div class="links">
+      <a href="./#install">All downloads</a>
+      <a href="https://discord.gg/PFhXETJvDB" target="_blank" rel="noopener">Discord</a>
+    </div>
+  </nav>
+</header>
+
+<main id="main" class="doc">
+  <div>
+    <h1>VortexMC as a Flatpak</h1>
+    <p class="lead">For 64-bit Intel and AMD Linux. It comes from this project's own repository, not from Flathub, and updates through Flatpak.</p>
+  </div>
+
+  <div>
+    <h2>Install</h2>
+    <p>You need <a href="https://flatpak.org/setup/">Flatpak</a>. This adds the VortexMC repository and installs the launcher. The runtime it needs comes from Flathub.</p>
+    <div class="cmd"><code>flatpak install --user https://flatpak.vortexmc.space/space.vortexmc.VortexMC.flatpakref</code><button type="button" class="chip">Copy</button></div>
+    <p>Then start it from your app menu, or with:</p>
+    <div class="cmd"><code>flatpak run space.vortexmc.VortexMC</code><button type="button" class="chip">Copy</button></div>
+  </div>
+
+  <div>
+    <h2>Update</h2>
+    <p>GNOME Software and KDE Discover offer new versions on their own. In a terminal:</p>
+    <div class="cmd"><code>flatpak update space.vortexmc.VortexMC</code><button type="button" class="chip">Copy</button></div>
+  </div>
+
+  <div>
+    <h2>What differs from the AppImage</h2>
+    <ul class="plain">
+      <li>It runs in a sandbox. Files you choose in a dialog are shared with it; the rest of your home folder is not.</li>
+      <li>It keeps its own data folder, so instances from an AppImage or portable copy do not appear by themselves.</li>
+      <li>It can use the network, your display, graphics and sound, your keyring for sign-ins, screen readers and Discord's local socket.</li>
+    </ul>
+    <p>To let it find Prism Launcher's instances for import, allow that folder, read-only:</p>
+    <div class="cmd"><code>flatpak override --user --filesystem=xdg-data/PrismLauncher:ro space.vortexmc.VortexMC</code><button type="button" class="chip">Copy</button></div>
+    <p>Building Horizon native mods needs a compiler. Install the SDK, then start VortexMC in developer mode, which also loosens the sandbox for that run:</p>
+    <div class="cmd"><code>flatpak install flathub org.freedesktop.Sdk//26.08</code><button type="button" class="chip">Copy</button></div>
+    <div class="cmd"><code>flatpak run --devel space.vortexmc.VortexMC</code><button type="button" class="chip">Copy</button></div>
+  </div>
+
+  <div>
+    <h2>Remove</h2>
+    <p>Add <code>--delete-data</code> to delete its instances, worlds and settings as well.</p>
+    <div class="cmd"><code>flatpak uninstall --user space.vortexmc.VortexMC</code><button type="button" class="chip">Copy</button></div>
+  </div>
+</main>
+
+<footer>
+  <div class="links"><a href="./">Home</a><a href="https://github.com/PABLO-EXT0/VortexMC-releases">GitHub releases</a></div>
+  <p>VortexMC is an independent project. It is not affiliated with, endorsed by or connected to Mojang AB, Microsoft or Minecraft. "Minecraft" is a trademark of Mojang.</p>
+</footer>
+<script>
+for (const box of document.querySelectorAll('.cmd')) {
+  const code = box.querySelector('code'), button = box.querySelector('button');
+  button.setAttribute('aria-label', 'Copy command: ' + code.textContent);
+  button.addEventListener('click', () => {
+    const done = text => { button.textContent = text; setTimeout(() => button.textContent = 'Copy', 2000); };
+    const select = () => { getSelection().selectAllChildren(code); done('Selected'); };
+    navigator.clipboard ? navigator.clipboard.writeText(code.textContent).then(() => done('Copied'), select) : select();
+  });
+}
+</script>
+</body>
+</html>
