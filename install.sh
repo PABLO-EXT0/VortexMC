@@ -2,7 +2,7 @@
 # VortexMC installer for Linux. Installs the system libraries the AppImage uses, downloads the latest release and adds
 # it to the app menu. Everything goes in your home folder; sudo is used only for the distribution packages.
 #
-#   curl -fsSL https://raw.githubusercontent.com/PABLO-EXT0/VortexMC/main/install.sh | bash
+#   curl -fsSL https://raw.githubusercontent.com/PABLO-EXT0/VortexMC-releases/main/install.sh | bash
 #   ... | bash -s -- --uninstall        remove VortexMC (your instances and worlds in ~/.local/share/vortexmc stay)
 #
 # VORTEXMC_APPIMAGE=/path/to/file.AppImage installs a local file instead of downloading (for testing a build).
@@ -23,7 +23,7 @@ if [ "${1:-}" = "--uninstall" ]; then
     exit 0
 fi
 
-[ "$(uname -s)" = "Linux" ] || fail "This script is for Linux. On Windows, run in PowerShell: irm https://raw.githubusercontent.com/PABLO-EXT0/VortexMC/main/install.ps1 | iex"
+[ "$(uname -s)" = "Linux" ] || fail "This script is for Linux. On Windows, run in PowerShell: irm https://raw.githubusercontent.com/PABLO-EXT0/VortexMC-releases/main/install.ps1 | iex"
 [ "$(uname -m)" = "x86_64" ] || fail "VortexMC is built for x86_64 only (this machine is $(uname -m))."
 command -v curl >/dev/null || fail "curl is required."
 SUDO=""; [ "$(id -u)" -ne 0 ] && SUDO="sudo"

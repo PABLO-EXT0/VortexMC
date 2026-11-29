@@ -1,9 +1,9 @@
 # VortexMC installer for Windows. Downloads the latest release's installer, checks it and runs it.
 # VortexMC needs no extra libraries on Windows, and it downloads Java itself.
 #
-#   irm https://raw.githubusercontent.com/PABLO-EXT0/VortexMC/main/install.ps1 | iex
+#   irm https://raw.githubusercontent.com/PABLO-EXT0/VortexMC-releases/main/install.ps1 | iex
 #
-# Linux has its own script: https://raw.githubusercontent.com/PABLO-EXT0/VortexMC/main/install.sh
+# Linux has its own script: https://raw.githubusercontent.com/PABLO-EXT0/VortexMC-releases/main/install.sh
 
 # Everything runs in its own block, so piping into iex leaves the PowerShell window's settings alone.
 & {
