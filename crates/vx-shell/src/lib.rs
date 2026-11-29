@@ -16,6 +16,9 @@ pub mod tray_win;
 pub mod window_ctl;
 pub mod window_state;
 
+/// Methods the native interface added, with no Python method behind them (so no row in the ledger).
+pub use vx_content::content::bridge::NATIVE_ONLY;
+
 /// Names of every bridge method the Rust backend handles (the pywebview-visible names), across all crates.
 pub fn registered_methods() -> &'static [&'static str] {
     static ALL: std::sync::OnceLock<Vec<&'static str>> = std::sync::OnceLock::new();

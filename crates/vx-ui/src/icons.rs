@@ -359,7 +359,7 @@ mod tests {
         let mut have = names();
         have.sort_unstable();
         assert_eq!(have, want);
-        // every `icon: "name"` written in the native interface
+        // every icon name written out in the native interface (XMCL draws its own glyph font, and this file is skipped)
         let mut dirs = vec![
             std::path::PathBuf::from(format!("{root}/crates/vx-ui/src")),
             std::path::PathBuf::from(format!("{root}/crates/vx-ui/ui")),
@@ -370,7 +370,12 @@ mod tests {
                 let p = e.path();
                 if p.is_dir() {
                     dirs.push(p);
-                } else if p.extension().is_some_and(|x| x == "rs" || x == "slint") {
+                } else if p.extension().is_some_and(|x| x == "rs" || x == "slint")
+                    && !p.file_name().is_some_and(|n| {
+                        let n = n.to_string_lossy();
+                        n == "icons.rs" || n.starts_with("layout_xmcl")
+                    })
+                {
                     let text = std::fs::read_to_string(&p).unwrap();
                     for part in text.split("icon: \"").skip(1) {
                         let name = part.split('"').next().unwrap_or("");

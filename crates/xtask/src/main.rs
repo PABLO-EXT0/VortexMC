@@ -39,7 +39,13 @@ fn main() -> ExitCode {
                 Ok(l) => l,
                 Err(e) => return fail(&e),
             };
-            let problems = vx_ledger::check(&l, vx_shell::registered_methods(), upto);
+            // the ledger lists what Python offered; additions of the native interface are not rows
+            let ported: Vec<&str> = vx_shell::registered_methods()
+                .iter()
+                .copied()
+                .filter(|m| !vx_shell::NATIVE_ONLY.contains(m))
+                .collect();
+            let problems = vx_ledger::check(&l, &ported, upto);
             for p in &problems {
                 println!("{p}");
             }
