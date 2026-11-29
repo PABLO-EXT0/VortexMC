@@ -148,3 +148,7 @@ One entry per decision: what, why, how to undo.
    builds without incremental data or dev debug symbols. Undo: revert this commit.
 2. **A manual run builds test files even if a check fails**, and uploads the Windows exe right after its first compile.
    A push to `main` still needs the checks, and the release job is unchanged. Undo: revert this commit.
+
+## CI: Windows runner page file
+
+The Windows compile of vx-ui ran out of memory (`rustc-LLVM ERROR: out of memory`). Both Windows jobs now set a 16-24 GB page file on C: with `al-cheb/configure-pagefile-action`, pinned to the v1.5 commit. Chosen over lowering the optimisation level, which would make the test build slower than the shipped one.

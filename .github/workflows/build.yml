@@ -48,6 +48,13 @@ jobs:
           sudo rm -rf /usr/share/dotnet /usr/local/lib/android /opt/ghc /usr/local/.ghcup /opt/hostedtoolcache/CodeQL
           sudo fallocate -l 8G /vx-swap && sudo chmod 600 /vx-swap && sudo mkswap /vx-swap && sudo swapon /vx-swap
           free -h && df -h /
+      - if: runner.os == 'Windows'
+        # 8 GB of RAM is not enough to compile vx-ui (rustc-LLVM ERROR: out of memory); C: has more room than D:
+        uses: al-cheb/configure-pagefile-action@9b6da52fb72a3c6147c1aad2df22d8d905681adc   # v1.5
+        with:
+          minimum-size: 16GB
+          maximum-size: 24GB
+          disk-root: "C:"
       - uses: actions/checkout@v4
       - uses: actions/setup-python@v5       # the Python oracle the ported tests compare against
         with:
@@ -118,6 +125,12 @@ jobs:
     if: ${{ !cancelled() && needs.plan.outputs.build == 'true' }}
     runs-on: windows-latest
     steps:
+      - # 8 GB of RAM is not enough to compile vx-ui (rustc-LLVM ERROR: out of memory); C: has more room than D:
+        uses: al-cheb/configure-pagefile-action@9b6da52fb72a3c6147c1aad2df22d8d905681adc   # v1.5
+        with:
+          minimum-size: 16GB
+          maximum-size: 24GB
+          disk-root: "C:"
       - uses: actions/checkout@v4
       - uses: actions/setup-python@v5
         with:
