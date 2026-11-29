@@ -482,6 +482,7 @@ pub fn tempdir(prefix: &str) -> VxResult<PathBuf> {
         &uuid::Uuid::new_v4().simple().to_string()[..8]
     ));
     // a new folder only this user can read, as Python's TemporaryDirectory makes it
+    #[allow(unused_mut)] // only Unix sets a mode
     let mut new = std::fs::DirBuilder::new();
     #[cfg(unix)]
     std::os::unix::fs::DirBuilderExt::mode(&mut new, 0o700);

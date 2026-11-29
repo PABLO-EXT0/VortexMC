@@ -844,6 +844,7 @@ pub fn move_dir(src: &Path, dst: &Path) -> VxResult<()> {
 }
 
 /// `shutil.copytree` (links kept as links when `links`, else skipped).
+#[cfg_attr(not(unix), allow(clippy::only_used_in_recursion))] // links exist only on Unix
 pub fn copy_tree(src: &Path, dst: &Path, links: bool) -> VxResult<()> {
     std::fs::create_dir_all(dst).map_err(|e| crate::fs_err(&e, dst))?;
     for p in list_dir(src) {
