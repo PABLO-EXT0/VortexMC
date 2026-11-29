@@ -245,3 +245,10 @@ jobs:
       - name: Remove the signing key
         if: always()
         run: rm -f "$RUNNER_TEMP/update.key"
+
+  flatpak:
+    # after the release is out, so a Flatpak problem cannot block it; its publish job asks for its own approval
+    needs: [plan, release]
+    if: ${{ !cancelled() && needs.release.result == 'success' }}
+    uses: ./.github/workflows/flatpak.yml
+    secrets: inherit

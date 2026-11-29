@@ -7,6 +7,12 @@ use std::time::{Duration, Instant};
 
 pub const OPENER_WAIT: Duration = Duration::from_secs(3);
 
+/// True inside the Flatpak sandbox, where updates, file dialogs and host build tools work differently.
+pub fn in_flatpak() -> bool {
+    cfg!(target_os = "linux")
+        && (std::env::var_os("FLATPAK_ID").is_some() || Path::new("/.flatpak-info").exists())
+}
+
 /// The environment for the player's own desktop programs: VortexMC's keys stay out, and an AppImage's bundled
 /// library path is put back to the player's own value.
 pub fn desktop_env() -> std::collections::HashMap<String, String> {

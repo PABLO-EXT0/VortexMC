@@ -5,6 +5,16 @@ use std::path::{Path, PathBuf};
 use vx_core::paths;
 use vx_core::{VxError, VxResult};
 
+/// `/run/user/<uid>/doc/...`: a folder the Flatpak file picker only lends through the document portal (FUSE). Instances
+/// and the databases must not live there.
+fn portal_only(p: &Path) -> bool {
+    p.strip_prefix("/run/user").is_ok_and(|rest| {
+        rest.components()
+            .nth(1)
+            .is_some_and(|c| c.as_os_str() == "doc")
+    })
+}
+
 pub struct DataFolder {
     pub root: PathBuf,
     pub base: PathBuf,
@@ -54,6 +64,11 @@ impl DataFolder {
     pub fn apply(&self, picked: &Path) -> VxResult<Value> {
         if Self::locked() {
             return Err(Self::refuse());
+        }
+        if portal_only(picked) {
+            return Err(VxError::validation(
+                "VortexMC cannot keep its data there: the sandbox has no direct access to that folder. Allow it first (flatpak override --user --filesystem=/the/folder space.vortexmc.VortexMC), restart VortexMC, then pick it again.",
+            ));
         }
         let target = paths::choose_target(&picked.to_string_lossy(), &self.root)?;
         paths::carry_config(&self.root, &target)?;

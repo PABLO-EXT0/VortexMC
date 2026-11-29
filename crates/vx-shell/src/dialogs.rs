@@ -2,7 +2,7 @@
 //! platform's own dialog run as a child process, so no GUI toolkit is linked: zenity (or kdialog) on Linux, a PowerShell
 //! Windows Forms dialog on Windows, osascript on macOS. Arguments are a list, never a shell string. A dialog that is
 //! closed answers `None`; a computer with no dialog program says so in the words the Python build uses when it has no
-//! window ("Choosing a file is not available here.").
+//! window ("Choosing a file is not available here."). Inside Flatpak the XDG portal is asked instead (portal.rs).
 
 use crate::app::App;
 use std::path::PathBuf;
@@ -113,6 +113,11 @@ pub fn chosen(stdout: &str) -> Option<PathBuf> {
 }
 
 fn run(kind: Kind) -> VxResult<Option<PathBuf>> {
+    // the Flatpak runtime has no zenity: ask the desktop through the file chooser portal
+    #[cfg(target_os = "linux")]
+    if vx_core::osutil::in_flatpak() {
+        return crate::portal::choose(kind);
+    }
     let (program, args) = command(this_platform(), kind);
     let mut cmd = Command::new(&program);
     cmd.args(&args);

@@ -301,3 +301,23 @@ fn candidates_are_the_documented_places() {
         home.join("Library/Application Support/minecraft")
     )));
 }
+
+#[test]
+fn inside_flatpak_other_launchers_are_looked_for_on_the_host_side() {
+    use vx_import::sources::{candidates, host_env};
+    let home = Path::new("/home/p");
+    let sandbox = |k: &str| (k == "XDG_DATA_HOME").then(|| "/home/p/.var/app/x/data".to_string());
+    let places = candidates("linux", home, &|k| host_env(true, &sandbox, k));
+    assert!(places.contains(&("prism".into(), home.join(".local/share/PrismLauncher"))));
+    assert!(!places
+        .iter()
+        .any(|(_, p)| p.starts_with("/home/p/.var/app/x")));
+    // a host that moved its data folder says so in HOST_XDG_DATA_HOME
+    let moved = |k: &str| (k == "HOST_XDG_DATA_HOME").then(|| "/big/share".to_string());
+    assert!(candidates("linux", home, &|k| host_env(true, &moved, k))
+        .contains(&("prism".into(), PathBuf::from("/big/share/PrismLauncher"))));
+    assert_eq!(
+        host_env(false, &sandbox, "XDG_DATA_HOME").as_deref(),
+        Some("/home/p/.var/app/x/data")
+    );
+}

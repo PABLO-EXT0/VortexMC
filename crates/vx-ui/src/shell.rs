@@ -582,13 +582,19 @@ pub fn remember_discover(v: &Value) {
     });
 }
 
+/// The desktop file's name without `.desktop`: Flatpak names it after the app ID.
+fn app_id(flatpak_id: Option<String>) -> String {
+    flatpak_id.unwrap_or_else(|| "vortexmc".into())
+}
+
 pub fn run(host: NativeHost) -> Result<(), String> {
     slint::BackendSelector::new()
         .backend_name("winit".into())
         .renderer_name("software".into())
         .select()
         .map_err(|e| format!("could not start the software renderer: {e}"))?;
-    let _ = slint::set_xdg_app_id("vortexmc"); // lets the desktop match the window to its launcher entry
+    // lets the desktop match the window to its launcher entry
+    let _ = slint::set_xdg_app_id(app_id(std::env::var("FLATPAK_ID").ok()));
     let NativeHost {
         bridge,
         ui,
@@ -1222,6 +1228,13 @@ mod press_fix_tests {
         assert_eq!(f.released(), None);
         f.pressed();
         assert_eq!(f.released(), Some((2.0, 3.0)));
+    }
+
+    #[test]
+    fn the_window_is_named_after_the_desktop_file() {
+        assert_eq!(super::app_id(None), "vortexmc");
+        let id = "space.vortexmc.VortexMC";
+        assert_eq!(super::app_id(Some(id.into())), id);
     }
 
     #[test]
