@@ -161,62 +161,57 @@ mod build or downloaded Horizon build; KDE, GNOME and their software centres; co
 When testing portals on a private D-Bus, give it its own `XDG_RUNTIME_DIR`: with the real one, the private document
 portal takes over `/run/user/<uid>/doc` and Flatpak apps stop starting until the real portal is back.
 
-## Publishing (nothing has been done)
+## Publishing
 
-The plan: a Flatpak repository of its own at `https://flatpak.vortexmc.space`, and a page on the website. Three steps
-need the owner's yes, in this order.
+The repository is `https://flatpak.vortexmc.space`: GitHub Pages of `PABLO-EXT0/VortexMC-flatpak`, DNS `flatpak` CNAME
+`pablo-ext0.github.io`. It is signed with the GPG key `VortexMC Flatpak signing`
+(`FC85F640DA81575A0E4EE83FC247BB9415BCF1E6`).
 
-### 1. Signing key (created once)
+### From GitHub (semi-automatic)
 
-One RSA 4096 GPG key, used only to sign this repository, in its own keyring next to the update key, with a passphrase:
+`.github/workflows/flatpak.yml` runs after every release, and by hand: Actions > Flatpak > Run workflow, on `main`.
+It builds, then waits for your approval in the `release` environment, signs and publishes. The release itself is already
+out by then, so a failure here blocks nothing. GitHub then holds a copy of the signing key.
+
+Once, in this repository under Settings > Environments > `release` > Environment secrets:
+
+| Secret | Value |
+|---|---|
+| `FLATPAK_GPG_KEY` | the whole armored private key file |
+| `FLATPAK_GPG_PASSPHRASE` | its passphrase |
+| `FLATPAK_TOKEN` | a fine-grained token for `PABLO-EXT0/VortexMC-flatpak` only, Contents: read and write |
+
+A token expires: make a new one then. The publish job names any missing secret, and refuses a key other than the one
+the published repository is signed with.
 
 ```bash
-install -d -m 700 ~/secrets/vortexmc-flatpak-gnupg
+gh secret set FLATPAK_GPG_KEY --env release --repo PABLO-EXT0/VortexMC < ~/secrets/vortexmc-flatpak-key.asc
 ```
 
 ```bash
-GNUPGHOME=~/secrets/vortexmc-flatpak-gnupg gpg --quick-gen-key "VortexMC Flatpak signing" rsa4096 sign never
+gh secret set FLATPAK_GPG_PASSPHRASE --env release --repo PABLO-EXT0/VortexMC
 ```
-
-- **Private key**: only in that folder. Never in a repository, CI or the published folder.
-- **Public key**: embedded in `vortexmc.flatpakrepo` and the `.flatpakref` by `publish.sh`.
-- **Backup**: export it and keep the file and passphrase in a password manager or on an encrypted drive, together with
-  the revocation certificate GnuPG wrote in `openpgp-revocs.d/`:
-
-  ```bash
-  GNUPGHOME=~/secrets/vortexmc-flatpak-gnupg gpg --armor --export-secret-keys "VortexMC Flatpak signing" > ~/secrets/vortexmc-flatpak-key.asc
-  ```
-
-- **If it is lost**, every player has to remove the repository and add it again with a new key.
-
-### 2. The repository (a new public GitHub repository and a DNS record)
-
-Build from the released commit (with `packaging/flatpak` merged in), then:
 
 ```bash
-GNUPGHOME=~/secrets/vortexmc-flatpak-gnupg GPG_KEY="VortexMC Flatpak signing" packaging/flatpak/publish.sh
+gh secret set FLATPAK_TOKEN --env release --repo PABLO-EXT0/VortexMC
 ```
 
-That writes `dist/flatpak/publish/`: `repo/`, `vortexmc.flatpakrepo`, `space.vortexmc.VortexMC.flatpakref`, `CNAME`,
-`.nojekyll`. Keep the folder between releases (and back it up): it holds the history that makes updates small.
+The last two ask for the value without showing it.
 
-To host it: create the public repository `PABLO-EXT0/VortexMC-flatpak`, add a DNS record `flatpak` CNAME
-`pablo-ext0.github.io`, turn on Pages for its `main` branch with "Enforce HTTPS". Each release replaces the branch with
-a single commit, so git history never grows:
+### By hand
+
+Build (or download the `VortexMC-flatpak-repo` artifact), clone the publishing repository's content into
+`dist/flatpak/publish`, then run `publish.sh` with the key and commit its output on top of `main`:
 
 ```bash
-cd "$(mktemp -d)" && cp -a /path/to/VortexMC/dist/flatpak/publish/. . && git init -q -b main && git add -A && git commit -qm "VortexMC <version>" && git push -f git@github.com:PABLO-EXT0/VortexMC-flatpak.git main
+GNUPGHOME=~/secrets/vortexmc-flatpak-gnupg GPG_KEY=FC85F640DA81575A0E4EE83FC247BB9415BCF1E6 packaging/flatpak/publish.sh
 ```
 
-This makes the launcher's binary public, as the release downloads already are. The address is stored on every player's
-computer, so it is a subdomain that can be pointed at another host later.
+### The key
 
-### 3. The website page
-
-The local branch `flatpak` in `VortexMC-releases` has the page, the link on the home page's Linux card, the Flatpak
-questions in the FAQ, their styles and the sitemap entry. `site/flatpak.html` here is the same page and needs that
-branch's `style.css`. Merge and push the branch only after step 2, so the commands work: a push to `main` there is live.
-It contains the local branch `release-1.2.0`, so merging it also publishes the 1.2.0 text.
+The private key lives in `~/secrets/vortexmc-flatpak-gnupg`. Back up its export (`~/secrets/vortexmc-flatpak-key.asc`),
+the passphrase and `openpgp-revocs.d/`. If it is lost, every player has to remove the repository and add it again with a
+new key.
 
 ### Size against the limits
 

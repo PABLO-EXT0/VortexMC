@@ -1,20 +1,18 @@
-# Builds the self-hosted Flatpak (packaging/flatpak/README.md) on GitHub's runner, for machines that cannot spare the
-# memory. Runs only on a push to the branch `flatpak-build`. No secrets: nothing is signed, published or released.
-name: Flatpak test build
+# Builds the self-hosted Flatpak (packaging/flatpak/README.md) and publishes it, signed, to the project's own repository.
+# Runs after a release (called by build.yml, so a failure here never blocks the Windows/Linux release) and by hand with
+# "Run workflow". The publish job waits for an approval in the "release" environment, which holds its three secrets:
+# FLATPAK_GPG_KEY, FLATPAK_GPG_PASSPHRASE and FLATPAK_TOKEN. A manual run on another branch than main only builds.
+name: Flatpak
 
 on:
-  push:
-    branches: [flatpak-build]
-
-concurrency:
-  group: flatpak-${{ github.ref }}
-  cancel-in-progress: true
+  workflow_call:
+  workflow_dispatch:
 
 permissions:
   contents: read
 
 jobs:
-  flatpak:
+  build:
     runs-on: ubuntu-24.04
     timeout-minutes: 300
     steps:
@@ -48,3 +46,39 @@ jobs:
           name: VortexMC-flatpak-repo
           path: dist/flatpak/VortexMC-flatpak-repo.tar
           if-no-files-found: error
+
+  publish:
+    needs: build
+    if: github.ref == 'refs/heads/main'
+    runs-on: ubuntu-24.04
+    environment: release            # asks for approval; holds the signing key
+    concurrency:
+      group: flatpak-publish
+      cancel-in-progress: false
+    steps:
+      - uses: actions/checkout@v4
+      - name: Check the secrets
+        env:
+          FLATPAK_GPG_KEY: ${{ secrets.FLATPAK_GPG_KEY }}
+          FLATPAK_GPG_PASSPHRASE: ${{ secrets.FLATPAK_GPG_PASSPHRASE }}
+          FLATPAK_TOKEN: ${{ secrets.FLATPAK_TOKEN }}
+        run: |
+          missing=""
+          for v in FLATPAK_GPG_KEY FLATPAK_GPG_PASSPHRASE FLATPAK_TOKEN; do [ -n "${!v}" ] || missing="$missing $v"; done
+          [ -z "$missing" ] || { echo "::error::Flatpak not published, missing secrets in the release environment:$missing (packaging/flatpak/README.md)"; exit 1; }
+      - name: Install Flatpak and OSTree
+        run: sudo apt-get update && sudo apt-get install -y flatpak ostree
+      - uses: actions/download-artifact@v4
+        with:
+          name: VortexMC-flatpak-repo
+          path: dist/flatpak
+      - name: Sign and publish
+        env:
+          FLATPAK_GPG_KEY: ${{ secrets.FLATPAK_GPG_KEY }}
+          FLATPAK_GPG_PASSPHRASE: ${{ secrets.FLATPAK_GPG_PASSPHRASE }}
+          GH_TOKEN: ${{ secrets.FLATPAK_TOKEN }}
+          TARGET: https://github.com/PABLO-EXT0/VortexMC-flatpak.git
+        run: |
+          tar -C dist/flatpak -xf dist/flatpak/VortexMC-flatpak-repo.tar
+          gh auth setup-git
+          packaging/flatpak/ci_publish.sh
