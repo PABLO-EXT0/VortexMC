@@ -144,7 +144,7 @@ One entry per decision: what, why, how to undo.
 
 ## Coordinator, first GitHub run (`windows-test`)
 
-1. **Linux check was killed for memory** (exit 143 while compiling `vx-ui`): the workflow now adds 16G swap on Linux and
+1. **Linux check was killed for memory** (exit 143 while compiling `vx-ui`): the workflow now frees disk, adds 8G swap on Linux (16G filled the disk) and
    builds without incremental data or dev debug symbols. Undo: revert this commit.
 2. **A manual run builds test files even if a check fails**, and uploads the Windows exe right after its first compile.
    A push to `main` still needs the checks, and the release job is unchanged. Undo: revert this commit.
