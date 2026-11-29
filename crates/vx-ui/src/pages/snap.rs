@@ -282,7 +282,13 @@ impl RowSpec {
                 let tw = (iw - side - if self.tile { 2.0 * TILE_PAD } else { 0.0 }).max(80.0);
                 // buttons with a tick box and its hint under them (the "try again" rows) have no title line
                 let tick = !self.toggle.is_empty() && self.title.is_empty();
-                let mut h = if tick {
+                // a row that is only its buttons (the build card's last row) has no title line either
+                let bare = below
+                    && self.badges.is_empty()
+                    && [&self.title, &self.mono, &self.desc, &self.sub]
+                        .iter()
+                        .all(|t| t.is_empty());
+                let mut h = if tick || bare {
                     0.0
                 } else if self.id == "plate" {
                     30.0 * k
@@ -1336,6 +1342,34 @@ mod tests {
         );
         // plain list rows keep the fixed height
         assert_eq!(RowSpec::row("x", "t").height_at(500.0, p, &none), ROW_H);
+    }
+
+    #[test]
+    fn a_row_of_buttons_alone_takes_only_their_height() {
+        let two = |title: &str| {
+            let mut r = RowSpec::row("b", title);
+            r.card = 2;
+            r.acts = ["Update", "Folder"]
+                .map(|l| ActSpec {
+                    label: l.into(),
+                    ..ActSpec::default()
+                })
+                .into();
+            r
+        };
+        let p = Pos {
+            first: false,
+            last: false,
+        };
+        let one_line = |_: &[ActSpec], _: f32| 1usize;
+        assert_eq!(
+            two("").height_at(500.0, p, &one_line),
+            8.0 + BTN_H + card_gap()
+        );
+        assert!(
+            two("Mods").height_at(500.0, p, &one_line)
+                >= two("").height_at(500.0, p, &one_line) + 20.0
+        );
     }
 
     #[test]

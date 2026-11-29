@@ -429,7 +429,7 @@ component U6CardRowView inherits Rectangle {
                     horizontal-stretch: 1;
                     alignment: root.r.toggle != "" && !root.tick ? center : start;
                     spacing: 3px; // title, then its lines (snap.rs height_at adds the same)
-                    if !root.tick: HorizontalLayout {
+                    if !root.tick && !(root.r.below && root.r.title == "" && root.r.mono == "" && root.r.desc == "" && root.r.sub == "" && root.r.badges.length == 0): HorizontalLayout {
                         spacing: 8px;
                         alignment: start;
                         Text { text: root.r.title; color: Theme.text-1; font-family: root.plate && !Skin.prism ? Theme.font-display : Theme.font-sans; font-size: root.plate ? (Skin.prism ? Theme.fs-lg : Theme.fs-xl) : root.first && !Skin.prism ? Theme.fs-lg : root.fs; font-weight: root.plate ? 700 : root.mod ? 500 : 600; vertical-alignment: center; overflow: elide; }
