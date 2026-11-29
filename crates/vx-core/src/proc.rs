@@ -48,11 +48,13 @@ pub fn spawn_flags(cmd: &mut Command) -> &mut Command {
     cmd
 }
 
+/// Signal the process group a child leads (`spawn_flags` made it, so its pid is the group id). 0 would signal the
+/// launcher's own group and 1 or a number that wraps negative something else entirely, so those are refused.
 #[cfg(unix)]
-fn signal_group(pid: u32, sig: i32) {
-    // started with its own group, so its pid is its group id
-    unsafe {
-        libc::killpg(pid as i32, sig);
+pub fn signal_group(pid: u32, sig: i32) -> bool {
+    match i32::try_from(pid) {
+        Ok(group) if group > 1 => unsafe { libc::killpg(group, sig) == 0 },
+        _ => false,
     }
 }
 

@@ -325,15 +325,13 @@ impl GameSession {
         let me = self.clone();
         std::thread::spawn(move || {
             // ask, then force after STOP_WAIT; the exit thread reaps it
-            let pid = me.st.lock().unwrap().pid;
             #[cfg(unix)]
-            if let Some(pid) = pid {
-                unsafe { libc_kill(pid as i32, 15) };
+            if signal_game(&me.child, libc::SIGTERM) {
                 std::thread::sleep(STOP_WAIT);
-                if me.state() == "running" {
-                    unsafe { libc_kill(pid as i32, 9) };
-                }
+                signal_game(&me.child, libc::SIGKILL);
             }
+            #[cfg(windows)]
+            let pid = me.st.lock().unwrap().pid;
             #[cfg(windows)]
             if let Some(pid) = pid {
                 let _ = Command::new("taskkill")
@@ -361,13 +359,13 @@ impl GameSession {
     }
 }
 
-/// killpg on the game's own process group (spawn_flags made it), so its children stop too.
+/// Signal the game and its children, but only while the game has not been reaped: until then its pid cannot belong to
+/// anyone else. The lock is the one the exit thread reaps under, so it cannot happen between the check and the signal.
 #[cfg(unix)]
-unsafe fn libc_kill(pgid: i32, sig: i32) {
-    extern "C" {
-        fn killpg(pgrp: i32, sig: i32) -> i32;
-    }
-    killpg(pgid, sig);
+fn signal_game(child: &Mutex<Option<Child>>, sig: i32) -> bool {
+    let mut held = child.lock().unwrap();
+    let Some(c) = held.as_mut() else { return false };
+    matches!(c.try_wait(), Ok(None)) && vx_core::proc::signal_group(c.id(), sig)
 }
 
 fn exit_code(s: std::process::ExitStatus) -> i32 {
@@ -379,4 +377,34 @@ fn exit_code(s: std::process::ExitStatus) -> i32 {
         }
     }
     s.code().unwrap_or(-1)
+}
+
+#[cfg(all(test, unix))]
+mod stop_guard {
+    use super::*;
+    use std::os::unix::process::{CommandExt, ExitStatusExt};
+
+    #[test]
+    fn only_a_live_unreaped_game_is_signalled() {
+        // signal 0 delivers nothing, so a missing guard cannot hurt the test run
+        for bad in [0, 1, u32::MAX] {
+            assert!(!vx_core::proc::signal_group(bad, 0), "{bad}");
+        }
+        assert!(!signal_game(&Mutex::new(None), 0));
+        let mut gone = Command::new("true").process_group(0).spawn().unwrap();
+        gone.wait().unwrap();
+        assert!(
+            !signal_game(&Mutex::new(Some(gone)), 0),
+            "its pid may be someone else's now"
+        );
+        let live = Command::new("sleep")
+            .arg("30")
+            .process_group(0)
+            .spawn()
+            .unwrap();
+        let live = Mutex::new(Some(live));
+        assert!(signal_game(&live, libc::SIGTERM));
+        let status = live.lock().unwrap().take().unwrap().wait().unwrap();
+        assert_eq!(status.signal(), Some(libc::SIGTERM));
+    }
 }
