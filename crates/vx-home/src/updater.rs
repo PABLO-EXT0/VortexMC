@@ -19,6 +19,7 @@ use vx_core::release_info::{UPDATE_PUBLIC_KEY, UPDATE_REPO, VERSION};
 use vx_core::tasks::Task;
 use vx_core::{VxError, VxResult};
 
+const MANAGED: &str = "This copy is a Flatpak, so VortexMC does not update itself. Update it with Flatpak (your software app or \"flatpak update\"), or install the newer bundle.";
 pub const AUTO_INTERVAL: f64 = 6.0 * 3600.0;
 pub(crate) static REPO: LazyLock<Regex> =
     LazyLock::new(|| Regex::new(r"^[A-Za-z0-9_.-]{1,39}/[A-Za-z0-9_.-]{1,100}$").unwrap());
@@ -59,6 +60,8 @@ pub struct Updater {
     /// `$APPIMAGE`, read through here so a test sets it without touching the process environment.
     pub appimage: Box<dyn Fn() -> Option<String> + Send + Sync>,
     pub windows: bool,
+    /// Flatpak owns the installed files: no check, no download, no install.
+    pub flatpak: bool,
     pub spawn: Spawner,
     last: Mutex<Option<Value>>,
 }
@@ -76,6 +79,7 @@ impl Updater {
             version: Mutex::new(VERSION.into()),
             appimage: Box::new(|| std::env::var("APPIMAGE").ok()),
             windows: cfg!(windows),
+            flatpak: vx_core::osutil::in_flatpak(),
             spawn: Box::new(apply::spawn_installer),
             last: Mutex::new(None),
         }
@@ -111,6 +115,9 @@ impl Updater {
 
     /// The last result, without touching the network. Re-judged against the running version every time.
     pub fn status(&self) -> Value {
+        if self.flatpak {
+            return self.status_of("managed", json!({"message": MANAGED}));
+        }
         if self.ident().is_none() {
             return self.status_of(
                 "unconfigured",
@@ -173,7 +180,7 @@ impl Updater {
     }
 
     pub fn check(&self, force: bool) -> Value {
-        if self.ident().is_none() {
+        if self.flatpak || self.ident().is_none() {
             return self.status();
         }
         if !force {
@@ -216,6 +223,9 @@ impl Updater {
 
     /// Download, verify, apply. Re-fetches and re-verifies the manifest instead of trusting the last check.
     pub fn install(&self, task: &Task) -> VxResult<Value> {
+        if self.flatpak {
+            return Err(update_error(MANAGED));
+        }
         if (self.busy)() {
             return Err(VxError::validation(
                 "Close the game first. Updating restarts VortexMC.",

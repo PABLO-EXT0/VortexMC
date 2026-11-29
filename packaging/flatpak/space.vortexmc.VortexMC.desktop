@@ -1,0 +1,10 @@
+[Desktop Entry]
+Type=Application
+Name=VortexMC
+Comment=A modern Minecraft launcher
+Exec=vortexmc
+Icon=space.vortexmc.VortexMC
+Categories=Game;
+Keywords=minecraft;mods;launcher;
+Terminal=false
+StartupWMClass=space.vortexmc.VortexMC

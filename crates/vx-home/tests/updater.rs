@@ -624,3 +624,19 @@ fn the_pinned_key_is_the_one_python_ships() {
         .unwrap();
     assert_eq!(raw.len(), 32);
 }
+
+#[test]
+fn a_flatpak_copy_never_checks_or_installs() {
+    let d = tempfile::tempdir().unwrap();
+    let site = signed_site(manifest(), PAYLOAD);
+    let mut up = make(d.path(), &site);
+    up.flatpak = true;
+    for s in [up.status(), up.check(true), up.check(false)] {
+        assert_eq!(s["state"], "managed");
+        assert_eq!(s["can_install"], false);
+        assert!(s["message"].as_str().unwrap().contains("Flatpak"));
+    }
+    assert!(err(up.install(&task())).contains("Flatpak"));
+    // a request or a staged download would have created the folder
+    assert!(!d.path().join("updates").exists());
+}

@@ -244,3 +244,16 @@ fn relaunch_uses_an_argument_list_for_source_and_frozen_builds() {
         ["/opt/vortex", "--home", "/h"]
     );
 }
+
+#[test]
+fn a_folder_lent_by_the_flatpak_file_picker_is_refused() {
+    let _g = lock();
+    let d = tempfile::tempdir().unwrap();
+    dirs(d.path(), &["cur", "base"]);
+    let df = DataFolder::new(&d.path().join("cur"), Some(&d.path().join("base")));
+    let e = df
+        .apply(Path::new("/run/user/1000/doc/abc123/games"))
+        .unwrap_err();
+    assert!(e.message.contains("flatpak override"), "{}", e.message);
+    assert!(!d.path().join("base/location.json").exists());
+}

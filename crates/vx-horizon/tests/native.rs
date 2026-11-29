@@ -934,3 +934,22 @@ fn windows_toolchain_adds_mingw_from_its_pinned_zip() {
     };
     assert!(again.install(&vx_horizon::Span::whole(&task)).is_err());
 }
+
+#[test]
+fn inside_flatpak_the_gaps_point_to_the_sdk_the_manifest_builds_against() {
+    let gaps = linux_gaps(&|_: &[&str]| false, "ID=ubuntu").unwrap();
+    let got = vx_horizon::toolchain::flatpak_gaps(gaps.clone());
+    assert_eq!(got["missing"], gaps["missing"]);
+    assert_eq!(
+        got["command"],
+        "flatpak run --devel space.vortexmc.VortexMC"
+    );
+    let manifest = include_str!("../../../packaging/flatpak/space.vortexmc.VortexMC.yml");
+    let branch = manifest
+        .split_once("runtime-version: '")
+        .and_then(|(_, rest)| rest.split_once('\''))
+        .unwrap()
+        .0;
+    let message = got["message"].as_str().unwrap();
+    assert!(message.contains(&format!("org.freedesktop.Sdk//{branch}")));
+}
